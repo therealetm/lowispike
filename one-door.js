@@ -20,8 +20,8 @@
      creates the account with the app's own doSignup (profile, star sign, setup, invite codes: all theirs). "Forgot password?" is
      pw-reset.js (the same data-r2a="forgot" button). Apple / Google buttons show only for providers the server's public auth
      settings report as enabled (host.settings(), cached 6 h): never a dead button.
-   - anywhere else (the visitor page u/index.html): the same sheet with one button; the wish is remembered (localStorage
-     lowi.door.go) and the person goes to the app, where the sheet opens again at once and carries on.
+   - anywhere else (the visitor page u/index.html): the same sheet with the same email field. Continue remembers the wish and the
+     email (localStorage lowi.door.go, 30 minutes) and goes to the app, where the sheet is open again at the password. One flow.
    No XP. Nothing is sent anywhere by this file except through the host. Reduced motion: no slide (one-door.css). */
 (function (W, D) {
     'use strict';
@@ -42,11 +42,15 @@
         shop: ['Open the shop', 'Den Shop öffnen', 'Abrir la tienda'],
         profile: ['Make your profile', 'Dein Profil anlegen', 'Crea tu perfil'],
         studio: ['Open the Studio', 'Das Studio öffnen', 'Abrir el Studio'],
-        post: ['Post your food', 'Dein Essen posten', 'Publica tu comida']
+        post: ['Post your food', 'Dein Essen posten', 'Publica tu comida'],
+        keep: ['Save your progress', 'Fortschritt sichern', 'Guarda tu progreso']
     };
     const TX = {
         sub: ['Free. One account for everything.', 'Kostenlos. Ein Konto für alles.', 'Gratis. Una cuenta para todo.'],
         subRecipe: ['Join free and it opens right here.', 'Kostenlos dabei sein, dann öffnet es sich hier.', 'Únete gratis y se abre aquí mismo.'],
+        subStudio: ['Free. You go straight back to the Studio.', 'Kostenlos. Danach geht es direkt zurück ins Studio.', 'Gratis. Después vuelves directo al Studio.'],
+        subKeep: ['Free. Everything you did so far moves into your account.', 'Kostenlos. Alles, was du bisher gemacht hast, kommt in dein Konto.', 'Gratis. Todo lo que has hecho pasa a tu cuenta.'],
+        subBack: ['Your account brings everything back.', 'Dein Konto bringt alles zurück.', 'Tu cuenta lo trae todo de vuelta.'],
         email: ['Email address', 'E-Mail-Adresse', 'Correo electrónico'],
         go: ['Continue', 'Weiter', 'Continuar'],
         or: ['or', 'oder', 'o'],
@@ -135,9 +139,9 @@
     let memThen = null;    /* a function wish, for a sign-up without reload */
     const handlers = {};
 
-    function keep(th, why, n) {
+    function keep(th, why, n, email) {
         const c = cleanThen(th);
-        try { W.localStorage.setItem(GO, JSON.stringify({ at: Date.now(), then: c, why: typeof why === 'string' ? why : '', n: String(n || '').slice(0, 40) })); } catch (e) { }
+        try { W.localStorage.setItem(GO, JSON.stringify({ at: Date.now(), then: c, why: typeof why === 'string' ? why : '', n: String(n || '').slice(0, 40), email: mailOk(email) ? String(email).trim().toLowerCase().slice(0, 120) : '' })); } catch (e) { }
     }
     function kept() {
         try { const j = JSON.parse(W.localStorage.getItem(GO) || 'null'); if (j && Date.now() - (+j.at || 0) < GO_MS) return j; if (j) W.localStorage.removeItem(GO); } catch (e) { }
@@ -159,7 +163,7 @@
 
     /* ---- the sheet ---- */
     function html(o, l) {
-        const inApp = !!host(), why = whyText(o.why, o.n, l), sub = o.sub ? whyText(o.sub, o.n, l) : t(o.why === 'recipe' ? 'subRecipe' : 'sub', null, l);
+        const inApp = !!host(), why = whyText(o.why, o.n, l), sub = o.sub ? whyText(o.sub, o.n, l) : t(o.why === 'recipe' ? 'subRecipe' : o.why === 'studio' ? 'subStudio' : o.why === 'signin' ? 'subBack' : o.why === 'keep' ? 'subKeep' : 'sub', null, l);
         const fine = fill(TX.fine[li(l)], { a: '<a href="' + esc(appHref('impressum.html')) + '" target="_blank" rel="noopener">', b: '<a href="' + esc(appHref('privacy.html')) + '" target="_blank" rel="noopener">', z: '</a>' });
         let h = '<div class="od-grab" aria-hidden="true"></div>' +
             '<button type="button" class="od-bk" data-od="back" hidden aria-label="' + esc(t('back', null, l)) + '">' + IC.back + '</button>' +
@@ -167,9 +171,10 @@
             '<div class="od-logo"><img alt="" width="30" height="30" src="' + esc(appHref('icon-192.png')) + '"><span>LOW<i>i</i>SPIKE</span></div>' +
             '<h2 class="od-why" id="odWhy" data-why="' + esc(why) + '">' + esc(why) + '</h2><p class="od-sub" id="odSub" data-sub="' + esc(sub) + '">' + esc(sub) + '</p>';
         if (!inApp) {
-            /* outside the app: one button, the wish goes along */
-            return h + '<div class="od-body"><a class="od-btn pri" data-od="go" href="' + esc(o.app || appHref('./')) + '">' + esc(t('start', null, l)) + '</a>' +
-                '<div class="od-links"><a class="od-link" data-od="go" data-have="1" href="' + esc(o.app || appHref('./')) + '">' + esc(t('haveAcc', null, l)) + '</a></div></div>';
+            /* outside the app: the same email field; Continue takes the wish and the email along to the app */
+            return h + '<div class="od-body"><form class="od-form" novalidate action="' + esc(o.app || appHref('./')) + '">' +
+                '<label class="od-fl"><span>' + esc(t('email', null, l)) + '</span><input class="od-in" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('email', null, l)) + '" required></label>' +
+                '<div class="od-err" role="alert"></div><button class="od-btn pri" type="submit">' + esc(t('go', null, l)) + '</button></form></div><p class="od-fine">' + fine + '</p>';
         }
         h += '<div class="od-body">' +
             '<div class="od-step" data-step="email"><div class="od-prov" id="odProv"></div><div class="od-or" id="odOr" hidden>' + esc(t('or', null, l)) + '</div></div>' +
@@ -186,6 +191,7 @@
             '</form>' +
             '<div class="od-links od-step" data-step="pw" hidden><button type="button" class="od-link" data-r2a="forgot">' + esc(t('forgot', null, l)) + '</button></div>' +
             '<div class="od-links od-step" data-step="new" hidden><button type="button" class="od-link" data-od="retry">' + esc(t('have', null, l)) + '</button></div>' +
+            '<div class="od-extra od-step" data-step="email">' + (o.__extra || '') + '</div>' +
             '</div><p class="od-fine od-step" data-step="email">' + fine + '</p>';
         return h;
     }
@@ -210,7 +216,7 @@
         const em = f.email.value.trim().toLowerCase(); f.email.value = em;
         if (s.step === 'email') { if (!mailOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; } setStep(s, 'pw'); return; }
         if (h.online && !h.online()) { say(s, t('offline', null, l)); return; }
-        s.busy = true; f.__r2err = null;
+        s.busy = true; f.__r2err = null; f.__r2ok = false;
         try {
             if (s.step === 'pw') {
                 if (!f.password.value) { f.password.focus(); return; }
@@ -227,7 +233,7 @@
             if (!f.name.value.trim()) { f.name.focus(); return; }
             await h.signup(f);                           /* index.html doSignup: the account, the profile, then setup */
             if (f.__r2err && kind(f.__r2err) === 'exists') { setStep(s, 'pw'); say(s, t('wrong', null, l)); return; }
-            if (!f.__r2err) done(s);
+            if (f.__r2ok) done(s);                      /* validation that did not pass leaves the form's own message up */
         } finally { s.busy = false; }
     }
     /* the account is there and the page did not reload: close, then what they wanted */
@@ -246,17 +252,29 @@
         const l = lang();
         const scrim = D.createElement('div'); scrim.className = 'od-scrim'; scrim.setAttribute('data-od', 'close');
         const el = D.createElement('div'); el.className = 'od-sheet'; el.id = 'odSheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'odWhy'); el.setAttribute('data-noi18n', ''); el.setAttribute('data-sfx', 'none');
-        el.innerHTML = html(o, l);
+        let extra = ''; try { extra = h && h.extra ? String(h.extra() || '') : ''; } catch (e) { extra = ''; }
+        el.innerHTML = html(Object.assign({}, o, { __extra: extra }), l);
         const s = cur = { el, scrim, opts: o, l, step: 'email', busy: false, last: D.activeElement, focus: o.focus };
         memThen = typeof o.then === 'function' ? o.then : null;
         keep(o.then, o.why, o.n);
         D.body.appendChild(scrim); D.body.appendChild(el);
         D.documentElement.classList.add('od-open');
         const f = el.querySelector('form');
-        if (f) {
+        if (f && !h) {
+            f.addEventListener('submit', e => {
+                e.preventDefault(); e.stopPropagation();
+                const em = f.email.value.trim().toLowerCase();
+                if (!mailOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; }
+                keep(o.then, o.why, o.n, em); s.going = true;
+                W.location.href = o.app || appHref('./');
+            });
+            if (s.focus !== false) setTimeout(() => { try { f.email.focus({ preventScroll: true }); } catch (e) { } }, reduced() ? 0 : 360);
+        }
+        if (f && h) {
+            f.__door = true;
             f.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); submit(s); });
             if (o.email && mailOk(o.email)) f.email.value = String(o.email).trim().toLowerCase();
-            setStep(s, 'email');
+            setStep(s, f.email.value && o.step === 'pw' ? 'pw' : 'email');
             loadProviders().then(list => { if (cur !== s || !list.length) return; const p = el.querySelector('#odProv'), or = el.querySelector('#odOr'); if (p) p.innerHTML = provHTML(list, l); if (or) or.hidden = false; });
         }
         el.addEventListener('click', e => {
@@ -267,7 +285,6 @@
             else if (a === 'retry') { e.preventDefault(); f.password.value = ''; setStep(s, 'pw'); }
             else if (a === 'eye') { e.preventDefault(); const i = f.password; i.type = i.type === 'password' ? 'text' : 'password'; b.setAttribute('aria-pressed', String(i.type === 'text')); }
             else if (a === 'oauth') { e.preventDefault(); const hh = host(); if (hh && hh.oauth) { b.disabled = true; Promise.resolve().then(() => hh.oauth(b.getAttribute('data-p'))).catch(() => { b.disabled = false; say(s, t('offline', null, l)); }); } }
-            /* 'go' is a plain link to the app: the wish is already kept */
         });
         scrim.addEventListener('click', () => close());
         s.key = e => {
@@ -280,7 +297,6 @@
         W.addEventListener('keydown', s.key, true);   /* window first: Escape closes this sheet, not the page under it */
         const show = () => { scrim.classList.add('on'); el.classList.add('on'); };
         if (reduced()) show(); else { void el.offsetWidth; (W.requestAnimationFrame || setTimeout)(show); }
-        if (!f) setTimeout(() => { try { el.querySelector('.od-btn').focus({ preventScroll: true }); } catch (e) { } }, reduced() ? 0 : 360);
         try { D.dispatchEvent(new W.CustomEvent('lowi:door-open', { detail: { why: typeof o.why === 'string' ? o.why : '' } })); } catch (e) { }
         return el;
     }
@@ -295,7 +311,8 @@
         try { if (typeof s.opts.onClose === 'function') s.opts.onClose(!!quiet); } catch (e) { }
     }
     /* closing the sheet is one step back: whatever was under it stays exactly as it was, and the wish is dropped */
-    function close() { if (!cur) return false; memThen = null; forget(); shut(cur, false); return true; }
+    let closedAt = 0;
+    function close() { if (!cur) return false; memThen = null; if (!cur.going) forget(); closedAt = Date.now(); shut(cur, false); return true; }
 
     /* ---- after the account is there ---- */
     function handle(k, fn) { if (typeof k === 'string' && typeof fn === 'function') handlers[k] = fn; }
@@ -303,7 +320,7 @@
     /* the app calls this once it is signed in and ready (index.html): the wish kept before the reload is carried out once */
     function resume() { const j = kept(); if (!j) return false; forget(); return j.then ? run(j.then) : false; }
     /* the app calls this when nobody is signed in: someone who came from the visitor page gets the sheet at once */
-    function pending() { const j = kept(); return j ? { why: j.why || 'start', n: j.n || '', then: j.then || null } : null; }
+    function pending() { const j = kept(); return j ? { why: j.why || 'start', n: j.n || '', then: j.then || null, email: j.email || '' } : null; }
 
     /* ---- the one pill ---- */
     function pill(el, o) {
@@ -313,5 +330,18 @@
         return el;
     }
 
-    W.LowiOneDoor = { open, close, isOpen: () => !!cur, handle, resume, pending, pill, providers: loadProviders, core, _keep: keep, _kept: kept };
+    /* over the app while nobody is signed in: the same pill, fixed at the top right (one-door.css #odPill). It goes away with the
+       account, and it hides while the sheet, the ride or anything full-screen of the app is up (CSS, html classes). */
+    function mountPill(o) {
+        let el = D.getElementById('odPill');
+        if (!el) { el = D.createElement('button'); el.type = 'button'; el.id = 'odPill'; el.setAttribute('data-noi18n', ''); el.setAttribute('data-sfx', 'none'); D.body.appendChild(el); pill(el, o || { why: 'start' }); }
+        try { D.documentElement.classList.add('od-visitor'); D.documentElement.style.setProperty('--od-pill-w', Math.round(el.getBoundingClientRect().width) + 'px'); } catch (e) { }
+        return el;
+    }
+    function unmountPill() { const el = D.getElementById('odPill'); if (el) el.remove(); try { D.documentElement.classList.remove('od-visitor'); D.documentElement.style.removeProperty('--od-pill-w'); } catch (e) { } }
+    D.addEventListener('lowi:door-done', unmountPill);
+    /* setup is done (it comes right after a new account): now what they wanted goes on */
+    W.addEventListener('lowi:setup-done', () => setTimeout(() => { try { const h = host(); if (h && h.signedIn && h.signedIn()) resume(); } catch (e) { } }, 600));
+
+    W.LowiOneDoor = { open, close, isOpen: () => !!cur, closedAt: () => closedAt, handle, resume, pending, pill, mountPill, unmountPill, providers: loadProviders, core, _keep: keep, _kept: kept };
 })(typeof window !== 'undefined' ? window : {}, typeof document !== 'undefined' ? document : {});

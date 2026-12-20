@@ -153,7 +153,10 @@ test("Home Screen start screen offers Paste sign-in, Safari does not", () => {
   assert.ok(h.includes('data-hof="paste"') && h.includes("Anmeldung einfügen") && h.includes("form data-hofform hidden"));
   assert.ok(world({ standalone: true, lang: "en" }).H.startHTML().includes("Paste sign-in"));
   assert.ok(world({ standalone: true, lang: "es" }).H.startHTML().includes("Pegar acceso"));
-  assert.ok(/LowiHandoff\.startHTML\(\)/.test(HTML.match(/function startHTML\(\)[\s\S]*?\n\}/)[0]), "hooked into the R2 start screen");
+  /* changed 20 Dec 2026 (one-door): the R2 start screen is gone; "Paste sign-in" sits in the one sign-up sheet (one-door.js fills
+     its .od-extra slot from the host's extra()) */
+  assert.ok(/extra: \(\) => \{ try \{ return window\.LowiHandoff && LowiHandoff\.startHTML \? LowiHandoff\.startHTML\(\) : ""; \}/.test(HTML), "hooked into the one sheet");
+  assert.ok(/od-extra/.test(require("fs").readFileSync(require("path").join(__dirname, "..", "one-door.js"), "utf8")), "the sheet has the slot");
 });
 
 test("redeem: magic-link token hash -> verifyOtp -> same restore path as password sign-in", async () => {

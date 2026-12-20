@@ -107,8 +107,10 @@ test('herb names come from the shipped herb-identity pool and shuffle', () => {
 
 test('wiring: gate hook, setup hook, loader, offline cache, and auth handoff untouched', () => {
     const idx = read('index.html');
-    assert(idx.includes('LowiHerbStart.want(back)) return LowiHerbStart.html();'));
-    assert(idx.indexOf('hs-hook: herb-first start') < idx.indexOf('/* a2-hook */'), 'herb-first comes before the old start carousel');
+    /* changed 20 Dec 2026 (one-door): the start screen that hooked herb-first in (and the old start carousel after it) is removed from
+       index.html; herb-start's own start is switched off and the one sign-up sheet is the way in */
+    assert(!idx.includes('LowiHerbStart.want(back)) return LowiHerbStart.html();'), 'no start screen hooks it in any more');
+    assert(/const START_OFF=true;\nfunction want\(back\)\{if\(START_OFF\)return false;/.test(read('herb-start.js')), 'and it never asks to be shown');
     assert(idx.includes('LowiHerbStart.afterSetup()'));
     const ui = read('apple-ui.js');
     assert(ui.indexOf("'starter-core.js','companion-birth-core.js','companion-birth.js','herb-start.js'") > ui.indexOf("'herb-identity-core.js'"));

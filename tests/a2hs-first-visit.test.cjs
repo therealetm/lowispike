@@ -66,9 +66,11 @@ test('returning guests, "Continue in the browser", the Home Screen app and compu
 });
 test('the gate shows the guide first for new visitors and goes on to the companion start after "Continue in the browser"', () => {
   /* changed 23 Nov 2026 (Emmanuel: "I want my app store everywhere"): the gate hook is parked with A1_OFF; the store page does this job */
-  assert.match(html, /const A1_OFF = true;\n\s+const a1s = !A1_OFF && view !== "signup" && view !== "signin" && !!window\.LowiA1 && !!LowiA1\.wantStart && LowiA1\.wantStart\(\);/);
-  assert.match(html, /const a1 = !A1_OFF && \(a1s \|\| \(view === "signup" && window\.LowiA1 && LowiA1\.want\(\)\)\);/);
-  assert.match(html, /LowiA1\.html\(a1s \? "start" : "signup"\)/);
+  /* changed 20 Dec 2026 (one-door): the gate itself is gone, and with it the parked hook (A1_OFF). R2.showGate opens the one sign-up
+     sheet; the guide is never shown before an account, only when someone asks for it (Settings, the Home Screen question) */
+  { const a = html.indexOf('function showGate(view, o){'), fn = html.slice(a, html.indexOf('\n}', a));
+    assert.ok(a > 0); assert.match(fn, /return Dr\.open\(Object\.assign\(\{\}, o \|\| \{\}, \{why\}\)\);/);
+    assert.doesNotMatch(fn, /LowiA1|LowiA2/, 'no install guide in front of the account'); }
   assert.match(SRC, /v === "continue"\) \{[^\n]*gate\(mode === "start" \? "home" : "signup"\)/);
   for (const s of ['top right, next to the address bar', "in this browser's menu, or open the page in Safari", "Sign up in the app and you stay signed in. In the browser you'd have to sign in again later."])
     assert.ok(SRC.includes('["' + s.replace(/"/g, '\\"') + '", "'), 'German/Spanish for: ' + s);

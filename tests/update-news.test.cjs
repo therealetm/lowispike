@@ -125,11 +125,14 @@ function hintWorld(o) {
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1';
 
 test('in the phone browser (not from the Home Screen) the Add to Home note shows, in the app language', () => {
+  /* changed 20 Dec 2026 (one-door; Emmanuel: "it's getting too much and annoying"): the note that came back on every visit is off, for
+     members too. Install is in Settings ("Put it on your Home Screen") and asked once after sign-up (R2.installOnce). Its words stay
+     in the code, in the app language, should it come back. */
   const w = hintWorld({ ua: IPHONE }); w.run();
-  const d = w.nodes.get('lcA2hs');
-  assert(d, 'note missing');
-  assert(d.innerHTML.includes('Home-Bildschirm'));
-  assert(d.innerHTML.includes('data-cl="a2hs"'));
+  assert(!w.nodes.has('lcA2hs'), 'no note by itself');
+  assert(hint.includes('Home-Bildschirm') && hint.includes('data-cl="a2hs"'));
+  const stale = hintWorld({ ua: IPHONE }); stale.nodes.set('lcA2hs', { id: 'lcA2hs', remove() { stale.nodes.delete('lcA2hs'); } }); stale.run();
+  assert(!stale.nodes.has('lcA2hs'), 'and one that was up is taken away');
 });
 
 /* 13 Dec 2026 (try first): a guest gets no Add to Home note; it comes after the account, so the sign-in goes along to the Home Screen app */

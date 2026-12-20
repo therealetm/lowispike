@@ -18,7 +18,7 @@ function world(state) {
         window: {}, $: () => null
     });
     vm.runInContext('const R2 = { S: () => state, save() {}, applyTheme() {}, X: () => null, refreshMe() {}, toast() { calls.toast++; }, onboard() { calls.onboard++; },' +
-        ' sheet: () => ({}) }; let ob = null; const isAccount = () => true; const needsGate = () => false; const hookProfile = () => {}; let gateEl = null; const showGate = () => {}; const paintOb = () => {}; const isCond = () => false;', ctx);
+        ' sheet: () => ({}) }; let ob = null; const isAccount = () => true; const needsGate = () => false; const hookProfile = () => {}; let gateEl = null; const showGate = () => {}; const doorBoot = () => {}; /* changed 20 Dec 2026 (one-door): authBoot calls doorBoot (the pill and the one sheet) where it called showGate */ const paintOb = () => {}; const isCond = () => false;', ctx);
     const helper = html.match(/function setupPending\(s\)\{[^\n]*\}/);
     if (helper) vm.runInContext(helper[0], ctx);
     vm.runInContext(grab(/function saveOb\(final\)\{[\s\S]*?\n\}/, 'saveOb'), ctx);

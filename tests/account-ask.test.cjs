@@ -62,14 +62,18 @@ test('it waits for a quiet screen: never over setup, the sign-in screen, the sto
   assert.match(js, /@media \(prefers-reduced-motion: reduce\)\{\.aa-ov\.in \.aa-sh\{animation:none\}\}/);
 });
 test('the Home Screen comes right after the account exists, never before, and carries the sign-in (13 Dec 2026)', () => {
-  assert.match(html, /R2\.toast\("Account created\. Everything you had is saved\."\); try \{ window\.LowiAccountAsk && LowiAccountAsk\.afterSignup\(\); \} catch\(e\)\{\}/);
+  /* changed 20 Dec 2026 (one-door): still right after the account, now through R2.installOnce: once per phone (lowi.install.asked), the
+     only install offer that comes by itself */
+  assert.match(html, /R2\.toast\("Account created\. Everything you had is saved\."\); try \{ R2\.installOnce\(\); \} catch\(e\)\{\}/);
+  assert.match(html, /R2\.installOnce = function\(\)\{[^\n]*lowi\.install\.asked[^\n]*\n  try \{ if \(window\.LowiAccountAsk && LowiAccountAsk\.afterSignup\) \{ LowiAccountAsk\.afterSignup\(\); return true; \}/);
   assert.match(js, /if \(standalone\(\) \|\| !\(ios\(\) \|\| android\(\)\) \|\| !account\(\)\) return false;/);
   /* changed 13 Dec 2026, later (owner: "what phone do you have? what browser do you use? and then the tutorial"): two questions, then the guide for that phone and browser */
   assert.match(js, /LowiRitual\.openA2\(\{ dev, browser: v \}\)/, 'the guide that copies the sign-in over (LowiHandoff), for the phone and browser they named');
   assert.match(js, /qp: 'What phone do you have\?'/); assert.match(js, /qb: 'Which browser are you using right now\?'/);
   assert.match(js, /qp: 'Welches Handy hast du\?'/); assert.match(js, /qp: '¿Qué móvil tienes\?'/);
   assert.match(js, /ios: \[\['safari', 'bSafari'\], \['crios', 'bChrome'\], \['inapp', 'bIn'\]\]/, 'in an app\'s browser is one of the answers');
-  assert.match(html, /function a2hsHint\(\)\{[^\n]*\n  if \(!\(window\.LowiR2 && window\.LowiR2\.isAccount && window\.LowiR2\.isAccount\(\)\)\) return;/, 'the Today note waits for an account');
+  /* changed 20 Dec 2026 (one-door; Emmanuel: "it's getting too much and annoying"): the Today note is off altogether, for everyone */
+  assert.match(html, /function a2hsHint\(\)\{ \{ const w = \$\("#lcA2hs"\); if \(w\) w\.remove\(\); return; \}/, 'the Today note is off');
 });
 test('loaded by the app and kept for offline use', () => {
   assert.ok(html.indexOf('<script src="account-ask.js?v=') > html.indexOf('install-replay.js?v='));
@@ -80,7 +84,8 @@ test('try first: the name step goes into the app; the sign-in screen is not for 
   assert.match(hs, /data-hs="you">'\+esc\(t\('askBtn'\)\)/, 'the button says Continue, not Create account');
   assert.match(hs, /tryFine:'Kostenlos\. Ausprobieren ohne Konto\.'/);
   assert.match(html, /function needsGate\(\)\{ return !isAccount\(\) && !trying\(\); \}/);
-  assert.match(html, /g !== "try" && g !== "skip"\) document\.documentElement\.classList\.add\("gate-boot"\)/, 'before first paint too');
+  /* changed 20 Dec 2026 (one-door): nobody gets a sign-in screen before first paint any more, trying or not */
+  assert.doesNotMatch(html, /classList\.add\("gate-boot"\)/, 'the page is never hidden behind the gate at start');
   assert.match(html, /R2\.tryApp = function\(\)\{\n  try \{ if \(localStorage\.getItem\(GATE\) !== "done"\) localStorage\.setItem\(GATE, "try"\); \} catch\(e\)\{\}/, 'a phone that had an account signs in again');
   assert.match(html, /if \(v === "home" && trying\(\) && !isAccount\(\)\) \{ hideGate\(true\); return; \}/, 'Back from the account form goes back into the app');
   assert.match(html, /else if \(trying\(\) && !playFirst\(\)\) \{ const s = R2\.S\(\); if \(setupPending\(s\)\) setTimeout\(\(\) => R2\.onboard\(\), 900\); \}/, 'an unfinished setup comes back (not while a new visitor plays first, 13 Dec 2026)');

@@ -42,7 +42,8 @@ test('inside Instagram / TikTok the store page shows to new visitors like anywhe
   assert.doesNotMatch(want, /Instagram|TikTok/, 'no special case for in-app browsers any more');
   assert.match(want, /return !uses\(\);/);
   assert.match(js, /if \(standalone\(\) \|\| ss\.get\(SEEN\) === '1'\) return false;/);
-  assert.match(R('index.html'), /const A1_OFF = true;/);
+  /* changed 20 Dec 2026 (one-door): the gate that carried the parked A1 guide (A1_OFF) is removed; nothing shows that guide before an account */
+  assert.doesNotMatch(R('index.html'), /LowiA1\.html\(a1s/);
 });
 /* 13 Dec 2026 (Emmanuel, after a follower could not add the app to the Home Screen: "make getting into the app extremely easy ... chill with
    the Add to Home Screen"): Open goes straight in on every phone; installing first is a small link that runs the old Get */
@@ -66,7 +67,10 @@ test('the button says what happens: Open / Öffnen / Abrir, and nothing to downl
 
 test('13 Dec 2026, later: a new visitor is not met by the page; it comes after the game, and its button says Register', () => {
   assert.match(js, /const REGT = \{ en: 'Register', de: 'Registrieren', es: 'Registrarse' \};/);
-  assert.match(js, /function open\(o\) \{\n    if \(o && o\.register\) REG = true;/);
+  /* changed 20 Dec 2026 (one-door): open() is the one sign-up sheet unless the listing is asked for by name ({store: true}) */
+  assert.match(js, /function open\(o\) \{\n    if \(!\(o && o\.store\)\) \{ try \{ const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open\) \{ Dr\.open\(\{ why: 'start' \}\); return null; \} \} catch \(e\) \{ \} return null; \}\n    if \(o && o\.register\) REG = true;/);
   assert.match(js, /localStorage\.setItem\('lowi\.playfirst', '1'\); if \(localStorage\.getItem\('lowi\.gate'\) !== 'done'\) localStorage\.setItem\('lowi\.gate', 'try'\);/);
-  assert.match(js, /if \(!pf\) \{ if \(D\.body\) open\(\); else D\.addEventListener\('DOMContentLoaded', \(\) => open\(\)\); \}/, 'where the mark cannot be kept, the page opens as before');
+  /* changed 20 Dec 2026 (one-door): where the mark cannot be kept no page opens either; that person is a visitor all the same */
+  assert.doesNotMatch(js, /if \(!pf\) \{ if \(D\.body\) open\(\);/, 'the page never opens by itself');
+  assert.match(R('index.html'), /return f !== "0" && \(f === "1" \|\| f === "played" \|\| !trying\(\)\); \}/);
 });

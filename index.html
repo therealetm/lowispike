@@ -629,6 +629,9 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
       if ((location.hash || "").length > 1) return false;
       var qs = (location.search || "").replace(/^\?/, "").split("&"), i;
       for (i = 0; i < qs.length; i++) if (qs[i] && !/^(v|q|redesign|rdp\d)(=|$)/.test(qs[i])) return false;
+      /* 20 Dec 2026 (one-door): nobody signed in and not using the app as a guest = a visitor. The chat is their first screen too */
+      var g0 = localStorage.getItem("lowi.gate"), a0 = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u0 = a0 && a0.user, p0 = localStorage.getItem("lowi.playfirst");
+      if (!(u0 && !u0.is_anonymous && u0.email) && p0 !== "0" && (p0 === "1" || p0 === "played" || (g0 !== "try" && g0 !== "skip"))) return true;
       var v2 = localStorage.getItem("lowispike.v2") || "";
       if (!/"setupDone"\s*:\s*true/.test(v2) || /"setupMid"\s*:\s*(1|true)/.test(v2)) return false;
       if (!localStorage.getItem("lowispike.companion.v1")) return false;
@@ -2713,8 +2716,10 @@ html.gate-boot .r2-gate{opacity:1!important;transition:none!important}
      To lock something later, add its name to PAID and fill in plan(). */
 (function(){
 "use strict";
-/* before first paint: no account on this phone means the app stays hidden until the sign-in screen is up */
-try { const j = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u = j && j.user, g = localStorage.getItem("lowi.gate"); if (!(u && !u.is_anonymous && u.email) && g !== "try" && g !== "skip") document.documentElement.classList.add("gate-boot"); } catch(e){ document.documentElement.classList.add("gate-boot"); }   /* 13 Dec 2026: "try" = this phone tries the app without an account */
+/* 20 Dec 2026 (one-door; Emmanuel: "why are still these pages appearing? Aren't they old? ... we need to make a universal ... I like how
+   higgsfield does it"): there is no sign-in screen in front of the app any more, so nothing is hidden before first paint. Someone
+   without an account lands inside the app (the Community chat, to look at) with one small "Get started" pill; what needs an account
+   opens the one sheet (one-door.js, R2.showGate below). The gate-boot class is never set. */
 setTimeout(() => { if (!document.getElementById("r2gate")) document.documentElement.classList.remove("gate-boot"); }, 6000);
 const PAID = [];   // e.g. ["plate-scan", "recipe-gpt"] once the subscription exists
 function signedIn(){ try { return !!(window.LowiAuth && LowiAuth.signedIn && LowiAuth.signedIn()); } catch(e){ return false; } }
@@ -11348,6 +11353,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="lowi-ampel.css?v=20261220-204940"><script src="lowi-ampel.js?v=20261220-204940"></script><!-- 20 Dec 2026: the LOWiSCORE strip (meal label, meal page, share picture) -->
 <link rel="stylesheet" href="follow-meals.css?v=20261220-204940"><script src="follow-meals-core.js?v=20261220-204940"></script><script src="follow-meals.js?v=20261220-204940"></script>
 <link rel="stylesheet" href="profile-page.css?v=20261220-204940"><script src="profile-page.js?v=20261220-204940"></script>
+<link rel="stylesheet" href="one-door.css?v=20261220-204940"><script src="one-door.js?v=20261220-204940"></script>
 <script src="friends-aquarium-3d.js?v=20261220-204940"></script>
 <script src="her-needs-core.js?v=20261220-204940"></script><script src="her-needs.js?v=20261220-204940"></script>
 <link rel="stylesheet" href="kitchen-proof.css?v=20261220-204940"><script src="kitchen-proof-core.js?v=20261220-204940"></script><script src="kitchen-proof.js?v=20261220-204940"></script>
@@ -11854,7 +11860,8 @@ const standalone = () => window.matchMedia && matchMedia("(display-mode: standal
    (no 15 s auto-remove, so it is not gone before the sign-in screen or a popup lets it show); × hides it for this visit only,
    and it comes back the next time the app is opened in the browser. Never inside the Home Screen app. */
 const A2HS_X = "lowi.a2hs.x";
-function a2hsHint(){ if (standalone() || location.protocol === "file:") { const w = $("#lcA2hs"); if (w) w.remove(); return; }
+function a2hsHint(){ { const w = $("#lcA2hs"); if (w) w.remove(); return; }   /* 20 Dec 2026 (one-door; Emmanuel: "it's getting too much and annoying"): the banner that came back every visit is off. Install is asked for in Settings ("Put it on your Home Screen"), and offered once, quietly, after sign-up (R2.installOnce) */
+  if (standalone() || location.protocol === "file:") { const w = $("#lcA2hs"); if (w) w.remove(); return; }
   if (!(window.LowiR2 && window.LowiR2.isAccount && window.LowiR2.isAccount())) return;   /* 13 Dec 2026 (Emmanuel: "chill with the Add to Home Screen"): only with an account, so the sign-in goes along */
   let x = ""; try { x = sessionStorage.getItem(A2HS_X) || ""; } catch(e){} if (x) return;
   if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !(/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints || 0) > 1)) return; if ($("#lcA2hs")) return;
@@ -12832,48 +12839,14 @@ R2.playFirst = playFirst;
 function needsGate(){ return !isAccount() && !trying(); }   /* gate-required: an account is required, there is no guest mode. 13 Dec 2026: except while trying the app (trying(), R2.tryApp) */
 R2.needsGate = needsGate;
 
-/* ---------- start screen ---------- */
-function startHTML(){
-  const back = hasLocalStuff();
-  if (window.LowiHerbStart && LowiHerbStart.want(back)) return LowiHerbStart.html();   /* hs-hook: herb-first start */
-  if (!back && window.LowiA2 && LowiA2.use()) return LowiA2.html();   /* a2-hook */
-  return '<div class="r2-start">' +
-    '<div class="r2-orbs" aria-hidden="true"><i></i><i></i><i></i></div>' +
-    '<div class="r2-st-top">' + (window.LowiA2 ? LowiA2.picker() : '') + '<div class="r2-logo">LOW<span>i</span>SPIKE</div>' +
-    (back ? '<h1>Save your progress</h1><p>Create a free account and everything you\'ve done so far moves into it.</p>'
-          : '<h1>Eat what you love.<br>Skip the spike.</h1><p>Create your free account to start. The app remembers you, on any phone.</p>') +
-    '</div><div class="r2-st-acts">' +
-    '<button class="r2-btn pri big" data-r2a="signup">Create account</button>' +
-    '<button class="r2-btn ghost big" data-r2a="signin">I already have an account</button>' +
-    (window.LowiHandoff && LowiHandoff.startHTML ? LowiHandoff.startHTML() : '') +   /* hof-hook: carry the sign-in over from Safari */
-    '<div class="r2-fine">' + (back ? "Your meals, streak and profile stay on this phone and move into your account." : "Free. Takes 20 seconds.") + '</div>' +
-    (localStorage.getItem(GATE) !== "done" ? '<button class="r2-link in" data-r2a="try">Not now</button>' : '') +   /* 13 Dec 2026: try first; not for a phone whose account went away */
-    '</div></div>';
-}
+/* ---------- start screen ----------
+   20 Dec 2026 (one-door): the start screen and the two account pages that lived here (create account / the separate sign-in page) are
+   removed. One sheet does all of it: one-door.js, opened by showGate below. */
 /* 10 Dec 2026 (Emmanuel: the Studio must make sense "for new people seeing it for the first time"): someone the Studio sent here to
    sign in or register (studio/member.js saves where they were, door-return.js takes them back) gets the account form at once, with one
    line that says they go straight back. Not the health app's start screen, which is about another thing. Same 15 minutes as door-return.js. */
 function fromStudio(){ try { const j = JSON.parse(localStorage.getItem("lowi.door.return") || "null"); return !!(j && j.u && Date.now() - (+j.at || 0) < 15 * 60 * 1000 && /\/studio\//.test(String(j.u))); } catch(e){ return false; } }
 R2.fromStudio = fromStudio;
-function formHTML(mode){
-  const up = mode === "signup";
-  const s = R2.S(), nm = s && s.user && s.user.name ? s.user.name : "";
-  return '<div class="r2-start form">' +
-    '<button class="r2-back" data-r2a="home" aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '">' + R2.ico.back + '</button>' +
-    '<div class="r2-st-top"><h1>' + (up ? "Create your account" : "Welcome back") + '</h1><p>' + (fromStudio() ? (up ? "For the Studio. You go straight back after." : "Sign in and you go straight back to the Studio.") : up ? (nm ? "Two fields. That's it." : "Three fields. That's it.") : "Sign in to get all your stuff back.") + '</p></div>' +
-    '<form class="r2-form" data-r2form="' + mode + '" novalidate autocomplete="on">' +
-    /* Oct 21 (TikTok advice: fewer fields convert better): the start already asked the first name, so the form doesn't ask it twice */
-    (up ? (nm ? '<input type="hidden" name="name" value="' + esc(nm) + '">' : '<label class="r2-fl"><span>Name</span><input name="name" autocomplete="name" maxlength="40" placeholder="Your first name" value="" required></label>') : "") +
-    '<label class="r2-fl"><span>Email</span><input name="email" type="email" inputmode="email" autocomplete="' + (up ? "email" : "username") + '" autocapitalize="off" spellcheck="false" placeholder="you@example.com" required></label>' +
-    '<label class="r2-fl pw"><span>Password</span><input name="password" type="password" autocomplete="' + (up ? "new-password" : "current-password") + '" placeholder="' + (up ? "At least 8 characters" : "Your password") + '" minlength="' + (up ? 8 : 1) + '" required>' +
-    '<button type="button" class="r2-eye" data-r2a="eye" aria-label="Show password">' + R2.ico.eye + '</button></label>' +
-    '<div class="r2-err" role="alert"></div>' +
-    '<button class="r2-btn pri big" type="submit">' + (up ? "Create account" : "Sign in") + '</button>' +
-    '</form>' +
-    '<div class="r2-alt">' + (up ? 'Already have one? <button class="r2-link in" data-r2a="signin">Sign in</button>' : 'New here? <button class="r2-link in" data-r2a="signup">Create account</button>') + '</div>' +
-    (up ? "" : '<div class="r2-fine"><button type="button" class="r2-link in" data-r2a="forgot">Forgot password?</button></div>') +   /* Nov 19 2026: secure reset link by email (pw-reset.js) */
-    '</div>';
-}
 /* 13 Dec 2026 (try first): the start's name step (herb-start.js) and "Not now" go into the app without an account. This phone is
    marked "try", so the sign-in screen stays away; setup asks the birthday and brings the companion to life; account-ask.js asks for the
    free account later, never as a wall. The cloud's guest session (signInAnonymously) is already there: signing up later upgrades it
@@ -12884,24 +12857,15 @@ R2.tryApp = function(){
   hideGate(true);
   const s = R2.S(); if (s && !s.setupDone) setTimeout(() => R2.onboard(), 260);
 };
-let gateEl = null;
-function showGate(view){
-  if (!gateEl) {
-    gateEl = document.createElement("div"); gateEl.id = "r2gate"; gateEl.className = "r2-gate";
-    gateEl.setAttribute("role", "dialog"); gateEl.setAttribute("aria-modal", "true");
-    document.body.appendChild(gateEl); lockApp(true);
-    requestAnimationFrame(() => gateEl.classList.add("on"));
-  }
-  /* 23 Nov 2026 (Emmanuel: "Why do we even still need the old interface? I told you to completely delete it. I want my app store
-     everywhere"): the old A1 guide (open in browser / Add to Home Screen before sign-up) no longer shows; the store page
-     (store-page.js) and its Get replay (install-replay.js) do that job. A1_OFF = false brings it back. */
-  const A1_OFF = true;
-  const a1s = !A1_OFF && view !== "signup" && view !== "signin" && !!window.LowiA1 && !!LowiA1.wantStart && LowiA1.wantStart();   /* a1-hook: a new visitor sees the guide first */
-  const a1 = !A1_OFF && (a1s || (view === "signup" && window.LowiA1 && LowiA1.want()));   /* a1-hook: Add to Home Screen first */
-  gateEl.innerHTML = a1 ? LowiA1.html(a1s ? "start" : "signup") : view === "signup" || view === "signin" ? formHTML(view) : startHTML();
-  if (a1 && window.LowiLang && LowiLang.get && LowiLang.get() !== "en" && LowiLang.add) { try { LowiLang.add([]); } catch(e){} }
-  gateEl.firstChild.classList.add("r2-swap");
-  if (!a1 && (view === "signup" || view === "signin")) setTimeout(() => { const i = gateEl.querySelector("input"); if (i && !i.value) i.focus(); }, 380);
+let gateEl = null;   /* never set since 20 Dec 2026: the full-screen sign-in gate is gone (kept so hideGate / R2.gateUp stay harmless) */
+/* 20 Dec 2026 (one-door): every way to the account is the ONE sheet. R2.showGate is what every module already calls when it needs an
+   account (account-ask.js, store-page.js, play-first.js, lowi-ask.js, LowiAccess.ask, Settings, the Studio's return): it opens
+   LowiOneDoor.open({why}) over wherever the person is. No start screen ("Eat smarter ..."), no separate "Welcome back" page, no
+   Add-to-Home-Screen guide before sign-up. view "signin" only changes the line on top; the sheet itself works out who is new. */
+function showGate(view, o){
+  const Dr = window.LowiOneDoor; if (!Dr || !Dr.open || isAccount()) return null;
+  const why = o && o.why ? o.why : view === "signin" ? "signin" : fromStudio() ? "studio" : "start";
+  return Dr.open(Object.assign({}, o || {}, {why}));
 }
 function lockApp(on){ Array.prototype.forEach.call(document.body.children, el => { if (el.id === "r2gate" || el.id === "lspStore" || el.id === "lwAsk" /* 25 Nov 2026: a shared Misty chat stays usable before sign-in */ /* 23 Nov 2026: the store page (store-page.js) sits above the sign-in screen and must stay tappable */ || el.tagName === "SCRIPT" || el.tagName === "STYLE" || (el.classList && (el.classList.contains("lis-scrim") || el.classList.contains("lis-full")))) return; /* Nov 3: the AI consent sheet + privacy policy (store-ready.js) stay usable above the sign-in screen */ if (on) { if (!el.inert) { el.inert = true; el.setAttribute("data-gate-inert", ""); } } else if (el.hasAttribute("data-gate-inert")) { el.inert = false; el.removeAttribute("data-gate-inert"); } }); document.documentElement.classList.toggle("gate-up", !!on); if (!on) document.documentElement.classList.remove("gate-boot");
   if (on && !lockApp.mo) { lockApp.mo = new MutationObserver(() => { if (gateEl) lockApp(true); }); lockApp.mo.observe(document.body, {childList:true}); } }
@@ -12953,9 +12917,10 @@ async function doSignup(form){
     if (!x.state().live) await x.boot(); else { x.pushProfile(); x.backupNow(); }
     x.paint();
     hideGate(true);
-    if (s.setupDone && s.user.bday) { try { R2.close(); } catch(e){} R2.refreshMe(); R2.toast("Account created. Everything you had is saved."); try { window.LowiAccountAsk && LowiAccountAsk.afterSignup(); } catch(e){} }   /* 13 Dec 2026: then the Home Screen, once, calmly */
+    if (s.setupDone && s.user.bday) { try { R2.close(); } catch(e){} R2.refreshMe(); R2.toast("Account created. Everything you had is saved."); try { R2.installOnce(); } catch(e){} }   /* 13 Dec 2026: then the Home Screen, once, calmly */
     else setTimeout(() => R2.onboard(), 260);
-  } catch(e){ busy(form, false); showErr(form, errMsg(e)); }
+    form.__r2ok = true;   /* one-door.js closes its sheet on this */
+  } catch(e){ form.__r2err = e; busy(form, false); showErr(form, errMsg(e)); }
 }
 
 async function doSignin(form){
@@ -12977,8 +12942,9 @@ async function doSignin(form){
     if (!got && guestId) { /* nothing saved on the account yet: keep this phone's stuff and back it up */ }
     localStorage.setItem(GATE, "done");
     sessionStorage.setItem("r2.welcome", got ? "back" : "in");
+    form.__r2ok = true;
     location.reload();
-  } catch(e){ busy(form, false); showErr(form, errMsg(e)); }
+  } catch(e){ form.__r2err = e; busy(form, false); if (form.__door && /invalid login|invalid credentials|invalid_grant/i.test(String(e && e.message || ""))) return; showErr(form, errMsg(e)); }   /* the one sheet asks "new here?" itself when nothing matches */
 }
 
 /* ---------- first-run setup: birthday (star sign), photo, goals ---------- */
@@ -13433,9 +13399,58 @@ document.addEventListener("click", e => {
   }
 });
 
+/* ---------- 20 Dec 2026: the one door (one-door.js) ---------- */
+/* a visitor: nobody signed in, and not someone using the app as a guest (the try mode of 13 Dec 2026 keeps working as it did).
+   play-first.js guards what a visitor can touch (the same rule, read from the same keys). */
+function visitor(){ if (isAccount()) return false; let f = ""; try { f = localStorage.getItem("lowi.playfirst") || ""; } catch(e){} return f !== "0" && (f === "1" || f === "played" || !trying()); }
+R2.visitor = visitor;
+const standaloneApp = () => { try { return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } catch(e){ return false; } };
+/* the Home Screen question, the one automatic install offer: after sign-up, once per phone, never before an account, never again */
+R2.installOnce = function(){ try { if (localStorage.getItem("lowi.install.asked")) return false; localStorage.setItem("lowi.install.asked", String(Date.now())); } catch(e){ return false; }
+  try { if (window.LowiAccountAsk && LowiAccountAsk.afterSignup) { LowiAccountAsk.afterSignup(); return true; } } catch(e){} return false; };
+window.LowiOneDoorHost = {
+  signin: doSignin, signup: doSignup,
+  signedIn: () => isAccount(),
+  online: () => R2.online(),
+  name: () => { const s = R2.S(); return s && s.user && s.user.name ? s.user.name : ""; },
+  /* the Home Screen app: "Already signed in in Safari? Paste sign-in" (LowiHandoff) sits in the same sheet */
+  extra: () => { try { return window.LowiHandoff && LowiHandoff.startHTML ? LowiHandoff.startHTML() : ""; } catch(e){ return ""; } },
+  /* which sign-in buttons exist: the server's own public answer (GET auth/v1/settings with the publishable key). Today that is email
+     only; the day Apple or Google is switched on there, its button shows by itself. */
+  settings: async () => { const c = window.LOWI_CFG; if (!c || !c.url || !c.key) throw new Error("nocfg"); const r = await fetch(c.url + "/auth/v1/settings", {headers:{apikey:c.key}}); if (!r.ok) throw new Error("http " + r.status); return r.json(); },
+  oauth: async p => { const sb = await client(); const r = await sb.auth.signInWithOAuth({provider:p, options:{redirectTo: location.origin + location.pathname}}); if (r.error) throw r.error; }
+};
+/* coming back from Apple / Google: the address carries the session once (#access_token=...&refresh_token=...; type=recovery is
+   pw-reset.js). Taken before anything else reads the address, then the same steps as a password sign-in. */
+let oauthBack = null;
+try { const h = String(location.hash || ""); if (/access_token=/.test(h) && /refresh_token=/.test(h) && !/type=recovery/.test(h)) { const q = new URLSearchParams(h.replace(/^#/, "")); oauthBack = {a:q.get("access_token"), r:q.get("refresh_token")}; history.replaceState(null, "", location.pathname + location.search); } } catch(e){ oauthBack = null; }
+async function oauthFinish(){
+  const t = oauthBack; oauthBack = null; if (!t || !t.a || !t.r) return;
+  try { const sb = await client(), x = R2.X(); const r = await sb.auth.setSession({access_token:t.a, refresh_token:t.r}); if (r.error || !r.data || !r.data.user) throw (r.error || new Error("no user"));
+    x.setUser(r.data.user); let got = false; try { got = await x.restore(); } catch(e){}
+    localStorage.setItem(GATE, "done"); sessionStorage.setItem("r2.welcome", got ? "back" : "in"); location.reload();
+  } catch(e){ R2.toast(errMsg(e)); }
+}
+function doorBoot(){
+  const Dr = window.LowiOneDoor; if (!Dr) return;
+  /* what a person wanted before they had the account: after the sign-in reload, or when setup is done */
+  Dr.handle("tab", th => { try { if (typeof goTab === "function" && /^[a-z]{2,12}$/.test(String(th.t || ""))) goTab(th.t); } catch(e){} });
+  Dr.handle("person", () => {});   /* profile-page.js opens the person (and the meal) itself: lowi.follow.after */
+  const later = () => { if (isAccount() && !setupPending(R2.S())) Dr.resume(); };
+  if (oauthBack) { oauthFinish(); return; }
+  if (isAccount()) { Dr.unmountPill(); setTimeout(later, 1800); return; }
+  if (!visitor()) return;                    /* a guest who is using the app: as before, account-ask.js asks at a good moment */
+  Dr.mountPill({why:"start"});
+  let auto = null; const P = Dr.pending();
+  if (P) auto = {why:P.why, n:P.n, then:P.then, email:P.email, step:P.email ? "pw" : ""};      /* they came from a person's page with a wish */
+  else if (fromStudio()) auto = {why:"studio"};                                                 /* the Studio sent them to sign in */
+  else if (standaloneApp()) auto = {why:"signin"};                                              /* the Home Screen app without its account */
+  else { try { if (localStorage.getItem(GATE) === "done" && !sessionStorage.getItem("lowi.door.auto")) auto = {why:"signin"}; } catch(e){} }   /* this phone had an account */
+  if (auto) { try { sessionStorage.setItem("lowi.door.auto", "1"); } catch(e){} setTimeout(() => { if (!isAccount() && !Dr.isOpen()) Dr.open(Object.assign({focus:false}, auto)); }, 700); }
+}
 R2.authBoot = function(){
   hookProfile();
-  if (needsGate()) showGate(fromStudio() ? "signup" : "home");   /* 10 Dec 2026: from the Studio straight to the account form */
+  doorBoot();   /* 20 Dec 2026 (one-door): no gate; a visitor is inside with the pill, and the sheet opens by itself only when they came for it */
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
@@ -13445,7 +13460,8 @@ R2.authBoot = function(){
      restored from the account can bring the birthday back first */
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);
   /* an open app whose account went away (signed out elsewhere, session gone) goes back to the gate */
-  const recheck = () => { if (needsGate() && !gateEl) { try { R2.closeAll(); } catch(e){} showGate("home"); } };
+  let hadAccount = isAccount();
+  const recheck = () => { const a = isAccount(); if (hadAccount && !a) { hadAccount = false; try { R2.closeAll(); } catch(e){} try { window.LowiOneDoor.mountPill(); } catch(e){} showGate("signin"); } else if (a) hadAccount = true; };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
   window.addEventListener("storage", e => { if (e.key === "lowi.auth") recheck(); });
   setInterval(recheck, 20000);

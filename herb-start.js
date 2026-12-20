@@ -82,7 +82,11 @@ function habits(){const ic=['cart','salad','water','move','hourglass'];return '<
 function hs(){try{return JSON.parse(localStorage.getItem(KEY)||'null')||null;}catch(e){return null;}}
 function hsSet(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
 function core(){return window.LowiHerbIdentityCore||null;}
-function want(back){const s=S();if(!s)return false;try{if(R().isAccount&&R().isAccount())return false;}catch(e){}
+/* 20 Dec 2026 (one-door; Emmanuel: "why are still these pages appearing? Aren't they old?"): the companion-first start screen
+   ("Eat smarter. Become your healthiest self, as a game." + Get started / I already have an account) is not shown any more. A visitor
+   lands inside the app and the one sheet (one-door.js) is the way to the account. START_OFF = false would bring the screen back. */
+const START_OFF=true;
+function want(back){if(START_OFF)return false;const s=S();if(!s)return false;try{if(R().isAccount&&R().isAccount())return false;}catch(e){}
  if(s.setupDone||(s.logs&&s.logs.length))return false;if(back&&!hs())return false;return true;}
 /* Oct 21 (Eman: "apply everything he said in this video", Build in Public: simplify conversion pages): the start is 3 screens,
    not 5. 0 = what LOWiSPIKE is + why it helps + proof, 1 = your first name, 2 = first XP + free account. The how-you-play

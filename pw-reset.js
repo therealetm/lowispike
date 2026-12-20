@@ -29,7 +29,8 @@
     D.addEventListener('click', async e => {
         const b = e.target && e.target.closest && e.target.closest('[data-r2a="forgot"]'); if (!b) return;
         e.preventDefault(); e.stopImmediatePropagation();
-        const root = b.closest('.r2-start') || D, form = root.querySelector('form.r2-form'), inp = form && form.querySelector('input[name="email"]');
+        const root = b.closest('.r2-start, .od-sheet') || D,   /* 20 Dec 2026: the button lives in the one sheet (one-door.js) */
+        form = root.querySelector('form.r2-form'), inp = form && form.querySelector('input[name="email"]');
         const em = String(inp && inp.value || '').trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { say(form, 'Type your email above, then tap Forgot password? again.'); if (inp) inp.focus(); return; }
         if (b.disabled) return; b.disabled = true;

@@ -109,6 +109,10 @@
     const cur = read();
     if (!wantAsk(cur, { trying: trying(), account: account(), setupDone: setupDone(), today: dayKey(), why, rounds: cur.r || 0 })) return false;
     const s = read(); s.day = dayKey(); s.n = (s.n || 0) + 1; write(s);
+    /* 20 Dec 2026 (one-door; Emmanuel: "we need to make a universal because it's getting too much and annoying"): the question IS the one
+       sign-up sheet now (one-door.js), with its own line on top, not a sheet that leads to another screen. Same moments, same
+       "not again today": closing it is "Later". */
+    try { const Dr = W.LowiOneDoor; if (Dr && Dr.open && W.LowiOneDoorHost) { Dr.open({ why: 'keep', focus: false }); return true; } } catch (x) { }
     const o = open(art() + '<h2 id="aaH">' + esc(t('h')) + '</h2><p>' + esc(t('p', { c: companion() })) + '</p>' +
       '<button type="button" class="r2-btn pri big" data-aa="go">' + esc(t('go')) + '</button>' +
       '<button type="button" class="r2-btn ghost big" data-aa="later">' + esc(t('later')) + '</button>' +

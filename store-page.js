@@ -208,7 +208,13 @@
     goBrowser();   /* a computer: the app works right here */
   }
   function close() { ss.set(SEEN, '1'); if (!el) return; const e = el; el = null; e.classList.add('out'); D.documentElement.classList.remove('lsp-open'); setTimeout(() => e.remove(), 260); }
+  /* 20 Dec 2026 (one-door; Emmanuel: "You need to check every door that leads to signing up and registering, you know when they see
+     the App Store and when they see the sign on ... it's getting too much and annoying"): this page no longer opens by itself or as
+     the way to the account. Whoever asks for it without {store: true} gets the ONE sign-up sheet (one-door.js) over the app instead:
+     play-first.js (Register), lowi-ask.js (a shared Misty chat) and anything older. The listing itself stays for a deliberate
+     open({store: true}); nothing in the app does that today. */
   function open(o) {
+    if (!(o && o.store)) { try { const Dr = W.LowiOneDoor; if (Dr && Dr.open) { Dr.open({ why: 'start' }); return null; } } catch (e) { } return null; }
     if (o && o.register) REG = true;
     if (el) return el;
     el = D.createElement('div'); el.id = 'lspStore'; el.className = 'lsp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'LOWiSPIKE'); el.setAttribute('data-noi18n', '');
@@ -242,8 +248,7 @@
      play-first.js starts the game. This page comes when they leave the game or finish it, with Register. Where the phone cannot
      keep that mark, the page opens as before. */
   if (want()) {
-    let pf = false;
-    try { localStorage.setItem('lowi.playfirst', '1'); if (localStorage.getItem('lowi.gate') !== 'done') localStorage.setItem('lowi.gate', 'try'); pf = localStorage.getItem('lowi.playfirst') === '1'; } catch (e) { pf = false; }
-    if (!pf) { if (D.body) open(); else D.addEventListener('DOMContentLoaded', () => open()); }
+    try { localStorage.setItem('lowi.playfirst', '1'); if (localStorage.getItem('lowi.gate') !== 'done') localStorage.setItem('lowi.gate', 'try'); } catch (e) { }
+    /* 20 Dec 2026 (one-door): a phone that cannot keep the mark is a visitor all the same (index.html R2.visitor); no page opens */
   }
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

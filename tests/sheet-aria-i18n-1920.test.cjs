@@ -16,7 +16,13 @@ test('no X or back button in index.html keeps an English-only aria-label', () =>
 
 test('the sheets that had them now build the label in the user\'s language', () => {
   const via = s => 'aria-label="\' + (window.LowiLang ? LowiLang.t("' + s + '") : "' + s + '") + \'"';
-  for (const pre of ['<button class="r2-x" data-r2="close" ', '<button class="r2-back" data-r2a="home" ', '<button class="r5-sback" data-r5="pback" ',
+  /* changed 20 Dec 2026 (one-door): the account form page with its Back (r2-back, data-r2a="home") is removed; the one sign-up sheet
+     that replaces it builds Back and Close in the user's language itself */
+  { const od = require('fs').readFileSync(require('path').join(__dirname, '..', 'one-door.js'), 'utf8');
+    assert.ok(od.includes("class=\"od-bk\" data-od=\"back\" hidden aria-label=\"' + esc(t('back', null, l)) + '\""), 'the sheet\'s Back');
+    assert.ok(od.includes("class=\"od-x\" data-od=\"close\" aria-label=\"' + esc(t('close', null, l)) + '\""), 'the sheet\'s Close');
+    assert.ok(od.includes("close: ['Close', 'Schließen', 'Cerrar']") && od.includes("back: ['Back', 'Zurück', 'Atrás']")); }
+  for (const pre of ['<button class="r2-x" data-r2="close" ', '<button class="r5-sback" data-r5="pback" ',
     '<button class="r2-btn ghost p2-ckb" data-p2="prev" ']) {
     const w = /back|prev/.test(pre) ? 'Back' : 'Close';
     assert.ok(html.includes(pre + via(w)), 'not via LowiLang: ' + pre);

@@ -9,7 +9,11 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const src = read('pw-reset.js'), html = read('index.html');
 
 test('the sign-in screen has a Forgot password? button and no "Ask Emmanuel" line', () => {
-    assert.match(html, /data-r2a="forgot">Forgot password\?<\/button>/);
+    /* changed 20 Dec 2026 (one-door): the sign-in page is gone; the same button (same data-r2a, same handler) sits in the one sheet */
+    { const od = read('one-door.js');
+      assert.match(od, /<button type="button" class="od-link" data-r2a="forgot">' \+ esc\(t\('forgot', null, l\)\) \+ '<\/button>/);
+      assert.match(od, /forgot: \['Forgot password\?', 'Passwort vergessen\?', '¿Olvidaste la contraseña\?'\]/);
+      assert.match(src, /b\.closest\('\.r2-start, \.od-sheet'\)/, 'the reset reads the email from the sheet'); }
     assert.doesNotMatch(html, /'<div class="r2-fine">Forgot your password\? Ask Emmanuel/);
     assert.match(html, /<script src="pw-reset\.js\?v=/);
     assert.match(read('sw.js'), /"pw-reset\.js"/);

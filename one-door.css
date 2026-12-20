@@ -23,7 +23,7 @@
 .od-logo i { font-style: normal; color: #2dd4bf; }
 .od-why { margin: 14px 0 0; font-size: 26px; line-height: 1.14; font-weight: 750; letter-spacing: -.02em; text-wrap: balance; }
 .od-sub { margin: 8px auto 0; max-width: 30ch; font-size: 15px; color: rgba(235, 235, 245, .68); text-wrap: balance; }
-.od-sub b { color: #fff; font-weight: 650; word-break: break-all; }
+.od-sub b { color: #fff; font-weight: 650; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .od-body { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
 .od-prov { display: flex; flex-direction: column; gap: 10px; }
 .od-prov:empty, .od-or[hidden] { display: none; }
@@ -65,6 +65,17 @@
   box-shadow: 0 8px 22px -10px rgba(45, 212, 191, .9); -webkit-tap-highlight-color: transparent; }
 .od-pill::after { content: ""; position: absolute; inset: -5px; }   /* a 44 px touch area around the small pill */
 .od-pill { position: relative; }
-#odPill { position: fixed; z-index: 2147482000; top: calc(env(safe-area-inset-top, 0px) + 9px); right: 12px; }
+#odPill { position: fixed; z-index: 2147482000; top: calc(env(safe-area-inset-top, 0px) + 18px); right: 16px; }
+/* the Community's own top row (Chat / For You / Ranking) makes room, so the pill covers none of its tabs */
+/* nothing sits under the pill: the Community row and the Settings bar end before it; over the Studio (its own page in a frame,
+   where any tap opens the sheet anyway) the pill steps aside */
+html.od-visitor body #cmPaneChat#cmPaneChat > .rm-bar .rm-top { padding-right: calc(var(--od-pill-w, 110px) + 6px) !important; justify-content: flex-start !important; }
+html.od-visitor #rdWard3 .w3-set .w3-setmain { width: calc(100% - var(--od-pill-w, 110px) - 8px) !important; flex: none !important; }
+html.od-visitor.rd-studon #odPill { display: none; }
 #odPill[hidden] { display: none; }
+html.od-open #odPill, html.lr-on #odPill, html.lr-wait #odPill, html.g1-touring #odPill, html.b3-camon #odPill, html.lsp-open #odPill { display: none; }
+.od-extra:empty { display: none; }
+.od-extra { margin-top: 4px; }
+.od-extra .hof-in { max-width: none; margin: 0 auto; }
+.od-extra .r2-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); border-color: transparent; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .od-scrim, .od-sheet, .od-btn { transition: none !important; } }

@@ -27,10 +27,14 @@ test('from the Studio: a fresh return note opens the account form, an old one or
 });
 
 test('from the Studio: the app boots on the account form and says they go straight back, in three languages', () => {
-  assert.match(APP, /if \(needsGate\(\)\) showGate\(fromStudio\(\) \? "signup" : "home"\);/);
-  assert.match(APP, /fromStudio\(\) \? \(up \? "For the Studio\. You go straight back after\." : "Sign in and you go straight back to the Studio\."\) : up \? /);
-  assert.match(APP, /\["For the Studio\. You go straight back after\.", "Für das Studio\. Danach geht es direkt zurück\.", "Para el Studio\. Después vuelves directo\."\]/);
-  assert.match(APP, /\["Sign in and you go straight back to the Studio\.", "Melde dich an, dann geht es direkt zurück ins Studio\.", "Inicia sesión y vuelves directo al Studio\."\]/);
+  /* changed 20 Dec 2026 (one-door): the account form is the one sign-up sheet now. Sent by the Studio it opens by itself, with the line
+     "Open the Studio" and "you go straight back", in three languages (one-door.js) */
+  assert.match(APP, /else if \(fromStudio\(\)\) auto = \{why:"studio"\};/);
+  assert.match(APP, /const why = o && o\.why \? o\.why : view === "signin" \? "signin" : fromStudio\(\) \? "studio" : "start";/);
+  { const OD = require('../one-door.js');
+    assert.deepStrictEqual(OD.WHY.studio, ['Open the Studio', 'Das Studio öffnen', 'Abrir el Studio']);
+    assert.deepStrictEqual(OD.TX.subStudio, ['Free. You go straight back to the Studio.', 'Kostenlos. Danach geht es direkt zurück ins Studio.', 'Gratis. Después vuelves directo al Studio.']);
+    assert.match(R('one-door.js'), /o\.why === 'studio' \? 'subStudio'/); }
   /* the same 15 minutes door-return.js keeps the note */
   assert.match(R('door-return.js'), /TTL = 15 \* 60 \* 1000/); assert.match(APP, /Date\.now\(\) - \(\+j\.at \|\| 0\) < 15 \* 60 \* 1000/);
 });

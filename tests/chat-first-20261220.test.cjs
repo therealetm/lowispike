@@ -44,13 +44,20 @@ test('someone who has finished onboarding opens on Community: with an account, a
 
 test('everything that is not a settled person still opens on the companion, as before', () => {
     const home = (init, o, why) => { const r = run(init, o); assert.deepStrictEqual([r.L.tab, r.L.start], ['home', 'misty'], why); };
-    home({}, {}, 'a first start');
+    /* changed 20 Dec 2026 (one-door): a first start is a visitor now, and a visitor is inside the app on the Community chat (read only,
+       with the "Get started" pill); before, the sign-in gate covered the companion tab here */
+    { const r = run({}, {}); assert.deepStrictEqual([r.L.tab, r.L.start], ['foryou', 'community'], 'a first start: a visitor reads the chat'); }
     home(without('lowispike.v2'), {}, 'no profile yet');
     home(but({ 'lowispike.v2': JSON.stringify({ v: 2, setupDone: false, user: {} }) }), {}, 'set-up not finished');
     home(but({ 'lowispike.v2': JSON.stringify({ v: 2, setupDone: true, setupMid: 1, user: {} }) }), {}, 'set-up reopened in the middle');
     home(without('lowispike.companion.v1'), {}, 'the companion is not born yet');
-    home(but({ 'lowi.auth': null }), {}, 'signed out: the sign-in screen comes first');
-    home(but({ 'lowi.auth': JSON.stringify({ user: { id: 'a', is_anonymous: true } }), 'lowi.gate': 'done' }), {}, 'an anonymous session is not an account');
+    /* changed 20 Dec 2026 (one-door): there is no sign-in screen in front of the app any more. Signed out (or with only the anonymous
+       session every visitor gets) a person is a visitor: on the chat, with the one sheet coming up over it when they had an account */
+    { const chat = (init, why) => { const r = run(init, {}); assert.deepStrictEqual([r.L.tab, r.L.start], ['foryou', 'community'], why); };
+      chat(but({ 'lowi.auth': null }), 'signed out: a visitor reads the chat');
+      chat(but({ 'lowi.auth': JSON.stringify({ user: { id: 'a', is_anonymous: true } }), 'lowi.gate': 'done' }), 'an anonymous session is not an account: a visitor too');
+      chat(but({ 'lowi.auth': null, 'lowi.playfirst': '1', 'lowi.gate': 'try' }), 'someone marked by the old store page: a visitor too');
+      home(but({ 'lowi.auth': null, 'lowi.playfirst': '0', 'lowi.gate': 'try', 'lowispike.v2': JSON.stringify({ v: 2, setupDone: false, user: {} }) }), {}, 'a guest in the middle of set-up: the companion, as before'); }
     home(but({ 'lowi.playfirst': '1' }), {}, 'play first (a new visitor in a browser)');
     for (const s of ['pending', 'running', 'offered']) home(but({ 'lowispike.tutorial-auto.v1': JSON.stringify({ s }) }), {}, 'the tour is ' + s);
     home(DONE, { cls: 'lowi-door door-kitchen' }, 'a door app');

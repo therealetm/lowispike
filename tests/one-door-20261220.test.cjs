@@ -148,3 +148,133 @@ test('A: the sheet module: three languages everywhere, a safe wish, served offli
     assert.match(css, /\.od-btn\.pri \{ color: #04222a; background: linear-gradient\(135deg, #5eead4, #2dd4bf\)/, 'the teal look');
     assert.match(read('sw.js'), /STATIC\.push\("one-door\.js", "one-door\.css"\);/);
 });
+
+/* ---------------- part B: one door ----------------
+   Every way to an account opens the one sheet (one-door.js, window.LowiOneDoor). No start screen, no separate sign-in page,
+   no store page, no automatic Add to Home Screen. A visitor is inside the app with one small pill. */
+const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, '');
+const r2 = () => { const h = read('index.html'); const a = h.indexOf('/* ---------- start screen ----------'); const b = h.indexOf('R2.authBoot = function(){', a); assert.ok(a > 0 && b > a); return h.slice(a, h.indexOf('\n})();', b)); };
+
+test('B: the app loads the one sheet, on its own line right after the person page it serves', () => {
+    const h = read('index.html');
+    assert.match(h, /<script src="profile-page\.js\?v=[\d-]+"><\/script>\n<link rel="stylesheet" href="one-door\.css\?v=[\d-]+"><script src="one-door\.js\?v=[\d-]+"><\/script>\n/);
+    assert.equal(h.split('one-door.js?v=').length, 2, 'loaded once');
+});
+
+test('B: R2.showGate, what every module calls for an account, opens the one sheet and nothing else', () => {
+    const src = r2(), a = src.indexOf('function showGate(view, o){'), fn = src.slice(a, src.indexOf('\n}', a));
+    assert.ok(a > 0);
+    assert.match(fn, /const Dr = window\.LowiOneDoor; if \(!Dr \|\| !Dr\.open \|\| isAccount\(\)\) return null;/, 'never for someone signed in');
+    assert.match(fn, /const why = o && o\.why \? o\.why : view === "signin" \? "signin" : fromStudio\(\) \? "studio" : "start";/);
+    assert.match(fn, /return Dr\.open\(Object\.assign\(\{\}, o \|\| \{\}, \{why\}\)\);/);
+    const code = strip(src);
+    assert.ok(!/gateEl\s*=\s*document\.createElement/.test(code), 'the full-screen gate is never built');
+    assert.ok(!/function formHTML\(mode\)|function startHTML\(\)\{\n  const back/.test(code), 'the start screen and the account pages are gone');
+    for (const old of ['I already have an account', 'Create your account', '<h1>Welcome back', 'Skip the spike.', 'Three fields.']) assert.ok(!code.includes(old), old);
+    assert.match(src, /R2\.showGate = showGate; R2\.hideGate = hideGate;/, 'the same name the modules already call');
+});
+
+test('B: the page is never hidden behind a sign-in gate at start; a visitor starts in the chat', () => {
+    const h = read('index.html');
+    assert.ok(!/classList\.add\(["']gate-boot["']\)/.test(strip(h)), 'gate-boot is never set');
+    const a = h.indexOf('<script id="oldLink">'); assert.ok(a > 0);
+    assert.match(h, /nobody signed in and not using the app as a guest = a visitor\. The chat is their first screen too/);
+});
+
+test('B: who is a visitor: no account and not a guest who is using the app', () => {
+    const src = read('play-first.js');
+    const want = new Function('return ' + /function want\(o\) \{ return [^}]+\}/.exec(src)[0])();
+    assert.equal(want({ account: false, flag: null, guest: false }), true, 'someone new');
+    assert.equal(want({ account: false, flag: '1', guest: true }), true, 'someone who came through the old store page');
+    assert.equal(want({ account: false, flag: 'played', guest: true }), true);
+    assert.equal(want({ account: false, flag: null, guest: true }), false, 'a guest who chose to try the app keeps it as it was');
+    assert.equal(want({ account: false, flag: '0', guest: false }), false, 'switched off');
+    assert.equal(want({ account: true, flag: '1', guest: false }), false, 'a member, never');
+    assert.match(r2(), /function visitor\(\)\{ if \(isAccount\(\)\) return false; let f = ""; try \{ f = localStorage\.getItem\("lowi\.playfirst"\) \|\| ""; \} catch\(e\)\{\} return f !== "0" && \(f === "1" \|\| f === "played" \|\| !trying\(\)\); \}/, 'index.html has the same rule');
+});
+
+test('B: a visitor\'s tap on something that needs an account opens the sheet with its own line; the app\'s own clicks do not', () => {
+    const src = read('play-first.js'), code = strip(src);
+    assert.match(src, /if \(e\.isTrusted === false\) return;/, 'only a real tap asks');
+    assert.match(src, /const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open\) \{ if \(!Dr\.isOpen\(\)\) Dr\.open\(\{ why: typeof why === 'string' \? why : 'start' \}\); return true; \}/);
+    assert.ok(!/LowiStorePage\.open\(/.test(code), 'no store page from here');
+    assert.match(src, /#odSheet, \.od-scrim, #odPill/, 'the sheet and the pill are never caught by the guard');
+    for (const k of ['chat', 'studio', 'scan', 'cook', 'move', 'shop', 'profile', 'post', 'companion', 'heart', 'save', 'recipe', 'follow', 'signin', 'start', 'keep']) {
+        assert.ok(D.WHY[k], k);
+        for (const l of ['en', 'de', 'es']) assert.ok(D.whyText(k, 'Lena', l).length > 3);
+    }
+    assert.equal(D.whyText('chat', '', 'de'), 'Im Chat mitreden');
+    assert.equal(D.whyText('no-such-key', '', 'en'), 'Join LOWiSPIKE');
+});
+
+test('B: the old doors are closed: the start screen, the store page, the banner', () => {
+    const hs = read('herb-start.js');
+    assert.match(hs, /const START_OFF=true;\nfunction want\(back\)\{if\(START_OFF\)return false;/, 'the "Eat smarter ..." start is never wanted');
+    const sp = read('store-page.js');
+    assert.match(sp, /if \(!\(o && o\.store\)\) \{ try \{ const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open\) \{ Dr\.open\(\{ why: 'start' \}\); return null; \} \} catch \(e\) \{ \} return null; \}/, 'LowiStorePage.open() is the one sheet');
+    const h = read('index.html');
+    assert.match(h, /function a2hsHint\(\)\{ \{ const w = \$\("#lcA2hs"\); if \(w\) w\.remove\(\); return; \}/, 'the Add to Home Screen banner that came back every visit is off');
+    const aa = read('account-ask.js');
+    assert.match(aa, /const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open && W\.LowiOneDoorHost\) \{ Dr\.open\(\{ why: 'keep', focus: false \}\); return true; \}/, 'the guest\'s "save your progress" question is the same sheet');
+    assert.deepEqual(D.WHY.keep, ['Save your progress', 'Fortschritt sichern', 'Guarda tu progreso']);
+});
+
+test('B: one flow for new and returning people, through the app\'s own sign-in and sign-up', () => {
+    const src = r2(), js = read('one-door.js');
+    assert.match(src, /window\.LowiOneDoorHost = \{\n  signin: doSignin, signup: doSignup,/, 'no second way to an account');
+    assert.match(src, /form\.__r2ok = true;/); assert.match(src, /form\.__r2err = e;/);
+    assert.equal(D.kind({ message: 'Invalid login credentials' }), 'nomatch');
+    assert.equal(D.kind({ message: 'User already registered' }), 'exists');
+    assert.equal(D.kind({ code: 'email_exists', message: 'A user with this email address has already been registered' }), 'exists');
+    assert.equal(D.kind(new Error('Failed to fetch')), 'other');
+    assert.ok(!/signInWithPassword|signUp\(|updateUser\(|supabase\.co/.test(strip(js)), 'the sheet itself never talks to the auth server');
+    assert.match(js, /data-r2a="forgot"/, 'Forgot password is the existing reset (pw-reset.js)');
+    assert.match(read('pw-reset.js'), /b\.closest\('\.r2-start, \.od-sheet'\)/);
+    for (const k of ['email', 'go', 'pwH', 'newH', 'create', 'wrong', 'forgot']) if (D.TX[k]) assert.equal(D.TX[k].length, 3, k);
+});
+
+test('B: Apple and Google show only when the server says they are on', () => {
+    assert.deepEqual(D.providers({ external: { email: true, apple: false, google: false } }), []);
+    assert.deepEqual(D.providers({ external: { email: true, apple: true, google: true } }), ['apple', 'google']);
+    assert.deepEqual(D.providers({ external: { google: true, apple: 'yes' } }), ['google'], 'only a real true counts');
+    assert.deepEqual(D.providers(null), []); assert.deepEqual(D.providers({}), []); assert.deepEqual(D.providers({ external: 'x' }), []);
+    const src = r2();
+    assert.match(src, /settings: async \(\) => \{ const c = window\.LOWI_CFG; if \(!c \|\| !c\.url \|\| !c\.key\) throw new Error\("nocfg"\); const r = await fetch\(c\.url \+ "\/auth\/v1\/settings", \{headers:\{apikey:c\.key\}\}\);/, 'the server\'s public answer, with the publishable key');
+    assert.deepEqual(D.TX.apple, ['Continue with Apple', 'Mit Apple fortfahren', 'Continuar con Apple']);
+    assert.deepEqual(D.TX.google, ['Continue with Google', 'Mit Google fortfahren', 'Continuar con Google']);
+});
+
+test('B: the sheet opens by itself only for someone who came for it', () => {
+    const src = r2(), a = src.indexOf('function doorBoot(){'), fn = src.slice(a, src.indexOf('\n}\n', a));
+    assert.ok(a > 0);
+    assert.match(fn, /if \(isAccount\(\)\) \{ Dr\.unmountPill\(\);/, 'a member: no pill, no sheet');
+    assert.match(fn, /if \(!visitor\(\)\) return;/, 'a guest using the app: nothing');
+    assert.match(fn, /Dr\.mountPill\(\{why:"start"\}\);/);
+    const autos = fn.match(/auto = \{/g) || [];
+    assert.equal(autos.length, 4, 'a wish from a person\'s page, the Studio, the Home Screen app, a phone that had an account');
+    assert.match(fn, /localStorage\.getItem\(GATE\) === "done" && !sessionStorage\.getItem\("lowi\.door\.auto"\)/, 'and that last one once per visit');
+    assert.match(src, /R2\.authBoot = function\(\)\{\n  hookProfile\(\);\n  doorBoot\(\);/);
+});
+
+test('B: install is offered by itself once, after the account, never before', () => {
+    const src = r2(), h = read('index.html');
+    assert.match(src, /R2\.installOnce = function\(\)\{ try \{ if \(localStorage\.getItem\("lowi\.install\.asked"\)\) return false; localStorage\.setItem\("lowi\.install\.asked", String\(Date\.now\(\)\)\); \}/);
+    const calls = (strip(h).match(/R2\.installOnce\(\)/g) || []).length;
+    assert.equal(calls, 1, 'in the app: only when the account was just created');
+    const pf = read('play-first.js'), a = pf.indexOf("W.addEventListener('lowi:setup-done'");
+    assert.match(pf.slice(a, a + 500), /if \(!account\(\)\) return;[\s\S]*installOnce\(\)/, 'after setup only with an account');
+    assert.ok(!/LowiAccountAsk\.afterSignup\(\)/.test(strip(h).replace(/R2\.installOnce = function[^\n]*\n[^\n]*/, '')), 'nothing else asks');
+    const u = read('u/index.html');
+    assert.ok(!/a2hs|beforeinstallprompt|Home Screen/i.test(u), 'nothing about installing on a person\'s page');
+});
+
+test('B: the pill: small, top right, never over a control, gone when the sheet is up', () => {
+    const css = read('one-door.css'), js = read('one-door.js');
+    assert.match(css, /#odPill \{ position: fixed; z-index: 2147482000; top: calc\(env\(safe-area-inset-top, 0px\) \+ 18px\); right: 16px; \}/);
+    assert.match(css, /html\.od-open #odPill,/);
+    assert.match(css, /html\.od-visitor body #cmPaneChat#cmPaneChat > \.rm-bar \.rm-top \{ padding-right: calc\(var\(--od-pill-w, 110px\) \+ 6px\) !important;/, 'the Community row ends before it');
+    assert.match(css, /html\.od-visitor #rdWard3 \.w3-set \.w3-setmain \{ width: calc\(100% - var\(--od-pill-w, 110px\) - 8px\) !important;/, 'so does the Settings bar');
+    assert.match(css, /html\.od-visitor\.rd-studon #odPill \{ display: none; \}/);
+    assert.match(js, /mountPill, unmountPill,/);
+    assert.match(css, /\.od-sub b \{[^}]*white-space: nowrap;[^}]*\}/, 'an email address is never broken in the middle');
+});

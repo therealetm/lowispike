@@ -11,6 +11,13 @@
       when it is done the Home Screen question comes (account-ask.js afterSignup: which phone, which browser, then the guide).
    Where the ride cannot run (reduced motion, no 3D, Calm mode) the store page opens after a short wait instead.
    Never in the installed app, never with an account, never on a deep link. Off: localStorage lowi.playfirst = "0".
+   20 Dec 2026 (one-door; Emmanuel: "You need to check every door that leads to signing up and registering, you know when they see
+   the App Store and when they see the sign on, and we need to make a universal because it's getting too much and annoying ... I like
+   how higgsfield does it"): the visitor is inside the app as before, but what used to "hit them with the App Store" now opens the
+   ONE sign-up sheet (one-door.js) with a line that says why; closing it leaves them where they were, and the guard stays on. The
+   store page, the account form and the old start screen no longer open from here. A visitor is now everyone without an account who
+   is not using the app as a guest: also on a deep link, in the Home Screen app, and on a phone whose account went away (index.html
+   R2.visitor, the same rule). Scrolling up in the chat asks once per visit, not every time.
    API: window.LowiPlayFirst = { active, state, store } */
 (function (W, D) {
     'use strict';
@@ -21,9 +28,10 @@
     const standalone = () => { try { return !!(navigator.standalone || (W.matchMedia && matchMedia('(display-mode: standalone)').matches)); } catch (e) { return false; } };
     const account = () => { try { const j = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); return !!(j && j.user && !j.user.is_anonymous && j.user.email); } catch (e) { return false; } };
     const deep = () => { try { return !!(W.LowiStorePage && W.LowiStorePage.deep && W.LowiStorePage.deep()); } catch (e) { return false; } };
-    /* pure: is this visit a play-first visit? */
-    function want(o) { return (o.flag === '1' || o.flag === 'played') && !o.account && !o.standalone && !o.deep; }
-    const active = () => want({ flag: get(), account: account(), standalone: standalone(), deep: deep() });
+    const guest = () => { try { const g = localStorage.getItem('lowi.gate'); return g === 'try' || g === 'skip'; } catch (e) { return false; } };
+    /* pure: is this visit a visitor's visit? (20 Dec 2026: no longer limited to a plain link in a browser; o.guest = using the app as a guest) */
+    function want(o) { return !o.account && o.flag !== '0' && (o.flag === '1' || o.flag === 'played' || !o.guest); }
+    const active = () => want({ flag: get(), account: account(), guest: guest() });
     let started = false, shown = false, poll = 0, tries = 0, hint = null, touchT = 0;
     /* 13 Dec 2026, later (Emmanuel: "when they go on my link, the game starts immediately. That's annoying ... they're met with the
        companion. That tells them, click the stream behind me to start the game ... they can click into the menu bar and take a peek at
@@ -32,13 +40,25 @@
        something, register"): the game no longer starts by itself. Misty invites them; the tabs show each room to look at only. */
     const TX = { en: 'Tap the stream behind me to start the game', de: 'Tipp auf den Strom hinter mir, dann startet das Spiel', es: 'Toca la corriente detrás de mí para empezar el juego' };
     const lang = () => { const l = (H.lang || 'en').slice(0, 2); return TX[l] ? l : 'en'; };
-    function store() {
+    /* what the visitor reached for decides the one line of the sheet */
+    function whyOf(t) {
+        if (!t || !t.closest) return 'start';
+        if (t.closest('.lr-again')) return 'start';
+        if (t.closest('#rdStudio')) return 'studio';
+        if (t.closest('#rdWard3')) return 'start';
+        if (t.closest('[data-chat="react"], [data-cm="react"], .cm-heart, [data-chat="heart"], [data-chat="like"]')) return 'heart';
+        if (t.closest('[data-pp="meal"], .cmp-card, .chat-meal, [data-chat="meal"], [data-lm="recipe"]')) return 'recipe';
+        if (t.closest('[data-lm="save"]')) return 'save';
+        if (t.closest('[data-pp="follow"], [data-fm="follow"], .lm-follow')) return 'follow';
+        if (t.closest('#tab-foryou')) return 'chat';
+        return 'start';
+    }
+    function store(why) {
         if (!active()) return false;
-        clearInterval(poll); poll = 0; shown = true; set('played'); showHint(false);
+        showHint(false);
         try { const R = W.LowiStreamRide; if (R && R.look && R.look().on && R.exit) R.exit(); } catch (e) { }
-        try { if (W.LowiStudioFrame && W.LowiStudioFrame.isOpen && W.LowiStudioFrame.isOpen()) W.LowiStudioFrame.close(); } catch (e) { }
-        try { if (W.LowiWardV3 && W.LowiWardV3.isOpen && W.LowiWardV3.isOpen()) W.LowiWardV3.close(); } catch (e) { }
-        try { if (W.LowiStorePage && W.LowiStorePage.open) { W.LowiStorePage.open({ register: true }); return true; } } catch (e) { }
+        try { const Dr = W.LowiOneDoor; if (Dr && Dr.open) { if (!Dr.isOpen()) Dr.open({ why: typeof why === 'string' ? why : 'start' }); return true; } } catch (e) { }
+        try { if (W.LowiR2 && W.LowiR2.showGate) { W.LowiR2.showGate('signup'); return true; } } catch (e) { }
         return false;
     }
     function rideOn() { return H.classList.contains('lr-on') || H.classList.contains('lr-wait'); }
@@ -55,30 +75,31 @@
         if (!active() || shown) { clearInterval(poll); poll = 0; showHint(false); return; }
         if (rideOn()) { started = true; showHint(false); return; }
         let can = false; try { const R = W.LowiStreamRide; can = !!(R && R.canRide && R.canRide()); } catch (e) { }
-        if (!can) { if (++tries > 60 && !started) store(); return; }   /* about 25 s and no game (no 3D, reduced motion, Calm): the store page */
+        if (!can) return;   /* no game on this phone (no 3D, reduced motion, Calm): nothing opens by itself any more; the pill is there */
         showHint(onHome() && !D.querySelector('.lsp'));
     }
     function boot() {
         if (!active()) return;
         H.classList.add('pf-on');
-        if (get() === 'played') { store(); return; }
         poll = setInterval(tick, 420); frameWatch();
         /* the ride ended or was left: the store page */
         try {
             new MutationObserver(() => {
                 if (!active()) { H.classList.remove('pf-on'); showHint(false); return; }
                 if (H.classList.contains('lr-on')) { started = true; return; }
-                if (started && !shown && !rideOn()) store();
+                if (started && !shown && !rideOn()) { started = false; store('start'); }   /* the ride ended or was left: the sheet, once */
             }).observe(H, { attributes: true, attributeFilter: ['class'] });
         } catch (e) { }
     }
     /* a look at the rooms: the four tabs work; anything else in the bar, a tap inside Community, the widget room or the Studio, and
        Again on the score card open the store page with Register */
-    const block = e => { e.preventDefault(); e.stopPropagation(); store(); };
+    const block = e => { e.preventDefault(); e.stopPropagation(); store(whyOf(e.target)); };
     D.addEventListener('click', e => {
         if (!active() || shown) return;
+        if (e.isTrusted === false) return;   /* 20 Dec 2026: only a real tap asks; the app's own clicks (the chat opening its tab at start) pass */
         const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-        if (t.closest('#jtBubble')) return;   /* her bubble with the invite */
+        if (t.closest('#jtBubble') || t.closest('#odSheet, .od-scrim, #odPill')) return;   /* her bubble with the invite; the sheet and the pill themselves */
+        if (t.closest('.pp-ov, .lm-page')) { if (t.closest('[data-pp="follow"], [data-pp="more"], [data-lm="save"], [data-lm="recipe"], .lm-follow, [data-fm]')) block(e); return; }   /* a person's page and a meal are free to look at */
         if (t.closest('#rdDock')) { if (!t.closest('.rd-t')) block(e); return; }
         if (t.closest('.lr-again') || t.closest('#tab-foryou') || t.closest('#rdWard3')) { block(e); return; }
     }, true);
@@ -86,33 +107,30 @@
        touch or the wheel counts, never the chat sticking itself to the bottom. */
     const touched = () => { touchT = Date.now(); };
     for (const ev of ['touchstart', 'touchmove', 'wheel', 'pointerdown']) D.addEventListener(ev, touched, { capture: true, passive: true });
-    const tops = new WeakMap();
+    const tops = new WeakMap(); let asked = false;
     D.addEventListener('scroll', e => {
         if (!active() || shown) return;
         const t = e.target; if (!t || t.nodeType !== 1) return;
         const y = t.scrollTop, was = tops.has(t) ? tops.get(t) : y; tops.set(t, y);
         if (Date.now() - touchT > 1200) return;
-        if (t.id === 'cmList') { if (y < was - 24) store(); return; }
-        if (t.closest && t.closest('#rdWard3') && y > 40) store();
+        if (asked) return;   /* scrolling asks once per visit */
+        if (t.id === 'cmList') { if (y < was - 24) { asked = true; store('chat'); } return; }
+        if (t.closest && t.closest('#rdWard3') && y > 40) { asked = true; store('start'); }
     }, true);
     /* the Studio is a page in a frame: a tap inside it is caught there (watched only on a play-first visit, boot) */
     const frameWatch = () => setInterval(() => {
         if (!active() || shown) return;
         const f = D.querySelector('#rdStudio iframe'); let d = null; try { d = f && f.contentDocument; } catch (e) { }
         if (!d || d.__pf) return; d.__pf = 1;
-        d.addEventListener('click', e => { if (active() && !shown) block(e); }, true);
+        d.addEventListener('click', e => { if (active() && !shown) { e.preventDefault(); e.stopPropagation(); store('studio'); } }, true);
     }, 500);
-    /* Back on the account form: back to the store page, not to the old start screen */
-    D.addEventListener('click', e => {
-        if (!active()) return;
-        const t = e.target && e.target.closest ? e.target : null;
-        if (t && t.closest('#r2gate [data-r2a="home"]')) { e.preventDefault(); e.stopPropagation(); try { W.LowiR2.hideGate(true); } catch (x) { } shown = false; store(); }
-    }, true);
     /* the account exists: this phone is done with play first. When its setup is done, the Home Screen question (account-ask.js) */
     W.addEventListener('lowi:setup-done', () => {
-        const f = get(); if ((f !== '1' && f !== 'played') || !account()) return;
-        set('done'); H.classList.remove('pf-on');
-        try { if (W.LowiAccountAsk && W.LowiAccountAsk.afterSignup) W.LowiAccountAsk.afterSignup(); } catch (e) { }
+        if (!account()) return; const f = get();
+        if (f === '1' || f === 'played') set('done');
+        H.classList.remove('pf-on');
+        /* the one automatic install offer: once per phone, after the account (index.html R2.installOnce) */
+        try { if (W.LowiR2 && W.LowiR2.installOnce) W.LowiR2.installOnce(); } catch (e) { }
     });
     W.LowiPlayFirst = { active, store, start, state: () => ({ flag: get(), started, shown }), _want: want, _tx: TX };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();

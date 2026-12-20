@@ -46,35 +46,27 @@ test('a room that left is never opened or docked from the widget room', () => {
     assert.match(JS, /const SCREEN_ROOM = false;/, 'Screen time stays out too');
 });
 
-test('Settings stays on top with its small buttons, then the two highlights, then the rooms', () => {
-    for (const [lang, set, kit, kitS, lab, labS] of [['en', 'Settings', 'Kitchen', 'Fridge and pantry', 'Workout Lab', 'Short workouts'], ['de', 'Einstellungen', 'Küche', 'Kühlschrank und Vorrat', 'Trainingsraum', 'Kurze Workouts'], ['es', 'Ajustes', 'Cocina', 'Nevera y despensa', 'Gimnasio', 'Ejercicios cortos']]) {
+// changed 20 Dec 2026 (lead, the owner: "Those two buttons don't make sense. The scroll down already shows the two games"):
+// the two highlight buttons under Settings are gone; the three tests below now pin that, the count stays the same.
+test('Settings stays on top with its small buttons, then the rooms (no highlight buttons between)', () => {
+    for (const [lang, set, kit, lab] of [['en', 'Settings', 'Kitchen', 'Workout Lab'], ['de', 'Einstellungen', 'Küche', 'Trainingsraum'], ['es', 'Ajustes', 'Cocina', 'Gimnasio']]) {
         const h = room(lang)._html();
-        const iSet = h.indexOf('class="w3-set"'), iTwo = h.indexOf('class="w3-two"'), iGrid = h.indexOf('class="w3-grid"');
-        assert.ok(iSet >= 0 && iSet < iTwo && iTwo < iGrid, lang + ': Settings, the two buttons, the rooms');
+        const iSet = h.indexOf('class="w3-set"'), iGrid = h.indexOf('class="w3-grid"');
+        assert.ok(iSet >= 0 && iSet < iGrid, lang + ': Settings, then the rooms');
+        assert.ok(!h.includes('w3-two'), lang + ': no row of highlight buttons');
         assert.ok(h.includes('data-w3a="settings">⚙️ <b>' + set + '</b>'), lang + ': Settings row');
         for (const a of ['lang', 'settings', 'tut']) assert.ok(h.includes('data-w3a="' + a + '"'), lang + ': ' + a + ' pill');
-        const two = h.slice(iTwo, iGrid), btns = two.match(/<button type="button" class="w3-twob" data-w3a="focus" data-k="[a-z]+">/g) || [];
-        assert.deepStrictEqual(btns.map(b => b.match(/data-k="([a-z]+)"/)[1]), ['kitchen', 'move'], lang + ': exactly two');
-        assert.ok(two.includes('<b>' + kit + '</b><small>' + kitS + '</small>'), lang + ': ' + kit);
-        assert.ok(two.includes('<b>' + lab + '</b><small>' + labS + '</small>'), lang + ': ' + lab);
-        assert.strictEqual(h.split('class="w3-two"').length, 2, 'one row of highlights');
-        /* the widget's own title says the same name as its highlight */
-        assert.ok(h.slice(iGrid).includes('<b>' + kit + '</b></header>') && h.slice(iGrid).includes('<b>' + lab + '</b></header>'), lang + ': titles');
+        assert.ok(h.slice(iGrid).includes('<b>' + kit + '</b></header>') && h.slice(iGrid).includes('<b>' + lab + '</b></header>'), lang + ': both rooms stand open below');
     }
 });
 
-test('a highlight brings its room to the top of the page; a repaint keeps one row of highlights', () => {
-    assert.match(JS, /case 'focus': case 'unfocus': setFocus\(a === 'focus' \? b\.dataset\.k : ''\); return;/);
-    assert.match(JS, /if \(!TILES\) \{ const s = k && body\.querySelector\('\.w3-grid>\[data-w3="' \+ k \+ '"\]'\); if \(s && s\.scrollIntoView\) s\.scrollIntoView\(\{ block: 'start' \}\); return; \}/);
+test('no highlight is built any more; a row left from an older build is removed on repaint', () => {
+    assert.ok(!/function two\(|const TWO = /.test(JS), 'the highlight builder is gone');
     assert.match(JS, /const tw = body\.querySelector\('\.w3-two'\); if \(tw\) tw\.remove\(\);\n\s*const st = body\.querySelector\('\.w3-set'\); if \(st\) st\.outerHTML = settings\(\);/);
 });
 
-test('the highlights sit side by side, are big enough to tap and respect Reduce Motion', () => {
-    assert.match(CSS, /#rdWard3 \.w3-two\{display:grid;grid-template-columns:1fr 1fr;/);
-    const m = CSS.match(/#rdWard3 \.w3-twob\{[^}]*min-height:(\d+)px/); assert.ok(m && +m[1] >= 88);
-    assert.match(CSS, /#rdWard3 \.w3-twob:focus-visible\{outline:2px solid/);
-    assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{#rdWard3 \.w3-twob\{transition:none\}/);
-    assert.match(CSS, /@media \(max-width:360px\)\{#rdWard3 \.w3-two\{/);
+test('no style for the highlight buttons is left', () => {
+    assert.ok(!/w3-two/.test(CSS), 'no .w3-two / .w3-twob rules');
 });
 
 test('Back in the Kitchen is one step: its sheet or scene closes before the widget room does', () => {

@@ -319,14 +319,11 @@
         return '<div class="w3-set">' +
             '<button type="button" class="w3-setmain" data-w3a="settings">⚙️ <b>' + esc(L('Settings', 'Einstellungen', 'Ajustes')) + '</b><i>›</i></button>' +
             '<div class="w3-setrow">' + btn('lang', '🌐 ' + LANGS[li()].toUpperCase()) + btn('settings', '🔔 ' + esc(L('Notifications', 'Mitteilungen', 'Avisos'))) + btn('settings', '👤 ' + esc(L('Account', 'Konto', 'Cuenta'))) +
-            (W.LowiTutorial && W.LowiTutorial.start ? btn('tut', '🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial'))) : '') + '</div></div>' + two();
+            (W.LowiTutorial && W.LowiTutorial.start ? btn('tut', '🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial'))) : '') + '</div></div>';
     }
-    /* 19 Dec 2026: the two things of this room, side by side right under Settings, so both are seen at once on a phone; a tap brings
-       that room to the top of the page (the rooms themselves stand open below, nothing opens another page) */
-    const TWO = { kitchen: ['Fridge and pantry', 'Kühlschrank und Vorrat', 'Nevera y despensa'], move: ['Short workouts', 'Kurze Workouts', 'Ejercicios cortos'] };
-    function two() {
-        return '<nav class="w3-two" aria-label="' + esc(L('In this room', 'In diesem Raum', 'En esta sala')) + '">' + ORDER.filter(k => TWO[k] && EMB[k]).map(k => '<button type="button" class="w3-twob" data-w3a="focus" data-k="' + k + '"><span class="w3-i" aria-hidden="true">' + EMB[k].i + '</span><b>' + esc(EMB[k].t[li()]) + '</b><small>' + esc(TWO[k][li()]) + '</small></button>').join('') + '</nav>';
-    }
+    /* 20 Dec 2026 (the owner: "Those two buttons don't make sense. The scroll down already shows the two games"): the two big
+       Kitchen / Workout Lab buttons under Settings are gone; the two rooms stand open right below. A row left from an older build is
+       removed on repaint (below). */
     const WG = { water: wWater, fast: wFast, sleep: wSleep, shop: wShop, book: wBook, feel: wFeel, move: wMove, kitchen: wKitchen, lib: wLib };
     function html() {
         solo = layout();

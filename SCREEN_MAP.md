@@ -435,3 +435,10 @@ All full pages above everything else, header with Back top-left, no pop-up and n
 - **New post** (the +): a row **Share from TikTok** at the end opens the how-to page (`.si-page`): "Works right now" (copy link, Paste link), then Android (add to home screen, Share > LOWiSPIKE) or iPhone (the honest line, the key, Add shortcut when the owner set its link, "Build it by hand" folded). Owner only: the field for the shortcut's iCloud link.
 - Back: how-to page -> New post -> For You (one step each; Escape the same).
 - **`share-in/`** (the installed app's share target, no world loaded): a card "Posted to For You" / "Already in For You" / "No video link found…" / the reason it does not fit / "Saved. It posts when you open For You.", one button **Open For You** (`?sharein=fy`), a quiet link "Also keep it in the Studio".
+
+### Their companions in your water (20 Dec 2026, `friends-aquarium.js`, `friends-aquarium-core.js`; DECISIONS.md "their companions in your water")
+
+- **Home, the aquarium** (`#aqFriends`, on the page like `#aqLayer`): up to 6 small pictures of other people's companions. The partner beside your companion, family at the sides and now and then at the glass, friends far and small. Dim and drooping after a week without the app, grey on the floor after two. No names, no numbers. Hidden at night, in the ride, the tour, the menu, under sheets, while typing, on other tabs. Reduced motion: at rest.
+- **A tap on one** (`#aqfBubble`, 8 s, a touch elsewhere or Escape closes it): "{n}'s companion", one line on how it is, **Say hello** -> their profile card. Back from the card: Home (one step).
+- **A person's card** (`.cp-card`, under Follow, `.aqf-rel`): "Who is {n} to you?" Partner / Family / Friend, once you follow them or they are joined family; a line says where their companion swims, or that they keep it at home.
+- **Your own card and Settings > Circle** (under Privacy & quiet hours, `[data-aqf="visit"]`): the switch **My companion visits others** with what is shared.

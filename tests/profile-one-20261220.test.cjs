@@ -70,7 +70,9 @@ test('my own page: the same row with Edit profile, Share profile and More; no Fo
     assert.deepEqual(P.TX.shareProfile, ['Share profile', 'Profil teilen', 'Compartir perfil']);
     for (const k of ['moreMe', 'editPosts', 'editPostsS', 'aboutYou', 'tabMeals', 'tabPhotos', 'tabLinks', 'tabSaved', 'tabsA', 'pctA', 'pctNone']) { assert.equal(P.TX[k].length, 3, k); P.TX[k].forEach(x => assert.ok(x && x.length <= 40, k + ' short')); }
     assert.match(js, /if \(my\.on && my\.handle\) return sharePage\(st\);/, 'Share profile: the public link when the page is public');
-    assert.match(js, /x\.setAttribute\('data-r3', 'share'\)/, 'else the member link every profile had');
+    /* changed 20 Dec 2026 (one-door): the old member link (#u=<id>) is not handed out any more; a page that is still private asks once and shares the page link */
+    assert.match(js, /openSwitchSheet\(st, \{ share: true \}\)/, 'else one sheet that switches the page on and shares it');
+    assert.ok(!/x\.setAttribute\('data-r3', 'share'\)/.test(js), 'never the old member link');
     assert.match(js, /if \(W\.LowiR3 && W\.LowiR3\.editHere\) \{ W\.LowiR3\.editHere\(\); return; \}/, 'Edit profile opens over the page you are on');
 });
 

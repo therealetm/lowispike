@@ -1,0 +1,70 @@
+/* one-door.css · 20 Dec 2026 (Emmanuel: "You need to check every door that leads to signing up and registering ... and we need to make
+   a universal because it's getting too much and annoying ... I like how higgsfield does it"). ONE sheet for every sign-up / sign-in
+   door of LOWiSPIKE (one-door.js, window.LowiOneDoor) and ONE small "Get started" pill. Teal look: accent #2dd4bf, ink #04222a.
+   Self-contained: it runs inside the app and on the visitor page (u/index.html) without any other stylesheet. */
+.od-scrim { position: fixed; inset: 0; z-index: 2147483200; background: rgba(2, 8, 22, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  opacity: 0; transition: opacity .24s ease; -webkit-tap-highlight-color: transparent; }
+.od-scrim.on { opacity: 1; }
+.od-sheet { position: fixed; left: 50%; bottom: 0; z-index: 2147483201; box-sizing: border-box; width: min(520px, 100vw); max-height: min(92vh, 92dvh); overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; padding: 10px 22px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius: 28px 28px 0 0; color: #fff; text-align: center;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", sans-serif; font-size: 16px; line-height: 1.35; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(120% 60% at 50% -12%, rgba(45, 212, 191, .20), transparent 68%), linear-gradient(180deg, #0c1a33, #060d1f);
+  border: 1px solid rgba(94, 234, 212, .28); border-bottom: 0; box-shadow: 0 -18px 50px -18px rgba(0, 0, 0, .8);
+  transform: translate(-50%, 104%); transition: transform .34s cubic-bezier(.2, .9, .25, 1); }
+.od-sheet.on { transform: translate(-50%, 0); }
+.od-sheet *, .od-sheet *::before, .od-sheet *::after { box-sizing: border-box; }
+.od-grab { width: 38px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: rgba(255, 255, 255, .26); }
+.od-x, .od-bk { position: absolute; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(190, 214, 255, .10); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-x { right: 12px; } .od-bk { left: 12px; }
+.od-x svg, .od-bk svg { width: 20px; height: 20px; }
+.od-bk[hidden] { display: none; }
+.od-logo { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; margin: 4px 56px 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.od-logo img { width: 30px; height: 30px; border-radius: 9px; }
+.od-logo i { font-style: normal; color: #2dd4bf; }
+.od-why { margin: 14px 0 0; font-size: 26px; line-height: 1.14; font-weight: 750; letter-spacing: -.02em; text-wrap: balance; }
+.od-sub { margin: 8px auto 0; max-width: 30ch; font-size: 15px; color: rgba(235, 235, 245, .68); text-wrap: balance; }
+.od-sub b { color: #fff; font-weight: 650; word-break: break-all; }
+.od-body { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.od-prov { display: flex; flex-direction: column; gap: 10px; }
+.od-prov:empty, .od-or[hidden] { display: none; }
+.od-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; font: inherit; font-size: 17px; font-weight: 700;
+  letter-spacing: -.01em; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, filter .12s ease; }
+.od-btn:active { transform: scale(.98); }
+.od-btn[disabled] { opacity: .55; pointer-events: none; }
+.od-btn svg { width: 20px; height: 20px; flex: none; }
+.od-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); box-shadow: 0 10px 26px -12px rgba(45, 212, 191, .8); }
+.od-btn.apple { color: #000; background: #fff; }
+.od-btn.google { color: #fff; background: rgba(190, 214, 255, .10); border-color: rgba(214, 232, 255, .30); }
+.od-or { display: flex; align-items: center; gap: 12px; margin: 4px 0; font-size: 13px; color: rgba(235, 235, 245, .5); }
+.od-or::before, .od-or::after { content: ""; flex: 1; height: 1px; background: rgba(214, 232, 255, .16); }
+.od-sheet form.od-form { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; }
+.od-fl { position: relative; display: block; margin: 0; }
+.od-fl > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.od-sheet .od-in { display: block; width: 100%; height: 54px; margin: 0; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(214, 232, 255, .30); outline: 0; background: rgba(4, 10, 24, .55); color: #fff;
+  font: inherit; font-size: 17px; text-align: left; -webkit-appearance: none; appearance: none; box-shadow: none; }
+.od-sheet .od-in::placeholder { color: rgba(235, 235, 245, .42); }
+.od-sheet .od-in:focus { border-color: #2dd4bf; box-shadow: 0 0 0 3px rgba(45, 212, 191, .22); }
+.od-fl.pw .od-in { padding-right: 56px; }
+.od-eye { position: absolute; right: 5px; top: 5px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: rgba(235, 235, 245, .7); cursor: pointer; }
+.od-eye svg { width: 21px; height: 21px; }
+.od-sheet .od-err, .od-sheet .r2-err.od-err { min-height: 0; margin: 0; padding: 0 6px; font-size: 14px; line-height: 1.35; font-weight: 600; color: #ffb4b4; text-align: center; animation: none; }
+.od-sheet .od-err:empty { display: none; }
+.od-hint { margin: 0; padding: 0 6px; font-size: 14px; color: rgba(235, 235, 245, .62); text-wrap: balance; }
+.od-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin-top: 2px; }
+.od-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: #5eead4; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.od-fine { margin: 10px auto 0; max-width: 34ch; font-size: 12.5px; line-height: 1.4; color: rgba(235, 235, 245, .46); }
+.od-fine a { color: rgba(235, 235, 245, .7); text-decoration: underline; text-underline-offset: 2px; }
+.od-sheet :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.od-step[hidden] { display: none; }
+@media (max-width: 359px) { .od-sheet { padding-left: 16px; padding-right: 16px; } .od-why { font-size: 23px; } .od-btn, .od-sheet .od-in { min-height: 50px; height: 50px; font-size: 16px; } .od-eye { top: 3px; } }
+@media (max-height: 600px) { .od-why { margin-top: 8px; font-size: 22px; } .od-body { margin-top: 14px; gap: 8px; } .od-fine { margin-top: 6px; } }
+
+/* the one small pill, top right: on the visitor page (u/index.html .pv-get) and over the app while nobody is signed in (#odPill) */
+.od-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 15px; border: 0; border-radius: 999px; color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; text-decoration: none;
+  box-shadow: 0 8px 22px -10px rgba(45, 212, 191, .9); -webkit-tap-highlight-color: transparent; }
+.od-pill::after { content: ""; position: absolute; inset: -5px; }   /* a 44 px touch area around the small pill */
+.od-pill { position: relative; }
+#odPill { position: fixed; z-index: 2147482000; top: calc(env(safe-area-inset-top, 0px) + 9px); right: 12px; }
+#odPill[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .od-scrim, .od-sheet, .od-btn { transition: none !important; } }

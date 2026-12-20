@@ -386,6 +386,7 @@ Her needs (19 Dec 2026): `her-needs-core.js` (`LowiHerNeedsCore`, pure: threshol
 | `meal-detail.js` `LowiMeal` (20 Dec 2026) | The meal page: `open(post, opts)`, `close()`, `topZ()`, `isOpen(id)`; pages stack one above the highest `.lm-page`, `[data-lowi-page]` or open R2 sheet; pages under it are hidden (`.lm-under`) while it is up. Markup `LowiMealDetailCore.pageHTML / recipeHTML / followHTML`. The old details sheet keeps `LowiMealDetail.open`. |
 | `profile-page.js`, `profile-page.css` (20 Dec 2026) | A person's page (member / own / visitor views), the Public page switch sheet, `?u=handle` deep link and the visitor's remembered Follow. In the app a LowiR2 page; its More page reuses the community card's `data-chat` actions. Pure core exported for node. |
 | `u/index.html` (20 Dec 2026) | The visitor page for `lowispike.com/@handle` (404.html routes `/@handle` to `u/?handle`); calls `public_page` with the public client key; signed-in members go to `../?u=handle`. Not precached. |
+| `one-door.js`, `one-door.css` (20 Dec 2026) | The one sign-up sheet and the "Get started" pill (`window.LowiOneDoor.open({why, then})`, `pill`, `handle`, `resume`). Loaded by `u/index.html` (one button that goes to the app, the wish kept in `lowi.door.go` / `lowi.follow.after`). Pure parts run in node. |
 | `supabase/tx/public_page_20261220.sql` (+ `public_page_check_20261220.sql`, read-only; PGlite test `tools/sqltest/public_page.mjs`) | `profiles.handle`, `profiles.page_public`, the page RPCs. Not applied. |
 
 

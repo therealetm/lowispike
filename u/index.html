@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="../lowi-design.css">
 <link rel="stylesheet" href="../meal-detail.css">
 <link rel="stylesheet" href="../profile-page.css">
+<link rel="stylesheet" href="../one-door.css">
 <style>
   :root { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
   html, body { margin: 0; min-height: 100%; background: var(--ld-bg, #040a18); color: #fff; }
@@ -26,33 +27,33 @@
     border-bottom: 1px solid rgba(214,232,255,.10); font-family: var(--ld-font, system-ui, sans-serif); }
   .pv-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; text-decoration: none; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
   .pv-brand img { width: 28px; height: 28px; border-radius: 8px; }
-  .pv-get { min-height: 38px !important; padding: 0 16px !important; font-size: 15px !important; border-radius: 999px !important; }
-  .pv-cta { position: fixed; z-index: 20; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); max-width: 496px; margin: 0 auto; display: flex; align-items: center; gap: 10px;
-    padding: 8px 8px 8px 16px; border-radius: 20px; background: rgba(12,22,44,.88); border: 1px solid rgba(94,234,212,.35); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
-    box-shadow: 0 14px 34px -12px rgba(0,0,0,.7); font-family: var(--ld-font, system-ui, sans-serif); }
-  .pv-cta span { flex: 1; min-width: 0; font-size: 14px; font-weight: 650; }
-  .pv-cta .ld-btn { min-height: 44px; padding: 0 14px; font-size: 15px; white-space: nowrap; }
-  .pv-cta[hidden] { display: none; }
-  #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 100px); }
+  /* 20 Dec 2026 (one-door): the meal page's own bottom bar ("See every recipe, free") covered the dish and was a second way in; the pill and the one sheet do that job */
+  .lm-page.lm-public .lm-cta { display: none !important; }
+  #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
   @media (max-height: 640px) { #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 76px); } }
-  @media (max-width: 359px) { .pv-cta { padding-left: 12px; gap: 8px; } .pv-cta span { font-size: 12px; line-height: 1.25; } .pv-cta .ld-btn { font-size: 14px; padding: 0 10px; } .pv-get { padding: 0 12px !important; } }
 </style>
 </head><body>
 <header class="pv-bar"><a class="pv-brand" href="../" id="pvHome"><img src="../icon-192.png" alt="" width="28" height="28"><span>LOWiSPIKE</span></a>
-  <a class="ld-btn ld-btn--primary pv-get" id="pvGet" href="../">App</a></header>
+  <!-- 20 Dec 2026 (one-door): the ONE small pill. It opens the one sign-up sheet (one-door.js); without scripts it is a link to the app -->
+  <a class="od-pill pv-get" id="pvGet" href="../">Get started</a></header>
 <main id="ppRoot"></main>
-<div class="pv-cta" id="pvCta" hidden><span id="pvCtaT"></span><a class="ld-btn ld-btn--primary" id="pvCtaB" href="../"></a></div>
 <script>
   /* the server: the same public client id the app uses (index.html LOWI_CFG); public_page is the only thing this page asks */
   window.LowiPublicCfg = { url: 'https://vnfwmifmsfecascwaody.supabase.co', key: 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd' };
   (function () {
     var q = location.search.replace(/^\?/, ''), m = /^@?([A-Za-z0-9][A-Za-z0-9._]{2,23})(?:[&#]|$)/.exec(q), h = m ? m[1].toLowerCase() : '';
+    /* 20 Dec 2026 (one-door): an old profile link. u/?uid=<member id> (index.html sends lowispike.com/#u=<id> here for a signed-out
+       visitor): profile-page.js asks the server which page that is. u/?gone=1 (the old #m=<name> link): the private state. */
+    var mu = /(?:^|&)uid=([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:&|$)/.exec(q), uid = mu ? mu[1].toLowerCase() : '';
+    var gone = /(?:^|&)gone=1(?:&|$)/.test(q);
+    if (uid || gone) h = '';
     var me = null; try { me = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); } catch (e) { me = null; }
     /* a member signed in on this phone sees the page inside the app (Back, Follow, Message work there) */
     if (h && me && me.user && me.user.id && !/(?:^|&)as=visitor(?:&|$)/.test(q)) { location.replace('../?u=' + encodeURIComponent(h)); return; }
+    if (uid && me && me.user && me.user.id && !me.user.is_anonymous && me.user.email) { location.replace('../#u=' + uid); return; }
     var l = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = l === 'de' || l === 'es' ? l : 'en';
     document.documentElement.lang = l;
-    window.__ppHandle = h;
+    window.__ppHandle = h; window.__ppUid = uid; window.__ppGone = gone;
   })();
 </script>
 <script src="../profile-share-core.js"></script>
@@ -64,17 +65,19 @@
 <script src="../meal-detail-core.js"></script>
 <script src="../meal-detail.js"></script>
 <script src="../public-link.js"></script>
+<script src="../one-door.js"></script>
 <script src="../profile-page.js" data-pp-visitor></script>
 <script>
   (function () {
     var P = window.LowiProfilePage, h = window.__ppHandle || '', T = P && P.core, l = document.documentElement.lang;
-    var app = '../' + (h ? '?u=' + encodeURIComponent(h) : '');
-    var get = document.getElementById('pvGet'), cta = document.getElementById('pvCta');
-    if (T) {
-      get.textContent = T.t('getApp', l); get.href = app;
-      document.getElementById('pvCtaT').textContent = T.t('cta', l);
-      var b = document.getElementById('pvCtaB'); b.textContent = T.t('ctaB', l); b.href = app;
-    }
+    /* 20 Dec 2026 (one-door; Emmanuel: "I like how higgsfield does it"): the page is free to look at, with ONE small "Get started"
+       pill at the top right. The pill, a tapped meal ("Read the recipe") and Follow all open the same sheet (one-door.js). The bar
+       at the bottom ("See every recipe, free") is gone: one way in, not two. */
+    var get = document.getElementById('pvGet');
+    if (window.LowiOneDoor) window.LowiOneDoor.pill(get, {});
+    get.addEventListener('click', function (e) { if (P && P.getStarted && window.LowiOneDoor) { e.preventDefault(); e.stopImmediatePropagation(); P.getStarted(); } }, true);
+    document.addEventListener('lowi:pp-handle', function (e) { try { get.href = '../?u=' + encodeURIComponent(e.detail.handle); } catch (x) { } });
+    if (h) get.href = '../?u=' + encodeURIComponent(h);
     /* the LOWiSCORE chip and the average percent come from lowi-ampel (the food builder's) when it is on the site; without it the
        page shows the photos and names only, never a letter or a colour of its own (20 Dec 2026) */
     function opt(src, css, done) {
@@ -85,8 +88,7 @@
     opt('../lowi-ampel.css', true);
     opt('../lowi-ampel.js', false, function () {
       if (!P) return;
-      var st = P.openHandle(h, { visitor: true, root: document.getElementById('ppRoot') });
-      if (h) cta.hidden = false;
+      P.openHandle(h, { visitor: true, root: document.getElementById('ppRoot'), uid: window.__ppUid || '', gone: window.__ppGone ? 'private' : '' });
     });
   })();
 </script>

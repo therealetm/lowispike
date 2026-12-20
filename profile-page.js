@@ -166,6 +166,8 @@
         blocked: ['You blocked {n}', 'Du hast {n} blockiert', 'Bloqueaste a {n}'],
         unblock: ['Unblock', 'Entsperren', 'Desbloquear'],
         sharePage: ['Share my page', 'Meine Seite teilen', 'Compartir mi página'],
+        shareT: ['Share my page', 'Meine Seite teilen', 'Compartir mi página'],
+        lookAt: ['Have a look at {n} on LOWiSPIKE', 'Schau dir {n} auf LOWiSPIKE an', 'Mira a {n} en LOWiSPIKE'],
         getLink: ['Get my link', 'Meinen Link holen', 'Obtener mi enlace'],
         edit: ['Edit', 'Bearbeiten', 'Editar'],
         pub: ['Public page', 'Öffentliche Seite', 'Página pública'],
@@ -513,7 +515,7 @@
     /* ?u=lena in the app (from the visitor page or a shared link), and the follow a visitor asked for before they had an account */
     async function openHandle(handle, o) {
         o = o || {}; const h = norm(handle);
-        if (o.visitor) return openVisitor(h, o.root);
+        if (o.visitor) return openVisitor(h, o.root, o);
         if (why(h) !== 'ok') { toast(tr('missT')); return null; }
         let d = null;
         try { d = await rpc('public_page', { p_handle: h }); } catch (e) { d = null; }
@@ -533,9 +535,9 @@
         if (M && typeof M.open === 'function') {
             const opts = { list: posts, public: !!st.visitor, link: st.link || '', onProfile: (u, n) => { if (String(u) === p.uid || (p.mine && st.feed)) { try { if (M.close) M.close(); } catch (e) { } } else if (!st.visitor) open(u, n); } };
             if (st.visitor) opts.loadRecipe = (id, l) => anonRpc('public_recipe', { p_id: String(id), p_lang: li(l || lang()) }).then(r => (r && Array.isArray(r.ing) && r.ing.length ? r : { none: true, why: 'none' }), () => ({ none: true, why: 'fail' }));
-            try { const r = M.open(post, opts); if (r !== null && r !== false) return; } catch (e) { }
+            try { const r = M.open(post, opts); if (r !== null && r !== false) { if (st.visitor) recipeDoor(st, m); return; } } catch (e) { }
         }
-        if (st.visitor) return simpleMeal(st, m);
+        if (st.visitor) { simpleMeal(st, m); recipeDoor(st, m); return; }
         /* before the food builder's page ships: today's meal details (the chat's own route when the message is on this phone) */
         try { const C = Cm(); if (C && C.mealDetail && C.mealDetail(m.id)) return; } catch (e) { }
         try { const MD = W.LowiMealDetail; if (MD && MD.open && MD.open(m.md || null, { by: p.n, name: m.title, lvl: m.lvl, photo: m.src })) return; } catch (e) { }
@@ -612,25 +614,45 @@
             } catch (e) { }
         }, 280);
     }
-    /* Share profile: my public link when the page is public; else the member link every profile already had (index.html share()) */
+    /* Share profile (20 Dec 2026, one-door part A; Emmanuel: "The tree isn't working even on a private page"): every Share profile
+       hands out the person's page link https://lowispike.com/@handle, never the old #u=<id> link.
+       - my own page, already public: the share sheet with my link.
+       - my own page, not public yet: ONE small sheet (what a visitor will see, my handle prefilled, one button "Share my page").
+         That one tap switches the page on and opens the share sheet. No trip to Settings.
+       - someone else: their page link while their page is on (page_link), else the app's own address with their name in the text. */
     function shareMe(st) {
         if (my.on && my.handle) return sharePage(st);
-        const uid = meId();
-        if (W.LowiR3 && uid) { const x = D.createElement('button'); x.setAttribute('data-r3', 'share'); x.setAttribute('data-uid', uid); x.setAttribute('data-who', st.p.n); x.style.display = 'none'; D.body.appendChild(x); x.click(); x.remove(); return; }
-        if (my.server === 'yes') openSwitchSheet(st); else toast(tr('signIn'));
+        if (!meId()) { shareApp(st.p.n); return; }
+        loadMine().then(() => { if (my.on && my.handle) sharePage(st); else if (my.server === 'yes' && my.ok !== false) openSwitchSheet(st, { share: true }); else shareApp(st.p.n); });
+    }
+    async function shareUrl(data) {
+        try { if (W.navigator.share) { await W.navigator.share(data); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+        copy(data.url);
+    }
+    function shareApp(name) {
+        const n = String(name || '').trim(), l = lang();
+        return shareUrl(n ? { title: t('pageOf', l, { n }), text: t('lookAt', l, { n }), url: HOME } : { title: 'LOWiSPIKE', url: HOME });
+    }
+    /* index.html share(uid, name) (the member sheet, the Community feed's own card) comes here */
+    function shareOf(uid, name) {
+        uid = String(uid || ''); const n = String(name || '').trim();
+        if (uid && uid === meId()) { const st = pages.find(x => x.p && x.p.mine) || feedSt || { p: personOf(uid, n), link: myLink() }; return shareMe(st); }
+        if (!uid) return shareApp(n);
+        return linkOf(uid).then(l => (l ? shareUrl({ title: t('pageOf', lang(), { n: n || 'LOWiSPIKE' }), url: l }) : shareApp(n)));
     }
 
     /* ---- the Public page sheet ---- */
-    function openSwitchSheet(st) {
+    function openSwitchSheet(st, o) {
         const R = W.LowiR2; if (!R || !R.sheet) return;
+        const share = !!(o && o.share);   /* Share profile while the page is still private: the same sheet with one button */
         const l = lang(), start = my.handle || suggest(st.p.n) || '';
-        const ov = R.sheet('<div class="pp-sheet" data-noi18n data-sfx="none"><h2 class="ld-title">' + esc(t('shT', l)) + '</h2>' +
+        const ov = R.sheet('<div class="pp-sheet' + (share ? ' pp-sharesheet' : '') + '" data-noi18n data-sfx="none"><h2 class="ld-title">' + esc(t(share ? 'shareT' : 'shT', l)) + '</h2>' +
             '<label class="pp-hlabel" for="ppHandle">' + esc(t('shLink', l)) + '</label><div class="pp-hfield"><span aria-hidden="true">lowispike.com/@</span><input id="ppHandle" type="text" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="24" value="' + esc(start) + '" aria-describedby="ppHint ppHstate"></div>' +
             '<p class="pp-hint" id="ppHint">' + esc(t('shHint', l)) + '</p><p class="pp-hstate" id="ppHstate" role="status" aria-live="polite"></p>' +
-            '<div class="pp-shlist"><p><b>' + esc(t('shSees', l)) + '</b> ' + esc(t('shYes', l)) + '</p><p><b>' + esc(t('shNoT', l)) + '</b> ' + esc(t('shNo', l)) + '</p><p>' + esc(t('shOff', l)) + '</p></div>' +
-            '<div class="pp-shbtns"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-pps="go">' + esc(t('shGo', l)) + '</button><button type="button" class="ld-btn ld-btn--quiet ld-btn--block" data-pps="not">' + esc(t('shNot', l)) + '</button></div></div>', { cls: 'pp-sw-ov' });
+            /* Share profile: the one button sits right under the link, so it is on screen on a small phone; what a visitor sees follows */
+            (share ? '<div class="pp-shbtns"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-pps="go">' + (share ? IC.share + '<span>' + esc(t('sharePage', l)) + '</span>' : esc(t('shGo', l))) + '</button>' + (share ? '' : '<button type="button" class="ld-btn ld-btn--quiet ld-btn--block" data-pps="not">' + esc(t('shNot', l)) + '</button>') + '</div>' +             '<div class="pp-shlist"><p><b>' + esc(t('shSees', l)) + '</b> ' + esc(t('shYes', l)) + '</p><p><b>' + esc(t('shNoT', l)) + '</b> ' + esc(t('shNo', l)) + '</p><p>' + esc(t('shOff', l)) + '</p></div>' :             '<div class="pp-shlist"><p><b>' + esc(t('shSees', l)) + '</b> ' + esc(t('shYes', l)) + '</p><p><b>' + esc(t('shNoT', l)) + '</b> ' + esc(t('shNo', l)) + '</p><p>' + esc(t('shOff', l)) + '</p></div>' + '<div class="pp-shbtns"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-pps="go">' + (share ? IC.share + '<span>' + esc(t('sharePage', l)) + '</span>' : esc(t('shGo', l))) + '</button>' + (share ? '' : '<button type="button" class="ld-btn ld-btn--quiet ld-btn--block" data-pps="not">' + esc(t('shNot', l)) + '</button>') + '</div>') + '</div>', { cls: 'pp-sw-ov' });
         if (!ov) return;
-        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', t('shT', l)); } catch (e) { }
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', t(share ? 'shareT' : 'shT', l)); } catch (e) { }
         const inp = ov.querySelector('#ppHandle'), out = ov.querySelector('#ppHstate'), go = ov.querySelector('[data-pps="go"]');
         let seq = 0, timer = 0;
         const say = (k, good) => { out.textContent = k ? t(k, l) : ''; out.className = 'pp-hstate' + (good ? ' ok' : k ? ' no' : ''); };
@@ -648,7 +670,10 @@
             if (b.getAttribute('data-pps') === 'not') { R.back(ov); return; }
             if (go.disabled) return; go.disabled = true;
             let r = null; try { r = await rpc('page_set', { p_on: true, p_handle: norm(inp.value) }); } catch (x) { r = null; }
-            if (r && r.ok) { my = { server: 'yes', handle: r.handle || norm(inp.value), on: !!r.on, at: Date.now() }; R.back(ov); refreshMine(); toast(tr('nowOn', { l: link(my.handle).replace(/^https:\/\//, '') })); return; }
+            if (r && r.ok) { my = { server: 'yes', handle: r.handle || norm(inp.value), on: !!r.on, at: Date.now() }; R.back(ov); refreshMine();
+                /* one tap: the page is on and the share sheet opens (the tap is still fresh); where the phone refuses, the link is copied */
+                if (share && my.on) { st.link = myLink(); sharePage(st); } else toast(tr('nowOn', { l: link(my.handle).replace(/^https:\/\//, '') }));
+                return; }
             go.disabled = false; say(r && r.why && TX[r.why] ? r.why : '', false); if (!r) toast(tr('notSaved'));
         });
     }
@@ -660,8 +685,7 @@
     async function sharePage(st) {
         const l = st.link || (st.p.mine ? myLink() : ''); if (!l) return;
         const title = t('pageOf', lang(), { n: st.p.n });
-        try { if (W.navigator.share) { await W.navigator.share({ title, url: l }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-        copy(l);
+        return shareUrl({ title, url: l });
     }
     function copy(s) {
         const done = () => toast(tr('copied'));
@@ -779,14 +803,34 @@
             return '<span class="cp-form">' + P.svg(g, 'ppv', { sign: sign || '', level: lv || 1 }) + '</span>';
         } catch (e) { return ''; }
     }
-    function openVisitor(h, host) {
+    /* o.uid: an old profile link (lowispike.com/#u=<member id>, index.html sends a signed-out visitor here as u/?uid=<id>): the
+       server says which page that is (supabase/tx/page_by_uid_20261220.sql), only while the page is on. o.gone: a link that can never
+       be looked up (the old #m=<name>). Until the server knows page_by_uid, and whenever it cannot be reached, the visitor gets the
+       quiet "This page is private" state of this same page, never a blank page or the old start screen. */
+    const UID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    function openVisitor(h, host, o) {
+        o = o || {};
         host = host || D.getElementById('ppRoot') || D.body;
         const el = D.createElement('div'); el.className = 'pp-page pp-visitor'; el.setAttribute('data-noi18n', '');
         host.appendChild(el);
         const st = visitorSt = { uid: '', p: { uid: '', n: '', avatar: '', md: null, sign: '', type: '', lv: 1 }, el, scroller: D.scrollingElement || null, list: [], phase: 'loading', count: null, followers: null, link: link(h), visitor: true, handle: h };
+        if (o.gone) { goneNow(st, o.gone === 'missing' ? 'missing' : 'private'); return st; }
+        if (o.uid) { paint(st); byUid(st, String(o.uid)); return st; }
         if (why(h) !== 'ok') { st.gone = 'missing'; paint(st); return st; }
         paint(st); loadVisitor(st);
         return st;
+    }
+    function goneNow(st, k) { st.gone = k; st.phase = 'ready'; paint(st); try { D.title = t(k === 'private' ? 'privT' : 'missT', lang()) + ' · LOWiSPIKE'; } catch (e) { } }
+    async function byUid(st, uid) {
+        if (!UID_RE.test(uid)) return goneNow(st, 'private');
+        let d = null;
+        try { d = await anonRpc('page_by_uid', { p_uid: uid.toLowerCase() }); } catch (e) { d = null; }
+        const h = d && typeof d === 'object' && d.handle ? norm(d.handle) : '';
+        if (!h || why(h) !== 'ok') return goneNow(st, d && d.missing ? 'missing' : 'private');
+        st.handle = h; st.link = link(h);
+        try { W.history.replaceState(W.history.state, '', W.location.pathname + '?' + h); } catch (e) { }   /* the address is the real page now */
+        try { D.dispatchEvent(new W.CustomEvent('lowi:pp-handle', { detail: { handle: h } })); } catch (e) { }
+        return loadVisitor(st);
     }
     async function loadVisitor(st) {
         st.phase = 'loading'; paint(st);
@@ -804,13 +848,38 @@
         paint(st);
     }
     /* the app's own address next to this page (u/ sits one folder down) */
-    function appUrl(h) { try { return new URL('../?u=' + encodeURIComponent(h), W.location.href).href; } catch (e) { return '../?u=' + encodeURIComponent(h); } }
-    function visitorFollow(st) {
-        try { localStorage.setItem('lowi.follow.after', JSON.stringify({ h: st.handle, at: Date.now() })); } catch (e) { }
-        W.location.href = appUrl(st.handle);
+    function appUrl(h) { try { return new URL('../' + (h ? '?u=' + encodeURIComponent(h) : ''), W.location.href).href; } catch (e) { return '../' + (h ? '?u=' + encodeURIComponent(h) : ''); } }
+    /* 20 Dec 2026 (one-door): the visitor page is free to look at. What needs an account opens the ONE sign-up sheet (one-door.js)
+       with its own line; closing it leaves the visitor exactly where they were. What they wanted is remembered for the app
+       (lowi.follow.after: {h, at, f: follow them, m: open this meal}) only while the sheet is up. */
+    function wish(st, w) { try { if (w && st.handle) localStorage.setItem('lowi.follow.after', JSON.stringify(Object.assign({ h: st.handle, at: Date.now() }, w))); else localStorage.removeItem('lowi.follow.after'); } catch (e) { } }
+    function door(st, why, w, then) {
+        const Dr = W.LowiOneDoor;
+        wish(st, w);
+        if (!Dr || !Dr.open) { W.location.href = appUrl(st.handle); return; }   /* the sheet is missing: straight to the app, as before */
+        Dr.open({ why, n: st.p.n, then, app: appUrl(st.handle), onClose: () => wish(st, null) });
     }
+    function visitorFollow(st) { door(st, 'follow', { f: true }, { k: 'person', h: st.handle, follow: true }); }
+    /* Emmanuel, 20 Dec 2026: "The link tree is supposed to work, only when a person clicks on the picture to read the recipe as
+       well the signup pops up": the meal page opens, and the sheet rises over it. Closing the sheet leaves them on the meal. */
+    let recT = 0;
+    function recipeDoor(st, m) {
+        clearTimeout(recT);
+        recT = setTimeout(() => { if (D.querySelector('.lm-page:not(.lm-out), .pp-meal')) door(st, 'recipe', { f: false, m: String(m.id) }, { k: 'person', h: st.handle, meal: String(m.id) }); }, reduced() ? 60 : 520);
+    }
+    function getStarted() { const st = visitorSt; if (st) door(st, 'start', st.handle && !st.gone ? { f: false } : null, st.handle && !st.gone ? { k: 'person', h: st.handle } : null); else if (W.LowiOneDoor) W.LowiOneDoor.open({ why: 'start' }); }
+    /* the meal page's own "Get LOWiSPIKE" bar on the visitor page (meal-detail-core.js lm-cta) is the same door, not a second way in */
+    D.addEventListener('click', e => {
+        if (!visitorSt) return; const b = e.target && e.target.closest && e.target.closest('[data-lm="get"]'); if (!b || !W.LowiOneDoor) return;
+        e.preventDefault(); e.stopPropagation(); door(visitorSt, 'recipe', { f: false }, { k: 'person', h: visitorSt.handle });
+    }, true);
 
     /* ---------------- the app: ?u=handle and a follow asked for on the visitor page ---------------- */
+    /* the meal a visitor tapped before they had an account: once their page has loaded, that meal opens (the recipe they came for) */
+    function mealWhenReady(uid, id) {
+        let n = 0; const tick = () => { const st = pages.find(x => x.uid === uid); if (!st) return; if (st.phase === 'ready') { const i = st.list.findIndex(m => String(m.id) === id); if (i >= 0) openMeal(st, i); return; } if (++n < 40) setTimeout(tick, 250); };
+        setTimeout(tick, 300);
+    }
     function ready() { const c = D.documentElement.classList; return !c.contains('gate-up') && !c.contains('gate-boot') && !c.contains('g1-touring') && !!W.LowiR2 && !!W.LowiR2.sheet && !!meId() && !!X(); }
     function boot() {
         if (D.querySelector('script[data-pp-visitor]') || !D.getElementById('community-chat-bridge')) return;   /* only inside the app shell */
@@ -824,13 +893,13 @@
             if (!ready()) { if (++n < 600) setTimeout(go, 1000); return; }
             let d = null; const hh = (want && want.h) || h;
             try { d = await rpc('public_page', { p_handle: hh }); } catch (e) { d = null; }
-            if (want) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } if (d && d.uid && W.LowiFollow && W.LowiFollow.follow && String(d.uid) !== meId()) { try { await W.LowiFollow.follow(String(d.uid), d.name || ''); } catch (e) { } } }
-            if (d && d.uid) open(String(d.uid), d.name || '', { from: 'link' });
+            if (want) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } if (want.f !== false && d && d.uid && W.LowiFollow && W.LowiFollow.follow && String(d.uid) !== meId()) { try { await W.LowiFollow.follow(String(d.uid), d.name || ''); } catch (e) { } } }
+            if (d && d.uid) { open(String(d.uid), d.name || '', { from: 'link' }); if (want && want.m) mealWhenReady(String(d.uid), String(want.m)); }
             else if (h) toast(tr(d && d.private ? 'privT' : 'missT'));
         };
         setTimeout(go, 1500);
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
 })(typeof window !== 'undefined' ? window : globalThis);

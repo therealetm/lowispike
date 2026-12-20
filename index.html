@@ -93,6 +93,17 @@
 (()=>{try{const P=DOMTokenList.prototype,A=P.add,R=P.remove;
 P.add=function(){for(let i=0;i<arguments.length;i++)if(!this.contains(arguments[i]))return A.apply(this,arguments);};
 P.remove=function(){for(let i=0;i<arguments.length;i++)if(this.contains(arguments[i]))return R.apply(this,arguments);};}catch(e){}})();</script>
+<script id="oldLink">/* 20 Dec 2026 (one-door part A; Emmanuel: "https://lowispike.com/#u=<a member id> / The tree isn't working even on a
+   private page"): an old profile link (#u=<member id>, ?u=<member id>, #m=<name>) opened on a phone with no account goes to the
+   person's visitor page before anything of the app draws (u/index.html asks the server which page it is, page_by_uid; a private or
+   unknown one shows "This page is private" there). A member, and a phone that is trying the app, keep the in-app page (deepLink()). */
+(function(){try{var h=location.hash||"",q=location.search||"",U=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+mu=h.match(/[#&]u=([^&]+)/),mm=h.match(/[#&]m=([^&]+)/),qu=q.match(/[?&]u=([^&]+)/),uid=mu?decodeURIComponent(mu[1]):"";
+if(!uid&&qu&&U.test(decodeURIComponent(qu[1])))uid=decodeURIComponent(qu[1]);
+if(!uid&&!mm)return;
+var a=JSON.parse(localStorage.getItem("lowi.auth")||"null"),u=a&&a.user,g=localStorage.getItem("lowi.gate");
+if((u&&!u.is_anonymous&&u.email)||g==="try"||g==="skip"){if(!mu&&uid){var x=new URL(location.href);x.searchParams.delete("u");history.replaceState(null,"",x.pathname+x.search+"#u="+encodeURIComponent(uid));}return;}
+location.replace("u/?"+(U.test(uid)?"uid="+uid.toLowerCase():"gone=1"));}catch(e){}})();</script>
 <script>/* 4 Dec 2026 (Emmanuel: "every bubble ... its own app"): the app opened as one door (?door=kitchen|move|chat|gap|sleep|water|companion|mystore|behealthy|dac|pmos; PMOS Tracker = the cycle features; Companion = the living world with Misty).
    Picked here, before anything draws, so Add to Home Screen saves THAT door: its own name, icon and manifest (own id and start URL).
    goTab asks LowiDoor.route, so every way back to the world lands on the door's own page. door-mode.js does the rest. */
@@ -18955,9 +18966,13 @@ document.addEventListener("click", e => { const b = e.target && e.target.closest
   e.preventDefault(); e.stopPropagation(); try { if (window.LowiSun && LowiSun.info) LowiSun.info(); } catch(err){} }, true);
 
 /* ---------- share + deep link ---------- */
+/* 20 Dec 2026 (one-door part A): Share profile hands out the person's page link lowispike.com/@handle (profile-page.js shareOf: my
+   own page asks once to switch it on; someone whose page is off gets the app's address with their name in the text). The old
+   SITE#u=<id> link is not made any more; old ones still open (the oldLink script in the head, deepLink() below). */
 async function share(uid, name){
-  const url = SITE + (uid ? "#u=" + encodeURIComponent(uid) : "#m=" + encodeURIComponent(name || ""));
-  const data = {title:(name || "Member") + " on LOWiSPIKE", text:"Have a look at " + (name || "this") + "'s profile on LOWiSPIKE", url};
+  try { const PP = window.LowiProfilePage; if (PP && PP.shareOf) { await PP.shareOf(uid || "", name || ""); return; } } catch(e){}
+  const url = SITE;
+  const data = {title:(name || "Member") + " on LOWiSPIKE", text:"Have a look at " + (name || "this") + " on LOWiSPIKE", url};
   try { if (navigator.share) { await navigator.share(data); return; } } catch(e){ if (e && e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(url); R2.toast("Profile link copied"); } catch(e){ R2.toast(url); }
 }

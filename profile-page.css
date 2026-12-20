@@ -226,3 +226,9 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
     .pp-btns-me .ld-btn, #fyProf.pp-own .pp-btns-me .ld-btn { font-size: 12.5px !important; letter-spacing: -.02em; padding: 0 2px; }
     .pp-btns-me .pp-sq { width: 44px; }
 }
+
+/* 20 Dec 2026 (one-door part A): Share profile while the page is still private: the Public page sheet with one button */
+.pp-sharesheet .pp-shbtns .ld-btn svg { width: 19px; height: 19px; }
+.pp-sharesheet .pp-shlist { margin-bottom: 16px; }
+.pp-sharesheet .pp-shbtns { margin-top: 10px; }
+.pp-sharesheet .pp-hstate { min-height: 18px; }

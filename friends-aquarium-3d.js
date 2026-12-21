@@ -48,6 +48,7 @@
     const fish = new Map();   /* id -> one visitor */
     let hooked = false, onTap = null, buildT = 0, firstAt = 0, V = null, unit = { t: 0, v: 0.29 }, herHead = null, herAll = null, herTall = 0;
     let hideT = 0;
+    let rideAsk = 0, rideAway = false;
     let asideAsk = false, hush = false, offAt = 0, stepAt = 0, idleRaf = 0, idleT = 0, rideT = 0, lastAsp = 0, hhW0 = 0, inRide = false, clock = 0;
     const AN = { ok: false, q: null, p: null, m: null, away: 0, drift: false }, JS = { avg: null, at: 0 };
     /* the middle is needed (the ride takes her, the menu is open, a question, the tour): they wait at the sides */
@@ -166,6 +167,10 @@
     function ride(scene, cam) {
         if (!fish.size || !scene || !cam || !rules()) return;
         const now = performance.now(), dt = clamp((now - (rideT || now)) / 1000, 0, 0.1); rideT = now; inRide = true; hush = false;
+        /* 21 Dec 2026, the owner: "When on stream the guest companion need to stay in the cave not be on my screen with me." The ride
+           begins in the cave (its mode 'home'): there they wait at the sides as before. Once she is out on the stream they are not
+           in that picture any more (they fade in 0.4 s, they stayed in the cave) and are back when she comes home. */
+        if (now - rideAsk > 250) { rideAsk = now; let md = ''; try { const l = W.LowiStreamRide && W.LowiStreamRide.look && W.LowiStreamRide.look(); md = (l && l.ride && l.ride.mode) || ''; } catch (e) { md = ''; } rideAway = !!md && md !== 'home'; }
         step(dt, { cam, asp: cam.aspect || lastAsp || 0.46, scene, ride: true, her: null });
     }
     /* no frame of her water and none of the ride (the ride is being made, the menu, a page over Home): they still finish what they
@@ -180,7 +185,7 @@
         if (performance.now() - stepAt < 140) return;
         const a = A(); if (!a || !a.THREE || !a.camera || !a.scene || !lastAsp) return;
         if (H.classList.contains('lr-on')) return;   /* the ride has them and stands still: so do they */
-        inRide = false;
+        inRide = false; rideAway = false;
         /* her water says it is not Home any more (jelly-home.js off()) and nothing needs them at the side: they fade */
         hush = !asideNow() && performance.now() - offAt < 400;
         step(dt, { cam: a.camera, asp: lastAsp, scene: a.scene, ride: false, her: herAll });
@@ -231,7 +236,7 @@
         fish.forEach(F => {
             if (!F.body) return;
             const g = F.body.group, f = F.feel || C.feel(null), p = F.p, L = F.lane;
-            const gone = F.out || hush;
+            const gone = F.out || hush || (cx.ride && rideAway);
             F.k = calm ? (gone ? 0 : 1) : clamp(F.k + (gone ? -1 : 1) * real / FADE, 0, 1);
             if (gone && F.k <= 0) { if (g.visible) g.visible = false; return; }
             if (g.parent !== cx.scene) cx.scene.add(g);   /* the ride's picture while it runs, her water again after */

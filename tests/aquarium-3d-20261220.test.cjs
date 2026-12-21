@@ -302,3 +302,9 @@ test('the decision is written down', () => {
     assert.match(d, /swimming in the cave just like the main companion/);
     assert.match(d, /friends-aquarium-3d\.js/);
 });
+
+test('21 Dec 2026: out on the stream the visitors are not in the ride\'s picture (they stayed in the cave)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'friends-aquarium-3d.js'), 'utf8');
+  require('node:assert').match(src, /rideAway = !!md && md !== 'home';/);
+  require('node:assert').match(src, /const gone = F\.out \|\| hush \|\| \(cx\.ride && rideAway\);/);
+});

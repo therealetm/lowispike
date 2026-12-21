@@ -4235,3 +4235,9 @@ Emmanuel: "Fix invite game. It's not working. Should get a instead: X wants to p
 - **Not twice:** `home-visit.js` leaves race notes to the card; `world-notes.js` hands a fresh note to it at once (notes are read every 90 s while the app is open).
 - **Not changed:** the note itself, the server rows, results, links, no XP.
 - **Checks:** `tests/race-invite-card-20261221.test.cjs`. Chromium 390x844 en and 320x568 de with a stand-in backend: the card on the chat and on Home, Let's play ran the race ride from the chat tab, the sender's page with Now chosen and the note sent, the result card, x, a later invitation and its page. **Not checked: two real accounts on the live backend, a real phone. If the friend's app is closed they see it when they next open it.**
+
+## 21 Dec 2026, night: on the stream the friends' companions stay in the cave
+
+Emmanuel: "When on stream the guest companion need to stay in the cave not be on my screen with me."
+- `friends-aquarium-3d.js`: while the ride is still in the cave (its mode `home`) they wait at the sides as before. Once she is out (launch, ride, fly, homing) they fade in 0.4 s and are not drawn in the ride's picture; back home they fade in again. This replaces 20 Dec round 2 "in the ride they are drawn in the ride's own picture".
+- Checked in Chromium 390x844 with four test visitors: 4 shown in the cave, 0 during the ride, 4 again after coming home. Not on a real phone.

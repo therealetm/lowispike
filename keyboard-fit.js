@@ -113,6 +113,15 @@
         if (!shortPage({ standalone: st, editing: isEditable(deepActive()), ih, iw, sh })) return;
         const now = Date.now(); if (now - healAt < 3000 || heals > 20) return; healAt = now; heals++;
         try { if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } catch (e) { }
+        /* 21 Dec 2026, second try (the band was still there on the owner's phone): what is reported to work for this WebKit state is
+           taking a full-height box out of the layout and putting it back in the same task, so the page is measured again. Nothing is
+           drawn in between; the scroll places a hidden box loses are put back. */
+        try {
+            const b = D.body, keep = [];
+            D.querySelectorAll('*').forEach(e => { if (e.scrollTop || e.scrollLeft) keep.push([e, e.scrollTop, e.scrollLeft]); });
+            const was = b.style.display; b.style.display = 'none'; void b.offsetHeight; b.style.display = was; void b.offsetHeight;
+            keep.forEach(k => { try { k[0].scrollTop = k[1]; k[0].scrollLeft = k[2]; } catch (e) { } });
+        } catch (e) { }
         const m = D.querySelector('meta[name="viewport"]'); if (!m) return;
         const c = m.getAttribute('content') || '';
         m.setAttribute('content', c + ', height=device-height');

@@ -51,3 +51,14 @@ test('a sign-in coming back after the chat was drawn keeps the open chat open (i
   assert.doesNotMatch(body, /threadOpen=false;/, 'no blind reset to closed');
   assert.match(body, /threadOpen=!!\(t0&&t0\.hasAttribute&&t0\.hasAttribute\('data-open'\)\);/);
 });
+
+test('21 Dec evening: no bedtime pop-up by itself in the redesign; a fresh launch takes a waiting build; the band repair re-measures', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /if \(!o\.force && document\.documentElement\.classList\.contains\("rd-p1"\)\) return null;/);
+  assert.match(html, /if \(coldOn \|\| coldTouched \|\| !validBuild\(b\) \|\| updating \|\| performance\.now\(\) > COLD_MAX\) return;/);
+  assert.match(html, /coldLoad\(v\.build\); clearUpd\(\); quietLoad\(v\.build\);/);
+  assert.match(html, /if \(coldTouched \|\| updating \|\| document\.visibilityState !== "visible" \|\| navigator\.onLine === false \|\| quietBusy\(\)\) return;/, 'never under the fingers');
+  const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
+  assert.match(kb, /b\.style\.display = 'none'; void b\.offsetHeight; b\.style\.display = was;/);
+  assert.match(kb, /keep\.forEach\(k => \{ try \{ k\[0\]\.scrollTop = k\[1\];/, 'scroll places are put back');
+});

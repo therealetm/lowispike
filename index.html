@@ -11923,7 +11923,7 @@ async function checkUpdate(force){ if (!validBuild(BUILD) || location.protocol =
        every update. So, no more notification updates."): a newer build NEVER asks. No "New version" banner, no "I've got something
        new for you!" card on the orb, no "Update loaded". It loads by itself: the next time the app opens (the page is fetched
        network-first), or quietly right here when the app comes back after at least 10 minutes away (updAway / quietLoad). */
-    clearUpd(); quietLoad(v.build); } catch(e){} finally { checking = false; } }
+    coldLoad(v.build); clearUpd(); quietLoad(v.build); } catch(e){} finally { checking = false; } }
 /* 13 Dec 2026 (owner: "I opened my app and nothing has been changed"): a waiting build loads as soon as the app is opened again
    (back after 20 s away), not only after 10 minutes. Still never under the fingers (quietBusy). */
 const QUIET_AWAY = 20 * 1000;
@@ -11952,6 +11952,23 @@ async function buildOnPhone(b){
   const r = await (await caches.open(name)).match(new URL(reg.scope).pathname); if (!r) return "";
   const m = /name="lowi-build"\s+content="(\d{8}-\d{6})"/.exec((await r.text()).slice(0, 16384));
   return m && m[1] === b ? "cached" : ""; }
+/* 21 Dec 2026 (the owner kept sending screenshots of bugs that were already fixed: "This is incorrect. I have updated ..."): the page
+   opens from the phone first (sw.js, cache-first), so a release only showed on the launch AFTER the next one. A fresh launch that
+   finds a newer build live now waits for it to be on the phone (at most COLD_MAX) and opens it by itself, but only while nobody has
+   touched the screen since the app opened and nothing is being typed or played (quietBusy). Once per build, like quietLoad. */
+const COLD_MAX = 40000; let coldOn = false, coldTouched = false;
+let lastTouchAt = 0;
+try { ["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, () => { coldTouched = true; lastTouchAt = Date.now(); }, {capture:true, passive:true})); } catch(e){}
+function coldLoad(b){ if (typeof performance !== "object" || !performance.now || typeof setTimeout !== "function") return; if (coldOn || coldTouched || !validBuild(b) || updating || performance.now() > COLD_MAX) return;
+  try { if (localStorage.getItem("lowi.upd.quiet") === b) return; } catch(e){ return; }
+  coldOn = true;
+  const step = () => { if (coldTouched || updating || performance.now() > COLD_MAX + 5000) return;
+    buildOnPhone(b).catch(() => "").then(how => {
+      if (how !== "cached") { setTimeout(step, 1500); return; }
+      if (coldTouched || updating || document.visibilityState !== "visible" || navigator.onLine === false || quietBusy()) return;
+      try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; }
+      updating = true; location.reload(); }); };
+  step(); }
 let quietAsk = false;
 function quietLoad(b){ if (!validBuild(b) || updating || quietAsk || navigator.onLine === false) return;
   if (awayMs < QUIET_AWAY || !backAt || Date.now() - backAt > 15000) return; /* only right after coming back from a long time away */
@@ -11959,6 +11976,8 @@ function quietLoad(b){ if (!validBuild(b) || updating || quietAsk || navigator.o
   try { if (localStorage.getItem("lowi.upd.quiet") === b) return; } catch(e){ return; }
   quietAsk = true;
   buildOnPhone(b).catch(() => "").then(how => { quietAsk = false;
+    /* 21 Dec 2026: not on the phone yet (the worker is still fetching it): look again for the rest of the 15 s, while nobody touches the screen */
+    if (!how && !updating && typeof setTimeout === "function" && Date.now() - backAt < 13000 && lastTouchAt < backAt) { setTimeout(() => quietLoad(b), 1500); return; }
     if (!how || updating || document.visibilityState !== "visible" || Date.now() - backAt > 15000 || quietBusy()) return;
     try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; } /* once per build: never a reload loop */
     awayMs = 0; updating = true;
@@ -23047,6 +23066,8 @@ function bed(){ try { return window.LowiN1 ? +LowiN1.get().qs % 24 || 24 : 22; }
 function inWindow(now){ now = now || nowD(); let h = now.getHours() + now.getMinutes() / 60; const b = bed(); if (h < 4) h += 24; return h >= b - 1.5 && h < b + 1; }
 function invite(o){ o = o || {}; const now = o.now ? new Date(o.now) : nowD();
   if (isOpen()) return null;
+  /* 21 Dec 2026 (the owner's screenshot: "Your bubble · Bedtime soon ... Close my day" over the chat, "This is incorrect"): in the redesign nothing pops up by itself; the scan orb this bubble belonged to is gone */
+  if (!o.force && document.documentElement.classList.contains("rd-p1")) return null;
   try { const N = window.LowiN1; if (!N) return null;
     if (!o.force) { const s = N.get(); if (!s.on || !inWindow(now) || (N.tourSeen && !N.tourSeen()) || !N.appFree() || (N.cur && N.cur())) return null;
       const r = dayRec(gday(now)); if (r.closed || r.inv) return null; }

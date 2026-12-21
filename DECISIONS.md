@@ -4217,3 +4217,10 @@ The owner (screenshot 02:46): "the companions are glued to the screen based on w
 ## 21 Dec 2026: the real cause of the empty chat at opening
 
 The 01:40 screen was the chat open with its message list never filled: `community-chat.js` `ensureScope()` reset its own "chat open" flag to closed whenever the sign-in arrived after the chat was drawn (almost every app open), while the page still showed the chat open. The list stayed empty and you looked through it at the old room behind. The flag now follows the page. The earlier `paint()` guard stays for the other case (chat closed with nothing else open).
+
+## 21 Dec 2026, evening: updates show on the same open; no bedtime pop-up; band repair, second try
+
+The owner sent a 20:51 screenshot of the chat still broken ("This is incorrect"), with "Your bubble · Bedtime soon ... Close my day" on top and the black band below.
+- **Updates:** the page opens from the phone first, so a release showed one launch late and he kept seeing fixed bugs. `index.html` `coldLoad()`: a fresh launch that finds a newer build waits (up to 40 s) until it is on the phone and reloads into it, only while nobody touched the screen and nothing is typed or played; once per build. A resumed app (`quietLoad`) now keeps looking for the rest of its 15 s too.
+- **Pop-up:** the day-close invite (`invite()`) never opens by itself under `html.rd-p1`.
+- **Band:** `keyboard-fit.js` `heal()` also takes the body out of the layout and back in one task (scroll places restored) so WebKit measures the page again. Still untested on a real iPhone.

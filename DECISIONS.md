@@ -4257,3 +4257,11 @@ Emmanuel: "why isn't my highest score in the board. Everyone should see who's on
 - **Now:** `public.ride_bests` (one row per member: their best score; `supabase/tx/ride_bests_20261221.sql`, deployed through `tx-deploy`). `ride_best_put()` only ever raises your own row. After a finished ride (never one left early, never the autoplay) `ride-board.js` sends your best and the score card shows **Best of everyone**: the top three and, when you are further down, your own place; your row is marked "You". Bots and people you blocked are left out. Your best from before goes up once after sign-in, without a new ride.
 - Signed out, offline, or if the server says no: the card keeps "Your best rides" as before. No XP. Scores are what each phone says (a game, not a paid ranking).
 - **Checks:** `tests/ride-board-20261221.test.cjs`; the SQL on an in-memory Postgres as two members and a guest (`tools/sqltest/ride_bests.mjs`); Chromium with a stand-in server (best 640 kept on the phone, a ride of 120: 640 went up, the board showed Lena 900, Tom 700, You 640). **Not checked: two real accounts on the live backend, a real phone.**
+
+## 21 Dec 2026, night: iPad, the Chat room sits in one centred column
+
+Emmanuel: "iPad UI looks so bad in every room. Too big or not fitting."
+- **Measured** in Chromium at 820x1180, 1180x820, 744x1133 and 1366x1024, every room: Settings, Ranking, For You, the widget room, her card page and the tab capsule already sat in a centred column. The Chat room did not: the conversation and its text bar ran edge to edge (1148 px wide on a sideways iPad) and the top tabs hung at the left.
+- **Now** (`redesign-p1.css`, from 700 px up): top tabs, conversation and text bar share one centred column of at most 760 px. Phones are untouched (390x844 measured the same as before).
+- **Not found in my walk, so not changed:** anything "too big" in Home, the widget room or Studio. They looked in proportion in Chromium; a real iPad (home-screen app, safe areas, Safari's own sizes) can differ. A screenshot of the worst room would show it.
+- **Checks:** `tests/ipad-chat-column-20261221.test.cjs`; screenshots before and after at both orientations. **Not checked: a real iPad.**

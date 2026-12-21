@@ -180,3 +180,13 @@ html.rd-p1 #kgOv .kg-hud .kg-title{font-size:17px}
    html.o8 when its ring cannot measure her (she is moving, zoomed or flying back), and the old Home chrome came back with it. In the
    redesign her Home has no permanent card at all, with or without o8; the Settings quest switch (o8-quest) still shows the quest. */
 html.rd-p1:not(.o8-quest) #f3Board,html.rd-p1:not(.o8-quest) #tab-home #f3Board,html.rd-p1:not(.o8-quest) #hcLine,html.rd-p1 #tab-home .sp-top,html.rd-p1 #tab-home #spHome .sp-top,html.rd-p1 #whHud .wh-todaybtn,html.rd-p1 #whHud .wh-vr,html.rd-p1 #whHud .wa-btn,html.rd-p1 #tbTheme,html.rd-p1 .hs-gift,html.rd-p1 #fxHint{display:none!important}
+/* 21 Dec 2026, the owner: "iPad UI looks so bad in every room. Too big or not fitting." Measured at 820x1180 and 1180x820: Settings,
+   Ranking, For You, the widget room and the tab capsule each sat in a centred column, but the Chat room and its text bar ran edge
+   to edge (1148 px of words and pictures) and the top tabs hung at the left. One rule for every wide screen: the top tabs, the
+   conversation and its text bar share one centred column, 760 px at most. Phones (under 700 px) are untouched. */
+@media (min-width:700px){
+html.rd-p1 body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat>.rm-bar{margin-left:auto!important;margin-right:auto!important}
+html.rd-p1 body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList,
+html.rd-p1:not([data-tb-keep]):not(#x):not(#y) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat>.cm-compose,
+html.rd-p1 body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cgThread>:not(#cmList){max-width:760px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important;box-sizing:border-box!important}
+}

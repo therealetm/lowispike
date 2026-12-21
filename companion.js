@@ -355,6 +355,35 @@
             '<small class="cf-next cf-lvnext"><b>' + esc(nb(lvTxt)) + '</b></small><small class="cf-next cf-formnext">' + esc(nb(six ? nextTxt : nf(xp) + ' XP · ' + nextTxt)) + '</small></div>' +
             '<p class="cf-tiny cf-grow">' + esc(L('She grows with what you log: meals, water, Moves, scans. A new form every five levels, and she keeps every form.', 'Sie wächst mit dem, was du einträgst: Essen, Wasser, Moves, Scans. Alle fünf Level eine neue Form, und sie behält jede Form.', 'Crece con lo que registras: comidas, agua, Moves, escaneos. Una forma nueva cada cinco niveles, y conserva cada forma.')) + '</p></section>';
     }
+    /* 21 Dec 2026, the owner: "where is the Cava shop. It should be where the lvl of cards are. You know? The double tap on
+       companion." The two shops that were only on her old page (misty-hub.js) are rows on this page, right under her forms: plants
+       for her cave (jelly-garden.js, paid with sunbeams) and her aura (paid with XP). Each opens its own page over this one; its
+       Back comes back here. */
+    /* the garden shop is a page of its own under this one's layer: this page steps aside while it is up and comes back with its
+       Back; when a plant was picked to put down (the garden's plant mode at Home) this page closes, so Home is free */
+    let gardenT = 0;
+    function gardenOver() {
+        if (!V.ov) return; clearInterval(gardenT); V.ov.style.display = 'none'; let n = 0, seen = false;
+        gardenT = setInterval(() => {
+            const up = !!D.getElementById('jgPage'); if (up) seen = true;
+            if (up || (!seen && ++n < 12)) return;
+            clearInterval(gardenT); gardenT = 0; if (!V.ov) return;
+            let planting = false; try { planting = !!(H.classList.contains('jg-plant') || (W.LowiJellyGarden.state && W.LowiJellyGarden.state().mode)); } catch (e) { }
+            if (planting) close(); else { V.ov.style.display = ''; paint('.cf-shop-row[data-k="garden"]'); }
+        }, 250);
+    }
+    function shopHTML() {
+        const G = W.LowiJellyGarden, M = W.LowiMistyHub, rows = [];
+        const nf = n => { try { return Number(n).toLocaleString(lang()); } catch (e) { return String(n); } };
+        const ico = d => '<svg class="cf-shop-i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+        const row = (k, i, t, sub) => '<button type="button" class="cf-shop-row" data-cf="shop" data-k="' + k + '">' + i + '<span class="cf-shop-tx"><b>' + esc(t) + '</b><small>' + esc(sub) + '</small></span><span class="cf-shop-go" aria-hidden="true">›</span></button>';
+        let beams = null; try { const st = G && G.state && G.state(); beams = st && st.balance != null ? st.balance : (st && st.st && G.balance ? G.balance(st.st) : null); } catch (e) { beams = null; }
+        if (G && G.open) rows.push(row('garden', ico('<path d="M12 21v-8"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>'), L('Plants for her cave', 'Pflanzen für ihre Höhle', 'Plantas para su cueva'),
+            beams != null ? L('You have ' + nf(beams) + (beams === 1 ? ' sunbeam' : ' sunbeams') + ' to spend', 'Du hast ' + nf(beams) + (beams === 1 ? ' Sonnenstrahl' : ' Sonnenstrahlen') + ' zum Ausgeben', 'Tienes ' + nf(beams) + (beams === 1 ? ' rayo de sol' : ' rayos de sol') + ' para gastar') : L('Paid with sunbeams', 'Bezahlt mit Sonnenstrahlen', 'Se pagan con rayos de sol')));
+        if (M && M.openAura) rows.push(row('aura', ico('<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'), L('Aura', 'Aura', 'Aura'), L('A glow around her, paid with XP', 'Ein Leuchten um sie, bezahlt mit XP', 'Un brillo a su alrededor, pagado con XP')));
+        if (!rows.length) return '';
+        return '<h3 class="cf-path-h cf-shop-h"><span>' + esc(L('Cave shop', 'Höhlen-Shop', 'Tienda de la cueva')) + '</span></h3><div class="cf-shop">' + rows.join('') + '</div>';
+    }
     /* the shared header, for her hub (misty-hub.js): o = { where: 'hub', nameHTML } */
     function header(o) {
         try { const pd = pathData(); if (!pd) return ''; HUB.cards = cardsOf(pd); return headHTML(pd, Object.assign({ where: 'hub' }, o || {})); } catch (e) { return ''; }
@@ -417,6 +446,7 @@
             headHTML(pd, { where: 'page' }) + litDefs +
             '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3>' +
             lineHTML(pd) + '<p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p>' +
+            shopHTML() +   /* 21 Dec 2026: the cave shop sits here, under her cards */
             (W.LowiHerNeeds && W.LowiHerNeeds.beforeHTML ? W.LowiHerNeeds.beforeHTML() : '') +   /* 19 Dec 2026: who came before her */
             (evo.E.length ? '<p class="cf-tiny cf-evo-more">' + esc(L('More evolutions at level ' + evo.E.join(', ') + '.', 'Weitere Entwicklungen bei Level ' + evo.E.join(', ') + '.', 'Más evoluciones en el nivel ' + evo.E.join(', ') + '.')) + '</p>' : '') +
             '<details class="cf-pick"' + (V.pickOpen ? ' open' : '') + '><summary>' + esc(L('Style (optional)', 'Stil (optional)', 'Estilo (opcional)')) + (t ? '<span class="cf-pick-t">' + esc(t) + '</span>' : '') + '</summary>' + typeBtns +
@@ -530,6 +560,7 @@
         const a = t.getAttribute('data-cf');
         if (a === 'close') dismiss();
         else if (a === 'card') openCard(+t.getAttribute('data-i'), t);
+        else if (a === 'shop') { const k = t.getAttribute('data-k'); try { if (k === 'garden') W.LowiJellyGarden.open(); else if (k === 'aura') W.LowiMistyHub.openAura(); } catch (x) { } if (k === 'garden') gardenOver(); }
         else if (a === 'ax') {
             const i = +t.getAttribute('data-i'), v = t.getAttribute('data-v');
             V.pickOpen = true;
@@ -601,7 +632,9 @@
         try { const R = W.LowiR2; if (R && R.back && R.top && R.top() === V.ov) { R.back(V.ov); if (!V.ov) return; } } catch (x) { }
         close();
     }
-    D.addEventListener('keydown', e => { if (!V.ov || e.key !== 'Escape') return; e.stopPropagation(); dismiss(); }, true);
+    D.addEventListener('keydown', e => { if (shopUp()) return;   /* a shop opened from this page is on top: Back closes that one first */
+        if (!V.ov || e.key !== 'Escape') return; e.stopPropagation(); dismiss(); }, true);
+    function shopUp() { return !!(D.querySelector('#mistyHub[data-only]') || D.getElementById('jgPage')); }
 
     /* Oct 28 2026 (Emmanuel, call: "bei Aussehen kann ich nicht zurück und nicht runterziehen, nur das X"). The panel already drew
        an iOS grabber but nothing listened. Now, like every iOS sheet:

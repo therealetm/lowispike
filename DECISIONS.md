@@ -4241,3 +4241,11 @@ Emmanuel: "Fix invite game. It's not working. Should get a instead: X wants to p
 Emmanuel: "When on stream the guest companion need to stay in the cave not be on my screen with me."
 - `friends-aquarium-3d.js`: while the ride is still in the cave (its mode `home`) they wait at the sides as before. Once she is out (launch, ride, fly, homing) they fade in 0.4 s and are not drawn in the ride's picture; back home they fade in again. This replaces 20 Dec round 2 "in the ride they are drawn in the ride's own picture".
 - Checked in Chromium 390x844 with four test visitors: 4 shown in the cave, 0 during the ride, 4 again after coming home. Not on a real phone.
+
+## 21 Dec 2026, night: the Cave shop is on her card page (double tap on her)
+
+Emmanuel: "where is the Cava shop. It should be where the lvl of cards are. You know? The double tap on companion."
+- Since 15 Dec the double tap opens her card page (`companion.js`), and the two shops were only on her old page (`misty-hub.js`), which nothing in the two-tab app opens. Her card page now has **Cave shop** right under her forms: **Plants for her cave** (the garden shop, `jelly-garden.js`, with your sunbeams in the row) and **Aura** (paid with XP).
+- Each opens its own page; Back, Escape and the phone's Back go one step, back to her card page. Picking a plant to put down closes the card page so Home is free.
+- The Aura shop opens alone (`LowiMistyHub.openAura()`), not inside her old page. Fixed on the way: `openSec` on a closed page opened her page without the section.
+- Not changed: prices, sunbeams, XP, what the shops sell. Checked in Chromium 390x844 and 320x568; not on a real phone.

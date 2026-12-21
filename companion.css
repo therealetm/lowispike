@@ -282,3 +282,13 @@ svg.cf-form { overflow: visible; }
 @keyframes cfEvoGlow { 0%, 100% { opacity: .75; transform: translateX(-50%) scale(.94); } 50% { opacity: 1; transform: translateX(-50%) scale(1.06); } }
 @media (max-width: 340px) { .cf-hd .cf-fname { font-size: 16.5px; } .cf-hd .cf-lvnext b { font-size: 14px; } .cf-hd .cf-next { font-size: 12.5px; } .cf-hero.cf-hd { column-gap: 11px; } }
 @media (prefers-reduced-motion: reduce) { .cf-evo-cv.cf-evo-sil { animation: none; } .cf-evo-f.cur .cf-evo-pic::before { animation: none; } .cf-evo .cf-cardbtn:active { transform: none; } }
+
+/* 21 Dec 2026: the cave shop on her card page (companion.js shopHTML) */
+.cf-misty .cf-shop { display: flex; flex-direction: column; gap: 8px; }
+.cf-misty .cf-shop-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-radius: 18px; cursor: pointer; font: inherit; text-align: left; color: #eef4ff; background: rgba(127, 140, 190, .1); box-shadow: inset 0 0 0 1px rgba(160, 200, 255, .16); }
+.cf-misty .cf-shop-i { flex: none; color: #8fdcff; }
+.cf-misty .cf-shop-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cf-misty .cf-shop-tx b { font-size: 16px; font-weight: 700; }
+.cf-misty .cf-shop-tx small { font-size: 13.5px; color: #b9c7e6; }
+.cf-misty .cf-shop-go { flex: none; font-size: 22px; color: #b9c7e6; }
+.cf-misty .cf-shop-row:focus-visible { outline: 2px solid #9ff6ff; outline-offset: 2px; }

@@ -282,6 +282,7 @@
         const xp = xpNow(), s = stageOf(xp), a = aura(), n = name();
         const say = sayOverride || '';
         const talkLabel = T('Say something to ' + n, 'Sag ' + n + ' etwas', 'Dile algo a ' + n);
+        if (only && sec) return '<div class="mh mh2 cme cme-in mh-only" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" data-only style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '"><h2 class="mh-only-h">' + esc(T('Aura shop', 'Aura-Shop', 'Tienda de auras')) + '</h2>' + secHtml() + '</div>';
         return '<div class="mh mh2 cme cme-in" id="mistyHub" data-noi18n data-sec="' + esc(sec) + '" data-back-step="' + esc(sec || 'top') + '" style="--a:' + esc(a.a) + ';--b:' + esc(a.b) + '">' +
             head(s, n) +
             '<section class="ld-card ld-card--hero mh2-now" aria-label="' + esc(T('Now', 'Jetzt', 'Ahora')) + '"><span class="ld-label">' + esc(T('Now', 'Jetzt', 'Ahora')) + '</span><p class="mh2-nowtx">' + esc(nowLine()) + '</p>' +
@@ -338,6 +339,7 @@
     function advHtml() { try { return W.LowiAdventureTiers && W.LowiAdventureTiers.html ? W.LowiAdventureTiers.html() : ''; } catch (e) { return ''; } }
     /* ---------- one companion panel (Oct 28 2026, slim structure batch 1) ---------- */
     let sec = '';   /* '' | 'grow' | 'aura': the section open inside the card */
+    let only = false;   /* 21 Dec 2026: the section alone, as a page of its own (the Cave shop row on her card page, companion.js) */
     function doorsHtml() {
         const d = [
             ['look', ICO.forms, T('Look', 'Aussehen', 'Aspecto'), T('How it evolves', 'Wie es sich entwickelt', 'C\u00f3mo evoluciona')],
@@ -358,15 +360,19 @@
            goes back to the card's doors.
            9 Dec 2026 (Back audit, Emmanuel: "sometimes I just want to go back once"): the round Back, Escape and the phone's Back
            now do the same (one step: the section folds away, her page stays); they closed her whole page before (it was data-no-bx) */
-        const back = '<button type="button" class="mh-sback" data-mh="sback" aria-label="' + esc(T('Back to ' + name(), 'Zur\u00fcck zu ' + name(), 'Volver a ' + name())) + '"><span aria-hidden="true">\u2039</span> ' + esc(name()) + '</button>';
+        const back = only ? '' : '<button type="button" class="mh-sback" data-mh="sback" aria-label="' + esc(T('Back to ' + name(), 'Zur\u00fcck zu ' + name(), 'Volver a ' + name())) + '"><span aria-hidden="true">\u2039</span> ' + esc(name()) + '</button>';
         return '<section class="mh-sec" id="mhSec" aria-label="' + esc(sec === 'grow' ? T('Growth', 'Wachstum', 'Crecimiento') : T('Aura shop', 'Aura-Shop', 'Tienda de auras')) + '">' + back + inner + '</section>';
     }
     /* open one section of the card in place (also the landing spot of every old Glow / growth / aura link) */
+    let onlyNext = false;
+    /* the Aura shop as a page of its own (the Cave shop row on her card page) */
+    function openAura() { if (sheet()) close(); onlyNext = true; return openSec('aura'); }
     function openSec(tab) {
         const t = tab === 'grow' || tab === 'found' ? tab : 'aura';
+        only = onlyNext && t === 'aura'; onlyNext = false;
         sec = t === 'found' ? 'grow' : t;
         try { const H = W.LowiWorldHome; if (H && H.state) { H.state.sheetTab = t; H.state.preview = ''; } } catch (e) { }
-        if (sheet()) repaint(); else open();
+        if (sheet()) repaint(); else { const keep = sec; open(); sec = keep; repaint(); }   /* 21 Dec 2026: open() starts at her page's top; the section asked for is opened after it */
         setTimeout(() => { const el = q('#mhSec'); if (!el) return; try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { } }, 60);
         return true;
     }
@@ -747,7 +753,7 @@
     });
     W.LowiMyDay = { open: dayOpen, close: dayClose, items: dayItems, _html: dayHtml };
 
-    W.LowiMistyHub = { open: (x) => { if (!sheet()) sec = ''; return open(x); }, openSec, close, repaint, goodnight, saidGoodnight, nightKey, candidates, tick, quiet, nudgeSpot, nudgesRetired: NUDGES_RETIRED, todayItems, _html: html };
+    W.LowiMistyHub = { open: (x) => { if (!sheet()) sec = ''; return open(x); }, openSec, close, repaint, openAura, goodnight, saidGoodnight, nightKey, candidates, tick, quiet, nudgeSpot, nudgesRetired: NUDGES_RETIRED, todayItems, _html: html };
 })();
 
 /* Oct 23 2026 (Eman: "when we check our own Misty stats, that's where we see where Misty's ranked, worldwide basically. So people get

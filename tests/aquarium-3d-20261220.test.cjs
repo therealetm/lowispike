@@ -282,7 +282,7 @@ test('round 2, the ride and the menu: they swim to the sides and stay, smaller a
     /* who says so: Home's middle is needed -> aside; Home is not what you look at -> they fade */
     assert.match(UI, /const ASIDE = \['lr-on', 'lr-wait', 'aq-holo', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'\];/);
     assert.match(UI, /const OFF = \['hn-unborn', 'rd-typing', 'rd-recing', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'gate-up', 'gate-boot'\];/);
-    assert.match(UI, /if \(night\(\)\) return '';/, 'night: they fade');
+    assert.doesNotMatch(UI, /if \(night\(\)\) return '';/, 'night: they stay (owner, 21 Dec 2026)');
     assert.match(UI, /for \(const k of RIDE\) if \(c\.contains\(k\)\) return 'aside';/);
     assert.match(UI, /const homeUp = \(\) => homeState\(\) === 'up';/, 'the flat pictures and the loading still want Home plainly shown');
     assert.match(UI, /if \(aside\) closeBubble\(\);/);

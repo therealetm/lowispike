@@ -212,7 +212,7 @@ test('the page: pictures only (no live 3D body), hidden where Home is not plainl
     for (const k of ['aq-holo', 'lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'rd-typing', 'jt-asking']) assert.ok(UI.includes("'" + k + "'"), 'hidden during ' + k);
     /* changed 20 Dec 2026, round 2 (aquarium-3d): the flat pictures are still hidden in all of these (homeUp() is only the plain Home);
        the real companions wait at the sides in the tour and fade at night */
-    assert.match(UI, /if \(night\(\)\) return '';/, 'not at night'); assert.match(UI, /return tourOn\(\) \? 'aside' : 'up';/, 'not in the tour');
+    assert.doesNotMatch(UI, /if \(night\(\)\) return '';/, 'at night too (owner, 21 Dec 2026)'); assert.match(UI, /return tourOn\(\) \? 'aside' : 'up';/, 'not in the tour');
     assert.match(UI, /\.r2-ov:not\(\.off\)/, 'not under a sheet');
     assert.match(UI, /if \(!calm\) raf = W\.requestAnimationFrame\(frame\)/, 'reduced motion: one still frame, no loop');
     assert.match(UI, /if \(!layer \|\| layer\.hidden \|\| !sprites\.length\) return;/, 'no frames while hidden');

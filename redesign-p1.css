@@ -175,3 +175,8 @@ html.rd-p1.cfd-on #cfFeed{animation:none!important}
 /* 19 Dec 2026: with the Spending pill back the Kitchen's title keeps its whole name, and the table head does not run together at 320 px */
 html.rd-p1 #kgOv .kg-hud .kg-title{font-size:17px}
 @media (max-width:380px){html.rd-p1 #kgOv .kg-hud .kg-x[data-kg="close"] + .kg-title{visibility:hidden}html.rd-p1 #kgOv .kg-th{font-size:10px;letter-spacing:0}}
+
+/* 21 Dec 2026 (owner's screenshot at 01:55: "Daily Quest 1/6 · Fast 12 hours · Claim +10" over her water): home-orbit-v2.js drops
+   html.o8 when its ring cannot measure her (she is moving, zoomed or flying back), and the old Home chrome came back with it. In the
+   redesign her Home has no permanent card at all, with or without o8; the Settings quest switch (o8-quest) still shows the quest. */
+html.rd-p1:not(.o8-quest) #f3Board,html.rd-p1:not(.o8-quest) #tab-home #f3Board,html.rd-p1:not(.o8-quest) #hcLine,html.rd-p1 #tab-home .sp-top,html.rd-p1 #tab-home #spHome .sp-top,html.rd-p1 #whHud .wh-todaybtn,html.rd-p1 #whHud .wh-vr,html.rd-p1 #whHud .wa-btn,html.rd-p1 #tbTheme,html.rd-p1 .hs-gift,html.rd-p1 #fxHint{display:none!important}

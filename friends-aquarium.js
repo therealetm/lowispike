@@ -11,7 +11,7 @@
    - at Home, in the water: up to 6 small pictures. The partner trails beside your companion, family keeps to the sides further back
      and now and then swims up to the glass, friends are far away and small. A week without the app and theirs is dim, drooping and
      slow; two weeks and it lies grey on the floor. No names and no numbers on Home: a tap on one shows a small bubble for a few
-     seconds (whose it is, one warm line, "Say hello" opens their card). Not at night, not during the ride, the tour, the menu, a
+     seconds (whose it is, one warm line, "Say hello" opens their card). At night too (21 Dec 2026); not during the ride, the tour, the menu, a
      sheet, the keyboard or the rite. Reduced motion: they rest in place.
    - on a person's card, under Follow: "Who is {n} to you?" Partner / Family / Friend (once you follow them, or they are family).
    - on your own card and on the Settings page (under Privacy): one switch, "My companion visits others", with what is shared.
@@ -141,12 +141,11 @@
     /* round 2 (the owner: "Make sure they don't disappear weirdly even when the game starts have them fly to the side to make room for
        the stream"): two kinds of "not now". ASIDE: Home is still the picture but its middle is needed (the stream ride, the menu, a
        question, the tour, her rite, her evolving): the real companions swim to the sides and stay. OFF: Home is not what you look at
-       (typing, a page over it, the gate) : they fade softly. Night and other tabs are OFF too (homeState()) */
+       (typing, a page over it, the gate) : they fade softly. Other tabs are OFF too (homeState()); night is not (21 Dec 2026) */
     const ASIDE = ['lr-on', 'lr-wait', 'aq-holo', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'];
     const RIDE = ['lr-on', 'lr-wait'];
     const OFF = ['hn-unborn', 'rd-typing', 'rd-recing', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'gate-up', 'gate-boot'];
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };
-    const night = () => { const h = new Date().getHours(); try { const J = W.LowiJellyHome; if (J && J.isNight) return !!J.isNight(h); } catch (e) { } return h >= 22 || h < 6; };
     /* Home plainly in view, her aquarium live (or its still picture), daytime, nothing on top */
     /* 'up' | 'aside' (the middle is needed: the real ones wait at the sides) | '' (not shown) */
     function homeState() {
@@ -154,7 +153,7 @@
         if (D.hidden || !th || !th.classList.contains('active') || !me()) return '';
         if (!(c.contains('aq-on') || c.contains('bw3-off'))) return '';
         for (const k of OFF) if (c.contains(k)) return '';
-        if (night()) return '';
+        /* 21 Dec 2026 (the owner at 01:55: "where are all my friends' companions"): they swim at night too, quietly; they never speak */
         for (const k of RIDE) if (c.contains(k)) return 'aside';   /* the ride is its own picture: whatever else is up, they are at its sides */
         try { if (D.querySelector(BUSY)) return ''; } catch (e) { }
         for (const k of ASIDE) if (c.contains(k)) return 'aside';

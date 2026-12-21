@@ -19,3 +19,12 @@ test('paint() reopens a closed chat when no section is open (redesign, not the M
 test('the Room still has no tab of its own in the redesign (the reason for the guard)', () => {
   assert.match(css, /html\.rd-p1 \.rm-tabs \.rm-tab\[data-rm="room"\]/);
 });
+
+test('her Home never shows the old Daily Quest box in the redesign, with or without the ring (html.o8)', () => {
+  assert.match(css, /html\.rd-p1:not\(\.o8-quest\) #f3Board/);
+});
+
+test('friends\' companions stay at night', () => {
+  const fa = fs.readFileSync(path.join(__dirname, '..', 'friends-aquarium.js'), 'utf8');
+  assert.doesNotMatch(fa, /if \(night\(\)\) return '';/);
+});

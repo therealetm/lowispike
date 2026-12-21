@@ -1,2 +1,2 @@
-supabase/tx/studio_price_20261220.sql
-supabase/tx/studio_price_check_20261220.sql
+supabase/tx/ride_bests_20261221.sql
+supabase/tx/ride_bests_check_20261221.sql

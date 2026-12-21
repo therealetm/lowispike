@@ -35,7 +35,7 @@ function open(){const t=D.getElementById('cgThread');return !!(t&&t.hasAttribute
    menu; everyone in the app is under People in the menu. Back from the chat (its arrow, an edge swipe, the phone's back
    button, Escape) goes to the Community tab you came from (`from`), else leaves Community. `entry` = opened as Community's first
    tab, so there is nothing to go back to. */
-let from='',wasOpen=false,roomTapAt=0;
+let from='',wasOpen=false,roomTapAt=0,reopenAt=0;
 function cur(){return open()?'chat':view==='chans'?'chat':view||'room';}
 function setTab(chat,entry){const c=W.LowiCommunity;
  if(chat){const was=cur();from=entry?'':(was!=='chat'?was:from);view='';if(c&&c.thread&&!open())c.thread(true);wasOpen=open();paint();return;}
@@ -159,6 +159,10 @@ function hereNow(){const r=R();if(!r||!C()||r.status()!=='in')return {me:false,r
  if(P&&P.here){try{return P.here();}catch(e){return {me:false,rows:[],count:0};}}
  const ms=r.members(),id=me(),rows=ms.filter(u=>u!==id).map(u=>({uid:u,n:nameOf(u)})).filter(x=>x.n);return {me:ms.includes(id),rows,count:rows.length+(ms.includes(id)?1:0)};}
 function paint(){placeNote();const b=ensure();if(!b)return;const r=R(),chat=open();
+ /* 21 Dec 2026 (Emmanuel's screenshot at 01:40: Chat lit, a blurred galaxy and no box to type in): in the redesign the Room has
+    no tab of its own (redesign-p1.css hides it), so a closed chat with no other section open was a screen nobody can leave or use.
+    Community then always shows the chat itself. Not in the My Store door, whose Circle is the Room. */
+ if(!chat&&!view&&pageActive()&&D.documentElement.classList.contains('rd-p1')&&!D.documentElement.classList.contains('door-mystore')&&Date.now()-reopenAt>2000){const c=W.LowiCommunity;if(c&&c.thread){reopenAt=Date.now();try{c.thread(true);}catch(e){}if(open()){wasOpen=true;paint();return;}}}
  if(chat&&view)view='';/* the message room was opened by other code: Chat wins */
  if(chat)dropFrames('');
  D.documentElement.classList.toggle('rm-room-open',!!(chat&&pageActive()));/* item 33: the Home X steps aside in a chat room (see community-rooms.css) */

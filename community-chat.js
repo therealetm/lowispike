@@ -201,7 +201,7 @@ function isQuiet(){return K.quiet(prefs);}
 function unread(){return isQuiet()?0:messages().filter(m=>m.uid!==scope&&!m.status&&m.ts>(prefs.readAt||0)).length;}
 function active(){return H.active();}
 function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))return;
- scope=id;bdayAt=0;bdayRows=[];sel='';threadOpen=false;dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
+ scope=id;bdayAt=0;bdayRows=[];sel='';/* 21 Dec 2026 (the owner's 01:40 screenshot: Chat open, an empty blurred list, no box to type in): the sign-in coming back after the chat was drawn reset this to closed while the page still showed the chat open (#cgThread[data-open]), so the list was never filled. The page decides. */{const t0=D.getElementById('cgThread');threadOpen=!!(t0&&t0.hasAttribute&&t0.hasAttribute('data-open'));}dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
  store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:transport.send,changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
  if(scope){const c=K.read(deviceStorage,cacheKey(),{});cache=Array.isArray(c.messages)?c.messages.map(K.message).filter(m=>m&&!m.demo&&!m.bot):[];transport.reload();}

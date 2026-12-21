@@ -4213,3 +4213,7 @@ Owner's screenshots (20 Dec 20:51 onward): a black band under the tab bar exactl
 ## 21 Dec 2026: friends' companions live in the world, not on the screen
 
 The owner (screenshot 02:46): "the companions are glued to the screen based on when I move, but they should be freely in the world ... the only one that actually moves to the screen when I move around is my own companion ... They're doing their own thing." `friends-aquarium-3d.js` `anchor()`: their place is set once in the world and no longer follows the camera (the old 0.9 s follow is gone). Only after 6 s of looking away from their water do they drift after you slowly, and stop once back in the picture. The ride still parks them at its sides.
+
+## 21 Dec 2026: the real cause of the empty chat at opening
+
+The 01:40 screen was the chat open with its message list never filled: `community-chat.js` `ensureScope()` reset its own "chat open" flag to closed whenever the sign-in arrived after the chat was drawn (almost every app open), while the page still showed the chat open. The list stayed empty and you looked through it at the old room behind. The flag now follows the page. The earlier `paint()` guard stays for the other case (chat closed with nothing else open).

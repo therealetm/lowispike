@@ -43,3 +43,11 @@ test('iPhone Home Screen app: a page short by about the status bar is repaired, 
   assert.equal(sp({ standalone: true, editing: false, ih: 600, iw: 430, sh: 932 }), false, 'keyboard-sized gap');
   assert.equal(sp({ standalone: true, editing: false, ih: 380, iw: 900, sh: 430 }), false, 'landscape');
 });
+
+test('a sign-in coming back after the chat was drawn keeps the open chat open (its list gets filled)', () => {
+  const cc = fs.readFileSync(path.join(__dirname, '..', 'community-chat.js'), 'utf8');
+  const i = cc.indexOf('function ensureScope(){');
+  const body = cc.slice(i, i + 900);
+  assert.doesNotMatch(body, /threadOpen=false;/, 'no blind reset to closed');
+  assert.match(body, /threadOpen=!!\(t0&&t0\.hasAttribute&&t0\.hasAttribute\('data-open'\)\);/);
+});

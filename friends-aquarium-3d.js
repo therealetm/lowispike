@@ -21,7 +21,7 @@
    room for the stream."
    - they glow like her: their light is no longer taken by the water (core fog() softens at most a little), a quiet one is not dimmer;
    - they roam all the open water above the rocks and the stream (core lane(), OPEN): long lazy curves, short pauses, turns;
-   - they have their own steady place in the world (an anchor that follows the camera slowly), so tilting the phone or looking round
+   - they have their own steady place in the world (an anchor; since 21 Dec 2026 it does not follow the camera, see anchor()), so tilting the phone or looking round
      never makes them jump; a real hard shake of the phone (core jolt(), devicemotion) startles them like fish when you tap the
      glass: they dart apart, then swim on calmly (never with reduced motion, at most once every few seconds);
    - they never pop away: while the stream ride, the menu, a question or the tour needs the middle they swim to the sides (core
@@ -44,12 +44,12 @@
     function live() {
         try { const a = A(), h = JH(), j = J(); return !!(rules() && a && a.ready && a.THREE && a.scene && a.camera && h && h.props && h.props.add && h.steer && h.tilt && h.upright && j && j.make && j.swimStep && j.faceYaw && j.turnTo && H.classList.contains('aq-on')); } catch (e) { return false; }
     }
-    const ORDER0 = 30, KEEP_MS = 90000, BUILD_GAP = 380, FIRST_WAIT = 1200, SPEED = 0.33, WIG = 0.6, FADE = 0.42, RIDE_D = 6, SIDE_SMALL = 0.72, FOLLOW = 0.9;
+    const ORDER0 = 30, KEEP_MS = 90000, BUILD_GAP = 380, FIRST_WAIT = 1200, SPEED = 0.33, WIG = 0.6, FADE = 0.42, RIDE_D = 6, SIDE_SMALL = 0.72, AWAY_S = 6, DRIFT = 5;
     const fish = new Map();   /* id -> one visitor */
     let hooked = false, onTap = null, buildT = 0, firstAt = 0, V = null, unit = { t: 0, v: 0.29 }, herHead = null, herAll = null, herTall = 0;
     let hideT = 0;
     let asideAsk = false, hush = false, offAt = 0, stepAt = 0, idleRaf = 0, idleT = 0, rideT = 0, lastAsp = 0, hhW0 = 0, inRide = false, clock = 0;
-    const AN = { ok: false, q: null, p: null, m: null }, JS = { avg: null, at: 0 };
+    const AN = { ok: false, q: null, p: null, m: null, away: 0, drift: false }, JS = { avg: null, at: 0 };
     /* the middle is needed (the ride takes her, the menu is open, a question, the tour): they wait at the sides */
     const asideNow = () => asideAsk || inRide || H.classList.contains('lr-on') || H.classList.contains('lr-wait');
     let guardOn = true, budget = 6, base = { n: 0, sum: 0 }, slow = 0, fast = 0, guardT = 0;
@@ -185,14 +185,24 @@
         hush = !asideNow() && performance.now() - offAt < 400;
         step(dt, { cam: a.camera, asp: lastAsp, scene: a.scene, ride: false, her: herAll });
     }
-    /* their steady place in the world: it follows the camera slowly, so a tilt of the phone, the gyro or a look round moves the
-       picture and never jerks them; looked away from, they come back into the picture by themselves */
+    /* their place is in the WORLD, not on the screen (the owner, 21 Dec 2026: "the companions are glued to the screen based on when I
+       move, but they should be freely in the world ... the only one that actually moves to the screen when I move around is my own
+       companion ... They're doing their own thing"). The anchor is set once where the picture is and then stays: a tilt, the gyro, a
+       look round or flying off moves the picture past them like past the rocks. Only when you have looked away from their water
+       for AWAY_S seconds do they drift after you, slowly (DRIFT), like fish that wander over; back in the picture they stay again. */
     function anchor(T, cam, dt, calm) {
         const v = vecs(T);
         if (!AN.q) { AN.q = new T.Quaternion(); AN.p = new T.Vector3(); AN.m = new T.Matrix4(); }
         cam.getWorldQuaternion(v.r); cam.getWorldPosition(v.a);
-        if (!AN.ok || calm) { AN.q.copy(v.r); AN.p.copy(v.a); AN.ok = true; }
-        else { const k = 1 - Math.exp(-dt / FOLLOW); AN.q.slerp(v.r, k); AN.p.lerp(v.a, k); }
+        if (!AN.ok || calm) { AN.q.copy(v.r); AN.p.copy(v.a); AN.ok = true; AN.away = 0; AN.drift = false; }
+        else {
+            /* the middle of their water, 18 away in front of the anchor: where is it in the picture now? */
+            v.x.set(0, 0, -18).applyQuaternion(AN.q).add(AN.p).project(cam);
+            const off = Math.max(Math.abs(v.x.x), Math.abs(v.x.y)), behind = v.x.z > 1;
+            if (behind || off > 1.15) AN.away += dt; else AN.away = 0;
+            if (AN.away > AWAY_S) AN.drift = true; else if (!behind && off < 0.45) AN.drift = false;
+            if (AN.drift) { const k = 1 - Math.exp(-dt / DRIFT); AN.q.slerp(v.r, k); AN.p.lerp(v.a, k); }
+        }
         AN.m.compose(AN.p, AN.q, v.one);
     }
     /* where it swims next: somewhere in the open water, of a few places the one furthest from where the others are and are going,

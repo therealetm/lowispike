@@ -4209,3 +4209,7 @@ Owner's screenshot at 01:55: the old "Daily Quest 1/6 · Claim +10" box sat over
 ## 21 Dec 2026: the iPhone Home Screen app repairs a page left short by the status bar
 
 Owner's screenshots (20 Dec 20:51 onward): a black band under the tab bar exactly the height of the status bar. It is a known WebKit quirk of Home Screen apps with a see-through status bar. `keyboard-fit.js` `heal()` (iOS Home Screen app only, portrait, never while typing, at most every 3 s and 20 times): when the page is 20 to 90 px shorter than the screen it scrolls back to the top and sets the viewport tag again so WebKit measures anew. Not tested on a real iPhone yet.
+
+## 21 Dec 2026: friends' companions live in the world, not on the screen
+
+The owner (screenshot 02:46): "the companions are glued to the screen based on when I move, but they should be freely in the world ... the only one that actually moves to the screen when I move around is my own companion ... They're doing their own thing." `friends-aquarium-3d.js` `anchor()`: their place is set once in the world and no longer follows the camera (the old 0.9 s follow is gone). Only after 6 s of looking away from their water do they drift after you slowly, and stop once back in the picture. The ride still parks them at its sides.

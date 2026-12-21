@@ -231,8 +231,11 @@ test('round 2, swimming freely: lazy curves to places all over the open water, s
 
 test('round 2, the phone: a steady place in the world (no jump from a tilt), a hard shake startles them, a tilt or a walk never does', () => {
     const js = code(V3);
-    assert.match(js, /function anchor\(T, cam, dt, calm\) \{[\s\S]*?const k = 1 - Math\.exp\(-dt \/ FOLLOW\); AN\.q\.slerp\(v\.r, k\); AN\.p\.lerp\(v\.a, k\);/, 'their frame follows the camera slowly');
-    assert.match(js, /FOLLOW = 0\.9\b/);
+    /* 21 Dec 2026 (owner): their place is in the world; it no longer follows the camera, it only drifts after a long look away */
+    assert.doesNotMatch(js, /\bFOLLOW\b/, 'no camera-following frame');
+    assert.match(js, /if \(AN\.away > AWAY_S\) AN\.drift = true; else if \(!behind && off < 0\.45\) AN\.drift = false;/);
+    assert.match(js, /if \(AN\.drift\) \{ const k = 1 - Math\.exp\(-dt \/ DRIFT\);/);
+    assert.match(js, /AWAY_S = 6, DRIFT = 5;/);
     assert.ok(!/turnPoint/.test(js), 'the view no longer pushes their places about');
     assert.match(js, /W\.addEventListener\('devicemotion', onMotion, \{ passive: true \}\)/);
     assert.match(js, /if \(C\.jolt\(JS, \[\+q\.x, \+q\.y, \+q\.z\], Date\.now\(\)\)\) startle\(\);/);

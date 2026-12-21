@@ -4249,3 +4249,11 @@ Emmanuel: "where is the Cava shop. It should be where the lvl of cards are. You 
 - Each opens its own page; Back, Escape and the phone's Back go one step, back to her card page. Picking a plant to put down closes the card page so Home is free.
 - The Aura shop opens alone (`LowiMistyHub.openAura()`), not inside her old page. Fixed on the way: `openSec` on a closed page opened her page without the section.
 - Not changed: prices, sunbeams, XP, what the shops sell. Checked in Chromium 390x844 and 320x568; not on a real phone.
+
+## 21 Dec 2026, night: the ride's board is everyone's ("Best of everyone")
+
+Emmanuel: "why isn't my highest score in the board. Everyone should see who's on the highest score. No one goes on twice tho, just always your highest."
+- **Before:** the score card listed "Your best rides": the five best kept on this phone. Nobody saw anyone else; a new phone started empty.
+- **Now:** `public.ride_bests` (one row per member: their best score; `supabase/tx/ride_bests_20261221.sql`, deployed through `tx-deploy`). `ride_best_put()` only ever raises your own row. After a finished ride (never one left early, never the autoplay) `ride-board.js` sends your best and the score card shows **Best of everyone**: the top three and, when you are further down, your own place; your row is marked "You". Bots and people you blocked are left out. Your best from before goes up once after sign-in, without a new ride.
+- Signed out, offline, or if the server says no: the card keeps "Your best rides" as before. No XP. Scores are what each phone says (a game, not a paid ranking).
+- **Checks:** `tests/ride-board-20261221.test.cjs`; the SQL on an in-memory Postgres as two members and a guest (`tools/sqltest/ride_bests.mjs`); Chromium with a stand-in server (best 640 kept on the phone, a ride of 120: 640 went up, the board showed Lena 900, Tom 700, You 640). **Not checked: two real accounts on the live backend, a real phone.**

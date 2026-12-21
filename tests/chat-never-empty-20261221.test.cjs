@@ -28,3 +28,18 @@ test('friends\' companions stay at night', () => {
   const fa = fs.readFileSync(path.join(__dirname, '..', 'friends-aquarium.js'), 'utf8');
   assert.doesNotMatch(fa, /if \(night\(\)\) return '';/);
 });
+
+test('iPhone Home Screen app: a page short by about the status bar is repaired, nothing else is', () => {
+  const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
+  assert.match(kb, /function shortPage\(o\)/);
+  assert.match(kb, /st = W\.navigator\.standalone === true;/, 'iOS only');
+  assert.match(kb, /if \(!ed\) heal\(\);/, 'never while typing');
+  assert.match(kb, /now - healAt < 3000 \|\| heals > 20/, 'rate limited');
+  const sp = eval('(' + kb.slice(kb.indexOf('function shortPage(o)'), kb.indexOf('\n    }\n', kb.indexOf('function shortPage(o)')) + 6) + ')');
+  assert.equal(sp({ standalone: true, editing: false, ih: 873, iw: 430, sh: 932 }), true, '59 pt short');
+  assert.equal(sp({ standalone: true, editing: false, ih: 932, iw: 430, sh: 932 }), false, 'full screen');
+  assert.equal(sp({ standalone: true, editing: true, ih: 873, iw: 430, sh: 932 }), false, 'typing');
+  assert.equal(sp({ standalone: false, editing: false, ih: 873, iw: 430, sh: 932 }), false, 'Safari tab');
+  assert.equal(sp({ standalone: true, editing: false, ih: 600, iw: 430, sh: 932 }), false, 'keyboard-sized gap');
+  assert.equal(sp({ standalone: true, editing: false, ih: 380, iw: 900, sh: 430 }), false, 'landscape');
+});

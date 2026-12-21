@@ -4205,3 +4205,7 @@ Owner's screenshot at 01:40: Community opened with "Chat" lit over a blurred gal
 ## 21 Dec 2026: no Daily Quest box on her Home; friends' companions swim at night too
 
 Owner's screenshot at 01:55: the old "Daily Quest 1/6 · Claim +10" box sat over her water, and none of his friends' companions were there. The box came back whenever `home-orbit-v2.js` dropped `html.o8` (its ring could not measure her); `redesign-p1.css` now hides the old Home chrome under `html.rd-p1` itself (the Settings quest switch, `o8-quest`, still shows it). Visitors from your tree no longer leave at night (`friends-aquarium.js` homeState); they stay silent as before.
+
+## 21 Dec 2026: the iPhone Home Screen app repairs a page left short by the status bar
+
+Owner's screenshots (20 Dec 20:51 onward): a black band under the tab bar exactly the height of the status bar. It is a known WebKit quirk of Home Screen apps with a see-through status bar. `keyboard-fit.js` `heal()` (iOS Home Screen app only, portrait, never while typing, at most every 3 s and 20 times): when the page is 20 to 90 px shorter than the screen it scrolls back to the top and sets the viewport tag again so WebKit measures anew. Not tested on a real iPhone yet.

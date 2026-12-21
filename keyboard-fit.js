@@ -15,7 +15,7 @@
      (pointerdown/mousedown preventDefault), so the button stays where the finger is and its click sends; and two clicks on the same
      send button within 450 ms send once.
    Loaded by the app (index.html) and the Studio page (studio/index.html); idempotent. API: window.LowiKeyboardFit
-   { state(), refresh(), isSend(button), _pure: { isEditable, sendLike, inset } } */
+   { state(), refresh(), isSend(button), _pure: { isEditable, sendLike, inset, near, shortPage } } */
 (function (root) {
     'use strict';
     /* ---------- pure parts (tests run these without a page) ---------- */
@@ -33,6 +33,14 @@
         if (!v || !(ih > 0)) return { kb: 0, h: 0, top: 0, vh: ih || 0 };
         const top = Math.max(0, Math.round(v.offsetTop || 0)), vh = Math.round(Math.min(v.height || ih, ih));
         return { kb: Math.max(0, Math.round(ih - vh - top)), h: Math.max(0, Math.round(ih - vh)), top, vh };
+    }
+    /* 21 Dec 2026 (the owner's iPhone screenshots: a black band the height of the status bar under the tab bar, app open from the
+       Home Screen): a known WebKit quirk in Home Screen apps leaves the page that much shorter than the screen after the keyboard or a
+       return from the background. True when the page is short like that and nothing is being typed (portrait, Home Screen app only). */
+    function shortPage(o) {
+        if (!o || !o.standalone || o.editing || !(o.ih > 0) || !(o.sh > 0) || !(o.iw > 0) || o.iw > o.ih) return false;
+        const gap = o.sh - o.ih;
+        return gap >= 20 && gap <= 90;
     }
     /* a send button: marked data-kb-send, the submit button of the field's own form, or named Send / Senden / Enviar / Post */
     const SEND_WORDS = /^(send|send message|send it|senden|nachricht senden|abschicken|enviar|enviar mensaje|post|posten|publicar|say|sagen|decir)$/i;
@@ -62,7 +70,7 @@
         }
         return false;
     }
-    const pure = { isEditable, sendLike, inset, near };
+    const pure = { isEditable, sendLike, inset, near, shortPage };
     if (typeof module === 'object' && module.exports) module.exports = pure;
 
     const W = root, D = W && W.document;
@@ -93,7 +101,22 @@
         const cls = open || (framed && outer.open); if (H.classList.contains('kb-open') !== cls) H.classList.toggle('kb-open', cls);
         frame(open && a && a.ownerDocument !== D);
         if (open && ed && a.ownerDocument === D) reveal(a); else S.revealed = null;
+        if (!ed) heal();
         tellFrames();
+    }
+    /* the repair for shortPage(): back to the top, then the viewport is set again so WebKit measures the screen anew; at most every 3 s */
+    let healAt = 0, heals = 0;
+    function heal() {
+        let st = false; try { st = W.navigator.standalone === true; } catch (e) { }   /* iOS only: Android's screen counts its own bars */
+        const sc = W.screen || {}, iw = W.innerWidth || 0, ih = W.innerHeight || 0;
+        const sh = iw <= ih ? Math.max(sc.height || 0, sc.width || 0) : Math.min(sc.height || 0, sc.width || 0);
+        if (!shortPage({ standalone: st, editing: isEditable(deepActive()), ih, iw, sh })) return;
+        const now = Date.now(); if (now - healAt < 3000 || heals > 20) return; healAt = now; heals++;
+        try { if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } catch (e) { }
+        const m = D.querySelector('meta[name="viewport"]'); if (!m) return;
+        const c = m.getAttribute('content') || '';
+        m.setAttribute('content', c + ', height=device-height');
+        (W.requestAnimationFrame || setTimeout)(() => { m.setAttribute('content', c); setTimeout(soon, 120); });
     }
     function soon() { if (!S.raf) S.raf = (W.requestAnimationFrame || setTimeout)(measure); }
 
@@ -182,6 +205,8 @@
         /* a field inside a frame of ours: its focus never reaches this document as focusin */
         W.addEventListener('blur', () => setTimeout(soon, 0));
         W.addEventListener('focus', () => setTimeout(soon, 60));
+        W.addEventListener('pageshow', () => setTimeout(soon, 120));
+        D.addEventListener('visibilitychange', () => { if (!D.hidden) setTimeout(soon, 250); });
         measure();
     }
     W.LowiKeyboardFit = {

@@ -52,6 +52,14 @@
         cant: T('The ride can\'t start right now. Go to Home and tap "Ride now" again.', 'Die Fahrt kann gerade nicht starten. Geh zu Home und tipp nochmal auf „Jetzt fahren“.', 'El viaje no puede empezar ahora. Ve a Inicio y toca «Correr ahora» otra vez.'),
         time: n => T('It\'s time: your race with ' + n + ' is open.', 'Es ist so weit: dein Rennen mit ' + n + ' ist offen.', 'Es la hora: tu carrera con ' + n + ' está abierta.'),
         friend: T('a friend', 'ein Freund', 'un amigo'),
+        now: T('Now', 'Jetzt', 'Ahora'), later: T('Later', 'Später', 'Más tarde'), play: T('Let\'s play', 'Spielen', 'Jugar'),
+        ask: {
+            i: n => [T(n + ' wants to play with you', n + ' will mit dir spielen', n + ' quiere jugar contigo'), T('They\'re waiting. Let\'s play!', 'Wartet schon auf dich. Los geht\'s!', 'Te está esperando. ¡A jugar!')],
+            iw: (n, w) => [T(n + ' wants to play with you', n + ' will mit dir spielen', n + ' quiere jugar contigo'), w.charAt(0).toUpperCase() + w.slice(1) + T('. Are you in?', '. Bist du dabei?', '. ¿Te apuntas?')],
+            a: n => [T(n + ' is in', n + ' ist dabei', n + ' se apunta'), T('Your race is open. Let\'s play!', 'Euer Rennen ist offen. Los geht\'s!', 'Vuestra carrera está abierta. ¡A jugar!')],
+            r: (n, s) => [T(n + ' played: ' + s + ' light', n + ' hat gespielt: ' + s + ' Licht', n + ' jugó: ' + s + ' de luz'), T('Your turn. Beat it!', 'Du bist dran. Schlag das!', 'Te toca. ¡Supéralo!')],
+            d: (n, a, b, w) => [w === 'me' ? T('You won!', 'Du hast gewonnen!', '¡Ganaste!') : w === 'them' ? T(n + ' won', n + ' hat gewonnen', 'Ganó ' + n) : T('A tie', 'Unentschieden', 'Empate'), T('You ' + a + ' · ' + n + ' ' + b, 'Du ' + a + ' · ' + n + ' ' + b, 'Tú ' + a + ' · ' + n + ' ' + b)]
+        },
         st: {
             asked: (n, w) => T(n + ' asks you to race, ' + w + '.', n + ' will mit dir um die Wette fahren, ' + w + '.', n + ' te propone una carrera, ' + w + '.'),
             sent: (n, w) => T('You asked ' + n + ', ' + w + '. Waiting for an answer.', 'Du hast ' + n + ' gefragt, ' + w + '. Die Antwort fehlt noch.', 'Le preguntaste a ' + n + ', ' + w + '. Falta su respuesta.'),
@@ -96,6 +104,7 @@
             for (const x of l) { const w = x.sid && rows.find(y => String(y.id).toLowerCase() === x.sid), o = C.owe(x, w, uid);
                 if (o === 'answer') await sendAnswer(x, x.ans === 'yes'); else if (o === 'result') await sendResult(x, x.mine); }
             if (JSON.stringify(load()) !== before) { if (S.open) paint(); cardLine(); }
+            askSoon();
             return true;
         })().catch(() => false).finally(() => { syncing = null; });
         return syncing;
@@ -117,17 +126,19 @@
     const S = { open: false, page: null, uid: '', name: '', at: 0, slot: '', last: null, busy: false, err: '' };
 
     /* ---------- what happens ---------- */
-    function put(e, who, mine) { const l = C.apply(load(), e, who, mine); save(l); if (S.open) paint(); cardLine(); return l; }
+    function put(e, who, mine) { const l = C.apply(load(), e, who, mine); save(l); if (S.open) paint(); cardLine(); askSoon(); return l; }
     async function sendNote(uid, k, o) { await W.LowiWorldNotes.send(uid, C.note(k, lang(), Object.assign({ when: C.when(o.at, lang()) }, o)), true); }
     async function invite() {
         const t = tx(); if (S.busy) return;
         if (!S.uid) { S.err = t.pick; return paint(); }
+        if (S.slot === 'now') S.at = Math.floor(Date.now() / 60000) * 60000;
         if (!(S.at > Date.now() - 60000)) { S.err = t.pickT; return paint(); }
         const e = { k: 'i', seed: C.SEED, at: S.at }, who = { uid: S.uid, name: S.name };
         S.busy = true; S.err = ''; paint();
         try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name));
             /* the race's row (the push at its time, the list on every phone): a refused or missing table leaves the note working alone */
-            const id = C.idOf(e.seed, e.at, who.uid); writeRow(who.uid, e.at).then(sid => { if (sid) setRace(id, r => { r.sid = String(sid).toLowerCase(); }); }, () => { });
+            const id = C.idOf(e.seed, e.at, who.uid); if (S.slot === 'now') setRace(id, r => { r.told = true; });   /* you just sent it: no "it's time" on top */
+            writeRow(who.uid, e.at).then(sid => { if (sid) setRace(id, r => { r.sid = String(sid).toLowerCase(); }); }, () => { });
             S.uid = ''; S.name = ''; }
         catch (x) { S.err = x && x.message === 'refused' ? t.refused : x && x.message === 'signin' ? t.signin : t.fail; }
         S.busy = false; paint();
@@ -140,9 +151,15 @@
     }
     function remove(r) { save(load().filter(x => x.id !== r.id)); paint(); }
     function ride(r) {
-        const sr = W.LowiStreamRide; close();
-        let ok = false; try { ok = !!(sr && sr.race && sr.race(r.id, r.seed)); } catch (e) { ok = false; }
-        if (!ok) toast(tx().cant);
+        close(); hush(r.id, 'a'); hush(r.id, 'r'); setRace(r.id, y => { y.told = true; });
+        /* 21 Dec 2026: the page and the invite card open from any tab, so the ride goes Home first and waits for the world to be up */
+        const sr = W.LowiStreamRide, on = () => { try { return !!(sr && sr.look && sr.look().on); } catch (e) { return false; } };
+        const tryIt = () => { try { return !!(sr && sr.race && sr.race(r.id, r.seed)); } catch (e) { return false; } };
+        if (on()) { if (!tryIt()) toast(tx().cant); return; }
+        try { const h = D.getElementById('tab-home'); if (typeof W.goTab === 'function' && !(h && h.classList.contains('active'))) W.goTab('home'); } catch (e) { }
+        /* a start right after the tab change can give up quietly (the world is not settled yet): ask again until the ride is really on */
+        const busy = () => { try { return !!(sr && sr.look && sr.look().busy); } catch (e) { return false; } };
+        let n = 0; const go = () => { if (on()) return; if (!busy()) tryIt(); if (++n < 20) setTimeout(go, 800); else if (!on()) toast(tx().cant); }; go();
     }
     async function shareLink() {
         const t = tx(), v = S.last; if (!v) { S.err = t.linkNeed; return paint(); }
@@ -160,7 +177,7 @@
         const r = d.race ? load().find(x => x.id === d.race) : null; if (!r) return;
         if (!r.with.uid) { save(load().map(x => x.id === r.id && !x.mine ? Object.assign({}, x, { mine: S.last }) : x)); cardLine(r.id); return; }
         const e = { k: 'r', seed: r.seed, at: r.at, score: d.score, st: d.st, time: d.time };
-        const first = !r.mine; put(e, r.with, true); cardLine(r.id);
+        const first = !r.mine; hush(r.id, 'd'); put(e, r.with, true); cardLine(r.id);
         if (first && canSend()) sendNote(r.with.uid, 'r', e).catch(() => { });
         if (first) { const x = load().find(y => y.id === r.id); if (x && x.sid) sendResult(x, x.mine); else sync(true); }
     });
@@ -189,6 +206,7 @@
         /* a race whose time has come is said once, when you are in the app */
         const t = tx(); l.forEach(r => { if (!r.told && r.with.uid && (r.st === 'on' || r.st === 'sent') && C.stage(r) === 'go') { r.told = true; ch = true; if (!S.open && !D.hidden) toast(t.time(r.with.name || t.friend)); } });
         if (ch || JSON.stringify(l) !== before) { save(l); if (S.open) paint(); cardLine(); }
+        askSoon();
     }
     /* home-visit.js asks: is this note a race note? Then its card shows these words (the time in this phone's own clock) and its
        button opens this page */
@@ -197,6 +215,80 @@
         if (from && from.uid) { const l = C.apply(load(), f.ev, { uid: from.uid, name: from.by || from.name }, false); save(l); }
         return { text: C.words(f.ev.k, lang(), { when: C.when(f.ev.at, lang()), score: f.ev.score }), label: tx().open, open: () => open() };
     }
+
+    /* ---------- the invite card (21 Dec 2026) ----------
+       Emmanuel: "Fix invite game. It's not working. Should get a instead: X wants to play with you. They waiting let's play."
+       Before, a race note only showed as a visitor on Home (home-visit.js), and in the two-tab app Home never counted as "in front",
+       so an invitation, an answer and a result showed nowhere. Now this module shows them itself, on whatever screen you are: one
+       small card at the top with the friend's companion, "Lena wants to play with you", "They're waiting. Let's play!" and one
+       button. Let's play says yes and starts the race ride at once when its time has come (else the page shows when). The x is
+       "later": nothing is sent, the race stays on the page. One card at a time, never over the ride, the gate or another dialog. */
+    const HKEY = 'lowi.ride.asks.v1';
+    const hushed = () => { try { const o = JSON.parse(W.localStorage.getItem(HKEY + ':' + (me() || 'anon')) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+    function hush(id, k) { try { const o = hushed(), ids = Object.keys(o); if (ids.length > 60) ids.slice(0, ids.length - 60).forEach(x => delete o[x]); const v = String(o[id] || ''); if (v.indexOf(k) < 0) { o[id] = v + k; W.localStorage.setItem(HKEY + ':' + (me() || 'anon'), JSON.stringify(o)); } } catch (e) { } }
+    /* which card a race asks for now: i (asked), a (they said yes, it is open), r (they rode, your turn), d (both rode) or '' */
+    function kind(r, now) {
+        const st = C.stage(r, now); if (!r.with.uid) return '';
+        if (st === 'asked') return 'i'; if (st === 'done') return 'd';
+        if (st === 'go' && r.st === 'on') return r.theirs ? 'r' : 'a';
+        return '';
+    }
+    function wanted(now) { const h = hushed(); for (const r of load()) { const k = kind(r, now); if (k && String(h[r.id] || '').indexOf(k) < 0) return { r, k }; } return null; }
+    /* the notes that belong to a race are read once you answered its card (they never come back on another phone either) */
+    function seenNotes(r) { try { const wn = W.LowiWorldNotes; if (!wn || !wn.list || !wn.seen) return; wn.list().forEach(n => { const f = C.fromText(n.text); if (f && n.uid && C.idOf(f.ev.seed, f.ev.at, n.uid) === r.id) wn.seen(n.id); }); } catch (e) { } }
+    const owns = text => { const f = C.fromText(text); return !!(f && f.ev.k !== 'l'); };
+    const vis = el => { if (!el || !el.isConnected) return false; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return false; const cs = W.getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05; };
+    function clear() {
+        if (!me() || S.open || D.hidden || D.querySelector('#r2gate') || H.classList.contains('gate-up')) return false;
+        try { const sr = W.LowiStreamRide; if (sr && sr.look && sr.look().on) return false; } catch (e) { }
+        try { const T2 = W.LowiTutorial; if (T2 && T2.busyBy && T2.busyBy()) return false; } catch (e) { return false; }
+        for (const el of D.querySelectorAll('[aria-modal="true"]')) if (vis(el)) return false;
+        return true;
+    }
+    let ask = null, askT = 0;
+    function askCss() {
+        if (D.getElementById('rrAskCss')) return;
+        const s = D.createElement('style'); s.id = 'rrAskCss';
+        s.textContent = '#rrAsk{position:fixed;z-index:100150;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);width:calc(100% - 24px);max-width:440px;transform:translateX(-50%);box-sizing:border-box;padding:12px;border-radius:24px;color:#f2fbff;font:500 16px/1.3 -apple-system,system-ui,sans-serif;background:rgba(8,30,38,.82);border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);animation:rrAskIn .28s cubic-bezier(.2,.9,.3,1) both}' +
+            '@keyframes rrAskIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}' +
+            '#rrAsk .ra-top{display:flex;align-items:center;gap:12px}' +
+            '#rrAsk .ra-face{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;color:#fff;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.3),rgba(255,255,255,.06));box-shadow:0 0 16px var(--c,#5eead4),inset 0 0 0 1px rgba(255,255,255,.22)}#rrAsk .ra-face svg{width:84%;height:84%;display:block;overflow:visible}' +
+            '#rrAsk .ra-tx{flex:1;min-width:0}#rrAsk .ra-t{display:block;font-size:17px;font-weight:700;color:#fff;overflow-wrap:anywhere}#rrAsk .ra-s{display:block;margin-top:2px;color:#bfe3ea}' +
+            '#rrAsk .ra-x{flex:none;align-self:flex-start;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:50%;background:none;color:#bfe3ea;font-size:24px;line-height:1;cursor:pointer}' +
+            '#rrAsk .ra-go{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:99px;cursor:pointer;font:inherit;font-size:17px;font-weight:700;color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 24px rgba(60,200,230,.3)}' +
+            '#rrAsk button:focus-visible{outline:2px solid #9ff6ff;outline-offset:3px}' +
+            '@media (prefers-reduced-motion:reduce){#rrAsk{animation:none}}';
+        (D.head || H).appendChild(s);
+    }
+    function askOff() { if (ask) { ask.el.remove(); ask = null; } }
+    function askShow() {
+        askT = 0;
+        const now = Date.now(), w = clear() ? wanted(now) : null;
+        if (!w) { askOff(); return; }
+        const t = tx(), r = w.r, n = r.with.name || t.friend, open = now >= r.at;
+        const tw = w.k === 'i' ? (open ? t.ask.i(n) : t.ask.iw(n, C.when(r.at, lang()))) : w.k === 'a' ? t.ask.a(n) : w.k === 'r' ? t.ask.r(n, r.theirs.score) : t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
+        const btn = w.k === 'd' ? t.open : w.k === 'i' && !open ? t.yes : t.play, sig = r.id + '|' + w.k + '|' + tw.join('|') + '|' + btn;
+        if (ask && ask.sig === sig) return;
+        askOff(); askCss();
+        const el = D.createElement('div'); el.id = 'rrAsk'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tw[0]); el.setAttribute('data-noi18n', '');
+        el.innerHTML = '<div class="ra-top"><span class="ra-face" aria-hidden="true"></span><span class="ra-tx" role="status"><b class="ra-t"></b><span class="ra-s"></span></span><button type="button" class="ra-x" data-no-bx>\u00d7</button></div><button type="button" class="ra-go" data-no-bx></button>';
+        const q = s => el.querySelector(s), face = q('.ra-face');
+        q('.ra-t').textContent = tw[0]; q('.ra-s').textContent = tw[1]; q('.ra-go').textContent = btn; q('.ra-x').setAttribute('aria-label', t.later);
+        try { const c = W.LowiCommunity, col = c && c.colorOf && c.colorOf(r.with.uid); if (col && /^[#a-z0-9(),.% -]+$/i.test(col)) face.style.setProperty('--c', col);
+            const svg = c && c.face ? c.face(r.with.uid, 'ra' + Math.abs(r.at % 1e6).toString(36)) : ''; if (svg) face.innerHTML = svg; else face.textContent = (n.charAt(0) || '?').toUpperCase(); } catch (e) { face.textContent = (n.charAt(0) || '?').toUpperCase(); }
+        ['pointerdown', 'pointerup', 'click'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
+        q('.ra-x').addEventListener('click', () => { hush(r.id, w.k); seenNotes(r); askOff(); askSoon(); });
+        q('.ra-go').addEventListener('click', () => {
+            hush(r.id, w.k); seenNotes(r); askOff();
+            if (w.k === 'd') { open2(); return; }
+            if (w.k === 'i') { hush(r.id, 'a'); answer(r, true); }
+            const r2 = load().find(x => x.id === r.id) || r;
+            if (C.stage(r2) === 'go') ride(r2); else open2();
+        });
+        D.body.appendChild(el); ask = { el, sig };
+    }
+    const open2 = () => open();
+    function askSoon() { if (!askT) askT = setTimeout(askShow, 400); }
 
     /* ---------- the page ---------- */
     function css() {
@@ -272,8 +364,8 @@
         P.people.innerHTML = fr.map(f => { const g = f.friend ? 'f' : 'c', head = g !== grp ? '<p class="rr-g" role="presentation">' + esc(g === 'f' ? t.gF : t.gC) + '</p>' : ''; grp = g; return head + '<button type="button" class="rr-p" role="radio" aria-checked="' + (f.uid === S.uid) + '" data-rr="p" data-uid="' + esc(f.uid) + '" data-name="' + esc(f.name) + '"' + (/^[#a-z0-9(),.% -]+$/i.test(f.color) ? ' style="--c:' + f.color + '"' : '') + '><i></i>' + esc(f.name) + '</button>'; }).join('');
         const form = ok && fr.length > 0; P.qt.hidden = P.slots.hidden = P.other.hidden = P.send.hidden = !form;
         P.qt.textContent = t.when;
-        const sl = C.slots(now); if (!S.slot) { S.slot = 'eve'; S.at = sl[1].at; } else if (S.slot !== 'other') S.at = (sl.find(x => x.id === S.slot) || sl[1]).at;
-        P.slots.innerHTML = sl.map(x => '<button type="button" class="rr-s" role="radio" aria-checked="' + (S.slot === x.id) + '" data-rr="s" data-slot="' + x.id + '" data-at="' + x.at + '">' + esc(x.id === 'soon' ? t.slot.soon : x.id === 'eve' ? t.slot.eve(C.when(x.at, L, now)) : t.slot.tom(C.when(x.at, L, now))) + '</button>').join('');
+        const sl = [{ id: 'now', at: Math.floor(now / 60000) * 60000 }].concat(C.slots(now)); if (!S.slot) { S.slot = 'now'; S.at = sl[0].at; } else if (S.slot !== 'other') S.at = (sl.find(x => x.id === S.slot) || sl[0]).at;
+        P.slots.innerHTML = sl.map(x => '<button type="button" class="rr-s" role="radio" aria-checked="' + (S.slot === x.id) + '" data-rr="s" data-slot="' + x.id + '" data-at="' + x.at + '">' + esc(x.id === 'now' ? t.now : x.id === 'soon' ? t.slot.soon : x.id === 'eve' ? t.slot.eve(C.when(x.at, L, now)) : t.slot.tom(C.when(x.at, L, now))) + '</button>').join('');
         P.otherL.textContent = t.other; P.other.classList.toggle('on', S.slot === 'other');
         P.send.textContent = S.busy ? t.sending : t.send; P.send.disabled = S.busy;
         P.err.textContent = S.err || '';
@@ -282,19 +374,22 @@
     function open(o) {
         if (o && o.score >= 0) S.last = { score: o.score, st: o.st || 0, time: o.time || 0 };
         if (!S.page) build();
-        S.open = true; S.err = ''; try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
+        S.open = true; S.err = ''; askOff(); try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
         sync(true);
         ingest(); paint();
         try { S.page.back.focus({ preventScroll: true }); } catch (e) { }
         return true;
     }
-    function close() { if (!S.open) return; S.open = false; if (S.page) { S.page.root.remove(); S.page = null; } }
+    function close() { if (!S.open) return; S.open = false; if (S.page) { S.page.root.remove(); S.page = null; } askSoon(); }
 
     setInterval(() => { if (!D.hidden) ingest(); }, 30000); setTimeout(ingest, 9000);
+    /* the card waits while something covers the app (the ride, a dialog) and comes when that is gone */
+    setInterval(() => { if (!D.hidden && (ask || load().length)) askShow(); }, 4000);
+    W.addEventListener('lowi:ride-finish', () => setTimeout(askSoon, 1500));
     /* the races table: at start, every two minutes while the app is in view (a race on another phone of the account, an answer) */
     setTimeout(() => sync(true), 10000); setInterval(() => { if (!D.hidden) sync(false); }, 120000);
     D.addEventListener('visibilitychange', () => { if (!D.hidden) sync(false); });
-    W.addEventListener('lowi:lang', () => paint());
+    W.addEventListener('lowi:lang', () => { paint(); if (ask) { ask.sig = ''; askShow(); } });
     /* a race link opened the app: its race is in the list and the page shows it (once the app is up) */
     try {
         /* ?race=open: the page itself (the race-time push, TICKETS.md LS-RIDE-RACE-SERVER, opens the app this way) */
@@ -304,5 +399,5 @@
             if (plain || e) { const go = n => { if (typeof W.goTab === 'function' && !D.querySelector('#r2gate')) open(); else if (n > 0) setTimeout(() => go(n - 1), 1500); }; setTimeout(() => go(20), 2500); } }
     } catch (e) { }
 
-    W.LowiRideRace = { open, close, note, ingest, sync: () => sync(true), look: () => ({ open: S.open, rows: rows.length, races: load().map(r => ({ id: r.id, sid: r.sid || '', st: r.st, stage: C.stage(r), mine: r.mine, theirs: r.theirs, with: r.with.name })), canSend: canSend(), friends: friends().length, last: S.last }) };
+    W.LowiRideRace = { open, close, note, ingest, owns, ask: () => (ask ? { id: ask.sig.split('|')[0], kind: ask.sig.split('|')[1], title: ask.el.querySelector('.ra-t').textContent, sub: ask.el.querySelector('.ra-s').textContent, button: ask.el.querySelector('.ra-go').textContent } : null), sync: () => sync(true), look: () => ({ open: S.open, rows: rows.length, races: load().map(r => ({ id: r.id, sid: r.sid || '', st: r.st, stage: C.stage(r), mine: r.mine, theirs: r.theirs, with: r.with.name })), canSend: canSend(), friends: friends().length, last: S.last }) };
 })();

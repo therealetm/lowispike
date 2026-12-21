@@ -38,6 +38,7 @@
             if (r && !r.error && Array.isArray(r.data)) {
                 notes = r.data.map(x => ({ id: 'wn:' + x.id, uid: String(x.from_uid), by: String(x.from_name || '').trim(), ts: Date.parse(x.created_at) || Date.now(), text: String(x.body || ''), seen: false, wn: true }));
                 try { if (W.LowiHomeVisit && W.LowiHomeVisit.scan) W.LowiHomeVisit.scan(); } catch (e) { }
+                try { if (W.LowiRideRace && W.LowiRideRace.ingest) W.LowiRideRace.ingest(); } catch (e) { }   /* a race note shows its own card at once (ride-race.js) */
             }
         } catch (e) { }
     }

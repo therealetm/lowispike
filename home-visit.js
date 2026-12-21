@@ -186,6 +186,8 @@
         let d = null; try { d = c && c.directed ? c.directed() : null; } catch (e) { d = null; }
         /* world notes join the room's messages to you (world-notes.js) */
         let wn = []; try { wn = W.LowiWorldNotes ? W.LowiWorldNotes.list() : []; } catch (e) { wn = []; }
+        /* 21 Dec 2026: a race note (an invitation to play, an answer, a result) has its own card on every screen (ride-race.js) */
+        try { const rr = W.LowiRideRace; if (rr && rr.owns) wn = wn.filter(n => !rr.owns(n.text)); } catch (e) { }
         let wscope = ''; try { const x = W.LOWI_CLOUD_X, s0 = x && x.state && x.state(); wscope = (s0 && s0.live && s0.uid) || ''; } catch (e) { }
         if (!d) { if (!wscope) return; d = { scope: wscope, list: [] }; }
         if (wn.length && d.scope) d = Object.assign({}, d, { list: (d.list || []).concat(wn) });

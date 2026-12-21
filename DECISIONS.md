@@ -4224,3 +4224,14 @@ The owner sent a 20:51 screenshot of the chat still broken ("This is incorrect")
 - **Updates:** the page opens from the phone first, so a release showed one launch late and he kept seeing fixed bugs. `index.html` `coldLoad()`: a fresh launch that finds a newer build waits (up to 40 s) until it is on the phone and reloads into it, only while nobody touched the screen and nothing is typed or played; once per build. A resumed app (`quietLoad`) now keeps looking for the rest of its 15 s too.
 - **Pop-up:** the day-close invite (`invite()`) never opens by itself under `html.rd-p1`.
 - **Band:** `keyboard-fit.js` `heal()` also takes the body out of the layout and back in one task (scroll places restored) so WebKit measures the page again. Still untested on a real iPhone.
+
+## 21 Dec 2026, night: an invitation to play shows on every screen ("X wants to play with you")
+
+Emmanuel: "Fix invite game. It's not working. Should get a instead: X wants to play with you. They waiting let's play."
+
+- **What was broken:** a race invitation (and the answer and the result) only showed as a visitor on Home (`home-visit.js`). In the two-tab app Home never counted as "in front" there, and the app opens on the chat, so it showed nowhere. Reproduced in Chromium: the note arrived, the race was in the list, nothing on screen.
+- **Now:** `ride-race.js` shows its own card (`#rrAsk`) at the top of whatever screen you are on: the friend's companion, "Lena wants to play with you", "They're waiting. Let's play!", one button. Let's play says yes and starts the race ride at once (it goes Home first and asks the ride again until it is really running; a first start right after the tab change used to give up quietly). An invitation for later says the time and "Are you in?"; I'm in opens the race page. The x means later: nothing is sent, the race stays on the page. The same card says "Lena is in", "Lena played: 95 light. Your turn." and who won. One card at a time, never over the ride, the gate, the tour or another dialog. EN/DE/ES.
+- **Sending:** "Now" is the first time on the page and the one chosen, so the friend really is waiting. The other times stay.
+- **Not twice:** `home-visit.js` leaves race notes to the card; `world-notes.js` hands a fresh note to it at once (notes are read every 90 s while the app is open).
+- **Not changed:** the note itself, the server rows, results, links, no XP.
+- **Checks:** `tests/race-invite-card-20261221.test.cjs`. Chromium 390x844 en and 320x568 de with a stand-in backend: the card on the chat and on Home, Let's play ran the race ride from the chat tab, the sender's page with Now chosen and the note sent, the result card, x, a later invitation and its page. **Not checked: two real accounts on the live backend, a real phone. If the friend's app is closed they see it when they next open it.**

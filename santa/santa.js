@@ -52,6 +52,10 @@
     pinsBtn: ['PINs for everyone', 'PINs für alle'], pinsHint: ['Send each person the link with their own PIN. Only you see this.', 'Schick jeder Person den Link mit ihrer eigenen PIN. Nur du siehst das.'],
     pairsBtn: ['Organise pairs (secret)', 'Paare ordnen (geheim)'], pairsHint: ['Only you see this. Change who someone gifts; the two are swapped so everyone still gives one and gets one.', 'Nur du siehst das. Ändere, wen jemand beschenkt; die zwei werden getauscht, damit jeder eins gibt und eins bekommt.'],
     pairsSave: ['Save pairs', 'Paare speichern'], pairsSaved: ['Pairs saved', 'Paare gespeichert'], pairsBad: ['Nobody may gift themselves. Change one more.', 'Niemand darf sich selbst beschenken. Ändere noch eins.'],
+    /* 22 Dec 2026 (Emmanuel: "open it so it's no password so I can check what everyone's gift was"): the organiser's overview, no PIN */
+    allBtn: ['See everything: who gives to whom', 'Alles sehen: wer wen beschenkt'], allHint: ['Only you see this. No PIN needed.', 'Nur du siehst das. Keine PIN nötig.'],
+    allWait: ['The names are not drawn yet. These are the wishes so far.', 'Die Namen sind noch nicht gezogen. Das sind die Wünsche bis jetzt.'],
+    gives: ['gives to', 'beschenkt'], wantsL: ['wishes for', 'wünscht sich'], noWy: ['No wishes written', 'Keine Wünsche eingetragen'],
     hide: ['Hide', 'Verbergen'], pinReset: ['New PIN', 'Neue PIN'], pinResetQ: ['Give {n} a new PIN? The old one stops working.', '{n} eine neue PIN geben? Die alte geht dann nicht mehr.'],
     pinMsg: ['🎅 {n}, here is our family Secret Santa: {u}\nTap your name. Your secret PIN: {p}\nDon\'t tell anyone!', '🎅 {n}, hier ist unser Familien-Wichteln: {u}\nTippe auf deinen Namen. Deine geheime PIN: {p}\nVerrate sie niemandem!']
   };
@@ -62,7 +66,7 @@
   const app = $('#app');
 
   function authToken() {
-    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^sb-.*-auth-token$/.test(k)) { const v = JSON.parse(localStorage.getItem(k)); const s = v && (v.access_token ? v : v.currentSession); if (s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now())) return s.access_token; } } } catch (e) { }
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (k === 'lowi.auth' || /^sb-.*-auth-token$/.test(k)) { const v = JSON.parse(localStorage.getItem(k)); const s = v && (v.access_token ? v : v.currentSession); if (s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now())) return s.access_token; } } } catch (e) { }
     return '';
   }
   async function rpc(fn, args) {
@@ -223,6 +227,7 @@
       if (!S0.revealed) h += '<button type="button" class="btn gold" data-a="revealnow"><span class="ic">⏩</span>' + esc(t('revealNow')) + '</button>';
       if (!S0.revealed) h += '<button type="button" class="btn ghost" data-a="undraw">↩ ' + esc(t('undraw')) + '</button>';
     }
+    h += '<button type="button" class="btn gold" data-a="sec" data-k="all"><span class="ic">👀</span>' + esc(t('allBtn')) + '</button>';
     h += '<button type="button" class="btn ghost" data-a="sec" data-k="pins">🔢 ' + esc(t('pinsBtn')) + '</button>';
     if (S0.draw_at) h += '<button type="button" class="btn ghost" data-a="sec" data-k="pairs">🔀 ' + esc(t('pairsBtn')) + '</button>';
     h += '<div id="sec">' + secHtml() + '</div>';
@@ -233,7 +238,12 @@
     if (!secOpen || !secData) return '';
     const ppl = secData.people;
     let h = '<div class="sec"><button type="button" class="btn ghost" data-a="sechide">🙈 ' + esc(t('hide')) + '</button>';
-    if (secOpen === 'pins') {
+    if (secOpen === 'all') {
+      /* one card per person: who they give to and what that person wishes for (before the draw: their own wishes) */
+      const wl = ws => (ws || []).length ? '<ol class="allw">' + ws.map(w => '<li><b>' + esc(w.t || w.u) + '</b>' + (w.n ? ' <small>' + esc(w.n) + '</small>' : '') + (w.u ? ' <a href="' + esc(w.u) + '" target="_blank" rel="noopener nofollow">🔗</a>' : '') + '</li>').join('') + '</ol>' : '<p class="allno">' + esc(t('noWy')) + '</p>';
+      h += '<p style="text-align:center">' + esc(t(secData.drawn ? 'allHint' : 'allWait')) + '</p>' + ppl.map(p => { const r = secData.drawn ? ppl.find(q => q.id === p.to) : null;
+        return '<div class="allrow">' + (r ? '<p class="allh">🎅 <b>' + esc(p.name) + '</b> ' + esc(t('gives')) + ' 🎁 <b>' + esc(r.name) + '</b> <small>' + (p.budget > 0 ? '€' + esc(p.budget) : '€0 🖍️') + '</small></p>' + wl(r.wishes) : '<p class="allh"><b>' + esc(p.name) + '</b> ' + esc(t('wantsL')) + '</p>' + wl(p.wishes)) + '</div>'; }).join('');
+    } else if (secOpen === 'pins') {
       h += '<p style="text-align:center">' + esc(t('pinsHint')) + '</p>' + ppl.map(p => { const msg = t('pinMsg', { n: p.name, u: linkOf(T), p: p.pin }); return '<div class="pinrow"><span class="pn">' + esc(p.name) + '</span><b class="pin">' + esc(p.pin) + '</b>' +
         '<a class="x" target="_blank" rel="noopener" aria-label="WhatsApp" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">💬</a><button type="button" class="x" data-a="pincopy" data-m="' + esc(msg) + '" aria-label="copy">📋</button>' +
         '<button type="button" class="x" data-a="pinreset" data-id="' + p.id + '" data-n="' + esc(p.name) + '" aria-label="' + esc(t('pinReset')) + '">🔄</button></div>'; }).join('');
@@ -245,7 +255,7 @@
     return h + '</div>';
   }
   async function openSec(k) {
-    try { secData = await rpc('santa_admin', { p_token: T, p_admin: adminKey(), p_action: 'secrets', p_args: {} }); secOpen = k; } catch (e) { toast(t('err')); return; }
+    try { secData = k === 'all' ? await rpc('santa_overview', { p_token: T, p_admin: adminKey() }) : await rpc('santa_admin', { p_token: T, p_admin: adminKey(), p_action: 'secrets', p_args: {} }); secOpen = k; } catch (e) { toast(t('err')); return; }
     const el = $('#sec'); if (el) el.innerHTML = secHtml();
   }
   app.addEventListener('change', e => {

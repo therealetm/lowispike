@@ -27,9 +27,9 @@
     const HOME_FIRST = ['gift', 'myday'];  /* myday: its bubbles open Home's old day panels (index.html g2h); */
     const wnm = s => { try { const B = (typeof window !== 'undefined' ? window : globalThis).LowiBirthCompanion; return s && B && B.withName ? B.withName(s) : s; } catch (e) { return s; } }; /* BH-045: the user's own companion name, never the default "Misty" */
     const LABELS = {
-        en: { presence: 'Privacy & quiet hours', swaps: 'My swaps', glow: 'Your glow', cycle: 'My cycle', todo: 'Finish your profile', people: 'People', posts: 'Posts & ranking', invite: 'Invite friends', rules: 'Circle rules', look: 'Look & sound', worldSound: 'Body sound', vr: 'VR', aura: 'Aura' },
-        de: { presence: 'Privatsph\u00e4re & Ruhezeiten', swaps: 'Meine Swaps', glow: 'Dein Glow', cycle: 'Mein Zyklus', todo: 'Profil fertig machen', people: 'Leute', posts: 'Posts & Ranking', invite: 'Freunde einladen', rules: 'Regeln im Circle', look: 'Aussehen & Ton', worldSound: 'K\u00f6rperklang', vr: 'VR', aura: 'Aura' },
-        es: { presence: 'Privacidad y horas de silencio', swaps: 'Mis swaps', glow: 'Tu glow', cycle: 'Mi ciclo', todo: 'Completa tu perfil', people: 'Gente', posts: 'Posts y ranking', invite: 'Invitar amigos', rules: 'Normas del Circle', look: 'Aspecto y sonido', worldSound: 'Sonido del cuerpo', vr: 'RV', aura: 'Aura' }
+        en: { presence: 'Privacy & quiet hours', swaps: 'My swaps', glow: 'Your glow', cycle: 'My cycle', todo: 'Finish your profile', people: 'People', posts: 'Posts & ranking', invite: 'Invite friends', santa: 'Secret Santa', rules: 'Circle rules', look: 'Look & sound', worldSound: 'Body sound', vr: 'VR', aura: 'Aura' },
+        de: { presence: 'Privatsph\u00e4re & Ruhezeiten', swaps: 'Meine Swaps', glow: 'Dein Glow', cycle: 'Mein Zyklus', todo: 'Profil fertig machen', people: 'Leute', posts: 'Posts & Ranking', invite: 'Freunde einladen', santa: 'Wichteln', rules: 'Regeln im Circle', look: 'Aussehen & Ton', worldSound: 'K\u00f6rperklang', vr: 'VR', aura: 'Aura' },
+        es: { presence: 'Privacidad y horas de silencio', swaps: 'Mis swaps', glow: 'Tu glow', cycle: 'Mi ciclo', todo: 'Completa tu perfil', people: 'Gente', posts: 'Posts y ranking', invite: 'Invitar amigos', santa: 'Amigo invisible', rules: 'Normas del Circle', look: 'Aspecto y sonido', worldSound: 'Sonido del cuerpo', vr: 'RV', aura: 'Aura' }
     };
     const P = 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"';
     const ICON = {
@@ -42,6 +42,7 @@
         todo: '<rect x="5" y="4" width="14" height="16.5" rx="2.5" ' + P + '/><path d="M8.5 10l2 2 4-4M8.5 16h7" ' + P + '/>',
         people: '<circle cx="9" cy="9" r="3.2" ' + P + '/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" ' + P + '/><circle cx="16.8" cy="9.8" r="2.5" ' + P + '/><path d="M15.6 14.4a4.6 4.6 0 0 1 5.4 4.6" ' + P + '/>',
         posts: '<path d="M4 5.5h12a1.5 1.5 0 011.5 1.5v7a1.5 1.5 0 01-1.5 1.5H9l-4 3.5V7A1.5 1.5 0 014 5.5z" ' + P + '/><path d="M17.5 9H20a1 1 0 011 1v9.5L18 17h-6.5" ' + P + '/>',
+        santa: '<rect x="4" y="10" width="16" height="10.5" rx="2" ' + P + '/><path d="M3 7h18v3H3zM12 7v13.5M12 7c-1.5-3.5-5.5-3.5-5.5-1.2S10 7 12 7zm0 0c1.5-3.5 5.5-3.5 5.5-1.2S14 7 12 7z" ' + P + '/>',
         invite: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" ' + P + '/>',
         rules: '<path d="M6 4h9l3 3v13H6z" ' + P + '/><path d="M9 10h6M9 13.5h6M9 17h4" ' + P + '/>',
         aura: '<circle cx="12" cy="12" r="4" ' + P + '/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4" ' + P + '/>',
@@ -61,7 +62,9 @@
            of You is Support LOWiSPIKE, a real link to his live Stripe pay-what-you-want page (SUPPORT_URL). My day is hidden here only;
            its route in home-settings-sleep-v2.js stays, so nothing else breaks. Support left Help & info so it shows once. */
         { key: 'you', ids: ['support', 'swaps', 'glow', 'cycle', 'todo'] },
-        { key: 'circle', ids: ['presence', 'people', 'posts', 'invite'] },
+        /* 22 Dec 2026 (Emmanuel: "I need the Secret Santa link ... so I can check what everyone's gift was"): the organiser's door.
+           The row shows only on a phone that organises a Secret Santa (santaMine); it opens the santa/ page over Settings. */
+        { key: 'circle', ids: ['presence', 'people', 'posts', 'invite', 'santa'] },
         /* Nov 5 2026 (owner, Phase B item 4: "keep Körperklang and VR accessible from Settings"): neither had a row here (World sound sat in
            SKIP, VR was gone from every list), so the only way in was the Home HUD. Both are rows now and run Home's own controls. */
         /* Nov 5 2026: Still galaxy (galaxy-still.js, LowiGalaxyStill) sits right under the theme rows */
@@ -71,7 +74,7 @@
     ];
     const SKIP = ['catchUp', 'me', 'body', 'account'];
     /* the rows this page runs itself; every other id runs through the Settings routes (home-settings-sleep-v2.js) */
-    const OWN = ['presence', 'swaps', 'glow', 'cycle', 'todo', 'people', 'posts', 'invite', 'rules', 'look'];
+    const OWN = ['presence', 'swaps', 'glow', 'cycle', 'todo', 'people', 'posts', 'invite', 'santa', 'rules', 'look'];
     const G2E = { swaps: 'swaps', glow: 'glow', todo: 'todo', posts: 'comm', look: 'look' };
     function groups(has) {
         return GROUPS.map(g => ({ key: g.key, ids: g.ids.filter(id => !SKIP.includes(id) && has(id)) })).filter(g => g.ids.length);
@@ -88,7 +91,7 @@
     /* 9 Dec 2026, the full page. IN_PLACE: the row works on the page itself, the page stays. NO_RETURN: the row starts something
        that is not a page to come back from (the guided tour walks the app). Every other row opens a page or a sheet shown as a
        page; leaving it brings Settings back (track). */
-    const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'deleteAccount'], NO_RETURN = ['tutorial'];
+    const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'santa', 'deleteAccount'], NO_RETURN = ['tutorial'];
     const PAGE = { id: 'cmePage', z: 250 };
     /* what a row does to the Settings page: 'stay' | 'go' (leave, no return) | 'page' (leave, come back when that page closes) */
     function rowKind(id) { return IN_PLACE.includes(id) ? 'stay' : NO_RETURN.includes(id) ? 'go' : 'page'; }
@@ -175,6 +178,7 @@
         if (id === 'aura') return !!(root.LowiWorldHome && typeof root.LowiWorldHome.setAuraOn === 'function');
         if (id === 'people') return !!(root.LowiPeopleDir && typeof root.LowiPeopleDir.open === 'function');
         if (id === 'invite') return !!(root.LowiRoomsUI && typeof root.LowiRoomsUI.invite === 'function');
+        if (id === 'santa') return santaMine();
         if (id === 'rules') return !!(root.LowiCommunityWelcome && typeof root.LowiCommunityWelcome.open === 'function');
         return s.has(id);
     }
@@ -304,6 +308,26 @@
         try { sh = A.openSheet(); } catch (x) { console.error(x); }
         if (!sh) { stopTrack(); open(); }
     }
+    /* 22 Dec 2026: the organiser's Secret Santa. This phone organises one when the santa/ page saved an event here (same storage:
+       the page is part of the app). It opens as a full page over Settings (sheet-page.css .csp-santa-pane) with the round Back;
+       Back and Escape take it away and Settings is still there: one step. */
+    function santaMine() { try { const a = JSON.parse(root.localStorage.getItem('santa.events') || '[]'); return Array.isArray(a) && a.length > 0; } catch (e) { return false; } }
+    let santaEl = null;
+    function santaClose() { if (!santaEl) return; santaEl.remove(); santaEl = null; const f = el && el.querySelector('[data-cme="santa"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } }
+    function santaOpen() {
+        if (santaEl) return;
+        const l = lang(), bk = { en: 'Back', de: 'Zur\u00fcck', es: 'Atr\u00e1s' }[l] || 'Back';
+        santaEl = D.createElement('div'); santaEl.id = 'cmeSanta'; santaEl.className = 'csp-santa-pane';
+        santaEl.style.setProperty('z-index', '2147483200', 'important');   /* over the Settings page (2147483000), which stays underneath */
+        santaEl.setAttribute('role', 'dialog'); santaEl.setAttribute('aria-modal', 'true'); santaEl.setAttribute('aria-label', (LABELS[l] || LABELS.en).santa);
+        const b = D.createElement('button'); b.type = 'button'; b.className = 'csp-santa-back'; b.setAttribute('aria-label', bk);
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        b.addEventListener('click', santaClose);
+        const f = D.createElement('iframe'); f.title = (LABELS[l] || LABELS.en).santa; f.src = 'santa/?in=1&lang=' + l; f.style.cssText = 'width:100%;height:100%;border:0;display:block';
+        santaEl.appendChild(b); santaEl.appendChild(f); D.body.appendChild(santaEl);
+        try { b.focus({ preventScroll: true }); } catch (e) { }
+    }
+    D.addEventListener('keydown', e => { if (e.key === 'Escape' && santaEl && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); santaClose(); } }, true);
     function leave(id) {
         const before = new Set(layers()), tab0 = tabNow(), m = pg && pg.querySelector('.cme-pg-main');
         keepScroll = m ? m.scrollTop : 0; keepRow = id; before.delete(pg);
@@ -332,6 +356,7 @@
         if (id === 'worldSound') { const A = root.LowiWorldAudio; if (A && typeof A.open === 'function') { leave(id); A.open(); return; } }
         /* 9 Dec 2026: Invite friends copies the link; nothing opens, so the page stays and says so */
         if (id === 'invite') { try { root.LowiRoomsUI.invite(); } catch (x) { } note(TX[lang()].copied); return; }
+        if (id === 'santa') { santaOpen(); return; }
         if (id === 'galaxyStill') { leave(id); try { root.LowiGalaxyStill.tap({ back: () => open() }); } catch (e) { } return; }
         leave(id);
         if (id === 'sky') { openSky(); return; }

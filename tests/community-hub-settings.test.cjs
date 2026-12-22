@@ -18,7 +18,8 @@ test('settings page groups: You, Circle, App, Help & info, then Delete account a
     assert.deepStrictEqual(g.map(x => x.key), ['you', 'circle', 'settings', 'help', 'danger']);
     /* Dec 3 2026 (test changed, why): owner "nobody uses My day": Support LOWiSPIKE (Stripe pay what you want) takes its place, My day is hidden */
     assert.deepStrictEqual(g[0].ids, ['support', 'swaps', 'glow', 'cycle', 'todo']);
-    assert.deepStrictEqual(g[1].ids, ['presence', 'people', 'posts', 'invite']);
+    /* 22 Dec 2026 (test changed, why): owner "I need the Secret Santa link": the organiser's row, last in Circle (shown only on an organiser's phone) */
+    assert.deepStrictEqual(g[1].ids, ['presence', 'people', 'posts', 'invite', 'santa']);
     /* Nov 5 2026 (test changed, why): owner Phase B item 4, Körperklang (World sound panel) and VR stay reachable from Settings */
     /* Nov 5 2026 (test changed, why): Still galaxy battery-save row (galaxy-still.js) sits right under the theme row */
     /* Nov 5 2026 (test changed, why): owner "can't even turn off the aura": Aura on/off row (world-home.js setAuraOn) under Still galaxy */
@@ -28,7 +29,7 @@ test('settings page groups: You, Circle, App, Help & info, then Delete account a
     assert.deepStrictEqual(g[4].ids, ['deleteAccount'], 'Delete account is last, on its own');
     const all = g.flatMap(x => x.ids); assert.strictEqual(new Set(all).size, all.length, 'every row once');
     for (const id of ['me', 'body', 'account', 'catchUp', 'foryou', 'care', 'workouts', 'map', 'gift', 'hunt']) assert.ok(!all.includes(id), id + ' is not a row');
-    assert.deepStrictEqual(M.groups(id => id !== 'presence')[1].ids, ['people', 'posts', 'invite'], 'no presence row without the Community sheet');
+    assert.deepStrictEqual(M.groups(id => id !== 'presence')[1].ids, ['people', 'posts', 'invite', 'santa'], 'no presence row without the Community sheet');
     assert.deepStrictEqual(SS.COMMUNITY_PLACES.places, [], 'no Explore section');
     assert.deepStrictEqual(M.groups(id => id === 'about').map(x => x.key), ['help'], 'empty groups drop');
 });

@@ -1,2 +1,2 @@
-supabase/tx/ride_bests_20261221.sql
-supabase/tx/ride_bests_check_20261221.sql
+supabase/tx/santa_overview_20261222.sql
+supabase/tx/santa_overview_check_20261222.sql

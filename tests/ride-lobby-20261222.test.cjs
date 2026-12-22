@@ -47,7 +47,7 @@ test('nobody is stuck: Play alone and Back are always there, in three languages'
 test('a race with a friend goes through the room; a race they already rode, or a link, starts at once', () => {
   const ride = rr.slice(rr.indexOf('    function ride(r) {'), rr.indexOf('    function rideNow(r) {'));
   assert.match(ride, /if \(r && r\.with && r\.with\.uid && !r\.theirs && !r\.mine && lb && lb\.open\) \{/);
-  assert.match(ride, /if \(lb\.open\(r, \{ go: \(\) => rideNow\(r\), back: \(\) => askSoon\(\) \}\)\) return;/);
+  assert.match(ride, /if \(lb\.open\(r, \{ go: \(\) => rideNow\(r\), back: \(\) => \{ if \(from\) open\(\); else askSoon\(\); \} \}\)\) return;/);
   assert.match(ride, /\n        rideNow\(r\);\n    \}/);
 });
 

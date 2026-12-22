@@ -40,7 +40,7 @@
         title: T('Race with ' + n, 'Rennen mit ' + n, 'Carrera con ' + n),
         you: T('You', 'Du', 'Tú'), inRoom: T('here', 'da', 'aquí'), out: T('not here yet', 'noch nicht da', 'aún no está'),
         wait: T('Waiting for ' + n + '…', 'Warten auf ' + n + '…', 'Esperando a ' + n + '…'),
-        waitS: T(n + ' sees that you are waiting. You start together.', n + ' sieht, dass du wartest. Ihr startet zusammen.', n + ' ve que estás esperando. Empezáis a la vez.'),
+        waitS: T('You start together as soon as ' + n + ' joins.', 'Ihr startet zusammen, sobald ' + n + ' da ist.', 'Empezáis a la vez en cuanto llegue ' + n + '.'),
         both: T(n + ' is here!', n + ' ist da!', '¡' + n + ' está aquí!'), bothS: T('Starting together in', 'Gemeinsamer Start in', 'Empezáis a la vez en'),
         conn: T('Connecting…', 'Verbinde…', 'Conectando…'),
         off: T('No live connection right now. You can still play; ' + n + ' rides later and you compare.', 'Gerade keine Live-Verbindung. Du kannst trotzdem spielen; ' + n + ' fährt später und ihr vergleicht.', 'Ahora no hay conexión en vivo. Puedes jugar igual; ' + n + ' corre después y comparáis.'),
@@ -154,7 +154,7 @@
         const u = me(); if (!u || !r || !r.with || !r.with.uid || !(r.seed >= 1)) return false;
         if (L) end();
         css();
-        const p = D.createElement('div'); p.id = 'rlPage'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('data-noi18n', '');
+        const p = D.createElement('div'); p.id = 'rlPage'; p.setAttribute('data-rda', 'skip'); /* it has its own Back: no second one from index.html rdA, which took the round Back's press */ p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('data-noi18n', '');
         p.innerHTML = '<div class="rl-in"><button type="button" class="rl-back" data-bx>‹</button><h2></h2>' +
             '<div class="rl-two"><div class="rl-p rl-you"><span class="rl-face" aria-hidden="true"></span><b class="rl-n"></b><span class="rl-st"></span></div><span class="rl-vs" aria-hidden="true">VS</span>' +
             '<div class="rl-p rl-them out"><span class="rl-face" aria-hidden="true"></span><b class="rl-n"></b><span class="rl-st"></span></div></div>' +

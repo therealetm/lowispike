@@ -158,14 +158,15 @@
        a race between two friends starts in the waiting room (ride-lobby.js): both there, a countdown, then both ride. A race the
        friend already rode, or a link, starts at once as before */
     function ride(r) {
-        const lb = W.LowiRideLobby;
+        const lb = W.LowiRideLobby, from = S.open;   /* Back from the room is one step: to this page when it was open */
         if (r && r.with && r.with.uid && !r.theirs && !r.mine && lb && lb.open) {
             close(); hush(r.id, 'a'); hush(r.id, 'w'); setRace(r.id, y => { y.told = true; }); askOff();
-            if (lb.open(r, { go: () => rideNow(r), back: () => askSoon() })) return;
+            if (lb.open(r, { go: () => rideNow(r), back: () => { if (from) open(); else askSoon(); } })) return;
         }
         rideNow(r);
     }
     function rideNow(r) {
+        try { const co = W.LowiCompanion; if (co && co.close) co.close(); } catch (e) { }   /* opened from her card page: that page leaves, the ride is on Home */
         close(); hush(r.id, 'a'); hush(r.id, 'r'); setRace(r.id, y => { y.told = true; });
         /* 21 Dec 2026: the page and the invite card open from any tab, so the ride goes Home first and waits for the world to be up */
         const sr = W.LowiStreamRide, on = () => { try { return !!(sr && sr.look && sr.look().on); } catch (e) { return false; } };
@@ -340,7 +341,7 @@
     }
     function build() {
         css();
-        const p = D.createElement('div'); p.id = 'rrPage'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true');
+        const p = D.createElement('div'); p.id = 'rrPage'; p.setAttribute('data-rda', 'skip'); /* it has its own Back: no second one from index.html rdA, which took the round Back's press */ p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true');
         p.innerHTML = '<div class="rr-in"><button type="button" class="rr-back" data-bx>‹</button><h2></h2><p class="rr-sub"></p>' +
             '<p class="rr-q rr-qy"></p><div class="rr-list"></div>' +
             '<p class="rr-q rr-qw" id="rrQ1"></p><p class="rr-note rr-none"></p><div class="rr-people" role="radiogroup" aria-labelledby="rrQ1"></div>' +

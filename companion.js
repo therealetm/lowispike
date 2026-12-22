@@ -372,6 +372,25 @@
             if (planting) close(); else { V.ov.style.display = ''; paint('.cf-shop-row[data-k="garden"]'); }
         }, 250);
     }
+    /* 22 Dec 2026 (the owner: "We have to make it easier for people to play against someone. When they double tap on the companion ...
+       somewhere there I should have to play against friend"): the race page (ride-race.js) had one door, the score card after a ride */
+    /* the race page and its waiting room sit under this page's layer: this page steps aside while one of them is up and comes back
+       with their Back; when the ride starts, ride-race.js closes it */
+    let playT = 0;
+    function playOver() {
+        if (!V.ov) return; clearInterval(playT); V.ov.style.display = 'none';
+        playT = setInterval(() => {
+            if (V.ov && (D.getElementById('rrPage') || D.getElementById('rlPage'))) return;
+            clearInterval(playT); playT = 0; if (!V.ov) return;
+            V.ov.style.display = ''; paint('.cf-shop-row[data-cf="play"]');
+        }, 150);
+    }
+    function playHTML() {
+        if (!(W.LowiRideRace && W.LowiRideRace.open)) return '';
+        return '<h3 class="cf-path-h cf-shop-h"><span>' + esc(L('Play together', 'Zusammen spielen', 'Jugar juntos')) + '</span></h3><div class="cf-shop cf-play"><button type="button" class="cf-shop-row" data-cf="play">' +
+            '<svg class="cf-shop-i" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h13l-2.5 4.5L18 13H5"/></svg>' +
+            '<span class="cf-shop-tx"><b>' + esc(L('Play against a friend', 'Gegen einen Freund spielen', 'Jugar contra un amigo')) + '</b><small>' + esc(L('Pick a friend, ride at the same time', 'Freund aussuchen, gleichzeitig fahren', 'Elige a un amigo y corred a la vez')) + '</small></span><span class="cf-shop-go" aria-hidden="true">\u203a</span></button></div>';
+    }
     function shopHTML() {
         const G = W.LowiJellyGarden, M = W.LowiMistyHub, rows = [];
         const nf = n => { try { return Number(n).toLocaleString(lang()); } catch (e) { return String(n); } };
@@ -446,6 +465,7 @@
             headHTML(pd, { where: 'page' }) + litDefs +
             '<h3 class="cf-path-h"><span>' + esc(six ? L('Her forms', 'Ihre Formen', 'Sus formas') : L('Evolution path', 'Entwicklungsweg', 'Camino de evolución')) + '</span><small>' + esc(L(found + ' of ' + steps.length + ' discovered', found + ' von ' + steps.length + ' entdeckt', found + ' de ' + steps.length + ' descubiertas')) + '</small></h3>' +
             lineHTML(pd) + '<p class="cf-cardhint">' + esc(L('Tap a form to see its card and save it as a picture.', 'Tippe auf eine Form, um ihre Karte zu sehen und als Bild zu speichern.', 'Toca una forma para ver su carta y guardarla como imagen.')) + '</p>' +
+            playHTML() +   /* 22 Dec 2026: play against a friend, first thing under her cards */
             shopHTML() +   /* 21 Dec 2026: the cave shop sits here, under her cards */
             (W.LowiHerNeeds && W.LowiHerNeeds.beforeHTML ? W.LowiHerNeeds.beforeHTML() : '') +   /* 19 Dec 2026: who came before her */
             (evo.E.length ? '<p class="cf-tiny cf-evo-more">' + esc(L('More evolutions at level ' + evo.E.join(', ') + '.', 'Weitere Entwicklungen bei Level ' + evo.E.join(', ') + '.', 'Más evoluciones en el nivel ' + evo.E.join(', ') + '.')) + '</p>' : '') +
@@ -560,6 +580,7 @@
         const a = t.getAttribute('data-cf');
         if (a === 'close') dismiss();
         else if (a === 'card') openCard(+t.getAttribute('data-i'), t);
+        else if (a === 'play') { try { W.LowiRideRace.open(); playOver(); } catch (x) { } }
         else if (a === 'shop') { const k = t.getAttribute('data-k'); try { if (k === 'garden') W.LowiJellyGarden.open(); else if (k === 'aura') W.LowiMistyHub.openAura(); } catch (x) { } if (k === 'garden') gardenOver(); }
         else if (a === 'ax') {
             const i = +t.getAttribute('data-i'), v = t.getAttribute('data-v');
@@ -634,7 +655,7 @@
     }
     D.addEventListener('keydown', e => { if (shopUp()) return;   /* a shop opened from this page is on top: Back closes that one first */
         if (!V.ov || e.key !== 'Escape') return; e.stopPropagation(); dismiss(); }, true);
-    function shopUp() { return !!(D.querySelector('#mistyHub[data-only]') || D.getElementById('jgPage')); }
+    function shopUp() { return !!(D.querySelector('#mistyHub[data-only]') || D.getElementById('jgPage') || D.getElementById('rrPage') || D.getElementById('rlPage')); }
 
     /* Oct 28 2026 (Emmanuel, call: "bei Aussehen kann ich nicht zurück und nicht runterziehen, nur das X"). The panel already drew
        an iOS grabber but nothing listened. Now, like every iOS sheet:

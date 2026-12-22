@@ -440,6 +440,7 @@ function paintShield(c, w) {
   c.restore();
   c.strokeStyle = '#effdff'; c.lineWidth = w * .025; c.shadowColor = '#7ef6ff'; c.shadowBlur = w * .07; c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.stroke();
 }
+let rvS = null, rvT = null, RV = null; const FRV = {}, ORV = {}, NRV = new T3.Vector3();
 let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 }, uSnow: { value: 0 } };
 function makeScene() {
@@ -481,6 +482,10 @@ function makeScene() {
   /* far out: the world's own galaxy, drawn first each frame from the camera's place in it (skyPass), never a painted sky */
   SKY = { rt: new T3.WebGLRenderTarget(2, 2, { depthBuffer: true }), cam: new T3.PerspectiveCamera(70, 1, .5, 2600), k: .75, f: 1 };
   /* the jelly is drawn last, over everything, so its own look is never tinted by the place */
+  /* 22 Dec 2026 (the owner: "we want to see the player in our game like super Mario when you play with more ppl"): the friend you race,
+     on the same stream where their phone says they are (ride-lobby.js sends it): their companion's picture and their name over it */
+  rvS = new T3.Sprite(new T3.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: 0 })); rvS.visible = false; rvS.renderOrder = -2; SCJ.add(rvS);
+  rvT = new T3.Sprite(new T3.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: 0 })); rvT.visible = false; rvT.renderOrder = -1; SCJ.add(rvT);
   jel = new T3.Sprite(new T3.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false })); SCJ.add(jel);
   const pg = new T3.BufferGeometry(); popData = Array.from({ length: 320 }, () => ({ l: 0, v: new T3.Vector3() }));
   pg.setAttribute('position', new T3.BufferAttribute(new Float32Array(320 * 3).fill(9999), 3));
@@ -1670,6 +1675,7 @@ function step(dt) {
   G.ph = (G.ph + dt * 7 * G.beat) % (TAU * 100);
   const pulse = 1 + Math.sin(G.ph) * .04 * Math.sqrt(G.beat), stretch = G.boostOn ? 1.1 : 1; jel.scale.set(2.3 * JK * JAS * pulse / stretch, 2.3 * JK / pulse * stretch, 1); jel.material.rotation = G.tilt;
   jel.material.opacity = G.hitT > 0 ? .55 + .45 * Math.cos(G.hitT * 40) : 1;
+  rivalTick(dt);
   /* the camera rides behind, rolling with you round the string; at the end it settles into a slow turn round her (endCam) */
   const fast = clamp((G.v - V0) / 50, 0, 1), ck = camK(), fin = G.mode === 'end';
   if (fin) endCam(dt, CP, CQ); else rideCam(RIDE.back + fast * 1.2, lerp(LEAD.h, RIDE.h, ck), lerp(LEAD.ahead, RIDE.ahead, ck), lerp(LEAD.la, RIDE.la, ck), CP, CQ);
@@ -2431,6 +2437,39 @@ function dispose() {
   TEX.forEach(t => t.dispose()); if (jel && jel.material.map) jel.material.map.dispose();
   propT.forEach(t => { try { t.dispose(); } catch (e) { } }); propT = []; propG = null;
 }
+/* the friend in a race. o: null (gone), or any of { img: canvas, name, d (metres along the stream), k (string), th (angle round it),
+   h (height of a hop), v (speed) }. Between two messages the friend keeps moving at their last speed; nothing is shown before the first
+   place arrives or 3 s after the last one */
+function setRival(o) {
+  if (!o) { RV = null; if (rvS) { rvS.visible = false; rvT.visible = false; } return false; }
+  if (!RV) RV = { s: -1, ts: -1, k: 0, th: 0, tth: 0, h: 0, tht: 0, v: 0, at: -1e9, age: 9, as: 1, a: 0, has: false, tag: false };
+  if (o.img && o.img.width > 0) { const old = rvS.material.map, t = new T3.CanvasTexture(o.img); t.colorSpace = T3.SRGBColorSpace; rvS.material.map = t; rvS.material.needsUpdate = true; if (old) old.dispose(); RV.as = o.img.width / o.img.height; RV.has = true; }
+  if (typeof o.name === 'string' && o.name) {
+    const cv = D.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'), n = o.name.slice(0, 14);
+    c.font = '700 30px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = Math.min(244, c.measureText(n).width + 36); c.fillStyle = 'rgba(8,30,38,.72)'; c.beginPath(); (c.roundRect ? c.roundRect((256 - w) / 2, 8, w, 48, 24) : c.rect((256 - w) / 2, 8, w, 48)); c.fill();
+    c.fillStyle = '#eaffff'; c.fillText(n, 128, 33);
+    const old = rvT.material.map, t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; rvT.material.map = t; rvT.material.needsUpdate = true; if (old) old.dispose(); RV.tag = true;
+  }
+  if (o.d >= 0 && isFinite(o.d)) {
+    const k = o.k | 0; RV.k = k > 0 && STR[k] ? k : 0; RV.ts = Math.min(+o.d, C.finish + 40); RV.tth = isFinite(+o.th) ? +o.th : 0; RV.tht = clamp(+o.h || 0, 0, 12); RV.v = clamp(+o.v || 0, 0, 140); RV.at = performance.now(); RV.age = 0;
+    if (RV.s < 0 || Math.abs(RV.s - RV.ts) > 60) { RV.s = RV.ts; RV.th = RV.tth; RV.h = RV.tht; }
+  }
+  return true;
+}
+function rivalTick(dt) {
+  if (!RV || !rvS) return;
+  RV.age = (performance.now() - RV.at) / 1000;   /* real seconds since their phone last said where they are */
+  const live = RV.has && RV.ts >= 0 && (G.mode === 'ride' || G.mode === 'end') && RV.age < 3 && Math.abs(RV.ts - G.s) < 240;
+  RV.a = lerp(RV.a, live ? 1 : 0, Math.min(1, dt * 5));
+  if (RV.a < .02) { rvS.visible = false; rvT.visible = false; return; }
+  if (RV.age < 1.2) RV.ts = Math.min(RV.ts + RV.v * dt, C.finish + 40);
+  RV.s = lerp(RV.s, RV.ts, Math.min(1, dt * 6)); RV.th = lerp(RV.th, RV.tth, Math.min(1, dt * 8)); RV.h = lerp(RV.h, RV.tht, Math.min(1, dt * 10));
+  const f = frameAt(RV.s, FRV); if (RV.k && !offAt(RV.k, RV.s, ORV)) offC(0, RV.s, ORV); else offC(RV.k, RV.s, ORV); nAt(f, RV.th, NRV);
+  rvS.position.copy(f.p).addScaledVector(f.r, ORV.x).addScaledVector(f.u, ORV.y).addScaledVector(NRV, RJ + RV.h);
+  const sc = 2.1 * JK; rvS.scale.set(sc * RV.as, sc, 1); rvS.material.opacity = .92 * RV.a; rvS.visible = true;
+  rvT.visible = RV.tag; if (RV.tag) { rvT.position.copy(rvS.position).addScaledVector(NRV, sc * .95); rvT.scale.set(4.4, 1.1, 1); rvT.material.opacity = RV.a; }
+}
 /* the rider's picture: the user's companion, drawn into a canvas by the page */
 function setJelly(cv) {
   const old = jel.material.map, t = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace;
@@ -2444,7 +2483,8 @@ BL.comp.uniforms.tm.value = tintM(null);
 setHome();
 try { TEX.forEach(t => R3.initTexture(t)); } catch (e) { }   /* every picture on the graphics card now: no stall when the next part of the world comes into view */
 return {
-  R3, set: SET.name, src: SET.tex.front, props: setProps, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
+  R3, set: SET.name, src: SET.tex.front, props: setProps, on: () => on, paint: paintHome, goHome, time: () => picM.material.uniforms.uT.value, renew: () => { if (!on) renew(); }, fresh: () => { if (!on) fresh(); }, used: () => used, lendTo: l => { SIZE = l.size; }, setJelly, rival: setRival, rivalLook: () => (RV ? { on: !!(rvS && rvS.visible), s: +RV.s.toFixed(1), k: RV.k, a: +RV.a.toFixed(2), at: (() => { CAM.updateMatrixWorld(); const q = project(rvS.position); return [Math.round(q.x), Math.round(q.y)]; })() } : null),
+  pos: () => (G ? { mode: G.mode, d: +G.s.toFixed(1), k: G.k | 0, th: +G.th.toFixed(2), h: +(G.air && G.air.hop ? G.air.h || 0 : 0).toFixed(2), v: +G.v.toFixed(1), score: G.score } : null), start, stop, dispose, again, keyDown, keyUp, down, move, up, size, resume: kick,
   steer: steerBy, steered: () => ext.on, pace: paceBy, shield: shieldBy,
   /* a race (ride-race.js): both phones make this stream from the same number, the same way (renew), so its light and cells are the same */
   raceCourse: n => { n = +n || 7; if (on) return seed0 === n; seed0 = n; used = true; renew(); return true; },
@@ -2681,6 +2721,8 @@ W.LowiStreamRide = {
   pov: at => { POVN = true; try { return tap(at); } finally { POVN = false; } },
   povKeep: (x, y, z) => (R && R.povKeep ? R.povKeep(x, y, z) : null),
   look: () => { const a = w3(); return { on: !!(R && R.on()), built: !!R, busy, leaving, lent: !!(a && a.lent && a.lent()), ride: R ? R.look() : null }; },
+  /* the friend you race, drawn on your stream (ride-lobby.js): rival(null) takes them away; pos() is what your phone sends */
+  rival: o => !!(R && R.rival && R.rival(o)), rivalLook: () => (R && R.rivalLook ? R.rivalLook() : null), pos: () => (R && R.on() && R.pos ? R.pos() : null),
   state: () => (R ? R.state() : null), course: () => (R ? R.course() : null), items: () => (R ? R.items() : null), strings: () => (R ? R.strings() : null),
   jump: () => { if (R) R.jump(); }, target: () => (R ? R.target() : -1),
   worlds: () => (R ? R.worlds() : []), pull: i => !!(R && R.pull(i)), tapAt: (x, y) => { if (R) R.tapAt(x, y); }, screenOf: v => (R ? R.screenOf(v) : null), pointOf: (k, s) => (R ? R.pointOf(k, s) : null),

@@ -16,7 +16,7 @@
    Pure helpers (room, inbox, here, wkey, fresh) are tested in tests/ride-lobby-20261222.test.cjs. */
 (function (root) {
     'use strict';
-    const MIN = 60000, COUNT = 3, PING_MS = 8000, FRESH_MS = 30000;
+    const MIN = 60000, COUNT = 3, PING_MS = 8000, FRESH_MS = 30000, SEND_MS = 200;   /* your place goes out five times a second */
     const ok = s => String(s || '').toLowerCase().replace(/[^0-9a-z-]/g, '').slice(0, 64);
     /* the same name on both phones: the stream, its minute and the two people in a fixed order */
     const room = (seed, at, a, b) => 'lowi-race-' + Math.round(+seed || 0).toString(36) + '-' + Math.round((+at || 0) / MIN).toString(36) + '-' + [ok(a), ok(b)].sort().join('-');
@@ -47,7 +47,7 @@
         alone: T('Play alone', 'Allein spielen', 'Jugar solo'), aloneS: T(n + ' can ride later. You compare scores.', n + ' kann später fahren. Ihr vergleicht die Ergebnisse.', n + ' puede correr después. Comparáis resultados.'),
         back: T('Back', 'Zurück', 'Volver'),
         left: T(n + ' left the room.', n + ' hat den Raum verlassen.', n + ' salió de la sala.'),
-        rival: (s) => n + ' ' + s, done: T('finished', 'fertig', 'terminó')
+        rival: (s) => n + ' ' + s, done: T('finished', 'fertig', 'terminó'), ahead: T('ahead', 'vorn', 'delante'), behind: T('behind', 'hinten', 'detrás')
     });
     function sub(ch) { return new Promise(res => { let done = false; const t = setTimeout(() => { if (!done) { done = true; res(false); } }, 9000);
         try { ch.subscribe(s => { if (done) return; if (s === 'SUBSCRIBED') { done = true; clearTimeout(t); res(true); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') { done = true; clearTimeout(t); res(false); } }); } catch (e) { done = true; clearTimeout(t); res(false); } }); }
@@ -129,7 +129,10 @@
         if (!L || L.state !== 'ride' || !p || !(p.s >= 0) || p.s > 1e7) return;
         let on = false; try { on = !!W.LowiStreamRide.look().on; } catch (e) { on = false; } if (!on) return;
         let el = D.getElementById('rlRival'); if (!el) { el = D.createElement('div'); el.id = 'rlRival'; el.setAttribute('aria-hidden', 'true'); el.setAttribute('data-noi18n', ''); D.body.appendChild(el); }
-        const n = L.r.with.name || '', t = tx(n); el.textContent = t.rival(Math.round(p.s)) + (p.done ? ' · ' + t.done : '');
+        const n = L.r.with.name || '', t = tx(n); let gap = '';
+        /* 22 Dec 2026: the friend is in your ride (stream-ride.js rival): where their phone says they are, and whether that is ahead */
+        if (p.d >= 0) { try { const sr = W.LowiStreamRide, me2 = sr.pos(); sr.rival({ d: +p.d, k: p.k | 0, th: +p.th || 0, h: +p.h || 0, v: +p.v || 0 }); if (me2 && Math.abs(p.d - me2.d) > 6) gap = ' · ' + (p.d > me2.d ? t.ahead : t.behind); } catch (e) { } }
+        el.textContent = t.rival(Math.round(p.s)) + (p.done ? ' · ' + t.done : gap);
     }
     /* the ride starts: together (both in the room) or alone. The room stays connected through a shared ride for the live light */
     function go(together) {
@@ -138,17 +141,32 @@
         if (l.out) { if (!together) ping(true); drop(l.sb, l.out); l.out = null; }
         if (!together || !l.ch) { end(); } else {
             l.state = 'ride'; let seenOn = false, ticks = 0;
-            l.sT = setInterval(() => { if (L !== l) return; let k = null; try { k = W.LowiStreamRide.look(); } catch (e) { k = null; }
-                const on = !!(k && k.on); if (on) seenOn = true; ticks++;
-                if (on && k.ride && k.ride.score >= 0) send(l.ch, 'light', { s: k.ride.score });
-                if ((seenOn && !on) || (!seenOn && ticks > 40)) end(); }, 1000);
+            l.sT = setInterval(() => { if (L !== l) return; let on = false; try { on = !!W.LowiStreamRide.pos(); } catch (e) { on = false; }
+                if (on) seenOn = true; ticks++;
+                if (on && !l.shown) { try { l.shown = !!W.LowiStreamRide.rival({ img: l.img || null, name: l.r.with.name || '' }) && !!l.img; } catch (e) { } }
+                const q = on ? W.LowiStreamRide.pos() : null;
+                if (q && q.score >= 0) send(l.ch, 'light', { s: q.score, d: q.d, k: q.k, th: q.th, h: q.h, v: q.mode === 'ride' ? q.v : 0 });
+                if ((seenOn && !on) || (!seenOn && ticks > 200)) end(); }, SEND_MS);
         }
         try { cb && cb.go && cb.go(!!together); } catch (e) { }
     }
-    function end() { if (!L) return; const l = L; L = null; stopCount(); if (l.pT) clearInterval(l.pT); if (l.sT) clearInterval(l.sT); if (l.page) l.page.root.remove(); drop(l.sb, l.out); drop(l.sb, l.ch); rivalOff(); try { W.dispatchEvent(new CustomEvent('lowi:race-room', { detail: { open: false } })); } catch (e) { } }
+    function end() { if (!L) return; const l = L; L = null; stopCount(); if (l.pT) clearInterval(l.pT); if (l.sT) clearInterval(l.sT); if (l.page) l.page.root.remove(); drop(l.sb, l.out); drop(l.sb, l.ch); rivalOff(); try { W.LowiStreamRide.rival(null); } catch (e) { } try { W.dispatchEvent(new CustomEvent('lowi:race-room', { detail: { open: false } })); } catch (e) { } }
     function leave() { if (!L) return; if (L.state !== 'ride') ping(true); const cb = L.cb; end(); try { cb && cb.back && cb.back(); } catch (e) { } }
     W.addEventListener('lowi:ride-finish', e => { if (!L || L.state !== 'ride') return; const d = e && e.detail; if (d && !d.quit && d.score >= 0 && L.ch) send(L.ch, 'light', { s: d.score, done: true }); setTimeout(() => { if (L && L.state === 'ride') end(); }, 600); });
 
+    /* the friend's companion as a picture for the ride: their own look when this phone knows it (companion.js friendLooks), else the
+       shape of yours in another colour, so there is always someone to see */
+    function rivalPic(uid, done) {
+        try {
+            const P = W.LowiPortrait, Co = W.LowiCompanion, K = W.LowiCompanionCore; if (!P || !P.svg || !P.snap) return;
+            let g = null; try { const lk = Co && Co.friendLooks && Co.friendLooks()[uid]; g = lk && K && K.decode ? K.decode(lk) : null; } catch (e) { g = null; }
+            const m = /data-lp-k="([^"]+)"/.exec(g ? P.svg(g, 'rl') : P.own('rl')); if (!m) return; const k = m[1]; P.ask(k);
+            let n = 0; const tryIt = () => { const u = P.snapBig ? P.snapBig(k) : P.snap(k);
+                if (typeof u === 'string' && u.indexOf('data:') === 0) { const im = new Image(); im.onload = () => { try { const cv = D.createElement('canvas'), h = 256, w = Math.max(8, Math.round(h * im.width / im.height)); cv.width = w; cv.height = h; const c = cv.getContext('2d'); if (!g) c.filter = 'hue-rotate(140deg)'; c.drawImage(im, 0, 0, w, h); done(cv); } catch (e) { } }; im.src = u; }
+                else if (++n < 30) setTimeout(tryIt, 300); };
+            tryIt();
+        } catch (e) { }
+    }
     /* r: the race ({ seed, at, with: { uid, name } }); cb: { go(together), back() }. false when there is no room to open */
     function open(r, cb) {
         const u = me(); if (!u || !r || !r.with || !r.with.uid || !(r.seed >= 1)) return false;
@@ -167,8 +185,9 @@
         page.back.addEventListener('click', leave); page.alone.addEventListener('click', () => go(false));
         p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); leave(); } });
         D.body.appendChild(p);
-        const l = L = { r, cb, sb: null, ch: null, out: null, page, state: 'conn', n: COUNT, cT: 0, pT: 0, sT: 0, left: false };
+        const l = L = { r, cb, sb: null, ch: null, out: null, page, state: 'conn', n: COUNT, cT: 0, pT: 0, sT: 0, left: false, img: null, shown: false };
         paint(); try { page.back.focus({ preventScroll: true }); } catch (e) { }
+        rivalPic(r.with.uid, cv => { l.img = cv; });
         try { W.dispatchEvent(new CustomEvent('lowi:race-room', { detail: { open: true } })); } catch (e) { }
         (async () => {
             const sb = await client(); if (L !== l) return;

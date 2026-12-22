@@ -27,8 +27,12 @@
     const T = (en, de, es) => ({ de, es })[lang()] || en;
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const tx = () => ({
-        title: T('Race a friend', 'Mit einem Freund um die Wette', 'Carrera con un amigo'),
-        sub: T('You both ride the same stream. Whoever catches more light wins.', 'Ihr fahrt beide denselben Strom. Wer mehr Licht fängt, gewinnt.', 'Los dos recorréis la misma corriente. Gana quien atrape más luz.'),
+        /* 22 Dec 2026 (the owner: "Make the UI better & simpler to understand"): one tap on a friend plays now; a time is only asked
+           for under "Plan a game for later" */
+        title: T('Play against a friend', 'Gegen einen Freund spielen', 'Jugar contra un amigo'),
+        sub: T('Tap a friend to play now. You start together. Most light wins.', 'Tippe auf einen Freund, um jetzt zu spielen. Ihr startet zusammen. Das meiste Licht gewinnt.', 'Toca a un amigo para jugar ahora. Empezáis a la vez. Gana quien atrape más luz.'),
+        subP: T('Pick a friend and a time. They get your invitation.', 'Wähl einen Freund und eine Zeit. Er bekommt deine Einladung.', 'Elige a un amigo y una hora. Recibe tu invitación.'),
+        playNow: T('Play', 'Spielen', 'Jugar'), planB: T('Plan a game for later', 'Spiel für später planen', 'Planear una partida para más tarde'), planX: T('Play now instead', 'Doch jetzt spielen', 'Mejor jugar ahora'),
         yours: T('Your races', 'Deine Rennen', 'Tus carreras'),
         who: T('Who do you race?', 'Gegen wen fährst du?', '¿Contra quién corres?'),
         gF: T('Your friends', 'Deine Freunde', 'Tus amigos'), gC: T('Community', 'Community', 'Comunidad'),
@@ -326,7 +330,9 @@
             '#rrPage .rr-b.go{color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 24px rgba(60,200,230,.3)}#rrPage .rr-b:disabled{opacity:.6}' +
             '#rrPage .rr-in>.rr-b{flex:0 0 auto}' +
             '#rrPage .rr-b.small{flex:0 0 auto;min-height:44px;font-weight:600;color:#b9d3e4;background:none;box-shadow:none;padding:0 6px}' +
-            '#rrPage .rr-people{max-height:232px;overflow:auto;padding:2px}' +
+            '#rrPage .rr-people{max-height:232px;overflow:auto;padding:2px}#rrPage .rr-people.rr-now{max-height:46vh}' +
+            '#rrPage .rr-pp{min-height:60px;padding-right:8px}#rrPage .rr-pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rrPage .rr-pg{flex:none;min-width:84px;min-height:44px;padding:0 16px;display:grid;place-items:center;border-radius:99px;font-size:16px;font-weight:700;color:#03202a;background:linear-gradient(180deg,#a6f6ff,#3cc9e0);box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}#rrPage .rr-pp:disabled{opacity:.6}' +
+            '#rrPage .rr-plan{align-self:flex-start;text-decoration:underline;text-underline-offset:3px}' +
             '#rrPage .rr-p{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;border-radius:18px;border:0;cursor:pointer;font:inherit;font-size:17px;font-weight:600;text-align:left;color:#e8f6ff;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(200,240,255,.14)}' +
             '#rrPage .rr-g{margin:4px 2px 0;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8fb3c8}' +
             '#rrPage .rr-p i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--c,#7ef6ff);box-shadow:0 0 10px var(--c,#7ef6ff)}' +
@@ -345,11 +351,11 @@
         p.innerHTML = '<div class="rr-in"><button type="button" class="rr-back" data-bx>‹</button><h2></h2><p class="rr-sub"></p>' +
             '<p class="rr-q rr-qy"></p><div class="rr-list"></div>' +
             '<p class="rr-q rr-qw" id="rrQ1"></p><p class="rr-note rr-none"></p><div class="rr-people" role="radiogroup" aria-labelledby="rrQ1"></div>' +
-            '<p class="rr-q rr-qt" id="rrQ2"></p><div class="rr-slots" role="radiogroup" aria-labelledby="rrQ2"></div><label class="rr-other"><span></span><input type="datetime-local"></label>' +
+            '<button type="button" class="rr-b small rr-plan" data-rr="plan"></button><p class="rr-q rr-qt" id="rrQ2"></p><div class="rr-slots" role="radiogroup" aria-labelledby="rrQ2"></div><label class="rr-other"><span></span><input type="datetime-local"></label>' +
             '<p class="rr-err" role="status" aria-live="polite"></p><button type="button" class="rr-b go rr-send"></button>' +
             '<p class="rr-q rr-ql"></p><button type="button" class="rr-b rr-link"></button></div>';
         const q = s => p.querySelector(s);
-        S.page = { root: p, h: q('h2'), sub: q('.rr-sub'), qy: q('.rr-qy'), list: q('.rr-list'), qw: q('.rr-qw'), none: q('.rr-none'), people: q('.rr-people'), qt: q('.rr-qt'), slots: q('.rr-slots'), other: q('.rr-other'), otherL: q('.rr-other span'), input: q('.rr-other input'), err: q('.rr-err'), send: q('.rr-send'), ql: q('.rr-ql'), link: q('.rr-link'), back: q('.rr-back') };
+        S.page = { root: p, h: q('h2'), sub: q('.rr-sub'), qy: q('.rr-qy'), list: q('.rr-list'), qw: q('.rr-qw'), none: q('.rr-none'), people: q('.rr-people'), qt: q('.rr-qt'), slots: q('.rr-slots'), other: q('.rr-other'), otherL: q('.rr-other span'), input: q('.rr-other input'), err: q('.rr-err'), send: q('.rr-send'), plan: q('.rr-plan'), ql: q('.rr-ql'), link: q('.rr-link'), back: q('.rr-back') };
         S.page.back.addEventListener('click', close);
         p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
         p.addEventListener('pointerdown', e => e.stopPropagation()); p.addEventListener('pointerup', e => e.stopPropagation());   /* over the ride: never a jump or a steer under it */
@@ -357,7 +363,9 @@
             e.stopPropagation();
             const b = e.target.closest && e.target.closest('[data-rr]'); if (!b) return;
             const a = b.dataset.rr, r = b.dataset.id ? load().find(x => x.id === b.dataset.id) : null;
-            if (a === 'p') { S.uid = b.dataset.uid; S.name = b.dataset.name; S.err = ''; paint(); }
+            if (a === 'play') { if (S.busy) return; S.uid = b.dataset.uid; S.name = b.dataset.name; S.slot = 'now'; invite(); }
+            else if (a === 'plan') { S.plan = !S.plan; S.uid = ''; S.name = ''; S.err = ''; if (!S.plan) S.slot = 'now'; paint(); }
+            else if (a === 'p') { S.uid = b.dataset.uid; S.name = b.dataset.name; S.err = ''; paint(); }
             else if (a === 's') { S.slot = b.dataset.slot; S.at = +b.dataset.at; S.err = ''; paint(); }
             else if (a === 'yes' && r) answer(r, true); else if (a === 'no' && r) answer(r, false);
             else if (a === 'ride' && r) ride(r); else if (a === 'rm' && r) remove(r);
@@ -369,7 +377,7 @@
     }
     function paint() {
         const P = S.page; if (!P || !S.open) return; const t = tx(), L = lang(), now = Date.now();
-        P.root.setAttribute('aria-label', t.title); P.h.textContent = t.title; P.sub.textContent = t.sub; P.back.setAttribute('aria-label', t.back);
+        P.root.setAttribute('aria-label', t.title); P.h.textContent = t.title; P.sub.textContent = S.plan ? t.subP : t.sub; P.back.setAttribute('aria-label', t.back);
         const races = load(); P.qy.hidden = P.list.hidden = !races.length; P.qy.textContent = t.yours;
         P.list.innerHTML = races.map(r => { const st = C.stage(r, now), id = esc(r.id);
             const acts = st === 'asked' ? '<button type="button" class="rr-b" data-rr="no" data-id="' + id + '">' + esc(t.no) + '</button><button type="button" class="rr-b go" data-rr="yes" data-id="' + id + '">' + esc(t.yes) + '</button>'
@@ -377,12 +385,16 @@
                 : st === 'no' || st === 'late' || st === 'done' ? '<button type="button" class="rr-b small" data-rr="rm" data-id="' + id + '">' + esc(t.rm) + '</button>' : '';
             return '<div class="rr-race' + (st === 'asked' || st === 'go' ? ' hot' : '') + '"><p>' + esc(line(r, t)) + '</p><div class="rr-acts">' + acts + '</div></div>'; }).join('');
         const ok = canSend(), fr = ok ? friends() : [];
-        P.qw.textContent = t.who; P.none.hidden = ok && fr.length > 0; P.none.textContent = !ok ? t.signin : t.nobody;
+        P.qw.textContent = t.who; P.qw.hidden = !S.plan && ok && fr.length > 0; P.none.hidden = ok && fr.length > 0; P.none.textContent = !ok ? t.signin : t.nobody;
         P.people.hidden = !fr.length;
         if (S.uid && !fr.some(f => f.uid === S.uid)) { S.uid = ''; S.name = ''; }
         let grp = '';
-        P.people.innerHTML = fr.map(f => { const g = f.friend ? 'f' : 'c', head = g !== grp ? '<p class="rr-g" role="presentation">' + esc(g === 'f' ? t.gF : t.gC) + '</p>' : ''; grp = g; return head + '<button type="button" class="rr-p" role="radio" aria-checked="' + (f.uid === S.uid) + '" data-rr="p" data-uid="' + esc(f.uid) + '" data-name="' + esc(f.name) + '"' + (/^[#a-z0-9(),.% -]+$/i.test(f.color) ? ' style="--c:' + f.color + '"' : '') + '><i></i>' + esc(f.name) + '</button>'; }).join('');
-        const form = ok && fr.length > 0; P.qt.hidden = P.slots.hidden = P.other.hidden = P.send.hidden = !form;
+        P.people.innerHTML = fr.map(f => { const g = f.friend ? 'f' : 'c', head = g !== grp ? '<p class="rr-g" role="presentation">' + esc(g === 'f' ? t.gF : t.gC) + '</p>' : ''; grp = g; const col = /^[#a-z0-9(),.% -]+$/i.test(f.color) ? ' style="--c:' + f.color + '"' : '', who = ' data-uid="' + esc(f.uid) + '" data-name="' + esc(f.name) + '"';
+            if (!S.plan) return head + '<button type="button" class="rr-p rr-pp" data-rr="play"' + who + col + (S.busy ? ' disabled' : '') + '><i></i><span class="rr-pn">' + esc(f.name) + '</span><b class="rr-pg">' + esc(S.busy && S.uid === f.uid ? t.sending : t.playNow) + '</b></button>';
+            return head + '<button type="button" class="rr-p" role="radio" aria-checked="' + (f.uid === S.uid) + '" data-rr="p"' + who + col + '><i></i>' + esc(f.name) + '</button>'; }).join('');
+        P.people.classList.toggle('rr-now', !S.plan); if (S.plan) P.people.setAttribute('role', 'radiogroup'); else P.people.removeAttribute('role');
+        const some = ok && fr.length > 0, form = some && !!S.plan; P.qt.hidden = P.slots.hidden = P.other.hidden = P.send.hidden = !form;
+        P.plan.hidden = !some; P.plan.textContent = S.plan ? t.planX : t.planB;
         P.qt.textContent = t.when;
         const sl = [{ id: 'now', at: Math.floor(now / 60000) * 60000 }].concat(C.slots(now)); if (!S.slot) { S.slot = 'now'; S.at = sl[0].at; } else if (S.slot !== 'other') S.at = (sl.find(x => x.id === S.slot) || sl[0]).at;
         P.slots.innerHTML = sl.map(x => '<button type="button" class="rr-s" role="radio" aria-checked="' + (S.slot === x.id) + '" data-rr="s" data-slot="' + x.id + '" data-at="' + x.at + '">' + esc(x.id === 'now' ? t.now : x.id === 'soon' ? t.slot.soon : x.id === 'eve' ? t.slot.eve(C.when(x.at, L, now)) : t.slot.tom(C.when(x.at, L, now))) + '</button>').join('');
@@ -394,7 +406,7 @@
     function open(o) {
         if (o && o.score >= 0) S.last = { score: o.score, st: o.st || 0, time: o.time || 0 };
         if (!S.page) build();
-        S.open = true; S.err = ''; askOff(); try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
+        S.open = true; S.err = ''; S.plan = false; S.slot = 'now'; askOff(); try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
         sync(true);
         ingest(); paint();
         try { S.page.back.focus({ preventScroll: true }); } catch (e) { }

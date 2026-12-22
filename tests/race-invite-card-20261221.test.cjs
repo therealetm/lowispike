@@ -7,7 +7,8 @@ const rr = read('ride-race.js'), C = require('../ride-race-core.js');
 
 test('the invite card says who wants to play and that they are waiting, in three languages', () => {
   assert.match(rr, /i: n => \[T\(n \+ ' wants to play with you', n \+ ' will mit dir spielen', n \+ ' quiere jugar contigo'\)/);
-  assert.match(rr, /T\('They\\'re waiting\. Let\\'s play!', 'Wartet schon auf dich\. Los geht\\'s!', 'Te está esperando\. ¡A jugar!'\)/);
+  /* 22 Dec 2026: "they're waiting" is only said when the friend really is in the waiting room (ride-lobby.js) */
+  assert.match(rr, /w: n => \[T\(n \+ ' is waiting for you', n \+ ' wartet auf dich', n \+ ' te está esperando'\)/);
   assert.match(rr, /play: T\('Let\\'s play', 'Spielen', 'Jugar'\)/);
 });
 

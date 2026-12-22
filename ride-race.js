@@ -53,10 +53,12 @@
         time: n => T('It\'s time: your race with ' + n + ' is open.', 'Es ist so weit: dein Rennen mit ' + n + ' ist offen.', 'Es la hora: tu carrera con ' + n + ' está abierta.'),
         friend: T('a friend', 'ein Freund', 'un amigo'),
         now: T('Now', 'Jetzt', 'Ahora'), later: T('Later', 'Später', 'Más tarde'), play: T('Let\'s play', 'Spielen', 'Jugar'),
+        join: T('Join', 'Beitreten', 'Entrar'),
         ask: {
-            i: n => [T(n + ' wants to play with you', n + ' will mit dir spielen', n + ' quiere jugar contigo'), T('They\'re waiting. Let\'s play!', 'Wartet schon auf dich. Los geht\'s!', 'Te está esperando. ¡A jugar!')],
+            w: n => [T(n + ' is waiting for you', n + ' wartet auf dich', n + ' te está esperando'), T('In the room right now. You start together.', 'Gerade im Raum. Ihr startet zusammen.', 'En la sala ahora mismo. Empezáis a la vez.')],
+            i: n => [T(n + ' wants to play with you', n + ' will mit dir spielen', n + ' quiere jugar contigo'), T('Join the room. You start together.', 'Komm in den Raum. Ihr startet zusammen.', 'Entra en la sala. Empezáis a la vez.')],
             iw: (n, w) => [T(n + ' wants to play with you', n + ' will mit dir spielen', n + ' quiere jugar contigo'), w.charAt(0).toUpperCase() + w.slice(1) + T('. Are you in?', '. Bist du dabei?', '. ¿Te apuntas?')],
-            a: n => [T(n + ' is in', n + ' ist dabei', n + ' se apunta'), T('Your race is open. Let\'s play!', 'Euer Rennen ist offen. Los geht\'s!', 'Vuestra carrera está abierta. ¡A jugar!')],
+            a: n => [T(n + ' is in', n + ' ist dabei', n + ' se apunta'), T('Join the room. You start together.', 'Komm in den Raum. Ihr startet zusammen.', 'Entra en la sala. Empezáis a la vez.')],
             r: (n, s) => [T(n + ' played: ' + s + ' light', n + ' hat gespielt: ' + s + ' Licht', n + ' jugó: ' + s + ' de luz'), T('Your turn. Beat it!', 'Du bist dran. Schlag das!', 'Te toca. ¡Supéralo!')],
             d: (n, a, b, w) => [w === 'me' ? T('You won!', 'Du hast gewonnen!', '¡Ganaste!') : w === 'them' ? T(n + ' won', n + ' hat gewonnen', 'Ganó ' + n) : T('A tie', 'Unentschieden', 'Empate'), T('You ' + a + ' · ' + n + ' ' + b, 'Du ' + a + ' · ' + n + ' ' + b, 'Tú ' + a + ' · ' + n + ' ' + b)]
         },
@@ -134,14 +136,16 @@
         if (S.slot === 'now') S.at = Math.floor(Date.now() / 60000) * 60000;
         if (!(S.at > Date.now() - 60000)) { S.err = t.pickT; return paint(); }
         const e = { k: 'i', seed: C.SEED, at: S.at }, who = { uid: S.uid, name: S.name };
-        S.busy = true; S.err = ''; paint();
+        S.busy = true; S.err = ''; paint(); let room = null;
         try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name));
             /* the race's row (the push at its time, the list on every phone): a refused or missing table leaves the note working alone */
             const id = C.idOf(e.seed, e.at, who.uid); if (S.slot === 'now') setRace(id, r => { r.told = true; });   /* you just sent it: no "it's time" on top */
             writeRow(who.uid, e.at).then(sid => { if (sid) setRace(id, r => { r.sid = String(sid).toLowerCase(); }); }, () => { });
+            if (S.slot === 'now') room = load().find(x => x.id === id) || null;
             S.uid = ''; S.name = ''; }
         catch (x) { S.err = x && x.message === 'refused' ? t.refused : x && x.message === 'signin' ? t.signin : t.fail; }
         S.busy = false; paint();
+        if (room) ride(room);   /* asked for now: you wait for them in the room */
     }
     async function answer(r, yes) {
         const e = { k: yes ? 'a' : 'n', seed: r.seed, at: r.at }; put(e, r.with, true);
@@ -150,7 +154,18 @@
         try { if (canSend() && r.with.uid) await sendNote(r.with.uid, e.k, e); } catch (x) { toast(tx().fail); }
     }
     function remove(r) { save(load().filter(x => x.id !== r.id)); paint(); }
+    /* 22 Dec 2026 (the owner: "it just started the game ... the person who wanted to play with me isn't even on their phone yet"):
+       a race between two friends starts in the waiting room (ride-lobby.js): both there, a countdown, then both ride. A race the
+       friend already rode, or a link, starts at once as before */
     function ride(r) {
+        const lb = W.LowiRideLobby;
+        if (r && r.with && r.with.uid && !r.theirs && !r.mine && lb && lb.open) {
+            close(); hush(r.id, 'a'); hush(r.id, 'w'); setRace(r.id, y => { y.told = true; }); askOff();
+            if (lb.open(r, { go: () => rideNow(r), back: () => askSoon() })) return;
+        }
+        rideNow(r);
+    }
+    function rideNow(r) {
         close(); hush(r.id, 'a'); hush(r.id, 'r'); setRace(r.id, y => { y.told = true; });
         /* 21 Dec 2026: the page and the invite card open from any tab, so the ride goes Home first and waits for the world to be up */
         const sr = W.LowiStreamRide, on = () => { try { return !!(sr && sr.look && sr.look().on); } catch (e) { return false; } };
@@ -229,6 +244,8 @@
     /* which card a race asks for now: i (asked), a (they said yes, it is open), r (they rode, your turn), d (both rode) or '' */
     function kind(r, now) {
         const st = C.stage(r, now); if (!r.with.uid) return '';
+        /* the friend is in the waiting room right now (ride-lobby.js): that comes first */
+        try { const lb = W.LowiRideLobby; if (lb && lb.waiting(r) && !r.theirs && !r.mine && ((st === 'asked' && (now || Date.now()) >= r.at) || (st === 'go' && r.st === 'on'))) return 'w'; } catch (e) { }
         if (st === 'asked') return 'i'; if (st === 'done') return 'd';
         if (st === 'go' && r.st === 'on') return r.theirs ? 'r' : 'a';
         return '';
@@ -239,6 +256,7 @@
     const owns = text => { const f = C.fromText(text); return !!(f && f.ev.k !== 'l'); };
     const vis = el => { if (!el || !el.isConnected) return false; const b = el.getBoundingClientRect(); if (b.width < 2 || b.height < 2) return false; const cs = W.getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05; };
     function clear() {
+        try { const lb = W.LowiRideLobby; if (lb && lb.look().open) return false; } catch (e) { }
         if (!me() || S.open || D.hidden || D.querySelector('#r2gate') || H.classList.contains('gate-up')) return false;
         try { const sr = W.LowiStreamRide; if (sr && sr.look && sr.look().on) return false; } catch (e) { }
         try { const T2 = W.LowiTutorial; if (T2 && T2.busyBy && T2.busyBy()) return false; } catch (e) { return false; }
@@ -266,8 +284,8 @@
         const now = Date.now(), w = clear() ? wanted(now) : null;
         if (!w) { askOff(); return; }
         const t = tx(), r = w.r, n = r.with.name || t.friend, open = now >= r.at;
-        const tw = w.k === 'i' ? (open ? t.ask.i(n) : t.ask.iw(n, C.when(r.at, lang()))) : w.k === 'a' ? t.ask.a(n) : w.k === 'r' ? t.ask.r(n, r.theirs.score) : t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
-        const btn = w.k === 'd' ? t.open : w.k === 'i' && !open ? t.yes : t.play, sig = r.id + '|' + w.k + '|' + tw.join('|') + '|' + btn;
+        const tw = w.k === 'w' ? t.ask.w(n) : w.k === 'i' ? (open ? t.ask.i(n) : t.ask.iw(n, C.when(r.at, lang()))) : w.k === 'a' ? t.ask.a(n) : w.k === 'r' ? t.ask.r(n, r.theirs.score) : t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
+        const btn = w.k === 'd' ? t.open : w.k === 'i' && !open ? t.yes : w.k === 'r' ? t.play : t.join, sig = r.id + '|' + w.k + '|' + tw.join('|') + '|' + btn;
         if (ask && ask.sig === sig) return;
         askOff(); askCss();
         const el = D.createElement('div'); el.id = 'rrAsk'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tw[0]); el.setAttribute('data-noi18n', '');
@@ -281,6 +299,7 @@
         q('.ra-go').addEventListener('click', () => {
             hush(r.id, w.k); seenNotes(r); askOff();
             if (w.k === 'd') { open2(); return; }
+            if (w.k === 'w' && r.st === 'asked') { hush(r.id, 'i'); answer(r, true); }
             if (w.k === 'i') { hush(r.id, 'a'); answer(r, true); }
             const r2 = load().find(x => x.id === r.id) || r;
             if (C.stage(r2) === 'go') ride(r2); else open2();
@@ -386,6 +405,9 @@
     /* the card waits while something covers the app (the ride, a dialog) and comes when that is gone */
     setInterval(() => { if (!D.hidden && (ask || load().length)) askShow(); }, 4000);
     W.addEventListener('lowi:ride-finish', () => setTimeout(askSoon, 1500));
+    /* a friend entered the waiting room: read their invitation now (it may not have arrived yet) and show the card */
+    W.addEventListener('lowi:race-wait', () => { try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { } sync(true); if (ask) ask.sig = ''; askSoon(); });
+    W.addEventListener('lowi:race-room', () => askSoon());
     /* the races table: at start, every two minutes while the app is in view (a race on another phone of the account, an answer) */
     setTimeout(() => sync(true), 10000); setInterval(() => { if (!D.hidden) sync(false); }, 120000);
     D.addEventListener('visibilitychange', () => { if (!D.hidden) sync(false); });

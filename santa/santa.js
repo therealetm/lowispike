@@ -181,6 +181,8 @@
   function go(tok) { T = tok; autoOpened = true; view = 'grid'; try { history.replaceState(null, '', location.pathname + '?' + (IN ? 'in=1&' : '') + 'e=' + tok); } catch (e) { } load(); }
   async function load(pid) {
     const last = pid || LS.get('santa.last.' + T, null), k = last ? keys()[last] : null, pn = last ? pins()[last] : null;
+    /* 22 Dec 2026: signed in to the app and not the organiser on this phone yet? Ask once for the events that are yours (santa_mine) */
+    if (!adminKey() && !load.asked && authToken()) { load.asked = true; try { ((await rpc('santa_mine', {})) || []).forEach(remember); } catch (e) { } }
     try { ST = await rpc('santa_state', { p_token: T, p_person: last, p_key: k || null, p_admin: adminKey(), p_pin: pn || null }); if (pn && (ST.pin_bad || ST.pin_locked)) setPin(last, null); ST._t0 = Date.now(); ST._off = new Date(ST.now).getTime() - Date.now(); }
     catch (e) { app.innerHTML = head() + '<p class="err">' + esc(e.santa === 'no event' ? t('noEv') : t('err')) + '</p><button type="button" class="btn" data-a="reload">↻</button>'; return; }
     if (ST.admin && ST.admin_key && !adminKey()) remember({ token: T, admin_key: ST.admin_key, title: ST.title });

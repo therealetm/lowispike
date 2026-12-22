@@ -178,7 +178,7 @@
         if (id === 'aura') return !!(root.LowiWorldHome && typeof root.LowiWorldHome.setAuraOn === 'function');
         if (id === 'people') return !!(root.LowiPeopleDir && typeof root.LowiPeopleDir.open === 'function');
         if (id === 'invite') return !!(root.LowiRoomsUI && typeof root.LowiRoomsUI.invite === 'function');
-        if (id === 'santa') return santaMine();
+        if (id === 'santa') { let own = false; try { own = !!(root.LowiOwnerAdmin && root.LowiOwnerAdmin.isOwner()); } catch (e) { } return santaMine() || own; }   /* the app owner always has the door: his events come from the server */
         if (id === 'rules') return !!(root.LowiCommunityWelcome && typeof root.LowiCommunityWelcome.open === 'function');
         return s.has(id);
     }

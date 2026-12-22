@@ -1,0 +1,27 @@
+/* supabase/tx/santa_owner_claim_20261222.sql on a real Postgres in memory. Run by hand: REPO=<repo> node santa_owner_claim.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+import assert from 'assert';
+const R = (process.env.REPO || process.cwd()).replace(/\/$/, '') + '/supabase/';
+const db = new PGlite(); const q = async s => (await db.query(s)).rows; const x = s => db.exec(s);
+await x(`create role anon nologin; create role authenticated nologin;
+create schema auth; create table auth.users (id uuid primary key);
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub', '')::uuid $$;
+grant usage on schema auth to anon, authenticated; grant execute on all functions in schema auth to anon, authenticated; grant usage on schema public to anon, authenticated;
+create function public.is_app_owner() returns boolean language sql stable as $$ select auth.uid() = '00000000-0000-4000-8000-0000000000aa'::uuid $$;`);
+for (const f of ['santa_20261207.sql', 'santa_pre_20261211.sql', 'santa_20261211.sql']) await x(fs.readFileSync(R + 'tx/' + f, 'utf8'));
+const OWNER = '00000000-0000-4000-8000-0000000000aa', TOM = '00000000-0000-4000-8000-0000000000bb';
+const as = async (u, s) => { await x(`set role ${u ? 'authenticated' : 'anon'}; select set_config('request.jwt.claims', '${u ? JSON.stringify({ sub: u }) : '{}'}', false);`); try { return await q(s); } finally { await x('reset role;'); } };
+const mk = async () => (await as(null, `select public.santa_create('Fam', 30, '[{"name":"Lena","age":30},{"name":"Tom","age":34},{"name":"Ana","age":8}]'::jsonb) as r`))[0].r;
+const a = await mk(), b = await mk();
+let sql = fs.readFileSync(R + 'tx/santa_owner_claim_20261222.sql', 'utf8');
+await x(sql); await x(sql);
+await x(`insert into public.santa_owner_claims values (md5('${a.token}'))`);
+const mine = async u => (await as(u, 'select public.santa_mine() as r'))[0].r;
+assert.deepStrictEqual((await mine(OWNER)).map(e => e.token), [a.token], 'the app owner gets the claimed event, not the other one');
+assert.strictEqual((await mine(OWNER))[0].admin_key, a.admin_key);
+assert.deepStrictEqual(await mine(TOM), [], 'another signed-in person gets nothing');
+assert.deepStrictEqual(await mine(null), [], 'signed out gets nothing');
+let no = false; try { await as(TOM, 'select * from public.santa_owner_claims'); } catch (e) { no = true; } assert.ok(no, 'the list is not readable');
+console.log('santa_owner_claim: all checks passed');

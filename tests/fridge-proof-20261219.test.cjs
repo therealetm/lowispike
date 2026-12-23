@@ -183,7 +183,8 @@ test('the Kitchen shows the open check first: one card with Show it now / Not to
   // below the shelves (rowsHTML), "1 of 15 are there" instead of the bare 1/15
   assert.match(h, /class="kp-card"/); assert.match(h, /Your weekly shopping photo/); assert.match(h, /data-kp="check"/); assert.match(h, /data-kp="later"/); assert.match(h, />Take the photo</); assert.match(h, />Not today</);
   const rw = b.P.rowsHTML(); assert.match(rw, /data-kp="ess"/); assert.match(rw, />Foods to keep at home</); assert.match(rw, />1 of 15 are there</);
-  assert.match(h, /safe place/);
+  // changed 25 Dec 2026 (tester in the rooms redesign: "That keeps it a safe place." is not understandable): the card says the benefit in plain words
+  assert.match(h, /Then you always see what you have at home\./); assert.doesNotMatch(h, /safe place/);
   /* the kitchen puts it before the fridge */
   const src = R('fridge-kitchen.js'); const i = src.indexOf("proofCall('cardHTML', '')"), j = src.indexOf("'<div class=\"kg-stage\">'");
   assert.ok(i > 0 && j > i && j - i < 200, 'the card comes right before the stage with the fridge');
@@ -213,7 +214,8 @@ test('copy in English, German and Spanish, short and kind: no guilt, no shaming,
   for (const bad of ['fake', 'fälsch', 'falsa', 'cheat', 'schummel', 'trampa', 'betrug', 'liar', 'lüg', 'mentir', 'weight', 'gewicht', 'peso', 'fat ', 'dick', 'gord', 'lazy', 'faul', 'vago', 'shame', 'schäm', 'vergüenza', 'guilt', 'schuld', 'culpa', 'fail', 'versag', 'fracas', 'junk', 'must ', 'musst', 'debes', 'prove', 'beweis', 'demuestra', 'verified', 'verifiziert', 'fraud'])
     assert.ok(all.indexOf(bad) < 0, 'word in the copy: ' + bad);
   assert.match(S.old[0], /older than this week/); assert.match(S.old[1], /älter als diese Woche/); assert.match(S.old[2], /antes de esta semana/);
-  for (const l of [0, 1, 2]) assert.match(S.cardP[l], /safe place|sicheren Ort|lugar seguro/);
+  // changed 25 Dec 2026 (same tester finding): the benefit in plain words in all three languages, no "safe place"
+  for (const l of [0, 1, 2]) { assert.match(S.cardP[l], /see what you have at home|siehst du immer, was du zu Hause hast|siempre ves lo que tienes en casa/); assert.doesNotMatch([S.cardP[l], S.allThere[l], S.esFoot[l]].join(' '), /safe place|sicher|seguro/); }
   /* the honest limit is written down where engineers read it */
   assert.match(R('kitchen-proof-core.js'), /HONEST LIMIT: this is a nudge, not proof against cheating/); assert.match(R('DECISIONS.md'), /a nudge, not fraud-proof/);
 });

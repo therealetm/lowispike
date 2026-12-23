@@ -564,11 +564,16 @@
     let COUNTER = null, WOOD = null;
     function counterTile() {
         if (COUNTER) return COUNTER; const c = D.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
-        const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, '#2b2d33'); gr.addColorStop(1, '#22242a'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+        /* 25 Dec 2026 (the rooms redesign): the worktop is the room's dark teal. It is written as pixels, not as a fill colour, because the
+           app's Dark look (true-black.js) draws every dark blue-green canvas fill as grey, and the room itself stays teal in that look. */
+        try { const im = g.createImageData(256, 256), d = im.data; for (let y = 0, o = 0; y < 256; y++) for (let x = 0; x < 256; x++, o += 4) { const k = Math.abs(x + y - 255) / 255; d[o] = 23 - 6 * k; d[o + 1] = 68 - 14 * k; d[o + 2] = 80 - 15 * k; d[o + 3] = 255; } g.putImageData(im, 0, 0); }
+        catch (e) { const gr = g.createLinearGradient(0, 0, 256, 256); gr.addColorStop(0, '#174450'); gr.addColorStop(1, '#113641'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
         for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,' + R(.02, .08) + ')' : 'rgba(0,0,0,' + R(.05, .18) + ')'; g.fillRect(R(0, 256), R(0, 256), R(.6, 2), R(.6, 2)); }
         g.strokeStyle = 'rgba(255,255,255,.035)'; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { g.beginPath(); let x = R(0, 256), y = 0; g.moveTo(x, y); while (y < 256) { x += R(-14, 14); y += R(8, 20); g.lineTo(x, y); } g.stroke(); }
         return (COUNTER = c);
     }
+    let WALL = null;
+    function wallTile() { if (WALL) return WALL; const c = D.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); try { const im = g.createImageData(4, 4), d = im.data; for (let o = 0; o < d.length; o += 4) { d[o] = 11; d[o + 1] = 39; d[o + 2] = 50; d[o + 3] = 255; } g.putImageData(im, 0, 0); } catch (e) { g.fillStyle = '#0b2732'; g.fillRect(0, 0, 4, 4); } return (WALL = c); }
     function woodTile() {
         if (WOOD) return WOOD; const c = D.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d');
         const gr = g.createLinearGradient(0, 0, 0, 240); gr.addColorStop(0, '#d6a26a'); gr.addColorStop(1, '#b98048'); g.fillStyle = gr; g.fillRect(0, 0, 320, 240);
@@ -579,16 +584,17 @@
     EP.drawBg = function (g, Wd, H) {
         const tile = counterTile(), ox = -((this.cam.x * .9) % 256);
         for (let x = ox - 256; x < Wd + 256; x += 256) for (let y = 0; y < H; y += 256) g.drawImage(tile, x, y);
-        /* the back wall: dark tiles and a warm light from above */
+        /* the back wall: dark tiles and a light from above. 25 Dec 2026 (the rooms redesign): worktop, wall and light are the room's
+           dark teal instead of grey-black with a warm lamp; the food, the board, the pan and the tools keep their own colours */
         const wallH = Math.max(40, this.cy() - 250 * this.sc());
         if (wallH > 20) {
-            g.fillStyle = '#16171b'; g.fillRect(0, 0, Wd, wallH);
+            g.drawImage(wallTile(), 0, 0, Wd, wallH);
             g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; const tx = -((this.cam.x * .6) % 44);
             for (let y = 10; y < wallH; y += 22) { g.beginPath(); g.moveTo(0, y); g.lineTo(Wd, y); g.stroke(); for (let x = tx + ((y / 22) % 2 ? 22 : 0); x < Wd; x += 44) { g.beginPath(); g.moveTo(x, y - 22); g.lineTo(x, y); g.stroke(); } }
             const lg = g.createLinearGradient(0, wallH - 8, 0, wallH + 10); lg.addColorStop(0, 'rgba(0,0,0,.6)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = lg; g.fillRect(0, wallH - 8, Wd, 18);
             g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, wallH, Wd, 2);
         }
-        const L = g.createRadialGradient(Wd * .5, H * .3, 10, Wd * .5, H * .45, H * .8); L.addColorStop(0, 'rgba(255,214,160,.16)'); L.addColorStop(.5, 'rgba(255,200,140,.04)'); L.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = L; g.fillRect(0, 0, Wd, H);
+        const L = g.createRadialGradient(Wd * .5, H * .3, 10, Wd * .5, H * .45, H * .8); L.addColorStop(0, 'rgba(190,255,240,.13)'); L.addColorStop(.5, 'rgba(150,240,225,.04)'); L.addColorStop(1, 'rgba(2,20,28,.5)'); g.fillStyle = L; g.fillRect(0, 0, Wd, H);
     };
     function shadow(g, x, y, rx, ry, a) { const q = g.createRadialGradient(x, y, 0, x, y, rx); q.addColorStop(0, 'rgba(0,0,0,' + (a || .45) + ')'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.save(); g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = q; g.beginPath(); g.arc(x, y, rx, 0, TAU); g.fill(); g.restore(); }
     function ell(g, x, y, rx, ry) { g.beginPath(); g.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), 0, 0, TAU); }
@@ -899,7 +905,13 @@
         g.save(); g.globalAlpha = Math.min(1, (this.idle - 1.6) * 3) * (k > .9 ? (1 - k) * 10 : 1);
         if (p.trail) { const q = this.hintPath(Math.max(0, k - .12)), f2 = this.toFrame(q.stn, q.x, q.y); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(f2.x, f2.y); g.lineTo(fr.x, fr.y); g.stroke(); }
         if (p.press != null) { g.strokeStyle = 'rgba(255,255,255,' + (.7 * (1 - p.press)) + ')'; g.lineWidth = 3; ell(g, fr.x, fr.y, 14 + p.press * 22, 14 + p.press * 22); g.stroke(); }
-        g.font = '44px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.fillText('👆', fr.x + 6, fr.y - 4 + (p.press != null ? Math.sin(p.press * Math.PI) * 4 : 0));
+        /* 25 Dec 2026 (the rooms redesign, tester): the pointing hand is drawn (white, the room's dark outline), not an emoji glyph that
+           looks different on every phone: one finger whose tip is the spot to touch, and the hand under it */
+        const hy = fr.y + (p.press != null ? Math.sin(p.press * Math.PI) * 4 : 0);
+        g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; g.fillStyle = '#fff'; g.strokeStyle = '#06262b'; g.lineWidth = 2.5; g.lineJoin = 'round';
+        rr(g, fr.x - 9, hy + 24, 32, 26, 10); g.fill(); g.shadowBlur = 0; g.stroke();
+        rr(g, fr.x - 7, hy + 2, 14, 34, 7); g.fill(); g.stroke(); g.fillRect(fr.x - 5.6, hy + 25.5, 11.2, 12);
+        g.lineWidth = 2; g.beginPath(); g.moveTo(fr.x + 9, hy + 26); g.lineTo(fr.x + 9, hy + 36); g.moveTo(fr.x + 16, hy + 27); g.lineTo(fr.x + 16, hy + 36); g.stroke();
         g.restore();
     };
 

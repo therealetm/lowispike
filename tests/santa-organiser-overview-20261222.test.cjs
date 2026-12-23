@@ -31,15 +31,8 @@ test('the page finds the app sign-in (it is saved as lowi.auth)', () => {
   assert.match(sj, /if \(k === 'lowi\.auth' \|\| \/\^sb-\.\*-auth-token\$\/\.test\(k\)\)/);
 });
 
-test('Settings has the door only on a phone that organises a Secret Santa; it opens over Settings and Back is one step', () => {
-  assert.ok(M.GROUPS.find(g => g.key === 'circle').ids.includes('santa'));
-  assert.strictEqual(M.rowKind('santa'), 'stay', 'Settings stays underneath');
-  assert.match(cme, /if \(id === 'santa'\) \{ let own = false; try \{ own = !!\(root\.LowiOwnerAdmin && root\.LowiOwnerAdmin\.isOwner\(\)\); \} catch \(e\) \{ \} return santaMine\(\) \|\| own; \}/);
-  assert.match(cme, /function santaMine\(\) \{ try \{ const a = JSON\.parse\(root\.localStorage\.getItem\('santa\.events'\) \|\| '\[\]'\); return Array\.isArray\(a\) && a\.length > 0; \}/);
-  assert.match(cme, /f\.src = 'santa\/\?in=1&lang=' \+ l;/);
-  assert.match(cme, /santaEl\.style\.setProperty\('z-index', '2147483200', 'important'\)/);
-  assert.match(cme, /b\.addEventListener\('click', santaClose\);/);
-  for (const l of ['en', 'de', 'es']) assert.ok(/santa: '/.test(cme) && M.TX[l], l);
+test('no Secret Santa row in the app (23 Dec 2026: the owner has his private link and does not need it in the app)', () => {
+  assert.ok(!M.GROUPS.some(g => g.ids.includes('santa'))); assert.ok(!/santa/i.test(cme));
 });
 
 test('a signed-in owner who is not the organiser on this phone asks the server once for his events', () => {

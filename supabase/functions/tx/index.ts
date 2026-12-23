@@ -6,7 +6,7 @@
 //                                      how:"full" (23 Dec 2026) keeps caption, said, on screen and shown for TikTok / Instagram links
 //   POST {action:"list"}               the owner's jobs, counts, Google's wait (if any)
 //   POST {action:"text", id}           the finished transcripts of a job (for Copy and the PDF)
-//   POST {action:"retry"|"stop"|"remove", id}
+//   POST {action:"retry"|"stop"|"remove", id}   ·  {action:"items", id}  ·  {action:"skip"|"retry", id, url} one video
 //   POST {action:"fromvideo", id, url?} (19 Dec 2026)  the words from the video file itself: the failed videos of a job (or the one with
 //                                      this url) go back in the queue on the "fetch" route (see FROMVIDEO below). start takes how:"video" too.
 //   POST {action:"tick"} + x-tick       the one-minute cron (and a kick after start): lists channels, transcribes, saves after each part.
@@ -20,24 +20,31 @@
 // videos he collects often have music and text on screen, nobody speaks): start takes how:"full" for short videos (TikTok, Instagram).
 // Such an item keeps the caption, what is said, the text on screen and what is shown (FULL below); without the video file the caption
 // alone is kept ("caption only"). Every other job is written down exactly as before.
+// 23 Dec 2026, evening (Emmanuel: "This has been stuck for an hour or two. Let me click in and see which video"): video 33 of 91 stopped
+// the whole queue. Its title was cut at 300 characters in the middle of an emoji, the database refuses such text, the run ended there,
+// nothing was counted and the next minute began with the same video. Now: text is repaired before it is saved (sound), an attempt is
+// counted before the work starts, an error costs only its own video, a video that failed goes behind the untried ones, and every
+// download has a time limit that also covers the body. New for the owner: {action:"items", id}, and {action:"skip"|"retry", id, url}.
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const YT = { client: { clientName: "WEB", clientVersion: "2.20241126.01.00", hl: "en" } };
-const MAX_VIDEO = 18 * 1024 * 1024, MAX_TRIES = 4, ALL = 5000, BUDGET = 40_000, WALL = 135_000;
+const MAX_VIDEO = 18 * 1024 * 1024, MAX_TRIES = 4, ALL = 5000, BUDGET = 40_000, WALL = 135_000, PAGE_MS = 20_000, FILE_MS = 45_000;
 
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
   return { "Access-Control-Allow-Origin": ORIGINS.some((r) => r.test(o)) ? o : "https://therealetm.github.io", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS", Vary: "Origin" };
 }
 const out = (req: Request, status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
-const clip = (s: unknown, n: number) => String(s == null ? "" : s).replace(/\u0000/g, "").trim().slice(0, n);
+/* half an emoji (a cut in the middle of one) and NUL are not text for the database */
+const sound = (s: string) => s.replace(/\u0000/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+const clip = (s: unknown, n: number) => sound(sound(String(s == null ? "" : s)).trim().slice(0, n));
 const now = () => new Date().toISOString();
 
 // ---- database (service role) ----
 async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
-  const r = await fetch(SB + "/rest/v1/" + path, { method: init.method || "GET", headers: { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json", Prefer: init.prefer || "return=representation" }, body: init.body === undefined ? undefined : JSON.stringify(init.body) });
+  const r = await fetch(SB + "/rest/v1/" + path, { method: init.method || "GET", headers: { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json", Prefer: init.prefer || "return=representation" }, body: init.body === undefined ? undefined : JSON.stringify(init.body, (_k, v) => typeof v === "string" ? sound(v) : v) });
   const t = await r.text(); if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 200));
   return t ? JSON.parse(t) : null;
 }
@@ -169,32 +176,33 @@ function fullText(caption: string, seen: string): string {
 
 // ---- TikTok / Instagram video files (best effort, as studio-ai "words") ----
 async function fileB64(src: string, headers: Record<string, string>) {
-  const r = await fetch(src, { headers: { "User-Agent": UA, Range: "bytes=0-", ...headers } }); if (!r.ok && r.status !== 206) return null;
+  const r = await fetch(src, { signal: AbortSignal.timeout(FILE_MS), headers: { "User-Agent": UA, Range: "bytes=0-", ...headers } }); if (!r.ok && r.status !== 206) return null;   /* the limit runs on while the body is read */
+  if (Number(r.headers.get("content-length") || 0) > MAX_VIDEO) { await r.body?.cancel().catch(() => {}); return "big"; }
   const b = new Uint8Array(await r.arrayBuffer()); if (!b.length) return null; if (b.length > MAX_VIDEO) return "big";
   let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
 }
 async function tiktok(link: string): Promise<{ b64: string | null; title: string; desc?: string }> {
   try {
-    let r = await fetch(link, { headers: { "User-Agent": UA, "Accept-Language": "en" }, redirect: "follow" }); if (!r.ok) return { b64: null, title: "" };
+    let r = await fetch(link, { signal: AbortSignal.timeout(PAGE_MS), headers: { "User-Agent": UA, "Accept-Language": "en" }, redirect: "follow" }); if (!r.ok) return { b64: null, title: "" };
     const cookies = (r.headers.get("set-cookie") || "").split(/,(?=\s*[A-Za-z0-9_-]+=)/).map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
     const h = await r.text(), m = /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/.exec(h);
     const it = m ? JSON.parse(m[1])?.__DEFAULT_SCOPE__?.["webapp.video-detail"]?.itemInfo?.itemStruct : null;
     const title = clip((it?.author?.uniqueId ? "@" + it.author.uniqueId + ": " : "") + (it?.desc || ""), 300), src = it?.video?.playAddr || it?.video?.downloadAddr || "";
     const desc = clip(it?.desc || "", 4000);
     if (!/^https:\/\//.test(src)) return { b64: null, title, desc };
-    const b = await fileB64(src, { Referer: "https://www.tiktok.com/", Cookie: cookies });
+    const b = await fileB64(src, { Referer: "https://www.tiktok.com/", Cookie: cookies }).catch(() => null);   /* the file did not come: the caption is still here */
     return { b64: b === "big" ? "big" : b, title, desc };
   } catch (_e) { return { b64: null, title: "" }; }
 }
 async function instagram(link: string): Promise<{ b64: string | null; caption: string; title: string }> {
   try {
     const code = (/\/(?:reel|p)\/([\w-]+)/.exec(link) || [])[1]; if (!code) return { b64: null, caption: "", title: "" };
-    const h = await (await fetch("https://www.instagram.com/p/" + code + "/embed/captioned/", { headers: { "User-Agent": UA, "Accept-Language": "en" } })).text();
+    const h = await (await fetch("https://www.instagram.com/p/" + code + "/embed/captioned/", { signal: AbortSignal.timeout(PAGE_MS), headers: { "User-Agent": UA, "Accept-Language": "en" } })).text();
     const un = (s: string) => s.replace(/\\u0026/g, "&").replace(/\\\//g, "/").replace(/&amp;/g, "&");
     const vu = /"video_url\\?":\\?"([^"\\]+(?:\\.[^"\\]*)*)/.exec(h), user = (/class="UsernameText">([^<]+)</.exec(h) || [])[1] || "";
     const cap = ((/<div class="Caption">([\s\S]*?)<div class="CaptionComments"/.exec(h) || [])[1] || "").replace(/<br\s*\/?>/g, "\n").replace(/<[^>]+>/g, "").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").trim();
-    let b64: string | null = null; if (vu) b64 = await fileB64(un(vu[1]).replace(/\\/g, ""), { Referer: "https://www.instagram.com/" });
+    let b64: string | null = null; if (vu) b64 = await fileB64(un(vu[1]).replace(/\\/g, ""), { Referer: "https://www.instagram.com/" }).catch(() => null);
     return { b64, caption: clip(cap.replace(new RegExp("^" + user.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "").trim(), 4000), title: clip((user ? "@" + user + ": " : "") + cap.replace(/\s+/g, " "), 200) };
   } catch (_e) { return { b64: null, caption: "", title: "" }; }
 }
@@ -207,7 +215,7 @@ async function setWait(g: { wait?: number; daily?: boolean }) {
 /* one item, one step (a YouTube part, or a whole TikTok/Instagram video). Returns "wait" when Google's limit stops everything. */
 async function step(it: any, job: any): Promise<"ok" | "wait"> {
   const fail = async (msg: string, hard = false) => {
-    const tries = it.tries + 1;
+    const tries = it.tries;   /* counted by tick before the work began */
     if (hard || tries >= MAX_TRIES) await patchItem(it.id, { status: it.text ? "done" : "failed", error: clip(msg, 300) + (it.text ? " (the rest is missing)" : ""), tries, how: it.text ? "partial" : it.how });
     else await patchItem(it.id, { tries, error: clip(msg, 300) });
   };
@@ -224,11 +232,11 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
         if (start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", error: "" }); return "ok"; }   /* asked past the end: the video is finished */
         await fail(start > 0 ? "YouTube stopped at " + Math.floor(start / 60) + " min: " + g.msg : "YouTube did not let the AI watch this video (private, members-only, age-limited or too new): " + g.msg, true); return "ok";
       }
-      if (g.msg === "slow" && it.step > 120) { await patchItem(it.id, { step: Math.max(120, Math.floor(it.step / 2)) }); return "ok"; }   /* the AI took too long: smaller parts */
+      if (g.msg === "slow" && it.step > 120) { await patchItem(it.id, { step: Math.max(120, Math.floor(it.step / 2)), tries: it.tries - 1 }); return "ok"; }   /* the AI took too long: smaller parts */
       await fail(g.msg === "slow" ? "The AI took too long on this video." : g.msg); return "ok";
     }
     if (!g.text && start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", tries: 0, error: "" }); return "ok"; }   /* nothing after the end */
-    if (g.finish === "MAX_TOKENS" && it.step > 150) { await patchItem(it.id, { step: Math.floor(it.step / 2) }); return "ok"; }   /* too many words for one answer: smaller parts */
+    if (g.finish === "MAX_TOKENS" && it.step > 150) { await patchItem(it.id, { step: Math.floor(it.step / 2), tries: it.tries - 1 }); return "ok"; }   /* too many words for one answer: smaller parts */
     const text = it.text + (it.text && g.text ? "\n\n" : "") + g.text;
     const fin = it.secs ? end >= it.secs : false;
     await patchItem(it.id, { text, next_at: end, how: "spoken", tries: 0, error: "", ...(fin ? { status: "done" } : {}) });
@@ -261,7 +269,7 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
 // file may be at most MAX_VIDEO (18 MB): about 45 minutes of YouTube sound at its small track, about 18 minutes at the usual one, a few
 // minutes of TikTok or Instagram video. Longer ones are refused with that reason. Owner only, like the whole queue.
 async function dlCall(payload: Record<string, unknown>) {
-  return await fetch(SB + "/functions/v1/dl", { method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + SR }, body: JSON.stringify(payload) });
+  return await fetch(SB + "/functions/v1/dl", { signal: AbortSignal.timeout(FILE_MS), method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + SR }, body: JSON.stringify(payload) });
 }
 function b64(b: Uint8Array) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
 async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<"ok" | "wait"> {
@@ -334,6 +342,7 @@ async function addItems(job: string, all: { vid: string; title: string; secs: nu
   if (rows.length) await db("tx_items?on_conflict=job,url", { method: "POST", body: rows, prefer: "resolution=ignore-duplicates,return=minimal" });
   return have + rows.length;
 }
+const tally = async (job: string) => { const c = await recount(job); await patchJob(job, { total: c.total, done: c.done, failed: c.failed }); };
 let T0 = 0;
 const left = () => Math.max(20_000, WALL - (Date.now() - T0));   /* the server stops a run after about 150 s */
 async function tick() {
@@ -346,10 +355,18 @@ async function tick() {
     while (Date.now() - t0 < BUDGET) {
       const job = (await db("tx_jobs?status=in.(listing,working)&order=created_at.asc,id.asc&limit=1"))?.[0]; if (!job) break;
       if (job.status === "listing") { await list(job, t0); continue; }
-      const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending&order=pos.asc&limit=1"))?.[0];
+      const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending&order=tries.asc,pos.asc&limit=1"))?.[0];   /* one that failed waits behind the untried ones */
       if (!it) { const c = await recount(job.id); await patchJob(job.id, { status: "done", note: "", total: c.total, done: c.done, failed: c.failed }); continue; }
-      const r = await step(it, job);
-      const c = await recount(job.id); await patchJob(job.id, { total: c.total, done: c.done, failed: c.failed });
+      if (it.tries >= MAX_TRIES) { await patchItem(it.id, { status: it.text ? "done" : "failed", how: it.text ? "partial" : it.how, error: it.error || "This video stopped the server " + MAX_TRIES + " times, so it was left out." }); await tally(job.id); continue; }
+      it.tries++; await patchItem(it.id, { tries: it.tries });   /* counted first: a run that dies here has still used one try */
+      let r: "ok" | "wait" = "ok";
+      try { r = await step(it, job); }
+      catch (e) {
+        console.error("item", it.pos, e); const msg = clip("Saving this video did not work: " + String((e as Error)?.message || e), 300);
+        await patchItem(it.id, it.tries >= MAX_TRIES ? { status: it.text ? "done" : "failed", how: it.text ? "partial" : it.how, error: msg } : { error: msg });
+      }
+      if (r === "wait") await patchItem(it.id, { tries: it.tries - 1 });   /* Google's limit is not the video's fault */
+      await tally(job.id);
       if (r === "wait") return;
     }
   } finally {
@@ -402,6 +419,25 @@ Deno.serve(async (req) => {
     if (body.action === "text") {
       const items = await db("tx_items?job=eq." + id + "&status=eq.done&order=pos.asc&select=pos,platform,url,title,secs,how,text,error");
       return out(req, 200, { ok: true, job: { title: job.title, source: job.source, kind: job.kind, total: job.total, done: job.done, failed: job.failed, status: job.status }, items });
+    }
+    if (body.action === "items") {   /* 23 Dec 2026: every video of a job and how it stands (no text) */
+      const items = await db("tx_items?job=eq." + id + "&order=pos.asc&limit=1000&select=pos,platform,url,title,status,how,tries,error,updated_at");
+      const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,wait_kind,busy_until"))?.[0] || {}, busy = !!cfg.busy_until && Date.parse(cfg.busy_until) > Date.now();
+      const cur = busy ? items.filter((x: any) => x.status === "pending" && x.tries > 0).sort((a: any, b: any) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] : null;
+      return out(req, 200, { ok: true, status: job.status, now: cur ? cur.pos : 0, items: items.map(({ updated_at: _u, ...x }: any) => x) });
+    }
+    if (body.action === "skip" || (body.action === "retry" && body.url)) {   /* 23 Dec 2026: one video: leave it out, or try it (again) now */
+      const at = "tx_items?job=eq." + id + "&url=eq." + encodeURIComponent(clip(body.url, 600)), skip = body.action === "skip";
+      const it = (await db(at + "&select=id,status,how&limit=1"))?.[0]; if (!it) return out(req, 404, { error: "not_found" });
+      if (it.status === "done" && (skip || it.how !== "caption")) return out(req, 409, { error: "done" });
+      await patchItem(it.id, skip ? { status: "failed", error: "skipped" } : { status: "pending", tries: 0, error: "", next_at: 0, text: "", ...(it.how === "caption" ? { how: "full" } : {}) });
+      await tally(id);
+      if (!skip) {
+        await patchJob(id, { status: job.cursor ? "listing" : "working", note: "" });
+        const cfg = (await db("tx_cfg?id=eq.1&select=tick"))?.[0];
+        later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
+      }
+      return out(req, 200, { ok: true });
     }
     if (body.action === "retry") {
       await db("tx_items?job=eq." + id + "&status=eq.failed", { method: "PATCH", body: { status: "pending", tries: 0, error: "", updated_at: now() }, prefer: "return=minimal" });

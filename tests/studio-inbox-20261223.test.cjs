@@ -171,15 +171,15 @@ function world(o) {
     throw new Error('world db: ' + op);
   };
   function rest(method, pq, body) {
-    const q = pq.indexOf('?'), table = q < 0 ? pq : pq.slice(0, q), all = tables[table] || (tables[table] = []), conds = []; let limit = Infinity, offset = 0;
+    const q = pq.indexOf('?'), table = q < 0 ? pq : pq.slice(0, q), all = tables[table] || (tables[table] = []), conds = []; let limit = Infinity, offset = 0, byTries = false;
     (q < 0 ? '' : pq.slice(q + 1)).split('&').filter(Boolean).forEach((kv) => {
       const i = kv.indexOf('='), k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1));
-      if (k === 'select' || k === 'order' || k === 'on_conflict') return; if (k === 'limit') { limit = Number(v); return; } if (k === 'offset') { offset = Number(v); return; }
+      if (k === 'order') { byTries = /^tries/.test(v); return; } if (k === 'select' || k === 'on_conflict') return; if (k === 'limit') { limit = Number(v); return; } if (k === 'offset') { offset = Number(v); return; }
       if (k === 'or') { const cs = v.replace(/^\(|\)$/g, '').split(',').map((x) => { const d = x.indexOf('.'); return cond(x.slice(0, d), x.slice(d + 1)); }); conds.push((r) => cs.some((c) => c(r))); return; }
       conds.push(cond(k, v));
     });
     const hit = (r) => conds.every((c) => c(r));
-    if (method === 'GET') { let rs = all.filter(hit); if (table === 'tx_items') rs = rs.slice().sort((a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : a.pos - b.pos)); return { status: 200, body: J(rs.slice(offset, offset + limit)) }; }
+    if (method === 'GET') { let rs = all.filter(hit); if (table === 'tx_items') rs = rs.slice().sort((a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : (byTries ? (a.tries || 0) - (b.tries || 0) : 0) || a.pos - b.pos)); return { status: 200, body: J(rs.slice(offset, offset + limit)) }; }
     if (method === 'PATCH') { const rs = all.filter(hit); rs.forEach((r) => Object.assign(r, body)); return { status: 200, body: J(rs) }; }
     if (method === 'DELETE') { tables[table] = all.filter((r) => !hit(r)); return { status: 200, body: [] }; }
     const rows = Array.isArray(body) ? body : [body];
@@ -195,10 +195,13 @@ function world(o) {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     if (u.startsWith(SB + '/auth/v1/user')) return auth === 'Bearer own' ? res(200, { id: 'owner-1' }) : res(401, {});
     if (u.startsWith(SB + '/rest/v1/rpc/is_app_owner')) return res(200, auth === 'Bearer own');
-    if (u.startsWith(SB + '/rest/v1/')) { const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
+    if (u.startsWith(SB + '/rest/v1/')) {
+      /* the real database refuses half an emoji (tools: checked on Postgres 23 Dec 2026, "invalid input syntax for type json") */
+      if (/\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f])/.test(String(init.body || ''))) return res(400, { message: 'invalid input syntax for type json' });
+      const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
     if (u.startsWith(SB + '/functions/v1/tx')) return res(200, { ok: true });
     if (u.startsWith('https://generativelanguage.googleapis.com/')) { log.gem.push(body); return res(200, { candidates: [{ content: { parts: [{ text: o.gem ? o.gem(body) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.' }] }, finishReason: 'STOP' }], usageMetadata: {} }); }
-    log.web.push(u);
+    log.web.push(u); if (o.web) { const w = await o.web(u, init, { res, page }); if (w) return w; }
     if (/^https:\/\/vm\.tiktok\.com\/full1\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'https://v16.tiktokcdn.test/a.mp4'), { 'content-type': 'text/html', 'set-cookie': 'tt=1; Path=/' });
     if (/^https:\/\/vm\.tiktok\.com\/nofile\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Only the caption can be read here', ''), { 'content-type': 'text/html' });
     if (/^https:\/\/vm\.tiktok\.com\/plain\//.test(u)) return res(200, page('quiet.cook.demo', 'A caption the plain route never keeps', 'https://v16.tiktokcdn.test/b.mp4'), { 'content-type': 'text/html' });
@@ -207,7 +210,7 @@ function world(o) {
   }
   let handler = null;
   const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: 'ai-key-fixture' };
-  const ctx = { Deno: { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } }, fetch: fetchX, Response, Request, Headers, URL, URLSearchParams, AbortSignal, TextEncoder, TextDecoder, Intl, console: { error() { }, log() { } }, setTimeout, clearTimeout,
+  const ctx = { Deno: { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } }, fetch: fetchX, Response, Request, Headers, URL, URLSearchParams, AbortSignal: o.AbortSignal || AbortSignal, TextEncoder, TextDecoder, Intl, console: { error() { }, log() { } }, setTimeout, clearTimeout,
     crypto: require('node:crypto').webcrypto, btoa, atob, EdgeRuntime: { waitUntil: (p) => { log.bg.push(p); } }, Uint8Array, Date, JSON, Math, Promise, Set, Map, Array, Object, String, Number, RegExp, Error };
   ctx.globalThis = ctx;
   vm.runInNewContext(edgeSource('supabase/functions/tx/index.ts'), ctx);
@@ -254,9 +257,56 @@ test('server: every other job is written down exactly as before (the spoken word
   assert.strictEqual((await Q.call('', { action: 'start', text: 'https://vm.tiktok.com/full1/', how: 'full' })).status, 403);
 });
 
-test('server: the fetch of the TikTok page and its file is untouched by this change, and the page that is fetched is the link that was sent', () => {
-  assert.match(TX, /let r = await fetch\(link, \{ headers: \{ "User-Agent": UA, "Accept-Language": "en" \}, redirect: "follow" \}\);/);
-  assert.match(TX, /const b = await fileB64\(src, \{ Referer: "https:\/\/www\.tiktok\.com\/", Cookie: cookies \}\);/);
+test('server: the page that is fetched is the link that was sent, and page and file each have a time limit (23 Dec evening, test changed, why: the owner\'s queue was stuck)', () => {
+  assert.match(TX, /let r = await fetch\(link, \{ signal: AbortSignal\.timeout\(PAGE_MS\), headers: \{ "User-Agent": UA, "Accept-Language": "en" \}, redirect: "follow" \}\);/);
+  assert.match(TX, /const b = await fileB64\(src, \{ Referer: "https:\/\/www\.tiktok\.com\/", Cookie: cookies \}\)\.catch\(\(\) => null\);/);
+  assert.match(TX, /const r = await fetch\(src, \{ signal: AbortSignal\.timeout\(FILE_MS\), headers:/);
   assert.match(TX, /const desc = clip\(it\?\.desc \|\| "", 4000\);/);
   assert.match(TX, /const owner = await ownerId\(req\); if \(!owner\) return out\(req, 403, \{ error: "owner_only" \}\);/);
+});
+
+/* ---------- 23 Dec 2026, evening: the queue stood still at 32 of 91 ("Let me be able to click in and see which video it's been stuck at.
+   So maybe I can cancel so it just continues the other rest. Or I can retry.") ---------- */
+const run = async (P, n) => { for (let i = 0; i < (n || 8) && P.tables.tx_items.some((x) => x.status === 'pending'); i++) await P.tick(); };
+const V = (n) => 'https://vm.tiktok.com/full1/' + n + '/';
+
+test('server: a caption cut in the middle of an emoji is repaired before it is saved, so it no longer stops the whole list', async () => {
+  const handle = 'a', long = 'x'.repeat(295) + '\u{1F336} hot';   /* "@a: " + 295 = 299: the cut at 300 falls inside the emoji */
+  const P = world({ web: (u, i, h) => (u === V(1) ? h.res(200, h.page(handle, long, 'https://v16.tiktokcdn.test/a.mp4'), { 'content-type': 'text/html' }) : null) });
+  await P.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await run(P, 2);
+  assert.deepStrictEqual(P.tables.tx_items.map((i) => i.status), ['done', 'done']);
+  assert.strictEqual(P.tables.tx_items[0].title, '@a: ' + 'x'.repeat(295)); assert.ok(P.tables.tx_items[0].text.includes('\u{1F336} hot'), 'the whole caption keeps its emoji');
+});
+
+test('server: a video that breaks the run costs only itself: it goes behind the others and is left out after 4 tries', async () => {
+  const P = world();
+  await P.call('own', { action: 'start', text: V(1) + ' ' + V(2) + ' ' + V(3), want: 0, how: 'full' });
+  /* the run died three times on video 1 (the server was stopped), nothing else was saved: the try was counted before the work */
+  P.tables.tx_items[0].tries = 4; await run(P, 2);
+  assert.deepStrictEqual(P.tables.tx_items.map((i) => i.status), ['failed', 'done', 'done']); assert.match(P.tables.tx_items[0].error, /stopped the server 4 times/);
+  const j = P.tables.tx_jobs[0]; assert.deepStrictEqual([j.status, j.done, j.failed], ['done', 2, 1]);
+  assert.ok(TX.indexOf('it.tries++; await patchItem') < TX.indexOf('r = await step(it, job)'), 'counted first');
+});
+
+test('server: a TikTok page that never answers is given up by the time limit, the others are done first, and Google\'s wait costs no try', async () => {
+  const P = world({ AbortSignal: { timeout: () => { const c = new AbortController(); setTimeout(() => c.abort(), 25); return c.signal; } }, web: (u, i) => (u === V(1) ? new Promise((_r, no) => i.signal.addEventListener('abort', () => no(new Error('timeout')))) : null) });
+  await P.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await run(P, 6);
+  assert.deepStrictEqual(P.tables.tx_items.map((i) => [i.status, i.tries]), [['failed', 4], ['done', 1]]);
+  assert.match(TX, /if \(r === "wait"\) await patchItem\(it\.id, \{ tries: it\.tries - 1 \}\);/);
+});
+
+test('server: the owner sees every video of a list and can leave one out or try it again; nobody else can', async () => {
+  const P = world(); await P.call('own', { action: 'start', text: V(1) + ' ' + V(2) + ' https://vm.tiktok.com/nofile/', want: 0, how: 'full' });
+  const id = P.tables.tx_jobs[0].id, items = async () => (await P.call('own', { action: 'items', id })).j;
+  let r = await items(); assert.deepStrictEqual([r.now, r.items.length, r.items[0].url, r.items[0].status], [0, 3, V(1), 'pending']); assert.ok(!('updated_at' in r.items[0])); assert.match(TX, /&select=pos,platform,url,title,status,how,tries,error,updated_at"\)/, 'the texts are not sent along');
+  P.tables.tx_cfg[0].busy_until = new Date(Date.now() + 60000).toISOString(); P.tables.tx_items[1].tries = 1; assert.strictEqual((await items()).now, 2, 'the one being worked on');
+  P.tables.tx_cfg[0].busy_until = '2000-01-01T00:00:00.000Z';
+  assert.strictEqual((await P.call('own', { action: 'skip', id, url: V(1) })).status, 200); assert.strictEqual(P.tables.tx_jobs[0].failed, 1); await run(P);
+  r = await items(); assert.deepStrictEqual(r.items.map((x) => [x.status, x.how, x.error.slice(0, 7)]), [['failed', 'full', 'skipped'], ['done', 'spoken', ''], ['done', 'caption', 'TikTok ']]);
+  assert.strictEqual((await P.call('own', { action: 'skip', id, url: V(2) })).status, 409, 'a finished one stays');
+  assert.strictEqual((await P.call('own', { action: 'retry', id, url: V(1) })).status, 200); assert.strictEqual(P.tables.tx_jobs[0].status, 'working'); await run(P);
+  assert.strictEqual(P.tables.tx_items[0].status, 'done');
+  assert.strictEqual((await P.call('own', { action: 'retry', id, url: 'https://vm.tiktok.com/nofile/' })).status, 200); assert.deepStrictEqual([P.tables.tx_items[2].status, P.tables.tx_items[2].how, P.tables.tx_items[2].text], ['pending', 'full', '']);
+  assert.strictEqual((await P.call('own', { action: 'skip', id, url: 'https://vm.tiktok.com/other/' })).status, 404);
+  for (const a of ['items', 'skip', 'retry']) assert.strictEqual((await P.call('mem', { action: a, id, url: V(1) })).status, 403);
 });

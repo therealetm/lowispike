@@ -39,7 +39,9 @@ test('the phase is said in plain words', () => {
     for (const lg of ['en', 'de', 'es']) for (const p of X.PHASES) assert.ok(Wd.STR[lg].P[p], lg + ' ' + p);
     const h = Wd.render(ctx());
     assert.match(h, /Before your period/);
-    assert.match(h, /Day 24 of about 28/);
+    /* 24 Dec 2026 (rooms redesign, the owner: "An 80-year-old person would know how to use it, and an 8-year-old"): the day is said
+       as "Day 24 of your cycle" with one line that explains what day 1 is; "of about 28" read like a score */
+    assert.match(h, /Day 24 of your cycle/); assert.match(h, /Day 1 is the first day of your period\. A cycle is about 28 days for you\./);
     assert.match(h, /data-cyw-ph="before"/);
     assert.match(Wd.render(ctx({ lang: 'de' })), /Vor der Periode/);
     assert.match(Wd.render(ctx({ lang: 'es' })), /Antes de la regla/);
@@ -48,7 +50,8 @@ test('the phase is said in plain words', () => {
 test('one tap: Period started outside the period, Period ended inside it, Still on my period undoes an end', () => {
     assert.match(Wd.render(ctx()), /data-cyw="start"/);
     const m = model('menstrual', 3);
-    assert.match(Wd.render(ctx({ m })), /data-cyw="end"[^>]*>Period ended/);
+    /* 24 Dec 2026 (rooms redesign): every button says in words whose period and when: "My period ended" */
+    assert.match(Wd.render(ctx({ m })), /data-cyw="end"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>My period ended/);
     const days = X.markEnd({ [m.last]: { p: 'med' } }, m.last, TODAY, false);
     assert.strictEqual(days[TODAY].pe, 1);
     assert.strictEqual(days[X.addK(TODAY, -1)].p, 'light', 'the days of the period without an entry count as light days');
@@ -137,11 +140,12 @@ test('medical boundaries: no fertility, ovulation, hormone or blood sugar words,
 
 test('not tracking yet: one question and two answers; Not for me uses the existing switch', () => {
     const h = Wd.render(ctx({ on: false }));
-    assert.match(h, /Track your period\?/);
+    /* 24 Dec 2026 (rooms redesign): the question in plain words, with what she gets and where to turn it back on */
+    assert.match(h, /Do you want to track your period\?/); assert.match(h, /turn it back on in Settings/);
     assert.match(h, /data-cyw="on"/); assert.match(h, /data-cyw="no"/);
     assert.doesNotMatch(h, /cyw-foods/);
     const src = R('cycle-widget.js');
-    assert.ok(src.includes("case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false);"));
+    assert.ok(src.includes("case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false); paint(); announce(); return true;"), '24 Dec 2026: and the frame is told, so the Cycle tab goes');
     assert.ok(src.includes("case 'on': if (c) delete c.na; if (C.setShow) C.setShow(true);"));
 });
 
@@ -185,7 +189,9 @@ test('ring: four arcs that cover the whole cycle, the period first', () => {
 });
 
 test('reduced motion: the small press feedback is off', () => {
-    assert.match(R('cycle-widget.js'), /@media \(prefers-reduced-motion:reduce\)\{#rdWard3 \.cyw-food,#rdWard3 \.cyw-chip\{transition:none\}/);
+    /* 24 Dec 2026 (rooms redesign): the room's rules moved out of cycle-widget.js into cycle-room.css */
+    assert.match(R('cycle-room.css'), /@media \(prefers-reduced-motion:reduce\)\{#rdWard3 \.cyr \.cyw-b,#rdWard3 \.cyr \.cyw-chip,#rdWard3 \.cyr \.cyw-food,#rdWard3 \.cyr \.cyw-d span\{transition:none\}/);
+    assert.doesNotMatch(R('cycle-widget.js'), /const CSS = /);
 });
 
 test('local days never shift: addK and endedSince walk calendar days', () => {

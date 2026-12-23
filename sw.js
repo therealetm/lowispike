@@ -77,6 +77,7 @@ STATIC.push("one-door.js", "one-door.css"); /* 20 Dec 2026: the one sign-up shee
 STATIC.push("my-stats-core.js", "my-stats.js", "my-stats.css"); /* 20 Dec 2026: My days, the self-care stats in the widget room */
 
 STATIC.push("cycle-food-core.js", "cycle-widget.js"); /* 20 Dec 2026: the cycle widget in the widget room */
+STATIC.push("cycle-room.css"); /* 24 Dec 2026: the Cycle room's look (the rules moved out of cycle-widget.js) */
 STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js", "ride-board.js", "ride-lobby.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */

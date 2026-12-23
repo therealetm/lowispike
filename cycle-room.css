@@ -1,0 +1,142 @@
+/* cycle-room.css: the Cycle room (cycle-widget.js). 24 Dec 2026, the rooms redesign: the room is the page itself (no card frame
+   around the whole room), it fills the box the frame gives it. One look: glass surfaces, the accent #5eead4, white text, secondary
+   text rgba(255,255,255,.74), nothing under 14 px, every tap target at least 48 px high, line icons, words on every button.
+   A period day is a filled accent circle; the expected next period is a dashed ring; today has a white ring. Only inside #rdWard3. */
+#rdWard3 .cyr{--cy-a:#5eead4;--cy-dim:rgba(255,255,255,.74);box-sizing:border-box;width:100%;max-width:960px;margin:0 auto;padding:4px 0 8px;color:#fff;font-size:16px;line-height:1.35;text-align:left}
+#rdWard3 .cyr *{box-sizing:border-box}
+#rdWard3 .cyr :where(p,h2,h3,ul){margin:0;padding:0}
+#rdWard3 .cyr :where(ul){list-style:none}
+#rdWard3 .cyr button{margin:0;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#rdWard3 .cyr button:disabled{cursor:default}
+#rdWard3 .cyr svg{flex:none}
+#rdWard3 .cyr :focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+
+/* surfaces and type */
+#rdWard3 .cyw-card{padding:16px;border-radius:26px;background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid rgba(94,234,212,.38)}
+#rdWard3 .cyw-card+.cyw-card{margin-top:12px}
+#rdWard3 .cyw-t{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+#rdWard3 .cyw-h{font-size:17px;font-weight:700}
+#rdWard3 .cyw-p{margin-top:8px;font-size:16px}
+#rdWard3 .cyw-s{margin-top:6px;font-size:14px;line-height:1.4;color:var(--cy-dim)}
+#rdWard3 .cyw-sec{margin-top:24px}
+
+/* buttons: ONE primary per screen (52 px, filled), the others glass, the destructive one an outline */
+#rdWard3 .cyr .cyw-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 18px;border-radius:26px;font-size:16px;font-weight:700;line-height:1.2;text-align:center;transition:transform .15s ease-out}
+#rdWard3 .cyr .cyw-b svg{width:20px;height:20px}
+#rdWard3 .cyr .cyw-b.cyw-bp{border:0;background:#5eead4;color:#06262b}
+#rdWard3 .cyr .cyw-b.cyw-bs{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-weight:600}
+#rdWard3 .cyr .cyw-b.cyw-bw{background:none;border:2px solid #ff8f8f;color:#ff8f8f}
+#rdWard3 .cyr .cyw-b:disabled{opacity:.4}
+#rdWard3 .cyr .cyw-b:not(:disabled):active,#rdWard3 .cyr .cyw-chip:active,#rdWard3 .cyr .cyw-food:active{transform:scale(.97)}
+#rdWard3 .cyr .cyw-wideb,#rdWard3 .cyr .cyw-main{display:flex;width:100%}
+#rdWard3 .cyw-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:16px}
+
+/* the question pages (track it? / when did it start? / delete?) */
+#rdWard3 .cyw-gets{display:grid;gap:12px;margin-top:14px}
+#rdWard3 .cyw-gets li{display:flex;align-items:flex-start;gap:12px;font-size:16px}
+#rdWard3 .cyw-gets svg{width:24px;height:24px;margin-top:1px;color:var(--cy-a)}
+#rdWard3 .cyw-ask .cyw-b.cyw-bp.cyw-wideb{margin-top:14px}
+#rdWard3 .cyw-hint{margin-top:14px;min-height:52px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:16px;border-radius:26px;border:1px dashed rgba(255,255,255,.3)}
+
+/* today at a glance */
+#rdWard3 .cyw-glance{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 16px}
+#rdWard3 .cyw-ring{position:relative;width:112px;aspect-ratio:1}
+#rdWard3 .cyw-svg{display:block;width:100%;height:100%}
+#rdWard3 .cyw-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#rdWard3 .cyw-c b{font-size:38px;font-weight:800;letter-spacing:-.03em}
+#rdWard3 .cyw-c small{font-size:14px;color:var(--cy-dim);margin-bottom:2px}
+#rdWard3 .cyw-tx{min-width:0}
+#rdWard3 .cyw-ph{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+#rdWard3 .cyw-px{margin-top:4px;font-size:16px}
+#rdWard3 .cyw-next{grid-column:1/-1;margin-top:4px;font-size:16px}
+#rdWard3 .cyw-dayof{grid-column:1/-1;margin-top:0}
+#rdWard3 .cyw-acts{display:grid;gap:8px;margin-top:12px}
+#rdWard3 .cyw-status{display:none}
+#rdWard3 .cyw-status.on{display:flex;align-items:flex-start;gap:10px;margin-top:0;padding:12px 16px;border-radius:22px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.38);font-size:16px;font-weight:600}
+#rdWard3 .cyw-status svg{width:22px;height:22px;color:var(--cy-a)}
+#rdWard3 .cyr>.cyw-status.on{margin:12px 0}
+
+/* how do you feel today */
+#rdWard3 .cyw-feels{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#rdWard3 .cyr .cyw-chip{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:6px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:16px;font-weight:600;line-height:1.15;flex:1 1 28%;white-space:nowrap;transition:transform .15s ease-out}
+#rdWard3 .cyr .cyw-chip svg{width:20px;height:20px}
+#rdWard3 .cyr .cyw-chip.on{background:#5eead4;border-color:#5eead4;color:#06262b;font-weight:700}
+#rdWard3 .cyw-say{display:flex;align-items:center;gap:10px;margin-top:12px}
+#rdWard3 .cyw-say svg,#rdWard3 .cyw-say .cyw-me{flex:none;width:40px;height:40px}
+#rdWard3 .cyw-say p{padding:10px 14px;border-radius:18px 18px 18px 6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);font-size:16px}
+#rdWard3 .cyw-doc{margin-top:10px;font-size:14px;color:var(--cy-dim)}
+
+/* good to eat today: the app's own recipes with their photos, each a whole row to tap */
+#rdWard3 .cyw-foods{display:grid;gap:8px;margin-top:10px}
+#rdWard3 .cyr .cyw-food{display:flex;align-items:center;gap:12px;width:100%;min-height:80px;padding:8px 12px 8px 8px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);text-align:left;transition:transform .15s ease-out}
+#rdWard3 .cyw-food img,#rdWard3 .cyw-noimg{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:14px;object-fit:cover;background:rgba(255,255,255,.1)}
+#rdWard3 .cyw-noimg svg{width:26px;height:26px;color:var(--cy-dim)}
+#rdWard3 .cyw-ft{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#rdWard3 .cyw-ft b{font-size:16px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+#rdWard3 .cyw-ft small{font-size:14px;color:var(--cy-dim)}
+#rdWard3 .cyw-go{display:grid;place-items:center;color:var(--cy-a)}
+#rdWard3 .cyw-go svg{width:22px;height:22px}
+#rdWard3 .cyw-swap{margin-top:20px}
+
+/* the calendar: tap a day to mark or unmark it */
+#rdWard3 .cyw-cal{margin-top:12px}
+#rdWard3 .cyw-calnav{display:flex;align-items:center;gap:8px}
+#rdWard3 .cyr .cyw-nav{min-height:48px;padding:6px 12px;font-size:16px}
+#rdWard3 .cyw-mon{flex:1;text-align:center;font-size:17px;font-weight:700}
+#rdWard3 .cyw-wd,#rdWard3 .cyw-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px 2px;justify-items:center}
+#rdWard3 .cyw-wd{margin-top:10px;font-size:14px;font-weight:600;color:var(--cy-dim)}
+#rdWard3 .cyw-grid{margin-top:4px}
+#rdWard3 .cyr .cyw-d,#rdWard3 .cyw-dx{width:100%;max-width:52px;height:48px;padding:0;border:0;background:none;display:grid;place-items:center}
+#rdWard3 .cyr .cyw-d span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:2px solid transparent;font-size:16px;font-weight:600;transition:background-color .15s ease-out}
+#rdWard3 .cyr .cyw-d:disabled span{color:rgba(255,255,255,.5)}
+#rdWard3 .cyr .cyw-d.today span{border-color:#fff}
+#rdWard3 .cyr .cyw-d.exp span{border:2px dashed #5eead4;color:#fff}
+#rdWard3 .cyr .cyw-d.per span,#rdWard3 .cyr .cyw-d.pick span{background:#5eead4;color:#06262b;font-weight:800}
+#rdWard3 .cyr .cyw-d.per.today span,#rdWard3 .cyr .cyw-d.pick.today span{box-shadow:0 0 0 2px #06262b,0 0 0 4px #fff;border-color:transparent}
+#rdWard3 .cyw-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--cy-dim)}
+#rdWard3 .cyw-legend li{display:flex;align-items:center;gap:6px}
+#rdWard3 .cyw-legend i{width:16px;height:16px;border-radius:50%;border:2px solid transparent}
+#rdWard3 .cyw-legend i.per{background:#5eead4}
+#rdWard3 .cyw-legend i.exp{border:2px dashed #5eead4}
+#rdWard3 .cyw-legend i.today{border-color:#fff}
+
+/* the room's own settings page */
+#rdWard3 .cyw-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+#rdWard3 .cyw-len{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:12px}
+#rdWard3 .cyw-lenv{min-width:84px;text-align:center;font-size:22px;font-weight:800}
+#rdWard3 .cyw-card .cyw-wideb+.cyw-s{margin-top:8px}
+#rdWard3 .cyw-card .cyw-s+.cyw-wideb,#rdWard3 .cyw-card .cyw-p+.cyw-wideb{margin-top:12px}
+
+/* the foot: settings in words, and what stays private */
+#rdWard3 .cyw-foot{margin-top:24px}
+#rdWard3 .cyw-fine{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:14px;line-height:1.4;color:var(--cy-dim)}
+#rdWard3 .cyw-fine svg{width:18px;height:18px;margin-top:1px}
+
+@media (prefers-reduced-motion:reduce){#rdWard3 .cyr .cyw-b,#rdWard3 .cyr .cyw-chip,#rdWard3 .cyr .cyw-food,#rdWard3 .cyr .cyw-d span{transition:none}#rdWard3 .cyr .cyw-b:not(:disabled):active,#rdWard3 .cyr .cyw-chip:active,#rdWard3 .cyr .cyw-food:active{transform:none}}
+
+/* a small phone: the glance gets tighter so the one big button stays on the first screen */
+@media (max-width:360px){
+  #rdWard3 .cyw-card{padding:12px;border-radius:22px}
+  #rdWard3 .cyw-glance{gap:6px 12px}
+  #rdWard3 .cyw-ring{width:84px}
+  #rdWard3 .cyw-c b{font-size:28px}
+  #rdWard3 .cyw-ph,#rdWard3 .cyw-t{font-size:20px}
+  #rdWard3 .cyw-dayof{display:none}
+  #rdWard3 .cyr .cyw-d span{width:36px;height:36px}
+  #rdWard3 .cyw-calnav{flex-wrap:wrap}
+  #rdWard3 .cyw-mon{order:-1;flex:0 0 100%}
+  #rdWard3 .cyr .cyw-nav{flex:1 1 0;min-width:0;padding:6px 8px}
+  #rdWard3 .cyw-len{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #rdWard3 .cyw-lenv{grid-column:1/-1;grid-row:1}
+}
+/* iPad and wider: use the width. Today and the feelings left, the calendar right, the food in three columns */
+@media (min-width:700px){
+  #rdWard3 .cyw-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  #rdWard3 .cyw-calsec{margin-top:0;padding:16px;border-radius:26px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+  #rdWard3 .cyw-foods{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #rdWard3 .cyw-foods.one{grid-template-columns:minmax(0,1fr)}
+  #rdWard3 .cyw-ask{max-width:560px;margin:0 auto}
+  #rdWard3 .cyr[data-view="settings"]{max-width:560px}
+  #rdWard3 .cyr[data-view="setup"] .cyw-foot,#rdWard3 .cyr[data-view="off"] .cyw-fine,#rdWard3 .cyr[data-view="off"]>.cyw-status,#rdWard3 .cyr[data-view="setup"]>.cyw-status{max-width:560px;margin-left:auto;margin-right:auto}
+  #rdWard3 .cyw-foot .cyw-wideb{width:auto;display:inline-flex}
+}

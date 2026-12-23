@@ -101,6 +101,31 @@
         if (d.shop) s += W.shop;
         return Math.max(0, Math.min(100, Math.round(s)));
     }
+    /* 24 Dec 2026 (the Today room): the same score split into its five parts, so every row can say what it gave and what it can give.
+       Each part is { got, of } in points (one decimal); the five `got` add up to the score before it is rounded. */
+    function breakdown(d) {
+        d = d || blank();
+        const n = Math.min(3, d.meals || 0), q = avg(d.pcts || []), r1 = x => Math.round(x * 10) / 10;
+        const meals = (n / 3) * W.plates + (d.meals > 0 && q != null ? (q / 100) * W.quality : 0);
+        return {
+            meals: { got: r1(meals), of: W.plates + W.quality },
+            water: { got: r1(Math.min(WATER, num(d.water)) / WATER * W.water), of: W.water },
+            move: { got: r1(Math.min(MOVE_MIN, num(d.moveMin)) / MOVE_MIN * W.move), of: W.move },
+            fast: { got: d.fast ? W.fast : 0, of: W.fast },
+            shop: { got: d.shop ? W.shop : 0, of: W.shop }
+        };
+    }
+    /* the one best thing to do next today, in the order that is easiest for most people: the first photographed meal, then water,
+       a Move, the other meals, shopping. '' when all of these are done (the fasting break is kept on Home, it is never the next step here). */
+    function nextBest(d) {
+        d = d || blank();
+        if (!(d.meals > 0)) return 'meal';
+        if (num(d.water) < WATER) return 'water';
+        if (num(d.moveMin) < MOVE_MIN) return 'move';
+        if (d.meals < 3) return 'meal';
+        if (!d.shop) return 'shop';
+        return '';
+    }
     const has = d => !!(d && (d.meals || d.water || d.moveMin || d.fast || d.shop));
 
     /* days in a row with at least one photographed plate; today still open counts from yesterday */
@@ -134,7 +159,7 @@
     function dayView(data, now) {
         now = now == null ? data.now : now; const today = dayStart(now), d = data.days[dayKey(today)] || blank();
         const ws = weekStart(today);
-        return { score: score(d), parts: parts(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
+        return { score: score(d), parts: parts(d), points: breakdown(d), next: nextBest(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
     }
     /* what made today's score, for the spoken label and the little legend */
     function parts(d) {
@@ -209,5 +234,5 @@
         const d = data.days[dayKey(now)] || blank();
         return { day: Math.max(1, n), checks: { photo: d.meals > 0, shop: !!d.shop, fy: !!d.fy } };
     }
-    return { DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
+    return { DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
 });

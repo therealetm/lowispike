@@ -161,8 +161,11 @@ test('Back is one step: a recipe or My cycle opened from the widget closes alone
 
 test('the widget room lists it first and draws it from cycle-widget.js; it is loaded and cached', () => {
     const ward = R('redesign-ward.js');
-    assert.ok(ward.includes("ORDER.unshift('cycle'); WIDE.unshift('cycle');"));
-    assert.ok(ward.includes("WG.cycle = () => tryv(() => W.LowiCycleWidget ? W.LowiCycleWidget.html() : '', '');"));
+    /* changed 24 Dec 2026 (frame, the owner: "make it an interface ... a little menu bar where you can switch"): Cycle is a room of the
+       bar (the last of the four), listed only while the widget would draw something, and still drawn from cycle-widget.js */
+    assert.ok(ward.includes("const ROOMS = ['days', 'kitchen', 'move', 'cycle'];"));
+    assert.ok(ward.includes("const rooms = () => ROOMS.filter(k => k !== 'cycle' || cycleOn());"));
+    assert.ok(ward.includes("slot.innerHTML = tryv(() => C.html(), '');"));
     const html = R('index.html');
     const line = html.split('\n').find(l => l.includes('cycle-widget.js'));
     assert.ok(line && /cycle-food-core\.js\?v=([\w-]+)".*cycle-widget\.js\?v=\1"/.test(line));

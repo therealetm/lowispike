@@ -19,11 +19,18 @@ function room(lang) {
 }
 const sections = h => (h.match(/<section class="w3[^"]*" data-w3="([a-z]+)"/g) || []).map(s => s.match(/data-w3="([a-z]+)"/)[1]);
 
-test('the room holds exactly two rooms: the Kitchen, then the Workout Lab', () => {
-    assert.match(JS, /const ORDER = \['kitchen', 'move'\], LINES = \[\], WIDE = ORDER\.slice\(\), OPEN = ORDER\.slice\(\);/);
-    const h = room('en')._html();
-    assert.deepStrictEqual(sections(h), ['kitchen', 'move']);
-    assert.match(h, /data-slot="kitchen"/); assert.match(h, /data-slot="move"/); assert.match(h, /data-slot="player"/, 'the Workout Lab keeps its stage');
+// changed 24 Dec 2026 (frame, the owner: "We need to redesign widget completely ... make it an interface ... a little menu bar where you
+// can switch"): the fourth tab is a menu bar and ONE room at a time. The Kitchen and the Workout are two of its rooms (with Today and,
+// for whom it is for, Cycle); each is built alone. The tests below that pinned the long page (ORDER, the Settings row, the repaint of
+// that row) now pin the rooms; the count stays the same.
+test('the Kitchen and the Workout are rooms of the bar, each built alone, the Workout with its stage', () => {
+    assert.match(JS, /const ROOMS = \['days', 'kitchen', 'move', 'cycle'\];/);
+    const W3 = room('en');
+    assert.strictEqual(W3.rooms().join(), 'days,kitchen,move', 'no cycle widget in this small DOM: no Cycle room');
+    assert.deepStrictEqual(sections(W3._html('kitchen')), ['kitchen']); assert.deepStrictEqual(sections(W3._html('move')), ['move']);
+    assert.match(W3._html('kitchen'), /data-slot="kitchen"/); assert.match(W3._html('move'), /data-slot="move"/);
+    assert.match(W3._html('move'), /^<section class="w3-room" data-w3="move" data-room="move"><div class="w3-slot w3-pslot" data-slot="player"><\/div>/, 'the Workout keeps its stage, first');
+    assert.ok(!W3._html('kitchen').includes('data-slot="player"'), 'only the Workout has a stage');
 });
 
 test('nothing of the rooms that left is built: no card, no slot, no button', () => {
@@ -39,30 +46,31 @@ test('nothing of the rooms that left is built: no card, no slot, no button', () 
     }
 });
 
-test('a room that left is never opened or docked from the widget room', () => {
-    assert.match(JS, /if \(!embOn\(k\) \|\| \(TILES && k !== focus\)\) continue;\n\s*if \(ORDER\.indexOf\(k\) < 0\) continue;/);
+test('a room that left is never opened or docked: only the room on screen is docked', () => {
     const dock = JS.slice(JS.indexOf('function dock()'), JS.indexOf('function undockMirror()'));
-    assert.ok(dock.indexOf('if (ORDER.indexOf(k) < 0) continue;') < dock.indexOf('EMB[k].open()'), 'checked before a room is opened');
+    assert.match(dock, /const k = room, slot = slotOf\(k\);\n\s*if \(slot && embOn\(k\)\) \{/, 'one room, the one on screen');
+    assert.ok(dock.indexOf('const k = room, slot = slotOf(k);') < dock.indexOf('EMB[k].open()'), 'decided before a room is opened');
+    assert.ok(!/EMB\.(sleep|water|fast)\b|sleep: \{ root|water: \{ root|fast: \{ root/.test(JS), 'Sleep, Water and Fasting are not rooms here');
     assert.match(JS, /const SCREEN_ROOM = false;/, 'Screen time stays out too');
 });
 
 // changed 20 Dec 2026 (lead, the owner: "Those two buttons don't make sense. The scroll down already shows the two games"):
 // the two highlight buttons under Settings are gone; the three tests below now pin that, the count stays the same.
-test('Settings stays on top with its small buttons, then the rooms (no highlight buttons between)', () => {
-    for (const [lang, set, kit, lab] of [['en', 'Settings', 'Kitchen', 'Workout Lab'], ['de', 'Einstellungen', 'Küche', 'Trainingsraum'], ['es', 'Ajustes', 'Cocina', 'Gimnasio']]) {
-        const h = room(lang)._html();
-        const iSet = h.indexOf('class="w3-set"'), iGrid = h.indexOf('class="w3-grid"');
-        assert.ok(iSet >= 0 && iSet < iGrid, lang + ': Settings, then the rooms');
-        assert.ok(!h.includes('w3-two'), lang + ': no row of highlight buttons');
-        assert.ok(h.includes('data-w3a="settings">⚙️ <b>' + set + '</b>'), lang + ': Settings row');
-        for (const a of ['lang', 'settings', 'tut']) assert.ok(h.includes('data-w3a="' + a + '"'), lang + ': ' + a + ' pill');
-        assert.ok(h.slice(iGrid).includes('<b>' + kit + '</b></header>') && h.slice(iGrid).includes('<b>' + lab + '</b></header>'), lang + ': both rooms stand open below');
+test('Settings is the round gear at the right end of the bar (no Settings row, no chips, no highlight buttons)', () => {
+    for (const [lang, set, kit, lab] of [['en', 'Settings', 'Kitchen', 'Workout'], ['de', 'Einstellungen', 'Küche', 'Training'], ['es', 'Ajustes', 'Cocina', 'Ejercicio']]) {
+        const W3 = room(lang), b = W3._bar();
+        assert.ok(!/w3-set|w3-two|w3-grid/.test(b + W3._html('days') + W3._html('kitchen')), lang + ': no Settings row, no highlight row, no widget grid');
+        const iTabs = b.indexOf('class="w3-tabs"'), iGear = b.indexOf('class="w3-gear');
+        assert.ok(iTabs >= 0 && iTabs < iGear, lang + ': the rooms, then the gear');
+        assert.ok(b.includes('data-k="settings" aria-selected="false" aria-controls="w3Room" tabindex="-1" aria-label="' + set + '"'), lang + ': the gear says Settings');
+        for (const a of ['lang', 'settings', 'tut']) assert.ok(!b.includes('data-w3a="' + a + '"'), lang + ': no ' + a + ' chip');
+        assert.ok(b.includes('data-k="kitchen"') && b.includes('>' + kit + '</button>') && b.includes('data-k="move"') && b.includes('>' + lab + '</button>'), lang + ': both rooms are in the bar');
     }
 });
 
-test('no highlight is built any more; a row left from an older build is removed on repaint', () => {
+test('no highlight and no Settings row is built or repainted any more', () => {
     assert.ok(!/function two\(|const TWO = /.test(JS), 'the highlight builder is gone');
-    assert.match(JS, /const tw = body\.querySelector\('\.w3-two'\); if \(tw\) tw\.remove\(\);\n\s*const st = body\.querySelector\('\.w3-set'\); if \(st\) st\.outerHTML = settings\(\);/);
+    assert.ok(!/function settings\(|w3-setmain|w3-setrow|\.w3-two|\.w3-set\b/.test(JS), 'the Settings row, its chips and the repaint of that row are gone');
 });
 
 test('no style for the highlight buttons is left', () => {
@@ -71,7 +79,8 @@ test('no style for the highlight buttons is left', () => {
 
 test('Back in the Kitchen is one step: its sheet or scene closes before the widget room does', () => {
     const key = JS.slice(JS.indexOf("if (e.key !== 'Escape' || !el.classList.contains('on')) return;"), JS.indexOf('const soon = '));
-    const i = key.indexOf("const kg = D.getElementById('kgOv');"), j = key.indexOf("if (focus) setFocus(''); else show(false);");
+    /* changed 24 Dec 2026 (frame): a room with nothing open leaves the tab with a plain show(false), the last line of the handler */
+    const i = key.indexOf("const kg = D.getElementById('kgOv');"), j = key.lastIndexOf('show(false);');
     assert.ok(i > 0 && i < j, 'the kitchen is asked first');
     assert.match(key, /sh \? \(sh\.querySelector\('\.kg-sh-h \.kg-bk2'\) \|\| sh\.querySelector\('\[data-kg="shut"\]'\)\) : kg\.querySelector\('\.kg-hud \.kg-x:not\(\[data-kg="close"\]\)'\)/);
     assert.match(key, /if \(bk\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); bk\.click\(\); el\.setAttribute\('data-back-step', String\(\+\+backN\)\); return; \}/);

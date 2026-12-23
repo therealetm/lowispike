@@ -176,3 +176,37 @@ html.cme-sub-host #sheetwrap #sheet { top: 0; max-height: none; border: 0; borde
     -webkit-backdrop-filter: none; backdrop-filter: none; padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
 html.cme-sub-host #sheet .grab { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .r2-ov.cme-sub, .pd-ov.cme-sub, .wa-panel.cme-sub { transition: none !important; } }
+
+/* 24 Dec 2026, the rooms look (the owner: "the settings buttons and all that weird buttons ... every click, every button ... An
+   80-year-old person would know how to use it, and an 8-year-old"). The one Settings page, as its own page and as the Settings room
+   of the fourth tab (redesign-ward.js), in the same look as the rooms: teal glass, one accent (#5eead4), sentence-case headings
+   17/700 (they were 12 px capitals), row words 16, small lines 14 and never dimmer than rgba(255,255,255,.74), rows 56 px, the three
+   languages written out on 48 px buttons, switches in the accent (they were blue, gold in Dark), a teal focus ring. */
+html:root .cme-pg .cme-in { color: #fff; }
+html:root .cme-pg .cme-sec h3 { margin: 0 6px 8px; font-size: 17px; line-height: 22px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #5eead4; }
+html:root .cme-pg .cme-sec.cme-del h3 { color: #ff8f8f; }
+html:root .cme-pg .cme-tx b { font-size: 16px; line-height: 21px; font-weight: 600; }
+html:root .cme-pg .cme-who b { font-size: 22px; line-height: 27px; }
+html:root .cme-pg .cme-tx small, html:root .cme-pg .cme-who small, html:root .cme-pg .cme-st, html:root .cme-pg .cme-ver { font-size: 14px; line-height: 19px; opacity: 1; color: rgba(255,255,255,.74); }
+html:root .cme-pg .cme-st.cme-st-on { color: #5eead4; font-weight: 600; }
+html:root .cme-pg .cme-del-tx { font-size: 16px; line-height: 22px; }
+html:root .cme-pg .cme-me, html:root .cme-pg .cme-list { border-radius: 22px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+html:root .cme-pg .cme-me { min-height: 76px; padding: 12px 14px; background: linear-gradient(160deg, rgba(28,96,104,.42), rgba(10,40,52,.5)); border-color: rgba(94,234,212,.38); }
+html:root .cme-pg .cme-list > .cme-row { min-height: 56px; padding: 8px 14px; }
+html:root .cme-pg .cme-list > .cme-row + .cme-row { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+html:root .cme-pg .cme-list > .cme-row:active, html:root .cme-pg .cme-me:active { background-color: rgba(94,234,212,.14); }
+html:root .cme-pg .cme-row .cme-ico { color: #5eead4; }
+html:root .cme-pg .cme-chev { width: 18px; height: 18px; opacity: 1; color: rgba(255,255,255,.74); }
+html:root .cme-pg .cme-row:focus-visible, html:root .cme-pg .cme-me:focus-visible, html:root .cme-pg .cme-langs button:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+html:root .cme-pg .cme-list > .cme-row:focus-visible { outline-offset: -3px; }
+html:root .cme-pg .cme-swrow .cme-sw { background: rgba(255,255,255,.2); }
+html:root .cme-pg .cme-swrow[aria-checked="true"] .cme-sw { background: #5eead4; }
+html:root .cme-pg .cme-sec-danger .cme-list { background: none; border-color: #ff8f8f; }
+html:root .cme-pg .cme-danger, html:root .cme-pg .cme-danger .cme-ico { color: #ff8f8f; }
+/* Language: the name on top, the three languages under it, each a full button in its own words */
+html:root .cme-pg .cme-langrow { flex-wrap: wrap; row-gap: 8px; padding-top: 14px; padding-bottom: 12px; }
+html:root .cme-pg .cme-langs { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html:root .cme-pg .cme-langs button { min-width: 0; height: 48px; padding: 0 4px; border-radius: 24px; font-size: 16px; font-weight: 600; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); }
+html:root .cme-pg .cme-langs button.on { background: rgba(94,234,212,.26); border-color: #5eead4; color: #fff; font-weight: 700; }
+html:root .cme-pg .cme-note { color: #fff; background: rgba(10,40,52,.96); border-color: rgba(94,234,212,.5); }
+@media (max-width: 340px) { html:root .cme-pg .cme-langs { gap: 6px; } html:root .cme-pg .cme-langs button { font-size: 15px; } }

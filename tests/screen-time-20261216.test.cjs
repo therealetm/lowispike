@@ -161,7 +161,8 @@ test('storage: one key, on this phone only (never in the account backup), wiped 
 test('the room: one more room of the widget room, never on Home; no XP; no server call; the reader is a marked plug', () => {
     const ward = read('redesign-ward.js'), js = read('screen-time.js'), core = read('screen-time-core.js'), html = read('index.html'), sw = read('sw.js');
     assert.match(ward, /EMB\.screen = \{ root: byId\('stDoor'\), open: \(\) => call\('LowiScreenTime', 'open'\), close: \(\) => call\('LowiScreenTime', 'close'\)/);
-    assert.match(ward, /\[ORDER, WIDE, OPEN\]\.forEach\(l => l\.push\('screen'\)\);/);
+    /* changed 24 Dec 2026 (frame: the fourth tab is a menu bar with one room at a time): the parked room would be one more room of the bar */
+    assert.match(ward, /if \(SCREEN_ROOM\) ROOMS\.push\('screen'\);/);
     assert.strictEqual(html.split('<script src="screen-time-core.js').length, 2); assert.strictEqual(html.split('<script src="screen-time.js').length, 2);
     assert.ok(html.indexOf('screen-time-core.js') < html.indexOf('<script src="screen-time.js') && html.indexOf('<script src="screen-time.js') < html.indexOf('<script src="cave-gifts.js'));
     const build = /cave-gifts\.js\?v=([\d-]+)/.exec(html)[1];
@@ -203,6 +204,7 @@ test('screen time is switched off: no room in the widget room, no global, no nig
     const js = rd('screen-time.js'), ward = rd('redesign-ward.js');
     const off = js.indexOf('var OFF = true;\n  if (OFF) return;'), glob = js.indexOf('root.LowiScreenTime = api;'), tick = js.indexOf("D.addEventListener('visibilitychange', tick);");
     assert.ok(off > 0 && off < glob && off < tick, 'the switch sits before the global and before the night counter');
-    assert.match(ward, /const SCREEN_ROOM = false;[^\n]*\n\s*if \(SCREEN_ROOM\) \[ORDER, WIDE, OPEN\]\.forEach\(l => l\.push\('screen'\)\);/);
+    /* changed 24 Dec 2026 (frame): the list of rooms is ROOMS now (the bar), the switch is the same */
+    assert.match(ward, /const SCREEN_ROOM = false;[^\n]*\n\s*if \(SCREEN_ROOM\) ROOMS\.push\('screen'\);/);
     assert.match(rd('world-mood.js'), /W\.LowiScreenTime && W\.LowiScreenTime\.world/, 'her world only listens when the module exists');
 });

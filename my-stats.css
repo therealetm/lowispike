@@ -1,114 +1,140 @@
-/* my-stats.css: "My days", the self-care stats at the top of the widget room (my-stats.js, 20 Dec 2026). The Steps app's shape in the
-   widget room's teal glass. Only inside #rdWard3. */
-#rdWard3 .ms{--ms-a:#5eead4;--ms-a2:#2bb5a6;--ms-dim:rgba(255,255,255,.6);position:relative;margin:0 0 14px;padding:14px 14px 12px;border-radius:26px;color:#fff;
-  background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));
-  box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16);overflow:hidden}
+/* my-stats.css: the Today room ("My days", my-stats.js). 24 Dec 2026, the rooms redesign: the room is the page itself (no card frame
+   of its own), it fills the box the frame gives it, everything is said in words, nothing scrolls sideways, nothing is under 14 px,
+   every tap target is at least 48 px. One look: glass tiles, the accent #5eead4, white text, secondary text rgba(255,255,255,.74).
+   Only inside #rdWard3. */
+#rdWard3 .ms{--ms-a:#5eead4;--ms-dim:rgba(255,255,255,.74);box-sizing:border-box;width:100%;max-width:960px;margin:0 auto;padding:4px 0 8px;color:#fff;font-size:16px;line-height:1.35;text-align:left}
+#rdWard3 .ms *{box-sizing:border-box}
 #rdWard3 .ms:empty{min-height:430px}
-#rdWard3 .ms button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-#rdWard3 .ms-top{display:flex;align-items:center;gap:8px}
-#rdWard3 .ms-title{flex:1;margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rdWard3 .ms-seg{display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.22)}
-#rdWard3 .ms .ms-sg{min-width:44px;height:36px;border:0;border-radius:999px;background:none;font-weight:800;font-size:16px;color:var(--ms-dim);cursor:pointer}
-#rdWard3 .ms-sg.on{background:rgba(94,234,212,.24);color:#fff}
-#rdWard3 .ms-share{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(94,234,212,.35);background:rgba(20,70,80,.45);cursor:pointer}
-#rdWard3 .ms-share svg{width:20px;height:20px}
-#rdWard3 .ms-sg:focus-visible,#rdWard3 .ms-share:focus-visible,#rdWard3 .ms-chk:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#rdWard3 .ms button{margin:0;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#rdWard3 .ms svg{flex:none}
+#rdWard3 .ms :where(p,h2,h3,ul){margin:0;padding:0}
+#rdWard3 .ms :focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 
-/* first month */
-#rdWard3 .ms-first{margin:12px 0 2px}
-#rdWard3 .ms-fday{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--ms-a)}
-#rdWard3 .ms-chks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#rdWard3 .ms .ms-chk{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:8px 4px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);font-size:12px;line-height:1.2;text-align:center;cursor:pointer}
-#rdWard3 .ms-chk .ms-ck{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.1);font-size:14px}
-#rdWard3 .ms-chk.on{border-color:rgba(94,234,212,.55);background:rgba(94,234,212,.14)}
-#rdWard3 .ms-chk.on .ms-ck{background:var(--ms-a);color:#06302f;font-weight:900}
+/* the top: the title, Share in words, and Day · Week · Month in words */
+#rdWard3 .ms-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+#rdWard3 .ms-title{flex:1 1 auto;font-size:22px;font-weight:700;letter-spacing:-.01em}
+#rdWard3 .ms-seg{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:28px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+#rdWard3 .ms .ms-sg{min-height:48px;padding:0 8px;border:0;border-radius:24px;background:none;font-size:16px;font-weight:700;color:var(--ms-dim)}
+#rdWard3 .ms .ms-sg.on{background:#5eead4;color:#06262b}
 
-/* D: the ring */
-#rdWard3 .ms-ringbox{position:relative;width:min(200px,54vw);aspect-ratio:1;margin:12px auto 4px}
+/* buttons: ONE primary per screen, the others glass */
+#rdWard3 .ms .ms-pri{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:8px 20px;border:0;border-radius:26px;background:#5eead4;color:#06262b;font-size:16px;font-weight:700;line-height:1.2;text-align:center;transition:transform .15s ease-out}
+#rdWard3 .ms .ms-pri svg{width:22px;height:22px}
+#rdWard3 .ms .ms-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 16px;border-radius:26px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:16px;font-weight:600;line-height:1.2;text-align:center;transition:transform .15s ease-out}
+#rdWard3 .ms .ms-btn svg{width:20px;height:20px}
+#rdWard3 .ms .ms-pri:active,#rdWard3 .ms .ms-btn:active{transform:scale(.97)}
+#rdWard3 .ms .ms-share{flex:none}
+
+/* Day: the ring with today's points, the sentence and the one best next step */
+#rdWard3 .ms-view{margin-top:16px}
+#rdWard3 .ms-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:16px;border-radius:26px;background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid rgba(94,234,212,.38)}
+#rdWard3 .ms-ringbox{position:relative;width:112px;aspect-ratio:1}
 #rdWard3 .ms-rsvg{display:block;width:100%;height:100%}
-#rdWard3 .ms-rbg{fill:none;stroke:rgba(255,255,255,.1)}
-#rdWard3 .ms-rfg{fill:none;stroke:var(--ms-a);stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(94,234,212,.45))}
+#rdWard3 .ms-rbg{fill:none;stroke:rgba(255,255,255,.14)}
+#rdWard3 .ms-rfg{fill:none;stroke:var(--ms-a);stroke-linecap:round}
 #rdWard3 .ms-rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#rdWard3 .ms-rday{font-size:17px;font-weight:700;color:var(--ms-a)}
-#rdWard3 .ms-rnum{font-size:clamp(46px,15vw,60px);font-weight:800;line-height:1.02;letter-spacing:-.03em}
-#rdWard3 .ms-rof{max-width:72%;font-size:12px;color:var(--ms-dim);line-height:1.2}
-#rdWard3 .ms-parts{display:flex;justify-content:center;gap:8px;margin:4px 0 2px}
-#rdWard3 .ms-part{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.06);font-size:15px;filter:grayscale(1);opacity:.45}
-#rdWard3 .ms-part.on{filter:none;opacity:1;background:rgba(94,234,212,.2);box-shadow:inset 0 0 0 1px rgba(94,234,212,.5)}
+#rdWard3 .ms-rnum{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.03em}
+#rdWard3 .ms-rof{max-width:74%;margin-top:2px;font-size:14px;line-height:1.15;color:var(--ms-dim)}
+#rdWard3 .ms-say{min-width:0}
+#rdWard3 .ms-next{grid-column:1/-1;min-width:0}
+#rdWard3 .ms-cap{margin-bottom:4px;font-size:14px;font-weight:700;color:var(--ms-a)}
+#rdWard3 .ms-sent{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+#rdWard3 .ms-sub{margin-top:6px;font-size:16px;color:var(--ms-dim)}
+#rdWard3 .ms-nx{margin:0 0 10px;font-size:16px}
+#rdWard3 .ms-nx b{font-weight:700;color:var(--ms-a)}
+#rdWard3 .ms-all{display:flex;align-items:center;gap:10px;margin-bottom:0;font-weight:700}
+#rdWard3 .ms-all svg{width:26px;height:26px;color:var(--ms-a)}
+#rdWard3 .ms-status{display:none}
+#rdWard3 .ms-status.on{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.38);font-size:16px;font-weight:600}
+#rdWard3 .ms-status.on>span{flex:1 1 140px;min-width:0}
 
-/* the tiles */
-#rdWard3 .ms-tiles{display:flex;gap:8px;margin:12px -14px 0;padding:0 14px 2px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}
-#rdWard3 .ms-tiles::-webkit-scrollbar{display:none}
-#rdWard3 .ms-tile{flex:none;min-width:76px;padding:9px 10px 8px;border-radius:16px;background:rgba(0,0,0,.2);text-align:center;scroll-snap-align:start}
-#rdWard3 .ms-tile b{display:block;font-size:21px;font-weight:800;line-height:1.1;white-space:nowrap}
-#rdWard3 .ms-tile b i{font-style:normal;font-size:15px;margin-right:2px}
-#rdWard3 .ms-tile b span{font-size:14px;font-weight:700}
-#rdWard3 .ms-tile small{display:block;margin-top:2px;font-size:12px;color:var(--ms-dim);white-space:nowrap}
-#rdWard3 .ms-t-streak small{color:#fdba74}
+/* the five things that count: each a row in words with its own button */
+#rdWard3 .ms-h{margin:20px 0 10px;font-size:17px;font-weight:700}
+#rdWard3 .ms-rows{display:grid;gap:8px;list-style:none}
+#rdWard3 .ms-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:72px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+#rdWard3 .ms-row.on{border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.1)}
+#rdWard3 .ms-ri{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
+#rdWard3 .ms-ri svg{width:24px;height:24px}
+#rdWard3 .ms-row.on .ms-ri{background:#5eead4;color:#06262b}
+#rdWard3 .ms-rt{flex:1 1 120px;min-width:0;display:flex;flex-direction:column;gap:1px}
+#rdWard3 .ms-rt b{font-size:16px;font-weight:700}
+#rdWard3 .ms-rt span{font-size:16px}
+#rdWard3 .ms-rt small{font-size:14px;color:var(--ms-dim)}
+#rdWard3 .ms-row .ms-btn{flex:1 1 100%;margin-left:56px}
+#rdWard3 .ms-done{flex:none;margin-left:auto;padding:0 8px;font-size:16px;font-weight:700;color:var(--ms-a)}
+#rdWard3 .ms-streak{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;font-weight:600}
+#rdWard3 .ms-streak svg{width:24px;height:24px;color:var(--ms-a)}
 
-/* the line */
-#rdWard3 .ms-line{margin:10px 0 0;padding:8px 6px 4px;border-radius:18px;background:rgba(0,0,0,.2)}
-#rdWard3 .ms-lsvg{display:block;width:100%;height:92px;overflow:visible}
-#rdWard3 .ms-lgrid{stroke:rgba(255,255,255,.08);stroke-width:1;vector-effect:non-scaling-stroke}
-#rdWard3 .ms-lgoal{stroke:rgba(255,255,255,.4);stroke-width:1.5;stroke-dasharray:1 4;stroke-linecap:round;vector-effect:non-scaling-stroke}
-#rdWard3 .ms-ltx{fill:rgba(255,255,255,.55);font-size:10px;font-weight:700;text-anchor:middle}
-#rdWard3 .ms-ltx.on{fill:#fff}
-#rdWard3 .ms-larea{fill:url(#msLg)}
-#rdWard3 .ms-lpath{fill:none;stroke:var(--ms-a);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
-#rdWard3 .ms-ldot{fill:#fff}
-#rdWard3 .ms-lend{fill:#0b2a33;stroke:#fff;stroke-width:2.5;vector-effect:non-scaling-stroke}
+/* a chart: bars with their numbers, or a sentence that says what is missing */
+#rdWard3 .ms-chart{margin-top:4px}
+#rdWard3 .ms-bars{display:grid;grid-template-columns:repeat(var(--ms-n,7),minmax(0,1fr));gap:6px;height:190px;padding:12px 10px 10px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+#rdWard3 .ms-bar,#rdWard3 .ms-col{display:flex;flex-direction:column;align-items:center;min-width:0}
+#rdWard3 .ms-bn{height:20px;font-size:14px;font-weight:700;line-height:20px}
+#rdWard3 .ms-bt{position:relative;flex:1;width:100%;max-width:44px;border-radius:12px;background:rgba(255,255,255,.07);overflow:hidden}
+#rdWard3 .ms-bf{position:absolute;left:0;right:0;bottom:0;border-radius:12px;background:var(--ms-a)}
+#rdWard3 .ms-bar.today .ms-bt,#rdWard3 .ms-col.today .ms-bt{box-shadow:inset 0 0 0 2px #fff}
+#rdWard3 .ms-bar.fut .ms-bt{opacity:.5}
+#rdWard3 .ms-bd{margin-top:6px;font-size:14px;font-weight:600;line-height:20px;color:var(--ms-dim);white-space:nowrap}
+#rdWard3 .ms-bar.today .ms-bd,#rdWard3 .ms-col.today .ms-bd{color:#fff;font-weight:800}
+#rdWard3 .ms-empty{padding:18px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.3);font-size:16px;color:#fff}
+#rdWard3 .ms-fine{margin-top:8px;font-size:14px;color:var(--ms-dim)}
 
-/* W and M: the head with the AVG chip */
-#rdWard3 .ms-head{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:14px 0 6px}
-#rdWard3 .ms-head small{display:block;font-size:13px;font-weight:600;color:var(--ms-dim)}
-#rdWard3 .ms-head b{display:block;font-size:40px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
-#rdWard3 .ms-head b span{font-size:16px;font-weight:700;color:var(--ms-dim);margin-left:2px}
-#rdWard3 .ms-chip{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px;box-sizing:border-box;padding:5px 6px 5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);font-size:14px;font-weight:800;white-space:nowrap}
-#rdWard3 .ms-arr{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-style:normal;font-size:16px;font-weight:900;line-height:1}
-#rdWard3 .ms-arr.up{background:var(--ms-a);color:#06302f}
-#rdWard3 .ms-arr.down{background:#fbbf24;color:#3a2600}
-#rdWard3 .ms-arr.same{background:rgba(255,255,255,.25);color:#fff}
+/* Week and Month: the numbers, each with its whole name; they wrap */
+#rdWard3 .ms-hero-t{display:block}
+#rdWard3 .ms-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
+#rdWard3 .ms-tile{display:flex;flex-direction:column;gap:2px;min-height:84px;padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+#rdWard3 .ms-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
+#rdWard3 .ms-tile b{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
+#rdWard3 .ms-tile span{font-size:14px;line-height:1.25;color:var(--ms-dim)}
 
-/* W: the bars */
-#rdWard3 .ms-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:190px;margin-top:6px}
-#rdWard3 .ms-bar{display:flex;flex-direction:column;align-items:center;min-width:0}
-#rdWard3 .ms-bn{height:18px;font-size:12px;font-weight:800}
-#rdWard3 .ms-bt{position:relative;flex:1;width:100%;max-width:40px;border-radius:999px;background:rgba(255,255,255,.07);overflow:hidden}
-#rdWard3 .ms-bf{position:absolute;left:0;right:0;bottom:0;border-radius:999px;background:linear-gradient(180deg,#7af0dd,var(--ms-a2))}
-#rdWard3 .ms-bar.today .ms-bt{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
-#rdWard3 .ms-bar.fut .ms-bt,#rdWard3 .ms-bar.pre .ms-bt{opacity:.45}
-#rdWard3 .ms-bd{height:20px;margin-top:4px;font-size:12px;font-weight:700;color:var(--ms-dim);line-height:20px}
-#rdWard3 .ms-bar.today .ms-bd{color:#06302f;background:#fff;border-radius:999px;padding:0 7px}
-
-/* M: the calendar */
-#rdWard3 .ms-cal-h,#rdWard3 .ms-calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 2px;justify-items:center}
-#rdWard3 .ms-cal-h{margin-top:6px;font-size:11px;font-weight:700;color:var(--ms-dim)}
-#rdWard3 .ms-calg{margin-top:4px}
-#rdWard3 .ms-cal,#rdWard3 .ms-cal-x{position:relative;width:min(40px,10.4vw);aspect-ratio:1;display:grid;place-items:center}
+/* Month: every day as a small ring */
+#rdWard3 .ms-cal-h,#rdWard3 .ms-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;justify-items:center}
+#rdWard3 .ms-cal-h{font-size:14px;font-weight:600;color:var(--ms-dim)}
+#rdWard3 .ms-calg{margin-top:6px}
+#rdWard3 .ms-cal,#rdWard3 .ms-cal-x{position:relative;width:min(44px,100%);aspect-ratio:1;display:grid;place-items:center}
 #rdWard3 .ms-cal .ms-rsvg{position:absolute;inset:0}
-#rdWard3 .ms-cal b{position:relative;font-size:13px;font-weight:700}
-#rdWard3 .ms-cal.fut b{color:rgba(255,255,255,.3)}
-#rdWard3 .ms-cal.best{border-radius:50%;background:var(--ms-a);color:#06302f;box-shadow:0 0 10px rgba(94,234,212,.45)}
-#rdWard3 .ms-cal.best i{position:absolute;bottom:1px;font-style:normal;font-size:8px;line-height:1}
-#rdWard3 .ms-cal.today b{text-decoration:underline;text-underline-offset:3px}
+#rdWard3 .ms-cal b{position:relative;font-size:14px;font-weight:700}
+#rdWard3 .ms-cal.fut b{color:rgba(255,255,255,.5)}
+#rdWard3 .ms-cal.best{border-radius:50%;background:var(--ms-a);color:#06262b}
+#rdWard3 .ms-cal.today b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 
 /* the estimate */
-#rdWard3 .ms-pred{margin:12px 2px 2px;font-size:14px;line-height:1.35;font-weight:600}
+#rdWard3 .ms-pred p{padding:14px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.4}
 
 /* gentle entry of a view; nothing moves with Reduce Motion */
-#rdWard3 .ms-view{animation:msIn .28s cubic-bezier(.2,.8,.2,1)}
+#rdWard3 .ms-view{animation:msIn .2s ease-out}
 @keyframes msIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){#rdWard3 .ms-view{animation:none}}
+@media (prefers-reduced-motion:reduce){#rdWard3 .ms-view{animation:none}#rdWard3 .ms .ms-pri,#rdWard3 .ms .ms-btn{transition:none}#rdWard3 .ms .ms-pri:active,#rdWard3 .ms .ms-btn:active{transform:none}}
 
+/* a small phone: the explanation gives way so the one best next step stays on the first screen */
 @media (max-width:360px){
-  #rdWard3 .ms{padding:12px 11px 10px;border-radius:22px}
-  #rdWard3 .ms-title{font-size:14px}
-  #rdWard3 .ms .ms-sg{min-width:40px}
-  #rdWard3 .ms-top{gap:6px}
-  #rdWard3 .ms-tiles{margin:10px -11px 0;padding:0 11px 2px}
-  #rdWard3 .ms-tile{min-width:68px;padding:8px 8px 7px}
-  #rdWard3 .ms-tile b{font-size:18px}
-  #rdWard3 .ms-bars{height:160px;gap:4px}
-  #rdWard3 .ms .ms-chk{font-size:11px}
-  #rdWard3 .ms-head b{font-size:34px}
+  #rdWard3 .ms-hero{gap:10px 12px;padding:12px}
+  #rdWard3 .ms-ringbox{width:88px}
+  #rdWard3 .ms-rnum{font-size:30px}
+  #rdWard3 .ms-rof{font-size:14px;max-width:86%}
+  #rdWard3 .ms-sent{font-size:20px}
+  #rdWard3 .ms-day .ms-sub{display:none}
+  #rdWard3 .ms-view{margin-top:10px}
+  #rdWard3 .ms-bars{gap:3px;padding:12px 6px 10px;height:170px}
+  /* small phones: the share button goes under everything, so today's number and the next step fit on the first screen in every language */
+  #rdWard3 .ms{display:flex;flex-direction:column}
+  #rdWard3 .ms-top{display:contents}
+  #rdWard3 .ms .ms-seg{margin-top:10px}
+  #rdWard3 .ms .ms-share{order:99;align-self:stretch;justify-content:center;margin-top:16px}
+}
+/* iPad and wider: use the width. The switch sits in the top row, the ring left and the five rows right */
+@media (min-width:700px){
+  #rdWard3 .ms-seg{flex:0 1 360px;order:2}
+  #rdWard3 .ms .ms-share{order:3}
+  #rdWard3 .ms-day{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+  #rdWard3 .ms-day .ms-hero{grid-template-columns:minmax(0,1fr);padding:24px;gap:16px}
+  #rdWard3 .ms-day .ms-ringbox{width:200px;margin:0 auto}
+  #rdWard3 .ms-day .ms-rnum{font-size:60px}
+  #rdWard3 .ms-day .ms-list .ms-h{margin-top:0}
+  #rdWard3 .ms-bars{height:230px;gap:12px;padding:16px}
+  #rdWard3 .ms-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #rdWard3 .ms-tile:last-child:nth-child(odd){grid-column:auto;min-height:84px}
+  #rdWard3 .ms-row .ms-btn{flex:0 0 auto;margin-left:auto}
+  #rdWard3 .ms-cal,#rdWard3 .ms-cal-x{width:52px}
+  #rdWard3 .ms-cal b{font-size:16px}
 }

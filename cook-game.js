@@ -302,8 +302,8 @@
     EP.sub = function () { const s = this.step(); if (!s) return ''; if (s.t === 'heat') return this.pl.vessel === 'pot' ? w('boilS') : w('heatS'); if ((s.t === 'stir' || s.t === 'mix' || s.t === 'bake') && s.rest && s.rest.length && !this.st.restIn) return ''; return this.label(); };
     EP.btn = function () {
         const s = this.step(); if (!s) return '';
-        return { heat: '🔥 ' + w('bHeat'), pour: '🫗 ' + w('bPour'), spoon: '🥄 ' + w('bSpoon'), sprinkle: '🧂 ' + w('bSprinkle'), slice: '🔪 ' + w('bSlice'), crack: '🥚 ' + w('bCrack'), drop: '👆 ' + w('bDrop'),
-            stir: '🥄 ' + w('bStir'), mix: '🥄 ' + w('bMix'), flip: '🍳 ' + w('bFlip'), bake: this.st.inside ? (this.oven.dinged ? '🧤 ' + w('bOut') : '⏲ ' + w('wait')) : '➜ ' + w('bBake'), plate: '🍽️ ' + w('bPlate') }[s.t] || '';
+        return { heat: w('bHeat'), pour: w('bPour'), spoon: w('bSpoon'), sprinkle: w('bSprinkle'), slice: w('bSlice'), crack: w('bCrack'), drop: w('bDrop'),
+            stir: w('bStir'), mix: w('bMix'), flip: w('bFlip'), bake: this.st.inside ? (this.oven.dinged ? w('bOut') : w('wait')) : w('bBake'), plate: w('bPlate') }[s.t] || '';
     };
     EP.holdKind = function () { const s = this.step(); return !!s && (s.t === 'pour' || s.t === 'sprinkle'); };
     EP.btnOff = function () { const s = this.step(); return !s || this.st.done || (s.t === 'bake' && this.st.inside && !this.oven.dinged); };
@@ -990,7 +990,7 @@
         p.innerHTML = '<div class="cg-fhead"><span class="cg-stars" aria-hidden="true">★★★</span><b>' + esc(w('perfect')) + '</b>' + (sp.verdict ? '<span class="cg-v cg-v-' + esc(sp.verdict.v) + '">' + esc(sp.verdict.t) + '</span>' : '') + '</div>' +
             (canFilm() ? '<div class="cg-film"><button type="button" class="cg-b cg-share" data-cg="share" disabled><span class="cg-spin" aria-hidden="true"></span><span class="cg-sl">' + esc(w('film')) + '</span></button><button type="button" class="cg-b cg-save" data-cg="save" hidden>' + esc(w('save')) + '</button></div><small class="cg-fsub">' + esc(w('vidSub')) + '</small>' : '') +
             '<div class="cg-row"><button type="button" class="cg-b" data-cg="again">' + esc(w('again')) + '</button><button type="button" class="cg-b cg-pri" data-cg="ate">' + esc(w('ate')) + '</button></div>' +
-            (sp.missing ? '<button type="button" class="cg-mini" data-cg="miss">📝 ' + esc(w('miss')) + '</button>' : '');
+            (sp.missing ? '<button type="button" class="cg-mini" data-cg="miss">' + esc(w('miss')) + '</button>' : '');
         if (canFilm()) setTimeout(makeFilm, 400);
     }
     /* the clip: the whole cooking again, by itself, upright, recorded */
@@ -1031,7 +1031,7 @@
         const r = G.root, v = r.querySelector('.cg-vid'), b = r.querySelector('.cg-share'), sv = r.querySelector('.cg-save');
         v.src = G.clip.url; v.hidden = false; v.muted = true; try { v.play().catch(() => { }); } catch (e) { }
         r.querySelector('.cg-cv').classList.add('cg-under');
-        if (b) { b.disabled = false; b.innerHTML = '🎬 ' + esc(w('share')); }
+        if (b) { b.disabled = false; b.innerHTML = esc(w('share')); }
         if (sv) sv.hidden = false;
     }
     function fileName() { const d = new Date(), p = n => String(n).padStart(2, '0'), n = String(G.spec.title || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24); return 'lowispike-' + (n ? n + '-' : '') + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '.' + (/mp4/.test(G.clip.mime) ? 'mp4' : 'webm'); }

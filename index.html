@@ -6879,12 +6879,11 @@ function renderScreen(){
   s.classList.add("gym"); h += LowiGym.html({name:k => fmtName(k), mins:M.mins, moved:mm, goal:MOVE_GOAL_MIN, streak:(sk && typeof sk === "object" ? +sk.n || 0 : +sk || 0), days:weekDots(), meal:!!meal, hinge:!!window.LowiMirrorHinge});
   /* 29 Nov 2026 (Emmanuel: "You update it then just stuff all the rubbish below? ... tidy up & do it properly"): in the gym nothing hangs
      under the room. Gear, the audiobook, steps and history are four brass buttons on the gym's shelf; each opens its own card. */
-  if (GYM) { const recent = M.sessions.slice(0, 5);
+  /* 24 Dec 2026 (the rooms redesign, the owner: "redesign it so it works ... an 8-year-old"): the room draws its own rows and pages
+     (steps as three ranges, my workouts, what I have at home; gym-room.js reads MOVE._t.state()); only the audiobook row comes from here. */
+  if (GYM) {
     s.innerHTML = '<div class="stack">' + h + LowiGym.shelf({
-      gear: kitHTML() + '<p class="foot">Beginner moves. Stop if anything hurts or you feel dizzy or short of breath. <button class="gold" data-mv="safety" style="font-size:inherit;text-decoration:underline">Safety notes</button>. Your movement data stays on this phone. General fitness ideas, not medical advice.</p>',
-      book: window.R3W ? R3W.rowHTML() : "",
-      steps: '<div class="card"><div class="mv-row"><div class="h3" style="flex:1">Steps today</div><div class="tiny dim">+5 XP per 1,000</div></div><div class="mv-row" style="gap:8px;margin-top:10px"><input class="input num" id="mv-steps" type="number" inputmode="numeric" min="0" max="60000" placeholder="0" value="' + (st || "") + '" style="flex:1"><button class="chip" data-mv="step-add" data-n="1000">+1k</button><button class="chip" data-mv="step-add" data-n="2500">+2.5k</button></div><div class="mv-row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><span class="small muted" style="margin-right:4px">Goal</span>' + [4000, 6000, 8000, 10000].map(g => '<button class="chip mv-xs' + (M.stepGoal === g ? " on" : "") + '" data-mv="goal" data-n="' + g + '">' + (g / 1000) + 'k</button>').join("") + '</div><div class="small dim" style="margin-top:8px">Type it from your phone\'s step counter.</div></div>',
-      history: recent.length ? '<div class="card">' + recent.map(r => '<div class="mv-row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><span><b>' + esc(r.name || fmtName(r.fmt) || "") + '</b><br><small class="muted">' + new Date(r.ts).toLocaleDateString() + '</small></span><span class="num">' + Math.floor((r.moved || 0) / 60) + ' min' + (r.xp ? ' · +' + r.xp + ' XP' : '') + '</span></div>').join("") + '</div>' : ''
+      book: window.R3W ? R3W.rowHTML() : ""
     }, {steps:st, goal:M.stepGoal, sessions:M.sessions.length, gear:M.eq.length}) + '</div>';
     LowiGym.after(s); return; }
   /* Prepare the compact screen before the browser can paint the old layout. */
@@ -7151,7 +7150,7 @@ function start(fmt, mins, opts){
   /* 30 Nov 2026: Start my day (coach.js) hands over its own routine: opts.plan {blocks:[{type, move, dur, n?, cue?}]} and opts.name */
   const plan = opts.plan ? (function (pl) { let t0 = 0; pl.blocks.forEach(b => { b.start = t0; t0 += b.dur; }); pl.total = t0; return pl; })(opts.plan) : build(fmt, mins), meal = lastMeal();
   const postMeal = !!(meal && Date.now() - meal.ts <= MEAL_WINDOW);
-  P = {plan, name:opts.name || fmtName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
+  P = {plan, name:opts.name || roomName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
   let el = $("#mv-player"); if (!el) { el = document.createElement("div"); el.id = "mv-player"; ($("#app") || document.body).appendChild(el); }
   el.innerHTML = playerHTML(); el.classList.remove("mv-asking"); el.classList.add("on"); mvGuard();
   P.fig = new Figure($("#mv-fig"));
@@ -7161,23 +7160,31 @@ function start(fmt, mins, opts){
   P.raf = requestAnimationFrame(loop);
   if (window.R3W) R3W.start(P);
 }
+/* 24 Dec 2026 (the rooms redesign; the owner: "when an 8-year-old turns it on, they can perfectly work out"): the player's words in
+   the three languages, for the buttons that say what they do (Pause, Next, + 5 min) and the End question. */
+function mvL(en, de, es){ let l = "en"; try { l = String((window.LowiLang && LowiLang.get && LowiLang.get()) || "en").slice(0, 2); } catch(e){} return l === "de" ? de : l === "es" ? es : en; }
+const MVW = {pause:() => mvL("Pause", "Pause", "Pausa"), resume:() => mvL("Go on", "Weiter", "Seguir"), next:() => mvL("Next", "Nächste", "Siguiente"), add5:() => mvL("+ 5 min", "+ 5 Min", "+ 5 min"),
+  left:() => mvL("left", "übrig", "quedan"), end:() => mvL("End workout", "Training beenden", "Terminar entreno"), beeps:() => mvL("Beeps", "Töne", "Pitidos"), voice:() => mvL("Voice", "Stimme", "Voz")};
+function ppHTML(paused){ return (paused ? IC.play : IC.pause) + '<span>' + (paused ? MVW.resume() : MVW.pause()) + '</span>'; }
+/* the workout's name as the room says it ("On a chair", gym-room.js), in the app language; the old format name if the room is not there */
+function roomName(f){ try { const n = window.LowiGym && LowiGym.nameOf && LowiGym.nameOf(f); if (n) return n; } catch(e){} return fmtName(f); }
 function playerHTML(){
-  /* Oct 16: the immersive player (move-player.css/js). Full screen over the living world, blue liquid glass, Misty does the moves.
-     Same ids and data-mv actions as before, so the timer, sounds, audio coach and saving are untouched. */
+  /* Oct 16: the immersive player (move-player.css/js). Same ids and data-mv actions as before, so the timer, sounds, audio coach and
+     saving are untouched. 24 Dec 2026: one clear page (workout-room.css): X, the name and the time left, the figure big and whole,
+     the move, a big timer, and three buttons that say what they do. On a wide screen the figure is left and the rest is right. */
   const segs = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
-  return '<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap">' +
-    '<div class="mv-ptop mp-top"><button class="mv-icon mp-x" data-mv="end-ask" data-bx aria-label="End">' + IC.x + '</button><div class="mp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · after a meal" : "") + '</div><div class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</div></div><button class="mv-icon' + (M.sound ? " on" : "") + '" data-mv="sound" aria-label="Beeps">' + IC.bell + '</button><button class="mv-icon' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice" aria-label="' + (AUD() ? "Mute or unmute audio" : "Voice cues") + '">' + IC.voice + '</button></div>' +
-    '<div class="mv-segs mp-segs">' + segs + '</div>' +
-    '<div class="mv-stage mp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div>' +
+  return '<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap wkp">' +
+    '<div class="mv-ptop mp-top wkp-top"><button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="' + MVW.end() + '">' + IC.x + '</button><div class="mp-title wkp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · after a meal" : "") + '</div><div class="wkp-left"><span class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</span> <span>' + MVW.left() + '</span></div></div><button class="mv-icon wkp-tg' + (M.sound ? " on" : "") + '" data-mv="sound">' + IC.bell + '<span>' + MVW.beeps() + '</span></button><button class="mv-icon wkp-tg' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice">' + IC.voice + '<span>' + MVW.voice() + '</span></button></div>' +
+    '<div class="mv-segs mp-segs wkp-segs" aria-hidden="true">' + segs + '</div>' +
+    '<div class="mv-stage mp-stage wkp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div></div>' +
+    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">Get ready</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
+    '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>Working</span><b></b></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
     '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="Dismiss tip">' + IC.x + '</button></div>' +
-    '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>Working</span><b></b></div>' +
-    '</div>' +
-    '<div class="mv-info mp-info"><div class="tiny" id="mv-type">Get ready</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
     '<div class="mv-next small muted" id="mv-next"></div>' +
     '<div class="mv-bodywrap mp-bodywrap" id="mv-bodywrap">' + bodyStripHTML() + '<div class="mv-ms" id="mv-ms" aria-live="polite"></div></div>' +
-    '<div class="mv-ctrl mp-ctrl"><button class="mv-icon big r3w-add" data-mv="add5" aria-label="Add 5 minutes">+5</button><button class="mv-play" data-mv="pause" id="mv-pp" aria-label="Pause">' + IC.pause + '</button><button class="mv-icon big" data-mv="skip" aria-label="Skip">' + IC.skip + '</button></div>' +
-    '</div>' +
-    '<div class="mv-confirm hidden" id="mv-confirm"><div class="card"><div class="h3">End this session?</div><div class="small muted" style="margin-top:4px" id="mv-confirm-t"></div><div class="mv-row" style="gap:8px;margin-top:14px"><button class="btn ghost mv-sm" data-mv="end-keep">Keep going</button><button class="btn primary mv-sm" data-mv="end-save">End and save</button></div></div></div>';
+    '<div class="mv-ctrl mp-ctrl wkp-ctrl"><button class="mv-play wkp-main" data-mv="pause" id="mv-pp">' + ppHTML(false) + '</button><button class="mv-icon big wkp-btn" data-mv="skip">' + IC.skip + '<span>' + MVW.next() + '</span></button><button class="mv-icon big r3w-add wkp-btn" data-mv="add5"><span>' + MVW.add5() + '</span></button></div>' +
+    '</div></div>' +
+    '<div class="mv-confirm hidden" id="mv-confirm" role="alertdialog" aria-labelledby="mv-confirm-h"><div class="card"><div class="h3" id="mv-confirm-h">' + mvL("End this workout?", "Training beenden?", "¿Terminar el entreno?") + '</div><div class="small muted" style="margin-top:4px" id="mv-confirm-t"></div><div class="mv-row" style="gap:8px;margin-top:14px"><button class="btn ghost mv-sm" data-mv="end-keep">' + mvL("Keep going", "Weitermachen", "Seguir") + '</button><button class="btn primary mv-sm" data-mv="end-save">' + mvL("End and save", "Beenden und speichern", "Terminar y guardar") + '</button></div></div></div>';
 }
 const typeLabel = {warm:"Warm-up", work:"Move", rest:"Rest", cool:"Cool-down"};
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
@@ -7236,14 +7243,14 @@ function extendSession(){
   if (bar) bar.innerHTML = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
   if (H() && H().toast) H().toast("+5 minutes. " + P.mins + " minutes in total.");
 }
-function togglePause(){ if (!P) return; P.paused = !P.paused; $("#mv-pp").innerHTML = P.paused ? IC.play : IC.pause; if (P.paused) mvHush(); }
+function togglePause(){ if (!P) return; P.paused = !P.paused; $("#mv-pp").innerHTML = ppHTML(P.paused); $("#mv-pp").classList.toggle("wkp-paused", P.paused); if (P.paused) mvHush(); }
 function skip(){ if (!P || P.elapsed < 0) { if (P) P.elapsed = 0; return; } const i = blockAt(P.elapsed), b = P.plan.blocks[i]; if (b) P.elapsed = b.start + b.dur + 0.001; }
 /* 29 Nov 2026 (Emmanuel: "I want to click on X to leave. Let's say I didn't want to actually do it. I just wanted to click inside and see
    how it looks ... there's only like a back button, then an X button, then it takes you to the congratulations section, and then it has a
    transition that goes back into the page. It's just too much"): under 3 minutes moved (nothing to save, no XP), X leaves at once, back
    to the gym, no question, no "Saved" screen. From 3 minutes on it still asks, so real work is never lost by a stray tap. */
 function quitNow(){ if (!P) return; if (window.R3W) try { R3W.stop(); } catch(e){} P.done = true; cancelAnimationFrame(P.raf); clearTimeout(P.msTimer); lockScreen(false); mvHush(); P = null; closePlayer(); }
-function endAsk(){ if (!P) return; if (P.moved < 180) { quitNow(); return; } P.confirm = true; { const pl = $("#mv-player"); if (pl) pl.classList.add("mv-asking"); } const m = Math.floor(P.moved / 60); $("#mv-confirm-t").textContent = m >= 3 ? "You've moved " + m + " min. That still counts." : "Under 3 minutes moved, so no XP yet. Even 3 minutes counts."; $("#mv-confirm").classList.remove("hidden"); }
+function endAsk(){ if (!P) return; if (P.moved < 180) { quitNow(); return; } P.confirm = true; { const pl = $("#mv-player"); if (pl) pl.classList.add("mv-asking"); } const m = Math.floor(P.moved / 60); $("#mv-confirm-t").textContent = m >= 3 ? mvL("You moved " + m + " minutes. They count for today.", "Du hast dich " + m + " Minuten bewegt. Sie zählen für heute.", "Te moviste " + m + " minutos. Cuentan para hoy.") : "Under 3 minutes moved, so no XP yet. Even 3 minutes counts."; $("#mv-confirm").classList.remove("hidden"); }
 function endKeep(){ if (!P) return; P.confirm = false; P.last = performance.now(); $("#mv-confirm").classList.add("hidden"); const pl = $("#mv-player"); if (pl) pl.classList.remove("mv-asking"); }
 /* Oct 15: back (Safari edge swipe, Android back, Esc) never strands you in a session. Back opens the end sheet, back again ends and saves, back on the done screen closes. */
 let mvSkipPop = false;
@@ -7280,7 +7287,10 @@ function finish(complete){
     '<button class="btn primary" data-mv="done" style="margin-top:22px">Done</button></div>';
   if (window.LowiSFX) { if (M.sound) try{window.LowiSFX&&LowiSFX.play("workoutDone")}catch(_){}; } else { beep(880, .18); setTimeout(() => beep(1320, .3), 160); }/*r3e*/
   P = null;
-  celebrateSession(min, big, !!(M.voice || AUD()), null, complete);
+  /* 24 Dec 2026 (the rooms redesign: "a done screen that says what you did and has one Done that returns to the room"): when the
+     celebration plays it is the done screen, and its Done closes the player too (one step, not two). Without a celebration (under
+     3 minutes) the plain done screen above stands. celebrateSession calls back at once when nothing plays: that call is not a Done. */
+  let mfLive = false; celebrateSession(min, big, !!(M.voice || AUD()), () => { if (mfLive && !P && $("#mv-player.on .mv-done")) closePlayer(); }, complete); mfLive = true;
 }
 /* MAYA-HANDOFF 0.37 (26 Oct 2026, Emmanuel: "I just finished a session ... and I didn't get any points. No animation, no congrats"):
    ONE way a finished Move session is saved and paid, for the Move player (finish above) and Mirror mode / Kreuzheben (MOVE.record,
@@ -11360,7 +11370,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="profile-page.css?v=20261223-215157"><script src="profile-page.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="one-door.css?v=20261223-215157"><script src="one-door.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="my-stats.css?v=20261223-215157"><script src="my-stats-core.js?v=20261223-215157"></script><script src="my-stats.js?v=20261223-215157"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
-<script src="cycle-food-core.js?v=20261223-215157"></script><script src="cycle-widget.js?v=20261223-215157"></script>
+<link rel="stylesheet" href="cycle-room.css?v=20261223-215157"><script src="cycle-food-core.js?v=20261223-215157"></script><script src="cycle-widget.js?v=20261223-215157"></script>
 <script src="friends-aquarium-3d.js?v=20261223-215157"></script>
 <script src="her-needs-core.js?v=20261223-215157"></script><script src="her-needs.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="kitchen-proof.css?v=20261223-215157"><script src="kitchen-proof-core.js?v=20261223-215157"></script><script src="kitchen-proof.js?v=20261223-215157"></script>
@@ -20050,6 +20060,8 @@ function model(){ const c = C(); if (!c) return null; const tk = todayK(), st = 
   else if (day < ov - 1) ph = "follicular";
   else if (day <= ov + 1) ph = "ovulation";
   else ph = "luteal";
+  /* 24 Dec 2026 (the Cycle room, cycle-food-core.js phaseOf): a period she started stays a period until she says it ended (at most 7 days), and is over once she said so. Before, a first start counted as 3 days: on day 4 the app said the period was over while she was still on it. One rule for the room, the bubble and My cycle. */
+  try { const X = window.LowiCycleFood; if (X && X.phaseOf) { const p2 = X.phaseOf({has: true, day, last, ph}, c.days, tk); if (p2 === "period") ph = "menstrual"; else if (p2 === "after" && ph === "menstrual") ph = "follicular"; } } catch(e){}
   m.auto = ph;
   if (c.irregular && c.manual && PH_KEYS.includes(c.manual)) ph = c.manual;
   m.ph = ph;
@@ -20284,7 +20296,9 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 window.LowiCycle = {phaseNow, model, enabled, setShow, markStart, open: openSheet, cardHTML, tips: () => null,
   /* Oct 24 2026: My cycle (cycle-world.js) edits the cycle data directly (check-in, length, irregular, own phase, gentle day) and saves through here */
-  data: () => C(), save: () => { persist(); try { refreshHome(); } catch(e){} }, delAll};
+  data: () => C(), save: () => { persist(); try { refreshHome(); } catch(e){} }, delAll,
+  /* 24 Dec 2026 (the Cycle room): someone who once switched the cloud copy on can switch it off again (the copy in the cloud is deleted); nothing can switch it on from here */
+  syncOff: () => { const c = C(); return c && c.sync ? toggleSync() : false; }};
 })();
 
 </script>
@@ -24064,15 +24078,17 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <script src="mirror-hinge-core.js?v=20261223-215157"></script>
 <script src="mirror-hinge.js?v=20261223-215157"></script>
 <script src="mirror-move.js?v=20261223-215157"></script>
-<link rel="stylesheet" href="gym-room.css?v=20261223-215157">
+<link rel="stylesheet" data-tb-keep href="gym-room.css?v=20261223-215157">
 <link rel="stylesheet" href="gym-player.css?v=20261223-215157">
 <link rel="stylesheet" href="room-frost.css?v=20261223-215157">
 <script src="gym-room.js?v=20261223-215157"></script>
 <!-- 30 Nov 2026: "Start my day" voice coach on the gym (coach.js; rules coach-core.js; exercises coach-library.json) -->
-<link rel="stylesheet" href="coach.css?v=20261223-215157"><script src="coach-core.js?v=20261223-215157"></script><script src="coach.js?v=20261223-215157"></script>
-<link rel="stylesheet" id="mfCss" href="move-finish.css?v=20261223-215157">
+<link rel="stylesheet" data-tb-keep href="coach.css?v=20261223-215157"><script src="coach-core.js?v=20261223-215157"></script><script src="coach.js?v=20261223-215157"></script>
+<link rel="stylesheet" id="mfCss" data-tb-keep href="move-finish.css?v=20261223-215157">
 <script src="move-finish-core.js?v=20261223-215157"></script>
 <script src="move-finish.js?v=20261223-215157"></script>
+<!-- 24 Dec 2026: the Workout room in the rooms' one look (front page, player, camera, coach, done), after every older workout sheet -->
+<link rel="stylesheet" id="wkCss" data-tb-keep href="workout-room.css?v=20261223-215157">
 <link rel="stylesheet" id="fyeCss" href="fy-embed.css?v=20261223-215157">
 <script src="fy-embed.js?v=20261223-215157"></script>
 <link rel="stylesheet" id="cspCss" href="community-spirit.css?v=20261223-215157">

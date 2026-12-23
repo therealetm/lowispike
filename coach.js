@@ -46,9 +46,9 @@
         tSts: ['30-second sit-to-stand', '30 Sekunden Aufstehen', '30 segundos de sentarse y levantarse'], tStsS: ['Sit on a chair, arms crossed. Stand up fully and sit down, as many times as you can. Tap the big button each time you stand.', 'Setz dich auf einen Stuhl, Arme gekreuzt. Ganz aufstehen und hinsetzen, so oft du kannst. Tipp bei jedem Aufstehen auf den großen Knopf.', 'Siéntate en una silla, brazos cruzados. Levántate del todo y siéntate, todas las veces que puedas. Toca el botón grande cada vez que te levantes.'],
         stood: ['I stood up', 'Aufgestanden', 'Me levanté'],
         tWalk: ['3-minute brisk walk', '3 Minuten zügig gehen', '3 minutos caminando rápido'], tWalkS: ['Phone in your pocket, walk briskly for 3 minutes. The phone counts your steps if it can.', 'Handy in die Tasche, 3 Minuten zügig gehen. Das Handy zählt deine Schritte, wenn es kann.', 'Móvil en el bolsillo, camina rápido 3 minutos. El móvil cuenta tus pasos si puede.'],
-        steps: ['Steps', 'Schritte', 'Pasos'], stepsFix: ['Counted by the phone. Change it if you counted yourself.', 'Vom Handy gezählt. Ändere es, wenn du selbst gezählt hast.', 'Contados por el móvil. Cámbialo si los contaste tú.'],
+        steps: ['Steps', 'Schritte', 'Pasos'], stepsFix: ['Counted by the phone. Change it if you counted yourself.', 'Vom Handy gezählt. Ändere es, wenn du selbst gezählt hast.', 'Contados por el móvil. Cámbialo si los contaste tú.'], stepsNone: ['This phone did not count your steps. Type how many you took, or leave 0 if you did not count.', 'Dieses Handy hat deine Schritte nicht gezählt. Tipp ein, wie viele es waren, oder lass 0 stehen, wenn du nicht gezählt hast.', 'Este móvil no contó tus pasos. Escribe cuántos diste, o deja 0 si no los contaste.'], stepsSelf: ['This phone is not counting. Count your steps yourself.', 'Dieses Handy zählt nicht mit. Zähl deine Schritte selbst.', 'Este móvil no está contando. Cuenta tus pasos tú.'],
         results: ['Your checks', 'Deine Checks', 'Tus pruebas'], bStrength: ['Strength', 'Kraft', 'Fuerza'], bFloor: ['Floor', 'Boden', 'Suelo'], bBalance: ['Balance', 'Gleichgewicht', 'Equilibrio'], bCardio: ['Cardio', 'Ausdauer', 'Cardio'],
-        level: ['Level', 'Level', 'Nivel'], levelS: ['Your start. Change it any time.', 'Dein Start. Jederzeit änderbar.', 'Tu inicio. Cámbialo cuando quieras.'], goSession: ['Start today\'s session', 'Heutige Einheit starten', 'Empezar la sesión de hoy'], later: ['Later', 'Später', 'Más tarde'],
+        level: ['Level', 'Level', 'Nivel'], lv1: ['Gentle', 'Sanft', 'Suave'], lv2: ['Medium', 'Mittel', 'Medio'], lv3: ['Strong', 'Kräftig', 'Fuerte'], levelS: ['Your start. Change it any time.', 'Dein Start. Jederzeit änderbar.', 'Tu inicio. Cámbialo cuando quieras.'], goSession: ['Start today\'s session', 'Heutige Einheit starten', 'Empezar la sesión de hoy'], later: ['Later', 'Später', 'Más tarde'],
         retest: ['Time for your monthly checks', 'Zeit für deine Monats-Checks', 'Toca tus pruebas del mes'], retestS: ['5 minutes, then you see before and after.', '5 Minuten, dann siehst du vorher und nachher.', '5 minutos y verás el antes y el después.'], doIt: ['Do them now', 'Jetzt machen', 'Hacerlas ahora'],
         before: ['Before', 'Vorher', 'Antes'], after: ['Now', 'Jetzt', 'Ahora'],
         set: ['Set {a} of {b}', 'Satz {a} von {b}', 'Serie {a} de {b}'], nextUp: ['Next up', 'Als Nächstes', 'Ahora viene'], rest: ['Rest', 'Pause', 'Descanso'], hold: ['Hold', 'Halten', 'Aguanta'], reps: ['reps', 'Wdh.', 'reps'],
@@ -105,10 +105,17 @@
     /* ---------- the button on the gym ---------- */
     function heroHTML() {
         const s = today(), sub = s ? label(s) + ' · ' + s.min + ' ' + t('min') : t('setup');
-        return '<div class="co-hero"><button type="button" class="co-start" data-coach="start"><span class="co-sun" aria-hidden="true">' + SUN + '</span><span class="co-st"><b>' + esc(t('start')) + '</b><small>' + esc(sub) + '</small></span><span class="co-play" aria-hidden="true">▶</span></button>' +
+        return '<div class="co-hero"><button type="button" class="co-start" data-coach="start"><span class="co-sun" aria-hidden="true">' + SUN + '</span><span class="co-st"><b>' + esc(t('start')) + '</b><small>' + esc(sub) + '</small></span><span class="co-play" aria-hidden="true"></span></button>' +
             (s ? '<div class="co-parts" role="group" aria-label="' + esc(t('onePart')) + '"><span>' + esc(t('onePart')) + '</span>' + partsOf(s).map(k => { const m = Math.max(1, Math.round(C().estimate(partSteps(s, k)) / 60)); return '<button type="button" data-coach="part" data-v="' + k + '"><b>' + esc(t('part_' + k)) + '</b><small>' + m + ' ' + esc(t('min')) + '</small></button>'; }).join('') + '</div>' : '') +
             (ST.lvlDue ? '<div class="co-lvup"><b>' + esc(t('lvlUp')) + '</b><small>' + esc(t('lvlUpS')) + '</small><div class="co-foot"><button type="button" class="co-b2" data-coach="lvno">' + esc(t('notYet')) + '</button><button type="button" class="co-b1" data-coach="lvyes">' + esc(t('yes')) + '</button></div></div>' : '') +
-            (ST.profile ? '<div class="co-links"><button type="button" data-coach="body">' + esc(t('body')) + '</button><button type="button" data-coach="settings">⚙︎ ' + esc(t('settings')) + '</button></div>' : '') + '</div>';
+            (ST.profile ? '<div class="co-links"><button type="button" data-coach="body">' + esc(t('body')) + '</button><button type="button" data-coach="settings">' + esc(t('settings')) + '</button></div>' : '') + '</div>';
+    }
+    /* 24 Dec 2026 (the rooms redesign): what the Workout room's front page needs to draw its own "Start my day" and rows (gym-room.js):
+       ready = the questions are answered, min = today's minutes (0 until the exercise list has loaded), the parts of today, the level question */
+    function front() {
+        const s = today();
+        return { ready: !!ST.profile, min: s ? s.min : 0, lvlDue: !!(ST.profile && ST.lvlDue),
+            parts: s ? partsOf(s).map(k => ({ k, label: t('part_' + k), min: Math.max(1, Math.round(C().estimate(partSteps(s, k)) / 60)) })) : [] };
     }
     const SUN = '<svg viewBox="0 0 40 40"><circle cx="20" cy="24" r="9" fill="#1a1206"/><g stroke="#1a1206" stroke-width="3" stroke-linecap="round"><path d="M20 6v5M7 13l3.5 3M33 13l-3.5 3M3 30h6M31 30h6"/></g><path d="M3 34h34" stroke="#1a1206" stroke-width="3" stroke-linecap="round"/></svg>';
 
@@ -116,13 +123,19 @@
     let OV = null;
     function ov(html, cls) {
         if (!OV) { OV = D.createElement('div'); OV.className = 'co-ov'; OV.setAttribute('role', 'dialog'); OV.setAttribute('aria-modal', 'true'); D.body.appendChild(OV); D.documentElement.classList.add('co-open'); }
-        OV.className = 'co-ov' + (cls ? ' ' + cls : ''); OV.innerHTML = html; OV.scrollTop = 0;
+        /* 24 Dec 2026: a tap on a choice paints the same page again; it used to jump back to the top and drop the focus, so on a phone
+           every choice further down threw you to the start of the page. The same page keeps its place and the tapped choice its focus. */
+        const same = OV.getAttribute('data-pg') === pgKey(cls), y = same ? OV.scrollTop : 0, a = same && D.activeElement && OV.contains(D.activeElement) ? D.activeElement : null,
+            fk = a && a.getAttribute('data-coach') ? '[data-coach="' + a.getAttribute('data-coach') + '"]' + (a.getAttribute('data-v') != null ? '[data-v="' + a.getAttribute('data-v') + '"]' : '') + (a.getAttribute('data-k') ? '[data-k="' + a.getAttribute('data-k') + '"][data-d="' + a.getAttribute('data-d') + '"]' : '') : '';
+        OV.className = 'co-ov' + (cls ? ' ' + cls : ''); OV.innerHTML = html; OV.setAttribute('data-pg', pgKey(cls)); OV.scrollTop = y;
+        if (fk) { let n = null; try { n = OV.querySelector(fk); } catch (e) { } if (n) { try { n.focus({ preventScroll: true }); } catch (e) { } return OV; } }
         const f = OV.querySelector('h2, .co-name'); if (f) { f.setAttribute('tabindex', '-1'); try { f.focus({ preventScroll: true }); } catch (e) { } }
         return OV;
     }
-    function ovClose() { stopMotion(); if (TS) clearInterval(TS.clk); if (OV) { OV.remove(); OV = null; } D.documentElement.classList.remove('co-open'); refreshGym(); }
+    const pgKey = cls => (cls || '') + ':' + (cls === 'co-onb' && OB ? OB.i : cls === 'co-test' && TS ? TS.list[TS.i] + (TS.run ? 'r' : '') + (TS.walkEnd ? 'e' : '') : '');
+    function ovClose() { stopMotion(); if (TS) { clearInterval(TS.clk); TS = null; } if (OV) { OV.remove(); OV = null; } D.documentElement.classList.remove('co-open'); refreshGym(); }
     function refreshGym() { try { if (W.MOVE && W.MOVE.refresh) W.MOVE.refresh(); } catch (e) { } }
-    const xBtn = () => '<button type="button" class="co-x" data-coach="close" aria-label="' + esc(t('close')) + '">✕</button>';
+    const xBtn = () => '<button type="button" class="co-x" data-coach="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
 
     /* ---------- voice (the phone's own speech) ---------- */
     let VOICE = null;
@@ -180,13 +193,13 @@
         if (k === 'sts') b = '<h2>' + esc(t('tSts')) + '</h2><p class="co-sub">' + esc(t('tStsS')) + '</p><div class="co-big" id="coBig">' + (TS.run ? '30' : '30') + '<small>s</small></div>' +
             (TS.run ? '<button type="button" class="co-tap" data-coach="stood"><b id="coCnt">' + (TS.cnt || 0) + '</b><span>' + esc(t('stood')) + '</span></button>' : '<div class="co-foot"><button type="button" class="co-b1" data-coach="stsgo">' + esc(t('go')) + '</button></div>');
         if (k === 'walk') b = '<h2>' + esc(t('tWalk')) + '</h2><p class="co-sub">' + esc(t('tWalkS')) + '</p><div class="co-big" id="coBig">' + (TS.walkEnd ? '0:00' : '3:00') + '</div>' +
-            (TS.walkEnd ? '<label class="co-form1"><span>' + esc(t('steps')) + '</span><input type="number" inputmode="numeric" id="coSteps" value="' + (TS.stepsN || 0) + '"></label><p class="co-sub">' + esc(t('stepsFix')) + '</p><div class="co-foot"><button type="button" class="co-b1" data-coach="tnext">' + esc(t('next')) + '</button></div>'
-                : TS.run ? '<p class="co-score">' + esc(t('steps')) + ' <b id="coCnt">' + (TS.stepsN || 0) + '</b></p>' : '<div class="co-foot"><button type="button" class="co-b1" data-coach="walkgo">' + esc(t('go')) + '</button></div>');
+            (TS.walkEnd ? '<label class="co-form1"><span>' + esc(t('steps')) + '</span><input type="number" inputmode="numeric" id="coSteps" value="' + (TS.stepsN || 0) + '"></label><p class="co-sub">' + esc(t(TS.stepsN ? 'stepsFix' : 'stepsNone')) + '</p><div class="co-foot"><button type="button" class="co-b1" data-coach="tnext">' + esc(t('next')) + '</button></div>'
+                : TS.run ? '<p class="co-score">' + esc(t('steps')) + ' <b id="coCnt">' + (TS.stepsN || 0) + '</b></p><p class="co-sub" id="coMot" hidden>' + esc(t('stepsSelf')) + '</p>' : '<div class="co-foot"><button type="button" class="co-b1" data-coach="walkgo">' + esc(t('go')) + '</button></div>');
         if (k === 'results') {
             const age = (ST.profile || {}).age, s = C().testScores(TS.r, age), prev = ST.tests.length ? C().testScores(ST.tests[ST.tests.length - 1], age) : null; TS.sc = s;
             if (!TS.lvl) TS.lvl = s.level;
             b = '<h2>' + esc(t('results')) + '</h2>' + (prev ? '<p class="co-sub co-legend"><i class="old"></i>' + esc(t('before')) + ' <i></i>' + esc(t('after')) + '</p>' : '') + '<div class="co-bars">' + [['bStrength', 'strength'], ['bFloor', 'floor'], ['bBalance', 'balance'], ['bCardio', 'cardio']].map(([n, kk]) => tsBar(n, s.bars[kk], prev ? prev.bars[kk] : null)).join('') + '</div>' +
-                '<p class="co-q">' + esc(t('level')) + '</p><div class="co-lv">' + [1, 2, 3].map(l => '<button type="button" class="co-ch' + (TS.lvl === l ? ' on' : '') + '" data-coach="tlvl" data-v="' + l + '" aria-pressed="' + (TS.lvl === l) + '"><b>L' + l + '</b></button>').join('') + '</div><p class="co-sub">' + esc(t('levelS')) + '</p>' +
+                '<p class="co-q">' + esc(t('level')) + '</p><div class="co-lv">' + [1, 2, 3].map(l => '<button type="button" class="co-ch' + (TS.lvl === l ? ' on' : '') + '" data-coach="tlvl" data-v="' + l + '" aria-pressed="' + (TS.lvl === l) + '"><b>' + l + '</b><small>' + esc(t('lv' + l)) + '</small></button>').join('') + '</div><p class="co-sub">' + esc(t('levelS')) + '</p>' +
                 '<div class="co-foot co-col"><button type="button" class="co-b1" data-coach="tsave" data-go="1">' + esc(t('goSession')) + '</button><button type="button" class="co-b2" data-coach="tsave">' + esc(t('later')) + '</button></div>';
         }
         ov(xBtn() + '<div class="co-pg">' + b + '</div>', 'co-test');
@@ -216,15 +229,17 @@
     /* steps from the phone's motion sensor (peaks of the acceleration), when the phone allows it */
     let MOT = null;
     function startMotion() {
-        const on = () => { let last = 0, avg = 9.8, up = false; MOT = e => { const a = e.accelerationIncludingGravity; if (!a) return; const m = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2); avg = avg * 0.9 + m * 0.1; const now = Date.now();
+        const on = () => { let last = 0, avg = 9.8, up = false; MOT = e => { const a = e.accelerationIncludingGravity; if (!a || (a.x == null && a.y == null && a.z == null)) return; if (TS) TS.motOk = true; const m = Math.sqrt((a.x || 0) ** 2 + (a.y || 0) ** 2 + (a.z || 0) ** 2); avg = avg * 0.9 + m * 0.1; const now = Date.now();
             if (!up && m > avg + 1.6 && now - last > 280) { up = true; last = now; TS.stepsN = (TS.stepsN || 0) + 1; const c = D.getElementById('coCnt'); if (c) c.textContent = TS.stepsN; } else if (up && m < avg) up = false; };
             W.addEventListener('devicemotion', MOT); };
-        try { if (W.DeviceMotionEvent && typeof W.DeviceMotionEvent.requestPermission === 'function') W.DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') on(); }).catch(() => { }); else if (W.DeviceMotionEvent) on(); } catch (e) { }
+        try { if (W.DeviceMotionEvent && typeof W.DeviceMotionEvent.requestPermission === 'function') W.DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') on(); }).catch(() => { }); else on(); } catch (e) { }   /* 24 Dec 2026: listen wherever the phone does not ask first; a phone that sends nothing is told to the person (stepsSelf) */
     }
     function stopMotion() { if (MOT) { W.removeEventListener('devicemotion', MOT); MOT = null; } }
     function walkGo() {
-        TS.run = true; TS.stepsN = 0; TS.t0 = Date.now(); startMotion(); tsPaint(); say(t('pBrisk'), true);
-        TS.clk = setInterval(() => { const left = Math.max(0, 180 - (Date.now() - TS.t0) / 1000), el = D.getElementById('coBig'); if (el) el.textContent = Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2);
+        TS.run = true; TS.stepsN = 0; TS.motOk = false; TS.t0 = Date.now(); startMotion(); tsPaint(); say(t('pBrisk'), true);
+        TS.clk = setInterval(() => { const left = Math.max(0, 180 - (Date.now() - TS.t0) / 1000), el = D.getElementById('coBig');
+            /* 24 Dec 2026 ("the step tracker ... hasn't even worked"): after 5 seconds without one reading from the motion sensor the page says so, instead of showing a 0 that never moves */
+            { const mo = D.getElementById('coMot'); if (mo) mo.hidden = TS.motOk || left > 175; } if (el) el.textContent = Math.floor(left / 60) + ':' + ('0' + Math.floor(left % 60)).slice(-2);
             if (left <= 3 && left > 0 && Math.ceil(left) !== TS.lastS) { TS.lastS = Math.ceil(left); say(num(TS.lastS)); }
             if (left <= 0) { clearInterval(TS.clk); stopMotion(); TS.walkEnd = true; TS.run = false; say(t('done')); tsPaint(); } }, 250);
     }
@@ -238,10 +253,10 @@
 
     /* ---------- the station art (the gym's own pictures, plus a wall) ---------- */
     const ART = {
-        wall: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="12" width="80" height="76" rx="6" fill="#8a5a33"/>' + [0, 1, 2, 3, 4].map(r => [0, 1, 2].map(c => '<rect x="' + (13 + c * 26 - (r % 2 ? 13 : 0)) + '" y="' + (15 + r * 14.6) + '" width="24" height="12" rx="2" fill="#b0703f"/>').join('')).join('') + '<rect x="10" y="12" width="80" height="76" rx="6" fill="none" stroke="#d9b26a" stroke-width="2"/></svg>',
-        check: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#2b251c" stroke="#d9b26a" stroke-width="4"/><path d="M30 52l14 14 26-30" fill="none" stroke="#f3d99c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        wall: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="12" width="80" height="76" rx="6" fill="#0c3440"/>' + [0, 1, 2, 3, 4].map(r => [0, 1, 2].map(c => '<rect x="' + (13 + c * 26 - (r % 2 ? 13 : 0)) + '" y="' + (15 + r * 14.6) + '" width="24" height="12" rx="2" fill="#1b5d66"/>').join('')).join('') + '<rect x="10" y="12" width="80" height="76" rx="6" fill="none" stroke="#5eead4" stroke-width="2"/></svg>',
+        check: () => '<svg class="gy-svg" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="rgba(94,234,212,.16)" stroke="#5eead4" stroke-width="4"/><path d="M30 52l14 14 26-30" fill="none" stroke="#5eead4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
-    const DEMO = '<svg viewBox="0 0 120 90" class="co-demo-svg"><g class="co-fig" fill="#f3d99c"><circle cx="60" cy="14" r="7"/><rect x="55" y="22" width="10" height="26" rx="5"/><rect x="50" y="46" width="7" height="30" rx="3.5" class="co-l1"/><rect x="63" y="46" width="7" height="30" rx="3.5" class="co-l2"/></g><path d="M10 84h100" stroke="#d9b26a" stroke-width="3"/></svg>';
+    const DEMO = '<svg viewBox="0 0 120 90" class="co-demo-svg"><g class="co-fig" fill="#5eead4"><circle cx="60" cy="14" r="7"/><rect x="55" y="22" width="10" height="26" rx="5"/><rect x="50" y="46" width="7" height="30" rx="3.5" class="co-l1"/><rect x="63" y="46" width="7" height="30" rx="3.5" class="co-l2"/></g><path d="M10 84h100" stroke="rgba(255,255,255,.4)" stroke-width="3"/></svg>';
 
     /* ---------- the body (our own look: a glass figure with a gold glow; front and back) ---------- */
     const FRONT = [['shoulders', 'e', 28, 46, 7, 6], ['shoulders', 'e', 72, 46, 7, 6], ['chest', 'e', 41, 56, 9, 7], ['chest', 'e', 59, 56, 9, 7], ['biceps', 'e', 21, 68, 4.5, 9], ['biceps', 'e', 79, 68, 4.5, 9], ['core', 'r', 44, 66, 12, 34], ['obliques', 'e', 35.5, 84, 3.6, 11], ['obliques', 'e', 64.5, 84, 3.6, 11],
@@ -347,7 +362,7 @@
         const p = ST.profile; if (!p) return onboard();
         ov(xBtn() + '<div class="co-pg"><h2>' + esc(t('sTitle')) + '</h2>' +
             '<h3>' + esc(t('mode')) + '</h3><div class="co-lv">' + chip('smode" data-v="daily', p.mode !== 'split', t('mDaily')) + chip('smode" data-v="split', p.mode === 'split', t('mSplit')) + '</div>' +
-            '<h3>' + esc(t('level')) + '</h3><div class="co-lv">' + [1, 2, 3].map(l => chip('slvl" data-v="' + l, (+p.level || 1) === l, 'L' + l)).join('') + '</div>' +
+            '<h3>' + esc(t('level')) + '</h3><div class="co-lv">' + [1, 2, 3].map(l => chip('slvl" data-v="' + l, (+p.level || 1) === l, String(l), t('lv' + l))).join('') + '</div>' +
             '<h3>' + esc(t('goal')) + '</h3><div class="co-lv">' + [['healthy', 'gHealthy'], ['lean', 'gLean'], ['muscle', 'gMuscle']].map(([k, n]) => chip('sgoal" data-v="' + k, p.goal === k, t(n))).join('') + '</div>' +
             '<h3>' + esc(t('equip')) + '</h3><div class="co-grid">' + C().EQUIP.filter(k => k !== 'none').map(k => chip('seq" data-v="' + k, (p.equip || []).indexOf(k) >= 0, t('e_' + k))).join('') + '</div>' +
             '<h3>' + esc(t('limits')) + '</h3><div class="co-grid">' + C().LIMITS.map(k => chip('slim" data-v="' + k, (p.limits || []).indexOf(k) >= 0, t('l_' + k))).join('') + '</div>' +
@@ -421,7 +436,9 @@
             if (/^s(mode|lvl|goal|eq|lim|cool|hang|voice)$/.test(a)) { const keep = {}; OV.querySelectorAll('.co-form input').forEach(n => { keep[n.name] = n.value; }); save(); settings(); OV.querySelectorAll('.co-form input').forEach(n => { if (keep[n.name] != null) n.value = keep[n.name]; }); }
         }
     });
-    D.addEventListener('keydown', e => { if (e.key === 'Escape' && OV) ovClose(); });
+    /* 24 Dec 2026: Escape (and the browser's Back key on a keyboard) is one step: inside the questions it goes to the question before,
+       else it closes this page, and it never reaches the room under it (capture + stop: the room's own Escape would close the room too) */
+    D.addEventListener('keydown', e => { if (e.key !== 'Escape' || !OV) return; e.preventDefault(); e.stopImmediatePropagation(); if (OB && OV.classList.contains('co-onb') && OB.i > 0) { obRead(); OB.i--; obPaint(); } else ovClose(); }, true);
 
-    W.LowiCoach = { heroHTML, goal, start, play, body: bodyScreen, settings, today, _blocks: blocks, _state: () => ST, _lib: () => LIB, _reload: () => { ST = load(); }, _T: T };
+    W.LowiCoach = { heroHTML, front, goal, start, play, body: bodyScreen, settings, today, _blocks: blocks, _state: () => ST, _lib: () => LIB, _reload: () => { ST = load(); }, _T: T };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

@@ -227,7 +227,9 @@ test('deadlift variants wiring: picker in the setup sheet, remembered, passed to
     assert.ok(!/localStorage/.test(mm), 'mirror-move.js still stores nothing');
     assert.ok(/routine: 'hinge', variant: s\.variant/.test(mm), 'lowi:mirror-done keeps routine hinge and adds the variant');
     assert.ok(/role="radiogroup"/.test(mh) && /role="radio"/.test(mh) && /aria-checked/.test(mh), 'a real radio group');
-    assert.ok(/data-mm="hinge">' \+ esc\(T\('Another one'/.test(mh), 'Another one goes straight back to the deadlift setup');
+    /* 24 Dec 2026 (the rooms redesign: "a done screen that says what you did and has one Done that returns to the room"): the done
+       page has one button; the deadlift is one tap away on the room's front page */
+    assert.ok(/data-mm="close">' \+ esc\(T\('Done', 'Fertig', 'Listo'\)\)/.test(mh) && !/Another one/.test(mh), 'one Done, back to the room');
     assert.ok(/\.mh-var \{[^}]*justify-content: center[^}]*margin: 12px auto/.test(css), 'centred pill row');
     assert.ok(/\.mh-vb \{[^}]*min-height: 44px[^}]*white-space: nowrap/.test(css), 'thumb-sized, one line');
     /* the pill markup */

@@ -70,7 +70,10 @@
 /* nothing sits under the pill: the Community row and the Settings bar end before it; over the Studio (its own page in a frame,
    where any tap opens the sheet anyway) the pill steps aside */
 html.od-visitor body #cmPaneChat#cmPaneChat > .rm-bar .rm-top { padding-right: calc(var(--od-pill-w, 110px) + 6px) !important; justify-content: flex-start !important; }
-html.od-visitor #rdWard3 .w3-set .w3-setmain { width: calc(100% - var(--od-pill-w, 110px) - 8px) !important; flex: none !important; }
+/* 24 Dec 2026: the fourth tab has a menu bar at the top now (redesign-ward.js: the rooms and the gear at the right end). The pill
+   would lie on the gear, and the four rooms, the gear and the pill do not fit in one row on a phone: for a visitor the bar starts
+   under the pill. (Before: the Settings row of the old widget page was made narrower.) */
+html.od-visitor #rdWard3 .w3-bar { padding-top: 62px !important; }
 html.od-visitor.rd-studon #odPill { display: none; }
 #odPill[hidden] { display: none; }
 html.od-open #odPill, html.lr-on #odPill, html.lr-wait #odPill, html.g1-touring #odPill, html.b3-camon #odPill, html.lsp-open #odPill { display: none; }

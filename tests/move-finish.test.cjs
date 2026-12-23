@@ -100,7 +100,9 @@ test('Mirror mode and Kreuzheben save through MOVE.record when they reach their 
   assert.ok(a > 0 && b > a);
   const fin = mirror.slice(a, b), rec = mirror.slice(mirror.indexOf('function recordFinish('), a);
   assert.equal((fin.match(/recordFinish\(/g) || []).length, 2, 'both the Mirror routines and Kreuzheben record');
-  assert.ok(/W\.MOVE\.record\(\{[^}]*complete: true/.test(rec), 'recorded as a finished routine');
+  /* 24 Dec 2026 (the rooms redesign: the X asks from 3 minutes and "End and save" keeps them): a routine that reached its end is
+     recorded as finished, one ended early as not complete */
+  assert.ok(/W\.MOVE\.record\(\{[^}]*complete: s\.early \? false : true/.test(rec), 'recorded as a finished routine');
   assert.ok(/if \(finished === flow\) return null/.test(rec), 'one flow is recorded once');
   assert.ok(/activeSec \+=/.test(mirror) && /flow\.phase === 'follow' \|\| flow\.phase === 'rest'/.test(mirror), 'only time that really ran counts');
 });

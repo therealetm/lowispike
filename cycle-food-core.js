@@ -117,13 +117,65 @@
         for (let k = last; k <= today; k = addK(k, 1)) { const d = days[k]; if (d && d.pe) return k; if (daysBetween(last, k) > 14) break; }
         return '';
     }
+    /* 24 Dec 2026 (the Cycle room; the owner: "If a little sister tracks the cycle, it all works perfectly"). A period she started
+       stays a period until SHE says it ended, for at most MAXP days. Before, the app guessed 3 days after a first start: on day 4 the
+       room said "After your period" while she was still bleeding and offered "Period started" again, and that tap began a second
+       cycle 3 days after the first (day 1 again, a wrong number). */
+    const MAXP = 7;
+    const isP = d => !!(d && d.p && d.p !== 'none');
+    function openPeriod(m, days, today) {
+        if (!m || !m.has || !m.day || !validK(m.last)) return false;
+        today = today || dayKey();
+        return m.day >= 1 && m.day <= MAXP && !endedSince(days, m.last, today);
+    }
     /* today's plain-word phase from LowiCycle.model() and the days: '' without a logged start */
     function phaseOf(m, days, today) {
         if (!m || !m.has || !m.day) return '';
         today = today || dayKey();
         let ph = FROM_MODEL[m.ph] || '';
-        if (ph === 'period' && endedSince(days, m.last, today)) ph = 'after';
+        if (endedSince(days, m.last, today)) { if (ph === 'period') ph = 'after'; }
+        else if (m.day >= 1 && m.day <= MAXP && ph && validK(m.last)) ph = 'period';
         return ph;
+    }
+    /* the first days of her periods, as index.html starts() finds them: a period day (not spotting) with no period day in the two
+       days before it. The same rule here so the calendar and the tests can reason about a correction without the app shell. */
+    function startsOf(days) {
+        days = days || {};
+        const real = k => { const d = days[k]; return isP(d) && d.p !== 'spot'; };
+        return Object.keys(days).filter(k => validK(k) && real(k)).sort().filter(k => !real(addK(k, -1)) && !real(addK(k, -2)));
+    }
+    /* is day k a period day on the calendar: a day she logged, or a day of the period that is still open (start .. today) */
+    function isPeriodDay(days, k, m, today) {
+        if (isP((days || {})[k])) return true;
+        return !!(m && openPeriod(m, days, today) && k >= m.last && k <= today);
+    }
+    /* One tap on a calendar day: mark it as a period day or unmark it (what she sees is what is saved). Returns a new days object.
+       - the days of a still-open period are written down first (light), so unmarking one of them works;
+       - the end marker (pe) of the newest period follows her marks: it sits on the first unmarked day after the run when that day
+         is today or earlier, and it is gone while the run reaches today (the period is open again). */
+    function editDay(days, k, today, m) {
+        const out = {}; Object.keys(days || {}).forEach(x => { out[x] = Object.assign({}, days[x]); });
+        if (!validK(k) || !validK(today) || k > today) return out;
+        if (m && openPeriod(m, out, today)) for (let j = m.last; j <= today; j = addK(j, 1)) if (!isP(out[j])) out[j] = Object.assign({}, out[j] || {}, { p: 'light' });
+        const d = Object.assign({}, out[k] || {});
+        if (isP(d)) delete d.p; else { d.p = 'med'; delete d.pe; }
+        if (Object.keys(d).length) out[k] = d; else delete out[k];
+        const st = startsOf(out).filter(x => x <= today), last = st[st.length - 1];
+        if (last && daysBetween(last, today) <= 14) {
+            /* the run of this period as index.html runLen walks it: one unmarked day in between does not end it */
+            let L = last, gap = 0;
+            for (let j = addK(last, 1); j <= today; j = addK(j, 1)) { if (isP(out[j])) { L = j; gap = 0; } else if (++gap > 1) break; }
+            const e = addK(L, 1);
+            for (let j = last; j <= today; j = addK(j, 1)) if (out[j] && out[j].pe) { const x = Object.assign({}, out[j]); delete x.pe; if (Object.keys(x).length) out[j] = x; else delete out[j]; }
+            if (e <= today) out[e] = Object.assign({}, out[e] || {}, { pe: 1 });
+        }
+        return out;
+    }
+    /* a month for the calendar: { y, mo (0-11), lead (empty cells before day 1, Monday first), keys: ['YYYY-MM-DD', ...] } */
+    function monthGrid(y, mo) {
+        const first = new Date(Date.UTC(y, mo, 1)), n = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate(), keys = [];
+        for (let d = 1; d <= n; d++) keys.push(first.getUTCFullYear() + '-' + pad(first.getUTCMonth() + 1) + '-' + pad(d));
+        return { y: first.getUTCFullYear(), mo: first.getUTCMonth(), lead: (first.getUTCDay() + 6) % 7, keys };
     }
     const inPeriod = (m, days, today) => phaseOf(m, days, today) === 'period';
     /* the ring's four arcs as [phase, fromDay, toDay] (0-based days of a cycle of m.len) */
@@ -189,5 +241,5 @@
         return out;
     }
     const sayFor = feel => SAY[feel] || null;
-    return { PHASES, FROM_MODEL, FEELS, FEEL_ORDER, FOODS, SALTY, WHY, SAY, dayKey, addK, daysBetween, canShow, endedSince, phaseOf, inPeriod, arcs, feelsOn, lead, pick, markEnd, sayFor };
+    return { PHASES, FROM_MODEL, FEELS, FEEL_ORDER, FOODS, SALTY, WHY, SAY, dayKey, addK, daysBetween, canShow, endedSince, phaseOf, inPeriod, MAXP, openPeriod, startsOf, isPeriodDay, editDay, monthGrid, arcs, feelsOn, lead, pick, markEnd, sayFor };
 });

@@ -4360,4 +4360,3 @@ A fresh tester walked every room as a child, an older person and a teenager. Wha
 - **Settings pages, camera sheet:** Look, Privacy and People have 48 px controls and 14 px text; the camera sheet's Upload / Photo / Barcode too.
 
 Left: move names and cue lines in the player are English in German and Spanish; the small microphone inside text fields keeps its 34 px picture (its tap area is 46–48 px); nothing was checked on a real phone or iPad.
-

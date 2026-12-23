@@ -1,212 +1,48 @@
-/* LOWiSPIKE redesign Phase 4, in-place widget wardrobe (redesign-ward.js, 11 Dec 2026): Mockup 2.
-   Same frosted dark navy-to-teal glass as the rest of the redesign; iOS-style widgets in a 2-column grid. */
+/* LOWiSPIKE, the fourth tab (redesign-ward.js): ONE interface, a small menu bar and one room (24 Dec 2026, the owner: "make it an
+   interface ... a little menu bar where you can switch ... An 80-year-old person would know how to use it, and an 8-year-old").
+   The page is the room's dark navy-to-teal glass. On top, under the safe area, the menu bar: a centred pill with the rooms and a round
+   gear (Settings) at the right end. Under it exactly one room, which fills the space down to the tab bar (#rdDock) and scrolls inside
+   itself when it must. No card around a room, no title in a box. Switching is instant: nothing slides.
+   The look: accent #5eead4, text #fff, secondary rgba(255,255,255,.74), targets 48 px, focus ring 2 px #5eead4. */
 #rdWard3{position:fixed;inset:0;z-index:58;display:none;flex-direction:column;color:#fff;background:linear-gradient(180deg,rgba(6,14,28,.82),rgba(8,40,48,.78));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);font-family:inherit}
-#rdWard3.on{display:flex;animation:w3Down .34s cubic-bezier(.2,.8,.2,1)}
-@keyframes w3Down{from{transform:translateY(-100%);opacity:.4}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){#rdWard3.on{animation:none}}
-/* 12 Dec 2026: the top row is its own row, so the round Back (or ×) never sits on the Settings card */
-#rdWard3 .w3-top{position:relative;height:calc(env(safe-area-inset-top,0px) + 60px);flex:none}
-#rdWard3 .w3-grab{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(255,255,255,.35)}
-#rdWard3 .w3-close{position:absolute;left:10px;top:calc(env(safe-area-inset-top,0px) + 10px);width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;line-height:40px;cursor:pointer}
-#rdWard3 .w3-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 28px;width:100%;max-width:600px;margin:0 auto;box-sizing:border-box}
-#rdWard3 .w3-grip{flex:none;height:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;justify-content:center;align-items:flex-start;cursor:pointer}
-#rdWard3 .w3-grip::before{content:"";width:120px;height:5px;margin-top:8px;border-radius:3px;background:rgba(255,255,255,.3)}
+#rdWard3.on{display:flex}
 #rdWard3 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-/* Settings on top */
-#rdWard3 .w3-set{margin:0 0 16px}
-#rdWard3 .w3-setmain{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.09);text-align:left;font-size:16px;cursor:pointer}
-#rdWard3 .w3-setmain b{flex:1;font-weight:700}
-#rdWard3 .w3-setmain i{font-style:normal;opacity:.6;font-size:20px}
-#rdWard3 .w3-setrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-#rdWard3 .w3-setrow::-webkit-scrollbar{display:none}
-#rdWard3 .w3-setrow .w3-b{flex:1 1 auto;font-size:13px;white-space:nowrap}
-/* widgets */
-#rdWard3 .w3-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#rdWard3 .w3{min-width:0;padding:14px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);box-shadow:0 8px 24px rgba(0,0,0,.18);transition:background .2s}
-#rdWard3 .w3.wide,#rdWard3 .w3.w3-open,#rdWard3 .w3.w3-solo,#rdWard3 .w3.w3-line{grid-column:1/-1}
-#rdWard3 .w3.w3-open{background:rgba(255,255,255,.12)}
-#rdWard3 .w3 header{display:flex;align-items:center;gap:7px;margin:-2px 0 8px;cursor:pointer;min-height:24px}
-#rdWard3 .w3 header b{flex:1;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rdWard3 .w3-i{font-size:16px}
-#rdWard3 .w3-chev{font-style:normal;opacity:.55;font-size:14px}
-#rdWard3 .w3-big{margin:0 0 6px;font-size:28px;font-weight:800;line-height:1.05}
-#rdWard3 .w3-big small{font-size:12px;font-weight:500;opacity:.7}
-#rdWard3 .w3-mute{margin:6px 0 0;font-size:12px;opacity:.65}
-#rdWard3 .w3-note{margin:8px 0 0;font-size:12.5px;color:#8ff0d6}
-#rdWard3 .w3-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
-#rdWard3 .w3-b{min-height:36px;padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);font-size:13.5px;font-weight:600;cursor:pointer}
-#rdWard3 .w3-b.pri{background:#fff;border-color:transparent;color:#0b1a2a;border-radius:999px}
-#rdWard3 .w3-b.on{background:rgba(43,212,176,.28);border-color:#2bd4b0}
-#rdWard3 .w3-b:disabled{opacity:.5}
-#rdWard3 .w3-chips .w3-b{flex:1 1 auto}
-/* feelings */
-#rdWard3 .w3-moods{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
-#rdWard3 .w3-mood{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:1px solid transparent;border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer}
-#rdWard3 .w3-mood span{font-size:24px;line-height:1.1}
-#rdWard3 .w3-mood small{font-size:10px;opacity:.75;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rdWard3 .w3-mood.on{border-color:#2bd4b0;background:rgba(43,212,176,.22)}
-#rdWard3 .w3-mood:disabled:not(.on){opacity:.4}
-/* water */
-#rdWard3 .w3-dots{display:flex;gap:4px}
-#rdWard3 .w3-dots i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
-#rdWard3 .w3-dots i.on{background:#45c6ff}
-#rdWard3 .w3-dots i.half{background:linear-gradient(90deg,#45c6ff 50%,rgba(255,255,255,.14) 50%)}
-/* fasting ring */
-#rdWard3 .w3-ring{--p:0;width:92px;height:92px;margin:2px auto 0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(closest-side,rgba(8,24,36,.95) 78%,transparent 80% 100%),conic-gradient(#2bd4b0 calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
-#rdWard3 .w3-ring b{font-size:19px}
-#rdWard3 .w3-ring small{font-size:10.5px;opacity:.7}
-#rdWard3 [data-w3="fast"] .w3-row{justify-content:center}
-/* sleep */
-#rdWard3 .w3-step{justify-content:space-between;flex-wrap:nowrap}
-#rdWard3 .w3-step .w3-b{min-width:36px;padding:7px 0;flex:none;width:36px}
-#rdWard3 .w3-step b{font-size:15px}
-#rdWard3 .w3-bars{display:flex;gap:5px;align-items:flex-end;height:54px;margin-top:10px}
-#rdWard3 .w3-bars i{flex:1;height:var(--h);min-height:3px;border-radius:4px;background:linear-gradient(180deg,#9b8cff,#5b6cff)}
-/* shopping */
-#rdWard3 .w3-list{list-style:none;margin:0;padding:0}
-#rdWard3 .w3-list li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px}
-#rdWard3 .w3-list li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rdWard3 .w3-chk{width:22px;height:22px;flex:none;border-radius:7px;border:2px solid rgba(255,255,255,.45);background:transparent;cursor:pointer}
-#rdWard3 .w3-chk:active{background:#2bd4b0}
-#rdWard3 .w3-x{width:28px;height:28px;flex:none;border:0;border-radius:50%;background:transparent;opacity:.55;font-size:18px;cursor:pointer}
-#rdWard3 .w3-add{display:flex;gap:6px;margin-top:8px}
-#rdWard3 .w3-add input{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.2);color:#fff;font-size:16px}
-#rdWard3 .w3-add .w3-b{width:42px;font-size:20px;padding:0}
-/* cookbook */
-#rdWard3 .w3-recs{list-style:none;margin:6px 0 0;padding:0}
-#rdWard3 .w3-recs>li>button{width:100%;text-align:left;padding:9px 10px;margin-top:5px;border:0;border-radius:12px;background:rgba(255,255,255,.07);font-size:14px;cursor:pointer}
-#rdWard3 .w3-rec{padding:8px 10px 4px;font-size:13px;line-height:1.45}
-#rdWard3 .w3-rec ul,#rdWard3 .w3-rec ol{margin:4px 0 8px;padding-left:20px}
-/* library */
-#rdWard3 .w3-lib{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-#rdWard3 .w3-lib::-webkit-scrollbar{display:none}
-#rdWard3 .w3-vid{position:relative;flex:none;width:96px;height:150px;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;background:rgba(0,0,0,.3);padding:0;cursor:pointer}
-#rdWard3 .w3-vid img{width:100%;height:100%;object-fit:cover;display:block}
-#rdWard3 .w3-vid>span{display:flex;height:100%;align-items:center;justify-content:center;font-size:24px}
-#rdWard3 .w3-vid small{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-size:10.5px;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.75))}
-#rdWard3 .w3-vid.on{border-color:#2bd4b0}
-#rdWard3 .w3-player{position:relative;margin-bottom:8px;border-radius:16px;overflow:hidden;background:#000}
-#rdWard3 .w3-player video{display:block;width:100%;max-height:56vh;background:#000}
-#rdWard3 .w3-vx{position:absolute;top:8px;right:8px;width:32px;min-height:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.55)}
-/* kitchen */
-#rdWard3 .w3-fr{display:flex;flex-wrap:wrap;gap:5px}
-#rdWard3 .w3-fr span{padding:3px 7px;border-radius:10px;background:rgba(255,255,255,.08);font-size:13px}
-#rdWard3 .w3-old{display:block;margin:16px auto 0;padding:8px 14px;border:0;background:transparent;color:rgba(255,255,255,.55);font-size:12.5px;text-decoration:underline;cursor:pointer}
-html.rd-wardon #rdPull{pointer-events:none}
-
-/* 12 Dec 2026 calmer widgets: one number + one action collapsed; the rest opens in place; Library and Creator are one line */
-#rdWard3 .w3 header{margin:-2px 0 6px}
-#rdWard3 .w3-line{padding:10px 14px}
-#rdWard3 .w3-line header{margin:0}
-#rdWard3 .w3-sum{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-#rdWard3 .w3-sum .w3-big{margin:0;white-space:nowrap}
-#rdWard3 .w3-sum .w3-b{flex:none}
-#rdWard3 .w3-sum .w3-mute{margin:0}
-#rdWard3 .w3-more{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
-#rdWard3 .w3-more>.w3-row:first-child{margin-top:0}
-#rdWard3 .w3-cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-#rdWard3 .w3-cats .w3-b{min-height:32px;padding:5px 11px;font-size:12.5px}
-#rdWard3 .w3-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}
-#rdWard3 .w3-tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 2px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(255,255,255,.06);cursor:pointer;min-width:0}
-#rdWard3 .w3-tile span{font-size:22px;line-height:1.1}
-#rdWard3 .w3-tile small{font-size:10.5px;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#rdWard3 .w3-open .w3-sum [data-w3a="exp"]{display:none}
-@media (max-width:360px){#rdWard3 .w3-body{padding:4px 12px 24px}#rdWard3 .w3-grid{gap:10px}#rdWard3 .w3{padding:12px 11px}#rdWard3 .w3 header{gap:5px}#rdWard3 .w3 header b{font-size:13px}#rdWard3 .w3-i{font-size:14px}#rdWard3 .w3-chev{display:none}#rdWard3 .w3-line .w3-chev,#rdWard3 .w3-open .w3-chev{display:inline}}
-
-/* ===== 13 Dec 2026 mockup 1 look (Emmanuel: "the widget room still looks bad ... nothing like the images"): Misty's world shows
-   through as the wallpaper, every widget is frosted teal glass with a glowing edge, white line text, big light numbers. ===== */
-html:not([data-tb-keep]) #rdWard3{background:linear-gradient(180deg,rgba(3,14,26,.42),rgba(4,26,34,.5));-webkit-backdrop-filter:blur(22px) saturate(1.35);backdrop-filter:blur(22px) saturate(1.35)}
-html:not([data-tb-keep]) #rdWard3 .w3{background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid var(--rd-glass-line,rgba(94,234,212,.38));border-radius:26px;box-shadow:0 0 22px rgba(45,212,191,.22),0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.16)}
-html:not([data-tb-keep]) #rdWard3 .w3.w3-open{background:linear-gradient(160deg,rgba(34,110,118,.48),rgba(12,46,58,.56))}
-html:not([data-tb-keep]) #rdWard3 .w3-set .w3-setmain{background:rgba(20,70,80,.4);border-color:var(--rd-glass-line,rgba(94,234,212,.38));box-shadow:0 0 16px rgba(45,212,191,.18),inset 0 1px 0 rgba(255,255,255,.14);border-radius:22px}
-html:not([data-tb-keep]) #rdWard3 .w3-setrow .w3-b{background:rgba(20,70,80,.32);border-color:rgba(94,234,212,.26)}
-html:not([data-tb-keep]) #rdWard3 .w3-b{border-color:rgba(94,234,212,.3);background:rgba(255,255,255,.08);border-radius:999px}
-html:not([data-tb-keep]) #rdWard3 .w3-b.pri{background:linear-gradient(180deg,#5eead4,#22b8a6);color:#04222a;box-shadow:0 0 14px rgba(94,234,212,.45)}
-html:not([data-tb-keep]) #rdWard3 .w3-b.on{background:rgba(94,234,212,.24);border-color:#5eead4;color:#e9fffb}
-html:not([data-tb-keep]) #rdWard3 .w3-b.w3-mini{min-height:30px;width:30px;padding:0;font-size:15px;margin-left:auto;opacity:.85}
-html:not([data-tb-keep]) #rdWard3 .w3-b.w3-stop{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);width:100%}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ph{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;min-height:26px}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ph b{flex:1;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html:not([data-tb-keep]) #rdWard3 .w3-big{font-weight:700;letter-spacing:-.02em;text-shadow:0 0 18px rgba(94,234,212,.35)}
-html:not([data-tb-keep]) #rdWard3 .w3-row.w3-3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-html:not([data-tb-keep]) #rdWard3 .w3-row.w3-1{display:block}html:not([data-tb-keep]) #rdWard3 .w3-row.w3-1 .w3-b{width:100%}
-html:not([data-tb-keep]) #rdWard3 .w3-row.w3-goals{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-html:not([data-tb-keep]) #rdWard3 .w3-row.w3-goals .w3-b{padding:4px 0;min-height:30px;font-size:12.5px}
-html:not([data-tb-keep]) #rdWard3 .w3-3 .w3-b{padding:7px 0}
-/* feelings: five faces and Misty */
-html:not([data-tb-keep]) #rdWard3 .w3-feelrow{display:flex;align-items:center;gap:8px}
-html:not([data-tb-keep]) #rdWard3 .w3-feelrow .w3-moods{flex:1;grid-template-columns:repeat(5,1fr);gap:6px}
-html:not([data-tb-keep]) #rdWard3 .w3-mood{background:rgba(255,255,255,.07);border:1px solid rgba(94,234,212,.18);border-radius:16px;padding:7px 0 5px}
-html:not([data-tb-keep]) #rdWard3 .w3-mood span{font-size:27px}
-html:not([data-tb-keep]) #rdWard3 .w3-mood.on{background:rgba(94,234,212,.26);border-color:#5eead4;box-shadow:0 0 12px rgba(94,234,212,.4)}
-html:not([data-tb-keep]) #rdWard3 .w3-misty{flex:none;width:56px;height:56px;display:block;filter:drop-shadow(0 0 10px rgba(94,234,212,.55))}
-html:not([data-tb-keep]) #rdWard3 .w3-misty svg,html:not([data-tb-keep]) #rdWard3 svg.w3-misty{width:56px;height:56px}
-html:not([data-tb-keep]) #rdWard3 .w3-mblob{border-radius:50% 50% 44% 44%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.9),rgba(94,234,212,.55) 45%,rgba(34,120,140,.3) 75%)}
-/* water: a glass that fills up */
-html:not([data-tb-keep]) #rdWard3 .w3-wtop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-html:not([data-tb-keep]) #rdWard3 .w3-wtop .w3-big{margin:0;font-size:32px}
-html:not([data-tb-keep]) #rdWard3 .w3-wtop .w3-big small{font-size:16px;opacity:.7}
-html:not([data-tb-keep]) #rdWard3 .w3-glass{--w:0%;position:relative;flex:none;width:38px;height:50px;border:2px solid rgba(255,255,255,.75);border-top-width:1px;border-radius:4px 4px 12px 12px;overflow:hidden;clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);background:rgba(255,255,255,.06)}
-html:not([data-tb-keep]) #rdWard3 .w3-glass i{position:absolute;left:0;right:0;bottom:0;height:var(--w);background:linear-gradient(180deg,#7dd3fc,#38bdf8);box-shadow:0 0 12px rgba(56,189,248,.6);transition:height .4s}
-/* fasting ring */
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring{width:104px;height:104px;margin:0 auto 10px;background:radial-gradient(closest-side,rgba(8,34,44,.9) 80%,transparent 82% 100%),conic-gradient(#5eead4 calc(var(--p)*1%),rgba(255,255,255,.14) 0);box-shadow:0 0 18px rgba(94,234,212,.3)}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring b{font-size:17px;white-space:nowrap}
-/* move: Misty, timer, progress, play */
-html:not([data-tb-keep]) #rdWard3 .w3-mvtop{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-html:not([data-tb-keep]) #rdWard3 .w3-mvt{flex:1;min-width:0}
-html:not([data-tb-keep]) #rdWard3 .w3-mvt .w3-big{margin:0 0 6px;font-size:34px;font-variant-numeric:tabular-nums}
-html:not([data-tb-keep]) #rdWard3 .w3-prog{height:6px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
-html:not([data-tb-keep]) #rdWard3 .w3-prog i{display:block;width:0;height:100%;background:#5eead4}
-html:not([data-tb-keep]) #rdWard3 .w3-play{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#5eead4,#22b8a6);color:#04222a;font-size:20px;cursor:pointer;box-shadow:0 0 16px rgba(94,234,212,.5)}
-html:not([data-tb-keep]) #rdWard3 .w3-streak{font-size:14px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,140,60,.18);border:1px solid rgba(255,160,90,.4)}
-html:not([data-tb-keep]) #rdWard3 .w3-chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-html:not([data-tb-keep]) #rdWard3 .w3-chips .w3-b{padding:7px 2px;font-size:12.5px;white-space:nowrap}
-/* sleep */
-html:not([data-tb-keep]) #rdWard3 .w3-sltop .w3-big{margin:0 0 4px;font-size:30px}
-html:not([data-tb-keep]) #rdWard3 .w3-sltop .w3-big small{font-size:14px;font-weight:500;opacity:.75}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars{height:70px;gap:8px;margin:8px 0 10px}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars span{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%;gap:4px}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars i{flex:none;display:block;height:var(--h);min-height:3px;border-radius:5px;background:linear-gradient(180deg,#a5b4fc,#5eead4);box-shadow:0 0 8px rgba(165,180,252,.35)}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-bars small{font-size:10.5px;text-align:center;opacity:.7}
-html:not([data-tb-keep]) #rdWard3 .w3-hours{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-html:not([data-tb-keep]) #rdWard3 .w3-hours .w3-b{padding:7px 0}
-/* shopping */
-html:not([data-tb-keep]) #rdWard3 .w3-cnt{font-size:12px;font-weight:700;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:11px;background:rgba(94,234,212,.24)}
-html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-list li{border-bottom-color:rgba(94,234,212,.12);font-size:15px}
-html:not([data-tb-keep]) #rdWard3 .w3-em{flex:none !important;font-size:18px}
-html:not([data-tb-keep]) #rdWard3 .w3-chk{border-color:rgba(94,234,212,.6);border-radius:50%}
-html:not([data-tb-keep]) #rdWard3 .w3-additem{display:block;width:100%;margin-top:8px;padding:10px;border:1px dashed rgba(94,234,212,.4);border-radius:14px;background:transparent;color:#bff7ee;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
-@media (max-width:360px){html:not([data-tb-keep]) #rdWard3 .w3-mood span{font-size:22px}html:not([data-tb-keep]) #rdWard3 .w3-misty,html:not([data-tb-keep]) #rdWard3 .w3-misty svg{width:44px;height:44px}html:not([data-tb-keep]) #rdWard3 .w3-chips{grid-template-columns:repeat(2,1fr)}html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring{width:92px;height:92px}html:not([data-tb-keep]) #rdWard3 .w3-pane .w3-ring b{font-size:15px}}
-/* ===== end mockup 1 look ===== */
-/* 13 Dec 2026: the widget room is a tab; the tab row is the way out, so the top row only keeps the grab line */
-html.rd-p1 #rdWard3 .w3-close{display:none}
-html.rd-p1 #rdWard3 .w3-top{height:calc(env(safe-area-inset-top,0px) + 24px)}
-
-/* 13 Dec 2026 iPad (Emmanuel films on his iPad): wide screens get a four-column widget board like iPadOS, so more fits on one
-   screen; a short card spreads its content so the row looks even (buttons at the bottom) */
-html:not([data-tb-keep]) #rdWard3 .w3-pane{display:flex;flex-direction:column}
-html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-additem{margin-top:auto}
+/* the menu bar: [space] [pill] [gear]. The two outer columns share what is left, so the pill sits in the middle; on a narrow phone
+   the gear keeps its 48 px and the pill takes the rest */
+#rdWard3 .w3-bar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(48px,1fr);align-items:center;column-gap:8px;box-sizing:border-box;width:100%;padding:8px 12px 6px}
+#rdWard3 .w3-tabs{display:flex;gap:2px;min-width:0;padding:3px;border-radius:28px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#rdWard3 .w3-tabs::-webkit-scrollbar{display:none}
+#rdWard3 .w3-tab{flex:1 0 auto;box-sizing:border-box;min-width:48px;height:48px;padding:0 16px;border:0;border-radius:24px;background:none;color:rgba(255,255,255,.74);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+#rdWard3 .w3-tab.on{background:rgba(94,234,212,.26);box-shadow:inset 0 0 0 1.5px #5eead4;color:#fff;font-weight:700}
+#rdWard3 .w3-gear{justify-self:end;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.74);cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+#rdWard3 .w3-gear.on{background:rgba(94,234,212,.26);border-color:#5eead4;box-shadow:inset 0 0 0 .5px #5eead4;color:#fff}
+#rdWard3 .w3-gear svg{display:block}
+#rdWard3 .w3-tab:focus-visible,#rdWard3 .w3-gear:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+#rdWard3 .w3-tab:active,#rdWard3 .w3-gear:active{background:rgba(94,234,212,.18)}
+@media (max-width:430px){#rdWard3 .w3-tab{padding:0 10px;font-size:15px}}
+/* the smallest phones (320 px) and the longest words (German: Heute, Küche, Training, Zyklus) still fit without scrolling */
+@media (max-width:360px){#rdWard3 .w3-bar{padding:8px 8px 6px;column-gap:6px}#rdWard3 .w3-tabs{padding:2px;gap:0}#rdWard3 .w3-tab{padding:0 6px;font-size:14px}}
+@media (prefers-reduced-motion:reduce){#rdWard3 .w3-tab,#rdWard3 .w3-gear{transition:none}}
+/* the room: .w3-body scrolls, the section in it is the room (at least as tall as the space, at most 960 px wide on an iPad) */
+#rdWard3 .w3-body{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 28px;width:100%;box-sizing:border-box;outline:0}
+#rdWard3 .w3-room{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:960px;min-height:100%;margin:0 auto}
+#rdWard3 .w3-room>.w3-slot:not(.w3-pslot){flex:1 0 auto}
+/* a room that is still being fetched says so in words (never a blank box) */
+#rdWard3 .w3-room>.w3-slot:not(.w3-pslot):empty{display:grid;place-items:center;min-height:160px;background:none}
+#rdWard3 .w3-room>.w3-slot:not(.w3-pslot):empty::before{content:attr(data-wait);font-size:16px;color:rgba(255,255,255,.74)}
+/* buttons a room's own content may still use (the cycle widget until its redesign lands) */
+#rdWard3 .w3-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+#rdWard3 .w3-b{min-height:48px;padding:0 16px;border-radius:24px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);font-size:16px;cursor:pointer}
+#rdWard3 .w3-b.pri{background:#5eead4;color:#06262b;border-color:transparent;font-weight:700}
+#rdWard3 .w3-b.on{background:rgba(94,234,212,.26);border-color:#5eead4}
+#rdWard3 .w3-b:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+#rdWard3 .w3-note{margin:8px 0 0;font-size:14px;color:#5eead4}
 @media (min-width:760px){
-  html:not([data-tb-keep]) #rdWard3 .w3-body{max-width:720px;padding:4px 28px 28px}
+  #rdWard3 .w3-bar{max-width:992px;margin:0 auto;padding:10px 16px 8px}
+  #rdWard3 .w3-tab{padding:0 22px}
 }
-@media (min-width:900px){
-  html:not([data-tb-keep]) #rdWard3 .w3-body{max-width:980px}
-  html:not([data-tb-keep]) #rdWard3 .w3-set{display:flex;gap:10px;align-items:stretch}
-  html:not([data-tb-keep]) #rdWard3 .w3-set .w3-setmain{flex:0 0 34%}
-  html:not([data-tb-keep]) #rdWard3 .w3-set .w3-setrow{flex:1;margin-top:0;flex-wrap:nowrap}
-  html:not([data-tb-keep]) #rdWard3 .w3-grid{grid-template-columns:repeat(4,1fr);gap:14px}
-  html:not([data-tb-keep]) #rdWard3 .w3.w3-solo,html:not([data-tb-keep]) #rdWard3 .w3.w3-open,html:not([data-tb-keep]) #rdWard3 .w3.w3-line{grid-column:span 2}
-  /* Feelings is one row across; then Water, Fasting and Move side by side; Sleep and Shopping; the rest */
-  html:not([data-tb-keep]) #rdWard3 .w3[data-w3="feel"]{grid-column:1/-1}
-  html:not([data-tb-keep]) #rdWard3 .w3[data-w3="feel"] .w3-mood{flex-direction:row;justify-content:center;gap:8px;padding:9px 0}
-  html:not([data-tb-keep]) #rdWard3 .w3[data-w3="feel"] .w3-mood small{font-size:13px}
-}
-/* 13 Dec 2026: on wide screens the Library takes the whole last row (no hole beside it) */
-@media (min-width:900px){html:not([data-tb-keep]) #rdWard3 .w3[data-w3="lib"]{grid-column:1/-1}}
-/* 13 Dec 2026, third pass (Emmanuel: the real rooms in their widgets, one page): the room inside a widget is the app's own screen, laid
-   into the card instead of over the whole screen. Its own top bar (title, Back) steps aside: the widget's title says what it is. */
-#rdWard3 .w3.w3-emb{padding:14px 10px 10px;overflow:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
-#rdWard3 .w3-emb>.w3-ph{padding:0 4px 8px}
+/* the room inside the frame is the app's own screen, laid into the room instead of over the whole screen. Its own top bar (title,
+   Back) steps aside: the lit tab says where you are. */
 #rdWard3 .w3-slot{position:relative;min-width:0}
 #rdWard3 .w3-slot:empty{min-height:120px;border-radius:18px;background:rgba(255,255,255,.05)}
 #rdWard3 .w3-pslot:empty{display:none;min-height:0}
@@ -219,48 +55,9 @@ html:not([data-tb-keep]) #rdWard3 .w3-pane>.w3-row:last-of-type,html:not([data-t
 #rdWard3 .ld-shell[data-w3emb] .ld-col{max-width:none}
 /* the Workout Lab: the gym as it is on the Move screen, without its own Back */
 #rdWard3 #mv-screen[data-w3emb] .mv-head{display:none}
-#rdWard3 #mv-screen[data-w3emb] .gy-card{position:relative!important;inset:auto!important;z-index:auto!important;margin-top:12px;border-radius:20px;overflow:hidden}
 /* a started workout plays in the widget, in the stage (14 Dec 2026: sized and coloured in the stage block at the end of this file) */
-/* the kitchen with the fridge: its own picture, in a window as tall as the screen allows */
-#rdWard3 #kgOv[data-w3emb]{display:flex!important;height:min(760px,calc(100dvh - 150px))!important;overflow:hidden!important;border-radius:20px;
-  background:radial-gradient(90% 50% at 50% 0%,#2a2219 0%,#15120e 55%,#0a0908 100%)!important}
-#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-x{position:absolute!important;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;z-index:2}
-#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin{position:relative}
-/* 13 Dec 2026, later: Mirror mode (mirror-move.js #mmOv) inside the Workout Lab widget: a framed window, not a page over the app */
-#rdWard3 #mmOv[data-w3emb]{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;height:var(--w3-stage-h,min(680px,calc(100dvh - 150px)))!important;max-height:none!important;border-radius:20px;overflow:hidden;margin-bottom:12px;isolation:isolate}
-#rdWard3 #mmOv[data-w3emb] .mm-sheet{padding:14px}
-#rdWard3 #mmOv[data-w3emb] .mm-top{padding-top:10px}
-#rdWard3 #mmOv[data-w3emb] .mm-pill{top:64px}
-#rdWard3 #mmOv[data-w3emb] .mm-card{bottom:12px;width:calc(100% - 20px)}
-#rdWard3 #mmOv[data-w3emb] .mh-rep{top:110px}
-#rdWard3 #mmOv[data-w3emb] .mh-misty{top:114px}
-#rdWard3 #mmOv[data-w3emb] .mm-panel{width:100%!important;max-width:100%!important;box-sizing:border-box;max-height:100%;overflow-y:auto}
-/* 13 Dec 2026, later: a page opened from a widget (the coach, a recipe, a sheet) sits under that widget, in a framed window.
-   translateZ makes the window the frame for the page's own fixed parts (its header, its buttons) */
-#rdWard3 .w3-popwrap{grid-column:1/-1;width:100%;flex:0 0 100%}
-#rdWard3 .w3-popwrap:empty{display:none}
-#rdWard3 [data-w3emb="pop"]{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;z-index:auto!important;width:100%!important;max-width:none!important;height:min(680px,calc(100dvh - 150px))!important;max-height:none!important;
-  border-radius:20px;overflow:auto!important;margin:0 0 12px!important;transform:translateZ(0);animation:none!important;border:1px solid rgba(94,234,212,.32);box-sizing:border-box}
-#rdWard3 #mmOv[data-w3emb]{transform:translateZ(0)}
-
-/* 13 Dec 2026, fourth pass: one small card per room (symbol, name, what it gives you, today's number); a tap opens the room in place */
-html:not([data-tb-keep]) #rdWard3 .w3.w3-tile{padding:0!important}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:12px 16px;border-radius:20px;cursor:pointer;color:#fff;-webkit-tap-highlight-color:transparent}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn:focus-visible{outline:2px solid #6FE2D2;outline-offset:2px}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn:active{transform:scale(.98)}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:22px;background:rgba(111,226,210,.14);font-size:22px}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt b{font-size:17px;font-weight:700;line-height:1.2}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tt small{font-size:13px;color:rgba(255,255,255,.72);line-height:1.25}
-html:not([data-tb-keep]) #rdWard3 .w3-tbtn .w3-tv{flex:none;min-width:44px;height:44px;padding:0 12px;box-sizing:border-box;display:grid;place-items:center;border-radius:22px;background:#1A3D4A;border:1px solid rgba(111,226,210,.3);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
-/* the open room: its own back arrow at the top left, the room under it */
-html:not([data-tb-keep]) #rdWard3 .w3-focused{display:block!important}
-html:not([data-tb-keep]) #rdWard3 .w3-focus .w3-ph{position:sticky;top:0;z-index:5}
-html:not([data-tb-keep]) #rdWard3 .w3-back{all:unset;box-sizing:border-box;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-8px 0 -8px -8px;border-radius:22px;font-size:28px;line-height:1;cursor:pointer;color:#fff;background:rgba(26,61,74,.9);border:1px solid rgba(111,226,210,.3)}
-html:not([data-tb-keep]) #rdWard3 .w3-back:focus-visible{outline:2px solid #6FE2D2;outline-offset:2px}
-html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:1/-1}
-@media (min-width:700px){html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:span 1}}
-@media (min-width:900px){html:not([data-tb-keep]) #rdWard3 .w3-grid>.w3.w3-tile{grid-column:span 2}}
+/* the kitchen with the fridge: its own picture, exactly as tall as the room (--w3-room-h, set by redesign-ward.js measure()) */
+#rdWard3 #kgOv[data-w3emb]{display:flex!important;height:var(--w3-room-h,min(760px,calc(100dvh - 150px)))!important;overflow:hidden!important;border-radius:20px}
 /* 24 Dec 2026 (the rooms redesign): a page of the Workout room (the player, a camera workout, the coach, the done screen) takes the
    WHOLE screen: redesign-ward.js stage() lifts it to <body>, cover() sets html.w3-cover, and the room and the tab bar step away under
    it. The pages are dressed in workout-room.css, coach.css and move-finish.css. */
@@ -276,14 +73,26 @@ html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-x[data-kg="close"]{displ
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet{background-color:#0c2f3a!important;background-image:linear-gradient(180deg,rgba(28,96,104,.45),rgba(7,29,39,.2))!important}
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet>.kg-sh-h{background:#0f3844!important;border-bottom:1px solid rgba(111,226,210,.3)}
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sh-h .kg-close{background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
+/* 24 Dec 2026: the Settings room is the one Settings page (#cmePage, community-me.js) laid into the room: its own header (Back, title)
+   steps aside (.ld-head above), the gear in the bar is lit instead; its note ("Link copied") stays above the tab bar */
+html.rd-p1:not([data-tb-keep]) body #rdWard3 #cmePage#cmePage[data-w3emb],#rdWard3 #cmePage[data-w3emb]{background:none!important}
+html.rd-p1:not([data-tb-keep]) body #rdWard3 #cmePage#cmePage[data-w3emb] .cme-pg-main,#rdWard3 #cmePage[data-w3emb] .cme-pg-main{overflow:visible;padding:0!important;min-height:0}
+#rdWard3 #cmePage[data-w3emb] .cme-in{max-width:none}
+#rdWard3 #cmePage[data-w3emb] .ld-main,#rdWard3 #cmePage[data-w3emb] .ld-col{background:none!important;box-shadow:none!important;border:0!important;max-width:none}
+#rdWard3 #cmePage[data-w3emb] .cme-note{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 96px)}
+/* on an iPad the groups stand two side by side (the width is used), your card and Delete account across */
+@media (min-width:760px){
+  #rdWard3 #cmePage[data-w3emb] .cme-body{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+  #rdWard3 #cmePage[data-w3emb] .cme-body>.cme-me,#rdWard3 #cmePage[data-w3emb] .cme-body>.cme-sec-danger,#rdWard3 #cmePage[data-w3emb] .cme-body>.cme-del,#rdWard3 #cmePage[data-w3emb] .cme-body>.cme-ver{grid-column:1/-1}
+}
 
 /* 15 Dec 2026 (Emmanuel: "in widget, the settings ... it's too up high to the point where nobody can actually get there, to click on
-   it"): since the room became a tab its top row is hidden (norm.css), and with it went the room's only safe-area inset: on an iPhone
-   the Settings card sat at 16 px, under the clock and the Dynamic Island, where a standalone app gets no taps. The room itself now
-   starts below the safe area, so Settings and its chips are in reach and nothing scrolls up under the status bar. With the classic
-   top row (data-tb-keep) that row keeps the inset as before. */
+   it"): the room starts below the safe area, so nothing sits under the clock and the Dynamic Island, where a standalone app gets no
+   taps. 24 Dec 2026: the menu bar is the first thing under that inset, in every mode. */
+#rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)!important}
-/* 19 Dec 2026 (Emmanuel: "let's just highlight kitchen and the workout lab"): the two things of this room, side by side under Settings.
-   Each is a big button (symbol, name, what it is); a tap brings that room to the top of the page. */
-/* a room brought to the top by its button stops below the top edge, not under it */
-#rdWard3 .w3-grid>.w3{scroll-margin-top:8px}
+/* 24 Dec 2026: a classic bottom sheet (#sheetwrap) lives in a layer under this page; while one is open the room steps aside so the
+   sheet is seen (redesign-ward.js sheetSync). Before, Notifications opened from here stayed unseen behind the room. */
+html.w3-sheet #rdWard3{visibility:hidden!important;pointer-events:none!important}
+/* a classic sheet opened from a room (Notifications) is a page of its own: the tab bar does not lie on its last lines */
+html.w3-sheet #rdDock{visibility:hidden!important;pointer-events:none!important}

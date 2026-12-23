@@ -681,7 +681,7 @@
         addFind: ['Type a food…', 'Essen eintippen…', 'Escribe un alimento…'], addOwn: ['Add “{f}”', '„{f}“ hinzufügen', 'Añadir «{f}»'],
         rcOpt: ['Add food from a receipt photo', 'Essen vom Kassenbon-Foto hinzufügen', 'Añadir comida con una foto del ticket'], rcOptS: ['I read the receipt and put the food in your kitchen', 'Ich lese den Kassenbon und räume das Essen in deine Küche', 'Leo el ticket y guardo la comida en tu cocina'],
         nowFridge: ['{f} is in your fridge', '{f} ist in deinem Kühlschrank', '{f} está en tu nevera'], nowCab: ['{f} is in your cupboard', '{f} ist in deinem Schrank', '{f} está en tu armario'],
-        addDone: ['Done', 'Fertig', 'Listo'], savedT: ['{f} is saved', '{f} ist gespeichert', '{f} se guardó'], noFood: ['No food with that name. Tap the button to add it as you typed it.', 'Kein Essen mit diesem Namen. Tipp auf den Knopf, um es so hinzuzufügen.', 'No hay ningún alimento con ese nombre. Toca el botón para añadirlo tal cual.'],
+        addDone: ['Done', 'Fertig', 'Listo'], rcShort: ['Receipt photo', 'Kassenbon-Foto', 'Foto del tique'], addedN: ['{n} at home', '{n} zu Hause', '{n} en casa'], savedT: ['{f} is saved', '{f} ist gespeichert', '{f} se guardó'], noFood: ['No food with that name. Tap the button to add it as you typed it.', 'Kein Essen mit diesem Namen. Tipp auf den Knopf, um es so hinzuzufügen.', 'No hay ningún alimento con ese nombre. Toca el botón para añadirlo tal cual.'],
         leftFridge: ['{n} in your fridge', '{n} in deinem Kühlschrank', '{n} en tu nevera'], leftCab: ['{n} in your cupboard', '{n} in deinem Schrank', '{n} en tu armario'],
         howLeft: ['How many are left', 'Wie viele noch da sind', 'Cuántos quedan'], less: ['One less', 'Eins weniger', 'Uno menos'], more: ['One more', 'Eins mehr', 'Uno más'],
         usedOne: ['Used up: put it on my shopping list', 'Aufgebraucht: auf meine Einkaufsliste', 'Se acabó: a mi lista de la compra'],
@@ -847,6 +847,18 @@
     const nut = (v, u) => v == null || v === '' ? '–' : (Math.round(+v * 10) / 10).toString().replace('.', li() ? ',' : '.') + ' ' + (u || 'g');
 
     /* ---------- sheets ---------- */
+    /* 25 Dec 2026 (tester: "a typed food is lost"): what is typed in the Add food field goes onto its shelf as written. One function for the
+       "+ Add" button, the Enter key and Done with text still in the field. Text that was only used to find a food that was then tapped
+       (data-used) is a search, not a food. */
+    function addLabel(k, n) { const r = rate(k); return catName(k) + (r ? ', ' + t(r) : '') + (n ? ', ' + t('addedN', { n }) : ''); }
+    function addTyped(sh, onlyNew) {
+        const i = sh && sh.querySelector('.kg-addq'), v = String(i ? i.value : '').trim().slice(0, 70); if (!v || (onlyNew && i.dataset.used)) return null;
+        const k = keyOf(v), to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; addTo(to, { k, name: v, n: 1 }); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
+        i.value = ''; i.dispatchEvent(new Event('input'));
+        if (k && CAT[k]) { const el = sh.querySelector('.kg-addf[data-kg-it="' + k + '"]'); if (el) markAdded(el, k); }
+        return { to, name: v };
+    }
+    function markAdded(el, k) { const n = haveN(k), bn = el.querySelector('.kg-n'); if (bn) { const sp = bn.querySelector('span'); if (sp) sp.textContent = n; else bn.textContent = n; bn.hidden = !n; } el.classList.toggle('kg-has', !!n); el.setAttribute('aria-label', addLabel(k, n)); }
     function openSheet(kind, opt) {
         const sh = ov && ov.querySelector('.kg-sheet'); if (!sh) return;
         const keepTop = opt && opt.keepScroll ? sh.scrollTop : 0;
@@ -948,13 +960,20 @@
             /* 24 Dec 2026: adding food by hand. Tap a food and it is in the fridge or the cupboard (where it belongs); the number on it is
                how many you have. A food that is not in the pictures is typed and added as written. The receipt photo is offered first. */
             const words = k => esc([].concat(CAT[k].n, CAT[k].w.split('|')).join(' ').toLowerCase());
-            h = head(t('addT')) + '<button type="button" class="kg-big" data-kg="receipt">' + IC.cam + '<span>' + esc(t('rcOpt')) + '<small>' + esc(t('rcOptS')) + '</small></span></button>' +
-                '<p class="kg-sub" id="kgAddQ">' + esc(t('addPick')) + '</p><input class="kg-find kg-addq" type="search" data-mic maxlength="70" placeholder="' + esc(t('addFind')) + '" aria-label="' + esc(t('addFind')) + '">' +
-                '<button type="button" class="kg-btn kg-wide kg-addown" data-kg="addown" hidden></button><p class="kg-hint kg-addno" hidden>' + esc(t('noFood')) + '</p>' +
+            /* 25 Dec 2026 (tester): the page is three parts: the field on top, the foods scrolling in the space between, the Done bar at
+               the bottom (nothing shows under it). Enter in the field adds what was typed; so does Done while text is still in the field.
+               A food's rating is a small leaf / dash / cross with its legend right here; the filled tick with a number shows only on a
+               food you have (after a tap), so nothing looks chosen before you chose it. On short phones the receipt photo is the small
+               button beside Done, so the foods have the room. */
+            const mark = r => r ? '<i class="kg-dot kg-' + r + '" aria-hidden="true"></i>' : '';
+            h = head(t('addT')) + '<div class="kg-addtop"><button type="button" class="kg-big" data-kg="receipt">' + IC.cam + '<span>' + esc(t('rcOpt')) + '<small>' + esc(t('rcOptS')) + '</small></span></button>' +
+                '<p class="kg-sub" id="kgAddQ">' + esc(t('addPick')) + '</p><form class="kg-addform" data-kg-form="add" novalidate><input class="kg-find kg-addq" type="search" data-mic maxlength="70" enterkeyhint="done" autocomplete="off" placeholder="' + esc(t('addFind')) + '" aria-label="' + esc(t('addFind')) + '"></form>' +
+                '<button type="button" class="kg-btn kg-wide kg-addown" data-kg="addown" hidden></button></div>' +
+                '<div class="kg-addscroll"><p class="kg-legend kg-addleg">' + ['ok', 'mid', 'high'].map(k => '<span>' + mark(k) + esc(t(k === 'ok' ? 'legOk' : k === 'mid' ? 'legMid' : 'legHigh')) + '</span>').join('') + '</p><p class="kg-hint kg-addno" hidden>' + esc(t('noFood')) + '</p>' +
                 AISLES.map(([a, ks]) => { const list = ks.filter(k => CAT[k]).map((k, i) => [k, RORDER[rate(k)] || 0, i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]); if (!list.length) return '';
                     return '<section class="kg-aisle kg-addais"><h3>' + esc(t(a)) + '</h3><div class="kg-addgrid">' + list.map(k => { const n = haveN(k), r = rate(k);
-                        return '<div class="kg-slot" data-q="' + words(k) + '"><button type="button" class="kg-f kg-addf" data-kg-it="' + k + '" data-zone="add" aria-label="' + esc(catName(k) + (r ? ', ' + t(r) : '') + (n ? ', ' + n : '')) + '"><span class="kg-fe">' + art({ k, name: '' }) + '</span><b class="kg-n"' + (n ? '' : ' hidden') + '>' + n + '</b>' + (r ? '<i class="kg-dot kg-' + r + '" aria-hidden="true"></i>' : '') + '<span class="kg-fl">' + esc(catName(k)) + '</span></button></div>'; }).join('') + '</div></section>'; }).join('') +
-                '<div class="kg-addbar"><button type="button" class="kg-btn kg-pri kg-wide" data-kg="shut">' + esc(t('addDone')) + '</button></div>';
+                        return '<div class="kg-slot" data-q="' + words(k) + '"><button type="button" class="kg-f kg-addf' + (n ? ' kg-has' : '') + '" data-kg-it="' + k + '" data-zone="add" aria-label="' + esc(addLabel(k, n)) + '"><span class="kg-fe">' + art({ k, name: '' }) + '</span><b class="kg-n kg-added"' + (n ? '' : ' hidden') + '>' + IC.check + '<span>' + n + '</span></b>' + mark(r) + '<span class="kg-fl">' + esc(catName(k)) + '</span>' + (r ? '<small class="kg-fr kg-fr-' + r + '">' + esc(t(r)) + '</small>' : '') + '</button></div>'; }).join('') + '</div></section>'; }).join('') + '</div>' +
+                '<div class="kg-addbar"><button type="button" class="kg-btn kg-addrc" data-kg="receipt">' + esc(t('rcShort')) + '</button><button type="button" class="kg-btn kg-pri kg-wide" data-kg="adddone">' + esc(t('addDone')) + '</button></div>';
         } else if (kind === 'plate') {
             h = plateHTML();
         }
@@ -965,8 +984,9 @@
         sh.querySelectorAll('[data-rp]').forEach(c => c.addEventListener('input', () => { const [a, b] = c.dataset.rp.split(':').map(Number), v = money(c.value); const it = flow.receipts[a].items[b]; it.total = v; it.price = it.qty ? Math.round(v / it.qty * 100) / 100 : v; const tt = sh.querySelector('[data-kg-rt]'); if (tt) tt.textContent = eur(reviewTotal()); }));
         const pr = sh.querySelector('.kg-price'); if (pr) pr.addEventListener('input', () => { flow.price = money(pr.value); });
         const lf = sh.querySelector('[data-kg-form="list"]'); if (lf) lf.addEventListener('submit', e => { e.preventDefault(); const i = lf.querySelector('input'), v = String(i.value || '').trim().slice(0, 70); if (!v) { i.focus(); return; } addTo('list', { k: '', name: v, n: 1 }); save(); dirty = true; openSheet('list'); toast(t('listAdded', { f: v })); const i2 = ov.querySelector('.kg-lq'); if (i2 && !coarse()) i2.focus(); });
-        const aq = sh.querySelector('.kg-addq'); if (aq) aq.addEventListener('input', () => { const raw = aq.value.trim(), q = raw.toLowerCase(); let shown = 0; sh.querySelectorAll('.kg-slot').forEach(x => { x.hidden = !!q && x.dataset.q.indexOf(q) < 0; if (!x.hidden) shown++; }); sh.querySelectorAll('.kg-addais').forEach(x => { x.hidden = !x.querySelector('.kg-slot:not([hidden])'); });
-            const own = sh.querySelector('.kg-addown'), no = sh.querySelector('.kg-addno'); if (own) { own.hidden = !raw; own.innerHTML = IC.plus + esc(t('addOwn', { f: raw })); } if (no) no.hidden = !raw || shown > 0; });
+        const af = sh.querySelector('[data-kg-form="add"]'); if (af) af.addEventListener('submit', e => { e.preventDefault(); const r = addTyped(sh); if (r) toast(t(r.to === 'cab' ? 'nowCab' : 'nowFridge', { f: r.name })); });
+        const aq = sh.querySelector('.kg-addq'); if (aq) aq.addEventListener('input', () => { const raw = aq.value.trim(), q = raw.toLowerCase(); let shown = 0; delete aq.dataset.used; sh.querySelectorAll('.kg-slot').forEach(x => { x.hidden = !!q && x.dataset.q.indexOf(q) < 0; if (!x.hidden) shown++; }); sh.querySelectorAll('.kg-addais').forEach(x => { x.hidden = !x.querySelector('.kg-slot:not([hidden])'); });
+            const own = sh.querySelector('.kg-addown'), no = sh.querySelector('.kg-addno'); if (own) { own.hidden = !raw; own.innerHTML = IC.plus + esc(t('addOwn', { f: raw })); } if (no) no.hidden = !raw || shown > 0; const sc = sh.querySelector('.kg-addscroll'); if (sc) sc.scrollTop = 0; });
         const an = sh.querySelector('.kg-an'); if (an) an.addEventListener('input', () => { flow.name = an.value; const k = keyOf(an.value), pv = sh.querySelector('.kg-anprev'); if (pv) pv.innerHTML = an.value.trim() ? '<span class="kg-fe">' + art({ k, name: an.value }) + '</span><b>' + esc(k ? catName(k) : '') + '</b>' : ''; });
         try { if (W.LowiMic && W.LowiMic.refresh) W.LowiMic.refresh(); } catch (e) { }
     }
@@ -1455,7 +1475,9 @@
     function shareText(txt) { try { if (navigator.share) navigator.share({ text: txt }).catch(() => { }); else if (navigator.clipboard) { navigator.clipboard.writeText(txt); toast(t('copied')); } } catch (x) { } }
 
     /* ---------- moving food ---------- */
-    function binIt(id, from) { const it = find(from, id); if (!it) return; takeFrom(from, id, 1); addTo('list', Object.assign({}, it, { n: 1, pos: undefined })); save(); buzz(16); toast(t('toList', { f: nameOf(it) })); SFX.play('bin'); }
+    /* 25 Dec 2026 (tester: "Used up" with 3 left took one away and left 2): used up means none is left. The food leaves its shelf
+       entirely and is on the shopping list once; taking one away is the − button on the food's page. */
+    function binIt(id, from) { const it = find(from, id); if (!it) return; takeFrom(from, id, 99); addTo('list', Object.assign({}, it, { n: 1, pos: undefined })); save(); buzz(16); toast(t('toList', { f: nameOf(it) })); SFX.play('bin'); }
     function move(id, from, to, slot) {
         if (to === 'bin') { if (from === 'fridge' || from === 'cab') { binIt(id, from); return true; } if (from === 'bag') { takeFrom('bag', id, 99); save(); return true; } return false; }
         if (to !== 'fridge' && to !== 'cab') return false;
@@ -1516,7 +1538,7 @@
             /* adding by hand: straight onto its shelf, the number on the picture counts up */
             const k = id, to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; if (!CAT[k]) return;
             addTo(to, { k, name: '', n: 1, price: lastPriceK(k) }); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
-            const bn = el.querySelector('.kg-n'); if (bn) { bn.textContent = haveN(k); bn.hidden = false; } el.classList.remove('kg-pop2'); void el.offsetWidth; el.classList.add('kg-pop2');
+            markAdded(el, k); const aq = ov.querySelector('.kg-addq'); if (aq && aq.value.trim()) aq.dataset.used = '1'; el.classList.remove('kg-pop2'); void el.offsetWidth; el.classList.add('kg-pop2');
             toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: catName(k) })); return;
         }
         if (zone === 'market') {
@@ -1557,7 +1579,9 @@
         /* 24 Dec 2026: the receipt page goes back to the page it was opened from (Add food, Spending), one step */
         if (a === 'receipt') { rcFrom = sheet === 'add' ? 'add' : sheet === 'spend' ? 'spend' : ''; openSheet('receipt'); return; }
         if (a === 'add') { flow = null; openSheet('add'); return; }
-        if (a === 'addown') { const i = sh.querySelector('.kg-addq'), v = String(i ? i.value : '').trim().slice(0, 70); if (!v) return; const k = keyOf(v), to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; addTo(to, { k, name: v, n: 1 }); placeAll(); save(); dirty = true; buzz(8); SFX.play('put'); i.value = ''; i.dispatchEvent(new Event('input')); toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: v })); return; }
+        if (a === 'addown') { const r = addTyped(sh); if (r) toast(t(r.to === 'cab' ? 'nowCab' : 'nowFridge', { f: r.name })); return; }
+        /* Done on Add food: text still in the field is a food the person meant to add; it is added and the note says so */
+        if (a === 'adddone') { const r = addTyped(sh, true); flow = null; shut(); if (dirty) { dirty = false; paint(); } if (r) toast(t(r.to === 'cab' ? 'nowCab' : 'nowFridge', { f: r.name })); return; }
         if (a === 'allaway') { placeAll(); for (const it of st.bag.slice()) move(it.id, 'bag', where(it) === 'c' ? 'cab' : 'fridge'); paint(); toast(t('allAwayDone')); return; }
         if (a === 'rcgo') { const ta = ov.querySelector('.kg-ta'), v = ta ? ta.value.trim() : ''; if (v) readReceipts({ text: v }); else if (ta) ta.focus(); return; }
         if (a === 'rcput') { putReceipts(); return; }
@@ -1577,7 +1601,7 @@
         if (a === 'sugok') { const x = find(flow.zone, flow.id); if (x && flow.sug) { x.img = flow.sug.img; x.pname = flow.sug.name; save(); } flow.sug = null; openSheet('item'); return; }
         if (a === 'pickp') { const x = find(flow.zone, flow.id); if (!x || !x.k) return; flow = { mode: 'link', zone: flow.zone, id: flow.id, k: x.k, shop: shopId(x.shop) || st.shop || 'lidl', prods: [], n: 1 }; prodsLoad(flow.shop, flow.k); openSheet('prods'); return; }
         if (a === 'ish') { const x = find(flow.zone, flow.id); if (x) shareProd(x.pname || nameOf(x), [x.shop, x.price ? eur(x.price) : ''].filter(Boolean).join(' · '), x.img); return; }
-        if (a === 'ibin') { const z = flow.zone, i = flow.id; binIt(i, z); paint(); if (find(z, i)) { flow = { zone: z, id: i, sug: null }; openSheet('item'); } else { flow = null; shut(); } return; }
+        if (a === 'ibin') { const z = flow.zone, i = flow.id, x = find(z, i), nm = x ? nameOf(x) : ''; binIt(i, z); flow = null; shut(); dirty = false; paint(); if (nm) toast(t('toList', { f: nm })); return; }
         /* 24 Dec 2026: how many are left, the other shelf, and out of the kitchen without the shopping list */
         if (a === 'iqm' || a === 'iqp') { const x = find(flow.zone, flow.id); if (x) { x.n = Math.max(1, Math.min(99, x.n + (a === 'iqp' ? 1 : -1))); save(); dirty = true; buzz(6); } openSheet('item', { keepScroll: true }); return; }
         if (a === 'imove') { const z = flow.zone, to = z === 'fridge' ? 'cab' : 'fridge', x = find(z, flow.id), nm = x ? nameOf(x) : ''; if (x && move(flow.id, z, to)) { flow = null; shut(); paint(); toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: nm })); } return; }

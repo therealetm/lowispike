@@ -27,7 +27,8 @@
         /* 24 Dec 2026, the rooms redesign (Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the card says
            what it is (one photo a week), what you get (the food lands in your kitchen) and its two buttons say what they do */
         cardT: ['Your weekly shopping photo', 'Dein Einkaufsfoto der Woche', 'Tu foto de la compra de la semana'],
-        cardP: ['One photo of what you bought this week, and I put the food in your kitchen. That keeps it a safe place.', 'Ein Foto von deinem Einkauf dieser Woche, und ich räume das Essen in deine Küche. Das macht sie zu einem sicheren Ort.', 'Una foto de lo que compraste esta semana y guardo la comida en tu cocina. Así sigue siendo un lugar seguro.'],
+        /* 25 Dec 2026 (tester: "That keeps it a safe place." is not understandable): the benefit in plain words */
+        cardP: ['One photo of what you bought this week, and I put the food in your kitchen. Then you always see what you have at home.', 'Ein Foto von deinem Einkauf dieser Woche, und ich räume das Essen in deine Küche. So siehst du immer, was du zu Hause hast.', 'Una foto de lo que compraste esta semana y guardo la comida en tu cocina. Así siempre ves lo que tienes en casa.'],
         now: ['Take the photo', 'Foto machen', 'Hacer la foto'], later: ['Not today', 'Heute nicht', 'Hoy no'],
         rowCheck: ['Weekly shopping photo', 'Einkaufsfoto der Woche', 'Foto de la compra semanal'], rowNow: ['Take it now', 'Jetzt machen', 'Hacerla ahora'], rowDone: ['Done for this week', 'Für diese Woche erledigt', 'Hecha esta semana'],
         essRow: ['Foods to keep at home', 'Das sollte immer da sein', 'Lo que conviene tener en casa'], essVal: ['{a} of {b} are there', '{a} von {b} sind da', 'hay {a} de {b}'],
@@ -71,11 +72,11 @@
         addAll: ['Put the {n} missing on my shopping list', 'Die {n} fehlenden auf meine Einkaufsliste', 'Poner los {n} que faltan en mi lista'], addOne: ['Put the missing one on my shopping list', 'Das fehlende auf meine Einkaufsliste', 'Poner el que falta en mi lista'],
         okWord: ['Got it', 'Alles klar', 'Entendido'],
         added: ['{n} on your shopping list', '{n} auf deiner Einkaufsliste', '{n} en tu lista de la compra'],
-        allThere: ['Everything is there. Your kitchen is a safe place.', 'Alles da. Deine Küche ist ein sicherer Ort.', 'Está todo. Tu cocina es un lugar seguro.'],
+        allThere: ['Everything is there. You have all you need at home.', 'Alles da. Du hast alles zu Hause, was du brauchst.', 'Está todo. Tienes en casa todo lo que necesitas.'],
         allListed: ['What is missing is on your shopping list.', 'Was fehlt, steht auf deiner Einkaufsliste.', 'Lo que falta está en tu lista de la compra.'],
         esCheck: ['Show this week’s shopping', 'Einkauf der Woche zeigen', 'Enseñar la compra de la semana'],
         esStreak: ['{n} weeks checked in a row', '{n} Wochen in Folge gecheckt', '{n} semanas seguidas revisadas'], esStreak1: ['1 week checked', '1 Woche gecheckt', '1 semana revisada'],
-        esFoot: ['Photograph what comes home each week, and your kitchen stays a safe place.', 'Fotografier jede Woche, was nach Hause kommt, dann bleibt deine Küche ein sicherer Ort.', 'Fotografía cada semana lo que entra en casa y tu cocina seguirá siendo un lugar seguro.'],
+        esFoot: ['Photograph what comes home each week, and you always see what you have at home.', 'Fotografier jede Woche, was nach Hause kommt, dann siehst du immer, was du zu Hause hast.', 'Fotografía cada semana lo que entra en casa y siempre verás lo que tienes en casa.'],
         g_protein: ['Protein', 'Eiweiß', 'Proteína'], g_veg: ['Vegetables', 'Gemüse', 'Verduras'], g_fruit: ['Fruit', 'Obst', 'Fruta'], g_fibre: ['Fibre', 'Ballaststoffe', 'Fibra'], g_fats: ['Healthy fats', 'Gesunde Fette', 'Grasas saludables'], g_basics: ['Basics', 'Basics', 'Básicos'],
         /* the one easy action a daily reminder may use, in the companion's voice */
         remind: ['Shall we look at this week’s shopping together? One picture is enough.', 'Schauen wir uns deinen Einkauf der Woche zusammen an? Ein Foto reicht.', '¿Miramos juntos la compra de esta semana? Con una foto basta.']

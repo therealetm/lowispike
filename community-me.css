@@ -210,3 +210,42 @@ html:root .cme-pg .cme-langs button { min-width: 0; height: 48px; padding: 0 4px
 html:root .cme-pg .cme-langs button.on { background: rgba(94,234,212,.26); border-color: #5eead4; color: #fff; font-weight: 700; }
 html:root .cme-pg .cme-note { color: #fff; background: rgba(10,40,52,.96); border-color: rgba(94,234,212,.5); }
 @media (max-width: 340px) { html:root .cme-pg .cme-langs { gap: 6px; } html:root .cme-pg .cme-langs button { font-size: 15px; } }
+
+/* 24 Dec 2026, the pages the Settings rows open, in the rooms look (the owner: "Don't make me have to go into the widget room to notice
+   that there's even a tiny thing that is from the old design"): one accent (#5eead4), headings in sentence case, small lines at 14 px and
+   never dimmer than 74 % white, controls 48 px tall. Looks only: no markup, no behaviour, nothing stored changes. These pages load
+   their own styles later, hence the long selectors and !important. */
+html:root body .cm-ov .cm-done { min-height: 52px !important; border-radius: 26px !important; background: #5eead4 !important; color: #06262b !important; font-weight: 700 !important; }
+html:root body .cm-ov small { font-size: 14px !important; }
+html:root body #sheetwrap .n1-sheet .n1-opt { min-height: 48px !important; }
+html:root body #sheetwrap .n1-sheet .n1-opt.on, html:root[data-ui=light] body #sheetwrap .n1-sheet .n1-opt.on { background: rgba(94,234,212,.26) !important; border-color: #5eead4 !important; color: #fff !important; }
+html:root body #sheetwrap .n1-sheet .n1-opt small { font-size: 14px !important; opacity: 1 !important; color: rgba(255,255,255,.74) !important; }
+html:root body #sheetwrap .n1-sheet .small.muted { font-size: 14px !important; color: rgba(255,255,255,.74) !important; opacity: 1 !important; }
+html:root body #sheetwrap .n1-sheet .n1-sel { min-height: 48px !important; }
+html:root body #sheetwrap .n1-sheet input[type="checkbox"] { accent-color: #5eead4; width: 24px; height: 24px; }
+html:root body .wa-panel.wa-sheet.wa-sheet { --kk-on: #5eead4 !important; }
+html:root body .wa-panel.wa-sheet.wa-sheet .wa-strings .ss-hd, html:root body .wa-panel.wa-sheet.wa-sheet .wa-strings .ss-hint { font-size: 14px !important; }
+html:root body .wa-panel.wa-sheet.wa-sheet .wa-strings .ss-reset { min-height: 48px !important; font-size: 14px !important; border-radius: 24px !important; }
+html:root body .wa-panel.wa-sheet.wa-sheet summary { color: #5eead4 !important; min-height: 48px; display: flex; align-items: center; }
+html:root body .fbk-ov.cme-sub .fbk-rec { background: #5eead4 !important; color: #06262b !important; border-radius: 26px !important; }
+html:root body .fbk-ov.cme-sub .fbk-rec small { font-size: 14px !important; opacity: 1 !important; color: #06262b !important; }
+html:root body .fbk-ov.cme-sub .fbk-hint, html:root body .fbk-ov.cme-sub .fbk-lbl, html:root body .fbk-ov.cme-sub .fbk-anon-info, html:root body .fbk-ov.cme-sub .fbk-limits { font-size: 14px !important; }
+html:root body .atm-ov .atm-grouped .atm-sech { font-size: 17px !important; line-height: 22px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none !important; color: #5eead4 !important; }
+html:root body .atm-ov .atm-grouped .atm-quick button.on { background: rgba(94,234,212,.26) !important; color: #fff !important; box-shadow: inset 0 0 0 1.5px #5eead4 !important; }
+html:root body .atm-ov .atm-grouped .atm-quick button.on span { color: #fff !important; }
+html:root body .atm-ov .atm-foot, html:root body .atm-ov .atm-now, html:root body .atm-ov .atm-spdout, html:root body .atm-ov .atm-spdnote, html:root body .atm-ov small { font-size: 14px !important; }
+html:root body .atm-ov .atm-spd { accent-color: #5eead4 !important; height: 48px !important; }
+html:root body .atm-ov [aria-checked="true"] > i, html:root body .atm-ov input:checked + i { background: #5eead4 !important; }
+html:root body #ydOv .yd-sec h3 { font-size: 17px !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 700 !important; color: #5eead4 !important; }
+html:root body #ydOv .yd-hint, html:root body #ydOv .yd-s { font-size: 14px !important; }
+html:root body .ss2-about-ov .ss2-about h3 { font-size: 17px !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 700 !important; color: #5eead4 !important; opacity: 1 !important; }
+html:root body .ss2-about-ov .ss2-about .ss2-ab-v, html:root body .ss2-about-ov .ss2-about .ss2-ab-crash, html:root body .ss2-about-ov .ss2-about ul.ss2-ab-crash li { font-size: 14px !important; opacity: 1 !important; color: rgba(255,255,255,.74) !important; }
+html:root body .ss2-about-ov .ss2-about a, html:root body .ss2-about-ov .ss2-about .lis-link { color: #5eead4 !important; min-height: 48px; display: inline-flex; align-items: center; }
+html:root body .ss2-about-ov .ss2-about button:not(.lis-link) { min-height: 48px !important; border-color: #5eead4 !important; border-radius: 24px !important; }
+html:root body .pd-ov.cme-sub .pd-sub, html:root body .pd-ov.cme-sub .pd-msg { color: rgba(255,255,255,.74) !important; }
+html:root body #ydOv.yd-ov { --yd-acc: #5eead4; --yd-sub: rgba(255,255,255,.74); --yd-rim: rgba(94,234,212,.38); }
+html:root body #sheetwrap .n1-sheet .btn { min-height: 52px !important; border-radius: 26px !important; font-size: 16px !important; }
+html:root body #sheetwrap .n1-sheet .btn.primary { background: #5eead4 !important; background-image: none !important; color: #06262b !important; border-color: transparent !important; box-shadow: none !important; font-weight: 700 !important; }
+/* Privacy: the companion's name under its picture, on one line, not squeezed beside it */
+html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme { flex-direction: column; align-items: center; }
+html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme > div:last-child { width: auto; max-width: 100%; text-align: center; }

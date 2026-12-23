@@ -242,3 +242,5 @@ html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-are
 /* 24 Dec 2026: a classic bottom sheet (#sheetwrap) lives in a layer under this page; while one is open the room steps aside so the
    sheet is seen (redesign-ward.js sheetSync). Before, Notifications opened from here stayed unseen behind the room. */
 html.w3-sheet #rdWard3{visibility:hidden!important;pointer-events:none!important}
+/* a classic sheet opened from a room (Notifications) is a page of its own: the tab bar does not lie on its last lines */
+html.w3-sheet #rdDock{visibility:hidden!important;pointer-events:none!important}

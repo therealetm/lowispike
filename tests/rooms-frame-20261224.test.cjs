@@ -248,3 +248,18 @@ test('a visitor\'s "Get started" pill does not lie on the gear', () => {
     assert.match(R('one-door.css'), /html\.od-visitor #rdWard3 \.w3-bar \{ padding-top: 62px !important; \}/);
     assert.match(R('one-door.css'), /#odPill \{ position: fixed; z-index: 2147482000; top: calc\(env\(safe-area-inset-top, 0px\) \+ 18px\); right: 16px; \}/);
 });
+
+test('the pages the Settings rows open wear the rooms look: one teal accent, sentence-case headings, 14 px small lines, 48 px controls', () => {
+    const b = CMECSS.slice(CMECSS.indexOf('24 Dec 2026, the pages the Settings rows open'));
+    assert.ok(b.length > 500);
+    assert.match(b, /\.cm-ov \.cm-done \{ min-height: 52px !important; border-radius: 26px !important; background: #5eead4 !important; color: #06262b !important;/, 'Calm mode: Done is the one main button');
+    assert.match(b, /#sheetwrap \.n1-sheet \.n1-opt\.on[^{]*\{ background: rgba\(94,234,212,\.26\) !important; border-color: #5eead4 !important; color: #fff !important; \}/, 'Notifications: the chosen answer is lit teal');
+    assert.match(b, /#sheetwrap \.n1-sheet \.n1-opt \{ min-height: 48px !important; \}/);
+    assert.match(b, /#sheetwrap \.n1-sheet \.btn\.primary \{ background: #5eead4 !important;/);
+    assert.match(b, /\.wa-panel\.wa-sheet\.wa-sheet \{ --kk-on: #5eead4 !important; \}/, 'Body sound: its switches');
+    assert.match(b, /\.fbk-ov\.cme-sub \.fbk-rec \{ background: #5eead4 !important; color: #06262b !important;/, 'Feedback: record');
+    for (const s of ['.atm-ov .atm-grouped .atm-sech', '#ydOv .yd-sec h3', '.ss2-about-ov .ss2-about h3']) assert.match(b, new RegExp(s.replace(/[.#]/g, '\\$&') + ' \\{[^}]*text-transform: none !important;[^}]*color: #5eead4 !important;'), s + ': sentence case, teal');
+    assert.ok(!/font-size: 1[0-3](\.\d)?px/.test(b), 'no small line under 14 px');
+    assert.ok(!/#0a84ff|#e9b44c|#caa15a|#e6b85c/i.test(b), 'no blue or gold accent');
+    assert.match(CSS, /html\.w3-sheet #rdDock\{visibility:hidden!important;pointer-events:none!important\}/, 'the tab bar does not lie on a sheet\'s last lines');
+});

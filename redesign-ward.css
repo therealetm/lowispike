@@ -55,172 +55,24 @@
 #rdWard3 .ld-shell[data-w3emb] .ld-col{max-width:none}
 /* the Workout Lab: the gym as it is on the Move screen, without its own Back */
 #rdWard3 #mv-screen[data-w3emb] .mv-head{display:none}
-#rdWard3 #mv-screen[data-w3emb] .gy-card{position:relative!important;inset:auto!important;z-index:auto!important;margin-top:12px;border-radius:20px;overflow:hidden}
 /* a started workout plays in the widget, in the stage (14 Dec 2026: sized and coloured in the stage block at the end of this file) */
 /* the kitchen with the fridge: its own picture, exactly as tall as the room (--w3-room-h, set by redesign-ward.js measure()) */
 #rdWard3 #kgOv[data-w3emb]{display:flex!important;height:var(--w3-room-h,min(760px,calc(100dvh - 150px)))!important;overflow:hidden!important;border-radius:20px}
-#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-x{position:absolute!important;left:10px!important;top:10px!important;right:auto!important;bottom:auto!important;z-index:2}
-#rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin{position:relative}
-/* 13 Dec 2026, later: Mirror mode (mirror-move.js #mmOv) inside the Workout Lab widget: a framed window, not a page over the app */
-#rdWard3 #mmOv[data-w3emb]{position:relative!important;inset:auto!important;z-index:auto!important;display:block!important;width:100%!important;height:var(--w3-stage-h,min(680px,calc(100dvh - 150px)))!important;max-height:none!important;border-radius:20px;overflow:hidden;margin-bottom:12px;isolation:isolate}
-#rdWard3 #mmOv[data-w3emb] .mm-sheet{padding:14px}
-#rdWard3 #mmOv[data-w3emb] .mm-top{padding-top:10px}
-#rdWard3 #mmOv[data-w3emb] .mm-pill{top:64px}
-#rdWard3 #mmOv[data-w3emb] .mm-card{bottom:12px;width:calc(100% - 20px)}
-#rdWard3 #mmOv[data-w3emb] .mh-rep{top:110px}
-#rdWard3 #mmOv[data-w3emb] .mh-misty{top:114px}
-#rdWard3 #mmOv[data-w3emb] .mm-panel{width:100%!important;max-width:100%!important;box-sizing:border-box;max-height:100%;overflow-y:auto}
-#rdWard3 #mmOv[data-w3emb]{transform:translateZ(0)}
-/* the Workout Lab in its widget: no second menu row (My gear, Audiobook, Steps, History) under the machines (Emmanuel: "a menu bar in a
-   widget ... doesn't even make sense") */
-html:not([data-tb-keep]) #rdWard3 [data-w3emb="move"] .gy-shelf,html:not([data-tb-keep]) #rdWard3 [data-w3emb="move"] .gy-drawers{display:none!important}
-/* while a page of the Workout Lab is on its stage, the machines under it step away so the page is all there is (Emmanuel: "I can see
-   the stick man doing the workout with me"). 14 Dec 2026: the player keeps its own full-screen layout inside the stage (the
-   move-player.css / gym-player.css rules have #rdWard3 twins), so the fourth pass's separate figure rules are gone. */
-html:not([data-tb-keep]) #rdWard3 .w3-pslot:not(:empty)~.w3-slot[data-slot="move"]{display:none!important}
+/* 24 Dec 2026 (the rooms redesign): a page of the Workout room (the player, a camera workout, the coach, the done screen) takes the
+   WHOLE screen: redesign-ward.js stage() lifts it to <body>, cover() sets html.w3-cover, and the room and the tab bar step away under
+   it. The pages are dressed in workout-room.css, coach.css and move-finish.css. */
 html.w3-cover #rdWard3{visibility:hidden!important;pointer-events:none!important}
 html.w3-cover #rdDock{visibility:hidden!important;pointer-events:none!important}
 /* the fridge in its widget: the widget's own ‹ is the way out, no second one inside (its deeper ‹ steps stay) */
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-x[data-kg="close"]{display:none!important}
 
-/* ===== 14 Dec 2026: the Workout Lab's stage (Emmanuel: "the mirroring doesn't work ... most of the stuff in the workout lab takes you
-   to a different window, which I specifically said I don't want. Everything happens in the same window, which is the widget").
-   Every page the lab opens (the workout player and its done screen, Mirror mode, the coach's pages, the finish celebration) plays in the
-   stage at the top of the Workout Lab widget (redesign-ward.js STAGE): one window as tall as the screen between the widget's title and
-   the tabs, in the widget room's teal glass (the sleep widget's colours), its own X / Back / Done one step back to the machines. ===== */
-#rdWard3{--w3-stage-h:clamp(340px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 150px),720px)}
-#rdWard3 .w3-pslot{position:relative}
-#rdWard3 .w3[data-w3="move"],#rdWard3 .w3-pslot{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 8px)}
-/* short screens (iPhone SE): the window starts at the top of the screen (redesign-ward.js stage) and the player is tighter, so the whole
-   figure stays in view above the controls */
-@media (max-height:700px){
-  #rdWard3{--w3-stage-h:clamp(340px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 96px),720px)}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb]>.mp-wrap{padding:8px 10px 10px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-wrap>.mv-next{display:none!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-info{padding:6px 12px!important;margin-top:4px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-info .mv-move{font-size:18px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-info .mv-big{font-size:34px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] #mv-cue{font-size:14px!important;-webkit-line-clamp:1}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-stage>.mv-safe{font-size:12px!important;padding:3px 4px 3px 10px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-stage>.mp-zone{font-size:12px!important;padding:3px 10px!important;margin-top:2px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-ctrl{margin-top:6px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-ctrl .mv-icon{width:48px!important;height:48px!important;min-width:48px!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-ctrl .mv-play{width:60px!important;height:60px!important;min-width:60px!important}
-}
-/* the smallest phones (320 x 568): the window reaches down to the tabs, the move's one-line hint steps aside (the coach says it) */
-@media (max-height:600px){
-  #rdWard3{--w3-stage-h:clamp(340px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 86px),720px)}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] #mv-cue{display:none!important}
-  html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-stage>.mv-safe{font-size:11.5px!important;line-height:1.25!important}
-}
-/* the workout player: its own layout (move-player.css / gym-player.css #rdWard3 twins) in a window, no safe-area padding inside it */
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb]{--mp-a:#9ff5e8;--mp-b:#5eead4;--mp-ink:#fff;--mp-soft:rgba(255,255,255,.8);--mp-rim:rgba(111,226,210,.3);
-  --mp-glass:linear-gradient(160deg,rgba(28,96,104,.5),rgba(10,40,52,.62));--mp-glass-strong:linear-gradient(180deg,#15434f,#0b2a36);--mp-glass-sh:inset 0 1px 0 rgba(255,255,255,.1),0 0 12px rgba(45,212,191,.12);--mp-blur:none;
-  display:flex!important;flex-direction:column!important;height:var(--w3-stage-h)!important;min-height:0!important;margin:0 0 12px!important;box-sizing:border-box;
-  border:1px solid rgba(111,226,210,.3)!important;border-radius:20px!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;opacity:1!important;color:#fff;
-  background:radial-gradient(120% 55% at 50% 0%,rgba(45,212,191,.18),transparent 70%),linear-gradient(180deg,#0f3844,#071d27)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb]:not(.on){display:none!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb]>.mp-wrap{height:100%!important;max-width:none!important;padding:10px 12px 12px!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb]>.mv-done{padding:16px 14px 18px!important;max-width:none!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-stage{background:radial-gradient(80% 70% at 50% 40%,rgba(111,226,210,.08),transparent 70%)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-segs{background:rgba(4,22,30,.7)!important;border-color:rgba(111,226,210,.3)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-segs i b{background:linear-gradient(90deg,#9ff5e8,#22b8a6)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] :is(.mp-top .mv-icon,.mp-ctrl .mv-icon){background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-top .mv-icon.on,html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] :is(.mp-ctrl .mv-play,.mv-play.mv-play,.mv-confirm .btn.primary,.mv-done .btn.primary){
-  background:linear-gradient(180deg,#5eead4,#22b8a6)!important;color:#04222a!important;border:0!important;box-shadow:0 0 16px rgba(94,234,212,.45)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mv-confirm{border-radius:19px}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mv-confirm .btn:not(.primary){background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] :is(.mp-title .tiny,#mv-type,.mv-done .card .h3){color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] #mv-type.mv-t-work{color:#ffb35a!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] :is(.mp-title .h3,.mp-info .mv-move,.mp-zone b,.mv-count){color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] #mv-cue{color:rgba(255,255,255,.86)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mp-wrap>.mv-next{color:rgba(255,255,255,.72)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-player.mp[data-w3emb] .mv-done .mv-badge{background:radial-gradient(circle at 50% 40%,rgba(111,226,210,.3),rgba(10,40,52,.9))!important;border-color:#6FE2D2!important;color:#6FE2D2!important}
-/* Mirror mode: the chooser and the set-up are as tall as they are (the page scrolls); the camera and the run without camera fill the window */
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb]{border:1px solid rgba(111,226,210,.3);box-sizing:border-box;color:#fff!important;
-  background:radial-gradient(120% 55% at 50% 0%,rgba(45,212,191,.18),transparent 70%),linear-gradient(180deg,#0f3844,#071d27)!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb]:has(>.mm-stage[hidden]){height:auto!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb]>.mm-stage[hidden]~.mm-sheet{position:relative!important;inset:auto!important;display:block!important;padding:12px!important;overflow:visible!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb]>.mm-stage[hidden]~.mm-sheet:empty{display:none!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-sheet{background:transparent!important;border:0!important;box-shadow:none!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb]>.mm-stage:not([hidden])~.mm-sheet:not(:empty){background:rgba(4,22,30,.86)!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-card,.mm-panel){background:linear-gradient(160deg,#17505a,#0b2a36)!important;border:1px solid rgba(111,226,210,.3)!important;box-shadow:0 0 14px rgba(45,212,191,.14)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-card,.mm-sheet) :is(h2,h3),html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-card>b:first-child,html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title b{color:#fff!important;font-family:inherit!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-title small,.mh-rep small){color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-rt{background:rgba(255,255,255,.07)!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-rt svg{color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-btn,.mm-ic){background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-new,.mm-btn:first-of-type,.mm-btn.pri,.mm-btn.mm-pri,.mm-acts .mm-btn:first-child){background:linear-gradient(180deg,#5eead4,#22b8a6)!important;color:#04222a!important;border:0!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-art svg{color:#9ff5e8}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-art :is(path,line,rect,circle){stroke:#9ff5e8}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-priv,.mm-note){display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;padding:8px 12px!important;border-radius:14px;background:rgba(111,226,210,.08)!important;color:rgba(255,255,255,.8)!important}
-/* the camera's line ("Step into the outline ...") across the window, not squeezed into its right half */
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{top:96px;left:12px!important;right:12px!important;width:fit-content;max-width:calc(100% - 24px)!important;margin:0 auto;transform:none!important;box-sizing:border-box;text-align:center}
-/* without the camera the line has a fixed height of two lines and the figure is fitted under it (mirror-move.js fitFree) */
-html:not(.mm-cam):not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{display:flex!important;align-items:center;justify-content:center;height:56px;padding:6px 16px!important;font-size:16px!important;line-height:1.25!important;overflow:hidden}
-/* with the camera the line stays short too (two lines at most), so the outline's head stays clear in a short window */
-html.mm-cam:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{padding:6px 14px!important;font-size:15px!important;line-height:1.25!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-/* 14 Dec 2026: "Camera on, stays on this device" stays on one line under the title (it wrapped onto the camera picture), and on the
-   smallest phones the camera's instruction fits its two lines whole (a third line showed half cut in the pill's padding) */
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title{min-width:0}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-size:12px!important;letter-spacing:0}
-@media (max-width:360px){html.mm-cam:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-pill{font-size:13px!important;padding:6px 12px!important}}
-/* Mirror's own headers are not the widget's header (#rdWard3 .w3 header): their titles wrap and keep their size */
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-top,.mm-ph){cursor:auto;min-height:0}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-ph{margin:0 0 8px}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-ph b{font-size:19px;white-space:normal;overflow:visible;text-overflow:clip}
-/* the routine's name fits between the two round buttons */
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-title b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-cue,.mm-pill,.mh-misty){background:rgba(7,29,39,.92)!important;border-color:rgba(111,226,210,.4)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mm-card .mm-cue{background:none!important;border:0!important;color:rgba(255,255,255,.86)!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] :is(.mm-bar i,.mm-meter i){background:linear-gradient(90deg,#9ff5e8,#22b8a6)!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mh-rep{background:linear-gradient(180deg,#15434f,#0b2a36)!important;border-color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 #mmOv[data-w3emb] .mh-rep b{color:#fff!important}
-/* the coach's pages ("Start my day", My body, Coach settings): the same pages, in the window, in teal */
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb]{display:block!important;margin:0 0 12px!important;padding:12px 14px 16px!important;box-sizing:border-box;border:1px solid rgba(111,226,210,.3);border-radius:20px;overflow:visible!important;color:#fff!important;
-  background:radial-gradient(120% 55% at 50% 0%,rgba(45,212,191,.18),transparent 70%),linear-gradient(180deg,#0f3844,#071d27)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-x{top:10px!important;right:10px!important;width:44px;height:44px;background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-pg{padding-top:40px}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] h2{color:#fff!important;font-family:inherit!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(h3,.co-q,.co-leg,.co-form label,.co-form1,.co-bar small,.co-score b){color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-sub,.co-score,.co-stp span,.co-big small){color:rgba(255,255,255,.82)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-dots i.on,.co-legend i:not(.old)){background:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-ch,.co-b2,.co-stp button):not(.co-red){background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-ch small{color:rgba(255,255,255,.72)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-ch.on,.co-b1):not(.co-red){background:linear-gradient(180deg,#5eead4,#22b8a6)!important;color:#04222a!important;border-color:transparent!important;box-shadow:0 0 14px rgba(94,234,212,.35)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-ch.on small{color:#0b3b40!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-form input,.co-form1 input){background:rgba(4,22,30,.7)!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-disc{background:rgba(111,226,210,.08)!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-foot{position:static!important;background:none!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-big,.co-stp b,.co-bar span){color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-tap{background:radial-gradient(circle at 40% 30%,#9ff5e8,#22b8a6 70%)!important;color:#04222a!important;box-shadow:0 12px 30px rgba(34,184,166,.35)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-avmini{background:rgba(4,22,30,.7)!important;border-color:rgba(111,226,210,.3)!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-parts button{background:#1A3D4A!important;border-color:rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] :is(.co-parts>span,.co-parts button small){color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 .co-ov[data-w3emb] .co-bar i b{background:linear-gradient(90deg,#9ff5e8,#22b8a6)!important}
-/* the finish celebration lies over the page it ends, inside the window (alone, it is the window) */
-html:not([data-tb-keep]) #rdWard3 .mf-celebrate[data-w3emb]{position:absolute!important;inset:0!important;z-index:5!important;display:grid!important;padding:14px!important;border-radius:20px;overflow:hidden!important;
-  background:radial-gradient(90% 60% at 50% 34%,rgba(94,234,212,.26),transparent 70%),rgba(4,24,32,.92)!important}
-html:not([data-tb-keep]) #rdWard3 .mf-celebrate[data-w3emb]:only-child{position:relative!important;min-height:var(--w3-stage-h)!important;margin:0 0 12px!important}
-html:not([data-tb-keep]) #rdWard3 .mf-celebrate[data-w3emb].mf-out{opacity:0!important;pointer-events:none!important;transition:opacity .24s ease!important}
-/* a machine's card under its row: the widget room's glass, not a black page */
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card{background:linear-gradient(160deg,rgba(28,96,104,.5),rgba(10,40,52,.62))!important;border:1px solid rgba(111,226,210,.3)!important;border-radius:20px!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card::after{display:none!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card>.gy-cin{height:auto!important;overflow:visible!important;padding:60px 14px 16px!important;background:transparent!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-x{width:44px!important;height:44px!important;background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin h3{color:#fff!important;font-family:inherit!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-cin p{color:rgba(255,255,255,.84)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card :is(.gy-camn,.gy-m small){color:rgba(255,255,255,.72)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-q{color:#6FE2D2!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-m{background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card :is(.gy-m.on,.gy-go){background:linear-gradient(180deg,#5eead4,#22b8a6)!important;color:#04222a!important;border:0!important;box-shadow:0 0 16px rgba(94,234,212,.4)!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-m.on small{color:#0b3b40!important}
-html:not([data-tb-keep]) #rdWard3 #mv-screen[data-w3emb] .gy-card .gy-go{min-height:56px;border-radius:28px}
+/* ===== the Workout room's stage: gone (24 Dec 2026). From 14 Dec a workout played in a window at the top of the widget (the player
+   slot .w3-pslot, --w3-stage-h, [data-w3emb] twins of every player, camera and coach rule). The owner: "when doing the gym workouts,
+   you don't see yourself ... It's all very broken". The pages are full screen again; the slot stays in the markup, always empty. ===== */
 /* the fridge's pages inside its widget (the shopping list, spending, a food): the widget room's teal bar, not the old black one */
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet{background-color:#0c2f3a!important;background-image:linear-gradient(180deg,rgba(28,96,104,.45),rgba(7,29,39,.2))!important}
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sheet.kg-sheet>.kg-sh-h{background:#0f3844!important;border-bottom:1px solid rgba(111,226,210,.3)}
 html:not([data-tb-keep]) #rdWard3 #kgOv[data-w3emb] .kg-sh-h .kg-close{background:#1A3D4A!important;border:1px solid rgba(111,226,210,.3)!important;color:#fff!important}
-/* ===== end of the Workout Lab's stage ===== */
 /* 24 Dec 2026: the Settings room is the one Settings page (#cmePage, community-me.js) laid into the room: its own header (Back, title)
    steps aside (.ld-head above), the gear in the bar is lit instead; its note ("Link copied") stays above the tab bar */
 html.rd-p1:not([data-tb-keep]) body #rdWard3 #cmePage#cmePage[data-w3emb],#rdWard3 #cmePage[data-w3emb]{background:none!important}

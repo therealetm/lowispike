@@ -440,7 +440,9 @@
         /* 14 Dec 2026 (Emmanuel: "Everything happens in the same window, which is the widget"): opened from the widget room, the player
            plays inside the Workout Lab widget (redesign-ward.js): docked at once, no flight of the world behind it, the app is not hidden */
         let inline = false;
-        try { inline = !!(W.LowiWardV3 && W.LowiWardV3.hosts && W.LowiWardV3.hosts()); if (inline) W.LowiWardV3.dock(); } catch (e) { inline = false; }
+        /* 24 Dec 2026 (the rooms redesign): from the rooms the player takes the WHOLE screen (redesign-ward.js stage(), workout-room.css);
+           it is its own opaque page, so the world behind it does not fly and the app is not hidden under it */
+        try { inline = !!(W.LowiWardV3 && W.LowiWardV3.isOpen && W.LowiWardV3.isOpen()); if (inline) W.LowiWardV3.dock(); } catch (e) { inline = false; }
         if (!inline) { H.classList.add('mp-on'); worldEnter(); }
         /* next frame: start the warp-in */
         el.classList.remove('mp-in'); void el.offsetWidth;

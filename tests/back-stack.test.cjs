@@ -119,7 +119,9 @@ test('workout Done and the player\'s X: one step back to the gym, no galaxy flig
     assert.ok(js.includes('glide(saved.dist, saved.pitch, 0)') && !js.includes('glide(saved.dist, saved.pitch, 1500)'), 'the camera is back at once');
     assert.ok(!/H\.classList\.add\('mp-back'\)/.test(js), 'no fade of the whole app');
     assert.ok(js.includes("el.classList.add('mp-out', 'mp-plain')") && css.includes('#app #mv-player.mp.mp-out.mp-plain .mp-veil::before { animation: none !important;'), 'no warp ring');
-    assert.ok(ix.includes('<button class="mv-icon mp-x" data-mv="end-ask" data-bx aria-label="End">'), 'the round Back in the player is End, not Home');
+    /* 24 Dec 2026 (the rooms redesign): the same button, worded in the app language */
+    assert.ok(ix.includes('<button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="\' + MVW.end() + \'">'), 'the round Back in the player is End, not Home');
+    assert.ok(/end:\(\) => mvL\("End[^"]*", "[^"]+", "[^"]+"\)/.test(ix), 'in three languages');
     assert.ok(ix.includes('class="mv-done-back" data-mv="done" data-bx aria-label='), 'on the done screen it is Done');
 });
 

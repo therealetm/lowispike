@@ -28,7 +28,9 @@ test('their own close is the round back top left, the same spot and size as ever
 test('every close there is labelled Back in EN/DE/ES with a back arrow, not an X', () => {
   const gym = read('gym-room.js');
   assert.match(gym, /back: \['Back', 'Zurück', 'Atrás'\]/);
-  assert.strictEqual((gym.match(/class="gy-x" data-gym="x" aria-label="' \+ esc\(t\('back'\)\) \+ '">‹<\/button>/g) || []).length, 2, 'machine card and drawer');
+  /* 24 Dec 2026 (the rooms redesign): the machine card and the drawer are ONE kind of page in the room now, with one Back that says
+     "Back" in words beside its arrow (every button says what it does) */
+  assert.strictEqual((gym.match(/<button type="button" class="wk-back" data-gym="x">' \+ ART\.back\(\) \+ '<span>' \+ esc\(t\('back'\)\) \+ '<\/span><\/button>/g) || []).length, 1, 'the one in-room page');
   assert.doesNotMatch(gym, /card && e\.target === card\) \{ closeCard\(\)/, 'no backdrop to tap');
   const ig = read('install-guide.js');
   assert.match(ig, /o_back: \['Back', 'Zurück', 'Atrás'\]/);
@@ -44,7 +46,9 @@ test('every close there is labelled Back in EN/DE/ES with a back arrow, not an X
 });
 
 test('Escape (and so the phone\'s Back, back-swipe.js) steps back on each page', () => {
-  assert.match(read('gym-room.js'), /if \(e\.key === 'Escape' && D\.querySelector\('\.gy-card'\)\) closeCard\(\);/);
+  /* 24 Dec 2026 (the rooms redesign): the room's open page closes first and the key goes no further (the room itself stays open) */
+  assert.match(read('gym-room.js'), /if \(e\.key !== 'Escape' \|\| !view \|\| !D\.querySelector\('#mv-screen \.wk-view'\)\) return;/);
+  assert.match(read('gym-room.js'), /e\.stopImmediatePropagation\(\); closeCard\(\);/);
   assert.match(read('install-guide.js'), /if \(e\.key === 'Escape' && D\.getElementById\('igOv'\)\) closeOverlay\(\);/);
   assert.match(read('store-picks.js'), /if \(qv\) return closeQuick\(\);/);
   assert.match(read('life-tree.js'), /if \(sheet\) closeSheet\(\); else close\(\);/);

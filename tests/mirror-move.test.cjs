@@ -182,7 +182,9 @@ test('privacy and lifecycle: no audio, no upload, no storage of frames, camera s
     assert.ok(/getUserMedia\(\{ audio: false/.test(js));
     assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|MediaRecorder|toDataURL|toBlob|localStorage|indexedDB/.test(js), 'no network, recording or storage of frames');
     assert.ok(/visibilitychange[\s\S]{0,400}stopCamera\(\)/.test(js), 'stops when the app goes to the background');
-    assert.ok(/function close\(\) \{\s*stopAll\(\)/.test(js), 'stops on close');
+    /* 24 Dec 2026 (the rooms redesign: "one clear X that asks before ending"): close() first asks when 3 minutes or more were moved
+       (askEnd), then stops everything as before */
+    assert.ok(/function close\(force\) \{[\s\S]{0,400}?\n\s*stopAll\(\);/.test(js), 'stops on close');
     assert.ok(/function goFree\(\) \{[^}]*stopCamera\(\)/.test(js), 'stops when switching to without camera');
     assert.ok(/function finish\(s\) \{[^}]*stopCamera\(\)/.test(js), 'stops when the routine ends');
     assert.ok(/nobody is recognised/.test(js) && /cannot tell if your form is safe/.test(js), 'privacy and form wording');

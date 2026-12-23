@@ -49,8 +49,11 @@ t('Mirror mode, a page opened from a widget and the Period page stay inside the 
   /* 14 Dec 2026: Mirror mode docks through the Workout Lab's stage (STAGE in redesign-ward.js) with the player, the coach and the
      celebration; tests/widget-gym-inline-20261214.test.cjs pins the details */
   assert.match(JS, /\['mirror', \(\) => \{ const m = D\.getElementById\('mmOv'\);/, 'Mirror mode docks into the Workout Lab widget');
-  assert.match(JS, /n\.setAttribute\('data-w3emb', k\); ps\.appendChild\(n\);/);
-  assert.match(CSSW, /#rdWard3 #mmOv\[data-w3emb\]\{position:relative!important/);
+  /* changed 24 Dec 2026 (the rooms redesign, the owner: "when doing the gym workouts, you don't see yourself ... It's all very
+     broken"): a page of the Workout room is no longer put in a window inside the room. stage() lifts it to <body> and marks it
+     data-wk-full; workout-room.css lays it over the whole screen (tests/rooms-workout-20261224.test.cjs). */
+  assert.match(JS, /if \(n\.parentNode !== D\.body\) D\.body\.appendChild\(n\);\n\s+if \(n\.getAttribute\('data-wk-full'\) !== k\) n\.setAttribute\('data-wk-full', k\);/);
+  assert.ok(!/#mmOv\[data-w3emb\]|#mv-player\.mp\[data-w3emb\]|\.co-ov\[data-w3emb\]/.test(CSSW), 'no window rules for the workout pages left');
   /* changed 24 Dec 2026 (frame): a page opened from a room is its own full page over the room with its own Back; nothing is adopted */
   assert.ok(!/function adopt\(|className = 'w3-popwrap'/.test(JS), 'no page is squeezed under a widget any more');
   assert.match(JS, /const OVER = '\.r2-ov, #sheetwrap\.open, \[role="dialog"\], \[role="alertdialog"\], \[aria-modal="true"\], \.ld-shell';/, 'such a page is known as standing over the room');
@@ -58,7 +61,8 @@ t('Mirror mode, a page opened from a widget and the Period page stay inside the 
   assert.match(JS, /undockPlayer\(\); undockMirror\(\);/, 'everything goes back when the room is left');
   assert.ok(!/data-w3emb="pop"|w3-popwrap/.test(CSSW), 'no framed pop-up window left in the styles');
   assert.ok(!/fstDoor/.test(JS) && /cycle: \['Cycle', 'Zyklus', 'Ciclo'\]/.test(JS), 'the cycle has its own room (Fasting left the tab on 19 Dec 2026)');
-  assert.match(GY, /if \(row && row !== scr\) \{ row\.insertAdjacentHTML\('afterend', h\); return; \}/, 'a machine card opens right under its row');
+  /* changed 24 Dec 2026 (the rooms redesign): a workout's set-up is one page of the room (the front page steps aside), not a card under a row */
+  assert.match(GY, /function openCard\(k\) \{ if \(k === 'mirror' \|\| k === 'hinge' \|\| WORK\.indexOf\(k\) < 0\) return; setView\('st:' \+ k\); \}/, 'a workout opens its own page in the room');
 });
 
 /* 13 Dec 2026, fourth pass (Emmanuel: "either the widget becomes bigger and the other stuff collapse away ... it needs to be intuitive and
@@ -84,13 +88,15 @@ t('24 Dec 2026: one room at a time from the bar; the parked card code (TILES) an
 /* 14 Dec 2026 (Emmanuel: "Everything happens in the same window, which is the widget"): the fourth pass's full screen is parked behind
    PLAYER_IN (true now: they play inside the Workout Lab widget); w3-cover stays for a workout started outside the widget room */
 t('fourth pass, changed 14 Dec 2026: a workout and Mirror mode play inside the widget (full screen parked); ending it is one step back', () => {
-  assert.match(JS, /const PLAYER_IN = true;/);
+  /* changed 24 Dec 2026 (the rooms redesign): full screen again (PLAYER_IN false), over the room's bar and the tab bar; ending it is
+     still one step back to the room */
+  assert.match(JS, /const PLAYER_IN = false;/);
   assert.match(JS, /H\.classList\.toggle\('w3-cover', on\);/);
   assert.match(JS, /if \(H\.classList\.contains\('w3-cover'\) \|\| Date\.now\(\) - \(cover\.off \|\| 0\) < 1500 \|\| Date\.now\(\) - \(stage\.off \|\| 0\) < 1500\) return;/);
   const CSSW = fs.readFileSync(path.join(__dirname, '..', 'redesign-ward.css'), 'utf8');
   assert.match(CSSW, /html\.w3-cover #rdWard3\{visibility:hidden!important/);
   assert.match(CSSW, /html\.w3-cover #rdDock\{visibility:hidden!important/, 'the tabs never cover the pause button');
-  assert.match(CSSW, /\[data-w3emb="move"\] \.gy-shelf/, 'no second menu row in the Workout Lab widget');
+  assert.ok(!/gy-shelf|gy-drawers/.test(CSSW), '24 Dec 2026: the old shelf is gone; the room\'s "More" rows are its own (gym-room.js)');
 });
 t('fourth pass: the fasting history waits behind one row', () => {
   const FD = fs.readFileSync(path.join(__dirname, '..', 'fast-door.js'), 'utf8');

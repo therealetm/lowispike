@@ -91,7 +91,7 @@
            put back (the widget room then docks it in the Workout Lab widget). */
         if (ov) { if (!ov.isConnected) D.body.appendChild(ov); return ov; }
         ov = D.createElement('div'); ov.id = 'mmOv'; ov.className = 'mm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
-        ov.setAttribute('aria-label', T('Mirror mode', 'Spiegel-Modus', 'Modo espejo'));
+        ov.setAttribute('aria-label', T('Workout with my camera', 'Training mit meiner Kamera', 'Entreno con mi cámara'));
         ov.innerHTML = '<div class="mm-stage" hidden><video class="mm-video" playsinline muted autoplay></video><canvas class="mm-cv" aria-hidden="true"></canvas>' +
             '<header class="mm-top"><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button>' +
             '<div class="mm-title"><b></b><small></small></div><button type="button" class="mm-ic" data-mm="voice" aria-pressed="true" aria-label="' + esc(T('Voice cues', 'Sprachansagen', 'Voz')) + '">' + ICON.voice + '</button></header>' +
@@ -115,8 +115,8 @@
 
     function chooser() {
         const R = C.ROUTINES, l = lang();
-        showSheet('<header class="mm-ph"><b>' + esc(T('Mirror mode', 'Spiegel-Modus', 'Modo espejo')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
-            '<p class="mm-lead">' + esc(T('See yourself with a glowing outline over you, step into it, then move with it.', 'Du siehst dich mit einem leuchtenden Umriss über dir, stellst dich hinein und bewegst dich mit ihm.', 'Te ves con una silueta brillante encima, te colocas dentro y te mueves con ella.')) + '</p>' +
+        showSheet('<header class="mm-ph"><b>' + esc(T('Workout with my camera', 'Training mit meiner Kamera', 'Entreno con mi cámara')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
+            '<p class="mm-lead">' + esc(T('You see yourself big on the screen, like in a mirror. A yellow outline shows each move: step into it and copy it. Pick one:', 'Du siehst dich groß auf dem Bildschirm, wie im Spiegel. Ein gelber Umriss zeigt jede Bewegung: stell dich hinein und mach sie nach. Wähle eine:', 'Te ves en grande en la pantalla, como en un espejo. Una silueta amarilla muestra cada movimiento: colócate dentro y cópialo. Elige uno:')) + '</p>' +
             '<div class="mm-routines">' + Object.keys(R).map(k => '<button type="button" class="mm-rt" data-mm="pick" data-r="' + k + '">' + ICON[R[k].icon] + '<span><b>' + esc(C.txt(R[k].n, l)) + '</b><small>' + esc(C.txt(R[k].sub, l)) + '</small></span></button>').join('') + hingeCard() + '</div>' +
             '<p class="mm-note">' + esc(C.txt(C.BED, l)) + '</p>');
     }
@@ -131,7 +131,7 @@
         const fine = ov && ov.querySelector('.mm-fine'); if (fine) fine.textContent = isHinge() ? C.txt(R.fine, l) : FINE();
         showSheet('<header class="mm-ph"><button type="button" class="mm-ic" data-mm="back" aria-label="' + esc(T('Back', 'Zurück', 'Atrás')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>' + esc(C.txt(R.n, l)) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
             (isHinge() ? HG().pickHTML(dlv(), T, esc, l) + HG().placeArt(T, esc) : placeArt(routine)) +
-            '<ol class="mm-steps">' + R.place.map(p => '<li>' + esc(C.txt(p, l)) + '</li>').join('') + '</ol>' + privacy(routine) +
+            '<ol class="mm-steps">' + R.place.map(p => '<li>' + esc(C.txt(p, l)) + '</li>').join('') + '</ol>' + privacy(routine) + '<p class="mm-note mm-safe">' + esc(isHinge() ? C.txt(R.fine, l) : FINE()) + '</p>' +
             '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="cam">' + ICON.cam + '<span>' + esc(T('Turn on camera', 'Kamera einschalten', 'Activar cámara')) + '</span></button>' +
             '<button type="button" class="mm-btn mm-ghostbtn" data-mm="nocam">' + esc(T('Follow without camera', 'Ohne Kamera mitmachen', 'Seguir sin cámara')) + '</button></div>');
     }
@@ -150,17 +150,48 @@
     /* 14 Dec 2026: in the widget room Mirror mode plays inside the Workout Lab widget: docked at once (redesign-ward.js dock) */
     const wardDock = () => { try { if (W.LowiWardV3 && W.LowiWardV3.dock) W.LowiWardV3.dock(); } catch (e) {} };
     function open() { build(); H.classList.add('mm-open'); ov.hidden = false; stage.hidden = true; chooser(); D.addEventListener('keydown', onKey); wardDock(); }
-    function close() {
+    /* 24 Dec 2026 (the rooms redesign: "one clear X that asks before ending"): the same rule as the workout player (DECISIONS 29 Nov,
+       endAsk in index.html): under 3 minutes moved nothing is lost, so X leaves at once; from 3 minutes it asks, and "End and save"
+       keeps the minutes (MOVE.record, not complete). Before this an X or Escape threw a nearly finished camera workout away. */
+    const ASK_S = 180;
+    function askEnd() {
+        if (!flow || asking) return false;
+        if (activeSec < ASK_S || flow.phase === 'done') return false;
+        asking = true; wasPaused = !!flow.paused; if (!wasPaused) flow.pause(true); hushVoice();
+        const m = Math.floor(activeSec / 60);
+        showSheet('<header class="mm-ph"><b id="mmAskH">' + esc(T('End this workout?', 'Training beenden?', '¿Terminar el entreno?')) + '</b></header>' +
+            '<p class="mm-lead">' + esc(T('You moved ' + m + ' minutes. They count for today.', 'Du hast dich ' + m + ' Minuten bewegt. Sie zählen für heute.', 'Te moviste ' + m + ' minutos. Cuentan para hoy.')) + '</p>' +
+            '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="keep">' + esc(T('Keep going', 'Weitermachen', 'Seguir')) + '</button>' +
+            '<button type="button" class="mm-btn mm-ghostbtn" data-mm="endsave">' + esc(T('End and save', 'Beenden und speichern', 'Terminar y guardar')) + '</button></div>');
+        sheet().classList.add('mm-ask');
+        return true;
+    }
+    let wasPaused = false;
+    function keepGoing() { if (!asking) return; asking = false; const sh = sheet(); sh.classList.remove('mm-ask'); sh.hidden = true; sh.innerHTML = ''; if (flow && !wasPaused) flow.pause(false); uiKey = ''; }
+    function endSave() {
+        if (!asking || !flow) return close(true);
+        asking = false; sheet().classList.remove('mm-ask');
+        const l = lang(), hinge = isHinge() && HG(), st = Object.assign({ kind: hinge ? 'hinge' : '' }, lastS || {}, { early: true });
+        running = false; cancelAnimationFrame(raf); raf = 0; stopCamera();
+        recordFinish(st, hinge ? C.txt(HG().routineFor(dlv()).n, l) : C.txt((C.ROUTINES[routine] || C.ROUTINES.chair).n, l));
+        flow = null;
+        if (!(W.LowiMoveFinish && W.LowiMoveFinish.open && W.LowiMoveFinish.open())) close(true);
+        else { stage.hidden = true; sheet().innerHTML = ''; }
+    }
+    function close(force) {
+        if (force !== true && asking) return keepGoing();   /* Back on the question is one step back: keep going */
+        if (force !== true && askEnd()) return;
+        asking = false;
         stopAll();
-        if (ov) { ov.hidden = true; sheet().innerHTML = ''; }
+        if (ov) { ov.hidden = true; sheet().innerHTML = ''; sheet().classList.remove('mm-ask'); }
         H.classList.remove('mm-open', 'mm-cam');
         D.removeEventListener('keydown', onKey);
         hushVoice();
         wardDock();
-        const s = D.querySelector('#mv-screen .mm-hero-go, .mm-strip, #mv-screen .gy-st.gy-mirror'); if (s && s.offsetParent) try { s.focus({ preventScroll: true }); } catch (e) {}
+        const s = D.querySelector('#mv-screen [data-mm="open"], #mv-screen .mm-hero-go, .mm-strip'); if (s && s.offsetParent) try { s.focus({ preventScroll: true }); } catch (e) {}
     }
     function onKey(e) {
-        if (e.key === 'Escape') return close();
+        if (e.key === 'Escape') { if (e.preventDefault) e.preventDefault(); return asking ? keepGoing() : close(); }
         /* the deadlift pills are a radio group: arrow keys move the pick */
         const cur = e.target && e.target.closest && e.target.closest('.mh-vb'), G = HG();
         if (cur && G && /^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
@@ -234,13 +265,13 @@
     function problem(name) {
         running = false; cancelAnimationFrame(raf); raf = 0; stopCamera(); stage.hidden = true;
         const msg = name === 'NotAllowedError' || name === 'SecurityError'
-            ? T('Camera access is off for LOWiSPIKE. To use Mirror mode, allow the camera: on iPhone or iPad open Settings, then Safari (or the app), then Camera, and choose Allow. Then try again.', 'Der Kamerazugriff ist für LOWiSPIKE aus. Erlaube die Kamera: auf iPhone oder iPad unter Einstellungen, dann Safari (oder die App), dann Kamera, Erlauben. Dann nochmal versuchen.', 'El acceso a la cámara está desactivado. Permítelo en Ajustes, Safari (o la app), Cámara, Permitir. Luego vuelve a intentarlo.')
+            ? T('The camera is switched off for this app, so I cannot show you on the screen. You can do the same workout without it. To use the camera: on iPhone or iPad open Settings, then Safari (or the app), then Camera, and choose Allow. Then tap Try again.', 'Die Kamera ist für diese App ausgeschaltet, deshalb kann ich dich nicht zeigen. Du kannst dasselbe Training ohne Kamera machen. Mit Kamera: auf iPhone oder iPad Einstellungen öffnen, dann Safari (oder die App), dann Kamera, Erlauben wählen. Dann auf Nochmal versuchen tippen.', 'La cámara está apagada para esta app, así que no puedo mostrarte en la pantalla. Puedes hacer el mismo entreno sin ella. Con cámara: en iPhone o iPad abre Ajustes, luego Safari (o la app), luego Cámara, y elige Permitir. Después toca Reintentar.')
             : name === 'NotFoundError' || name === 'OverconstrainedError' ? T('I could not find a front camera on this device.', 'Ich finde keine Frontkamera auf diesem Gerät.', 'No encuentro una cámara frontal en este dispositivo.')
             : name === 'NotReadableError' ? T('The camera is busy in another app. Close it there and try again.', 'Die Kamera wird gerade von einer anderen App benutzt. Schließ sie dort und versuch es nochmal.', 'Otra app está usando la cámara. Ciérrala y vuelve a intentarlo.')
             : name === 'Unsupported' ? T('This browser cannot do camera tracking. Safari on iPhone or iPad works best.', 'Dieser Browser kann kein Kamera-Tracking. Safari auf iPhone oder iPad geht am besten.', 'Este navegador no puede seguir la cámara. Safari en iPhone o iPad funciona mejor.')
             : name === 'ended' ? T('The camera stopped.', 'Die Kamera wurde beendet.', 'La cámara se detuvo.')
             : T('The tracker could not load. Check your connection and try again.', 'Der Tracker konnte nicht laden. Prüf deine Verbindung und versuch es nochmal.', 'El detector no pudo cargarse. Revisa tu conexión y vuelve a intentarlo.');
-        showSheet('<header class="mm-ph"><b>' + esc(T('Camera not available', 'Kamera nicht verfügbar', 'Cámara no disponible')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
+        showSheet('<header class="mm-ph"><b>' + esc(T('The camera is not on', 'Die Kamera ist nicht an', 'La cámara no está encendida')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
             '<p class="mm-lead" data-problem="' + esc(name || 'load') + '">' + esc(msg) + '</p><div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="nocam">' + esc(T('Follow without camera', 'Ohne Kamera mitmachen', 'Seguir sin cámara')) + '</button>' +
             '<button type="button" class="mm-btn mm-ghostbtn" data-mm="cam">' + esc(T('Try again', 'Nochmal versuchen', 'Reintentar')) + '</button></div>');
         flow = null;
@@ -277,7 +308,8 @@
 
     /* ---------- drawing ---------- */
     function size() {
-        const r = stage.getBoundingClientRect(), d = Math.min(2, W.devicePixelRatio || 1);
+        /* 24 Dec 2026: the picture has its own box between the bars (workout-room.css), so nothing lies on you; measure that box */
+        const r = (cv && cv.offsetParent ? cv : stage).getBoundingClientRect(), d = Math.min(2, W.devicePixelRatio || 1);
         const w = Math.round(r.width), h = Math.round(r.height);
         if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
         dpr = d; return { W: w || 390, H: h || 844 };
@@ -299,7 +331,7 @@
                 m = isHinge() ? HG().measure(sm, view.W, view.H) : C.measure(sm, view.W, view.H);
             } else { sm = null; m = { seen: false }; }
         }
-        const s = flow.update(now, m, view);
+        const s = flow.update(now, m, view); lastS = s;
         if (s.kind === 'hinge' && HG()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, view.W, view.H); fitFree(view, s); HG().paint(ctx, s, view, now, { sm }); HG().ui(ov, s, flow, hd()); }
         else { paint(s, view, now); ui(s); }
         if (s.phase === 'done') finish(s);
@@ -310,12 +342,12 @@
        camera the outline must sit on the real body, so it is left as it is. */
     function fitFree(view, s) {
         if (!flow || flow.mode === 'camera' || !ov) return;
-        const top = ov.querySelector('.mm-top'), card = ov.querySelector('.mm-card'), cr = ov.getBoundingClientRect();
-        let yTop = top ? top.getBoundingClientRect().bottom - cr.top : 70; ov.querySelectorAll('.mh-rep').forEach(e => { const r = e.getBoundingClientRect(); if (r.height) yTop = Math.max(yTop, r.bottom - cr.top); });
-        /* 14 Dec 2026: in the widget room's window (redesign-ward.js) the cue line keeps its own room above the figure (a fixed height
-           there, redesign-ward.css), so it never sits on the figure in a short window */
-        if (ov.hasAttribute('data-w3emb')) { const pl = ov.querySelector('.mm-pill'), r = pl && pl.getBoundingClientRect(); if (r && r.height) yTop = Math.max(yTop, r.bottom - cr.top); }
-        const y0 = yTop + 10, y1 = (card && card.offsetParent ? card.getBoundingClientRect().top - cr.top : view.H) - 12;
+        /* 24 Dec 2026: measured against the picture's own box. Where the bars are outside it (workout-room.css) nothing is cut off and
+           the figure simply fills the box with a margin; where something still lies on it, the figure is scaled into the free part. */
+        const top = ov.querySelector('.mm-top'), card = ov.querySelector('.mm-card'), cr = (cv && cv.offsetParent ? cv : ov).getBoundingClientRect();
+        let yTop = top ? top.getBoundingClientRect().bottom - cr.top : 70; ov.querySelectorAll('.mh-rep').forEach(e => { const r = e.getBoundingClientRect(); if (r.height && r.width > cr.width * 0.5) yTop = Math.max(yTop, r.bottom - cr.top); });
+        const cTop = card && card.offsetParent ? card.getBoundingClientRect() : null, under = cTop && cTop.left < cr.left + cr.width * 0.5 && cTop.right > cr.left + cr.width * 0.5;
+        const y0 = Math.max(0, yTop) + 10, y1 = Math.min(view.H, under ? cTop.top - cr.top : view.H) - 12;
         const boxH = Math.max(120, y1 - y0), sc = Math.min(1, boxH / view.H, (view.W - 24) / view.W);
         const ox = (view.W - view.W * sc) / 2, oy = y0 + (boxH - view.H * sc) / 2;
         ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
@@ -341,7 +373,8 @@
        parts: [{line: [[x,y],...], w}] | [{path: fn(c), fillOnly: true}] | [{circle: [x,y], r}] */
     function clearFigure(c, parts, w, o) {
         o = o || {};
-        const col = o.col || (o.sync ? '61,220,132' : '255,211,77'), a = o.solid ? 1 : 0.3;
+        /* 24 Dec 2026 ("when doing the gym workouts, you don't see yourself"): over the camera the inside is almost clear (0.12, was 0.3), so you see yourself in it */
+        const col = o.col || (o.sync ? '61,220,132' : '255,211,77'), a = o.solid ? 1 : 0.12;
         const e1 = Math.max(4, w * 0.075), e2 = e1 + Math.max(3, w * 0.055);
         const pass = (extra, style, op) => {
             c.globalCompositeOperation = op || 'source-over';
@@ -397,12 +430,16 @@
        "Diese Woche 0/10 Min, Verlauf: Noch keine". This only fired lowi:mirror-done, which nothing listened to. Now the session is saved and paid
        through index.html's Move (MOVE.record: Verlauf, Diese Woche, XP, your companion's day) and the grand finish celebration plays
        (move-finish.js). The event stays for anything that listens. */
-    let finished = null;
+    let finished = null, lastS = null, asking = false;
     function recordFinish(s, name) {
         if (finished === flow) return null; finished = flow;
         const moved = Math.round(activeSec);
-        try { if (W.MOVE && W.MOVE.record) return W.MOVE.record({ fmt: s.kind === 'hinge' ? 'hinge' : 'mirror', name, moved, complete: true, reps: s.kind === 'hinge' ? s.done : undefined, voice: voiceOn }); } catch (e) {}
-        return null;
+        /* 24 Dec 2026 (the rooms redesign): when the celebration plays it is the done screen; its Done closes the camera page too, back
+           to the room in one step. MOVE.record calls onClose at once when no celebration plays: that call is not a Done. */
+        let live = false, res = null;
+        try { if (W.MOVE && W.MOVE.record) res = W.MOVE.record({ fmt: s.kind === 'hinge' ? 'hinge' : 'mirror', name, moved, complete: s.early ? false : true, reps: s.kind === 'hinge' ? s.done : undefined, voice: voiceOn, onClose: () => { if (live && ov && !ov.hidden && (s.kind !== 'hinge' || s.early)) close(true); } }); } catch (e) {}   /* the deadlift keeps its own page after it: your sets and reps, one Done */
+        live = true;
+        return res;
     }
     function finish(s) {
         running = false; cancelAnimationFrame(raf); raf = 0; stopCamera();
@@ -420,7 +457,7 @@
         const xpLine = res && res.xp ? ' ' + T('+' + res.xp + ' XP.', '+' + res.xp + ' XP.', '+' + res.xp + ' XP.') : '';
         showSheet('<header class="mm-ph"><b>' + esc(T('Done, nice moving', 'Geschafft, gut bewegt', 'Hecho, bien movido')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
             '<p class="mm-lead">' + esc((+mins === 1 ? T('About 1 minute of moving. Your camera is off again.', 'Etwa 1 Minute Bewegung. Deine Kamera ist wieder aus.', 'Más o menos 1 minuto de movimiento. Tu cámara está apagada.') : T('About ' + mins + ' minutes of moving. Your camera is off again.', 'Etwa ' + mins + ' Minuten Bewegung. Deine Kamera ist wieder aus.', 'Unos ' + mins + ' minutos de movimiento. Tu cámara está apagada.')) + xpLine)   /* 14 Dec 2026: "1 minute", not "1 minutes" */ + '</p>' +
-            '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Close', 'Schließen', 'Cerrar')) + '</button><button type="button" class="mm-btn mm-ghostbtn" data-mm="open">' + esc(T('Another one', 'Noch eine', 'Otra')) + '</button></div>');
+            '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Done', 'Fertig', 'Listo')) + '</button></div>');   /* 24 Dec 2026: one Done, back to the room */
     }
 
     /* ---------- lifecycle ---------- */
@@ -452,6 +489,8 @@
         const k = b.getAttribute('data-mm');
         if (k === 'open') { if (flow || stream) stopAll(); open(); }
         else if (k === 'close') close();
+        else if (k === 'keep') keepGoing();
+        else if (k === 'endsave') endSave();
         else if (k === 'pick') setup(b.getAttribute('data-r'));
         else if (k === 'hinge') { if (flow || stream) stopAll(); open(); setup('hinge'); }
         else if (k === 'dlv') { setDlv(b.getAttribute('data-v')); setup('hinge'); const on = ov && ov.querySelector('.mh-vb.on'); if (on) try { on.focus({ preventScroll: true }); } catch (x) {} }

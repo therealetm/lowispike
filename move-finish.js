@@ -105,6 +105,8 @@
         el.setAttribute('data-noi18n', ''); el.setAttribute('lang', w.lang);
         el.style.setProperty('--mf-a', comp.a); el.style.setProperty('--mf-b', comp.b);
         el.innerHTML = '<canvas class="mf-cv" aria-hidden="true"></canvas><div class="mf-halo" aria-hidden="true"></div>' +
+            /* 24 Dec 2026: this page's own way back, for the app's one Back in the top-left corner (bottom-close.js stands in for it) */
+            '<button type="button" class="mf-x" data-bx aria-label="' + esc(w.more) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' +
             '<div class="mf-card">' +
             '<div class="mf-art" aria-hidden="true"><span class="mf-ring"></span><span class="mf-ring mf-ring2"></span><div class="mf-comp">' + comp.art + '</div></div>' +
             '<h2 class="mf-title">' + esc(w.title) + '</h2>' +
@@ -113,7 +115,6 @@
             '<div class="mf-chips"><span class="mf-chip">' + esc(w.minutes) + '</span></div>' +
             (w.note ? '<p class="mf-note">' + esc(w.note) + '</p>' : '') +
             '<button type="button" class="mf-go">' + esc(w.more) + '</button>' +
-            '<p class="mf-tap" aria-hidden="true">' + esc(w.tap) + '</p>' +
             '<p class="mf-sr" aria-live="assertive"></p></div>';
         const c = cur = { el, dead: false, raf: 0, tm: 0, at: Date.now(), onClose: o.onClose, prevFocus: D.activeElement, words: w };
         el.addEventListener('click', e => { if (Date.now() - c.at < GUARD_MS) { e.preventDefault(); e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); close(e.target.closest && e.target.closest('.mf-go') ? 'button' : 'tap'); });

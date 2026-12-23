@@ -18,7 +18,12 @@ test('the Move screen is a gym: a mirror and machines as the buttons, one card w
   const h = R('index.html');
   assert.match(h, /s\.classList\.add\("gym"\); h \+= LowiGym\.html\(/);
   assert.match(h, /<script src="gym-room\.js\?v=/); assert.match(R('sw.js'), /"gym-room\.css", "gym-room\.js"/);
-  assert.match(R('gym-room.css'), /#mv-screen\.gym \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%, #15120e 55%, #0a0908 100%\)/, 'the kitchen\'s own background');
+  // 24 Dec 2026 (the rooms redesign, the owner: "Don't make me have to go into the widget room to notice that there's even a tiny thing
+  // that is from the old design"): the black, brass and walnut gym is gone; the room wears the rooms' glass (navy to teal, #5eead4).
+  // The buttons are still there, each reachable one way (tests/rooms-workout-20261224.test.cjs walks the new page).
+  const css = R('gym-room.css');
+  assert.match(css, /html:root body #mv-screen\.gym\.gym:not\(\[data-w3emb\]\) \{ background-color: #071d27 !important;/, 'the rooms\' own background');
+  assert.ok(!/#2a2219|#15120e|#d9b26a|#f3d99c/i.test(css), 'no brown or gold left');
 });
 // 29 Nov 2026 (Emmanuel, dad's Xiaomi: "the phone gets stuck when you're clicking on any of the bubbles", dark icons)
 test('Android: no live blur, the 3D world sleeps under the kitchen and a workout, a lighter world resolution', () => {
@@ -34,18 +39,27 @@ test('the gym page ends with the shelf: no session list, no loose cards below', 
   const h = R('index.html'), g = R('gym-room.js');
   assert.ok(!h.includes('<div class="mv-quick">'), 'no second list of sessions in the gym (4 Dec 2026: the old list is deleted)');
   assert.match(h, /s\.innerHTML = '<div class="stack">' \+ h \+ LowiGym\.shelf\(\{/); assert.match(h, /LowiGym\.after\(s\); return; \}/);
-  for (const k of ['gear', 'book', 'steps', 'history']) assert.match(g, new RegExp("\\['gear', 'book', 'steps', 'history'\\]"), k);
+  // 24 Dec 2026 (the rooms redesign): the four brass buttons are plain rows under "More" now, each opening its own page in the room
+  // (the safety notes are a fifth: the old sheet opened under the rooms and seemed to do nothing)
+  assert.match(g, /\['steps', 'history', 'gear', 'parts', 'book', 'safety'\]\.indexOf\(k\) >= 0\) setView\(k\)/);
+  for (const k of ['gear', 'steps', 'history']) assert.match(g, new RegExp("row\\('" + k + "'"), k);
   assert.match(g, /function openDrawer\(k\)/); assert.match(g, /function after\(s\)/);
 });
 // 29 Nov 2026 (Emmanuel: "when you update something, you update everything ... Stop making things cover ... we can't see his feet or
 // his head ... why is the text so big?"): the workout player and Mirror mode wear the gym's look; nothing sits on the figure.
 test('the workout player and Mirror mode match the gym; the figure is never covered; short text', () => {
-  const c = R('gym-player.css'), h = R('index.html');
-  assert.match(h, /<link rel="stylesheet" href="gym-room\.css\?v=[^"]+">\n<link rel="stylesheet" href="gym-player\.css\?v=/);
-  assert.match(c, /\.mp-stage > \.mv-safe \{ position: static !important;/, 'the safety tip is not on the figure');
-  assert.match(c, /\.mp-stage > \.mp-zone \{ position: static !important;/, 'the working label is under the figure');
-  assert.match(c, /#mv-gear, html #app #mv-player\.mp #mv-easy \{ display: none !important; \}/);
-  assert.match(c, /\.mm-ov \{ background: radial-gradient\(90% 50% at 50% 0%, #2a2219 0%/);
+  // 24 Dec 2026 (the rooms redesign, the owner: "when doing the gym workouts, you don't see yourself ... Don't make me have to go into
+  // the widget room to notice that there's even a tiny thing that is from the old design"): gym-player.css (black and brass) holds no
+  // rules any more; the player and the camera workouts are dressed in workout-room.css, in the rooms' look. What this test guarded
+  // still holds there: nothing sits on the figure (the safety tip and the working label are beside or under it), short text.
+  const c = R('gym-player.css'), w = R('workout-room.css'), h = R('index.html');
+  assert.match(h, /<link rel="stylesheet" data-tb-keep href="gym-room\.css\?v=[^"]+">\n<link rel="stylesheet" href="gym-player\.css\?v=/);
+  assert.ok(!/\{/.test(c.replace(/\/\*[\s\S]*?\*\//g, '')), 'gym-player.css holds no rules');
+  assert.match(w, /#mv-player \.mv-safe \{ position: static !important;/, 'the safety tip is not on the figure');
+  assert.match(w, /#mv-player #mp-zone \{ position: static !important;/, 'the working label is under the figure');
+  assert.match(w, /#mv-player #mv-gear, #mv-player #mv-easy \{ display: none !important; \}/);
+  assert.ok(h.includes('<div class="mv-stage mp-stage wkp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div></div>'), 'the stage holds the figure and the countdown, nothing else');
+  assert.ok(!/#2a2219|#17130e|#d9b26a/i.test(w), 'no brown or gold');
   assert.match(R('AGENTS.md'), /## Update the whole journey \(Emmanuel, 29 Nov 2026\)/);
 });
 // 29 Nov 2026 (Emmanuel, deadlift screenshots: "can't even see the leg ... check all others that they are clearly seen"): without the

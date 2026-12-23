@@ -30,9 +30,11 @@ test('Move player: every control and readout is still there (same ids and action
     for (const id of ['mv-left', 'mv-seg', 'mv-fig', 'mv-count', 'mv-safe', 'mv-type', 'mv-name', 'mv-block', 'mv-cue', 'mv-gear', 'mv-easy', 'mv-next', 'mv-bodywrap', 'mv-ms', 'mv-pp', 'mv-confirm', 'mv-confirm-t', 'mp-zone']) assert.ok(p.includes('id="' + id), id);
     assert.ok(p.includes('bodyStripHTML()'), 'IN YOUR BODY pill kept');
     assert.ok(p.includes('safetyChipText()'), 'safety tip kept');
-    assert.ok(p.includes('mv-icon big r3w-add'), 'audio coach still finds +5');
-    /* no dark slab: the layout is a transparent wrapper, the world shows through */
-    assert.ok(p.includes('<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap">'));
+    /* 24 Dec 2026 (the rooms redesign: "big Pause and Next", every button says in words what it does): the three buttons are worded
+       (.wkp-main Pause, .wkp-btn Next, .wkp-btn.r3w-add + 5 min); the audio coach finds +5 by its class r3w-add as before. The player is
+       its own opaque page now (workout-room.css), so the wrapper is .mp-wrap.wkp; the veil node stays for move-player.js. */
+    assert.ok(p.includes('mv-icon big r3w-add wkp-btn'), 'audio coach still finds +5');
+    assert.ok(p.includes('<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap wkp">'));
 });
 
 test('Move player: the timer code calls the immersive layer at open, each frame, each block, and close', () => {

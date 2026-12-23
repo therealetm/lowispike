@@ -159,9 +159,9 @@
         const sets = (s.history || []).map(h => '<li><b>' + esc(T('Set ', 'Satz ', 'Serie ') + h.set) + '</b><span>' + h.reps + ' ' + esc(T('reps', 'Wdh.', 'rep.')) + (cam ? ' · ' + h.clean + ' ' + esc(T('clean', 'sauber', 'limpias')) : '') + '</span></li>').join('');
         const name = HC.txt(HC.routineFor(s.variant).n, d.lang);
         return '<header class="mm-ph"><b>' + esc(T(name + ' done', name + ' geschafft', name + ' hecho')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + d.ICON.x + '</button></header>' +
-            '<div class="mh-done"><i class="mh-orb" aria-hidden="true"><em></em><em></em></i><p><b>' + esc(compName()) + ':</b> ' + esc(T('That is how you look after yourself.', 'So passt du gut auf dich auf.', 'Así te cuidas.')) + '</p></div>' +
+            '<div class="mh-done"><p><b>' + esc(compName()) + ':</b> ' + esc(T('That is how you look after yourself.', 'So passt du gut auf dich auf.', 'Así te cuidas.')) + '</p></div>' +
             '<p class="mm-lead">' + esc(line) + ' ' + esc(T('Your camera is off again.', 'Deine Kamera ist wieder aus.', 'Tu cámara está apagada.')) + '</p><ul class="mh-sets">' + sets + '</ul>' +
-            '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Close', 'Schließen', 'Cerrar')) + '</button><button type="button" class="mm-btn mm-ghostbtn" data-mm="hinge">' + esc(T('Another one', 'Noch eine', 'Otra')) + '</button></div>';
+            '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Done', 'Fertig', 'Listo')) + '</button></div>';   /* 24 Dec 2026: one Done, back to the room */
     }
 
     /* Oct 24 2026: the three deadlifts as one centred row of one-word glass pills in the setup sheet (a radio group: the screen

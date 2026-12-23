@@ -1,148 +1,250 @@
-/* LOWiSPIKE Gym (29 Nov 2026), the top of the Move screen (renderScreen in index.html calls LowiGym.html).
-   Emmanuel: "That main page for the workout looks bad. It looks confusing. An 8-year-old doesn't understand it. Make it look like an actual
-   gym. Gamify it just like you gamified the kitchen. So it's very simple, and a stupid person, a slow person will understand, you know, where
-   to click and what to do ... the UI design all needs to be the same ... if you're gonna use emojis, create emojis for them, just like you did
-   with the kitchen."
-   - A dark gym in the kitchen's black, brass and walnut: a brass scoreboard on the wall (minutes this week, the 7 days, the streak), the big
-     mirror (Mirror mode, camera), and the machines standing on a wooden floor, each drawn in the same flat style as the kitchen food and the
-     Challenge dishes: a chair (Desk Spike Breaker), a bench with dumbbells (Seated Strength), a treadmill (walk), dumbbells to carry (Walk and
-     Lift), a bed (In-Bed Training), a barbell (Deadlift, camera).
-   - Tap a machine: it lights up and one card rises: its picture, one plain sentence, how long (5 to 30 min, big buttons), and one big Start.
-     Start uses the Move screen's own actions (data-mv="quick" / data-mm), so the timer, the coach, saving and XP are unchanged.
-   - Nothing else to read first. The old lists below stay for gear, steps and history. */
+/* LOWiSPIKE Workout room (24 Dec 2026), the page of the Move screen (renderScreen in index.html calls LowiGym.html / shelf / after).
+   The owner: "We need to redesign widget completely ... It's difficult to use on an iPad and on a phone ... when doing the gym workouts,
+   you don't see yourself. It doesn't really work accordingly. It's all very broken ... I'm telling you to redesign it so it works. An
+   80-year-old person would know how to use it, and an 8-year-old ... when an 8-year-old turns it on, they can perfectly work out."
+   This replaces the 29 Nov gym picture (a 2D gym with a mirror and machines, brass and walnut, red dots, a card under the machine):
+   - ONE calm page in the rooms' glass: today (minutes of the goal, the week, the days in a row), ONE big "Start my day", then every
+     workout once, as a tile with a picture and plain words (what you do, how long). No "machines", no "Mirror" nobody understands:
+     the camera workout is called what it is ("With my camera").
+   - A tile opens its own page inside the room (picture, one sentence, "How long?", one Start); Back is one step. The camera workouts
+     open their own full screen at once (mirror-move.js).
+   - Under the tiles, plain rows: one part of my day, steps today (three ranges, the owner's "step tracker alternative" of 23 Oct), my
+     workouts, what I have at home, my body, my plan, a book while you move, safety. Each is one page in the room.
+   - Start uses the Move screen's own actions (data-mv="quick" / data-mm / data-coach), so the timer, saving and XP are unchanged.
+   Look: workout-room.css. Names kept for the code that calls in: LowiGym.html, shelf, after, openCard, openDrawer, closeCard, ART. */
 (function (W, D) {
     'use strict';
     if (!W || !D || W.LowiGym) return;
     const li = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
     const S = {
-        title: ['Gym', 'Fitnessraum', 'Gimnasio'], week: ['Today', 'Heute', 'Hoy'], min: ['min', 'Min', 'min'], streak: ['days in a row', 'Tage am Stück', 'días seguidos'],
-        tap: ['Tap a machine to start', 'Tipp auf ein Gerät, um zu starten', 'Toca una máquina para empezar'], howLong: ['How long?', 'Wie lange?', '¿Cuánto tiempo?'],
-        start: ['Start', 'Starten', 'Empezar'], close: ['Close', 'Schließen', 'Cerrar'], back: ['Back', 'Zurück', 'Atrás'], cam: ['Uses your camera. Nothing is recorded.', 'Nutzt deine Kamera. Nichts wird aufgenommen.', 'Usa tu cámara. No se graba nada.'],
-        ate: ['Just ate? Move 10 minutes now', 'Gerade gegessen? Jetzt 10 Minuten bewegen', '¿Acabas de comer? Muévete 10 minutos'], ateGo: ['Go', 'Los', 'Vamos'], isNew: ['New', 'Neu', 'Nuevo'],
-        mirror: ['Mirror', 'Spiegel', 'Espejo'], mirrorN: ['Mirror mode', 'Spiegel-Modus', 'Modo espejo'], mirrorS: ['Copy the moves in the mirror. Your coach counts with you.', 'Mach die Bewegungen im Spiegel nach. Dein Coach zählt mit.', 'Copia los movimientos en el espejo. Tu coach cuenta contigo.'],
-        desk: ['Chair', 'Stuhl', 'Silla'], deskS: ['Sit on your chair. No equipment. Best right after a meal.', 'Auf deinem Stuhl. Ohne Geräte. Am besten direkt nach dem Essen.', 'En tu silla. Sin material. Mejor justo después de comer.'],
-        seat: ['Bench', 'Bank', 'Banco'], seatS: ['Sit down and move arms and legs. Weights if you have them.', 'Im Sitzen Arme und Beine bewegen. Gewichte, wenn du welche hast.', 'Sentado, mueve brazos y piernas. Pesas si tienes.'],
-        walk: ['Treadmill', 'Laufband', 'Cinta'], walkS: ['Walk easy, then a bit faster. At home works too.', 'Locker gehen, dann etwas schneller. Geht auch zu Hause.', 'Camina suave y luego un poco más rápido. También en casa.'],
-        lift: ['Dumbbells', 'Hanteln', 'Mancuernas'], liftS: ['Walk and lift your arms. Light weights or water bottles.', 'Gehen und die Arme heben. Leichte Gewichte oder Wasserflaschen.', 'Camina y levanta los brazos. Pesas ligeras o botellas de agua.'],
-        bed: ['Bed', 'Bett', 'Cama'], bedS: ['Lie down. Gentle legs, hips and arms. No getting up.', 'Hinlegen. Sanft Beine, Hüfte und Arme. Ohne Aufstehen.', 'Tumbado. Piernas, cadera y brazos suaves. Sin levantarte.'],
-        hinge: ['Barbell', 'Langhantel', 'Barra'], hingeN: ['Deadlift', 'Kreuzheben', 'Peso muerto'], hingeS: ['Learn the deadlift with the camera watching your back.', 'Lern Kreuzheben, die Kamera achtet auf deinen Rücken.', 'Aprende el peso muerto con la cámara vigilando tu espalda.']
+        title: ['Workout', 'Training', 'Entreno'], today: ['Today', 'Heute', 'Hoy'],
+        ofMin: ['{a} of {b} minutes', '{a} von {b} Minuten', '{a} de {b} minutos'], goalDone: ['Goal reached', 'Ziel erreicht', 'Meta lograda'],
+        row1: ['1 day in a row', '1 Tag am Stück', '1 día seguido'], rowN: ['{n} days in a row', '{n} Tage am Stück', '{n} días seguidos'],
+        weekA: ['This week: you moved on {n} of 7 days', 'Diese Woche: an {n} von 7 Tagen bewegt', 'Esta semana: te moviste {n} de 7 días'],
+        startDay: ['Start my day', 'Mein Tag starten', 'Empezar mi día'],
+        startDayS: ['A voice tells you every move · {n} min', 'Eine Stimme sagt dir jede Übung · {n} Min', 'Una voz te dice cada ejercicio · {n} min'],
+        startDayR: ['A voice tells you every move', 'Eine Stimme sagt dir jede Übung', 'Una voz te dice cada ejercicio'],
+        startDayNew: ['First, a few short questions', 'Zuerst ein paar kurze Fragen', 'Primero, unas preguntas cortas'],
+        pick: ['Or pick a workout', 'Oder such dir ein Training aus', 'O elige un entreno'], more: ['More', 'Mehr', 'Más'],
+        ate: ['You just ate. Move 10 minutes now', 'Gerade gegessen. Jetzt 10 Minuten bewegen', 'Acabas de comer. Muévete 10 minutos'], ateS: ['On a chair · 10 min', 'Auf dem Stuhl · 10 Min', 'En una silla · 10 min'],
+        howLong: ['How long?', 'Wie lange?', '¿Cuánto tiempo?'], min: ['min', 'Min', 'min'], start: ['Start', 'Starten', 'Empezar'], back: ['Back', 'Zurück', 'Atrás'],
+        camTag: ['Camera', 'Kamera', 'Cámara'], isNew: ['New', 'Neu', 'Nuevo'],
+        desk: ['On a chair', 'Auf dem Stuhl', 'En una silla'], deskT: ['Sitting · no equipment', 'Im Sitzen · ohne Geräte', 'Sentado · sin material'], deskS: ['Sit on a chair and move your feet and legs. Best right after eating.', 'Setz dich auf einen Stuhl und beweg Füße und Beine. Am besten direkt nach dem Essen.', 'Siéntate en una silla y mueve pies y piernas. Mejor justo después de comer.'],
+        seat: ['Strong arms', 'Starke Arme', 'Brazos fuertes'], seatT: ['Sitting · weights if you have them', 'Im Sitzen · Gewichte, wenn du hast', 'Sentado · pesas si tienes'], seatS: ['Sit down and move your arms and legs. With weights or water bottles, or with nothing.', 'Setz dich und beweg Arme und Beine. Mit Gewichten oder Wasserflaschen, oder ohne alles.', 'Siéntate y mueve brazos y piernas. Con pesas o botellas de agua, o sin nada.'],
+        walk: ['Walk', 'Gehen', 'Caminar'], walkT: ['Outside, at home or on a treadmill', 'Draußen, zu Hause oder auf dem Laufband', 'Fuera, en casa o en la cinta'], walkS: ['Walk easy, then a bit faster, then easy again. On the spot works too.', 'Geh locker, dann etwas schneller, dann wieder locker. Geht auch auf der Stelle.', 'Camina suave, luego un poco más rápido y otra vez suave. También en el sitio.'],
+        lift: ['Walk and lift', 'Gehen und heben', 'Caminar y levantar'], liftT: ['Walking · light weights', 'Im Gehen · leichte Gewichte', 'Caminando · pesas ligeras'], liftS: ['Walk and lift your arms now and then. Light weights or water bottles.', 'Geh und heb ab und zu die Arme. Leichte Gewichte oder Wasserflaschen.', 'Camina y levanta los brazos de vez en cuando. Pesas ligeras o botellas de agua.'],
+        bed: ['In bed', 'Im Bett', 'En la cama'], bedT: ['Lying down · gentle', 'Im Liegen · sanft', 'Tumbado · suave'], bedS: ['Stay lying down. Gentle moves for legs, hips and arms.', 'Bleib liegen. Sanfte Bewegungen für Beine, Hüfte und Arme.', 'Quédate tumbado. Movimientos suaves para piernas, cadera y brazos.'],
+        mirror: ['With my camera', 'Mit meiner Kamera', 'Con mi cámara'], mirrorT: ['See yourself and copy the moves', 'Sieh dich selbst und mach nach', 'Mírate y copia los movimientos'],
+        hinge: ['Deadlift', 'Kreuzheben', 'Peso muerto'], hingeT: ['The camera counts your lifts', 'Die Kamera zählt mit', 'La cámara cuenta contigo'],
+        parts: ['One part of my day', 'Ein Teil von meinem Tag', 'Una parte de mi día'], partsS: ['Only the bed, the chair, the wall …', 'Nur Bett, Stuhl, Wand …', 'Solo la cama, la silla, la pared …'], partsQ: ['Which part do you want to do?', 'Welchen Teil möchtest du machen?', '¿Qué parte quieres hacer?'],
+        steps: ['Steps today', 'Schritte heute', 'Pasos hoy'], stepsQ: ['How many steps did you walk today?', 'Wie viele Schritte bist du heute gegangen?', '¿Cuántos pasos diste hoy?'],
+        stepsHow: ['Look at the step counter on your phone or watch, then tap one. You can change it later today.', 'Schau auf den Schrittzähler von Handy oder Uhr und tipp eins an. Du kannst es heute noch ändern.', 'Mira el contador de pasos del móvil o del reloj y toca uno. Puedes cambiarlo hoy más tarde.'],
+        stepsNo: ['Not said yet', 'Noch nichts gesagt', 'Aún sin decir'], stepsSaved: ['Saved for today: {r}.', 'Für heute gespeichert: {r}.', 'Guardado para hoy: {r}.'],
+        stepsFull: ['Your workout already filled today, so no extra points for steps.', 'Dein Training hat heute schon alles gefüllt, darum gibt es für Schritte keine Extrapunkte.', 'Tu entreno ya llenó el día, así que los pasos no dan puntos extra.'],
+        stepsNote: ['LOWiSPIKE does not count your steps. It takes your word.', 'LOWiSPIKE zählt deine Schritte nicht. Es glaubt dir.', 'LOWiSPIKE no cuenta tus pasos. Se fía de ti.'],
+        casual: ['Under 5,000', 'Unter 5.000', 'Menos de 5.000'], steady: ['5,000 to 10,000', '5.000 bis 10.000', 'De 5.000 a 10.000'], epic: ['More than 10,000', 'Mehr als 10.000', 'Más de 10.000'],
+        casualS: ['A calm day', 'Ein ruhiger Tag', 'Un día tranquilo'], steadyS: ['A good day', 'Ein guter Tag', 'Un buen día'], epicS: ['A big day', 'Ein großer Tag', 'Un gran día'],
+        history: ['My workouts', 'Meine Trainings', 'Mis entrenos'], historyS: ['Nothing yet', 'Noch nichts', 'Aún nada'], historyQ: ['Your last workouts', 'Deine letzten Trainings', 'Tus últimos entrenos'], none: ['No workouts yet. Start one and it shows up here.', 'Noch kein Training. Starte eins, dann steht es hier.', 'Aún no hay entrenos. Empieza uno y aparecerá aquí.'], pickOne: ['Pick a workout', 'Training aussuchen', 'Elegir un entreno'],
+        dToday: ['Today', 'Heute', 'Hoy'], dYest: ['Yesterday', 'Gestern', 'Ayer'], nMin: ['{n} min', '{n} Min', '{n} min'], under1: ['Under 1 min', 'Unter 1 Min', 'Menos de 1 min'], nOnes: ['{n} so far', 'bisher {n}', '{n} hasta ahora'],
+        gear: ['What I have at home', 'Was ich zu Hause habe', 'Lo que tengo en casa'], gearQ: ['What do you have at home?', 'Was hast du zu Hause?', '¿Qué tienes en casa?'], gearS: ['Tap what you have. The workouts use it.', 'Tipp an, was du hast. Die Trainings nutzen es.', 'Toca lo que tienes. Los entrenos lo usan.'],
+        g_none: ['Just my body', 'Nur mein Körper', 'Solo mi cuerpo'], g_db: ['Dumbbells or water bottles', 'Hanteln oder Wasserflaschen', 'Mancuernas o botellas de agua'], g_aw: ['Weights for ankles or wrists', 'Gewichte für Fuß oder Handgelenk', 'Pesas de tobillo o muñeca'], g_tread: ['Treadmill or walking pad', 'Laufband oder Walking Pad', 'Cinta o plataforma para caminar'],
+        yes: ['Yes', 'Ja', 'Sí'], no: ['No', 'Nein', 'No'],
+        body: ['My body', 'Mein Körper', 'Mi cuerpo'], bodyS: ['How strong and steady you are', 'Wie stark und sicher du bist', 'Lo fuerte y estable que estás'],
+        plan: ['My plan', 'Mein Plan', 'Mi plan'], planS: ['Goal, level and the voice', 'Ziel, Stufe und die Stimme', 'Meta, nivel y la voz'],
+        book: ['A book while you move', 'Ein Hörbuch beim Bewegen', 'Un libro mientras te mueves'], bookS: ['Someone reads to you during the workout', 'Jemand liest dir beim Training vor', 'Alguien te lee durante el entreno'],
+        gotIt: ['Got it', 'Verstanden', 'Entendido'],
+        safe1: ['Beginner moves, your pace. Stop if anything hurts, or if you feel dizzy, faint, short of breath or get chest pain.', 'Übungen für Einsteiger, in deinem Tempo. Hör auf, wenn etwas weh tut oder wenn dir schwindelig wird, du dich schwach fühlst, schlecht Luft bekommst oder Schmerzen in der Brust hast.', 'Ejercicios para principiantes, a tu ritmo. Para si algo duele, o si te mareas, te sientes débil, te falta el aire o te duele el pecho.'],
+        safe2: ['Pregnant, recovering from surgery or an injury, or living with a heart, blood pressure or joint condition? Check with your doctor first.', 'Schwanger, nach einer Operation oder Verletzung, oder mit einer Herz-, Blutdruck- oder Gelenkerkrankung? Sprich vorher mit deiner Ärztin oder deinem Arzt.', '¿Embarazada, recuperándote de una operación o una lesión, o con un problema de corazón, tensión o articulaciones? Consulta antes con tu médico.'],
+        safe3: ['On insulin or tablets that lower blood sugar? Moving after meals lowers blood sugar too. Ask your doctor how to stay safe from lows.', 'Nimmst du Insulin oder Tabletten, die den Blutzucker senken? Bewegung nach dem Essen senkt den Blutzucker auch. Frag deine Ärztin oder deinen Arzt, wie du Unterzucker vermeidest.', '¿Usas insulina o pastillas que bajan el azúcar en sangre? Moverte después de comer también la baja. Pregunta a tu médico cómo evitar las bajadas.'],
+        safe4: ['Treadmill: clip the safety key, start slow, no incline with weights. Arm moves only at an easy walking speed with light weights (1–2 kg). Hold the rail whenever you feel unsteady.', 'Laufband: Sicherheitsclip anstecken, langsam starten, keine Steigung mit Gewichten. Armübungen nur bei lockerem Gehtempo und mit leichten Gewichten (1–2 kg). Halt dich am Griff fest, sobald du dich unsicher fühlst.', 'Cinta: engancha la llave de seguridad, empieza despacio, sin inclinación con pesas. Ejercicios de brazos solo a paso tranquilo y con pesas ligeras (1–2 kg). Agárrate a la barra siempre que te sientas inestable.'],
+        safe5: ['Chair: sturdy, ideally without wheels. Feet flat on the floor.', 'Stuhl: stabil, am besten ohne Rollen. Füße flach auf dem Boden.', 'Silla: firme, mejor sin ruedas. Pies planos en el suelo.'],
+        safety: ['Safety notes', 'Sicherheitshinweise', 'Notas de seguridad'], safetyS: ['Read once before you start', 'Einmal lesen, bevor du startest', 'Léelas una vez antes de empezar'],
+        lvlUp: ['Ready for the next level?', 'Bereit für die nächste Stufe?', '¿Listo para el siguiente nivel?'], lvlUpS: ['You did your last workouts with ease.', 'Deine letzten Trainings gingen leicht.', 'Tus últimos entrenos fueron fáciles.'], notYet: ['Not yet', 'Noch nicht', 'Aún no'], lvlYes: ['Yes, one level up', 'Ja, eine Stufe höher', 'Sí, un nivel más']
     };
-    const t = k => (S[k] ? S[k][li()] || S[k][0] : k);
+    const t = (k, v) => { let s = (S[k] ? S[k][li()] || S[k][0] : k); if (v) for (const q in v) s = s.split('{' + q + '}').join(v[q]); return s; };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     const tr = s => { try { return W.LowiLang && W.LowiLang.t ? W.LowiLang.t(s) : s; } catch (e) { return s; } };
 
-    /* ---------- the machines, flat like the kitchen food (warm grey #d9d2c0, brass #d9b26a, walnut, steel, no outlines) ---------- */
-    const SV = (inner, vb) => '<svg class="gy-svg" viewBox="' + (vb || '0 0 100 100') + '" aria-hidden="true">' + inner + '</svg>';
+    /* ---------- pictures: one line figure doing the thing, 2 px lines in the text colour (no fills, no gradients, no emoji) ---------- */
+    const SV = (inner, vb) => '<svg class="wk-svg" viewBox="' + (vb || '0 0 48 48') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
     const ART = {
-        mirror: () => SV('<rect x="14" y="4" width="72" height="92" rx="10" fill="#b7893c"/><rect x="19" y="9" width="62" height="82" rx="7" fill="#2a3446"/><path d="M24 14l18 0-22 30z" fill="#fff" opacity=".12"/>' +
-            '<g fill="#f3d99c"><circle cx="50" cy="30" r="7"/><rect x="45" y="38" width="10" height="24" rx="5"/><rect x="31" y="40" width="16" height="6" rx="3" transform="rotate(-25 39 43)"/><rect x="53" y="40" width="16" height="6" rx="3" transform="rotate(25 61 43)"/><rect x="43" y="60" width="6" height="22" rx="3" transform="rotate(10 46 60)"/><rect x="51" y="60" width="6" height="22" rx="3" transform="rotate(-10 54 60)"/></g>'),
-        desk: () => SV('<ellipse cx="50" cy="92" rx="34" ry="5" fill="#000" opacity=".25"/><rect x="22" y="10" width="44" height="44" rx="10" fill="#8a5a33"/><rect x="26" y="14" width="36" height="36" rx="8" fill="#a8743f"/>' +
-            '<rect x="18" y="52" width="62" height="14" rx="7" fill="#d9b26a"/><rect x="24" y="64" width="6" height="28" rx="3" fill="#6b4428"/><rect x="68" y="64" width="6" height="28" rx="3" fill="#6b4428"/><rect x="44" y="64" width="6" height="22" rx="3" fill="#553620"/>'),
-        seat: () => SV('<ellipse cx="50" cy="92" rx="40" ry="5" fill="#000" opacity=".25"/><rect x="10" y="52" width="80" height="14" rx="7" fill="#2b2b2e"/><rect x="12" y="50" width="76" height="10" rx="5" fill="#c9404c"/>' +
-            '<rect x="20" y="64" width="6" height="26" rx="3" fill="#8d8d94"/><rect x="74" y="64" width="6" height="26" rx="3" fill="#8d8d94"/>' +
-            '<g><rect x="24" y="30" width="22" height="5" rx="2.5" fill="#c3c9d1"/><rect x="18" y="24" width="8" height="17" rx="3" fill="#2b2b2e"/><rect x="44" y="24" width="8" height="17" rx="3" fill="#2b2b2e"/></g>' +
-            '<g><rect x="56" y="30" width="22" height="5" rx="2.5" fill="#c3c9d1"/><rect x="50" y="24" width="8" height="17" rx="3" fill="#2b2b2e"/><rect x="76" y="24" width="8" height="17" rx="3" fill="#2b2b2e"/></g>'),
-        walk: () => SV('<ellipse cx="50" cy="93" rx="42" ry="5" fill="#000" opacity=".25"/><path d="M8 84l70-6 14 8-72 6z" fill="#2b2b2e"/><path d="M12 82l64-6 10 5-64 6z" fill="#4a4a50"/>' +
-            '<rect x="70" y="20" width="6" height="60" rx="3" fill="#8d8d94" transform="rotate(8 73 50)"/><rect x="60" y="14" width="30" height="12" rx="4" fill="#2b2b2e"/><rect x="64" y="17" width="14" height="6" rx="2" fill="#6cc3f0"/>' +
-            '<rect x="56" y="30" width="26" height="5" rx="2.5" fill="#c3c9d1"/>'),
-        lift: () => SV('<ellipse cx="50" cy="92" rx="38" ry="5" fill="#000" opacity=".25"/>' +
-            [28, 52, 76].map((y, i) => '<g transform="translate(0 ' + (i * 0) + ')"><rect x="22" y="' + (y - 3) + '" width="56" height="6" rx="3" fill="#c3c9d1"/><rect x="12" y="' + (y - 11) + '" width="14" height="22" rx="4" fill="' + ['#e5533d', '#4a90d9', '#2b2b2e'][i] + '"/><rect x="74" y="' + (y - 11) + '" width="14" height="22" rx="4" fill="' + ['#e5533d', '#4a90d9', '#2b2b2e'][i] + '"/></g>').join('')),
-        bed: () => SV('<ellipse cx="50" cy="92" rx="44" ry="5" fill="#000" opacity=".25"/><rect x="6" y="36" width="10" height="52" rx="4" fill="#8a5a33"/><rect x="84" y="56" width="10" height="32" rx="4" fill="#8a5a33"/>' +
-            '<rect x="10" y="58" width="82" height="18" rx="6" fill="#ece7dc"/><rect x="16" y="48" width="24" height="12" rx="6" fill="#fbfaf7"/><rect x="38" y="52" width="54" height="16" rx="6" fill="#4a90d9"/><rect x="10" y="74" width="82" height="8" rx="3" fill="#6b4428"/>'),
-        hinge: () => SV('<ellipse cx="50" cy="92" rx="44" ry="5" fill="#000" opacity=".25"/><rect x="8" y="72" width="84" height="5" rx="2.5" fill="#c3c9d1"/>' +
-            '<rect x="10" y="56" width="10" height="38" rx="3" fill="#2b2b2e"/><rect x="20" y="62" width="7" height="26" rx="3" fill="#e5533d"/><rect x="80" y="56" width="10" height="38" rx="3" fill="#2b2b2e"/><rect x="73" y="62" width="7" height="26" rx="3" fill="#e5533d"/>' +
-            '<rect x="42" y="66" width="16" height="16" rx="3" fill="#d9b26a" opacity=".0"/>'),
-        flame: () => SV('<path d="M50 8c4 20 30 28 30 56a30 30 0 0 1-60 0c0-14 8-22 14-28 2 10 8 16 14 18-4-16 0-34 2-46z" fill="#ff8a3d"/><path d="M50 50c2 10 14 14 14 26a14 14 0 0 1-28 0c0-8 6-12 8-16 2 6 4 8 6 8-2-6-2-12 0-18z" fill="#ffd25a"/>')
+        desk: () => SV('<circle cx="21" cy="9" r="4"/><path d="M21 14v13h10v13M21 27h-8M12 19v21M31 40h3"/><path d="M21 18l7 5"/>'),
+        seat: () => SV('<circle cx="20" cy="9" r="4"/><path d="M20 14v13h10v13M20 27h-8M11 19v21"/><path d="M20 18l8-5"/><path d="M26 10l5 5M24.5 12.5l4 4" stroke-width="3.2"/>'),
+        walk: () => SV('<circle cx="24" cy="8" r="4"/><path d="M24 13v13l-6 13M24 26l7 12M24 17l-7 6M24 17l7 5"/><path d="M7 43h34"/>'),
+        lift: () => SV('<circle cx="22" cy="8" r="4"/><path d="M22 13v13l-6 13M22 26l7 12M22 17l-6 6M22 17l9-3"/><path d="M31 10v8M34.5 11.5v5" stroke-width="3"/><path d="M7 43h34"/>'),
+        bed: () => SV('<path d="M5 14v26M5 33h38v7M5 28h38"/><circle cx="13" cy="21" r="4"/><path d="M20 24h15a8 8 0 0 1 8 4"/>'),
+        mirror: () => SV('<rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="24" cy="16" r="4"/><path d="M24 21v10M24 24l-7 4M24 24l7 4M24 31l-4 8M24 31l4 8"/><circle cx="36.5" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>'),
+        hinge: () => SV('<circle cx="33" cy="10" r="4"/><path d="M30 14L17 21l3 9-3 12M17 21l-3 9 4 12M28 16l-1 13"/><path d="M18 30h18"/><circle cx="18" cy="30" r="5"/><circle cx="36" cy="30" r="5"/>'),
+        play: () => SV('<path d="M9 5.5v13l11-6.5z" fill="currentColor" stroke="none"/>', '0 0 24 24'),
+        back: () => SV('<path d="M15 5l-7 7 7 7"/>', '0 0 24 24'),
+        go: () => SV('<path d="M9 5l7 7-7 7"/>', '0 0 24 24'),
+        check: () => SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>', '0 0 24 24'),
+        cam: () => SV('<rect x="3" y="6.5" width="13" height="11" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/>', '0 0 24 24'),
+        flame: () => SV('<path d="M12 3c.5 3.5 5 5.6 5 10.5a5 5 0 0 1-10 0c0-2.4 1.2-3.9 2.5-5 .2 1.7 1 2.8 2 3.2C11 9.3 11 6 12 3z"/>', '0 0 24 24'),
+        parts: () => SV('<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>', '0 0 24 24'),
+        steps: () => SV('<path d="M7 20c-2 0-3-1.500-3-4 0-3 1-7 3.500-7S10 12 10 14.500c0 3-1 5.500-3 5.500zM16.500 15c-2 0-3-2.500-3-5.500S14.500 4 16.500 4s3.500 3 3.500 6-1.500 5-3.500 5z"/>', '0 0 24 24'),
+        history: () => SV('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', '0 0 24 24'),
+        gear: () => SV('<path d="M6 8v8M3.500 10v4M18 8v8M20.500 10v4M6 12h12"/>', '0 0 24 24'),
+        body: () => SV('<circle cx="12" cy="5" r="2.500"/><path d="M12 8v7M7 11l5-2 5 2M9 21l3-6 3 6"/>', '0 0 24 24'),
+        plan: () => SV('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>', '0 0 24 24'),
+        book: () => SV('<path d="M5 13a7 7 0 0 1 14 0"/><rect x="3.500" y="13" width="4" height="6.500" rx="1.800"/><rect x="16.500" y="13" width="4" height="6.500" rx="1.800"/>', '0 0 24 24'),
+        safety: () => SV('<path d="M12 3l7.500 3v5.500c0 4.500-3 8-7.500 9.500-4.500-1.500-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15 10.500"/>', '0 0 24 24'),
+        meal: () => SV('<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>', '0 0 24 24')
     };
-    const MIN = [5, 10, 15, 20, 30];
-    let pick = '', mins = 10, ctxCache = null;
-    function station(k, label, opt) {
-        opt = opt || {};
-        return '<button type="button" class="gy-st gy-' + k + (pick === k ? ' on' : '') + '" data-gym="st" data-k="' + k + '" aria-label="' + esc(tr(opt.name || label)) + '">' +   /* 14 Dec 2026: the format names (ctx.name) are English; the dictionary has them in German and Spanish */
-            '<span class="gy-art">' + ART[k]() + '</span><span class="gy-plate"><b>' + esc(label) + '</b>' + (opt.badge ? '<em>' + esc(opt.badge) + '</em>' : '') + '</span>' + (opt.cam ? '<i class="gy-cam" aria-hidden="true">●</i>' : '') + '</button>';
+    const WORK = ['desk', 'seat', 'walk', 'lift', 'bed'], MIN = [5, 10, 15, 20, 30];
+    let view = '', mins = 10, ctxCache = null, lastKey = '';
+
+    /* ---------- what the room knows (all of it read, nothing kept here) ---------- */
+    const mstate = () => { try { return (W.MOVE && W.MOVE._t && W.MOVE._t.state && W.MOVE._t.state()) || {}; } catch (e) { return {}; } };
+    const pad = n => String(n).padStart(2, '0');
+    const dayKey = d => { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const coach = () => { try { return W.LowiCoach && W.LowiCoach.front ? W.LowiCoach.front() : null; } catch (e) { return null; } };
+    /* steps: the three ranges of 23 Oct 2026 (move-estimate-core.js, saved through move-bubble.js pick). On a day a workout already
+       filled, a range pays nothing and writes no ledger entry; what was tapped is then remembered for that day only (SAID), so the
+       page still shows it and nobody taps a button that seems to do nothing. */
+    const SAID = 'lowi.steps.said.v1';
+    function stepsNow() {
+        const day = dayKey(); let lvl = '', paid = false;
+        try { const C = W.LowiMoveEstimateCore, st = W.LowiVitalsBridge && W.LowiVitalsBridge.state(), v = C && st ? C.view(st.ledger || [], day) : null; if (v && v.level) { lvl = v.level; paid = true; } } catch (e) { }
+        /* what the person said last today wins over what the ledger could book (found in the walk: with "5,000 to 10,000" saved and the
+           day then filled by a workout, a tap on "10,000 or more" changed nothing on the page) */
+        try { const s = JSON.parse(localStorage.getItem(SAID) || 'null'); if (s && s.day === day && S[s.lvl]) lvl = s.lvl; } catch (e) { }
+        return { lvl, paid };
     }
-    /* ctx (from index.html renderScreen): {name(k), mins, moved, goal, streak, days:[{l,on,now}], meal, hinge, has(k)} */
+    function stepsPick(id) {
+        if (['casual', 'steady', 'epic'].indexOf(id) < 0) return;
+        try { localStorage.setItem(SAID, JSON.stringify({ day: dayKey(), lvl: id })); } catch (e) { }
+        try { if (W.LowiMoveBubble && W.LowiMoveBubble.pick) W.LowiMoveBubble.pick(id); } catch (e) { }
+        redraw();
+    }
+
+    /* ---------- the page ---------- */
+    const pic = (k, cls) => '<span class="wk-pic' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + ART[k]() + '</span>';
+    function tile(k, c) {
+        const cam = k === 'mirror' || k === 'hinge';
+        const act = k === 'mirror' ? 'data-mm="open"' : k === 'hinge' ? 'data-mm="hinge"' : 'data-gym="st"';
+        return '<button type="button" class="wk-tile" ' + act + ' data-k="' + k + '">' + pic(k) +
+            '<span class="wk-tx"><b>' + esc(t(k)) + '</b><small>' + esc(t(k + 'T')) + '</small></span>' +
+            (cam ? '<em class="wk-tag">' + ART.cam() + esc(t('camTag')) + '</em>' : '') + '</button>';
+    }
+    function todayHTML(c) {
+        const cg = W.LowiCoach && W.LowiCoach.goal ? +W.LowiCoach.goal() || 0 : 0; if (cg) c.goal = cg;   /* 30 Nov 2026: the target is today's planned coach session when the coach is set up */
+        const moved = +c.moved || 0, goal = Math.max(1, +c.goal || 10), pct = Math.max(0, Math.min(100, Math.round(moved / goal * 100)));
+        const days = c.days || [], on = days.filter(d => d.on).length, n = +c.streak || 0;
+        return '<div class="wk-today"><div class="wk-tl"><small>' + esc(t('today')) + '</small><b class="wk-num">' + esc(t('ofMin', { a: moved, b: goal })) + '</b>' +
+            '<span class="wk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + Math.min(moved, goal) + '" aria-label="' + esc(t('today') + ': ' + t('ofMin', { a: moved, b: goal })) + '"><i style="width:' + pct + '%"></i></span></div>' +
+            '<div class="wk-tr"><div class="wk-days" role="img" aria-label="' + esc(t('weekA', { n: on })) + '">' + days.map(d => '<i class="' + (d.on ? 'on' : '') + (d.now ? ' now' : '') + '">' + (d.on ? ART.check() : esc(d.l)) + '</i>').join('') + '</div>' +
+            (n ? '<p class="wk-streak">' + ART.flame() + '<span>' + esc(n === 1 ? t('row1') : t('rowN', { n })) + '</span></p>' : '') + '</div></div>';
+    }
+    /* ctx (from index.html renderScreen): {name(k), mins, moved, goal, streak, days:[{l,on,now}], meal, hinge} */
     function html(ctx) {
-        ctxCache = ctx || {}; const c = ctxCache;
-        if (!pick) mins = [5, 10, 15, 20, 30].indexOf(+c.mins) >= 0 ? +c.mins : 10;
-        const days = (c.days || []).map(d => '<i class="' + (d.on ? 'on' : '') + (d.now ? ' now' : '') + '">' + esc(d.l) + '</i>').join('');
-        /* 30 Nov 2026 ("Start my day" spec): the TODAY card's target is today's planned coach session when the coach is set up */
-        const cg = W.LowiCoach && W.LowiCoach.goal ? +W.LowiCoach.goal() || 0 : 0; if (cg) c.goal = cg;
-        const pct = Math.max(0, Math.min(100, Math.round((+c.moved || 0) / Math.max(1, +c.goal || 150) * 100)));
-        let h = '<section class="gy" data-emoji aria-label="' + esc(t('title')) + '">' +
-            '<div class="gy-wall"><div class="gy-board"><div class="gy-bl"><small>' + esc(t('week')) + '</small><b>' + (+c.moved || 0) + '<span>/' + (+c.goal || 150) + ' ' + esc(t('min')) + '</span></b><span class="gy-bar"><i style="width:' + pct + '%"></i></span></div>' +
-            '<div class="gy-days">' + days + '</div>' + (c.streak ? '<div class="gy-str"><span class="gy-fl">' + ART.flame() + '</span><b>' + c.streak + '</b><small>' + esc(t('streak')) + '</small></div>' : '') + '</div></div>' +
-            (c.meal ? '<button type="button" class="gy-ate" data-mv="quick" data-fmt="desk" data-min="10"><span class="gy-dot"></span><b>' + esc(t('ate')) + '</b><em>' + esc(t('ateGo')) + ' ›</em></button>' : '') +
-            (W.LowiCoach && W.LowiCoach.heroHTML ? W.LowiCoach.heroHTML() : '') +   /* the big gold Start my day (coach.js) above the machines */
-            '<p class="gy-tap">' + esc(t('tap')) + '</p>' +
-            '<div class="gy-mirrorrow">' + station('mirror', t('mirror'), { name: t('mirrorN'), cam: true }) + '</div>' +
-            '<div class="gy-floor">' + station('desk', t('desk'), { name: c.name && c.name('desk') }) + station('seat', t('seat'), { name: c.name && c.name('seat') }) + station('walk', t('walk'), { name: c.name && c.name('walk') }) +
-            station('lift', t('lift'), { name: c.name && c.name('lift') }) + station('bed', t('bed'), { name: c.name && c.name('bed') }) + (c.hinge ? station('hinge', t('hinge'), { name: t('hingeN'), cam: true, badge: t('isNew') }) : '') + '</div>' +
-            '</section>';
-        return h;
+        ctxCache = ctx || {}; const c = ctxCache, co = coach();
+        if (view.slice(0, 3) !== 'st:') mins = MIN.indexOf(+c.mins) >= 0 ? +c.mins : 10;
+        const sub = co && co.ready ? (co.min ? t('startDayS', { n: co.min }) : t('startDayR')) : t('startDayNew');
+        let h = '<section class="wk" aria-label="' + esc(t('title')) + '"><div class="wk-front"><div class="wk-head">' + todayHTML(c) +
+            '<button type="button" class="wk-pri wk-day" data-coach="start">' + ART.play() + '<span><b>' + esc(t('startDay')) + '</b><small>' + esc(sub) + '</small></span></button></div>' +
+            (co && co.lvlDue ? '<div class="wk-note"><b>' + esc(t('lvlUp')) + '</b><p>' + esc(t('lvlUpS')) + '</p><div class="wk-two"><button type="button" class="wk-sec" data-coach="lvno">' + esc(t('notYet')) + '</button><button type="button" class="wk-sec wk-acc" data-coach="lvyes">' + esc(t('lvlYes')) + '</button></div></div>' : '') +
+            '<h3 class="wk-h">' + esc(t('pick')) + '</h3>' +
+            (c.meal ? '<button type="button" class="wk-ate" data-mv="quick" data-fmt="desk" data-min="10">' + pic('meal', 'sm') + '<span class="wk-tx"><b>' + esc(t('ate')) + '</b><small>' + esc(t('ateS')) + '</small></span>' + ART.go() + '</button>' : '') +
+            '<div class="wk-tiles">' + WORK.map(k => tile(k, c)).join('') + tile('mirror', c) + (c.hinge ? tile('hinge', c) : '') + '</div>';
+        return h;   /* the front's rows and the open page follow in shelf(); the section is closed there */
     }
-    function cardHTML(k) {
-        const c = ctxCache || {}, cam = k === 'mirror' || k === 'hinge';
-        const name = k === 'mirror' ? t('mirrorN') : k === 'hinge' ? t('hingeN') : (c.name ? tr(c.name(k)) : k);
-        return '<div class="gy-card" role="dialog" aria-modal="true" aria-label="' + esc(name) + '"><div class="gy-cin">' +
-            '<button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button>' +
-            '<div class="gy-cart">' + ART[k]() + '</div><h3>' + esc(name) + '</h3><p>' + esc(t(k + 'S')) + '</p>' +
-            (cam ? '<p class="gy-camn">📷 ' + esc(t('cam')) + '</p><button type="button" class="gy-go" data-mm="' + (k === 'hinge' ? 'hinge' : 'open') + '">▶ ' + esc(t('start')) + '</button>'
-                : '<p class="gy-q">' + esc(t('howLong')) + '</p><div class="gy-mins">' + MIN.map(n => '<button type="button" class="gy-m' + (n === mins ? ' on' : '') + '" data-gym="min" data-n="' + n + '" aria-pressed="' + (n === mins) + '"><b>' + n + '</b><small>' + esc(t('min')) + '</small></button>').join('') + '</div>' +
-                '<button type="button" class="gy-go" data-mv="quick" data-fmt="' + k + '" data-min="' + mins + '">▶ ' + esc(t('start')) + ' · ' + mins + ' ' + esc(t('min')) + '</button>') +
-            '</div></div>';
+    const row = (k, val, attr) => '<button type="button" class="wk-row" ' + (attr || 'data-gym="drawer" data-k="' + k + '"') + '>' + pic(k, 'sm') + '<span class="wk-tx"><b>' + esc(t(k)) + '</b><small>' + esc(val || t(k + 'S')) + '</small></span>' + ART.go() + '</button>';
+    const fmtName = f => S[f] ? t(f) : '';
+    function sessName(r) { return fmtName(r.fmt) || (r.fmt === 'coach' && /^(Start my day)$/i.test(r.name || '') ? t('startDay') : tr(r.name || '')) || t('title'); }
+    function dayWord(ts) {
+        const d = new Date(ts), k = dayKey(d), y = new Date(); y.setDate(y.getDate() - 1);
+        if (k === dayKey()) return t('dToday'); if (k === dayKey(y)) return t('dYest');
+        try { return d.toLocaleDateString(['en', 'de', 'es'][li()], { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return k; }
     }
-    /* ---------- the shelf: gear, the audiobook, steps and history, each one brass button that opens its own card ---------- */
-    Object.assign(S, {
-        gear: ['My gear', 'Meine Geräte', 'Mi material'], book: ['Audiobook', 'Hörbuch', 'Audiolibro'], steps: ['Steps', 'Schritte', 'Pasos'], history: ['History', 'Verlauf', 'Historial'],
-        gearS: ['Tell the gym what you have at home', 'Sag dem Fitnessraum, was du zu Hause hast', 'Dile al gimnasio qué tienes en casa'], bookS: ['A spoken book while you move', 'Ein Hörbuch beim Bewegen', 'Un libro hablado mientras te mueves'],
-        stepsS: ['Type your steps from your step counter', 'Trag deine Schritte vom Schrittzähler ein', 'Escribe tus pasos del contador'], historyS: ['Your last workouts', 'Deine letzten Trainings', 'Tus últimos entrenos'],
-        none: ['No workouts yet. Tap a machine to start your first.', 'Noch kein Training. Tipp auf ein Gerät für dein erstes.', 'Aún no hay entrenos. Toca una máquina para el primero.'], on: ['on', 'an', 'sí'], off: ['off', 'aus', 'no']
-    });
-    const SH = {
-        gear: () => SV('<rect x="20" y="44" width="60" height="12" rx="6" fill="#c3c9d1"/><rect x="8" y="28" width="18" height="44" rx="6" fill="#2b2b2e"/><rect x="74" y="28" width="18" height="44" rx="6" fill="#2b2b2e"/><rect x="2" y="36" width="10" height="28" rx="4" fill="#e5533d"/><rect x="88" y="36" width="10" height="28" rx="4" fill="#e5533d"/>'),
-        book: () => SV('<path d="M20 58a30 30 0 0 1 60 0" fill="none" stroke="#2b2b2e" stroke-width="9"/><rect x="12" y="52" width="20" height="32" rx="9" fill="#d9b26a"/><rect x="68" y="52" width="20" height="32" rx="9" fill="#d9b26a"/>'),
-        steps: () => SV('<path d="M18 70c-2-18 6-40 18-42s16 14 12 28c-3 10-6 16-6 22-2 8-22 8-24-8z" fill="#f3e4c4"/><path d="M58 50c-2-18 6-36 16-36s14 14 10 26c-3 10-6 14-6 20-2 8-18 6-20-10z" fill="#d9b26a"/>'),
-        history: () => SV('<circle cx="50" cy="52" r="36" fill="#2b2b2e"/><circle cx="50" cy="52" r="30" fill="#fbf5e6"/><path d="M50 30v24l14 8" stroke="#c9404c" stroke-width="7" stroke-linecap="round" fill="none"/>')
-    };
-    let drawer = '';
-    function shelf(parts, info) {
-        info = info || {};
-        const val = { gear: (info.gear || 0) + '', book: '', steps: info.steps ? Number(info.steps).toLocaleString() : '0', history: (info.sessions || 0) + '' };
-        return '<div class="gy-shelf">' + ['gear', 'book', 'steps', 'history'].map(k => '<button type="button" class="gy-sb" data-gym="drawer" data-k="' + k + '"><span class="gy-sbi">' + SH[k]() + '</span><b>' + esc(t(k)) + '</b>' + (val[k] ? '<small>' + esc(val[k]) + '</small>' : '') + '</button>').join('') + '</div>' +
-            '<div class="gy-drawers" hidden>' + ['gear', 'book', 'steps', 'history'].map(k => '<section class="gy-dr" data-dr="' + k + '">' + (parts[k] || (k === 'history' ? '<p class="gy-none">' + esc(t('none')) + '</p>' : '')) + '</section>').join('') + '</div>';
+    function viewBody(k, parts) {
+        const M = mstate(), co = coach();
+        if (k.slice(0, 3) === 'st:') {
+            const f = k.slice(3);
+            return '<div class="wk-set">' + pic(f, 'big') + '<div class="wk-setx"><h2>' + esc(t(f)) + '</h2><p>' + esc(t(f + 'S')) + '</p>' +
+                '<p class="wk-q" id="wkHow">' + esc(t('howLong')) + '</p><div class="wk-mins" role="group" aria-labelledby="wkHow">' + MIN.map(n => '<button type="button" class="wk-m' + (n === mins ? ' on' : '') + '" data-gym="min" data-n="' + n + '" aria-pressed="' + (n === mins) + '"><b>' + n + '</b><small>' + esc(t('min')) + '</small></button>').join('') + '</div>' +
+                '<button type="button" class="wk-pri" data-mv="quick" data-fmt="' + f + '" data-min="' + mins + '">' + ART.play() + '<span><b>' + esc(t('start')) + ' · ' + mins + ' ' + esc(t('min')) + '</b></span></button></div></div>';
+        }
+        if (k === 'steps') {
+            const s = stepsNow();
+            return '<h2>' + esc(t('stepsQ')) + '</h2><p>' + esc(t('stepsHow')) + '</p><div class="wk-opts" role="group" aria-label="' + esc(t('stepsQ')) + '">' +
+                ['casual', 'steady', 'epic'].map(id => '<button type="button" class="wk-opt' + (s.lvl === id ? ' on' : '') + '" data-gym="steps" data-k="' + id + '" aria-pressed="' + (s.lvl === id) + '"><b>' + esc(t(id)) + '</b><small>' + esc(t(id + 'S')) + '</small><i aria-hidden="true">' + ART.check() + '</i></button>').join('') + '</div>' +
+                '<p class="wk-say" role="status">' + esc(s.lvl ? t('stepsSaved', { r: t(s.lvl) }) + (s.paid ? '' : ' ' + t('stepsFull')) : '') + '</p><p class="wk-fine">' + esc(t('stepsNote')) + '</p>';
+        }
+        if (k === 'history') {
+            const L = (M.sessions || []).slice(0, 12);
+            return '<h2>' + esc(t('historyQ')) + '</h2>' + (L.length ? '<ul class="wk-list">' + L.map(r => { const m = Math.floor((+r.moved || 0) / 60); return '<li><span class="wk-tx"><b>' + esc(sessName(r)) + '</b><small>' + esc(dayWord(r.ts)) + '</small></span><span class="wk-val">' + esc(m ? t('nMin', { n: m }) : t('under1')) + '</span></li>'; }).join('') + '</ul>'
+                : '<p class="wk-empty">' + esc(t('none')) + '</p><button type="button" class="wk-pri" data-gym="x">' + '<span><b>' + esc(t('pickOne')) + '</b></span></button>');
+        }
+        if (k === 'gear') {
+            const eq = M.eq || ['none'];
+            return '<h2>' + esc(t('gearQ')) + '</h2><p>' + esc(t('gearS')) + '</p><div class="wk-opts" role="group" aria-label="' + esc(t('gearQ')) + '">' +
+                ['none', 'db', 'aw', 'tread'].map(g => { const on = eq.indexOf(g) >= 0; return '<button type="button" class="wk-opt' + (on ? ' on' : '') + '" data-mv="eq" data-k="' + g + '" aria-pressed="' + on + '"><b>' + esc(t('g_' + g)) + '</b><i aria-hidden="true">' + ART.check() + '</i></button>'; }).join('') + '</div>';
+        }
+        if (k === 'parts') {
+            return '<h2>' + esc(t('partsQ')) + '</h2><div class="wk-opts">' + ((co && co.parts) || []).map(p => '<button type="button" class="wk-opt wk-go" data-coach="part" data-v="' + esc(p.k) + '"><b>' + esc(p.label) + '</b><small>' + esc(t('nMin', { n: p.min })) + '</small><i aria-hidden="true">' + ART.play() + '</i></button>').join('') + '</div>';
+        }
+        /* 24 Dec 2026: the safety notes are a page of the room. They opened the app's old sheet, which lies UNDER the rooms: the row seemed
+           to do nothing, and Escape then closed the room. The five notes are index.html's SAFETY, now in the three languages. */
+        if (k === 'safety') return '<h2>' + esc(t('safety')) + '</h2><ul class="wk-notes">' + [1, 2, 3, 4, 5].map(i => '<li>' + ART.check() + '<span>' + esc(t('safe' + i)) + '</span></li>').join('') + '</ul><button type="button" class="wk-pri" data-gym="x"><span><b>' + esc(t('gotIt')) + '</b></span></button>';
+        if (k === 'book') return '<h2>' + esc(t('book')) + '</h2><p>' + esc(t('bookS')) + '</p><div class="wk-book">' + ((parts && parts.book) || '') + '</div>';
+        return '';
     }
-    function openDrawer(k) {
-        closeCard(); const src = D.querySelector('#mv-screen .gy-dr[data-dr="' + k + '"]'); if (!src) return; drawer = k;
-        put('<div class="gy-card gy-drawer" role="dialog" aria-modal="true" aria-label="' + esc(t(k)) + '"><div class="gy-cin"><button type="button" class="gy-x" data-gym="x" aria-label="' + esc(t('back')) + '">‹</button><div class="gy-cart sm">' + SH[k]() + '</div><h3>' + esc(t(k)) + '</h3><p>' + esc(t(k + 'S')) + '</p><div class="gy-dbody"></div></div></div>');
-        const body = D.querySelector('.gy-drawer .gy-dbody'); while (src.firstChild) body.appendChild(src.firstChild); body.dataset.k = k;
+    /* the rows under the tiles and the open page (parts: {book} from index.html; info is not needed any more, the room reads it itself) */
+    function shelf(parts) {
+        const M = mstate(), co = coach(), s = stepsNow(), n = (M.sessions || []).length, eq = (M.eq || ['none']).filter(g => S['g_' + g]);
+        let h = '<h3 class="wk-h">' + esc(t('more')) + '</h3><div class="wk-rows">' +
+            (co && co.ready && co.parts && co.parts.length ? row('parts') : '') +
+            row('steps', s.lvl ? t(s.lvl) : t('stepsNo')) +
+            row('history', n ? t('nOnes', { n }) : '') +
+            row('gear', eq.map(g => t('g_' + g)).join(', ')) +
+            (co && co.ready ? row('body', '', 'data-coach="body"') + row('plan', '', 'data-coach="settings"') : '') +
+            (parts && parts.book ? row('book') : '') +
+            row('safety') + '</div></div>';   /* closes .wk-front */
+        if (view) {
+            const st = view.slice(0, 3) === 'st:', name = st ? t(view.slice(3)) : t(view);
+            h += '<div class="wk-view" data-view="' + esc(view) + '" role="group" aria-label="' + esc(name) + '"><button type="button" class="wk-back" data-gym="x">' + ART.back() + '<span>' + esc(t('back')) + '</span></button>' +
+                '<div class="wk-vbody">' + viewBody(view, parts) + '</div></div>';
+        }
+        return h + '</section>';
     }
-    /* after the Move screen draws again (a step count, a gear tick), the open card shows the new content */
-    function after(s) { if (drawer && !D.querySelector('.gy-drawer')) { const k = drawer; drawer = ''; openDrawer(k); } }
-    function host() { return D.querySelector('#mv-screen .gy'); }
-    /* 13 Dec 2026, later (Emmanuel: taps in the widget room "scroll up or down"): inside the widget room a machine's card or a
-       drawer opens right under the row that was tapped, not at the end of the Move screen far below it */
-    let lastBtn = null;
-    function put(h) {
-        const scr = D.getElementById('mv-screen'), ward = D.getElementById('rdWard3');
-        const row = lastBtn && lastBtn.isConnected && ward && ward.contains(lastBtn) && lastBtn.parentElement;
-        if (row && row !== scr) { row.insertAdjacentHTML('afterend', h); return; }
-        (scr || D.body).insertAdjacentHTML('beforeend', h);
+    /* after the Move screen has drawn itself: the open page is in front, the rest is out of the way; focus follows a new page */
+    function after(s) {
+        const scr = s || D.getElementById('mv-screen'); if (!scr || !scr.classList) return;
+        scr.classList.toggle('wk-inview', !!view);
+        if (view !== lastKey) {
+            const was = lastKey; lastKey = view;
+            try {
+                if (view) { const b = scr.querySelector('.wk-back'); if (b) b.focus({ preventScroll: true }); const sc = scroller(scr); if (sc) sc.scrollTop = 0; else if (scr.scrollIntoView) scr.scrollIntoView({ block: 'start' }); }
+                else if (was) { const k = was.slice(0, 3) === 'st:' ? was.slice(3) : was, b = scr.querySelector('[data-gym][data-k="' + k + '"]'); if (b) { b.focus({ preventScroll: true }); if (b.scrollIntoView) b.scrollIntoView({ block: 'nearest' }); } }
+            } catch (e) { }
+        }
     }
-    function openCard(k) { closeCard(); pick = k; const g = host(); if (!g) return; g.querySelectorAll('.gy-st').forEach(b => b.classList.toggle('on', b.dataset.k === k)); put(cardHTML(k)); sfx('tap'); }
-    function closeCard() { const c = D.querySelector('.gy-card'); if (c) { const body = c.querySelector('.gy-dbody'), dst = body && D.querySelector('#mv-screen .gy-dr[data-dr="' + body.dataset.k + '"]'); if (body && dst) while (body.firstChild) dst.appendChild(body.firstChild); c.remove(); drawer = ''; } pick = ''; D.querySelectorAll('.gy-st.on').forEach(b => b.classList.remove('on')); }
+    /* the box that scrolls the room: the room's own frame (redesign-ward.js) or the Move screen itself */
+    function scroller(scr) { let n = scr; while (n && n !== D.body && n.nodeType === 1) { let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (cs && /(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 4) return n; n = n.parentElement; } return null; }
+    function redraw() { try { if (W.MOVE && W.MOVE.refresh) W.MOVE.refresh(); } catch (e) { } }
+    function setView(v) { if (v === view) return; view = v || ''; redraw(); sfx('tap'); }
+    function openCard(k) { if (k === 'mirror' || k === 'hinge' || WORK.indexOf(k) < 0) return; setView('st:' + k); }
+    function openDrawer(k) { if (['steps', 'history', 'gear', 'parts', 'book', 'safety'].indexOf(k) >= 0) setView(k); }
+    function closeCard() { if (!view) return false; setView(''); return true; }
     function sfx(n) { try { if (W.LowiSFX && W.LowiSFX.play) W.LowiSFX.play(n); } catch (e) { } }
     D.addEventListener('click', e => {
-        const card = e.target.closest && e.target.closest('.gy-card');
-        /* 9 Dec 2026 (LS-NO-POPUPS-3): the card is a full page now (sheet-page.css): no backdrop to tap; Back, Escape and the phone's Back close it */
-        if (card && e.target.closest('[data-mv="quick"],[data-mm]')) { setTimeout(closeCard, 0); return; }
-        const b = e.target.closest && e.target.closest('[data-gym]'); if (!b) return;
-        const a = b.dataset.gym; if (a === 'st' || a === 'drawer') lastBtn = b;
-        if (a === 'st') { openCard(b.dataset.k); return; }
-        if (a === 'drawer') { openDrawer(b.dataset.k); sfx('tap'); return; }
+        const tg = e.target; if (!tg || !tg.closest) return;
+        /* a workout, the camera or the coach starts from a page of the room: the page closes under it, so Done lands on the front */
+        if (view && tg.closest('.wk-view') && tg.closest('[data-mv="quick"],[data-coach="part"]')) { view = ''; lastKey = ''; setTimeout(redraw, 0); return; }
+        const b = tg.closest('[data-gym]'); if (!b) return;
+        const a = b.dataset.gym;
+        if (a === 'st') return openCard(b.dataset.k);
+        if (a === 'drawer') return openDrawer(b.dataset.k);
         if (a === 'x') { closeCard(); return; }
-        if (a === 'min') { mins = +b.dataset.n || 10; const k = pick; closeCard(); pick = k; put(cardHTML(k)); D.querySelectorAll('.gy-st').forEach(x => x.classList.toggle('on', x.dataset.k === k)); sfx('tap'); return; }
+        if (a === 'min') { mins = +b.dataset.n || 10; redraw(); sfx('tap'); const on = D.querySelector('#mv-screen .wk-m.on'); if (on) try { on.focus({ preventScroll: true }); } catch (x) { } return; }
+        if (a === 'steps') { stepsPick(b.dataset.k); const on = D.querySelector('#mv-screen .wk-opt.on'); if (on) try { on.focus({ preventScroll: true }); } catch (x) { } return; }
     });
-    D.addEventListener('keydown', e => { if (e.key === 'Escape' && D.querySelector('.gy-card')) closeCard(); });
-    W.LowiGym = { html, shelf, after, ART, openCard, openDrawer, closeCard, _S: S };
+    /* Escape and the phone's Back: one step, the open page first (the room stays) */
+    D.addEventListener('keydown', e => {
+        if (e.key !== 'Escape' || !view || !D.querySelector('#mv-screen .wk-view')) return;
+        if (D.querySelector('#mv-player.on, #mmOv:not([hidden]), .co-ov, .mf-celebrate')) return;   /* a full-screen page is in front: its own Escape */
+        e.preventDefault(); e.stopImmediatePropagation(); closeCard();   /* read before the room's frame (capture, registered first): the room stays open */
+    }, true);
+    W.LowiGym = { html, shelf, after, ART, openCard, openDrawer, closeCard, back: closeCard, view: () => view, nameOf: f => fmtName(f), stepsNow, _S: S };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

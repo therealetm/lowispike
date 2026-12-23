@@ -202,8 +202,10 @@ test('what the Workout room needs is untouched: its stage, its cover, the hooks 
     for (const s of ['const STAGE = [', "const STAGE_SEL = '#mv-player,#mmOv,.co-ov,.mf-celebrate';", 'const PLAYER_IN = ', 'function unstage(k, n) {', 'function pageKey(n) {', 'function stage() {', 'function cover() {', 'function undockMirror() {', 'function undockPlayer() {', 'const hosts = () => ']) assert.ok(JS.includes(s), s);
     assert.match(CSS, /#rdWard3 \.w3-pslot:empty\{display:none;min-height:0\}/);
     assert.match(CSS, /html\.w3-cover #rdWard3\{visibility:hidden!important/);
-    assert.ok(CSS.includes("14 Dec 2026: the Workout Lab's stage") && CSS.includes("end of the Workout Lab's stage"));
-    assert.match(R('move-player.js'), /W\.LowiWardV3\.hosts\(\)\); if \(inline\) W\.LowiWardV3\.dock\(\);/);
+    /* changed 24 Dec 2026 (Workout, merged into the frame): the stage block left redesign-ward.css (a page of the Workout room takes
+       the whole screen and is dressed in workout-room.css); a note stands where it was. The player asks isOpen() now. */
+    assert.ok(CSS.includes("the Workout room's stage: gone (24 Dec 2026)"));
+    assert.match(R('move-player.js'), /W\.LowiWardV3\.isOpen\(\)\); if \(inline\) W\.LowiWardV3\.dock\(\);/);
     assert.match(R('mirror-move.js'), /W\.LowiWardV3\.dock\(\)/);
     assert.match(R('redesign-p2.js'), /return W\.LowiWardV3\.show\(v\)/);
 });

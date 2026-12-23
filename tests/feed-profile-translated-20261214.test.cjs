@@ -52,6 +52,9 @@ test('the sign card lines have German and Spanish', () => {
 
 test('the workout room reads its equipment names in the app language', () => {
   const G = fs.readFileSync(path.join(__dirname, '..', 'gym-room.js'), 'utf8');
-  assert.ok(G.includes('aria-label="\' + esc(tr(opt.name || label)) + \'"'), 'station label goes through the dictionary');
+  /* 24 Dec 2026 (the rooms redesign): the room has its own names in the three languages (its table S, every entry EN/DE/ES, checked
+     in tests/gym-room.test.cjs), so nothing on the page waits for the dictionary any more */
+  assert.ok(/const t = \(k, v\) =>/.test(G) || /function t\(k/.test(G), 'the room words its own page');
+  assert.ok(G.includes("walk: ['") && G.includes("lift: ['"), 'with a name for every workout');
   assert.ok(H.includes('["Walk and Lift", "Gehen mit Gewichten", "Camina y levanta"]'), 'and the dictionary has the names');
 });

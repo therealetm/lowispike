@@ -105,5 +105,10 @@ test('LS-RD-GLASS: the chat answer panel is the Talk bar\'s glass, the speaker l
 
 test('LS-RD-GLASS: the colours are the ones already used by the Talk bar and the widget room (none invented)', () => {
     assert.match(P1, /:root:not\(\[data-tb-keep\]\)\{--rd-glass:[^;]+;--rd-glass-line:[^;]+;--rd-glow:/, 'the glass tokens');
-    for (const c of ['#1A3D4A', '#6FE2D2', '#5eead4,#22b8a6', 'rgba(111,226,210,.3)', '#17505a,#0b2a36', 'rgba(28,96,104,.5),rgba(10,40,52,.62)']) assert.ok(WARD.includes(c), 'the widget room uses ' + c);
+    /* 24 Dec 2026 (the rooms redesign): the Workout room's stage left redesign-ward.css (a workout takes the whole screen again and is
+       dressed in workout-room.css, in the rooms' look: #5eead4 on navy to teal). With the stage went the only uses there of '#6FE2D2',
+       '#5eead4,#22b8a6', '#17505a,#0b2a36' and 'rgba(28,96,104,.5),rgba(10,40,52,.62)'. What the rooms' frame still paints with is
+       checked as before, and the full-screen pages use the one accent. */
+    for (const c of ['#1A3D4A', 'rgba(111,226,210,.3)']) assert.ok(WARD.includes(c), 'the widget room uses ' + c);
+    assert.ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'workout-room.css'), 'utf8').includes('#5eead4'), 'the full-screen pages use the one accent');
 });

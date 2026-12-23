@@ -42,6 +42,21 @@
         const v = String((l && (l.lvl || (l.ai && l.ai.bs))) || '').toLowerCase();
         return v === 'low' ? 90 : v === 'mid' || v === 'medium' ? 65 : v === 'high' ? 30 : null;
     }
+    /* THE MINUTE RULE (25 Dec 2026), the same on Today and on the Workout page: add up the seconds really moved in all of the day's
+       sessions (lowispike.move.v1 sessions[].moved, on the session's local day), then take the whole minutes that are full:
+       floor(seconds / 60). 6 min 59 s is 6, never 7; two sessions of 90 s are 3. The goal is MOVE_MIN (20) minutes a day. */
+    const wholeMin = sec => Math.max(0, Math.floor((num(sec) + 1e-6) / 60));
+    /* today's moved minutes and the goal, for every page that shows them: moveToday(state, now) -> { min, goal }.
+       state: the move store itself ({ sessions }) or an object that holds it as .move; now: a time, default this moment. */
+    function moveToday(state, now) {
+        const m = state && typeof state === 'object' ? (Array.isArray(state.sessions) ? state : (state.move && typeof state.move === 'object' ? state.move : {})) : {};
+        const today = dayKey(now == null ? Date.now() : +now); let sec = 0;
+        for (const s of Array.isArray(m.sessions) ? m.sessions : []) {
+            if (!s) continue; const k = isKey(s.day) ? s.day : (+s.ts > 0 ? dayKey(+s.ts) : '');
+            if (k === today && num(s.moved) > 0) sec += num(s.moved);
+        }
+        return { min: wholeMin(sec), goal: MOVE_MIN };
+    }
     const blank = () => ({ meals: 0, pcts: [], water: 0, moveMin: 0, fast: false, shop: false, fy: false });
 
     /* everything per day: { 'YYYY-MM-DD': {meals, pcts, water, moveMin, fast, shop, fy} } plus the first day and the weight data */
@@ -72,7 +87,7 @@
         for (const s of Array.isArray(m.sessions) ? m.sessions : []) {
             if (!s) continue; const k = isKey(s.day) ? s.day : (+s.ts > 0 ? dayKey(+s.ts) : ''); if (!k) continue;
             seen(+s.ts || fromKey(k));
-            const min = num(s.moved) / 60; if (min > 0) at(k).moveMin += min;
+            const sec = num(s.moved); if (sec > 0) at(k).moveMin += sec;   /* seconds here, whole minutes below */
         }
         const kit = src.kitchen && typeof src.kitchen === 'object' ? src.kitchen : {};
         for (const b of Array.isArray(kit.buys) ? kit.buys : []) if (b && +b.ts > 0) at(dayKey(+b.ts)).shop = true;
@@ -80,7 +95,9 @@
         for (const p of Array.isArray(pr.proofs) ? pr.proofs : []) if (p && +p.at > 0) at(dayKey(+p.at)).shop = true;
         const fy = src.fy && typeof src.fy === 'object' ? src.fy : {};
         for (const k in fy) if (isKey(k) && fy[k]) at(k).fy = true;
-        for (const k in days) days[k].moveMin = Math.round(days[k].moveMin);
+        /* 25 Dec 2026: minutes are counted as the workout ledger counts them (wholeMin below). Before, they were rounded: a workout of
+           6 minutes 40 was "7 of 20 minutes" here and 6 on the Workout page. */
+        for (const k in days) days[k].moveMin = wholeMin(days[k].moveMin);
         if (+src.joined > 0) seen(src.joined);
         const body = src.body && typeof src.body === 'object' ? src.body : {};
         const weights = (Array.isArray(body.weights) ? body.weights : []).filter(w => w && +w.ts > 0 && +w.kg > 0).map(w => ({ ts: +w.ts, kg: +w.kg })).sort((a, b) => a.ts - b.ts);
@@ -114,6 +131,18 @@
             fast: { got: d.fast ? W.fast : 0, of: W.fast },
             shop: { got: d.shop ? W.shop : 0, of: W.shop }
         };
+    }
+    /* 25 Dec 2026 (a tester: a row said "5.3 of 15 points" under a headline "5 of 100"): the five parts as WHOLE points that add up
+       to exactly the number in the ring. Each part is rounded down, and the points that are left over go to the parts that were
+       closest to their next point. { meals, water, move, fast, shop } -> { got, of }, all whole. */
+    function wholePoints(d) {
+        const b = breakdown(d), ks = ['meals', 'water', 'move', 'fast', 'shop'], out = {};
+        let left = score(d);
+        ks.forEach(k => { out[k] = { got: Math.min(b[k].of, Math.floor(b[k].got + 1e-9)), of: b[k].of }; left -= out[k].got; });
+        const order = ks.slice().sort((x, y) => (b[y].got - Math.floor(b[y].got + 1e-9)) - (b[x].got - Math.floor(b[x].got + 1e-9)));
+        for (const k of order) { if (left <= 0) break; if (out[k].got < out[k].of && b[k].got > out[k].got) { out[k].got++; left--; } }
+        for (const k of order) { if (left <= 0) break; if (out[k].got < out[k].of && b[k].got > 0) { out[k].got++; left--; } }
+        return out;
     }
     /* the one best thing to do next today, in the order that is easiest for most people: the first photographed meal, then water,
        a Move, the other meals, shopping. '' when all of these are done (the fasting break is kept on Home, it is never the next step here). */
@@ -159,7 +188,7 @@
     function dayView(data, now) {
         now = now == null ? data.now : now; const today = dayStart(now), d = data.days[dayKey(today)] || blank();
         const ws = weekStart(today);
-        return { score: score(d), parts: parts(d), points: breakdown(d), next: nextBest(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
+        return { score: score(d), parts: parts(d), points: breakdown(d), whole: wholePoints(d), next: nextBest(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
     }
     /* what made today's score, for the spoken label and the little legend */
     function parts(d) {
@@ -234,5 +263,5 @@
         const d = data.days[dayKey(now)] || blank();
         return { day: Math.max(1, n), checks: { photo: d.meals > 0, shop: !!d.shop, fy: !!d.fy } };
     }
-    return { DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
+    return { DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, wholePoints, wholeMin, moveToday, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
 });

@@ -388,7 +388,10 @@
             buzz(p.down ? 10 : [12, 40, 18]);
             const dE = before == null || after == null ? null : Math.round((after - before) * 100);
             const bits = [];
-            if (p.replaced) bits.push(T('today: ', 'heute: ', 'hoy: ') + name);
+            /* 24 Dec 2026: on the Workout room's Steps page the page itself says which range is saved, in its own plain words
+               ("More than 10,000"); the game word ("Epic") would be a second name for the same thing there */
+            const pg0 = anchor ? null : D.querySelector('#mv-screen .wk-opts'), onRoomPage = !!(pg0 && pg0.getBoundingClientRect().width);
+            if (p.replaced && !onRoomPage) bits.push(T('today: ', 'heute: ', 'hoy: ') + name);
             const net = (+xp || 0) - back;   /* a change shows the net change, not the new total */
             bits.push((net >= 0 ? '+' : '') + net + ' XP');
             if (dE != null) bits.push(dE > 0 ? '+' + dE + '% ' + T('energy', 'Energie', 'energía') : (dE < 0 ? dE + '% ' + T('energy', 'Energie', 'energía') : T('energy already full', 'Energie schon voll', 'energía ya llena')));
@@ -404,17 +407,29 @@
         const a0 = anchor; anchor = null;
         const a = a0 && (a0.isConnected ? a0 : D.querySelector('#tab-move .wm-rack'));   /* Entfernen redraws the rack: rise over the rack */
         const ar = a && a.isConnected ? a.getBoundingClientRect() : null;
-        const b = ar && ar.width ? a : ensure(); if (!b) return;
-        const r = ar && ar.width ? ar : b.getBoundingClientRect();
+        /* 24 Dec 2026 (tester: after a range in Workout > Steps today, "+5 XP · +8% energy" hung half off the top edge over the menu
+           bar): a pick made on the Workout room's Steps page has no plate and the Home bubble is not on screen. There the line shows
+           inside the screen, beside the page's Back button, as a small glass pill, so it covers no words. No visible
+           anchor at all: the middle. */
+        const pg = ar && ar.width ? null : D.querySelector('#mv-screen .wk-opts'), pr = pg ? pg.getBoundingClientRect() : null, room = !!(pr && pr.width && pr.bottom > 0 && pr.top < W.innerHeight);
+        const card = room ? pg.closest('.wk-vbody') : null, cr = card ? card.getBoundingClientRect() : pr, dock = room ? D.getElementById('rdDock') : null, dr = dock ? dock.getBoundingClientRect() : null, floor = (dr && dr.height && dr.top > W.innerHeight / 2 ? dr.top : W.innerHeight) - 46;
+        const b = room ? pg : ar && ar.width ? a : ensure(); if (!b) return;
+        const r = room ? pr : ar && ar.width ? ar : b.getBoundingClientRect(), seen = r.width > 0 && r.height > 0;
         const f = D.createElement('div');
-        f.className = 'wm-float' + (soft ? ' soft' : '');
+        f.className = 'wm-float' + (soft ? ' soft' : '') + (room ? ' wm-inroom' : '');
         f.setAttribute('role', 'status');
         f.textContent = text;
-        const w = Math.min(240, W.innerWidth - 16);
+        if (room) { f.style.background = '#0a2f38'; f.style.color = '#5eead4'; }   /* inline: true-black.js repaints sheet colours to black */
+        /* in the room: beside the page's worded Back (the one free spot at every size, 320 px too); when that row is scrolled away, under
+           the card or just above the tab bar */
+        const bk = room ? D.querySelector('#mv-screen .wk-back') : null, br2 = bk ? bk.getBoundingClientRect() : null, row = !!(br2 && br2.width && br2.top >= 0 && br2.bottom <= W.innerHeight && cr.right - br2.right - 8 >= 150);
+        const w = row ? Math.min(280, Math.floor(cr.right - br2.right - 8)) : Math.min(room ? 280 : 240, W.innerWidth - 16);
         f.style.width = w + 'px';
-        f.style.left = Math.round(Math.max(8, Math.min(W.innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
-        f.style.top = Math.round(Math.max(8, r.top - 30)) + 'px';
+        const cx = seen ? r.left + r.width / 2 : W.innerWidth / 2;
+        f.style.left = Math.round(row ? cr.right - w : Math.max(8, Math.min(W.innerWidth - w - 8, cx - w / 2))) + 'px';
+        f.style.top = Math.round(row ? br2.top + 6 : room ? Math.max(8, Math.min(floor, cr.bottom + 8)) : seen ? Math.max(8, r.top - 30) : W.innerHeight * .42) + 'px';
         D.body.appendChild(f);
+        if (row) f.style.top = Math.round(br2.top + (br2.height - f.offsetHeight) / 2) + 'px';   /* one line or two: centred on the Back row */
         setTimeout(() => f.remove(), reduced() ? 2600 : 2400);
     }
 

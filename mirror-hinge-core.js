@@ -33,7 +33,7 @@
     const ROUTINE = { id: ID, icon: 'hinge',
         n: L3('Deadlift', 'Kreuzheben', 'Peso muerto'),
         short: L3('Deadlift', 'Kreuzheben', 'Peso muerto'),
-        sub: L3('Romanian, conventional or sumo. Side-on, 3 × 8 reps', 'Rumänisch, konventionell oder Sumo. Seitlich, 3 × 8 Wdh.', 'Rumano, convencional o sumo. De lado, 3 × 8 rep.'),
+        sub: L3('Straight legs, classic or wide feet. Side-on, 3 × 8 reps', 'Gestreckte Beine, klassisch oder breite Füße. Seitlich, 3 × 8 Wdh.', 'Piernas rectas, clásico o pies separados. De lado, 3 × 8 rep.'),
         place: [L3('Put the phone or iPad upright on the floor or a low chair, at about knee to hip height.', 'Stell Handy oder iPad hochkant auf den Boden oder einen niedrigen Stuhl, etwa auf Knie- bis Hüfthöhe.', 'Pon el móvil o iPad de pie en el suelo o en una silla baja, más o menos a la altura de la rodilla o la cadera.'),
             L3('Step back about 2.5 m and turn sideways, so the camera sees you from the side.', 'Geh etwa 2,5 m zurück und dreh dich seitlich, damit die Kamera dich von der Seite sieht.', 'Aléjate unos 2,5 m y ponte de lado, para que la cámara te vea de perfil.'),
             L3('Your whole body, head to feet, should be in view. Start light: form first, weight later.', 'Dein ganzer Körper, Kopf bis Füße, sollte zu sehen sein. Fang leicht an: erst die Haltung, dann das Gewicht.', 'Debe verse todo tu cuerpo, de la cabeza a los pies. Empieza ligero: primero la técnica, luego el peso.')],
@@ -52,6 +52,7 @@
     const VARIANTS = {
         rdl: { id: 'rdl',
             w: L3('Romanian', 'Rumänisch', 'Rumano'),
+            p: L3('Straight legs', 'Gestreckte Beine', 'Piernas rectas'),   /* 24 Dec 2026: plain words a child gets; the proper name is the small second line */
             n: L3('Romanian Deadlift', 'Rumänisches Kreuzheben', 'Peso muerto rumano'),
             sub: L3('From standing, soft knees, down to just below the knee', 'Aus dem Stand, Knie leicht gebeugt, bis knapp unters Knie', 'Desde de pie, rodillas suaves, hasta justo debajo de la rodilla'),
             cue: L3('Soft knees, hips back, back long and flat. Hands slide down to just below the knee, then stand tall.', 'Knie leicht gebeugt, Hüfte nach hinten, Rücken lang und flach. Hände bis knapp unters Knie, dann ganz aufrichten.', 'Rodillas suaves, cadera atrás, espalda larga y plana. Manos hasta justo debajo de la rodilla, luego bien erguido.'),
@@ -60,6 +61,7 @@
             hints: {} },
         conv: { id: 'conv',
             w: L3('Conventional', 'Konventionell', 'Convencional'),
+            p: L3('Classic', 'Klassisch', 'Clásico'),
             n: L3('Conventional Deadlift', 'Kreuzheben (konventionell)', 'Peso muerto convencional'),
             sub: L3('From the floor, feet hip-width, hips above the knees', 'Vom Boden, Füße hüftbreit, Hüfte über den Knien', 'Desde el suelo, pies a la anchura de la cadera, cadera sobre las rodillas'),
             cue: L3('Feet hip-width, flat back, push the floor away. Hips and shoulders rise together, stand tall at the top.', 'Füße hüftbreit, Rücken flach, drück den Boden weg. Hüfte und Schultern kommen zusammen hoch, oben ganz aufrichten.', 'Pies a la anchura de la cadera, espalda plana, empuja el suelo. Cadera y hombros suben juntos, arriba bien erguido.'),
@@ -70,6 +72,7 @@
                 deeper: L3('Go lower: hands down to your shins', 'Weiter runter: Hände bis zu den Schienbeinen', 'Baja más: manos hasta las espinillas') } },
         sumo: { id: 'sumo',
             w: L3('Sumo', 'Sumo', 'Sumo'),
+            p: L3('Wide feet', 'Breite Füße', 'Pies separados'),
             n: L3('Sumo Deadlift', 'Sumo-Kreuzheben', 'Peso muerto sumo'),
             sub: L3('Wide stance, toes out, chest more upright', 'Breiter Stand, Zehen nach außen, Brust aufrechter', 'Postura amplia, puntas hacia fuera, pecho más erguido'),
             cue: L3('Feet wide, toes out, knees push out over the toes. Chest up, push the floor apart, stand tall at the top.', 'Füße breit, Zehen nach außen, Knie über die Zehen nach außen. Brust hoch, Boden auseinanderdrücken, oben ganz aufrichten.', 'Pies separados, puntas fuera, rodillas hacia fuera sobre las puntas. Pecho arriba, separa el suelo, arriba bien erguido.'),

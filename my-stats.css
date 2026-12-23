@@ -138,3 +138,6 @@
   #rdWard3 .ms-cal,#rdWard3 .ms-cal-x{width:52px}
   #rdWard3 .ms-cal b{font-size:16px}
 }
+/* 25 Dec 2026: a word from another room (the Cycle room after "Hide the Cycle page"): one note without a button, held just above
+   the tab bar wherever the room is scrolled (sticky inside the room's own bottom padding), so it moves nothing and is never missed */
+#rdWard3 .ms-status.ms-top-note.on{position:sticky;bottom:8px;z-index:3;margin:12px 0 0;padding:12px 16px;background:#0f4a50;border-color:#5eead4;box-shadow:0 6px 20px rgba(0,0,0,.4)}

@@ -22,19 +22,19 @@
     const LG = () => ['en', 'de', 'es'][li()];
     const T = {
         start: ['Start my day', 'Starte meinen Tag', 'Empezar mi día'], setup: ['Your coach in 45 seconds', 'Dein Coach in 45 Sekunden', 'Tu coach en 45 segundos'],
-        daily: ['Daily', 'Täglich', 'Diario'], dayA: ['Day A · Legs', 'Tag A · Beine', 'Día A · Piernas'], dayB: ['Day B · Upper body', 'Tag B · Oberkörper', 'Día B · Tren superior'], min: ['min', 'Min', 'min'],
+        daily: ['Daily', 'Täglich', 'Diario'], dayA: ['Legs day', 'Beine-Tag', 'Día de piernas'], dayB: ['Arms and back day', 'Arme-und-Rücken-Tag', 'Día de brazos y espalda'], min: ['min', 'Min', 'min'],
         body: ['My body', 'Mein Körper', 'Mi cuerpo'], onePart: ['Or one part', 'Oder ein Teil', 'O una parte'],
         part_bed: ['Bed', 'Bett', 'Cama'], part_mobility: ['Mobility', 'Beweglich', 'Movilidad'], part_chair: ['Chair', 'Stuhl', 'Silla'], part_wall: ['Wall', 'Wand', 'Pared'], part_weights: ['Weights', 'Hanteln', 'Pesas'], part_walk: ['Walk', 'Gehen', 'Caminar'], settings: ['Coach', 'Coach', 'Coach'], next: ['Next', 'Weiter', 'Siguiente'], back: ['Back', 'Zurück', 'Atrás'], close: ['Close', 'Schließen', 'Cerrar'], skip: ['Skip', 'Überspringen', 'Saltar'],
         q1: ['What do you want?', 'Was willst du?', '¿Qué quieres?'], gHealthy: ['Healthy', 'Gesund', 'Sano'], gHealthyS: ['Strong, mobile, steady for life', 'Stark, beweglich, sicher fürs Leben', 'Fuerte, ágil y estable de por vida'],
         gLean: ['Lean', 'Schlank', 'Definido'], gLeanS: ['Move more, keep the muscle', 'Mehr Bewegung, Muskeln behalten', 'Moverte más y mantener músculo'], gMuscle: ['Max muscle', 'Maximal Muskeln', 'Máximo músculo'], gMuscleS: ['Build as much muscle as you can', 'So viele Muskeln wie möglich aufbauen', 'Ganar todo el músculo posible'],
-        q2: ['About you', 'Über dich', 'Sobre ti'], q2s: ['The moves stay the same, only the dose changes.', 'Die Übungen bleiben gleich, nur die Menge ändert sich.', 'Los ejercicios son los mismos, solo cambia la dosis.'],
-        age: ['Age', 'Alter', 'Edad'], height: ['Height (cm)', 'Größe (cm)', 'Altura (cm)'], weight: ['Weight (kg)', 'Gewicht (kg)', 'Peso (kg)'], waist: ['Waist (cm, optional)', 'Taille (cm, freiwillig)', 'Cintura (cm, opcional)'],
+        q2: ['About you', 'Über dich', 'Sobre ti'], q2s: ['This tells us how much is right for you. Leave empty what you do not know.', 'So wissen wir, wie viel für dich passt. Lass leer, was du nicht weißt.', 'Así sabemos cuánto te va bien. Deja vacío lo que no sepas.'],
+        age: ['Age', 'Alter', 'Edad'], height: ['Height (cm)', 'Größe (cm)', 'Altura (cm)'], weight: ['Weight (kg)', 'Gewicht (kg)', 'Peso (kg)'], waist: ['Around your belly (cm)', 'Bauchumfang (cm)', 'Contorno de barriga (cm)'],
         q3: ['What do you have at home?', 'Was hast du zu Hause?', '¿Qué tienes en casa?'], q3s: ['Tap all that apply.', 'Tipp alles an, was passt.', 'Toca todo lo que tengas.'],
         e_none: ['Nothing', 'Nichts', 'Nada'], e_band: ['Resistance band', 'Widerstandsband', 'Banda elástica'], e_dumbbells: ['Dumbbells', 'Hanteln', 'Mancuernas'], e_barbell: ['Barbell', 'Langhantel', 'Barra'], e_treadmill: ['Treadmill', 'Laufband', 'Cinta'],
         q4: ['Anything that limits you?', 'Gibt es etwas, das dich einschränkt?', '¿Algo que te limite?'], q4s: ['Optional. Your session quietly uses moves that suit you.', 'Freiwillig. Deine Einheit nimmt dann still passende Übungen.', 'Opcional. Tu sesión usará en silencio ejercicios que te van.'],
         l_left_arm: ['Left arm', 'Linker Arm', 'Brazo izquierdo'], l_right_arm: ['Right arm', 'Rechter Arm', 'Brazo derecho'], l_legs: ['Legs', 'Beine', 'Piernas'], l_knees: ['Knees', 'Knie', 'Rodillas'], l_lower_back: ['Lower back', 'Unterer Rücken', 'Zona lumbar'], l_balance: ['Balance', 'Gleichgewicht', 'Equilibrio'], l_wheelchair: ['Wheelchair', 'Rollstuhl', 'Silla de ruedas'], l_none: ['None', 'Nichts', 'Nada'],
-        q5: ['How do you want to train?', 'Wie willst du trainieren?', '¿Cómo quieres entrenar?'], mDaily: ['Daily', 'Täglich', 'Diario'], mDailyS: ['The same full-body session every day, about 22 min', 'Jeden Tag dieselbe Ganzkörper-Einheit, etwa 22 Min', 'La misma sesión de cuerpo entero cada día, unos 22 min'],
-        mSplit: ['Split', 'Split', 'Dividido'], mSplitS: ['Day A legs, Day B upper body, taking turns', 'Tag A Beine, Tag B Oberkörper, im Wechsel', 'Día A piernas, Día B tren superior, alternando'],
+        q5: ['How do you want to train?', 'Wie willst du trainieren?', '¿Cómo quieres entrenar?'], mDaily: ['Every day the same', 'Jeden Tag dasselbe', 'Cada día lo mismo'], mDailyS: ['Your whole body every day, about 22 minutes', 'Jeden Tag der ganze Körper, etwa 22 Minuten', 'Todo el cuerpo cada día, unos 22 minutos'],
+        mSplit: ['Two days taking turns', 'Zwei Tage im Wechsel', 'Dos días que se turnan'], mSplitS: ['One day legs, the next day arms and back', 'Einen Tag Beine, am nächsten Arme und Rücken', 'Un día piernas, al siguiente brazos y espalda'],
         q6: ['Before you start', 'Bevor du anfängst', 'Antes de empezar'], disc: ['Check with your doctor before starting if you have heart, joint or balance problems. Stop if something hurts sharply.', 'Sprich vorher mit deiner Ärztin oder deinem Arzt, wenn du Herz-, Gelenk- oder Gleichgewichtsprobleme hast. Hör auf, wenn etwas stechend wehtut.', 'Consulta a tu médico antes de empezar si tienes problemas de corazón, articulaciones o equilibrio. Para si algo duele de forma aguda.'],
         ok: ['I understand', 'Verstanden', 'Entendido'],
         tIntro: ['4 quick checks', '4 kurze Checks', '4 pruebas rápidas'], tIntroS: ['About 5 minutes. They set your starting level, and every 30 days you see how far you came.', 'Etwa 5 Minuten. Sie legen dein Start-Level fest, und alle 30 Tage siehst du, wie weit du gekommen bist.', 'Unos 5 minutos. Fijan tu nivel inicial y cada 30 días ves cuánto has avanzado.'],
@@ -135,7 +135,9 @@
     const pgKey = cls => (cls || '') + ':' + (cls === 'co-onb' && OB ? OB.i : cls === 'co-test' && TS ? TS.list[TS.i] + (TS.run ? 'r' : '') + (TS.walkEnd ? 'e' : '') : '');
     function ovClose() { stopMotion(); if (TS) { clearInterval(TS.clk); TS = null; } if (OV) { OV.remove(); OV = null; } D.documentElement.classList.remove('co-open'); refreshGym(); }
     function refreshGym() { try { if (W.MOVE && W.MOVE.refresh) W.MOVE.refresh(); } catch (e) { } }
-    const xBtn = () => '<button type="button" class="co-x" data-coach="close" aria-label="' + esc(t('close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
+    /* 24 Dec 2026 (tester: two Backs from page 2 of the questions, a round arrow and a worded "Back"): ONE Back per page. The corner
+       button (the app's round arrow stands in for it, bottom-close.js) goes one question back from page 2; the worded one is gone. */
+    const xBtn = back => '<button type="button" class="co-x" data-coach="' + (back ? 'obback' : 'close') + '" aria-label="' + esc(t(back ? 'back' : 'close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
 
     /* ---------- voice (the phone's own speech) ---------- */
     let VOICE = null;
@@ -170,7 +172,7 @@
         if (i === 3) b = '<h2>' + esc(t('q4')) + '</h2><p class="co-sub">' + esc(t('q4s')) + '</p><div class="co-grid">' + C().LIMITS.concat(['none']).map(k => chip('lim" data-v="' + k, k === 'none' ? !p.limits.length : p.limits.indexOf(k) >= 0, t('l_' + k))).join('') + '</div>';
         if (i === 4) { const m = p.mode || C().defaultMode(p.goal); b = '<h2>' + esc(t('q5')) + '</h2><div class="co-list">' + chip('mode" data-v="daily', m === 'daily', t('mDaily'), t('mDailyS')) + chip('mode" data-v="split', m === 'split', t('mSplit'), t('mSplitS')) + '</div>'; }
         if (i === 5) b = '<h2>' + esc(t('q6')) + '</h2><p class="co-disc">' + esc(t('disc')) + '</p>';
-        ov(xBtn() + dots + '<div class="co-pg">' + b + '</div><div class="co-foot">' + (i ? '<button type="button" class="co-b2" data-coach="obback">' + esc(t('back')) + '</button>' : '') +
+        ov(xBtn(i > 0) + dots + '<div class="co-pg">' + b + '</div><div class="co-foot">' +
             (i === 3 ? '<button type="button" class="co-b2" data-coach="obnext">' + esc(t('skip')) + '</button>' : '') + '<button type="button" class="co-b1" data-coach="obnext">' + esc(i === 5 ? t('ok') : t('next')) + '</button></div>', 'co-onb');
     }
     function obRead() { if (!OV || OB.i !== 1) return; OV.querySelectorAll('.co-form input').forEach(n => { OB.p[n.name] = n.value ? +n.value : ''; }); }

@@ -903,3 +903,72 @@ html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-sheet.kg-sheet { padding-left:
 html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-mk.kg-recs { padding-left: max(0px, calc((100% - 720px) / 2)); padding-right: max(0px, calc((100% - 720px) / 2)); }
 html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq { display: flex; align-items: center; gap: 8px; height: auto; min-height: 0; margin: 0; padding: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq b, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq b { min-width: 28px; text-align: center; }
 html:not([data-tb-keep]) #kgOv.kg .kg-anprev:empty { display: none; }
+
+/* ---- 25 Dec 2026, tester findings in the Kitchen room (the rooms redesign, second pass) ----
+   1. Add food is three parts: the field on top, the foods scrolling in the space between, the Done bar at the bottom. Nothing shows
+      under the bar, and at 320x568 two rows of foods are in view (the receipt photo is the small button beside Done there, the tiles
+      lie flat). 2. The "insulin-friendly" mark is a leaf, not a tick: a tick on a food nobody tapped read as "already chosen". On Add
+      food the marks are outlines with their legend on the page; the filled tick with a number shows only on a food you have.
+   3. The "Speak to type" microphone in the Kitchen's fields is a 48 px target in the room's glass. */
+html:not([data-tb-keep]) #kgOv.kg .kg-dot.kg-ok { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 9.4C2.6 5 5 2.6 9.4 2.6C9.4 7 7 9.4 2.6 9.4ZM2.6 9.4L6.2 5.8' fill='none' stroke='%2306262b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet.kg-s-add { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet.kg-s-add > .kg-sh-h { position: static; flex: none; margin-bottom: 8px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addtop { flex: none; min-width: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addtop .kg-sub { margin: 14px 0 8px !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addform { position: relative; margin: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-addform .kg-addq { margin: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addtop .kg-addown { margin-top: 8px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addscroll { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 10px -4px 0; padding: 2px 4px 16px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addscroll .kg-aisle h3 { margin: 12px 0 8px !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-legend.kg-addleg { padding: 0; gap: 4px 14px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addbar { position: static; flex: none; display: flex; gap: 8px; margin: 0; padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 12px); border-top: 1px solid rgba(255, 255, 255, .14); background: none; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-addbar { padding-bottom: 12px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addbar .kg-wide { flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addbar .kg-addrc { display: none; flex: 1 1 0; min-width: 0; margin: 0; padding-left: 8px; padding-right: 8px; }
+/* the rating on Add food: an outline mark (leaf, dash, cross), never a filled tick */
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot, html:not([data-tb-keep]) #kgOv.kg .kg-addleg .kg-dot { width: 20px; height: 20px; box-sizing: border-box; border: 1.5px solid #5eead4; background-color: #0b3440; background-size: 12px 12px; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot.kg-ok, html:not([data-tb-keep]) #kgOv.kg .kg-addleg .kg-dot.kg-ok { border-color: #5eead4; background-color: #0b3440; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 9.4C2.6 5 5 2.6 9.4 2.6C9.4 7 7 9.4 2.6 9.4ZM2.6 9.4L6.2 5.8' fill='none' stroke='%235eead4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot.kg-mid, html:not([data-tb-keep]) #kgOv.kg .kg-addleg .kg-dot.kg-mid { border-color: #ffd98a; background-color: #0b3440; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%23ffd98a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot.kg-high, html:not([data-tb-keep]) #kgOv.kg .kg-addleg .kg-dot.kg-high { border-color: #ff8f8f; background-color: #0b3440; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 3.5l5 5M8.5 3.5l-5 5' fill='none' stroke='%23ff8f8f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* a food you have: the tile lights up and carries a filled tick with how many */
+html:not([data-tb-keep]) #kgOv.kg .kg-addf.kg-has { border-color: #5eead4; background: rgba(94, 234, 212, .16); box-shadow: inset 0 0 0 1px #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-n.kg-added { display: inline-flex; align-items: center; gap: 2px; padding: 0 7px 0 4px; } html:not([data-tb-keep]) #kgOv.kg .kg-n.kg-added[hidden] { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-n.kg-added .kg-ic { flex: none; width: 14px; height: 14px; stroke-width: 3; }
+/* the mark and the tick sit in their own line above the picture, so nothing covers the food */
+html:not([data-tb-keep]) #kgOv.kg .kg-addf { min-height: 100px; padding-top: 28px; padding-bottom: 8px; } html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fe { font-size: 40px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-n.kg-added { top: 5px; right: 5px; } html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot { left: 5px; top: 5px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fr { display: none; }
+/* while Add food is open the saved note sits above the Done bar, not on it */
+html:not([data-tb-keep]) #kgOv.kg:has(.kg-s-add:not([hidden])) .kg-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); } html:not([data-tb-keep]) #kgOv.kg[data-w3emb]:has(.kg-s-add:not([hidden])) .kg-toast { bottom: 92px; }
+/* short screens (a small phone, or a keyboard that takes half the page): the foods get the room. The receipt photo is the small button
+   beside Done, and each food is one row that says its rating in words (so the legend is not needed there). */
+@media (max-height: 620px) {
+  html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet.kg-s-add > .kg-sh-h { margin-bottom: 0; padding-top: 6px; padding-bottom: 6px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addtop > .kg-big { display: none; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addtop .kg-sub { margin: 6px 0 6px !important; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addbar .kg-addrc { display: inline-flex; flex: 0 1 auto; padding-left: 14px; padding-right: 14px; font-size: 15px; white-space: nowrap; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addbar { padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-addbar { padding-bottom: 8px; }
+  html:not([data-tb-keep]) #kgOv.kg:has(.kg-s-add:not([hidden])) .kg-toast, html:not([data-tb-keep]) #kgOv.kg[data-w3emb]:has(.kg-s-add:not([hidden])) .kg-toast { bottom: 80px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addscroll { margin-top: 6px; padding-bottom: 10px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-legend.kg-addleg { display: none; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addscroll .kg-aisle h3 { margin: 4px 0 6px !important; } html:not([data-tb-keep]) #kgOv.kg .kg-addscroll .kg-aisle + .kg-aisle h3 { margin-top: 14px !important; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addgrid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf { display: grid; grid-template-columns: 40px 20px minmax(0, 1fr) auto; grid-template-areas: "pic name name tick" "pic dot rate tick"; align-items: center; justify-items: start; gap: 2px 6px; min-height: 58px; padding: 6px 10px; text-align: left; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fe { grid-area: pic; justify-self: center; font-size: 32px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fl { grid-area: name; align-self: end; display: block; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; text-align: left; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot { grid-area: dot; position: static; align-self: start; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fr { grid-area: rate; align-self: start; display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 400; line-height: 20px; color: rgba(255, 255, 255, .74); }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-n.kg-added { grid-area: tick; position: static; }
+}
+/* the "Speak to type" microphone inside the Kitchen's fields: a 48 px target in the room's glass, teal while it listens.
+   mic-dictate.js pins the button's own box (34 px, 6 px from the field's edge) and corrects any shift, so the bigger glass disc is the
+   button's ::before and the 48 px target its ::after: both belong to the button, a tap anywhere on them is a tap on the microphone. */
+html:not([data-tb-keep]) #kgOv.kg .mic-has { padding-right: 56px !important; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn { border-color: transparent; background: none; color: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; overflow: visible; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn::before { content: ""; position: absolute; inset: -6px -4px -6px -8px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); box-sizing: border-box; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn::after { inset: -8px -5px -8px -11px; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn .mic-ring { inset: -6px -4px -6px -8px; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn svg { left: -2px; width: 22px; height: 22px; stroke-width: 2; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn:focus-visible { outline: 2px solid #5eead4; outline-offset: 8px; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn.mic-on { border-color: transparent; background: none; color: #06262b; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn.mic-on::before { border-color: #5eead4; background: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .mic-btn.mic-on .mic-ring { box-shadow: 0 0 0 4px rgba(94, 234, 212, .3); }

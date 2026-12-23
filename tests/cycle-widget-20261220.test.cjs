@@ -145,7 +145,8 @@ test('not tracking yet: one question and two answers; Not for me uses the existi
     assert.match(h, /data-cyw="on"/); assert.match(h, /data-cyw="no"/);
     assert.doesNotMatch(h, /cyw-foods/);
     const src = R('cycle-widget.js');
-    assert.ok(src.includes("case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false); paint(); announce(); return true;"), '24 Dec 2026: and the frame is told, so the Cycle tab goes');
+    /* 25 Dec 2026: after the frame is told, Today says in one line where the page went (hiddenNote); before, the jump came without a word */
+    assert.ok(src.includes("case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false); paint(); announce(); hiddenNote(); return true;"), '24 Dec 2026: and the frame is told, so the Cycle tab goes');
     assert.ok(src.includes("case 'on': if (c) delete c.na; if (C.setShow) C.setShow(true);"));
 });
 

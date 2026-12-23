@@ -135,7 +135,52 @@
         let ph = FROM_MODEL[m.ph] || '';
         if (endedSince(days, m.last, today)) { if (ph === 'period') ph = 'after'; }
         else if (m.day >= 1 && m.day <= MAXP && ph && validK(m.last)) ph = 'period';
+        /* 25 Dec 2026: a day she marked as a period day herself, in a period she has not ended, is "Period" on the card too, however
+           long the period is (before, the card of day 11 said "After your period" on a day the calendar showed as a period day) */
+        else if (ph && validK(m.last) && isReal((days || {})[today]) && m.day >= 1 && m.day <= 14) ph = 'period';
         return ph;
+    }
+    /* 25 Dec 2026 (a tester: after a mistaken "My period ended", "My period started today" saved "Today is day 1" while the card
+       still said "Day 6 · After your period"). What a tap on "My period started today" means, as a pure rule:
+       - 'reopen': her newest period is at most REOPEN days of no bleeding away (she ended it today or in the last few days, or it ran
+         out by itself). Bleeding again that soon is the same period: the end marker goes, the days in between and today become
+         period days, the cycle day goes on counting ("Day 6 · Period", button "My period ended"). Nothing is asked.
+       - 'new': otherwise today is a real day 1 (index.html starts(): a period day with no period day in the two days before it).
+       Returns { kind, days } with a new days object; the caller saves it and, for 'new', lets LowiCycle.markStart do its part. */
+    const REOPEN = 2;
+    const isReal = d => isP(d) && d.p !== 'spot';
+    function startToday(days, today, m) {
+        const out = {}; Object.keys(days || {}).forEach(x => { out[x] = Object.assign({}, days[x]); });
+        if (!validK(today)) return { kind: 'new', days: out };
+        const unEnd = k => { if (out[k] && out[k].pe) { const x = Object.assign({}, out[k]); delete x.pe; if (Object.keys(x).length) out[k] = x; else delete out[k]; } };
+        const last = m && m.has && validK(m.last) && m.last <= today && daysBetween(m.last, today) <= 21 ? m.last : '';
+        if (last) {
+            /* the newest day of this period that she bled (a spotting day counts), and the newest full period day */
+            let L = '', Rl = last;
+            for (let k = last; k <= today; k = addK(k, 1)) { if (isP(out[k])) L = k; if (isReal(out[k])) Rl = k; }
+            if (L && daysBetween(L, today) - 1 <= REOPEN) {
+                for (let k = addK(Rl, 1); k <= today; k = addK(k, 1)) if (!isReal(out[k])) out[k] = Object.assign({}, out[k] || {}, { p: 'light' });
+                for (let k = last; k <= today; k = addK(k, 1)) unEnd(k);
+                return { kind: 'reopen', days: out };
+            }
+        }
+        unEnd(today);
+        out[today] = Object.assign({}, out[today] || {}, { p: 'med' });
+        return { kind: 'new', days: out };
+    }
+    /* The one big button and its undo, from the same facts the card is drawn from, so they cannot disagree:
+       { main: 'start' | 'end', undo: 'unstart' | 'still' | 'remember' | '' }. 'still' = "Not ended yet", on the day she said it ended. */
+    function buttonsOf(m, days, today, later) {
+        today = today || dayKey();
+        if (!m || !m.has || !m.day) return { main: 'start', undo: later ? 'remember' : '' };
+        if (phaseOf(m, days, today) === 'period') return { main: 'end', undo: m.last === today ? 'unstart' : '' };
+        return { main: 'start', undo: endedSince(days, m.last, today) === today ? 'still' : '' };
+    }
+    /* The cycle day without the app shell (index.html model() counts the same way): the newest start up to today. For the tests and
+       for the note after a tap, which must say the same day as the card. */
+    function dayOf(days, today) {
+        const st = startsOf(days).filter(k => k <= today), last = st[st.length - 1] || '';
+        return last ? { has: true, last, day: daysBetween(last, today) + 1 } : { has: false, last: '', day: 0 };
     }
     /* the first days of her periods, as index.html starts() finds them: a period day (not spotting) with no period day in the two
        days before it. The same rule here so the calendar and the tests can reason about a correction without the app shell. */
@@ -156,7 +201,9 @@
     function editDay(days, k, today, m) {
         const out = {}; Object.keys(days || {}).forEach(x => { out[x] = Object.assign({}, days[x]); });
         if (!validK(k) || !validK(today) || k > today) return out;
-        if (m && openPeriod(m, out, today)) for (let j = m.last; j <= today; j = addK(j, 1)) if (!isP(out[j])) out[j] = Object.assign({}, out[j] || {}, { p: 'light' });
+        /* 25 Dec 2026: a spotting day in the open period becomes a light day too (the app wrote it on day 5, not she): a spotting
+           day does not count when starts are looked for, so un-marking the day after it made the next day a second "day 1" */
+        if (m && openPeriod(m, out, today)) for (let j = m.last; j <= today; j = addK(j, 1)) if (!isReal(out[j])) out[j] = Object.assign({}, out[j] || {}, { p: 'light' });
         const d = Object.assign({}, out[k] || {});
         if (isP(d)) delete d.p; else { d.p = 'med'; delete d.pe; }
         if (Object.keys(d).length) out[k] = d; else delete out[k];
@@ -233,13 +280,20 @@
     function markEnd(days, last, today, undo) {
         const out = Object.assign({}, days || {});
         if (!validK(today)) return out;
-        if (undo) { if (out[today]) { const d = Object.assign({}, out[today]); delete d.pe; if (Object.keys(d).length) out[today] = d; else delete out[today]; } return out; }
+        if (undo) {
+            /* "Not ended yet": the marker goes and today is a period day again (25 Dec 2026: the end takes today's mark away, see below) */
+            if (out[today] && out[today].pe) { const d = Object.assign({}, out[today]); delete d.pe; if (!isP(d) && validK(last) && last < today && daysBetween(last, today) <= 14) d.p = 'light'; if (Object.keys(d).length) out[today] = d; else delete out[today]; }
+            return out;
+        }
         if (validK(last) && last <= today && daysBetween(last, today) <= 14) {
             for (let k = last; k < today; k = addK(k, 1)) { const d = out[k] || {}; if (!d.p || d.p === 'none') out[k] = Object.assign({}, d, { p: 'light' }); }
         }
         out[today] = Object.assign({}, out[today] || {}, { pe: 1 });
+        /* 25 Dec 2026: "ended" means today is not a period day any more, so the calendar agrees with the card ("After your period").
+           Before, a day the start had already written (the first five days) stayed filled in. The first day itself always stays. */
+        if (validK(last) && last < today && out[today].p) delete out[today].p;
         return out;
     }
     const sayFor = feel => SAY[feel] || null;
-    return { PHASES, FROM_MODEL, FEELS, FEEL_ORDER, FOODS, SALTY, WHY, SAY, dayKey, addK, daysBetween, canShow, endedSince, phaseOf, inPeriod, MAXP, openPeriod, startsOf, isPeriodDay, editDay, monthGrid, arcs, feelsOn, lead, pick, markEnd, sayFor };
+    return { PHASES, FROM_MODEL, FEELS, FEEL_ORDER, FOODS, SALTY, WHY, SAY, dayKey, addK, daysBetween, canShow, endedSince, phaseOf, inPeriod, MAXP, REOPEN, openPeriod, startToday, buttonsOf, dayOf, startsOf, isPeriodDay, editDay, monthGrid, arcs, feelsOn, lead, pick, markEnd, sayFor };
 });

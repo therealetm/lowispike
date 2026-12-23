@@ -4347,3 +4347,16 @@ Owner, 23 Dec: "We need to redesign widget completely ... you have it where you 
 9. **Settings is a room**: the same Settings page, laid into the room once; its sub-pages wear the same look.
 
 Not confirmed on a real phone or iPad: the camera workouts with a real camera, the motion sensor, and safe areas. Known leftovers: move names and cues inside the player are English in German and Spanish; the Period page and "My cycle" sheet behind the Home timer keep their older look.
+
+## 24 Dec 2026: rooms, after the tester's walk
+
+A fresh tester walked every room as a child, an older person and a teenager. What was decided from its list:
+
+- **Back is one step everywhere in the rooms.** The shared round Back used to close the whole tab from a workout, a question page, most Settings pages and a recipe; while the rooms are open it now takes the same one step as Escape.
+- **One minutes number.** Workout and Today show the same minutes and the same goal (20): `LowiMyStatsCore.moveToday`, whole minutes really moved, rounded down. Today's rows show whole points that add up to the ring.
+- **Cycle:** "My period ended" has "Not ended yet" right under it. "My period started today" within 2 days of an ended period re-opens that period; later it is a real day 1. Note, card, button and calendar are read from the same saved facts.
+- **Kitchen:** Enter and Done add a typed food. "Used up" takes the food off the shelf entirely and puts it on the list (− takes one away). The insulin-friendly mark is a leaf, never a tick; a tick with a count means "you have this". On short phones foods are rows and the receipt photo is a small button beside Done.
+- **Workout:** the walk player prints no step number (the app does not count steps); the Start my day button says how long it is ("6 short questions, then 4 quick checks"); deadlift styles have plain names with the proper name beside; player labels and safety tips are in three languages; the book page is in the room's look.
+- **Settings pages, camera sheet:** Look, Privacy and People have 48 px controls and 14 px text; the camera sheet's Upload / Photo / Barcode too.
+
+Left: move names and cue lines in the player are English in German and Spanish; the small microphone inside text fields keeps its 34 px picture (its tap area is 46–48 px); nothing was checked on a real phone or iPad.

@@ -31,7 +31,8 @@ test('routines: chair, standing, floor; in bed and treadmill stay camera-free', 
     }
     assert.strictEqual(C.cameraOk('bed'), false);
     assert.strictEqual(C.cameraOk('chair'), true);
-    assert.ok(/without the camera/i.test(C.BED.en));
+    /* 24 Dec 2026 (tester: the chooser said "In-Bed-Training" while the tile is named "Im Bett"): it names the tile and says it needs no camera */
+    assert.ok(/In bed/.test(C.BED.en) && /no camera/i.test(C.BED.en));
 });
 
 test('the outline is a human: head above the shoulders, natural proportions, arms follow the angles', () => {

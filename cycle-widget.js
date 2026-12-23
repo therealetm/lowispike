@@ -35,8 +35,8 @@
             askT: 'When did your last period start?', askS: 'Tap the day. A guess is fine, you can change it later.', askSave: 'Save: it started on {d}', askPick: 'Tap a day in the calendar first.',
             dunno: 'I don’t know', never: 'I have not had a period yet',
             waitT: 'No date yet. That is fine.', wait1: 'On the first day of your next period, tap the button.', wait2: 'When your first period comes, tap the button on its first day.', remember: 'I know the day now',
-            started: 'My period started today', ended: 'My period ended', undoStart: 'That was a mistake: it did not start today', still: 'That was a mistake: I am still on my period',
-            savedS: 'Saved. Today is day 1.', savedE: 'Saved. Your period is over. If it ended earlier, unmark those days in the calendar.', savedU: 'Okay, you are still on your period.', savedX: 'Okay, taken back.',
+            started: 'My period started today', ended: 'My period ended', undoStart: 'That was a mistake: it did not start today', still: 'Not ended yet',
+            savedS: 'Saved. Today is day 1.', savedE: 'Saved. Your period is over. If it ended earlier, unmark those days in the calendar.', savedU: 'Okay, you are still on your period.', savedR: 'Okay. Your period goes on: today is day {d}.', hidden: 'The Cycle page is hidden. You can turn it back on in Settings > My cycle.', savedX: 'Okay, taken back.',
             feelQ: 'How do you feel today?', feelS: 'Tap what fits. Tap again to take it back.', feelOk: 'Saved for today.', F: { cramps: 'Cramps', bloat: 'Bloated', crave: 'Cravings', low: 'Low mood', tired: 'Tired', good: 'Good' },
             eat: 'Good to eat today', open: 'Open the recipe: {n}', swap: 'Something sweet instead', swapL: 'Instead of {x}: {n}', recipe: 'Open recipe',
             calT: 'Your calendar', calS: 'Tap a day to mark it as a period day. Tap it again to unmark it.', earlier: 'Earlier', later: 'Later',
@@ -60,8 +60,8 @@
             askT: 'Wann hat deine letzte Periode angefangen?', askS: 'Tipp auf den Tag. Schätzen ist okay, du kannst es später ändern.', askSave: 'Speichern: Start am {d}', askPick: 'Tipp zuerst auf einen Tag im Kalender.',
             dunno: 'Ich weiß es nicht', never: 'Ich hatte noch keine Periode',
             waitT: 'Noch kein Datum. Das ist okay.', wait1: 'Tipp am ersten Tag deiner nächsten Periode auf den Knopf.', wait2: 'Wenn deine erste Periode kommt, tipp an ihrem ersten Tag auf den Knopf.', remember: 'Ich weiß den Tag jetzt',
-            started: 'Meine Periode hat heute angefangen', ended: 'Meine Periode ist vorbei', undoStart: 'Das war ein Versehen: Sie hat heute nicht angefangen', still: 'Das war ein Versehen: Ich habe noch meine Periode',
-            savedS: 'Gespeichert. Heute ist Tag 1.', savedE: 'Gespeichert. Deine Periode ist vorbei. War sie früher zu Ende, nimm die Tage im Kalender wieder heraus.', savedU: 'Okay, du hast noch deine Periode.', savedX: 'Okay, zurückgenommen.',
+            started: 'Meine Periode hat heute angefangen', ended: 'Meine Periode ist vorbei', undoStart: 'Das war ein Versehen: Sie hat heute nicht angefangen', still: 'Noch nicht vorbei',
+            savedS: 'Gespeichert. Heute ist Tag 1.', savedE: 'Gespeichert. Deine Periode ist vorbei. War sie früher zu Ende, nimm die Tage im Kalender wieder heraus.', savedU: 'Okay, du hast noch deine Periode.', savedR: 'Okay. Deine Periode geht weiter: Heute ist Tag {d}.', hidden: 'Die Zyklus-Seite ist ausgeblendet. Du kannst sie unter Einstellungen > Mein Zyklus wieder einschalten.', savedX: 'Okay, zurückgenommen.',
             feelQ: 'Wie fühlst du dich heute?', feelS: 'Tipp an, was passt. Noch mal tippen nimmt es zurück.', feelOk: 'Für heute gespeichert.', F: { cramps: 'Krämpfe', bloat: 'Aufgebläht', crave: 'Heißhunger', low: 'Traurig', tired: 'Müde', good: 'Gut' },
             eat: 'Heute gut zu essen', open: 'Rezept öffnen: {n}', swap: 'Stattdessen etwas Süßes', swapL: 'Statt {x}: {n}', recipe: 'Rezept öffnen',
             calT: 'Dein Kalender', calS: 'Tipp auf einen Tag, um ihn als Periodentag einzutragen. Noch mal tippen nimmt ihn heraus.', earlier: 'Früher', later: 'Später',
@@ -85,8 +85,8 @@
             askT: '¿Cuándo empezó tu última regla?', askS: 'Toca el día. Vale una idea aproximada, puedes cambiarlo después.', askSave: 'Guardar: empezó el {d}', askPick: 'Toca primero un día en el calendario.',
             dunno: 'No lo sé', never: 'Aún no he tenido la regla',
             waitT: 'Aún sin fecha. No pasa nada.', wait1: 'El primer día de tu próxima regla, toca el botón.', wait2: 'Cuando llegue tu primera regla, toca el botón el primer día.', remember: 'Ya sé el día',
-            started: 'Hoy me ha venido la regla', ended: 'Se me ha ido la regla', undoStart: 'Fue un error: no me ha venido hoy', still: 'Fue un error: sigo con la regla',
-            savedS: 'Guardado. Hoy es el día 1.', savedE: 'Guardado. Tu regla ha terminado. Si terminó antes, quita esos días en el calendario.', savedU: 'Vale, sigues con la regla.', savedX: 'Vale, deshecho.',
+            started: 'Hoy me ha venido la regla', ended: 'Se me ha ido la regla', undoStart: 'Fue un error: no me ha venido hoy', still: 'Aún no ha terminado',
+            savedS: 'Guardado. Hoy es el día 1.', savedE: 'Guardado. Tu regla ha terminado. Si terminó antes, quita esos días en el calendario.', savedU: 'Vale, sigues con la regla.', savedR: 'Vale. Tu regla sigue: hoy es el día {d}.', hidden: 'La página Ciclo está oculta. Puedes volver a activarla en Ajustes > Mi ciclo.', savedX: 'Vale, deshecho.',
             feelQ: '¿Cómo te sientes hoy?', feelS: 'Toca lo que encaje. Toca otra vez para quitarlo.', feelOk: 'Guardado para hoy.', F: { cramps: 'Calambres', bloat: 'Hinchada', crave: 'Antojos', low: 'Desanimada', tired: 'Cansada', good: 'Bien' },
             eat: 'Bueno para comer hoy', open: 'Abrir la receta: {n}', swap: 'Algo dulce en su lugar', swapL: 'En vez de {x}: {n}', recipe: 'Abrir receta',
             calT: 'Tu calendario', calS: 'Toca un día para marcarlo como día de regla. Toca otra vez para quitarlo.', earlier: 'Antes', later: 'Después',
@@ -116,7 +116,8 @@
         lock: SV('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
         cal: SV('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
         food: SV('<path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M16.5 3c-2 1.5-2.5 4-2.5 7h3v11"/>'),
-        go: SV('<path d="M9.5 5.5 16 12l-6.5 6.5"/>')
+        go: SV('<path d="M9.5 5.5 16 12l-6.5 6.5"/>'),
+        undo: SV('<path d="M8.5 5 4 9.5 8.5 14"/><path d="M4 9.5h10a5.5 5.5 0 0 1 0 11h-3.5"/>')
     };
     /* the feeling chips write the existing check-in keys through cycle-care-core.js applyFeel */
     const CARE_ID = { cramps: 'cramps', bloat: 'bloat', crave: 'crave', low: 'low', tired: 'tired', good: 'good' };
@@ -140,7 +141,7 @@
 
     /* what the room remembers while it is open (never saved): which page of the room, the calendar's month, the day picked in set-up */
     const ui = { view: 'main', y: 0, mo: -1, pick: '' };
-    let say = null, note = '', noteT = 0, sayT = 0;
+    let say = null, note = '', noteT = 0, sayT = 0, toTop = false;
 
     /* ---------- drawing (render is pure: tests call it with a made-up ctx) ---------- */
     function ring(m, ph, has) {
@@ -237,7 +238,7 @@
         /* 3. first set-up: one question a 12-year-old can finish */
         if (!has && !c.later) {
             return open('setup') + '<div class="cyw-card cyw-ask"><h2 class="cyw-t">' + esc(T.askT) + '</h2><p class="cyw-s">' + esc(T.askS) + '</p>' + calendar(ctx, T, lg, 'pick') +
-                (u.pick ? btn('cyw-bp cyw-wideb', 'savepick', fill(T.askSave, { d: nice(u.pick, lg, true) })) : '<p class="cyw-s cyw-hint">' + esc(T.askPick) + '</p>') +
+                (u.pick ? '<div class="cyw-savebar">' + btn('cyw-bp cyw-wideb', 'savepick', fill(T.askSave, { d: nice(u.pick, lg, true) })) + '</div>' : '<p class="cyw-s cyw-hint">' + esc(T.askPick) + '</p>') +
                 '<div class="cyw-two">' + btn('cyw-bs', 'later', T.dunno, ' data-v="1"') + btn('cyw-bs', 'later', T.never, ' data-v="2"') + '</div></div>' + status(ctx) + setBtn + '</section>';
         }
         /* 4. tracking: today at a glance, the one big button, feelings, food, the calendar */
@@ -258,11 +259,13 @@
             glance = '<div class="cyw-card cyw-glance"><div class="cyw-ring" role="img" aria-label="' + esc(fill(T.day, { d: m.day })) + '">' + ring(m, ph, true) + '<span class="cyw-c" aria-hidden="true"><small>' + esc(T.dayW) + '</small><b>' + esc(m.day) + '</b></span></div>' +
                 '<div class="cyw-tx"><h2 class="cyw-ph">' + esc(T.P[ph] || '') + '</h2><p class="cyw-px">' + esc(T.PX[ph] || '') + '</p></div>' +
                 '<p class="cyw-next">' + esc(nxt) + '</p><p class="cyw-s cyw-dayof">' + esc(fill(T.dayOf, { n: m.len })) + '</p></div>';
-            const ended = X.endedSince(days, m.last, today);
-            if (ph === 'period') { main = btn('cyw-bp cyw-main', 'end', T.ended); if (m.last === today) undo = btn('cyw-bs cyw-wideb', 'unstart', T.undoStart); }
-            else { main = btn('cyw-bp cyw-main', 'start', T.started); if (ended === today) undo = btn('cyw-bs cyw-wideb', 'still', T.still); }
+            /* 25 Dec 2026: the button and its undo come from the same rule as the card (cycle-food-core.js buttonsOf) */
+            const bt = X.buttonsOf(m, days, today, c.later);
+            main = bt.main === 'end' ? btn('cyw-bp cyw-main', 'end', T.ended) : btn('cyw-bp cyw-main', 'start', T.started);
+            if (bt.undo === 'unstart') undo = btn('cyw-bs cyw-wideb', 'unstart', T.undoStart, '', IC.undo);
+            else if (bt.undo === 'still') undo = btn('cyw-bs cyw-wideb', 'still', T.still, '', IC.undo);
         }
-        return open('main', ph) + '<div class="cyw-cols"><div class="cyw-col">' + glance + '<div class="cyw-acts">' + main + status(ctx) + undo + '</div>' + feelHTML(ctx, T, on) + '</div>' +
+        return open('main', ph) + '<div class="cyw-cols"><div class="cyw-col">' + glance + '<div class="cyw-acts">' + main + undo + status(ctx) + '</div>' + feelHTML(ctx, T, on) + '</div>' +
             '<div class="cyw-col"><section class="cyw-sec cyw-calsec"><h3 class="cyw-h">' + esc(T.calT) + '</h3><p class="cyw-s">' + esc(T.calS) + '</p>' + calendar(ctx, T, lg, 'edit') + '</section></div></div>' +
             eatHTML(ctx, T, lg, ph, on) + setBtn + '</section>';
     }
@@ -307,7 +310,15 @@
     function setHidden(v) {
         const C = Cy(), c = C && C.data ? C.data() : null; if (!c) return false;
         if (v) { c.na = 1; if (C.setShow) C.setShow(false); else C.save(); } else { delete c.na; C.save(); }
-        ui.view = 'main'; paint(); announce(); return true;
+        ui.view = 'main'; paint(); announce(); if (v) hiddenNote(); return true;
+    }
+    /* 25 Dec 2026: after "Hide the Cycle page" / "Not for me" the frame goes to Today; Today says in one line where the page went
+       and where it comes back (before, the jump came without a word). Only a sentence is passed on, never anything she saved. */
+    function hiddenNote() {
+        const t = STR[lang()].hidden, go = () => { try { const M = W.LowiMyStats; return !!(M && M.note && M.state && M.state().mounted && M.note(t)); } catch (e) { return false; } };
+        if (!go()) [120, 500, 1200].forEach(ms => setTimeout(() => { if (!hiddenNote.ok) hiddenNote.ok = go(); }, ms));
+        else hiddenNote.ok = true;
+        setTimeout(() => { hiddenNote.ok = false; }, 1500);
     }
     const isHidden = () => { const st = state(), c = st && st.health && st.health.cyc; return !!(c && c.na); };
     /* the frame shows or hides the Cycle tab when this changes */
@@ -331,7 +342,7 @@
         const m = (() => { try { return C.model(); } catch (e) { return null; } })();
         switch (a) {
             case 'on': if (c) delete c.na; if (C.setShow) C.setShow(true); break;
-            case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false); paint(); announce(); return true;
+            case 'no': if (c) c.na = 1; if (C.setShow) C.setShow(false); paint(); announce(); hiddenNote(); return true;
             case 'pick': if (!/^\d{4}-\d\d-\d\d$/.test(v) || v > today) return false; ui.pick = ui.pick === v ? '' : v; break;
             case 'month': {
                 const b = ui.mo >= 0 ? [ui.y, ui.mo] : [+(ui.pick || today).slice(0, 4), +(ui.pick || today).slice(5, 7) - 1], g = X.monthGrid(b[0], b[1] + (+v < 0 ? -1 : 1));
@@ -339,10 +350,20 @@
                 if (g.keys[0] > lastK || g.y < +today.slice(0, 4) - 2) return false;
                 ui.y = g.y; ui.mo = g.mo; break;
             }
-            case 'savepick': if (!ui.pick || !C.markStart || C.markStart(ui.pick, false) === false) return false; tell(fill(T.savedP, { d: nice(ui.pick, lg, true) })); ui.pick = ''; ui.mo = -1; break;
+            case 'savepick': if (!ui.pick || !C.markStart || C.markStart(ui.pick, false) === false) return false; tell(fill(T.savedP, { d: nice(ui.pick, lg, true) })); ui.pick = ''; ui.mo = -1; toTop = true; break;
             case 'later': if (!c) return false; c.later = v === '2' ? 2 : 1; C.save(); ui.pick = ''; ui.mo = -1; note = ''; break;
             case 'remember': if (!c) return false; delete c.later; C.save(); note = ''; break;
-            case 'start': if (!C.markStart || C.markStart(today, false) === false) return false; if (c) delete c.later; C.save(); tell(T.savedS); break;
+            case 'start': {
+                /* 25 Dec 2026: a period that ended in the last few days is the same period going on, anything else is a real day 1
+                   (cycle-food-core.js startToday). The note says the day the card will show, read back from what was saved. */
+                if (!c || !C.markStart) return false;
+                const plan = X.startToday(c.days, today, m);
+                c.days = plan.days;
+                if (plan.kind === 'new') { if (C.markStart(today, false) === false) return false; }
+                delete c.later; C.save();
+                const d = X.dayOf(c.days, today).day;
+                tell(d === 1 ? T.savedS : fill(T.savedR, { d })); break;
+            }
             case 'unstart': if (!c || !m || m.last !== today) return false; c.days = X.editDay(c.days, today, today, m); C.save(); tell(T.savedX); break;
             case 'end': if (!c || !m || !m.last) return false; c.days = X.markEnd(c.days, m.last, today, false); C.save(); tell(T.savedE); break;
             case 'still': if (!c) return false; c.days = X.markEnd(c.days, m && m.last, today, true); C.save(); tell(T.savedU); break;
@@ -388,6 +409,9 @@
         try { if (W.LowiCycleDoor && W.LowiCycleDoor.paint) W.LowiCycleDoor.paint(); } catch (e) { }
         try { if (W.LowiSpirit && W.LowiSpirit.refresh) W.LowiSpirit.refresh(); } catch (e) { }
         paint();
+        /* 25 Dec 2026: after the set-up is saved the room starts at its top again, where the day and the big button are (on a small
+           phone she had scrolled down to the calendar and the new page opened in the middle) */
+        if (toTop) { toTop = false; try { const r = roots()[0], sc = r && r.closest('.w3-body'); if (sc) sc.scrollTop = 0; } catch (e) { } }
         return true;
     }
 
@@ -406,6 +430,9 @@
         [0, 60, 250].forEach(ms => setTimeout(() => lift(), ms));
         const R2 = W.LowiR2; mine = R2 && R2.top ? R2.top() : null;
         clearInterval(mineIv);
+        /* 25 Dec 2026: the recipe page opened from this room keeps the room's rule "nothing under 14 px" (cycle-room.css, only this
+           page while it came from here; the recipe page itself is not restyled anywhere else) */
+        try { if (mine) mine.classList.add('cyr-from'); } catch (e) { }
         if (!mine) return;
         mineIv = setInterval(() => { if (mine && mine.isConnected && !mine.classList.contains('off')) return; clearInterval(mineIv); mineIv = 0; mine = null; paint(); }, 400);
     }

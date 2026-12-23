@@ -88,13 +88,16 @@ test('trackings stay true and nothing saved is lost: same key, same shape, a lis
   assert.strictEqual(Object.keys(b.store).filter(k => /kitchen/.test(k)).length, 1, 'no second store');
   /* used up: out of the fridge, onto the list */
   const egg = b.K.state().fridge.find(x => x.k === 'eggs'); b.K.move(egg.id, 'fridge', 'bin');
-  assert.strictEqual(b.K.state().fridge.find(x => x.k === 'eggs').n, 5); assert.ok(b.K.state().list.some(x => x.k === 'eggs'));
+  // changed 25 Dec 2026 (tester: "Used up" with 3 left took one away and left 2): used up means none left; the − button takes one away
+  assert.strictEqual(b.K.state().fridge.find(x => x.k === 'eggs'), undefined); assert.deepStrictEqual(b.K.state().list.filter(x => x.k === 'eggs').map(x => x.n), [1]);
 });
 test('the pages behind every button: Add food by hand, the list with Add / Bought / X and its empty words, the food page with one main action', () => {
   const src = R('fridge-kitchen.js');
   /* Add food */
-  assert.match(src, /else if \(kind === 'add'\) \{/); assert.match(src, /class="kg-f kg-addf" data-kg-it="' \+ k \+ '" data-zone="add"/);
-  assert.match(src, /if \(a === 'addown'\) \{[^\n]*addTo\(to, \{ k, name: v, n: 1 \}\); placeAll\(\); save\(\);/, 'a food typed in the person’s own words is saved');
+  assert.match(src, /else if \(kind === 'add'\) \{/); assert.match(src, /class="kg-f kg-addf' \+ \(n \? ' kg-has' : ''\) \+ '" data-kg-it="' \+ k \+ '" data-zone="add"/);
+  // changed 25 Dec 2026 (tester: a typed food was lost on Enter and on Done): the button, the Enter key and Done share one function
+  assert.match(src, /function addTyped\(sh, onlyNew\) \{[\s\S]{0,400}?addTo\(to, \{ k, name: v, n: 1 \}\); placeAll\(\); save\(\);/, 'a food typed in the person’s own words is saved');
+  assert.match(src, /if \(a === 'addown'\) \{ const r = addTyped\(sh\);/);
   assert.match(src, /zone === 'add'[\s\S]{0,300}?addTo\(to, \{ k, name: '', n: 1, price: lastPriceK\(k\) \}\); placeAll\(\); save\(\);/, 'a tapped food goes straight onto its shelf');
   /* shopping list */
   assert.match(src, /<form class="kg-ladd" data-kg-form="list">/); assert.match(src, /data-kg="bought"/); assert.match(src, /data-kg="unlist"/); assert.match(src, /t\('listEmpty2'\)/);
@@ -151,4 +154,80 @@ test('inside the room the Kitchen leaves Escape on its front page to the room, a
   assert.match(src, /if \(ov\.hasAttribute\('data-w3emb'\) && scene === 'kitchen' && !ov\.querySelector\('\.kg-sheet:not\(\[hidden\]\)'\)\) return;/); assert.match(src, /const hb = ov\.querySelector\('\.kg-hud \.kg-x'\); if \(hb\) \{ hb\.click\(\); return; \}/);
   assert.match(R('fridge-kitchen.css'), /#kgOv\.kg\[data-w3emb\] \.kg-x\[data-kg="close"\] \{ display: none !important; \}/);
   assert.match(src, /frontHTML: \(\) => kitchenHTML\(\)/);
+});
+
+// ---- 25 Dec 2026: what the tester found in the Kitchen room (second pass of the rooms redesign) ----
+const LAY2 = () => { const css = R('fridge-kitchen.css'); return css.slice(css.indexOf('25 Dec 2026, tester findings in the Kitchen room')).replace(/\/\*[\s\S]*?\*\//g, ''); };
+test('Add food: a typed food is never lost: Enter adds it, the button adds it, and Done adds what is still in the field and says so', () => {
+  const src = R('fridge-kitchen.js');
+  assert.match(src, /<form class="kg-addform" data-kg-form="add" novalidate><input class="kg-find kg-addq" type="search" data-mic maxlength="70" enterkeyhint="done"/, 'the field sits in a form, so Enter (and the keyboard’s Done key) submits');
+  assert.match(src, /querySelector\('\[data-kg-form="add"\]'\); if \(af\) af\.addEventListener\('submit', e => \{ e\.preventDefault\(\); const r = addTyped\(sh\); if \(r\) toast\(t\(r\.to === 'cab' \? 'nowCab' : 'nowFridge', \{ f: r\.name \}\)\); \}\);/);
+  assert.match(src, /data-kg="adddone">' \+ esc\(t\('addDone'\)\)/, 'Done is its own action, not a bare close');
+  assert.match(src, /if \(a === 'adddone'\) \{ const r = addTyped\(sh, true\); flow = null; shut\(\); if \(dirty\) \{ dirty = false; paint\(\); \} if \(r\) toast\(t\(r\.to === 'cab' \? 'nowCab' : 'nowFridge', \{ f: r\.name \}\)\); return; \}/, 'Done adds the typed food, then closes, then says where it went (after the repaint, which rebuilds the note)');
+  /* text that only found a food that was then tapped is a search, not a food */
+  assert.match(src, /if \(!v \|\| \(onlyNew && i\.dataset\.used\)\) return null;/); assert.match(src, /if \(aq && aq\.value\.trim\(\)\) aq\.dataset\.used = '1';/); assert.match(src, /let shown = 0; delete aq\.dataset\.used;/);
+  const S = words(); for (const k of ['rcShort', 'addedN', 'nowFridge', 'nowCab']) { assert.strictEqual(S[k].length, 3, k); for (const s of S[k]) assert.ok(s && !EMOJI.test(s), k); }
+});
+test('Add food: the foods scroll between the field and the Done bar, nothing shows under the bar, and a short phone still sees foods', () => {
+  const src = R('fridge-kitchen.js'), lay = LAY2();
+  const add = src.slice(src.indexOf("} else if (kind === 'add') {"), src.indexOf("} else if (kind === 'plate') {"));
+  const iTop = add.indexOf('class="kg-addtop"'), iScroll = add.indexOf('class="kg-addscroll"'), iGrid = add.indexOf('class="kg-addgrid"'), iBar = add.indexOf('class="kg-addbar"');
+  assert.ok(iTop > 0 && iTop < add.indexOf('kg-addq') && add.indexOf('kg-addq') < iScroll && iScroll < iGrid && iGrid < iBar, 'top (field), then the scrolling foods, then the bar');
+  assert.match(lay, /\.kg-sheet\.kg-sheet\.kg-s-add \{ display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; \}/, 'the page itself does not scroll, so the bar is its last thing down to the edge');
+  assert.match(lay, /\.kg-addscroll \{ flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto;/);
+  assert.match(lay, /\.kg-addbar \{ position: static; flex: none;/, 'the bar no longer floats over the foods');
+  const short = /@media \(max-height: 620px\) \{([\s\S]*?)\n\}/.exec(lay); assert.ok(short, 'a layout for short screens');
+  assert.match(short[1], /\.kg-addtop > \.kg-big \{ display: none; \}/, 'the big receipt card gives its room to the foods'); assert.match(short[1], /\.kg-addbar \.kg-addrc \{ display: inline-flex;/, 'and is the small button beside Done');
+  assert.match(short[1], /\.kg-addf \{ display: grid;[^}]*min-height: 58px;/, 'each food is one row there'); assert.match(short[1], /\.kg-addf \.kg-fr \{[^}]*display: block;[^}]*font-size: 14px/, 'that says its rating in words');
+  assert.match(add, /class="kg-btn kg-addrc" data-kg="receipt">' \+ esc\(t\('rcShort'\)\)/);
+  assert.match(lay, /:has\(\.kg-s-add:not\(\[hidden\]\)\) \.kg-toast \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 92px\); \}/, 'the saved note sits above the Done bar');
+});
+test('Add food: a rating mark never looks like a chosen tick; the tick with a number shows only on a food you have', () => {
+  const src = R('fridge-kitchen.js'), lay = LAY2(), TICK = 'M2.5 6.3l2.3 2.3L9.5 3.8';
+  const ok = /#kgOv\.kg \.kg-dot\.kg-ok \{ background-image: url\("([^"]+)"\); \}/.exec(lay); assert.ok(ok, 'the insulin-friendly mark is redrawn'); assert.ok(ok[1].indexOf(TICK) < 0, 'not a tick'); assert.match(ok[1], /C2\.6 5 5 2\.6 9\.4 2\.6/, 'a leaf');
+  assert.match(lay, /\.kg-addf \.kg-dot, [^{]*\.kg-addleg \.kg-dot \{[^}]*border: 1\.5px solid #5eead4; background-color: #0b3440;/, 'on Add food the marks are outlines, not filled discs');
+  for (const k of ['ok', 'mid', 'high']) assert.match(lay, new RegExp('\\.kg-addf \\.kg-dot\\.kg-' + k + ', [^{]*\\.kg-addleg \\.kg-dot\\.kg-' + k + ' \\{'), k);
+  const add = src.slice(src.indexOf("} else if (kind === 'add') {"), src.indexOf("} else if (kind === 'plate') {"));
+  assert.match(add, /<p class="kg-legend kg-addleg">' \+ \['ok', 'mid', 'high'\]\.map\(/, 'the legend for all three marks is on this page');
+  assert.match(add, /<b class="kg-n kg-added"' \+ \(n \? '' : ' hidden'\) \+ '>' \+ IC\.check \+ '<span>' \+ n \+ '<\/span><\/b>/, 'the tick badge is hidden until the food is at home');
+  assert.match(add, /class="kg-f kg-addf' \+ \(n \? ' kg-has' : ''\)/); assert.match(lay, /\.kg-addf\.kg-has \{ border-color: #5eead4;/);
+  assert.match(src, /function markAdded\(el, k\) \{[^\n]*bn\.hidden = !n;[^\n]*el\.classList\.toggle\('kg-has', !!n\); el\.setAttribute\('aria-label', addLabel\(k, n\)\); \}/, 'a tap shows the added state and says it');
+  const S = words(); assert.strictEqual(S.addedN.join(' | '), '{n} at home | {n} zu Hause | {n} en casa');
+});
+test('a food’s page: “Used up” does what it says: none is left on the shelf, it is on the shopping list once, and the note says so', () => {
+  const b = boot(FULL), src = R('fridge-kitchen.js');
+  const egg = b.K.state().fridge.find(x => x.k === 'eggs'); assert.strictEqual(egg.n, 6); b.K.move(egg.id, 'fridge', 'bin');
+  assert.strictEqual(b.K.state().fridge.some(x => x.k === 'eggs'), false, 'six eggs, used up: no eggs left'); assert.deepStrictEqual(b.K.state().list.filter(x => x.k === 'eggs').map(x => x.n), [1]);
+  const saved = JSON.parse(b.store['lowispike.kitchen.v1']); assert.strictEqual(saved.fridge.some(x => x.k === 'eggs'), false); assert.ok(saved.list.some(x => x.k === 'eggs'), 'and it is saved');
+  assert.match(src, /if \(a === 'ibin'\) \{ const z = flow\.zone, i = flow\.id, x = find\(z, i\), nm = x \? nameOf\(x\) : ''; binIt\(i, z\); flow = null; shut\(\); dirty = false; paint\(\); if \(nm\) toast\(t\('toList', \{ f: nm \}\)\); return; \}/, 'the page closes and the note names the food');
+  const S = words(); assert.strictEqual(S.toList.join(' | '), '{f} is on your shopping list | {f} steht auf deiner Einkaufsliste | {f} está en tu lista de la compra');
+  assert.match(src, /data-kg="iqm" aria-label="' \+ esc\(t\('less'\)\)/, 'the − button is still the way to take one away');
+  assert.match(src, /if \(a === 'iqm' \|\| a === 'iqp'\) \{ const x = find\(flow\.zone, flow\.id\); if \(x\) \{ x\.n = Math\.max\(1, Math\.min\(99, x\.n \+ \(a === 'iqp' \? 1 : -1\)\)\);/);
+});
+test('the weekly shopping photo says its benefit in plain words in English, German and Spanish (no “safe place”)', () => {
+  const kp = R('kitchen-proof.js'); const S = vm.runInNewContext('({' + /const S = \{([\s\S]*?)\n    \};/.exec(kp)[1] + '})');
+  assert.strictEqual(Array.from(S.cardP, s => s.split('. ').pop()).join(' | '), 'Then you always see what you have at home. | So siehst du immer, was du zu Hause hast. | Así siempre ves lo que tienes en casa.');
+  for (const k of ['cardP', 'allThere', 'esFoot']) for (const s of S[k]) assert.doesNotMatch(s, /safe place|sicherer Ort|sicheren Ort|lugar seguro/, k);
+  assert.match(text(boot(FULL).P.cardHTML()), /Then you always see what you have at home\./);
+});
+test('the “Speak to type” microphone in the Kitchen’s fields is a 48 px target in the room’s glass', () => {
+  const lay = LAY2();
+  /* mic-dictate.js pins the button's own 34 px box, so the glass disc and the target are its pseudo-elements: 34 + 6 + 4/8 and 34 + 8 + 8 / 5 + 11 */
+  const aft = /\.mic-btn::after \{ inset: (-?\d+)px (-?\d+)px (-?\d+)px (-?\d+)px; \}/.exec(lay); assert.ok(aft);
+  assert.ok(34 - (+aft[1]) - (+aft[3]) >= 48, 'target height'); assert.ok(34 - (+aft[2]) - (+aft[4]) >= 48, 'target width');
+  assert.match(lay, /\.mic-btn::before \{ content: ""; position: absolute; inset: -6px -4px -6px -8px; border-radius: 50%; border: 1px solid rgba\(255, 255, 255, \.2\); background: rgba\(255, 255, 255, \.1\);/);
+  assert.match(lay, /\.mic-btn\.mic-on::before \{ border-color: #5eead4; background: #5eead4; \}/); assert.match(lay, /\.mic-btn:focus-visible \{ outline: 2px solid #5eead4;/);
+  for (const one of lay.match(/[^{}]*\.mic-[^{}]*\{/g)) assert.match(one.trim(), /^html:not\(\[data-tb-keep\]\) #kgOv\.kg/, 'only inside the Kitchen: ' + one.trim().slice(0, 60));
+  assert.match(R('fridge-kitchen.js'), /class="kg-find kg-lin" type="text" data-mic/); assert.match(R('fridge-kitchen.js'), /class="kg-find kg-addq" type="search" data-mic/);
+});
+test('the cooking game: no emoji on a button or drawn on the picture, a drawn hand shows where to touch, and the worktop is the room’s dark teal', () => {
+  const cg = R('cook-game.js');
+  assert.doesNotMatch(cg, /[\u{1F300}-\u{1FAFF}]/u, 'an emoji in cook-game.js'); assert.doesNotMatch(cg, /Apple Color Emoji/);
+  const hint = cg.slice(cg.indexOf('EP.drawHint = function'), cg.indexOf('EP.drawHint = function') + 2600);
+  assert.doesNotMatch(hint, /fillText\(/, 'the hint is drawn, not typed'); assert.match(hint, /rr\(g, fr\.x - 7, hy \+ 2, 14, 34, 7\); g\.fill\(\); g\.stroke\(\);/, 'one finger whose tip is the spot');
+  for (const old of ["'#2b2d33'", "'#22242a'", "'#16171b'", 'rgba(255,214,160,.16)']) assert.ok(cg.indexOf(old) < 0, 'old grey-black / warm lamp colour: ' + old);
+  assert.match(cg, /d\[o\] = 23 - 6 \* k; d\[o \+ 1\] = 68 - 14 \* k; d\[o \+ 2\] = 80 - 15 \* k;/, 'the worktop is teal, written as pixels so the Dark look does not grey it');
+  assert.match(cg, /g\.drawImage\(wallTile\(\), 0, 0, Wd, wallH\);/); assert.match(R('cook-game.css'), /\.cg-stage \{[^}]*background: #0b2732;/);
+  /* the food, the board and the tools keep their own colours */
+  assert.match(cg, /gr\.addColorStop\(0, '#d6a26a'\); gr\.addColorStop\(1, '#b98048'\);/);
 });

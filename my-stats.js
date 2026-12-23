@@ -114,7 +114,7 @@
         fast: () => L('A long enough break from eating counts too.', 'Eine genügend lange Essenspause zählt auch.', 'Una pausa suficiente sin comer también cuenta.')
     };
     function rowsHTML(v) {
-        const p = v.parts, b = Object.assign({ meal: v.points.meals }, v.points), of = (g, o) => L(pts(g) + ' of ' + o + ' points', pts(g) + ' von ' + o + ' Punkten', pts(g) + ' de ' + o + ' puntos');
+        const p = v.parts, wp = v.whole || v.points, b = Object.assign({ meal: wp.meals }, wp), of = (g, o) => L(pts(g) + ' of ' + o + ' points', pts(g) + ' von ' + o + ' Punkten', pts(g) + ' de ' + o + ' puntos');
         const done = L('Done', 'Geschafft', 'Hecho'), notYet = L('Not yet', 'Noch nicht', 'Aún no');
         const row = (k, name, how, full, btn) => '<li class="ms-row' + (full ? ' on' : '') + '" data-part="' + k + '"><span class="ms-ri" aria-hidden="true">' + (full ? IC.check : IC[k]) + '</span>' +
             '<span class="ms-rt"><b>' + esc(name) + '</b><span>' + esc(how) + '</span><small>' + esc(of(b[k].got, b[k].of)) + '</small></span>' +
@@ -207,7 +207,9 @@
             '<button type="button" class="ms-btn ms-share" data-ms="share">' + IC.share + '<span>' + esc(L('Share my week', 'Meine Woche teilen', 'Compartir mi semana')) + '</span></button>' +
             '<div class="ms-seg" role="tablist" aria-label="' + esc(L('Show a day, a week or a month', 'Tag, Woche oder Monat zeigen', 'Ver un día, una semana o un mes')) + '">' + seg + '</div></header>' +
             '<div class="ms-view ms-v-' + view + '">' + body + '</div>' +
-            '<section class="ms-pred"><h3 class="ms-h">' + esc(L('Where this is going', 'Wohin das führt', 'Hacia dónde va esto')) + '</h3><p>' + esc(predText(C.predict(d, now))) + '</p></section>';
+            '<section class="ms-pred"><h3 class="ms-h">' + esc(L('Where this is going', 'Wohin das führt', 'Hacia dónde va esto')) + '</h3><p>' + esc(predText(C.predict(d, now))) + '</p></section>' +
+            /* a word from another room (say()): the last thing in the room, held just above the tab bar while it shows (my-stats.css) */
+            (top && top.until > now ? '<p class="ms-status ms-top-note on" role="status"><span>' + esc(top.t) + '</span></p>' : '');
     }
 
     /* ---------- mounting (the frame calls mount(box) after every paint; the room fills the box) ---------- */
@@ -244,6 +246,10 @@
         if (a === 'do') return act(b.dataset.k);
         if (a === 'undo') return act('undo');
     }
+    /* 25 Dec 2026: a word from another room that sent the person here (the Cycle room after "Hide the Cycle page": before, the
+       frame jumped to Today without a word). One note held above the tab bar, in every view, gone after 12 seconds. */
+    let top = null, topT = 0;
+    function say(t) { if (!t) return false; top = { t: String(t), until: Date.now() + 12000 }; clearTimeout(topT); topT = setTimeout(() => { top = null; paint(); }, 12100); paint(); return true; }
     function tell(t, undo) { note = { t, undo: !!undo, until: Date.now() + 6000 }; clearTimeout(noteT); noteT = setTimeout(() => { note = null; paint(); }, 6100); }
     const cupsNow = () => { const n = +((js('lowi_fast_v1').water || {})[C.dayKey(Date.now())]); return n > 0 ? Math.round(n * 4) / 4 : 0; };
     /* another room of the same interface (Workout, Kitchen): the frame's own switch, so Back and the remembered room stay its job */
@@ -356,7 +362,7 @@
     ['lowi:meal-logged', 'lowi:meal-removed', 'lowi:water', 'lowi:state', 'lowi:fast', 'lowi:kitchen', 'lowi:move', 'lowi:mirror-done', 'focus'].forEach(n => W.addEventListener(n, again));
     D.addEventListener('visibilitychange', () => { if (!D.hidden) again(); });
     D.addEventListener('lowi:lang', () => { last = ''; again(); });
-    W.LowiMyStats = { mount, slot, paint, act, view: v => { if (v) setView(v, false); return view; }, state: () => ({ view, mounted: !!(host && host.isConnected) }), data, shareCard, _html: html, _markFy: markFy };
+    W.LowiMyStats = { mount, slot, paint, act, note: say, view: v => { if (v) setView(v, false); return view; }, state: () => ({ view, mounted: !!(host && host.isConnected) }), data, shareCard, _html: html, _markFy: markFy };
     /* the widget room may already be open when this file arrives */
     try { const b = D.querySelector('#rdWard3 [data-ms-slot]'); if (b && b.parentNode) mount(b.parentNode); } catch (e) { }
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

@@ -113,7 +113,9 @@ test('the fridge has spots: drag a food to any spot (it swaps), two stay one beh
   assert.ok(K.move('avocado|', 'fridge', 'fridge', 9)); s = K.state(); assert.strictEqual(pos('avocado'), 9, 'moved to an empty spot');
   assert.ok(K.move('eggs|', 'fridge', 'fridge', 9)); s = K.state(); assert.deepStrictEqual([pos('eggs'), pos('avocado')], [9, 1], 'swapped');
   assert.ok(K.move('tomato|', 'bag', 'fridge', 5)); s = K.state(); assert.strictEqual(pos('tomato'), 5, 'put where it was dropped');
-  assert.ok(K.move('avocado|', 'fridge', 'bin')); s = K.state(); assert.strictEqual(s.fridge.find(x => x.k === 'avocado').n, 1, 'one is left behind'); assert.strictEqual(s.list[0].k, 'avocado');
+  // changed 25 Dec 2026 (tester in the rooms redesign: "Used up" with 3 left took one away and left 2 in the fridge): used up means none is
+  // left, the food leaves its shelf entirely and is on the list once; taking one away is the − button on the food's page
+  assert.ok(K.move('avocado|', 'fridge', 'bin')); s = K.state(); assert.strictEqual(s.fridge.find(x => x.k === 'avocado'), undefined, 'used up: none is left behind'); assert.strictEqual(s.list[0].k, 'avocado'); assert.strictEqual(s.list[0].n, 1);
   const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
   assert.match(h, /kg-bk/); assert.match(c, /\.kg-f \.kg-bk \{/, 'the second one stands behind');
   assert.match(h, /<div class="kg-spot" data-drop="' \+ z \+ '" data-slot="' \+ p \+ '">/);

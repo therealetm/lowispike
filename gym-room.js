@@ -24,7 +24,7 @@
         startDay: ['Start my day', 'Mein Tag starten', 'Empezar mi día'],
         startDayS: ['A voice tells you every move · {n} min', 'Eine Stimme sagt dir jede Übung · {n} Min', 'Una voz te dice cada ejercicio · {n} min'],
         startDayR: ['A voice tells you every move', 'Eine Stimme sagt dir jede Übung', 'Una voz te dice cada ejercicio'],
-        startDayNew: ['First, a few short questions', 'Zuerst ein paar kurze Fragen', 'Primero, unas preguntas cortas'],
+        startDayNew: ['6 short questions, then 4 quick checks', '6 kurze Fragen, dann 4 kurze Checks', '6 preguntas cortas y 4 pruebas rápidas'],
         pick: ['Or pick a workout', 'Oder such dir ein Training aus', 'O elige un entreno'], more: ['More', 'Mehr', 'Más'],
         ate: ['You just ate. Move 10 minutes now', 'Gerade gegessen. Jetzt 10 Minuten bewegen', 'Acabas de comer. Muévete 10 minutos'], ateS: ['On a chair · 10 min', 'Auf dem Stuhl · 10 Min', 'En una silla · 10 min'],
         howLong: ['How long?', 'Wie lange?', '¿Cuánto tiempo?'], min: ['min', 'Min', 'min'], start: ['Start', 'Starten', 'Empezar'], back: ['Back', 'Zurück', 'Atrás'],
@@ -118,6 +118,21 @@
         redraw();
     }
 
+    /* today's minutes and goal, exactly as the Today room counts them (my-stats-core.js collect + MOVE_MIN). Without the core (an old
+       page, a test) the same rule is done here: sum(moved seconds / 60) of today's sessions, rounded; goal 20. */
+    function todayMove(c) {
+        const C = W.LowiMyStatsCore, now = Date.now(), day = dayKey(new Date(now));
+        let mv = mstate();
+        if (!mv || !Array.isArray(mv.sessions)) { try { mv = JSON.parse(localStorage.getItem('lowispike.move.v1') || 'null'); } catch (e) { mv = null; } }
+        if (!mv || !Array.isArray(mv.sessions)) return { moved: Math.max(0, Math.round(+(c && c.moved) || 0)), goal: (C && +C.MOVE_MIN) || 20 };
+        /* 24 Dec 2026: Today's own public rule first (whole minutes really moved, floored), so the two pages cannot differ */
+        try { if (C && C.moveToday) { const t = C.moveToday(mv, now); return { moved: +t.min || 0, goal: +t.goal || 20 }; } } catch (e) { }
+        try { if (C && C.collect) { const d = C.collect({ move: mv }, now).days[C.dayKey(now)]; return { moved: d ? +d.moveMin || 0 : 0, goal: +C.MOVE_MIN || 20 }; } } catch (e) { }
+        let min = 0;
+        for (const s of mv.sessions) { if (!s) continue; const k = /^\d{4}-\d\d-\d\d$/.test(s.day || '') ? s.day : (+s.ts > 0 ? dayKey(new Date(+s.ts)) : ''); if (k === day && +s.moved > 0) min += +s.moved / 60; }
+        return { moved: Math.floor(min), goal: 20 };
+    }
+
     /* ---------- the page ---------- */
     const pic = (k, cls) => '<span class="wk-pic' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' + ART[k]() + '</span>';
     function tile(k, c) {
@@ -128,8 +143,9 @@
             (cam ? '<em class="wk-tag">' + ART.cam() + esc(t('camTag')) + '</em>' : '') + '</button>';
     }
     function todayHTML(c) {
-        const cg = W.LowiCoach && W.LowiCoach.goal ? +W.LowiCoach.goal() || 0 : 0; if (cg) c.goal = cg;   /* 30 Nov 2026: the target is today's planned coach session when the coach is set up */
-        const moved = +c.moved || 0, goal = Math.max(1, +c.goal || 10), pct = Math.max(0, Math.min(100, Math.round(moved / goal * 100)));
+        /* 24 Dec 2026 (tester: "3 of 10 minutes" here, "Move 4 of 20 minutes" on Today): ONE number and ONE goal. Today's rule
+           (my-stats-core.js) is the rule: every saved session of the day, seconds to minutes, summed, rounded; the goal is its MOVE_MIN. */
+        const tm = todayMove(c), moved = tm.moved, goal = tm.goal, pct = Math.max(0, Math.min(100, Math.round(moved / goal * 100)));
         const days = c.days || [], on = days.filter(d => d.on).length, n = +c.streak || 0;
         return '<div class="wk-today"><div class="wk-tl"><small>' + esc(t('today')) + '</small><b class="wk-num">' + esc(t('ofMin', { a: moved, b: goal })) + '</b>' +
             '<span class="wk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + goal + '" aria-valuenow="' + Math.min(moved, goal) + '" aria-label="' + esc(t('today') + ': ' + t('ofMin', { a: moved, b: goal })) + '"><i style="width:' + pct + '%"></i></span></div>' +
@@ -187,7 +203,7 @@
         /* 24 Dec 2026: the safety notes are a page of the room. They opened the app's old sheet, which lies UNDER the rooms: the row seemed
            to do nothing, and Escape then closed the room. The five notes are index.html's SAFETY, now in the three languages. */
         if (k === 'safety') return '<h2>' + esc(t('safety')) + '</h2><ul class="wk-notes">' + [1, 2, 3, 4, 5].map(i => '<li>' + ART.check() + '<span>' + esc(t('safe' + i)) + '</span></li>').join('') + '</ul><button type="button" class="wk-pri" data-gym="x"><span><b>' + esc(t('gotIt')) + '</b></span></button>';
-        if (k === 'book') return '<h2>' + esc(t('book')) + '</h2><p>' + esc(t('bookS')) + '</p><div class="wk-book">' + ((parts && parts.book) || '') + '</div>';
+        if (k === 'book') return '<h2>' + esc(t('book')) + '</h2><div class="wk-book">' + ((parts && parts.book) || '') + '</div>';   /* 24 Dec 2026: the page's own words come with the part (index.html R3W.roomHTML) */
         return '';
     }
     /* the rows under the tiles and the open page (parts: {book} from index.html; info is not needed any more, the room reads it itself) */
@@ -246,5 +262,5 @@
         if (D.querySelector('#mv-player.on, #mmOv:not([hidden]), .co-ov, .mf-celebrate')) return;   /* a full-screen page is in front: its own Escape */
         e.preventDefault(); e.stopImmediatePropagation(); closeCard();   /* read before the room's frame (capture, registered first): the room stays open */
     }, true);
-    W.LowiGym = { html, shelf, after, ART, openCard, openDrawer, closeCard, back: closeCard, view: () => view, nameOf: f => fmtName(f), stepsNow, _S: S };
+    W.LowiGym = { html, shelf, after, todayMove, ART, openCard, openDrawer, closeCard, back: closeCard, view: () => view, nameOf: f => fmtName(f), stepsNow, _S: S };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

@@ -138,7 +138,7 @@ test('the look: the new layer re-skins the whole Kitchen in the teal glass, fill
   const lay = R('fridge-kitchen.css').slice(R('fridge-kitchen.css').indexOf('24 Dec 2026, the rooms redesign'));
   assert.match(lay, /@media \(prefers-reduced-motion: reduce\) \{ html:not\(\[data-tb-keep\]\) #kgOv\.kg \*,/, 'reduced motion switches every animation in the Kitchen off');
   assert.match(lay, /--ld-accent: ?#5eead4/); assert.match(lay, /outline: 2px solid #5eead4; outline-offset: 2px/);
-  assert.match(lay, /#kgOv\.kg\[data-w3emb\][^{]*\{[^}]*position: relative !important;[^}]*width: 100% !important;[^}]*height: 100% !important;/, 'inside the room the Kitchen fills the box it is given');
+  assert.match(lay, /#kgOv\.kg\[data-w3emb\][^{]*\{[^}]*position: relative !important;[^}]*width: 100% !important;[^}]*height: var\(--w3-room-h, 100%\) !important;/, 'inside the room the Kitchen is exactly as tall as the room the frame measured');
   assert.match(lay, /\.kg-page \{[^}]*overflow-y: auto/, 'and scrolls inside itself');
   assert.match(lay, /\.kg-act \{[^}]*min-height: 52px/); assert.match(lay, /\.kg-act-pri[^{]*\{[^}]*background: #5eead4[^}]*color: #06262b/);
   assert.match(lay, /@media \(min-width: 720px\)/, 'iPad uses the width: shelves beside the buttons'); assert.match(lay, /@media \(min-width: 1100px\)/);

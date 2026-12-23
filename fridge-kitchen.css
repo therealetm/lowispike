@@ -702,7 +702,7 @@ html:not([data-tb-keep]) #kgOv.kg { --ld-accent: #5eead4; --ld-accent-2: #5eead4
   display: flex; flex-direction: column; overflow: hidden; color: #fff; font: 400 16px/1.4 var(--ld-font, system-ui);
   background: var(--ld-frost); background-color: var(--ld-bg); }
 /* in the room: the page itself, no window, no box of its own (the room's own glass shows through) */
-html:not([data-tb-keep]) #rdWard3 #kgOv.kg[data-w3emb]:not(#_), html:not([data-tb-keep]) #kgOv.kg[data-w3emb] { position: relative !important; inset: auto !important; z-index: auto !important; width: 100% !important; height: 100% !important; min-height: 0; max-height: none !important;
+html:not([data-tb-keep]) #rdWard3 #kgOv.kg[data-w3emb]:not(#_), html:not([data-tb-keep]) #kgOv.kg[data-w3emb] { position: relative !important; inset: auto !important; z-index: auto !important; width: 100% !important; height: var(--w3-room-h, 100%) !important; min-height: 0; max-height: none !important;
   padding: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
 html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-x[data-kg="close"] { display: none !important; }
 /* in the room the bar above already says Kitchen: the front page starts with its buttons; on its own the title always shows */
@@ -883,16 +883,23 @@ html:not([data-tb-keep]) #kgOv.kg .kg-cg { padding: 0 12px calc(env(safe-area-in
 @media (min-width: 1100px) {
   html:not([data-tb-keep]) #kgOv.kg .kg-hud, html:not([data-tb-keep]) #kgOv.kg .kg-page { max-width: 1140px; }
   html:not([data-tb-keep]) #kgOv.kg .kg-page { grid-template-columns: minmax(0, 1fr) 340px; }
-  html:not([data-tb-keep]) #kgOv.kg .kg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px 16px; }
+  html:not([data-tb-keep]) #kgOv.kg:not([data-w3emb]) .kg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px 16px; }
   html:not([data-tb-keep]) #kgOv.kg .kg-legend { grid-column: 1 / -1; }
   html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 46px; }
 }
 @media (max-width: 350px) { html:not([data-tb-keep]) #kgOv.kg .kg-page { padding-left: 12px; padding-right: 12px; } html:not([data-tb-keep]) #kgOv.kg .kg-new, html:not([data-tb-keep]) #kgOv.kg .kg-zone { padding: 12px 10px; } html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 40px; } html:not([data-tb-keep]) #kgOv.kg .kg-acts { grid-template-columns: 1fr; } html:not([data-tb-keep]) #kgOv.kg .kg-list li .kg-le { display: none; } }
 @media (prefers-reduced-motion: reduce) { html:not([data-tb-keep]) #kgOv.kg *, html:not([data-tb-keep]) #kgOv.kg *::before, html:not([data-tb-keep]) #kgOv.kg *::after { animation: none !important; transition: none !important; } }
 /* a spending line: "from my receipts" on its own row, then how many times a week or a month */
-html:not([data-tb-keep]) #kgOv.kg .kg-often { display: grid; grid-template-columns: auto 1fr 1fr; align-items: end; gap: 8px; } html:not([data-tb-keep]) #kgOv.kg .kg-often [data-kg="fauto"] { grid-column: 1 / -1; justify-self: start; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-fq { margin: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-often { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 8px; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-fq { grid-column: 1 / -1; justify-self: start; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-chip { white-space: nowrap; } html:not([data-tb-keep]) #kgOv.kg .kg-often [data-kg="fauto"] { grid-column: 1 / -1; justify-self: start; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-fq { margin: 0; }
 html:not([data-tb-keep]) #kgOv.kg .kg-sugbox { margin: 12px 0 0; padding: 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-sugbox .kg-row { margin-top: 10px; }
 html:not([data-tb-keep]) #kgOv.kg .kg-worth small { display: block; margin-top: 2px; font-size: 14px; color: rgba(255, 255, 255, .74); }
 /* the cooking game (cook-game.js draws it inside the Kitchen): its small print and its text button follow the room's sizes */
 html:not([data-tb-keep]) #kgOv.kg .cg-v, html:not([data-tb-keep]) #kgOv.kg .cg-fsub, html:not([data-tb-keep]) #kgOv.kg .cg-say small { font-size: 14px; } html:not([data-tb-keep]) #kgOv.kg .cg-mini { min-height: 48px; font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .cg-b, html:not([data-tb-keep]) #kgOv.kg .cg-do { min-height: 52px; border-radius: 26px; font-size: 16px; font-weight: 700; }
 @media (max-width: 480px) { html:not([data-tb-keep]) #kgOv.kg .kg-act[data-kg="list"] > .kg-ic { display: none; } html:not([data-tb-keep]) #kgOv.kg .kg-act { padding-left: 12px; padding-right: 12px; } }
+/* inside the room the frame already keeps 16 px to the screen edge and at most 960 px: the Kitchen adds no second margin */
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-hud, html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-page { padding-left: 0; padding-right: 0; max-width: none; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-page { padding-top: 4px; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-sheet.kg-sheet { padding-left: max(12px, calc((100% - 640px) / 2)); padding-right: max(12px, calc((100% - 640px) / 2)); border-radius: 20px; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-mk.kg-recs { padding-left: max(0px, calc((100% - 720px) / 2)); padding-right: max(0px, calc((100% - 720px) / 2)); }
+html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq { display: flex; align-items: center; gap: 8px; height: auto; min-height: 0; margin: 0; padding: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq b, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq b { min-width: 28px; text-align: center; }
+html:not([data-tb-keep]) #kgOv.kg .kg-anprev:empty { display: none; }

@@ -125,10 +125,12 @@
         let mv = mstate();
         if (!mv || !Array.isArray(mv.sessions)) { try { mv = JSON.parse(localStorage.getItem('lowispike.move.v1') || 'null'); } catch (e) { mv = null; } }
         if (!mv || !Array.isArray(mv.sessions)) return { moved: Math.max(0, Math.round(+(c && c.moved) || 0)), goal: (C && +C.MOVE_MIN) || 20 };
+        /* 24 Dec 2026: Today's own public rule first (whole minutes really moved, floored), so the two pages cannot differ */
+        try { if (C && C.moveToday) { const t = C.moveToday(mv, now); return { moved: +t.min || 0, goal: +t.goal || 20 }; } } catch (e) { }
         try { if (C && C.collect) { const d = C.collect({ move: mv }, now).days[C.dayKey(now)]; return { moved: d ? +d.moveMin || 0 : 0, goal: +C.MOVE_MIN || 20 }; } } catch (e) { }
         let min = 0;
         for (const s of mv.sessions) { if (!s) continue; const k = /^\d{4}-\d\d-\d\d$/.test(s.day || '') ? s.day : (+s.ts > 0 ? dayKey(new Date(+s.ts)) : ''); if (k === day && +s.moved > 0) min += +s.moved / 60; }
-        return { moved: Math.round(min), goal: 20 };
+        return { moved: Math.floor(min), goal: 20 };
     }
 
     /* ---------- the page ---------- */

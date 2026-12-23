@@ -1,0 +1,262 @@
+/* 23 Dec 2026 (owner: "I want you to put all the videos into my app ... and create a button that I press, and it turns everything into a
+   PDF so I can send it. I want this simple way." / "the knowledge of the links lives in my app ... one simple tap to export the whole
+   knowledge" / "Mach es so effizient wie möglich"): the owner's prepared lists of links on the Download tab (studio/inbox.json,
+   studio/inbox.js, studio/home.js), many links pasted at once into the one-line field, and the queue's how:"full" for short videos
+   (supabase/functions/tx: caption, said, on screen, shown). */
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
+const { edgeSource } = require('./lib-edge-source.cjs');
+const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const INB = R('studio/inbox.js'), HOME = R('studio/home.js'), VW = R('studio/video-words.js'), SH = R('studio/index.html'), TX = R('supabase/functions/tx/index.ts');
+const LISTS = JSON.parse(R('studio/inbox.json'));
+const J = (x) => JSON.parse(JSON.stringify(x));
+const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
+const detect = new Function(/function detect\(text\) \{[\s\S]*?\n {2}\}/.exec(VW)[0] + '; return detect;')();
+const oneLine = new Function(/function oneLine\(s\) \{[^\n]*\}/.exec(HOME)[0] + '; return oneLine;')();
+
+/* ---------- the lists ---------- */
+test('inbox.json: every list has a plain id, a name in the three languages and https video links, none twice', () => {
+  assert.ok(Array.isArray(LISTS) && LISTS.length >= 1);
+  const ids = new Set();
+  for (const l of LISTS) {
+    assert.match(l.id, /^[\w-]{1,60}$/); assert.ok(!ids.has(l.id), 'one id once'); ids.add(l.id);
+    for (const k of ['en', 'de', 'es']) assert.ok(typeof l.title[k] === 'string' && l.title[k].length > 3 && l.title[k].length <= 80, l.id + ' title ' + k);
+    assert.ok(Array.isArray(l.links) && l.links.length >= 1 && l.links.length <= 500);
+    assert.strictEqual(new Set(l.links).size, l.links.length, 'no link twice');
+    for (const u of l.links) assert.match(u, /^https:\/\/[^\s<>"']{4,300}$/);
+    assert.ok(l.how === 'full' || l.how === '' || l.how === undefined);
+  }
+});
+
+test('the recipe list of 23 Dec: 91 TikTok links, and the queue\'s detection counts every one of them as its own video', () => {
+  const l = LISTS.find((x) => x.id === 'recipes-20261223'); assert.ok(l);
+  assert.strictEqual(l.links.length, 91); assert.strictEqual(l.how, 'full');
+  assert.ok(l.links.every((u) => /^https:\/\/vm\.tiktok\.com\/[A-Za-z0-9]{9}\/$/.test(u)));
+  assert.deepStrictEqual([l.title.en, l.title.de, l.title.es], ['91 recipe videos', '91 Rezept-Videos', '91 vídeos de recetas']);
+  const d = detect(l.links.join('\n'));
+  assert.strictEqual(d.videos.length, 91); assert.ok(d.videos.every((v) => v.pf === 'TikTok')); assert.deepStrictEqual([d.lists.length, d.profiles.length], [0, 0]);
+});
+
+/* ---------- many links pasted into the one-line field ---------- */
+test('a list with one link per line, pasted into the Download field: the line breaks become spaces, so the links stay apart', () => {
+  const l = LISTS[0].links.slice(0, 5), copied = l.join('\n\n') + ' \n';
+  /* what a one-line field does by itself: the line breaks are simply dropped, and the five links read as one */
+  assert.strictEqual(detect(copied.replace(/[\r\n]/g, '').trim()).videos.length, 1);
+  assert.strictEqual(oneLine(copied), l.join(' '));
+  assert.strictEqual(detect(oneLine(copied)).videos.length, 5);
+  assert.strictEqual(oneLine('  https://vm.tiktok.com/abc/  '), 'https://vm.tiktok.com/abc/'); assert.strictEqual(oneLine(null), '');
+  assert.strictEqual(oneLine('a\r\nb\rc'), 'a b c');
+});
+
+test('the Paste button and a paste by hand both go through that step', () => {
+  assert.match(HOME, /readText\(\)\.then\(function \(s\) \{ s = oneLine\(s\); if \(s\) \{ f\.value = s; dlPaint\(\); \}/);
+  assert.match(HOME, /f\.addEventListener\('paste', function \(e\) \{ var cd = e\.clipboardData, s = cd && cd\.getData \? cd\.getData\('text'\) : ''; if \(!\/\[\\r\\n\]\/\.test\(s\)\) return; e\.preventDefault\(\); f\.value = oneLine\(/);
+});
+
+/* ---------- the card ---------- */
+function load(o) {
+  o = o || {};
+  const calls = [], toasts = [], made = [], timers = [], listeners = {}, docL = {};
+  const store = Object.assign({}, o.store || {});
+  const ls = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  const host = { innerHTML: '', hidden: false, style: {}, addEventListener: (k, f) => { (listeners[k] = listeners[k] || []).push(f); } };
+  const S = {
+    L: o.lang || 'en', esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), toast: (m) => toasts.push(m),
+    tx: (b) => { calls.push(J(b)); return o.tx ? o.tx(b, calls) : Promise.resolve({ ok: true, jobs: [] }); }
+  };
+  const W = {
+    STUDIO: S, localStorage: ls,
+    fetch: (u, init) => { calls.push({ fetch: u.replace(/\?t=\d+$/, ''), cache: init && init.cache }); return o.noFile ? Promise.resolve({ ok: false }) : Promise.resolve({ ok: true, json: () => Promise.resolve(J('lists' in o ? o.lists : LISTS)) }); },
+    StudioWords: { pdfData: (p) => p.then((d) => { made.push(['pdf', d]); return true; }), copyData: (p) => p.then((d) => { made.push(['copy', d]); return true; }) },
+    StudioCreators: { reload: () => { calls.push('creators-reload'); } }
+  };
+  const D = { hidden: false, body: { contains: (n) => n === host && !o.gone }, addEventListener: (k, f) => { (docL[k] = docL[k] || []).push(f); } };
+  vm.runInNewContext(INB, { window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, Promise, JSON, Date, Math, Number, String, Array, Object });
+  const tap = (k, id) => listeners.click[0]({ target: { closest: () => ({ disabled: false, getAttribute: (a) => (a === 'data-in' ? k : id || 'recipes-20261223') }) } });
+  return { W, S, host, calls, toasts, made, timers, store, tap, IN: W.StudioInbox };
+}
+const JOB = (o) => Object.assign({ id: 'job-1', kind: 'links', source: LISTS[0].links[0], total: 91, done: 0, failed: 0, status: 'working', title: '91 videos' }, o);
+
+test('the card: the list\'s name, what a tap gives, and one Start button; the file is asked for fresh, the queue is only read', async () => {
+  const P = load({ lang: 'de', tx: () => Promise.resolve({ ok: true, jobs: [] }) });
+  P.IN.mountCard(P.host); await flush();
+  assert.deepStrictEqual(P.calls[0], { fetch: 'inbox.json', cache: 'no-store' });
+  assert.deepStrictEqual(P.calls.slice(1), [{ action: 'list' }], 'nothing starts by itself');
+  assert.match(P.host.innerHTML, /<b>91 Rezept-Videos<\/b><small>Ein Tipp macht aus jedem Video Text: die Beschreibung, was gesagt wird, den Text im Bild und was gezeigt wird\.<\/small>/);
+  assert.match(P.host.innerHTML, /<button type="button" class="st-wb pri" data-in="go" data-id="recipes-20261223">Starten<\/button>/);
+  assert.strictEqual((P.host.innerHTML.match(/<button/g) || []).length, 1); assert.strictEqual(P.host.hidden, false);
+  assert.strictEqual(P.timers.length, 0, 'nothing is running, so nothing is asked again');
+});
+
+test('Start: all 91 links go to the queue at once with how:"full", the phone remembers the job, and the card shows how far it is', async () => {
+  let jobs = [];
+  const P = load({ tx: (b) => { if (b.action === 'start') { jobs = [JOB({ done: 0 })]; return Promise.resolve({ ok: true, jobs: ['job-1'], how: 'full' }); } return Promise.resolve({ ok: true, jobs, wait: null }); } });
+  P.IN.mountCard(P.host); await flush();
+  P.tap('go'); P.tap('go'); await flush();
+  const starts = P.calls.filter((c) => c.action === 'start'); assert.strictEqual(starts.length, 1, 'a second tap starts nothing');
+  assert.deepStrictEqual([starts[0].how, starts[0].want, starts[0].text.split('\n').length, starts[0].text.split('\n')[90]], ['full', 0, 91, 'https://vm.tiktok.com/ZGdVNBAG1/']);
+  assert.deepStrictEqual(JSON.parse(P.store['lowi.studio.inbox.v1']), { 'recipes-20261223': { job: 'job-1' } });
+  assert.ok(P.calls.includes('creators-reload'));
+  assert.match(P.host.innerHTML, /<small>Keeps going when you close the app\.<\/small><small role="status">0 of 91 done<\/small>/);
+  assert.match(P.host.innerHTML, /<div class="vw-bar run"><i style="width:0%"><\/i><\/div>/); assert.ok(!/<button/.test(P.host.innerHTML), 'no button while it works');
+  assert.deepStrictEqual(P.timers.map((x) => x[1]), [5000], 'it looks again in five seconds');
+  jobs = [JOB({ done: 37, failed: 2 })]; P.timers[0][0](); await flush();
+  assert.match(P.host.innerHTML, /37 of 91 done · 2 could not be read/); assert.match(P.host.innerHTML, /width:43%/);
+});
+
+test('finished: "PDF of everything" and "Copy text" hand over exactly this job under the list\'s own name; the failed can be tried again; the card can go', async () => {
+  const P = load({ store: { 'lowi.studio.inbox.v1': JSON.stringify({ 'recipes-20261223': { job: 'job-1' } }) },
+    tx: (b) => (b.action === 'text' ? Promise.resolve({ ok: true, job: { title: '91 videos', source: 'x' }, items: [{ title: 'a', url: 'u', text: 'CAPTION:\nc' }] }) : Promise.resolve({ ok: true, jobs: [JOB({ status: 'done', done: 88, failed: 3 })] })) });
+  P.IN.mountCard(P.host); await flush();
+  assert.match(P.host.innerHTML, /<small>Finished\. Every video is filed under its creator\.<\/small><small role="status">88 of 91 done · 3 could not be read<\/small>/);
+  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="hide"']);
+  assert.match(P.host.innerHTML, /class="st-wb pri" data-in="pdf" data-id="recipes-20261223">PDF of everything</); assert.strictEqual(P.timers.length, 0);
+  P.tap('pdf'); await flush(); P.tap('copy'); await flush();
+  assert.deepStrictEqual(P.calls.filter((c) => c.action === 'text'), [{ action: 'text', id: 'job-1' }, { action: 'text', id: 'job-1' }]);
+  assert.deepStrictEqual(P.made.map((m) => [m[0], m[1].job.title, m[1].items.length]), [['pdf', '91 recipe videos', 1], ['copy', '91 recipe videos', 1]]);
+  P.tap('retry'); await flush(); assert.ok(P.calls.some((c) => c.action === 'retry' && c.id === 'job-1'));
+  P.tap('hide'); assert.strictEqual(P.host.innerHTML, ''); assert.strictEqual(P.host.hidden, true);
+  assert.strictEqual(JSON.parse(P.store['lowi.studio.inbox.v1'])['recipes-20261223'].hidden, true);
+});
+
+test('another phone: the list that is already running is found by its first link and its size, so Start is not offered twice', async () => {
+  const P = load({ tx: () => Promise.resolve({ ok: true, jobs: [JOB({ id: 'job-9', done: 12 }), { id: 'other', kind: 'channel', source: 'https://www.youtube.com/@x', total: 50, done: 50, failed: 0, status: 'done' }] }) });
+  P.IN.mountCard(P.host); await flush();
+  assert.match(P.host.innerHTML, /12 of 91 done/); assert.ok(!/data-in="go"/.test(P.host.innerHTML));
+  P.tap('go'); await flush(); assert.strictEqual(P.calls.filter((c) => c.action === 'start').length, 0);
+});
+
+test('Google\'s wait is said; a refused start says why and leaves the button; a missing or broken file shows nothing at all', async () => {
+  const soon = new Date(Date.now() + 600000).toISOString();
+  const A = load({ tx: () => Promise.resolve({ ok: true, jobs: [JOB({ done: 5 })], wait: { until: soon, kind: 'reset' } }) });
+  A.IN.mountCard(A.host); await flush();
+  assert.match(A.host.innerHTML, /<small>Google&#39;s free limit says wait\. It goes on by itself\.<\/small>|<small>Google's free limit says wait\. It goes on by itself\.<\/small>/); assert.match(A.host.innerHTML, /<div class="vw-bar">/);
+  const B = load({ tx: (b) => (b.action === 'start' ? Promise.reject(new Error('owner_only')) : Promise.resolve({ ok: true, jobs: [] })) });
+  B.IN.mountCard(B.host); await flush(); B.tap('go'); await flush();
+  assert.deepStrictEqual(B.toasts, ['This is only open for the app owner for now.']); assert.match(B.host.innerHTML, /data-in="go"[^>]*>Start</); assert.ok(!('lowi.studio.inbox.v1' in B.store));
+  for (const o of [{ noFile: true }, { lists: { not: 'a list' } }, { lists: [{ id: 'bad id!', links: ['https://vm.tiktok.com/a/'] }, { id: 'x', links: ['javascript:alert(1)', 'http://plain.example/v'] }] }]) {
+    const C = load(o); C.IN.mountCard(C.host); await flush();
+    assert.strictEqual(C.host.innerHTML, ''); assert.strictEqual(C.host.hidden, true); assert.ok(!C.calls.some((c) => c.action), 'the queue is not even asked');
+  }
+});
+
+test('only clean lists reach the page: plain ids, https links once each, at most 500, the name in the person\'s language', () => {
+  const P = load({ lang: 'es' }), many = []; for (let i = 0; i < 620; i++) many.push('https://vm.tiktok.com/v' + i + '/');
+  const out = P.IN._clean([{ id: 'a', title: { en: 'English', es: 'Español' }, how: 'full', links: ['https://vm.tiktok.com/1/', 'https://vm.tiktok.com/1/', ' https://vm.tiktok.com/2/ ', 'ftp://x/y', 'https://a b/'] },
+    { id: 'a', links: ['https://vm.tiktok.com/3/'] }, { id: 'b', how: 'video', links: many }, { id: 'c', links: [] }, null, 'x']);
+  assert.deepStrictEqual(J(out.map((l) => [l.id, l.title, l.how, l.links.length])), [['a', 'Español', 'full', 2], ['b', '500 videos', '', 500]]);
+  for (const k of Object.keys(P.IN._T)) assert.strictEqual(P.IN._T[k].length, 3, k + ' in en, de and es');
+});
+
+test('the Download tab gives the card its place first, for the owner only, and the script loads before the tab', () => {
+  assert.match(HOME, /var INB = W\.StudioInbox, inOn = !!\(own && INB && INB\.mountCard\);/);
+  assert.match(HOME, /if \(inOn\) h = '<div class="st-dl-inb"><\/div>' \+ h;\n    var c = DLH\.querySelector\('\.st-dl-c'\);/);
+  assert.match(HOME, /if \(inOn\) INB\.mountCard\(c\.querySelector\('\.st-dl-inb'\)\);/);
+  const at = (x) => SH.indexOf('<script src="' + x);
+  assert.ok(at('inbox.js?v=') > at('video-words.js?v=') && at('inbox.js?v=') > at('creators.js?v=') && at('inbox.js?v=') < at('home.js?v='));
+  assert.ok(Number(/<script src="home\.js\?v=(\d+)"/.exec(SH)[1]) >= 12);
+  assert.ok(!/\bfetch\(|S\.tx\(\{action: 'start'/.test(INB.split('function start(l)')[0].split('function loadLists()')[0]), 'nothing above the loaders talks to a server');
+  assert.strictEqual((INB.match(/action: 'start'/g) || []).length, 1, 'one place starts a list: the tap');
+});
+
+/* ---------- the server: how:"full" ---------- */
+function world(o) {
+  o = o || {};
+  const SB = 'https://fixture.supabase.test', log = { gem: [], web: [], bg: [] };
+  const tables = { tx_jobs: [], tx_items: [], tx_cfg: [{ id: 1, tick: 'tick-fixture', busy_until: '2000-01-01T00:00:00.000Z', wait_until: null, wait_kind: null }] };
+  const cond = (col, expr) => {
+    const i = expr.indexOf('.'), op = expr.slice(0, i), v = expr.slice(i + 1);
+    if (op === 'eq') return (r) => String(r[col]) === v; if (op === 'neq') return (r) => String(r[col]) !== v;
+    if (op === 'gt') return (r) => Number(r[col]) > Number(v); if (op === 'lt') return (r) => String(r[col]) < v;
+    if (op === 'in') { const set = new Set(v.replace(/^\(|\)$/g, '').split(',').map((x) => x.replace(/^"|"$/g, ''))); return (r) => set.has(String(r[col])); }
+    throw new Error('world db: ' + op);
+  };
+  function rest(method, pq, body) {
+    const q = pq.indexOf('?'), table = q < 0 ? pq : pq.slice(0, q), all = tables[table] || (tables[table] = []), conds = []; let limit = Infinity, offset = 0;
+    (q < 0 ? '' : pq.slice(q + 1)).split('&').filter(Boolean).forEach((kv) => {
+      const i = kv.indexOf('='), k = kv.slice(0, i), v = decodeURIComponent(kv.slice(i + 1));
+      if (k === 'select' || k === 'order' || k === 'on_conflict') return; if (k === 'limit') { limit = Number(v); return; } if (k === 'offset') { offset = Number(v); return; }
+      if (k === 'or') { const cs = v.replace(/^\(|\)$/g, '').split(',').map((x) => { const d = x.indexOf('.'); return cond(x.slice(0, d), x.slice(d + 1)); }); conds.push((r) => cs.some((c) => c(r))); return; }
+      conds.push(cond(k, v));
+    });
+    const hit = (r) => conds.every((c) => c(r));
+    if (method === 'GET') { let rs = all.filter(hit); if (table === 'tx_items') rs = rs.slice().sort((a, b) => (a.job < b.job ? -1 : a.job > b.job ? 1 : a.pos - b.pos)); return { status: 200, body: J(rs.slice(offset, offset + limit)) }; }
+    if (method === 'PATCH') { const rs = all.filter(hit); rs.forEach((r) => Object.assign(r, body)); return { status: 200, body: J(rs) }; }
+    if (method === 'DELETE') { tables[table] = all.filter((r) => !hit(r)); return { status: 200, body: [] }; }
+    const rows = Array.isArray(body) ? body : [body];
+    /* the real database refuses one insert whose rows carry different keys */
+    if (rows.length > 1 && new Set(rows.map((b) => Object.keys(b).sort().join(','))).size > 1) return { status: 400, body: { code: 'PGRST102', message: 'All object keys must match' } };
+    const ins = rows.map((b) => { const row = Object.assign(table === 'tx_jobs' ? { id: '00000000-0000-4000-8000-0000000009' + String(10 + all.length), total: 0, done: 0, failed: 0, note: '', what: 'long', cursor: null, created_at: new Date().toISOString() } : table === 'tx_items' ? { id: 9000 + all.length, title: '', secs: null, status: 'pending', how: '', text: '', next_at: 0, step: 300, tries: 0, error: '', vid: '' } : {}, b); all.push(row); return row; });
+    return { status: 201, body: J(ins) };
+  }
+  const res = (status, body, headers) => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { status, headers: headers || { 'content-type': 'application/json' } });
+  const page = (h, desc, src) => '<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">' + JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': { itemInfo: { itemStruct: { author: { uniqueId: h }, desc, video: { playAddr: src } } } } } }) + '</script></html>';
+  async function fetchX(url, init) {
+    init = init || {}; const u = String(url), h = init.headers || {}, auth = h.Authorization || h.authorization || '';
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
+    if (u.startsWith(SB + '/auth/v1/user')) return auth === 'Bearer own' ? res(200, { id: 'owner-1' }) : res(401, {});
+    if (u.startsWith(SB + '/rest/v1/rpc/is_app_owner')) return res(200, auth === 'Bearer own');
+    if (u.startsWith(SB + '/rest/v1/')) { const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
+    if (u.startsWith(SB + '/functions/v1/tx')) return res(200, { ok: true });
+    if (u.startsWith('https://generativelanguage.googleapis.com/')) { log.gem.push(body); return res(200, { candidates: [{ content: { parts: [{ text: o.gem ? o.gem(body) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.' }] }, finishReason: 'STOP' }], usageMetadata: {} }); }
+    log.web.push(u);
+    if (/^https:\/\/vm\.tiktok\.com\/full1\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'https://v16.tiktokcdn.test/a.mp4'), { 'content-type': 'text/html', 'set-cookie': 'tt=1; Path=/' });
+    if (/^https:\/\/vm\.tiktok\.com\/nofile\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Only the caption can be read here', ''), { 'content-type': 'text/html' });
+    if (/^https:\/\/vm\.tiktok\.com\/plain\//.test(u)) return res(200, page('quiet.cook.demo', 'A caption the plain route never keeps', 'https://v16.tiktokcdn.test/b.mp4'), { 'content-type': 'text/html' });
+    if (/^https:\/\/v16\.tiktokcdn\.test\//.test(u)) return res(206, new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), { 'content-type': 'video/mp4' });
+    throw new Error('world: no network for ' + u);
+  }
+  let handler = null;
+  const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: 'ai-key-fixture' };
+  const ctx = { Deno: { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } }, fetch: fetchX, Response, Request, Headers, URL, URLSearchParams, AbortSignal, TextEncoder, TextDecoder, Intl, console: { error() { }, log() { } }, setTimeout, clearTimeout,
+    crypto: require('node:crypto').webcrypto, btoa, atob, EdgeRuntime: { waitUntil: (p) => { log.bg.push(p); } }, Uint8Array, Date, JSON, Math, Promise, Set, Map, Array, Object, String, Number, RegExp, Error };
+  ctx.globalThis = ctx;
+  vm.runInNewContext(edgeSource('supabase/functions/tx/index.ts'), ctx);
+  const call = async (token, body, headers) => {
+    const r = await handler(new Request(SB + '/functions/v1/tx', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', origin: 'https://lowispike.com' }, token ? { authorization: 'Bearer ' + token } : {}, headers || {}), body: JSON.stringify(body) }));
+    const bg = log.bg.splice(0); await Promise.all(bg);
+    return { status: r.status, j: await r.json() };
+  };
+  const tick = () => call('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
+  return { tables, log, call, tick };
+}
+
+test('server: a how:"full" list keeps the caption, what is said, the text on screen and what is shown; without the file the caption alone', async () => {
+  const P = world();
+  const r = await P.call('own', { action: 'start', text: 'https://vm.tiktok.com/full1/\nhttps://vm.tiktok.com/nofile/', want: 0, how: 'full' });
+  assert.deepStrictEqual([r.status, r.j.jobs.length, r.j.how], [200, 1, 'full']);
+  assert.deepStrictEqual(P.tables.tx_items.map((i) => [i.pos, i.platform, i.how, i.status]), [[1, 'tiktok', 'full', 'pending'], [2, 'tiktok', 'full', 'pending']]);
+  for (let i = 0; i < 6 && P.tables.tx_items.some((x) => x.status === 'pending'); i++) assert.strictEqual((await P.tick()).status, 200);
+  const [a, b] = P.tables.tx_items;
+  assert.deepStrictEqual([a.status, a.how, a.error], ['done', 'spoken', '']);
+  assert.strictEqual(a.text, 'CAPTION:\nStuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb\n\nSPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.');
+  assert.strictEqual(a.title, '@sunny.kitchen.demo: Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'the name the creators are filed by');
+  assert.deepStrictEqual([b.status, b.how, b.text], ['done', 'caption', 'Only the caption can be read here']); assert.match(b.error, /^TikTok did not share the video, so this is the caption only/);
+  /* the AI was asked once, for the three parts, with the video file */
+  assert.strictEqual(P.log.gem.length, 1);
+  const parts = P.log.gem[0].contents[0].parts; assert.strictEqual(parts[0].inlineData.mimeType, 'video/mp4');
+  assert.match(parts[1].text, /^Watch this short video and write down three things\./); for (const hd of ['SPOKEN:', 'ON SCREEN:', 'SHOWN:']) assert.ok(parts[1].text.includes('\n' + hd + '\n'), hd);
+  assert.match(parts[1].text, /Do not translate, do not summarise and do not add anything that is not in the video/);
+  const job = P.tables.tx_jobs[0]; assert.deepStrictEqual([job.status, job.done, job.failed, job.total, job.kind, job.source], ['done', 2, 0, 2, 'links', 'https://vm.tiktok.com/full1/']);
+});
+
+test('server: every other job is written down exactly as before (the spoken words only), a mixed full list still goes in as one insert, and only the owner starts one', async () => {
+  const P = world({ gem: () => 'Hello and welcome.' });
+  assert.strictEqual((await P.call('own', { action: 'start', text: 'https://vm.tiktok.com/plain/', want: 0 })).status, 200);
+  assert.deepStrictEqual(P.tables.tx_items.map((i) => i.how), ['']);
+  for (let i = 0; i < 4 && P.tables.tx_items.some((x) => x.status === 'pending'); i++) await P.tick();
+  assert.deepStrictEqual([P.tables.tx_items[0].status, P.tables.tx_items[0].how, P.tables.tx_items[0].text], ['done', 'spoken', 'Hello and welcome.']);
+  assert.match(P.log.gem[0].contents[0].parts[1].text, /^Write down every word that is spoken in this video/);
+  const Q = world();
+  const r = await Q.call('own', { action: 'start', text: 'https://vm.tiktok.com/full1/ https://www.youtube.com/watch?v=abcdefghijk', want: 0, how: 'full' });
+  assert.strictEqual(r.status, 200, 'the rows of one insert carry the same keys');
+  assert.deepStrictEqual(Q.tables.tx_items.map((i) => [i.platform, i.how]), [['tiktok', 'full'], ['youtube', '']]);
+  assert.strictEqual((await Q.call('mem', { action: 'start', text: 'https://vm.tiktok.com/full1/', how: 'full' })).status, 403);
+  assert.strictEqual((await Q.call('', { action: 'start', text: 'https://vm.tiktok.com/full1/', how: 'full' })).status, 403);
+});
+
+test('server: the fetch of the TikTok page and its file is untouched by this change, and the page that is fetched is the link that was sent', () => {
+  assert.match(TX, /let r = await fetch\(link, \{ headers: \{ "User-Agent": UA, "Accept-Language": "en" \}, redirect: "follow" \}\);/);
+  assert.match(TX, /const b = await fileB64\(src, \{ Referer: "https:\/\/www\.tiktok\.com\/", Cookie: cookies \}\);/);
+  assert.match(TX, /const desc = clip\(it\?\.desc \|\| "", 4000\);/);
+  assert.match(TX, /const owner = await ownerId\(req\); if \(!owner\) return out\(req, 403, \{ error: "owner_only" \}\);/);
+});

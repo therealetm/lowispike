@@ -356,6 +356,8 @@ Studio camera format (16 Dec 2026): `studio/cam-core.js` owns the rules with no 
 | `studio/video-save.js` | `wordsBox()` under Save. |
 | `supabase/functions/knowledge/index.ts` | `CRCORE` (plain JS, run by the tests): `crJob`, `crItem`, `crGroup`, `crPublic`, `crAvatar`, `crPrompt`. `CREATORS`: `crData` (reads `tx_jobs` / `tx_items`, never writes them), `crFillSoon` (looks up at most 3 channels a call in the background: name, handle, picture into `tx_creators`), `crDocs`, `creatorAnswer`. |
 | `supabase/functions/tx/index.ts` | `FROMVIDEO`: an item whose `how` is `fetch` is written down from the file the `dl` function fetches (`dlCall`, service-role key), not from the link. Action `fromvideo`; `start` takes `how: "video"` and echoes it. |
+| `supabase/functions/tx/index.ts` (23 Dec 2026) | `start` takes `how: "full"`: a short video is written down as caption + SPOKEN / ON SCREEN / SHOWN (`SEE`, `fullText`); `tiktok()` also returns the caption (`desc`). |
+| `studio/inbox.js`, `studio/inbox.json` (23 Dec 2026) | `StudioInbox.mountCard(host)`: the owner's prepared lists of links as cards on the Download tab (Start, progress, PDF of everything, Copy text, retry, hide). Reads `tx` `list` / `text`, starts with `tx` `start`. Loaded before `home.js`. |
 | `supabase/functions/dl/index.ts` | Quality `voice`: YouTube's smallest sound track, no picture. |
 | `supabase/tx/tx_creators_20261219.sql` | Table `public.tx_creators` (run once; without it faces show initials). |
 

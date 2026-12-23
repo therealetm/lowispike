@@ -2,7 +2,8 @@
 // Emmanuel: "I have the TikTok transcribing individual videos. But also I can send in bulk videos ... I can also just send a profile link,
 // and then that happens in the backend, and creates me the PDF ... the option to either download or copy the transcript of the YouTube
 // channel." Only the app owner (public.is_app_owner()) can use it; tables tx_jobs / tx_items / tx_cfg (supabase/tx/tx_queue_20261204.sql).
-//   POST {action:"start", text, want}  text = one or many links (auto-detected), want = 50 | 100 | 200 | 0 (all) for channel/playlist links
+//   POST {action:"start", text, want, how?}  text = one or many links (auto-detected), want = 50 | 100 | 200 | 0 (all) for channel/playlist links;
+//                                      how:"full" (23 Dec 2026) keeps caption, said, on screen and shown for TikTok / Instagram links
 //   POST {action:"list"}               the owner's jobs, counts, Google's wait (if any)
 //   POST {action:"text", id}           the finished transcripts of a job (for Copy and the PDF)
 //   POST {action:"retry"|"stop"|"remove", id}
@@ -15,6 +16,10 @@
 // full, not summarised. YouTube does not let this server read its captions page (tested 4 Dec 2026), so Tube2Note's caption step
 // cannot run here; its link handling (video / playlist / channel) is what this follows. TikTok: the video file (as studio-ai "words").
 // Instagram: best effort; when Instagram does not share the video, the caption is kept and marked "caption only".
+// 23 Dec 2026 (Emmanuel: "the knowledge of the links lives in my app ... a simple click so I can export the whole knowledge"; the recipe
+// videos he collects often have music and text on screen, nobody speaks): start takes how:"full" for short videos (TikTok, Instagram).
+// Such an item keeps the caption, what is said, the text on screen and what is shown (FULL below); without the video file the caption
+// alone is kept ("caption only"). Every other job is written down exactly as before.
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -156,6 +161,12 @@ async function gemini(parts: unknown[], maxOut: number, lowRes = false, ms = 110
 }
 const SAY = "Write down every word that is spoken in this video, exactly as said, in the video's own language. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. If nobody speaks, answer with an empty reply.";
 
+const SEE = "Watch this short video and write down three things. Do not translate, do not summarise and do not add anything that is not in the video. Answer in exactly this form, with these three headings in capitals, in plain text, with no other headings and no timestamps:\nSPOKEN:\nevery word that is spoken, exactly as said, in the video's own language. Write - if nobody speaks.\nON SCREEN:\nevery text that is shown on screen (titles, lists, amounts, steps, labels), each one once, in the order it appears, in its own language. Write - if there is none.\nSHOWN:\nwhat is done in the video, step by step, one short line per step, in English, naming the things and the amounts that can be seen. At most 15 lines.";
+/* FULL (23 Dec 2026): the saved text of a how:"full" item: the caption first, then the AI's three parts as it wrote them */
+function fullText(caption: string, seen: string): string {
+  return [caption ? "CAPTION:\n" + caption : "", seen].filter(Boolean).join("\n\n");
+}
+
 // ---- TikTok / Instagram video files (best effort, as studio-ai "words") ----
 async function fileB64(src: string, headers: Record<string, string>) {
   const r = await fetch(src, { headers: { "User-Agent": UA, Range: "bytes=0-", ...headers } }); if (!r.ok && r.status !== 206) return null;
@@ -163,16 +174,17 @@ async function fileB64(src: string, headers: Record<string, string>) {
   let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
 }
-async function tiktok(link: string): Promise<{ b64: string | null; title: string }> {
+async function tiktok(link: string): Promise<{ b64: string | null; title: string; desc?: string }> {
   try {
     let r = await fetch(link, { headers: { "User-Agent": UA, "Accept-Language": "en" }, redirect: "follow" }); if (!r.ok) return { b64: null, title: "" };
     const cookies = (r.headers.get("set-cookie") || "").split(/,(?=\s*[A-Za-z0-9_-]+=)/).map((c) => c.split(";")[0].trim()).filter(Boolean).join("; ");
     const h = await r.text(), m = /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/.exec(h);
     const it = m ? JSON.parse(m[1])?.__DEFAULT_SCOPE__?.["webapp.video-detail"]?.itemInfo?.itemStruct : null;
     const title = clip((it?.author?.uniqueId ? "@" + it.author.uniqueId + ": " : "") + (it?.desc || ""), 300), src = it?.video?.playAddr || it?.video?.downloadAddr || "";
-    if (!/^https:\/\//.test(src)) return { b64: null, title };
+    const desc = clip(it?.desc || "", 4000);
+    if (!/^https:\/\//.test(src)) return { b64: null, title, desc };
     const b = await fileB64(src, { Referer: "https://www.tiktok.com/", Cookie: cookies });
-    return { b64: b === "big" ? "big" : b, title };
+    return { b64: b === "big" ? "big" : b, title, desc };
   } catch (_e) { return { b64: null, title: "" }; }
 }
 async function instagram(link: string): Promise<{ b64: string | null; caption: string; title: string }> {
@@ -225,16 +237,18 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
   // TikTok / Instagram: the whole short video at once
   await patchJob(job.id, { note: clip(it.title || it.url, 200) });
   let b64: string | null = null, caption = "", title = it.title;
-  if (it.platform === "tiktok") { const v = await tiktok(it.url); b64 = v.b64; title = title || v.title; }
+  const full = it.how === "full";   /* 23 Dec 2026: caption, said, on screen and shown (FULL above) */
+  if (it.platform === "tiktok") { const v = await tiktok(it.url); b64 = v.b64; title = title || v.title; if (full) caption = v.desc || ""; }
   else { const v = await instagram(it.url); b64 = v.b64; caption = v.caption; title = title || v.title; }
   if (title && title !== it.title) await patchItem(it.id, { title });
-  if (b64 === "big") { await fail("The video is bigger than 18 MB, too big to send to the AI.", true); return "ok"; }
-  if (!b64) {
-    if (caption) { await patchItem(it.id, { status: "done", how: "caption", text: caption, error: "Instagram did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
+  if (b64 === "big" && !(full && caption)) { await fail("The video is bigger than 18 MB, too big to send to the AI.", true); return "ok"; }
+  if (!b64 || b64 === "big") {
+    if (caption) { await patchItem(it.id, { status: "done", how: "caption", text: caption, error: (it.platform === "tiktok" ? "TikTok" : "Instagram") + " did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
     await fail((it.platform === "tiktok" ? "TikTok" : "Instagram") + " did not share this video (private, removed or blocked)."); return "ok";
   }
-  const g = await gemini([{ inlineData: { mimeType: "video/mp4", data: b64 } }, { text: SAY }], 8192, false, left());
+  const g = await gemini([{ inlineData: { mimeType: "video/mp4", data: b64 } }, { text: full ? SEE : SAY }], 8192, false, left());
   if (!g.ok) { if (g.kind === "quota") { await setWait(g); return "wait"; } await fail(g.msg, g.kind === "unreadable"); return "ok"; }
+  if (full) { await patchItem(it.id, { status: "done", how: "spoken", text: fullText(caption, g.text), error: g.text || caption ? "" : "The AI wrote nothing down for this video." }); return "ok"; }
   await patchItem(it.id, { status: "done", how: "spoken", text: g.text || (caption ? "" : ""), error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
 }
@@ -365,13 +379,13 @@ Deno.serve(async (req) => {
       if (vids.length) {
         const pl = [...new Set(vids.map((v) => v.platform))];
         const r = await db("tx_jobs", { method: "POST", body: { owner, kind: "links", source: vids[0].url, title: vids.length === 1 ? "" : vids.length + " videos", want: vids.length, status: "working", total: vids.length, note: pl.join(", ") } });
-        await db("tx_items", { method: "POST", body: vids.map((v, i) => ({ job: r[0].id, pos: i + 1, platform: v.platform, url: v.url, vid: v.vid, ...(body.how === "video" ? { how: "fetch" } : {}) })), prefer: "return=minimal" });
+        await db("tx_items", { method: "POST", body: vids.map((v, i) => ({ job: r[0].id, pos: i + 1, platform: v.platform, url: v.url, vid: v.vid, ...(body.how === "video" ? { how: "fetch" } : body.how === "full" ? { how: v.platform === "youtube" ? "" : "full" } : {}) })), prefer: "return=minimal" });   /* one insert: every row carries the same keys */
         made.push(r[0].id);
       }
       if (!made.length) return out(req, 400, { error: p.profiles.length ? "profile" : "bad_link", profiles: p.profiles });
       const cfg = (await db("tx_cfg?id=eq.1&select=tick"))?.[0];
       later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
-      return out(req, 200, { ok: true, jobs: made, profiles: p.profiles, how: body.how === "video" ? "video" : "" });
+      return out(req, 200, { ok: true, jobs: made, profiles: p.profiles, how: body.how === "video" ? "video" : body.how === "full" ? "full" : "" });
     }
     if (body.action === "list") {
       const jobs = await db("tx_jobs?owner=eq." + owner + "&order=created_at.desc&limit=40&select=id,kind,source,title,want,status,total,done,failed,skipped,what,note,created_at,updated_at");

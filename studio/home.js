@@ -228,6 +228,7 @@
       '<p class="st-dl-det" role="status"></p><div class="st-dl-c"></div>';
     var f = DLH.querySelector('#stDlIn');
     f.addEventListener('input', dlPaint);
+    f.addEventListener('paste', function (e) { var cd = e.clipboardData, s = cd && cd.getData ? cd.getData('text') : ''; if (!/[\r\n]/.test(s)) return; e.preventDefault(); f.value = oneLine((f.value ? f.value + ' ' : '') + s); dlPaint(); });
     f.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); var d = dlDet(dlLink()), own = owner(); if (d.lists.length && own) dlPage('ch'); else if (d.videos.some(function (q) { return own || q.pf !== 'YouTube'; })) dlPage('tx'); });
     return DLH;
   }
@@ -253,16 +254,25 @@
        first card is the door to the creators (studio/creators.js draws it into its own slot, so its faces keep their place when this
        list repaints); the "Ask your channels" button is gone with it (one door: the Everything face) */
     var CRS = W.StudioCreators, crOn = !!(own && CRS && CRS.mountCard);
+    /* 23 Dec 2026 (Emmanuel: "put all the videos into my app ... a button that I press, and it turns everything into a PDF"): the
+       owner's prepared lists of links come first, one card each with Start, then PDF (studio/inbox.js draws them into its own slot) */
+    var INB = W.StudioInbox, inOn = !!(own && INB && INB.mountCard);
     var h = (crOn ? '<div class="st-dl-cr"></div>' : '') + (own ? dcard('ch', 'chan', t('chT'), t('chS'), wb('dlCh', t('chGo'), true) + (crOn ? '' : wb('dlTalk', t('chTalk'))), any && !ch) : '') +
       dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), wb('dlTx', t('txGo'), true), any && !vid) +
       (own ? dcard('vid', 'phone', t('vT'), t('vS'), wb('dlVid', t('vGo'), true), any && !vid) : '') +
       (own ? '<div class="ld-list st-dl-k">' + row('know', 'know', t('kRow'), t('kRowS')) + '</div>' : '');
+    if (inOn) h = '<div class="st-dl-inb"></div>' + h;
     var c = DLH.querySelector('.st-dl-c'); if (c.__k !== h) { c.__k = h; c.innerHTML = h; }
     if (crOn) CRS.mountCard(c.querySelector('.st-dl-cr'));
+    if (inOn) INB.mountCard(c.querySelector('.st-dl-inb'));
   }
+  /* 23 Dec 2026: a list of links copied with one link per line. The field has one line, and a one-line field drops the line breaks, so
+     ninety links arrived glued into one long "link" and counted as a single video. Line breaks become spaces before the text goes in
+     (the Paste button and a paste by hand); the detection splits at spaces. */
+  function oneLine(s) { return String(s || '').trim().replace(/\s*[\r\n]+\s*/g, ' '); }
   function dlPaste() {
     var f = DLH && DLH.querySelector('#stDlIn'); if (!f) return;
-    try { navigator.clipboard.readText().then(function (s) { s = String(s || '').trim(); if (s) { f.value = s; dlPaint(); } else f.focus(); }, function () { f.focus(); }); } catch (e) { f.focus(); }
+    try { navigator.clipboard.readText().then(function (s) { s = oneLine(s); if (s) { f.value = s; dlPaint(); } else f.focus(); }, function () { f.focus(); }); } catch (e) { f.focus(); }
   }
   /* each card opens its own page with the link already in (studio/video-words.js does the work, as on the owner's Knowledge page):
      the transcript and the video start by themselves; a channel first asks Long videos or Shorts and how many */

@@ -70,7 +70,7 @@ function load(o) {
     StudioCreators: { reload: () => { calls.push('creators-reload'); } }
   };
   const D = { hidden: false, body: { contains: (n) => n === host && !o.gone }, addEventListener: (k, f) => { (docL[k] = docL[k] || []).push(f); } };
-  vm.runInNewContext(INB, { window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, Promise, JSON, Date, Math, Number, String, Array, Object });
+  vm.runInNewContext(INB, { window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, encodeURIComponent, RegExp, Promise, JSON, Date, Math, Number, String, Array, Object });
   const tap = (k, id) => listeners.click[0]({ target: { closest: () => ({ disabled: false, getAttribute: (a) => (a === 'data-in' ? k : id || 'recipes-20261223') }) } });
   return { W, S, host, calls, toasts, made, timers, store, tap, IN: W.StudioInbox };
 }
@@ -97,7 +97,7 @@ test('Start: all 91 links go to the queue at once with how:"full", the phone rem
   assert.deepStrictEqual(JSON.parse(P.store['lowi.studio.inbox.v1']), { 'recipes-20261223': { job: 'job-1' } });
   assert.ok(P.calls.includes('creators-reload'));
   assert.match(P.host.innerHTML, /<small>Keeps going when you close the app\.<\/small><small role="status">0 of 91 done<\/small>/);
-  assert.match(P.host.innerHTML, /<div class="vw-bar run"><i style="width:0%"><\/i><\/div>/); assert.ok(!/<button/.test(P.host.innerHTML), 'no button while it works');
+  assert.match(P.host.innerHTML, /<div class="vw-bar run"><i style="width:0%"><\/i><\/div>/); assert.deepStrictEqual(P.host.innerHTML.match(/data-in="(\w+)"/g), ['data-in="see"'], 'while it works the only tap is the card itself (changed 23 Dec evening, why: "Let me be able to click in and see which video")');
   assert.deepStrictEqual(P.timers.map((x) => x[1]), [5000], 'it looks again in five seconds');
   jobs = [JOB({ done: 37, failed: 2 })]; P.timers[0][0](); await flush();
   assert.match(P.host.innerHTML, /37 of 91 done · 2 could not be read/); assert.match(P.host.innerHTML, /width:43%/);
@@ -108,7 +108,7 @@ test('finished: "PDF of everything" and "Copy text" hand over exactly this job u
     tx: (b) => (b.action === 'text' ? Promise.resolve({ ok: true, job: { title: '91 videos', source: 'x' }, items: [{ title: 'a', url: 'u', text: 'CAPTION:\nc' }] }) : Promise.resolve({ ok: true, jobs: [JOB({ status: 'done', done: 88, failed: 3 })] })) });
   P.IN.mountCard(P.host); await flush();
   assert.match(P.host.innerHTML, /<small>Finished\. Every video is filed under its creator\.<\/small><small role="status">88 of 91 done · 3 could not be read<\/small>/);
-  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="hide"']);
+  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="see"', 'data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="hide"']);
   assert.match(P.host.innerHTML, /class="st-wb pri" data-in="pdf" data-id="recipes-20261223">PDF of everything</); assert.strictEqual(P.timers.length, 0);
   P.tap('pdf'); await flush(); P.tap('copy'); await flush();
   assert.deepStrictEqual(P.calls.filter((c) => c.action === 'text'), [{ action: 'text', id: 'job-1' }, { action: 'text', id: 'job-1' }]);
@@ -309,4 +309,23 @@ test('server: the owner sees every video of a list and can leave one out or try 
   assert.strictEqual((await P.call('own', { action: 'retry', id, url: 'https://vm.tiktok.com/nofile/' })).status, 200); assert.deepStrictEqual([P.tables.tx_items[2].status, P.tables.tx_items[2].how, P.tables.tx_items[2].text], ['pending', 'full', '']);
   assert.strictEqual((await P.call('own', { action: 'skip', id, url: 'https://vm.tiktok.com/other/' })).status, 404);
   for (const a of ['items', 'skip', 'retry']) assert.strictEqual((await P.call('mem', { action: a, id, url: V(1) })).status, 403);
+});
+
+test('a tap on the card opens every video with its state in plain words; Skip and Try again act on that one video', async () => {
+  const items = [{ pos: 1, url: V(1), title: '@cook.demo: Soup', status: 'done', how: 'spoken', tries: 1, error: '' }, { pos: 2, url: V(2), title: '', status: 'pending', how: 'full', tries: 2, error: 'x' },
+    { pos: 3, url: V(3), title: '', status: 'failed', how: 'full', tries: 4, error: 'TikTok did not share this video.' }, { pos: 4, url: V(4), title: '<b>x</b>', status: 'pending', how: 'full', tries: 0, error: '' }, { pos: 5, url: V(5), title: '@cook.demo: Pie', status: 'done', how: 'caption', tries: 1, error: 'TikTok did not share the video, so this is the caption only' }];
+  let status = 'working';
+  const P = load({ lang: 'de', tx: (b) => Promise.resolve(b.action === 'items' ? { ok: true, status, now: 2, items } : { ok: true, jobs: [JOB({ done: 2, failed: 1 })] }) });
+  let row = null, opts = null; const box = { innerHTML: '', addEventListener: (k, f) => { row = f; } };
+  P.W.StudioPages = { push: (id, o) => { opts = o; o.render({ querySelector: () => box }); } };
+  P.IN.mountCard(P.host); await flush(); assert.match(P.host.innerHTML, /<button type="button" class="st-dc-h in-open" data-in="see"[\s\S]*Alle Videos ansehen/);
+  P.tap('see'); await flush();
+  assert.strictEqual(opts.title, '91 Rezept-Videos'); assert.deepStrictEqual(P.calls.filter((c) => c.action === 'items'), [{ action: 'items', id: 'job-1' }]);
+  const h = box.innerHTML; assert.deepStrictEqual([...h.matchAll(/<h2>([^<]+)/g)].map((m) => m[1].trim()), ['Jetzt in Arbeit', 'Hat nicht geklappt', 'Wartet', 'Fertig']);
+  assert.match(h, /<b>Video 2<\/b><small>2 Mal versucht<\/small>/); assert.match(h, /Die Seite hat dieses Video nicht geteilt\./); assert.match(h, /<b>Soup<\/b><small>@cook\.demo<\/small>/); assert.match(h, /@cook\.demo · Nur die Beschreibung wurde gespeichert\./);
+  assert.ok(h.includes('&lt;b&gt;x') && !h.includes('<b><b>x')); assert.deepStrictEqual([...h.matchAll(/data-iv="(\w+)" data-u="[^"]*\/(\d)\//g)].map((m) => m[1] + m[2]), ['skip2', 'one3', 'skip4', 'one5']);
+  const hit = (k, u) => row({ target: { closest: () => ({ disabled: false, getAttribute: (a) => (a === 'data-iv' ? k : u) }) } });
+  hit('skip', V(2)); assert.match(box.innerHTML, /data-u="[^"]*\/2\/"[^>]* disabled/, 'no second tap while it is sent'); await flush(); hit('one', V(3)); await flush();
+  assert.deepStrictEqual(P.calls.filter((c) => c.action === 'skip' || c.action === 'retry'), [{ action: 'skip', id: 'job-1', url: V(2) }, { action: 'retry', id: 'job-1', url: V(3) }]);
+  opts.onClose(); const n = P.calls.filter((c) => c.action === 'items').length; for (const [f] of P.timers.slice()) f(); await flush(); assert.strictEqual(P.calls.filter((c) => c.action === 'items').length, n, 'closed: it stops asking');
 });

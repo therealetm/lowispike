@@ -10,6 +10,9 @@
    - while it works: "37 of 91 done", Google's wait when the free limit says so;
    - finished: "PDF of everything" and "Copy text" for exactly this list (tx "text", built by studio/video-words.js), "Try the failed
      again" when some could not be read, and "Hide this card".
+   - 23 Dec 2026, evening ("Let me be able to click in and see which video it's been stuck at. So maybe I can cancel so it just
+     continues the other rest. Or I can retry."): a tap on the card's head opens the list's own page: what it is doing now, what did not
+     work and why, what is waiting and what is done, each video with Skip or Try again (tx "items", "skip", "retry" with the url).
    The page never starts anything by itself: the owner's tap does. The phone remembers which job belongs to a list
    (localStorage lowi.studio.inbox.v1 = {<list id>: {job, hidden}}); on another phone the running job is found again by its first link
    and its size, so a second tap never starts the same list twice. */
@@ -28,11 +31,18 @@
     pdf: ['PDF of everything', 'PDF von allem', 'PDF de todo'], copy: ['Copy text', 'Text kopieren', 'Copiar texto'], hide: ['Hide this card', 'Karte ausblenden', 'Ocultar tarjeta'],
     again: ['Try the failed again', 'Fehlgeschlagene nochmal', 'Reintentar fallidos'], goOn: ['Go on', 'Weiter', 'Seguir'],
     fail: ['That did not work. Try again in a moment.', 'Das hat nicht geklappt. Versuch es gleich nochmal.', 'No funcionó. Inténtalo de nuevo en un momento.'],
+    see: ['See every video', 'Alle Videos ansehen', 'Ver todos los vídeos'],
+    gNow: ['Working on it now', 'Jetzt in Arbeit', 'En curso ahora'], gBad: ['Did not work', 'Hat nicht geklappt', 'No funcionó'], gWait: ['Waiting', 'Wartet', 'En espera'], gDone: ['Done', 'Fertig', 'Listo'],
+    skip: ['Skip', 'Überspringen', 'Saltar'], one: ['Try again', 'Nochmal', 'Reintentar'], skipped: ['You skipped it.', 'Von dir übersprungen.', 'Lo saltaste.'],
+    tried: ['Tried %n times', '%n Mal versucht', '%n intentos'], capOnly: ['Only the caption was saved.', 'Nur die Beschreibung wurde gespeichert.', 'Solo se guardó la descripción.'],
+    noShare: ['The site did not share this video.', 'Die Seite hat dieses Video nicht geteilt.', 'La web no compartió este vídeo.'], oops: ['This video could not be read.', 'Dieses Video ließ sich nicht lesen.', 'No se pudo leer este vídeo.'],
+    video: ['Video %n', 'Video %n', 'Vídeo %n'], open: ['Open the video', 'Video öffnen', 'Abrir el vídeo'],
     owner: ['This is only open for the app owner for now.', 'Das ist vorerst nur für den App-Besitzer offen.', 'Por ahora solo está abierto para el dueño de la app.']
   };
   var t = function (k) { return T[k][I]; };
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l.9.9L6 5.2M3.5 12l.9.9L6 11.2M3.5 18l.9.9L6 17.2"/></svg>';
-  var LISTS = null, LOADING = null, JOBS = null, WAIT = null, HOST = null, POLL = 0, BUSY = {}, ST = read();
+  var CHEV = '<svg class="in-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var LISTS = null, LOADING = null, JOBS = null, WAIT = null, HOST = null, PAGE = null, POLL = 0, BUSY = {}, ST = read();
 
   function read() { try { var o = JSON.parse(W.localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function save() { try { W.localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } }
@@ -80,8 +90,8 @@
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
         (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + btn('hide', l.id, t('hide'), false, !!b);
     }
-    return '<section class="st-dc in-card" aria-label="' + esc(l.title) + '"><div class="st-dc-h"><span class="st-dc-i" aria-hidden="true">' + ICON + '</span>' +
-      '<span class="st-dc-tx"><b>' + esc(l.title) + '</b><small>' + esc(sub) + '</small>' + (line ? '<small role="status">' + esc(line) + '</small>' : '') + '</span></div>' + bar +
+    return '<section class="st-dc in-card" aria-label="' + esc(l.title) + '">' + (j ? '<button type="button" class="st-dc-h in-open" data-in="see" data-id="' + esc(l.id) + '">' : '<div class="st-dc-h">') + '<span class="st-dc-i" aria-hidden="true">' + ICON + '</span>' +
+      '<span class="st-dc-tx"><b>' + esc(l.title) + '</b><small>' + esc(sub) + '</small>' + (line ? '<small role="status">' + esc(line) + '</small>' : '') + (j ? '<small class="in-see">' + esc(t('see')) + '</small>' : '') + '</span>' + (j ? CHEV + '</button>' : '</div>') + bar +
       (btns ? '<div class="st-dc-b">' + btns + '</div>' : '') + '</section>';
   }
   function paint() {
@@ -116,9 +126,57 @@
     var p = S.tx({action: 'text', id: j.id}).then(function (d) { d.job = d.job || {}; d.job.title = l.title; return d; }), end = function () { delete BUSY[l.id]; paint(); };
     (kind === 'copy' ? W2.copyData(p) : W2.pdfData(p)).then(end, end);
   }
+  /* ---------- the list's own page: every video and how it stands ---------- */
+  function groups(d) {
+    var g = {now: [], bad: [], wait: [], done: []};
+    (d.items || []).forEach(function (x) { (x.status === 'done' ? g.done : x.status === 'failed' ? g.bad : d.now && x.pos === d.now ? g.now : g.wait).push(x); });
+    return g;
+  }
+  /* why, in plain words; the server's own sentence is English, so only its kind is used */
+  function why(x) {
+    if (x.error === 'skipped') return t('skipped');
+    if (x.how === 'caption') return t('capOnly');
+    if (x.status === 'failed') return /did not share/.test(x.error || '') ? t('noShare') : t('oops');
+    return x.status === 'pending' && x.tries > 1 ? t('tried').replace('%n', x.tries) : '';
+  }
+  function row(x) {
+    var m = /^(@[^:\s]{1,40}):\s*([\s\S]*)$/.exec(x.title || ''), name = (m ? m[2] : x.title || '').replace(/\s+/g, ' ').trim() || t('video').replace('%n', x.pos), sub = [m ? m[1] : '', why(x)].filter(Boolean).join(' · ');
+    var act = x.status === 'pending' ? 'skip' : x.status === 'failed' || x.how === 'caption' ? 'one' : '', busy = PAGE && PAGE.busy[x.url];
+    var href = /^https:\/\//.test(x.url) ? x.url : '';
+    return '<li class="in-row"><a class="in-v" href="' + esc(href) + '" target="_blank" rel="noopener" aria-label="' + esc(t('open') + ': ' + name) + '"><i>' + x.pos + '</i><span><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></a>' +
+      (act ? '<button type="button" class="st-wb in-act" data-iv="' + act + '" data-u="' + esc(x.url) + '" aria-label="' + esc(t(act) + ': ' + name) + '"' + (busy ? ' disabled' : '') + '>' + esc(t(act)) + '</button>' : '') + '</li>';
+  }
+  function pageHtml() {
+    var d = PAGE.d; if (!d) return '<p class="note">' + esc(PAGE.err ? t('fail') : t('load')) + '</p>';
+    var g = groups(d);
+    return [['now', 'gNow'], ['bad', 'gBad'], ['wait', 'gWait'], ['done', 'gDone']].map(function (k) {
+      var a = g[k[0]]; return a.length ? '<section class="in-g"><h2>' + esc(t(k[1])) + (k[0] === 'now' ? '' : ' <i>' + a.length + '</i>') + '</h2><ul>' + a.map(row).join('') + '</ul></section>' : '';
+    }).join('');
+  }
+  function paintPage() { if (!PAGE || !PAGE.box) return; var h = pageHtml(); if (PAGE.k !== h) { PAGE.k = h; PAGE.box.innerHTML = h; } }
+  function loadPage() {
+    var p = PAGE; if (!p) return Promise.resolve(); clearTimeout(p.poll);
+    return S.tx({action: 'items', id: p.job}).then(function (d) { p.d = d; p.err = false; }, function () { p.err = true; }).then(function () {
+      if (PAGE !== p) return; paintPage();
+      if (!p.d || p.d.status === 'working' || p.d.status === 'listing') p.poll = setTimeout(loadPage, D.hidden ? 30000 : 5000);
+    });
+  }
+  function see(l) {
+    var j = jobOf(l), P = W.StudioPages; if (!j || !P) return;
+    PAGE = {job: j.id, d: null, busy: {}, box: null, k: null, poll: 0};
+    P.push('inlist', {title: l.title, cls: 'st-dlpg in-pg', html: '<div class="in-list" aria-live="off"></div>', onClose: function () { if (PAGE) clearTimeout(PAGE.poll); PAGE = null; loadJobs(); },
+      render: function (b) { PAGE.box = b.querySelector('.in-list'); PAGE.box.addEventListener('click', onRow); }});
+    paintPage(); loadPage();
+  }
+  function onRow(e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-iv]'), p = PAGE; if (!b || b.disabled || !p) return;
+    var u = b.getAttribute('data-u'); p.busy[u] = 1; paintPage();
+    S.tx({action: b.getAttribute('data-iv') === 'skip' ? 'skip' : 'retry', id: p.job, url: u}).then(null, function (x) { if (String(x && x.message) !== 'done') S.toast(t('fail')); }).then(function () { delete p.busy[u]; if (PAGE === p) return loadPage(); });
+  }
   function onClick(e) {
     var b = e.target && e.target.closest && e.target.closest('[data-in]'); if (!b || b.disabled) return;
     var l = find(b.getAttribute('data-id')), k = b.getAttribute('data-in'); if (!l) return;
+    if (k === 'see') return see(l);
     if (k === 'go') return start(l);
     if (k === 'pdf' || k === 'copy') return text(l, k);
     if (k === 'hide') { ST[l.id] = ST[l.id] || {}; ST[l.id].hidden = true; save(); return paint(); }
@@ -130,6 +188,6 @@
     paint();
     if (!LISTS) loadLists().then(function () { paint(); loadJobs(); }); else if (!JOBS) loadJobs(); else schedule();
   }
-  D.addEventListener('visibilitychange', function () { if (!D.hidden && live() && LISTS) loadJobs(); });
+  D.addEventListener('visibilitychange', function () { if (!D.hidden && live() && LISTS) loadJobs(); if (!D.hidden && PAGE) loadPage(); });
   W.StudioInbox = {mountCard: mountCard, reload: function () { return loadJobs(); }, _clean: clean, _T: T, _KEY: KEY};
 })(window, document);

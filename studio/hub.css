@@ -209,3 +209,16 @@ button.cs-handle{display:block;min-height:44px;margin:0;padding:0;border:0;backg
 @media (max-height:640px){.cs-empty-ic{display:none}.cs-empty{gap:6px;padding:14px 8px 8px}.cs-empty b{font-size:17px}.cs-empty p{font-size:13.5px;line-height:1.35}.cs-head{padding-bottom:8px}.cs-stat{min-height:52px}}
 @media (prefers-reduced-motion:reduce){.cs-rec span{transition:none}.cs-rec:active span{transform:none}}
 @media (prefers-reduced-motion:reduce){.cs-x span{transition:none}}
+/* 23 Dec 2026: a prepared list opens on a tap: every video with its state, Skip and Try again (inbox.js) */
+.st-dc-h.in-open{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.in-open .in-see{color:var(--nm-acc);font-weight:600}.in-open .in-chev{flex:none;width:22px;height:22px;color:var(--nm-acc)}
+.st-dc-h.in-open:focus-visible,.in-v:focus-visible{outline:2px solid var(--nm-acc);outline-offset:4px;border-radius:12px}
+.in-g{margin:0 0 20px}.in-g h2{margin:0 4px 8px;font-size:16px;line-height:22px;font-weight:700;color:#fff}.in-g h2 i{font-style:normal;font-weight:500;color:rgba(255,255,255,.7)}
+.in-g ul{margin:0;padding:0;list-style:none;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);overflow:hidden}
+.in-row{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 16px;min-height:60px;box-sizing:border-box}.in-row+.in-row{border-top:1px solid var(--nm-line)}
+.in-v{flex:1 1 auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.in-v>i{flex:none;min-width:22px;font-style:normal;font-size:14px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.in-v>span{min-width:0;display:flex;flex-direction:column;gap:2px}
+.in-v b{font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.in-v small{font-size:13px;line-height:17px;color:rgba(255,255,255,.75)}
+html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}

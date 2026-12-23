@@ -112,6 +112,18 @@
 #rdWard3 .cyw-fine{display:flex;align-items:flex-start;gap:8px;margin-top:12px;font-size:14px;line-height:1.4;color:var(--cy-dim)}
 #rdWard3 .cyw-fine svg{width:18px;height:18px;margin-top:1px}
 
+/* 25 Dec 2026, set-up on a small phone (320x568): the calendar is taller than the room, so "Save: it started on ..." stays in view
+   above the tab bar while she scrolls (before, it sat under the tab bar after the tap on a day). bottom:8px is measured from the
+   room's own bottom padding (norm.css keeps .w3-body clear of the tab bar), so the bar rests just above the tab bar. */
+#rdWard3 .cyw-ask .cyw-savebar{position:sticky;bottom:8px;z-index:2;margin-top:14px;border-radius:26px;background:#0b2e36;box-shadow:0 0 0 6px rgba(8,34,42,.92)}
+#rdWard3 .cyw-ask .cyw-savebar .cyw-b.cyw-bp.cyw-wideb{margin-top:0}
+
+/* 25 Dec 2026: a recipe opened from "Good to eat today" (the page gets .cyr-from from cycle-widget.js watch()). The room's rule holds
+   there too: no text under 14 px. Only this page while it came from the Cycle room; the recipe page is not restyled anywhere else. */
+.r2-ov.cyr-from :is(.tiny,.small,.p2-fact,.p2-fact b,.p2-lab,.p2-lab span,.p2-lab.sm,.p2-hint,.p2-pill,.p2-fine,.p2-cnt,.p2-brt small,.p2-in small,.p2-m b,.p2-m small,.p2-pl,.p2-q b,.p2-rt small,.p2-si,.p2-sn,.p2-verd,.p2-v,.r2-btn,.r2-fine,.r2-sc,.r2-row small,.r2-link.small,.r2-seg button,small){font-size:14px!important}
+/* 320 px and German: the page's "Jetzt kochen | Einkaufen" pair ran 3 px off the right edge */
+@media (max-width:360px){.r2-ov.cyr-from .cs-pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.r2-ov.cyr-from .cs-pair .cs-btn{min-width:0!important;padding-left:8px!important;padding-right:8px!important;gap:6px!important}}
+
 @media (prefers-reduced-motion:reduce){#rdWard3 .cyr .cyw-b,#rdWard3 .cyr .cyw-chip,#rdWard3 .cyr .cyw-food,#rdWard3 .cyr .cyw-d span{transition:none}#rdWard3 .cyr .cyw-b:not(:disabled):active,#rdWard3 .cyr .cyw-chip:active,#rdWard3 .cyr .cyw-food:active{transform:none}}
 
 /* a small phone: the glance gets tighter so the one big button stays on the first screen */

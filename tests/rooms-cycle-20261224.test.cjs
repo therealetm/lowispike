@@ -133,7 +133,12 @@ test('both rooms: every rule lives on the room page, nothing under 14px, no side
         const css = R(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [^{]+\{(?:[^{}]*\{[^}]*\})*\s*\}/g, '');
         const rules = css.replace(/@media[^{]*\{/g, '').split('}').map(x => x.trim()).filter(x => x.includes('{'));
         assert.ok(rules.length > 40, f);
-        for (const r of rules) for (const sel of r.split('{')[0].replace(/\([^)]*\)/g, '').split(',')) assert.ok(sel.trim().startsWith('#rdWard3'), f + ': ' + sel.trim().slice(0, 60));
+        for (const r of rules) for (const sel of r.split('{')[0].replace(/\([^)]*\)/g, '').split(',')) {
+            /* 25 Dec 2026: one more scope is allowed in cycle-room.css: the recipe page WHILE it was opened from the Cycle room
+               (.r2-ov.cyr-from, set by cycle-widget.js watch()), so its text is at least 14 px there. Nothing app-wide. */
+            const ok = sel.trim().startsWith('#rdWard3') || (f === 'cycle-room.css' && sel.trim().startsWith('.r2-ov.cyr-from'));
+            assert.ok(ok, f + ': ' + sel.trim().slice(0, 60));
+        }
         for (const m of css.match(/font-size:\s*[\d.]+px/g) || []) assert.ok(parseFloat(m.split(':')[1]) >= 14, f + ' ' + m);
         assert.doesNotMatch(css, /overflow-x:\s*(auto|scroll)/, f + ': no row scrolls sideways');
         assert.match(css, /@media \(prefers-reduced-motion:reduce\)/, f);
@@ -324,4 +329,205 @@ test('in the frame: Today goes to Workout and Kitchen through focus(), and Setti
     assert.equal(World.eligible({ user: { gender: 'm' }, health: {} }), false);
     /* after "Not for me" / "Hide" the frame repaints, so the Cycle tab leaves the bar */
     assert.match(cw, /function announce\(\)[\s\S]{0,300}f\.paint\(\)/);
+});
+
+/* ================= 25 Dec 2026: what a tester found walking the rooms ================= */
+/* The cycle as the app shell counts it (index.html starts() / model()), without the shell: the newest start up to today, the day
+   number, and the shell's own first guess of the phase, which cycle-food-core.js phaseOf then corrects. */
+const mOf = (days, today, len) => {
+    const d = X.dayOf(days, today); if (!d.has) return { has: false };
+    const real = k => !!(days[k] && days[k].p && days[k].p !== 'none' && days[k].p !== 'spot'), L = len || 28;
+    const ph = (real(today) && d.day <= 10) || d.day <= 5 ? 'menstrual' : d.day < L - 15 ? 'follicular' : d.day <= L - 13 ? 'ovulation' : 'luteal';
+    return { has: true, last: d.last, day: d.day, len: L, plen: 5, ph, next: X.addK(d.last, L), from: X.addK(d.last, L - 2), to: X.addK(d.last, L + 2), toNext: L - d.day + 1, lateBy: 0, lens: [] };
+};
+/* LowiCycle.markStart as index.html writes a first day: two medium days, two light, one spotting, never past today */
+const markStart = (days, k, today) => { const o = Object.assign({}, days); for (let j = 0; j < 5; j++) { const kk = X.addK(k, j); if (kk <= today) o[kk] = Object.assign({}, o[kk] || {}, { p: j < 2 ? 'med' : j < 4 ? 'light' : 'spot' }); } return o; };
+/* the three taps, as cycle-widget.js act() does them */
+const tapEnd = (days, today) => X.markEnd(days, mOf(days, today).last, today, false);
+const tapStill = (days, today) => X.markEnd(days, mOf(days, today).last, today, true);
+const tapStart = (days, today) => { const plan = X.startToday(days, today, mOf(days, today)); return { kind: plan.kind, days: plan.kind === 'new' ? markStart(plan.days, today, today) : plan.days }; };
+/* what the room shows: the card (day, phase), the one button, its undo, today in the calendar */
+const shown = (days, today) => { const m = mOf(days, today), b = X.buttonsOf(m, days, today, 0); return { day: m.day || 0, ph: X.phaseOf(m, days, today), main: b.main, undo: b.undo, todayMarked: X.isPeriodDay(days, today, m.has ? m : null, today) }; };
+/* the card, the button and the calendar say the same thing */
+const agree = (days, today, why) => {
+    const s = shown(days, today);
+    assert.equal(s.main === 'end', s.ph === 'period', why + ': "My period ended" is offered exactly while the card says Period');
+    assert.equal(s.todayMarked, s.ph === 'period', why + ': today is a period day in the calendar exactly while the card says Period');
+    const h = Wd.render(ctx({ m: mOf(days, today), days }));
+    assert.equal(/data-cyw="end"/.test(h), s.main === 'end', why + ': the drawn button'); assert.equal(/data-cyw="start"/.test(h), s.main === 'start', why);
+    assert.equal(new RegExp('class="cyw-d per[^"]*today').test(h), s.todayMarked, why + ': the drawn calendar');
+    assert.equal(count(h, /class="cyw-b cyw-bp/g), 1, why + ': one primary button');
+    return s;
+};
+
+test('Cycle, a tester\'s steps: start on the 18th, "ended" by mistake, then "started today": the card, the button and the calendar agree at every step', () => {
+    let days = markStart({}, '2026-12-18', TODAY);
+    let s = agree(days, TODAY, 'after set-up');
+    assert.deepEqual([s.day, s.ph, s.main], [6, 'period', 'end']);
+    /* "My period ended": there is an undo right there, and today is not a period day any more */
+    days = tapEnd(days, TODAY); s = agree(days, TODAY, 'after "ended"');
+    assert.deepEqual([s.day, s.ph, s.main, s.undo, s.todayMarked], [6, 'after', 'start', 'still', false]);
+    const h = Wd.render(ctx({ m: mOf(days, TODAY), days }));
+    assert.match(h, /data-cyw="still"[^>]*>(?:<svg[\s\S]*?<\/svg>)?<span>Not ended yet<\/span>/, 'the undo is called "Not ended yet"');
+    assert.ok(h.indexOf('data-cyw="still"') < h.indexOf('class="cyw-status'), 'the undo sits right under the big button, before the note');
+    /* "Not ended yet" re-opens the same period */
+    const back = tapStill(days, TODAY); s = agree(back, TODAY, 'after "Not ended yet"');
+    assert.deepEqual([s.day, s.ph, s.main, s.undo], [6, 'period', 'end', '']);
+    assert.ok(!Object.keys(back).some(k => back[k].pe), 'no end marker is left');
+    /* the mistake the tester made: "My period started today" right after "ended". The same period goes on: day 6, not a second day 1 */
+    const r = tapStart(days, TODAY); s = agree(r.days, TODAY, 'after "started today" on the day it ended');
+    assert.equal(r.kind, 'reopen');
+    assert.deepEqual([s.day, s.ph, s.main, s.todayMarked], [6, 'period', 'end', true]);
+    assert.deepEqual(X.startsOf(r.days), ['2026-12-18'], 'still one period, one start');
+    assert.ok(!Object.keys(r.days).some(k => r.days[k].pe));
+    assert.equal(X.dayOf(r.days, TODAY).day, 6, 'the note says this day: "Your period goes on: today is day 6"');
+    /* and ending it again works */
+    s = agree(tapEnd(r.days, TODAY), TODAY, 'ended again'); assert.deepEqual([s.ph, s.main, s.undo], ['after', 'start', 'still']);
+});
+
+test('Cycle: "started today" a few days after the end is the same period; later it is a real new day 1', () => {
+    assert.equal(X.REOPEN, 2, 'at most two days without bleeding in between');
+    /* started on the 15th, ended on the 21st (said on that day), bleeding again on the 23rd: one day in between */
+    let days = tapEnd(markStart({}, '2026-12-15', '2026-12-21'), '2026-12-21');
+    let s = agree(days, TODAY, 'two days after the end'); assert.deepEqual([s.day, s.ph, s.main, s.undo], [9, 'after', 'start', '']);
+    let r = tapStart(days, TODAY); s = agree(r.days, TODAY, 're-opened two days later');
+    assert.equal(r.kind, 'reopen'); assert.deepEqual([s.day, s.ph, s.main], [9, 'period', 'end']);
+    for (const k of ['2026-12-21', '2026-12-22', '2026-12-23']) assert.ok(r.days[k].p && !r.days[k].pe, k + ' is a period day, the end marker is gone');
+    assert.deepEqual(X.startsOf(r.days), ['2026-12-15']);
+    /* ended on the 19th, nothing on the 20th, 21st and 22nd: three days without bleeding, so the 23rd is a new day 1 */
+    days = tapEnd(markStart({}, '2026-12-14', '2026-12-19'), '2026-12-19');
+    r = tapStart(days, TODAY); s = agree(r.days, TODAY, 'a new period');
+    assert.equal(r.kind, 'new'); assert.deepEqual([s.day, s.ph, s.main, s.undo], [1, 'period', 'end', 'unstart']);
+    assert.deepEqual(X.startsOf(r.days), ['2026-12-14', TODAY], 'index.html starts() finds it too: no period day in the two days before');
+    /* a period that ran out by itself weeks ago, and the very first period: a plain day 1 */
+    r = tapStart(markStart({}, '2026-11-25', TODAY), TODAY); s = agree(r.days, TODAY, 'next cycle'); assert.deepEqual([r.kind, s.day, s.main], ['new', 1, 'end']);
+    r = tapStart({}, TODAY); s = agree(r.days, TODAY, 'first ever'); assert.deepEqual([r.kind, s.day, s.ph, s.undo], ['new', 1, 'period', 'unstart']);
+    /* started and ended on the same day, then "started" again: day 1 stays day 1 */
+    days = tapEnd(markStart({}, TODAY, TODAY), TODAY);
+    r = tapStart(days, TODAY); s = agree(r.days, TODAY, 'same-day'); assert.deepEqual([r.kind, s.day, s.ph], ['reopen', 1, 'period']);
+    /* a day she marked herself counts as "Period" on the card however long the period is */
+    let long = {}; for (let i = 0; i < 12; i++) long[X.addK('2026-12-12', i)] = { p: 'light' };
+    s = agree(long, TODAY, 'day 12 of a long period'); assert.deepEqual([s.day, s.ph, s.main], [12, 'period', 'end']);
+    /* the fifth day is written as spotting by the app, not by her: un-marking the sixth day in the calendar must not turn the seventh
+       into a new "day 1" (spotting does not count as a period day when starts are looked for) */
+    const open = markStart({}, '2026-12-17', TODAY), cut = X.editDay(open, '2026-12-22', TODAY, mOf(open, TODAY));
+    assert.deepEqual(X.startsOf(cut), ['2026-12-17']); assert.equal(X.dayOf(cut, TODAY).day, 7); agree(cut, TODAY, 'one day taken out of an open period');
+    /* the inputs are never changed in place */
+    const frozen = { '2026-12-18': { p: 'med' }, '2026-12-23': { pe: 1 } }, copy = JSON.stringify(frozen);
+    X.startToday(frozen, TODAY, mOf(frozen, TODAY)); X.markEnd(frozen, '2026-12-18', TODAY, true); assert.equal(JSON.stringify(frozen), copy);
+});
+
+test('Cycle: every order of the three taps over a week keeps the card, the button and the calendar in agreement', () => {
+    const taps = { end: tapEnd, still: tapStill, start: (d, t) => tapStart(d, t).days };
+    let n = 0;
+    for (const first of ['2026-12-10', '2026-12-14', '2026-12-17', '2026-12-20', '2026-12-23']) for (let seed = 1; seed <= 40; seed++) {
+        let days = markStart({}, first, first), x = seed * 7919, log = first;
+        for (let t = first; t <= TODAY; t = X.addK(t, 1)) for (let k = 0; k < 2; k++) {
+            x = (x * 1103515245 + 12345) % 2147483648; const pick = x % 4;
+            const s = shown(days, t), tap = pick === 3 ? '' : pick === 2 && s.undo === 'still' ? 'still' : s.main;   /* only buttons that are on the page */
+            if (tap) { days = taps[tap](days, t); log += ' ' + t.slice(8) + tap; }
+            const a = shown(days, t);
+            /* one honest exception: a period she started AND ended today. Today stays her first day in the calendar, the card says it is over. */
+            const sameDay = X.dayOf(days, t).last === t && a.ph !== 'period';
+            assert.equal(a.main === 'end', a.ph === 'period', log); if (!sameDay) assert.equal(a.todayMarked, a.ph === 'period', log);
+            if (tap === 'start') assert.equal(a.ph, 'period', log + ': after "started today" the card says Period');
+            if (tap === 'end') assert.deepEqual([a.ph === 'period', a.undo], [false, 'still'], log + ': after "ended" the card says so and offers the undo');
+            if (tap === 'still') assert.equal(a.ph, 'period', log + ': after "Not ended yet" the period is open again');
+            n++;
+        }
+    }
+    assert.ok(n > 1000);
+});
+
+test('Cycle: the notes after a tap say the day the card shows, in three languages, and the room reads it back from what was saved', () => {
+    const cw = R('cycle-widget.js');
+    assert.match(cw, /const plan = X\.startToday\(c\.days, today, m\);[\s\S]{0,300}const d = X\.dayOf\(c\.days, today\)\.day;\s*tell\(d === 1 \? T\.savedS : fill\(T\.savedR, \{ d \}\)\)/);
+    assert.match(cw, /const bt = X\.buttonsOf\(m, days, today, c\.later\)/, 'the button comes from the same rule as the card');
+    for (const lg of ['en', 'de', 'es']) { const T = Wd.STR[lg]; assert.match(T.savedR, /\{d\}/); assert.ok(T.still.length <= 20, lg + ': a short undo'); assert.ok(T.hidden.length > 30); }
+    assert.equal(Wd.STR.en.still, 'Not ended yet'); assert.equal(Wd.STR.de.still, 'Noch nicht vorbei'); assert.equal(Wd.STR.es.still, 'Aún no ha terminado');
+    assert.equal(Wd.STR.en.savedR, 'Okay. Your period goes on: today is day {d}.');
+});
+
+test('Cycle, set-up on a small phone: the Save button stays in view; after saving the room starts at its top', () => {
+    const h = Wd.render(ctx({ m: { has: false }, days: {}, ui: { view: '', y: 2026, mo: 11, pick: '2026-12-18' } }));
+    assert.match(h, /<div class="cyw-savebar"><button type="button" class="cyw-b cyw-bp cyw-wideb" data-cyw="savepick">/);
+    assert.doesNotMatch(Wd.render(ctx({ m: { has: false }, days: {} })), /cyw-savebar/, 'no bar before a day is picked');
+    assert.match(R('cycle-room.css'), /#rdWard3 \.cyw-ask \.cyw-savebar\{position:sticky;bottom:8px/);
+    assert.match(R('cycle-widget.js'), /ui\.pick = ''; ui\.mo = -1; toTop = true; break;/);
+});
+
+test('Cycle: a recipe opened from "Good to eat today" has no text under 14 px, and only that page', () => {
+    const css = R('cycle-room.css'), cw = R('cycle-widget.js');
+    assert.match(cw, /mine\.classList\.add\('cyr-from'\)/);
+    const rule = (css.match(/\.r2-ov\.cyr-from :is\(([^)]*)\)\{([^}]*)\}/) || []);
+    assert.equal(rule[2], 'font-size:14px!important');
+    for (const c of ['.tiny', '.small', '.p2-fact', '.p2-lab', '.p2-hint', '.p2-pill', '.p2-fine']) assert.ok(rule[1].split(',').includes(c), c);
+    assert.equal(count(css.replace(/\/\*[\s\S]*?\*\//g, ''), /cyr-from/g), 3, 'the rule and its 320 px fit, scoped to the page that came from the Cycle room');
+});
+
+test('Cycle: after "Hide the Cycle page" or "Not for me", Today says where the page went and where it comes back', () => {
+    const cw = R('cycle-widget.js'), ms = R('my-stats.js');
+    assert.equal(Wd.STR.en.hidden, 'The Cycle page is hidden. You can turn it back on in Settings > My cycle.');
+    assert.match(Wd.STR.de.hidden, /Einstellungen > Mein Zyklus/); assert.match(Wd.STR.es.hidden, /Ajustes > Mi ciclo/);
+    assert.match(cw, /paint\(\); announce\(\); if \(v\) hiddenNote\(\); return true;/);
+    assert.match(cw, /function hiddenNote\(\)[\s\S]{0,200}M\.note\(t\)/);
+    assert.match(ms, /note: say,/); assert.match(ms, /ms-top-note/);
+    assert.doesNotMatch(cw.slice(cw.indexOf('function hiddenNote'), cw.indexOf('\n    }\n', cw.indexOf('function hiddenNote'))), /\bdays\b|c\.days|health|\.data\(/, 'only the sentence is passed on, nothing she saved');
+});
+
+test('Today: minutes are whole minutes really moved, as the Workout page counts them, and anyone can ask: moveToday(state) -> {min, goal}', () => {
+    assert.equal(C.wholeMin(0), 0); assert.equal(C.wholeMin(59), 0); assert.equal(C.wholeMin(60), 1); assert.equal(C.wholeMin(400), 6); assert.equal(C.wholeMin(419.9), 6); assert.equal(C.wholeMin(420), 7);
+    const ses = sec => ({ ts: at(0), day: key(NOW), moved: sec });
+    assert.deepEqual(C.moveToday({ sessions: [ses(400)] }, NOW), { min: 6, goal: 20 }, 'a workout of 6 min 40 s is 6, not 7');
+    assert.deepEqual(C.moveToday({ move: { sessions: [ses(90), ses(90)] } }, NOW), { min: 3, goal: 20 }, 'the seconds of the day are added up first');
+    assert.deepEqual(C.moveToday({ sessions: [ses(1500), { ts: at(1), day: key(at(1)), moved: 900 }] }, NOW), { min: 25, goal: 20 }, 'only today; more than the goal is shown as it is');
+    assert.deepEqual(C.moveToday(null, NOW), { min: 0, goal: 20 }); assert.equal(C.MOVE_MIN, 20);
+    /* the room uses the same number */
+    for (const sec of [0, 59, 61, 400, 419, 1199, 1200, 3000]) {
+        const v = C.dayView(C.collect({ move: { sessions: [ses(sec)] } }, NOW), NOW);
+        assert.equal(v.parts.moveMin, C.moveToday({ sessions: [ses(sec)] }, NOW).min, sec + ' s');
+        assert.equal(v.parts.moveMin, Math.floor(sec / 60));
+    }
+});
+
+test('Today: every number on the page is whole, and the five rows add up to exactly the number in the ring', () => {
+    let seen = 0;
+    for (let meals = 0; meals <= 4; meals++) for (const q of [40, 66, 90, 100]) for (let water = 0; water <= 7; water += 0.5) for (const moveMin of [0, 1, 6, 7, 13, 19, 20, 44]) for (const fast of [false, true]) {
+        const d = { meals, pcts: meals ? [q] : [], water, moveMin, fast, shop: fast }, w = C.wholePoints(d), b = C.breakdown(d);
+        let sum = 0;
+        for (const k of ['meals', 'water', 'move', 'fast', 'shop']) {
+            assert.ok(Number.isInteger(w[k].got), k + ' is whole'); assert.ok(w[k].got >= 0 && w[k].got <= w[k].of, k + ' within its part'); assert.equal(w[k].of, b[k].of);
+            assert.ok(Math.abs(w[k].got - b[k].got) < 1.01, k + ' is the nearest whole number or the next one');
+            sum += w[k].got;
+        }
+        assert.equal(sum, C.score(d), JSON.stringify(d)); seen++;
+    }
+    assert.ok(seen > 2000);
+    /* the tester's page: 2 glasses and 7 minutes was "5.3 of 15 points" under "5 of 100" */
+    const v = C.dayView(C.collect({ fast: { water: { [key(NOW)]: 2 } }, move: { sessions: [{ ts: at(0), day: key(NOW), moved: 400 }] } }, NOW), NOW);
+    assert.equal(v.score, 10); assert.deepEqual([v.whole.water.got, v.whole.move.got], [5, 5]);
+    assert.match(R('my-stats.js'), /wp = v\.whole \|\| v\.points, b = Object\.assign\(\{ meal: wp\.meals \}, wp\)/, 'the rows show the whole points');
+});
+
+test('Settings pages and the camera sheet: 48 px targets, 14 px text, teal glass that stays teal in the Dark look', () => {
+    const cm = R('community-me.css'), i = cm.lastIndexOf('/*', cm.indexOf('25 Dec 2026, a tester walked')), blk = cm.slice(i).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.ok(i > 0);
+    const rules = blk.replace(/@media[^{]*\{/g, '').split('}').map(x => x.trim()).filter(x => x.includes('{'));
+    assert.ok(rules.length >= 30);
+    for (const r of rules) for (const sel of r.split('{')[0].replace(/\((?:[^()]|\([^()]*\))*\)/g, '').split(',')) {
+        assert.ok(/^html:root:root:not body \.(atm-ov|cs-overlay|pd-ov)\.cme-sub\b/.test(sel.trim()), 'only while the page is a Settings page: ' + sel.trim().slice(0, 70));
+    }
+    assert.ok(rules.every(r => r.split('{')[0].split(/,(?![^(]*\))/).every(s => s.includes(':not([data-tb-keep])'))), 'true-black-core.js leaves these rules alone');
+    const TB = require('../true-black-core.js'); assert.equal(TB.skipSelector('html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark'), true);
+    for (const m of blk.match(/font-size:\s*[\d.]+px/g) || []) assert.ok(parseFloat(m.split(':')[1]) >= 14, m);
+    assert.match(blk, /\.atm-mark \{[^}]*min-height: 48px !important;[^}]*font-size: 14px !important/);
+    assert.match(blk, /\.atm-quick button \{ height: 48px !important/);
+    assert.match(blk, /\.atm-grp \{[^}]*linear-gradient\(160deg, rgba\(28,96,104,\.42\), rgba\(10,40,52,\.5\)\)[^}]*rgba\(94,234,212,\.38\)/);
+    assert.match(blk, /input\[type="checkbox"\] \{[^}]*width: 48px !important; height: 48px !important/);
+    assert.match(blk, /\.pd-sort button \{[^}]*min-height: 48px !important/);
+    /* the camera sheet's three modes */
+    const cam = R('cam-sheet.css');
+    assert.match(cam, /#cshWrap \.csh-modes button\{min-height:48px;min-width:48px;[^}]*font-size:14px/);
+    assert.match(cam, /#cshWrap \.csh-x\{width:48px;height:48px/); assert.match(cam, /#cshWrap \.csh-hint\{font-size:14px\}/);
+    assert.match(cam, /@media \(max-width:360px\)\{#cshWrap \.csh-modes/, 'still one row at 320 px');
 });

@@ -249,3 +249,54 @@ html:root body #sheetwrap .n1-sheet .btn.primary { background: #5eead4 !importan
 /* Privacy: the companion's name under its picture, on one line, not squeezed beside it */
 html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme { flex-direction: column; align-items: center; }
 html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme > div:last-child { width: auto; max-width: 100%; text-align: center; }
+
+/* 25 Dec 2026, a tester walked the pages the Settings rows open and still found old-look pieces at 390x844: black panels, 11 px
+   labels and 34 px targets on "Look, time of day & weather", a 22 px tick box on "Privacy & quiet hours", 40 px sort buttons on
+   "People". The rooms' rule holds on these pages too: teal glass panels, text of at least 14 px, every target at least 48 px.
+   Looks only, and only while the page is a Settings page (.cme-sub): no markup, no behaviour, nothing stored changes.
+   :not([data-tb-keep]) in every selector keeps these rules as written when the Dark look is on (true-black-core.js skipSelector
+   leaves such rules alone, as norm.css does for the room pages): the glass stays teal, it does not go grey or black. */
+/* Look: glass panels instead of black ones (also with the Dark look chosen), a 48 px switch row */
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-grp { padding: 14px !important; border-radius: 22px !important; background: linear-gradient(160deg, rgba(28,96,104,.42), rgba(10,40,52,.5)) !important; border: 1px solid rgba(94,234,212,.38) !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-quick { background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important; border-radius: 26px !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-quick button { height: 48px !important; min-height: 48px !important; border-radius: 24px !important; font-size: 16px !important; color: rgba(255,255,255,.74) !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-quick button span { font-size: 16px !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-speed { border-top-color: rgba(255,255,255,.14) !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-foot, html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-spdnote, html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-wx small { color: rgba(255,255,255,.74) !important; opacity: 1 !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-now { background: rgba(94,234,212,.2) !important; border-color: rgba(94,234,212,.5) !important; color: #fff !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-speedhd { font-size: 16px !important; }
+/* the five times of day: whole words at 14 px do not fit five in a row on a phone, so they are five 48 px buttons on two rows
+   (three and two; one row of five on an iPad). The one that is on is the accent. */
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-marks { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)) !important; gap: 8px !important; margin-top: 10px !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark { grid-column: span 2; min-height: 48px !important; padding: 4px 6px !important; border-radius: 16px !important; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important;
+    font-size: 14px !important; line-height: 1.2 !important; font-weight: 600 !important; text-align: center !important; color: rgba(255,255,255,.74) !important; hyphens: manual !important; -webkit-hyphens: manual !important; overflow-wrap: anywhere; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark:nth-child(n+4) { grid-column: span 3; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark.on { background: rgba(94,234,212,.26) !important; border-color: #5eead4 !important; color: #fff !important; font-weight: 700 !important; }
+html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark:focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+@media (min-width: 700px) { html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-marks { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark, html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark:nth-child(n+4) { grid-column: auto; } }
+/* Privacy & quiet hours: a tick box you can hit (48 px, the box drawn 28 px inside it), 48 px number fields, 52 px buttons, 14 px lines */
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet input[type="checkbox"] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 48px !important; height: 48px !important; margin: 0 -8px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; cursor: pointer; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet input[type="checkbox"]::before { content: ""; position: absolute; inset: 10px; box-sizing: border-box; border-radius: 9px; border: 2px solid rgba(255,255,255,.74); background: rgba(255,255,255,.08); }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet input[type="checkbox"]:checked::before { border-color: #5eead4; background: #5eead4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2306262b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 20px no-repeat; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet input[type="checkbox"]:focus-visible { outline: 2px solid #5eead4; outline-offset: -4px; border-radius: 12px; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet label { min-height: 56px !important; font-size: 16px !important; border-bottom-color: rgba(255,255,255,.14) !important; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet .cs-hours label { border-bottom: 0 !important; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet .cs-hours input { min-height: 48px !important; font-size: 16px !important; border-radius: 16px !important; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.2) !important; color: #fff !important; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet .cs-submit { min-height: 52px !important; border-radius: 26px !important; font-size: 16px !important; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet .cs-result, html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet .cp-note, html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet small { font-size: 14px !important; opacity: 1 !important; }
+html:root:root:not([data-tb-keep]) body .cs-overlay.cme-sub .cs-sheet p { color: rgba(255,255,255,.74); }
+/* People: the search field and the two sort buttons as glass, 48 px tall; the close button 48 px */
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-search { min-height: 52px !important; border-radius: 26px !important; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.2) !important; color: rgba(255,255,255,.74) !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-search .pd-q { min-height: 48px !important; font-size: 16px !important; color: #fff !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-sort { padding: 3px !important; border-radius: 28px !important; background: rgba(255,255,255,.08) !important; border: 1px solid rgba(255,255,255,.14) !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-sort button { height: auto !important; min-height: 48px !important; border-radius: 24px !important; font-size: 16px !important; font-weight: 600 !important; color: rgba(255,255,255,.74) !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-sort button[aria-pressed="true"] { background: rgba(94,234,212,.26) !important; box-shadow: inset 0 0 0 1.5px #5eead4 !important; color: #fff !important; font-weight: 700 !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub button.pd-x { width: 48px !important; height: 48px !important; min-height: 48px !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub .pd-msg { font-size: 16px !important; }
+html:root:root:not([data-tb-keep]) body .pd-ov.cme-sub { background: linear-gradient(180deg, #071722 0%, #0B2A3A 55%, #08202c 100%) !important; }
+/* the smallest phones and German: whole words ("Dunkel", "Morgennebel") instead of cut ones: two marks in a row, the last one wide */
+@media (max-width: 360px) {
+  html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-quick button, html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-grouped .atm-quick button span { font-size: 14px !important; padding-left: 2px !important; padding-right: 2px !important; overflow: visible !important; }
+  html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark, html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark:nth-child(n+4) { grid-column: span 3; }
+  html:root:root:not([data-tb-keep]) body .atm-ov.cme-sub .atm-mark:last-child { grid-column: span 6; }
+}

@@ -36,7 +36,9 @@ test('collect reads only what the app keeps: photographed plates, water cups, Mo
     const t = d.days[key(NOW)];
     assert.equal(t.meals, 2, 'a typed meal is not a photographed plate');
     assert.deepEqual(t.pcts, [90, 30], 'without the full rule: what lowi-ampel says for the label alone');
-    assert.equal(t.water, 4); assert.equal(t.moveMin, 21); assert.equal(t.fast, true); assert.equal(t.shop, false);
+    assert.equal(t.water, 4); /* 25 Dec 2026: 900 s + 330 s = 20 min 30 s is 20 full minutes, as the Workout page counts them (was 21, rounded; a tester saw
+       "Move 7 of 20 minutes" here and 6 on Workout) */
+    assert.equal(t.moveMin, 20); assert.equal(t.fast, true); assert.equal(t.shop, false);
     assert.equal(d.days[key(at(1))].fast, false, 'an 8 h fast under its 14 h goal is not kept');
     assert.equal(d.days[key(at(1))].shop, true); assert.equal(d.days[key(at(2))].shop, true);
     assert.equal(d.days[key(at(1))].pcts[0], 65);

@@ -115,3 +115,13 @@ html:not([data-tb-keep]) #cshWrap .csh-b.pri{background:linear-gradient(180deg,#
 html:not([data-tb-keep]) #cshWrap .csh-b.pri:disabled{box-shadow:none}
 html:not([data-tb-keep]) .csh-toast{background:linear-gradient(160deg,#17505a,#0b2a36);box-shadow:0 0 0 1px rgba(111,226,210,.3),0 0 16px rgba(45,212,191,.22)}
 /* ===== end LS-RD-GLASS ===== */
+/* 25 Dec 2026 (a tester in the Today room: "the camera sheet's UPLOAD / PHOTO / BARCODE labels are 12 px and 33 px high"). The
+   rooms' rule holds here too: the three mode buttons are 14 px and 48 px tall, the X is 48 px, the hint 14 px. Still one row at
+   320 px (the letters sit a little closer there). */
+#cshWrap .csh-modes{gap:4px;margin:6px 0 8px;max-width:100%}
+#cshWrap .csh-modes button{min-height:48px;min-width:48px;padding:8px 14px;font-size:14px;letter-spacing:.08em;border-radius:24px;white-space:nowrap}
+#cshWrap .csh-modes button:not([aria-selected="true"]){color:rgba(255,255,255,.74)}
+#cshWrap .csh-modes button:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+#cshWrap .csh-x{width:48px;height:48px;left:8px;top:6px}
+#cshWrap .csh-hint{font-size:14px}
+@media (max-width:360px){#cshWrap .csh-modes{gap:2px}#cshWrap .csh-modes button{padding:8px 9px;letter-spacing:.03em}}

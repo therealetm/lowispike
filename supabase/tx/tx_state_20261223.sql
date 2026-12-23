@@ -1,0 +1,5 @@
+-- read only: where the owner's queue stands (no titles, no text; the links of this list are in studio/inbox.json)
+select j.id::text = j.id::text as job, j.status, j.total, j.done, j.failed, j.updated_at, now() as now, (select count(*) from public.tx_jobs o where o.status in ('listing','working')) as open_jobs from public.tx_jobs j where j.kind = 'links' and j.total = 91 order by j.created_at desc limit 2;
+select i.pos, i.status, i.how, i.tries, i.vid, length(i.title) as title_len, left(i.error, 120) as error, i.updated_at from public.tx_items i join public.tx_jobs j on j.id = i.job where j.kind = 'links' and j.total = 91 and (i.status <> 'done' or i.updated_at > now() - interval '4 hours') and i.pos between 28 and 38 order by i.job, i.pos;
+select i.status, i.how, count(*), left(max(i.error), 100) as sample from public.tx_items i join public.tx_jobs j on j.id = i.job where j.kind = 'links' and j.total = 91 group by 1, 2;
+select busy_until, wait_until, wait_kind, now() as now from public.tx_cfg where id = 1;

@@ -14,9 +14,13 @@ test('Settings: deep teal page, glass cards radius 20, rows 56 / 16, accent head
   assert.match(css, /#cmePage#cmePage \.cme-sec>h3\{[^}]*color:var\(--nm-accent\)!important/);
 });
 
-test('Settings: switches and language chips in the accent, chips 32 / 16', () => {
+// changed 24 Dec 2026 (frame, the owner: "the settings buttons and all that weird buttons ... An 80-year-old person would know how to use
+// it"): the three languages are full 48 px buttons with their names written out (they were 32 px chips saying EN, DE, ES), and the
+// section names are sentence case 17 px (they were 13 px capitals).
+test('Settings: switches in the accent, the languages on 48 / 24 buttons, section names in sentence case', () => {
   assert.match(css, /\.cme-swrow\[aria-checked="true"\] \.cme-sw\{background:var\(--nm-accent\)!important\}/);
-  assert.match(css, /\.cme-langs button\{height:var\(--nm-chip-h\)!important;[^}]*border-radius:var\(--nm-chip-r\)!important/);
+  assert.match(css, /\.cme-langs button\{height:48px!important;[^}]*border-radius:24px!important/);
+  assert.match(css, /#cmePage#cmePage \.cme-sec>h3\{[^}]*font:700 17px\/22px[^}]*text-transform:none\}/);
 });
 
 test('the pages Settings opens: same teal (also in true black), norm action button', () => {

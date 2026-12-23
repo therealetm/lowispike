@@ -32,9 +32,13 @@ test('friends\' companions stay at night', () => {
 test('iPhone Home Screen app: a page short by about the status bar is repaired, nothing else is', () => {
   const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
   assert.match(kb, /function shortPage\(o\)/);
-  assert.match(kb, /st = W\.navigator\.standalone === true;/, 'iOS only');
-  assert.match(kb, /if \(!ed\) \{ heal\(\);/, 'never while typing');
-  assert.match(kb, /now - healAt < 3000 \|\| heals > 20/, 'rate limited');
+  /* 24 Dec 2026 (test changed, why: the band was still on the owner's phone after all three script repairs): the cure is the measured
+     CSS rule, in the installed app only, and no script repair is left */
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), stu = fs.readFileSync(path.join(__dirname, '..', 'studio', 'st.css'), 'utf8');
+  assert.match(page, /body\{overflow:hidden\}\n\/\* 24 Dec 2026, iOS Home Screen app: the page reaches the bottom\.[\s\S]{0,600}@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{html,body\{height:100vh\}\}/);
+  assert.match(stu, /@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{html,body\{min-height:100vh\}\}/);
+  assert.ok(!/function heal\(|kb-tall|device-height/.test(kb), 'no script repair');
+  assert.strictEqual((page.match(/html,body\{height:100vh\}/g) || []).length, 1, 'only inside the installed-app rule');
   const sp = eval('(' + kb.slice(kb.indexOf('function shortPage(o)'), kb.indexOf('\n    }\n', kb.indexOf('function shortPage(o)')) + 6) + ')');
   assert.equal(sp({ standalone: true, editing: false, ih: 873, iw: 430, sh: 932 }), true, '59 pt short');
   assert.equal(sp({ standalone: true, editing: false, ih: 932, iw: 430, sh: 932 }), false, 'full screen');
@@ -58,10 +62,4 @@ test('21 Dec evening: no bedtime pop-up by itself in the redesign; a fresh launc
   assert.match(html, /if \(coldOn \|\| coldTouched \|\| !validBuild\(b\) \|\| updating \|\| performance\.now\(\) > COLD_MAX\) return;/);
   assert.match(html, /coldLoad\(v\.build\); clearUpd\(\); quietLoad\(v\.build\);/);
   assert.match(html, /if \(coldTouched \|\| updating \|\| document\.visibilityState !== "visible" \|\| navigator\.onLine === false \|\| quietBusy\(\)\) return;/, 'never under the fingers');
-  const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
-  assert.match(kb, /b\.style\.display = 'none'; void b\.offsetHeight; b\.style\.display = was;/);
-  /* 23 Dec 2026, third try: the root is made taller by the missing part first, the older repairs only run if that did not help */
-  assert.ok(kb.indexOf("H.style.setProperty('min-height', 'calc(100% + ' + (sh - ih) + 'px)')") > kb.indexOf('if (!shortPage({') && kb.indexOf("H.classList.add('kb-tall')") < kb.indexOf("b.style.display = 'none'"));
-  assert.match(kb, /if \(D\.body\.style\.height !== px\) D\.body\.style\.height = px; if \(W\.scrollY \|\| W\.pageYOffset\) W\.scrollTo\(0, 0\);/);
-  assert.match(kb, /keep\.forEach\(k => \{ try \{ k\[0\]\.scrollTop = k\[1\];/, 'scroll places are put back');
 });

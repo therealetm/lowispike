@@ -101,40 +101,13 @@
         const cls = open || (framed && outer.open); if (H.classList.contains('kb-open') !== cls) H.classList.toggle('kb-open', cls);
         frame(open && a && a.ownerDocument !== D);
         if (open && ed && a.ownerDocument === D) reveal(a); else S.revealed = null;
-        if (!ed) { heal(); if (H.classList.contains('kb-tall')) { const px = (W.innerHeight || ih) + 'px'; if (D.body.style.height !== px) D.body.style.height = px; if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } }   /* only the root is taller: the app itself keeps the height you see, and nothing stays scrolled */
         tellFrames();
     }
-    /* the repair for shortPage(): back to the top, then the viewport is set again so WebKit measures the screen anew; at most every 3 s */
-    let healAt = 0, heals = 0;
-    function heal() {
-        let st = false; try { st = W.navigator.standalone === true; } catch (e) { }   /* iOS only: Android's screen counts its own bars */
-        const sc = W.screen || {}, iw = W.innerWidth || 0, ih = W.innerHeight || 0;
-        const sh = iw <= ih ? Math.max(sc.height || 0, sc.width || 0) : Math.min(sc.height || 0, sc.width || 0);
-        if (!shortPage({ standalone: st, editing: isEditable(deepActive()), ih, iw, sh })) return;
-        const now = Date.now(); if (now - healAt < 3000 || heals > 20) return; healAt = now; heals++;
-        /* 23 Dec 2026, third try (the band was still there at 17:03): the first two asked WebKit to measure again. What is reported for
-           Home Screen apps with a see-through status bar is that WebKit gives the page the screen MINUS the status bar until the page
-           itself is at least that much taller. So the root is made taller by the missing part and stays so (html overflow is hidden,
-           nothing scrolls); only if the page is still short 3 seconds later do the older two run. */
-        if (!H.classList.contains('kb-tall')) {
-            H.classList.add('kb-tall'); H.style.setProperty('min-height', 'calc(100% + ' + (sh - ih) + 'px)');
-            setTimeout(soon, 400); setTimeout(soon, 3200); return;
-        }
-        try { if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } catch (e) { }
-        /* 21 Dec 2026, second try (the band was still there on the owner's phone): what is reported to work for this WebKit state is
-           taking a full-height box out of the layout and putting it back in the same task, so the page is measured again. Nothing is
-           drawn in between; the scroll places a hidden box loses are put back. */
-        try {
-            const b = D.body, keep = [];
-            D.querySelectorAll('*').forEach(e => { if (e.scrollTop || e.scrollLeft) keep.push([e, e.scrollTop, e.scrollLeft]); });
-            const was = b.style.display; b.style.display = 'none'; void b.offsetHeight; b.style.display = was; void b.offsetHeight;
-            keep.forEach(k => { try { k[0].scrollTop = k[1]; k[0].scrollLeft = k[2]; } catch (e) { } });
-        } catch (e) { }
-        const m = D.querySelector('meta[name="viewport"]'); if (!m) return;
-        const c = m.getAttribute('content') || '';
-        m.setAttribute('content', c + ', height=device-height');
-        (W.requestAnimationFrame || setTimeout)(() => { m.setAttribute('content', c); setTimeout(soon, 120); });
-    }
+    /* 24 Dec 2026: the three repairs that stood here (scroll and set the viewport tag again; take the body out and in; a taller root
+       only when the page measured short) are gone: the band was still on the owner's phone after each. The measured cure is a CSS rule,
+       not script: in the installed app the root is sized with 100vh (index.html and studio/index.html, "iOS Home Screen app: the
+       page reaches the bottom"); iOS then grows the app to the whole screen within a second and fires `resize`, which measure()
+       already listens to. shortPage() stays as the description of the state (tests). */
     function soon() { if (!S.raf) S.raf = (W.requestAnimationFrame || setTimeout)(measure); }
 
     /* ---------- the Studio frame becomes the part you see while you type in it ---------- */

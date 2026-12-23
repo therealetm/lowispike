@@ -5,6 +5,11 @@
    the Swipe file grid, Video words, AI use, AI pictures and the members page readable in the same black and gold. */
 #st.ld-shell{position:relative;inset:auto;z-index:auto;min-height:100dvh;display:block;padding:0 0 calc(190px + env(safe-area-inset-bottom,0px))}
 html,body{margin:0;background:#000;color:#f5f5f7;-webkit-text-size-adjust:100%}
+/* 24 Dec 2026, iOS Home Screen app: the page reaches the bottom. With a see-through status bar iOS starts the installed app one status
+   bar short and leaves a band in the root's colour at the bottom; a root sized with 100% (or 100dvh) keeps it short, a root sized with
+   100vh makes iOS grow the app to the whole screen within a second (measured on an iPhone, github.com/LivingSparks10/ios-pwa-status-bar-gap).
+   Installed app only: in a browser tab 100vh can be taller than what you see. */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh}}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
 *{-webkit-tap-highlight-color:transparent}
 html[data-black] [data-ld-door=studio]{--ld-bg:#000;--ld-glass-flat:rgba(200,200,200,.10);--ld-rim:rgba(211,211,211,.30);--ld-glass-fill:radial-gradient(130% 95% at 20% -8%,rgba(255,255,255,.16),rgba(255,255,255,0) 50%),linear-gradient(160deg,rgba(172,172,172,.24),rgba(126,126,126,.16));--ld-glass-sh:inset 0 1px 0 rgba(255,255,255,.26),inset 0 0 22px rgba(200,200,200,.08),0 12px 32px -14px rgba(0,0,0,.55);--ld-rim-strong:rgba(232,191,94,.55);--ld-frost:radial-gradient(120% 50% at 50% -12%,rgba(232,191,94,.14),transparent 70%),linear-gradient(180deg,#080808,#000)}

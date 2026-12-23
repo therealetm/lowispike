@@ -1,2 +1,2 @@
-supabase/tx/santa_owner_claim_20261222.sql
-supabase/tx/santa_owner_claim_check_20261222.sql
+supabase/tx/santa_unlock_20261222.sql
+supabase/tx/santa_unlock_check_20261222.sql

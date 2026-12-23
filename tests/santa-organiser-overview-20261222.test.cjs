@@ -50,3 +50,11 @@ test('a signed-in owner who is not the organiser on this phone asks the server o
   assert.match(c, /revoke all on public\.santa_owner_claims from anon, authenticated;/);
   assert.ok(!/values \('[0-9a-f]{20}'\)/.test(c), 'the link code itself is not written down, only its md5');
 });
+
+test('the private organiser link: the secret is checked on the server, kept nowhere in the repo, and leaves the address bar', () => {
+  assert.match(sj, /if \(Q\.get\('k'\) && !load\.unlocked\) \{ load\.unlocked = true; try \{ if \(!adminKey\(\)\) remember\(await rpc\('santa_unlock', \{ p_token: T, p_key: Q\.get\('k'\) \}\)\); \}/);
+  assert.match(sj, /u\.searchParams\.delete\('k'\); history\.replaceState\(null, '', u\.pathname \+ u\.search\);/);
+  const u = read('supabase/tx/santa_unlock_20261222.sql');
+  assert.match(u, /c\.key_md5 is not null and c\.key_md5 = md5\(p_key\)/); assert.match(u, /length\(p_key\) < 24 then raise exception 'santa: not admin'/);
+  assert.match(u, /c\.token_md5 = md5\(e\.token\)/, 'a key opens only its own event');
+});

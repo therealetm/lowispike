@@ -182,6 +182,10 @@
   async function load(pid) {
     const last = pid || LS.get('santa.last.' + T, null), k = last ? keys()[last] : null, pn = last ? pins()[last] : null;
     /* 22 Dec 2026: signed in to the app and not the organiser on this phone yet? Ask once for the events that are yours (santa_mine) */
+    /* 23 Dec 2026: the organiser's private link (?k=secret): the server gives the organiser key for this event, this phone keeps it,
+       and the secret leaves the address bar */
+    if (Q.get('k') && !load.unlocked) { load.unlocked = true; try { if (!adminKey()) remember(await rpc('santa_unlock', { p_token: T, p_key: Q.get('k') })); } catch (e) { }
+      try { const u = new URL(location.href); u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search); } catch (e) { } }
     if (!adminKey() && !load.asked && authToken()) { load.asked = true; try { ((await rpc('santa_mine', {})) || []).forEach(remember); } catch (e) { } }
     try { ST = await rpc('santa_state', { p_token: T, p_person: last, p_key: k || null, p_admin: adminKey(), p_pin: pn || null }); if (pn && (ST.pin_bad || ST.pin_locked)) setPin(last, null); ST._t0 = Date.now(); ST._off = new Date(ST.now).getTime() - Date.now(); }
     catch (e) { app.innerHTML = head() + '<p class="err">' + esc(e.santa === 'no event' ? t('noEv') : t('err')) + '</p><button type="button" class="btn" data-a="reload">↻</button>'; return; }

@@ -66,7 +66,9 @@ test('the kitchen: every sheet is a page, and Escape / the phone\'s Back step ba
   assert.match(kj, /const hb = ov\.querySelector\('\.kg-hud \.kg-x'\); if \(hb\) \{ hb\.click\(\); return; \}/);
   assert.match(kj, /if \(top && !ov\.contains\(top\) && top !== ov\) return;/, 'a layer over the kitchen closes on its own first');
   assert.match(kj, /if \(ov\) ov\.setAttribute\('data-back-step', String\(\+\+backN\)\);/, 'back-swipe.js sees that the back did something');
-  assert.match(kj, /class="kg-x" data-kg="close" aria-label="' \+ esc\(t\('back'\)\) \+ '">‹<\/button>/);
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the same one Back, drawn as a line icon (IC.back)
+  // instead of the ‹ character
+  assert.match(kj, /class="kg-x" data-kg="close" aria-label="' \+ esc\(t\('back'\)\) \+ '">' \+ IC\.back \+ '<\/button>/);
 });
 
 test('"Your clip" (jelly-film.js) is a page with Back top left; its own Escape closes it (its keys never reach the document)', () => {

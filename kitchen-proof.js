@@ -24,19 +24,23 @@
     const C = W.LowiKitchenProofCore; if (!C) return;
     const li = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
     const S = {
-        cardT: ['Show me this week’s shopping', 'Zeig mir deinen Einkauf der Woche', 'Enséñame la compra de esta semana'],
-        cardP: ['One picture of your groceries or your receipt. Let’s make your kitchen a safe place.', 'Ein Foto von deinem Einkauf oder Kassenbon. Machen wir deine Küche zu einem sicheren Ort.', 'Una foto de tu compra o del ticket. Hagamos de tu cocina un lugar seguro.'],
-        now: ['Show it now', 'Jetzt zeigen', 'Enseñar ahora'], later: ['Not today', 'Heute nicht', 'Hoy no'],
+        /* 24 Dec 2026, the rooms redesign (Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the card says
+           what it is (one photo a week), what you get (the food lands in your kitchen) and its two buttons say what they do */
+        cardT: ['Your weekly shopping photo', 'Dein Einkaufsfoto der Woche', 'Tu foto de la compra de la semana'],
+        cardP: ['One photo of what you bought this week, and I put the food in your kitchen. That keeps it a safe place.', 'Ein Foto von deinem Einkauf dieser Woche, und ich räume das Essen in deine Küche. Das macht sie zu einem sicheren Ort.', 'Una foto de lo que compraste esta semana y guardo la comida en tu cocina. Así sigue siendo un lugar seguro.'],
+        now: ['Take the photo', 'Foto machen', 'Hacer la foto'], later: ['Not today', 'Heute nicht', 'Hoy no'],
+        rowCheck: ['Weekly shopping photo', 'Einkaufsfoto der Woche', 'Foto de la compra semanal'], rowNow: ['Take it now', 'Jetzt machen', 'Hacerla ahora'], rowDone: ['Done for this week', 'Für diese Woche erledigt', 'Hecha esta semana'],
+        essRow: ['Foods to keep at home', 'Das sollte immer da sein', 'Lo que conviene tener en casa'], essVal: ['{a} of {b} are there', '{a} von {b} sind da', 'hay {a} de {b}'],
         laterSaid: ['Okay. I’ll ask again tomorrow.', 'Okay. Ich frag morgen wieder.', 'Vale. Mañana te pregunto otra vez.'],
-        ess: ['Weekly essentials', 'Wochen-Basics', 'Básicos de la semana'], essShort: ['Essentials', 'Basics', 'Básicos'],
-        essAria: ['Weekly essentials: {a} of {b} at home', 'Wochen-Basics: {a} von {b} zu Hause', 'Básicos de la semana: {a} de {b} en casa'],
+        ess: ['Foods to keep at home', 'Das sollte immer da sein', 'Lo que conviene tener en casa'], essShort: ['Keep at home', 'Immer da', 'Tener en casa'],
+        essAria: ['Foods to keep at home: {a} of {b} are there', 'Das sollte immer da sein: {a} von {b} sind da', 'Lo que conviene tener en casa: hay {a} de {b}'],
         checkAria: ['This week’s kitchen check', 'Küchen-Check dieser Woche', 'Revisión de cocina de esta semana'],
         streakAria: ['{n} weeks checked in a row', '{n} Wochen in Folge gecheckt', '{n} semanas seguidas revisadas'], streakAria1: ['1 week checked', '1 Woche gecheckt', '1 semana revisada'],
         back: ['Back', 'Zurück', 'Atrás'], done: ['Done', 'Fertig', 'Listo'],
         /* the check */
-        chT: ['This week’s shopping', 'Dein Einkauf der Woche', 'La compra de esta semana'],
+        chT: ['Weekly shopping photo', 'Einkaufsfoto der Woche', 'Foto de la compra semanal'],
         chP: ['Show me what you bought this week. I read the date of the picture, so it has to be from the last 7 days.', 'Zeig mir, was du diese Woche gekauft hast. Ich lese das Datum vom Foto, es muss also aus den letzten 7 Tagen sein.', 'Enséñame lo que compraste esta semana. Leo la fecha de la foto, así que tiene que ser de los últimos 7 días.'],
-        whatQ: ['What are you showing?', 'Was zeigst du?', '¿Qué enseñas?'], groc: ['Groceries', 'Einkauf', 'La compra'], rec: ['Receipt', 'Kassenbon', 'El ticket'],
+        whatQ: ['What are you showing?', 'Was zeigst du?', '¿Qué enseñas?'], groc: ['The food', 'Das Essen', 'La comida'], rec: ['The receipt', 'Den Kassenbon', 'El ticket'],
         take: ['Take a picture now', 'Jetzt ein Foto machen', 'Hacer una foto ahora'], pick: ['Choose a picture', 'Foto auswählen', 'Elegir una foto'], pickS: ['From the last 7 days', 'Aus den letzten 7 Tagen', 'De los últimos 7 días'],
         old: ['That picture is older than this week ({d}). Take a new one of this week’s shopping and we’re good.', 'Das Foto ist älter als diese Woche ({d}). Mach ein neues von deinem Einkauf dieser Woche, dann passt es.', 'Esa foto es de antes de esta semana ({d}). Haz una nueva de la compra de esta semana y listo.'],
         nodate: ['I can’t see when that picture was taken. Take one now with the camera, that always counts.', 'Ich sehe nicht, wann das Foto gemacht wurde. Mach jetzt eins mit der Kamera, das zählt immer.', 'No veo cuándo se hizo esa foto. Haz una ahora con la cámara, eso siempre cuenta.'],
@@ -58,13 +62,14 @@
         dnT: ['This week is checked', 'Diese Woche ist gecheckt', 'Esta semana está revisada'],
         dnP: ['{n} foods went into your kitchen. Put them on their shelf.', '{n} Sachen sind in deiner Küche gelandet. Räum sie in ihr Fach.', '{n} alimentos han llegado a tu cocina. Ponlos en su estante.'], dnP1: ['1 food went into your kitchen. Put it on its shelf.', '1 Sache ist in deiner Küche gelandet. Räum sie in ihr Fach.', '1 alimento ha llegado a tu cocina. Ponlo en su estante.'], dnP0: ['Thank you for showing me.', 'Danke fürs Zeigen.', 'Gracias por enseñármelo.'],
         dnNext: ['I’ll ask again on {d}.', 'Ich frag wieder am {d}.', 'Te pregunto otra vez el {d}.'],
-        dnEss: ['See your weekly essentials', 'Deine Wochen-Basics ansehen', 'Ver tus básicos de la semana'],
+        dnEss: ['See the foods to keep at home', 'Ansehen, was immer da sein sollte', 'Ver lo que conviene tener en casa'],
         /* essentials */
-        esT: ['Your weekly essentials', 'Deine Wochen-Basics', 'Tus básicos de la semana'],
+        esT: ['Foods to keep at home', 'Das sollte immer da sein', 'Lo que conviene tener en casa'],
         esP: ['With these at home there is always a good meal in your kitchen.', 'Mit diesen Sachen zu Hause gibt es in deiner Küche immer etwas Gutes zu essen.', 'Con esto en casa siempre hay una buena comida en tu cocina.'],
         esHave: ['{a} of {b} at home', '{a} von {b} zu Hause', '{a} de {b} en casa'],
         home: ['At home', 'Zu Hause', 'En casa'], miss: ['Missing', 'Fehlt', 'Falta'], onList: ['On your list', 'Auf deiner Liste', 'En tu lista'],
         addAll: ['Put the {n} missing on my shopping list', 'Die {n} fehlenden auf meine Einkaufsliste', 'Poner los {n} que faltan en mi lista'], addOne: ['Put the missing one on my shopping list', 'Das fehlende auf meine Einkaufsliste', 'Poner el que falta en mi lista'],
+        okWord: ['Got it', 'Alles klar', 'Entendido'],
         added: ['{n} on your shopping list', '{n} auf deiner Einkaufsliste', '{n} en tu lista de la compra'],
         allThere: ['Everything is there. Your kitchen is a safe place.', 'Alles da. Deine Küche ist ein sicherer Ort.', 'Está todo. Tu cocina es un lugar seguro.'],
         allListed: ['What is missing is on your shopping list.', 'Was fehlt, steht auf deiner Einkaufsliste.', 'Lo que falta está en tu lista de la compra.'],
@@ -81,6 +86,7 @@
     const now = () => { try { const n = W.__lowiProofNow; if (typeof n === 'function') return +n() || Date.now(); if (+n > 0) return +n; } catch (e) { } return Date.now(); };
     const K = () => W.LowiKitchen || null;
     const ov = () => D.getElementById('kgOv');
+    const ic = n => { try { const k = K(); return (k && k.icon && k.icon(n)) || ''; } catch (e) { return ''; } };
 
     /* ---------- state ---------- */
     function load() { let r = null; try { r = localStorage.getItem(C.KEY); } catch (e) { } return C.parse(r); }
@@ -105,15 +111,24 @@
     const dateTxt = ts => { try { return new Date(ts).toLocaleDateString(LOC(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } };
 
     /* ---------- in the Kitchen: the card (check open) or the slim row ---------- */
-    function streakHTML(n) { return n > 0 ? '<span class="kp-streak" role="img" aria-label="' + esc(n === 1 ? t('streakAria1') : t('streakAria', { n })) + '"><span aria-hidden="true">🏅</span><b aria-hidden="true">' + n + '</b></span>' : ''; }
-    function essBtn(c, short) { return '<button type="button" class="kp-ess" data-kp="ess" aria-label="' + esc(t('essAria', { a: c.have, b: c.all })) + '"><span aria-hidden="true">🧺</span><b>' + (short ? esc(t('essShort')) : '<span class="kp-wide">' + esc(t('ess')) + '</span><span class="kp-narrow">' + esc(t('essShort')) + '</span>') + '</b><i aria-hidden="true">' + c.have + '/' + c.all + '</i><em aria-hidden="true">›</em></button>'; }
+    /* 24 Dec 2026, the rooms redesign: the open check is one card in words (what it is, what you get, two worded buttons); everything
+       else is a row in the Kitchen's own list of rows (rowsHTML): the foods to keep at home with "10 of 15 are there", and the weekly
+       photo with what is true now (take it now / done, and the weeks in a row in words). No emoji, no bare "12/15", no medal number. */
+    const streakTxt = n => n === 1 ? t('esStreak1') : t('esStreak', { n });
+    function streakHTML(n) { return n > 0 ? '<span class="kp-streak">' + ic('medal') + '<span>' + esc(streakTxt(n)) + '</span></span>' : ''; }
+    function essBtn(c) { return '<button type="button" class="kp-ess kg-rowb" data-kp="ess" aria-label="' + esc(t('essAria', { a: c.have, b: c.all })) + '">' + ic('home') + '<span class="kg-pt">' + esc(t('essRow')) + '</span><small>' + esc(t('essVal', { a: c.have, b: c.all })) + '</small>' + ic('go') + '</button>'; }
     function cardHTML() {
+        const st = status(), n = weeks();
+        if (st !== 'open') return '';
+        return '<section class="kp-card" data-kp-card="open" aria-label="' + esc(t('checkAria')) + '"><div class="kp-ch"><b class="kp-ct">' + esc(t('cardT')) + '</b></div><p class="kp-cp">' + esc(t('cardP')) + '</p>' + streakHTML(n) +
+            '<div class="kp-crow"><button type="button" class="kg-btn kp-now" data-kp="check">' + ic('cam') + esc(t('now')) + '</button><button type="button" class="kg-btn kp-later" data-kp="later">' + esc(t('later')) + '</button></div></section>';
+    }
+    function rowsHTML() {
         const st = status(), c = C.counts(rows()), n = weeks();
-        if (st === 'open') {
-            return '<section class="kp-card" data-kp-card="open" aria-label="' + esc(t('checkAria')) + '"><div class="kp-ch"><b class="kp-ct">' + esc(t('cardT')) + '</b>' + streakHTML(n) + '</div><p class="kp-cp">' + esc(t('cardP')) + '</p>' +
-                '<div class="kp-crow"><button type="button" class="kg-btn kg-pri kp-now" data-kp="check"><span aria-hidden="true">📷</span> ' + esc(t('now')) + '</button><button type="button" class="kg-btn kp-later" data-kp="later">' + esc(t('later')) + '</button></div>' + essBtn(c) + '</section>';
-        }
-        return '<div class="kp-strip" data-kp-card="' + st + '">' + essBtn(c, st === 'later' || n > 0) + (st === 'later' ? '<button type="button" class="kp-cam" data-kp="check" aria-label="' + esc(t('checkAria')) + '">📷</button>' : streakHTML(n)) + '</div>';
+        let h = '<div class="kp-strip" data-kp-card="' + st + '">' + essBtn(c);
+        if (st === 'later') h += '<button type="button" class="kp-cam kg-rowb" data-kp="check" aria-label="' + esc(t('checkAria')) + '">' + ic('cam') + '<span class="kg-pt">' + esc(t('rowCheck')) + '</span><small>' + esc(t('rowNow')) + '</small>' + ic('go') + '</button>';
+        else if (st === 'done') h += '<div class="kp-done-row kg-rowb">' + ic('check') + '<span class="kg-pt">' + esc(t('rowCheck')) + '</span><small>' + esc(t('rowDone')) + (n > 0 ? ' · ' + esc(streakTxt(n)) : '') + '</small></div>';
+        return h + '</div>';
     }
     /* after the kitchen painted: mark the open card, so the kitchen gives it room */
     /* after the kitchen painted: tell it how much room the card or the row takes (the widget room gives the kitchen a fixed height) */
@@ -131,25 +146,25 @@
 
     /* ---------- the sheets (inside the kitchen's own sheet) ---------- */
     let what = 'groceries', msg = '', sel = {}, doneN = -1, cam = { stream: null, state: '' };
-    const head = (title, back) => '<div class="kg-sh-h"><button type="button" class="kg-close kg-bk2" data-kp="' + (back || 'shut') + '" aria-label="' + esc(t('back')) + '">‹</button><b>' + esc(title) + '</b></div>';
+    const head = (title, back) => '<div class="kg-sh-h"><button type="button" class="kg-close kg-bk2" data-kp="' + (back || 'shut') + '" aria-label="' + esc(t('back')) + '">' + ic('back') + '</button><b>' + esc(title) + '</b></div>';
     function essRow(r) {
         const stt = r.have ? 'home' : r.listed ? 'onList' : 'miss';
-        return '<li class="kp-it kp-' + stt + '"><span class="kp-art" aria-hidden="true">' + artOf(r.k) + '</span><span class="kp-nm">' + esc(catName(r.k)) + '</span><span class="kp-st">' + (r.have ? '<i aria-hidden="true">✓</i> ' : '') + esc(t(stt)) + '</span></li>';
+        return '<li class="kp-it kp-' + stt + '"><span class="kp-art" aria-hidden="true">' + artOf(r.k) + '</span><span class="kp-nm">' + esc(catName(r.k)) + '</span><span class="kp-st">' + (r.have ? ic('check') : '') + esc(t(stt)) + '</span></li>';
     }
     function sheetHTML(kind) {
         if (kind === 'kpcheck') {
             return head(t('chT')) + '<p class="kg-hint">' + esc(t('chP')) + '</p>' +
                 '<p class="kg-sub" id="kpWhatQ">' + esc(t('whatQ')) + '</p><div class="kp-what" role="radiogroup" aria-labelledby="kpWhatQ">' +
-                [['groceries', '🛒', 'groc'], ['receipt', '🧾', 'rec']].map(x => '<button type="button" role="radio" aria-checked="' + (what === x[0]) + '" class="kg-chip' + (what === x[0] ? ' on' : '') + '" data-kp="what" data-v="' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span> ' + esc(t(x[2])) + '</button>').join('') + '</div>' +
+                [['groceries', 'basket', 'groc'], ['receipt', 'receipt', 'rec']].map(x => '<button type="button" role="radio" aria-checked="' + (what === x[0]) + '" class="kg-chip' + (what === x[0] ? ' on' : '') + '" data-kp="what" data-v="' + x[0] + '">' + ic(x[1]) + esc(t(x[2])) + '</button>').join('') + '</div>' +
                 '<p class="kp-msg" role="status">' + esc(msg) + '</p>' +
-                '<button type="button" class="kg-big kg-pri" data-kp="cam"><span aria-hidden="true">📷</span><span>' + esc(t('take')) + '</span></button>' +
-                '<label class="kg-big kp-pick"><input type="file" accept="image/*" hidden data-kp-file="library"><span aria-hidden="true">🖼️</span><span>' + esc(t('pick')) + '<small>' + esc(t('pickS')) + '</small></span></label>';
+                '<button type="button" class="kg-big kg-pri" data-kp="cam">' + ic('cam') + '<span>' + esc(t('take')) + '</span></button>' +
+                '<label class="kg-big kp-pick"><input type="file" accept="image/*" hidden data-kp-file="library">' + ic('photo') + '<span>' + esc(t('pick')) + '<small>' + esc(t('pickS')) + '</small></span></label>';
         }
         if (kind === 'kpcam') {
             return head(t('camT'), 'tocheck') + '<p class="kg-hint">' + esc(t(what === 'receipt' ? 'camR' : 'camG')) + '</p>' +
                 '<div class="kp-view"><video class="kp-video" playsinline muted autoplay></video><p class="kp-camst" role="status">' + esc(t('camWait')) + '</p></div>' +
                 '<button type="button" class="kp-shut" data-kp="shoot" aria-label="' + esc(t('shutter')) + '" disabled><i aria-hidden="true"></i></button>' +
-                '<label class="kg-big kg-pri kp-camfile" hidden><input type="file" accept="image/*" capture="environment" hidden data-kp-file="camera"><span aria-hidden="true">📷</span><span>' + esc(t('camOpen')) + '</span></label>';
+                '<label class="kg-big kg-pri kp-camfile" hidden><input type="file" accept="image/*" capture="environment" hidden data-kp-file="camera">' + ic('cam') + '<span>' + esc(t('camOpen')) + '</span></label>';
         }
         if (kind === 'kptick') {
             const rs = rows().filter(r => !r.have);
@@ -160,17 +175,17 @@
         }
         if (kind === 'kpdone') {
             const n = weeks(), s = load();
-            return head(t('dnT')) + '<div class="kp-done"><div class="kp-medal" role="img" aria-label="' + esc(n === 1 ? t('esStreak1') : t('esStreak', { n })) + '"><span aria-hidden="true">🏅</span><b aria-hidden="true">' + n + '</b></div>' +
+            return head(t('dnT')) + '<div class="kp-done"><div class="kp-medal" aria-hidden="true">' + ic('check') + '</div>' +
                 '<p class="kp-dl">' + esc(n === 1 ? t('esStreak1') : t('esStreak', { n })) + '</p><p class="kg-hint">' + esc(doneN > 1 ? t('dnP', { n: doneN }) : doneN === 1 ? t('dnP1') : t('dnP0')) + ' ' + esc(t('dnNext', { d: dayName(C.nextAt(s, now())) })) + '</p></div>' +
                 '<button type="button" class="kg-btn kg-pri kg-wide" data-kp="ess">' + esc(t('dnEss')) + '</button><button type="button" class="kg-btn kg-wide" data-kp="shut">' + esc(t('done')) + '</button>';
         }
         if (kind === 'kpess') {
             const rs = rows(), c = C.counts(rs), buy = C.toBuy(rs), st = status(), n = weeks();
-            let h = head(t('esT')) + '<p class="kg-hint">' + esc(t('esP')) + '</p><p class="kp-sum"><b>' + esc(t('esHave', { a: c.have, b: c.all })) + '</b>' + (n > 0 ? '<span>🏅 ' + esc(n === 1 ? t('esStreak1') : t('esStreak', { n })) + '</span>' : '') + '</p>';
-            h += buy.length ? '<button type="button" class="kg-btn kg-pri kg-wide kp-add" data-kp="addall">📝 ' + esc(buy.length === 1 ? t('addOne') : t('addAll', { n: buy.length })) + '</button>'
+            let h = head(t('esT')) + '<p class="kg-hint">' + esc(t('esP')) + '</p><p class="kp-sum"><b>' + esc(t('esHave', { a: c.have, b: c.all })) + '</b>' + (n > 0 ? '<span>' + esc(n === 1 ? t('esStreak1') : t('esStreak', { n })) + '</span>' : '') + '</p>';
+            h += buy.length ? '<button type="button" class="kg-btn kg-pri kg-wide kp-add" data-kp="addall">' + ic('list') + esc(buy.length === 1 ? t('addOne') : t('addAll', { n: buy.length })) + '</button>'
                 : '<p class="kp-ok" role="status">' + esc(c.missing ? t('allListed') : t('allThere')) + '</p>';
             for (const g of C.GROUPS) { const gr = rs.filter(r => r.g === g); if (gr.length) h += '<p class="kg-sub">' + esc(t('g_' + g)) + '</p><ul class="kp-list">' + gr.map(essRow).join('') + '</ul>'; }
-            if (st !== 'done') h += '<button type="button" class="kg-btn kg-wide" data-kp="check">📷 ' + esc(t('esCheck')) + '</button>';
+            if (st !== 'done') h += '<button type="button" class="kg-btn kg-wide" data-kp="check">' + ic('cam') + esc(t('esCheck')) + '</button>';
             return h + '<p class="kg-hint kg-small kp-foot">' + esc(t('esFoot')) + '</p>';
         }
         return '';
@@ -254,7 +269,7 @@
         if (a === 'shoot') { shoot(); return; }
         if (a === 'tick') { const key = b.getAttribute('data-k'); if (sel[key]) delete sel[key]; else sel[key] = 1; b.classList.toggle('on', !!sel[key]); b.setAttribute('aria-checked', String(!!sel[key])); return; }
         if (a === 'tickput' || a === 'tickskip') { const keys = a === 'tickput' ? Object.keys(sel) : []; sel = {}; const n = k && keys.length ? k.putKeys(keys) : 0; doneN = n; save(C.setCount(load(), n)); if (n) { if (k.listDropHave) k.listDropHave(); tell({ added: n }); } open('kpdone'); return; }
-        if (a === 'addall') { const n = k ? k.listAddKeys(C.toBuy(rows())) : 0; open('kpess'); if (k && n) k.say('📝 ' + t('added', { n })); return; }
+        if (a === 'addall') { const n = k ? k.listAddKeys(C.toBuy(rows())) : 0; open('kpess'); if (k && n) k.say(t('added', { n })); return; }
     }
     try { D.addEventListener('click', onClick); } catch (e) { }
 
@@ -263,5 +278,5 @@
         if (status() !== 'open') return null;
         return { id: 'kitchen-check', line: { en: t('remind', null, 0), de: t('remind', null, 1), es: t('remind', null, 2) }, open: () => { const k = K(); if (!k || !k.open) return false; k.open(); msg = ''; return open('kpcheck'); } };
     }
-    W.LowiKitchenProof = { last, weeks, status, essentials: rows, reminder, cardHTML, painted, sheetHTML, sheetMounted, sheetChange, openCheck: () => { msg = ''; return open('kpcheck'); }, openEssentials: () => open('kpess'), _onFile: onFile, _now: now };
+    W.LowiKitchenProof = { last, weeks, status, essentials: rows, reminder, cardHTML, rowsHTML, painted, sheetHTML, sheetMounted, sheetChange, openCheck: () => { msg = ''; return open('kpcheck'); }, openEssentials: () => open('kpess'), _onFile: onFile, _now: now };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

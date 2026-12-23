@@ -6887,7 +6887,7 @@ function renderScreen(){
      (steps as three ranges, my workouts, what I have at home; gym-room.js reads MOVE._t.state()); only the audiobook row comes from here. */
   if (GYM) {
     s.innerHTML = '<div class="stack">' + h + LowiGym.shelf({
-      book: window.R3W ? R3W.rowHTML() : ""
+      book: window.R3W ? (R3W.roomHTML ? R3W.roomHTML() : R3W.rowHTML()) : ""
     }, {steps:st, goal:M.stepGoal, sessions:M.sessions.length, gear:M.eq.length}) + '</div>';
     LowiGym.after(s); return; }
   /* Prepare the compact screen before the browser can paint the old layout. */
@@ -7069,10 +7069,11 @@ const bodyTrack = fmt => BODY[fmt] || BODY.desk;
 function msMet(m, Q){ return m.at != null ? Q.elapsed >= m.at : m.steps != null ? Q.steps >= m.steps : m.sol != null ? Q.sol >= m.sol : Q.reps >= m.reps; }
 function msWhen(m, Q){
   const min = Math.max(0, Math.floor(Q.elapsed / 60)), sec = Math.max(0, Math.floor(Q.elapsed % 60));
-  if (m.steps != null || (Q.steps > 0 && m.at != null && m.at > 30)) return "at about " + fmtN(Math.round(Q.steps / 10) * 10) + " steps";
-  if (m.sol != null) return "about " + Math.round(Q.sol) + " soleus push-ups in";
-  if (m.reps != null) return "about " + Math.round(Q.reps) + " reps in";
-  return min ? min + " min " + (sec ? pad(sec) + " s " : "") + "in" : "right at the start";
+  /* 24 Dec 2026 (tester: the Walk player said "about 2 steps" in the first second, nobody moving, no motion sensor): the player counts
+     no steps, P.steps is only the clock times a pace. It never shows as a number any more; a step milestone says the time instead. */
+  if (m.steps == null && m.sol != null) return mvL("about " + Math.round(Q.sol) + " soleus push-ups in", "nach etwa " + Math.round(Q.sol) + " Wadenhebern", "tras unas " + Math.round(Q.sol) + " elevaciones de sóleo");
+  if (m.steps == null && m.reps != null) return mvL("about " + Math.round(Q.reps) + " reps in", "nach etwa " + Math.round(Q.reps) + " Wiederholungen", "tras unas " + Math.round(Q.reps) + " repeticiones");
+  return min ? mvL(min + " min " + (sec ? pad(sec) + " s " : "") + "in", "nach " + min + " Min" + (sec ? " " + pad(sec) + " s" : ""), "a los " + min + " min" + (sec ? " " + pad(sec) + " s" : "")) : mvL("right at the start", "gleich am Anfang", "justo al empezar");
 }
 const BODY_SVG = '<svg class="mv-bodyfig" viewBox="0 0 60 100" aria-hidden="true"><defs><radialGradient id="mvbg" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="rgba(255,255,255,.34)"/><stop offset="1" stop-color="rgba(255,255,255,.05)"/></radialGradient></defs>' +
   '<g class="z z-brain"><circle cx="30" cy="11" r="8"/></g>' +
@@ -7083,19 +7084,22 @@ const BODY_SVG = '<svg class="mv-bodyfig" viewBox="0 0 60 100" aria-hidden="true
   '<g class="z-blood"><circle r="1.4"><animateMotion dur="2.4s" repeatCount="indefinite" path="M34 32 L36 58 L38 92"/></circle><circle r="1.4"><animateMotion dur="2.4s" begin=".8s" repeatCount="indefinite" path="M34 32 L24 58 L22 92"/></circle><circle r="1.2"><animateMotion dur="2s" begin=".4s" repeatCount="indefinite" path="M34 32 L43 27 L50 50"/></circle><circle r="1.2"><animateMotion dur="2s" begin="1.2s" repeatCount="indefinite" path="M34 32 L17 27 L10 50"/></circle><circle r="1.2"><animateMotion dur="2.2s" begin="1s" repeatCount="indefinite" path="M34 32 L31 18 L30 9"/></circle></g></svg>';
 function bodyStripHTML(){
   const T = bodyTrack(P.fmt);
-  return '<button class="mv-body" id="mv-body" data-mv="body-card" aria-label="What is happening in your body"><span class="mv-bodyvis lv0" id="mv-bodyvis">' + BODY_SVG + '</span>' +
-    '<span class="mv-bodytx"><span class="tiny"><span>In your body</span><span class="mv-cnt num" id="mv-cnt"></span></span><b id="mv-bodyt">Getting ready</b>' +
-    '<span class="mv-tl" id="mv-tl">' + T.map((m, i) => '<i data-i="' + i + '" title="' + esc(m.t) + '"></i>').join("") + '</span></span></button>';
+  return '<button class="mv-body" id="mv-body" data-mv="body-card" aria-label="' + mvL("What is happening in your body", "Was in deinem Körper passiert", "Qué pasa en tu cuerpo") + '"><span class="mv-bodyvis lv0" id="mv-bodyvis">' + BODY_SVG + '</span>' +
+    '<span class="mv-bodytx"><span class="tiny"><span>' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</span><span class="mv-cnt num" id="mv-cnt"></span></span><b id="mv-bodyt">' + mvL("Getting ready", "Gleich geht es los", "Preparándote") + '</b>' +
+    '<span class="mv-tl" id="mv-tl">' + T.map((m, i) => '<i data-i="' + i + '" title="' + esc(bodyT(m.t)) + '"></i>').join("") + '</span></span></button>';
 }
 function safetyChipText(){
   const tread = has("tread"), f = P.fmt;
-  let t = (f === "desk" || f === "seat") ? "Sturdy chair, feet flat." : tread ? "Clip the safety key and start slow" + (f === "lift" ? ", light weights only." : ".") : "Clear space, steady shoes.";
-  t += " Stop if anything hurts or you feel dizzy.";
-  if (!M.safetySeen) t += " On blood-sugar meds? Watch for lows.";
+  /* 24 Dec 2026 (tester: the safety tip was English in German and Spanish) */
+  let t = (f === "desk" || f === "seat") ? mvL("Sturdy chair, feet flat.", "Stabiler Stuhl, Füße flach auf dem Boden.", "Silla firme, pies planos en el suelo.")
+    : tread ? (f === "lift" ? mvL("Clip the safety key and start slow, light weights only.", "Sicherheitsclip anstecken und langsam starten, nur leichte Gewichte.", "Ponte la llave de seguridad y empieza despacio, solo pesas ligeras.") : mvL("Clip the safety key and start slow.", "Sicherheitsclip anstecken und langsam starten.", "Ponte la llave de seguridad y empieza despacio."))
+    : mvL("Clear space, steady shoes.", "Platz frei machen, feste Schuhe.", "Espacio libre, calzado firme.");
+  t += " " + mvL("Stop if anything hurts or you feel dizzy.", "Hör auf, wenn etwas wehtut oder dir schwindelig wird.", "Para si algo duele o te mareas.");
+  if (!M.safetySeen) t += " " + mvL("On blood-sugar meds? Watch for lows.", "Nimmst du Blutzucker-Medikamente? Achte auf Unterzucker.", "¿Tomas medicación para el azúcar? Atención a las bajadas.");
   return t;
 }
 function msCardHTML(m, i, n, when){
-  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(m.t) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(m.k) + ' · ' + (i + 1) + ' of ' + n + '</div><div class="mv-mst">' + esc(m.t) + '</div><div class="mv-msd">' + esc(m.d) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
+  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(bodyT(m.t)) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(bodyT(m.k)) + ' · ' + (i + 1) + ' ' + mvL("of", "von", "de") + ' ' + n + '</div><div class="mv-mst">' + esc(bodyT(m.t)) + '</div><div class="mv-msd">' + esc(m.d) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
 }
 function showMs(i, auto){
   const T = bodyTrack(P.fmt), m = T[i], c = $("#mv-ms"); if (!m || !c) return;
@@ -7112,14 +7116,17 @@ function bodyTick(){
   while (n + 1 < T.length && P.elapsed >= 0 && msMet(T[n + 1], P)) { n++; P.msWhen[n] = msWhen(T[n], P); }
   if (n !== P.ms) {
     P.ms = n; const m = T[n];
-    $("#mv-bodyt").textContent = m.t;
+    $("#mv-bodyt").textContent = bodyT(m.t);
     const vis = $("#mv-bodyvis"); vis.className = "mv-bodyvis lv" + Math.min(4, 1 + Math.floor(n / 2)) + " on-" + m.z;
     document.querySelectorAll("#mv-tl i").forEach((d, j) => { d.className = j < n ? "on" : j === n ? "on now" : ""; });
     showMs(n, true);
     if (n > 0) beep(1568, .16);
   }
   const cnt = $("#mv-cnt"); if (cnt) {
-    const s = P.steps >= 1 ? "about " + fmtN(Math.round(P.steps)) + " steps" : P.sol >= 1 && P.fmt === "desk" ? Math.round(P.sol) + " soleus push-ups" : P.reps >= 1 ? "about " + Math.round(P.reps) + " reps" : "";
+    /* 24 Dec 2026: no step number here. Nothing in this player counts steps (P.steps is the clock times a pace: it said "about 2 steps"
+       after one second with nobody moving). While a walking move plays, the line says so in words. Reps follow the figure's own tempo. */
+    const wb = P.elapsed >= 0 ? P.plan.blocks[blockAt(P.elapsed)] : null, walking = !!(wb && STEP_P[wb.move]);
+    const s = walking ? mvL("Steps: not counted", "Schritte: nicht gezählt", "Pasos: no contados") : P.sol >= 1 && P.fmt === "desk" ? mvL(Math.round(P.sol) + " soleus push-ups", Math.round(P.sol) + " Wadenheber", Math.round(P.sol) + " elevaciones de sóleo") : P.reps >= 1 ? mvL("about " + Math.round(P.reps) + " reps", "etwa " + Math.round(P.reps) + " Wiederholungen", "unas " + Math.round(P.reps) + " repeticiones") : "";
     if (cnt.textContent !== s) cnt.textContent = s;
   }
   const vis = $("#mv-bodyvis"); if (vis) { const bpm = Math.min(1.25, .55 + Math.max(0, P.elapsed) / 600 * .5 + (P.ms >= 0 ? .1 : 0)); vis.style.setProperty("--beat", (1 / bpm).toFixed(2) + "s"); }
@@ -7132,8 +7139,8 @@ function countMove(b, dt){
 }
 function bodySummaryHTML(fmt, reached, when){
   const T = bodyTrack(fmt), a = AFTER[fmt] || AFTER.desk;
-  const list = T.map((m, i) => '<div class="mv-sumrow' + (i <= reached ? " on" : "") + '"><i></i><span><b>' + esc(m.t) + '</b>' + (i <= reached && when[i] ? '<span class="small dim"> · ' + esc(when[i]) + '</span>' : (i > reached ? '<span class="small dim"> · next time</span>' : "")) + '</span></div>').join("");
-  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(a.t) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">In your body</div><div class="h3">' + esc(a.t) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(a.d) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
+  const list = T.map((m, i) => '<div class="mv-sumrow' + (i <= reached ? " on" : "") + '"><i></i><span><b>' + esc(bodyT(m.t)) + '</b>' + (i <= reached && when[i] ? '<span class="small dim"> · ' + esc(when[i]) + '</span>' : (i > reached ? '<span class="small dim"> · ' + mvL("next time", "nächstes Mal", "la próxima vez") + '</span>' : "")) + '</span></div>').join("");
+  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(bodyT(a.t)) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</div><div class="h3">' + esc(bodyT(a.t)) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(a.d) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
 }
 
 let P = null;          // running session
@@ -7178,12 +7185,12 @@ function playerHTML(){
      the move, a big timer, and three buttons that say what they do. On a wide screen the figure is left and the rest is right. */
   const segs = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
   return '<div class="mp-veil" aria-hidden="true"></div><div class="mp-wrap wkp">' +
-    '<div class="mv-ptop mp-top wkp-top"><button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="' + MVW.end() + '">' + IC.x + '</button><div class="mp-title wkp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · after a meal" : "") + '</div><div class="wkp-left"><span class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</span> <span>' + MVW.left() + '</span></div></div><button class="mv-icon wkp-tg' + (M.sound ? " on" : "") + '" data-mv="sound">' + IC.bell + '<span>' + MVW.beeps() + '</span></button><button class="mv-icon wkp-tg' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice">' + IC.voice + '<span>' + MVW.voice() + '</span></button></div>' +
+    '<div class="mv-ptop mp-top wkp-top"><button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="' + MVW.end() + '">' + IC.x + '</button><div class="mp-title wkp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · " + mvL("after a meal", "nach dem Essen", "después de comer") : "") + '</div><div class="wkp-left"><span class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</span> <span>' + MVW.left() + '</span></div></div><button class="mv-icon wkp-tg' + (M.sound ? " on" : "") + '" data-mv="sound">' + IC.bell + '<span>' + MVW.beeps() + '</span></button><button class="mv-icon wkp-tg' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice">' + IC.voice + '<span>' + MVW.voice() + '</span></button></div>' +
     '<div class="mv-segs mp-segs wkp-segs" aria-hidden="true">' + segs + '</div>' +
     '<div class="mv-stage mp-stage wkp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div></div>' +
-    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">Get ready</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
-    '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>Working</span><b></b></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
-    '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="Dismiss tip">' + IC.x + '</button></div>' +
+    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">' + mvL("Get ready", "Mach dich bereit", "Prepárate") + '</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
+    '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>' + mvL("Working", "Hier arbeitet", "Trabajan") + '</span><b></b></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
+    '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="' + mvL("Close this tip", "Tipp schließen", "Cerrar este consejo") + '">' + IC.x + '</button></div>' +
     '<div class="mv-next small muted" id="mv-next"></div>' +
     '<div class="mv-bodywrap mp-bodywrap" id="mv-bodywrap">' + bodyStripHTML() + '<div class="mv-ms" id="mv-ms" aria-live="polite"></div></div>' +
     '<div class="mv-ctrl mp-ctrl wkp-ctrl"><button class="mv-play wkp-main" data-mv="pause" id="mv-pp">' + ppHTML(false) + '</button><button class="mv-icon big wkp-btn" data-mv="skip">' + IC.skip + '<span>' + MVW.next() + '</span></button><button class="mv-icon big r3w-add wkp-btn" data-mv="add5"><span>' + MVW.add5() + '</span></button></div>' +
@@ -7191,6 +7198,17 @@ function playerHTML(){
     '<div class="mv-confirm hidden" id="mv-confirm" role="alertdialog" aria-labelledby="mv-confirm-h"><div class="card"><div class="h3" id="mv-confirm-h">' + mvL("End this workout?", "Training beenden?", "¿Terminar el entreno?") + '</div><div class="small muted" style="margin-top:4px" id="mv-confirm-t"></div><div class="mv-row" style="gap:8px;margin-top:14px"><button class="btn ghost mv-sm" data-mv="end-keep">' + mvL("Keep going", "Weitermachen", "Seguir") + '</button><button class="btn primary mv-sm" data-mv="end-save">' + mvL("End and save", "Beenden und speichern", "Terminar y guardar") + '</button></div></div></div>';
 }
 const typeLabel = {warm:"Warm-up", work:"Move", rest:"Rest", cool:"Cool-down"};
+/* 24 Dec 2026 (tester: in German and Spanish the player's own labels were English): the player's chrome in three languages. Move names
+   and their long cue texts stay as they are (hundreds of strings; the picture and the voice carry them). */
+const typeWord = k => ({warm:mvL("Warm-up", "Aufwärmen", "Calentamiento"), work:mvL("Move", "Übung", "Ejercicio"), rest:mvL("Rest", "Pause", "Descanso"), cool:mvL("Cool-down", "Ausklang", "Vuelta a la calma")})[k] || "";
+const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","Músculo"],"Blood sugar":["Blutzucker","Azúcar en sangre"],"Brain":["Kopf","Cabeza"],"Long game":["Auf lange Sicht","A largo plazo"],"Quick fuel":["Schnelle Energie","Energía rápida"],"Soleus":["Wadenmuskel","Sóleo"],"Fuel mix":["Energie-Mix","Mezcla de energía"],"Fuel":["Energie","Energía"],"Oxygen":["Sauerstoff","Oxígeno"],
+  "Blood on the move":["Das Blut kommt in Fahrt","La sangre se mueve"],"Glutes switch on":["Der Po schaltet sich ein","Los glúteos se activan"],"Sugar doors open":["Die Zuckertüren gehen auf","Se abren las puertas del azúcar"],"Calm and steady":["Ruhig und gleichmäßig","Con calma y constancia"],"Small, but it counts":["Klein, aber es zählt","Pequeño, pero cuenta"],
+  "Calves switch on":["Die Waden schalten sich ein","Los gemelos se activan"],"Blood starts moving":["Das Blut kommt in Bewegung","La sangre empieza a moverse"],"A muscle built for this":["Ein Muskel wie dafür gemacht","Un músculo hecho para esto"],"Every set adds up":["Jeder Satz zählt","Cada serie suma"],"Fresh focus":["Wieder wach im Kopf","Mente despejada"],"Fat joins in":["Fett macht mit","La grasa se suma"],
+  "Power on":["Kraft an","Fuerza en marcha"],"More fibres join":["Mehr Fasern machen mit","Se suman más fibras"],"The pump":["Das warme, volle Gefühl","La sensación de bombeo"],"Stored sugar gets used":["Gespeicherter Zucker wird verbraucht","Se usa el azúcar guardado"],"Mood lift":["Bessere Laune","Mejor ánimo"],"A bigger sugar sink":["Mehr Platz für Zucker","Más sitio para el azúcar"],
+  "First steps":["Die ersten Schritte","Los primeros pasos"],"Heart and lungs catch up":["Herz und Lunge ziehen nach","Corazón y pulmones se ponen al día"],"Steady state":["Im Gleichgewicht","Ritmo estable"],"Clearer head":["Klarer Kopf","Cabeza más clara"],"The 10-minute walk":["Der 10-Minuten-Spaziergang","El paseo de 10 minutos"],
+  "Two engines on":["Zwei Motoren an","Dos motores en marcha"],"More muscle, more demand":["Mehr Muskeln, mehr Bedarf","Más músculo, más demanda"],"Sugar doors open everywhere":["Überall gehen Zuckertüren auf","Se abren puertas del azúcar por todas partes"],"Arm sets count":["Die Arm-Sätze zählen","Las series de brazos cuentan"],
+  "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
+function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
 function loop(now){
   if (!P || P.done) return;
@@ -7210,16 +7228,18 @@ function paint(clock){
   const i = t < 0 ? 0 : blockAt(t), b = B[i], m = MOVES[b.move];
   const gear = {db:has("db"), aw:has("aw"), arms:!!m.arms};
   if (t < 0) { cnt.textContent = Math.ceil(-t); cnt.classList.add("on"); } else cnt.classList.remove("on");
+  /* 24 Dec 2026: "Get ready" stayed over the whole first move (the label was only written when the move changed) */
+  if (t >= 0 && P.preLabel) { P.preLabel = false; const ty = $("#mv-type"); if (ty) ty.textContent = typeWord(b.type); }
   if (i !== P.idx) {
-    P.idx = i;
-    $("#mv-type").textContent = t < 0 ? "Get ready" : typeLabel[b.type];
+    P.idx = i; P.preLabel = t < 0;
+    $("#mv-type").textContent = t < 0 ? mvL("Get ready", "Mach dich bereit", "Prepárate") : typeWord(b.type);
     $("#mv-type").className = "tiny mv-t-" + b.type;
-    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? "Easy walk" : "Rest") : m.n);
+    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? mvL("Easy walk", "Locker gehen", "Paso suave") : mvL("Rest", "Pause", "Descanso")) : m.n);
     $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? "Keep walking easy." : "Shake it out and breathe.") : m.cue);
     $("#mv-gear").textContent = b.type === "rest" ? "" : gearLine(b.move);
-    $("#mv-easy").textContent = b.type === "rest" || !m.easy ? "" : "Easier: " + m.easy;
+    $("#mv-easy").textContent = b.type === "rest" || !m.easy ? "" : mvL("Easier: ", "Leichter: ", "Más fácil: ") + m.easy;
     if (window.LowiMovePlayer) LowiMovePlayer.block(P, b, m, b.type === "rest");
-    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? "Up next: <b>" + esc(nx.n || (nx.type === "rest" ? "Rest" : MOVES[nx.move].n)) + "</b> · " + mmss(nx.dur) : "Last one. Finish strong.";
+    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? mvL("Up next:", "Als Nächstes:", "Ahora viene:") + " <b>" + esc(nx.n || (nx.type === "rest" ? mvL("Rest", "Pause", "Descanso") : MOVES[nx.move].n)) + "</b> · " + mmss(nx.dur) : mvL("Last one. Finish strong.", "Die letzte. Zieh sie gut durch.", "La última. Termina con fuerza.");
     if (t >= 0 && i > 0) { beep(b.type === "rest" ? 660 : 990, .25); }
     /* audio mode: the full cue only the first time a move shows up, then just its name. Sparse on purpose. */
     if (t >= 0 && window.R3W) R3W.block(P, i);
@@ -20741,6 +20761,24 @@ const R3W_SOURCES = [
       '<button class="r3w-sw' + (st.on && SUP ? " on" : "") + '" data-r3w="book" role="switch" aria-checked="' + (st.on && SUP) + '" aria-label="' + (window.LowiLang ? LowiLang.t("Learn while you move") : "Learn while you move") + '"' + (SUP ? "" : " disabled") + '><i></i></button></div>' +
       (st.on && SUP ? '<div class="r3w-rowch"><span>' + esc(where + label(i)) + '</span><button class="r3w-lnk" data-r3w="chapters">All chapters</button></div>' : "") + '</div>';
   }
+  /* 24 Dec 2026 (tester: the "A book while you move" page still had the old look: a gold and brown book tile, 12.5 px text, a 50x30
+     switch): the book's page in the Workout room, in the room's look (gym-room.css .wk-bk). Words say the state, one worded button
+     turns it on or off, the chapters are rows on the page itself (no sheet under the room). EN/DE/ES; the book itself is English. */
+  function roomHTML(){
+    let lg = "en"; try { lg = String((window.LowiLang && LowiLang.get && LowiLang.get()) || "en").slice(0, 2); } catch (e) {}
+    const L = (en, de, es) => lg === "de" ? de : lg === "es" ? es : en;
+    const CK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    if (!SUP) return '<div class="wk-bk" id="r3w-room"><p class="wk-bk-p">' + L("This browser cannot read aloud. Try Safari or Chrome.", "Dieser Browser kann nicht vorlesen. Probier Safari oder Chrome.", "Este navegador no puede leer en voz alta. Prueba Safari o Chrome.") + '</p></div>';
+    const on = !!st.on, cur = fixCh(st.ch);
+    let h = '<div class="wk-bk" id="r3w-room"><p class="wk-bk-p">' + L("A short book about your body and blood sugar. A voice reads it to you during your whole workout. The tip for each move comes in between.", "Ein kurzes Buch über deinen Körper und den Blutzucker. Eine Stimme liest es dir während des ganzen Workouts vor. Der Tipp zu jeder Übung kommt dazwischen.", "Un libro corto sobre tu cuerpo y el azúcar en sangre. Una voz te lo lee durante todo el entreno. El consejo de cada ejercicio va en medio.") + L("", " Das Buch ist auf Englisch.", " El libro está en inglés.") + '</p>' +
+      '<p class="wk-bk-st' + (on ? " on" : "") + '" role="status">' + (on ? CK : "") + '<span>' + (on ? L("The book is on. It starts with your next workout.", "Das Buch ist an. Es beginnt mit deinem nächsten Workout.", "El libro está activado. Empieza con tu próximo entreno.") : L("The book is off.", "Das Buch ist aus.", "El libro está apagado.")) + '</span></p>' +
+      (on ? '<button type="button" class="wk-sec wk-bk-tg" data-r3w="book" aria-pressed="true">' + L("Turn the book off", "Buch ausschalten", "Apagar el libro") + '</button>'
+          : '<button type="button" class="wk-pri wk-bk-tg" data-r3w="book" aria-pressed="false"><span><b>' + L("Turn the book on", "Buch einschalten", "Activar el libro") + '</b></span></button>');
+    if (on) h += '<h3 class="wk-bk-h" id="wkBkH">' + L("Where should it start?", "Wo soll es anfangen?", "¿Dónde debe empezar?") + '</h3><p class="wk-bk-p">' + L(total + " short chapters, about 20 minutes in all. Tap one to start there next time.", total + " kurze Kapitel, zusammen etwa 20 Minuten. Tipp eins an, dann geht es dort los.", total + " capítulos cortos, unos 20 minutos en total. Toca uno para empezar ahí.") + '</p><div class="wk-opts" role="group" aria-labelledby="wkBkH">' +
+      BOOK.map((c, i) => c.once ? "" : '<button type="button" class="wk-opt' + (i === cur ? " on" : "") + '" data-r3w="goto" data-i="' + i + '" aria-pressed="' + (i === cur) + '"><b>' + num(i) + ". " + esc(c.t) + '</b>' + (i === cur ? '<small>' + L(st.s > 0 ? "You carry on here" : "It starts here", st.s > 0 ? "Hier geht es weiter" : "Hier geht es los", st.s > 0 ? "Sigues aquí" : "Empieza aquí") + '</small>' : "") + '<i aria-hidden="true">' + CK + '</i></button>').join("") + '</div>';
+    h += '<p class="wk-fine">' + L("General information, not medical advice.", "Allgemeine Informationen, keine medizinische Beratung.", "Información general, no es consejo médico.") + '</p></div>';
+    return h;
+  }
   function chaptersSheet(){
     const H = window.LowiHost; const cur = fixCh(st.ch);
     const html = '<div class="h2">Learn while you move</div><p class="r3w-p">' + total + ' short chapters, about 20 minutes in all. One plays after another while you work out, and the book starts again when it ends. Tap a chapter to start there next time.</p><div class="r3w-chl">' +
@@ -20748,21 +20786,22 @@ const R3W_SOURCES = [
       '</div><div class="r3w-src"><div class="r3w-srch">Sources</div>' + R3W_SOURCES.map(s => '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a>').join("") + '<p>General information, not medical advice.</p></div>';
     if (H && H.openSheet) H.openSheet(html); else alert("Chapters: " + BOOK.filter(c => !c.once).map(c => c.t).join(", "));
   }
-  function refreshRow(){ const r = document.getElementById("r3w-row"); if (r) r.outerHTML = rowHTML(); }
+  function refreshRow(){ const r = document.getElementById("r3w-row"); if (r) r.outerHTML = rowHTML();
+    const g = document.getElementById("r3w-room"); if (g) { const y = (g.closest("#mv-screen") || {}).scrollTop; g.outerHTML = roomHTML(); const n = document.getElementById("r3w-room"), f = n && n.querySelector(".wk-opt.on, .wk-bk-tg"); if (f) try { f.focus({preventScroll:true}); } catch (e) {} } }
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-r3w]"); if (!b) return;
     const a = b.dataset.r3w;
     if (a === "book") {
-      if (!SUP) return; st.on = !st.on; save(); refreshRow();
+      if (!SUP) return; const inRoom = !!b.closest("#r3w-room"); st.on = !st.on; save(); refreshRow();
       if (st.on) { if (window.LowiVoice) LowiVoice.unlock(); else try { const u = new SpeechSynthesisUtterance(""); u.volume = 0; speechSynthesis.speak(u); } catch (er) {} }
-      const H = window.LowiHost; if (H && H.toast) H.toast(st.on ? "Learn while you move is on for your next session." : "Learn while you move is off.");
+      const H = window.LowiHost; if (!inRoom && H && H.toast) H.toast(st.on ? "Learn while you move is on for your next session." : "Learn while you move is off.");   /* in the room the page itself says it */
     } else if (a === "chapters") chaptersSheet();
-    else if (a === "goto") { st.ch = +b.dataset.i; st.s = -1; save(); refreshRow(); const H = window.LowiHost; if (H && H.closeSheet) H.closeSheet(); if (H && H.toast) H.toast("Next session starts at " + BOOK[st.ch].t + "."); }
+    else if (a === "goto") { const inRoom = !!b.closest("#r3w-room"); st.ch = +b.dataset.i; st.s = -1; save(); refreshRow(); if (inRoom) return; const H = window.LowiHost; if (H && H.closeSheet) H.closeSheet(); if (H && H.toast) H.toast("Next session starts at " + BOOK[st.ch].t + "."); }
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden && S) hush(); });
   window.addEventListener("pagehide", () => stop());
 
-  window.R3W = {rowHTML, start, stop, tick, block, voice, session:() => !!S, active:() => !!(S && !S.muted), state:() => st, _S:() => S, book:BOOK, _est:chEst};
+  window.R3W = {rowHTML, roomHTML, start, stop, tick, block, voice, session:() => !!S, active:() => !!(S && !S.muted), state:() => st, _S:() => S, book:BOOK, _est:chEst};
 })();
 
 /* ---------- the Lazy move player gets the moving figure too ---------- */

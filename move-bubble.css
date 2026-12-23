@@ -66,8 +66,11 @@ html.wh-home.wh-away #whHud .wh-move { opacity: 0 !important; pointer-events: no
 .wm-bloom.off .wm-note { opacity: 0; transition-delay: 0s; }
 
 /* what a pick really added, rising out of the bubble */
-.wm-float { position: fixed; z-index: 9001; text-align: center; pointer-events: none; font-size: 13px; font-weight: 700; color: #eafff6; text-shadow: 0 1px 8px rgba(0, 40, 30, .8); animation: wm-rise 2.4s ease-out forwards; }
+.wm-float { position: fixed; z-index: 9001; text-align: center; pointer-events: none; font-size: 14px; font-weight: 700; color: #eafff6; text-shadow: 0 1px 8px rgba(0, 40, 30, .8); animation: wm-rise 2.4s ease-out forwards; }
 .wm-float.soft { font-weight: 600; color: #eaf6ff; }
+/* 24 Dec 2026: on the Workout room's Steps page the line is a glass pill inside the page (move-bubble.js float) */
+.wm-float.wm-inroom { box-sizing: border-box; padding: 6px 10px; animation-name: wm-roomin; border-radius: 18px; font-size: 16px; line-height: 1.2; color: #5eead4; text-shadow: none; background: #0a2f38; border: 1px solid rgba(94, 234, 212, .38); }
+@keyframes wm-roomin { 0% { opacity: 0; } 12%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes wm-rise { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 12% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
 
 /* long press sheet */

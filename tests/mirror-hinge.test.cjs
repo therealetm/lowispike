@@ -174,7 +174,9 @@ test('deadlift variants: three, in order, named in all three languages, one-word
         assert.strictEqual(R.variant, k); assert.strictEqual(HC.txt(R.n, l), want[l][i]); assert.ok(R.place && R.fine, 'keeps the shared placement and fine print');
     });
     assert.strictEqual(HC.txt(HC.ROUTINE.n, 'de'), 'Kreuzheben', 'the group (hero button, chooser card) stays one Deadlift entry');
-    assert.ok(/Rumänisch, konventionell oder Sumo/.test(HC.txt(HC.ROUTINE.sub, 'de')));
+    /* 24 Dec 2026 (tester's findings on the Workout room: a child does not know "Romanian, conventional or sumo"): the group's line
+       says the three styles in plain words; the proper names stay as the small second word on each style */
+    assert.ok(/Gestreckte Beine, klassisch oder breite Füße/.test(HC.txt(HC.ROUTINE.sub, 'de')));
 });
 
 test('deadlift variants: no pick or an unknown one is conventional (older deadlifts map there)', () => {
@@ -242,8 +244,10 @@ test('deadlift variants wiring: picker in the setup sheet, remembered, passed to
     store['lowi.mm.dl'] = 'deadlift'; assert.strictEqual(html.getPick(), 'conv', 'unknown stored word: conventional');
     {
         const h = html.pickHTML('sumo', T, esc, 'de');
-        assert.ok(/aria-checked="true"[^>]*data-v="sumo"[^>]*aria-label="Sumo-Kreuzheben">Sumo</.test(h), h);
-        assert.ok(/data-v="rdl" aria-label="Rumänisches Kreuzheben">Rumänisch</.test(h), h);
+        /* 24 Dec 2026 (tester: "Conventional" clipped in its pill; plain words a child gets): each style shows plain words, the
+           proper one-word name small beside them; the screen reader hears both the plain words and the full name */
+        assert.ok(/aria-checked="true"[^>]*data-v="sumo"[^>]*aria-label="Breite Füße, Sumo-Kreuzheben"><b>Breite Füße<\/b><small>Sumo<\/small></.test(h), h);
+        assert.ok(/data-v="rdl" aria-label="Gestreckte Beine, Rumänisches Kreuzheben"><b>Gestreckte Beine<\/b><small>Rumänisch<\/small></.test(h), h);
         assert.ok(/Breiter Stand/.test(h));
     }
 });

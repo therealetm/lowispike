@@ -166,10 +166,12 @@
 
     /* Oct 24 2026: the three deadlifts as one centred row of one-word glass pills in the setup sheet (a radio group: the screen
        reader hears the full name, e.g. "Rumänisches Kreuzheben"), with the picked one's short line under it. */
+    /* 24 Dec 2026 (tester: "Conventional" was clipped in its pill; a child does not know the three names): each style is a row with
+       plain words ("Straight legs", "Classic", "Wide feet") and the proper name as the small second word. */
     function pickHTML(v, T, esc, l) {
         v = HC.vid(v);
         return '<div class="mh-var" role="radiogroup" aria-label="' + esc(T('Deadlift style', 'Kreuzheben-Variante', 'Tipo de peso muerto')) + '">' +
-            HC.VORDER.map(k => { const V = HC.VARIANTS[k], on = k === v; return '<button type="button" class="mh-vb' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-mm="dlv" data-v="' + k + '" aria-label="' + esc(HC.txt(V.n, l)) + '">' + esc(HC.txt(V.w, l)) + '</button>'; }).join('') +
+            HC.VORDER.map(k => { const V = HC.VARIANTS[k], on = k === v; return '<button type="button" class="mh-vb' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-mm="dlv" data-v="' + k + '" aria-label="' + esc(HC.txt(V.p, l) + ', ' + HC.txt(V.n, l)) + '"><b>' + esc(HC.txt(V.p, l)) + '</b><small>' + esc(HC.txt(V.w, l)) + '</small></button>'; }).join('') +
             '</div><p class="mh-vsub">' + esc(HC.txt(HC.VARIANTS[v].sub, l)) + '</p>';
     }
 

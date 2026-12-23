@@ -725,6 +725,10 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
   }
   function closeEl(el) {
     var c = ownClose(el); if (c) { c.click(); return; }
+    /* 24 Dec 2026 (rooms): while the fourth tab is open, Back is the same one step Escape takes (a workout, a question, a Settings
+       page, a recipe close first). Before, the last open owner was closed, which was the whole tab: Back from a running workout
+       landed on the Community chat. */
+    try { if (W.LowiWardV3 && W.LowiWardV3.isOpen && W.LowiWardV3.isOpen()) { D.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true })); setTimeout(scan, 200); return; } } catch (e) { }
     var before = owners();
     if (before.length) { try { before[before.length - 1].close(); } catch (e) { } }
     setTimeout(function () {

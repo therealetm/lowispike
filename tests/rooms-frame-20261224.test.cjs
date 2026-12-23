@@ -265,3 +265,15 @@ test('the pages the Settings rows open wear the rooms look: one teal accent, sen
     assert.ok(!/#0a84ff|#e9b44c|#caa15a|#e6b85c/i.test(b), 'no blue or gold accent');
     assert.match(CSS, /html\.w3-sheet #rdDock\{visibility:hidden!important;pointer-events:none!important\}/, 'the tab bar does not lie on a sheet\'s last lines');
 });
+
+/* 24 Dec 2026, tester round: the shared round Back closed the whole fourth tab from a running workout, a question page, most
+   Settings pages and a recipe (it closed the last open owner, LowiWardV3). While the rooms are open it now takes Escape's one step. */
+test('the shared Back takes one step while the rooms are open, it never closes the tab over a page', () => {
+    const H = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+    const i = H.indexOf('function closeEl(el)'), j = H.indexOf('var before = owners();', i);
+    assert.ok(i > 0 && j > i);
+    const body = H.slice(i, j);
+    assert.match(body, /LowiWardV3\.isOpen\(\)/);
+    assert.match(body, /key: 'Escape'/);
+    assert.match(body, /return;/);
+});

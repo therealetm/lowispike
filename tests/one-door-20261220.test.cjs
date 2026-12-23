@@ -273,7 +273,8 @@ test('B: the pill: small, top right, never over a control, gone when the sheet i
     assert.match(css, /#odPill \{ position: fixed; z-index: 2147482000; top: calc\(env\(safe-area-inset-top, 0px\) \+ 18px\); right: 16px; \}/);
     assert.match(css, /html\.od-open #odPill,/);
     assert.match(css, /html\.od-visitor body #cmPaneChat#cmPaneChat > \.rm-bar \.rm-top \{ padding-right: calc\(var\(--od-pill-w, 110px\) \+ 6px\) !important;/, 'the Community row ends before it');
-    assert.match(css, /html\.od-visitor #rdWard3 \.w3-set \.w3-setmain \{ width: calc\(100% - var\(--od-pill-w, 110px\) - 8px\) !important;/, 'so does the Settings bar');
+    /* changed 24 Dec 2026 (frame): the fourth tab has a menu bar with the gear at the right end; for a visitor it starts under the pill */
+    assert.match(css, /html\.od-visitor #rdWard3 \.w3-bar \{ padding-top: 62px !important; \}/, 'the menu bar of the fourth tab starts under it');
     assert.match(css, /html\.od-visitor\.rd-studon #odPill \{ display: none; \}/);
     assert.match(js, /mountPill, unmountPill,/);
     assert.match(css, /\.od-sub b \{[^}]*white-space: nowrap;[^}]*\}/, 'an email address is never broken in the middle');

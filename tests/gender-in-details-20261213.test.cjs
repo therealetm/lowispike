@@ -22,5 +22,8 @@ test('Gender is picked in place in Your details, four choices, written by the pr
 test('Period shows for everyone but a man, and the switch is in the Fasting widget', () => {
   const cy = R('cycle-door.js');
   assert.match(cy, /function canUse\(st\) \{[^}]*return genderOf\(st\) !== 'm'; \}/);
-  assert.match(R('redesign-ward.js'), /W\.LowiCycleDoor\.isOpen\(\) \? c : D\.getElementById\('fstDoor'\)/);
+  /* changed 24 Dec 2026 (frame, the owner: "make it an interface ... a little menu bar where you can switch"): Fasting left the fourth
+     tab on 19 Dec; the cycle has its own room in the bar, listed for whom it is for (cycle-widget.js canShow: not for a man) */
+  assert.match(R('redesign-ward.js'), /const rooms = \(\) => ROOMS\.filter\(k => k !== 'cycle' \|\| cycleOn\(\)\);/);
+  assert.ok(!/fstDoor|LowiFastDoor/.test(R('redesign-ward.js')), 'no Fasting widget in the fourth tab');
 });

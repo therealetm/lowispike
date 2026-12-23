@@ -13,10 +13,13 @@ test('wide screens centre Feed and the For You column', () => {
   assert.match(m, /\.rm-view\{margin-left:auto!important;margin-right:auto!important\}/);
   assert.match(m, /#cmPaneFeed #fyFeed\{max-width:560px!important;margin-left:auto!important/);
 });
-test('the widget room is a four-column board on a wide iPad, Feelings across', () => {
-  const m = ward.slice(ward.indexOf('@media (min-width:900px)'));
-  assert.match(m, /\.w3-grid\{grid-template-columns:repeat\(4,1fr\)/);
-  assert.match(m, /\.w3\[data-w3="feel"\]\{grid-column:1\/-1\}/);
+// changed 24 Dec 2026 (frame, the owner: "It's difficult to use on an iPad and on a phone ... make it an interface"): no board of widgets
+// any more; the fourth tab is a menu bar and one room that uses the width (at most 960 px), the bar centred above it.
+test('the fourth tab on an iPad: one room up to 960 px wide, the menu bar centred over it', () => {
+  assert.match(ward, /#rdWard3 \.w3-room\{[^}]*max-width:960px;[^}]*margin:0 auto\}/);
+  const m = ward.slice(ward.indexOf('@media (min-width:760px)'));
+  assert.match(m, /#rdWard3 \.w3-bar\{max-width:992px;margin:0 auto;/);
+  assert.ok(!/w3-grid/.test(ward), 'no widget grid left');
 });
 test('the home-screen app gap at the bottom is measured and filled, only when small', () => {
   assert.match(js, /function gapFix\(\)/);

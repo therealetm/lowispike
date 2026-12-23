@@ -139,11 +139,18 @@ function page(lang, store) {
 }
 test('the drawing: D, W and M in English, German and Spanish, the share button, the estimate sentence', () => {
     const logs = []; for (let i = 0; i < 12; i++) logs.push(plate(i, i < 4 ? 'low' : 'mid'));
-    for (const [lang, today, week, goal] of [['en', 'Today', 'This week', 'Your goal'], ['de', 'Heute', 'Diese Woche', 'Dein Ziel'], ['es', 'Hoy', 'Esta semana', 'Tu meta']]) {
+    /* 24 Dec 2026 (rooms redesign): a week without one point is a sentence that says what is missing, not seven empty bars. The page
+       stand-in runs on the real clock, so one meal of the real today makes this week a week with points: then there are 7 bars. */
+    { const ts = Date.now(); logs.push({ id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl: 'low' }); }
+    { const { api } = page('en', { 'lowispike.v2': { logs: [] } }); api.view('w'); const w0 = api._html();
+      assert.equal((w0.match(/class="ms-bar[ "]/g) || []).length, 0); assert.match(w0, /class="ms-empty"/); api.view('d'); }
+    /* 24 Dec 2026 (rooms redesign, the owner's screenshot: "0 of 100 self-care", D W M, symbols without a word): today's number is
+       a whole sentence now ("Today you have N of 100 points."), the switch says Day · Week · Month */
+    for (const [lang, today, week, goal] of [['en', 'Today you have ', 'This week', 'Your goal'], ['de', 'Heute hast du ', 'Diese Woche', 'Dein Ziel'], ['es', 'Hoy tienes ', 'Esta semana', 'Tu meta']]) {
         const { api } = page(lang, { 'lowispike.v2': { logs } });
         assert.ok(api, 'LowiMyStats is there');
         const d = api._html();
-        assert.ok(d.includes('>' + today + '<'), lang + ' ring'); assert.ok(d.includes(goal), lang + ' estimate');
+        assert.ok(d.includes('>' + today), lang + ' ring'); assert.ok(d.includes(goal), lang + ' estimate');
         assert.match(d, /data-ms="share"/); assert.match(d, /role="tablist"/);
         api.view('w'); const w = api._html(); assert.ok(w.includes(week), lang + ' week'); assert.equal((w.match(/class="ms-bar[ "]/g) || []).length, 7);
         api.view('m'); const m = api._html(); assert.ok((m.match(/class="ms-cal[ "]/g) || []).length >= 28, lang + ' calendar');
@@ -154,8 +161,10 @@ test('a new person sees the first month and the "7 days" line, not a guess', () 
     const { api } = page('en', {});
     const h = api._html();
     assert.match(h, /Day 1 of your first month/);
-    assert.match(h, /Photograph 7 days of meals and I can estimate it\./);
-    assert.match(h, /data-k="photo"/); assert.match(h, /data-k="shop"/); assert.match(h, /data-k="fy"/);
+    /* 24 Dec 2026 (rooms redesign): the three first-month checks were the same things as the rows under them (photograph, shop) plus
+       a way out of the room (For You); the rows do it now, each in words with its own button, and "meals" replaced "plates" */
+    assert.match(h, /Photograph your meals on 7 days and I can estimate when you get there\./);
+    assert.match(h, /data-ms="do" data-k="meal"/); assert.match(h, /data-part="shop"/); assert.doesNotMatch(h, /data-k="fy"/);
     assert.doesNotMatch(h, /At this pace/);
 });
 test('the For You check is kept on this phone only, at most 60 days', () => {
@@ -168,7 +177,10 @@ test('the For You check is kept on this phone only, at most 60 days', () => {
 /* ---------- where it lives and what it never does ---------- */
 test('it lives at the top of the widget room, never on Home; the files are loaded and cached', () => {
     const ward = R('redesign-ward.js');
-    assert.match(ward, /if \(!focus\) call\('LowiMyStats', 'mount', body\);/);
+    /* changed 24 Dec 2026 (frame, the owner: "make it an interface ... a little menu bar where you can switch"): My days is the Today
+       room, the first room of the bar, mounted into that room's slot */
+    assert.match(ward, /if \(room === 'days'\) call\('LowiMyStats', 'mount', slot\);/);
+    assert.match(ward, /const ROOMS = \['days', /);
     const ix = R('index.html'), line = ix.split('\n').find(l => l.includes('my-stats.js'));
     assert.ok(line && line.includes('my-stats-core.js') && line.includes('my-stats.css'));
     const v = (ix.match(/cave-gifts\.js\?v=([\w-]+)/) || [])[1]; assert.ok(v && line.includes('?v=' + v), 'same build id as its neighbours');

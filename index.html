@@ -11360,7 +11360,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="profile-page.css?v=20261223-215157"><script src="profile-page.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="one-door.css?v=20261223-215157"><script src="one-door.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="my-stats.css?v=20261223-215157"><script src="my-stats-core.js?v=20261223-215157"></script><script src="my-stats.js?v=20261223-215157"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
-<script src="cycle-food-core.js?v=20261223-215157"></script><script src="cycle-widget.js?v=20261223-215157"></script>
+<link rel="stylesheet" href="cycle-room.css?v=20261223-215157"><script src="cycle-food-core.js?v=20261223-215157"></script><script src="cycle-widget.js?v=20261223-215157"></script>
 <script src="friends-aquarium-3d.js?v=20261223-215157"></script>
 <script src="her-needs-core.js?v=20261223-215157"></script><script src="her-needs.js?v=20261223-215157"></script>
 <link rel="stylesheet" href="kitchen-proof.css?v=20261223-215157"><script src="kitchen-proof-core.js?v=20261223-215157"></script><script src="kitchen-proof.js?v=20261223-215157"></script>
@@ -20050,6 +20050,8 @@ function model(){ const c = C(); if (!c) return null; const tk = todayK(), st = 
   else if (day < ov - 1) ph = "follicular";
   else if (day <= ov + 1) ph = "ovulation";
   else ph = "luteal";
+  /* 24 Dec 2026 (the Cycle room, cycle-food-core.js phaseOf): a period she started stays a period until she says it ended (at most 7 days), and is over once she said so. Before, a first start counted as 3 days: on day 4 the app said the period was over while she was still on it. One rule for the room, the bubble and My cycle. */
+  try { const X = window.LowiCycleFood; if (X && X.phaseOf) { const p2 = X.phaseOf({has: true, day, last, ph}, c.days, tk); if (p2 === "period") ph = "menstrual"; else if (p2 === "after" && ph === "menstrual") ph = "follicular"; } } catch(e){}
   m.auto = ph;
   if (c.irregular && c.manual && PH_KEYS.includes(c.manual)) ph = c.manual;
   m.ph = ph;
@@ -20284,7 +20286,9 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 window.LowiCycle = {phaseNow, model, enabled, setShow, markStart, open: openSheet, cardHTML, tips: () => null,
   /* Oct 24 2026: My cycle (cycle-world.js) edits the cycle data directly (check-in, length, irregular, own phase, gentle day) and saves through here */
-  data: () => C(), save: () => { persist(); try { refreshHome(); } catch(e){} }, delAll};
+  data: () => C(), save: () => { persist(); try { refreshHome(); } catch(e){} }, delAll,
+  /* 24 Dec 2026 (the Cycle room): someone who once switched the cloud copy on can switch it off again (the copy in the cloud is deleted); nothing can switch it on from here */
+  syncOff: () => { const c = C(); return c && c.sync ? toggleSync() : false; }};
 })();
 
 </script>

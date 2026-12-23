@@ -299,6 +299,10 @@
         try { const t = D.querySelector('#g2eTiles .g2e-cycle small'); if (t) t.textContent = tileSub(); const g = D.getElementById('g2eTiles'); if (g) g.__h = ''; } catch (e) {}
     }
     function open() {
+        /* 24 Dec 2026 (rooms redesign, the owner: "Don't make me have to go into the widget room to notice that there's even a tiny
+           thing that is from the old design"): inside the rooms interface My cycle IS the Cycle room (cycle-widget.js): its calendar,
+           its settings, its delete. Settings > My cycle goes there, and brings the page back after "Not for me". */
+        try { const Wd = W.LowiCycleWidget; if (Wd && Wd.fromSettings && isFem() && Wd.fromSettings()) return true; } catch (e) { }
         const R2 = W.LowiR2; if (!D || !R2 || !R2.sheet || !isFem()) return false;
         other = false; msg = ''; delArm = 0;
         if (ov && D.body.contains(ov)) { try { R2.close(ov); } catch (e) {} }

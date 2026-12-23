@@ -342,7 +342,7 @@
             /* 20 Dec 2026 (lead): a page opened over the room (a recipe, My cycle) closes alone: one step */
             try { if (W.LowiR2 && W.LowiR2.openCount && W.LowiR2.openCount() > 0) return; } catch (x) { }
             const ps = body.querySelector('[data-slot="player"]');
-            if ((ps && ps.children.length) || el.querySelector('.gy-card') || D.querySelector('.mf-celebrate')) return;
+            if ((ps && ps.children.length) || (W.LowiGym && W.LowiGym.view && W.LowiGym.view()) || D.querySelector('.mf-celebrate')) return;
             if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500 || Date.now() - (stage.off || 0) < 1500) return; /* the Back that ended a workout is that one step */
             /* 19 Dec 2026: the same one step in the Kitchen. Its open sheet (shopping list, a food, spending) or its scene (Cook, the
                market) goes back to the fridge first; before, this Escape closed the whole widget room from the Cook page. */

@@ -193,7 +193,7 @@
        different window, which I specifically said I don't want. Everything happens in the same window, which is the widget"): every page
        of the Workout Lab plays inside its widget again, in the stage at the top of the widget (data-slot="player", see STAGE below). This
        replaces the fourth pass's "a workout and Mirror mode play full screen". One line (false) brings full screen back. */
-    const PLAYER_IN = true;
+    const PLAYER_IN = false;   /* 24 Dec 2026: full screen again, see stage() */
     /* 13 Dec 2026, fifth pass (Emmanuel: "even just one click is too much ... I wanted everything to be on widget in the same interface,
        and all they have to do is scroll down, almost like a checklist"): the cards are parked (TILES false, one line brings them back);
        every room stands open in its widget, one under the other, in the order of a day. What stays from the fourth pass: no shopping
@@ -234,47 +234,40 @@
     ];
     const STAGE_SEL = '#mv-player,#mmOv,.co-ov,.mf-celebrate';
     const hosts = () => PLAYER_IN && isOpen() && embOn('move') && !!(body && body.querySelector('[data-slot="player"]'));
+    /* 24 Dec 2026 (the owner: "when doing the gym workouts, you don't see yourself ... It's all very broken"; the rooms redesign: a
+       running workout, the camera and the coach take the WHOLE screen, over the room's menu bar and the tab bar). This replaces
+       14 Dec ("every page plays in a window at the top of the widget"): a page of the Workout room is never moved into the room any
+       more. While one is open it is put straight under <body> (the same element, so its listeners, camera and timers stay), marked
+       data-wk-full, and workout-room.css lays it over everything, fixed, edge to edge. The room and the tab bar step aside under it
+       (html.w3-cover). The page's own X / Back / Done is the one step back to the room; the player then goes back where it lives. */
     function unstage(k, n) {
-        n.removeAttribute('data-w3emb');
-        if (k === 'player') (emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body)).appendChild(n);
-        else D.body.appendChild(n);
+        n.removeAttribute('data-w3emb'); n.removeAttribute('data-wk-full');
+        if (k === 'player') { const h = emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body); if (n.parentNode !== h) h.appendChild(n); }
+        else if (n.parentNode !== D.body) D.body.appendChild(n);
     }
     function pageKey(n) {
-        const tx = q => { const e = n.querySelector(q); return e ? (e.textContent || '').trim().slice(0, 40) : ''; };
         if (n.id === 'mv-player') return n.querySelector('.mv-done') ? 'done' : 'play';
-        if (n.id === 'mmOv') { const st = n.querySelector('.mm-stage'); return (st && !st.hidden ? 'run' : 'sheet') + ':' + tx('.mm-sheet h2, .mm-sheet h3, .mm-sheet b'); }
-        if (n.classList.contains('co-ov')) return 'coach:' + tx('h2');
-        return 'finish';
+        if (n.id === 'mmOv') { const st = n.querySelector('.mm-stage'); return st && !st.hidden ? 'run' : 'sheet'; }
+        return n.classList.contains('co-ov') ? 'coach' : 'finish';
     }
     function stage() {
-        const ps = body && body.querySelector('[data-slot="player"]'); if (!ps) return;
-        const was = ps.children.length > 0;
+        const was = !!emb.pageKey, keys = [];
         for (const [k, live, any] of STAGE) {
             const n = live();
-            if (n && hosts()) {
-                if (n.parentNode !== ps) { if (k === 'player' && !emb.pHome && !el.contains(n)) emb.pHome = n.parentNode; n.setAttribute('data-w3emb', k); ps.appendChild(n); }
-            } else { const m = any(); if (m && el.contains(m)) unstage(k, m); }
+            if (n && isOpen()) {
+                if (k === 'player' && !emb.pHome && n.parentNode && n.parentNode !== D.body) emb.pHome = n.parentNode;
+                if (el && el.contains(n)) n.removeAttribute('data-w3emb');   /* one left in the room by an older build */
+                if (n.parentNode !== D.body) D.body.appendChild(n);
+                if (n.getAttribute('data-wk-full') !== k) n.setAttribute('data-wk-full', k);
+                keys.push(pageKey(n));
+            } else { const m = any(); if (m && (m.hasAttribute('data-wk-full') || (el && el.contains(m)))) unstage(k, m); }
         }
-        const now = ps.children.length > 0, key = now ? Array.prototype.map.call(ps.children, pageKey).join('/') : '';
-        if (now && !was) { const st = body.querySelector('.gy-st.on'); emb.stageY = body.scrollTop; emb.stageK = st ? st.getAttribute('data-k') : ''; }
-        /* a page that opens, or the next page of it (Mirror's set-up, its camera, its done sheet; the coach's next step; the done screen),
-           starts at the top of the window */
-        /* (on a short screen, below 700 px, the window itself goes to the top and the widget's title scrolls away: more room for the figure) */
-        if (now && key !== emb.pageKey) { const sec = (W.innerHeight || 800) < 700 ? ps : ps.closest('.w3'); try { if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { } }
-        emb.pageKey = key;
-        if (!now && was) {
-            stage.off = Date.now();   /* the Back that closed the page (the player's own history step) is that one step, not the room */
-            /* back to the machine that was tapped (the lab has drawn itself again by now), else to where the page was */
-            const st = emb.stageK && body.querySelector('.gy-st[data-k="' + emb.stageK + '"]');
-            if (st && st.scrollIntoView) { try { st.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) { } }
-            else if (emb.stageY != null) body.scrollTop = emb.stageY;
-            emb.stageY = null; emb.stageK = '';
-        }
+        emb.pageKey = keys.join('/');
+        if (!keys.length && was) stage.off = Date.now();   /* the Back that closed the page is that one step, not the room */
     }
-    /* while a workout or Mirror mode plays full screen, the widget room steps aside (it stays open underneath) */
+    /* while a page of the Workout room is up, the room and the tab bar under it step aside (they stay open underneath) */
     function cover() {
-        const p = D.getElementById('mv-player'), m = D.getElementById('mmOv');
-        const on = isOpen() && !!((p && p.classList.contains('on') && !el.contains(p)) || (m && H.classList.contains('mm-open') && !m.hidden && !el.contains(m)));
+        const on = isOpen() && STAGE.some(s => { const n = s[1](); return !!n && !(el && el.contains(n)); });
         if (!on && H.classList.contains('w3-cover')) cover.off = Date.now();
         H.classList.toggle('w3-cover', on);
     }
@@ -301,10 +294,13 @@
         for (const n of pop.els) { if (!n.isConnected || !el.contains(n) || (n.matches && n.matches(STAGE_SEL))) continue; let cs = null; try { cs = getComputedStyle(n); } catch (e) { } if (n.hidden || (cs && (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05))) { n.removeAttribute('data-w3emb'); D.body.appendChild(n); } }
         cover();
     }
-    function undockMirror() { const m = D.getElementById('mmOv'); if (!m || !el || !el.contains(m)) return; m.removeAttribute('data-w3emb'); D.body.appendChild(m); }
+    function undockMirror() { const m = D.getElementById('mmOv'); if (!m) return; m.removeAttribute('data-wk-full'); if (!el || !el.contains(m)) return; m.removeAttribute('data-w3emb'); D.body.appendChild(m); }
     function undockPlayer() {
-        const p = D.getElementById('mv-player'); if (!p || !el || !el.contains(p)) return;
-        p.removeAttribute('data-w3emb'); (emb.pHome && emb.pHome.isConnected ? emb.pHome : (D.getElementById('app') || D.body)).appendChild(p);
+        const p = D.getElementById('mv-player'); if (!p) return;
+        /* a workout still running when the room closes goes on full screen where it is (under <body>); a closed player goes home */
+        if (p.classList.contains('on') && p.parentNode === D.body) return;
+        if (!p.hasAttribute('data-wk-full') && !(el && el.contains(p))) return;
+        unstage('player', p);
     }
     /* the widget room closes: every room goes back where it lives (a workout that is still running goes on full screen) */
     function undock() {

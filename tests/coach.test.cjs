@@ -100,10 +100,14 @@ test('the week: hard sets per muscle and their colours; the level-up question af
 });
 
 test('the screens: one gold Start my day above the machines, the TODAY target is today\'s session, all in three languages', () => {
-    assert.match(GYM, /\(W\.LowiCoach && W\.LowiCoach\.heroHTML \? W\.LowiCoach\.heroHTML\(\) : ''\) \+[^\n]*\n\s+'<p class="gy-tap">'/);
+    /* 24 Dec 2026 (the rooms redesign): the room draws its own one big "Start my day" (the rooms' filled button, not gold) from what
+       the coach tells it (LowiCoach.front()); the tap still goes to the coach (data-coach="start") */
+    assert.match(GYM, /W\.LowiCoach && W\.LowiCoach\.front \? W\.LowiCoach\.front\(\) : null/);
+    assert.match(GYM, /<button type="button" class="wk-pri wk-day" data-coach="start">/);
+    assert.match(CO, /W\.LowiCoach = \{ heroHTML, front, goal, start, play,/);
     assert.match(GYM, /const cg = W\.LowiCoach && W\.LowiCoach\.goal \? \+W\.LowiCoach\.goal\(\) \|\| 0 : 0; if \(cg\) c\.goal = cg;/);
-    assert.match(IDX, /<link rel="stylesheet" href="coach\.css\?v=[^"]+"><script src="coach-core\.js\?v=[^"]+"><\/script><script src="coach\.js\?v=[^"]+"><\/script>/);
-    assert.match(SW, /STATIC\.push\("coach\.css", "coach-core\.js", "coach\.js", "coach-library\.json"\)/, 'works offline');
+    assert.match(IDX, /<link rel="stylesheet" data-tb-keep href="coach\.css\?v=[^"]+"><script src="coach-core\.js\?v=[^"]+"><\/script><script src="coach\.js\?v=[^"]+"><\/script>/);
+    assert.match(SW, /STATIC\.push\("coach\.css", "workout-room\.css", "coach-core\.js", "coach\.js", "coach-library\.json"\)/, 'works offline (24 Dec 2026: with the full-screen pages\' sheet)');
     assert.match(CO, /fetch\(url, \{ cache: 'no-cache' \}\)/, 'content updates without an app update');
     assert.match(CO, /<span class="co-simt">' \+ esc\(t\('sim'\)\)/, 'the body is labelled Simulation');
     for (const [k, v] of Object.entries(require('vm').runInNewContext('(' + CO.match(/const T = (\{[\s\S]*?\n    \});/)[1] + ')'))) assert.ok(Array.isArray(v) && v.length === 3 && v.every(Boolean), k);

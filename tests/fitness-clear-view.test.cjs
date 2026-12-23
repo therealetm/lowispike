@@ -6,7 +6,9 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('Mirror mode: one bold outline (dark, white), the inside cut out, solid without the camera, tinted over it; no glass cells', () => {
   const m = R('mirror-move.js');
   assert.match(m, /pass\(e2, '#0a1020'\); pass\(e1, '#ffffff'\); pass\(0, '#000', 'destination-out'\); pass\(0, 'rgba\(' \+ col \+ ',' \+ a \+ '\)'\);/);
-  assert.match(m, /const col = o\.col \|\| \(o\.sync \? '61,220,132' : '255,211,77'\), a = o\.solid \? 1 : 0\.3;/ /* changed 29 Nov 2026: an optional colour for the deadlift's far limbs */);
+  /* changed 29 Nov 2026: an optional colour for the deadlift's far limbs. 24 Dec 2026 (the owner: "when doing the gym workouts, you
+     don't see yourself"): over the camera the inside is almost clear (0.12, was 0.3), so you see yourself in the outline. */
+  assert.match(m, /const col = o\.col \|\| \(o\.sync \? '61,220,132' : '255,211,77'\), a = o\.solid \? 1 : 0\.12;/);
   assert.match(m, /camera: s\.mode === 'camera'/);
   assert.doesNotMatch(m, /drifting cells inside the torso/);
   assert.match(R('mirror-hinge.js'), /const CF = W\.LowiClearFigure;/);

@@ -43,7 +43,8 @@
             { en: '{name} felt every minute of that', de: '{name} hat jede Minute mitgefühlt', es: '{name} sintió cada minuto' },
             { en: '{name} is doing a happy loop', de: '{name} dreht vor Freude eine Runde', es: '{name} da una vuelta de alegría' }
         ],
-        more: { en: 'Continue', de: 'Weiter', es: 'Continuar' },
+        /* 24 Dec 2026 (the rooms redesign): this card IS the done screen now, so its one button says Done and goes back to the room */
+        more: { en: 'Done', de: 'Fertig', es: 'Listo' },
         dialog: { en: 'Session done', de: 'Einheit geschafft', es: 'Sesión hecha' },
         tap: { en: 'Tap anywhere to continue', de: 'Tippe irgendwo, um weiterzumachen', es: 'Toca en cualquier sitio para seguir' }
     };

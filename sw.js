@@ -5,7 +5,7 @@ const STATIC = ["community-room.css", "room-table.css", "room-table-core.js", "r
 /* Oct 15 clean start: files the page asks for with ?v=<this build> never change, so they come straight from this build's cache
    (filled at install, or on first use) instead of a network round trip per file on every launch. A page from another build
    (?v=other) still goes to the network first, so old and new files never mix. */
-STATIC.push("coach.css", "coach-core.js", "coach.js", "coach-library.json"); /* 30 Nov 2026 Start my day coach: own line, works offline */
+STATIC.push("coach.css", "workout-room.css", "coach-core.js", "coach.js", "coach-library.json"); /* 30 Nov 2026 Start my day coach: own line, works offline */
 STATIC.push("life-tree-core.js", "life-tree-art.js", "life-tree.js", "life-tree.css"); /* 29 Nov 2026 Tree of Life: own line */
 STATIC.push("grocery-run.js", "grocery-run.css"); /* Nov 24 2026 Grocery Run game */
 STATIC.push("install-replay.js", "install-replay.css"); /* Nov 23 2026 Add to Home Screen replay */

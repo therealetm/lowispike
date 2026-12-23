@@ -86,7 +86,7 @@
                 L3('Your head, shoulders and both arms should be in view.', 'Kopf, Schultern und beide Arme sollten zu sehen sein.', 'Deben verse tu cabeza, hombros y los dos brazos.')],
             moves: [['breathe', 20], ['reach', 50], ['side', 60], ['cactus', 40], ['lateral', 40], ['breathe', 30]] }
     };
-    const BED = L3('In bed? Use the In-Bed Training player, without the camera.', 'Im Bett? Nimm das In-Bed-Training, ohne Kamera.', '¿En la cama? Usa el entrenamiento en la cama, sin cámara.');
+    const BED = L3('In bed? Pick the workout “In bed”. It needs no camera.', 'Im Bett? Nimm das Workout „Im Bett“. Es braucht keine Kamera.', '¿En la cama? Elige el entreno «En la cama». No necesita cámara.')   /* 24 Dec 2026: the tile\'s own name (gym-room.js bed) in all three languages */;
 
     const HINTS = {
         find: L3('Step into the outline so I can see your head, shoulders and arms.', 'Stell dich in den Umriss, damit ich Kopf, Schultern und Arme sehe.', 'Ponte dentro de la silueta para que vea tu cabeza, hombros y brazos.'),

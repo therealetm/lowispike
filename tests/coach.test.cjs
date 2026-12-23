@@ -105,7 +105,9 @@ test('the screens: one gold Start my day above the machines, the TODAY target is
     assert.match(GYM, /W\.LowiCoach && W\.LowiCoach\.front \? W\.LowiCoach\.front\(\) : null/);
     assert.match(GYM, /<button type="button" class="wk-pri wk-day" data-coach="start">/);
     assert.match(CO, /W\.LowiCoach = \{ heroHTML, front, goal, start, play,/);
-    assert.match(GYM, /const cg = W\.LowiCoach && W\.LowiCoach\.goal \? \+W\.LowiCoach\.goal\(\) \|\| 0 : 0; if \(cg\) c\.goal = cg;/);
+    /* 24 Dec 2026 (tester: "3 of 10 minutes" in Workout, "4 of 20 minutes" on Today; there must be ONE number and ONE goal): the
+       TODAY target is no longer the coach's session length, it is Today's own rule and goal (my-stats-core.js, 20 minutes) */
+    assert.match(GYM, /const tm = todayMove\(c\), moved = tm\.moved, goal = tm\.goal/); assert.ok(!/LowiCoach\.goal\(\)/.test(GYM));
     assert.match(IDX, /<link rel="stylesheet" data-tb-keep href="coach\.css\?v=[^"]+"><script src="coach-core\.js\?v=[^"]+"><\/script><script src="coach\.js\?v=[^"]+"><\/script>/);
     assert.match(SW, /STATIC\.push\("coach\.css", "workout-room\.css", "coach-core\.js", "coach\.js", "coach-library\.json"\)/, 'works offline (24 Dec 2026: with the full-screen pages\' sheet)');
     assert.match(CO, /fetch\(url, \{ cache: 'no-cache' \}\)/, 'content updates without an app update');

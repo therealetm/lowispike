@@ -9,6 +9,11 @@
 /* outside the rooms' frame (the Move page opened on its own) the page carries the rooms' background itself */
 html:root body #mv-screen.gym.gym:not([data-w3emb]) { background-color: #071d27 !important;
   background-image: radial-gradient(120% 55% at 50% 0%, rgba(45, 212, 191, .18), transparent 70%), linear-gradient(180deg, #0f3844, #071d27) !important; }
+/* 24 Dec 2026 (tester: "the Workout room sits in a visible box"): inside the rooms' frame the room has NO box of its own. room-frost.css
+   (and true-black.js after it) painted #mv-screen.gym a lighter rectangle with hard edges that stopped where the content ended. */
+html:root:root body #mv-screen#mv-screen.gym.gym[data-w3emb] { background: none !important; background-color: transparent !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:root:root body #mv-screen#mv-screen.gym.gym[data-w3emb] > .stack { background: none !important; box-shadow: none !important; border: 0 !important; }
 /* the box the room is given decides the layout, not the screen (container queries) */
 #mv-screen.gym > .stack { max-width: 960px; margin: 0 auto; container: wk / inline-size; }
 html:root body #mv-screen.gym .mv-head { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 !important; margin: 0 0 12px; }
@@ -107,7 +112,18 @@ html:root body #mv-screen.gym .mv-back { width: 48px; height: 48px; border-radiu
 #mv-screen .wk-list li:first-child { border-top: 0; }
 #mv-screen .wk-val { flex: none; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #mv-screen .wk-empty { margin: 4px 0 18px !important; }
-#mv-screen .wk-book { margin-top: 14px; }
+#mv-screen .wk-book { margin-top: 6px; }
+/* 24 Dec 2026: "A book while you move" in the room's look (index.html R3W.roomHTML): words for the state, one worded button, chapters as rows */
+#mv-screen .wk-bk { display: block; }
+#mv-screen .wk-bk .wk-bk-p { margin: 6px 0 0; font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .74); }
+#mv-screen .wk-bk .wk-bk-st { display: flex; align-items: center; gap: 8px; margin: 16px 0 12px; font-size: 17px; font-weight: 700; line-height: 1.3; color: #fff; }
+#mv-screen .wk-bk .wk-bk-st.on { color: #5eead4; }
+#mv-screen .wk-bk .wk-bk-st svg { flex: none; width: 22px; height: 22px; }
+#mv-screen .wk-bk .wk-bk-tg { width: 100%; }
+#mv-screen .wk-bk .wk-bk-h { margin: 24px 0 0; font-size: 17px; font-weight: 700; line-height: 1.25; color: #fff; }
+#mv-screen .wk-bk .wk-opts { margin-top: 12px; }
+#mv-screen .wk-bk .wk-opt b { font-weight: 700; overflow-wrap: anywhere; }
+#mv-screen .wk-bk .wk-fine { margin-top: 16px !important; }
 
 /* iPad and wide windows: use the width */
 @container wk (min-width: 640px) {
@@ -143,3 +159,4 @@ html:root body #mv-screen.gym .mv-back { width: 48px; height: 48px; border-radiu
 #mv-screen .wk-notes { list-style: none; margin: 12px 0 18px; padding: 0; display: grid; gap: 10px; }
 #mv-screen .wk-notes li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-size: 16px; line-height: 1.4; color: #fff; }
 #mv-screen .wk-notes li svg { flex: none; width: 22px; height: 22px; margin-top: 1px; color: #5eead4; }
+#mv-screen .wk-bk .wk-opt b:nth-last-child(2) { grid-row: 1 / span 2; align-self: center; }

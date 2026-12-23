@@ -27,7 +27,7 @@ html.co-open, html.co-open body { overflow: hidden; }
 .co-ch.on { background: rgba(94, 234, 212, .18); border: 2px solid #5eead4; padding: 7px 13px; } .co-ch.on b { color: #5eead4; } .co-ch.on small { color: #fff; }
 .co-ch:active { transform: scale(.99); }
 .co-lv .co-ch { align-items: center; text-align: center; padding-left: 6px; padding-right: 6px; } .co-lv .co-ch.on { padding-left: 5px; padding-right: 5px; }
-.co-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .co-form label, .co-form1 { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .74); }
+.co-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .co-form label, .co-form1 { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font-size: 14px; font-weight: 700; color: rgba(255, 255, 255, .74); }
 .co-form input, .co-form1 input { box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 14px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #fff; font-size: 20px; font-weight: 700; -moz-appearance: textfield; }
 .co-form input:focus, .co-form1 input:focus { border-color: #5eead4; outline: 0; }
 .co-disc { margin: 0; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-size: 16px; line-height: 1.45; color: #fff; }
@@ -38,7 +38,7 @@ html.co-open, html.co-open body { overflow: hidden; }
 .co-b2 { border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; }
 :is(.co-b1, .co-b2):active { transform: scale(.98); }
 .co-red { background: none; border: 2px solid #ff8f8f; color: #ff8f8f; }
-.co-onb .co-foot { position: sticky; bottom: 0; z-index: 1; max-width: 560px; margin-left: auto; margin-right: auto; padding: 12px 0 2px; background: linear-gradient(transparent, #071d27 28%); }
+.co-onb .co-foot { position: sticky; bottom: 0; z-index: 1; max-width: 560px; margin-left: auto; margin-right: auto; padding: 12px 0 2px; background: none; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }   /* 24 Dec 2026 (tester: a darker strip behind Next): no paint of its own, the page's background shows */
 .co-art { width: 96px; height: 96px; margin: 0 auto 6px; } .co-art .gy-svg, .co-art svg { width: 100%; height: 100%; }
 
 /* the checks */

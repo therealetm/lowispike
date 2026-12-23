@@ -7158,7 +7158,7 @@ function start(fmt, mins, opts){
 /* 24 Dec 2026 (the rooms redesign; the owner: "when an 8-year-old turns it on, they can perfectly work out"): the player's words in
    the three languages, for the buttons that say what they do (Pause, Next, + 5 min) and the End question. */
 function mvL(en, de, es){ let l = "en"; try { l = String((window.LowiLang && LowiLang.get && LowiLang.get()) || "en").slice(0, 2); } catch(e){} return l === "de" ? de : l === "es" ? es : en; }
-const MVW = {pause:() => mvL("Pause", "Pause", "Pausa"), resume:() => mvL("Go on", "Weiter", "Seguir"), next:() => mvL("Next", "Weiter zur nächsten", "Siguiente"), add5:() => mvL("+ 5 min", "+ 5 Min", "+ 5 min"),
+const MVW = {pause:() => mvL("Pause", "Pause", "Pausa"), resume:() => mvL("Go on", "Weiter", "Seguir"), next:() => mvL("Next", "Nächste", "Siguiente"), add5:() => mvL("+ 5 min", "+ 5 Min", "+ 5 min"),
   left:() => mvL("left", "übrig", "quedan"), end:() => mvL("End workout", "Training beenden", "Terminar entreno"), beeps:() => mvL("Beeps", "Töne", "Pitidos"), voice:() => mvL("Voice", "Stimme", "Voz")};
 function ppHTML(paused){ return (paused ? IC.play : IC.pause) + '<span>' + (paused ? MVW.resume() : MVW.pause()) + '</span>'; }
 /* the workout's name as the room says it ("On a chair", gym-room.js), in the app language; the old format name if the room is not there */

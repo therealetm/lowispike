@@ -90,9 +90,11 @@
        page; leaving it brings Settings back (track). */
     const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'deleteAccount'], NO_RETURN = ['tutorial'];
     const PAGE = { id: 'cmePage', z: 250 };
+    /* each language in its own words (24 Dec 2026) */
+    const LANG_NAMES = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Espa\u00f1ol']];
     /* what a row does to the Settings page: 'stay' | 'go' (leave, no return) | 'page' (leave, come back when that page closes) */
     function rowKind(id) { return IN_PLACE.includes(id) ? 'stay' : NO_RETURN.includes(id) ? 'go' : 'page'; }
-    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP, IN_PLACE, NO_RETURN, PAGE, rowKind };
+    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP, IN_PLACE, NO_RETURN, PAGE, LANG_NAMES, rowKind };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (!root || !root.document) return;
 
@@ -145,7 +147,12 @@
     function row(id) {
         const s = S(), l = lang(), ST = sT(), lab = wnm(LABELS[l] && LABELS[l][id]) || s.label(id);
         const ico = ICON[id] ? svg(id) : s.icon(id).replace('ss2-ico', 'cme-ico');
-        if (id === 'language') { return '<div class="cme-row cme-langrow" role="group" aria-label="' + esc(lab) + '">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span><span class="cme-langs">' + ['en', 'de', 'es'].map(x => '<button type="button" data-lang="' + x + '" aria-pressed="' + (x === l) + '"' + (x === l ? ' class="on"' : '') + '>' + x.toUpperCase() + '</button>').join('') + '</span></div>'; }
+        /* 24 Dec 2026 (the owner: "the settings buttons and all that weird buttons"): the three languages are written out, each in its
+           own language (English, Deutsch, Espa\u00f1ol), one tap changes it in place; before, three chips said EN, DE, ES */
+        if (id === 'language') { return '<div class="cme-row cme-langrow" role="group" aria-label="' + esc(lab) + '">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span><span class="cme-langs">' + LANG_NAMES.map(x => '<button type="button" data-lang="' + x[0] + '" lang="' + x[0] + '" aria-pressed="' + (x[0] === l) + '"' + (x[0] === l ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</span></div>'; }
+        /* 24 Dec 2026: the row says in words whether notifications are on (the on/off switch is the first thing on its page) */
+        if (id === 'notifications') { let on = null; try { const N = root.LowiN1; on = N && typeof N.get === 'function' ? N.get().on !== false : null; } catch (e) { on = null; } const stx = VRT[l] || VRT.en;
+            return '<button type="button" class="cme-row" data-cme="notifications" aria-haspopup="dialog">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span>' + (on == null ? '' : '<small class="cme-st' + (on ? ' cme-st-on' : '') + '" data-cme-notif>' + esc(on ? stx.on : stx.off) + '</small>') + svg('chev', 'cme-chev') + '</button>'; }
         if (id === 'sky') { const W2 = SKY_W[l] || SKY_W.en, now = skySub(l); return '<button type="button" class="cme-row" data-cme="sky" aria-haspopup="dialog" aria-label="' + esc(W2[0]) + ': ' + esc(now) + '">' + ico + '<span class="cme-tx"><b>' + esc(W2[0]) + '</b><small data-cme-look>' + esc(now) + '</small></span>' + svg('chev', 'cme-chev') + '</button>'; }
         if (id === 'vr') { const v = vrState(), stx = VRT[l] || VRT.en, txt = stx[v.st] || stx.off; /* Nov 5 2026: a real iOS switch with its state written beside it */
             return '<button type="button" class="cme-row cme-swrow" role="switch" data-cme="vr" aria-checked="' + (v.st === 'on') + '"' + (v.st === 'none' ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(lab) + '" aria-describedby="cmeVrSt">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b><small class="cme-sub" id="cmeVrSt">' + esc(txt) + '</small></span><span class="cme-sw" aria-hidden="true"><i></i></span></button>'; }
@@ -371,9 +378,12 @@
             if (asking) { asking = false; render(); const f = el && el.querySelector('[data-cme="deleteAccount"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (x) { } } return; }
             close(true); return;
         }
-        if (e.key === 'Tab' && pg) { const bs = [...pg.querySelectorAll('button, a[href]')]; const i = bs.indexOf(D.activeElement), last = bs.length - 1; if (e.shiftKey && i <= 0) { e.preventDefault(); bs[last].focus(); } else if (!e.shiftKey && (i === last || i < 0)) { e.preventDefault(); bs[0].focus(); } }
+        /* 24 Dec 2026: laid into the Settings room of the fourth tab (redesign-ward.js) this is part of that page, not a page over it:
+           Tab leaves the list for the menu bar and the tab bar as on any page */
+        if (e.key === 'Tab' && pg && !(pg.closest && pg.closest('#rdWard3'))) { const bs = [...pg.querySelectorAll('button, a[href]')]; const i = bs.indexOf(D.activeElement), last = bs.length - 1; if (e.shiftKey && i <= 0) { e.preventDefault(); bs[last].focus(); } else if (!e.shiftKey && (i === last || i < 0)) { e.preventDefault(); bs[0].focus(); } }
     });
     D.addEventListener('lowi:tab', () => close(false));
-    try { new MutationObserver(() => { if (el && !asking) render(); }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
+    /* 24 Dec 2026: the keyboard focus stays on the language that was just chosen (the redraw in the new language dropped it) */
+    try { new MutationObserver(() => { if (!el || asking) return; const ae = D.activeElement, onLang = !!(ae && el.contains(ae) && ae.getAttribute && ae.getAttribute('data-lang')); render(); if (onLang) { const f = el.querySelector('.cme-langs button.on'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } } }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
     root.LowiCommunityMe = Object.assign({}, core, { open, close: () => { stopTrack(); close(false); }, isOpen: () => !!el, returning: () => !!trackIv });
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : null));

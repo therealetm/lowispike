@@ -48,7 +48,10 @@ test('the old Settings sheet is a fallback: show(page) opens the hub first', () 
 test('the hub renders Settings rows: Day/Dark/Night/Auto choice, EN/DE/ES, red Delete account that asks first, version line', () => {
     /* Nov 5 2026 (test changed, why): the Day/Dark/Night/Auto choice lives in the sheet the look row opens (atmosphere.js) */
     assert.match(SRC, /data-cme="sky" aria-haspopup="dialog"/); assert.match(SRC, /data-cme-look/); assert.doesNotMatch(SRC, /cme-themerow/);
-    assert.match(SRC, /data-lang="' \+ x \+ '"/);
+    /* changed 24 Dec 2026 (frame, the owner: "the settings buttons and all that weird buttons"): the languages are written out
+       (English, Deutsch, Espa\u00f1ol), each button in its own language */
+    assert.match(SRC, /data-lang="' \+ x\[0\] \+ '" lang="' \+ x\[0\] \+ '"/);
+    assert.match(SRC, /const LANG_NAMES = \[\['en', 'English'\], \['de', 'Deutsch'\], \['es', 'Espa\\u00f1ol'\]\];/);
     assert.match(SRC, /cme-row cme-danger" data-cme="deleteAccount" aria-haspopup="dialog"/);
     assert.match(SRC, /data-cme="delGo"/); assert.match(SRC, /data-cme="delCancel"/);
     /* Oct 25: deleteAccount() returns true, 'owner' or false; only true (the server's ok) clears the phone */

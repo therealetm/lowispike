@@ -177,7 +177,10 @@ test('the For You check is kept on this phone only, at most 60 days', () => {
 /* ---------- where it lives and what it never does ---------- */
 test('it lives at the top of the widget room, never on Home; the files are loaded and cached', () => {
     const ward = R('redesign-ward.js');
-    assert.match(ward, /if \(!focus\) call\('LowiMyStats', 'mount', body\);/);
+    /* changed 24 Dec 2026 (frame, the owner: "make it an interface ... a little menu bar where you can switch"): My days is the Today
+       room, the first room of the bar, mounted into that room's slot */
+    assert.match(ward, /if \(room === 'days'\) call\('LowiMyStats', 'mount', slot\);/);
+    assert.match(ward, /const ROOMS = \['days', /);
     const ix = R('index.html'), line = ix.split('\n').find(l => l.includes('my-stats.js'));
     assert.ok(line && line.includes('my-stats-core.js') && line.includes('my-stats.css'));
     const v = (ix.match(/cave-gifts\.js\?v=([\w-]+)/) || [])[1]; assert.ok(v && line.includes('?v=' + v), 'same build id as its neighbours');

@@ -18,9 +18,11 @@ const parts = sel => { const out = []; let d = 0, cur = ''; for (const c of sel)
 const stageBlock = () => { const i = CSSW.indexOf('14 Dec 2026: the Workout Lab\'s stage'), j = CSSW.indexOf('end of the Workout Lab\'s stage'); return CSSW.slice(CSSW.lastIndexOf('/*', i), CSSW.lastIndexOf('/*', j)); };
 
 test('the Mirror break: a Workout Lab page never goes into a popwrap, and a lost Mirror overlay is put back', () => {
-  assert.match(WARD, /const POP_NEVER = '[^']*#mv-player,#mmOv,\.co-ov,\.mf-celebrate,/, 'never adopted into a machine card');
+  /* changed 24 Dec 2026 (frame, the owner: "redesign it so it works"): nothing is "adopted" under a widget any more (no adopt(), no
+     popwrap), so no page can land in a machine card; a page a room opens is its own full page over the room */
+  assert.ok(!/function adopt\(|const POP_NEVER|className = 'w3-popwrap'/.test(WARD), 'never adopted into a machine card: nothing is adopted');
   assert.match(WARD, /const STAGE_SEL = '#mv-player,#mmOv,\.co-ov,\.mf-celebrate';/);
-  assert.match(WARD, /if \(n\.matches && n\.matches\(STAGE_SEL\)\)\) continue;|\(n\.matches && n\.matches\(STAGE_SEL\)\)\) continue;/, 'a staged page is not sent back as an empty popwrap');
+  assert.ok(!/pop\.els|function unpop\(/.test(WARD), 'no popwrap list left that could send a staged page back');
   assert.match(MM, /if \(ov\) \{ if \(!ov\.isConnected\) D\.body\.appendChild\(ov\); return ov; \}/, 'mirror-move.js build() re-attaches a lost overlay');
   assert.match(MM, /function open\(\) \{ build\(\); H\.classList\.add\('mm-open'\); ov\.hidden = false; stage\.hidden = true; chooser\(\); D\.addEventListener\('keydown', onKey\); wardDock\(\); \}/, 'docked at once on open');
   assert.match(MM, /hushVoice\(\);\n\s*wardDock\(\);/, 'and given back at once on close');

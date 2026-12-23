@@ -185,8 +185,11 @@ test('her page: a profile that has a birthday is never asked; after the one ask 
 test('the widget room starts below the safe area where its top row is hidden, so Settings is never under the status bar', () => {
     assert.ok(wcss.includes('html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)!important}'));
     const norm = read('norm.css');
-    assert.ok(norm.includes('html:not([data-tb-keep]) #rdWard3 .w3-top{display:none!important}'), 'the reason: the row that carried the inset is hidden there');
+    /* changed 24 Dec 2026 (frame, the owner: "make it an interface ... a little menu bar"): the old top row is gone for good; the menu
+       bar is the first thing in the room, right under the inset, in every mode */
+    assert.ok(wcss.includes('#rdWard3{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}'), 'the inset holds in every mode');
+    assert.ok(/el\.innerHTML = '<nav class="w3-bar" role="tablist"/.test(read('redesign-ward.js')), 'the menu bar is the first thing in the room');
     assert.ok(!/html[^{}]*rd-wardon[^{}]*#rdWard3\{[^}]*padding-top/.test(norm), 'nothing in norm.css takes the inset away again');
     const idx = read('index.html'); assert.ok(idx.indexOf('redesign-ward.css') > 0);
-    assert.ok(/--nm-input-h:48px/.test(norm) && norm.includes('#rdWard3 .w3-setmain{box-sizing:border-box;height:var(--nm-input-h)'), 'Settings is 48 px high (at least 44)');
+    assert.ok(/#rdWard3 \.w3-gear\{[^}]*width:48px;height:48px/.test(wcss), 'Settings (the gear) is 48 px (at least 44)');
 });

@@ -684,3 +684,222 @@ button.kg-tr:active { background: var(--ld-glass-press); }
 @media (max-height: 600px) {
     .kg-s-prod .kg-pbig { height: 104px; } .kg-s-prod .kg-pbig .kg-pce { font-size: 68px; }
 }
+
+/* 24 Dec 2026, the rooms redesign (Emmanuel: "redesign it so it works. An 80-year-old person would know how to use it, and an
+   8-year-old ... Same with the fridge, everything ... Don't make me have to go into the widget room to notice that there's even a
+   tiny thing that is from the old design"). The Kitchen in the rooms' one look (my-stats.css): navy-to-teal glass, one accent
+   #5eead4, white text (secondary never dimmer than .74), nothing under 14 px, every target 48 px, line icons, one filled button per
+   page. It fills whatever box it is given (the room's slot, or the whole screen when opened on its own) and scrolls inside itself.
+   Everything here is under html:not([data-tb-keep]) #kgOv.kg, so it outranks every older rule above; the tokens the older layer is built from are set to the
+   new look first, which also re-colours the pages this layer does not name one by one (the market, the cooking steps, the challenge).
+   Every selector starts with html:not([data-tb-keep]): that is the app's own switch that keeps the Dark look (true-black.js) from
+   turning these navy and teal surfaces into black boxes. */
+html:not([data-tb-keep]) #kgOv.kg { --ld-accent: #5eead4; --ld-accent-2: #5eead4; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #06262b; --ld-good: #5eead4;
+  --ld-ink: #fff; --ld-ink-2: rgba(255, 255, 255, .74); --ld-ink-3: rgba(255, 255, 255, .74);
+  --ld-rim: rgba(255, 255, 255, .14); --ld-rim-strong: rgba(255, 255, 255, .2); --ld-glass-fill: rgba(255, 255, 255, .08); --ld-glass-flat: rgba(255, 255, 255, .1); --ld-glass-press: rgba(255, 255, 255, .16); --ld-glass-sh: none;
+  --ld-bg: #08242f; --ld-frost: linear-gradient(170deg, #0a2234 0%, #0b3743 55%, #082a35 100%); --ld-r-md: 26px;
+  --kg-surface: linear-gradient(160deg, rgba(28, 96, 104, .42), rgba(10, 40, 52, .5)); --kg-line: rgba(94, 234, 212, .38); --kg-tile: rgba(255, 255, 255, .08); --kg-tline: rgba(255, 255, 255, .14); --kg-warn: #ff8f8f;
+  display: flex; flex-direction: column; overflow: hidden; color: #fff; font: 400 16px/1.4 var(--ld-font, system-ui);
+  background: var(--ld-frost); background-color: var(--ld-bg); }
+/* in the room: the page itself, no window, no box of its own (the room's own glass shows through) */
+html:not([data-tb-keep]) #rdWard3 #kgOv.kg[data-w3emb]:not(#_), html:not([data-tb-keep]) #kgOv.kg[data-w3emb] { position: relative !important; inset: auto !important; z-index: auto !important; width: 100% !important; height: var(--w3-room-h, 100%) !important; min-height: 0; max-height: none !important;
+  padding: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-x[data-kg="close"] { display: none !important; }
+/* in the room the bar above already says Kitchen: the front page starts with its buttons; on its own the title always shows */
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb].kg-kitchen > .kg-hud { display: none; }
+html:not([data-tb-keep]) body #kgOv.kg .kg-hud .kg-x + .kg-title { visibility: visible; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb].kg-kitchen > .kg-page { padding-top: 14px; }
+html:not([data-tb-keep]) #kgOv.kg button { font-family: inherit; }
+html:not([data-tb-keep]) #kgOv.kg :focus-visible { outline: 2px solid #5eead4; outline-offset: 2px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-ic { flex: none; width: 24px; height: 24px; display: block; }
+/* the top of a page: one Back, the title */
+html:not([data-tb-keep]) #kgOv.kg .kg-hud { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px 8px; min-height: 48px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-title { flex: 1; min-width: 0; font-family: inherit; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html:not([data-tb-keep]) #kgOv.kg .kg-x, html:not([data-tb-keep]) #kgOv.kg .kg-close.kg-bk2 { flex: none; width: 48px; height: 48px; min-width: 48px; min-height: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff !important; box-shadow: none; }
+/* ---- the front page ---- */
+html:not([data-tb-keep]) #kgOv.kg .kg-page { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 14px; padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 20px); box-sizing: border-box; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-page { padding-bottom: 20px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-side2 { gap: 10px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-act { position: relative; min-width: 0; min-height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 26px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.15; text-align: left; }
+html:not([data-tb-keep]) #kgOv.kg .kg-act span { min-width: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-act-pri { grid-column: 1 / -1; border-color: transparent; background: #5eead4; color: #06262b; }
+html:not([data-tb-keep]) #kgOv.kg .kg-act i { flex: none; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; border-radius: 12px; background: #5eead4; color: #06262b; font-size: 14px; font-weight: 700; line-height: 24px; font-style: normal; text-align: center; }
+html:not([data-tb-keep]) #kgOv.kg .kg-act:active, html:not([data-tb-keep]) #kgOv.kg .kg-rowb:active, html:not([data-tb-keep]) #kgOv.kg .kg-pill:active { transform: scale(.98); }
+/* a section: just bought, the fridge, the cupboard */
+html:not([data-tb-keep]) #kgOv.kg .kg-new, html:not([data-tb-keep]) #kgOv.kg .kg-zone { position: relative; flex: none; display: block; min-width: 0; margin: 0; padding: 14px; border-radius: 26px; border: 1px solid var(--kg-line); background: var(--kg-surface); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; transform: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-zh { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; font-weight: 700; line-height: 1.2; color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kg-zh span { flex: 1; min-width: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-zh small { flex: none; font-size: 14px; font-weight: 400; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-zempty, html:not([data-tb-keep]) #kgOv.kg .kg-newp { margin: 0 0 6px; font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-new .kg-wide { margin-top: 10px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-stage { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 0; min-width: 0; }
+/* the shelves: every food is a tile with its picture and its name (three across on a phone, so the names fit); the free places only
+   show while a food is being dragged */
+html:not([data-tb-keep]) #kgOv.kg .kg-fbody { display: block; flex: none; padding: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-fin, html:not([data-tb-keep]) #kgOv.kg .kg-pin, html:not([data-tb-keep]) #kgOv.kg .kg-newrow { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; flex: none; padding: 0; border-radius: 0; overflow: visible !important; container-type: normal; touch-action: auto; background: none; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-fin .kg-sh, html:not([data-tb-keep]) #kgOv.kg .kg-pin .kg-sh { display: contents; }
+html:not([data-tb-keep]) #kgOv.kg .kg-glass { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spot { min-width: 0; min-height: 0; display: flex; border-radius: 18px; touch-action: pan-y; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spot:empty { display: none; }
+html:not([data-tb-keep]) #kgOv.kg.kg-dragging .kg-spot:empty { display: flex; min-height: 100px; border: 2px dashed rgba(255, 255, 255, .2); box-sizing: border-box; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-f, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-f { width: 100%; height: auto; min-height: 100px; margin: 0; padding: 10px 4px 8px; gap: 6px; justify-content: flex-start; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); touch-action: pan-y; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 44px; line-height: 1; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .35)); }
+html:not([data-tb-keep]) #kgOv.kg .kg-f .kg-bk { left: 50%; top: 8px; bottom: auto; transform: translateX(-28%) scale(.9); opacity: .7; filter: brightness(.8); }
+html:not([data-tb-keep]) #kgOv.kg .kg-fl { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.2; color: #fff; text-align: center; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+html:not([data-tb-keep]) #kgOv.kg .kg-n { position: absolute; top: 6px; right: 6px; bottom: auto; left: auto; min-width: 24px; height: 24px; padding: 0 6px; box-sizing: border-box; border-radius: 12px; background: #5eead4; color: #06262b; font-size: 14px; font-weight: 700; line-height: 24px; text-align: center; box-shadow: 0 0 0 2px #0b3440; }
+html:not([data-tb-keep]) #kgOv.kg .kg-n[hidden] { display: none; }
+/* what the app's food rules say about a food: a mark with a shape AND a colour, explained in words under the shelves */
+html:not([data-tb-keep]) #kgOv.kg .kg-dot { position: absolute; left: 6px; top: 6px; right: auto; bottom: auto; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 2px #0b3440; background: #5eead4 center / 12px 12px no-repeat; }
+html:not([data-tb-keep]) #kgOv.kg .kg-dot.kg-ok { background-color: #5eead4; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3L9.5 3.8' fill='none' stroke='%2306262b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-dot.kg-mid { background-color: #ffd98a; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6h6' fill='none' stroke='%2306262b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-dot.kg-high { background-color: #ff8f8f; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3.5 3.5l5 5M8.5 3.5l-5 5' fill='none' stroke='%2306262b' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+html:not([data-tb-keep]) #kgOv.kg .kg-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0 6px; font-size: 14px; line-height: 1.3; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-legend span { display: inline-flex; align-items: center; gap: 7px; } html:not([data-tb-keep]) #kgOv.kg .kg-legend .kg-dot { position: static; flex: none; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-lift { opacity: .3; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spot.kg-over { background: rgba(94, 234, 212, .2); box-shadow: inset 0 0 0 2px #5eead4 !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-zone.kg-over { transform: none; box-shadow: 0 0 0 2px #5eead4 !important; }
+/* the rows in words: what the food costs, the foods to keep at home, the weekly photo */
+html:not([data-tb-keep]) #kgOv.kg .kg-pill, html:not([data-tb-keep]) #kgOv.kg .kg-rowb { position: relative; width: 100%; height: auto; min-height: 60px; margin: 0; padding: 9px 44px 9px 50px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 8px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); color: #fff; text-align: left; box-shadow: none; font-weight: 400; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pill > .kg-ic:first-child, html:not([data-tb-keep]) #kgOv.kg .kg-rowb > .kg-ic:first-child { position: absolute; left: 14px; top: 50%; margin-top: -12px; color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pill > .kg-ic:last-child, html:not([data-tb-keep]) #kgOv.kg .kg-rowb > .kg-ic:last-child { position: absolute; right: 12px; top: 50%; margin-top: -12px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-pt { flex: 1 0 100%; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pill b { font-size: 16px; font-weight: 700; color: #5eead4; font-variant-numeric: tabular-nums; } html:not([data-tb-keep]) #kgOv.kg .kg-pill b[hidden] { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pill small, html:not([data-tb-keep]) #kgOv.kg .kg-rowb small { font-size: 14px; line-height: 1.3; color: rgba(255, 255, 255, .74); font-weight: 400; margin: 0; padding: 0; letter-spacing: 0; }
+html:not([data-tb-keep]) #kgOv.kg div.kg-rowb { padding-right: 14px; }
+/* used up: a line of words; while a food is being dragged it becomes the place to drop it */
+html:not([data-tb-keep]) #kgOv.kg .kg-trash { position: static; width: auto; height: auto; min-height: 48px; padding: 10px 14px; box-sizing: border-box; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; border-radius: 20px; border: 1px dashed rgba(255, 255, 255, .2); background: none; color: rgba(255, 255, 255, .74); font-size: 14px; line-height: 1.35; transform: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-trash .kg-binh { display: none; }
+html:not([data-tb-keep]) #kgOv.kg.kg-dragging .kg-trash { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); z-index: 4; min-height: 64px; justify-content: center; border: 2px dashed #5eead4; background: #0b3440 !important; opacity: 1; color: #fff; font-size: 16px; font-weight: 700; }
+html:not([data-tb-keep]) #kgOv.kg.kg-dragging .kg-trash .kg-usedh { display: none; } html:not([data-tb-keep]) #kgOv.kg.kg-dragging .kg-trash .kg-binh { display: inline; }
+html:not([data-tb-keep]) #kgOv.kg .kg-trash.kg-over { background: rgba(94, 234, 212, .25); box-shadow: none !important; transform: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-ghost, html:not([data-tb-keep]) #kgOv.kg .kg-fly { filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .45)); }
+/* ---- buttons, fields, chips: one shape everywhere ---- */
+html:not([data-tb-keep]) #kgOv.kg .kg-btn, html:not([data-tb-keep]) #kgOv.kg .kg-go, html:not([data-tb-keep]) #kgOv.kg .kg-cb, html:not([data-tb-keep]) #kgOv.kg .kg-mini-b { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 6px 18px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 26px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff !important; font-size: 16px !important; font-weight: 700 !important; line-height: 1.2; letter-spacing: 0; text-align: center; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-pri, html:not([data-tb-keep]) #kgOv.kg .kg-big.kg-pri, html:not([data-tb-keep]) #kgOv.kg .kg-go, html:not([data-tb-keep]) #kgOv.kg .kg-cb.kg-hot, html:not([data-tb-keep]) #kgOv.kg .kg-cb.on { border-color: transparent !important; background: #5eead4 !important; color: #06262b !important; box-shadow: none !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-btn:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-go:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-cb:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-chip:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-qty button:disabled { opacity: .45; }
+html:not([data-tb-keep]) #kgOv.kg .kg-wide { display: flex; flex: none; width: 100%; margin-top: 12px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-sm { flex: none; min-height: 48px; padding: 0 14px; font-size: 16px !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-danger, html:not([data-tb-keep]) #kgOv.kg .kg-chip.kg-danger { background: transparent; border-color: #ff8f8f !important; color: #ff8f8f !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-big { width: 100%; min-height: 64px; padding: 10px 16px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-start; gap: 14px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font-size: 17px !important; font-weight: 700 !important; line-height: 1.25; text-align: left; box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-big .kg-ic { width: 28px; height: 28px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-big span:first-child { font-size: inherit; }
+html:not([data-tb-keep]) #kgOv.kg .kg-big small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; line-height: 1.3; color: rgba(255, 255, 255, .74); opacity: 1; }
+html:not([data-tb-keep]) #kgOv.kg .kg-big.kg-pri small { color: #06262b; }
+html:not([data-tb-keep]) #kgOv.kg .kg-find, html:not([data-tb-keep]) #kgOv.kg .kg-ta, html:not([data-tb-keep]) #kgOv.kg .kg-price, html:not([data-tb-keep]) #kgOv.kg .kg-rp { min-height: 52px; box-sizing: border-box; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); color: #fff; font-size: 16px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-ta { min-height: 120px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-find:focus, html:not([data-tb-keep]) #kgOv.kg .kg-ta:focus, html:not([data-tb-keep]) #kgOv.kg .kg-price:focus, html:not([data-tb-keep]) #kgOv.kg .kg-rp:focus { outline: 2px solid #5eead4; outline-offset: 2px; border-color: rgba(255, 255, 255, .2); box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-find::placeholder, html:not([data-tb-keep]) #kgOv.kg .kg-ta::placeholder, html:not([data-tb-keep]) #kgOv.kg .kg-price::placeholder { color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-chip { min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font-size: 16px !important; font-weight: 600 !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-chip.on { border-color: #5eead4; background: #5eead4; color: #06262b !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-qty { grid-template-columns: 48px 44px 48px; grid-template-rows: auto 52px; font-size: 14px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-qty button, html:not([data-tb-keep]) #kgOv.kg .kg-del { flex: none; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font-size: 22px; font-weight: 700; }
+html:not([data-tb-keep]) #kgOv.kg .kg-qty b { font-size: 20px; color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kg-buy label, html:not([data-tb-keep]) #kgOv.kg .kg-lab span { font-size: 14px; color: rgba(255, 255, 255, .74); }
+/* ---- a page the Kitchen opens (list, spending, a food, add food, the receipt ...) ---- */
+html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet { position: absolute; inset: 0; z-index: 5; max-height: none; margin: 0; padding: 0 max(16px, calc((100% - 640px) / 2)) calc(env(safe-area-inset-bottom, 0px) + 24px); box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; border: 0; border-radius: 0; box-shadow: none; animation: none; transform: none; opacity: 1;
+  background: var(--ld-frost); background-color: var(--ld-bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-sheet.kg-sheet { padding-bottom: 24px; }
+/* one column, at most 640 wide, in the middle of the page (the padding makes it, so every part lines up on the same left edge) */
+html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet > * { max-width: none; margin-left: 0; margin-right: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sheet.kg-sheet > .kg-sh-h { position: sticky; top: 0; z-index: 3; max-width: none; margin: 0 0 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) 0 10px; border: 0; display: flex; align-items: center; gap: 10px; background: #0a2636; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-sheet.kg-sheet > .kg-sh-h { padding-top: 12px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sh-h b { flex: 1; min-width: 0; font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+html:not([data-tb-keep]) #kgOv.kg .kg-hint, html:not([data-tb-keep]) #kgOv.kg .kg-or, html:not([data-tb-keep]) #kgOv.kg .kg-psub, html:not([data-tb-keep]) #kgOv.kg .kg-worth, html:not([data-tb-keep]) #kgOv.kg .kg-mkh, html:not([data-tb-keep]) #kgOv.kg .kg-carts { margin: 0 0 10px; font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-or { margin-top: 18px; } html:not([data-tb-keep]) #kgOv.kg .kg-small { font-size: 14px; } html:not([data-tb-keep]) #kgOv.kg .kg-worth b { color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sub, html:not([data-tb-keep]) #kgOv.kg .kg-aisle h3, html:not([data-tb-keep]) #kgOv.kg .kg-q { margin: 18px 0 8px !important; font: inherit !important; font-size: 17px !important; font-weight: 700 !important; line-height: 1.25 !important; letter-spacing: 0; text-transform: none; color: #fff !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-err { color: #ff8f8f; font-size: 16px; line-height: 1.4; } html:not([data-tb-keep]) #kgOv.kg .kg-err:empty { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-empty { margin: 4px 0 4px; padding: 18px 16px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); font-size: 16px; line-height: 1.45; color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kg-spin { border-color: rgba(255, 255, 255, .14); border-top-color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-busy { font-size: 17px; font-weight: 600; text-align: center; }
+/* the shopping list */
+html:not([data-tb-keep]) #kgOv.kg .kg-ladd { display: flex; gap: 8px; margin-bottom: 12px; } html:not([data-tb-keep]) #kgOv.kg .kg-ladd .kg-find { flex: 1 1 0; min-width: 0; margin: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-ladd .kg-btn { flex: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-list li { min-height: 64px; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+html:not([data-tb-keep]) #kgOv.kg .kg-le { flex: none; width: 44px; font-size: 38px; display: grid; place-items: center; }
+html:not([data-tb-keep]) #kgOv.kg .kg-ln, html:not([data-tb-keep]) #kgOv.kg .kg-list li .kg-ln { font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; } html:not([data-tb-keep]) #kgOv.kg .kg-ln em { color: rgba(255, 255, 255, .74); font-weight: 400; }
+/* a food's page, a product's page */
+html:not([data-tb-keep]) #kgOv.kg .kg-pbig { height: clamp(120px, 26vh, 220px); margin-bottom: 12px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); }
+html:not([data-tb-keep]) #kgOv.kg .kg-pbig:has(img) { background: #fff; } html:not([data-tb-keep]) #kgOv.kg .kg-pbig .kg-pce { font-size: clamp(84px, 18vh, 150px); }
+html:not([data-tb-keep]) #kgOv.kg .kg-pname { margin: 0 0 4px; font-size: 20px; font-weight: 700; line-height: 1.25; } html:not([data-tb-keep]) #kgOv.kg .kg-isthis { margin: 0 0 2px; font-size: 16px; font-weight: 600; color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-verdict, html:not([data-tb-keep]) #kgOv.kg .kg-rv, html:not([data-tb-keep]) #kgOv.kg .kg-pr { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 700; font-style: normal; line-height: 1.2; }
+html:not([data-tb-keep]) #kgOv.kg .kg-v-ok, html:not([data-tb-keep]) #kgOv.kg .kg-pr.r-ok { background: rgba(94, 234, 212, .2); color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-v-mid, html:not([data-tb-keep]) #kgOv.kg .kg-pr.r-mid { background: rgba(255, 217, 138, .18); color: #ffd98a; } html:not([data-tb-keep]) #kgOv.kg .kg-v-high, html:not([data-tb-keep]) #kgOv.kg .kg-pr.r-high { background: rgba(255, 143, 143, .18); color: #ff8f8f; }
+html:not([data-tb-keep]) #kgOv.kg .kg-iq { display: flex; align-items: center; gap: 12px; margin: 14px 0 2px; font-size: 16px; color: #fff; } html:not([data-tb-keep]) #kgOv.kg .kg-iq span { flex: 1; min-width: 0; margin: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-iq b { min-width: 28px; text-align: center; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pc2 { border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-pc2 b { font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .kg-pc2 small { font-size: 14px; color: rgba(255, 255, 255, .74); } html:not([data-tb-keep]) #kgOv.kg .kg-pc2 em { color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-pc2.kg-red { box-shadow: inset 0 0 0 2px rgba(255, 143, 143, .7); }
+html:not([data-tb-keep]) #kgOv.kg .kg-nut { border-radius: 18px; background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-nut small, html:not([data-tb-keep]) #kgOv.kg .kg-nut span { font-size: 14px; color: rgba(255, 255, 255, .74); } html:not([data-tb-keep]) #kgOv.kg .kg-nut b { font-size: 16px; }
+@media (max-width: 420px) { html:not([data-tb-keep]) #kgOv.kg .kg-nut { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 4px; } }
+/* adding food by hand */
+html:not([data-tb-keep]) #kgOv.kg .kg-addq { margin: 0 0 4px; width: 100%; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addown[hidden], html:not([data-tb-keep]) #kgOv.kg .kg-addno[hidden], html:not([data-tb-keep]) #kgOv.kg .kg-addais[hidden], html:not([data-tb-keep]) #kgOv.kg .kg-slot[hidden] { display: none !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addgrid .kg-slot { display: block; padding: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf { width: 100%; min-height: 104px; padding: 10px 4px 8px; gap: 6px; justify-content: flex-start; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); touch-action: manipulation; }
+html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fe { font-size: 44px; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .35)); }
+html:not([data-tb-keep]) #kgOv.kg .kg-pop2 { animation: kgPop2 .2s ease-out; } @keyframes kgPop2 { 40% { transform: scale(1.06); } }
+html:not([data-tb-keep]) #kgOv.kg .kg-addbar { position: sticky; bottom: 0; z-index: 2; margin: 14px 0 -24px; padding: 12px 0 16px; background: #0c3140; box-shadow: 0 -14px 14px #0c3140; } html:not([data-tb-keep]) #kgOv.kg .kg-addbar .kg-wide { margin-top: 0; }
+/* spending */
+html:not([data-tb-keep]) #kgOv.kg .kg-sp4 { gap: 8px; } html:not([data-tb-keep]) #kgOv.kg .kg-sp4 button { min-height: 68px; padding: 10px 14px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sp4 button.on { border-color: #5eead4; background: rgba(94, 234, 212, .16); box-shadow: none; } html:not([data-tb-keep]) #kgOv.kg .kg-sp4 small { font-size: 14px; color: rgba(255, 255, 255, .74); } html:not([data-tb-keep]) #kgOv.kg .kg-sp4 button.on small { color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-sp4 b { font-size: 20px; font-weight: 700; }
+html:not([data-tb-keep]) #kgOv.kg .kg-tab { border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); } html:not([data-tb-keep]) #kgOv.kg .kg-tr { min-height: 56px; padding: 8px 12px; font-size: 14px; border-top-color: rgba(255, 255, 255, .14); }
+html:not([data-tb-keep]) #kgOv.kg .kg-tr > span:first-child { font-size: 16px; font-weight: 600; } html:not([data-tb-keep]) #kgOv.kg .kg-tr > span:not(:first-child) { color: rgba(255, 255, 255, .74); font-size: 14px; } html:not([data-tb-keep]) body #kgOv.kg .kg-th { min-height: 40px; font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; color: rgba(255, 255, 255, .74); background: rgba(255, 255, 255, .08); }
+html:not([data-tb-keep]) #kgOv.kg .kg-tr em { font-size: 14px; font-weight: 400; color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-tr .kg-ask { font-weight: 600; color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-tt { background: rgba(94, 234, 212, .12); font-size: 14px; font-weight: 700; } html:not([data-tb-keep]) #kgOv.kg .kg-tt > span:first-child { color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sel { background: rgba(94, 234, 212, .12) !important; } html:not([data-tb-keep]) #kgOv.kg .kg-tick { border-color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-sel .kg-tick { background: #5eead4; box-shadow: inset 0 0 0 3px #0a2636; }
+html:not([data-tb-keep]) #kgOv.kg .kg-selbar .kg-hint { margin: 0; font-size: 14px; }
+/* the receipt review */
+html:not([data-tb-keep]) #kgOv.kg .kg-rc { border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-rch { background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-rch small, html:not([data-tb-keep]) #kgOv.kg .kg-rln em { font-size: 14px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-rl { min-height: 56px; border-top-color: rgba(255, 255, 255, .14); } html:not([data-tb-keep]) #kgOv.kg .kg-rln { font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .kg-rle { width: 30px; font-size: 28px; display: grid; place-items: center; color: rgba(255, 255, 255, .74); } html:not([data-tb-keep]) #kgOv.kg .kg-rp { min-height: 48px; width: 84px; border-radius: 14px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-rl input[type=checkbox] { width: 26px; height: 26px; accent-color: #5eead4; }
+/* the little message */
+html:not([data-tb-keep]) #kgOv.kg .kg-toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); max-width: min(88%, 440px); padding: 14px 18px; border-radius: 20px; border: 1px solid rgba(94, 234, 212, .38); background: #0d3b46; color: #fff; font-size: 16px; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-toast { bottom: 22px; }
+/* ---- Cook: choosing a dish ---- */
+html:not([data-tb-keep]) #kgOv.kg.kg-cook, html:not([data-tb-keep]) #kgOv.kg.kg-market { background: var(--ld-frost); background-color: var(--ld-bg); }
+html:not([data-tb-keep]) #kgOv.kg.kg-cook[data-w3emb], html:not([data-tb-keep]) #kgOv.kg.kg-market[data-w3emb] { background: transparent !important; }
+html:not([data-tb-keep]) #kgOv.kg .kg-mk { padding: 0 16px 20px; } html:not([data-tb-keep]) #kgOv.kg .kg-mk .kg-find, html:not([data-tb-keep]) #kgOv.kg .kg-recs .kg-find { margin: 0 0 12px; width: 100%; }
+html:not([data-tb-keep]) #kgOv.kg .kg-mk.kg-recs { padding-left: max(16px, calc((100% - 720px) / 2)); padding-right: max(16px, calc((100% - 720px) / 2)); } html:not([data-tb-keep]) #kgOv.kg .kg-mk.kg-recs > * { max-width: none; margin-left: 0; margin-right: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-q { margin-top: 2px !important; } html:not([data-tb-keep]) #kgOv.kg .kg-cookp { margin: 0 auto 12px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-rec { min-height: 96px; gap: 12px; padding: 10px; margin-bottom: 10px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); color: #fff; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-rec[hidden] { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-rph { width: 84px; height: 84px; border-radius: 16px; } html:not([data-tb-keep]) #kgOv.kg .kg-rtx { gap: 4px; align-items: flex-start; } html:not([data-tb-keep]) #kgOv.kg .kg-rtx b { font-size: 17px; font-weight: 700; } html:not([data-tb-keep]) #kgOv.kg .kg-rtx small { font-size: 14px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-rv { padding: 3px 10px; } html:not([data-tb-keep]) #kgOv.kg .kg-ring2 { font-size: 24px; gap: 3px; flex-wrap: wrap; }
+html:not([data-tb-keep]) #kgOv.kg .kg-chalb { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-chali { background: rgba(94, 234, 212, .2); color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kg-tray, html:not([data-tb-keep]) #kgOv.kg .kg-ticket, html:not([data-tb-keep]) #kgOv.kg .kg-cart { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-cart { margin: 0 16px 12px; border-radius: 26px; } html:not([data-tb-keep]) #kgOv.kg .kg-cartb { display: grid; place-items: center; color: #5eead4; font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .kg-cartb b { background: #5eead4; color: #06262b; }
+html:not([data-tb-keep]) #kgOv.kg .kg-tray small, html:not([data-tb-keep]) #kgOv.kg .kg-ticket small { font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kg-tray .kg-fl { font-size: 14px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-plank { background: none; grid-auto-rows: auto; gap: 8px; padding: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-slot { padding-bottom: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-stars i.on { color: #5eead4; text-shadow: none; } html:not([data-tb-keep]) #kgOv.kg .kg-dname { font-size: 20px; font-weight: 700; } html:not([data-tb-keep]) #kgOv.kg .kg-real { border-radius: 18px; background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-real small { font-size: 14px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kg-cg { padding: 0 12px calc(env(safe-area-inset-bottom, 0px) + 12px); box-sizing: border-box; }
+/* ---- an iPad uses its width: the shelves left, the buttons and rows right; a big iPad puts fridge and cupboard side by side ---- */
+@media (min-width: 720px) {
+  html:not([data-tb-keep]) #kgOv.kg .kg-hud, html:not([data-tb-keep]) #kgOv.kg .kg-page { width: 100%; max-width: 1000px; margin-left: auto; margin-right: auto; box-sizing: border-box; padding-left: 24px; padding-right: 24px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-page { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; align-content: start; gap: 14px 20px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-stage { grid-column: 1; grid-row: 1 / span 2; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-side1 { grid-column: 2; grid-row: 1; } html:not([data-tb-keep]) #kgOv.kg .kg-side2 { grid-column: 2; grid-row: 2; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-acts { grid-template-columns: 1fr; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 52px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-addgrid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+}
+@media (min-width: 1100px) {
+  html:not([data-tb-keep]) #kgOv.kg .kg-hud, html:not([data-tb-keep]) #kgOv.kg .kg-page { max-width: 1140px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-page { grid-template-columns: minmax(0, 1fr) 340px; }
+  html:not([data-tb-keep]) #kgOv.kg:not([data-w3emb]) .kg-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 14px 16px; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-legend { grid-column: 1 / -1; }
+  html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 46px; }
+}
+@media (max-width: 350px) { html:not([data-tb-keep]) #kgOv.kg .kg-page { padding-left: 12px; padding-right: 12px; } html:not([data-tb-keep]) #kgOv.kg .kg-new, html:not([data-tb-keep]) #kgOv.kg .kg-zone { padding: 12px 10px; } html:not([data-tb-keep]) #kgOv.kg .kg-spot .kg-fe, html:not([data-tb-keep]) #kgOv.kg .kg-newrow .kg-fe { font-size: 40px; } html:not([data-tb-keep]) #kgOv.kg .kg-acts { grid-template-columns: 1fr; } html:not([data-tb-keep]) #kgOv.kg .kg-list li .kg-le { display: none; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-tb-keep]) #kgOv.kg *, html:not([data-tb-keep]) #kgOv.kg *::before, html:not([data-tb-keep]) #kgOv.kg *::after { animation: none !important; transition: none !important; } }
+/* a spending line: "from my receipts" on its own row, then how many times a week or a month */
+html:not([data-tb-keep]) #kgOv.kg .kg-often { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 8px; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-fq { grid-column: 1 / -1; justify-self: start; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-chip { white-space: nowrap; } html:not([data-tb-keep]) #kgOv.kg .kg-often [data-kg="fauto"] { grid-column: 1 / -1; justify-self: start; } html:not([data-tb-keep]) #kgOv.kg .kg-often .kg-fq { margin: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kg-sugbox { margin: 12px 0 0; padding: 14px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); } html:not([data-tb-keep]) #kgOv.kg .kg-sugbox .kg-row { margin-top: 10px; }
+html:not([data-tb-keep]) #kgOv.kg .kg-worth small { display: block; margin-top: 2px; font-size: 14px; color: rgba(255, 255, 255, .74); }
+/* the cooking game (cook-game.js draws it inside the Kitchen): its small print and its text button follow the room's sizes */
+html:not([data-tb-keep]) #kgOv.kg .cg-v, html:not([data-tb-keep]) #kgOv.kg .cg-fsub, html:not([data-tb-keep]) #kgOv.kg .cg-say small { font-size: 14px; } html:not([data-tb-keep]) #kgOv.kg .cg-mini { min-height: 48px; font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .cg-b, html:not([data-tb-keep]) #kgOv.kg .cg-do { min-height: 52px; border-radius: 26px; font-size: 16px; font-weight: 700; }
+@media (max-width: 480px) { html:not([data-tb-keep]) #kgOv.kg .kg-act[data-kg="list"] > .kg-ic { display: none; } html:not([data-tb-keep]) #kgOv.kg .kg-act { padding-left: 12px; padding-right: 12px; } }
+/* inside the room the frame already keeps 16 px to the screen edge and at most 960 px: the Kitchen adds no second margin */
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-hud, html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-page { padding-left: 0; padding-right: 0; max-width: none; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] > .kg-page { padding-top: 4px; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-sheet.kg-sheet { padding-left: max(12px, calc((100% - 640px) / 2)); padding-right: max(12px, calc((100% - 640px) / 2)); border-radius: 20px; }
+html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-mk.kg-recs { padding-left: max(0px, calc((100% - 720px) / 2)); padding-right: max(0px, calc((100% - 720px) / 2)); }
+html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq { display: flex; align-items: center; gap: 8px; height: auto; min-height: 0; margin: 0; padding: 0; } html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-fq b, html:not([data-tb-keep]) #kgOv.kg .kg-qty.kg-lq b { min-width: 28px; text-align: center; }
+html:not([data-tb-keep]) #kgOv.kg .kg-anprev:empty { display: none; }

@@ -178,7 +178,11 @@ test('the Kitchen shows the open check first: one card with Show it now / Not to
   const b = boot({ v: 2, fridge: [{ k: 'eggs', n: 1 }], cab: [], bag: [], list: [], buys: [] }); b.W.__lowiProofNow = at(2026, 12, 19);
   assert.strictEqual(b.P.status(), 'open'); assert.strictEqual(b.P.weeks(), 0); assert.strictEqual(b.P.last(), 0);
   const h = b.P.cardHTML();
-  assert.match(h, /class="kp-card"/); assert.match(h, /Show me this week’s shopping/); assert.match(h, /data-kp="check"/); assert.match(h, /data-kp="later"/); assert.match(h, /data-kp="ess"/); assert.match(h, />1\/15</);
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the card says what it wants in plain
+  // words ("Your weekly shopping photo", Take the photo / Not today); the foods-to-keep count left the card and is its own worded row
+  // below the shelves (rowsHTML), "1 of 15 are there" instead of the bare 1/15
+  assert.match(h, /class="kp-card"/); assert.match(h, /Your weekly shopping photo/); assert.match(h, /data-kp="check"/); assert.match(h, /data-kp="later"/); assert.match(h, />Take the photo</); assert.match(h, />Not today</);
+  const rw = b.P.rowsHTML(); assert.match(rw, /data-kp="ess"/); assert.match(rw, />Foods to keep at home</); assert.match(rw, />1 of 15 are there</);
   assert.match(h, /safe place/);
   /* the kitchen puts it before the fridge */
   const src = R('fridge-kitchen.js'); const i = src.indexOf("proofCall('cardHTML', '')"), j = src.indexOf("'<div class=\"kg-stage\">'");
@@ -188,11 +192,16 @@ test('a checked week shows the slim row with the streak as a symbol and a number
   const now = at(2026, 12, 19);
   let b = boot(null, C.prove(C.prove(null, now - 7 * DAY, 'camera', 'groceries', 3), now, 'camera', 'groceries', 2)); b.W.__lowiProofNow = now;
   assert.strictEqual(b.P.status(), 'done'); assert.strictEqual(b.P.weeks(), 2); assert.strictEqual(b.P.last(), now);
-  let h = b.P.cardHTML();
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): once the week is done or put off there is
+  // no card at all; the slim rows live below the shelves (rowsHTML) and say it in words: "Done for this week · 2 weeks in a row" instead of
+  // a medal emoji with a bare number, and "Weekly shopping photo · Take it now" instead of a camera symbol
+  assert.strictEqual(b.P.cardHTML(), '');
+  let h = b.P.rowsHTML();
   assert.match(h, /class="kp-strip"/); assert.doesNotMatch(h, /class="kp-card"/); assert.doesNotMatch(h, /data-kp="check"/);
-  assert.match(h, /class="kp-streak" role="img" aria-label="2 weeks checked in a row"><span aria-hidden="true">🏅<\/span><b aria-hidden="true">2<\/b>/);
+  assert.match(h, /class="kp-done-row kg-rowb">/); assert.match(h, />Done for this week · [^<]*2[^<]*</); assert.doesNotMatch(h, /🏅/);
   b = boot(null, C.putOff(null, now)); b.W.__lowiProofNow = now;
-  h = b.P.cardHTML(); assert.strictEqual(b.P.status(), 'later'); assert.match(h, /class="kp-strip"/); assert.match(h, /class="kp-cam" data-kp="check" aria-label="This week’s kitchen check"/);
+  assert.strictEqual(b.P.cardHTML(), '');
+  h = b.P.rowsHTML(); assert.strictEqual(b.P.status(), 'later'); assert.match(h, /class="kp-strip"/); assert.match(h, /class="kp-cam kg-rowb" data-kp="check" aria-label="This week’s kitchen check"/); assert.match(h, />Weekly shopping photo<\/span><small>Take it now</);
   b.W.__lowiProofNow = now + DAY; assert.strictEqual(b.P.status(), 'open'); assert.match(b.P.cardHTML(), /class="kp-card"/, 'the next day the card is back');
 });
 test('copy in English, German and Spanish, short and kind: no guilt, no shaming, no claim that a picture cannot be faked', () => {
@@ -209,18 +218,21 @@ test('copy in English, German and Spanish, short and kind: no guilt, no shaming,
   assert.match(R('kitchen-proof-core.js'), /HONEST LIMIT: this is a nudge, not proof against cheating/); assert.match(R('DECISIONS.md'), /a nudge, not fraud-proof/);
 });
 test('German and Spanish cards', () => {
-  for (const [lang, re] of [['de', /Zeig mir deinen Einkauf der Woche/], ['es', /Enséñame la compra de esta semana/]]) {
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the new plain titles in German and Spanish
+  for (const [lang, re] of [['de', /Dein Einkaufsfoto der Woche/], ['es', /Tu foto de la compra de la semana/]]) {
     const b = boot(null, null, { 'lowispike.lang': lang }); assert.match(b.P.cardHTML(), re);
-    assert.match(b.P.sheetHTML('kpess'), lang === 'de' ? /Deine Wochen-Basics/ : /Tus básicos de la semana/);
+    assert.match(b.P.sheetHTML('kpess'), lang === 'de' ? /Das sollte immer da sein/ : /Lo que conviene tener en casa/);
     assert.match(b.P.sheetHTML('kpcheck'), lang === 'de' ? /Jetzt ein Foto machen/ : /Hacer una foto ahora/);
   }
 });
 test('the essentials page: every staple with At home / Missing in words, and one tap puts all missing ones on the kitchen’s own shopping list', () => {
   const b = boot({ v: 2, fridge: [{ k: 'eggs', n: 1 }, { k: 'spinach', n: 1 }], cab: [{ k: 'almonds', n: 1 }], bag: [], list: [{ k: 'lemon', name: '', n: 1 }], buys: [] });
   let h = b.P.sheetHTML('kpess');
-  assert.match(h, /Your weekly essentials/); assert.match(h, /3 of 15 at home/); assert.strictEqual((h.match(/class="kp-it /g) || []).length, 15);
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): "essentials" became "Foods to keep at home",
+  // and the button carries a line icon instead of the notepad emoji
+  assert.match(h, /Foods to keep at home/); assert.match(h, /3 of 15 at home/); assert.strictEqual((h.match(/class="kp-it /g) || []).length, 15);
   assert.strictEqual((h.match(/kp-it kp-home/g) || []).length, 3); assert.strictEqual((h.match(/kp-it kp-onList/g) || []).length, 1); assert.strictEqual((h.match(/kp-it kp-miss/g) || []).length, 11);
-  assert.match(h, /data-kp="addall">📝 Put the 11 missing on my shopping list/);
+  assert.match(h, /data-kp="addall"><svg class="kg-ic"[^>]*>.*?<\/svg>Put the 11 missing on my shopping list/); assert.doesNotMatch(h, /📝/);
   for (const g of ['Protein', 'Vegetables', 'Fruit', 'Fibre', 'Healthy fats', 'Basics']) assert.ok(h.indexOf('>' + g + '<') > 0, g);
   /* the tap (the kitchen is closed in this test, so the call goes straight to its list) */
   const n = b.K.listAddKeys(C.toBuy(b.P.essentials()));

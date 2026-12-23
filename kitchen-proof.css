@@ -21,9 +21,8 @@
 .kg .kp-cam { flex: none; width: 46px; height: 44px; border-radius: 14px; border: 1px solid rgba(var(--ld-accent-rgb, 143, 231, 255), .6); background: rgba(var(--ld-accent-rgb, 143, 231, 255), .14); font-size: 20px; }
 .kp-streak { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); font-size: 15px; }
 .kp-streak b { font-weight: 800; font-variant-numeric: tabular-nums; }
-/* inside the widget room the kitchen has a fixed height: it grows by what the check needs, so the fridge keeps its size
-   (not while one of its pages is open over it: a page is as tall as the kitchen always was) */
-#rdWard3 #kgOv[data-w3emb].kp-on:not(.kp-sheet) { height: calc(min(760px, 100dvh - 150px) + var(--kp-h, 60px)) !important; }
+/* 24 Dec 2026: the rule that gave the kitchen a fixed, growing height inside the widget room is gone: in the rooms the Kitchen fills
+   the box it is given and scrolls inside itself (fridge-kitchen.css, the 24 Dec layer) */
 /* the check */
 .kp-what { display: flex; gap: 8px; margin-bottom: 6px; }
 .kp-what .kg-chip { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 8px; }
@@ -72,12 +71,39 @@
 @media (max-width: 350px) { .kp-ess .kp-wide { display: none; } .kp-ess .kp-narrow { display: inline; } .kp-strip .kp-ess em { display: none; } .kg .kp-ess { padding: 0 10px; gap: 6px; } .kp-ct { font-size: 16.5px; } .kp-cp { font-size: 13.5px; } .kp-crow .kg-btn { font-size: 15px !important; padding: 0 8px; } .kp-ess b { font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) { .kp-shut i { transition: none !important; } }
 .kg-noprice .kg-rp { display: none; }
-/* the full-screen Kitchen on a short phone: the card keeps to two lines so the fridge stays in view (title; Show it now, Not today, essentials as basket and count) */
-@media (max-height: 640px) {
-  #kgOv:not([data-w3emb]) .kp-card { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 10px 12px; margin-bottom: 8px; }
-  #kgOv:not([data-w3emb]) .kp-card .kp-ch { flex: 1 1 100%; }
-  #kgOv:not([data-w3emb]) .kp-card .kp-cp { display: none; }
-  #kgOv:not([data-w3emb]) .kp-card .kp-crow { flex: 1 1 0; min-width: 0; }
-  #kgOv:not([data-w3emb]) .kp-card .kp-ess { flex: none; width: auto; margin: 0; padding: 0 10px; border-color: var(--ld-rim, rgba(214, 232, 255, .3)); background: var(--ld-glass-flat, rgba(255, 255, 255, .07)); }
-  #kgOv:not([data-w3emb]) .kp-card .kp-ess b, #kgOv:not([data-w3emb]) .kp-card .kp-ess em { display: none; }
-}
+/* 24 Dec 2026, the rooms redesign (Emmanuel: "An 80-year-old person would know how to use it, and an 8-year-old"): the weekly photo
+   and the foods to keep at home in the rooms' one look (fridge-kitchen.css, the 24 Dec layer): glass, the one accent, words, line icons */
+html:not([data-tb-keep]) #kgOv.kg .kp-card { flex: none; margin: 0; padding: 16px; border-radius: 26px; border: 1px solid rgba(94, 234, 212, .38); background: linear-gradient(160deg, rgba(28, 96, 104, .42), rgba(10, 40, 52, .5)); box-shadow: none; }
+html:not([data-tb-keep]) #kgOv.kg .kp-ct { font-size: 17px; font-weight: 700; line-height: 1.25; color: #fff; }
+html:not([data-tb-keep]) #kgOv.kg .kp-cp { margin: 6px 0 10px; font-size: 16px; line-height: 1.4; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kp-crow { display: flex; flex-wrap: wrap; gap: 10px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-crow .kg-btn { min-height: 52px; padding: 6px 14px; font-size: 16px !important; white-space: nowrap; }
+html:not([data-tb-keep]) #kgOv.kg .kp-crow .kp-now { flex: 1.5 1 150px; border-color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kp-crow .kp-now .kg-ic { color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kp-crow .kp-later { flex: 1 1 110px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-streak { display: flex; align-items: center; gap: 6px; min-height: 0; margin: 0 0 10px; padding: 0; border-radius: 0; background: none; font-size: 14px; color: #5eead4; }
+html:not([data-tb-keep]) #kgOv.kg .kp-streak .kg-ic { width: 20px; height: 20px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-strip { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; }
+html:not([data-tb-keep]) #kgOv.kg .kp-ess, html:not([data-tb-keep]) #kgOv.kg .kp-cam { flex: none; width: 100%; height: auto; font-size: 16px; }
+/* the weekly photo: what you show, the camera, the library */
+html:not([data-tb-keep]) #kgOv.kg .kp-what { gap: 8px; margin-bottom: 10px; } html:not([data-tb-keep]) #kgOv.kg .kp-what .kg-chip { min-height: 52px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-msg { margin: 8px 0; padding: 12px 14px; border-radius: 18px; border: 1px solid #ff8f8f; font-size: 16px; font-weight: 400; line-height: 1.4; color: #fff; } html:not([data-tb-keep]) #kgOv.kg .kp-msg:empty { display: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-s-kpcheck .kg-big { margin-top: 10px; } html:not([data-tb-keep]) #kgOv.kg .kp-pick small { font-size: 14px; font-weight: 400; opacity: 1; }
+html:not([data-tb-keep]) #kgOv.kg .kp-view { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .14); background: #061a22; max-height: 52vh; }
+html:not([data-tb-keep]) #kgOv.kg .kp-camst { font-size: 16px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-shut { width: 76px; height: 76px; border: 4px solid #fff; background: none; } html:not([data-tb-keep]) #kgOv.kg .kp-shut i { background: #5eead4; }
+/* tap what you bought */
+html:not([data-tb-keep]) #kgOv.kg .kp-tk { min-height: 96px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); color: #fff; font-size: 14px; font-weight: 600; }
+html:not([data-tb-keep]) #kgOv.kg .kp-tk.on { border-color: #5eead4; background: rgba(94, 234, 212, .2); }
+html:not([data-tb-keep]) #kgOv.kg .kp-art svg, html:not([data-tb-keep]) #kgOv.kg .kp-art img { width: 40px; height: 40px; }
+/* done */
+html:not([data-tb-keep]) #kgOv.kg .kp-medal { width: 72px; height: 72px; margin: 6px auto 0; display: grid; place-items: center; border-radius: 50%; background: rgba(94, 234, 212, .2); color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kp-medal .kg-ic { width: 38px; height: 38px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-dl { margin: 10px 0 6px; font-size: 17px; font-weight: 700; }
+/* the foods to keep at home */
+html:not([data-tb-keep]) #kgOv.kg .kp-sum { font-size: 17px; } html:not([data-tb-keep]) #kgOv.kg .kp-sum b { font-weight: 700; } html:not([data-tb-keep]) #kgOv.kg .kp-sum span { font-size: 14px; color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kp-ok { margin: 10px 0 0; padding: 14px 16px; border-radius: 18px; background: rgba(94, 234, 212, .16); font-size: 16px; font-weight: 600; }
+html:not([data-tb-keep]) #kgOv.kg .kp-it { min-height: 60px; gap: 12px; padding: 4px 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+html:not([data-tb-keep]) #kgOv.kg .kp-it .kp-art { width: 44px; } html:not([data-tb-keep]) #kgOv.kg .kp-nm { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+html:not([data-tb-keep]) #kgOv.kg .kp-st { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .74); font-size: 14px; font-weight: 600; }
+html:not([data-tb-keep]) #kgOv.kg .kp-st .kg-ic { width: 16px; height: 16px; }
+html:not([data-tb-keep]) #kgOv.kg .kp-home .kp-st { background: rgba(94, 234, 212, .2); color: #5eead4; } html:not([data-tb-keep]) #kgOv.kg .kp-miss .kp-st { background: rgba(255, 255, 255, .1); color: #fff; } html:not([data-tb-keep]) #kgOv.kg .kp-onList .kp-st { background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .74); }
+html:not([data-tb-keep]) #kgOv.kg .kp-miss .kp-art { opacity: .6; }
+html:not([data-tb-keep]) #kgOv.kg .kp-foot { margin-top: 16px; text-align: center; }

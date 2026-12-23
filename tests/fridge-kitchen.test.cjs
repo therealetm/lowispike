@@ -92,7 +92,10 @@ test('the game: a market of whole foods (treats last), food pictures in colour, 
   const h = R('fridge-kitchen.js');
   assert.match(h, /ov\.setAttribute\('data-emoji', ''\)/, 'real colour food pictures, not outline icons');
   assert.match(R('spirit.js'), /\[data-emoji\]/, 'the emoji-to-icon sweep leaves the kitchen alone');
-  for (const a of ['market', 'cook', 'receipt']) assert.match(h, new RegExp('data-kg="' + a + '"'));
+  // changed 24 Dec 2026 (the rooms redesign, Emmanuel: "redesign it so it works ... An 80-year-old person would know how to use it, and an
+  // 8-year-old"): the Market has been a removed feature since redesign-p1 hid its button; food now comes in through the worded "Add food"
+  // page (data-kg="add"), which also holds the receipt photo. The market scene's code stays for the cook flow's "missing" path.
+  for (const a of ['add', 'cook', 'receipt']) assert.match(h, new RegExp('data-kg="' + a + '"'));
   const X = /Object\.assign\(S, (\{[\s\S]*?\n    \})\);/.exec(h)[1]; for (const [k, v] of Object.entries(vm.runInNewContext('(' + X + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
   assert.match(R('fridge-kitchen.css'), /\.kg-pop \{ position: fixed;/);
   // changed 29 Nov 2026 (second pass): the little Use one / Used up menu became the product sheet, which opens from the bottom and never covers the top bar

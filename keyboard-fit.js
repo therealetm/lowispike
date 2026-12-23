@@ -101,7 +101,7 @@
         const cls = open || (framed && outer.open); if (H.classList.contains('kb-open') !== cls) H.classList.toggle('kb-open', cls);
         frame(open && a && a.ownerDocument !== D);
         if (open && ed && a.ownerDocument === D) reveal(a); else S.revealed = null;
-        if (!ed) heal();
+        if (!ed) { heal(); if (H.classList.contains('kb-tall')) { const px = (W.innerHeight || ih) + 'px'; if (D.body.style.height !== px) D.body.style.height = px; if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } }   /* only the root is taller: the app itself keeps the height you see, and nothing stays scrolled */
         tellFrames();
     }
     /* the repair for shortPage(): back to the top, then the viewport is set again so WebKit measures the screen anew; at most every 3 s */
@@ -112,6 +112,14 @@
         const sh = iw <= ih ? Math.max(sc.height || 0, sc.width || 0) : Math.min(sc.height || 0, sc.width || 0);
         if (!shortPage({ standalone: st, editing: isEditable(deepActive()), ih, iw, sh })) return;
         const now = Date.now(); if (now - healAt < 3000 || heals > 20) return; healAt = now; heals++;
+        /* 23 Dec 2026, third try (the band was still there at 17:03): the first two asked WebKit to measure again. What is reported for
+           Home Screen apps with a see-through status bar is that WebKit gives the page the screen MINUS the status bar until the page
+           itself is at least that much taller. So the root is made taller by the missing part and stays so (html overflow is hidden,
+           nothing scrolls); only if the page is still short 3 seconds later do the older two run. */
+        if (!H.classList.contains('kb-tall')) {
+            H.classList.add('kb-tall'); H.style.setProperty('min-height', 'calc(100% + ' + (sh - ih) + 'px)');
+            setTimeout(soon, 400); setTimeout(soon, 3200); return;
+        }
         try { if (W.scrollY || W.pageYOffset) W.scrollTo(0, 0); } catch (e) { }
         /* 21 Dec 2026, second try (the band was still there on the owner's phone): what is reported to work for this WebKit state is
            taking a full-height box out of the layout and putting it back in the same task, so the page is measured again. Nothing is

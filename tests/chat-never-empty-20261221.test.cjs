@@ -33,7 +33,7 @@ test('iPhone Home Screen app: a page short by about the status bar is repaired, 
   const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
   assert.match(kb, /function shortPage\(o\)/);
   assert.match(kb, /st = W\.navigator\.standalone === true;/, 'iOS only');
-  assert.match(kb, /if \(!ed\) heal\(\);/, 'never while typing');
+  assert.match(kb, /if \(!ed\) \{ heal\(\);/, 'never while typing');
   assert.match(kb, /now - healAt < 3000 \|\| heals > 20/, 'rate limited');
   const sp = eval('(' + kb.slice(kb.indexOf('function shortPage(o)'), kb.indexOf('\n    }\n', kb.indexOf('function shortPage(o)')) + 6) + ')');
   assert.equal(sp({ standalone: true, editing: false, ih: 873, iw: 430, sh: 932 }), true, '59 pt short');
@@ -60,5 +60,8 @@ test('21 Dec evening: no bedtime pop-up by itself in the redesign; a fresh launc
   assert.match(html, /if \(coldTouched \|\| updating \|\| document\.visibilityState !== "visible" \|\| navigator\.onLine === false \|\| quietBusy\(\)\) return;/, 'never under the fingers');
   const kb = fs.readFileSync(path.join(__dirname, '..', 'keyboard-fit.js'), 'utf8');
   assert.match(kb, /b\.style\.display = 'none'; void b\.offsetHeight; b\.style\.display = was;/);
+  /* 23 Dec 2026, third try: the root is made taller by the missing part first, the older repairs only run if that did not help */
+  assert.ok(kb.indexOf("H.style.setProperty('min-height', 'calc(100% + ' + (sh - ih) + 'px)')") > kb.indexOf('if (!shortPage({') && kb.indexOf("H.classList.add('kb-tall')") < kb.indexOf("b.style.display = 'none'"));
+  assert.match(kb, /if \(D\.body\.style\.height !== px\) D\.body\.style\.height = px; if \(W\.scrollY \|\| W\.pageYOffset\) W\.scrollTo\(0, 0\);/);
   assert.match(kb, /keep\.forEach\(k => \{ try \{ k\[0\]\.scrollTop = k\[1\];/, 'scroll places are put back');
 });

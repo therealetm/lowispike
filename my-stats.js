@@ -249,8 +249,8 @@
     /* another room of the same interface (Workout, Kitchen): the frame's own switch, so Back and the remembered room stay its job */
     function room(k) {
         const ward = W.LowiWardV3;
-        try { if (ward && typeof ward.room === 'function') { ward.room(k); return true; } } catch (e) { }
-        try { if (ward && typeof ward.go === 'function') { ward.go(k); return true; } } catch (e) { }
+        /* the frame (redesign-ward.js): focus(k) switches the room; it knows 'workout' and 'kitchen' by these names */
+        try { if (ward && typeof ward.focus === 'function') { ward.focus(k); return true; } } catch (e) { }
         try { W.dispatchEvent(new CustomEvent('lowi:w3-room', { detail: { room: k } })); } catch (e) { }
         return false;
     }

@@ -305,3 +305,23 @@ test('Cycle: the room brings its own look in cycle-room.css, loaded before the r
     assert.doesNotMatch(s, /fetch\(|XMLHttpRequest|sendBeacon/, 'the room never sends anything');
     assert.match(R('cycle-room.css'), /height:48px/);
 });
+
+/* ================= inside the frame (redesign-ward.js) ================= */
+test('in the frame: Today goes to Workout and Kitchen through focus(), and Settings > My cycle is the Cycle room', () => {
+    const ms = R('my-stats.js'), cw = R('cycle-widget.js'), world = R('cycle-world.js'), ward = R('redesign-ward.js');
+    assert.match(ms, /ward\.focus\(k\)/, 'room() of the frame only reads; focus(k) switches');
+    assert.doesNotMatch(ms, /ward\.room\(k\)/);
+    assert.match(ward, /workout: 'move'/); assert.match(ward, /focus: k => go\(/);
+    /* the frame asks canShow() and mounts into its slot */
+    assert.match(ward, /C\.mount\(slot\)/); assert.match(ward, /C\.canShow\(\)/);
+    /* Settings > My cycle (LowiCycleWorld.open) goes to the room, and brings it back after "Not for me" */
+    assert.match(world, /Wd\.fromSettings && isFem\(\) && Wd\.fromSettings\(\)\) return true;/);
+    assert.match(cw, /function fromSettings\(\)[\s\S]{0,400}if \(isHidden\(\)\) setHidden\(false\);[\s\S]{0,300}f\.focus\('cycle'\)/);
+    assert.equal(typeof Wd.fromSettings, 'function');
+    /* the row is there for everyone who is not a man, also while the page is hidden */
+    const World = require('../cycle-world.js');
+    assert.equal(World.eligible({ user: { gender: 'f' }, health: { cyc: { days: {}, na: 1 } } }), true);
+    assert.equal(World.eligible({ user: { gender: 'm' }, health: {} }), false);
+    /* after "Not for me" / "Hide" the frame repaints, so the Cycle tab leaves the bar */
+    assert.match(cw, /function announce\(\)[\s\S]{0,300}f\.paint\(\)/);
+});

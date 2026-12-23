@@ -311,7 +311,20 @@
     }
     const isHidden = () => { const st = state(), c = st && st.health && st.health.cyc; return !!(c && c.na); };
     /* the frame shows or hides the Cycle tab when this changes */
-    function announce() { try { W.dispatchEvent(new CustomEvent('lowi:cycle-room', { detail: { show: canShow() } })); } catch (e) { } }
+    function announce() {
+        try { W.dispatchEvent(new CustomEvent('lowi:cycle-room', { detail: { show: canShow() } })); } catch (e) { }
+        try { const f = W.LowiWardV3; if (f && f.isOpen && f.isOpen() && f.paint) f.paint(); } catch (e) { }
+    }
+    /* Settings > My cycle (the frame's row, through LowiCycleWorld.open): the one place to turn the page back on after "Not for me".
+       Hidden: the page comes back and asks its question again. Not hidden: the room's own settings. True when the room took it. */
+    function fromSettings() {
+        const f = W.LowiWardV3; if (!f || !f.isOpen || !f.isOpen() || typeof f.focus !== 'function') return false;
+        if (isHidden()) setHidden(false);
+        if (!canShow()) return false;
+        const c = ctxNow(); ui.view = c && c.on && (c.m && c.m.has || (c.c && c.c.later)) ? 'settings' : '';
+        try { f.focus('cycle'); } catch (e) { return false; }
+        paint(); return true;
+    }
     function act(a, v) {
         const X = F(), C = Cy(); if (!X || !C) return false;
         const c = C.data ? C.data() : null, lg = lang(), T = STR[lg], today = X.dayKey();
@@ -423,6 +436,6 @@
         D.addEventListener('visibilitychange', () => { if (!D.hidden) paint(); });
         D.addEventListener('lowi:lang', () => paint());
     }
-    const api = { html, mount, render, canShow, paint, act, setHidden, isHidden, back, view: () => ui.view, STR, _ctx: ctxNow, _ui: ui };
+    const api = { html, mount, render, canShow, paint, act, setHidden, isHidden, back, fromSettings, view: () => ui.view, STR, _ctx: ctxNow, _ui: ui };
     if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiCycleWidget = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -100,7 +100,8 @@ test('who may turn tracking on, and the not-relevant / delete paths', () => {
     assert.strictEqual(CC.canUse({ user: { gender: 'm' }, health: {} }), false);
     assert.strictEqual(CC.canUse({ user: { gender: 'm' }, health: { cyc: { show: true } } }), false, 'changed 9 Dec 2026: never for men, even after an old yes');
     for (const g of ['f', 'x', 'm', '']) assert.strictEqual(CC.canUse({ user: { gender: g }, health: {} }), CW.eligible({ user: { gender: g }, health: {} }), 'core and sheet agree: ' + g);
-    assert.match(r3d, /data: \(\) => C\(\), save: \(\) => \{ persist\(\); try \{ refreshHome\(\); \} catch\(e\)\{\} \}, delAll\}/);
+    /* 24 Dec 2026 (rooms redesign): the same three, followed by syncOff (the Cycle room's "switch the old cloud copy off") */
+    assert.match(r3d, /data: \(\) => C\(\), save: \(\) => \{ persist\(\); try \{ refreshHome\(\); \} catch\(e\)\{\} \}, delAll,/);
     assert.match(r3d, /async function delAll\(\)\{[\s\S]{0,400}s\.health\.cyc = \{v: 1, days: \{\}/, 'delete resets the whole cycle object (care data lives inside it)');
     assert.match(cw, /c\.na = 1; L\.setShow\(false\)/, 'not relevant turns it off without asking why');
     assert.match(cw, /if \(!delArm\) \{ delArm = Date\.now\(\)/, 'delete asks for a second tap');

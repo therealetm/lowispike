@@ -11,6 +11,11 @@
    chat input, buttons), full pill first, then the 44 pt round icon. Loaded by tutorial.js like tutorial-auto.js. */
 (function () {
     'use strict';
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the floating "Continue tutorial" pill is off. With the
+       switch on, no pill is built, no timer or observer runs for it and covers() says false. The tour's place is still kept in
+       storage (the event listener below), so Settings > Tutorial and a later switch-on find it. Set to false to bring the pill
+       back. DECISIONS.md "nothing pops up by itself". */
+    const OFF = true;
     const KEY = 'lowi.tutorial.v1';
     /* tour holds where the pill would be wrong: account setup, Misty's flight, the companion claim sheet */
     const QUIET_HOLDS = ['setup', 'flight', 'claim'];
@@ -63,7 +68,7 @@
         return best ? best.id : '';
     }
     const SPOTS = ['tr', 'tl', 'br', 'bl', 'mr', 'ml'];
-    const core = { KEY, TXT, txt, onEvent, active, resumeAt, shouldShow, pick, SPOTS, QUIET_HOLDS };
+    const core = { KEY, OFF, TXT, txt, onEvent, active, resumeAt, shouldShow, pick, SPOTS, QUIET_HOLDS };
     if (typeof module !== 'undefined' && module.exports) module.exports = core;
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     if (window.LowiTutorialResume) return;
@@ -91,6 +96,7 @@
         return '';
     }
     function make() {
+        if (OFF) return;
         if (!D.getElementById('ltrCss')) { const l = D.createElement('link'); l.id = 'ltrCss'; l.rel = 'stylesheet'; l.href = 'tutorial-resume.css?v=' + encodeURIComponent(build()); D.head.appendChild(l); }
         btn = D.createElement('button');
         btn.type = 'button'; btn.id = 'ltResume'; btn.className = 'ltr-fab'; btn.hidden = true;
@@ -211,6 +217,7 @@
         btn.style.top = y ? y + 'px' : '';
     }
     function tick() {
+        if (OFF) return;
         const t = T();
         if (!t || !D.body) return;
         const st = store.get();
@@ -221,9 +228,9 @@
         if (!shown) { btn.hidden = false; shown = true; spot = ''; place(true); }
         else place(false);
     }
-    setInterval(tick, 700);
+    if (!OFF) setInterval(tick, 700);
     W.addEventListener('resize', () => { if (shown) place(true); });
-    D.addEventListener('visibilitychange', tick);
+    if (!OFF) D.addEventListener('visibilitychange', tick);
     /* screens change on a tap: look again right after it, so the pill never sits on a button that just slid in */
     const soon = () => { if (!shown) return; setTimeout(() => { if (shown) place(false); }, 260); setTimeout(() => { if (shown) place(false); }, 900); };
     D.addEventListener('click', soon, true);
@@ -234,7 +241,7 @@
     D.addEventListener('transitionend', settle, true); D.addEventListener('animationend', settle, true);
     D.addEventListener('scroll', settle, { capture: true, passive: true });
     /* the card hidden by a sheet, or a sheet added / removed: show, hide or move the pill right away, not on the next 700 ms tick */
-    if (W.MutationObserver) {
+    if (W.MutationObserver && !OFF) {
         let queued = 0;
         const now = () => { if (queued) return; queued = setTimeout(() => { queued = 0; tick(); if (shown) soon(); }, 60); };
         const mo = new MutationObserver(muts => { for (const m of muts) { if (m.target === btn || (btn && [].some.call(m.addedNodes, n => n === btn))) continue; now(); return; } });
@@ -249,7 +256,7 @@
     W.LowiTutorialResume = Object.assign({}, core, {
         state: () => store.get(), visible: () => shown, spot: () => (btn && btn.getAttribute('data-spot')) || '', hits: window.__LOWI_PROBE ? () => (btn && shown ? hitsAt(box()) : 0) : undefined, /* debug readout for tools/tutorial-resume/check.cjs only */ tick, resume,
         /* tutorial-auto.js asks this before its one-time "Pick up the tour?" card: the pill already offers it */
-        covers: () => active(store.get())
+        covers: () => !OFF && active(store.get())
     });
     tick();
 })();

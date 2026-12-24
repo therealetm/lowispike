@@ -53,7 +53,8 @@ test('tick() never opens the card while dayFor() says no', () => {
     const ctx = vm.createContext({
         D: { visibilityState: 'visible', documentElement: { classList: { contains: () => false } } },
         $: s => (s === '#spHome' ? {} : null), dayKey: () => '2026-12-14', shouldShowDaily: () => true, seenDay: () => '', S: () => ({}),
-        busy: () => false, dayFor: () => false, dayClose() {}, dayCard: () => { log.opened++; return true; }
+        busy: () => false, dayFor: () => false, dayClose() {}, dayCard: () => { log.opened++; return true; },
+        DAY_CARD_OFF: false   /* 24 Dec 2026: the card is off as shipped (DAY_CARD_OFF = true, tests/quiet-app-20261224.test.cjs); this keeps the rule for the day it comes back */
     });
     vm.runInContext('var quiet = 0;\n' + t, ctx);
     for (let i = 0; i < 6; i++) vm.runInContext('tick()', ctx);

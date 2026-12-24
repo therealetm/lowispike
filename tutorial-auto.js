@@ -14,6 +14,12 @@
    State: { s: 'pending' | 'running' | 'offered' | 'done' | 'skipped' | 'declined', step, at, resumed } */
 (function (root) {
     'use strict';
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the "Pick up the tour?" card no longer appears by
+       itself. With the switch on, a tour left halfway is simply left: no card is drawn, and the one offer counts as not wanted
+       (state 'declined', written once, so the check goes quiet). The first-time tour for a brand-new account still starts by
+       itself (owner decision of 4 Nov 2026) and Settings > Tutorial replays it. Set to false to bring the offer back.
+       DECISIONS.md "nothing pops up by itself". */
+    const OFFER_OFF = true;
     const KEY = 'lowispike.tutorial-auto.v1';
     const QUIET_MS = 2500, TRY_MS = 25000;
 
@@ -45,7 +51,7 @@
         de: { t: 'Tour weitermachen?', p: 'Du hast die Tour mittendrin verlassen. Soll ich dir den Rest zeigen?', go: 'Weiter', no: 'Nein danke' },
         es: { t: '¿Seguimos el recorrido?', p: 'Dejaste el recorrido a medias. ¿Te enseño el resto?', go: 'Continuar', no: 'No, gracias' }
     };
-    const api = { KEY, QUIET_MS, decide, onEvent, markNew, UI };
+    const api = { KEY, QUIET_MS, OFFER_OFF, decide, onEvent, markNew, UI };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (!root || !root.document) return;
 
@@ -74,6 +80,7 @@
     let offer = null, quietSince = 0;
     function closeOffer() { if (offer) { /* BH-060 */ try { const F = W.LowiFreshScrim; if (F && F.closed) F.closed(offer); } catch (e) { } offer.remove(); offer = null; } }
     function showOffer(st) {
+        if (OFFER_OFF) return;
         set(Object.assign({}, st, { s: 'offered' }));
         const U = UI[lang()] || UI.en;
         /* same glass card as the tour; id ltTour so the Day card's BUSY list waits for it too */
@@ -108,7 +115,7 @@
         if (quietNow()) { if (!quietSince) quietSince = now; } else quietSince = 0;
         const what = decide(st, { live, quietMs: quietSince ? now - quietSince : 0 });
         if (what === 'start') { quietSince = 0; set(Object.assign({}, st, { s: 'running' })); if (!(t && t.start && t.start({ from: 'auto' }))) set(st); }
-        else if (what === 'offer') { quietSince = 0; showOffer(st); }
+        else if (what === 'offer') { quietSince = 0; if (OFFER_OFF) set(Object.assign({}, st, { s: 'declined' })); else showOffer(st); }
         else if (what === 'quit') set(Object.assign({}, st, { s: 'declined' }));
     }
     W.addEventListener('lowi:setup-done', () => set(markNew(get())));

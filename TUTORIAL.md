@@ -91,6 +91,8 @@ Example news.json:
 ```
 
 ## What's New is a mini tour (Oct 23 2026, tutorial.js `LowiTutorial.news`)
+
+**Off since 24 Dec 2026** (`index.html` `NEWS_OFF`, DECISIONS.md "nothing pops up by itself"): What's New never shows by itself; releases are silent. The text below describes the card for the day the switch is turned back.
 Emmanuel: "every time I do an update it's not in the tutorial style ... take them to the place where you updated it and show them
 around. They can skip it or go through that mini tutorial or the last page of the newest tutorial."
 - The newest features live in part `new` of `tutorial-steps.js` (right before `end`), so the full tour ends with them too.
@@ -121,6 +123,7 @@ Emmanuel: "when someone makes a new account, they should automatically be taken 
   (a lowispike.* key, so the account backup carries it to reload, sign-in and other devices). Older accounts never get the event.
 - Starts once Home is in front and nothing else (busyBy(), the Day card) has been up for 2.5 s. Finished / Skip all = never again.
 - Left halfway (app closed mid-tour): one "Pick up the tour?" offer that continues at that step (`LowiTutorial.start({at})`).
+- **24 Dec 2026:** that offer and the "Continue tutorial" pill are off (`tutorial-auto.js` `OFFER_OFF`, `tutorial-resume.js` `OFF`, DECISIONS.md "nothing pops up by itself"). A tour left halfway is left; Settings > Tutorial replays it. The first start for a new account is unchanged.
 - Steps are many short cards in parts (you, home, food, play, companion, together, settings, extras). Add new controls as new cards.
 
 ## Voice: the tutorial reads itself aloud (Oct 21 2026, tutorial-voice.js)

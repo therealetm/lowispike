@@ -44,6 +44,12 @@
    - The voice note plays with iPhone's sound session on 'auto' (LowiMicSession), so it is heard with the ring switch off. */
 (function (root) {
   'use strict';
+  /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the review ask ("Write a public review ... +1000 XP")
+     no longer appears by itself: not after five minutes, not again after "Later", not as the daily reminder of an unsent draft.
+     With the switch on, its check never runs (no timer, no server look-up), no card is drawn and no ask state is written. The
+     review page stays, opened on purpose: Settings > Send feedback > "Write a public review" (feedback.js calls open()). A draft
+     is kept and shown there. Set to false to bring the ask back. DECISIONS.md "nothing pops up by itself". */
+  const ASK_OFF = true;
   const REVIEW_XP = 1000, KEY = 'lowi.review.v3', OLD = 'lowi.review.v2', DKEY = 'lowi.review.draft3', OLD_DRAFT = 'lowi.review.draft', MAX_S = 120, SETTLE = 3 * 864e5;
   const ASK_AFTER = 5 * 60e3, LATER = 3 * 864e5, SINCE = '2026-12-09T00:00:00Z';
   /* what the card says (it used to be spoken too; see the note above) */
@@ -91,7 +97,7 @@
   }
   /* a review on the server counts for the new ask only when it was sent since the new ask went out */
   const isNew = row => { const t = Date.parse(row && (row.updated_at || row.created_at) || ''); return !!t && t >= Date.parse(SINCE); };
-  if (typeof module === 'object' && module.exports && typeof window === 'undefined') { module.exports = { SAY, TX, REVIEW_XP, KEY, OLD, DKEY, ASK_AFTER, LATER, SINCE, due, isNew }; return; }
+  if (typeof module === 'object' && module.exports && typeof window === 'undefined') { module.exports = { SAY, TX, REVIEW_XP, KEY, OLD, DKEY, ASK_AFTER, LATER, SINCE, ASK_OFF, due, isNew }; return; }
   const W = root, D = W.document; if (!D || W.LowiReviewAsk) return;
   const lang = () => { try { const l = (localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en').slice(0, 2); return TX[l] ? l : 'en'; } catch (e) { return 'en'; } };
   const t = k => TX[lang()][k];
@@ -138,7 +144,7 @@
   function openFeedback() { try { if (W.LowiFeedback && W.LowiFeedback.open) { W.LowiFeedback.open(); return true; } } catch (e) { } return false; }
   const fbLine = () => '<div class="rv-fb"><p>' + esc(t('notHere')) + '</p>' + (W.LowiFeedback && W.LowiFeedback.open ? '<button type="button" data-rv-fb>' + esc(t('fb')) + '</button>' : '') + '<small>' + esc(t('fbWhere')) + '</small></div>';
   function showCard() {
-    if (card) return; asked = true; put({ shown: Date.now() });
+    if (ASK_OFF || card) return; asked = true; put({ shown: Date.now() });
     const n = compName(), dr = hasDraft(), L = lang(), xp = !paid();
     card = D.createElement('div'); card.className = 'rva'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-labelledby', 'rvaT'); card.setAttribute('data-noi18n', '');
     card.innerHTML = '<div class="rva-card"><div class="rva-top"><b id="rvaT">' + esc(dr ? t('draftT') : t('title')) + '</b></div>' +
@@ -259,6 +265,7 @@ const MIC = '<svg class="rvp-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x=
 
   let checking = false;
   async function tick() {
+    if (ASK_OFF) return;
     /* never at the start: only once the app has been open and on screen for ASK_AFTER */
     const now = Date.now(); if (D.visibilityState === 'visible') openMs += Math.min(6000, Math.max(0, now - lastT)); lastT = now;
     if (openMs < ASK_AFTER) return;
@@ -266,6 +273,6 @@ const MIC = '<svg class="rvp-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x=
     if (!checked) { checking = true; const ok = await allowed(); checking = false; checked = true; if (!ok) { asked = true; return; } if (!want() || !onHome() || !quiet()) { checked = false; return; } }
     showCard();
   }
-  setInterval(tick, 5000);
-  W.LowiReviewAsk = { open, show: showCard, SAY, REVIEW_XP, ASK_AFTER, due, _draft: draft, _skip: ms => { openMs += +ms || 0; return tick(); } };
+  if (!ASK_OFF) setInterval(tick, 5000);
+  W.LowiReviewAsk = { open, show: showCard, SAY, REVIEW_XP, ASK_AFTER, ASK_OFF, due, _draft: draft, _skip: ms => { openMs += +ms || 0; return tick(); } };
 })(typeof window !== 'undefined' ? window : globalThis);

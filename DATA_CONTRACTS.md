@@ -590,6 +590,7 @@ As applied: the policy reads `uid = (select auth.uid())` (the same rule, evaluat
 ## Reviews and the review ask (9 Dec 2026)
 
 - `lowi.review.v3` (this phone): the state of the review ask, `{ shown, later, never, done }` as times. `lowi.review.v2` is only read to know whether the review XP was paid before. `lowi.review.draft3` plus IndexedDB `lowi-review` hold an unsent review (stars, words, voice note). `lowi.review.draft` (the old ask's draft) is removed on load.
+- 24 Dec 2026: the ask is off (`review-ask.js` `ASK_OFF`), so `shown` / `later` / `never` are no longer written by a card; `later` is still written when the review page is left unsent, `done` when a review is saved. The draft keys are unchanged. `lowi.daily.seen` (Day card) and the `seen` day of the evening greeting are no longer written either (`DAY_CARD_OFF`, `GREET_OFF`).
 - `lowi.review.marks` (the owner's phone): `{ <account id>: { at, del } }`, what the owner rejected or deleted and when, so a review changed afterwards waits again and a deleted one never comes back; `_files` lists voice files still to remove.
 - `public.app_reviews`: one row per person. The owner reads all through `app_reviews_inbox()`, approves and hides by update, and deletes rows once `supabase/proposals/app_reviews_delete_20261209.sql` has run. Voice notes are public files `media/<account id>/review-<time>.<ext>`.
 

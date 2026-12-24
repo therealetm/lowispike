@@ -35,7 +35,7 @@ test('iPhone Home Screen app: a page short by about the status bar is repaired, 
   /* 24 Dec 2026 (test changed, why: the band was still on the owner's phone after all three script repairs): the cure is the measured
      CSS rule, in the installed app only, and no script repair is left */
   const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), stu = fs.readFileSync(path.join(__dirname, '..', 'studio', 'st.css'), 'utf8');
-  assert.match(page, /body\{overflow:hidden\}\n\/\* 24 Dec 2026, iOS Home Screen app: the page reaches the bottom\.[\s\S]{0,600}@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{html,body\{height:100vh\}\}/);
+  assert.match(page, /body\{overflow:hidden\}\n\/\* 24 Dec 2026, iOS Home Screen app: the page reaches the bottom\.[\s\S]{0,600}@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{html,body\{height:100vh\}html\.spirit-app,html\.spirit-app body,html:root,html:root body\{height:100vh!important\}\}/);   /* 24 Dec 2026, second look: `html.spirit-app{height:100%}` outranked the plain rule, so it never applied on the phone */
   assert.match(stu, /@media \(display-mode:standalone\),\(display-mode:fullscreen\)\{html,body\{min-height:100vh\}\}/);
   assert.ok(!/function heal\(|kb-tall|device-height/.test(kb), 'no script repair');
   assert.strictEqual((page.match(/html,body\{height:100vh\}/g) || []).length, 1, 'only inside the installed-app rule');

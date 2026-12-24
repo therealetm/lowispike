@@ -960,7 +960,7 @@ body{overflow:hidden}
    bar short and leaves a band in the root's colour at the bottom; a root sized with 100% (or 100dvh) keeps it short, a root sized with
    100vh makes iOS grow the app to the whole screen within a second (measured on an iPhone, github.com/LivingSparks10/ios-pwa-status-bar-gap).
    Installed app only: in a browser tab 100vh can be taller than what you see. */
-@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}html.spirit-app,html.spirit-app body,html:root,html:root body{height:100vh!important}}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,textarea,select{font:inherit;color:var(--text)}
 #app{position:fixed;inset:0;max-width:520px;margin:0 auto;overflow:hidden;background:radial-gradient(120% 60% at 50% -10%,rgba(202,161,90,.16),transparent 60%),var(--bg)}

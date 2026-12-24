@@ -1,1 +1,2 @@
-supabase/tx/page_state_20261224.sql
+supabase/tx/page_kit_20261224.sql
+supabase/tx/page_kit_check_20261224.sql

@@ -72,13 +72,15 @@ The complete inline-module, screen, persistence, backend, asset, and test invent
 
 ## Current interaction contracts
 
+Note (24 Dec 2026): nothing pops up by itself. Before adding anything that appears without a tap, read DECISIONS.md "nothing pops up by itself"; `tests/quiet-app-20261224.test.cjs` lists what is off and what stays.
+
 - Home (legacy wording, superseded by the world-first Home: see `SCREEN_MAP.md` "Spirit surfaces" and "World-first Home" and the newest `DECISIONS.md`): a compact living herb strip is the hero, with stage progress and a contextual line. It must not collide with Daily Quest, fasting, utilities, or bottom navigation.
 - Scan: one capture surface offers Barcode and Meal photo modes. Barcode photo and manual number entry stay reachable inside that surface.
 - Cook: choosing or shuffling must show real motion through multiple images and then settle on a result.
 - Move: the compact layout is prepared before first paint; the old layout must not flash first.
 - Navigation: changing tabs never summons companion chatter.
 - Care mapping (herb-era wording; the Care board now ranks sunbeams from meals, water, Moves and scans, so check the code before relying on the reactions listed here): meal logging waters; a swap gives sunlight; movement makes the herb dance; a scan gives a vitamin sparkle; finishing a recipe makes it bloom. Each completed app event is consumed once.
-- Reminders: at most one per day, never at night, in the herb's voice, and pointing to one easy action.
+- Reminders: at most one per day, never at night, in the herb's voice, and pointing to one easy action. (Note, 24 Dec 2026: in the app the number is zero. No reminder card, Day card, evening greeting, review ask, What's New card, tour offer or streak banner appears by itself; each has an off switch in its module. See DECISIONS.md "no reminder card appears by itself" and "nothing pops up by itself".)
 
 ## Update the whole journey (Emmanuel, 29 Nov 2026)
 

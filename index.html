@@ -3736,6 +3736,11 @@ addEventListener("click", e => { if (e.target.closest && e.target.closest("#lcUp
 let decoQ = 0; const redeco = () => { if (decoQ) return; decoQ = requestAnimationFrame(() => { decoQ = 0; try { decorate(); } catch(e){ console.warn(e); } }); };
 
 /* ---------- when to start on its own ---------- */
+/* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."; releases are silent since 29 Nov 2026): the What's New
+   card never shows by itself, neither as the tutorial's one card (LowiTutorial.news) nor as the older "Show me" / "Got it" card.
+   With the switch on, tick() stops before the news part: nothing is drawn, spoken or marked seen. The update loading itself
+   (#lcUpd, the Q1 check) is not part of this. Set to false to bring the card back. DECISIONS.md "nothing pops up by itself". */
+const NEWS_OFF = true;
 const AUTO = () => { try { if (localStorage.getItem("lowi.g1.auto") === "1") return true; } catch(e){} return !navigator.webdriver; };
 let freeSince = 0;
 function tick(){ if (document.hidden) return; if (TOUR) { helpPlace(); return; } if (OB) return; if (!AUTO()) return;
@@ -3748,6 +3753,7 @@ function tick(){ if (document.hidden) return; if (TOUR) { helpPlace(); return; }
       A brand-new phone (no news ever seen) gets no What's New either: the current news counts as seen */
     if (!seenList().length && NEWS && NEWS.id && !newsSeen(NEWS.id)) { markSeen(NEWS.id); markTour([NEWS.id]); try { localStorage.setItem(TOURED, NEWS.id); } catch(e){} remember({t:"skip"}); return; } }
   else if (!m.t) { start(typeof m.s === "number" ? m.s : 0); return; }
+  if (NEWS_OFF) return;
   /* Oct 23 2026 (Emmanuel: "every time I do an update it's not in the tutorial style ... take them to the place"): What's New
      plays as a mini tour in the tutorial's own card (tutorial.js LowiTutorial.news): it opens each new place and points at the new
      thing; Überspringen ends it. Exactly ONE per build: every release this phone (or account) has not toured is folded into one
@@ -3774,7 +3780,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 /* F2: one line from the fairy, pointing at something on screen (used at the start of the "I just ate" chain) */
 function line(text, el, tag){ if (TOUR) close("x", true); begin({steps:[{k:"f2", text, tag, el}], i:0, kind:"line"}); }
 function mini(){ cloneOrbCss(); return '<span class="g1-uorb g1-mini" aria-hidden="true"><span class="g1z-body">' + orbHTML() + '</span></span>'; }
-window.LowiG1 = {mini, steps:() => stepList().map(x => x.k), start:(o) => { /* Oct 28 2026 slim structure (X-13 deleted): the old guide is replaced by the one Tutorial */ try { if (window.LowiTutorial && LowiTutorial.start) return LowiTutorial.start(o); } catch(e){} }, close, line, next, back, get news(){ return NEWS; }, newsSeen, startNews, offerNews, say, hush, mem, reset:() => { try { localStorage.removeItem(KEY); } catch(e){} }, T, canSpeak:SS,
+window.LowiG1 = {NEWS_OFF, mini, steps:() => stepList().map(x => x.k), start:(o) => { /* Oct 28 2026 slim structure (X-13 deleted): the old guide is replaced by the one Tutorial */ try { if (window.LowiTutorial && LowiTutorial.start) return LowiTutorial.start(o); } catch(e){} }, close, line, next, back, get news(){ return NEWS; }, newsSeen, startNews, offerNews, say, hush, mem, reset:() => { try { localStorage.removeItem(KEY); } catch(e){} }, T, canSpeak:SS,
   state:() => TOUR ? {kind:TOUR.kind, i:TOUR.i, n:TOUR.steps.length, k:TOUR.steps[TOUR.i].k} : (OB ? {kind:"ob", k:OB.kind, i:0, n:1} : null), orbNews:() => OB ? {kind:OB.kind, build:OB.build || "", mode:($("#g1Ob") || {dataset:{}}).dataset.mode || ""} : null, fairy:() => fz ? {on:fz.classList.contains("on"), home:fzHome, pos:fzPos} : null};
 })();
 </script>
@@ -23569,6 +23575,11 @@ async function test(){ const sub = await getSub(); if (!sub) return {ok:false};
   return post("test", sub, Object.assign(snapshot(), {seen:Date.now()})); }
 
 /* ---------- the ask: once at a good moment, from the bubble ---------- */
+/* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the app never asks for the notification permission by
+   itself. With the switch on, maybeAsk() does nothing (no card, no "asked" written) and the 20 s timer no longer calls it. The
+   permission is asked only when the person turns reminders on in Settings (the On chip, enable()). Set to false to bring the
+   ask back. DECISIONS.md "nothing pops up by itself". */
+const PUSH_ASK_OFF = true;
 function askable(now){ const n = N(); if (!n) return false;
   if (mode() !== "off" || Notification.permission !== "default") return false;
   const s = st(); if ((s.no || 0) >= 2 || (s.asked && Date.now() - s.asked < 3 * 864e5)) return false;
@@ -23576,7 +23587,7 @@ function askable(now){ const n = N(); if (!n) return false;
   let L = []; try { L = n.quests(); } catch(e){}
   const f = js("lowi_fast_v1"), fast = +f.last > 0 && Date.now() - f.last < 36 * 36e5;
   return L.some(q => q.done) || fast; }
-function maybeAsk(opts){ opts = opts || {}; const n = N(); if (!n) return false;
+function maybeAsk(opts){ if (PUSH_ASK_OFF) return false; opts = opts || {}; const n = N(); if (!n) return false;
   if (!opts.force) { if (!askable() || !n.tourSeen() || !n.appFree() || n.cur()) return false;
     const lg = n.log(); if (lg.last && Date.now() - lg.last < 3 * 6e4) return false; }
   save({asked:Date.now()});
@@ -23617,11 +23628,11 @@ try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("messa
 /* ---------- timing ---------- */
 function init(){
   setTimeout(() => sync(true), 4000);
-  setInterval(() => { if (D.hidden) return; sync(false); maybeAsk(); }, 20000);
+  setInterval(() => { if (D.hidden) return; sync(false); if (!PUSH_ASK_OFF) maybeAsk(); }, 20000);
   D.addEventListener("visibilitychange", () => { if (D.hidden) sync(true, true); else setTimeout(() => sync(true), 800); });
 }
 if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", init); else setTimeout(init, 0);
-window.LowiN1P = {e1day, mode, supported, standalone, enable, disable, test, sync, kick, snapshot, askable, maybeAsk, rowHTML, go, w, st, save};
+window.LowiN1P = {e1day, mode, supported, standalone, enable, disable, test, sync, kick, snapshot, askable, maybeAsk, rowHTML, go, w, st, save, PUSH_ASK_OFF};
 })();
 </script>
 <style id="q6css">

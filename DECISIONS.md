@@ -4405,3 +4405,22 @@ The guide shipped with `IMPORT_ON = false` in `page-guide.js`: `supabase/functio
 ## 24 Dec 2026: no reminder card appears by itself
 
 The owner, with "Your bubble · Dinner time. Snap your plate and I'll read it." over the Community chat: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them." `LowiN1`'s `show(n)` (index.html) now refuses every card that is not forced; only a deliberate tap passes `force` ("Try it" in Reminders, and the bedtime invite when asked for). The mealtime nudge of `meal-photo.js`, water, fasting and bedtime cards therefore stay away. The Reminders settings stay for now; they no longer do anything in the app. This supersedes the reminder rule in AGENTS.md ("at most one per day") for in-app cards: the number is zero. `tests/misty-pop.test.cjs` pins it.
+
+## 24 Dec 2026: nothing pops up by itself
+
+The owner, same message as the entry above: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them." After the reminder cards, the remaining pure nudges are switched off. Each has one named switch at the top of its module with a dated note; set it to `false` and the feature is back. Off means: no timer runs for it, nothing is drawn, nothing is spoken, its trigger writes no storage. What a person opens on purpose still works.
+
+| Off | Switch | Still opened on purpose |
+|---|---|---|
+| Day card ("Day 12 · One goal for today · Let's go") | `daily-ritual.js` `DAY_CARD_OFF` | the rhythm goal: its chip and picker (`LowiRitual.openPicker`); the day itself is My day |
+| Evening greeting ("Ready to catch up on your day?", also spoken) | `evening-catchup.js` `GREET_OFF` | the catch-up: Settings "Catch up on today", My day, the day recap |
+| Review ask ("Write a public review … +1000 XP"), its "Later" repeat and the daily reminder of an unsent draft | `review-ask.js` `ASK_OFF` | Settings > Send feedback > "Write a public review" (new button under Send, `feedback.js`, EN/DE/ES); a draft is kept and shown there; the XP is unchanged |
+| What's New card (the tutorial's one card and the older "Show me" / "Got it") | `index.html` (g1js) `NEWS_OFF` | nothing: releases are silent since 29 Nov 2026. The update loading (`#lcUpd`) is not part of this |
+| "Pick up the tour?" card | `tutorial-auto.js` `OFFER_OFF` | Settings > Tutorial. A tour left halfway is simply left (state `declined`) |
+| "Continue tutorial" pill | `tutorial-resume.js` `OFF` | Settings > Tutorial. The tour's place is still stored |
+| The ask for the notification permission | `index.html` (N1P) `PUSH_ASK_OFF` | the On chip in the reminder settings asks for it |
+| "3 healthy in a row!" banner and "N days in a row!" fanfare | `xp-tap.js` `BANNERS_OFF` | nothing to open: the bonus is paid the same (amount, source, event id) and shows as the small "+N XP" toast; a bonus caught up at app start is silent |
+
+What stays, and why: the companion's own speech at Home (`jelly-talk.js`, the greeting of `redesign-p2.js`: owner decisions of 9 and 10 Dec 2026); arrivals another person caused (a visit, a stone letter, the vibes toast); the birthday moment; evolution and level-up; "+N XP", "Saved" and error toasts (the answer to the person's own action); consent and required gates (birthday, sign-in, the Community rules welcome, the one Home Screen question after sign-up, the guest's sign-up ask); the update loading; the first-time tour for a brand-new account and Settings > Tutorial (owner decision of 4 Nov 2026).
+
+Known cost: with the pill and the offer off, someone who leaves the first tour with back-swipe or Escape gets no way back on screen; Settings > Tutorial replays it. This supersedes the 22 Oct 2026 rule "the tutorial button stays until they skip all or finish", the 15 Oct Day card, the 26 Oct evening greeting, the 23 Nov / 9 Dec review ask "after five minutes", and the What's New mini tour of 23 Oct. `tests/quiet-app-20261224.test.cjs` pins all of it, one test per switch and one for what stays.

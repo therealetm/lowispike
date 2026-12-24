@@ -142,7 +142,12 @@ test('the ask comes 5 minutes in, never at the start, once; only Later asks agai
     assert.equal(A.due({ shown: now - 10 * day, later: now - 10 * day + 5000, never: 1 }, now, false), false);
     assert.equal(A.due({ done: 1 }, now, true), false);
     assert.equal(A.due({ shown: now - 2 * day }, now, true), true, 'an unsent review reminds');
-    assert.match(ASK, /if \(card\) return; asked = true; put\(\{ shown: Date\.now\(\) \}\);/);
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups"): the ask is off (review-ask.js ASK_OFF = true), so
+       the card is never drawn and "shown" is never written; the rules above are kept for the day the switch is turned back. */
+    assert.match(ASK, /if \(ASK_OFF \|\| card\) return; asked = true; put\(\{ shown: Date\.now\(\) \}\);/);
+    assert.equal(A.ASK_OFF, true);
+    assert.match(ASK, /async function tick\(\) \{\n    if \(ASK_OFF\) return;/);
+    assert.match(ASK, /if \(!ASK_OFF\) setInterval\(tick, 5000\);/);
     assert.match(ASK, /p\.remove\(\); if \(!st\(\)\.done\) put\(\{ later: Date\.now\(\) \}\); \}/, 'leaving the form unsent = Later');
 });
 test('the old ask is withdrawn: new state and draft keys, the old draft is dropped, only a review sent since counts', () => {

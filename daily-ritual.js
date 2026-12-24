@@ -14,6 +14,11 @@
    No health or efficacy claims anywhere in here. Stored in the app state (S.ritual) so it syncs with the account. */
 (function (root) {
     'use strict';
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the Day card ("Day 12 \u00b7 One goal for today \u00b7
+       Let's go") no longer appears by itself. With the switch on, its check never runs (no timer), nothing is drawn and the day is
+       not marked seen. The rhythm goal, its chip and its picker stay. Set to false to bring the card back. DECISIONS.md "nothing
+       pops up by itself". */
+    const DAY_CARD_OFF = true;
 
     /* ---------- pure core (also used by tests/daily-ritual.test.cjs) ---------- */
     const pad = n => (n < 10 ? '0' : '') + n;
@@ -270,7 +275,7 @@
     }
     let dayOpen = false;
     function dayCard() {
-        if (dayOpen || $('#drDay')) return false;
+        if (DAY_CARD_OFF || dayOpen || $('#drDay')) return false;
         const now = new Date(), k = dayKey(now), l = lang(), r = ritual();
         const n = dayCount(k), g = pickGoal(goalCtx(), l);
         const goal = r && r.goal ? gp(r.goal, activeKeys(), k) : null;
@@ -302,7 +307,7 @@
     /* queue: show only when nothing else is up, two quiet checks in a row; give way if the orb bubble arrives */
     let quiet = 0;
     function tick() {
-        if (D.visibilityState === 'hidden') return;
+        if (DAY_CARD_OFF || D.visibilityState === 'hidden') return;
         const k = dayKey();
         /* BH-008 (Oct 19): the card sits on the top layer, so it gives way to ANYTHING that opens after it (setup after a slow sign-in
            restore, any sheet, a tour), not just the orb bubble; it comes back, unseen, once things are quiet again */
@@ -404,11 +409,11 @@
     function boot() {
         setInterval(() => { try { chip(false); } catch (e) {} }, 1500);
         setTimeout(() => { try { chip(true); } catch (e) {} }, 400);
-        setTimeout(() => { tick(); setInterval(tick, 1200); }, 3500);
+        if (!DAY_CARD_OFF) setTimeout(() => { tick(); setInterval(tick, 1200); }, 3500);
         ['lowi:reward', 'lowi:meal-logged', 'lowi:care'].forEach(n => { const f = () => setTimeout(() => { try { chip(true); checkReached(); } catch (e) {} }, 300); W.addEventListener(n, f); D.addEventListener(n, f); });
         if (standalone()) { const b = $('#lcA2hs'); if (b) b.remove(); }
     }
     W.LowiRitual = { core: Core, openA2: a2Open, closeA2: a2Close, a2State: () => (A2 ? { i: A2.i, kind: A2.kind, signed: A2.signed } : null), openDay: () => { /* Oct 28 2026 slim structure (X-28 deleted): the streak lives in Mein Tag */ try { if (W.LowiMyDay && W.LowiMyDay.open) { W.LowiMyDay.open(); return true; } } catch (e) {} return false; }, closeDay: dayClose, openPicker: pickOpen, closePicker: pickClose, chip, busy, activeKeys,
-        progress: () => { const r = ritual(); return r && r.goal ? gp(r.goal, activeKeys(), dayKey()) : null; }, tick };
+        progress: () => { const r = ritual(); return r && r.goal ? gp(r.goal, activeKeys(), dayKey()) : null; }, tick, DAY_CARD_OFF };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : null);

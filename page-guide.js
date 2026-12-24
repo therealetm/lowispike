@@ -42,6 +42,10 @@
     const nLinks = k => ((k.links || []).length + Object.keys(k.social || {}).length);
     /* something is on the page already, so an empty "Paste a link" field means "go on" */
     const some = k => !!(nLinks(k) || (k.contact && k.contact.email) || K.hasLegal(k));
+    /* 24 Dec 2026: "Bring my links over" waits for its server part (supabase/functions/page-import is not deployed yet). While this is
+       false the guide starts at "Add a link" (4 steps), the first question and the home row are not shown; nothing offers what cannot work. */
+    const IMPORT_ON = false;
+    const FIRST = () => (IMPORT_ON ? C.FIRST : 'add');
     const srcName = () => C.SRC_NAME[g.ans.src === 'beacons' ? 'beacons' : 'linktree'];
 
     /* ---- the draft on this phone ---- */
@@ -171,7 +175,7 @@
                 body: '<div class="pk-hrows">' + row('bio', IC.pen, tr('hBio'), k.bio || tr('hNone')) + row('links', IC.link, tr('hLinks', { n }), names || tr('hNone')) +
                     row('codes', ICX.tag, tr('hCodes'), (k.codes || []).map(c => c.code).join(', ') || tr('hNone')) + row('mail', IC.mail, tr('hMail'), (k.contact && k.contact.email) || tr('hNone')) +
                     row('legal', ICX.doc, tr('hLegal'), K.hasLegal(k) ? (L.mode === 'link' ? K.hostOf(L.url) : tr('hLegalForm')) : tr('hNone')) + '</div>' +
-                    '<div class="pk-hrows pk-hrows2">' + row('import', ICX.inbox, tr('hImport'), tr('hImportS')) + (g.unsaved ? '' : row('see', ICX.eye, tr('hSee'), '')) + '</div>',
+                    '<div class="pk-hrows pk-hrows2">' + (IMPORT_ON ? row('import', ICX.inbox, tr('hImport'), tr('hImportS')) : '') + (g.unsaved ? '' : row('see', ICX.eye, tr('hSee'), '')) + '</div>',
                 go: g.unsaved ? { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy } : null, skip: false };
         },
         links: () => {
@@ -378,7 +382,7 @@
         g.cur = d;
         /* "Step 2 of 5" sits beside the round Back, outside the part that scrolls */
         let bar = g.ov.querySelector(':scope > .pk-gtop');
-        if (step) { if (!bar) { bar = D.createElement('div'); bar.className = 'pk-gtop'; bar.setAttribute('data-noi18n', ''); bar.innerHTML = '<span class="pk-gstep"></span><i class="pk-gbar" aria-hidden="true"><b></b></i>'; g.ov.appendChild(bar); } bar.firstChild.textContent = tr('step', { n: step, m: C.STEPS }); bar.querySelector('b').style.width = Math.round(step / C.STEPS * 100) + '%'; }
+        if (step) { if (!bar) { bar = D.createElement('div'); bar.className = 'pk-gtop'; bar.setAttribute('data-noi18n', ''); bar.innerHTML = '<span class="pk-gstep"></span><i class="pk-gbar" aria-hidden="true"><b></b></i>'; g.ov.appendChild(bar); } const off = IMPORT_ON ? 0 : 1; bar.firstChild.textContent = tr('step', { n: step - off, m: C.STEPS - off }); bar.querySelector('b').style.width = Math.round((step - off) / (C.STEPS - off) * 100) + '%'; }
         else if (bar) bar.remove();
         try { g.ov.querySelector('.r2-sh').scrollTop = 0; } catch (e) { }
         if (v === 'add') { const p = g.ov.querySelector('#pkPrev'), r = lookNow(); if (p) p.setAttribute('data-k', r.as + '|' + (r.u || '') + '|' + (r.icon || '')); }
@@ -453,7 +457,7 @@
         if (!K.empty(saved)) { g.server = saved; g.kit = clone(saved); g.unsaved = false; g.stack = ['home']; dropDraft(); }
         else {
             const d = readDraft(g.uid); g.server = null; g.unsaved = true;
-            if (d) { g.kit = d.kit; g.ans = d.ans; g.stack = d.stack; g.resumed = d.stack.length > 1; } else { g.kit = {}; g.stack = [C.FIRST]; }
+            if (d) { g.kit = d.kit; g.ans = d.ans; g.stack = IMPORT_ON ? d.stack : d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found'); if (!g.stack.length) g.stack = [FIRST()]; g.resumed = g.stack.length > 1; } else { g.kit = {}; g.stack = [FIRST()]; }
         }
         paint();
     }
@@ -462,7 +466,7 @@
         if (!meId()) { toast(tr('signIn')); return null; }
         if (g && g.ov && g.ov.isConnected) return g.ov;
         if (PK().status && PK().status() === 'no') { toast(tr('soon')); return null; }
-        const me = { ov: null, uid: meId(), kit: {}, server: null, unsaved: true, stack: [C.FIRST], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null };
+        const me = { ov: null, uid: meId(), kit: {}, server: null, unsaved: true, stack: [FIRST()], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null };
         const vv = () => {
             try {
                 const V = W.visualViewport, h = V ? V.height : W.innerHeight, typing = !!D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName) && me.ov.contains(D.activeElement);

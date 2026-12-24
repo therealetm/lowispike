@@ -349,7 +349,7 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     /* ONE filled button on a screen: the guide draws it in one place (and once more for "Try again" when loading failed) */
     assert.equal((g.match(/ld-btn--primary/g) || []).length, 2);
     assert.ok(g.includes('guard: () => (g === me ? back() : true)'), 'the app\'s round Back goes one screen back');
-    assert.ok(g.includes('data-g="back"') && g.includes("tr('back')") && g.includes("tr('step', { n: step, m: C.STEPS })"));
+    assert.ok(g.includes('data-g="back"') && g.includes("tr('back')") && /tr\('step', \{ n: step( - off)?, m: C\.STEPS( - off)? \}\)/.test(g));
     /* saving: checked by the kit\'s own rule first, sent through page_kit_set, never a second copy of the rules */
     assert.ok((g.match(/rpc\('page_kit_set', \{ p_kit: r\.kit \}\)/g) || []).length === 2 && g.includes('K.clean(C.finish(g.kit), { uid: g.uid })'));
     assert.ok(g.includes("rpc('page_set', { p_on: true, p_handle: null })") && read('profile-page.js').includes('function setMine(r)'), 'the switch "Let everyone see my page" uses the app\'s own page_set');
@@ -368,4 +368,16 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     assert.ok(/\.pk-ed-ov \.pk-edit \.pk-q \{[^}]*font-size: 26px/.test(css), 'the question is big');
     assert.ok(css.includes('.pk-ed-ov.pk-typing') && g.includes("me.ov.style.setProperty('height', Math.round(h) + 'px', 'important')"), 'the page ends where the keyboard begins');
     assert.ok(!/XP|ledger|addXP/.test((g + read('page-guide-core.js')).replace(/No XP is paid/g, '')), 'no XP here');
+});
+
+// 24 Dec 2026: the bring-over waits for its server part. While IMPORT_ON is false nothing offers it: the guide starts at "Add a link",
+// counts four steps, an old draft loses the bring-over screens, and the home has no "Bring links over" row.
+test('bring-over off: the guide starts at Add a link and nothing offers what cannot work yet', () => {
+    const g = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'page-guide.js'), 'utf8');
+    const on = /const IMPORT_ON = (true|false);/.exec(g); assert.ok(on, 'one switch');
+    assert.ok(g.includes("const FIRST = () => (IMPORT_ON ? C.FIRST : 'add');"));
+    assert.ok(!/stack(: | = )\[C\.FIRST\]/.test(g), 'every start goes through FIRST()');
+    assert.ok(g.includes("(IMPORT_ON ? row('import'"), 'the home row is behind the switch');
+    assert.ok(g.includes("d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found')"), 'an old draft does not reopen the bring-over');
+    assert.ok(g.includes('const off = IMPORT_ON ? 0 : 1;'), 'four steps while it is off');
 });

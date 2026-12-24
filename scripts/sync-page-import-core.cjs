@@ -10,6 +10,6 @@ if (!m) { console.error('page-import-core.js has no @core marks'); process.exit(
 const out = '// @ts-nocheck\n// page-import: the rules (which address may be read, how, and what is taken from the page).\n' +
     '// DO NOT EDIT HERE: this is page-import-core.js between its two @core marks, written by scripts/sync-page-import-core.cjs.\n' +
     '/* @core:start */\n' + m[1] + '/* @core:end */\n' +
-    'export { HOSTS, LIM, UA, okName, norm, sameTarget, fetchPage, httpsUrl, mailOf, parse, run };\n';
+    'export { HOSTS, LIM, UA, PIC_HOSTS, PIC_BASE, PIC_KINDS, okName, norm, sameTarget, fetchPage, picUrl, picKind, fetchPic, httpsUrl, mailOf, parse, run };\n';
 fs.writeFileSync(path.join(root, 'supabase/functions/page-import/core.ts'), out);
 console.log('core.ts written (' + out.length + ' bytes)');

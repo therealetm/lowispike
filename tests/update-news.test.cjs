@@ -18,7 +18,10 @@ function world(o = {}) {
   const ctx = vm.createContext({ localStorage: st(local), sessionStorage: st(session), Date, JSON, Promise, Array, String, setTimeout: f => f(), window: {},
     document: { hidden: false, querySelector: s => s.includes('lowi-build') ? { content: o.build || 'B2' } : null },
     fetch: async () => ({ ok: true, json: async () => version }) });
-  vm.runInContext(g1 + '\n' + helpers + '\n' + `
+  /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups"): What's New never shows by itself (index.html
+     NEWS_OFF = true, DECISIONS.md "nothing pops up by itself"). The tests below keep the once-per-id rules for the day the
+     switch is turned back: they run the same code with the switch set to false. world({ newsOff: true }) runs it as shipped. */
+  vm.runInContext('const NEWS_OFF = ' + (o.newsOff ? 'true' : 'false') + ';\n' + g1 + '\n' + helpers + '\n' + `
     let TOUR = null, OB = null, freeSince = 1, TAB = 'home';
     const $ = () => null, vis = () => false, hush = () => {}, helpPlace = () => {}, AUTO = () => true, appFree = () => true, onHome = () => TAB === 'home';
     const tabNow = () => TAB, NT = t => (t && (t.de || t.en)) || t, T = x => x;
@@ -158,4 +161,18 @@ test('the How sheet has steps in German for iPhone Safari', () => {
   const s = cut('const A2T = {', 'function installSheet(){');
   assert(s.includes('Zum Home-Bildschirm'));
   assert(s.includes('Im Browser öffnen'));
+});
+
+/* 24 Dec 2026: as shipped. The switch exists, is on, and stops tick() before the news part: no card, nothing marked seen. */
+test('24 Dec 2026: with NEWS_OFF (as shipped) unseen news shows nothing and marks nothing, however often tick() runs', async () => {
+  assert.match(html, /\nconst NEWS_OFF = true;\n/, 'the switch is on');
+  assert.match(html, /else if \(!m\.t\) \{ start\(typeof m\.s === "number" \? m\.s : 0\); return; \}\n  if \(NEWS_OFF\) return;\n/, 'tick() stops before the What\'s New part');
+  const w = world({ newsOff: true, local: { 'lowi.g1': JSON.stringify({ t: 'done', n: 'n1' }), 'lowi.g1.bn': 'n1' } });
+  await w.api.loadNews();
+  const before = JSON.stringify([...w.local]);
+  for (let i = 0; i < 8; i++) w.api.tick();
+  w.api.setTab('shelf'); w.api.tick(); w.api.setTab('home'); w.api.tick();
+  assert.deepEqual(w.shown, [], 'no card');
+  assert.equal(JSON.stringify([...w.local]), before, 'nothing written');
+  assert.equal(w.api.newsSeen('n2'), false, 'not marked seen');
 });

@@ -17,6 +17,11 @@
    - Reduce Motion: no drifting, no sparkles; fades only. */
 (function (W) {
     'use strict';
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the evening greeting ("Ready to catch up on your day?",
+       also spoken) no longer appears by itself. With the switch on, its check never runs (no timer), nothing is drawn or spoken and
+       the day is not marked seen. The catch-up itself stays, opened on purpose: Settings "Catch up on today", My day, the day recap
+       (data-ec-open / open()). Set to false to bring the greeting back. DECISIONS.md "nothing pops up by itself". */
+    const GREET_OFF = true;
     if (!W || !W.document || W.LowiEveningCatchup) return;
     const D = W.document, C = W.LowiEveningCatchupCore;
     if (!C) return;
@@ -335,6 +340,7 @@
         return false;
     }
     function showGreet() {
+        if (GREET_OFF) return;
         const T = t();
         hi = D.createElement('div'); hi.id = 'ecHi'; hi.className = 'ec-hi' + (reduced() ? ' ec-reduced' : '');
         hi.setAttribute('role', 'dialog'); hi.setAttribute('aria-modal', 'true'); hi.setAttribute('aria-labelledby', 'ecHiH'); hi.setAttribute('data-noi18n', ''); hi.setAttribute('lang', lang());
@@ -355,14 +361,14 @@
         setTimeout(() => { try { el.remove(); } catch (e) { } }, reduced() ? 0 : 300);
     }
     function tick() {
-        if (busy() || !due()) { quiet = 0; return; }
+        if (GREET_OFF || busy() || !due()) { quiet = 0; return; }
         if (++quiet < 2) return;   /* two quiet ticks in a row, like the Day card */
         quiet = 0; showGreet();
     }
     /* the first row of Settings (and the hub), plus any element with data-ec-open */
     D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ec-open]'); if (!b) return; e.preventDefault(); setTimeout(() => open({ from: b.getAttribute('data-ec-open') || 'button' }), 60); });
-    setInterval(tick, 4000);
+    if (!GREET_OFF) setInterval(tick, 4000);
     D.addEventListener('visibilitychange', () => { quiet = 0; });
 
-    W.LowiEveningCatchup = { open, close, isOpen: () => !!ov, greet: () => { if (!hi && !ov) showGreet(); }, due, _state: () => st };
+    W.LowiEveningCatchup = { open, close, isOpen: () => !!ov, greet: () => { if (!hi && !ov) showGreet(); }, due, _state: () => st, GREET_OFF };
 })(typeof window !== 'undefined' ? window : null);

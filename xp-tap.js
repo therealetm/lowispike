@@ -10,6 +10,12 @@
    on this device are dropped, never paid. */
 (function () {
     'use strict';
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): the "3 healthy in a row!" banner and the
+       "N days in a row!" fanfare looked like pop-ups, so they are quiet. With the switch on, banner() and fanfare() draw nothing,
+       play no sound and do not buzz; the streak bonus is paid exactly as before and shows as the app's own small "+N XP" toast.
+       XP amounts, the ledger and the event ids are untouched. Set to false to bring both back. DECISIONS.md "nothing pops up by
+       itself". */
+    const BANNERS_OFF = true;
     const W = window, D = document, K = W.LowiTapXPCore;
     if (!K || W.__lowiTapXP) return;
     W.__lowiTapXP = true;
@@ -50,6 +56,7 @@
     /* banner for streak 3 / 5 */
     const BAN_V = ['slide', 'bloom', 'tilt', 'drop'];
     function banner(title, sub, big) {
+        if (BANNERS_OFF) return;
         ensure(); layer.querySelectorAll('.xtp-banner').forEach(b => b.remove()); /* one banner at a time */
         const el = D.createElement('div'); el.className = 'xtp-banner' + (big ? ' big' : '') + ' v-' + (reduced() ? 'still' : vary('ban', BAN_V));
         el.innerHTML = '<b></b><small></small>'; el.firstChild.textContent = title; el.lastChild.textContent = sub;
@@ -64,6 +71,7 @@
     const COLORS = ['#ffd36b', '#ffb347', '#7ee0c3', '#8fb8ff', '#ff8fb1', '#c6a8ff', '#ffffff'];
     let fanOpen = 0;
     function fanfare(big, title, sub) {
+        if (BANNERS_OFF) return;
         ensure(); if (fanOpen && Date.now() - fanOpen < 2500) return; fanOpen = Date.now();
         const v = reduced() ? 'still' : vary('fan', FAN_V);
         const el = D.createElement('div'); el.className = 'xtp-fan v-' + v;
@@ -130,10 +138,12 @@
         let top = null;
         for (const m of due) {
             const label = t('Healthy streak \u00d7' + m.n, 'Gesunde Serie \u00d7' + m.n, 'Racha sana \u00d7' + m.n);
-            let got = 0; try { got = W.award(m.xp, label, null, 'combo', m.eventId, { quiet: true }) || 0; } catch (e) {}
+            /* quiet = no toast from award(): the banner used to say it. With the banners off the small "+N XP" toast says it, except
+               for a bonus caught up at app start (nothing appears by itself). */
+            let got = 0; try { got = W.award(m.xp, label, null, 'combo', m.eventId, { quiet: !BANNERS_OFF || !!quietBoot }) || 0; } catch (e) {}
             if (got) top = m;
         }
-        if (!top) return;
+        if (!top || BANNERS_OFF) return;
         const title = t(top.n + ' healthy in a row!', top.n + ' gesund in Folge!', '\u00a1' + top.n + ' sanas seguidas!');
         const sub = '+' + top.xp + ' XP \u00b7 ' + t('streak bonus', 'Serien-Bonus', 'bonus de racha');
         if (top.tier === 'fanfare' && !quietBoot) fanfare('+' + top.xp + ' XP', title, t('Your best run today. Keep it gentle.', 'Dein bester Lauf heute. Ganz entspannt weiter.', 'Tu mejor racha de hoy. Sigue con calma.'));
@@ -142,7 +152,7 @@
     function queueCombo() { clearTimeout(comboTimer); comboTimer = setTimeout(() => checkCombo(false), 450); }
     W.addEventListener('lowi:reward', e => {
         const en = e.detail && e.detail.entry; if (!en || K.isMinor(en)) return;
-        if (/-day streak badge/i.test(String(en.label || ''))) {
+        if (!BANNERS_OFF && /-day streak badge/i.test(String(en.label || ''))) {
             const n = parseInt(en.label, 10) || 0;
             setTimeout(() => fanfare('+' + en.amt + ' XP', t(n + ' days in a row!', n + ' Tage in Folge!', '\u00a1' + n + ' d\u00edas seguidos!'), t('Day streak badge unlocked', 'Tages-Serien-Abzeichen frei', 'Insignia de racha desbloqueada')), 900);
         }
@@ -155,6 +165,6 @@
         booted = true;
         setTimeout(() => checkCombo(true), 2500);
     }
-    W.LowiTapXP = { grant, act, flush: () => 0, store: () => null, checkCombo: () => checkCombo(false), fanfare, banner, _pop: pop };
+    W.LowiTapXP = { grant, act, flush: () => 0, store: () => null, checkCombo: () => checkCombo(false), fanfare, banner, _pop: pop, BANNERS_OFF };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', () => setTimeout(boot, 400)); else setTimeout(boot, 400);
 })();

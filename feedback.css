@@ -46,6 +46,9 @@
 .fbk-add { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; cursor: pointer;
     background: rgba(255, 255, 255, .06); color: inherit; border: 1px dashed rgba(255, 255, 255, .28); }
 .fbk-add svg { width: 22px; height: 22px; }
+/* 24 Dec 2026: the way to the public review (review-ask.js), under Send */
+.fbk-rvlink { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); }
+html[data-theme="light"] .fbk-rvlink { border-top-color: rgba(0, 0, 0, .12); }
 .fbk-add:disabled, .fbk-th-add:disabled { opacity: .4; cursor: default; }
 .fbk-view { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border-radius: 16px;
     background: #000; border: 1px solid rgba(255, 255, 255, .1); scrollbar-width: none; touch-action: pan-x pan-y; }

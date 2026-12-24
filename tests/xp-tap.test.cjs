@@ -202,7 +202,13 @@ test('tap XP and the streak bonus are minor everywhere: no sunbeams, no herb pra
 test('xp-tap.js: pays only completed actions through award() with eventIds; quiet streak awards; no WebGL, no companion speech', () => {
     const js = read('xp-tap.js');
     assert.ok(js.includes("W.award(a.amt, LAB[kind](name || a.id), null, a.src, a.eventId)"));
-    assert.ok(js.includes("W.award(m.xp, label, null, 'combo', m.eventId, { quiet: true })"));
+    /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups"): the streak banner and fanfare are off
+       (BANNERS_OFF = true), so the bonus shows as award()'s own small "+N XP" toast; it stays quiet at app start. Same amount,
+       same source, same event id. */
+    assert.ok(js.includes("W.award(m.xp, label, null, 'combo', m.eventId, { quiet: !BANNERS_OFF || !!quietBoot })"));
+    assert.match(js, /\n    const BANNERS_OFF = true;\n/);
+    assert.match(js, /function banner\(title, sub, big\) \{\n        if \(BANNERS_OFF\) return;/);
+    assert.match(js, /function fanfare\(big, title, sub\) \{\n        if \(BANNERS_OFF\) return;/);
     for (const ev of ['lowi:world-region', 'lowi:care-sent', 'lowi:fast-start']) assert.ok(js.includes("'" + ev + "'"), ev);
     assert.ok(!js.includes("'lowi:buddy-added'") && !/buddy/i.test(read('xp-tap-core.js').replace(/\/\*[\s\S]*?\*\//g, '')), 'no buddy XP');
     assert.ok(js.includes("if (REG[id]) act('discover'"), 'only the 7 real regions, never the hub');

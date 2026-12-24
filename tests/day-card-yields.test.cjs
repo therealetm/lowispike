@@ -16,6 +16,10 @@ function harness(present, opts) {
         D: { visibilityState: 'visible', documentElement: { classList: { contains: c => !!(opts.html || []).includes(c) } } },
         $: s => (present.has(s) ? {} : null),
         dayKey: () => '2026-10-19', shouldShowDaily: () => true, seenDay: () => '', S: () => ({}),
+        /* 24 Dec 2026 (Emmanuel: "Remove all these random notifications and pop-ups"): the Day card no longer appears by itself
+           (daily-ritual.js DAY_CARD_OFF = true, DECISIONS.md "nothing pops up by itself"). These tests keep the give-way rules for
+           the day the switch is turned back, so they run tick() with it false; opts.off runs it as shipped. */
+        DAY_CARD_OFF: !!opts.off,
         busy: () => !!opts.busy, dayFor: () => opts.dayFor !== false, dayClose: k => { log.closed.push(k); present.delete('#drDay'); }, dayCard: () => { log.opened++; present.add('#drDay'); return true; },
         quiet: 0
     });
@@ -62,4 +66,14 @@ test('after giving way it comes back once two quiet checks pass', () => {
 test('setup and generic R2 sheets count as busy for the card', () => {
     const busyList = require('../daily-ritual.js').BUSY;
     assert.ok(busyList.includes('.r2-ov.on:not(.off)'), 'R2 sheets (setup is one: .r2-ov.r2-obov)');
+});
+
+test('24 Dec 2026: with DAY_CARD_OFF (as shipped) tick() never opens the card and never touches an open one', () => {
+    assert.match(src, /\n    const DAY_CARD_OFF = true;\n/, 'the switch is on');
+    const h = harness(new Set(['#spHome']), { off: true });
+    for (let i = 0; i < 8; i++) h.tick();
+    assert.strictEqual(h.log.opened, 0);
+    assert.deepStrictEqual(h.log.closed, []);
+    assert.match(src, /if \(DAY_CARD_OFF \|\| dayOpen \|\| \$\('#drDay'\)\) return false;/, 'dayCard() draws nothing');
+    assert.match(src, /if \(!DAY_CARD_OFF\) setTimeout\(\(\) => \{ tick\(\); setInterval\(tick, 1200\); \}, 3500\);/, 'its timer is not started');
 });

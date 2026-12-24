@@ -281,6 +281,15 @@
     const $ = sel => OV && OV.querySelector(sel);
     function say(msg, kind) { const el = $('.fbk-status'); if (el) { el.textContent = msg || ''; el.className = 'fbk-status' + (kind ? ' ' + kind : ''); } }
 
+    /* 24 Dec 2026: the review ask no longer appears by itself (review-ask.js ASK_OFF), so the public review is reached on purpose
+       from here: one plain button under Send. It closes this page (asking first when something unsent is in it) and opens the
+       review page. Shown only where review-ask.js is loaded. */
+    const RVLINK = { en: { b: 'Write a public review', s: 'Like a Google review: everyone can read it on our website.' },
+        de: { b: '\u00d6ffentliche Bewertung schreiben', s: 'Wie eine Google-Bewertung: Jeder kann sie auf unserer Webseite lesen.' },
+        es: { b: 'Escribir una rese\u00f1a p\u00fablica', s: 'Como una rese\u00f1a de Google: cualquiera puede leerla en nuestra web.' } };
+    const canReview = () => !!(window.LowiReviewAsk && typeof window.LowiReviewAsk.open === 'function');
+    function reviewLinkHTML() { if (!canReview()) return ''; const r = RVLINK[lang()] || RVLINK.en;
+        return '<div class="fbk-rvlink"><button type="button" class="fbk-add" data-fbk="review">\u2605 <span>' + esc(r.b) + '</span></button><p class="fbk-hint">' + esc(r.s) + '</p></div>'; }
     function openSend() {
         const t = T();
         resetDraft();
@@ -295,6 +304,7 @@
             '<p class="fbk-limits">' + esc(t.limits) + '</p>' +
             '<p class="fbk-status" role="status" aria-live="polite"></p>' +
             '<button type="button" class="fbk-send-btn" data-fbk="send" disabled>' + esc(t.send) + '</button>' +
+            reviewLinkHTML() +
             '<input type="file" id="fbkFile" accept="image/*" multiple hidden>');
         o.querySelector('#fbkAnon').setAttribute('aria-describedby', 'fbkAnonInfo');
         onClose = () => {
@@ -323,6 +333,7 @@
         else if (a === 'delvoice') { if (S.voice) try { URL.revokeObjectURL(S.voice.url); } catch (er) { } S.voice = null; paintVoice(); paintSendBtn(); }
         else if (a === 'send') send();
         else if (a === 'done') closeShell(true);
+        else if (a === 'review') { if (canReview() && closeShell(false)) { try { window.LowiReviewAsk.open(); } catch (er) { console.error(er); } } }
     }
 
     /* --- screenshots: big swipeable viewer + small strip with order controls --- */

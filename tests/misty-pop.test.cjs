@@ -33,7 +33,8 @@ test('paint only: no layout, no positions, no endless animation, contrast and re
 });
 
 test('bubble reminders: shown is not read; only the deliberate tap marks one, and none while Misty flies', () => {
-  assert.ok(/if \(!opts\.force\) \{ shownAt\(now\); n\.ack = true; \} show\(n\);/.test(html), 'showing records only the time');
+  // 24 Dec 2026: a forced (deliberately tapped) check now also marks the card as forced, the only kind that still appears
+  assert.ok(/if \(!opts\.force\) \{ shownAt\(now\); n\.ack = true; \} (else n\.force = true; )?show\(n\);/.test(html), 'showing records only the time');
   assert.ok(!/if \(!opts\.force\) mark\(n\.id, now\)/.test(html), 'no marking on show');
   assert.ok(/k === "go"\) \{ hide\(\); sfx\("tap"\); if \(c && c\.ack\) mark\(c\.id\);/.test(html), 'action marks it');
   assert.ok(/if \(k === "x" && c && c\.ack\) mark\(c\.id\);/.test(html), 'OK marks it, Later does not');
@@ -58,4 +59,14 @@ test('the daily card waits, unseen, while Misty flies', () => {
 test('praise speaks as a cell now: no leaves or roots', () => {
   const p = src('praise.js');
   assert.ok(!/'[^'\n]*(leaves|roots|Blätter|Wurzeln|hojas|raíces)[^'\n]*'/.test(p), 'no herb words in any line Misty says');
+});
+
+// 24 Dec 2026, the owner with "Your bubble · Dinner time. Snap your plate" over the chat: "Remove all these random notifications and
+// pop-ups. They're annoying and nobody actually uses them." A reminder card never appears by itself; only a deliberate tap shows one.
+test('no reminder card appears by itself: show() needs force, and only tapped paths pass it', () => {
+  assert.ok(html.includes('function show(n){ if (!n || !n.force) return false;'), 'the one door refuses anything not forced');
+  assert.ok(html.includes('show({id:"try", force:true,'), '"Try it" in Reminders still shows its example');
+  assert.ok(html.includes('N.show({id:"e1", force:!!o.force,'), 'the bedtime invite only when asked for');
+  const mp = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'meal-photo.js'), 'utf8');
+  assert.ok(/N\.show\(\{ id: 'snap-' \+ k, text:/.test(mp) && !/N\.show\(\{ id: 'snap-' \+ k, force/.test(mp), 'the mealtime nudge has no force, so it stays away');
 });

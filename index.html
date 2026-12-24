@@ -23139,7 +23139,7 @@ function invite(o){ o = o || {}; const now = o.now ? new Date(o.now) : nowD();
     if (!o.force) { const s = N.get(); if (!s.on || !inWindow(now) || (N.tourSeen && !N.tourSeen()) || !N.appFree() || (N.cur && N.cur())) return null;
       const r = dayRec(gday(now)); if (r.closed || r.inv) return null; }
     const d = data(now); setDay({inv:now.getTime()}, gday(now));
-    N.show({id:"e1", text:w("invite", {n:d.done, xp:d.xp, b:BONUS}), label:w("inviteGo"), laterLabel:w("later"), fn:open});
+    N.show({id:"e1", force:!!o.force, text:w("invite", {n:d.done, xp:d.xp, b:BONUS}), label:w("inviteGo"), laterLabel:w("later"), fn:open});
     return "e1"; } catch(e){ console.warn(e); return null; } }
 function tick(){ watch(); paintPill(); if (!D.hidden) invite(); }
 function init(){ setTimeout(tick, 9000); setInterval(tick, 60000); setTimeout(watch, 1500);
@@ -23346,7 +23346,7 @@ function check(opts){ opts = opts || {}; const now = opts.now ? new Date(opts.no
     if (lg.shown && now.getTime() - lg.shown < RETRY_MIN * 6e4) return null; }
   else if (!appFree() && !opts.anywhere) return null;
   const n = pick(now, {open:opts.open, any:opts.force}); if (!n) return null;
-  if (!opts.force) { shownAt(now); n.ack = true; } show(n); return n; }
+  if (!opts.force) { shownAt(now); n.ack = true; } else n.force = true; show(n); return n; }
 
 /* ---------- the bubble ---------- */
 let cur = null, hideT = 0;
@@ -23384,7 +23384,8 @@ function place(){ const b = D.getElementById("n1B"); if (!b) return; const sa = 
   /* never up into the status bar: if the space above the orb is too short (phone on its side), be a card under the top row */
   if (innerHeight - bottom - (b.offsetHeight || 140) < sa.t + 8) { placeCard(b, null, sa); return; }
   const tail = b.querySelector(".n1-tail"); if (tail) tail.style.left = Math.round(Math.max(22, Math.min(W0 - 22, cx - left))) + "px"; }
-function show(n){ if (cur && cur.stay && !n.stay && cur.id !== n.id && D.getElementById("n1B")) return false; hide(true); cur = n; const b = D.createElement("div"); b.id = "n1B"; b.setAttribute("role", "status"); b.setAttribute("data-noi18n", ""); b.dataset.n = n.id;
+/* 24 Dec 2026 (the owner, with "Your bubble · Dinner time. Snap your plate" over the chat: "Remove all these random notifications and pop-ups. They're annoying and nobody actually uses them."): a card never appears by itself any more. Only a deliberate tap shows one ("Try it" in Reminders passes force). */
+function show(n){ if (!n || !n.force) return false; if (cur && cur.stay && !n.stay && cur.id !== n.id && D.getElementById("n1B")) return false; hide(true); cur = n; const b = D.createElement("div"); b.id = "n1B"; b.setAttribute("role", "status"); b.setAttribute("data-noi18n", ""); b.dataset.n = n.id;
   b.innerHTML = '<div class="n1-top"><span class="n1-tag b3-tag">' + (window.LowiG1 && LowiG1.mini ? LowiG1.mini() : '') + '<i class="n1-dot"></i>' + esc(w("tag")) + '</span><span class="n1-sp"></span>' +
     '<button type="button" class="n1-ic" data-n1="set" aria-label="' + esc(w("set")) + '">' + GEAR + '</button><button type="button" class="n1-ic" data-n1="x" aria-label="' + esc(w("close")) + '">' + XI + '</button></div>' +
     '<p class="n1-p">' + esc(n.text) + '</p><div class="n1-btns">' +
@@ -23423,7 +23424,7 @@ D.addEventListener("click", e => { const t = e.target; if (!t || !t.closest) ret
     if (k === "go") { hide(); sfx("tap"); if (c && c.ack) mark(c.id); if (c && c.fn) { try { c.fn(); } catch(x){ console.warn(x); } } else act(c && c.q); }
     else if (k === "later" || k === "x") { hide(); if (k === "x" && c && c.ack) mark(c.id); const l = log(); l.last = Date.now(); put(LOG, l); if (c && c.laterFn) { try { c.laterFn(k); } catch(x){} } }
     else if (k === "set") { sfx("open"); openSet(); }
-    else if (k === "try") { try { LowiHost.closeSheet(); } catch(x){} setTimeout(() => { const n = check({force:true}); if (!n) show({id:"try", text:w("water", {g:0, w:2}), go:"goWater", q:"water"}); }, 380); }
+    else if (k === "try") { try { LowiHost.closeSheet(); } catch(x){} setTimeout(() => { const n = check({force:true}); if (!n) show({id:"try", force:true, text:w("water", {g:0, w:2}), go:"goWater", q:"water"}); }, 380); }
     return; }
   const o = t.closest("[data-n1v]");
   if (o && o.closest(".n1-sheet")) { e.preventDefault(); const g = o.closest("[data-n1g]").dataset.n1g, v = o.dataset.n1v; sfx("tap");

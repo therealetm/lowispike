@@ -4360,3 +4360,7 @@ A fresh tester walked every room as a child, an older person and a teenager. Wha
 - **Settings pages, camera sheet:** Look, Privacy and People have 48 px controls and 14 px text; the camera sheet's Upload / Photo / Barcode too.
 
 Left: move names and cue lines in the player are English in German and Spanish; the small microphone inside text fields keeps its 34 px picture (its tap area is 46–48 px); nothing was checked on a real phone or iPad.
+
+## 24 Dec 2026: the black band, why the measured cure had not applied
+
+The owner's 13:43 screenshot still shows the band. Cause found by listing every rule on the root: `html.spirit-app, html.spirit-app body {height:100%}` is more specific than the plain `html,body{height:100vh}` of the installed-app rule, so the root stayed at `100%`, which is exactly the size that keeps iOS one status bar short. The installed-app rule now also names `html.spirit-app` and `html:root` with `!important`. Still only the owner's iPhone can confirm it.

@@ -25,6 +25,8 @@
    blocked people keep today's card (community-chat.js decides that before it calls here).
    While the server part is older the page still works from what the app already reads (profiles, room messages); only the link and
    the Public page switch stay away. No XP is paid here. No health data is read or shown here.
+   24 Dec 2026: the person's own additions (bio, social icons, links, codes, Contact, Impressum footer) are drawn from their kit
+   (page-kit-core.js; the editor and the Impressum page: page-kit.js).
    API: LowiProfilePage.open(uid, name, {from}) · openHandle(handle, {visitor, root}) · linkOf(uid) -> Promise<url|''> ·
         myLink() -> url|'' (sync, cached) · close(). Pure parts run in node (tests/creator-page-20261220.test.cjs). */
 (function (root) {
@@ -384,7 +386,7 @@
     function gridHTML(st) {
         const p = st.p, l = lang();
         /* in the Feed tab the Meals tab above is the heading */
-        let h = st.feed ? '' : '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
+        let h = st.feed || hasTabs(st) ? '' : '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
         if (st.phase === 'loading' && !st.list.length) return h + '<div class="pp-grid" aria-busy="true">' + '<span class="pp-tile pp-sk-tile"><i></i><em></em></span>'.repeat(6) + '</div>';
         if (st.phase === 'error' && !st.list.length) return h + '<div class="pp-empty"><p>' + esc(tr('loadErr')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-pp="reload">' + esc(tr('retry')) + '</button></div>';
         if (!st.list.length) return h + '<div class="pp-empty"><b>' + esc(tr('emptyT')) + '</b><p>' + esc(p.mine && !st.visitor ? tr('emptyMe') : tr('emptyO', { n: p.n })) + '</p>' +
@@ -397,12 +399,55 @@
         const p = st.p, lk = st.link;
         return '<div class="pp-hero">' + avatarHTML(st) + '<h1 class="pp-name">' + esc(p.n) + '</h1>' +
             (lk ? (p.mine && !st.visitor ? '<button type="button" class="pp-link" data-pp="copy" aria-label="' + esc(tr('copyA')) + '"><span>' + esc(lk.replace(/^https:\/\//, '')) + '</span>' + IC.copy + '</button>' : '<span class="pp-link">' + esc(lk.replace(/^https:\/\//, '')) + '</span>') : '') +
-            factsHTML(st) + '</div>';
+            introHTML(st) + factsHTML(st) + '</div>';
     }
+    /* 24 Dec 2026, the creator page (page-kit-core.js; DECISIONS.md "the creator page: links, social, codes, contact, Impressum"):
+       what the person added to their page. Under the name: their e-mail (if they show it) and the bio. Between the buttons and
+       the food: social icons, their links (5, then "Show all N links"), discount codes, Contact. At the very bottom: the quiet
+       footer with Impressum / Privacy. Empty parts take no space; without page-kit-core.js the page is exactly as before. */
+    const KC = () => W.LowiPageKitCore || null;
+    const ownView = st => !!st.p.mine && !st.visitor;
+    function introHTML(st) { const k = KC(); if (!k || !st.kit) return ''; const h = k.introHTML(st.kit, { l: lang(), name: st.p.n }); return h ? '<div class="pp-intro">' + h + '</div>' : ''; }
+    function kitHTML(st) { const k = KC(); if (!k) return ''; return k.topHTML(st.kit || null, { l: lang(), name: st.p.n, own: ownView(st) && st.kitServer === 'yes' }); }
+    /* Meals | Links: only when the person has links, codes or a Contact button. Meals first (the food is the page); a person
+       without a meal opens on Links. In my Feed tab the tabs are the Feed's own (its Links tab shows the same list, feedLinksHTML). */
+    function hasTabs(st) { const k = KC(); return !!(k && st.kit && !st.feed && k.hasLinks(st.kit)); }
+    function tabOf(st) { if (!hasTabs(st)) return 'meals'; return st.tab || (st.phase === 'ready' && !st.list.length ? 'links' : 'meals'); }
+    function linksTabHTML(st) { const k = KC(); return k ? k.linksHTML(st.kit, { l: lang(), name: st.p.n, open: !!st.kitOpen }) : ''; }
+    function underHTML(st) { if (!hasTabs(st)) return gridHTML(st); const tab = tabOf(st); return KC().tabsHTML({ l: lang(), tab }) + (tab === 'links' ? linksTabHTML(st) : gridHTML(st)); }
+    function footHTML(st) { const k = KC(); return k && st.kit ? k.footHTML(st.kit, { l: lang() }) : ''; }
+    async function loadKit(st) {
+        const k = KC(); if (!k || st.visitor) return;
+        try {
+            if (st.p.mine) { if (!meId()) return; const d = await rpc('page_kit_me'); if (!d || typeof d !== 'object') throw new Error('old'); st.kitServer = 'yes'; st.kit = k.clean(d.kit).kit; }
+            else { const d = await rpc('page_kit_of', { target: st.p.uid }); st.kit = d && typeof d === 'object' ? k.clean(d).kit : null; }
+        } catch (e) { if (st.p.mine) st.kitServer = missingFn(e) || /old/.test(String(e && e.message)) ? 'no' : (st.kitServer || 'unknown'); }
+        try { if (st.p.mine && st.kitServer && W.LowiPageKit && W.LowiPageKit.status) W.LowiPageKit.status(st.kitServer === 'yes' ? 'yes' : st.kitServer === 'no' ? 'no' : ''); } catch (e) { }
+        paint(st);
+    }
+    /* page-kit.js asks: which page is this button on (its kit and name; toggle = show all links / fewer) */
+    function kitFor(el) {
+        let st = stOf(el); if (!st && feedSt && el && el.closest && el.closest('#fyProf')) st = feedSt;
+        if (!st) return null;
+        const again = sel => { paint(st); feedLinksPaint(); try { const b = (el.closest('#fyProf') || st.el).querySelector(sel); if (b) b.focus({ preventScroll: true }); } catch (e) { } };
+        return { kit: st.kit || null, name: st.p.n, toggle: () => { st.kitOpen = !st.kitOpen; again('[data-pk="all"]'); }, tab: k => { st.tab = k === 'links' ? 'links' : 'meals'; again('[data-pk="tab"][data-k="' + st.tab + '"]'); } };
+    }
+    /* the editor saved my kit: every open page of mine shows it at once */
+    function kitSaved(kit) { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p && s.p.mine) { s.kit = kit; s.kitServer = 'yes'; paint(s); } feedLinksPaint(); }
+    /* my own meal photos, for the editor's "picture of a link" */
+    function myMeals() { const s = (feedSt && feedSt.list.length ? feedSt : null) || pages.find(x => x.p && x.p.mine && x.list.length); return s ? s.list.map(m => ({ src: m.src, title: m.title })) : []; }
+    /* my Links tab (index.html listSheet): one row "Edit my links" above the posts that carry a link */
+    function feedLinksHTML() {
+        const k = KC(), PK = W.LowiPageKit, st = feedSt; if (!k || !PK || !PK.rowHTML || !st || st.kitServer !== 'yes') return '';
+        const row = PK.rowHTML(); if (!row) return '';
+        const list = st.kit ? k.linksHTML(st.kit, { l: lang(), name: st.p.n, open: !!st.kitOpen }) : '';
+        return '<div class="pk-feedlinks" id="pkFeedLinks" data-noi18n data-sfx="none">' + list + '<div class="pk-tabedit">' + row + '</div>' + (list ? '<p class="pk-postsh">' + esc(k.t('postsLinks', lang())) + '</p>' : '') + '</div>';
+    }
+    function feedLinksPaint() { try { const n = D.getElementById('pkFeedLinks'); if (n) { const h = feedLinksHTML(); if (h) n.outerHTML = h; else n.remove(); } } catch (e) { } }
     function bodyHTML(st) {
         if (st.gone) return '<div class="pp-empty pp-gone"><b>' + esc(tr(st.gone === 'private' ? 'privT' : 'missT')) + '</b><p>' + esc(tr(st.gone === 'private' ? 'privS' : 'missS')) + '</p></div>';
         if (st.blocked) return headHTML(st) + '<div class="pp-empty"><b>' + esc(tr('blocked', { n: st.p.n })) + '</b><p>' + esc(tr('blockNote')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div>';
-        return headHTML(st) + statsHTML(st) + buttonsHTML(st) + gridHTML(st);
+        return headHTML(st) + statsHTML(st) + buttonsHTML(st) + kitHTML(st) + underHTML(st) + footHTML(st);
     }
     /* the share button top right (others' public page, never on my own page: my own Share is the big button) */
     function topShare(st) { return st.link && !st.p.mine && !st.visitor ? '<button type="button" class="pp-topshare" data-pp="share" aria-label="' + esc(tr('share')) + '">' + IC.share + '</button>' : ''; }
@@ -411,8 +456,8 @@
         const sc = st.scroller, y = sc ? sc.scrollTop : 0;
         if (st.feed) {
             /* the Feed tab: the head here, the Meals grid in its own place under the tabs (only while the Meals tab is open) */
-            el.innerHTML = '<div class="pp-body">' + headHTML(st) + statsHTML(st) + buttonsHTML(st) + '</div>';
-            if (st.gridEl && st.gridEl.isConnected) st.gridEl.innerHTML = '<div class="pp-body">' + gridHTML(st) + '</div>';
+            el.innerHTML = '<div class="pp-body">' + headHTML(st) + statsHTML(st) + buttonsHTML(st) + kitHTML(st) + '</div>';
+            if (st.gridEl && st.gridEl.isConnected) st.gridEl.innerHTML = '<div class="pp-body">' + gridHTML(st) + footHTML(st) + '</div>';
             el.setAttribute('aria-label', tr('meA'));
         } else {
             el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
@@ -507,7 +552,7 @@
         pages.push(st);
         paint(st);
         if (sc) sc.addEventListener('scroll', () => ov.classList.toggle('pp-scrolled', sc.scrollTop > 8), { passive: true });
-        loadMember(st); loadFollow(st);
+        loadMember(st); loadFollow(st); loadKit(st);
         if (p.mine) loadMine(true).then(() => { st.link = myLink(); paint(st); });
         else linkOf(uid).then(l => { if (l !== st.link) { st.link = l; paint(st); } });
         return ov;
@@ -586,7 +631,8 @@
     function ownRowsHTML(st) {
         const on = !!(my.on && my.handle);
         const row = (attr, ic, title, sub) => '<button type="button" class="pp-row" ' + attr + '><i aria-hidden="true">' + ic + '</i><span class="pp-rowtx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
-        return (st.feed ? row('data-pp="edit-posts"', IC.pen, tr('editPosts'), tr('editPostsS')) : '') +
+        let kitRow = ''; try { kitRow = st.kitServer === 'yes' && W.LowiPageKit && W.LowiPageKit.rowHTML ? W.LowiPageKit.rowHTML() : ''; } catch (e) { kitRow = ''; }
+        return kitRow + (st.feed ? row('data-pp="edit-posts"', IC.pen, tr('editPosts'), tr('editPostsS')) : '') +
             (my.server === 'no' ? '' : '<button type="button" class="pp-pubrow" role="switch" aria-checked="' + on + '" data-pp="switch"' + (my.server === 'unknown' ? ' disabled' : '') + '><span class="pp-pubtx"><b>' + esc(tr('pub')) + '</b><small>' + esc(on ? link(my.handle).replace(/^https:\/\//, '') : tr('pubOff')) + '</small></span><span class="pp-sw" aria-hidden="true"></span></button>') +
             row('data-chat="settings" data-sfx="none"', IC.lock, tr('privacy'), '');
     }
@@ -785,7 +831,7 @@
         if (a) a.replaceWith(st.el);
         if (b) b.replaceWith(st.gridEl); else if (st.gridEl.parentNode) st.gridEl.remove();
         paint(st);
-        if (Date.now() - st.at > 45000) { st.at = Date.now(); loadMember(st); loadFollow(st); loadMine().then(() => { st.link = myLink(); paint(st); }); }
+        if (Date.now() - st.at > 45000) { st.at = Date.now(); loadMember(st); loadFollow(st); loadKit(st); loadMine().then(() => { st.link = myLink(); paint(st); }); }
         return true;
     }
 
@@ -844,6 +890,7 @@
         st.followers = whole(d.followers); st.count = whole(d.meals_n);
         st.list = decorate(meals(Array.isArray(d.meals) ? d.meals : [], null, ''));
         st.phase = 'ready'; st.link = link(d.handle || st.handle);
+        try { const k = KC(); st.kit = k && d.kit && typeof d.kit === 'object' ? k.clean(d.kit).kit : null; } catch (e) { st.kit = null; }
         try { D.title = t('pageOf', lang(), { n: st.p.n }); } catch (e) { }
         paint(st);
     }
@@ -901,5 +948,5 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my) };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals };
 })(typeof window !== 'undefined' ? window : globalThis);

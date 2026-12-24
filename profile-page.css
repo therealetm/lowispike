@@ -163,12 +163,13 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 
 /* ---- short phones: face left, name and link right ---- */
 @media (max-height: 640px) {
-    .pp-hero { display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "av name" "av link" "facts facts"; column-gap: 14px; row-gap: 2px; text-align: left; align-items: center; justify-items: start; }
+    .pp-hero { display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "av name" "av link" "intro intro" "facts facts"; column-gap: 14px; row-gap: 2px; text-align: left; align-items: center; justify-items: start; }
     .pp-av { grid-area: av; width: 72px; height: 72px; }
     .pp-jl { width: 32px; height: 32px; right: -6px; bottom: -4px; }
     .pp-name { grid-area: name; margin: 0; font-size: 24px; align-self: end; }
     .pp-link { grid-area: link; padding: 0; min-height: 28px; align-self: start; }
     button.pp-link { min-height: 32px; }
+    .pp-intro { grid-area: intro; margin-top: 8px; }
     .pp-facts { grid-area: facts; justify-content: flex-start; margin-top: 10px; }
     .pp-stats { margin: 12px 0 10px; }
     .pp-stat { min-height: 58px; }

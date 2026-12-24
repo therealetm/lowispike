@@ -399,3 +399,13 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **Status:** open, for the artist (it touches `cell-jelly-3d.js`, which the movement pass may not edit).
 - **What:** `cell-jelly-3d.js` `update()` squashes her whole face (eyes, blush, smile) to 0.15 of its height while `Math.sin(t * 0.9) > 0.985`: about 0.38 s every 7 s. Because a squashed face read as two black slashes in a 0.1 s frame strip, facing you or turned, `jelly-home.js` (`blinkOff`, `fadeFace`) no longer draws that blink at Home, in flight or on the ride (sleep's closed eyes stay), so at the moment she does not blink there. Her card, her page and the evolution draw her once and are not affected.
 - **Done when:** the blink in `cell-jelly-3d.js` is about 0.12 to 0.15 s and drawn as closed eyes (curved lids, not a squashed face), shown only while her face is turned to you, so `blinkOff` can go; `tests/her-moves-r2-20261215.test.cjs` pins `blinkOff` and its wiring and changes with it.
+
+## LS-PAGE-KIT-NEXT — the creator page after v1 (24 Dec 2026)
+
+- **Status:** open, in this order. v1 (links, social, codes, contact, Impressum) is in `page-kit-core.js`, `page-kit.js`, `supabase/tx/page_kit_20261224.sql`.
+- **1. Relayed contact form:** a form on the page that sends the message to the creator without showing their e-mail (their reference Impressum has one). Needs a server mail relay with rate limits. The kit already keeps `contact.form`; once it exists, the "an Impressum needs a fast way to reach you" hint (`advice` `wReach`) is satisfied by it.
+- **2. Bring my Linktree / Beacons over:** paste the old link and the page fills itself. Needs a server fetch (an edge function with an allowlist of hosts); the result goes through `clean()` like anything typed.
+- **3. Owner's numbers:** how often each link and code was tapped. Needs a counter on the server and a decision on what is counted about visitors (no personal data).
+- **4. Upload a picture for a link:** needs a storage path and rules of its own (today a link's picture is an icon by its address or one of the creator's meal photos).
+- **5. Later, each its own decision:** e-mail collection (newsletter sign-up on the page), a shop, themes, a media kit.
+- **Also open:** in the own Feed tab the footer (Impressum / Privacy) shows under the Meals grid only; the SQL has been run only on a local throwaway Postgres 16, not on the project.

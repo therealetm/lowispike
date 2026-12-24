@@ -18,7 +18,7 @@
    - visitor: anyone with https://lowispike.com/@handle and no account (u/index.html): Follow in LOWiSPIKE (remembered, done after
      sign-in), Share, a bottom bar "See every recipe, free".
    What is read first: the face and name, then the facts the Community card already showed (sign, birthday as day and month, type,
-   level), then three numbers (meals, followers, their LOWiSCORE mix), the buttons, and then their food: a three-column grid, every
+   level), then the numbers (meals, their LOWiSCORE mix; since 24 Dec 2026 no follower count, and the weight where it may be shown), the buttons, and then their food: a three-column grid, every
    tile the photo (nothing on it) with its LOWiSCORE letter and the dish name under it; a tap opens the meal page (LowiMeal.open, the
    food builder's page; before it ships, today's meal details).
    In the app the page is a LowiR2 page (Back top left, the phone's Back, parking: a meal opened from it comes back to it). Bots and
@@ -137,16 +137,17 @@
         share: ['Share', 'Teilen', 'Compartir'],
         pageOf: ['{n} on LOWiSPIKE', '{n} auf LOWiSPIKE', '{n} en LOWiSPIKE'],
         meals: ['Meals', 'Mahlzeiten', 'Comidas'],
-        followers: ['Followers', 'Follower', 'Seguidores'],
+        wStart: ['Start', 'Start', 'Inicio'],
+        wNow: ['Now', 'Jetzt', 'Ahora'],
+        wAdd: ['Add your weight', 'Gewicht eintragen', 'Añade tu peso'],
+        wAddS: ['Only you see it', 'Nur du siehst es', 'Solo tú lo ves'],
+        wA: ['Weight at the start: {a}. Now: {b}.', 'Gewicht am Start: {a}. Jetzt: {b}.', 'Peso al inicio: {a}. Ahora: {b}.'],
+        wOpen: ['Open my weight', 'Mein Gewicht öffnen', 'Abrir mi peso'],
         score: ['LOWiSCORE', 'LOWiSCORE', 'LOWiSCORE'],
         pctA: ['LOWiSCORE: {x} % on average', 'LOWiSCORE: im Schnitt {x} %', 'LOWiSCORE: {x} % de media'],
         pctNone: ['No LOWiSCORE yet', 'Noch kein LOWiSCORE', 'Aún sin LOWiSCORE'],
         editProfile: ['Edit profile', 'Profil bearbeiten', 'Editar perfil'],
         shareProfile: ['Share profile', 'Profil teilen', 'Compartir perfil'],
-        moreMe: ['More for your page', 'Mehr für deine Seite', 'Más para tu página'],
-        editPosts: ['Edit posts', 'Beiträge bearbeiten', 'Editar posts'],
-        editPostsS: ['Remove photos, links or saved posts', 'Fotos, Links oder Gemerktes entfernen', 'Quitar fotos, enlaces o guardados'],
-        aboutYou: ['About you', 'Über dich', 'Sobre ti'],
         tabMeals: ['Meals', 'Essen', 'Comidas'],
         tabPhotos: ['Photos', 'Fotos', 'Fotos'],
         tabLinks: ['Links', 'Links', 'Enlaces'],
@@ -209,9 +210,9 @@
         shLink: ['Your link', 'Dein Link', 'Tu enlace'],
         shHint: ['3 to 24 letters, numbers, . or _', '3 bis 24 Buchstaben, Zahlen, . oder _', 'De 3 a 24 letras, números, . o _'],
         shSees: ['Anyone with the link can see, without an account:', 'Jeder mit dem Link sieht, ohne Konto:', 'Cualquiera con el enlace puede ver, sin cuenta:'],
-        shYes: ['your name and profile picture, your companion, your star sign, your birthday (day and month, never the year), your personality type if you set one, your level, how many followers you have, and the food photos you posted in the Community chat with their name, LOWiSCORE, numbers and recipe.',
-            'deinen Namen und dein Profilbild, deinen Begleiter, dein Sternzeichen, deinen Geburtstag (Tag und Monat, nie das Jahr), deinen Persönlichkeitstyp, falls gesetzt, dein Level, wie viele Follower du hast, und die Essensfotos, die du im Community-Chat geteilt hast, mit Namen, LOWiSCORE, Zahlen und Rezept.',
-            'tu nombre y foto de perfil, tu compañero, tu signo, tu cumpleaños (día y mes, nunca el año), tu tipo de personalidad si lo pusiste, tu nivel, cuántos seguidores tienes y las fotos de comida que publicaste en el chat de la Comunidad, con su nombre, LOWiSCORE, números y receta.'],
+        shYes: ['your name and profile picture, your companion, your star sign, your birthday (day and month, never the year), your personality type if you set one, your level, and the food photos you posted in the Community chat with their name, LOWiSCORE, numbers and recipe.',
+            'deinen Namen und dein Profilbild, deinen Begleiter, dein Sternzeichen, deinen Geburtstag (Tag und Monat, nie das Jahr), deinen Persönlichkeitstyp, falls gesetzt, dein Level und die Essensfotos, die du im Community-Chat geteilt hast, mit Namen, LOWiSCORE, Zahlen und Rezept.',
+            'tu nombre y foto de perfil, tu compañero, tu signo, tu cumpleaños (día y mes, nunca el año), tu tipo de personalidad si lo pusiste, tu nivel y las fotos de comida que publicaste en el chat de la Comunidad, con su nombre, LOWiSCORE, números y receta.'],
         shNoT: ['Never public:', 'Nie öffentlich:', 'Nunca público:'],
         shNo: ['your chat messages, captions, voice notes, who you follow, your health, cycle, sleep, weight or anything you logged privately.',
             'deine Chatnachrichten, Bildtexte, Sprachnachrichten, wem du folgst, deine Gesundheit, dein Zyklus, Schlaf, Gewicht oder alles, was du privat eingetragen hast.',
@@ -308,7 +309,7 @@
         let p = null; try { p = ((H() && H().people && H().people()) || []).find(x => x && x.uid === uid) || null; } catch (e) { p = null; }
         p = p || {};
         const pub = P && P.readPublic ? P.readPublic({ bday: p.bday, mbti: p.t }) : { s: '', t: '', md: null };
-        return { uid, n: String(name || p.n || '').trim() || 'Member', avatar: p.avatar || '', md: pub.md, sign: pub.s || '', type: pub.t || '', lv: +p.lv || 1, mine: false };
+        return { uid, n: String(name || p.n || '').trim() || 'Member', avatar: p.avatar || '', md: pub.md, sign: pub.s || '', type: pub.t || '', lv: +p.lv || 1, mine: false, w: p.w || '' };   /* w: only there when they switched "Show my weight in Community" on */
     }
     /* bots keep today's bot card (community-chat.js botOf: ids that start with bot:) */
     function bot(uid) { return /^bot:/.test(String(uid || '')); }
@@ -350,29 +351,53 @@
         const list = facts({ sign: p.sign, md: p.md, type: p.type, lv: p.lv }, l, PS(), new Date());
         let h = list.map(f => '<span class="pp-fact pp-f-' + f.k + (f.today ? ' is-today' : '') + '">' + esc(f.t) + '</span>').join('');
         if (p.mine && !st.visitor) {
-            if (p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-chat="bday-add" data-sfx="none">\u{1F382} ' + esc(tr('addBday')) + '</button>';
-            if (p.typeMissing && !p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-chat="type-pick" data-sfx="none">' + esc(tr('addType')) + '</button>';
+            if (p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-pp="edit-bday" data-sfx="none">\u{1F382} ' + esc(tr('addBday')) + '</button>';
+            if (p.typeMissing && !p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-pp="edit-type" data-sfx="none">' + esc(tr('addType')) + '</button>';
         }
         return '<div class="pp-facts">' + h + '</div>';
     }
+    /* 24 Dec 2026 (Emmanuel: "Let's remove followers because our app is not about followers. We don't want to do that to people.
+       Meals and scores, that's nice ... We should also have current weight and starting weight"): no follower number on any page.
+       The weight is health data (AGENTS.md: private by default): on MY OWN view the two numbers from my Weight journey, or one
+       tile in words that opens it. On someone else's page only the weight they chose to show ("Show my weight in Community", the
+       number the Community already carries), never on the public visitor page. Two plain numbers: no goal, no BMI, no colour. */
+    function myWeights() {
+        try {
+            const S = W.LowiR2 && W.LowiR2.S && W.LowiR2.S(), J = W.LowiWeightJourney && W.LowiWeightJourney.core; if (!S) return null;
+            const fmt = (kg, unit) => { const v = J ? J.show(kg, unit) : Math.round(kg * 10) / 10; if (v == null) return ''; const l = lang(); return (l === 'en' ? String(v) : String(v).replace('.', ',')) + ' ' + unit; };
+            if (J) { const x = J.stats(S, {}), unit = x.journey.unit === 'lb' ? 'lb' : 'kg', now = x.latest ? x.latest.kg : null; if (now != null || x.startKg != null) return { start: x.startKg != null ? fmt(x.startKg, unit) : '', now: now != null ? fmt(now, unit) : '' }; }
+            const w = parseFloat(String((S.health && S.health.weight) == null ? '' : S.health.weight).replace(',', '.'));
+            return Number.isFinite(w) && w > 0 ? { start: '', now: fmt(w, 'kg') } : { start: '', now: '' };
+        } catch (e) { return null; }
+    }
+    function weightHTML(st) {
+        if (st.visitor) return '';
+        const p = st.p, cell = (v, lab) => '<div class="pp-stat pp-w"><b>' + esc(v || '\u2013') + '</b><small>' + esc(lab) + '</small></div>';
+        if (!p.mine) { const w = parseFloat(String(p.w == null ? '' : p.w).replace(',', '.')); return Number.isFinite(w) && w > 0 ? cell((lang() === 'en' ? String(w) : String(w).replace('.', ',')) + ' kg', tr('wNow')) : ''; }
+        const m = myWeights(); if (!m) return '';
+        if (!m.start && !m.now) return '<button type="button" class="pp-stat pp-w pp-wadd" data-pp="weight"><b>' + esc(tr('wAdd')) + '</b><small>' + esc(tr('wAddS')) + '</small></button>';
+        return '<button type="button" class="pp-wpair" data-pp="weight" aria-label="' + esc(tr('wA', { a: m.start || '\u2013', b: m.now || '\u2013' }) + ' ' + tr('wOpen')) + '">' + cell(m.start, tr('wStart')) + cell(m.now, tr('wNow')) + '</button>';
+    }
     function statsHTML(st) {
         const load = st.phase === 'loading' && !st.list.length;
-        const n = whole(st.count) != null ? whole(st.count) : st.list.length, f = whole(st.followers);
+        const n = whole(st.count) != null ? whole(st.count) : st.list.length;
         const cell = (num, lab) => '<div class="pp-stat"><b>' + (load ? '<i class="pp-sk"></i>' : esc(num)) + '</b><small>' + esc(lab) + '</small></div>';
-        /* the third number: the average percent of their meals. Hidden while the percent rule (LowiAmpel.pct) is not there: never a letter */
+        /* the percent: the average of their meals. Hidden while the percent rule (LowiAmpel.pct) is not there: never a letter */
         const pc = hasPct() ? avgPct(st.list.map(pctOf)) : null;
         const pctCell = !hasPct() ? '' : '<div class="pp-stat pp-pct" role="img" aria-label="' + esc(pc == null ? tr('pctNone') : tr('pctA', { x: pc })) + '"><b>' + (load ? '<i class="pp-sk"></i>' : pc == null ? '\u2013' : pc + '%') + '</b><small>' + esc(tr('score')) + '</small></div>';
-        return '<div class="pp-stats' + (pctCell ? '' : ' pp-two') + '">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + cell(f == null ? '\u2013' : f, tr('followers')) + pctCell + '</div>';
+        const wt = weightHTML(st), cells = 1 + (pctCell ? 1 : 0) + (wt ? (/pp-wpair|pp-wadd/.test(wt) ? 2 : 1) : 0);
+        return '<div class="pp-stats pp-n' + cells + '">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + pctCell + wt + '</div>';
     }
     function buttonsHTML(st) {
         const p = st.p, l = lang();
         if (st.visitor) return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="v-follow">' + IC.plus + '<span>' + esc(t('visitorFollow', l)) + '</span></button>' +
             '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="share" aria-label="' + esc(t('share', l)) + '">' + IC.share + '</button></div>';
         if (p.mine) {
-            /* my own page (20 Dec 2026): the same row as everyone's, with my two buttons. Everything else sits on the More page. */
+            /* my own page: exactly TWO buttons (24 Dec 2026, Emmanuel: "Edit profile, Share profile, and then the 3 dots that take you
+               to your page ... where you can then go to my page. It's very confusing"). The dots and their More page are gone:
+               everything they held is a row of the one Edit profile list (page-guide.js "list"). */
             return '<div class="pp-btns pp-btns-me"><button type="button" class="ld-btn ld-btn--glass pp-grow" data-pp="edit">' + IC.pen + '<span>' + esc(tr('editProfile')) + '</span></button>' +
-                '<button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="share-me">' + IC.share + '<span>' + esc(tr('shareProfile')) + '</span></button>' +
-                '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreMe')) + '">' + IC.more + '</button></div>';
+                '<button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="share-me">' + IC.share + '<span>' + esc(tr('shareProfile')) + '</span></button></div>';
         }
         const F = W.LowiFollow, on = !!(F && F.isFollowing && F.isFollowing(p.uid)), off = st.allowed === false && !on;
         const fb = off ? '<p class="pp-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '';
@@ -399,14 +424,16 @@
         const p = st.p, lk = st.link;
         return '<div class="pp-hero">' + avatarHTML(st) + '<h1 class="pp-name">' + esc(p.n) + '</h1>' +
             (lk ? (p.mine && !st.visitor ? '<button type="button" class="pp-link" data-pp="copy" aria-label="' + esc(tr('copyA')) + '"><span>' + esc(lk.replace(/^https:\/\//, '')) + '</span>' + IC.copy + '</button>' : '<span class="pp-link">' + esc(lk.replace(/^https:\/\//, '')) + '</span>') : '') +
-            introHTML(st) + factsHTML(st) + '</div>';
+            symbolsHTML(st) + introHTML(st) + factsHTML(st) + '</div>';
     }
     /* 24 Dec 2026, the creator page (page-kit-core.js; DECISIONS.md "the creator page: links, social, codes, contact, Impressum"):
-       what the person added to their page. Under the name: their e-mail (if they show it) and the bio. Between the buttons and
-       the food: social icons, their links (5, then "Show all N links"), discount codes, Contact. At the very bottom: the quiet
-       footer with Impressum / Privacy. Empty parts take no space; without page-kit-core.js the page is exactly as before. */
+       what the person added to their page. Under the page's link: the network symbols (rounded squares), then their e-mail (if
+       they show it) and the bio, then the sign and birthday. Nothing is pinned between the buttons and the food: every link
+       button, the discount codes and Contact live in the Links tab (5, then "Show all N links"), so no link is shown twice.
+       At the very bottom: the quiet footer with Impressum / Privacy. Empty parts take no space; without page-kit-core.js the page is exactly as before. */
     const KC = () => W.LowiPageKitCore || null;
     const ownView = st => !!st.p.mine && !st.visitor;
+    function symbolsHTML(st) { const k = KC(); if (!k || !st.kit || !k.symbolsHTML) return ''; return k.symbolsHTML(st.kit, { l: lang(), name: st.p.n }); }
     function introHTML(st) { const k = KC(); if (!k || !st.kit) return ''; const h = k.introHTML(st.kit, { l: lang(), name: st.p.n }); return h ? '<div class="pp-intro">' + h + '</div>' : ''; }
     function kitHTML(st) { const k = KC(); if (!k) return ''; return k.topHTML(st.kit || null, { l: lang(), name: st.p.n, own: ownView(st) && st.kitServer === 'yes' }); }
     /* Meals | Links: only when the person has links, codes or a Contact button. Meals first (the food is the page); a person
@@ -613,7 +640,7 @@
     /* ---- the More page: today's person-card actions, the same buttons and handlers ---- */
     function openMore(st) {
         const R = W.LowiR2, p = st.p; if (!R || !R.sheet) return;
-        if (p.mine) return openOwnMore(st);
+        if (p.mine) return;
         const care = !!(W.LowiMicroBook && typeof W.LowiMicroBook.openCare === 'function');
         const sl = W.LowiStoneLetters && W.LowiStoneLetters.label ? W.LowiStoneLetters.label(p.n) : null;
         const acts = '<button type="button" class="cp-act" data-chat="energy" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"' + (care ? '' : ' disabled aria-disabled="true"') + '><i aria-hidden="true">' + IC.energy + '</i><span>' + esc(tr('energy')) + '</span></button>' +
@@ -624,42 +651,10 @@
         try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
     }
 
-    /* ---- my own More page (20 Dec 2026): what the old Feed header and the rows under my grid held, in the page's own style:
-       Edit posts (Feed only), the Public page switch, Privacy & quiet hours, and About you (index.html LowiR3.feedMoreMount: the
-       rows that sat under the grid, the same markup and handlers as before) ---- */
-    let ownMore = null;
-    function ownRowsHTML(st) {
-        const on = !!(my.on && my.handle);
-        const row = (attr, ic, title, sub) => '<button type="button" class="pp-row" ' + attr + '><i aria-hidden="true">' + ic + '</i><span class="pp-rowtx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
-        let kitRow = ''; try { kitRow = st.kitServer === 'yes' && W.LowiPageKit && W.LowiPageKit.rowHTML ? W.LowiPageKit.rowHTML() : ''; } catch (e) { kitRow = ''; }
-        return kitRow + (st.feed ? row('data-pp="edit-posts"', IC.pen, tr('editPosts'), tr('editPostsS')) : '') +
-            (my.server === 'no' ? '' : '<button type="button" class="pp-pubrow" role="switch" aria-checked="' + on + '" data-pp="switch"' + (my.server === 'unknown' ? ' disabled' : '') + '><span class="pp-pubtx"><b>' + esc(tr('pub')) + '</b><small>' + esc(on ? link(my.handle).replace(/^https:\/\//, '') : tr('pubOff')) + '</small></span><span class="pp-sw" aria-hidden="true"></span></button>') +
-            row('data-chat="settings" data-sfx="none"', IC.lock, tr('privacy'), '');
-    }
-    function openOwnMore(st) {
-        const R = W.LowiR2; if (!R || !R.sheet) return;
-        const ov = R.sheet('<div class="pp-sheet pp-ownmore" data-noi18n data-sfx="none" data-pp-st="' + st.id + '"><h2 class="ld-title">' + esc(tr('meA')) + '</h2><div class="pp-rows">' + ownRowsHTML(st) + '</div><div class="fy-igmore pp-about" data-i18n hidden></div></div>',
-            { cls: 'pp-more-ov pp-ownmore-ov r3-ov', onClose: () => { if (ownMore && ownMore.ov === ov) ownMore = null; } });
-        if (!ov) return;
-        ownMore = { ov, st };
-        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreMe')); } catch (e) { }
-        /* About you is index.html's own block (LowiR3.feedMoreMount draws it and keeps its handlers); nothing of it is read here */
-        try { const box = ov.querySelector('.pp-about'); if (box && W.LowiR3 && W.LowiR3.feedMoreMount && W.LowiR3.feedMoreMount(box, tr('aboutYou'))) box.hidden = false; } catch (e) { }
-        loadMine().then(() => paintOwnMore());
-    }
-    function paintOwnMore() { if (!ownMore || !ownMore.ov || !ownMore.ov.isConnected) return; const r = ownMore.ov.querySelector('.pp-rows'); if (r) r.innerHTML = ownRowsHTML(ownMore.st); }
-    function closeOwnMore() { const m = ownMore; if (!m) return; ownMore = null; try { const R = W.LowiR2; if (R.close) R.close(m.ov); else R.back(m.ov); } catch (e) { } }
-    /* Edit posts: the Feed tab's own edit mode (index.html profEdit: a minus on every tile of Photos, Links or Saved; Done ends it) */
-    function editPosts(st) {
-        closeOwnMore();
-        setTimeout(() => {
-            try {
-                const host = st.el && st.el.closest('#fyProf'); if (!host) return;
-                const go = () => { const b = D.querySelector('#fyProf [data-tr="prof-edit"]:not(.on)'); if (b) b.click(); };
-                if (!host.querySelector('[data-tr="prof-edit"]')) { const tb = host.querySelector('[data-tr="list-tab"][data-k="mine"]'); if (tb) tb.click(); setTimeout(go, 80); } else go();
-            } catch (e) { }
-        }, 280);
-    }
+    /* 24 Dec 2026: my own More page (the dots) is gone. What it held: "Public page" is the row "Who can see my page" of the Edit
+       profile list (pubToggle), "My page" is that list's rows under "What people see", "Privacy" is its row "Settings", "About you"
+       (level, weight, birthday, sign, type) is the head of this page and the list's "About you" rows. "Edit posts" was a second copy
+       of the button the Feed's Photos, Links and Saved tabs carry themselves ("Edit posts" beside the count): dropped. */
     /* Share profile (20 Dec 2026, one-door part A; Emmanuel: "The tree isn't working even on a private page"): every Share profile
        hands out the person's page link https://lowispike.com/@handle, never the old #u=<id> link.
        - my own page, already public: the share sheet with my link.
@@ -725,7 +720,9 @@
     }
     /* 24 Dec 2026: the guide "My page" (page-guide.js) switched my page on with page_set: the same state as after my own switch */
     function setMine(r) { if (!r || !r.ok) return; my = { server: 'yes', handle: r.handle || my.handle, on: !!r.on, ok: true, at: Date.now() }; refreshMine(); }
-    function refreshMine() { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p.mine) { s.link = myLink(); paint(s); } paintOwnMore(); }
+    /* I changed my name, photo, birthday, type or weight in the editor: my open page shows it at once */
+    function refreshMe() { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p && s.p.mine) { try { Object.assign(s.p, personOf(s.p.uid, s.p.n)); paint(s); } catch (e) { } } }
+    function refreshMine() { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p.mine) { s.link = myLink(); paint(s); } try { W.LowiPageGuide && W.LowiPageGuide.refresh && W.LowiPageGuide.refresh(); } catch (e) { } }
     async function setOff() {
         let r = null; try { r = await rpc('page_set', { p_on: false, p_handle: null }); } catch (e) { r = null; }
         if (r && r.ok) { my.on = false; my.at = Date.now(); refreshMine(); toast(tr('nowOff')); } else toast(tr('notSaved'));
@@ -751,11 +748,28 @@
         if (st.followers != null) { const now = F.isFollowing(st.p.uid); if (now !== on) st.followers = Math.max(0, st.followers + (now ? 1 : -1)); }
         paint(st);
     }
-    function edit() {
-        /* Edit profile opens right over the page you are on (index.html R3.editHere), so Save or Back lands back on it */
-        try { if (W.LowiR3 && W.LowiR3.editHere) { W.LowiR3.editHere(); return; } } catch (e) { }
+    function edit(view) {
+        /* Edit profile is ONE list (page-guide.js), opened right over the page you are on, so Back lands back on it */
+        try { if (W.LowiPageGuide && W.LowiPageGuide.open) { W.LowiPageGuide.open(view ? { view } : undefined); return; } } catch (e) { }
+        try { if (W.LowiR3 && W.LowiR3.editHere) { W.LowiR3.editHere(view || ''); return; } } catch (e) { }
         try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
         setTimeout(() => { try { if (W.LowiG2E && W.LowiG2E.overview) W.LowiG2E.overview(); else if (typeof W.goTab === 'function') W.goTab('profile'); } catch (e) { } }, 260);
+    }
+    /* my weight tile: the Weight journey (with Add weight open while there is none) */
+    /* my Weight sheet, from my profile or from the Edit profile list. Closing it comes back here (LowiR2.adopt back), not to Home. */
+    function openWeight(add) {
+        try { const J = W.LowiWeightJourney, m = myWeights(); if (J && J.open) J.open(add || !(m && (m.now || m.start)) ? { add: true } : undefined); else if (W.LowiBodyStats) W.LowiBodyStats.open(); } catch (e) { }
+        try { const el = D.getElementById('bsOv'); if (el && W.LowiR2 && W.LowiR2.adopt) W.LowiR2.adopt(el, { full: true, back: true }); } catch (e) { }
+    }
+    /* "Who can see my page" (the Edit profile list): the same switch my More page had. -> a promise of the state after it */
+    function pubToggle() {
+        const st = pages.find(x => x.p && x.p.mine) || feedSt || { p: personOf(meId(), ''), link: myLink() };
+        return loadMine().then(() => {
+            if (my.server !== 'yes') return my;
+            if (my.on) return setOff().then(() => my);
+            if (!my.handle) { openSwitchSheet(st); return my; }
+            return rpc('page_set', { p_on: true, p_handle: null }).then(r => { if (r && r.ok) { my.on = true; my.at = Date.now(); refreshMine(); toast(tr('nowOn', { l: myLink().replace(/^https:\/\//, '') })); } else openSwitchSheet(st); return my; }, () => { toast(tr('notSaved')); return my; });
+        });
     }
     function camera() {
         try { if (W.LowiR2 && W.LowiR2.closeAll) W.LowiR2.closeAll(); } catch (e) { }
@@ -779,11 +793,12 @@
         else if (a === 'more') openMore(st);
         else if (a === 'share') sharePage(st);
         else if (a === 'share-me') shareMe(st);
-        else if (a === 'edit-posts') editPosts(st);
         else if (a === 'copy') { if (st.link) copy(st.link); }
         else if (a === 'get-link') { if (my.server === 'yes') openSwitchSheet(st); }
-        else if (a === 'switch') { if (my.server !== 'yes') return; if (my.on) setOff(); else if (my.handle) { rpc('page_set', { p_on: true, p_handle: null }).then(r => { if (r && r.ok) { my.on = true; my.at = Date.now(); refreshMine(); toast(tr('nowOn', { l: myLink().replace(/^https:\/\//, '') })); } else openSwitchSheet(st); }, () => toast(tr('notSaved'))); } else openSwitchSheet(st); }
         else if (a === 'edit') edit();
+        else if (a === 'edit-bday') edit('bday');
+        else if (a === 'edit-type') edit('mbti');
+        else if (a === 'weight') openWeight();
         else if (a === 'camera') camera();
         else if (a === 'reload') { if (st.visitor) loadVisitor(st); else loadMember(st); }
         else if (a === 'v-follow') visitorFollow(st);
@@ -794,12 +809,6 @@
         const st = stOf(b); if (!st) return;
         setTimeout(() => { st.blocked = blocked(st.p.uid); paint(st); if (!st.blocked) { loadMember(st); } }, 120);
     });
-    /* a button of About you on my More page that opens another screen (Your details, My swaps, Health, Settings ...): the More page
-       steps aside first, so the screen is not opened under it */
-    D.addEventListener('click', e => {
-        const b = e.target && e.target.closest && e.target.closest('.pp-ownmore [data-fopt], .pp-ownmore [data-yd], .pp-ownmore [data-r3="edit"], .pp-ownmore [data-chat="settings"]'); if (!b) return;
-        closeOwnMore();
-    }, true);
     /* Add to my tree (life-tree.js) leaves for the tree screen, which sits under app pages: the profile and its More page step aside */
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('.pp-morecard .cp-tol'); if (!b) return;
@@ -950,5 +959,5 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe };
 })(typeof window !== 'undefined' ? window : globalThis);

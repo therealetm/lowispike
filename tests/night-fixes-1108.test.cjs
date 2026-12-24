@@ -52,7 +52,10 @@ test('Back instead of closing everything', () => {
   assert.match(wh, /lab = back \? T\('Back', 'Zurück', 'Atrás'\) : T\('Close', 'Schließen', 'Cerrar'\)/);
   assert.match(bc, /const KNOWN = '\.r2-pback,#secX,/);
   assert.match(bc, /\(z === topZ && \(kindOf\(el\) === 'back' \|\| !top \|\| kindOf\(top\) !== 'back'\)\)/);
-  assert.match(html, /if \(v === "edit"\) \{ if \(typeof TAB !== "undefined" && TAB === "profile"\) \{ openEdit\(\); return; \}/);
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): every "Edit profile" opens
+     the one list right over the screen you are on, so there is no trip to the Profile tab to come back from */
+  assert.match(html, /if \(v === "edit"\) \{ editHere\(b\.getAttribute\("data-view"\) \|\| ""\); return; \}/);
+  assert.match(html, /function editHere\(view\)\{ R2\.editProfile\(typeof view === "string" \? view : ""\); \}/);
 });
 
 /* Nov 8 2026 crawl (Chromium, German, every visible button on Home, Kochen, Community, Profile, and two levels deep on Profile; 0 JS

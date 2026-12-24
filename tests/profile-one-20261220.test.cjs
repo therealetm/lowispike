@@ -23,17 +23,21 @@ test('the average percent: whole number of the meals that have one, null with no
     assert.equal(P.avgPct(['66', 67]), 67, 'rounded');
 });
 
-test('the numbers row: Meals, Followers and the average percent; the cell hides while the percent rule is missing', () => {
+/* changed 24 Dec 2026 (Emmanuel: "Let's remove followers because our page, our app is not about followers. We don't want to do that
+   to people. Meals and scores, that's nice ... We should also have current weight and starting weight"): no follower cell; the
+   row is Meals, the percent and (my own view) my two weights. tests/profile-one-20261224.test.cjs holds the weight rules. */
+test('the numbers row: Meals and the average percent, no follower count; the cell hides while the percent rule is missing', () => {
     const js = read('profile-page.js');
     const a = js.indexOf('function statsHTML(st)'), blk = js.slice(a, js.indexOf('function buttonsHTML', a));
     assert.match(blk, /const pc = hasPct\(\) \? avgPct\(st\.list\.map\(pctOf\)\) : null;/);
     assert.match(blk, /const pctCell = !hasPct\(\) \? '' :/, 'no LowiAmpel.pct: no third cell, never letters');
     assert.match(blk, /pc == null \? '\\u2013' : pc \+ '%'/);
-    assert.match(blk, /'<div class="pp-stats' \+ \(pctCell \? '' : ' pp-two'\) \+ '">'/);
+    assert.match(blk, /return '<div class="pp-stats pp-n' \+ cells \+ '">' \+ cell\(/);
+    assert.ok(!/followers/.test(blk), 'no follower count');
     assert.ok(!/mix\(|pp-mixbar|Mostly|STEPS\[/.test(blk), 'no mix bar and no "Mostly E"');
     assert.match(js, /const A = W\.LowiAmpel; if \(!m \|\| !A \|\| typeof A\.pct !== 'function'\) return null;/);
     assert.match(js, /A\.pct\(m\.md, m\.lvl\)/, 'the contract: LowiAmpel.pct(detail, lvl)');
-    assert.match(read('profile-page.css'), /\.pp-stats\.pp-two \{ grid-template-columns: 1fr 1fr; \}/);
+    assert.match(read('profile-page.css'), /\.pp-stats \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
 });
 
 test('no letters and no red of the page\'s own: the chip is LowiAmpel.html, nothing else', () => {
@@ -58,35 +62,41 @@ test('a tap on a meal hands the meal page the whole grid in grid order, the tapp
     assert.match(js, /const r = M\.open\(post, opts\);/);
 });
 
-test('my own page: the same row with Edit profile, Share profile and More; no Follow, no Message', () => {
+/* changed 24 Dec 2026 (Emmanuel: "edit profile, share profile, and then the 3 dots that take you to your page, which is then even
+   more confusing"): exactly TWO buttons on my own page. The dots are gone; what they held is in the Edit profile list. */
+test('my own page: exactly two buttons, Edit profile and Share profile; no dots, no Follow, no Message', () => {
     const js = read('profile-page.js');
-    const a = js.indexOf('        if (p.mine) {\n            /* my own page (20 Dec 2026)'), blk = js.slice(a, js.indexOf('const F = W.LowiFollow', a));
+    const a = js.indexOf('        if (p.mine) {\n            /* my own page: exactly TWO buttons'), blk = js.slice(a, js.indexOf('const F = W.LowiFollow', a));
     assert.ok(a > 0);
     assert.match(blk, /data-pp="edit">' \+ IC\.pen \+ '<span>' \+ esc\(tr\('editProfile'\)\)/);
     assert.match(blk, /data-pp="share-me">' \+ IC\.share \+ '<span>' \+ esc\(tr\('shareProfile'\)\)/);
-    assert.match(blk, /data-pp="more" aria-label="' \+ esc\(tr\('moreMe'\)\)/);
-    assert.ok(!/data-pp="follow"|world-note|pp-pubrow|data-pp="get-link"/.test(blk), 'the switch and the rest live on the More page');
+    assert.ok(!/data-pp="more"/.test(blk), 'no dots on my own page');
+    assert.equal((blk.match(/<button /g) || []).length, 2, 'exactly two buttons'); assert.equal((blk.match(/ld-btn--primary/g) || []).length, 1, 'one filled');
+    assert.ok(!/data-pp="follow"|world-note|pp-pubrow|data-pp="get-link"/.test(blk));
     assert.deepEqual(P.TX.editProfile, ['Edit profile', 'Profil bearbeiten', 'Editar perfil']);
     assert.deepEqual(P.TX.shareProfile, ['Share profile', 'Profil teilen', 'Compartir perfil']);
-    for (const k of ['moreMe', 'editPosts', 'editPostsS', 'aboutYou', 'tabMeals', 'tabPhotos', 'tabLinks', 'tabSaved', 'tabsA', 'pctA', 'pctNone']) { assert.equal(P.TX[k].length, 3, k); P.TX[k].forEach(x => assert.ok(x && x.length <= 40, k + ' short')); }
+    for (const k of ['moreMe', 'editPosts', 'editPostsS', 'aboutYou', 'followers']) assert.equal(P.TX[k], undefined, k + ' is gone with the dots / the count');
+    for (const k of ['tabMeals', 'tabPhotos', 'tabLinks', 'tabSaved', 'tabsA', 'pctA', 'pctNone', 'wStart', 'wNow', 'wAdd', 'wAddS']) { assert.equal(P.TX[k].length, 3, k); P.TX[k].forEach(x => assert.ok(x && x.length <= 40, k + ' short')); }
     assert.match(js, /if \(my\.on && my\.handle\) return sharePage\(st\);/, 'Share profile: the public link when the page is public');
     /* changed 20 Dec 2026 (one-door): the old member link (#u=<id>) is not handed out any more; a page that is still private asks once and shares the page link */
     assert.match(js, /openSwitchSheet\(st, \{ share: true \}\)/, 'else one sheet that switches the page on and shares it');
     assert.ok(!/x\.setAttribute\('data-r3', 'share'\)/.test(js), 'never the old member link');
-    assert.match(js, /if \(W\.LowiR3 && W\.LowiR3\.editHere\) \{ W\.LowiR3\.editHere\(\); return; \}/, 'Edit profile opens over the page you are on');
+    assert.match(js, /if \(W\.LowiPageGuide && W\.LowiPageGuide\.open\) \{ W\.LowiPageGuide\.open\(view \? \{ view \} : undefined\); return; \}/, 'Edit profile opens the one list over the page you are on');
 });
 
-test('my own More page holds what the old header and the rows under the grid held', () => {
-    const js = read('profile-page.js');
-    assert.match(js, /if \(p\.mine\) return openOwnMore\(st\);/);
-    const a = js.indexOf('function ownRowsHTML(st)'), blk = js.slice(a, js.indexOf('function paintOwnMore', a));
-    assert.match(blk, /st\.feed \? row\('data-pp="edit-posts"'/, 'Edit posts (in the Feed tab)');
-    assert.match(blk, /class="pp-pubrow" role="switch"/, 'the Public page switch');
-    assert.match(blk, /row\('data-chat="settings" data-sfx="none"', IC\.lock, tr\('privacy'\)/);
-    assert.match(blk, /W\.LowiR3\.feedMoreMount\(box, tr\('aboutYou'\)\)/, 'About you is index.html\'s own block');
-    const idx = read('index.html');
-    assert.match(idx, /R3\.feedMoreMount = function\(el, title\)\{ const q = R3\.feedParts\(\); if \(!q \|\| !el\) return false;/);
-    assert.match(js, /closest\('\.pp-ownmore \[data-fopt\], \.pp-ownmore \[data-yd\], \.pp-ownmore \[data-r3="edit"\], \.pp-ownmore \[data-chat="settings"\]'\)/, 'a screen opened from it is never opened under it');
+/* changed 24 Dec 2026 (same sentence of Emmanuel's): this test pinned my own More page. It is gone; each thing it held has ONE home. */
+test('my own More page is gone: what it held lives in the Edit profile list, or was a duplicate', () => {
+    const js = read('profile-page.js'), g = read('page-guide.js');
+    assert.match(js, /function openMore\(st\) \{\n        const R = W\.LowiR2, p = st\.p; if \(!R \|\| !R\.sheet\) return;\n        if \(p\.mine\) return;/);
+    for (const old of ['openOwnMore', 'ownRowsHTML', 'paintOwnMore', 'pp-ownmore', 'feedMoreMount', 'data-pp="edit-posts"', 'pp-pubrow']) assert.ok(!js.includes(old) && !read('profile-page.css').includes(old), old + ' is gone');
+    assert.ok(!read('index.html').includes('feedMoreMount'));
+    /* Public page -> "Who can see my page" (the same switch, the same page_set) */
+    assert.match(js, /function pubToggle\(\) \{/); assert.match(g, /Promise\.resolve\(PP\(\)\.pubToggle\(\)\)/);
+    /* Privacy -> "Settings" (the hub that holds Privacy & quiet hours); My page -> the rows under "What people see" */
+    assert.match(g, /else if \(arg === 'settings'\) \{ shut\(\); setTimeout\(\(\) => \{ try \{ W\.LowiCommunityMe\.open\(\); \}/);
+    assert.match(g, /row\('bio', IC\.pen, tr\('hBio'\)[^\n]*row\('links', IC\.link, tr\('hLinks', \{ n \}\)[^\n]*row\('extras', ICX\.tag, tr\('rExtras'\)/);
+    /* Edit posts was a second copy of the button the Feed's own tabs carry */
+    assert.match(read('index.html'), /data-tr="prof-edit" data-k="' \+ kind \+ '">' \+ esc\(fyT\(profEdit \? "Done" : "Edit posts"\)\)/);
     assert.match(read('profile-page.css'), /\.pp-row \{[^}]*min-height: 56px/);
 });
 

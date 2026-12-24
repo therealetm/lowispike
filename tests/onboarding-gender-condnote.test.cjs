@@ -77,7 +77,10 @@ test('own condition: cleaned, max 120, saved only in S.health (stays on this pho
 
 test('own condition shows in setup and in Edit profile, with the honest hint in three languages', () => {
   assert(html.includes('condBlock("data-r2tag", "data-r2none", ob.tags, ob.noCond, ob.gender, ob.condNote, "r2obCondNote")'));
-  assert(html.includes('condBlock("data-r2etag", "data-r2enone", sel, !!u.noCond, u.gender || "", (s.health && s.health.condNote) || "", "r2eCondNote")'));
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): Edit profile's "look out for" is
+     the Health notes screen (page-guide.js); it gets the same list for the person's gender and carries the same sentence */
+  assert(html.includes('conds: condsFor(u.gender || "", sel), condsOn: sel.filter(isCond), ownConds: own.conds,'));
+  assert(read('page-guide-core.js').includes("healthHint: ['Stays on this phone. A note for you, not medical advice.', 'Bleibt auf diesem Handy. Eine Notiz für dich, keine medizinische Beratung.', 'Se queda en este móvil. Es una nota para ti, no un consejo médico.'],"));
   /* Oct 25: the "Something else? Type it here" line merged into the Add box: no label, placeholder or field of its own left */
   assert(!html.includes('"Something else? Type it here"') && !html.includes('"e.g. sickle cell disease"'), 'old line gone in every language');
   assert(!html.includes('$("#r2obCondNote")') && !html.includes('$("#r2eCondNote")'), 'nothing reads the old field any more');

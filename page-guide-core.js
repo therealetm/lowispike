@@ -61,7 +61,7 @@
         asMail: ['Your e-mail for “Contact”', 'Deine E-Mail für „Kontakt“', 'Tu correo para «Contacto»'],
         asLegal: ['Your Impressum, at the bottom of your page', 'Dein Impressum, ganz unten auf deiner Seite', 'Tu aviso legal, al final de tu página'],
         asPrivacy: ['Your privacy link, at the bottom of your page', 'Dein Datenschutz-Link, ganz unten auf deiner Seite', 'Tu enlace de privacidad, al final de tu página'],
-        asSocial: ['A round symbol under your name', 'Ein rundes Symbol unter deinem Namen', 'Un símbolo redondo bajo tu nombre'],
+        asSocial: ['A symbol under your name', 'Ein Symbol unter deinem Namen', 'Un símbolo bajo tu nombre'],
         asAd: ['Marked “Ad”, because you earn with it', 'Als „Anzeige“ markiert, weil du damit verdienst', 'Marcado «Anuncio», porque ganas con él'],
         asDup: ['You already have this one.', 'Den hast du schon.', 'Este ya lo tienes.'],
         /* step 2 */
@@ -145,8 +145,65 @@
         doneHalf: ['Your Impressum is not finished, so it is not shown yet.', 'Dein Impressum ist nicht fertig, deshalb wird es noch nicht gezeigt.', 'Tu aviso legal no está terminado, así que aún no se muestra.'],
         privLine: ['Your page is private. Only members see it.', 'Deine Seite ist privat. Nur Mitglieder sehen sie.', 'Tu página es privada. Solo la ven los miembros.'],
         privSw: ['Let everyone see my page', 'Alle dürfen meine Seite sehen', 'Que todos vean mi página'],
-        privWhere: ['Your page is private. To open it for everyone: your page, More, “Public page”.', 'Deine Seite ist privat. Für alle öffnen: deine Seite, Mehr, „Öffentliche Seite“.', 'Tu página es privada. Para abrirla a todos: tu página, Más, «Página pública».'],
-        /* the simple home */
+        privWhere: ['Your page is private. To open it for everyone: Edit profile, “Who can see my page”.', 'Deine Seite ist privat. Für alle öffnen: Profil bearbeiten, „Wer meine Seite sieht“.', 'Tu página es privada. Para abrirla a todos: Editar perfil, «Quién ve mi página».'],
+        /* the list: the profile's one home (24 Dec 2026, "one profile editor") */
+        listQ: ['Your profile', 'Dein Profil', 'Tu perfil'],
+        gSee: ['What people see', 'Was andere sehen', 'Lo que ven los demás'],
+        gAbout: ['About you', 'Über dich', 'Sobre ti'],
+        gWho: ['Who sees what', 'Wer was sieht', 'Quién ve qué'],
+        rMe: ['Photo and name', 'Foto und Name', 'Foto y nombre'],
+        rNoName: ['Add your name', 'Namen hinzufügen', 'Añade tu nombre'],
+        rExtras: ['Codes, e-mail, Impressum', 'Codes, E-Mail, Impressum', 'Códigos, correo, aviso legal'],
+        extrasS: ['For people who earn with their page.', 'Für alle, die mit ihrer Seite verdienen.', 'Para quien gana dinero con su página.'],
+        ctaS: ['Your page has no links yet.', 'Deine Seite hat noch keine Links.', 'Tu página aún no tiene enlaces.'],
+        rPageErr: ['Your links did not load', 'Deine Links haben nicht geladen', 'Tus enlaces no cargaron'],
+        rBday: ['Birthday', 'Geburtstag', 'Cumpleaños'],
+        rNotSet: ['Not set', 'Nicht angegeben', 'Sin indicar'],
+        rGoals: ['Goals', 'Ziele', 'Objetivos'],
+        rType: ['Personality type', 'Persönlichkeitstyp', 'Tipo de personalidad'],
+        rHealth: ['Health notes', 'Gesundheitsnotizen', 'Notas de salud'],
+        rHealthS: ['Only on this phone', 'Nur auf diesem Handy', 'Solo en este móvil'],
+        rPub: ['Who can see my page', 'Wer meine Seite sieht', 'Quién ve mi página'],
+        rPubOn: ['Everyone', 'Alle', 'Todos'],
+        rPubOff: ['Only members', 'Nur Mitglieder', 'Solo miembros'],
+        rWeight: ['Weight in Community', 'Gewicht in der Community', 'Peso en la Comunidad'],
+        rWeightNone: ['Add your weight first', 'Erst Gewicht eintragen', 'Añade antes tu peso'],
+        rOn: ['On', 'An', 'Sí'],
+        rOff: ['Off', 'Aus', 'No'],
+        rSettings: ['Settings', 'Einstellungen', 'Ajustes'],
+        rSettingsS: ['Privacy, quiet hours, account', 'Privatsphäre, Ruhezeiten, Konto', 'Privacidad, horas de silencio, cuenta'],
+        /* the profile's small screens (the sections of the old Edit profile form) */
+        meQ: ['Your photo and name', 'Dein Foto und dein Name', 'Tu foto y tu nombre'],
+        mePhoto: ['Change photo', 'Foto ändern', 'Cambiar foto'],
+        mePhotoAdd: ['Add a photo', 'Foto hinzufügen', 'Añadir una foto'],
+        mePhotoRm: ['Remove photo', 'Foto entfernen', 'Quitar foto'],
+        mePhotoGone: ['Photo removed', 'Foto entfernt', 'Foto quitada'],
+        meName: ['Name', 'Name', 'Nombre'],
+        meNameP: ['Your first name', 'Dein Vorname', 'Tu nombre'],
+        bdayQ: ['When is your birthday?', 'Wann hast du Geburtstag?', '¿Cuándo es tu cumpleaños?'],
+        bdayS: ['It shows on your profile with your age and sign.', 'Er steht mit Alter und Sternzeichen auf deinem Profil.', 'Aparece en tu perfil con tu edad y tu signo.'],
+        bdaySignNone: ['Add your birthday to see your star sign', 'Trag deinen Geburtstag ein, um dein Sternzeichen zu sehen', 'Añade tu cumpleaños para ver tu signo'],
+        goalsQ: ['What are your goals?', 'Was sind deine Ziele?', '¿Cuáles son tus objetivos?'],
+        goalsS: ['Tap all that fit.', 'Tippe auf alles, was passt.', 'Toca todo lo que encaje.'],
+        healthQ: ['Anything we should look out for?', 'Worauf sollen wir achten?', '¿Algo que debamos tener en cuenta?'],
+        healthS: ['Optional. It only changes your tips.', 'Freiwillig. Es ändert nur deine Tipps.', 'Opcional. Solo cambia tus consejos.'],
+        healthHint: ['Stays on this phone. A note for you, not medical advice.', 'Bleibt auf diesem Handy. Eine Notiz für dich, keine medizinische Beratung.', 'Se queda en este móvil. Es una nota para ti, no un consejo médico.'],
+        healthNone: ['None of these', 'Nichts davon', 'Nada de esto'],
+        ownL: ['Your own', 'Eigenes', 'Lo tuyo'],
+        typeQ: ['Your personality type', 'Dein Persönlichkeitstyp', 'Tu tipo de personalidad'],
+        typeS: ['Shown on your profile, so people who tick like you find you. Optional.', 'Steht auf deinem Profil, damit dich Leute finden, die ticken wie du. Freiwillig.', 'Aparece en tu perfil para que te encuentre gente como tú. Opcional.'],
+        typeRm: ['Remove it', 'Entfernen', 'Quitarlo'],
+        weightQ: ['Show your weight in Community?', 'Dein Gewicht in der Community zeigen?', '¿Mostrar tu peso en la Comunidad?'],
+        weightS: ['Optional. Off until you switch it on.', 'Freiwillig. Aus, bis du es einschaltest.', 'Opcional. Desactivado hasta que lo actives.'],
+        weightSw: ['Show my weight in Community', 'Mein Gewicht in der Community zeigen', 'Mostrar mi peso en la Comunidad'],
+        weightOn: ['On · others see it next to your name', 'An · andere sehen es neben deinem Namen', 'Sí · los demás lo ven junto a tu nombre'],
+        weightOff: ['Off · only you see it', 'Aus · nur du siehst es', 'No · solo tú lo ves'],
+        weightNeed: ['Add your weight in Profile first', 'Trag zuerst dein Gewicht im Profil ein', 'Añade primero tu peso en el Perfil'],
+        weightAdd: ['Add my weight', 'Mein Gewicht eintragen', 'Añadir mi peso'],
+        pubQ: ['Who can see your page?', 'Wer kann deine Seite sehen?', '¿Quién puede ver tu página?'],
+        pubOnS: ['Everyone with your link sees your page.', 'Alle mit deinem Link sehen deine Seite.', 'Todos los que tengan tu enlace ven tu página.'],
+        pubOffS: ['Off · only members see you', 'Aus · nur Mitglieder sehen dich', 'Desactivada · solo los miembros te ven'],
+        /* "Change something" at the end of the guide, and the rows the list shares with it */
         homeS: ['Tap what you want to change.', 'Tippe auf das, was du ändern willst.', 'Toca lo que quieras cambiar.'],
         hBio: ['Your sentence', 'Dein Satz', 'Tu frase'],
         hLinks: ['Your links ({n})', 'Deine Links ({n})', 'Tus enlaces ({n})'],
@@ -159,9 +216,9 @@
         hImportS: ['Or from Beacons', 'Oder von Beacons', 'O de Beacons'],
         hSee: ['See my page', 'Meine Seite ansehen', 'Ver mi página'],
         linksQ: ['Your links', 'Deine Links', 'Tus enlaces'],
-        linksS: ['The first one also shows at the top of your page.', 'Der erste steht auch ganz oben auf deiner Seite.', 'El primero también sale arriba en tu página.'],
+        linksS: ['They show under “Links” on your page, in this order.', 'Sie stehen auf deiner Seite unter „Links“, in dieser Reihenfolge.', 'Salen en «Enlaces» en tu página, en este orden.'],
         linksNone: ['No links yet. Add your first one.', 'Noch keine Links. Füge deinen ersten hinzu.', 'Aún no hay enlaces. Añade el primero.'],
-        linksIcons: ['Round symbols under your name', 'Runde Symbole unter deinem Namen', 'Símbolos redondos bajo tu nombre'],
+        linksIcons: ['Symbols under your name', 'Symbole unter deinem Namen', 'Símbolos bajo tu nombre'],
         addA: ['Add a link', 'Link hinzufügen', 'Añadir un enlace'],
         up: ['Move {t} up', '{t} nach oben', 'Subir {t}'],
         down: ['Move {t} down', '{t} nach unten', 'Bajar {t}'],
@@ -182,7 +239,7 @@
         picMeal: ['Use this meal photo', 'Dieses Essensfoto nehmen', 'Usar esta foto de comida'],
         adSw: ['This is advertising', 'Das ist Werbung', 'Esto es publicidad'],
         adS: ['Shows “Ad”. Needed when you earn money with the link.', 'Zeigt „Anzeige“. Nötig, wenn du mit dem Link Geld verdienst.', 'Muestra «Anuncio». Necesario si ganas dinero con el enlace.'],
-        toTop: ['Move to the top', 'Ganz nach oben', 'Mover arriba del todo'],
+        toTop: ['Move to the top', 'Ganz nach oben', 'Mover arriba del todo'],   /* = first in the Links tab */
         codesQ: ['Your codes', 'Deine Codes', 'Tus códigos'],
         codesNone: ['No codes yet.', 'Noch keine Codes.', 'Aún no hay códigos.'],
         codeA: ['Add a code', 'Code hinzufügen', 'Añadir un código'],
@@ -202,6 +259,9 @@
         gPriv: ['Link to your privacy policy', 'Link zu deiner Datenschutzerklärung', 'Enlace a tu política de privacidad'],
         gMailShow: ['Show my e-mail on the Impressum', 'Meine E-Mail im Impressum zeigen', 'Mostrar mi correo en el aviso legal'],
         /* errors, in words at the field */
+        e_bdayChk: ['Check your birthday.', 'Prüf deinen Geburtstag.', 'Revisa tu cumpleaños.'],
+        e_bdayNeed: ['Your birthday is needed.', 'Dein Geburtstag wird gebraucht.', 'Hace falta tu cumpleaños.'],
+        e_ownFull: ['That\'s six already. Remove one to add another.', 'Das sind schon sechs. Entferne einen, um einen neuen hinzuzufügen.', 'Ya hay seis. Quita uno para añadir otro.'],
         e_url: ['That is not a link I can use. It looks like https://example.com', 'Diesen Link kann ich nicht nehmen. Er sieht so aus: https://example.com', 'No puedo usar ese enlace. Se ve así: https://example.com'],
         e_mail: ['That does not look like an e-mail address.', 'Das sieht nicht wie eine E-Mail-Adresse aus.', 'Eso no parece una dirección de correo.'],
         e_need: ['Please fill this in.', 'Bitte füll das aus.', 'Rellena este campo.'],
@@ -228,24 +288,11 @@
     const AFF_URL = /[?&](ref|referral|tag|aff|aff_id|affiliate|partner|coupon|promo|rfsn|sca_ref|irclickid|awc|utm_medium=affiliate)=|\/(ref|aff|invite|referral|partner)\/|^https:\/\/(www\.)?amzn\.(to|eu)\//i;
     const AFF_TITLE = /(^|[^a-z])(affiliate|referral|rabatt|rabattcode|discount|gutschein|coupon|cup[oó]n|descuento|bonus|werbung|anzeige|sponsored|gesponsert|patrocinado)([^a-z]|$)|%\s?(off|rabatt)/i;
     const KIND_TITLE = [[/(^|[^a-z])(podcast|p[oó]dcast)([^a-z]|$)/i, 'podcast'], [/(^|[^a-z])(newsletter|bolet[ií]n)([^a-z]|$)/i, 'news'], [/(^|[^a-z])(shop|store|storefront|tienda|laden)([^a-z]|$)/i, 'shop']];
-    /* a person's own account page on a network (not a single post, video or playlist): [host, path] */
-    const PROFILE = {
-        instagram: [/^(www\.)?instagram\.com$/, /^\/[A-Za-z0-9._]{1,30}\/?$/], tiktok: [/^(www\.)?tiktok\.com$/, /^\/@[A-Za-z0-9._]{1,30}\/?$/],
-        youtube: [/^(www\.|m\.)?youtube\.com$/, /^\/(@[^/]{1,60}|c\/[^/]{1,80}|channel\/[^/]{1,80}|user\/[^/]{1,80})\/?$/], pinterest: [/^([a-z]{2,3}\.)?pinterest\.[a-z.]{2,6}$/, /^\/[A-Za-z0-9_-]{1,40}\/?$/],
-        facebook: [/^(www\.|m\.)?facebook\.com$/, /^\/[A-Za-z0-9.]{1,60}\/?$/], x: [/^(www\.)?(x|twitter)\.com$/, /^\/[A-Za-z0-9_]{1,15}\/?$/],
-        threads: [/^(www\.)?threads\.(net|com)$/, /^\/@[A-Za-z0-9._]{1,30}\/?$/], twitch: [/^(www\.)?twitch\.tv$/, /^\/[A-Za-z0-9_]{1,25}\/?$/], spotify: [/^open\.spotify\.com$/, /^\/(user|artist)\/[A-Za-z0-9]{1,40}\/?$/]
-    };
-    const NOT_PROFILE = /^\/(p|reel|reels|tv|explore|stories|watch|playlist|shorts|pin|groups|events|share|sharer|sharer\.php|hashtag|search|home|i|intent|login|signup|about|help|legal|privacy|terms|settings|videos|directory|embed|results|feed|marketplace|gaming|live)\/?$/i;
-    function parts(u) { const m = /^https:\/\/([^/?#:]+)(?::\d+)?([^?#]*)/i.exec(String(u || '')); return m ? { host: m[1].toLowerCase(), path: m[2] || '/' } : null; }
-    /* 'instagram' when u is somebody's account on Instagram, '' for anything else */
-    function profileOf(u) {
-        const p = parts(u); if (!p || NOT_PROFILE.test(p.path)) return '';
-        for (const k of Object.keys(PROFILE)) if (PROFILE[k][0].test(p.host) && PROFILE[k][1].test(p.path)) return k;
-        return '';
-    }
+    /* a person's own account on a network: the test lives in page-kit-core.js since 24 Dec 2026 (the page draws by it too) */
+    const parts = K.urlParts, profileOf = K.profileOf;
     /* two addresses that lead to the same place */
     const same = (a, b) => { const n = s => String(s || '').toLowerCase().replace(/^https:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); return !!a && n(a) === n(b); };
-    const pathOf = u => { const p = parts(u); let s = p ? p.path : ''; try { s = decodeURIComponent(s); } catch (e) { } return s; };
+    const pathOf = K.pathOf;
     function isLegal(title, u) { return LEGAL_RE.test(String(title || '')) || LEGAL_RE.test(pathOf(u)); }
     function isPrivacy(title, u) { return PRIV_RE.test(String(title || '')) || PRIV_RE.test(pathOf(u)); }
     function isAd(title, u) { const kn = K.known(u); return !!(kn && kn.i === 'shop') || AFF_URL.test(String(u || '')) || AFF_TITLE.test(String(title || '')); }
@@ -257,12 +304,7 @@
         return '';
     }
     const KIND_NAME = { podcast: 'Podcast', news: 'Newsletter', shop: 'Shop' };
-    /* a title that only names the network ("Instagram", "@lena", "My TikTok") carries nothing an icon would lose */
-    function plainTitle(title, net, u) {
-        const s = String(title || '').trim().toLowerCase(); if (!s) return true;
-        const n = K.socialName(net, 'en').toLowerCase(), h = (pathOf(u).split('/').filter(Boolean).pop() || '').replace(/^@/, '').toLowerCase();
-        return s === n || s === h || s === '@' + h || s.replace(/^(my|mein|meine|mi)\s+/, '') === n || (net === 'x' && s === 'twitter');
-    }
+    const plainTitle = K.plainTitle;
 
     /* look(raw, kit, o) -> what ONE pasted or imported thing is, without changing anything:
        { as: 'link' | 'social' | 'mail' | 'legal' | 'privacy' | 'dup' | 'bad' | 'full' | 'none', u, t, s, k, ad, net, icon }
@@ -327,11 +369,12 @@
         }
         return k;
     }
-    /* "the first link is the one on top": a link pinned by the old editor moves to the first place and the pin goes */
+    /* the tidy form of a stored page: a link pinned by the old editor moves to the first place and the pin goes; a button that is
+       nothing but a network account becomes that network's symbol (K.promote). The page draws it so anyway; the next save stores it. */
     function tidy(kit) {
         const k = clone(kit), a = k.links;
         if (Array.isArray(a)) { const i = a.findIndex(x => x && x.f); if (i > 0) a.unshift(a.splice(i, 1)[0]); a.forEach(x => { if (x) delete x.f; }); }
-        return k;
+        return clone(K.promote(k));
     }
     /* before the one Save: an Impressum form that was left half-way is not shown (and nothing is refused because of it) */
     function finish(kit) {

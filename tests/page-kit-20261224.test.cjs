@@ -162,7 +162,7 @@ test('drawing escapes everything: HTML in a title, bio, code or address stays te
     const x = '<img src=x onerror=alert(1)>"\'`', k = full();
     k.bio = x; k.links[0].t = x; k.links[0].s = '<i>x</i>'; k.codes[0].brand = x; k.codes[0].code = '"><script>1</script>'; k.codes[0].note = x; k.legal.name = x; k.legal.street = x; k.legal.stage = x; k.legal.resp = x; k.legal.co = x;
     k.links.push({ t: 'bad', u: 'javascript:alert(1)' }); k.social.x = 'data:text/html,x'; k.legal.privacy_url = 'javascript:alert(2)';
-    const all = K.introHTML(k, { l: 'en', name: x }) + K.topHTML(k, { l: 'en', name: x }) + K.linksHTML(k, { l: 'en', name: x, open: true }) + K.footHTML(k, { l: 'en' }) + K.legalHTML(k, { l: 'en', name: x });
+    const all = K.symbolsHTML(k, { l: 'en', name: x }) + K.introHTML(k, { l: 'en', name: x }) + K.topHTML(k, { l: 'en', name: x }) + K.linksHTML(k, { l: 'en', name: x, open: true }) + K.footHTML(k, { l: 'en' }) + K.legalHTML(k, { l: 'en', name: x });
     assert.ok(!/<img src=x|<script|<i>x|onerror=alert\(1\)>/.test(all), 'raw HTML got through');
     assert.ok(!/javascript:|data:text/.test(all), 'a hostile link got through');
     assert.ok(all.includes('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&#96;'));
@@ -172,11 +172,20 @@ test('drawing escapes everything: HTML in a title, bio, code or address stays te
     for (const m of hrefs) { if (/^(mailto|tel):/.test(m[1])) continue; assert.match(m[1], /^https:\/\//); assert.ok(m[0].includes('target="_blank" rel="noopener nofollow"'), m[0]); }
 });
 
-test('the page: social icons and ONE pinned link above the food, the rest under Links (5, then "Show all 7 links"), codes copy, Contact, the footer', () => {
-    const k = full(), top = K.topHTML(k, { l: 'en', name: 'Lena' });
-    assert.equal((top.match(/class="pk-soc"/g) || []).length, 3); assert.equal((top.match(/class="pk-link is-feat"/g) || []).length, 1, 'one link on top, so the meals stay on the first screen');
-    assert.ok(top.includes('My kitchen gear') && top.includes('is-feat') && top.includes('>Ad<'));
-    assert.ok(top.includes('aria-label="Lena on Instagram (opens in a new tab)"'));
+/* changed 24 Dec 2026, evening (one profile editor, a link is never shown twice; Emmanuel on his profile: "the social media should go
+   somewhere else ... above the details ... why are we doing circles" and "you've put in the links that we added" twice): the
+   symbols are their own row under the page's link (symbolsHTML, rounded squares), NOTHING is pinned above the food, and every link
+   button lives under Links. A plain link to a known network is a symbol, never a second button (view / promote). */
+test('the page: symbols under the link, NO pinned link above the food, every link under Links (5, then "Show all 7 links"), codes copy, Contact, the footer', () => {
+    const base = full(), top = K.topHTML(base, { l: 'en', name: 'Lena' }), sym = K.symbolsHTML(base, { l: 'en', name: 'Lena' });
+    assert.equal(top, '', 'nothing above the food for a page that has links');
+    assert.equal((sym.match(/class="pk-soc pk-sym"/g) || []).length, 4, 'Instagram, TikTok, the website and (from its plain link button) YouTube');
+    assert.ok(!/is-feat/.test(sym + K.linksHTML(base, { l: 'en', open: true })), 'no link is drawn as the pinned one any more');
+    assert.ok(sym.includes('aria-label="Lena on Instagram (opens in a new tab)"'));
+    assert.deepEqual(K.view(base).links.map(x => x.t), ['My kitchen gear', 'Newsletter', 'Podcast', 'Cookbook'], 'the three plain network links are symbols, not buttons');
+    assert.ok(K.linksHTML(base, { l: 'en' }).includes('My kitchen gear') && K.linksHTML(base, { l: 'en' }).includes('>Ad<') && !K.linksHTML(base, { l: 'en' }).includes('Show all'));
+    /* seven real link buttons: five, then the rest behind one button */
+    const k = full(); k.links = k.links.concat([{ t: 'Meal plans', u: 'https://lena.example/plans' }, { t: 'Pans I use', u: 'https://lena.example/pans' }, { t: 'Tom bakes', u: 'https://tom-backt.example/' }]);
     const cut = K.linksHTML(k, { l: 'en', name: 'Lena' }), open = K.linksHTML(k, { l: 'en', name: 'Lena', open: true });
     assert.equal((cut.match(/class="pk-link"/g) || []).length, 5); assert.ok(cut.includes('Show all 7 links') && cut.includes('aria-expanded="false"'));
     assert.equal((open.match(/class="pk-link"/g) || []).length, 7); assert.ok(open.includes('Show fewer'));
@@ -259,14 +268,17 @@ test('wiring: the files are loaded in the app and on the visitor page, cached fo
     assert.ok(u.indexOf('../page-kit-core.js') > 0 && u.indexOf('../page-kit-core.js') < u.indexOf('../profile-page.js" data-pp-visitor') && u.indexOf('../page-kit.js') > u.indexOf('../profile-page.js" data-pp-visitor') && u.includes('../page-kit.css'));
     assert.ok(sw.includes('STATIC.push("page-kit-core.js", "page-kit.js", "page-kit.css");'));
     /* ways into the editor: Edit profile, my More page, my Links tab, the prompt on my empty page */
-    assert.ok(idx.includes('(window.LowiPageKit && LowiPageKit.rowHTML ? LowiPageKit.rowHTML() : "")'));
+    /* changed 24 Dec 2026, evening (one profile editor, a link is never shown twice; Emmanuel on his profile: "We need to unify everything"): the row at the
+       bottom of the old Edit profile form is gone with the form; "Edit profile" itself is the list now */
+    assert.ok(!idx.includes('LowiPageKit.rowHTML'), 'index.html draws no "My page" row any more');
+    assert.ok(ed.includes('data-pk="edit-links"') && ed.includes("if (a === 'edit' || a === 'edit-links') { e.preventDefault(); e.stopPropagation(); edit(a === 'edit-links' ? 'links' : 'page'); return; }"));
     assert.ok(idx.includes('PPF.feedLinksHTML ? PPF.feedLinksHTML() : ""'));
     assert.ok(/guard: opts\.guard/.test(idx) && /it\.guard\(\) !== false/.test(idx), 'LowiR2 pages can ask before Back');
     /* 24 Dec 2026, the guide: Back no longer asks "Leave without saving?" (the draft is kept on the phone instead); the page's
        Back goes one question back, through the same guard */
     const gd = read('page-guide.js');
     assert.ok(/guard: \(\) => \(g === me \? back\(\) : true\)/.test(gd) && !/askLeave/.test(ed + gd));
-    assert.ok(/function edit\(\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\) : null; \}/.test(ed), 'every way in opens the guide');
+    assert.ok(/function edit\(view\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\{ view: view \|\| 'page' \}\) : null; \}/.test(ed), 'every way in opens the one editor');
     assert.ok(pp.includes('k.topHTML(') && pp.includes('k.linksHTML(') && pp.includes('k.footHTML(') && pp.includes("rpc('page_kit_me')") && pp.includes("rpc('page_kit_of', { target: st.p.uid })"));
     assert.ok(pp.includes("st.kitServer === 'yes'"), 'my prompt and rows wait for the server part');
     /* 24 Dec 2026, the guide: the same check before sending, now in page-guide.js */

@@ -7,7 +7,9 @@ const r2s = html.indexOf('/* ---------- profile: hero, edit, password, sign out 
 const pwFn = r2.slice(r2.indexOf('function pwHTML(forgot){'), r2.indexOf('function confirmHTML(kind){'));
 
 test('Account card offers "Forgot your password?" next to Change password', () => {
-  const acct = r2.slice(r2.indexOf('R2.accountHTML = function(){'), r2.indexOf('function editHTML(){'));
+  /* changed 24 Dec 2026 (one profile editor): editHTML() is gone, the Account card ends at the note that took its place */
+  const acct = r2.slice(r2.indexOf('R2.accountHTML = function(){'), r2.indexOf('/* A password can never be shown again'));
+  assert.ok(acct.length > 200 && !r2.includes('function editHTML(){'));
   assert.match(acct, /data-r2p="password">Change password</);
   assert.match(acct, /data-r2p="pwforgot">Forgot your password\?</);
   assert.ok(!/View password|Show password/i.test(acct), 'reset is never labelled as view password');
@@ -29,7 +31,9 @@ test('the forgot sheet says the old password cannot be shown and sets a new one 
 });
 
 test('no password is ever stored, logged or put in a URL by the profile code', () => {
-  const change = r2.slice(r2.indexOf('async function changePw(form){'), r2.indexOf('function saveEdit(){'));
+  /* changed 24 Dec 2026 (one profile editor): saveEdit() is gone; changePw ends where the profile's save tail begins */
+  const change = r2.slice(r2.indexOf('async function changePw(form){'), r2.indexOf('function editDone(){'));
+  assert.ok(change.length > 200 && !r2.includes('function saveEdit(){'));
   assert.ok(!/localStorage|sessionStorage|console\.|location|fetch\(/.test(change));
   assert.ok(!/value="' \+ esc\(pw/.test(pwFn));
   assert.ok(!/name="password"[^>]*value=/.test(pwFn), 'the password field starts empty');

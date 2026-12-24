@@ -22,7 +22,7 @@ function boot(state, extra) {
         addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, querySelector: () => null,
         createElement: () => { const e = el(); e.setAttribute = (k, v) => { e.attrs[k] = v; }; e.click = () => calls.push(['fake', Object.assign({}, e.attrs)]); return e; } };
     const W = { document: D, MutationObserver: function () { this.observe = () => { }; }, setTimeout: f => f(), setInterval: () => 1, clearInterval() { },
-        LowiR2: { S: () => state, email: () => (extra && extra.email) || '' },
+        LowiR2: { S: () => state, email: () => (extra && extra.email) || '', editProfile: v => { calls.push(['edit', v]); return true; } },
         LowiTags: { goals: [['Energy', 'More energy'], ['Weight', 'Lose weight']], conds: [['PCOS', 'PCOS']], isCond: k => k === 'PCOS' },
         LowiFood: { meP: () => ({ t: 'INTJ' }) },
         LowiWeightJourney: { open: o => { calls.push(['wj', o || null]); return true; }, core: { journey: () => ({ unit: (extra && extra.unit) || 'kg' }) } },
@@ -72,17 +72,19 @@ test('every piece of personal data has one row, grouped Body / About you / Goals
     assert.strictEqual(val('conds'), 'PCOS');
     assert.strictEqual(val('email'), 'e@x.de');
     assert.match(val('bday'), /1994 · \d+ years/);
-    const expect = { weight: ['wj', { add: true }], journey: ['wj', null], height: ['bs'], bmi: ['bs'], photo: ['fake', { type: 'button', 'data-r2p': 'photo' }],
-        name: ['fake', { type: 'button', 'data-r2p': 'edit' }], bday: ['fake', { type: 'button', 'data-r2p': 'edit' }], goals: ['fake', { type: 'button', 'data-r2p': 'edit' }],
-        conds: ['fake', { type: 'button', 'data-r2p': 'edit' }], mbti: ['fake', { type: 'button', 'data-r5': 'mbti-pick' }], bp: ['fake', { type: 'button', 'data-r3a': 'bpon' }],
+    /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): photo, name, birthday, goals, health and
+       type each open their ONE small screen (LowiR2.editProfile(view), page-guide.js) instead of scrolling the long form */
+    const expect = { weight: ['wj', { add: true }], journey: ['wj', null], height: ['bs'], bmi: ['bs'], photo: ['edit', 'me'],
+        name: ['edit', 'me'], bday: ['edit', 'bday'], goals: ['edit', 'goals'],
+        conds: ['edit', 'health'], mbti: ['edit', 'mbti'], bp: ['fake', { type: 'button', 'data-r3a': 'bpon' }],
         order: ['g2e', 'about'], private: ['g2e', 'health'], email: ['g2e', 'acct'], password: ['g2e', 'acct'] };
     /* 13 Dec 2026: Gender opens its four choices under its own row (tests/gender-in-details-20261213.test.cjs), nothing else is called */
     for (const id of ids) { if (id === 'gender') continue; calls.length = 0; Y.go(id); assert.ok(calls.length, id + ' does something');
         const c = calls.find(x => x[0] === expect[id][0]); assert.ok(c, id + ' -> ' + JSON.stringify(calls)); if (expect[id][0] === 'fake') { assert.strictEqual(c[1]['data-r2p'], expect[id][1]['data-r2p']); assert.strictEqual(c[1]['data-r5'], expect[id][1]['data-r5']); } else assert.deepStrictEqual(J(c), expect[id], id); }
     /* the owners exist where the rows send you */
-    assert.match(HTML, /if \(v === "edit"\) \{ R2\.sheet\(editHTML\(\)\)/);
+    assert.match(HTML, /R2\.editProfile = function\(view\)\{ try \{ return !!\(window\.LowiPageGuide && LowiPageGuide\.open && LowiPageGuide\.open\(view \? \{view\} : undefined\)\); \}/);
     assert.match(HTML, /if \(v === "photo"\) return pickPhoto/);
-    assert.match(HTML, /case "mbti-pick": mbtiSheet\(\)/);
+    assert.match(HTML, /case "mbti-pick": if \(!\(window\.LowiPageGuide && LowiPageGuide\.open && LowiPageGuide\.open\(\{view:"mbti"\}\)\)\) mbtiSheet\(\); break;/);
     assert.doesNotMatch(HTML, /data-r5="mbti"><span|"data-r5", "mbti"\)/, 'no opener uses data-r5=mbti without data-v (that clears the type)');
     for (const k of ['about', 'health', 'acct']) assert.match(HTML, new RegExp('const ORDER = \\[[^\\]]*"' + k + '"'), 'panel ' + k + ' still opens');
 });

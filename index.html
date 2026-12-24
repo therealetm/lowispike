@@ -11301,6 +11301,8 @@ function openGroup(kind, v, push){
     (list.length > 60 ? '<div class="small muted" style="padding:10px 4px">and ' + (list.length - 60) + ' more</div>' : "") + '</div></div>');
 }
 function pBack(){ PST.pop(); const t = PST.pop(); if (!t) return closeSheet(); if (t.k === "p") openProfile(t.name, t.me, true); else openGroup(t.kind, t.v, true); }
+function setMbti(v){ R5.mbti = MBTI[v] ? v : ""; r5save(); r5toast(R5.mbti ? "Type saved: " + R5.mbti : "Type removed"); try { if (TAB === "profile") renderProfile(); } catch(er){} }
+window.LowiMbti = { get: () => R5.mbti || "", set: setMbti, types: () => Object.keys(MBTI).map(k => [k, MBTI[k]]) };
 function mbtiSheet(){
   swapSheet('<button class="xbtn" data-act="close-sheet" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + ICO.x + '</button><div class="sheetbody"><div class="h2" style="margin:4px 40px 4px 0">Your personality type</div><div class="small muted">Shown on your profile so people who tick like you can find you. Optional.</div>' +
     '<div class="r5-mbgrid">' + Object.keys(MBTI).map(k => '<button class="r5-mbc' + (R5.mbti === k ? " on" : "") + '" data-r5="mbti" data-v="' + k + '"><b>' + k + '</b><small>' + MBTI[k] + '</small></button>').join("") + '</div>' +
@@ -11339,8 +11341,9 @@ document.addEventListener("click", e => {
     case "sign": openGroup("sign", b.dataset.v, true); break;
     case "type": openGroup("type", b.dataset.v, true); break;
     case "pback": pBack(); break;
-    case "mbti-pick": mbtiSheet(); break;
-    case "mbti": R5.mbti = b.dataset.v || ""; r5save(); closeSheet(); r5toast(R5.mbti ? "Type saved: " + R5.mbti : "Type removed"); try { if (TAB === "profile") renderProfile(); } catch(er){} break;
+    /* 24 Dec 2026 (one profile editor): every "Add your personality type" opens the one small screen (page-guide.js "mbti"); the old sheet only while that file is missing */
+    case "mbti-pick": if (!(window.LowiPageGuide && LowiPageGuide.open && LowiPageGuide.open({view:"mbti"}))) mbtiSheet(); break;
+    case "mbti": setMbti(b.dataset.v); closeSheet(); break;
     case "ask": { const who = b.dataset.who; closeSheet(); dkClose(); try { goTab("foryou"); } catch(er){} setTimeout(() => { if (window.cmComment) cmComment(who); }, 120); break; }
   }
 });
@@ -12529,7 +12532,6 @@ html[data-ui=light] .r2-logo span{color:#a8792e}
 .r2-edit{display:flex;flex-direction:column;gap:14px;padding-top:8px}
 .r2-edit h2{font-size:22px;font-weight:750;margin:4px 0 0}
 .r2-p{color:var(--r2-mut);font-size:15px;line-height:1.45;margin:0}
-.r2-esign{font-size:14px;color:var(--r2-mut);padding-left:4px;margin-top:-6px}
 
 /* onboarding */
 .r2-ob{min-height:100%;display:flex;flex-direction:column}
@@ -12783,7 +12785,8 @@ R2.adopt = function(el, o){
   if (!el || ovStack.some(x => x.ov === el)) return el;
   /* 9 Dec 2026 (LS-NO-POPUPS-2): a module overlay drawn as a page (sheet-page.css) has its own Back; it steps back one page */
   const page = !!o.page && R2.pageMode !== false;
-  const item = {ov: el, foreign: true, full: !!o.full, page, panel: o.panel, noBack: !!o.noBack, closeFn: o.close || foreignClose};
+  /* 24 Dec 2026: o.back = closing this sheet goes one step back instead of closing every page under it (the weigh-in sheet opened from the profile) */
+  const item = {ov: el, foreign: true, full: !!o.full, page, panel: o.panel, noBack: !!o.noBack, backing: !!o.back, closeFn: o.close || foreignClose};
   ovStack.push(item); ovPark(item); ovBackBtn(item);
   try { item.mo = new MutationObserver(foreignSoon); item.mo.observe(el, {attributes: true, attributeFilter: ["class", "hidden"]}); } catch(e){}
   return el;
@@ -13052,7 +13055,7 @@ function ownAdd(inp){
   const say = t => { if (msg && msg.classList.contains("r2-ownmsg")) msg.textContent = t || ""; };
   const txt = OE.clean(inp.value); if (!txt || !box) { try { inp.focus(); } catch(e){} return false; }
   /* typed one of the listed options: pick that chip instead of adding a copy */
-  const same = Array.prototype.find.call(box.querySelectorAll("[data-r2tag],[data-r2etag]"), b => b.textContent.trim().toLowerCase() === txt.toLowerCase());
+  const same = Array.prototype.find.call(box.querySelectorAll("[data-r2tag]"), b => b.textContent.trim().toLowerCase() === txt.toLowerCase());
   if (same) { if (!same.classList.contains("on")) same.click(); inp.value = ""; say(""); return true; }
   const r = OE.add(Array.prototype.map.call(box.querySelectorAll("[data-r2own-rm]"), b => b.getAttribute("data-own")), txt);
   if (r.why === "dup") { inp.value = ""; say(""); return true; }
@@ -13070,7 +13073,7 @@ function condBlock(attr, noneAttr, sel, none, gender, note, noteId){
     '<div class="r2-chips r2-conds">' + condsFor(gender, sel).map(c => '<button type="button" class="r2-chip' + (sel.includes(c[0]) ? " on" : "") + '" aria-pressed="' + sel.includes(c[0]) + '" ' + attr + '="' + esc(c[0]) + '">' + esc(c[1]) + '</button>').join("") +
     ownChips("conds", own) +
     '<button type="button" class="r2-chip r2-none' + (noneOn ? " on" : "") + '" aria-pressed="' + noneOn + '" ' + noneAttr + '="1">None of these</button></div>' +
-    ownRow("conds", noteId === "r2obCondNote" ? "r2obOwnC" : "r2eOwnC") +
+    ownRow("conds", "r2obOwnC") +
     (noteId ? condHintHTML() : "");
 }
 /* Oct 23: the four gender choices Emmanuel approved. "n" (non-binary) and "x" (prefer not to say) never count as woman or man */
@@ -13261,7 +13264,7 @@ function heroHTML(){
   return '<div class="r2-hero">' +
     '<button class="r2-bigav sm" data-r2p="photo" aria-label="Change profile photo">' + av + '<b>' + R2.ico.cam + '</b></button>' +
     '<div class="r2-hn">' + esc(u.name || "Add your name") + '</div>' +
-    '<div class="r2-hm">' + (z ? '<button class="r2-signpill" data-r2p="edit"><b>' + z.g + '</b>' + esc(z.n) + '</button>' : '<button class="r2-signpill add" data-r2p="edit"><b>✦</b>Add birthday for your star sign</button>') + '</div>' +
+    '<div class="r2-hm">' + (z ? '<button class="r2-signpill" data-r2p="edit" data-view="bday"><b>' + z.g + '</b>' + esc(z.n) + '</button>' : '<button class="r2-signpill add" data-r2p="edit" data-view="bday"><b>✦</b>Add birthday for your star sign</button>') + '</div>' +
     '<div class="r2-hs">' + (em ? esc(em) : "Not saved to an account yet") + '</div>' +
     '<button class="r2-btn ghost" data-r2p="edit">Edit profile</button></div>';
 }
@@ -13276,24 +13279,11 @@ R2.accountHTML = function(){
     '<div class="r2-acts2"><button class="r2-btn pri" data-r2p="create">Create account</button><button class="r2-btn ghost" data-r2p="signin">Sign in</button></div>' +
     '<button class="r2-link small danger" data-r2p="fresh">Start fresh as a new user</button></div>';
 };
-function editHTML(){
-  const s = R2.S(), u = s.user || {}, z = signOf(u.bday);
-  let mb = ""; try { mb = (LowiFood.meP() || {}).t || ""; } catch(e){}
-  return '<div class="r2-edit"><h2>Edit profile</h2>' +
-    '<button class="r2-bigav sm" data-r2p="photo" aria-label="Change photo">' + (u.avatar ? '<img src="' + u.avatar + '" alt="">' : '<span>' + esc((u.name || "?").charAt(0).toUpperCase()) + '</span>') + '<b>' + R2.ico.cam + '</b></button>' +
-    (u.avatar ? '<button class="r2-link small" data-r2p="rmphoto">Remove photo</button>' : "") +
-    '<label class="r2-fl"><span>Name</span><input id="r2eName" maxlength="40" value="' + esc(u.name || "") + '" placeholder="Your first name"></label>' +
-    '<label class="r2-fl date"><span>Birthday</span><input id="r2eB" type="date" required max="' + todayISO() + '" min="1920-01-01" value="' + esc(u.bday || "") + '"></label>' +
-    '<div class="r2-esign" id="r2eSign">' + (z ? z.g + " " + esc(z.n) : "Add your birthday to see your star sign") + '</div>' +
-    (() => { const sel = (u.tags || []).slice(); if (u.gender !== "m" && s.health && s.health.pcos && !sel.includes("PCOS")) sel.push("PCOS");
-      const own = window.LowiOwnEntries ? LowiOwnEntries.read(s.health) : { goals: [], conds: [] };
-      return '<div class="r2-fl"><span>Goals</span><div class="r2-chips r2-goals">' + goalList().map(t => '<button type="button" class="r2-chip' + (sel.includes(t[0]) ? " on" : "") + '" aria-pressed="' + sel.includes(t[0]) + '" data-r2etag="' + esc(t[0]) + '">' + esc(t[1]) + '</button>').join("") + ownChips("goals", own.goals) + '</div>' + ownRow("goals", "r2eOwnG") + '</div>' +
-        '<div class="r2-fl r2-econd">' + condBlock("data-r2etag", "data-r2enone", sel, !!u.noCond, u.gender || "", (s.health && s.health.condNote) || "", "r2eCondNote") + '</div>'; })() +
-    '<button class="r2-row tap" data-r2p="mbti"><span class="r2-ri">🧩</span><div><b>Personality type</b><small>' + (mb ? esc(mb) : "Not set") + '</small></div>' + R2.ico.chev + '</button>' +
-    /* 24 Dec 2026: the way into "My page" (links, codes, contact, Impressum; page-kit.js draws the row in the person's language) */
-    (window.LowiPageKit && LowiPageKit.rowHTML ? LowiPageKit.rowHTML() : "") +
-    '<button class="r2-btn pri big" data-r2p="saveedit">Save</button></div>';
-}
+/* 24 Dec 2026 (Emmanuel, on three screenshots of his profile: "This whole thing is still messy. Most people won't even scroll down.
+   We need to unify everything."): the long Edit profile form that was built here (name, birthday, goals, look-out-for, personality
+   type, "My page", the weight switch and one Save at the bottom) is gone. "Edit profile" is ONE short list (page-guide.js "list");
+   each row opens one small screen that saves itself. What those screens read and write is here, unchanged: R2.profileEdit below
+   (DECISIONS.md "one profile editor, a link is never shown twice"). */
 /* A password can never be shown again: Supabase keeps only a one-way hash of it, and the app never stores it.
    "Forgot your password?" says so and lets a signed-in user set a new one (no old password, no email needed). */
 function pwHTML(forgot){
@@ -13346,22 +13336,53 @@ async function changePw(form){
   try { const sb = await client(); const r = await sb.auth.updateUser({ password: pw }); if (r.error) throw r.error; R2.close(); R2.toast("Password changed"); }
   catch(e){ busy(form, false); showErr(form, errMsg(e)); }
 }
-function saveEdit(){
-  const s = R2.S(); s.user = s.user || {};
-  const n = $("#r2eName").value.trim(); if (n) s.user.name = n.slice(0, 40);
-  /* 25 Nov 2026: the birthday is required, Edit profile cannot clear it */
-  { const nb = $("#r2eB").value || ""; if (!bdayOk(nb)) { R2.toast(bdayTx(nb ? "chk" : "need")); try { $("#r2eB").focus(); } catch(e){} return; } s.user.bday = nb; }
-  s.user.tags = $$("[data-r2etag].on").map(b => b.getAttribute("data-r2etag"));
-  ownFlush(["r2eOwnG", "r2eOwnC"]); const og = ownRead("r2eOwnG"), oc = ownRead("r2eOwnC");   /* Oct 25: own entries */
-  const nn = $("[data-r2enone]"); s.user.noCond = !!(nn && nn.classList.contains("on")) && !s.user.tags.some(isCond) && !(oc && oc.length);
-  s.health = s.health || {}; s.health.pcos = s.user.gender !== "m" && s.user.tags.includes("PCOS");
-  { const OE = window.LowiOwnEntries; if (OE && og && oc) { const left = cleanCondNote(OE.fold(s.health).left); OE.write(s.health, { goals: og, conds: oc }); if (left) s.health.condNote = left; else delete s.health.condNote; } }   /* Oct 25: the old note now lives in the chips; only what did not fit stays */
+/* What the old Save did, split per small screen. Every save ends with the same tail the form's one Save had, once: store, glass
+   tint, theme (the star sign's colour), profile push, backup, header, my Feed. No key changed: S.user.name / bday / tags / noCond,
+   S.health.pcos / own / condNote (S.health stays on this phone). */
+function editDone(){
   R2.save();
   try { window.LowiGlass && LowiGlass.apply(); } catch(e){}
   R2.applyTheme();
   const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); }
-  R2.close(); R2.refreshMe(); try { window.TRIBE && TRIBE.refreshMine && TRIBE.refreshMine(); } catch(e){} R2.toast("Profile saved");
+  R2.refreshMe(); try { window.TRIBE && TRIBE.refreshMine && TRIBE.refreshMine(); } catch(e){}
 }
+/* the chips the form showed as on: the saved tags, plus PCOS when it is only kept in S.health (as the form did) */
+function editSel(s){ const u = s.user || {}, sel = (u.tags || []).slice(); if (u.gender !== "m" && s.health && s.health.pcos && !sel.includes("PCOS")) sel.push("PCOS"); return sel; }
+function editOwn(s, og, oc){ const OE = window.LowiOwnEntries; if (!OE) return; s.health = s.health || {}; const f = OE.fold(s.health), left = cleanCondNote(f.left); OE.write(s.health, { goals: og || f.goals, conds: oc || f.conds }); if (left) s.health.condNote = left; else delete s.health.condNote; }
+R2.profileEdit = {
+  get(){
+    const s = R2.S(), u = s.user || {}, sel = editSel(s), OE = window.LowiOwnEntries, own = OE ? OE.read(s.health) : { goals: [], conds: [] };
+    let mb = ""; try { mb = (window.LowiMbti && LowiMbti.get()) || (LowiFood.meP() || {}).t || ""; } catch(e){}
+    const hw = !!(s.health && s.health.weight);
+    return { name: u.name || "", avatar: u.avatar || "", bday: u.bday || "", today: todayISO(), sign: signOf(u.bday),
+      goals: goalList(), goalsOn: sel.filter(t => !isCond(t)), ownGoals: own.goals,
+      conds: condsFor(u.gender || "", sel), condsOn: sel.filter(isCond), ownConds: own.conds, none: !!(u.noCond && !sel.some(isCond) && !own.conds.length),
+      mbti: mb, types: window.LowiMbti ? LowiMbti.types() : [], hasWeight: hw, showWeight: !!(u.showWeight && hw) };
+  },
+  signOf, bdayOk,
+  saveName(v){ const s = R2.S(); s.user = s.user || {}; const n = String(v == null ? "" : v).trim(); if (!n) return false; s.user.name = n.slice(0, 40); editDone(); return true; },
+  /* 25 Nov 2026: the birthday is required, it cannot be cleared */
+  saveBday(v){ const s = R2.S(); s.user = s.user || {}; const nb = String(v || ""); if (!bdayOk(nb)) return false; s.user.bday = nb; editDone(); return true; },
+  saveGoals(tags, own){
+    const s = R2.S(); s.user = s.user || {}; const sel = editSel(s), ok = goalList().map(t => t[0]);
+    s.user.tags = (tags || []).filter(t => ok.includes(t)).concat(sel.filter(isCond));
+    s.health = s.health || {}; s.health.pcos = s.user.gender !== "m" && s.user.tags.includes("PCOS");
+    editOwn(s, own || [], null); editDone(); return true;
+  },
+  saveHealth(tags, own, none){
+    const s = R2.S(); s.user = s.user || {}; const sel = editSel(s), ok = condsFor(s.user.gender || "", sel).map(c => c[0]), oc = own || [];
+    s.user.tags = sel.filter(t => !isCond(t)).concat((tags || []).filter(t => ok.includes(t)));
+    s.user.noCond = !!none && !s.user.tags.some(isCond) && !oc.length;
+    s.health = s.health || {}; s.health.pcos = s.user.gender !== "m" && s.user.tags.includes("PCOS");
+    editOwn(s, null, oc); editDone(); return true;
+  },
+  photo(done){ pickPhoto(url => { setPhoto(url); try { done && done(); } catch(e){} }); },
+  dropPhoto(){ const s = R2.S(); delete s.user.avatar; delete s.user.avatarUrl; R2.save(); const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); } R2.refreshMe(); },
+  setMbti(v){ if (window.LowiMbti) LowiMbti.set(v); },
+  toggleWeight(){ try { window.LowiR3 && LowiR3.toggleWeight && LowiR3.toggleWeight(); } catch(e){} }
+};
+/* Edit profile: the one list, or one of its small screens ("me", "bday", "goals", "health", "mbti", "weight") */
+R2.editProfile = function(view){ try { return !!(window.LowiPageGuide && LowiPageGuide.open && LowiPageGuide.open(view ? {view} : undefined)); } catch(e){ console.error(e); return false; } };
 
 /* hook the profile tab */
 function decorateProfile(){
@@ -13444,15 +13465,11 @@ document.addEventListener("click", e => {
     if (i < 0 && isCond(t)) { ob.noCond = false; pz($("#r2ob [data-r2none]"), false); } return; }
   const tn = e.target.closest("[data-r2none]");
   if (tn && ob) { ob.noCond = !tn.classList.contains("on"); if (ob.noCond) { ob.tags = ob.tags.filter(t => !isCond(t)); $$("#r2ob .r2-conds [data-r2tag]").forEach(b => pz(b, false)); $$("#r2ob .r2-conds [data-r2own-rm]").forEach(b => b.remove()); ob.ownConds = []; } pz(tn, ob.noCond); return; }
-  const et = e.target.closest("[data-r2etag]"); if (et) { const on = !et.classList.contains("on"); pz(et, on); if (on && isCond(et.getAttribute("data-r2etag"))) pz($("[data-r2enone]"), false); return; }
-  const en = e.target.closest("[data-r2enone]"); if (en) { const on = !en.classList.contains("on"); pz(en, on); if (on) { $$(".r2-econd [data-r2etag]").forEach(b => pz(b, false)); $$(".r2-econd [data-r2own-rm]").forEach(b => b.remove()); } return; }
   const p = e.target.closest("[data-r2p]");
   if (p) { const v = p.getAttribute("data-r2p");
-    if (v === "photo") return pickPhoto(url => { setPhoto(url); const ov = R2.top(); if (ov && ov.querySelector(".r2-edit")) { R2.close(ov); R2.sheet(editHTML()); } });
-    if (v === "rmphoto") { const s = R2.S(); delete s.user.avatar; delete s.user.avatarUrl; R2.save(); const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); } R2.close(); R2.refreshMe(); R2.sheet(editHTML()); return; }
-    if (v === "edit") { R2.sheet(editHTML()); const b = $("#r2eB"); if (b) b.addEventListener("input", () => { const z = signOf(b.value); $("#r2eSign").innerHTML = z ? '<span class="pop">' + z.g + "</span> " + esc(z.n) : "Add your birthday to see your star sign"; }); return; }
-    if (v === "saveedit") return saveEdit();
-    if (v === "mbti") { R2.close(); setTimeout(() => { const t = document.createElement("button"); t.setAttribute("data-r5", "mbti-pick"); t.style.display = "none"; document.body.appendChild(t); t.click(); t.remove(); }, 200); return; }
+    if (v === "photo") return pickPhoto(url => { setPhoto(url); });
+    /* 24 Dec 2026: every "Edit profile" opens the one list (or, with data-view, one of its small screens) */
+    if (v === "edit") { R2.editProfile(p.getAttribute("data-view") || ""); return; }
     if (v === "password") return void R2.sheet(pwHTML(false));
     if (v === "pwforgot") return void R2.sheet(pwHTML(true));
     if (v === "signout") return void R2.sheet(confirmHTML("signout"));
@@ -14947,7 +14964,6 @@ html[data-ui=light] .r3a-pl{background:radial-gradient(120% 80% at 50% 0%,#fff6e
 .r2-pcos small{opacity:.7}
 .r2-condq span{font-weight:500;opacity:.8}
 .r2-obhint{font-size:12.5px;opacity:.6;margin:-4px 0 8px}
-.r2-econd .r2-obsub{margin-top:2px}
 /* Oct 25: type-your-own row under "I want" and "Anything we should look out for?" */
 .r2-ownadd{display:flex;gap:8px;align-items:center;margin-top:10px}
 .r2-ownadd input{flex:1;min-width:0;height:46px;font-size:16px;border-radius:16px;padding-left:14px;box-sizing:border-box}
@@ -18612,8 +18628,6 @@ html[data-ui=light] .lb3{background:#d1d1d6}
 .r3-set{display:flex;align-items:center;gap:12px;padding:12px 0}
 .r3-set>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.r3-set b{font-size:15px}.r3-set small{font-size:12.5px;color:var(--r2-mut)}
 .r3-set .toggle{border:0;cursor:pointer}
-.r3-ewt{border-top:1px solid var(--r2-line);margin:6px 0 12px}
-.r3-bnote{font-size:12px;color:var(--r2-mut);margin:-4px 2px 10px}
 .r3-boardrow{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--r2-line);background:none;color:var(--r2-ink);font:inherit;text-align:left;padding:12px 0;cursor:pointer}
 .r3-boardrow>div{flex:1;display:flex;flex-direction:column;gap:2px}.r3-boardrow b{font-size:15px}.r3-boardrow small{font-size:12.5px;color:var(--r2-mut)}
 .r3-boardrow>svg{width:16px;height:16px;opacity:.5}
@@ -18945,7 +18959,7 @@ function mpParts(p, o){
     (p.bday && d != null ? '<div class="r3-g2"><div class="r3-tile"><small>Birthday</small><b>' + esc(bdayLong(p.bday)) + '</b></div><div class="r3-tile"><small>Next birthday</small><b>' + (d === 0 ? "Today 🎉" : d === 1 ? "Tomorrow" : "in " + d + " days") + '</b></div></div>' : "") +
     (a ? '<div class="r3-about"><div class="r3-abh"><span class="r3-abg">' + gl(p.s) + '</span><div><small>About</small><b>' + esc(p.s) + '</b><span>' + a[0] + ' sign · ' + a[1] + '</span></div></div><p>' + esc(a[2]) + '</p>' +
       '<button class="r3-same" data-r3="same" data-sign="' + esc(p.s) + '"><div><b>Same sign in the community</b><small>' + same + (same === 1 ? " member" : " members") + ' · ' + esc(p.s) + '</small></div><span>See everyone ' + R2.ico.chev + '</span></button></div>' :
-      (p.me ? '<button class="r3-todo-r solo" data-r3="edit"><span class="r3-ti">🎂</span><div><b>Add your birthday</b><small>Shows your sign, age and colour here</small></div><span class="r3-go">Add</span></button>' : ""))
+      (p.me ? '<button class="r3-todo-r solo" data-r3="edit" data-view="bday"><span class="r3-ti">🎂</span><div><b>Add your birthday</b><small>Shows your sign, age and colour here</small></div><span class="r3-go">Add</span></button>' : ""))
   };
 }
 function memberHTML(p, o){
@@ -18989,16 +19003,10 @@ function backToFeed(){ let left = false, n = 0; const t = setInterval(() => { n+
    acts (Edit profile, Share profile) and more (level, weight journey, birthday, sign, the option buttons), which go under the grid. */
 R3.feedParts = function(){ let m = null; try { m = me(); } catch(e){} if (!m) return null; const q = mpParts(m, {feed:true});
   return { open: q.open, pic: bubble(m, 86), name: q.name, info: q.info, acts: q.acts, more: q.rest + foptsHTML() }; };
-/* 20 Dec 2026: the same rows (level, weight journey, birthday, sign, the option buttons) for the More page of your own page
-   (profile-page.js openOwnMore): drawn into el under the given heading, with the same handlers as before */
-R3.feedMoreMount = function(el, title){ const q = R3.feedParts(); if (!q || !el) return false;
-  el.innerHTML = q.open + '<h3 class="pp-abh" data-noi18n>' + esc(title || "") + '</h3>' + q.more + '</div>';
-  const wj = el.querySelector("[data-r3wj]"); if (wj) { try { if (!(window.LowiWeightJourney && LowiWeightJourney.peek && LowiWeightJourney.peek(wj))) wj.remove(); } catch(e){ wj.remove(); } }
-  return true; };
 R3.feedTop = function(){ let m = null; try { m = me(); } catch(e){} return m ? memberHTML(m, {feed:true}) + foptsHTML() : ""; };
 /* Edit profile opens right over the screen you are on (Feed), so Save, X or a swipe down lands back there, never on the hidden Profile page */
-function editHere(){ const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; document.body.appendChild(x); x.click(); x.remove(); }
-R3.editHere = editHere;
+function editHere(view){ R2.editProfile(typeof view === "string" ? view : ""); }
+R3.editHere = editHere; R3.toggleWeight = toggleWeight;
 window.addEventListener("lowi:body-weighin", () => setTimeout(() => { try { window.TRIBE && TRIBE.refreshMine && TRIBE.refreshMine(); } catch(e){} }, 60));
 R3.open = q => openMember(find(q));
 function sameHTML(s){
@@ -19102,16 +19110,6 @@ function hookCommunity(){
 function topBtn(){ const h = $("#tab-foryou .ls-phd .h1"); if (!h || h.querySelector(".r3-topbtn")) return;
   h.classList.add("r3-h1"); h.insertAdjacentHTML("beforeend", '<button class="r3-topbtn" data-r3="board" aria-label="Leaderboard"><span>🏆</span>Top</button>'); }
 
-/* ---------- edit-profile sheet: show-my-weight switch next to the personality type ---------- */
-function decorateEdit(root){
-  const save = root.querySelector('[data-r2p="saveedit"]'); if (!save || root.querySelector(".r3-ewt")) return;
-  const S_ = R2.S(), u = S_.user || {}, hw = !!(S_.health && S_.health.weight);
-  const d = document.createElement("div"); d.className = "r3-set r3-ewt";
-  d.innerHTML = '<div><b>Show my weight in Community</b><small>' + (hw ? "Optional · off by default" : "Add your weight in Profile first") + '</small></div><button class="toggle' + (u.showWeight && hw ? " on" : "") + '" data-r3="showweight" role="switch" aria-label="' + (window.LowiLang ? LowiLang.t("Show my weight") : "Show my weight") + '"></button>';
-  save.parentNode.insertBefore(d, save);
-  const n = root.querySelector("#r2eB"); if (n && !root.querySelector(".r3-bnote")) n.closest("label").insertAdjacentHTML("afterend", '<div class="r3-bnote">Your birthday shows on your profile with your age and sign.</div>');
-}
-
 /* ---------- clicks ---------- */
 function onClick(e){
   const t = e.target;
@@ -19129,12 +19127,12 @@ function onClick(e){
   if (v === "share") { share(b.getAttribute("data-uid"), b.getAttribute("data-who")); return; }
   /* Nov 8 2026 (Emmanuel: "so many pages don't have a back button. You just click on X and then ... you have to start again"): on
      Profile, Edit opens on top of this card, so its bottom button goes back to the card; elsewhere it still goes to Profile first */
-  if (v === "edit") { if (typeof TAB !== "undefined" && TAB === "profile") { openEdit(); return; } if (b.closest(".rm-feed")) { editHere(); return; } R2.closeAll(); setTimeout(openEdit, 250); return; }
+  /* 24 Dec 2026: Edit profile is one list, opened right over the screen you are on; Back lands where you were */
+  if (v === "edit") { editHere(b.getAttribute("data-view") || ""); return; }
   if (v === "dm") { const n = b.getAttribute("data-who"); R2.closeAll(); setTimeout(() => dm(n), 250); return; }
   if (v === "post") { const id = b.getAttribute("data-id"); R2.closeAll(); setTimeout(() => openPost(id), 250); return; }
 }
-function openEdit(){ try { if (typeof TAB !== "undefined" && TAB !== "profile") goTab("profile"); } catch(e){}
-  setTimeout(() => { const x = document.createElement("button"); x.setAttribute("data-r2p", "edit"); x.style.display = "none"; (document.getElementById("tab-profile") || document.body).appendChild(x); x.click(); x.remove(); }, 60); }
+function openEdit(){ editHere(); }
 function dm(name){ try { goTab("foryou"); } catch(e){}
   setTimeout(() => { try { if (typeof cmSeg === "function") cmSeg("chat"); } catch(e){}
     setTimeout(() => { const i = document.querySelector("#cmInput"); if (i) { i.value = "@" + String(name).split(" ")[0] + " "; i.focus(); try { i.dispatchEvent(new Event("input", {bubbles:true})); } catch(e){} } }, 350); }, 120); }
@@ -19163,7 +19161,7 @@ R3.boot = function(){
   document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[data-r3="sign"],.r3m-av')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener("change", e => { if (e.target && e.target.id === "r3Bday") { bdPend = e.target.value; clearTimeout(bdT); bdT = setTimeout(() => { if (document.activeElement !== e.target) commitBday(); }, 500); } }, true);
   document.addEventListener("blur", e => { if (e.target && e.target.id === "r3Bday" && bdPend) commitBday(); }, true);
-  new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1 && n.classList.contains("r2-ov")) decorateEdit(n); })); }).observe(document.body, {childList:true});
+
   document.addEventListener("visibilitychange", () => { document.documentElement.classList.toggle("r3-paused", document.hidden); if (!document.hidden) pushSoon(); });
   try { if (typeof TAB !== "undefined" && TAB === "profile") RENDER.profile(); } catch(e){}
   try { if (typeof TAB !== "undefined" && TAB === "foryou") topBtn(); } catch(e){}
@@ -24390,4 +24388,3 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 </body>
 <script src="cook-tab-order.js?v=20261028-kochen2"></script><!-- Oct 26 (MAYA-HANDOFF 0.29): Cook tab order, kept apart from the stamped script list so parallel releases do not clash -->
 </html>
-

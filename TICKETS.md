@@ -416,3 +416,11 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **2. Pictures from the other page:** not taken over today (nothing is hot-linked). Bringing them into our own storage needs the upload path of ticket 4 above.
 - **3. A physical phone:** the keyboard was only imitated by shrinking the viewport; check iOS Safari and an Android phone once.
 - **4. Other services** (Stan, Komi, a plain website): the same function with one more allowed host each, each its own decision.
+
+### Weight on other people's profiles and on the visitor page (24 Dec 2026)
+- **Status:** open, needs the owner's decision and a server change. Nothing was added to any server answer.
+- **Today:** my own profile shows "Start" and "Now" from this phone. Another member's page shows "Now" only when their community profile already carries the weight (`w`), which the app sends only while their "Show my weight in Community" switch is on. The visitor page (`u/`, `public_page`) never shows a weight.
+- **1. Start weight for other members:** only the current weight is sent today. Showing "Start" needs one more field next to `w`, sent under the same switch (decide first whether the switch's sentence then has to say "start and current weight").
+- **2. The visitor page:** `public_page` would have to return the weight for members whose switch is on. That makes it public to anyone with the link, which is more than "in Community": it needs its own switch or a changed sentence, and SQL.
+- **3. Check on the project:** whether the member list a person page reads (`people()`) carries `w` for every member; where it does not, the number simply does not show.
+- **Also left as it is:** the Following page still says how many people follow my meals (next to its two switches); the small text in the meal tiles (12 px name, 12.5 px percent) and the Feed's five-tab bar on a 320 px phone (10.5 px) were not part of this change.

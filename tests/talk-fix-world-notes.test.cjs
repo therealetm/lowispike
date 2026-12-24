@@ -37,7 +37,10 @@ test('birthday is mandatory: a finished account without one gets a sheet that ca
   assert.match(h, /function needBday\(s\)\{ return !!s && !!s\.setupDone && !bdayOk\(s\.user && s\.user\.bday\); \}/);
   assert.match(h, /\{ full: true, noClose: true, cls: "r2-obov" \}\);\n  const go = document\.getElementById\("r2bdayGo"\)/);
   assert.match(h, /if \(needBday\(s2\) && !setupPending\(s2\) && !document\.getElementById\("r2ob"\)\) R2\.askBday\(\);/);
-  assert.match(h, /const nb = \$\("#r2eB"\)\.value \|\| ""; if \(!bdayOk\(nb\)\)/);
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): the birthday has its own small
+     screen; it still cannot be saved empty or wrong */
+  assert.match(h, /saveBday\(v\)\{ const s = R2\.S\(\); s\.user = s\.user \|\| \{\}; const nb = String\(v \|\| ""\); if \(!bdayOk\(nb\)\) return false;/);
+  assert.match(R('page-guide.js'), /if \(!pe\.bdayOk\(nb\)\) return failAt\('bday', nb \? 'e_bdayChk' : 'e_bdayNeed'\);/);
   for (const l of ['en', 'de', 'es']) assert.match(h, new RegExp(l + ': \\{ h: "'));
 });
 test('world notes: the card sends into their world (not the chat), private to the two, shown as a Home visit, Reply writes back', () => {

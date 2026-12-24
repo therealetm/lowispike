@@ -3,7 +3,7 @@
    header's weight / age / type and the first tile open it. Rows grouped Body, About you, Goals, Health, Account; each row
    shows the current value and opens the editor that already owns that data (nothing moved out of storage, nothing deleted):
    Weight -> Weight journey with Add weight open and today's value filled in; Height and BMI -> Weight & BMI; name, photo,
-   birthday, goals, look-out-for -> Edit profile (scrolled to the field); type -> the MBTI picker; gender, PCOS, blood
+   birthday, goals, look-out-for, type -> their one small screen of Edit profile (page-guide.js, since 24 Dec 2026); gender, PCOS, blood
    pressure log -> the About you panel; private health -> the Health panel; email and password -> the Account panel.
    A panel opened from here comes back here on Back. Full screen, one fixed header with a single Back button.
    API: window.LowiYourDetails = { open(), close(), isOpen(), rows(), go(id) } */
@@ -148,7 +148,9 @@
     }
     /* click a hidden control so the owner's own handler runs (same trick index.html uses for the MBTI picker) */
     function fake(attr, v) { const b = D.createElement('button'); b.type = 'button'; b.setAttribute(attr, v); b.style.display = 'none'; D.body.appendChild(b); b.click(); b.remove(); }
-    function editAt(sel) { fake('data-r2p', 'edit'); if (!sel) return; setTimeout(() => { const el = D.querySelector('.r2-ov .r2-edit ' + sel) || D.querySelector(sel); try { if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { } }, 380); }
+    /* 24 Dec 2026 (one profile editor): each of these rows opens its ONE small screen (page-guide.js); the long Edit profile form
+       they used to scroll into is gone. Back and Save come back here. */
+    function screen(view) { try { if (W.LowiR2 && LowiR2.editProfile) return LowiR2.editProfile(view); } catch (e) { } return false; }
     function panel(k) {
         close(); reopen = k;
         try { if (W.LowiHost && LowiHost.tab && LowiHost.tab() !== 'profile' && typeof W.goTab === 'function') goTab('profile'); } catch (e) { }
@@ -159,12 +161,11 @@
             case 'weight': if (W.LowiWeightJourney) LowiWeightJourney.open({ add: true }); else if (W.LowiBodyStats) LowiBodyStats.open(); return;
             case 'journey': if (W.LowiWeightJourney) LowiWeightJourney.open(); return;
             case 'height': case 'bmi': if (W.LowiBodyStats) LowiBodyStats.open(); return;
-            case 'photo': fake('data-r2p', 'photo'); return;
-            case 'name': editAt('#r2eName'); return;
-            case 'bday': editAt('#r2eB'); return;
-            case 'goals': editAt('.r2-goals'); return;
-            case 'conds': editAt('.r2-econd'); return;
-            case 'mbti': fake('data-r5', 'mbti-pick'); return; /* not data-r5=mbti: without data-v that one clears the type */
+            case 'photo': case 'name': screen('me'); return;
+            case 'bday': screen('bday'); return;
+            case 'goals': screen('goals'); return;
+            case 'conds': screen('health'); return;
+            case 'mbti': if (!screen('mbti')) fake('data-r5', 'mbti-pick'); return; /* not data-r5=mbti: without data-v that one clears the type */
             case 'gender': gOpen = !gOpen; sig = ''; render(); return;
             case 'bp': fake('data-r3a', 'bpon'); sig = ''; setTimeout(render, 60); return;
             case 'order': panel('about'); return;

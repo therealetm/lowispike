@@ -66,7 +66,13 @@ test('setup and Edit profile show the Add row under both lists; the Oct 23 condi
   const sw = read('sw.js');
   assert.equal(sw.split('"own-entries.js"').length - 1, 2, 'in both service worker lists');
   assert(html.includes("ownChips(\"goals\", ob.ownGoals) + '</div>' + ownRow(\"goals\", \"r2obOwnG\")"), 'setup: I want');
-  assert(html.includes("ownChips(\"goals\", own.goals) + '</div>' + ownRow(\"goals\", \"r2eOwnG\")"), 'Edit profile: Goals');
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): Edit profile's Goals is its own
+     small screen (page-guide.js): the same chips, the same Add row, the same rules of own-entries.js */
+  assert(!html.includes('r2eOwnG') && !html.includes('r2eOwnC'), 'the old form\'s Add rows are gone');
+  { const g = read('page-guide.js');
+    assert(g.includes("body: chipsHTML(d.goals, v) + ownRowHTML('goals', v)"), 'Edit profile: Goals');
+    assert(g.includes("body: chipsHTML(d.conds, v, true) + ownRowHTML('conds', v) + '<p class=\"pk-hint pk-private\">' + esc(tr('healthHint')) + '</p>'"), 'Edit profile: Health notes');
+    assert(g.includes('const r = o.add(v.list, txt);') && g.includes("o.tx(kind + 'Ph', l)") && g.includes("o.tx('add', l)"), 'the rules and words of own-entries.js'); }
   const cb = grab(/function condBlock\([\s\S]*?\n\}/, 'condBlock');
   assert(cb.includes('ownRow("conds"'), 'look-out-for list gets the Add row');
   assert(cb.indexOf('ownRow("conds"') > 0 && cb.indexOf('ownRow("conds"') < cb.indexOf('condHintHTML()'), 'Add row sits with the chips, the honest hint under it');
@@ -94,7 +100,10 @@ test('the page handles Add, Enter, remove, and None of these clears own conditio
   assert(html.includes('e.target.closest("[data-r2own-rm]")'), 'remove chip');
   assert(/data-r2own-in[\s\S]{0,200}Enter|Enter[\s\S]{0,200}data-r2own-in/.test(html), 'Enter adds');
   assert(html.includes('$$("#r2ob .r2-conds [data-r2own-rm]").forEach(b => b.remove()); ob.ownConds = [];'), 'None clears own conditions in setup');
-  assert(html.includes('$$(".r2-econd [data-r2own-rm]").forEach(b => b.remove());'), 'None clears own conditions in Edit profile');
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): None of these on the Health notes
+     screen clears the picked conditions and her own ones, as the form did */
+  assert(read('page-guide.js').includes("if (v.none) { v.sel = []; v.list = []; }"), 'None clears own conditions in Edit profile');
+  assert(html.includes('s.user.noCond = !!none && !s.user.tags.some(isCond) && !oc.length;'), 'and it is only stored when nothing is picked');
   const yd = read('your-details.js');
   assert(yd.includes('ownOf(h).goals') && yd.includes('ownOf(h).conds'), 'Your details lists own entries');
 });
@@ -139,7 +148,9 @@ test('saving setup moves the old note into own chips and removes the line; an ov
 
 test('setup and Edit profile read the note through fold; Edit profile keeps only the overflow; Your details shows it once', () => {
   assert(html.includes('o = OE ? OE.fold(s.health) : { goals: [], conds: [], left: ob.condNote }; ob.ownGoals = o.goals; ob.ownConds = o.conds; ob.condNote = o.left;'), 'setup folds the note into the chips');
-  assert(html.includes('const left = cleanCondNote(OE.fold(s.health).left); OE.write(s.health, { goals: og, conds: oc }); if (left) s.health.condNote = left; else delete s.health.condNote;'), 'Edit profile save');
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): the save of the Goals and Health notes
+     screens (index.html LowiR2.profileEdit -> editOwn): the same fold, the same overflow rule */
+  assert(html.includes('const f = OE.fold(s.health), left = cleanCondNote(f.left); OE.write(s.health, { goals: og || f.goals, conds: oc || f.conds }); if (left) s.health.condNote = left; else delete s.health.condNote;'), 'Edit profile save');
   const yd = read('your-details.js');
   assert(yd.includes('W.LowiOwnEntries.fold(h)') && yd.includes('ownOf(h).left'), 'Your details uses the folded list plus only the overflow');
   assert(!yd.includes('if (note) list.push(note)'), 'the note is not listed a second time next to its chips');

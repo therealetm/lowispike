@@ -15,7 +15,9 @@
 /* ---- between the buttons and the food ---- */
 .pk-block { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
 .pk-social { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.pk-soc { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: #fff; background: rgba(190,214,255,.10); border: 1px solid rgba(214,232,255,.22);
+/* 24 Dec 2026 (Emmanuel: "why are we doing circles when the whole time we were doing not circles"): the network symbols are
+   rounded squares, the shape of the picture tile in a link row; they sit under the page's link, above the sign and birthday */
+.pk-soc { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: #fff; background: rgba(190,214,255,.10); border: 1px solid rgba(214,232,255,.22);
     -webkit-tap-highlight-color: transparent; }
 .pk-soc svg { width: 22px; height: 22px; }
 .pk-soc:active { background: rgba(190,214,255,.2); }
@@ -239,7 +241,7 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
     .pk-link { gap: 10px; padding-right: 10px; }
     .pk-ed-ov .pk-edit .pk-q { font-size: 23px; }
     .pk-choice b { font-size: 17px; }
-    .pk-ib { width: 46px; }
+    .pk-ib { width: 48px; }
 }
 @media (min-width: 700px) {
     .pk-ed-ov .pk-edit .pk-q { font-size: 30px; }
@@ -248,3 +250,79 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
     .pk-legal-full.pk-in { animation: none; }
     .pk-sw .pp-sw, .pk-sw .pp-sw::after, .pk-gbar b { transition: none; }
 }
+
+/* ---- 24 Dec 2026: ONE profile editor. The list ("Your profile") and the profile's small screens (page-guide.js) ---- */
+.pk-g[data-view="list"] .pk-gbody { padding-top: 0; }
+.pk-ed-ov .pk-edit .pk-g[data-view="list"] .pk-q { font-size: 24px; }
+.pk-g[data-view="list"] .pk-qs { margin-top: 2px; font-size: 15px; }
+.pk-g[data-view="list"] .pk-gfoot { display: none; }
+.pk-g[data-view="list"] { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+.pk-see { position: absolute; z-index: 7; top: calc(env(safe-area-inset-top, 0px) + 9px); right: max(8px, calc(50% - 268px)); display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px;
+    border: 0; border-radius: 14px; background: none; font: inherit; font-size: 16px; font-weight: 650; color: #5eead4; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pk-see svg { width: 18px; height: 18px; flex: none; }
+.pk-see:active { background: rgba(94,234,212,.14); }
+.pk-see:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+.pk-gl { margin: 10px 4px 5px; font-size: 14px; line-height: 1.2; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ld-ink-2, rgba(235,235,245,.7)); }
+.pk-card { border-radius: 18px; overflow: hidden; background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); }
+.pk-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 5px 10px 5px 14px; border: 0; border-radius: 0; background: none; font: inherit; color: #fff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pk-row + .pk-row, .pk-rowline + .pk-row, .pk-row + .pk-rowline { border-top: 1px solid rgba(214,232,255,.12); }
+.pk-row:active { background: rgba(190,214,255,.16); }
+.pk-edit .pk-row:focus-visible { outline-offset: -3px; }
+.pk-row > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; color: var(--ld-accent, #5eead4); }
+.pk-row > i svg { width: 22px; height: 22px; }
+.pk-row > i img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.pk-rt { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 12px; }
+.pk-rt b { flex: none; max-width: 100%; font-size: 16px; font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-rt small { flex: 1; min-width: 0; font-size: 15px; line-height: 1.25; text-align: right; color: var(--ld-ink-2, rgba(235,235,245,.7)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-row > em { flex: none; display: grid; color: rgba(214,232,255,.5); }
+.pk-row > em svg { width: 16px; height: 16px; }
+.pk-rowline { margin: 0; padding: 13px 14px; font-size: 15px; color: var(--ld-ink-2, rgba(235,235,245,.7)); }
+.pk-cta { margin-top: 10px; padding: 14px; border-radius: 18px; background: rgba(94,234,212,.08); border: 1px solid rgba(94,234,212,.4); }
+.pk-cta p { margin: 0 2px 10px; font-size: 16px; line-height: 1.35; color: #fff; }
+.pk-cta .ld-btn--primary { min-height: 52px; font-size: 17px; }
+/* a narrow phone: the value moves under the name, so neither is cut */
+@media (max-width: 359px) {
+    .pk-row { min-height: 56px; }
+    .pk-rt { flex-direction: column; align-items: stretch; gap: 1px; }
+    .pk-rt b { max-width: 100%; }
+    .pk-rt small { text-align: left; font-size: 14px; }
+}
+/* photo and name */
+.pk-photo { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+.pk-av { flex: none; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; overflow: hidden; background: rgba(94,234,212,.12); border: 2px solid rgba(94,234,212,.6); }
+.pk-av img { width: 100%; height: 100%; object-fit: cover; }
+.pk-av span { font-size: 36px; font-weight: 750; color: #5eead4; }
+.pk-photoacts { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.pk-photoacts .ld-btn { min-height: 48px; padding: 0 18px; font-size: 16px; }
+/* birthday */
+.pk-sign { margin: 10px 2px 0; font-size: 16px; font-weight: 650; color: #5eead4; }
+.pk-edit input[type="date"].ld-field { -webkit-appearance: none; appearance: none; color-scheme: dark; text-align: left; }
+/* goals, health notes */
+.pk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.pk-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; max-width: 100%; padding: 6px 16px; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; color: #fff; text-align: left; cursor: pointer;
+    background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.24); -webkit-tap-highlight-color: transparent; }
+.pk-chip[aria-pressed="true"], .pk-chip.pk-own { color: #5eead4; background: rgba(94,234,212,.16); border-color: rgba(94,234,212,.75); }
+.pk-chip span { min-width: 0; overflow-wrap: anywhere; }
+.pk-chip svg { flex: none; width: 16px; height: 16px; }
+.pk-chip:active { background: rgba(190,214,255,.18); }
+.pk-addrow { display: flex; align-items: flex-end; gap: 8px; }
+.pk-addrow .pk-f { flex: 1; }
+.pk-addrow .pk-addbtn { flex: none; min-height: 54px; padding: 0 16px; font-size: 16px; }
+.pk-addrow .pk-err { position: static; }
+.pk-private { margin-top: 12px; }
+/* personality type */
+.pk-types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+.pk-type { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 58px; padding: 6px 2px; border-radius: 14px; font: inherit; color: #fff; cursor: pointer;
+    background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.24); -webkit-tap-highlight-color: transparent; }
+.pk-type b { font-size: 16px; font-weight: 700; letter-spacing: .02em; }
+.pk-type small { max-width: 100%; font-size: 14px; line-height: 1.15; color: var(--ld-ink-2, rgba(235,235,245,.7)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-type[aria-pressed="true"] { color: #5eead4; background: rgba(94,234,212,.16); border-color: rgba(94,234,212,.75); }
+.pk-type[aria-pressed="true"] small { color: #5eead4; }
+.pk-type:active { background: rgba(190,214,255,.18); }
+.pk-test { color: #5eead4; text-decoration: none; margin-top: 10px; }
+.pk-test svg { width: 16px; height: 16px; }
+@media (max-width: 399px) { .pk-types { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pk-type { flex-direction: row; gap: 8px; min-height: 48px; } }
+@media (max-width: 359px) { .pk-type { flex-direction: column; gap: 1px; min-height: 56px; } }
+/* her own goal or note: the field stays clear of the Save button that floats over the end of the screen */
+.pk-addrow .ld-field { scroll-margin-bottom: 150px; }
+.pk-need { font-size: 16px; color: #fff; }

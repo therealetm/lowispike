@@ -30,7 +30,9 @@ test('Feed: Instagram order (head, buttons, tabs, grid, then the rest) in one fu
   nOrder.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > nOrder[k - 1]), 'new order ' + k));
   assert.ok(!/fy-ighead|fy-igmore|fy-igacts|fp\.more/.test(nu), 'nothing of the old header or the rows under the grid in the new page');
   assert.match(nu, /data-tr="prof-edit"/, 'Edit posts sits beside the count of the open tab');
-  assert.match(html, /R3\.feedMoreMount = function\(el, title\)\{/, 'About you is drawn for the More page');
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): my own More page is gone, and
+     with it the block that drew About you for it */
+  assert.ok(!/feedMoreMount/.test(html), 'About you is no longer drawn for a More page');
   const blk = html.slice(jEnd + 9, html.indexOf('return; }', jEnd + 9));
   const order = ['fy-ighead', 'fy-iginfo', 'fy-igacts', 'tabs + banner', 'fy-pgrid', 'fy-igmore'].map(k => blk.indexOf(k));
   order.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > order[k - 1]), 'order ' + k));

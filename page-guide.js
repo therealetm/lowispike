@@ -42,9 +42,11 @@
     const nLinks = k => ((k.links || []).length + Object.keys(k.social || {}).length);
     /* something is on the page already, so an empty "Paste a link" field means "go on" */
     const some = k => !!(nLinks(k) || (k.contact && k.contact.email) || K.hasLegal(k));
-    /* 24 Dec 2026: "Bring my links over" waits for its server part (supabase/functions/page-import is not deployed yet). While this is
+    /* 24 Dec 2026: "Bring my links over" has its server part (supabase/functions/page-import, deployed 24 Dec 2026). While this is
        false the guide starts at "Add a link" (4 steps), the first question and the home row are not shown; nothing offers what cannot work. */
-    const IMPORT_ON = false;
+    const IMPORT_ON = true;
+    /* Beacons answers a server's request with 403 (checked 24 Dec 2026), so it is not offered: no choice, no "on Beacons instead". */
+    const BEACONS_ON = false;
     const FIRST = () => (IMPORT_ON ? C.FIRST : 'add');
     const srcName = () => C.SRC_NAME[g.ans.src === 'beacons' ? 'beacons' : 'linktree'];
 
@@ -95,14 +97,14 @@
     const legalStart = mode => { const o = g.kit.legal || {}, L = mode === 'form' ? Object.assign({}, o, { mode: 'form', biz: true }) : { mode: 'link', url: o.mode === 'link' ? o.url || '' : '' }; if (o.privacy_url) L.privacy_url = o.privacy_url; if (mode === 'form') { delete L.url; if (!L.email && g.kit.contact && g.kit.contact.email) L.email = g.kit.contact.email; } g.kit.legal = L; };
 
     const VIEW = {
-        have: () => ({ q: tr('haveQ'), s: tr('haveS'), body: '<div class="pk-choices">' + choice('linktree', tr('haveLt'), '', ICX.inbox) + choice('beacons', tr('haveBe'), '', ICX.inbox) + choice('no', tr('haveNo'), '', IC.plus) + '</div>', go: null, skip: false,
+        have: () => ({ q: tr('haveQ'), s: tr('haveS'), body: '<div class="pk-choices">' + choice('linktree', tr('haveLt'), '', ICX.inbox) + (BEACONS_ON ? choice('beacons', tr('haveBe'), '', ICX.inbox) : '') + choice('no', tr('haveNo'), '', IC.plus) + '</div>', go: null, skip: false,
             pick: a => { if (a === 'no') { g.ans.src = ''; advance('no'); } else { g.ans.src = a; advance(a); } } }),
         paste: () => {
             const s = srcName(), be = g.ans.src === 'beacons';
             return { q: tr('pasteQ', { s }), s: g.busy ? tr('readingS', { s }) : '', focus: 'imp',
                 body: field({ v: 'imp', label: tr('pasteL', { s }), val: g.val.imp, ph: tr(be ? 'pasteBeP' : 'pasteLtP'), mode: 'url', max: 200, enter: 'go' }),
                 go: { label: g.busy ? tr('reading') : tr('bring'), fn: bring, busy: g.busy },
-                skip: g.flow ? { label: tr(be ? 'onLt' : 'onBe'), fn: () => { g.ans.src = be ? 'linktree' : 'beacons'; g.err = {}; paint(); } } : { label: tr('skipOwn'), fn: () => advance('skip') } };
+                skip: g.flow ? (BEACONS_ON ? { label: tr(be ? 'onLt' : 'onBe'), fn: () => { g.ans.src = be ? 'linktree' : 'beacons'; g.err = {}; paint(); } } : false) : { label: tr('skipOwn'), fn: () => advance('skip') } };
         },
         found: () => {
             const im = g.imp || { items: [], over: 0, off: {} };

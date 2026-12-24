@@ -723,6 +723,8 @@
             go.disabled = false; say(r && r.why && TX[r.why] ? r.why : '', false); if (!r) toast(tr('notSaved'));
         });
     }
+    /* 24 Dec 2026: the guide "My page" (page-guide.js) switched my page on with page_set: the same state as after my own switch */
+    function setMine(r) { if (!r || !r.ok) return; my = { server: 'yes', handle: r.handle || my.handle, on: !!r.on, ok: true, at: Date.now() }; refreshMine(); }
     function refreshMine() { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p.mine) { s.link = myLink(); paint(s); } paintOwnMore(); }
     async function setOff() {
         let r = null; try { r = await rpc('page_set', { p_on: false, p_handle: null }); } catch (e) { r = null; }
@@ -948,5 +950,5 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine };
 })(typeof window !== 'undefined' ? window : globalThis);

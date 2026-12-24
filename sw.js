@@ -70,6 +70,7 @@ STATIC.push("friends-aquarium-core.js", "friends-aquarium.js"); /* 20 Dec 2026: 
 STATIC.push("lowi-ampel.js", "lowi-ampel.css"); /* 20 Dec 2026: the LOWiSCORE strip */
 STATIC.push("profile-page.js", "profile-page.css"); /* 20 Dec 2026: a person's page, their link-in-bio food feed */
 STATIC.push("page-kit-core.js", "page-kit.js", "page-kit.css"); /* 24 Dec 2026: the creator page: links, social, codes, contact, Impressum */
+STATIC.push("page-import-core.js", "page-guide-core.js", "page-guide.js"); /* 24 Dec 2026: My page is a guide, and links come over from Linktree */
 
 STATIC.push("keyboard-fit.js", "keyboard-fit.css"); /* 20 Dec 2026: every text field fits the phone's keyboard (its place, the Studio frame, the send tap) */
 STATIC.push("friends-aquarium-3d.js"); /* 20 Dec 2026: the visitors swim in the cave as real bodies */

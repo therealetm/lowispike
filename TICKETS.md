@@ -409,3 +409,10 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 - **4. Upload a picture for a link:** needs a storage path and rules of its own (today a link's picture is an icon by its address or one of the creator's meal photos).
 - **5. Later, each its own decision:** e-mail collection (newsletter sign-up on the page), a shop, themes, a media kit.
 - **Also open:** in the own Feed tab the footer (Impressum / Privacy) shows under the Meals grid only; the SQL has been run only on a local throwaway Postgres 16, not on the project.
+
+### My page guide: what is left (24 Dec 2026)
+- **Status:** open. The guide, the home and the function's code are in (`page-guide.js`, `page-guide-core.js`, `page-import-core.js`, `supabase/functions/page-import`).
+- **1. Deploy `page-import`** (add it to `supabase/tx-functions.txt`; no SQL, no new secret) and then bring one real Linktree page and one real Beacons page over by hand: the parser was only run against fixtures. If Beacons draws its links only in the browser, its pages will answer "I could not read that page" and need their own reader.
+- **2. Pictures from the other page:** not taken over today (nothing is hot-linked). Bringing them into our own storage needs the upload path of ticket 4 above.
+- **3. A physical phone:** the keyboard was only imitated by shrinking the viewport; check iOS Safari and an Android phone once.
+- **4. Other services** (Stan, Komi, a plain website): the same function with one more allowed host each, each its own decision.

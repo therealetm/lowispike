@@ -4397,3 +4397,7 @@ Emmanuel, the same day the long "My page" form went in: "The UI is confusing and
 ## 24 Dec 2026: the bring-over waits for its server part
 
 The guide shipped with `IMPORT_ON = false` in `page-guide.js`: `supabase/functions/page-import` is written and tested but not deployed, and a first question that always answers "not working right now" is worse than no question. Until it is deployed and one real Linktree and one real Beacons page came over correctly, the guide starts at "Add a link" and counts four steps, and the home has no "Bring links over" row. Turning it on is that one line plus the deploy (`page-import` in `supabase/tx-functions.txt` on `tx-deploy`). `tests/page-guide-20261224.test.cjs` pins the switch.
+
+## 24 Dec 2026 (evening): the Linktree bring-over is on, Beacons is not offered
+
+`page-import` is deployed (owner's approval for that deploy). A check from the deploy run read Linktree's own public page: the key names are the ones the reader expects (`props.pageProps.links[]` with `title`, `url`, `type`, `locked`; `socialLinks[]`; `description`), and Beacons answered a server's request with 403. So `IMPORT_ON = true` and `BEACONS_ON = false` in `page-guide.js`: the first question offers "Yes, on Linktree" and "No, start fresh". Not yet seen: a real creator's page coming over from the deployed function (it needs a signed-in member; we do not create accounts on the live backend). If Linktree refuses the server, the guide says so in words and goes on to "Add a link".

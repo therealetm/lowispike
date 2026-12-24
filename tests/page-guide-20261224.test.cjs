@@ -381,3 +381,17 @@ test('bring-over off: the guide starts at Add a link and nothing offers what can
     assert.ok(g.includes("d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found')"), 'an old draft does not reopen the bring-over');
     assert.ok(g.includes('const off = IMPORT_ON ? 0 : 1;'), 'four steps while it is off');
 });
+
+// 24 Dec 2026 (later): the server part is deployed, so the Linktree bring-over is on. Beacons refuses a server's request (403), so it is
+// not offered anywhere. And the real Linktree page shape (key names read from Linktree's own public page) comes through the reader.
+test('bring-over: Linktree on, Beacons not offered, and the real page shape is read', () => {
+    const g = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'page-guide.js'), 'utf8');
+    assert.ok(g.includes('const IMPORT_ON = true;') && g.includes('const BEACONS_ON = false;'));
+    assert.ok(g.includes("(BEACONS_ON ? choice('beacons'") && g.includes("g.flow ? (BEACONS_ON ? {"), 'no Beacons choice and no switch to it');
+    const I = require('../page-import-core.js');
+    const link = (title, url, extra) => Object.assign({ id: '1', title, url, type: 'CLASSIC', locked: null, thumbnail: 'https://lena-kocht.example/t.png', context: { monetization: null }, rules: { gate: { activeOrder: [], age: null } }, modifiers: { thumbnailUrl: 'x', isForwarding: false }, children: [], metaData: { title: 'm', description: 'd' }, position: 0 }, extra || {});
+    const page = { props: { pageProps: { account: { id: 1, username: 'lena.cooks', description: null, profilePictureUrl: 'x', pageTitle: 'Lena' }, username: 'lena.cooks', pageTitle: 'Lena', description: 'Low carb in 20 minutes', socialLinks: [{ type: 'INSTAGRAM', url: 'https://instagram.com/lena.kocht' }], links: [link('Mein Kochbuch', 'https://lena-kocht.example/buch'), link('Zwischentitel', '', { type: 'HEADER' }), link('Linktree', 'https://linktr.ee/register'), link('Geheim', 'https://lena-kocht.example/x', { locked: true })], pinnedLinks: [], shopLinks: [] } } };
+    const r = I.parse('<html><script id="__NEXT_DATA__" type="application/json">' + JSON.stringify(page) + '</script></html>', 'linktree');
+    assert.deepEqual(r.links, [{ t: 'Mein Kochbuch', u: 'https://lena-kocht.example/buch' }], 'her link comes over; a header, a locked link and a link back to Linktree do not');
+    assert.equal(r.bio, 'Low carb in 20 minutes'); assert.equal(r.social.length, 1);
+});

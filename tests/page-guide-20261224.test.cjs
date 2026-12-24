@@ -263,16 +263,22 @@ test('what is taken from the page: Linktree data, a Beacons shape, plain anchors
     assert.deepEqual(lt.links.find(l => l.t === 'Satt & Glücklich'), { t: 'Satt & Glücklich', u: 'https://open.spotify.com/show/0abcDEF123', sub: 'Podcast · jeden Freitag' });
     assert.ok(lt.links.some(l => l.t === 'Impressum' && l.u === 'https://adress-service.example/lena/impressum')); assert.ok(lt.links.some(l => l.u === 'https://bank.example/invite/?ref=LENA25'));
     assert.deepEqual(lt.social, [{ k: 'instagram', u: 'https://www.instagram.com/lena.cooks' }, { k: 'tiktok', u: 'https://www.tiktok.com/@lena.cooks' }]);
-    assert.deepEqual(Object.keys(lt).sort(), ['bio', 'email', 'links', 'social'], 'nothing else comes back: no picture, no id, no account data');
-    for (const l of lt.links) { assert.deepEqual(Object.keys(l).filter(k => k !== 'sub'), ['t', 'u']); assert.match(l.u, /^https:\/\//); assert.ok(K.okUrl(l.u), l.u); }
-    assert.ok(!JSON.stringify(lt).includes('ugc.production') && !/linktr\.ee/.test(JSON.stringify(lt)));
+    /* 25 Dec 2026 (DECISIONS.md "a link's picture comes over and lives in our storage"): the answer now also says WHERE a link's
+       picture and her own photo are (pic, avatar: only https on the other service's own picture host) and a bare count, picsSkipped.
+       Still no id and no account data, and still nothing of the other service in a link's title or address.
+       tests/page-pics-20261225.test.cjs holds the picture rules. Was: keys bio, email, links, social; a link t, u (sub); no 'ugc.production' anywhere. */
+    assert.deepEqual(Object.keys(lt).sort(), ['avatar', 'bio', 'email', 'links', 'picsSkipped', 'social'], 'nothing else comes back: no id, no account data');
+    for (const l of lt.links) { assert.deepEqual(Object.keys(l).filter(k => k !== 'sub' && k !== 'pic'), ['t', 'u']); assert.match(l.u, /^https:\/\//); assert.ok(K.okUrl(l.u), l.u); }
+    assert.ok(!/linktr\.ee/.test(JSON.stringify(lt.links.map(l => [l.t, l.u, l.sub]).concat([lt.bio, lt.email, lt.social]))));
+    for (const v of lt.links.map(l => l.pic).concat([lt.avatar])) if (v !== undefined) assert.match(v, /^https:\/\/ugc\.production\.linktr\.ee\//);
     assert.ok(lt.links.some(l => l.t === '<img src=x onerror=alert(1)> Mein Kochbuch'), 'a hostile title is kept as the text it is (drawn escaped)');
     const be = I.parse(fx('beacons'), 'beacons');
     assert.equal(be.bio, 'Grillen ohne Zucker. Jeden Samstag ein neues Rezept.'); assert.equal(be.email, 'tom@tom-grillt.example');
     assert.deepEqual(be.links, [{ t: 'Mein Grillbuch', u: 'https://tom-grillt.example/buch', sub: 'Ab 1. März' }, { t: 'Gewürze: 10 % mit TOM10', u: 'https://gewuerzkiste.example/?coupon=TOM10' }, { t: 'YouTube', u: 'https://www.youtube.com/@tom.grillt' }]);
     assert.deepEqual(be.social, [{ k: 'instagram', u: 'https://www.instagram.com/tom.grillt' }]);
     const an = I.parse(fx('anchors'), 'beacons');
-    assert.deepEqual(an, { bio: 'Ana backt. Ohne Zucker, mit Liebe.', links: [{ t: 'Alle Rezepte', u: 'https://ana-backt.example/rezepte' }, { t: 'Backkurs & Termine', u: 'https://ana-backt.example/kurs?x=1&y=2' }], social: [{ k: 'instagram', u: 'https://www.instagram.com/ana.backt' }], email: 'ana@ana-backt.example' });
+    /* 25 Dec 2026: picsSkipped (a number) is part of every answer */
+    assert.deepEqual(an, { picsSkipped: 0, bio: 'Ana backt. Ohne Zucker, mit Liebe.', links: [{ t: 'Alle Rezepte', u: 'https://ana-backt.example/rezepte' }, { t: 'Backkurs & Termine', u: 'https://ana-backt.example/kurs?x=1&y=2' }], social: [{ k: 'instagram', u: 'https://www.instagram.com/ana.backt' }], email: 'ana@ana-backt.example' });
     /* garbage, a broken data block, wrong types: never an error, never a link */
     for (const g of ['', 'x', '<html>', '\u0000\u0001\u0002'.repeat(500), '<script id="__NEXT_DATA__" type="application/json">{"props":</script>', '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"links":"x","socialLinks":7,"account":[]}}}</script>',
         '<script id="__NEXT_DATA__" type="application/json">[1,2,[3,[4,{"url":5,"title":{}}]]]</script>', '<a href="javascript:alert(1)">x</a><a href="data:text/html,x">y</a><a href=https://lena.example>unquoted</a>', '<a href="'.repeat(5000), null, undefined, 5, {}]) {
@@ -334,9 +340,14 @@ test('the server runs the same rules: core.ts is page-import-core.js between its
     assert.deepEqual([...new Set((idx + h + core).match(/Deno\.env\.get\("[A-Z_]+"\)/g))].sort(), ['Deno.env.get("SUPABASE_ANON_KEY")', 'Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")', 'Deno.env.get("SUPABASE_URL")']);
     assert.ok(idx.includes('/auth/v1/user') && idx.includes('is_anonymous === true') && idx.includes('rpc/fn_rate_take'));
     assert.ok(!/console\.(log|info|warn|error)/.test(idx + h + core), 'nothing of a page or a member is logged');
-    assert.ok(!/createClient|rest\/v1\/(?!rpc\/fn_rate_take)|storage\/v1|\.upload\(|\.insert\(/.test(idx + h + core), 'it stores nothing');
-    /* fetch is only ever called through fetchPage (the page) and for the two own checks (who is it, the counter) */
-    assert.equal((core.match(/fetchImpl\(/g) || []).length, 1); assert.equal((idx.match(/\bfetch\(/g) || []).length, 3);
+    /* 25 Dec 2026: the second action copies a picture into our own storage, so "it stores nothing" became "it writes in exactly one
+       place": one storage address in index.ts (put), no table and no other bucket. Was: no 'storage/v1' at all, fetchImpl once, fetch( three times. */
+    assert.ok(!/createClient|rest\/v1\/(?!rpc\/fn_rate_take)|\.upload\(|\.insert\(/.test(idx + h + core), 'no table is written');
+    assert.deepEqual((idx + h + core).match(/storage\/v1\/[a-z/]+/g), ['storage/v1/object/public/media/', 'storage/v1/object/media/', 'storage/v1/object/public/media/'], 'our own public address twice (a comment, the answer) and the one write');
+    assert.ok(idx.includes('fetch(URL0 + "/storage/v1/object/media/" + path, { method: "POST"'));
+    /* fetch is only ever called through fetchPage (the page) and fetchPic (a picture), for the two own checks (who is it, the
+       counter) and for the one write */
+    assert.equal((core.match(/fetchImpl\(/g) || []).length, 2); assert.equal((idx.match(/\bfetch\(/g) || []).length, 5);
     assert.ok(read('supabase/tx/rate_media_20261209.sql').includes('function public.fn_rate_take(p_bucket text, p_subject text, p_max int, p_global int)'));
     /* fixtures hold made-up people only */
     for (const f of ['linktree', 'beacons', 'anchors']) for (const m of fx(f).matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) assert.ok(/\.example$|^(www\.)?(instagram|tiktok|youtube|amazon|linktr|beacons|open\.spotify|ugc\.production\.linktr|cdn\.beacons)\.|^linktr\.ee$|^beacons\.ai$/.test(m[1]), m[1]);

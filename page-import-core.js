@@ -7,12 +7,27 @@
 
    What may be read: https://linktr.ee/<name> and https://beacons.ai/<name>, nothing else. The address is never taken from the
    person: norm() pulls a strictly checked name out of what was typed and builds the address itself.
-   What comes back: { bio, email?, links: [{t, u, sub?}], social: [{k, u}] }: text and https links. Pictures are not taken over. */
+   What comes back: { bio, email?, avatar?, links: [{t, u, sub?, pic?}], social: [{k, u}], picsSkipped }: text and https links.
+
+   25 Dec 2026, a picture for every link (DECISIONS.md "a link's picture comes over and lives in our storage"): the reader also says
+   WHERE a link's picture and the person's own photo are (pic, avatar), only when that is an https address on the other service's
+   own picture host (PIC_HOSTS). The picture itself is never shown from there: the server copies it into our own storage
+   (fetchPic, and the second action of supabase/functions/page-import), and a page only ever draws the copy. */
 (function (root) {
     'use strict';
 /* @core:start */
     const HOSTS = { linktree: 'linktr.ee', beacons: 'beacons.ai' };
-    const LIM = { input: 200, bytes: 1500000, ms: 8000, hops: 2, links: 60, social: 20, title: 120, sub: 120, bio: 500, url: 500, perHour: 10, allPerHour: 600 };
+    const LIM = { input: 200, bytes: 1500000, ms: 8000, hops: 2, links: 60, social: 20, title: 120, sub: 120, bio: 500, url: 500, perHour: 10, allPerHour: 600,
+        /* pictures: 24 addresses a call, 1.5 MB and 5 s each, 4 at a time, 20 s for the whole call */
+        pics: 24, picBytes: 1500000, picMs: 5000, picsAtOnce: 4, picsMs: 20000 };
+    /* The ONE list of hosts a picture may be read from, per service. https only, the host exactly as written here.
+       NOT CONFIRMED AGAINST A LIVE PAGE YET (25 Dec 2026): it starts with Linktree's upload host as the fixtures show it. When an
+       answer's picsSkipped is above 0 for a real page, that page keeps pictures on a host this list misses: add it here and run
+       node scripts/sync-page-import-core.cjs. Beacons is not offered (it refuses a server's request) and has no host yet. */
+    const PIC_HOSTS = { linktree: ['ugc.production.linktr.ee'], beacons: [] };
+    /* where a copied picture lives: our own public bucket, the member's own folder (supabase/tx/page_kit_pics_20261225.sql, key p) */
+    const PIC_BASE = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/';
+    const PIC_KINDS = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
     /* a plain browser's name: nothing about the app, the member or the server */
     const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
     /* the same two patterns as page-kit-core.js (URL_RE, MAIL_RE): a link that would not be stored is not sent either */
@@ -91,6 +106,67 @@
         finally { clearTimeout(timer); if (timed) { try { ctl.abort(); } catch (e) { } } }
     }
 
+    /* ---- pictures (25 Dec 2026) ---- */
+    /* a picture's address as it may be read, or ''. Only https, only a host of PIC_HOSTS written exactly (so no name or password
+       before it, no port after it, no IP address, no look-alike), a path, plain URL characters. `src` narrows it to one service's
+       hosts; without it any listed host passes (the server's second action gets addresses, not a service). */
+    function picUrl(v, src) {
+        if (typeof v !== 'string') return '';
+        const s = v.trim();
+        if (!s || s.length > LIM.url || /[^\x21-\x7e]/.test(s) || s.indexOf('\\') >= 0) return '';
+        const m = /^https:\/\/([^/?#]+)\//i.exec(s); if (!m) return '';
+        const own = k => (Object.prototype.hasOwnProperty.call(PIC_HOSTS, k) ? PIC_HOSTS[k] : []);
+        const hosts = src ? own(String(src)) : own('linktree').concat(own('beacons')), h = m[1].toLowerCase();
+        if (hosts.indexOf(h) < 0) return '';
+        let u; try { u = new URL(s); } catch (e) { return ''; }
+        if (u.protocol !== 'https:' || u.username || u.password || u.port || u.hostname !== h || u.pathname.length < 2) return '';
+        const out = u.href;
+        return out.length <= LIM.url && URL_RE.test(out) ? out : '';
+    }
+    /* what the bytes ARE, by their first bytes and never by a name or a header: 'jpg' | 'png' | 'webp' | '' (SVG, HTML, GIF, anything else) */
+    function picKind(b) {
+        if (!b || typeof b.length !== 'number' || b.length < 16) return '';
+        if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+        if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'png';
+        /* RIFF....WEBPVP8 */
+        if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50 && b[12] === 0x56 && b[13] === 0x50 && b[14] === 0x38) return 'webp';
+        return '';
+    }
+    /* reads ONE picture with the caller's fetch: the address is checked again here (picUrl), no redirect is followed at all, one
+       clock (5 s) runs over the answer and its body, the body stops at 1.5 MB, no cookies, and what arrives must be a JPEG, PNG or
+       WebP by its bytes. -> { ok: true, bytes, ext, type } | { ok: false, why: 'link' | 'redirect' | 'notfound' | 'big' | 'slow' | 'type' | 'fetch' } */
+    async function fetchPic(url, fetchImpl, o) {
+        o = o || {}; const max = o.max || LIM.picBytes, ms = o.ms || LIM.picMs, no = why => ({ ok: false, why });
+        const u = picUrl(url); if (!u) return no('link');
+        const ctl = new AbortController(); let timed = false, timer = null;
+        const gone = new Promise((_, rej) => { timer = setTimeout(() => { timed = true; try { ctl.abort(); } catch (e) { } rej(new Error('slow')); }, ms); });
+        gone.catch(() => { });
+        const drop = async r => { try { if (r.body && r.body.cancel) await r.body.cancel(); } catch (e) { } };
+        try {
+            const r = await Promise.race([fetchImpl(u, { method: 'GET', redirect: 'manual', credentials: 'omit', signal: ctl.signal, headers: { 'User-Agent': UA, Accept: 'image/jpeg,image/png,image/webp' } }), gone]);
+            if (r.type === 'opaqueredirect' || (r.status >= 300 && r.status < 400)) { await drop(r); return no('redirect'); }
+            if (r.status === 404 || r.status === 410) { await drop(r); return no('notfound'); }
+            if (r.status !== 200) { await drop(r); return no('fetch'); }
+            if (+(r.headers.get('content-length') || 0) > max) { await drop(r); return no('big'); }
+            let all;
+            if (!r.body || !r.body.getReader) { all = new Uint8Array(await Promise.race([r.arrayBuffer(), gone])); if (all.length > max) return no('big'); }
+            else {
+                const reader = r.body.getReader(), parts = []; let n = 0;
+                for (;;) {
+                    const c = await Promise.race([reader.read(), gone]);
+                    if (c.done) break;
+                    n += c.value.length;
+                    if (n > max) { try { await reader.cancel(); } catch (e) { } return no('big'); }
+                    parts.push(c.value);
+                }
+                all = new Uint8Array(n); let at = 0; for (const p of parts) { all.set(p, at); at += p.length; }
+            }
+            const ext = picKind(all); if (!ext) return no('type');
+            return { ok: true, bytes: all, ext, type: PIC_KINDS[ext] };
+        } catch (e) { return no(timed ? 'slow' : 'fetch'); }
+        finally { clearTimeout(timer); if (timed) { try { ctl.abort(); } catch (e) { } } }
+    }
+
     /* ---- what is taken from the page ---- */
     const clip = (v, n) => (typeof v === 'string' ? Array.from(v.replace(/[\u0000-\u001f\u007f-\u009f\u00a0\u2028\u2029]+/g, ' ').replace(/ +/g, ' ').trim()).slice(0, n).join('').trim() : '');
     /* an https link as it may be stored, or '' (http, javascript:, data:, a link with a password, odd characters: all '') */
@@ -124,17 +200,29 @@
         [/(^|\.)x\.com$|(^|\.)twitter\.com$/, 'x'], [/(^|\.)threads\.(net|com)$/, 'threads'], [/(^|\.)twitch\.tv$/, 'twitch'], [/(^|\.)spotify\.com$/, 'spotify']];
     function netOf(u) { const h = hostOf(u); for (const r of NETS) if (r[0].test(h)) return r[1]; return ''; }
 
-    function bag() { return { bio: '', email: '', links: [], social: [], seen: {} }; }
+    function bag(src) { return { bio: '', email: '', avatar: '', links: [], social: [], seen: {}, src: src === 'beacons' ? 'beacons' : 'linktree', skipped: 0 }; }
+    /* the first of the given values that is a picture on the service's own picture host, or ''. A page that offered a picture we
+       do not take (another host, http, a name and password, a port, an IP address, data:) adds one to the count, nothing else. */
+    function pickPic(out, cands) {
+        let any = false;
+        for (const c of cands) { if (typeof c !== 'string' || !c.trim()) continue; any = true; const p = picUrl(c, out.src); if (p) return p; }
+        if (any) out.skipped++;
+        return '';
+    }
+    const thumbs = x => [x.thumbnail, x.thumbnailUrl, isObj(x.modifiers) ? x.modifiers.thumbnailUrl : '', isObj(x.modifiers) ? x.modifiers.thumbnailImage : ''];
+    /* -> the link as it was added, or null (the caller may then give it its picture) */
     function addLink(out, title, url, sub) {
-        if (typeof url === 'string' && /^mailto:/i.test(url.trim())) { const e = mailOf(url); if (e && !out.email) out.email = e; return; }
-        const u = httpsUrl(url); if (!u || out.seen[u] || out.links.length >= LIM.links) return;
+        if (typeof url === 'string' && /^mailto:/i.test(url.trim())) { const e = mailOf(url); if (e && !out.email) out.email = e; return null; }
+        const u = httpsUrl(url); if (!u || out.seen[u] || out.links.length >= LIM.links) return null;
         const p = u.replace(/[?#].*$/, '');
-        if (ownHost(hostOf(u)) || ASSET.test(p)) return;
+        if (ownHost(hostOf(u)) || ASSET.test(p)) return null;
         out.seen[u] = 1;
         const l = { t: clip(title, LIM.title), u }, s = clip(sub, LIM.sub);
         if (s && s !== l.t) l.sub = s;
         out.links.push(l);
+        return l;
     }
+    function addPic(out, l, cands) { if (!l) return; const p = pickPic(out, cands); if (p) l.pic = p; }
     function addSocial(out, kind, url) {
         if (typeof url === 'string' && /^mailto:/i.test(url.trim())) { const e = mailOf(url); if (e && !out.email) out.email = e; return; }
         if (/^e-?mail/i.test(String(kind || '')) && typeof url === 'string') { const e = mailOf(url); if (e) { if (!out.email) out.email = e; return; } }
@@ -152,8 +240,10 @@
         const soc = Array.isArray(pp.socialLinks) ? pp.socialLinks : Array.isArray(acc.socialLinks) ? acc.socialLinks : [];
         for (const x of links) {
             if (!isObj(x) || /^header$/i.test(String(x.type || '')) || x.locked === true) continue;
-            addLink(out, str(x.title) || str(x.label) || str(x.name), str(x.url) || str(x.link) || str(x.href), str(x.subtitle) || str(x.subTitle) || str(x.description));
+            addPic(out, addLink(out, str(x.title) || str(x.label) || str(x.name), str(x.url) || str(x.link) || str(x.href), str(x.subtitle) || str(x.subTitle) || str(x.description)), thumbs(x));
         }
+        /* her own photo: account.profilePictureUrl on the pages seen so far */
+        if (!out.avatar) out.avatar = pickPic(out, [acc.profilePictureUrl, pp.profilePictureUrl, acc.customAvatar]);
         for (const x of soc) if (isObj(x)) addSocial(out, str(x.type) || str(x.platform), str(x.url) || str(x.link));
     }
     /* any other shape (Beacons, a changed Linktree): every object that has a title and a link is a link; one with a network name and a
@@ -163,8 +253,9 @@
         if (Array.isArray(v)) { for (const x of v) walk(x, out, st, depth + 1); return; }
         const u = str(v.url) || str(v.link) || str(v.href) || str(v.destination_url), t = str(v.title) || str(v.label) || str(v.text) || str(v.name);
         const kind = str(v.platform) || str(v.network) || str(v.service) || (!t ? str(v.type) : '');
-        if (u && t) addLink(out, t, u, str(v.subtitle) || str(v.description));
+        if (u && t) addPic(out, addLink(out, t, u, str(v.subtitle) || str(v.description)), thumbs(v));
         else if (u && kind) addSocial(out, kind, u);
+        if (!out.avatar && str(v.profilePictureUrl)) out.avatar = pickPic(out, [v.profilePictureUrl]);
         if (!out.bio) out.bio = clip(str(v.bio) || (v.links || v.blocks || v.socialLinks ? str(v.description) : ''), LIM.bio);
         for (const k in v) if (v[k] && typeof v[k] === 'object') walk(v[k], out, st, depth + 1);
     }
@@ -203,9 +294,10 @@
         tags(html, 'meta', 300, attrs => { if (found) return; const n = attr(attrs, 'name') || attr(attrs, 'property') || ''; if (!/^(og:)?description$/i.test(n.trim())) return; const c = attr(attrs, 'content'); if (c) found = clip(decodeEnt(c), LIM.bio); });
         return found;
     }
-    /* parse(html, src) -> { bio, email?, links, social }. Never throws; rubbish gives empty lists. */
+    /* parse(html, src) -> { bio, email?, avatar?, links, social, picsSkipped }. Never throws; rubbish gives empty lists.
+       picsSkipped is a number and nothing else: how many pictures the page offered that are not on a listed host. */
     function parse(html, src) {
-        const out = bag(); html = typeof html === 'string' ? html : '';
+        const out = bag(src); html = typeof html === 'string' ? html : '';
         const blocks = []; let tries = 0;
         try { tags(html, 'script', 400, (attrs, inner) => {
             const next = (attr(attrs, 'id') || '') === '__NEXT_DATA__';
@@ -218,11 +310,12 @@
         if (!out.links.length) { try { fromAnchors(html, out); } catch (e) { } }
         if (!out.bio && (out.links.length || out.social.length)) out.bio = metaBio(html);
         if (!out.email) { const f = MAIL_IN.exec(out.bio); if (f && MAIL_RE.test(f[0])) out.email = f[0]; }
-        const res = { bio: out.bio, links: out.links, social: out.social };
+        const res = { bio: out.bio, links: out.links, social: out.social, picsSkipped: out.skipped };
         if (out.email) res.email = out.email;
+        if (out.avatar) res.avatar = out.avatar;
         return res;
     }
-    /* the whole job with the caller's fetch: -> { ok: true, src, name, bio, email?, links, social } | { ok: false, why } */
+    /* the whole job with the caller's fetch: -> { ok: true, src, name, bio, email?, avatar?, links, social, picsSkipped } | { ok: false, why } */
     async function run(input, want, fetchImpl, o) {
         const t = norm(input, want); if (!t) return { ok: false, why: 'link' };
         const p = await fetchPage(t, fetchImpl, o); if (!p.ok) return { ok: false, why: p.why };
@@ -230,7 +323,7 @@
         if (!d.links.length && !d.social.length) return { ok: false, why: 'empty' };
         return Object.assign({ ok: true, src: t.src, name: t.name }, d);
     }
-    const core = { HOSTS, LIM, UA, URL_RE, MAIL_RE, okName, norm, sameTarget, fetchPage, httpsUrl, mailOf, parse, run };
+    const core = { HOSTS, LIM, UA, URL_RE, MAIL_RE, PIC_HOSTS, PIC_BASE, PIC_KINDS, okName, norm, sameTarget, fetchPage, picUrl, picKind, fetchPic, httpsUrl, mailOf, parse, run };
 /* @core:end */
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageImportCore = core;

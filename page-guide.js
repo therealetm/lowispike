@@ -10,8 +10,20 @@
    - "Bring my links over": the server reads her Linktree / Beacons page (supabase/functions/page-import); while that function is
      not there, or fails, the guide says so in words and goes on with "Add a link".
    Where a thing goes (button, round icon, contact, Impressum, "Ad") is decided in page-guide-core.js sort(), never asked.
-   No XP is paid here. No health data is read or shown here.
-   API: LowiPageGuide.open() · _g() (the state, for the walk scripts). */
+   24 Dec 2026, evening: ONE profile editor (DECISIONS.md "one profile editor, a link is never shown twice"). Emmanuel, on three
+   screenshots of his own profile: "This whole thing is still messy. Most people won't even scroll down. We need to unify
+   everything. It's so confusing." The simple home of this file grew into the profile's single home, the LIST ("Your profile"):
+   - "Edit profile" opens it. Short rows with their value in three quiet groups: What people see (photo and name, sentence, links,
+     codes / e-mail / Impressum), About you (birthday, goals, personality type, health notes), Who sees what (who can see my page,
+     weight in Community, Settings). Each row opens ONE small screen that saves itself. No Save on the list.
+   - The long Edit profile form of index.html is gone; its sections are the small screens "me", "bday", "goals", "health", "mbti",
+     "weight" here. What they read and write did not change: index.html LowiR2.profileEdit does it (same keys, same side effects).
+   - A member whose page is still empty gets the list's ONLY filled button, "Add your links", which starts the guide.
+   - The old home of this file only remains as "Change something" at the end of the guide (the draft), named "home" as before.
+   No XP is paid here. Health notes are read from and written to this phone only (S.health), exactly as the old form did.
+   API: LowiPageGuide.open({view}) · refresh() · _g() (the state, for the walk scripts).
+   view: none = the list · 'me' | 'bday' | 'goals' | 'health' | 'mbti' | 'weight' | 'pub' = that small screen alone ·
+   'page' = my page's things (the list, or the guide while the page is empty) · 'links' = Your links (or the guide). */
 (function (root) {
     'use strict';
     const W = root, D = W.document, K = W.LowiPageKitCore, C = W.LowiPageGuideCore;
@@ -24,7 +36,22 @@
     const rpc = (n, a) => io().rpc(n, a), meId = () => (io().meId ? io().meId() : '');
     const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     const IMP = () => W.LowiPageImportCore || null;
+    /* the profile's own things: index.html reads and writes them (LowiR2.profileEdit), the page's switch is profile-page.js' */
+    const PE = () => (W.LowiR2 && W.LowiR2.profileEdit) || null, PP = () => W.LowiProfilePage || null, OE = () => W.LowiOwnEntries || null;
+    /* a word of the app's own English lists (goal chips, star signs, type names) in the person's language */
+    const loc = x => { try { return W.LowiLang && W.LowiLang.t ? W.LowiLang.t(x) : x; } catch (e) { return x; } };
+    const ln = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>';
+    /* the screens that need no page and no account: they open at once */
+    const LOCAL = { list: 1, me: 1, bday: 1, goals: 1, health: 1, mbti: 1, weight: 1, pub: 1 };
     const ICX = {
+        person: ln('<circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-5.8 7.5-5.8s6.7 2 7.5 5.8"/>'),
+        cake: ln('<path d="M4 20.5h16M5.5 20.5v-7h13v7M5.5 16.5c2.2 1.5 4.3 1.5 6.5 0s4.3-1.5 6.5 0M12 13.5v-4"/><path d="M12 6.8c1-.9 1-2 0-3.3-1 1.3-1 2.4 0 3.3z"/>'),
+        target: ln('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>'),
+        type: ln('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+        heart: ln('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'),
+        scale: ln('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0M12 12l1.8-2.6"/>'),
+        gear: ln('<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>'),
+        x: ln('<path d="M7 7l10 10M17 7L7 17"/>'),
         box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/></svg>',
         boxOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" stroke="none"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#04222a"/></svg>',
         tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/></svg>',
@@ -51,7 +78,7 @@
     const srcName = () => C.SRC_NAME[g.ans.src === 'beacons' ? 'beacons' : 'linktree'];
 
     /* ---- the draft on this phone ---- */
-    function saveDraft() { if (!g || !g.unsaved) return; try { localStorage.setItem(C.KEY, C.pack({ uid: g.uid, at: Date.now(), kit: g.kit, ans: g.ans, stack: g.stack })); } catch (e) { } }
+    function saveDraft() { if (!g || !g.unsaved || !g.started) return; try { localStorage.setItem(C.KEY, C.pack({ uid: g.uid, at: Date.now(), kit: g.kit, ans: g.ans, stack: g.stack })); } catch (e) { } }
     function dropDraft() { try { localStorage.removeItem(C.KEY); } catch (e) { } }
     function readDraft(uid) { try { return C.read(localStorage.getItem(C.KEY), uid, Date.now()); } catch (e) { return null; } }
 
@@ -61,7 +88,7 @@
     function field(o) {
         const at = o.f || o.v, id = 'pkf_' + at.replace(/\W/g, '_'), val = o.val == null ? '' : String(o.val), bad = !!g.err[at];
         const bind = o.f ? 'data-f="' + esc(o.f) + '"' : 'data-v="' + esc(o.v) + '"';
-        const common = ' class="ld-field' + (o.area ? ' pk-area' : '') + '" id="' + id + '" ' + bind + ' maxlength="' + (o.max || 500) + '" placeholder="' + esc(o.ph || '') + '"' + (bad ? ' aria-invalid="true" aria-describedby="pkErr_' + at.replace(/\W/g, '_') + '"' : '');
+        const common = ' class="ld-field' + (o.area ? ' pk-area' : '') + '" id="' + id + '" ' + bind + ' maxlength="' + (o.max || 500) + '" placeholder="' + esc(o.ph || '') + '"' + (o.attrs || '') + (bad ? ' aria-invalid="true" aria-describedby="pkErr_' + at.replace(/\W/g, '_') + '"' : '');
         return '<div class="pk-f' + (o.half ? ' pk-half' : '') + (bad ? ' is-bad' : '') + '" data-at="' + esc(at) + '"><label for="' + id + '">' + esc(o.label) + '</label>' +
             (o.area ? '<textarea' + common + ' rows="3" autocapitalize="sentences" enterkeyhint="done">' + esc(val) + '</textarea>' :
                 '<input' + common + ' type="' + (o.type || 'text') + '" inputmode="' + (o.mode || 'text') + '" autocapitalize="' + (o.cap || 'none') + '" autocomplete="' + (o.auto || 'off') + '" autocorrect="off" spellcheck="false" enterkeyhint="' + (o.enter || 'next') + '" value="' + esc(val) + '">') +
@@ -91,9 +118,14 @@
         if (save && !g.unsaved) { const ok = await commit(); if (!ok) return; }
         g.stack.length = Math.max(1, base); paint();
     }
+    /* a small screen of the profile is done: one step back (the list, or wherever she came from when it was opened alone) */
+    function shut() { if (!g) return; g.leaving = true; try { W.LowiR2.back(g.ov); } catch (e) { } }
+    function leave() { g.err = {}; g.val = {}; g.more = false; if (g.stack.length > 1) { g.stack.pop(); paint(); } else shut(); }
+    function mine() { try { PP() && PP().refreshMe && PP().refreshMe(); } catch (e) { } }
+    function saved() { toast(tr('saved')); live(tr('saved')); mine(); leave(); }
     const need = (at, v) => { if (String(v == null ? '' : v).trim()) return true; g.err[at] = 'e_need'; return false; };
     const failAt = (at, why) => { g.err = {}; g.err[at] = why; paint(); focusField(at); };
-    function focusField(at) { try { const n = g.ov.querySelector('[data-at="' + at + '"] input, [data-at="' + at + '"] textarea'); if (n) n.focus(); } catch (e) { } }
+    function focusField(at) { try { const n = g.ov.querySelector('[data-at="' + at + '"] input, [data-at="' + at + '"] textarea'); if (n) { n.focus(); if (at === 'own') n.scrollIntoView({ block: 'nearest' }); } } catch (e) { } }
     const legalStart = mode => { const o = g.kit.legal || {}, L = mode === 'form' ? Object.assign({}, o, { mode: 'form', biz: true }) : { mode: 'link', url: o.mode === 'link' ? o.url || '' : '' }; if (o.privacy_url) L.privacy_url = o.privacy_url; if (mode === 'form') { delete L.url; if (!L.email && g.kit.contact && g.kit.contact.email) L.email = g.kit.contact.email; } g.kit.legal = L; };
 
     const VIEW = {
@@ -162,13 +194,94 @@
             skip: { label: tr('skip'), fn: () => { delete g.kit.legal.vat; advance('skip'); } } }),
         done: () => {
             const k = C.finish(g.kit), l = lang(), name = myName(), o = { l, name };
-            const page = K.introHTML(k, o) + K.topHTML(Object.assign({}, k, { links: undefined }), o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o);
+            const page = K.symbolsHTML(k, o) + K.introHTML(k, o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o);
             const priv = g.on === false ? (g.handle ? sw('pub', g.pub, tr('privSw'), tr('privLine')) : '<p class="pk-hint pk-priv">' + esc(tr('privWhere')) + '</p>') : '';
             return { q: tr('doneQ'), body: '<div class="pk-prevframe" role="group" aria-label="' + esc(tr('donePrev')) + '"><div class="pk-previn" inert>' + (name ? '<b class="pk-prevname">' + esc(name) + '</b>' : '') + (K.empty(k) ? '<p class="pk-hint">' + esc(tr('doneEmpty')) + '</p>' : page) + '</div></div>' +
                     (C.halfLegal(g.kit) ? '<p class="pk-hint">' + esc(tr('doneHalf')) + '</p>' : '') + priv,
                 go: { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy }, skip: { label: tr('doneChange'), fn: () => push('home') } };
         },
-        /* ---- the simple home ---- */
+        /* ---- the list: the profile's ONE home ---- */
+        wait: () => ({ q: tr('title'), s: tr('loading'), body: '', go: null, skip: false }),
+        list: () => {
+            const pe = PE(), d = pe ? pe.get() : null, k = g.kit || {}, n = nLinks(k), L = k.legal || {}, pp = PP(), my = pp && pp._my ? pp._my() : {};
+            const row = (a, ic, label, val, o) => '<button type="button" class="pk-row' + (o && o.cls ? ' ' + o.cls : '') + '" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-rt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
+            const group = (id, label, rows) => (rows ? '<h3 class="pk-gl" id="pkG_' + id + '">' + esc(label) + '</h3><div class="pk-card" role="group" aria-labelledby="pkG_' + id + '">' + rows + '</div>' : '');
+            const pic = d && d.avatar && /^(https:|data:image\/)/.test(d.avatar) ? '<img alt="" src="' + esc(d.avatar) + '">' : ICX.person;
+            const names = (k.links || []).map(x => x.t).concat(Object.keys(k.social || {}).map(x => K.socialName(x, lang()))).join(', ');
+            const extras = [(k.codes || []).map(c => c.code).join(', '), (k.contact && k.contact.email) || '', K.hasLegal(k) ? tr('hLegal') : ''].filter(Boolean).join(' · ');
+            let see = '', cta = '';
+            /* what people see */
+            if (d) see += row('me', pic, tr('rMe'), d.name || tr('rNoName'), { cls: d.avatar ? 'has-pic' : '' });
+            if (g.page === 'ok' && !g.unsaved) see += row('bio', IC.pen, tr('hBio'), k.bio || tr('hNone')) + row('links', IC.link, tr('hLinks', { n }), names || tr('hNone')) + row('extras', ICX.tag, tr('rExtras'), extras || tr('hNone'));
+            else if (g.page === 'ok') cta = '<div class="pk-cta"><p>' + esc(tr('ctaS')) + '</p><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="row" data-a="guide">' + esc(tc('addLinks')) + '</button></div>';
+            else if (g.page === 'wait') see += '<p class="pk-rowline pk-loading" role="status">' + esc(tr('loading')) + '</p>';
+            else if (g.page === 'err') see += row('retry', IC.link, tr('rPageErr'), tr('retry'));
+            /* about you */
+            let about = '';
+            if (d) {
+                const z = d.sign, goals = d.goalsOn.map(t => { const x = d.goals.find(y => y[0] === t); return x ? loc(x[1]) : ''; }).filter(Boolean).concat(d.ownGoals);
+                about = row('bday', ICX.cake, tr('rBday'), d.bday ? bdayText(d.bday) + (z ? ' · ' + loc(z.n) : '') : tr('rNotSet')) + row('goals', ICX.target, tr('rGoals'), goals.join(', ') || tr('rNotSet')) +
+                    (d.types.length ? row('mbti', ICX.type, tr('rType'), d.mbti || tr('rNotSet')) : '') + row('health', ICX.heart, tr('rHealth'), tr('rHealthS'));
+            }
+            /* who sees what */
+            let who = '';
+            if (g.page === 'ok' && my.server === 'yes') who += row('pub', ICX.eye, tr('rPub'), my.on && my.handle ? tr('rPubOn') : tr('rPubOff'));
+            if (d) who += row('weight', ICX.scale, tr('rWeight'), !d.hasWeight ? tr('rWeightNone') : d.showWeight ? tr('rOn') : tr('rOff'));
+            if (W.LowiCommunityMe && W.LowiCommunityMe.open) who += row('settings', ICX.gear, tr('rSettings'), tr('rSettingsS'));
+            return { q: tr('listQ'), s: tr('homeS'), body: group('see', tr('gSee'), see) + cta + group('about', tr('gAbout'), about) + group('who', tr('gWho'), who), go: null, skip: false };
+        },
+        /* codes, contact e-mail, Impressum: the three things only someone who earns with the page needs, one row on the list */
+        extras: () => {
+            const k = g.kit, L = k.legal || {};
+            const row = (a, ic, label, val) => '<button type="button" class="pk-hrow" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
+            return { q: tr('rExtras'), s: tr('extrasS'), body: '<div class="pk-hrows">' + row('codes', ICX.tag, tr('hCodes'), (k.codes || []).map(c => c.code).join(', ') || tr('hNone')) + row('mail', IC.mail, tr('hMail'), (k.contact && k.contact.email) || tr('hNone')) +
+                row('legal', ICX.doc, tr('hLegal'), K.hasLegal(k) ? (L.mode === 'link' ? K.hostOf(L.url) : tr('hLegalForm')) : tr('hNone')) + '</div>', go: null, skip: false };
+        },
+        /* ---- the profile's small screens (the sections of the old Edit profile form; LowiR2.profileEdit stores them as before) ---- */
+        me: () => {
+            const d = PE().get(), v = g.val; if (v.name == null) v.name = d.name;
+            const has = !!d.avatar, av = has && /^(https:|data:image\/)/.test(d.avatar) ? '<img alt="" src="' + esc(d.avatar) + '">' : '<span>' + esc((d.name || '?').charAt(0).toUpperCase()) + '</span>';
+            return { q: tr('meQ'),
+                body: '<div class="pk-photo"><div class="pk-av" aria-hidden="true">' + av + '</div><div class="pk-photoacts"><button type="button" class="ld-btn ld-btn--glass" data-g="photo">' + esc(tr(has ? 'mePhoto' : 'mePhotoAdd')) + '</button>' +
+                    (has ? '<button type="button" class="pk-rm" data-g="nophoto">' + esc(tr('mePhotoRm')) + '</button>' : '') + '</div></div>' +
+                    field({ v: 'name', label: tr('meName'), val: v.name, ph: tr('meNameP'), max: 40, cap: 'words', auto: 'given-name', enter: 'done' }),
+                go: { label: tr('save'), fn: () => { if (!String(v.name || '').trim()) return failAt('name', 'e_need'); PE().saveName(v.name); saved(); } }, skip: null };
+        },
+        bday: () => {
+            const pe = PE(), d = pe.get(), v = g.val; if (v.bday == null) v.bday = d.bday;
+            return { q: tr('bdayQ'), s: tr('bdayS'),
+                body: field({ v: 'bday', label: tr('rBday'), val: v.bday, type: 'date', auto: 'bday', enter: 'done', attrs: ' required min="1920-01-01" max="' + esc(d.today) + '"' }) + '<p class="pk-sign" id="pkSign" aria-live="polite">' + signLine(v.bday) + '</p>',
+                go: { label: tr('save'), fn: () => { const nb = String(v.bday || ''); if (!pe.bdayOk(nb)) return failAt('bday', nb ? 'e_bdayChk' : 'e_bdayNeed'); pe.saveBday(nb); saved(); } }, skip: null };
+        },
+        goals: () => {
+            const d = PE().get(), v = g.val; if (!v.sel) { v.sel = d.goalsOn.slice(); v.list = d.ownGoals.slice(); v.kind = 'goals'; }
+            return { q: tr('goalsQ'), s: tr('goalsS'), body: chipsHTML(d.goals, v) + ownRowHTML('goals', v),
+                go: { label: tr('save'), fn: () => { if (!ownAdd(true)) return; PE().saveGoals(v.sel, v.list); saved(); } }, skip: null };
+        },
+        health: () => {
+            const d = PE().get(), v = g.val; if (!v.sel) { v.sel = d.condsOn.slice(); v.list = d.ownConds.slice(); v.none = d.none; v.kind = 'conds'; }
+            return { q: tr('healthQ'), s: tr('healthS'), body: chipsHTML(d.conds, v, true) + ownRowHTML('conds', v) + '<p class="pk-hint pk-private">' + esc(tr('healthHint')) + '</p>',
+                go: { label: tr('save'), fn: () => { if (!ownAdd(true)) return; PE().saveHealth(v.sel, v.list, v.none); saved(); } }, skip: null };
+        },
+        mbti: () => {
+            const d = PE().get(), PS = W.LowiProfileShare, l = lang();
+            let test = ''; try { if (!d.mbti && PS && PS.testLink && PS.testUI) { const u = PS.testUI(l); test = '<a class="pk-q2 pk-test" href="' + esc(PS.testLink(l)) + '" target="_blank" rel="noopener noreferrer">' + esc(u.ask) + IC.out + '</a>' + (u.note ? '<p class="pk-hint">' + esc(u.note) + '</p>' : ''); } } catch (e) { test = ''; }
+            return { q: tr('typeQ'), s: tr('typeS'),
+                body: '<div class="pk-types" role="group" aria-label="' + esc(tr('rType')) + '">' + d.types.map(x => '<button type="button" class="pk-type" data-g="type" data-a="' + esc(x[0]) + '" aria-pressed="' + (d.mbti === x[0]) + '"><b>' + esc(x[0]) + '</b><small>' + esc(loc(x[1])) + '</small></button>').join('') + '</div>' +
+                    (d.mbti ? '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="type" data-a="">' + esc(tr('typeRm')) + '</button></div>' : test), go: null, skip: null };
+        },
+        weight: () => {
+            const d = PE().get();
+            return { q: tr('weightQ'), s: tr('weightS'),
+                body: d.hasWeight ? sw('weight', d.showWeight, tr('weightSw'), tr(d.showWeight ? 'weightOn' : 'weightOff')).replace('data-g="sw"', 'data-g="wsw"') :
+                    '<p class="pk-hint pk-need">' + esc(tr('weightNeed')) + '</p><button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="wadd">' + IC.plus + '<span>' + esc(tr('weightAdd')) + '</span></button>', go: null, skip: null };
+        },
+        pub: () => {
+            const pp = PP(), my = pp && pp._my ? pp._my() : {}, on = !!(my.on && my.handle);
+            return { q: tr('pubQ'), s: tr(on ? 'pubOnS' : 'privLine'),
+                body: sw('pubnow', on, tr('privSw'), on && pp.myLink ? String(pp.myLink() || '').replace(/^https:\/\//, '') : tr('pubOffS')).replace('data-g="sw"', 'data-g="pubsw"'), go: null, skip: null };
+        },
+        /* ---- "Change something" at the end of the guide: the draft's own home ---- */
         home: () => {
             const k = g.kit, L = k.legal || {}, n = nLinks(k);
             const row = (a, ic, label, val) => '<button type="button" class="pk-hrow" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
@@ -188,7 +301,8 @@
                     '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '" aria-label="' + esc(tr('removeA', { t })) + '">' + esc(tr('remove')) + '</button></div></div>'; }).join('');
             const icons = K.SOCIAL.filter(s => soc[s]).map(s => '<div class="pk-lrow pk-lrow1">' + thumb(s) + '<span class="pk-lt"><b>' + esc(K.socialName(s, lang())) + '</b><small>' + esc(K.socialShow(s, soc[s]).replace(/^https:\/\//, '')) + '</small></span><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + s + '" aria-label="' + esc(tr('removeA', { t: K.socialName(s, lang()) })) + '">' + esc(tr('remove')) + '</button></div>').join('');
             return { q: tr('linksQ'), s: a.length ? tr('linksS') : tr('linksNone'),
-                body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="add">' + IC.plus + '<span>' + esc(tr('addA')) + '</span></button><div class="pk-lrows">' + rows + '</div>' + (icons ? '<h3 class="pk-h3">' + esc(tr('linksIcons')) + '</h3><div class="pk-lrows">' + icons + '</div>' : ''), go: null, skip: false };
+                body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="add">' + IC.plus + '<span>' + esc(tr('addA')) + '</span></button><div class="pk-lrows">' + rows + '</div>' + (icons ? '<h3 class="pk-h3">' + esc(tr('linksIcons')) + '</h3><div class="pk-lrows">' + icons + '</div>' : '') +
+                    (IMPORT_ON && !g.unsaved ? '<div class="pk-hrows pk-hrows2"><button type="button" class="pk-hrow" data-g="row" data-a="import"><i aria-hidden="true">' + ICX.inbox + '</i><span class="pk-lt"><b>' + esc(tr('hImport')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' : ''), go: null, skip: false };
         },
         link: () => {
             const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val, meals = myMeals();
@@ -229,6 +343,32 @@
         }
     };
     const formSkip = () => (g.flow ? null : { label: tr('skip'), fn: () => advance('skip') });
+
+    /* ---- the profile's small screens: their pieces ---- */
+    function bdayText(b) { try { const d = new Date(b + 'T12:00:00'); if (isNaN(d)) return b; return d.toLocaleDateString(lang() === 'de' ? 'de-DE' : lang() === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long' }); } catch (e) { return b; } }
+    function signLine(b) { const z = PE() && PE().signOf(b); return z ? '<span aria-hidden="true">' + esc(z.g) + '</span> ' + esc(loc(z.n)) : esc(tr('bdaySignNone')); }
+    /* the chips of Goals / Health notes: the app's own options, then her own entries (a tap on one removes it), then "None of these" */
+    function chipsHTML(list, v, none) {
+        const o = OE(), l = lang();
+        return '<div class="pk-chips" role="group" aria-label="' + esc(tr(v.kind === 'conds' ? 'rHealth' : 'rGoals')) + '">' + list.map(c => '<button type="button" class="pk-chip" data-g="chip" data-a="' + esc(c[0]) + '" aria-pressed="' + (v.sel.indexOf(c[0]) >= 0) + '">' + esc(loc(c[1])) + '</button>').join('') +
+            v.list.map(x => '<button type="button" class="pk-chip pk-own" data-g="ownrm" data-a="' + esc(x) + '" aria-label="' + esc(o ? o.tx('rm', l, x) : x) + '"><span>' + esc(x) + '</span>' + ICX.x + '</button>').join('') +
+            (none ? '<button type="button" class="pk-chip pk-none" data-g="none" aria-pressed="' + !!(v.none && !v.sel.length && !v.list.length) + '">' + esc(tr('healthNone')) + '</button>' : '') + '</div>';
+    }
+    function ownRowHTML(kind, v) {
+        const o = OE(), l = lang(); if (!o) return '';
+        return '<div class="pk-addrow">' + field({ v: 'own', label: tr('ownL'), val: v.own || '', ph: o.tx(kind + 'Ph', l), max: o.LEN || 40, cap: 'sentences', enter: 'done' }) + '<button type="button" class="ld-btn ld-btn--glass pk-addbtn" data-g="ownadd">' + esc(o.tx('add', l)) + '</button></div>';
+    }
+    /* what she typed becomes a chip (the rules of own-entries.js: six at most, 40 characters, no copies; a listed option is picked
+       instead of copied). quiet: on Save, so nothing typed is lost. -> false when it could not be added and she should see why */
+    function ownAdd(quiet) {
+        const v = g.val, o = OE(), d = PE().get(); if (!o) return true;
+        const txt = o.clean(v.own == null ? '' : v.own); if (!txt) { if (!quiet) focusField('own'); return true; }
+        const list = v.kind === 'conds' ? d.conds : d.goals, same = list.find(c => loc(c[1]).toLowerCase() === txt.toLowerCase() || String(c[1]).toLowerCase() === txt.toLowerCase());
+        if (same) { if (v.sel.indexOf(same[0]) < 0) v.sel.push(same[0]); }
+        else { const r = o.add(v.list, txt); if (r.why === 'full') { g.errV = null; g.err = { own: 'e_ownFull' }; paint(true); focusField('own'); return false; } if (r.added) v.list = r.list; }
+        if (v.kind === 'conds') v.none = false;
+        v.own = ''; g.err = {}; paint(true); if (!quiet) focusField('own'); return true;
+    }
 
     /* ---- "Add a link": the pasted thing shown as it will look ---- */
     function lookNow() { return C.look(String(g.val.add || ''), g.kit, { from: 'paste' }); }
@@ -351,7 +491,7 @@
     }
     /* out of the guide and onto my own page */
     function seePage() {
-        const R = W.LowiR2, ov = g.ov, uid = g.uid; g.leaving = true;
+        const R = W.LowiR2, ov = g.ov, uid = g.uid || meId(); g.leaving = true;
         try { R.back(ov); } catch (e) { }
         setTimeout(() => { try { const PP = W.LowiProfilePage, t = R.top && R.top(); if (PP && !(t && t.classList && t.classList.contains('pp-ov') && t.querySelector('.pp-page[data-uid="' + uid + '"]'))) PP.open(uid); } catch (e) { } }, 380);
     }
@@ -371,12 +511,14 @@
     function live(m) { let n = D.getElementById('pkLive'); if (!n) { n = D.createElement('div'); n.id = 'pkLive'; n.className = 'pk-live'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); D.body.appendChild(n); } n.textContent = ''; setTimeout(() => { n.textContent = m; }, 30); }
 
     /* ---- drawing one screen ---- */
-    function paint() {
+    function paint(keep) {
         if (!g || !g.ov) return; const box = g.ov.querySelector('.pk-edit'); if (!box) return;
+        let y = 0; try { y = keep ? g.ov.querySelector('.r2-sh').scrollTop : 0; } catch (e) { y = 0; }
         const v = top(), d = (VIEW[v] || VIEW.home)(), step = guided() ? C.VIEWS[v] : 0;
         const note = g.ans.note && v === 'add' ? '<p class="pk-note" role="status">' + esc(tr(g.ans.note)) + '</p>' : g.resumed ? '<p class="pk-note" role="status">' + esc(tr('resumed')) + '</p>' : '';
         g.resumed = false;
-        const canBack = g.stack.length > 1;
+        /* a small screen opened on its own (from a chip on my page, from Your details) still has its worded Back: it closes the screen */
+        const canBack = g.stack.length > 1 || (v !== 'list' && v !== 'wait' && (!!LOCAL[v] || v === 'links'));
         box.innerHTML = '<div class="pk-g" data-view="' + v + '">' +
             '<div class="pk-gbody">' + note + '<h2 class="pk-q" id="pkQ" tabindex="-1">' + esc(d.q) + '</h2>' + (d.s ? '<p class="pk-qs">' + esc(d.s) + '</p>' : '') + d.body + '</div>' +
             '<div class="pk-gfoot">' + (d.go ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pk-next" data-g="next"' + (d.go.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(d.go.label) + '</button>' : '') +
@@ -386,7 +528,12 @@
         let bar = g.ov.querySelector(':scope > .pk-gtop');
         if (step) { if (!bar) { bar = D.createElement('div'); bar.className = 'pk-gtop'; bar.setAttribute('data-noi18n', ''); bar.innerHTML = '<span class="pk-gstep"></span><i class="pk-gbar" aria-hidden="true"><b></b></i>'; g.ov.appendChild(bar); } const off = IMPORT_ON ? 0 : 1; bar.firstChild.textContent = tr('step', { n: step - off, m: C.STEPS - off }); bar.querySelector('b').style.width = Math.round((step - off) / (C.STEPS - off) * 100) + '%'; }
         else if (bar) bar.remove();
-        try { g.ov.querySelector('.r2-sh').scrollTop = 0; } catch (e) { }
+        /* "See my page" sits beside the round Back on the list, outside the part that scrolls (it costs the list no row) */
+        let see = g.ov.querySelector(':scope > .pk-see');
+        if (v === 'list' && g.page === 'ok' && !g.unsaved) { if (!see) { see = D.createElement('button'); see.type = 'button'; see.className = 'pk-see'; see.setAttribute('data-g', 'row'); see.setAttribute('data-a', 'see'); see.setAttribute('data-noi18n', ''); g.ov.appendChild(see); } see.innerHTML = '<span>' + esc(tr('hSee')) + '</span>' + IC.chev; }
+        else if (see) see.remove();
+        try { g.ov.querySelector('.r2-sh').setAttribute('aria-label', d.q || tr('listQ')); g.ov.querySelector('.r2-sh').scrollTop = y; } catch (e) { }
+        if (keep) return;   /* a repaint in place (a chip, a switch): the scroll position stays, the focus is the caller's */
         if (v === 'add') { const p = g.ov.querySelector('#pkPrev'), r = lookNow(); if (p) p.setAttribute('data-k', r.as + '|' + (r.u || '') + '|' + (r.icon || '')); }
         saveDraft();
         /* where the keyboard focus goes: the one field of the screen, else the question (so a screen reader reads it) */
@@ -407,14 +554,19 @@
         const a = b.getAttribute('data-g'), arg = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), d = g.cur || {};
         if (a === 'next') { if (d.go && !d.go.busy) d.go.fn(); }
         else if (a === 'skip') { if (d.skip) d.skip.fn(); }
-        else if (a === 'back') { if (back() === true) { try { W.LowiR2.back(g.ov); } catch (x) { } } }
+        else if (a === 'back') { if (back() === true) shut(); }
         else if (a === 'pick') { if (d.pick) d.pick(arg); }
         else if (a === 'tick') { const im = g.imp; if (!im) return; im.off[arg] = !im.off[arg]; const on = !im.off[arg]; b.setAttribute('aria-checked', String(on)); const box = b.querySelector('.pk-box'); if (box) box.innerHTML = on ? ICX.boxOn : ICX.box; }
         else if (a === 'ex') { g.kit.bio = tr(C.BIO_EX[+arg]); paint(); try { const f = g.ov.querySelector('[data-f="bio"]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); } catch (x) { } }
         else if (a === 'more') { g.more = !g.more; paint(); try { g.ov.querySelector('.pk-morebtn').focus(); } catch (x) { } }
         else if (a === 'sw') { if (arg === 'pub') g.pub = !g.pub; else g.val[arg] = !g.val[arg]; b.setAttribute('aria-checked', String(arg === 'pub' ? g.pub : !!g.val[arg])); }
         else if (a === 'row') {
-            if (arg === 'bio') startFlow('bio'); else if (arg === 'links') push('links'); else if (arg === 'codes') push('codes'); else if (arg === 'mail') startFlow('mail');
+            if (LOCAL[arg] && arg !== 'list') push(arg);
+            else if (arg === 'extras') push('extras');
+            else if (arg === 'guide') startGuide();
+            else if (arg === 'retry') { g.page = 'wait'; paint(); load(); }
+            else if (arg === 'settings') { shut(); setTimeout(() => { try { W.LowiCommunityMe.open(); } catch (x) { } }, 300); }
+            else if (arg === 'bio') startFlow('bio'); else if (arg === 'links') push('links'); else if (arg === 'codes') push('codes'); else if (arg === 'mail') startFlow('mail');
             else if (arg === 'legal') { if (K.hasLegal(g.kit)) push('imp'); else startFlow('hasimp'); } else if (arg === 'hasimp') startFlow('hasimp');
             else if (arg === 'import') { if (!g.ans.src) g.ans.src = 'linktree'; startFlow('paste'); } else if (arg === 'add') { g.recent = []; startFlow('add'); } else if (arg === 'code2') startFlow('code2');
             else if (arg === 'see') seePage();
@@ -430,6 +582,19 @@
         else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(); }
         else if (a === 'pic') { g.val.m = arg || ''; paint(); }
         else if (a === 'retry') load();
+        /* ---- the profile's small screens ---- */
+        else if (a === 'photo') { const me = g; PE().photo(() => { mine(); if (g === me && top() === 'me') paint(true); }); }
+        else if (a === 'nophoto') { PE().dropPhoto(); toast(tr('mePhotoGone')); mine(); paint(true); }
+        else if (a === 'chip') { const v = g.val, k = v.sel.indexOf(arg); if (k >= 0) v.sel.splice(k, 1); else { v.sel.push(arg); v.none = false; } b.setAttribute('aria-pressed', String(k < 0)); const n = g.ov.querySelector('.pk-none'); if (n) n.setAttribute('aria-pressed', String(!!(v.none && !v.sel.length && !v.list.length))); }
+        else if (a === 'none') { const v = g.val; v.none = !(b.getAttribute('aria-pressed') === 'true'); if (v.none) { v.sel = []; v.list = []; } paint(true); try { g.ov.querySelector('.pk-none').focus({ preventScroll: true }); } catch (x) { } }
+        else if (a === 'ownrm') { const v = g.val; v.list = v.list.filter(x => x !== arg); paint(true); focusField('own'); }
+        else if (a === 'ownadd') ownAdd(false);
+        else if (a === 'type') { PE().setMbti(arg || ''); live(tr('saved')); mine(); leave(); }
+        else if (a === 'wsw' || a === 'wadd') {
+            if (a === 'wadd') { try { PP().openWeight(true); } catch (x) { } return; }
+            PE().toggleWeight(); paint(true); try { g.ov.querySelector('[data-g="wsw"]').focus({ preventScroll: true }); } catch (x) { }
+        }
+        else if (a === 'pubsw') { const me = g; b.disabled = true; Promise.resolve(PP().pubToggle()).then(() => { if (g === me && top() === 'pub') paint(true); }, () => { if (g === me) paint(true); }); }
     }
     function onInput(e) {
         const el = e.target, f = el && el.getAttribute && el.getAttribute('data-f'), v = el && el.getAttribute && el.getAttribute('data-v'); if (!g || (!f && !v)) return;
@@ -437,38 +602,58 @@
         const at = f || v, c = g.ov.querySelector('[data-count="' + at + '"]'); if (c) c.textContent = K.len(el.value);
         if (g.err[at]) { delete g.err[at]; const box = el.closest('.pk-f'); if (box) { box.classList.remove('is-bad'); const p = box.querySelector('.pk-err'); if (p) p.remove(); el.removeAttribute('aria-invalid'); } }
         if (v === 'add') syncAdd();
+        if (v === 'bday') { const n = g.ov.querySelector('#pkSign'); if (n) n.innerHTML = signLine(el.value); }
         if (v === 'brand' || v === 'code') { const d = (VIEW.code2)(), b = g.ov.querySelector('.pk-next'), sk = g.ov.querySelector('.pk-gskip'); g.cur = d; if (b) b.textContent = d.go.label; if (sk) sk.hidden = !d.skip || !!d.skip.hidden; }
     }
 
     /* ---- opening ---- */
+    /* the guide starts (the list's one filled button, or my empty page's prompt): a draft goes on where she stopped */
+    function startGuide() {
+        g.started = true; g.flow = '';
+        const base = g.stack.indexOf('list') >= 0 ? ['list'] : [], d = readDraft(g.uid);
+        let st = [FIRST()];
+        if (d) { g.kit = d.kit; g.ans = d.ans; st = (IMPORT_ON ? d.stack : d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found')); if (!st.length) st = [FIRST()]; g.resumed = st.length > 1; }
+        g.stack = base.concat(st); g.err = {}; g.val = {}; paint();
+    }
+    /* the page's own things: my kit, and whether the page is public. The list does not wait for it. */
     async function load() {
-        const me = g, box = g.ov.querySelector('.pk-edit');
-        if (box) box.innerHTML = '<div class="pk-g"><div class="pk-gbody"><h2 class="pk-q">' + esc(tr('title')) + '</h2><p class="pk-qs pk-loading" role="status">' + esc(tr('loading')) + '</p></div></div>';
-        let r = null, err = null;
+        const me = g; let r = null, err = null;
         try { r = await rpc('page_kit_me'); if (!r || typeof r !== 'object') throw new Error('old'); } catch (e) { err = e; }
         if (g !== me) return;
+        const local = !!LOCAL[g.want];
         if (err) {
-            if ((io().missingFn && io().missingFn(err)) || /old/.test(String(err && err.message))) { PK().status && PK().status('no'); toast(tr('soon')); g.leaving = true; try { W.LowiR2.back(g.ov); } catch (x) { } return; }
-            if (box) box.innerHTML = '<div class="pk-g"><div class="pk-gbody"><h2 class="pk-q">' + esc(tr('title')) + '</h2><p class="pk-qs pk-loaderr" role="alert">' + esc(tr('loadErr')) + '</p></div><div class="pk-gfoot"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="retry">' + esc(tr('retry')) + '</button></div></div>';
+            const gone = (io().missingFn && io().missingFn(err)) || /old/.test(String(err && err.message));
+            if (gone) { PK().status && PK().status('no'); g.page = 'none'; } else g.page = 'err';
+            if (!local) {
+                if (gone) { toast(tr('soon')); shut(); return; }
+                const box = g.ov.querySelector('.pk-edit');
+                if (box) box.innerHTML = '<div class="pk-g"><div class="pk-gbody"><h2 class="pk-q">' + esc(tr('title')) + '</h2><p class="pk-qs pk-loaderr" role="alert">' + esc(tr('loadErr')) + '</p></div><div class="pk-gfoot"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="retry">' + esc(tr('retry')) + '</button></div></div>';
+                return;
+            }
+            if (top() === 'list') paint(true);
             return;
         }
         PK().status && PK().status('yes');
-        const saved = C.tidy(K.clean(r.kit).kit); g.on = !!r.on;
+        const kit = C.tidy(K.clean(r.kit).kit); g.on = !!r.on;
         try { const m = await within(rpc('page_me'), 6000); if (g !== me) return; if (m && typeof m === 'object') { g.handle = m.handle || ''; g.on = !!m.on; } } catch (e) { }
+        try { const pp = PP(); if (pp && pp.loadMine) await within(pp.loadMine(), 6000); } catch (e) { }
         if (g !== me) return;
-        if (!K.empty(saved)) { g.server = saved; g.kit = clone(saved); g.unsaved = false; g.stack = ['home']; dropDraft(); }
-        else {
-            const d = readDraft(g.uid); g.server = null; g.unsaved = true;
-            if (d) { g.kit = d.kit; g.ans = d.ans; g.stack = IMPORT_ON ? d.stack : d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found'); if (!g.stack.length) g.stack = [FIRST()]; g.resumed = g.stack.length > 1; } else { g.kit = {}; g.stack = [FIRST()]; }
-        }
-        paint();
+        g.page = 'ok';
+        if (!K.empty(kit)) { g.server = kit; g.kit = clone(kit); g.unsaved = false; dropDraft(); } else { g.server = null; g.kit = {}; g.unsaved = true; }
+        if (local) { if (top() === 'list') paint(true); return; }
+        /* a way in that meant the page ("My page", "Edit my links", the prompt on my empty page) */
+        if (g.unsaved) { g.stack = []; startGuide(); return; }
+        g.stack = [g.want === 'links' ? 'links' : 'list']; paint();
     }
-    function open() {
+    function open(o) {
         const R = W.LowiR2; if (!R || !R.sheet) return null;
-        if (!meId()) { toast(tr('signIn')); return null; }
+        const want = o && typeof o.view === 'string' && o.view ? o.view : 'list', local = !!LOCAL[want];
+        if (local && want !== 'pub' && !PE()) return null;
+        if (!local && !meId()) { toast(tr('signIn')); return null; }
         if (g && g.ov && g.ov.isConnected) return g.ov;
-        if (PK().status && PK().status() === 'no') { toast(tr('soon')); return null; }
-        const me = { ov: null, uid: meId(), kit: {}, server: null, unsaved: true, stack: [FIRST()], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null };
+        if (!local && PK().status && PK().status() === 'no') { toast(tr('soon')); return null; }
+        const signed = !!meId() && !(PK().status && PK().status() === 'no');
+        const me = { ov: null, uid: meId(), want, page: signed ? 'wait' : 'none', started: false, kit: {}, server: null, unsaved: true, stack: [local ? want : 'wait'], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null };
         const vv = () => {
             try {
                 const V = W.visualViewport, h = V ? V.height : W.innerHeight, typing = !!D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName) && me.ov.contains(D.activeElement);
@@ -483,14 +668,22 @@
             guard: () => (g === me ? back() : true) });
         if (!ov) return null;
         me.ov = ov; g = me;
-        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('title')); } catch (e) { }
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('listQ')); } catch (e) { }
         ov.addEventListener('click', onClick); ov.addEventListener('input', onInput);
-        ov.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT' || !g || g !== me) return; e.preventDefault(); const d = g.cur || {}; if (d.go && !d.go.busy) d.go.fn(); });
+        ov.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT' || !g || g !== me) return; e.preventDefault();
+            if (e.target.getAttribute('data-v') === 'own') { ownAdd(false); return; }   /* her own goal or note: Enter adds it, Save stays a tap */
+            const d = g.cur || {}; if (d.go && !d.go.busy) d.go.fn();
+        });
         ov.addEventListener('focusin', () => { vv(); }); ov.addEventListener('focusout', () => setTimeout(vv, 60));
         try { W.visualViewport && W.visualViewport.addEventListener('resize', vv); W.visualViewport && W.visualViewport.addEventListener('scroll', vv); } catch (e) { }
-        load();
+        paint();
+        if (me.page === 'wait') load();
         return ov;
     }
+    /* something the list shows changed elsewhere (the page was switched on, a weigh-in): the open list or switch screen follows */
+    function refresh() { if (g && g.ov && g.ov.isConnected && !g.leaving && (top() === 'list' || top() === 'pub' || top() === 'weight')) paint(true); }
+    try { W.addEventListener('lowi:body-weighin', () => setTimeout(() => { mine(); refresh(); }, 80)); } catch (e) { }
 
-    W.LowiPageGuide = { open, _g: () => g };
+    W.LowiPageGuide = { open, refresh, _g: () => g };
 })(typeof window !== 'undefined' ? window : globalThis);

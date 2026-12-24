@@ -70,7 +70,7 @@ Profile > About you > Grocery shopping (`shop-plan.js` card), never forced.
   everyone except `m`, the cycle is switched on by itself only for `f` (`isFem`) and stays a free opt-in in Profile for
   everyone else (since 20 Dec 2026 also from the cycle widget, the first widget of the widget room: "Track your period?" with Yes / Not for me; never shown for `m`), and the body fat estimate treats `n` / `x` as unknown (wider range). List: `LowiR2.GENDERS`.
 - **Own condition (since 23 Oct 2026):** under the condition chips, one optional line "Something else? Type it here" (e.g.
-  sickle cell disease), max 120 characters, also in Edit profile and listed in Your details. Stored in `S.health.condNote`,
+  sickle cell disease), max 120 characters, also in Edit profile (since 24 Dec 2026 its own small screen "Health notes", `page-guide.js`) and listed in Your details. Stored in `S.health.condNote`,
   so it stays on this phone like all health data (`PRIVATE_KEYS`): no account backup, no Community, no server. It changes no
   tips; the hint says it is a note, not medical advice. Tests: `tests/onboarding-gender-condnote.test.cjs`; browser check:
   `tools/check-onboarding-gender-note.cjs [url] [lang] [device] [prefix] [light]`.

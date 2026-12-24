@@ -23,7 +23,9 @@ test('their own close steps back one page (foreignSweep "back" for a page), and 
   for (const sel of ['.cf-ov', '.gv-ov', '.fe-ov', '.hs-ov', '.stp-ov.gb-inframe', '.stp-ov', '.gh-ov']) {
     assert.match(list, new RegExp('\\{sel: "' + sel.replace(/\./g, '\\.') + '"[^}]*page: true'), sel + ' is a page');
   }
-  assert.match(html, /const page = !!o\.page && R2\.pageMode !== false;\n  const item = \{ov: el, foreign: true, full: !!o\.full, page,/);
+  /* changed 24 Dec 2026: a comment line sits between the two (o.back: the weigh-in sheet opened from the profile steps back one page) */
+  assert.match(html, /const page = !!o\.page && R2\.pageMode !== false;\n[^\n]*\n  const item = \{ov: el, foreign: true, full: !!o\.full, page,/);
+  assert.match(html, /backing: !!o\.back,/);
   assert.match(html, /R2\.close\(it\.ov, it\.backing \|\| it\.page \? "back" : undefined\)/);
 });
 

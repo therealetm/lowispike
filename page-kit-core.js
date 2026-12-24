@@ -91,6 +91,50 @@
         return u;
     }
 
+    /* ---- a person's own account on a network (not a single post, video or playlist). 24 Dec 2026, "one profile editor, a link
+       is never shown twice": this test lived in page-guide-core.js; the page needs it too, to DRAW such a link as a symbol. ---- */
+    const PROFILE = {
+        instagram: [/^(www\.)?instagram\.com$/, /^\/[A-Za-z0-9._]{1,30}\/?$/], tiktok: [/^(www\.)?tiktok\.com$/, /^\/@[A-Za-z0-9._]{1,30}\/?$/],
+        youtube: [/^(www\.|m\.)?youtube\.com$/, /^\/(@[^/]{1,60}|c\/[^/]{1,80}|channel\/[^/]{1,80}|user\/[^/]{1,80})\/?$/], pinterest: [/^([a-z]{2,3}\.)?pinterest\.[a-z.]{2,6}$/, /^\/[A-Za-z0-9_-]{1,40}\/?$/],
+        facebook: [/^(www\.|m\.)?facebook\.com$/, /^\/[A-Za-z0-9.]{1,60}\/?$/], x: [/^(www\.)?(x|twitter)\.com$/, /^\/[A-Za-z0-9_]{1,15}\/?$/],
+        threads: [/^(www\.)?threads\.(net|com)$/, /^\/@[A-Za-z0-9._]{1,30}\/?$/], twitch: [/^(www\.)?twitch\.tv$/, /^\/[A-Za-z0-9_]{1,25}\/?$/], spotify: [/^open\.spotify\.com$/, /^\/(user|artist)\/[A-Za-z0-9]{1,40}\/?$/]
+    };
+    const NOT_PROFILE = /^\/(p|reel|reels|tv|explore|stories|watch|playlist|shorts|pin|groups|events|share|sharer|sharer\.php|hashtag|search|home|i|intent|login|signup|about|help|legal|privacy|terms|settings|videos|directory|embed|results|feed|marketplace|gaming|live)\/?$/i;
+    function parts(u) { const m = /^https:\/\/([^/?#:]+)(?::\d+)?([^?#]*)/i.exec(String(u || '')); return m ? { host: m[1].toLowerCase(), path: m[2] || '/' } : null; }
+    const pathOf = u => { const p = parts(u); let s = p ? p.path : ''; try { s = decodeURIComponent(s); } catch (e) { } return s; };
+    /* 'instagram' when u is somebody's account on Instagram, '' for anything else */
+    function profileOf(u) {
+        const p = parts(u); if (!p || NOT_PROFILE.test(p.path)) return '';
+        for (const k of Object.keys(PROFILE)) if (PROFILE[k][0].test(p.host) && PROFILE[k][1].test(p.path)) return k;
+        return '';
+    }
+    /* a title that only names the network ("Instagram", "@lena", "My TikTok") carries nothing a symbol would lose */
+    function plainTitle(title, net, u) {
+        const s = String(title || '').trim().toLowerCase(); if (!s) return true;
+        const n = socialName(net, 'en').toLowerCase(), h = (pathOf(u).split('/').filter(Boolean).pop() || '').replace(/^@/, '').toLowerCase();
+        return s === n || s === h || s === '@' + h || s.replace(/^(my|mein|meine|mi)\s+/, '') === n || (net === 'x' && s === 'twitter');
+    }
+    const sameUrl = (a, b) => { const n = s => String(s || '').toLowerCase().replace(/^https:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); return !!a && n(a) === n(b); };
+    /* promote(kit) -> the same kit with every link that is nothing but a network account (a title that only names it, no second
+       line, no picture, no Ad mark) moved to that network's symbol, when the network has no symbol yet; the same account saved
+       as a symbol AND as such a button keeps the symbol only. The first editor saved "Instagram" as a button; this is how the
+       page draws it as a symbol without anyone retyping it. Used for drawing (view) and when the guide loads a page (tidy). */
+    function promote(kit) {
+        const k = kit || {}, a = Array.isArray(k.links) ? k.links : null; if (!a) return k;
+        const soc = Object.assign({}, k.social), keep = [];
+        for (const x of a) {
+            const net = x && !x.s && !x.m && !x.ad && !x.k ? profileOf(x.u) : '';
+            if (net && plainTitle(x.t, net, x.u) && (!soc[net] || sameUrl(soc[net], x.u))) { if (!soc[net]) soc[net] = x.u; continue; }
+            keep.push(x);
+        }
+        if (keep.length === a.length) return k;
+        const out = Object.assign({}, k, { social: soc });
+        if (keep.length) out.links = keep; else delete out.links;
+        return out;
+    }
+    /* what the page draws: the cleaned kit, tidied as above. Stored data is not touched. */
+    function view(raw) { return promote(clean(raw).kit); }
+
     /* ---- the one rule: clean(raw, {uid}) -> { kit, errors: [{at, why}], ok }.
        kit holds only what is allowed (too long text is cut, a bad link or entry is left out), so it is always safe to draw;
        errors says what was wrong, by field ("links.2.u"), for the editor. The server refuses the same things. ---- */
@@ -283,23 +327,30 @@
             '<span class="pk-lt"><b>' + esc(x.t) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>' +
             (x.ad ? '<em class="pk-ad" aria-label="' + esc(t('adA', l)) + '">' + esc(t('ad', l)) + '</em>' : '<em class="pk-go" aria-hidden="true">' + IC.out + '</em>') + '</a>';
     }
-    /* the one link that sits on top of the page: the pinned one (f), else the first */
+    /* legacy: the link the first editor "pinned" (f), else the first. Nothing is pinned above the food any more. */
     function pinned(k) { const a = (k && k.links) || []; return a.find(x => x.f) || a[0] || null; }
-    /* is there anything for the Links tab: links, codes, or the Contact button */
-    function hasLinks(raw) { const k = clean(raw).kit; return !!(k.links || k.codes || (k.contact && k.contact.email && !k.contact.show)); }
-    /* above the food, always in view: the social icons and the ONE pinned link (so the meals stay on the first screen).
+    /* is there anything for the Links tab: link buttons, codes, or the Contact button. Without any: no tab, no tab bar. */
+    function hasLinks(raw) { const k = view(raw); return !!(k.links || k.codes || (k.contact && k.contact.email && !k.contact.show)); }
+    /* 24 Dec 2026 (Emmanuel on his own page: "the social media should go somewhere else ... why are we doing circles when the whole
+       time we were doing not circles"): the network symbols sit directly under the page's link, above the sign and birthday, as
+       rounded squares (the shape of the picture tile in a link row), 48 px each, centred, wrapping to a second row from the 7th. */
+    function symbolsHTML(raw, o) {
+        o = o || {}; const k = view(raw), l = o.l, n = o.name || '';
+        if (!k.social) return '';
+        const h = SOCIAL.filter(s => k.social[s]).map(s => '<a class="pk-soc pk-sym" href="' + esc(k.social[s]) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n, s: socialName(s, l) })) + ' (' + esc(t('newTab', l)) + ')">' + IC[s] + '</a>').join('');
+        return h ? '<div class="pk-social">' + h + '</div>' : '';
+    }
+    /* between the buttons and the food: nothing of the kit any more (no pinned link: every link button lives in the Links tab, so
+       no link is ever shown twice and the food starts on the first screen). Only my own empty page says what is missing.
        o: {l, name, own (my own page: the prompt while the kit is empty)} */
     function topHTML(raw, o) {
-        o = o || {}; const k = clean(raw).kit, l = o.l, n = o.name || '', pin = pinned(k);
-        let h = '';
-        if (k.social) h += '<div class="pk-social">' + SOCIAL.filter(s => k.social[s]).map(s => '<a class="pk-soc" href="' + esc(k.social[s]) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n, s: socialName(s, l) })) + ' (' + esc(t('newTab', l)) + ')">' + IC[s] + '</a>').join('') + '</div>';
-        if (pin) h += linkHTML(Object.assign({}, pin, { f: true }), l);
-        if (o.own && empty(k)) h += '<button type="button" class="pk-prompt" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>';
+        o = o || {}; const k = clean(raw).kit, l = o.l;
+        const h = o.own && empty(k) ? '<button type="button" class="pk-prompt" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>' : '';
         return h ? '<div class="pk-block pk-top">' + h + '</div>' : '';
     }
-    /* the Links tab: every link in the person's order (5, then "Show all N links"), the codes, Contact. o: {l, name, open} */
+    /* the Links tab: EVERY link button in the person's order (5, then "Show all N links"), the codes, Contact. o: {l, name, open} */
     function linksHTML(raw, o) {
-        o = o || {}; const k = clean(raw).kit, l = o.l, n = o.name || '';
+        o = o || {}; const k = view(raw), l = o.l, n = o.name || '';
         let h = '';
         if (k.links) {
             const all = k.links, cut = !o.open && all.length > LIM.shown, list = cut ? all.slice(0, LIM.shown) : all;
@@ -347,7 +398,7 @@
     }
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
-        clean, empty, hasLegal, advice, t, li, esc, pinned, hasLinks, introHTML, linkHTML, topHTML, linksHTML, tabsHTML, footHTML, legalHTML };
+        clean, empty, hasLegal, advice, t, li, esc, pinned, hasLinks, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, symbolsHTML, introHTML, linkHTML, topHTML, linksHTML, tabsHTML, footHTML, legalHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

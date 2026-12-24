@@ -150,7 +150,10 @@ test('the draft stays on this phone: back where she was, never another person\'s
     assert.ok(!/found/.test(text) && !/imp"/.test(text));
     /* the screens: saved on every step, cleared after the one Save, and nobody is asked to discard */
     const g = read('page-guide.js');
-    assert.ok(/function paint\(\)[\s\S]*?saveDraft\(\);/.test(g), 'every screen change stores the draft');
+    /* changed 24 Dec 2026, evening (one profile editor, a link is never shown twice; Emmanuel on his profile: "Edit profile" opens the same file's
+       list): the draft is the GUIDE's, so it is only written once the guide has begun (g.started), not while someone reads the list */
+    assert.ok(/function paint\(keep\)[\s\S]*?saveDraft\(\);/.test(g), 'every screen change stores the draft');
+    assert.ok(g.includes('function saveDraft() { if (!g || !g.unsaved || !g.started) return;') && /function startGuide\(\) \{\n        g\.started = true;/.test(g));
     assert.ok(/async function saveAll\(\)[\s\S]*?g\.unsaved = false; dropDraft\(\);/.test(g), 'cleared after the save');
     assert.ok(/if \(f\) \{ set\(g\.kit, f, el\.value\); saveDraft\(\); \}/.test(g), 'typing is kept too');
     for (const k of Object.keys(C.TX)) for (const s of C.TX[k]) assert.ok(!/discard|leave without|verwerfen|ohne speichern|descartar|sin guardar/i.test(s), k);
@@ -343,11 +346,14 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     const idx = read('index.html'), sw = read('sw.js'), g = read('page-guide.js'), pk = read('page-kit.js'), css = read('page-kit.css'), u = read('u/index.html');
     assert.match(idx, /<script src="page-kit\.js\?v=[0-9-]+"><\/script><script src="page-import-core\.js\?v=[0-9-]+"><\/script><script src="page-guide-core\.js\?v=[0-9-]+"><\/script><script src="page-guide\.js\?v=[0-9-]+"><\/script>/);
     for (const f of ['page-import-core.js', 'page-guide-core.js', 'page-guide.js']) { assert.equal(idx.split(f + '?v=').length, 2, f + ' loaded once'); assert.ok(sw.includes('"' + f + '"'), f + ' cached for offline'); assert.ok(!u.includes(f), 'the visitor page does not load ' + f); }
-    assert.ok(/function edit\(\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\) : null; \}/.test(pk), 'LowiPageKit.edit() opens the guide');
+    assert.ok(/function edit\(view\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\{ view: view \|\| 'page' \}\) : null; \}/.test(pk), 'LowiPageKit.edit() opens the one editor');
     for (const old of ['pk-savebar', 'pk-sec', 'data-sec', 'soc-more', 'pk-modes', 'kAuto', 'bioH', 'socH', 'pk-rowed']) assert.ok(!(pk + g + css).includes(old), 'the long form is gone: ' + old);
     assert.ok(pk.split('\n').length < 120, 'page-kit.js holds no editor any more');
     /* ONE filled button on a screen: the guide draws it in one place (and once more for "Try again" when loading failed) */
-    assert.equal((g.match(/ld-btn--primary/g) || []).length, 2);
+    /* changed 24 Dec 2026, evening (one profile editor, a link is never shown twice; Emmanuel on his profile: "We need to unify everything"): a third place, the
+       list's only filled button, "Add your links", which a member sees while the page is still empty */
+    assert.equal((g.match(/ld-btn--primary/g) || []).length, 3);
+    assert.ok(g.includes('<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="row" data-a="guide">\' + esc(tc(\'addLinks\')) + \'</button>'));
     assert.ok(g.includes('guard: () => (g === me ? back() : true)'), 'the app\'s round Back goes one screen back');
     assert.ok(g.includes('data-g="back"') && g.includes("tr('back')") && /tr\('step', \{ n: step( - off)?, m: C\.STEPS( - off)? \}\)/.test(g));
     /* saving: checked by the kit\'s own rule first, sent through page_kit_set, never a second copy of the rules */
@@ -359,7 +365,7 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     assert.ok(!/linktr\.ee|beacons\.ai/.test(g.replace(/\/\*[\s\S]*?\*\//g, '')), 'the app itself never asks the other service');
     assert.ok(!/favicon|googleusercontent|gstatic|clearbit/.test(g + read('page-guide-core.js') + read('page-import-core.js')));
     /* the preview on the last screen is the visitors\' own drawing, and it cannot be tapped */
-    assert.ok(g.includes('K.introHTML(k, o) + K.topHTML(') && g.includes('K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o)') && g.includes('<div class="pk-previn" inert>'));
+    assert.ok(g.includes('K.symbolsHTML(k, o) + K.introHTML(k, o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o)') && g.includes('<div class="pk-previn" inert>'));
     /* targets and type */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px');
     for (const sel of ['.pk-choice, .pk-hrow', '.pk-tick, .pk-mini', '.pk-gback, .pk-gskip, .pk-q2, .pk-rm, .pk-morebtn', '.pk-ex', '.pk-ib', '.pk-lopen', '.pk-undo button', '.pk-sw', '.pk-addbig', '.pk-gfoot .ld-btn--primary']) {

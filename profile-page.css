@@ -31,24 +31,34 @@
 .pp-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 4px; border: 0; background: none; font: inherit;
     font-size: 14px; font-weight: 600; color: var(--ld-accent, #8fe7ff); max-width: 100%; }
 .pp-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.pp-link { cursor: pointer; min-height: 44px; }
+button.pp-link { cursor: pointer; min-height: 48px; }
 .pp-link svg { width: 16px; height: 16px; flex: none; opacity: .8; }
 .pp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
-.pp-fact { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600;
+.pp-fact { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600;
     color: var(--ld-ink, #fff); background: rgba(190,214,255,.10); border: 1px solid rgba(214,232,255,.22); white-space: nowrap; }
 .pp-fact.is-today { background: rgba(242,159,184,.18); border-color: rgba(242,159,184,.6); }
-button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff); border-style: dashed; cursor: pointer; }
+button.pp-fadd { min-height: 48px; height: auto; color: var(--ld-accent, #8fe7ff); border-style: dashed; cursor: pointer; }
 
-/* ---- three numbers ---- */
-.pp-stats { display: grid; grid-template-columns: 1fr 1fr 1.25fr; margin: 18px 0 14px; border-radius: 18px; overflow: hidden;
+/* ---- the numbers: meals, LOWiSCORE and, where it may be shown, the weight (24 Dec 2026: no follower count) ---- */
+.pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 14px; border-radius: 18px; overflow: hidden;
     background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
 .pp-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px; padding: 8px 6px; text-align: center; }
 .pp-stat + .pp-stat { border-left: 1px solid rgba(214,232,255,.14); }
 .pp-stat b { font-size: 20px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.pp-stat small { font-size: 12px; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
+.pp-stat small { font-size: 14px; line-height: 1.2; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
 /* 20 Dec 2026: the third number is the average percent of their meals (no bar, no letter, no colour of its own); without the
    percent rule the row has two numbers */
-.pp-stats.pp-two { grid-template-columns: 1fr 1fr; }
+.pp-stats.pp-n1 { grid-template-columns: 1fr; }
+.pp-stats.pp-n3 { grid-template-columns: 1fr 1.25fr 1fr; }
+.pp-stats.pp-n4 { grid-template-columns: .9fr 1.25fr 1fr 1fr; }
+/* my weight: the two numbers are one button (it opens my Weight journey); with none yet, one tile in words */
+.pp-wpair, .pp-wadd { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; border: 0; border-left: 1px solid rgba(214,232,255,.14); border-radius: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pp-wadd { display: flex; }
+.pp-wadd b { font-size: 16px; color: var(--ld-accent, #8fe7ff); }
+.pp-wpair:active, .pp-wadd:active { background: rgba(190,214,255,.14); }
+.pp-wpair:focus-visible, .pp-wadd:focus-visible { outline: 3px solid var(--ld-accent, #8fe7ff); outline-offset: -3px; }
+.pp-stat.pp-w b { font-size: 17px; white-space: nowrap; }
+.pp-hero .pk-social { margin-top: 6px; }
 .pp-sk { display: inline-block; width: 30px; height: 16px; border-radius: 6px; background: rgba(255,255,255,.12); vertical-align: middle; }
 
 /* ---- buttons ---- */
@@ -60,23 +70,11 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 .pp-btns .pp-sq { flex: none; width: 48px; padding: 0; }
 .pp-btns .is-on { color: var(--ld-accent, #8fe7ff); }
 .pp-btns-me .ld-btn svg { display: none; }   /* my two buttons are words only, so "Profil bearbeiten" fits */
-.pp-btns-me .pp-sq svg { display: block; }
 .pp-line { margin: 8px 2px 0; font-size: 13px; color: var(--ld-ink-2, rgba(235,235,245,.66)); text-align: center; }
-.pp-pubrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin-top: 10px; padding: 8px 14px; border-radius: 16px; font: inherit; color: inherit;
-    text-align: left; cursor: pointer; background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); }
-.pp-pubrow[disabled] { opacity: .55; cursor: default; }
-.pp-pubtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.pp-pubtx b { font-size: 15px; font-weight: 650; }
-.pp-pubtx small { font-size: 13px; color: var(--ld-ink-2, rgba(235,235,245,.66)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-pubrow[aria-checked="true"] .pp-pubtx small { color: var(--ld-accent, #8fe7ff); }
 .pp-sw { position: relative; flex: none; width: 51px; height: 31px; border-radius: 999px; background: rgba(120,120,128,.36); transition: background .2s ease; }
 .pp-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s ease; }
-.pp-pubrow[aria-checked="true"] .pp-sw { background: #30d158; }
-.pp-pubrow[aria-checked="true"] .pp-sw::after { transform: translateX(20px); }
 
-/* ---- rows of my own More page (Edit posts, Privacy) and its About you ---- */
-.pp-rows { display: flex; flex-direction: column; gap: 8px; }
-.pp-rows .pp-pubrow { margin-top: 0; }
+/* ---- a row that opens something ("Edit my links" on my Feed's Links tab). My own More page is gone since 24 Dec 2026. ---- */
 .pp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 16px; font: inherit; color: inherit; text-align: left; cursor: pointer;
     background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); -webkit-tap-highlight-color: transparent; }
 .pp-row:active { background: rgba(190,214,255,.14); }
@@ -84,18 +82,14 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 .pp-row > i svg { width: 21px; height: 21px; }
 .pp-rowtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pp-rowtx b { font-size: 15px; font-weight: 650; }
-.pp-rowtx small { font-size: 13px; line-height: 1.3; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
+.pp-rowtx small { font-size: 14px; line-height: 1.3; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
 .pp-row > em { flex: none; display: grid; place-items: center; color: var(--ld-ink-3, rgba(235,235,245,.42)); }
 .pp-row > em svg { width: 16px; height: 16px; }
-.pp-ownmore .ld-title { text-align: center; }
-.pp-about { margin-top: 26px; }
-.pp-about .pp-abh { margin: 0 2px 10px; font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-accent, #5eead4); }
-.pp-about > .r3-mp { padding: 0; }
 
 /* ---- the food ---- */
 .pp-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 24px 2px 10px; }
-.pp-gh h2 { margin: 0; font-size: 13px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-accent, #8fe7ff); }
-.pp-gh small { font-size: 13px; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
+.pp-gh h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-accent, #8fe7ff); }
+.pp-gh small { font-size: 14px; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
 .pp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .pp-tile { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left;
     cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -138,7 +132,7 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 .pp-hfield span { flex: none; color: var(--ld-ink-2, rgba(235,235,245,.66)); font-size: 16px; }
 .pp-hfield input { flex: 1; min-width: 0; height: 50px; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 16px; font-weight: 650; padding: 0; }
 .pp-hfield:focus-within { border-color: var(--ld-accent, #8fe7ff); box-shadow: 0 0 0 3px rgba(94,234,212,.2); }
-.pp-hint { margin: 6px 2px 0; font-size: 13px; color: var(--ld-ink-3, rgba(235,235,245,.42)); }
+.pp-hint { margin: 6px 2px 0; font-size: 14px; color: var(--ld-ink-3, rgba(235,235,245,.42)); }
 .pp-hstate { min-height: 20px; margin: 4px 2px 0; font-size: 14px; font-weight: 600; }
 .pp-hstate.ok { color: #30d158; } .pp-hstate.no { color: #ff8a8a; }
 .pp-shlist { margin: 14px 0 20px; padding: 14px 16px; border-radius: 16px; background: rgba(190,214,255,.07); border: 1px solid rgba(214,232,255,.14); }
@@ -163,12 +157,13 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 
 /* ---- short phones: face left, name and link right ---- */
 @media (max-height: 640px) {
-    .pp-hero { display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "av name" "av link" "intro intro" "facts facts"; column-gap: 14px; row-gap: 2px; text-align: left; align-items: center; justify-items: start; }
+    .pp-hero { display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "av name" "av link" "soc soc" "intro intro" "facts facts"; column-gap: 14px; row-gap: 2px; text-align: left; align-items: center; justify-items: start; }
     .pp-av { grid-area: av; width: 72px; height: 72px; }
     .pp-jl { width: 32px; height: 32px; right: -6px; bottom: -4px; }
     .pp-name { grid-area: name; margin: 0; font-size: 24px; align-self: end; }
     .pp-link { grid-area: link; padding: 0; min-height: 28px; align-self: start; }
-    button.pp-link { min-height: 32px; }
+    button.pp-link { min-height: 48px; }
+    .pp-hero .pk-social { grid-area: soc; justify-content: flex-start; margin-top: 8px; }
     .pp-intro { grid-area: intro; margin-top: 8px; }
     .pp-facts { grid-area: facts; justify-content: flex-start; margin-top: 10px; }
     .pp-stats { margin: 12px 0 10px; }
@@ -177,8 +172,10 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 }
 @media (max-width: 359px) {
     .pp-page { padding-left: 12px; padding-right: 12px; }
-    .pp-fact { padding: 0 10px; font-size: 12px; }
+    .pp-fact { padding: 0 9px; font-size: 14px; }
     .pp-stat b { font-size: 18px; }
+    .pp-stats.pp-n4 { grid-template-columns: 1fr 1fr; }
+    .pp-stats.pp-n4 .pp-wpair, .pp-stats.pp-n4 .pp-wadd { border-left: 0; border-top: 1px solid rgba(214,232,255,.14); }
     .pp-btns .ld-btn { padding: 0 8px; font-size: 14px; }
     .pp-btns .ld-btn svg { width: 17px; height: 17px; }
     .pp-btns [data-chat="world-note"] svg { display: none; }   /* "Nachricht" / "Mensaje" fit at 320 px */
@@ -194,8 +191,8 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
 /* the Feed tab (community-rooms.css .rm-feed) already gives the side margins */
 .pp-page.pp-feed { padding: 8px 0 0; min-height: 0; }
 .pp-page.pp-feedgrid { padding: 14px 0 calc(env(safe-area-inset-bottom, 0px) + 132px); }
-#fyProf.pp-own .pp-fact { font-size: 13px !important; }
-#fyProf.pp-own button.pp-fadd { min-height: 44px; }
+#fyProf.pp-own .pp-fact { font-size: 14px !important; }
+#fyProf.pp-own button.pp-fadd { min-height: 48px; }
 /* the Community pane sets its own button type; this page keeps the person page's */
 #fyProf.pp-own .pp-fact { font-weight: 600 !important; }
 #fyProf.pp-own .pp-btns .ld-btn, #fyProf.pp-own .pp-empty .ld-btn { font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.01em; }
@@ -224,8 +221,7 @@ button.pp-fadd { min-height: 44px; height: auto; color: var(--ld-accent, #8fe7ff
     #fyProf.pp-own .pp-tabs button span { font-size: 10.5px; letter-spacing: -.01em; }
     #cmPaneChat .rm-feed #fyProf.pp-own .fy-pgrid, #fyProf.pp-own .fy-pgrid { gap: 6px; }
     .pp-btns.pp-btns-me { gap: 6px; }
-    .pp-btns-me .ld-btn, #fyProf.pp-own .pp-btns-me .ld-btn { font-size: 12.5px !important; letter-spacing: -.02em; padding: 0 2px; }
-    .pp-btns-me .pp-sq { width: 44px; }
+    .pp-btns-me .ld-btn, #fyProf.pp-own .pp-btns-me .ld-btn { font-size: 14px !important; letter-spacing: -.02em; padding: 0 2px; }
 }
 
 /* 20 Dec 2026 (one-door part A): Share profile while the page is still private: the Public page sheet with one button */

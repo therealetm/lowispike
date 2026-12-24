@@ -2,11 +2,11 @@
    Impressum"; rules and drawing: page-kit-core.js; server: supabase/tx/page_kit_20261224.sql; the page itself: profile-page.js).
    Emmanuel, 24 Dec 2026: "I want it to be a link tree alternative for food creators ... there was no place to be able to add our own
    Impressum." And: "Please don't just add features. Always have a design process behind." / "I dislike manual work."
-   - on every person page (app and visitor page u/): the Meals | Links tabs; a tap on a code copies it and the chip says "Copied";
+   - on every person page (app and visitor page u/): the Meals | Links tabs (only when there is a link button, a code or Contact); a tap on a code copies it and the chip says "Copied";
      "Show all N links" opens the list in place; "Impressum" in the footer opens the Impressum page (one Back);
-   - for me: "My page" (LowiPageKit.edit()). Since the afternoon of 24 Dec 2026 that is the GUIDE (page-guide.js, page-guide-core.js,
-     DECISIONS.md "My page is a guide, and links come over from Linktree"); the long form that lived here is gone, on purpose.
-     Ways in: the row on Edit profile (rowHTML), the prompt on my own empty page, my More page, "Edit my links" on the Links tab.
+   - for me: LowiPageKit.edit() opens the ONE editor (page-guide.js; DECISIONS.md "one profile editor, a link is never shown twice"):
+     the prompt on my own empty page starts the guide, "Edit my links" on my Feed's Links tab opens Your links. Everything else
+     goes through "Edit profile" (the list). The long form that lived here and the "My page" rows are gone, on purpose.
    While the server part is not there yet (page_kit_me unknown) the ways in stay hidden and nothing else changes.
    No XP is paid here. No health data is read or shown here.
    API: LowiPageKit.edit() · rowHTML() · legal(kit, name, from) · status() · io (what page-guide.js shares: rpc, meId, toast, lang, missingFn). */
@@ -79,20 +79,22 @@
         const b = e.target && e.target.closest && e.target.closest('[data-pk]'); if (!b) return;
         const a = b.getAttribute('data-pk');
         if (a === 'code') { e.preventDefault(); const c = b.getAttribute('data-code') || ''; if (c) copyText(c, () => copied(b)); return; }
-        if (a === 'edit') { e.preventDefault(); e.stopPropagation(); edit(); return; }
+        if (a === 'edit' || a === 'edit-links') { e.preventDefault(); e.stopPropagation(); edit(a === 'edit-links' ? 'links' : 'page'); return; }
         const PP = W.LowiProfilePage, ctx = PP && PP.kitFor ? PP.kitFor(b) : null;
         if (a === 'all') { e.preventDefault(); if (ctx && ctx.toggle) ctx.toggle(); return; }
         if (a === 'tab') { e.preventDefault(); if (ctx && ctx.tab) ctx.tab(b.getAttribute('data-k')); return; }
         if (a === 'legal') { e.preventDefault(); if (ctx) legal(ctx.kit, ctx.name, b); return; }
     });
 
-    /* Edit profile's own row (index.html editHTML) and my More page: hidden while the server part is not there */
+    /* "Edit my links": the one row above my Feed's Links tab. Hidden while the server part is not there.
+       (Until 24 Dec 2026 the same row, worded "My page", also sat at the bottom of the old Edit profile form and on my More page.) */
     function rowHTML() {
         if (server === 'no' || !meId()) return '';
-        return '<button type="button" class="pp-row pk-entry" data-pk="edit" data-noi18n data-sfx="none"><i aria-hidden="true">' + IC.link + '</i><span class="pp-rowtx"><b>' + esc(tc('row')) + '</b><small>' + esc(tc('rowS')) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
+        return '<button type="button" class="pp-row pk-entry" data-pk="edit-links" data-noi18n data-sfx="none"><i aria-hidden="true">' + IC.link + '</i><span class="pp-rowtx"><b>' + esc(tc('editLinks')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button>';
     }
-    /* "My page": the guide (page-guide.js). The visitor page does not load it, and nobody can edit there. */
-    function edit() { const G = W.LowiPageGuide; return G && G.open ? G.open() : null; }
+    /* The ONE editor (page-guide.js). view: 'page' = my page's things (the list, or the guide while the page is empty), 'links' = Your
+       links; none = the Edit profile list. The visitor page does not load it, and nobody can edit there. */
+    function edit(view) { const G = W.LowiPageGuide; return G && G.open ? G.open({ view: view || 'page' }) : null; }
 
     W.LowiPageKit = { edit, rowHTML, legal, status, io: { rpc, meId, toast, lang, missingFn } };
 })(typeof window !== 'undefined' ? window : globalThis);

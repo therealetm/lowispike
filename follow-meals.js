@@ -272,12 +272,13 @@
     const profState = new Map(); /* uid -> {following, allowed, followers, shares_shop} from the server */
     function profHTML(uid, n) {
         const s = profState.get(uid) || {}, on = C.isFollowing(st, uid);
-        if (uid === me()) return server === 'yes' && mine ? '<p class="fm-count">' + esc(C.followersLine(mine.followers, lang(), true)) + '</p>' + switchHTML('allow', mine.allow, tr('allow'), tr(mine.allow ? 'allowS' : 'allowOffS')) + (mine.allow ? switchHTML('share', mine.share, tr('share'), tr(mine.share ? 'shareOnS' : 'shareS')) : '') : '';
+        /* 24 Dec 2026 (Emmanuel: "Let's remove followers because our app is not about followers. We don't want to do that to people."):
+           a profile card carries no follower count, mine or anyone's. Following itself stays. */
+        if (uid === me()) return server === 'yes' && mine ? switchHTML('allow', mine.allow, tr('allow'), tr(mine.allow ? 'allowS' : 'allowOffS')) + (mine.allow ? switchHTML('share', mine.share, tr('share'), tr(mine.share ? 'shareOnS' : 'shareS')) : '') : '';
         if (!followable(uid)) return '';
         if (s.allowed === false && !on) return '<p class="fm-pline">' + esc(tr('off', { n })) + '</p>';
-        const k = C.followersLine(s.followers, lang(), false);
         return '<button type="button" class="fm-fbtn fm-wide' + (on ? ' on' : '') + '" data-fm="toggle" data-uid="' + esc(uid) + '" data-name="' + esc(n) + '" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'followBig')) + '</span></button>' +
-            '<p class="fm-pline">' + esc(tr('followWhy', { n })) + (k ? ' ' + esc(k) + '.' : '') + '</p>' +
+            '<p class="fm-pline">' + esc(tr('followWhy', { n })) + '</p>' +
             (on ? '<button type="button" class="fm-link" data-fm="open">' + IC.people + '<span>' + esc(tr('seeAll')) + '</span></button>' : '');
     }
     function decorateProfile(card) {

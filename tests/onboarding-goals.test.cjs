@@ -33,7 +33,11 @@ test('picked chips light up and say so (aria-pressed), also in light mode and wi
   assert(html.includes('html[data-ui=light] .r2-chip.r2-chip.on'));
   assert(html.includes('@media (prefers-reduced-motion:reduce){.r2-chip.r2-chip{transition:none}'));
   assert(!/\.r2-chip\.r2-chip\{transition:[^}]*background/.test(html), 'colour change is instant, not faded');
-  for (const a of ['data-r2g="', 'data-r2tag="', 'data-r2etag="']) assert(new RegExp('aria-pressed="\' \\+ [^>]+' + a).test(html), a);
+  /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): the Edit profile form and its
+     data-r2etag chips are gone; its Goals screen (page-guide.js) says pressed the same way */
+  for (const a of ['data-r2g="', 'data-r2tag="']) assert(new RegExp('aria-pressed="\' \\+ [^>]+' + a).test(html), a);
+  assert(!html.includes('data-r2etag'), 'no chip of the old form left');
+  assert(read('page-guide.js').includes('class="pk-chip" data-g="chip" data-a="\' + esc(c[0]) + \'" aria-pressed="\''), 'the Goals screen says pressed');
   assert(html.includes('const pz = (b, on) => { if (!b) return; b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", !!on); };'));
 });
 

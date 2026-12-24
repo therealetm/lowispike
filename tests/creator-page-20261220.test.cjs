@@ -168,7 +168,19 @@ test('the visitor page: our domain, the public key only, members go to the app, 
 test('the page is private to its module: no XP, no health, no chatter, no second companion', () => {
     const js = read('profile-page.js');
     assert.ok(!/addXP|awardXP|LowiXP|\.xp\s*\+=/.test(js));
-    assert.ok(!/S\.health|\.cycle|weight/i.test(js.replace(/weight or anything|Gewicht|peso/g, '')));
+    /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "We should also have current weight and starting
+       weight"): my OWN page shows my two weights, read from this phone. The privacy rule this line guarded still holds, said exactly:
+       S.health is read in ONE place (myWeights, for my own view), a visitor page never draws a weight, another member's page draws
+       only the one number their own "Show my weight in Community" switch already sends, and nothing here writes health anywhere. */
+    assert.ok(!/\.cycle/i.test(js));
+    { const a = js.indexOf('    function myWeights() {'), b = js.indexOf('    function weightHTML(st) {'), c = js.indexOf('    function statsHTML(st) {');
+      assert.ok(a > 0 && b > a && c > b);
+      assert.ok(!/S\.health|\.health\b/.test(js.slice(0, a) + js.slice(b)), 'S.health is read in one place: my own weights');
+      assert.match(js.slice(b, c), /function weightHTML\(st\) \{\n        if \(st\.visitor\) return '';/, 'a visitor page never draws a weight');
+      assert.match(js.slice(b, c), /if \(!p\.mine\) \{ const w = parseFloat\(String\(p\.w == null \? '' : p\.w\)/, 'another member: only what their switch already sends (w)');
+      assert.ok(!/health|S\(\)/.test(js.slice(b, c).replace(/myWeights\(\)/g, '')), 'weightHTML itself reads no state');
+      assert.ok(!/d\.w\b|d\.weight|p_weight|weight:/.test(js), 'no weight is read from or sent to the public page');
+      assert.ok(!/goal|bmi|lost/i.test(js.slice(a, c)), 'no goal weight, no BMI, no "lost x kg"'); }
     assert.ok(!/herbSay|LowiHerb\.say|jellyTalk/.test(js));
     assert.match(js, /prefers-reduced-motion/);
     assert.match(read('profile-page.css'), /prefers-reduced-motion: reduce/);
@@ -196,14 +208,19 @@ test('counts are a whole number or a dash, never NaN (a count header the server 
     assert.equal(P.whole(NaN), null); assert.equal(P.whole(undefined), null); assert.equal(P.whole(null), null); assert.equal(P.whole(''), null);
     assert.equal(P.whole(-1), null); assert.equal(P.whole(true), null); assert.equal(P.whole('7'), 7); assert.equal(P.whole(0), 0); assert.equal(P.whole(12.7), 12);
     const js = read('profile-page.js');
-    assert.match(js, /const n = whole\(st\.count\) != null \? whole\(st\.count\) : st\.list\.length, f = whole\(st\.followers\);/);
+    /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "Let's remove followers because our app is not about
+       followers"): the follower count is not drawn any more, so the numbers row no longer reads it */
+    assert.match(js, /const n = whole\(st\.count\) != null \? whole\(st\.count\) : st\.list\.length;/);
+    assert.ok(!/tr\('followers'\)|followers: \[/.test(js), 'no follower count on a profile');
     assert.match(js, /whole\(n\.count\) != null \? Math\.max\(whole\(n\.count\), st\.list\.length\) : null/);
     assert.ok(!/typeof n\.count === 'number'/.test(js), 'typeof NaN is number: never the test');
 });
 
 test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower in the stack is never reached by closing the pages above it', () => {
     const js = read('profile-page.js');
-    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 4, 'the page, its More page, my own More page (added 20 Dec 2026, profile-one) and the Public page sheet');
+    /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "the 3 dots ... it's very confusing"): my own More page is gone,
+       so three sheets are left: the page, another person's More page and the Public page sheet */
+    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 3, 'the page, its More page and the Public page sheet');
     assert.match(read('index.html'), /\[data-rda="skip"\]/, 'the helper still honours the skip');
     assert.match(js, /if \(was && R\.top && R\.top\(\) === was\.ov && was\.ov\.style\.display !== 'none'\) return was\.ov;/);
     assert.ok(!/R\.back\(R\.top\(\)\)/.test(js), 'opening a page never pops the pages above an older copy');

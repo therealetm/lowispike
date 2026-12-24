@@ -8,7 +8,10 @@ const test = require('node:test'), assert = require('node:assert/strict'), fs = 
 const root = path.resolve(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const K = require('../page-kit-core.js');
-const ED = require('../page-kit.js');
+/* 24 Dec 2026 (later the same day): the long form in page-kit.js became the guide (page-guide-core.js holds its words;
+   DECISIONS.md "My page is a guide, and links come over from Linktree"). The checks below that read the form's words or its
+   wiring now read the guide's; tests/page-guide-20261224.test.cjs holds the guide's own rules. */
+const ED = require('../page-guide-core.js');
 const U = '00000000-0000-4000-8000-00000000c0c0';
 const MEAL = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/' + U + '/meal-abcd1234.jpg';
 const full = () => ({
@@ -201,9 +204,10 @@ test('three languages for every word, on the page and in the editor; no emoji on
     }
     assert.equal(K.t('imprint', 'de'), 'Impressum'); assert.equal(K.t('showAll', 'es', { n: 7 }), 'Ver los 7 enlaces'); assert.equal(K.t('copied', 'fr'), 'Copied');
     /* the editor says what the Impressum is for, and that it is no legal advice, in all three */
-    assert.match(ED.TX.lgS[0], /Germany, Austria or Switzerland you must show who you are\. Fill this in once\./); assert.match(ED.TX.lgNo[0], /not legal advice/); assert.match(ED.TX.lgNo[1], /keine Rechtsberatung/); assert.match(ED.TX.lgNo[2], /no es asesoría legal/i);
-    assert.match(ED.TX.gCoS[1], /Adress-Service ist erlaubt und hält deine Wohnadresse privat/);
-    assert.match(ED.TX.wReach[0], /fast way to reach you/);
+    /* 24 Dec 2026, the guide: the same three promises, said in the guide's shorter sentences (was lgS / lgNo / gCoS / wReach of the form) */
+    assert.match(ED.TX.hasS[0], /It says who runs the page\. German law asks for it when you earn money\./); assert.match(ED.TX.hasS[0], /not legal advice/); assert.match(ED.TX.hasS[1], /keine Rechtsberatung/); assert.match(ED.TX.hasS[2], /no es asesoría legal/i);
+    assert.match(ED.TX.gCoS[1], /Wohnadresse privat halten\? Ein Adress-Service ist erlaubt/);
+    assert.match(ED.TX.gMailS[0], /reach you fast/);
 });
 
 test('the server keeps the same rules: limits, patterns, networks, kinds, auth and who may read', () => {
@@ -248,7 +252,7 @@ test('the server keeps the same rules: limits, patterns, networks, kinds, auth a
     assert.deepEqual(later.sort(), ['page_kit_20261224.sql', 'public_page_20261220.sql'], 'another file redefines public_page: start from the newest one');
 });
 
-test('wiring: the files are loaded in the app and on the visitor page, cached for offline, and the page asks before unsaved work is lost', () => {
+test('wiring: the files are loaded in the app and on the visitor page, cached for offline, and Back never loses work (24 Dec 2026: a draft, not a question)', () => {
     const idx = read('index.html'), u = read('u/index.html'), sw = read('sw.js'), pp = read('profile-page.js'), ed = read('page-kit.js'), css = read('page-kit.css');
     assert.match(idx, /<link rel="stylesheet" href="page-kit\.css\?v=[0-9-]+"><script src="page-kit-core\.js\?v=[0-9-]+"><\/script><script src="page-kit\.js\?v=[0-9-]+"><\/script>/);
     assert.equal(idx.split('page-kit.js?v=').length, 2, 'loaded once');
@@ -258,13 +262,18 @@ test('wiring: the files are loaded in the app and on the visitor page, cached fo
     assert.ok(idx.includes('(window.LowiPageKit && LowiPageKit.rowHTML ? LowiPageKit.rowHTML() : "")'));
     assert.ok(idx.includes('PPF.feedLinksHTML ? PPF.feedLinksHTML() : ""'));
     assert.ok(/guard: opts\.guard/.test(idx) && /it\.guard\(\) !== false/.test(idx), 'LowiR2 pages can ask before Back');
-    assert.ok(/guard: \(\) => \{ if \(ed !== me \|\| !me\.dirty\) return true; askLeave\(\); return false; \}/.test(ed));
+    /* 24 Dec 2026, the guide: Back no longer asks "Leave without saving?" (the draft is kept on the phone instead); the page's
+       Back goes one question back, through the same guard */
+    const gd = read('page-guide.js');
+    assert.ok(/guard: \(\) => \(g === me \? back\(\) : true\)/.test(gd) && !/askLeave/.test(ed + gd));
+    assert.ok(/function edit\(\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\) : null; \}/.test(ed), 'every way in opens the guide');
     assert.ok(pp.includes('k.topHTML(') && pp.includes('k.linksHTML(') && pp.includes('k.footHTML(') && pp.includes("rpc('page_kit_me')") && pp.includes("rpc('page_kit_of', { target: st.p.uid })"));
     assert.ok(pp.includes("st.kitServer === 'yes'"), 'my prompt and rows wait for the server part');
-    assert.ok(ed.includes("rpc('page_kit_set', { p_kit: r.kit })") && ed.includes('K.clean(sent, { uid: meId() })'), 'the editor checks with the same rule before it sends');
+    /* 24 Dec 2026, the guide: the same check before sending, now in page-guide.js */
+    assert.ok(gd.includes("rpc('page_kit_set', { p_kit: r.kit })") && gd.includes('K.clean(C.finish(g.kit), { uid: g.uid })'), 'the editor checks with the same rule before it sends');
     /* nothing under 14 px, touch targets 48 px where it is a tap target on the page, reduced motion respected */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px in page-kit.css');
-    for (const sel of ['.pk-soc', '.pk-code', '.pk-all', '.pk-foot a, .pk-foot button', '.pk-lback', '.pk-chip', '.pk-tabs button']) { const r = new RegExp(sel.replace(/[.,]/g, '\\$&') + ' \\{[^}]*(min-height|height): (4[8-9]|[5-9][0-9])px'); assert.ok(r.test(css), sel + ' is at least 48 px'); }
+    for (const sel of ['.pk-soc', '.pk-code', '.pk-all', '.pk-foot a, .pk-foot button', '.pk-lback', /* 24 Dec 2026: the form's chips are gone, the guide's choices took their place */ '.pk-choice, .pk-hrow', '.pk-tabs button']) { const r = new RegExp(sel.replace(/[.,]/g, '\\$&') + ' \\{[^}]*(min-height|height): (4[8-9]|[5-9][0-9])px'); assert.ok(r.test(css), sel + ' is at least 48 px'); }
     assert.ok(/@media \(prefers-reduced-motion: reduce\)/.test(css));
     assert.ok(!/XP|ledger|addXP/.test((ed + read('page-kit-core.js')).replace(/No XP is paid/g, '')), 'no XP here');
 });

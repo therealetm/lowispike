@@ -1,0 +1,494 @@
+/* page-guide.js, 24 Dec 2026: "My page" is a guide (DECISIONS.md "My page is a guide, and links come over from Linktree").
+   Emmanuel, 24 Dec 2026: "The UI is confusing and overwhelming. I need you to simplify it. Ideally, so that a grandma can do this,
+   or an 8-year-old, step by step ... we shouldn't do things that make the person have to think."
+   It replaces the long form of the same morning (About you / Your links / Social / Discount codes / Contact / Impressum). There is
+   no second way in: LowiPageKit.edit() opens this.
+   - No saved page yet: the guide. ONE question per screen, at most one field (two where they belong together), ONE filled button,
+     a worded Back and a quiet Skip, "Step 2 of 5". It saves once, on the last screen. Leaving keeps a draft on this phone
+     (page-guide-core.js KEY) and coming back goes on where she was: nobody is asked "discard?".
+   - A saved page: the simple home: rows with their value; each opens one small step and saves by itself. Remove has Undo.
+   - "Bring my links over": the server reads her Linktree / Beacons page (supabase/functions/page-import); while that function is
+     not there, or fails, the guide says so in words and goes on with "Add a link".
+   Where a thing goes (button, round icon, contact, Impressum, "Ad") is decided in page-guide-core.js sort(), never asked.
+   No XP is paid here. No health data is read or shown here.
+   API: LowiPageGuide.open() · _g() (the state, for the walk scripts). */
+(function (root) {
+    'use strict';
+    const W = root, D = W.document, K = W.LowiPageKitCore, C = W.LowiPageGuideCore;
+    if (!D || !K || !C || W.LowiPageGuide) return;
+    const esc = K.esc, IC = K.IC, clone = C.clone;
+    const PK = () => W.LowiPageKit || {}, io = () => PK().io || {};
+    const lang = () => (io().lang ? io().lang() : 'en');
+    const tr = (k, v) => C.t(k, lang(), v), tc = (k, v) => K.t(k, lang(), v);
+    const toast = m => { try { io().toast(m); } catch (e) { } };
+    const rpc = (n, a) => io().rpc(n, a), meId = () => (io().meId ? io().meId() : '');
+    const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+    const IMP = () => W.LowiPageImportCore || null;
+    const ICX = {
+        box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/></svg>',
+        boxOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" stroke="none"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#04222a"/></svg>',
+        tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/></svg>',
+        doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4 4v13H6z"/><path d="M9 12h6M9 16h6"/></svg>',
+        eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+        inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><path d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'
+    };
+
+    let g = null;   /* the open guide: see open() */
+    const top = () => g.stack[g.stack.length - 1];
+    const guided = () => g.unsaved && g.stack.indexOf('home') < 0;
+    const kit = () => g.kit;
+    const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
+    function set(o, path, v) { const p = path.split('.'); let a = o; for (let i = 0; i < p.length - 1; i++) { if (a[p[i]] == null || typeof a[p[i]] !== 'object') a[p[i]] = {}; a = a[p[i]]; } a[p[p.length - 1]] = v; }
+    const nLinks = k => ((k.links || []).length + Object.keys(k.social || {}).length);
+    /* something is on the page already, so an empty "Paste a link" field means "go on" */
+    const some = k => !!(nLinks(k) || (k.contact && k.contact.email) || K.hasLegal(k));
+    /* 24 Dec 2026: "Bring my links over" waits for its server part (supabase/functions/page-import is not deployed yet). While this is
+       false the guide starts at "Add a link" (4 steps), the first question and the home row are not shown; nothing offers what cannot work. */
+    const IMPORT_ON = false;
+    const FIRST = () => (IMPORT_ON ? C.FIRST : 'add');
+    const srcName = () => C.SRC_NAME[g.ans.src === 'beacons' ? 'beacons' : 'linktree'];
+
+    /* ---- the draft on this phone ---- */
+    function saveDraft() { if (!g || !g.unsaved) return; try { localStorage.setItem(C.KEY, C.pack({ uid: g.uid, at: Date.now(), kit: g.kit, ans: g.ans, stack: g.stack })); } catch (e) { } }
+    function dropDraft() { try { localStorage.removeItem(C.KEY); } catch (e) { } }
+    function readDraft(uid) { try { return C.read(localStorage.getItem(C.KEY), uid, Date.now()); } catch (e) { return null; } }
+
+    /* ---- small pieces ---- */
+    const errP = at => (g.err[at] ? '<p class="pk-err" role="alert" id="pkErr_' + at.replace(/\W/g, '_') + '">' + esc(tr(C.TX[g.err[at]] ? g.err[at] : 'e_other', g.errV || null)) + '</p>' : '');
+    /* one field. o: {f: kit path (written through) | v: scratch name, label, val, ph, type, mode, cap, auto, max, hint, half, area, count} */
+    function field(o) {
+        const at = o.f || o.v, id = 'pkf_' + at.replace(/\W/g, '_'), val = o.val == null ? '' : String(o.val), bad = !!g.err[at];
+        const bind = o.f ? 'data-f="' + esc(o.f) + '"' : 'data-v="' + esc(o.v) + '"';
+        const common = ' class="ld-field' + (o.area ? ' pk-area' : '') + '" id="' + id + '" ' + bind + ' maxlength="' + (o.max || 500) + '" placeholder="' + esc(o.ph || '') + '"' + (bad ? ' aria-invalid="true" aria-describedby="pkErr_' + at.replace(/\W/g, '_') + '"' : '');
+        return '<div class="pk-f' + (o.half ? ' pk-half' : '') + (bad ? ' is-bad' : '') + '" data-at="' + esc(at) + '"><label for="' + id + '">' + esc(o.label) + '</label>' +
+            (o.area ? '<textarea' + common + ' rows="3" autocapitalize="sentences" enterkeyhint="done">' + esc(val) + '</textarea>' :
+                '<input' + common + ' type="' + (o.type || 'text') + '" inputmode="' + (o.mode || 'text') + '" autocapitalize="' + (o.cap || 'none') + '" autocomplete="' + (o.auto || 'off') + '" autocorrect="off" spellcheck="false" enterkeyhint="' + (o.enter || 'next') + '" value="' + esc(val) + '">') +
+            (o.count ? '<p class="pk-count" aria-hidden="true"><span data-count="' + esc(at) + '">' + K.len(val) + '</span>/' + o.max + '</p>' : '') +
+            errP(at) + (o.hint ? '<p class="pk-hint">' + esc(o.hint) + '</p>' : '') + '</div>';
+    }
+    const choice = (a, label, sub, ic) => '<button type="button" class="pk-choice" data-g="pick" data-a="' + a + '">' + (ic ? '<i aria-hidden="true">' + ic + '</i>' : '') + '<span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
+    const sw = (name, on, label, sub) => '<button type="button" class="pk-sw" role="switch" aria-checked="' + !!on + '" data-g="sw" data-a="' + name + '"><span class="pk-swtx"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="pp-sw" aria-hidden="true"></span></button>';
+    const thumb = (icon, pic) => '<i class="pk-th' + (pic ? ' has-pic' : '') + '" aria-hidden="true">' + (pic ? '<img alt="" src="' + esc(pic) + '">' : IC[icon] || ICX[icon] || IC.link) + '</i>';
+    const mini = (icon, title, sub) => '<div class="pk-mini">' + thumb(icon) + '<span class="pk-lt"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em class="pk-ok" aria-hidden="true">' + IC.check + '</em></div>';
+    function myMeals() { try { const PP = W.LowiProfilePage; return (PP && PP.myMeals ? PP.myMeals() : []).filter(m => m && K.MEAL_RE.test(m.src)).slice(0, 12); } catch (e) { return []; } }
+    function myName() { try { const PP = W.LowiProfilePage, p = (PP._pages() || []).find(s => s.p && s.p.mine) || PP._feed(); return (p && p.p && p.p.n) || ''; } catch (e) { return ''; } }
+    /* where a thing goes, in one short line (only when it is not a plain button) */
+    const whereLine = r => (r.as === 'social' ? tr('asSocial') : r.as === 'mail' ? tr('asMail') : r.as === 'legal' ? tr('asLegal') : r.as === 'privacy' ? tr('asPrivacy') : r.as === 'dup' ? tr('asDup') : r.as === 'link' && r.ad ? tr('asAd') : '');
+
+    /* ---- the screens. Each: { q, s, body, go: {label, fn} | null, skip: {label, fn} | null | false, focus } ---- */
+    function advance(a) {
+        const from = top(), nv = C.next(from, a, C.finish(g.kit));
+        if (g.flow) { if (C.inFlow(g.flow, nv)) push(nv); else endFlow(true); return; }
+        push(nv);
+    }
+    function push(v) { g.err = {}; g.val = {}; g.more = false; g.stack.push(v); paint(); }
+    function startFlow(v) { g.flow = v; g.flowBase = g.stack.length; push(v); }
+    /* a small flow opened from the home is over: back on the screen it came from; a saved page saves itself */
+    async function endFlow(save) {
+        const base = g.flowBase; g.flow = ''; g.err = {}; g.val = {};
+        if (save && !g.unsaved) { const ok = await commit(); if (!ok) return; }
+        g.stack.length = Math.max(1, base); paint();
+    }
+    const need = (at, v) => { if (String(v == null ? '' : v).trim()) return true; g.err[at] = 'e_need'; return false; };
+    const failAt = (at, why) => { g.err = {}; g.err[at] = why; paint(); focusField(at); };
+    function focusField(at) { try { const n = g.ov.querySelector('[data-at="' + at + '"] input, [data-at="' + at + '"] textarea'); if (n) n.focus(); } catch (e) { } }
+    const legalStart = mode => { const o = g.kit.legal || {}, L = mode === 'form' ? Object.assign({}, o, { mode: 'form', biz: true }) : { mode: 'link', url: o.mode === 'link' ? o.url || '' : '' }; if (o.privacy_url) L.privacy_url = o.privacy_url; if (mode === 'form') { delete L.url; if (!L.email && g.kit.contact && g.kit.contact.email) L.email = g.kit.contact.email; } g.kit.legal = L; };
+
+    const VIEW = {
+        have: () => ({ q: tr('haveQ'), s: tr('haveS'), body: '<div class="pk-choices">' + choice('linktree', tr('haveLt'), '', ICX.inbox) + choice('beacons', tr('haveBe'), '', ICX.inbox) + choice('no', tr('haveNo'), '', IC.plus) + '</div>', go: null, skip: false,
+            pick: a => { if (a === 'no') { g.ans.src = ''; advance('no'); } else { g.ans.src = a; advance(a); } } }),
+        paste: () => {
+            const s = srcName(), be = g.ans.src === 'beacons';
+            return { q: tr('pasteQ', { s }), s: g.busy ? tr('readingS', { s }) : '', focus: 'imp',
+                body: field({ v: 'imp', label: tr('pasteL', { s }), val: g.val.imp, ph: tr(be ? 'pasteBeP' : 'pasteLtP'), mode: 'url', max: 200, enter: 'go' }),
+                go: { label: g.busy ? tr('reading') : tr('bring'), fn: bring, busy: g.busy },
+                skip: g.flow ? { label: tr(be ? 'onLt' : 'onBe'), fn: () => { g.ans.src = be ? 'linktree' : 'beacons'; g.err = {}; paint(); } } : { label: tr('skipOwn'), fn: () => advance('skip') } };
+        },
+        found: () => {
+            const im = g.imp || { items: [], over: 0, off: {} };
+            const rows = im.items.map(it => {
+                const on = !im.off[it.id], line = it.as === 'bio' ? tr('asBio') : it.as === 'link' ? (it.ad ? tr('asAd') : it.sub) : whereLine(it);
+                return '<button type="button" class="pk-tick" role="checkbox" aria-checked="' + on + '" data-g="tick" data-a="' + esc(it.id) + '" aria-label="' + esc(tr('foundTick', { t: it.t })) + '">' + thumb(it.icon) + '<span class="pk-lt"><b>' + esc(it.t) + '</b>' + (line ? '<small>' + esc(line) + '</small>' : '') + '</span><em class="pk-box" aria-hidden="true">' + (on ? ICX.boxOn : ICX.box) + '</em></button>';
+            }).join('');
+            return { q: tr('foundQ'), s: tr('foundS'), body: '<div class="pk-ticks">' + rows + '</div>' + (im.over ? '<p class="pk-hint">' + esc(tr('foundMore', { n: im.over })) + '</p>' : ''),
+                go: { label: tr('foundAdd'), fn: () => { g.kit = C.absorb(g.kit, im.items, im.off); g.ans.imported = true; g.imp = null; advance('next'); } },
+                skip: { label: tr('foundNone'), fn: () => { g.imp = null; advance('skip'); } } };
+        },
+        add: () => {
+            const n = nLinks(g.kit), list = g.unsaved || g.flow ? (g.recent || []).slice(-1).map(x => mini(x.icon, x.t, x.where)).join('') : '';
+            return { q: tr(guided() && g.ans.imported ? 'addQ2' : 'addQ'), s: n ? tr(n === 1 ? 'addHave1' : 'addHave', { n }) : tr('addS'), focus: 'add',
+                body: (list ? '<div class="pk-minis">' + list + '</div>' : '') + field({ v: 'add', label: tr('addL'), val: g.val.add, ph: tr('addP'), mode: 'url', max: 500, enter: 'done' }) + '<div class="pk-prevbox" id="pkPrev" aria-live="polite">' + prevHTML() + '</div>',
+                go: { label: addLabel(), fn: addGo }, skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip'), hidden: !!(some(g.kit) && !String(g.val.add || '').trim()) } };
+        },
+        code: () => ({ q: tr('codeQ'), s: tr('codeS'), body: '<div class="pk-choices">' + choice('yes', tr('yes'), '', ICX.tag) + choice('no', tr('no')) + '</div>', go: null, skip: false, pick: a => advance(a) }),
+        code2: () => {
+            const have = (g.kit.codes || []), full = have.length >= K.LIM.codes, typing = String(g.val.brand || '').trim() || String(g.val.code || '').trim();
+            const list = g.unsaved && have.length ? '<div class="pk-minis">' + have.slice(-1).map(c => mini('tag', c.brand + ' · ' + c.code)).join('') + '</div>' : '';
+            const moreF = !g.unsaved ? '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' +
+                (g.more ? field({ v: 'note', label: tr('cNote'), val: g.val.note, ph: tr('cNoteP'), max: K.LIM.note, cap: 'sentences' }) + field({ v: 'curl', label: tr('cUrl'), val: g.val.curl, mode: 'url', max: K.LIM.url }) : '') : '';
+            return { q: tr(g.unsaved && have.length ? 'code2More' : 'code2Q'), focus: 'brand',
+                body: list + (full ? '<p class="pk-hint">' + esc(tr('codesFull')) + '</p>' : '<div class="pk-two">' + field({ v: 'brand', label: tr('cBrand'), val: g.val.brand, ph: tr('cBrandP'), max: K.LIM.brand, cap: 'words', half: true }) + field({ v: 'code', label: tr('cCode'), val: g.val.code, ph: tr('cCodeP'), max: K.LIM.code, cap: 'characters', half: true, enter: 'done' }) + '</div>' + moreF),
+                go: full || (g.unsaved && have.length && !typing) ? { label: tr('next'), fn: () => advance('next') } : { label: tr('codeAdd'), fn: codeGo },
+                skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip'), hidden: !!(have.length && !typing) } };
+        },
+        bio: () => ({ q: tr('bioQ'), s: tr('bioS'),
+            body: field({ f: 'bio', label: tr('bioL'), val: g.kit.bio, max: K.LIM.bio, area: true, count: true }) +
+                '<div class="pk-exs">' + C.BIO_EX.map((k, i) => '<button type="button" class="pk-ex" data-g="ex" data-a="' + i + '" aria-label="' + esc(tr('bioExA', { t: tr(k) })) + '">' + esc(tr(k)) + '</button>').join('') + '</div>',
+            go: { label: tr(g.flow ? 'save' : 'next'), fn: () => { g.kit.bio = K.txt(g.kit.bio || ''); if (K.len(g.kit.bio) > K.LIM.bio) return failAt('bio', 'e_long'); advance('next'); } },
+            skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip') } }),
+        earn: () => ({ q: tr('earnQ'), s: tr('earnS'), body: '<div class="pk-choices">' + choice('yes', tr('yes'), tr('earnYesS')) + choice('no', tr('no'), tr('earnNoS')) + '</div>', go: null, skip: false, pick: a => advance(a) }),
+        hasimp: () => ({ q: tr('hasQ'), s: tr('hasS'), body: '<div class="pk-choices">' + choice('link', tr('hasLink'), '', IC.link) + choice('make', tr('hasMake'), '', ICX.doc) + '</div>', go: null,
+            skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip') }, pick: a => { legalStart(a === 'make' ? 'form' : 'link'); advance(a); } }),
+        implink: () => ({ q: tr('impLQ'), focus: 'legal.url', body: field({ f: 'legal.url', label: tr('impLL'), val: (g.kit.legal || {}).url, ph: tr('impLP'), mode: 'url', max: K.LIM.url, enter: 'done' }),
+            go: { label: tr(g.flow ? 'save' : 'next'), fn: () => { const v = String((g.kit.legal || {}).url || '').trim(); if (!v) return failAt('legal.url', 'e_need'); const u = K.fixUrl(v); if (!u) return failAt('legal.url', 'e_url'); g.kit.legal.url = u; g.kit.legal.mode = 'link'; advance('next'); } },
+            skip: g.flow ? null : { label: tr('skip'), fn: () => { g.kit.legal.mode = 'none'; advance('skip'); } } }),
+        gname: () => ({ q: tr('gNameQ'), s: tr('gNameS'), focus: 'legal.name', body: field({ f: 'legal.name', label: tr('gNameL'), val: (g.kit.legal || {}).name, max: K.LIM.name, cap: 'words', auto: 'name', enter: 'done' }),
+            go: { label: tr('next'), fn: () => { if (!need('legal.name', g.kit.legal.name)) return failAt('legal.name', 'e_need'); advance('next'); } }, skip: formSkip() }),
+        gstreet: () => ({ q: tr('gStreetQ'), focus: 'legal.street',
+            body: field({ f: 'legal.street', label: tr('gStreetL'), val: g.kit.legal.street, max: K.LIM.street, cap: 'words', auto: 'street-address' }) + field({ f: 'legal.co', label: tr('gCoL'), val: g.kit.legal.co, max: K.LIM.co, cap: 'words', hint: tr('gCoS'), enter: 'done' }),
+            go: { label: tr('next'), fn: () => { if (!need('legal.street', g.kit.legal.street)) return failAt('legal.street', 'e_need'); advance('next'); } }, skip: formSkip() }),
+        gcity: () => ({ q: tr('gCityQ'), focus: 'legal.zip',
+            body: '<div class="pk-two pk-zipcity">' + field({ f: 'legal.zip', label: tr('gZipL'), val: g.kit.legal.zip, max: K.LIM.zip, auto: 'postal-code', half: true }) + field({ f: 'legal.city', label: tr('gCityL'), val: g.kit.legal.city, max: K.LIM.city, cap: 'words', auto: 'address-level2', half: true, enter: 'done' }) + '</div>',
+            go: { label: tr('next'), fn: () => { g.err = {}; const a = need('legal.zip', g.kit.legal.zip), b = need('legal.city', g.kit.legal.city); if (!a || !b) { paint(); return focusField(a ? 'legal.city' : 'legal.zip'); } advance('next'); } }, skip: formSkip() }),
+        gmail: () => ({ q: tr('gMailQ'), s: tr('gMailS'), focus: 'legal.email', body: field({ f: 'legal.email', label: tr('gMailL'), val: g.kit.legal.email, ph: tr('gMailP'), type: 'email', mode: 'email', auto: 'email', max: K.LIM.email, enter: 'done' }),
+            go: { label: tr('next'), fn: () => { const v = String(g.kit.legal.email || '').trim(); if (v && !K.okMail(v)) return failAt('legal.email', 'e_mail'); g.kit.legal.email = v; advance('next'); } },
+            skip: { label: tr('skip'), fn: () => { g.kit.legal.email = ''; advance('skip'); } } }),
+        gvat: () => ({ q: tr('gVatQ'), body: '<div class="pk-choices">' + choice('small', tr('gVatSmall'), tr('gVatSmallS')) + choice('vat', tr('gVatYes')) + choice('unsure', tr('gVatUnsure'), tr('gVatUnsureS')) + '</div>', go: null, skip: false,
+            pick: a => { const L = g.kit.legal; if (a === 'small') { L.small = true; delete L.vat; } else if (a === 'unsure') { delete L.small; delete L.vat; } else delete L.small; advance(a); } }),
+        gvatid: () => ({ q: tr('gVatIdQ'), focus: 'legal.vat', body: field({ f: 'legal.vat', label: tr('gVatIdL'), val: g.kit.legal.vat, ph: tr('gVatIdP'), max: K.LIM.vat, cap: 'characters', enter: 'done' }),
+            go: { label: tr(g.flow ? 'save' : 'next'), fn: () => { if (!need('legal.vat', g.kit.legal.vat)) return failAt('legal.vat', 'e_need'); g.kit.legal.vat = K.txt(g.kit.legal.vat); advance('next'); } },
+            skip: { label: tr('skip'), fn: () => { delete g.kit.legal.vat; advance('skip'); } } }),
+        done: () => {
+            const k = C.finish(g.kit), l = lang(), name = myName(), o = { l, name };
+            const page = K.introHTML(k, o) + K.topHTML(Object.assign({}, k, { links: undefined }), o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o);
+            const priv = g.on === false ? (g.handle ? sw('pub', g.pub, tr('privSw'), tr('privLine')) : '<p class="pk-hint pk-priv">' + esc(tr('privWhere')) + '</p>') : '';
+            return { q: tr('doneQ'), body: '<div class="pk-prevframe" role="group" aria-label="' + esc(tr('donePrev')) + '"><div class="pk-previn" inert>' + (name ? '<b class="pk-prevname">' + esc(name) + '</b>' : '') + (K.empty(k) ? '<p class="pk-hint">' + esc(tr('doneEmpty')) + '</p>' : page) + '</div></div>' +
+                    (C.halfLegal(g.kit) ? '<p class="pk-hint">' + esc(tr('doneHalf')) + '</p>' : '') + priv,
+                go: { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy }, skip: { label: tr('doneChange'), fn: () => push('home') } };
+        },
+        /* ---- the simple home ---- */
+        home: () => {
+            const k = g.kit, L = k.legal || {}, n = nLinks(k);
+            const row = (a, ic, label, val) => '<button type="button" class="pk-hrow" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
+            const names = (k.links || []).map(x => x.t).concat(Object.keys(k.social || {}).map(s => K.socialName(s, lang()))).join(', ');
+            return { q: tr('title'), s: tr('homeS'),
+                body: '<div class="pk-hrows">' + row('bio', IC.pen, tr('hBio'), k.bio || tr('hNone')) + row('links', IC.link, tr('hLinks', { n }), names || tr('hNone')) +
+                    row('codes', ICX.tag, tr('hCodes'), (k.codes || []).map(c => c.code).join(', ') || tr('hNone')) + row('mail', IC.mail, tr('hMail'), (k.contact && k.contact.email) || tr('hNone')) +
+                    row('legal', ICX.doc, tr('hLegal'), K.hasLegal(k) ? (L.mode === 'link' ? K.hostOf(L.url) : tr('hLegalForm')) : tr('hNone')) + '</div>' +
+                    '<div class="pk-hrows pk-hrows2">' + (IMPORT_ON ? row('import', ICX.inbox, tr('hImport'), tr('hImportS')) : '') + (g.unsaved ? '' : row('see', ICX.eye, tr('hSee'), '')) + '</div>',
+                go: g.unsaved ? { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy } : null, skip: false };
+        },
+        links: () => {
+            const a = g.kit.links || [], soc = g.kit.social || {};
+            const rows = a.map((x, i) => { const t = x.t || K.hostOf(x.u);
+                return '<div class="pk-lrow" data-i="' + i + '"><button type="button" class="pk-lopen" data-g="edit" data-i="' + i + '" aria-label="' + esc(tr('change', { t })) + '">' + thumb(K.iconOf(x), x.m) + '<span class="pk-lt"><b>' + esc(t) + '</b><small>' + esc(K.hostOf(x.u)) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>' +
+                    '<div class="pk-lacts"><button type="button" class="pk-ib" data-g="up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="' + esc(tr('up', { t })) + '">' + IC.up + '</button><button type="button" class="pk-ib" data-g="down" data-i="' + i + '"' + (i < a.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(tr('down', { t })) + '">' + IC.down + '</button>' +
+                    '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '" aria-label="' + esc(tr('removeA', { t })) + '">' + esc(tr('remove')) + '</button></div></div>'; }).join('');
+            const icons = K.SOCIAL.filter(s => soc[s]).map(s => '<div class="pk-lrow pk-lrow1">' + thumb(s) + '<span class="pk-lt"><b>' + esc(K.socialName(s, lang())) + '</b><small>' + esc(K.socialShow(s, soc[s]).replace(/^https:\/\//, '')) + '</small></span><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + s + '" aria-label="' + esc(tr('removeA', { t: K.socialName(s, lang()) })) + '">' + esc(tr('remove')) + '</button></div>').join('');
+            return { q: tr('linksQ'), s: a.length ? tr('linksS') : tr('linksNone'),
+                body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="add">' + IC.plus + '<span>' + esc(tr('addA')) + '</span></button><div class="pk-lrows">' + rows + '</div>' + (icons ? '<h3 class="pk-h3">' + esc(tr('linksIcons')) + '</h3><div class="pk-lrows">' + icons + '</div>' : ''), go: null, skip: false };
+        },
+        link: () => {
+            const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val, meals = myMeals();
+            if (v.t == null) Object.assign(v, { t: x.t || '', u: x.u || '', s: x.s || '', ad: !!x.ad, m: x.m || '' });
+            const moreBody = g.more ? field({ v: 's', label: tr('lSub'), val: v.s, ph: tr('lSubP'), max: K.LIM.sub, cap: 'sentences' }) +
+                (meals.length ? '<div class="pk-f" data-at="m"><span class="pk-lab" id="pkPicL">' + esc(tr('lPic')) + '</span><div class="pk-pics" role="radiogroup" aria-labelledby="pkPicL"><button type="button" class="pk-pic pk-picauto" role="radio" aria-checked="' + !v.m + '" data-g="pic" data-a="" aria-label="' + esc(tr('picAuto')) + '">' + (IC[K.iconOf({ k: x.k, u: K.fixUrl(v.u) })] || IC.link) + '</button>' +
+                    meals.map(m => '<button type="button" class="pk-pic" role="radio" aria-checked="' + (v.m === m.src) + '" data-g="pic" data-a="' + esc(m.src) + '" aria-label="' + esc(tr('picMeal') + ': ' + (m.title || '')) + '"><img alt="" loading="lazy" src="' + esc(m.src) + '"></button>').join('') + '</div></div>' : '') +
+                sw('ad', v.ad, tr('adSw'), tr('adS')) : '';
+            return { q: tr('linkQ'),
+                body: field({ v: 't', label: tr('lTitle'), val: v.t, max: K.LIM.title, cap: 'sentences' }) + field({ v: 'u', label: tr('lUrl'), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
+                    '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
+                    '<div class="pk-quietrow">' + (i > 0 ? '<button type="button" class="pk-q2" data-g="totop">' + IC.up + '<span>' + esc(tr('toTop')) + '</span></button>' : '') + '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>',
+                go: { label: tr('save'), fn: linkGo }, skip: null };
+        },
+        codes: () => {
+            const a = g.kit.codes || [];
+            return { q: tr('codesQ'), s: a.length ? tr('codeS') : tr('codesNone'),
+                body: (a.length < K.LIM.codes ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="code2">' + IC.plus + '<span>' + esc(tr('codeA')) + '</span></button>' : '<p class="pk-hint">' + esc(tr('codesFull')) + '</p>') +
+                    '<div class="pk-lrows">' + a.map((c, i) => '<div class="pk-lrow pk-lrow1">' + thumb('tag') + '<span class="pk-lt"><b>' + esc(c.code) + '</b><small>' + esc(c.brand + (c.note ? ' · ' + c.note : '')) + '</small></span><button type="button" class="pk-rm" data-g="rmcode" data-i="' + i + '" aria-label="' + esc(tr('removeA', { t: c.code })) + '">' + esc(tr('remove')) + '</button></div>').join('') + '</div>', go: null, skip: false };
+        },
+        mail: () => {
+            const c = g.kit.contact || {}, v = g.val; if (v.mail == null) { v.mail = c.email || ''; v.show = !!c.show; }
+            return { q: tr('mailQ'), s: tr('mailS'), focus: 'mail', body: field({ v: 'mail', label: tr('gMailL'), val: v.mail, ph: tr('gMailP'), type: 'email', mode: 'email', auto: 'email', max: K.LIM.email, enter: 'done' }) + sw('show', v.show, tr('mailShow')),
+                go: { label: tr('save'), fn: () => { const m = String(v.mail || '').trim(); if (m && !K.okMail(m)) return failAt('mail', 'e_mail'); const o = Object.assign({}, g.kit.contact); if (m) { o.email = m; if (v.show) o.show = true; else delete o.show; } else { delete o.email; delete o.show; } g.kit.contact = o; advance('next'); } }, skip: null };
+        },
+        imp: () => {
+            const L = g.kit.legal || {}, form = L.mode === 'form', v = g.val;
+            if (v.privacy_url == null) Object.assign(v, { stage: L.stage || '', country: L.country || '', phone: L.phone || '', resp: L.resp || '', privacy_url: L.privacy_url || '', email_show: L.email_show !== false });
+            const moreBody = g.more ? (form ? field({ v: 'stage', label: tr('gStage'), val: v.stage, max: K.LIM.stage, cap: 'words' }) + field({ v: 'country', label: tr('gCountry'), val: v.country, max: K.LIM.country, cap: 'words', auto: 'country-name' }) +
+                field({ v: 'phone', label: tr('gPhone'), val: v.phone, max: K.LIM.phone, type: 'tel', mode: 'tel', auto: 'tel' }) + field({ v: 'resp', label: tr('gResp'), val: v.resp, max: K.LIM.resp, cap: 'words' }) : '') +
+                field({ v: 'privacy_url', label: tr('gPriv'), val: v.privacy_url, mode: 'url', max: K.LIM.url, enter: 'done' }) + (form && L.email ? sw('email_show', v.email_show, tr('gMailShow')) : '') : '';
+            return { q: tr('impQ'), s: form ? tr('impIsForm') : tr('impIsLink') + ' ' + K.hostOf(L.url),
+                body: '<div class="pk-hrows">' + (form ? '<button type="button" class="pk-hrow" data-g="impsee"><i aria-hidden="true">' + ICX.eye + '</i><span class="pk-lt"><b>' + esc(tr('impSee')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button>' : '') +
+                    '<button type="button" class="pk-hrow" data-g="row" data-a="hasimp"><i aria-hidden="true">' + IC.pen + '</i><span class="pk-lt"><b>' + esc(tr('impChange')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' +
+                    '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
+                    '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="imprm">' + esc(tr('impRemove')) + '</button></div>',
+                go: g.more ? { label: tr('save'), fn: impGo } : null, skip: null };
+        }
+    };
+    const formSkip = () => (g.flow ? null : { label: tr('skip'), fn: () => advance('skip') });
+
+    /* ---- "Add a link": the pasted thing shown as it will look ---- */
+    function lookNow() { return C.look(String(g.val.add || ''), g.kit, { from: 'paste' }); }
+    function addLabel() { const r = lookNow(); return r.as === 'none' && some(g.kit) && !g.flow ? tr('next') : r.as === 'mail' ? tr('addMailBtn') : tr('addBtn'); }
+    function prevHTML() {
+        const r = lookNow(); if (r.as === 'none' || r.as === 'bad' || r.as === 'full') return '';
+        const line = whereLine(r);
+        if (r.as === 'link') return '<div class="pk-prev">' + thumb(r.icon) + '<div class="pk-prevtx"><label for="pkf_addT">' + esc(tr('addTitleL')) + '</label><input class="ld-field" id="pkf_addT" data-v="addT" type="text" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" maxlength="' + K.LIM.title + '" value="' + esc(g.val.addT != null ? g.val.addT : r.t) + '">' + (line ? '<small>' + esc(line) + '</small>' : '') + '</div></div>';
+        return '<div class="pk-prev">' + thumb(r.icon) + '<div class="pk-prevtx"><b>' + esc(r.as === 'legal' ? tc('imprint') : r.as === 'privacy' ? tc('privacy') : r.t) + '</b>' + (line ? '<small>' + esc(line) + '</small>' : '') + '</div></div>';
+    }
+    /* typing in the field: the preview and the button's word follow, the field keeps its focus */
+    function syncAdd() {
+        const box = g.ov.querySelector('#pkPrev'), b = g.ov.querySelector('.pk-next'); if (!box) return;
+        const r = lookNow(), key = r.as + '|' + (r.u || '') + '|' + (r.icon || '');
+        if (box.getAttribute('data-k') !== key) { g.val.addT = null; box.innerHTML = prevHTML(); box.setAttribute('data-k', key); }
+        if (b) b.textContent = addLabel();
+        const sk = g.ov.querySelector('.pk-gskip'); if (sk && !g.flow) sk.hidden = !!(some(g.kit) && r.as === 'none');
+    }
+    function addGo() {
+        const raw = String(g.val.add || '').trim(), r0 = lookNow();
+        if (r0.as === 'none') { if (some(g.kit) && !g.flow) return advance('next'); return failAt('add', 'addNeed'); }
+        if (r0.as === 'bad') return failAt('add', 'addBad');
+        if (r0.as === 'full') return failAt('add', 'addFull');
+        if (r0.as === 'dup') { g.val = {}; g.err = {}; toast(tr('asDup')); paint(); return focusField('add'); }
+        const r = C.sort(g.kit, raw, { from: 'paste', t: g.val.addT });
+        g.kit = r.kit; g.recent = (g.recent || []).concat([{ icon: r.icon, t: r.as === 'legal' ? tc('imprint') : r.as === 'privacy' ? tc('privacy') : r.t, where: whereLine(r) }]);
+        g.val = {}; g.err = {}; live(tr('added'));
+        if (g.flow) { endFlow(true); return; }
+        paint(); focusField('add');
+    }
+    function codeGo() {
+        g.err = {}; const v = g.val, a = need('brand', v.brand), b = need('code', v.code);
+        if (!a || !b) { paint(); return focusField(a ? 'code' : 'brand'); }
+        const c = { brand: C.cut(v.brand, K.LIM.brand), code: C.cut(v.code, K.LIM.code) }, note = C.cut(v.note, K.LIM.note), raw = String(v.curl || '').trim();
+        if (note) c.note = note;
+        if (raw) { const u = K.fixUrl(raw); if (!u) return failAt('curl', 'e_url'); c.u = u; }
+        g.kit.codes = (g.kit.codes || []).concat([c]); g.val = {}; live(tr('added'));
+        if (g.flow) { endFlow(true); return; }
+        paint(); focusField('brand');
+    }
+    function linkGo() {
+        const v = g.val, i = g.sel, a = (g.kit.links || []).slice(), x = Object.assign({}, a[i]); g.err = {};
+        if (!need('t', v.t)) return failAt('t', 'e_need');
+        const u = K.fixUrl(String(v.u || '')); if (!u) return failAt('u', String(v.u || '').trim() ? 'e_url' : 'e_need');
+        x.t = C.cut(v.t, K.LIM.title); x.u = u; const s = C.cut(v.s, K.LIM.sub); if (s) x.s = s; else delete x.s; if (v.ad) x.ad = true; else delete x.ad; if (v.m) x.m = v.m; else delete x.m;
+        a[i] = x; g.kit.links = a; endFlow(true);
+    }
+    function impGo() {
+        const v = g.val, L = Object.assign({}, g.kit.legal); g.err = {};
+        const raw = String(v.privacy_url || '').trim(), pu = raw ? K.fixUrl(raw) : ''; if (raw && !pu) return failAt('privacy_url', 'e_url');
+        if (L.mode === 'form') { for (const k of ['stage', 'country', 'phone', 'resp']) { const s = C.cut(v[k], K.LIM[k]); if (s) L[k] = s; else delete L[k]; } if (v.email_show === false) L.email_show = false; else delete L.email_show; }
+        if (pu) L.privacy_url = pu; else delete L.privacy_url;
+        g.kit.legal = L; g.more = false; g.val = {};
+        if (g.unsaved) { paint(); toast(tr('saved')); } else commit().then(() => paint());
+    }
+
+    /* ---- "Bring my links over" ---- */
+    async function importCall(url, src) {
+        const cfg = W.LOWI_CFG || {}, x = W.LOWI_CLOUD_X; if (!cfg.url || !x || !x.client) return { ok: false, why: 'off' };
+        try {
+            const sb = await within(x.client(), 8000), r = await within(sb.auth.getSession(), 8000), s = r && r.data && r.data.session;
+            if (!s || !s.access_token) return { ok: false, why: 'off' };
+            const res = await within(fetch(String(cfg.url).replace(/\/$/, '') + '/functions/v1/page-import', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: cfg.key || '' }, body: JSON.stringify({ url, src }) }), 20000);
+            let j = null; try { j = await res.json(); } catch (e) { j = null; }
+            if (j && j.ok === true && Array.isArray(j.links)) return j;
+            if (res.status !== 404 && j && j.ok === false && typeof j.why === 'string') return { ok: false, why: j.why };
+            return { ok: false, why: 'off' };
+        } catch (e) { return { ok: false, why: 'off' }; }
+    }
+    async function bring() {
+        if (g.busy) return; const me = g, src = g.ans.src === 'beacons' ? 'beacons' : 'linktree', raw = String(g.val.imp || '').trim();
+        if (!raw) return failAt('imp', 'impEmpty');
+        const P = IMP(); if (P && !P.norm(raw, src)) { g.errV = { s: srcName(), p: tr(src === 'beacons' ? 'pasteBeP' : 'pasteLtP') }; return failAt('imp', 'impLink'); }
+        g.busy = true; g.err = {}; paint(); live(tr('readingS', { s: srcName() }));
+        const r = await importCall(raw, src);
+        if (g !== me || top() !== 'paste') return;
+        g.busy = false;
+        if (r.ok) {
+            const f = C.found(r, g.kit);
+            if (f.items.length) { g.imp = { items: f.items, over: f.over, off: {} }; g.err = {}; g.stack.push('found'); paint(); return; }
+            return failAt('imp', 'impBad');
+        }
+        if (/^(link|notfound|empty|redirect|big)$/.test(r.why)) return failAt('imp', 'impBad');
+        if (g.flow) return failAt('imp', r.why === 'limit' ? 'impLimit' : 'impOff');
+        g.ans.note = r.why === 'limit' ? 'impLimit' : 'impOff'; advance('skip');
+    }
+
+    /* ---- saving ---- */
+    function showErrors(errors) { const e = (errors || [])[0]; toast(tr(e && C.TX['e_' + e.why] ? 'e_' + e.why : 'notSaved')); }
+    /* a saved page: this change goes to the server now. -> true when it is stored */
+    function commit() { const me = g; g.q = (g.q || Promise.resolve(true)).then(() => (g === me ? commit1() : false), () => false); return g.q; }
+    async function commit1() {
+        const me = g, r = K.clean(C.finish(g.kit), { uid: g.uid }), sent = JSON.stringify(r.kit);
+        if (!r.ok) { showErrors(r.errors); g.kit = clone(g.server || {}); paint(); return false; }
+        if (sent === JSON.stringify(g.server || {})) return true;
+        let res = null; try { res = await rpc('page_kit_set', { p_kit: r.kit }); } catch (e) { res = null; }
+        if (g !== me) return false;
+        if (res && res.ok) {
+            g.server = K.clean(res.kit).kit;
+            /* taps made while this was on its way stay: the next save carries them */
+            if (JSON.stringify(K.clean(C.finish(g.kit), { uid: g.uid }).kit) === sent) g.kit = clone(g.server);
+            try { W.LowiProfilePage.kitSaved(clone(g.server)); } catch (e) { }
+            live(tr('saved')); return true;
+        }
+        if (res && res.why) showErrors([res]); else toast(tr('notSaved'));
+        g.kit = clone(g.server || {}); paint(); return false;
+    }
+    /* the guide's ONE save, on its last screen */
+    async function saveAll() {
+        if (g.busy) return; const me = g, r = K.clean(C.finish(g.kit), { uid: g.uid });
+        if (!r.ok) { showErrors(r.errors); push('home'); return; }
+        g.busy = true; paint();
+        let res = null, err = null; try { res = await rpc('page_kit_set', { p_kit: r.kit }); } catch (e) { err = e; }
+        if (g !== me) return; g.busy = false;
+        if (!(res && res.ok)) { if (res && res.why) showErrors([res]); else toast(tr(io().missingFn && io().missingFn(err) ? 'soon' : 'notSaved')); paint(); return; }
+        const saved = K.clean(res.kit).kit; g.server = saved; g.kit = clone(saved); g.unsaved = false; dropDraft();
+        if (g.pub && g.handle) { try { const p = await rpc('page_set', { p_on: true, p_handle: null }); if (p && p.ok) { g.on = true; try { W.LowiProfilePage.setMine(p); } catch (e) { } } } catch (e) { } }
+        try { W.LowiProfilePage.kitSaved(clone(saved)); } catch (e) { }
+        toast(tr('saved')); seePage();
+    }
+    /* out of the guide and onto my own page */
+    function seePage() {
+        const R = W.LowiR2, ov = g.ov, uid = g.uid; g.leaving = true;
+        try { R.back(ov); } catch (e) { }
+        setTimeout(() => { try { const PP = W.LowiProfilePage, t = R.top && R.top(); if (PP && !(t && t.classList && t.classList.contains('pp-ov') && t.querySelector('.pp-page[data-uid="' + uid + '"]'))) PP.open(uid); } catch (e) { } }, 380);
+    }
+
+    /* ---- remove, with Undo instead of a question ---- */
+    function removeWith(change) {
+        const before = clone(g.kit); change(); g.undo = before;
+        if (g.unsaved) saveDraft(); else commit();
+        paint(); undoBar();
+    }
+    function undoBar() {
+        let bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove();
+        bar = D.createElement('div'); bar.className = 'pk-undo'; bar.setAttribute('role', 'status');
+        bar.innerHTML = '<span>' + esc(tr('removed')) + '</span><button type="button" data-g="undo">' + esc(tr('undo')) + '</button>';
+        g.ov.appendChild(bar); clearTimeout(g.undoT); const me = g; g.undoT = setTimeout(() => { if (g === me) { g.undo = null; } bar.remove(); }, 7000);
+    }
+    function live(m) { let n = D.getElementById('pkLive'); if (!n) { n = D.createElement('div'); n.id = 'pkLive'; n.className = 'pk-live'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); D.body.appendChild(n); } n.textContent = ''; setTimeout(() => { n.textContent = m; }, 30); }
+
+    /* ---- drawing one screen ---- */
+    function paint() {
+        if (!g || !g.ov) return; const box = g.ov.querySelector('.pk-edit'); if (!box) return;
+        const v = top(), d = (VIEW[v] || VIEW.home)(), step = guided() ? C.VIEWS[v] : 0;
+        const note = g.ans.note && v === 'add' ? '<p class="pk-note" role="status">' + esc(tr(g.ans.note)) + '</p>' : g.resumed ? '<p class="pk-note" role="status">' + esc(tr('resumed')) + '</p>' : '';
+        g.resumed = false;
+        const canBack = g.stack.length > 1;
+        box.innerHTML = '<div class="pk-g" data-view="' + v + '">' +
+            '<div class="pk-gbody">' + note + '<h2 class="pk-q" id="pkQ" tabindex="-1">' + esc(d.q) + '</h2>' + (d.s ? '<p class="pk-qs">' + esc(d.s) + '</p>' : '') + d.body + '</div>' +
+            '<div class="pk-gfoot">' + (d.go ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pk-next" data-g="next"' + (d.go.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(d.go.label) + '</button>' : '') +
+            (canBack || d.skip ? '<div class="pk-grow">' + (canBack ? '<button type="button" class="pk-gback" data-g="back">' + IC.back + '<span>' + esc(tr('back')) + '</span></button>' : '<span></span>') + (d.skip ? '<button type="button" class="pk-gskip" data-g="skip"' + (d.skip.hidden ? ' hidden' : '') + '>' + esc(d.skip.label) + '</button>' : '') + '</div>' : '') + '</div></div>';
+        g.cur = d;
+        /* "Step 2 of 5" sits beside the round Back, outside the part that scrolls */
+        let bar = g.ov.querySelector(':scope > .pk-gtop');
+        if (step) { if (!bar) { bar = D.createElement('div'); bar.className = 'pk-gtop'; bar.setAttribute('data-noi18n', ''); bar.innerHTML = '<span class="pk-gstep"></span><i class="pk-gbar" aria-hidden="true"><b></b></i>'; g.ov.appendChild(bar); } const off = IMPORT_ON ? 0 : 1; bar.firstChild.textContent = tr('step', { n: step - off, m: C.STEPS - off }); bar.querySelector('b').style.width = Math.round((step - off) / (C.STEPS - off) * 100) + '%'; }
+        else if (bar) bar.remove();
+        try { g.ov.querySelector('.r2-sh').scrollTop = 0; } catch (e) { }
+        if (v === 'add') { const p = g.ov.querySelector('#pkPrev'), r = lookNow(); if (p) p.setAttribute('data-k', r.as + '|' + (r.u || '') + '|' + (r.icon || '')); }
+        saveDraft();
+        /* where the keyboard focus goes: the one field of the screen, else the question (so a screen reader reads it) */
+        try { const f = !g.busy && d.focus && !Object.keys(g.err).length ? g.ov.querySelector('[data-at="' + d.focus + '"] input, [data-at="' + d.focus + '"] textarea') : null; if (f) f.focus({ preventScroll: true }); else if (!Object.keys(g.err).length) g.ov.querySelector('#pkQ').focus({ preventScroll: true }); } catch (e) { }
+    }
+    /* Back: one screen back. On the first screen the page closes; the draft stays on this phone. */
+    function back() {
+        if (!g || g.leaving || g.stack.length <= 1) return true;
+        if (g.busy) g.busy = false;
+        g.stack.pop(); g.err = {}; g.val = {}; g.more = false;
+        if (top() === 'found' && !g.imp) g.stack.pop();
+        if (g.flow && g.stack.length <= g.flowBase) { g.flow = ''; if (!g.unsaved) g.kit = clone(g.server || {}); }
+        paint(); return false;
+    }
+    function onClick(e) {
+        const b = e.target.closest && e.target.closest('[data-g]'); if (!b || !g || b.disabled) return;
+        e.preventDefault();
+        const a = b.getAttribute('data-g'), arg = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), d = g.cur || {};
+        if (a === 'next') { if (d.go && !d.go.busy) d.go.fn(); }
+        else if (a === 'skip') { if (d.skip) d.skip.fn(); }
+        else if (a === 'back') { if (back() === true) { try { W.LowiR2.back(g.ov); } catch (x) { } } }
+        else if (a === 'pick') { if (d.pick) d.pick(arg); }
+        else if (a === 'tick') { const im = g.imp; if (!im) return; im.off[arg] = !im.off[arg]; const on = !im.off[arg]; b.setAttribute('aria-checked', String(on)); const box = b.querySelector('.pk-box'); if (box) box.innerHTML = on ? ICX.boxOn : ICX.box; }
+        else if (a === 'ex') { g.kit.bio = tr(C.BIO_EX[+arg]); paint(); try { const f = g.ov.querySelector('[data-f="bio"]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); } catch (x) { } }
+        else if (a === 'more') { g.more = !g.more; paint(); try { g.ov.querySelector('.pk-morebtn').focus(); } catch (x) { } }
+        else if (a === 'sw') { if (arg === 'pub') g.pub = !g.pub; else g.val[arg] = !g.val[arg]; b.setAttribute('aria-checked', String(arg === 'pub' ? g.pub : !!g.val[arg])); }
+        else if (a === 'row') {
+            if (arg === 'bio') startFlow('bio'); else if (arg === 'links') push('links'); else if (arg === 'codes') push('codes'); else if (arg === 'mail') startFlow('mail');
+            else if (arg === 'legal') { if (K.hasLegal(g.kit)) push('imp'); else startFlow('hasimp'); } else if (arg === 'hasimp') startFlow('hasimp');
+            else if (arg === 'import') { if (!g.ans.src) g.ans.src = 'linktree'; startFlow('paste'); } else if (arg === 'add') { g.recent = []; startFlow('add'); } else if (arg === 'code2') startFlow('code2');
+            else if (arg === 'see') seePage();
+        }
+        else if (a === 'edit') { g.sel = i; startFlow('link'); }
+        else if (a === 'up' || a === 'down') { const j = a === 'up' ? i - 1 : i + 1, n = (g.kit.links || []).length; if (j < 0 || j >= n) return; g.kit = C.moveLink(g.kit, i, j); if (!g.unsaved) commit(); paint(); try { (g.ov.querySelector('[data-g="' + a + '"][data-i="' + j + '"]:not([disabled])') || g.ov.querySelector('.pk-lrow[data-i="' + j + '"] .pk-ib:not([disabled])')).focus(); } catch (x) { } }
+        else if (a === 'totop') { g.kit = C.moveLink(g.kit, g.sel, 0); g.sel = 0; endFlow(true); }
+        else if (a === 'rm') { const wasLink = top() === 'link'; if (wasLink) { g.flow = ''; g.stack.length = Math.max(1, g.flowBase); g.val = {}; } removeWith(() => { g.kit.links = (g.kit.links || []).filter((_, k) => k !== i); }); }
+        else if (a === 'rmsoc') removeWith(() => { const s = Object.assign({}, g.kit.social); delete s[arg]; g.kit.social = s; });
+        else if (a === 'rmcode') removeWith(() => { g.kit.codes = (g.kit.codes || []).filter((_, k) => k !== i); });
+        else if (a === 'imprm') { g.stack.pop(); removeWith(() => { g.kit.legal = Object.assign({}, g.kit.legal, { mode: 'none' }); }); }
+        else if (a === 'impsee') { try { PK().legal(C.finish(g.kit), myName(), b); } catch (x) { } }
+        else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(); }
+        else if (a === 'pic') { g.val.m = arg || ''; paint(); }
+        else if (a === 'retry') load();
+    }
+    function onInput(e) {
+        const el = e.target, f = el && el.getAttribute && el.getAttribute('data-f'), v = el && el.getAttribute && el.getAttribute('data-v'); if (!g || (!f && !v)) return;
+        if (f) { set(g.kit, f, el.value); saveDraft(); } else g.val[v] = el.value;
+        const at = f || v, c = g.ov.querySelector('[data-count="' + at + '"]'); if (c) c.textContent = K.len(el.value);
+        if (g.err[at]) { delete g.err[at]; const box = el.closest('.pk-f'); if (box) { box.classList.remove('is-bad'); const p = box.querySelector('.pk-err'); if (p) p.remove(); el.removeAttribute('aria-invalid'); } }
+        if (v === 'add') syncAdd();
+        if (v === 'brand' || v === 'code') { const d = (VIEW.code2)(), b = g.ov.querySelector('.pk-next'), sk = g.ov.querySelector('.pk-gskip'); g.cur = d; if (b) b.textContent = d.go.label; if (sk) sk.hidden = !d.skip || !!d.skip.hidden; }
+    }
+
+    /* ---- opening ---- */
+    async function load() {
+        const me = g, box = g.ov.querySelector('.pk-edit');
+        if (box) box.innerHTML = '<div class="pk-g"><div class="pk-gbody"><h2 class="pk-q">' + esc(tr('title')) + '</h2><p class="pk-qs pk-loading" role="status">' + esc(tr('loading')) + '</p></div></div>';
+        let r = null, err = null;
+        try { r = await rpc('page_kit_me'); if (!r || typeof r !== 'object') throw new Error('old'); } catch (e) { err = e; }
+        if (g !== me) return;
+        if (err) {
+            if ((io().missingFn && io().missingFn(err)) || /old/.test(String(err && err.message))) { PK().status && PK().status('no'); toast(tr('soon')); g.leaving = true; try { W.LowiR2.back(g.ov); } catch (x) { } return; }
+            if (box) box.innerHTML = '<div class="pk-g"><div class="pk-gbody"><h2 class="pk-q">' + esc(tr('title')) + '</h2><p class="pk-qs pk-loaderr" role="alert">' + esc(tr('loadErr')) + '</p></div><div class="pk-gfoot"><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="retry">' + esc(tr('retry')) + '</button></div></div>';
+            return;
+        }
+        PK().status && PK().status('yes');
+        const saved = C.tidy(K.clean(r.kit).kit); g.on = !!r.on;
+        try { const m = await within(rpc('page_me'), 6000); if (g !== me) return; if (m && typeof m === 'object') { g.handle = m.handle || ''; g.on = !!m.on; } } catch (e) { }
+        if (g !== me) return;
+        if (!K.empty(saved)) { g.server = saved; g.kit = clone(saved); g.unsaved = false; g.stack = ['home']; dropDraft(); }
+        else {
+            const d = readDraft(g.uid); g.server = null; g.unsaved = true;
+            if (d) { g.kit = d.kit; g.ans = d.ans; g.stack = IMPORT_ON ? d.stack : d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found'); if (!g.stack.length) g.stack = [FIRST()]; g.resumed = g.stack.length > 1; } else { g.kit = {}; g.stack = [FIRST()]; }
+        }
+        paint();
+    }
+    function open() {
+        const R = W.LowiR2; if (!R || !R.sheet) return null;
+        if (!meId()) { toast(tr('signIn')); return null; }
+        if (g && g.ov && g.ov.isConnected) return g.ov;
+        if (PK().status && PK().status() === 'no') { toast(tr('soon')); return null; }
+        const me = { ov: null, uid: meId(), kit: {}, server: null, unsaved: true, stack: [FIRST()], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null };
+        const vv = () => {
+            try {
+                const V = W.visualViewport, h = V ? V.height : W.innerHeight, typing = !!D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName) && me.ov.contains(D.activeElement);
+                me.ov.classList.toggle('pk-typing', h < 480 && typing);
+                /* the keyboard takes the lower part of the screen: the page ends where the keyboard begins, so the field and the button stay in view */
+                if (V && h < W.innerHeight - 60) { me.ov.style.setProperty('--pk-h', Math.round(h) + 'px'); me.ov.style.setProperty('height', Math.round(h) + 'px', 'important'); me.ov.style.setProperty('top', Math.round(V.offsetTop) + 'px', 'important'); me.ov.style.setProperty('bottom', 'auto', 'important'); }
+                else { me.ov.style.removeProperty('--pk-h'); me.ov.style.removeProperty('height'); me.ov.style.removeProperty('top'); me.ov.style.removeProperty('bottom'); }
+            } catch (e) { }
+        };
+        const ov = R.sheet('<div class="pk-edit" data-noi18n data-sfx="none"></div>', { cls: 'pk-ed-ov pp-more-ov',
+            onClose: () => { if (g === me) { clearTimeout(me.undoT); g = null; } try { W.visualViewport && W.visualViewport.removeEventListener('resize', vv); W.visualViewport && W.visualViewport.removeEventListener('scroll', vv); } catch (e) { } },
+            guard: () => (g === me ? back() : true) });
+        if (!ov) return null;
+        me.ov = ov; g = me;
+        try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('title')); } catch (e) { }
+        ov.addEventListener('click', onClick); ov.addEventListener('input', onInput);
+        ov.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT' || !g || g !== me) return; e.preventDefault(); const d = g.cur || {}; if (d.go && !d.go.busy) d.go.fn(); });
+        ov.addEventListener('focusin', () => { vv(); }); ov.addEventListener('focusout', () => setTimeout(vv, 60));
+        try { W.visualViewport && W.visualViewport.addEventListener('resize', vv); W.visualViewport && W.visualViewport.addEventListener('scroll', vv); } catch (e) { }
+        load();
+        return ov;
+    }
+
+    W.LowiPageGuide = { open, _g: () => g };
+})(typeof window !== 'undefined' ? window : globalThis);

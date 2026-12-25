@@ -5,7 +5,7 @@
      birthday, like all that stuff that we already have, and the pictures, which are not just pictures. When you click on it, you get
      the full detail."): a member's public page for visitors without an account, https://lowispike.com/@handle (404.html sends that
      here as u/?handle). Only what the member made public (supabase/tx/public_page_20261220.sql public_page); profile-page.js draws it,
-     the same page members see in the app. A member who is signed in on this phone goes to the app's own page (../?u=handle). -->
+     the same page (one bento box since 24 Dec 2026) members see in the app. A member who is signed in on this phone goes to the app's own page (../?u=handle). -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>LOWiSPIKE</title>
 <meta name="description" content="Food photos with their LOWiSCORE and recipes, on LOWiSPIKE.">
@@ -23,21 +23,16 @@
   :root { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
   html, body { margin: 0; min-height: 100%; background: var(--ld-bg, #040a18); color: #fff; }
   body { background: var(--ld-space, none), radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); background-attachment: fixed; }
-  .pv-bar { position: fixed; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px; background: rgba(4,10,24,.72); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    border-bottom: 1px solid rgba(214,232,255,.10); font-family: var(--ld-font, system-ui, sans-serif); }
-  .pv-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #fff; text-decoration: none; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-  .pv-brand img { width: 28px; height: 28px; border-radius: 8px; }
-  /* 20 Dec 2026 (one-door): the meal page's own bottom bar ("See every recipe, free") covered the dish and was a second way in; the pill and the one sheet do that job */
+  /* 20 Dec 2026 (one-door): the meal page's own bottom bar ("See every recipe, free") covered the dish and was a second way in; the footer line under the box and the one sheet do that job */
   .lm-page.lm-public .lm-cta { display: none !important; }
-  #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
-  @media (max-height: 640px) { #ppRoot .pp-page { padding-top: calc(env(safe-area-inset-top, 0px) + 76px); } }
 </style>
 </head><body>
-<header class="pv-bar"><a class="pv-brand" href="../" id="pvHome"><img src="../icon-192.png" alt="" width="28" height="28"><span>LOWiSPIKE</span></a>
-  <!-- 20 Dec 2026 (one-door): the ONE small pill. It opens the one sign-up sheet (one-door.js); without scripts it is a link to the app -->
-  <a class="od-pill pv-get" id="pvGet" href="../">Get started</a></header>
+<!-- 24 Dec 2026 (night; Emmanuel: "if someone opens a link tree, everything is in the first page ... if I took a screenshot, I should
+     be able to see everything"): the page is ONE bento box that fills the screen (profile-page.js, page-kit-core.js bento()). The
+     LOWiSPIKE bar with the "Get started" pill is gone: the quiet line under the box says "Made with LOWiSPIKE" and opens the same
+     one sign-up sheet (one-door.js), as does a tapped recipe. Without scripts that line is a plain link to the app. -->
 <main id="ppRoot"></main>
+<noscript><p style="margin:24px;text-align:center;font:14px system-ui,sans-serif"><a href="../" style="color:#5eead4">Made with LOWiSPIKE</a></p></noscript>
 <script>
   /* the server: the same public client id the app uses (index.html LOWI_CFG); public_page is the only thing this page asks */
   window.LowiPublicCfg = { url: 'https://vnfwmifmsfecascwaody.supabase.co', key: 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd' };
@@ -66,7 +61,7 @@
 <script src="../meal-detail-core.js"></script>
 <script src="../meal-detail.js"></script>
 <script src="../public-link.js"></script>
-<!-- 24 Dec 2026: the creator page: the person's links, codes, Contact and Impressum (page-kit-core.js draws; page-kit.js, after the page: tabs, copy, show all, the Impressum page) -->
+<!-- 24 Dec 2026: the creator page: the person's links, codes, Contact and Impressum (page-kit-core.js lays the bento box out and draws it; page-kit.js, after the page: copy a code, the Impressum page) -->
 <script src="../page-kit-core.js"></script>
 <script src="../one-door.js"></script>
 <script src="../profile-page.js" data-pp-visitor></script>
@@ -74,14 +69,9 @@
 <script>
   (function () {
     var P = window.LowiProfilePage, h = window.__ppHandle || '', T = P && P.core, l = document.documentElement.lang;
-    /* 20 Dec 2026 (one-door; Emmanuel: "I like how higgsfield does it"): the page is free to look at, with ONE small "Get started"
-       pill at the top right. The pill, a tapped meal ("Read the recipe") and Follow all open the same sheet (one-door.js). The bar
-       at the bottom ("See every recipe, free") is gone: one way in, not two. */
-    var get = document.getElementById('pvGet');
-    if (window.LowiOneDoor) window.LowiOneDoor.pill(get, {});
-    get.addEventListener('click', function (e) { if (P && P.getStarted && window.LowiOneDoor) { e.preventDefault(); e.stopImmediatePropagation(); P.getStarted(); } }, true);
-    document.addEventListener('lowi:pp-handle', function (e) { try { get.href = '../?u=' + encodeURIComponent(e.detail.handle); } catch (x) { } });
-    if (h) get.href = '../?u=' + encodeURIComponent(h);
+    /* 20 Dec 2026 (one-door; Emmanuel: "I like how higgsfield does it"): the page is free to look at. Since 24 Dec 2026 (night) the
+       ONE way in is the footer's "Made with LOWiSPIKE" (profile-page.js data-pp="get" -> getStarted()); a tapped recipe ("Read the
+       recipe") and Follow in the About box open the same sheet (one-door.js). No bar, no pill, no second button. */
     /* the LOWiSCORE chip and the average percent come from lowi-ampel (the food builder's) when it is on the site; without it the
        page shows the photos and names only, never a letter or a colour of its own (20 Dec 2026) */
     function opt(src, css, done) {

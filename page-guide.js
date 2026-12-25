@@ -194,9 +194,10 @@
             skip: { label: tr('skip'), fn: () => { delete g.kit.legal.vat; advance('skip'); } } }),
         done: () => {
             const k = C.finish(g.kit), l = lang(), name = myName(), o = { l, name };
-            const page = K.symbolsHTML(k, o) + K.introHTML(k, o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o);
+            /* 24 Dec 2026 (night): the page is one bento box; this is that box with what is about to be saved (profile-page.js previewHTML) */
+            let page = ''; try { page = W.LowiProfilePage.previewHTML(k, Math.min(W.innerWidth || 390, 520) - 32); } catch (e) { page = ''; }
             const priv = g.on === false ? (g.handle ? sw('pub', g.pub, tr('privSw'), tr('privLine')) : '<p class="pk-hint pk-priv">' + esc(tr('privWhere')) + '</p>') : '';
-            return { q: tr('doneQ'), body: '<div class="pk-prevframe" role="group" aria-label="' + esc(tr('donePrev')) + '"><div class="pk-previn" inert>' + (name ? '<b class="pk-prevname">' + esc(name) + '</b>' : '') + (K.empty(k) ? '<p class="pk-hint">' + esc(tr('doneEmpty')) + '</p>' : page) + '</div></div>' +
+            return { q: tr('doneQ'), body: '<div class="pk-prevframe" role="group" aria-label="' + esc(tr('donePrev')) + '"><div class="pk-previn" inert>' + (K.empty(k) || !page ? '<p class="pk-hint">' + esc(tr('doneEmpty')) + '</p>' : page) + '</div></div>' +
                     (C.halfLegal(g.kit) ? '<p class="pk-hint">' + esc(tr('doneHalf')) + '</p>' : '') + priv,
                 go: { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy }, skip: { label: tr('doneChange'), fn: () => push('home') } };
         },
@@ -314,7 +315,8 @@
             return { q: tr('linkQ'),
                 body: field({ v: 't', label: tr('lTitle'), val: v.t, max: K.LIM.title, cap: 'sentences' }) + field({ v: 'u', label: tr('lUrl'), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
                     '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
-                    '<div class="pk-quietrow">' + (i > 0 ? '<button type="button" class="pk-q2" data-g="totop">' + IC.up + '<span>' + esc(tr('toTop')) + '</span></button>' : '') + '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>',
+                    '<div class="pk-quietrow">' + (i > 0 ? '<button type="button" class="pk-q2" data-g="totop" aria-describedby="pkTopS">' + IC.up + '<span>' + esc(tr('toTop')) + '</span></button>' : '') + '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>' +
+                    '<p class="pk-hint pk-tophint" id="pkTopS">' + esc(tr(i > 0 ? 'toTopS' : 'isTopS')) + '</p>',
                 go: { label: tr('save'), fn: linkGo }, skip: null };
         },
         codes: () => {

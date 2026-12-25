@@ -81,7 +81,11 @@ test('an import keeps her own titles: a titled Instagram button stays a button, 
     assert.equal(c.kit.links.find(l => l.t === 'Meine Küchenhelfer bei Amazon').ad, true);
     assert.ok(!JSON.stringify(c.kit).includes('linktr.ee'), 'nothing of the other service stays, no picture is hot-linked');
     /* hostile title: it is text in the kit and escaped when drawn */
-    const html = K.linksHTML(c.kit, { l: 'de', open: true }); assert.ok(!html.includes('<img src=x')); assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt; Mein Kochbuch'));
+    /* changed 24 Dec 2026, night (the page is one bento box): the page is the tray (bentoHTML) and, past seven tiles, its "+N more" box */
+    const B = K.bento(c.kit, 0, { w: 390, h: 844 }, { l: 'de' }), html = K.bentoHTML(B, { name: 'Lena' }, { l: 'de', name: 'Lena' }) + K.boxHTML(B, 'more', { l: 'de' });
+    assert.ok(!html.includes('<img src=x')); assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt; Mein Kochbuch'));
+    assert.deepEqual(B.slots.soc.map(x => x.net + ':' + x.n), ['instagram:2', 'tiktok:1', 'youtube:1'], 'her two titled Instagram buttons are the Instagram tile: it opens a box of two');
+    assert.deepEqual(B.slots.soc[0].list.map(x => x.s), ['meine Rezepte', 'mein Alltag'], 'and each channel keeps her own words');
     /* unticked things stay out */
     const k2 = C.absorb({}, f.items, { bio: true, l3: true, [f.items.find(x => x.as === 'legal').id]: true });
     assert.equal(k2.bio, undefined); assert.equal(k2.legal, undefined); assert.equal(k2.links.length, 8); assert.ok(!k2.links.some(l => l.t === 'Instagram: mein Alltag'));
@@ -103,7 +107,9 @@ test('the first link is the one on top: an old pin becomes the first place; "Mov
     assert.deepEqual(C.moveLink(C.tidy(k), 2, 0).links.map(l => l.t), ['c', 'b', 'a']);
     assert.deepEqual(C.moveLink(C.tidy(k), 0, 1).links.map(l => l.t), ['a', 'b', 'c']);
     assert.deepEqual(C.moveLink(k, 5, 0).links.length, 3);
-    assert.equal(K.pinned(K.clean(C.tidy(k)).kit).t, 'b', 'visitors see the same link on top as before');
+    /* changed 24 Dec 2026, night (the page is one bento box): "on top" is the big tile now; a page saved with the old pin and never
+       opened in the editor shows the same link big */
+    assert.equal(K.slots(K.clean(C.tidy(k)).kit).high.t, 'b', 'visitors see the same link first as before'); assert.equal(K.slots(K.clean(k).kit).high.t, 'b');
     const half = { legal: { mode: 'form', name: 'Lena Muster', biz: true } };
     assert.equal(C.halfLegal(half), true); assert.equal(K.clean(half).ok, false, 'the kit rule would refuse it');
     const done = K.clean(C.finish(half)); assert.equal(done.ok, true); assert.equal(K.hasLegal(done.kit), false); assert.equal(done.kit.legal.name, 'Lena Muster', 'her answers are kept for later');
@@ -365,7 +371,10 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     assert.ok(!/linktr\.ee|beacons\.ai/.test(g.replace(/\/\*[\s\S]*?\*\//g, '')), 'the app itself never asks the other service');
     assert.ok(!/favicon|googleusercontent|gstatic|clearbit/.test(g + read('page-guide-core.js') + read('page-import-core.js')));
     /* the preview on the last screen is the visitors\' own drawing, and it cannot be tapped */
-    assert.ok(g.includes('K.symbolsHTML(k, o) + K.introHTML(k, o) + K.linksHTML(k, Object.assign({ open: true }, o)) + K.footHTML(k, o)') && g.includes('<div class="pk-previn" inert>'));
+    /* changed 24 Dec 2026, night (the page is one bento box): the preview is that box, drawn by the page's own module */
+    assert.ok(g.includes('page = W.LowiProfilePage.previewHTML(k, Math.min(W.innerWidth || 390, 520) - 32);') && g.includes('<div class="pk-previn" inert>'));
+    assert.ok(!/symbolsHTML|introHTML|linksHTML/.test(g), 'no drawing of the stacked page is left in the guide');
+    assert.match(read('profile-page.js'), /function previewHTML\(kit, w\) \{[\s\S]*?const o = \{ l, natural: true, foot: !!foot, footHTML: foot, count: st\.list\.length \};[\s\S]*?return k\.bentoHTML\(B, \{ name: st\.p\.n,/);
     /* targets and type */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px');
     for (const sel of ['.pk-choice, .pk-hrow', '.pk-tick, .pk-mini', '.pk-gback, .pk-gskip, .pk-q2, .pk-rm, .pk-morebtn', '.pk-ex', '.pk-ib', '.pk-lopen', '.pk-undo button', '.pk-sw', '.pk-addbig', '.pk-gfoot .ld-btn--primary']) {

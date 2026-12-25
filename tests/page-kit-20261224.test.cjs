@@ -84,7 +84,10 @@ test('links: title and address are needed, one pinned link, kinds, the Ad marker
     let k = full(); k.links = [{ t: '', u: 'https://lena.example' }]; assert.equal(why(K.clean(k), 'links.0.t'), 'need');
     k = full(); k.links = [{ t: 'x' }]; assert.equal(why(K.clean(k), 'links.0.u'), 'need');
     k = full(); k.links = [{ t: 'a', u: 'https://lena.example/a', f: true }, { t: 'b', u: 'https://lena.example/b', f: true }]; let r = K.clean(k); assert.equal(r.kit.links[0].f, true); assert.equal(r.kit.links[1].f, undefined);
-    assert.equal(K.pinned(r.kit).t, 'a'); assert.equal(K.pinned({ links: [{ t: 'first', u: 'https://lena.example' }, { t: 'second', u: 'https://lena.example/2' }] }).t, 'first', 'without a pin the first link is on top');
+    /* changed 24 Dec 2026, night (the page is one bento box): K.pinned went with the stacked page; the first link is the one
+       shown big (the highlight), and an old pin still means "first" */
+    assert.equal(K.slots(r.kit).high.t, 'a'); assert.equal(K.slots({ links: [{ t: 'first', u: 'https://lena.example' }, { t: 'second', u: 'https://lena.example/2' }] }).high.t, 'first', 'without a pin the first link is the big one');
+    assert.equal(K.slots({ links: [{ t: 'first', u: 'https://lena.example' }, { t: 'pinned', u: 'https://lena.example/2', f: true }] }).high.t, 'pinned', 'an old pin still comes first');
     k = full(); k.links = [{ t: 'a', u: 'https://lena.example', k: 'casino' }]; assert.equal(why(K.clean(k), 'links.0.k'), 'kind');
     k = full(); k.links = [{ t: 'a', u: 'https://lena.example', ad: 'yes', f: 1 }]; r = K.clean(k); assert.deepEqual(r.kit.links[0], { t: 'a', u: 'https://lena.example' });
     for (const m of [MEAL.replace(U, '00000000-0000-4000-8000-00000000aaaa'), 'https://evil.example/meal-abcd1234.jpg', MEAL + '?x=1', 'javascript:alert(1)', 5]) {
@@ -162,13 +165,17 @@ test('drawing escapes everything: HTML in a title, bio, code or address stays te
     const x = '<img src=x onerror=alert(1)>"\'`', k = full();
     k.bio = x; k.links[0].t = x; k.links[0].s = '<i>x</i>'; k.codes[0].brand = x; k.codes[0].code = '"><script>1</script>'; k.codes[0].note = x; k.legal.name = x; k.legal.street = x; k.legal.stage = x; k.legal.resp = x; k.legal.co = x;
     k.links.push({ t: 'bad', u: 'javascript:alert(1)' }); k.social.x = 'data:text/html,x'; k.legal.privacy_url = 'javascript:alert(2)';
-    const all = K.symbolsHTML(k, { l: 'en', name: x }) + K.introHTML(k, { l: 'en', name: x }) + K.topHTML(k, { l: 'en', name: x }) + K.linksHTML(k, { l: 'en', name: x, open: true }) + K.footHTML(k, { l: 'en' }) + K.legalHTML(k, { l: 'en', name: x });
+    /* changed 24 Dec 2026, night (the page is one bento box): the page is drawn by bentoHTML and its boxes by boxHTML; the same
+       hostile kit goes through every one of them */
+    const B = K.bento(k, 0, { w: 390, h: 844 }, { l: 'en', name: x, foot: true }), M = { name: x, link: x, about: true, avatar: '', recipes: [] };
+    const all = K.bentoHTML(B, M, { l: 'en', name: x }) + K.boxHTML(B, 'codes', { l: 'en', name: x }) + K.boxHTML(B, 'more', { l: 'en', name: x }) + K.boxHTML(B, 'net:instagram', { l: 'en', name: x }) +
+        K.allHTML({ name: x, count: 1, recipes: [{ src: 'javascript:alert(3)', title: x, a: x }] }, { l: 'en' }) + K.footHTML(k, { l: 'en' }) + K.legalHTML(k, { l: 'en', name: x });
     assert.ok(!/<img src=x|<script|<i>x|onerror=alert\(1\)>/.test(all), 'raw HTML got through');
     assert.ok(!/javascript:|data:text/.test(all), 'a hostile link got through');
     assert.ok(all.includes('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&#96;'));
     /* every link that leaves opens in a new tab and tells the other site nothing */
     const hrefs = [...all.matchAll(/<a [^>]*href="([^"]*)"[^>]*>/g)];
-    assert.ok(hrefs.length >= 10);
+    assert.ok(hrefs.length >= 9, 'the tiles, the code link and the footer: ' + hrefs.length);
     for (const m of hrefs) { if (/^(mailto|tel):/.test(m[1])) continue; assert.match(m[1], /^https:\/\//); assert.ok(m[0].includes('target="_blank" rel="noopener nofollow"'), m[0]); }
 });
 
@@ -176,34 +183,50 @@ test('drawing escapes everything: HTML in a title, bio, code or address stays te
    somewhere else ... above the details ... why are we doing circles" and "you've put in the links that we added" twice): the
    symbols are their own row under the page's link (symbolsHTML, rounded squares), NOTHING is pinned above the food, and every link
    button lives under Links. A plain link to a known network is a symbol, never a second button (view / promote). */
+/* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "if I took a screenshot, I should be able to see everything" and
+   "what's not important gets smaller. Bento box."): the symbol row, the Links tab and "Show all 7 links" are gone. One tray holds it
+   all: the first link is the big tile, the next ones medium, the networks tall tiles, the rest small, and what does not fit waits
+   behind "+N more". The test keeps its name; what it pins is the same promise (every link once, codes copy, Contact, the footer)
+   in the new drawing. tests/page-bento-20261224.test.cjs holds the slot rules. */
 test('the page: symbols under the link, NO pinned link above the food, every link under Links (5, then "Show all 7 links"), codes copy, Contact, the footer', () => {
-    const base = full(), top = K.topHTML(base, { l: 'en', name: 'Lena' }), sym = K.symbolsHTML(base, { l: 'en', name: 'Lena' });
-    assert.equal(top, '', 'nothing above the food for a page that has links');
-    assert.equal((sym.match(/class="pk-soc pk-sym"/g) || []).length, 4, 'Instagram, TikTok, the website and (from its plain link button) YouTube');
-    assert.ok(!/is-feat/.test(sym + K.linksHTML(base, { l: 'en', open: true })), 'no link is drawn as the pinned one any more');
-    assert.ok(sym.includes('aria-label="Lena on Instagram (opens in a new tab)"'));
-    assert.deepEqual(K.view(base).links.map(x => x.t), ['My kitchen gear', 'Newsletter', 'Podcast', 'Cookbook'], 'the three plain network links are symbols, not buttons');
-    assert.ok(K.linksHTML(base, { l: 'en' }).includes('My kitchen gear') && K.linksHTML(base, { l: 'en' }).includes('>Ad<') && !K.linksHTML(base, { l: 'en' }).includes('Show all'));
-    /* seven real link buttons: five, then the rest behind one button */
+    const base = full(), box = { w: 390, h: 844 }, M = { name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '', recipes: [] };
+    const draw = (kit, o) => { const B = K.bento(kit, 0, box, Object.assign({ l: 'en', name: 'Lena', foot: true }, o)); return { B, html: K.bentoHTML(B, M, Object.assign({ l: 'en', name: 'Lena' }, o)) }; };
+    const S = K.slots(base, { l: 'en', name: 'Lena' }), page = draw(base).html;
+    assert.equal(S.high.t, 'My kitchen gear', 'the first link that is not a channel is the big tile');
+    assert.deepEqual(S.soc.map(g => g.net), ['instagram', 'tiktok', 'youtube'], 'Instagram, TikTok and (from its plain link button) YouTube are the tall tiles');
+    assert.ok(S.small.some(x => x.icon === 'website'), 'the website symbol is an ordinary tile');
+    assert.ok(!/is-feat|pk-soc|pk-sym|pk-link|pk-tabs|role="tablist"/.test(page), 'nothing of the stacked page is drawn');
+    assert.ok(page.includes('aria-label="Instagram: @lena.cooks (opens in a new tab)"') || /aria-label="[^"]*Instagram[^"]*@lena\.cooks[^"]*\(opens in a new tab\)"/.test(page));
+    assert.deepEqual(K.view(base).links.map(x => x.t), ['My kitchen gear', 'Newsletter', 'Podcast', 'Cookbook'], 'the three plain network links are channels, not buttons');
+    assert.ok(page.includes('My kitchen gear') && page.includes('>Ad<') && !page.includes('data-k="more"'), 'seven tiles fit: nothing waits behind "+N more"');
+    for (const t of ['My kitchen gear', 'Newsletter', 'Podcast', 'Cookbook']) assert.equal(page.split('<b>' + t + '</b>').length + page.split('<b class="pb-1w">' + t + '</b>').length - 2, 1, t + ' is on the page exactly once');
+    /* ten real links: seven tiles, the last of them "+N more", and the rest in its box */
     const k = full(); k.links = k.links.concat([{ t: 'Meal plans', u: 'https://lena.example/plans' }, { t: 'Pans I use', u: 'https://lena.example/pans' }, { t: 'Tom bakes', u: 'https://tom-backt.example/' }]);
-    const cut = K.linksHTML(k, { l: 'en', name: 'Lena' }), open = K.linksHTML(k, { l: 'en', name: 'Lena', open: true });
-    assert.equal((cut.match(/class="pk-link"/g) || []).length, 5); assert.ok(cut.includes('Show all 7 links') && cut.includes('aria-expanded="false"'));
-    assert.equal((open.match(/class="pk-link"/g) || []).length, 7); assert.ok(open.includes('Show fewer'));
-    assert.ok(cut.includes('data-pk="code"') && cut.includes('data-code="LENA10"') && cut.includes('10 % off') && cut.includes('href="https://knife.example/lena"'));
-    assert.ok(cut.includes('href="mailto:mgmt@lena.example"') && cut.includes('>Contact<'));
-    assert.ok(cut.includes('<img alt="" loading="lazy" decoding="async" src="' + MEAL + '">'), 'the chosen meal photo is the picture');
-    assert.equal(K.hasLinks(k), true); assert.equal(K.hasLinks({ bio: 'x', social: k.social }), false, 'no tabs for a page without links, codes or Contact');
-    /* the e-mail under the name instead of the button */
-    const sh = full(); sh.contact.show = true;
-    assert.ok(K.introHTML(sh, { l: 'en', name: 'Lena' }).includes('href="mailto:mgmt@lena.example"')); assert.ok(!K.linksHTML(sh, { l: 'en' }).includes('pk-contact'));
-    assert.ok(!K.introHTML(k, { l: 'en' }).includes('mailto:')); assert.ok(K.introHTML(k, { l: 'en' }).includes('Low-carb dinners in 20 minutes.'));
+    const big = draw(k), cut = big.html, n = big.B.slots.more.length, open = K.boxHTML(big.B, 'more', { l: 'en', name: 'Lena' });
+    assert.ok(n >= 2 && cut.includes('data-pb="open" data-k="more"') && cut.includes('+' + n + ' more') && cut.includes('aria-haspopup="dialog"'));
+    assert.equal(1 + big.B.slots.mid.length + big.B.slots.small.length, K.CAP, 'the tray never holds more than seven ordinary tiles');
+    assert.equal((open.match(/class="pb-t pb-boxt/g) || []).length, n); assert.ok(open.includes('role="dialog"') && open.includes('aria-label="More links"'));
+    const codes = K.boxHTML(big.B, 'codes', { l: 'en', name: 'Lena' });
+    assert.ok(cut.includes('data-pb="open" data-k="codes"'), 'the codes are one tap away, on the first screen');
+    assert.ok(codes.includes('data-pk="code"') && codes.includes('data-code="LENA10"') && codes.includes('10 % off') && codes.includes('href="https://knife.example/lena"'));
+    const everything = cut + open;
+    assert.ok(everything.includes('href="mailto:mgmt@lena.example"') && everything.includes('>Contact<'));
+    assert.ok(everything.includes('loading="lazy" decoding="async" src="' + MEAL + '"'), 'the chosen recipe photo is the picture');
+    assert.equal(K.slots(k).links > 0, true); const bare = K.slots({ bio: 'x' }); assert.ok(bare.high === null && !bare.mid.length && !bare.small.length && !bare.soc.length, 'a page with only a sentence has no tiles');
+    /* the address itself only when the owner chose to show it, and then on the Contact tile (a medium tile has the line for it; the
+       About sheet in profile-page.js shows it too): never in the header */
+    const sh = full(); sh.contact.show = true; sh.links = sh.links.slice(0, 2); const shown = draw(sh).html, head = h => h.slice(h.indexOf('class="pb-c pb-head'), h.indexOf('</h1>'));
+    assert.ok(shown.includes('mgmt@lena.example</span>') && !head(shown).includes('mgmt@') && !head(shown).includes('mailto:'));
+    assert.ok(!page.includes('mgmt@lena.example</span>') && head(page).includes('Low-carb dinners in 20 minutes.'));
     /* footer: the form opens the page; the own link opens in a new tab; Privacy when given */
     assert.match(K.footHTML(k, { l: 'de' }), /<button type="button" data-pk="legal">Impressum<\/button>.*<a href="https:\/\/lena\.example\/privacy" target="_blank" rel="noopener nofollow">Datenschutz<\/a>/);
     assert.equal(K.footHTML({ legal: { mode: 'link', url: 'https://service.example/lena/impressum' } }, { l: 'de' }).includes('<a href="https://service.example/lena/impressum" target="_blank" rel="noopener nofollow">Impressum</a>'), true);
     /* empty parts take no space; the prompt is only for the owner */
-    for (const f of [K.introHTML, K.topHTML, K.linksHTML, K.footHTML, K.legalHTML]) { assert.equal(f({}, { l: 'en' }), ''); assert.equal(f(null, { l: 'en' }), ''); }
-    assert.ok(K.topHTML({}, { l: 'en', own: true }).includes('Add your links')); assert.ok(!K.topHTML(k, { l: 'en', own: true }).includes('pk-prompt'));
-    const tabs = K.tabsHTML({ l: 'de', tab: 'meals' }); assert.ok(tabs.includes('role="tablist"') && tabs.includes('data-k="meals" aria-selected="true"') && tabs.includes('data-k="links" aria-selected="false"'));
+    for (const f of [K.footHTML, K.legalHTML]) { assert.equal(f({}, { l: 'en' }), ''); assert.equal(f(null, { l: 'en' }), ''); }
+    for (const e of [{}, null]) assert.deepEqual(K.bento(e, 0, box, { l: 'en', loading: true, noRecipes: true }).rows.map(r => r.k), ['head'], 'no row is drawn for nothing');
+    assert.ok(draw({}, { own: true, addLinks: true, quiet: true }).html.includes('Add your links')); assert.ok(!draw(k, { own: true, addLinks: true, quiet: true }).html.includes('pb-addlinks'));
+    assert.ok(!draw({}).html.includes('Add your links'), 'a visitor is never asked to add links');
+    assert.equal(K.tabsHTML, undefined, 'the Meals | Links tabs are gone'); assert.equal(K.symbolsHTML, undefined); assert.equal(K.linksHTML, undefined);
 });
 
 test('three languages for every word, on the page and in the editor; no emoji on buttons', () => {
@@ -211,7 +234,7 @@ test('three languages for every word, on the page and in the editor; no emoji on
         assert.ok(Array.isArray(T[k]) && T[k].length === 3, name + '.' + k + ' needs EN, DE, ES');
         for (const s of T[k]) { assert.ok(typeof s === 'string' && s.trim().length > 0, name + '.' + k); assert.ok(!/\p{Extended_Pictographic}/u.test(s.replace(/[©®™]/g, '')), name + '.' + k + ' has an emoji'); }
     }
-    assert.equal(K.t('imprint', 'de'), 'Impressum'); assert.equal(K.t('showAll', 'es', { n: 7 }), 'Ver los 7 enlaces'); assert.equal(K.t('copied', 'fr'), 'Copied');
+    assert.equal(K.t('imprint', 'de'), 'Impressum'); /* changed 24 Dec 2026, night (the page is one bento box): "Show all 7 links" became the "+7 more" tile */ assert.equal(K.t('more', 'es', { n: 7 }), '+7 más'); assert.equal(K.t('moreA', 'es', { n: 7 }), '7 enlaces más: abre la lista'); assert.equal(K.t('copied', 'fr'), 'Copied');
     /* the editor says what the Impressum is for, and that it is no legal advice, in all three */
     /* 24 Dec 2026, the guide: the same three promises, said in the guide's shorter sentences (was lgS / lgNo / gCoS / wReach of the form) */
     assert.match(ED.TX.hasS[0], /It says who runs the page\. German law asks for it when you earn money\./); assert.match(ED.TX.hasS[0], /not legal advice/); assert.match(ED.TX.hasS[1], /keine Rechtsberatung/); assert.match(ED.TX.hasS[2], /no es asesoría legal/i);
@@ -279,13 +302,21 @@ test('wiring: the files are loaded in the app and on the visitor page, cached fo
     const gd = read('page-guide.js');
     assert.ok(/guard: \(\) => \(g === me \? back\(\) : true\)/.test(gd) && !/askLeave/.test(ed + gd));
     assert.ok(/function edit\(view\) \{ const G = W\.LowiPageGuide; return G && G\.open \? G\.open\(\{ view: view \|\| 'page' \}\) : null; \}/.test(ed), 'every way in opens the one editor');
-    assert.ok(pp.includes('k.topHTML(') && pp.includes('k.linksHTML(') && pp.includes('k.footHTML(') && pp.includes("rpc('page_kit_me')") && pp.includes("rpc('page_kit_of', { target: st.p.uid })"));
+    /* changed 24 Dec 2026, night (the page is one bento box): the page asks the core for the layout and the drawing (bento, bentoHTML) */
+    assert.ok(pp.includes('k.bento(') && pp.includes('k.bentoHTML(') && pp.includes('k.footHTML(') && pp.includes("rpc('page_kit_me')") && pp.includes("rpc('page_kit_of', { target: st.p.uid })"));
     assert.ok(pp.includes("st.kitServer === 'yes'"), 'my prompt and rows wait for the server part');
     /* 24 Dec 2026, the guide: the same check before sending, now in page-guide.js */
     assert.ok(gd.includes("rpc('page_kit_set', { p_kit: r.kit })") && gd.includes('K.clean(C.finish(g.kit), { uid: g.uid })'), 'the editor checks with the same rule before it sends');
     /* nothing under 14 px, touch targets 48 px where it is a tap target on the page, reduced motion respected */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px in page-kit.css');
-    for (const sel of ['.pk-soc', '.pk-code', '.pk-all', '.pk-foot a, .pk-foot button', '.pk-lback', /* 24 Dec 2026: the form's chips are gone, the guide's choices took their place */ '.pk-choice, .pk-hrow', '.pk-tabs button']) { const r = new RegExp(sel.replace(/[.,]/g, '\\$&') + ' \\{[^}]*(min-height|height): (4[8-9]|[5-9][0-9])px'); assert.ok(r.test(css), sel + ' is at least 48 px'); }
+    /* changed 24 Dec 2026, night (the page is one bento box): the page's own targets (symbols, link buttons, "Show all", footer,
+       tabs) moved to profile-page.css with the tray; page-kit.css keeps the Impressum page and the guide. On the page a target is
+       48 px where the tray leaves the room (the box's X, the codes) and never under 44 px (the corner squares, the footer). */
+    const pcss = read('profile-page.css'), big = (c, sel, min) => { const r = new RegExp('(^|\\n)' + sel.replace(/[.,]/g, '\\$&') + ' \\{[^}]*(min-height|height): ([0-9]+)px').exec(c); assert.ok(r && +r[3] >= min, sel + ' is at least ' + min + ' px'); };
+    for (const sel of ['.pk-lback', /* 24 Dec 2026: the form's chips are gone, the guide's choices took their place */ '.pk-choice, .pk-hrow']) big(css, sel, 48);
+    for (const sel of ['.pb-x', '.pb-code', '.pb-wrow']) big(pcss, sel, 48);
+    for (const sel of ['.pb-sq', '.pb-pill', '.pb-foot a, .pb-foot button']) big(pcss, sel, 44);
+    assert.ok(!/\.pk-soc|\.pk-link\b|\.pk-tabs|\.pk-all\b|\.pk-foot|\.pk-linkstab/.test(css), 'no rule of the stacked page is left in page-kit.css');
     assert.ok(/@media \(prefers-reduced-motion: reduce\)/.test(css));
     assert.ok(!/XP|ledger|addXP/.test((ed + read('page-kit-core.js')).replace(/No XP is paid/g, '')), 'no XP here');
 });

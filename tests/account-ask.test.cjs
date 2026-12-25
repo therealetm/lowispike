@@ -96,7 +96,9 @@ test('a guest stays private: no Community card until they have an account; setup
   assert.match(html, /\["Saved on this phone\.", "Auf diesem Handy gespeichert\.", "Guardado en este móvil\."\]/);
 });
 test('signing up later keeps everything: the guest session is upgraded, same id (unchanged)', () => {
-  assert.match(html, /if \(cur && cur\.user && cur\.user\.is_anonymous\) \{\n\s+\/\/ upgrade this phone's guest account: same id, so everything already here stays\n\s+const r = await sb\.auth\.updateUser\(\{ email: em, password: pw, data: \{ name \} \}\);/);
+  /* 25 Dec 2026: the upgrade also clears the guest's test mark (data: { name, lowi_test: false }), DECISIONS.md "signing up makes a
+     real account"; still the same id, still updateUser. tests/signup-real-account-20261225.test.cjs holds the mark itself. */
+  assert.match(html, /if \(cur && cur\.user && cur\.user\.is_anonymous\) \{\n\s+\/\/ upgrade this phone's guest account: same id, so everything already here stays\n(?:\s+\/\/[^\n]*\n)*\s+const r = await sb\.auth\.updateUser\(\{ email: em, password: pw, data: \{ name, lowi_test: false \} \}\);/);
   assert.match(html, /localStorage\.setItem\(GATE, "done"\);\n    const s = R2\.S\(\); s\.user = s\.user \|\| \{\}; s\.user\.name = name; R2\.save\(\);/);
 });
 

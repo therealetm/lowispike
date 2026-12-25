@@ -12974,7 +12974,10 @@ async function doSignup(form){
     const cur = (await sb.auth.getSession()).data.session;
     if (cur && cur.user && cur.user.is_anonymous) {
       // upgrade this phone's guest account: same id, so everything already here stays
-      const r = await sb.auth.updateUser({ email: em, password: pw, data: { name } });
+      // 25 Dec 2026 (Emmanuel: "Remove the guards ... I approve"): an account that signs up with an e-mail and a password is a real
+      // account, also when its guest was made by an automated browser, so the guest's test mark is cleared here (the server then
+      // recomputes profiles.test on the next profile write). Guests of automated browsers stay marked: lowiAnonOpts is unchanged.
+      const r = await sb.auth.updateUser({ email: em, password: pw, data: { name, lowi_test: false } });
       if (r.error) throw r.error;
       x.setUser(r.data.user);
     } else {

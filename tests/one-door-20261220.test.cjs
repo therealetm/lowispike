@@ -123,7 +123,15 @@ test('A: the visitor page is free to look at; a meal, Follow and the pill open t
     assert.match(js, /if \(want\.f !== false && d && d\.uid && W\.LowiFollow/, 'a recipe wish does not follow anyone');
     assert.match(js, /if \(want && want\.m\) mealWhenReady\(String\(d\.uid\), String\(want\.m\)\);/, 'after signing up the meal they tapped opens');
     /* one pill, top right; no second bar */
-    assert.match(u, /<a class="od-pill pv-get" id="pvGet" href="\.\.\/">Get started<\/a><\/header>/);
+    /* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "if I took a screenshot, I should be able to see everything"):
+       the bar with the "Get started" pill is gone from the visitor page, so the tray gets the whole first screen. The ONE way in is
+       the quiet line under the box, "Made with LOWiSPIKE" (page-kit-core.js footHTML, data-pp="get"), and it opens the same ONE
+       sheet the pill opened (getStarted); without script it is a plain link to the app. Still no second bar. */
+    assert.ok(!/id="pvGet"|class="pv-bar"|od-pill pv-get/.test(u), 'no pill, no bar');
+    assert.match(read('page-kit-core.js'), /<a class="pb-made" href="' \+ esc\(o\.made\) \+ '" data-pp="get" aria-label="' \+ esc\(t\('madeA', l\)\) \+ '">' \+ esc\(t\('madeWith', l\)\) \+ '<\/a>'/);
+    assert.match(js, /else if \(a === 'get'\) \{ if \(W\.LowiOneDoor && W\.LowiOneDoor\.open\) getStarted\(\); else \{ try \{ W\.location\.href = b\.getAttribute\('href'\) \|\| appUrl\(''\); \} catch \(x\) \{ \} \} \}/);
+    assert.match(js, /function footHTML\(st\) \{ const k = KC\(\); return k \? k\.footHTML\(st\.kit \|\| null, \{ l: lang\(\), made: st\.visitor \? appUrl\(st\.gone \? '' : st\.handle\) : '' \}\) : ''; \}/, 'only a visitor gets the line');
+    assert.match(u, /<noscript><p[^>]*><a href="\.\.\/"[^>]*>Made with LOWiSPIKE<\/a><\/p><\/noscript>/);
     assert.ok(!/pvCta|class="pv-cta"/.test(u), 'the bottom "See every recipe, free" bar is gone');
     assert.match(u, /\.lm-page\.lm-public \.lm-cta \{ display: none !important; \}/, 'and the meal page\'s copy of it');
     assert.match(u, /<script src="\.\.\/one-door\.js"><\/script>\n<script src="\.\.\/profile-page\.js" data-pp-visitor><\/script>/);

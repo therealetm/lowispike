@@ -1,80 +1,303 @@
-/* profile-page.css, 20 Dec 2026: a person's page (profile-page.js; SPEC r20 section 5). The app's own look: the space background
-   of every page, glass, the membrane ring, the app accent (lowi-design.css --ld-accent cyan to blue, dark ink on it). Inside the app
-   it is a LowiR2 page (sheet-page.css gives it the round Back top left); on the visitor page (u/index.html) the same markup sits
-   under the LOWiSPIKE bar. Every rule is scoped to .pp-* so nothing else changes. */
+/* profile-page.css: a person's page (profile-page.js). Since 24 Dec 2026 (night) the page is ONE bento box (DECISIONS.md "the page
+   is one bento box"): a dark tray with compartments that fills the screen, drawn by page-kit-core.js bentoHTML() with the row
+   heights from its bento(). Inside the app it is a LowiR2 page (the round Back keeps its spot top left, in the tray's corner); on
+   the visitor page (u/index.html) the same markup is the whole page. Page rules are .pb-* (bento); the sheets this module also
+   opens (More, Public page, the small meal view) keep .pp-*. Text is never under 12 px, a name never under 12.5 px. */
 
 /* the app's own teal / mint accent (the Studio's round + and the School's main button, studio/hub.css), for every primary here */
-.pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
-.pp-page { --pp-ink: #061018;
-    position: relative; color: var(--ld-ink, #fff); font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left;
-    padding: calc(env(safe-area-inset-top, 0px) + 58px) 16px calc(env(safe-area-inset-bottom, 0px) + 40px); box-sizing: border-box; min-height: 100%; }
-.pp-page *, .pp-page *::before, .pp-page *::after { box-sizing: border-box; }
-.pp-body { max-width: 520px; margin: 0 auto; }
-/* inside the app the page system (sheet-page.css) already gives the background, the space under Back and the side margins */
-.pp-ov .pp-page { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 24px); min-height: 0; }
+.pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast, .pb-all-ov, .pb-allv, .pb-feedlinks { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
+.pp-page, .pb-allpage, .pb-feedlinks { position: relative; color: var(--ld-ink, #fff); font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left; box-sizing: border-box; }
+.pp-page *, .pp-page *::before, .pp-page *::after, .pb-allpage *, .pb-allpage *::before, .pb-allpage *::after, .pb-feedlinks *, .pb-feedlinks *::before, .pb-feedlinks *::after { box-sizing: border-box; }
+/* the visitor page: the tray starts under the status bar */
+.pp-page.pp-visitor { padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 env(safe-area-inset-bottom, 0px); }
+/* inside the app: the page system's space under Back (66 px) and its side margins are the tray's now; the band under Back only
+   shows once the page has scrolled (small phones, huge text) */
+html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh.r2-sh { padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 env(safe-area-inset-bottom, 0px) !important; }
+html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { display: none; }
+.pp-ov .pp-page { padding: 0; min-height: 0; }
 
-/* ---- head: face, name, link, facts ---- */
-.pp-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-.pp-av { position: relative; width: 104px; height: 104px; flex: none; }
-.pp-ring { width: 100%; height: 100%; border-radius: 50%; padding: 3px; background: conic-gradient(from 200deg, #8fe7ff, #9b87d2, #f29fb8, #8fe7ff);
-    box-shadow: 0 0 26px rgba(143,231,255,.28); overflow: hidden; }
-.pp-pic, .pp-big { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #0a1730; }
-.pp-big { display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 40%, rgba(143,231,255,.22), rgba(10,23,48,.95) 70%); }
-.pp-big > * { width: 100%; height: 100%; }
-.pp-big svg { width: 100%; height: 100%; }
-.pp-big b { width: auto; height: auto; font-size: 40px; font-weight: 750; color: var(--ld-accent, #8fe7ff); }
-.pp-jl { position: absolute; right: -8px; bottom: -6px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: #0a1730;
-    border: 2px solid var(--ld-bg, #040a18); box-shadow: 0 4px 14px rgba(0,0,0,.45); animation: pp-drift 6s ease-in-out infinite; }
-.pp-jl > *, .pp-jl svg { width: 100%; height: 100%; display: block; }
-@keyframes pp-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-2px, -4px); } }
-.pp-name { margin: 6px 0 0; font-size: 28px; line-height: 1.12; font-weight: 750; letter-spacing: -.02em; max-width: 100%; overflow-wrap: anywhere; }
-.pp-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 4px; border: 0; background: none; font: inherit;
-    font-size: 14px; font-weight: 600; color: var(--ld-accent, #8fe7ff); max-width: 100%; }
-.pp-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.pp-link { cursor: pointer; min-height: 48px; }
-.pp-link svg { width: 16px; height: 16px; flex: none; opacity: .8; }
-.pp-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
-.pp-fact { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600;
-    color: var(--ld-ink, #fff); background: rgba(190,214,255,.10); border: 1px solid rgba(214,232,255,.22); white-space: nowrap; }
-.pp-fact.is-today { background: rgba(242,159,184,.18); border-color: rgba(242,159,184,.6); }
-button.pp-fadd { min-height: 48px; height: auto; color: var(--ld-accent, #8fe7ff); border-style: dashed; cursor: pointer; }
+/* ---- the tray ---- */
+.pb { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); --pb-k: #5eead4; position: relative; margin: 0 auto; padding: 0 8px; max-width: 476px;
+    color: #fff; font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left; box-sizing: border-box; }
+.pb *, .pb *::before, .pb *::after { box-sizing: border-box; }
+.pb-tray { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 7px; border-radius: 28px; background: #0d0d0d;
+    border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.5); }
+.pb-c, .pb-t { position: relative; min-width: 0; min-height: 0; margin: 0; padding: 8px 9px; overflow: hidden; border-radius: 14px; border: 1px solid var(--pb-line); background: var(--pb-cell);
+    color: #fff; font: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.pb-t { display: flex; text-align: left; cursor: pointer; transition: transform .12s ease-out; }
+.pb-t:active { transform: scale(.97); }
+.pb-t:focus-visible, .pb-me:focus-visible, .pb-sq:focus-visible, .pb-pill:focus-visible, .pb-x:focus-visible, .pb-code:focus-visible, .pb-codeu:focus-visible, .pb-wrow:focus-visible, .pb-fadd:focus-visible { outline: 3px solid var(--pb-teal); outline-offset: -3px; }
+.pb-tray > :first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
+.pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :first-child, .pb-rec.pb-last > :first-child { border-bottom-left-radius: 22px; }
+.pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :last-child, .pb-rec.pb-last > :last-child { border-bottom-right-radius: 22px; }
+.pb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* a picture fills its tile; the words stay readable on it by a gradient */
+.pb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-m::before, .pb-a::before, .pb-high.has-pic::before, .pb-soc.has-pic::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(180deg, rgba(0,0,0,.1) 0, rgba(0,0,0,0) 40%, rgba(0,0,0,.85)); }
+.pb-high.has-pic::before { background: linear-gradient(180deg, rgba(0,0,0,.18) 0, rgba(0,0,0,.3) 38%, rgba(0,0,0,.9)); }
+.pb-tx { position: relative; z-index: 2; min-width: 0; max-width: 100%; }
+.pb-tx b { display: block; font-size: 13.5px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-tx small { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: 12px; line-height: 1.3; color: #d5dbe0; }
+.pb-tx small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-ad { flex: none; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.25; padding: 0 4px; border-radius: 5px; border: 1px solid rgba(255,255,255,.55); color: #fff; white-space: nowrap; }
+/* each kind of link has its own calm colour for a tile without a picture */
+.pb-k-instagram { --pb-k: #f0609a; } .pb-k-tiktok { --pb-k: #4fe3e0; } .pb-k-youtube { --pb-k: #ff6a5e; } .pb-k-pinterest { --pb-k: #f0566b; } .pb-k-facebook { --pb-k: #6ea4ff; }
+.pb-k-x, .pb-k-threads { --pb-k: #e7e9ea; } .pb-k-twitch { --pb-k: #b78cff; } .pb-k-spotify { --pb-k: #3fe07c; } .pb-k-podcast { --pb-k: #c59bff; } .pb-k-shop { --pb-k: #ffb866; }
+.pb-k-news { --pb-k: #8bcbff; } .pb-k-tag { --pb-k: #ffd76a; } .pb-k-pay { --pb-k: #9be38a; } .pb-k-chat, .pb-k-send { --pb-k: #8bcbff; }
+.pb-th { flex: 0 1 40px; display: grid; place-items: center; width: auto; height: auto; min-height: 26px; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 11px; color: var(--pb-k);
+    background: rgba(255,255,255,.06); background: color-mix(in srgb, var(--pb-k) 16%, #0d0d0d); border: 1px solid rgba(255,255,255,.10); }
+.pb-th svg { width: 55%; height: 55%; }
+.pb-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-big { position: absolute; display: grid; color: var(--pb-k); opacity: .92; pointer-events: none; }
+.pb-big svg { width: 100%; height: 100%; }
+.pb-play { position: absolute; z-index: 2; top: 7px; right: 7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; }
+.pb-play svg { width: 12px; height: 12px; }
 
-/* ---- the numbers: meals, LOWiSCORE and, where it may be shown, the weight (24 Dec 2026: no follower count) ---- */
-.pp-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 18px 0 14px; border-radius: 18px; overflow: hidden;
-    background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
-.pp-stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 66px; padding: 8px 6px; text-align: center; }
-.pp-stat + .pp-stat { border-left: 1px solid rgba(214,232,255,.14); }
-.pp-stat b { font-size: 20px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.pp-stat small { font-size: 14px; line-height: 1.2; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
-/* 20 Dec 2026: the third number is the average percent of their meals (no bar, no letter, no colour of its own); without the
-   percent rule the row has two numbers */
-.pp-stats.pp-n1 { grid-template-columns: 1fr; }
-.pp-stats.pp-n3 { grid-template-columns: 1fr 1.25fr 1fr; }
-.pp-stats.pp-n4 { grid-template-columns: .9fr 1.25fr 1fr 1fr; }
-/* my weight: the two numbers are one button (it opens my Weight journey); with none yet, one tile in words */
-.pp-wpair, .pp-wadd { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding: 0; border: 0; border-left: 1px solid rgba(214,232,255,.14); border-radius: 0; background: none; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pp-wadd { display: flex; }
-.pp-wadd b { font-size: 16px; color: var(--ld-accent, #8fe7ff); }
-.pp-wpair:active, .pp-wadd:active { background: rgba(190,214,255,.14); }
-.pp-wpair:focus-visible, .pp-wadd:focus-visible { outline: 3px solid var(--ld-accent, #8fe7ff); outline-offset: -3px; }
-.pp-stat.pp-w b { font-size: 17px; white-space: nowrap; }
-.pp-hero .pk-social { margin-top: 6px; }
-.pp-sk { display: inline-block; width: 30px; height: 16px; border-radius: 6px; background: rgba(255,255,255,.12); vertical-align: middle; }
+/* ---- the header compartment: the round photo in the middle (the only circle on the page), name, link, one bio line ---- */
+.pb-head { padding: 0; border-radius: 22px 22px 14px 14px; }
+/* the header's teal glow stays in the app's Dark (true black) look too: true-black.js leaves a rule alone whose selector names data-tb-keep.
+   The tray's other surfaces are neutral greys (r = g = b), which that look never touches, so the box is the same in every look. */
+html:not([data-tb-keep]) .pb-head { background: radial-gradient(90% 120% at 50% 0, #12302f 0, #161616 70%); }
+.pb-me { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 6px 12px; border: 0; background: none;
+    color: inherit; font: inherit; text-align: center; -webkit-tap-highlight-color: transparent; }
+button.pb-me { cursor: pointer; }
+.pb-av { flex: none; display: grid; place-items: center; width: 68px; height: 68px; margin-bottom: 5px; overflow: hidden; border-radius: 50%; background: #101010; box-shadow: 0 0 0 2px #161616, 0 0 0 3.5px #8fd8e6; }
+.pb-av img, .pb-avc, .pb-avc > *, .pb-avc svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pb-av b { font-size: 28px; font-weight: 800; color: var(--pb-teal); }
+.pb-n { display: flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; min-width: 0; }
+.pb-n b { min-width: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-n i { flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: #9aa3ad; transform: rotate(90deg); }
+.pb-n i svg { width: 13px; height: 13px; }
+.pb-l, .pb-bio { max-width: 100%; font-size: 13px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-l { font-weight: 600; color: var(--pb-teal); }
+.pb-bio { color: #dfe5ea; }
+/* another member's page: Message and More sit at the sides beside the name, so the link and the sentence keep the full width */
+.pb-low .pb-n, .pb-tight .pb-low .pb-l { max-width: calc(100% - 84px); }
+.pb-tight .pb-av { width: 50px; height: 50px; margin-bottom: 4px; }
+.pb-tight .pb-av b { font-size: 22px; }
+.pb-tight .pb-n b { font-size: 18px; }
+/* the small controls in its corners: rounded squares, 44 px */
+.pb-cor { position: absolute; z-index: 2; display: flex; gap: 4px; }
+.pb-tr { top: 5px; right: 5px; max-width: calc(50% - 45px); } .pb-bl { left: 5px; top: 53px; } .pb-br { right: 5px; top: 53px; }
+.pb-sq { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(0,0,0,.5); color: #fff; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+.pb-sq svg { width: 20px; height: 20px; }
+.pb-sq:active, .pb-pill:active { transform: scale(.96); }
+.pb-pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; max-width: 100%; margin: 0; padding: 0 13px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.5);
+    color: #fff; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb-pill svg { flex: none; width: 17px; height: 17px; }
+.pb-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-pill-on { border-color: transparent; background: linear-gradient(135deg, #5eead4, #2dd4bf); color: #04222a; }
+.pb-follow.is-on { color: var(--pb-teal); }
+.pb-loading .pb-n b { width: 120px; height: 20px; border-radius: 7px; background: rgba(255,255,255,.10); }
 
-/* ---- buttons ---- */
-.pp-btns { display: flex; gap: 8px; }
-.pp-btns .ld-btn { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 12px; gap: 6px; font-size: 15px; }
-.pp-btns .ld-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-btns .ld-btn svg { width: 19px; height: 19px; flex: none; }
-.pp-btns .pp-grow { flex-grow: 1.2; }
-.pp-btns .pp-sq { flex: none; width: 48px; padding: 0; }
-.pp-btns .is-on { color: var(--ld-accent, #8fe7ff); }
-.pp-btns-me .ld-btn svg { display: none; }   /* my two buttons are words only, so "Profil bearbeiten" fits */
-.pp-line { margin: 8px 2px 0; font-size: 13px; color: var(--ld-ink-2, rgba(235,235,245,.66)); text-align: center; }
+/* ---- the recipes: one big picture with the word, three small, and the fifth says "See all" ---- */
+.pb-rec { display: grid; gap: 6px; min-width: 0; min-height: 0; }
+.pb-five, .pb-four, .pb-three { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.pb-five .pb-m0, .pb-four .pb-m0, .pb-three .pb-m0 { grid-column: span 2; grid-row: span 2; }
+.pb-four .pb-m:nth-child(2), .pb-three .pb-m:nth-child(n+2) { grid-column: span 2; }
+.pb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pb-one { grid-template-columns: minmax(0, 1fr); }
+.pb-m { display: block; padding: 0; }
+.pb-lbl { position: absolute; z-index: 2; left: 9px; bottom: 8px; font-size: 15px; font-weight: 800; }
+.pb-seeall .pb-bg { opacity: .5; }
+.pb-alltx { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 0 4px; background: rgba(0,0,0,.6); color: var(--pb-teal); font-size: 13px; font-weight: 800; text-align: center; }
+.pb-sk { cursor: default; background: rgba(255,255,255,.05); }
+.pb-sk::before { display: none; }
+.pb-addrec, .pb-addlinks { align-items: center; justify-content: center; gap: 8px; border-style: dashed; border-color: rgba(94,234,212,.5); background: rgba(94,234,212,.06); color: var(--pb-teal); font-size: 14px; font-weight: 700; }
+.pb-addrec svg, .pb-addlinks svg { flex: none; width: 20px; height: 20px; }
+.pb-addlinks { justify-content: flex-start; padding: 8px 14px; }
+.pb-addlinks span { display: flex; flex-direction: column; min-width: 0; }
+.pb-addlinks b { font-size: 14px; font-weight: 700; }
+.pb-addlinks small { font-size: 12px; font-weight: 500; line-height: 1.3; color: #c3cbd3; }
+.pb-recerr { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.pb-recerr p { margin: 0; font-size: 13px; color: #d5dbe0; }
+
+/* ---- the highlight: the one big link ---- */
+.pb-high { align-items: flex-end; padding: 10px 12px; }
+.pb-high:not(.has-pic), .pb-soc:not(.has-pic) { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
+.pb-high .pb-tx b { font-size: 18px; }
+.pb-high .pb-tx { padding-right: 76px; }
+.pb-high.has-pic .pb-tx { padding-right: 0; }
+.pb-high .pb-big { right: 14px; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); }
+.pb-high .pb-play { top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 10px; }
+.pb-high .pb-play svg { width: 15px; height: 15px; }
+
+/* ---- rows of three (two, one): medium links, networks, small links ---- */
+.pb-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; min-width: 0; min-height: 0; }
+.pb-mid, .pb-boxt { flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 5px 6px; text-align: center; }
+.pb-mid .pb-tx, .pb-boxt .pb-tx { width: 100%; }
+.pb-mid .pb-tx b, .pb-boxt .pb-tx b { font-size: 12.5px; }
+.pb-mid .pb-tx small, .pb-boxt .pb-tx small { justify-content: center; }
+.pb-r-mid.pb-n1 .pb-mid { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 12px; text-align: left; }
+.pb-r-mid.pb-n1 .pb-mid .pb-tx { width: auto; flex: 1; }
+.pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 13.5px; }
+.pb-r-mid.pb-n1 .pb-mid .pb-tx small { justify-content: flex-start; }
+.pb-soc { align-items: flex-end; }
+.pb-soc .pb-big { left: 50%; top: 40%; width: 42%; max-width: 60px; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); }
+.pb-soc .pb-tx { width: 100%; }
+.pb-ci { position: absolute; z-index: 2; top: 7px; left: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; }
+.pb-ci svg { width: 17px; height: 17px; }
+.pb-soc:not(.has-pic) .pb-ci { display: none; }
+.pb-r-soc.pb-n1 .pb-soc { align-items: center; }
+.pb-r-soc.pb-n1 .pb-soc .pb-big { left: auto; right: 14px; top: 50%; width: 44px; transform: translateY(-50%); }
+.pb-r-soc.pb-n1 .pb-soc .pb-tx { padding-right: 64px; }
+/* two or more channels: the tile is a small box with a lid */
+.pb-stack { overflow: visible; margin-top: 7px; }
+.pb-stack::after { content: ""; position: absolute; left: 14px; right: 14px; top: -7px; height: 6px; border-radius: 9px 9px 0 0; background: #2c2c2e; border: 1px solid rgba(255,255,255,.14); border-bottom: 0; }
+.pb-stack .pb-bg { border-radius: 13px; }
+.pb-small { flex-direction: row; align-items: center; gap: 6px; padding: 0 5px; }
+.pb-ths { flex: none; width: 28px; height: 28px; min-height: 0; border-radius: 8px; }
+.pb-small .pb-tx { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
+/* a small tile's name may take two lines ("Walking Club"); with the Ad tag under it, one */
+.pb-small .pb-tx b { max-width: 100%; font-size: 12.5px; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pb-small .pb-tx b:not(:only-child), .pb-small .pb-tx b.pb-1w { display: block; white-space: nowrap; overflow-wrap: normal; }
+/* a narrow tray (a 320 px phone): the small tiles give the words more room */
+.pb-narrow .pb-small { gap: 4px; padding: 0 4px; }
+.pb-narrow .pb-ths { width: 22px; height: 22px; border-radius: 7px; }
+.pb-narrow .pb-ths svg { width: 14px; height: 14px; }
+.pb-narrow .pb-small .pb-ad { padding: 0 3px; }
+.pb-narrow .pb-mid { padding: 5px 3px; }
+/* beside an Ad tag a narrow tile has no room for a second line: the tag stays, the cut-off word goes */
+.pb-narrow .pb-mid .pb-ad + span, .pb-narrow .pb-boxt .pb-ad + span { display: none; }
+.pb-small.pb-more { justify-content: center; color: var(--pb-teal); }
+.pb-small.pb-more .pb-tx { flex: none; }
+.pb-small.pb-more .pb-tx b { font-size: 13.5px; }
+
+/* ---- the footer line under the tray ---- */
+.pb-foot { position: relative; z-index: 1; display: flex; align-items: stretch; justify-content: center; height: 44px; margin-top: -8px; color: #9aa3ad; font-size: 12px; }
+.pb-foot a, .pb-foot button { display: inline-flex; align-items: center; height: 44px; margin: 0; padding: 7px 8px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 1.2; text-decoration: none; white-space: nowrap; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+.pb-foot i { display: inline-flex; align-items: center; padding-top: 7px; font-style: normal; }
+.pb-foot .pb-made { font-weight: 600; color: #c9d1d9; }
+.pb-foot a:focus-visible, .pb-foot button:focus-visible { outline: 2px solid var(--pb-teal); outline-offset: -4px; border-radius: 10px; }
+.pb:not(:has(.pb-foot)) { padding-bottom: 8px; }
+
+/* ---- small screens and huge text: the page scrolls, nothing is cut ---- */
+.pb-scroll .pb-me { height: auto; min-height: 100%; }
+
+/* ---- quiet states: a private or missing page, a blocked person ---- */
+.pb-quiet { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 18px; text-align: center; }
+.pb-quiet b { font-size: 17px; font-weight: 700; }
+.pb-quiet p { margin: 0; max-width: 32ch; font-size: 14px; line-height: 1.4; color: #c3cbd3; }
+.pb-none { justify-content: center; gap: 4px; padding: 12px 18px; }
+.pb-none b { font-size: 15px; }
+.pb-none p { font-size: 13px; }
+
+/* ---- the opened box: a compartment with a teal edge over the dimmed page ("like opening a bento box") ---- */
+.pb-boxw { position: absolute; inset: 0; z-index: 5; }
+.pb-dim { position: fixed; inset: 0; background: rgba(0,0,0,.68); transition: opacity .2s ease; }
+.pb-box { scroll-margin: 8px; position: absolute; left: 5px; right: 5px; top: 5px; overflow: auto; overscroll-behavior: contain; padding: 8px; border-radius: 18px; border: 1px solid rgba(94,230,208,.65); background: #111111; outline: 0;
+    box-shadow: 0 0 0 3px rgba(94,230,208,.12), 0 18px 40px rgba(0,0,0,.6); transform-origin: 50% 100%; transition: transform .34s cubic-bezier(.22,1,.36,1), opacity .18s ease; }
+/* in the app a scrolled page keeps a band and the round Back at its top: a box brought into view stops under them */
+.pb-ov .pb-box { scroll-margin-top: 72px; }
+.pb-pre .pb-box, .pb-out .pb-box { transform: scale(.84); opacity: 0; }
+.pb-pre .pb-dim, .pb-out .pb-dim { opacity: 0; }
+.pb-out .pb-box { transition-duration: .2s, .16s; }
+.pb-bh { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: 6px; padding-left: 6px; }
+.pb-bh > i { flex: none; display: grid; width: 22px; height: 22px; color: var(--pb-k, #5eead4); }
+.pb-bh > i svg { width: 100%; height: 100%; }
+.pb-bh b { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-x { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: rgba(255,255,255,.08); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb-x svg { width: 18px; height: 18px; }
+.pb-bg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pb-bg3.pb-n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pb-bg3.pb-n1 { grid-template-columns: minmax(0, 1fr); }
+.pb-chan { min-height: 132px; }
+.pb-boxt { min-height: 96px; }
+.pb-codes { display: flex; flex-direction: column; gap: 6px; }
+.pb-codew { display: flex; align-items: stretch; gap: 6px; }
+.pb-code { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 6px 12px; border-radius: 14px; border: 1px dashed rgba(94,230,208,.55); background: rgba(94,230,208,.07);
+    color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb-cb { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pb-cb small { font-size: 12px; font-weight: 500; color: #c3cbd3; }
+.pb-code b { flex: none; max-width: 55%; font-size: 14px; font-weight: 800; letter-spacing: .04em; color: var(--pb-teal); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-code > i { flex: none; display: grid; width: 18px; height: 18px; color: #9aa3ad; }
+.pb-code > i svg { width: 100%; height: 100%; }
+.pb-code.is-copied { border-style: solid; }
+.pb-codeu { flex: none; display: grid; place-items: center; width: 52px; border-radius: 14px; border: 1px solid var(--pb-line); background: var(--pb-cell); color: #fff; }
+.pb-codeu svg { width: 18px; height: 18px; }
+/* About: the whole bio, the chips, the two food numbers, the weight where it may be shown */
+.pb-ab { display: flex; flex-direction: column; gap: 10px; padding: 0 6px 6px; }
+.pb-abio { margin: 0; font-size: 14px; line-height: 1.45; color: #e6ebf0; overflow-wrap: anywhere; }
+.pb-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb-fact { display: inline-flex; align-items: center; min-height: 30px; margin: 0; padding: 0 11px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); white-space: nowrap; }
+.pb-fact.is-today { background: rgba(242,159,184,.18); border-color: rgba(242,159,184,.6); }
+button.pb-fadd { min-height: 44px; color: var(--pb-teal); border-style: dashed; cursor: pointer; }
+.pb-stats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; }
+.pb-stats i { font-style: normal; color: #7d8791; }
+.pb-wrow { display: flex; align-items: center; gap: 22px; width: 100%; min-height: 52px; margin: 0; padding: 6px 12px; border-radius: 14px; border: 1px solid var(--pb-line); background: var(--pb-cell); color: #fff; font: inherit; text-align: left; }
+button.pb-wrow { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb-w { display: flex; flex-direction: column; }
+.pb-w small, .pb-wadd small { font-size: 12px; color: #aab3bc; }
+.pb-w b { font-size: 16px; font-weight: 800; white-space: nowrap; }
+.pb-wpair > i { display: grid; width: 16px; height: 16px; margin-left: auto; color: #7d8791; }
+.pb-wpair > i svg { width: 100%; height: 100%; }
+.pb-wadd { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; border-style: dashed; }
+.pb-wadd b { font-size: 14px; font-weight: 700; color: var(--pb-teal); }
+.pb-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb-line { margin: 0; font-size: 13px; color: #aab3bc; }
+.pb-mail { align-self: flex-start; }
+/* in the app the round Back sits in the tray's top left corner: the About box (it opens over the header) starts its title beside it */
+.pb-ov .pb-about .pb-bh { padding-left: 54px; }
+
+/* ---- "See all": every recipe as a mosaic. In the app a page (the round Back top left); on the visitor page its own layer ---- */
+html:root:root:root:root body .r2-ov.r2-page.pb-all-ov .r2-sh.r2-sh { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 20px) !important; }
+html:root:root:root:root body .r2-ov.r2-page.pb-all-ov .r2-sh > .r2-shb { max-width: none !important; }
+html:root:root:root:root body .r2-ov.r2-page.pb-all-ov::after { display: none; }
+.pb-allv { position: fixed; inset: 0; z-index: 240; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 20px);
+    background: radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); transition: opacity .18s ease; }
+.pb-allv.pb-out { opacity: 0; pointer-events: none; }
+html.pb-all-open, html.pb-all-open body { overflow: hidden; }
+.pb-all { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); max-width: 536px; margin: 0 auto; padding: 0 8px; }
+.pb-allbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px; min-height: calc(env(safe-area-inset-top, 0px) + 66px); margin: 0 -8px 2px; padding: env(safe-area-inset-top, 0px) 12px 0 max(12px, calc(72px - (100vw - 100%) / 2));
+    isolation: isolate; }
+/* the bar's backdrop runs from edge to edge of the screen (the window itself is narrower on a tablet), so no box shows around the title */
+.pb-allbar::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: -10px; left: 50%; width: 100vw; transform: translateX(-50%); pointer-events: none;
+    background: linear-gradient(180deg, var(--ld-bg, #040a18) 66%, transparent); }
+.pb-all-v .pb-allbar { padding-left: 12px; }
+.pb-avs { width: 38px; height: 38px; margin: 0; box-shadow: 0 0 0 1.5px #0d0d0d, 0 0 0 3px #8fd8e6; }
+.pb-avs b { font-size: 17px; }
+.pb-alltt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pb-alltt h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-alltt small { font-size: 12.5px; line-height: 1.3; color: #aab3bc; }
+.pb-allgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row; gap: 6px; padding: 7px; border-radius: 28px; background: #0d0d0d; border: 1px solid rgba(255,255,255,.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 12px 30px rgba(0,0,0,.5); }
+.pb-a { display: block; grid-column: span 2; aspect-ratio: 1 / 1; padding: 0; border-radius: 14px; }
+.pb-a-big-l, .pb-a-big-r { grid-column: span 4; grid-row: span 2; }
+.pb-a-half { grid-column: span 3; aspect-ratio: 4 / 3; }
+.pb-a-wide { grid-column: span 6; aspect-ratio: 16 / 9; }
+.pb-atx { position: absolute; z-index: 2; left: 9px; right: 9px; bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+/* a small phone: the small tiles are about 92 px, so their names get the room up to the edge */
+@media (max-width: 359px) { .pb-atx { left: 6px; right: 5px; bottom: 6px; } }
+.pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 12px; right: 12px; bottom: 11px; font-size: 16px; font-weight: 800; }
+.pb-chip { position: absolute; z-index: 2; top: 7px; left: 7px; display: flex; }
+.pb-allgrid > :first-child { border-top-left-radius: 22px; }
+.pb-allempty { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; padding: 36px 18px; text-align: center; border-radius: 28px; background: #0d0d0d; border: 1px solid rgba(255,255,255,.16); }
+.pb-allempty b { font-size: 17px; font-weight: 700; }
+.pb-allempty p { margin: 0 0 6px; max-width: 32ch; font-size: 14px; line-height: 1.4; color: #c3cbd3; }
+.pb-grow .pb-all { transform-origin: var(--pb-o, 50% 60%); animation: pb-grow .36s cubic-bezier(.22,1,.36,1) both; }
+@keyframes pb-grow { from { transform: scale(.9); opacity: 0; } }
+.pp-more-sent { height: 1px; }
+@media (min-width: 820px) {
+    .pb-all { max-width: 656px; }
+    .pb-atx { left: 12px; right: 12px; bottom: 10px; font-size: 14.5px; }
+    .pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 16px; right: 16px; bottom: 14px; font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pb-t, .pb-sq, .pb-pill { transition: none !important; }
+    .pb-t:active, .pb-sq:active, .pb-pill:active { transform: none; }
+    .pb-box { transition: opacity .12s linear !important; transform: none !important; }
+    .pb-dim, .pb-allv { transition: opacity .12s linear !important; }
+    .pb-grow .pb-all { animation: none !important; }
+    .pp-sw, .pp-sw::after, .pp-toast { animation: none !important; transition: none !important; }
+}
+
+/* ---- a switch and a row that opens something ("Edit my links" on my Feed's Links tab). My own More page is gone since 24 Dec 2026. ---- */
 .pp-sw { position: relative; flex: none; width: 51px; height: 31px; border-radius: 999px; background: rgba(120,120,128,.36); transition: background .2s ease; }
 .pp-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .2s ease; }
 
-/* ---- a row that opens something ("Edit my links" on my Feed's Links tab). My own More page is gone since 24 Dec 2026. ---- */
 .pp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border-radius: 16px; font: inherit; color: inherit; text-align: left; cursor: pointer;
     background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); -webkit-tap-highlight-color: transparent; }
 .pp-row:active { background: rgba(190,214,255,.14); }
@@ -85,37 +308,6 @@ button.pp-fadd { min-height: 48px; height: auto; color: var(--ld-accent, #8fe7ff
 .pp-rowtx small { font-size: 14px; line-height: 1.3; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
 .pp-row > em { flex: none; display: grid; place-items: center; color: var(--ld-ink-3, rgba(235,235,245,.42)); }
 .pp-row > em svg { width: 16px; height: 16px; }
-
-/* ---- the food ---- */
-.pp-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 24px 2px 10px; }
-.pp-gh h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-accent, #8fe7ff); }
-.pp-gh small { font-size: 14px; color: var(--ld-ink-2, rgba(235,235,245,.66)); }
-.pp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-.pp-tile { display: flex; flex-direction: column; gap: 6px; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left;
-    cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
-.pp-tile img, .pp-sk-tile i { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 14px; background: rgba(255,255,255,.07); }
-.pp-tile:active img { transform: scale(.97); }
-.pp-tile img { transition: transform .15s ease; }
-.pp-tl { display: flex; align-items: flex-start; gap: 5px; min-width: 0; }
-.pp-tl > span:last-child { font-size: 12px; line-height: 1.25; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.pp-sk-tile em { display: block; height: 12px; width: 70%; border-radius: 6px; background: rgba(255,255,255,.07); }
-.pp-tile:focus-visible { outline: 3px solid var(--ld-accent, #8fe7ff); outline-offset: 3px; border-radius: 16px; }
-.pp-more-sent { height: 1px; }
-
-/* ---- empty, private, missing, error ---- */
-.pp-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 6px; padding: 26px 18px; text-align: center; border-radius: 18px;
-    border: 1.5px dashed rgba(214,232,255,.22); }
-.pp-empty b { font-size: 17px; font-weight: 700; }
-.pp-empty p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ld-ink-2, rgba(235,235,245,.66)); max-width: 32ch; }
-.pp-empty .ld-btn { margin-top: 6px; }
-.pp-empty .ld-btn svg { width: 19px; height: 19px; }
-.pp-gone { margin-top: 18vh; border-style: solid; background: rgba(190,214,255,.06); }
-
-/* ---- Share top right (someone else's public page) ---- */
-.pp-topshare { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; width: 44px; height: 44px; display: grid; place-items: center;
-    border-radius: 50%; color: #fff; cursor: pointer; background: rgba(20,32,58,.62); border: 1px solid rgba(214,232,255,.28);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
-.pp-topshare svg { width: 21px; height: 21px; }
 
 /* ---- the More page: today's person-card actions ---- */
 .pp-more-ov .pp-morecard { padding: 4px 0 24px; }
@@ -155,49 +347,18 @@ button.pp-fadd { min-height: 48px; height: auto; color: var(--ld-accent, #8fe7ff
     padding: 10px 16px; border-radius: 999px; background: rgba(20,32,58,.92); color: #fff; font-size: 14px; font-weight: 600; transition: opacity .2s, transform .2s; }
 .pp-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---- short phones: face left, name and link right ---- */
-@media (max-height: 640px) {
-    .pp-hero { display: grid; grid-template-columns: 72px 1fr; grid-template-areas: "av name" "av link" "soc soc" "intro intro" "facts facts"; column-gap: 14px; row-gap: 2px; text-align: left; align-items: center; justify-items: start; }
-    .pp-av { grid-area: av; width: 72px; height: 72px; }
-    .pp-jl { width: 32px; height: 32px; right: -6px; bottom: -4px; }
-    .pp-name { grid-area: name; margin: 0; font-size: 24px; align-self: end; }
-    .pp-link { grid-area: link; padding: 0; min-height: 28px; align-self: start; }
-    button.pp-link { min-height: 48px; }
-    .pp-hero .pk-social { grid-area: soc; justify-content: flex-start; margin-top: 8px; }
-    .pp-intro { grid-area: intro; margin-top: 8px; }
-    .pp-facts { grid-area: facts; justify-content: flex-start; margin-top: 10px; }
-    .pp-stats { margin: 12px 0 10px; }
-    .pp-stat { min-height: 58px; }
-    .pp-gh { margin-top: 18px; }
-}
-@media (max-width: 359px) {
-    .pp-page { padding-left: 12px; padding-right: 12px; }
-    .pp-fact { padding: 0 9px; font-size: 14px; }
-    .pp-stat b { font-size: 18px; }
-    .pp-stats.pp-n4 { grid-template-columns: 1fr 1fr; }
-    .pp-stats.pp-n4 .pp-wpair, .pp-stats.pp-n4 .pp-wadd { border-left: 0; border-top: 1px solid rgba(214,232,255,.14); }
-    .pp-btns .ld-btn { padding: 0 8px; font-size: 14px; }
-    .pp-btns .ld-btn svg { width: 17px; height: 17px; }
-    .pp-btns [data-chat="world-note"] svg { display: none; }   /* "Nachricht" / "Mensaje" fit at 320 px */
-    .pp-grid { gap: 10px 6px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    .pp-jl, .pp-tile img, .pp-sw, .pp-sw::after, .pp-toast { animation: none !important; transition: none !important; }
-}
-
-/* ---- my own page in the Community Feed tab (20 Dec 2026: one design for everyone). The head and the Meals grid are this page's own
-   (.pp-feed); the tabs are a glass bar like the numbers row; the Photos / Links / Saved grids (index.html) take the Meals grid's
-   spacing and corners ---- */
-/* the Feed tab (community-rooms.css .rm-feed) already gives the side margins */
+/* ---- my own page in the Community Feed tab (20 Dec 2026: one design for everyone; 24 Dec 2026 night: the bento header) ----
+   The header compartment and the recipe mosaic are this page's own (.pp-feed); the Feed's tabs stay a glass bar under the header;
+   the Photos / Links / Saved grids (index.html) keep their spacing and corners. The Feed tab (community-rooms.css .rm-feed) already
+   gives the side margins. */
 .pp-page.pp-feed { padding: 8px 0 0; min-height: 0; }
-.pp-page.pp-feedgrid { padding: 14px 0 calc(env(safe-area-inset-bottom, 0px) + 132px); }
-#fyProf.pp-own .pp-fact { font-size: 14px !important; }
-#fyProf.pp-own button.pp-fadd { min-height: 48px; }
-/* the Community pane sets its own button type; this page keeps the person page's */
-#fyProf.pp-own .pp-fact { font-weight: 600 !important; }
-#fyProf.pp-own .pp-btns .ld-btn, #fyProf.pp-own .pp-empty .ld-btn { font-size: 15px !important; font-weight: 650 !important; letter-spacing: -.01em; }
-#fyProf.pp-own .pp-link { font-size: 14px !important; font-weight: 600 !important; }
-.pp-feed .pp-stats { margin: 14px 0 12px; }
+.pp-page.pp-feedgrid { padding: 12px 0 calc(env(safe-area-inset-bottom, 0px) + 132px); }
+.pp-feedgrid .pb-foot { margin-top: 0; }
+.pb-feedlinks { margin: 12px 0 0; }
+.pb-editrow { margin: 8px 0 4px; }
+/* the heading above the Photos / Links / Saved grids of my Feed (index.html listSheet) */
+.pp-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 24px 2px 10px; }
+.pp-gh h2 { margin: 0; font-size: 14px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--ld-accent, #8fe7ff); }
 #cmPaneChat .rm-feed #fyProf.pp-own .pp-tabs, #fyProf.pp-own .pp-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 14px 0 0; padding: 4px; border-radius: 18px;
     background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.14); }
 #cmPaneChat .rm-feed #fyProf.pp-own .pp-tabs button, #fyProf.pp-own .pp-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 48px !important; min-height: 48px; margin: 0; padding: 4px 2px;
@@ -220,8 +381,6 @@ button.pp-fadd { min-height: 48px; height: auto; color: var(--ld-accent, #8fe7ff
     #cmPaneChat .rm-feed #fyProf.pp-own .pp-tabs, #fyProf.pp-own .pp-tabs { gap: 2px; }
     #fyProf.pp-own .pp-tabs button span { font-size: 10.5px; letter-spacing: -.01em; }
     #cmPaneChat .rm-feed #fyProf.pp-own .fy-pgrid, #fyProf.pp-own .fy-pgrid { gap: 6px; }
-    .pp-btns.pp-btns-me { gap: 6px; }
-    .pp-btns-me .ld-btn, #fyProf.pp-own .pp-btns-me .ld-btn { font-size: 14px !important; letter-spacing: -.02em; padding: 0 2px; }
 }
 
 /* 20 Dec 2026 (one-door part A): Share profile while the page is still private: the Public page sheet with one button */

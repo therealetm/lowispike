@@ -136,7 +136,12 @@
         back: ['Back', 'Zurück', 'Atrás'],
         share: ['Share', 'Teilen', 'Compartir'],
         pageOf: ['{n} on LOWiSPIKE', '{n} auf LOWiSPIKE', '{n} en LOWiSPIKE'],
-        meals: ['Meals', 'Mahlzeiten', 'Comidas'],
+        /* 24 Dec 2026 (night): on this page they are recipes ("We call it recipe"), the words are page-kit-core.js TX recipes / nRecipes */
+        aboutT: ['About {n}', 'Über {n}', 'Sobre {n}'],
+        aboutMe: ['About you', 'Über dich', 'Sobre ti'],
+        pctLine: ['{x} % LOWiSCORE', '{x} % LOWiSCORE', '{x} % LOWiSCORE'],
+        sharePageO: ['Share this page', 'Diese Seite teilen', 'Compartir esta página'],
+        mailA: ['Write an e-mail to {n}', 'E-Mail an {n} schreiben', 'Escribir un correo a {n}'],
         wStart: ['Start', 'Start', 'Inicio'],
         wNow: ['Now', 'Jetzt', 'Ahora'],
         wAdd: ['Add your weight', 'Gewicht eintragen', 'Añade tu peso'],
@@ -148,16 +153,15 @@
         pctNone: ['No LOWiSCORE yet', 'Noch kein LOWiSCORE', 'Aún sin LOWiSCORE'],
         editProfile: ['Edit profile', 'Profil bearbeiten', 'Editar perfil'],
         shareProfile: ['Share profile', 'Profil teilen', 'Compartir perfil'],
-        tabMeals: ['Meals', 'Essen', 'Comidas'],
+        tabMeals: ['Recipes', 'Rezepte', 'Recetas'],
         tabPhotos: ['Photos', 'Fotos', 'Fotos'],
         tabLinks: ['Links', 'Links', 'Enlaces'],
         tabSaved: ['Saved', 'Gemerkt', 'Guardado'],
         tabsA: ['Your page: what to show', 'Deine Seite: was gezeigt wird', 'Tu página: qué mostrar'],
-        tap: ['Tap for the recipe', 'Tippen für Rezept', 'Toca para ver la receta'],
         follow: ['Follow', 'Folgen', 'Seguir'],
         following: ['Following', 'Folge ich', 'Siguiendo'],
-        followA: ['Follow {n}’s meals', '{n}s Mahlzeiten folgen', 'Seguir las comidas de {n}'],
-        followingA: ['You follow {n}’s meals. Tap to stop', 'Du folgst {n}s Mahlzeiten. Tippen zum Beenden', 'Sigues las comidas de {n}. Toca para dejar de seguir'],
+        followA: ['Follow {n}’s recipes', '{n}s Rezepten folgen', 'Seguir las recetas de {n}'],
+        followingA: ['You follow {n}’s recipes. Tap to stop', 'Du folgst {n}s Rezepten. Tippen zum Beenden', 'Sigues las recetas de {n}. Toca para dejar de seguir'],
         followOff: ['{n} turned following off', '{n} hat Folgen ausgeschaltet', '{n} desactivó que la sigan'],
         message: ['Message', 'Nachricht', 'Mensaje'],
         messageA: ['Send a note to {n}’s world', 'Eine Nachricht in {n}s Welt schicken', 'Enviar una nota al mundo de {n}'],
@@ -186,23 +190,17 @@
         getApp: ['Get the app', 'App holen', 'Descargar la app'],
         cta: ['See every recipe, free', 'Alle Rezepte sehen, kostenlos', 'Todas las recetas, gratis'],
         ctaB: ['Get LOWiSPIKE', 'LOWiSPIKE holen', 'Descargar LOWiSPIKE'],
-        emptyT: ['No meals yet', 'Noch keine Mahlzeiten', 'Aún no hay comidas'],
-        emptyO: ['{n} hasn’t shared a meal in the chat yet.', '{n} hat noch kein Essen im Chat geteilt.', '{n} todavía no ha compartido ninguna comida en el chat.'],
-        emptyMe: ['Post a food photo in Chat and it shows here.', 'Teile ein Essensfoto im Chat, dann erscheint es hier.', 'Publica una foto de comida en el chat y aparecerá aquí.'],
-        openCam: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
         privT: ['This page is private', 'Diese Seite ist privat', 'Esta página es privada'],
         privS: ['Its owner hasn’t made it public.', 'Die Person hat sie nicht öffentlich gemacht.', 'Su dueño no la ha hecho pública.'],
         missT: ['No one with this link', 'Niemand mit diesem Link', 'Nadie con este enlace'],
         missS: ['Check the spelling, or find people inside LOWiSPIKE.', 'Prüf die Schreibweise oder finde Leute in LOWiSPIKE.', 'Revisa cómo está escrito o busca personas dentro de LOWiSPIKE.'],
-        loadErr: ['Couldn’t load the meals.', 'Mahlzeiten konnten nicht laden.', 'No se pudieron cargar las comidas.'],
-        retry: ['Try again', 'Nochmal', 'Reintentar'],
         loading: ['Loading…', 'Lädt…', 'Cargando…'],
         level: ['Level', 'Level', 'Nivel'],
         today: ['Today!', 'Heute!', '¡Hoy!'],
         addBday: ['Add my birthday', 'Geburtstag eintragen', 'Añadir mi cumpleaños'],
         addType: ['Add my type', 'Typ eintragen', 'Añadir mi tipo'],
-        tileA: ['{d}, LOWiSCORE {s} %. Open the meal', '{d}, LOWiSCORE {s} %. Mahlzeit öffnen', '{d}, LOWiSCORE {s} %. Abrir la comida'],
-        tileA0: ['{d}. Open the meal', '{d}. Mahlzeit öffnen', '{d}. Abrir la comida'],
+        tileA: ['{d}, LOWiSCORE {s} %. Open the recipe', '{d}, LOWiSCORE {s} %. Rezept öffnen', '{d}, LOWiSCORE {s} %. Abrir la receta'],
+        tileA0: ['{d}. Open the recipe', '{d}. Rezept öffnen', '{d}. Abrir la receta'],
         pageA: ['{n}’s page', '{n}s Seite', 'Página de {n}'],
         meA: ['Your page', 'Deine Seite', 'Tu página'],
         /* the Public page sheet (SPEC 5.3 / 8) */
@@ -340,27 +338,38 @@
         try { const v = A.pct(m.md, m.lvl); return v === null || v === undefined || v === '' ? null : (Number.isFinite(Number(v)) ? Math.round(Number(v)) : null); } catch (e) { return null; }
     }
     const hasPct = () => !!(W.LowiAmpel && typeof W.LowiAmpel.pct === 'function');
+    /* ---- drawing: the page is ONE bento box (24 Dec 2026, night; DECISIONS.md "the page is one bento box") ----
+       Emmanuel: "if someone opens a link tree, everything is in the first page, in the first click ... if I took a screenshot, I
+       should be able to see everything." One tray that fills the screen: the header compartment (round photo in the middle, name,
+       the page's link, one bio line), the recipes, ONE big link, three medium links, three network tiles, three small links, and a
+       quiet footer line. What goes where and how tall each row is comes from page-kit-core.js bento() (pure, tested in node); the
+       markup from its bentoHTML(). This file adds the person (my own view, another member, a visitor), the small corner controls,
+       the opened box (channels, more links, codes, About) and the See-all window. The old stacked head, the numbers row, the two
+       big buttons, the Meals | Links tabs and the symbol row are gone, on every view. */
+    const KC = () => W.LowiPageKitCore || null;
+    const ownView = st => !!st.p.mine && !st.visitor;
     function avatarHTML(st) {
         const p = st.p, comp = st.visitor ? st.comp || '' : faceSVG(p.uid, 'pp' + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
-        const img = p.avatar && /^(https:|data:image\/)/.test(p.avatar) ? '<img class="pp-pic" alt="" src="' + esc(p.avatar) + '">' : '';
-        return '<div class="pp-av' + (img ? ' has-pic' : '') + '" aria-hidden="true"><div class="pp-ring">' + (img || '<span class="pp-big">' + (comp || '<b>' + esc(p.n.charAt(0).toUpperCase()) + '</b>') + '</span>') + '</div>' +
-            (img && comp ? '<span class="pp-jl">' + comp + '</span>' : '') + '</div>';
+        if (p.avatar && /^(https:|data:image\/)/.test(p.avatar)) return '<img class="pb-avpic" alt="" src="' + esc(p.avatar) + '">';
+        return comp ? '<span class="pb-avc">' + comp + '</span>' : '<b>' + esc(String(p.n || '').charAt(0).toUpperCase()) + '</b>';
     }
+    /* the chips of the About box: sign, birthday, type, level; on my own view what is still missing as a button */
     function factsHTML(st) {
         const p = st.p, l = lang();
         const list = facts({ sign: p.sign, md: p.md, type: p.type, lv: p.lv }, l, PS(), new Date());
-        let h = list.map(f => '<span class="pp-fact pp-f-' + f.k + (f.today ? ' is-today' : '') + '">' + esc(f.t) + '</span>').join('');
-        if (p.mine && !st.visitor) {
-            if (p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-pp="edit-bday" data-sfx="none">\u{1F382} ' + esc(tr('addBday')) + '</button>';
-            if (p.typeMissing && !p.bdayMissing) h += '<button type="button" class="pp-fact pp-fadd" data-pp="edit-type" data-sfx="none">' + esc(tr('addType')) + '</button>';
+        let h = list.map(f => '<span class="pb-fact pb-f-' + f.k + (f.today ? ' is-today' : '') + '">' + esc(f.t) + '</span>').join('');
+        if (ownView(st)) {
+            if (p.bdayMissing) h += '<button type="button" class="pb-fact pb-fadd" data-pp="edit-bday" data-sfx="none">\u{1F382} ' + esc(tr('addBday')) + '</button>';
+            if (p.typeMissing && !p.bdayMissing) h += '<button type="button" class="pb-fact pb-fadd" data-pp="edit-type" data-sfx="none">' + esc(tr('addType')) + '</button>';
         }
-        return '<div class="pp-facts">' + h + '</div>';
+        return '<div class="pb-facts">' + h + '</div>';
     }
     /* 24 Dec 2026 (Emmanuel: "Let's remove followers because our app is not about followers. We don't want to do that to people.
        Meals and scores, that's nice ... We should also have current weight and starting weight"): no follower number on any page.
        The weight is health data (AGENTS.md: private by default): on MY OWN view the two numbers from my Weight journey, or one
-       tile in words that opens it. On someone else's page only the weight they chose to show ("Show my weight in Community", the
-       number the Community already carries), never on the public visitor page. Two plain numbers: no goal, no BMI, no colour. */
+       button in words that opens it. On someone else's page only the weight they chose to show ("Show my weight in Community", the
+       number the Community already carries), never on the public visitor page. Two plain numbers: no goal, no BMI, no colour.
+       Since the bento box it lives in the About box (a tap on the header), not on the first screen. */
     function myWeights() {
         try {
             const S = W.LowiR2 && W.LowiR2.S && W.LowiR2.S(), J = W.LowiWeightJourney && W.LowiWeightJourney.core; if (!S) return null;
@@ -372,77 +381,92 @@
     }
     function weightHTML(st) {
         if (st.visitor) return '';
-        const p = st.p, cell = (v, lab) => '<div class="pp-stat pp-w"><b>' + esc(v || '\u2013') + '</b><small>' + esc(lab) + '</small></div>';
-        if (!p.mine) { const w = parseFloat(String(p.w == null ? '' : p.w).replace(',', '.')); return Number.isFinite(w) && w > 0 ? cell((lang() === 'en' ? String(w) : String(w).replace('.', ',')) + ' kg', tr('wNow')) : ''; }
+        const p = st.p, cell = (v, lab) => '<span class="pb-w"><small>' + esc(lab) + '</small><b>' + esc(v || '\u2013') + '</b></span>';
+        if (!p.mine) { const w = parseFloat(String(p.w == null ? '' : p.w).replace(',', '.')); return Number.isFinite(w) && w > 0 ? '<div class="pb-wrow">' + cell((lang() === 'en' ? String(w) : String(w).replace('.', ',')) + ' kg', tr('wNow')) + '</div>' : ''; }
         const m = myWeights(); if (!m) return '';
-        if (!m.start && !m.now) return '<button type="button" class="pp-stat pp-w pp-wadd" data-pp="weight"><b>' + esc(tr('wAdd')) + '</b><small>' + esc(tr('wAddS')) + '</small></button>';
-        return '<button type="button" class="pp-wpair" data-pp="weight" aria-label="' + esc(tr('wA', { a: m.start || '\u2013', b: m.now || '\u2013' }) + ' ' + tr('wOpen')) + '">' + cell(m.start, tr('wStart')) + cell(m.now, tr('wNow')) + '</button>';
+        if (!m.start && !m.now) return '<button type="button" class="pb-wrow pb-wadd" data-pp="weight"><b>' + esc(tr('wAdd')) + '</b><small>' + esc(tr('wAddS')) + '</small></button>';
+        return '<button type="button" class="pb-wrow pb-wpair" data-pp="weight" aria-label="' + esc(tr('wA', { a: m.start || '\u2013', b: m.now || '\u2013' }) + ' ' + tr('wOpen')) + '">' + cell(m.start, tr('wStart')) + cell(m.now, tr('wNow')) + '<i aria-hidden="true">' + IC.chev + '</i></button>';
     }
+    /* "8 recipes · 86 % LOWiSCORE": the two numbers that are about the food. Never a follower number. */
     function statsHTML(st) {
-        const load = st.phase === 'loading' && !st.list.length;
-        const n = whole(st.count) != null ? whole(st.count) : st.list.length;
-        const cell = (num, lab) => '<div class="pp-stat"><b>' + (load ? '<i class="pp-sk"></i>' : esc(num)) + '</b><small>' + esc(lab) + '</small></div>';
-        /* the percent: the average of their meals. Hidden while the percent rule (LowiAmpel.pct) is not there: never a letter */
+        const k = KC(), l = lang(); if (!k || (st.phase === 'loading' && !st.list.length)) return '';
+        const c = whole(st.count), n = c != null ? c : st.list.length, many = c == null && n >= 60 && st.more;
         const pc = hasPct() ? avgPct(st.list.map(pctOf)) : null;
-        const pctCell = !hasPct() ? '' : '<div class="pp-stat pp-pct" role="img" aria-label="' + esc(pc == null ? tr('pctNone') : tr('pctA', { x: pc })) + '"><b>' + (load ? '<i class="pp-sk"></i>' : pc == null ? '\u2013' : pc + '%') + '</b><small>' + esc(tr('score')) + '</small></div>';
-        const wt = weightHTML(st), cells = 1 + (pctCell ? 1 : 0) + (wt ? (/pp-wpair|pp-wadd/.test(wt) ? 2 : 1) : 0);
-        return '<div class="pp-stats pp-n' + cells + '">' + cell(whole(st.count) == null && n >= 60 && st.more ? '60+' : n, tr('meals')) + pctCell + wt + '</div>';
+        return '<p class="pb-stats"><span>' + esc(n === 1 ? k.t('oneRecipe', l) : k.t('nRecipes', l, { n: many ? '60+' : n })) + '</span>' +
+            (pc != null ? '<i aria-hidden="true">·</i><span aria-label="' + esc(tr('pctA', { x: pc })) + '">' + esc(tr('pctLine', { x: pc })) + '</span>' : '') + '</p>';
     }
-    function buttonsHTML(st) {
-        const p = st.p, l = lang();
-        if (st.visitor) return '<div class="pp-btns"><button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="v-follow">' + IC.plus + '<span>' + esc(t('visitorFollow', l)) + '</span></button>' +
-            '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="share" aria-label="' + esc(t('share', l)) + '">' + IC.share + '</button></div>';
-        if (p.mine) {
-            /* my own page: exactly TWO buttons (24 Dec 2026, Emmanuel: "Edit profile, Share profile, and then the 3 dots that take you
-               to your page ... where you can then go to my page. It's very confusing"). The dots and their More page are gone:
-               everything they held is a row of the one Edit profile list (page-guide.js "list"). */
-            return '<div class="pp-btns pp-btns-me"><button type="button" class="ld-btn ld-btn--glass pp-grow" data-pp="edit">' + IC.pen + '<span>' + esc(tr('editProfile')) + '</span></button>' +
-                '<button type="button" class="ld-btn ld-btn--primary pp-grow" data-pp="share-me">' + IC.share + '<span>' + esc(tr('shareProfile')) + '</span></button></div>';
-        }
+    /* the small controls in the header's corners (rounded squares, never circles; the profile photo is the only circle).
+       My own view: Edit and Share, top right. Another member: Follow as one labelled pill top right, Message at the left and
+       More at the right beside the name (the same actions as before; the link and the sentence keep the full width).
+       A visitor: nothing (the footer's "Made with LOWiSPIKE" is the way in). */
+    function cornersHTML(st) {
+        const p = st.p; if (st.visitor || st.gone || st.blocked) return '';
+        if (p.mine) return '<span class="pb-cor pb-tr"><button type="button" class="pb-sq" data-pp="edit" aria-label="' + esc(tr('editProfile')) + '">' + IC.pen + '</button>' +
+            '<button type="button" class="pb-sq" data-pp="share-me" aria-label="' + esc(tr('shareProfile')) + '">' + IC.share + '</button></span>';
         const F = W.LowiFollow, on = !!(F && F.isFollowing && F.isFollowing(p.uid)), off = st.allowed === false && !on;
-        const fb = off ? '<p class="pp-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '';
-        const follow = F && !off ? '<button type="button" class="ld-btn ' + (on ? 'ld-btn--glass is-on' : 'ld-btn--primary') + ' pp-grow" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>' : '';
-        const msg = W.LowiWorldNotes ? '<button type="button" class="ld-btn ld-btn--glass' + (follow ? '' : ' pp-grow') + '" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '<span>' + esc(tr('message')) + '</span></button>' : '';
-        const more = '<button type="button" class="ld-btn ld-btn--glass pp-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button>';
-        /* 20 Dec 2026 (Emmanuel: "the question don't fit here remove"): no closeness question on the page. The choice (partner / family /
-           friend, friends-aquarium.js) is one quiet row on the More page. */
-        return '<div class="pp-btns">' + follow + msg + more + '</div>' + fb;
+        const follow = F && !off ? '<span class="pb-cor pb-tr"><button type="button" class="pb-pill pb-follow' + (on ? ' is-on' : ' pb-pill-on') + '" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button></span>' : '';
+        const msg = W.LowiWorldNotes ? '<span class="pb-cor pb-bl"><button type="button" class="pb-sq" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '</button></span>' : '';
+        const more = '<span class="pb-cor pb-br"><button type="button" class="pb-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button></span>';
+        return follow + msg + more;
     }
-    function gridHTML(st) {
-        const p = st.p, l = lang();
-        /* in the Feed tab the Meals tab above is the heading */
-        let h = st.feed || hasTabs(st) ? '' : '<div class="pp-gh"><h2>' + esc(tr('meals')) + '</h2>' + (st.list.length ? '<small>' + esc(tr('tap')) + '</small>' : '') + '</div>';
-        if (st.phase === 'loading' && !st.list.length) return h + '<div class="pp-grid" aria-busy="true">' + '<span class="pp-tile pp-sk-tile"><i></i><em></em></span>'.repeat(6) + '</div>';
-        if (st.phase === 'error' && !st.list.length) return h + '<div class="pp-empty"><p>' + esc(tr('loadErr')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-pp="reload">' + esc(tr('retry')) + '</button></div>';
-        if (!st.list.length) return h + '<div class="pp-empty"><b>' + esc(tr('emptyT')) + '</b><p>' + esc(p.mine && !st.visitor ? tr('emptyMe') : tr('emptyO', { n: p.n })) + '</p>' +
-            (p.mine && !st.visitor ? '<button type="button" class="ld-btn ld-btn--primary" data-pp="camera">' + IC.cam + '<span>' + esc(tr('openCam')) + '</span></button>' : '') + '</div>';
-        return h + '<div class="pp-grid">' + st.list.map((m, i) => '<button type="button" class="pp-tile" data-pp="meal" data-i="' + i + '" aria-label="' + esc(pctOf(m) != null ? t('tileA', l, { d: m.title, s: pctOf(m) }) : t('tileA0', l, { d: m.title })) + '">' +
-            '<img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"><span class="pp-tl">' + ampHTML(m, 'xs') + '<span>' + esc(m.title) + '</span></span></button>').join('') + '</div>' +
-            (st.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
+    /* the About box (a tap on the header): the whole bio, the chips, the two food numbers, the weight (see weightHTML), the
+       contact e-mail when the person shows it, and the page's link to copy or share. Nothing here is on the first screen twice. */
+    function aboutHTML(st) {
+        const k = KC(), p = st.p, l = lang(), own = ownView(st); if (!k) return '';
+        const kit = st.kit ? k.view(st.kit) : {}, c = kit.contact, lk = st.link ? st.link.replace(/^https:\/\//, '') : '';
+        const F = W.LowiFollow, off = !own && !st.visitor && st.allowed === false && !(F && F.isFollowing && F.isFollowing(p.uid));
+        const acts = (own && lk ? '<button type="button" class="pb-pill" data-pp="copy" aria-label="' + esc(tr('copyA')) + '">' + IC.copy + '<span>' + esc(lk) + '</span></button>' : '') +
+            (!own && st.link ? '<button type="button" class="pb-pill" data-pp="share">' + IC.share + '<span>' + esc(tr('sharePageO')) + '</span></button>' : '') +
+            (st.visitor ? '<button type="button" class="pb-pill pb-pill-on" data-pp="v-follow">' + IC.plus + '<span>' + esc(tr('visitorFollow')) + '</span></button>' : '');
+        const body = '<div class="pb-ab">' + (kit.bio ? '<p class="pb-abio">' + esc(kit.bio) + '</p>' : '') + factsHTML(st) + statsHTML(st) + weightHTML(st) +
+            (c && c.email && c.show ? '<a class="pb-pill pb-mail" href="mailto:' + esc(c.email) + '" aria-label="' + esc(tr('mailA', { n: p.n })) + '">' + k.IC.mail + '<span>' + esc(c.email) + '</span></a>' : '') +
+            (off ? '<p class="pb-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '') + (acts ? '<div class="pb-acts">' + acts + '</div>' : '') + '</div>';
+        return k.boxWrap(own ? tr('aboutMe') : tr('aboutT', { n: p.n }), '', body, { l }, ' pb-about');
     }
-    function headHTML(st) {
-        const p = st.p, lk = st.link;
-        return '<div class="pp-hero">' + avatarHTML(st) + '<h1 class="pp-name">' + esc(p.n) + '</h1>' +
-            (lk ? (p.mine && !st.visitor ? '<button type="button" class="pp-link" data-pp="copy" aria-label="' + esc(tr('copyA')) + '"><span>' + esc(lk.replace(/^https:\/\//, '')) + '</span>' + IC.copy + '</button>' : '<span class="pp-link">' + esc(lk.replace(/^https:\/\//, '')) + '</span>') : '') +
-            symbolsHTML(st) + introHTML(st) + factsHTML(st) + '</div>';
+    const recipeLabel = (m, l) => (pctOf(m) != null ? t('tileA', l, { d: m.title, s: pctOf(m) }) : t('tileA0', l, { d: m.title }));
+    const recipeItems = (st, n, chips) => { const l = lang(); return st.list.slice(0, n == null ? st.list.length : n).map(m => ({ src: m.src, title: m.title, a: recipeLabel(m, l), chip: chips ? ampHTML(m, 'xs') : '' })); };
+    /* the screen the page has: its width, the visible height, and what sits above and below the tray (safe areas) */
+    function boxOf(st) {
+        try {
+            const el = st.el, w = el.clientWidth || W.innerWidth || 390, sc = st.visitor ? null : st.scroller;
+            if (sc && sc !== D.scrollingElement) {
+                const cs = W.getComputedStyle(sc), a = sc.getBoundingClientRect(), b = el.getBoundingClientRect();
+                return { w, h: sc.clientHeight, top: Math.max(0, Math.round(b.top - a.top + sc.scrollTop)), bottom: parseFloat(cs.paddingBottom) || 0 };
+            }
+            const cs = W.getComputedStyle(el), b = el.getBoundingClientRect();
+            return { w, h: W.innerHeight, top: Math.max(0, Math.round(b.top + (W.scrollY || 0) + (parseFloat(cs.paddingTop) || 0))), bottom: parseFloat(cs.paddingBottom) || 0 };
+        } catch (e) { return { w: 390, h: 0 }; }
     }
-    /* 24 Dec 2026, the creator page (page-kit-core.js; DECISIONS.md "the creator page: links, social, codes, contact, Impressum"):
-       what the person added to their page. Under the page's link: the network symbols (rounded squares), then their e-mail (if
-       they show it) and the bio, then the sign and birthday. Nothing is pinned between the buttons and the food: every link
-       button, the discount codes and Contact live in the Links tab (5, then "Show all N links"), so no link is shown twice.
-       At the very bottom: the quiet footer with Impressum / Privacy. Empty parts take no space; without page-kit-core.js the page is exactly as before. */
-    const KC = () => W.LowiPageKitCore || null;
-    const ownView = st => !!st.p.mine && !st.visitor;
-    function symbolsHTML(st) { const k = KC(); if (!k || !st.kit || !k.symbolsHTML) return ''; return k.symbolsHTML(st.kit, { l: lang(), name: st.p.n }); }
-    function introHTML(st) { const k = KC(); if (!k || !st.kit) return ''; const h = k.introHTML(st.kit, { l: lang(), name: st.p.n }); return h ? '<div class="pp-intro">' + h + '</div>' : ''; }
-    function kitHTML(st) { const k = KC(); if (!k) return ''; return k.topHTML(st.kit || null, { l: lang(), name: st.p.n, own: ownView(st) && st.kitServer === 'yes' }); }
-    /* Meals | Links: only when the person has links, codes or a Contact button. Meals first (the food is the page); a person
-       without a meal opens on Links. In my Feed tab the tabs are the Feed's own (its Links tab shows the same list, feedLinksHTML). */
-    function hasTabs(st) { const k = KC(); return !!(k && st.kit && !st.feed && k.hasLinks(st.kit)); }
-    function tabOf(st) { if (!hasTabs(st)) return 'meals'; return st.tab || (st.phase === 'ready' && !st.list.length ? 'links' : 'meals'); }
-    function linksTabHTML(st) { const k = KC(); return k ? k.linksHTML(st.kit, { l: lang(), name: st.p.n, open: !!st.kitOpen }) : ''; }
-    function underHTML(st) { if (!hasTabs(st)) return gridHTML(st); const tab = tabOf(st); return KC().tabsHTML({ l: lang(), tab }) + (tab === 'links' ? linksTabHTML(st) : gridHTML(st)); }
-    function footHTML(st) { const k = KC(); return k && st.kit ? k.footHTML(st.kit, { l: lang() }) : ''; }
+    /* the footer line: Impressum · Privacy · Made with LOWiSPIKE (the last one only for a visitor: it opens what "Get started" did) */
+    function footHTML(st) { const k = KC(); return k ? k.footHTML(st.kit || null, { l: lang(), made: st.visitor ? appUrl(st.gone ? '' : st.handle) : '' }) : ''; }
+    function personHTML(st, o) {
+        const p = st.p, lk = st.link ? st.link.replace(/^https:\/\//, '') : '', low = !p.mine && !st.visitor;
+        return Object.assign({ name: p.n, link: lk, avatar: avatarHTML(st), corners: cornersHTML(st), cornersLow: low, about: !st.blocked }, o || {});
+    }
+    function pageHTML(st) {
+        const k = KC(), l = lang(); if (!k || !k.bento) return '';
+        const foot = footHTML(st), quiet = (b, s, more) => '<div class="pb pb-natural"><div class="pb-tray">' + (more || '') + '<div class="pb-c pb-quiet pb-last"><b>' + esc(b) + '</b><p>' + esc(s) + '</p>' + '</div></div>' + foot + '</div>';
+        if (st.gone) return quiet(tr(st.gone === 'private' ? 'privT' : 'missT'), tr(st.gone === 'private' ? 'privS' : 'missS'));
+        if (st.blocked) return '<div class="pb pb-natural"><div class="pb-tray">' + k.headHTML(personHTML(st), '', { l }) + '<div class="pb-c pb-quiet pb-last"><b>' + esc(tr('blocked', { n: st.p.n })) + '</b><p>' + esc(tr('blockNote')) + '</p>' +
+            '<button type="button" class="pb-pill" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div></div></div>';
+        const own = ownView(st), loading = st.phase === 'loading' && !st.list.length, err = st.phase === 'error' && !st.list.length;
+        /* quiet: my own empty page says what to add (the two dashed tiles), never "No recipes yet" */
+        const o = { l, own, loading, err, quiet: own, foot: !!foot, footHTML: foot, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
+        const B = st.B = k.bento(st.kit || null, st.list.length, boxOf(st), o);
+        let h = k.bentoHTML(B, personHTML(st, { recipes: recipeItems(st, 5) }), o);
+        if (st.visitor && st.phase === 'loading' && !st.p.n) h = h.replace('class="pb', 'class="pb pb-loading');
+        return h;
+    }
+    /* the profile editor's last step ("This is your page"): my page as people get it, with the kit that is about to be saved.
+       No corner controls, nothing to tap (the frame is inert), every row at its ideal height. */
+    function previewHTML(kit, w) {
+        const k = KC(), l = lang(); if (!k || !k.bento) return '';
+        const mine = pages.find(x => x.p && x.p.mine) || feedSt || { p: personOf(meId() || '@me', ''), list: [], link: myLink() };
+        const st = { p: mine.p, list: mine.list || [], link: mine.link || myLink(), kit, visitor: false }, foot = k.footHTML(kit, { l });
+        const o = { l, natural: true, foot: !!foot, footHTML: foot, count: st.list.length };
+        const B = k.bento(kit, st.list.length, { w: Math.max(260, +w || 358), side: 0 }, o);
+        return k.bentoHTML(B, { name: st.p.n, link: st.link ? st.link.replace(/^https:\/\//, '') : '', avatar: avatarHTML(st), recipes: recipeItems(st, 5) }, o);
+    }
     async function loadKit(st) {
         const k = KC(); if (!k || st.visitor) return;
         try {
@@ -452,46 +476,149 @@
         try { if (st.p.mine && st.kitServer && W.LowiPageKit && W.LowiPageKit.status) W.LowiPageKit.status(st.kitServer === 'yes' ? 'yes' : st.kitServer === 'no' ? 'no' : ''); } catch (e) { }
         paint(st);
     }
-    /* page-kit.js asks: which page is this button on (its kit and name; toggle = show all links / fewer) */
+    /* page-kit.js asks: which page is this button on (its kit and name) */
     function kitFor(el) {
         let st = stOf(el); if (!st && feedSt && el && el.closest && el.closest('#fyProf')) st = feedSt;
-        if (!st) return null;
-        const again = sel => { paint(st); feedLinksPaint(); try { const b = (el.closest('#fyProf') || st.el).querySelector(sel); if (b) b.focus({ preventScroll: true }); } catch (e) { } };
-        return { kit: st.kit || null, name: st.p.n, toggle: () => { st.kitOpen = !st.kitOpen; again('[data-pk="all"]'); }, tab: k => { st.tab = k === 'links' ? 'links' : 'meals'; again('[data-pk="tab"][data-k="' + st.tab + '"]'); } };
+        return st ? { kit: st.kit || null, name: st.p.n } : null;
     }
     /* the editor saved my kit: every open page of mine shows it at once */
     function kitSaved(kit) { for (const s of pages.concat(feedSt ? [feedSt] : [])) if (s.p && s.p.mine) { s.kit = kit; s.kitServer = 'yes'; paint(s); } feedLinksPaint(); }
     /* my own meal photos, for the editor's "picture of a link" */
     function myMeals() { const s = (feedSt && feedSt.list.length ? feedSt : null) || pages.find(x => x.p && x.p.mine && x.list.length); return s ? s.list.map(m => ({ src: m.src, title: m.title })) : []; }
-    /* my Links tab (index.html listSheet): one row "Edit my links" above the posts that carry a link */
+    /* my Links tab in the Feed (index.html listSheet): my link tiles exactly as people see them (the same rows of the box, without
+       the header and the recipes, which the Feed shows itself), then the one row "Edit my links", above the posts that carry a link */
     function feedLinksHTML() {
-        const k = KC(), PK = W.LowiPageKit, st = feedSt; if (!k || !PK || !PK.rowHTML || !st || st.kitServer !== 'yes') return '';
+        const k = KC(), PK = W.LowiPageKit, st = feedSt; if (!k || !k.bento || !PK || !PK.rowHTML || !st || st.kitServer !== 'yes') return '';
         const row = PK.rowHTML(); if (!row) return '';
-        const list = st.kit ? k.linksHTML(st.kit, { l: lang(), name: st.p.n, open: !!st.kitOpen }) : '';
-        return '<div class="pk-feedlinks" id="pkFeedLinks" data-noi18n data-sfx="none">' + list + '<div class="pk-tabedit">' + row + '</div>' + (list ? '<p class="pk-postsh">' + esc(k.t('postsLinks', lang())) + '</p>' : '') + '</div>';
+        const l = lang(), B = st.BL = k.bento(st.kit || null, 0, { w: (st.el && st.el.clientWidth) || W.innerWidth || 390 }, { l, only: 'links' });
+        return '<div class="pb-feedlinks" id="pkFeedLinks" data-pp-st="' + st.id + '" data-noi18n data-sfx="none">' + k.bentoHTML(B, {}, { l }) + '<div class="pb-editrow">' + row + '</div></div>';
     }
     function feedLinksPaint() { try { const n = D.getElementById('pkFeedLinks'); if (n) { const h = feedLinksHTML(); if (h) n.outerHTML = h; else n.remove(); } } catch (e) { } }
-    function bodyHTML(st) {
-        if (st.gone) return '<div class="pp-empty pp-gone"><b>' + esc(tr(st.gone === 'private' ? 'privT' : 'missT')) + '</b><p>' + esc(tr(st.gone === 'private' ? 'privS' : 'missS')) + '</p></div>';
-        if (st.blocked) return headHTML(st) + '<div class="pp-empty"><b>' + esc(tr('blocked', { n: st.p.n })) + '</b><p>' + esc(tr('blockNote')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div>';
-        return headHTML(st) + statsHTML(st) + buttonsHTML(st) + kitHTML(st) + underHTML(st) + footHTML(st);
-    }
-    /* the share button top right (others' public page, never on my own page: my own Share is the big button) */
-    function topShare(st) { return st.link && !st.p.mine && !st.visitor ? '<button type="button" class="pp-topshare" data-pp="share" aria-label="' + esc(tr('share')) + '">' + IC.share + '</button>' : ''; }
     function paint(st) {
         const el = st.el; if (!el || !el.isConnected) return;
-        const sc = st.scroller, y = sc ? sc.scrollTop : 0;
+        const k = KC(), l = lang(), sc = st.scroller, y = sc ? sc.scrollTop : 0, box = st.box || '';
+        dropBox(st);
         if (st.feed) {
-            /* the Feed tab: the head here, the Meals grid in its own place under the tabs (only while the Meals tab is open) */
-            el.innerHTML = '<div class="pp-body">' + headHTML(st) + statsHTML(st) + buttonsHTML(st) + kitHTML(st) + '</div>';
-            if (st.gridEl && st.gridEl.isConnected) st.gridEl.innerHTML = '<div class="pp-body">' + gridHTML(st) + footHTML(st) + '</div>';
+            /* the Feed tab: the header compartment here (Edit and Share in its corner, About on a tap), the Feed's own tabs under it,
+               and on its Recipes tab every recipe as the See-all mosaic */
+            const B = st.B = k && k.bento ? k.bento(st.kit || null, st.list.length, { w: el.clientWidth || W.innerWidth || 390 }, { l, only: 'head' }) : null;
+            el.innerHTML = B ? k.bentoHTML(B, personHTML(st), { l }) : '';
+            if (st.gridEl && st.gridEl.isConnected && k) st.gridEl.innerHTML = (st.phase === 'error' && !st.list.length ? k.recipesHTML({ shape: 'err' }, [], { l, err: true }) : k.gridHTML(allModel(st), { l, loading: st.phase === 'loading' && !st.list.length })) + footHTML(st);
             el.setAttribute('aria-label', tr('meA'));
         } else {
-            el.innerHTML = topShare(st) + '<div class="pp-body">' + bodyHTML(st) + '</div>';
+            el.innerHTML = pageHTML(st);
             el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
         }
         if (sc) sc.scrollTop = y;
+        if (box) openBox(st, box, null, true);
+        paintAll(st);
         watchMore(st);
+    }
+
+    /* ---- the opened box: channels, more links, codes, About ("like opening a bento box") ----
+       A compartment with a teal edge over the dimmed page, in place: it grows from the tile that opened it and sits on the rows
+       above it. It is a dialog: focus goes in (to its X), Tab stays inside, and closing gives focus back to the tile. Closing is
+       exactly one step by the X, a tap outside, Escape, the round Back and the phone's Back. Reduce Motion: a cross-fade. */
+    function dropBox(st) { if (st.boxW) { try { st.boxW.remove(); } catch (e) { } st.boxW = null; } }
+    function boxMarkup(st, key) { const k = KC(); if (!k || !st.B && key !== 'about') return ''; return key === 'about' ? aboutHTML(st) : k.boxHTML(key === 'more' && st.BL && !st.B.slots.more.length ? st.BL : st.B, key, { l: lang() }); }
+    function trayOf(st, from) { return (from && from.closest && from.closest('.pb-tray')) || st.el.querySelector('.pb-tray'); }
+    function openBox(st, key, from, quiet) {
+        const tray = trayOf(st, from), html = tray ? boxMarkup(st, key) : '';
+        if (!html) { st.box = ''; return; }
+        dropBox(st);
+        const w = D.createElement('div'); w.className = 'pb-boxw'; w.innerHTML = html;
+        tray.appendChild(w); st.boxW = w; st.box = key;
+        const box = w.querySelector('.pb-box'), T = tray.clientHeight;
+        const trig = from && from.isConnected ? from : tray.querySelector('[data-pb="open"][data-k="' + key + '"]');
+        const anchor = key === 'about' ? null : trig ? trig.closest('.pb-row') || trig : null;
+        /* never taller than the screen (a long box scrolls inside), and on a short tray it may reach below the tray */
+        box.style.maxHeight = Math.min((W.innerHeight || 640) - 24, Math.max(T - 10, 560)) + 'px';
+        const bh = box.offsetHeight, top = anchor ? Math.max(5, Math.min(anchor.offsetTop + anchor.offsetHeight + 2 - bh, T - bh - 5)) : 5;
+        box.style.top = Math.max(5, top) + 'px';
+        if (trig) { try { const a = trig.getBoundingClientRect(), b = box.getBoundingClientRect(); box.style.transformOrigin = Math.round(a.left + a.width / 2 - b.left) + 'px ' + Math.round(a.top + a.height / 2 - b.top) + 'px'; } catch (e) { } }
+        if (!quiet) {
+            w.classList.add('pb-pre'); void box.offsetWidth; w.classList.remove('pb-pre');
+            try { box.querySelector('.pb-x').focus({ preventScroll: true }); } catch (e) { }
+            /* a page that scrolls (a small phone): the whole box comes into view */
+            try { box.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { }
+            if (st.visitor) { try { W.history.pushState({ pbBox: 1 }, ''); } catch (e) { } }
+        }
+    }
+    function closeBox(st, o) {
+        const w = st.boxW, key = st.box; if (!w) return false;
+        if (st.visitor && !(o && o.popped)) { try { if (W.history.state && W.history.state.pbBox) { W.history.back(); return true; } } catch (e) { } }
+        st.boxW = null; st.box = '';
+        const box = w.querySelector('.pb-box');
+        try { box.removeAttribute('data-back-layer'); box.removeAttribute('aria-modal'); box.setAttribute('aria-hidden', 'true'); w.style.pointerEvents = 'none'; } catch (e) { }
+        w.classList.add('pb-out'); setTimeout(() => { try { w.remove(); } catch (e) { } }, reduced() ? 140 : 240);
+        try { const b = (w.parentNode || st.el).querySelector('[data-pb="open"][data-k="' + key + '"]'); if (b) b.focus({ preventScroll: true }); } catch (e) { }
+        return true;
+    }
+    const boxed = () => { const all = pages.concat(feedSt ? [feedSt] : [], visitorSt ? [visitorSt] : []); for (let i = all.length - 1; i >= 0; i--) if (all[i].boxW && all[i].boxW.isConnected) return all[i]; return null; };
+    const mealUp = () => !!D.querySelector('.lm-page:not(.lm-out), .pp-meal');
+    W.addEventListener('keydown', e => {
+        const st = boxed();
+        if (st && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); return; }
+        if (st && e.key === 'Tab') {
+            const f = Array.prototype.filter.call(st.boxW.querySelectorAll('a[href], button:not([disabled])'), x => x.offsetParent !== null); if (!f.length) return;
+            const a = D.activeElement, i = f.indexOf(a);
+            if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+            return;
+        }
+        if (!st && e.key === 'Escape' && visitorSt && visitorSt.allEl && !mealUp()) { e.preventDefault(); e.stopImmediatePropagation(); closeAll(visitorSt); }
+    }, true);
+    /* the round Back (bottom-close.js) while a box is open: it closes the box, one step, and the page stays */
+    W.addEventListener('click', e => { const st = boxed(); if (st && e.target && e.target.closest && e.target.closest('#lwBX')) { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); } }, true);
+    /* the visitor page: the phone's Back closes the box or the See-all window (each opened with one history entry) */
+    W.addEventListener('popstate', () => {
+        const st = visitorSt; if (!st) return; const s = W.history.state || {};
+        if (st.boxW && !s.pbBox) closeBox(st, { popped: true });
+        if (st.allEl && !s.pbAll && !s.pbBox) closeAll(st, { popped: true });
+    });
+    let rsT = 0;
+    W.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { for (const s of pages.concat(visitorSt ? [visitorSt] : [])) if (!s.boxW) paint(s); }, 120); });
+
+    /* ---- "See all": every recipe of the person as a mosaic (Emmanuel: "the see all window needs to look extremely good") ----
+       In the app a page of its own (LowiR2: the round Back, one step); on the visitor page a full layer with its own Back and one
+       history entry. A bar that stays (small round photo, "Lena's recipes", the count), then the mosaic (page-kit-core.js mosaic():
+       big left + two, three, two + big right, three). A tap opens the recipe exactly as on the page. It grows from the tile. */
+    function allModel(st) { const c = whole(st.count); return { name: st.p.n, avatar: avatarHTML(st), own: ownView(st), recipes: recipeItems(st, null, true), count: c != null ? Math.max(c, st.list.length) : st.list.length, plus: c == null && !!st.more, more: !!st.more && !st.visitor }; }
+    function paintAll(st) {
+        const el = st.allEl, k = KC(); if (!el || !el.isConnected || !k) return;
+        const sc = st.allSc, y = sc ? sc.scrollTop : 0;
+        el.innerHTML = k.allHTML(allModel(st), { l: lang(), back: !!st.visitor });
+        if (sc) sc.scrollTop = y;
+    }
+    function originOf(from, box) { try { const a = from.getBoundingClientRect(), b = box.getBoundingClientRect(); return Math.round(a.left + a.width / 2 - b.left) + 'px ' + Math.round(a.top + a.height / 2 - b.top) + 'px'; } catch (e) { return '50% 60%'; } }
+    function openAll(st, from) {
+        const k = KC(), R = W.LowiR2; if (!k || (st.allEl && st.allEl.isConnected)) return;
+        const title = ownView(st) ? k.t('allMine', lang()) : k.t('allT', lang(), { n: st.p.n });
+        if (!st.visitor && R && R.sheet) {
+            const ov = R.sheet('<div class="pb-allpage" data-pp-st="' + st.id + '" data-noi18n data-sfx="none"></div>', { cls: 'pb-all-ov' + (reduced() ? '' : ' pb-grow'), onClose: () => { st.allEl = null; st.allSc = null; watchMore(st); } });
+            if (!ov) return;
+            ov.setAttribute('data-rda', 'skip');
+            st.allEl = ov.querySelector('.pb-allpage'); st.allSc = ov.querySelector('.r2-sh');
+            try { st.allSc.setAttribute('aria-label', title); if (from) ov.style.setProperty('--pb-o', originOf(from, ov)); } catch (e) { }
+            paintAll(st); watchMore(st);
+            return;
+        }
+        const ov = D.createElement('div'); ov.className = 'pb-allv' + (reduced() ? '' : ' pb-grow'); ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', title); ov.setAttribute('data-lowi-page', '');
+        ov.innerHTML = '<div class="pb-allpage" data-pp-st="v" data-noi18n></div>';
+        D.body.appendChild(ov); D.documentElement.classList.add('pb-all-open');
+        if (from) ov.style.setProperty('--pb-o', originOf(from, ov));
+        st.allEl = ov.querySelector('.pb-allpage'); st.allSc = ov; st.allOv = ov;
+        paintAll(st);
+        try { W.history.pushState({ pbAll: 1 }, ''); } catch (e) { }
+        try { ov.querySelector('.pb-allback').focus({ preventScroll: true }); } catch (e) { }
+    }
+    function closeAll(st, o) {
+        if (!st.allEl) return;
+        if (!st.visitor) { try { const ov = st.allEl.closest('.r2-ov'); if (ov && W.LowiR2 && W.LowiR2.back) W.LowiR2.back(ov); } catch (e) { } return; }
+        if (!(o && o.popped)) { try { if (W.history.state && W.history.state.pbAll) { W.history.back(); return; } } catch (e) { } }
+        const ov = st.allOv; st.allEl = null; st.allSc = null; st.allOv = null;
+        D.documentElement.classList.remove('pb-all-open');
+        if (ov) { ov.classList.add('pb-out'); ov.removeAttribute('aria-modal'); setTimeout(() => { try { ov.remove(); } catch (e) { } }, reduced() ? 140 : 240); }
+        try { const b = st.el.querySelector('[data-pb="all"]'); if (b) b.focus({ preventScroll: true }); } catch (e) { }
     }
 
     /* ---- loading what the page shows ---- */
@@ -526,8 +653,11 @@
         st.moreBusy = false; paint(st);
     }
     function watchMore(st) {
-        const s = (st.gridEl && st.gridEl.querySelector('.pp-more-sent')) || (st.el && st.el.querySelector('.pp-more-sent')); if (!s || !W.IntersectionObserver) return;
-        try { if (st.io) st.io.disconnect(); st.io = new W.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(st); }, { root: st.scroller || null, rootMargin: '600px' }); st.io.observe(s); } catch (e) { }
+        /* older recipes load when the end of the mosaic comes near: in the See-all window, and in my Feed's Recipes tab */
+        const inAll = st.allEl && st.allEl.isConnected ? st.allEl.querySelector('.pp-more-sent') : null, s = inAll || (st.gridEl && st.gridEl.querySelector('.pp-more-sent'));
+        try { if (st.io) st.io.disconnect(); } catch (e) { }
+        if (!s || !W.IntersectionObserver) return;
+        try { st.io = new W.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(st); }, { root: (inAll ? st.allSc : st.scroller) || null, rootMargin: '600px' }); st.io.observe(s); } catch (e) { }
     }
     function decorate(list) { for (const m of list) if (m.step == null) m.step = stepOf(m.md, m.lvl); return list; }
     async function loadFollow(st) {
@@ -569,7 +699,7 @@
         const was = existing(uid);
         if (was && R.top && R.top() === was.ov && was.ov.style.display !== 'none') return was.ov;
         const p = personOf(uid, name);
-        const ov = R.sheet('<div class="pp-page" data-noi18n data-sfx="none" data-uid="' + esc(uid) + '"></div>', { cls: 'pp-ov' + (reduced() ? '' : ' pp-in'), onClose: () => { pages = pages.filter(x => x.ov !== ov); } });
+        const ov = R.sheet('<div class="pp-page" data-noi18n data-sfx="none" data-uid="' + esc(uid) + '"></div>', { cls: 'pp-ov pb-ov' + (reduced() ? '' : ' pp-in'), onClose: () => { pages = pages.filter(x => x.ov !== ov); } });
         if (!ov) return null;
         ov.setAttribute('data-rda', 'skip');   /* it has its own Back (LowiR2): the rdA helper in index.html must not hide it */
         const el = ov.querySelector('.pp-page'), sc = ov.querySelector('.r2-sh');
@@ -780,7 +910,9 @@
     const stOf = el => {
         const pg = el && el.closest && el.closest('.pp-page');
         if (pg) return pages.find(x => x.el === pg) || (feedSt && (feedSt.el === pg || feedSt.gridEl === pg) ? feedSt : null) || (visitorSt && visitorSt.el === pg ? visitorSt : null);
-        const m = el && el.closest && el.closest('[data-pp-st]'), id = m ? +m.getAttribute('data-pp-st') : 0;   /* my own More page */
+        /* a window that belongs to a page: See all recipes, my Links tab in the Feed ('v' = the visitor page) */
+        const m = el && el.closest && el.closest('[data-pp-st]'), raw = m ? m.getAttribute('data-pp-st') : '', id = +raw || 0;
+        if (raw === 'v') return visitorSt;
         return id ? pages.find(x => x.id === id) || (feedSt && feedSt.id === id ? feedSt : null) : null;
     };
     D.addEventListener('click', e => {
@@ -802,6 +934,18 @@
         else if (a === 'camera') camera();
         else if (a === 'reload') { if (st.visitor) loadVisitor(st); else loadMember(st); }
         else if (a === 'v-follow') visitorFollow(st);
+        else if (a === 'get') { if (W.LowiOneDoor && W.LowiOneDoor.open) getStarted(); else { try { W.location.href = b.getAttribute('href') || appUrl(''); } catch (x) { } } }
+    }, true);
+    /* the box and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes), close, all, all-back */
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('[data-pb]'); if (!b) return;
+        const st = stOf(b); if (!st) return;
+        e.preventDefault(); e.stopPropagation();
+        const a = b.getAttribute('data-pb');
+        if (a === 'open') openBox(st, b.getAttribute('data-k') || '', b);
+        else if (a === 'close') closeBox(st);
+        else if (a === 'all') openAll(st, b);
+        else if (a === 'all-back') closeAll(st);
     }, true);
     /* blocking from the More page: the profile under it shows the blocked state when you come back */
     D.addEventListener('click', e => {
@@ -821,9 +965,9 @@
     /* ---------------- my own page in the Community Feed tab (20 Dec 2026) ----------------
        Emmanuel: "make feed Profil look like your new design. Aka it should look the same design for all. Everyone. Just like instagram
        or tiktok when you see your own but also from the perspective of a stranger". index.html listSheet draws the Feed tab and calls:
-       feedTabs(kind) -> the tab row (Meals first; Photos, Links, Saved are listSheet's own grids; follow-meals.js adds Following);
-       feed(root, {kind}) -> puts the page's head into root's [data-pp-feed="head"] and, on the Meals tab, the Meals grid into
-       [data-pp-feed="grid"]. The two nodes are kept between redraws, so loading and taps go on while the tab is redrawn. */
+       feedTabs(kind) -> the tab row (Recipes first; Photos, Links, Saved are listSheet's own grids; follow-meals.js adds Following);
+       feed(root, {kind}) -> puts the page's header compartment (24 Dec 2026 night: the bento header, Edit and Share in its corner)
+       into root's [data-pp-feed="head"] and, on the Recipes tab, the recipe mosaic into [data-pp-feed="grid"]. The two nodes are kept between redraws, so loading and taps go on while the tab is redrawn. */
     function feedTabs(kind) {
         const tab = (k, ic, key) => '<button type="button" role="tab" data-tr="list-tab" data-k="' + k + '" aria-selected="' + (kind === k) + '">' + ic + '<span>' + esc(tr(key)) + '</span></button>';
         return '<div class="fy-ptabs pp-tabs" role="tablist" data-noi18n aria-label="' + esc(tr('tabsA')) + '">' + tab('meals', IC.meals, 'tabMeals') + tab('mine', IC.photos, 'tabPhotos') + tab('links', IC.links, 'tabLinks') + tab('saved', IC.saved, 'tabSaved') + '</div>';
@@ -959,5 +1103,5 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe, previewHTML, _visitor: () => visitorSt };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -228,13 +228,35 @@
     const TX = {
         /* the page */
         socialA: ['{n} on {s}', '{n} auf {s}', '{n} en {s}'],
-        linksA: ['Links', 'Links', 'Enlaces'],
-        tabMeals: ['Meals', 'Essen', 'Comidas'],
-        tabLinks: ['Links', 'Links', 'Enlaces'],
-        tabsA: ['What to show', 'Was gezeigt wird', 'Qué mostrar'],
-        postsLinks: ['Posts with a link', 'Beiträge mit Link', 'Posts con enlace'],
-        showAll: ['Show all {n} links', 'Alle {n} Links zeigen', 'Ver los {n} enlaces'],
-        showLess: ['Show fewer', 'Weniger zeigen', 'Ver menos'],
+        /* 24 Dec 2026 (night), the bento box. Emmanuel: "The only thing that I would change is the name meals. We call it recipe." */
+        recipes: ['Recipes', 'Rezepte', 'Recetas'],
+        oneRecipe: ['1 recipe', '1 Rezept', '1 receta'],
+        nRecipes: ['{n} recipes', '{n} Rezepte', '{n} recetas'],
+        seeAll: ['See all', 'Alle ansehen', 'Ver todas'],
+        seeAllA: ['See all {n} recipes', 'Alle {n} Rezepte ansehen', 'Ver las {n} recetas'],
+        allT: ['{n}’s recipes', 'Rezepte von {n}', 'Recetas de {n}'],
+        allMine: ['Your recipes', 'Deine Rezepte', 'Tus recetas'],
+        allEmptyT: ['No recipes yet', 'Noch keine Rezepte', 'Aún no hay recetas'],
+        allEmptyO: ['{n} hasn’t shared a recipe yet.', '{n} hat noch kein Rezept geteilt.', '{n} todavía no ha compartido ninguna receta.'],
+        allEmptyMe: ['Post a food photo in Chat and its recipe shows here.', 'Teile ein Essensfoto im Chat, dann erscheint das Rezept hier.', 'Publica una foto de comida en el chat y su receta aparecerá aquí.'],
+        openCam: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
+        addRecipe: ['Add your first recipe', 'Füge dein erstes Rezept hinzu', 'Añade tu primera receta'],
+        recErr: ['Couldn’t load the recipes.', 'Rezepte konnten nicht laden.', 'No se pudieron cargar las recetas.'],
+        retry: ['Try again', 'Nochmal', 'Reintentar'],
+        channels: ['{n} channels', '{n} Kanäle', '{n} canales'],
+        netOpenA: ['{s}: opens {n} channels', '{s}: öffnet {n} Kanäle', '{s}: abre {n} canales'],
+        more: ['+{n} more', '+{n} mehr', '+{n} más'],
+        moreA: ['{n} more links: opens the list', '{n} weitere Links: öffnet die Liste', '{n} enlaces más: abre la lista'],
+        moreT: ['More links', 'Weitere Links', 'Más enlaces'],
+        codes: ['Codes', 'Codes', 'Códigos'],
+        codesN: ['{n} codes', '{n} Codes', '{n} códigos'],
+        codesA: ['Discount codes: opens {n}', 'Rabattcodes: öffnet {n}', 'Códigos de descuento: abre {n}'],
+        video: ['Video', 'Video', 'Vídeo'],
+        aboutA: ['About {n}: opens the details', 'Über {n}: öffnet die Details', 'Sobre {n}: abre los detalles'],
+        close: ['Close', 'Schließen', 'Cerrar'],
+        back: ['Back', 'Zurück', 'Atrás'],
+        madeWith: ['Made with LOWiSPIKE', 'Erstellt mit LOWiSPIKE', 'Hecho con LOWiSPIKE'],
+        madeA: ['Made with LOWiSPIKE: get your own page', 'Erstellt mit LOWiSPIKE: hol dir deine eigene Seite', 'Hecho con LOWiSPIKE: consigue tu propia página'],
         ad: ['Ad', 'Anzeige', 'Anuncio'],
         adA: ['Advertising', 'Werbung', 'Publicidad'],
         codesT: ['Discount codes', 'Rabattcodes', 'Códigos de descuento'],
@@ -249,7 +271,7 @@
         newTab: ['opens in a new tab', 'öffnet in neuem Tab', 'se abre en otra pestaña'],
         /* my own prompts */
         addLinks: ['Add your links', 'Füge deine Links hinzu', 'Añade tus enlaces'],
-        addLinksS: ['Instagram, shop, codes, Impressum: all under your name.', 'Instagram, Shop, Codes, Impressum: alles unter deinem Namen.', 'Instagram, tienda, códigos, aviso legal: todo bajo tu nombre.'],
+        addLinksS: ['Instagram, shop, codes, Impressum: all in one box.', 'Instagram, Shop, Codes, Impressum: alles in einer Box.', 'Instagram, tienda, códigos, aviso legal: todo en una caja.'],
         editLinks: ['Edit my links', 'Meine Links bearbeiten', 'Editar mis enlaces'],
         myLinks: ['My links', 'Meine Links', 'Mis enlaces'],
         row: ['My page', 'Meine Seite', 'Mi página'],
@@ -298,6 +320,7 @@
         plate: S('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/>'),
         website: S('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-3 3.2-3 13.8 0 17M12 3.5c3 3.2 3 13.8 0 17"/>'),
         link: S('<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'),
+        tag: S('<path d="M3.5 12.5V5a1.5 1.5 0 0 1 1.5-1.5h7.5l8 8a1.6 1.6 0 0 1 0 2.2l-6.8 6.8a1.6 1.6 0 0 1-2.2 0z"/><circle cx="8.2" cy="8.2" r="1.3"/>'),
         mail: S('<rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 7.5l7.5 6 7.5-6"/>'),
         copy: S('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
         check: S('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
@@ -314,68 +337,244 @@
     function socialName(k, l) { const n = SOCIAL_NAME[k]; return Array.isArray(n) ? n[LI[li(l)]] : n || k; }
     const EXT = ' target="_blank" rel="noopener nofollow"';
 
-    /* ---- drawing. Every value goes through esc(); every link was checked by clean() first. ---- */
-    /* under the name: the e-mail (only when the person switched it on) and the bio */
-    function introHTML(raw, o) {
-        o = o || {}; const k = clean(raw).kit, l = o.l, c = k.contact;
-        return (c && c.email && c.show ? '<a class="pk-mailline" href="mailto:' + esc(c.email) + '" aria-label="' + esc(t('contactA', l, { n: o.name || '' })) + '">' + esc(c.email) + '</a>' : '') +
-            (k.bio ? '<p class="pk-bio">' + esc(k.bio) + '</p>' : '');
+    /* ---- 24 Dec 2026 (night): the page is ONE bento box (DECISIONS.md "the page is one bento box"). Emmanuel: "if someone opens a
+       link tree, everything is in the first page, in the first click ... if I took a screenshot, I should be able to see everything."
+       "I like this Japanese bento box style ... even the profile picture, everywhere, even the bio." "What's not important gets
+       smaller." "They can just highlight one thing." "When you click on Instagram ... then opens her secondary channels. Like
+       opening a bento box." "In threes, so it looks more symmetrical." "We call it recipe."
+       slots(kit): what goes where. bento(kit, recipes, box, o): the slots plus every row's height in px for the space there is.
+       Both are pure; the page (profile-page.js), the guide's preview (page-guide.js) and the tests use the same two. ---- */
+    const NETS = SOCIAL.filter(s => s !== 'website');
+    const CAP = 7;   /* tiles for ordinary links on the first screen: 1 highlight + 3 medium + 3 small */
+    /* a single video (it gets the play mark); an account or a channel is not one */
+    function isVideo(u) {
+        const p = parts(u); if (!p) return false; const h = p.host.replace(/^(www|m)\./, ''), a = p.path;
+        if (h === 'youtu.be') return a.length > 1;
+        if (h === 'youtube.com') return /^\/(watch|shorts\/|live\/|embed\/|playlist)/.test(a);
+        if (h === 'vimeo.com') return /^\/\d+/.test(a);
+        if (h === 'tiktok.com') return /\/video\/\d+/.test(a);
+        if (h === 'instagram.com') return /^\/(reel|reels|tv)\/[^/]+/.test(a);
+        if (h === 'twitch.tv') return /^\/videos\/\d+/.test(a);
+        if (h === 'facebook.com') return /^\/watch/.test(a) || /\/videos\//.test(a);
+        return false;
     }
-    function linkHTML(x, l) {
-        const pic = x.m ? '<img alt="" loading="lazy" decoding="async" src="' + esc(x.m) + '">' : IC[iconOf(x)] || IC.link;
-        return '<a class="pk-link' + (x.f ? ' is-feat' : '') + '" href="' + esc(x.u) + '"' + EXT + '><i class="pk-th' + (x.m ? ' has-pic' : '') + '" aria-hidden="true">' + pic + '</i>' +
-            '<span class="pk-lt"><b>' + esc(x.t) + '</b>' + (x.s ? '<small>' + esc(x.s) + '</small>' : '') + '</span>' +
-            (x.ad ? '<em class="pk-ad" aria-label="' + esc(t('adA', l)) + '">' + esc(t('ad', l)) + '</em>' : '<em class="pk-go" aria-hidden="true">' + IC.out + '</em>') + '</a>';
+    /* "@lena.cooks" for an account link; '' where the address carries no readable name (youtube.com/channel/UC...) */
+    function handleOf(net, u) {
+        const seg = pathOf(u).split('/').filter(Boolean), last = seg[seg.length - 1] || '', before = seg[seg.length - 2] || '';
+        if (!last || before === 'channel' || net === 'spotify') return '';
+        return '@' + last.replace(/^@/, '');
     }
-    /* legacy: the link the first editor "pinned" (f), else the first. Nothing is pinned above the food any more. */
-    function pinned(k) { const a = (k && k.links) || []; return a.find(x => x.f) || a[0] || null; }
-    /* is there anything for the Links tab: link buttons, codes, or the Contact button. Without any: no tab, no tab bar. */
-    function hasLinks(raw) { const k = view(raw); return !!(k.links || k.codes || (k.contact && k.contact.email && !k.contact.show)); }
-    /* 24 Dec 2026 (Emmanuel on his own page: "the social media should go somewhere else ... why are we doing circles when the whole
-       time we were doing not circles"): the network symbols sit directly under the page's link, above the sign and birthday, as
-       rounded squares (the shape of the picture tile in a link row), 48 px each, centred, wrapping to a second row from the 7th. */
-    function symbolsHTML(raw, o) {
-        o = o || {}; const k = view(raw), l = o.l, n = o.name || '';
-        if (!k.social) return '';
-        const h = SOCIAL.filter(s => k.social[s]).map(s => '<a class="pk-soc pk-sym" href="' + esc(k.social[s]) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n, s: socialName(s, l) })) + ' (' + esc(t('newTab', l)) + ')">' + IC[s] + '</a>').join('');
-        return h ? '<div class="pk-social">' + h + '</div>' : '';
+    /* a title without the network's own name in front ("Instagram: my day" -> "my day"); '' when the title only names the network */
+    function ownWords(title, net, u, l) {
+        if (plainTitle(title, net, u)) return '';
+        const n = socialName(net, l).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return String(title || '').replace(new RegExp('^\\s*' + n + '\\s*[:\u00b7|\u2013\u2014-]?\\s*', 'i'), '').trim() || String(title || '').trim();
     }
-    /* between the buttons and the food: nothing of the kit any more (no pinned link: every link button lives in the Links tab, so
-       no link is ever shown twice and the food starts on the first screen). Only my own empty page says what is missing.
-       o: {l, name, own (my own page: the prompt while the kit is empty)} */
-    function topHTML(raw, o) {
-        o = o || {}; const k = clean(raw).kit, l = o.l;
-        const h = o.own && empty(k) ? '<button type="button" class="pk-prompt" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>' : '';
-        return h ? '<div class="pk-block pk-top">' + h + '</div>' : '';
-    }
-    /* the Links tab: EVERY link button in the person's order (5, then "Show all N links"), the codes, Contact. o: {l, name, open} */
-    function linksHTML(raw, o) {
-        o = o || {}; const k = view(raw), l = o.l, n = o.name || '';
-        let h = '';
-        if (k.links) {
-            const all = k.links, cut = !o.open && all.length > LIM.shown, list = cut ? all.slice(0, LIM.shown) : all;
-            h += '<div class="pk-links" role="list" aria-label="' + esc(t('linksA', l)) + '">' + list.map(x => '<div role="listitem">' + linkHTML(Object.assign({}, x, { f: false }), l) + '</div>').join('') + '</div>' +
-                (all.length > LIM.shown ? '<button type="button" class="pk-all" data-pk="all" aria-expanded="' + !cut + '">' + esc(cut ? t('showAll', l, { n: all.length }) : t('showLess', l)) + (cut ? IC.down : IC.up) + '</button>' : '');
+    function slots(raw, o) {
+        o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = [];
+        /* the same account twice (the symbol and a link button) is one channel; it keeps the words and the picture the button had */
+        const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.m && e.m) dup.m = e.m; } };
+        const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), m: x.m || '' });
+        for (const net of NETS) if (soc[net]) put(net, chan(net, { u: soc[net] }));
+        /* a page saved before the guide may still carry a pin: it means "first", as it does in the editor (page-guide-core.js finish) */
+        const links = (k.links || []).slice(), pin = links.findIndex(x => x && x.f);
+        if (pin > 0) links.unshift(links.splice(pin, 1)[0]);
+        for (const x of links) {
+            const net = !x.ad && !x.k ? profileOf(x.u) : '';
+            if (net && NETS.indexOf(net) >= 0) put(net, chan(net, x));
+            else plain.push({ kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), m: x.m || '', ad: !!x.ad, play: isVideo(x.u) });
         }
-        if (k.codes) h += '<div class="pk-codes" role="group" aria-label="' + esc(t('codesT', l)) + '">' + k.codes.map((c, i) =>
-            '<span class="pk-codew"><button type="button" class="pk-code" data-pk="code" data-i="' + i + '" data-code="' + esc(c.code) + '" aria-label="' + esc(t('codeA', l, { b: c.brand, c: c.code })) + '">' +
-            '<span class="pk-cb">' + esc(c.brand) + '</span><b>' + esc(c.code) + '</b><i aria-hidden="true">' + IC.copy + '</i></button>' +
-            (c.u ? '<a class="pk-codeu" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('shopA', l, { b: c.brand })) + ' (' + esc(t('newTab', l)) + ')">' + IC.out + '</a>' : '') +
-            (c.note ? '<small class="pk-cn">' + esc(c.note) + '</small>' : '') + '</span>').join('') + '</div>';
-        if (k.contact && k.contact.email && !k.contact.show) h += '<a class="ld-btn ld-btn--glass pk-contact" href="mailto:' + esc(k.contact.email) + '" aria-label="' + esc(t('contactA', l, { n })) + '">' + IC.mail + '<span>' + esc(t('contact', l)) + '</span></a>';
-        return h ? '<div class="pk-block pk-linkstab">' + h + '</div>' : '';
+        if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', m: '', ad: false, play: false });
+        const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, m: (by[net].find(x => x.m) || {}).m || '' }));
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, m: c.m, ad: false, play: false });
+        if (k.contact && k.contact.email) plain.push({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', m: '', ad: false, play: false });
+        const codes = k.codes || [], special = codes.length ? [{ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }] : [];
+        let tiles, more = [];
+        if (plain.length + special.length <= CAP) tiles = plain.concat(special);
+        else { const keep = CAP - 1 - special.length; more = plain.slice(keep); tiles = plain.slice(0, keep).concat(special, [{ kind: 'more', t: t('more', l, { n: more.length }), s: '', icon: 'plus', n: more.length }]); }
+        /* the big tile is a link (the first one); a page whose first tile is Contact or Codes has no big tile */
+        const high = tiles[0] && tiles[0].kind === 'link' ? tiles[0] : null, rest = high ? tiles.slice(1) : tiles, r = rest.length, cut = r <= 3 ? r : r === 4 ? 2 : 3;
+        return { high, mid: rest.slice(0, cut), small: rest.slice(cut), soc: nets, more, codes, links: plain.length, bio: k.bio || '', empty: empty(k) };
     }
-    /* the two tabs under the buttons (only when there is something for Links): Meals | Links. o: {l, tab: 'meals'|'links', n: links count} */
-    function tabsHTML(o) {
-        o = o || {}; const l = o.l, tab = (k, ic, w) => '<button type="button" role="tab" data-pk="tab" data-k="' + k + '" aria-selected="' + (o.tab === k) + '">' + ic + '<span>' + esc(w) + '</span></button>';
-        return '<div class="pk-tabs" role="tablist" aria-label="' + esc(t('tabsA', l)) + '">' + tab('meals', IC.plate, t('tabMeals', l)) + tab('links', IC.link, t('tabLinks', l)) + '</div>';
+    /* the shape of the recipe block for n recipes */
+    function recipeShape(n, o) { o = o || {}; if (o.noRecipes) return ''; if (o.loading && !n) return 'five'; if (o.err && !n) return 'err'; return n >= 5 ? 'five' : n === 4 ? 'four' : n === 3 ? 'three' : n === 2 ? 'two' : n === 1 ? 'one' : o.own ? 'add' : ''; }
+    const SIZE = { top: 8, foot: 36, pad: 8, gap: 6, maxW: 460 };
+    /* bento(kit, recipes, box, o) -> { slots, shape, rows: [{k, h, n}], w, h, total, fits, scroll, tight, template }
+       recipes: a number or a list. box: { w, h, top, bottom, side } = the screen the page has (width, height), what is taken
+       above and below the page (safe areas; top defaults to 8) and the margin left and right of the tray (8; 6 under 360 px). o: { l, own (my own view: 0 recipes draws "Add your first recipe"), addLinks (my own view
+       and the page is still empty: "Add your links"), loading, err, foot (a footer line is drawn), natural (no height
+       to fill, every row at its ideal size: the guide's preview), only: 'head' | 'links' (my Feed tab: the header alone above
+       the Feed's own tabs, the link rows alone in its Links tab; both natural), noRecipes }. */
+    function bento(raw, recipes, box, o) {
+        o = o || {}; box = box || {};
+        const only = o.only === 'head' || o.only === 'links' ? o.only : '';
+        if (only === 'links') o = Object.assign({}, o, { noRecipes: true });
+        const S = slots(raw, o), n = typeof recipes === 'number' ? Math.max(0, recipes | 0) : (recipes || []).length, shape = recipeShape(n, o);
+        const bw = Math.max(240, +box.w || 390), side = box.side != null ? Math.max(0, +box.side || 0) : only ? 0 : bw < 360 ? 6 : 8, w = Math.min(bw - 2 * side, SIZE.maxW), W = w - 2 * SIZE.pad;
+        const u = Math.max(.85, Math.min(1.2, W / 374)), R = Math.round, rows = [];
+        if (only !== 'links') rows.push({ k: 'head', min: 124, ideal: 146, max: 146 });
+        if (only === 'head') { /* the header alone */ }
+        else if (shape === 'add') rows.push({ k: 'rec', min: 56, ideal: 56, max: 56 });
+        else if (shape === 'err') rows.push({ k: 'rec', min: 84, ideal: 96, max: 104 });
+        else if (shape === 'one' || shape === 'two') rows.push({ k: 'rec', min: 96, ideal: R(132 * u), max: R(160 * u) });
+        else if (shape) rows.push({ k: 'rec', min: 142, ideal: 2 * R(100 * u) + 6, max: 2 * R(116 * u) + 6 });
+        if (only !== 'head') {
+        if (o.addLinks && S.empty) rows.push({ k: 'add', min: 64, ideal: 64, max: 64 });
+        if (S.high) rows.push({ k: 'high', min: 72, ideal: R(112 * u), max: R(128 * u) });
+        if (S.mid.length) rows.push(S.mid.length === 1 ? { k: 'mid', min: 60, ideal: 64, max: 68, n: 1 } : { k: 'mid', min: 84, ideal: R(92 * u), max: R(98 * u), n: S.mid.length });
+        if (S.soc.length) rows.push(S.soc.length === 1 ? { k: 'soc', min: 72, ideal: 88, max: 100, n: 1 } : { k: 'soc', min: 92, ideal: R(150 * u), max: R(176 * u), n: S.soc.length });
+        if (S.small.length) rows.push({ k: 'small', min: 44, ideal: 48, max: 52, n: S.small.length });
+        /* nothing at all under the header (no recipe, no link) on somebody else's page: one quiet compartment says so in words */
+        if (!only && rows.length === 1 && !o.loading && !o.quiet) rows.push({ k: 'none', min: 84, ideal: 96, max: 104 });
+        }
+        for (const x of rows) { x.ideal = Math.max(x.min, x.ideal); x.max = Math.max(x.ideal, x.max); }   /* a narrow tray scales the ideal down, never under the minimum */
+        const top = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0);
+        const fixed = top + foot + 2 * SIZE.pad + SIZE.gap * Math.max(0, rows.length - 1);
+        const sum = f => rows.reduce((a, x) => a + f(x), 0), body = rows.slice(1);
+        const A = only || o.natural || !(+box.h > 0) ? Infinity : box.h - fixed;
+        let scroll = false, tight = false;
+        const between = (head, tf) => { rows[0].h = head; for (const x of body) x.h = Math.floor(x.min + tf * (x.ideal - x.min)); };
+        if (A === Infinity) for (const x of rows) x.h = x.ideal;
+        else if (A >= sum(x => x.ideal)) { const extra = A - sum(x => x.ideal), room = sum(x => x.max - x.ideal); rows[0].h = 146; for (const x of body) x.h = Math.floor(x.ideal + (room ? Math.min(1, extra / room) * (x.max - x.ideal) : 0)); }
+        else {
+            const lo = body.reduce((a, x) => a + x.min, 0), span = body.reduce((a, x) => a + x.ideal - x.min, 0);
+            if (A >= 146 + lo) between(146, span ? (A - 146 - lo) / span : 0);
+            else if (A >= 124 + lo) { tight = true; between(124, span ? (A - 124 - lo) / span : 0); }
+            else { tight = true; scroll = true; between(124, .35); }
+        }
+        const h = sum(x => x.h) + 2 * SIZE.pad + SIZE.gap * Math.max(0, rows.length - 1), total = top + h + foot;
+        return { slots: S, shape: only === 'head' ? '' : shape, only, n, rows: rows.map(x => ({ k: x.k, h: x.h, n: x.n || 0 })), w, inner: W, side, h, total, foot, fits: !scroll, scroll, tight,
+            template: rows.map(x => (scroll ? 'minmax(' + x.h + 'px,auto)' : x.h + 'px')).join(' ') };
     }
-    /* the quiet footer at the very bottom of the page */
+    /* the See-all window's rhythm for n pictures, one word per picture: big-l (2 x 2, left), big-r (2 x 2, right), sm, half, wide.
+       Every 12: [big-l sm sm] [sm sm sm] [sm big-r sm] [sm sm sm]; a rest of 2 is two halves, a rest of 1 one wide picture. */
+    function mosaic(n) {
+        const out = [], P = [['big-l', 'sm', 'sm'], ['sm', 'sm', 'sm'], ['sm', 'big-r', 'sm'], ['sm', 'sm', 'sm']];
+        n = Math.max(0, n | 0);
+        for (let i = 0, b = 0; i < n; b++) { const left = n - i; if (left >= 3) { out.push.apply(out, P[b % 4]); i += 3; } else if (left === 2) { out.push('half', 'half'); i += 2; } else { out.push('wide'); i += 1; } }
+        return out;
+    }
+
+    /* ---- drawing. Every value goes through esc(); every link was checked by clean() first. ---- */
+    const kc = icon => ' pb-k-' + (IC[icon] ? icon : 'link');
+    const adHTML = l => '<em class="pb-ad">' + esc(t('ad', l)) + '</em>';
+    const lineHTML = (x, l) => (x.ad || x.s ? '<small>' + (x.ad ? adHTML(l) : '') + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + '</small>' : '');
+    const PLAY = '<i class="pb-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4a1 1 0 0 0 0-1.6l-9.4-6.4c-.7-.5-1.6 0-1.6.8z"/></svg></i>';
+    /* a picture is drawn only from an https address (a link's picture passed clean(): the person's own recipe photo in our storage;
+       a recipe's passed profile-page.js mealOf); anything else draws nothing */
+    const imgHTML = (src, cls) => (typeof src === 'string' && /^https:\/\/[a-z0-9.-]+\//i.test(src) ? '<img class="' + cls + '" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
+    const thHTML = (x, cls) => '<i class="pb-th' + (cls || '') + (x.m ? ' has-pic' : '') + '" aria-hidden="true">' + (x.m ? imgHTML(x.m, 'pb-pic') : IC[x.icon] || IC.link) + '</i>';
+    /* what a screen reader says for a tile: its name, its second line, "Advertising" where it is tagged, and what a tap does */
+    function tileLabel(x, l) {
+        if (x.kind === 'more') return t('moreA', l, { n: x.n });
+        if (x.kind === 'codes') return t('codesA', l, { n: x.n });
+        const a = [x.t]; if (x.s && x.s !== x.t) a.push(x.s); if (x.ad) a.push(t('adA', l)); if (x.play) a.push(t('video', l));
+        return a.join('. ') + (x.kind === 'mail' ? '' : ' (' + t('newTab', l) + ')');
+    }
+    /* one tile for an ordinary link, the Codes tile or "+N more". size: 'high' | 'mid' | 'small' | 'boxt' */
+    function tileHTML(x, size, l, extra) {
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (x.m ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
+        const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-haspopup="dialog"' + lab + '>' :
+            '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = x.kind === 'more' || x.kind === 'codes' ? '</button>' : '</a>';
+        if (x.kind === 'more' && size === 'small') return open + '<span class="pb-tx"><b>' + esc(x.t) + '</b></span>' + shut;
+        if (size === 'high') return open + (x.m ? imgHTML(x.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + (IC[x.icon] || IC.link) + '</i>') + (x.play ? PLAY : '') +
+            '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
+        if (size === 'small') return open + thHTML(x, ' pb-ths') + '<span class="pb-tx"><b' + (/\s/.test(x.t) ? '' : ' class="pb-1w"') + '>' + esc(x.t) + '</b>' + (x.ad ? adHTML(l) : '') + '</span>' + shut;
+        return open + thHTML(x) + (x.play ? PLAY : '') + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
+    }
+    /* a tall network tile: one channel opens it, two or more open the box. One channel shows its @name, or the words the
+       person gave that link ("My recipes on Insta"): they say something the name cannot */
+    function socHTML(g, l, name, extra) {
+        const one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (g.m ? ' has-pic' : '') + (one ? '' : ' pb-stack') + (extra || '');
+        const inner = (g.m ? imgHTML(g.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>') + '<i class="pb-ci" aria-hidden="true">' + IC[g.icon] + '</i>' +
+            '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
+        return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
+            '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-haspopup="dialog" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
+    }
+    /* the recipe block. list: [{src, title, a (spoken label)}], n: how many there are in all */
+    function recipesHTML(B, list, o) {
+        const l = o.l, sh = B.shape; if (!sh) return '';
+        if (sh === 'add') return '<button type="button" class="pb-t pb-addrec" data-pp="camera">' + IC.plus + '<span>' + esc(t('addRecipe', l)) + '</span></button>';
+        if (o.err && !list.length) return '<div class="pb-c pb-recerr"><p>' + esc(t('recErr', l)) + '</p><button type="button" class="pb-pill" data-pp="reload">' + esc(t('retry', l)) + '</button></div>';
+        const lbl = '<span class="pb-lbl">' + esc(t('recipes', l)) + '</span>';
+        if (o.loading && !list.length) return '<div class="pb-rec pb-five" aria-busy="true" aria-label="' + esc(t('recipes', l)) + '">' + '<span class="pb-t pb-m pb-sk"></span>'.repeat(5) + '</div>';
+        const cut = sh === 'five' ? 5 : sh === 'four' ? 4 : sh === 'three' ? 3 : sh === 'two' ? 2 : 1;
+        return '<div class="pb-rec pb-' + sh + '" role="group" aria-label="' + esc(t('recipes', l)) + '">' + list.slice(0, cut).map((m, i) => {
+            const all = sh === 'five' && i === 4;
+            return '<button type="button" class="pb-t pb-m' + (i ? '' : ' pb-m0') + (all ? ' pb-seeall' : '') + '" ' + (all ? 'data-pb="all" aria-haspopup="dialog" aria-label="' + esc(t('seeAllA', l, { n: o.count || B.n })) + '"' : 'data-pp="meal" data-i="' + i + '" aria-label="' + esc(m.a || m.title) + '"') + '>' +
+                imgHTML(m.src, 'pb-bg') + (i ? '' : lbl) + (all ? '<span class="pb-alltx">' + esc(t('seeAll', l)) + '</span>' : '') + '</button>';
+        }).join('') + '</div>';
+    }
+    /* the header compartment. m: { name, link (shown as text), avatar (markup of the round picture), corners (markup of the small
+       controls), about: true when a tap opens About, loading } */
+    function headHTML(m, bio, o) {
+        const l = o.l, name = m.name || '';
+        const inner = '<span class="pb-av">' + (m.avatar || '') + '</span><span class="pb-n"><b>' + esc(name) + '</b>' + (m.about ? '<i aria-hidden="true">' + IC.chev + '</i>' : '') + '</span>' +
+            (m.link ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
+        return '<div class="pb-c pb-head' + (m.corners && m.cornersLow ? ' pb-low' : '') + '">' + (m.about ? '<button type="button" class="pb-me" data-pb="open" data-k="about" aria-haspopup="dialog" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="pb-me">' + inner + '</div>') +
+            '<h1 class="pb-sr">' + esc(name) + '</h1>' + (m.corners || '') + '</div>';
+    }
+    /* the whole first screen: the tray and the footer line. B = bento(...). m: the person (see headHTML) + recipes: [{src, title, a}].
+       o: { l, own, loading, err, count, foot: { made: href of the app for a visitor } } */
+    function bentoHTML(B, m, o) {
+        o = o || {}; m = m || {}; const l = o.l, S = B.slots, has = k => B.rows.some(r => r.k === k), last = B.rows.length ? B.rows[B.rows.length - 1].k : '';
+        if (!B.rows.length) return '';
+        const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (last === k ? ' pb-last' : '') + '">' + html + '</div>';
+        let h = has('head') ? headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (last === 'head' ? ' pb-last' : '')) : '';
+        if (has('rec')) h += recipesHTML(B, m.recipes || [], o).replace(/^<(div|button type="button") class="/, (s) => s + (last === 'rec' ? 'pb-last ' : ''));
+        if (has('none')) h += '<div class="pb-c pb-quiet pb-none pb-last"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(t('allEmptyO', l, { n: m.name || '' })) + '</p></div>';
+        if (has('add')) h += '<button type="button" class="pb-t pb-addlinks' + (last === 'add' ? ' pb-last' : '') + '" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>';
+        if (has('high')) h += tileHTML(S.high, 'high', l, last === 'high' ? ' pb-last' : '');
+        if (has('mid')) h += row('mid', S.mid.length, S.mid.map(x => tileHTML(x, 'mid', l)).join(''));
+        if (has('soc')) h += row('soc', S.soc.length, S.soc.map(g => socHTML(g, l, m.name)).join(''));
+        if (has('small')) h += row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
+        return '<div class="pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + '" style="padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px"><div class="pb-tray" style="grid-template-rows:' + B.template + '">' + h + '</div>' + (o.footHTML || '') + '</div>';
+    }
+    /* an opened box: a compartment over the dimmed page. key: 'net:instagram' | 'more' | 'codes'. '' when there is nothing to open */
+    function boxWrap(title, icon, body, o, cls) {
+        return '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box' + (cls || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-back-layer tabindex="-1">' +
+            '<div class="pb-bh">' + (icon ? '<i aria-hidden="true">' + icon + '</i>' : '') + '<b>' + esc(title) + '</b><button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="' + esc(t('close', o.l)) + '">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' + body + '</div>';
+    }
+    function boxHTML(B, key, o) {
+        o = o || {}; const l = o.l, S = B.slots;
+        if (key === 'more' && S.more.length) return boxWrap(t('moreT', l), IC.link, '<div class="pb-bg3 pb-n' + Math.min(3, S.more.length) + '">' + S.more.map(x => tileHTML(x, 'boxt', l)).join('') + '</div>', o);
+        if (key === 'codes' && S.codes.length) return boxWrap(t('codesT', l), IC.tag, '<div class="pb-codes">' + S.codes.map((c, i) =>
+            '<div class="pb-codew"><button type="button" class="pb-code" data-pk="code" data-i="' + i + '" data-code="' + esc(c.code) + '" aria-label="' + esc(t('codeA', l, { b: c.brand, c: c.code })) + '">' +
+            '<span class="pb-cb">' + esc(c.brand) + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span><b>' + esc(c.code) + '</b><i aria-hidden="true">' + IC.copy + '</i></button>' +
+            (c.u ? '<a class="pb-codeu" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('shopA', l, { b: c.brand })) + ' (' + esc(t('newTab', l)) + ')">' + IC.out + '</a>' : '') + '</div>').join('') + '</div>', o, ' pb-k-tag');
+        const m = /^net:([a-z]+)$/.exec(key || ''), g = m ? S.soc.find(x => x.net === m[1]) : null;
+        if (g && g.n > 1) return boxWrap(g.name, IC[g.icon], '<div class="pb-bg3 pb-n' + (g.n === 4 ? 2 : Math.min(3, g.n)) + '">' + g.list.map(c =>
+            '<a class="pb-t pb-soc pb-chan' + kc(g.icon) + (c.m ? ' has-pic' : '') + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc([c.h || g.name, c.s].filter(Boolean).join('. ') + ' (' + t('newTab', l) + ')') + '">' +
+            (c.m ? imgHTML(c.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>') + '<span class="pb-tx"><b>' + esc((c.h || g.name).replace(/^@/, '')) + '</b>' + (c.s ? '<small><span>' + esc(c.s) + '</span></small>' : '') + '</span></a>').join('') + '</div>', o, kc(g.icon));
+        return '';
+    }
+    /* every recipe as a mosaic (the See-all window, and the Recipes tab of my Feed). m: { name, own, recipes: [{src, title, a,
+       chip (markup of the score pill)}], more (there are older ones: a sentinel loads them) }. o: { l, loading } */
+    function gridHTML(m, o) {
+        o = o || {}; m = m || {}; const l = o.l, list = m.recipes || [], shape = mosaic(list.length);
+        if (o.loading && !list.length) return '<div class="pb-allgrid" aria-busy="true">' + mosaic(6).map(k => '<span class="pb-t pb-a pb-a-' + k + ' pb-sk"></span>').join('') + '</div>';
+        if (!list.length) return '<div class="pb-allempty"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(m.own ? t('allEmptyMe', l) : t('allEmptyO', l, { n: m.name || '' })) + '</p>' +
+            (m.own ? '<button type="button" class="pb-pill pb-pill-on" data-pp="camera">' + esc(t('openCam', l)) + '</button>' : '') + '</div>';
+        return '<div class="pb-allgrid">' + list.map((r, i) => '<button type="button" class="pb-t pb-a pb-a-' + shape[i] + '" data-pp="meal" data-i="' + i + '" aria-label="' + esc(r.a || r.title) + '">' +
+            imgHTML(r.src, 'pb-bg') + (r.chip ? '<span class="pb-chip">' + r.chip + '</span>' : '') + '<span class="pb-atx">' + esc(r.title) + '</span></button>').join('') + '</div>' + (m.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
+    }
+    /* "See all": a bar that stays (small round photo, "Lena's recipes", the count) and the mosaic. m as gridHTML + { avatar, count,
+       plus (the count is "60+") }. o: { l, back: true draws the window's own Back (the visitor page; in the app the page has the round Back) } */
+    function allHTML(m, o) {
+        o = o || {}; m = m || {}; const l = o.l, n = m.count != null ? m.count : (m.recipes || []).length;
+        const title = m.own ? t('allMine', l) : t('allT', l, { n: m.name || '' });
+        return '<div class="pb-all' + (o.back ? ' pb-all-v' : '') + '" data-noi18n data-sfx="none"><header class="pb-allbar">' + (o.back ? '<button type="button" class="pb-sq pb-allback" data-pb="all-back" aria-label="' + esc(t('back', l)) + '">' + IC.back + '</button>' : '') +
+            '<span class="pb-av pb-avs" aria-hidden="true">' + (m.avatar || '') + '</span><span class="pb-alltt"><h2>' + esc(title) + '</h2><small>' + esc(n === 1 ? t('oneRecipe', l) : t('nRecipes', l, { n: n + (m.plus ? '+' : '') })) + '</small></span></header>' + gridHTML(m, o) + '</div>';
+    }
+    /* the quiet line under the tray: Impressum · Privacy · Made with LOWiSPIKE (the last one for a visitor: the way into the app).
+       o: { l, made: the app's address (visitor page only) } */
     function footHTML(raw, o) {
         o = o || {}; const k = clean(raw).kit, l = o.l, g = k.legal, parts = [];
         if (hasLegal(k)) parts.push(g.mode === 'link' ? '<a href="' + esc(g.url) + '"' + EXT + '>' + esc(t('imprint', l)) + '</a>' : '<button type="button" data-pk="legal">' + esc(t('imprint', l)) + '</button>');
         if (g && g.privacy_url) parts.push('<a href="' + esc(g.privacy_url) + '"' + EXT + '>' + esc(t('privacy', l)) + '</a>');
-        return parts.length ? '<nav class="pk-foot" aria-label="' + esc(t('footA', l)) + '">' + parts.join('<i aria-hidden="true">·</i>') + '</nav>' : '';
+        if (o.made) parts.push('<a class="pb-made" href="' + esc(o.made) + '" data-pp="get" aria-label="' + esc(t('madeA', l)) + '">' + esc(t('madeWith', l)) + '</a>');
+        return parts.length ? '<nav class="pb-foot" aria-label="' + esc(t('footA', l)) + '">' + parts.join('<i aria-hidden="true">·</i>') + '</nav>' : '';
     }
     /* the Impressum page from the form: every field that was given, nothing for an empty one. o: {l, name (the page's name), back: false to leave the Back link out} */
     function legalHTML(raw, o) {
@@ -398,7 +597,8 @@
     }
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
-        clean, empty, hasLegal, advice, t, li, esc, pinned, hasLinks, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, symbolsHTML, introHTML, linkHTML, topHTML, linksHTML, tabsHTML, footHTML, legalHTML };
+        clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
+        CAP, SIZE, isVideo, handleOf, slots, recipeShape, bento, mosaic, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

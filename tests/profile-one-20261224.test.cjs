@@ -156,64 +156,82 @@ test('what each screen stores is unchanged: the same keys, the same rules, the s
     assert.ok(!/localStorage|fetch\(|rpc\(/.test(src), 'the screens store through the app\'s own save, nothing else');
 });
 
+/* changed 24 Dec 2026, night (the page is one bento box; DECISIONS.md "the page is one bento box"; Emmanuel: "if someone opens a link
+   tree, everything is in the first page, in the first click"): the Links tab, the symbol row and "Show all N links" are gone. The
+   rule this test holds did not change: every link is on the page exactly ONCE, in the member's order. It is a tile in the tray now
+   (the first one big), a network account is a channel tile, and past seven tiles the rest waits in the "+N more" box. */
 test('a link is never shown twice: nothing above the food, every link button under Links; 0, 1, 2, 3, 4 and 8 links', () => {
-    const o = { l: 'en', name: 'Lena' };
+    const o = { l: 'en', name: 'Lena' }, box = { w: 390, h: 844 }, M = { name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '', recipes: [] };
+    const draw = k => { const B = K.bento(k, 0, box, o); return { B, page: K.bentoHTML(B, M, o), all: K.bentoHTML(B, M, o) + (B.slots.more.length ? K.boxHTML(B, 'more', o) : '') }; };
     for (const n of [0, 1, 2, 3, 4, 8]) {
         const k = { links: Array.from({ length: n }, (_, i) => ({ t: 'Link ' + (i + 1), u: 'https://lena-kocht.example/l' + i })) };
-        assert.equal(K.topHTML(k, o), '', n + ' links: nothing pinned above the food');
-        assert.equal(K.hasLinks(k), n > 0, n + ' links: the Links tab is there only when there is a link');
-        const cut = K.linksHTML(k, o), all = K.linksHTML(k, Object.assign({ open: true }, o));
-        assert.equal(count(cut, /class="pk-link"/g), Math.min(n, 5), n + ' links: five at most before "Show all"');
-        assert.equal(count(all, /class="pk-link"/g), n); assert.equal(cut.includes('Show all ' + n + ' links'), n > 5);
-        for (let i = 0; i < n; i++) assert.equal(count(all, new RegExp('>Link ' + (i + 1) + '<', 'g')), 1, 'Link ' + (i + 1) + ' is drawn once');
-        if (n) assert.ok(all.indexOf('>Link 1<') < all.indexOf('>Link ' + n + '<') || n === 1, 'in the member\'s order');
-        assert.equal(K.symbolsHTML(k, o), '', 'no symbol for a link that is no network account');
+        const d = draw(k), S = d.B.slots;
+        assert.equal(!!S.high, n > 0, n + ' links: the first one is the big tile');
+        assert.equal(S.more.length, n > K.CAP ? n - (K.CAP - 1) : 0, n + ' links: seven tiles at most, the rest behind "+N more"');
+        assert.equal(count(d.page, /class="pb-t pb-(high|mid|small)[^"]*" href="/g), Math.min(n, n > K.CAP ? K.CAP - 1 : K.CAP));
+        assert.equal(count(d.all, /class="pb-t pb-(high|mid|small|boxt)[^"]*" href="/g), n); assert.equal(d.page.includes('+2 more'), n === 8);
+        for (let i = 0; i < n; i++) assert.equal(count(d.all, new RegExp('>Link ' + (i + 1) + '<', 'g')), 1, 'Link ' + (i + 1) + ' is drawn once');
+        if (n) assert.ok(d.all.indexOf('>Link 1<') < d.all.indexOf('>Link ' + n + '<') || n === 1, 'in the member\'s order');
+        assert.equal(S.soc.length, 0, 'no channel tile for a link that is no network account');
     }
-    /* his own case: ONE link, a plain "Instagram". It is a symbol under the name, and there is no Links tab and no button */
-    const one = { links: [{ t: 'Instagram', u: 'https://www.instagram.com/lena.cooks' }] };
-    assert.equal(K.hasLinks(one), false); assert.equal(K.linksHTML(one, o), ''); assert.equal(K.topHTML(one, o), '');
-    assert.equal(count(K.symbolsHTML(one, o), /class="pk-soc pk-sym"/g), 1); assert.ok(K.symbolsHTML(one, o).includes('href="https://www.instagram.com/lena.cooks"'));
-    /* a network link she gave her own words to stays a button (it says something a symbol cannot) */
-    const own = { links: [{ t: 'My recipes on Insta', u: 'https://www.instagram.com/lena.cooks' }] };
-    assert.equal(K.hasLinks(own), true); assert.equal(K.symbolsHTML(own, o), ''); assert.equal(count(K.linksHTML(own, o), /class="pk-link"/g), 1);
-    /* the symbol slot is taken by another account: the plain link stays a button, nothing is dropped */
-    const two = { social: { instagram: 'https://www.instagram.com/lena.cooks' }, links: [{ t: 'Instagram', u: 'https://www.instagram.com/lena.privat' }] };
-    assert.equal(count(K.symbolsHTML(two, o), /pk-sym/g), 1); assert.equal(count(K.linksHTML(two, o), /class="pk-link"/g), 1);
-    /* the same account twice (symbol and plain button): once, as the symbol */
-    const same = { social: { instagram: 'https://www.instagram.com/lena.cooks' }, links: [{ t: 'Instagram', u: 'https://instagram.com/lena.cooks/' }] };
-    assert.equal(count(K.symbolsHTML(same, o), /pk-sym/g), 1); assert.equal(K.hasLinks(same), false);
+    /* his own case: ONE link, a plain "Instagram". It is one channel tile, and there is no other tile */
+    const one = { links: [{ t: 'Instagram', u: 'https://www.instagram.com/lena.cooks' }] }, d1 = draw(one);
+    assert.equal(d1.B.slots.high, null); assert.equal(count(d1.page, /class="pb-t /g), 1);
+    assert.equal(count(d1.page, /class="pb-t pb-soc pb-k-instagram"/g), 1); assert.ok(d1.page.includes('href="https://www.instagram.com/lena.cooks"'));
+    /* a network link she gave her own words to keeps them: they are the tile's line (they say something a symbol cannot) */
+    const own = { links: [{ t: 'My recipes on Insta', u: 'https://www.instagram.com/lena.cooks' }] }, d2 = draw(own);
+    assert.equal(count(d2.page, /class="pb-t /g), 1); assert.ok(d2.page.includes('<span>My recipes on Insta</span>') && d2.page.includes('@lena.cooks. My recipes on Insta (opens in a new tab)"'));
+    /* a second account on the same network: one tile for the network, and it opens a box with both (the old page kept one as a button) */
+    const two = { social: { instagram: 'https://www.instagram.com/lena.cooks' }, links: [{ t: 'Instagram', u: 'https://www.instagram.com/lena.privat' }] }, d3 = draw(two);
+    assert.equal(count(d3.page, /class="pb-t /g), 1); assert.ok(d3.page.includes('data-pb="open" data-k="net:instagram"') && d3.page.includes('2 channels'));
+    const inbox = K.boxHTML(d3.B, 'net:instagram', o); assert.equal(count(inbox, /class="pb-t pb-soc pb-chan/g), 2); assert.ok(inbox.includes('lena.cooks') && inbox.includes('lena.privat'), 'nothing is dropped');
+    /* the same account twice (symbol and plain button): once */
+    const same = { social: { instagram: 'https://www.instagram.com/lena.cooks' }, links: [{ t: 'Instagram', u: 'https://instagram.com/lena.cooks/' }] }, d4 = draw(same);
+    assert.equal(d4.B.slots.soc[0].n, 1); assert.equal(count(d4.page, /class="pb-t /g), 1); assert.ok(!d4.page.includes('data-pb="open" data-k="net:instagram"'));
     /* what is saved is tidied the same way, so the list and the page agree */
     assert.deepEqual(C.tidy(one).links || [], []); assert.equal(C.tidy(one).social.instagram, 'https://www.instagram.com/lena.cooks');
     /* the words say where a link lands now */
-    assert.deepEqual(C.TX.linksS, ['They show under “Links” on your page, in this order.', 'Sie stehen auf deiner Seite unter „Links“, in dieser Reihenfolge.', 'Salen en «Enlaces» en tu página, en este orden.']);
-    for (const k of Object.keys(C.TX)) for (const s of C.TX[k]) assert.ok(!/top of your page|ganz oben auf deiner Seite|arriba en tu página|round symbol|rundes Symbol|Runde Symbole|redondo/i.test(s), k + ': ' + s);
-    assert.ok(!/is-feat/.test(read('page-kit-core.js').replace(/\/\*[\s\S]*?\*\//g, '')) || !/class="pk-link is-feat"/.test(K.linksHTML({ links: [{ t: 'A', u: 'https://lena-kocht.example/', f: true }] }, o)), 'no link is drawn as the pinned one');
+    assert.deepEqual(C.TX.linksS, ['The first one is shown big on your page. The others follow in this order.', 'Der erste steht groß auf deiner Seite. Die anderen folgen in dieser Reihenfolge.', 'El primero sale en grande en tu página. Los demás siguen en este orden.']);
+    for (const k of Object.keys(C.TX)) for (const s of C.TX[k]) assert.ok(!/top of your page|ganz oben auf deiner Seite|arriba en tu página|round symbol|rundes Symbol|Runde Symbole|redondo|Links tab|under “Links”|unter „Links“|en «Enlaces»/i.test(s), k + ': ' + s);
+    assert.ok(!/is-feat/.test(read('page-kit-core.js').replace(/\/\*[\s\S]*?\*\//g, '')) && !/is-feat/.test(draw({ links: [{ t: 'A', u: 'https://lena-kocht.example/', f: true }] }).page), 'no link is drawn as the pinned one');
 });
 
+/* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "I like this Japanese bento box style ... Even the profile picture,
+   everywhere, even the bio" and "I liked how we had it before where the profile picture was in the middle"): the stacked header
+   (.pp-hero), the symbol row, the numbers row and the two big buttons are gone. The header compartment reads picture, name, link,
+   sentence; the chips, the two food numbers and the weight are in the About box one tap away; the controls are small rounded
+   squares in the header's corners. What this test holds did not change: that order, no circles for controls, no follower number,
+   exactly two controls on my own page. */
 test('the profile view reads top to bottom: picture, name, link, symbols, sentence, chips, numbers, two buttons', () => {
-    assert.match(pp, /return '<div class="pp-hero">' \+ avatarHTML\(st\) \+ '<h1 class="pp-name">' \+ esc\(p\.n\) \+ '<\/h1>' \+\n[^\n]*class="pp-link"[^\n]*\n\s*symbolsHTML\(st\) \+ introHTML\(st\) \+ factsHTML\(st\) \+ '<\/div>';/);
-    assert.match(pp, /function symbolsHTML\(st\) \{ const k = KC\(\); if \(!k \|\| !st\.kit \|\| !k\.symbolsHTML\) return ''; return k\.symbolsHTML\(st\.kit, \{ l: lang\(\), name: st\.p\.n \}\); \}/);
-    /* the symbols are rounded squares, the shape of every other tile here, never circles; 48 px; they wrap */
-    assert.match(css, /\.pk-soc \{ display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;/);
-    assert.ok(!/\.pk-soc[^{]*\{[^}]*border-radius: 50%/.test(css), 'not a circle');
-    assert.match(css, /\.pk-social \{[^}]*flex-wrap: wrap;/);
-    assert.ok(K.symbolsHTML({ social: { tiktok: 'https://www.tiktok.com/@lena.cooks' } }, { l: 'de', name: 'Lena' }).includes('class="pk-soc pk-sym"'));
-    /* the Links tab only for a page that has a link button, a code or Contact; else just the meals */
-    assert.match(pp, /function hasTabs\(st\) \{ const k = KC\(\); return !!\(k && st\.kit && !st\.feed && k\.hasLinks\(st\.kit\)\); \}/);
-    assert.match(pp, /function underHTML\(st\) \{ if \(!hasTabs\(st\)\) return gridHTML\(st\);/);
-    /* the numbers: meals, the percent, my weights. No follower count, on any page of this module or on a profile card */
-    const a = pp.indexOf('    function statsHTML(st) {'), stats = pp.slice(a, pp.indexOf('    function buttonsHTML(st) {', a));
-    assert.ok(!/follow/i.test(stats)); assert.ok(!/followers: \[/.test(pp));
-    assert.match(stats, /cell\([^\n]*tr\('meals'\)\) \+ pctCell \+ wt \+ '<\/div>';/);
+    const core = read('page-kit-core.js'), h0 = core.indexOf('    function headHTML('), head = core.slice(h0, core.indexOf('    function bentoHTML(', h0));
+    assert.ok(h0 > 0); const at = x => { const i = head.indexOf(x); assert.ok(i > 0, x); return i; };
+    assert.ok(at('class="pb-av"') < at('class="pb-n"') && at('class="pb-n"') < at('class="pb-l"') && at('class="pb-l"') < at('class="pb-bio"'), 'picture, name, link, sentence');
+    const shown = K.headHTML({ name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '<b>L</b>' }, 'Low-carb dinners.', { l: 'en' });
+    assert.ok(shown.indexOf('<b>Lena</b>') < shown.indexOf('lowispike.com/@lena') && shown.indexOf('lowispike.com/@lena') < shown.indexOf('Low-carb dinners.'));
+    assert.match(shown, /<button type="button" class="pb-me" data-pb="open" data-k="about" aria-haspopup="dialog" aria-label="About Lena: opens the details">/);
+    assert.ok(!/pp-hero|pp-name|pp-stats|pp-btns|symbolsHTML|introHTML|hasTabs|underHTML|buttonsHTML/.test(pp.replace(/\/\*[\s\S]*?\*\//g, '')), 'nothing of the stacked page is left in profile-page.js');
+    /* the controls are rounded squares, the shape of every other tile here, never circles; the profile photo is the only circle */
+    assert.match(pcss, /\.pb-sq \{[^}]*width: 44px; height: 44px;[^}]*border-radius: 14px;/);
+    const round = [...pcss.matchAll(/(^|\n)([^{}\n]+) \{[^}]*border-radius: 50%/g)].map(m => m[2].trim());
+    assert.deepEqual(round.filter(s => /pb-/.test(s)), ['.pb-av'], 'in the bento only the photo is round');
+    assert.ok(K.bentoHTML(K.bento({ social: { tiktok: 'https://www.tiktok.com/@lena.cooks' } }, 0, { w: 390, h: 844 }, { l: 'de' }), { name: 'Lena' }, { l: 'de', name: 'Lena' }).includes('class="pb-t pb-soc pb-k-tiktok"'));
+    /* no tabs: the recipes and the links are on one screen */
+    assert.ok(!/role="tablist"|data-k="links" aria-selected/.test(core) && !/tabsHTML/.test(core + pp));
+    /* the chips, the numbers and the weight: in the About box, in that order. No follower count, on any page of this module or on a profile card */
+    assert.match(pp, /factsHTML\(st\) \+ statsHTML\(st\) \+ weightHTML\(st\) \+/);
+    const a = pp.indexOf('    function statsHTML(st) {'), stats = pp.slice(a, pp.indexOf('    function cornersHTML(st) {', a));
+    assert.ok(a > 0 && !/follow/i.test(stats.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.ok(!/followers: \[/.test(pp));
+    assert.match(stats, /k\.t\('oneRecipe', l\) : k\.t\('nRecipes', l, \{ n: many \? '60\+' : n \}\)/); assert.match(stats, /tr\('pctLine', \{ x: pc \}\)/);
     const fm = read('follow-meals.js'), f0 = fm.indexOf('    function profHTML(uid, n) {'), prof = fm.slice(f0, fm.indexOf('\n    }', f0));
     assert.ok(f0 > 0 && !/followersLine|fm-count/.test(prof), 'a profile card carries no follower count; following itself stays');
     assert.match(prof, /data-fm="toggle"/);
-    /* my own page: exactly two buttons, one filled */
-    const b0 = pp.indexOf('        if (p.mine) {\n            /* my own page: exactly TWO buttons'), mine = pp.slice(b0, pp.indexOf('const F = W.LowiFollow', b0));
-    assert.ok(b0 > 0); assert.equal(count(mine, /<button /g), 2); assert.equal(count(mine, /ld-btn--primary/g), 1); assert.match(mine, /ld-btn--primary pp-grow" data-pp="share-me"/);
+    /* my own page: exactly two controls, Edit and Share */
+    const b0 = pp.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), mine = pp.slice(b0, pp.indexOf('const F = W.LowiFollow', b0));
+    assert.ok(b0 > 0); assert.equal(count(mine, /<button /g), 2); assert.match(mine, /data-pp="edit" aria-label="' \+ esc\(tr\('editProfile'\)\)/); assert.match(mine, /data-pp="share-me" aria-label="' \+ esc\(tr\('shareProfile'\)\)/);
     assert.ok(!/data-pp="more"/.test(mine));
-    /* a visitor and another member keep their buttons */
-    assert.match(pp, /data-pp="v-follow">/); assert.match(pp, /return '<div class="pp-btns">' \+ follow \+ msg \+ more \+ '<\/div>' \+ fb;/);
+    /* a visitor and another member keep their actions: Follow (a labelled pill), Message, More; a visitor's Follow is in the About box */
+    assert.match(pp, /data-pp="v-follow">/); assert.match(pp, /return follow \+ msg \+ more;/);
+    assert.match(pp, /if \(st\.visitor \|\| st\.gone \|\| st\.blocked\) return '';/, 'the public page has no corner controls');
 });
 
 test('weight: Start and Now on my own page; another member only through their switch; never to a visitor; no goal, no BMI, no judgement', () => {
@@ -221,7 +239,8 @@ test('weight: Start and Now on my own page; another member only through their sw
     const mine = pp.slice(a, b), draw = pp.slice(b, c);
     assert.ok(a > 0 && b > a && c > b);
     assert.match(draw, /function weightHTML\(st\) \{\n        if \(st\.visitor\) return '';/);
-    assert.match(draw, /if \(!p\.mine\) \{ const w = parseFloat\(String\(p\.w == null \? '' : p\.w\)[^\n]*tr\('wNow'\)\) : ''; \}/, 'another member: one number, only when it was sent');
+    /* changed 24 Dec 2026, night (the page is one bento box): the one number sits in its own row of the About box (… + '</div>') */
+    assert.match(draw, /if \(!p\.mine\) \{ const w = parseFloat\(String\(p\.w == null \? '' : p\.w\)[^\n]*tr\('wNow'\)\) \+ '<\/div>' : ''; \}/, 'another member: one number, only when it was sent');
     assert.ok(!/wStart/.test(draw.slice(0, draw.indexOf('const m = myWeights()'))), 'never a start weight for someone else');
     /* the app only sends a weight while the member's own switch is on (and the public page is never given one) */
     assert.match(idx, /const w = \(u\.showWeight && S_\.health && S_\.health\.weight\) \? String\(S_\.health\.weight\)\.slice\(0, 8\) : "";/);
@@ -231,7 +250,10 @@ test('weight: Start and Now on my own page; another member only through their sw
     assert.match(mine, /const x = J\.stats\(S, \{\}\), unit = x\.journey\.unit === 'lb' \? 'lb' : 'kg', now = x\.latest \? x\.latest\.kg : null;/);
     assert.match(mine, /return \{ start: x\.startKg != null \? fmt\(x\.startKg, unit\) : '', now: now != null \? fmt\(now, unit\) : '' \};/);
     /* none yet: an invitation in words that opens the weigh-in, never a bare dash */
-    assert.match(draw, /if \(!m\.start && !m\.now\) return '<button type="button" class="pp-stat pp-w pp-wadd" data-pp="weight"><b>' \+ esc\(tr\('wAdd'\)\) \+ '<\/b><small>' \+ esc\(tr\('wAddS'\)\)/);
+    /* changed 24 Dec 2026, night (the page is one bento box): the same button, in the About box (class pb-wrow pb-wadd) */
+    assert.match(draw, /if \(!m\.start && !m\.now\) return '<button type="button" class="pb-wrow pb-wadd" data-pp="weight"><b>' \+ esc\(tr\('wAdd'\)\) \+ '<\/b><small>' \+ esc\(tr\('wAddS'\)\)/);
+    assert.match(pp, /function aboutHTML\(st\) \{[\s\S]*?weightHTML\(st\)/, 'the weight is drawn in the About box only');
+    assert.equal(count(pp.replace(/\/\*[\s\S]*?\*\//g, ''), /weightHTML\(st\)/g), 2, 'defined once, used once');
     const P = require('../profile-page.js');
     assert.deepEqual(P.TX.wStart, ['Start', 'Start', 'Inicio']); assert.deepEqual(P.TX.wNow, ['Now', 'Jetzt', 'Ahora']);
     assert.deepEqual(P.TX.wAdd, ['Add your weight', 'Gewicht eintragen', 'Añade tu peso']); assert.equal(P.TX.wAddS[0], 'Only you see it');
@@ -253,11 +275,16 @@ test('three languages for every word; no blue button; nothing under 14 px; 48 px
     for (const [name, s] of [['page-kit.css', css], ['profile-page.css', pcss], ['page-guide.js', g]]) assert.ok(!/#0a84ff|#007aff|#0b84ff|rgb\(10, ?132, ?255\)|r2-btn pri|dodgerblue/i.test(s), name + ' has a blue button');
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px in page-kit.css');
     for (const sel of ['.pk-row', '.pk-chip', '.pk-see', '.pk-type']) assert.ok(new RegExp(sel.replace('.', '\\.') + ' \\{[^}]*min-height: (4[8-9]|[5-9][0-9])px').test(css), sel + ' is at least 48 px');
-    assert.match(pcss, /button\.pp-link \{ cursor: pointer; min-height: 48px; \}/); assert.match(pcss, /button\.pp-fadd \{ min-height: 48px;/);
-    assert.match(pcss, /\.pp-stat small \{ font-size: 14px;/); assert.match(pcss, /\.pp-fact \{[^}]*font-size: 14px;/);
+    /* changed 24 Dec 2026, night (the page is one bento box): the page's link is copied from the About box (a 44 px pill), a chip you
+       can tap is 44 px, and the chips and numbers there are 14 px and up. On the tray itself the small print is 12 px at the least
+       (Emmanuel's box needs eleven links on one screen): tests/page-bento-20261224.test.cjs holds that floor. */
+    assert.match(pcss, /\.pb-pill \{[^}]*min-height: 44px;/); assert.match(pcss, /\.pb-fadd \{[^}]*min-height: 44px;/);
+    assert.match(pcss, /\.pb-stats \{[^}]*font-size: 1[4-9](\.5)?px;/); assert.match(pcss, /\.pb-fact \{[^}]*font-size: 14px;/);
+    for (const r of pcss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) { if (!/\.pb-/.test(r[1])) continue; for (const m of r[2].matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 12, 'font-size ' + m[1] + 'px in ' + r[1].trim()); }
     assert.match(css, /prefers-reduced-motion: reduce/);
     /* screen readers: the groups are named, the switches say their state, the symbols say where they lead */
     assert.match(g, /<div class="pk-card" role="group" aria-labelledby="pkG_' \+ id \+ '">/);
     assert.match(g, /aria-pressed="' \+ \(v\.sel\.indexOf\(c\[0\]\) >= 0\) \+ '"/);
-    assert.ok(K.symbolsHTML({ social: { youtube: 'https://www.youtube.com/@lenakocht' } }, { l: 'es', name: 'Lena' }).includes('aria-label="Lena en YouTube (se abre en otra pestaña)"'));
+    /* changed 24 Dec 2026, night (the page is one bento box): the symbol is a channel tile; it still says whose and where it leads */
+    assert.ok(K.bentoHTML(K.bento({ social: { youtube: 'https://www.youtube.com/@lenakocht' } }, 0, { w: 390, h: 844 }, { l: 'es' }), { name: 'Lena' }, { l: 'es', name: 'Lena' }).includes('aria-label="Lena en YouTube, @lenakocht (se abre en otra pestaña)"'));
 });

@@ -7,6 +7,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const P = require('../profile-page.js');
 const Snap = require('../meal-photo.js');
 const PS = require('../profile-share-core.js');
+const PK = require('../page-kit-core.js');   /* 24 Dec 2026, night: the page's drawing and its words (the bento box) */
 
 test('handles: 3 to 24 lowercase letters, numbers, . or _, never a folder of the site or a service word', () => {
     for (const h of ['lena', 'lena.cooks', 'sam_eats', 'a1b', 'x'.repeat(24)]) assert.equal(P.why(h), 'ok', h);
@@ -110,10 +111,13 @@ test('facts: sign, birthday as day and month (Today! on the day), type, level', 
 
 test('every word is there in English, German and Spanish', () => {
     for (const [k, v] of Object.entries(P.TX)) { assert.equal(v.length, 3, k); for (const s of v) assert.ok(s && s.length, k); }
-    assert.equal(P.t('meals', 'de'), 'Mahlzeiten');
+    /* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "The only thing that I would change is the name meals. We call
+       it recipe, since that's what the main thing they're using this for"): on this page the word is Recipes / Rezepte / Recetas,
+       and the words of the empty state moved to page-kit-core.js with the drawing (allEmptyO) */
+    assert.equal(P.t('tabMeals', 'de'), 'Rezepte'); assert.equal(P.TX.meals, undefined); assert.deepEqual(PK.TX.recipes, ['Recipes', 'Rezepte', 'Recetas']);
     assert.equal(P.t('visitorFollow', 'es'), 'Seguir en LOWiSPIKE');
     assert.equal(P.t('pubOff', 'en'), 'Off · only members see you');
-    assert.equal(P.t('emptyO', 'en', { n: 'Ana' }), 'Ana hasn’t shared a meal in the chat yet.');
+    assert.equal(PK.t('allEmptyO', 'en', { n: 'Ana' }), 'Ana hasn’t shared a recipe yet.'); assert.equal(PK.t('allEmptyT', 'de'), 'Noch keine Rezepte');
     /* the public sheet says what becomes public, and what never does, before it goes on */
     for (const l of ['en', 'de', 'es']) { assert.ok(P.t('shYes', l).length > 100); assert.ok(P.t('shNo', l).length > 60); }
     assert.match(P.t('shNo', 'en'), /health/);
@@ -192,14 +196,17 @@ test('the closeness picker (friends-aquarium) is no longer on the person page: o
     const fa = read('friends-aquarium.js'), pp = read('profile-page.js');
     assert.ok(!/pp-slot-close/.test(pp) && !/pp-slot-close/.test(fa) && !/pp-slot-close/.test(read('profile-page.css')), 'no slot anywhere');
     assert.ok(!/function decorateSlot/.test(fa));
-    assert.match(pp, /return '<div class="pp-btns">' \+ follow \+ msg \+ more \+ '<\/div>' \+ fb;/, 'nothing after the buttons');
+    /* changed 24 Dec 2026, night (the page is one bento box): Follow, Message and More are the header's corner controls now; still
+       nothing else beside them, and the closeness choice stays on the More page */
+    assert.match(pp, /return follow \+ msg \+ more;/, 'nothing after the controls');
     assert.match(fa, /relHTML\(uid, n, card\.classList\.contains\('pp-morecard'\)\)/, 'the More page gets the quiet row');
     assert.match(pp, /class="cp-card pp-morecard" data-person="/, 'the More page is still the card friends-aquarium decorates');
 });
 
 test('every primary on the person pages wears the app\'s teal / mint accent (the Studio\'s +, the School\'s main button)', () => {
     const css = read('profile-page.css'), u = read('u/index.html');
-    assert.match(css, /\.pp-ov, \.pp-sw-ov, \.pp-more-ov, \.pp-page, \.pp-meal, \.pp-toast \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;[^}]*--ld-on-accent: #04222a; \}/);
+    /* changed 24 Dec 2026, night (the page is one bento box): the See-all window and my Links tab joined the list of surfaces */
+    assert.match(css, /\.pp-ov, \.pp-sw-ov, \.pp-more-ov, \.pp-page, \.pp-meal, \.pp-toast, \.pb-all-ov, \.pb-allv, \.pb-feedlinks \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;[^}]*--ld-on-accent: #04222a; \}/);
     assert.match(u, /:root \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;/);
     assert.match(read('studio/hub.css'), /--ld-accent:#5eead4;--ld-accent-2:#2dd4bf;/, 'the same as the Studio');
 });
@@ -210,7 +217,8 @@ test('counts are a whole number or a dash, never NaN (a count header the server 
     const js = read('profile-page.js');
     /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "Let's remove followers because our app is not about
        followers"): the follower count is not drawn any more, so the numbers row no longer reads it */
-    assert.match(js, /const n = whole\(st\.count\) != null \? whole\(st\.count\) : st\.list\.length;/);
+    /* changed 24 Dec 2026, night (the page is one bento box): the same rule, in the About box's line "N recipes · NN % LOWiSCORE" */
+    assert.match(js, /const c = whole\(st\.count\), n = c != null \? c : st\.list\.length,/);
     assert.ok(!/tr\('followers'\)|followers: \[/.test(js), 'no follower count on a profile');
     assert.match(js, /whole\(n\.count\) != null \? Math\.max\(whole\(n\.count\), st\.list\.length\) : null/);
     assert.ok(!/typeof n\.count === 'number'/.test(js), 'typeof NaN is number: never the test');
@@ -220,7 +228,8 @@ test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower i
     const js = read('profile-page.js');
     /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "the 3 dots ... it's very confusing"): my own More page is gone,
        so three sheets are left: the page, another person's More page and the Public page sheet */
-    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 3, 'the page, its More page and the Public page sheet');
+    /* changed 24 Dec 2026, night (the page is one bento box): a fourth sheet, the See-all window of the recipes */
+    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 4, 'the page, its More page, the Public page sheet and the See-all window');
     assert.match(read('index.html'), /\[data-rda="skip"\]/, 'the helper still honours the skip');
     assert.match(js, /if \(was && R\.top && R\.top\(\) === was\.ov && was\.ov\.style\.display !== 'none'\) return was\.ov;/);
     assert.ok(!/R\.back\(R\.top\(\)\)/.test(js), 'opening a page never pops the pages above an older copy');

@@ -26,18 +26,22 @@ test('the average percent: whole number of the meals that have one, null with no
 /* changed 24 Dec 2026 (Emmanuel: "Let's remove followers because our page, our app is not about followers. We don't want to do that
    to people. Meals and scores, that's nice ... We should also have current weight and starting weight"): no follower cell; the
    row is Meals, the percent and (my own view) my two weights. tests/profile-one-20261224.test.cjs holds the weight rules. */
+/* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "if I took a screenshot, I should be able to see everything"):
+   the numbers row left the first screen. The same two numbers are one line in the About box (a tap on the header):
+   "8 recipes · 86 % LOWiSCORE". Still no follower count, still never a letter; without a percent the line is just the recipes. */
 test('the numbers row: Meals and the average percent, no follower count; the cell hides while the percent rule is missing', () => {
     const js = read('profile-page.js');
-    const a = js.indexOf('function statsHTML(st)'), blk = js.slice(a, js.indexOf('function buttonsHTML', a));
+    const a = js.indexOf('function statsHTML(st)'), blk = js.slice(a, js.indexOf('function cornersHTML', a)).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.match(blk, /const pc = hasPct\(\) \? avgPct\(st\.list\.map\(pctOf\)\) : null;/);
-    assert.match(blk, /const pctCell = !hasPct\(\) \? '' :/, 'no LowiAmpel.pct: no third cell, never letters');
-    assert.match(blk, /pc == null \? '\\u2013' : pc \+ '%'/);
-    assert.match(blk, /return '<div class="pp-stats pp-n' \+ cells \+ '">' \+ cell\(/);
+    assert.match(blk, /\(pc != null \? '<i aria-hidden="true">·<\/i><span aria-label="' \+ esc\(tr\('pctA', \{ x: pc \}\)\) \+ '">' \+ esc\(tr\('pctLine', \{ x: pc \}\)\) \+ '<\/span>' : ''\)/, 'no LowiAmpel.pct or no percent yet: no second number, never letters, never a bare dash');
+    assert.deepEqual(P.TX.pctLine, ['{x} % LOWiSCORE', '{x} % LOWiSCORE', '{x} % LOWiSCORE']);
+    assert.match(blk, /return '<p class="pb-stats"><span>' \+ esc\(n === 1 \? k\.t\('oneRecipe', l\) : k\.t\('nRecipes', l,/);
     assert.ok(!/followers/.test(blk), 'no follower count');
     assert.ok(!/mix\(|pp-mixbar|Mostly|STEPS\[/.test(blk), 'no mix bar and no "Mostly E"');
     assert.match(js, /const A = W\.LowiAmpel; if \(!m \|\| !A \|\| typeof A\.pct !== 'function'\) return null;/);
     assert.match(js, /A\.pct\(m\.md, m\.lvl\)/, 'the contract: LowiAmpel.pct(detail, lvl)');
-    assert.match(read('profile-page.css'), /\.pp-stats \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+    assert.match(read('profile-page.css'), /\.pb-stats \{ display: flex; flex-wrap: wrap;/);
+    assert.ok(!/pp-stats|pp-stat\b/.test(js + read('profile-page.css')), 'the old row is gone, markup and styles');
 });
 
 test('no letters and no red of the page\'s own: the chip is LowiAmpel.html, nothing else', () => {
@@ -64,14 +68,18 @@ test('a tap on a meal hands the meal page the whole grid in grid order, the tapp
 
 /* changed 24 Dec 2026 (Emmanuel: "edit profile, share profile, and then the 3 dots that take you to your page, which is then even
    more confusing"): exactly TWO buttons on my own page. The dots are gone; what they held is in the Edit profile list. */
+/* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "what's not important gets smaller. Bento box."): the two big
+   buttons under the numbers became two small rounded squares in the header's top right corner, a pencil and the share sign, each
+   with its full spoken name. Still exactly two, still no dots, no Follow, no Message on my own page; neither is filled. */
 test('my own page: exactly two buttons, Edit profile and Share profile; no dots, no Follow, no Message', () => {
     const js = read('profile-page.js');
-    const a = js.indexOf('        if (p.mine) {\n            /* my own page: exactly TWO buttons'), blk = js.slice(a, js.indexOf('const F = W.LowiFollow', a));
+    const a = js.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), blk = js.slice(a, js.indexOf('const F = W.LowiFollow', a));
     assert.ok(a > 0);
-    assert.match(blk, /data-pp="edit">' \+ IC\.pen \+ '<span>' \+ esc\(tr\('editProfile'\)\)/);
-    assert.match(blk, /data-pp="share-me">' \+ IC\.share \+ '<span>' \+ esc\(tr\('shareProfile'\)\)/);
+    assert.match(blk, /class="pb-sq" data-pp="edit" aria-label="' \+ esc\(tr\('editProfile'\)\) \+ '">' \+ IC\.pen/);
+    assert.match(blk, /class="pb-sq" data-pp="share-me" aria-label="' \+ esc\(tr\('shareProfile'\)\) \+ '">' \+ IC\.share/);
     assert.ok(!/data-pp="more"/.test(blk), 'no dots on my own page');
-    assert.equal((blk.match(/<button /g) || []).length, 2, 'exactly two buttons'); assert.equal((blk.match(/ld-btn--primary/g) || []).length, 1, 'one filled');
+    assert.equal((blk.match(/<button /g) || []).length, 2, 'exactly two buttons'); assert.equal((blk.match(/ld-btn--primary/g) || []).length, 0, 'two quiet squares, none filled');
+    assert.ok(!/pp-btns|ld-btn--primary pp-grow/.test(js), 'the two big buttons are gone');
     assert.ok(!/data-pp="follow"|world-note|pp-pubrow|data-pp="get-link"/.test(blk));
     assert.deepEqual(P.TX.editProfile, ['Edit profile', 'Profil bearbeiten', 'Editar perfil']);
     assert.deepEqual(P.TX.shareProfile, ['Share profile', 'Profil teilen', 'Compartir perfil']);
@@ -115,7 +123,10 @@ test('the Feed tab is the person page seen as yourself: head, tabs (Meals first)
     const f = js.slice(js.indexOf('function feed(host, o)'), js.indexOf('/* ---------------- the visitor page'));
     assert.match(f, /if \(!feedSt \|\| feedSt\.uid !== uid\)/, 'one page, kept between redraws');
     assert.match(f, /if \(a\) a\.replaceWith\(st\.el\);/); assert.match(f, /if \(b\) b\.replaceWith\(st\.gridEl\); else if \(st\.gridEl\.parentNode\) st\.gridEl\.remove\(\);/);
-    assert.match(js, /if \(st\.feed\) \{[^]*?headHTML\(st\) \+ statsHTML\(st\) \+ buttonsHTML\(st\)/, 'the same head, numbers and buttons as every person page');
+    /* changed 24 Dec 2026, night (the page is one bento box): the Feed tab's head is the same header compartment as every person page
+       (the tray with only its first row, Edit and Share in its corner, About on a tap); the numbers are in that About box */
+    assert.match(js, /if \(st\.feed\) \{[^]*?k\.bento\(st\.kit \|\| null, st\.list\.length, \{ w: el\.clientWidth \|\| W\.innerWidth \|\| 390 \}, \{ l, only: 'head' \}\)[^]*?k\.bentoHTML\(B, personHTML\(st\), \{ l \}\)/, 'the same head as every person page');
+    assert.match(js, /function pageHTML\(st\) \{[^]*?k\.bentoHTML\(B, personHTML\(st, \{ recipes: recipeItems\(st, 5\) \}\), o\);/);
     assert.match(js, /feedSt && \(feedSt\.el === pg \|\| feedSt\.gridEl === pg\) \? feedSt : null/, 'taps in the Feed tab reach it');
 });
 
@@ -127,7 +138,10 @@ test('the Feed tab\'s look: glass tab bar with 48 px tabs, teal for the open one
     assert.match(css, /#fyProf\.pp-own \.pp-own-gh \.fy-pedit::after \{ content: ""; position: absolute; inset: -4px 0; \}/, '44 px to touch');
     assert.match(css, /#fyProf\.pp-own \.pp-own-gh \.fy-pedit\.on \{ color: #04222a; background: linear-gradient\(135deg, #5eead4, #2dd4bf\)/);
     assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
-    assert.match(css, /\.pp-btns-me \.ld-btn svg \{ display: none; \}/);
+    /* changed 24 Dec 2026, night (the page is one bento box): the two big buttons (and the rule that hid their icons) are gone; the
+       Feed tab's Recipes grid is the See-all mosaic, and its Links tab the same tiles as the page */
+    assert.ok(!/\.pp-btns/.test(css)); assert.match(css, /\.pb-allgrid \{ display: grid; grid-template-columns: repeat\(6, minmax\(0, 1fr\)\);/);
+    assert.match(css, /\.pb-feedlinks/);
 });
 
 test('the person page asks no question: the closeness choice is one quiet row on More, default Friend', () => {

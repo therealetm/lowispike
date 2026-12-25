@@ -86,6 +86,10 @@ Note (24 Dec 2026): nothing pops up by itself. Before adding anything that appea
 
 "When you update something, you update everything." A redesign of one screen is not done until every screen the user reaches from it, and every screen that leads to it, has the same look and the same rules: the list or page it opens, the cards and sheets on it, the player or game it starts, the done screen, the empty state, the X and Back paths, and Android. Before calling a UI change finished, walk the whole journey in the browser (open, every tap, back out) and screenshot each step; anything left in the old style is unfinished work, not a follow-up. Never stack old content below a new design: replace it, move it into the new design's own controls, or remove it. Nothing may cover the main subject (a figure, the food, the dish): text and chips sit beside it, not on it, and the subject is fully in view (head to feet). Short text; the picture and the voice carry the meaning.
 
+## Fix what you would warn about (Emmanuel, 25 Dec 2026)
+
+"Always fix the things you might trip over. Always." A rough edge you know about (a message that covers a row, a title that misleads, a box that cannot do what the others can, a leftover you saw in a walk) is not a caveat for the report: fix it before the release, or in the next release straight after, without being asked. The report then names only what was not tested and what needs his decision.
+
 Design and motion guidance lives in `.agents/skills/vendor/` (frontend-design-direction, design-system, motion-foundations, motion-patterns from affaan-m/ECC; bang-motion and vox-explainer for videos; MIT licences alongside). Read `frontend-design-direction` before any new screen.
 
 ## Safe change workflow

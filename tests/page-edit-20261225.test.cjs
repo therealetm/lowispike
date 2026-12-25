@@ -285,7 +285,7 @@ test('wiring: a tap on the box, Back one step, the line that says what to tap, a
     /* a message: inside the editor's own layer (the app's toast lies under a full page), said aloud, gone by itself, over the foot */
     const msg = between(guide, '    function msgBar(m) {', '    const rpc = ');
     assert.match(guide, /const toast = m => \{ try \{ if \(g && g\.ov && g\.ov\.isConnected && !g\.leaving\) return msgBar\(m\); \} catch \(e\) \{ \} try \{ io\(\)\.toast\(m\); \} catch \(e\) \{ \} \};/);
-    assert.match(msg, /bar\.className = 'pk-msg'; bar\.setAttribute\('role', 'status'\); bar\.setAttribute\('data-noi18n', ''\); g\.ov\.appendChild\(bar\);/); assert.match(msg, /bar\.style\.bottom = \(footH\(\) \+ 10 \+ /); assert.match(msg, /setTimeout\(/);
+    assert.match(msg, /bar\.className = 'pk-msg'; bar\.setAttribute\('role', 'status'\); bar\.setAttribute\('data-noi18n', ''\); g\.ov\.appendChild\(bar\);/); /* 25 Dec 2026, later ("Always fix the things you might trip over"): the message no longer floats over the row above the foot; the foot grows and it sits on it (bars(), tests/page-edit-fixes-20261225.test.cjs) */ assert.match(msg, /bar\.classList\.add\('on'\); bars\(\);/); assert.match(msg, /setTimeout\(/);
     assert.match(kcss, /\.pk-msg \{ position: absolute; z-index: 10;/);
     /* a failing save says so on this screen and keeps what the server has */
     assert.match(guide, /if \(res && res\.why\) showErrors\(\[res\]\); else toast\(tr\('notSaved'\)\);/); assert.equal(C.TX.notSaved.length, 3);

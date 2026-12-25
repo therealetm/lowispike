@@ -336,6 +336,8 @@ const module = { exports: {} }, require = (_name) => KIT;
         wIn: ['Inside {t}.', 'In {t}.', 'Dentro de {t}.'],
         chanQ: ['Change this channel', 'Diesen Kanal ändern', 'Cambiar este canal'],
         chanL: ['Your {s} name or link', 'Dein {s}-Name oder Link', 'Tu nombre o enlace de {s}'],
+        brought1: ['1 link added.', '1 Link hinzugefügt.', '1 enlace añadido.'],
+        broughtN: ['{n} links added.', '{n} Links hinzugefügt.', '{n} enlaces añadidos.'],
         chanBad: ['That link is not from {s}.', 'Das ist kein {s}-Link.', 'Eso no es un enlace de {s}.'],
         recNote: ['Your recipes come from the food photos you post in Chat.', 'Deine Rezepte kommen von den Essensfotos, die du im Chat teilst.', 'Tus recetas salen de las fotos de comida que publicas en el chat.'],
         meA: ['Change your photo and name', 'Foto und Namen ändern', 'Cambiar tu foto y tu nombre'],

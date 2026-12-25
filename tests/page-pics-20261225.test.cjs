@@ -330,7 +330,9 @@ test('SQL: a link keeps p (its picture in the person\'s own folder of our storag
     assert.match(sql, /language plpgsql immutable set search_path = '' as \$\$/); assert.ok(sql.includes('Safe to run twice: create or replace only.')); assert.ok(sql.includes('Run AFTER supabase/tx/page_kit_20261224.sql'));
     assert.ok(!/create or replace function public\.(page_kit_set|page_kit_me|page_kit_of|public_page|page_kit_txt|page_kit_url|page_kit_fail)\(/.test(sql), 'only page_kit_clean is replaced');
     const defs = fs.readdirSync(path.join(root, 'supabase/tx')).filter(f => /\.sql$/.test(f) && /create or replace function public\.page_kit_clean\(/.test(read('supabase/tx/' + f)));
-    assert.deepEqual(defs.sort(), ['page_kit_20261224.sql', 'page_kit_pics_20261225.sql'], 'another file redefines page_kit_clean: start from the newest one');
+    /* changed 25 Dec 2026 ("a link can open like a box"): page_kit_box_20261225.sql is the newest definition (this file's, line for line, plus c;
+       tests/page-box-20261225.test.cjs compares the two) */
+    assert.deepEqual(defs.sort(), ['page_kit_20261224.sql', 'page_kit_box_20261225.sql', 'page_kit_pics_20261225.sql'], 'another file redefines page_kit_clean: start from the newest one');
     /* the check file: read-only, a made-up member, the cases the lead asked for */
     const chk = read('supabase/tx/page_kit_pics_check_20261225.sql'), cc = code(chk);
     assert.ok(!/\b(grant|revoke|create|alter|drop|insert|update|delete|truncate|notify)\b/i.test(cc), 'the check changes nothing');

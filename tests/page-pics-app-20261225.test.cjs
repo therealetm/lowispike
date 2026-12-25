@@ -119,7 +119,8 @@ test('old pages stay correct: a kit without p and g is unchanged, and a link wit
         const k = K.promote({ links: [Object.assign({ t: 'Instagram', u: 'https://www.instagram.com/lena.kocht' }, extra)] });
         assert.equal(k.links.length, 1, JSON.stringify(extra)); assert.equal(k.social && k.social.instagram, undefined); assert.deepEqual(k.links[0], Object.assign({ t: 'Instagram', u: 'https://www.instagram.com/lena.kocht' }, extra));
     }
-    assert.match(core, /const net = x && !x\.s && !x\.m && !x\.p && !x\.ad && !x\.k \? profileOf\(x\.u\) : '';/);
+    /* changed 25 Dec 2026 ("a link can open like a box"): a link with things inside (c) stays a link too */
+    assert.match(core, /const net = x && !x\.s && !x\.m && !x\.p && !x\.ad && !x\.k && !x\.c \? profileOf\(x\.u\) : '';/);
     /* the guide's tidy() and finish() (before every save) keep it too, and the save passes the kit rule */
     const k = eleven(P), f = C.finish(k), r = K.clean(f, { uid: U });
     assert.equal(r.ok, true, JSON.stringify(r.errors)); assert.equal(r.kit.links.length, 12); assert.deepEqual(r.kit.links.map(x => x.p), k.links.map(x => x.p)); assert.equal(r.kit.social, undefined);
@@ -256,7 +257,9 @@ test('a picture that does not load falls back to the symbol: no broken-image mar
     /* run it against a stand-in tile */
     const cls = init => { const s = new Set(init); return { contains: c => s.has(c), remove: c => s.delete(c), add: c => s.add(c), has: c => s.has(c) }; };
     const th = { classList: cls(['pb-th', 'has-pic']) }, tile = { classList: cls(['pb-t', 'pb-mid', 'has-pic']) }; let gone = 0;
-    const im = { tagName: 'IMG', classList: cls(['pb-pic', 'pb-lp']), closest: s => (s === '.pb-th' ? th : s === '.pb-t' ? tile : null), remove: () => { gone++; } };
+    /* changed 25 Dec 2026 ("a link can open like a box"): the picture's own square may also be one of the big tile's three (.pb-hq) or the
+       opened box's title (.pb-bhi), which fall back alone; a thumbnail (.pb-th) still takes its tile with it, as asserted below */
+    const im = { tagName: 'IMG', classList: cls(['pb-pic', 'pb-lp']), closest: s => (s === '.pb-th, .pb-hq, .pb-bhi' ? th : s === '.pb-t' ? tile : null), remove: () => { gone++; } };
     const got = {}, env = { D: { addEventListener: (n, fn, cap) => { if (n !== 'click') got[n] = { fn, cap }; } } };
     run(f, env, ['picFail']);
     assert.equal(got.error.cap, true); assert.equal(got.load.cap, true);
@@ -291,7 +294,8 @@ test('a chosen photo: made small and written new on the phone, to media/<my id>/
     assert.match(sh, /for \(const st of C\.PIC\.steps\) \{\s*const d = C\.picFit\(w, h, st\[0\]\), cv = D\.createElement\('canvas'\); cv\.width = d\.w; cv\.height = d\.h;/);
     assert.match(sh, /cx\.fillStyle = '#fff'; cx\.fillRect\(0, 0, d\.w, d\.h\); cx\.drawImage\(im, 0, 0, d\.w, d\.h\);/); assert.match(sh, /cv\.toBlob\(res, 'image\/jpeg', st\[1\]\)/);
     assert.match(sh, /blob\.size <= C\.PIC\.max\) return blob;/); assert.match(sh, /throw new Error\('big'\);/);
-    assert.match(sh, /const me = g, sel = g\.sel, kind = C\.picKind\(file\);\s*if \(kind !== 'ok'\) return picFail\(kind === 'big' \? 'e_picBig' : 'e_picType'\);/);
+    /* changed 25 Dec 2026 ("a link can open like a box"): the Picture row also lives on a thing's sheet; picKey() names the sheet that is open */
+    assert.match(sh, /const me = g, sel = picKey\(\), kind = C\.picKind\(file\);\s*if \(kind !== 'ok'\) return picFail\(kind === 'big' \? 'e_picBig' : 'e_picType'\);/);
     assert.ok(!/FileReader|readAsDataURL|file\.name|\.name\b/.test(code(sh)), 'the file\'s own name and bytes are never sent');
 });
 
@@ -324,6 +328,8 @@ test('the link sheet: nothing reaches the link before our storage answered, and 
         const fails = [], lives = [], sent = [];
         const env = { g: { uid: U, sel: 0, val: { p: '', m: M(1) }, up: null }, C: Object.assign({}, C, { PIC: Object.assign({}, C.PIC, { ms: (o && o.ms) || 500 }) }), K, W: { crypto: nodeCrypto.webcrypto, navigator: { onLine: !(o && o.off) } }, Uint8Array,
             within: (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]), io: () => ({ upload: (path, blob) => { sent.push({ path, blob }); return typeof answer === 'function' ? answer(path) : answer; } }),
+            /* 25 Dec 2026 ("a link can open like a box"): the sheet that is open is named by picKey(); here it is the link's */
+            PICV: { link: 1, thing: 1 }, picKey: () => String(env.g.sel),
             top: () => 'link', paintPic: () => { }, live: m => lives.push(m), tr: k => k, dropUp: () => { env.g.up = null; }, picFail: (why, blob, url) => { fails.push(why); env.g.up = { state: 'err', why, blob, url }; } };
         return Object.assign(run('async function sendPhoto' + src.slice(src.indexOf('(')), env, ['sendPhoto']), { env, fails, lives, sent });
     };
@@ -347,14 +353,17 @@ test('the link sheet: nothing reaches the link before our storage answered, and 
     /* she left the sheet (or chose something else) meanwhile: a late answer changes nothing */
     t = mk(() => new Promise(r => { hold = r; })); const late = t.sendPhoto(blob, 'blob:x'); await tick(5); t.env.g.up = null; hold({ ok: true, url: BASE + t.sent[0].path }); await late; assert.equal(t.env.g.val.p, '');
     /* the sheet: ONE Picture control with three choices; the old strip under "More" is gone; Save rests while a photo uploads */
-    const view = between(guide, '        link: () => {', '        codes: () => {'), block = between(guide, '    function picBlock(i, x) {', '    /* only the Picture block and the Save button');
-    assert.equal(count(code(guide), /tr\('lPic'\)/g), 1); assert.equal(count(view, /picBlock\(i, x\)/g), 1); assert.ok(!/data-at="m"|pk-picauto|picAuto/.test(code(guide)));
+    /* changed 25 Dec 2026 ("a link can open like a box"): the link's view ends where "What is inside?" (inside) begins, and picBlock takes only
+       the thing it draws for (x): which sheet is open is picKey()'s business. Still ONE Picture control in the file, used once per sheet. */
+    const view = between(guide, '        link: () => {', '        inside: () => {'), block = between(guide, '    function picBlock(x) {', '    /* only the Picture block and the Save button');
+    assert.equal(count(code(guide), /tr\('lPic'\)/g), 1); assert.equal(count(view, /picBlock\(x\)/g), 1); assert.equal(count(code(guide), /function picBlock\(/g), 1); assert.ok(!/data-at="m"|pk-picauto|picAuto/.test(code(guide)));
     assert.ok(!/picBlock|pk-pics|tr\('lPic'\)/.test(between(view, 'const moreBody = ', 'return { q:')), 'not behind "More"');
     assert.match(block, /btn\('picfile', mode === 'own', ICX\.camera, tr\('picFile'\)\) \+ btn\('picrec', mode === 'rec', ICX\.plate, tr\('picRecipe'\), [\s\S]*?\) \+ btn\('picnone', mode === 'none', ICX\.nopic, tr\('picNone'\)\)/);
     assert.match(block, /role="alert"/); assert.match(block, /data-g="picretry"/); assert.match(block, /tr\('picNoRecipes'\)/); assert.match(block, /K\.ownPic\(v\.p\) \? v\.p : K\.ownPic\(v\.m\) \? v\.m : ''/);
     assert.match(view, /go: \{ label: busy \? tr\('picUp'\) : tr\('save'\), fn: linkGo, busy \}/);
     const go = between(guide, '    function linkGo() {', '    function impGo() {');
-    assert.match(go, /if \(g\.up && g\.up\.sel === i && g\.up\.state === 'up'\) return;/); assert.match(go, /delete x\.p; delete x\.m; if \(v\.p\) x\.p = v\.p; else if \(v\.m\) x\.m = v\.m;/);
+    /* changed 25 Dec 2026 ("a link can open like a box"): the upload is the open sheet's (picKey()) */
+    assert.match(go, /if \(g\.up && g\.up\.sel === picKey\(\) && g\.up\.state === 'up'\) return;/); assert.match(go, /delete x\.p; delete x\.m; if \(v\.p\) x\.p = v\.p; else if \(v\.m\) x\.m = v\.m;/);
     assert.match(go, /const tag = C\.cut\(v\.g, K\.LIM\.tag\); if \(tag\) x\.g = tag; else delete x\.g;/);
     /* the small label: only for the link that is the page's big tile, 16 characters with a counter, its placeholder and help */
     assert.match(view, /\(big \? field\(\{ v: 'g', label: tr\('lTag'\), val: v\.g, ph: tr\('lTagP'\), max: K\.LIM\.tag, [^}]*count: true, hint: tr\('lTagS'\)/);

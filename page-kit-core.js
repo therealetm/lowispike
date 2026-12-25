@@ -10,7 +10,10 @@
      links: [ { t: title <= 60, u: https link, s?: second line <= 40, g?: a small label on the big tile <= 16 ("My brand"),
                 k?: 'shop' | 'news' | 'podcast', ad?: true (shows "Ad"), f?: true (featured, at most one),
                 p?: the link's own picture in OUR storage (the person's own folder, link-...) | m?: one of the person's own
-                meal photos as the picture; a link carries p or m, p wins (25 Dec 2026, "every tile can have a picture") } ]   (max 24),
+                meal photos as the picture; a link carries p or m, p wins (25 Dec 2026, "every tile can have a picture"),
+                c?: [ { t: name <= 60, u: https link, s?: line <= 40, p? | m? (as above), ad?: true } ] what is INSIDE the link
+                (25 Dec 2026, "a link can open like a box"): 1 to 6 things, 24 on the whole page; they do not count towards
+                the 24 links; a thing never carries c itself (no box inside a box) } ]   (max 24),
      social: { instagram | tiktok | youtube | pinterest | facebook | x | threads | twitch | spotify | website : https link },
      contact: { email?, show?: true (the e-mail is shown under the name), form?: true (reserved for the relayed contact form) },
      codes: [ { brand <= 40, code <= 30, note?: bonus line <= 60, u?: https link } ]   (max 8),
@@ -23,7 +26,7 @@
 (function (root) {
     'use strict';
 
-    const LIM = { bio: 160, links: 24, title: 60, sub: 40, tag: 16, url: 500, codes: 8, brand: 40, code: 30, note: 60, email: 120,
+    const LIM = { bio: 160, links: 24, title: 60, sub: 40, tag: 16, inside: 6, insideAll: 24, url: 500, codes: 8, brand: 40, code: 30, note: 60, email: 120,
         name: 80, stage: 60, co: 80, street: 80, zip: 12, city: 60, country: 60, phone: 30, vat: 20, resp: 120, shown: 5, size: 40000 };
     const SOCIAL = ['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'x', 'threads', 'twitch', 'spotify', 'website'];
     const KINDS = ['shop', 'news', 'podcast'];
@@ -124,14 +127,14 @@
     }
     const sameUrl = (a, b) => { const n = s => String(s || '').toLowerCase().replace(/^https:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); return !!a && n(a) === n(b); };
     /* promote(kit) -> the same kit with every link that is nothing but a network account (a title that only names it, no second
-       line, no picture (neither p nor m), no Ad mark) moved to that network's symbol, when the network has no symbol yet; the same account saved
+       line, no picture (neither p nor m), no Ad mark, nothing inside (c)) moved to that network's symbol, when the network has no symbol yet; the same account saved
        as a symbol AND as such a button keeps the symbol only. The first editor saved "Instagram" as a button; this is how the
        page draws it as a symbol without anyone retyping it. Used for drawing (view) and when the guide loads a page (tidy). */
     function promote(kit) {
         const k = kit || {}, a = Array.isArray(k.links) ? k.links : null; if (!a) return k;
         const soc = Object.assign({}, k.social), keep = [];
         for (const x of a) {
-            const net = x && !x.s && !x.m && !x.p && !x.ad && !x.k ? profileOf(x.u) : '';
+            const net = x && !x.s && !x.m && !x.p && !x.ad && !x.k && !x.c ? profileOf(x.u) : '';
             if (net && plainTitle(x.t, net, x.u) && (!soc[net] || sameUrl(soc[net], x.u))) { if (!soc[net]) soc[net] = x.u; continue; }
             keep.push(x);
         }
@@ -159,7 +162,7 @@
             if (!Array.isArray(raw.links)) bad('links', 'shape');
             else {
                 if (raw.links.length > LIM.links) bad('links', 'many');
-                const out = []; let feat = false;
+                const out = []; let feat = false, inside = 0, kept = 0;
                 raw.links.slice(0, LIM.links).forEach((x, i) => {
                     const at = 'links.' + i; if (!isObj(x)) { bad(at, 'shape'); return; }
                     const u = url(x.u, at + '.u'), t = text(x.t, LIM.title, at + '.t');
@@ -175,6 +178,31 @@
                     /* 25 Dec 2026: the link's own picture in OUR storage, only the person's own folder, only a link-... picture
                        file. A link carries m or p; when both are sent, p is kept (m is still checked first, as the server does). */
                     if (x.p != null && x.p !== '') { const mm = typeof x.p === 'string' ? PIC_RE.exec(x.p) : null; if (mm && (!o.uid || mm[1] === o.uid)) { delete l.m; l.p = x.p; } else bad(at + '.p', 'photo'); }
+                    /* 25 Dec 2026 ("a link can open like a box"): what is inside this link: 1 to 6 things (name, https link, line,
+                       picture, Ad) by the link's own rules, 24 on the whole page, and never a box inside a box. The same checks in
+                       the same order as supabase/tx/page_kit_box_20261225.sql; here a bad thing is left out and named, there the
+                       kit is refused. */
+                    if (x.c != null) {
+                        if (!Array.isArray(x.c)) bad(at + '.c', 'shape');
+                        else {
+                            if (x.c.length > LIM.inside) bad(at + '.c', 'many');
+                            inside += x.c.length;
+                            if (x.c.length <= LIM.inside && inside > LIM.insideAll) bad(at + '.c', 'many');
+                            const things = [];
+                            x.c.slice(0, Math.max(0, Math.min(LIM.inside, LIM.insideAll - kept))).forEach((y, j) => {
+                                const ca = at + '.c.' + j; if (!isObj(y)) { bad(ca, 'shape'); return; }
+                                if (y.c != null) bad(ca + '.c', 'shape');
+                                const cu = url(y.u, ca + '.u'); if (!cu) { if (y.u == null || y.u === '') bad(ca + '.u', 'need'); return; }
+                                const ct = text(y.t, LIM.title, ca + '.t'); if (!ct) { if (!errors.some(e => e.at === ca + '.t')) bad(ca + '.t', 'need'); return; }
+                                const th = { t: ct, u: cu }, cs = text(y.s, LIM.sub, ca + '.s'); if (cs) th.s = cs;
+                                if (y.ad === true) th.ad = true;
+                                if (y.m != null && y.m !== '') { const mm = typeof y.m === 'string' ? MEAL_RE.exec(y.m) : null; if (mm && (!o.uid || mm[1] === o.uid)) th.m = y.m; else bad(ca + '.m', 'photo'); }
+                                if (y.p != null && y.p !== '') { const mm = typeof y.p === 'string' ? PIC_RE.exec(y.p) : null; if (mm && (!o.uid || mm[1] === o.uid)) { delete th.m; th.p = y.p; } else bad(ca + '.p', 'photo'); }
+                                things.push(th);
+                            });
+                            if (things.length) { l.c = things; kept += things.length; }
+                        }
+                    }
                     out.push(l);
                 });
                 if (out.length) kit.links = out;
@@ -258,6 +286,8 @@
         retry: ['Try again', 'Nochmal', 'Reintentar'],
         channels: ['{n} channels', '{n} Kanäle', '{n} canales'],
         netOpenA: ['{s}: opens {n} channels', '{s}: öffnet {n} Kanäle', '{s}: abre {n} canales'],
+        /* 25 Dec 2026, "a link can open like a box": a link with things inside says what a tap does; N = the link itself + its things */
+        inOpenA: ['{s}: opens {n} links', '{s}: öffnet {n} Links', '{s}: abre {n} enlaces'],
         more: ['+{n} more', '+{n} mehr', '+{n} más'],
         moreA: ['{n} more links: opens the list', '{n} weitere Links: öffnet die Liste', '{n} enlaces más: abre la lista'],
         moreT: ['More links', 'Weitere Links', 'Más enlaces'],
@@ -386,8 +416,14 @@
     /* 25 Dec 2026 ("every tile can have a picture"): the picture a link's tile draws: its own picture p, else the recipe photo m,
        else none (the symbol). Both passed clean(); the drawing still asks ownPic() before it writes an address. */
     const picOf = x => (x && ownPic(x.p) ? x.p : x && ownPic(x.m) ? x.m : '');
+    /* 25 Dec 2026 ("a link can open like a box"): a link with things inside is a tile that opens. Its slot carries
+       c: [{t, s, u, icon, pic, ad}] (what the opened box draws after the link itself), ck: 'in:<n>' (the box's key), and
+       line: what the big tile says under the name: the person's own second line, else the first three things' names.
+       A thing's line is its own; without one it shows its address only when that is another site than the link's (the same
+       address under every tile says nothing). */
+    const thingsOf = x => { const home = hostOf(x.u); return (x.c || []).map(y => ({ kind: 'link', t: y.t, s: y.s || (hostOf(y.u) !== home ? hostOf(y.u) : ''), u: y.u, icon: iconOf(y), pic: picOf(y), ad: !!y.ad, play: false })); };
     function slots(raw, o) {
-        o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = [];
+        o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = []; let boxes = 0;
         /* the same account twice (the symbol and a link button) is one channel; it keeps the words and the picture the button had */
         const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.pic && e.pic) dup.pic = e.pic; } };
         const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), pic: picOf(x) });
@@ -396,9 +432,13 @@
         const links = (k.links || []).slice(), pin = links.findIndex(x => x && x.f);
         if (pin > 0) links.unshift(links.splice(pin, 1)[0]);
         for (const x of links) {
-            const net = !x.ad && !x.k ? profileOf(x.u) : '';
+            const net = !x.ad && !x.k && !x.c ? profileOf(x.u) : '';
             if (net && NETS.indexOf(net) >= 0) put(net, chan(net, x));
-            else plain.push({ kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), pic: picOf(x), g: x.g || '', ad: !!x.ad, play: isVideo(x.u) });
+            else {
+                const tile = { kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), pic: picOf(x), g: x.g || '', ad: !!x.ad, play: isVideo(x.u) };
+                if (x.c && x.c.length) { tile.c = thingsOf(x); tile.ck = 'in:' + boxes++; tile.line = x.s || tile.c.slice(0, 3).map(y => y.t).join(' \u00b7 '); }
+                plain.push(tile);
+            }
         }
         if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', pic: '', ad: false, play: false });
         /* a tall network tile wears the picture of its first channel that has one; in the opened box every channel wears its own */
@@ -500,7 +540,25 @@
     /* one tile for an ordinary link, the Codes tile or "+N more". size: 'high' | 'mid' | 'small' | 'boxt'.
        The big tile (25 Dec 2026): the words on the left (the small label g as a pill on top, the name and one line at the bottom)
        and ONE rounded picture on the right; without a picture the symbol sits there as before. */
+    /* 25 Dec 2026 ("a link can open like a box"): a tile whose link has things inside is a button that opens its box.
+       The big tile shows up to three rounded squares on the right: the pictures of its first three things (a thing without a
+       picture shows its symbol on its kind's tint), and under the name one line with a small chevron. When none of those
+       things has a picture and the link has its own, it keeps its ONE picture. A medium, small or More tile looks as it did
+       and wears the lid edge of a channel stack. */
+    const hasIn = x => !!x && x.kind === 'link' && !!x.ck && !!x.c && x.c.length > 0;
+    function inTileHTML(x, size, l, extra) {
+        const im = picHTML(x.pic, 'pb-pic'), first = x.c.slice(0, 3), sq = size === 'high' && (!im || first.some(y => ownPic(y.pic)));
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (im && !sq ? ' has-pic' : '') + (sq ? ' pb-hasq pb-q' + first.length : '') + (size === 'high' ? ' pb-in' : ' pb-in pb-stack') + (extra || '');
+        const open = '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(x.ck) + '" aria-haspopup="dialog" aria-label="' + esc(t('inOpenA', l, { s: x.t, n: x.c.length + 1 })) + '">';
+        if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' +
+            '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b><small class="pb-inl">' + (x.ad ? adHTML(l) : '') + '<span>' + esc(x.line) + '</span><i aria-hidden="true">' + IC.chev + '</i></small></span>' +
+            (sq ? '<span class="pb-hps" aria-hidden="true">' + first.map(y => { const p = picHTML(y.pic, 'pb-pic'); return '<i class="pb-hq' + kc(y.icon) + (p ? ' has-pic' : '') + '">' + symHTML(y.icon) + p + '</i>'; }).join('') + '</span>' :
+                '<i class="pb-hp" aria-hidden="true">' + im + '</i>') + '</button>';
+        if (size === 'small') return open + thHTML(x, ' pb-ths') + '<span class="pb-tx"><b' + (/\s/.test(x.t) ? '' : ' class="pb-1w"') + '>' + esc(x.t) + '</b>' + (x.ad ? adHTML(l) : '') + '</span></button>';
+        return open + thHTML(x) + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span></button>';
+    }
     function tileHTML(x, size, l, extra) {
+        if (hasIn(x)) return inTileHTML(x, size, l, extra);
         const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '';
         const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
         const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-haspopup="dialog"' + lab + '>' :
@@ -563,14 +621,27 @@
         if (has('small')) h += row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
         return '<div class="pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + '" style="padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px"><div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + h + '</div>' + (o.footHTML || '') + '</div>';
     }
-    /* an opened box: a compartment over the dimmed page. key: 'net:instagram' | 'more' | 'codes'. '' when there is nothing to open */
-    function boxWrap(title, icon, body, o, cls) {
+    /* an opened box: a compartment over the dimmed page. key: 'net:instagram' | 'more' | 'codes' | 'in:<n>' (a link with things inside). '' when there is nothing to open */
+    /* pic (25 Dec 2026): markup of a picture for the title's small square (the opened link's own picture); the symbol stays under it */
+    function boxWrap(title, icon, body, o, cls, pic) {
         return '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box' + (cls || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-back-layer tabindex="-1">' +
-            '<div class="pb-bh">' + (icon ? '<i aria-hidden="true">' + icon + '</i>' : '') + '<b>' + esc(title) + '</b><button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="' + esc(t('close', o.l)) + '">' +
+            '<div class="pb-bh">' + (icon ? '<i' + (pic ? ' class="pb-bhi has-pic"' : '') + ' aria-hidden="true">' + icon + (pic || '') + '</i>' : '') + '<b>' + esc(title) + '</b><button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="' + esc(t('close', o.l)) + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' + body + '</div>';
+    }
+    /* 25 Dec 2026 ("a link can open like a box"): the opened link. Title = its name with its picture; the first tile is the
+       link itself ("Website", or the service's own name where we know it, and its address), then one tall tile per thing:
+       picture under a dark gradient, name, line, the Ad tag. 2 = two halves, 3 = one row, 4 = two and two, 5 = three and two,
+       6 = three and three, 7 = three and four: never more than two rows, never wider than the tray. */
+    function inBoxHTML(x, o) {
+        const l = o.l, kn = known(x.u), self = { kind: 'link', t: kn && kn.n !== 'PayPal' && kn.n !== 'Shop' ? kn.n : socialName('website', l), s: hostOf(x.u), u: x.u, icon: x.icon === 'link' ? 'website' : x.icon, pic: x.pic, ad: x.ad, play: false };
+        const tiles = [self].concat(x.c);
+        return boxWrap(x.t, symHTML(x.icon), '<div class="pb-ing pb-in-n' + tiles.length + '">' + tiles.map(y => { const im = picHTML(y.pic, 'pb-bg');
+            return '<a class="pb-t pb-soc pb-chan pb-int' + kc(y.icon) + (im ? ' has-pic' : '') + '" href="' + esc(y.u) + '"' + EXT + ' aria-label="' + esc(tileLabel(y, l)) + '">' + im +
+                '<i class="pb-big" aria-hidden="true">' + symHTML(y.icon) + '</i><span class="pb-tx"><b>' + esc(y.t) + '</b>' + lineHTML(y, l) + '</span></a>'; }).join('') + '</div>', o, ' pb-inbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'));
     }
     function boxHTML(B, key, o) {
         o = o || {}; const l = o.l, S = B.slots;
+        if (/^in:\d+$/.test(key || '')) { const x = [S.high].concat(S.mid, S.small, S.more).find(y => hasIn(y) && y.ck === key); return x ? inBoxHTML(x, o) : ''; }
         if (key === 'more' && S.more.length) return boxWrap(t('moreT', l), IC.link, '<div class="pb-bg3 pb-n' + Math.min(3, S.more.length) + '">' + S.more.map(x => tileHTML(x, 'boxt', l)).join('') + '</div>', o);
         if (key === 'codes' && S.codes.length) return boxWrap(t('codesT', l), IC.tag, '<div class="pb-codes">' + S.codes.map((c, i) =>
             '<div class="pb-codew"><button type="button" class="pb-code" data-pk="code" data-i="' + i + '" data-code="' + esc(c.code) + '" aria-label="' + esc(t('codeA', l, { b: c.brand, c: c.code })) + '">' +
@@ -631,7 +702,7 @@
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, PIC_RE, ownPic, picOf, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
         clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
-        CAP, SIZE, isVideo, handleOf, slots, recipeShape, bento, mosaic, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
+        CAP, SIZE, isVideo, handleOf, slots, recipeShape, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

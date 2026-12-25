@@ -518,22 +518,30 @@
     /* ---- the opened box: channels, more links, codes, About ("like opening a bento box") ----
        A compartment with a teal edge over the dimmed page, in place: it grows from the tile that opened it and sits on the rows
        above it. It is a dialog: focus goes in (to its X), Tab stays inside, and closing gives focus back to the tile. Closing is
-       exactly one step by the X, a tap outside, Escape, the round Back and the phone's Back. Reduce Motion: a cross-fade. */
+       exactly one step by the X, a tap outside, Escape, the round Back and the phone's Back. Reduce Motion: a cross-fade.
+       25 Dec 2026 ("a link can open like a box"): a link with things inside opens the same box (key 'in:<n>'). From the big tile
+       it opens downwards from the tile's own top edge; from a tile inside the More box it opens over that box, and closing it
+       goes back to the More box (st.boxUnder): one step, never two. */
     function dropBox(st) { if (st.boxW) { try { st.boxW.remove(); } catch (e) { } st.boxW = null; } }
     function boxMarkup(st, key) { const k = KC(); if (!k || !st.B && key !== 'about') return ''; return key === 'about' ? aboutHTML(st) : k.boxHTML(key === 'more' && st.BL && !st.B.slots.more.length ? st.BL : st.B, key, { l: lang() }); }
     function trayOf(st, from) { return (from && from.closest && from.closest('.pb-tray')) || st.el.querySelector('.pb-tray'); }
     function openBox(st, key, from, quiet) {
         const tray = trayOf(st, from), html = tray ? boxMarkup(st, key) : '';
         if (!html) { st.box = ''; return; }
-        dropBox(st);
+        /* opened from a tile of the box that is open now (a link with things inside, in "More links"): that box comes back on close */
+        const under = !quiet && st.boxW && st.box && from && st.boxW.contains(from) ? st.box : quiet ? st.boxUnder || '' : '';
+        dropBox(st); st.boxUnder = under;
         const w = D.createElement('div'); w.className = 'pb-boxw'; w.innerHTML = html;
         tray.appendChild(w); st.boxW = w; st.box = key;
         const box = w.querySelector('.pb-box'), T = tray.clientHeight;
-        const trig = from && from.isConnected ? from : tray.querySelector('[data-pb="open"][data-k="' + key + '"]');
+        /* a box opened from inside another sits where that one sat: on the row of the tile that opened it */
+        const trig = (from && from.isConnected ? from : tray.querySelector('[data-pb="open"][data-k="' + key + '"]')) || (under ? tray.querySelector('[data-pb="open"][data-k="' + under + '"]') : null);
         const anchor = key === 'about' ? null : trig ? trig.closest('.pb-row') || trig : null;
         /* never taller than the screen (a long box scrolls inside), and on a short tray it may reach below the tray */
         box.style.maxHeight = Math.min((W.innerHeight || 640) - 24, Math.max(T - 10, 560)) + 'px';
-        const bh = box.offsetHeight, top = anchor ? Math.max(5, Math.min(anchor.offsetTop + anchor.offsetHeight + 2 - bh, T - bh - 5)) : 5;
+        /* the big tile opens downwards from its own top edge (it is the box's lid); every other tile's box sits on its row */
+        const down = !!trig && trig.classList.contains('pb-high');
+        const bh = box.offsetHeight, top = !anchor ? 5 : down ? Math.min(anchor.offsetTop - 3, T - bh - 5) : Math.max(5, Math.min(anchor.offsetTop + anchor.offsetHeight + 2 - bh, T - bh - 5));
         box.style.top = Math.max(5, top) + 'px';
         if (trig) { try { const a = trig.getBoundingClientRect(), b = box.getBoundingClientRect(); box.style.transformOrigin = Math.round(a.left + a.width / 2 - b.left) + 'px ' + Math.round(a.top + a.height / 2 - b.top) + 'px'; } catch (e) { } }
         if (!quiet) {
@@ -541,13 +549,21 @@
             try { box.querySelector('.pb-x').focus({ preventScroll: true }); } catch (e) { }
             /* a page that scrolls (a small phone): the whole box comes into view */
             try { box.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { }
-            if (st.visitor) { try { W.history.pushState({ pbBox: 1 }, ''); } catch (e) { } }
+            if (st.visitor) { try { W.history.pushState({ pbBox: under ? 2 : 1 }, ''); } catch (e) { } }
         }
+    }
+    /* the box that was open under this one (More links) comes back, and the focus returns to the tile that was tapped in it */
+    function backUnder(st) {
+        const key = st.box, under = st.boxUnder; st.boxUnder = '';
+        openBox(st, under, null, true);
+        try { const b = st.boxW && st.boxW.querySelector('[data-pb="open"][data-k="' + key + '"]'); (b || st.boxW.querySelector('.pb-x')).focus({ preventScroll: true }); } catch (e) { }
+        return true;
     }
     function closeBox(st, o) {
         const w = st.boxW, key = st.box; if (!w) return false;
         if (st.visitor && !(o && o.popped)) { try { if (W.history.state && W.history.state.pbBox) { W.history.back(); return true; } } catch (e) { } }
-        st.boxW = null; st.box = '';
+        if (st.boxUnder && !(o && o.all)) return backUnder(st);
+        st.boxW = null; st.box = ''; st.boxUnder = '';
         const box = w.querySelector('.pb-box');
         try { box.removeAttribute('data-back-layer'); box.removeAttribute('aria-modal'); box.setAttribute('aria-hidden', 'true'); w.style.pointerEvents = 'none'; } catch (e) { }
         w.classList.add('pb-out'); setTimeout(() => { try { w.remove(); } catch (e) { } }, reduced() ? 140 : 240);
@@ -572,7 +588,8 @@
     /* the visitor page: the phone's Back closes the box or the See-all window (each opened with one history entry) */
     W.addEventListener('popstate', () => {
         const st = visitorSt; if (!st) return; const s = W.history.state || {};
-        if (st.boxW && !s.pbBox) closeBox(st, { popped: true });
+        if (st.boxW && st.boxUnder && s.pbBox === 1) backUnder(st);
+        else if (st.boxW && !s.pbBox) closeBox(st, { popped: true, all: true });
         if (st.allEl && !s.pbAll && !s.pbBox) closeAll(st, { popped: true });
     });
     let rsT = 0;
@@ -920,7 +937,9 @@
        sees a broken-image mark or an empty square. One listener for the app, the visitor page and the guide's preview; `error`
        and `load` do not bubble, so both are caught on the way down. Nothing is asked again and nothing is fetched here. */
     function picFail(im) {
-        const th = im.closest('.pb-th'), tile = im.closest('.pb-t');
+        /* 25 Dec 2026 ("a link can open like a box"): one of the big tile's three small pictures (.pb-hq) or the picture in an
+           opened box's title (.pb-bhi) falls back alone: its own symbol shows, the tile and its other pictures stay */
+        const th = im.closest('.pb-th, .pb-hq, .pb-bhi'), own = !!th && !th.classList.contains('pb-th'), tile = own ? null : im.closest('.pb-t');
         im.remove(); if (th) th.classList.remove('has-pic'); if (tile) tile.classList.remove('has-pic');
     }
     const linkPic = e => { const im = e.target; return im && im.tagName === 'IMG' && im.classList && im.classList.contains('pb-lp') ? im : null; };
@@ -947,7 +966,7 @@
         else if (a === 'v-follow') visitorFollow(st);
         else if (a === 'get') { if (W.LowiOneDoor && W.LowiOneDoor.open) getStarted(); else { try { W.location.href = b.getAttribute('href') || appUrl(''); } catch (x) { } } }
     }, true);
-    /* the box and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes), close, all, all-back */
+    /* the box and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes | in:<n>), close, all, all-back */
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pb]'); if (!b) return;
         const st = stOf(b); if (!st) return;

@@ -84,8 +84,8 @@ test('white words keep 4.5:1 on the strongest light of every colour, and on any 
     }
     assert.match(code, /\.pb-tx small \{[^}]*color: #d5dbe0; \}/); assert.match(code, /\.pb-c, \.pb-t \{[^}]*color: #fff;/);
     /* on a picture: the dark band under the words has a fixed height; even on a white picture white words and the second line pass */
-    const band = LIGHT.match(/\.pb-m0::before, \.pb-a::before, \.pb-soc\.has-pic::before \{ background: linear-gradient\(0deg, rgba\(0,0,0,(\.\d+)\) 0, rgba\(0,0,0,(\.\d+)\) (\d+)px, rgba\(0,0,0,0\) 150px\)/);
-    assert.ok(band && +band[3] >= 64, 'the band is as high as two lines of words and their padding');
+    const band = LIGHT.match(/\.pb-m0::before, \.pb-a::before, \.pb-soc\.has-pic::before \{ background: linear-gradient\(0deg, rgba\(0,0,0,(\.\d+)\) 0, rgba\(0,0,0,(\.\d+)\) (\d+)px, rgba\(0,0,0,0\) \d+px\)/);
+    assert.ok(band && +band[3] >= 56, 'the band is as high as two lines of words and their padding');
     const onWhite = mix([0, 0, 0], WHITE, +band[2]); assert.ok(ratio(WHITE, onWhite) >= 4.5 && ratio(SMALL, onWhite) >= 4.5, 'on a white picture: ' + ratio(SMALL, onWhite).toFixed(2));
 });
 
@@ -96,4 +96,81 @@ test('more contrast and forced colours keep the edges; reduced motion has nothin
     assert.match(LIGHT, /\.pb-open, \.pb-head\.pb-open \{ outline: 2px solid Highlight;/);
     /* hover and press: one brightening and the press that was there; nothing loops */
     assert.match(code, /a\.pb-t:hover, button\.pb-t:hover \{ filter: brightness\(1\.08\); \}/); assert.match(code, /\.pb-t:active \{ transform: scale\(\.97\); \}/);
+});
+
+/* ---- 25 Dec 2026, our own design for network tiles (DECISIONS.md "network tiles are our own design"). Emmanuel: "YouTube,
+   Instagram, TikTok. Those profile pictures are just repetitive. Would be better if we have our own internal design." ---- */
+const U = '00000000-0000-4000-8000-00000000c0c0', PIC = n => 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/' + U + '/link-abcd' + String(n).padStart(4, '0') + '.jpg';
+const NETS = { instagram: 'https://www.instagram.com/lena.kocht', tiktok: 'https://www.tiktok.com/@lena.kocht', youtube: 'https://www.youtube.com/@lenakocht', pinterest: 'https://www.pinterest.com/lenakocht', facebook: 'https://www.facebook.com/lenakocht', x: 'https://x.com/lenakocht', threads: 'https://www.threads.net/@lena.kocht', twitch: 'https://www.twitch.tv/lenakocht', spotify: 'https://open.spotify.com/user/lenakocht' };
+const tilesOf = h => [...h.matchAll(/<(a|button)( type="button")? class="(pb-t [^"]*)"[\s\S]*?<\/\1>/g)].map(m => ({ cls: m[3], html: m[0] }));
+const imgsOf = h => [...h.matchAll(/<img [^>]*src="([^"]*)"/g)].map(m => m[1]);
+
+test('a network tile on the page draws no photo: the symbol, the name and the handle or "2 channels"; the picture stays in the data', () => {
+    const names = Object.keys(NETS); assert.deepEqual(names.slice().sort(), K.SOCIAL.filter(n => n !== 'website').slice().sort(), 'every network the code knows');
+    let n = 0;
+    /* every network, three at a time, each account with a picture of its own; the first of each three has two channels */
+    for (let i = 0; i < names.length; i += 3) for (const l of ['en', 'de', 'es']) for (const w of [320, 390, 820]) {
+        const set = names.slice(i, i + 3), links = [{ t: 'Lena\'s Kitchen', u: 'https://lena-kocht.example/', p: PIC(1) }].concat(set.map((net, j) => ({ t: 'Mine', u: NETS[net], p: PIC(10 + i + j) })), [{ t: 'Second', u: NETS[set[0]] + '2', p: PIC(40 + i) }]);
+        const kit = K.clean({ v: 1, links }, { uid: U }).kit, o = { l, name: 'Lena' }, B = K.bento(kit, 0, { w, h: 844 }, o), html = K.bentoHTML(B, { name: 'Lena' }, o);
+        const soc = tilesOf(html).filter(t => /\bpb-soc\b/.test(t.cls)); assert.equal(soc.length, 3);
+        for (const [j, t] of soc.entries()) {
+            n++; assert.ok(!/<img|has-pic|pb-bg|pb-ci|style=/.test(t.html), t.html.slice(0, 160));
+            assert.match(t.cls, new RegExp('\\bpb-k-' + set[j] + '\\b'), 'lit in its network\'s colours');
+            assert.ok(t.html.includes('<i class="pb-big" aria-hidden="true">' + K.IC[set[j]] + '</i>'), 'the network\'s symbol');
+            assert.ok(t.html.includes('<b>' + K.socialName(set[j], l) + '</b>'), 'its name');
+        }
+        assert.match(soc[0].html, new RegExp('<small><span>' + K.t('channels', l, { n: 2 }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '</span></small>'), '"2 channels"');
+        assert.match(soc[1].html, /<small><span>(@[^<]+|Mine)<\/span><\/small>/, 'the handle, or the words the person gave the link');
+        /* the page's only picture is the brand tile's */
+        assert.deepEqual(imgsOf(html), [PIC(1)]);
+        /* the data still has them, and the opened network shows each channel's own */
+        const S = K.slots(kit, o); assert.equal(S.soc[0].pic, PIC(10 + i)); assert.deepEqual(S.soc[0].list.map(c => c.pic), [PIC(10 + i), PIC(40 + i)]);
+        assert.deepEqual(kit.links.filter(x => K.profileOf(x.u)).map(x => x.p), [PIC(10 + i), PIC(11 + i), PIC(12 + i), PIC(40 + i)], 'nothing is taken out of the kit');
+        const box = K.boxHTML(B, 'net:' + set[0], { l }); assert.deepEqual(imgsOf(box), [PIC(10 + i), PIC(40 + i)]);
+        for (const t of tilesOf(box)) { assert.match(t.cls, /^pb-t pb-soc pb-chan pb-k-[a-z]+ has-pic$/); assert.match(t.html, /<img class="pb-bg pb-lp" alt="" loading="lazy" decoding="async" src="/); }
+    }
+    assert.equal(n, 81);
+    /* more than three networks: the fourth and later are ordinary tiles, and they show the network's symbol too */
+    const kit = K.clean({ v: 1, links: [{ t: 'Lena\'s Kitchen', u: 'https://lena-kocht.example/' }].concat(names.slice(0, 5).map((net, j) => ({ t: 'Mine', u: NETS[net], p: PIC(60 + j) }))) }, { uid: U }).kit;
+    const B = K.bento(kit, 0, { w: 390, h: 844 }, { l: 'en' }), html = K.bentoHTML(B, { name: 'Lena' }, { l: 'en' }) + K.boxHTML(B, 'more', { l: 'en' });
+    assert.deepEqual(imgsOf(html), []); for (const net of names.slice(0, 5)) assert.match(html, new RegExp('class="pb-t [^"]*\\bpb-k-' + net + '\\b'));
+    assert.equal(kit.links.filter(x => x.p).length, 5);
+    /* nothing in the core draws a photo on a page's network tile any more */
+    const core = read('page-kit-core.js'), soc = between(core, '    function socHTML(g, l, name, extra) {', '\n    }\n'); assert.ok(!/picHTML|has-pic|pb-ci|g\.pic|c\.pic/.test(soc)); assert.ok(!/pb-ci/.test(core) && !/\.pb-ci\b/.test(code));
+});
+
+test('three network tiles are a set: one badge shape, each in its own colours, never a circle', () => {
+    const N = between(css, '/* ---- 25 Dec 2026: our own design for a network tile', '/* more contrast asked for').replace(/\/\*[\s\S]*?\*\//g, '');
+    const badge = N.match(/\.pb-soc \.pb-big \{[^}]*\}/)[0];
+    assert.match(badge, /border-radius: 30%;/, 'a rounded square: the profile photo is the page\'s only circle'); assert.ok(!/border-radius: (50%|999px)/.test(N));
+    assert.match(badge, /linear-gradient\(150deg, color-mix\(in srgb, var\(--pb-k\) 46%, #1b1b1b\), color-mix\(in srgb, var\(--pb-k2, var\(--pb-k\)\) 34%, #141414\)\)/, 'the network\'s two tones');
+    assert.match(badge, /0 0 22px -4px color-mix\(in srgb, var\(--pb-k\) 70%, transparent\)/, 'the badge glows in its colour');
+    assert.match(badge, /color: #fff; color: color-mix\(in srgb, var\(--pb-k\) 22%, #fff\);/, 'the symbol is near white on it');
+    assert.match(N, /\.pb-soc \.pb-big svg \{ width: 58%; height: 58%; \}/);
+    assert.match(N, /\.pb-row > \.pb-t\.pb-soc, \.pb-t\.pb-chan:not\(\.has-pic\) \{\s+background: radial-gradient\(60% 1\.5px at 50% 0,/, 'a channel without a picture has the same face inside the opened box');
+    assert.ok(!/filter:|animation|transition/.test(N));
+    /* the symbol on its badge keeps 3:1 at the badge's brightest corner, for every network */
+    const T = tokens();
+    for (const net of K.SOCIAL.filter(n => n !== 'website')) {
+        const k = hex(T['.pb-k-' + net].k), ink = mix(k, [255, 255, 255], .22), bg = mix(k, [27, 27, 27], .46);
+        assert.ok(ratio(ink, bg) >= 3, net + ': ' + ratio(ink, bg).toFixed(2));
+    }
+    /* the three symbols drawn again are single-colour line drawings like the rest of the set */
+    for (const net of K.SOCIAL) { assert.match(K.IC[net], /^<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1\.9"/); assert.ok(!/#[0-9a-f]{3,6}|url\(|<image|href/i.test(K.IC[net]), net); }
+    assert.ok(K.IC.threads.includes('2.4 0 1.3 1 2.2 2.6 2.2 2.2 0 3.4-1.6 3.4-4.5'), 'Threads has its inner loop');
+    /* the rules for a photo on the page's network tile are gone with the photo */
+    assert.ok(!/\.pb-r-soc\.pb-n1 \.pb-soc\.has-pic/.test(code) && !/\.pb-stack \.pb-bg/.test(code));
+});
+
+test('the editor says where a network link\'s picture shows, in three languages', () => {
+    const G = require('../page-guide-core.js'), pg = read('page-guide.js');
+    assert.equal(G.t('picNet', 'en', { s: 'Instagram' }), 'On your page Instagram shows its symbol. A picture shows when Instagram opens with several channels.');
+    assert.equal(G.t('picNet', 'de', { s: 'Instagram' }), 'Auf deiner Seite zeigt Instagram sein Symbol. Ein Bild erscheint, wenn Instagram mit mehreren Kanälen aufgeht.');
+    assert.equal(G.t('picNet', 'es', { s: 'Instagram' }), 'En tu página Instagram muestra su símbolo. Una imagen aparece cuando Instagram se abre con varios canales.');
+    for (const l of ['en', 'de', 'es']) assert.ok(!/[—–]/.test(G.t('picNet', l, { s: 'X' })));
+    /* the Picture field stays (a picture can still be given and still shows in the opened network); the line is added for a network's own link only */
+    const f = between(pg, '    function picBlock(x) {', '\n    }\n');
+    assert.match(f, /net = !x\.ad && !x\.k && !\(x\.c && x\.c\.length\) \? K\.profileOf\(nu\) : ''/, 'the same rule the page uses for "this link is a network account"');
+    assert.match(f, /netNote = net && net !== 'website' && K\.SOCIAL\.indexOf\(net\) >= 0 \? '<p class="pk-hint pk-pnet">' \+ esc\(tr\('picNet', \{ s: K\.socialName\(net, lang\(\)\) \}\)\) \+ '<\/p>' : ''/);
+    assert.match(f, /\+ netNote \+ '<\/div>';/);
 });

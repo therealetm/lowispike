@@ -176,22 +176,14 @@ button.pb-me { cursor: pointer; }
 .pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 13.5px; }
 .pb-r-mid.pb-n1 .pb-mid .pb-tx small { justify-content: flex-start; }
 .pb-soc { align-items: flex-end; }
-.pb-soc .pb-big { left: 50%; top: 40%; width: 42%; max-width: 60px; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); }
+.pb-soc .pb-big { left: 50%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); }
 .pb-soc .pb-tx { width: 100%; }
-.pb-ci { position: absolute; z-index: 2; top: 7px; left: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; }
-.pb-ci svg { width: 17px; height: 17px; }
-.pb-soc:not(.has-pic) .pb-ci { display: none; }
 .pb-r-soc.pb-n1 .pb-soc { align-items: center; }
 .pb-r-soc.pb-n1 .pb-soc .pb-big { left: auto; right: 14px; top: 50%; width: 44px; transform: translateY(-50%); }
 .pb-r-soc.pb-n1 .pb-soc .pb-tx { padding-right: 64px; }
-/* one network alone is a wide, low tile: its picture is a rounded square on the right (a strip would cut a face away) */
-.pb-r-soc.pb-n1 .pb-soc.has-pic::before, .pb-r-soc.pb-n1 .pb-soc.has-pic .pb-ci { display: none; }
-.pb-r-soc.pb-n1 .pb-soc.has-pic { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
-.pb-r-soc.pb-n1 .pb-soc.has-pic .pb-bg { inset: auto 12px auto auto; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); border-radius: 14px; border: 1px solid rgba(255,255,255,.14); }
 /* two or more channels: the tile is a small box with a lid */
 .pb-stack { overflow: visible; margin-top: 7px; }
 .pb-stack::after { content: ""; position: absolute; left: 14px; right: 14px; top: -7px; height: 6px; border-radius: 9px 9px 0 0; background: #2c2c2e; border: 1px solid rgba(255,255,255,.14); border-bottom: 0; }
-.pb-stack .pb-bg { border-radius: 13px; }
 .pb-small { flex-direction: row; align-items: center; gap: 6px; padding: 0 5px; }
 .pb-ths { flex: none; width: 28px; height: 28px; min-height: 0; border-radius: 8px; }
 .pb-small .pb-tx { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
@@ -427,7 +419,7 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
 .pb-m, .pb-a { border-color: rgba(255,255,255,.17); box-shadow: 0 0 16px -8px rgba(94,234,212,.5); }
 /* words on a picture stay readable whatever the picture is: the dark band under them has a fixed height (the words' own),
    not a share of the tile's, so even a white picture leaves white words at 4.5:1 or more */
-.pb-m0::before, .pb-a::before, .pb-soc.has-pic::before { background: linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.74) 66px, rgba(0,0,0,0) 150px), linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,0) 40%); }
+.pb-m0::before, .pb-a::before, .pb-soc.has-pic::before { background: linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.74) 58px, rgba(0,0,0,0) 116px), linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,0) 40%); }
 .pb-code { box-shadow: inset 0 1px 0 rgba(94,234,212,.16), 0 0 14px -7px rgba(94,234,212,.55); }
 /* an open tile and its panel share one colour: the tile's own */
 .pb-tray .pb-t.pb-open, .pb-box .pb-t.pb-open { border-color: rgba(94,230,208,.7); border-color: color-mix(in srgb, var(--pb-k) 78%, transparent);
@@ -438,6 +430,24 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
     background: radial-gradient(110% 150px at 50% -40px, color-mix(in srgb, var(--pb-k, #5eead4) 17%, transparent), transparent 72%), #101010;
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k, #5eead4) 20%, transparent); }
 .pb-box::before { background: color-mix(in srgb, var(--pb-k, #5eead4) 12%, #101010); border-color: color-mix(in srgb, var(--pb-k, #5eead4) 62%, transparent); }
+/* ---- 25 Dec 2026: our own design for a network tile (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are
+   just repetitive. Would be better if we have our own internal design."). No photo: the network's symbol stands on a lit
+   badge (a rounded square, never a circle) in the network's two tones, with a pool of its light behind it; under it the
+   name and the handle or "2 channels". Three of them side by side are one set, told apart at a glance by colour and
+   symbol. The same badge is the face of a channel without a picture inside the opened box. ---- */
+.pb-row > .pb-t.pb-soc, .pb-t.pb-chan:not(.has-pic) {
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 72%, #fff), transparent),
+        radial-gradient(62% 50% at 50% 36%, color-mix(in srgb, var(--pb-k) 30%, transparent), transparent 76%),
+        radial-gradient(120% 84% at 0 -6%, color-mix(in srgb, var(--pb-k) 24%, transparent), transparent 62%),
+        radial-gradient(112% 80% at 104% 110%, color-mix(in srgb, var(--pb-k2, var(--pb-k)) 20%, transparent), transparent 64%),
+        linear-gradient(180deg, color-mix(in srgb, var(--pb-k) 9%, #171717), #111111); }
+.pb-soc .pb-big { display: grid; place-items: center; opacity: 1; top: 38%; width: 46%; max-width: 62px; border-radius: 30%; color: #fff; color: color-mix(in srgb, var(--pb-k) 22%, #fff);
+    background: rgba(255,255,255,.10); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 46%, #1b1b1b), color-mix(in srgb, var(--pb-k2, var(--pb-k)) 34%, #141414));
+    border: 1px solid rgba(255,255,255,.3); border-color: color-mix(in srgb, var(--pb-k) 62%, rgba(255,255,255,.2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 20px -8px rgba(0,0,0,.6); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 40%, rgba(255,255,255,.35)), 0 0 22px -4px color-mix(in srgb, var(--pb-k) 70%, transparent), 0 8px 18px -8px rgba(0,0,0,.6); }
+.pb-soc .pb-big svg { width: 58%; height: 58%; }
+.pb-r-soc.pb-n1 .pb-soc .pb-big { top: 50%; width: 46px; }
+.pb-tight .pb-soc .pb-big { top: 34%; width: 40%; max-width: 46px; }
 /* more contrast asked for: plain bright edges, no washes behind the words. Forced colours: the system draws the edges; the open tile gets an outline */
 @media (prefers-contrast: more) {
     .pb-tray, .pb-c, .pb-t, .pb-t[class*="pb-k-"], .pb-box, .pb-hq, .pb-th { border-color: rgba(255,255,255,.78); }
@@ -502,11 +512,8 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
 .pb-lg .pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 16px; }
 .pb-lg .pb-soc { padding: 12px 14px; }
 .pb-lg .pb-soc .pb-big { max-width: 76px; }
-.pb-lg .pb-ci { top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 11px; }
-.pb-lg .pb-ci svg { width: 20px; height: 20px; }
 .pb-lg .pb-stack { margin-top: 8px; }
 .pb-lg .pb-stack::after { left: 18px; right: 18px; top: -8px; height: 7px; }
-.pb-lg .pb-stack .pb-bg { border-radius: 17px; }
 .pb-lg .pb-small { gap: 10px; padding: 0 10px; }
 .pb-lg .pb-ths { flex: none; width: 36px; height: 36px; border-radius: 10px; }
 .pb-lg .pb-small .pb-tx b { font-size: 14px; }

@@ -349,12 +349,14 @@ const module = { exports: {} };
     const S = (d, fill) => '<svg viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="' + (fill ? 'none' : 'currentColor') + '" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + d + '</svg>';
     const IC = {
         instagram: S('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6"/>'),
-        tiktok: S('<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.1 4.3 4.8 4.6"/>'),
-        youtube: S('<rect x="2.8" y="6" width="18.4" height="12" rx="4"/><path d="M10.2 9.4l4.6 2.6-4.6 2.6z"/>'),
+        /* 25 Dec 2026 ("our own design for network tiles"): these three are drawn again, because the symbol is now the face of the tile:
+           TikTok's note is larger, YouTube's play mark is solid, Threads has its inner loop (it read as a "6") */
+        tiktok: S('<path d="M13.8 3v11.9a4.2 4.2 0 1 1-4.2-4.2"/><path d="M13.8 3c.4 2.9 2.3 4.8 5.3 5.1"/>'),
+        youtube: S('<rect x="2.8" y="6" width="18.4" height="12" rx="4"/><path d="M10.1 9.1l5 2.9-5 2.9z" fill="currentColor"/>'),
         pinterest: S('<circle cx="12" cy="12" r="8.7"/><path d="M10 20l2-9.2M9 13.2c-1.6-3 0-5.7 3-5.7s4.3 2.3 3.6 4.8c-.6 2.2-2.4 3.1-4 2"/>'),
         facebook: S('<circle cx="12" cy="12" r="8.7"/><path d="M12.6 20.5v-8.3c0-1.7.9-2.6 2.7-2.4M10 13h5"/>'),
         x: S('<path d="M5 4.5l14 15M19 4.5L5 19.5"/>'),
-        threads: S('<path d="M16.5 8.6c-.9-2-2.4-3.1-4.6-3.1-3.2 0-5.2 2.4-5.2 6.5s2 6.5 5.3 6.5c2.6 0 4.5-1.4 4.5-3.5 0-2-1.6-3.1-4-3.1-1.8 0-3 .8-3 2.1"/>'),
+        threads: S('<path d="M17.9 8.1c-.9-2.6-2.9-4-5.8-4-4 0-6.4 2.8-6.4 7.9s2.5 7.9 6.5 7.9c3.2 0 5.5-1.9 5.5-4.4 0-2.4-2-3.8-5.2-3.8-2.2 0-3.5.9-3.5 2.4 0 1.3 1 2.2 2.6 2.2 2.2 0 3.4-1.6 3.4-4.5 0-2.2-1-3.3-2.8-3.3-1 0-1.8.4-2.4 1.2"/>'),
         twitch: S('<path d="M5 4h15v10l-4 4h-4l-3 3v-3H5z"/><path d="M11 8v4M15.5 8v4"/>'),
         spotify: S('<circle cx="12" cy="12" r="8.7"/><path d="M7.6 9.6c3-1 6.3-.7 9 .9M8.2 12.6c2.5-.8 5-.5 7.2.8M8.9 15.4c1.9-.5 3.7-.3 5.3.6"/>'),
         podcast: S('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/>'),
@@ -444,9 +446,11 @@ const module = { exports: {} };
             }
         }
         if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', pic: '', ad: false, play: false });
-        /* a tall network tile wears the picture of its first channel that has one; in the opened box every channel wears its own */
+        /* `pic` is the picture of the first channel that has one. Since 25 Dec 2026 the page's network tile does not draw it
+           (socHTML: our own design, no photo); in the opened box every channel wears its own. A fourth network and the ones
+           after it are ordinary tiles: they show the network's symbol too, never a photo. */
         const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
-        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: c.pic, ad: false, play: false });
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false });
         if (k.contact && k.contact.email) plain.push({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false });
         const codes = k.codes || [], special = codes.length ? [{ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }] : [];
         let tiles, more = [];
@@ -633,11 +637,15 @@ const module = { exports: {} };
         return open + thHTML(x) + (x.play ? PLAY : '') + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
     }
     /* a tall network tile: one channel opens it, two or more open the box. One channel shows its @name, or the words the
-       person gave that link ("My recipes on Insta"): they say something the name cannot */
+       person gave that link ("My recipes on Insta"): they say something the name cannot.
+       25 Dec 2026 (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are just repetitive. Would be better if we
+       have our own internal design."): a network tile on the page draws NO photo any more. It is our own design: the
+       network's symbol on a lit badge in the network's colours (profile-page.css .pb-soc .pb-big), its name, and the handle or
+       "2 channels". A picture the person gave a network link stays in the kit and is drawn where it tells something apart:
+       on that channel's tile inside the network's opened box (boxHTML). */
     function socHTML(g, l, name, extra) {
-        const im = picHTML(g.pic, 'pb-bg'), one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (im ? ' has-pic' : '') + (one ? '' : ' pb-stack') + (extra || '');
-        /* with a picture: it fills the tile under a dark gradient and the network's symbol moves into the small chip top left */
-        const inner = im + '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i><i class="pb-ci" aria-hidden="true">' + IC[g.icon] + '</i>' +
+        const one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (one ? '' : ' pb-stack') + (extra || '');
+        const inner = '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>' +
             '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
         return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
             '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-expanded="false" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';

@@ -147,7 +147,9 @@ test('a tile draws the link\'s own picture, else the recipe photo, else the symb
     /* a small tile: the 28 px square */
     assert.ok(h.includes('<i class="pb-th pb-ths has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(5) + '"></i><span class="pb-tx"><b class="pb-1w">Podcast</b>'));
     /* every picture: lazy, decoded off the main thread, empty alt (the tile's label says the words), no inline handler */
-    const tags = [...page(k, 8).html.matchAll(/<img [^>]*>/g)].map(m => m[0]); assert.ok(tags.length >= 12);
+    /* changed 25 Dec 2026 (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are just repetitive. Would be better if we have
+       our own internal design."): the three network tiles draw no photo any more, so the page has three pictures fewer (it was ">= 12") */
+    const tags = [...page(k, 8).html.matchAll(/<img [^>]*>/g)].map(m => m[0]); assert.ok(tags.length >= 9); assert.ok(!tags.some(t => /link-abcd00(08|09|10|11|12)\.jpg/.test(t)), 'no network account\'s picture on the page');
     for (const t of tags) { assert.ok(t.includes(' alt="" loading="lazy" decoding="async" src="https://'), t); assert.ok(!/ on\w+=|srcset|style=/.test(t), t); }
     /* a recipe photo on the big tile (an old page) is the same rounded picture, and a video link's play mark sits on it */
     const v = page({ links: [{ t: 'Salmon bowl in 10 minutes', u: 'https://www.youtube.com/watch?v=abc123DEF45', m: M(2) }] }, 0).html;
@@ -207,9 +209,14 @@ test('a network tile wears the first channel that has a picture; in the opened b
     /* with a picture on every account they are all links and keep the order the person gave them */
     assert.deepEqual(K.slots(eleven(P), O).soc.map(g => g.net + ':' + g.n + ':' + g.pic.slice(-8)), ['instagram:2:0008.jpg', 'tiktok:2:0010.jpg', 'youtube:1:0012.jpg']);
     const d = page(k, 0), h = noSvg(d.html);
-    /* with a picture: it fills the tile, the network's symbol sits in the small chip; without: today's tinted tile */
-    assert.match(h, /<button type="button" class="pb-t pb-soc pb-k-instagram has-pic pb-stack" data-pb="open" data-k="net:instagram"[^>]*><img class="pb-bg pb-lp" alt="" loading="lazy" decoding="async" src="[^"]*link-abcd0009\.jpg"><i class="pb-big" aria-hidden="true">SVG<\/i><i class="pb-ci" aria-hidden="true">SVG<\/i><span class="pb-tx"><b>Instagram<\/b>/);
-    assert.match(h, /<a class="pb-t pb-soc pb-k-youtube" href="https:\/\/www\.youtube\.com\/@lenakocht"[^>]*><i class="pb-big" aria-hidden="true">SVG<\/i><i class="pb-ci" aria-hidden="true">SVG<\/i>/);
+    /* changed 25 Dec 2026 (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are just repetitive. Would be better if we have
+       our own internal design."): this asserted that the page's network tile is filled by the first channel's picture with the symbol in
+       a small chip. Now the tile is our own design: the symbol on its lit badge, the name, the handle or "2 channels", and NO photo,
+       with or without a picture in the data (the data still carries it: S.soc[].pic above). */
+    assert.match(h, /<button type="button" class="pb-t pb-soc pb-k-instagram pb-stack" data-pb="open" data-k="net:instagram"[^>]*><i class="pb-big" aria-hidden="true">SVG<\/i><span class="pb-tx"><b>Instagram<\/b><small><span>2 channels<\/span><\/small><\/span><\/button>/);
+    assert.match(h, /<a class="pb-t pb-soc pb-k-youtube" href="https:\/\/www\.youtube\.com\/@lenakocht"[^>]*><i class="pb-big" aria-hidden="true">SVG<\/i><span class="pb-tx">/);
+    for (const m of h.matchAll(/<(a|button)( type="button")? class="pb-t pb-soc[^"]*"[\s\S]*?<\/\1>/g)) assert.ok(!/<img|has-pic|pb-ci|pb-bg/.test(m[0]), m[0].slice(0, 120));
+    assert.deepEqual(imgs(d.html), [], 'this page has pictures on network accounts only: none is drawn on the page');
     /* the opened box: each channel its own picture, or its tinted tile */
     const box = noSvg(K.boxHTML(d.B, 'net:instagram', O));
     assert.match(box, /<a class="pb-t pb-soc pb-chan pb-k-instagram" href="https:\/\/www\.instagram\.com\/lena\.kocht"[^>]*><i class="pb-big" aria-hidden="true">SVG<\/i><span class="pb-tx"><b>lena\.kocht<\/b>/);
@@ -218,9 +225,10 @@ test('a network tile wears the first channel that has a picture; in the opened b
     /* the same account as a symbol and as a button with a picture is one channel, and it keeps the button's picture */
     const one = K.slots({ social: { instagram: 'https://www.instagram.com/lena.kocht' }, links: [{ t: 'Shop', u: 'https://lena-kocht.example/' }, { t: 'Instagram', u: 'https://www.instagram.com/lena.kocht', p: P(8) }] }, O);
     assert.equal(one.soc.length, 1); assert.equal(one.soc[0].n, 1); assert.equal(one.soc[0].pic, P(8));
-    /* a fourth network is an ordinary tile and keeps its picture */
+    /* a fourth network is an ordinary tile. Changed 25 Dec 2026 (same words of Emmanuel's): it asserted that this tile keeps its
+       picture; a network's tile shows the network's symbol wherever it stands, so the tile carries no picture (the kit still does) */
     const four = K.slots({ links: [{ t: 'Shop', u: 'https://lena-kocht.example/' }].concat(['https://www.instagram.com/lena.kocht', 'https://www.tiktok.com/@lena.kocht', 'https://www.youtube.com/@lenakocht', 'https://www.pinterest.com/lenakocht'].map((u, i) => ({ t: 'N' + i, u, p: P(20 + i) }))) }, O);
-    assert.equal(four.soc.length, 3); assert.ok([].concat(four.mid, four.small).some(x => x.icon === 'pinterest' && x.pic === P(23)));
+    assert.equal(four.soc.length, 3); assert.ok([].concat(four.mid, four.small).some(x => x.icon === 'pinterest' && x.pic === ''));
     /* "+N more": the rest of the links keep their pictures in the box */
     const many = eleven(P); many.links = many.links.slice(0, 7).concat(['Cookbook', 'Knife shop', 'Meal plan', 'Workshop', 'Press kit'].map((t, i) => ({ t, u: 'https://more' + i + '.example/', p: P(30 + i) })), many.links.slice(7));
     const dm = page(many, 8), more = K.boxHTML(dm.B, 'more', O); assert.ok(imgs(more).length >= 4); for (const s of imgs(more)) assert.ok(K.PIC_RE.test(s), s);
@@ -248,7 +256,9 @@ test('a picture that does not load falls back to the symbol: no broken-image mar
     /* the symbol is always in the markup beside the picture and only hidden while the picture is there */
     assert.match(css, /\.pb-th\.has-pic > svg, \.pb-high\.has-pic > \.pb-big, \.pb-soc\.has-pic > \.pb-big \{ display: none; \}/);
     assert.match(css, /\.pb-hp \{[^}]*display: none;[^}]*\}\s*\n\.pb-high\.has-pic > \.pb-hp \{ display: block; \}/);
-    assert.match(css, /\.pb-soc:not\(\.has-pic\) \.pb-ci \{ display: none; \}/);
+    /* changed 25 Dec 2026 (Emmanuel: "Would be better if we have our own internal design."): the small symbol chip (.pb-ci) of a network
+       tile with a photo is gone with the photo; the page's network tile always shows its symbol */
+    assert.ok(!/\.pb-ci\b/.test(css) && !/pb-ci/.test(read('page-kit-core.js')));
     /* one listener for the whole document, on the way down (error and load do not bubble); it takes the picture out and the tile is the symbol tile again */
     const f = between(pp, '    function picFail(im) {', "    D.addEventListener('click', e => {\n        const b = e.target && e.target.closest && e.target.closest('[data-pp]')");
     assert.match(f, /im\.remove\(\); if \(th\) th\.classList\.remove\('has-pic'\); if \(tile\) tile\.classList\.remove\('has-pic'\);/);

@@ -198,6 +198,8 @@
     const scroller = () => g.ov.querySelector('.r2-sh');
     /* the name the person knows a thing by */
     function nameOf(ref) {
+        /* a channel is called by its account name ("lena.kocht"), not by its network twice ("Instagram and Instagram: ...") */
+        try { const S = slotsNow(), cn = C.chanNet(S, ref); if (cn) { const c = S.soc.find(n => n.net === cn).list.find(x => x.ref === ref), h = c && String(c.h || '').replace(/^@/, ''); if (h) return h; } } catch (e) { }
         const i = C.linkAt(ref), t = C.thingAt(ref), L = g.kit.links || [];
         if (i >= 0) return (L[i] && (L[i].t || K.hostOf(L[i].u))) || '';
         if (t) { const y = C.insideOf(g.kit, t[0])[t[1]]; return (y && (y.t || K.hostOf(y.u))) || ''; }
@@ -208,7 +210,7 @@
     /* what my page shows that is not in the kit (the name, the photo, the recipes): the page's own (profile-page.js pageParts) */
     function pageParts() { try { const p = PP() && PP().pageParts && PP().pageParts(); if (p) return p; } catch (e) { } return { name: myName(), link: '', avatar: '', recipes: [], count: 0 }; }
     /* is there anything that can change places at all? (two ordinary links, or two things in one box) */
-    const anyMove = S => C.tilesOf(S).some(x => C.movable(S, x.ref) || (x.c || []).some(y => C.movable(S, y.ref)));
+    const anyMove = S => C.tilesOf(S).some(x => C.movable(S, x.ref) || (x.c || []).some(y => C.movable(S, y.ref))) || (S.nets || []).length > 1 || (S.soc || []).some(n => n.list.length > 1);
     /* the screen is left for a sheet: it remembers where it was scrolled; a mode ends */
     function leaveBox() { if (!g || !BOX[top()]) return; const b = boxSt(); try { b.y = scroller().scrollTop; } catch (e) { } b.mode = ''; b.from = ''; b.fromT = ''; b.targets = []; b.say = ''; }
     /* what the status line says while Move or "Put it inside" is on */
@@ -368,15 +370,21 @@
             paint(true); undoBar(tr('intoDone', { a, b: t })); return;
         }
         if (b.mode !== 'move') return;
+        ref = C.netRef(S, ref) || ref;   /* a network's box, also its small tile past the third, is 'n:<net>' */
         if (!C.movable(S, ref)) return say(nameOf(ref) ? tr('moveFix', { t: nameOf(ref) }) : tr('moveNo'));
         if (!b.from) { b.from = ref; b.fromT = nameOf(ref); b.say = ''; return paintBox(ref); }
         if (b.from === ref) { b.from = ''; b.fromT = ''; b.say = ''; return paintBox(ref); }
         if (!C.canSwap(S, b.from, ref)) return say(tr('moveNo'));
         const a = b.fromT, t = nameOf(ref), from = b.from;
+        const links = C.linkAt(from) >= 0 && C.linkAt(ref) >= 0 && !C.chanNet(S, ref), things = !!C.thingAt(ref), web = from === 's:website' || ref === 's:website';
         g.kit = C.swap(g.kit, from, ref);
-        /* an open box that changed places is still the open one */
-        const re = r => (r === from ? ref : r === ref ? from : r); b.open = re(b.open); b.open2 = re(b.open2);
-        b.from = ''; b.fromT = ''; b.say = tr('moved', { a, b: t }); b.flash = ref; store(); paintBox(ref);
+        /* an open box that changed places is still the open one. Two networks keep their names, two channels stay in their
+           network's box; the website is a link afterwards, where the other link was, and that link is the last one now. */
+        let lit = ref;
+        if (links || things) { const re = r => (r === from ? ref : r === ref ? from : r); b.open = re(b.open); b.open2 = re(b.open2); }
+        else if (web) { const other = from === 's:website' ? ref : from, last = 'l' + ((g.kit.links || []).length - 1); if (b.open === other) b.open = last; lit = other; }
+        else if (!/^n:/.test(ref)) lit = '';
+        b.from = ''; b.fromT = ''; b.say = tr('moved', { a, b: t }); b.flash = lit; store(); paintBox(lit || ref);
     }
     function moveOn(ref) { const b = boxSt(); b.mode = 'move'; b.from = ref || ''; b.fromT = ref ? nameOf(ref) : ''; b.say = ''; b.targets = []; }
 
@@ -562,6 +570,8 @@
             const net = g.net, soc = g.kit.social || {}, v = g.val, name = K.socialName(net, lang()); if (v.u == null) v.u = K.socialShow(net, soc[net] || '');
             return { q: tr('chanQ'), s: C.whereLine(slotsNow(), 's:' + net, lang()), focus: '',
                 body: field({ v: 'u', label: net === 'website' ? tr('lUrl') : tr('chanL', { s: name }), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
+                    /* 25 Dec 2026 ("channels change places"): a channel and the website move like a link does */
+                    (C.movable(slotsNow(), 's:' + net) ? '<div class="pk-hrows pe-acts">' + actRow('cmove', ICX.swap, tr('moveIt'), tr('moveItS')) + '</div>' : '') +
                     '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + esc(net) + '">' + esc(tr('remove')) + '</button></div>',
                 go: { label: tr('save'), fn: chanGo }, skip: null };
         },
@@ -804,7 +814,10 @@
         const net = g.net, raw = String(g.val.u || '').trim(), name = K.socialName(net, lang()); g.err = {};
         if (!raw) return failAt('u', 'e_need');
         const u = net === 'website' ? K.fixUrl(raw) : K.socialUrl(net, raw); if (!u || !C.chanFits(net, u)) { g.errV = { s: name }; return failAt('u', net === 'website' ? 'e_url' : 'chanBad'); }
-        g.kit.social = Object.assign({}, g.kit.social, { [net]: u }); endFlow(true);
+        g.kit.social = Object.assign({}, g.kit.social, { [net]: u });
+        /* "Move it" on this sheet: what was typed is kept, the box is there again and this one is picked */
+        if (g.chanMove) { g.chanMove = false; const ref = 's:' + net; store(); toBox(); if (C.movable(slotsNow(), ref)) { showRef(ref); boxSt().flash = ''; moveOn(ref); } paint(); return; }
+        endFlow(true);
     }
     /* what was typed on a thing's sheet goes into the thing. -> its place, or -1 when something is missing (and says where) */
     function thingApply() {
@@ -1046,7 +1059,7 @@
         /* ---- 25 Dec 2026, "the editor is the box": Move, and the rows of a link's and a thing's sheet ---- */
         else if (a === 'pemove') { const bx = boxSt(); if (bx.mode === 'move') { bx.mode = ''; bx.from = ''; bx.fromT = ''; bx.say = ''; } else moveOn(''); paint(true); try { g.ov.querySelector('.pe-move').focus({ preventScroll: true }); } catch (x) { } }
         else if (a === 'pedone') { boxBack(); try { (g.ov.querySelector('.pe-move') || g.ov.querySelector('#pkQ')).focus({ preventScroll: true }); } catch (x) { } }
-        else if (a === 'act') { if (arg === 'tmove' || arg === 'out') thingAct(arg); else linkAct(arg); }
+        else if (a === 'act') { if (arg === 'cmove') { g.chanMove = true; chanGo(); g.chanMove = false; } else if (arg === 'tmove' || arg === 'out') thingAct(arg); else linkAct(arg); }
         /* a thing inside a link: Remove asks once, in its own row */
         else if (a === 'inrm') { g.ask = g.tsel; paint(true); try { g.ov.querySelector('.pk-rmyes').focus({ preventScroll: true }); } catch (x) { } }
         else if (a === 'inkeep') { g.ask = -1; paint(true); try { g.ov.querySelector('[data-g="inrm"]').focus({ preventScroll: true }); } catch (x) { } }

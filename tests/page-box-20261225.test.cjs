@@ -99,7 +99,7 @@ test('SQL: the function is the pictures file\'s, line for line, plus one line of
     assert.match(sql, /language plpgsql immutable set search_path = '' as \$\$/); assert.ok(sql.includes('Safe to run twice: create or replace only.')); assert.ok(sql.includes('Run AFTER supabase/tx/page_kit_20261224.sql and supabase/tx/page_kit_pics_20261225.sql'));
     assert.ok(!/create or replace function public\.(page_kit_set|page_kit_me|page_kit_of|public_page|page_kit_txt|page_kit_url|page_kit_fail)\(/.test(sql), 'only page_kit_clean is replaced');
     const defs = fs.readdirSync(path.join(root, 'supabase/tx')).filter(f => /\.sql$/.test(f) && /create or replace function public\.page_kit_clean\(/.test(read('supabase/tx/' + f)));
-    assert.deepEqual(defs.sort(), ['page_kit_20261224.sql', 'page_kit_box_20261225.sql', 'page_kit_pics_20261225.sql'], 'another file redefines page_kit_clean: start from the newest one');
+    assert.deepEqual(defs.sort(), ['page_kit_20261224.sql', 'page_kit_box_20261225.sql', 'page_kit_order_20261225.sql', 'page_kit_pics_20261225.sql'], 'another file redefines page_kit_clean: start from the newest one');
     /* the check file: read-only, a made-up member, yes/no columns */
     const cc = sqlCode(check);
     assert.ok(!/\b(grant|revoke|create|alter|drop|insert|update|delete|truncate|notify)\b/i.test(cc), 'the check changes nothing');
@@ -316,7 +316,7 @@ test('a page without anything inside is drawn byte for byte as before', () => {
        one video or episode with an official player is now a button that opens its preview, not a link that leaves at once. The "old"
        page here has one such video. That one tile (and the three keys its slot gained) is left out on BOTH sides; its new markup is
        pinned in tests/page-play-20261225.test.cjs. Everything else is still compared byte for byte. */
-    const MEDN = h => h.replace(/<a class="pb-t [^"]*" href="https:\/\/www\.youtube\.com\/watch\?v=abc123DEF45"[\s\S]*?<\/a>/g, '').replace(/<button type="button" class="pb-t [^"]*\bpb-med\b[^"]*"[\s\S]*?<\/button>/g, ''), noMedia = (k, v) => (k === 'media' || k === 'mk' || k === 'own' ? undefined : v);
+    const MEDN = h => h.replace(/<a class="pb-t [^"]*" href="https:\/\/www\.youtube\.com\/watch\?v=abc123DEF45"[\s\S]*?<\/a>/g, '').replace(/<button type="button" class="pb-t [^"]*\bpb-med\b[^"]*"[\s\S]*?<\/button>/g, ''), /* 25 Dec 2026, later ("channels change places"): the slots also name all networks in page order (nets) for the editor's Move; the page draws nothing from it, so it is left out here like the three keys above */ noMedia = (k, v) => (k === 'media' || k === 'mk' || k === 'own' || k === 'nets' ? undefined : v);
     const WAS = { 'pics-en-390': 'f09fe1e7095092d4', 'pics-en-320': '0479785c3d245573', 'pics-de-390': '49ea42fa8c8f4d7b', 'pics-de-320': '3ecefacd7a7e6fb4', 'pics-es-390': 'ecb7b14d5738bba4', 'pics-es-320': '826a8e37ec9cf2c3',
         'plain-en-390': '86f99dde65372a0a', 'plain-en-320': '96879a8ff3ad2787', 'plain-de-390': '6581363493e98f80', 'plain-de-320': 'f74d5e9a93c7f6dd', 'plain-es-390': '31154e390a7bdfa7', 'plain-es-320': 'ae162f43712fda10',
         'sixteen-en-390': '6963feab12869209', 'sixteen-en-320': '90c474f4fec13013', 'sixteen-de-390': '0a2fab885ea58a50', 'sixteen-de-320': '8ce20718f708d569', 'sixteen-es-390': '0b1e96a9a86ca6da', 'sixteen-es-320': 'd0361c86062f4508',

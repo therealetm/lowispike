@@ -15,6 +15,8 @@
                 (25 Dec 2026, "a link can open like a box"): 1 to 6 things, 24 on the whole page; they do not count towards
                 the 24 links; a thing never carries c itself (no box inside a box) } ]   (max 24),
      social: { instagram | tiktok | youtube | pinterest | facebook | x | threads | twitch | spotify | website : https link },
+     no: [ network names ]   the order of the networks' boxes as the person arranged them (25 Dec 2026, "channels change
+         places"): known names only, never website, each once; the page shows these first, then the others as before,
      contact: { email?, show?: true (the e-mail is shown under the name), form?: true (reserved for the relayed contact form) },
      codes: [ { brand <= 40, code <= 30, note?: bonus line <= 60, u?: https link } ]   (max 8),
      legal: { mode: 'form' | 'link' | 'none',
@@ -132,10 +134,15 @@
        page draws it as a symbol without anyone retyping it. Used for drawing (view) and when the guide loads a page (tidy). */
     function promote(kit) {
         const k = kit || {}, a = Array.isArray(k.links) ? k.links : null; if (!a) return k;
-        const soc = Object.assign({}, k.social), keep = [];
+        /* 25 Dec 2026 ("channels change places"): on a page its owner has arranged in Move (it carries `no`) only the FIRST
+           link of a network is taken for its symbol. A plain account link that stands after another link of the same network
+           stays where the person put it (seen): that is how a second account can come before the one that used to be first.
+           A page without `no` is read exactly as before. */
+        const soc = Object.assign({}, k.social), keep = [], seen = {}, own = Array.isArray(k.no) && k.no.length > 0;
         for (const x of a) {
-            const net = x && !x.s && !x.m && !x.p && !x.ad && !x.k && !x.c ? profileOf(x.u) : '';
-            if (net && plainTitle(x.t, net, x.u) && (!soc[net] || sameUrl(soc[net], x.u))) { if (!soc[net]) soc[net] = x.u; continue; }
+            const cn = x && !x.ad && !x.k && !x.c ? profileOf(x.u) : '', net = cn && !x.s && !x.m && !x.p ? cn : '';
+            if (net && plainTitle(x.t, net, x.u) && (sameUrl(soc[net], x.u) || (!soc[net] && !(own && seen[net])))) { if (!soc[net]) soc[net] = x.u; seen[net] = true; continue; }
+            if (cn) seen[cn] = true;
             keep.push(x);
         }
         if (keep.length === a.length) return k;
@@ -211,6 +218,12 @@
         if (raw.social != null) {
             if (!isObj(raw.social)) bad('social', 'shape');
             else { const s = {}; for (const k of SOCIAL) { const u = url(raw.social[k], 'social.' + k); if (u) s[k] = u; } if (Object.keys(s).length) kit.social = s; }
+        }
+        /* 25 Dec 2026 ("channels change places"): the order of the networks' boxes. Unknown names, website, a name twice and
+           everything after the 20th entry are dropped without an error (the server does the same): an order never costs a save. */
+        if (raw.no != null) {
+            if (!Array.isArray(raw.no)) bad('no', 'shape');
+            else { const a = []; for (const n of raw.no.slice(0, 20)) if (typeof n === 'string' && n !== 'website' && SOCIAL.indexOf(n) >= 0 && a.indexOf(n) < 0) a.push(n); if (a.length) kit.no = a; }
         }
         if (raw.contact != null) {
             if (!isObj(raw.contact)) bad('contact', 'shape');
@@ -495,6 +508,9 @@
         /* `pic` is the picture of the first channel that has one. Since 25 Dec 2026 the page's network tile does not draw it
            (socHTML: our own design, no photo); in the opened box every channel wears its own. A fourth network and the ones
            after it are ordinary tiles: they show the network's symbol too, never a photo. */
+        /* 25 Dec 2026 ("channels change places"): the networks the person put in an order of their own come first, in that
+           order; the others follow as they always did. `nets` (all of them, in page order) is for the editor's Move. */
+        if (k.no && k.no.length) { const at = n => { const i = k.no.indexOf(n); return i < 0 ? k.no.length + order.indexOf(n) : i; }; order.sort((a, b) => at(a) - at(b)); }
         const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
         for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
         if (k.contact && k.contact.email) plain.push(mark({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false }, 'x:mail', true));
@@ -506,7 +522,7 @@
         const high = tiles[0] && tiles[0].kind === 'link' ? tiles[0] : null, rest = high ? tiles.slice(1) : tiles, r = rest.length, cut = r <= 3 ? r : r === 4 ? 2 : 3;
         /* the small label belongs to the big tile only: no other tile shows or says one */
         for (const x of rest.concat(more)) if (x.g) x.g = '';
-        return { high, mid: rest.slice(0, cut), small: rest.slice(cut), soc: nets, more, codes, links: plain.length, bio: k.bio || '', empty: empty(k) };
+        return { high, mid: rest.slice(0, cut), small: rest.slice(cut), soc: nets, nets: order.slice(), more, codes, links: plain.length, bio: k.bio || '', empty: empty(k) };
     }
     /* the shape of the recipe block for n recipes */
     function recipeShape(n, o) { o = o || {}; if (o.noRecipes) return ''; if (o.loading && !n) return 'five'; if (o.err && !n) return 'err'; return n >= 5 ? 'five' : n === 4 ? 'four' : n === 3 ? 'three' : n === 2 ? 'two' : n === 1 ? 'one' : o.own ? 'add' : ''; }

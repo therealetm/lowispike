@@ -312,7 +312,7 @@
         inAddRow: ['Add something inside', 'Etwas hineinlegen', 'Añadir algo dentro'],
         inAddRowS: ['The link then opens like a box.', 'Der Link geht dann auf wie eine Box.', 'El enlace se abre entonces como una caja.'],
         inAddT: ['Add inside', 'Hineinlegen', 'Añadir dentro'],
-        addChan: ['Add a channel', 'Kanal hinzufügen', 'Añadir un canal'],
+        addChan: ['Add a channel', 'Neuer Kanal', 'Añadir un canal'],   /* on a narrow box: two short words, never a word cut in the middle */
         addChanQ: ['New {s} channel', 'Neuer {s}-Kanal', 'Nuevo canal de {s}'],
         freeBig: ['Your main link', 'Dein Hauptlink', 'Tu enlace principal'],
         freeBigS: ['Shown big: your shop, your website.', 'Steht groß da: dein Shop, deine Website.', 'Sale en grande: tu tienda, tu web.'],
@@ -739,7 +739,10 @@
        markup (a <u>, which nothing of the page's own styles reaches), never a picture a style sheet loads. */
     const PEN = '<u class="pe-pen" aria-hidden="true">' + K.IC.pen + '</u>';
     const penFor = act => (act === 'tile' || act === 'thing' || act === 'go' ? PEN : '');
-    function tileTag(x, cls, st, l, S, kit) {
+    /* what the page's own opening tag carries besides its taps and is kept: the big tile's colours, read from its picture
+       (page-kit-core.js brandStyle, 25 Dec 2026 "the big tile is the store, in its own colours") */
+    const keepOf = all => { const m = /^<[^>]*? style="([^"]*)"/.exec(all); return m ? ' style="' + m[1] + '"' : ''; };
+    function tileTag(x, cls, st, l, S, kit, keep) {
         const ref = x.ref || '', name = x.t || '', opens = x.kind === 'more' || (x.kind === 'link' && !!x.c && x.c.length > 0);
         let act = x.kind === 'more' || opens ? 'open' : x.kind === 'codes' || x.kind === 'mail' ? 'go' : 'tile', lab = x.kind === 'more' ? t('moreEA', l, { n: x.n }) : opens ? t('openA', l, { t: name }) : t('change', l, { t: name }), more = '';
         const open = st.open === ref || st.open2 === ref;
@@ -753,7 +756,7 @@
             else { act = 'pick'; cls += can ? ' pe-can' : st.from === ref ? ' pe-fix pe-pick' : ' pe-fix'; lab = can ? t('intoA', l, { a: st.fromT || '', t: name }) : t('fixA', l, { t: name }); }
         }
         if (act === 'open') more += ' aria-expanded="' + open + '"';
-        return '<button type="button" class="' + cls + ' pe-t' + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + act + '" data-ref="' + escA(ref) + '"' + more + ' aria-label="' + escA(lab) + '">' + penFor(act);
+        return '<button type="button" class="' + cls + ' pe-t' + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + act + '" data-ref="' + escA(ref) + '"' + (keep || '') + more + ' aria-label="' + escA(lab) + '">' + penFor(act);
     }
     const dashed = (cls, act, title, sub, o) => '<button type="button" class="pb-t ' + cls + '" data-pe="' + act + '"' + (o && o.ref ? ' data-ref="' + escA(o.ref) + '"' : '') + (o && o.off ? ' aria-disabled="true"' : '') + '>' + K.IC.plus + '<span><b>' + escA(title) + '</b>' + (sub ? '<small>' + escA(sub) + '</small>' : '') + '</span></button>';
     /* the whole box in its edit state. B = editBento(...). m: { name, link, avatar, recipes } as the page gives them. */
@@ -775,7 +778,7 @@
                 const ref = 'n:' + x.net, open = st.open === ref;
                 return '<button type="button" class="' + cls + ' pe-t' + (busy ? ' pe-fix' : '') + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + (busy ? 'pick' : 'open') + '" data-ref="' + ref + '"' + (busy ? '' : ' aria-expanded="' + open + '"') + ' aria-label="' + escA(busy ? t('fixA', l, { t: x.name }) : t('netA', l, { s: x.name })) + '">' + inner + '</button>';
             }
-            return tileTag(x, cls, st, l, S, kit) + inner + '</button>';
+            return tileTag(x, cls, st, l, S, kit, keepOf(all)) + inner + '</button>';
         });
         /* the header: the photo and the name are one button, the sentence another (or the dashed "Add a sentence") */
         if (st.me !== false) {
@@ -812,7 +815,9 @@
             seq = [{ ref: x.ref, t: x.t, kind: 'self' }].concat(x.c.map(y => ({ ref: y.ref, t: y.t, kind: 'thing' })));
             if (full) note = t(full === 'link' ? 'inFull' : 'inPageFull', l);
             else { seq.push(null); add = dashed('pb-soc pb-chan pb-int pe-add pe-addt' + (busy ? ' pe-fix' : ''), 'addin', t('inAddT', l), '', { ref: x.ref, off: busy }); }
-            html = K.boxHTML(one(x, { mid: [Object.assign({}, x, { ck: 'in:0', c: x.c.concat(full ? [] : [PLACE]) })] }), 'in:0', { l });
+            /* the big box's opened box wears the big box's colours, as on the page */
+            const y = Object.assign({}, x, { ck: 'in:0', c: x.c.concat(full ? [] : [PLACE]) });
+            html = K.boxHTML(one(x, S.high === x ? { high: y } : { mid: [y] }), 'in:0', { l });
         }
         if (!html) return '';
         let n = 0;
@@ -824,7 +829,7 @@
                 else if (st.mode === 'into') { act = 'pick'; c2 += ' pe-fix'; lab = t('fixA', l, { t: x.t }); }
                 return '<button type="button" class="' + c2 + (st.flash === r ? ' pe-new' : '') + '" data-pe="' + act + '" data-ref="' + escA(r) + '"' + more + ' aria-label="' + escA(lab) + '">' + penFor(act) + inner + '</button>';
             }
-            return tileTag(x, cls, st, l, S, kit) + inner + '</button>';
+            return tileTag(x, cls, st, l, S, kit, keepOf(all)) + inner + '</button>';
         });
         if (note) html = html.replace(/<\/div>$/, '<p class="pe-note">' + escA(note) + '</p></div>');
         /* the name on top of a link's box is a button too: it changes that link (its name, its picture, its address) */

@@ -280,6 +280,15 @@
             if (dy > 2) sc.scrollBy({ top: dy, behavior: reduced() ? 'auto' : 'smooth' });
         } catch (e) { }
     }
+    /* a box comes into view between the top band and the foot (the browser's own scrollIntoView does not know that the foot
+       lies over the page) */
+    function intoView(el) {
+        try {
+            const sc = scroller(), foot = g.ov.querySelector('.pk-gfoot'), a = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+            const top = a.top + 72, bottom = a.bottom - (foot ? foot.offsetHeight : 0) - 10, dy = r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : r.top < top ? r.top - top : 0;
+            if (Math.abs(dy) > 2) sc.scrollBy({ top: dy, behavior: reduced() ? 'auto' : 'smooth' });
+        } catch (e) { }
+    }
     /* after the box is drawn: the open boxes and the big tile's own colour. -> what happens once the screen is scrolled to
        its place: the new panel comes into view, the new thing lights up, the focus goes to its tile (true when it did) */
     function afterBox() {
@@ -287,14 +296,15 @@
         let w1 = null, w2 = null;
         if (b.open) w1 = placeOpen(root, b.open, 1, b.anim !== b.open);
         if (w1 && b.open2) w2 = placeOpen(root, b.open2, 2, b.anim !== b.open2);
-        /* the big tile takes its colour from its picture, as on the page (profile-page.js) */
-        try { const pp = PP(); if (pp && pp.brandLight) pp.brandLight(root); } catch (e) { }
+        /* the big tile takes its colour from its own picture, as on the page: profile-page.js reads it when the picture has
+           loaded (its listener hears every page's pictures, this box's too); a picture that is already there is read now */
+        try { const pp = PP(); if (pp && pp.brandLight) root.querySelectorAll('img.pb-bp').forEach(im => { if (im.complete && im.naturalWidth) pp.brandLight(im); }); } catch (e) { }
         const anim = b.anim && b.anim === b.open2 ? w2 : b.anim && b.anim === b.open ? w1 : null, flash = b.flash, focus = b.focus;
         b.anim = ''; b.flash = ''; b.focus = '';
         return () => {
             if (anim) setTimeout(() => { if (anim.isConnected) reveal(anim); }, 30);
             const fl = flash ? tileEl(root, flash) : null;
-            if (fl) { fl.classList.add('pe-new'); if (!anim) { try { fl.scrollIntoView({ block: 'nearest' }); } catch (e) { } } setTimeout(() => { fl.classList.remove('pe-new'); }, 1800); }
+            if (fl) { fl.classList.add('pe-new'); if (!anim) intoView(fl); setTimeout(() => { fl.classList.remove('pe-new'); }, 1800); }
             const fo = focus ? tileEl(root, focus) : null; if (fo) { try { fo.focus({ preventScroll: true }); return true; } catch (e) { } }
             return false;
         };
@@ -959,6 +969,8 @@
         if (onBoxV && d.canMove && boxSt().mode !== 'into') { const on = boxSt().mode === 'move'; if (!mv) { mv = D.createElement('button'); mv.type = 'button'; mv.className = 'pe-move'; mv.setAttribute('data-g', 'pemove'); mv.setAttribute('data-noi18n', ''); g.ov.appendChild(mv); } mv.setAttribute('aria-pressed', String(on)); mv.innerHTML = ICX.swap + '<span>' + esc(tr(on ? 'moveDone' : 'move')) + '</span>'; }
         else if (mv) mv.remove();
         g.ov.classList.toggle('pe-hasmove', !!(onBoxV && d.canMove));
+        /* "Step 5 of 5" ends where Move begins, whatever the language makes of the word */
+        try { if (mv && mv.isConnected) g.ov.style.setProperty('--pe-movew', mv.offsetWidth + 'px'); } catch (e) { }
         const late = onBoxV ? afterBox() : null;
         try { g.ov.querySelector('.r2-sh').setAttribute('aria-label', d.q || tr('listQ')); g.ov.querySelector('.r2-sh').scrollTop = y; } catch (e) { }
         const focused = late ? late() : false;

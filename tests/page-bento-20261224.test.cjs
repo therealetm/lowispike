@@ -230,7 +230,9 @@ test('nothing is embedded, fetched or hot-linked: no iframe, no new network call
     /* 25 Dec 2026 ("every tile can have a picture"): the big tile's picture is ONE rounded picture on the right, not a background any
        more (was: '<img class="pb-bg" ...>' filling the tile, which the recipe block's own first photo also satisfied). The link's own
        pictures (kit key p) are pinned in tests/page-pics-app-20261225.test.cjs. */
-    assert.ok(html.includes('class="pb-t pb-high pb-k-link has-pic"') && html.includes('<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + PIC(1) + '"></i>'), 'the big tile wears the picture the person chose (her own recipe photo)');
+    /* changed 25 Dec 2026 (Emmanuel, about a brand tile that showed what is inside it: "it should be her store slash main page with her branding colors"): the big tile with its own picture is marked pb-brand,
+       and that ONE picture is asked for in the way that lets the page read its colour (crossorigin, class pb-bp). Still our own storage only. */
+    assert.ok(html.includes('class="pb-t pb-high pb-k-link has-pic pb-brand"') && html.includes('<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp pb-bp" crossorigin="anonymous" alt="" loading="lazy" decoding="async" src="' + PIC(1) + '"></i>'), 'the big tile wears the picture the person chose (her own recipe photo)');
     /* a picture from anywhere else never reaches the page: the kit rule refuses it, and the drawing draws nothing for a non-https address */
     for (const m of ['https://cdn.other.example/pic.jpg', 'https://i.ytimg.com/vi/abc/hq720.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
         const bad = K.clean({ links: [{ t: 'a', u: 'https://lena-kocht.example/', m }] }, { uid: U }); assert.equal(bad.kit.links[0].m, undefined, m);

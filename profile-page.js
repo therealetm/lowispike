@@ -1065,7 +1065,28 @@
     }
     const linkPic = e => { const im = e.target; return im && im.tagName === 'IMG' && im.classList && im.classList.contains('pb-lp') ? im : null; };
     D.addEventListener('error', e => { const im = linkPic(e); if (im) picFail(im); }, true);
-    D.addEventListener('load', e => { const im = linkPic(e); if (im) im.classList.add('is-in'); }, true);
+    /* 25 Dec 2026, the big tile wears its own colours (page-kit-core.js brandOf / litOf): when the big tile's own picture has
+       loaded, a 24 x 24 copy of it is read once and the tile (and its opened box, on the next drawing) is lit in that colour.
+       The colour is remembered for this visit (the core, and sessionStorage so a redraw or the next page of the same visit
+       does not flicker). Nothing is sent anywhere; a picture whose pixels cannot be read keeps the tile's usual light. */
+    const BRAND_KEY = 'lowi.pb.brand';
+    try { const m = JSON.parse(W.sessionStorage.getItem(BRAND_KEY) || '{}'), k = KC(); if (k && k.setBrand && m && typeof m === 'object') for (const u of Object.keys(m).slice(0, 24)) k.setBrand(u, m[u]); } catch (e) { }
+    function brandLight(im) {
+        const k = KC(), tile = im && im.closest ? im.closest('.pb-high.pb-brand') : null, src = im ? im.getAttribute('src') || '' : '';
+        if (!k || !k.brandOf || !tile || !src) return '';
+        let hex = k.brandAt(src);
+        if (!hex) {
+            try { const cv = D.createElement('canvas'); cv.width = cv.height = 24; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, 24, 24); hex = k.brandOf(cx.getImageData(0, 0, 24, 24).data); } catch (e) { hex = ''; }
+            if (!hex) return '';
+            k.setBrand(src, hex);
+            try { const m = JSON.parse(W.sessionStorage.getItem(BRAND_KEY) || '{}'), keys = Object.keys(m); if (keys.length >= 24) delete m[keys[0]]; m[src] = hex; W.sessionStorage.setItem(BRAND_KEY, JSON.stringify(m)); } catch (e) { }
+        }
+        const st = k.brandStyle(src); if (!st) return '';
+        for (const part of st.split(';')) { const i = part.indexOf(':'); if (i > 0) tile.style.setProperty(part.slice(0, i), part.slice(i + 1)); }
+        tile.classList.add('is-lit');
+        return hex;
+    }
+    D.addEventListener('load', e => { const im = linkPic(e); if (im) { im.classList.add('is-in'); if (im.classList.contains('pb-bp')) brandLight(im); } }, true);
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pp]'); if (!b) return;
         const st = stOf(b); if (!st) return;
@@ -1259,6 +1280,6 @@
     }
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
-    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe, previewHTML, _visitor: () => visitorSt };
+    W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe, previewHTML, _visitor: () => visitorSt, brandLight };
     W.LowiProfilePage.pageParts = pageParts;
 })(typeof window !== 'undefined' ? window : globalThis);

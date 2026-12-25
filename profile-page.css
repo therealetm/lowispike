@@ -416,6 +416,19 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
         0 0 var(--pb-h) -5px color-mix(in srgb, var(--pb-k) 70%, transparent); }
 /* the big tile's wash reaches further down (its words stand at the bottom, where it has faded out) */
 .pb-t.pb-high { --pb-w: 40%; --pb-w2: 20%; --pb-h: 34px; --pb-e: 64%; --pb-ws: 150% 135%; --pb-wf: 76%; }
+/* 25 Dec 2026, the big tile wears its own colours (Emmanuel: "it should be her store slash main page with her branding
+   colors"). .pb-brand: the big tile shows the link's own picture; .is-lit: profile-page.js has read that picture's colour
+   (page-kit-core.js litOf writes --pb-k / --pb-k2, the light, and --pb-d / --pb-d2, the deep ground). The ground is that
+   colour itself, deep enough that the white words stand 9:1 or more on it for every hue; the label is the light tone. */
+.pb-t.pb-high.pb-brand.is-lit { --pb-w: 30%; --pb-w2: 22%; --pb-e: 74%; --pb-h: 38px;
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 80%, #fff), transparent),
+        radial-gradient(120% 110% at 12% -20%, color-mix(in srgb, var(--pb-k) var(--pb-w), transparent), transparent 62%),
+        radial-gradient(90% 80% at 104% 116%, color-mix(in srgb, var(--pb-k2) var(--pb-w2), transparent), transparent 70%),
+        linear-gradient(168deg, var(--pb-d), var(--pb-d2) 92%); }
+.pb-high.pb-brand.is-lit .pb-tag { background: var(--pb-k); color: #0b0b0b; }
+.pb-high.pb-brand.is-lit .pb-tx small, .pb-high.pb-brand.is-lit .pb-tx small span { color: rgba(255,255,255,.92); }
+.pb-high.pb-brand > .pb-hp { border-color: rgba(255,255,255,.22); box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+.pb-high.pb-brand.is-lit > .pb-hp { border-color: color-mix(in srgb, var(--pb-k) 55%, rgba(255,255,255,.2)); }
 .pb-t.pb-soc, .pb-t.pb-chan, .pb-t.pb-int { --pb-w: 34%; --pb-w2: 16%; --pb-h: 26px; --pb-e: 58%; }
 .pb-t.pb-small { --pb-w: 16%; --pb-w2: 6%; --pb-h: 12px; --pb-e: 38%; }
 /* the lid of a tile that opens, the small symbol squares and the recipe pictures take part */

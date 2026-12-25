@@ -140,7 +140,8 @@ test('a tile draws the link\'s own picture, else the recipe photo, else the symb
     const S = K.slots(k, O); assert.equal(S.high.pic, P(1)); assert.deepEqual(S.mid.map(x => x.pic), [M(3), '', P(4)]); assert.deepEqual(S.small.map(x => x.pic), [P(5), P(6), P(7)]);
     const h = noSvg(page(k, 0).html);
     /* the big tile: words on the left, ONE rounded picture on the right, the symbol still in the markup beside it */
-    assert.match(h, /<a class="pb-t pb-high pb-k-link has-pic" href="https:\/\/lena-kocht\.example\/" target="_blank" rel="noopener nofollow" aria-label="Lena&#39;s Kitchen\. My brand\. Cookbook · Shop · Courses \(opens in a new tab\)"><i class="pb-big" aria-hidden="true">SVG<\/i><span class="pb-tx"><em class="pb-tag">My brand<\/em><b>Lena&#39;s Kitchen<\/b><small><span>Cookbook · Shop · Courses<\/span><\/small><\/span><i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="[^"]+\/link-abcd0001\.jpg"><\/i><\/a>/);
+    /* changed 25 Dec 2026 (Emmanuel: "it should be her store slash main page with her branding colors"): the big tile with its own picture is marked pb-brand and asks for that picture so that its colour can be read (crossorigin, class pb-bp) */
+    assert.match(h, /<a class="pb-t pb-high pb-k-link has-pic pb-brand" href="https:\/\/lena-kocht\.example\/" target="_blank" rel="noopener nofollow" aria-label="Lena&#39;s Kitchen\. My brand\. Cookbook · Shop · Courses \(opens in a new tab\)"><i class="pb-big" aria-hidden="true">SVG<\/i><span class="pb-tx"><em class="pb-tag">My brand<\/em><b>Lena&#39;s Kitchen<\/b><small><span>Cookbook · Shop · Courses<\/span><\/small><\/span><i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp pb-bp" crossorigin="anonymous" alt="" loading="lazy" decoding="async" src="[^"]+\/link-abcd0001\.jpg"><\/i><\/a>/);
     /* a medium tile: the picture in the 40 px square (recipe photo here), the symbol under it; one without a picture is today's tile */
     assert.ok(h.includes('<i class="pb-th has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + M(3) + '"></i><span class="pb-tx"><b>Agency</b>'));
     assert.ok(h.includes('<i class="pb-th" aria-hidden="true">SVG</i><span class="pb-tx"><b>Walking Club</b>'));
@@ -153,7 +154,7 @@ test('a tile draws the link\'s own picture, else the recipe photo, else the symb
     for (const t of tags) { assert.ok(t.includes(' alt="" loading="lazy" decoding="async" src="https://'), t); assert.ok(!/ on\w+=|srcset|style=/.test(t), t); }
     /* a recipe photo on the big tile (an old page) is the same rounded picture, and a video link's play mark sits on it */
     const v = page({ links: [{ t: 'Salmon bowl in 10 minutes', u: 'https://www.youtube.com/watch?v=abc123DEF45', m: M(2) }] }, 0).html;
-    assert.match(noSvg(v), /<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp" [^>]*src="[^"]*meal-abcd0002\.jpg"><i class="pb-play" aria-hidden="true">SVG<\/i><\/i>/); assert.equal(count(v, /pb-play/g), 1);
+    assert.match(noSvg(v), /<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp pb-bp" [^>]*src="[^"]*meal-abcd0002\.jpg"><i class="pb-play" aria-hidden="true">SVG<\/i><\/i>/); assert.equal(count(v, /pb-play/g), 1);
     /* profile-page.js draws through the core only: the same four calls, no picture markup of its own */
     assert.equal(count(code(pp), /k\.bentoHTML\(/g), 4); assert.ok(!/pb-hp|pb-tag|class="pb-pic/.test(pp));
 });

@@ -647,6 +647,50 @@ const module = { exports: {} };
        the markup beside it. The box it sits in has its size from the stylesheet, so nothing moves when it arrives. */
     const picHTML = (src, cls) => (ownPic(src) ? '<img class="' + cls + ' pb-lp" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
     const symHTML = icon => IC[icon] || IC.link;
+    /* ---- 25 Dec 2026, the big tile wears its own colours (Emmanuel, about a creator's brand tile that showed what is inside
+       it: "it should be her store slash main page with her branding colors"). The big tile shows the link's OWN picture, and
+       its light is the colour of that picture. Nobody sets a colour: profile-page.js reads it from the picture when the
+       picture has loaded (brandOf) and tells this file (setBrand), so every later drawing writes it at once. Nothing is stored
+       on the server and the kit has no new key.
+       brandOf(rgba) -> '#rrggbb' | '': the strongest colour family of a small copy of the picture (grey, white and black do
+       not count; a picture without colour gives '', and the tile keeps its kind's light).
+       litOf(hex) -> the tile's four tones of that hue, always in the same range of lightness whatever the picture: k and k2
+       (the light: edge, halo, label), d and d2 (the deep ground the white words stand on: 9:1 or more for every hue). ---- */
+    const hsl = (r, g, b) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; if (!d) return [0, 0, l];
+        const s = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; return [h, Math.min(1, s), l]; };
+    const hex2 = n => { const v = Math.max(0, Math.min(255, Math.round(n))).toString(16); return v.length < 2 ? '0' + v : v; };
+    const rgbOf = (h, s, l) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, i = Math.floor(h / 60) % 6;
+        const v = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][i]; return '#' + hex2((v[0] + m) * 255) + hex2((v[1] + m) * 255) + hex2((v[2] + m) * 255); };
+    const HEX_RE = /^#[0-9a-f]{6}$/;
+    function brandOf(px) {
+        if (!px || !(px.length >= 4)) return '';
+        const N = 24, w = new Array(N).fill(0), R = new Array(N).fill(0), G = new Array(N).fill(0), B = new Array(N).fill(0); let seen = 0;
+        for (let i = 0; i + 3 < px.length; i += 4) {
+            if (px[i + 3] < 128) continue; seen++;
+            const c = hsl(px[i], px[i + 1], px[i + 2]); if (c[1] < 0.22 || c[2] < 0.1 || c[2] > 0.9) continue;
+            const k = Math.floor(c[0] / (360 / N)) % N, f = c[1] * (1 - Math.abs(c[2] - 0.5));
+            w[k] += f; R[k] += px[i] * f; G[k] += px[i + 1] * f; B[k] += px[i + 2] * f;
+        }
+        let best = -1, top = 0;
+        for (let k = 0; k < N; k++) { const v = w[(k + N - 1) % N] * 0.5 + w[k] + w[(k + 1) % N] * 0.5; if (v > top) { top = v; best = k; } }
+        /* too little colour in the picture (a black and white logo): no colour of its own */
+        if (best < 0 || !seen || w[best] / seen < 0.012) return '';
+        return '#' + hex2(R[best] / w[best]) + hex2(G[best] / w[best]) + hex2(B[best] / w[best]);
+    }
+    function litOf(hex) {
+        if (typeof hex !== 'string' || !HEX_RE.test(hex)) return null;
+        const c = hsl(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)), h = c[0], s = c[1], cl = (v, a, b) => Math.max(a, Math.min(b, v));
+        return { k: rgbOf(h, cl(s, 0.5, 0.85), 0.74), k2: rgbOf((h + 24) % 360, cl(s, 0.5, 0.8), 0.7), d: rgbOf(h, cl(s, 0.38, 0.6), 0.2), d2: rgbOf(h, cl(s, 0.3, 0.5), 0.1) };
+    }
+    /* what this browser has read so far: picture address -> colour. Only addresses in OUR storage, only '#rrggbb'. */
+    const BRAND = Object.create(null);
+    function setBrand(src, hex) { if (ownPic(src) && typeof hex === 'string' && HEX_RE.test(hex)) BRAND[src] = hex; }
+    const brandAt = src => (ownPic(src) && BRAND[src]) || '';
+    const brandStyle = src => { const c = litOf(brandAt(src)); return c ? '--pb-k:' + c.k + ';--pb-k2:' + c.k2 + ';--pb-d:' + c.d + ';--pb-d2:' + c.d2 : ''; };
+    /* the big tile's own picture: the one picture whose pixels the page may read (our storage answers any page), so it is
+       asked for in that way from the start; class pb-bp marks it for profile-page.js */
+    const brandPicHTML = src => (ownPic(src) ? '<img class="pb-pic pb-lp pb-bp" crossorigin="anonymous" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
+    const brandAttr = src => { const st = brandStyle(src); return st ? ' style="' + st + '"' : ''; };
     const thHTML = (x, cls) => { const im = picHTML(x.pic, 'pb-pic'); return '<i class="pb-th' + (cls || '') + (im ? ' has-pic' : '') + '" aria-hidden="true">' + symHTML(x.icon) + im + '</i>'; };
     /* what a screen reader says for a tile: its name, its small label, its second line, "Advertising" where it is tagged, and what a tap does */
     function tileLabel(x, l) {
@@ -670,9 +714,11 @@ const module = { exports: {} };
        and wears the lid edge of a channel stack. */
     const hasIn = x => !!x && x.kind === 'link' && !!x.ck && !!x.c && x.c.length > 0;
     function inTileHTML(x, size, l, extra) {
-        const im = picHTML(x.pic, 'pb-pic'), first = x.c.slice(0, 3), sq = size === 'high' && (!im || first.some(y => ownPic(y.pic)));
-        const cls = 'pb-t pb-' + size + kc(x.icon) + (im && !sq ? ' has-pic' : '') + (sq ? ' pb-hasq pb-q' + first.length : '') + (size === 'high' ? ' pb-in' : ' pb-in pb-stack') + (extra || '');
-        const open = '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(x.ck) + '" aria-expanded="false" aria-label="' + esc(t('inOpenA', l, { s: x.t, n: x.c.length + 1 })) + '">';
+        /* 25 Dec 2026 ("it should be her store ... with her branding colors"): the big tile shows the link's OWN picture when it
+           has one (the store, the brand); the three squares of what is inside only when the link itself has no picture */
+        const brand = size === 'high' && ownPic(x.pic), im = brand ? brandPicHTML(x.pic) : picHTML(x.pic, 'pb-pic'), first = x.c.slice(0, 3), sq = size === 'high' && !im;
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (im && !sq ? ' has-pic' : '') + (brand ? ' pb-brand' + (brandAt(x.pic) ? ' is-lit' : '') : '') + (sq ? ' pb-hasq pb-q' + first.length : '') + (size === 'high' ? ' pb-in' : ' pb-in pb-stack') + (extra || '');
+        const open = '<button type="button" class="' + cls + '"' + (brand ? brandAttr(x.pic) : '') + ' data-pb="open" data-k="' + esc(x.ck) + '" aria-expanded="false" aria-label="' + esc(t('inOpenA', l, { s: x.t, n: x.c.length + 1 })) + '">';
         if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' +
             '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b><small class="pb-inl">' + (x.ad ? adHTML(l) : '') + '<span>' + esc(x.line) + '</span><i aria-hidden="true">' + IC.chev + '</i></small></span>' +
             (sq ? '<span class="pb-hps" aria-hidden="true">' + first.map(y => { const p = picHTML(y.pic, 'pb-pic'); return '<i class="pb-hq' + kc(y.icon) + (p ? ' has-pic' : '') + '">' + symHTML(y.icon) + p + '</i>'; }).join('') + '</span>' :
@@ -685,11 +731,13 @@ const module = { exports: {} };
     const hasMedia = x => !!x && x.kind === 'link' && !!x.mk && !!x.media && !!MEDIA[x.media.svc] && !hasIn(x);
     function tileHTML(x, size, l, extra) {
         if (hasIn(x)) return inTileHTML(x, size, l, extra);
-        const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '', med = hasMedia(x), btn = x.kind === 'more' || x.kind === 'codes' || med, play = x.play || med;
-        const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (med ? ' pb-med' : '') + (extra || '');
+        const brand = size === 'high' && x.kind === 'link' && ownPic(x.pic);
+        const im = brand ? brandPicHTML(x.pic) : x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '', med = hasMedia(x), btn = x.kind === 'more' || x.kind === 'codes' || med, play = x.play || med;
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (brand ? ' pb-brand' + (brandAt(x.pic) ? ' is-lit' : '') : '') + (x.kind === 'more' ? ' pb-more' : '') + (med ? ' pb-med' : '') + (extra || '');
         const lab = ' aria-label="' + esc(med ? t('playOpenA', l, { s: tileLabel(x, l).replace(/ \([^()]*\)$/, '') }) : tileLabel(x, l)) + '"';
-        const open = btn ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(med ? x.mk : x.kind) + '" aria-expanded="false"' + lab + '>' :
-            '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = btn ? '</button>' : '</a>';
+        const bst = brand ? brandAttr(x.pic) : '';
+        const open = btn ? '<button type="button" class="' + cls + '"' + bst + ' data-pb="open" data-k="' + esc(med ? x.mk : x.kind) + '" aria-expanded="false"' + lab + '>' :
+            '<a class="' + cls + '"' + bst + ' href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = btn ? '</button>' : '</a>';
         if (x.kind === 'more' && size === 'small') return open + '<span class="pb-tx"><b>' + esc(x.t) + '</b></span>' + shut;
         if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' + (play && !im ? PLAY : '') +
             '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' +
@@ -768,8 +816,8 @@ const module = { exports: {} };
        25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
        no dim layer and no dialog any more: a named group with a title row and a Close square. */
     /* pic (25 Dec 2026): markup of a picture for the title's small square (the opened link's own picture); the symbol stays under it */
-    function boxWrap(title, icon, body, o, cls, pic) {
-        return '<div class="pb-box' + (cls || '') + '" role="group" aria-label="' + esc(title) + '" data-back-layer>' +
+    function boxWrap(title, icon, body, o, cls, pic, st) {
+        return '<div class="pb-box' + (cls || '') + '"' + (st ? ' style="' + st + '"' : '') + ' role="group" aria-label="' + esc(title) + '" data-back-layer>' +
             '<div class="pb-bh">' + (icon ? '<i' + (pic ? ' class="pb-bhi has-pic"' : '') + ' aria-hidden="true">' + icon + (pic || '') + '</i>' : '') + '<b>' + esc(title) + '</b><button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="' + esc(t('close', o.l)) + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' + body + '</div>';
     }
@@ -777,26 +825,27 @@ const module = { exports: {} };
        link itself ("Website", or the service's own name where we know it, and its address), then one tall tile per thing:
        picture under a dark gradient, name, line, the Ad tag. 2 = two halves, 3 = one row, 4 = two and two, 5 = three and two,
        6 = three and three, 7 = three and four: never more than two rows, never wider than the tray. */
-    function inBoxHTML(x, o) {
+    /* big (25 Dec 2026): the opened box of the big tile wears the same colours as the tile (brandStyle) */
+    function inBoxHTML(x, o, big) {
         const l = o.l, kn = known(x.u), self = { kind: 'link', t: kn && kn.n !== 'PayPal' && kn.n !== 'Shop' ? kn.n : socialName('website', l), s: hostOf(x.u), u: x.u, icon: x.icon === 'link' ? 'website' : x.icon, pic: x.pic, ad: x.ad, play: false };
         const tiles = [self].concat(x.c);
         return boxWrap(x.t, symHTML(x.icon), '<div class="pb-ing pb-in-n' + tiles.length + '">' + tiles.map(y => { const im = picHTML(y.pic, 'pb-bg');
             return '<a class="pb-t pb-soc pb-chan pb-int' + kc(y.icon) + (im ? ' has-pic' : '') + '" href="' + esc(y.u) + '"' + EXT + ' aria-label="' + esc(tileLabel(y, l)) + '">' + im +
-                '<i class="pb-big" aria-hidden="true">' + symHTML(y.icon) + '</i><span class="pb-tx"><b>' + esc(y.t) + '</b>' + lineHTML(y, l) + '</span></a>'; }).join('') + '</div>', o, ' pb-inbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'));
+                '<i class="pb-big" aria-hidden="true">' + symHTML(y.icon) + '</i><span class="pb-tx"><b>' + esc(y.t) + '</b>' + lineHTML(y, l) + '</span></a>'; }).join('') + '</div>', o, ' pb-inbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'), big ? brandStyle(x.pic) : '');
     }
     /* 25 Dec 2026 ("a preview for podcast and video"): the preview of one show, episode or video. Our own header (the link's
        name with its picture or its symbol, and the person's own second line), a stage of FIXED size with one button "Play
        here", one line that says nothing is loaded before that tap, and one button that opens the service. There is NO iframe
        and no address of the other company's player in this markup: playerHTML() makes the frame when the person taps. */
     const mediaAt = (S, key) => [S.high].concat(S.mid, S.small, S.more).find(y => hasMedia(y) && y.mk === key) || null;
-    function mediaBoxHTML(x, o) {
+    function mediaBoxHTML(x, o, big) {
         const l = o.l, sv = MEDIA[x.media.svc], im = picHTML(x.pic, 'pb-bg');
         return boxWrap(x.t, symHTML(x.icon), '<div class="pb-media">' + (x.own ? '<p class="pb-mline">' + (x.ad ? adHTML(l) : '') + esc(x.own) + '</p>' : x.ad ? '<p class="pb-mline">' + adHTML(l) + '</p>' : '') +
             '<div class="pb-stage pb-st-' + x.media.svc + ' pb-st-' + x.media.kind + (im ? ' has-pic' : '') + '">' + im +
             '<button type="button" class="pb-playb" data-pb="play"><i aria-hidden="true">' + PLAY_SVG + '</i><span>' + esc(t('playHere', l)) + '</span></button></div>' +
             '<p class="pb-mnote" aria-live="polite">' + esc(t('playNote', l, { s: sv.name })) + '</p>' +
             '<a class="pb-mopen" href="' + esc(x.u) + '"' + EXT + ' aria-label="' + esc(t('openIn', l, { s: sv.name }) + ' (' + t('newTab', l) + ')') + '"><i aria-hidden="true">' + IC[sv.icon] + '</i><span>' + esc(t('openIn', l, { s: sv.name })) + '</span><i class="pb-mout" aria-hidden="true">' + IC.out + '</i></a></div>',
-            o, ' pb-mbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'));
+            o, ' pb-mbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'), big ? brandStyle(x.pic) : '');
     }
     /* the official player, made only on the tap on "Play here" (profile-page.js): { html: the frame, note: the line under it }.
        null when `key` is not a preview of this page. The frame: lazy, named, sandboxed to what a player needs (its scripts, its
@@ -816,8 +865,8 @@ const module = { exports: {} };
     }
     function boxHTML(B, key, o) {
         o = o || {}; const l = o.l, S = B.slots;
-        if (/^play:\d+$/.test(key || '')) { const x = mediaAt(S, key); return x ? mediaBoxHTML(x, o) : ''; }
-        if (/^in:\d+$/.test(key || '')) { const x = [S.high].concat(S.mid, S.small, S.more).find(y => hasIn(y) && y.ck === key); return x ? inBoxHTML(x, o) : ''; }
+        if (/^play:\d+$/.test(key || '')) { const x = mediaAt(S, key); return x ? mediaBoxHTML(x, o, x === S.high) : ''; }
+        if (/^in:\d+$/.test(key || '')) { const x = [S.high].concat(S.mid, S.small, S.more).find(y => hasIn(y) && y.ck === key); return x ? inBoxHTML(x, o, x === S.high) : ''; }
         if (key === 'more' && S.more.length) return boxWrap(t('moreT', l), IC.link, '<div class="pb-bg3 pb-n' + Math.min(3, S.more.length) + '">' + S.more.map(x => tileHTML(x, 'boxt', l)).join('') + '</div>', o);
         if (key === 'codes' && S.codes.length) return boxWrap(t('codesT', l), IC.tag, '<div class="pb-codes">' + S.codes.map((c, i) =>
             '<div class="pb-codew"><button type="button" class="pb-code" data-pk="code" data-i="' + i + '" data-code="' + esc(c.code) + '" aria-label="' + esc(t('codeA', l, { b: c.brand, c: c.code })) + '">' +
@@ -878,7 +927,7 @@ const module = { exports: {} };
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, PIC_RE, ownPic, picOf, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
         clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
-        CAP, SIZE, isVideo, mediaOf, playerHTML, handleOf, slots, recipeShape, modeOf, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
+        CAP, SIZE, isVideo, mediaOf, playerHTML, brandOf, litOf, setBrand, brandAt, brandStyle, handleOf, slots, recipeShape, modeOf, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

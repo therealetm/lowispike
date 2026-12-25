@@ -314,14 +314,18 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov.pe-wide.pe-two .r2-sh > .r
 .pe-move:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
 .pk-ed-ov.pe-lg .pe-move { right: max(12px, calc(50% - 320px)); } .pk-ed-ov.pe-two .pe-move { right: max(12px, calc(50% - 540px)); }
 /* "Step 5 of 5" makes room for it */
-.pk-ed-ov.pe-hasmove .pk-gtop { right: max(150px, calc(50% - 110px)); }
+.pk-ed-ov.pe-hasmove .pk-gtop { right: max(calc(var(--pe-movew, 126px) + 22px), calc(50% - 110px)); }
+.pk-ed-ov.pe-hasmove .pk-gstep { white-space: nowrap; overflow: hidden; text-overflow: clip; }
 /* the rows of a link's sheet that do something with it on the page */
 .pe-acts { margin-top: 18px; }
 .pe-acts .pk-hrow .pk-lt b, .pe-also .pk-hrow .pk-lt b { -webkit-line-clamp: 2; }
 .pe-acts .pk-hrow .pk-lt small, .pe-also .pk-hrow .pk-lt small { white-space: normal; -webkit-line-clamp: 2; }
 .pe-alsoh { margin-top: 22px; }
 @media (max-width: 359px) {
-    .pe-move { padding: 0 11px; font-size: 15px; }
+    .pe-move { gap: 5px; padding: 0 9px; font-size: 15px; }
+    .pe-move svg { width: 18px; height: 18px; }
+    .pk-ed-ov.pe-hasmove .pk-gtop { left: 64px; }
+    .pk-ed-ov.pe-hasmove .pk-gstep { letter-spacing: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .pk-msg { transition: none; transform: none; }

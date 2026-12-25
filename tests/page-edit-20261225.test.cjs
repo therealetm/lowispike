@@ -23,6 +23,8 @@ const C = require('../page-guide-core.js');
 const guide = read('page-guide.js'), gcore = read('page-guide-core.js'), kcss = read('page-kit.css'), pcss = read('profile-page.css');
 
 const U = '00000000-0000-4000-8000-00000000c0c0';
+/* a picture in our own storage, in this member's folder (the only kind a link may carry) */
+const PIC = n => 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/' + U + '/link-abcd' + String(n).padStart(4, '0') + '.jpg';
 const L = (t, p, x) => Object.assign({ t, u: 'https://lena-kocht.example/' + p }, x);
 const N = n => ({ links: Array.from({ length: n }, (_, i) => L('Link ' + i, 'p' + i)) });
 /* Lena's page: a brand link with three things inside, three ordinary links, a podcast, two Instagram accounts, TikTok, her
@@ -130,9 +132,9 @@ test('Put it inside another box, and take it out again: one step each way, with 
     assert.equal(r.into, 'l0'); assert.deepEqual(r.kit.links.map(x => x.t), ['Lena\'s Kitchen', 'Walking Club', 'Podcast', 'Lena\'s second kitchen']); assert.deepEqual(r.kit.links[0].c[3], { t: 'Agency', u: 'https://lena-kocht.example/agency' }); shapeOk(r.kit);
     assert.equal(C.putInside(kit, 'l3', 'l1').into, 'l1'); assert.equal(C.putInside(kit, 'l1', 'l3').into, 'l2', 'the box moved up one when the link before it went in');
     /* a thing is plainer than a link: the small label and the kind stay behind, the picture and "Ad" come along */
-    const P = 'https://jgkizqtbtgcomojxwwtf.supabase.co/storage/v1/object/public/meal-photos/' + U + '/2026-12-25/link-0123456789ab-c.jpg';
-    const rich = C.settle({ links: [L('Box', 'box'), L('Rich', 'rich', { s: 'Second line', ad: true, g: 'Label', k: 'shop', p: K.PIC_RE.test(P) ? P : undefined })] }, { uid: U });
-    const th = C.putInside(rich, 'l1', 'l0').kit.links[0].c[0]; assert.equal(th.t, 'Rich'); assert.equal(th.s, 'Second line'); assert.equal(th.ad, true); assert.ok(!('g' in th) && !('k' in th) && !('c' in th));
+    const rich = C.settle({ links: [L('Box', 'box'), L('Rich', 'rich', { s: 'Second line', ad: true, g: 'Label', k: 'shop', p: PIC(7) })] }, { uid: U }); assert.equal(rich.links[1].p, PIC(7));
+    const th = C.putInside(rich, 'l1', 'l0').kit.links[0].c[0]; assert.deepEqual(th, { t: 'Rich', u: 'https://lena-kocht.example/rich', s: 'Second line', p: PIC(7), ad: true });
+    assert.deepEqual(C.takeOut(C.putInside(rich, 'l1', 'l0').kit, 0, 0).kit.links[1], { t: 'Rich', u: 'https://lena-kocht.example/rich', s: 'Second line', ad: true, p: PIC(7) }, 'out again: a link with its picture, its line and "Ad"');
     /* refused: itself, a box that is full, a link that holds things */
     assert.equal(C.putInside(kit, 'l1', 'l1'), null); assert.equal(C.putInside(kit, 'l0', 'l1'), null); assert.equal(C.putInside(kit, 'l9', 'l1'), null);
     let six = kit; for (const n of ['a', 'b', 'c']) six = C.setThing(six, 0, -1, L('T' + n, 't' + n)); assert.equal(C.insideOf(six, 0).length, K.LIM.inside);
@@ -196,6 +198,13 @@ test('the edit state\'s markup: the page\'s own drawing, every box a button, not
     const many = C.settle(Object.assign(N(12), {})); many.links[9].c = [L('Shop', 'shop')]; const dm = draw(many), more = C.editBoxHTML(dm.B, 'x:more', { l: 'en', kit: many, state: {} });
     assert.ok(tags(dm.html).some(x => x.act === 'open' && x.ref === 'x:more')); assert.deepEqual(tags(more).filter(x => x.ref).map(x => x.act + ' ' + x.ref), ['tile l6', 'tile l7', 'tile l8', 'open l9', 'tile l10', 'tile l11']);
     assert.deepEqual(tags(C.editBoxHTML(dm.B, 'l9', { l: 'en', kit: many, state: {} })).filter(x => x.ref).map(x => x.act + ' ' + x.ref), ['tile l9', 'tile l9', 'thing l9.0', 'addin l9']);
+    /* the big box is the store in its own colours in the editor too (DECISIONS.md "the big tile is the store, in its own colours"):
+       its own picture, the colours the page read from it, and its opened box wears them; the page reads them, the editor only keeps them */
+    const shop = C.settle({ links: [L('Lena\'s Kitchen', '', { p: PIC(1), c: [L('Shop', 'shop')] }), L('Agency', 'agency')] }, { uid: U }); K.setBrand(PIC(1), '#c2410c');
+    const ds = draw(shop), bigTag = /<button type="button" class="pb-t pb-high[^>]*>/.exec(ds.html)[0], lit = K.brandStyle(PIC(1)); assert.ok(lit && lit.startsWith('--pb-k:'));
+    assert.ok(/ pb-brand is-lit /.test(bigTag) && bigTag.includes(' style="' + lit + '"') && bigTag.includes('data-pe="open" data-ref="l0"')); assert.ok(ds.html.includes('<img class="pb-pic pb-lp pb-bp" crossorigin="anonymous"'));
+    assert.ok(C.editBoxHTML(ds.B, 'l0', { l: 'en', kit: shop, state: {} }).startsWith('<div class="pb-box pb-inbox pb-k-link" style="' + lit + '"')); K.setBrand(PIC(1), '');
+    assert.match(guide, /root\.querySelectorAll\('img\.pb-bp'\)\.forEach\(im => \{ if \(im\.complete && im\.naturalWidth\) pp\.brandLight\(im\); \}\);/); assert.match(read('profile-page.js'), /function brandLight\(im\) \{/);
     /* German and Spanish are drawn from the same words */
     const de = C.editHTML(C.editBento(kit, 5, SCREEN, { l: 'de' }), { name: 'Lena', link: 'lowispike.com/@lena', avatar: '', recipes: [] }, { l: 'de', kit, state: {} }); assert.ok(de.includes('aria-label="Agency ändern"') && de.includes('<b>Link hinzufügen</b>'));
     const es = C.editHTML(C.editBento({}, 0, SCREEN, { l: 'es' }), { name: 'Ana', link: 'lowispike.com/@ana', avatar: '', recipes: [] }, { l: 'es', kit: {}, state: {} }); assert.ok(es.includes('<b>Tu enlace principal</b>') && es.includes('<span>Añadir una frase</span>'));

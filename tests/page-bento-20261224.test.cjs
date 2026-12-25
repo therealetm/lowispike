@@ -93,12 +93,14 @@ test('a network opens a box only from two channels on; one channel opens directl
     assert.match(one, /<a class="pb-t pb-soc pb-k-instagram" href="https:\/\/www\.instagram\.com\/lena\.kocht" target="_blank" rel="noopener nofollow" aria-label="Lena on Instagram, @lena\.kocht \(opens in a new tab\)">/);
     assert.ok(!one.includes('pb-stack') && !one.includes('data-k="net:instagram"') && one.includes('<span>@lena.kocht</span>'));
     const d = page(eleven(), 0), two = d.html;
-    assert.match(two, /<button type="button" class="pb-t pb-soc pb-k-instagram pb-stack" data-pb="open" data-k="net:instagram" aria-haspopup="dialog" aria-label="Instagram: opens 2 channels">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): the tile is a disclosure (aria-expanded), not the opener of a dialog */
+    assert.match(two, /<button type="button" class="pb-t pb-soc pb-k-instagram pb-stack" data-pb="open" data-k="net:instagram" aria-expanded="false" aria-label="Instagram: opens 2 channels">/);
     assert.ok(two.includes('<span>2 channels</span>')); assert.equal(count(two, /pb-stack/g), 2, 'Instagram and TikTok; YouTube has one channel');
     assert.match(css, /\.pb-stack::after \{ content: "";/, 'the lid: a second edge above a tile that opens');
-    /* the opened box: a dialog with its name, an X of 48 px that the app's round Back leaves alone, one tile per channel */
+    /* the opened box: a named group (no dim layer, no dialog since 25 Dec 2026, same owner sentence), an X of 48 px that the app's round Back leaves alone, one tile per channel */
     const box = K.boxHTML(d.B, 'net:instagram', O);
-    assert.match(box, /^<div class="pb-dim" data-pb="close" aria-hidden="true"><\/div><div class="pb-box pb-k-instagram" role="dialog" aria-modal="true" aria-label="Instagram" data-back-layer tabindex="-1">/);
+    assert.match(box, /^<div class="pb-box pb-k-instagram" role="group" aria-label="Instagram" data-back-layer>/);
+    assert.ok(!/pb-dim|role="dialog"|aria-modal|tabindex/.test(box), 'nothing lies over the page and nothing holds the focus');
     assert.match(box, /<button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="Close">/); assert.match(css, /\.pb-x \{[^}]*width: 48px; height: 48px;/);
     assert.equal(count(box, /class="pb-t pb-soc pb-chan pb-k-instagram"/g), 2);
     assert.ok(box.includes('aria-label="@lenas.kitchen. Lena&#39;s Kitchen (opens in a new tab)"') && box.includes('<b>lenas.kitchen</b><small><span>Lena&#39;s Kitchen</span></small>'));
@@ -128,8 +130,10 @@ test('one screen: eleven links and five or more recipes fit 390x844 and 393x852,
     for (const box of [{ w: 390, h: 844 }, { w: 393, h: 852 }]) { const B = K.bento(eleven(), 8, box, O); assert.equal(B.tight, false); assert.equal(B.rows[0].h, 146); assert.ok(box.h - B.total <= 4, 'the tray fills the screen: ' + B.total); }
     /* fewer things: the tray is as high as its rows need, never stretched over the screen */
     const few = K.bento(plain(2), 0, PHONE, O); assert.ok(few.total < 500 && few.fits);
-    /* a tablet or a desktop: the tray is centred and never wider than a phone */
-    const wide = K.bento(eleven(), 8, { w: 820, h: 1180 }, O); assert.equal(wide.w, K.SIZE.maxW); assert.ok(wide.w >= 430 && wide.w <= 480); assert.equal(wide.fits, true);
+    /* a tablet or a desktop: the tray is centred. Changed 25 Dec 2026 (Emmanuel: "on the iPad it looks bad. On the computer also it looks bad. So make it that it looks good on the screen."):
+       it is no longer a phone's width there: one larger column up to 640 px on a tablet upright (tests/page-popdown-20261225.test.cjs has the rest) */
+    const wide = K.bento(eleven(), 8, { w: 820, h: 1180 }, O); assert.equal(wide.w, K.SIZE.lg.maxW); assert.ok(wide.w >= 600 && wide.w <= 680); assert.equal(wide.fits, true); assert.equal(wide.mode, 'lg');
+    assert.ok(K.SIZE.maxW >= 430 && K.SIZE.maxW <= 480, 'a phone on its side or a small window keeps the phone\'s box');
     assert.match(css, /\.pb \{[^}]*margin: 0 auto;/);
 });
 
@@ -229,11 +233,19 @@ test('nothing is embedded, fetched or hot-linked: no iframe, no new network call
         assert.ok(!page({ links: [{ t: 'a', u: 'https://lena-kocht.example/', m }] }, 0).html.includes('<img'), m);
     }
     assert.ok(!K.allHTML({ name: 'Lena', recipes: [{ src: 'javascript:alert(1)', title: 'x' }, { src: '//evil.example/x.jpg', title: 'y' }] }, { l: 'en' }).includes('<img'));
-    /* a video link gets a play mark and stays a link: no player, no thumbnail from the video site */
+    /* a video link gets a play mark; no thumbnail from the video site.
+       Changed 25 Dec 2026 (Emmanuel, on another link service's podcast preview: "you see how the preview looks like"): this said "and
+       stays a link: no player", and the lines below refused any iframe and the player's host anywhere. Now a link to ONE video or
+       episode with an official player opens a preview on the page, and the frame is made only on the tap on "Play here". So: still no
+       thumbnail host; the two player hosts are written in exactly one function of the core (mediaOf) and nowhere in the page's script;
+       the frame's markup exists exactly once (playerHTML); the page's script makes no frame of its own. The rule itself, and that no
+       frame is in the page's markup before the tap, are pinned in tests/page-play-20261225.test.cjs. */
     const v = K.slots(r.kit, O); assert.equal(K.isVideo('https://www.youtube.com/watch?v=abc123DEF45'), true); assert.equal(K.isVideo('https://youtu.be/abc123DEF45'), true); assert.equal(K.isVideo('https://www.youtube.com/@lenakocht'), false);
-    assert.ok([v.high].concat(v.mid, v.small, v.more).some(x => x.play && x.t === 'Salmon bowl in 10 minutes')); assert.ok(!/ytimg|youtube\.com\/embed|youtube-nocookie|vimeocdn/.test(core + pp));
+    assert.ok([v.high].concat(v.mid, v.small, v.more).some(x => x.play && x.t === 'Salmon bowl in 10 minutes')); assert.ok(!/ytimg|vimeocdn|youtube\.com\/embed/.test(code(core) + pp));
+    assert.equal(count(code(core), /youtube-nocookie\.com/g), 1); assert.equal(count(code(core), /open\.spotify\.com\/embed\//g), 1); assert.ok(!/youtube-nocookie|spotify\.com\/embed/.test(code(pp)));
     /* the modules: the same calls as before this change, nothing added */
-    assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|<iframe|importScripts/.test(code(core)), 'the drawing and the layout are pure');
+    assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts/.test(code(core)), 'the drawing and the layout are pure');
+    assert.equal(count(code(core), /<iframe/g), 1, 'the one frame: playerHTML, asked for by the tap on "Play here"');
     assert.equal(count(code(pp), /fetch\(/g), 1, 'profile-page.js: the one call it already made (the public page\'s own function)');
     assert.deepEqual([...new Set([...pp.matchAll(/[rR]pc\('([a-z_]+)'/g)].map(m => m[1]))].sort(), ['meal_follow_me', 'meal_follow_state', 'page_by_uid', 'page_handle_free', 'page_kit_me', 'page_kit_of', 'page_link', 'page_me', 'page_set', 'public_page', 'public_recipe']);
     assert.equal(count(code(pp), /\.from\('/g), 3); assert.ok(!/<iframe|createElement\('iframe'\)/.test(pp + read('page-kit.js') + u));
@@ -285,38 +297,45 @@ test('opening and closing a box: a tap opens it in place, X / outside / Escape /
     assert.match(pp, /const b = e\.target && e\.target\.closest && e\.target\.closest\('\[data-pb\]'\);/);
     const a = pp.indexOf('    function openBox(st, key, from, quiet) {'), open = pp.slice(a, pp.indexOf('    function closeBox(st, o) {', a)), b = pp.indexOf('    function closeBox(st, o) {'), close = pp.slice(b, pp.indexOf('\n    }\n', b));
     assert.ok(a > 0 && b > a);
-    assert.match(open, /tray\.appendChild\(w\); st\.boxW = w; st\.box = key;/, 'the box is part of the tray: it opens in place');
-    assert.match(open, /box\.style\.transformOrigin = /, 'it grows from the tile that was tapped'); assert.match(open, /box\.querySelector\('\.pb-x'\)\.focus\(\{ preventScroll: true \}\)/);
-    assert.match(open, /box\.scrollIntoView\(\{ block: 'nearest', behavior: reduced\(\) \? 'auto' : 'smooth' \}\)/); /* changed 25 Dec 2026 ("a link can open like a box"): a link's box opened from inside "More links" is a second step (2), so the phone's Back goes back to "More links" first */
-    assert.match(open, /if \(st\.visitor\) \{ try \{ W\.history\.pushState\(\{ pbBox: under \? 2 : 1 \}, ''\); \}/, 'on the public page the phone\'s Back closes the box first');
-    assert.match(close, /removeAttribute\('data-back-layer'\)/); assert.match(close, /\[data-pb="open"\]\[data-k="/, 'focus returns to the tile');
-    /* Escape (the app's Back arrives as Escape too), and Tab stays inside the open box */
-    assert.match(pp, /if \(st && e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); closeBox\(st\); return; \}/); assert.match(pp, /if \(st && e\.key === 'Tab'\) \{/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+       the panel is a row of the tray under the tile's row; the focus stays on the tile; the page scrolls only as far as needed and never takes the tile out of view */
+    assert.match(open, /row\.after\(w\); retrack\(g\); markOpen\(trig, true, id\);/, 'the panel is part of the tray: it opens in the page, under the row of its tile');
+    assert.match(open, /w\.style\.setProperty\('--pb-tie', /, 'its notch points at the tile that was tapped'); assert.match(open, /trig\.focus\(\{ preventScroll: true \}\)/, 'the focus stays on the tile');
+    assert.ok(!/transformOrigin|scrollIntoView|\.pb-x'\)\.focus/.test(open), 'no scale from a point, no jump to the box, no focus moved into it');
+    assert.match(pp, /\(v\.sc \|\| W\)\.scrollBy\(\{ top: dy, behavior: reduced\(\) \? 'auto' : 'smooth' \}\);/, 'the page scrolls just enough; at once with reduced motion');
+    /* a panel opened inside "More links" is a second step (2), so the phone's Back goes back to "More links" first */
+    assert.match(open, /if \(st\.visitor\) \{ try \{ if \(level > depth\) W\.history\.pushState\(\{ pbBox: level \}, ''\);/, 'on the public page the phone\'s Back closes the panel first');
+    assert.match(pp, /box\.removeAttribute\('data-back-layer'\)/); assert.match(pp, /if \(trig && o\.focus !== false && trig\.isConnected\) \{ try \{ trig\.focus\(\{ preventScroll: true \}\); \}/, 'focus returns to the tile');
+    assert.match(close, /fold\(st, to, o\);/);
+    /* Escape (the app's Back arrives as Escape too) closes one step; Tab is NOT held any more: the panel is in the page, its content comes next */
+    assert.match(pp, /if \(e\.key !== 'Escape'\) return;\n\s+const st = boxed\(\);\n\s+if \(st\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); closeBox\(st\); return; \}/); assert.ok(!/e\.key === 'Tab'/.test(pp), 'no focus trap');
     assert.match(pp, /'#lwBX'/, 'the app\'s round Back closes the box, not the page'); assert.match(pp, /W\.addEventListener\('popstate'/);
     assert.match(read('back-swipe.js'), /\[data-back-layer\]/, 'the app counts the open box as a layer');
     assert.match(read('bottom-close.js'), /\[data-no-bx\]/, 'and its round Back never takes the box\'s own X for a page');
-    /* the dim is one tap target that closes; the box says what it is */
-    assert.match(css, /\.pb-dim \{ position: fixed; inset: 0;/); assert.match(css, /\.pb-box \{[^}]*border: 1px solid rgba\(94,230,208,\.6/);
-    /* reduced motion: no spring, no smooth scroll */
-    const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)')); assert.match(rm, /\.pb-box[^{]*\{[^}]*transition: none !important|\.pb-box \{ transition: opacity/); assert.match(rm, /\.pb-grow \.pb-all \{ animation: none !important; \}/);
-    assert.match(css, /\.pb-box \{[^}]*transition: transform \.34s cubic-bezier\(\.22,1,\.36,1\), opacity \.18s ease;/, 'a short spring otherwise');
+    /* no dim layer any more (same owner sentence, 25 Dec 2026); the box still says what it is with its teal edge */
+    assert.ok(!/\.pb-dim\b/.test(css) && !/\.pb-boxw\b/.test(css), 'the dim layer and the positioned wrapper are gone'); assert.match(css, /\.pb-box \{[^}]*border: 1px solid rgba\(94,230,208,\.6/);
+    /* reduced motion: no growth, a short fade only */
+    const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)')); assert.match(rm, /\.pb-drop \{ transition: opacity \.12s linear !important; \}/); assert.match(rm, /\.pb-grow \.pb-all \{ animation: none !important; \}/);
+    assert.match(css, /\.pb-drop\.is-open \{ grid-template-rows: 1fr; opacity: 1;/, 'otherwise it grows downwards: a grid row from 0 to its height');
+    assert.match(css, /\.pb-drop \{[^}]*transition: grid-template-rows \.2s cubic-bezier\(\.22,1,\.36,1\), opacity \.16s ease;/);
 });
 
 test('"+N more", Codes and About are boxes too: the rest of the links, codes that copy, and the chips, numbers and weight', () => {
     const k = eleven(); k.links = k.links.slice(0, 7).concat(plain(5).links, k.links.slice(7)); k.links[8].ad = true;
     k.codes = [{ brand: 'Knife shop', code: 'LENA10', note: '10 % off', u: 'https://messer.example/lena' }, { brand: 'Tom bakes', code: 'TOM5' }];
     const d = page(k, 8), more = K.boxHTML(d.B, 'more', O), codes = K.boxHTML(d.B, 'codes', O);
-    assert.match(d.html, /<button type="button" class="pb-t pb-small pb-k-plus pb-more[^"]*" data-pb="open" data-k="more" aria-haspopup="dialog" aria-label="7 more links: opens the list"><span class="pb-tx"><b>\+7 more<\/b><\/span><\/button>/);
-    assert.match(more, /role="dialog" aria-modal="true" aria-label="More links"/); assert.equal(count(more, /class="pb-t pb-boxt/g), 7);
+    assert.match(d.html, /<button type="button" class="pb-t pb-small pb-k-plus pb-more[^"]*" data-pb="open" data-k="more" aria-expanded="false" aria-label="7 more links: opens the list"><span class="pb-tx"><b>\+7 more<\/b><\/span><\/button>/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): a named group in the page */
+    assert.match(more, /role="group" aria-label="More links"/); assert.ok(!more.includes('aria-modal')); assert.equal(count(more, /class="pb-t pb-boxt/g), 7);
     assert.ok(more.includes('<em class="pb-ad">Ad</em>') && more.includes('Advertising (opens in a new tab)"'), 'a tagged link keeps its tag in the box');
-    assert.match(d.html, /data-pb="open" data-k="codes" aria-haspopup="dialog" aria-label="Discount codes: opens 2"/);
+    assert.match(d.html, /data-pb="open" data-k="codes" aria-expanded="false" aria-label="Discount codes: opens 2"/);
     assert.match(codes, /<button type="button" class="pb-code" data-pk="code" data-i="0" data-code="LENA10" aria-label="Knife shop: copy the code LENA10">/); assert.ok(codes.includes('10 % off') && codes.includes('href="https://messer.example/lena"'));
     assert.match(read('page-kit.js'), /closest\('\[data-pk\]'\)/, 'the copy tap is the one page-kit.js already handles');
     /* About: the whole sentence, the chips, "N recipes · NN % LOWiSCORE", the weight (mine), the page's link */
     const a = pp.indexOf('    function aboutHTML(st) {'), about = pp.slice(a, pp.indexOf('\n    }\n', a));
     assert.match(about, /factsHTML\(st\) \+ statsHTML\(st\) \+ weightHTML\(st\) \+/); assert.match(about, /data-pp="copy"/); assert.match(about, /data-pp="v-follow"/);
     assert.match(about, /return k\.boxWrap\(own \? tr\('aboutMe'\) : tr\('aboutT', \{ n: p\.n \}\), '', body, \{ l \}, ' pb-about'\);/);
-    assert.match(K.headHTML({ name: 'Lena', about: true }, '', { l: 'es' }), /data-pb="open" data-k="about" aria-haspopup="dialog" aria-label="Sobre Lena: abre los detalles"/);
+    assert.match(K.headHTML({ name: 'Lena', about: true }, '', { l: 'es' }), /data-pb="open" data-k="about" aria-expanded="false" aria-label="Sobre Lena: abre los detalles"/);
     assert.match(K.headHTML({ name: 'Lena' }, '', { l: 'en' }), /<div class="pb-me">/, 'without About the header is not a button');
     assert.deepEqual(P.TX.pctLine, ['{x} % LOWiSCORE', '{x} % LOWiSCORE', '{x} % LOWiSCORE']);
 });

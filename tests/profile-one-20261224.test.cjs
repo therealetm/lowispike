@@ -208,7 +208,8 @@ test('the profile view reads top to bottom: picture, name, link, symbols, senten
     assert.ok(at('class="pb-av"') < at('class="pb-n"') && at('class="pb-n"') < at('class="pb-l"') && at('class="pb-l"') < at('class="pb-bio"'), 'picture, name, link, sentence');
     const shown = K.headHTML({ name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '<b>L</b>' }, 'Low-carb dinners.', { l: 'en' });
     assert.ok(shown.indexOf('<b>Lena</b>') < shown.indexOf('lowispike.com/@lena') && shown.indexOf('lowispike.com/@lena') < shown.indexOf('Low-carb dinners.'));
-    assert.match(shown, /<button type="button" class="pb-me" data-pb="open" data-k="about" aria-haspopup="dialog" aria-label="About Lena: opens the details">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): About opens in the page under the header; the button says open or closed */
+    assert.match(shown, /<button type="button" class="pb-me" data-pb="open" data-k="about" aria-expanded="false" aria-label="About Lena: opens the details">/);
     assert.ok(!/pp-hero|pp-name|pp-stats|pp-btns|symbolsHTML|introHTML|hasTabs|underHTML|buttonsHTML/.test(pp.replace(/\/\*[\s\S]*?\*\//g, '')), 'nothing of the stacked page is left in profile-page.js');
     /* the controls are rounded squares, the shape of every other tile here, never circles; the profile photo is the only circle */
     assert.match(pcss, /\.pb-sq \{[^}]*width: 44px; height: 44px;[^}]*border-radius: 14px;/);

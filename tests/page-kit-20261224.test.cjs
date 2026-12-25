@@ -203,9 +203,10 @@ test('the page: symbols under the link, NO pinned link above the food, every lin
     /* ten real links: seven tiles, the last of them "+N more", and the rest in its box */
     const k = full(); k.links = k.links.concat([{ t: 'Meal plans', u: 'https://lena.example/plans' }, { t: 'Pans I use', u: 'https://lena.example/pans' }, { t: 'Tom bakes', u: 'https://tom-backt.example/' }]);
     const big = draw(k), cut = big.html, n = big.B.slots.more.length, open = K.boxHTML(big.B, 'more', { l: 'en', name: 'Lena' });
-    assert.ok(n >= 2 && cut.includes('data-pb="open" data-k="more"') && cut.includes('+' + n + ' more') && cut.includes('aria-haspopup="dialog"'));
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): the tile says open or closed (aria-expanded) and its box is a named group in the page, not a dialog */
+    assert.ok(n >= 2 && cut.includes('data-pb="open" data-k="more"') && cut.includes('+' + n + ' more') && cut.includes('data-k="more" aria-expanded="false"'));
     assert.equal(1 + big.B.slots.mid.length + big.B.slots.small.length, K.CAP, 'the tray never holds more than seven ordinary tiles');
-    assert.equal((open.match(/class="pb-t pb-boxt/g) || []).length, n); assert.ok(open.includes('role="dialog"') && open.includes('aria-label="More links"'));
+    assert.equal((open.match(/class="pb-t pb-boxt/g) || []).length, n); assert.ok(open.includes('role="group"') && !open.includes('role="dialog"') && open.includes('aria-label="More links"'));
     const codes = K.boxHTML(big.B, 'codes', { l: 'en', name: 'Lena' });
     assert.ok(cut.includes('data-pb="open" data-k="codes"'), 'the codes are one tap away, on the first screen');
     assert.ok(codes.includes('data-pk="code"') && codes.includes('data-code="LENA10"') && codes.includes('10 % off') && codes.includes('href="https://knife.example/lena"'));

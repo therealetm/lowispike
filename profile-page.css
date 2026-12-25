@@ -2,7 +2,11 @@
    is one bento box"): a dark tray with compartments that fills the screen, drawn by page-kit-core.js bentoHTML() with the row
    heights from its bento(). Inside the app it is a LowiR2 page (the round Back keeps its spot top left, in the tray's corner); on
    the visitor page (u/index.html) the same markup is the whole page. Page rules are .pb-* (bento); the sheets this module also
-   opens (More, Public page, the small meal view) keep .pp-*. Text is never under 12 px, a name never under 12.5 px. */
+   opens (More, Public page, the small meal view) keep .pp-*. Text is never under 12 px, a name never under 12.5 px.
+   25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down. ... on the
+   iPad it looks bad. On the computer also it looks bad."): a tile's box opens IN the tray under its row (.pb-drop), and a big
+   screen gets a larger box in its middle (.pb-lg), on a wide and low screen with two panes (.pb-two). DECISIONS.md "boxes
+   open downwards; the page on iPad and computer". */
 
 /* the app's own teal / mint accent (the Studio's round + and the School's main button, studio/hub.css), for every primary here */
 .pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast, .pb-all-ov, .pb-allv, .pb-feedlinks { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
@@ -14,10 +18,14 @@
    shows once the page has scrolled (small phones, huge text) */
 html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh.r2-sh { padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 env(safe-area-inset-bottom, 0px) !important; }
 html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { display: none; }
+/* 25 Dec 2026: an open panel can make the page longer than the screen; the scroller keeps the room for its bar, so the box does not step sideways */
+html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh.r2-sh { scrollbar-gutter: stable both-edges; }
+/* 25 Dec 2026: on a tablet or a computer the page's box is wider than the page system's 520 px column (profile-page.js measures this width) */
+html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh > .r2-shb { max-width: none !important; }
 .pp-ov .pp-page { padding: 0; min-height: 0; }
 
 /* ---- the tray ---- */
-.pb { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); --pb-k: #5eead4; position: relative; margin: 0 auto; padding: 0 8px; max-width: 476px;
+.pb { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); --pb-k: #5eead4; --pb-gap: 6px; position: relative; margin: 0 auto; padding: 0 8px; max-width: 476px;
     color: #fff; font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left; box-sizing: border-box; }
 .pb *, .pb *::before, .pb *::after { box-sizing: border-box; }
 .pb-tray { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 7px; border-radius: 28px; background: #0d0d0d;
@@ -27,6 +35,17 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { di
 .pb-t { display: flex; text-align: left; cursor: pointer; transition: transform .12s ease-out; }
 .pb-t:active { transform: scale(.97); }
 .pb-t:focus-visible, .pb-me:focus-visible, .pb-sq:focus-visible, .pb-pill:focus-visible, .pb-x:focus-visible, .pb-code:focus-visible, .pb-codeu:focus-visible, .pb-wrow:focus-visible, .pb-fadd:focus-visible { outline: 3px solid var(--pb-teal); outline-offset: -3px; }
+/* a mouse over a tile or a control (a computer, a tablet with a trackpad): its edge lifts; nothing moves */
+@media (hover: hover) and (pointer: fine) {
+    a.pb-t:hover, button.pb-t:hover, .pb-head:has(> button.pb-me:hover) { border-color: rgba(255,255,255,.34); }
+    a.pb-t:hover, button.pb-t:hover { filter: brightness(1.08); }
+    .pb-playb:hover { filter: brightness(1.08); }
+    .pb-mopen:hover { background-color: rgba(255,255,255,.12); }
+    a.pb-t.pb-open:hover, button.pb-t.pb-open:hover, .pb-head.pb-open:has(> button.pb-me:hover) { border-color: rgba(94,230,208,.9); }
+    .pb-sq:hover, .pb-x:hover, .pb-codeu:hover, .pb-pill:not(.pb-pill-on):hover { background-color: rgba(255,255,255,.16); }
+    .pb-pill-on:hover, .pb-code:hover, button.pb-wrow:hover { filter: brightness(1.08); }
+    .pb-foot a:hover, .pb-foot button:hover { color: #fff; }
+}
 .pb-tray > :first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
 .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :first-child, .pb-rec.pb-last > :first-child { border-bottom-left-radius: 22px; }
 .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :last-child, .pb-rec.pb-last > :last-child { border-bottom-right-radius: 22px; }
@@ -40,10 +59,18 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { di
 .pb-tx small { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: 12px; line-height: 1.3; color: #d5dbe0; }
 .pb-tx small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-ad { flex: none; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.25; padding: 0 4px; border-radius: 5px; border: 1px solid rgba(255,255,255,.55); color: #fff; white-space: nowrap; }
-/* each kind of link has its own calm colour for a tile without a picture */
-.pb-k-instagram { --pb-k: #f0609a; } .pb-k-tiktok { --pb-k: #4fe3e0; } .pb-k-youtube { --pb-k: #ff6a5e; } .pb-k-pinterest { --pb-k: #f0566b; } .pb-k-facebook { --pb-k: #6ea4ff; }
-.pb-k-x, .pb-k-threads { --pb-k: #e7e9ea; } .pb-k-twitch { --pb-k: #b78cff; } .pb-k-spotify { --pb-k: #3fe07c; } .pb-k-podcast { --pb-k: #c59bff; } .pb-k-shop { --pb-k: #ffb866; }
-.pb-k-news { --pb-k: #8bcbff; } .pb-k-tag { --pb-k: #ffd76a; } .pb-k-pay { --pb-k: #9be38a; } .pb-k-chat, .pb-k-send { --pb-k: #8bcbff; }
+/* THE COLOURS, ONCE (25 Dec 2026, "the box is lit"). What a tile IS gives it its light: --pb-k is the colour of its kind or
+   its network (the symbol, the wash inside the tile, its edge, its halo), --pb-k2 a second tone of the same family that
+   answers from the opposite corner. A link without a kind, the brand tile and the header keep the app's teal (.pb above).
+   Every colour here is light enough to be a symbol on the dark tile and is only ever MIXED into the dark surface behind
+   words (at most 40 %), so white text keeps its contrast (measured in the walk; DECISIONS.md has the numbers). */
+.pb-k-link, .pb-k-plate, .pb-k-plus { --pb-k: #5eead4; --pb-k2: #54b8ff; }
+.pb-k-website { --pb-k: #7cc4ff; --pb-k2: #5eead4; } .pb-k-mail { --pb-k: #ffb59e; --pb-k2: #ff8fb1; }
+.pb-k-instagram { --pb-k: #ff6aa9; --pb-k2: #ffb04d; } .pb-k-tiktok { --pb-k: #3fe8e4; --pb-k2: #ff5c7a; } .pb-k-youtube { --pb-k: #ff6257; --pb-k2: #ff9a62; }
+.pb-k-pinterest { --pb-k: #ff5a76; --pb-k2: #ff9c8f; } .pb-k-facebook { --pb-k: #6ea4ff; --pb-k2: #8fd0ff; } .pb-k-x, .pb-k-threads { --pb-k: #e7e9ea; --pb-k2: #9aa3ad; }
+.pb-k-twitch { --pb-k: #b78cff; --pb-k2: #7f8cff; } .pb-k-spotify { --pb-k: #3fe07c; --pb-k2: #b5f56a; } .pb-k-podcast { --pb-k: #c59bff; --pb-k2: #ff8fd0; }
+.pb-k-shop { --pb-k: #ffb866; --pb-k2: #ff8f6a; } .pb-k-news { --pb-k: #8bcbff; --pb-k2: #a5a0ff; } .pb-k-tag { --pb-k: #ffd76a; --pb-k2: #ffb866; }
+.pb-k-pay { --pb-k: #9be38a; --pb-k2: #5eead4; } .pb-k-chat, .pb-k-send { --pb-k: #8bcbff; --pb-k2: #5eead4; }
 .pb-th { flex: 0 1 40px; display: grid; place-items: center; width: auto; height: auto; min-height: 26px; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 11px; color: var(--pb-k);
     background: rgba(255,255,255,.06); background: color-mix(in srgb, var(--pb-k) 16%, #0d0d0d); border: 1px solid rgba(255,255,255,.10); }
 .pb-th svg { width: 55%; height: 55%; }
@@ -123,7 +150,6 @@ button.pb-me { cursor: pointer; }
 
 /* ---- the highlight: the one big link ---- */
 .pb-high { align-items: stretch; gap: 10px; padding: 10px 12px; }
-.pb-high:not(.has-pic), .pb-soc:not(.has-pic) { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
 .pb-high .pb-tx b { font-size: 18px; }
 /* the words: the small label on top (a pill in the page's own teal), the name and one line at the bottom */
 .pb-high .pb-tx { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-right: 76px; }
@@ -135,8 +161,6 @@ button.pb-me { cursor: pointer; }
 .pb-hp { position: relative; z-index: 2; flex: none; align-self: center; display: none; width: clamp(52px, calc(var(--pb-high, 112px) * .68), 104px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 16px;
     background: #1c1c1e; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .pb-high.has-pic > .pb-hp { display: block; }
-/* with its picture the big tile is the page's one coloured card: the link kind's own colour, deeper than a tile without a picture */
-.pb-high.has-pic { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
 .pb-tight .pb-high { padding: 7px 10px; }
 .pb-high .pb-big { right: 14px; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); }
 .pb-high .pb-play { top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 10px; }
@@ -154,22 +178,14 @@ button.pb-me { cursor: pointer; }
 .pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 13.5px; }
 .pb-r-mid.pb-n1 .pb-mid .pb-tx small { justify-content: flex-start; }
 .pb-soc { align-items: flex-end; }
-.pb-soc .pb-big { left: 50%; top: 40%; width: 42%; max-width: 60px; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); }
+.pb-soc .pb-big { left: 50%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%); }
 .pb-soc .pb-tx { width: 100%; }
-.pb-ci { position: absolute; z-index: 2; top: 7px; left: 7px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; }
-.pb-ci svg { width: 17px; height: 17px; }
-.pb-soc:not(.has-pic) .pb-ci { display: none; }
 .pb-r-soc.pb-n1 .pb-soc { align-items: center; }
 .pb-r-soc.pb-n1 .pb-soc .pb-big { left: auto; right: 14px; top: 50%; width: 44px; transform: translateY(-50%); }
 .pb-r-soc.pb-n1 .pb-soc .pb-tx { padding-right: 64px; }
-/* one network alone is a wide, low tile: its picture is a rounded square on the right (a strip would cut a face away) */
-.pb-r-soc.pb-n1 .pb-soc.has-pic::before, .pb-r-soc.pb-n1 .pb-soc.has-pic .pb-ci { display: none; }
-.pb-r-soc.pb-n1 .pb-soc.has-pic { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
-.pb-r-soc.pb-n1 .pb-soc.has-pic .pb-bg { inset: auto 12px auto auto; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); border-radius: 14px; border: 1px solid rgba(255,255,255,.14); }
 /* two or more channels: the tile is a small box with a lid */
 .pb-stack { overflow: visible; margin-top: 7px; }
 .pb-stack::after { content: ""; position: absolute; left: 14px; right: 14px; top: -7px; height: 6px; border-radius: 9px 9px 0 0; background: #2c2c2e; border: 1px solid rgba(255,255,255,.14); border-bottom: 0; }
-.pb-stack .pb-bg { border-radius: 13px; }
 .pb-small { flex-direction: row; align-items: center; gap: 6px; padding: 0 5px; }
 .pb-ths { flex: none; width: 28px; height: 28px; min-height: 0; border-radius: 8px; }
 .pb-small .pb-tx { flex: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; }
@@ -208,16 +224,36 @@ button.pb-me { cursor: pointer; }
 .pb-none b { font-size: 15px; }
 .pb-none p { font-size: 13px; }
 
-/* ---- the opened box: a compartment with a teal edge over the dimmed page ("like opening a bento box") ---- */
-.pb-boxw { position: absolute; inset: 0; z-index: 5; }
-.pb-dim { position: fixed; inset: 0; background: rgba(0,0,0,.68); transition: opacity .2s ease; }
-.pb-box { scroll-margin: 8px; position: absolute; left: 5px; right: 5px; top: 5px; overflow: auto; overscroll-behavior: contain; padding: 8px; border-radius: 18px; border: 1px solid rgba(94,230,208,.65); background: #111111; outline: 0;
-    box-shadow: 0 0 0 3px rgba(94,230,208,.12), 0 18px 40px rgba(0,0,0,.6); transform-origin: 50% 100%; transition: transform .34s cubic-bezier(.22,1,.36,1), opacity .18s ease; }
-/* in the app a scrolled page keeps a band and the round Back at its top: a box brought into view stops under them */
-.pb-ov .pb-box { scroll-margin-top: 72px; }
-.pb-pre .pb-box, .pb-out .pb-box { transform: scale(.84); opacity: 0; }
-.pb-pre .pb-dim, .pb-out .pb-dim { opacity: 0; }
-.pb-out .pb-box { transition-duration: .2s, .16s; }
+/* ---- the opened box: a compartment with a teal edge that opens IN the tray, under the row of its tile ----
+   25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+   .pb-drop is a row of the tray's grid (profile-page.js puts it after the tile's row). Its height opens from 0 (a grid row
+   from 0fr to 1fr), so the rows below move with it; started again half-way it turns round where it is. The row above gives
+   its gap to the panel (.pb-openrow), which carries it inside the height that opens: a folded panel takes no room at all,
+   so nothing jumps when it enters or leaves. No dim layer, nothing covers a tile. */
+.pp-page { overflow-anchor: none; }
+.pb-openrow { margin-bottom: calc(-1 * var(--pb-gap)); }
+.pb-drop { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; min-width: 0; opacity: 0; pointer-events: none;
+    transition: grid-template-rows .2s cubic-bezier(.22,1,.36,1), opacity .16s ease; }
+.pb-drop.is-open { grid-template-rows: 1fr; opacity: 1; pointer-events: auto; transition-duration: .28s, .18s; }
+.pb-drop.pb-now { transition: none !important; }
+.pb-dropin { min-width: 0; min-height: 0; overflow: hidden; }
+/* a panel inside a panel (a link with things inside, in "More links") takes the whole width of the tiles' grid */
+.pb-drop2 { grid-column: 1 / -1; }
+.pb-box { position: relative; margin-top: calc(var(--pb-gap) + 4px); padding: 8px; border-radius: 18px; border: 1px solid rgba(94,230,208,.65); background: #111111; outline: 0; }
+/* the tie between the tile and its panel: a small notch on the panel's top edge under the middle of the tile (--pb-tie) */
+.pb-box::before { content: ""; position: absolute; left: calc(var(--pb-tie, 50%) - 7px); top: -7px; width: 12px; height: 12px; border-radius: 3px 0 0 0; transform: rotate(45deg);
+    background: #111111; border: 1px solid rgba(94,230,208,.65); border-right: 0; border-bottom: 0; }
+/* another tile of the same row was tapped: the panel changes in place, its new content fades in */
+.pb-swap .pb-box > * { animation: pb-swap .18s ease both; }
+@keyframes pb-swap { from { opacity: .3; } }
+/* the tile whose panel is open: the panel's own teal edge, and its small arrow turns */
+.pb-open, .pb-tray .pb-open { border-color: rgba(94,230,208,.65); box-shadow: inset 0 0 0 1px rgba(94,230,208,.28); }
+.pb-n i, .pb-inl > i { transition: transform .2s ease; }
+.pb-open .pb-n i { transform: rotate(-90deg); }
+.pb-open .pb-inl > i { transform: rotate(90deg); }
+/* the tray's last row keeps the tray's big corners only while nothing is open under it; then the panel has them */
+.pb-tray .pb-openrow.pb-last, .pb-tray .pb-openrow.pb-last > * { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
 .pb-bh { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: 6px; padding-left: 6px; }
 .pb-bh > i { flex: none; display: grid; width: 22px; height: 22px; color: var(--pb-k, #5eead4); }
 .pb-bh > i svg { width: 100%; height: 100%; }
@@ -236,7 +272,6 @@ button.pb-me { cursor: pointer; }
    on an iPhone, 66 px at most, so three of them and the words always fit side by side. Their size is fixed here: nothing
    moves when a picture arrives or fails. Under the name one line with a small chevron says what is in it; that line may
    run on under the squares (they sit a little higher for it), so three names fit on a phone. */
-.pb-high.pb-hasq { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
 .pb-high.pb-hasq > .pb-big { display: none; }
 .pb-high.pb-hasq .pb-tx { padding-right: 0; }
 .pb-high.pb-hasq { --pb-q: clamp(40px, calc(var(--pb-high, 112px) * .52), 66px); --pb-qg: 6px; gap: 8px; }
@@ -312,8 +347,6 @@ button.pb-wrow { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pb-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .pb-line { margin: 0; font-size: 13px; color: #aab3bc; }
 .pb-mail { align-self: flex-start; }
-/* in the app the round Back sits in the tray's top left corner: the About box (it opens over the header) starts its title beside it */
-.pb-ov .pb-about .pb-bh { padding-left: 54px; }
 
 /* ---- "See all": every recipe as a mosaic. In the app a page (the round Back top left); on the visitor page its own layer ---- */
 html:root:root:root:root body .r2-ov.r2-page.pb-all-ov .r2-sh.r2-sh { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 20px) !important; }
@@ -358,11 +391,226 @@ html.pb-all-open, html.pb-all-open body { overflow: hidden; }
     .pb-atx { left: 12px; right: 12px; bottom: 10px; font-size: 14.5px; }
     .pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 16px; right: 16px; bottom: 14px; font-size: 20px; }
 }
+/* ---- 25 Dec 2026: the box is lit (Emmanuel: "Let's make the bento box a bit more impressive. ... See how that looks in
+   glows."). Every tile has its own light in its own colour (the colours are defined once, above): a wash that falls off
+   inside the tile, a lighter thin edge, a short streak of light on the top edge, and a soft halo outside. Gradients and
+   box-shadow only: no blur filter, no animation. The reading order decides the strength (--pb-w the wash, --pb-w2 its
+   answer from the other corner, --pb-h the halo): the big tile first, then the networks, the medium tiles, the small ones.
+   A tile with a picture keeps the picture as its hero; the light is its edge and halo. ---- */
+.pb-tray { background: #0c0c0c; background: radial-gradient(86% 30% at 50% 0, rgba(94,234,212,.10), rgba(94,234,212,0) 72%), #0c0c0c; border-color: rgba(255,255,255,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.5), 0 0 54px -10px rgba(94,234,212,.40); }
+html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50% 0, rgba(168,255,242,.85), rgba(168,255,242,0)), radial-gradient(92% 130% at 50% -14%, #1d5c54 0, #151515 74%); }
+.pb-head { border-color: rgba(94,234,212,.42); box-shadow: inset 0 1px 0 rgba(94,234,212,.26), inset 0 0 16px -9px rgba(94,234,212,.6), 0 0 30px -6px rgba(94,234,212,.55); }
+.pb-av { box-shadow: 0 0 0 2px #161616, 0 0 0 3.5px #8fd8e6, 0 0 26px 2px rgba(94,234,212,.34); }
+.pb-t[class*="pb-k-"], .pb-hq { --pb-w: 22%; --pb-w2: 9%; --pb-h: 18px; --pb-e: 46%;
+    background: linear-gradient(180deg, rgba(255,255,255,.08), #131313 70%);
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 72%, #fff), transparent),
+        radial-gradient(var(--pb-ws, 125% 96%) at 20% -14%, color-mix(in srgb, var(--pb-k) var(--pb-w), transparent), transparent var(--pb-wf, 68%)),
+        radial-gradient(92% 72% at 104% 114%, color-mix(in srgb, var(--pb-k2, var(--pb-k)) var(--pb-w2), transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--pb-k) 8%, #171717), #121212);
+    border-color: rgba(255,255,255,.16); border-color: color-mix(in srgb, var(--pb-k) var(--pb-e), rgba(255,255,255,.12));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 var(--pb-h) -5px rgba(255,255,255,.10);
+    /* the lit rim inside the edge and the halo close to the tile. No wider halo: it would fall on the neighbours' words (measured:
+       a second, wider shadow took the words of the tiles under it from 8:1 to 5:1) */
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 34%, rgba(255,255,255,.08)), inset 0 0 9px -6px color-mix(in srgb, var(--pb-k) 46%, transparent),
+        0 0 var(--pb-h) -5px color-mix(in srgb, var(--pb-k) 70%, transparent); }
+/* the big tile's wash reaches further down (its words stand at the bottom, where it has faded out) */
+.pb-t.pb-high { --pb-w: 40%; --pb-w2: 20%; --pb-h: 34px; --pb-e: 64%; --pb-ws: 150% 135%; --pb-wf: 76%; }
+.pb-t.pb-soc, .pb-t.pb-chan, .pb-t.pb-int { --pb-w: 34%; --pb-w2: 16%; --pb-h: 26px; --pb-e: 58%; }
+.pb-t.pb-small { --pb-w: 16%; --pb-w2: 6%; --pb-h: 12px; --pb-e: 38%; }
+/* the lid of a tile that opens, the small symbol squares and the recipe pictures take part */
+.pb-stack::after { background: color-mix(in srgb, var(--pb-k) 26%, #262626); border-color: color-mix(in srgb, var(--pb-k) 42%, rgba(255,255,255,.14)); }
+.pb-th { box-shadow: 0 0 12px -4px rgba(255,255,255,.2); box-shadow: 0 0 12px -4px color-mix(in srgb, var(--pb-k) 62%, transparent); }
+.pb-th.has-pic { border-color: rgba(255,255,255,.2); border-color: color-mix(in srgb, var(--pb-k) 38%, rgba(255,255,255,.14)); }
+.pb-m, .pb-a { border-color: rgba(255,255,255,.17); box-shadow: 0 0 16px -8px rgba(94,234,212,.5); }
+/* words on a picture stay readable whatever the picture is: the dark band under them has a fixed height (the words' own),
+   not a share of the tile's, so even a white picture leaves white words at 4.5:1 or more */
+.pb-m0::before, .pb-a::before, .pb-soc.has-pic::before { background: linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.74) 58px, rgba(0,0,0,0) 116px), linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,0) 40%); }
+.pb-code { box-shadow: inset 0 1px 0 rgba(94,234,212,.16), 0 0 14px -7px rgba(94,234,212,.55); }
+/* an open tile and its panel share one colour: the tile's own */
+.pb-tray .pb-t.pb-open, .pb-box .pb-t.pb-open { border-color: rgba(94,230,208,.7); border-color: color-mix(in srgb, var(--pb-k) 78%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(94,230,208,.3), 0 0 var(--pb-h) -3px rgba(94,230,208,.5);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb-k) 34%, transparent), 0 0 var(--pb-h) -3px color-mix(in srgb, var(--pb-k) 78%, transparent); }
+.pb-head.pb-open { box-shadow: inset 0 0 0 1px rgba(94,230,208,.28), 0 0 26px -6px rgba(94,234,212,.6); }
+.pb-box { border-color: color-mix(in srgb, var(--pb-k, #5eead4) 62%, transparent);
+    background: radial-gradient(110% 150px at 50% -40px, color-mix(in srgb, var(--pb-k, #5eead4) 17%, transparent), transparent 72%), #101010;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k, #5eead4) 20%, transparent); }
+.pb-box::before { background: color-mix(in srgb, var(--pb-k, #5eead4) 12%, #101010); border-color: color-mix(in srgb, var(--pb-k, #5eead4) 62%, transparent); }
+/* ---- 25 Dec 2026: our own design for a network tile (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are
+   just repetitive. Would be better if we have our own internal design."). No photo: the network's symbol stands on a lit
+   badge (a rounded square, never a circle) in the network's two tones, with a pool of its light behind it; under it the
+   name and the handle or "2 channels". Three of them side by side are one set, told apart at a glance by colour and
+   symbol. The same badge is the face of a channel without a picture inside the opened box. ---- */
+.pb-row > .pb-t.pb-soc, .pb-t.pb-chan:not(.has-pic) {
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 72%, #fff), transparent),
+        radial-gradient(62% 50% at 50% 36%, color-mix(in srgb, var(--pb-k) 30%, transparent), transparent 76%),
+        radial-gradient(120% 84% at 0 -6%, color-mix(in srgb, var(--pb-k) 24%, transparent), transparent 62%),
+        radial-gradient(112% 80% at 104% 110%, color-mix(in srgb, var(--pb-k2, var(--pb-k)) 20%, transparent), transparent 64%),
+        linear-gradient(180deg, color-mix(in srgb, var(--pb-k) 9%, #171717), #111111); }
+.pb-soc .pb-big { display: grid; place-items: center; opacity: 1; top: 38%; width: 46%; max-width: 62px; border-radius: 30%; color: #fff; color: color-mix(in srgb, var(--pb-k) 22%, #fff);
+    background: rgba(255,255,255,.10); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 46%, #1b1b1b), color-mix(in srgb, var(--pb-k2, var(--pb-k)) 34%, #141414));
+    border: 1px solid rgba(255,255,255,.3); border-color: color-mix(in srgb, var(--pb-k) 62%, rgba(255,255,255,.2));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 20px -8px rgba(0,0,0,.6); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 40%, rgba(255,255,255,.35)), 0 0 22px -4px color-mix(in srgb, var(--pb-k) 70%, transparent), 0 8px 18px -8px rgba(0,0,0,.6); }
+.pb-soc .pb-big svg { width: 58%; height: 58%; }
+.pb-r-soc.pb-n1 .pb-soc .pb-big { top: 50%; width: 46px; }
+.pb-tight .pb-soc .pb-big { top: 34%; width: 40%; max-width: 46px; }
+/* ---- 25 Dec 2026: a preview for podcast and video (Emmanuel, on another link service's podcast preview: "you see how the
+   preview looks like"). The panel of one show, episode or video: our own title row, the person's line, a STAGE of fixed
+   size (so nothing jumps when the player arrives) with the one button "Play here", one line that says nothing is loaded
+   before that tap, and the button that opens the service. The other company's player is put into the stage by
+   profile-page.js only after the tap. Buttons are rounded rectangles, never circles. ---- */
+.pb-media { display: grid; gap: 8px; }
+.pb-mline { display: flex; align-items: center; gap: 6px; margin: -4px 0 0; padding: 0 6px; font-size: 13px; line-height: 1.3; color: #d5dbe0; overflow-wrap: anywhere; }
+.pb-stage { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); border-color: color-mix(in srgb, var(--pb-k, #5eead4) 40%, rgba(255,255,255,.12));
+    background: #141414; background: radial-gradient(70% 90% at 50% 40%, color-mix(in srgb, var(--pb-k, #5eead4) 26%, transparent), transparent 76%), radial-gradient(90% 80% at 100% 110%, color-mix(in srgb, var(--pb-k2, var(--pb-k, #5eead4)) 16%, transparent), transparent 70%), #121212; }
+/* Spotify's own player sizes: 152 px for a show, an episode or a track, 352 px for a playlist or an album */
+.pb-st-spotify { aspect-ratio: auto; height: 152px; }
+.pb-st-spotify.pb-st-playlist, .pb-st-spotify.pb-st-album { height: 352px; }
+.pb-stage > .pb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pb-stage.has-pic::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(0,0,0,.5); }
+.pb-playb { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; max-width: calc(100% - 24px); margin: 0; padding: 0 22px 0 18px; border: 0; border-radius: 16px;
+    background: #5eead4; background: var(--pb-k, #5eead4); color: #0b0b0b; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 0 26px -6px rgba(94,234,212,.7); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 0 26px -6px color-mix(in srgb, var(--pb-k, #5eead4) 80%, transparent), 0 8px 18px -8px rgba(0,0,0,.7); }
+/* in my Feed's Links tab the Feed's own rule for every button (an id selector: colour and font inherited) would make these words
+   white and thin on the bright button */
+#cmPaneChat .pb-feedlinks .pb-playb { color: #0b0b0b; font-size: 16px; font-weight: 800; }
+.pb-playb > i { flex: none; display: grid; width: 20px; height: 20px; }
+.pb-playb svg { width: 100%; height: 100%; }
+.pb-playb span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-playb:active { transform: scale(.97); }
+.pb-playb:focus-visible, .pb-mopen:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pb-player { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; border: 0; background: #000; color-scheme: normal; }
+.pb-stage.is-on { background: #000; }
+.pb-stage:focus { outline: none; }
+.pb-stage:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pb-mnote { margin: 0; padding: 0 6px; font-size: 12px; line-height: 1.35; color: #d5dbe0; }
+.pb-mopen { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); border-color: color-mix(in srgb, var(--pb-k, #5eead4) 36%, rgba(255,255,255,.12)); background: rgba(255,255,255,.06);
+    color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.pb-mopen > i { flex: none; display: grid; width: 20px; height: 20px; color: var(--pb-k, #5eead4); }
+.pb-mopen > i svg { width: 100%; height: 100%; }
+.pb-mopen > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-mopen > .pb-mout { width: 16px; height: 16px; color: #d5dbe0; }
+.pb-mopen:active { transform: scale(.985); }
+.pb-lg .pb-media { gap: 10px; }
+.pb-lg .pb-mline { font-size: 14px; }
+/* more contrast asked for: plain bright edges, no washes behind the words. Forced colours: the system draws the edges; the open tile gets an outline */
+@media (prefers-contrast: more) {
+    .pb-tray, .pb-c, .pb-t, .pb-t[class*="pb-k-"], .pb-box, .pb-hq, .pb-th { border-color: rgba(255,255,255,.78); }
+    .pb-t[class*="pb-k-"], .pb-hq, .pb-box { background: #101010; }
+    .pb-row > .pb-t.pb-soc, .pb-t.pb-chan:not(.has-pic), .pb-stage { background: #101010; }
+    .pb-soc .pb-big, .pb-stage, .pb-mopen { border-color: rgba(255,255,255,.78); }
+    .pb-mline, .pb-mnote { color: #fff; }
+    .pb-tx small, .pb-l, .pb-bio { color: #fff; }
+}
+@media (forced-colors: active) {
+    .pb-tray, .pb-c, .pb-t, .pb-box, .pb-hq, .pb-th, .pb-code, .pb-stage, .pb-mopen { border: 1px solid CanvasText; }
+    .pb-playb { border: 1px solid ButtonText; }
+    .pb-open, .pb-head.pb-open { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* ---- 25 Dec 2026: a big screen (Emmanuel: "on the iPad it looks bad. On the computer also it looks bad. So make it that it
+   looks good on the screen."). page-kit-core.js bento() decides the layout from the screen it gets and marks the box:
+   .pb-lg  = one larger column (a tablet upright, a tall window): the tray up to 640 px, type and tiles one step larger,
+             in the middle of the screen (the solver's padding-top), with a soft teal light around it instead of a black field;
+   .pb-two = the same box on a wide and low screen (a tablet on its side, a computer): two panes, the person left (.pb-pl),
+             the link rows right (.pb-pr), up to 1080 px. A pane with an open panel gets longer and the page scrolls; the
+             person pane stays in view meanwhile. A phone keeps every rule above, byte for byte. ---- */
+.pb-lg { --pb-gap: 8px; padding-bottom: 12px; }
+.pb-lg .pb-tray { gap: 8px; padding: 9px; border-radius: 34px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.55), 0 0 60px rgba(94,234,212,.07), 0 0 180px 24px rgba(94,234,212,.13); }
+.pb-lg .pb-row, .pb-lg .pb-rec, .pb-lg .pb-bg3, .pb-lg .pb-ing, .pb-lg .pb-codes { gap: 8px; }
+.pb-lg .pb-c, .pb-lg .pb-t { border-radius: 18px; }
+.pb-lg .pb-head { border-radius: 26px 26px 18px 18px; }
+.pb-lg .pb-tray > :first-child { border-top-left-radius: 26px; border-top-right-radius: 26px; }
+.pb-lg .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-lg .pb-row.pb-last > :first-child, .pb-lg .pb-rec.pb-last > :first-child { border-bottom-left-radius: 26px; }
+.pb-lg .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-lg .pb-row.pb-last > :last-child, .pb-lg .pb-rec.pb-last > :last-child { border-bottom-right-radius: 26px; }
+.pb-lg .pb-tray .pb-openrow.pb-last, .pb-lg .pb-tray .pb-openrow.pb-last > * { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+.pb-lg .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; }
+/* the header */
+.pb-lg .pb-me { gap: 2px; padding: 10px 18px; }
+.pb-lg .pb-av { width: 92px; height: 92px; margin-bottom: 8px; }
+.pb-lg .pb-av b { font-size: 36px; }
+.pb-lg .pb-n b { font-size: 26px; letter-spacing: -.015em; }
+.pb-lg .pb-n i { width: 20px; height: 20px; }
+.pb-lg .pb-n i svg { width: 16px; height: 16px; }
+.pb-lg .pb-l, .pb-lg .pb-bio { font-size: 15px; line-height: 1.35; }
+.pb-lg.pb-tight .pb-av { width: 68px; height: 68px; margin-bottom: 5px; }
+.pb-lg.pb-tight .pb-n b { font-size: 22px; }
+.pb-lg .pb-tr { top: 8px; right: 8px; } .pb-lg .pb-bl { left: 8px; top: 62px; } .pb-lg .pb-br { right: 8px; top: 62px; }
+/* the tiles */
+.pb-lg .pb-c, .pb-lg .pb-t { padding: 10px 12px; }
+.pb-lg .pb-m, .pb-lg .pb-head { padding: 0; }
+.pb-lg .pb-tx b { font-size: 15.5px; }
+.pb-lg .pb-tx small { margin-top: 2px; font-size: 13.5px; }
+.pb-lg .pb-ad { font-size: 12.5px; }
+.pb-lg .pb-lbl { left: 14px; bottom: 12px; font-size: 18px; }
+.pb-lg .pb-alltx { font-size: 15px; }
+.pb-lg .pb-high { gap: 14px; padding: 16px 18px; }
+.pb-lg .pb-high .pb-tx b { font-size: 24px; letter-spacing: -.01em; }
+.pb-lg .pb-tag { margin-bottom: auto; padding: 2px 9px; font-size: 12.5px; }
+.pb-lg .pb-hp { width: clamp(64px, calc(var(--pb-high, 160px) * .64), 132px); border-radius: 20px; }
+.pb-lg .pb-high .pb-big { right: 22px; width: 72px; height: 72px; }
+.pb-lg .pb-high .pb-tx { padding-right: 104px; }
+.pb-lg .pb-high.has-pic .pb-tx, .pb-lg .pb-high.pb-hasq .pb-tx { padding-right: 0; }
+.pb-lg .pb-high.pb-hasq { --pb-q: clamp(48px, calc(var(--pb-high, 160px) * .52), 96px); --pb-qg: 8px; gap: 12px; }
+.pb-lg .pb-hq { border-radius: 18px; }
+.pb-lg .pb-hps { margin-bottom: 20px; }
+.pb-lg .pb-mid, .pb-lg .pb-boxt { gap: 8px; padding: 8px 10px; }
+.pb-lg .pb-mid .pb-tx b, .pb-lg .pb-boxt .pb-tx b { font-size: 14.5px; }
+.pb-lg .pb-th { flex-basis: 56px; border-radius: 14px; }
+.pb-lg .pb-r-mid.pb-n1 .pb-mid { gap: 14px; padding: 10px 16px; }
+.pb-lg .pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 16px; }
+.pb-lg .pb-soc { padding: 12px 14px; }
+.pb-lg .pb-soc .pb-big { max-width: 76px; }
+.pb-lg .pb-stack { margin-top: 8px; }
+.pb-lg .pb-stack::after { left: 18px; right: 18px; top: -8px; height: 7px; }
+.pb-lg .pb-small { gap: 10px; padding: 0 10px; }
+.pb-lg .pb-ths { flex: none; width: 36px; height: 36px; border-radius: 10px; }
+.pb-lg .pb-small .pb-tx b { font-size: 14px; }
+.pb-lg .pb-small.pb-more .pb-tx b { font-size: 15px; }
+.pb-lg .pb-small.pb-stack { margin-top: 0; }
+.pb-lg .pb-small.pb-stack::after { left: 12px; right: 12px; top: -6px; height: 5px; }
+.pb-lg .pb-addrec, .pb-lg .pb-addlinks { font-size: 15.5px; }
+.pb-lg .pb-addlinks b { font-size: 15.5px; } .pb-lg .pb-addlinks small { font-size: 13.5px; }
+.pb-lg .pb-foot, .pb-lg .pb-foot a, .pb-lg .pb-foot button { font-size: 13px; }
+/* an opened panel */
+.pb-lg .pb-box { padding: 10px; border-radius: 22px; }
+.pb-lg .pb-bh { margin-bottom: 8px; padding-left: 8px; }
+.pb-lg .pb-bh b { font-size: 17px; }
+.pb-lg .pb-chan { min-height: 176px; }
+.pb-lg .pb-boxt { min-height: 116px; }
+.pb-lg .pb-int { min-height: 190px; }
+.pb-lg .pb-in-n4 > .pb-int, .pb-lg .pb-in-n5 > .pb-int, .pb-lg .pb-in-n6 > .pb-int, .pb-lg .pb-in-n7 > .pb-int { min-height: 156px; }
+.pb-lg .pb-ab { gap: 12px; padding: 0 8px 8px; }
+.pb-lg .pb-abio { font-size: 15.5px; }
+.pb-lg .pb-cb { font-size: 15px; } .pb-lg .pb-code b { font-size: 15.5px; }
+/* two panes in one box */
+.pb-two .pb-tray { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); grid-template-rows: none; align-items: start; }
+.pb-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pb-gap); min-width: 0; }
+.pb-two .pb-pl { position: sticky; top: 16px; }
+.pb-two .pb-pl > :first-child { border-radius: 26px 18px 18px 18px; }
+.pb-two .pb-pl > .pb-last:not(.pb-rec) { border-bottom-left-radius: 26px; }
+.pb-two .pb-pl > .pb-rec.pb-last > :last-child { border-bottom-right-radius: 18px; }
+.pb-two .pb-pr > :first-child:not(.pb-row) { border-top-right-radius: 26px; }
+.pb-two .pb-pr > .pb-row:first-child > :last-child { border-top-right-radius: 26px; }
+.pb-two .pb-pr > .pb-last:not(.pb-row) { border-bottom-left-radius: 18px; }
+.pb-two .pb-pr > .pb-row.pb-last > :first-child:not(:last-child) { border-bottom-left-radius: 18px; }
+.pb-two .pb-pl > .pb-openrow.pb-last { border-bottom-left-radius: 18px; }
+.pb-two .pb-pl > .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-right-radius: 22px; }
+.pb-two .pb-pr > .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 22px; }
+/* the person pane's header is tall: a larger photo, and the sentence may run on for three lines */
+.pb-two .pb-me { gap: 4px; padding: 16px 28px; }
+.pb-two .pb-av { width: 116px; height: 116px; margin-bottom: 12px; }
+.pb-two .pb-av b { font-size: 44px; }
+.pb-two .pb-n b { font-size: 30px; }
+.pb-two .pb-l { font-size: 15.5px; }
+.pb-two .pb-bio { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; max-width: 34ch; margin-top: 4px; font-size: 15.5px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
     .pb-t, .pb-sq, .pb-pill { transition: none !important; }
     .pb-t:active, .pb-sq:active, .pb-pill:active { transform: none; }
-    .pb-box { transition: opacity .12s linear !important; transform: none !important; }
-    .pb-dim, .pb-allv { transition: opacity .12s linear !important; }
+    .pb-drop { transition: opacity .12s linear !important; }
+    .pb-swap .pb-box > * { animation: none !important; }
+    .pb-n i, .pb-inl > i { transition: none !important; }
+    .pb-allv { transition: opacity .12s linear !important; }
     .pb-grow .pb-all { animation: none !important; }
     .pp-sw, .pp-sw::after, .pp-toast { animation: none !important; transition: none !important; }
 }

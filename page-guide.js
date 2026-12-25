@@ -480,6 +480,8 @@
         /* what the small preview shows: the photo just chosen (from this phone, while it uploads and after), else the saved picture, else the symbol */
         const local = up && up.url && (busy || err || up.to === v.p) ? up.url : '', pic = local || (K.ownPic(v.p) ? v.p : K.ownPic(v.m) ? v.m : '');
         const mode = busy ? 'up' : v.p ? 'own' : v.m ? 'rec' : 'none', sym = IC[K.iconOf({ k: x.k, u: K.fixUrl(String(v.u || '')) || x.u })] || IC.link;
+        /* a network's own link (a channel): its tile on the page is the network's symbol; say where a picture shows */
+        const nu = K.fixUrl(String(v.u || '')) || x.u, net = !x.ad && !x.k && !(x.c && x.c.length) ? K.profileOf(nu) : '', netNote = net && net !== 'website' && K.SOCIAL.indexOf(net) >= 0 ? '<p class="pk-hint pk-pnet">' + esc(tr('picNet', { s: K.socialName(net, lang()) })) + '</p>' : '';
         const btn = (a, on, ic, label, more) => '<button type="button" class="pk-pc' + (on ? ' is-on' : '') + '" data-g="' + a + '"' + (busy ? ' disabled' : '') + (more || '') + '><i aria-hidden="true">' + ic + '</i><span>' + esc(label) + '</span>' + (on ? '<em aria-hidden="true">' + IC.check + '</em>' : '') + '</button>';
         const strip = g.picOpen && !busy ? (meals.length ? '<div class="pk-pics" id="pkRecs" role="radiogroup" aria-label="' + esc(tr('picWhich')) + '">' +
             meals.map(m => '<button type="button" class="pk-pic" role="radio" aria-checked="' + (v.m === m.src) + '" data-g="pic" data-a="' + esc(m.src) + '" aria-label="' + esc(tr('picMeal') + (m.title ? ': ' + m.title : '')) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"></button>').join('') + '</div>' :
@@ -488,7 +490,7 @@
             '<div class="pk-picrow"><i class="pk-pv' + (pic ? ' has-pic' : '') + (busy ? ' is-up' : '') + '" aria-hidden="true">' + sym + (pic ? '<img class="pk-lp" alt="" decoding="async" src="' + esc(pic) + '">' : '') + (busy ? '<b class="pk-ring"></b>' : '') + '</i>' +
             '<div class="pk-pcs" role="group" aria-labelledby="pkPicL" aria-describedby="pkPicS">' + btn('picfile', mode === 'own', ICX.camera, tr('picFile')) + btn('picrec', mode === 'rec', ICX.plate, tr('picRecipe'), ' aria-expanded="' + !!(g.picOpen && !busy) + '" aria-controls="pkRecs"') + btn('picnone', mode === 'none', ICX.nopic, tr('picNone')) + '</div></div>' +
             strip + (err ? '<p class="pk-err" role="alert">' + esc(tr(err)) + '</p>' + (up.blob ? '<button type="button" class="pk-q2 pk-retry" data-g="picretry">' + esc(tr('picRetry')) + '</button>' : '') :
-                '<p class="pk-hint pk-pst" id="pkPicS">' + esc(tr(mode === 'up' ? 'picUp' : mode === 'own' ? 'picIsOwn' : mode === 'rec' ? 'picIsRecipe' : 'picIsNone')) + '</p>') + '</div>';
+                '<p class="pk-hint pk-pst" id="pkPicS">' + esc(tr(mode === 'up' ? 'picUp' : mode === 'own' ? 'picIsOwn' : mode === 'rec' ? 'picIsRecipe' : 'picIsNone')) + '</p>') + netNote + '</div>';
     }
     /* only the Picture block and the Save button are drawn again, so what was typed in the fields, the focus and the scroll position stay */
     function paintPic(focus) {

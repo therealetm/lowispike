@@ -175,7 +175,8 @@ test('a link with things inside is always an ordinary tile: never a network symb
 test('the big tile: three rounded pictures of what is inside, and one line of their names with a chevron', () => {
     const { B, html } = page(boxed(3), 8), hi = B.slots.high, tile = between(html, '<button type="button" class="pb-t pb-high', '</button>');
     assert.equal(hi.ck, 'in:0'); assert.equal(hi.line, 'Shop · Cookbook · Courses'); assert.deepEqual(hi.c.map(y => [y.t, y.s, y.pic, y.ad]), [['Shop', 'Knives and pans', P(13), true], ['Cookbook', '60 fast dinners', P(14), false], ['Courses', '', P(15), false]]);
-    assert.match(tile, /^<button type="button" class="pb-t pb-high pb-k-link pb-hasq pb-q3 pb-in" data-pb="open" data-k="in:0" aria-haspopup="dialog" aria-label="Lena&#39;s Kitchen: opens 4 links">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): the tile says open or closed (aria-expanded), it opens no dialog */
+    assert.match(tile, /^<button type="button" class="pb-t pb-high pb-k-link pb-hasq pb-q3 pb-in" data-pb="open" data-k="in:0" aria-expanded="false" aria-label="Lena&#39;s Kitchen: opens 4 links">/);
     assert.equal(noSvg(tile).replace(/^<button[^>]*>/, ''), '<i class="pb-big" aria-hidden="true">SVG</i><span class="pb-tx"><em class="pb-tag">My brand</em><b>Lena&#39;s Kitchen</b><small class="pb-inl"><span>Shop · Cookbook · Courses</span><i aria-hidden="true">SVG</i></small></span>' +
         '<span class="pb-hps" aria-hidden="true">' + [13, 14, 15].map(n => '<i class="pb-hq pb-k-link has-pic">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(n) + '"></i>').join('') + '</span>');
     assert.ok(!/<a [^>]*pb-high/.test(html), 'the big tile is a button now: the link itself is the first tile of its box');
@@ -207,7 +208,8 @@ test('the big tile: three rounded pictures of what is inside, and one line of th
 
 test('the opened box: the link itself first, then one tile per thing, in rows of three', () => {
     const { B } = page(boxed(3), 8), box = K.boxHTML(B, 'in:0', { l: 'en' });
-    assert.match(box, /^<div class="pb-dim" data-pb="close" aria-hidden="true"><\/div><div class="pb-box pb-inbox pb-k-link" role="dialog" aria-modal="true" aria-label="Lena&#39;s Kitchen" data-back-layer tabindex="-1">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): a named group in the page, no dim layer, no dialog */
+    assert.match(box, /^<div class="pb-box pb-inbox pb-k-link" role="group" aria-label="Lena&#39;s Kitchen" data-back-layer>/); assert.ok(!/pb-dim|aria-modal|role="dialog"/.test(box));
     assert.ok(noSvg(box).includes('<div class="pb-bh"><i class="pb-bhi has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(1) + '"></i><b>Lena&#39;s Kitchen</b><button type="button" class="pb-x" data-pb="close"'), 'the title: the link\'s name with its picture, and the X');
     const tiles = [...box.matchAll(/<a class="(pb-t [^"]*)" href="([^"]*)"( target="_blank" rel="noopener nofollow")? aria-label="([^"]*)">([\s\S]*?)<\/a>/g)].map(m => ({ cls: m[1], u: m[2], ext: !!m[3], a: m[4], inner: noSvg(m[5]) }));
     assert.deepEqual(tiles.map(x => x.u), ['https://lena-kocht.example/', 'https://lena-kocht.example/shop', 'https://lena-kocht.example/book', 'https://lena-kocht.example/courses'], 'the link itself, then its things in their order');
@@ -246,9 +248,9 @@ test('a medium, a small and a "More links" tile with things inside open the same
     const k = boxed(3, x => { x.links[1].c = clone(THINGS.slice(3, 5)); x.links[5].c = clone(THINGS.slice(0, 2)); }), { B, html } = page(k, 8);
     assert.deepEqual([B.slots.high.ck, B.slots.mid[0].ck, B.slots.small.find(x => x.t === 'Amazon').ck], ['in:0', 'in:1', 'in:2'], 'numbered in the page\'s own order');
     const mid = between(html, '<button type="button" class="pb-t pb-mid', '</button>'), small = between(html, '<button type="button" class="pb-t pb-small', '</button>');
-    assert.ok(mid.startsWith('<button type="button" class="pb-t pb-mid pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:1" aria-haspopup="dialog" aria-label="Agency: opens 3 links">'));
+    assert.ok(mid.startsWith('<button type="button" class="pb-t pb-mid pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:1" aria-expanded="false" aria-label="Agency: opens 3 links">'), 'aria-expanded since 25 Dec 2026, see above');
     assert.equal(noSvg(mid).replace(/^<button[^>]*>/, ''), '<i class="pb-th has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(2) + '"></i><span class="pb-tx"><b>Agency</b><small><span>For brands</span></small></span>', 'inside it looks as it did');
-    assert.ok(small.startsWith('<button type="button" class="pb-t pb-small pb-k-shop has-pic pb-in pb-stack" data-pb="open" data-k="in:2" aria-haspopup="dialog" aria-label="Amazon: opens 3 links">'));
+    assert.ok(small.startsWith('<button type="button" class="pb-t pb-small pb-k-shop has-pic pb-in pb-stack" data-pb="open" data-k="in:2" aria-expanded="false" aria-label="Amazon: opens 3 links">'));
     assert.ok(small.includes('<b class="pb-1w">Amazon</b><em class="pb-ad">Ad</em>'));
     const b1 = K.boxHTML(B, 'in:1', { l: 'en' }), b2 = K.boxHTML(B, 'in:2', { l: 'en' });
     assert.ok(b1.includes('aria-label="Agency"') && b1.includes('pb-in-n3') && b1.includes('href="https://agentur.example/lena"') && b1.includes('<b>Cast-iron pan 28 cm</b>'));
@@ -259,16 +261,20 @@ test('a medium, a small and a "More links" tile with things inside open the same
     const many = eleven(P); many.links = many.links.slice(0, 7).concat(['Cookbook', 'Knife shop', 'Meal plan', 'Workshop', 'Press kit'].map((t, i) => ({ t, u: 'https://more' + i + '.example/', p: P(i + 20) })), many.links.slice(7));
     many.links.find(x => x.t === 'Knife shop').c = clone(THINGS.slice(3, 6));
     const Bm = K.bento(many, 8, PHONE, Object.assign({ count: 8 }, O)), inMore = Bm.slots.more.find(x => x.t === 'Knife shop'); assert.ok(inMore && inMore.ck === 'in:0');
-    const more = K.boxHTML(Bm, 'more', { l: 'en' }); assert.ok(more.includes('<button type="button" class="pb-t pb-boxt pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:0" aria-haspopup="dialog" aria-label="Knife shop: opens 4 links">'));
+    const more = K.boxHTML(Bm, 'more', { l: 'en' }); assert.ok(more.includes('<button type="button" class="pb-t pb-boxt pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:0" aria-expanded="false" aria-label="Knife shop: opens 4 links">'));
     assert.ok(K.boxHTML(Bm, 'in:0', { l: 'en' }).includes('aria-label="Knife shop"'));
-    /* the page's code: one step back from that box is the More box; on the public page a second history step */
+    /* the page's code. changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+       the link's panel opens INSIDE the "More links" panel, under the row of its tile (level 2); one step back closes only that one; on the public page it is a second history step */
     const open = between(pp, '    function openBox(st, key, from, quiet) {', '    function closeBox(st, o) {'), close = between(pp, '    function closeBox(st, o) {', '    const boxed = ');
-    assert.match(open, /const under = !quiet && st\.boxW && st\.box && from && st\.boxW\.contains\(from\) \? st\.box : quiet \? st\.boxUnder \|\| '' : '';/);
-    assert.match(open, /W\.history\.pushState\(\{ pbBox: under \? 2 : 1 \}, ''\)/); assert.match(close, /if \(st\.boxUnder && !\(o && o\.all\)\) return backUnder\(st\);/);
-    assert.match(pp, /if \(st\.boxW && st\.boxUnder && s\.pbBox === 1\) backUnder\(st\);\n        else if \(st\.boxW && !s\.pbBox\) closeBox\(st, \{ popped: true, all: true \}\);/);
-    /* from the big tile the box opens downwards from the tile's own top edge */
-    assert.match(open, /const down = !!trig && trig\.classList\.contains\('pb-high'\);/); assert.match(open, /down \? Math\.min\(anchor\.offsetTop - 3, T - bh - 5\) :/);
-    /* the same component as every box: a dialog, focus on its X, Escape / outside / Back close it (pinned in page-bento-20261224) */
+    assert.match(open, /const depth = depthOf\(st\), level = quiet \? quiet : from && st\.boxW && st\.boxW\.contains\(from\) \? 2 : 1;/);
+    assert.match(open, /w\.className = 'pb-drop' \+ \(level === 2 \? ' pb-drop2' : ''\);/); assert.match(open, /if \(level === 2\) \{ st\.boxInW = w; st\.boxIn = key; \} else \{ st\.boxW = w; st\.box = key; \}/);
+    assert.match(open, /if \(level > depth\) W\.history\.pushState\(\{ pbBox: level \}, ''\);/); assert.match(close, /const to = o\.all \? 0 : o\.to != null \? Math\.max\(0, Math\.min\(depth, o\.to\)\) : depth - 1;/, 'one step back by default');
+    assert.match(pp, /if \(to < 2 && st\.boxInW\) \{ trig = unplace\(st\.boxInW, o\); st\.boxInW = null; st\.boxIn = ''; \}\n\s+if \(to < 1 && st\.boxW\) \{ trig = unplace\(st\.boxW, o\); st\.boxW = null; st\.box = ''; \}/);
+    assert.match(pp, /if \(!s\.pbAll && depthOf\(st\) > d\) closeBox\(st, \{ popped: true, to: d \}\);/, 'the phone\'s Back: the page follows the level the history says');
+    assert.ok(!/backUnder|boxUnder/.test(pp), 'the old way (the link\'s box replaced the More box and was put back) is gone');
+    /* every panel opens downwards from under its tile's row now: no special case for the big tile */
+    assert.ok(!/const down = |anchor\.offsetTop/.test(open)); assert.match(open, /row\.after\(w\); retrack\(g\);/);
+    /* the same component as every box: Escape / its X / the tile / Back close it (pinned in page-bento-20261224) */
     assert.equal(count(code(pp), /function openBox\(/g), 1); assert.equal(count(code(core), /function boxWrap\(/g), 1); assert.match(core, /if \(\/\^in:\\d\+\$\/\.test\(key \|\| ''\)\)/);
 });
 
@@ -288,18 +294,38 @@ test('one failing picture falls back alone: its square shows its symbol, the til
 });
 
 test('a page without anything inside is drawn byte for byte as before', () => {
-    /* sha256 (16 hex) of the page, its four boxes, its slots and its cleaned kit, from the code BEFORE this change (commit aa5e9456) */
-    const WAS = { 'pics-en-390': '8d4af5e2ea28c76b', 'pics-en-320': '45d02c374e20aa12', 'pics-de-390': 'df22895a1a2a6db7', 'pics-de-320': '43a65670c06a14f1', 'pics-es-390': '417d2a03502c2ebe', 'pics-es-320': '37dd10ab3268c0cb',
-        'plain-en-390': '2966282f23ebf795', 'plain-en-320': '161c3b01b39af2a8', 'plain-de-390': '4615ca5e6f0a5cb1', 'plain-de-320': '926253c9f1362e59', 'plain-es-390': 'a1289641c43fbd14', 'plain-es-320': '68cc6a6dc0398896',
-        'sixteen-en-390': '34819839576c7b50', 'sixteen-en-320': '405f34aa1d415794', 'sixteen-de-390': 'ca288e3dba1de560', 'sixteen-de-320': '25a4f0228d3f1c2b', 'sixteen-es-390': '6da0e39dc2bf4981', 'sixteen-es-320': 'e3af199ed861e42e',
-        'old-en-390': '913d48edcf7cb345', 'old-en-320': 'c03a0ec861274c66', 'old-de-390': '6ca2d74b2781109c', 'old-de-320': '6cbca37ddaaec11c', 'old-es-390': '34b12dbfcb8344d7', 'old-es-320': '585a729314271c82' };
+    /* sha256 (16 hex) of the page, its four boxes, its slots and its cleaned kit, from the code BEFORE this change (commit aa5e9456).
+       Changed 25 Dec 2026 (Emmanuel: "YouTube, Instagram, TikTok. Those profile pictures are just repetitive. Would be better if we have
+       our own internal design."): a network tile on the page no longer draws a photo or the small symbol chip. So the hashes are taken
+       with the page's network tiles reduced on BOTH sides (NETN below takes the photo, the chip and "has-pic" out of them): the values
+       here come from the code before that change (commit 30e5124d, whose output this test had found equal to aa5e9456's), reduced the
+       same way. Everything else, the opened boxes with their channel pictures included, is still compared byte for byte. */
+    const NETN = h => h.replace(/<(a|button)( type="button")? class="pb-t pb-soc(?! pb-chan)[^"]*"[\s\S]*?<\/\1>/g, m => m.replace(' has-pic', '').replace(/<img class="pb-bg[^"]*"[^>]*>/, '').replace(/<i class="pb-ci"[\s\S]*?<\/i>/, ''));
+    /* the same day three network symbols were drawn again (the symbol is now the face of the tile): their old drawings are put back
+       before hashing, so the comparison still holds for everything around them */
+    const GLYPH = [['<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.1 4.3 4.8 4.6"/>', ['tiktok', '<path d="M13.8 3v11.9a4.2 4.2 0 1 1-4.2-4.2"/><path d="M13.8 3c.4 2.9 2.3 4.8 5.3 5.1"/>']],
+        ['<path d="M10.2 9.4l4.6 2.6-4.6 2.6z"/>', ['youtube', '<path d="M10.1 9.1l5 2.9-5 2.9z" fill="currentColor"/>']],
+        ['<path d="M16.5 8.6c-.9-2-2.4-3.1-4.6-3.1-3.2 0-5.2 2.4-5.2 6.5s2 6.5 5.3 6.5c2.6 0 4.5-1.4 4.5-3.5 0-2-1.6-3.1-4-3.1-1.8 0-3 .8-3 2.1"/>', ['threads', '<path d="M17.9 8.1c-.9-2.6-2.9-4-5.8-4-4 0-6.4 2.8-6.4 7.9s2.5 7.9 6.5 7.9c3.2 0 5.5-1.9 5.5-4.4 0-2.4-2-3.8-5.2-3.8-2.2 0-3.5.9-3.5 2.4 0 1.3 1 2.2 2.6 2.2 2.2 0 3.4-1.6 3.4-4.5 0-2.2-1-3.3-2.8-3.3-1 0-1.8.4-2.4 1.2"/>']]];
+    /* changed again 25 Dec 2026 (Emmanuel, on another link service's podcast preview: "you see how the preview looks like"): a link to
+       one video or episode with an official player is now a button that opens its preview, not a link that leaves at once. The "old"
+       page here has one such video. That one tile (and the three keys its slot gained) is left out on BOTH sides; its new markup is
+       pinned in tests/page-play-20261225.test.cjs. Everything else is still compared byte for byte. */
+    const MEDN = h => h.replace(/<a class="pb-t [^"]*" href="https:\/\/www\.youtube\.com\/watch\?v=abc123DEF45"[\s\S]*?<\/a>/g, '').replace(/<button type="button" class="pb-t [^"]*\bpb-med\b[^"]*"[\s\S]*?<\/button>/g, ''), noMedia = (k, v) => (k === 'media' || k === 'mk' || k === 'own' ? undefined : v);
+    const WAS = { 'pics-en-390': 'f09fe1e7095092d4', 'pics-en-320': '0479785c3d245573', 'pics-de-390': '49ea42fa8c8f4d7b', 'pics-de-320': '3ecefacd7a7e6fb4', 'pics-es-390': 'ecb7b14d5738bba4', 'pics-es-320': '826a8e37ec9cf2c3',
+        'plain-en-390': '86f99dde65372a0a', 'plain-en-320': '96879a8ff3ad2787', 'plain-de-390': '6581363493e98f80', 'plain-de-320': 'f74d5e9a93c7f6dd', 'plain-es-390': '31154e390a7bdfa7', 'plain-es-320': 'ae162f43712fda10',
+        'sixteen-en-390': '6963feab12869209', 'sixteen-en-320': '90c474f4fec13013', 'sixteen-de-390': '0a2fab885ea58a50', 'sixteen-de-320': '8ce20718f708d569', 'sixteen-es-390': '0b1e96a9a86ca6da', 'sixteen-es-320': 'd0361c86062f4508',
+        'old-en-390': '21d055c893bda5c6', 'old-en-320': 'a2b2dfc519af1552', 'old-de-390': '2d6a50e09feea4db', 'old-de-320': '5485337b36dc2143', 'old-es-390': '3a31402ca9734b22', 'old-es-320': '291bb036e655eaf9' };
     const sixteen = () => { const k = eleven(P); k.links = k.links.slice(0, 7).concat(['Cookbook', 'Knife shop', 'Meal plan', 'Workshop', 'Press kit'].map((t, i) => ({ t, u: 'https://more' + i + '.example/', p: P(i + 20) })), k.links.slice(7)); k.codes = [{ brand: 'Knife shop', code: 'LENA10', note: '10 % off' }]; return k; };
     const old = { v: 1, social: { instagram: 'https://www.instagram.com/lena.kocht' }, links: [{ t: 'Salmon bowl in 10 minutes', u: 'https://www.youtube.com/watch?v=abc123DEF45', m: M(3) }, { t: 'Newsletter', s: 'Lena\'s Kitchen', u: 'https://lena-kocht.example/newsletter', k: 'news' }, { t: 'Walking Club', s: 'Berlin', u: 'https://walking-club.example/' }] };
     const now = {};
     for (const [name, k] of [['pics', eleven(P)], ['plain', eleven()], ['sixteen', sixteen()], ['old', old]]) for (const l of ['en', 'de', 'es']) for (const [bn, box] of [['390', { w: 390, h: 844 }], ['320', { w: 320, h: 568 }]]) {
         const o = { l, name: 'Lena', foot: true, count: 8 }, B = K.bento(k, 8, box, o); let h = K.bentoHTML(B, person(8), o); for (const key of ['more', 'codes', 'net:instagram', 'net:tiktok']) h += '|' + K.boxHTML(B, key, { l });
-        now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l })) + '|' + JSON.stringify(K.clean(k, { uid: U })));
+        h = MEDN(NETN(h)); for (const [was, is] of GLYPH) { assert.ok(K.IC[is[0]].includes(is[1]), is[0]); h = h.split(is[1]).join(was); }
+        h = h.replace(/ aria-expanded="false"/g, ' aria-haspopup="dialog"').replace(/<div class="pb-box([^"]*)" role="group" aria-label="([^"]*)" data-back-layer>/g, '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box$1" role="dialog" aria-modal="true" aria-label="$2" data-back-layer tabindex="-1">');
+        now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l }), noMedia) + '|' + JSON.stringify(K.clean(k, { uid: U })));
     }
+    /* changed 25 Dec 2026 (same owner sentence): since the boxes open in the page, a tile that opens one says aria-expanded and the
+       box is a named group without a dim layer. Exactly these two things are put back here; everything else is still byte for byte. */
     assert.deepEqual(now, WAS);
     /* and such a page has none of the new marks */
     const h = page(eleven(P), 8).html; assert.ok(!/pb-in\b|pb-hasq|pb-hps|pb-inl|data-k="in:/.test(h)); assert.ok(/<a class="pb-t pb-high pb-k-link has-pic" href="https:\/\/lena-kocht\.example\/"/.test(h), 'the big tile without things is the plain link it was');

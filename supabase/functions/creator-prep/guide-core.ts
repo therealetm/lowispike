@@ -252,6 +252,9 @@ const module = { exports: {} }, require = (_name) => KIT;
         picIsOwn: ['Your own photo is on this link.', 'Dein eigenes Foto ist auf diesem Link.', 'Tu propia foto está en este enlace.'],
         picIsRecipe: ['A photo from your recipes is on this link.', 'Ein Foto aus deinen Rezepten ist auf diesem Link.', 'Una foto de tus recetas está en este enlace.'],
         picIsNone: ['No picture: the symbol is shown.', 'Kein Bild: Das Symbol wird gezeigt.', 'Sin imagen: se muestra el símbolo.'],
+        /* 25 Dec 2026 ("our own design for network tiles"): a network's tile on the page shows its symbol, never a photo; the picture of
+           one of its channels shows where it tells channels apart, in the box that opens when the network has several */
+        picNet: ['On your page {s} shows its symbol. A picture shows when {s} opens with several channels.', 'Auf deiner Seite zeigt {s} sein Symbol. Ein Bild erscheint, wenn {s} mit mehreren Kanälen aufgeht.', 'En tu página {s} muestra su símbolo. Una imagen aparece cuando {s} se abre con varios canales.'],
         picWhich: ['Which recipe photo?', 'Welches Rezeptfoto?', '¿Qué foto de receta?'],
         picNoRecipes: ['You have not shared a recipe with a photo yet. Choose a photo instead.', 'Du hast noch kein Rezept mit Foto geteilt. Wähl stattdessen ein Foto aus.', 'Aún no has compartido una receta con foto. Elige una foto.'],
         picUp: ['Uploading your photo…', 'Foto wird hochgeladen…', 'Subiendo tu foto…'],

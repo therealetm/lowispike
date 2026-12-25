@@ -21,8 +21,11 @@
 <link rel="stylesheet" href="../one-door.css">
 <style>
   :root { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
-  html, body { margin: 0; min-height: 100%; background: var(--ld-bg, #040a18); color: #fff; }
-  body { background: var(--ld-space, none), radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); background-attachment: fixed; }
+  html, body { margin: 0; min-height: 100%; color: #fff; }
+  /* 25 Dec 2026: a box opens IN the page now and can make it longer than the screen. The room for the scrollbar is kept, so the
+     centred box does not step sideways, and the sky is the page's own ground (the root), so that room is not a bare strip. */
+  html { scrollbar-gutter: stable both-edges; scrollbar-color: rgba(255,255,255,.3) transparent; background: var(--ld-space, none), radial-gradient(120% 50% at 50% -10%, rgba(58,159,224,.24), transparent 62%), var(--ld-bg, #040a18); background-attachment: fixed; }
+  body { background: none; }
   /* 20 Dec 2026 (one-door): the meal page's own bottom bar ("See every recipe, free") covered the dish and was a second way in; the footer line under the box and the one sheet do that job */
   .lm-page.lm-public .lm-cta { display: none !important; }
 </style>

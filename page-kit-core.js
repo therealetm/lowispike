@@ -457,53 +457,109 @@
     }
     /* the shape of the recipe block for n recipes */
     function recipeShape(n, o) { o = o || {}; if (o.noRecipes) return ''; if (o.loading && !n) return 'five'; if (o.err && !n) return 'err'; return n >= 5 ? 'five' : n === 4 ? 'four' : n === 3 ? 'three' : n === 2 ? 'two' : n === 1 ? 'one' : o.own ? 'add' : ''; }
-    const SIZE = { top: 8, foot: 36, pad: 8, gap: 6, maxW: 460 };
-    /* bento(kit, recipes, box, o) -> { slots, shape, rows: [{k, h, n}], w, h, total, fits, scroll, tight, template }
+    const SIZE = { top: 8, foot: 36, pad: 8, gap: 6, maxW: 460,
+        /* 25 Dec 2026 ("on the iPad it looks bad. On the computer also it looks bad"): the two layouts of a big screen.
+           lg: one larger column from 700 x 700; two: two panes in one box when the screen is wide and low. */
+        lg: { minW: 700, minH: 700, maxW: 640, side: 24, top: 24, under: 12, pad: 10, gap: 8, u: 1.66 },
+        two: { minW: 900, minH: 560, ratio: 1.1, maxW: 1080, left: .42, minTray: 360, uL: 1.3, uR: 1.6 } };
+    /* which layout a screen gets: '' (a phone: today's rules), 'lg' or 'two'. two needs something for its right pane. */
+    function modeOf(box, o, S) {
+        o = o || {}; box = box || {}; const w = +box.w || 0, h = +box.h || 0;
+        if (o.only || o.natural || !(h > 0)) return '';
+        const T = SIZE.two, L = SIZE.lg, links = !!S && (!!S.high || S.mid.length > 0 || S.soc.length > 0 || S.small.length > 0 || (!!o.addLinks && S.empty));
+        if (links && w >= T.minW && h >= T.minH && w >= T.ratio * h) return 'two';
+        return w >= L.minW && h >= L.minH ? 'lg' : '';
+    }
+    /* every row's smallest, ideal and largest height. big: the larger type of a big screen needs larger smallest sizes. */
+    function rowSizes(S, shape, o, u, big, gap) {
+        const R = Math.round, rows = [], only = o.only;
+        if (only !== 'links') rows.push(big ? { k: 'head', min: 156, ideal: 196, max: 196 } : { k: 'head', min: 124, ideal: 146, max: 146 });
+        if (only === 'head') { /* the header alone */ }
+        else if (shape === 'add') rows.push(big ? { k: 'rec', min: 64, ideal: 64, max: 64 } : { k: 'rec', min: 56, ideal: 56, max: 56 });
+        else if (shape === 'err') rows.push(big ? { k: 'rec', min: 96, ideal: 108, max: 120 } : { k: 'rec', min: 84, ideal: 96, max: 104 });
+        else if (shape === 'one' || shape === 'two') rows.push({ k: 'rec', min: big ? 130 : 96, ideal: R(132 * u), max: R(160 * u) });
+        else if (shape) rows.push({ k: 'rec', min: big ? 2 * 86 + gap : 142, ideal: 2 * R(100 * u) + gap, max: 2 * R(116 * u) + gap });
+        if (only !== 'head') {
+        if (o.addLinks && S.empty) rows.push(big ? { k: 'add', min: 72, ideal: 72, max: 72 } : { k: 'add', min: 64, ideal: 64, max: 64 });
+        if (S.high) rows.push({ k: 'high', min: big ? 100 : 72, ideal: R(112 * u), max: R(128 * u) });
+        if (S.mid.length) rows.push(S.mid.length === 1 ? (big ? { k: 'mid', min: 72, ideal: 80, max: 88, n: 1 } : { k: 'mid', min: 60, ideal: 64, max: 68, n: 1 }) : { k: 'mid', min: big ? 108 : 84, ideal: R(92 * u), max: R(98 * u), n: S.mid.length });
+        if (S.soc.length) rows.push(S.soc.length === 1 ? (big ? { k: 'soc', min: 88, ideal: 104, max: 120, n: 1 } : { k: 'soc', min: 72, ideal: 88, max: 100, n: 1 }) : { k: 'soc', min: big ? 124 : 92, ideal: R(150 * u), max: R(176 * u), n: S.soc.length });
+        if (S.small.length) rows.push(big ? { k: 'small', min: 52, ideal: 60, max: 64, n: S.small.length } : { k: 'small', min: 44, ideal: 48, max: 52, n: S.small.length });
+        /* nothing at all under the header (no recipe, no link) on somebody else's page: one quiet compartment says so in words */
+        if (!only && rows.length === 1 && !o.loading && !o.quiet) rows.push(big ? { k: 'none', min: 96, ideal: 108, max: 120 } : { k: 'none', min: 84, ideal: 96, max: 104 });
+        }
+        for (const x of rows) { x.ideal = Math.max(x.min, x.ideal); x.max = Math.max(x.ideal, x.max); }   /* a narrow tray scales the ideal down, never under the minimum */
+        return rows;
+    }
+    /* bento(kit, recipes, box, o) -> { slots, shape, rows: [{k, h, n}], w, h, total, fits, scroll, tight, template, mode, lift, panes }
        recipes: a number or a list. box: { w, h, top, bottom, side } = the screen the page has (width, height), what is taken
        above and below the page (safe areas; top defaults to 8) and the margin left and right of the tray (8; 6 under 360 px). o: { l, own (my own view: 0 recipes draws "Add your first recipe"), addLinks (my own view
        and the page is still empty: "Add your links"), loading, err, foot (a footer line is drawn), natural (no height
        to fill, every row at its ideal size: the guide's preview), only: 'head' | 'links' (my Feed tab: the header alone above
-       the Feed's own tabs, the link rows alone in its Links tab; both natural), noRecipes }. */
+       the Feed's own tabs, the link rows alone in its Links tab; both natural), noRecipes }.
+       mode (25 Dec 2026): '' = a phone, exactly as before; 'lg' = one larger column (a tablet upright, a tall window); 'two' =
+       two panes in one box (a tablet on its side, a computer): panes = { l: {template, w}, r: {template, w} } and every row
+       carries p: 'l' | 'r'. lift: px the box is pushed down so it sits in the middle of a screen it does not fill. */
     function bento(raw, recipes, box, o) {
         o = o || {}; box = box || {};
         const only = o.only === 'head' || o.only === 'links' ? o.only : '';
         if (only === 'links') o = Object.assign({}, o, { noRecipes: true });
         const S = slots(raw, o), n = typeof recipes === 'number' ? Math.max(0, recipes | 0) : (recipes || []).length, shape = recipeShape(n, o);
-        const bw = Math.max(240, +box.w || 390), side = box.side != null ? Math.max(0, +box.side || 0) : only ? 0 : bw < 360 ? 6 : 8, w = Math.min(bw - 2 * side, SIZE.maxW), W = w - 2 * SIZE.pad;
-        const u = Math.max(.85, Math.min(1.2, W / 374)), R = Math.round, rows = [];
-        if (only !== 'links') rows.push({ k: 'head', min: 124, ideal: 146, max: 146 });
-        if (only === 'head') { /* the header alone */ }
-        else if (shape === 'add') rows.push({ k: 'rec', min: 56, ideal: 56, max: 56 });
-        else if (shape === 'err') rows.push({ k: 'rec', min: 84, ideal: 96, max: 104 });
-        else if (shape === 'one' || shape === 'two') rows.push({ k: 'rec', min: 96, ideal: R(132 * u), max: R(160 * u) });
-        else if (shape) rows.push({ k: 'rec', min: 142, ideal: 2 * R(100 * u) + 6, max: 2 * R(116 * u) + 6 });
-        if (only !== 'head') {
-        if (o.addLinks && S.empty) rows.push({ k: 'add', min: 64, ideal: 64, max: 64 });
-        if (S.high) rows.push({ k: 'high', min: 72, ideal: R(112 * u), max: R(128 * u) });
-        if (S.mid.length) rows.push(S.mid.length === 1 ? { k: 'mid', min: 60, ideal: 64, max: 68, n: 1 } : { k: 'mid', min: 84, ideal: R(92 * u), max: R(98 * u), n: S.mid.length });
-        if (S.soc.length) rows.push(S.soc.length === 1 ? { k: 'soc', min: 72, ideal: 88, max: 100, n: 1 } : { k: 'soc', min: 92, ideal: R(150 * u), max: R(176 * u), n: S.soc.length });
-        if (S.small.length) rows.push({ k: 'small', min: 44, ideal: 48, max: 52, n: S.small.length });
-        /* nothing at all under the header (no recipe, no link) on somebody else's page: one quiet compartment says so in words */
-        if (!only && rows.length === 1 && !o.loading && !o.quiet) rows.push({ k: 'none', min: 84, ideal: 96, max: 104 });
-        }
-        for (const x of rows) { x.ideal = Math.max(x.min, x.ideal); x.max = Math.max(x.ideal, x.max); }   /* a narrow tray scales the ideal down, never under the minimum */
-        const top = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0);
-        const fixed = top + foot + 2 * SIZE.pad + SIZE.gap * Math.max(0, rows.length - 1);
+        const mode = modeOf(box, o, S);
+        if (mode === 'two') { const B = twoPanes(S, n, shape, box, o); if (B) return B; }
+        const big = mode !== '', G = big ? SIZE.lg : SIZE, gap = G.gap, pad = G.pad;
+        const bw = Math.max(240, +box.w || 390), side = big ? G.side : box.side != null ? Math.max(0, +box.side || 0) : only ? 0 : bw < 360 ? 6 : 8, w = Math.min(bw - 2 * side, G.maxW), W = w - 2 * pad;
+        const u = Math.max(.85, Math.min(big ? G.u : 1.2, W / 374));
+        const rows = rowSizes(S, shape, o, u, big, gap), hi = rows[0].ideal, lo = rows[0].min;
+        const top0 = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, top = big ? Math.max(top0, G.top, cornerTop(o, bw, w)) : top0, foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0) + (big ? G.under : 0);
+        const fixed = top + foot + 2 * pad + gap * Math.max(0, rows.length - 1);
         const sum = f => rows.reduce((a, x) => a + f(x), 0), body = rows.slice(1);
         const A = only || o.natural || !(+box.h > 0) ? Infinity : box.h - fixed;
         let scroll = false, tight = false;
         const between = (head, tf) => { rows[0].h = head; for (const x of body) x.h = Math.floor(x.min + tf * (x.ideal - x.min)); };
         if (A === Infinity) for (const x of rows) x.h = x.ideal;
-        else if (A >= sum(x => x.ideal)) { const extra = A - sum(x => x.ideal), room = sum(x => x.max - x.ideal); rows[0].h = 146; for (const x of body) x.h = Math.floor(x.ideal + (room ? Math.min(1, extra / room) * (x.max - x.ideal) : 0)); }
+        else if (A >= sum(x => x.ideal)) { const extra = A - sum(x => x.ideal), room = sum(x => x.max - x.ideal); rows[0].h = hi; for (const x of body) x.h = Math.floor(x.ideal + (room ? Math.min(1, extra / room) * (x.max - x.ideal) : 0)); }
         else {
-            const lo = body.reduce((a, x) => a + x.min, 0), span = body.reduce((a, x) => a + x.ideal - x.min, 0);
-            if (A >= 146 + lo) between(146, span ? (A - 146 - lo) / span : 0);
-            else if (A >= 124 + lo) { tight = true; between(124, span ? (A - 124 - lo) / span : 0); }
-            else { tight = true; scroll = true; between(124, .35); }
+            const least = body.reduce((a, x) => a + x.min, 0), span = body.reduce((a, x) => a + x.ideal - x.min, 0);
+            if (A >= hi + least) between(hi, span ? (A - hi - least) / span : 0);
+            else if (A >= lo + least) { tight = true; between(lo, span ? (A - lo - least) / span : 0); }
+            else { tight = true; scroll = true; between(lo, .35); }
         }
-        const h = sum(x => x.h) + 2 * SIZE.pad + SIZE.gap * Math.max(0, rows.length - 1), total = top + h + foot;
-        return { slots: S, shape: only === 'head' ? '' : shape, only, n, rows: rows.map(x => ({ k: x.k, h: x.h, n: x.n || 0 })), w, inner: W, side, h, total, foot, fits: !scroll, scroll, tight,
+        const h = sum(x => x.h) + 2 * pad + gap * Math.max(0, rows.length - 1), total = top + h + foot;
+        /* a big screen the box does not fill: it sits in the middle (the footer line with it), never higher than its top margin */
+        const lift = big ? Math.max(top - top0, Math.floor((box.h - h - (o.foot ? SIZE.foot : 0)) / 2) - top0) : 0;
+        return { slots: S, shape: only === 'head' ? '' : shape, only, n, rows: rows.map(x => ({ k: x.k, h: x.h, n: x.n || 0 })), w, inner: W, side, h, total, foot, fits: !scroll, scroll, tight, mode, lift, gap,
             template: rows.map(x => (scroll ? 'minmax(' + x.h + 'px,auto)' : x.h + 'px')).join(' ') };
+    }
+    /* 25 Dec 2026, a wide and low screen: ONE box with two panes. Left = the person (the header, the recipes), right = the
+       link rows. Both panes end on the same line: the box is as high as the link pane wants (never under minTray, never
+       over the screen), the header takes what is left on the left, the big link (else the first row) on the right.
+       null when the screen cannot hold even the smallest sizes: the caller falls back to one column. */
+    /* in the app a round Back sits in the screen's top left corner (o.corner = the room it takes): a box that would start
+       under or beside it without clearing it starts below it instead */
+    function cornerTop(o, bw, w) { const c = +(o && o.corner) || 0; return c > 0 && (bw - w) / 2 < c ? c : 0; }
+    function twoPanes(S, n, shape, box, o) {
+        const T = SIZE.two, G = SIZE.lg, gap = G.gap, pad = G.pad, R = Math.round;
+        const bw = +box.w, side = G.side, w = Math.min(bw - 2 * side, T.maxW), inner = w - 2 * pad, wl = R(inner * T.left), wr = inner - gap - wl;
+        const left = rowSizes(S, shape, Object.assign({}, o, { quiet: true }), Math.max(.85, Math.min(T.uL, wl / 374)), true, gap).filter(x => x.k === 'head' || x.k === 'rec');
+        const right = rowSizes(S, '', Object.assign({}, o, { only: 'links' }), Math.max(.85, Math.min(T.uR, wr / 374)), true, gap);
+        if (!right.length) return null;
+        const head = left[0], rec = left[1] || null; head.min = 180; head.ideal = 240;
+        const top0 = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, top = Math.max(top0, G.top, cornerTop(o, bw, w)), foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0) + G.under;
+        const gaps = r => gap * Math.max(0, r.length - 1), tot = (r, f) => r.reduce((a, x) => a + f(x), 0) + gaps(r);
+        const A = box.h - top - foot - 2 * pad, least = Math.max(tot(right, x => x.min), tot(left, x => x.min));
+        if (A < least) return null;
+        const H = Math.min(A, Math.max(tot(right, x => x.ideal), least, T.minTray - 2 * pad));
+        /* the link pane: between smallest and ideal, or ideal and largest; what is still left goes to the big link (else the first row) */
+        const room = H - gaps(right), id = tot(right, x => x.ideal) - gaps(right), mn = tot(right, x => x.min) - gaps(right), mx = tot(right, x => x.max) - gaps(right);
+        for (const x of right) x.h = room >= id ? Math.floor(x.ideal + (mx > id ? Math.min(1, (room - id) / (mx - id)) * (x.max - x.ideal) : 0)) : Math.floor(x.min + (id > mn ? (room - mn) / (id - mn) : 0) * (x.ideal - x.min));
+        (right.find(x => x.k === 'high') || right[0]).h += room - right.reduce((a, x) => a + x.h, 0);
+        /* the person pane: the recipes take what the header's ideal leaves (between their smallest and largest), the header the rest */
+        if (rec) { rec.h = Math.max(rec.min, Math.min(rec.max, H - gap - head.ideal)); head.h = H - gap - rec.h; } else head.h = H;
+        const h = H + 2 * pad, total = top + h + foot, lift = Math.max(top - top0, Math.floor((box.h - h - (o.foot ? SIZE.foot : 0)) / 2) - top0);
+        const tpl = r => r.map(x => x.h + 'px').join(' '), rows = left.map(x => ({ k: x.k, h: x.h, n: x.n || 0, p: 'l' })).concat(right.map(x => ({ k: x.k, h: x.h, n: x.n || 0, p: 'r' })));
+        return { slots: S, shape, only: '', n, rows, w, inner: wr, side, h, total, foot, fits: true, scroll: false, tight: false, mode: 'two', lift, gap,
+            panes: { l: { w: wl, template: tpl(left) }, r: { w: wr, template: tpl(right) } }, template: tpl(left) + ' / ' + tpl(right) };
     }
     /* the See-all window's rhythm for n pictures, one word per picture: big-l (2 x 2, left), big-r (2 x 2, right), sm, half, wide.
        Every 12: [big-l sm sm] [sm sm sm] [sm big-r sm] [sm sm sm]; a rest of 2 is two halves, a rest of 1 one wide picture. */
@@ -537,6 +593,9 @@
         if (x.s && x.s !== x.t) a.push(x.s); if (x.ad) a.push(t('adA', l)); if (x.play) a.push(t('video', l));
         return a.join('. ') + (x.kind === 'mail' ? '' : ' (' + t('newTab', l) + ')');
     }
+    /* 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+       a tile that opens something is a disclosure: aria-expanded on the tile (profile-page.js sets it, and aria-controls
+       while its panel is in the page); nothing is a dialog but the See-all window. */
     /* one tile for an ordinary link, the Codes tile or "+N more". size: 'high' | 'mid' | 'small' | 'boxt'.
        The big tile (25 Dec 2026): the words on the left (the small label g as a pill on top, the name and one line at the bottom)
        and ONE rounded picture on the right; without a picture the symbol sits there as before. */
@@ -549,7 +608,7 @@
     function inTileHTML(x, size, l, extra) {
         const im = picHTML(x.pic, 'pb-pic'), first = x.c.slice(0, 3), sq = size === 'high' && (!im || first.some(y => ownPic(y.pic)));
         const cls = 'pb-t pb-' + size + kc(x.icon) + (im && !sq ? ' has-pic' : '') + (sq ? ' pb-hasq pb-q' + first.length : '') + (size === 'high' ? ' pb-in' : ' pb-in pb-stack') + (extra || '');
-        const open = '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(x.ck) + '" aria-haspopup="dialog" aria-label="' + esc(t('inOpenA', l, { s: x.t, n: x.c.length + 1 })) + '">';
+        const open = '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(x.ck) + '" aria-expanded="false" aria-label="' + esc(t('inOpenA', l, { s: x.t, n: x.c.length + 1 })) + '">';
         if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' +
             '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b><small class="pb-inl">' + (x.ad ? adHTML(l) : '') + '<span>' + esc(x.line) + '</span><i aria-hidden="true">' + IC.chev + '</i></small></span>' +
             (sq ? '<span class="pb-hps" aria-hidden="true">' + first.map(y => { const p = picHTML(y.pic, 'pb-pic'); return '<i class="pb-hq' + kc(y.icon) + (p ? ' has-pic' : '') + '">' + symHTML(y.icon) + p + '</i>'; }).join('') + '</span>' :
@@ -561,7 +620,7 @@
         if (hasIn(x)) return inTileHTML(x, size, l, extra);
         const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '';
         const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
-        const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-haspopup="dialog"' + lab + '>' :
+        const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-expanded="false"' + lab + '>' :
             '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = x.kind === 'more' || x.kind === 'codes' ? '</button>' : '</a>';
         if (x.kind === 'more' && size === 'small') return open + '<span class="pb-tx"><b>' + esc(x.t) + '</b></span>' + shut;
         if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' + (x.play && !im ? PLAY : '') +
@@ -578,7 +637,7 @@
         const inner = im + '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i><i class="pb-ci" aria-hidden="true">' + IC[g.icon] + '</i>' +
             '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
         return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
-            '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-haspopup="dialog" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
+            '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-expanded="false" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
     }
     /* the recipe block. list: [{src, title, a (spoken label)}], n: how many there are in all */
     function recipesHTML(B, list, o) {
@@ -600,31 +659,43 @@
         const l = o.l, name = m.name || '';
         const inner = '<span class="pb-av">' + (m.avatar || '') + '</span><span class="pb-n"><b>' + esc(name) + '</b>' + (m.about ? '<i aria-hidden="true">' + IC.chev + '</i>' : '') + '</span>' +
             (m.link ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
-        return '<div class="pb-c pb-head' + (m.corners && m.cornersLow ? ' pb-low' : '') + '">' + (m.about ? '<button type="button" class="pb-me" data-pb="open" data-k="about" aria-haspopup="dialog" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="pb-me">' + inner + '</div>') +
+        return '<div class="pb-c pb-head' + (m.corners && m.cornersLow ? ' pb-low' : '') + '">' + (m.about ? '<button type="button" class="pb-me" data-pb="open" data-k="about" aria-expanded="false" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="pb-me">' + inner + '</div>') +
             '<h1 class="pb-sr">' + esc(name) + '</h1>' + (m.corners || '') + '</div>';
     }
     /* the whole first screen: the tray and the footer line. B = bento(...). m: the person (see headHTML) + recipes: [{src, title, a}].
        o: { l, own, loading, err, count, foot: { made: href of the app for a visitor } } */
     function bentoHTML(B, m, o) {
-        o = o || {}; m = m || {}; const l = o.l, S = B.slots, has = k => B.rows.some(r => r.k === k), last = B.rows.length ? B.rows[B.rows.length - 1].k : '';
+        o = o || {}; m = m || {}; const l = o.l, S = B.slots, has = k => B.rows.some(r => r.k === k);
         if (!B.rows.length) return '';
+        /* the last row of the tray (in two panes: of each pane) carries pb-last, for the tray's round corners */
+        const two = B.mode === 'two', endOf = p => { const r = B.rows.filter(x => !p || x.p === p); return r.length ? r[r.length - 1].k : ''; }, ends = two ? [endOf('l'), endOf('r')] : [endOf('')], isLast = k => ends.indexOf(k) >= 0;
         /* the big tile's height, for the size of its picture (profile-page.css .pb-hp): the solver's number, so nothing is measured */
         const hr = B.rows.find(r => r.k === 'high'), hi = hr ? ';--pb-high:' + hr.h + 'px' : '';
-        const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (last === k ? ' pb-last' : '') + '">' + html + '</div>';
-        let h = has('head') ? headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (last === 'head' ? ' pb-last' : '')) : '';
-        if (has('rec')) h += recipesHTML(B, m.recipes || [], o).replace(/^<(div|button type="button") class="/, (s) => s + (last === 'rec' ? 'pb-last ' : ''));
-        if (has('none')) h += '<div class="pb-c pb-quiet pb-none pb-last"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(t('allEmptyO', l, { n: m.name || '' })) + '</p></div>';
-        if (has('add')) h += '<button type="button" class="pb-t pb-addlinks' + (last === 'add' ? ' pb-last' : '') + '" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>';
-        if (has('high')) h += tileHTML(S.high, 'high', l, last === 'high' ? ' pb-last' : '');
-        if (has('mid')) h += row('mid', S.mid.length, S.mid.map(x => tileHTML(x, 'mid', l)).join(''));
-        if (has('soc')) h += row('soc', S.soc.length, S.soc.map(g => socHTML(g, l, m.name)).join(''));
-        if (has('small')) h += row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
-        return '<div class="pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + '" style="padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px"><div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + h + '</div>' + (o.footHTML || '') + '</div>';
+        const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (isLast(k) ? ' pb-last' : '') + '">' + html + '</div>';
+        const P = { head: '', rec: '', none: '', add: '', high: '', mid: '', soc: '', small: '' };
+        if (has('head')) P.head = headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (isLast('head') ? ' pb-last' : ''));
+        if (has('rec')) P.rec = recipesHTML(B, m.recipes || [], o).replace(/^<(div|button type="button") class="/, (s) => s + (isLast('rec') ? 'pb-last ' : ''));
+        if (has('none')) P.none = '<div class="pb-c pb-quiet pb-none pb-last"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(t('allEmptyO', l, { n: m.name || '' })) + '</p></div>';
+        if (has('add')) P.add = '<button type="button" class="pb-t pb-addlinks' + (isLast('add') ? ' pb-last' : '') + '" data-pk="edit">' + IC.plus + '<span><b>' + esc(t('addLinks', l)) + '</b><small>' + esc(t('addLinksS', l)) + '</small></span></button>';
+        if (has('high')) P.high = tileHTML(S.high, 'high', l, isLast('high') ? ' pb-last' : '');
+        if (has('mid')) P.mid = row('mid', S.mid.length, S.mid.map(x => tileHTML(x, 'mid', l)).join(''));
+        if (has('soc')) P.soc = row('soc', S.soc.length, S.soc.map(g => socHTML(g, l, m.name)).join(''));
+        if (has('small')) P.small = row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
+        const cls = 'pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + (B.mode ? ' pb-lg' : '') + (two ? ' pb-two' : '');
+        const box = 'padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px' + (B.mode ? ';padding-top:' + B.lift + 'px' : '');
+        /* 25 Dec 2026, two panes in one box (a wide, low screen): the person on the left, the link rows on the right */
+        const tray = two ? '<div class="pb-tray" style="' + hi.slice(1) + '"><div class="pb-pane pb-pl" style="grid-template-rows:' + B.panes.l.template + '">' + P.head + P.rec + '</div>' +
+            '<div class="pb-pane pb-pr" style="grid-template-rows:' + B.panes.r.template + '">' + P.add + P.high + P.mid + P.soc + P.small + '</div></div>' :
+            '<div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + P.head + P.rec + P.none + P.add + P.high + P.mid + P.soc + P.small + '</div>';
+        return '<div class="' + cls + '" style="' + box + '">' + tray + (o.footHTML || '') + '</div>';
     }
-    /* an opened box: a compartment over the dimmed page. key: 'net:instagram' | 'more' | 'codes' | 'in:<n>' (a link with things inside). '' when there is nothing to open */
+    /* an opened box: a compartment of the tray that opens under the row of its tile (profile-page.js puts it there and folds
+       it open). key: 'net:instagram' | 'more' | 'codes' | 'in:<n>' (a link with things inside). '' when there is nothing to open.
+       25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+       no dim layer and no dialog any more: a named group with a title row and a Close square. */
     /* pic (25 Dec 2026): markup of a picture for the title's small square (the opened link's own picture); the symbol stays under it */
     function boxWrap(title, icon, body, o, cls, pic) {
-        return '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box' + (cls || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(title) + '" data-back-layer tabindex="-1">' +
+        return '<div class="pb-box' + (cls || '') + '" role="group" aria-label="' + esc(title) + '" data-back-layer>' +
             '<div class="pb-bh">' + (icon ? '<i' + (pic ? ' class="pb-bhi has-pic"' : '') + ' aria-hidden="true">' + icon + (pic || '') + '</i>' : '') + '<b>' + esc(title) + '</b><button type="button" class="pb-x" data-pb="close" data-no-bx aria-label="' + esc(t('close', o.l)) + '">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>' + body + '</div>';
     }
@@ -702,7 +773,7 @@
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, PIC_RE, ownPic, picOf, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
         clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
-        CAP, SIZE, isVideo, handleOf, slots, recipeShape, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
+        CAP, SIZE, isVideo, handleOf, slots, recipeShape, modeOf, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

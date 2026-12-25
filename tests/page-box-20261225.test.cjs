@@ -175,7 +175,8 @@ test('a link with things inside is always an ordinary tile: never a network symb
 test('the big tile: three rounded pictures of what is inside, and one line of their names with a chevron', () => {
     const { B, html } = page(boxed(3), 8), hi = B.slots.high, tile = between(html, '<button type="button" class="pb-t pb-high', '</button>');
     assert.equal(hi.ck, 'in:0'); assert.equal(hi.line, 'Shop · Cookbook · Courses'); assert.deepEqual(hi.c.map(y => [y.t, y.s, y.pic, y.ad]), [['Shop', 'Knives and pans', P(13), true], ['Cookbook', '60 fast dinners', P(14), false], ['Courses', '', P(15), false]]);
-    assert.match(tile, /^<button type="button" class="pb-t pb-high pb-k-link pb-hasq pb-q3 pb-in" data-pb="open" data-k="in:0" aria-haspopup="dialog" aria-label="Lena&#39;s Kitchen: opens 4 links">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): the tile says open or closed (aria-expanded), it opens no dialog */
+    assert.match(tile, /^<button type="button" class="pb-t pb-high pb-k-link pb-hasq pb-q3 pb-in" data-pb="open" data-k="in:0" aria-expanded="false" aria-label="Lena&#39;s Kitchen: opens 4 links">/);
     assert.equal(noSvg(tile).replace(/^<button[^>]*>/, ''), '<i class="pb-big" aria-hidden="true">SVG</i><span class="pb-tx"><em class="pb-tag">My brand</em><b>Lena&#39;s Kitchen</b><small class="pb-inl"><span>Shop · Cookbook · Courses</span><i aria-hidden="true">SVG</i></small></span>' +
         '<span class="pb-hps" aria-hidden="true">' + [13, 14, 15].map(n => '<i class="pb-hq pb-k-link has-pic">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(n) + '"></i>').join('') + '</span>');
     assert.ok(!/<a [^>]*pb-high/.test(html), 'the big tile is a button now: the link itself is the first tile of its box');
@@ -207,7 +208,8 @@ test('the big tile: three rounded pictures of what is inside, and one line of th
 
 test('the opened box: the link itself first, then one tile per thing, in rows of three', () => {
     const { B } = page(boxed(3), 8), box = K.boxHTML(B, 'in:0', { l: 'en' });
-    assert.match(box, /^<div class="pb-dim" data-pb="close" aria-hidden="true"><\/div><div class="pb-box pb-inbox pb-k-link" role="dialog" aria-modal="true" aria-label="Lena&#39;s Kitchen" data-back-layer tabindex="-1">/);
+    /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): a named group in the page, no dim layer, no dialog */
+    assert.match(box, /^<div class="pb-box pb-inbox pb-k-link" role="group" aria-label="Lena&#39;s Kitchen" data-back-layer>/); assert.ok(!/pb-dim|aria-modal|role="dialog"/.test(box));
     assert.ok(noSvg(box).includes('<div class="pb-bh"><i class="pb-bhi has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(1) + '"></i><b>Lena&#39;s Kitchen</b><button type="button" class="pb-x" data-pb="close"'), 'the title: the link\'s name with its picture, and the X');
     const tiles = [...box.matchAll(/<a class="(pb-t [^"]*)" href="([^"]*)"( target="_blank" rel="noopener nofollow")? aria-label="([^"]*)">([\s\S]*?)<\/a>/g)].map(m => ({ cls: m[1], u: m[2], ext: !!m[3], a: m[4], inner: noSvg(m[5]) }));
     assert.deepEqual(tiles.map(x => x.u), ['https://lena-kocht.example/', 'https://lena-kocht.example/shop', 'https://lena-kocht.example/book', 'https://lena-kocht.example/courses'], 'the link itself, then its things in their order');
@@ -246,9 +248,9 @@ test('a medium, a small and a "More links" tile with things inside open the same
     const k = boxed(3, x => { x.links[1].c = clone(THINGS.slice(3, 5)); x.links[5].c = clone(THINGS.slice(0, 2)); }), { B, html } = page(k, 8);
     assert.deepEqual([B.slots.high.ck, B.slots.mid[0].ck, B.slots.small.find(x => x.t === 'Amazon').ck], ['in:0', 'in:1', 'in:2'], 'numbered in the page\'s own order');
     const mid = between(html, '<button type="button" class="pb-t pb-mid', '</button>'), small = between(html, '<button type="button" class="pb-t pb-small', '</button>');
-    assert.ok(mid.startsWith('<button type="button" class="pb-t pb-mid pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:1" aria-haspopup="dialog" aria-label="Agency: opens 3 links">'));
+    assert.ok(mid.startsWith('<button type="button" class="pb-t pb-mid pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:1" aria-expanded="false" aria-label="Agency: opens 3 links">'), 'aria-expanded since 25 Dec 2026, see above');
     assert.equal(noSvg(mid).replace(/^<button[^>]*>/, ''), '<i class="pb-th has-pic" aria-hidden="true">SVG<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + P(2) + '"></i><span class="pb-tx"><b>Agency</b><small><span>For brands</span></small></span>', 'inside it looks as it did');
-    assert.ok(small.startsWith('<button type="button" class="pb-t pb-small pb-k-shop has-pic pb-in pb-stack" data-pb="open" data-k="in:2" aria-haspopup="dialog" aria-label="Amazon: opens 3 links">'));
+    assert.ok(small.startsWith('<button type="button" class="pb-t pb-small pb-k-shop has-pic pb-in pb-stack" data-pb="open" data-k="in:2" aria-expanded="false" aria-label="Amazon: opens 3 links">'));
     assert.ok(small.includes('<b class="pb-1w">Amazon</b><em class="pb-ad">Ad</em>'));
     const b1 = K.boxHTML(B, 'in:1', { l: 'en' }), b2 = K.boxHTML(B, 'in:2', { l: 'en' });
     assert.ok(b1.includes('aria-label="Agency"') && b1.includes('pb-in-n3') && b1.includes('href="https://agentur.example/lena"') && b1.includes('<b>Cast-iron pan 28 cm</b>'));
@@ -259,16 +261,20 @@ test('a medium, a small and a "More links" tile with things inside open the same
     const many = eleven(P); many.links = many.links.slice(0, 7).concat(['Cookbook', 'Knife shop', 'Meal plan', 'Workshop', 'Press kit'].map((t, i) => ({ t, u: 'https://more' + i + '.example/', p: P(i + 20) })), many.links.slice(7));
     many.links.find(x => x.t === 'Knife shop').c = clone(THINGS.slice(3, 6));
     const Bm = K.bento(many, 8, PHONE, Object.assign({ count: 8 }, O)), inMore = Bm.slots.more.find(x => x.t === 'Knife shop'); assert.ok(inMore && inMore.ck === 'in:0');
-    const more = K.boxHTML(Bm, 'more', { l: 'en' }); assert.ok(more.includes('<button type="button" class="pb-t pb-boxt pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:0" aria-haspopup="dialog" aria-label="Knife shop: opens 4 links">'));
+    const more = K.boxHTML(Bm, 'more', { l: 'en' }); assert.ok(more.includes('<button type="button" class="pb-t pb-boxt pb-k-link has-pic pb-in pb-stack" data-pb="open" data-k="in:0" aria-expanded="false" aria-label="Knife shop: opens 4 links">'));
     assert.ok(K.boxHTML(Bm, 'in:0', { l: 'en' }).includes('aria-label="Knife shop"'));
-    /* the page's code: one step back from that box is the More box; on the public page a second history step */
+    /* the page's code. changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+       the link's panel opens INSIDE the "More links" panel, under the row of its tile (level 2); one step back closes only that one; on the public page it is a second history step */
     const open = between(pp, '    function openBox(st, key, from, quiet) {', '    function closeBox(st, o) {'), close = between(pp, '    function closeBox(st, o) {', '    const boxed = ');
-    assert.match(open, /const under = !quiet && st\.boxW && st\.box && from && st\.boxW\.contains\(from\) \? st\.box : quiet \? st\.boxUnder \|\| '' : '';/);
-    assert.match(open, /W\.history\.pushState\(\{ pbBox: under \? 2 : 1 \}, ''\)/); assert.match(close, /if \(st\.boxUnder && !\(o && o\.all\)\) return backUnder\(st\);/);
-    assert.match(pp, /if \(st\.boxW && st\.boxUnder && s\.pbBox === 1\) backUnder\(st\);\n        else if \(st\.boxW && !s\.pbBox\) closeBox\(st, \{ popped: true, all: true \}\);/);
-    /* from the big tile the box opens downwards from the tile's own top edge */
-    assert.match(open, /const down = !!trig && trig\.classList\.contains\('pb-high'\);/); assert.match(open, /down \? Math\.min\(anchor\.offsetTop - 3, T - bh - 5\) :/);
-    /* the same component as every box: a dialog, focus on its X, Escape / outside / Back close it (pinned in page-bento-20261224) */
+    assert.match(open, /const depth = depthOf\(st\), level = quiet \? quiet : from && st\.boxW && st\.boxW\.contains\(from\) \? 2 : 1;/);
+    assert.match(open, /w\.className = 'pb-drop' \+ \(level === 2 \? ' pb-drop2' : ''\);/); assert.match(open, /if \(level === 2\) \{ st\.boxInW = w; st\.boxIn = key; \} else \{ st\.boxW = w; st\.box = key; \}/);
+    assert.match(open, /if \(level > depth\) W\.history\.pushState\(\{ pbBox: level \}, ''\);/); assert.match(close, /const to = o\.all \? 0 : o\.to != null \? Math\.max\(0, Math\.min\(depth, o\.to\)\) : depth - 1;/, 'one step back by default');
+    assert.match(pp, /if \(to < 2 && st\.boxInW\) \{ trig = unplace\(st\.boxInW, o\); st\.boxInW = null; st\.boxIn = ''; \}\n\s+if \(to < 1 && st\.boxW\) \{ trig = unplace\(st\.boxW, o\); st\.boxW = null; st\.box = ''; \}/);
+    assert.match(pp, /if \(!s\.pbAll && depthOf\(st\) > d\) closeBox\(st, \{ popped: true, to: d \}\);/, 'the phone\'s Back: the page follows the level the history says');
+    assert.ok(!/backUnder|boxUnder/.test(pp), 'the old way (the link\'s box replaced the More box and was put back) is gone');
+    /* every panel opens downwards from under its tile's row now: no special case for the big tile */
+    assert.ok(!/const down = |anchor\.offsetTop/.test(open)); assert.match(open, /row\.after\(w\); retrack\(g\);/);
+    /* the same component as every box: Escape / its X / the tile / Back close it (pinned in page-bento-20261224) */
     assert.equal(count(code(pp), /function openBox\(/g), 1); assert.equal(count(code(core), /function boxWrap\(/g), 1); assert.match(core, /if \(\/\^in:\\d\+\$\/\.test\(key \|\| ''\)\)/);
 });
 
@@ -298,8 +304,11 @@ test('a page without anything inside is drawn byte for byte as before', () => {
     const now = {};
     for (const [name, k] of [['pics', eleven(P)], ['plain', eleven()], ['sixteen', sixteen()], ['old', old]]) for (const l of ['en', 'de', 'es']) for (const [bn, box] of [['390', { w: 390, h: 844 }], ['320', { w: 320, h: 568 }]]) {
         const o = { l, name: 'Lena', foot: true, count: 8 }, B = K.bento(k, 8, box, o); let h = K.bentoHTML(B, person(8), o); for (const key of ['more', 'codes', 'net:instagram', 'net:tiktok']) h += '|' + K.boxHTML(B, key, { l });
+        h = h.replace(/ aria-expanded="false"/g, ' aria-haspopup="dialog"').replace(/<div class="pb-box([^"]*)" role="group" aria-label="([^"]*)" data-back-layer>/g, '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box$1" role="dialog" aria-modal="true" aria-label="$2" data-back-layer tabindex="-1">');
         now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l })) + '|' + JSON.stringify(K.clean(k, { uid: U })));
     }
+    /* changed 25 Dec 2026 (same owner sentence): since the boxes open in the page, a tile that opens one says aria-expanded and the
+       box is a named group without a dim layer. Exactly these two things are put back here; everything else is still byte for byte. */
     assert.deepEqual(now, WAS);
     /* and such a page has none of the new marks */
     const h = page(eleven(P), 8).html; assert.ok(!/pb-in\b|pb-hasq|pb-hps|pb-inl|data-k="in:/.test(h)); assert.ok(/<a class="pb-t pb-high pb-k-link has-pic" href="https:\/\/lena-kocht\.example\/"/.test(h), 'the big tile without things is the plain link it was');

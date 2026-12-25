@@ -451,7 +451,7 @@
             '<button type="button" class="pb-pill" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div></div></div>';
         const own = ownView(st), loading = st.phase === 'loading' && !st.list.length, err = st.phase === 'error' && !st.list.length;
         /* quiet: my own empty page says what to add (the two dashed tiles), never "No recipes yet" */
-        const o = { l, own, loading, err, quiet: own, foot: !!foot, footHTML: foot, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
+        const o = { l, own, loading, err, quiet: own, foot: !!foot, footHTML: foot, corner: st.ov ? 62 : 0, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
         const B = st.B = k.bento(st.kit || null, st.list.length, boxOf(st), o);
         let h = k.bentoHTML(B, personHTML(st, { recipes: recipeItems(st, 5) }), o);
         if (st.visitor && st.phase === 'loading' && !st.p.n) h = h.replace('class="pb', 'class="pb pb-loading');
@@ -496,7 +496,9 @@
     function feedLinksPaint() { try { const n = D.getElementById('pkFeedLinks'); if (n) { const h = feedLinksHTML(); if (h) n.outerHTML = h; else n.remove(); } } catch (e) { } }
     function paint(st) {
         const el = st.el; if (!el || !el.isConnected) return;
-        const k = KC(), l = lang(), sc = st.scroller, y = sc ? sc.scrollTop : 0, box = st.box || '';
+        const k = KC(), l = lang(), sc = st.scroller, y = sc ? sc.scrollTop : 0, box = alive(st) ? st.box : '', boxIn = box ? st.boxIn : '';
+        /* the tile that has the keyboard's focus keeps it over a redraw */
+        const af = D.activeElement, fk = af && af.getAttribute && af.getAttribute('data-pb') === 'open' && stOf(af) === st ? [af.getAttribute('data-k'), !!af.closest('.pb-drop')] : null;
         dropBox(st);
         if (st.feed) {
             /* the Feed tab: the header compartment here (Edit and Share in its corner, About on a tap), the Feed's own tabs under it,
@@ -510,90 +512,181 @@
             el.setAttribute('aria-label', st.p.mine && !st.visitor ? tr('meA') : tr('pageA', { n: st.p.n }));
         }
         if (sc) sc.scrollTop = y;
-        if (box) openBox(st, box, null, true);
+        if (box) { openBox(st, box, null, 1); if (boxIn && st.boxW) openBox(st, boxIn, null, 2); }
+        if (fk) { try { const b = fk[1] ? st.boxW && st.boxW.querySelector('[data-pb="open"][data-k="' + fk[0] + '"]') : tileOf(st, fk[0]); if (b) b.focus({ preventScroll: true }); } catch (e) { } }
         paintAll(st);
         watchMore(st);
     }
 
     /* ---- the opened box: channels, more links, codes, About ("like opening a bento box") ----
-       A compartment with a teal edge over the dimmed page, in place: it grows from the tile that opened it and sits on the rows
-       above it. It is a dialog: focus goes in (to its X), Tab stays inside, and closing gives focus back to the tile. Closing is
-       exactly one step by the X, a tap outside, Escape, the round Back and the phone's Back. Reduce Motion: a cross-fade.
-       25 Dec 2026 ("a link can open like a box"): a link with things inside opens the same box (key 'in:<n>'). From the big tile
-       it opens downwards from the tile's own top edge; from a tile inside the More box it opens over that box, and closing it
-       goes back to the More box (st.boxUnder): one step, never two. */
-    function dropBox(st) { if (st.boxW) { try { st.boxW.remove(); } catch (e) { } st.boxW = null; } }
+       25 Dec 2026 (Emmanuel: "I don't like how these things open. They should open not on top like a pop-up, but they should
+       open below it like a pop-down."): a box is no window over the tray any more. It is a compartment IN the tray: it opens
+       directly under the row of the tile that was tapped and the rows below make room. Nothing is dimmed, nothing covers a
+       tile, and the page may get longer than the screen (then the document scrolls).
+       - One panel is open on a page (st.box, its element st.boxW). A tile INSIDE the open panel that has things of its own
+         (a link with things inside, in "More links") opens a second panel under ITS row inside the first (st.boxIn, st.boxInW).
+       - The same tile again closes it; another tile closes it and opens the other. Escape, the panel's Close square, the
+         round Back and the phone's Back each close ONE level, the inner one first.
+       - It is a disclosure, not a dialog: the tile carries aria-expanded and aria-controls, the focus stays on the tile, the
+         panel follows the tile's row in the tab order, nothing is trapped. Closing gives the focus back to the tile.
+       - It grows downwards from the tile (profile-page.css .pb-drop: the height opens, .28 s) and folds back the same way;
+         started again half-way it turns round where it is. Reduce Motion: no growth, a short fade.
+       - A panel that would end under the screen: the page scrolls just enough, never past the tile's own top. */
+    function dropBox(st) { for (const w of [st.boxInW, st.boxW]) if (w) { try { w.remove(); } catch (e) { } } st.boxW = null; st.boxInW = null; }
+    /* a panel that a redraw of its tray took away (my Links tab in the Feed) is not open any more */
+    function alive(st) { if (st.boxW && !st.boxW.isConnected) { st.boxW = null; st.boxInW = null; st.box = ''; st.boxIn = ''; } if (st.boxInW && !st.boxInW.isConnected) { st.boxInW = null; st.boxIn = ''; } return !!st.boxW; }
+    const depthOf = st => (alive(st) ? (st.boxInW ? 2 : 1) : 0);
     function boxMarkup(st, key) { const k = KC(); if (!k || !st.B && key !== 'about') return ''; return key === 'about' ? aboutHTML(st) : k.boxHTML(key === 'more' && st.BL && !st.B.slots.more.length ? st.BL : st.B, key, { l: lang() }); }
-    function trayOf(st, from) { return (from && from.closest && from.closest('.pb-tray')) || st.el.querySelector('.pb-tray'); }
+    /* the tile on the page that opens `key` (not one inside a panel) */
+    function tileOf(st, key) {
+        const roots = [st.el].concat(st.feed ? [D.getElementById('pkFeedLinks')] : []);
+        for (const r of roots) { if (!r) continue; for (const b of r.querySelectorAll('[data-pb="open"][data-k="' + key + '"]')) if (!b.closest('.pb-drop')) return b; }
+        return null;
+    }
+    /* A tray (or one pane of it) has ONE fixed track per row (page-kit-core.js bento). A panel gets a track of its own, and
+       the row above it gives up its gap to the panel (the row keeps its height by .pb-openrow's negative margin; the panel
+       carries the gap inside the height that opens). So a folded panel takes exactly no room: nothing moves when it enters
+       or leaves the grid. */
+    function retrack(g) {
+        try {
+            if (!g || !g.style || !g.isConnected) return;
+            if (g.__pbT == null) g.__pbT = String(g.style.gridTemplateRows || '').match(/[^\s(]+(?:\([^)]*\))?/g) || [];
+            const T = g.__pbT; if (!T.length) return;
+            const gap = parseFloat(W.getComputedStyle(g).rowGap) || 0, out = []; let i = 0;
+            for (const c of g.children) {
+                if (c.classList.contains('pb-drop')) { out.push('auto'); continue; }
+                const tk = T[i++] || 'auto', nx = c.nextElementSibling;
+                out.push(nx && nx.classList.contains('pb-drop') ? tk.replace(/([\d.]+)px/, (m, n) => Math.max(0, n - gap) + 'px') : tk);
+            }
+            g.style.gridTemplateRows = out.join(' ');
+        } catch (e) { }
+    }
+    /* the row a tile stands in: on the tray the compartment that is the grid's own child; inside a panel the tiles beside it */
+    function rowOf(trig, level) {
+        if (level === 2) { const top = trig.offsetTop, all = Array.prototype.filter.call(trig.parentNode.children, x => !x.classList.contains('pb-drop') && Math.abs(x.offsetTop - top) < 2); return all.length ? all : [trig]; }
+        let r = trig; while (r.parentNode && r.parentNode.classList && !r.parentNode.classList.contains('pb-tray') && !r.parentNode.classList.contains('pb-pane')) r = r.parentNode;
+        return [r];
+    }
+    const markOpen = (trig, on, id) => { try { trig.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) trig.setAttribute('aria-controls', id); else trig.removeAttribute('aria-controls'); (trig.closest('.pb-head') || trig).classList.toggle('pb-open', !!on); } catch (e) { } };
+    /* what a page's panel may not go under: in the app the band with the round Back */
+    function viewOf(st) {
+        const sc = st.visitor ? null : st.scroller;
+        if (sc && sc !== D.scrollingElement && sc.getBoundingClientRect) { const r = sc.getBoundingClientRect(), cs = W.getComputedStyle(sc); return { sc, top: r.top + (st.ov ? 72 : 8), bottom: r.bottom - (parseFloat(cs.paddingBottom) || 0) }; }
+        return { sc: null, top: 8, bottom: W.innerHeight };
+    }
+    /* after opening: the panel's end comes into view, the tile stays in view. `less`: what a panel folding away above takes with it */
+    function reveal(st, w, rows, less) {
+        try {
+            const v = viewOf(st), H = w.firstElementChild.scrollHeight, r = w.getBoundingClientRect();
+            /* on a wide screen the person pane stays in view while the page scrolls; with a panel open under the header it is the
+               longest thing in the box and lies where the box lies: that is the place to measure from */
+            const pane = rows[0].closest('.pb-two .pb-pl'), tray = pane && pane.parentNode;
+            const lie = tray ? tray.getBoundingClientRect().top + tray.clientTop + (parseFloat(W.getComputedStyle(tray).paddingTop) || 0) - pane.getBoundingClientRect().top : 0;
+            const top = rows[0].getBoundingClientRect().top + lie - less, end = r.top + lie + H - less + 12;
+            const dy = top < v.top ? top - v.top : end > v.bottom ? Math.min(end - v.bottom, top - v.top) : 0;
+            if (Math.abs(dy) < 2) return 0;
+            /* the page is about to get longer: it gets the room now, so the scroll runs together with the growth */
+            const el = st.el; el.style.minHeight = (el.offsetHeight + H) + 'px'; clearTimeout(el.__pbH); el.__pbH = setTimeout(() => { el.style.minHeight = ''; }, 700);
+            (v.sc || W).scrollBy({ top: dy, behavior: reduced() ? 'auto' : 'smooth' });
+            return dy;
+        } catch (e) { return 0; }
+    }
+    /* fold one panel away: along the way it came, or at once (o.now) */
+    function unplace(w, o) {
+        const trig = w.__trig, g = w.parentNode, n = w.__n = (w.__n || 0) + 1;
+        if (trig) markOpen(trig, false);
+        try { const box = w.querySelector('.pb-box'); box.removeAttribute('data-back-layer'); box.removeAttribute('id'); w.inert = true; } catch (e) { }
+        const done = () => { if (w.__n !== n || !w.parentNode) return; for (const r of w.__rows || []) r.classList.remove('pb-openrow'); w.remove(); retrack(g); };
+        if (o && o.now) done();
+        else { w.classList.remove('is-open'); w.addEventListener('transitionend', e => { if (e.target === w && e.propertyName !== 'opacity') done(); }); setTimeout(done, reduced() ? 160 : 340); }
+        return trig;
+    }
+    /* close down to `to` open levels (0 = none). The focus goes back to the tile of the outermost panel that closed. */
+    function fold(st, to, o) {
+        o = o || {}; let trig = null;
+        if (to < 2 && st.boxInW) { trig = unplace(st.boxInW, o); st.boxInW = null; st.boxIn = ''; }
+        if (to < 1 && st.boxW) { trig = unplace(st.boxW, o); st.boxW = null; st.box = ''; }
+        if (trig && o.focus !== false && trig.isConnected) { try { trig.focus({ preventScroll: true }); } catch (e) { } }
+        /* a turned or resized screen while a panel was open: the page is laid out again once everything is closed */
+        if (!st.box && st.late && o.focus !== false) { st.late = 0; setTimeout(() => { if (!st.box) paint(st); }, reduced() ? 180 : 360); }
+    }
+    /* open `key`. from: the tile that was tapped. quiet (1 or 2 = the level): a redraw puts an open panel back, without motion. */
     function openBox(st, key, from, quiet) {
-        const tray = trayOf(st, from), html = tray ? boxMarkup(st, key) : '';
-        if (!html) { st.box = ''; return; }
-        /* opened from a tile of the box that is open now (a link with things inside, in "More links"): that box comes back on close */
-        const under = !quiet && st.boxW && st.box && from && st.boxW.contains(from) ? st.box : quiet ? st.boxUnder || '' : '';
-        dropBox(st); st.boxUnder = under;
-        const w = D.createElement('div'); w.className = 'pb-boxw'; w.innerHTML = html;
-        tray.appendChild(w); st.boxW = w; st.box = key;
-        const box = w.querySelector('.pb-box'), T = tray.clientHeight;
-        /* a box opened from inside another sits where that one sat: on the row of the tile that opened it */
-        const trig = (from && from.isConnected ? from : tray.querySelector('[data-pb="open"][data-k="' + key + '"]')) || (under ? tray.querySelector('[data-pb="open"][data-k="' + under + '"]') : null);
-        const anchor = key === 'about' ? null : trig ? trig.closest('.pb-row') || trig : null;
-        /* never taller than the screen (a long box scrolls inside), and on a short tray it may reach below the tray */
-        box.style.maxHeight = Math.min((W.innerHeight || 640) - 24, Math.max(T - 10, 560)) + 'px';
-        /* the big tile opens downwards from its own top edge (it is the box's lid); every other tile's box sits on its row */
-        const down = !!trig && trig.classList.contains('pb-high');
-        const bh = box.offsetHeight, top = !anchor ? 5 : down ? Math.min(anchor.offsetTop - 3, T - bh - 5) : Math.max(5, Math.min(anchor.offsetTop + anchor.offsetHeight + 2 - bh, T - bh - 5));
-        box.style.top = Math.max(5, top) + 'px';
-        if (trig) { try { const a = trig.getBoundingClientRect(), b = box.getBoundingClientRect(); box.style.transformOrigin = Math.round(a.left + a.width / 2 - b.left) + 'px ' + Math.round(a.top + a.height / 2 - b.top) + 'px'; } catch (e) { } }
-        if (!quiet) {
-            w.classList.add('pb-pre'); void box.offsetWidth; w.classList.remove('pb-pre');
-            try { box.querySelector('.pb-x').focus({ preventScroll: true }); } catch (e) { }
-            /* a page that scrolls (a small phone): the whole box comes into view */
-            try { box.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) { }
-            if (st.visitor) { try { W.history.pushState({ pbBox: under ? 2 : 1 }, ''); } catch (e) { } }
-        }
-    }
-    /* the box that was open under this one (More links) comes back, and the focus returns to the tile that was tapped in it */
-    function backUnder(st) {
-        const key = st.box, under = st.boxUnder; st.boxUnder = '';
-        openBox(st, under, null, true);
-        try { const b = st.boxW && st.boxW.querySelector('[data-pb="open"][data-k="' + key + '"]'); (b || st.boxW.querySelector('.pb-x')).focus({ preventScroll: true }); } catch (e) { }
+        const depth = depthOf(st), level = quiet ? quiet : from && st.boxW && st.boxW.contains(from) ? 2 : 1;
+        /* the same tile again closes its panel */
+        if (!quiet && (level === 2 ? st.boxIn : st.box) === key) return closeBox(st, { to: level - 1 });
+        const trig = quiet ? (level === 2 ? st.boxW && st.boxW.querySelector('[data-pb="open"][data-k="' + key + '"]') : tileOf(st, key)) : from, html = trig && trig.isConnected ? boxMarkup(st, key) : '';
+        if (!html) { if (level === 1) { st.box = ''; st.boxIn = ''; } else st.boxIn = ''; return false; }
+        const rows = rowOf(trig, level), row = rows[rows.length - 1], g = row.parentNode, old = level === 2 ? st.boxInW : st.boxW;
+        /* another panel under the same row changes in place; one under another row folds while this one grows */
+        const nx = row.nextElementSibling, here = nx && nx.classList.contains('pb-drop') ? nx : null;
+        let less = 0;
+        if (!quiet && old && old !== here) { try { if (old.compareDocumentPosition(row) & 4) less = old.offsetHeight; } catch (e) { } }
+        if (!quiet) fold(st, level - 1, { focus: false, now: false });
+        if (here) { here.__n = (here.__n || 0) + 1; for (const r of here.__rows || []) r.classList.remove('pb-openrow'); here.remove(); }
+        const w = D.createElement('div'); w.className = 'pb-drop' + (level === 2 ? ' pb-drop2' : ''); w.setAttribute('data-k', key); w.innerHTML = '<div class="pb-dropin">' + html + '</div>';
+        const box = w.querySelector('.pb-box'), id = 'pbd-' + (st.id || 'v') + '-' + key.replace(/[^a-z0-9]+/gi, '-');
+        box.id = id; w.__trig = trig; w.__rows = rows;
+        for (const r of rows) r.classList.add('pb-openrow');
+        row.after(w); retrack(g); markOpen(trig, true, id);
+        if (level === 2) { st.boxInW = w; st.boxIn = key; } else { st.boxW = w; st.box = key; }
+        /* the small notch on the panel's top edge points at the tile */
+        try { const a = trig.getBoundingClientRect(), b = w.getBoundingClientRect(); w.style.setProperty('--pb-tie', Math.round(Math.max(26, Math.min(b.width - 26, a.left + a.width / 2 - b.left))) + 'px'); } catch (e) { }
+        if (quiet || here) { w.classList.add('pb-now', 'is-open'); void w.offsetHeight; w.classList.remove('pb-now'); if (here && !quiet) w.classList.add('pb-swap'); }
+        else { void w.offsetHeight; w.classList.add('is-open'); }
+        if (quiet) return true;
+        try { trig.focus({ preventScroll: true }); } catch (e) { }
+        const sc = viewOf(st).sc || D.scrollingElement, y0 = sc ? sc.scrollTop : 0, dy = reveal(st, w, rows, less);
+        /* once more when everything has settled (another panel folded meanwhile, the page got shorter): only if the tile or the
+           panel's end is still out of view, and never when the person has scrolled the page since (it is where they put it) */
+        if ((old && old !== here) || (st.B && st.B.mode === 'two')) setTimeout(() => {
+            if (!sc || !w.isConnected || !w.classList.contains('is-open') || (st.boxW !== w && st.boxInW !== w)) return;
+            const y = sc.scrollTop, end = sc.scrollHeight - sc.clientHeight;
+            if (Math.abs(y - (y0 + dy)) > 4 && y < end - 1) return;
+            reveal(st, w, rows, 0);
+        }, reduced() ? 200 : 400);
+        /* the visitor page: the phone's Back closes one level, so each level is one history entry (1 = a panel, 2 = one inside it) */
+        if (st.visitor) { try { if (level > depth) W.history.pushState({ pbBox: level }, ''); else if (level < depth && W.history.state && W.history.state.pbBox > level) W.history.back(); } catch (e) { } }
         return true;
     }
+    /* close ONE level (o.to: down to that many; o.all: everything). On the visitor page the history goes back with it. */
     function closeBox(st, o) {
-        const w = st.boxW, key = st.box; if (!w) return false;
-        if (st.visitor && !(o && o.popped)) { try { if (W.history.state && W.history.state.pbBox) { W.history.back(); return true; } } catch (e) { } }
-        if (st.boxUnder && !(o && o.all)) return backUnder(st);
-        st.boxW = null; st.box = ''; st.boxUnder = '';
-        const box = w.querySelector('.pb-box');
-        try { box.removeAttribute('data-back-layer'); box.removeAttribute('aria-modal'); box.setAttribute('aria-hidden', 'true'); w.style.pointerEvents = 'none'; } catch (e) { }
-        w.classList.add('pb-out'); setTimeout(() => { try { w.remove(); } catch (e) { } }, reduced() ? 140 : 240);
-        try { const b = (w.parentNode || st.el).querySelector('[data-pb="open"][data-k="' + key + '"]'); if (b) b.focus({ preventScroll: true }); } catch (e) { }
+        o = o || {}; const depth = depthOf(st); if (!depth) return false;
+        const to = o.all ? 0 : o.to != null ? Math.max(0, Math.min(depth, o.to)) : depth - 1;
+        fold(st, to, o);
+        if (st.visitor && !o.popped) { try { const h = W.history.state && +W.history.state.pbBox || 0; if (h > to) W.history.go(to - h); } catch (e) { } }
         return true;
     }
-    const boxed = () => { const all = pages.concat(feedSt ? [feedSt] : [], visitorSt ? [visitorSt] : []); for (let i = all.length - 1; i >= 0; i--) if (all[i].boxW && all[i].boxW.isConnected) return all[i]; return null; };
+    /* is this page what the person is looking at (nothing lies over it: a recipe, the See-all window, a sheet)? */
+    function onTop(st) {
+        try {
+            const el = st.boxW, r = el.getBoundingClientRect(), vw = W.innerWidth, vh = W.innerHeight;
+            if (r.bottom <= 0 || r.top >= vh) { const q = st.el.getBoundingClientRect(), x = Math.min(vw - 1, Math.max(0, q.left + q.width / 2)), y = Math.min(vh - 1, Math.max(0, (Math.max(0, q.top) + Math.min(vh, q.bottom)) / 2)), hit = D.elementFromPoint(x, y); return !!hit && (st.el.contains(hit) || hit.contains(st.el)); }
+            const x = Math.min(vw - 1, Math.max(0, r.left + r.width / 2)), y = (Math.max(0, r.top) + Math.min(vh, r.bottom)) / 2, hit = D.elementFromPoint(x, y);
+            return !!hit && (el.contains(hit) || st.el.contains(hit) || !!(hit.closest && hit.closest('#pkFeedLinks')));
+        } catch (e) { return true; }
+    }
+    const boxed = () => { const all = pages.concat(feedSt ? [feedSt] : [], visitorSt ? [visitorSt] : []); for (let i = all.length - 1; i >= 0; i--) if (alive(all[i]) && onTop(all[i])) return all[i]; return null; };
     const mealUp = () => !!D.querySelector('.lm-page:not(.lm-out), .pp-meal');
     W.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
         const st = boxed();
-        if (st && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); return; }
-        if (st && e.key === 'Tab') {
-            const f = Array.prototype.filter.call(st.boxW.querySelectorAll('a[href], button:not([disabled])'), x => x.offsetParent !== null); if (!f.length) return;
-            const a = D.activeElement, i = f.indexOf(a);
-            if (i < 0 || (e.shiftKey && i === 0) || (!e.shiftKey && i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
-            return;
-        }
-        if (!st && e.key === 'Escape' && visitorSt && visitorSt.allEl && !mealUp()) { e.preventDefault(); e.stopImmediatePropagation(); closeAll(visitorSt); }
+        if (st) { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); return; }
+        if (visitorSt && visitorSt.allEl && !mealUp()) { e.preventDefault(); e.stopImmediatePropagation(); closeAll(visitorSt); }
     }, true);
-    /* the round Back (bottom-close.js) while a box is open: it closes the box, one step, and the page stays */
-    W.addEventListener('click', e => { const st = boxed(); if (st && e.target && e.target.closest && e.target.closest('#lwBX')) { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); } }, true);
-    /* the visitor page: the phone's Back closes the box or the See-all window (each opened with one history entry) */
+    /* the round Back (bottom-close.js) while a panel is open: it closes the panel, one step, and the page stays */
+    W.addEventListener('click', e => { if (!(e.target && e.target.closest && e.target.closest('#lwBX'))) return; const st = boxed(); if (st) { e.preventDefault(); e.stopImmediatePropagation(); closeBox(st); } }, true);
+    /* the visitor page: the phone's Back closes one level of panels, or the See-all window (each opened with one history entry).
+       The page follows the level the history says (0, 1 or 2), so Back and the page can never disagree. */
     W.addEventListener('popstate', () => {
-        const st = visitorSt; if (!st) return; const s = W.history.state || {};
-        if (st.boxW && st.boxUnder && s.pbBox === 1) backUnder(st);
-        else if (st.boxW && !s.pbBox) closeBox(st, { popped: true, all: true });
-        if (st.allEl && !s.pbAll && !s.pbBox) closeAll(st, { popped: true });
+        const st = visitorSt; if (!st) return; const s = W.history.state || {}, d = Math.min(2, +s.pbBox || 0);
+        if (st.allEl && !s.pbAll) { closeAll(st, { popped: true }); return; }
+        if (!s.pbAll && depthOf(st) > d) closeBox(st, { popped: true, to: d });
     });
-    let rsT = 0;
-    W.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { for (const s of pages.concat(visitorSt ? [visitorSt] : [])) if (!s.boxW) paint(s); }, 120); });
+    /* a turned phone, a resized window: the page is laid out again. While a panel is open only when the width changed (a
+       phone's address bar comes and goes while the longer page scrolls); the rest waits until the panel is closed. */
+    let rsT = 0, rsW = W.innerWidth;
+    W.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { const turned = W.innerWidth !== rsW; rsW = W.innerWidth; for (const s of pages.concat(visitorSt ? [visitorSt] : [])) { if (!alive(s) || turned) { s.late = 0; paint(s); } else s.late = 1; } }, 120); });
 
     /* ---- "See all": every recipe of the person as a mosaic (Emmanuel: "the see all window needs to look extremely good") ----
        In the app a page of its own (LowiR2: the round Back, one step); on the visitor page a full layer with its own Back and one
@@ -966,14 +1059,15 @@
         else if (a === 'v-follow') visitorFollow(st);
         else if (a === 'get') { if (W.LowiOneDoor && W.LowiOneDoor.open) getStarted(); else { try { W.location.href = b.getAttribute('href') || appUrl(''); } catch (x) { } } }
     }, true);
-    /* the box and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes | in:<n>), close, all, all-back */
+    /* the panels and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes | in:<n>; the same tile
+       again closes), close (the Close square of the panel it is in), all, all-back */
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pb]'); if (!b) return;
         const st = stOf(b); if (!st) return;
         e.preventDefault(); e.stopPropagation();
         const a = b.getAttribute('data-pb');
         if (a === 'open') openBox(st, b.getAttribute('data-k') || '', b);
-        else if (a === 'close') closeBox(st);
+        else if (a === 'close') closeBox(st, { to: st.boxInW && st.boxInW.contains(b) ? 1 : 0 });
         else if (a === 'all') openAll(st, b);
         else if (a === 'all-back') closeAll(st);
     }, true);
@@ -1044,6 +1138,8 @@
         host = host || D.getElementById('ppRoot') || D.body;
         const el = D.createElement('div'); el.className = 'pp-page pp-visitor'; el.setAttribute('data-noi18n', '');
         host.appendChild(el);
+        /* a reloaded page starts closed: a history entry of a panel or the See-all window from before the reload counts for nothing */
+        try { const hs = W.history.state; if (hs && (hs.pbBox || hs.pbAll)) W.history.replaceState(null, ''); } catch (e) { }
         const st = visitorSt = { uid: '', p: { uid: '', n: '', avatar: '', md: null, sign: '', type: '', lv: 1 }, el, scroller: D.scrollingElement || null, list: [], phase: 'loading', count: null, followers: null, link: link(h), visitor: true, handle: h };
         if (o.gone) { goneNow(st, o.gone === 'missing' ? 'missing' : 'private'); return st; }
         if (o.uid) { paint(st); byUid(st, String(o.uid)); return st; }

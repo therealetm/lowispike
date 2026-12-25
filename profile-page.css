@@ -2,7 +2,11 @@
    is one bento box"): a dark tray with compartments that fills the screen, drawn by page-kit-core.js bentoHTML() with the row
    heights from its bento(). Inside the app it is a LowiR2 page (the round Back keeps its spot top left, in the tray's corner); on
    the visitor page (u/index.html) the same markup is the whole page. Page rules are .pb-* (bento); the sheets this module also
-   opens (More, Public page, the small meal view) keep .pp-*. Text is never under 12 px, a name never under 12.5 px. */
+   opens (More, Public page, the small meal view) keep .pp-*. Text is never under 12 px, a name never under 12.5 px.
+   25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down. ... on the
+   iPad it looks bad. On the computer also it looks bad."): a tile's box opens IN the tray under its row (.pb-drop), and a big
+   screen gets a larger box in its middle (.pb-lg), on a wide and low screen with two panes (.pb-two). DECISIONS.md "boxes
+   open downwards; the page on iPad and computer". */
 
 /* the app's own teal / mint accent (the Studio's round + and the School's main button, studio/hub.css), for every primary here */
 .pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast, .pb-all-ov, .pb-allv, .pb-feedlinks { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
@@ -14,10 +18,14 @@
    shows once the page has scrolled (small phones, huge text) */
 html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh.r2-sh { padding: calc(env(safe-area-inset-top, 0px) + 8px) 0 env(safe-area-inset-bottom, 0px) !important; }
 html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { display: none; }
+/* 25 Dec 2026: an open panel can make the page longer than the screen; the scroller keeps the room for its bar, so the box does not step sideways */
+html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh.r2-sh { scrollbar-gutter: stable both-edges; }
+/* 25 Dec 2026: on a tablet or a computer the page's box is wider than the page system's 520 px column (profile-page.js measures this width) */
+html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh > .r2-shb { max-width: none !important; }
 .pp-ov .pp-page { padding: 0; min-height: 0; }
 
 /* ---- the tray ---- */
-.pb { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); --pb-k: #5eead4; position: relative; margin: 0 auto; padding: 0 8px; max-width: 476px;
+.pb { --pb-teal: var(--ld-accent, #5eead4); --pb-cell: #161616; --pb-line: rgba(255,255,255,.10); --pb-k: #5eead4; --pb-gap: 6px; position: relative; margin: 0 auto; padding: 0 8px; max-width: 476px;
     color: #fff; font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left; box-sizing: border-box; }
 .pb *, .pb *::before, .pb *::after { box-sizing: border-box; }
 .pb-tray { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 7px; border-radius: 28px; background: #0d0d0d;
@@ -27,6 +35,15 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { di
 .pb-t { display: flex; text-align: left; cursor: pointer; transition: transform .12s ease-out; }
 .pb-t:active { transform: scale(.97); }
 .pb-t:focus-visible, .pb-me:focus-visible, .pb-sq:focus-visible, .pb-pill:focus-visible, .pb-x:focus-visible, .pb-code:focus-visible, .pb-codeu:focus-visible, .pb-wrow:focus-visible, .pb-fadd:focus-visible { outline: 3px solid var(--pb-teal); outline-offset: -3px; }
+/* a mouse over a tile or a control (a computer, a tablet with a trackpad): its edge lifts; nothing moves */
+@media (hover: hover) and (pointer: fine) {
+    a.pb-t:hover, button.pb-t:hover, .pb-head:has(> button.pb-me:hover) { border-color: rgba(255,255,255,.34); }
+    a.pb-t:hover, button.pb-t:hover { filter: brightness(1.08); }
+    a.pb-t.pb-open:hover, button.pb-t.pb-open:hover, .pb-head.pb-open:has(> button.pb-me:hover) { border-color: rgba(94,230,208,.9); }
+    .pb-sq:hover, .pb-x:hover, .pb-codeu:hover, .pb-pill:not(.pb-pill-on):hover { background-color: rgba(255,255,255,.16); }
+    .pb-pill-on:hover, .pb-code:hover, button.pb-wrow:hover { filter: brightness(1.08); }
+    .pb-foot a:hover, .pb-foot button:hover { color: #fff; }
+}
 .pb-tray > :first-child { border-top-left-radius: 22px; border-top-right-radius: 22px; }
 .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :first-child, .pb-rec.pb-last > :first-child { border-bottom-left-radius: 22px; }
 .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-row.pb-last > :last-child, .pb-rec.pb-last > :last-child { border-bottom-right-radius: 22px; }
@@ -208,16 +225,36 @@ button.pb-me { cursor: pointer; }
 .pb-none b { font-size: 15px; }
 .pb-none p { font-size: 13px; }
 
-/* ---- the opened box: a compartment with a teal edge over the dimmed page ("like opening a bento box") ---- */
-.pb-boxw { position: absolute; inset: 0; z-index: 5; }
-.pb-dim { position: fixed; inset: 0; background: rgba(0,0,0,.68); transition: opacity .2s ease; }
-.pb-box { scroll-margin: 8px; position: absolute; left: 5px; right: 5px; top: 5px; overflow: auto; overscroll-behavior: contain; padding: 8px; border-radius: 18px; border: 1px solid rgba(94,230,208,.65); background: #111111; outline: 0;
-    box-shadow: 0 0 0 3px rgba(94,230,208,.12), 0 18px 40px rgba(0,0,0,.6); transform-origin: 50% 100%; transition: transform .34s cubic-bezier(.22,1,.36,1), opacity .18s ease; }
-/* in the app a scrolled page keeps a band and the round Back at its top: a box brought into view stops under them */
-.pb-ov .pb-box { scroll-margin-top: 72px; }
-.pb-pre .pb-box, .pb-out .pb-box { transform: scale(.84); opacity: 0; }
-.pb-pre .pb-dim, .pb-out .pb-dim { opacity: 0; }
-.pb-out .pb-box { transition-duration: .2s, .16s; }
+/* ---- the opened box: a compartment with a teal edge that opens IN the tray, under the row of its tile ----
+   25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."):
+   .pb-drop is a row of the tray's grid (profile-page.js puts it after the tile's row). Its height opens from 0 (a grid row
+   from 0fr to 1fr), so the rows below move with it; started again half-way it turns round where it is. The row above gives
+   its gap to the panel (.pb-openrow), which carries it inside the height that opens: a folded panel takes no room at all,
+   so nothing jumps when it enters or leaves. No dim layer, nothing covers a tile. */
+.pp-page { overflow-anchor: none; }
+.pb-openrow { margin-bottom: calc(-1 * var(--pb-gap)); }
+.pb-drop { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; min-width: 0; opacity: 0; pointer-events: none;
+    transition: grid-template-rows .2s cubic-bezier(.22,1,.36,1), opacity .16s ease; }
+.pb-drop.is-open { grid-template-rows: 1fr; opacity: 1; pointer-events: auto; transition-duration: .28s, .18s; }
+.pb-drop.pb-now { transition: none !important; }
+.pb-dropin { min-width: 0; min-height: 0; overflow: hidden; }
+/* a panel inside a panel (a link with things inside, in "More links") takes the whole width of the tiles' grid */
+.pb-drop2 { grid-column: 1 / -1; }
+.pb-box { position: relative; margin-top: calc(var(--pb-gap) + 4px); padding: 8px; border-radius: 18px; border: 1px solid rgba(94,230,208,.65); background: #111111; outline: 0; }
+/* the tie between the tile and its panel: a small notch on the panel's top edge under the middle of the tile (--pb-tie) */
+.pb-box::before { content: ""; position: absolute; left: calc(var(--pb-tie, 50%) - 7px); top: -7px; width: 12px; height: 12px; border-radius: 3px 0 0 0; transform: rotate(45deg);
+    background: #111111; border: 1px solid rgba(94,230,208,.65); border-right: 0; border-bottom: 0; }
+/* another tile of the same row was tapped: the panel changes in place, its new content fades in */
+.pb-swap .pb-box > * { animation: pb-swap .18s ease both; }
+@keyframes pb-swap { from { opacity: .3; } }
+/* the tile whose panel is open: the panel's own teal edge, and its small arrow turns */
+.pb-open, .pb-tray .pb-open { border-color: rgba(94,230,208,.65); box-shadow: inset 0 0 0 1px rgba(94,230,208,.28); }
+.pb-n i, .pb-inl > i { transition: transform .2s ease; }
+.pb-open .pb-n i { transform: rotate(-90deg); }
+.pb-open .pb-inl > i { transform: rotate(90deg); }
+/* the tray's last row keeps the tray's big corners only while nothing is open under it; then the panel has them */
+.pb-tray .pb-openrow.pb-last, .pb-tray .pb-openrow.pb-last > * { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+.pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 22px; border-bottom-right-radius: 22px; }
 .pb-bh { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-bottom: 6px; padding-left: 6px; }
 .pb-bh > i { flex: none; display: grid; width: 22px; height: 22px; color: var(--pb-k, #5eead4); }
 .pb-bh > i svg { width: 100%; height: 100%; }
@@ -312,8 +349,6 @@ button.pb-wrow { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pb-acts { display: flex; flex-wrap: wrap; gap: 6px; }
 .pb-line { margin: 0; font-size: 13px; color: #aab3bc; }
 .pb-mail { align-self: flex-start; }
-/* in the app the round Back sits in the tray's top left corner: the About box (it opens over the header) starts its title beside it */
-.pb-ov .pb-about .pb-bh { padding-left: 54px; }
 
 /* ---- "See all": every recipe as a mosaic. In the app a page (the round Back top left); on the visitor page its own layer ---- */
 html:root:root:root:root body .r2-ov.r2-page.pb-all-ov .r2-sh.r2-sh { padding: 0 0 calc(env(safe-area-inset-bottom, 0px) + 20px) !important; }
@@ -358,11 +393,112 @@ html.pb-all-open, html.pb-all-open body { overflow: hidden; }
     .pb-atx { left: 12px; right: 12px; bottom: 10px; font-size: 14.5px; }
     .pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 16px; right: 16px; bottom: 14px; font-size: 20px; }
 }
+/* ---- 25 Dec 2026: a big screen (Emmanuel: "on the iPad it looks bad. On the computer also it looks bad. So make it that it
+   looks good on the screen."). page-kit-core.js bento() decides the layout from the screen it gets and marks the box:
+   .pb-lg  = one larger column (a tablet upright, a tall window): the tray up to 640 px, type and tiles one step larger,
+             in the middle of the screen (the solver's padding-top), with a soft teal light around it instead of a black field;
+   .pb-two = the same box on a wide and low screen (a tablet on its side, a computer): two panes, the person left (.pb-pl),
+             the link rows right (.pb-pr), up to 1080 px. A pane with an open panel gets longer and the page scrolls; the
+             person pane stays in view meanwhile. A phone keeps every rule above, byte for byte. ---- */
+.pb-lg { --pb-gap: 8px; padding-bottom: 12px; }
+.pb-lg .pb-tray { gap: 8px; padding: 9px; border-radius: 34px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.55), 0 0 60px rgba(94,234,212,.07), 0 0 180px 24px rgba(94,234,212,.13); }
+.pb-lg .pb-row, .pb-lg .pb-rec, .pb-lg .pb-bg3, .pb-lg .pb-ing, .pb-lg .pb-codes { gap: 8px; }
+.pb-lg .pb-c, .pb-lg .pb-t { border-radius: 18px; }
+.pb-lg .pb-head { border-radius: 26px 26px 18px 18px; }
+.pb-lg .pb-tray > :first-child { border-top-left-radius: 26px; border-top-right-radius: 26px; }
+.pb-lg .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-lg .pb-row.pb-last > :first-child, .pb-lg .pb-rec.pb-last > :first-child { border-bottom-left-radius: 26px; }
+.pb-lg .pb-tray > .pb-last:not(.pb-row):not(.pb-rec), .pb-lg .pb-row.pb-last > :last-child, .pb-lg .pb-rec.pb-last > :last-child { border-bottom-right-radius: 26px; }
+.pb-lg .pb-tray .pb-openrow.pb-last, .pb-lg .pb-tray .pb-openrow.pb-last > * { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+.pb-lg .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; }
+/* the header */
+.pb-lg .pb-me { gap: 2px; padding: 10px 18px; }
+.pb-lg .pb-av { width: 92px; height: 92px; margin-bottom: 8px; }
+.pb-lg .pb-av b { font-size: 36px; }
+.pb-lg .pb-n b { font-size: 26px; letter-spacing: -.015em; }
+.pb-lg .pb-n i { width: 20px; height: 20px; }
+.pb-lg .pb-n i svg { width: 16px; height: 16px; }
+.pb-lg .pb-l, .pb-lg .pb-bio { font-size: 15px; line-height: 1.35; }
+.pb-lg.pb-tight .pb-av { width: 68px; height: 68px; margin-bottom: 5px; }
+.pb-lg.pb-tight .pb-n b { font-size: 22px; }
+.pb-lg .pb-tr { top: 8px; right: 8px; } .pb-lg .pb-bl { left: 8px; top: 62px; } .pb-lg .pb-br { right: 8px; top: 62px; }
+/* the tiles */
+.pb-lg .pb-c, .pb-lg .pb-t { padding: 10px 12px; }
+.pb-lg .pb-m, .pb-lg .pb-head { padding: 0; }
+.pb-lg .pb-tx b { font-size: 15.5px; }
+.pb-lg .pb-tx small { margin-top: 2px; font-size: 13.5px; }
+.pb-lg .pb-ad { font-size: 12.5px; }
+.pb-lg .pb-lbl { left: 14px; bottom: 12px; font-size: 18px; }
+.pb-lg .pb-alltx { font-size: 15px; }
+.pb-lg .pb-high { gap: 14px; padding: 16px 18px; }
+.pb-lg .pb-high .pb-tx b { font-size: 24px; letter-spacing: -.01em; }
+.pb-lg .pb-tag { margin-bottom: auto; padding: 2px 9px; font-size: 12.5px; }
+.pb-lg .pb-hp { width: clamp(64px, calc(var(--pb-high, 160px) * .64), 132px); border-radius: 20px; }
+.pb-lg .pb-high .pb-big { right: 22px; width: 72px; height: 72px; }
+.pb-lg .pb-high .pb-tx { padding-right: 104px; }
+.pb-lg .pb-high.has-pic .pb-tx, .pb-lg .pb-high.pb-hasq .pb-tx { padding-right: 0; }
+.pb-lg .pb-high.pb-hasq { --pb-q: clamp(48px, calc(var(--pb-high, 160px) * .52), 96px); --pb-qg: 8px; gap: 12px; }
+.pb-lg .pb-hq { border-radius: 18px; }
+.pb-lg .pb-hps { margin-bottom: 20px; }
+.pb-lg .pb-mid, .pb-lg .pb-boxt { gap: 8px; padding: 8px 10px; }
+.pb-lg .pb-mid .pb-tx b, .pb-lg .pb-boxt .pb-tx b { font-size: 14.5px; }
+.pb-lg .pb-th { flex-basis: 56px; border-radius: 14px; }
+.pb-lg .pb-r-mid.pb-n1 .pb-mid { gap: 14px; padding: 10px 16px; }
+.pb-lg .pb-r-mid.pb-n1 .pb-mid .pb-tx b { font-size: 16px; }
+.pb-lg .pb-soc { padding: 12px 14px; }
+.pb-lg .pb-soc .pb-big { max-width: 76px; }
+.pb-lg .pb-ci { top: 10px; left: 10px; width: 36px; height: 36px; border-radius: 11px; }
+.pb-lg .pb-ci svg { width: 20px; height: 20px; }
+.pb-lg .pb-stack { margin-top: 8px; }
+.pb-lg .pb-stack::after { left: 18px; right: 18px; top: -8px; height: 7px; }
+.pb-lg .pb-stack .pb-bg { border-radius: 17px; }
+.pb-lg .pb-small { gap: 10px; padding: 0 10px; }
+.pb-lg .pb-ths { flex: none; width: 36px; height: 36px; border-radius: 10px; }
+.pb-lg .pb-small .pb-tx b { font-size: 14px; }
+.pb-lg .pb-small.pb-more .pb-tx b { font-size: 15px; }
+.pb-lg .pb-small.pb-stack { margin-top: 0; }
+.pb-lg .pb-small.pb-stack::after { left: 12px; right: 12px; top: -6px; height: 5px; }
+.pb-lg .pb-addrec, .pb-lg .pb-addlinks { font-size: 15.5px; }
+.pb-lg .pb-addlinks b { font-size: 15.5px; } .pb-lg .pb-addlinks small { font-size: 13.5px; }
+.pb-lg .pb-foot, .pb-lg .pb-foot a, .pb-lg .pb-foot button { font-size: 13px; }
+/* an opened panel */
+.pb-lg .pb-box { padding: 10px; border-radius: 22px; }
+.pb-lg .pb-bh { margin-bottom: 8px; padding-left: 8px; }
+.pb-lg .pb-bh b { font-size: 17px; }
+.pb-lg .pb-chan { min-height: 176px; }
+.pb-lg .pb-boxt { min-height: 116px; }
+.pb-lg .pb-int { min-height: 190px; }
+.pb-lg .pb-in-n4 > .pb-int, .pb-lg .pb-in-n5 > .pb-int, .pb-lg .pb-in-n6 > .pb-int, .pb-lg .pb-in-n7 > .pb-int { min-height: 156px; }
+.pb-lg .pb-ab { gap: 12px; padding: 0 8px 8px; }
+.pb-lg .pb-abio { font-size: 15.5px; }
+.pb-lg .pb-cb { font-size: 15px; } .pb-lg .pb-code b { font-size: 15.5px; }
+/* two panes in one box */
+.pb-two .pb-tray { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); grid-template-rows: none; align-items: start; }
+.pb-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pb-gap); min-width: 0; }
+.pb-two .pb-pl { position: sticky; top: 16px; }
+.pb-two .pb-pl > :first-child { border-radius: 26px 18px 18px 18px; }
+.pb-two .pb-pl > .pb-last:not(.pb-rec) { border-bottom-left-radius: 26px; }
+.pb-two .pb-pl > .pb-rec.pb-last > :last-child { border-bottom-right-radius: 18px; }
+.pb-two .pb-pr > :first-child:not(.pb-row) { border-top-right-radius: 26px; }
+.pb-two .pb-pr > .pb-row:first-child > :last-child { border-top-right-radius: 26px; }
+.pb-two .pb-pr > .pb-last:not(.pb-row) { border-bottom-left-radius: 18px; }
+.pb-two .pb-pr > .pb-row.pb-last > :first-child:not(:last-child) { border-bottom-left-radius: 18px; }
+.pb-two .pb-pl > .pb-openrow.pb-last { border-bottom-left-radius: 18px; }
+.pb-two .pb-pl > .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-right-radius: 22px; }
+.pb-two .pb-pr > .pb-drop:last-child > .pb-dropin > .pb-box { border-bottom-left-radius: 22px; }
+/* the person pane's header is tall: a larger photo, and the sentence may run on for three lines */
+.pb-two .pb-me { gap: 4px; padding: 16px 28px; }
+.pb-two .pb-av { width: 116px; height: 116px; margin-bottom: 12px; }
+.pb-two .pb-av b { font-size: 44px; }
+.pb-two .pb-n b { font-size: 30px; }
+.pb-two .pb-l { font-size: 15.5px; }
+.pb-two .pb-bio { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; max-width: 34ch; margin-top: 4px; font-size: 15.5px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
     .pb-t, .pb-sq, .pb-pill { transition: none !important; }
     .pb-t:active, .pb-sq:active, .pb-pill:active { transform: none; }
-    .pb-box { transition: opacity .12s linear !important; transform: none !important; }
-    .pb-dim, .pb-allv { transition: opacity .12s linear !important; }
+    .pb-drop { transition: opacity .12s linear !important; }
+    .pb-swap .pb-box > * { animation: none !important; }
+    .pb-n i, .pb-inl > i { transition: none !important; }
+    .pb-allv { transition: opacity .12s linear !important; }
     .pb-grow .pb-all { animation: none !important; }
     .pp-sw, .pp-sw::after, .pp-toast { animation: none !important; transition: none !important; }
 }

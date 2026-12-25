@@ -1,0 +1,44 @@
+/* creator-prep.css: Creator pages (25 Dec 2026, creator-prep.js). The owner's card and pages, and the calm line of a prepared
+   account. Same glass and the same buttons as the rest of Profile (r2-btn, chip, r2-form); only what is new is here. */
+.cp-slot:empty { display: none; }
+.cp-card, .cp-prep { margin: 10px 0; padding: 14px 16px; border-radius: 20px; background: rgba(120, 170, 255, .14); border: 1px solid rgba(160, 200, 255, .32); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.cp-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cp-card small, .cp-prep small { display: block; opacity: .76; font-size: 13px; line-height: 1.35; margin-top: 2px; }
+.cp-card .chip { flex-shrink: 0; min-height: 40px; }
+.cp-prep { background: rgba(94, 234, 212, .12); border-color: rgba(94, 234, 212, .4); }
+.cp-prep-t { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.cp-prep .r2-btn { width: 100%; margin-top: 10px; min-height: 46px; }
+
+.cp-page h2 { margin: 4px 0 8px; overflow-wrap: anywhere; }
+.cp-page h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.cp-page .r2-p { margin: 8px 0; }
+.cp-page .r2-btn { width: 100%; margin-top: 10px; min-height: 48px; }
+.cp-page .r2-err:empty { display: none; }
+.cp-page .r2-err { margin: 8px 0 0; }
+.cp-state { margin: 0 0 6px; font-weight: 600; color: #8FE6C8; }
+.cp-hint { margin: 6px 2px 0; font-size: 13px; line-height: 1.4; opacity: .76; }
+.cp-soft { opacity: .8; }
+.cp-list { margin-top: 14px; display: grid; gap: 10px; }
+.cp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 18px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .16); }
+.cp-row > span { display: block; flex: 1 1 auto; min-width: 0; text-align: left; }
+.cp-row b { display: block; font-size: 17px; overflow-wrap: anywhere; text-align: left; color: inherit; opacity: 1; }
+.cp-row small { display: block; margin-top: 2px; font-size: 13px; opacity: .76; }
+.cp-row i { font-style: normal; font-size: 24px; opacity: .6; flex-shrink: 0; }
+.cp-row.handed { opacity: .66; }
+.cp-row:focus-visible, .cp-kv .chip:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+.cp-box { margin: 14px 0 0; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); }
+.cp-kv { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+.cp-kv:first-of-type { border-top: 0; }
+.cp-kv span { grid-column: 1 / -1; font-size: 12px; opacity: .7; }
+.cp-val { font-size: 17px; overflow-wrap: anywhere; min-width: 0; -webkit-user-select: all; user-select: all; }
+.cp-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.cp-kv .chip { min-height: 40px; }
+.cp-link { padding: 10px 12px; border-radius: 12px; background: rgba(0, 0, 0, .28); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+.cp-acts { display: flex; gap: 8px; }
+.cp-acts .r2-btn { flex: 1; }
+.cp-danger { color: #ff8f8f !important; }
+.cp-page > .cp-danger { margin-top: 18px; }
+.cp-form .r2-fl { margin-top: 10px; }
+.cp-made { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .08); font-weight: 650; }
+.cp-made.ok { background: rgba(94, 234, 212, .16); }

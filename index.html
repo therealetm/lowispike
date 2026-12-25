@@ -11559,6 +11559,7 @@ async function boot(){
     let { data } = await sb.auth.getSession(); let session = data && data.session;
     if (!session) { const r = await sb.auth.signInAnonymously(lowiAnonOpts()); if (r.error) throw r.error; session = r.data.session; }
     uid = session.user.id; email = session.user.email || "";
+    if (await wallAtStart(session.user)) { booting = false; return; }   /* 25 Dec 2026, the data wall: another account's data lies here */
     await start();
   } catch(e){ console.info("[LOWiSPIKE] offline mode:", e && (e.message || e)); live = false; }
   booting = false; paintCard();
@@ -11839,15 +11840,73 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && (syncWaiting || Date.now() - lastSyncAt > 15000)) { syncWaiting = false; syncNow("resume"); }
 });
 function backupSoon(ms){ clearTimeout(backT); backT = setTimeout(() => { if (!live) return; const o = snapshot(), j = JSON.stringify(o); if (j === lastBack) return; syncNow("backup"); }, ms || 5000); }
-async function restore(){ const r = await sb.from("user_state").select("data,updated_at").eq("id", uid).maybeSingle(); if (r.error || !r.data || !r.data.data) return false;
+/* 25 Dec 2026, THE DATA WALL (Creator pages; DECISIONS.md "one phone, two accounts: nothing crosses"). The owner signs out of his own
+   account and signs in to a creator's prepared account on the same phone, and back. Found by reading and by walking it:
+   - restore() keeps this phone's health notes, the "watch out for" chips and every synced lowi.* key the account's copy lacks, and
+     when the account has no copy yet (a brand-new prepared account) it keeps EVERYTHING on the phone and backs it up into the account;
+   - a sign-in that ended by itself (ended on the server, run out) wiped nothing, so the next account signed in on top of the last one's data;
+   - sign-out left the fasting, water and reward-book keys behind (lowi_fast_v1, lowi_r3w_v1: synced, but outside the two prefixes).
+   Now: lowi.data.owner names the real account whose data lies on this phone. Entering an account while that names ANOTHER account,
+   or entering a prepared account (app_metadata.lowi_prep, which only the server can set) at all, starts from that account's own
+   copy in the cloud and from nothing else: every app key goes (the keep list of sign-out stays: theme, language, the per-account
+   health stashes), only the copy is written, health comes from this account's own stash, and the page's old memory can write
+   nothing more until the reload. A guest's first sign-in to their own account is unchanged. tests/creator-prep-wall-20261225.test.cjs. */
+const DATA_OWNER = "lowi.data.owner", ACCT_ENTER = "lowi.acct.enter";
+let walled = false;
+const wallKeep = k => { try { const R = window.LowiR2; if (R && typeof R.keepKey === "function") return !!R.keepKey(k); } catch(e){} return k === "lowispike.lang" || k.indexOf("lowi.health.") === 0 || k.indexOf("lowi.theme") === 0; };
+const wallAppKey = k => typeof k === "string" && (k.indexOf("lowi.") === 0 || k.indexOf("lowispike.") === 0 || syncedKey(k));
+const wallBlocks = k => wallAppKey(k) && k !== "lowi.auth" && k !== "lowi.gate" && !wallKeep(k);
+function dataOwner(){ try { return localStorage.getItem(DATA_OWNER) || ""; } catch(e){ return ""; } }
+function ownData(u){ try { if (u && u.id && !u.is_anonymous) _set.call(localStorage, DATA_OWNER, u.id); } catch(e){} }
+function wallNeeded(u){ if (!u || !u.id || u.is_anonymous) return false; const o = dataOwner(); if (o) return o !== u.id; return !!(u.app_metadata && u.app_metadata.lowi_prep === true); }
+/* strict (a sign-in): when the account's copy cannot be read, the sign-in is undone and nothing on the phone is touched */
+async function wallRestore(u, strict){
+  const r = await sb.from("user_state").select("data,updated_at").eq("id", u.id).maybeSingle();
+  if (r.error) { if (strict) { try { await sb.auth.signOut({scope:"local"}); } catch(e){} } throw new Error("network: the account's saved copy did not load"); }
+  walled = true; syncFrozen = true; clearTimeout(backT); clearTimeout(profT);
+  /* what lies here is the account's that the mark names (its sign-in ended by itself, so sign-out never put its health notes by):
+     they never leave this phone, so they are put by for that account before everything goes */
+  try { const was = dataOwner(), v = JSON.parse(localStorage.getItem("lowispike.v2") || "{}"); if (was && was !== u.id && v.health) _set.call(localStorage, "lowi.health." + was, JSON.stringify(v.health)); } catch(e){}
+  Object.keys(localStorage).forEach(k => { if (k === "lowi.auth" || !wallAppKey(k) || wallKeep(k)) return; try { localStorage.removeItem(k); } catch(e){} });
+  const o = r.data && r.data.data && typeof r.data.data === "object" ? r.data.data : null, got = {};
+  if (o) Object.keys(o).forEach(k => { const v = o[k]; if (typeof v !== "string" || !syncedKey(k)) return; got[k] = v; try { _set.call(localStorage, k, v); } catch(e){} });
+  /* health never leaves a phone: only what this phone kept for THIS account comes back */
+  try { const st = localStorage.getItem("lowi.health." + u.id); if (st) { const v = JSON.parse(localStorage.getItem("lowispike.v2") || "{}"); if (!v.health) { v.health = JSON.parse(st); _set.call(localStorage, "lowispike.v2", JSON.stringify(v)); } } } catch(e){}
+  ownData(u);
+  try { localStorage.removeItem(SYNC_META); const C = SYNC(); if (C && o) _set.call(localStorage, SYNC_META, JSON.stringify({uid:u.id, base:C.hashes(C.units(got)), at:r.data.updated_at || ""})); } catch(e){}
+  return !!o;
+}
+/* the cloud starts for a real account: is what lies here another account's (or did claim/index.html just sign her in from outside the app)? */
+async function wallAtStart(u){
+  if (!u || !u.id || u.is_anonymous) return false;
+  let enter = ""; try { enter = localStorage.getItem(ACCT_ENTER) || ""; } catch(e){}
+  const o = dataOwner();
+  if (!(o && o !== u.id) && enter !== u.id) { if (enter) { try { localStorage.removeItem(ACCT_ENTER); } catch(e){} } if (!o) ownData(u); return false; }
+  await wallRestore(u, false);
+  try { localStorage.removeItem(ACCT_ENTER); _set.call(localStorage, "lowi.gate", "done"); } catch(e){}
+  if (canReload()) setTimeout(() => location.reload(), 60);
+  return true;
+}
+/* 25 Dec 2026, found on the walk owner -> sign out -> creator's account -> sign out -> owner: his health notes did not come back.
+   Sign-out puts them by on this phone (lowi.health.<account>), but the app then starts as a guest whose EMPTY health form already
+   exists, and that empty form always won over the notes. Now the account's own notes come back unless somebody typed notes on
+   this phone since (those stay, as before). */
+function healthBlank(h){ if (!h || typeof h !== "object") return true; const c = h.cyc; return !h.cycleOn && !h.irregular && !h.lastPeriod && !h.manualPhase && !h.weight && (!c || typeof c !== "object" || (!c.setup && !c.manual && !c.len && !c.pcos && !c.irregular && !Object.keys(c.days || {}).length)); }
+async function restore(){
+  let who = null; try { who = (await sb.auth.getSession()).data.session.user; } catch(e){ who = null; }
+  if (who && wallNeeded(who)) return wallRestore(who, true);
+  const r = await sb.from("user_state").select("data,updated_at").eq("id", uid).maybeSingle(); if (r.error || !r.data || !r.data.data) { ownData(who); return false; }
   const o = r.data.data; let keepHealth = null, keepUser = null; try { const c = JSON.parse(localStorage.getItem("lowispike.v2") || "{}"); keepHealth = c.health || null; keepUser = c.user && typeof c.user === "object" && (Array.isArray(c.user.tags) && c.user.tags.some(condTag) || c.user.noCond !== undefined) ? c : null; } catch(e){}
+  try { const st = localStorage.getItem("lowi.health." + uid); if (st && healthBlank(keepHealth)) keepHealth = JSON.parse(st); } catch(e){}
   Object.keys(localStorage).filter(k => k.indexOf("lowispike.") === 0).forEach(k => localStorage.removeItem(k));
   Object.keys(o).forEach(k => { let v = o[k]; if (typeof v !== "string" || !syncedKey(k)) return; if (k === "lowispike.v2" && (keepHealth || keepUser)) { try { const s = JSON.parse(v); if (keepHealth) s.health = keepHealth; if (keepUser) try { keepCondUser(s, keepUser); } catch(e){} v = JSON.stringify(s); } catch(e){} } localStorage.setItem(k, v); });
   /* what came down is what both sides agree on now */
   try { const C = SYNC(); if (C) { const got = {}; Object.keys(o).forEach(k => { if (typeof o[k] === "string" && syncedKey(k)) got[k] = o[k]; }); saveSyncMeta({base:C.hashes(C.units(got)), at:r.data.updated_at || ""}); } } catch(e){}
+  ownData(who);
   return true; }
 const _set = Storage.prototype.setItem;
-Storage.prototype.setItem = function(k, v){ if (syncFrozen && this === window.localStorage && syncedKey(k)) return; /* merged data is down, the reload is coming: old in-memory state must not write over it */
+Storage.prototype.setItem = function(k, v){ if (walled && this === window.localStorage && wallBlocks(k)) return; /* 25 Dec 2026, the data wall: this phone was just emptied for another account */
+  if (syncFrozen && this === window.localStorage && syncedKey(k)) return; /* merged data is down, the reload is coming: old in-memory state must not write over it */
   _set.call(this, k, v); if (this === window.localStorage && typeof k === "string" && syncedKey(k) && live) { backupSoon(); if (k.indexOf("lowispike.") === 0) pushProfile(); } };
 
 /* ---------- account card (Profile) ---------- */
@@ -12895,6 +12954,7 @@ const R2 = window.LowiR2, $ = R2.$, $$ = R2.$$, esc = R2.esc;
 const GATE = "lowi.gate";            // "done" (has account) | "try" (13 Dec 2026: trying it without an account) | "skip" (the same, before Oct 10) — per device
 const KEEP = k => k === "lowi.theme" || k === "lowi.atmos" || k === "lowi.atmos.css" || k === "lowi.a2hs" || k === "lowi.news.seen" || k === "lowi.news.build" || k === "lowi.news.tourseen" || k === "lowi.news.tourbuild" || k === "lowi.news.toured" || k === "lowi.g1" || k === "lowi.g1.bn" || k === "lowi.upd.later" || k === "lowi.upd.snooze" || k === "lowispike.lang" || k.indexOf("lowi.health.") === 0 || k === "lowi.t" || k.indexOf("lowi.theme.dark") === 0;
 
+R2.keepKey = KEEP;   /* 25 Dec 2026: the data wall (the cloud's restore) keeps exactly what a sign-out keeps */
 function session(){ try { const j = JSON.parse(localStorage.getItem("lowi.auth") || "null"); return j && j.user ? j : null; } catch(e){ return null; } }
 function isAccount(){ const s = session(); return !!(s && s.user && !s.user.is_anonymous && s.user.email); }
 function hasLocalStuff(){ const s = R2.S(); if (!s) return false; return !!((s.user && s.user.name) || (s.logs && s.logs.length) || (s.saved && s.saved.length) || s.setupDone); }
@@ -12966,6 +13026,8 @@ async function doSignup(form){
   const name = form.name.value.trim(), em = form.email.value.trim().toLowerCase(), pw = form.password.value;
   if (!name) return showErr(form, "Add your name.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return showErr(form, "That email doesn't look right.");
+  /* 25 Dec 2026 (Creator pages): an address of a prepared account (<username>@prep.lowispike.com) is never a sign-up address */
+  if (window.LowiPrepCore && LowiPrepCore.isPrepEmail(em)) return showErr(form, "That email doesn't look right.");
   if (pw.length < 8) return showErr(form, "Password needs at least 8 characters.");
   if (!R2.online()) return showErr(form, "No connection. Check your internet and try again.");
   busy(form, true, "Creating your account…");
@@ -12980,6 +13042,9 @@ async function doSignup(form){
       const r = await sb.auth.updateUser({ email: em, password: pw, data: { name, lowi_test: false } });
       if (r.error) throw r.error;
       x.setUser(r.data.user);
+      /* 25 Dec 2026 (the data wall): a guest who signs up OWNS what lies on this phone. Without this, a mark left by an account
+         whose sign-in had ended by itself would make the next app start empty the phone for the new account. */
+      try { if (r.data.user && r.data.user.id) localStorage.setItem("lowi.data.owner", r.data.user.id); } catch(e){}
     } else {
       if (cur) await sb.auth.signOut({ scope: "local" });
       const r = await sb.auth.signUp({ email: em, password: pw, options: { data: { name } } });
@@ -12999,7 +13064,9 @@ async function doSignup(form){
 }
 
 async function doSignin(form){
-  const em = form.email.value.trim().toLowerCase(), pw = form.password.value;
+  /* 25 Dec 2026 (Creator pages): a prepared account signs in with a USERNAME. Text without @ that fits the username rule is sent as
+     <username>@prep.lowispike.com (creator-prep-core.js signInId); an e-mail is sent exactly as it was typed. */
+  const typed = form.email.value.trim().toLowerCase(), em = window.LowiPrepCore ? LowiPrepCore.signInId(typed) : typed, pw = form.password.value;
   if (!em || !pw) return showErr(form, "Add your email and password.");
   if (!R2.online()) return showErr(form, "No connection. Check your internet and try again.");
   busy(form, true, "Signing in…");
@@ -13316,8 +13383,11 @@ function confirmHTML(kind){
   return '<div class="r2-edit"><h2>Start fresh?</h2><p class="r2-p">Nothing on this phone is saved to an account yet. Starting fresh deletes it and opens the app like it\'s the first time.</p>' +
     '<button class="r2-btn pri big" data-r2p="create">Save it to an account first</button><button class="r2-btn ghost big danger" data-r2p="dofresh">Delete and start fresh</button></div>';
 }
+/* 25 Dec 2026 (the data wall): the account's keys outside the two prefixes go too (lowi_fast_v1: fasting and water, lowi_r3w_v1: the
+   reward book). They are part of the account's backup, and stayed on the phone for whoever signed in next. */
+const acctKey = k => { try { return !!(window.LowiSyncCore && LowiSyncCore.synced(k)); } catch(e){ return false; } };
 function wipeAndReload(){
-  Object.keys(localStorage).forEach(k => { if ((k.indexOf("lowispike.") === 0 || k.indexOf("lowi.") === 0) && !KEEP(k)) localStorage.removeItem(k); });
+  Object.keys(localStorage).forEach(k => { if ((k.indexOf("lowispike.") === 0 || k.indexOf("lowi.") === 0 || acctKey(k)) && !KEEP(k)) localStorage.removeItem(k); });
   try { sessionStorage.clear(); } catch(e){}
   location.reload();
 }
@@ -14567,6 +14637,7 @@ const ROWS = [
   ["New here?", "Neu hier?", "¿Eres nuevo?"],
   ["Forgot your password? Ask Emmanuel and he'll reset it for you.", "Passwort vergessen? Frag Emmanuel, er setzt es für dich zurück.", "¿Has olvidado tu contraseña? Pídele a Emmanuel que te la restablezca."],
   ["Forgot password?", "Passwort vergessen?", "¿Olvidaste tu contraseña?"],
+  ["A username has no email for a reset. Ask the person who made this page for you for a new password.", "Zu einem Benutzernamen gibt es keine E-Mail zum Zurücksetzen. Frag die Person, die diese Seite für dich gemacht hat, nach einem neuen Passwort.", "Un usuario no tiene correo para restablecer. Pide una contraseña nueva a quien hizo esta página para ti."],
   ["Type your email above, then tap Forgot password? again.", "Gib oben deine E-Mail ein und tipp dann nochmal auf Passwort vergessen?.", "Escribe tu correo arriba y vuelve a tocar ¿Olvidaste tu contraseña?."],
   ["Check your email. If this address has an account, a link to set a new password is on its way (look in spam too).", "Schau in dein Postfach. Wenn diese Adresse ein Konto hat, kommt gleich ein Link für ein neues Passwort (auch im Spam nachsehen).", "Revisa tu correo. Si esta dirección tiene cuenta, te llega un enlace para crear una contraseña nueva (mira también en spam)."],
   ["That reset link is old or used. Ask for a new one.", "Der Link ist abgelaufen oder schon benutzt. Fordere einen neuen an.", "El enlace caducó o ya se usó. Pide uno nuevo."],
@@ -24299,6 +24370,10 @@ window.addEventListener("load",function(){setTimeout(function(){again(0);},2500)
 <!-- Oct 18: owner tools (kick / delete members). Server-checked: supabase/proposals/owner_admin_20261018.sql -->
 <script src="owner-admin-core.js?v=20261225-135816"></script>
 <script src="owner-admin.js?v=20261225-135816"></script>
+<!-- 25 Dec 2026: Creator pages. The owner builds a finished page in an account of its own and hands the account over (creator-prep.js; owner only, the server decides) -->
+<link rel="stylesheet" href="creator-prep.css?v=20261225-135816">
+<script src="creator-prep-core.js?v=20261225-135816"></script>
+<script src="creator-prep.js?v=20261225-135816"></script>
 <!-- Nov 5 2026: Settings > Send feedback (voice note, screenshots, text, optionally without name) and the owner's Feedback inbox.
      Server-checked: supabase/proposals/feedback_20261105.sql + supabase/functions/feedback-transcribe -->
 <link rel="stylesheet" href="feedback.css?v=20261225-135816">

@@ -398,22 +398,26 @@ html.pb-all-open, html.pb-all-open body { overflow: hidden; }
    answer from the other corner, --pb-h the halo): the big tile first, then the networks, the medium tiles, the small ones.
    A tile with a picture keeps the picture as its hero; the light is its edge and halo. ---- */
 .pb-tray { background: #0c0c0c; background: radial-gradient(86% 30% at 50% 0, rgba(94,234,212,.10), rgba(94,234,212,0) 72%), #0c0c0c; border-color: rgba(255,255,255,.18);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.5), 0 0 46px -10px rgba(94,234,212,.30); }
-html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50% 0, rgba(168,255,242,.85), rgba(168,255,242,0)), radial-gradient(88% 125% at 50% -12%, #18443f 0, #151515 72%); }
-.pb-head { border-color: rgba(94,234,212,.30); box-shadow: inset 0 1px 0 rgba(94,234,212,.22), 0 0 26px -8px rgba(94,234,212,.45); }
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.5), 0 0 54px -10px rgba(94,234,212,.40); }
+html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50% 0, rgba(168,255,242,.85), rgba(168,255,242,0)), radial-gradient(92% 130% at 50% -14%, #1d5c54 0, #151515 74%); }
+.pb-head { border-color: rgba(94,234,212,.42); box-shadow: inset 0 1px 0 rgba(94,234,212,.26), inset 0 0 16px -9px rgba(94,234,212,.6), 0 0 30px -6px rgba(94,234,212,.55); }
 .pb-av { box-shadow: 0 0 0 2px #161616, 0 0 0 3.5px #8fd8e6, 0 0 26px 2px rgba(94,234,212,.34); }
-.pb-t[class*="pb-k-"], .pb-hq { --pb-w: 22%; --pb-w2: 9%; --pb-h: 16px;
+.pb-t[class*="pb-k-"], .pb-hq { --pb-w: 22%; --pb-w2: 9%; --pb-h: 18px; --pb-e: 46%;
     background: linear-gradient(180deg, rgba(255,255,255,.08), #131313 70%);
     background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 72%, #fff), transparent),
-        radial-gradient(125% 96% at 20% -14%, color-mix(in srgb, var(--pb-k) var(--pb-w), transparent), transparent 68%),
+        radial-gradient(var(--pb-ws, 125% 96%) at 20% -14%, color-mix(in srgb, var(--pb-k) var(--pb-w), transparent), transparent var(--pb-wf, 68%)),
         radial-gradient(92% 72% at 104% 114%, color-mix(in srgb, var(--pb-k2, var(--pb-k)) var(--pb-w2), transparent), transparent 70%),
         linear-gradient(180deg, color-mix(in srgb, var(--pb-k) 8%, #171717), #121212);
-    border-color: rgba(255,255,255,.16); border-color: color-mix(in srgb, var(--pb-k) 36%, rgba(255,255,255,.12));
+    border-color: rgba(255,255,255,.16); border-color: color-mix(in srgb, var(--pb-k) var(--pb-e), rgba(255,255,255,.12));
     box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 var(--pb-h) -5px rgba(255,255,255,.10);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 26%, rgba(255,255,255,.08)), 0 0 var(--pb-h) -5px color-mix(in srgb, var(--pb-k) 60%, transparent); }
-.pb-t.pb-high { --pb-w: 40%; --pb-w2: 20%; --pb-h: 30px; }
-.pb-t.pb-soc, .pb-t.pb-chan, .pb-t.pb-int { --pb-w: 34%; --pb-w2: 16%; --pb-h: 22px; }
-.pb-t.pb-small { --pb-w: 16%; --pb-w2: 6%; --pb-h: 10px; }
+    /* the lit rim inside the edge and the halo close to the tile. No wider halo: it would fall on the neighbours' words (measured:
+       a second, wider shadow took the words of the tiles under it from 8:1 to 5:1) */
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 34%, rgba(255,255,255,.08)), inset 0 0 9px -6px color-mix(in srgb, var(--pb-k) 46%, transparent),
+        0 0 var(--pb-h) -5px color-mix(in srgb, var(--pb-k) 70%, transparent); }
+/* the big tile's wash reaches further down (its words stand at the bottom, where it has faded out) */
+.pb-t.pb-high { --pb-w: 40%; --pb-w2: 20%; --pb-h: 34px; --pb-e: 64%; --pb-ws: 150% 135%; --pb-wf: 76%; }
+.pb-t.pb-soc, .pb-t.pb-chan, .pb-t.pb-int { --pb-w: 34%; --pb-w2: 16%; --pb-h: 26px; --pb-e: 58%; }
+.pb-t.pb-small { --pb-w: 16%; --pb-w2: 6%; --pb-h: 12px; --pb-e: 38%; }
 /* the lid of a tile that opens, the small symbol squares and the recipe pictures take part */
 .pb-stack::after { background: color-mix(in srgb, var(--pb-k) 26%, #262626); border-color: color-mix(in srgb, var(--pb-k) 42%, rgba(255,255,255,.14)); }
 .pb-th { box-shadow: 0 0 12px -4px rgba(255,255,255,.2); box-shadow: 0 0 12px -4px color-mix(in srgb, var(--pb-k) 62%, transparent); }

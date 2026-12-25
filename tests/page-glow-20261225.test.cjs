@@ -44,18 +44,21 @@ test('the colours are defined once: every symbol the page can draw as a tile has
 
 test('the light: a wash, a lighter edge, a streak on the top edge and a halo; gradients and shadows only', () => {
     const rule = LIGHT.match(/\.pb-t\[class\*="pb-k-"\], \.pb-hq \{[^}]*\}/)[0];
-    assert.match(rule, /--pb-w: 22%; --pb-w2: 9%; --pb-h: 16px;/);
+    assert.match(rule, /--pb-w: 22%; --pb-w2: 9%; --pb-h: 18px; --pb-e: 46%;/);
     assert.match(rule, /radial-gradient\(60% 1\.5px at 50% 0, color-mix\(in srgb, var\(--pb-k\) 72%, #fff\), transparent\)/, 'the streak of light on the top edge');
-    assert.match(rule, /radial-gradient\(125% 96% at 20% -14%, color-mix\(in srgb, var\(--pb-k\) var\(--pb-w\), transparent\), transparent 68%\)/, 'the wash falls off inside the tile');
+    assert.match(rule, /radial-gradient\(var\(--pb-ws, 125% 96%\) at 20% -14%, color-mix\(in srgb, var\(--pb-k\) var\(--pb-w\), transparent\), transparent var\(--pb-wf, 68%\)\)/, 'the wash falls off inside the tile');
     assert.match(rule, /color-mix\(in srgb, var\(--pb-k2, var\(--pb-k\)\) var\(--pb-w2\), transparent\)/, 'the second tone answers from the other corner');
-    assert.match(rule, /border-color: color-mix\(in srgb, var\(--pb-k\) 36%, rgba\(255,255,255,\.12\)\);/, 'a lighter thin edge in its colour');
-    assert.match(rule, /0 0 var\(--pb-h\) -5px color-mix\(in srgb, var\(--pb-k\) 60%, transparent\)/, 'a soft halo outside');
+    assert.match(rule, /border-color: color-mix\(in srgb, var\(--pb-k\) var\(--pb-e\), rgba\(255,255,255,\.12\)\);/, 'a lighter thin edge in its colour');
+    assert.match(rule, /inset 0 0 9px -6px color-mix\(in srgb, var\(--pb-k\) 46%, transparent\)/, 'a lit rim inside the edge');
+    assert.match(rule, /0 0 var\(--pb-h\) -5px color-mix\(in srgb, var\(--pb-k\) 70%, transparent\); \}/, 'a soft halo outside, close to the tile: it must not fall on the neighbours\' words');
     /* a browser without color-mix gets a plain light tile: each of the three properties is written twice, the plain one first */
-    for (const prop of ['background', 'border-color', 'box-shadow']) assert.equal((rule.match(new RegExp('(?:^|[;{]\\s*)' + prop + ':', 'g')) || []).length, 2, prop);
+    for (const prop of ['background', 'border-color', 'box-shadow']) assert.equal((rule.replace(/\/\*[\s\S]*?\*\//g, '').match(new RegExp('(?:^|[;{]\\s*)' + prop + ':', 'g')) || []).length, 2, prop);
     /* the reading order: the big tile first, then networks and picture tiles, the medium ones, the small ones */
-    const w = sel => { const m = LIGHT.match(new RegExp(sel.replace(/[.]/g, '\\.') + '[^{]*\\{ --pb-w: (\\d+)%; --pb-w2: (\\d+)%; --pb-h: (\\d+)px; \\}')); assert.ok(m, sel); return [+m[1], +m[2], +m[3]]; };
-    const high = w('.pb-t.pb-high'), soc = w('.pb-t.pb-soc'), small = w('.pb-t.pb-small'), mid = [22, 9, 16];
-    for (let i = 0; i < 3; i++) assert.ok(high[i] > soc[i] && soc[i] > mid[i] && mid[i] > small[i], 'strength ' + i);
+    const w = sel => { const m = LIGHT.match(new RegExp(sel.replace(/[.]/g, '\\.') + '[^{]*\\{ --pb-w: (\\d+)%; --pb-w2: (\\d+)%; --pb-h: (\\d+)px; --pb-e: (\\d+)%;')); assert.ok(m, sel); return [+m[1], +m[2], +m[3], +m[4]]; };
+    const high = w('.pb-t.pb-high'), soc = w('.pb-t.pb-soc'), small = w('.pb-t.pb-small'), mid = [22, 9, 18, 46];
+    for (let i = 0; i < 4; i++) assert.ok(high[i] > soc[i] && soc[i] > mid[i] && mid[i] > small[i], 'strength ' + i);
+    /* the big tile's wash reaches further down but has faded out where its words stand (the lower third) */
+    assert.match(LIGHT, /\.pb-t\.pb-high \{[^}]*--pb-ws: 150% 135%; --pb-wf: 76%; \}/);
     assert.ok(high[0] <= 40, 'never more than 40 % of the colour behind words');
     /* cheap and still: no blur filter, no animation, nothing fixed */
     assert.ok(!/filter:|backdrop-filter|animation|@keyframes|transition|position: fixed/.test(LIGHT));

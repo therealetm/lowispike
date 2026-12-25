@@ -63,3 +63,14 @@ test('links brought over from the box: one line says how many, in three language
     assert.deepEqual(['en', 'de', 'es'].map(l => C.t('broughtN', l, { n: 5 })), ['5 links added.', '5 Links hinzugefügt.', '5 enlaces añadidos.']);
     assert.deepEqual(['en', 'de', 'es'].map(l => C.t('brought1', l)), ['1 link added.', '1 Link hinzugefügt.', '1 enlace añadido.']);
 });
+
+test('an account whose link carries no name says "Channel" or "Profile", never the network\'s own host under its name', () => {
+    const k = { social: { youtube: 'https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv', instagram: 'https://www.instagram.com/lena.kocht', twitch: 'https://www.twitch.tv/', spotify: 'https://open.spotify.com/user/lenakocht' }, links: [{ t: 'Shop', u: 'https://lena-kocht.example/shop' }] };
+    const line = (l, net) => { const g = K.slots(k, { l }).soc.find(x => x.net === net); return /<small><span>([^<]*)<\/span><\/small>/.exec(K.socHTML(g, l, 'Lena'))[1]; };
+    assert.deepEqual(['en', 'de', 'es'].map(l => line(l, 'youtube')), ['Channel', 'Kanal', 'Canal']);
+    assert.equal(line('en', 'instagram'), '@lena.kocht', 'a name in the link is still shown');
+    /* a fourth network is a small tile: the same word there */
+    const S = K.slots(k, { l: 'de' }), small = S.mid.concat(S.small, S.more).filter(x => x.icon === 'spotify');
+    assert.equal(small.length, 1); assert.equal(small[0].s, 'Profil');
+    assert.doesNotMatch(code(read('page-kit-core.js')), /c\.s \|\| c\.h \|\| hostOf\(c\.u\)|c\.h \|\| c\.s \|\| hostOf\(c\.u\)/);
+});

@@ -4639,3 +4639,15 @@ What was wrong: the page is a bento box (one big box, a row of medium ones, the 
 ## 25 Dec 2026: fix what you would warn about
 
 Emmanuel, after the editor went live with three caveats in the report: "Always fix the things you might trip over. Always." The rule is in `AGENTS.md`. First round, the same evening: a message and the Undo bar sit ON the editor's foot, which grows by their height (`page-guide.js` `bars()`, `--pk-bars`), so no row is covered; the visitor's "Get started" pill is hidden in the editor; under "New Instagram channel" a name is that network's name and another network's link is refused in words; links brought over from the box are counted in one line. `tests/page-edit-fixes-20261225.test.cjs`.
+
+## 25 Dec 2026: channels change places
+
+The second round of "fix what you would warn about". In the editor's Move every link could change places, but a network's box (Instagram, TikTok, YouTube), a channel inside it and the website answered "keeps its place". Now:
+
+- **A network swaps with a network.** The order is written down in one new optional key, `kit.no` (a list of network names, never `website`, each once). The page shows the named networks first, in that order, then the others as before; with four or more networks the order decides which three get the tall boxes. Server: `supabase/tx/page_kit_order_20261225.sql` (the box file's rule line for line plus one marked block; unknown names are dropped, not refused) and its read-only check file.
+- **Two channels of one network swap**, the network's first account included: it becomes a plain link right after the other one. On a page that carries `kit.no` (its owner arranged it in Move) `promote()` takes only the FIRST link of a network for its symbol, so that order holds; a page without `kit.no` is read exactly as before, byte for byte.
+- **The website swaps with a link** and is an ordinary link afterwards (it can be the big box). It needs room for one more link.
+- What still keeps its place, and says so: Contact, Codes, "More links", a network that is the only one, a channel that is alone, and the first account or the website on a page that already has 24 links.
+- A channel is called by its account name in the spoken line ("lena.kocht and lenas.kitchen swapped places"). The channel's and the website's own sheet have "Move it", like a link's.
+
+No link key changed. `tests/page-order-20261225.test.cjs`; older pins rewritten with dated notes in `page-edit-20261225`, `page-box-20261225`, `page-pics-20261225`, `page-pics-app-20261225`.

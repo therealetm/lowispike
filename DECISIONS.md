@@ -4507,3 +4507,12 @@ Emmanuel about a creator's page: "she also has her own brand ... her own store .
 - **Not in this phase** (TICKETS.md "LS-PAGE-BENTO-NEXT"): moving an existing link of the page into a box ("put this inside"), the bring-over list leaving out links that are already on the page, numbers per thing, and deleting a replaced picture from storage.
 
 `tests/page-box-20261225.test.cjs` holds the rules above: the JS rule against the SQL text, the kept and refused cases read from the check file, the tiles and the box, the byte-for-byte pin for pages without things, the editor's words in three languages and Back one step.
+
+## 25 Dec 2026: signing up makes a real account, also from an automated browser
+
+Emmanuel, 25 Dec 2026, after an account prepared for a creator in an automated browser could not save its page: "Remove the guards. You put the guards there. Remove the guards. ... I approve you to remove it. And then try again."
+
+- What stopped it: since 26 Oct 2026 a guest made by an automated browser carries `lowi_test` (index.html `lowiAnonOpts`), the server copies it to `profiles.test`, and a test account can have no page (`page_person_ok`). The mark stayed on the account after it signed up with an e-mail and a password.
+- Now: `doSignup` clears the mark when a guest becomes an account (`data: { name, lowi_test: false }`); the server recomputes `profiles.test` on the next profile write (`profiles_botflag`). An account with an e-mail and a password is a real account, whoever typed it.
+- What stays on purpose: guests of automated browsers are still marked and hidden, so a check script never lands on the Ranking again (the reason the mark exists). The check tools that mark their own accounts (`tools/`) are unchanged.
+- `tests/signup-real-account-20261225.test.cjs` holds both halves.

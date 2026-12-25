@@ -230,6 +230,56 @@ button.pb-me { cursor: pointer; }
 .pb-chan { min-height: 132px; }
 .pb-boxt { min-height: 96px; }
 .pb-codes { display: flex; flex-direction: column; gap: 6px; }
+/* ---- 25 Dec 2026, a link can open like a box (DECISIONS.md): the tile of a link with things inside, and its opened box ----
+   The big tile: up to three rounded squares on the right, the pictures of its first three things (a thing without a picture
+   shows its symbol on its kind's tint). One square is 54 % of the tile's height (--pb-high): 40 px on a 320 px phone, 60 px
+   on an iPhone, 66 px at most, so three of them and the words always fit side by side. Their size is fixed here: nothing
+   moves when a picture arrives or fails. Under the name one line with a small chevron says what is in it; that line may
+   run on under the squares (they sit a little higher for it), so three names fit on a phone. */
+.pb-high.pb-hasq { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
+.pb-high.pb-hasq > .pb-big { display: none; }
+.pb-high.pb-hasq .pb-tx { padding-right: 0; }
+.pb-high.pb-hasq { --pb-q: clamp(40px, calc(var(--pb-high, 112px) * .52), 66px); --pb-qg: 6px; gap: 8px; }
+.pb-hps { position: relative; z-index: 2; flex: none; align-self: center; display: flex; gap: var(--pb-qg); margin-bottom: 17px; }
+.pb-hq { position: relative; flex: none; display: grid; place-items: center; width: var(--pb-q); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 16px; color: var(--pb-k, #5eead4);
+    background: #1c1c1e; background: color-mix(in srgb, var(--pb-k, #5eead4) 20%, #0d0d0d); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.pb-hq > svg { width: 46%; height: 46%; }
+.pb-hq.has-pic { background: #1c1c1e; }
+.pb-hq.has-pic > svg { display: none; }
+.pb-hq > .pb-pic { position: absolute; inset: 0; }
+.pb-tight .pb-hq, .pb-narrow .pb-hq { border-radius: 12px; }
+.pb-narrow .pb-high.pb-hasq { --pb-qg: 4px; }
+.pb-narrow .pb-high.pb-q3 .pb-tx b { font-size: 16px; }
+.pb-hasq .pb-inl { margin-right: calc(-1 * (var(--pb-q) + 10px)); }
+.pb-hasq.pb-q2 .pb-inl { margin-right: calc(-1 * (2 * var(--pb-q) + var(--pb-qg) + 10px)); }
+.pb-hasq.pb-q3 .pb-inl { margin-right: calc(-1 * (3 * var(--pb-q) + 2 * var(--pb-qg) + 10px)); }
+.pb-high.pb-in .pb-tx b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pb-tight .pb-high.pb-in .pb-tx b { display: block; white-space: nowrap; overflow-wrap: normal; }
+.pb-inl > i { flex: none; display: grid; width: 13px; height: 13px; margin-left: -2px; color: #fff; opacity: .9; }
+.pb-inl > i svg { width: 100%; height: 100%; stroke-width: 2.6; }
+/* a small tile that opens: the lid is a low tab in the gap above it, so the tile keeps its full height (44 px to tap) */
+.pb-small.pb-stack { margin-top: 0; }
+.pb-small.pb-stack::after { left: 10px; right: 10px; top: -5px; height: 4px; border-radius: 6px 6px 0 0; }
+/* the opened link: the link itself, then its things, as tall picture tiles. Twelve columns: 2 = two halves, 3 = one row,
+   4 = two and two, 5 = three and two, 6 = three and three, 7 = three and four. One row is 150 px tall, two rows 122 px each. */
+.pb-ing { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.pb-ing > * { grid-column: span 4; }
+.pb-in-n1 > * { grid-column: span 12; }
+.pb-in-n2 > *, .pb-in-n4 > *, .pb-in-n5 > :nth-child(n+4) { grid-column: span 6; }
+.pb-in-n7 > :nth-child(n+4) { grid-column: span 3; }
+.pb-int { min-height: 150px; padding: 8px 9px; }
+.pb-in-n4 > .pb-int, .pb-in-n5 > .pb-int, .pb-in-n6 > .pb-int, .pb-in-n7 > .pb-int { min-height: 122px; }
+.pb-int .pb-tx b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.pb-in-n7 > :nth-child(n+4) { padding: 8px 6px; }
+.pb-in-n7 > :nth-child(n+4) .pb-ad + span { display: none; }
+.pb-narrow .pb-int { padding: 7px 6px; }
+/* seven tiles on the narrowest phone: three, two and two (four across would cut the names) */
+.pb-narrow .pb-in-n7 > :nth-child(n+4) { grid-column: span 6; }
+.pb-narrow .pb-int .pb-ad + span { display: none; }
+/* the box's title carries the link's own picture as a small rounded square; without one (or when it fails) its symbol */
+.pb-bh > .pb-bhi.has-pic { position: relative; width: 30px; height: 30px; overflow: hidden; border-radius: 9px; background: #1c1c1e; border: 1px solid rgba(255,255,255,.14); }
+.pb-bhi.has-pic > svg { display: none; }
+.pb-bhi > .pb-pic { position: absolute; inset: 0; }
 .pb-codew { display: flex; align-items: stretch; gap: 6px; }
 .pb-code { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 6px 12px; border-radius: 14px; border: 1px dashed rgba(94,230,208,.55); background: rgba(94,230,208,.07);
     color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }

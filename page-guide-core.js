@@ -262,6 +262,35 @@
         lTagS: ['Shown on your big link', 'Steht auf deinem großen Link', 'Se muestra en tu enlace grande'],
         adSw: ['This is advertising', 'Das ist Werbung', 'Esto es publicidad'],
         adS: ['Shows “Ad”. Needed when you earn money with the link.', 'Zeigt „Anzeige“. Nötig, wenn du mit dem Link Geld verdienst.', 'Muestra «Anuncio». Necesario si ganas dinero con el enlace.'],
+        /* 25 Dec 2026, "a link can open like a box": what is inside a link. One row on "Change this link", one small screen with
+           the things, one sheet for a thing (Name, Link, the same Picture row, More: second line and Ad). */
+        inRow: ['What is inside? (optional)', 'Was ist drin? (freiwillig)', '¿Qué hay dentro? (opcional)'],
+        inQ: ['What is inside?', 'Was ist drin?', '¿Qué hay dentro?'],
+        inS: ['For example your shop and your best product. People tap the link and see them.', 'Zum Beispiel dein Shop und dein bestes Produkt. Wer auf den Link tippt, sieht sie.', 'Por ejemplo tu tienda y tu mejor producto. Quien toca el enlace los ve.'],
+        inNone: ['Nothing yet', 'Noch nichts', 'Nada aún'],
+        inN: ['{n} inside', '{n} drin', '{n} dentro'],
+        inAdd: ['Add something', 'Etwas hinzufügen', 'Añadir algo'],
+        inFull: ['A link holds 6 things. Remove one to add another.', 'In einen Link passen 6 Dinge. Entferne eins, um ein neues hinzuzufügen.', 'En un enlace caben 6 cosas. Quita una para añadir otra.'],
+        inPageFull: ['Your page holds 24 things inside links. Remove one to add another.', 'Auf deine Seite passen 24 Dinge in Links. Entferne eins, um ein neues hinzuzufügen.', 'En tu página caben 24 cosas dentro de enlaces. Quita una para añadir otra.'],
+        inSee: ['People see these when they tap {t}.', 'Das sieht man, wenn man auf {t} tippt.', 'Esto se ve al tocar {t}.'],
+        inFirst: ['People see these when they tap {t}. The first three show on its tile.', 'Das sieht man, wenn man auf {t} tippt. Die ersten drei stehen auf der Kachel.', 'Esto se ve al tocar {t}. Las tres primeras salen en su ficha.'],
+        thingAddQ: ['Add something', 'Etwas hinzufügen', 'Añadir algo'],
+        thingQ: ['Change this', 'Das hier ändern', 'Cambiar esto'],
+        inName: ['Name', 'Name', 'Nombre'],
+        inNameP: ['Shop', 'Shop', 'Tienda'],
+        inLinkP: ['https://your-shop.com', 'https://dein-shop.de', 'https://tu-tienda.com'],
+        inSubP: ['Best seller', 'Am beliebtesten', 'Lo más vendido'],
+        inAskRm: ['Remove {t}?', '{t} entfernen?', '¿Quitar {t}?'],
+        inKeep: ['Keep', 'Behalten', 'Conservar'],
+        inBring: ['Bring them over from Linktree', 'Von Linktree rüberholen', 'Traerlas de Linktree'],
+        inFoundQ: ['I found this. What goes inside?', 'Das habe ich gefunden. Was kommt rein?', 'He encontrado esto. ¿Qué va dentro?'],
+        inFoundS: ['Tick what belongs inside {t}. {n} more fit.', 'Hake an, was in {t} gehört. {n} passen noch rein.', 'Marca lo que va dentro de {t}. Caben {n} más.'],
+        inFoundS1: ['Tick what belongs inside {t}. 1 more fits.', 'Hake an, was in {t} gehört. 1 passt noch rein.', 'Marca lo que va dentro de {t}. Cabe 1 más.'],
+        inFoundAdd: ['Put these inside', 'Das kommt rein', 'Poner esto dentro'],
+        inFoundNone: ['Put none of them inside', 'Nichts davon', 'No poner nada'],
+        inFoundFull: ['That is all that fits. Take a tick away first.', 'Mehr passt nicht rein. Nimm erst einen Haken weg.', 'No cabe más. Quita antes una marca.'],
+        inFoundTick: ['Put {t} inside', '{t} kommt rein', 'Poner {t} dentro'],
+        inFoundNothing: ['Nothing new on that page to put inside.', 'Auf der Seite ist nichts Neues zum Reinlegen.', 'En esa página no hay nada nuevo que poner dentro.'],
         toTop: ['Move to the top', 'Ganz nach oben', 'Mover arriba del todo'],   /* = the first link, the one big tile of the page */
         toTopS: ['The first link is shown big on your page.', 'Der erste Link steht groß auf deiner Seite.', 'El primer enlace sale en grande en tu página.'],
         isTopS: ['This is your first link: it is shown big on your page.', 'Das ist dein erster Link: Er steht groß auf deiner Seite.', 'Este es tu primer enlace: sale en grande en tu página.'],
@@ -473,6 +502,77 @@
     const halfLegal = kit => { const g = kit && kit.legal; return !!g && g.mode === 'form' && !(g.name && g.street && g.zip && g.city); };
     const moveLink = (kit, i, j) => { const k = clone(kit), a = k.links || []; if (i < 0 || j < 0 || i >= a.length || j >= a.length) return k; const x = a.splice(i, 1)[0]; a.splice(j, 0, x); a.forEach(y => { delete y.f; }); return k; };
 
+    /* ---------------- 25 Dec 2026: what is inside a link (DECISIONS.md "a link can open like a box") ----------------
+       A link may hold 1 to 6 things (K.LIM.inside), 24 on the whole page (K.LIM.insideAll); a thing is {t, u, s?, p? | m?, ad?}
+       and never holds things itself. page-kit-core.js clean() and the server check the same; these only keep the editor from
+       building what would be refused. Every function returns a NEW kit. */
+    const insideOf = (kit, i) => { const x = ((kit && kit.links) || [])[i]; return x && Array.isArray(x.c) ? x.c : []; };
+    const insideN = kit => ((kit && kit.links) || []).reduce((n, x) => n + (x && Array.isArray(x.c) ? x.c.length : 0), 0);
+    /* how many more things link i takes */
+    const insideRoom = (kit, i) => Math.max(0, Math.min(K.LIM.inside - insideOf(kit, i).length, K.LIM.insideAll - insideN(kit)));
+    /* why "Add something" rests: '' | 'link' (6 in this link) | 'page' (24 on the page) */
+    const insideFull = (kit, i) => (insideOf(kit, i).length >= K.LIM.inside ? 'link' : insideN(kit) >= K.LIM.insideAll ? 'page' : '');
+    /* a name for a thing whose Name was left empty: the last word of its address when that is a word ("/shop" -> "Shop",
+       "/cast-iron-pan" -> "Cast iron pan"); '' for a number, a code or a file */
+    function thingName(u) {
+        let seg = ''; try { seg = decodeURIComponent(String(pathOf(u) || '').replace(/\/+$/, '').split('/').pop() || ''); } catch (e) { seg = ''; }
+        seg = seg.replace(/[-_+]+/g, ' ').trim();
+        if (seg.length < 3 || seg.length > 40 || /\d{3,}|[.=&%@]/.test(seg) || !/^[\p{L}\d ]+$/u.test(seg)) return '';
+        return seg.charAt(0).toUpperCase() + seg.slice(1);
+    }
+    /* what a thing's sheet makes of its fields v {t, u, s, ad, p, m}: { thing } or { at, why } (the field to show the reason at).
+       A name left empty takes one from the address (a service we know by its name, else thingName, else the site's); o.fresh: a new thing whose address or name says "I earn with this"
+       is marked Ad by itself, as "Add a link" does. */
+    function thingOf(v, o) {
+        v = v || {}; const raw = String(v.u == null ? '' : v.u).trim(), u = K.fixUrl(raw);
+        if (!u || !/\.[a-z]{2,24}($|[/?#:])/i.test(u.slice(8))) return { at: 'u', why: raw ? 'e_url' : 'e_need' };
+        const t = cut(v.t, K.LIM.title) || cut((K.known(u) ? '' : thingName(u)) || K.suggestTitle(u) || K.hostOf(u), K.LIM.title); if (!t) return { at: 't', why: 'e_need' };
+        const th = { t, u }, s = cut(v.s, K.LIM.sub); if (s && s !== t) th.s = s;
+        if (v.ad || (o && o.fresh && isAd(t, u))) th.ad = true;
+        if (v.p && K.PIC_RE.test(String(v.p))) th.p = v.p; else if (v.m && K.MEAL_RE.test(String(v.m))) th.m = v.m;
+        return { thing: th };
+    }
+    /* put a thing into link i: at place j, or as a new last one when j is not a place (refused, the same kit, when nothing fits) */
+    function setThing(kit, i, j, th) {
+        const k = clone(kit), x = (k.links || [])[i]; if (!x || !th) return k;
+        const c = Array.isArray(x.c) ? x.c : [];
+        if (j >= 0 && j < c.length) c[j] = th; else { if (!insideRoom(k, i)) return k; c.push(th); }
+        x.c = c; return k;
+    }
+    function dropThing(kit, i, j) { const k = clone(kit), x = (k.links || [])[i]; if (!x || !Array.isArray(x.c)) return k; x.c.splice(j, 1); if (!x.c.length) delete x.c; return k; }
+    function moveIn(kit, i, a, b) { const k = clone(kit), c = insideOf(k, i); if (a < 0 || b < 0 || a >= c.length || b >= c.length) return k; c.splice(b, 0, c.splice(a, 1)[0]); return k; }
+    /* the bring-over INTO a link: what the other page has, as a tick list of things. Links and accounts alike are plain things
+       here (a symbol has no place inside a link); the link itself, what is inside already and a second copy are left out, and so
+       are an e-mail address, an Impressum and a privacy page. The first `room` are ticked, the rest start without a tick.
+       -> { items: [{ id, as: 'thing', t, sub, ad, icon, pic, thing }], off: { id: true }, room } */
+    function foundIn(imp, kit, i) {
+        const out = [], off = {}, d = imp || {}, x = ((kit && kit.links) || [])[i]; if (!x) return { items: out, off, room: 0 };
+        const room = insideRoom(kit, i), have = [x.u].concat(insideOf(kit, i).map(y => y.u));
+        const push = (raw, id, pic) => {
+            const r = look(raw, {}, { from: 'import' }); if (r.as !== 'link' && r.as !== 'social') return;
+            if (have.some(h => same(h, r.u))) return; have.push(r.u);
+            const given = cut(raw.t, K.LIM.title), th = thingOf({ t: given || r.t, u: r.u, s: r.as === 'link' ? r.s : '', ad: r.as === 'link' && r.ad }, { fresh: true }).thing; if (!th) return;
+            const it = { id, as: 'thing', t: th.t, sub: K.hostOf(th.u), ad: !!th.ad, icon: r.icon, thing: th };
+            if (pic) it.pic = pic;
+            if (out.length >= room) off[id] = true;
+            out.push(it);
+        };
+        (Array.isArray(d.links) ? d.links : []).forEach((y, n) => { if (y && typeof y.u === 'string') push({ u: y.u, t: y.t, sub: y.sub }, 'l' + n, typeof y.pic === 'string' && y.pic.length <= PIC.url ? y.pic : ''); });
+        (Array.isArray(d.social) ? d.social : []).forEach((y, n) => { if (y && typeof y.u === 'string') push({ u: y.u }, 's' + n, ''); });
+        return { items: out, off, room };
+    }
+    /* file the ticked ones inside link i, in their order, as long as they fit. pics: picMap()'s { from: to } */
+    function absorbIn(kit, i, items, off, pics) {
+        let k = clone(kit); off = off || {}; pics = pics || {};
+        for (const it of items || []) {
+            if (!it || off[it.id] || !it.thing || !insideRoom(k, i)) continue;
+            const th = clone(it.thing), to = it.pic && Object.prototype.hasOwnProperty.call(pics, it.pic) ? pics[it.pic] : '';
+            if (typeof to === 'string' && K.PIC_RE.test(to)) th.p = to;
+            k = setThing(k, i, -1, th);
+        }
+        return k;
+    }
+
     /* ---------------- the order of the questions ---------------- */
     const VIEWS = { have: 1, paste: 1, found: 1, add: 2, code: 2, code2: 2, bio: 3, earn: 4, hasimp: 4, implink: 4, gname: 4, gstreet: 4, gcity: 4, gmail: 4, gvat: 4, gvatid: 4, done: 5 };
     const STEPS = 5, FIRST = 'have';
@@ -524,7 +624,7 @@
     }
 
     const BIO_EX = ['bioEx1', 'bioEx2', 'bioEx3'];
-    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, tidy, finish, halfLegal, moveLink, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
+    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, insideOf, insideN, insideRoom, insideFull, thingName, thingOf, setThing, dropThing, moveIn, foundIn, absorbIn, tidy, finish, halfLegal, moveLink, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageGuideCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

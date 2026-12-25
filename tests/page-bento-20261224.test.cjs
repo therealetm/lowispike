@@ -287,7 +287,8 @@ test('opening and closing a box: a tap opens it in place, X / outside / Escape /
     assert.ok(a > 0 && b > a);
     assert.match(open, /tray\.appendChild\(w\); st\.boxW = w; st\.box = key;/, 'the box is part of the tray: it opens in place');
     assert.match(open, /box\.style\.transformOrigin = /, 'it grows from the tile that was tapped'); assert.match(open, /box\.querySelector\('\.pb-x'\)\.focus\(\{ preventScroll: true \}\)/);
-    assert.match(open, /box\.scrollIntoView\(\{ block: 'nearest', behavior: reduced\(\) \? 'auto' : 'smooth' \}\)/); assert.match(open, /if \(st\.visitor\) \{ try \{ W\.history\.pushState\(\{ pbBox: 1 \}, ''\); \}/, 'on the public page the phone\'s Back closes the box first');
+    assert.match(open, /box\.scrollIntoView\(\{ block: 'nearest', behavior: reduced\(\) \? 'auto' : 'smooth' \}\)/); /* changed 25 Dec 2026 ("a link can open like a box"): a link's box opened from inside "More links" is a second step (2), so the phone's Back goes back to "More links" first */
+    assert.match(open, /if \(st\.visitor\) \{ try \{ W\.history\.pushState\(\{ pbBox: under \? 2 : 1 \}, ''\); \}/, 'on the public page the phone\'s Back closes the box first');
     assert.match(close, /removeAttribute\('data-back-layer'\)/); assert.match(close, /\[data-pb="open"\]\[data-k="/, 'focus returns to the tile');
     /* Escape (the app's Back arrives as Escape too), and Tab stays inside the open box */
     assert.match(pp, /if \(st && e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); closeBox\(st\); return; \}/); assert.match(pp, /if \(st && e\.key === 'Tab'\) \{/);

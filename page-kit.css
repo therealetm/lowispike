@@ -143,6 +143,18 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-ib[disabled] { opacity: .28; cursor: default; }
 .pk-ib:active:not([disabled]) { background: rgba(190,214,255,.16); }
 .pk-rm { margin-left: auto; color: #ff9d9d; }
+/* 25 Dec 2026, "a link can open like a box": "What is inside?" (page-guide.js inside / thing). The bin asks once, in its own row. */
+.pk-inrows { margin-top: 18px; }
+/* these two rows say a whole question: on a narrow phone it takes a second line instead of being cut */
+.pk-inrows .pk-hrow .pk-lt b, .pk-hrow[data-g="inbring"] .pk-lt b { -webkit-line-clamp: 2; }
+.pk-bin { margin-left: auto; color: #ff9d9d; }
+.pk-cfrow { padding: 12px 6px 4px 14px; border-color: rgba(255,157,157,.5); }
+.pk-cfq { margin: 0 0 6px; font-size: 16px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+.pk-cfrow .pk-lacts { border-top: 0; padding-left: 0; }
+.pk-cfrow .pk-rm { margin-left: -10px; }
+.pk-cfrow .pk-keep { margin-left: 8px; }
+.pk-addbig[disabled] { opacity: .45; cursor: default; }
+.pk-infull { margin-top: 8px; }
 .pk-h3 { margin: 24px 2px 0; font-size: 15px; font-weight: 700; color: var(--ld-ink-2, rgba(235,235,245,.74)); }
 .pk-morebtn { margin: 12px 0 0 -10px; color: var(--ld-accent, #5eead4); }
 .pk-quietrow { display: flex; align-items: center; gap: 8px; margin-top: 14px; }

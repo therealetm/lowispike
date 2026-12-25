@@ -57,10 +57,18 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov .r2-sh > .r2-shb { max-width:
 .pb-tx small { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: 12px; line-height: 1.3; color: #d5dbe0; }
 .pb-tx small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-ad { flex: none; font-style: normal; font-size: 12px; font-weight: 700; line-height: 1.25; padding: 0 4px; border-radius: 5px; border: 1px solid rgba(255,255,255,.55); color: #fff; white-space: nowrap; }
-/* each kind of link has its own calm colour for a tile without a picture */
-.pb-k-instagram { --pb-k: #f0609a; } .pb-k-tiktok { --pb-k: #4fe3e0; } .pb-k-youtube { --pb-k: #ff6a5e; } .pb-k-pinterest { --pb-k: #f0566b; } .pb-k-facebook { --pb-k: #6ea4ff; }
-.pb-k-x, .pb-k-threads { --pb-k: #e7e9ea; } .pb-k-twitch { --pb-k: #b78cff; } .pb-k-spotify { --pb-k: #3fe07c; } .pb-k-podcast { --pb-k: #c59bff; } .pb-k-shop { --pb-k: #ffb866; }
-.pb-k-news { --pb-k: #8bcbff; } .pb-k-tag { --pb-k: #ffd76a; } .pb-k-pay { --pb-k: #9be38a; } .pb-k-chat, .pb-k-send { --pb-k: #8bcbff; }
+/* THE COLOURS, ONCE (25 Dec 2026, "the box is lit"). What a tile IS gives it its light: --pb-k is the colour of its kind or
+   its network (the symbol, the wash inside the tile, its edge, its halo), --pb-k2 a second tone of the same family that
+   answers from the opposite corner. A link without a kind, the brand tile and the header keep the app's teal (.pb above).
+   Every colour here is light enough to be a symbol on the dark tile and is only ever MIXED into the dark surface behind
+   words (at most 40 %), so white text keeps its contrast (measured in the walk; DECISIONS.md has the numbers). */
+.pb-k-link, .pb-k-plate, .pb-k-plus { --pb-k: #5eead4; --pb-k2: #54b8ff; }
+.pb-k-website { --pb-k: #7cc4ff; --pb-k2: #5eead4; } .pb-k-mail { --pb-k: #ffb59e; --pb-k2: #ff8fb1; }
+.pb-k-instagram { --pb-k: #ff6aa9; --pb-k2: #ffb04d; } .pb-k-tiktok { --pb-k: #3fe8e4; --pb-k2: #ff5c7a; } .pb-k-youtube { --pb-k: #ff6257; --pb-k2: #ff9a62; }
+.pb-k-pinterest { --pb-k: #ff5a76; --pb-k2: #ff9c8f; } .pb-k-facebook { --pb-k: #6ea4ff; --pb-k2: #8fd0ff; } .pb-k-x, .pb-k-threads { --pb-k: #e7e9ea; --pb-k2: #9aa3ad; }
+.pb-k-twitch { --pb-k: #b78cff; --pb-k2: #7f8cff; } .pb-k-spotify { --pb-k: #3fe07c; --pb-k2: #b5f56a; } .pb-k-podcast { --pb-k: #c59bff; --pb-k2: #ff8fd0; }
+.pb-k-shop { --pb-k: #ffb866; --pb-k2: #ff8f6a; } .pb-k-news { --pb-k: #8bcbff; --pb-k2: #a5a0ff; } .pb-k-tag { --pb-k: #ffd76a; --pb-k2: #ffb866; }
+.pb-k-pay { --pb-k: #9be38a; --pb-k2: #5eead4; } .pb-k-chat, .pb-k-send { --pb-k: #8bcbff; --pb-k2: #5eead4; }
 .pb-th { flex: 0 1 40px; display: grid; place-items: center; width: auto; height: auto; min-height: 26px; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 11px; color: var(--pb-k);
     background: rgba(255,255,255,.06); background: color-mix(in srgb, var(--pb-k) 16%, #0d0d0d); border: 1px solid rgba(255,255,255,.10); }
 .pb-th svg { width: 55%; height: 55%; }
@@ -140,7 +148,6 @@ button.pb-me { cursor: pointer; }
 
 /* ---- the highlight: the one big link ---- */
 .pb-high { align-items: stretch; gap: 10px; padding: 10px 12px; }
-.pb-high:not(.has-pic), .pb-soc:not(.has-pic) { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
 .pb-high .pb-tx b { font-size: 18px; }
 /* the words: the small label on top (a pill in the page's own teal), the name and one line at the bottom */
 .pb-high .pb-tx { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-right: 76px; }
@@ -152,8 +159,6 @@ button.pb-me { cursor: pointer; }
 .pb-hp { position: relative; z-index: 2; flex: none; align-self: center; display: none; width: clamp(52px, calc(var(--pb-high, 112px) * .68), 104px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 16px;
     background: #1c1c1e; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 .pb-high.has-pic > .pb-hp { display: block; }
-/* with its picture the big tile is the page's one coloured card: the link kind's own colour, deeper than a tile without a picture */
-.pb-high.has-pic { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
 .pb-tight .pb-high { padding: 7px 10px; }
 .pb-high .pb-big { right: 14px; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); }
 .pb-high .pb-play { top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 10px; }
@@ -273,7 +278,6 @@ button.pb-me { cursor: pointer; }
    on an iPhone, 66 px at most, so three of them and the words always fit side by side. Their size is fixed here: nothing
    moves when a picture arrives or fails. Under the name one line with a small chevron says what is in it; that line may
    run on under the squares (they sit a little higher for it), so three names fit on a phone. */
-.pb-high.pb-hasq { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
 .pb-high.pb-hasq > .pb-big { display: none; }
 .pb-high.pb-hasq .pb-tx { padding-right: 0; }
 .pb-high.pb-hasq { --pb-q: clamp(40px, calc(var(--pb-high, 112px) * .52), 66px); --pb-qg: 6px; gap: 8px; }
@@ -393,6 +397,58 @@ html.pb-all-open, html.pb-all-open body { overflow: hidden; }
     .pb-atx { left: 12px; right: 12px; bottom: 10px; font-size: 14.5px; }
     .pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 16px; right: 16px; bottom: 14px; font-size: 20px; }
 }
+/* ---- 25 Dec 2026: the box is lit (Emmanuel: "Let's make the bento box a bit more impressive. ... See how that looks in
+   glows."). Every tile has its own light in its own colour (the colours are defined once, above): a wash that falls off
+   inside the tile, a lighter thin edge, a short streak of light on the top edge, and a soft halo outside. Gradients and
+   box-shadow only: no blur filter, no animation. The reading order decides the strength (--pb-w the wash, --pb-w2 its
+   answer from the other corner, --pb-h the halo): the big tile first, then the networks, the medium tiles, the small ones.
+   A tile with a picture keeps the picture as its hero; the light is its edge and halo. ---- */
+.pb-tray { background: #0c0c0c; background: radial-gradient(86% 30% at 50% 0, rgba(94,234,212,.10), rgba(94,234,212,0) 72%), #0c0c0c; border-color: rgba(255,255,255,.18);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.5), 0 0 46px -10px rgba(94,234,212,.30); }
+html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50% 0, rgba(168,255,242,.85), rgba(168,255,242,0)), radial-gradient(88% 125% at 50% -12%, #18443f 0, #151515 72%); }
+.pb-head { border-color: rgba(94,234,212,.30); box-shadow: inset 0 1px 0 rgba(94,234,212,.22), 0 0 26px -8px rgba(94,234,212,.45); }
+.pb-av { box-shadow: 0 0 0 2px #161616, 0 0 0 3.5px #8fd8e6, 0 0 26px 2px rgba(94,234,212,.34); }
+.pb-t[class*="pb-k-"], .pb-hq { --pb-w: 22%; --pb-w2: 9%; --pb-h: 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.08), #131313 70%);
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--pb-k) 72%, #fff), transparent),
+        radial-gradient(125% 96% at 20% -14%, color-mix(in srgb, var(--pb-k) var(--pb-w), transparent), transparent 68%),
+        radial-gradient(92% 72% at 104% 114%, color-mix(in srgb, var(--pb-k2, var(--pb-k)) var(--pb-w2), transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--pb-k) 8%, #171717), #121212);
+    border-color: rgba(255,255,255,.16); border-color: color-mix(in srgb, var(--pb-k) 36%, rgba(255,255,255,.12));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 0 var(--pb-h) -5px rgba(255,255,255,.10);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k) 26%, rgba(255,255,255,.08)), 0 0 var(--pb-h) -5px color-mix(in srgb, var(--pb-k) 60%, transparent); }
+.pb-t.pb-high { --pb-w: 40%; --pb-w2: 20%; --pb-h: 30px; }
+.pb-t.pb-soc, .pb-t.pb-chan, .pb-t.pb-int { --pb-w: 34%; --pb-w2: 16%; --pb-h: 22px; }
+.pb-t.pb-small { --pb-w: 16%; --pb-w2: 6%; --pb-h: 10px; }
+/* the lid of a tile that opens, the small symbol squares and the recipe pictures take part */
+.pb-stack::after { background: color-mix(in srgb, var(--pb-k) 26%, #262626); border-color: color-mix(in srgb, var(--pb-k) 42%, rgba(255,255,255,.14)); }
+.pb-th { box-shadow: 0 0 12px -4px rgba(255,255,255,.2); box-shadow: 0 0 12px -4px color-mix(in srgb, var(--pb-k) 62%, transparent); }
+.pb-th.has-pic { border-color: rgba(255,255,255,.2); border-color: color-mix(in srgb, var(--pb-k) 38%, rgba(255,255,255,.14)); }
+.pb-m, .pb-a { border-color: rgba(255,255,255,.17); box-shadow: 0 0 16px -8px rgba(94,234,212,.5); }
+/* words on a picture stay readable whatever the picture is: the dark band under them has a fixed height (the words' own),
+   not a share of the tile's, so even a white picture leaves white words at 4.5:1 or more */
+.pb-m0::before, .pb-a::before, .pb-soc.has-pic::before { background: linear-gradient(0deg, rgba(0,0,0,.9) 0, rgba(0,0,0,.74) 66px, rgba(0,0,0,0) 150px), linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,0) 40%); }
+.pb-code { box-shadow: inset 0 1px 0 rgba(94,234,212,.16), 0 0 14px -7px rgba(94,234,212,.55); }
+/* an open tile and its panel share one colour: the tile's own */
+.pb-tray .pb-t.pb-open, .pb-box .pb-t.pb-open { border-color: rgba(94,230,208,.7); border-color: color-mix(in srgb, var(--pb-k) 78%, transparent);
+    box-shadow: inset 0 0 0 1px rgba(94,230,208,.3), 0 0 var(--pb-h) -3px rgba(94,230,208,.5);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pb-k) 34%, transparent), 0 0 var(--pb-h) -3px color-mix(in srgb, var(--pb-k) 78%, transparent); }
+.pb-head.pb-open { box-shadow: inset 0 0 0 1px rgba(94,230,208,.28), 0 0 26px -6px rgba(94,234,212,.6); }
+.pb-box { border-color: color-mix(in srgb, var(--pb-k, #5eead4) 62%, transparent);
+    background: radial-gradient(110% 150px at 50% -40px, color-mix(in srgb, var(--pb-k, #5eead4) 17%, transparent), transparent 72%), #101010;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--pb-k, #5eead4) 20%, transparent); }
+.pb-box::before { background: color-mix(in srgb, var(--pb-k, #5eead4) 12%, #101010); border-color: color-mix(in srgb, var(--pb-k, #5eead4) 62%, transparent); }
+/* more contrast asked for: plain bright edges, no washes behind the words. Forced colours: the system draws the edges; the open tile gets an outline */
+@media (prefers-contrast: more) {
+    .pb-tray, .pb-c, .pb-t, .pb-t[class*="pb-k-"], .pb-box, .pb-hq, .pb-th { border-color: rgba(255,255,255,.78); }
+    .pb-t[class*="pb-k-"], .pb-hq, .pb-box { background: #101010; }
+    .pb-tx small, .pb-l, .pb-bio { color: #fff; }
+}
+@media (forced-colors: active) {
+    .pb-tray, .pb-c, .pb-t, .pb-box, .pb-hq, .pb-th, .pb-code { border: 1px solid CanvasText; }
+    .pb-open, .pb-head.pb-open { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
 /* ---- 25 Dec 2026: a big screen (Emmanuel: "on the iPad it looks bad. On the computer also it looks bad. So make it that it
    looks good on the screen."). page-kit-core.js bento() decides the layout from the screen it gets and marks the box:
    .pb-lg  = one larger column (a tablet upright, a tall window): the tray up to 640 px, type and tiles one step larger,

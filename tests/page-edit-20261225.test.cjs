@@ -115,6 +115,13 @@ test('Move: two links swap places, two things of one box swap places, and what k
     t = tags(draw(kit, { mode: 'move', from: 'l1', fromT: 'Agency' }).html);
     assert.ok(/ pe-pick/.test(t.find(x => x.ref === 'l1').cls) && t.find(x => x.ref === 'l1').rest.includes('aria-pressed="true"')); assert.ok(t.find(x => x.ref === 'l2').rest.includes('aria-label="Swap Agency with Walking Club"'));
     assert.ok(!draw(kit, { mode: 'move' }).html.includes('class="pe-pen"'), 'no pencil while moving');
+    /* a channel's own link belongs to its network (seen in the walk: a TikTok link typed into the Instagram channel was saved as "Instagram") */
+    assert.equal(C.chanFits('instagram', K.socialUrl('instagram', 'tiktok.com/@lena.kocht')), false); assert.equal(C.chanFits('tiktok', 'https://www.instagram.com/lena.kocht'), false);
+    for (const [n, v] of [['instagram', '@lena.kocht'], ['instagram', 'lena.kocht'], ['instagram', 'https://www.instagram.com/reel/abc'], ['youtube', 'youtu.be/abc'], ['tiktok', 'vm.tiktok.com/ZM1/'], ['website', 'instagram.com/lena.kocht'], ['instagram', 'https://lena-kocht.example/ig']]) assert.equal(C.chanFits(n, n === 'website' ? K.fixUrl(v) : K.socialUrl(n, v)), true, n + ' ' + v);
+    assert.match(guide, /if \(!u \|\| !C\.chanFits\(net, u\)\) \{ g\.errV = \{ s: name \}; return failAt\('u', net === 'website' \? 'e_url' : 'chanBad'\); \}/);
+    assert.deepEqual(C.TX.chanBad, ['That link is not from {s}.', 'Das ist kein {s}-Link.', 'Eso no es un enlace de {s}.']);
+    /* a small box is one line of words from edge to edge: no pencil lies on its name (seen at 320x568: the pencil covered the end of "ClassFit") */
+    assert.ok(pcss.includes('.pe-box .pb-small.pe-t > .pe-pen { display: none; }'));
     /* things of the opened box: lit together, a link outside is not their partner */
     const p = tags(C.editBoxHTML(draw(kit).B, 'l0', { l: 'en', kit, state: { mode: 'move', from: 'l0.0', fromT: 'Shop' } }));
     assert.ok(/ pe-pick/.test(p.find(x => x.ref === 'l0.0').cls)); assert.ok(/ pe-can/.test(p.find(x => x.ref === 'l0.2').cls)); assert.ok(/ pe-fix/.test(p.find(x => x.act === 'addin').cls) && p.find(x => x.act === 'addin').rest.includes('aria-disabled="true"'));

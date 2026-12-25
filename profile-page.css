@@ -752,7 +752,9 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
 /* a box that a tap changes carries a small pencil in its corner; one that opens keeps the page's own arrow */
 .pe-box .pe-t { position: relative; }
 .pe-box .pe-t > .pe-pen { position: absolute; z-index: 3; top: 6px; right: 6px; width: 20px; height: 20px; margin: 0; padding: 4px; box-sizing: border-box; border-radius: 7px; background: rgba(6,14,16,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
-.pe-box .pb-small.pe-t > .pe-pen { top: 3px; right: 3px; width: 16px; height: 16px; padding: 3px; border-radius: 6px; }
+/* a small box is one line of words from edge to edge: a pencil there would lie on its name, so it carries none
+   (a tap changes it like every other box; the line under "Your page" says so) */
+.pe-box .pb-small.pe-t > .pe-pen { display: none; }
 /* the free places: dashed, in the place the next thing lands, saying what belongs there */
 .pe-box .pe-add, .pe-box .pe-free { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 14px; border: 1.5px dashed rgba(94,234,212,.55); background: rgba(94,234,212,.06); color: #5eead4; font-size: 14px; font-weight: 700; }
 .pe-box .pe-add svg, .pe-box .pe-free svg { flex: none; width: 20px; height: 20px; }

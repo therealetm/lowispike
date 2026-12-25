@@ -332,7 +332,7 @@
         wIn: ['Inside {t}.', 'In {t}.', 'Dentro de {t}.'],
         chanQ: ['Change this channel', 'Diesen Kanal ändern', 'Cambiar este canal'],
         chanL: ['Your {s} name or link', 'Dein {s}-Name oder Link', 'Tu nombre o enlace de {s}'],
-        chanBad: ['That is not a {s} link.', 'Das ist kein {s}-Link.', 'Eso no es un enlace de {s}.'],
+        chanBad: ['That link is not from {s}.', 'Das ist kein {s}-Link.', 'Eso no es un enlace de {s}.'],
         recNote: ['Your recipes come from the food photos you post in Chat.', 'Deine Rezepte kommen von den Essensfotos, die du im Chat teilst.', 'Tus recetas salen de las fotos de comida que publicas en el chat.'],
         meA: ['Change your photo and name', 'Foto und Namen ändern', 'Cambiar tu foto y tu nombre'],
         bioA: ['Change your sentence: {t}', 'Deinen Satz ändern: {t}', 'Cambiar tu frase: {t}'],
@@ -707,6 +707,9 @@
     }
     /* the one line that says where a thing is on the page (a link's sheet, the "Add a link" preview) */
     function whereKey(place) { return place === 'high' ? 'wBig' : place === 'mid' ? 'wMid' : place === 'small' ? 'wSmall' : place === 'more' ? 'wMore' : /^soc:/.test(place) ? 'wSoc' : /^in:/.test(place) ? 'wIn' : ''; }
+    /* a channel's own link belongs to its network: a TikTok link is never saved as "Instagram" (a name, or a host
+       nobody knows, stays what the person says it is) */
+    function chanFits(net, u) { const kn = K.known(u); return net === 'website' || !kn || K.SOCIAL.indexOf(kn.i) < 0 || kn.i === net; }
     function whereLine(S, ref, l) {
         const p = placeOf(S, ref), k = whereKey(p); if (!k) return '';
         if (k === 'wSoc') return t(k, l, { s: K.socialName(p.slice(4), l) });
@@ -892,7 +895,7 @@
 
     const BIO_EX = ['bioEx1', 'bioEx2', 'bioEx3'];
     const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, insideOf, insideN, insideRoom, insideFull, thingName, thingOf, setThing, dropThing, moveIn, foundIn, absorbIn, tidy, finish, halfLegal, moveLink,
-        settle, linkAt, thingAt, placeOf, tilesOf, tileOf, refOf, editSlots, movable, canSwap, swap, canInto, intoTargets, putInside, takeOut, whereKey, whereLine, editBento, editHTML, editBoxHTML, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
+        settle, linkAt, thingAt, placeOf, tilesOf, tileOf, refOf, editSlots, movable, canSwap, swap, canInto, intoTargets, putInside, takeOut, whereKey, whereLine, chanFits, editBento, editHTML, editBoxHTML, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageGuideCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

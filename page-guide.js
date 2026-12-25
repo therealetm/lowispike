@@ -789,7 +789,7 @@
     function chanGo() {
         const net = g.net, raw = String(g.val.u || '').trim(), name = K.socialName(net, lang()); g.err = {};
         if (!raw) return failAt('u', 'e_need');
-        const u = net === 'website' ? K.fixUrl(raw) : K.socialUrl(net, raw); if (!u) { g.errV = { s: name }; return failAt('u', net === 'website' ? 'e_url' : 'chanBad'); }
+        const u = net === 'website' ? K.fixUrl(raw) : K.socialUrl(net, raw); if (!u || !C.chanFits(net, u)) { g.errV = { s: name }; return failAt('u', net === 'website' ? 'e_url' : 'chanBad'); }
         g.kit.social = Object.assign({}, g.kit.social, { [net]: u }); endFlow(true);
     }
     /* what was typed on a thing's sheet goes into the thing. -> its place, or -1 when something is missing (and says where) */

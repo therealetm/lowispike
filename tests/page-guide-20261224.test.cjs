@@ -151,7 +151,10 @@ test('the draft stays on this phone: back where she was, never another person\'s
     for (const bad of ['', 'null', '{', '[]', '{"v":2}', JSON.stringify({ v: 1, uid: U, at: now, kit: [] }), JSON.stringify({ v: 1, uid: U, at: 'x', kit: {} })]) assert.equal(C.read(bad, U, now), null, bad);
     /* what was found on the other page is not stored: she lands on the question before it; unknown screens are dropped */
     assert.deepEqual(C.read(C.pack({ uid: U, at: now, kit: {}, stack: ['have', 'paste', 'found'] }), U, now).stack, ['have', 'paste']);
-    assert.deepEqual(C.read(C.pack({ uid: U, at: now, kit: {}, stack: ['have', 'evil', 'add', 'home'] }), U, now).stack, ['have', 'add', 'home']);
+    /* 25 Dec 2026, rewritten (Emmanuel: "It's confusing to set up what will be in what box."): "Change something" ('home') is gone,
+       the guide's last screen is the box itself. A draft left on 'home' opens on the screen before it, which was that last screen. */
+    assert.deepEqual(C.read(C.pack({ uid: U, at: now, kit: {}, stack: ['have', 'evil', 'add', 'home'] }), U, now).stack, ['have', 'add']);
+    assert.deepEqual(C.read(JSON.stringify({ v: 1, uid: U, at: now, kit: {}, stack: ['add', 'bio', 'done', 'home'] }), U, now).stack, ['add', 'bio', 'done']);
     assert.deepEqual(C.read(C.pack({ uid: U, at: now, kit: {}, stack: [] }), U, now).stack, ['have']);
     assert.ok(!/found/.test(text) && !/imp"/.test(text));
     /* the screens: saved on every step, cleared after the one Save, and nobody is asked to discard */
@@ -180,7 +183,9 @@ test('three languages for every word of the guide; plain words only; the questio
     assert.deepEqual([q('addQ'), q('addQ2'), q('addL')], ['Add a link', 'Anything else to add?', 'Paste a link']);
     assert.equal(q('codeQ'), 'Do you have a discount code for your followers?'); assert.equal(q('bioQ'), 'One sentence about you');
     assert.equal(q('earnQ'), 'Do you earn money with your page?'); assert.equal(q('hasQ'), 'Do you already have an Impressum?'); assert.equal(q('gVatQ'), 'Do you charge VAT?');
-    assert.deepEqual([q('doneQ'), q('doneSave'), q('doneChange'), q('privSw')], ['This is your page', 'Save and show my page', 'Change something', 'Let everyone see my page']);
+    /* 25 Dec 2026, rewritten: the button "Change something" went ("It's confusing to set up what will be in what box."); the last
+       screen is the box, and its one line says what a tap does */
+    assert.deepEqual([q('doneQ'), q('doneSave'), q('boxS1'), q('privSw')], ['This is your page', 'Save and show my page', 'Tap a box to change it.', 'Let everyone see my page']); assert.equal(C.TX.doneChange, undefined);
     assert.equal(C.t('step', 'de', { n: 2, m: 5 }), 'Schritt 2 von 5'); assert.equal(C.t('step', 'es', { n: 2, m: 5 }), 'Paso 2 de 5'); assert.equal(C.t('hLinks', 'en', { n: 7 }), 'Your links (7)');
     /* "not legal advice" in one calm line, in all three; the c/o hint; three example sentences per language, each short enough */
     assert.match(C.TX.hasS[0], /This is not legal advice\.$/); assert.match(C.TX.hasS[1], /keine Rechtsberatung/); assert.match(C.TX.hasS[2], /no es asesoría legal/i);
@@ -369,7 +374,9 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     /* ONE filled button on a screen: the guide draws it in one place (and once more for "Try again" when loading failed) */
     /* changed 24 Dec 2026, evening (one profile editor, a link is never shown twice; Emmanuel on his profile: "We need to unify everything"): a third place, the
        list's only filled button, "Add your links", which a member sees while the page is still empty */
-    assert.equal((g.match(/ld-btn--primary/g) || []).length, 3);
+    /* 25 Dec 2026 ("the editor is the box"): a fourth place, "Done" while two boxes change places; it stands in the foot INSTEAD of
+       the screen's own filled button (d.foot), so a screen still has one */
+    assert.equal((g.match(/ld-btn--primary/g) || []).length, 4); assert.ok(g.includes("(d.foot || '') + (!d.foot && d.go ? '<button type=\"button\" class=\"ld-btn ld-btn--primary ld-btn--block pk-next\" data-g=\"next\"'"));
     assert.ok(g.includes('<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="row" data-a="guide">\' + esc(tc(\'addLinks\')) + \'</button>'));
     assert.ok(g.includes('guard: () => (g === me ? back() : true)'), 'the app\'s round Back goes one screen back');
     assert.ok(g.includes('data-g="back"') && g.includes("tr('back')") && /tr\('step', \{ n: step( - off)?, m: C\.STEPS( - off)? \}\)/.test(g));
@@ -381,14 +388,18 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     assert.ok(g.includes("} catch (e) { return { ok: false, why: 'off' }; }") && g.includes("g.ans.note = r.why === 'limit' ? 'impLimit' : 'impOff'; advance('skip');"));
     assert.ok(!/linktr\.ee|beacons\.ai/.test(g.replace(/\/\*[\s\S]*?\*\//g, '')), 'the app itself never asks the other service');
     assert.ok(!/favicon|googleusercontent|gstatic|clearbit/.test(g + read('page-guide-core.js') + read('page-import-core.js')));
-    /* the preview on the last screen is the visitors\' own drawing, and it cannot be tapped */
-    /* changed 24 Dec 2026, night (the page is one bento box): the preview is that box, drawn by the page's own module */
-    assert.ok(g.includes('page = W.LowiProfilePage.previewHTML(k, Math.min(W.innerWidth || 390, 520) - 32);') && g.includes('<div class="pk-previn" inert>'));
+    /* the last screen shows the visitors\' own drawing.
+       changed 24 Dec 2026, night (the page is one bento box): the preview is that box, drawn by the page's own module.
+       25 Dec 2026, rewritten (Emmanuel: "It's confusing to set up what will be in what box."): it is no longer a picture that cannot
+       be tapped. The last screen IS the box, drawn by the same K.bento and K.bentoHTML (page-guide-core.js editBento, editHTML),
+       and every box in it is a button that changes that box. */
+    assert.ok(!g.includes('previewHTML') && !g.includes('pk-previn')); assert.ok(g.includes("done: () => boxView(),") && g.includes("links: () => boxView(),"));
+    assert.match(read('page-guide-core.js'), /function editBento\(kit, recipes, box, o\) \{[\s\S]*?K\.bento\(finish\(kit\), recipes,/); assert.match(read('page-guide-core.js'), /let h = K\.bentoHTML\(B, \{ name: m\.name,/);
     assert.ok(!/symbolsHTML|introHTML|linksHTML/.test(g), 'no drawing of the stacked page is left in the guide');
     assert.match(read('profile-page.js'), /function previewHTML\(kit, w\) \{[\s\S]*?const o = \{ l, natural: true, foot: !!foot, footHTML: foot, count: st\.list\.length \};[\s\S]*?return k\.bentoHTML\(B, \{ name: st\.p\.n,/);
     /* targets and type */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px');
-    for (const sel of ['.pk-choice, .pk-hrow', '.pk-tick, .pk-mini', '.pk-gback, .pk-gskip, .pk-q2, .pk-rm, .pk-morebtn', '.pk-ex', '.pk-ib', '.pk-lopen', '.pk-undo button', '.pk-sw', '.pk-addbig', '.pk-gfoot .ld-btn--primary']) {
+    for (const sel of ['.pk-choice, .pk-hrow', '.pk-tick, .pk-mini', '.pk-gback, .pk-gskip, .pk-q2, .pk-rm, .pk-morebtn', '.pk-ex', '.pe-move', '.pe-foot .pe-done', '.pk-undo button', '.pk-sw', '.pk-addbig', '.pk-gfoot .ld-btn--primary']) {
         const r = new RegExp(sel.replace(/[.,]/g, '\\$&') + ' \\{[^}]*(min-height|height): (4[8-9]|[5-9][0-9])px'); assert.ok(r.test(css), sel + ' is at least 48 px');
     }
     assert.ok(/\.pk-ed-ov \.pk-edit \.pk-q \{[^}]*font-size: 26px/.test(css), 'the question is big');
@@ -403,7 +414,8 @@ test('bring-over off: the guide starts at Add a link and nothing offers what can
     const on = /const IMPORT_ON = (true|false);/.exec(g); assert.ok(on, 'one switch');
     assert.ok(g.includes("const FIRST = () => (IMPORT_ON ? C.FIRST : 'add');"));
     assert.ok(!/stack(: | = )\[C\.FIRST\]/.test(g), 'every start goes through FIRST()');
-    assert.ok(g.includes("(IMPORT_ON ? row('import'"), 'the home row is behind the switch');
+    /* 25 Dec 2026, rewritten ("the editor is the box"): the row stands under the box now, and not on a page that is full */
+    assert.ok(g.includes("(IMPORT_ON && !S.edit.full ? row('import'"), 'the row is behind the switch');
     assert.ok(g.includes("d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found')"), 'an old draft does not reopen the bring-over');
     assert.ok(g.includes('const off = IMPORT_ON ? 0 : 1;'), 'four steps while it is off');
 });

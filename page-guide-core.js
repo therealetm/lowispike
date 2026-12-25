@@ -63,7 +63,7 @@
         asMail: ['Your e-mail for “Contact”', 'Deine E-Mail für „Kontakt“', 'Tu correo para «Contacto»'],
         asLegal: ['Your Impressum, at the bottom of your page', 'Dein Impressum, ganz unten auf deiner Seite', 'Tu aviso legal, al final de tu página'],
         asPrivacy: ['Your privacy link, at the bottom of your page', 'Dein Datenschutz-Link, ganz unten auf deiner Seite', 'Tu enlace de privacidad, al final de tu página'],
-        asSocial: ['A channel tile on your page', 'Eine Kanal-Kachel auf deiner Seite', 'Una casilla de canal en tu página'],
+        asSocial: ['A channel box on your page', 'Eine Kanal-Kachel auf deiner Seite', 'Una casilla de canal en tu página'],
         asAd: ['Marked “Ad”, because you earn with it', 'Als „Anzeige“ markiert, weil du damit verdienst', 'Marcado «Anuncio», porque ganas con él'],
         asDup: ['You already have this one.', 'Den hast du schon.', 'Este ya lo tienes.'],
         /* step 2 */
@@ -141,9 +141,6 @@
         /* step 5 */
         doneQ: ['This is your page', 'Das ist deine Seite', 'Esta es tu página'],
         doneSave: ['Save and show my page', 'Speichern und meine Seite zeigen', 'Guardar y ver mi página'],
-        doneChange: ['Change something', 'Etwas ändern', 'Cambiar algo'],
-        doneEmpty: ['Nothing on it yet. You can add things any time.', 'Noch nichts drauf. Du kannst jederzeit etwas hinzufügen.', 'Aún no hay nada. Puedes añadir cosas cuando quieras.'],
-        donePrev: ['How visitors see your page', 'So sehen Besucher deine Seite', 'Así ven tu página los visitantes'],
         doneHalf: ['Your Impressum is not finished, so it is not shown yet.', 'Dein Impressum ist nicht fertig, deshalb wird es noch nicht gezeigt.', 'Tu aviso legal no está terminado, así que aún no se muestra.'],
         privLine: ['Your page is private. Only members see it.', 'Deine Seite ist privat. Nur Mitglieder sehen sie.', 'Tu página es privada. Solo la ven los miembros.'],
         privSw: ['Let everyone see my page', 'Alle dürfen meine Seite sehen', 'Que todos vean mi página'],
@@ -215,16 +212,10 @@
         hNone: ['Not added yet', 'Noch nicht hinzugefügt', 'Aún sin añadir'],
         hLegalForm: ['Made here, with your name', 'Hier erstellt, mit deinem Namen', 'Creado aquí, con tu nombre'],
         hImport: ['Bring links over from Linktree', 'Links von Linktree rüberholen', 'Traer enlaces de Linktree'],
-        hImportS: ['Or from Beacons', 'Oder von Beacons', 'O de Beacons'],
         hSee: ['See my page', 'Meine Seite ansehen', 'Ver mi página'],
-        linksQ: ['Your links', 'Deine Links', 'Tus enlaces'],
         /* 24 Dec 2026 (night): the page is one bento box, the first link is its one big tile */
-        linksS: ['The first one is shown big on your page. The others follow in this order.', 'Der erste steht groß auf deiner Seite. Die anderen folgen in dieser Reihenfolge.', 'El primero sale en grande en tu página. Los demás siguen en este orden.'],
-        linksNone: ['No links yet. Add your first one.', 'Noch keine Links. Füge deinen ersten hinzu.', 'Aún no hay enlaces. Añade el primero.'],
         linksIcons: ['Your channels', 'Deine Kanäle', 'Tus canales'],
         addA: ['Add a link', 'Link hinzufügen', 'Añadir un enlace'],
-        up: ['Move {t} up', '{t} nach oben', 'Subir {t}'],
-        down: ['Move {t} down', '{t} nach unten', 'Bajar {t}'],
         remove: ['Remove', 'Entfernen', 'Quitar'],
         removeA: ['Remove {t}', '{t} entfernen', 'Quitar {t}'],
         removed: ['Removed.', 'Entfernt.', 'Quitado.'],
@@ -267,16 +258,9 @@
         adS: ['Shows “Ad”. Needed when you earn money with the link.', 'Zeigt „Anzeige“. Nötig, wenn du mit dem Link Geld verdienst.', 'Muestra «Anuncio». Necesario si ganas dinero con el enlace.'],
         /* 25 Dec 2026, "a link can open like a box": what is inside a link. One row on "Change this link", one small screen with
            the things, one sheet for a thing (Name, Link, the same Picture row, More: second line and Ad). */
-        inRow: ['What is inside? (optional)', 'Was ist drin? (freiwillig)', '¿Qué hay dentro? (opcional)'],
-        inQ: ['What is inside?', 'Was ist drin?', '¿Qué hay dentro?'],
-        inS: ['For example your shop and your best product. People tap the link and see them.', 'Zum Beispiel dein Shop und dein bestes Produkt. Wer auf den Link tippt, sieht sie.', 'Por ejemplo tu tienda y tu mejor producto. Quien toca el enlace los ve.'],
-        inNone: ['Nothing yet', 'Noch nichts', 'Nada aún'],
         inN: ['{n} inside', '{n} drin', '{n} dentro'],
-        inAdd: ['Add something', 'Etwas hinzufügen', 'Añadir algo'],
         inFull: ['A link holds 6 things. Remove one to add another.', 'In einen Link passen 6 Dinge. Entferne eins, um ein neues hinzuzufügen.', 'En un enlace caben 6 cosas. Quita una para añadir otra.'],
         inPageFull: ['Your page holds 24 things inside links. Remove one to add another.', 'Auf deine Seite passen 24 Dinge in Links. Entferne eins, um ein neues hinzuzufügen.', 'En tu página caben 24 cosas dentro de enlaces. Quita una para añadir otra.'],
-        inSee: ['People see these when they tap {t}.', 'Das sieht man, wenn man auf {t} tippt.', 'Esto se ve al tocar {t}.'],
-        inFirst: ['People see these when they tap {t}. The first three show on its tile.', 'Das sieht man, wenn man auf {t} tippt. Die ersten drei stehen auf der Kachel.', 'Esto se ve al tocar {t}. Las tres primeras salen en su ficha.'],
         thingAddQ: ['Add something', 'Etwas hinzufügen', 'Añadir algo'],
         thingQ: ['Change this', 'Das hier ändern', 'Cambiar esto'],
         inName: ['Name', 'Name', 'Nombre'],
@@ -294,14 +278,74 @@
         inFoundFull: ['That is all that fits. Take a tick away first.', 'Mehr passt nicht rein. Nimm erst einen Haken weg.', 'No cabe más. Quita antes una marca.'],
         inFoundTick: ['Put {t} inside', '{t} kommt rein', 'Poner {t} dentro'],
         inFoundNothing: ['Nothing new on that page to put inside.', 'Auf der Seite ist nichts Neues zum Reinlegen.', 'En esa página no hay nada nuevo que poner dentro.'],
-        toTop: ['Move to the top', 'Ganz nach oben', 'Mover arriba del todo'],   /* = the first link, the one big tile of the page */
-        toTopS: ['The first link is shown big on your page.', 'Der erste Link steht groß auf deiner Seite.', 'El primer enlace sale en grande en tu página.'],
-        isTopS: ['This is your first link: it is shown big on your page.', 'Das ist dein erster Link: Er steht groß auf deiner Seite.', 'Este es tu primer enlace: sale en grande en tu página.'],
+        /* 25 Dec 2026, "the editor is the box" (DECISIONS.md). Emmanuel: "It's confusing to set up what will be in what box."
+           "Your page" draws the person's own box; a tap on a box changes that box; dashed boxes are the free places. */
+        boxQ: ['Your page', 'Deine Seite', 'Tu página'],
+        boxS: ['Tap a box to change it. To swap two boxes, tap Move.', 'Tippe auf eine Kachel, um sie zu ändern. Zum Tauschen tippe auf Verschieben.', 'Toca una casilla para cambiarla. Para intercambiar dos, toca Mover.'],
+        boxS1: ['Tap a box to change it.', 'Tippe auf eine Kachel, um sie zu ändern.', 'Toca una casilla para cambiarla.'],
+        boxA: ['Your page as people see it. Every box is a button.', 'Deine Seite, wie andere sie sehen. Jede Kachel ist ein Knopf.', 'Tu página como la ven los demás. Cada casilla es un botón.'],
+        also: ['Also on your page', 'Auch auf deiner Seite', 'También en tu página'],
+        move: ['Move', 'Verschieben', 'Mover'],
+        moveDone: ['Done', 'Fertig', 'Listo'],
+        moveS: ['Tap a box, then tap where it should go.', 'Tippe auf eine Kachel und dann dahin, wo sie hin soll.', 'Toca una casilla y luego dónde debe ir.'],
+        intoS2: ['Tap the box it should go inside.', 'Tippe auf die Kachel, in die es hinein soll.', 'Toca la casilla en la que debe entrar.'],
+        movePick: ['Tap the box you want to move.', 'Tippe auf die Kachel, die du verschieben willst.', 'Toca la casilla que quieres mover.'],
+        moveTo: ['Now tap where {t} should go. The two swap places.', 'Tippe jetzt dahin, wo {t} hin soll. Die beiden tauschen die Plätze.', 'Ahora toca dónde debe ir {t}. Las dos cambian de sitio.'],
+        moved: ['{a} and {b} swapped places.', '{a} und {b} haben die Plätze getauscht.', '{a} y {b} cambiaron de sitio.'],
+        moveFix: ['{t} keeps its place. Only links change places.', '{t} bleibt an ihrem Platz. Nur Links tauschen die Plätze.', '{t} se queda en su sitio. Solo los enlaces cambian de sitio.'],
+        moveNo: ['These two cannot swap. Tap one that is lit.', 'Diese beiden können nicht tauschen. Tippe auf eine, die leuchtet.', 'Estas dos no pueden intercambiarse. Toca una iluminada.'],
+        moveA: ['Move {t}', '{t} verschieben', 'Mover {t}'],
+        moveHereA: ['Swap {a} with {t}', '{a} mit {t} tauschen', 'Intercambiar {a} con {t}'],
+        fixA: ['{t}: keeps its place', '{t}: bleibt an ihrem Platz', '{t}: se queda en su sitio'],
+        moveIt: ['Move it', 'Verschieben', 'Moverla'],
+        moveItS: ['It swaps places with another box.', 'Sie tauscht den Platz mit einer anderen Kachel.', 'Cambia de sitio con otra casilla.'],
+        into: ['Put it inside another box', 'In eine andere Kachel legen', 'Ponerla dentro de otra casilla'],
+        intoS: ['People find it when they open that box.', 'Man findet sie, wenn man diese Kachel öffnet.', 'Se encuentra al abrir esa casilla.'],
+        intoPick: ['Tap the box {t} should go inside.', 'Tippe auf die Kachel, in die {t} hinein soll.', 'Toca la casilla en la que debe entrar {t}.'],
+        intoDone: ['{a} is now inside {b}.', '{a} liegt jetzt in {b}.', '{a} está ahora dentro de {b}.'],
+        intoNo: ['That box cannot take it. Tap one that is lit.', 'In diese Kachel passt es nicht. Tippe auf eine, die leuchtet.', 'Esa casilla no puede llevarla. Toca una iluminada.'],
+        intoA: ['Put {a} inside {t}', '{a} in {t} legen', 'Poner {a} dentro de {t}'],
+        cancel: ['Cancel', 'Abbrechen', 'Cancelar'],
+        out: ['Take it out of {t}', 'Aus {t} herausnehmen', 'Sacarla de {t}'],
+        outS: ['It becomes a box of its own again.', 'Sie wird wieder eine eigene Kachel.', 'Vuelve a ser una casilla propia.'],
+        outDone: ['{a} is a box of its own again.', '{a} ist wieder eine eigene Kachel.', '{a} vuelve a ser una casilla propia.'],
+        inAddRow: ['Add something inside', 'Etwas hineinlegen', 'Añadir algo dentro'],
+        inAddRowS: ['The link then opens like a box.', 'Der Link geht dann auf wie eine Box.', 'El enlace se abre entonces como una caja.'],
+        inAddT: ['Add inside', 'Hineinlegen', 'Añadir dentro'],
+        addChan: ['Add a channel', 'Neuer Kanal', 'Añadir un canal'],   /* on a narrow box: two short words, never a word cut in the middle */
+        addChanQ: ['New {s} channel', 'Neuer {s}-Kanal', 'Nuevo canal de {s}'],
+        freeBig: ['Your main link', 'Dein Hauptlink', 'Tu enlace principal'],
+        freeBigS: ['Shown big: your shop, your website.', 'Steht groß da: dein Shop, deine Website.', 'Sale en grande: tu tienda, tu web.'],
+        freeSocS: ['Instagram, TikTok, YouTube: paste your link.', 'Instagram, TikTok, YouTube: Füge deinen Link ein.', 'Instagram, TikTok, YouTube: pega tu enlace.'],
+        landMid: ['It lands here, in a medium box.', 'Er landet hier, in einer mittleren Kachel.', 'Va aquí, en una casilla mediana.'],
+        landSmall: ['It lands here, in a small box.', 'Er landet hier, in einer kleinen Kachel.', 'Va aquí, en una casilla pequeña.'],
+        /* the row it joins already stands, right above the dashed one */
+        landMidUp: ['It goes in the row above, as a medium box.', 'Er kommt in die Reihe darüber, als mittlere Kachel.', 'Va en la fila de arriba, como casilla mediana.'],
+        landSmallUp: ['It goes in the row above, as a small box.', 'Er kommt in die Reihe darüber, als kleine Kachel.', 'Va en la fila de arriba, como casilla pequeña.'],
+        landMore: ['The first screen is full. It goes behind “More links”.', 'Der erste Bildschirm ist voll. Er kommt hinter „Weitere Links“.', 'La primera pantalla está llena. Va detrás de «Más enlaces».'],
+        fullT: ['Your page is full', 'Deine Seite ist voll', 'Tu página está llena'],
+        wBig: ['The big box on your page.', 'Die große Kachel auf deiner Seite.', 'La casilla grande de tu página.'],
+        wMid: ['A medium box on your page.', 'Eine mittlere Kachel auf deiner Seite.', 'Una casilla mediana de tu página.'],
+        wSmall: ['A small box on your page.', 'Eine kleine Kachel auf deiner Seite.', 'Una casilla pequeña de tu página.'],
+        wMore: ['Behind “More links” on your page.', 'Hinter „Weitere Links“ auf deiner Seite.', 'Detrás de «Más enlaces» en tu página.'],
+        wSoc: ['A channel in your {s} box.', 'Ein Kanal in deiner {s}-Kachel.', 'Un canal en tu casilla de {s}.'],
+        wIn: ['Inside {t}.', 'In {t}.', 'Dentro de {t}.'],
+        chanQ: ['Change this channel', 'Diesen Kanal ändern', 'Cambiar este canal'],
+        chanL: ['Your {s} name or link', 'Dein {s}-Name oder Link', 'Tu nombre o enlace de {s}'],
+        chanBad: ['That link is not from {s}.', 'Das ist kein {s}-Link.', 'Eso no es un enlace de {s}.'],
+        recNote: ['Your recipes come from the food photos you post in Chat.', 'Deine Rezepte kommen von den Essensfotos, die du im Chat teilst.', 'Tus recetas salen de las fotos de comida que publicas en el chat.'],
+        meA: ['Change your photo and name', 'Foto und Namen ändern', 'Cambiar tu foto y tu nombre'],
+        bioA: ['Change your sentence: {t}', 'Deinen Satz ändern: {t}', 'Cambiar tu frase: {t}'],
+        bioAdd: ['Add a sentence', 'Satz hinzufügen', 'Añadir una frase'],
+        openA: ['{t}: open it to change what is inside', '{t}: öffnen, um zu ändern, was drin ist', '{t}: ábrela para cambiar lo que hay dentro'],
+        netA: ['{s}: open it to change its channels', '{s}: öffnen, um die Kanäle zu ändern', '{s}: ábrela para cambiar sus canales'],
+        moreEA: ['{n} more links: open them to change them', '{n} weitere Links: öffnen, um sie zu ändern', '{n} enlaces más: ábrelos para cambiarlos'],
+        alsoImportS: ['I read your old page. You tick what you want.', 'Ich lese deine alte Seite. Du hakst an, was du willst.', 'Leo tu página antigua. Tú marcas lo que quieres.'],
         codesQ: ['Your codes', 'Deine Codes', 'Tus códigos'],
         codesNone: ['No codes yet.', 'Noch keine Codes.', 'Aún no hay códigos.'],
         codeA: ['Add a code', 'Code hinzufügen', 'Añadir un código'],
         mailQ: ['Where can people write to you?', 'Wohin kann man dir schreiben?', '¿Dónde te pueden escribir?'],
-        mailS: ['Shows as a “Contact” tile on your page.', 'Erscheint als Kachel „Kontakt“ auf deiner Seite.', 'Aparece como casilla «Contacto» en tu página.'],
+        mailS: ['Shows as a “Contact” box on your page.', 'Erscheint als Kachel „Kontakt“ auf deiner Seite.', 'Aparece como casilla «Contacto» en tu página.'],
         mailShow: ['Show the address itself, not only “Contact”', 'Die Adresse selbst zeigen, nicht nur „Kontakt“', 'Mostrar la dirección, no solo «Contacto»'],
         impQ: ['Your Impressum', 'Dein Impressum', 'Tu aviso legal'],
         impIsLink: ['It opens your own Impressum:', 'Es öffnet dein eigenes Impressum:', 'Abre tu propio aviso legal:'],
@@ -576,6 +620,227 @@
         return k;
     }
 
+    /* ---------------- 25 Dec 2026: the editor is the box (DECISIONS.md "the editor is the box") ----------------
+       Emmanuel, 25 Dec 2026: "It's confusing to set up what will be in what box." The editor draws the person's own box with
+       the page's own drawing (page-kit-core.js slots / bento / bentoHTML / boxHTML) and only changes what a tap does.
+       Where a thing comes from is its ref (page-kit-core.js slots, o.edit): 'l<i>' a link, 'l<i>.<j>' a thing inside link i,
+       's:<net>' a network's symbol, 'x:mail' | 'x:codes' | 'x:more', 'n:<net>' a network's tile. Every function that changes
+       something returns a NEW kit; the data shape and the server's rule are untouched. */
+    const linkAt = ref => { const m = /^l(\d+)$/.exec(String(ref || '')); return m ? +m[1] : -1; };
+    const thingAt = ref => { const m = /^l(\d+)\.(\d+)$/.exec(String(ref || '')); return m ? [+m[1], +m[2]] : null; };
+    /* the kit as the page will read it: the pin gone, a plain account button a symbol, a link that could not be drawn or
+       saved left out. After it links[i] IS tile 'l<i>': the editor works on a settled kit only. */
+    function settle(kit, o) {
+        const k = clone(kit);
+        if (k.links != null) { const c = K.clean({ links: k.links }, o).kit.links; if (c) k.links = c; else delete k.links; }
+        return tidy(k);
+    }
+    const tilesOf = S => (S.high && S.high.kind !== 'free' ? [S.high] : []).concat(S.mid, S.small, S.more);
+    /* where ref sits on the page: 'high' | 'mid' | 'small' | 'more' | 'soc:<net>' | 'in:<the link's ref>' | '' */
+    function placeOf(S, ref) {
+        if (!S || !ref) return '';
+        if (S.high && S.high.ref === ref) return 'high';
+        for (const k of ['mid', 'small', 'more']) if (S[k].some(x => x.ref === ref)) return k;
+        for (const g of S.soc) if (g.list.some(c => c.ref === ref)) return 'soc:' + g.net;
+        for (const x of tilesOf(S)) if (x.c && x.c.some(y => y.ref === ref)) return 'in:' + x.ref;
+        return '';
+    }
+    const tileOf = (S, ref) => tilesOf(S).find(x => x.ref === ref) || null;
+    /* the ref of the thing with this address (a link, a channel, a thing inside a link), '' when it is not on the page */
+    function refOf(S, u) {
+        if (!S || !u) return '';
+        for (const x of tilesOf(S)) { if (x.ref && x.kind !== 'more' && x.u && K.sameUrl(x.u, u)) return x.ref; for (const y of x.c || []) if (K.sameUrl(y.u, u)) return y.ref; }
+        for (const g of S.soc) for (const c of g.list) if (K.sameUrl(c.u, u)) return c.ref;
+        return '';
+    }
+    /* the page's slots for the editor: every tile with its ref, plus S.edit:
+       { land: where the NEXT link will sit ('high' | 'mid' | 'small' | 'more' | 'full'), found by drawing the page once more
+         with one more link (so it can never disagree with the page), add: where the dashed "Add a link" row stands ('mid' |
+         'end' | '' when the dashed BIG tile is the way in), soc: true while no network has a tile, full: 24 links }.
+       Without a big tile the dashed big tile takes its place (kind 'free'). */
+    const GHOST = 'https://new-link.invalid/';
+    function editSlots(kit, o) {
+        o = o || {}; const k = finish(kit), S = K.slots(k, { l: o.l, edit: true }), n = (k.links || []).length, full = n >= K.LIM.links;
+        let land = 'full';
+        if (!full) land = placeOf(K.slots(Object.assign({}, k, { links: (k.links || []).concat([{ t: '+', u: GHOST }]) }), { l: o.l, edit: true }), 'l' + n) || 'more';
+        const big = !S.high && !full;
+        S.edit = { land, add: big ? '' : land === 'mid' ? 'mid' : 'end', soc: !S.soc.length, full };
+        if (big) S.high = { kind: 'free', t: '', s: '', u: GHOST, icon: 'link', pic: '', g: '', ad: false, play: false, ref: 'x:add' };
+        return S;
+    }
+    /* may this one change places? A link whose place follows the order of the links; a thing with a neighbour in its box. */
+    function movable(S, ref) {
+        const x = tileOf(S, ref); if (x) return x.kind === 'link' && !x.fix && linkAt(ref) >= 0 && tilesOf(S).filter(y => y.kind === 'link' && !y.fix && linkAt(y.ref) >= 0).length > 1;
+        const t = thingAt(ref); if (!t) return false;
+        const box = tileOf(S, 'l' + t[0]); return !!box && !!box.c && box.c.length > 1 && box.c.some(y => y.ref === ref);
+    }
+    /* two links change places, or two things of the same box; anything else is refused */
+    const canSwap = (S, a, b) => a !== b && movable(S, a) && movable(S, b) && (linkAt(a) >= 0 ? linkAt(b) >= 0 : !!thingAt(b) && thingAt(a)[0] === thingAt(b)[0]);
+    function swap(kit, a, b) {
+        const k = clone(kit), L = k.links || [], ia = linkAt(a), ib = linkAt(b);
+        if (ia >= 0 && ib >= 0 && ia !== ib && ia < L.length && ib < L.length) { const x = L[ia]; L[ia] = L[ib]; L[ib] = x; L.forEach(y => { delete y.f; }); return k; }
+        const ta = thingAt(a), tb = thingAt(b);
+        if (ta && tb && ta[0] === tb[0] && ta[1] !== tb[1]) { const c = insideOf(k, ta[0]); if (ta[1] < c.length && tb[1] < c.length) { const x = c[ta[1]]; c[ta[1]] = c[tb[1]]; c[tb[1]] = x; } }
+        return k;
+    }
+    /* may link a go inside another box at all? An ordinary link with nothing inside it (no box in a box). */
+    function canInto(S, kit, a) { const x = tileOf(S, a), i = linkAt(a), l = ((kit && kit.links) || [])[i]; return !!x && x.kind === 'link' && !x.fix && !!l && !(l.c && l.c.length) && intoTargets(S, kit, a).length > 0; }
+    /* the boxes that can take it: every other ordinary link that still has room (6 in one, 24 on the page) */
+    function intoTargets(S, kit, a) { return tilesOf(S).filter(y => y.kind === 'link' && !y.fix && y.ref !== a && linkAt(y.ref) >= 0 && insideRoom(kit, linkAt(y.ref)) > 0).map(y => y.ref); }
+    /* link a becomes the last thing inside link b: { kit, into: b's ref afterwards } or null. A thing is {t, u, s?, p? | m?, ad?}:
+       the small label and the kind stay behind (a thing has neither). */
+    function putInside(kit, a, b) {
+        const k = clone(kit), L = k.links || [], ia = linkAt(a), ib = linkAt(b), x = L[ia], y = L[ib];
+        if (!x || !y || ia === ib || (x.c && x.c.length) || !insideRoom(k, ib)) return null;
+        const th = { t: x.t, u: x.u }; if (x.s) th.s = x.s; if (x.p) th.p = x.p; else if (x.m) th.m = x.m; if (x.ad) th.ad = true;
+        y.c = (Array.isArray(y.c) ? y.c : []).concat([th]); L.splice(ia, 1);
+        return { kit: k, into: 'l' + (ia < ib ? ib - 1 : ib) };
+    }
+    /* thing j of link i becomes a link of its own, right after the link it was in: { kit, ref } or null (24 links already) */
+    function takeOut(kit, i, j) {
+        const k = clone(kit), L = k.links || [], x = L[i], c = x && Array.isArray(x.c) ? x.c : [], y = c[j];
+        if (!y || L.length >= K.LIM.links) return null;
+        const l = { t: y.t, u: y.u }; if (y.s) l.s = y.s; const kind = kindOf(y.t, y.u); if (kind) l.k = kind; if (y.ad) l.ad = true; if (y.p) l.p = y.p; else if (y.m) l.m = y.m;
+        c.splice(j, 1); if (!c.length) delete x.c;
+        L.splice(i + 1, 0, l);
+        return { kit: k, ref: 'l' + (i + 1) };
+    }
+    /* the one line that says where a thing is on the page (a link's sheet, the "Add a link" preview) */
+    function whereKey(place) { return place === 'high' ? 'wBig' : place === 'mid' ? 'wMid' : place === 'small' ? 'wSmall' : place === 'more' ? 'wMore' : /^soc:/.test(place) ? 'wSoc' : /^in:/.test(place) ? 'wIn' : ''; }
+    /* a channel's own link belongs to its network: a TikTok link is never saved as "Instagram" (a name, or a host
+       nobody knows, stays what the person says it is) */
+    function chanFits(net, u) { const kn = K.known(u); return net === 'website' || !kn || K.SOCIAL.indexOf(kn.i) < 0 || kn.i === net; }
+    function whereLine(S, ref, l) {
+        const p = placeOf(S, ref), k = whereKey(p); if (!k) return '';
+        if (k === 'wSoc') return t(k, l, { s: K.socialName(p.slice(4), l) });
+        if (k === 'wIn') { const x = tileOf(S, p.slice(3)); return t(k, l, { t: x ? x.t : '' }); }
+        return t(k, l);
+    }
+    /* the box for the editor: the page's own solver, at the page's own sizes for this screen. box: { w, h } of the screen the
+       editor has (room: the width of its column). A phone and a tablet upright get every row at its ideal height (the editor
+       scrolls); a wide, low screen gets the two panes, as high as the link pane wants. */
+    function editBento(kit, recipes, box, o) {
+        o = o || {}; box = box || {}; const S = editSlots(kit, o), sw = Math.max(240, +box.w || 390), mode = K.modeOf({ w: sw, h: +box.h || 0 }, { edit: true }, S);
+        /* room: the width the editor's column has (on a big screen the box keeps the page's own margin inside it).
+           avail: the height the box may take on a computer, so the two panes stand on one screen as they do on the page */
+        const room = Math.max(240, +box.room || sw), oo = { l: o.l, own: true, quiet: true, slots: S, edit: S.edit, force: mode };
+        if (mode === 'two') {
+            /* first on one screen; if the links do not fit that, the two panes at their full heights (the editor scrolls); the
+               page's own fallback (one column, pressed small) is never used here */
+            for (const h of [Math.max(K.SIZE.two.minTray, +box.avail || 0), 100000]) { const B = K.bento(finish(kit), recipes, { w: room, side: 0, h, top: 0 }, oo); if (B.rows.some(r => r.p)) return B; }
+            oo.force = 'lg';
+        }
+        return K.bento(finish(kit), recipes, { w: room, side: 0, h: 0, top: 0 }, oo);
+    }
+    /* ---- the edit state's markup. The page's own markup is taken as it is and only its opening tags are written new: a tile
+       is a button that changes that tile (data-pe), never a link that leaves. st: { open: ref of the opened box, open2: the
+       one opened inside "More links", mode: '' | 'move' | 'into', from: the picked ref, flash: ref just added, me: the
+       header can be changed here }. ---- */
+    const TILE_RE = /<(a|button type="button") class="(pb-t [^"]*)"[^>]*>([\s\S]*?)<\/(?:a|button)>/g;
+    const escA = s => K.esc(s);
+    /* the small pencil that says "a tap changes this": in the corner of a box, beside the name and the sentence. Drawn in the
+       markup (a <u>, which nothing of the page's own styles reaches), never a picture a style sheet loads. */
+    const PEN = '<u class="pe-pen" aria-hidden="true">' + K.IC.pen + '</u>';
+    const penFor = act => (act === 'tile' || act === 'thing' || act === 'go' ? PEN : '');
+    /* what the page's own opening tag carries besides its taps and is kept: the big tile's colours, read from its picture
+       (page-kit-core.js brandStyle, 25 Dec 2026 "the big tile is the store, in its own colours") */
+    const keepOf = all => { const m = /^<[^>]*? style="([^"]*)"/.exec(all); return m ? ' style="' + m[1] + '"' : ''; };
+    function tileTag(x, cls, st, l, S, kit, keep) {
+        const ref = x.ref || '', name = x.t || '', opens = x.kind === 'more' || (x.kind === 'link' && !!x.c && x.c.length > 0);
+        let act = x.kind === 'more' || opens ? 'open' : x.kind === 'codes' || x.kind === 'mail' ? 'go' : 'tile', lab = x.kind === 'more' ? t('moreEA', l, { n: x.n }) : opens ? t('openA', l, { t: name }) : t('change', l, { t: name }), more = '';
+        const open = st.open === ref || st.open2 === ref;
+        if (st.mode === 'move') {
+            const can = movable(S, ref), picked = st.from === ref, ok = !st.from || picked || canSwap(S, st.from, ref);
+            if (x.kind === 'more') cls += ' pe-fix pe-thru';
+            else { act = 'pick'; cls += can && ok ? ' pe-can' : ' pe-fix'; if (picked) cls += ' pe-pick'; lab = !can ? t('fixA', l, { t: name }) : st.from && !picked && ok ? t('moveHereA', l, { a: st.fromT || '', t: name }) : t('moveA', l, { t: name }); more = can ? ' aria-pressed="' + picked + '"' : ''; }
+        } else if (st.mode === 'into') {
+            const can = (st.targets || []).indexOf(ref) >= 0;
+            if (x.kind === 'more') cls += ' pe-fix pe-thru';
+            else { act = 'pick'; cls += can ? ' pe-can' : st.from === ref ? ' pe-fix pe-pick' : ' pe-fix'; lab = can ? t('intoA', l, { a: st.fromT || '', t: name }) : t('fixA', l, { t: name }); }
+        }
+        if (act === 'open') more += ' aria-expanded="' + open + '"';
+        return '<button type="button" class="' + cls + ' pe-t' + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + act + '" data-ref="' + escA(ref) + '"' + (keep || '') + more + ' aria-label="' + escA(lab) + '">' + penFor(act);
+    }
+    const dashed = (cls, act, title, sub, o) => '<button type="button" class="pb-t ' + cls + '" data-pe="' + act + '"' + (o && o.ref ? ' data-ref="' + escA(o.ref) + '"' : '') + (o && o.off ? ' aria-disabled="true"' : '') + '>' + K.IC.plus + '<span><b>' + escA(title) + '</b>' + (sub ? '<small>' + escA(sub) + '</small>' : '') + '</span></button>';
+    /* the whole box in its edit state. B = editBento(...). m: { name, link, avatar, recipes } as the page gives them. */
+    function editHTML(B, m, o) {
+        o = o || {}; const l = o.l, st = o.state || {}, S = B.slots, E = S.edit, kit = o.kit || {}, busy = st.mode === 'move' || st.mode === 'into';
+        const off = busy ? ' pe-fix' : '';
+        const row = (k, last) => (k === 'fsoc' ? dashed('pb-addlinks pe-add' + off + (last ? ' pb-last' : ''), 'add', t('linksIcons', l), t('freeSocS', l), { ref: 'soc', off: busy }) :
+            E.full ? dashed('pb-addlinks pe-add pe-rest' + (last ? ' pb-last' : ''), 'full', t('fullT', l), t('addFull', l), { off: true }) :
+            dashed('pb-addlinks pe-add' + off + (last ? ' pb-last' : ''), 'add', t('addA', l), t(E.land === 'mid' ? (S.mid.length ? 'landMidUp' : 'landMid') : E.land === 'small' ? (S.small.length ? 'landSmallUp' : 'landSmall') : 'landMore', l), { off: busy }));
+        let h = K.bentoHTML(B, { name: m.name, link: m.link, avatar: m.avatar, recipes: m.recipes, about: false, corners: '' }, { l, own: true, quiet: true, edit: { add: E.add, soc: E.soc, row } });
+        const seq = (S.high ? [S.high] : []).concat(S.mid, S.soc, S.small); let n = 0;
+        h = h.replace(TILE_RE, (all, tag, cls, inner) => {
+            /* the recipes: nothing to change here; a tap says where they come from */
+            if (/(^| )pb-(m|addrec)( |$)/.test(cls)) return '<button type="button" class="' + cls + (busy ? ' pe-fix' : '') + '" data-pe="rec"' + ((/aria-label="[^"]*"/.exec(all) || [''])[0] ? ' ' + /aria-label="[^"]*"/.exec(all)[0] : '') + '>' + inner + '</button>';
+            if (!/(^| )pb-(high|mid|soc|small)( |$)/.test(cls)) return all;
+            const x = seq[n++]; if (!x) return all;
+            if (x.kind === 'free') return dashed('pb-high pe-free' + off + (/(^| )pb-last( |$)/.test(cls) ? ' pb-last' : ''), 'add', t('freeBig', l), t('freeBigS', l), { off: busy });
+            if (x.net) {   /* a network's tile: it opens its channels */
+                const ref = 'n:' + x.net, open = st.open === ref;
+                return '<button type="button" class="' + cls + ' pe-t' + (busy ? ' pe-fix' : '') + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + (busy ? 'pick' : 'open') + '" data-ref="' + ref + '"' + (busy ? '' : ' aria-expanded="' + open + '"') + ' aria-label="' + escA(busy ? t('fixA', l, { t: x.name }) : t('netA', l, { s: x.name })) + '">' + inner + '</button>';
+            }
+            return tileTag(x, cls, st, l, S, kit, keepOf(all)) + inner + '</button>';
+        });
+        /* the header: the photo and the name are one button, the sentence another (or the dashed "Add a sentence") */
+        if (st.me !== false) {
+            const a = h.indexOf('<span class="pb-av">'), b = a < 0 ? -1 : h.indexOf('</b></span>', h.indexOf('<span class="pb-n">', a));
+            if (b > 0) h = h.slice(0, a) + '<button type="button" class="pe-hb' + off + '" data-pe="me" aria-label="' + escA(t('meA', l)) + '">' + h.slice(a, b + 4) + (busy ? '' : PEN) + '</span></button>' + h.slice(b + 11);
+        }
+        const bio = S.bio, bioB = bio ? '<button type="button" class="pe-bio' + off + '" data-pe="bio" aria-label="' + escA(t('bioA', l, { t: bio })) + '"><span class="pb-bio">' + escA(bio) + '</span>' + (busy ? '' : PEN) + '</button>' :
+            '<button type="button" class="pe-bio pe-bioadd' + off + '" data-pe="bio">' + K.IC.plus + '<span>' + escA(t('bioAdd', l)) + '</span></button>';
+        if (bio) h = h.replace('<span class="pb-bio">' + escA(bio) + '</span>', bioB);
+        else h = h.replace(/(<\/div>)(<h1 class="pb-sr">)/, bioB + '$1$2');
+        /* nothing of the page's own taps is left in the editor */
+        return h.replace(/ data-pp="[^"]*"| data-pb="[^"]*"| data-pk="[^"]*"| data-k="[^"]*"| aria-haspopup="[^"]*"| data-i="[^"]*"/g, '');
+    }
+    /* an opened box in the edit state: the page's own panel, its tiles made buttons, and one dashed tile at its end ("Add
+       inside", "Add a channel"). ref: a link with things ('l<i>'), a network ('n:<net>') or 'x:more'. '' = nothing to open.
+       The dashed tile comes into the panel as one more thing or channel, so the page's own grid counts it. */
+    const PLACE = { t: '\u200b', u: GHOST, s: '', icon: 'link', pic: '', ad: false, play: false, h: '', kind: 'link' };
+    function editBoxHTML(B, ref, o) {
+        o = o || {}; const l = o.l, st = o.state || {}, S = B.slots, kit = o.kit || {}, busy = st.mode === 'move' || st.mode === 'into';
+        const one = (x, extra) => ({ slots: Object.assign({ high: null, mid: [], small: [], more: [], soc: [], codes: [] }, extra) });
+        let html = '', seq = [], add = null, note = '';
+        const m = /^n:([a-z]+)$/.exec(ref || '');
+        if (m) {
+            const g = S.soc.find(x => x.net === m[1]); if (!g) return '';
+            seq = g.list.map(c => ({ ref: c.ref, t: (c.h || g.name), kind: 'chan' })).concat([null]);
+            add = dashed('pb-soc pb-chan pe-add pe-addt' + (busy ? ' pe-fix' : ''), 'addchan', t('addChan', l), '', { ref: 'n:' + g.net, off: busy });
+            html = K.boxHTML(one(g, { soc: [Object.assign({}, g, { n: g.n + 1, list: g.list.concat([PLACE]) })] }), 'net:' + g.net, { l });
+        } else if (ref === 'x:more') {
+            if (!S.more.length) return '';
+            seq = S.more.slice(); html = K.boxHTML(B, 'more', { l });
+        } else {
+            const x = tileOf(S, ref); if (!x || !x.c || !x.c.length) return '';
+            const i = linkAt(ref), full = insideFull(kit, i);
+            seq = [{ ref: x.ref, t: x.t, kind: 'self' }].concat(x.c.map(y => ({ ref: y.ref, t: y.t, kind: 'thing' })));
+            if (full) note = t(full === 'link' ? 'inFull' : 'inPageFull', l);
+            else { seq.push(null); add = dashed('pb-soc pb-chan pb-int pe-add pe-addt' + (busy ? ' pe-fix' : ''), 'addin', t('inAddT', l), '', { ref: x.ref, off: busy }); }
+            /* the big box's opened box wears the big box's colours, as on the page */
+            const y = Object.assign({}, x, { ck: 'in:0', c: x.c.concat(full ? [] : [PLACE]) });
+            html = K.boxHTML(one(x, S.high === x ? { high: y } : { mid: [y] }), 'in:0', { l });
+        }
+        if (!html) return '';
+        let n = 0;
+        html = html.replace(TILE_RE, (all, tag, cls, inner) => {
+            const x = seq[n++]; if (x === null) return add; if (!x) return all;
+            if (x.kind === 'chan' || x.kind === 'self' || x.kind === 'thing') {
+                const r = x.ref || ''; let c2 = cls + ' pe-t', act = x.kind === 'thing' ? 'thing' : 'tile', lab = t('change', l, { t: x.t }), more = '';
+                if (st.mode === 'move') { const can = movable(S, r), picked = st.from === r, ok = !st.from || picked || canSwap(S, st.from, r); act = 'pick'; c2 += can && ok ? ' pe-can' : ' pe-fix'; if (picked) c2 += ' pe-pick'; lab = !can ? t('fixA', l, { t: x.t }) : st.from && !picked && ok ? t('moveHereA', l, { a: st.fromT || '', t: x.t }) : t('moveA', l, { t: x.t }); more = can ? ' aria-pressed="' + picked + '"' : ''; }
+                else if (st.mode === 'into') { act = 'pick'; c2 += ' pe-fix'; lab = t('fixA', l, { t: x.t }); }
+                return '<button type="button" class="' + c2 + (st.flash === r ? ' pe-new' : '') + '" data-pe="' + act + '" data-ref="' + escA(r) + '"' + more + ' aria-label="' + escA(lab) + '">' + penFor(act) + inner + '</button>';
+            }
+            return tileTag(x, cls, st, l, S, kit, keepOf(all)) + inner + '</button>';
+        });
+        if (note) html = html.replace(/<\/div>$/, '<p class="pe-note">' + escA(note) + '</p></div>');
+        /* the name on top of a link's box is a button too: it changes that link (its name, its picture, its address) */
+        const own = tileOf(S, ref);
+        if (own && own.kind === 'link' && linkAt(ref) >= 0 && !busy) html = html.replace(/(<div class="pb-bh">(?:<i[^>]*>[\s\S]*?<\/i>)?)<b>([\s\S]*?)<\/b>/, (all, pre, name) => pre + '<button type="button" class="pe-bht" data-pe="tile" data-ref="' + escA(ref) + '" aria-label="' + escA(t('change', l, { t: own.t })) + '"><b>' + name + '</b>' + PEN + '</button>');
+        return html.replace(/ data-pb="close"/g, ' data-pe="close"').replace(/ data-pp="[^"]*"| data-pb="[^"]*"| data-pk="[^"]*"| data-k="[^"]*"/g, '');
+    }
+
     /* ---------------- the order of the questions ---------------- */
     const VIEWS = { have: 1, paste: 1, found: 1, add: 2, code: 2, code2: 2, bio: 3, earn: 4, hasimp: 4, implink: 4, gname: 4, gstreet: 4, gcity: 4, gmail: 4, gvat: 4, gvatid: 4, done: 5 };
     const STEPS = 5, FIRST = 'have';
@@ -610,7 +875,7 @@
     const KEY = 'lowi.pagekit.draft.v1', DRAFT_DAYS = 30;
     /* pack(state) -> the text that is stored; read(text, uid, now) -> the state or null (another person's, too old or broken: null) */
     function pack(st) {
-        const stack = (st.stack || []).filter(v => VIEWS[v] || v === 'home');
+        const stack = (st.stack || []).filter(v => VIEWS[v]);
         return JSON.stringify({ v: 1, uid: String(st.uid || ''), at: +st.at || 0, kit: st.kit || {}, ans: st.ans || {}, stack: stack.length ? stack : [FIRST] });
     }
     function read(text, uid, now) {
@@ -618,7 +883,9 @@
         if (!d || typeof d !== 'object' || d.v !== 1 || !uid || d.uid !== String(uid)) return null;
         if (!(+d.at > 0) || (now || Date.now()) - d.at > DRAFT_DAYS * 864e5) return null;
         if (!d.kit || typeof d.kit !== 'object' || Array.isArray(d.kit)) return null;
-        let stack = Array.isArray(d.stack) ? d.stack.filter(v => typeof v === 'string' && (VIEWS[v] || v === 'home')).slice(0, 40) : [];
+        /* 25 Dec 2026 ("the editor is the box"): "Change something" (the draft's own home) is gone; a draft that was left there
+           opens on the guide's last screen, the box, where everything can be changed */
+        let stack = Array.isArray(d.stack) ? d.stack.filter(v => typeof v === 'string' && VIEWS[v]).slice(0, 40) : [];
         /* what was found on the other page is not kept: she lands on the question before it */
         while (stack.length && stack[stack.length - 1] === 'found') stack.pop();
         if (!stack.length) stack = [FIRST];
@@ -627,7 +894,8 @@
     }
 
     const BIO_EX = ['bioEx1', 'bioEx2', 'bioEx3'];
-    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, insideOf, insideN, insideRoom, insideFull, thingName, thingOf, setThing, dropThing, moveIn, foundIn, absorbIn, tidy, finish, halfLegal, moveLink, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
+    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, insideOf, insideN, insideRoom, insideFull, thingName, thingOf, setThing, dropThing, moveIn, foundIn, absorbIn, tidy, finish, halfLegal, moveLink,
+        settle, linkAt, thingAt, placeOf, tilesOf, tileOf, refOf, editSlots, movable, canSwap, swap, canInto, intoTargets, putInside, takeOut, whereKey, whereLine, chanFits, editBento, editHTML, editBoxHTML, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageGuideCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

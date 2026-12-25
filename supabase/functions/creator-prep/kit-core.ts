@@ -471,35 +471,40 @@ const module = { exports: {} };
     function slots(raw, o) {
         o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = []; let boxes = 0, plays = 0;
         /* the same account twice (the symbol and a link button) is one channel; it keeps the words and the picture the button had */
-        const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.pic && e.pic) dup.pic = e.pic; } };
+        const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.pic && e.pic) dup.pic = e.pic; if (e.ref) dup.ref = e.ref; } };
         const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), pic: picOf(x) });
-        for (const net of NETS) if (soc[net]) put(net, chan(net, { u: soc[net] }));
+        /* 25 Dec 2026 ("the editor is the box"): for the editor alone (o.edit) every tile, channel and thing says where it comes
+           from in the kit: ref 'l<i>' = links[i], 'l<i>.<j>' = links[i].c[j], 's:<net>' = social[net], 'x:mail' | 'x:codes' |
+           'x:more'; fix: a tile whose place does not follow the order of the links. The page itself never asks for them. */
+        const ed = !!o.edit, at = x => 'l' + (k.links || []).indexOf(x), mark = (e, ref, fix) => { if (ed) { e.ref = ref; if (fix) e.fix = true; } return e; };
+        for (const net of NETS) if (soc[net]) put(net, mark(chan(net, { u: soc[net] }), 's:' + net));
         /* a page saved before the guide may still carry a pin: it means "first", as it does in the editor (page-guide-core.js finish) */
         const links = (k.links || []).slice(), pin = links.findIndex(x => x && x.f);
         if (pin > 0) links.unshift(links.splice(pin, 1)[0]);
         for (const x of links) {
             const net = !x.ad && !x.k && !x.c ? profileOf(x.u) : '';
-            if (net && NETS.indexOf(net) >= 0) put(net, chan(net, x));
+            if (net && NETS.indexOf(net) >= 0) put(net, mark(chan(net, x), ed ? at(x) : ''));
             else {
                 const tile = { kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), pic: picOf(x), g: x.g || '', ad: !!x.ad, play: isVideo(x.u) };
-                if (x.c && x.c.length) { tile.c = thingsOf(x); tile.ck = 'in:' + boxes++; tile.line = x.s || tile.c.slice(0, 3).map(y => y.t).join(' \u00b7 '); }
+                if (ed) mark(tile, at(x));
+                if (x.c && x.c.length) { tile.c = thingsOf(x); tile.ck = 'in:' + boxes++; tile.line = x.s || tile.c.slice(0, 3).map(y => y.t).join(' \u00b7 '); if (ed) tile.c.forEach((y, j) => mark(y, tile.ref + '.' + j)); }
                 /* 25 Dec 2026 ("a preview for podcast and video"): one show, episode or video with an official player opens its
                    preview (mk = the panel's key). A link with things inside opens its own box instead, as before. */
                 else { const md = mediaOf(x.u); if (md) { tile.media = md; tile.mk = 'play:' + plays++; if (x.s) tile.own = x.s; } }
                 plain.push(tile);
             }
         }
-        if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', pic: '', ad: false, play: false });
+        if (soc.website) plain.push(mark({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', pic: '', ad: false, play: false }, 's:website', true));
         /* `pic` is the picture of the first channel that has one. Since 25 Dec 2026 the page's network tile does not draw it
            (socHTML: our own design, no photo); in the opened box every channel wears its own. A fourth network and the ones
            after it are ordinary tiles: they show the network's symbol too, never a photo. */
         const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
-        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false });
-        if (k.contact && k.contact.email) plain.push({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false });
-        const codes = k.codes || [], special = codes.length ? [{ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }] : [];
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
+        if (k.contact && k.contact.email) plain.push(mark({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false }, 'x:mail', true));
+        const codes = k.codes || [], special = codes.length ? [mark({ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }, 'x:codes', true)] : [];
         let tiles, more = [];
         if (plain.length + special.length <= CAP) tiles = plain.concat(special);
-        else { const keep = CAP - 1 - special.length; more = plain.slice(keep); tiles = plain.slice(0, keep).concat(special, [{ kind: 'more', t: t('more', l, { n: more.length }), s: '', icon: 'plus', n: more.length }]); }
+        else { const keep = CAP - 1 - special.length; more = plain.slice(keep); tiles = plain.slice(0, keep).concat(special, [mark({ kind: 'more', t: t('more', l, { n: more.length }), s: '', icon: 'plus', n: more.length }, 'x:more', true)]); }
         /* the big tile is a link (the first one); a page whose first tile is Contact or Codes has no big tile */
         const high = tiles[0] && tiles[0].kind === 'link' ? tiles[0] : null, rest = high ? tiles.slice(1) : tiles, r = rest.length, cut = r <= 3 ? r : r === 4 ? 2 : 3;
         /* the small label belongs to the big tile only: no other tile shows or says one */
@@ -516,8 +521,9 @@ const module = { exports: {} };
     /* which layout a screen gets: '' (a phone: today's rules), 'lg' or 'two'. two needs something for its right pane. */
     function modeOf(box, o, S) {
         o = o || {}; box = box || {}; const w = +box.w || 0, h = +box.h || 0;
+        if (o.force != null) return o.force === 'two' || o.force === 'lg' ? o.force : '';   /* the editor decided already (page-guide-core.js editBento) */
         if (o.only || o.natural || !(h > 0)) return '';
-        const T = SIZE.two, L = SIZE.lg, links = !!S && (!!S.high || S.mid.length > 0 || S.soc.length > 0 || S.small.length > 0 || (!!o.addLinks && S.empty));
+        const T = SIZE.two, L = SIZE.lg, links = !!S && (!!S.high || S.mid.length > 0 || S.soc.length > 0 || S.small.length > 0 || (!!o.addLinks && S.empty) || !!o.edit);
         if (links && w >= T.minW && h >= T.minH && w >= T.ratio * h) return 'two';
         return w >= L.minW && h >= L.minH ? 'lg' : '';
     }
@@ -533,9 +539,15 @@ const module = { exports: {} };
         if (only !== 'head') {
         if (o.addLinks && S.empty) rows.push(big ? { k: 'add', min: 72, ideal: 72, max: 72 } : { k: 'add', min: 64, ideal: 64, max: 64 });
         if (S.high) rows.push({ k: 'high', min: big ? 100 : 72, ideal: R(112 * u), max: R(128 * u) });
+        /* 25 Dec 2026 ("the editor is the box"): the editor's own dashed rows go through the same solver, so a pane still ends
+           where the other ends. o.edit = { add: 'mid' | 'end' | '' (where "Add a link" stands), soc: true (no network yet) } */
+        const E = o.edit || null, free = k => (big ? { k, min: 64, ideal: 70, max: 76 } : { k, min: 58, ideal: 62, max: 66 });
         if (S.mid.length) rows.push(S.mid.length === 1 ? (big ? { k: 'mid', min: 72, ideal: 80, max: 88, n: 1 } : { k: 'mid', min: 60, ideal: 64, max: 68, n: 1 }) : { k: 'mid', min: big ? 108 : 84, ideal: R(92 * u), max: R(98 * u), n: S.mid.length });
+        if (E && E.add === 'mid') rows.push(free('fadd'));
+        if (E && E.soc && !S.soc.length) rows.push(free('fsoc'));
         if (S.soc.length) rows.push(S.soc.length === 1 ? (big ? { k: 'soc', min: 88, ideal: 104, max: 120, n: 1 } : { k: 'soc', min: 72, ideal: 88, max: 100, n: 1 }) : { k: 'soc', min: big ? 124 : 92, ideal: R(150 * u), max: R(176 * u), n: S.soc.length });
         if (S.small.length) rows.push(big ? { k: 'small', min: 52, ideal: 60, max: 64, n: S.small.length } : { k: 'small', min: 44, ideal: 48, max: 52, n: S.small.length });
+        if (E && E.add === 'end') rows.push(free('fadd'));
         /* nothing at all under the header (no recipe, no link) on somebody else's page: one quiet compartment says so in words */
         if (!only && rows.length === 1 && !o.loading && !o.quiet) rows.push(big ? { k: 'none', min: 96, ideal: 108, max: 120 } : { k: 'none', min: 84, ideal: 96, max: 104 });
         }
@@ -555,7 +567,7 @@ const module = { exports: {} };
         o = o || {}; box = box || {};
         const only = o.only === 'head' || o.only === 'links' ? o.only : '';
         if (only === 'links') o = Object.assign({}, o, { noRecipes: true });
-        const S = slots(raw, o), n = typeof recipes === 'number' ? Math.max(0, recipes | 0) : (recipes || []).length, shape = recipeShape(n, o);
+        const S = o.slots || slots(raw, o), n = typeof recipes === 'number' ? Math.max(0, recipes | 0) : (recipes || []).length, shape = recipeShape(n, o);
         const mode = modeOf(box, o, S);
         if (mode === 'two') { const B = twoPanes(S, n, shape, box, o); if (B) return B; }
         const big = mode !== '', G = big ? SIZE.lg : SIZE, gap = G.gap, pad = G.pad;
@@ -780,7 +792,9 @@ const module = { exports: {} };
         /* the big tile's height, for the size of its picture (profile-page.css .pb-hp): the solver's number, so nothing is measured */
         const hr = B.rows.find(r => r.k === 'high'), hi = hr ? ';--pb-high:' + hr.h + 'px' : '';
         const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (isLast(k) ? ' pb-last' : '') + '">' + html + '</div>';
-        const P = { head: '', rec: '', none: '', add: '', high: '', mid: '', soc: '', small: '' };
+        const P = { head: '', rec: '', none: '', add: '', high: '', mid: '', soc: '', small: '', fadd1: '', fsoc: '', fadd2: '' };
+        /* the editor's dashed rows (o.edit.row(k, last) -> markup): "Add a link" where the next link lands, "Your channels" */
+        if (o.edit && o.edit.row) { if (has('fadd')) P[o.edit.add === 'mid' ? 'fadd1' : 'fadd2'] = o.edit.row('fadd', isLast('fadd')); if (has('fsoc')) P.fsoc = o.edit.row('fsoc', isLast('fsoc')); }
         if (has('head')) P.head = headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (isLast('head') ? ' pb-last' : ''));
         if (has('rec')) P.rec = recipesHTML(B, m.recipes || [], o).replace(/^<(div|button type="button") class="/, (s) => s + (isLast('rec') ? 'pb-last ' : ''));
         if (has('none')) P.none = '<div class="pb-c pb-quiet pb-none pb-last"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(t('allEmptyO', l, { n: m.name || '' })) + '</p></div>';
@@ -793,8 +807,8 @@ const module = { exports: {} };
         const box = 'padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px' + (B.mode ? ';padding-top:' + B.lift + 'px' : '');
         /* 25 Dec 2026, two panes in one box (a wide, low screen): the person on the left, the link rows on the right */
         const tray = two ? '<div class="pb-tray" style="' + hi.slice(1) + '"><div class="pb-pane pb-pl" style="grid-template-rows:' + B.panes.l.template + '">' + P.head + P.rec + '</div>' +
-            '<div class="pb-pane pb-pr" style="grid-template-rows:' + B.panes.r.template + '">' + P.add + P.high + P.mid + P.soc + P.small + '</div></div>' :
-            '<div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + P.head + P.rec + P.none + P.add + P.high + P.mid + P.soc + P.small + '</div>';
+            '<div class="pb-pane pb-pr" style="grid-template-rows:' + B.panes.r.template + '">' + P.add + P.high + P.mid + P.fadd1 + P.fsoc + P.soc + P.small + P.fadd2 + '</div></div>' :
+            '<div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + P.head + P.rec + P.none + P.add + P.high + P.mid + P.fadd1 + P.fsoc + P.soc + P.small + P.fadd2 + '</div>';
         return '<div class="' + cls + '" style="' + box + '">' + tray + (o.footHTML || '') + '</div>';
     }
     /* an opened box: a compartment of the tray that opens under the row of its tile (profile-page.js puts it there and folds

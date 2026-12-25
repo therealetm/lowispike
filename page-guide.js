@@ -26,9 +26,20 @@
    Picture row as a link (picBlock and its functions, keyed by picKey()), More: second line and Ad. That sheet's Save stores the
    thing; what was typed in "Change this link" waits (g.keep) and is there again after Back. Back is one step everywhere.
    No XP is paid here. Health notes are read from and written to this phone only (S.health), exactly as the old form did.
+   25 Dec 2026, later: THE EDITOR IS THE BOX (DECISIONS.md "the editor is the box"). Emmanuel, on the finished page: "It's good
+   one tiny bit. It's confusing to set up what will be in what box." The flat list "Your links" (arrows, "Move to the top"), the
+   list "What is inside?" and "Change something" (the draft's home) are gone. In their place ONE screen, "Your page" (boxView;
+   view 'links' on a saved page, 'done' as the guide's last step): the person's own box, drawn by the page's own drawing at
+   the page's own sizes (page-guide-core.js editBento / editHTML / editBoxHTML over page-kit-core.js), in an edit state:
+   - a tap on a box changes THAT box (its sheet); a box with things inside, a network and "+N more" open downwards as on the
+     page, with a dashed "Add inside" / "Add a channel" at the end; dashed boxes are the free places and say what belongs there;
+   - "Move" (always in view): tap a box, tap where it should go, the two swap; boxes that keep their place fade and say so;
+   - a link's sheet: "Move it", "Add something inside", "Put it inside another box"; a thing's sheet: "Move it", "Take it out
+     of <name>", Remove (asks once). What was typed is stored first, so nothing typed is lost;
+   - Back and Escape go ONE step: out of Move, then the open box closes, then the screen before.
    API: LowiPageGuide.open({view}) · refresh() · _g() (the state, for the walk scripts).
    view: none = the list · 'me' | 'bday' | 'goals' | 'health' | 'mbti' | 'weight' | 'pub' = that small screen alone ·
-   'page' = my page's things (the list, or the guide while the page is empty) · 'links' = Your links (or the guide). */
+   'page' = my page's things (the list, or the guide while the page is empty) · 'links' = Your page, the box (or the guide). */
 (function (root) {
     'use strict';
     const W = root, D = W.document, K = W.LowiPageKitCore, C = W.LowiPageGuideCore;
@@ -37,7 +48,19 @@
     const PK = () => W.LowiPageKit || {}, io = () => PK().io || {};
     const lang = () => (io().lang ? io().lang() : 'en');
     const tr = (k, v) => C.t(k, lang(), v), tc = (k, v) => K.t(k, lang(), v);
-    const toast = m => { try { io().toast(m); } catch (e) { } };
+    /* 25 Dec 2026: a short message is shown ON this screen (.pk-msg). The app's own toast lies under a page like this one and
+       was never seen here ("Not saved. Try again in a moment." included); it is still used once this screen is leaving. */
+    const toast = m => { try { if (g && g.ov && g.ov.isConnected && !g.leaving) return msgBar(m); } catch (e) { } try { io().toast(m); } catch (e) { } };
+    function footH() { try { const f = g.ov.querySelector('.pk-gfoot'); return f && f.offsetHeight ? f.offsetHeight : 76; } catch (e) { return 76; } }
+    function msgBar(m) {
+        let bar = g.ov.querySelector(':scope > .pk-msg');
+        if (!bar) { bar = D.createElement('div'); bar.className = 'pk-msg'; bar.setAttribute('role', 'status'); bar.setAttribute('data-noi18n', ''); g.ov.appendChild(bar); }
+        /* over the foot (it is higher where a screen has its filled button), and over the Undo bar when that is there */
+        const un = g.ov.querySelector(':scope > .pk-undo'); bar.style.bottom = (footH() + 10 + (un ? un.offsetHeight + 8 : 0)) + 'px';
+        bar.textContent = m; bar.classList.add('on'); clearTimeout(bar.__t);
+        let ms = 2600; try { if (W.LowiReadTime && W.LowiReadTime.atLeast) ms = W.LowiReadTime.atLeast(m, ms, { kind: 'toast' }); } catch (e) { ms = 2600; }
+        bar.__t = setTimeout(() => { bar.classList.remove('on'); }, ms);
+    }
     const rpc = (n, a) => io().rpc(n, a), meId = () => (io().meId ? io().meId() : '');
     const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     const IMP = () => W.LowiPageImportCore || null;
@@ -65,12 +88,19 @@
         tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/></svg>',
         doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3.5h8l4 4v13H6z"/><path d="M9 12h6M9 16h6"/></svg>',
         eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
-        inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><path d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'
+        inbox: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3.5v10M8 9.5l4 4 4-4"/><path d="M4 14.5v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>',
+        /* 25 Dec 2026 ("the editor is the box"): two boxes change places · something goes into a box · something comes out of it */
+        swap: ln('<path d="M4 8.5h13M13.5 5l3.5 3.5-3.5 3.5"/><path d="M20 15.5H7M10.5 12L7 15.5l3.5 3.5"/>'),
+        into: ln('<rect x="3.5" y="9.5" width="17" height="11" rx="3.5"/><path d="M12 2.5v9M8.5 8l3.5 3.5L15.5 8"/>'),
+        out: ln('<rect x="3.5" y="11.5" width="17" height="9" rx="3.5"/><path d="M12 14V3.5M8.5 7L12 3.5 15.5 7"/>')
     };
 
     let g = null;   /* the open guide: see open() */
     const top = () => g.stack[g.stack.length - 1];
-    const guided = () => g.unsaved && g.stack.indexOf('home') < 0;
+    /* the guide's own steps ("Step 2 of 5"): until its last screen, "This is your page"; what opens from there is a change, not a step */
+    const guided = () => g.unsaved && (top() === 'done' || g.stack.indexOf('done') < 0);
+    /* "Your page", the box: 'links' on a saved page, 'done' as the guide's last step */
+    const BOX = { links: 1, done: 1 };
     const kit = () => g.kit;
     const get = (o, path) => path.split('.').reduce((a, k) => (a == null ? a : a[k]), o);
     function set(o, path, v) { const p = path.split('.'); let a = o; for (let i = 0; i < p.length - 1; i++) { if (a[p[i]] == null || typeof a[p[i]] !== 'object') a[p[i]] = {}; a = a[p[i]]; } a[p[p.length - 1]] = v; }
@@ -122,13 +152,15 @@
     }
     /* keep: what was typed on the screen she leaves waits (25 Dec 2026: "Change this link" while she is in "What is inside?") and
        is there again when she comes back to it (restore) */
-    function push(v, keep) { if (keep) g.keep.push({ at: g.stack.length - 1, val: g.val, more: g.more }); g.err = {}; g.val = {}; g.more = false; g.stack.push(v); paint(); }
+    function push(v, keep) { if (keep) g.keep.push({ at: g.stack.length - 1, val: g.val, more: g.more }); leaveBox(); g.err = {}; g.val = {}; g.more = false; g.stack.push(v); paint(); }
     function restore() {
         const at = g.stack.length - 1; while (g.keep.length && g.keep[g.keep.length - 1].at > at) g.keep.pop();
         const kp = g.keep[g.keep.length - 1]; if (kp && kp.at === at) { g.keep.pop(); g.val = kp.val; g.more = kp.more; }
     }
     /* one step back inside a flow, after a small screen stored its thing itself */
     function stepBack() { dropUp(); g.picOpen = false; g.err = {}; g.val = {}; g.more = false; g.ask = -1; if (g.stack.length > 1) g.stack.pop(); restore(); paint(); }
+    /* out of whatever is open, back onto the box */
+    function toBox() { dropUp(); g.picOpen = false; g.err = {}; g.val = {}; g.more = false; g.ask = -1; g.flow = ''; g.keep = []; g.into = null; const at = Math.max(g.stack.lastIndexOf('links'), g.stack.lastIndexOf('done')); if (at >= 0) g.stack.length = at + 1; }
     function startFlow(v) { g.flow = v; g.flowBase = g.stack.length; push(v); }
     /* a small flow opened from the home is over: back on the screen it came from; a saved page saves itself */
     async function endFlow(save) {
@@ -145,6 +177,200 @@
     const failAt = (at, why) => { g.err = {}; g.err[at] = why; paint(); focusField(at); };
     function focusField(at) { try { const n = g.ov.querySelector('[data-at="' + at + '"] input, [data-at="' + at + '"] textarea'); if (n) { n.focus(); if (at === 'own') n.scrollIntoView({ block: 'nearest' }); } } catch (e) { } }
     const legalStart = mode => { const o = g.kit.legal || {}, L = mode === 'form' ? Object.assign({}, o, { mode: 'form', biz: true }) : { mode: 'link', url: o.mode === 'link' ? o.url || '' : '' }; if (o.privacy_url) L.privacy_url = o.privacy_url; if (mode === 'form') { delete L.url; if (!L.email && g.kit.contact && g.kit.contact.email) L.email = g.kit.contact.email; } g.kit.legal = L; };
+
+    /* ---------------- "Your page": the box in its edit state (25 Dec 2026, "the editor is the box") ----------------
+       g.box: { open: the ref of the opened box ('l<i>' | 'n:<net>' | 'x:more'), open2: the one opened inside "More links",
+       mode: '' | 'move' | 'into', from / fromT: the picked thing and its name, targets: the boxes that can take it,
+       say: the last thing that happened (the status line), flash: the ref that just came or moved, anim: the ref whose panel
+       opens with motion, focus: the ref the keyboard focus goes to, y: where the screen was scrolled when a sheet opened }.
+       The refs are page-guide-core.js's (C.editSlots). The box is drawn again after every change; nothing is kept in the DOM. */
+    const boxSt = () => (g.box || (g.box = { open: '', open2: '', mode: '', from: '', fromT: '', targets: [], say: '', flash: '', anim: '', focus: '', y: 0 }));
+    const slotsNow = () => C.editSlots(g.kit, { l: lang() });
+    const reduced = () => { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+    const scroller = () => g.ov.querySelector('.r2-sh');
+    /* the name the person knows a thing by */
+    function nameOf(ref) {
+        const i = C.linkAt(ref), t = C.thingAt(ref), L = g.kit.links || [];
+        if (i >= 0) return (L[i] && (L[i].t || K.hostOf(L[i].u))) || '';
+        if (t) { const y = C.insideOf(g.kit, t[0])[t[1]]; return (y && (y.t || K.hostOf(y.u))) || ''; }
+        const m = /^[sn]:([a-z]+)$/.exec(ref || ''); if (m) return K.socialName(m[1], lang());
+        return ref === 'x:mail' ? tc('contact') : ref === 'x:codes' ? tc('codes') : '';
+    }
+    const actRow = (a, ic, label, sub) => '<button type="button" class="pk-hrow" data-g="act" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
+    /* what my page shows that is not in the kit (the name, the photo, the recipes): the page's own (profile-page.js pageParts) */
+    function pageParts() { try { const p = PP() && PP().pageParts && PP().pageParts(); if (p) return p; } catch (e) { } return { name: myName(), link: '', avatar: '', recipes: [], count: 0 }; }
+    /* is there anything that can change places at all? (two ordinary links, or two things in one box) */
+    const anyMove = S => C.tilesOf(S).some(x => C.movable(S, x.ref) || (x.c || []).some(y => C.movable(S, y.ref)));
+    /* the screen is left for a sheet: it remembers where it was scrolled; a mode ends */
+    function leaveBox() { if (!g || !BOX[top()]) return; const b = boxSt(); try { b.y = scroller().scrollTop; } catch (e) { } b.mode = ''; b.from = ''; b.fromT = ''; b.targets = []; b.say = ''; }
+    /* what the status line says while Move or "Put it inside" is on */
+    function sayNow() { const b = boxSt(); return b.say || (b.mode === 'into' ? tr('intoPick', { t: b.fromT }) : b.from ? tr('moveTo', { t: b.fromT }) : tr('movePick')); }
+    /* the status line says it (again): a tap that could not do anything is answered where the person is looking */
+    function sayLine(m) { const b = boxSt(); if (m) b.say = m; const n = g.ov.querySelector('#peSay'); if (n) { n.textContent = ''; n.textContent = sayNow(); n.classList.remove('pe-again'); void n.offsetWidth; n.classList.add('pe-again'); } else toast(sayNow()); }
+    /* so that ref is in view when the box is drawn next: its box (and "More links") opens, and it lights up once */
+    function showRef(ref) {
+        const b = boxSt(), S = slotsNow(), p = C.placeOf(S, ref); if (!p) return;
+        if (p.indexOf('in:') === 0) { const box = p.slice(3); if (C.placeOf(S, box) === 'more') { b.open = 'x:more'; b.open2 = box; } else { b.open = box; b.open2 = ''; } }
+        else if (p === 'more') { b.open = 'x:more'; b.open2 = ''; }
+        else if (p.indexOf('soc:') === 0) { b.open = 'n:' + p.slice(4); b.open2 = ''; }
+        b.flash = ref; b.focus = ref;
+    }
+    function boxView() {
+        const b = boxSt(), l = lang(), draft = g.unsaved;
+        const k2 = C.settle(g.kit, { uid: g.uid }); if (JSON.stringify(k2) !== JSON.stringify(g.kit)) g.kit = k2;
+        const parts = pageParts(), scrW = W.innerWidth || 390, scrH = W.innerHeight || 0;
+        const mode = K.modeOf({ w: scrW, h: scrH }, { edit: true }, slotsNow());
+        g.ov.classList.add('pe-wide'); g.ov.classList.toggle('pe-lg', mode === 'lg'); g.ov.classList.toggle('pe-two', mode === 'two');
+        let room = Math.min(scrW, 520) - 32; try { room = g.ov.querySelector('.pk-edit').clientWidth || room; } catch (e) { }
+        const B = g.B = C.editBento(g.kit, parts.count, { w: scrW, h: scrH, room, avail: scrH - 66 - 78 - (draft ? 134 : 78) }, { l }), S = B.slots, canMove = anyMove(S);
+        /* what was open is gone (removed, emptied): nothing is open */
+        if (b.open && !C.editBoxHTML(B, b.open, { l, kit: g.kit, state: b })) { b.open = ''; b.open2 = ''; }
+        if (b.open2 && (b.open !== 'x:more' || !C.editBoxHTML(B, b.open2, { l, kit: g.kit, state: b }))) b.open2 = '';
+        if (b.mode === 'move' && !canMove) { b.mode = ''; b.from = ''; }
+        if (b.mode === 'into') { b.targets = C.intoTargets(S, g.kit, b.from); if (!b.targets.length) { b.mode = ''; b.from = ''; } }
+        const st = Object.assign({}, b, { me: !!PE() }), busy = !!b.mode, k = g.kit, L = k.legal || {};
+        const row = (a, ic, label, val) => '<button type="button" class="pk-hrow" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
+        const also = '<h3 class="pk-gl pe-alsoh" id="peAlso">' + esc(tr('also')) + '</h3><div class="pk-hrows pe-also" role="group" aria-labelledby="peAlso">' +
+            row('codes', ICX.tag, tr('hCodes'), (k.codes || []).map(c => c.code).join(', ') || tr('hNone')) + row('mail', IC.mail, tr('hMail'), (k.contact && k.contact.email) || tr('hNone')) +
+            row('legal', ICX.doc, tr('hLegal'), K.hasLegal(k) ? (L.mode === 'link' ? K.hostOf(L.url) : tr('hLegalForm')) : tr('hNone')) +
+            (IMPORT_ON && !S.edit.full ? row('import', ICX.inbox, tr('hImport'), tr('alsoImportS')) : '') + '</div>';
+        const half = C.halfLegal(g.kit) ? '<p class="pk-hint">' + esc(tr('doneHalf')) + '</p>' : '';
+        const priv = draft && g.on === false ? (g.handle ? sw('pub', g.pub, tr('privSw'), tr('privLine')) : '<p class="pk-hint pk-priv">' + esc(tr('privWhere')) + '</p>') : '';
+        return { q: tr(draft ? 'doneQ' : 'boxQ'), s: tr(b.mode === 'move' ? 'moveS' : b.mode === 'into' ? 'intoS2' : canMove ? 'boxS' : 'boxS1'), box: true, canMove,
+            body: '<div class="pe-box' + (busy ? ' pe-busy pe-is-' + b.mode : '') + '" id="peBox" role="group" aria-label="' + esc(tr('boxA')) + '">' + C.editHTML(B, parts, { l, kit: g.kit, state: st }) + '</div>' + (busy ? '' : also + half + priv),
+            foot: busy ? '<p class="pe-say" id="peSay" role="status" aria-live="polite">' + esc(sayNow()) + '</p><button type="button" class="ld-btn ' + (b.mode === 'move' ? 'ld-btn--primary' : 'ld-btn--glass') + ' ld-btn--block pe-done" data-g="pedone">' + esc(tr(b.mode === 'move' ? 'moveDone' : 'cancel')) + '</button>' : null,
+            go: draft ? { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy } : null, skip: null };
+    }
+    /* ---- the opened boxes: put in after every drawing, under the row of their tile (the page's own .pb-drop) ---- */
+    function rowOf(trig, level) {
+        if (level === 2) { const y = trig.offsetTop, all = Array.prototype.filter.call(trig.parentNode.children, x => !x.classList.contains('pb-drop') && Math.abs(x.offsetTop - y) < 2); return all.length ? all : [trig]; }
+        let r = trig; while (r.parentNode && r.parentNode.classList && !r.parentNode.classList.contains('pb-tray') && !r.parentNode.classList.contains('pb-pane')) r = r.parentNode;
+        return [r];
+    }
+    /* the tray has one fixed track per row: the panel gets a track of its own, the row above gives up its gap (as on the page) */
+    function retrack(gr) {
+        try {
+            if (!gr || !gr.style) return; const T = String(gr.style.gridTemplateRows || '').match(/[^\s(]+(?:\([^)]*\))?/g) || []; if (!T.length) return;
+            const gap = parseFloat(W.getComputedStyle(gr).rowGap) || 0, out = []; let i = 0;
+            for (const c of gr.children) {
+                if (c.classList.contains('pb-drop')) { out.push('auto'); continue; }
+                const tk = T[i++] || 'auto', nx = c.nextElementSibling;
+                out.push(nx && nx.classList.contains('pb-drop') ? tk.replace(/([\d.]+)px/, (m, n) => Math.max(0, n - gap) + 'px') : tk);
+            }
+            gr.style.gridTemplateRows = out.join(' ');
+        } catch (e) { }
+    }
+    const tileEl = (root, ref, inPanel) => Array.prototype.find.call(root.querySelectorAll('[data-ref]'), n => n.getAttribute('data-ref') === ref && (inPanel == null || !!n.closest('.pb-drop') === inPanel)) || null;
+    function placeOpen(root, ref, level, quick) {
+        const b = boxSt(), html = C.editBoxHTML(g.B, ref, { l: lang(), kit: g.kit, state: b }), trig = html ? tileEl(root, ref, level === 2) : null; if (!trig) return null;
+        const rows = rowOf(trig, level), row = rows[rows.length - 1], gr = row.parentNode;
+        const w = D.createElement('div'); w.className = 'pb-drop' + (level === 2 ? ' pb-drop2' : ''); w.innerHTML = '<div class="pb-dropin">' + html + '</div>';
+        for (const r of rows) r.classList.add('pb-openrow');
+        row.after(w); if (level === 1) retrack(gr);
+        try { const a = trig.getBoundingClientRect(), c = w.getBoundingClientRect(); w.style.setProperty('--pb-tie', Math.round(Math.max(26, Math.min(c.width - 26, a.left + a.width / 2 - c.left))) + 'px'); } catch (e) { }
+        if (quick) { w.classList.add('pb-now', 'is-open'); void w.offsetHeight; w.classList.remove('pb-now'); }
+        else { void w.offsetHeight; w.classList.add('is-open'); }
+        return w;
+    }
+    /* the panel's end comes into view above the foot; its tile stays in view */
+    function reveal(w) {
+        try {
+            const sc = scroller(), foot = g.ov.querySelector('.pk-gfoot'), a = sc.getBoundingClientRect(), H = w.firstElementChild.scrollHeight, r = w.getBoundingClientRect();
+            const bottom = a.bottom - (foot ? foot.offsetHeight : 0) - 8, end = r.top + H + 12, rowTop = w.previousElementSibling.getBoundingClientRect().top, dy = end > bottom ? Math.min(end - bottom, rowTop - a.top - 70) : 0;
+            if (dy > 2) sc.scrollBy({ top: dy, behavior: reduced() ? 'auto' : 'smooth' });
+        } catch (e) { }
+    }
+    /* a box comes into view between the top band and the foot (the browser's own scrollIntoView does not know that the foot
+       lies over the page) */
+    function intoView(el) {
+        try {
+            const sc = scroller(), foot = g.ov.querySelector('.pk-gfoot'), a = sc.getBoundingClientRect(), r = el.getBoundingClientRect();
+            const top = a.top + 72, bottom = a.bottom - (foot ? foot.offsetHeight : 0) - 10, dy = r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : r.top < top ? r.top - top : 0;
+            if (Math.abs(dy) > 2) sc.scrollBy({ top: dy, behavior: reduced() ? 'auto' : 'smooth' });
+        } catch (e) { }
+    }
+    /* after the box is drawn: the open boxes and the big tile's own colour. -> what happens once the screen is scrolled to
+       its place: the new panel comes into view, the new thing lights up, the focus goes to its tile (true when it did) */
+    function afterBox() {
+        const root = g.ov.querySelector('#peBox'), b = boxSt(); if (!root) return null;
+        let w1 = null, w2 = null;
+        if (b.open) w1 = placeOpen(root, b.open, 1, b.anim !== b.open);
+        if (w1 && b.open2) w2 = placeOpen(root, b.open2, 2, b.anim !== b.open2);
+        /* the big tile takes its colour from its own picture, as on the page: profile-page.js reads it when the picture has
+           loaded (its listener hears every page's pictures, this box's too); a picture that is already there is read now */
+        try { const pp = PP(); if (pp && pp.brandLight) root.querySelectorAll('img.pb-bp').forEach(im => { if (im.complete && im.naturalWidth) pp.brandLight(im); }); } catch (e) { }
+        const anim = b.anim && b.anim === b.open2 ? w2 : b.anim && b.anim === b.open ? w1 : null, flash = b.flash, focus = b.focus;
+        b.anim = ''; b.flash = ''; b.focus = '';
+        return () => {
+            if (anim) setTimeout(() => { if (anim.isConnected) reveal(anim); }, 30);
+            const fl = flash ? tileEl(root, flash) : null;
+            if (fl) { fl.classList.add('pe-new'); if (!anim) intoView(fl); setTimeout(() => { fl.classList.remove('pe-new'); }, 1800); }
+            const fo = focus ? tileEl(root, focus) : null; if (fo) { try { fo.focus({ preventScroll: true }); return true; } catch (e) { } }
+            return false;
+        };
+    }
+    /* the box again, where it is: the scroll position stays, the focus goes to `ref` */
+    function paintBox(ref) { if (!g || !BOX[top()]) return; if (ref) boxSt().focus = ref; paint(true); }
+    /* one step back on the box: out of Move, then the box inside "More links" closes, then the open box. -> true when it did something */
+    function boxBack() {
+        if (!g || !BOX[top()] || !g.box) return false; const b = g.box;
+        if (b.mode) { const ref = b.from; b.mode = ''; b.from = ''; b.fromT = ''; b.targets = []; b.say = ''; paintBox(ref); if (!ref) { try { (g.ov.querySelector('.pe-move') || g.ov.querySelector('#pkQ')).focus({ preventScroll: true }); } catch (e) { } } return true; }
+        if (b.open2) { const ref = b.open2; b.open2 = ''; paintBox(ref); return true; }
+        if (b.open) { const ref = b.open; b.open = ''; paintBox(ref); return true; }
+        return false;
+    }
+    function store() { if (g.unsaved) saveDraft(); else commit(); }
+    /* a tap on the box. b: the button, a: what it does (data-pe), ref: what it is (data-ref) */
+    function onBox(btn) {
+        const a = btn.getAttribute('data-pe'), ref = btn.getAttribute('data-ref') || '', b = boxSt(), off = btn.getAttribute('aria-disabled') === 'true';
+        if (a === 'close') { const lvl2 = !!btn.closest('.pb-drop2'); const r = lvl2 ? b.open2 : b.open; if (lvl2) b.open2 = ''; else { b.open = ''; b.open2 = ''; } return paintBox(r); }
+        if (a === 'full') { toast(tr('addFull')); return; }
+        if (a === 'pick') return pick(ref);
+        if (b.mode && a === 'open' && ref !== 'x:more') return pick(ref);
+        if (b.mode && a !== 'open') { sayLine(''); return; }
+        if (a === 'open') {
+            const inner = !!btn.closest('.pb-drop');
+            if (inner) { b.open2 = b.open2 === ref ? '' : ref; b.anim = b.open2; }
+            else { b.open = b.open === ref ? '' : ref; b.open2 = ''; b.anim = b.open; }
+            return paintBox(ref);
+        }
+        b.focus = ref;
+        if (a === 'tile') {
+            const i = C.linkAt(ref), m = /^s:([a-z]+)$/.exec(ref);
+            if (i >= 0) { g.sel = i; g.keep = []; startFlow('link'); }
+            else if (m) { g.net = m[1]; startFlow('chan'); }
+        }
+        else if (a === 'thing') { const t = C.thingAt(ref); if (!t) return; g.sel = t[0]; g.tsel = t[1]; g.ask = -1; push('thing'); }
+        else if (a === 'go') { if (ref === 'x:codes') push('codes'); else startFlow('mail'); }
+        else if (a === 'add') { g.recent = []; g.addNet = ''; startFlow('add'); }
+        else if (a === 'addchan') { g.recent = []; g.addNet = ref.slice(2); startFlow('add'); }
+        else if (a === 'addin') { const i = C.linkAt(ref); if (i < 0) return; g.sel = i; g.tsel = -1; g.ask = -1; push('thing'); }
+        else if (a === 'me') { if (PE()) push('me'); }
+        else if (a === 'bio') startFlow('bio');
+        else if (a === 'rec') toast(tr('recNote'));
+    }
+    /* Move and "Put it inside": a tap on a box while one of them is on */
+    function pick(ref) {
+        const b = boxSt(), S = slotsNow(), say = m => sayLine(m);
+        if (b.mode === 'into') {
+            if (b.targets.indexOf(ref) < 0) return say(tr('intoNo'));
+            const before = clone(g.kit), a = b.fromT, t = nameOf(ref), r = C.putInside(g.kit, b.from, ref); if (!r) return say(tr('intoNo'));
+            g.kit = r.kit; g.undo = before; b.mode = ''; b.from = ''; b.fromT = ''; b.targets = []; b.say = ''; store();
+            showRef(r.into + '.' + (C.insideOf(g.kit, C.linkAt(r.into)).length - 1)); b.anim = b.open2 || b.open;
+            paint(true); undoBar(tr('intoDone', { a, b: t })); return;
+        }
+        if (b.mode !== 'move') return;
+        if (!C.movable(S, ref)) return say(nameOf(ref) ? tr('moveFix', { t: nameOf(ref) }) : tr('moveNo'));
+        if (!b.from) { b.from = ref; b.fromT = nameOf(ref); b.say = ''; return paintBox(ref); }
+        if (b.from === ref) { b.from = ''; b.fromT = ''; b.say = ''; return paintBox(ref); }
+        if (!C.canSwap(S, b.from, ref)) return say(tr('moveNo'));
+        const a = b.fromT, t = nameOf(ref), from = b.from;
+        g.kit = C.swap(g.kit, from, ref);
+        /* an open box that changed places is still the open one */
+        const re = r => (r === from ? ref : r === ref ? from : r); b.open = re(b.open); b.open2 = re(b.open2);
+        b.from = ''; b.fromT = ''; b.say = tr('moved', { a, b: t }); b.flash = ref; store(); paintBox(ref);
+    }
+    function moveOn(ref) { const b = boxSt(); b.mode = 'move'; b.from = ref || ''; b.fromT = ref ? nameOf(ref) : ''; b.say = ''; b.targets = []; }
 
     const VIEW = {
         have: () => ({ q: tr('haveQ'), s: tr('haveS'), body: '<div class="pk-choices">' + choice('linktree', tr('haveLt'), '', ICX.inbox) + (BEACONS_ON ? choice('beacons', tr('haveBe'), '', ICX.inbox) : '') + choice('no', tr('haveNo'), '', IC.plus) + '</div>', go: null, skip: false,
@@ -172,7 +398,7 @@
         },
         add: () => {
             const n = nLinks(g.kit), list = g.unsaved || g.flow ? (g.recent || []).slice(-1).map(x => mini(x.icon, x.t, x.where)).join('') : '';
-            return { q: tr(guided() && g.ans.imported ? 'addQ2' : 'addQ'), s: n ? tr(n === 1 ? 'addHave1' : 'addHave', { n }) : tr('addS'), focus: 'add',
+            return { q: g.addNet && g.flow ? tr('addChanQ', { s: K.socialName(g.addNet, lang()) }) : tr(guided() && g.ans.imported ? 'addQ2' : 'addQ'), s: n ? tr(n === 1 ? 'addHave1' : 'addHave', { n }) : tr('addS'), focus: 'add',
                 body: (list ? '<div class="pk-minis">' + list + '</div>' : '') + field({ v: 'add', label: tr('addL'), val: g.val.add, ph: tr('addP'), mode: 'url', max: 500, enter: 'done' }) + '<div class="pk-prevbox" id="pkPrev" aria-live="polite">' + prevHTML() + '</div>',
                 go: { label: addLabel(), fn: addGo }, skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip'), hidden: !!(some(g.kit) && !String(g.val.add || '').trim()) } };
         },
@@ -214,15 +440,8 @@
         gvatid: () => ({ q: tr('gVatIdQ'), focus: 'legal.vat', body: field({ f: 'legal.vat', label: tr('gVatIdL'), val: g.kit.legal.vat, ph: tr('gVatIdP'), max: K.LIM.vat, cap: 'characters', enter: 'done' }),
             go: { label: tr(g.flow ? 'save' : 'next'), fn: () => { if (!need('legal.vat', g.kit.legal.vat)) return failAt('legal.vat', 'e_need'); g.kit.legal.vat = K.txt(g.kit.legal.vat); advance('next'); } },
             skip: { label: tr('skip'), fn: () => { delete g.kit.legal.vat; advance('skip'); } } }),
-        done: () => {
-            const k = C.finish(g.kit), l = lang(), name = myName(), o = { l, name };
-            /* 24 Dec 2026 (night): the page is one bento box; this is that box with what is about to be saved (profile-page.js previewHTML) */
-            let page = ''; try { page = W.LowiProfilePage.previewHTML(k, Math.min(W.innerWidth || 390, 520) - 32); } catch (e) { page = ''; }
-            const priv = g.on === false ? (g.handle ? sw('pub', g.pub, tr('privSw'), tr('privLine')) : '<p class="pk-hint pk-priv">' + esc(tr('privWhere')) + '</p>') : '';
-            return { q: tr('doneQ'), body: '<div class="pk-prevframe" role="group" aria-label="' + esc(tr('donePrev')) + '"><div class="pk-previn" inert>' + (K.empty(k) || !page ? '<p class="pk-hint">' + esc(tr('doneEmpty')) + '</p>' : page) + '</div></div>' +
-                    (C.halfLegal(g.kit) ? '<p class="pk-hint">' + esc(tr('doneHalf')) + '</p>' : '') + priv,
-                go: { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy }, skip: { label: tr('doneChange'), fn: () => push('home') } };
-        },
+        /* the guide's last step IS the box, in its edit state (25 Dec 2026, "the editor is the box"): boxView() */
+        done: () => boxView(),
         /* ---- the list: the profile's ONE home ---- */
         wait: () => ({ q: tr('title'), s: tr('loading'), body: '', go: null, skip: false }),
         list: () => {
@@ -304,75 +523,59 @@
             return { q: tr('pubQ'), s: tr(on ? 'pubOnS' : 'privLine'),
                 body: sw('pubnow', on, tr('privSw'), on && pp.myLink ? String(pp.myLink() || '').replace(/^https:\/\//, '') : tr('pubOffS')).replace('data-g="sw"', 'data-g="pubsw"'), go: null, skip: null };
         },
-        /* ---- "Change something" at the end of the guide: the draft's own home ---- */
-        home: () => {
-            const k = g.kit, L = k.legal || {}, n = nLinks(k);
-            const row = (a, ic, label, val) => '<button type="button" class="pk-hrow" data-g="row" data-a="' + a + '"><i aria-hidden="true">' + ic + '</i><span class="pk-lt"><b>' + esc(label) + '</b><small>' + esc(val) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>';
-            const names = (k.links || []).map(x => x.t).concat(Object.keys(k.social || {}).map(s => K.socialName(s, lang()))).join(', ');
-            return { q: tr('title'), s: tr('homeS'),
-                body: '<div class="pk-hrows">' + row('bio', IC.pen, tr('hBio'), k.bio || tr('hNone')) + row('links', IC.link, tr('hLinks', { n }), names || tr('hNone')) +
-                    row('codes', ICX.tag, tr('hCodes'), (k.codes || []).map(c => c.code).join(', ') || tr('hNone')) + row('mail', IC.mail, tr('hMail'), (k.contact && k.contact.email) || tr('hNone')) +
-                    row('legal', ICX.doc, tr('hLegal'), K.hasLegal(k) ? (L.mode === 'link' ? K.hostOf(L.url) : tr('hLegalForm')) : tr('hNone')) + '</div>' +
-                    '<div class="pk-hrows pk-hrows2">' + (IMPORT_ON ? row('import', ICX.inbox, tr('hImport'), tr('hImportS')) : '') + (g.unsaved ? '' : row('see', ICX.eye, tr('hSee'), '')) + '</div>',
-                go: g.unsaved ? { label: g.busy ? tr('saving') : tr('doneSave'), fn: saveAll, busy: g.busy } : null, skip: false };
-        },
-        links: () => {
-            const a = g.kit.links || [], soc = g.kit.social || {};
-            const rows = a.map((x, i) => { const t = x.t || K.hostOf(x.u);
-                return '<div class="pk-lrow" data-i="' + i + '"><button type="button" class="pk-lopen" data-g="edit" data-i="' + i + '" aria-label="' + esc(tr('change', { t })) + '">' + thumb(K.iconOf(x), K.picOf(x)) + '<span class="pk-lt"><b>' + esc(t) + '</b><small>' + esc(K.hostOf(x.u) + (x.c && x.c.length ? ' \u00b7 ' + tr('inN', { n: x.c.length }) : '')) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>' +
-                    '<div class="pk-lacts"><button type="button" class="pk-ib" data-g="up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="' + esc(tr('up', { t })) + '">' + IC.up + '</button><button type="button" class="pk-ib" data-g="down" data-i="' + i + '"' + (i < a.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(tr('down', { t })) + '">' + IC.down + '</button>' +
-                    '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '" aria-label="' + esc(tr('removeA', { t })) + '">' + esc(tr('remove')) + '</button></div></div>'; }).join('');
-            const icons = K.SOCIAL.filter(s => soc[s]).map(s => '<div class="pk-lrow pk-lrow1">' + thumb(s) + '<span class="pk-lt"><b>' + esc(K.socialName(s, lang())) + '</b><small>' + esc(K.socialShow(s, soc[s]).replace(/^https:\/\//, '')) + '</small></span><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + s + '" aria-label="' + esc(tr('removeA', { t: K.socialName(s, lang()) })) + '">' + esc(tr('remove')) + '</button></div>').join('');
-            return { q: tr('linksQ'), s: a.length ? tr('linksS') : tr('linksNone'),
-                body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="add">' + IC.plus + '<span>' + esc(tr('addA')) + '</span></button><div class="pk-lrows">' + rows + '</div>' + (icons ? '<h3 class="pk-h3">' + esc(tr('linksIcons')) + '</h3><div class="pk-lrows">' + icons + '</div>' : '') +
-                    (IMPORT_ON && !g.unsaved ? '<div class="pk-hrows pk-hrows2"><button type="button" class="pk-hrow" data-g="row" data-a="import"><i aria-hidden="true">' + ICX.inbox + '</i><span class="pk-lt"><b>' + esc(tr('hImport')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' : ''), go: null, skip: false };
-        },
+        /* "Your page" of a saved page: the same box */
+        links: () => boxView(),
         /* "Change this link". 25 Dec 2026 ("every tile can have a picture"): ONE row "Picture" with three choices (Choose a
-           photo · One of my recipes · No picture) in place of the old strip under "More", and, for the link that is the page's
-           big tile, the "Small label". v.p = the link's own picture, v.m = a recipe photo; one of them at most. Nothing reaches
-           the page before this sheet's Save. */
+           photo · One of my recipes · No picture), and, for the link that is the page's big tile, the "Small label".
+           v.p = the link's own picture, v.m = a recipe photo; one of them at most. Nothing reaches the page before this
+           sheet's Save. 25 Dec 2026 ("the editor is the box"): one line under the title says where this link is on the
+           page, and three rows do what the list's arrows did, where it is seen: "Move it", "Add something inside", "Put it
+           inside another box" (each stores what was typed first: linkApply). */
         link: () => {
-            const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val;
+            const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val, ref = 'l' + i;
             if (v.t == null) { Object.assign(v, { t: x.t || '', u: x.u || '', s: x.s || '', ad: !!x.ad, m: x.p ? '' : x.m || '', p: x.p || '', g: x.g || '' }); dropUp(); g.picOpen = false; }
-            const up = g.up && g.up.sel === picKey() ? g.up : null, busy = !!(up && up.state === 'up'), big = isBig(i) || !!x.g, inside = C.insideOf(g.kit, i);
+            const up = g.up && g.up.sel === picKey() ? g.up : null, busy = !!(up && up.state === 'up'), big = isBig(i) || !!x.g, S = slotsNow(), tile = C.tileOf(S, ref);
             const moreBody = g.more ? field({ v: 's', label: tr('lSub'), val: v.s, ph: tr('lSubP'), max: K.LIM.sub, cap: 'sentences' }) + sw('ad', v.ad, tr('adSw'), tr('adS')) : '';
-            return { q: tr('linkQ'),
+            const plain = !!tile && tile.kind === 'link' && !tile.fix, has = !!(x.c && x.c.length);
+            const acts = (C.movable(S, ref) ? actRow('move', ICX.swap, tr('moveIt'), tr('moveItS')) : '') +
+                (plain && !has && C.insideRoom(g.kit, i) ? actRow('addin', ICX.type, tr('inAddRow'), tr('inAddRowS')) : '') +
+                (C.canInto(S, g.kit, ref) ? actRow('into', ICX.into, tr('into'), tr('intoS')) : '');
+            return { q: tr('linkQ'), s: C.whereLine(S, ref, lang()),
                 body: field({ v: 't', label: tr('lTitle'), val: v.t, max: K.LIM.title, cap: 'sentences' }) + field({ v: 'u', label: tr('lUrl'), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
                     '<div id="pkPicBox">' + picBlock(x) + '</div>' +
                     (big ? field({ v: 'g', label: tr('lTag'), val: v.g, ph: tr('lTagP'), max: K.LIM.tag, cap: 'sentences', count: true, hint: tr('lTagS'), enter: 'done' }) : '') +
-                    /* 25 Dec 2026: what is inside this link (its own small screen; the things are stored there, not by this sheet's Save) */
-                    '<div class="pk-hrows pk-inrows"><button type="button" class="pk-hrow" data-g="inside"><i aria-hidden="true">' + ICX.type + '</i><span class="pk-lt"><b>' + esc(tr('inRow')) + '</b><small>' + esc(inside.length ? inside.map(y => y.t).join(', ') : tr('inNone')) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' +
                     '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
-                    '<div class="pk-quietrow">' + (i > 0 ? '<button type="button" class="pk-q2" data-g="totop" aria-describedby="pkTopS">' + IC.up + '<span>' + esc(tr('toTop')) + '</span></button>' : '') + '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>' +
-                    '<p class="pk-hint pk-tophint" id="pkTopS">' + esc(tr(i > 0 ? 'toTopS' : 'isTopS')) + '</p>',
+                    (acts ? '<div class="pk-hrows pe-acts">' + acts + '</div>' : '') +
+                    '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>',
                 go: { label: busy ? tr('picUp') : tr('save'), fn: linkGo, busy }, skip: null };
         },
-        /* 25 Dec 2026 ("a link can open like a box"): "What is inside?" of the link g.sel. One big button, one row per thing
-           (a tap on the row changes it; arrows move it; the bin asks once, in the row itself), and the quiet bring-over.
-           Arrows and the bin store at once, as "Your links" does; a thing's own sheet stores with its Save. */
-        inside: () => {
-            const i = g.sel, x = (g.kit.links || [])[i] || {}, c = C.insideOf(g.kit, i), full = C.insideFull(g.kit, i);
-            const rows = c.map((y, j) => { const t = y.t || K.hostOf(y.u);
-                if (g.ask === j) return '<div class="pk-lrow pk-cfrow" data-i="' + j + '" role="group" aria-labelledby="pkCfQ"><p class="pk-cfq" id="pkCfQ">' + esc(tr('inAskRm', { t })) + '</p><div class="pk-lacts"><button type="button" class="pk-rm pk-rmyes" data-g="inrmyes" data-i="' + j + '">' + esc(tr('remove')) + '</button><button type="button" class="pk-q2 pk-keep" data-g="inkeep" data-i="' + j + '">' + esc(tr('inKeep')) + '</button></div></div>';
-                return '<div class="pk-lrow" data-i="' + j + '"><button type="button" class="pk-lopen" data-g="thing" data-i="' + j + '" aria-label="' + esc(tr('change', { t })) + '">' + thumb(K.iconOf(y), K.picOf(y)) + '<span class="pk-lt"><b>' + esc(t) + '</b><small>' + esc((y.ad ? tc('ad') + ' \u00b7 ' : '') + (y.s || K.hostOf(y.u))) + '</small></span><em aria-hidden="true">' + IC.pen + '</em></button>' +
-                    '<div class="pk-lacts"><button type="button" class="pk-ib" data-g="inup" data-i="' + j + '"' + (j ? '' : ' disabled') + ' aria-label="' + esc(tr('up', { t })) + '">' + IC.up + '</button><button type="button" class="pk-ib" data-g="indown" data-i="' + j + '"' + (j < c.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(tr('down', { t })) + '">' + IC.down + '</button>' +
-                    '<button type="button" class="pk-ib pk-bin" data-g="inrm" data-i="' + j + '" aria-label="' + esc(tr('removeA', { t })) + '">' + IC.trash + '</button></div></div>'; }).join('');
-            return { q: tr('inQ'), s: c.length ? tr(isBig(i) ? 'inFirst' : 'inSee', { t: x.t || K.hostOf(x.u) }) : tr('inS'),
-                body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="thing" data-i="-1"' + (full ? ' disabled aria-describedby="pkInFull"' : '') + '>' + IC.plus + '<span>' + esc(tr('inAdd')) + '</span></button>' +
-                    (full ? '<p class="pk-hint pk-infull" id="pkInFull">' + esc(tr(full === 'link' ? 'inFull' : 'inPageFull')) + '</p>' : '') + '<div class="pk-lrows">' + rows + '</div>' +
-                    (IMPORT_ON && !full ? '<div class="pk-hrows pk-hrows2"><button type="button" class="pk-hrow" data-g="inbring"><i aria-hidden="true">' + ICX.inbox + '</i><span class="pk-lt"><b>' + esc(tr('inBring')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' : ''), go: null, skip: false };
+        /* a network's symbol (an account pasted once): it has its address and nothing else */
+        chan: () => {
+            const net = g.net, soc = g.kit.social || {}, v = g.val, name = K.socialName(net, lang()); if (v.u == null) v.u = K.socialShow(net, soc[net] || '');
+            return { q: tr('chanQ'), s: C.whereLine(slotsNow(), 's:' + net, lang()), focus: '',
+                body: field({ v: 'u', label: net === 'website' ? tr('lUrl') : tr('chanL', { s: name }), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
+                    '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + esc(net) + '">' + esc(tr('remove')) + '</button></div>',
+                go: { label: tr('save'), fn: chanGo }, skip: null };
         },
-        /* one thing of that link: g.tsel is its place, -1 a new one. The Picture row is the link sheet's own (picBlock). */
+        /* one thing inside link g.sel: g.tsel is its place, -1 a new one. The Picture row is the link sheet's own (picBlock).
+           25 Dec 2026 ("the editor is the box"): it opens from the opened box. A thing that is there has "Move it" (with a
+           neighbour), "Take it out of <name>" and Remove, which asks once in its own row; a new one has the quiet
+           "Bring them over from Linktree". */
         thing: () => {
-            const c = C.insideOf(g.kit, g.sel), j = g.tsel, fresh = !(j >= 0 && j < c.length), y = fresh ? {} : c[j], v = g.val;
+            const c = C.insideOf(g.kit, g.sel), j = g.tsel, fresh = !(j >= 0 && j < c.length), y = fresh ? {} : c[j], v = g.val, box = (g.kit.links || [])[g.sel] || {}, bt = box.t || K.hostOf(box.u);
             if (v.t == null) { Object.assign(v, { t: y.t || '', u: y.u || '', s: y.s || '', ad: !!y.ad, m: y.p ? '' : y.m || '', p: y.p || '' }); dropUp(); g.picOpen = false; }
-            const up = g.up && g.up.sel === picKey() ? g.up : null, busy = !!(up && up.state === 'up');
+            const up = g.up && g.up.sel === picKey() ? g.up : null, busy = !!(up && up.state === 'up'), t = y.t || K.hostOf(y.u);
             const moreBody = g.more ? field({ v: 's', label: tr('lSub'), val: v.s, ph: tr('inSubP'), max: K.LIM.sub, cap: 'sentences' }) + sw('ad', v.ad, tr('adSw'), tr('adS')) : '';
-            return { q: tr(fresh ? 'thingAddQ' : 'thingQ'), focus: fresh ? 't' : '',
+            const acts = fresh ? '' : (c.length > 1 ? actRow('tmove', ICX.swap, tr('moveIt'), tr('moveItS')) : '') + actRow('out', ICX.out, tr('out', { t: bt }), tr('outS'));
+            const rm = fresh ? '' : g.ask === j ? '<div class="pk-lrow pk-cfrow" role="group" aria-labelledby="pkCfQ"><p class="pk-cfq" id="pkCfQ">' + esc(tr('inAskRm', { t })) + '</p><div class="pk-lacts"><button type="button" class="pk-rm pk-rmyes" data-g="inrmyes">' + esc(tr('remove')) + '</button><button type="button" class="pk-q2 pk-keep" data-g="inkeep">' + esc(tr('inKeep')) + '</button></div></div>' :
+                '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="inrm" aria-label="' + esc(tr('removeA', { t })) + '">' + esc(tr('remove')) + '</button></div>';
+            return { q: tr(fresh ? 'thingAddQ' : 'thingQ'), s: tr('wIn', { t: bt }), focus: fresh ? 't' : '',
                 body: field({ v: 't', label: tr('inName'), val: v.t, ph: tr('inNameP'), max: K.LIM.title, cap: 'sentences' }) + field({ v: 'u', label: tr('lUrl'), val: v.u, ph: tr('inLinkP'), mode: 'url', max: K.LIM.url, enter: 'done' }) +
                     '<div id="pkPicBox">' + picBlock(y) + '</div>' +
-                    '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody,
-                go: { label: busy ? tr('picUp') : tr('save'), fn: thingGo, busy }, skip: null };
+                    '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
+                    (acts ? '<div class="pk-hrows pe-acts">' + acts + '</div>' : '') + rm,
+                go: { label: busy ? tr('picUp') : tr('save'), fn: thingGo, busy },
+                skip: fresh && IMPORT_ON && !busy ? { label: tr('inBring'), fn: () => { g.into = { sel: g.sel }; if (!g.ans.src) g.ans.src = 'linktree'; push('paste'); } } : null };
         },
         codes: () => {
             const a = g.kit.codes || [];
@@ -432,7 +635,9 @@
     function addLabel() { const r = lookNow(); return r.as === 'none' && some(g.kit) && !g.flow ? tr('next') : r.as === 'mail' ? tr('addMailBtn') : tr('addBtn'); }
     function prevHTML() {
         const r = lookNow(); if (r.as === 'none' || r.as === 'bad' || r.as === 'full') return '';
-        const line = whereLine(r);
+        /* 25 Dec 2026 ("the editor is the box"): an ordinary link says which box it will be (the page's own rule, asked once more) */
+        let land = ''; if (r.as === 'link' && !r.ad) { try { const k = C.whereKey(slotsNow().edit.land); land = k ? tr(k) : ''; } catch (e) { land = ''; } }
+        const line = whereLine(r) || land;
         if (r.as === 'link') return '<div class="pk-prev">' + thumb(r.icon) + '<div class="pk-prevtx"><label for="pkf_addT">' + esc(tr('addTitleL')) + '</label><input class="ld-field" id="pkf_addT" data-v="addT" type="text" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" maxlength="' + K.LIM.title + '" value="' + esc(g.val.addT != null ? g.val.addT : r.t) + '">' + (line ? '<small>' + esc(line) + '</small>' : '') + '</div></div>';
         return '<div class="pk-prev">' + thumb(r.icon) + '<div class="pk-prevtx"><b>' + esc(r.as === 'legal' ? tc('imprint') : r.as === 'privacy' ? tc('privacy') : r.t) + '</b>' + (line ? '<small>' + esc(line) + '</small>' : '') + '</div></div>';
     }
@@ -453,7 +658,11 @@
         const r = C.sort(g.kit, raw, { from: 'paste', t: g.val.addT });
         g.kit = r.kit; g.recent = (g.recent || []).concat([{ icon: r.icon, t: r.as === 'legal' ? tc('imprint') : r.as === 'privacy' ? tc('privacy') : r.t, where: whereLine(r) }]);
         g.val = {}; g.err = {}; live(tr('added'));
-        if (g.flow) { endFlow(true); return; }
+        if (g.flow) {
+            /* back on the box: the new thing is in view (its box opens) and lights up once */
+            if (BOX[g.stack[g.flowBase - 1]]) { g.kit = C.settle(g.kit, { uid: g.uid }); const ref = r.u ? C.refOf(slotsNow(), r.u) : ''; if (ref) { showRef(ref); boxSt().anim = boxSt().open2 || boxSt().open; } }
+            endFlow(true); return;
+        }
         paint(); focusField('add');
     }
     function codeGo() {
@@ -550,29 +759,69 @@
     }
     /* a row's or the preview's picture did not load: it is taken out, the symbol under it shows */
     function onPicError(e) { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList || !im.classList.contains('pk-lp')) return; const th = im.parentNode; im.remove(); if (th && th.classList) th.classList.remove('has-pic'); }
-    function linkGo() {
+    /* what was typed on "Change this link" goes into the link. -> false when something is missing (and says where) */
+    function linkApply() {
         const v = g.val, i = g.sel, a = (g.kit.links || []).slice(), x = Object.assign({}, a[i]); g.err = {};
-        if (g.up && g.up.sel === picKey() && g.up.state === 'up') return;   /* the photo is still on its way: Save rests */
-        if (!need('t', v.t)) return failAt('t', 'e_need');
-        const u = K.fixUrl(String(v.u || '')); if (!u) return failAt('u', String(v.u || '').trim() ? 'e_url' : 'e_need');
+        if (g.up && g.up.sel === picKey() && g.up.state === 'up') return false;   /* the photo is still on its way: Save rests */
+        if (!need('t', v.t)) { failAt('t', 'e_need'); return false; }
+        const u = K.fixUrl(String(v.u || '')); if (!u) { failAt('u', String(v.u || '').trim() ? 'e_url' : 'e_need'); return false; }
         x.t = C.cut(v.t, K.LIM.title); x.u = u; const s = C.cut(v.s, K.LIM.sub); if (s) x.s = s; else delete x.s; if (v.ad) x.ad = true; else delete x.ad;
         /* the picture: the link's own photo, or a recipe photo, or none; never both */
         delete x.p; delete x.m; if (v.p) x.p = v.p; else if (v.m) x.m = v.m;
         const tag = C.cut(v.g, K.LIM.tag); if (tag) x.g = tag; else delete x.g;
-        a[i] = x; g.kit.links = a; dropUp(); endFlow(true);
+        a[i] = x; g.kit.links = a; return true;
     }
-    /* a thing's Save: it is stored now (a saved page: on the server; a draft: on this phone), then one step back to "What is inside?" */
-    async function thingGo() {
-        const me = g, v = g.val, i = g.sel, j = g.tsel, c = C.insideOf(g.kit, i), fresh = !(j >= 0 && j < c.length); g.err = {};
-        if (g.up && g.up.sel === picKey() && g.up.state === 'up') return;
-        const r = C.thingOf(v, { fresh }); if (!r.thing) return failAt(r.at, r.why);
-        if (fresh && !C.insideRoom(g.kit, i)) return failAt('t', C.insideFull(g.kit, i) === 'page' ? 'inPageFull' : 'inFull');
+    function linkGo() { const n = (g.kit.links || []).length; if (!linkApply()) return; dropUp(); g.kit = C.settle(g.kit, { uid: g.uid }); if ((g.kit.links || []).length !== n && g.box) { g.box.open = ''; g.box.open2 = ''; } endFlow(true); }
+    /* a row of "Change this link" that does something with the link on the box: what was typed is stored first, then the box
+       is there again and the thing happens on it. a: 'move' | 'into' | 'addin' */
+    function linkAct(a) {
+        const u0 = String(((g.kit.links || [])[g.sel] || {}).u || ''); if (!linkApply()) return;
+        dropUp(); const u = (g.kit.links || [])[g.sel].u; g.kit = C.settle(g.kit, { uid: g.uid });
+        /* the link may have changed its place in the list (an address that is a network's account now): find it again */
+        const S = slotsNow(), ref = C.refOf(S, u) || C.refOf(S, u0), i = C.linkAt(ref); store(); toBox();
+        const b = boxSt();
+        if (a === 'addin' && i >= 0 && !C.thingAt(ref)) { g.sel = i; g.tsel = -1; g.ask = -1; b.focus = ref; push('thing'); return; }
+        if (a === 'move' && C.movable(S, ref)) { showRef(ref); b.flash = ''; moveOn(ref); }
+        else if (a === 'into' && C.canInto(S, g.kit, ref)) { showRef(ref); b.flash = ''; b.mode = 'into'; b.say = ''; b.from = ref; b.fromT = nameOf(ref); b.targets = C.intoTargets(S, g.kit, ref); if (b.open !== 'x:more') { b.open = ''; b.open2 = ''; } }
+        paint(true);
+    }
+    /* a network's symbol: its address */
+    function chanGo() {
+        const net = g.net, raw = String(g.val.u || '').trim(), name = K.socialName(net, lang()); g.err = {};
+        if (!raw) return failAt('u', 'e_need');
+        const u = net === 'website' ? K.fixUrl(raw) : K.socialUrl(net, raw); if (!u || !C.chanFits(net, u)) { g.errV = { s: name }; return failAt('u', net === 'website' ? 'e_url' : 'chanBad'); }
+        g.kit.social = Object.assign({}, g.kit.social, { [net]: u }); endFlow(true);
+    }
+    /* what was typed on a thing's sheet goes into the thing. -> its place, or -1 when something is missing (and says where) */
+    function thingApply() {
+        const v = g.val, i = g.sel, j = g.tsel, c = C.insideOf(g.kit, i), fresh = !(j >= 0 && j < c.length); g.err = {};
+        if (g.up && g.up.sel === picKey() && g.up.state === 'up') return -1;
+        const r = C.thingOf(v, { fresh }); if (!r.thing) { failAt(r.at, r.why); return -1; }
+        if (fresh && !C.insideRoom(g.kit, i)) { failAt('t', C.insideFull(g.kit, i) === 'page' ? 'inPageFull' : 'inFull'); return -1; }
         g.kit = C.setThing(g.kit, i, j, r.thing);
-        if (g.unsaved) saveDraft(); else { const ok = await commit(); if (g !== me) return; if (!ok) return; }
-        live(tr(fresh ? 'added' : 'saved')); stepBack();
+        return fresh ? C.insideOf(g.kit, i).length - 1 : j;
     }
-    /* the bring-over into a link is over (filed, none wanted): back on "What is inside?" */
-    function intoDone() { g.into = null; const at = g.stack.lastIndexOf('inside'); if (at >= 0) g.stack.length = at + 1; g.err = {}; g.val = {}; g.busy = false; }
+    /* a thing's Save: it is stored now (a saved page: on the server; a draft: on this phone), then the box is there again,
+       open, with the thing in view */
+    async function thingGo() {
+        const me = g, i = g.sel, fresh = !(g.tsel >= 0 && g.tsel < C.insideOf(g.kit, i).length), j = thingApply(); if (j < 0) return;
+        if (g.unsaved) saveDraft(); else { const ok = await commit(); if (g !== me) return; if (!ok) return; }
+        live(tr(fresh ? 'added' : 'saved')); dropUp(); toBox(); showRef('l' + i + '.' + j); if (fresh) boxSt().anim = boxSt().open2 || boxSt().open; paint(true);
+    }
+    /* a row of a thing's sheet: 'tmove' (it changes places with a neighbour) | 'out' (it becomes a box of its own again) */
+    function thingAct(a) {
+        const i = g.sel, j = thingApply(); if (j < 0) return; dropUp();
+        if (a === 'out') {
+            const before = clone(g.kit), name = nameOf('l' + i + '.' + j), r = C.takeOut(g.kit, i, j);
+            if (!r) { toast(tr('addFull')); return; }
+            g.kit = r.kit; g.undo = before; store(); toBox(); const b = boxSt(); if (!C.insideOf(g.kit, i).length && b.open === 'l' + i) b.open = '';
+            showRef(r.ref); paint(true); undoBar(tr('outDone', { a: name })); return;
+        }
+        store(); toBox(); const ref = 'l' + i + '.' + j; showRef(ref); boxSt().flash = ''; if (C.movable(slotsNow(), ref)) moveOn(ref);
+        paint(true);
+    }
+    /* the bring-over into a link is over (filed, none wanted): back on the box, that link open */
+    function intoDone() { const i = g.sel; toBox(); g.busy = false; const n = C.insideOf(g.kit, i).length; if (n) showRef('l' + i + '.' + (n - 1)); }
     function impGo() {
         const v = g.val, L = Object.assign({}, g.kit.legal); g.err = {};
         const raw = String(v.privacy_url || '').trim(), pu = raw ? K.fixUrl(raw) : ''; if (raw && !pu) return failAt('privacy_url', 'e_url');
@@ -659,11 +908,11 @@
     /* the guide's ONE save, on its last screen */
     async function saveAll() {
         if (g.busy) return; const me = g, r = K.clean(C.finish(g.kit), { uid: g.uid });
-        if (!r.ok) { showErrors(r.errors); push('home'); return; }
-        g.busy = true; paint();
+        if (!r.ok) { showErrors(r.errors); return; }
+        g.busy = true; paint(true);
         let res = null, err = null; try { res = await rpc('page_kit_set', { p_kit: r.kit }); } catch (e) { err = e; }
         if (g !== me) return; g.busy = false;
-        if (!(res && res.ok)) { if (res && res.why) showErrors([res]); else toast(tr(io().missingFn && io().missingFn(err) ? 'soon' : 'notSaved')); paint(); return; }
+        if (!(res && res.ok)) { if (res && res.why) showErrors([res]); else toast(tr(io().missingFn && io().missingFn(err) ? 'soon' : 'notSaved')); paint(true); return; }
         const saved = K.clean(res.kit).kit; g.server = saved; g.kit = clone(saved); g.unsaved = false; dropDraft();
         if (g.pub && g.handle) { try { const p = await rpc('page_set', { p_on: true, p_handle: null }); if (p && p.ok) { g.on = true; try { W.LowiProfilePage.setMine(p); } catch (e) { } } } catch (e) { } }
         try { W.LowiProfilePage.kitSaved(clone(saved)); } catch (e) { }
@@ -680,29 +929,32 @@
     function removeWith(change) {
         const before = clone(g.kit); change(); g.undo = before;
         if (g.unsaved) saveDraft(); else commit();
-        paint(); undoBar();
+        paint(BOX[top()]); undoBar();
     }
-    function undoBar() {
+    function undoBar(msg) {
         let bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove();
         bar = D.createElement('div'); bar.className = 'pk-undo'; bar.setAttribute('role', 'status');
-        bar.innerHTML = '<span>' + esc(tr('removed')) + '</span><button type="button" data-g="undo">' + esc(tr('undo')) + '</button>';
-        g.ov.appendChild(bar); clearTimeout(g.undoT); const me = g; g.undoT = setTimeout(() => { if (g === me) { g.undo = null; } bar.remove(); }, 7000);
+        bar.innerHTML = '<span>' + esc(msg || tr('removed')) + '</span><button type="button" data-g="undo">' + esc(tr('undo')) + '</button>';
+        g.ov.appendChild(bar); if (BOX[top()]) bar.style.bottom = (footH() + 10) + 'px'; clearTimeout(g.undoT); const me = g; g.undoT = setTimeout(() => { if (g === me) { g.undo = null; } bar.remove(); }, 7000);
     }
     function live(m) { let n = D.getElementById('pkLive'); if (!n) { n = D.createElement('div'); n.id = 'pkLive'; n.className = 'pk-live'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); D.body.appendChild(n); } n.textContent = ''; setTimeout(() => { n.textContent = m; }, 30); }
 
     /* ---- drawing one screen ---- */
     function paint(keep) {
         if (!g || !g.ov) return; const box = g.ov.querySelector('.pk-edit'); if (!box) return;
-        let y = 0; try { y = keep ? g.ov.querySelector('.r2-sh').scrollTop : 0; } catch (e) { y = 0; }
-        const v = top(), d = (VIEW[v] || VIEW.home)(), step = guided() ? C.VIEWS[v] : 0;
+        const v = top(), onBoxV = !!BOX[v];
+        let y = 0; try { y = keep ? g.ov.querySelector('.r2-sh').scrollTop : onBoxV ? boxSt().y : 0; } catch (e) { y = 0; }
+        /* "Your page" uses the screen it has (a tablet's column, a computer's two panes); every other screen is the phone column */
+        if (!onBoxV) g.ov.classList.remove('pe-wide', 'pe-lg', 'pe-two');
+        const d = (VIEW[v] || VIEW.list)(), step = guided() ? C.VIEWS[v] : 0;
         const note = g.ans.note && v === 'add' ? '<p class="pk-note" role="status">' + esc(tr(g.ans.note)) + '</p>' : g.resumed ? '<p class="pk-note" role="status">' + esc(tr('resumed')) + '</p>' : '';
         g.resumed = false;
         /* a small screen opened on its own (from a chip on my page, from Your details) still has its worded Back: it closes the screen */
         const canBack = g.stack.length > 1 || (v !== 'list' && v !== 'wait' && (!!LOCAL[v] || v === 'links'));
         box.innerHTML = '<div class="pk-g" data-view="' + v + '">' +
             '<div class="pk-gbody">' + note + '<h2 class="pk-q" id="pkQ" tabindex="-1">' + esc(d.q) + '</h2>' + (d.s ? '<p class="pk-qs">' + esc(d.s) + '</p>' : '') + d.body + '</div>' +
-            '<div class="pk-gfoot">' + (d.go ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pk-next" data-g="next"' + (d.go.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(d.go.label) + '</button>' : '') +
-            (canBack || d.skip ? '<div class="pk-grow">' + (canBack ? '<button type="button" class="pk-gback" data-g="back">' + IC.back + '<span>' + esc(tr('back')) + '</span></button>' : '<span></span>') + (d.skip ? '<button type="button" class="pk-gskip" data-g="skip"' + (d.skip.hidden ? ' hidden' : '') + '>' + esc(d.skip.label) + '</button>' : '') + '</div>' : '') + '</div></div>';
+            '<div class="pk-gfoot' + (d.foot ? ' pe-foot' : '') + '">' + (d.foot || '') + (!d.foot && d.go ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pk-next" data-g="next"' + (d.go.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(d.go.label) + '</button>' : '') +
+            (!d.foot && (canBack || d.skip) ? '<div class="pk-grow">' + (canBack ? '<button type="button" class="pk-gback" data-g="back">' + IC.back + '<span>' + esc(tr('back')) + '</span></button>' : '<span></span>') + (d.skip ? '<button type="button" class="pk-gskip" data-g="skip"' + (d.skip.hidden ? ' hidden' : '') + '>' + esc(d.skip.label) + '</button>' : '') + '</div>' : '') + '</div></div>';
         g.cur = d;
         /* "Step 2 of 5" sits beside the round Back, outside the part that scrolls */
         let bar = g.ov.querySelector(':scope > .pk-gtop');
@@ -712,28 +964,44 @@
         let see = g.ov.querySelector(':scope > .pk-see');
         if (v === 'list' && g.page === 'ok' && !g.unsaved) { if (!see) { see = D.createElement('button'); see.type = 'button'; see.className = 'pk-see'; see.setAttribute('data-g', 'row'); see.setAttribute('data-a', 'see'); see.setAttribute('data-noi18n', ''); g.ov.appendChild(see); } see.innerHTML = '<span>' + esc(tr('hSee')) + '</span>' + IC.chev; }
         else if (see) see.remove();
+        /* "Move" sits beside the round Back on "Your page", outside the part that scrolls: always in view */
+        let mv = g.ov.querySelector(':scope > .pe-move');
+        if (onBoxV && d.canMove && boxSt().mode !== 'into') { const on = boxSt().mode === 'move'; if (!mv) { mv = D.createElement('button'); mv.type = 'button'; mv.className = 'pe-move'; mv.setAttribute('data-g', 'pemove'); mv.setAttribute('data-noi18n', ''); g.ov.appendChild(mv); } mv.setAttribute('aria-pressed', String(on)); mv.innerHTML = ICX.swap + '<span>' + esc(tr(on ? 'moveDone' : 'move')) + '</span>'; }
+        else if (mv) mv.remove();
+        g.ov.classList.toggle('pe-hasmove', !!(onBoxV && d.canMove));
+        /* "Step 5 of 5" ends where Move begins, whatever the language makes of the word */
+        try { if (mv && mv.isConnected) g.ov.style.setProperty('--pe-movew', mv.offsetWidth + 'px'); } catch (e) { }
+        const late = onBoxV ? afterBox() : null;
         try { g.ov.querySelector('.r2-sh').setAttribute('aria-label', d.q || tr('listQ')); g.ov.querySelector('.r2-sh').scrollTop = y; } catch (e) { }
+        const focused = late ? late() : false;
         if (keep) return;   /* a repaint in place (a chip, a switch): the scroll position stays, the focus is the caller's */
         if (v === 'add') { const p = g.ov.querySelector('#pkPrev'), r = lookNow(); if (p) p.setAttribute('data-k', r.as + '|' + (r.u || '') + '|' + (r.icon || '')); }
         saveDraft();
         /* where the keyboard focus goes: the one field of the screen, else the question (so a screen reader reads it) */
+        if (focused) return;
         try { const f = !g.busy && d.focus && !Object.keys(g.err).length ? g.ov.querySelector('[data-at="' + d.focus + '"] input, [data-at="' + d.focus + '"] textarea') : null; if (f) f.focus({ preventScroll: true }); else if (!Object.keys(g.err).length) g.ov.querySelector('#pkQ').focus({ preventScroll: true }); } catch (e) { }
     }
     /* Back: one screen back. On the first screen the page closes; the draft stays on this phone. */
     function back() {
-        if (!g || g.leaving || g.stack.length <= 1) return true;
+        if (!g || g.leaving) return true;
+        /* on "Your page" Back is ONE step too: out of Move, then the open box closes, then the screen before */
+        if (boxBack()) return false;
+        if (g.stack.length <= 1) return true;
         if (g.busy) g.busy = false;
         dropUp(); g.picOpen = false; g.ask = -1;
+        if (BOX[top()]) g.box = null;
         g.stack.pop(); g.err = {}; g.val = {}; g.more = false;
         if (top() === 'found' && !g.imp) g.stack.pop();
         if (g.into && g.stack.indexOf('paste') < 0) g.into = null;
         restore();
         /* a flow left by Back forgets what its fields wrote into the page. "Change this link" writes nothing before its Save (its
            fields are a scratch copy), and what "What is inside?" stored is stored: nothing to forget there. */
-        if (g.flow && g.stack.length <= g.flowBase) { const was = g.flow; g.flow = ''; g.keep = []; if (!g.unsaved && was !== 'link') g.kit = clone(g.server || {}); }
+        if (g.flow && g.stack.length <= g.flowBase) { const was = g.flow; g.flow = ''; g.keep = []; if (!g.unsaved && was !== 'link' && was !== 'chan' && was !== 'add') g.kit = clone(g.server || {}); }
         paint(); return false;
     }
     function onClick(e) {
+        /* "Your page": a tap on the box (25 Dec 2026). Nothing on it is a link that leaves. */
+        const pe = g && e.target.closest ? e.target.closest('[data-pe]') : null; if (pe && BOX[top()]) { e.preventDefault(); onBox(pe); return; }
         const b = e.target.closest && e.target.closest('[data-g]'); if (!b || !g || b.disabled) return;
         e.preventDefault();
         const a = b.getAttribute('data-g'), arg = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), d = g.cur || {};
@@ -754,28 +1022,30 @@
             else if (arg === 'guide') startGuide();
             else if (arg === 'retry') { g.page = 'wait'; paint(); load(); }
             else if (arg === 'settings') { shut(); setTimeout(() => { try { W.LowiCommunityMe.open(); } catch (x) { } }, 300); }
-            else if (arg === 'bio') startFlow('bio'); else if (arg === 'links') push('links'); else if (arg === 'codes') push('codes'); else if (arg === 'mail') startFlow('mail');
+            else if (arg === 'bio') startFlow('bio'); else if (arg === 'links') { g.box = null; push('links'); } else if (arg === 'codes') push('codes'); else if (arg === 'mail') startFlow('mail');
             else if (arg === 'legal') { if (K.hasLegal(g.kit)) push('imp'); else startFlow('hasimp'); } else if (arg === 'hasimp') startFlow('hasimp');
-            else if (arg === 'import') { if (!g.ans.src) g.ans.src = 'linktree'; startFlow('paste'); } else if (arg === 'add') { g.recent = []; startFlow('add'); } else if (arg === 'code2') startFlow('code2');
+            else if (arg === 'import') { if (!g.ans.src) g.ans.src = 'linktree'; startFlow('paste'); } else if (arg === 'add') { g.recent = []; g.addNet = ''; startFlow('add'); } else if (arg === 'code2') startFlow('code2');
             else if (arg === 'see') seePage();
         }
-        else if (a === 'edit') { g.sel = i; g.keep = []; startFlow('link'); }
-        /* ---- 25 Dec 2026: what is inside a link ---- */
-        else if (a === 'inside') { if (g.up && g.up.state === 'up') return; g.ask = -1; push('inside', true); }
-        else if (a === 'thing') { g.tsel = i; g.ask = -1; push('thing'); }
-        else if (a === 'inup' || a === 'indown') { const j = a === 'inup' ? i - 1 : i + 1, n = C.insideOf(g.kit, g.sel).length; if (j < 0 || j >= n) return; g.ask = -1; g.kit = C.moveIn(g.kit, g.sel, i, j); if (g.unsaved) saveDraft(); else commit(); paint(true); try { (g.ov.querySelector('[data-g="' + a + '"][data-i="' + j + '"]:not([disabled])') || g.ov.querySelector('.pk-lrow[data-i="' + j + '"] .pk-ib:not([disabled])')).focus({ preventScroll: true }); } catch (x) { } }
-        else if (a === 'inrm') { g.ask = i; paint(true); try { g.ov.querySelector('.pk-rmyes').focus({ preventScroll: true }); } catch (x) { } }
-        else if (a === 'inkeep') { g.ask = -1; paint(true); try { g.ov.querySelector('.pk-bin[data-i="' + i + '"]').focus({ preventScroll: true }); } catch (x) { } }
-        else if (a === 'inrmyes') { g.ask = -1; g.kit = C.dropThing(g.kit, g.sel, i); if (g.unsaved) saveDraft(); else commit(); live(tr('removed')); paint(true); try { g.ov.querySelector('.pk-addbig').focus({ preventScroll: true }); } catch (x) { } }
-        else if (a === 'inbring') { g.into = { sel: g.sel }; if (!g.ans.src) g.ans.src = 'linktree'; g.ask = -1; push('paste'); }
-        else if (a === 'up' || a === 'down') { const j = a === 'up' ? i - 1 : i + 1, n = (g.kit.links || []).length; if (j < 0 || j >= n) return; g.kit = C.moveLink(g.kit, i, j); if (!g.unsaved) commit(); paint(); try { (g.ov.querySelector('[data-g="' + a + '"][data-i="' + j + '"]:not([disabled])') || g.ov.querySelector('.pk-lrow[data-i="' + j + '"] .pk-ib:not([disabled])')).focus(); } catch (x) { } }
-        else if (a === 'totop') { g.kit = C.moveLink(g.kit, g.sel, 0); g.sel = 0; endFlow(true); }
-        else if (a === 'rm') { const wasLink = top() === 'link'; if (wasLink) { g.flow = ''; g.stack.length = Math.max(1, g.flowBase); g.val = {}; } removeWith(() => { g.kit.links = (g.kit.links || []).filter((_, k) => k !== i); }); }
-        else if (a === 'rmsoc') removeWith(() => { const s = Object.assign({}, g.kit.social); delete s[arg]; g.kit.social = s; });
+        /* ---- 25 Dec 2026, "the editor is the box": Move, and the rows of a link's and a thing's sheet ---- */
+        else if (a === 'pemove') { const bx = boxSt(); if (bx.mode === 'move') { bx.mode = ''; bx.from = ''; bx.fromT = ''; bx.say = ''; } else moveOn(''); paint(true); try { g.ov.querySelector('.pe-move').focus({ preventScroll: true }); } catch (x) { } }
+        else if (a === 'pedone') { boxBack(); try { (g.ov.querySelector('.pe-move') || g.ov.querySelector('#pkQ')).focus({ preventScroll: true }); } catch (x) { } }
+        else if (a === 'act') { if (arg === 'tmove' || arg === 'out') thingAct(arg); else linkAct(arg); }
+        /* a thing inside a link: Remove asks once, in its own row */
+        else if (a === 'inrm') { g.ask = g.tsel; paint(true); try { g.ov.querySelector('.pk-rmyes').focus({ preventScroll: true }); } catch (x) { } }
+        else if (a === 'inkeep') { g.ask = -1; paint(true); try { g.ov.querySelector('[data-g="inrm"]').focus({ preventScroll: true }); } catch (x) { } }
+        else if (a === 'inrmyes') { const bi = g.sel; g.ask = -1; g.kit = C.dropThing(g.kit, bi, g.tsel); store(); live(tr('removed')); dropUp(); toBox(); boxSt().focus = 'l' + bi; paint(true); }
+        else if (a === 'rm') {
+            const wasLink = top() === 'link'; if (wasLink) { dropUp(); g.flow = ''; g.stack.length = Math.max(1, g.flowBase); g.val = {}; }
+            /* the boxes after it move up one place: the open one stays the open one */
+            if (g.box) { const sh = r => { const k = C.linkAt(r); return k < 0 ? r : k === i ? '' : k > i ? 'l' + (k - 1) : r; }; g.box.open = sh(g.box.open); g.box.open2 = g.box.open ? sh(g.box.open2) : ''; }
+            removeWith(() => { g.kit.links = (g.kit.links || []).filter((_, k) => k !== i); });
+        }
+        else if (a === 'rmsoc') { if (top() === 'chan') { g.flow = ''; g.stack.length = Math.max(1, g.flowBase); g.val = {}; } removeWith(() => { const s = Object.assign({}, g.kit.social); delete s[arg]; g.kit.social = s; }); }
         else if (a === 'rmcode') removeWith(() => { g.kit.codes = (g.kit.codes || []).filter((_, k) => k !== i); });
         else if (a === 'imprm') { g.stack.pop(); removeWith(() => { g.kit.legal = Object.assign({}, g.kit.legal, { mode: 'none' }); }); }
         else if (a === 'impsee') { try { PK().legal(C.finish(g.kit), myName(), b); } catch (x) { } }
-        else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(); }
+        else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(BOX[top()]); if (BOX[top()]) { try { g.ov.querySelector('#pkQ').focus({ preventScroll: true }); } catch (x) { } } }
         else if (a === 'pic') { if (!K.MEAL_RE.test(arg || '')) return; g.val.m = arg; g.val.p = ''; dropUp(); paintPic('.pk-pic[aria-checked="true"]'); }
         else if (a === 'picfile') pickPhoto();
         else if (a === 'picrec') { g.picOpen = !g.picOpen; if (g.up && g.up.state === 'err') dropUp(); paintPic('[data-g="picrec"]'); }
@@ -853,7 +1123,7 @@
         if (g && g.ov && g.ov.isConnected) return g.ov;
         if (!local && PK().status && PK().status() === 'no') { toast(tr('soon')); return null; }
         const signed = !!meId() && !(PK().status && PK().status() === 'no');
-        const me = { ov: null, uid: meId(), want, page: signed ? 'wait' : 'none', started: false, kit: {}, server: null, unsaved: true, stack: [local ? want : 'wait'], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null, keep: [], tsel: -1, ask: -1, into: null };
+        const me = { ov: null, uid: meId(), want, page: signed ? 'wait' : 'none', started: false, kit: {}, server: null, unsaved: true, stack: [local ? want : 'wait'], ans: { src: '', imported: false, note: '' }, err: {}, val: {}, more: false, flow: '', flowBase: 0, on: null, handle: '', pub: false, imp: null, busy: false, recent: [], undo: null, keep: [], tsel: -1, ask: -1, into: null, box: null, B: null, net: '', addNet: '' };
         const vv = () => {
             try {
                 const V = W.visualViewport, h = V ? V.height : W.innerHeight, typing = !!D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName) && me.ov.contains(D.activeElement);
@@ -863,8 +1133,10 @@
                 else { me.ov.style.removeProperty('--pk-h'); me.ov.style.removeProperty('height'); me.ov.style.removeProperty('top'); me.ov.style.removeProperty('bottom'); }
             } catch (e) { }
         };
+        /* the screen was turned or resized: "Your page" is laid out again for the screen it has now (not while someone types) */
+        let rsT = 0; const rs = () => { clearTimeout(rsT); rsT = setTimeout(() => { if (g === me && !g.leaving && BOX[top()] && !(D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName))) paint(true); }, 160); };
         const ov = R.sheet('<div class="pk-edit" data-noi18n data-sfx="none"></div>', { cls: 'pk-ed-ov pp-more-ov',
-            onClose: () => { if (g === me) { clearTimeout(me.undoT); g = null; } try { W.visualViewport && W.visualViewport.removeEventListener('resize', vv); W.visualViewport && W.visualViewport.removeEventListener('scroll', vv); } catch (e) { } },
+            onClose: () => { if (g === me) { clearTimeout(me.undoT); g = null; } clearTimeout(rsT); try { W.removeEventListener('resize', rs); } catch (e) { } try { W.visualViewport && W.visualViewport.removeEventListener('resize', vv); W.visualViewport && W.visualViewport.removeEventListener('scroll', vv); } catch (e) { } },
             guard: () => (g === me ? back() : true) });
         if (!ov) return null;
         me.ov = ov; g = me;
@@ -876,6 +1148,7 @@
             const d = g.cur || {}; if (d.go && !d.go.busy) d.go.fn();
         });
         ov.addEventListener('focusin', () => { vv(); }); ov.addEventListener('focusout', () => setTimeout(vv, 60));
+        try { W.addEventListener('resize', rs); } catch (e) { }
         try { W.visualViewport && W.visualViewport.addEventListener('resize', vv); W.visualViewport && W.visualViewport.addEventListener('scroll', vv); } catch (e) { }
         paint();
         if (me.page === 'wait') load();

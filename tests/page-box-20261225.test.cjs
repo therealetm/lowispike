@@ -387,8 +387,10 @@ test('the editor\'s rules: 6 in a link, 24 on the page, a name from the address,
     for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) big = C.setThing(big, i, -1, T({ u: 'https://lena-kocht.example/' + i + '-' + j }));
     assert.equal(C.insideN(big), 24); assert.equal(C.insideRoom(big, 4), 0); assert.equal(C.insideFull(big, 4), 'page'); assert.deepEqual(C.setThing(big, 4, -1, T()), big);
     assert.equal(K.clean(big, { uid: U }).ok, true, 'what the editor builds is what the rule accepts'); assert.equal(K.clean(k, { uid: U }).ok, true);
-    /* the sheet and the list use these, not their own arithmetic */
-    assert.match(guide, /const r = C\.thingOf\(v, \{ fresh \}\); if \(!r\.thing\) return failAt\(r\.at, r\.why\);/); assert.match(guide, /g\.kit = C\.setThing\(g\.kit, i, j, r\.thing\);/); assert.match(guide, /full = C\.insideFull\(g\.kit, i\)/);
+    /* the sheet and the box use these, not their own arithmetic. 25 Dec 2026, rewritten ("It's confusing to set up what will be in
+       what box."): the list screen is gone; the sheet's checks are in thingApply, and the opened box asks the same insideFull */
+    assert.match(guide, /const r = C\.thingOf\(v, \{ fresh \}\); if \(!r\.thing\) \{ failAt\(r\.at, r\.why\); return -1; \}/); assert.match(guide, /g\.kit = C\.setThing\(g\.kit, i, j, r\.thing\);/);
+    assert.match(guide, /if \(fresh && !C\.insideRoom\(g\.kit, i\)\) \{ failAt\('t', C\.insideFull\(g\.kit, i\) === 'page' \? 'inPageFull' : 'inFull'\); return -1; \}/); assert.match(read('page-guide-core.js'), /const i = linkAt\(ref\), full = insideFull\(kit, i\);/);
 });
 
 test('the bring-over into a link: plain things, as many as fit, pictures by the same call', () => {
@@ -414,62 +416,88 @@ test('the bring-over into a link: plain things, as many as fit, pictures by the 
     assert.equal(count(code(guide), /functions\/v1\/page-import/g), 1, 'still ONE call site to the import function');
 });
 
-test('the editor: one row on "Change this link", its own small screens, and Back is one step everywhere', () => {
-    const link = between(guide, '        link: () => {', '        inside: () => {'), inside = between(guide, '        inside: () => {', '        thing: () => {'), thing = between(guide, '        thing: () => {', '        codes: () => {');
-    /* the row: its own clear row, not behind "More" */
-    assert.match(link, /<button type="button" class="pk-hrow" data-g="inside">[\s\S]*?tr\('inRow'\)[\s\S]*?inside\.length \? inside\.map\(y => y\.t\)\.join\(', '\) : tr\('inNone'\)/);
-    assert.ok(link.indexOf('data-g="inside"') < link.indexOf('class="pk-morebtn"'), 'above "More"'); assert.ok(!/data-g="inside"/.test(between(link, 'const moreBody = ', 'return { q:')));
-    /* "What is inside?": the question, the help, Add something, the rows, the limit in words, the quiet bring-over */
-    assert.match(inside, /q: tr\('inQ'\), s: c\.length \? tr\(isBig\(i\) \? 'inFirst' : 'inSee', \{ t: x\.t \|\| K\.hostOf\(x\.u\) \}\) : tr\('inS'\)/);
-    assert.match(inside, /class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="thing" data-i="-1"' \+ \(full \? ' disabled aria-describedby="pkInFull"' : ''\)/); assert.match(inside, /tr\(full === 'link' \? 'inFull' : 'inPageFull'\)/);
-    for (const a of ['data-g="thing" data-i="\' + j', 'data-g="inup"', 'data-g="indown"', 'data-g="inrm"', 'data-g="inrmyes"', 'data-g="inkeep"', 'data-g="inbring"']) assert.ok(inside.includes(a), a);
-    assert.match(inside, /thumb\(K\.iconOf\(y\), K\.picOf\(y\)\)/, 'each thing with its small picture'); assert.match(inside, /IC\.pen/); assert.match(inside, /IC\.trash/); assert.match(inside, /go: null, skip: false/);
+/* 25 Dec 2026, rewritten the same day. Emmanuel: "It's good one tiny bit. It's confusing to set up what will be in what box."
+   The row "What is inside? (optional)" on "Change this link" and its own list screen are gone: what is inside a link is set up
+   where it shows, in the link's opened box on "Your page" (DECISIONS.md "the editor is the box"; tests/page-edit-20261225.test.cjs
+   holds the new screen). What this test still holds: the thing's own small sheet with the SAME Picture row and ONE Save, Remove
+   asks once in its own row, nothing reaches the page before a Save, and Back is one step everywhere. */
+test('the editor: what is inside is set up in the opened box, a thing has its own small sheet, and Back is one step everywhere', () => {
+    const link = between(guide, '        link: () => {', '        chan: () => {'), thing = between(guide, '        thing: () => {', '        codes: () => {');
+    /* the list screen and its row are gone, with the handlers and the words only they used */
+    assert.ok(!guide.includes('        inside: () => {'));
+    for (const a of ['data-g="inside"', 'data-g="inup"', 'data-g="indown"', 'data-g="inbring"', "a === 'inside'", "a === 'inup'", "a === 'indown'", "a === 'inbring'", "push('inside'"]) assert.ok(!guide.includes(a), a);
+    for (const k of ['inRow', 'inQ', 'inS', 'inNone', 'inAdd', 'inSee', 'inFirst']) assert.equal(C.TX[k], undefined, k + ' went with the list screen');
+    /* the opened box says it: every thing is a button, the next free place is the dashed "Add inside", a full link says its limit in words */
+    let kit = C.settle({ links: [{ t: 'Lena\'s Kitchen', u: 'https://lena-kocht.example/', c: THINGS.slice(0, 2) }, { t: 'Agency', u: 'https://agentur.example/lena' }] });
+    const panel = k => C.editBoxHTML(C.editBento(k, 3, { w: 390, h: 844, room: 358 }, { l: 'en' }), 'l0', { l: 'en', kit: k, state: {} });
+    let p = panel(kit); assert.equal(count(p, /data-pe="thing" data-ref="l0\.\d"/g), 2); assert.match(p, /class="pb-t pb-soc pb-chan pb-int pe-add pe-addt" data-pe="addin" data-ref="l0"><svg [^>]*>[^\n]*?<\/svg><span><b>Add inside<\/b>/); assert.ok(!p.includes('pe-note'));
+    for (const y of THINGS.slice(2)) kit = C.setThing(kit, 0, -1, y);
+    p = panel(kit); assert.equal(count(p, /data-pe="thing"/g), 6); assert.ok(!p.includes('data-pe="addin"')); assert.ok(p.includes('<p class="pe-note">' + C.TX.inFull[0] + '</p>'));
+    assert.ok(!/href=|data-pb=|data-pp=/.test(p), 'in the editor nothing in the box is a link that leaves');
+    /* a link with nothing inside yet: one clear row on its sheet, not behind "More" */
+    assert.match(link, /\(plain && !has && C\.insideRoom\(g\.kit, i\) \? actRow\('addin', ICX\.type, tr\('inAddRow'\), tr\('inAddRowS'\)\) : ''\)/);
+    assert.ok(!/actRow\(/.test(between(link, 'const moreBody = ', 'const plain = ')), 'not behind "More"');
     /* the thing's sheet: Name, Link, the SAME Picture row, More: second line and Ad; ONE Save */
     assert.match(thing, /field\(\{ v: 't', label: tr\('inName'\)[^}]*\}\) \+ field\(\{ v: 'u', label: tr\('lUrl'\)[^}]*\}\) \+\s*'<div id="pkPicBox">' \+ picBlock\(y\) \+ '<\/div>'/);
     assert.match(thing, /const moreBody = g\.more \? field\(\{ v: 's', label: tr\('lSub'\)[^}]*\}\) \+ sw\('ad', v\.ad, tr\('adSw'\), tr\('adS'\)\) : '';/); assert.match(thing, /go: \{ label: busy \? tr\('picUp'\) : tr\('save'\), fn: thingGo, busy \}/);
+    assert.match(thing, /q: tr\(fresh \? 'thingAddQ' : 'thingQ'\), s: tr\('wIn', \{ t: bt \}\)/, 'its first line says in which box it is');
+    /* Remove asks once, in its own row on the sheet; the bring-over is the quiet second way on a new thing */
+    for (const a of ['data-g="inrm"', 'data-g="inrmyes"', 'data-g="inkeep"', "tr('inAskRm', { t })"]) assert.ok(thing.includes(a), a);
+    assert.match(thing, /skip: fresh && IMPORT_ON && !busy \? \{ label: tr\('inBring'\), fn: \(\) => \{ g\.into = \{ sel: g\.sel \}; if \(!g\.ans\.src\) g\.ans\.src = 'linktree'; push\('paste'\); \} \} : null/);
     assert.equal(count(code(guide), /function picBlock\(/g), 1, 'the Picture row is not written twice'); assert.equal(count(code(guide), /function sendPhoto\(/g), 1); assert.equal(count(code(guide), /function pickPhoto\(/g), 1);
     assert.match(guide, /const PICV = \{ link: 1, thing: 1 \};\n    const picKey = \(\) => \(top\(\) === 'thing' \? g\.sel \+ ':' \+ g\.tsel : String\(g\.sel\)\);/);
     assert.match(guide, /if \(!PICV\[top\(\)\] \|\| picKey\(\) !== sel\) \{ dropUp\(\); return; \}/, 'a photo that arrives late never lands on another sheet');
-    /* nothing reaches the page before a Save: the thing is written in thingGo, after the checks; the photo only sets the sheet's own value */
-    const go = between(guide, '    async function thingGo() {', '    /* the bring-over into a link is over');
-    assert.ok(go.indexOf("if (g.up && g.up.sel === picKey() && g.up.state === 'up') return;") < go.indexOf('g.kit = C.setThing(') && go.indexOf('C.thingOf(v') < go.indexOf('g.kit = C.setThing('));
-    assert.match(go, /if \(g\.unsaved\) saveDraft\(\); else \{ const ok = await commit\(\); if \(g !== me\) return; if \(!ok\) return; \}/); assert.ok(!/g\.kit\b[^;]*=/.test(between(guide, '    async function sendPhoto(blob, url) {', '    /* a row\'s or the preview\'s picture did not load')));
+    /* nothing reaches the page before a Save: the thing is written in thingApply, after the checks; the photo only sets the sheet's own value */
+    const ap = between(guide, '    function thingApply() {', '    async function thingGo() {'), go = between(guide, '    async function thingGo() {', '    /* a row of a thing\'s sheet');
+    assert.ok(ap.indexOf("if (g.up && g.up.sel === picKey() && g.up.state === 'up') return -1;") < ap.indexOf('g.kit = C.setThing(') && ap.indexOf('C.thingOf(v') < ap.indexOf('g.kit = C.setThing('));
+    assert.match(go, /j = thingApply\(\); if \(j < 0\) return;\n        if \(g\.unsaved\) saveDraft\(\); else \{ const ok = await commit\(\); if \(g !== me\) return; if \(!ok\) return; \}/); assert.ok(!/g\.kit\b[^;]*=/.test(between(guide, '    async function sendPhoto(blob, url) {', '    /* a row\'s or the preview\'s picture did not load')));
+    assert.match(go, /toBox\(\); showRef\('l' \+ i \+ '\.' \+ j\);/, 'after its Save the box is there again, open, with the thing in view');
     /* Back: run the editor's own push / restore / back with stand-ins */
     const src = between(guide, '    function push(v, keep) {', '    function startFlow(v) {') + between(guide, '    function back() {', '    function onClick(e) {');
-    let paints = 0; const g = { stack: ['list', 'links'], keep: [], val: {}, err: {}, more: false, flow: '', flowBase: 0, unsaved: false, server: { links: [] }, kit: { links: [{ t: 'a', u: 'https://a.example/' }] }, busy: false, imp: null, into: null, ask: -1, leaving: false, picOpen: false };
-    const env = { g, top: () => g.stack[g.stack.length - 1], paint: () => { paints++; }, dropUp: () => { }, clone }; const f = run(src, env, ['push', 'restore', 'stepBack', 'back']);
-    g.flow = 'link'; g.flowBase = g.stack.length; f.push('link'); g.val = { t: 'typed name', u: 'https://a.example/' }; g.more = true;
-    f.push('inside', true); assert.deepEqual(g.val, {}); assert.equal(g.keep.length, 1);
-    g.kit.links[0].c = [T()];   /* a thing was stored while she was inside */
-    f.push('thing'); g.val = { t: 'half typed' }; assert.deepEqual(g.stack, ['list', 'links', 'link', 'inside', 'thing']);
-    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list', 'links', 'link', 'inside']); assert.deepEqual(g.val, {}, 'a thing left by Back is not kept');
-    g.ask = 0; assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list', 'links', 'link']); assert.deepEqual(g.val, { t: 'typed name', u: 'https://a.example/' }, 'what was typed on the link sheet is there again'); assert.equal(g.more, true); assert.equal(g.ask, -1); assert.equal(g.keep.length, 0);
-    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list', 'links']); assert.equal(g.flow, ''); assert.deepEqual(g.kit.links[0].c, [T()], 'what "What is inside?" stored is not taken back by leaving the link sheet');
-    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list']); assert.equal(f.back(), true, 'on the first screen Back closes the editor');
-    /* after a thing's Save: one step back to "What is inside?" */
-    g.stack = ['list', 'links', 'link', 'inside', 'thing']; g.keep = [{ at: 2, val: { t: 'kept' }, more: false }]; f.stepBack(); assert.deepEqual(g.stack, ['list', 'links', 'link', 'inside']); assert.equal(g.keep.length, 1); f.back(); assert.deepEqual(g.val, { t: 'kept' });
-    /* the bring-over's two screens: Back from the tick list is the paste screen, then "What is inside?" (and its mode is over) */
-    g.stack = ['list', 'links', 'link', 'inside', 'paste', 'found']; g.keep = [{ at: 2, val: { t: 'kept' }, more: false }]; g.flow = 'link'; g.flowBase = 2; g.into = { sel: 0 }; g.imp = { items: [] };
-    f.back(); assert.deepEqual(g.stack, ['list', 'links', 'link', 'inside', 'paste']); assert.ok(g.into); f.back(); assert.deepEqual(g.stack, ['list', 'links', 'link', 'inside']); assert.equal(g.into, null);
+    let paints = 0; const g = { stack: ['list', 'links'], keep: [], val: {}, err: {}, more: false, flow: '', flowBase: 0, unsaved: false, server: { links: [] }, kit: { links: [{ t: 'a', u: 'https://a.example/' }] }, busy: false, imp: null, into: null, ask: -1, leaving: false, picOpen: false, box: { open: 'l0', open2: '', mode: '' } };
+    /* the box's own step back, as page-guide.js boxBack has it: out of Move, then the inner box, then the box */
+    const boxBack = () => { const b = g.box; if (!{ links: 1, done: 1 }[g.stack[g.stack.length - 1]] || !b) return false; if (b.mode) { b.mode = ''; return true; } if (b.open2) { b.open2 = ''; return true; } if (b.open) { b.open = ''; return true; } return false; };
+    assert.match(guide, /function boxBack\(\) \{\n        if \(!g \|\| !BOX\[top\(\)\] \|\| !g\.box\) return false; const b = g\.box;\n        if \(b\.mode\) \{[^\n]*return true; \}\n        if \(b\.open2\) \{[^\n]*return true; \}\n        if \(b\.open\) \{[^\n]*return true; \}\n        return false;\n    \}/);
+    const env = { g, top: () => g.stack[g.stack.length - 1], paint: () => { paints++; }, dropUp: () => { }, clone, boxBack, leaveBox: () => { if (g.box) g.box.mode = ''; }, BOX: { links: 1, done: 1 } }; const f = run(src, env, ['push', 'restore', 'stepBack', 'toBox', 'back']);
+    /* a thing's sheet opens from the opened box; Back is the box again, still open, and what was half typed is not kept */
+    f.push('thing'); g.val = { t: 'half typed' }; assert.deepEqual(g.stack, ['list', 'links', 'thing']);
+    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list', 'links']); assert.deepEqual(g.val, {}); assert.equal(g.box.open, 'l0', 'the box she was in is still open');
+    /* on the box: Back leaves Move first, then closes the open box, then goes to the screen before; on the first screen it closes the editor */
+    g.box.mode = 'move'; assert.equal(f.back(), false); assert.equal(g.box.mode, ''); assert.equal(g.box.open, 'l0'); assert.deepEqual(g.stack, ['list', 'links']);
+    assert.equal(f.back(), false); assert.equal(g.box.open, ''); assert.deepEqual(g.stack, ['list', 'links']);
+    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list']); assert.equal(g.box, null); assert.equal(f.back(), true, 'on the first screen Back closes the editor');
+    /* "Change this link" left by Back: what a thing's Save stored meanwhile is not taken back */
+    g.stack = ['list', 'links']; g.box = { open: '', open2: '', mode: '' }; g.flow = 'link'; g.flowBase = g.stack.length; f.push('link'); g.val = { t: 'typed name' }; g.kit.links[0].c = [T()];
+    assert.equal(f.back(), false); assert.deepEqual(g.stack, ['list', 'links']); assert.equal(g.flow, ''); assert.deepEqual(g.kit.links[0].c, [T()]);
+    /* what waits while another screen is open is there again (the mechanism "Your codes" and the bring-over use) */
+    g.stack = ['list', 'links', 'thing']; g.val = { t: 'kept' }; f.push('paste', true); assert.deepEqual(g.val, {}); assert.equal(g.keep.length, 1); f.back(); assert.deepEqual(g.val, { t: 'kept' }); assert.equal(g.keep.length, 0);
+    /* the bring-over's two screens from a new thing: Back from the tick list is the paste screen, then the thing's sheet (and its mode is over) */
+    g.stack = ['list', 'links', 'thing', 'paste', 'found']; g.keep = []; g.flow = ''; g.into = { sel: 0 }; g.imp = { items: [] };
+    f.back(); assert.deepEqual(g.stack, ['list', 'links', 'thing', 'paste']); assert.ok(g.into); f.back(); assert.deepEqual(g.stack, ['list', 'links', 'thing']); assert.equal(g.into, null);
+    /* out of whatever is open, back onto the box: one call, nothing kept */
+    g.stack = ['list', 'links', 'thing', 'paste', 'found']; g.into = { sel: 0 }; g.val = { t: 'x' }; f.toBox(); assert.deepEqual(g.stack, ['list', 'links']); assert.equal(g.into, null); assert.deepEqual(g.val, {});
     /* any other flow left by Back still forgets what its fields wrote */
     g.stack = ['list', 'bio']; g.flow = 'bio'; g.flowBase = 1; g.kit = { bio: 'typed' }; g.server = { bio: 'saved' }; f.back(); assert.deepEqual(g.kit, { bio: 'saved' });
-    /* the rows say how many are inside */
-    assert.match(guide, /esc\(K\.hostOf\(x\.u\) \+ \(x\.c && x\.c\.length \? ' \\u00b7 ' \+ tr\('inN', \{ n: x\.c\.length \}\) : ''\)\)/); assert.match(guide, /x\.t \+ \(x\.c && x\.c\.length \? ' \(' \+ tr\('inN', \{ n: x\.c\.length \}\) \+ '\)' : ''\)/);
-    /* targets: the rows' buttons are the list's own (48 px), the bin too; the asking row is not a pop-up */
-    assert.match(kcss, /\.pk-ib \{[^}]*width: 52px; height: 48px;/); assert.match(kcss, /\.pk-bin \{ margin-left: auto; color: #ff9d9d; \}/); assert.match(kcss, /\.pk-addbig\[disabled\] \{ opacity: \.45; cursor: default; \}/);
+    /* how many are inside: said where a page's links are named in one line */
+    assert.match(guide, /x\.t \+ \(x\.c && x\.c\.length \? ' \(' \+ tr\('inN', \{ n: x\.c\.length \}\) \+ '\)' : ''\)/);
+    /* the asking row is not a pop-up; the old list's own buttons went with it */
+    assert.match(kcss, /\.pk-cfrow \{ padding: 12px 6px 4px 14px; border-color: rgba\(255,157,157,\.5\); \}/); assert.match(kcss, /\.pk-addbig\[disabled\] \{ opacity: \.45; cursor: default; \}/);
+    for (const c of ['.pk-ib', '.pk-bin', '.pk-inrows', '.pk-infull', '.pk-lopen']) assert.ok(!code(kcss).includes(c + ' ') && !code(kcss).includes(c + '['), c + ' went with the list');
     assert.ok(!/confirm\(|alert\(|prompt\(/.test(code(guide)), 'no system question');
 });
 
 test('three languages for every new word, in plain words', () => {
-    const keys = ['inRow', 'inQ', 'inS', 'inNone', 'inN', 'inAdd', 'inFull', 'inPageFull', 'inSee', 'inFirst', 'thingAddQ', 'thingQ', 'inName', 'inNameP', 'inLinkP', 'inSubP', 'inAskRm', 'inKeep', 'inBring', 'inFoundQ', 'inFoundS', 'inFoundS1', 'inFoundAdd', 'inFoundNone', 'inFoundFull', 'inFoundTick', 'inFoundNothing'];
+    /* 25 Dec 2026, rewritten: inRow, inQ, inS, inNone, inAdd, inSee and inFirst were the words of the list screen, which is gone
+       ("It's confusing to set up what will be in what box."); inAddRow, inAddRowS and inAddT are the words of the box */
+    const keys = ['inN', 'inFull', 'inPageFull', 'thingAddQ', 'thingQ', 'inName', 'inNameP', 'inLinkP', 'inSubP', 'inAskRm', 'inKeep', 'inBring', 'inFoundQ', 'inFoundS', 'inFoundS1', 'inFoundAdd', 'inFoundNone', 'inFoundFull', 'inFoundTick', 'inFoundNothing', 'inAddRow', 'inAddRowS', 'inAddT'];
+    const used = guide + read('page-guide-core.js').slice(read('page-guide-core.js').indexOf('    function editSlots('));
     for (const k of keys) {
         const a = C.TX[k]; assert.ok(Array.isArray(a) && a.length === 3, k); for (const s of a) { assert.ok(typeof s === 'string' && s.trim().length > 0, k); assert.ok(!/[\u2014\u2013]/.test(s), k + ': no dash'); }
         const ph = s => (s.match(/\{[a-z]\}/g) || []).sort().join(); assert.equal(ph(a[1]), ph(a[0]), k + ' de'); assert.equal(ph(a[2]), ph(a[0]), k + ' es');
-        assert.ok(new RegExp("tr\\((?:[^()]*\\? )?'" + k + "'|'" + k + "' : '|: '" + k + "'").test(guide), k + ' is used');
+        assert.ok(new RegExp("tr?\\((?:[^()]*\\? )?'" + k + "'|'" + k + "' : '|: '" + k + "'").test(used), k + ' is used');
     }
-    assert.deepEqual(C.TX.inRow, ['What is inside? (optional)', 'Was ist drin? (freiwillig)', '¿Qué hay dentro? (opcional)']);
-    assert.deepEqual(C.TX.inS, ['For example your shop and your best product. People tap the link and see them.', 'Zum Beispiel dein Shop und dein bestes Produkt. Wer auf den Link tippt, sieht sie.', 'Por ejemplo tu tienda y tu mejor producto. Quien toca el enlace los ve.']);
-    assert.deepEqual(C.TX.inAdd, ['Add something', 'Etwas hinzufügen', 'Añadir algo']); assert.deepEqual(['en', 'de', 'es'].map(l => C.t('inN', l, { n: 3 })), ['3 inside', '3 drin', '3 dentro']);
+    assert.deepEqual(C.TX.inAddRow, ['Add something inside', 'Etwas hineinlegen', 'Añadir algo dentro']);
+    assert.deepEqual(C.TX.inAddT, ['Add inside', 'Hineinlegen', 'Añadir dentro']); assert.deepEqual(['en', 'de', 'es'].map(l => C.t('inN', l, { n: 3 })), ['3 inside', '3 drin', '3 dentro']);
     assert.deepEqual(C.TX.inFull, ['A link holds 6 things. Remove one to add another.', 'In einen Link passen 6 Dinge. Entferne eins, um ein neues hinzuzufügen.', 'En un enlace caben 6 cosas. Quita una para añadir otra.']);
     assert.ok(C.TX.inFull.every(s => s.includes(String(K.LIM.inside))) && C.TX.inPageFull.every(s => s.includes(String(K.LIM.insideAll))), 'the numbers in the words are the rule\'s');
     assert.deepEqual(K.TX.inOpenA, ['{s}: opens {n} links', '{s}: öffnet {n} Links', '{s}: abre {n} enlaces']);

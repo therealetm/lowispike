@@ -292,7 +292,7 @@
         movePick: ['Tap the box you want to move.', 'Tippe auf die Kachel, die du verschieben willst.', 'Toca la casilla que quieres mover.'],
         moveTo: ['Now tap where {t} should go. The two swap places.', 'Tippe jetzt dahin, wo {t} hin soll. Die beiden tauschen die Plätze.', 'Ahora toca dónde debe ir {t}. Las dos cambian de sitio.'],
         moved: ['{a} and {b} swapped places.', '{a} und {b} haben die Plätze getauscht.', '{a} y {b} cambiaron de sitio.'],
-        moveFix: ['{t} keeps its place. Only links change places.', '{t} bleibt an ihrem Platz. Nur Links tauschen die Plätze.', '{t} se queda en su sitio. Solo los enlaces cambian de sitio.'],
+        moveFix: ['{t} stays in this place. Tap one that is lit.', '{t} bleibt an diesem Platz. Tippe auf eine, die leuchtet.', '{t} se queda en este sitio. Toca una iluminada.'],
         moveNo: ['These two cannot swap. Tap one that is lit.', 'Diese beiden können nicht tauschen. Tippe auf eine, die leuchtet.', 'Estas dos no pueden intercambiarse. Toca una iluminada.'],
         moveA: ['Move {t}', '{t} verschieben', 'Mover {t}'],
         moveHereA: ['Swap {a} with {t}', '{a} mit {t} tauschen', 'Intercambiar {a} con {t}'],
@@ -670,16 +670,66 @@
         if (big) S.high = { kind: 'free', t: '', s: '', u: GHOST, icon: 'link', pic: '', g: '', ad: false, play: false, ref: 'x:add' };
         return S;
     }
-    /* may this one change places? A link whose place follows the order of the links; a thing with a neighbour in its box. */
+    /* 25 Dec 2026 ("channels change places", owner: "Always fix the things you might trip over"): in Move a network's box, a
+       channel in it and the website used to answer "keeps its place". Now:
+       - netRef(S, ref): a network's box, or the small tile of a network past the third, is 'n:<net>' for Move ('' otherwise);
+       - chanNet(S, ref): the network whose opened box holds this channel ('' otherwise). */
+    function netRef(S, ref) {
+        const nets = (S && S.nets) || []; if (/^n:/.test(ref || '')) return nets.indexOf(ref.slice(2)) >= 0 ? ref : '';
+        const x = tileOf(S, ref); return x && x.fix && x.kind === 'link' && x.icon !== 'website' && nets.indexOf(x.icon) >= 0 ? 'n:' + x.icon : '';
+    }
+    function chanNet(S, ref) { if (!ref || !S) return ''; for (const n of S.soc || []) if ((n.list || []).some(c => c.ref === ref)) return n.net; return ''; }
+    const WEB = 's:website';
+    /* may this one change places? A link whose place follows the order of the links; a thing with a neighbour in its box; a
+       network when there is a second one; a channel with a neighbour in its network; the website when a link can take its place
+       (it becomes an ordinary link then, so the page must have room for one more). */
     function movable(S, ref) {
+        if (netRef(S, ref)) return S.nets.length > 1;
+        const cn = chanNet(S, ref), full = !!(S.edit && S.edit.full);
+        if (cn) { const n = S.soc.find(y => y.net === cn); return n.list.length > 1 && !(full && n.list.some(c => c.ref === 's:' + cn) && (ref === 's:' + cn || n.list.length === 2)); }
+        if (ref === WEB) return !full && !!tileOf(S, ref) && tilesOf(S).some(y => y.kind === 'link' && !y.fix && linkAt(y.ref) >= 0);
         const x = tileOf(S, ref); if (x) return x.kind === 'link' && !x.fix && linkAt(ref) >= 0 && tilesOf(S).filter(y => y.kind === 'link' && !y.fix && linkAt(y.ref) >= 0).length > 1;
         const t = thingAt(ref); if (!t) return false;
         const box = tileOf(S, 'l' + t[0]); return !!box && !!box.c && box.c.length > 1 && box.c.some(y => y.ref === ref);
     }
     /* two links change places, or two things of the same box; anything else is refused */
-    const canSwap = (S, a, b) => a !== b && movable(S, a) && movable(S, b) && (linkAt(a) >= 0 ? linkAt(b) >= 0 : !!thingAt(b) && thingAt(a)[0] === thingAt(b)[0]);
+    function canSwap(S, a, b) {
+        if (a === b || !movable(S, a) || !movable(S, b)) return false;
+        const na = netRef(S, a), nb = netRef(S, b); if (na || nb) return !!na && !!nb && na !== nb;   /* a network with a network */
+        const ca = chanNet(S, a), cb = chanNet(S, b);
+        if (ca || cb) return ca === cb && !((a === 's:' + ca || b === 's:' + ca) && S.edit && S.edit.full);   /* two channels of one network */
+        if (a === WEB || b === WEB) return linkAt(a === WEB ? b : a) >= 0 && !!tileOf(S, a === WEB ? b : a);   /* the website with a link */
+        return linkAt(a) >= 0 ? linkAt(b) >= 0 : !!thingAt(b) && thingAt(a)[0] === thingAt(b)[0];
+    }
+    /* swap(kit, a, b) -> the kit with the two in each other's place. A network and the website are named 'n:<net>' and
+       's:website'; a channel by its own ref ('s:<net>' the network's first account, 'l<i>' a link). Anything else: unchanged. */
     function swap(kit, a, b) {
-        const k = clone(kit), L = k.links || [], ia = linkAt(a), ib = linkAt(b);
+        /* the refs name places in the kit as the page reads it (promote): that is the kit that is changed */
+        const k = K.promote(clone(kit)), L = k.links || [], S = K.slots(k, { edit: true }), soc = k.social || {};
+        const tidy = () => { if (k.social && !Object.keys(k.social).length) delete k.social; return k; };
+        if (/^n:/.test(a) && /^n:/.test(b)) {   /* two networks: the order is written down (kit.no), nothing else moves */
+            const order = S.nets.slice(), i = order.indexOf(a.slice(2)), j = order.indexOf(b.slice(2));
+            if (i >= 0 && j >= 0 && i !== j) { order[i] = b.slice(2); order[j] = a.slice(2); k.no = order; }
+            return k;
+        }
+        if (a === WEB || b === WEB) {   /* the website becomes an ordinary link, in the other link's place */
+            const i = linkAt(a === WEB ? b : a);
+            if (soc.website && i >= 0 && i < L.length && L.length < K.LIM.links) { L.push({ t: K.socialName('website', 'en'), u: soc.website }); delete soc.website; const x = L[i]; L[i] = L[L.length - 1]; L[L.length - 1] = x; L.forEach(y => { delete y.f; }); }
+            return tidy();
+        }
+        const ca = chanNet(S, a);
+        if (ca && ca === chanNet(S, b) && a !== b) {   /* two channels of one network */
+            const first = 's:' + ca, i = linkAt(a === first ? b : a), j = linkAt(a === first ? '' : b);
+            /* two links: they change places; a plain account that is now the network's first link is its symbol again (promote) */
+            /* either way the networks stay in the order they had (a network whose first account is a link would fall behind) */
+            const held = out => { if (K.slots(out, { edit: true }).nets.join() !== S.nets.join()) out.no = S.nets.slice(); return out; };
+            if (a !== first && b !== first) { if (i >= 0 && j >= 0 && i < L.length && j < L.length) { const x = L[i]; L[i] = L[j]; L[j] = x; } return held(K.promote(k)); }
+            /* the network's first account (its symbol) and a link: the account becomes a link right after it (page-kit-core.js
+               promote() leaves a plain account link alone once another link of its network stands before it) */
+            if (soc[ca] && i >= 0 && i < L.length && L.length < K.LIM.links) { L.splice(i + 1, 0, { t: K.socialName(ca, 'en'), u: soc[ca] }); delete soc[ca]; k.no = S.nets.slice(); }
+            return tidy();
+        }
+        const ia = linkAt(a), ib = linkAt(b);
         if (ia >= 0 && ib >= 0 && ia !== ib && ia < L.length && ib < L.length) { const x = L[ia]; L[ia] = L[ib]; L[ib] = x; L.forEach(y => { delete y.f; }); return k; }
         const ta = thingAt(a), tb = thingAt(b);
         if (ta && tb && ta[0] === tb[0] && ta[1] !== tb[1]) { const c = insideOf(k, ta[0]); if (ta[1] < c.length && tb[1] < c.length) { const x = c[ta[1]]; c[ta[1]] = c[tb[1]]; c[tb[1]] = x; } }
@@ -752,7 +802,8 @@
         let act = x.kind === 'more' || opens ? 'open' : x.kind === 'codes' || x.kind === 'mail' ? 'go' : 'tile', lab = x.kind === 'more' ? t('moreEA', l, { n: x.n }) : opens ? t('openA', l, { t: name }) : t('change', l, { t: name }), more = '';
         const open = st.open === ref || st.open2 === ref;
         if (st.mode === 'move') {
-            const can = movable(S, ref), picked = st.from === ref, ok = !st.from || picked || canSwap(S, st.from, ref);
+            /* the small tile of a network past the third stands for its network ('n:<net>') */
+            const mr = netRef(S, ref) || ref, can = movable(S, ref), picked = st.from === mr, ok = !st.from || picked || canSwap(S, st.from, mr);
             if (x.kind === 'more') cls += ' pe-fix pe-thru';
             else { act = 'pick'; cls += can && ok ? ' pe-can' : ' pe-fix'; if (picked) cls += ' pe-pick'; lab = !can ? t('fixA', l, { t: name }) : st.from && !picked && ok ? t('moveHereA', l, { a: st.fromT || '', t: name }) : t('moveA', l, { t: name }); more = can ? ' aria-pressed="' + picked + '"' : ''; }
         } else if (st.mode === 'into') {
@@ -781,7 +832,10 @@
             if (x.kind === 'free') return dashed('pb-high pe-free' + off + (/(^| )pb-last( |$)/.test(cls) ? ' pb-last' : ''), 'add', t('freeBig', l), t('freeBigS', l), { off: busy });
             if (x.net) {   /* a network's tile: it opens its channels */
                 const ref = 'n:' + x.net, open = st.open === ref;
-                return '<button type="button" class="' + cls + ' pe-t' + (busy ? ' pe-fix' : '') + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + (busy ? 'pick' : 'open') + '" data-ref="' + ref + '"' + (busy ? '' : ' aria-expanded="' + open + '"') + ' aria-label="' + escA(busy ? t('fixA', l, { t: x.name }) : t('netA', l, { s: x.name })) + '">' + inner + '</button>';
+                /* 25 Dec 2026 ("channels change places"): in Move a network's box is picked and swapped like a link's */
+                let c2 = busy ? ' pe-fix' : '', lab = busy ? t('fixA', l, { t: x.name }) : t('netA', l, { s: x.name }), more = busy ? '' : ' aria-expanded="' + open + '"';
+                if (st.mode === 'move') { const can = movable(S, ref), picked = st.from === ref, ok = !st.from || picked || canSwap(S, st.from, ref); c2 = can && ok ? ' pe-can' : ' pe-fix'; if (picked) c2 += ' pe-pick'; lab = !can ? t('fixA', l, { t: x.name }) : st.from && !picked && ok ? t('moveHereA', l, { a: st.fromT || '', t: x.name }) : t('moveA', l, { t: x.name }); more = can ? ' aria-pressed="' + picked + '"' : ''; }
+                return '<button type="button" class="' + cls + ' pe-t' + c2 + (open ? ' pb-open' : '') + (st.flash === ref ? ' pe-new' : '') + '" data-pe="' + (busy ? 'pick' : 'open') + '" data-ref="' + ref + '"' + more + ' aria-label="' + escA(lab) + '">' + inner + '</button>';
             }
             return tileTag(x, cls, st, l, S, kit, keepOf(all)) + inner + '</button>';
         });
@@ -897,7 +951,7 @@
 
     const BIO_EX = ['bioEx1', 'bioEx2', 'bioEx3'];
     const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, insideOf, insideN, insideRoom, insideFull, thingName, thingOf, setThing, dropThing, moveIn, foundIn, absorbIn, tidy, finish, halfLegal, moveLink,
-        settle, linkAt, thingAt, placeOf, tilesOf, tileOf, refOf, editSlots, movable, canSwap, swap, canInto, intoTargets, putInside, takeOut, whereKey, whereLine, chanFits, editBento, editHTML, editBoxHTML, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
+        settle, linkAt, thingAt, placeOf, tilesOf, tileOf, refOf, editSlots, netRef, chanNet, movable, canSwap, swap, canInto, intoTargets, putInside, takeOut, whereKey, whereLine, chanFits, editBento, editHTML, editBoxHTML, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageGuideCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

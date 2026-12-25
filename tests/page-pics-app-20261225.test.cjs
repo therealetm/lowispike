@@ -120,7 +120,8 @@ test('old pages stay correct: a kit without p and g is unchanged, and a link wit
         assert.equal(k.links.length, 1, JSON.stringify(extra)); assert.equal(k.social && k.social.instagram, undefined); assert.deepEqual(k.links[0], Object.assign({ t: 'Instagram', u: 'https://www.instagram.com/lena.kocht' }, extra));
     }
     /* changed 25 Dec 2026 ("a link can open like a box"): a link with things inside (c) stays a link too */
-    assert.match(core, /const net = x && !x\.s && !x\.m && !x\.p && !x\.ad && !x\.k && !x\.c \? profileOf\(x\.u\) : '';/);
+    /* 25 Dec 2026, later ("channels change places"): the same conditions, written in two steps (cn = a channel of that network, net = one that may become its symbol) */
+    assert.match(core, /const cn = x && !x\.ad && !x\.k && !x\.c \? profileOf\(x\.u\) : '', net = cn && !x\.s && !x\.m && !x\.p \? cn : '';/);
     /* the guide's tidy() and finish() (before every save) keep it too, and the save passes the kit rule */
     const k = eleven(P), f = C.finish(k), r = K.clean(f, { uid: U });
     assert.equal(r.ok, true, JSON.stringify(r.errors)); assert.equal(r.kit.links.length, 12); assert.deepEqual(r.kit.links.map(x => x.p), k.links.map(x => x.p)); assert.equal(r.kit.social, undefined);

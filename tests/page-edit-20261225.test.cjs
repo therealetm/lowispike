@@ -96,8 +96,11 @@ test('the dashed box stands where the next link lands: asked from the page\'s ow
 
 test('Move: two links swap places, two things of one box swap places, and what keeps its place says so', () => {
     const kit = LENA(), S = C.editSlots(kit, { l: 'en' });
-    assert.deepEqual(['l0', 'l1', 'l2', 'l3', 'l4', 's:instagram', 's:tiktok', 's:website', 'x:mail', 'x:codes', 'n:instagram', 'l0.0', 'l0.2'].map(r => C.movable(S, r)), [true, true, true, true, false, false, false, false, false, false, false, true, true]);
-    assert.equal(C.canSwap(S, 'l0', 'l2'), true); assert.equal(C.canSwap(S, 'l1', 'l1'), false); assert.equal(C.canSwap(S, 'l1', 'l4'), false, 'a channel keeps its place'); assert.equal(C.canSwap(S, 'l1', 'x:mail'), false);
+    /* 25 Dec 2026, later (Emmanuel: "Always fix the things you might trip over. Always."; DECISIONS.md "channels change places"):
+       a network's box, a channel with a neighbour in its network and the website move too (tests/page-order-20261225.test.cjs).
+       What still keeps its place: Contact, Codes, "More links", a network that is the only one, a channel that is alone. */
+    assert.deepEqual(['l0', 'l1', 'l2', 'l3', 'l4', 's:instagram', 's:tiktok', 's:website', 'x:mail', 'x:codes', 'n:instagram', 'l0.0', 'l0.2'].map(r => C.movable(S, r)), [true, true, true, true, true, true, false, true, false, false, true, true, true]);
+    assert.equal(C.canSwap(S, 'l0', 'l2'), true); assert.equal(C.canSwap(S, 'l1', 'l1'), false); assert.equal(C.canSwap(S, 'l1', 'l4'), false, 'a link and a channel do not swap'); assert.equal(C.canSwap(S, 'l1', 'x:mail'), false);
     assert.equal(C.canSwap(S, 'l0.0', 'l0.2'), true); assert.equal(C.canSwap(S, 'l0.0', 'l1'), false, 'a thing and a link do not swap: that is "Take it out"');
     /* a link alone on the page, a thing alone in its box: nothing to swap with */
     const one = C.settle({ links: [L('Only', 'only', { c: [L('Shop', 'shop')] })] }), S1 = C.editSlots(one, { l: 'en' }); assert.equal(C.movable(S1, 'l0'), false); assert.equal(C.movable(S1, 'l0.0'), false);
@@ -110,8 +113,8 @@ test('Move: two links swap places, two things of one box swap places, and what k
     /* the box while moving: every link is lit, the rest rests and says why; the picked one is pressed */
     let t = tags(draw(kit, { mode: 'move' }).html); const by = r => t.find(x => x.ref === r);
     assert.ok(t.filter(x => x.ref && x.ref !== 'x:more').every(x => x.act === 'pick'), 'in Move a tap never opens a sheet');
-    for (const r of ['l0', 'l1', 'l2', 'l3']) { assert.ok(/ pe-can/.test(by(r).cls), r); assert.ok(by(r).rest.includes('aria-pressed="false"') && by(r).rest.includes('aria-label="Move ')); }
-    for (const r of ['n:instagram', 'n:tiktok', 's:website', 'x:mail', 'x:codes']) { assert.ok(/ pe-fix/.test(by(r).cls) && !/ pe-can/.test(by(r).cls), r); assert.ok(by(r).rest.includes(': keeps its place"'), r); }
+    for (const r of ['l0', 'l1', 'l2', 'l3', 'n:instagram', 'n:tiktok', 's:website']) { assert.ok(/ pe-can/.test(by(r).cls), r); assert.ok(by(r).rest.includes('aria-pressed="false"') && by(r).rest.includes('aria-label="Move '), r); }
+    for (const r of ['x:mail', 'x:codes']) { assert.ok(/ pe-fix/.test(by(r).cls) && !/ pe-can/.test(by(r).cls), r); assert.ok(by(r).rest.includes(': keeps its place"'), r); }
     t = tags(draw(kit, { mode: 'move', from: 'l1', fromT: 'Agency' }).html);
     assert.ok(/ pe-pick/.test(t.find(x => x.ref === 'l1').cls) && t.find(x => x.ref === 'l1').rest.includes('aria-pressed="true"')); assert.ok(t.find(x => x.ref === 'l2').rest.includes('aria-label="Swap Agency with Walking Club"'));
     assert.ok(!draw(kit, { mode: 'move' }).html.includes('class="pe-pen"'), 'no pencil while moving');

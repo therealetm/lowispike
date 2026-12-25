@@ -219,7 +219,10 @@ test('nothing is embedded, fetched or hot-linked: no iframe, no new network call
     assert.ok(!/<iframe|<embed|<object|<video|<audio|<script|srcset=|background-image|url\(/i.test(html));
     const imgs = [...html.matchAll(/<img [^>]*src="([^"]*)"/g)].map(m => m[1]); assert.ok(imgs.length >= 6);
     for (const s of imgs) assert.match(s, /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\//, s);
-    assert.ok(html.includes('class="pb-t pb-high pb-k-link has-pic"') && html.includes('<img class="pb-bg" alt="" loading="lazy" decoding="async" src="' + PIC(1) + '">'), 'the big tile wears the picture the person chose (her own recipe photo)');
+    /* 25 Dec 2026 ("every tile can have a picture"): the big tile's picture is ONE rounded picture on the right, not a background any
+       more (was: '<img class="pb-bg" ...>' filling the tile, which the recipe block's own first photo also satisfied). The link's own
+       pictures (kit key p) are pinned in tests/page-pics-app-20261225.test.cjs. */
+    assert.ok(html.includes('class="pb-t pb-high pb-k-link has-pic"') && html.includes('<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async" src="' + PIC(1) + '"></i>'), 'the big tile wears the picture the person chose (her own recipe photo)');
     /* a picture from anywhere else never reaches the page: the kit rule refuses it, and the drawing draws nothing for a non-https address */
     for (const m of ['https://cdn.other.example/pic.jpg', 'https://i.ytimg.com/vi/abc/hq720.jpg', 'data:image/png;base64,AAAA', 'javascript:alert(1)']) {
         const bad = K.clean({ links: [{ t: 'a', u: 'https://lena-kocht.example/', m }] }, { uid: U }); assert.equal(bad.kit.links[0].m, undefined, m);

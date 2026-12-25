@@ -33,9 +33,8 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { di
 .pb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 /* a picture fills its tile; the words stay readable on it by a gradient */
 .pb-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.pb-m::before, .pb-a::before, .pb-high.has-pic::before, .pb-soc.has-pic::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
+.pb-m::before, .pb-a::before, .pb-soc.has-pic::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; border-radius: inherit;
     background: linear-gradient(180deg, rgba(0,0,0,.1) 0, rgba(0,0,0,0) 40%, rgba(0,0,0,.85)); }
-.pb-high.has-pic::before { background: linear-gradient(180deg, rgba(0,0,0,.18) 0, rgba(0,0,0,.3) 38%, rgba(0,0,0,.9)); }
 .pb-tx { position: relative; z-index: 2; min-width: 0; max-width: 100%; }
 .pb-tx b { display: block; font-size: 13.5px; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pb-tx small { display: flex; align-items: center; gap: 5px; min-width: 0; margin-top: 1px; font-size: 12px; line-height: 1.3; color: #d5dbe0; }
@@ -48,7 +47,15 @@ html:root:root:root:root body .r2-ov.r2-page.pb-ov:not(.pp-scrolled)::after { di
 .pb-th { flex: 0 1 40px; display: grid; place-items: center; width: auto; height: auto; min-height: 26px; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 11px; color: var(--pb-k);
     background: rgba(255,255,255,.06); background: color-mix(in srgb, var(--pb-k) 16%, #0d0d0d); border: 1px solid rgba(255,255,255,.10); }
 .pb-th svg { width: 55%; height: 55%; }
-.pb-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 25 Dec 2026, every tile can have a picture (page-kit-core.js picHTML): a link's picture sits in a box whose size is fixed
+   here, so nothing moves when it arrives. The tile's symbol is always in the markup beside it and hidden while the picture is
+   there (.has-pic); a picture that does not load is taken out (profile-page.js) and the symbol shows, exactly as on a tile
+   that never had one. A loaded picture gets a light ground, so a see-through logo with dark ink stays readable. */
+.pb-pic { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pb-th.has-pic { position: relative; background: #1c1c1e; }
+.pb-th.has-pic > svg, .pb-high.has-pic > .pb-big, .pb-soc.has-pic > .pb-big { display: none; }
+.pb-th.has-pic > .pb-pic { position: absolute; inset: 0; }
+.pb-lp.is-in { background: #ececec; }
 .pb-big { position: absolute; display: grid; color: var(--pb-k); opacity: .92; pointer-events: none; }
 .pb-big svg { width: 100%; height: 100%; }
 .pb-play { position: absolute; z-index: 2; top: 7px; right: 7px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; }
@@ -115,14 +122,26 @@ button.pb-me { cursor: pointer; }
 .pb-recerr p { margin: 0; font-size: 13px; color: #d5dbe0; }
 
 /* ---- the highlight: the one big link ---- */
-.pb-high { align-items: flex-end; padding: 10px 12px; }
+.pb-high { align-items: stretch; gap: 10px; padding: 10px 12px; }
 .pb-high:not(.has-pic), .pb-soc:not(.has-pic) { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
 .pb-high .pb-tx b { font-size: 18px; }
-.pb-high .pb-tx { padding-right: 76px; }
+/* the words: the small label on top (a pill in the page's own teal), the name and one line at the bottom */
+.pb-high .pb-tx { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-right: 76px; }
 .pb-high.has-pic .pb-tx { padding-right: 0; }
+.pb-tag { align-self: flex-start; max-width: 100%; margin-bottom: auto; padding: 1px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 7px; background: var(--pb-teal); color: #04222a;
+    font-style: normal; font-size: 12px; font-weight: 800; line-height: 1.35; letter-spacing: .05em; text-transform: uppercase; }
+/* its ONE picture: a rounded square on the right, about two thirds of the tile's height (the tray carries that height as
+   --pb-high): 54 px on a 320 px phone, 76 px on an iPhone, 104 px at most on a tablet */
+.pb-hp { position: relative; z-index: 2; flex: none; align-self: center; display: none; width: clamp(52px, calc(var(--pb-high, 112px) * .68), 104px); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 16px;
+    background: #1c1c1e; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.pb-high.has-pic > .pb-hp { display: block; }
+/* with its picture the big tile is the page's one coloured card: the link kind's own colour, deeper than a tile without a picture */
+.pb-high.has-pic { background: linear-gradient(135deg, rgba(94,234,212,.16), var(--pb-cell) 80%); background: linear-gradient(135deg, color-mix(in srgb, var(--pb-k) 36%, #131313), color-mix(in srgb, var(--pb-k) 10%, #151515) 80%); border-color: rgba(255,255,255,.14); border-color: color-mix(in srgb, var(--pb-k) 30%, rgba(255,255,255,.10)); }
+.pb-tight .pb-high { padding: 7px 10px; }
 .pb-high .pb-big { right: 14px; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); }
 .pb-high .pb-play { top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 10px; }
 .pb-high .pb-play svg { width: 15px; height: 15px; }
+.pb-hp .pb-play { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); }
 
 /* ---- rows of three (two, one): medium links, networks, small links ---- */
 .pb-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; min-width: 0; min-height: 0; }
@@ -143,6 +162,10 @@ button.pb-me { cursor: pointer; }
 .pb-r-soc.pb-n1 .pb-soc { align-items: center; }
 .pb-r-soc.pb-n1 .pb-soc .pb-big { left: auto; right: 14px; top: 50%; width: 44px; transform: translateY(-50%); }
 .pb-r-soc.pb-n1 .pb-soc .pb-tx { padding-right: 64px; }
+/* one network alone is a wide, low tile: its picture is a rounded square on the right (a strip would cut a face away) */
+.pb-r-soc.pb-n1 .pb-soc.has-pic::before, .pb-r-soc.pb-n1 .pb-soc.has-pic .pb-ci { display: none; }
+.pb-r-soc.pb-n1 .pb-soc.has-pic { background: linear-gradient(150deg, rgba(255,255,255,.07), var(--pb-cell) 72%); background: linear-gradient(150deg, color-mix(in srgb, var(--pb-k) 24%, #161616), #161616 72%); }
+.pb-r-soc.pb-n1 .pb-soc.has-pic .pb-bg { inset: auto 12px auto auto; top: 50%; width: 56px; height: 56px; transform: translateY(-50%); border-radius: 14px; border: 1px solid rgba(255,255,255,.14); }
 /* two or more channels: the tile is a small box with a lid */
 .pb-stack { overflow: visible; margin-top: 7px; }
 .pb-stack::after { content: ""; position: absolute; left: 14px; right: 14px; top: -7px; height: 6px; border-radius: 9px 9px 0 0; background: #2c2c2e; border: 1px solid rgba(255,255,255,.14); border-bottom: 0; }

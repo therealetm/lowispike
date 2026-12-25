@@ -172,8 +172,12 @@ test('a link with things inside is always an ordinary tile: never a network symb
     assert.deepEqual(C.finish(boxed(3)).links[0].c, boxed(3).links[0].c, 'the editor\'s tidy form keeps the things');
 });
 
-test('the big tile: three rounded pictures of what is inside, and one line of their names with a chevron', () => {
-    const { B, html } = page(boxed(3), 8), hi = B.slots.high, tile = between(html, '<button type="button" class="pb-t pb-high', '</button>');
+test('the big tile: the link\'s own picture, else three rounded pictures of what is inside; one line of their names with a chevron', () => {
+    /* CHANGED 25 Dec 2026 (Emmanuel, about a brand tile that showed what is inside it: "it should be her store slash main page with her branding colors"): the big tile shows the link's OWN picture when it has one. Until then
+       it showed the pictures of its first three things whenever one of them had a picture. The three squares stay for a link without a
+       picture of its own. */
+    const noOwn = n => boxed(n, k => { delete k.links[0].p; });
+    const { B, html } = page(noOwn(3), 8), hi = B.slots.high, tile = between(html, '<button type="button" class="pb-t pb-high', '</button>');
     assert.equal(hi.ck, 'in:0'); assert.equal(hi.line, 'Shop · Cookbook · Courses'); assert.deepEqual(hi.c.map(y => [y.t, y.s, y.pic, y.ad]), [['Shop', 'Knives and pans', P(13), true], ['Cookbook', '60 fast dinners', P(14), false], ['Courses', '', P(15), false]]);
     /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): the tile says open or closed (aria-expanded), it opens no dialog */
     assert.match(tile, /^<button type="button" class="pb-t pb-high pb-k-link pb-hasq pb-q3 pb-in" data-pb="open" data-k="in:0" aria-expanded="false" aria-label="Lena&#39;s Kitchen: opens 4 links">/);
@@ -182,20 +186,22 @@ test('the big tile: three rounded pictures of what is inside, and one line of th
     assert.ok(!/<a [^>]*pb-high/.test(html), 'the big tile is a button now: the link itself is the first tile of its box');
     /* one thing, two things: as many squares; six things: still three, the first three */
     for (const [n, q, line] of [[1, 1, 'Shop'], [2, 2, 'Shop · Cookbook'], [6, 3, 'Shop · Cookbook · Courses']]) {
-        const h = page(boxed(n), 8).html, t = between(h, 'class="pb-t pb-high', '</button>'); assert.equal(count(t, /class="pb-hq /g), q, n + ' things'); assert.ok(t.includes(' pb-q' + q + ' ')); assert.ok(t.includes('<span>' + line + '</span>'));
+        const h = page(noOwn(n), 8).html, t = between(h, 'class="pb-t pb-high', '</button>'); assert.equal(count(t, /class="pb-hq /g), q, n + ' things'); assert.ok(t.includes(' pb-q' + q + ' ')); assert.ok(t.includes('<span>' + line + '</span>'));
         assert.ok(t.includes('opens ' + (n + 1) + ' links'), 'the link itself counts');
     }
     /* her own second line wins; the chevron stays */
     let t = between(page(boxed(3, k => { k.links[0].s = 'Everything I make'; }), 8).html, 'class="pb-t pb-high', '</button>'); assert.ok(t.includes('<small class="pb-inl"><span>Everything I make</span><i aria-hidden="true">'));
     /* a thing without a picture shows its symbol in its square; the others keep their pictures */
-    t = between(page(boxed(3, k => { delete k.links[0].c[1].p; }), 8).html, 'class="pb-t pb-high', '</button>'); assert.deepEqual(imgs(t), [P(13), P(15)]); assert.equal(count(t, /class="pb-hq pb-k-link"/g), 1); assert.equal(count(t, /class="pb-hq pb-k-link has-pic"/g), 2);
-    /* none of the three has a picture, the link has its own: its ONE picture stays */
-    t = between(page(boxed(3, k => { k.links[0].c.forEach(y => { delete y.p; }); }), 8).html, 'class="pb-t pb-high', '</button>');
-    assert.ok(t.startsWith('class="pb-t pb-high pb-k-link has-pic pb-in" data-pb="open"')); assert.ok(!t.includes('pb-hps')); assert.ok(t.includes('<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp"')); assert.deepEqual(imgs(t), [P(1)]); assert.ok(t.includes('pb-inl'));
+    t = between(page(boxed(3, k => { delete k.links[0].p; delete k.links[0].c[1].p; }), 8).html, 'class="pb-t pb-high', '</button>'); assert.deepEqual(imgs(t), [P(13), P(15)]); assert.equal(count(t, /class="pb-hq pb-k-link"/g), 1); assert.equal(count(t, /class="pb-hq pb-k-link has-pic"/g), 2);
+    /* THE NEW RULE: the link has its own picture: that ONE picture, whatever is inside (things with pictures or without) */
+    for (const kit of [boxed(3), boxed(3, k => { k.links[0].c.forEach(y => { delete y.p; }); })]) {
+        t = between(page(kit, 8).html, 'class="pb-t pb-high', '</button>');
+        assert.ok(t.startsWith('class="pb-t pb-high pb-k-link has-pic pb-brand pb-in" data-pb="open"'), t.slice(0, 90)); assert.ok(!t.includes('pb-hps')); assert.ok(t.includes('<i class="pb-hp" aria-hidden="true"><img class="pb-pic pb-lp pb-bp"')); assert.deepEqual(imgs(t), [P(1)]); assert.ok(t.includes('pb-inl'));
+    }
     /* nothing has a picture at all: three symbol squares */
     t = between(page(boxed(3, k => { delete k.links[0].p; k.links[0].c.forEach(y => { delete y.p; }); }), 8).html, 'class="pb-t pb-high', '</button>'); assert.equal(count(t, /class="pb-hq pb-k-link"/g), 3); assert.deepEqual(imgs(t), []);
     /* a recipe photo is a picture too; an address that is not in our storage is never drawn */
-    t = between(page(boxed(3, k => { delete k.links[0].c[0].p; k.links[0].c[0].m = M(4); }), 8).html, 'class="pb-t pb-high', '</button>'); assert.deepEqual(imgs(t), [M(4), P(14), P(15)]);
+    t = between(page(boxed(3, k => { delete k.links[0].p; delete k.links[0].c[0].p; k.links[0].c[0].m = M(4); }), 8).html, 'class="pb-t pb-high', '</button>'); assert.deepEqual(imgs(t), [M(4), P(14), P(15)]);
     const S = K.slots(boxed(1, k => { k.links[0].c[0].p = 'https://lena-kocht.example/pic.jpg'; }), { l: 'en' }); assert.equal(S.high.c[0].pic, '', 'only our own storage is a picture');
     S.high.c[0].pic = 'https://lena-kocht.example/pic.jpg'; assert.deepEqual(imgs(K.tileHTML(S.high, 'high', 'en') + K.boxHTML({ slots: S }, 'in:0', { l: 'en' })).filter(u => u !== P(1)), [], 'and the drawing checks again');
     /* the words in three languages */
@@ -320,6 +326,8 @@ test('a page without anything inside is drawn byte for byte as before', () => {
     const now = {};
     for (const [name, k] of [['pics', eleven(P)], ['plain', eleven()], ['sixteen', sixteen()], ['old', old]]) for (const l of ['en', 'de', 'es']) for (const [bn, box] of [['390', { w: 390, h: 844 }], ['320', { w: 320, h: 568 }]]) {
         const o = { l, name: 'Lena', foot: true, count: 8 }, B = K.bento(k, 8, box, o); let h = K.bentoHTML(B, person(8), o); for (const key of ['more', 'codes', 'net:instagram', 'net:tiktok']) h += '|' + K.boxHTML(B, key, { l });
+        /* changed again 25 Dec 2026 (Emmanuel, about a brand tile that showed what is inside it: "it should be her store slash main page with her branding colors"): the big tile with its own picture carries the class pb-brand and asks for that one picture so that its colour can be read. Exactly those two things are put back here. */
+        h = h.replace(/ has-pic pb-brand/g, ' has-pic').replace(/<img class="pb-pic pb-lp pb-bp" crossorigin="anonymous" alt="" loading="lazy" decoding="async"/g, '<img class="pb-pic pb-lp" alt="" loading="lazy" decoding="async"');
         h = MEDN(NETN(h)); for (const [was, is] of GLYPH) { assert.ok(K.IC[is[0]].includes(is[1]), is[0]); h = h.split(is[1]).join(was); }
         h = h.replace(/ aria-expanded="false"/g, ' aria-haspopup="dialog"').replace(/<div class="pb-box([^"]*)" role="group" aria-label="([^"]*)" data-back-layer>/g, '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box$1" role="dialog" aria-modal="true" aria-label="$2" data-back-layer tabindex="-1">');
         now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l }), noMedia) + '|' + JSON.stringify(K.clean(k, { uid: U })));
@@ -328,7 +336,7 @@ test('a page without anything inside is drawn byte for byte as before', () => {
        box is a named group without a dim layer. Exactly these two things are put back here; everything else is still byte for byte. */
     assert.deepEqual(now, WAS);
     /* and such a page has none of the new marks */
-    const h = page(eleven(P), 8).html; assert.ok(!/pb-in\b|pb-hasq|pb-hps|pb-inl|data-k="in:/.test(h)); assert.ok(/<a class="pb-t pb-high pb-k-link has-pic" href="https:\/\/lena-kocht\.example\/"/.test(h), 'the big tile without things is the plain link it was');
+    const h = page(eleven(P), 8).html; assert.ok(!/pb-in\b|pb-hasq|pb-hps|pb-inl|data-k="in:/.test(h)); assert.ok(/<a class="pb-t pb-high pb-k-link has-pic pb-brand" href="https:\/\/lena-kocht\.example\/"/.test(h), 'the big tile without things is the plain link it was (25 Dec 2026: with the mark pb-brand, since it shows its own picture)');
     for (const x of [K.slots(eleven(P), { l: 'en' }).high].concat(K.slots(eleven(P), { l: 'en' }).mid)) assert.deepEqual(Object.keys(x), ['kind', 't', 's', 'u', 'icon', 'pic', 'g', 'ad', 'play']);
 });
 

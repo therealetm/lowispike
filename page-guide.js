@@ -52,6 +52,9 @@
         scale: ln('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M8 9.5a5.5 5.5 0 0 1 8 0M12 12l1.8-2.6"/>'),
         gear: ln('<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>'),
         x: ln('<path d="M7 7l10 10M17 7L7 17"/>'),
+        camera: ln('<path d="M4 8.5h3l1.5-2.5h7L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/>'),
+        plate: ln('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/>'),
+        nopic: ln('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M5.5 18.5l13-13"/>'),
         box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/></svg>',
         boxOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="currentColor" stroke="none"/><path d="M7.5 12.5l3 3 6-6.5" stroke="#04222a"/></svg>',
         tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 12.5V4.5h8l9 9-8 8z"/><circle cx="8" cy="9" r="1.3"/></svg>',
@@ -97,7 +100,9 @@
     }
     const choice = (a, label, sub, ic) => '<button type="button" class="pk-choice" data-g="pick" data-a="' + a + '">' + (ic ? '<i aria-hidden="true">' + ic + '</i>' : '') + '<span><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">' + IC.chev + '</em></button>';
     const sw = (name, on, label, sub) => '<button type="button" class="pk-sw" role="switch" aria-checked="' + !!on + '" data-g="sw" data-a="' + name + '"><span class="pk-swtx"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="pp-sw" aria-hidden="true"></span></button>';
-    const thumb = (icon, pic) => '<i class="pk-th' + (pic ? ' has-pic' : '') + '" aria-hidden="true">' + (pic ? '<img alt="" src="' + esc(pic) + '">' : IC[icon] || ICX[icon] || IC.link) + '</i>';
+    /* a row's small square: the symbol, and over it the link's picture when it has one (25 Dec 2026). Only an address in OUR
+       storage is ever drawn (K.ownPic); a picture that does not load is taken out and the symbol shows (onPicError). */
+    const thumb = (icon, pic) => { const ok = !!pic && K.ownPic(pic); return '<i class="pk-th' + (ok ? ' has-pic' : '') + '" aria-hidden="true">' + (IC[icon] || ICX[icon] || IC.link) + (ok ? '<img class="pk-lp" alt="" loading="lazy" decoding="async" src="' + esc(pic) + '">' : '') + '</i>'; };
     const mini = (icon, title, sub) => '<div class="pk-mini">' + thumb(icon) + '<span class="pk-lt"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em class="pk-ok" aria-hidden="true">' + IC.check + '</em></div>';
     function myMeals() { try { const PP = W.LowiProfilePage; return (PP && PP.myMeals ? PP.myMeals() : []).filter(m => m && K.MEAL_RE.test(m.src)).slice(0, 12); } catch (e) { return []; } }
     function myName() { try { const PP = W.LowiProfilePage, p = (PP._pages() || []).find(s => s.p && s.p.mine) || PP._feed(); return (p && p.p && p.p.n) || ''; } catch (e) { return ''; } }
@@ -144,9 +149,10 @@
                 const on = !im.off[it.id], line = it.as === 'bio' ? tr('asBio') : it.as === 'link' ? (it.ad ? tr('asAd') : it.sub) : whereLine(it);
                 return '<button type="button" class="pk-tick" role="checkbox" aria-checked="' + on + '" data-g="tick" data-a="' + esc(it.id) + '" aria-label="' + esc(tr('foundTick', { t: it.t })) + '">' + thumb(it.icon) + '<span class="pk-lt"><b>' + esc(it.t) + '</b>' + (line ? '<small>' + esc(line) + '</small>' : '') + '</span><em class="pk-box" aria-hidden="true">' + (on ? ICX.boxOn : ICX.box) + '</em></button>';
             }).join('');
-            return { q: tr('foundQ'), s: tr('foundS'), body: '<div class="pk-ticks">' + rows + '</div>' + (im.over ? '<p class="pk-hint">' + esc(tr('foundMore', { n: im.over })) + '</p>' : ''),
-                go: { label: tr('foundAdd'), fn: () => { g.kit = C.absorb(g.kit, im.items, im.off); g.ans.imported = true; g.imp = null; advance('next'); } },
-                skip: { label: tr('foundNone'), fn: () => { g.imp = null; advance('skip'); } } };
+            /* 25 Dec 2026: while the ticked links' pictures come over, one calm line and a resting button; nothing else changes */
+            return { q: tr('foundQ'), s: g.busy ? tr('picsOver') : tr('foundS'), body: '<div class="pk-ticks' + (g.busy ? ' is-busy' : '') + '">' + rows + '</div>' + (im.over ? '<p class="pk-hint">' + esc(tr('foundMore', { n: im.over })) + '</p>' : ''),
+                go: { label: g.busy ? tr('picsOver') : tr('foundAdd'), fn: addFound, busy: g.busy },
+                skip: g.busy ? null : { label: tr('foundNone'), fn: () => { g.imp = null; advance('skip'); } } };
         },
         add: () => {
             const n = nLinks(g.kit), list = g.unsaved || g.flow ? (g.recent || []).slice(-1).map(x => mini(x.icon, x.t, x.where)).join('') : '';
@@ -297,7 +303,7 @@
         links: () => {
             const a = g.kit.links || [], soc = g.kit.social || {};
             const rows = a.map((x, i) => { const t = x.t || K.hostOf(x.u);
-                return '<div class="pk-lrow" data-i="' + i + '"><button type="button" class="pk-lopen" data-g="edit" data-i="' + i + '" aria-label="' + esc(tr('change', { t })) + '">' + thumb(K.iconOf(x), x.m) + '<span class="pk-lt"><b>' + esc(t) + '</b><small>' + esc(K.hostOf(x.u)) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>' +
+                return '<div class="pk-lrow" data-i="' + i + '"><button type="button" class="pk-lopen" data-g="edit" data-i="' + i + '" aria-label="' + esc(tr('change', { t })) + '">' + thumb(K.iconOf(x), K.picOf(x)) + '<span class="pk-lt"><b>' + esc(t) + '</b><small>' + esc(K.hostOf(x.u)) + '</small></span><em aria-hidden="true">' + IC.chev + '</em></button>' +
                     '<div class="pk-lacts"><button type="button" class="pk-ib" data-g="up" data-i="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="' + esc(tr('up', { t })) + '">' + IC.up + '</button><button type="button" class="pk-ib" data-g="down" data-i="' + i + '"' + (i < a.length - 1 ? '' : ' disabled') + ' aria-label="' + esc(tr('down', { t })) + '">' + IC.down + '</button>' +
                     '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '" aria-label="' + esc(tr('removeA', { t })) + '">' + esc(tr('remove')) + '</button></div></div>'; }).join('');
             const icons = K.SOCIAL.filter(s => soc[s]).map(s => '<div class="pk-lrow pk-lrow1">' + thumb(s) + '<span class="pk-lt"><b>' + esc(K.socialName(s, lang())) + '</b><small>' + esc(K.socialShow(s, soc[s]).replace(/^https:\/\//, '')) + '</small></span><button type="button" class="pk-rm" data-g="rmsoc" data-a="' + s + '" aria-label="' + esc(tr('removeA', { t: K.socialName(s, lang()) })) + '">' + esc(tr('remove')) + '</button></div>').join('');
@@ -305,19 +311,23 @@
                 body: '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pk-addbig" data-g="row" data-a="add">' + IC.plus + '<span>' + esc(tr('addA')) + '</span></button><div class="pk-lrows">' + rows + '</div>' + (icons ? '<h3 class="pk-h3">' + esc(tr('linksIcons')) + '</h3><div class="pk-lrows">' + icons + '</div>' : '') +
                     (IMPORT_ON && !g.unsaved ? '<div class="pk-hrows pk-hrows2"><button type="button" class="pk-hrow" data-g="row" data-a="import"><i aria-hidden="true">' + ICX.inbox + '</i><span class="pk-lt"><b>' + esc(tr('hImport')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button></div>' : ''), go: null, skip: false };
         },
+        /* "Change this link". 25 Dec 2026 ("every tile can have a picture"): ONE row "Picture" with three choices (Choose a
+           photo · One of my recipes · No picture) in place of the old strip under "More", and, for the link that is the page's
+           big tile, the "Small label". v.p = the link's own picture, v.m = a recipe photo; one of them at most. Nothing reaches
+           the page before this sheet's Save. */
         link: () => {
-            const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val, meals = myMeals();
-            if (v.t == null) Object.assign(v, { t: x.t || '', u: x.u || '', s: x.s || '', ad: !!x.ad, m: x.m || '' });
-            const moreBody = g.more ? field({ v: 's', label: tr('lSub'), val: v.s, ph: tr('lSubP'), max: K.LIM.sub, cap: 'sentences' }) +
-                (meals.length ? '<div class="pk-f" data-at="m"><span class="pk-lab" id="pkPicL">' + esc(tr('lPic')) + '</span><div class="pk-pics" role="radiogroup" aria-labelledby="pkPicL"><button type="button" class="pk-pic pk-picauto" role="radio" aria-checked="' + !v.m + '" data-g="pic" data-a="" aria-label="' + esc(tr('picAuto')) + '">' + (IC[K.iconOf({ k: x.k, u: K.fixUrl(v.u) })] || IC.link) + '</button>' +
-                    meals.map(m => '<button type="button" class="pk-pic" role="radio" aria-checked="' + (v.m === m.src) + '" data-g="pic" data-a="' + esc(m.src) + '" aria-label="' + esc(tr('picMeal') + ': ' + (m.title || '')) + '"><img alt="" loading="lazy" src="' + esc(m.src) + '"></button>').join('') + '</div></div>' : '') +
-                sw('ad', v.ad, tr('adSw'), tr('adS')) : '';
+            const i = g.sel, x = (g.kit.links || [])[i] || {}, v = g.val;
+            if (v.t == null) { Object.assign(v, { t: x.t || '', u: x.u || '', s: x.s || '', ad: !!x.ad, m: x.p ? '' : x.m || '', p: x.p || '', g: x.g || '' }); dropUp(); g.picOpen = false; }
+            const up = g.up && g.up.sel === i ? g.up : null, busy = !!(up && up.state === 'up'), big = isBig(i) || !!x.g;
+            const moreBody = g.more ? field({ v: 's', label: tr('lSub'), val: v.s, ph: tr('lSubP'), max: K.LIM.sub, cap: 'sentences' }) + sw('ad', v.ad, tr('adSw'), tr('adS')) : '';
             return { q: tr('linkQ'),
                 body: field({ v: 't', label: tr('lTitle'), val: v.t, max: K.LIM.title, cap: 'sentences' }) + field({ v: 'u', label: tr('lUrl'), val: v.u, mode: 'url', max: K.LIM.url, enter: 'done' }) +
+                    '<div id="pkPicBox">' + picBlock(i, x) + '</div>' +
+                    (big ? field({ v: 'g', label: tr('lTag'), val: v.g, ph: tr('lTagP'), max: K.LIM.tag, cap: 'sentences', count: true, hint: tr('lTagS'), enter: 'done' }) : '') +
                     '<button type="button" class="pk-morebtn" data-g="more" aria-expanded="' + !!g.more + '">' + esc(tr(g.more ? 'less' : 'more')) + (g.more ? IC.up : IC.down) + '</button>' + moreBody +
                     '<div class="pk-quietrow">' + (i > 0 ? '<button type="button" class="pk-q2" data-g="totop" aria-describedby="pkTopS">' + IC.up + '<span>' + esc(tr('toTop')) + '</span></button>' : '') + '<button type="button" class="pk-rm" data-g="rm" data-i="' + i + '">' + esc(tr('remove')) + '</button></div>' +
                     '<p class="pk-hint pk-tophint" id="pkTopS">' + esc(tr(i > 0 ? 'toTopS' : 'isTopS')) + '</p>',
-                go: { label: tr('save'), fn: linkGo }, skip: null };
+                go: { label: busy ? tr('picUp') : tr('save'), fn: linkGo, busy }, skip: null };
         },
         codes: () => {
             const a = g.kit.codes || [];
@@ -411,12 +421,93 @@
         if (g.flow) { endFlow(true); return; }
         paint(); focusField('brand');
     }
+    /* ---- 25 Dec 2026: the link sheet's ONE row "Picture" ---- */
+    /* is link i the page's one big tile? (the first link that is not a network account; K.slots decides, as the page does) */
+    function isBig(i) { try { const x = (g.kit.links || [])[i], hi = K.slots(C.finish(g.kit), { l: lang() }).high; return !!x && !!hi && hi.kind === 'link' && C.same(hi.u, x.u); } catch (e) { return i === 0; } }
+    function dropUp() { const u = g && g.up; if (u && u.url) { try { URL.revokeObjectURL(u.url); } catch (e) { } } if (g) g.up = null; }
+    function picBlock(i, x) {
+        const v = g.val, up = g.up && g.up.sel === i ? g.up : null, busy = !!(up && up.state === 'up'), err = up && up.state === 'err' ? up.why : '', meals = myMeals();
+        /* what the small preview shows: the photo just chosen (from this phone, while it uploads and after), else the saved picture, else the symbol */
+        const local = up && up.url && (busy || err || up.to === v.p) ? up.url : '', pic = local || (K.ownPic(v.p) ? v.p : K.ownPic(v.m) ? v.m : '');
+        const mode = busy ? 'up' : v.p ? 'own' : v.m ? 'rec' : 'none', sym = IC[K.iconOf({ k: x.k, u: K.fixUrl(String(v.u || '')) || x.u })] || IC.link;
+        const btn = (a, on, ic, label, more) => '<button type="button" class="pk-pc' + (on ? ' is-on' : '') + '" data-g="' + a + '"' + (busy ? ' disabled' : '') + (more || '') + '><i aria-hidden="true">' + ic + '</i><span>' + esc(label) + '</span>' + (on ? '<em aria-hidden="true">' + IC.check + '</em>' : '') + '</button>';
+        const strip = g.picOpen && !busy ? (meals.length ? '<div class="pk-pics" id="pkRecs" role="radiogroup" aria-label="' + esc(tr('picWhich')) + '">' +
+            meals.map(m => '<button type="button" class="pk-pic" role="radio" aria-checked="' + (v.m === m.src) + '" data-g="pic" data-a="' + esc(m.src) + '" aria-label="' + esc(tr('picMeal') + (m.title ? ': ' + m.title : '')) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"></button>').join('') + '</div>' :
+            '<p class="pk-hint" id="pkRecs">' + esc(tr('picNoRecipes')) + '</p>') : '';
+        return '<div class="pk-f pk-picf' + (err ? ' is-bad' : '') + '" data-at="p"><span class="pk-lab" id="pkPicL">' + esc(tr('lPic')) + '</span>' +
+            '<div class="pk-picrow"><i class="pk-pv' + (pic ? ' has-pic' : '') + (busy ? ' is-up' : '') + '" aria-hidden="true">' + sym + (pic ? '<img class="pk-lp" alt="" decoding="async" src="' + esc(pic) + '">' : '') + (busy ? '<b class="pk-ring"></b>' : '') + '</i>' +
+            '<div class="pk-pcs" role="group" aria-labelledby="pkPicL" aria-describedby="pkPicS">' + btn('picfile', mode === 'own', ICX.camera, tr('picFile')) + btn('picrec', mode === 'rec', ICX.plate, tr('picRecipe'), ' aria-expanded="' + !!(g.picOpen && !busy) + '" aria-controls="pkRecs"') + btn('picnone', mode === 'none', ICX.nopic, tr('picNone')) + '</div></div>' +
+            strip + (err ? '<p class="pk-err" role="alert">' + esc(tr(err)) + '</p>' + (up.blob ? '<button type="button" class="pk-q2 pk-retry" data-g="picretry">' + esc(tr('picRetry')) + '</button>' : '') :
+                '<p class="pk-hint pk-pst" id="pkPicS">' + esc(tr(mode === 'up' ? 'picUp' : mode === 'own' ? 'picIsOwn' : mode === 'rec' ? 'picIsRecipe' : 'picIsNone')) + '</p>') + '</div>';
+    }
+    /* only the Picture block and the Save button are drawn again, so what was typed in the fields, the focus and the scroll position stay */
+    function paintPic(focus) {
+        if (!g || top() !== 'link') return; const box = g.ov.querySelector('#pkPicBox'), i = g.sel, x = (g.kit.links || [])[i] || {}; if (!box) return;
+        box.innerHTML = picBlock(i, x);
+        const busy = !!(g.up && g.up.sel === i && g.up.state === 'up'), b = g.ov.querySelector('.pk-next');
+        if (g.cur && g.cur.go) g.cur.go.busy = busy;
+        if (b) { b.textContent = tr(busy ? 'picUp' : 'save'); b.disabled = busy; if (busy) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); }
+        if (focus) { try { (box.querySelector(focus) || box.querySelector('.pk-pc:not([disabled])')).focus({ preventScroll: true }); } catch (e) { } }
+    }
+    /* "Choose a photo": the phone's own picker, pictures only */
+    function pickPhoto() {
+        const me = g, sel = g.sel, inp = D.createElement('input');
+        inp.type = 'file'; inp.accept = 'image/*'; inp.className = 'pk-file'; inp.setAttribute('aria-hidden', 'true'); inp.tabIndex = -1;
+        inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f && g === me && top() === 'link' && g.sel === sel) usePhoto(f); });
+        try { g.ov.querySelectorAll('.pk-file').forEach(n => n.remove()); } catch (e) { }
+        g.ov.appendChild(inp); inp.click();
+    }
+    const picFail = (why, blob, url) => { if (g.up && g.up.url && g.up.url !== url) dropUp(); g.up = { sel: g.sel, state: 'err', why, blob: blob || null, url: url || '' }; paintPic(blob ? '.pk-retry' : ''); };
+    /* the photo is written new on this phone: longest side 800 px at most, on white, JPEG; smaller steps while it is over the limit
+       (C.PIC). What leaves the phone is only that new picture: no place, no camera, no file name. */
+    function loadImg(file) {
+        return new Promise((res, rej) => { const url = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(url); res(im); }; im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('type')); }; im.src = url; });
+    }
+    async function shrink(file) {
+        const im = await loadImg(file), w = im.naturalWidth, h = im.naturalHeight; if (!(w > 0 && h > 0)) throw new Error('type');
+        for (const st of C.PIC.steps) {
+            const d = C.picFit(w, h, st[0]), cv = D.createElement('canvas'); cv.width = d.w; cv.height = d.h;
+            const cx = cv.getContext('2d'); if (!cx) throw new Error('type');
+            cx.fillStyle = '#fff'; cx.fillRect(0, 0, d.w, d.h); cx.drawImage(im, 0, 0, d.w, d.h);
+            const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', st[1]));
+            if (blob && blob.type === 'image/jpeg' && blob.size > 0 && blob.size <= C.PIC.max) return blob;
+        }
+        throw new Error('big');
+    }
+    async function usePhoto(file) {
+        const me = g, sel = g.sel, kind = C.picKind(file);
+        if (kind !== 'ok') return picFail(kind === 'big' ? 'e_picBig' : 'e_picType');
+        dropUp(); const tok = {}; g.up = { sel, state: 'up', tok, url: '' }; g.picOpen = false; paintPic(); live(tr('picUp'));
+        let blob = null, why = '';
+        try { blob = await shrink(file); } catch (e) { why = e && e.message === 'big' ? 'e_picBig' : 'e_picType'; }
+        if (g !== me || !g.up || g.up.tok !== tok) return;
+        if (!blob) return picFail(why);
+        sendPhoto(blob, URL.createObjectURL(blob));
+    }
+    /* the upload. The link gets the picture only when OUR storage answered with the address of exactly this file in MY folder. */
+    async function sendPhoto(blob, url) {
+        const me = g, sel = g.sel, tok = {}; g.up = { sel, state: 'up', tok, blob, url }; paintPic();
+        let id = ''; try { id = C.picId(W.crypto.getRandomValues(new Uint8Array(10))); } catch (e) { id = ''; }
+        const path = C.picPath(g.uid, id); let r = null;
+        if (path) { try { r = await within(io().upload(path, blob), C.PIC.ms); } catch (e) { r = { ok: false, why: 'net' }; } }
+        if (g !== me || !g.up || g.up.tok !== tok) return;
+        if (top() !== 'link' || g.sel !== sel) { dropUp(); return; }
+        if (r && r.ok && C.picIs(r.url, g.uid, path)) { g.val.p = r.url; g.val.m = ''; g.up = { sel, state: 'ok', url, to: r.url }; paintPic('[data-g="picfile"]'); live(tr('picDone')); return; }
+        let off = false; try { off = W.navigator.onLine === false; } catch (e) { off = false; }
+        picFail(off || (r && r.why === 'net') ? 'e_picNet' : 'e_picUp', blob, url);
+    }
+    /* a row's or the preview's picture did not load: it is taken out, the symbol under it shows */
+    function onPicError(e) { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList || !im.classList.contains('pk-lp')) return; const th = im.parentNode; im.remove(); if (th && th.classList) th.classList.remove('has-pic'); }
     function linkGo() {
         const v = g.val, i = g.sel, a = (g.kit.links || []).slice(), x = Object.assign({}, a[i]); g.err = {};
+        if (g.up && g.up.sel === i && g.up.state === 'up') return;   /* the photo is still on its way: Save rests */
         if (!need('t', v.t)) return failAt('t', 'e_need');
         const u = K.fixUrl(String(v.u || '')); if (!u) return failAt('u', String(v.u || '').trim() ? 'e_url' : 'e_need');
-        x.t = C.cut(v.t, K.LIM.title); x.u = u; const s = C.cut(v.s, K.LIM.sub); if (s) x.s = s; else delete x.s; if (v.ad) x.ad = true; else delete x.ad; if (v.m) x.m = v.m; else delete x.m;
-        a[i] = x; g.kit.links = a; endFlow(true);
+        x.t = C.cut(v.t, K.LIM.title); x.u = u; const s = C.cut(v.s, K.LIM.sub); if (s) x.s = s; else delete x.s; if (v.ad) x.ad = true; else delete x.ad;
+        /* the picture: the link's own photo, or a recipe photo, or none; never both */
+        delete x.p; delete x.m; if (v.p) x.p = v.p; else if (v.m) x.m = v.m;
+        const tag = C.cut(v.g, K.LIM.tag); if (tag) x.g = tag; else delete x.g;
+        a[i] = x; g.kit.links = a; dropUp(); endFlow(true);
     }
     function impGo() {
         const v = g.val, L = Object.assign({}, g.kit.legal); g.err = {};
@@ -428,14 +519,17 @@
     }
 
     /* ---- "Bring my links over" ---- */
-    async function importCall(url, src) {
+    /* the ONE call to our page-import function, for both of its actions: body {url, src} reads the other page (answer with
+       `links`), body {pics: [...]} (25 Dec 2026) copies the ticked links' pictures into my folder of our storage (answer with
+       `pics`). `list` names the array a good answer must carry; ms: how long the request itself may take. */
+    async function importCall(body, list, ms) {
         const cfg = W.LOWI_CFG || {}, x = W.LOWI_CLOUD_X; if (!cfg.url || !x || !x.client) return { ok: false, why: 'off' };
         try {
             const sb = await within(x.client(), 8000), r = await within(sb.auth.getSession(), 8000), s = r && r.data && r.data.session;
             if (!s || !s.access_token) return { ok: false, why: 'off' };
-            const res = await within(fetch(String(cfg.url).replace(/\/$/, '') + '/functions/v1/page-import', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: cfg.key || '' }, body: JSON.stringify({ url, src }) }), 20000);
+            const res = await within(fetch(String(cfg.url).replace(/\/$/, '') + '/functions/v1/page-import', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: cfg.key || '' }, body: JSON.stringify(body) }), ms || 20000);
             let j = null; try { j = await res.json(); } catch (e) { j = null; }
-            if (j && j.ok === true && Array.isArray(j.links)) return j;
+            if (j && j.ok === true && Array.isArray(j[list || 'links'])) return j;
             if (res.status !== 404 && j && j.ok === false && typeof j.why === 'string') return { ok: false, why: j.why };
             return { ok: false, why: 'off' };
         } catch (e) { return { ok: false, why: 'off' }; }
@@ -445,17 +539,35 @@
         if (!raw) return failAt('imp', 'impEmpty');
         const P = IMP(); if (P && !P.norm(raw, src)) { g.errV = { s: srcName(), p: tr(src === 'beacons' ? 'pasteBeP' : 'pasteLtP') }; return failAt('imp', 'impLink'); }
         g.busy = true; g.err = {}; paint(); live(tr('readingS', { s: srcName() }));
-        const r = await importCall(raw, src);
+        const r = await importCall({ url: raw, src }, 'links');
         if (g !== me || top() !== 'paste') return;
         g.busy = false;
         if (r.ok) {
             const f = C.found(r, g.kit);
-            if (f.items.length) { g.imp = { items: f.items, over: f.over, off: {} }; g.err = {}; g.stack.push('found'); paint(); return; }
+            if (f.items.length) { g.imp = { items: f.items, over: f.over, off: {}, src, skipped: +r.picsSkipped > 0 ? Math.floor(+r.picsSkipped) : 0 }; g.err = {}; g.stack.push('found'); paint(); return; }
             return failAt('imp', 'impBad');
         }
         if (/^(link|notfound|empty|redirect|big)$/.test(r.why)) return failAt('imp', 'impBad');
         if (g.flow) return failAt('imp', r.why === 'limit' ? 'impLimit' : 'impOff');
         g.ans.note = r.why === 'limit' ? 'impLimit' : 'impOff'; advance('skip');
+    }
+
+    /* "Add these to my page" (25 Dec 2026: the pictures come along). The ticked LINKS' picture addresses go in ONE call; each
+       answer with `to` becomes that link's picture, everything else (a `why`, an error, the hourly limit, no answer within
+       25 seconds) means: carry on without that picture. The person is never stopped and never shown a picture error; when
+       something was left out, one console line says how many, with no address in it. Her profile photo is not taken over. */
+    async function addFound() {
+        const im = g.imp; if (!im || g.busy) return; const me = g, P = IMP();
+        let ask = []; try { ask = P && P.picUrl ? C.picAsk(im.items, im.off, v => P.picUrl(v, im.src)) : []; } catch (e) { ask = []; }
+        let got = { map: {}, asked: ask.length, copied: 0, failed: ask.length };
+        if (ask.length) {
+            g.busy = true; paint(); live(tr('picsOver'));
+            let r = null; try { r = await within(importCall({ pics: ask }, 'pics', C.PIC.ms), C.PIC.ms); } catch (e) { r = null; }
+            if (g !== me || g.imp !== im || top() !== 'found') return;
+            g.busy = false; got = C.picMap(r, ask, g.uid);
+        }
+        if (got.failed || im.skipped) { try { console.info('[page] pictures brought over', { asked: got.asked, copied: got.copied, failed: got.failed, skipped: im.skipped || 0 }); } catch (e) { } }
+        g.kit = C.absorb(g.kit, im.items, im.off, got.map); g.ans.imported = true; g.imp = null; advance('next');
     }
 
     /* ---- saving ---- */
@@ -545,6 +657,7 @@
     function back() {
         if (!g || g.leaving || g.stack.length <= 1) return true;
         if (g.busy) g.busy = false;
+        dropUp(); g.picOpen = false;
         g.stack.pop(); g.err = {}; g.val = {}; g.more = false;
         if (top() === 'found' && !g.imp) g.stack.pop();
         if (g.flow && g.stack.length <= g.flowBase) { g.flow = ''; if (!g.unsaved) g.kit = clone(g.server || {}); }
@@ -558,7 +671,7 @@
         else if (a === 'skip') { if (d.skip) d.skip.fn(); }
         else if (a === 'back') { if (back() === true) shut(); }
         else if (a === 'pick') { if (d.pick) d.pick(arg); }
-        else if (a === 'tick') { const im = g.imp; if (!im) return; im.off[arg] = !im.off[arg]; const on = !im.off[arg]; b.setAttribute('aria-checked', String(on)); const box = b.querySelector('.pk-box'); if (box) box.innerHTML = on ? ICX.boxOn : ICX.box; }
+        else if (a === 'tick') { const im = g.imp; if (!im || g.busy) return; im.off[arg] = !im.off[arg]; const on = !im.off[arg]; b.setAttribute('aria-checked', String(on)); const box = b.querySelector('.pk-box'); if (box) box.innerHTML = on ? ICX.boxOn : ICX.box; }
         else if (a === 'ex') { g.kit.bio = tr(C.BIO_EX[+arg]); paint(); try { const f = g.ov.querySelector('[data-f="bio"]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); } catch (x) { } }
         else if (a === 'more') { g.more = !g.more; paint(); try { g.ov.querySelector('.pk-morebtn').focus(); } catch (x) { } }
         else if (a === 'sw') { if (arg === 'pub') g.pub = !g.pub; else g.val[arg] = !g.val[arg]; b.setAttribute('aria-checked', String(arg === 'pub' ? g.pub : !!g.val[arg])); }
@@ -582,7 +695,11 @@
         else if (a === 'imprm') { g.stack.pop(); removeWith(() => { g.kit.legal = Object.assign({}, g.kit.legal, { mode: 'none' }); }); }
         else if (a === 'impsee') { try { PK().legal(C.finish(g.kit), myName(), b); } catch (x) { } }
         else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(); }
-        else if (a === 'pic') { g.val.m = arg || ''; paint(); }
+        else if (a === 'pic') { if (!K.MEAL_RE.test(arg || '')) return; g.val.m = arg; g.val.p = ''; dropUp(); paintPic('.pk-pic[aria-checked="true"]'); }
+        else if (a === 'picfile') pickPhoto();
+        else if (a === 'picrec') { g.picOpen = !g.picOpen; if (g.up && g.up.state === 'err') dropUp(); paintPic('[data-g="picrec"]'); }
+        else if (a === 'picnone') { g.val.p = ''; g.val.m = ''; g.picOpen = false; dropUp(); paintPic('[data-g="picnone"]'); }
+        else if (a === 'picretry') { const u = g.up; if (u && u.blob) sendPhoto(u.blob, u.url); }
         else if (a === 'retry') load();
         /* ---- the profile's small screens ---- */
         else if (a === 'photo') { const me = g; PE().photo(() => { mine(); if (g === me && top() === 'me') paint(true); }); }
@@ -671,7 +788,7 @@
         if (!ov) return null;
         me.ov = ov; g = me;
         try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('listQ')); } catch (e) { }
-        ov.addEventListener('click', onClick); ov.addEventListener('input', onInput);
+        ov.addEventListener('click', onClick); ov.addEventListener('input', onInput); ov.addEventListener('error', onPicError, true);
         ov.addEventListener('keydown', e => {
             if (e.key !== 'Enter' || !e.target || e.target.tagName !== 'INPUT' || !g || g !== me) return; e.preventDefault();
             if (e.target.getAttribute('data-v') === 'own') { ownAdd(false); return; }   /* her own goal or note: Enter adds it, Save stays a tap */

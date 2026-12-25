@@ -7,8 +7,10 @@
    The kit (public.page_kits.kit jsonb, one row per person, read and written only through the page_kit_* functions), every part optional, unknown keys dropped:
    { v: 1,
      bio: text <= 160,
-     links: [ { t: title <= 60, u: https link, s?: second line <= 40, k?: 'shop' | 'news' | 'podcast', ad?: true (shows "Ad"),
-                f?: true (featured, at most one), m?: one of the person's own meal photos as the picture } ]   (max 24),
+     links: [ { t: title <= 60, u: https link, s?: second line <= 40, g?: a small label on the big tile <= 16 ("My brand"),
+                k?: 'shop' | 'news' | 'podcast', ad?: true (shows "Ad"), f?: true (featured, at most one),
+                p?: the link's own picture in OUR storage (the person's own folder, link-...) | m?: one of the person's own
+                meal photos as the picture; a link carries p or m, p wins (25 Dec 2026, "every tile can have a picture") } ]   (max 24),
      social: { instagram | tiktok | youtube | pinterest | facebook | x | threads | twitch | spotify | website : https link },
      contact: { email?, show?: true (the e-mail is shown under the name), form?: true (reserved for the relayed contact form) },
      codes: [ { brand <= 40, code <= 30, note?: bonus line <= 60, u?: https link } ]   (max 8),
@@ -21,7 +23,7 @@
 (function (root) {
     'use strict';
 
-    const LIM = { bio: 160, links: 24, title: 60, sub: 40, url: 500, codes: 8, brand: 40, code: 30, note: 60, email: 120,
+    const LIM = { bio: 160, links: 24, title: 60, sub: 40, tag: 16, url: 500, codes: 8, brand: 40, code: 30, note: 60, email: 120,
         name: 80, stage: 60, co: 80, street: 80, zip: 12, city: 60, country: 60, phone: 30, vat: 20, resp: 120, shown: 5, size: 40000 };
     const SOCIAL = ['instagram', 'tiktok', 'youtube', 'pinterest', 'facebook', 'x', 'threads', 'twitch', 'spotify', 'website'];
     const KINDS = ['shop', 'news', 'podcast'];
@@ -31,6 +33,12 @@
     const MAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?\.[a-z]{2,24}$/i;
     /* the person's own meal photo (profile-page.js SRC_RE, the same storage rule): [1] is the member id it belongs to */
     const MEAL_RE = /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/meal-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png)$/;
+    /* 25 Dec 2026: a link's own picture, in OUR storage and the person's own folder (uploaded by them, or copied there by the
+       page-import function). The same pattern as supabase/tx/page_kit_pics_20261225.sql (tests/page-pics-app-20261225.test.cjs
+       compares the two texts): [1] is the member id it belongs to. Nothing from another host is ever a link's picture. */
+    const PIC_RE = /^https:\/\/vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/media\/([A-Za-z0-9_-]{6,64})\/link-[A-Za-z0-9_-]{4,80}\.(?:jpe?g|webp|png)$/;
+    /* what a tile may draw: a link picture or a meal photo of our storage, and nothing else (the drawing asks again) */
+    const ownPic = v => typeof v === 'string' && (PIC_RE.test(v) || MEAL_RE.test(v));
 
     const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
     const len = s => Array.from(s).length;   /* characters as the server counts them (char_length), not UTF-16 units */
@@ -116,14 +124,14 @@
     }
     const sameUrl = (a, b) => { const n = s => String(s || '').toLowerCase().replace(/^https:\/\/(www\.|m\.)?/, '').replace(/[?#].*$/, '').replace(/\/+$/, ''); return !!a && n(a) === n(b); };
     /* promote(kit) -> the same kit with every link that is nothing but a network account (a title that only names it, no second
-       line, no picture, no Ad mark) moved to that network's symbol, when the network has no symbol yet; the same account saved
+       line, no picture (neither p nor m), no Ad mark) moved to that network's symbol, when the network has no symbol yet; the same account saved
        as a symbol AND as such a button keeps the symbol only. The first editor saved "Instagram" as a button; this is how the
        page draws it as a symbol without anyone retyping it. Used for drawing (view) and when the guide loads a page (tidy). */
     function promote(kit) {
         const k = kit || {}, a = Array.isArray(k.links) ? k.links : null; if (!a) return k;
         const soc = Object.assign({}, k.social), keep = [];
         for (const x of a) {
-            const net = x && !x.s && !x.m && !x.ad && !x.k ? profileOf(x.u) : '';
+            const net = x && !x.s && !x.m && !x.p && !x.ad && !x.k ? profileOf(x.u) : '';
             if (net && plainTitle(x.t, net, x.u) && (!soc[net] || sameUrl(soc[net], x.u))) { if (!soc[net]) soc[net] = x.u; continue; }
             keep.push(x);
         }
@@ -158,10 +166,15 @@
                     if (!u) { if (x.u == null || x.u === '') bad(at + '.u', 'need'); return; }
                     if (!t) { bad(at + '.t', 'need'); return; }
                     const l = { t, u }, s = text(x.s, LIM.sub, at + '.s'); if (s) l.s = s;
+                    /* 25 Dec 2026: a small label shown on the big tile ("My brand"): text, at most 16 characters */
+                    const tag = text(x.g, LIM.tag, at + '.g'); if (tag) l.g = tag;
                     if (x.k != null && x.k !== '') { if (KINDS.indexOf(x.k) >= 0) l.k = x.k; else bad(at + '.k', 'kind'); }
                     if (x.ad === true) l.ad = true;
                     if (x.f === true && !feat) { l.f = true; feat = true; }
                     if (x.m != null && x.m !== '') { const mm = typeof x.m === 'string' ? MEAL_RE.exec(x.m) : null; if (mm && (!o.uid || mm[1] === o.uid)) l.m = x.m; else bad(at + '.m', 'photo'); }
+                    /* 25 Dec 2026: the link's own picture in OUR storage, only the person's own folder, only a link-... picture
+                       file. A link carries m or p; when both are sent, p is kept (m is still checked first, as the server does). */
+                    if (x.p != null && x.p !== '') { const mm = typeof x.p === 'string' ? PIC_RE.exec(x.p) : null; if (mm && (!o.uid || mm[1] === o.uid)) { delete l.m; l.p = x.p; } else bad(at + '.p', 'photo'); }
                     out.push(l);
                 });
                 if (out.length) kit.links = out;
@@ -370,11 +383,14 @@
         const n = socialName(net, l).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         return String(title || '').replace(new RegExp('^\\s*' + n + '\\s*[:\u00b7|\u2013\u2014-]?\\s*', 'i'), '').trim() || String(title || '').trim();
     }
+    /* 25 Dec 2026 ("every tile can have a picture"): the picture a link's tile draws: its own picture p, else the recipe photo m,
+       else none (the symbol). Both passed clean(); the drawing still asks ownPic() before it writes an address. */
+    const picOf = x => (x && ownPic(x.p) ? x.p : x && ownPic(x.m) ? x.m : '');
     function slots(raw, o) {
         o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = [];
         /* the same account twice (the symbol and a link button) is one channel; it keeps the words and the picture the button had */
-        const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.m && e.m) dup.m = e.m; } };
-        const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), m: x.m || '' });
+        const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.pic && e.pic) dup.pic = e.pic; } };
+        const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), pic: picOf(x) });
         for (const net of NETS) if (soc[net]) put(net, chan(net, { u: soc[net] }));
         /* a page saved before the guide may still carry a pin: it means "first", as it does in the editor (page-guide-core.js finish) */
         const links = (k.links || []).slice(), pin = links.findIndex(x => x && x.f);
@@ -382,18 +398,21 @@
         for (const x of links) {
             const net = !x.ad && !x.k ? profileOf(x.u) : '';
             if (net && NETS.indexOf(net) >= 0) put(net, chan(net, x));
-            else plain.push({ kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), m: x.m || '', ad: !!x.ad, play: isVideo(x.u) });
+            else plain.push({ kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), pic: picOf(x), g: x.g || '', ad: !!x.ad, play: isVideo(x.u) });
         }
-        if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', m: '', ad: false, play: false });
-        const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, m: (by[net].find(x => x.m) || {}).m || '' }));
-        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, m: c.m, ad: false, play: false });
-        if (k.contact && k.contact.email) plain.push({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', m: '', ad: false, play: false });
+        if (soc.website) plain.push({ kind: 'link', t: socialName('website', l), s: hostOf(soc.website), u: soc.website, icon: 'website', pic: '', ad: false, play: false });
+        /* a tall network tile wears the picture of its first channel that has one; in the opened box every channel wears its own */
+        const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: c.pic, ad: false, play: false });
+        if (k.contact && k.contact.email) plain.push({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false });
         const codes = k.codes || [], special = codes.length ? [{ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }] : [];
         let tiles, more = [];
         if (plain.length + special.length <= CAP) tiles = plain.concat(special);
         else { const keep = CAP - 1 - special.length; more = plain.slice(keep); tiles = plain.slice(0, keep).concat(special, [{ kind: 'more', t: t('more', l, { n: more.length }), s: '', icon: 'plus', n: more.length }]); }
         /* the big tile is a link (the first one); a page whose first tile is Contact or Codes has no big tile */
         const high = tiles[0] && tiles[0].kind === 'link' ? tiles[0] : null, rest = high ? tiles.slice(1) : tiles, r = rest.length, cut = r <= 3 ? r : r === 4 ? 2 : 3;
+        /* the small label belongs to the big tile only: no other tile shows or says one */
+        for (const x of rest.concat(more)) if (x.g) x.g = '';
         return { high, mid: rest.slice(0, cut), small: rest.slice(cut), soc: nets, more, codes, links: plain.length, bio: k.bio || '', empty: empty(k) };
     }
     /* the shape of the recipe block for n recipes */
@@ -460,33 +479,45 @@
     const adHTML = l => '<em class="pb-ad">' + esc(t('ad', l)) + '</em>';
     const lineHTML = (x, l) => (x.ad || x.s ? '<small>' + (x.ad ? adHTML(l) : '') + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + '</small>' : '');
     const PLAY = '<i class="pb-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4a1 1 0 0 0 0-1.6l-9.4-6.4c-.7-.5-1.6 0-1.6.8z"/></svg></i>';
-    /* a picture is drawn only from an https address (a link's picture passed clean(): the person's own recipe photo in our storage;
-       a recipe's passed profile-page.js mealOf); anything else draws nothing */
+    /* a picture is drawn only from an https address (a recipe's passed profile-page.js mealOf); anything else draws nothing */
     const imgHTML = (src, cls) => (typeof src === 'string' && /^https:\/\/[a-z0-9.-]+\//i.test(src) ? '<img class="' + cls + '" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
-    const thHTML = (x, cls) => '<i class="pb-th' + (cls || '') + (x.m ? ' has-pic' : '') + '" aria-hidden="true">' + (x.m ? imgHTML(x.m, 'pb-pic') : IC[x.icon] || IC.link) + '</i>';
-    /* what a screen reader says for a tile: its name, its second line, "Advertising" where it is tagged, and what a tap does */
+    /* 25 Dec 2026, a link's picture (p, else the recipe photo m): only ever an address in OUR storage that passed clean(); the
+       bring-over's own address, another host, data: or anything else draws nothing. Class pb-lp marks it for the page's one
+       listener (profile-page.js): a picture that does not load is taken out and the tile shows its symbol, which is always in
+       the markup beside it. The box it sits in has its size from the stylesheet, so nothing moves when it arrives. */
+    const picHTML = (src, cls) => (ownPic(src) ? '<img class="' + cls + ' pb-lp" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
+    const symHTML = icon => IC[icon] || IC.link;
+    const thHTML = (x, cls) => { const im = picHTML(x.pic, 'pb-pic'); return '<i class="pb-th' + (cls || '') + (im ? ' has-pic' : '') + '" aria-hidden="true">' + symHTML(x.icon) + im + '</i>'; };
+    /* what a screen reader says for a tile: its name, its small label, its second line, "Advertising" where it is tagged, and what a tap does */
     function tileLabel(x, l) {
         if (x.kind === 'more') return t('moreA', l, { n: x.n });
         if (x.kind === 'codes') return t('codesA', l, { n: x.n });
-        const a = [x.t]; if (x.s && x.s !== x.t) a.push(x.s); if (x.ad) a.push(t('adA', l)); if (x.play) a.push(t('video', l));
+        const a = [x.t], same = (p, q) => String(p || '').toLowerCase() === String(q || '').toLowerCase();
+        if (x.g && !same(x.g, x.t) && !same(x.g, x.s)) a.push(x.g);
+        if (x.s && x.s !== x.t) a.push(x.s); if (x.ad) a.push(t('adA', l)); if (x.play) a.push(t('video', l));
         return a.join('. ') + (x.kind === 'mail' ? '' : ' (' + t('newTab', l) + ')');
     }
-    /* one tile for an ordinary link, the Codes tile or "+N more". size: 'high' | 'mid' | 'small' | 'boxt' */
+    /* one tile for an ordinary link, the Codes tile or "+N more". size: 'high' | 'mid' | 'small' | 'boxt'.
+       The big tile (25 Dec 2026): the words on the left (the small label g as a pill on top, the name and one line at the bottom)
+       and ONE rounded picture on the right; without a picture the symbol sits there as before. */
     function tileHTML(x, size, l, extra) {
-        const cls = 'pb-t pb-' + size + kc(x.icon) + (x.m ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
+        const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '';
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
         const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-haspopup="dialog"' + lab + '>' :
             '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = x.kind === 'more' || x.kind === 'codes' ? '</button>' : '</a>';
         if (x.kind === 'more' && size === 'small') return open + '<span class="pb-tx"><b>' + esc(x.t) + '</b></span>' + shut;
-        if (size === 'high') return open + (x.m ? imgHTML(x.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + (IC[x.icon] || IC.link) + '</i>') + (x.play ? PLAY : '') +
-            '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
+        if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' + (x.play && !im ? PLAY : '') +
+            '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' +
+            (im ? '<i class="pb-hp" aria-hidden="true">' + im + (x.play ? PLAY : '') + '</i>' : '') + shut;
         if (size === 'small') return open + thHTML(x, ' pb-ths') + '<span class="pb-tx"><b' + (/\s/.test(x.t) ? '' : ' class="pb-1w"') + '>' + esc(x.t) + '</b>' + (x.ad ? adHTML(l) : '') + '</span>' + shut;
         return open + thHTML(x) + (x.play ? PLAY : '') + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
     }
     /* a tall network tile: one channel opens it, two or more open the box. One channel shows its @name, or the words the
        person gave that link ("My recipes on Insta"): they say something the name cannot */
     function socHTML(g, l, name, extra) {
-        const one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (g.m ? ' has-pic' : '') + (one ? '' : ' pb-stack') + (extra || '');
-        const inner = (g.m ? imgHTML(g.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>') + '<i class="pb-ci" aria-hidden="true">' + IC[g.icon] + '</i>' +
+        const im = picHTML(g.pic, 'pb-bg'), one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (im ? ' has-pic' : '') + (one ? '' : ' pb-stack') + (extra || '');
+        /* with a picture: it fills the tile under a dark gradient and the network's symbol moves into the small chip top left */
+        const inner = im + '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i><i class="pb-ci" aria-hidden="true">' + IC[g.icon] + '</i>' +
             '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
         return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
             '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-haspopup="dialog" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
@@ -519,6 +550,8 @@
     function bentoHTML(B, m, o) {
         o = o || {}; m = m || {}; const l = o.l, S = B.slots, has = k => B.rows.some(r => r.k === k), last = B.rows.length ? B.rows[B.rows.length - 1].k : '';
         if (!B.rows.length) return '';
+        /* the big tile's height, for the size of its picture (profile-page.css .pb-hp): the solver's number, so nothing is measured */
+        const hr = B.rows.find(r => r.k === 'high'), hi = hr ? ';--pb-high:' + hr.h + 'px' : '';
         const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (last === k ? ' pb-last' : '') + '">' + html + '</div>';
         let h = has('head') ? headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (last === 'head' ? ' pb-last' : '')) : '';
         if (has('rec')) h += recipesHTML(B, m.recipes || [], o).replace(/^<(div|button type="button") class="/, (s) => s + (last === 'rec' ? 'pb-last ' : ''));
@@ -528,7 +561,7 @@
         if (has('mid')) h += row('mid', S.mid.length, S.mid.map(x => tileHTML(x, 'mid', l)).join(''));
         if (has('soc')) h += row('soc', S.soc.length, S.soc.map(g => socHTML(g, l, m.name)).join(''));
         if (has('small')) h += row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
-        return '<div class="pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + '" style="padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px"><div class="pb-tray" style="grid-template-rows:' + B.template + '">' + h + '</div>' + (o.footHTML || '') + '</div>';
+        return '<div class="pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + '" style="padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px"><div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + h + '</div>' + (o.footHTML || '') + '</div>';
     }
     /* an opened box: a compartment over the dimmed page. key: 'net:instagram' | 'more' | 'codes'. '' when there is nothing to open */
     function boxWrap(title, icon, body, o, cls) {
@@ -545,8 +578,8 @@
             (c.u ? '<a class="pb-codeu" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('shopA', l, { b: c.brand })) + ' (' + esc(t('newTab', l)) + ')">' + IC.out + '</a>' : '') + '</div>').join('') + '</div>', o, ' pb-k-tag');
         const m = /^net:([a-z]+)$/.exec(key || ''), g = m ? S.soc.find(x => x.net === m[1]) : null;
         if (g && g.n > 1) return boxWrap(g.name, IC[g.icon], '<div class="pb-bg3 pb-n' + (g.n === 4 ? 2 : Math.min(3, g.n)) + '">' + g.list.map(c =>
-            '<a class="pb-t pb-soc pb-chan' + kc(g.icon) + (c.m ? ' has-pic' : '') + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc([c.h || g.name, c.s].filter(Boolean).join('. ') + ' (' + t('newTab', l) + ')') + '">' +
-            (c.m ? imgHTML(c.m, 'pb-bg') : '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>') + '<span class="pb-tx"><b>' + esc((c.h || g.name).replace(/^@/, '')) + '</b>' + (c.s ? '<small><span>' + esc(c.s) + '</span></small>' : '') + '</span></a>').join('') + '</div>', o, kc(g.icon));
+            '<a class="pb-t pb-soc pb-chan' + kc(g.icon) + (picHTML(c.pic, 'pb-bg') ? ' has-pic' : '') + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc([c.h || g.name, c.s].filter(Boolean).join('. ') + ' (' + t('newTab', l) + ')') + '">' +
+            picHTML(c.pic, 'pb-bg') + '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i><span class="pb-tx"><b>' + esc((c.h || g.name).replace(/^@/, '')) + '</b>' + (c.s ? '<small><span>' + esc(c.s) + '</span></small>' : '') + '</span></a>').join('') + '</div>', o, kc(g.icon));
         return '';
     }
     /* every recipe as a mosaic (the See-all window, and the Recipes tab of my Feed). m: { name, own, recipes: [{src, title, a,
@@ -596,7 +629,7 @@
             '<p class="pk-lby">' + esc(t('lgBy', l, { n: o.name || g.stage || g.name })) + '</p></article>';
     }
 
-    const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
+    const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, PIC_RE, ownPic, picOf, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
         clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
         CAP, SIZE, isVideo, handleOf, slots, recipeShape, bento, mosaic, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;

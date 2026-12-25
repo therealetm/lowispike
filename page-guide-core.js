@@ -54,6 +54,8 @@
         foundQ: ['I found this. Add it to your page?', 'Das habe ich gefunden. Auf deine Seite damit?', 'He encontrado esto. ¿Lo añado a tu página?'],
         foundS: ['Take the tick away from anything you do not want.', 'Nimm den Haken bei allem weg, was du nicht willst.', 'Quita la marca de lo que no quieras.'],
         foundAdd: ['Add these to my page', 'Auf meine Seite damit', 'Añadir a mi página'],
+        /* 25 Dec 2026: the pictures of the ticked links come over into our storage; one calm line while that runs */
+        picsOver: ['Bringing your pictures over…', 'Deine Bilder kommen mit…', 'Trayendo tus imágenes…'],
         foundNone: ['Add none of them', 'Nichts davon hinzufügen', 'No añadir nada'],
         foundTick: ['Add {t}', '{t} hinzufügen', 'Añadir {t}'],
         foundMore: ['{n} more links did not fit. A page holds 24.', '{n} weitere Links passen nicht mehr. Eine Seite fasst 24.', '{n} enlaces más no caben. Una página admite 24.'],
@@ -237,7 +239,27 @@
         lSubP: ['Podcast · every Friday', 'Podcast · jeden Freitag', 'Pódcast · cada viernes'],
         lPic: ['Picture', 'Bild', 'Imagen'],
         picAuto: ['The symbol', 'Das Symbol', 'El símbolo'],
-        picMeal: ['Use this meal photo', 'Dieses Essensfoto nehmen', 'Usar esta foto de comida'],
+        /* 25 Dec 2026 (Emmanuel: "We call it recipe"): the photos are the person's shared recipes */
+        picMeal: ['Use this recipe photo', 'Dieses Rezeptfoto nehmen', 'Usar esta foto de receta'],
+        /* 25 Dec 2026, "every tile can have a picture": ONE row "Picture" with three choices, and the small label of the big link */
+        picFile: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'],
+        picRecipe: ['One of my recipes', 'Eins meiner Rezepte', 'Una de mis recetas'],
+        picNone: ['No picture', 'Kein Bild', 'Sin imagen'],
+        picIsOwn: ['Your own photo is on this link.', 'Dein eigenes Foto ist auf diesem Link.', 'Tu propia foto está en este enlace.'],
+        picIsRecipe: ['A photo from your recipes is on this link.', 'Ein Foto aus deinen Rezepten ist auf diesem Link.', 'Una foto de tus recetas está en este enlace.'],
+        picIsNone: ['No picture: the symbol is shown.', 'Kein Bild: Das Symbol wird gezeigt.', 'Sin imagen: se muestra el símbolo.'],
+        picWhich: ['Which recipe photo?', 'Welches Rezeptfoto?', '¿Qué foto de receta?'],
+        picNoRecipes: ['You have not shared a recipe with a photo yet. Choose a photo instead.', 'Du hast noch kein Rezept mit Foto geteilt. Wähl stattdessen ein Foto aus.', 'Aún no has compartido una receta con foto. Elige una foto.'],
+        picUp: ['Uploading your photo…', 'Foto wird hochgeladen…', 'Subiendo tu foto…'],
+        picDone: ['Photo added. Save to keep it.', 'Foto hinzugefügt. Speichern, damit es bleibt.', 'Foto añadida. Guarda para conservarla.'],
+        picRetry: ['Try again', 'Noch einmal versuchen', 'Intentar de nuevo'],
+        e_picType: ['That is not a picture. Please choose a photo.', 'Das ist kein Bild. Bitte wähl ein Foto aus.', 'Eso no es una imagen. Elige una foto.'],
+        e_picBig: ['This photo is too big. Please choose a smaller one.', 'Dieses Foto ist zu groß. Bitte wähl ein kleineres aus.', 'Esta foto es demasiado grande. Elige una más pequeña.'],
+        e_picNet: ['No connection. Check your internet and try again.', 'Keine Verbindung. Prüf dein Internet und versuch es noch einmal.', 'Sin conexión. Revisa tu internet e inténtalo de nuevo.'],
+        e_picUp: ['The photo did not upload. Please try again.', 'Das Foto wurde nicht hochgeladen. Bitte versuch es noch einmal.', 'La foto no se subió. Inténtalo de nuevo.'],
+        lTag: ['Small label', 'Kleines Etikett', 'Etiqueta pequeña'],
+        lTagP: ['My brand', 'Meine Marke', 'Mi marca'],
+        lTagS: ['Shown on your big link', 'Steht auf deinem großen Link', 'Se muestra en tu enlace grande'],
         adSw: ['This is advertising', 'Das ist Werbung', 'Esto es publicidad'],
         adS: ['Shows “Ad”. Needed when you earn money with the link.', 'Zeigt „Anzeige“. Nötig, wenn du mit dem Link Geld verdienst.', 'Muestra «Anuncio». Necesario si ganas dinero con el enlace.'],
         toTop: ['Move to the top', 'Ganz nach oben', 'Mover arriba del todo'],   /* = the first link, the one big tile of the page */
@@ -270,7 +292,7 @@
         e_need: ['Please fill this in.', 'Bitte füll das aus.', 'Rellena este campo.'],
         e_long: ['That is too long. Please shorten it.', 'Das ist zu lang. Bitte kürze es.', 'Es demasiado largo. Acórtalo.'],
         e_many: ['Too many. Please remove some.', 'Zu viele. Bitte entferne ein paar.', 'Demasiados. Quita algunos.'],
-        e_photo: ['Please pick one of your own meal photos.', 'Bitte wähl eines deiner eigenen Essensfotos.', 'Elige una de tus propias fotos de comida.'],
+        e_photo: ['Please choose one of your own pictures.', 'Bitte wähl eines deiner eigenen Bilder.', 'Elige una de tus propias imágenes.'],
         e_other: ['Something here is not right. Please check it.', 'Hier stimmt etwas nicht. Bitte prüf es.', 'Algo no está bien aquí. Revísalo.'],
         e_notallowed: ['Your account cannot have a public page.', 'Dein Konto kann keine öffentliche Seite haben.', 'Tu cuenta no puede tener una página pública.']
     };
@@ -351,26 +373,86 @@
         const out = [], d = imp || {}; let k = clone(kit), n = 0, over = 0;
         const bio = typeof d.bio === 'string' ? cut(d.bio, K.LIM.bio) : '';
         if (bio && !k.bio) out.push({ id: 'bio', as: 'bio', t: bio, icon: 'pen', raw: bio });
-        const push = (raw, from, i) => {
+        const push = (raw, from, i, pic) => {
             const r = sort(k, raw, { from: 'import' });
             if (r.as === 'full') { over++; return; }
+            /* 25 Dec 2026: the same account as a symbol AND as a button with a picture is one thing on our page; its picture is kept for the symbol's tile */
+            if (r.as === 'dup' && pic) { const u = K.fixUrl(String(raw.u || '')), e = out.find(x => x.as === 'social' && !x.pic && same(K.fixUrl(String(x.raw.u || '')), u)); if (e) e.pic = pic; }
             if (r.as === 'bad' || r.as === 'dup' || r.as === 'none') return;
-            k = r.kit; out.push({ id: from + i, as: r.as, t: r.as === 'legal' ? 'Impressum' : r.t, sub: r.as === 'link' ? K.hostOf(r.u) : '', ad: !!r.ad, icon: r.icon, raw });
+            const it = { id: from + i, as: r.as, t: r.as === 'legal' ? 'Impressum' : r.t, sub: r.as === 'link' ? K.hostOf(r.u) : '', ad: !!r.ad, icon: r.icon, raw };
+            /* the picture the other page showed on this link: only its ADDRESS, for the one bring-over call (page-guide.js). It is never drawn. */
+            if (pic && (r.as === 'link' || r.as === 'social')) it.pic = pic;
+            k = r.kit; out.push(it);
         };
         if (typeof d.email === 'string' && d.email) push({ u: String(d.email) }, 'm', n++);
         (Array.isArray(d.social) ? d.social : []).forEach((x, i) => { if (x && typeof x.u === 'string') push({ u: x.u }, 's', i); });
-        (Array.isArray(d.links) ? d.links : []).forEach((x, i) => { if (x && typeof x.u === 'string') push({ u: x.u, t: x.t, sub: x.sub }, 'l', i); });
+        (Array.isArray(d.links) ? d.links : []).forEach((x, i) => { if (x && typeof x.u === 'string') push({ u: x.u, t: x.t, sub: x.sub }, 'l', i, typeof x.pic === 'string' && x.pic.length <= PIC.url ? x.pic : ''); });
         return { items: out, over };
     }
-    /* file the ticked ones: absorb(kit, items, {id: false} for the unticked) -> kit */
-    function absorb(kit, items, off) {
-        let k = clone(kit); off = off || {};
+    /* file the ticked ones: absorb(kit, items, {id: false} for the unticked, pics) -> kit.
+       pics (25 Dec 2026): { the other page's picture address: the copy in OUR storage } from picMap(). A link whose picture came
+       over carries it as p. A network account that would become that network's symbol stays a link when it brought a picture
+       (the symbol has no place for one), so its tile on the page can wear it; K.promote() leaves a link with a picture alone. */
+    function absorb(kit, items, off, pics) {
+        let k = clone(kit); off = off || {}; pics = pics || {};
         for (const it of items || []) {
             if (off[it.id]) continue;
             if (it.as === 'bio') { if (!k.bio) k.bio = cut(it.raw, K.LIM.bio); continue; }
-            k = sort(k, it.raw, { from: 'import' }).kit;
+            const to = it.pic && Object.prototype.hasOwnProperty.call(pics, it.pic) ? pics[it.pic] : '', p = typeof to === 'string' && K.PIC_RE.test(to) ? to : '';
+            const r = sort(k, it.raw, { from: 'import' });
+            if (p && r.as === 'link') r.kit.links[r.kit.links.length - 1].p = p;
+            if (p && r.as === 'social' && (k.links || []).length < K.LIM.links) { k.links = (k.links || []).concat([{ t: cut(it.raw && it.raw.t, K.LIM.title) || r.t, u: r.u, p }]); continue; }
+            k = r.kit;
         }
         return k;
+    }
+
+    /* ---------------- 25 Dec 2026: a link's own picture (DECISIONS.md "every tile can have a picture") ---------------- */
+    /* A photo the person chooses is made small and written new ON THE PHONE before it leaves it: longest side `side` at most
+       (never made bigger), JPEG at `q`. While the result is over `max` bytes the next step is tried; when the last one is still
+       too big the photo is refused in words. Writing it new also drops where and with which camera it was taken.
+       src: the biggest file that is opened at all; ms: how long an upload or the bring-over's picture call may take;
+       n: how many pictures one bring-over call may carry (the server's limit); url: the longest address that is sent. */
+    const PIC = { side: 800, q: 0.85, max: 400000, src: 25000000, ms: 25000, n: 24, url: 500,
+        steps: [[800, 0.85], [800, 0.75], [800, 0.65], [640, 0.7], [480, 0.7]] };
+    /* the size a w x h photo is drawn at so its longest side is `side` at most */
+    function picFit(w, h, side) {
+        w = Math.max(1, Math.round(+w || 0)); h = Math.max(1, Math.round(+h || 0)); const f = Math.min(1, (side || PIC.side) / Math.max(w, h));
+        return { w: Math.max(1, Math.round(w * f)), h: Math.max(1, Math.round(h * f)) };
+    }
+    /* is this file a picture we open? 'ok' | 'type' (not a picture) | 'big' */
+    function picKind(file) {
+        if (!file || typeof file.type !== 'string' || !/^image\/[a-z0-9.+-]+$/i.test(file.type)) return 'type';
+        if (!(file.size > 0)) return 'type';
+        return file.size > PIC.src ? 'big' : 'ok';
+    }
+    /* 20 hex characters from 10 random bytes: the file's name is nothing a person typed and says nothing about the photo */
+    const picId = bytes => Array.prototype.map.call(bytes || [], b => ('0' + (b & 255).toString(16)).slice(-2)).join('').slice(0, 20);
+    /* where it goes in the bucket `media`: <my member id>/link-<id>.jpg ('' when either part is not what it must be) */
+    function picPath(uid, id) { return /^[A-Za-z0-9_-]{6,64}$/.test(String(uid || '')) && /^[a-f0-9]{20}$/.test(String(id || '')) ? uid + '/link-' + id + '.jpg' : ''; }
+    /* the address our storage answers for that path; only this exact address may become the link's picture */
+    const picIs = (url, uid, path) => { const m = typeof url === 'string' ? K.PIC_RE.exec(url) : null; return !!m && !!uid && m[1] === uid && (!path || url.slice(-path.length - 1) === '/' + path); };
+    /* the bring-over: the picture addresses of the TICKED links, each once, at most 24, only those `ok` lets through
+       (LowiPageImportCore.picUrl: https, the other service's own picture host, a picture file) */
+    function picAsk(items, off, ok) {
+        const out = []; off = off || {};
+        for (const it of items || []) {
+            if (!it || off[it.id] || typeof it.pic !== 'string' || !it.pic) continue;
+            const u = typeof ok === 'function' ? ok(it.pic) : ''; if (!u || u !== it.pic || out.indexOf(u) >= 0) continue;
+            if (out.length < PIC.n) out.push(u);
+        }
+        return out;
+    }
+    /* the answer of that one call -> { map: { from: to }, asked, copied, failed }. Only an answer for an address that was asked,
+       and only a `to` in OUR storage and in MY folder, counts; everything else (a `why`, an error, no answer) is "no picture". */
+    function picMap(ans, asked, uid) {
+        const map = {}; asked = asked || []; let copied = 0;
+        const a = ans && ans.ok === true && Array.isArray(ans.pics) ? ans.pics : [];
+        for (const x of a) {
+            if (!x || typeof x.from !== 'string' || asked.indexOf(x.from) < 0 || Object.prototype.hasOwnProperty.call(map, x.from)) continue;
+            if (picIs(x.to, uid)) { map[x.from] = x.to; copied++; }
+        }
+        return { map, asked: asked.length, copied, failed: asked.length - copied };
     }
     /* the tidy form of a stored page: a link pinned by the old editor moves to the first place and the pin goes; a button that is
        nothing but a network account becomes that network's symbol (K.promote). The page draws it so anyway; the next save stores it. */
@@ -442,7 +524,7 @@
     }
 
     const BIO_EX = ['bioEx1', 'bioEx2', 'bioEx3'];
-    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, tidy, finish, halfLegal, moveLink, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
+    const core = { TX, SRC_NAME, t, cut, look, sort, found, absorb, PIC, picFit, picKind, picId, picPath, picIs, picAsk, picMap, tidy, finish, halfLegal, moveLink, profileOf, isLegal, isPrivacy, isAd, kindOf, same, VIEWS, STEPS, FIRST, next, FLOWS, inFlow, KEY, DRAFT_DAYS, pack, read, BIO_EX, clone };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageGuideCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

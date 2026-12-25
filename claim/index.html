@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- 25 Dec 2026 (Creator pages; the owner: "This is how I get creators on my app, by doing it for them ... Just link to claim in
+     general, because I'm personally sending it to the individual"): the hand-over page. The owner built a finished page in an account
+     of its own and sent this link, https://lowispike.com/claim/#t=<token>. Here the creator sets their own e-mail and password; from
+     then on only they can sign in (supabase/functions/creator-prep, actions peek and claim). The link works once and never expires.
+     Safety: the token rides after the # (never sent to the web host) and claim.js takes it out of the address bar before anything
+     else happens; no referrer leaves this page; nothing is loaded from anyone but this site and our own server (the policy below
+     allows no inline script and no other host); nothing is written to a log. Opening the page changes nothing: only the typed e-mail
+     and password and a tap do. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://vnfwmifmsfecascwaody.supabase.co; connect-src https://vnfwmifmsfecascwaody.supabase.co; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Your page is ready · LOWiSPIKE</title>
+<meta name="theme-color" content="#040a18">
+<link rel="icon" type="image/png" href="../icon-192.png">
+<link rel="stylesheet" href="claim.css">
+</head><body>
+<main id="clRoot" aria-live="polite"><p class="cl-wait" id="clWait">One moment…</p></main>
+<noscript><p class="cl-wait">This page needs JavaScript. <a href="../">Open LOWiSPIKE</a></p></noscript>
+<script src="../creator-prep-core.js"></script>
+<script src="../vendor/supabase-2.117.3.js"></script>
+<script src="claim.js"></script>
+</body></html>

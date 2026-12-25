@@ -32,6 +32,10 @@
         const root = b.closest('.r2-start, .od-sheet') || D,   /* 20 Dec 2026: the button lives in the one sheet (one-door.js) */
         form = root.querySelector('form.r2-form'), inp = form && form.querySelector('input[name="email"]');
         const em = String(inp && inp.value || '').trim().toLowerCase();
+        /* 25 Dec 2026 (Creator pages): a username (a prepared account) has no mailbox, so no reset link can reach anyone. Say who
+           can help: the person who made the page makes a new password in their Creator pages tool. Nothing is sent. */
+        const PC = W.LowiPrepCore;
+        if (PC && (PC.isUsername(em) || PC.isPrepEmail(em))) { say(form, 'A username has no email for a reset. Ask the person who made this page for you for a new password.'); return; }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { say(form, 'Type your email above, then tap Forgot password? again.'); if (inp) inp.focus(); return; }
         if (b.disabled) return; b.disabled = true;
         try {

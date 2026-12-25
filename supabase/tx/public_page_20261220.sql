@@ -33,7 +33,7 @@ returns boolean language sql immutable set search_path = '' as $$
   select coalesce(h, '') = any (array[
     'u', 'app', 'admin', 'lowispike', 'api', 'help', 'www', 'index', 'support', 'privacy', 'impressum', 'login', 'signup', 'settings',
     'me', 'official', 'team', 'owner', 'root', 'null', 'undefined',
-    'affiliates', 'app-voice', 'behealthy', 'camera', 'chat', 'companion', 'create', 'dac', 'data', 'docs', 'doors', 'fakeaway', 'fhp',
+    'affiliates', 'app-voice', 'behealthy', 'camera', 'chat', 'claim', 'companion', 'create', 'dac', 'data', 'docs', 'doors', 'fakeaway', 'fhp',
     'fonts', 'fy-img', 'gap', 'handoff', 'home-stream', 'ios', 'kitchen', 'last-words-voice', 'launch', 'list', 'mail', 'media', 'move',
     'mystore', 'playtest', 'pmos', 'post', 'review-voice', 'santa', 'scripts', 'seller-zone-img', 'share-in', 'sleep', 'startup',
     'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'water'])

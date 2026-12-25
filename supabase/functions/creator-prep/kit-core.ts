@@ -298,6 +298,13 @@ const module = { exports: {} };
         codesN: ['{n} codes', '{n} Codes', '{n} códigos'],
         codesA: ['Discount codes: opens {n}', 'Rabattcodes: öffnet {n}', 'Códigos de descuento: abre {n}'],
         video: ['Video', 'Video', 'Vídeo'],
+        /* 25 Dec 2026 ("a preview for podcast and video") */
+        playHere: ['Play here', 'Hier abspielen', 'Reproducir aquí'],
+        openIn: ['Open in {s}', 'In {s} öffnen', 'Abrir en {s}'],
+        playNote: ['Nothing is loaded from {s} until you tap Play here.', 'Von {s} wird erst etwas geladen, wenn du auf „Hier abspielen“ tippst.', 'No se carga nada de {s} hasta que tocas «Reproducir aquí».'],
+        playFrom: ['The player comes from {s}.', 'Der Player kommt von {s}.', 'El reproductor es de {s}.'],
+        playOpenA: ['{s}: opens the preview', '{s}: öffnet die Vorschau', '{s}: abre la vista previa'],
+        playerT: ['{s} player: {t}', '{s}-Player: {t}', 'Reproductor de {s}: {t}'],
         aboutA: ['About {n}: opens the details', 'Über {n}: öffnet die Details', 'Sobre {n}: abre los detalles'],
         close: ['Close', 'Schließen', 'Cerrar'],
         back: ['Back', 'Zurück', 'Atrás'],
@@ -406,6 +413,40 @@ const module = { exports: {} };
         if (h === 'facebook.com') return /^\/watch/.test(a) || /\/videos\//.test(a);
         return false;
     }
+    /* ---- 25 Dec 2026, a preview for podcast and video (Emmanuel, with another link service's podcast preview as the
+       example: "you see how the preview looks like"). A link to ONE show, episode, playlist, album, track or video on a
+       service that has an OFFICIAL embeddable player opens a panel on the page; in it one button loads that player.
+       mediaOf(u) -> { svc: 'spotify' | 'youtube', kind, id, src } or null. The player's address is DERIVED from the link's own
+       text by the exact patterns below: nothing is fetched, nothing is looked up, no other host is ever written.
+       - Whole-string patterns, https only, the host spelled out and followed at once by "/" (so no look-alike host such as
+         open.spotify.com.evil.example, no user@host, no port), ids of the services' own alphabets and lengths, and a query
+         of plain characters only. Anything else is null and the link opens as it always did.
+       - An account, a channel or an artist is NOT media (profileOf decides those: they stay network tiles).
+       - YouTube plays from www.youtube-nocookie.com (its own privacy-enhanced player host). ---- */
+    const Q = '(?:\\?[A-Za-z0-9_=&%.~+-]*)?(?:#[A-Za-z0-9_=&%.~+-]*)?';
+    const SPOTIFY_RE = new RegExp('^https://open\\.spotify\\.com/(?:intl-[a-z]{2}/)?(show|episode|playlist|album|track)/([A-Za-z0-9]{22})/?' + Q + '$');
+    const YT = 'https://(?:www\\.|m\\.)?youtube\\.com/', YT_ID = /^[A-Za-z0-9_-]{11}$/, YT_LIST = /^[A-Za-z0-9_-]{13,64}$/;
+    const YT_PATH_RE = new RegExp('^(?:https://youtu\\.be/|' + YT + '(?:shorts|live|embed)/)([A-Za-z0-9_-]{11})/?' + Q + '$');
+    const YT_Q_RE = new RegExp('^' + YT + '(watch|playlist)\\?([A-Za-z0-9_=&%.~+-]+)(?:#[A-Za-z0-9_=&%.~+-]*)?$');
+    const MEDIA = { spotify: { name: 'Spotify', icon: 'spotify' }, youtube: { name: 'YouTube', icon: 'youtube' } };
+    /* the only two addresses a player is ever loaded from */
+    const SP_EMBED = 'https://open.spotify.com/embed/', YT_EMBED = 'https://www.youtube-nocookie.com/embed/';
+    function mediaOf(u) {
+        if (typeof u !== 'string' || u.length > 300) return null;
+        let m = SPOTIFY_RE.exec(u);
+        if (m) return { svc: 'spotify', kind: m[1], id: m[2], src: SP_EMBED + m[1] + '/' + m[2] };
+        m = YT_PATH_RE.exec(u);
+        if (m) return { svc: 'youtube', kind: 'video', id: m[1], src: YT_EMBED + m[1] };
+        m = YT_Q_RE.exec(u);
+        if (m) {
+            /* exactly one v (a video) or, on /playlist, exactly one list; the value must be an id and nothing else */
+            const want = m[1] === 'watch' ? 'v' : 'list', got = m[2].split('&').filter(x => x.split('=')[0] === want);
+            if (got.length !== 1) return null; const id = got[0].slice(want.length + 1);
+            if (want === 'v') return YT_ID.test(id) ? { svc: 'youtube', kind: 'video', id, src: YT_EMBED + id } : null;
+            return YT_LIST.test(id) ? { svc: 'youtube', kind: 'playlist', id, src: YT_EMBED + 'videoseries?list=' + id } : null;
+        }
+        return null;
+    }
     /* "@lena.cooks" for an account link; '' where the address carries no readable name (youtube.com/channel/UC...) */
     function handleOf(net, u) {
         const seg = pathOf(u).split('/').filter(Boolean), last = seg[seg.length - 1] || '', before = seg[seg.length - 2] || '';
@@ -428,7 +469,7 @@ const module = { exports: {} };
        address under every tile says nothing). */
     const thingsOf = x => { const home = hostOf(x.u); return (x.c || []).map(y => ({ kind: 'link', t: y.t, s: y.s || (hostOf(y.u) !== home ? hostOf(y.u) : ''), u: y.u, icon: iconOf(y), pic: picOf(y), ad: !!y.ad, play: false })); };
     function slots(raw, o) {
-        o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = []; let boxes = 0;
+        o = o || {}; const l = o.l, k = view(raw), soc = k.social || {}, by = {}, order = [], plain = []; let boxes = 0, plays = 0;
         /* the same account twice (the symbol and a link button) is one channel; it keeps the words and the picture the button had */
         const put = (net, e) => { if (!by[net]) { by[net] = []; order.push(net); } const dup = by[net].find(x => sameUrl(x.u, e.u)); if (!dup) by[net].push(e); else { if (!dup.s && e.s) { dup.t = e.t; dup.s = e.s; } if (!dup.pic && e.pic) dup.pic = e.pic; } };
         const chan = (net, x) => ({ u: x.u, h: handleOf(net, x.u), t: x.t || '', s: x.s || (x.t ? ownWords(x.t, net, x.u, l) : ''), pic: picOf(x) });
@@ -442,6 +483,9 @@ const module = { exports: {} };
             else {
                 const tile = { kind: 'link', t: x.t, s: x.s || hostOf(x.u), u: x.u, icon: iconOf(x), pic: picOf(x), g: x.g || '', ad: !!x.ad, play: isVideo(x.u) };
                 if (x.c && x.c.length) { tile.c = thingsOf(x); tile.ck = 'in:' + boxes++; tile.line = x.s || tile.c.slice(0, 3).map(y => y.t).join(' \u00b7 '); }
+                /* 25 Dec 2026 ("a preview for podcast and video"): one show, episode or video with an official player opens its
+                   preview (mk = the panel's key). A link with things inside opens its own box instead, as before. */
+                else { const md = mediaOf(x.u); if (md) { tile.media = md; tile.mk = 'play:' + plays++; if (x.s) tile.own = x.s; } }
                 plain.push(tile);
             }
         }
@@ -581,7 +625,8 @@ const module = { exports: {} };
     const kc = icon => ' pb-k-' + (IC[icon] ? icon : 'link');
     const adHTML = l => '<em class="pb-ad">' + esc(t('ad', l)) + '</em>';
     const lineHTML = (x, l) => (x.ad || x.s ? '<small>' + (x.ad ? adHTML(l) : '') + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + '</small>' : '');
-    const PLAY = '<i class="pb-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4a1 1 0 0 0 0-1.6l-9.4-6.4c-.7-.5-1.6 0-1.6.8z"/></svg></i>';
+    const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.8l9.4-6.4a1 1 0 0 0 0-1.6l-9.4-6.4c-.7-.5-1.6 0-1.6.8z"/></svg>';
+    const PLAY = '<i class="pb-play" aria-hidden="true">' + PLAY_SVG + '</i>';
     /* a picture is drawn only from an https address (a recipe's passed profile-page.js mealOf); anything else draws nothing */
     const imgHTML = (src, cls) => (typeof src === 'string' && /^https:\/\/[a-z0-9.-]+\//i.test(src) ? '<img class="' + cls + '" alt="" loading="lazy" decoding="async" src="' + esc(src) + '">' : '');
     /* 25 Dec 2026, a link's picture (p, else the recipe photo m): only ever an address in OUR storage that passed clean(); the
@@ -623,18 +668,22 @@ const module = { exports: {} };
         if (size === 'small') return open + thHTML(x, ' pb-ths') + '<span class="pb-tx"><b' + (/\s/.test(x.t) ? '' : ' class="pb-1w"') + '>' + esc(x.t) + '</b>' + (x.ad ? adHTML(l) : '') + '</span></button>';
         return open + thHTML(x) + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span></button>';
     }
+    /* 25 Dec 2026 ("a preview for podcast and video"): a link to one show, episode or video with an official player. Its tile
+       looks as it did, with the play mark, and is a button that opens the preview panel (boxHTML 'play:<n>'). */
+    const hasMedia = x => !!x && x.kind === 'link' && !!x.mk && !!x.media && !!MEDIA[x.media.svc] && !hasIn(x);
     function tileHTML(x, size, l, extra) {
         if (hasIn(x)) return inTileHTML(x, size, l, extra);
-        const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '';
-        const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (extra || ''), lab = ' aria-label="' + esc(tileLabel(x, l)) + '"';
-        const open = x.kind === 'more' || x.kind === 'codes' ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + x.kind + '" aria-expanded="false"' + lab + '>' :
-            '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = x.kind === 'more' || x.kind === 'codes' ? '</button>' : '</a>';
+        const im = x.kind === 'link' ? picHTML(x.pic, 'pb-pic') : '', med = hasMedia(x), btn = x.kind === 'more' || x.kind === 'codes' || med, play = x.play || med;
+        const cls = 'pb-t pb-' + size + kc(x.icon) + (im ? ' has-pic' : '') + (x.kind === 'more' ? ' pb-more' : '') + (med ? ' pb-med' : '') + (extra || '');
+        const lab = ' aria-label="' + esc(med ? t('playOpenA', l, { s: tileLabel(x, l).replace(/ \([^()]*\)$/, '') }) : tileLabel(x, l)) + '"';
+        const open = btn ? '<button type="button" class="' + cls + '" data-pb="open" data-k="' + esc(med ? x.mk : x.kind) + '" aria-expanded="false"' + lab + '>' :
+            '<a class="' + cls + '" href="' + esc(x.u) + '"' + (x.kind === 'mail' ? '' : EXT) + lab + '>', shut = btn ? '</button>' : '</a>';
         if (x.kind === 'more' && size === 'small') return open + '<span class="pb-tx"><b>' + esc(x.t) + '</b></span>' + shut;
-        if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' + (x.play && !im ? PLAY : '') +
+        if (size === 'high') return open + '<i class="pb-big" aria-hidden="true">' + symHTML(x.icon) + '</i>' + (play && !im ? PLAY : '') +
             '<span class="pb-tx">' + (x.g ? '<em class="pb-tag">' + esc(x.g) + '</em>' : '') + '<b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' +
-            (im ? '<i class="pb-hp" aria-hidden="true">' + im + (x.play ? PLAY : '') + '</i>' : '') + shut;
+            (im ? '<i class="pb-hp" aria-hidden="true">' + im + (play ? PLAY : '') + '</i>' : '') + shut;
         if (size === 'small') return open + thHTML(x, ' pb-ths') + '<span class="pb-tx"><b' + (/\s/.test(x.t) ? '' : ' class="pb-1w"') + '>' + esc(x.t) + '</b>' + (x.ad ? adHTML(l) : '') + '</span>' + shut;
-        return open + thHTML(x) + (x.play ? PLAY : '') + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
+        return open + thHTML(x) + (play ? PLAY : '') + '<span class="pb-tx"><b>' + esc(x.t) + '</b>' + lineHTML(x, l) + '</span>' + shut;
     }
     /* a tall network tile: one channel opens it, two or more open the box. One channel shows its @name, or the words the
        person gave that link ("My recipes on Insta"): they say something the name cannot.
@@ -721,8 +770,39 @@ const module = { exports: {} };
             return '<a class="pb-t pb-soc pb-chan pb-int' + kc(y.icon) + (im ? ' has-pic' : '') + '" href="' + esc(y.u) + '"' + EXT + ' aria-label="' + esc(tileLabel(y, l)) + '">' + im +
                 '<i class="pb-big" aria-hidden="true">' + symHTML(y.icon) + '</i><span class="pb-tx"><b>' + esc(y.t) + '</b>' + lineHTML(y, l) + '</span></a>'; }).join('') + '</div>', o, ' pb-inbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'));
     }
+    /* 25 Dec 2026 ("a preview for podcast and video"): the preview of one show, episode or video. Our own header (the link's
+       name with its picture or its symbol, and the person's own second line), a stage of FIXED size with one button "Play
+       here", one line that says nothing is loaded before that tap, and one button that opens the service. There is NO iframe
+       and no address of the other company's player in this markup: playerHTML() makes the frame when the person taps. */
+    const mediaAt = (S, key) => [S.high].concat(S.mid, S.small, S.more).find(y => hasMedia(y) && y.mk === key) || null;
+    function mediaBoxHTML(x, o) {
+        const l = o.l, sv = MEDIA[x.media.svc], im = picHTML(x.pic, 'pb-bg');
+        return boxWrap(x.t, symHTML(x.icon), '<div class="pb-media">' + (x.own ? '<p class="pb-mline">' + (x.ad ? adHTML(l) : '') + esc(x.own) + '</p>' : x.ad ? '<p class="pb-mline">' + adHTML(l) + '</p>' : '') +
+            '<div class="pb-stage pb-st-' + x.media.svc + ' pb-st-' + x.media.kind + (im ? ' has-pic' : '') + '">' + im +
+            '<button type="button" class="pb-playb" data-pb="play"><i aria-hidden="true">' + PLAY_SVG + '</i><span>' + esc(t('playHere', l)) + '</span></button></div>' +
+            '<p class="pb-mnote" aria-live="polite">' + esc(t('playNote', l, { s: sv.name })) + '</p>' +
+            '<a class="pb-mopen" href="' + esc(x.u) + '"' + EXT + ' aria-label="' + esc(t('openIn', l, { s: sv.name }) + ' (' + t('newTab', l) + ')') + '"><i aria-hidden="true">' + IC[sv.icon] + '</i><span>' + esc(t('openIn', l, { s: sv.name })) + '</span><i class="pb-mout" aria-hidden="true">' + IC.out + '</i></a></div>',
+            o, ' pb-mbox' + kc(x.icon), picHTML(x.pic, 'pb-pic'));
+    }
+    /* the official player, made only on the tap on "Play here" (profile-page.js): { html: the frame, note: the line under it }.
+       null when `key` is not a preview of this page. The frame: lazy, named, sandboxed to what a player needs (its scripts, its
+       own origin's storage, a new tab for "open in the app", going full screen), allowed only to play (autoplay after the tap,
+       protected media, full screen, picture in picture). The address is written again from the link by mediaOf, never read
+       from the page. Spotify gets no referrer at all. YouTube's player refuses to play without one, so it gets the site's
+       origin only (strict-origin: never the page's address, so not whose page it is). */
+    const FRAME = { spotify: { ref: 'no-referrer', allow: 'autoplay; encrypted-media; fullscreen', q: '' },
+        youtube: { ref: 'strict-origin', allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', q: 'autoplay=1&playsinline=1' } };
+    function playerHTML(B, key, o) {
+        o = o || {}; const x = B && B.slots ? mediaAt(B.slots, key) : null, md = x ? mediaOf(x.u) : null; if (!md) return null;
+        const f = FRAME[md.svc], sv = MEDIA[md.svc], src = md.src + (f.q ? (md.src.indexOf('?') >= 0 ? '&' : '?') + f.q : '');
+        const title = t('playerT', o.l, { s: sv.name, t: x.t });
+        return { svc: md.svc, src, title, note: t('playFrom', o.l, { s: sv.name }),
+            html: '<iframe class="pb-player" src="' + esc(src) + '" title="' + esc(title) + '" loading="lazy" referrerpolicy="' + f.ref + '"' +
+                ' sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation" allow="' + f.allow + '" allowfullscreen></iframe>' };
+    }
     function boxHTML(B, key, o) {
         o = o || {}; const l = o.l, S = B.slots;
+        if (/^play:\d+$/.test(key || '')) { const x = mediaAt(S, key); return x ? mediaBoxHTML(x, o) : ''; }
         if (/^in:\d+$/.test(key || '')) { const x = [S.high].concat(S.mid, S.small, S.more).find(y => hasIn(y) && y.ck === key); return x ? inBoxHTML(x, o) : ''; }
         if (key === 'more' && S.more.length) return boxWrap(t('moreT', l), IC.link, '<div class="pb-bg3 pb-n' + Math.min(3, S.more.length) + '">' + S.more.map(x => tileHTML(x, 'boxt', l)).join('') + '</div>', o);
         if (key === 'codes' && S.codes.length) return boxWrap(t('codesT', l), IC.tag, '<div class="pb-codes">' + S.codes.map((c, i) =>
@@ -784,7 +864,7 @@ const module = { exports: {} };
 
     const core = { LIM, SOCIAL, KINDS, MODES, URL_RE, MAIL_RE, MEAL_RE, PIC_RE, ownPic, picOf, TX, IC, txt, len, okUrl, okMail, fixUrl, hostOf, known, iconOf, suggestTitle, socialUrl, socialShow, socialName,
         clean, empty, hasLegal, advice, t, li, esc, profileOf, plainTitle, sameUrl, pathOf, urlParts: parts, promote, view, footHTML, legalHTML,
-        CAP, SIZE, isVideo, handleOf, slots, recipeShape, modeOf, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
+        CAP, SIZE, isVideo, mediaOf, playerHTML, handleOf, slots, recipeShape, modeOf, bento, mosaic, hasIn, tileHTML, socHTML, recipesHTML, headHTML, bentoHTML, boxWrap, boxHTML, gridHTML, allHTML };
     if (typeof module === 'object' && module.exports) module.exports = core;
     else root.LowiPageKitCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

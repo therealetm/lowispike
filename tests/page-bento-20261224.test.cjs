@@ -233,11 +233,19 @@ test('nothing is embedded, fetched or hot-linked: no iframe, no new network call
         assert.ok(!page({ links: [{ t: 'a', u: 'https://lena-kocht.example/', m }] }, 0).html.includes('<img'), m);
     }
     assert.ok(!K.allHTML({ name: 'Lena', recipes: [{ src: 'javascript:alert(1)', title: 'x' }, { src: '//evil.example/x.jpg', title: 'y' }] }, { l: 'en' }).includes('<img'));
-    /* a video link gets a play mark and stays a link: no player, no thumbnail from the video site */
+    /* a video link gets a play mark; no thumbnail from the video site.
+       Changed 25 Dec 2026 (Emmanuel, on another link service's podcast preview: "you see how the preview looks like"): this said "and
+       stays a link: no player", and the lines below refused any iframe and the player's host anywhere. Now a link to ONE video or
+       episode with an official player opens a preview on the page, and the frame is made only on the tap on "Play here". So: still no
+       thumbnail host; the two player hosts are written in exactly one function of the core (mediaOf) and nowhere in the page's script;
+       the frame's markup exists exactly once (playerHTML); the page's script makes no frame of its own. The rule itself, and that no
+       frame is in the page's markup before the tap, are pinned in tests/page-play-20261225.test.cjs. */
     const v = K.slots(r.kit, O); assert.equal(K.isVideo('https://www.youtube.com/watch?v=abc123DEF45'), true); assert.equal(K.isVideo('https://youtu.be/abc123DEF45'), true); assert.equal(K.isVideo('https://www.youtube.com/@lenakocht'), false);
-    assert.ok([v.high].concat(v.mid, v.small, v.more).some(x => x.play && x.t === 'Salmon bowl in 10 minutes')); assert.ok(!/ytimg|youtube\.com\/embed|youtube-nocookie|vimeocdn/.test(core + pp));
+    assert.ok([v.high].concat(v.mid, v.small, v.more).some(x => x.play && x.t === 'Salmon bowl in 10 minutes')); assert.ok(!/ytimg|vimeocdn|youtube\.com\/embed/.test(code(core) + pp));
+    assert.equal(count(code(core), /youtube-nocookie\.com/g), 1); assert.equal(count(code(core), /open\.spotify\.com\/embed\//g), 1); assert.ok(!/youtube-nocookie|spotify\.com\/embed/.test(code(pp)));
     /* the modules: the same calls as before this change, nothing added */
-    assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|<iframe|importScripts/.test(code(core)), 'the drawing and the layout are pure');
+    assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts/.test(code(core)), 'the drawing and the layout are pure');
+    assert.equal(count(code(core), /<iframe/g), 1, 'the one frame: playerHTML, asked for by the tap on "Play here"');
     assert.equal(count(code(pp), /fetch\(/g), 1, 'profile-page.js: the one call it already made (the public page\'s own function)');
     assert.deepEqual([...new Set([...pp.matchAll(/[rR]pc\('([a-z_]+)'/g)].map(m => m[1]))].sort(), ['meal_follow_me', 'meal_follow_state', 'page_by_uid', 'page_handle_free', 'page_kit_me', 'page_kit_of', 'page_link', 'page_me', 'page_set', 'public_page', 'public_recipe']);
     assert.equal(count(code(pp), /\.from\('/g), 3); assert.ok(!/<iframe|createElement\('iframe'\)/.test(pp + read('page-kit.js') + u));

@@ -306,18 +306,23 @@ test('a page without anything inside is drawn byte for byte as before', () => {
     const GLYPH = [['<path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.1 4.3 4.8 4.6"/>', ['tiktok', '<path d="M13.8 3v11.9a4.2 4.2 0 1 1-4.2-4.2"/><path d="M13.8 3c.4 2.9 2.3 4.8 5.3 5.1"/>']],
         ['<path d="M10.2 9.4l4.6 2.6-4.6 2.6z"/>', ['youtube', '<path d="M10.1 9.1l5 2.9-5 2.9z" fill="currentColor"/>']],
         ['<path d="M16.5 8.6c-.9-2-2.4-3.1-4.6-3.1-3.2 0-5.2 2.4-5.2 6.5s2 6.5 5.3 6.5c2.6 0 4.5-1.4 4.5-3.5 0-2-1.6-3.1-4-3.1-1.8 0-3 .8-3 2.1"/>', ['threads', '<path d="M17.9 8.1c-.9-2.6-2.9-4-5.8-4-4 0-6.4 2.8-6.4 7.9s2.5 7.9 6.5 7.9c3.2 0 5.5-1.9 5.5-4.4 0-2.4-2-3.8-5.2-3.8-2.2 0-3.5.9-3.5 2.4 0 1.3 1 2.2 2.6 2.2 2.2 0 3.4-1.6 3.4-4.5 0-2.2-1-3.3-2.8-3.3-1 0-1.8.4-2.4 1.2"/>']]];
+    /* changed again 25 Dec 2026 (Emmanuel, on another link service's podcast preview: "you see how the preview looks like"): a link to
+       one video or episode with an official player is now a button that opens its preview, not a link that leaves at once. The "old"
+       page here has one such video. That one tile (and the three keys its slot gained) is left out on BOTH sides; its new markup is
+       pinned in tests/page-play-20261225.test.cjs. Everything else is still compared byte for byte. */
+    const MEDN = h => h.replace(/<a class="pb-t [^"]*" href="https:\/\/www\.youtube\.com\/watch\?v=abc123DEF45"[\s\S]*?<\/a>/g, '').replace(/<button type="button" class="pb-t [^"]*\bpb-med\b[^"]*"[\s\S]*?<\/button>/g, ''), noMedia = (k, v) => (k === 'media' || k === 'mk' || k === 'own' ? undefined : v);
     const WAS = { 'pics-en-390': 'f09fe1e7095092d4', 'pics-en-320': '0479785c3d245573', 'pics-de-390': '49ea42fa8c8f4d7b', 'pics-de-320': '3ecefacd7a7e6fb4', 'pics-es-390': 'ecb7b14d5738bba4', 'pics-es-320': '826a8e37ec9cf2c3',
         'plain-en-390': '86f99dde65372a0a', 'plain-en-320': '96879a8ff3ad2787', 'plain-de-390': '6581363493e98f80', 'plain-de-320': 'f74d5e9a93c7f6dd', 'plain-es-390': '31154e390a7bdfa7', 'plain-es-320': 'ae162f43712fda10',
         'sixteen-en-390': '6963feab12869209', 'sixteen-en-320': '90c474f4fec13013', 'sixteen-de-390': '0a2fab885ea58a50', 'sixteen-de-320': '8ce20718f708d569', 'sixteen-es-390': '0b1e96a9a86ca6da', 'sixteen-es-320': 'd0361c86062f4508',
-        'old-en-390': '171a18a6996d8c7c', 'old-en-320': '080b6fd5bbc1047e', 'old-de-390': '1aec1d4d438e5ce0', 'old-de-320': '338cfc8d6ed92766', 'old-es-390': 'a317e3587cacd883', 'old-es-320': '581d5bb6adef4522' };
+        'old-en-390': '21d055c893bda5c6', 'old-en-320': 'a2b2dfc519af1552', 'old-de-390': '2d6a50e09feea4db', 'old-de-320': '5485337b36dc2143', 'old-es-390': '3a31402ca9734b22', 'old-es-320': '291bb036e655eaf9' };
     const sixteen = () => { const k = eleven(P); k.links = k.links.slice(0, 7).concat(['Cookbook', 'Knife shop', 'Meal plan', 'Workshop', 'Press kit'].map((t, i) => ({ t, u: 'https://more' + i + '.example/', p: P(i + 20) })), k.links.slice(7)); k.codes = [{ brand: 'Knife shop', code: 'LENA10', note: '10 % off' }]; return k; };
     const old = { v: 1, social: { instagram: 'https://www.instagram.com/lena.kocht' }, links: [{ t: 'Salmon bowl in 10 minutes', u: 'https://www.youtube.com/watch?v=abc123DEF45', m: M(3) }, { t: 'Newsletter', s: 'Lena\'s Kitchen', u: 'https://lena-kocht.example/newsletter', k: 'news' }, { t: 'Walking Club', s: 'Berlin', u: 'https://walking-club.example/' }] };
     const now = {};
     for (const [name, k] of [['pics', eleven(P)], ['plain', eleven()], ['sixteen', sixteen()], ['old', old]]) for (const l of ['en', 'de', 'es']) for (const [bn, box] of [['390', { w: 390, h: 844 }], ['320', { w: 320, h: 568 }]]) {
         const o = { l, name: 'Lena', foot: true, count: 8 }, B = K.bento(k, 8, box, o); let h = K.bentoHTML(B, person(8), o); for (const key of ['more', 'codes', 'net:instagram', 'net:tiktok']) h += '|' + K.boxHTML(B, key, { l });
-        h = NETN(h); for (const [was, is] of GLYPH) { assert.ok(K.IC[is[0]].includes(is[1]), is[0]); h = h.split(is[1]).join(was); }
+        h = MEDN(NETN(h)); for (const [was, is] of GLYPH) { assert.ok(K.IC[is[0]].includes(is[1]), is[0]); h = h.split(is[1]).join(was); }
         h = h.replace(/ aria-expanded="false"/g, ' aria-haspopup="dialog"').replace(/<div class="pb-box([^"]*)" role="group" aria-label="([^"]*)" data-back-layer>/g, '<div class="pb-dim" data-pb="close" aria-hidden="true"></div><div class="pb-box$1" role="dialog" aria-modal="true" aria-label="$2" data-back-layer tabindex="-1">');
-        now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l })) + '|' + JSON.stringify(K.clean(k, { uid: U })));
+        now[name + '-' + l + '-' + bn] = sha(h + '|' + JSON.stringify(K.slots(k, { l }), noMedia) + '|' + JSON.stringify(K.clean(k, { uid: U })));
     }
     /* changed 25 Dec 2026 (same owner sentence): since the boxes open in the page, a tile that opens one says aria-expanded and the
        box is a named group without a dim layer. Exactly these two things are put back here; everything else is still byte for byte. */

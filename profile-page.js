@@ -496,6 +496,9 @@
     function feedLinksPaint() { try { const n = D.getElementById('pkFeedLinks'); if (n) { const h = feedLinksHTML(); if (h) n.outerHTML = h; else n.remove(); } } catch (e) { } }
     function paint(st) {
         const el = st.el; if (!el || !el.isConnected) return;
+        /* 25 Dec 2026 ("a preview for podcast and video"): a player the person started is never taken away by a redraw (it
+           would stop what they are listening to). The redraw waits until that panel closes (fold / openBox: st.held). */
+        if (playing(st)) { st.held = 1; return; }
         const k = KC(), l = lang(), sc = st.scroller, y = sc ? sc.scrollTop : 0, box = alive(st) ? st.box : '', boxIn = box ? st.boxIn : '';
         /* the tile that has the keyboard's focus keeps it over a redraw */
         const af = D.activeElement, fk = af && af.getAttribute && af.getAttribute('data-pb') === 'open' && stOf(af) === st ? [af.getAttribute('data-k'), !!af.closest('.pb-drop')] : null;
@@ -536,6 +539,25 @@
     /* a panel that a redraw of its tray took away (my Links tab in the Feed) is not open any more */
     function alive(st) { if (st.boxW && !st.boxW.isConnected) { st.boxW = null; st.boxInW = null; st.box = ''; st.boxIn = ''; } if (st.boxInW && !st.boxInW.isConnected) { st.boxInW = null; st.boxIn = ''; } return !!st.boxW; }
     const depthOf = st => (alive(st) ? (st.boxInW ? 2 : 1) : 0);
+    /* 25 Dec 2026 ("a preview for podcast and video"). The preview panel (page-kit-core.js boxHTML 'play:<n>') has a stage
+       with the button "Play here". ONLY that tap makes the other company's player: before it there is no frame and no request
+       to Spotify or YouTube. The frame's markup and address come from the core (playerHTML: derived from the link, strict
+       allow-list). The stage has its size already, so nothing moves. The focus goes to the stage (a named group), NOT into
+       the frame: keys pressed inside another company's frame never reach this page, so Escape would stop closing the panel.
+       Tab goes on into the player. playing(st): a player is in one of this page's open panels. */
+    function playing(st) { try { return !!(alive(st) && ((st.boxW && st.boxW.querySelector('iframe.pb-player')) || (st.boxInW && st.boxInW.querySelector('iframe.pb-player')))); } catch (e) { return false; } }
+    function playHere(st, b) {
+        const k = KC(), w = b.closest('.pb-drop'), stage = b.closest('.pb-stage'), key = w && w.getAttribute('data-k') || '';
+        if (!k || !k.playerHTML || !w || !stage || !st.B || stage.querySelector('iframe')) return false;
+        const pl = k.playerHTML(st.B, key, { l: lang() }); if (!pl) return false;
+        stage.innerHTML = pl.html; stage.classList.remove('has-pic'); stage.classList.add('is-on');
+        /* the line under the stage now says whose player this is; it keeps the height it had (two lines on a narrow phone), so nothing moves */
+        try { const n = w.querySelector('.pb-mnote'); if (n) { const h = n.getBoundingClientRect().height; if (h) n.style.minHeight = h + 'px'; n.textContent = pl.note; } } catch (e) { }
+        try { stage.setAttribute('role', 'group'); stage.setAttribute('aria-label', pl.title); stage.setAttribute('tabindex', '-1'); stage.focus({ preventScroll: true }); } catch (e) { }
+        return true;
+    }
+    /* the player's panel is gone: what a redraw wanted meanwhile happens now */
+    function unheld(st) { if (st.held && !playing(st)) { st.held = 0; setTimeout(() => { if (!playing(st)) paint(st); }, reduced() ? 200 : 400); } }
     function boxMarkup(st, key) { const k = KC(); if (!k || !st.B && key !== 'about') return ''; return key === 'about' ? aboutHTML(st) : k.boxHTML(key === 'more' && st.BL && !st.B.slots.more.length ? st.BL : st.B, key, { l: lang() }); }
     /* the tile on the page that opens `key` (not one inside a panel) */
     function tileOf(st, key) {
@@ -595,6 +617,8 @@
     function unplace(w, o) {
         const trig = w.__trig, g = w.parentNode, n = w.__n = (w.__n || 0) + 1;
         if (trig) markOpen(trig, false);
+        /* a player stops at once when its panel closes (the stage keeps its size, so the fold looks the same) */
+        try { for (const f of w.querySelectorAll('iframe.pb-player')) f.remove(); } catch (e) { }
         try { const box = w.querySelector('.pb-box'); box.removeAttribute('data-back-layer'); box.removeAttribute('id'); w.inert = true; } catch (e) { }
         const done = () => { if (w.__n !== n || !w.parentNode) return; for (const r of w.__rows || []) r.classList.remove('pb-openrow'); w.remove(); retrack(g); };
         if (o && o.now) done();
@@ -609,6 +633,7 @@
         if (trig && o.focus !== false && trig.isConnected) { try { trig.focus({ preventScroll: true }); } catch (e) { } }
         /* a turned or resized screen while a panel was open: the page is laid out again once everything is closed */
         if (!st.box && st.late && o.focus !== false) { st.late = 0; setTimeout(() => { if (!st.box) paint(st); }, reduced() ? 180 : 360); }
+        unheld(st);
     }
     /* open `key`. from: the tile that was tapped. quiet (1 or 2 = the level): a redraw puts an open panel back, without motion. */
     function openBox(st, key, from, quiet) {
@@ -623,7 +648,7 @@
         let less = 0;
         if (!quiet && old && old !== here) { try { if (old.compareDocumentPosition(row) & 4) less = old.offsetHeight; } catch (e) { } }
         if (!quiet) fold(st, level - 1, { focus: false, now: false });
-        if (here) { here.__n = (here.__n || 0) + 1; for (const r of here.__rows || []) r.classList.remove('pb-openrow'); here.remove(); }
+        if (here) { here.__n = (here.__n || 0) + 1; for (const r of here.__rows || []) r.classList.remove('pb-openrow'); here.remove(); unheld(st); }
         const w = D.createElement('div'); w.className = 'pb-drop' + (level === 2 ? ' pb-drop2' : ''); w.setAttribute('data-k', key); w.innerHTML = '<div class="pb-dropin">' + html + '</div>';
         const box = w.querySelector('.pb-box'), id = 'pbd-' + (st.id || 'v') + '-' + key.replace(/[^a-z0-9]+/gi, '-');
         box.id = id; w.__trig = trig; w.__rows = rows;
@@ -1059,14 +1084,16 @@
         else if (a === 'v-follow') visitorFollow(st);
         else if (a === 'get') { if (W.LowiOneDoor && W.LowiOneDoor.open) getStarted(); else { try { W.location.href = b.getAttribute('href') || appUrl(''); } catch (x) { } } }
     }, true);
-    /* the panels and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes | in:<n>; the same tile
-       again closes), close (the Close square of the panel it is in), all, all-back */
+    /* the panels and the See-all window: [data-pb] = open (data-k: about | net:<network> | more | codes | in:<n> | play:<n>; the
+       same tile again closes), play (the preview's "Play here": makes the player), close (the Close square of the panel it is
+       in), all, all-back */
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pb]'); if (!b) return;
         const st = stOf(b); if (!st) return;
         e.preventDefault(); e.stopPropagation();
         const a = b.getAttribute('data-pb');
         if (a === 'open') openBox(st, b.getAttribute('data-k') || '', b);
+        else if (a === 'play') playHere(st, b);
         else if (a === 'close') closeBox(st, { to: st.boxInW && st.boxInW.contains(b) ? 1 : 0 });
         else if (a === 'all') openAll(st, b);
         else if (a === 'all-back') closeAll(st);

@@ -92,7 +92,9 @@ test('white words keep 4.5:1 on the strongest light of every colour, and on any 
 test('more contrast and forced colours keep the edges; reduced motion has nothing to switch off here', () => {
     assert.match(LIGHT, /@media \(prefers-contrast: more\) \{\s+\.pb-tray, \.pb-c, \.pb-t, \.pb-t\[class\*="pb-k-"\], \.pb-box, \.pb-hq, \.pb-th \{ border-color: rgba\(255,255,255,\.78\); \}/);
     assert.match(LIGHT, /\.pb-t\[class\*="pb-k-"\], \.pb-hq, \.pb-box \{ background: #101010; \}/, 'no wash behind the words then');
-    assert.match(LIGHT, /@media \(forced-colors: active\) \{\s+\.pb-tray, \.pb-c, \.pb-t, \.pb-box, \.pb-hq, \.pb-th, \.pb-code \{ border: 1px solid CanvasText; \}/);
+    assert.match(LIGHT, /@media \(forced-colors: active\) \{\s+\.pb-tray, \.pb-c, \.pb-t, \.pb-box, \.pb-hq, \.pb-th, \.pb-code, \.pb-stage, \.pb-mopen \{ border: 1px solid CanvasText; \}/);
+    /* the network tile's own background (a stronger selector) loses its wash too */
+    assert.match(LIGHT, /\.pb-row > \.pb-t\.pb-soc, \.pb-t\.pb-chan:not\(\.has-pic\), \.pb-stage \{ background: #101010; \}/);
     assert.match(LIGHT, /\.pb-open, \.pb-head\.pb-open \{ outline: 2px solid Highlight;/);
     /* hover and press: one brightening and the press that was there; nothing loops */
     assert.match(code, /a\.pb-t:hover, button\.pb-t:hover \{ filter: brightness\(1\.08\); \}/); assert.match(code, /\.pb-t:active \{ transform: scale\(\.97\); \}/);

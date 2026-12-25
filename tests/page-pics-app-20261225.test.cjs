@@ -440,6 +440,9 @@ test('"Add these to my page": ONE call with the pictures, never stopped by a fai
             within: (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]),
             fetch: (u, init) => { const body = JSON.parse(init.body); calls.push({ u, method: init.method, auth: init.headers.Authorization, body }); return answer(body); },
             top: () => env.g.stack[env.g.stack.length - 1], paint: () => painted.push(env.g.busy), live: m => lives.push(m), tr: k => k, advance: a => { env.g.stack.push('add:' + a); },
+            /* 25 Dec 2026 ("fix what you would warn about"): back on the box, addFound says how many links came over; here the
+               next screen is a step of the guide, so nothing is said */
+            nLinks: k => ((k.links || []).length + Object.keys(k.social || {}).length), BOX: {}, toast: m => lives.push('toast:' + m),
             console: { info: (...a) => info.push(a), log: (...a) => info.push(a), warn: (...a) => info.push(a), error: (...a) => info.push(a) } };
         return Object.assign(run(src, env, ['addFound', 'importCall']), { env, calls, info, painted, lives, f });
     };

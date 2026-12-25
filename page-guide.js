@@ -51,15 +51,23 @@
     /* 25 Dec 2026: a short message is shown ON this screen (.pk-msg). The app's own toast lies under a page like this one and
        was never seen here ("Not saved. Try again in a moment." included); it is still used once this screen is leaving. */
     const toast = m => { try { if (g && g.ov && g.ov.isConnected && !g.leaving) return msgBar(m); } catch (e) { } try { io().toast(m); } catch (e) { } };
-    function footH() { try { const f = g.ov.querySelector('.pk-gfoot'); return f && f.offsetHeight ? f.offsetHeight : 76; } catch (e) { return 76; } }
+    /* 25 Dec 2026 (owner: "Always fix the things you might trip over. Always."): a message and the Undo bar used to float
+       OVER the last row above the button. Now the foot grows by their height (--pk-bars, page-kit.css) and they sit on it:
+       nothing of the page is covered, and the rows above scroll up as they always could. */
+    function bars() {
+        try {
+            const ov = g.ov, f = ov.querySelector('.pk-gfoot'), has = !!(f && f.offsetHeight), base = has ? f.offsetHeight - (ov.__bars || 0) : 76;
+            let y = base - 6, sum = 0;
+            for (const b of [ov.querySelector(':scope > .pk-undo'), ov.querySelector(':scope > .pk-msg.on')]) { if (!b) continue; b.style.bottom = y + 'px'; const h = b.offsetHeight + 8; y += h; sum += h; }
+            ov.__bars = has && sum ? sum + 6 : 0; ov.style.setProperty('--pk-bars', ov.__bars + 'px');
+        } catch (e) { }
+    }
     function msgBar(m) {
         let bar = g.ov.querySelector(':scope > .pk-msg');
         if (!bar) { bar = D.createElement('div'); bar.className = 'pk-msg'; bar.setAttribute('role', 'status'); bar.setAttribute('data-noi18n', ''); g.ov.appendChild(bar); }
-        /* over the foot (it is higher where a screen has its filled button), and over the Undo bar when that is there */
-        const un = g.ov.querySelector(':scope > .pk-undo'); bar.style.bottom = (footH() + 10 + (un ? un.offsetHeight + 8 : 0)) + 'px';
-        bar.textContent = m; bar.classList.add('on'); clearTimeout(bar.__t);
+        bar.textContent = m; bar.classList.add('on'); bars(); clearTimeout(bar.__t);
         let ms = 2600; try { if (W.LowiReadTime && W.LowiReadTime.atLeast) ms = W.LowiReadTime.atLeast(m, ms, { kind: 'toast' }); } catch (e) { ms = 2600; }
-        bar.__t = setTimeout(() => { bar.classList.remove('on'); }, ms);
+        bar.__t = setTimeout(() => { bar.classList.remove('on'); bars(); }, ms);
     }
     const rpc = (n, a) => io().rpc(n, a), meId = () => (io().meId ? io().meId() : '');
     const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
@@ -398,8 +406,8 @@
         },
         add: () => {
             const n = nLinks(g.kit), list = g.unsaved || g.flow ? (g.recent || []).slice(-1).map(x => mini(x.icon, x.t, x.where)).join('') : '';
-            return { q: g.addNet && g.flow ? tr('addChanQ', { s: K.socialName(g.addNet, lang()) }) : tr(guided() && g.ans.imported ? 'addQ2' : 'addQ'), s: n ? tr(n === 1 ? 'addHave1' : 'addHave', { n }) : tr('addS'), focus: 'add',
-                body: (list ? '<div class="pk-minis">' + list + '</div>' : '') + field({ v: 'add', label: tr('addL'), val: g.val.add, ph: tr('addP'), mode: 'url', max: 500, enter: 'done' }) + '<div class="pk-prevbox" id="pkPrev" aria-live="polite">' + prevHTML() + '</div>',
+            return { q: chanNet() ? tr('addChanQ', { s: K.socialName(chanNet(), lang()) }) : tr(guided() && g.ans.imported ? 'addQ2' : 'addQ'), s: n ? tr(n === 1 ? 'addHave1' : 'addHave', { n }) : tr('addS'), focus: 'add',
+                body: (list ? '<div class="pk-minis">' + list + '</div>' : '') + field({ v: 'add', label: chanNet() ? tr('chanL', { s: K.socialName(chanNet(), lang()) }) : tr('addL'), val: g.val.add, ph: chanNet() ? '' : tr('addP'), mode: 'url', max: 500, enter: 'done' }) + '<div class="pk-prevbox" id="pkPrev" aria-live="polite">' + prevHTML() + '</div>',
                 go: { label: addLabel(), fn: addGo }, skip: g.flow ? null : { label: tr('skip'), fn: () => advance('skip'), hidden: !!(some(g.kit) && !String(g.val.add || '').trim()) } };
         },
         code: () => ({ q: tr('codeQ'), s: tr('codeS'), body: '<div class="pk-choices">' + choice('yes', tr('yes'), '', ICX.tag) + choice('no', tr('no')) + '</div>', go: null, skip: false, pick: a => advance(a) }),
@@ -631,10 +639,15 @@
     }
 
     /* ---- "Add a link": the pasted thing shown as it will look ---- */
-    function lookNow() { return C.look(String(g.val.add || ''), g.kit, { from: 'paste' }); }
+    /* 25 Dec 2026: under "New Instagram channel" a name ("lena.kocht", "@lena.kocht") is an Instagram name, as it is in the
+       channel's own sheet; a link from another network is refused there in words (addGo), never filed somewhere else. */
+    const chanNet = () => (g.addNet && g.flow === 'add' ? g.addNet : '');
+    function addRaw() { const raw = String(g.val.add || '').trim(), net = chanNet(); if (!net || !raw) return raw; let u = ''; try { u = K.socialUrl(net, raw) || ''; } catch (e) { u = ''; } return u || raw; }
+    function lookNow() { return C.look(addRaw(), g.kit, { from: 'paste' }); }
     function addLabel() { const r = lookNow(); return r.as === 'none' && some(g.kit) && !g.flow ? tr('next') : r.as === 'mail' ? tr('addMailBtn') : tr('addBtn'); }
     function prevHTML() {
         const r = lookNow(); if (r.as === 'none' || r.as === 'bad' || r.as === 'full') return '';
+        if (chanNet()) { const kn = K.known(addRaw()); if (!kn || kn.i !== chanNet()) return ''; }   /* another network's link is refused here: no preview that says it will be added */
         /* 25 Dec 2026 ("the editor is the box"): an ordinary link says which box it will be (the page's own rule, asked once more) */
         let land = ''; if (r.as === 'link' && !r.ad) { try { const k = C.whereKey(slotsNow().edit.land); land = k ? tr(k) : ''; } catch (e) { land = ''; } }
         const line = whereLine(r) || land;
@@ -650,8 +663,9 @@
         const sk = g.ov.querySelector('.pk-gskip'); if (sk && !g.flow) sk.hidden = !!(some(g.kit) && r.as === 'none');
     }
     function addGo() {
-        const raw = String(g.val.add || '').trim(), r0 = lookNow();
+        const raw = addRaw(), r0 = lookNow(), net = chanNet();
         if (r0.as === 'none') { if (some(g.kit) && !g.flow) return advance('next'); return failAt('add', 'addNeed'); }
+        if (net) { const kn = K.known(raw); if (!kn || kn.i !== net) { g.errV = { s: K.socialName(net, lang()) }; return failAt('add', 'chanBad'); } }
         if (r0.as === 'bad') return failAt('add', 'addBad');
         if (r0.as === 'full') return failAt('add', 'addFull');
         if (r0.as === 'dup') { g.val = {}; g.err = {}; toast(tr('asDup')); paint(); return focusField('add'); }
@@ -882,7 +896,9 @@
         }
         if (got.failed || im.skipped) { try { console.info('[page] pictures brought over', { asked: got.asked, copied: got.copied, failed: got.failed, skipped: im.skipped || 0 }); } catch (e) { } }
         if (g.into) { g.kit = C.absorbIn(g.kit, g.sel, im.items, im.off, got.map); g.imp = null; intoDone(); if (g.unsaved) saveDraft(); else commit(); live(tr('added')); paint(); return; }
-        g.kit = C.absorb(g.kit, im.items, im.off, got.map); g.ans.imported = true; g.imp = null; advance('next');
+        const n0 = nLinks(g.kit); g.kit = C.absorb(g.kit, im.items, im.off, got.map); g.ans.imported = true; g.imp = null; advance('next');
+        /* back on the box (not in the first-time steps, whose next screen counts them): one line says how many came over */
+        const nNew = nLinks(g.kit) - n0; if (BOX[top()] && nNew > 0) { const m = tr(nNew === 1 ? 'brought1' : 'broughtN', { n: nNew }); toast(m); live(m); }
     }
 
     /* ---- saving ---- */
@@ -935,7 +951,7 @@
         let bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove();
         bar = D.createElement('div'); bar.className = 'pk-undo'; bar.setAttribute('role', 'status');
         bar.innerHTML = '<span>' + esc(msg || tr('removed')) + '</span><button type="button" data-g="undo">' + esc(tr('undo')) + '</button>';
-        g.ov.appendChild(bar); if (BOX[top()]) bar.style.bottom = (footH() + 10) + 'px'; clearTimeout(g.undoT); const me = g; g.undoT = setTimeout(() => { if (g === me) { g.undo = null; } bar.remove(); }, 7000);
+        g.ov.appendChild(bar); bars(); clearTimeout(g.undoT); const me = g; g.undoT = setTimeout(() => { if (g === me) { g.undo = null; } bar.remove(); if (g === me) bars(); }, 7000);
     }
     function live(m) { let n = D.getElementById('pkLive'); if (!n) { n = D.createElement('div'); n.id = 'pkLive'; n.className = 'pk-live'; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite'); D.body.appendChild(n); } n.textContent = ''; setTimeout(() => { n.textContent = m; }, 30); }
 
@@ -955,7 +971,7 @@
             '<div class="pk-gbody">' + note + '<h2 class="pk-q" id="pkQ" tabindex="-1">' + esc(d.q) + '</h2>' + (d.s ? '<p class="pk-qs">' + esc(d.s) + '</p>' : '') + d.body + '</div>' +
             '<div class="pk-gfoot' + (d.foot ? ' pe-foot' : '') + '">' + (d.foot || '') + (!d.foot && d.go ? '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pk-next" data-g="next"' + (d.go.busy ? ' disabled aria-busy="true"' : '') + '>' + esc(d.go.label) + '</button>' : '') +
             (!d.foot && (canBack || d.skip) ? '<div class="pk-grow">' + (canBack ? '<button type="button" class="pk-gback" data-g="back">' + IC.back + '<span>' + esc(tr('back')) + '</span></button>' : '<span></span>') + (d.skip ? '<button type="button" class="pk-gskip" data-g="skip"' + (d.skip.hidden ? ' hidden' : '') + '>' + esc(d.skip.label) + '</button>' : '') + '</div>' : '') + '</div></div>';
-        g.cur = d;
+        g.cur = d; bars();
         /* "Step 2 of 5" sits beside the round Back, outside the part that scrolls */
         let bar = g.ov.querySelector(':scope > .pk-gtop');
         if (step) { if (!bar) { bar = D.createElement('div'); bar.className = 'pk-gtop'; bar.setAttribute('data-noi18n', ''); bar.innerHTML = '<span class="pk-gstep"></span><i class="pk-gbar" aria-hidden="true"><b></b></i>'; g.ov.appendChild(bar); } const off = IMPORT_ON ? 0 : 1; bar.firstChild.textContent = tr('step', { n: step - off, m: C.STEPS - off }); bar.querySelector('b').style.width = Math.round((step - off) / (C.STEPS - off) * 100) + '%'; }
@@ -1045,7 +1061,7 @@
         else if (a === 'rmcode') removeWith(() => { g.kit.codes = (g.kit.codes || []).filter((_, k) => k !== i); });
         else if (a === 'imprm') { g.stack.pop(); removeWith(() => { g.kit.legal = Object.assign({}, g.kit.legal, { mode: 'none' }); }); }
         else if (a === 'impsee') { try { PK().legal(C.finish(g.kit), myName(), b); } catch (x) { } }
-        else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); if (g.unsaved) saveDraft(); else commit(); paint(BOX[top()]); if (BOX[top()]) { try { g.ov.querySelector('#pkQ').focus({ preventScroll: true }); } catch (x) { } } }
+        else if (a === 'undo') { if (!g.undo) return; g.kit = g.undo; g.undo = null; const bar = g.ov.querySelector('.pk-undo'); if (bar) bar.remove(); bars(); if (g.unsaved) saveDraft(); else commit(); paint(BOX[top()]); if (BOX[top()]) { try { g.ov.querySelector('#pkQ').focus({ preventScroll: true }); } catch (x) { } } }
         else if (a === 'pic') { if (!K.MEAL_RE.test(arg || '')) return; g.val.m = arg; g.val.p = ''; dropUp(); paintPic('.pk-pic[aria-checked="true"]'); }
         else if (a === 'picfile') pickPhoto();
         else if (a === 'picrec') { g.picOpen = !g.picOpen; if (g.up && g.up.state === 'err') dropUp(); paintPic('[data-g="picrec"]'); }

@@ -56,6 +56,8 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-note { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.4; color: #ffe2a8; background: rgba(255,196,84,.10); border: 1px solid rgba(255,196,84,.35); }
 .pk-loaderr { color: #ffb4b4; }
 .pk-gfoot { position: sticky; bottom: 0; z-index: 3; margin: 18px -16px 0; padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 14px); background: linear-gradient(to bottom, rgba(4,10,24,0), #040a18 18px); }
+/* 25 Dec 2026: a message and the Undo bar sit ON the foot, which grows by their height (page-guide.js bars()); they cover no row */
+.pk-ed-ov .pk-gfoot { padding-top: calc(16px + var(--pk-bars, 0px)); }
 .pk-gfoot .ld-btn--primary { min-height: 54px; font-size: 17px; }
 .pk-gfoot .ld-btn[disabled] { opacity: .7; }
 .pk-grow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin-top: 4px; }
@@ -185,7 +187,7 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-ed-ov.pk-typing .pk-edit .pk-q { font-size: 20px; }
 .pk-ed-ov.pk-typing .pk-gfoot { padding-bottom: 10px; }
 .pk-ed-ov.pk-typing .pk-f { margin-top: 10px; }
-.pk-ed-ov.pk-typing .pk-gfoot { margin-top: 10px; padding-top: 8px; }
+.pk-ed-ov.pk-typing .pk-gfoot { margin-top: 10px; padding-top: calc(8px + var(--pk-bars, 0px)); }
 .pk-ed-ov.pk-typing .pk-gfoot .ld-btn--primary { min-height: 48px; }
 .pk-ed-ov.pk-typing .pk-area { min-height: 72px; }
 

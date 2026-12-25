@@ -915,6 +915,17 @@
         if (raw === 'v') return visitorSt;
         return id ? pages.find(x => x.id === id) || (feedSt && feedSt.id === id ? feedSt : null) : null;
     };
+    /* 25 Dec 2026, every tile can have a picture (page-kit-core.js picHTML, class pb-lp): a link's picture that does not load
+       is taken out and the tile is the symbol tile again (the symbol is in the markup beside it, hidden by .has-pic), so nobody
+       sees a broken-image mark or an empty square. One listener for the app, the visitor page and the guide's preview; `error`
+       and `load` do not bubble, so both are caught on the way down. Nothing is asked again and nothing is fetched here. */
+    function picFail(im) {
+        const th = im.closest('.pb-th'), tile = im.closest('.pb-t');
+        im.remove(); if (th) th.classList.remove('has-pic'); if (tile) tile.classList.remove('has-pic');
+    }
+    const linkPic = e => { const im = e.target; return im && im.tagName === 'IMG' && im.classList && im.classList.contains('pb-lp') ? im : null; };
+    D.addEventListener('error', e => { const im = linkPic(e); if (im) picFail(im); }, true);
+    D.addEventListener('load', e => { const im = linkPic(e); if (im) im.classList.add('is-in'); }, true);
     D.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-pp]'); if (!b) return;
         const st = stOf(b); if (!st) return;

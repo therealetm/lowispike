@@ -9,7 +9,7 @@
      goes through "Edit profile" (the list). The long form that lived here and the "My page" rows are gone, on purpose.
    While the server part is not there yet (page_kit_me unknown) the ways in stay hidden and nothing else changes.
    No XP is paid here. No health data is read or shown here.
-   API: LowiPageKit.edit() · rowHTML() · legal(kit, name, from) · status() · io (what page-guide.js shares: rpc, meId, toast, lang, missingFn). */
+   API: LowiPageKit.edit() · rowHTML() · legal(kit, name, from) · status() · io (what page-guide.js shares: rpc, meId, toast, lang, missingFn, upload). */
 (function (root) {
     'use strict';
     if (typeof module === 'object' && module.exports) { module.exports = {}; return; }
@@ -30,6 +30,23 @@
     const meId = () => { try { const x = X(); return String((x && x.state && x.state().uid) || ''); } catch (e) { return ''; } };
     const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     async function rpc(name, args) { const x = X(); if (!x || !x.client || !meId()) throw new Error('auth'); const sb = await within(x.client(), 8000); const r = await within(sb.rpc(name, args || {}), 12000); if (r.error) throw r.error; return r.data; }
+    /* 25 Dec 2026 ("every tile can have a picture"): a link's own picture goes into the bucket `media`, into MY folder, as
+       link-<20 random hex>.jpg, with my own session (the same storage call the chat uses for a photo). It is the small JPEG
+       page-guide.js wrote new on this phone; nothing else is ever sent from here. Answers { ok, url } or { ok: false, why }
+       ('auth' | 'path' | 'store' | 'net'); the address is our storage's own for exactly that path. Never throws. */
+    const UP_RE = /^([A-Za-z0-9_-]{6,64})\/link-[a-f0-9]{20}\.jpg$/;
+    async function upload(path, blob) {
+        const x = X(), me = meId(), m = UP_RE.exec(String(path || ''));
+        if (!x || !x.client || !me) return { ok: false, why: 'auth' };
+        if (!m || m[1] !== me || !blob || blob.type !== 'image/jpeg') return { ok: false, why: 'path' };
+        try {
+            const sb = await within(x.client(), 8000);
+            const r = await sb.storage.from('media').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
+            if (!r || r.error) return { ok: false, why: 'store' };
+            const u = sb.storage.from('media').getPublicUrl(path), url = (u && u.data && u.data.publicUrl) || '';
+            return url ? { ok: true, url } : { ok: false, why: 'store' };
+        } catch (e) { return { ok: false, why: 'net' }; }
+    }
     const missingFn = e => !!e && (/PGRST202|42883/.test(String(e.code || '')) || /could not find the function|does not exist/i.test(String(e.message || '')));
     let server = 'unknown';   /* 'yes' | 'no' (the server part is not there yet) | 'unknown' */
     function status(s) { if (s) server = s; return server; }
@@ -94,5 +111,5 @@
        links; none = the Edit profile list. The visitor page does not load it, and nobody can edit there. */
     function edit(view) { const G = W.LowiPageGuide; return G && G.open ? G.open({ view: view || 'page' }) : null; }
 
-    W.LowiPageKit = { edit, rowHTML, legal, status, io: { rpc, meId, toast, lang, missingFn } };
+    W.LowiPageKit = { edit, rowHTML, legal, status, io: { rpc, meId, toast, lang, missingFn, upload } };
 })(typeof window !== 'undefined' ? window : globalThis);

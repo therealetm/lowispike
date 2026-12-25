@@ -4638,7 +4638,7 @@ What was wrong: the page is a bento box (one big box, a row of medium ones, the 
 
 ## 25 Dec 2026: fix what you would warn about
 
-Emmanuel, after the editor went live with three caveats in the report: "Always fix the things you might trip over. Always." The rule is in `AGENTS.md`. First round, the same evening: a message and the Undo bar sit ON the editor's foot, which grows by their height (`page-guide.js` `bars()`, `--pk-bars`), so no row is covered; the visitor's "Get started" pill is hidden in the editor; under "New Instagram channel" a name is that network's name and another network's link is refused in words; links brought over from the box are counted in one line. `tests/page-edit-fixes-20261225.test.cjs`.
+Emmanuel, after the editor went live with three caveats in the report: "Always fix the things you might trip over. Always." The rule is in `AGENTS.md`. First round, the same evening: a message and the Undo bar sit ON the editor's foot, which grows by their height (`page-guide.js` `bars()`, `--pk-bars`), so no row is covered; the visitor's "Get started" pill is hidden in the editor; under "New Instagram channel" a name is that network's name and another network's link is refused in words; links brought over from the box are counted in one line. `tests/page-edit-fixes-20261225.test.cjs`. Also: an account whose link carries no name (a `youtube.com/channel/...` address) says "Channel" / "Kanal" / "Canal" (YouTube, Twitch) or "Profile" / "Profil" / "Perfil" under the network's name, where it used to repeat the host ("YouTube, youtube.com").
 
 ## 25 Dec 2026: channels change places
 

@@ -301,6 +301,8 @@ const module = { exports: {} };
         recErr: ['Couldn’t load the recipes.', 'Rezepte konnten nicht laden.', 'No se pudieron cargar las recetas.'],
         retry: ['Try again', 'Nochmal', 'Reintentar'],
         channels: ['{n} channels', '{n} Kanäle', '{n} canales'],
+        /* 25 Dec 2026: an account whose link carries no name (youtube.com/channel/UC...) said "youtube.com" under "YouTube" */
+        chan1: ['Channel', 'Kanal', 'Canal'], prof1: ['Profile', 'Profil', 'Perfil'],
         netOpenA: ['{s}: opens {n} channels', '{s}: öffnet {n} Kanäle', '{s}: abre {n} canales'],
         /* 25 Dec 2026, "a link can open like a box": a link with things inside says what a tap does; N = the link itself + its things */
         inOpenA: ['{s}: opens {n} links', '{s}: öffnet {n} Links', '{s}: abre {n} enlaces'],
@@ -515,7 +517,7 @@ const module = { exports: {} };
            order; the others follow as they always did. `nets` (all of them, in page order) is for the editor's Move. */
         if (k.no && k.no.length) { const at = n => { const i = k.no.indexOf(n); return i < 0 ? k.no.length + order.indexOf(n) : i; }; order.sort((a, b) => at(a) - at(b)); }
         const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
-        for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || noName(net, l), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
         if (k.contact && k.contact.email) plain.push(mark({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false }, 'x:mail', true));
         const codes = k.codes || [], special = codes.length ? [mark({ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }, 'x:codes', true)] : [];
         let tiles, more = [];
@@ -768,10 +770,12 @@ const module = { exports: {} };
        network's symbol on a lit badge in the network's colours (profile-page.css .pb-soc .pb-big), its name, and the handle or
        "2 channels". A picture the person gave a network link stays in the kit and is drawn where it tells something apart:
        on that channel's tile inside the network's opened box (boxHTML). */
+    /* the second line of a network's account that has neither a name in its link nor words of its own */
+    function noName(net, l) { return t(net === 'youtube' || net === 'twitch' ? 'chan1' : 'prof1', l); }
     function socHTML(g, l, name, extra) {
         const one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (one ? '' : ' pb-stack') + (extra || '');
         const inner = '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>' +
-            '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
+            '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || noName(g.net, l) : t('channels', l, { n: g.n })) + '</span></small></span>';
         return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
             '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-expanded="false" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
     }

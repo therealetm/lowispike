@@ -1,0 +1,33 @@
+/* claim/claim.css: the hand-over page (25 Dec 2026, claim/index.html). One calm card on the app's dark sky; big type, big buttons. */
+:root { --ink: #f3f8ff; --mut: #a9bdd6; --acc: #5eead4; --line: rgba(255, 255, 255, .18); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink);
+  background: radial-gradient(120% 50% at 50% -10%, rgba(58, 159, 224, .24), transparent 62%), #040a18; background-attachment: fixed; overflow-x: hidden; }
+main { width: min(420px, 100%); }
+.cl-wait { text-align: center; color: var(--mut); }
+.cl-wait a, .cl-brand a { color: var(--acc); }
+.cl-card { padding: 22px 18px 18px; border-radius: 26px; background: rgba(255, 255, 255, .06); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.cl-card h1 { margin: 0 0 8px; font-size: clamp(24px, 7vw, 30px); line-height: 1.2; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.cl-card p { margin: 0 0 12px; color: var(--mut); }
+.cl-peek { position: relative; margin: 14px auto 6px; width: 100%; max-width: 210px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: #040a18; aspect-ratio: 390 / 620; }
+.cl-peek iframe { position: absolute; top: 0; left: 0; width: 390px; height: 620px; border: 0; transform-origin: 0 0; pointer-events: none; }
+.cl-look { display: block; text-align: center; margin: 0 0 14px; color: var(--acc); font-weight: 600; min-height: 44px; line-height: 44px; }
+.cl-fl { display: block; margin-top: 12px; position: relative; }
+.cl-fl span { display: block; font-size: 13px; font-weight: 650; color: var(--mut); padding: 0 4px 5px; }
+.cl-fl input { width: 100%; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: rgba(0, 0, 0, .28); color: var(--ink); font: inherit; font-size: 17px; padding: 0 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.cl-fl.pw input { padding-right: 86px; }
+.cl-fl input:focus { border-color: var(--acc); box-shadow: 0 0 0 4px rgba(94, 234, 212, .18); }
+.cl-eye { position: absolute; right: 6px; bottom: 5px; height: 44px; min-width: 70px; padding: 0 10px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .1); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.cl-rule { margin: 6px 4px 0 !important; font-size: 13px; }
+.cl-card .cl-err { min-height: 0; margin: 12px 2px 0; color: #ffb4b4; font-weight: 600; }
+.cl-err:empty { display: none; }
+.cl-btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin-top: 14px; padding: 0 18px; border-radius: 18px; border: 0; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+  background: linear-gradient(180deg, #5eead4, #2dd4bf); color: #04222a; }
+.cl-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.cl-btn[disabled] { opacity: .55; }
+.cl-btn:focus-visible, .cl-eye:focus-visible, .cl-look:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.cl-fine { margin: 12px 4px 0 !important; font-size: 13px; text-align: center; }
+.cl-brand { margin-top: 18px; text-align: center; font-size: 12px; letter-spacing: .18em; font-weight: 700; color: rgba(234, 246, 255, .5); }
+[hidden] { display: none !important; }

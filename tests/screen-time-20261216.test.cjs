@@ -155,7 +155,9 @@ test('storage: one key, on this phone only (never in the account backup), wiped 
     assert.strictEqual(SYNC.synced(C.KEY), false, 'the backup never carries it');
     const js = read('screen-time.js');
     assert.deepStrictEqual(Array.from(new Set(js.match(/setItem\([^,]+/g))), ['setItem(C.KEY'], 'nothing else is written');
-    assert.match(read('index.html'), /k\.indexOf\("lowi\."\) === 0\) && !KEEP\(k\)\) localStorage\.removeItem\(k\)/, 'sign-out and start fresh wipe lowi.* keys');
+    /* 25 Dec 2026 (Creator pages, the data wall): the same wipe now also takes the account's keys outside the two prefixes
+       (lowi_fast_v1, lowi_r3w_v1), so the line reads "... === 0 || acctKey(k)) && !KEEP(k)". lowi.* keys still go. */
+    assert.match(read('index.html'), /k\.indexOf\("lowi\."\) === 0 \|\| acctKey\(k\)\) && !KEEP\(k\)\) localStorage\.removeItem\(k\)/, 'sign-out and start fresh wipe lowi.* keys');
     assert.match(read('DATA_CONTRACTS.md'), /lowi\.screentime\.v1/);
 });
 test('the room: one more room of the widget room, never on Home; no XP; no server call; the reader is a marked plug', () => {

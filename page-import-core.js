@@ -200,6 +200,16 @@
         [/(^|\.)x\.com$|(^|\.)twitter\.com$/, 'x'], [/(^|\.)threads\.(net|com)$/, 'threads'], [/(^|\.)twitch\.tv$/, 'twitch'], [/(^|\.)spotify\.com$/, 'spotify']];
     function netOf(u) { const h = hostOf(u); for (const r of NETS) if (r[0].test(h)) return r[1]; return ''; }
 
+    /* 25 Dec 2026, two things the other service writes itself and that are never the person's own words:
+       - its slogan, which a page without a sentence of its own carries as its description ("Linktree. Make your link do more."):
+         never offered as "Your sentence";
+       - the button title "Open original link" of an embedded player (see addLink). */
+    const SLOGAN = /^\s*linktree\.?\s*make your link do more/i;
+    const ownWords = bio => (SLOGAN.test(String(bio || '')) ? '' : bio);
+    const NO_TITLE = /^open original link$/i;
+    const POD_HOST = /^(podcasts\.apple\.com|podcasts\.google\.com|podcasters\.spotify\.com|creators\.spotify\.com|anchor\.fm|pod\.link|pca\.st|overcast\.fm|castbox\.fm|(www\.)?podcast\.de|([a-z0-9-]+\.)?(podigee\.io|podbean\.com|buzzsprout\.com|letscast\.fm|captivate\.fm|transistor\.fm|simplecast\.com|libsyn\.com|acast\.com|spreaker\.com|podcaster\.de))$/;
+    const POD_PATH = /^https:\/\/(open\.spotify\.com\/(intl-[a-z-]+\/)?(show|episode)\/|music\.amazon\.[a-z.]+\/podcasts\/|(www\.)?deezer\.com\/([a-z]{2}\/)?show\/|(www\.)?audible\.[a-z.]+\/podcast\/)/i;
+    const podcastAt = u => POD_HOST.test(hostOf(u)) || POD_PATH.test(String(u || ''));
     function bag(src) { return { bio: '', email: '', avatar: '', links: [], social: [], seen: {}, src: src === 'beacons' ? 'beacons' : 'linktree', skipped: 0 }; }
     /* the first of the given values that is a picture on the service's own picture host, or ''. A page that offered a picture we
        do not take (another host, http, a name and password, a port, an IP address, data:) adds one to the count, nothing else. */
@@ -218,6 +228,8 @@
         if (ownHost(hostOf(u)) || ASSET.test(p)) return null;
         out.seen[u] = 1;
         const l = { t: clip(title, LIM.title), u }, s = clip(sub, LIM.sub);
+        /* 25 Dec 2026: an embedded player's button is called "Open original link" on the other page. On a podcast host that says nothing; it is the podcast. */
+        if (NO_TITLE.test(l.t) && podcastAt(u)) l.t = 'Podcast';
         if (s && s !== l.t) l.sub = s;
         out.links.push(l);
         return l;
@@ -308,7 +320,8 @@
         try { if (src !== 'beacons') for (const b of blocks) if (b.next) fromLinktree(b.j, out); } catch (e) { }
         if (!out.links.length) { try { const st = { n: 0 }; for (const b of blocks) walk(b.j, out, st, 0); } catch (e) { } }
         if (!out.links.length) { try { fromAnchors(html, out); } catch (e) { } }
-        if (!out.bio && (out.links.length || out.social.length)) out.bio = metaBio(html);
+        out.bio = ownWords(out.bio);
+        if (!out.bio && (out.links.length || out.social.length)) out.bio = ownWords(metaBio(html));
         if (!out.email) { const f = MAIL_IN.exec(out.bio); if (f && MAIL_RE.test(f[0])) out.email = f[0]; }
         const res = { bio: out.bio, links: out.links, social: out.social, picsSkipped: out.skipped };
         if (out.email) res.email = out.email;

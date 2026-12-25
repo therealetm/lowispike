@@ -51,7 +51,8 @@
         subStudio: ['Free. You go straight back to the Studio.', 'Kostenlos. Danach geht es direkt zurück ins Studio.', 'Gratis. Después vuelves directo al Studio.'],
         subKeep: ['Free. Everything you did so far moves into your account.', 'Kostenlos. Alles, was du bisher gemacht hast, kommt in dein Konto.', 'Gratis. Todo lo que has hecho pasa a tu cuenta.'],
         subBack: ['Your account brings everything back.', 'Dein Konto bringt alles zurück.', 'Tu cuenta lo trae todo de vuelta.'],
-        email: ['Email address', 'E-Mail-Adresse', 'Correo electrónico'],
+        /* 25 Dec 2026 (Creator pages): a prepared account signs in with a username, so the one field takes either */
+        email: ['Email or username', 'E-Mail oder Benutzername', 'Correo o usuario'],
         go: ['Continue', 'Weiter', 'Continuar'],
         or: ['or', 'oder', 'o'],
         apple: ['Continue with Apple', 'Mit Apple fortfahren', 'Continuar con Apple'],
@@ -70,6 +71,7 @@
         have: ['I have an account: try the password again', 'Ich habe ein Konto: Passwort nochmal versuchen', 'Ya tengo cuenta: probar la contraseña otra vez'],
         badMail: ['That email doesn’t look right.', 'Diese E-Mail sieht nicht richtig aus.', 'Ese correo no parece correcto.'],
         short: ['No account matches yet. A new password needs 8 or more characters.', 'Noch kein passendes Konto. Ein neues Passwort braucht mindestens 8 Zeichen.', 'Aún no coincide ninguna cuenta. Una contraseña nueva necesita 8 caracteres o más.'],
+        userWrong: ['That username and password don’t match.', 'Benutzername und Passwort passen nicht zusammen.', 'Ese usuario y esa contraseña no coinciden.'],
         wrong: ['This email has an account, and that password didn’t match.', 'Zu dieser E-Mail gibt es ein Konto, aber das Passwort passt nicht.', 'Este correo ya tiene cuenta y esa contraseña no coincide.'],
         offline: ['No connection. Check your internet and try again.', 'Keine Verbindung. Prüf dein Internet und versuch es nochmal.', 'Sin conexión. Revisa tu internet e inténtalo de nuevo.'],
         close: ['Close', 'Schließen', 'Cerrar'],
@@ -99,6 +101,11 @@
         return fill(r[li(l)], { n: name });
     }
     const mailOk = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
+    /* 25 Dec 2026 (Creator pages): a username (creator-prep-core.js holds the same rule; a test compares them). Text without @:
+       small letters and numbers with single . _ - in between, 3 to 30. A username can sign in; it can never create an account. */
+    const USER_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
+    const userOk = s => { s = String(s || '').trim().toLowerCase(); return s.indexOf('@') < 0 && s.length >= 3 && s.length <= 30 && USER_RE.test(s); };
+    const idOk = s => mailOk(s) || userOk(s);
     /* which sign-in buttons may show: only providers the server's public settings say are on, and only ones this sheet can draw */
     function providers(settings) {
         const x = settings && settings.external; if (!x || typeof x !== 'object') return [];
@@ -118,7 +125,7 @@
         for (const key of Object.keys(th)) { if (key === 'k' || !/^[a-z][a-zA-Z0-9]{0,11}$/.test(key)) continue; const v = th[key]; if (typeof v === 'string' ? v.length <= 200 : typeof v === 'number' && isFinite(v) || typeof v === 'boolean') o[key] = v; }
         return o;
     }
-    const core = { WHY, TX, whyText, mailOk, providers, kind, cleanThen, t, li };
+    const core = { WHY, TX, whyText, mailOk, userOk, idOk, USER_RE, providers, kind, cleanThen, t, li };
     if (typeof module !== 'undefined' && module.exports) { module.exports = core; }
     if (!D.createElement) return;
 
@@ -141,7 +148,7 @@
 
     function keep(th, why, n, email) {
         const c = cleanThen(th);
-        try { W.localStorage.setItem(GO, JSON.stringify({ at: Date.now(), then: c, why: typeof why === 'string' ? why : '', n: String(n || '').slice(0, 40), email: mailOk(email) ? String(email).trim().toLowerCase().slice(0, 120) : '' })); } catch (e) { }
+        try { W.localStorage.setItem(GO, JSON.stringify({ at: Date.now(), then: c, why: typeof why === 'string' ? why : '', n: String(n || '').slice(0, 40), email: idOk(email) ? String(email).trim().toLowerCase().slice(0, 120) : '' })); } catch (e) { }
     }
     function kept() {
         try { const j = JSON.parse(W.localStorage.getItem(GO) || 'null'); if (j && Date.now() - (+j.at || 0) < GO_MS) return j; if (j) W.localStorage.removeItem(GO); } catch (e) { }
@@ -214,7 +221,7 @@
     async function submit(s) {
         const h = host(), f = s.el.querySelector('form'), l = s.l; if (!h || !f || s.busy) return;
         const em = f.email.value.trim().toLowerCase(); f.email.value = em;
-        if (s.step === 'email') { if (!mailOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; } setStep(s, 'pw'); return; }
+        if (s.step === 'email') { if (!idOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; } setStep(s, 'pw'); return; }
         if (h.online && !h.online()) { say(s, t('offline', null, l)); return; }
         s.busy = true; f.__r2err = null; f.__r2ok = false;
         try {
@@ -223,6 +230,8 @@
                 await h.signin(f);                       /* a match reloads the app signed in (index.html doSignin) */
                 const k = f.__r2err ? kind(f.__r2err) : '';
                 if (k === 'nomatch') {
+                    /* a username belongs to a prepared account: a wrong one never leads to "create an account" */
+                    if (userOk(em)) { say(s, t('userWrong', null, l)); return; }
                     if (f.password.value.length < 8) { say(s, t('short', null, l)); return; }
                     let nm = ''; try { nm = String((h.name && h.name()) || '').trim(); } catch (e) { nm = ''; }
                     f.name.value = f.name.value || nm;
@@ -264,7 +273,7 @@
             f.addEventListener('submit', e => {
                 e.preventDefault(); e.stopPropagation();
                 const em = f.email.value.trim().toLowerCase();
-                if (!mailOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; }
+                if (!idOk(em)) { say(s, t('badMail', null, l)); f.email.focus(); return; }
                 keep(o.then, o.why, o.n, em); s.going = true;
                 W.location.href = o.app || appHref('./');
             });
@@ -273,7 +282,7 @@
         if (f && h) {
             f.__door = true;
             f.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); submit(s); });
-            if (o.email && mailOk(o.email)) f.email.value = String(o.email).trim().toLowerCase();
+            if (o.email && idOk(o.email)) f.email.value = String(o.email).trim().toLowerCase();
             setStep(s, f.email.value && o.step === 'pw' ? 'pw' : 'email');
             loadProviders().then(list => { if (cur !== s || !list.length) return; const p = el.querySelector('#odProv'), or = el.querySelector('#odOr'); if (p) p.innerHTML = provHTML(list, l); if (or) or.hidden = false; });
         }

@@ -2,8 +2,8 @@
    Impressum"; rules and drawing: page-kit-core.js; server: supabase/tx/page_kit_20261224.sql; the page itself: profile-page.js).
    Emmanuel, 24 Dec 2026: "I want it to be a link tree alternative for food creators ... there was no place to be able to add our own
    Impressum." And: "Please don't just add features. Always have a design process behind." / "I dislike manual work."
-   - on every person page (app and visitor page u/): the Meals | Links tabs (only when there is a link button, a code or Contact); a tap on a code copies it and the chip says "Copied";
-     "Show all N links" opens the list in place; "Impressum" in the footer opens the Impressum page (one Back);
+   - on every person page (app and visitor page u/; since 24 Dec 2026 night the page is one bento box, profile-page.js): a tap on a
+     code in the Codes box copies it and the chip says "Copied"; "Impressum" in the footer opens the Impressum page (one Back);
    - for me: LowiPageKit.edit() opens the ONE editor (page-guide.js; DECISIONS.md "one profile editor, a link is never shown twice"):
      the prompt on my own empty page starts the guide, "Edit my links" on my Feed's Links tab opens Your links. Everything else
      goes through "Edit profile" (the list). The long form that lived here and the "My page" rows are gone, on purpose.
@@ -34,7 +34,7 @@
     let server = 'unknown';   /* 'yes' | 'no' (the server part is not there yet) | 'unknown' */
     function status(s) { if (s) server = s; return server; }
 
-    /* ---------------- on the page: copy a code, show all links, the Impressum ---------------- */
+    /* ---------------- on the page: copy a code (in the Codes box), the Impressum ---------------- */
     function copyText(s, done) {
         try { if (W.navigator.clipboard && W.navigator.clipboard.writeText) { W.navigator.clipboard.writeText(s).then(done, () => old(s, done)); return; } } catch (e) { }
         old(s, done);
@@ -81,8 +81,6 @@
         if (a === 'code') { e.preventDefault(); const c = b.getAttribute('data-code') || ''; if (c) copyText(c, () => copied(b)); return; }
         if (a === 'edit' || a === 'edit-links') { e.preventDefault(); e.stopPropagation(); edit(a === 'edit-links' ? 'links' : 'page'); return; }
         const PP = W.LowiProfilePage, ctx = PP && PP.kitFor ? PP.kitFor(b) : null;
-        if (a === 'all') { e.preventDefault(); if (ctx && ctx.toggle) ctx.toggle(); return; }
-        if (a === 'tab') { e.preventDefault(); if (ctx && ctx.tab) ctx.tab(b.getAttribute('data-k')); return; }
         if (a === 'legal') { e.preventDefault(); if (ctx) legal(ctx.kit, ctx.name, b); return; }
     });
 

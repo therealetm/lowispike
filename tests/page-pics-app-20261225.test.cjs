@@ -365,15 +365,18 @@ test('the link sheet: nothing reaches the link before our storage answered, and 
     /* the sheet: ONE Picture control with three choices; the old strip under "More" is gone; Save rests while a photo uploads */
     /* changed 25 Dec 2026 ("a link can open like a box"): the link's view ends where "What is inside?" (inside) begins, and picBlock takes only
        the thing it draws for (x): which sheet is open is picKey()'s business. Still ONE Picture control in the file, used once per sheet. */
-    const view = between(guide, '        link: () => {', '        inside: () => {'), block = between(guide, '    function picBlock(x) {', '    /* only the Picture block and the Save button');
+    /* 25 Dec 2026, rewritten ("the editor is the box"; Emmanuel: "It's confusing to set up what will be in what box."): "What is inside?"
+       as its own screen is gone, the link's view ends where a channel's sheet (chan) begins; and the sheet's checks moved from linkGo into
+       linkApply, which Save and the sheet's rows ("Move it", "Put it inside another link", "Add something inside") all go through */
+    const view = between(guide, '        link: () => {', '        chan: () => {'), block = between(guide, '    function picBlock(x) {', '    /* only the Picture block and the Save button');
     assert.equal(count(code(guide), /tr\('lPic'\)/g), 1); assert.equal(count(view, /picBlock\(x\)/g), 1); assert.equal(count(code(guide), /function picBlock\(/g), 1); assert.ok(!/data-at="m"|pk-picauto|picAuto/.test(code(guide)));
-    assert.ok(!/picBlock|pk-pics|tr\('lPic'\)/.test(between(view, 'const moreBody = ', 'return { q:')), 'not behind "More"');
+    assert.ok(!/picBlock|pk-pics|tr\('lPic'\)/.test(between(view, 'const moreBody = ', 'const plain = ')), 'not behind "More"');
     assert.match(block, /btn\('picfile', mode === 'own', ICX\.camera, tr\('picFile'\)\) \+ btn\('picrec', mode === 'rec', ICX\.plate, tr\('picRecipe'\), [\s\S]*?\) \+ btn\('picnone', mode === 'none', ICX\.nopic, tr\('picNone'\)\)/);
     assert.match(block, /role="alert"/); assert.match(block, /data-g="picretry"/); assert.match(block, /tr\('picNoRecipes'\)/); assert.match(block, /K\.ownPic\(v\.p\) \? v\.p : K\.ownPic\(v\.m\) \? v\.m : ''/);
     assert.match(view, /go: \{ label: busy \? tr\('picUp'\) : tr\('save'\), fn: linkGo, busy \}/);
-    const go = between(guide, '    function linkGo() {', '    function impGo() {');
+    const go = between(guide, '    function linkApply() {', '    function linkGo() {');
     /* changed 25 Dec 2026 ("a link can open like a box"): the upload is the open sheet's (picKey()) */
-    assert.match(go, /if \(g\.up && g\.up\.sel === picKey\(\) && g\.up\.state === 'up'\) return;/); assert.match(go, /delete x\.p; delete x\.m; if \(v\.p\) x\.p = v\.p; else if \(v\.m\) x\.m = v\.m;/);
+    assert.match(go, /if \(g\.up && g\.up\.sel === picKey\(\) && g\.up\.state === 'up'\) return false;/); assert.match(guide, /function linkGo\(\) \{ const n = \(g\.kit\.links \|\| \[\]\)\.length; if \(!linkApply\(\)\) return;/); assert.match(guide, /function linkAct\(a\) \{\n[^\n]*if \(!linkApply\(\)\) return;/); assert.match(go, /delete x\.p; delete x\.m; if \(v\.p\) x\.p = v\.p; else if \(v\.m\) x\.m = v\.m;/);
     assert.match(go, /const tag = C\.cut\(v\.g, K\.LIM\.tag\); if \(tag\) x\.g = tag; else delete x\.g;/);
     /* the small label: only for the link that is the page's big tile, 16 characters with a counter, its placeholder and help */
     assert.match(view, /\(big \? field\(\{ v: 'g', label: tr\('lTag'\), val: v\.g, ph: tr\('lTagP'\), max: K\.LIM\.tag, [^}]*count: true, hint: tr\('lTagS'\)/);

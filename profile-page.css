@@ -709,3 +709,73 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
 .pp-sharesheet .pp-shlist { margin-bottom: 16px; }
 .pp-sharesheet .pp-shbtns { margin-top: 10px; }
 .pp-sharesheet .pp-hstate { min-height: 18px; }
+/* ---- 25 Dec 2026: the box in its edit state (page-guide.js boxView; DECISIONS.md "the editor is the box").
+   Emmanuel: "It's confusing to set up what will be in what box." "Your page" in the editor IS this box, drawn by the same code at the
+   same sizes; pe-* is only what the edit state adds: every box is a button with a small pencil, the free places are dashed and say what
+   belongs there, and while moving the boxes that can swap are lit. The screen around the box is page-kit.css. ---- */
+.pe-box { margin-top: 14px; }
+/* the page centres its box on the screen; here it starts under the title */
+.pe-box > .pb { padding-top: 0 !important; padding-bottom: 0; }
+.pk-ed-ov.pe-lg .pe-box > .pb, .pk-ed-ov.pe-two .pe-box > .pb { padding-bottom: 4px; }
+.pe-box .pb-two .pb-pl { top: 4px; }
+.pe-box button.pb-t, .pe-box .pe-hb, .pe-box .pe-bio { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.pe-box button.pb-t { text-align: left; }
+/* the header: the photo and the name are one button, the sentence another */
+.pe-hb { display: flex; flex-direction: column; align-items: center; gap: 1px; max-width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; }
+.pe-box .pe-pen { flex: none; display: inline-grid; place-items: center; width: 13px; height: 13px; margin-left: 5px; vertical-align: -1px; color: #8ee9da; text-decoration: none; pointer-events: none; }
+.pe-box .pe-pen > svg { display: block; width: 100% !important; height: 100% !important; stroke-width: 2.4; }
+.pe-bio { position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; min-width: 0; margin: 0; padding: 0 4px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; line-height: 1.3; color: #dfe5ea; }
+.pe-bio > .pb-bio { min-width: 0; }
+/* the sentence is one line of small type: what takes the tap reaches over the address above it and down to the header's edge */
+.pe-bio::before { content: ""; position: absolute; left: -10px; right: -10px; top: -17px; bottom: -11px; }
+.pb-lg .pe-bio { font-size: 15px; }
+.pe-bioadd { display: inline-flex; gap: 4px; height: 20px; margin-top: 1px; padding: 0 8px; border: 1px dashed rgba(94,234,212,.6); border-radius: 7px; background: rgba(94,234,212,.06); color: #5eead4; font-size: 12.5px; font-weight: 650; }
+.pb-lg .pe-bioadd { height: 24px; font-size: 14px; }
+.pe-bioadd svg { width: 12px; height: 12px; flex: none; }
+.pe-box .pe-bht { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pe-box .pe-bht > b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pe-box .pe-bht > .pe-pen { width: 14px; height: 14px; margin-left: 7px; }
+.pe-hb:focus-visible, .pe-bio:focus-visible, .pe-box .pe-bht:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+/* a box that a tap changes carries a small pencil in its corner; one that opens keeps the page's own arrow */
+.pe-box .pe-t { position: relative; }
+.pe-box .pe-t > .pe-pen { position: absolute; z-index: 3; top: 6px; right: 6px; width: 20px; height: 20px; margin: 0; padding: 4px; box-sizing: border-box; border-radius: 7px; background: rgba(6,14,16,.72); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16); }
+.pe-box .pb-small.pe-t > .pe-pen { top: 3px; right: 3px; width: 16px; height: 16px; padding: 3px; border-radius: 6px; }
+/* the free places: dashed, in the place the next thing lands, saying what belongs there */
+.pe-box .pe-add, .pe-box .pe-free { display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 14px; border: 1.5px dashed rgba(94,234,212,.55); background: rgba(94,234,212,.06); color: #5eead4; font-size: 14px; font-weight: 700; }
+.pe-box .pe-add svg, .pe-box .pe-free svg { flex: none; width: 20px; height: 20px; }
+.pe-box .pe-add > span, .pe-box .pe-free > span { display: flex; flex-direction: column; min-width: 0; }
+.pe-box .pe-add b, .pe-box .pe-free b { font-size: 14.5px; font-weight: 720; line-height: 1.2; }
+.pe-box .pe-add small, .pe-box .pe-free small { font-size: 12.5px; font-weight: 500; line-height: 1.3; color: #c3cbd3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pe-box .pe-free { gap: 14px; padding: 12px 18px; }
+.pe-box .pe-free svg { width: 26px; height: 26px; }
+.pe-box .pe-free b { font-size: 18px; } .pe-box .pe-free small { font-size: 13.5px; }
+.pe-box .pb-lg .pe-add b { font-size: 16px; } .pe-box .pb-lg .pe-add small { font-size: 13.5px; }
+.pe-box .pb-lg .pe-free b { font-size: 22px; } .pe-box .pb-lg .pe-free small { font-size: 15px; }
+.pe-box .pe-rest { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.04); color: #c3cbd3; cursor: default; }
+.pe-box .pe-rest svg { display: none; }
+.pe-box .pe-addt { flex-direction: column; justify-content: center; gap: 6px; padding: 8px 6px; text-align: center; }
+.pe-box .pe-addt b { font-size: 13px; }
+.pe-box .pe-add:active, .pe-box .pe-free:active { background: rgba(94,234,212,.16); }
+.pe-note { margin: 8px 4px 2px; font-size: 13.5px; line-height: 1.35; color: #c3cbd3; }
+/* something just came or moved: it lights up once */
+.pe-box .pe-new { box-shadow: 0 0 0 2.5px #5eead4, 0 0 22px 2px rgba(94,234,212,.5) !important; }
+/* Move and "Put it inside": what can be tapped is lit, what keeps its place rests */
+.pe-busy .pe-fix, .pe-busy .pb-rec, .pe-busy .pb-head { opacity: .38; }
+.pe-busy .pe-fix.pe-thru { opacity: .8; }
+.pe-busy .pb-head .pe-fix { opacity: 1; }
+.pe-busy .pe-can { box-shadow: inset 0 0 0 1.5px rgba(94,234,212,.5); }
+.pe-busy .pe-pick, .pe-busy .pe-fix.pe-pick { opacity: 1; outline: 3px solid #5eead4; outline-offset: 2px; box-shadow: inset 0 0 0 2px #5eead4, 0 0 26px 4px rgba(94,234,212,.6); z-index: 2; }
+@media (max-width: 359px) {
+    .pe-box .pe-add b { font-size: 13.5px; } .pe-box .pe-add small { font-size: 12px; }
+    .pe-box .pe-free b { font-size: 16px; }
+}
+/* what moves here moves only for people who have not asked for less motion */
+@media (prefers-reduced-motion: no-preference) {
+    .pe-box .pe-new { transition: box-shadow .5s ease; }
+    .pe-busy .pe-pick, .pe-busy .pe-fix.pe-pick { transform: scale(.955); transition: transform .16s ease; }
+}
+@media (forced-colors: active) {
+    .pe-busy .pe-pick { outline: 3px solid Highlight; outline-offset: -3px; }
+    .pe-busy .pe-can { outline: 1px dashed CanvasText; outline-offset: -2px; }
+    .pe-box .pe-add, .pe-box .pe-free { border-color: CanvasText; }
+}

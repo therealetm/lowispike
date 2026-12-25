@@ -5,7 +5,8 @@
    - on every person page (app and visitor page u/; since 24 Dec 2026 night the page is one bento box, profile-page.js): a tap on a
      code in the Codes box copies it and the chip says "Copied"; "Impressum" in the footer opens the Impressum page (one Back);
    - for me: LowiPageKit.edit() opens the ONE editor (page-guide.js; DECISIONS.md "one profile editor, a link is never shown twice"):
-     the prompt on my own empty page starts the guide, "Edit my links" on my Feed's Links tab opens Your links. Everything else
+     the prompt on my own empty page starts the guide, "Edit my links" on my Feed's Links tab opens "Your page" (my box,
+     where a tap on a box changes it; 25 Dec 2026, DECISIONS.md "the editor is the box"). Everything else
      goes through "Edit profile" (the list). The long form that lived here and the "My page" rows are gone, on purpose.
    While the server part is not there yet (page_kit_me unknown) the ways in stay hidden and nothing else changes.
    No XP is paid here. No health data is read or shown here.
@@ -107,8 +108,8 @@
         if (server === 'no' || !meId()) return '';
         return '<button type="button" class="pp-row pk-entry" data-pk="edit-links" data-noi18n data-sfx="none"><i aria-hidden="true">' + IC.link + '</i><span class="pp-rowtx"><b>' + esc(tc('editLinks')) + '</b></span><em aria-hidden="true">' + IC.chev + '</em></button>';
     }
-    /* The ONE editor (page-guide.js). view: 'page' = my page's things (the list, or the guide while the page is empty), 'links' = Your
-       links; none = the Edit profile list. The visitor page does not load it, and nobody can edit there. */
+    /* The ONE editor (page-guide.js). view: 'page' = my page's things (the list, or the guide while the page is empty), 'links' = "Your
+       page", the box; none = the Edit profile list. The visitor page does not load it, and nobody can edit there. */
     function edit(view) { const G = W.LowiPageGuide; return G && G.open ? G.open({ view: view || 'page' }) : null; }
 
     W.LowiPageKit = { edit, rowHTML, legal, status, io: { rpc, meId, toast, lang, missingFn, upload } };

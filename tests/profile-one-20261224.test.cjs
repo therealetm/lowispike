@@ -72,7 +72,9 @@ test('the list: three groups, eleven rows at most, each opening one screen; no S
 });
 
 test('each section of the old form is one small screen: one question, at most two fields, one teal Save, a worded Back', () => {
-    const a = g.indexOf('\n        me: () => {'), b = g.indexOf('        home: () => {', a), src = g.slice(a, b);
+    /* 25 Dec 2026, rewritten ("the editor is the box"; Emmanuel: "It's confusing to set up what will be in what box."): the editor's
+       own home ("Change something") is gone, so these seven small screens end where "Your page" (links) begins */
+    const a = g.indexOf('\n        me: () => {'), b = g.indexOf('        links: () => boxView(),', a), src = g.slice(a, b); assert.ok(a > 0 && b > a); assert.ok(!g.includes('        home: () => {'));
     const views = {}; for (const m of src.matchAll(/\n        ([a-z]+): \(\) => \{([^]*?)\n        \},/g)) views[m[1]] = m[2];
     assert.deepEqual(Object.keys(views), ['me', 'bday', 'goals', 'health', 'mbti', 'weight', 'pub']);
     for (const v of ['me', 'bday', 'goals', 'health']) { assert.ok(count(views[v], /field\(\{|ownRowHTML\(/g) <= 2, v + ': two fields at most'); assert.match(views[v], /go: \{ label: tr\('save'\), fn: \(\) => \{/, v + ' saves itself'); assert.match(views[v], /saved\(\); \} \}, skip: null/); }
@@ -191,7 +193,12 @@ test('a link is never shown twice: nothing above the food, every link button und
     /* what is saved is tidied the same way, so the list and the page agree */
     assert.deepEqual(C.tidy(one).links || [], []); assert.equal(C.tidy(one).social.instagram, 'https://www.instagram.com/lena.cooks');
     /* the words say where a link lands now */
-    assert.deepEqual(C.TX.linksS, ['The first one is shown big on your page. The others follow in this order.', 'Der erste steht groß auf deiner Seite. Die anderen folgen in dieser Reihenfolge.', 'El primero sale en grande en tu página. Los demás siguen en este orden.']);
+    /* 25 Dec 2026, rewritten (Emmanuel: "It's confusing to set up what will be in what box."): the list and its one sentence about the
+       order are gone. Each link says where it is, on its own sheet, and the dashed box says where the next one lands. */
+    assert.equal(C.TX.linksS, undefined);
+    assert.deepEqual([C.TX.wBig[0], C.TX.wMid[0], C.TX.wSmall[0], C.TX.wMore[0]], ['The big box on your page.', 'A medium box on your page.', 'A small box on your page.', 'Behind “More links” on your page.']);
+    assert.deepEqual(C.TX.landMid, ['It lands here, in a medium box.', 'Er landet hier, in einer mittleren Kachel.', 'Va aquí, en una casilla mediana.']); assert.deepEqual(C.TX.landMidUp, ['It goes in the row above, as a medium box.', 'Er kommt in die Reihe darüber, als mittlere Kachel.', 'Va en la fila de arriba, como casilla mediana.']);
+    assert.deepEqual(C.TX.landMore, ['The first screen is full. It goes behind “More links”.', 'Der erste Bildschirm ist voll. Er kommt hinter „Weitere Links“.', 'La primera pantalla está llena. Va detrás de «Más enlaces».']);
     for (const k of Object.keys(C.TX)) for (const s of C.TX[k]) assert.ok(!/top of your page|ganz oben auf deiner Seite|arriba en tu página|round symbol|rundes Symbol|Runde Symbole|redondo|Links tab|under “Links”|unter „Links“|en «Enlaces»/i.test(s), k + ': ' + s);
     assert.ok(!/is-feat/.test(read('page-kit-core.js').replace(/\/\*[\s\S]*?\*\//g, '')) && !/is-feat/.test(draw({ links: [{ t: 'A', u: 'https://lena-kocht.example/', f: true }] }).page), 'no link is drawn as the pinned one');
 });

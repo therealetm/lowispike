@@ -459,10 +459,13 @@
     }
     /* the profile editor's last step ("This is your page"): my page as people get it, with the kit that is about to be saved.
        No corner controls, nothing to tap (the frame is inert), every row at its ideal height. */
+    /* what my own page shows that is not in the kit: the name, the address, the photo and the recipes, as the page draws them.
+       25 Dec 2026 ("the editor is the box"): page-guide.js draws my box with these in its edit state. */
+    function mineSt() { const mine = pages.find(x => x.p && x.p.mine) || feedSt || { p: personOf(meId() || '@me', ''), list: [], link: myLink() }; return { p: mine.p, list: mine.list || [], link: mine.link || myLink(), visitor: false }; }
+    function pageParts() { const st = mineSt(); return { name: st.p.n, link: st.link ? st.link.replace(/^https:\/\//, '') : '', avatar: avatarHTML(st), recipes: recipeItems(st, 5), count: st.list.length }; }
     function previewHTML(kit, w) {
         const k = KC(), l = lang(); if (!k || !k.bento) return '';
-        const mine = pages.find(x => x.p && x.p.mine) || feedSt || { p: personOf(meId() || '@me', ''), list: [], link: myLink() };
-        const st = { p: mine.p, list: mine.list || [], link: mine.link || myLink(), kit, visitor: false }, foot = k.footHTML(kit, { l });
+        const st = Object.assign(mineSt(), { kit }), foot = k.footHTML(kit, { l });
         const o = { l, natural: true, foot: !!foot, footHTML: foot, count: st.list.length };
         const B = k.bento(kit, st.list.length, { w: Math.max(260, +w || 358), side: 0 }, o);
         return k.bentoHTML(B, { name: st.p.n, link: st.link ? st.link.replace(/^https:\/\//, '') : '', avatar: avatarHTML(st), recipes: recipeItems(st, 5) }, o);
@@ -1257,4 +1260,5 @@
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else setTimeout(boot, 0);
 
     W.LowiProfilePage = { open, openHandle, linkOf, myLink, close, feed, feedTabs, core, shareOf, shareApp, getStarted, _feed: () => feedSt, _pages: () => pages.slice(), _my: () => Object.assign({}, my), feedLinksHTML, kitFor, kitSaved, myMeals, setMine, loadMine, pubToggle, myWeights, openWeight, refreshMe, previewHTML, _visitor: () => visitorSt };
+    W.LowiProfilePage.pageParts = pageParts;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -81,17 +81,16 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-choices { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .pk-choice, .pk-hrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px 10px 16px; border-radius: 18px; font: inherit; color: #fff; text-align: left; cursor: pointer;
     background: rgba(190,214,255,.09); border: 1px solid rgba(214,232,255,.24); -webkit-tap-highlight-color: transparent; }
-.pk-choice:active, .pk-hrow:active, .pk-tick:active, .pk-lopen:active { background: rgba(190,214,255,.18); }
+.pk-choice:active, .pk-hrow:active, .pk-tick:active { background: rgba(190,214,255,.18); }
 .pk-choice > i, .pk-hrow > i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; color: var(--ld-accent, #5eead4); }
 .pk-choice > i svg, .pk-hrow > i svg { width: 24px; height: 24px; }
 .pk-choice > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pk-choice b { font-size: 18px; font-weight: 680; line-height: 1.25; }
 .pk-choice small { font-size: 14px; line-height: 1.3; color: var(--ld-ink-2, rgba(235,235,245,.7)); }
-.pk-choice > em, .pk-hrow > em, .pk-lopen > em { flex: none; display: grid; color: rgba(214,232,255,.5); }
-.pk-choice > em svg, .pk-hrow > em svg, .pk-lopen > em svg { width: 18px; height: 18px; }
+.pk-choice > em, .pk-hrow > em { flex: none; display: grid; color: rgba(214,232,255,.5); }
+.pk-choice > em svg, .pk-hrow > em svg { width: 18px; height: 18px; }
 /* the tick list of what was found, the short list of what was just added */
 .pk-ticks, .pk-minis, .pk-lrows, .pk-hrows { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-.pk-hrows2 { margin-top: 22px; }
 .pk-tick, .pk-mini { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 8px; border-radius: 16px; font: inherit; color: #fff; text-align: left;
     background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); }
 .pk-tick { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -115,8 +114,6 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-ex { min-height: 48px; padding: 10px 14px; border-radius: 14px; font: inherit; font-size: 15px; line-height: 1.3; color: #fff; text-align: left; cursor: pointer; background: rgba(190,214,255,.08); border: 1px dashed rgba(214,232,255,.34); }
 .pk-ex:active { background: rgba(190,214,255,.18); }
 /* the page as visitors get it, on the last screen */
-.pk-prevframe { margin-top: 16px; }
-.pk-previn { display: block; }
 .pk-tick .pk-lt small, .pk-mini .pk-lt small { white-space: normal; }
 .pk-priv { margin-top: 14px; }
 /* switches (the page's own .pp-sw knob) */
@@ -136,26 +133,15 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 .pk-addbig svg { width: 20px; height: 20px; }
 .pk-lrow { border-radius: 18px; background: rgba(190,214,255,.08); border: 1px solid rgba(214,232,255,.18); }
 .pk-lrow1 { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 6px 6px 8px; }
-.pk-lopen { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 8px; border: 0; border-radius: 18px 18px 0 0; background: none; font: inherit; color: #fff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pk-lacts { display: flex; align-items: center; gap: 4px; padding: 0 6px 4px; border-top: 1px solid rgba(214,232,255,.1); }
-.pk-ib { flex: none; display: grid; place-items: center; width: 52px; height: 48px; border: 0; border-radius: 12px; background: none; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pk-ib svg { width: 22px; height: 22px; }
-.pk-ib[disabled] { opacity: .28; cursor: default; }
-.pk-ib:active:not([disabled]) { background: rgba(190,214,255,.16); }
 .pk-rm { margin-left: auto; color: #ff9d9d; }
-/* 25 Dec 2026, "a link can open like a box": "What is inside?" (page-guide.js inside / thing). The bin asks once, in its own row. */
-.pk-inrows { margin-top: 18px; }
-/* these two rows say a whole question: on a narrow phone it takes a second line instead of being cut */
-.pk-inrows .pk-hrow .pk-lt b, .pk-hrow[data-g="inbring"] .pk-lt b { -webkit-line-clamp: 2; }
-.pk-bin { margin-left: auto; color: #ff9d9d; }
+/* a thing inside a link (page-guide.js thing): Remove asks once, in its own row */
 .pk-cfrow { padding: 12px 6px 4px 14px; border-color: rgba(255,157,157,.5); }
 .pk-cfq { margin: 0 0 6px; font-size: 16px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
 .pk-cfrow .pk-lacts { border-top: 0; padding-left: 0; }
 .pk-cfrow .pk-rm { margin-left: -10px; }
 .pk-cfrow .pk-keep { margin-left: 8px; }
 .pk-addbig[disabled] { opacity: .45; cursor: default; }
-.pk-infull { margin-top: 8px; }
-.pk-h3 { margin: 24px 2px 0; font-size: 15px; font-weight: 700; color: var(--ld-ink-2, rgba(235,235,245,.74)); }
 .pk-morebtn { margin: 12px 0 0 -10px; color: var(--ld-accent, #5eead4); }
 .pk-quietrow { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
 .pk-q2 { margin-left: -10px; color: #fff; }
@@ -209,7 +195,6 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
     .pk-pc { padding: 4px 10px; gap: 8px; }
     .pk-ed-ov .pk-edit .pk-q { font-size: 23px; }
     .pk-choice b { font-size: 17px; }
-    .pk-ib { width: 48px; }
 }
 @media (min-width: 700px) {
     .pk-ed-ov .pk-edit .pk-q { font-size: 30px; }
@@ -296,3 +281,49 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov .r2-sh.r2-sh { padding-bot
 /* her own goal or note: the field stays clear of the Save button that floats over the end of the screen */
 .pk-addrow .ld-field { scroll-margin-bottom: 150px; }
 .pk-need { font-size: 16px; color: #fff; }
+
+/* ---- 25 Dec 2026: "Your page", the editor IS the box (page-guide.js boxView; DECISIONS.md "the editor is the box").
+   Emmanuel: "It's confusing to set up what will be in what box." The person's own box, drawn by the page's own drawing
+   (profile-page.css .pb-*), in an edit state: every box is a button that changes that box; dashed boxes are the free places.
+   Here: the screen around the box (its width, Move, the line that says what to tap, the message). What the edit state draws
+   IN the box (the pencils, the dashed free places, what is lit while moving) is the box's and lives in profile-page.css. ---- */
+/* the screen it has: a tablet's larger column, a computer's two panes (the page's own layouts), never a phone column on a big screen */
+html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov.pe-wide.pe-lg .r2-sh > .r2-shb { max-width: 688px !important; }
+html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov.pe-wide.pe-two .r2-sh > .r2-shb { max-width: 1128px !important; }
+.pk-ed-ov.pe-lg .pk-edit { max-width: 688px; } .pk-ed-ov.pe-two .pk-edit { max-width: 1128px; }
+.pk-ed-ov.pe-lg .pk-gbody > :not(.pe-box), .pk-ed-ov.pe-two .pk-gbody > :not(.pe-box) { margin-left: 24px; margin-right: 24px; }
+.pk-ed-ov.pe-lg .pk-gfoot > *, .pk-ed-ov.pe-two .pk-gfoot > * { max-width: 472px; margin-left: auto; margin-right: auto; }
+.pk-ed-ov.pe-two .pe-also { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pk-ed-ov.pe-wide .pk-g { min-height: calc(var(--pk-h, 100dvh) - env(safe-area-inset-top, 0px) - 66px); }
+.pk-ed-ov.pe-wide .pk-gbody { flex: 1 0 auto; }
+.pk-ed-ov.pe-wide .pk-edit .pk-q { font-size: 24px; }
+.pk-ed-ov.pe-wide .pk-qs { margin-top: 4px; font-size: 15px; }
+.pe-foot .pe-say { margin: 0 0 10px; padding: 0 4px; font-size: 16px; line-height: 1.35; font-weight: 600; color: #fff; text-align: center; text-wrap: balance; }
+.pe-foot .pe-done { min-height: 54px; font-size: 17px; }
+.pe-foot .pe-say.pe-again { animation: peAgain .5s ease 1; }
+@keyframes peAgain { 0% { color: #5eead4; transform: scale(1.03); } 100% { color: #fff; transform: none; } }
+/* a short message on this screen (page-guide.js msgBar): over the foot, above the Undo bar when that is there */
+.pk-msg { position: absolute; z-index: 10; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); max-width: 488px; margin: 0 auto; padding: 14px 16px; border-radius: 16px; background: #10202a; border: 1px solid rgba(190,214,255,.22);
+    box-shadow: 0 12px 34px rgba(0,0,0,.55); font-size: 16px; line-height: 1.35; font-weight: 600; color: #fff; text-align: center; text-wrap: balance; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+.pk-msg.on { opacity: 1; transform: none; }
+/* "Move" beside the round Back, outside the part that scrolls: a worded square button, never a circle */
+.pe-move { position: absolute; z-index: 7; top: calc(env(safe-area-inset-top, 0px) + 9px); right: max(12px, calc(50% - 244px)); display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px;
+    border: 1.5px solid rgba(94,234,212,.55); border-radius: 14px; background: rgba(94,234,212,.08); font: inherit; font-size: 16px; font-weight: 700; color: #5eead4; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pe-move svg { width: 20px; height: 20px; flex: none; }
+.pe-move[aria-pressed="true"] { background: #5eead4; border-color: #5eead4; color: #04222a; }
+.pe-move:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+.pk-ed-ov.pe-lg .pe-move { right: max(12px, calc(50% - 320px)); } .pk-ed-ov.pe-two .pe-move { right: max(12px, calc(50% - 540px)); }
+/* "Step 5 of 5" makes room for it */
+.pk-ed-ov.pe-hasmove .pk-gtop { right: max(150px, calc(50% - 110px)); }
+/* the rows of a link's sheet that do something with it on the page */
+.pe-acts { margin-top: 18px; }
+.pe-acts .pk-hrow .pk-lt b, .pe-also .pk-hrow .pk-lt b { -webkit-line-clamp: 2; }
+.pe-acts .pk-hrow .pk-lt small, .pe-also .pk-hrow .pk-lt small { white-space: normal; -webkit-line-clamp: 2; }
+.pe-alsoh { margin-top: 22px; }
+@media (max-width: 359px) {
+    .pe-move { padding: 0 11px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pk-msg { transition: none; transform: none; }
+    .pe-foot .pe-say.pe-again { animation: none; }
+}

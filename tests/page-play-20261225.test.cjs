@@ -223,3 +223,15 @@ test('no policy of the two pages blocks the two player hosts', () => {
     /* the service worker does not handle other hosts' requests in a way that would touch the frames: it never names them */
     assert.ok(!/spotify|youtube/i.test(read('sw.js')));
 });
+
+test('the privacy page names the two players and the tap, in all three languages', () => {
+    /* 25 Dec 2026: a player of another company on our page belongs in "Services we use". The button's words there are the
+       button's words on the page. */
+    const pv = read('privacy.html');
+    for (const [name, btn] of [['Spotify and YouTube players', 'Play here'], ['Player von Spotify und YouTube', 'Hier abspielen'], ['Reproductores de Spotify y YouTube', 'Reproducir aquí']]) {
+        const at = pv.indexOf('<li><b>' + name + '</b>'); assert.ok(at > 0, name);
+        const li = pv.slice(at, pv.indexOf('</li>', at));
+        assert.ok(li.includes('<b>' + btn + '</b>') && core.includes("'" + btn + "'"), btn);
+        assert.ok(li.includes('youtube-nocookie.com') && /IP/.test(li), name + ': host and IP address');
+    }
+});

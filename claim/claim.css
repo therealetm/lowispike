@@ -17,7 +17,7 @@ main { width: min(420px, 100%); }
 .cl-fl { display: block; margin-top: 12px; position: relative; }
 .cl-fl span { display: block; font-size: 13px; font-weight: 650; color: var(--mut); padding: 0 4px 5px; }
 .cl-fl input { width: 100%; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: rgba(0, 0, 0, .28); color: var(--ink); font: inherit; font-size: 17px; padding: 0 16px; outline: none; -webkit-appearance: none; appearance: none; }
-.cl-fl.pw input { padding-right: 86px; }
+.cl-fl.pw input { padding-right: 118px; }
 .cl-fl input:focus { border-color: var(--acc); box-shadow: 0 0 0 4px rgba(94, 234, 212, .18); }
 .cl-eye { position: absolute; right: 6px; bottom: 5px; height: 44px; min-width: 70px; padding: 0 10px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .1); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .cl-rule { margin: 6px 4px 0 !important; font-size: 13px; }

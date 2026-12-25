@@ -254,6 +254,9 @@
         e.preventDefault(); e.stopPropagation();
         if (f.getAttribute('data-cpform') === 'new') submitNew(f); else submitMine(f);
     }, true);
+    /* an error under a form belongs to what was typed: it goes as soon as the person types again (seen on the walk: the Linktree
+       error stayed under a corrected address) */
+    document.addEventListener('input', e => { const f = e.target && e.target.closest && e.target.closest('form[data-cpform]'); if (f && !ST.busy) say(f, ''); });
     let tries = 0;
     function tick() { check(); if (++tries < 60) setTimeout(tick, tries < 10 ? 2000 : 8000); }
     document.addEventListener('lowi:chat', check);

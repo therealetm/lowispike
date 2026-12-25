@@ -639,12 +639,16 @@ test('the owner\'s screen and the prepared account\'s line: every word in Englis
     assert.match(ui, /username: C\.nth\(C\.suggest\(label\), n\) \}, linktree \? \{ linktree \} : \{\}\)/); assert.match(ui, /if \(res\.ok \|\| res\.why !== 'taken'\) break;/);
     for (const a of ['list', 'create', 'newpass', 'handover', 'cancel', 'remove', 'claim_self']) assert.ok(ui.includes("'" + a + "'"), a);
     const css = read('creator-prep.css'); assert.match(css, /focus-visible|min-height/); assert.match(css, /\.cp-made/);
+    /* seen on the walk: an error stayed under a corrected field; typing clears it */
+    assert.match(read('creator-prep.js'), /addEventListener\('input', e => \{ const f = e\.target && e\.target\.closest && e\.target\.closest\('form\[data-cpform\]'\); if \(f && !ST\.busy\) say\(f, ''\); \}\)/);
 });
 
 test('the hand-over page: the token leaves the address bar first, nothing from a third party, no log line', () => {
     const html = read('claim/index.html'), js = read('claim/claim.js'), css = read('claim/claim.css');
     assert.match(html, /<meta name="referrer" content="no-referrer">/); assert.match(html, /<meta name="robots" content="noindex,nofollow">/);
     const csp = /http-equiv="Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+    /* seen on the walk at 320 px in German: "Verbergen" lay over the end of the typed password; the field keeps room for the button */
+    assert.match(css, /\.cl-fl\.pw input \{ padding-right: 118px; \}/); assert.match(css, /\.cl-card \.cl-err \{[^}]*color: #ffb4b4/, 'an error is red, not the card\'s grey');
     /* found on the walk, 25 Dec 2026: a second link pasted into the same tab changes only the part after "#"; the page reads it afresh */
     assert.match(js, /addEventListener\('hashchange', function \(\) \{ if \(C && C\.hasToken\(C\.tokenFrom\(location\.hash, ''\)\)\) location\.reload\(\); \}\)/);
     assert.match(csp, /default-src 'none'/); assert.match(csp, /script-src 'self'(;|$)/); assert.match(csp, /style-src 'self'(;|$)/); assert.match(csp, /form-action 'none'/); assert.match(csp, /base-uri 'none'/);

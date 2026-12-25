@@ -1,2 +1,2 @@
-supabase/tx/creator_prep_20261225.sql
-supabase/tx/creator_prep_check_20261225.sql
+supabase/tx/page_kit_order_20261225.sql
+supabase/tx/page_kit_order_check_20261225.sql

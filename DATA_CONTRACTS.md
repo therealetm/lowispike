@@ -810,3 +810,4 @@ DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key". Ever
 - Phone: `localStorage` `lowi.studio.ownkey.v1` = `{fal?: '<key>', google?: '<key>', bad?: ['fal' | 'google']}` (studio/ai-media.js is the only file that reads or writes it; not in any backup, wiped at sign-out). `lowi.studio.remix.comp.v1` also keeps `model`. An entry in `lowi.studio.remix.v1` keeps `model` and `own: true` (yes or no, never a key) from the tap that started it.
 
 - 27 Dec 2026 (night): `supabase/tx/ai_jobs_revoke_20261227.sql` was run: `ai_jobs` no longer carries the default grants for anon and authenticated (row security already kept phones out); the check now answers true on every line.
+- XP ledger (27 Dec 2026, night): new src `ride-best`, event id `ride-best:<day>`, 1 to 30 XP, once a day, when a finished game beats the phone's own best (`stream-ride.js` `payRide`).

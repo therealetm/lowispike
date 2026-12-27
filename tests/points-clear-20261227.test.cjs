@@ -15,7 +15,8 @@ const body = (src, name) => { const i = src.indexOf('function ' + name + '('); a
 test('ranking: one line says how you win on each board, in three languages', () => {
   assert.match(RK, /winW: \['Most \u2600 by Sunday wins', 'Wer bis Sonntag die meisten \u2600 hat, gewinnt', 'Gana quien tenga m\u00e1s \u2600 el domingo'\]/);
   assert.match(RK, /winM: \['Most \u2600 by \{d\} wins'/); assert.match(RK, /winA: \['Most XP ever wins\. It never starts again'/);
-  assert.ok(RK.includes("'<p class=\"rk-win\">' + sunHTML(esc(per === 'all' ? tr('winA') : per === 'm' ? tr('winM', { d: dShort(sp.end) }) : tr('winW'))) + '</p>"));
+  /* later the same night: one board; the line now names the month's last day (tests/ranking-one-20261227.test.cjs) */
+  assert.ok(RK.includes("'<p class=\"rk-win\">' + sunHTML(esc(ONE ? tr('winOne', { d: dShort(msp.end) }) : per === 'all' ? tr('winA') : per === 'm' ? tr('winM', { d: dShort(sp.end) }) : tr('winW'))) + '</p>'"));
   assert.match(CSS, /\.rm-rank \.rk-win\{[^}]*font-size:17px/);
 });
 test('ranking: the box shows every thing that gives points, with the sun meter\'s own numbers', () => {

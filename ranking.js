@@ -58,12 +58,19 @@
            points ... What are the things that give you points?"): one line says how you win, one box shows what gives ☀ */
         winW: ['Most ☀ by Sunday wins', 'Wer bis Sonntag die meisten ☀ hat, gewinnt', 'Gana quien tenga más ☀ el domingo'],
         winM: ['Most ☀ by {d} wins', 'Wer bis {d} die meisten ☀ hat, gewinnt', 'Gana quien tenga más ☀ el {d}'],
+        winOne: ['#1 on {d} wins the month', 'Platz 1 am {d} gewinnt den Monat', 'El n.º 1 el {d} gana el mes'],
+        iOne1: ['Your XP adds up for as long as you play. It never starts again', 'Deine XP zählen immer weiter. Sie beginnen nie neu', 'Tus XP se suman siempre. Nunca se reinician'],
+        iOne2: ['Whoever is #1 on the last day of a month wins that month', 'Wer am letzten Tag eines Monats auf Platz 1 steht, gewinnt den Monat', 'Quien sea n.º 1 el último día del mes gana ese mes'],
+        iOne3: ['XP also makes your companion level up', 'Mit XP steigt auch dein Begleiter im Level', 'Con XP tu compañero también sube de nivel'],
+        iGame: ['The game: every 200 light you catch is 1 XP, up to 10 XP a game, 3 games a day', 'Das Spiel: je 200 Licht gibt es 1 XP, bis 10 XP pro Spiel, 3 Spiele am Tag', 'El juego: cada 200 de luz es 1 XP, hasta 10 XP por partida, 3 partidas al día'],
+        iBest: ['Beat your best or reach the game\'s top three: up to 30 XP more, once a day', 'Schlag deine Bestleistung oder komm im Spiel unter die besten drei: bis zu 30 XP mehr, einmal am Tag', 'Supera tu mejor marca o entra en los tres mejores del juego: hasta 30 XP más, una vez al día'],
+        iTieA: ['Same XP: the higher level is ahead', 'Gleiche XP: das höhere Level liegt vorn', 'Mismos XP: va delante el nivel más alto'],
         winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],
         getT: ['Do this, get ☀', 'Dafür gibt es ☀', 'Haz esto, gana ☀'],
         getA: ['Do this, get XP', 'Dafür gibt es XP', 'Haz esto, gana XP'],
         today: ['Today {a} of {b}', 'Heute {a} von {b}', 'Hoy {a} de {b}'],
         k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
-        k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the ride', 'Stromfahrt spielen', 'Jugar el viaje'],
+        k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the game', 'Das Spiel spielen', 'Jugar al juego'],
         capD: ['up to {n} a day', 'bis zu {n} am Tag', 'hasta {n} al día'],
         doneT: ['full for today', 'für heute voll', 'completo por hoy'],
         iFull: ['12 ☀ is a full day. More than that does not count', '12 ☀ sind ein voller Tag. Mehr zählt nicht', '12 ☀ es un día completo. Más no cuenta'],
@@ -120,7 +127,12 @@
        setPeriod) opens that one board, once. The stale saved choice is cleared. */
     const KEY = 'lowispike.ranking.period';
     try { localStorage.removeItem(KEY); } catch (e) { }
-    let per = 'w', asked = null;   /* asked: { k, t } a board asked for on purpose, good for the visit that opens in the next 3 s */
+    /* 27 Dec 2026 (night, Emmanuel: "It's still very confusing. I think we need to remove weekly and monthly. Because this is all about
+       all time ... whoever's in the highest spot in that month gets the win ... And it still has the sun bean and then the XP points.
+       That's very confusing."): ONE board (all time) and ONE kind of points (XP). No period switch, no sunbeams on the Ranking. The
+       week and month code stays behind this switch; false brings the three boards back. */
+    const ONE = true;
+    let per = ONE ? 'all' : 'w', asked = null;   /* asked: { k, t } a board asked for on purpose, good for the visit that opens in the next 3 s */
     let box = null, looks = {}, fetchedAt = 0, fetching = false;
     const CC = () => W.LowiCompanionCore, LC = () => W.LowiCompanion, R3 = () => W.LowiR3;
     function people() { try { const r = R3(); return (r && r.everyone) ? r.everyone() : []; } catch (e) { return []; } }
@@ -278,15 +290,16 @@
     }
     function html() {
         const now = Date.now(), list = K.rows(people(), per, now, myCare()), top = list.slice(0, 3), rest = K.board(list).slice(3), mv = moves(per, list, now), sp = K.span(per, now);
-        const left = sp ? sp.left + 1 : 0;
-        let h = '<div class="rk-top"><div class="rk-seg" role="tablist" aria-label="' + esc(tr('title') + ', ' + tr('periods')) + '" style="--rk-i:' + K.PERIODS.indexOf(per) + '">' +
-            K.PERIODS.map(k => '<button type="button" role="tab" class="rk-segb" data-rk="per" data-k="' + k + '" aria-selected="' + (k === per) + '" tabindex="' + (k === per ? 0 : -1) + '">' + esc(tr(k)) + '</button>').join('') + '</div>' +
+        const msp = ONE ? K.span('m', now) : sp, left = msp ? msp.left + 1 : 0;
+        const win = '<p class="rk-win">' + sunHTML(esc(ONE ? tr('winOne', { d: dShort(msp.end) }) : per === 'all' ? tr('winA') : per === 'm' ? tr('winM', { d: dShort(sp.end) }) : tr('winW'))) + '</p>';
+        let h = '<div class="rk-top' + (ONE ? ' rk-one' : '') + '">' + (ONE ? win : '<div class="rk-seg" role="tablist" aria-label="' + esc(tr('title') + ', ' + tr('periods')) + '" style="--rk-i:' + K.PERIODS.indexOf(per) + '">' +
+            K.PERIODS.map(k => '<button type="button" role="tab" class="rk-segb" data-rk="per" data-k="' + k + '" aria-selected="' + (k === per) + '" tabindex="' + (k === per ? 0 : -1) + '">' + esc(tr(k)) + '</button>').join('') + '</div>') +
             /* 5 Nov 2026 (owner: "move the members to ranking ... that round button there becomes members, we can see everyone and who is
                online, so the chat doesn't become a snitch"): the round button opens People (people-directory.js: everyone, with Online
                right now at the top), which used to open from the Community heading. How it works moved next to the XP / Forever chips. */
             '<button type="button" class="rk-info rk-mem" data-rk="members" aria-haspopup="dialog" aria-label="' + esc(tr('members')) + '">' + ico('users', '', 'rk-info-i', '\u25cf') + '</button></div>' +
-            '<p class="rk-win">' + sunHTML(esc(per === 'all' ? tr('winA') : per === 'm' ? tr('winM', { d: dShort(sp.end) }) : tr('winW'))) + '</p><div class="rk-chips">' +
-            '<span class="rk-chip">' + (sp ? ico('hourglass', '', 'rk-hg', '\u231b') : '<b class="rk-inf8" aria-hidden="true">\u221e</b>') + '<span>' + esc(sp ? (left <= 1 ? tr('left1') : tr('leftN', { n: left })) : tr('forever')) + '</span></span>' +
+            (ONE ? '' : win) + '<div class="rk-chips">' +
+            '<span class="rk-chip">' + (msp ? ico('hourglass', '', 'rk-hg', '\u231b') : '<b class="rk-inf8" aria-hidden="true">\u221e</b>') + '<span>' + esc(msp ? (left <= 1 ? tr('left1') : tr('leftN', { n: left })) : tr('forever')) + '</span></span>' +
             '<button type="button" class="rk-chip rk-how" data-rk="info" aria-haspopup="dialog">' + ico('info', '', 'rk-how-i', 'i') + '<span>' + esc(tr('info')) + '</span></button></div>' +
             meHTML(list, mv) + getHTML();
         if (!list.length) h += '<p class="rk-empty">' + ico('trophy', '', 'rk-empty-i', '') + '<span>' + sunHTML(esc(tr(per === 'w' ? 'emptyW' : per === 'm' ? 'emptyM' : 'empty'))) + '</span>' +
@@ -307,7 +320,7 @@
         if (b.__rk) return; b.__rk = 1;
         b.addEventListener('click', e => {
             const t = e.target.closest('[data-rk]'); if (!t || !b.contains(t)) return;
-            if (t.dataset.rk === 'per') { per = K.period(t.dataset.k); render(b); const n = b.querySelector('.rk-segb[aria-selected="true"]'); if (n) n.focus({ preventScroll: true }); return; }
+            if (t.dataset.rk === 'per') { if (ONE) return; per = K.period(t.dataset.k); render(b); const n = b.querySelector('.rk-segb[aria-selected="true"]'); if (n) n.focus({ preventScroll: true }); return; }
             if (t.dataset.rk === 'info') { openInfo(t); return; }
             if (t.dataset.rk === 'members') { openMembers(t); return; }
             if (t.dataset.rk === 'ladder') { openLadder(t); return; }
@@ -406,10 +419,11 @@
         const row = (icon, a, b) => '<li><span class="rk-inf-i" aria-hidden="true">' + icon + '</span><span class="rk-inf-w"><b>' + sunHTML(esc(a)) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + '</span></li>';
         return '<div class="rk-lad-h rk-inf-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('info', '', '', 'i') + '</span><h3 class="rk-cmp-t">' + esc(tr('info')) + '</h3>' +
             '<button type="button" class="rk-lad-x" data-inf="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><ul class="rk-inf">' +
+            (ONE ? row(ico('star', '', 'rk-star', '\u2605'), tr('getA') + ': ' + GET.map(g => tr('k_' + g[0])).join(', '), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') + row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :
             GET.map(g => row(ico(g[1], '', '', g[2]), tr('k_' + g[0]) + ': +' + sunPts(g[0]) + ' \u2600', tr('capD', { n: sunCap(g[0]) }))).join('') +
-            row(pIco('w'), tr('iFull'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iNew'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iXp'), '') +
+            row(pIco('w'), tr('iFull'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iNew'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iXp'), '')) +
             row('<span class="rk-mv up">\u25b2</span><span class="rk-mv dn">\u25bc</span>', tr('iMove'), '') +
-            row(ico('medal', '', '', '\u2605'), tr('iTie'), '') +
+            row(ico('medal', '', '', '\u2605'), tr(ONE ? 'iTieA' : 'iTie'), '') +
             row('<span class="rk-orb rk-hid"><i></i></span>', tr('iHid'), '') +
             row(ico('hand', '', '', '\u261d'), tr('iTap'), '') + '</ul>';
     }
@@ -462,6 +476,7 @@
         return s;
     }
     function segHTML() {
+        if (ONE) return '';
         return '<div class="rk-seg rk-cmp-seg" role="tablist" aria-label="' + esc(tr('periods')) + '" style="--rk-i:' + K.PERIODS.indexOf(cmpK) + '">' +
             K.PERIODS.map(k => '<button type="button" role="tab" class="rk-segb" data-cmp="per" data-k="' + k + '" aria-selected="' + (k === cmpK) + '" tabindex="' + (k === cmpK ? 0 : -1) + '">' + esc(tr(k)) + '</button>').join('') + '</div>';
     }
@@ -530,7 +545,7 @@
         if (ladEl) closeLadder();
         if (infEl) closeInfo();
         if (cmpEl) closeCmp();
-        cmpWho = { uid: who.uid || '', n: who.n || '' }; cmpK = per;
+        cmpWho = { uid: who.uid || '', n: who.n || '' }; cmpK = ONE ? 'all' : per;
         const el = D.createElement('div');
         el.className = 'rk-lad-wrap rk-cmp-wrap'; el.setAttribute('data-noi18n', '');
         el.innerHTML = '<div class="rk-lad rk-cmp fresh" role="dialog" aria-modal="true"></div>';
@@ -542,7 +557,7 @@
             const t = e.target.closest('[data-cmp]'); if (!t) return;
             const a = t.dataset.cmp;
             if (a === 'close') closeCmp();
-            else if (a === 'per') { const c = el.querySelector('.rk-cmp'); if (c) c.classList.remove('fresh'); cmpK = K.period(t.dataset.k); drawCmp('.rk-segb[aria-selected="true"]'); }
+            else if (a === 'per') { const c = el.querySelector('.rk-cmp'); if (c) c.classList.remove('fresh'); if (ONE) return; cmpK = K.period(t.dataset.k); drawCmp('.rk-segb[aria-selected="true"]'); }
             else if (a === 'profile') { const q = { uid: t.dataset.uid || '', name: t.dataset.who || '' }; closeCmp(); try { const r = R3(); if (r && r.open) r.open(q); } catch (er) { console.error(er); } }
         });
         el.addEventListener('keydown', e => {
@@ -599,7 +614,7 @@
        other reason (looks or bots arriving, a language change) swaps the board in place without motion. */
     function render(b, fresh) {
         if (!b) return; box = b; wire(b);
-        if (fresh) { per = asked && Date.now() - asked.t < 3000 ? asked.k : 'w'; asked = null; }
+        if (fresh) { per = ONE ? 'all' : asked && Date.now() - asked.t < 3000 ? asked.k : 'w'; asked = null; }
         const r = html(), key = per + '|' + lang() + '|' + r.h.length + '|' + r.h;
         if (b.__rkH !== key) {
             const sw = !fresh && !!b.__rkH && b.__rkPer != null && b.__rkPer !== per && !!b.querySelector('.rk');
@@ -631,7 +646,7 @@
     try { W.addEventListener('lowi-bots', () => { if (box && box.isConnected) render(box); }); } catch (e) { }
     /* leaving Community resets the board to the week (the Ranking pane is kept between visits, so its tab may not count as freshly
        opened next time); drawn again at once, hidden, so the next visit shows the week without the switch motion */
-    function left() { asked = null; if (per === 'w') return; per = 'w'; if (box && box.isConnected) render(box, true); }
+    function left() { asked = null; if (ONE || per === 'w') return; per = 'w'; if (box && box.isConnected) render(box, true); }
     (function watchCommunity(n) {
         try {
             const p = D.getElementById && D.getElementById('tab-foryou');
@@ -640,7 +655,7 @@
             new W.MutationObserver(() => { const on = p.classList.contains('active'); if (was && !on) left(); was = on; }).observe(p, { attributes: true, attributeFilter: ['class'] });
         } catch (e) { }
     })(0);
-    W.LowiRanking = { render, open, period: () => per, setPeriod: k => { per = K.period(k); asked = { k: per, t: Date.now() }; if (box && box.isConnected) render(box); }, _left: left, _html: () => html().h, openLadder, closeLadder, _ladder: () => ladderHTML(),
+    W.LowiRanking = { render, open, period: () => per, setPeriod: k => { per = ONE ? 'all' : K.period(k); asked = { k: per, t: Date.now() }; if (box && box.isConnected) render(box); }, _left: left, _html: () => html().h, openLadder, closeLadder, _ladder: () => ladderHTML(),
         openInfo, closeInfo, _info: () => infoHTML(),
         openCompare: openCmp, closeCompare: closeCmp, _compare: (who, k) => { if (!who) return ''; const a = cmpWho, b = cmpK; cmpWho = who; cmpK = K.period(k || per); try { return pairHTML(who); } finally { cmpWho = a; cmpK = b; } }, _mixes: m => { if (m) mixes = m; return mixes; } };
 })();

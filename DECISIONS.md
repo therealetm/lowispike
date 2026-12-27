@@ -5015,3 +5015,9 @@ Left alone, on purpose (code no door of today's app opens; found by walking the 
 Old glasses can still colour two things for the few days they are recent, and then never again, because nothing new comes in: the cell world's "clear" look (`cell-world.js`, today's glasses) and the world's weather (`world-mood-core.js`, a glass calms it a little). Both were left as they are.
 
 Still open for the owner: the tutorial (Settings > Tutorial) is reachable and its card 4 of 11 still says "Tap Water to log 10 sips, a glass or a bottle" (and cards 3 and 4 speak of Home bubbles that are no longer there); its steps are parked and were not touched (`tutorial-steps.js`). The food goals have the same gap as water had: since they pay nothing (the entry above) their part of the inside of the body (`world-health-core.js` macro .13) can never fill, and its tip "Hitting protein or fiber lights it up" can no longer come true; not changed here. Whether Today should also count posting a picture or playing the game, the two things the Ranking's box names first, is his call; today it counts only what Today itself can show.
+
+## 27 Dec 2026 (night): there is no daily limit on XP, and the board no longer reads as if there were
+
+A young player asked the owner to "remove that you're only allowed 500 XP per day"; the owner asked whether that limit holds for the game. It never existed: `award()` has no day limit, the game pays every time (`stream-ride.js` `payRide`). The Ranking's How it works said "500 XP, the most you can get every day" about the day's first Community picture, and that read as a cap.
+- `ranking.js`: the picture line now says "500 XP. One picture a day counts", and a new line `iNoCap` says "There is no limit on XP a day. The game pays every time you play" (EN/DE/ES).
+- `tests/ranking-one-20261227.test.cjs` keeps the old sentence out and the new one in.

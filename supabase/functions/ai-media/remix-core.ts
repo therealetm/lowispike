@@ -10,18 +10,27 @@ const module = { exports: {} };
    - every clip starts from a realistic FIRST PICTURE and is animated from it (framePrompt, clipPrompt);
    - one script can wear several looks: car, green screen, unboxing, in hand, outfit, app on a phone, mini drama, kitchen (LOOKS):
      a look changes the pictures, never the words;
-   - as few taps as possible: drafts that survive a reload (draft*, revive), "Prepare my 3 strongest" (strongest).
+   - as few taps as possible: what was made survives a reload (genNew, revive).
    Pure rules, no screen, no network: studio/remix.js draws the screens, supabase/functions/ai-media/remix-core.ts is this same
    file (scripts/sync-remix-core.cjs), so the phone and the server judge with one set of rules. tests/studio-remix-20261227.test.cjs.
    The rules every instruction to the AI carries (DECISIONS.md "27 Dec 2026: Remix"):
    - only the person in their own photos; never another real person, never the people of the analysed video;
    - new words: the writer never gets the analysed video's words, only its shape, and what it writes is compared with them in code;
-   - no health or medical claims, no invented numbers, results, prices or reviews, nothing that reads as a customer's testimony. */
+   - no health or medical claims, no invented numbers, results, prices or reviews, nothing that reads as a customer's testimony.
+   27 Dec 2026 (evening), "one screen, a generator" (DECISIONS.md). Emmanuel: "I wanted our own image AI video generator. That's
+   all I wanted ... take a selfie of mine, prompt it, and then a video is generated ... click one of the videos in my swipe files,
+   and then it will ... remix it ... the way he talks, the way his gestures, everything. But it's just my face and my text."
+   One text box and one tap run everything now, so this file also holds:
+   - what the text box means and what the tap will spend, worked out before the tap (genParse, genSplit, genPlan, genCost);
+   - where a video stands and how it comes back after a reload (STAGES, genNew, revive, genLine), and what went wrong in one plain
+     line (FAILS, failOf, failLine);
+   - the gestures of the video it learns from, in words and without a word about who made them (seenOf().moves -> cleanRead ->
+     scriptPrompt and movesFor -> clipPrompt). The video model gets a first picture and words, never another video. */
 (function (root) {
   'use strict';
   var LANGS = {en: 'English', de: 'German', es: 'Spanish'};
   var LI = {en: 0, de: 1, es: 2};
-  var LIMITS = {scenesMin: 2, scenesMax: 4, sec: 8, sayWords: 20, sayChars: 220, actChars: 220, name: 60, gives: 140, hook: 160, why: 260, what: 110, how: 180, lookSay: 140, frame: 300, lookWhy: 120, timed: 80, cuts: 40, hooks: 6, capWords: 4, capChars: 24, faceMin: 400, clipsMin: 1, idea: 200, topic: 80,
+  var LIMITS = {scenesMin: 2, scenesMax: 4, sec: 8, sayWords: 20, sayChars: 220, actChars: 220, name: 60, gives: 140, hook: 160, why: 260, what: 110, how: 180, lookSay: 140, frame: 300, lookWhy: 120, timed: 80, cuts: 40, hooks: 6, capWords: 4, capChars: 24, faceMin: 400, clipsMin: 1, idea: 200, topic: 80, moves: 12, move: 90, movesClip: 4, prompt: 600,
     transcript: 6000, onscreen: 2000, caption: 600, minWords: 8, about: 600, bio: 200, niche: 120, sample: 300, samples: 5, drafts: 20, things: 12, faces: 2, sources: 30};
   var PRICE = {picture: 1, video: 20};   /* shown before anything is spent; the server takes its own numbers (ai-media "credits") */
 
@@ -59,6 +68,10 @@ const module = { exports: {} };
       p: 'at home, holding their own phone toward the camera with one hand or propping it up on a table, its screen facing the lens, their face beside it'},
     drama: {n: ['Mini drama', 'Mini-Drama', 'Minidrama'], see: ['You in a small scene at home, caught mid-reaction.', 'Du in einer kleinen Szene zu Hause, mitten in der Reaktion.', 'Tú en una pequeña escena en casa, en plena reacción.'],
       p: 'at home in the middle of a small everyday scene, alone, reacting with one clear readable feeling (surprise, relief or mock despair), like a still from a short acted sketch with one actor'},
+    /* 27 Dec 2026 (evening): no look chosen. The place is the one the "Like this" video is set in (framePrompt, `same`) or the one
+       the person's own sentence names; only when neither names a place is it at home. */
+    own: {n: ['As written', 'Wie geschrieben', 'Como está escrito'], see: ['', '', ''],
+      p: 'the place that WHAT HAPPENS below names (a car is a car, a market a market, a cafe a cafe). Only if it names no place: at home, the phone held at arm\'s length, head and shoulders, a little out of the centre'},
     kitchen: {see0: ['You at your kitchen counter.', 'Du an deiner Küchentheke.', 'Tú en la encimera de tu cocina.'], p0: 'standing at their own kitchen counter with a few used everyday things around',
       n: ['Kitchen', 'Küche', 'Cocina'], see: ['You at your kitchen counter, your thing in reach.', 'Du an deiner Küchentheke, dein Ding in Reichweite.', 'Tú en la encimera de tu cocina, lo tuyo a mano.'],
       p: 'standing at their own kitchen counter with a few used everyday things around, the thing on the counter or in their hand'}
@@ -66,7 +79,7 @@ const module = { exports: {} };
 
   /* 27 Dec 2026 (third pass): a video that shows no thing can be set at home, in the car, in the kitchen or as a mini drama;
      the other looks are about a thing. n0 / see0 / p0 are a look's words when nothing is shown. */
-  var NOTHING = ['hand', 'car', 'kitchen', 'drama'];
+  var NOTHING = ['own', 'hand', 'car', 'kitchen', 'drama'];
   function looksFor(none) { return none ? NOTHING.slice() : LOOKS.slice(); }
 
   /* ---------------- words ---------------- */
@@ -155,20 +168,21 @@ const module = { exports: {} };
   function sources(sw) {
     var l = (Array.isArray(sw) ? sw : []).filter(function (x) { return x && x.id && !x.hide && !x.gone; }).map(function (x) {
       var w = wordsOf(x), link = linkOf(x.link);
-      return {id: s(x.id), link: link, creator: line(x.creator || x.handle, 80), views: Math.max(0, Math.round(+x.views || 0)), hook: line(x.hook || firstLine(w) || x.caption, 120), has: enough(w), ts: +x.ts || 0, thumb: s(x.thumb)};
+      return {id: s(x.id), link: link, creator: line(x.creator || x.handle, 80), views: Math.max(0, Math.round(+x.views || 0)), hook: line(x.hook || firstLine(w) || x.caption, 120), has: enough(w), ts: +x.ts || 0};
     }).filter(function (x) { return x.has || x.link; });
     l.sort(function (a, b) { return (b.has - a.has) || (b.views - a.views) || (b.ts - a.ts); });
     return l.slice(0, LIMITS.sources);
   }
   function anyViews(list) { return (list || []).some(function (x) { return x.views > 0; }); }
-  function strongest(sw, n) { return sources(sw).filter(function (x) { return x.has; }).slice(0, n || 3); }
+  /* 27 Dec 2026 (evening): the "Like this" grid: every saved video that can be watched or read, the strongest first whether its
+     words are saved or not (they are read in the same tap), newest first where no numbers are known */
+  function picks(sw) { return sources(sw).sort(function (a, b) { return (b.views - a.views) || (b.ts - a.ts); }); }
 
   /* ---------------- what was seen and heard (27 Dec 2026, second pass) ----------------
      studio-ai "words" with `watch` lets the AI that writes down a video's words also note the second each line starts, where the picture
      cuts, how lively it is, and how its FIRST FRAME is set up, in words. That description is the only thing of the other video's
      picture that goes on: the picture model never gets a frame of it, and it says nothing about who is in it. */
   var ENERGY = ['calm', 'even', 'lively', 'high'];
-  var ENERGY_N = {calm: ['calm', 'ruhig', 'tranquila'], even: ['even', 'gleichmäßig', 'pareja'], lively: ['lively', 'lebhaft', 'animada'], high: ['high', 'hoch', 'alta']};
   var WHO_W = ['woman', 'women', 'man', 'men', 'girl', 'boy', 'lady', 'guy', 'female', 'male', 'blonde', 'blond', 'brunette', 'redhead', 'hair', 'haired', 'beard', 'bearded', 'moustache', 'skin', 'skinned', 'tattoo', 'tattoos',
     'young', 'old', 'elderly', 'teen', 'teenager', 'teenage', 'aged', 'pretty', 'beautiful', 'handsome', 'attractive', 'slim', 'thin', 'fat', 'chubby', 'muscular', 'asian', 'black', 'white', 'latina', 'latino', 'african', 'european',
     'indian', 'arab', 'hispanic', 'caucasian', 'she', 'her', 'he', 'his', 'him', 'face', 'eyes', 'lips', 'makeup', 'freckles', 'glasses', 'hijab', 'accent',
@@ -180,6 +194,10 @@ const module = { exports: {} };
     return (line(v, 600).match(/[^.!?;]+[.!?;]*/g) || []).map(function (x) { return x.trim(); }).filter(function (x) { var tk = toks(x); return tk.length && !tk.some(function (w) { return WHO_W.indexOf(w) >= 0; }) && !issues(x).length; }).join(' ').slice(0, LIMITS.frame).trim();
   }
   function num(v, lo, hi) { v = +v; return isFinite(v) && v >= lo && v <= hi ? Math.round(v * 10) / 10 : null; }
+  /* 27 Dec 2026 (evening): how lively a video is, as an instruction for the body; and one move of the body in a few words, or ''
+     when it says anything about WHO moved (or anything the app would not say) */
+  var ENERGY_P = {calm: 'a calm body, few gestures', even: 'a steady body with a few easy gestures', lively: 'lively, the hands often in the picture', high: 'high energy: big quick gestures, a moving head'};
+  function moveSay(v) { var x = line(v, LIMITS.move), tk = toks(x); return tk.length && !tk.some(function (w) { return WHO_W.indexOf(w) >= 0; }) && !issues(x).length ? x : ''; }
   function seenOf(x) {
     x = x && typeof x === 'object' ? x : {}; var sec = num(x.sec, 1, 600) || 0, last = -1, timed = [], cuts = [];
     (Array.isArray(x.timed) ? x.timed : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), tx = line(q && q.text, 240); if (t0 == null || t0 <= last || !tx || timed.length >= LIMITS.timed) return; last = t0; timed.push({t: t0, text: tx}); });
@@ -187,11 +205,19 @@ const module = { exports: {} };
     cuts.sort(function (a, b) { return a - b; });
     if (!sec && timed.length) sec = Math.round((timed[timed.length - 1].t + 3) * 10) / 10;
     if (sec) cuts = cuts.filter(function (c) { return c < sec; });   /* a cut after the end is no cut */
-    return {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame)};
+    /* what the body, the hands and the head do over the video, in order: [{t, what}] */
+    var moves = [], lastM = -1;
+    (Array.isArray(x.moves) ? x.moves : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), w = moveSay(q && q.what); if (t0 == null || t0 < lastM || !w || moves.length >= LIMITS.moves || (sec && t0 > sec)) return; lastM = t0; moves.push({t: t0, what: w}); });
+    return {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame), moves: moves};
   }
   /* words per second, and the pace that is: counted, not guessed */
   function wpsOf(w, sec) { var n = words(w && w.transcript); return n >= 4 && sec >= 2 ? Math.round(n / sec * 10) / 10 : 0; }
   function paceOf(wps) { return !wps ? '' : wps < 1.7 ? 'slow' : wps < 2.3 ? 'calm' : wps < 2.9 ? 'medium' : wps < 3.6 ? 'fast' : 'rapid'; }
+  /* the moves that belong to clip i of n: the part of the video they happened in (by their second; by their order when its length is not known) */
+  function movesFor(read, i, n) {
+    var mv = read && Array.isArray(read.moves) ? read.moves : [], sec = read && read.sec > 0 ? read.sec : 0; n = Math.max(1, Math.round(+n || 1));
+    return mv.filter(function (m, k) { return Math.min(n - 1, Math.floor((sec ? m.t / sec : k / mv.length) * n)) === i; }).map(function (m) { return m.what; }).slice(0, LIMITS.movesClip);
+  }
 
   /* ---------------- "why it works": what the AI is asked, and what is kept of its answer ---------------- */
   var READ_SCHEMA = {type: 'OBJECT', properties: {
@@ -240,7 +266,7 @@ const module = { exports: {} };
     var look = s(raw.look).toLowerCase();
     return {hook: hook, hookKind: HOOKS.indexOf(s(raw.hookKind).toLowerCase()) >= 0 ? s(raw.hookKind).toLowerCase() : 'other', why: line(raw.why, LIMITS.why), beats: beats,
       voice: {pace: paceOf(wps) || (PACES.indexOf(s(v.pace).toLowerCase()) >= 0 ? s(v.pace).toLowerCase() : 'medium'), tone: tone.length ? tone : ['direct'], how: line(v.how, LIMITS.how)},
-      look: LOOKS.indexOf(look) >= 0 ? look : '', lookSay: line(raw.lookSay, LIMITS.lookSay), sec: sn.sec, wps: wps, cuts: sn.cuts, energy: sn.energy, frame: sn.frame,
+      look: LOOKS.indexOf(look) >= 0 ? look : '', lookSay: line(raw.lookSay, LIMITS.lookSay), sec: sn.sec, wps: wps, cuts: sn.cuts, energy: sn.energy, frame: sn.frame, moves: sn.moves,
       frameSay: sn.frame && !issues(raw.frameSay).length && !(all && copied(raw.frameSay, all)) ? line(raw.frameSay, LIMITS.frame) : '', free: raw.free === true};
   }
 
@@ -248,15 +274,15 @@ const module = { exports: {} };
   var SCRIPT_SCHEMA = {type: 'OBJECT', properties: {scenes: {type: 'ARRAY', items: {type: 'OBJECT', properties: {beat: {type: 'STRING', enum: BEATS}, act: {type: 'STRING'}, say: {type: 'STRING'}}, required: ['beat', 'act', 'say']}},
     look: {type: 'STRING', enum: LOOKS}, lookWhy: {type: 'STRING'}}, required: ['scenes', 'look', 'lookWhy']};
   var HOOK_SCHEMA = {type: 'OBJECT', properties: {say: {type: 'STRING'}}, required: ['say']};
-  /* how many scenes: 2 (about 15 seconds) unless the person asks for 3 or 4 (27 Dec 2026, second pass; before: one fewer than the beats) */
-  function sceneCount(n, free) { n = Math.round(+n || 0); return n >= (free ? LIMITS.clipsMin : LIMITS.scenesMin) && n <= LIMITS.scenesMax ? n : LIMITS.scenesMin; }
+  /* how many scenes: 2 (about 15 seconds) unless the person asks for another length (27 Dec 2026, second pass; before: one fewer than
+     the beats). 27 Dec 2026 (evening): the one screen offers 8 seconds for every video, so one scene is a video too, remake or not. */
+  function sceneCount(n) { n = Math.round(+n || 0); return n >= LIMITS.clipsMin && n <= LIMITS.scenesMax ? n : LIMITS.scenesMin; }
   function secOf(n) { return n <= 1 ? 8 : n === 2 ? 15 : n === 3 ? 23 : 30; }
   /* 27 Dec 2026 (third pass, "Start from a photo"): a video that is not shaped after another one has a plain shape of its own */
   function freeRead() {
     return {hook: '', hookKind: 'other', why: '', beats: [{k: 'hook', what: ''}, {k: 'show', what: ''}, {k: 'ask', what: ''}], voice: {pace: 'medium', tone: ['direct', 'warm'], how: ''},
-      look: '', lookSay: '', sec: 0, wps: 0, cuts: [], energy: '', frame: '', frameSay: '', free: true};
+      look: '', lookSay: '', sec: 0, wps: 0, cuts: [], energy: '', frame: '', moves: [], frameSay: '', free: true};
   }
-  function minScenes(d) { return d && d.kind === 'free' ? LIMITS.clipsMin : LIMITS.scenesMin; }
   /* the creator's own style, as much of it as the writer gets (studio/accounts.js: About you, the bio, what the AI knows, liked texts) */
   function styleOf(acc, lang) {
     acc = acc || {}; var dna = acc.dnaView || {}, seen = {}, samples = [];
@@ -265,7 +291,8 @@ const module = { exports: {} };
   }
   /* o: {read, thing: {name, gives}, me: styleOf(), lang}. The analysed video's own words are NOT in o and never reach the writer. */
   function scriptPrompt(o) {
-    var r = o.read, me = o.me || {}, n = sceneCount(o.n, r.free), th = o.thing;
+    var r = o.read, me = o.me || {}, n = sceneCount(o.n), th = o.thing, mv = [], mi;
+    if (r.moves && r.moves.length) for (mi = 0; mi < n; mi++) mv.push('Scene ' + (mi + 1) + ': ' + (movesFor(r, mi, n).join('; ') || '(nothing noted)'));
     var style = [me.about ? 'How they write, in their own words: ' + me.about : '', me.bio ? 'Their bio: ' + me.bio : '', me.niche ? 'Their niche: ' + me.niche : '',
       me.samples && me.samples.length ? 'Texts they wrote or liked (for the voice only, never copy them):\n' + me.samples.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n') : ''].filter(Boolean).join('\n');
     return [
@@ -274,6 +301,7 @@ const module = { exports: {} };
       'Write in ' + LANGS[langOf(o.lang)] + '.',
       'THE SHAPE, beat by beat:\n' + r.beats.map(function (b, i) { return (i + 1) + '. ' + b.k + (b.what ? ': ' + b.what : ''); }).join('\n') + '\nIts opening: ' + HOOK_P[r.hookKind] + '.',
       'HOW IT TALKS: ' + PACE[r.voice.pace].p + '; ' + r.voice.tone.map(function (t) { return TONE[t].p; }).join(', ') + (r.voice.how ? '. ' + r.voice.how : '') + '.',
+      mv.length ? 'HOW THE BODY MOVED in that video, scene by scene (what the hands, the head and the body did; nothing about who it was):\n' + mv.join('\n') + '\nPut each scene\'s moves into that scene\'s `act`, as things the creator does ("You lean in and point at the lens"). Leave out a move that needs a thing the creator does not have.' : '',
       th.none ? '<<<WHAT THE VIDEO IS ABOUT\n' + th.name + '\nWHAT THE VIDEO IS ABOUT>>>\nThe creator shows no product. Nothing is sold, and `act` never has a product in it.'
         : '<<<THE CREATOR\'S THING\nName: ' + th.name + '\nWhat people get from it: ' + (th.gives || '(not said: stay with what the thing is)') + '\nTHE CREATOR\'S THING>>>',
       o.idea ? '<<<WHAT HAPPENS (the creator\'s own idea: keep to it)\n' + o.idea + '\nWHAT HAPPENS>>>' : '',
@@ -306,7 +334,7 @@ const module = { exports: {} };
       if (issues(say, o.own == null ? undefined : o.own).length || (o.src && copied(say, o.src)) || issues(act, undefined).length) { dropped++; return; }
       out.push({beat: beat, act: act, say: say});
     });
-    var look = s(raw && raw.look).toLowerCase(), why = line(raw && raw.lookWhy, LIMITS.lookWhy); if (looksFor(o.none).indexOf(look) < 0) { look = ''; why = ''; }
+    var look = s(raw && raw.look).toLowerCase(), why = line(raw && raw.lookWhy, LIMITS.lookWhy); if (looksFor(o.none).indexOf(look) < 0 || look === 'own') { look = ''; why = ''; }
     if (issues(why, o.own == null ? undefined : o.own).length || (o.src && copied(why, o.src))) why = '';
     return out.length >= (o.min || LIMITS.scenesMin) ? {scenes: out, dropped: dropped, look: look, lookWhy: why} : null;
   }
@@ -341,19 +369,15 @@ const module = { exports: {} };
     if (words(t) > LIMITS.sayWords || t.length > LIMITS.sayChars) return 'long';
     var i = issues(t); return i[0] || '';
   }
-  /* does this look need something of the thing's photo, or change where the thing shows? -> '' | 'outfit' | 'app' | 'drama' */
-  function lookNeeds(look) { return look === 'outfit' || look === 'app' || look === 'drama' ? look : ''; }
-  /* is the thing in scene i's picture? In a mini drama only in the last scene. */
-  function shows(look, i, n) { return look !== 'drama' || i >= n - 1; }
   /* "what you see" for one scene in one look: the look's place, then what the creator does. The words never change with the look. */
-  function seeOf(scene, look, lang, none) { var L = LOOK[look] || LOOK.hand; return ((none && L.see0 || L.see)[LI[langOf(lang)]] + ' ' + s(scene && scene.act)).trim(); }
+  function seeOf(scene, look, lang, none) { var L = LOOK[look] || LOOK.hand; return ((none && L.see0 || L.see)[LI[langOf(lang)]] + ' ' + s(scene && scene.act)).trim(); }   /* 'own': only what happens */
 
   /* ---------------- the first picture and the video from it ---------------- */
   /* o: {look, act, thing (its name), nMe (how many of the first reference photos show the person), show (false: the thing is not in
      this picture, no photo of it is sent), frame (how the first second of a video that worked was set up, in words: seenOf().frame)}.
      The other video's picture is never among the references; only its set-up in words, without a word about who was in it. */
   function framePrompt(o) {
-    var L = LOOK[o.look] || LOOK.hand, n = o.nMe > 1 ? 'first ' + o.nMe + ' reference photos' : 'first reference photo', show = o.show !== false, nm = o.thing || 'the thing';
+    var L = LOOK[o.look] || LOOK.hand, n = o.nMe > 1 ? 'first ' + o.nMe + ' reference photos' : 'first reference photo', show = o.show !== false, nm = o.thing || 'the thing', same = o.same === true && !!o.frame;
     var thing = !show ? 'THE THING: there is no product in this picture. Show none: only the person, in the place below.'
       : o.look === 'outfit' ? 'THE THING: ' + nm + '. The last reference photo shows its pieces laid out flat. The person wears every piece of it, each exactly as in that photo: the same colours, cut, print and material. Add no logo or text.'
       : o.look === 'app' ? 'THE THING: ' + nm + '. The last reference photo is a screenshot of it. It fills the screen of the person\'s phone exactly as it is: the same layout, colours and words. Do not redraw, translate or tidy it up.'
@@ -362,23 +386,26 @@ const module = { exports: {} };
       'Make ONE photo: the first frame of a short vertical phone video (9:16).',
       'WHO: only the person in the ' + n + ': the same face, skin tone, hair, body and age, clearly the same person. Nobody else is in the picture: no other real person, no crowd, no faces on screens, posters or packaging.',
       thing,
-      'WHERE: ' + (!show && L.p0 || L.p) + '.',
-      o.frame ? 'SET-UP: a video that worked opened like this: "' + o.frame + '" Take over only how it is framed, how the body is placed and what the hands do. The room is a different one (see WHERE), the person is ONLY the one in the reference photos, and the thing is ONLY the one above.' : '',
+      /* a later clip of the same video is where its first picture is (CONTINUITY), whatever the look says */
+      'WHERE: ' + (o.prev === true ? 'the same place as in the last reference photo (see CONTINUITY)' : (same ? 'the same KIND of place as the SET-UP below names (a car stays a car, a kitchen a kitchen, a street a street), but the person\'s own one, not a copy of that one. Only if the SET-UP names no place: ' : '') + (!show && L.p0 || L.p)) + '.',
+      o.frame ? 'SET-UP: a video that worked opened like this: "' + o.frame + '" Take over only how it is framed, how the body is placed' + (same ? ', what the hands do and the kind of place. The' : ' and what the hands do. The room is a different one (see WHERE), the') + ' person is ONLY the one in the reference photos' + (show ? ', and the thing is ONLY the one above.' : ', and nothing that video showed or sold is in the picture.') : '',
+      o.prev === true ? 'CONTINUITY: the last reference photo is an earlier moment of this same video, made from the person\'s own photos. Keep exactly its clothes, hair, place and light. Show a new moment: another pose and gesture, not a copy of that photo.' : '',
       o.act ? 'WHAT HAPPENS (written to the person as "you"): ' + o.act : '',
       'HOW IT LOOKS: an ordinary phone photo, not an advert. Taken at arm\'s length, slightly off-centre. Natural window light or daylight. A real lived-in place. Real skin texture with pores and small flaws, nothing retouched. ' + (show ? 'The thing is held or used naturally, caught' : 'The person is caught') + ' mid-motion as if the video were already running.',
       'NEVER: studio light, perfect symmetry, text, captions, added logos, a watermark, a frame or border.'
     ].filter(Boolean).join('\n');
   }
-  /* o: {say, act, pace, tone: [], lang} */
+  /* o: {say ('' = nobody speaks: a picture that only moves), act, pace, tone: [], lang, energy, moves: [what the body does, in order]} */
   function clipPrompt(o) {
-    var tone = (o.tone || []).map(function (t) { return TONE[t] ? TONE[t].p : ''; }).filter(Boolean).join(', ') || TONE.direct.p;
+    var tone = (o.tone || []).map(function (t) { return TONE[t] ? TONE[t].p : ''; }).filter(Boolean).join(', ') || TONE.direct.p, mv = (o.moves || []).filter(Boolean), en = ENERGY_P[o.energy] || '';
     return [
       'A realistic vertical phone video (9:16) that starts from this picture and simply goes on from it.',
       'CAMERA: handheld, small natural movement, one take, no cuts, no zoom effects. It starts mid-motion, as if the recording were already running.',
-      'THE PERSON in the picture looks into the camera and says, in ' + LANGS[langOf(o.lang)] + ': "' + o.say + '"',
-      o.act ? 'WHAT THEY DO while they talk (written to them as "you"): ' + o.act : '',
-      'HOW THEY TALK: ' + (PACE[o.pace] || PACE.medium).p + ', ' + tone + '. Natural small pauses and breaths, real lip movement, the voice of an ordinary person in that room, not a voice-over.',
-      'KEEP: the same person and face, the same clothes, place and light, and the same thing with the same label, colours and shape as in the picture. Nobody else appears.',
+      o.say ? 'THE PERSON in the picture looks into the camera and says, in ' + LANGS[langOf(o.lang)] + ': "' + o.say + '"' : 'THE PERSON in the picture does not speak. No speech and no voice-over: only the quiet sound of the place.',
+      o.act ? 'WHAT THEY DO' + (o.say ? ' while they talk' : '') + ' (written to them as "you"): ' + o.act : '',
+      mv.length ? 'HOW THE BODY MOVES, in this order, each move small and natural' + (o.say ? ', on the words it fits' : '') + ': ' + mv.join('; ') + '.' : '',
+      o.say ? 'HOW THEY TALK: ' + (PACE[o.pace] || PACE.medium).p + ', ' + tone + (en ? '; ' + en : '') + '. Natural small pauses and breaths, real lip movement, the voice of an ordinary person in that room, not a voice-over.' : en ? 'HOW THEY MOVE: ' + en + '.' : '',
+      'KEEP: the same person and face, the same clothes, place and light, and whatever they hold exactly as in the picture: the same shape, colours and label. Nobody else appears.',   /* 27 Dec 2026 (evening): it no longer speaks of "the thing", most videos show none */
       'NEVER: music, captions, text on screen, logos, a watermark.'
     ].filter(Boolean).join('\n');
   }
@@ -401,7 +428,7 @@ const module = { exports: {} };
   function inScript(b) {
     b = b || {}; var read = cleanRead(b.read), thing = inThing(b.thing); if (!read || !thing) return null;
     var idea = line(b.idea, LIMITS.idea); if (issues(idea).length) idea = '';
-    return {read: read, thing: thing, me: inMe(b.me), lang: langOf(b.lang), n: sceneCount(b.n, read.free), idea: idea, min: read.free ? LIMITS.clipsMin : LIMITS.scenesMin,
+    return {read: read, thing: thing, me: inMe(b.me), lang: langOf(b.lang), n: sceneCount(b.n), idea: idea, min: LIMITS.clipsMin,
       src: text(b.src, LIMITS.transcript + LIMITS.onscreen + LIMITS.caption), own: thing.name + ' ' + thing.gives + ' ' + idea};
   }
   function inHook(b) {
@@ -414,18 +441,32 @@ const module = { exports: {} };
     b = b || {}; var look = s(b.look), nMe = Math.round(+b.nMe || 0);
     var show = b.show !== false;   /* no thing in the picture (the person shows none, or a mini drama keeps it for the end): then no photo of it is sent */
     if (!show && look !== 'drama' && NOTHING.indexOf(look) < 0) return null;   /* a look that is about a thing cannot leave it out */
-    if (LOOKS.indexOf(look) < 0 || nMe < 1 || nMe > LIMITS.faces || nrefs !== nMe + (show ? 1 : 0)) return null;
+    /* 27 Dec 2026 (evening): `prev`: the last photo is this same video's first picture (made from the person's own photos), so its
+       clips look like one video; `same`: the set-up's kind of place is kept too (a car stays a car) */
+    var prev = b.prev === true; if (prev && show) return null;
+    if (look === 'own' ? show : LOOKS.indexOf(look) < 0) return null;   /* 'own' (no look chosen) never shows a thing */
+    if (nMe < 1 || nMe > LIMITS.faces || nrefs !== nMe + (show ? 1 : 0) + (prev ? 1 : 0)) return null;
     var act = line(b.act, LIMITS.actChars); if (issues(act).length) return null;
-    return {look: look, act: act, thing: line(b.thing, LIMITS.name), nMe: nMe, show: show, frame: frameSay(b.frame)};
+    var o = {look: look, act: act, thing: line(b.thing, LIMITS.name), nMe: nMe, show: show, frame: frameSay(b.frame)};
+    if (b.same === true && o.frame) o.same = true; if (prev) o.prev = true;   /* nothing to be like without a set-up */
+    return o;
   }
   /* -> {ok: {...}} or {error: 'bad_request' | 'claim'} */
+  var STILL = 'breathes, blinks and moves a little, looking into the lens';
   function inClip(b) {
-    b = b || {}; var say = line(b.say, 1000), why = sayProblem(say);
-    if (why === 'empty' || why === 'long') return {error: 'bad_request'};
-    if (why) return {error: 'claim'};
-    var act = line(b.act, LIMITS.actChars); if (issues(act).length) return {error: 'claim'};
+    b = b || {}; var say = line(b.say, 1000), why = sayProblem(say), act = line(b.act, LIMITS.actChars);
+    /* 27 Dec 2026 (evening): the body's moves in words (each cleaned again here), how lively, and `silent`: a picture that only
+       moves ("Make it move" without words) says what happens instead of what is said */
+    var moves = (Array.isArray(b.moves) ? b.moves : []).map(moveSay).filter(Boolean).slice(0, LIMITS.movesClip);
+    var silent = why === 'empty' && b.silent === true;
+    if (silent && words(act) < 2 && !moves.length) act = STILL;   /* nothing said about what happens: the picture only comes alive */
+    if ((why === 'empty' && !silent) || why === 'long') return {error: 'bad_request'};
+    if (why && !silent) return {error: 'claim'};
+    if (issues(act).length) return {error: 'claim'};
     var tone = []; (Array.isArray(b.tone) ? b.tone : []).forEach(function (t) { t = s(t); if (TONES.indexOf(t) >= 0 && tone.indexOf(t) < 0 && tone.length < 2) tone.push(t); });
-    return {ok: {say: say, act: act, pace: PACES.indexOf(s(b.pace)) >= 0 ? s(b.pace) : 'medium', tone: tone, lang: langOf(b.lang)}};
+    var o = {say: silent ? '' : say, act: act, pace: PACES.indexOf(s(b.pace)) >= 0 ? s(b.pace) : 'medium', tone: tone, lang: langOf(b.lang)};
+    if (ENERGY.indexOf(s(b.energy)) >= 0) o.energy = s(b.energy); if (moves.length) o.moves = moves;
+    return {ok: o};
   }
 
   /* ---------------- the finished video: pauses out, captions on (27 Dec 2026, second pass) ----------------
@@ -470,64 +511,190 @@ const module = { exports: {} };
 
   /* ---------------- prices ---------------- */
   function price(p) { p = p || {}; var pic = Math.round(+p.picture), vid = Math.round(+p.video); return {picture: pic > 0 ? pic : PRICE.picture, video: vid > 0 ? vid : PRICE.video}; }
-  /* what n scenes cost: {pictures, videos, total}; the owner pays nothing */
-  function cost(n, p, owner) { p = price(p); n = Math.max(0, Math.round(+n || 0)); return owner ? {pictures: 0, videos: 0, total: 0} : {pictures: n * p.picture, videos: n * p.video, total: n * (p.picture + p.video)}; }
 
-  /* ---------------- drafts: what stays on this phone while a remix is not finished ---------------- */
-  var KEY = 'lowi.studio.remix.v1', STEPS = ['why', 'thing', 'you', 'script', 'frames', 'clips', 'done'];
-  function draftNew(src, w, read, now) {
-    return {id: 'rx' + (now || Date.now()).toString(36), ts: now || Date.now(), up: now || Date.now(), at: 'why', auto: false,
-      src: {id: s(src && src.id), link: s(src && src.link), creator: line(src && src.creator, 80), views: Math.max(0, Math.round(+(src && src.views) || 0))},
-      words: wordsOf(w), read: read, thing: '', look: read && read.look ? read.look : 'hand', kind: 'remix', noThing: false, topic: '', idea: '', film: false, lookAi: '', lookSet: false, lookWhy: '', n: LIMITS.scenesMin, hooks: [], cap: true, edit: '', scenes: [], joined: ''};
+  /* ---------------- 27 Dec 2026 (evening): one screen, a generator ----------------
+     One text box, one tap. What the box means, what the tap makes and spends, where a video stands, what went wrong. */
+  var QUOTED = /["\u201c\u201e\u00ab]([^"\u201c\u201d\u201e\u00ab\u00bb]+)["\u201d\u201c\u00bb]/g;
+  /* the one text box -> {say: the words that are spoken, exactly as typed ('' = the AI writes them), idea: what happens}.
+     What stands in quotes is spoken and the rest is what happens. Without quotes: with a video to go by (`words`) the text is the
+     words themselves, without one it is what happens. */
+  function genParse(v, words) {
+    var raw = s(v).slice(0, LIMITS.prompt * 2), say = [], rest = raw.replace(QUOTED, function (m, q) { say.push(q.trim()); return ' '; });
+    if (!say.length) return words ? {say: line(raw, LIMITS.prompt), idea: ''} : {say: '', idea: line(raw, LIMITS.idea)};
+    return {say: line(say.join(' '), LIMITS.prompt), idea: line(rest, LIMITS.idea).replace(/^[\s,;:.\-\u2013]+|[\s,;:\-\u2013]+$/g, '')};
   }
+  /* the person's own words over the clips, as typed: whole sentences where they fit, never more than 20 words a clip, as many clips
+     as the length asks for (more when the words need more) -> ['...', ...] or null (more words than four clips hold) */
+  function genSplit(say, n) {
+    var w = line(say, LIMITS.prompt).split(/\s+/).filter(Boolean), cnt = w.map(function (x) { return /[\p{L}\p{N}]/u.test(x) ? 1 : 0; }), total = cnt.reduce(function (a, b) { return a + b; }, 0);
+    var need = Math.ceil(total / LIMITS.sayWords), out = [], at = 0, used = 0, k, e;
+    if (!total || need > LIMITS.scenesMax) return null;
+    n = Math.min(total, Math.max(need, 1, Math.min(LIMITS.scenesMax, Math.round(+n || 1))));
+    for (k = 1; k < n; k++) {
+      /* where clip k ends, so that what is left still fits: after a sentence if one ends in reach, else after a comma, else at its even share */
+      var target = Math.round(total * k / n), best = -1, bestScore = 1e9, c = used;
+      for (e = at + 1; e < w.length; e++) {
+        c += cnt[e - 1]; var part = c - used, left = total - c;
+        if (part > LIMITS.sayWords) break;
+        if (part < 1 || left > LIMITS.sayWords * (n - k) || left < n - k) continue;
+        var score = Math.abs(c - target) + (/[.!?\u2026]$/.test(w[e - 1]) ? 0 : /[,;:]$/.test(w[e - 1]) ? 100 : 200);
+        if (score < bestScore) { bestScore = score; best = e; }
+      }
+      if (best < 0) return null;
+      out.push(w.slice(at, best).join(' ')); for (e = at; e < best; e++) used += cnt[e]; at = best;
+    }
+    out.push(w.slice(at).join(' '));
+    return out.every(function (x) { var p = sayProblem(x); return p !== 'long' && p !== 'empty'; }) ? out : null;
+  }
+  /* what ONE tap on send will make and spend, worked out before the tap.
+     o: {text, like: a "Like this" video is chosen, mode: 'video' | 'photo', n: the length (1 to 4 clips), faces: how many photos of
+         the person there are, cont: the tap makes the next 8 seconds of a finished video}
+     -> {mode, n, say: [the words of each clip, as typed] | null (the AI writes them, or nobody speaks), idea, topic, pics, vids, err}
+     err: '' | 'face' (no selfie) | 'idea' (nothing to go on) | 'next' (no words for the next 8 seconds) | 'long' (more words than
+          fit) | 'health' | 'result' | 'review' (a word the app does not allow: said before anything is spent) */
+  function genPlan(o) {
+    o = o || {}; var like = !!o.like, cont = !!o.cont, mode = o.mode === 'photo' && !cont ? 'photo' : 'video', all = line(o.text, LIMITS.prompt);
+    var p = genParse(o.text, mode === 'video' && (like || cont)), n = mode === 'photo' || cont ? 1 : Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1))), say = null, err = '';
+    if (mode === 'photo') { if (!like && words(p.idea) < 2) err = 'idea'; }
+    else if (cont) { if (!p.say) err = 'next'; else if (sayProblem(p.say) === 'long') err = 'long'; else say = [p.say]; }
+    else if (p.say) { say = genSplit(p.say, n); if (say) n = say.length; else err = 'long'; }
+    else if (!like && words(all) < 2) err = 'idea';
+    var bad = issues(all); if (bad.length) err = bad[0];
+    if (!(+o.faces > 0)) err = 'face';
+    return {mode: mode, n: n, say: say, idea: p.idea, topic: line(p.idea || p.say, LIMITS.topic), pics: cont ? 0 : n, vids: mode === 'photo' ? 0 : n, err: err};
+  }
+  /* the length a new video starts with: 8 seconds alone, about 15 with a video to go by */
+  function genDefaultN(like) { return like ? LIMITS.scenesMin : LIMITS.clipsMin; }
+  /* what that tap spends: {pictures, videos, total}; the owner pays nothing */
+  function genCost(plan, p, owner) { p = price(p); var a = Math.max(0, Math.round(+(plan && plan.pics) || 0)) * p.picture, b = Math.max(0, Math.round(+(plan && plan.vids) || 0)) * p.video; return owner ? {pictures: 0, videos: 0, total: 0} : {pictures: a, videos: b, total: a + b}; }
+  /* what a video that stopped still needs: the pictures and clips that are not there (a clip that is being made is paid already) */
+  function genLeft(d, p, owner) {
+    var none = !d.scenes.length, pics = none ? d.n : d.scenes.filter(function (x) { return x.pic !== 'ok'; }).length;   /* d.n: the length asked for, while its words are not written yet */
+    var vids = d.mode === 'photo' ? 0 : none ? d.n : d.scenes.filter(function (x) { return x.vid !== 'ok' && x.vid !== 'busy'; }).length;
+    return genCost({pics: pics, vids: vids}, p, owner);
+  }
+
+  /* ---------------- what stays on this phone: one entry per video or photo ----------------
+     stage: what is being made, in this order; a video is never at a later stage than what it holds.
+       watch  the "Like this" video is watched and read (its words, its shape, its moves)      no credits
+       write  the words are written (not when the person typed them)                           no credits
+       pics   the first picture of each clip                                                   1 credit each
+       clips  each clip from its first picture                                                 20 credits each
+       join   the clips become one video, pauses cut, captions on                              no credits
+       done
+     run: a tap asked for it and it is not finished (it goes on when the screen is opened again); fail: why it stopped ('' = it did not). */
+  var KEY = 'lowi.studio.remix.v1', STAGES = ['watch', 'write', 'pics', 'clips', 'join', 'done'];
+  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai'];
+  function srcOf(x) { x = x || {}; return {id: s(x.id).slice(0, 80), link: linkOf(x.link), creator: line(x.creator, 80), views: Math.max(0, Math.round(+x.views || 0))}; }
   /* pic, vid: 'none' | 'busy' | 'ok' | 'fail'; op: the video job's name while it is being made; err: 'start' when a video never
      started (nothing was charged) */
   function sceneNew(x) { return {beat: x.beat, act: x.act, say: x.say, pic: 'none', vid: 'none', op: '', err: ''}; }
-  /* a video that starts from a photo: no analysed video, its own plain shape; it begins at its words */
-  function draftFree(now) { var d = draftNew(null, {}, freeRead(), now); d.kind = 'free'; d.at = 'script'; d.look = 'hand'; return d; }
-  /* a draft as it comes back from the phone's memory: nothing "busy" that nobody is working on any more, and never a later step than
-     what it holds. A video that was being made keeps its job name (op), so it is fetched instead of paid for again. */
+  /* a new video or photo, from the composer. o: {plan: genPlan(), text, src: the "Like this" video or null, words: its saved words,
+     topic: what it is about when the text does not say, read: what was learned from that video before ("Again": it is not watched twice)} */
+  function genNew(o, now) {
+    o = o || {}; now = now || Date.now(); var plan = o.plan || {}, photo = plan.mode === 'photo', say = !photo && Array.isArray(plan.say) ? plan.say : null;
+    return revive({id: 'rx' + now.toString(36), ts: now, up: now, kind: 'gen', mode: photo ? 'photo' : 'video', run: true, fail: '', prompt: o.text, typed: !!say, n: plan.n, src: o.src, words: o.words,
+      read: o.read || null, look: o.look || 'own', topic: plan.topic || o.topic, idea: plan.idea, cap: true,
+      scenes: photo ? [sceneNew({beat: 'hook', act: plan.idea, say: ''})] : say ? say.map(function (x, i) { return sceneNew({beat: i === 0 ? 'hook' : i === say.length - 1 ? 'ask' : 'show', act: plan.idea, say: x}); }) : []});
+  }
+  /* "Make it move": exactly the photo `d`, as a video of one clip (its picture is copied by the screen). `say`: the words in quotes
+     in its text, '' = nobody speaks, the picture only moves */
+  function genMove(d, say, now) {
+    now = now || Date.now();
+    return revive({id: 'rx' + now.toString(36), ts: now, up: now, kind: 'gen', mode: 'video', run: true, fail: '', prompt: d.prompt, typed: true, n: 1, src: d.src, words: d.words, read: d.read, look: d.look,
+      topic: d.topic, idea: d.idea, cap: true, still: true, scenes: [{beat: 'hook', act: d.idea, say: line(say, 1000), pic: 'ok', vid: 'none'}]});
+  }
+  /* where an entry stands, from what it holds */
+  function stageOf(d) {
+    var src = d.src || {}, like = !!(src.id || src.link), photo = d.mode === 'photo', sc = Array.isArray(d.scenes) ? d.scenes : [];
+    var pics = sc.length > 0 && sc.every(function (x) { return x.pic === 'ok'; }), vids = pics && !photo && sc.every(function (x) { return x.vid === 'ok'; });
+    return like && !(d.read && !d.read.free) ? 'watch' : !sc.length ? 'write' : !pics ? 'pics' : photo ? 'done' : !vids ? 'clips' : d.joined !== 'yes' && d.joined !== 'no' ? 'join' : 'done';
+  }
+  /* an entry as it comes back from the phone's memory: nothing "busy" that nobody is working on any more, and never a later stage than
+     what it holds. A video that was being made keeps its job name (op), so it is fetched instead of paid for again. An entry of the
+     question pages this screen replaced (27 Dec 2026, evening) is not one of these: null. */
   function revive(d) {
-    if (!d || typeof d !== 'object' || !/^rx[a-z0-9]+$/.test(s(d.id))) return null;
-    var read = cleanRead(d.read); if (!read) return null;
-    var scenes = (Array.isArray(d.scenes) ? d.scenes : []).slice(0, LIMITS.scenesMax).map(function (x) {
+    if (!d || typeof d !== 'object' || !/^rx[a-z0-9]+$/.test(s(d.id)) || d.kind !== 'gen') return null;
+    var src = srcOf(d.src), like = !!(src.id || src.link), photo = d.mode === 'photo', read = d.read ? cleanRead(d.read) : null, w = wordsOf(d.words), prompt = text(d.prompt, LIMITS.prompt);
+    if (!like) read = read && read.free ? read : freeRead(); else if (read && read.free) read = null;
+    var scenes = (Array.isArray(d.scenes) ? d.scenes : []).slice(0, photo ? 1 : LIMITS.scenesMax).map(function (x) {
       x = x || {}; var op = /^[A-Za-z0-9/_.-]{3,300}$/.test(s(x.op)) ? s(x.op) : '';
       /* 27 Dec 2026 (lead's review): a video that was asked for but whose job name had not come back yet keeps the name its request
          was given (rid) and when (ask): the page finds the paid job again. And a scene keeps the texts it was filmed with (sps). */
       var rid = /^[a-z0-9]{16,40}$/.test(s(x.rid)) ? s(x.rid) : '', ask = Number(x.ask) > 0 ? Math.floor(Number(x.ask)) : 0;
-      var pic = x.pic === 'ok' ? 'ok' : x.pic === 'fail' ? 'fail' : 'none', vid = x.vid === 'ok' ? 'ok' : x.vid === 'fail' ? 'fail' : x.vid === 'busy' && (op || rid) ? 'busy' : 'none';
+      var pic = x.pic === 'ok' ? 'ok' : x.pic === 'fail' ? 'fail' : 'none', vid = photo ? 'none' : x.vid === 'ok' ? 'ok' : x.vid === 'fail' ? 'fail' : x.vid === 'busy' && (op || rid) ? 'busy' : 'none';
       if (pic !== 'ok' && vid !== 'ok') vid = vid === 'busy' ? 'busy' : 'none';
       var o = {beat: BEATS.indexOf(s(x.beat)) >= 0 ? s(x.beat) : 'show', act: line(x.act, LIMITS.actChars), say: line(x.say, 1000), pic: pic, vid: vid, op: vid === 'busy' ? op : '', err: vid === 'fail' && x.err === 'start' ? 'start' : ''};
-      if (x.cont === true) o.cont = true;   /* its first picture is the last picture of the clip before it ("Continue this clip") */
+      if (x.cont === true) o.cont = true;   /* its first picture is the last picture of the clip before it ("Continue") */
       if (vid === 'busy' && !op && rid) { o.rid = rid; o.ask = ask; }
+      /* a picture that was asked for and whose answer never came (the page went away): it may have been paid for, so making it again is said, not done silently */
+      if (pic !== 'ok' && Number(x.pask) > 0) o.pask = Math.floor(Number(x.pask));
       var sps = (Array.isArray(x.sps) ? x.sps : []).map(s).filter(function (q) { return /^[A-Za-z0-9_.:-]{1,64}$/.test(q); }).slice(-6); if (sps.length) o.sps = sps;
       return o;
     });
-    var free = d.kind === 'free', subject = !!d.thing || d.noThing === true;
-    var at = STEPS.indexOf(s(d.at)) >= 0 ? s(d.at) : 'why', has = scenes.length >= (free ? LIMITS.clipsMin : LIMITS.scenesMin);
-    if (free && !has) return null;   /* a video from a photo exists from its first words on */
-    if (free && STEPS.indexOf(at) < STEPS.indexOf('script')) at = 'script';
-    var pics = has && scenes.every(function (x) { return x.pic === 'ok'; }), vids = has && scenes.every(function (x) { return x.vid === 'ok'; });
-    if (!has && STEPS.indexOf(at) > STEPS.indexOf('you')) at = subject ? 'you' : 'thing';
-    if (at === 'done' && !vids) at = 'clips';
-    if (at === 'clips' && !pics && !scenes.some(function (x) { return x.vid !== 'none'; })) at = 'frames';
-    if (!free && (at === 'you' || at === 'script' || at === 'frames' || at === 'clips' || at === 'done') && !subject) at = 'thing';
-    return {id: s(d.id), ts: +d.ts || 0, up: +d.up || +d.ts || 0, at: at, auto: !!d.auto, src: {id: s(d.src && d.src.id), link: s(d.src && d.src.link), creator: line(d.src && d.src.creator, 80), views: Math.max(0, Math.round(+(d.src && d.src.views) || 0))},
-      words: wordsOf(d.words), read: read, thing: s(d.thing).slice(0, 40), look: LOOKS.indexOf(s(d.look)) >= 0 ? s(d.look) : 'hand', kind: free ? 'free' : 'remix', noThing: d.noThing === true, topic: line(d.topic, LIMITS.topic), idea: line(d.idea, LIMITS.idea), film: d.film === true,
-      lookAi: LOOKS.indexOf(s(d.lookAi)) >= 0 ? s(d.lookAi) : '', lookSet: !!d.lookSet, lookWhy: line(d.lookWhy, LIMITS.lookWhy), n: sceneCount(d.n, free),
+    var pics = scenes.length > 0 && scenes.every(function (x) { return x.pic === 'ok'; }), vids = pics && !photo && scenes.every(function (x) { return x.vid === 'ok'; });
+    var joined = vids && (d.joined === 'yes' || d.joined === 'no') ? d.joined : '';
+    var stage = stageOf({src: src, mode: photo ? 'photo' : 'video', read: read, scenes: scenes, joined: joined});
+    if (stage === 'watch' && !src.link && !enough(w)) return null;       /* nothing to learn from */
+    if (stage === 'write' && !like && words(prompt) < 2) return null;    /* nothing to go on */
+    var fail = stage !== 'done' && FAILS.indexOf(s(d.fail)) >= 0 ? s(d.fail) : '', n = Math.round(+d.n || 0);
+    /* "Change the words": the changed words and look wait here until a tap makes them; the video that is there stays as it is */
+    var nx = d.next && typeof d.next === 'object' && !photo && scenes.length ? (Array.isArray(d.next.scenes) ? d.next.scenes : []).slice(0, LIMITS.scenesMax).map(function (x) { x = x || {}; return {beat: BEATS.indexOf(s(x.beat)) >= 0 ? s(x.beat) : 'show', act: line(x.act, LIMITS.actChars), say: line(x.say, 1000)}; }) : [];
+    var o = {id: s(d.id), ts: +d.ts || 0, up: +d.up || +d.ts || 0, kind: 'gen', mode: photo ? 'photo' : 'video', stage: stage, run: d.run === true && stage !== 'done' && !fail, fail: fail, prompt: prompt, typed: d.typed === true,
+      /* n: the length that was asked for ("Again" asks for the same), however many clips it has by now */
+      n: photo ? 1 : n >= LIMITS.clipsMin && n <= LIMITS.scenesMax ? n : scenes.length || genDefaultN(like), src: src, words: w, read: read,
+      look: NOTHING.indexOf(s(d.look)) >= 0 ? s(d.look) : 'own', topic: line(d.topic, LIMITS.topic), idea: line(d.idea, LIMITS.idea),
+      lookAi: NOTHING.indexOf(s(d.lookAi)) > 0 ? s(d.lookAi) : '', lookWhy: line(d.lookWhy, LIMITS.lookWhy),
       hooks: (Array.isArray(d.hooks) ? d.hooks : []).slice(-LIMITS.hooks).map(function (x) { return line(x, LIMITS.sayChars); }).filter(Boolean), cap: d.cap !== false,
-      edit: vids && d.joined === 'yes' && (d.edit === 'yes' || d.edit === 'no') ? d.edit : '', scenes: scenes, joined: d.joined === 'yes' && vids ? 'yes' : d.joined === 'no' && vids ? 'no' : ''};
+      edit: joined === 'yes' && (d.edit === 'yes' || d.edit === 'no') ? d.edit : '', scenes: scenes, joined: joined};
+    if (nx.length) o.next = {scenes: nx, look: NOTHING.indexOf(s(d.next.look)) >= 0 ? s(d.next.look) : o.look, hooks: (Array.isArray(d.next.hooks) ? d.next.hooks : []).slice(-LIMITS.hooks).map(function (x) { return line(x, LIMITS.sayChars); }).filter(Boolean)};
+    if (fail && line(d.why, 240)) o.why = line(d.why, 240);   /* what Google said, for the owner's eyes */
+    if (d.still === true && !photo) o.still = true;           /* it began as a photo ("Make it move"): its picture is that photo */
+    return o;
   }
   function draftsLoad(raw) {
     var a = []; try { a = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw; } catch (e) { a = []; }
     return (Array.isArray(a) ? a : []).map(revive).filter(Boolean).sort(function (x, y) { return y.up - x.up; }).slice(0, LIMITS.drafts);
   }
   function progress(d) { var n = d.scenes.length; return {n: n, pics: d.scenes.filter(function (x) { return x.pic === 'ok'; }).length, vids: d.scenes.filter(function (x) { return x.vid === 'ok'; }).length}; }
-  /* one line that says where a remix stands */
-  function draftLine(d, lang) {
-    var p = progress(d), k = d.at === 'done' ? 'lDone' : d.at === 'clips' ? 'lClips' : d.at === 'frames' ? 'lFrames' : d.at === 'script' ? (p.n === 1 ? 'lScript1' : 'lScript') : d.at === 'you' ? 'lYou' : d.at === 'thing' ? 'lThing' : 'lWhy';
-    return t(k, lang, {n: p.n, k: d.at === 'clips' ? p.vids : p.pics});
+  /* "Change the words": what the changed version needs made. A clip is made again when its words or its action changed; its first
+     picture when the action or the look changed; and when the first picture of the video changes, every picture does, so the clips
+     still look like one video. -> {keep: [{pic, vid}], pics, vids, same: nothing changed} */
+  function nextPlan(d) {
+    var nx = d && d.next, keep = [], pics = 0, vids = 0, same = !!nx && nx.scenes.length === d.scenes.length && nx.look === d.look;
+    if (!nx) return {keep: keep, pics: 0, vids: 0, same: true};
+    nx.scenes.forEach(function (x, i) {
+      var o = d.scenes[i], pic = !!o && nx.look === d.look && o.pic === 'ok' && o.act === x.act && (i === 0 || keep[0].pic) && (!o.cont || keep[i - 1].vid);
+      var vid = pic && o.vid === 'ok' && o.say === x.say;
+      if (!o || o.act !== x.act || o.say !== x.say) same = false;
+      keep.push({pic: pic, vid: vid}); if (!pic) pics++; if (!vid) vids++;
+    });
+    return {keep: keep, pics: pics, vids: vids, same: same};
   }
+  /* the ONE line that says what is being made right now (or that it is there) */
+  function genLine(d, lang) {
+    var p = progress(d), n = Math.max(1, p.n || d.n);
+    if (d.stage === 'watch') return t('gWatch', lang);
+    if (d.stage === 'write') return t('gWrite', lang);
+    if (d.stage === 'pics') return d.mode === 'photo' ? t('gPhoto', lang) : p.pics === 0 ? t('gPic1', lang) : t('gPicK', lang, {k: Math.min(n, p.pics + 1), n: n});
+    if (d.stage === 'clips') return n === 1 ? t('gVid1', lang) : t('gVidK', lang, {k: Math.min(n, p.vids + 1), n: n});
+    if (d.stage === 'join') return t('gJoin', lang);
+    return t(d.mode === 'photo' ? 'gDoneP' : 'gDone', lang);
+  }
+  /* what went wrong, as one of FAILS. m: the reason the server or the phone gave; stage: what was being made. */
+  function failOf(m, stage) {
+    m = s(m);
+    if (FAILS.indexOf(m) >= 0) return m;
+    if (m === 'too_few_words') return 'few';
+    if (m === 'not_configured') return 'nokey';
+    /* Google refuses the app's key (no billing, no model), at whatever step: said as what it is, never as "busy" or "try again later".
+       offv: at the videos, where the pictures were made and paid, so only "nothing was taken for the video" is true */
+    if (m === 'no_quota' || m === 'no_model') return stage === 'clips' ? 'offv' : 'off';
+    return stage === 'pics' ? 'pic' : stage === 'clips' ? 'vid' : 'ai';
+  }
+  /* the line for it. The owner reads what to switch on; everyone else only that nothing was taken. */
+  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail'};
+  function failLine(code, lang, owner) { var k = owner && (code === 'off' || code === 'offv') ? 'fOffOwner' : owner && code === 'nokey' ? 'fKeyOwner' : FAIL_K[code]; return k ? t(k, lang) : ''; }
   /* the saved file is named after the person's own thing (never after the video it learned from) */
   function fileName(name, i) { var w = toks(s(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30); return 'lowispike-video' + (w ? '-' + w : '') + (i != null ? '-' + (i + 1) : '') + '.mp4'; }
 
@@ -535,126 +702,110 @@ const module = { exports: {} };
   var TX = {
     rowT: ['Make a video (AI)', 'Video machen (KI)', 'Crear un vídeo (IA)'], rowS: ['A finished video of you, ready to post', 'Ein fertiges Video von dir, bereit zum Posten', 'Un vídeo tuyo terminado, listo para publicar'],
     group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture costs {p}, a video {v}', 'Ein Bild kostet {p}, ein Video {v}', 'Una imagen cuesta {p}, un vídeo {v}'],
-    title: ['Make a video', 'Video machen', 'Crear un vídeo'], back: ['Back', 'Zurück', 'Atrás'],
-    q1: ['Which video worked?', 'Welches Video lief gut?', '¿Qué vídeo funcionó?'],
-    linkL: ['Paste its link', 'Füg seinen Link ein', 'Pega su enlace'], linkPh: ['TikTok or Instagram link', 'TikTok- oder Instagram-Link', 'Enlace de TikTok o Instagram'], paste: ['Paste', 'Einfügen', 'Pegar'],
-    readIt: ['Read this video', 'Dieses Video lesen', 'Leer este vídeo'], badLink: ['Paste the link of a TikTok or Instagram video.', 'Füg den Link eines TikTok- oder Instagram-Videos ein.', 'Pega el enlace de un vídeo de TikTok o Instagram.'],
-    savedL: ['Or pick one you saved', 'Oder nimm eins, das du gespeichert hast', 'O elige uno que guardaste'], strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
+    title: ['Make a video', 'Video machen', 'Crear un vídeo'],
+    strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
     noViews: ['No view numbers known yet, so the newest comes first.', 'Noch keine Aufrufzahlen bekannt, darum steht das Neueste vorn.', 'Aún no hay cifras de vistas, así que va primero el más nuevo.'],
-    noSaved: ['You have no saved videos yet. Paste a link above, or save videos in the Swipe file first.', 'Du hast noch keine gespeicherten Videos. Füg oben einen Link ein oder speichere zuerst Videos in der Swipe-Datei.', 'Aún no tienes vídeos guardados. Pega un enlace arriba o guarda antes vídeos en el archivo de swipe.'],
-    views: ['{n} views', '{n} Aufrufe', '{n} vistas'], noWords: ['Its words are read first', 'Seine Worte werden zuerst gelesen', 'Primero se leen sus palabras'],
-    reading: ['Reading the video… up to a minute', 'Lese das Video… bis zu einer Minute', 'Leyendo el vídeo… hasta un minuto'], thinking: ['Working out why it works…', 'Finde heraus, warum es wirkt…', 'Averiguando por qué funciona…'],
     tooFew: ['This video has too few words to learn from. Pick another one.', 'Dieses Video hat zu wenig Worte zum Lernen. Nimm ein anderes.', 'Este vídeo tiene muy pocas palabras para aprender. Elige otro.'],
-    mine: ['Your videos · {n}', 'Deine Videos · {n}', 'Tus vídeos · {n}'], mineS: ['Finished and unfinished', 'Fertige und angefangene', 'Terminados y empezados'],
-    auto: ['Prepare my {n} strongest', 'Meine {n} stärksten vorbereiten', 'Preparar mis {n} más fuertes'], autoS: ['Writes {n} scripts for {thing}. No credits are spent.', 'Schreibt {n} Skripte für {thing}. Es werden keine Credits ausgegeben.', 'Escribe {n} guiones para {thing}. No se gastan créditos.'],
-    autoS0: ['Writes {n} scripts in a row. First it asks what is yours. No credits are spent.', 'Schreibt {n} Skripte hintereinander. Vorher fragt es, was deins ist. Es werden keine Credits ausgegeben.', 'Escribe {n} guiones seguidos. Antes pregunta qué es lo tuyo. No se gastan créditos.'],
-    autoRun: ['Preparing {k} of {n}…', 'Bereite {k} von {n} vor…', 'Preparando {k} de {n}…'], autoDone: ['{n} scripts are ready in Your videos.', '{n} Skripte liegen bei „Deine Videos“ bereit.', '{n} guiones están listos en «Tus vídeos».'],
-    autoNone: ['None of them could be prepared. Try again in a moment.', 'Keins ließ sich vorbereiten. Versuch es gleich nochmal.', 'No se pudo preparar ninguno. Inténtalo de nuevo en un momento.'],
-    q2: ['Why it works', 'Warum es wirkt', 'Por qué funciona'], hookH: ['The hook', 'Der Hook', 'El gancho'], hookS: ['Its first line', 'Die erste Zeile', 'Su primera línea'],
-    shapeH: ['The shape', 'Der Aufbau', 'La forma'], voiceH: ['How they talk', 'So reden sie', 'Cómo hablan'], lookH: ['The look', 'Der Look', 'El estilo'], lookNone: ['The words do not say where it was filmed.', 'Die Worte verraten nicht, wo gefilmt wurde.', 'Las palabras no dicen dónde se grabó.'],
-    remake: ['Remake it', 'Neu machen', 'Rehacerlo'], keep: ['You keep its shape. The words will be new, and yours.', 'Du behältst den Aufbau. Die Worte werden neu, und deine.', 'Te quedas con su forma. Las palabras serán nuevas, y tuyas.'],
-    q3: ['What is yours?', 'Was ist deins?', '¿Qué es lo tuyo?'], q3s: ['Your product, your dish or a screen of your app.', 'Dein Produkt, dein Gericht oder ein Bildschirm deiner App.', 'Tu producto, tu plato o una pantalla de tu app.'],
-    photo: ['Add a photo of it', 'Foto davon hinzufügen', 'Añadir una foto'], photo2: ['Change the photo', 'Foto ändern', 'Cambiar la foto'], photoA: ['Photo of your thing', 'Foto von deinem Ding', 'Foto de lo tuyo'],
-    nameL: ['What is it called?', 'Wie heißt es?', '¿Cómo se llama?'], namePh: ['Overnight granola', 'Granola über Nacht', 'Granola de la noche'],
-    givesL: ['What do people get from it?', 'Was haben Leute davon?', '¿Qué gana la gente con ello?'], givesPh: ['Breakfast is ready when you wake up', 'Das Frühstück steht, wenn du aufwachst', 'El desayuno está listo al despertar'],
-    things: ['My things', 'Meine Dinge', 'Mis cosas'], thingNew: ['New thing', 'Neues Ding', 'Cosa nueva'], thingDel: ['Remove {name}', '{name} entfernen', 'Quitar {name}'], sure: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
+    sure: ['Tap again', 'Nochmal tippen', 'Toca otra vez'],
     stays: ['Kept on this phone only. A photo is sent only when a picture is made from it.', 'Bleibt nur auf diesem Handy. Ein Foto wird nur gesendet, wenn daraus ein Bild entsteht.', 'Se queda solo en este móvil. Una foto se envía solo cuando se crea una imagen a partir de ella.'],
-    needThing: ['Add a photo and its name, or say what the video is about.', 'Füg ein Foto und den Namen hinzu, oder sag, worum es im Video geht.', 'Añade una foto y su nombre, o di de qué va el vídeo.'], next: ['Next', 'Weiter', 'Siguiente'],
-    claimThing: ['No health promises here. Say what it is.', 'Keine Gesundheitsversprechen. Sag, was es ist.', 'Sin promesas de salud. Di qué es.'],
-    q4: ['What do you look like?', 'Wie siehst du aus?', '¿Cómo eres tú?'], q4s: ['One or two photos of your face. The AI keeps it.', 'Ein oder zwei Fotos von deinem Gesicht. Die KI behält es.', 'Una o dos fotos de tu cara. La IA la mantiene.'],
-    face: ['Add a photo of me', 'Foto von mir hinzufügen', 'Añadir una foto mía'], faceDel: ['Remove this photo of me', 'Dieses Foto von mir entfernen', 'Quitar esta foto mía'], faceA: ['Photo of me {k}', 'Foto von mir {k}', 'Foto mía {k}'],
+    faceDel: ['Remove this photo of me', 'Dieses Foto von mir entfernen', 'Quitar esta foto mía'], faceA: ['Photo of me {k}', 'Foto von mir {k}', 'Foto mía {k}'],
     onlyYou: ['Only you are in the video. Never another real person.', 'Im Video bist nur du. Nie eine andere echte Person.', 'En el vídeo solo sales tú. Nunca otra persona real.'],
-    needFace: ['Add one photo of yourself first.', 'Füg zuerst ein Foto von dir hinzu.', 'Primero añade una foto tuya.'], write: ['Write my script', 'Mein Skript schreiben', 'Escribir mi guion'], writing: ['Writing your script…', 'Schreibe dein Skript…', 'Escribiendo tu guion…'],
+    needFace: ['Add a selfie first.', 'Füg zuerst ein Selfie hinzu.', 'Primero añade un selfi.'], writing: ['Writing your script…', 'Schreibe dein Skript…', 'Escribiendo tu guion…'],
     q5: ['Would you say it like this?', 'Würdest du es so sagen?', '¿Lo dirías así?'], q5s: ['Change any words. Each scene is at most 8 seconds.', 'Ändere jedes Wort. Jede Szene dauert höchstens 8 Sekunden.', 'Cambia las palabras que quieras. Cada escena dura como mucho 8 segundos.'],
     scene: ['Scene {k}', 'Szene {k}', 'Escena {k}'], see: ['You see', 'Man sieht', 'Se ve'], say: ['You say', 'Du sagst', 'Dices'], sayA: ['What you say in scene {k}', 'Was du in Szene {k} sagst', 'Lo que dices en la escena {k}'],
-    count: ['{n} of {m} words', '{n} von {m} Wörtern', '{n} de {m} palabras'], sceneDel: ['Remove scene {k}', 'Szene {k} entfernen', 'Quitar la escena {k}'],
+    count: ['{n} of {m} words', '{n} von {m} Wörtern', '{n} de {m} palabras'],
     eLong: ['Too long for 8 seconds. Make it shorter.', 'Zu lang für 8 Sekunden. Kürz es.', 'Demasiado largo para 8 segundos. Acórtalo.'], eEmpty: ['Write what you say here.', 'Schreib hier, was du sagst.', 'Escribe aquí lo que dices.'],
     eHealth: ['No health promises. Say what it is and how you use it.', 'Keine Gesundheitsversprechen. Sag, was es ist und wie du es nutzt.', 'Sin promesas de salud. Di qué es y cómo lo usas.'],
     eReview: ['No ratings or customer voices. Show it instead.', 'Keine Bewertungen oder Kundenstimmen. Zeig es lieber.', 'Sin valoraciones ni opiniones de clientes. Mejor enséñalo.'],
-    q0: ['How do you want to start?', 'Wie willst du anfangen?', '¿Cómo quieres empezar?'],
-    s1T: ['Remake a video that worked', 'Ein Video nachbauen, das lief', 'Rehacer un vídeo que funcionó'], s1S: ['From your swipe file or a link', 'Aus deiner Swipe-Datei oder per Link', 'De tu swipe file o con un enlace'],
-    s2T: ['Start from a photo', 'Mit einem Foto anfangen', 'Empezar con una foto'], s2S: ['You, a look and what you say', 'Du, ein Look und was du sagst', 'Tú, un estilo y lo que dices'],
-    noThingL: ['Or: nothing to show', 'Oder: nichts zum Zeigen', 'O: nada que enseñar'], topicL: ['What is the video about?', 'Worum geht es im Video?', '¿De qué va el vídeo?'],
-    topicPh: ['My Sunday routine', 'Meine Sonntagsroutine', 'Mi rutina del domingo'],
-    qF: ['What do you want to make?', 'Was willst du machen?', '¿Qué quieres crear?'], qFs: ['You, your thing if you show one, and one sentence.', 'Du, dein Ding, wenn du eins zeigst, und ein Satz.', 'Tú, lo tuyo si enseñas algo, y una frase.'],
-    youL: ['You', 'Du', 'Tú'], thingL: ['Your thing, if you show one', 'Dein Ding, wenn du eins zeigst', 'Lo tuyo, si enseñas algo'], none: ['Nothing', 'Nichts', 'Nada'], thingAdd: ['Add a thing', 'Ding hinzufügen', 'Añadir algo'],
-    ideaL: ['What happens?', 'Was passiert?', '¿Qué pasa?'], ideaPh: ['I show how I pack my lunch in two minutes', 'Ich zeige, wie ich mein Mittagessen in zwei Minuten packe', 'Enseño cómo preparo mi comida en dos minutos'],
-    micA: ['Say it instead of typing', 'Sprechen statt tippen', 'Decirlo en vez de escribir'], micOn: ['Listening…', 'Ich höre zu …', 'Escuchando…'],
-    clipsL: ['How many clips?', 'Wie viele Clips?', '¿Cuántos clips?'], clipA: ['{n} clips, about {s} seconds', '{n} Clips, etwa {s} Sekunden', '{n} clips, unos {s} segundos'], clipA1: ['1 clip, about {s} seconds', '1 Clip, etwa {s} Sekunden', '1 clip, unos {s} segundos'],
-    writeForMe: ['Write it for me', 'Schreib es für mich', 'Escríbelo por mí'], writeMine: ['I write it myself', 'Ich schreibe es selbst', 'Lo escribo yo'],
+    micA: ['Say it instead of typing', 'Sprechen statt tippen', 'Decirlo en vez de escribir'],
     needIdea: ['Say in one sentence what happens.', 'Sag in einem Satz, was passiert.', 'Di en una frase qué pasa.'],
-    qH: ['Who films it?', 'Wer filmt es?', '¿Quién lo graba?'], howS: ['The same words work both ways. You can do both.', 'Dieselben Worte passen für beides. Du kannst beides machen.', 'Las mismas palabras sirven para las dos. Puedes hacer ambas.'],
-    filmT: ['I film it', 'Ich filme es', 'Lo grabo yo'], filmS: ['You on camera, your words on the screen. No credits.', 'Du vor der Kamera, deine Worte auf dem Bildschirm. Keine Credits.', 'Tú ante la cámara, tus palabras en pantalla. Sin créditos.'],
-    aiT: ['AI makes it', 'KI macht es', 'Lo crea la IA'], aiS: ['A finished video of you from your photos.', 'Ein fertiges Video von dir aus deinen Fotos.', 'Un vídeo tuyo terminado a partir de tus fotos.'],
     qFilm: ['Film it scene by scene', 'Film es Szene für Szene', 'Grábalo escena a escena'], qFilmS: ['Your words are on the screen while you record.', 'Deine Worte stehen beim Aufnehmen auf dem Bildschirm.', 'Tus palabras están en pantalla mientras grabas.'],
     filmGo: ['Film scene {k}', 'Szene {k} filmen', 'Grabar la escena {k}'], filmAgain: ['Film scene {k} again', 'Szene {k} nochmal filmen', 'Grabar otra vez la escena {k}'], filmed: ['Filmed', 'Gefilmt', 'Grabada'], filmedOld: ['Filmed with earlier words', 'Mit früheren Worten gefilmt', 'Grabada con palabras anteriores'],
     filmEdit: ['Watch and edit your takes', 'Aufnahmen ansehen und schneiden', 'Ver y editar tus tomas'],
     filmFine: ['Nothing is generated and no credits are spent. Your takes get their pauses cut and their words on screen in Talking.', 'Es wird nichts generiert und es kostet keine Credits. In „Sprechen“ werden die Pausen geschnitten und deine Worte eingeblendet.', 'No se genera nada y no se gastan créditos. En «Hablando» se cortan las pausas y se ponen tus palabras en pantalla.'],
     filmNo: ['The camera is not ready here. Open the Studio and try again.', 'Die Kamera ist hier nicht bereit. Öffne das Studio und versuch es nochmal.', 'La cámara no está lista aquí. Abre el Studio e inténtalo otra vez.'],
-    lFilm: ['Filmed: {k} of {n}', 'Gefilmt: {k} von {n}', 'Grabadas: {k} de {n}'],
-    filmToo: ['Film it yourself too', 'Auch selbst filmen', 'Grabarlo tú también'],
-    cont: ['Continue this clip', 'Diesen Clip fortsetzen', 'Continuar este clip'], qN: ['What happens next?', 'Was passiert als Nächstes?', '¿Qué pasa después?'],
-    qNs: ['The next clip starts where this one ends: same face, same place.', 'Der nächste Clip beginnt, wo dieser endet: gleiches Gesicht, gleicher Ort.', 'El siguiente clip empieza donde acaba este: misma cara, mismo sitio.'],
-    actL: ['What you do', 'Was du tust', 'Qué haces'], actPh: ['You take a bite and nod', 'Du beißt ab und nickst', 'Das un bocado y asientes'], sayL: ['What you say', 'Was du sagst', 'Qué dices'],
-    makeNext: ['Make this clip', 'Diesen Clip machen', 'Crear este clip'], contFail: ['The last picture of this clip could not be read.', 'Das letzte Bild dieses Clips konnte nicht gelesen werden.', 'No se pudo leer la última imagen de este clip.'],
-    contBusy: ['Taking its last picture…', 'Hole sein letztes Bild …', 'Tomando su última imagen…'],
+    contFail: ['The last picture of this clip could not be read.', 'Das letzte Bild dieses Clips konnte nicht gelesen werden.', 'No se pudo leer la última imagen de este clip.'],
     swRemake: ['Remake this video', 'Dieses Video nachbauen', 'Rehacer este vídeo'], swRemakeS: ['Its shape, your words, you in it', 'Seine Form, deine Worte, du darin', 'Su forma, tus palabras, tú dentro'],
-    toStudio: ['Send to the Studio editor', 'An den Studio-Editor senden', 'Enviar al editor del Studio'],
     inStudio: ['It is in “Text on a video” now.', 'Es liegt jetzt in „Text auf ein Video“.', 'Ya está en «Texto sobre un vídeo».'],
-    kindR: ['Remake', 'Nachbau', 'Remake'], kindF: ['From a photo', 'Mit Foto', 'Con foto'],
     eResult: ['No promised results. Say what it is and how you use it.', 'Keine versprochenen Ergebnisse. Sag, was es ist und wie du es nutzt.', 'Sin prometer resultados. Di qué es y cómo lo usas.'],
-    lenQ: ['How long?', 'Wie lang?', '¿Cuánto dura?'], len: ['About {s} s', 'Etwa {s} s', 'Unos {s} s'], lenA: ['{n} scenes, about {s} seconds', '{n} Szenen, etwa {s} Sekunden', '{n} escenas, unos {s} segundos'],
-    lenS: ['A new length writes the words again.', 'Eine neue Länge schreibt die Worte neu.', 'Otra duración vuelve a escribir las palabras.'],
     lookFit0: ['{look} fits: {why}', '{look} passt: {why}', '{look} encaja: {why}'],
-    cost1: ['1 scene: {p} picture + {v} video = {t} credits.', '1 Szene: {p} Bild + {v} Video = {t} Credits.', '1 escena: {p} imagen + {v} vídeo = {t} créditos.'],
-    lScript1: ['Script ready · 1 scene', 'Skript fertig · 1 Szene', 'Guion listo · 1 escena'],
-    lookFit: ['{look} fits your thing: {why}', '{look} passt zu deinem Ding: {why}', '{look} va con lo tuyo: {why}'],
-    lookOutfit: ['For this look, the photo of your thing shows the clothes laid out flat.', 'Für diesen Look zeigt das Foto von deinem Ding die Kleidung flach ausgelegt.', 'Para este estilo, la foto de lo tuyo muestra la ropa extendida.'],
-    lookApp: ['For this look, the photo of your thing is a screenshot of your app.', 'Für diesen Look ist das Foto von deinem Ding ein Screenshot deiner App.', 'Para este estilo, la foto de lo tuyo es una captura de tu app.'],
-    lookDrama: ['Your thing shows up only in the last scene.', 'Dein Ding taucht erst in der letzten Szene auf.', 'Lo tuyo aparece solo en la última escena.'],
     hookNew: ['Another hook', 'Anderer Hook', 'Otro gancho'], hookBusy: ['Writing another hook…', 'Schreibe einen anderen Hook …', 'Escribiendo otro gancho…'],
     hookFail: ['No new hook came. Try again.', 'Es kam kein neuer Hook. Versuch es nochmal.', 'No llegó otro gancho. Inténtalo otra vez.'],
     hookA: ['Another hook: new words for scene 1 only', 'Anderer Hook: neue Worte nur für Szene 1', 'Otro gancho: palabras nuevas solo para la escena 1'],
-    secs: ['{a}–{b} s', '{a}–{b} s', '{a}–{b} s'], wpsL: ['{w} words a second', '{w} Wörter pro Sekunde', '{w} palabras por segundo'], energyL: ['energy: {e}', 'Energie: {e}', 'energía: {e}'],
-    cutsL: ['{c} cuts in {s} s', '{c} Schnitte in {s} s', '{c} cortes en {s} s'], cutsOne: ['1 cut in {s} s', '1 Schnitt in {s} s', '1 corte en {s} s'], cutsNone: ['one take, no cuts', 'eine Aufnahme, kein Schnitt', 'una toma, sin cortes'],
-    frameT: ['Its first picture', 'Sein erstes Bild', 'Su primera imagen'],
-    frameS: ['Your first picture is set up the same way: with you and your thing, in your own room.', 'Dein erstes Bild wird genauso aufgebaut: mit dir und deinem Ding, in deinem Raum.', 'Tu primera imagen se monta igual: contigo y lo tuyo, en tu propio espacio.'],
-    watching: ['Watching the video…', 'Schaue das Video an …', 'Viendo el vídeo…'],
     facePlain: ['A plain phone photo works best: daylight, no filter.', 'Ein einfaches Handyfoto klappt am besten: Tageslicht, kein Filter.', 'Lo mejor es una foto normal del móvil: luz de día, sin filtro.'],
     faceSmall: ['This photo is very small. A bigger one keeps your face better.', 'Dieses Foto ist sehr klein. Ein größeres hält dein Gesicht besser.', 'Esta foto es muy pequeña. Una más grande conserva mejor tu cara.'],
     faceStudio: ['This looks like a studio portrait. A plain phone photo by a window looks more real in the video.', 'Das sieht nach einem Studioporträt aus. Ein einfaches Handyfoto am Fenster wirkt im Video echter.', 'Parece un retrato de estudio. Una foto normal del móvil junto a una ventana queda más real en el vídeo.'],
     editing: ['Cutting the pauses, adding captions… {p} %', 'Pausen raus, Untertitel drauf … {p} %', 'Quitando pausas, poniendo subtítulos… {p} %'],
     capT: ['Captions', 'Untertitel', 'Subtítulos'], capOnA: ['Captions are on. Tap to turn them off.', 'Untertitel sind an. Tippen schaltet sie aus.', 'Los subtítulos están puestos. Toca para quitarlos.'],
-    capOffA: ['Captions are off. Tap to turn them on.', 'Untertitel sind aus. Tippen schaltet sie an.', 'Los subtítulos están quitados. Toca para ponerlos.'], on: ['On', 'An', 'Sí'], off: ['Off', 'Aus', 'No'],
+    capOffA: ['Captions are off. Tap to turn them on.', 'Untertitel sind aus. Tippen schaltet sie an.', 'Los subtítulos están quitados. Toca para ponerlos.'],
     capBusy: ['Making it again… {p} %', 'Wird neu gemacht … {p} %', 'Creándolo otra vez… {p} %'],
-    editYes: ['Pauses cut. The sound is as it was made.', 'Pausen geschnitten. Der Ton ist, wie er entstanden ist.', 'Pausas cortadas. El sonido es tal como se creó.'],
     editNo: ['This phone could not cut the pauses or add captions. This is your video as it was made.', 'Dieses Handy konnte die Pausen nicht schneiden und keine Untertitel setzen. Das ist dein Video, wie es entstanden ist.', 'Este móvil no pudo cortar las pausas ni poner subtítulos. Este es tu vídeo tal como se creó.'],
-    lookQ: ['Which look?', 'Welcher Look?', '¿Qué estilo?'], lookS: ['A look changes the pictures, never your words.', 'Ein Look ändert die Bilder, nie deine Worte.', 'Un estilo cambia las imágenes, nunca tus palabras.'], lookFound: ['like the video', 'wie im Video', 'como el vídeo'],
-    cost: ['{n} scenes × ({p} picture + {v} video) = {t} credits.', '{n} Szenen × ({p} Bild + {v} Video) = {t} Credits.', '{n} escenas × ({p} imagen + {v} vídeo) = {t} créditos.'],
-    costFree: ['Free for you (owner).', 'Für dich kostenlos (Besitzer).', 'Gratis para ti (dueño).'], have: ['You have {n}.', 'Du hast {n}.', 'Tienes {n}.'], buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'],
-    frames: ['Make the first pictures', 'Die ersten Bilder machen', 'Crear las primeras imágenes'], credN: ['{n} credits', '{n} Credits', '{n} créditos'], cred1: ['1 credit', '1 Credit', '1 crédito'],
+    lookQ: ['Which look?', 'Welcher Look?', '¿Qué estilo?'], lookS: ['A look changes the pictures, never your words.', 'Ein Look ändert die Bilder, nie deine Worte.', 'Un estilo cambia las imágenes, nunca tus palabras.'],
+    costFree: ['Free for you (owner).', 'Für dich kostenlos (Besitzer).', 'Gratis para ti (dueño).'],
+    credN: ['{n} credits', '{n} Credits', '{n} créditos'], cred1: ['1 credit', '1 Credit', '1 crédito'],
     rewrite: ['Write it again', 'Nochmal schreiben', 'Escribir de nuevo'],
-    q6: ['These are your first pictures', 'Das sind deine ersten Bilder', 'Estas son tus primeras imágenes'], q6s: ['Each video starts from its picture.', 'Jedes Video startet von seinem Bild.', 'Cada vídeo empieza desde su imagen.'],
-    q6w: ['Making your first pictures…', 'Mache deine ersten Bilder…', 'Creando tus primeras imágenes…'], picK: ['Picture {k} of {n}', 'Bild {k} von {n}', 'Imagen {k} de {n}'],
-    again: ['Again', 'Nochmal', 'Otra vez'], picA: ['First picture of scene {k}', 'Erstes Bild von Szene {k}', 'Primera imagen de la escena {k}'], picWait: ['Making…', 'Entsteht…', 'Creando…'],
+    again: ['Again', 'Nochmal', 'Otra vez'],
     picFail: ['Did not work. Nothing was charged.', 'Hat nicht geklappt. Nichts wurde berechnet.', 'No funcionó. No se cobró nada.'], retry: ['Try again', 'Nochmal versuchen', 'Reintentar'],
-    videos: ['Make the videos', 'Die Videos machen', 'Crear los vídeos'],
-    q6v: ['Your videos are being made', 'Deine Videos entstehen', 'Tus vídeos se están creando'], q6vs: ['About 1 to 2 minutes each. You can leave and come back.', 'Etwa 1 bis 2 Minuten pro Video. Du kannst gehen und wiederkommen.', 'Entre 1 y 2 minutos cada uno. Puedes salir y volver.'],
-    vWait: ['Waiting', 'Wartet', 'En espera'], vBusy: ['Making…', 'Entsteht…', 'Creando…'], vOk: ['Ready', 'Fertig', 'Listo'], vFail: ['Did not work. Its credits are back.', 'Hat nicht geklappt. Die Credits sind zurück.', 'No funcionó. Sus créditos han vuelto.'],
+    vFail: ['Did not work. Its credits are back.', 'Hat nicht geklappt. Die Credits sind zurück.', 'No funcionó. Sus créditos han vuelto.'],
     vFail0: ['Did not start. Nothing was charged.', 'Ist nicht gestartet. Nichts wurde berechnet.', 'No empezó. No se cobró nada.'],
-    joining: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], watch: ['Watch your video', 'Dein Video ansehen', 'Ver tu vídeo'],
-    q7: ['Your video is ready', 'Dein Video ist fertig', 'Tu vídeo está listo'], save: ['Save', 'Speichern', 'Guardar'], share: ['Share', 'Teilen', 'Compartir'],
+    save: ['Save', 'Speichern', 'Guardar'], share: ['Share', 'Teilen', 'Compartir'],
     aiTick: ['When you post it, tick “AI-generated”.', 'Wenn du es postest, setz den Haken bei „KI-generiert“.', 'Cuando lo publiques, marca «Generado por IA».'],
     apart: ['The scenes could not be joined on this phone. They play one after the other here, and Save gives you each one.', 'Die Szenen ließen sich auf diesem Handy nicht verbinden. Hier laufen sie nacheinander, und Speichern gibt dir jede einzeln.', 'Las escenas no se pudieron unir en este móvil. Aquí se reproducen una tras otra, y Guardar te da cada una.'],
-    fresh: ['New video', 'Neues Video', 'Nuevo vídeo'], gone: ['The video is no longer on this phone. Make the videos again.', 'Das Video ist nicht mehr auf diesem Handy. Mach die Videos nochmal.', 'El vídeo ya no está en este móvil. Crea los vídeos otra vez.'],
-    listT: ['Your videos', 'Deine Videos', 'Tus vídeos'], listNone: ['No videos yet. Remake one that worked, or start from a photo.', 'Noch keine Videos. Bau eins nach, das lief, oder fang mit einem Foto an.', 'Aún no hay vídeos. Rehaz uno que funcionó o empieza con una foto.'],
-    from: ['From {who}', 'Von {who}', 'De {who}'], fromLink: ['From a link', 'Von einem Link', 'De un enlace'], del: ['Delete', 'Löschen', 'Eliminar'], delQ: ['Delete?', 'Löschen?', '¿Eliminar?'], delA: ['Delete this video', 'Dieses Video löschen', 'Eliminar este vídeo'],
-    lWhy: ['Read. Next: what is yours?', 'Gelesen. Als Nächstes: Was ist deins?', 'Leído. Ahora: ¿qué es lo tuyo?'], lThing: ['Next: what is yours?', 'Als Nächstes: Was ist deins?', 'Ahora: ¿qué es lo tuyo?'], lYou: ['Next: your photos', 'Als Nächstes: deine Fotos', 'Ahora: tus fotos'],
-    lScript: ['Script ready · {n} scenes', 'Skript fertig · {n} Szenen', 'Guion listo · {n} escenas'], lFrames: ['{k} of {n} first pictures', '{k} von {n} ersten Bildern', '{k} de {n} primeras imágenes'],
-    lClips: ['{k} of {n} videos', '{k} von {n} Videos', '{k} de {n} vídeos'], lDone: ['Finished', 'Fertig', 'Terminado'],
+    gone: ['The video is no longer on this phone. Make the videos again.', 'Das Video ist nicht mehr auf diesem Handy. Mach die Videos nochmal.', 'El vídeo ya no está en este móvil. Crea los vídeos otra vez.'],
+    del: ['Delete', 'Löschen', 'Eliminar'], delQ: ['Delete?', 'Löschen?', '¿Eliminar?'],
     limit: ['That is enough for today. Try again tomorrow.', 'Für heute ist genug. Morgen wieder.', 'Por hoy es suficiente. Mañana otra vez.'], fail: ['That did not work. Try again in a moment.', 'Das hat nicht geklappt. Versuch es gleich nochmal.', 'No funcionó. Inténtalo de nuevo en un momento.'],
     claim: ['These words promise something the app does not allow. Change them.', 'Diese Worte versprechen etwas, das die App nicht erlaubt. Ändere sie.', 'Estas palabras prometen algo que la app no permite. Cámbialas.'],
-    noStore: ['This phone cannot keep pictures here. Making a video needs that.', 'Dieses Handy kann hier keine Bilder behalten. Das Videomachen braucht das.', 'Este móvil no puede guardar imágenes aquí. Hace falta para crear un vídeo.']
+    noStore: ['This phone cannot keep pictures here. Making a video needs that.', 'Dieses Handy kann hier keine Bilder behalten. Das Videomachen braucht das.', 'Este móvil no puede guardar imágenes aquí. Hace falta para crear un vídeo.'],
+    /* 27 Dec 2026 (evening): one screen, a generator */
+    gYou: ['You', 'Du', 'Tú'], gSelfie: ['Selfie', 'Selfie', 'Selfi'], gYouA: ['You: add a selfie', 'Du: ein Selfie hinzufügen', 'Tú: añadir un selfi'], gYouA2: ['You: change your photo', 'Du: dein Foto ändern', 'Tú: cambiar tu foto'],
+    gLike: ['Like this', 'Wie dieses', 'Como este'], gSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'],
+    gLikeA: ['Like this: pick a video from your Swipe file', 'Wie dieses: ein Video aus deiner Swipe-Datei wählen', 'Como este: elige un vídeo de tu archivo de swipe'],
+    gLikeA2: ['Like this video. Tap to pick another one.', 'Wie dieses Video. Tippen, um ein anderes zu wählen.', 'Como este vídeo. Toca para elegir otro.'],
+    gLikeOut: ['Take this video out', 'Dieses Video herausnehmen', 'Quitar este vídeo'],
+    phIdea: ['What happens? Put what you say in "quotes".', 'Was passiert? Was du sagst, kommt in „Anführungszeichen“.', '¿Qué pasa? Lo que dices va entre «comillas».'],
+    phWords: ['What do you say? Leave it empty and I write it.', 'Was sagst du? Lass es leer, dann schreibe ich es.', '¿Qué dices? Déjalo vacío y lo escribo yo.'],
+    phPhoto: ['What is in the picture?', 'Was ist auf dem Bild?', '¿Qué hay en la imagen?'],
+    phPhotoLike: ['Anything to add? Empty: the same set-up, with you.', 'Noch etwas dazu? Leer: derselbe Aufbau, mit dir.', '¿Algo más? Vacío: el mismo montaje, contigo.'],
+    phCont: ['What do you say next?', 'Was sagst du als Nächstes?', '¿Qué dices después?'], gTextA: ['Your text', 'Dein Text', 'Tu texto'],
+    gVideo: ['Video', 'Video', 'Vídeo'], gPhotoM: ['Photo', 'Foto', 'Foto'], gModeA: ['Video or photo', 'Video oder Foto', 'Vídeo o foto'],
+    gLen: ['{s} s', '{s} s', '{s} s'], gLenA: ['Length: about {s} seconds. Tap to change it.', 'Länge: etwa {s} Sekunden. Tippen zum Ändern.', 'Duración: unos {s} segundos. Toca para cambiarla.'],
+    gFree: ['Free', 'Gratis', 'Gratis'], gPriceA: ['This costs {n} credits. You have {c}. Tap to get credits.', 'Das kostet {n} Credits. Du hast {c}. Tippen, um Credits zu holen.', 'Esto cuesta {n} créditos. Tienes {c}. Toca para conseguir créditos.'],
+    gPriceA0: ['This costs {n} credits. Tap to get credits.', 'Das kostet {n} Credits. Tippen, um Credits zu holen.', 'Esto cuesta {n} créditos. Toca para conseguir créditos.'],
+    gSendV: ['Make the video', 'Video machen', 'Crear el vídeo'], gSendP: ['Make the photo', 'Foto machen', 'Crear la foto'], gSendC: ['Make the next 8 seconds', 'Die nächsten 8 Sekunden machen', 'Crear los 8 segundos siguientes'],
+    gEmpty: ['A selfie and one sentence. That is all it needs.', 'Ein Selfie und ein Satz. Mehr braucht es nicht.', 'Un selfi y una frase. No hace falta más.'],
+    gEmptyS: ['Or pick a video from your Swipe file and I put you in it.', 'Oder nimm ein Video aus deiner Swipe-Datei und ich setze dich hinein.', 'O elige un vídeo de tu archivo de swipe y te pongo en él.'],
+    gWatch: ['Watching the video', 'Schaue das Video an', 'Viendo el vídeo'], gWrite: ['Writing your words', 'Schreibe deine Worte', 'Escribiendo tus palabras'],
+    gPic1: ['Your first picture', 'Dein erstes Bild', 'Tu primera imagen'], gPicK: ['Picture {k} of {n}', 'Bild {k} von {n}', 'Imagen {k} de {n}'], gPhoto: ['Making your photo', 'Mache dein Foto', 'Creando tu foto'],
+    gVid1: ['Making your video', 'Mache dein Video', 'Creando tu vídeo'], gVidK: ['Video {k} of {n}', 'Video {k} von {n}', 'Vídeo {k} de {n}'], gJoin: ['Putting it together', 'Setze es zusammen', 'Montándolo'],
+    gDone: ['Your video', 'Dein Video', 'Tu vídeo'], gDoneP: ['Your photo', 'Dein Foto', 'Tu foto'],
+    gWait: ['About 1 to 2 minutes for each 8 seconds. You can leave this screen.', 'Etwa 1 bis 2 Minuten pro 8 Sekunden. Du kannst diesen Bildschirm verlassen.', 'Entre 1 y 2 minutos por cada 8 segundos. Puedes salir de esta pantalla.'],
+    gLearn: ['Learned from it: {v} · {n} moves', 'Davon gelernt: {v} · {n} Bewegungen', 'Aprendido de él: {v} · {n} gestos'], gLearn0: ['Learned from it: {v}', 'Davon gelernt: {v}', 'Aprendido de él: {v}'],
+    gSound: ['Sound on', 'Ton an', 'Activar sonido'], gCont: ['Continue +8 s', 'Weiter +8 s', 'Seguir +8 s'], gWords: ['Change the words', 'Worte ändern', 'Cambiar las palabras'], gFilm: ['Film it myself', 'Selbst filmen', 'Grabarlo yo'],
+    gMove: ['Make it move', 'In Bewegung bringen', 'Darle movimiento'], gGoOn: ['Go on', 'Weitermachen', 'Seguir'], gEarlier: ['Earlier', 'Frühere', 'Anteriores'],
+    gItemV: ['Show this video', 'Dieses Video zeigen', 'Mostrar este vídeo'], gItemP: ['Show this photo', 'Dieses Foto zeigen', 'Mostrar esta foto'], gEditor: ['Edit in the Studio', 'Im Studio bearbeiten', 'Editar en el Studio'],
+    gContBar: ['The next 8 seconds of this video', 'Die nächsten 8 Sekunden dieses Videos', 'Los 8 segundos siguientes de este vídeo'], gContOut: ['Do not continue it', 'Nicht fortsetzen', 'No continuarlo'],
+    gContMax: ['This video is as long as it gets: 30 seconds.', 'Länger wird dieses Video nicht: 30 Sekunden.', 'Este vídeo no puede ser más largo: 30 segundos.'],
+    eNext: ['Write what you say next.', 'Schreib, was du als Nächstes sagst.', 'Escribe qué dices después.'],
+    eLongAll: ['Too many words: at most {n} fit into 30 seconds.', 'Zu viele Worte: höchstens {n} passen in 30 Sekunden.', 'Demasiadas palabras: caben {n} como máximo en 30 segundos.'],
+    gOne: ['One at a time. This one first.', 'Eins nach dem anderen. Erst dieses.', 'De uno en uno. Primero este.'],
+    gTopic: ['my everyday life', 'mein Alltag', 'mi día a día'],
+    youS: ['One or two photos of your face. A selfie by a window works best.', 'Ein oder zwei Fotos von deinem Gesicht. Ein Selfie am Fenster klappt am besten.', 'Una o dos fotos de tu cara. Un selfi junto a una ventana funciona mejor.'],
+    gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
+    likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],
+    likeNone: ['You have no saved videos yet. Save one in the Swipe file first.', 'Du hast noch keine gespeicherten Videos. Speichere zuerst eins in der Swipe-Datei.', 'Aún no tienes vídeos guardados. Guarda uno primero en el archivo de swipe.'],
+    likeA: ['Like this video from {who}', 'Wie dieses Video von {who}', 'Como este vídeo de {who}'],
+    fCredits: ['Not enough credits for the rest. Nothing more was taken.', 'Nicht genug Credits für den Rest. Mehr wurde nicht abgezogen.', 'No hay créditos suficientes para el resto. No se cobró nada más.'],
+    fOffV: ['AI videos are not switched on yet. Nothing was taken for the video.', 'KI-Videos sind noch nicht eingeschaltet. Für das Video wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada por el vídeo.'],
+    gShort: ['That costs {n} credits. You have {c}.', 'Das kostet {n} Credits. Du hast {c}.', 'Cuesta {n} créditos. Tienes {c}.'],
+    seeCont: ['Goes on where the clip before ends.', 'Geht dort weiter, wo der Clip davor endet.', 'Sigue donde termina el clip anterior.'],
+    lookOwn: ['As written', 'Wie geschrieben', 'Como está escrito'], lookLike: ['Like the video', 'Wie im Video', 'Como en el vídeo'],
+    fOff: ['AI videos are not switched on yet. Nothing was taken.', 'KI-Videos sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada.'],
+    fOffOwner: ['Google has AI pictures and videos switched off for the app\'s key. Turn on billing for the key in Google AI Studio, then tap Try again.', 'Google hat KI-Bilder und KI-Videos für den Schlüssel der App abgeschaltet. Schalte in Google AI Studio die Abrechnung für den Schlüssel ein und tippe dann auf Nochmal versuchen.', 'Google tiene desactivadas las imágenes y los vídeos con IA para la clave de la app. Activa la facturación de la clave en Google AI Studio y luego toca Reintentar.'],
+    fKeyOwner: ['The app has no Google AI key on the server yet. Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel. Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene una clave de IA de Google en el servidor. Añádela y luego toca Reintentar.'],
+    fSays: ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}'],
+    fBusy: ['The AI is busy right now. Nothing was taken. Try again in a minute.', 'Die KI ist gerade ausgelastet. Es wurde nichts abgezogen. Versuch es in einer Minute nochmal.', 'La IA está ocupada ahora mismo. No se cobró nada. Inténtalo en un minuto.'],
+    fPicLost: ['The picture was cut off while it was being made. Making it again costs one more picture.', 'Das Bild wurde beim Entstehen unterbrochen. Es nochmal zu machen kostet ein weiteres Bild.', 'La imagen se cortó mientras se creaba. Crearla otra vez cuesta una imagen más.'],
+    fPaused: ['This one is not finished. Nothing more was taken.', 'Dieses hier ist nicht fertig. Mehr wurde nicht abgezogen.', 'Este no está terminado. No se cobró nada más.']
   };
   function t(k, lang, o) { var a = TX[k], v = a ? a[LI[langOf(lang)]] : k; if (o) v = v.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return v; }
   function beatName(k, lang) { return (BEAT[k] || BEAT.show)[LI[langOf(lang)]]; }
@@ -662,15 +813,17 @@ const module = { exports: {} };
   /* "Fast · direct and warm" */
   function voiceLine(v, lang) { var i = LI[langOf(lang)], and = [' and ', ' und ', ' y '][i]; return PACE[v.pace].n[i] + ' · ' + v.tone.map(function (x) { return TONE[x].n[i]; }).join(and); }
 
-  var api = {LANGS: LANGS, LIMITS: LIMITS, PRICE: PRICE, BEATS: BEATS, BEAT: BEAT, HOOKS: HOOKS, PACES: PACES, PACE: PACE, TONES: TONES, TONE: TONE, LOOKS: LOOKS, LOOK: LOOK, KEY: KEY, STEPS: STEPS, TX: TX,
+  var api = {LANGS: LANGS, LIMITS: LIMITS, PRICE: PRICE, BEATS: BEATS, BEAT: BEAT, HOOKS: HOOKS, PACES: PACES, PACE: PACE, TONES: TONES, TONE: TONE, LOOKS: LOOKS, LOOK: LOOK, KEY: KEY, STAGES: STAGES, FAILS: FAILS, TX: TX,
     READ_SCHEMA: READ_SCHEMA, SCRIPT_SCHEMA: SCRIPT_SCHEMA, line: line, text: text, words: words, capWords: capWords, langOf: langOf, issues: issues, copied: copied,
-    linkOf: linkOf, wordsOf: wordsOf, enough: enough, allWords: allWords, firstLine: firstLine, sources: sources, anyViews: anyViews, strongest: strongest,
+    linkOf: linkOf, wordsOf: wordsOf, enough: enough, allWords: allWords, firstLine: firstLine, sources: sources, anyViews: anyViews, picks: picks,
     readPrompt: readPrompt, cleanRead: cleanRead, sceneCount: sceneCount, styleOf: styleOf, scriptPrompt: scriptPrompt, cleanScenes: cleanScenes, sayProblem: sayProblem, seeOf: seeOf,
-    framePrompt: framePrompt, clipPrompt: clipPrompt, inRead: inRead, inThing: inThing, inScript: inScript, inFrame: inFrame, inClip: inClip, price: price, cost: cost,
-    draftNew: draftNew, sceneNew: sceneNew, revive: revive, draftsLoad: draftsLoad, progress: progress, draftLine: draftLine, fileName: fileName, t: t, beatName: beatName, lookName: lookName, voiceLine: voiceLine, freeRead: freeRead, minScenes: minScenes, draftFree: draftFree, NOTHING: NOTHING, looksFor: looksFor,
+    framePrompt: framePrompt, clipPrompt: clipPrompt, inRead: inRead, inThing: inThing, inScript: inScript, inFrame: inFrame, inClip: inClip, price: price,
+    sceneNew: sceneNew, revive: revive, draftsLoad: draftsLoad, progress: progress, fileName: fileName, t: t, beatName: beatName, lookName: lookName, voiceLine: voiceLine, freeRead: freeRead, NOTHING: NOTHING, looksFor: looksFor,
     /* 27 Dec 2026, second pass */
-    ENERGY: ENERGY, HOOK_SCHEMA: HOOK_SCHEMA, seenOf: seenOf, frameSay: frameSay, wpsOf: wpsOf, paceOf: paceOf, secOf: secOf, hookPrompt: hookPrompt, cleanHook: cleanHook, lookNeeds: lookNeeds, shows: shows, inHook: inHook,
-    capChunks: capChunks, capPlan: capPlan, capAt: capAt, keepOf: keepOf, photoHint: photoHint, energyName: function (k, lang) { return ENERGY_N[k] ? ENERGY_N[k][LI[langOf(lang)]] : ''; }};
+    ENERGY: ENERGY, HOOK_SCHEMA: HOOK_SCHEMA, seenOf: seenOf, frameSay: frameSay, wpsOf: wpsOf, paceOf: paceOf, secOf: secOf, hookPrompt: hookPrompt, cleanHook: cleanHook, inHook: inHook,
+    capChunks: capChunks, capPlan: capPlan, capAt: capAt, keepOf: keepOf, photoHint: photoHint,
+    /* 27 Dec 2026 (evening): one screen, a generator */
+    moveSay: moveSay, movesFor: movesFor, genParse: genParse, genSplit: genSplit, genPlan: genPlan, genDefaultN: genDefaultN, genCost: genCost, genLeft: genLeft, genNew: genNew, genMove: genMove, stageOf: stageOf, nextPlan: nextPlan, genLine: genLine, failOf: failOf, failLine: failLine};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioRemixCore = api;
 })(this);
 

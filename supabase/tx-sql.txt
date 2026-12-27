@@ -1,2 +1,1 @@
-supabase/tx/ai_jobs_rid_20261227.sql
-supabase/tx/ai_jobs_rid_check_20261227.sql
+supabase/tx/ai_media_status_check_20261227.sql

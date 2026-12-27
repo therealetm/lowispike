@@ -49,7 +49,7 @@ test('the XP goes through the app\'s one ledger with a stable event id, and noth
   assert.doesNotMatch(src, /\.xp\s*(\+=|=[^=])/);          /* never touches the XP total itself */
   assert.doesNotMatch(src, /ledger\.push/);
   assert.doesNotMatch(src, /new Date\(\)|Date\.now\(\)/);    /* today comes from festive-core, so a walk can pin it */
-  assert.match(read('index.html'), /function award\(amt, label, el, src, eventId\)\{\s*if \(!Number\.isFinite\(\+amt\) \|\| \+amt <= 0 \|\| eventId && S\.ledger\.some\(e => e\.eventId === eventId\)\) return 0;/);
+  assert.match(read('index.html'), /function award\(amt, label, el, src, eventId\)\{\s*(?:if \(src && [^\n]*\/\* NO_XP \*\/\s*)?if \(!Number\.isFinite\(\+amt\) \|\| \+amt <= 0 \|\| eventId && S\.ledger\.some\(e => e\.eventId === eventId\)\) return 0;/);
 });
 test('it uses the app\'s own evolution moment and her own bubble: no second level-up screen, no new bubble', () => {
   const src = read('birthday.js');

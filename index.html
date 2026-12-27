@@ -7680,7 +7680,12 @@ function levelOf(xp, mine){/* evo step 1 (Oct 22): levelOf(xp, true) is YOUR lev
 const TITLES = HERB_TITLES.map((name,i)=>[i+1,name]);
 const titleOf = L => HERB_TITLES[Math.max(0,Math.min(MAX_LEVEL-1,L-1))];
 
+/* 27 Dec 2026 (night, Emmanuel, with a screenshot of the Ranking: "water logging shouldn't be a thing anymore. Nobody does that, and
+   people can abuse it. Fasting can also be abused, so let's remove that. Food goal ... Can be abused, let's remove that."): things a
+   person only taps, with nothing the app can see, pay no XP any more. XP already earned stays. One list, here, at the one place XP
+   is paid. */
 function award(amt, label, el, src, eventId){
+  if (src && ({water:1, r3a_fast:1, f2_break:1, "fast-edit":1, "macro-goal":1, "rhythm-goal":1})[src] === 1) return 0;   /* NO_XP */
   if (!Number.isFinite(+amt) || +amt <= 0 || eventId && S.ledger.some(e => e.eventId === eventId)) return 0;
   const beforeXP = S.xp, before = levelOf(S.xp, true).L; S.xp += +amt;
   const entry = {ts:Date.now(), day:today(), amt:+amt, label, src:src || ""}; if (eventId) entry.eventId = eventId; if (arguments[5] && arguments[5].extra) Object.assign(entry, arguments[5].extra, {ts:entry.ts, day:entry.day, amt:entry.amt, label, src:entry.src}); S.ledger.push(entry);

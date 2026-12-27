@@ -1,6 +1,9 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),K=require('../spirit-core.js'),T=require('../herb-tamagotchi-core.js');
-const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8'),now=new Date(2026,9,14,12).getTime(),day=K.day(now);
+/* 27 Dec 2026 (night): water, fasting and the food goals pay no XP any more (index.html award(), the line marked NO_XP;
+   tests/ranking-one-20261227.test.cjs). These older tests keep guarding the counting behind it (cups, once a day, retries), so they
+   run the app's XP function without that one line. */
+const html=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8').replace(/\n[^\n]*\/\* NO_XP \*\//, ''),now=new Date(2026,9,14,12).getTime(),day=K.day(now);
 function host(){const S={xp:95,ledger:[],logs:[],user:{name:'Fixture',bday:'1994-03-09',mbti:'INFP'},quests:{done:{}}},events=[],store=new Map();const ctx={S,window:{dispatchEvent:e=>events.push(e)},localStorage:{setItem:(k,v)=>store.set(k,v),getItem:k=>store.get(k)},CustomEvent:function(type,init){this.type=type;this.detail=init.detail;},today:()=>day,save:()=>true,questDone:()=>{},toast:()=>{},$$:()=>[],setTimeout:()=>0,LowiP2:{cook:()=>{}},console};
 ctx.window.LowiWorldHomeCore = require('../world-home-core.js'); vm.createContext(ctx);const xp=html.slice(html.indexOf('/* The profile and herb'),html.indexOf('/* Zodiac from birthday */'));vm.runInContext(xp,ctx);ctx.titleOf=vm.runInContext('titleOf',ctx);ctx.LowiHost={award(src,el,opt){if(opt.eventId&&S.ledger.some(e=>e.eventId===opt.eventId))return 0;if(opt.perDay&&S.ledger.filter(e=>e.day===day&&e.src===src).length>=opt.perDay)return 0;return ctx.award(opt.amt,opt.label,el,src,opt.eventId);}};
 const bridge=html.slice(html.indexOf('window.LowiVitalsBridge ='),html.indexOf('</script>',html.indexOf('window.LowiVitalsBridge =')));vm.runInContext(bridge,ctx);return{ctx,S,V:ctx.window.LowiVitalsBridge,events,store};}

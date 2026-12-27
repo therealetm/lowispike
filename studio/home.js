@@ -305,9 +305,16 @@
   /* 27 Dec 2026 (Remix, studio/remix.js; Emmanuel about a video he sent of a program that remakes working videos for your own
      product: "that's exactly what I want the AI version of our Creator Studio to also do"): the AI group. Remix is its first row,
      with what you get from it; the credits its pictures and videos cost are the row under it. The words are studio/remix-core.js. */
+  /* 27 Dec 2026 (evening), "Connect your AI" (studio/connect.js): its one row goes right after "Make a video (AI)", before the credits row */
+  function connectRow(rows) {
+    var CN = W.StudioConnect; if (!CN || !CN.open) return rows;
+    var k = rows.indexOf(' data-h="pcred"'), at = k < 0 ? rows.length : rows.lastIndexOf('<button', k); IC.connect = IC.connect || CN.icon();
+    return rows.slice(0, at) + row('connect', 'connect', CN.title(), CN.sub()) + rows.slice(at);
+  }
   function aiRows(group) {
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
     var rows = row('remix', 'remix', R.title(), R.sub()) + row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
+    rows = connectRow(rows);
     return group ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
   }
   function youHTML() {
@@ -870,6 +877,7 @@
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
     if (k === 'remix') return W.StudioRemix && W.StudioRemix.open();
+    if (k === 'connect') return W.StudioConnect && W.StudioConnect.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();
     if (k === 'pcred') return W.StudioAiMedia && W.StudioAiMedia.buy();

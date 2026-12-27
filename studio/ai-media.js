@@ -25,6 +25,8 @@
     bite: ['End with me taking a bite', 'Am Ende beiße ich ab', 'Al final doy un bocado'], makeV: ['Make the video', 'Video machen', 'Hacer el vídeo'],
     step: ['Picture {a} of {b}…', 'Bild {a} von {b}…', 'Imagen {a} de {b}…'], cutting: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], saveV: ['Save video', 'Video speichern', 'Guardar vídeo'],
     noQuota: ['AI pictures are not switched on yet: Google needs billing turned on for the Gemini key (Google AI Studio > Billing).', 'KI-Bilder sind noch nicht eingeschaltet: Google braucht dafür Abrechnung für den Gemini-Schlüssel (Google AI Studio > Billing).', 'Las imágenes IA aún no están activas: Google necesita facturación para la clave de Gemini.'],
+    offAll: ['AI pictures are not switched on yet. Nothing was taken.', 'KI-Bilder sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Las imágenes con IA aún no están activadas. No se cobró nada.'],
+    noKey: ['The app has no Google AI key on the server yet.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel.', 'La app aún no tiene una clave de IA de Google en el servidor.'],
     noCredits: ['You have no AI credits yet.', 'Du hast noch keine KI-Credits.', 'Aún no tienes créditos de IA.'], fail: ['The AI could not make it. Try again.', 'Die KI konnte es nicht machen. Nochmal versuchen.', 'La IA no pudo hacerlo. Inténtalo de nuevo.'],
     credits: ['AI credits: {n}', 'KI-Credits: {n}', 'Créditos IA: {n}'], free: ['AI: free for you (admin)', 'KI: für dich kostenlos (Admin)', 'IA: gratis para ti (admin)'],
     buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'], buyT: ['AI credits', 'KI-Credits', 'Créditos IA'], buySub: ['A picture costs 1 credit, an 8-second video 20. You pay safely with Stripe (card, Apple Pay, Google Pay).', 'Ein Bild kostet 1 Credit, ein 8-Sekunden-Video 20. Du zahlst sicher mit Stripe (Karte, Apple Pay, Google Pay).', 'Una imagen cuesta 1 crédito, un vídeo de 8 segundos 20. Pagas seguro con Stripe.'],
@@ -41,9 +43,13 @@
     var sb = S.sb && S.sb(); if (!sb) return Promise.reject(new Error('sign_in'));
     return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
       return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(body)}); })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error(j && j.error || 'ai'); return j; }); });
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = String(j && j.detail || '').slice(0, 240); throw er; }   /* 27 Dec 2026 (evening): the owner's answers carry what Google said (studio/remix.js) */ return j; }); });
   }
-  function why(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); } S.toast(m === 'no_quota' ? t('noQuota') : m === 'sign_in' ? t('signIn') : t('fail')); }
+  function why(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); }
+    /* 27 Dec 2026 (evening): Google refusing the app's key (no billing, no model, no key) is the owner's to switch on; everyone else
+       reads that it is not on yet and that nothing was taken (the server gave the credit back), not a word about keys */
+    var offKey = m === 'no_quota' || m === 'no_model', own = CR ? !!CR.owner : !!(S.owner && S.owner());
+    S.toast(m === 'not_configured' ? t(own ? 'noKey' : 'offAll') : offKey ? t(own ? 'noQuota' : 'offAll') : m === 'sign_in' ? t('signIn') : t('fail')); }
   /* ---------- credits (Stripe) ---------- */
   var CR = null;   /* {owner, credits} */
   function credits() { return call({action: 'credits'}).then(function (j) { CR = j; if (ME) paintMe(); if (FD) paintFood(); return j; }, function () { return null; }); }

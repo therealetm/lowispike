@@ -22,8 +22,16 @@ test('pictures: a 9:16 photo of the same person, the plate filling up step by st
     assert.match(FN, /kind === "me"/); assert.match(FN, /imageConfig: \{ aspectRatio: "9:16" \}/);
     assert.match(FN, /Show the plate with ONLY these parts on it: /);
     assert.match(FN, /takes a happy first bite of the meal/);
-    assert.match(FN, /if \(r\.status === 429\) throw new Error\(\/quota\|billing\/i\.test/, 'Google billing off says so');
+    /* 27 Dec 2026 (evening), rewritten. Before: only a 429 that named quota or billing was "no_quota", for pictures; the video path
+       had its own copy. A read-only count showed that no AI picture or video had ever been asked for, so the first try is the
+       owner's and Google billing for the key may be off: one rule (off) reads Google's refusal for pictures and videos alike, the
+       owner also gets Google's own words, and everyone else reads that it is not on yet and that nothing was taken
+       (tests/studio-generator-20261227.test.cjs runs the rule). */
+    assert.match(FN, /const no = r\.ok \? "" : off\(r\.status, await r\.clone\(\)\.text\(\)\); if \(no\) throw refused\(no, await r\.text\(\)\);/, 'Google billing off says so');
+    assert.match(FN, /return status === 429 \? \(billing \? "no_quota" : "busy"\) : \(status === 400 \|\| status === 403\) && billing \? "no_quota" : "";/);
     assert.match(UI, /noQuota: \['AI pictures are not switched on yet: Google needs billing turned on/);
+    assert.match(UI, /offAll: \['AI pictures are not switched on yet\. Nothing was taken\.', 'KI-Bilder sind noch nicht eingeschaltet\. Es wurde nichts abgezogen\.', 'Las imágenes con IA aún no están activadas\. No se cobró nada\.'\]/);
+    assert.match(UI, /var offKey = m === 'no_quota' \|\| m === 'no_model', own = CR \? !!CR\.owner : !!\(S\.owner && S\.owner\(\)\);\s+S\.toast\(m === 'not_configured' \? t\(own \? 'noKey' : 'offAll'\) : offKey \? t\(own \? 'noQuota' : 'offAll'\) :/, 'the key and its billing are the owner\'s to read about');
 });
 
 test('the phone builds the food video (picture to picture, push-in and a pop, the bite last and longest) and never uploads it', () => {

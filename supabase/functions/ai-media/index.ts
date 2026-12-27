@@ -40,6 +40,15 @@
 //   27 Dec 2026 (lead's review): every video request may carry `rid` (16 to 40 of a-z0-9, made by the phone and saved before it asks);
 //        POST {action:"video_find", rid} -> {op} the person's own job with that name ("" when there is none), so a reloaded page
 //        fetches a video that was already paid for (public.ai_jobs.rid, supabase/tx/ai_jobs_rid_20261227.sql).
+//   27 Dec 2026 (evening, "one screen, a generator"; DECISIONS.md): the phone asks with one tap now, the actions are the same ones.
+//        New in what they take: remix_read's `seen` carries `moves` [{t, what}] (what the body does, in words; nothing about who),
+//        kept in the read and given to the script writer scene by scene; remix_script may ask for 1 scene for any video (8 seconds);
+//        image kind "scene" takes same:true (the set-up's kind of place is kept: a car stays a car) and prev:true (the last photo is
+//        this video's own first picture, so its clips keep their clothes, place and light); video kind "scene" takes `energy`,
+//        `moves` [the body's moves for that clip, in words] and silent:true (nobody speaks: `act` says what happens; with neither
+//        `act` nor `moves` the picture only comes alive). No picture or frame of another video is sent or accepted, as before.
+//        Google refusing the app's key (no billing, no model) answers 503 no_quota or no_model for pictures AND videos alike, with
+//        nothing taken; the owner (and only the owner) also gets `detail`, Google's own words, so the screen can say what to switch on.
 // Deploy: functions deploy ai-media (it checks the session itself).
 import RC from "./remix-core.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -90,13 +99,23 @@ async function member(uid: string): Promise<boolean> {
 const answer = (j: { candidates?: { content?: { parts?: { text?: string }[] } }[] }) => { try { return JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("") || "{}"); } catch (_e) { return {}; } };
 const b64ok = (s: unknown) => typeof s === "string" && s.length > 100 && s.length < 2_800_000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200));
 
+/* 27 Dec 2026 (evening): Google says "no" to the app's key in more than one way: 429 with quota or billing in its words (no billing:
+   the limit is 0), or 400 / 403 that name billing, the free tier or a precondition. All of them are no_quota, for pictures and for
+   videos; anything else at 429 is a busy minute. The error carries Google's own words (`detail`) for the owner's screen, never
+   for anyone else. */
+function off(status: number, t: string): string {
+  const billing = /quota|billing|free[ _]tier|FAILED_PRECONDITION|paid (plan|tier)/i.test(t);
+  return status === 429 ? (billing ? "no_quota" : "busy") : (status === 400 || status === 403) && billing ? "no_quota" : "";
+}
+function said(t: string): string { try { const j = JSON.parse(t); return clip(j?.error?.message || t, 240); } catch (_e) { return clip(t, 240); } }
+function refused(code: string, t: string): Error { return Object.assign(new Error(code), { detail: code === "no_quota" ? said(t) : "" }); }
 async function gemini(models: string[], parts: unknown[], cfg: Record<string, unknown>) {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
   for (const model of models) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: cfg }) });
     if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text()))) continue;
-    if (r.status === 429) throw new Error(/quota|billing/i.test(await r.clone().text()) ? "no_quota" : "busy");   /* no_quota: Google billing is not switched on for images */
+    const no = r.ok ? "" : off(r.status, await r.clone().text()); if (no) throw refused(no, await r.text());   /* no_quota: Google billing is not switched on for the key */
     if (!r.ok) { console.error("gemini", model, r.status, (await r.text()).slice(0, 300)); throw new Error("ai_failed"); }
     return await r.json();
   }
@@ -205,17 +224,17 @@ Deno.serve(async (req) => {
       const prompt = scene ? RC.clipPrompt(scene.ok) : kind === "talk" ? "A realistic vertical phone selfie video. The person in the picture looks into the camera and says, in a natural, relaxed voice, in the language of the words: \"" + lines + "\". Realistic lip movement and small natural head movements, the same place, clothes and light as the picture. No music, no captions, no text on screen."
         : kind === "food" ? "A realistic vertical food video made from this picture: " + (what || "slow push-in on the plate, steam rising, appetising light") + ". No hands unless asked, no text."
         : "A realistic vertical phone video made from this picture of the same person: " + (what || "they sit relaxed and look around, then into the camera, natural small movements") + ". Handheld phone feel, the same face, clothes and light. No text, no music.";
-      let op = "", lastErr = "";
+      let op = "", lastErr = "", lastWhy = "";
       for (const model of await veoModels(key)) {
         const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":predictLongRunning", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({ instances: [{ prompt, image: { bytesBase64Encoded: b.image, mimeType: "image/jpeg" } }], parameters: { aspectRatio: "9:16" } }) });
         const t = await r.text();
         if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(t))) { lastErr = "no_model"; continue; }
-        if (r.status === 429) { lastErr = /quota|billing/i.test(t) ? "no_quota" : "busy"; break; }
+        const no = r.ok ? "" : off(r.status, t); if (no) { lastErr = no; lastWhy = t; break; }   /* the same answer as for a picture */
         if (!r.ok) { console.error("veo", model, r.status, t.slice(0, 300)); lastErr = "ai_failed"; break; }
         op = (JSON.parse(t) || {}).name || ""; break;
       }
-      if (!op) throw new Error(lastErr || "ai_failed");
+      if (!op) throw refused(lastErr || "ai_failed", lastWhy);
       /* 27 Dec 2026: `rid` is the request's own name, made by the phone before it asks, so a page that was reloaded while this request
          was on its way finds its job again (video_find) instead of paying twice (supabase/tx/ai_jobs_rid_20261227.sql) */
       const rid = /^[a-z0-9]{16,40}$/.test(String(b.rid || "")) ? String(b.rid) : "";
@@ -251,7 +270,9 @@ Deno.serve(async (req) => {
     return out(req, 400, { error: "bad_action" });
   } catch (e) {
     await refund(me.uid, paid);
-    const msg = String((e as Error).message || e);
-    return out(req, msg === "busy" ? 429 : msg === "not_configured" || msg === "no_quota" ? 503 : 502, { error: msg });
+    const msg = String((e as Error).message || e), offKey = msg === "not_configured" || msg === "no_quota" || msg === "no_model";
+    /* nothing was taken (refund above). The owner also reads what Google said, so the screen can name what to switch on. */
+    const detail = me.owner && offKey ? String((e as { detail?: string }).detail || "") : "";
+    return out(req, msg === "busy" ? 429 : offKey ? 503 : 502, detail ? { error: msg, detail } : { error: msg });
   }
 });

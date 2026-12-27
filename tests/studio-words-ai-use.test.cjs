@@ -28,7 +28,9 @@ test('the Studio page: paste, Get the words, Copy each part, translate (EN/DE/ES
   /* changed 10 Dec 2026 (review 13 changed ai-use.js without a new tag): v=4 */
   /* changed 13 Dec 2026, fourth pass (the Download tab mounts the words with the link already in): video-words.js v=4 */
   /* changed 19 Dec 2026 (creators: Copy text / PDF for a creator, the words from the video): video-words.js any version from 4 up */
-  assert.match(h, /<script src="video-words\.js\?v=([4-9]|\d{2,})"><\/script>\n<script src="ai-use\.js\?v=4"><\/script>/);
+  /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): ai-use.js v=5, its sentence about what
+     pictures and videos cost now also says how the other video models are paid. Before: v=4 */
+  assert.match(h, /<script src="video-words\.js\?v=([4-9]|\d{2,})"><\/script>\n<script src="ai-use\.js\?v=5"><\/script>/);
 });
 test('AI use: owner only on the server and in Studio; photo checks kept apart from the 400 a day; profile autofill is not AI', () => {
   const q = R('supabase/proposals/ai_overview_20261123.sql'), u = R('studio/ai-use.js'), h = R('studio/index.html');

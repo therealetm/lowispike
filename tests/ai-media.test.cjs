@@ -10,7 +10,13 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const FN = read('supabase/functions/ai-media/index.ts'), UI = read('studio/ai-media.js'), SQL = read('supabase/proposals/ai_credits_20261130.sql');
 
 test('who pays: the owner is free, everyone else spends a credit per picture, a failed picture gives it back; nobody can give themselves credits', () => {
-    assert.match(FN, /if \(!me\.owner\) \{ if \(!\(await pay\(me\.uid, 1\)\)\) return out\(req, 402, \{ error: "credits" \}\); paid = 1; \}/);
+    /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: one line,
+       `if (!me.owner) { if (!(await pay(me.uid, 1))) return out(req, 402, { error: "credits" }); paid = 1; }`. A scene's first picture
+       can now be made by the model marketplace's picture model (its own price, from the list), and on the person's own key (nothing
+       is taken), so what a picture takes is worked out first. The owner is still free, everyone else on the app's own road still
+       spends 1, and a failed picture still gives it back. */
+    assert.match(FN, /const cost = way\.own \|\| me\.owner \? 0 : RC\.picCredits\(way\.provider\);\s+if \(cost\) \{ if \(!\(await pay\(me\.uid, cost\)\)\) return out\(req, 402, \{ error: "credits" \}\); paid = cost; \}/);
+    assert.equal(require('../studio/remix-core.js').picCredits('google'), 1, 'a picture on the app\'s own road is 1 credit, as it was');
     assert.match(FN, /await refund\(me\.uid, paid\);/);
     assert.match(SQL, /revoke all on function public\.ai_credit_take\(uuid, integer\) from public, anon, authenticated;/);
     assert.match(SQL, /revoke all on function public\.ai_credit_give\(uuid, integer\) from public, anon, authenticated;/);

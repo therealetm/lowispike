@@ -23,7 +23,7 @@ test('the phones load the changed helpers: ai-media.js, ai-use.js and live-core.
   const h = R('studio/index.html');
   /* updated 27 Dec 2026 (Remix, DECISIONS.md "27 Dec 2026: Remix"): ai-media.js v4, it now hands its server call, its photo store and its credits to remix.js. Before: v=3 */
   /* updated 27 Dec 2026 (evening, DECISIONS.md "27 Dec 2026 (evening): one screen, a generator"): v5, a refused request carries what Google said (for the owner), and Google having it switched off is said plainly. Before: v=4 */
-  assert.match(h, /<script src="ai-media\.js\?v=5"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=4"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
+  assert.match(h, /<script src="ai-media\.js\?v=6"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=4"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
 });
 
 test('engEchoes: a reading repeated for another text is an echo; the same text twice is not; the second answer that echoes again fails as "sense"', () => {

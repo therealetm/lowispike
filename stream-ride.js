@@ -2216,7 +2216,11 @@ function wake(v) {
     if (!v && AUTO && AUTO.wake) { AUTO.wake.release(); AUTO.wake = null; }
   } catch (e) { }
 }
+/* 27 Dec 2026 (Emmanuel: "after you've played the game, there's autoplay that activates. It's pretty annoying. Turn it off. No
+   autoplay."): the ride never plays itself. The end card stays until Again or Back. The code stays; false brings it back. */
+const AUTOPLAY_OFF = true;
 function autoStart() {
+  if (AUTOPLAY_OFF) return;
   if (!G || G.leaving || AUTO || !on) return;
   AUTO = { idle: 0, wake: null, n: 0, sign: 0, gone: false }; wake(true); RUN.classList.add('lr-autoplay');
   showEnd(false); if (el.auto) { el.auto.hidden = false; el.auto.classList.remove('dim'); el.auto.classList.remove('gone'); }

@@ -316,8 +316,10 @@
     page('gen', null, '<div class="rx-stage" id="rxStage"></div><div class="rx-comp" id="rxComp">' + compHTML() + '</div>', {after: fillAll});
     paintStage(); grow(); sweep();
     loadCR().then(resumeAll, resumeAll);
-    pullQueue();
+    pullQueue(); hearFaces();
   }
+  /* the kept photos can arrive a moment after the start (studio/ai-media.js): the slot and the page then show them */
+  var FACED = false; function hearFaces() { if (FACED || !AM().onFaces) return; FACED = true; AM().onFaces(function () { paintComp(); paintYou(); lookAtFaces(); }); }
   /* from a saved video in the Swipe file ("Remake this video"): this screen with that video in the "Like this" slot */
   function from(id) { var c = comp(); c.like = String(id).slice(0, 80); c.cont = ''; c.mode = 'video'; saveComp(); open(); }
 
@@ -659,24 +661,49 @@
   }
   function faceHint() { var h = ''; faces().slice(0, LIM.faces).forEach(function (b64) { h = h || HINT[hintKey(b64)] || ''; }); return h; }
   function youHTML() {
-    var f = faces(), hint = faceHint();
+    var f = faces(), hint = faceHint(), own = mine();
     return q(t('gYou'), t('youS')) +
       '<div class="rx-faces">' + f.map(function (x, i) { return '<div class="rx-cell"><span class="rx-face' + (i < LIM.faces ? ' is-on' : '') + '" role="img" aria-label="' + esc(t('faceA', {k: i + 1})) + '" style="background-image:url(data:image/jpeg;base64,' + x + ')"></span>' +
         '<button type="button" class="st-quiet rx-del' + (SURE === 'face:' + i ? ' is-sure' : '') + '" data-rx="faceDel" data-i="' + i + '" aria-label="' + esc(t('faceDel')) + '">' + esc(SURE === 'face:' + i ? t('sure') : t('del')) + '</button></div>'; }).join('') + '</div>' +
       '<div class="rx-two rx-takes"><button type="button" class="ld-btn ' + (f.length ? 'ld-btn--glass' : 'ld-btn--primary') + '" data-rx="selfie">' + IC.cam + '<span>' + esc(t('gTake')) + '</span></button>' +
       '<button type="button" class="ld-btn ld-btn--glass" data-rx="face">' + IC.pic + '<span>' + esc(t('gPick')) + '</span></button></div>' +
       '<p class="rx-fine rx-err" id="rxYouErr" role="status"></p>' +
+      (own.length ? '<h3 class="rx-h3">' + esc(t('mineT')) + '</h3><div class="rx-faces rx-mine">' + own.map(function (x, i) { return '<button type="button" class="rx-face rx-pickme" data-rx="mine" data-i="' + i + '" aria-label="' + esc((t('mineA') + ': ' + x.label).slice(0, 140)) + '" style="background-image:url(&quot;' + esc(x.img) + '&quot;)"></button>'; }).join('') + '</div>' : '') +
       '<p class="rx-fine' + (hint ? ' rx-hint' : '') + '" role="status">' + esc(hint ? t(hint === 'small' ? 'faceSmall' : 'faceStudio') : t('facePlain')) + '</p>' +
       '<p class="rx-fine">' + esc(t('onlyYou')) + ' ' + esc(t('stays')) + '</p>' + foot(primary('youOk', t('gUse'), {off: !f.length}));
   }
   function paintYou() { var b = body('you'); if (b) b.innerHTML = youHTML(); }
-  function pageYou() { SURE = ''; page('you', null, youHTML(), {onClose: function () { if (NEED === 'you' && faces().length) { MSG = ''; NEED = ''; } paintComp(); }}); lookAtFaces(); }
+  function pageYou() { SURE = ''; page('you', null, youHTML(), {onClose: function () { if (NEED === 'you' && faces().length) { MSG = ''; NEED = ''; } paintComp(); }}); lookAtFaces();
+    var SP = W.StudioSpace; if (SP && SP.load) SP.load(acc()).then(function () { if (W.StudioVM && W.StudioVM.ready && !W.StudioVM.loaded()) return W.StudioVM.ready(); }).then(paintYou, paintYou); }
   /* a selfie with the front camera, or a photo from the library: the newest is the one the pictures are made from */
-  function file(selfie) { return new Promise(function (ok) { var f = D.createElement('input'); f.type = 'file'; f.accept = 'image/*'; if (selfie) f.setAttribute('capture', 'user'); f.onchange = function () { ok(f.files && f.files[0] || null); }; f.click(); }); }
+  function file(selfie) { return AM().pick('image/*', selfie ? 'user' : ''); }
+  function keepFace(p) { if (!p) return; AM().setFaces([p].concat(faces())); SURE = ''; paintYou(); paintComp(); lookAtFaces(); }
+  function faceFail() { var e = D.getElementById('rxYouErr'); if (e) e.textContent = t('faceFail'); }
   function addFace(selfie) {
-    var a = AM(); if (!a.b64 || !a.setFaces) return;
-    file(selfie).then(function (fl) { return fl ? a.b64(fl, 900) : ''; }).then(function (p) { if (!p) return; a.setFaces([p].concat(faces())); SURE = ''; paintYou(); paintComp(); lookAtFaces(); },
-      function () { var e = D.getElementById('rxYouErr'); if (e) e.textContent = t('fail'); });
+    var a = AM(); if (!a.b64 || !a.setFaces || !a.pick) return;
+    file(selfie).then(function (fl) { return fl ? a.b64(fl, 900) : ''; }).then(keepFace, faceFail);
+  }
+  /* 27 Dec 2026 (Emmanuel: "some of us already have pictures in our app, the thumbnails. We should be able to just use that ... click on
+     the B-roll and it takes the thumbnail"): the person's own videos and photos in the Studio (studio/space.js: what the camera made,
+     B-rolls, the trays), newest first. A tap makes that picture the photo of them: from a B-roll a sharp frame of the clip itself,
+     else its small picture. Their own work only; never a video from the Swipe file, which shows other people. */
+  function mine() {
+    var SP = W.StudioSpace, out = [], seen = {}; if (!SP || !SP.lists) return out;
+    try { var l = SP.lists(acc()); l.vid.concat(l.pho).forEach(function (x) { if (!x || !x.img || seen[x.img] || out.length >= 12) return; seen[x.img] = 1; out.push({k: x.k, id: String(x.id), img: x.img, label: x.label || ''}); }); } catch (e) { }
+    return out;
+  }
+  function clipFrame(blob) {
+    return new Promise(function (ok, no) { var v = D.createElement('video'), u = URL.createObjectURL(blob), end = function (f, a) { URL.revokeObjectURL(u); f(a); };
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      v.onloadedmetadata = function () { v.currentTime = Math.min(1, (v.duration || 0) / 2); };
+      v.onseeked = function () { try { var s = Math.min(1, 900 / Math.max(v.videoWidth, v.videoHeight, 1)), c = D.createElement('canvas'); c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); end(ok, c.toDataURL('image/jpeg', 0.86).split(',')[1]); } catch (e) { end(no, e); } };
+      v.onerror = function () { end(no, new Error('frame')); }; setTimeout(function () { end(no, new Error('frame')); }, 6000); v.src = u; });
+  }
+  function useMine(i) {
+    var x = mine()[i], a = AM(), V = W.StudioVM; if (!x || !a.b64 || !a.setFaces) return;
+    var small = function () { return a.b64(x.img, 900); };
+    (x.k === 'roll' && V && V.blob ? V.blob(x.id).then(function (b) { return b ? clipFrame(b) : small(); }).catch(small) : small()).then(keepFace, faceFail);
   }
 
   /* ---------------- Like this: the saved Swipe file videos as pictures, the strongest first ---------------- */
@@ -836,6 +863,7 @@
     if (k === 'mode') { c.mode = b.getAttribute('data-k') === 'photo' ? 'photo' : 'video'; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'len') { c.n = planNow().n % LIM.scenesMax + 1; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'selfie' || k === 'face') return addFace(k === 'selfie');
+    if (k === 'mine') return useMine(i);
     if (k === 'faceDel') { if (!twice('face:' + i, paintYou)) return; var f = faces(); f.splice(i, 1); AM().setFaces(f); paintYou(); return paintComp(); }
     if (k === 'youOk') return P.close('rx-you');
     if (k === 'show') { CUR = id; SURE = ''; paintStage(); return toTop(); }

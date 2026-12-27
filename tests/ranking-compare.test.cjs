@@ -314,12 +314,14 @@ test('page: their breakdown shows only when they share their companion; hidden s
   assert.ok(them(shown) >= 0);
 });
 
-test('page: the small i holds the rules, one short line each, the open board marked, in English, German and Spanish', () => {
+/* 27 Dec 2026 (Emmanuel: "confusing to an 8-year-old ... What are the things that give you points?"): the rules now start with what
+   gives points, one line each with its number; the board says how you win in one line of its own, so no row is marked any more */
+test('page: the small i holds the rules, one short line each, what gives points first, in English, German and Spanish', () => {
   const now = NOW;
-  for (const [lg, re] of [['en', /Sunbeams since Monday/], ['de', /Sonnenstrahlen seit Montag/], ['es', /Rayos de sol desde el lunes/]]) {
+  for (const [lg, re] of [['en', /Move: \+4 \u2600<\/b><small>up to 8 a day/], ['de', /Bewegen: \+4 \u2600<\/b><small>bis zu 8 am Tag/], ['es', /Moverte: \+4 \u2600<\/b><small>hasta 8 al d\u00eda/]]) {
     const h = page(screenshot(now), { lang: lg }).LowiRanking._info();
     assert.match(h, re, lg);
-    assert.equal((h.match(/<li class="cur"/g) || []).length, 1, lg + ': the open board is marked');
+    assert.equal((h.match(/<li class="cur"/g) || []).length, 0, lg + ': no marked row');
     for (const b of h.match(/<b>[^<]*<\/b>/g) || []) assert.ok(b.length < 110, lg + ': short line: ' + b);
   }
 });

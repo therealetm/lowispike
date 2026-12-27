@@ -258,3 +258,19 @@
 .rm-rank .rk-how{position:relative}
 .rm-rank .rk-how::after{content:"";position:absolute;inset:-10px -4px}
 .rk-orb.rk-hid-lp svg{opacity:.82}
+
+/* 27 Dec 2026: how you win (one line) and what gives points (one box), so a child sees both before the board */
+.rm-rank .rk-win{margin:2px 4px 8px;text-align:center;font-weight:800;font-size:17px;line-height:1.25;color:#fff}
+.rm-rank .rk-win svg,.rm-rank .rk-get-h svg{width:18px;height:18px;vertical-align:-3px}
+.rm-rank .rk-chip.rk-how{font-size:12px!important;height:32px;padding:0 12px;cursor:pointer}.rm-rank .rk-chips{align-items:center}
+.rm-rank .rk-get{appearance:none;display:block;width:100%;margin:0 0 14px;padding:12px;border-radius:22px;border:1px solid rgba(255,214,102,.34);background:rgba(255,214,102,.07);color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+.rm-rank .rk-get:focus-visible{outline:2px solid #ffd666;outline-offset:2px}
+.rm-rank .rk-get-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:15px;line-height:1.2}
+.rm-rank .rk-get-h b{font-weight:800}.rm-rank .rk-get-h small{flex:none;font-size:13px;font-weight:600;color:#ffe7a3}
+.rm-rank .rk-get-bar{display:block;height:6px;margin:8px 0 0;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rm-rank .rk-get-bar i{display:block;height:100%;border-radius:3px;background:#ffd666}
+.rm-rank .rk-get-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;margin-top:8px}
+.rm-rank .rk-get-i{display:flex;align-items:center;gap:7px;min-height:28px;font-size:13px;font-weight:600;line-height:1.15}
+.rm-rank .rk-get-i>span{flex:1;min-width:0}.rm-rank .rk-get-i>b{flex:none;font-weight:800;font-size:14px;color:#ffd666}
+.rm-rank .rk-get-i svg{flex:none;width:17px;height:17px}.rm-rank .rk-get-i.full{opacity:.6}
+@media (min-width:700px){.rm-rank .rk-get-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-height:640px){.rm-rank .rk-get-g{display:none}.rm-rank .rk-get{padding:10px 12px;margin-bottom:10px}.rm-rank .rk-win{font-size:15px;margin-bottom:6px}}

@@ -4831,3 +4831,25 @@ Emmanuel, with a screenshot of the Studio tab: "Dude where is it all? Put it her
 - Under it, side by side, the two smaller ones: the text for a video ("Text like @creator" once a creator is chosen) and "Connect your AI".
 - The rows behind the profile picture stay; both doors open the same screens.
 - Rule for later: a new thing the Studio can make gets its door on this page, not only in the menu behind the picture.
+
+## 27 Dec 2026 (night): the Ranking says how you win and what gives points
+
+Emmanuel, with three screenshots of Week, Month and All time: "This window here is confusing to an 8-year-old ... it needs to be easily understandable before you get points ... What are the things that give you points?"
+
+- Under the Week / Month / All time switch stands ONE line that says how you win: "Most ☀ by Sunday wins", "Most ☀ by 31 Dec wins", "Most XP ever wins. It never starts again". The small "sunbeams" / "XP" chip is gone (the line says it).
+- Under your own place stands ONE box, "Do this, get ☀", with today's count ("Today 8 of 12") and every thing that gives points, biggest first, with the sun meter's own numbers (`sun-meter.js` PTS): Move +4, Log a meal +3, Scan food +3, Fasting +3, Food goal +2, Drink water +1, Play the ride +1. A thing that gave all it can today is ticked. On All time the box lists the same things without numbers (XP amounts differ by action). A tap opens How it works. On a short phone only the heading and the bar show, so the board stays in view.
+- How it works now starts with the same list and each one's limit a day, then: 12 ☀ is a full day, Week starts again on Monday and Month on the 1st, the same things also give XP and XP makes the companion level up.
+- Nothing about points changed: same numbers, same limits, same boards. No prize is named on the board; a money prize is the owner's decision and is not in the app.
+
+## 27 Dec 2026 (night): the selfie is kept, and a picture from your Studio can be the photo of you
+
+Emmanuel: "I uploaded a selfie, it didn't work. I took a selfie, it didn't work. Also, some of us already have pictures in our app, the thumbnails. We should be able to just use that ... click on the B-roll and it takes the thumbnail."
+
+- Two causes were found in the code, both possible on his phone, and both are closed. (1) The photos of the person were kept only in the phone's small store (localStorage); when it was full the photo was dropped with a short "did not work". They are now held in memory and kept in the phone's big store (IndexedDB `lowi-ai` / `kv` / `faces`); the small store gets a copy only when it has room. (2) The file field was in no page while the camera or the library was open; on an iPhone such a field can lose its answer. It is now in the page until the phone answers or the person cancels.
+- "You" has a second way: "Or tap one from your Studio": the person's own videos and photos (what the camera made, B-rolls, the trays), newest first, at most 12. A tap makes it the photo of them; from a B-roll a sharp frame of the clip itself is taken, else the small picture. Never a video from the Swipe file: those show other people.
+- Still on this phone only; a photo is sent only when a picture is made from it.
+- Known and not closed here: the list of made videos (`lowi.studio.remix.v1`) is still in the small store; on a phone whose small store is full a finished video would not be listed after the app is closed. Next round.
+
+## 27 Dec 2026 (night): the ride never plays itself
+
+Emmanuel: "When playing the game, after you've played the game, there's autoplay that activates. It's pretty annoying. Turn it off. No autoplay." `stream-ride.js` `AUTOPLAY_OFF = true`: `autoStart()` does nothing, so the end card stays until Again or Back and no "autoplay" sign appears. This replaces the 7 Dec 2026 decision that a card left alone hands over to the autoplay; the code stays behind the switch.

@@ -36,7 +36,7 @@ test('the game is called the game, with no "+1", and the rules give its real rat
   const rk = board('en'), h = rk._html(), i = rk._info();
   assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+\d/);
   assert.match(i, /every 100 light is 1 XP, up to 20 XP a game\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
-  assert.match(i, /first picture of the day in the Community: 500 XP, the most you can get every day/); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Move'), 'the picture comes first in the box');
+  assert.match(i, /first picture of the day in the Community: 500 XP\. One picture a day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Move'), 'the picture comes first in the box');
   assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 100\), 2, 20\) \* way;/, 'what the rules say is what the game pays');
   assert.match(i, /Whoever is #1 on the last day of a month wins that month/); assert.doesNotMatch(h + i, /prize|money|\u20ac/i);
 });
@@ -60,4 +60,11 @@ test('only what the app can see pays XP: water, fasting and the food goal pay no
   for (const lg of ['en', 'de', 'es']) { const rk = board(lg), h = rk._html() + rk._info(); assert.doesNotMatch(h, /Drink water|Wasser trinken|Beber agua|Fasting|Fasten|Ayuno|Food goal|Essensziel|Meta de comida/, lg); }
   const h = board('en')._html();
   for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Move']) assert.ok(h.includes(w), w);
+});
+test('there is no daily limit on XP, and no sentence on the board can be read as one', () => {
+  for (const lg of ['en', 'de', 'es']) { const h = board(lg)._info();
+    assert.doesNotMatch(h, /the most you can get every day|mehr gibt es an keinem Tag|lo m\u00e1ximo de cada d\u00eda/, lg + ': the sentence that read as a 500 XP limit is gone');
+    assert.match(h, /There is no limit on XP a day|Es gibt kein Tageslimit f\u00fcr XP|No hay l\u00edmite de XP al d\u00eda/, lg + ': said in words'); }
+  const A = R('index.html'), a = A.slice(A.indexOf('function award(amt, label, el, src, eventId){'), A.indexOf('function award(amt, label, el, src, eventId){') + 1800);
+  assert.doesNotMatch(a, /perDay|dayCap|today\(\)\)\.reduce/, 'the one place XP is paid has no day limit of its own');
 });

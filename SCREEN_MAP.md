@@ -560,3 +560,11 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 
 - Community > Ranking (27 Dec 2026, night; `ranking.js` `getHTML`, `ranking.css` `.rk-win`, `.rk-get`): under the period switch one line says how you win; under your place the box "Do this, get ☀" shows today's count and the seven things that give points with their numbers; a tap opens How it works, which starts with the same list and each limit a day.
 - Make a video (AI) > You (27 Dec 2026, night; `studio/remix.js` `mine`, `useMine`): under Take a selfie / Choose a photo, "Or tap one from your Studio": the person's own videos and photos as small pictures; a tap makes it the photo of them.
+
+## Tabs you can move (27 Dec 2026; `community-tab-order.js` engine, `bar-order.js` list of bars; DECISIONS.md "tabs move everywhere")
+
+- **Gesture, same everywhere:** hold a tab about half a second, it lifts and the others make room, drag left or right, let go. A tap still opens the tab; a move or a scroll before the hold ends cancels; while a tab is lifted nothing else reacts. Keyboard: Alt + Left / Right on the focused tab. Each move is said ("Studio, place 2 of 4").
+- **Bars:** the bottom bar `#rdDock .rd-tabs` (key `lowispike.bar.dock`), the rooms `#rdWard3 .w3-tabs` (`lowispike.bar.rooms`; the gear is not in the row), the Creator Studio's top bar `.st-top .st-tabs` (`lowispike.bar.studio-top`; the picture is not in the row), Community's tabs and Cook's game switch (their own files and keys), and the older sections bars listed in `bar-order.js` `BARS`.
+- **What opens first:** unchanged for the bottom bar, the rooms and the Studio (an order only changes places). Community and Cook open on the first tab of their order, as before.
+- **Settings (the gear in the widget room, `community-me.js` row `tabOrder`):** the line "Hold a tab to move it" / "The bottom bar and other menu bars"; under it, only while a bar is not in its usual order, "Put back the usual order" (every bar, then "The usual order is back").
+- **Not movable on purpose:** time ranges, camera modes, two-way switches, filters, a person's page, steppers (the table in DECISIONS.md).

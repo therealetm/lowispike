@@ -121,6 +121,15 @@
 
     /* ---- the hold-and-drag ---- */
     let g = null, swallowUntil = 0;
+    /* 27 Dec 2026: while a tab is lifted nothing else reacts. A see-through sheet lies over the whole page for that time (and a moment
+       after the drop), so another finger lands on it and not on a button; the lifted tab keeps its own finger (pointer capture). */
+    let shield = null, shieldT = 0;
+    function shieldOn(on) {
+        clearTimeout(shieldT);
+        if (!on) { shieldT = setTimeout(() => { if (shield && shield.parentNode) shield.parentNode.removeChild(shield); }, 350); return; }
+        if (!shield) { shield = D.createElement('div'); shield.id = 'tabMoveShield'; shield.setAttribute('aria-hidden', 'true'); shield.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;touch-action:none;-webkit-tap-highlight-color:transparent'; }
+        if (!shield.parentNode && D.body) D.body.appendChild(shield);
+    }
     function centersOf(t, except, r) {
         const left = t.getBoundingClientRect().left;
         return [...t.querySelectorAll(r.tab)].filter(b => b !== except).map(b => left + b.offsetLeft + b.offsetWidth / 2);
@@ -150,11 +159,16 @@
     }
     function lift() {
         if (!g || g.lifted) return;
+        /* 27 Dec 2026: the hold ends on the next picture, not inside the timer. The browser hands finger moves over once per picture,
+           so on a slow picture (a busy 3D world) a scroll that began in time could arrive after the timer and the tab lifted under a
+           moving finger. Waiting for the picture lets that move cancel first. */
+        if (!g.framed && typeof W.requestAnimationFrame === 'function') { g.framed = true; const me = g; W.requestAnimationFrame(() => { if (g === me) lift(); }); return; }
         g.lifted = true;
         const t = g.t, b = g.b;
         g.grab = g.x0 - b.getBoundingClientRect().left;
         t.classList.add('rm-arranging'); b.classList.add('rm-lifted');
         try { b.setPointerCapture && b.setPointerCapture(g.id); } catch (e) { }
+        shieldOn(true);
         haptic(14);
         follow(g.x0);
     }
@@ -166,6 +180,7 @@
         listen(false);
         if (!lifted) return;
         swallowUntil = Date.now() + 450;
+        shieldOn(false);
         b.classList.remove('rm-lifted'); b.style.transform = '';
         t.classList.remove('rm-arranging');
         if (commit) { r.save(domOrder(t, r)); haptic(8); }

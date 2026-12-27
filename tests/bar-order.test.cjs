@@ -7,7 +7,10 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const js = R('bar-order.js');
 const ctx = { window: { localStorage: null }, document: null }; vm.createContext(ctx); vm.runInContext(js, ctx);
 test('only checked bars take part: tabs found by name, no position-based highlight; Community and Cook keep their own', () => {
-  for (const c of ['.wh-ms-tabs', '.mh-seg', '.wj-tabs', '.mb-tabs', '.wd-tabs', '.dr-seg', '.sc-tabs', '.stp-tabs', '.ap-seg']) assert.ok(js.includes("sel: '" + c + "'"), c);
+  /* changed 27 Dec 2026 (DECISIONS.md "tabs move everywhere", the list with reasons): '.wj-tabs' (the weight journey's periods, a time
+     range) and '.dr-seg' (Flexible | Streak, a two-way switch) left the list: their order carries meaning. Three bars joined. */
+  for (const c of ['.wh-ms-tabs', '.mh-seg', '.mb-tabs', '.wd-tabs', '.sc-tabs', '.stp-tabs', '.ap-seg', '#rdDock .rd-tabs', '#rdWard3 .w3-tabs', '.st-top .st-tabs']) assert.ok(js.includes("sel: '" + c + "'"), c);
+  assert.doesNotMatch(js, /sel: '\.(wj-tabs|dr-seg)'/);
   assert.doesNotMatch(js, /sel: '\.(rk-seg|rm-tabs|ck-view|a2-dots)/, 'ranking (thumb by position), Community, Cook and dots are not touched');
   assert.match(js, /function named\(bar\) \{[^\n]*if \(k == null \|\| seen\[k\]\) return null;/, 'a bar with an unnamed or repeated tab is left alone');
 });

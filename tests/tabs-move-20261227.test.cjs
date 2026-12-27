@@ -41,7 +41,7 @@ test('the three new bars are in the list, each with the usual order its own file
 });
 
 test('switches whose order carries meaning are not in the list', () => {
-  for (const s of ['.rk-seg', '.ms-seg', '.cm-modes', '.cm-pages', '.csh-modes', '.rd-modes', '.st-seg', '.rx-seg', '.cs-stats', '.pp-tabs', '.kx-chips', '.ig-tabs', '.fbk-tabs', '.cyd-seg', '.md-seg', '.cr-tabs', '.tol-tabs'])
+  for (const s of ['.rk-seg', '.ms-seg', '.wj-tabs', '.dr-seg', '.cm-modes', '.cm-pages', '.csh-modes', '.rd-modes', '.st-seg', '.rx-seg', '.cs-stats', '.pp-tabs', '.kx-chips', '.ig-tabs', '.fbk-tabs', '.cyd-seg', '.md-seg', '.cr-tabs', '.tol-tabs'])
     assert.ok(!B.BARS.some(b => b.sel.includes(s)), s + ' stays as drawn');
 });
 
@@ -78,9 +78,11 @@ test('kept per bar, read back after a reload, broken values fall back; Settings 
   delete store['lowispike.bar.dock'];
   store['lowispike.community.tabs'] = '["room","chat","fy","rank"]'; assert.strictEqual(boot(store).changed(), false, 'Community in its usual order is not "moved"');
   store['lowispike.community.tabs'] = '["chat","room","fy","rank"]'; assert.strictEqual(boot(store).changed(), true);
-  store['lowispike.cook.tabs'] = '["swipe","shuffle"]'; store['lowispike.bar.rooms'] = '["move","days","kitchen","cycle"]'; store['lowispike.bar.studio-top'] = '["dl","swipe","me","school"]'; store['lowispike.bar.weight'] = '["b","a"]';
+  store['lowispike.cook.tabs'] = '["swipe","shuffle"]'; store['lowispike.bar.rooms'] = '["move","days","kitchen","cycle"]'; store['lowispike.bar.studio-top'] = '["dl","swipe","me","school"]'; store['lowispike.bar.micro-book'] = '["b","a"]';
   L = boot(store);
   assert.strictEqual(L.reset(), true, 'everything is back');
+  /* an order left over for a bar that no longer moves (the weight periods) does not count as "moved", and reset() still clears it */
+  store['lowispike.bar.weight'] = '["1m","1w"]'; assert.strictEqual(boot(store).changed(), false); boot(store).reset();
   assert.deepStrictEqual(Object.keys(store).sort(), ['lowispike.lang', 'lowispike.v2'], 'only the orders are removed, nothing else of the person');
   assert.strictEqual(L.changed(), false);
   assert.deepStrictEqual(B.OWN_KEYS.map(o => o.key), [require('../community-tab-order.js').KEY, require('../cook-tab-order.js').KEY]);
@@ -115,6 +117,11 @@ test('the engine: each move is said, nothing else reacts while a tab is lifted, 
   assert.match(ENG, /if \(!e\.altKey \|\| \(e\.key !== 'ArrowLeft' && e\.key !== 'ArrowRight'\)\) return;/);
   assert.match(ENG, /function onOtherLifted\(e\) \{ if \(g && g\.lifted && \(e\.type === 'click' \|\| e\.pointerId !== g\.id\)\) \{ e\.preventDefault\(\); e\.stopPropagation\(\);/);
   assert.match(ENG, /W\[f\]\('pointerdown', onOtherLifted, true\); W\[f\]\('click', onOtherLifted, true\);/, 'only while a press is live');
+  /* and another finger cannot reach a button at all: a see-through sheet lies over the page while a tab is lifted, gone right after */
+  assert.match(ENG, /shield\.style\.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;touch-action:none/);
+  assert.match(ENG, /try \{ b\.setPointerCapture && b\.setPointerCapture\(g\.id\); \} catch \(e\) \{ \}\n\s*shieldOn\(true\);/);
+  assert.match(ENG, /swallowUntil = Date\.now\(\) \+ 450;\n\s*shieldOn\(false\);/);
+  assert.match(ENG, /if \(!g\.framed && typeof W\.requestAnimationFrame === 'function'\) \{ g\.framed = true; const me = g; W\.requestAnimationFrame\(\(\) => \{ if \(g === me\) lift\(\); \}\); return; \}/, 'the hold ends on the next picture, so a scroll that began in time cancels first');
   assert.match(ENG, /if \(Math\.abs\(W\.scrollY - g\.sy\) > 2 \|\| \(s && s\.nodeType === 1 && s\.contains\(g\.t\)\)\) end\(false\);/);
   assert.match(ENG, /busy: \(\) => !!\(g && g\.lifted\) \|\| Date\.now\(\) < swallowUntil/);
   /* the bottom bar's own tab switch (it listens on window, before the row) does not take the click that ends a move for a tap */
@@ -134,6 +141,8 @@ test('the look: one lift for every bar, no wiggle and no glide with reduced moti
   /* nothing in this file opens a screen, picks a start tab or shows anything by itself */
   assert.doesNotMatch(BO, /LowiLaunch|LowiHost|goTab|lowi\.redesign\.start|sessionStorage|lowi\.hint|toast|\.click\(\)/);
   assert.match(R('community-feed.js'), /function startTab\(\) \{ try \{ return localStorage\.getItem\(START_KEY\) === 'community' \? 'community' : 'misty'; \}/, 'the start is its own setting, not the bar');
+  /* the opening screen is decided before anything draws (index.html #lwPre, LowiLaunch) and nothing there knows the order of the bar */
+  { const html = R('index.html'), i = html.indexOf('id="lwPre"'); assert.ok(i > 0); assert.doesNotMatch(html.slice(i, i + 6000), /lowispike\.bar\.|LowiBarOrder/); }
   assert.match(R('studio/home.js'), /var HT = 'swipe', HUBEL = null/, 'the Studio opens where it opened');
   assert.match(R('redesign-ward.js'), /const lastRoom = \(\) => \{ const k = tryv\(\(\) => localStorage\.getItem\(LAST\), ''\); return ROOMS\.indexOf\(k\) >= 0 && known\(k\) \? k : 'days'; \};/, 'the rooms open on the room you left');
 });

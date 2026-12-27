@@ -30,12 +30,13 @@
     {sel: '.ap-seg', name: 'studio-profile', only: /\/studio\//},          /* Studio profile: Inspo, B-rolls */
     {sel: '.wh-ms-tabs', name: 'misty-sheet'},                             /* Misty's sheet: Today, History, Misty */
     {sel: '.mh-seg', name: 'misty-hub'},
-    {sel: '.wj-tabs', name: 'weight'},
     {sel: '.mb-tabs', name: 'micro-book'},
     {sel: '.wd-tabs', name: 'wardrobe'},
-    {sel: '.dr-seg', name: 'ritual'},
     {sel: '.sc-tabs', name: 'spike-catch'},
     {sel: '.stp-tabs', name: 'store-picks'},
+    /* 27 Dec 2026: two bars left this list, because their order carries meaning: the weight journey's periods ('.wj-tabs': a time
+       range, short to long) and the ritual's Flexible | Streak ('.dr-seg': a two-way switch). They are drawn as designed again; an
+       order saved for them is ignored and removed by reset(). */
     /* 27 Dec 2026: the bottom bar, the rooms, the Studio's top bar. `ids` is the usual order (the order each file draws). */
     {sel: '#rdDock .rd-tabs', name: 'dock', ids: ['foryou', 'home', 'widgets', 'studio']},
     {sel: '#rdWard3 .w3-tabs', name: 'rooms', ids: ['days', 'kitchen', 'move', 'cycle']},
@@ -159,7 +160,7 @@
   /* ---------- Settings: is anything moved, and put everything back ---------- */
   function changed() {
     try {
-      for (var i = 0; i < W.localStorage.length; i++) { var k = W.localStorage.key(i); if (k && k.indexOf(PRE) === 0 && load(k.slice(PRE.length)).length) return true; }
+      for (var i = 0; i < W.localStorage.length; i++) { var k = W.localStorage.key(i); if (k && k.indexOf(PRE) === 0 && cfgOf(k.slice(PRE.length)) && load(k.slice(PRE.length)).length) return true; }
       for (var j = 0; j < OWN_KEYS.length; j++) {
         var raw = W.localStorage.getItem(OWN_KEYS[j].key); if (!raw) continue;
         var v = heal(JSON.parse(raw), OWN_KEYS[j].ids); if (v.length && !same(v, OWN_KEYS[j].ids)) return true;
@@ -183,7 +184,7 @@
   /* the look: the same lift as Community's tabs (community-tab-order.css), for every bar of this file */
   var st = D.createElement('style'); st.id = 'boStyle';
   st.textContent = '[data-bo-bar]>[data-bo]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:background .2s,color .2s,box-shadow .2s,transform .24s cubic-bezier(.2,.8,.2,1)!important}' +
-    '[data-bo-bar].rm-arranging{touch-action:none;overflow:visible!important;box-shadow:inset 0 0 0 1px rgba(143,231,255,.45),0 0 22px rgba(28,247,249,.22),0 6px 20px rgba(0,0,0,.25)!important}' +
+    '[data-bo-bar].rm-arranging{touch-action:none;box-shadow:inset 0 0 0 1px rgba(143,231,255,.45),0 0 22px rgba(28,247,249,.22),0 6px 20px rgba(0,0,0,.25)!important}' +
     '[data-bo-bar].rm-arranging>[data-bo]:not(.rm-lifted){animation:bo-wig .32s ease-in-out infinite alternate}' +
     '[data-bo-bar].rm-arranging>[data-bo]:nth-child(even):not(.rm-lifted){animation-delay:-.16s}' +
     '[data-bo-bar]>[data-bo].rm-lifted{position:relative;z-index:3;transition:background .2s,color .2s,box-shadow .2s!important;color:#fff!important;' +

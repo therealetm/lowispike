@@ -4853,3 +4853,39 @@ Emmanuel: "I uploaded a selfie, it didn't work. I took a selfie, it didn't work.
 ## 27 Dec 2026 (night): the ride never plays itself
 
 Emmanuel: "When playing the game, after you've played the game, there's autoplay that activates. It's pretty annoying. Turn it off. No autoplay." `stream-ride.js` `AUTOPLAY_OFF = true`: `autoStart()` does nothing, so the end card stays until Again or Back and no "autoplay" sign appears. This replaces the 7 Dec 2026 decision that a card left alone hands over to the autoplay; the code stays behind the switch.
+
+## 27 Dec 2026 (night): tabs move everywhere
+
+Emmanuel: "Also the menu bar below, I want to be able to move things, you know. For example, I want to be able to long press on one of the interfaces and then swipe to move them to the left, to the right, or whatever. I want to be able to freely move stuff. Everyone, obviously, should have it. And that should be the case for almost every menu bar where it makes sense."
+
+- **What people get.** Hold a tab: it lifts, the others make room, drag it left or right, let go. A plain tap still opens the tab. A finger that moves, or a page that scrolls, before the hold ends cancels it. While a tab is lifted nothing else reacts. New: the bottom bar (Community, the companion, the widget room, the Studio), the bar of rooms in the widget room (Today, Kitchen, Workout, Cycle) and the Creator Studio's top bar (Swipe file, Studio, Download, School).
+- **One engine.** There were two: Community's (`community-tab-order.js`, also used by Cook) and a weaker second one in `bar-order.js` (no making room, no keyboard, a scroll did not always cancel). `bar-order.js` no longer drags by itself: it hands every bar in its list to Community's engine (`LowiCommunityTabs.row`) and only keeps the list of bars, each bar's saved order and the look. Same 450 ms hold, same lift and glow, same haptic tick everywhere. The Studio is its own page, so it loads the same two files (`../community-tab-order.js`, `../bar-order.js`); nothing is copied, and the engine does not wait for a Community page there.
+- **What the engine learned (for every bar, Community and Cook too).** Each move is said once for screen readers by the tab's own name ("Studio, place 2 of 4", "Platz", "lugar"). Alt + Left / Right moves the focused tab (it was there; it now also says the place and keeps the focus). Another finger and the tap it would make are stopped while a tab is lifted. A scroll of the box the row sits in cancels the hold, not only a scroll of the page. The hold ends on the next picture instead of inside the timer: on a slow picture (the 3D world) a scroll that began in time could arrive late and the tab lifted under a moving finger.
+- **What opens first does not change.** Community and Cook keep their rule (they open on the first tab of their order). For the three new bars an order only changes the places: the app opens on the screen it opened on before (`index.html` `#lwPre` / `LowiLaunch` decides that and does not read the order: Community for a settled person since 20 Dec, the companion on a first run; walked with and without a moved bar), the widget room opens on the room you left, the Studio opens on the tab it opened on. The round picture at the end of the Studio's bar and the gear at the end of the rooms are not part of the row and stay at the end.
+- **Kept.** One key per bar, `lowispike.bar.<name>` (`dock`, `rooms`, `studio-top`), so the account backup carries it to other phones like every `lowispike.*` key. The Studio writes to the same store (same site), so its key rides in the app's backup too. A saved order heals itself: a name that is no longer a tab drops out, a new tab comes after the others, a tab that is away today (the Cycle room, School) keeps its place for when it is back. The usual order again is not kept at all.
+- **Finding it without being told.** Nothing pops up (DECISIONS "nothing pops up by itself"). The lifted tab and the tick tell people it worked. Settings has one line, "Hold a tab to move it" with "The bottom bar and other menu bars" under it (EN/DE/ES), and under it, only while something is moved, "Put back the usual order", which puts every bar back (the new three, the older ones, Community and Cook) and says "The usual order is back". The line is text, not a button that does nothing. No hint bubbles, no first-run card. The tutorial is parked and was not changed.
+- **Holds that already meant something.** None of these tabs had a hold before. The hold on the companion is on her in the world, not on her tab; Move has had no hold since 1 Dec 2026; the Community bubble's hold went on 1 Dec 2026. So nothing had to share a hold.
+- **Not touched.** The left-edge swipe back (a quick swipe cancels a hold after 10 px; the bottom bar is outside the page slider), the bottom bar's distance to the bottom edge, 44 px targets. With Reduce Motion nothing wiggles or glides; the tab just changes place.
+
+Every tab or segment bar, and whether moving makes sense:
+
+| Bar | Moves | Why |
+|---|---|---|
+| Bottom bar (Community, companion, widget room, Studio) | yes (new) | four places, each person lives in a different one |
+| Widget room: Today, Kitchen, Workout, Cycle | yes (new) | rooms someone visits in their own order; the gear stays at the end |
+| Creator Studio top bar: Swipe file, Studio, Download, School | yes (new) | four places; the picture (You) stays at the end |
+| Community: Chat, For You (and Circle, Ranking in the saved order) | yes (21 Oct) | places; opens on the first |
+| Cook: Shuffle, Swipe | yes (26 Oct) | two games; opens on the first |
+| Misty's sheet (Today, History, Misty), Misty's hub sections, Adventure log (Journeys, Friends), Wardrobe slots, Spike catch lists, Shop tabs, the old Studio bars | yes (25 Nov, now on the one engine) | sections of one place, no order of their own |
+| Weight journey periods | no (was yes since 25 Nov) | a time range, short to long |
+| Ritual: Flexible, Streak | no (was yes since 25 Nov) | a two-way switch |
+| Ranking: Week, Month, All time; My stats: Day, Week, Month | no | a time range |
+| Camera modes (Studio camera, camera sheet, Home camera), camera page TikTok / YouTube | no | a camera's modes sit where a camera has them; found by position |
+| Studio: B-roll / Talking, Plain / Box, Video / Photo; Cycle door, Meal day, Fridge, Gap, Friends aquarium and the other two-way or three-way switches | no | a switch between ways to see one thing, not places |
+| Creator space counts (Videos, Photos, Ideas, Saved) | no | the numbers line of a profile, read the same on every profile |
+| A person's page: Meals, Photos, Links, Saved | no | someone else's page; it looks the same for every visitor |
+| Filter chips (Knowledge, Cell room, Market aisles, Grocery run) | no | a filter that starts with All or follows the shop |
+| Install guide (iPhone / Android), Feedback inbox (owner tool), Life tree (Tree, Words, Me) | no | picked by the phone you hold; an owner tool; three views of one tree, the first one switches itself |
+| Steppers, page dots | no | an order of steps |
+
+Two bars that could be moved since 25 Nov are in the "no" rows now (weight periods, Flexible / Streak): their order carries meaning. An order someone saved for them is ignored and removed by "Put back the usual order". If Emmanuel wants those two movable again it is one line each in `bar-order.js` `BARS`.

@@ -794,3 +794,20 @@ No function that is already deployed changes. No new secret.
 - The queue on the one screen (27 Dec 2026, evening, the lead's wiring): an entry in `lowi.studio.remix.v1` that came from the assistant's queue has id `rxq` + the queue row's id without dashes and carries `queue: {id, title, caption, lang, at, from, took}` (`remix-core.js` `queueOf` cleans it on every load: `id` must be the row's id, `from` is `{id, link, creator, views}` or null, `took` is true once the person made it, opened its words, opened it to film or deleted it). The composer's state `lowi.studio.remix.comp.v1` also keeps `gone`: the ids (`rxq…`, at most 40) of queued scripts the person deleted. `StudioConnect.queue()` → `{ok, list}` (`ok` false when the queue could not be asked; `pull()` is the list alone); `StudioConnect.done(entry)` marks the row `taken`. The screen calls `queue_pull` once when it opens and `queue_done` when the person acts on a script; neither spends anything.
 
 - The person's own photos for AI pictures (27 Dec 2026, night; `studio/ai-media.js`): IndexedDB `lowi-ai`, store `kv`, key `faces` = at most 3 JPEG base64 strings; `localStorage['lowi.ai.faces']` holds the same list only when it has room (removed when it has not). On this phone only. `StudioAiMedia.onFaces(fn)` is called when the kept photos arrive after a start; `StudioAiMedia.pick(accept, capture)` puts its file field in the page. `StudioVM.blob(id)` gives a B-roll's clip file.
+
+### Tab orders (27 Dec 2026; `bar-order.js`, `community-tab-order.js`, `cook-tab-order.js`; DECISIONS.md "tabs move everywhere")
+
+All in `localStorage`, all under `lowispike.*`, so the account backup (`user_state`, `index.html` `syncedKey`) carries them. Each value is a JSON array of tab names. The Studio page is on the same site and writes the same store; its key reaches the account with the app's next backup.
+
+| Key | Bar | Names (usual order) | Opens on the first? |
+|---|---|---|---|
+| `lowispike.bar.dock` | bottom bar | `foryou`, `home`, `widgets`, `studio` | no (`LowiLaunch` decides the opening screen) |
+| `lowispike.bar.rooms` | widget room | `days`, `kitchen`, `move`, `cycle` | no (the room you left, `lowi.rooms.last`) |
+| `lowispike.bar.studio-top` | Creator Studio top bar | `swipe`, `me`, `dl`, `school` | no (`lowi.studio.hubtab` for the visit, else Swipe file) |
+| `lowispike.bar.<name>` | the older bars in `BARS` (`misty-sheet`, `misty-hub`, `micro-book`, `wardrobe`, `spike-catch`, `store-picks`, `studio`, `studio-profile`) | the bar's own names | no |
+| `lowispike.community.tabs` | Community | `room`, `chat`, `fy`, `rank` | yes |
+| `lowispike.cook.tabs` | Cook | `shuffle`, `swipe` | yes |
+
+- Reading heals (`bar-order.js` `heal`, `order`; `normalize` in the other two): a name that is not a tab is dropped, doubles go, a tab the list does not know comes after the others, a broken value is the usual order. A tab that is away when an order is saved keeps its place (`keep`).
+- A key is absent while the bar is in its usual order (a save equal to the usual order removes it). `LowiBarOrder.changed()` is true when any bar of the list, Community or Cook is not in its usual order; `LowiBarOrder.reset()` removes every `lowispike.bar.*` key and the two own keys and redraws; other windows of the app follow through the `storage` event.
+- `lowispike.bar.weight` and `lowispike.bar.ritual` are no longer read (those two bars do not move any more); `reset()` removes them.

@@ -94,18 +94,18 @@
     tSchool: ['School', 'Schule', 'Escuela'], tSwipeT: ['Swipe file', 'Swipe-Datei', 'Swipe'],
     yWork: ['YOUR WORK', 'DEINE ARBEIT', 'TU TRABAJO'], yOwner: ['ONLY YOU (OWNER)', 'NUR DU (BESITZER)', 'SOLO TÚ (DUEÑO)'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
-    dlL2: ['Paste a TikTok or Instagram link', 'TikTok- oder Instagram-Link einfügen', 'Pega un enlace de TikTok o Instagram'],
+    dlL2: ['Paste a video link', 'Videolink einfügen', 'Pega el enlace de un vídeo'],
     dlPh: ['Paste the link here', 'Link hier einfügen', 'Pega el enlace aquí'], dlPaste: ['Paste', 'Einfügen', 'Pegar'], dlClear: ['Clear the link', 'Link löschen', 'Borrar el enlace'],
     dChan: ['A YouTube channel or playlist', 'Ein YouTube-Kanal oder eine Playlist', 'Un canal o lista de YouTube'], dOne: ['A {p} video', 'Ein {p}-Video', 'Un vídeo de {p}'],
     dMany: ['{n} videos', '{n} Videos', '{n} vídeos'], dBad: ['That is not a YouTube, TikTok or Instagram link.', 'Das ist kein YouTube-, TikTok- oder Instagram-Link.', 'Eso no es un enlace de YouTube, TikTok o Instagram.'],
-    dYt: ['YouTube works only for the owner here. Paste a TikTok or Instagram link.', 'YouTube geht hier nur für den Besitzer. Füg einen TikTok- oder Instagram-Link ein.', 'Aquí YouTube solo funciona para el dueño. Pega un enlace de TikTok o Instagram.'],
+    dYt: ['A whole channel is only for the owner. Paste the link of one video.', 'Ein ganzer Kanal geht nur für den Besitzer. Füg den Link eines Videos ein.', 'Un canal entero es solo para el dueño. Pega el enlace de un vídeo.'],
     dProf: ['A profile: paste a video link instead.', 'Ein Profil: füg lieber einen Videolink ein.', 'Un perfil: pega mejor el enlace de un vídeo.'],
     chT: ['A whole YouTube channel', 'Ein ganzer YouTube-Kanal', 'Un canal de YouTube entero'],
     chS: ['Get the words of every video. Then ask it anything.', 'Hol dir die Worte aus jedem Video. Dann frag ihn alles.', 'Saca las palabras de cada vídeo. Luego pregúntale lo que quieras.'],
     chGo: ['Download the channel', 'Kanal herunterladen', 'Descargar el canal'], chTalk: ['Ask your channels', 'Frag deine Kanäle', 'Pregunta a tus canales'],
     txT: ['Transcript of any video', 'Transkript von jedem Video', 'Transcripción de cualquier vídeo'],
     txS: ['YouTube, TikTok or Instagram: everything that is said, as text.', 'YouTube, TikTok oder Instagram: alles, was gesagt wird, als Text.', 'YouTube, TikTok o Instagram: todo lo que se dice, en texto.'],
-    txS2: ['TikTok or Instagram: everything that is said, as text.', 'TikTok oder Instagram: alles, was gesagt wird, als Text.', 'TikTok o Instagram: todo lo que se dice, en texto.'],
+    txS2: ['TikTok, Instagram or YouTube: everything that is said, as text. YouTube: 5 videos a day, the first 15 minutes.', 'TikTok, Instagram oder YouTube: alles, was gesagt wird, als Text. YouTube: 5 Videos am Tag, die ersten 15 Minuten.', 'TikTok, Instagram o YouTube: todo lo que se dice, en texto. YouTube: 5 vídeos al día, los primeros 15 minutos.'],
     txGo: ['Get the words', 'Text holen', 'Sacar el texto'],
     vT: ['Download any video', 'Jedes Video herunterladen', 'Descargar cualquier vídeo'],
     vS: ['YouTube, TikTok or Instagram: saved to your phone.', 'YouTube, TikTok oder Instagram: auf dein Handy gespeichert.', 'YouTube, TikTok o Instagram: guardado en tu móvil.'],
@@ -243,10 +243,10 @@
   function dlPaint() {
     if (!DLH) return;
     var own = owner(), v = dlLink(), d = dlDet(v), any = !!v;
-    /* YouTube (one video or a whole channel) runs on the owner's queue only (supabase/functions/tx); everyone else gets the words
-       of TikTok and Instagram videos (studio-ai "words") */
-    var yt = !own && (d.lists.length > 0 || d.videos.some(function (q) { return q.pf === 'YouTube'; }));
-    if (!own) d = {videos: d.videos.filter(function (q) { return q.pf !== 'YouTube'; }), lists: [], profiles: d.profiles};
+    /* A whole YouTube channel runs on the owner's queue only (supabase/functions/tx); everyone else gets the words of one TikTok,
+       Instagram or YouTube video (studio-ai "words"; YouTube 5 a day, the first 15 minutes) */
+    var yt = !own && d.lists.length > 0;   /* 27 Dec 2026 (night): one YouTube video is for everyone now; a whole channel stays the owner's */
+    if (!own) d = {videos: d.videos.slice(0, 1), lists: [], profiles: d.profiles};
     var ch = d.lists.length > 0, vid = d.videos.length > 0;
     DLH.querySelector('.st-dl-l').textContent = t(own ? 'dlL' : 'dlL2');
     var x = DLH.querySelector('.st-dl-x'); if (x) x.hidden = !any;

@@ -28,7 +28,11 @@
     noVideo: ['Could not open the video itself, so only the caption is here. Spoken words work for TikTok links.', 'Das Video selbst ging nicht auf, darum steht hier nur die Beschreibung. Gesprochenes klappt bei TikTok-Links.', 'No se pudo abrir el vídeo, así que solo está la descripción. Lo hablado funciona con enlaces de TikTok.'],
     tr: ['Translate into', 'Übersetzen in', 'Traducir a'], any: ['Any language, e.g. Italian', 'Jede Sprache, z. B. Italienisch', 'Cualquier idioma, p. ej. italiano'], trGo: ['Translate', 'Übersetzen', 'Traducir'],
     trWait: ['Translating…', 'Übersetze…', 'Traduciendo…'], orig: ['Show original', 'Original zeigen', 'Ver original'], save: ['Save as idea', 'Als Idee speichern', 'Guardar como idea'], saved: ['Saved in Drafts', 'In Entwürfen gespeichert', 'Guardado en borradores'],
-    back: ['Back', 'Zurück', 'Atrás'], bad: ['Paste a TikTok or Instagram video link.', 'Füg einen TikTok- oder Instagram-Videolink ein.', 'Pega un enlace de vídeo de TikTok o Instagram.'],
+    back: ['Back', 'Zurück', 'Atrás'], bad: ['Paste a TikTok, Instagram or YouTube video link.', 'Füg einen TikTok-, Instagram- oder YouTube-Videolink ein.', 'Pega un enlace de vídeo de TikTok, Instagram o YouTube.'],
+    ytWait: ['Listening to the video… (up to two minutes)', 'Höre das Video an… (bis zu zwei Minuten)', 'Escuchando el vídeo… (hasta dos minutos)'],
+    ytNo: ['YouTube did not let us hear this video (private, age-limited or too new). Try another one.', 'YouTube hat uns dieses Video nicht hören lassen (privat, mit Altersgrenze oder zu neu). Versuch ein anderes.', 'YouTube no nos dejó oír este vídeo (privado, con límite de edad o demasiado nuevo). Prueba con otro.'],
+    oneOnly: ['One video at a time: paste one link.', 'Ein Video nach dem anderen: füg einen Link ein.', 'Un vídeo cada vez: pega un enlace.'],
+    chOwner: ['A whole channel is only for the app owner. Paste the link of one video.', 'Ein ganzer Kanal geht nur für den App-Besitzer. Füg den Link eines Videos ein.', 'Un canal entero es solo para el dueño de la app. Pega el enlace de un vídeo.'],
     limit: ['That is enough for today. Try again tomorrow.', 'Für heute ist genug. Morgen wieder.', 'Por hoy es suficiente. Mañana otra vez.'], fail: ['That did not work. Try again in a moment.', 'Das hat nicht geklappt. Versuch es gleich nochmal.', 'No funcionó. Inténtalo de nuevo en un momento.'],
     sub2: ['Paste one link, many links, or a YouTube channel or playlist. TikTok, YouTube and Instagram are found by themselves.', 'Füg einen Link, viele Links oder einen YouTube-Kanal oder eine Playlist ein. TikTok, YouTube und Instagram werden von selbst erkannt.', 'Pega un enlace, varios enlaces o un canal o lista de YouTube. TikTok, YouTube e Instagram se reconocen solos.'],
     ph2: ['Paste link(s) here', 'Link(s) hier einfügen', 'Pega el enlace o los enlaces aquí'],
@@ -98,7 +102,7 @@
       '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
       '<div class="vnav"><button class="btn" data-vw="close">' + esc(t('back')) + '</button>' + (SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '') + '</div>';
   }
-  function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'limit' ? t('limit') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
+  function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'limit' ? t('limit') : m === 'yt_unreadable' ? t('ytNo') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
   /* ---- 4 Dec 2026: one box, everything detected (the server reads the same way: supabase/functions/tx parse()) ---- */
   var WANT = 50, WHAT = 'long', JOBS = null, WAIT = null, SKEW = 0, POLL = 0, TICK = 0, OPEN = false, STARTING = false, BUSYJOB = {};
   function detect(text) {
@@ -126,7 +130,10 @@
     });
     return r;
   }
-  function isSingleWords(d) { return d.lists.length === 0 && d.videos.length === 1 && d.videos[0].pf !== 'YouTube'; }
+  /* 27 Dec 2026 (night): one YouTube video is for every member now (studio-ai "words", 5 a day, the first 15 minutes); the owner's
+     YouTube keeps going to the queue, which reads the whole video */
+  function own() { return !!(S.owner && S.owner()) || !!(W.StudioMember && W.StudioMember.owner && W.StudioMember.owner()); }
+  function isSingleWords(d) { return d.lists.length === 0 && d.videos.length === 1 && (d.videos[0].pf !== 'YouTube' || !own()); }
   function detHtml(text) {
     var d = detect(text), parts = [], pfs = [];
     if (!String(text || '').trim()) return '';
@@ -246,9 +253,9 @@
   function go() {
     var raw = String((D.getElementById('vwLink') || {}).value || ''), d = detect(raw);
     if (!d.videos.length && !d.lists.length) return paint(d.profiles.length ? t('dProf') : t('bad'));
-    if (!isSingleWords(d)) return startQueue(raw);
-    var link = d.videos[0].url;
-    busy = true; R = null; SHOW = null; paint(t('wait'));
+    if (!isSingleWords(d)) return own() ? startQueue(raw) : paint(t(d.lists.length ? 'chOwner' : 'oneOnly'));
+    var link = d.videos[0].url, isYt = d.videos[0].pf === 'YouTube';
+    busy = true; R = null; SHOW = null; paint(t(isYt ? 'ytWait' : 'wait'));
     S.ai({action: 'words', link: link}).then(function (j) {
       busy = false; R = {link: link, transcript: j.transcript || '', onscreen: j.onscreen || '', caption: j.caption || '', author: j.author || '', thumb: j.thumb || '', transcribed: !!j.transcribed}; SHOW = R; paint('');
     }, function (e) { busy = false; paint(err(e)); });

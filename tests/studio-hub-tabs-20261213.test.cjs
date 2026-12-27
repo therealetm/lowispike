@@ -40,7 +40,10 @@ test('Download: one field, big symbols; the owner gets channel, transcript, vide
   assert.match(p, /dcard\('tx', 'words', t\('txT'\), t\(own \? 'txS' : 'txS2'\)/, 'transcript for everyone, the right promise for each');
   assert.match(p, /\(own \? dcard\('vid', 'phone', t\('vT'\)/, 'saving a video: owner only (supabase/functions/dl is owner only)');
   assert.match(p, /\(own \? '<div class="ld-list st-dl-k">' \+ row\('know'/, "the owner's Knowledge never shows to anyone else");
-  assert.match(p, /if \(!own\) d = \{videos: d\.videos\.filter\(function \(q\) \{ return q\.pf !== 'YouTube'; \}\), lists: \[\]/, 'YouTube is not offered to others');
+  /* 27 Dec 2026 (night, Emmanuel: "Open this up so other people can also use it ... daily limits"): one YouTube video is for every
+     member; only a whole channel or playlist stays the owner's */
+  assert.match(p, /var yt = !own && d\.lists\.length > 0;/, 'one YouTube video is offered to everyone');
+  assert.match(p, /if \(!own\) d = \{videos: d\.videos\.slice\(0, 1\), lists: \[\]/, 'a channel or playlist is not offered to others');
   assert.match(p, /yt \? t\('dYt'\)/);
   assert.match(HOME, /if \(b\.closest\('\.st-dc\.is-off'\)\) \{/, 'a card that cannot use the pasted link sends you back to the field');
   for (const k of ['chT', 'chS', 'chGo', 'chTalk', 'txT', 'txS', 'txS2', 'txGo', 'vT', 'vS', 'vGo', 'dlL', 'dlL2', 'dlPh', 'dlPaste', 'dlClear', 'dChan', 'dOne', 'dMany', 'dBad', 'dYt', 'dProf', 'kRow', 'kRowS', 'askS', 'askPh', 'askGo', 'yWork', 'yOwner', 'tBar'])

@@ -4980,3 +4980,12 @@ Emmanuel, with a screenshot of the new Ranking: "water logging shouldn't be a th
 - The Ranking's box "Do this, get XP" names five things: Post a picture, Play the game, Photograph your food, Scan in the shop, Move.
 - This replaces AGENTS.md's "hourly fast XP stops at 16 h" for XP (there is none now) and the "macro goal" bonus.
 - Still open for the owner: a workout is paid by its timer (up to 450 XP, three a day) with no proof of movement.
+
+## 27 Dec 2026 (night): one YouTube video's words for every member
+
+Emmanuel, with a screenshot of the Download page saying "YouTube works only for the owner here": "Open this up so other people can also use it. Why can't other people use it? Does it burn my credits or what? But we can give them like daily limits or daily credits or whatever."
+
+- Why it was closed: the AI listens to the YouTube video itself, on the owner's AI key, and a long video costs far more than a short clip.
+- Decided: every Studio member can get the words of one YouTube video at a time (`studio-ai` `words`): 5 a day each on its own counter (`ytwords` in `ai_usage`; the owner is counted and never stopped), the first 15 minutes of the video (`YT_SECS`), inside the app's shared daily ceiling. The card says the limit before the tap.
+- A whole channel or playlist, and saving the video file, stay the owner's (the queue in `supabase/functions/tx`). Members who paste a channel or several links are told in words; nobody is sent to a queue that would only refuse them.
+- Not proven: no real YouTube video was read through the live function from here.

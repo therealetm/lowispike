@@ -548,6 +548,9 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .ml-h{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
 .ml-hero .ml-body{margin:0;color:var(--st-ink2,rgba(235,235,245,.62));font-size:15px;line-height:1.45}
 .ml-pg .ml-go{text-decoration:none}
+/* 27 Dec 2026 (found while walking "Connect your AI" signed out): the sign-in button is a link, and a link is not border-box by
+   itself, so at width:100% its padding pushed it past the right edge of the screen */
+.ml-pg a.ml-go{box-sizing:border-box}
 .ml-pg .ld-note{margin:0}
 .ml-admin{display:block}
 .ml-admin .ml-sheet{box-sizing:border-box;width:100%;max-width:520px;margin:0 auto;padding:0 16px calc(40px + env(safe-area-inset-bottom,0px))}

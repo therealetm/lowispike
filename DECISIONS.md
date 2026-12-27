@@ -4685,3 +4685,43 @@ Emmanuel sent a video on 27 Dec 2026 of a program that takes videos that worked,
 - Google charges the app's key for every picture and video, so they need Google billing on (as for "AI photo of me"); the two text steps work without it.
 
 No SQL. Server: `supabase/functions/ai-media` (`index.ts` and its copy of the rules `remix-core.ts`, written by `scripts/sync-remix-core.cjs`). `tests/studio-remix-20261227.test.cjs`; the older pin of `ai-media.js?v=3` in `tests/studio-followups-1210.test.cjs` is rewritten with a dated note.
+
+## 27 Dec 2026: Make a video (AI): two starts, "I film it" or "AI makes it", one gallery
+
+The same day, after the first version above, Emmanuel said what he wants from it. The centre is the video being made: "I want my people to be able to ... use my app to generate these ... videos, but even better because I have a swipe file ... our one is for literally influencers, creators." And: "I want people to be able to choose between making human videos with our camera ... or just being able to use AI completely." His notes on the video he sent added detail. This entry changes the one above where they differ (the door's name, the pages, the default length); everything else there stands.
+
+**The door says what you get:** Studio > You > AI > **Make a video (AI)**, "A finished video of you, ready to post" (DE "Video machen (KI)", ES "Crear un vídeo (IA)"). The word "Remix" is no longer shown to people; it stays in file and function names.
+
+**Two starts on the first page, and everything made here:**
+
+- **Remake a video that worked** (from the Swipe file or a link): the journey above.
+- **Start from a photo:** you (your own photos), your thing if you show one (or "Nothing to show"), one sentence of what happens (typed, or spoken where the phone can listen), 1 to 4 clips, and either "Write it for me" (in the creator's style, one text request) or "I write it myself" (no request at all). No analysed video is needed.
+- **Your videos · N:** one gallery, finished and unfinished, remade or from a photo, filmed or made by the AI.
+
+**Every script ends in one choice of two, the human way first:** "Who films it?"
+
+- **I film it:** "You on camera, your words on the screen. No credits." The Studio's own camera opens (Talking, `StudioSpoken.record`) with the script as its shot list: the scene's words are the text on the screen, the "You see" line is the camera's own note, one scene after the other. The takes are watched and edited where the Studio edits takes. Nothing is generated and nothing is spent. No second teleprompter and no second camera was built.
+- **AI makes it:** "A finished video of you from your photos." The price stands on this page before anything is spent.
+- A person can do both for the same script ("Film it yourself too" on the finished video); both stand in the gallery under that video. Neither card looks lesser: same size, same style.
+
+**From the owner's notes on the video (second pass):**
+
+- **About 15 seconds by default** (2 scenes); 23 s and 30 s (3, 4 scenes) by a tap. The script is for people who have never heard of the thing: hook, the everyday problem, how the creator came across the thing, what it is like to use, one plain ending.
+- **By the second, when the video could be watched:** seconds per beat, words per second (counted from the words, never guessed), how lively, where the picture cuts. It is the same one request that already writes a video's words down (`studio-ai` `words` with `watch`); no new way to fetch other people's videos was added. If looking fails, the saved words are enough.
+- **The first picture follows the winner's first picture, in words only:** the analysis describes how it is framed, how the body is placed and what the hands do; every sentence about who is in it is dropped in code. Our first picture gets that sentence, our person's photos and our thing's photo. The other video's picture is never sent to the picture model and the other person is never shown.
+- **The script proposes the look that fits the thing and says why;** the person can switch, and a look they chose stays. Looks: Unboxing, Car, Green screen, In hand, Outfit (a photo of the pieces laid out flat), App on a phone (a screenshot), Mini drama (one person; the thing only in the last scene), Kitchen.
+- **A kind hint** when the person's own photo is tiny or looks like a studio portrait: "A plain phone photo works best". Only the person's own face; nobody is invented.
+- **The finished video has its pauses cut and captions in the Studio's own text look**, both made by the Studio's existing code (the smart cut's pause finder, the take maker, the text drawing of Talking). A switch on the Done page turns the captions off; the sound stays as it was made.
+- **Another hook:** a button under the first scene writes only its words anew (one text request); the other scenes and any pictures stay.
+- **Stricter words:** no promised results, no body that changes (weight, skin), nobody else noticing or asking, no invented customer stories, in EN, DE and ES; on the phone and on the server before a credit is taken. A kilo of flour stays a kilo of flour.
+
+**Also decided:**
+
+- **The thing is optional everywhere.** "Nothing to show" plus what the video is about: then the words sell nothing, the pictures show only the person in the look, and only the looks that need no thing are offered (At home, Car, Kitchen, Mini drama). No photo of a thing is sent.
+- **Continue this clip:** on a finished clip, "what happens next" and "what you say next" make the next clip. Its first picture is the last picture of the clip before (taken on the phone), so the face and the place are the same; no new picture is bought, the video costs what a video costs.
+- **Remake this video** stands on every saved Swipe file video (also on one saved from a link) and opens the same pages, reading what the Studio already saved about that video.
+- **Send to the Studio editor:** the finished file goes to "Text on a video" as an upload, as it is.
+- **Not built (second priority, left out for size):** a "Close-ups" look (the thing alone, without the person).
+- **Known and accepted:** a filmed take belongs to a scene by its exact words; changing a scene's words after filming shows it as not filmed yet. A reload in the two seconds between asking for a video and getting its job name loses that one job (its credits come back on the server's side as for every failed video). Speaking into a field uses the phone's own dictation where it exists; where it does not, the button is not there.
+
+No SQL. Server to deploy: `ai-media` (with `remix-core.ts`) and `studio-ai` (the `watch` flag of `words`). `tests/studio-remix-20261227.test.cjs` (45 tests); pins in `tests/studio-followups-1210.test.cjs` and `tests/creator-school-20261220.test.cjs` rewritten with dated notes.

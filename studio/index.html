@@ -31,7 +31,7 @@
 <link rel="stylesheet" href="creators.css?v=1">
 <link rel="stylesheet" href="school.css?v=2">
 <link rel="stylesheet" href="paywall.css?v=1">
-<link rel="stylesheet" href="remix.css?v=2">
+<link rel="stylesheet" href="remix.css?v=3">
 </head>
 <body>
 <main id="st" class="ld-shell" data-ld-door="studio">
@@ -396,7 +396,7 @@
       var v = fmtViews(x.views), strat = tr && tr.strategy ? tr.strategy : x.strategy || [], why = tr && tr.why != null ? tr.why : x.why;
       body = '<' + (x.link ? 'a href="' + esc(x.link) + '" target="_blank" rel="noopener noreferrer"' : 'div') + ' class="vid" aria-label="' + esc(t('original')) + '">' + cover(x) + (x.link && thumbOf(x) ? '<span class="play" aria-hidden="true">▶</span>' : '') + '</' + (x.link ? 'a' : 'div') + '>' +
         '<div class="who"><b>' + esc(x.creator) + '</b>' + (v ? '<small>' + esc(v) + ' ' + esc(t('views')) + '</small>' : x.followers ? '<small>' + esc(fmtViews(x.followers)) + ' ' + esc(t('followers')) + '</small>' : '') + (x.bio ? '<p class="bio">' + esc(x.bio) + '</p>' : '') + '</div>' +
-        (x.src === 'share' && window.StudioShare ? StudioShare.cardHTML(x) : rowsHTML(x, tr, strat, why));   /* 16 Dec 2026: a video saved from a link: its words, languages, In my words */
+        remakeHTML() + (x.src === 'share' && window.StudioShare ? StudioShare.cardHTML(x) : rowsHTML(x, tr, strat, why));   /* 16 Dec 2026: a video saved from a link: its words, languages, In my words */
     } else {
       body = '<div class="who"><b>' + esc((tr && tr.title) || x.title) + '</b></div><div class="acts"><button class="btn pri" data-a="copy">' + ICO.cp + esc(t('copy')) + '</button><button class="btn" data-a="lang">' + ICO.lang + esc(t('translate')) + '</button></div><div class="box">' + esc((tr && tr.text) || x.text) + '</div>';
     }
@@ -413,6 +413,9 @@
   var BPS = {}; try { BPS = JSON.parse(localStorage.getItem('lowi.studio.bps.v1') || '{}') || {}; } catch (e) {}
   function vrow(a, title, sub, extra) { return '<button type="button" class="ld-row st-row" data-a="' + a + '"' + (extra || '') + '><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="ld-chev" aria-hidden="true">›</span></button>'; }
   function bpText(bp) { var C = window.StudioLiveCore; if (!bp || !C) return ''; return C.patternText(bp.pattern, L) + ((bp.beats || []).length ? ' · ' + bp.beats.map(function (b) { return C.beatText(b && b.role || b, L); }).join(' → ') : ''); }
+  /* 27 Dec 2026: "Remake this video" on every saved video (also one saved from a link): the same journey as Make a video > Remake,
+     from what is saved here: its words, its numbers, and for the script the account's own style notes */
+  function remakeHTML() { var RX = window.StudioRemix, RXC = window.StudioRemixCore; return RX && RX.from && RXC ? '<div class="ld-list st-vrows st-remake">' + vrow('remake', RXC.t('swRemake', L), RXC.t('swRemakeS', L)) + '</div>' : ''; }
   function rowsHTML(x, tr, strat, why) {
     var bp = BPS[x.id], acc = window.StudioAcc && StudioAcc.cur(), pin = !!(acc && (acc.inspo || []).indexOf(x.id) >= 0), who = acc ? acc.handle || acc.name || '' : '';
     return '<div class="ld-list st-vrows">' + vrow('struct', t('structure'), bp ? bpText(bp) : t('notStudied'), ' aria-expanded="false"') +
@@ -695,6 +698,7 @@
     if (a === 'struct' || a === 'whyr') { var bx2 = $(a === 'struct' ? '#stbox' : '#whybox'); bx2.hidden = !bx2.hidden; b.setAttribute('aria-expanded', bx2.hidden ? 'false' : 'true'); return; }
     if (a === 'learn') { var ac = window.StudioAcc && StudioAcc.cur(); if (!ac) return; ac.inspo = (ac.inspo || []).filter(function (id) { return id !== x.id; }); var pin = b.getAttribute('aria-pressed') !== 'true'; if (pin) ac.inspo.unshift(x.id); StudioAcc.save(); b.classList.toggle('is-on', pin); b.setAttribute('aria-pressed', pin); b.textContent = t(pin ? 'on' : 'off'); return; }
     if (a === 'lang') return translate(x, b);
+    if (a === 'remake') { var rid = x.id; close(); return window.StudioRemix && StudioRemix.from(rid); }
     if (a === 'copy') { var txt = agentText(x); return copy(txt).then(function (ok) { if (!ok) return fallback(txt); var l = b.innerHTML; b.classList.add('ok'); b.textContent = t('copied'); setTimeout(function () { b.classList.remove('ok'); b.innerHTML = l; }, 1800); }); }
     if (a === 'edit') return TAB === 'swipe' ? swipeDlg(x) : agentDlg(x);
     if (a === 'hide' && x.priv) return privSave({p_id: x.id, p_hidden: !x.hide}).then(function () { open(x.id, true); }, function () {});
@@ -766,9 +770,9 @@
 <script src="cam.js?v=13"></script>
 <script src="space.js?v=3"></script>
 <!-- 27 Dec 2026: Remix (a video that worked, remade with you and your thing): its rules, the joiner of its scenes, its screens -->
-<script src="remix-core.js?v=2"></script>
+<script src="remix-core.js?v=3"></script>
 <script src="mp4-join-core.js?v=1"></script>
-<script src="remix.js?v=2"></script>
+<script src="remix.js?v=3"></script>
 <script src="home.js?v=13"></script>
 <script src="../home-back.js"></script>
 </body>

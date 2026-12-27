@@ -12,6 +12,9 @@ const NOW = new Date(2026, 9, 23, 10).getTime();   /* Fri 23 Oct 2026, week from
 const wk = CB.tag(CB.periodKey('w', NOW), 0), mo = CB.tag(CB.periodKey('m', NOW), 0);
 const person = (n, w, m, xp, extra) => Object.assign({ n, uid: 'u-' + n, xpw: w, wk, xpm: m, mo, xp, lv: 0 }, extra || {});
 
+/* 27 Dec 2026 (night): the Ranking is ONE board with XP now (ranking.js ONE = true, tests/ranking-one-20261227.test.cjs). These older tests
+   keep guarding the three-board code that stays behind that switch, so they run it with the switch off. */
+const THREE = s => { if (!s.includes('const ONE = true;')) throw new Error('ranking.js: the ONE switch moved'); return s.replace('const ONE = true;', 'const ONE = false;'); };
 test('periods: week, month and all time; anything else falls back to the week (no Today: other rows carry no day score)', () => {
   assert.deepStrictEqual(K.PERIODS, ['w', 'm', 'all']);
   assert.strictEqual(K.period('d'), 'w');
@@ -69,7 +72,7 @@ function page(people, opts) {
   const doc = { getElementById: () => null };
   /* the page reads the clock: pin it to NOW (Fri 23 Oct), else the fixtures' week goes stale every Monday (failed Mon 26 Oct 00:00) */
   class FixedDate extends Date { constructor(...a) { super(...(a.length ? a : [NOW])); } static now() { return NOW; } }
-  vm.runInNewContext(R('ranking.js'), { window: win, document: doc, localStorage: win.localStorage, setTimeout: () => 0, console, Date: FixedDate });
+  vm.runInNewContext(THREE(R('ranking.js')), { window: win, document: doc, localStorage: win.localStorage, setTimeout: () => 0, console, Date: FixedDate });
   return win;
 }
 

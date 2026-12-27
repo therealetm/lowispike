@@ -274,3 +274,6 @@
 .rm-rank .rk-get-i svg{flex:none;width:17px;height:17px}.rm-rank .rk-get-i.full{opacity:.6}
 @media (min-width:700px){.rm-rank .rk-get-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-height:640px){.rm-rank .rk-get-g{display:none}.rm-rank .rk-get{padding:10px 12px;margin-bottom:10px}.rm-rank .rk-win{font-size:15px;margin-bottom:6px}}
+/* 27 Dec 2026 (night): one board. The line that says how you win stands where the Week | Month | All time switch was */
+.rm-rank .rk-top.rk-one .rk-win{flex:1 1 auto;min-width:0;margin:0;text-align:left;text-wrap:balance}
+.rm-rank .rk-inf-i .rk-orb,.rk-inf .rk-inf-i .rk-orb{width:26px;height:26px;flex:none}

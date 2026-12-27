@@ -33,7 +33,7 @@ function page(saved) {
   win.window = win;
   const doc = { getElementById: id => (id === 'tab-foryou' ? community : null) };
   class FixedDate extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } }
-  vm.runInNewContext(R('ranking.js'), { window: win, document: doc, localStorage: win.localStorage, setTimeout: () => 0, setInterval: () => 0, console, Date: FixedDate });
+  vm.runInNewContext(THREE(R('ranking.js')), { window: win, document: doc, localStorage: win.localStorage, setTimeout: () => 0, setInterval: () => 0, console, Date: FixedDate });
   /* the Ranking pane's box (community-rooms-ui.js paintRank): a click handler, drawn HTML, no layout (hidden in a test) */
   const handlers = {};
   const box = { isConnected: true, hidden: false, innerHTML: '', addEventListener: (n, f) => { handlers[n] = f; }, contains: () => true,
@@ -45,6 +45,9 @@ function page(saved) {
   return { W: win, store, box, shown, tap, clock, leaveCommunity, enterCommunity, open: () => win.LowiRanking.render(box, true), repaint: () => win.LowiRanking.render(box) };
 }
 
+/* 27 Dec 2026 (night): the Ranking is ONE board with XP now (ranking.js ONE = true, tests/ranking-one-20261227.test.cjs). These older tests
+   keep guarding the three-board code that stays behind that switch, so they run it with the switch off. */
+const THREE = s => { if (!s.includes('const ONE = true;')) throw new Error('ranking.js: the ONE switch moved'); return s.replace('const ONE = true;', 'const ONE = false;'); };
 test('the first open after an update starts on Woche, even if an old build saved Gesamt, and the old saved choice is cleared', () => {
   const p = page('all');
   p.open();

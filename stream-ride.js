@@ -2158,7 +2158,15 @@ function payRide(res) {
     const n = S.ledger.filter(e => e && e.src === 'ride' && e.day === day).length;
     if (n >= 3) return { xp: 0, before, after: before };
     const xp = clamp(Math.round(res.score / 200), 1, 10);
-    const got = +B.awardWith(xp, TX.name + ' · ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true) || 0;
+    let got = +B.awardWith(xp, TX.name + ' · ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true) || 0;
+    /* 27 Dec 2026 (night, Emmanuel: "every time you ... beat your last score, then you can take those coins with you to the ranking.
+       Or whatever small way you think"; "only when they have beaten their own score or anyone else's score in the top three"): a new
+       best on this phone takes the light you beat it by home, 1 XP per 50 light, at least 1 and at most 30; a score that lands in
+       the game's top three without being the best takes 5. Once a day (ride-best:<day>). A best only goes up and the top three only
+       gets harder, so this cannot be farmed by playing again and again. */
+    const bd = res.board;
+    if (bd && (bd.isBest || (bd.rank >= 0 && bd.rank < 3)) && !S.ledger.some(e => e && e.src === 'ride-best' && e.day === day))
+      got += +B.awardWith(bd.isBest ? clamp(Math.round((res.score - (+bd.prev || 0)) / 50), 1, 30) : 5, TX.best + ' · ' + res.score, 'ride-best', 'ride-best:' + day, { score: res.score, prev: +bd.prev || 0 }, true) || 0;
     return { xp: got, before, after: Math.max(+S.xp || 0, before + got) };
   } catch (e) { return null; }
 }

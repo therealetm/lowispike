@@ -41,9 +41,12 @@ test('the game is called the game, with no "+1", and the rules give its real rat
 });
 test('a new best in the game takes points home: bounded, once a day, in the one ledger', () => {
   const SR = R('stream-ride.js'), pay = SR.slice(SR.indexOf('function payRide('), SR.indexOf('\n}', SR.indexOf('function payRide(')));
-  assert.match(pay, /bd && \(bd\.isBest \|\| \(bd\.rank >= 0 && bd\.rank < 3\)\) && !S\.ledger\.some\(e => e && e\.src === 'ride-best' && e\.day === day\)/, 'a best or a top-three score, once a day');
+  assert.match(pay, /bd && \(bd\.isBest \|\| top3\) && !S\.ledger\.some\(e => e && e\.src === 'ride-best' && e\.day === day\)/, 'a best or a top-three score, once a day');
   assert.match(pay, /bd\.isBest \? clamp\(Math\.round\(\(res\.score - \(\+bd\.prev \|\| 0\)\) \/ 50\), 1, 30\) : 5,/, 'only the light you beat it by, at most 30');
   assert.match(pay, /'ride-best', 'ride-best:' \+ day,/, 'a stable event id: never paid twice');
   assert.match(SR, /res\.board = bestsAdd\(res, !!quit\); res\.pay = quit \? null : payRide\(res\);/, 'the best is known before the pay; a game left early pays nothing');
+  assert.match(pay, /RB = W\.LowiRideBoard, all = RB && RB\.state \? RB\.state\(\)\.last : null, t3 = all \? all\.filter\(r => r && r\.rank <= 3\) : null;/, 'the top three everyone shares');
+  assert.match(pay, /top3 = t3 \? \(t3\.length < 3 \|\| res\.score > Math\.min\.apply\(null, t3\.map\(r => \+r\.score \|\| 0\)\)\) : \(bd && bd\.rank >= 0 && bd\.rank < 3\);/, 'the phone\'s list only where the shared one is not to be had');
+  assert.match(R('ride-board.js'), /state: \(\) => \(\{ off, last \}\)/);
   assert.match(board('en')._info(), /Beat your best or reach the game(&#39;|')s top three: up to 30 XP more, once a day/);
 });

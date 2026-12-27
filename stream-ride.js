@@ -2164,8 +2164,12 @@ function payRide(res) {
        best on this phone takes the light you beat it by home, 1 XP per 50 light, at least 1 and at most 30; a score that lands in
        the game's top three without being the best takes 5. Once a day (ride-best:<day>). A best only goes up and the top three only
        gets harder, so this cannot be farmed by playing again and again. */
-    const bd = res.board;
-    if (bd && (bd.isBest || (bd.rank >= 0 && bd.rank < 3)) && !S.ledger.some(e => e && e.src === 'ride-best' && e.day === day))
+    /* later the same night (Emmanuel: "he could see who's at the top, and I can see who are next to me"): the top three is the one
+       everyone shares (ride-board.js, "Best of everyone", as it stood when this game ended); only where that board is not to be had
+       (signed out, offline) the phone's own list stands in */
+    const bd = res.board, RB = W.LowiRideBoard, all = RB && RB.state ? RB.state().last : null, t3 = all ? all.filter(r => r && r.rank <= 3) : null;
+    const top3 = t3 ? (t3.length < 3 || res.score > Math.min.apply(null, t3.map(r => +r.score || 0))) : (bd && bd.rank >= 0 && bd.rank < 3);
+    if (bd && (bd.isBest || top3) && !S.ledger.some(e => e && e.src === 'ride-best' && e.day === day))
       got += +B.awardWith(bd.isBest ? clamp(Math.round((res.score - (+bd.prev || 0)) / 50), 1, 30) : 5, TX.best + ' · ' + res.score, 'ride-best', 'ride-best:' + day, { score: res.score, prev: +bd.prev || 0 }, true) || 0;
     return { xp: got, before, after: Math.max(+S.xp || 0, before + got) };
   } catch (e) { return null; }

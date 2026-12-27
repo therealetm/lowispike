@@ -121,6 +121,8 @@
   var CR = null;
   function loadCR() { var a = AM(); if (!a.credits) return Promise.resolve(null); return a.credits().then(function (j) { if (j) { CR = j; paintCost(); } return j; }); }
   function owner() { return !!(CR && CR.owner); }
+  /* the phone already knows the credits do not reach: the page where they are bought, without a call and without a message over it */
+  function needCredits() { var a = AM(); if (a.buy) a.buy(); }
   function credLabel(n) { return owner() || !n ? '' : ' · ' + (n === 1 ? t('cred1') : t('credN', {n: n})); }
   function costHTML(d) {
     if (owner()) return '<p class="rx-fine rx-cost">' + esc(t('costFree')) + '</p>';
@@ -257,7 +259,7 @@
       '<div class="rx-faces">' + f.map(function (x, i) { return '<div class="rx-cell"><span class="rx-tile rx-face' + (i < LIM.faces ? ' is-on' : '') + '"><span class="rx-ph has" role="img" aria-label="' + esc(t('faceA', {k: i + 1})) + '" style="background-image:url(data:image/jpeg;base64,' + x + ')"></span></span>' +
         '<button type="button" class="st-quiet rx-del' + (SURE === 'face:' + i ? ' is-sure' : '') + '" data-rx="faceDel" data-i="' + i + '" aria-label="' + esc(t('faceDel')) + '">' + esc(SURE === 'face:' + i ? t('sure') : t('del')) + '</button></div>'; }).join('') +
       (f.length < 3 ? '<div class="rx-cell"><button type="button" class="rx-tile rx-add" data-rx="face">' + IC.cam + '<span>' + esc(t('face')) + '</span></button></div>' : '') + '</div>' +
-      '<p class="rx-fine rx-err" id="rxYouErr" role="status">' + esc(busy ? t('writing') : '') + '</p>' +
+      '<p class="rx-fine' + (busy ? '' : ' rx-err') + '" id="rxYouErr" role="status">' + esc(busy ? t('writing') : '') + '</p>' +
       '<p class="rx-fine">' + esc(t('onlyYou')) + ' ' + esc(t('stays')) + '</p>' + foot(primary('write', has ? t('next') : t('write'), {off: busy, busy: busy}));
   }
   function paintYou(d) { var b = body('you', d); if (b) b.innerHTML = youHTML(d); }
@@ -331,7 +333,7 @@
     if (!faces().length) { pageYou(d); var ye = D.getElementById('rxYouErr'); if (ye) ye.textContent = t('needFace'); return; }
     if (!thingOf(d)) return pageThing(d);
     var left = picsLeft(d);
-    if (left && CR && !CR.owner && CR.credits < left * C.price(CR).picture) return say(new Error('credits'));
+    if (left && CR && !CR.owner && CR.credits < left * C.price(CR).picture) return needCredits();
     if (C.STEPS.indexOf(d.at) < C.STEPS.indexOf('frames')) d.at = 'frames'; save(d); pageMake(d); startPics(d);
   }
 
@@ -341,18 +343,19 @@
   function anyPicBusy(d) { return d.scenes.some(function (x, i) { return busyPic(d, i); }); }
   function clipsPhase(d) { return d.at === 'clips' || d.at === 'done'; }
   function tileHTML(d, x, i) {
-    var clips = clipsPhase(d), pb = busyPic(d, i), st, act = '';
+    var clips = clipsPhase(d), pb = busyPic(d, i), st, act = '', bad = '';   /* bad: what went wrong, said under the picture, never on it */
     if (!clips) {
-      st = pb ? '<span class="rx-st">' + SPIN + esc(t('picWait')) + '</span>' : x.pic === 'fail' ? '<span class="rx-st is-bad">' + esc(t('picFail')) + '</span>' : '';
+      st = pb ? '<span class="rx-st">' + SPIN + esc(t('picWait')) + '</span>' : ''; if (!pb && x.pic === 'fail') bad = t('picFail');
       if (!pb && x.pic === 'ok') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="picAgain" data-i="' + i + '"' + (anyPicBusy(d) ? ' disabled' : '') + '>' + esc(t('again') + credLabel(C.price(CR).picture)) + '</button>';
       else if (!pb && x.pic === 'fail') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="picAgain" data-i="' + i + '">' + esc(t('retry')) + '</button>';
     } else {
       st = x.vid === 'ok' ? '<span class="rx-st is-ok">' + IC.ok + esc(t('vOk')) + '</span>' : x.vid === 'busy' ? '<span class="rx-st">' + SPIN + esc(t('vBusy')) + '</span>' :
-        x.vid === 'fail' ? '<span class="rx-st is-bad">' + esc(t(x.err === 'start' ? 'vFail0' : 'vFail')) + '</span>' : '<span class="rx-st">' + esc(t('vWait')) + '</span>';
+        x.vid === 'fail' ? '' : '<span class="rx-st">' + esc(t('vWait')) + '</span>';
+      if (x.vid === 'fail') bad = t(x.err === 'start' ? 'vFail0' : 'vFail');
       if (x.vid === 'fail') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="vidAgain" data-i="' + i + '">' + esc(t('retry') + credLabel(C.price(CR).video)) + '</button>';
     }
     return '<figure class="rx-shot" data-i="' + i + '"><div class="rx-frame' + (pb ? ' is-busy' : '') + '">' + (x.pic === 'ok' ? '<img alt="' + esc(t('picA', {k: i + 1})) + '"' + fileAttr('pic:' + d.id + ':' + i) + '>' : '') + st + '</div>' +
-      '<figcaption><b>' + esc(t('scene', {k: i + 1})) + '</b><span>' + esc(x.say) + '</span></figcaption>' + act + '</figure>';
+      '<figcaption' + (bad ? ' class="is-bad" role="status"' : '') + '><b>' + esc(t('scene', {k: i + 1})) + '</b><span>' + esc(bad || x.say) + '</span></figcaption>' + act + '</figure>';
   }
   function makeFootHTML(d) {
     var n = d.scenes.length, left = picsLeft(d), p = C.price(CR), pr = C.progress(d);
@@ -361,13 +364,13 @@
       var waiting = d.scenes.filter(function (x) { return x.vid === 'none'; }).length;
       return (waiting && !d.scenes.some(function (x) { return x.vid === 'busy'; }) ? primary('videos', t('videos') + credLabel(waiting * p.video)) : '') + '<p class="rx-fine">' + esc(t('lClips', {k: pr.vids, n: n})) + '</p>';
     }
-    if (anyPicBusy(d)) return primary('videos', t('picK', {k: Math.min(n, pr.pics + 1), n: n}), {off: true, busy: true});
+    if (anyPicBusy(d)) return primary('videos', pr.pics === n ? t('picWait') : t('picK', {k: pr.pics + 1, n: n}), {off: true, busy: true});   /* all there and one busy: "Again" */
     if (left) return primary('frames2', t('frames') + credLabel(left * p.picture));
     return primary('videos', t('videos') + credLabel(n * p.video)) + (owner() || !CR ? '' : '<p class="rx-fine">' + esc(t('have', {n: CR.credits})) + '</p>') +
       (CR && !CR.owner && CR.credits < n * p.video ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-buy" data-am="buy">' + esc(t('buy')) + '</button>' : '');
   }
   function makeHTML(d) {
-    var clips = clipsPhase(d), n = d.scenes.length, pr = C.progress(d), head = clips ? (pr.vids === n ? q(t('q7')) : q(t('q6v'), t('q6vs'))) : anyPicBusy(d) || pr.pics < n ? q(t('q6w'), t('q6s')) : q(t('q6'), t('q6s'));
+    var clips = clipsPhase(d), n = d.scenes.length, pr = C.progress(d), head = clips ? (pr.vids === n ? q(t('q7')) : q(t('q6v'), t('q6vs'))) : pr.pics < n ? q(t('q6w'), t('q6s')) : q(t('q6'), t('q6s'));
     return head + '<div class="rx-shots rx-n' + n + '">' + d.scenes.map(function (x, i) { return tileHTML(d, x, i); }).join('') + '</div>' + foot(makeFootHTML(d));
   }
   function paintMake(d) { var b = body('make', d); if (!b) return; var y = b.parentNode.scrollTop; b.innerHTML = makeHTML(d); fillAll(b); b.parentNode.scrollTop = y; }
@@ -422,7 +425,7 @@
   function startClips(d) {
     var todo = []; if (picsLeft(d) || anyPicBusy(d)) return;
     d.scenes.forEach(function (x, i) { if (x.vid === 'none' || x.vid === 'fail') todo.push(i); });
-    if (todo.length && CR && !CR.owner && CR.credits < todo.length * C.price(CR).video) return say(new Error('credits'));
+    if (todo.length && CR && !CR.owner && CR.credits < todo.length * C.price(CR).video) return needCredits();
     /* from here the words and the look are fixed: the questions behind this page close, Back leads out */
     d.at = 'clips'; save(d); closeSteps(['why', 'thing', 'you', 'script']); makeClip.said = 0; paintMake(d);
     /* one after the other; when one cannot start (no credits, a word the app does not allow) the rest wait for the next tap */
@@ -547,10 +550,10 @@
     if (k === 'sceneDel') { if (d.scenes.length <= LIM.scenesMin || !twice('scene:' + i, function () { paintScript(d); })) return; var keep = d.scenes.slice(); keep.splice(i, 1); resetScenes(d); d.scenes = keep.map(C.sceneNew); save(d); return paintScript(d); }
     if (k === 'rewrite') { if (WRITING) return; WRITING = d.id; scriptFoot(d); return writeScript(d).then(function () { WRITING = ''; paintScript(d); }, function (er) { WRITING = ''; scriptFoot(d); say(er); }); }
     if (k === 'frames') return toFrames(d);
-    if (k === 'frames2') { if (CR && !CR.owner && CR.credits < picsLeft(d) * C.price(CR).picture) return say(new Error('credits')); return startPics(d); }
-    if (k === 'picAgain') { if (d.scenes[i] && d.scenes[i].pic === 'ok' && CR && !CR.owner && CR.credits < C.price(CR).picture) return say(new Error('credits')); makePic.said = 0; return makePic(d, i).then(loadCR); }
+    if (k === 'frames2') { if (CR && !CR.owner && CR.credits < picsLeft(d) * C.price(CR).picture) return needCredits(); return startPics(d); }
+    if (k === 'picAgain') { if (d.scenes[i] && d.scenes[i].pic === 'ok' && CR && !CR.owner && CR.credits < C.price(CR).picture) return needCredits(); makePic.said = 0; return makePic(d, i).then(loadCR); }
     if (k === 'videos') return startClips(d);
-    if (k === 'vidAgain') { if (CR && !CR.owner && CR.credits < C.price(CR).video) return say(new Error('credits')); makeClip.said = 0; return makeClip(d, i).then(loadCR); }
+    if (k === 'vidAgain') { if (CR && !CR.owner && CR.credits < C.price(CR).video) return needCredits(); makeClip.said = 0; return makeClip(d, i).then(loadCR); }
     if (k === 'watch') return d.at === 'done' && (d.joined === 'yes' || d.joined === 'no') ? pageDone(d) : finish(d);
     if (k === 'save') return saveVideo(d);
     if (k === 'share') return shareVideo(d);

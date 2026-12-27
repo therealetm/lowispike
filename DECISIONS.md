@@ -4651,3 +4651,37 @@ The second round of "fix what you would warn about". In the editor's Move every 
 - A channel is called by its account name in the spoken line ("lena.kocht and lenas.kitchen swapped places"). The channel's and the website's own sheet have "Move it", like a link's.
 
 No link key changed. `tests/page-order-20261225.test.cjs`; older pins rewritten with dated notes in `page-edit-20261225`, `page-box-20261225`, `page-pics-20261225`, `page-pics-app-20261225`.
+
+## 27 Dec 2026: Remix
+
+Emmanuel sent a video on 27 Dec 2026 of a program that takes videos that worked, works out why, and remakes them for your own product from one product photo: "that's exactly what I want the AI version of our Creator Studio to also do. So, implement it."
+
+**What it is:** Studio > You > AI > **Remix**, "A video that worked, remade with you". One question per page, Back goes one question back:
+
+1. **Which video worked?** Paste a TikTok or Instagram link, or pick a saved Inspo video (strongest first when view numbers are known; in words what is missing when not). "Prepare my 3 strongest" writes the analysis and the script for three saved videos and lists them as drafts; it spends no credits.
+2. **Why it works:** the hook (its first line), the shape (3 to 5 beats), how they talk (pace and tone) and the look it found. One button: Remake it.
+3. **What is yours?** A photo of your thing, its name, one line on what people get from it. Kept on this phone as "My things"; next time it is one tap.
+4. **What do you look like?** The person's own photos, the same store "AI photo of me" uses.
+5. **Would you say it like this?** 2 to 4 scenes, each at most 8 seconds (20 spoken words), each with "You see" and "You say". The words are the person's to change. A row of looks (Car, Green screen, Unboxing, In hand, Outfit, App on a phone, Mini drama, Kitchen): a look changes the pictures, never the words. The cost stands there before anything is spent: scenes × (1 picture + 20 video) credits; the owner pays nothing.
+6. **Make:** first all first pictures, shown together, each with "Again"; then one tap makes the videos, with progress per scene. Leaving and coming back keeps the work. A failed scene is tried again alone; its credits are back.
+7. **Done:** the scenes joined into one vertical video that plays with its sound; Save, Share; one calm line: tick "AI-generated" when you post. Finished and unfinished remixes are in "Your remixes".
+
+**Rules the instructions to the AI carry (pure, tested: `studio/remix-core.js`, the same file the server judges with):**
+
+- The first picture is an ordinary phone photo, not an advert: arm's length, slightly off-centre, window light or daylight, a real lived-in place, real skin, the thing held or used naturally and looking exactly like the person's photo of it (same label, colours, shape). Never studio light, perfect symmetry, text, added logos or a watermark.
+- The video starts from that picture: handheld, mid-motion, the person says the scene's words in the analysed pace and tone with natural pauses. No music, no captions.
+- Only the person in their own photos. Never another real person, never the people in the analysed video. The analysis says nothing about who speaks.
+- New words: the writer gets the shape, the thing and the person's own style, never the analysed video's words. Those are only compared in code: a scene with five of its words in a row is dropped.
+- The app's limits: no health or medical claims, no invented numbers, results, prices or reviews, no "doctor recommended", nothing a viewer would take as a real customer's testimony. Checked in code on the phone and on the server before a credit is taken; a figure is allowed only when the person wrote it about their own thing.
+- The script is written in the creator's language (EN, DE, ES).
+
+**Decided along the way:**
+
+- **The door is an "AI" group** (Remix, AI credits) on the You tab and among the Studio's rows. "AI photo of me" and "Food video" stay away as decided on 13 Dec 2026; Remix did not bring them back.
+- **Nothing leaves the phone except inside the request that needs it.** "My things", the pictures, the scene videos and the finished video are kept in this browser (localStorage and IndexedDB), not in the account and not in the cloud. The two text requests never get a photo.
+- **The scenes are joined on the phone, without re-encoding** (`studio/mp4-join-core.js`): every picture frame and sound frame of every scene, in order. If the scenes cannot be joined, the Done page plays them one after the other, says so, and saves or shares each one.
+- **Texts cost no credits** but need a membership and count against the daily stop (40 Remix text requests a person a day, and in AI use). Pictures and videos cost what they always cost; the price is the server's.
+- **Not built, on purpose:** reading profiles or comment sections, picking "winning" videos from other people's accounts by itself, anything that posts.
+- Google charges the app's key for every picture and video, so they need Google billing on (as for "AI photo of me"); the two text steps work without it.
+
+No SQL. Server: `supabase/functions/ai-media` (`index.ts` and its copy of the rules `remix-core.ts`, written by `scripts/sync-remix-core.cjs`). `tests/studio-remix-20261227.test.cjs`; the older pin of `ai-media.js?v=3` in `tests/studio-followups-1210.test.cjs` is rewritten with a dated note.

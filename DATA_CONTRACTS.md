@@ -715,3 +715,21 @@ As applied: the policy reads `uid = (select auth.uid())` (the same rule, evaluat
 - **Generated files in the function's folder** (`node scripts/sync-creator-prep-core.cjs`, `--check` compares): `core.ts` (= `page-import/core.ts`), `page-import.ts` (= `page-import/handler.ts`), `kit-core.ts` (`page-kit-core.js`), `guide-core.ts` (`page-guide-core.js`). Run it after `scripts/sync-page-import-core.cjs` whenever one of the four sources changes, and redeploy both functions.
 - **Phone keys** (`index.html`, cloud module; DECISIONS.md "one phone, two accounts, nothing crosses"): `lowi.data.owner` = the id of the account whose data lies on this phone (set when a real account's data is here; removed by sign-out with everything else); `lowi.acct.enter` = an account id, set by `claim/claim.js` right after it signed her in, read once at the app's start and removed (the start then loads that account's own copy). Neither is synced. `lowi.health.<account>` (existing) is now also written by the wall before it empties the phone.
 - **The hand-over page** `claim/` (`index.html`, `claim.css`, `claim.js`; loads `creator-prep-core.js` and the vendored Supabase client; no build id on its files): talks only to the project's own host (its CSP allows nothing else), stores nothing but the session after a successful hand-over.
+
+### Remix (27 Dec 2026, `studio/remix-core.js`; NOT deployed; DECISIONS.md "27 Dec 2026: Remix")
+
+On this phone only (nothing of it is in the account, the backup or the cloud):
+
+- localStorage `lowi.studio.remix.v1`: the remixes, newest first, at most 20. One remix: `{id 'rx…', ts, up, at: 'why' | 'thing' | 'you' | 'script' | 'frames' | 'clips' | 'done', auto, src: {id, link, creator, views}, words: {transcript, onscreen, caption}, read: {hook, hookKind, why, beats: [{k, what}] (3 to 5), voice: {pace, tone: [], how}, look, lookSay}, thing: '<id of a thing>', look, scenes: [{beat, act, say, pic: 'none' | 'busy' | 'ok' | 'fail', vid: 'none' | 'busy' | 'ok' | 'fail', op: '<the video job's name>', err}] (2 to 4), joined: '' | 'yes' | 'no'}`. Read back through `revive`: a picture or a video that was "busy" without a job name is "none" again; a video with its job name is fetched again; `at` is never later than what the remix holds.
+- localStorage `lowi.studio.remix.things.v1`: "My things", at most 12: `[{id 'th…', name, gives, ts}]`.
+- IndexedDB `lowi-remix`, store `files`: `thing:<id>` (the thing's photo, JPEG as base64), `pic:<remix>:<i>` (a scene's first picture, Blob), `clip:<remix>:<i>` (a scene's video, Blob), `final:<remix>` (the joined video, Blob). Deleting a remix or a thing deletes its files. Without IndexedDB the files live in memory for that visit.
+- localStorage `lowi.ai.faces` (ai-media.js, unchanged): the person's own photos; Remix sends at most two.
+
+Function `ai-media` (session required, origin list, the owner free; all as before). New:
+
+- `{action: 'remix_read', words: {transcript, onscreen, caption}, lang}` → `{read}` (the shape above). Fewer than 8 words: 400 `too_few_words`. Members only (403 `members_only`); counted in `ai_usage` as `remix-read`, at most 40 Remix text requests a person a day (429 `limit`); no credits.
+- `{action: 'remix_script', read, thing: {name, gives}, me: {about, bio, samples: []}, lang, src: '<the analysed video's words>'}` → `{scenes: [{beat, act, say}], dropped}`. `src` is never given to the AI: the answer is compared with it in code. Counted as `remix-script`; same membership and stop; no credits. 400 `bad_request`, 502 `ai_failed` after two tries.
+- `{action: 'image', kind: 'scene', refs: [<the person's photos, 1 or 2>, <the thing's photo>], nMe, look, act, thing}` → `{image, mime, credits}`: 1 credit, back when no picture comes. Checked before the credit is taken (400 `bad_request`): a look from the list, 1 or 2 photos of the person plus exactly one of the thing, no health promise in `act`.
+- `{action: 'video', kind: 'scene', image, mime, say, act, pace, tone: [], lang}` → `{op, credits}`: 20 credits, held by the job and back when it fails (as every `video`). Checked before the credits are taken: `say` has 1 to 20 words (400 `bad_request`) and makes no health promise and no customer's testimony (400 `claim`). `video_status` is unchanged.
+
+No table, no column, no secret is new.

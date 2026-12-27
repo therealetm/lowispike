@@ -83,7 +83,7 @@
     'inflamm', 'inflama', 'entzünd', 'ärzt', 'kurier', 'behandl', 'krankheit', 'blutzucker', 'cholesterin', 'blutdruck', 'stoffwechsel', 'abnehm', 'abgenommen', 'gewichtsverlust', 'fettverbrenn', 'nebenwirkung',
     'tratamiento', 'enfermedad', 'síntoma', 'sintoma', 'adelgaz', 'guarante', 'garantiert', 'garantie', 'garantiz', 'garantía'];
   var HEALTH_S = ['blood sugar', 'blood pressure', 'lose weight', 'lost weight', 'losing weight', 'weight loss', 'burn fat', 'burns fat', 'fat burning', 'anti inflammatory', 'side effects', 'clinically proven', 'scientifically proven',
-    'proven to', 'azúcar en sangre', 'azucar en sangre', 'presión arterial', 'perder peso', 'bajar de peso', 'quema grasa', 'quemar grasa', 'efectos secundarios', 'nimmst ab', 'nimmt ab', 'wissenschaftlich bewiesen', 'klinisch getestet'];
+    'proven to', 'azúcar en sangre', 'azucar en sangre', 'presión arterial', 'perder peso', 'bajar de peso', 'quema grasa', 'quemar grasa', 'efectos secundarios', 'nimmst ab', 'nimmt ab', 'nimmst du ab', 'nimmt man ab', 'nehme ich ab', 'nehmen sie ab', 'wissenschaftlich bewiesen', 'klinisch getestet'];
   var REVIEW_W = ['review', 'reviews', 'rated', 'rating', 'ratings', 'testimonial', 'testimonials', 'bestseller', 'award', 'awards', 'testsieger', 'reseña', 'reseñas', 'premio', 'premios'];
   var REVIEW_P = ['bewertung', 'rezension', 'kundenstimm', 'auszeichnung'];
   var REVIEW_S = ['customers say', 'my customers', 'customer said', 'everyone says', 'people say', 'they all say', 'out of 5', 'out of five', '5 stars', 'five stars', 'best seller', 'number one', 'sold out',

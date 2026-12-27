@@ -247,6 +247,18 @@ const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { ty
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
+/* 27 Dec 2026 (Remix, second pass): with `watch` the same look at the video also notes when each line starts, where the picture cuts,
+   how lively it is and how its first picture is set up, in words and without a word about who is in it. Nothing else is fetched. */
+const WORDS_SEEN = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" }, sec: { type: "NUMBER" },
+  timed: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, text: { type: "STRING" } }, required: ["t", "text"] } },
+  cuts: { type: "ARRAY", items: { type: "NUMBER" } }, energy: { type: "STRING", enum: ["calm", "even", "lively", "high"] }, frame: { type: "STRING" } }, required: ["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame"] };
+const SEEN_ASK = [
+  "`sec`: how long the video is, in seconds.",
+  "`timed`: the spoken sentences again, one entry per sentence, with `t`: the second that sentence starts.",
+  "`cuts`: the seconds at which the picture cuts to another shot (empty if it is one take).",
+  "`energy`: how lively the speaker and the picture are: calm, even, lively or high.",
+  "`frame`: how the very first picture is set up, in English, in at most three short sentences: how close and from where the camera looks, how the body is placed, what the hands do and hold (a box, a jar, a phone: the kind of thing, never a brand), and the kind of place. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
+];
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
    real texts. `lang` is a language name, or "" = the language of the text.
@@ -436,8 +448,12 @@ Deno.serve(async (req) => {
         "Write down the words of this short video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
         "`transcript`: every spoken word, in order, as sentences (empty if nobody speaks).",
         "`onscreen`: every piece of text shown on screen (captions burned into the video, titles, stickers), one line per piece, in order, without repeating the same line (empty if there is none).",
-        "Return JSON." ].join("\n") }], WORDS, 4096);
-      return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true, handle: clip(m.handle, 80), views: vi.views });
+        ...(body.watch === true ? SEEN_ASK : []),
+        "Return JSON." ].join("\n") }], body.watch === true ? WORDS_SEEN : WORDS, body.watch === true ? 6144 : 4096);
+      /* what was seen goes back as numbers and short lines; the phone and ai-media clean it again (remix-core seenOf) */
+      const seen = body.watch === true ? { sec: Math.max(0, Math.min(600, +r.sec || 0)), timed: (Array.isArray(r.timed) ? r.timed : []).slice(0, 80).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), text: clip(q?.text, 240) })),
+        cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600) } : undefined;
+      return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true, handle: clip(m.handle, 80), views: vi.views, ...(seen ? { seen } : {}) });
     }
     /* 16 Dec 2026 (Emmanuel: "I can easily translate it into German and also remix it so it sounds something like how I write stuff,
        Now that doesn't take any guessing game"): one saved text rewritten in the person's own voice, learned from up to 5 of their own

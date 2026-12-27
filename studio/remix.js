@@ -89,11 +89,11 @@
   function save(d) {
     if (d) d.up = Date.now();
     DR = drafts().sort(function (a, b) { return b.up - a.up; });
-    DR.splice(LIM.drafts).forEach(function (x) { del('pic:' + x.id + ':'); del('clip:' + x.id + ':'); del('final:' + x.id); });
+    DR.splice(LIM.drafts).forEach(function (x) { del('pic:' + x.id + ':'); del('clip:' + x.id + ':'); del('final:' + x.id); del('cut:' + x.id + ':'); });
     try { localStorage.setItem(C.KEY, JSON.stringify(DR)); } catch (e) { }
   }
   function byId(id) { return drafts().filter(function (d) { return d.id === id; })[0] || null; }
-  function dropDraft(d) { DR = drafts().filter(function (x) { return x !== d; }); save(); del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); }
+  function dropDraft(d) { DR = drafts().filter(function (x) { return x !== d; }); save(); del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); del('cut:' + d.id + ':'); }
   function things() {
     if (!TH) { var a = []; try { a = JSON.parse(localStorage.getItem(TKEY) || '[]'); } catch (e) { a = []; }
       TH = (Array.isArray(a) ? a : []).map(function (x) { var v = C.inThing(x); return v && /^th[a-z0-9]+$/.test(String(x.id)) ? {id: String(x.id), name: v.name, gives: v.gives, ts: +x.ts || 0} : null; }).filter(Boolean).slice(0, LIM.things); }
@@ -179,15 +179,20 @@
   function open() { AUTOMSG = ''; HOMEMSG = ''; page('home', null, homeHTML(), {onClose: function () { TOKEN++; BUSY = null; }}); loadCR(); sweep(); }
   /* the words of a video (from the saved card, else read from its link), then why it works -> a new remix */
   function readSource(src, card, msg) {
-    var w = C.wordsOf(card);
-    return (C.enough(w) ? Promise.resolve(w) : src.link ? (msg(t('reading')), S.ai({action: 'words', link: src.link}).then(function (j) { return C.wordsOf(j); })) : Promise.reject(new Error('too_few_words'))).then(function (w2) {
+    var w = C.wordsOf(card), seen = null;
+    /* 27 Dec 2026 (second pass): where the video can be looked at (its link), the same request that writes its words down also notes
+       the seconds, the cuts, the energy and how its first picture is set up. If that does not work, the saved words are enough. */
+    var looked = src.link ? (msg(t(C.enough(w) ? 'watching' : 'reading')), S.ai({action: 'words', link: src.link, watch: true}).then(function (j) {
+      var w1 = C.wordsOf(j); if (!C.enough(w1)) { if (C.enough(w)) return w; throw new Error('too_few_words'); } seen = C.seenOf(j.seen); return w1;
+    }, function (e) { if (C.enough(w)) return w; throw e; })) : C.enough(w) ? Promise.resolve(w) : Promise.reject(new Error('too_few_words'));
+    return looked.then(function (w2) {
       if (!C.enough(w2)) throw new Error('too_few_words');
       msg(t('thinking'));
-      return call({action: 'remix_read', words: w2, lang: outLang()}).then(function (j) { var read = C.cleanRead(j.read, w2); if (!read) throw new Error('ai'); return C.draftNew(src, w2, read); });
+      return call({action: 'remix_read', words: w2, lang: outLang(), seen: seen || undefined}).then(function (j) { var read = C.cleanRead(j.read, w2, seen || undefined); if (!read) throw new Error('ai'); return C.draftNew(src, w2, read); });
     });
   }
   function startRead(id, src, card) {
-    if (BUSY || AUTO) return; var my = ++TOKEN; HOMEMSG = ''; BUSY = {id: id, msg: t(C.enough(C.wordsOf(card)) ? 'thinking' : 'reading')}; paintHome();
+    if (BUSY || AUTO) return; var my = ++TOKEN; HOMEMSG = ''; BUSY = {id: id, msg: t(src.link ? (C.enough(C.wordsOf(card)) ? 'watching' : 'reading') : 'thinking')}; paintHome();
     readSource(src, card, function (m) { if (my === TOKEN && BUSY) { BUSY.msg = m; paintHome(); } }).then(function (d) {
       if (my !== TOKEN) return; BUSY = null; drafts().unshift(d); save(d); var f = D.getElementById('rxLink'); if (f) f.value = ''; paintHome(); pageWhy(d);
     }, function (e) { if (my !== TOKEN) return; BUSY = null; homeSay(e); });
@@ -204,12 +209,15 @@
 
   /* ---------- 2  Why it works ---------- */
   function whyHTML(d) {
-    var r = d.read;
+    var r = d.read, nums = [r.wps ? t('wpsL', {w: String(r.wps).replace('.', L === 'en' ? '.' : ',')}) : '', r.energy ? t('energyL', {e: C.energyName(r.energy, L)}) : '',
+      r.sec ? (r.cuts.length ? t(r.cuts.length === 1 ? 'cutsOne' : 'cutsL', {c: r.cuts.length, s: Math.round(r.sec)}) : t('cutsNone')) : ''].filter(Boolean).join(' · ');
+    var sec = function (b) { return b.to > 0 ? '<small class="rx-sec">' + esc(t('secs', {a: Math.round(b.from), b: Math.round(b.to)})) + '</small> ' : ''; }, fr = r.frameSay || (L === 'en' ? r.frame : '');
     return q(t('q2')) +
       '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('hookH')) + ' <small>' + esc(t('hookS')) + '</small></p><p class="rx-hook">' + esc(r.hook) + '</p>' + (r.why ? '<p class="rx-p">' + esc(r.why) + '</p>' : '') + '</section>' +
       '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('shapeH')) + '</p><ol class="rx-beats">' + r.beats.map(function (b) { return '<li>' + esc(C.beatName(b.k, L)) + '</li>'; }).join('') + '</ol>' +
-      (r.beats.some(function (b) { return b.what; }) ? '<ol class="rx-does">' + r.beats.map(function (b) { return '<li>' + esc(b.what || C.beatName(b.k, L)) + '</li>'; }).join('') + '</ol>' : '') + '</section>' +
-      '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('voiceH')) + '</p><p class="rx-big">' + esc(C.voiceLine(r.voice, L)) + '</p>' + (r.voice.how ? '<p class="rx-p">' + esc(r.voice.how) + '</p>' : '') +
+      (r.beats.some(function (b) { return b.what || b.to > 0; }) ? '<ol class="rx-does">' + r.beats.map(function (b) { return '<li>' + sec(b) + esc(b.what || C.beatName(b.k, L)) + '</li>'; }).join('') + '</ol>' : '') + '</section>' +
+      '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('voiceH')) + '</p><p class="rx-big">' + esc(C.voiceLine(r.voice, L)) + '</p>' + (nums ? '<p class="rx-p rx-nums">' + esc(nums) + '</p>' : '') + (r.voice.how ? '<p class="rx-p">' + esc(r.voice.how) + '</p>' : '') +
+      (fr ? '<p class="rx-k rx-k2">' + esc(t('frameT')) + '</p><p class="rx-p">' + esc(fr) + '</p><p class="rx-fine rx-in">' + esc(t('frameS')) + '</p>' : '') +
       '<p class="rx-k rx-k2">' + esc(t('lookH')) + '</p><p class="rx-p">' + (r.look ? '<b>' + esc(C.lookName(r.look, L)) + '</b>' + (r.lookSay ? ' · ' + esc(r.lookSay) : '') : esc(r.lookSay || t('lookNone'))) + '</p></section>' +
       '<p class="rx-fine">' + esc(t('keep')) + '</p>' + foot(primary('remake', t('remake')));
   }
@@ -249,26 +257,45 @@
     put('thing:' + id, FORM.photo).then(function () { things().unshift({id: id, name: v.name, gives: v.gives, ts: Date.now()}); thingsSave(); FORM = {photo: '', name: '', gives: '', auto: auto}; useThing(d, id); });
   }
   /* another thing or another script: the pictures and videos made for the old one are not this remix's any more */
-  function resetScenes(d) { d.scenes = []; d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); }
+  function resetScenes(d) { d.scenes = []; d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); del('cut:' + d.id + ':'); }
 
   /* ---------- 4  What do you look like? ---------- */
-  var WRITING = '';
+  var WRITING = '', HINT = {};   /* HINT: what a look at each of the person's photos found ('', 'small', 'studio'), by photo */
+  function hintKey(b64) { return b64.length + ':' + b64.slice(0, 48); }
+  /* the photo's size and how even its rim is (a plain backdrop all around is a studio portrait); the photo stays on the phone */
+  function photoStats(b64) {
+    return new Promise(function (ok) { var im = new Image(); im.onload = function () { try {
+      var n = 48, cv = D.createElement('canvas'); cv.width = n; cv.height = n; var x = cv.getContext('2d'); x.drawImage(im, 0, 0, n, n); var px = x.getImageData(0, 0, n, n).data, l = [], i, j;
+      for (j = 0; j < n; j++) for (i = 0; i < n; i++) if (j < 5 || ((i < 5 || i >= n - 5) && j < n * 0.6)) { var o = (j * n + i) * 4; l.push(0.3 * px[o] + 0.59 * px[o + 1] + 0.11 * px[o + 2]); }
+      var m = l.reduce(function (a, v) { return a + v; }, 0) / l.length, sd = Math.sqrt(l.reduce(function (a, v) { return a + (v - m) * (v - m); }, 0) / l.length);
+      ok({w: im.naturalWidth, h: im.naturalHeight, edge: sd}); } catch (e) { ok({w: im.naturalWidth, h: im.naturalHeight, edge: -1}); } };
+      im.onerror = function () { ok(null); }; im.src = 'data:image/jpeg;base64,' + b64; });
+  }
+  function lookAtFaces(d) {
+    faces().slice(0, LIM.faces).forEach(function (b64) { var k = hintKey(b64); if (HINT[k] != null) return; HINT[k] = '';
+      photoStats(b64).then(function (st) { var h = st ? C.photoHint(st) : ''; if (h) { HINT[k] = h; paintYou(d); } }); });
+  }
+  function faceHint() { var h = ''; faces().slice(0, LIM.faces).forEach(function (b64) { h = h || HINT[hintKey(b64)] || ''; }); return h; }
   function youHTML(d) {
-    var f = faces(), has = d.scenes.length >= LIM.scenesMin, busy = WRITING === d.id;
+    var f = faces(), has = d.scenes.length >= LIM.scenesMin, busy = WRITING === d.id, hint = faceHint();
     return q(t('q4'), t('q4s')) +
       '<div class="rx-faces">' + f.map(function (x, i) { return '<div class="rx-cell"><span class="rx-tile rx-face' + (i < LIM.faces ? ' is-on' : '') + '"><span class="rx-ph has" role="img" aria-label="' + esc(t('faceA', {k: i + 1})) + '" style="background-image:url(data:image/jpeg;base64,' + x + ')"></span></span>' +
         '<button type="button" class="st-quiet rx-del' + (SURE === 'face:' + i ? ' is-sure' : '') + '" data-rx="faceDel" data-i="' + i + '" aria-label="' + esc(t('faceDel')) + '">' + esc(SURE === 'face:' + i ? t('sure') : t('del')) + '</button></div>'; }).join('') +
       (f.length < 3 ? '<div class="rx-cell"><button type="button" class="rx-tile rx-add" data-rx="face">' + IC.cam + '<span>' + esc(t('face')) + '</span></button></div>' : '') + '</div>' +
       '<p class="rx-fine' + (busy ? '' : ' rx-err') + '" id="rxYouErr" role="status">' + esc(busy ? t('writing') : '') + '</p>' +
+      '<p class="rx-fine' + (hint ? ' rx-hint' : '') + '" id="rxFaceHint" role="status">' + esc(hint ? t(hint === 'small' ? 'faceSmall' : 'faceStudio') : t('facePlain')) + '</p>' +
       '<p class="rx-fine">' + esc(t('onlyYou')) + ' ' + esc(t('stays')) + '</p>' + foot(primary('write', has ? t('next') : t('write'), {off: busy, busy: busy}));
   }
   function paintYou(d) { var b = body('you', d); if (b) b.innerHTML = youHTML(d); }
-  function pageYou(d) { SURE = ''; page('you', d, youHTML(d)); }
+  function pageYou(d) { SURE = ''; page('you', d, youHTML(d)); lookAtFaces(d); }
   function writeScript(d) {
     var th = thingOf(d); if (!th) throw new Error('ai');
-    return call({action: 'remix_script', read: d.read, thing: {name: th.name, gives: th.gives}, me: C.styleOf(acc(), L), lang: outLang(), src: C.allWords(d.words)}).then(function (j) {
+    return call({action: 'remix_script', read: d.read, thing: {name: th.name, gives: th.gives}, me: C.styleOf(acc(), L), lang: outLang(), n: C.sceneCount(d.n), src: C.allWords(d.words)}).then(function (j) {
       var got = C.cleanScenes(j, {src: C.allWords(d.words), own: th.name + ' ' + th.gives}); if (!got) throw new Error('ai');
-      resetScenes(d); d.scenes = got.scenes.map(C.sceneNew); d.at = 'script'; save(d); return d;
+      resetScenes(d); d.scenes = got.scenes.map(C.sceneNew); d.hooks = []; d.at = 'script';
+      /* the look that fits the person's thing, with its reason; a look the person chose themselves stays */
+      d.lookAi = got.look; d.lookWhy = got.lookWhy; if (got.look && !d.lookSet) d.look = got.look;
+      save(d); return d;
     });
   }
   /* a failure said on the page, under what was tapped (the membership sheet and the credits page stay what they are) */
@@ -285,7 +312,8 @@
   }
 
   /* ---------- 5  the script ---------- */
-  function problemText(p) { return p === 'long' ? t('eLong') : p === 'empty' ? t('eEmpty') : p === 'health' ? t('eHealth') : p === 'review' ? t('eReview') : ''; }
+  var HOOKING = '', HOOKMSG = '';
+  function problemText(p) { return p === 'long' ? t('eLong') : p === 'empty' ? t('eEmpty') : p === 'health' ? t('eHealth') : p === 'result' ? t('eResult') : p === 'review' ? t('eReview') : ''; }
   function sceneHTML(d, x, i) {
     var p = C.sayProblem(x.say), n = C.words(x.say);
     return '<section class="ld-card ld-card--flat rx-scene' + (p ? ' is-bad' : '') + '" data-i="' + i + '"><p class="rx-k">' + esc(t('scene', {k: i + 1})) + ' · ' + esc(C.beatName(x.beat, L)) +
@@ -293,11 +321,36 @@
       '<p class="rx-see"><b>' + esc(t('see')) + '</b> <span data-see="' + i + '">' + esc(C.seeOf(x, d.look, L)) + '</span></p>' +
       '<label class="rx-saylab" for="rxSay' + i + '"><b>' + esc(t('say')) + '</b><small data-count="' + i + '">' + esc(t('count', {n: n, m: LIM.sayWords})) + '</small></label>' +
       '<textarea class="ld-field rx-say" id="rxSay' + i + '" data-say="' + i + '" rows="3" maxlength="400" aria-label="' + esc(t('sayA', {k: i + 1})) + '">' + esc(x.say) + '</textarea>' +
-      '<p class="rx-fine rx-err" data-err="' + i + '" role="status">' + esc(problemText(p)) + '</p></section>';
+      '<p class="rx-fine rx-err" data-err="' + i + '" role="status">' + esc(problemText(p) || (i === 0 ? HOOKMSG : '')) + '</p>' +
+      (i === 0 ? '<button type="button" class="ld-btn ld-btn--glass rx-hookbtn" data-rx="hook" aria-label="' + esc(t('hookA')) + '"' + (HOOKING || WRITING ? ' disabled' : '') + '>' + (HOOKING === d.id ? SPIN + esc(t('hookBusy')) : esc(t('hookNew'))) + '</button>' : '') + '</section>';
   }
+  /* "Another hook": new words for the first scene only; the rest of the script, the look and the pictures stay */
+  function newHook(d) {
+    var th = thingOf(d), x = d.scenes[0]; if (HOOKING || WRITING || !th || !x) return; HOOKING = d.id; HOOKMSG = ''; paintScript(d);
+    var not = (d.hooks || []).concat([x.say]).slice(-LIM.hooks), o = {src: C.allWords(d.words), own: th.name + ' ' + th.gives, not: not};
+    call({action: 'remix_hook', read: d.read, thing: {name: th.name, gives: th.gives}, me: C.styleOf(acc(), L), lang: outLang(), src: o.src, scenes: d.scenes.map(function (q) { return {say: q.say}; }), not: not}).then(function (j) {
+      var say = C.cleanHook(j, o); if (!say) throw new Error('ai');
+      d.hooks = not; x.say = say; if (x.vid !== 'none') { x.vid = 'none'; x.op = ''; x.err = ''; d.joined = ''; del('clip:' + d.id + ':0'); del('final:' + d.id); }
+      HOOKING = ''; save(d); paintScript(d);
+    }, function (e) { HOOKING = ''; var m = String(e && e.message || ''); HOOKMSG = m === 'limit' ? t('limit') : t('hookFail'); paintScript(d); if (m === 'members_only' || m === 'sign_in') say(e); });
+  }
+  /* how long: 2 scenes (about 15 seconds) unless the person wants 3 or 4; another length writes the words again */
+  function lensHTML(d) {
+    return '<p class="ld-label">' + esc(t('lenQ')) + '</p><div class="rx-looks rx-lens" role="group" aria-label="' + esc(t('lenQ')) + '">' + [2, 3, 4].map(function (n) {
+      return '<button type="button" class="ld-chip" data-rx="len" data-i="' + n + '" aria-pressed="' + (d.scenes.length === n) + '" aria-label="' + esc(t('lenA', {n: n, s: C.secOf(n)})) + '"' + (WRITING || HOOKING ? ' disabled' : '') + '>' + esc(t('len', {s: C.secOf(n)})) + '</button>'; }).join('') +
+      '</div><p class="rx-fine">' + esc(t('lenS')) + '</p>';
+  }
+  function setLen(d, n) {
+    if (WRITING || HOOKING || n === d.scenes.length || n < LIM.scenesMin || n > LIM.scenesMax) return;
+    var was = d.n; d.n = n; WRITING = d.id; HOOKMSG = ''; paintScript(d);
+    writeScript(d).then(function () { WRITING = ''; paintScript(d); }, function (e) { WRITING = ''; d.n = was; paintScript(d); pageSay(e, 'rxScriptErr'); });
+  }
+  function needHTML(d) { var k = C.lookNeeds(d.look); return k ? t(k === 'outfit' ? 'lookOutfit' : k === 'app' ? 'lookApp' : 'lookDrama') : ''; }
+  function fitHTML(d) { return d.lookAi && d.lookWhy ? t('lookFit', {look: C.lookName(d.lookAi, L), why: d.lookWhy}) : ''; }
   function looksHTML(d) {
     return '<p class="ld-label">' + esc(t('lookQ')) + '</p><div class="rx-looks" role="group" aria-label="' + esc(t('lookQ')) + '">' + C.LOOKS.map(function (k) {
-      return '<button type="button" class="ld-chip" data-rx="look" data-k="' + k + '" aria-pressed="' + (d.look === k) + '">' + esc(C.lookName(k, L)) + (d.read.look === k ? '<small>' + esc(t('lookFound')) + '</small>' : '') + '</button>'; }).join('') + '</div><p class="rx-fine">' + esc(t('lookS')) + '</p>';
+      return '<button type="button" class="ld-chip" data-rx="look" data-k="' + k + '" aria-pressed="' + (d.look === k) + '">' + esc(C.lookName(k, L)) + (d.read.look === k ? '<small>' + esc(t('lookFound')) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+      (fitHTML(d) ? '<p class="rx-fine rx-fit">' + esc(fitHTML(d)) + '</p>' : '') + '<p class="rx-fine rx-hint" data-need role="status">' + esc(needHTML(d)) + '</p><p class="rx-fine">' + esc(t('lookS')) + '</p>';
   }
   function picsLeft(d) { return d.scenes.filter(function (x) { return x.pic !== 'ok'; }).length; }
   function scriptFootHTML(d) {
@@ -306,8 +359,8 @@
   }
   function scriptFoot(d) { var b = body('script', d), f = b && b.querySelector('.rx-foot'), m = b && b.querySelector('.rx-more'); if (f) f.innerHTML = scriptFootHTML(d); if (m) m.innerHTML = rewriteHTML(d); }
   function rewriteHTML(d) { var on = WRITING === d.id; return '<button type="button" class="st-quiet rx-rewrite" data-rx="rewrite"' + (on ? ' disabled' : '') + '>' + esc(on ? t('writing') : t('rewrite')) + '</button>'; }
-  function scriptHTML(d) { return q(t('q5'), t('q5s')) + '<div class="rx-scenes">' + d.scenes.map(function (x, i) { return sceneHTML(d, x, i); }).join('') + '</div>' + looksHTML(d) + '<div class="rx-more">' + rewriteHTML(d) + '</div>' + foot(scriptFootHTML(d)); }
-  function paintScript(d) { var b = body('script', d); if (b) b.innerHTML = scriptHTML(d); }
+  function scriptHTML(d) { return q(t('q5'), t('q5s')) + '<div class="rx-scenes">' + d.scenes.map(function (x, i) { return sceneHTML(d, x, i); }).join('') + '</div>' + looksHTML(d) + lensHTML(d) + '<p class="rx-fine rx-err" id="rxScriptErr" role="status"></p><div class="rx-more">' + rewriteHTML(d) + '</div>' + foot(scriptFootHTML(d)); }
+  function paintScript(d) { var b = body('script', d); if (!b) return; var y = b.parentNode.scrollTop, row = b.querySelector('.rx-looks'), x0 = row ? row.scrollLeft : 0; b.innerHTML = scriptHTML(d); b.parentNode.scrollTop = y; row = b.querySelector('.rx-looks'); if (row) row.scrollLeft = x0; }
   function pageScript(d) { SURE = ''; page('script', d, scriptHTML(d), {after: function (b) { var on = b.querySelector('.rx-looks [aria-pressed="true"]'), row = b.querySelector('.rx-looks'); if (on && row) row.scrollLeft = Math.max(0, on.offsetLeft - 16); }}); loadCR(); }
   var saveT = 0;
   function sayInput(d, el) {
@@ -320,10 +373,11 @@
   }
   function setLook(d, k) {
     if (d.look === k || C.LOOKS.indexOf(k) < 0) return; var b = body('script', d);
-    d.look = k; d.scenes.forEach(function (x) { x.pic = 'none'; x.vid = 'none'; x.op = ''; x.err = ''; }); d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); save(d);
+    d.look = k; d.lookSet = true; d.scenes.forEach(function (x) { x.pic = 'none'; x.vid = 'none'; x.op = ''; x.err = ''; }); d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); save(d);
     if (!b) return;
     b.querySelectorAll('[data-rx="look"]').forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-k') === k)); });
     d.scenes.forEach(function (x, i) { var s = b.querySelector('[data-see="' + i + '"]'); if (s) s.textContent = C.seeOf(x, k, L); });
+    var need = b.querySelector('[data-need]'); if (need) need.textContent = needHTML(d);
     scriptFoot(d);
   }
   function toFrames(d) {
@@ -360,7 +414,8 @@
   function makeFootHTML(d) {
     var n = d.scenes.length, left = picsLeft(d), p = C.price(CR), pr = C.progress(d);
     if (clipsPhase(d)) {
-      if (pr.vids === n) return primary('watch', JOIN === d.id ? t('joining') : t('watch'), {off: JOIN === d.id, busy: JOIN === d.id});
+      var ed = EDIT && EDIT.id === d.id;   /* the cut is being made: said on the button, with how far it is */
+      if (pr.vids === n) return primary('watch', ed ? t('editing', {p: EDIT.p}) : JOIN === d.id ? t('joining') : t('watch'), {off: JOIN === d.id || ed, busy: JOIN === d.id || ed});
       var waiting = d.scenes.filter(function (x) { return x.vid === 'none'; }).length;
       return (waiting && !d.scenes.some(function (x) { return x.vid === 'busy'; }) ? primary('videos', t('videos') + credLabel(waiting * p.video)) : '') + '<p class="rx-fine">' + esc(t('lClips', {k: pr.vids, n: n})) + '</p>';
     }
@@ -380,8 +435,11 @@
     var k = d.id + ':' + i + ':pic', x = d.scenes[i], th = thingOf(d), f = faces().slice(0, LIM.faces); if (RUN[k] || !x || !th || !f.length) return Promise.resolve();
     var had = x.pic === 'ok';   /* "Again": the picture that is there stays until the new one has come */
     RUN[k] = 1; x.vid = 'none'; x.op = ''; d.joined = ''; paintMake(d);
+    var show = C.shows(d.look, i, d.scenes.length);
     return get('thing:' + th.id).then(function (photo) { if (!photo) throw new Error('ai');
-      return call({action: 'image', kind: 'scene', refs: f.concat([photo]), nMe: f.length, look: d.look, act: x.act, thing: th.name}); })
+      /* only the person's own photos and, where the thing shows, the photo of their thing. Of the video it learned from: the set-up of
+         its first picture in words (scene 1 only), never a picture */
+      return call({action: 'image', kind: 'scene', refs: f.concat(show ? [photo] : []), nMe: f.length, look: d.look, act: x.act, thing: th.name, show: show, frame: i === 0 ? d.read.frame || '' : ''}); })
       .then(function (j) { return put('pic:' + d.id + ':' + i, toBlob(j.image, j.mime || 'image/png')); })
       .then(function () { x.pic = 'ok'; }, function (e) {
         x.pic = had ? 'ok' : 'fail';
@@ -433,28 +491,73 @@
   }
 
   /* ---------- 7  the video ---------- */
-  var JOIN = '';
-  /* the scenes' videos joined into one file with its sound (studio/mp4-join-core.js). Where that is not possible they stay apart. */
+  var JOIN = '', EDIT = null;   /* EDIT: {id, p}: the pauses are being cut and the captions set */
+  var CAPY = 0.62, CAPS = 23;   /* where the captions sit (the lower middle, above the apps' own lines) and how big, in the Studio's text look */
+  function cutKey(d, cap) { return 'cut:' + d.id + ':' + (cap ? 1 : 0); }
+  function canEdit() { var sp = W.StudioSpoken, ed = W.StudioSpokenEdit; return !!(sp && sp._bake && sp._islands && sp._text && ed && ed.pauses && (W.AudioContext || W.webkitAudioContext)); }
+  function soundOf(blob) {
+    return blob.arrayBuffer().then(function (ab) { return new Promise(function (ok) { var AC = W.AudioContext || W.webkitAudioContext, ac = new AC(), end = function (b) { try { ac.close(); } catch (e) { } ok(b || null); };
+      var p = ac.decodeAudioData(ab, function (b) { end(b); }, function () { end(null); }); if (p && p.catch) p.catch(function () { }); }); }).catch(function () { return null; });
+  }
+  /* the joined video with its pauses cut (studio/spoken-edit.js: the same rule as Talking's auto-edit) and, when `cap`, the words of
+     each scene as captions in the Studio's own text look (studio/spoken.js), shown while they are spoken. The sound is not changed. */
+  function makeCut(d, cap, onP) {
+    if (!canEdit()) return Promise.reject(new Error('edit'));
+    var SP = W.StudioSpoken;
+    return Promise.all([get('final:' + d.id)].concat(d.scenes.map(function (x, i) { return get('clip:' + d.id + ':' + i).then(function (b) { if (!b) throw new Error('gone'); return b.arrayBuffer(); }); }))).then(function (l) {
+      var blob = l[0], at = 0; if (!blob) throw new Error('gone');
+      var sc = d.scenes.map(function (x, i) { var len = W.Mp4Join.info(l[i + 1]).picture.seconds, o = {say: x.say, a: at, b: at + len}; at += len; return o; });
+      return soundOf(blob).then(function (buf) {
+        var pieces = buf ? SP._islands(buf).list : [], cuts = W.StudioSpokenEdit.pauses(pieces, at, []).map(function (p) { return p.cut; }), keep = C.keepOf(cuts, at), plan = cap ? C.capPlan(sc, pieces) : [];
+        var u = URL.createObjectURL(blob), look = {x: 0.5, y: CAPY, s: CAPS}, done = function () { URL.revokeObjectURL(u); };
+        return SP._bake({blob: blob, url: u, ms: Math.round(at * 1000), mir: false, fit: false, text: '', bits: 8e6,
+          pos: {x: 0.5, y: CAPY, s: CAPS, draw: function (x, s0, w, h, sec) { var c = C.capAt(plan, +sec || 0); if (c) SP._text(x, c, w, h, look); }}}, keep, onP, false)
+          .then(function (out) { done(); if (!out || !out.size) throw new Error('edit'); return put(cutKey(d, cap), out); }, function (e) { done(); throw e; });
+      });
+    });
+  }
+  function editing(d, cap, paint) {
+    EDIT = {id: d.id, p: 0}; paint();
+    return makeCut(d, cap, function (p) { if (EDIT && EDIT.id === d.id && p !== EDIT.p) { EDIT.p = p; paint(); } }).then(function () { EDIT = null; return true; }, function () { EDIT = null; return false; });
+  }
+  /* the scenes' videos joined into one file with its sound (studio/mp4-join-core.js), then cut. Where joining is not possible they stay apart. */
   function finish(d) {
-    if (JOIN) return; JOIN = d.id; paintMake(d);
+    if (JOIN || EDIT) return; JOIN = d.id; paintMake(d);
     Promise.all(d.scenes.map(function (x, i) { return get('clip:' + d.id + ':' + i).then(function (b) { if (!b) throw new Error('gone'); return b.arrayBuffer(); }); })).then(function (bufs) {
       var out = null; try { out = W.Mp4Join.join(bufs); } catch (e) { out = null; }
+      d.edit = ''; del('cut:' + d.id + ':');
       if (!out) { d.joined = 'no'; return; }
-      return put('final:' + d.id, new Blob([out], {type: 'video/mp4'})).then(function () { d.joined = 'yes'; });
+      return put('final:' + d.id, new Blob([out], {type: 'video/mp4'})).then(function () { d.joined = 'yes'; JOIN = '';
+        return editing(d, d.cap !== false, function () { paintMake(d); }).then(function (ok) { d.edit = ok ? 'yes' : 'no'; }); });
     }).then(function () { JOIN = ''; d.at = 'done'; save(d); paintMake(d); paintList(); pageDone(d); },
       function () { JOIN = ''; verify(d).then(function () { S.toast(t('gone')); paintMake(d); }); });
   }
   function doneHTML(d) {
     var can = !!(navigator.canShare && W.File);
-    return q(t('q7')) + '<div class="rx-player"><video class="rx-video" playsinline controls preload="auto"' + (d.joined === 'yes' ? ' data-file="final:' + d.id + '"' : ' data-seq="0"') + '></video></div>' +
+    var busy = EDIT && EDIT.id === d.id, on = d.cap !== false;
+    return q(t('q7')) + '<div class="rx-player"><video class="rx-video" playsinline controls preload="auto"' + (d.joined === 'yes' ? ' data-file="' + finalKey(d) + '"' : ' data-seq="0"') + '></video></div>' +
       (d.joined === 'no' ? '<p class="rx-fine">' + esc(t('apart')) + '</p>' : '') +
+      /* the cut: its one switch (captions), and in words what was done or why not */
+      (d.joined === 'yes' && d.edit === 'yes' ? '<button type="button" class="ld-row st-row rx-switch" data-rx="cap" role="switch" aria-checked="' + on + '" aria-label="' + esc(t(on ? 'capOnA' : 'capOffA')) + '"' + (busy ? ' disabled' : '') + '>' +
+        '<span class="ld-row-tx"><b>' + esc(t('capT')) + '</b><small>' + esc(busy ? t('capBusy', {p: EDIT.p}) : t('editYes')) + '</small></span><span class="rx-onoff">' + (busy ? SPIN : esc(t(on ? 'on' : 'off'))) + '</span></button>'
+        : d.joined === 'yes' && d.edit === 'no' ? '<p class="rx-fine">' + esc(t('editNo')) + '</p>' : '') +
       foot('<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="save">' + esc(t('save')) + '</button>' + (can ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="share">' + esc(t('share')) + '</button>' : '') + '</div>' +
         '<p class="rx-fine rx-tick">' + esc(t('aiTick')) + '</p><button type="button" class="st-quiet" data-rx="fresh">' + esc(t('fresh')) + '</button>');
   }
+  /* which file is the finished video: the cut (with or without captions) when there is one, else the scenes as they were joined */
+  function finalKey(d) { return d.edit === 'yes' ? cutKey(d, d.cap !== false) : 'final:' + d.id; }
+  /* the captions switch: the other version is made once, then both are there */
+  function setCap(d) {
+    if (EDIT || d.edit !== 'yes') return; var want = d.cap === false;
+    var show = function () { d.cap = want; save(d); pageDone(d); };
+    get(cutKey(d, want)).then(function (b) { if (b) return show();
+      editing(d, want, function () { paintDone(d); }).then(function (ok) { if (ok) return show(); paintDone(d); S.toast(t('fail')); }); });
+  }
+  function paintDone(d) { var b = body('done', d), sw = b && b.querySelector('.rx-switch'); if (!sw) return; var tmp = D.createElement('div'); tmp.innerHTML = doneHTML(d); var nw = tmp.querySelector('.rx-switch'); if (nw) sw.replaceWith(nw); }
   function pageDone(d) {
     page('done', d, doneHTML(d), {after: function (b) {
       var v = b.querySelector('video'); if (!v) return;
-      if (d.joined === 'yes') { fill(v, 'final:' + d.id); }
+      if (d.joined === 'yes') { fill(v, finalKey(d)); }
       else {   /* the scenes one after the other */
         var at = 0, load = function (play) { url('clip:' + d.id + ':' + at).then(function (u) { if (!u || !v.isConnected) return; v.src = u; if (play) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } }); };
         v.addEventListener('ended', function () { at = (at + 1) % d.scenes.length; load(at > 0); }); load(false);
@@ -464,7 +567,8 @@
   }
   function nameOf(d) { var th = thingOf(d); return th ? th.name : ''; }
   function files(d) {
-    if (d.joined === 'yes') return get('final:' + d.id).then(function (b) { return b ? [new File([b], C.fileName(nameOf(d)), {type: 'video/mp4'})] : []; });
+    if (d.joined === 'yes') return get(finalKey(d)).then(function (b) { return b || get('final:' + d.id); }).then(function (b) {
+      var webm = b && /webm/.test(b.type); return b ? [new File([b], webm ? C.fileName(nameOf(d)).replace(/\.mp4$/, '.webm') : C.fileName(nameOf(d)), {type: webm ? 'video/webm' : 'video/mp4'})] : []; });
     return Promise.all(d.scenes.map(function (x, i) { return get('clip:' + d.id + ':' + i).then(function (b) { return b ? new File([b], C.fileName(nameOf(d), i), {type: 'video/mp4'}) : null; }); })).then(function (l) { return l.filter(Boolean); });
   }
   function saveVideo(d) {
@@ -543,10 +647,13 @@
     if (k === 'thingNext') return thingNext(d);
     if (!d) return;
     if (k === 'remake') { if (d.at === 'why') { d.at = 'thing'; save(d); } return pageThing(d); }
-    if (k === 'face') return pickPhoto(900).then(function (p) { if (!p) return; var f = faces(); f.push(p); AM().setFaces(f); paintYou(d); });
+    if (k === 'face') return pickPhoto(900).then(function (p) { if (!p) return; var f = faces(); f.push(p); AM().setFaces(f); paintYou(d); lookAtFaces(d); });
     if (k === 'faceDel') { if (!twice('face:' + i, function () { paintYou(d); })) return; var f = faces(); f.splice(i, 1); AM().setFaces(f); return paintYou(d); }
     if (k === 'write') return youNext(d);
     if (k === 'look') return setLook(d, b.getAttribute('data-k'));
+    if (k === 'len') return setLen(d, i);
+    if (k === 'hook') return newHook(d);
+    if (k === 'cap') return setCap(d);
     if (k === 'sceneDel') { if (d.scenes.length <= LIM.scenesMin || !twice('scene:' + i, function () { paintScript(d); })) return; var keep = d.scenes.slice(); keep.splice(i, 1); resetScenes(d); d.scenes = keep.map(C.sceneNew); save(d); return paintScript(d); }
     if (k === 'rewrite') { if (WRITING) return; WRITING = d.id; scriptFoot(d); return writeScript(d).then(function () { WRITING = ''; paintScript(d); }, function (er) { WRITING = ''; scriptFoot(d); say(er); }); }
     if (k === 'frames') return toFrames(d);
@@ -554,7 +661,7 @@
     if (k === 'picAgain') { if (d.scenes[i] && d.scenes[i].pic === 'ok' && CR && !CR.owner && CR.credits < C.price(CR).picture) return needCredits(); makePic.said = 0; return makePic(d, i).then(loadCR); }
     if (k === 'videos') return startClips(d);
     if (k === 'vidAgain') { if (CR && !CR.owner && CR.credits < C.price(CR).video) return needCredits(); makeClip.said = 0; return makeClip(d, i).then(loadCR); }
-    if (k === 'watch') return d.at === 'done' && (d.joined === 'yes' || d.joined === 'no') ? pageDone(d) : finish(d);
+    if (k === 'watch') return d.at === 'done' && (d.joined === 'no' || (d.joined === 'yes' && d.edit)) ? pageDone(d) : finish(d);
     if (k === 'save') return saveVideo(d);
     if (k === 'share') return shareVideo(d);
     if (k === 'fresh') { closeSteps(['done', 'make', 'script', 'you', 'thing', 'why', 'list']); if (P.get('rx')) paintHome(); else open(); return; }

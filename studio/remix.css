@@ -122,3 +122,16 @@ html.st-hub .rx-page{--rx-bg:#04161f}
 }
 @media (max-height:600px){.rx-page .ld-label{margin-top:12px}.rx-foot{padding-top:10px}}
 @media (prefers-reduced-motion:reduce){.rx-frame img{transition:none}}
+
+/* 27 Dec 2026, second pass: seconds per beat, the look that fits, length, another hook, the photo hint, the captions switch */
+.rx-sec{display:inline-block;min-width:44px;margin-right:4px;color:var(--ld-accent,#5eead4);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.rx-nums{font-variant-numeric:tabular-nums;color:var(--ld-ink,#fff)}
+.rx-in{margin:4px 0 0}
+.rx-hint{color:#fcd9a0}
+.rx-hint:empty{display:none}
+.rx-fit{color:var(--ld-accent,#5eead4)}
+.rx-page .rx-hookbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:8px 0 0;font-size:15px}
+.rx-lens{margin-bottom:0}
+.rx-page .rx-switch{width:100%;margin:12px 0 0;text-align:left}
+.rx-onoff{flex:none;min-width:44px;text-align:right;font-weight:700;color:var(--ld-accent,#5eead4)}
+.rx-switch[aria-checked="false"] .rx-onoff{color:var(--ld-ink-2,rgba(255,255,255,.62))}

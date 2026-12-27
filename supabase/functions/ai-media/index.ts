@@ -23,6 +23,12 @@
 //        in code alone, to drop a scene that repeats five of them in a row. A scene with a health claim, a rating or an invented
 //        number is dropped too; fewer than two good scenes after a second try -> 502 ai_failed.
 //        Both: members and the owner only (studio_member_uid), no credits, 40 a day each per person, inside the app's daily stop.
+//   Second pass, 27 Dec 2026: remix_read also takes `seen` {sec, timed:[{t, text}], cuts[], energy, frame} (what studio-ai "words" with
+//        `watch` noted while it wrote the words down) and answers with seconds per beat, words per second (counted here), cuts, energy
+//        and the first picture's set-up in words. remix_script takes `n` (2, 3 or 4 scenes; 2 = about 15 seconds) and also answers
+//        {look, lookWhy}: the setting that fits the person's thing. New: {action:"remix_hook", read, thing, me, lang, src, scenes, not}
+//        -> {say}: other words for the first scene only (counted as remix-script). image kind "scene" takes `frame` (that set-up, in
+//        words; a picture of the other video is never sent or accepted) and, for the look "drama", show:false (no thing, no photo of it).
 //   POST {action:"image", kind:"scene", refs:[the person's own photo(s)..., their thing], nMe, look, act, thing}  -> {image}   1 credit
 //        a scene's first picture: an ordinary phone photo of that person with that thing in the chosen look.
 //   POST {action:"video", kind:"scene", image, say, act, pace, tone[], lang}  -> {op}   20 credits, as every video
@@ -127,20 +133,27 @@ Deno.serve(async (req) => {
       return out(req, 200, { ok: true, title: clip(p.title, 80), steps: (Array.isArray(p.steps) ? p.steps : []).map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6) });
     }
     /* 27 Dec 2026 (Remix): why a video works, and new words on its shape. Text only; counted before the AI is asked. */
-    if (b.action === "remix_read" || b.action === "remix_script") {
-      const read = b.action === "remix_read", v = read ? RC.inRead(b) : RC.inScript(b), feature = read ? "remix-read" : "remix-script";
+    if (b.action === "remix_read" || b.action === "remix_script" || b.action === "remix_hook") {
+      const read = b.action === "remix_read", hook = b.action === "remix_hook", v = read ? RC.inRead(b) : hook ? RC.inHook(b) : RC.inScript(b), feature = read ? "remix-read" : "remix-script";
       if (!v) return out(req, 400, { error: read ? "too_few_words" : "bad_request" });
       if (me.owner) await count("owner", feature);
       else { if (!(await member(me.uid))) return out(req, 403, { error: "members_only" }); if (!(await take(me.uid, feature, REMIX_DAY))) return out(req, 429, { error: "limit" }); }
       if (read) {
-        const got = RC.cleanRead(answer(await gemini(TEXT_MODELS, [{ text: RC.readPrompt(v) }], { temperature: 0.3, maxOutputTokens: 1500, responseMimeType: "application/json", responseSchema: RC.READ_SCHEMA })), v.words);
+        const got = RC.cleanRead(answer(await gemini(TEXT_MODELS, [{ text: RC.readPrompt(v) }], { temperature: 0.3, maxOutputTokens: 1500, responseMimeType: "application/json", responseSchema: RC.READ_SCHEMA })), v.words, v.seen);
         if (!got) throw new Error("ai_failed");
         return out(req, 200, { ok: true, read: got });
       }
+      if (hook) {   /* another hook: the first scene's words only; two tries, then it says so */
+        for (let i = 0; i < 2; i++) {
+          const say = RC.cleanHook(answer(await gemini(TEXT_MODELS, [{ text: RC.hookPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, scenes: v.scenes, not: v.not }) }], { temperature: 1, maxOutputTokens: 300, responseMimeType: "application/json", responseSchema: RC.HOOK_SCHEMA })), { src: v.src, own: v.own, not: v.not });
+          if (say) return out(req, 200, { ok: true, say });
+        }
+        throw new Error("ai_failed");
+      }
       /* the writer gets the shape, the person's thing and their style. v.src (the analysed video's words) and v.own are for the checks in code only. */
       for (let i = 0; i < 2; i++) {
-        const got = RC.cleanScenes(answer(await gemini(TEXT_MODELS, [{ text: RC.scriptPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang }) }], { temperature: i ? 1 : 0.8, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema: RC.SCRIPT_SCHEMA })), { src: v.src, own: v.own });
-        if (got) return out(req, 200, { ok: true, scenes: got.scenes });
+        const got = RC.cleanScenes(answer(await gemini(TEXT_MODELS, [{ text: RC.scriptPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, n: v.n }) }], { temperature: i ? 1 : 0.8, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema: RC.SCRIPT_SCHEMA })), { src: v.src, own: v.own });
+        if (got) return out(req, 200, { ok: true, scenes: got.scenes, look: got.look, lookWhy: got.lookWhy });
       }
       throw new Error("ai_failed");
     }

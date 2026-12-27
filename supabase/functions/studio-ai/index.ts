@@ -248,16 +248,20 @@ const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { typ
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
 /* 27 Dec 2026 (Remix, second pass): with `watch` the same look at the video also notes when each line starts, where the picture cuts,
-   how lively it is and how its first picture is set up, in words and without a word about who is in it. Nothing else is fetched. */
+   how lively it is and how its first picture is set up, in words and without a word about who is in it. Nothing else is fetched.
+   27 Dec 2026 (evening, "the way he talks, the way his gestures"): and `moves`, what the body, the hands and the head do over the
+   video, in order. The video model cannot copy another video's motion, so the motion goes on in words (remix-core seenOf). */
 const WORDS_SEEN = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" }, sec: { type: "NUMBER" },
   timed: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, text: { type: "STRING" } }, required: ["t", "text"] } },
-  cuts: { type: "ARRAY", items: { type: "NUMBER" } }, energy: { type: "STRING", enum: ["calm", "even", "lively", "high"] }, frame: { type: "STRING" } }, required: ["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame"] };
+  cuts: { type: "ARRAY", items: { type: "NUMBER" } }, energy: { type: "STRING", enum: ["calm", "even", "lively", "high"] }, frame: { type: "STRING" },
+  moves: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, what: { type: "STRING" } }, required: ["t", "what"] } } }, required: ["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame", "moves"] };
 const SEEN_ASK = [
   "`sec`: how long the video is, in seconds.",
   "`timed`: the spoken sentences again, one entry per sentence, with `t`: the second that sentence starts.",
   "`cuts`: the seconds at which the picture cuts to another shot (empty if it is one take).",
   "`energy`: how lively the speaker and the picture are: calm, even, lively or high.",
   "`frame`: how the very first picture is set up, in English, in at most three short sentences: how close and from where the camera looks, how the body is placed, what the hands do and hold (a box, a jar, a phone: the kind of thing, never a brand), and the kind of place. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
+  "`moves`: what the body, the hands and the head DO over the video, in order: at most 12 entries, each with `t` (the second it starts) and `what` in English in at most 8 words, without a subject and without pronouns (leans toward the lens, points at the lens, raises the thing in one hand, counts on the fingers, shrugs, nods twice). Only movement. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
 ];
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
@@ -452,7 +456,8 @@ Deno.serve(async (req) => {
         "Return JSON." ].join("\n") }], body.watch === true ? WORDS_SEEN : WORDS, body.watch === true ? 6144 : 4096);
       /* what was seen goes back as numbers and short lines; the phone and ai-media clean it again (remix-core seenOf) */
       const seen = body.watch === true ? { sec: Math.max(0, Math.min(600, +r.sec || 0)), timed: (Array.isArray(r.timed) ? r.timed : []).slice(0, 80).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), text: clip(q?.text, 240) })),
-        cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600) } : undefined;
+        cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600),
+        moves: (Array.isArray(r.moves) ? r.moves : []).slice(0, 12).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), what: clip(q?.what, 90) })).filter((q: { what: string }) => q.what) } : undefined;
       return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true, handle: clip(m.handle, 80), views: vi.views, ...(seen ? { seen } : {}) });
     }
     /* 16 Dec 2026 (Emmanuel: "I can easily translate it into German and also remix it so it sounds something like how I write stuff,

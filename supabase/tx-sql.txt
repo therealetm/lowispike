@@ -1,2 +1,2 @@
-supabase/tx/ai_jobs_provider_20261227.sql
+supabase/tx/ai_jobs_revoke_20261227.sql
 supabase/tx/ai_jobs_provider_check_20261227.sql

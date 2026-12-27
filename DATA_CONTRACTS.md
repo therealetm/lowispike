@@ -811,3 +811,4 @@ DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key". Ever
 
 - 27 Dec 2026 (night): `supabase/tx/ai_jobs_revoke_20261227.sql` was run: `ai_jobs` no longer carries the default grants for anon and authenticated (row security already kept phones out); the check now answers true on every line.
 - XP ledger (27 Dec 2026, night): new src `ride-best`, event id `ride-best:<day>`, 1 to 30 XP, once a day, when a finished game beats the phone's own best (`stream-ride.js` `payRide`).
+- XP ledger (27 Dec 2026, night, the owner's point system): `ride` has no limit a day and is multiplied by how the game was played (x2 body, x3 treadmill); `ride-best` event id is now `ride-best:<day>:<n>`, 2 to 100 (10 for a top-three score); new src `community-photo`, event id `community-photo:<day>`, 500 XP, once a day (`community-chat.js` `payPhoto`).

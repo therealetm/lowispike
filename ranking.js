@@ -62,13 +62,16 @@
         iOne1: ['Your XP adds up for as long as you play. It never starts again', 'Deine XP zählen immer weiter. Sie beginnen nie neu', 'Tus XP se suman siempre. Nunca se reinician'],
         iOne2: ['Whoever is #1 on the last day of a month wins that month', 'Wer am letzten Tag eines Monats auf Platz 1 steht, gewinnt den Monat', 'Quien sea n.º 1 el último día del mes gana ese mes'],
         iOne3: ['XP also makes your companion level up', 'Mit XP steigt auch dein Begleiter im Level', 'Con XP tu compañero también sube de nivel'],
-        iGame: ['The game: every 200 light you catch is 1 XP, up to 10 XP a game, 3 games a day', 'Das Spiel: je 200 Licht gibt es 1 XP, bis 10 XP pro Spiel, 3 Spiele am Tag', 'El juego: cada 200 de luz es 1 XP, hasta 10 XP por partida, 3 partidas al día'],
-        iBest: ['Beat your best or reach the game\'s top three: up to 30 XP more, once a day', 'Schlag deine Bestleistung oder komm im Spiel unter die besten drei: bis zu 30 XP mehr, einmal am Tag', 'Supera tu mejor marca o entra en los tres mejores del juego: hasta 30 XP más, una vez al día'],
+        iGame: ['The game: every 100 light is 1 XP, up to 20 XP a game. Play as often as you like', 'Das Spiel: je 100 Licht gibt es 1 XP, bis 20 XP pro Spiel. Spiel so oft du willst', 'El juego: cada 100 de luz es 1 XP, hasta 20 XP por partida. Juega cuanto quieras'],
+        iBody: ['Play with your head, eyes or hand: XP counts twice. On the treadmill: three times', 'Spiel mit Kopf, Augen oder Hand: XP zählen doppelt. Auf dem Laufband: dreifach', 'Juega con la cabeza, los ojos o la mano: los XP cuentan doble. En la cinta: triple'],
+        iPic: ['Your first picture of the day in the Community: 500 XP, the most you can get every day', 'Dein erstes Bild des Tages in der Community: 500 XP, mehr gibt es an keinem Tag', 'Tu primera foto del día en la comunidad: 500 XP, lo máximo de cada día'],
+        iBest: ['Beat your best in the game: up to 100 XP more. Reach its top three: 10 XP more', 'Schlag deine Bestleistung im Spiel: bis zu 100 XP mehr. Unter die besten drei: 10 XP mehr', 'Supera tu mejor marca en el juego: hasta 100 XP más. Entra en los tres mejores: 10 XP más'],
         iTieA: ['Same XP: the higher level is ahead', 'Gleiche XP: das höhere Level liegt vorn', 'Mismos XP: va delante el nivel más alto'],
         winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],
         getT: ['Do this, get ☀', 'Dafür gibt es ☀', 'Haz esto, gana ☀'],
         getA: ['Do this, get XP', 'Dafür gibt es XP', 'Haz esto, gana XP'],
         today: ['Today {a} of {b}', 'Heute {a} von {b}', 'Hoy {a} de {b}'],
+        k_pic: ['Post a picture', 'Ein Bild posten', 'Publicar una foto'],
         k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
         k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the game', 'Das Spiel spielen', 'Jugar al juego'],
         capD: ['up to {n} a day', 'bis zu {n} am Tag', 'hasta {n} al día'],
@@ -278,6 +281,7 @@
     /* what gives points: the sun meter's own numbers (sun-meter.js PTS, CAP), biggest first. 'other' is the ride (1 a ride). A tile that
        gave all it can today is ticked. The whole box opens How it works. */
     const GET = [['move', 'move', '\u2191'], ['meal', 'plate', '\u25cf'], ['scan', 'scan', '\u25a3'], ['fast', 'hourglass', '\u231b'], ['macro', 'target', '\u25ce'], ['water', 'water', '\u25cf'], ['other', 'wave', '\u223f']];
+    const GETX = [['pic', 'camera', '\u25a3']].concat(GET);   /* the one board (XP): a picture in the Community comes first, it pays the most */
     const sunPts = s => ((W.LowiSun && W.LowiSun.PTS) || { meal: 3, scan: 3, move: 4, fast: 3, macro: 2, water: 1, other: 1 })[s];
     const sunCap = s => ((W.LowiSun && W.LowiSun.CAP) || { meal: 9, scan: 6, move: 8, fast: 6, macro: 4, water: 4, other: 3 })[s];
     function getHTML() {
@@ -285,7 +289,7 @@
         return '<button type="button" class="rk-get" data-rk="info" aria-haspopup="dialog"><span class="rk-get-h"><b>' + sunHTML(esc(tr(all ? 'getA' : 'getT'))) + '</b>' +
             (live ? '<small class="num">' + esc(tr('today', { a: mx.today, b: G })) + '</small>' : '') + '</span>' +
             (live ? '<span class="rk-get-bar" aria-hidden="true"><i style="width:' + Math.round(100 * mx.today / G) + '%"></i></span>' : '') +
-            '<span class="rk-get-g">' + GET.map(g => { const full = live && mx.today < G && !mx.room[g[0]];
+            '<span class="rk-get-g">' + (ONE ? GETX : GET).map(g => { const full = live && mx.today < G && !mx.room[g[0]];
                 return '<span class="rk-get-i' + (full ? ' full' : '') + '">' + ico(g[1], '', 'rk-get-ic', g[2]) + '<span>' + esc(tr('k_' + g[0])) + '</span>' + (all ? '' : full ? '<b role="img" aria-label="' + esc(tr('doneT')) + '">\u2713</b>' : '<b class="num">+' + sunPts(g[0]) + '</b>') + '</span>'; }).join('') + '</span></button>';
     }
     function html() {
@@ -419,7 +423,7 @@
         const row = (icon, a, b) => '<li><span class="rk-inf-i" aria-hidden="true">' + icon + '</span><span class="rk-inf-w"><b>' + sunHTML(esc(a)) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + '</span></li>';
         return '<div class="rk-lad-h rk-inf-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('info', '', '', 'i') + '</span><h3 class="rk-cmp-t">' + esc(tr('info')) + '</h3>' +
             '<button type="button" class="rk-lad-x" data-inf="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><ul class="rk-inf">' +
-            (ONE ? row(ico('star', '', 'rk-star', '\u2605'), tr('getA') + ': ' + GET.map(g => tr('k_' + g[0])).join(', '), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') + row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :
+            (ONE ? row(ico('star', '', 'rk-star', '\u2605'), tr('getA') + ': ' + GETX.map(g => tr('k_' + g[0])).join(', '), '') + row(ico('camera', '', '', '\u25a3'), tr('iPic'), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('move', '', '', '\u2191'), tr('iBody'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') + row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :
             GET.map(g => row(ico(g[1], '', '', g[2]), tr('k_' + g[0]) + ': +' + sunPts(g[0]) + ' \u2600', tr('capD', { n: sunCap(g[0]) }))).join('') +
             row(pIco('w'), tr('iFull'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iNew'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iXp'), '')) +
             row('<span class="rk-mv up">\u25b2</span><span class="rk-mv dn">\u25bc</span>', tr('iMove'), '') +

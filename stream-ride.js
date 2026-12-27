@@ -2156,21 +2156,27 @@ function payRide(res) {
     if (!S || !Array.isArray(S.ledger) || typeof B.awardWith !== 'function' || !(res.score > 0)) return null;
     const d0 = new Date(), p2 = n => (n < 10 ? '0' : '') + n, day = d0.getFullYear() + '-' + p2(d0.getMonth() + 1) + '-' + p2(d0.getDate()), before = +S.xp || 0;
     const n = S.ledger.filter(e => e && e.src === 'ride' && e.day === day).length;
-    if (n >= 3) return { xp: 0, before, after: before };
-    const xp = clamp(Math.round(res.score / 200), 1, 10);
+    /* 27 Dec 2026 (night, Emmanuel: "I actually don't want any cap ... as much as you want throughout the day ... But I want different
+       things to give different amount of points. Because ... looking at a screen and playing the game, that's not healthy. But ...
+       using your eyes ... your neck ... your hand or your finger ... give more points ... on the treadmill ... even more"): every
+       finished game pays, as many a day as you play. With the finger on the glass it is 1 XP per 200 light, 1 to 10. Played with
+       your body for more than half of the game (ride-hands-free.js: head, eyes, hand, finger) it counts twice; on the treadmill,
+       where the camera sees your steps, three times. Before: the first three games of a day only. */
+    const way = (G.treadT || 0) > res.time * .5 ? 3 : (G.extT || 0) > res.time * .5 ? 2 : 1;
+    const xp = clamp(Math.round(res.score / 100), 2, 20) * way;   /* the same night: twice the old rate, so a game is worth about a logged meal */
     let got = +B.awardWith(xp, TX.name + ' · ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true) || 0;
     /* 27 Dec 2026 (night, Emmanuel: "every time you ... beat your last score, then you can take those coins with you to the ranking.
        Or whatever small way you think"; "only when they have beaten their own score or anyone else's score in the top three"): a new
-       best on this phone takes the light you beat it by home, 1 XP per 50 light, at least 1 and at most 30; a score that lands in
-       the game's top three without being the best takes 5. Once a day (ride-best:<day>). A best only goes up and the top three only
-       gets harder, so this cannot be farmed by playing again and again. */
+       best on this phone takes the light you beat it by home, 1 XP per 50 light, at least 1 and at most 50; a score that lands in
+       the game's top three without being the best takes 5. Each time it happens (his word: no cap; ride-best:<day>:<n>). A best
+       only goes up and the top three only gets harder, so this cannot be farmed by playing again and again. */
     /* later the same night (Emmanuel: "he could see who's at the top, and I can see who are next to me"): the top three is the one
        everyone shares (ride-board.js, "Best of everyone", as it stood when this game ended); only where that board is not to be had
        (signed out, offline) the phone's own list stands in */
     const bd = res.board, RB = W.LowiRideBoard, all = RB && RB.state ? RB.state().last : null, t3 = all ? all.filter(r => r && r.rank <= 3) : null;
     const top3 = t3 ? (t3.length < 3 || res.score > Math.min.apply(null, t3.map(r => +r.score || 0))) : (bd && bd.rank >= 0 && bd.rank < 3);
-    if (bd && (bd.isBest || top3) && !S.ledger.some(e => e && e.src === 'ride-best' && e.day === day))
-      got += +B.awardWith(bd.isBest ? clamp(Math.round((res.score - (+bd.prev || 0)) / 50), 1, 30) : 5, TX.best + ' · ' + res.score, 'ride-best', 'ride-best:' + day, { score: res.score, prev: +bd.prev || 0 }, true) || 0;
+    if (bd && (bd.isBest || top3))
+      got += +B.awardWith(bd.isBest ? clamp(Math.round((res.score - (+bd.prev || 0)) / 25), 2, 100) : 10, TX.best + ' · ' + res.score, 'ride-best', 'ride-best:' + day + ':' + (n + 1), { score: res.score, prev: +bd.prev || 0 }, true) || 0;
     return { xp: got, before, after: Math.max(+S.xp || 0, before + got) };
   } catch (e) { return null; }
 }
@@ -2318,6 +2324,7 @@ function extTick(dt) {
   G.tread = ext.pace != null && own ? PACE.v0 + (PACE.v1 - PACE.v0) * Math.pow(ext.pace, PACE.k) : null;
   G.beat = G.tread != null ? 1 + 1.5 * ext.pace : 1;
   G.shield = !!ext.shield && own;
+  if (own && G.mode === 'ride') { if (ext.on) G.extT = (G.extT || 0) + dt; if (G.tread != null) G.treadT = (G.treadT || 0) + dt; }   /* how the game was played (payRide) */
   if (!ext.on) return;
   if (performance.now() - ext.t > 600) { steerBy(null); return; }
   if (G.mode === 'end') {

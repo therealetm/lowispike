@@ -35,18 +35,22 @@ test('the line says who wins: number one on the month\'s last day', () => {
 test('the game is called the game, with no "+1", and the rules give its real rate', () => {
   const rk = board('en'), h = rk._html(), i = rk._info();
   assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+\d/);
-  assert.match(i, /every 200 light you catch is 1 XP, up to 10 XP a game, 3 games a day/);
-  assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 200\), 1, 10\);/, 'what the rules say is what the game pays');
+  assert.match(i, /every 100 light is 1 XP, up to 20 XP a game\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
+  assert.match(i, /first picture of the day in the Community: 500 XP, the most you can get every day/); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Move'), 'the picture comes first in the box');
+  assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 100\), 2, 20\) \* way;/, 'what the rules say is what the game pays');
   assert.match(i, /Whoever is #1 on the last day of a month wins that month/); assert.doesNotMatch(h + i, /prize|money|\u20ac/i);
 });
-test('a new best in the game takes points home: bounded, once a day, in the one ledger', () => {
+test('a new best or a top-three score in the game takes points home, bounded, in the one ledger; a picture in the Community pays the most', () => {
   const SR = R('stream-ride.js'), pay = SR.slice(SR.indexOf('function payRide('), SR.indexOf('\n}', SR.indexOf('function payRide(')));
-  assert.match(pay, /bd && \(bd\.isBest \|\| top3\) && !S\.ledger\.some\(e => e && e\.src === 'ride-best' && e\.day === day\)/, 'a best or a top-three score, once a day');
-  assert.match(pay, /bd\.isBest \? clamp\(Math\.round\(\(res\.score - \(\+bd\.prev \|\| 0\)\) \/ 50\), 1, 30\) : 5,/, 'only the light you beat it by, at most 30');
-  assert.match(pay, /'ride-best', 'ride-best:' \+ day,/, 'a stable event id: never paid twice');
+  assert.match(pay, /if \(bd && \(bd\.isBest \|\| top3\)\)\n/, 'a best or a top-three score, each time (the owner: no cap)');
+  assert.match(pay, /bd\.isBest \? clamp\(Math\.round\(\(res\.score - \(\+bd\.prev \|\| 0\)\) \/ 25\), 2, 100\) : 10,/, 'only the light you beat it by, at most 100');
+  assert.match(pay, /'ride-best', 'ride-best:' \+ day \+ ':' \+ \(n \+ 1\),/, 'a stable event id: never paid twice');
   assert.match(SR, /res\.board = bestsAdd\(res, !!quit\); res\.pay = quit \? null : payRide\(res\);/, 'the best is known before the pay; a game left early pays nothing');
   assert.match(pay, /RB = W\.LowiRideBoard, all = RB && RB\.state \? RB\.state\(\)\.last : null, t3 = all \? all\.filter\(r => r && r\.rank <= 3\) : null;/, 'the top three everyone shares');
   assert.match(pay, /top3 = t3 \? \(t3\.length < 3 \|\| res\.score > Math\.min\.apply\(null, t3\.map\(r => \+r\.score \|\| 0\)\)\) : \(bd && bd\.rank >= 0 && bd\.rank < 3\);/, 'the phone\'s list only where the shared one is not to be had');
   assert.match(R('ride-board.js'), /state: \(\) => \(\{ off, last \}\)/);
-  assert.match(board('en')._info(), /Beat your best or reach the game(&#39;|')s top three: up to 30 XP more, once a day/);
+  assert.match(board('en')._info(), /Beat your best in the game: up to 100 XP more\. Reach its top three: 10 XP more/);
+  const CC = R('community-chat.js');
+  assert.match(CC, /return \+V\.awardWith\(500,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
+  assert.match(CC, /await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);if\(food\)logChatMeal\(food,body,pin\.id\);if\(!sel\)payPhoto\(\);/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
 });

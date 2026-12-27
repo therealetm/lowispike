@@ -1038,6 +1038,13 @@ function shrinkPhoto(file){return new Promise((res,rej)=>{if(!file)return rej(ne
 function pickPhoto(){if(photoBusy)return;if(!scope){notice=tr('mediaSignIn');refresh();return;}const f=D.getElementById('cmPhotoFile');if(f){try{f.value='';}catch(e){}f.click();}}
 async function takePhoto(file){if(!file)return;try{const p=await shrinkPhoto(file);pendingPhoto={id:newPhotoId(),blob:p.blob,preview:p.preview,w:p.w,h:p.h,src:''};notice='';lookFood(pendingPhoto,file);}catch(e){pendingPhoto=null;notice=tr(e&&e.message==='big'?'photoBig':'photoBad');}refresh();focusInput();}
 function clearPhoto(){pendingPhoto=null;try{if(W.LowiBackStack)W.LowiBackStack.drop(FX_BACK);}catch(e){}const el=D.getElementById('csPhoto');if(el){el.innerHTML='';el.dataset.pid='';}}
+/* 27 Dec 2026 (night, Emmanuel: "the highest points that everyone gets ... should be posting a picture in the community ... someone
+   posting a picture in the community every day is practically almost able to compete against someone who intensively plays the game"):
+   your first picture of the day in the room everyone reads pays 500 XP, more than anything else you can do every day (a long workout pays up to 450). Once a day (event id
+   community-photo:<day>), through the one ledger; never a private chat, never a chat with a bot. */
+function payPhoto(){try{const V=W.LowiVitalsBridge;if(!V||typeof V.awardWith!=='function')return 0;const d=new Date(),p2=n=>(n<10?'0':'')+n,day=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+ const lg=String((D.documentElement&&D.documentElement.lang)||'en').slice(0,2),lab={de:'Bild in der Community',es:'Foto en la comunidad'}[lg]||'Picture in the Community';
+ return +V.awardWith(500,lab,'community-photo','community-photo:'+day)||0;}catch(e){return 0;}}
 async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||navigator.onLine===false){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  const ds=draftState(),pin=pendingPhoto,p=sel&&roster().get(sel);let cap=String(ds.draft.text||'').trim(),tag='';
  if(!bot&&pin.ai&&pin.ai.st==='look'){pin.wait=true;refresh();return;}const food=!bot&&pin.ai&&pin.ai.st==='ok'?pin.ai:null;
@@ -1049,7 +1056,7 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
   if(!body){const path=scope+'/chat-'+pin.id+'.jpg';if(!pin.src)pin.src=await mediaUpload(path,pin.blob,['image/jpeg']);
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
-  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);if(food)logChatMeal(food,body,pin.id);}}
+  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);if(food)logChatMeal(food,body,pin.id);if(!sel)payPhoto();}}
  catch(e){photoBusy=false;notice=tr('photoFailed');}
  photoBusy=false;refresh();}
 /* 29 Nov 2026 (Emmanuel: "He even send his food in the group but it didn't update the gap"): your own food photo sent in the chat is

@@ -25,7 +25,12 @@ const module = { exports: {} };
    - where a video stands and how it comes back after a reload (STAGES, genNew, revive, genLine), and what went wrong in one plain
      line (FAILS, failOf, failLine);
    - the gestures of the video it learns from, in words and without a word about who made them (seenOf().moves -> cleanRead ->
-     scriptPrompt and movesFor -> clipPrompt). The video model gets a first picture and words, never another video. */
+     scriptPrompt and movesFor -> clipPrompt). The video model gets a first picture and words, never another video.
+   27 Dec 2026 (night), "which model makes it, and your own key" (DECISIONS.md). Emmanuel: "within the app they were able to use
+   whatever video model they want. I want to do that too." This file also holds the ONE list of video models for the phone and the
+   server (MODELS: who makes it, what one clip costs the app and what it sells for), what each model is sent (falInput,
+   falImageInput), what a tap costs with the chosen model or on the person's own key (priceOf), and how a key is looked at before it
+   is used (ownKey). The key itself is never in this file's hands longer than one call. */
 (function (root) {
   'use strict';
   var LANGS = {en: 'English', de: 'German', es: 'Spanish'};
@@ -510,7 +515,117 @@ const module = { exports: {} };
   function photoHint(o) { o = o || {}; if (Math.min(+o.w || 0, +o.h || 0) < LIMITS.faceMin) return 'small'; return +o.edge >= 0 && +o.edge < 7 ? 'studio' : ''; }
 
   /* ---------------- prices ---------------- */
-  function price(p) { p = p || {}; var pic = Math.round(+p.picture), vid = Math.round(+p.video); return {picture: pic > 0 ? pic : PRICE.picture, video: vid > 0 ? vid : PRICE.video}; }
+  function price(p) {
+    p = p || {}; if (p.own === true) return {picture: 0, video: 0, own: true};   /* 27 Dec 2026 (night): it runs on the person's own key, so nothing is taken here */
+    var pic = Math.round(+p.picture), vid = Math.round(+p.video); return {picture: pic > 0 ? pic : PRICE.picture, video: vid > 0 ? vid : PRICE.video};
+  }
+
+  /* ---------------- 27 Dec 2026 (night): which model makes the video, and your own key ----------------
+     Credits by default (the app pays the model company and sells credits with a margin), and "your own key" for members (they
+     pay the model company themselves; it costs no credits here).
+     MODELS is the one list, in the order the screen shows it. Per model:
+       id        its name in requests and on the phone
+       provider  'google' (the app's own road since 30 Nov 2026) or 'fal' (a model marketplace: one key, many models)
+       name      what the person reads; line: what it is good at, at most 5 words, EN / DE / ES
+       secs      how long one clip is
+       usd       what the provider takes for one clip of that length, upright, 720p, sound on; src: the page that says so and the day
+       fal       for a marketplace model, from its own page: app (what it is called there), img (the field the first picture goes
+                 in), dur (how its page wants 8 seconds written), more (upright, 720p, sound on, where the page has such a field)
+       credits   COMPUTED, never typed: creditsOf(usd) = ceil(usd x 1.35 / 0.077), at least 20. 1.35 is the app's margin, 0.077 what
+                 the cheapest credit costs (19.99 for 260). The one exception is the app's own road ('veo', keep: true): it stays
+                 PRICE.video, 20, as it has been.
+     How the pages were read (27 Dec 2026): fal.ai could not be opened from the build session, so each model's page was read through
+     a search of that site alone, and its fields were compared with the type list in the marketplace's own client package
+     (the npm package fal-ai/client, 1.11.0, src/types/endpoints.d.ts) where the model is in it (Kling 4.0, Happy Horse 1.1, the picture model; the
+     two Veo entries are not in that list and stand on their pages alone). Before the marketplace key is added, open each page once
+     and compare the price.
+     Every model here makes a video from ONE first picture and speaks the words of the prompt itself, with sound. Not on the list,
+     each for what its own page says: Seedance 2 (its maker takes no first picture with a real person's face), LTX 2.5 (speech from
+     the written words is described for sound-to-video only), Kling 3 (its voice speaks English and Chinese only). */
+  var RATE = {margin: 1.35, credit: 0.077, min: 20};
+  function creditsOf(usd, min) { var n = Math.ceil(Math.round(+usd * RATE.margin / RATE.credit * 1e6) / 1e6); return Math.max(min == null ? RATE.min : min, n > 0 ? n : 0); }
+  var FALP = 'https://fal.ai/models/', READ_ON = '; read 27 Dec 2026';
+  var MODELS = [
+    {id: 'veo', provider: 'google', name: 'Veo', line: ['The standard', 'Der Standard', 'El estándar'], secs: 8, usd: 0.8, keep: true,
+      src: 'https://ai.google.dev/gemini-api/docs/pricing (the fast Veo, 720p with sound, 0.10 USD a second: that page could not be opened from the build session, the figure is what price lists of that week give for it; not verified)'},
+    {id: 'veo-fast', provider: 'fal', name: 'Veo 3.1 Fast', line: ['Fast, natural speech', 'Schnell, natürliche Sprache', 'Rápido, habla natural'], secs: 8, usd: 1.2,
+      src: FALP + 'fal-ai/veo3.1/fast/image-to-video (0.15 USD a second with sound at 720p; fields: ' + FALP + 'fal-ai/veo3.1/fast/image-to-video/api' + READ_ON + ')',
+      fal: {app: 'fal-ai/veo3.1/fast/image-to-video', img: 'image_url', dur: '8s', more: {aspect_ratio: '9:16', resolution: '720p', generate_audio: true}}},
+    {id: 'veo-lite', provider: 'fal', name: 'Veo 3.1 Lite', line: ['The light version', 'Die leichte Version', 'La versión ligera'], secs: 8, usd: 0.4,
+      src: FALP + 'fal-ai/veo3.1/lite/image-to-video (0.05 USD a second with sound at 720p; fields: ' + FALP + 'fal-ai/veo3.1/lite/image-to-video/api' + READ_ON + ')',
+      fal: {app: 'fal-ai/veo3.1/lite/image-to-video', img: 'image_url', dur: '8s', more: {aspect_ratio: '9:16', resolution: '720p', generate_audio: true}}},
+    {id: 'kling-4', provider: 'fal', name: 'Kling 4.0', line: ['Strong movement, lip sync', 'Starke Bewegung, lippensynchron', 'Buen movimiento, labios sincronizados'], secs: 8, usd: 1.256,
+      src: FALP + 'kling/v4/image-to-video (0.157 USD a second at 720p, sound and lip sync always on, 3 to 30 seconds; fields: V4ImageToVideoInput in the client package' + READ_ON + ')',
+      fal: {app: 'kling/v4/image-to-video', img: 'start_image_url', dur: 8, more: {resolution: '720p'}}},
+    {id: 'happy-horse', provider: 'fal', name: 'Happy Horse 1.1', line: ['Real motion with sound', 'Echte Bewegung mit Ton', 'Movimiento real con sonido'], secs: 8, usd: 1.12,
+      src: FALP + 'alibaba/happy-horse/v1.1/image-to-video (0.14 USD a second at 720p, sound with the picture, 3 to 15 seconds, keeps the picture\'s shape; fields: HappyHorseImageToVideoInput in the client package' + READ_ON + ')',
+      fal: {app: 'alibaba/happy-horse/v1.1/image-to-video', img: 'image_url', dur: 8, more: {resolution: '720p'}}}
+  ];
+  MODELS.forEach(function (m) { m.credits = m.keep ? PRICE.video : creditsOf(m.usd); });
+  /* the first picture when the video runs through the marketplace: one picture model there that keeps a real person's face from
+     their own photos (its "edit" road: up to 14 pictures to go by). sync_mode: the picture comes back in the answer itself and is
+     not kept in the account's history there. */
+  var FAL_IMAGE = {app: 'fal-ai/nano-banana-2/edit', usd: 0.08, src: FALP + 'fal-ai/nano-banana-2/edit (0.08 USD a picture at 1K; fields: NanoBanana2EditInput in the client package' + READ_ON + ')'};
+  function picCredits(provider) { return provider === 'fal' ? creditsOf(FAL_IMAGE.usd, 1) : PRICE.picture; }
+  /* the model a request names; no name: the app's own road, so nothing changes for anyone who never chooses; an unknown name: null */
+  function modelOf(id) { if (id == null || id === '') return MODELS[0]; id = s(id); return MODELS.filter(function (m) { return m.id === id; })[0] || null; }
+  /* which models are ON for one person. have: {google, fal}, each 'own' (the person sent their own key for it), 'app' (the app's key
+     is on the server) or '' (no key anywhere: not listed); off: ids the owner switched off on the app's key. `credits` is what one
+     clip sells for, `picture` what its first picture does; with own: true neither is taken. */
+  function modelsOn(have, off) {
+    have = have || {}; off = Array.isArray(off) ? off : [];
+    return MODELS.filter(function (m) { var h = have[m.provider]; return h === 'own' || (h === 'app' && off.indexOf(m.id) < 0); })
+      .map(function (m) { return {id: m.id, provider: m.provider, name: m.name, secs: m.secs, credits: m.credits, picture: picCredits(m.provider), own: have[m.provider] === 'own'}; });
+  }
+  /* that answer as the phone keeps it: only models this file knows, each once, the server's numbers where they are numbers */
+  function modelsIn(list) {
+    var seen = {};
+    return (Array.isArray(list) ? list : []).map(function (x) {
+      var m = x && typeof x === 'object' && typeof x.id === 'string' ? modelOf(x.id) : null; if (!m || !x.id || seen[m.id]) return null; seen[m.id] = 1;
+      var c = Math.round(+x.credits), p = Math.round(+x.picture);
+      return {id: m.id, provider: m.provider, name: m.name, secs: m.secs, credits: c > 0 && c < 1000 ? c : m.credits, picture: p > 0 && p < 100 ? p : picCredits(m.provider), own: x.own === true};
+    }).filter(Boolean);
+  }
+  /* the model the composer uses: the one the person chose while it is on, else the first one that is on (the app's own road when
+     that is on). lost: a model was chosen and is not on any more. list: modelsIn(); nothing on: {m: null} */
+  function modelPick(list, id) {
+    list = list || []; id = s(id);
+    var hit = list.filter(function (x) { return x.id === id; })[0];
+    return {m: hit || list[0] || null, lost: !!id && !hit && list.length > 0};
+  }
+  /* what one picture and one clip take with that model: {picture, video} in credits, or {picture: 0, video: 0, own: true} on the
+     person's own key. Without a model (the list is not known): the server's own numbers, as before. */
+  function priceOf(x, base) { return !x ? price(base) : x.own ? {picture: 0, video: 0, own: true} : {picture: x.picture, video: x.credits}; }
+  /* how long the video gets with n clips of that model; a model whose clip is not 8 seconds says its real seconds */
+  function secsOf(n, m) { var one = m && m.secs > 0 ? m.secs : LIMITS.sec; return one === LIMITS.sec ? secOf(n) : Math.round(secOf(n) * one / LIMITS.sec); }
+  /* what a marketplace model is sent, in its own page's field names: the words, the first picture (as a data address, which its
+     pages take in place of a link), 8 seconds, and upright, 720p, sound on where it has such a field (two of the models keep
+     the picture's own upright shape and always make sound, so they have none). */
+  function falInput(m, prompt, image) {
+    var f = m && m.fal; if (!f) return null;
+    var o = {prompt: s(prompt).slice(0, 2500)}; o[f.img] = 'data:image/jpeg;base64,' + s(image); o.duration = f.dur;
+    Object.keys(f.more).forEach(function (k) { o[k] = f.more[k]; });
+    return o;
+  }
+  /* and what its picture model is sent: the instructions and the person's own photos, upright, one picture, in the answer itself */
+  function falImageInput(prompt, refs) {
+    return {prompt: s(prompt), image_urls: (Array.isArray(refs) ? refs : []).map(function (d) { return 'data:image/jpeg;base64,' + s(d); }), aspect_ratio: '9:16', output_format: 'jpeg', resolution: '1K', num_images: 1, sync_mode: true};
+  }
+  /* an address the marketplace's answer gave that its key may be sent to: https, no port, no user, on fal.run or fal.ai (the rule
+     its own client keeps before it sends a key anywhere) -> the address, or '' */
+  function falUrl(u) { try { var x = new URL(s(u)); return x.protocol === 'https:' && !x.port && !x.username && !x.password && /(^|\.)fal\.(run|ai)$/.test(x.hostname) ? x.href : ''; } catch (e) { return ''; } }
+  /* an address a finished file is fetched from (no key goes there): https, a host with a name; never a number or this machine */
+  function fileUrl(u) { try { var x = new URL(s(u)), h = x.hostname; return x.protocol === 'https:' && !x.username && !x.password && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h) && !/^[0-9.]+$/.test(h) && !/(^|\.)(localhost|local|internal|lan)$/i.test(h) ? x.href : ''; } catch (e) { return ''; } }
+  /* a person's own key, looked at loosely before it is used or kept: one line of letters, digits and - _ . : , 20 to 200 of them
+     -> the key, or '' (not a key). Whether it is a real one only its provider can say. */
+  var OWN = ['fal', 'google'];
+  function ownKey(provider, v) { v = typeof v === 'string' ? v.trim() : ''; return OWN.indexOf(provider) >= 0 && /^[A-Za-z0-9_.:-]{20,200}$/.test(v) ? v : ''; }
+  /* a provider's words with the key taken out, before they go anywhere: the whole key and each of its parts */
+  function noKey(t, key) {
+    t = s(t); key = s(key); if (!key) return t;
+    [key].concat(key.split(/[:.]/)).filter(function (k) { return k.length >= 8; }).forEach(function (k) { t = t.split(k).join('[key]'); });
+    return t;
+  }
 
   /* ---------------- 27 Dec 2026 (evening): one screen, a generator ----------------
      One text box, one tap. What the box means, what the tap makes and spends, where a video stands, what went wrong. */
@@ -584,7 +699,7 @@ const module = { exports: {} };
        done
      run: a tap asked for it and it is not finished (it goes on when the screen is opened again); fail: why it stopped ('' = it did not). */
   var KEY = 'lowi.studio.remix.v1', STAGES = ['watch', 'write', 'pics', 'clips', 'join', 'done'];
-  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai'];
+  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai', 'ownKey', 'ownMoney'];
   function srcOf(x) { x = x || {}; return {id: s(x.id).slice(0, 80), link: linkOf(x.link), creator: line(x.creator, 80), views: Math.max(0, Math.round(+x.views || 0))}; }
   /* pic, vid: 'none' | 'busy' | 'ok' | 'fail'; op: the video job's name while it is being made; err: 'start' when a video never
      started (nothing was charged) */
@@ -635,6 +750,7 @@ const module = { exports: {} };
       var o = {beat: BEATS.indexOf(s(x.beat)) >= 0 ? s(x.beat) : 'show', act: line(x.act, LIMITS.actChars), say: line(x.say, 1000), pic: pic, vid: vid, op: vid === 'busy' ? op : '', err: vid === 'fail' && x.err === 'start' ? 'start' : ''};
       if (x.cont === true) o.cont = true;   /* its first picture is the last picture of the clip before it ("Continue") */
       if (vid === 'busy' && !op && rid) { o.rid = rid; o.ask = ask; }
+      if (vid === 'busy' && x.own === true) o.own = true;   /* 27 Dec 2026 (night): this video is being made on the person's own key, so fetching it needs that key again */
       /* a picture that was asked for and whose answer never came (the page went away): it may have been paid for, so making it again is said, not done silently */
       if (pic !== 'ok' && Number(x.pask) > 0) o.pask = Math.floor(Number(x.pask));
       var sps = (Array.isArray(x.sps) ? x.sps : []).map(s).filter(function (q) { return /^[A-Za-z0-9_.:-]{1,64}$/.test(q); }).slice(-6); if (sps.length) o.sps = sps;
@@ -658,6 +774,10 @@ const module = { exports: {} };
     if (nx.length) o.next = {scenes: nx, look: NOTHING.indexOf(s(d.next.look)) >= 0 ? s(d.next.look) : o.look, hooks: (Array.isArray(d.next.hooks) ? d.next.hooks : []).slice(-LIMITS.hooks).map(function (x) { return line(x, LIMITS.sayChars); }).filter(Boolean)};
     if (fail && line(d.why, 240)) o.why = line(d.why, 240);   /* what Google said, for the owner's eyes */
     if (d.still === true && !photo) o.still = true;           /* it began as a photo ("Make it move"): its picture is that photo */
+    /* 27 Dec 2026 (night): the model the last tap chose for it and whether that tap ran on the person's own key (the run keeps to
+       both: what the tap said it takes is what it takes); prov: the failure came from the marketplace's road */
+    var mo = /^[a-z0-9-]{2,24}$/.test(s(d.model)) ? modelOf(s(d.model)) : null; if (stage !== 'done') { if (mo) o.model = mo.id; if (d.own === true) o.own = true; }
+    if (fail && d.prov === 'fal') o.prov = 'fal';
     var qu = queueOf(d.queue); if (qu) o.queue = qu;
     return o;
   }
@@ -696,21 +816,27 @@ const module = { exports: {} };
     if (FAILS.indexOf(m) >= 0) return m;
     if (m === 'too_few_words') return 'few';
     if (m === 'not_configured') return 'nokey';
+    if (m === 'own_key') return 'ownKey';        /* 27 Dec 2026 (night): the person's own key was refused, or is not on this phone any more */
+    if (m === 'own_money') return 'ownMoney';    /* their account at the model company has no money on it */
     /* Google refuses the app's key (no billing, no model), at whatever step: said as what it is, never as "busy" or "try again later".
        offv: at the videos, where the pictures were made and paid, so only "nothing was taken for the video" is true */
     if (m === 'no_quota' || m === 'no_model') return stage === 'clips' ? 'offv' : 'off';
     return stage === 'pics' ? 'pic' : stage === 'clips' ? 'vid' : 'ai';
   }
   /* the line for it. The owner reads what to switch on; everyone else only that nothing was taken. */
-  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail'};
-  function failLine(code, lang, owner) { var k = owner && (code === 'off' || code === 'offv') ? 'fOffOwner' : owner && code === 'nokey' ? 'fKeyOwner' : FAIL_K[code]; return k ? t(k, lang) : ''; }
+  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney'};
+  /* prov 'fal' (27 Dec 2026, night): the owner reads what to switch on at the model marketplace, not at Google */
+  function failLine(code, lang, owner, prov) {
+    var mk = prov === 'fal', k = owner && (code === 'off' || code === 'offv') ? (mk ? 'fOffOwnerM' : 'fOffOwner') : owner && code === 'nokey' ? (mk ? 'fKeyOwnerM' : 'fKeyOwner') : FAIL_K[code];
+    return k ? t(k, lang) : '';
+  }
   /* the saved file is named after the person's own thing (never after the video it learned from) */
   function fileName(name, i) { var w = toks(s(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 30); return 'lowispike-video' + (w ? '-' + w : '') + (i != null ? '-' + (i + 1) : '') + '.mp4'; }
 
   /* ---------------- the screens' words (EN / DE / ES) ---------------- */
   var TX = {
     rowT: ['Make a video (AI)', 'Video machen (KI)', 'Crear un vídeo (IA)'], rowS: ['A finished video of you, ready to post', 'Ein fertiges Video von dir, bereit zum Posten', 'Un vídeo tuyo terminado, listo para publicar'],
-    group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture costs {p}, a video {v}', 'Ein Bild kostet {p}, ein Video {v}', 'Una imagen cuesta {p}, un vídeo {v}'],
+    group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture from {p}, a video from {v}', 'Ein Bild ab {p}, ein Video ab {v}', 'Una imagen desde {p}, un vídeo desde {v}'],
     title: ['Make a video', 'Video machen', 'Crear un vídeo'],
     strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
     noViews: ['No view numbers known yet, so the newest comes first.', 'Noch keine Aufrufzahlen bekannt, darum steht das Neueste vorn.', 'Aún no hay cifras de vistas, así que va primero el más nuevo.'],
@@ -800,6 +926,8 @@ const module = { exports: {} };
     eLongAll: ['Too many words: at most {n} fit into 30 seconds.', 'Zu viele Worte: höchstens {n} passen in 30 Sekunden.', 'Demasiadas palabras: caben {n} como máximo en 30 segundos.'],
     gOne: ['One at a time. This one first.', 'Eins nach dem anderen. Erst dieses.', 'De uno en uno. Primero este.'],
     gTopic: ['my everyday life', 'mein Alltag', 'mi día a día'],
+    mineT: ['Or tap one from your Studio', 'Oder tipp eins aus deinem Studio an', 'O toca una de tu Studio'], mineA: ['Use this picture of me', 'Dieses Bild von mir nehmen', 'Usar esta imagen mía'],
+    faceFail: ['That photo could not be read. Try another one.', 'Das Foto ließ sich nicht lesen. Nimm ein anderes.', 'No se pudo leer esa foto. Prueba con otra.'],
     youS: ['One or two photos of your face. A selfie by a window works best.', 'Ein oder zwei Fotos von deinem Gesicht. Ein Selfie am Fenster klappt am besten.', 'Una o dos fotos de tu cara. Un selfi junto a una ventana funciona mejor.'],
     gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
     likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],
@@ -816,12 +944,51 @@ const module = { exports: {} };
     fSays: ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}'],
     fBusy: ['The AI is busy right now. Nothing was taken. Try again in a minute.', 'Die KI ist gerade ausgelastet. Es wurde nichts abgezogen. Versuch es in einer Minute nochmal.', 'La IA está ocupada ahora mismo. No se cobró nada. Inténtalo en un minuto.'],
     fPicLost: ['The picture was cut off while it was being made. Making it again costs one more picture.', 'Das Bild wurde beim Entstehen unterbrochen. Es nochmal zu machen kostet ein weiteres Bild.', 'La imagen se cortó mientras se creaba. Crearla otra vez cuesta una imagen más.'],
-    fPaused: ['This one is not finished. Nothing more was taken.', 'Dieses hier ist nicht fertig. Mehr wurde nicht abgezogen.', 'Este no está terminado. No se cobró nada más.']
+    fPaused: ['This one is not finished. Nothing more was taken.', 'Dieses hier ist nicht fertig. Mehr wurde nicht abgezogen.', 'Este no está terminado. No se cobró nada más.'],
+    /* 27 Dec 2026 (night): which model makes it, and your own key */
+    mChipA: ['Video model: {m}. Tap to choose another.', 'Videomodell: {m}. Tippen, um ein anderes zu wählen.', 'Modelo de vídeo: {m}. Toca para elegir otro.'],
+    mT: ['Which model makes it?', 'Welches Modell macht es?', '¿Qué modelo lo hace?'],
+    mS: ['Same selfie, same words. The look and the price differ. The price is for this video.', 'Gleiches Selfie, gleiche Worte. Aussehen und Preis sind anders. Der Preis gilt für dieses Video.', 'Misma selfie, mismas palabras. Cambian el aspecto y el precio. El precio es para este vídeo.'],
+    mRow: ['{s} s · {p}', '{s} s · {p}', '{s} s · {p}'], mRowP: ['One photo · {p}', 'Ein Foto · {p}', 'Una foto · {p}'],
+    mOwn: ['your key', 'dein Schlüssel', 'tu clave'], mFree: ['free', 'gratis', 'gratis'],
+    mRowA: ['{m}: {l}. {r}', '{m}: {l}. {r}', '{m}: {l}. {r}'],
+    mBack: ['{m} is not on any more. Back to {d}.', '{m} ist nicht mehr an. Zurück zu {d}.', '{m} ya no está activo. De vuelta a {d}.'],
+    mKeyRow: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'],
+    gPriceOwn: ['This runs on your own key. Nothing is taken from your credits. Tap to see your key.', 'Das läuft über deinen eigenen Schlüssel. Von deinen Credits wird nichts abgezogen. Tippen zeigt deinen Schlüssel.', 'Esto usa tu propia clave. No se cobra nada de tus créditos. Toca para ver tu clave.'],
+    fOwnKey: ['Your own key did not work. Nothing was taken. Check it under “Your own key”.', 'Dein eigener Schlüssel hat nicht funktioniert. Es wurde nichts abgezogen. Prüf ihn unter „Dein eigener Schlüssel“.', 'Tu propia clave no funcionó. No se cobró nada. Revísala en «Tu propia clave».'],
+    fOwnMoney: ['Your account at the model company has no money on it. Add money there, then try again.', 'Auf deinem Konto bei der Modellfirma ist kein Guthaben. Lade dort auf und versuch es dann nochmal.', 'Tu cuenta en la empresa del modelo no tiene saldo. Añade saldo allí e inténtalo otra vez.'],
+    fOffOwnerM: ['The model marketplace refuses the app\'s key: no money on the account, or the key is wrong. Add money there or renew the key (FAL_KEY), then tap Try again.', 'Der Modell-Marktplatz lehnt den Schlüssel der App ab: kein Guthaben auf dem Konto, oder der Schlüssel ist falsch. Lade dort auf oder erneuere den Schlüssel (FAL_KEY) und tippe dann auf Nochmal versuchen.', 'El mercado de modelos rechaza la clave de la app: no hay saldo en la cuenta o la clave es incorrecta. Añade saldo o renueva la clave (FAL_KEY) y luego toca Reintentar.'],
+    fKeyOwnerM: ['The app has no key for the model marketplace on the server yet (FAL_KEY). Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Schlüssel für den Modell-Marktplatz (FAL_KEY). Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene en el servidor una clave para el mercado de modelos (FAL_KEY). Añádela y luego toca Reintentar.'],
+    fSaysM: ['The marketplace says: {d}', 'Der Marktplatz sagt: {d}', 'El mercado dice: {d}'],
+    keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos'],
+    keyTop: ['Your own key', 'Eigener Schlüssel', 'Tu propia clave'],   /* the page's own heading: short enough for the narrowest phone */
+    keyLead: ['With a key of your own, your videos are made on your own account at a model company.', 'Mit einem eigenen Schlüssel entstehen deine Videos über dein eigenes Konto bei einer Modellfirma.', 'Con una clave propia, tus vídeos se crean con tu propia cuenta en una empresa de modelos.'],
+    keyMoney: ['You pay the model company directly. Nothing is taken from your credits here.', 'Du zahlst direkt an die Modellfirma. Hier wird nichts von deinen Credits abgezogen.', 'Pagas directamente a la empresa del modelo. Aquí no se cobra nada de tus créditos.'],
+    keyHow: ['How to get a key', 'So bekommst du einen Schlüssel', 'Cómo conseguir una clave'],
+    keyStep1: ['Open an account at fal.ai or Google AI Studio.', 'Eröffne ein Konto bei fal.ai oder Google AI Studio.', 'Abre una cuenta en fal.ai o en Google AI Studio.'],
+    keyStep2: ['Add money there.', 'Lade dort Guthaben auf.', 'Añade saldo allí.'],
+    keyStep3: ['Make a key there and paste it below.', 'Erstelle dort einen Schlüssel und füg ihn unten ein.', 'Crea allí una clave y pégala abajo.'],
+    keyFal: ['Model marketplace (fal)', 'Modell-Marktplatz (fal)', 'Mercado de modelos (fal)'], keyGoogle: ['Google AI key', 'Google-KI-Schlüssel', 'Clave de IA de Google'],
+    keyFor: ['For {l}', 'Für {l}', 'Para {l}'],
+    keyField: ['Paste your key here', 'Schlüssel hier einfügen', 'Pega tu clave aquí'], keyFieldA: ['Your key for: {p}', 'Dein Schlüssel für: {p}', 'Tu clave para: {p}'],
+    keyPaste: ['Paste', 'Einfügen', 'Pegar'], keySave: ['Save', 'Speichern', 'Guardar'], keyRemove: ['Remove', 'Entfernen', 'Quitar'], keyRemoveQ: ['Remove?', 'Entfernen?', '¿Quitar?'],
+    keyOn: ['On', 'An', 'Activa'], keyOff: ['Not set', 'Nicht gesetzt', 'Sin poner'], keyBad: ['Refused by the provider', 'Vom Anbieter abgelehnt', 'Rechazada por el proveedor'],
+    keyEnds: ['ends in {x}', 'endet auf {x}', 'termina en {x}'],
+    keySafe: ['Kept on this phone only. Anyone with your key can spend your money there: treat it like a password.', 'Bleibt nur auf diesem Handy. Wer deinen Schlüssel hat, kann dort dein Geld ausgeben: Behandle ihn wie ein Passwort.', 'Se queda solo en este móvil. Quien tenga tu clave puede gastar tu dinero allí: trátala como una contraseña.'],
+    keyShape: ['That does not look like a key. Copy the whole key and paste it again.', 'Das sieht nicht nach einem Schlüssel aus. Kopier den ganzen Schlüssel und füg ihn nochmal ein.', 'Eso no parece una clave. Copia la clave entera y pégala otra vez.'],
+    keyNoPaste: ['This phone does not let the button paste. Hold the field and choose Paste.', 'Dieses Handy lässt den Knopf nicht einfügen. Halte das Feld gedrückt und wähle Einfügen.', 'Este móvil no deja pegar con el botón. Mantén pulsado el campo y elige Pegar.'],
+    keySaved: ['Saved on this phone. These models now run on your key.', 'Auf diesem Handy gespeichert. Diese Modelle laufen jetzt über deinen Schlüssel.', 'Guardada en este móvil. Estos modelos usan ahora tu clave.'],
+    keyEmpty: ['Paste your key first.', 'Füg zuerst deinen Schlüssel ein.', 'Pega primero tu clave.'],
+    keyGone: ['Removed from this phone.', 'Von diesem Handy entfernt.', 'Quitada de este móvil.'],
+    keyNoStore: ['This phone cannot keep a key here.', 'Dieses Handy kann hier keinen Schlüssel behalten.', 'Este móvil no puede guardar una clave aquí.'],
+    keyMember: ['Your own key is for members.', 'Der eigene Schlüssel ist für Mitglieder.', 'La clave propia es para miembros.'], keyJoin: ['See the membership', 'Mitgliedschaft ansehen', 'Ver la membresía']
   };
   function t(k, lang, o) { var a = TX[k], v = a ? a[LI[langOf(lang)]] : k; if (o) v = v.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return v; }
   function beatName(k, lang) { return (BEAT[k] || BEAT.show)[LI[langOf(lang)]]; }
   function lookName(k, lang, none) { var l = LOOK[k] || LOOK.hand; return (none && l.n0 || l.n)[LI[langOf(lang)]]; }
   /* "Fast · direct and warm" */
+  /* a model's line in the person's language */
+  function modelLine(m, lang) { var x = m && modelOf(m.id); return x ? x.line[LI[langOf(lang)]] : ''; }
   function voiceLine(v, lang) { var i = LI[langOf(lang)], and = [' and ', ' und ', ' y '][i]; return PACE[v.pace].n[i] + ' · ' + v.tone.map(function (x) { return TONE[x].n[i]; }).join(and); }
 
   var api = {LANGS: LANGS, LIMITS: LIMITS, PRICE: PRICE, BEATS: BEATS, BEAT: BEAT, HOOKS: HOOKS, PACES: PACES, PACE: PACE, TONES: TONES, TONE: TONE, LOOKS: LOOKS, LOOK: LOOK, KEY: KEY, STAGES: STAGES, FAILS: FAILS, TX: TX,
@@ -834,7 +1001,10 @@ const module = { exports: {} };
     ENERGY: ENERGY, HOOK_SCHEMA: HOOK_SCHEMA, seenOf: seenOf, frameSay: frameSay, wpsOf: wpsOf, paceOf: paceOf, secOf: secOf, hookPrompt: hookPrompt, cleanHook: cleanHook, inHook: inHook,
     capChunks: capChunks, capPlan: capPlan, capAt: capAt, keepOf: keepOf, photoHint: photoHint,
     /* 27 Dec 2026 (evening): one screen, a generator */
-    moveSay: moveSay, movesFor: movesFor, genParse: genParse, genSplit: genSplit, genPlan: genPlan, genDefaultN: genDefaultN, genCost: genCost, genLeft: genLeft, genNew: genNew, genMove: genMove, stageOf: stageOf, nextPlan: nextPlan, genLine: genLine, failOf: failOf, failLine: failLine};
+    moveSay: moveSay, movesFor: movesFor, genParse: genParse, genSplit: genSplit, genPlan: genPlan, genDefaultN: genDefaultN, genCost: genCost, genLeft: genLeft, genNew: genNew, genMove: genMove, stageOf: stageOf, nextPlan: nextPlan, genLine: genLine, failOf: failOf, failLine: failLine,
+    /* 27 Dec 2026 (night): which model makes it, and your own key */
+    RATE: RATE, MODELS: MODELS, FAL_IMAGE: FAL_IMAGE, OWN: OWN, creditsOf: creditsOf, picCredits: picCredits, modelOf: modelOf, modelsOn: modelsOn, modelsIn: modelsIn, modelPick: modelPick, modelLine: modelLine, priceOf: priceOf, secsOf: secsOf,
+    falInput: falInput, falImageInput: falImageInput, falUrl: falUrl, fileUrl: fileUrl, ownKey: ownKey, noKey: noKey};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioRemixCore = api;
 })(this);
 

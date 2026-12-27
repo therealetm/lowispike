@@ -1,3 +1,2 @@
 ai-media
-studio-ai
 studio-mcp

@@ -4725,3 +4725,12 @@ The same day, after the first version above, Emmanuel said what he wants from it
 - **Known and accepted:** a filmed take belongs to a scene by its exact words; changing a scene's words after filming shows it as not filmed yet. A reload in the two seconds between asking for a video and getting its job name loses that one job (its credits come back on the server's side as for every failed video). Speaking into a field uses the phone's own dictation where it exists; where it does not, the button is not there.
 
 No SQL. Server to deploy: `ai-media` (with `remix-core.ts`) and `studio-ai` (the `watch` flag of `words`). `tests/studio-remix-20261227.test.cjs` (45 tests); pins in `tests/studio-followups-1210.test.cjs` and `tests/creator-school-20261220.test.cjs` rewritten with dated notes.
+
+## 27 Dec 2026 (later): Remix, the lead's review before release
+
+"Always fix the things you might trip over." Two edges the build named were fixed before the first release instead of being reported:
+
+- **A paid video is never lost to a reload.** Every video request carries a name of its own (`rid`, 20 random letters and digits) that the phone saves BEFORE it asks. The server writes it down with the job (`public.ai_jobs.rid`, `supabase/tx/ai_jobs_rid_20261227.sql`) and tells it only to the person who started it (`ai-media` `video_find`). A page that was reloaded, or whose request got no answer, looks the job up and fetches the video; a server's "no" still fails at once; a request that never left gives the scene back after about a minute. The scenes after an unanswered one wait for the next tap, so nothing is asked twice.
+- **A filmed scene stays filmed.** A scene remembers the texts it was filmed with (`sps`). Changing a word afterwards shows "Filmed with earlier words" and offers to film it again, instead of looking as if the take were gone.
+
+Walked at 390x844 (EN) and 320x568 (DE) with a stand-in server that holds its answer while the page reloads: one "find", two videos asked, 40 credits taken, both scenes ready.

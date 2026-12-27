@@ -419,13 +419,18 @@
   function pageHow(d) { page('how', d, howHTML(d)); loadCR(); }
   /* I film it: the Studio's own camera (Talking's recorder: the words on the screen, the direction as its note), one scene after the other.
      Nothing is generated; the takes are Talking's takes and are cut and saved there. */
-  function spText(x) { var a = acc(), l = (a && a.spoken) || [], s0 = String(x.say || '').trim(); return l.filter(function (q2) { return q2 && String(q2.text || '').trim() === s0; })[0] || null; }
-  function filmedAt(d, i) { var SP = W.StudioSpoken, tx = spText(d.scenes[i]); return !!(SP && SP.takes && tx && SP.takes(tx.id) > 0); }
+  /* 27 Dec 2026 (lead's review): a scene remembers the texts it was filmed with (x.sps), so changing a word afterwards does not make
+     its take look missing; the page then says "Filmed with earlier words" and offers to film it again. */
+  function spTexts(x) { var a = acc(), l = (a && a.spoken) || [], s0 = String(x.say || '').trim(), ids = x.sps || []; return l.filter(function (q2) { return q2 && (ids.indexOf(q2.id) >= 0 || String(q2.text || '').trim() === s0); }); }
+  function spTaken(x) { var SP = W.StudioSpoken; return SP && SP.takes ? spTexts(x).filter(function (q2) { return SP.takes(q2.id) > 0; }) : []; }
+  function spText(x) { return spTaken(x)[0] || spTexts(x)[0] || null; }
+  function filmedAt(d, i) { return spTaken(d.scenes[i]).length > 0; }
+  function filmedOld(d, i) { var x = d.scenes[i], s0 = String(x.say || '').trim(), l = spTaken(x); return l.length > 0 && !l.some(function (q2) { return String(q2.text || '').trim() === s0; }); }
   function filmedN(d) { var n = 0; d.scenes.forEach(function (x, i) { if (filmedAt(d, i)) n++; }); return n; }
   function filmHTML(d) {
     var next = -1; d.scenes.forEach(function (x, i) { if (next < 0 && !filmedAt(d, i)) next = i; });
     return q(t('qFilm'), t('qFilmS')) + '<div class="rx-scenes">' + d.scenes.map(function (x, i) { var done = filmedAt(d, i);
-      return '<section class="ld-card ld-card--flat rx-scene"><p class="rx-k">' + esc(t('scene', {k: i + 1})) + (done ? '<span class="rx-filmed">' + IC.ok + esc(t('filmed')) + '</span>' : '') + '</p>' +
+      return '<section class="ld-card ld-card--flat rx-scene"><p class="rx-k">' + esc(t('scene', {k: i + 1})) + (done ? '<span class="rx-filmed">' + IC.ok + esc(t(filmedOld(d, i) ? 'filmedOld' : 'filmed')) + '</span>' : '') + '</p>' +
         '<p class="rx-see"><b>' + esc(t('see')) + '</b> ' + esc(see(d, x)) + '</p><p class="rx-see rx-says"><b>' + esc(t('say')) + '</b> ' + esc(x.say) + '</p>' +
         '<button type="button" class="ld-btn ' + (i === next ? 'ld-btn--primary' : 'ld-btn--glass') + ' ld-btn--block rx-filmbtn" data-rx="filmGo" data-i="' + i + '">' + esc(t(done ? 'filmAgain' : 'filmGo', {k: i + 1})) + '</button></section>'; }).join('') + '</div>' +
       '<p class="rx-fine rx-err" id="rxFilmErr" role="status"></p>' +
@@ -445,6 +450,7 @@
   function filmGo(d, i) {
     var SP = W.StudioSpoken, x = d.scenes[i], err = D.getElementById('rxFilmErr'), ok = false; if (!x) return;
     try { ok = !!(SP && SP.record && SP.record(acc(), {text: x.say, notes: t('scene', {k: i + 1}) + ': ' + see(d, x)})); } catch (e) { ok = false; }
+    if (ok) { var s0 = String(x.say || '').trim(), ids = (x.sps || []).slice(); (acc().spoken || []).forEach(function (q2) { if (q2 && String(q2.text || '').trim() === s0 && ids.indexOf(q2.id) < 0) ids.push(q2.id); }); x.sps = ids.slice(-6); save(d); }
     if (err) err.textContent = ok ? '' : t('filmNo');
   }
   function filmEdit(d) {
@@ -603,11 +609,17 @@
   /* one scene's video from its first picture; the job's name is kept so a reload fetches the video instead of paying again */
   function makeClip(d, i) {
     var k = d.id + ':' + i + ':vid', x = d.scenes[i]; if (RUN[k] || !x || x.pic !== 'ok') return Promise.resolve();
-    RUN[k] = 1; x.vid = 'busy'; x.op = ''; x.err = ''; d.joined = ''; paintMake(d);
+    /* 27 Dec 2026 (lead's review): the request carries a name of its own (rid) that is saved BEFORE it is sent, so a reload in the
+       moment between asking and the answer finds the paid job again (video_find) instead of losing it */
+    RUN[k] = 1; x.vid = 'busy'; x.op = ''; x.err = ''; x.rid = rid(); x.ask = Date.now(); d.joined = ''; save(d); paintMake(d);
     return url('pic:' + d.id + ':' + i).then(function (u) { return AM().b64(u, 1024); })
-      .then(function (img) { return call({action: 'video', kind: 'scene', image: img, say: x.say, act: x.act || d.idea || '', pace: d.read.voice.pace, tone: d.read.voice.tone, lang: outLang()}); })
-      .then(function (j) { x.op = String(j.op || ''); if (!x.op) throw new Error('ai'); save(d); delete RUN[k]; poll(d, i); },
-        function (e) { delete RUN[k]; x.vid = 'fail'; x.err = 'start'; save(d); paintMake(d); if (!makeClip.said) { makeClip.said = 1; say(e); } });
+      .then(function (img) { return call({action: 'video', kind: 'scene', rid: x.rid, image: img, say: x.say, act: x.act || d.idea || '', pace: d.read.voice.pace, tone: d.read.voice.tone, lang: outLang()}); })
+      .then(function (j) { x.op = String(j.op || ''); if (!x.op) throw new Error('ai'); x.rid = ''; save(d); delete RUN[k]; poll(d, i); },
+        function (e) { delete RUN[k];
+          /* nobody answered (the page is going away, or the line dropped after the request left): the job may have started and been
+             paid for, so it is looked for by its request's name instead of being called failed. Offline, it never left. */
+          if (noAnswer(e) && x.rid && W.navigator.onLine !== false) { makeClip.said = 1; save(d); paintMake(d); find(d, i, 0); return; }   /* and the scenes after it wait for the next tap */
+          x.vid = 'fail'; x.err = 'start'; x.rid = ''; save(d); paintMake(d); if (!makeClip.said) { makeClip.said = 1; say(e); } });
   }
   function poll(d, i) {
     var k = d.id + ':' + i + ':vid', x = d.scenes[i], n = 0; if (RUN[k] || !x || x.vid !== 'busy' || !x.op) return;
@@ -626,7 +638,21 @@
   }
   var POLL = 6000;
   /* the videos that were being made when the page went away are fetched again */
-  function resume(d) { d.scenes.forEach(function (x, i) { if (x.vid === 'busy' && x.op) poll(d, i); }); }
+  function noAnswer(e) { var n = String(e && e.name || ''); return n === 'TypeError' || n === 'AbortError'; }   /* fetch itself failed; a server's "no" is an Error with its reason */
+  function rid() { var a = 'abcdefghijklmnopqrstuvwxyz0123456789', o = '', b = new Uint8Array(20); (W.crypto || W.msCrypto).getRandomValues(b); for (var i = 0; i < b.length; i++) o += a[b[i] % 36]; return o; }
+  function find(d, i, n) {
+    var k = d.id + ':' + i + ':vid', x = d.scenes[i]; if (RUN[k] || !x || x.vid !== 'busy' || x.op || !x.rid) return;
+    RUN[k] = 1;
+    var lost = function () { delete RUN[k]; x.vid = 'none'; x.rid = ''; save(d); paintMake(d); loadCR(); };
+    call({action: 'video_find', rid: x.rid}).then(function (j) {
+      delete RUN[k]; if (byId(d.id) !== d || d.scenes[i] !== x || x.vid !== 'busy') return;
+      if (j && j.op) { x.op = String(j.op); x.rid = ''; save(d); poll(d, i); return; }
+      /* not there yet: the server writes the job down a few seconds after it was asked; after a minute it never started (nothing was paid, or it was given back) */
+      if (n < 8 && Date.now() - (x.ask || 0) < 90000) setTimeout(function () { find(d, i, n + 1); }, FIND); else lost();
+    }, function () { delete RUN[k]; if (n < 8) setTimeout(function () { find(d, i, n + 1); }, FIND * 2); else lost(); });
+  }
+  var FIND = 5000;
+  function resume(d) { d.scenes.forEach(function (x, i) { if (x.vid !== 'busy') return; if (x.op) poll(d, i); else if (x.rid) find(d, i, 0); else { x.vid = 'none'; save(d); } }); }
   function startClips(d) {
     var todo = []; if (picsLeft(d) || anyPicBusy(d)) return;
     d.scenes.forEach(function (x, i) { if (x.vid === 'none' || x.vid === 'fail') todo.push(i); });
@@ -852,5 +878,5 @@
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'rxLink') { e.preventDefault(); readLink(); } });
 
   W.StudioRemix = {open: open, from: from, list: pageList, count: function () { return drafts().length; }, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); },
-    _poll: function (ms) { POLL = ms; }, _noStore: function () { return noStore; }};
+    _poll: function (ms) { POLL = ms; }, _find: function (ms) { FIND = ms; }, _noStore: function () { return noStore; }};
 })(window, document);

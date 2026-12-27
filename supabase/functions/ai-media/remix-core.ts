@@ -492,10 +492,15 @@ const module = { exports: {} };
     var read = cleanRead(d.read); if (!read) return null;
     var scenes = (Array.isArray(d.scenes) ? d.scenes : []).slice(0, LIMITS.scenesMax).map(function (x) {
       x = x || {}; var op = /^[A-Za-z0-9/_.-]{3,300}$/.test(s(x.op)) ? s(x.op) : '';
-      var pic = x.pic === 'ok' ? 'ok' : x.pic === 'fail' ? 'fail' : 'none', vid = x.vid === 'ok' ? 'ok' : x.vid === 'fail' ? 'fail' : x.vid === 'busy' && op ? 'busy' : 'none';
+      /* 27 Dec 2026 (lead's review): a video that was asked for but whose job name had not come back yet keeps the name its request
+         was given (rid) and when (ask): the page finds the paid job again. And a scene keeps the texts it was filmed with (sps). */
+      var rid = /^[a-z0-9]{16,40}$/.test(s(x.rid)) ? s(x.rid) : '', ask = Number(x.ask) > 0 ? Math.floor(Number(x.ask)) : 0;
+      var pic = x.pic === 'ok' ? 'ok' : x.pic === 'fail' ? 'fail' : 'none', vid = x.vid === 'ok' ? 'ok' : x.vid === 'fail' ? 'fail' : x.vid === 'busy' && (op || rid) ? 'busy' : 'none';
       if (pic !== 'ok' && vid !== 'ok') vid = vid === 'busy' ? 'busy' : 'none';
       var o = {beat: BEATS.indexOf(s(x.beat)) >= 0 ? s(x.beat) : 'show', act: line(x.act, LIMITS.actChars), say: line(x.say, 1000), pic: pic, vid: vid, op: vid === 'busy' ? op : '', err: vid === 'fail' && x.err === 'start' ? 'start' : ''};
       if (x.cont === true) o.cont = true;   /* its first picture is the last picture of the clip before it ("Continue this clip") */
+      if (vid === 'busy' && !op && rid) { o.rid = rid; o.ask = ask; }
+      var sps = (Array.isArray(x.sps) ? x.sps : []).map(s).filter(function (q) { return /^[A-Za-z0-9_.:-]{1,64}$/.test(q); }).slice(-6); if (sps.length) o.sps = sps;
       return o;
     });
     var free = d.kind === 'free', subject = !!d.thing || d.noThing === true;
@@ -582,7 +587,7 @@ const module = { exports: {} };
     filmT: ['I film it', 'Ich filme es', 'Lo grabo yo'], filmS: ['You on camera, your words on the screen. No credits.', 'Du vor der Kamera, deine Worte auf dem Bildschirm. Keine Credits.', 'Tú ante la cámara, tus palabras en pantalla. Sin créditos.'],
     aiT: ['AI makes it', 'KI macht es', 'Lo crea la IA'], aiS: ['A finished video of you from your photos.', 'Ein fertiges Video von dir aus deinen Fotos.', 'Un vídeo tuyo terminado a partir de tus fotos.'],
     qFilm: ['Film it scene by scene', 'Film es Szene für Szene', 'Grábalo escena a escena'], qFilmS: ['Your words are on the screen while you record.', 'Deine Worte stehen beim Aufnehmen auf dem Bildschirm.', 'Tus palabras están en pantalla mientras grabas.'],
-    filmGo: ['Film scene {k}', 'Szene {k} filmen', 'Grabar la escena {k}'], filmAgain: ['Film scene {k} again', 'Szene {k} nochmal filmen', 'Grabar otra vez la escena {k}'], filmed: ['Filmed', 'Gefilmt', 'Grabada'],
+    filmGo: ['Film scene {k}', 'Szene {k} filmen', 'Grabar la escena {k}'], filmAgain: ['Film scene {k} again', 'Szene {k} nochmal filmen', 'Grabar otra vez la escena {k}'], filmed: ['Filmed', 'Gefilmt', 'Grabada'], filmedOld: ['Filmed with earlier words', 'Mit früheren Worten gefilmt', 'Grabada con palabras anteriores'],
     filmEdit: ['Watch and edit your takes', 'Aufnahmen ansehen und schneiden', 'Ver y editar tus tomas'],
     filmFine: ['Nothing is generated and no credits are spent. Your takes get their pauses cut and their words on screen in Talking.', 'Es wird nichts generiert und es kostet keine Credits. In „Sprechen“ werden die Pausen geschnitten und deine Worte eingeblendet.', 'No se genera nada y no se gastan créditos. En «Hablando» se cortan las pausas y se ponen tus palabras en pantalla.'],
     filmNo: ['The camera is not ready here. Open the Studio and try again.', 'Die Kamera ist hier nicht bereit. Öffne das Studio und versuch es nochmal.', 'La cámara no está lista aquí. Abre el Studio e inténtalo otra vez.'],

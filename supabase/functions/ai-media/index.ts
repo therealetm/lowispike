@@ -37,6 +37,9 @@
 //        a scene's first picture: an ordinary phone photo of that person with that thing in the chosen look.
 //   POST {action:"video", kind:"scene", image, say, act, pace, tone[], lang}  -> {op}   20 credits, as every video
 //        the scene from its first picture: the person says `say` (at most 20 words; a health claim or a rating -> 400 claim, nothing taken).
+//   27 Dec 2026 (lead's review): every video request may carry `rid` (16 to 40 of a-z0-9, made by the phone and saved before it asks);
+//        POST {action:"video_find", rid} -> {op} the person's own job with that name ("" when there is none), so a reloaded page
+//        fetches a video that was already paid for (public.ai_jobs.rid, supabase/tx/ai_jobs_rid_20261227.sql).
 // Deploy: functions deploy ai-media (it checks the session itself).
 import RC from "./remix-core.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -213,8 +216,16 @@ Deno.serve(async (req) => {
         op = (JSON.parse(t) || {}).name || ""; break;
       }
       if (!op) throw new Error(lastErr || "ai_failed");
-      await sr("/rest/v1/ai_jobs", { method: "POST", body: JSON.stringify({ op, uid: me.uid, paid }) }); paid = 0;   /* from here the job holds the credits */
+      /* 27 Dec 2026: `rid` is the request's own name, made by the phone before it asks, so a page that was reloaded while this request
+         was on its way finds its job again (video_find) instead of paying twice (supabase/tx/ai_jobs_rid_20261227.sql) */
+      const rid = /^[a-z0-9]{16,40}$/.test(String(b.rid || "")) ? String(b.rid) : "";
+      await sr("/rest/v1/ai_jobs", { method: "POST", body: JSON.stringify(rid ? { op, uid: me.uid, paid, rid } : { op, uid: me.uid, paid }) }); paid = 0;   /* from here the job holds the credits */
       return out(req, 200, { ok: true, op });
+    }
+    if (b.action === "video_find") {   /* the person's own job by the name their phone gave the request; nothing else is told */
+      const rid = String(b.rid || ""); if (!/^[a-z0-9]{16,40}$/.test(rid)) return out(req, 400, { error: "bad_request" });
+      const rows = await sr("/rest/v1/ai_jobs?select=op&uid=eq." + encodeURIComponent(me.uid) + "&rid=eq." + rid + "&limit=1");
+      return out(req, 200, { ok: true, op: (rows && rows[0] && rows[0].op) || "" });
     }
     if (b.action === "video_status") {
       const op = clip(b.op, 300); if (!/^[A-Za-z0-9/_.-]+$/.test(op)) return out(req, 400, { error: "bad_request" });

@@ -227,8 +227,9 @@ test('a remix survives a reload: what was read, the words, where it stands; noth
   assert.deepEqual(C.progress(back), { n: 3, pics: 3, vids: 1 });
   /* the screens use exactly this */
   assert.match(UI, /DR = C\.draftsLoad\(raw\)/); assert.match(UI, /localStorage\.getItem\(C\.KEY\)/); assert.equal(C.KEY, 'lowi.studio.remix.v1');
-  assert.match(fnBody(UI, 'resume'), /if \(x\.vid === 'busy' && x\.op\) poll\(d, i\)/); assert.match(fnBody(UI, 'pageMake'), /resume\(d\)/);
-  assert.match(fnBody(UI, 'makeClip'), /x\.op = String\(j\.op \|\| ''\); if \(!x\.op\) throw new Error\('ai'\); save\(d\)/, 'the job name is written down the moment it is known');
+  /* lead's review, same day: a scene whose request had left but whose job name had not come back is looked for too (see the test near the end) */
+  assert.match(fnBody(UI, 'resume'), /if \(x\.vid !== 'busy'\) return; if \(x\.op\) poll\(d, i\);/); assert.match(fnBody(UI, 'pageMake'), /resume\(d\)/);
+  assert.match(fnBody(UI, 'makeClip'), /x\.op = String\(j\.op \|\| ''\); if \(!x\.op\) throw new Error\('ai'\); x\.rid = ''; save\(d\)/, 'the job name is written down the moment it is known');
 });
 
 test('the saved file is named after the person\'s own thing, never after the video it learned from', () => {
@@ -350,7 +351,7 @@ test('one question per page, each its own step on the Studio\'s stack, so Back i
 
 test('nothing opens or spends by itself: pages come from taps, pictures and videos from buttons that say their price', () => {
   const calls = []; for (const m of UI.matchAll(/call\(\{action: '(\w+)'(?:, kind: '(\w+)')?/g)) calls.push(m[1] + (m[2] ? ':' + m[2] : ''));
-  assert.deepEqual(calls.sort(), ['image:scene', 'remix_hook', 'remix_read', 'remix_script', 'video:scene', 'video_status']);
+  assert.deepEqual(calls.sort(), ['image:scene', 'remix_hook', 'remix_read', 'remix_script', 'video:scene', 'video_find', 'video_status']);   /* video_find (lead's review): asks for the person's own paid job after a reload, spends nothing */
   /* the module does nothing when it loads: no page, no timer, no request */
   const top = UI.split('\n').filter(l => /^  [A-Za-z]/.test(l) && !/^  (var|function|D\.addEventListener|W\.StudioRemix =|'use strict')/.test(l));
   assert.deepEqual(top, [], 'only declarations, three listeners and the export at the top level');
@@ -589,8 +590,9 @@ test('"I film it" is the Studio\'s own camera with the script as its shot list: 
   for (const fn of ['filmGo', 'filmHTML', 'pageFilm', 'filmEdit', 'filmedAt']) assert.ok(!/call\(|S\.ai\(|makePic|makeClip|needCredits/.test(fnBody(UI, fn)), fn + ' asks the server nothing');
   assert.ok(!/getUserMedia|MediaRecorder|<video[^>]*autoplay/.test(UI), 'no camera of its own'); assert.match(C.t('filmFine', 'en'), /Nothing is generated and no credits are spent\./);
   /* one scene after the other: the next one not filmed yet is the main button; a filmed one says so */
-  const fh = fnBody(UI, 'filmHTML'); assert.match(fh, /\(i === next \? 'ld-btn--primary' : 'ld-btn--glass'\)/); assert.match(fh, /t\(done \? 'filmAgain' : 'filmGo', \{k: i \+ 1\}\)/); assert.match(fh, /t\('filmed'\)/);
-  assert.match(fnBody(UI, 'filmedAt'), /SP\.takes\(tx\.id\) > 0/); assert.match(fnBody(UI, 'filmEdit'), /SP\.feed\(acc\(\), at\)/, 'the takes are watched and edited where the Studio edits takes');
+  const fh = fnBody(UI, 'filmHTML'); assert.match(fh, /\(i === next \? 'ld-btn--primary' : 'ld-btn--glass'\)/); assert.match(fh, /t\(done \? 'filmAgain' : 'filmGo', \{k: i \+ 1\}\)/); assert.match(fh, /'filmedOld' : 'filmed'\)/);
+  /* lead's review, same day: the takes are counted for every text the scene was filmed with (spTaken), not only for its words of today */
+  assert.match(fnBody(UI, 'spTaken'), /SP\.takes\(q2\.id\) > 0/); assert.match(fnBody(UI, 'filmEdit'), /SP\.feed\(acc\(\), at\)/, 'the takes are watched and edited where the Studio edits takes');
   /* switchable per video, and both in one list */
   assert.match(fnBody(UI, 'doneHTML'), /data-rx="filmToo"/); assert.match(fnBody(UI, 'listHTML'), /d\.film \? '<button type="button" class="ld-row st-row rx-filmrow" data-rx="openFilm"/);
   const d = C.draftNew({ id: 'V1' }, WORDS, C.cleanRead(RAW, WORDS), 1); d.thing = 'th1'; d.scenes = SCENES.map(C.sceneNew); d.at = 'script'; d.film = true; assert.equal(C.revive(JSON.parse(JSON.stringify(d))).film, true);
@@ -641,4 +643,53 @@ test('the public repo: fixture people only, no assistant names, no other site re
   assert.ok(!/youtube|youtu\.be/i.test(all), 'TikTok and Instagram links only, as the Swipe file takes them');
   for (const m of all.matchAll(/@[a-z0-9_.]{3,}/gi)) assert.ok(/\.example$/.test(m[0]) || /^@(media|ts-nocheck|supports)/.test(m[0]), m[0]);
   assert.ok(!/gpt|claude|gemini-|veo-|sora|kling/i.test(R('studio/remix-core.js') + UI), 'no model names in the rules or the screens');
+});
+
+/* 27 Dec 2026, the lead's review before release ("Always fix the things you might trip over"): the two rough edges the build named. */
+test('a paid video is found again after a reload in the moment between asking and the answer', () => {
+  const SQL = R('supabase/tx/ai_jobs_rid_20261227.sql'), CHK = R('supabase/tx/ai_jobs_rid_check_20261227.sql');
+  /* the phone: the request's own name is made and SAVED before the request leaves, and sent with it */
+  const mk = fnBody(UI, 'makeClip');
+  assert.match(mk, /x\.rid = rid\(\); x\.ask = Date\.now\(\); d\.joined = ''; save\(d\); paintMake\(d\);/);
+  assert.ok(mk.indexOf('save(d); paintMake(d);') < mk.indexOf("call({action: 'video'"), 'saved first');
+  assert.match(mk, /call\(\{action: 'video', kind: 'scene', rid: x\.rid,/);
+  assert.match(fnBody(UI, 'rid'), /getRandomValues\(b\)/); assert.doesNotMatch(fnBody(UI, 'rid'), /Math\.random/);
+  /* a request nobody answered (the page was going away) is not called failed: it is looked for; a server's "no" still fails at once */
+  assert.match(mk, /if \(noAnswer\(e\) && x\.rid && W\.navigator\.onLine !== false\) \{ makeClip\.said = 1; save\(d\); paintMake\(d\); find\(d, i, 0\); return; \}/);
+  assert.match(fnBody(UI, 'noAnswer'), /n === 'TypeError' \|\| n === 'AbortError'/);
+  /* after a reload: a scene with a job name is fetched, one with only its request's name asks for the job, one with neither starts over */
+  assert.match(fnBody(UI, 'resume'), /if \(x\.op\) poll\(d, i\); else if \(x\.rid\) find\(d, i, 0\); else \{ x\.vid = 'none'; save\(d\); \}/);
+  const fd = fnBody(UI, 'find');
+  assert.match(fd, /call\(\{action: 'video_find', rid: x\.rid\}\)/); assert.match(fd, /if \(j && j\.op\) \{ x\.op = String\(j\.op\); x\.rid = ''; save\(d\); poll\(d, i\); return; \}/);
+  assert.match(fd, /if \(n < 8 && Date\.now\(\) - \(x\.ask \|\| 0\) < 90000\) setTimeout/, 'it waits for the server to write the job down, then gives the scene back');
+  /* the draft keeps it across the reload, and only then */
+  const d = C.draftNew({ id: 'V1' }, WORDS, C.cleanRead(RAW, WORDS), 5); Object.assign(d, { thing: 'th1', at: 'clips', scenes: SCENES.slice(0, 2).map(C.sceneNew) });
+  Object.assign(d.scenes[0], { pic: 'ok', vid: 'busy', op: '', rid: 'abcdefghij0123456789', ask: 1798365600000 }); Object.assign(d.scenes[1], { pic: 'ok', vid: 'busy', op: '', rid: 'NOT a name' });
+  const b = C.revive(JSON.parse(JSON.stringify(d)));
+  assert.deepEqual([b.scenes[0].vid, b.scenes[0].rid, b.scenes[0].ask, b.scenes[0].op], ['busy', 'abcdefghij0123456789', 1798365600000, '']);
+  assert.deepEqual([b.scenes[1].vid, 'rid' in b.scenes[1]], ['none', false], 'without a job name or a good request name nothing is being made');
+  d.scenes[0].op = 'models/v/operations/abc'; const c = C.revive(JSON.parse(JSON.stringify(d))); assert.equal(c.scenes[0].op, 'models/v/operations/abc'); assert.equal('rid' in c.scenes[0], false, 'the job name is enough once it is there');
+  /* the server: the name is checked, written with the job, and only the person's own job is told */
+  assert.match(FN, /const rid = \/\^\[a-z0-9\]\{16,40\}\$\/\.test\(String\(b\.rid \|\| ""\)\) \? String\(b\.rid\) : "";/);
+  assert.match(FN, /JSON\.stringify\(rid \? \{ op, uid: me\.uid, paid, rid \} : \{ op, uid: me\.uid, paid \}\)/, 'a request without a name is written as before');
+  const vf = FN.slice(FN.indexOf('if (b.action === "video_find")'), FN.indexOf('if (b.action === "video_status")'));
+  assert.match(vf, /if \(!\/\^\[a-z0-9\]\{16,40\}\$\/\.test\(rid\)\) return out\(req, 400, \{ error: "bad_request" \}\);/);
+  assert.match(vf, /ai_jobs\?select=op&uid=eq\." \+ encodeURIComponent\(me\.uid\) \+ "&rid=eq\." \+ rid \+ "&limit=1"/); assert.doesNotMatch(vf, /pay\(|refund\(/, 'finding costs nothing and gives nothing back');
+  assert.ok(FN.indexOf('if (!me.uid) return out(req, 401') < FN.indexOf('if (b.action === "video_find")'), 'signed in first');
+  /* the database: one nullable column and an index, safe twice; the check only answers yes or no */
+  assert.match(SQL, /alter table public\.ai_jobs add column if not exists rid text;/); assert.match(SQL, /create index if not exists ai_jobs_uid_rid on public\.ai_jobs \(uid, rid\) where rid is not null;/);
+  assert.doesNotMatch(SQL.replace(/--[^\n]*/g, ''), /\b(drop|delete|update|insert|grant|policy)\b/i);
+  assert.doesNotMatch(CHK.replace(/--[^\n]*/g, ''), /\b(insert|update|delete|create|drop|alter|grant)\b\s/i);
+  for (const a of ['rid_column_is_there', 'index_is_there', 'row_security_still_on', 'still_no_policies', 'old_rows_need_no_name']) assert.ok(CHK.includes(' as ' + a), a);
+});
+
+test('a filmed scene stays filmed when a word is changed afterwards, and says so', () => {
+  assert.match(fnBody(UI, 'spTexts'), /ids\.indexOf\(q2\.id\) >= 0 \|\| String\(q2\.text \|\| ''\)\.trim\(\) === s0/, 'by the texts it was filmed with, or by its words');
+  assert.match(fnBody(UI, 'filmedAt'), /return spTaken\(d\.scenes\[i\]\)\.length > 0;/);
+  assert.match(fnBody(UI, 'filmGo'), /x\.sps = ids\.slice\(-6\); save\(d\);/);
+  assert.match(fnBody(UI, 'filmHTML'), /t\(filmedOld\(d, i\) \? 'filmedOld' : 'filmed'\)/);
+  assert.deepEqual(C.TX.filmedOld, ['Filmed with earlier words', 'Mit früheren Worten gefilmt', 'Grabada con palabras anteriores']);
+  const d = C.draftNew({ id: 'V1' }, WORDS, C.cleanRead(RAW, WORDS), 5); Object.assign(d, { thing: 'th1', at: 'script', scenes: SCENES.slice(0, 2).map(C.sceneNew) });
+  d.scenes[0].sps = ['sp1', 'sp2', '<b>', 7]; const b = C.revive(JSON.parse(JSON.stringify(d)));
+  assert.deepEqual(b.scenes[0].sps, ['sp1', 'sp2', '7']); assert.equal('sps' in b.scenes[1], false);
 });

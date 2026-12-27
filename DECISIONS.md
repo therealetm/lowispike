@@ -4853,3 +4853,23 @@ Emmanuel: "I uploaded a selfie, it didn't work. I took a selfie, it didn't work.
 ## 27 Dec 2026 (night): the ride never plays itself
 
 Emmanuel: "When playing the game, after you've played the game, there's autoplay that activates. It's pretty annoying. Turn it off. No autoplay." `stream-ride.js` `AUTOPLAY_OFF = true`: `autoStart()` does nothing, so the end card stays until Again or Back and no "autoplay" sign appears. This replaces the 7 Dec 2026 decision that a card left alone hands over to the autoplay; the code stays behind the switch.
+
+## 27 Dec 2026 (night): the way to the account stands in the room
+
+Emmanuel: "I've noticed that new people, when they open the app, there's this weird button that says, I think sign in or register or whatever, that just doesn't fit in my app. Don't just throw ugly stuff at the wall. You already know that."
+
+What a new person saw (walked in Chromium with fresh storage, 390x844): the Community chat with a bright filled pill "Get started" floating in the top right corner. The top bar ended before it, so the four tabs were squeezed into two thirds of the row. Under the bar a grey line said "Sign in to join the conversation", and the middle of the screen was a card "The galaxy is quiet / The conversation appears here once it loads", which never loads without an account. On the fourth tab the same pill sat alone above the bar, which started 62 px lower to make room. "Get started" said neither what it is nor what you get.
+
+What they see now:
+
+- **No pill, anywhere.** Nothing about the account floats over the app, and no bar is moved or narrowed for it. `#odPill`, its styles and the room each bar made for it are deleted, not hidden.
+- **Community > Chat (where a new person lands): the room's own card is the entry.** In the place of the conversation: "People talk here" / "With a free account you read along and write too. It also keeps your things." Under it the screen's ONE main button, **Create free account**, in the same mint as the sheet's Continue, and one quiet line, **I have an account**. The box to write in says "Sign up to write". The grey "Sign in" line is gone (the card says it). A member never sees any of it.
+- **Everywhere else, as the owner decided on 13 Dec 2026:** the rooms can be looked at; a tap on something opens the sheet. For You / Ranking / Feed, the fourth tab and the Studio show no extra button. Home shows nothing (HOME RULE); leaving the game opens the sheet once.
+- **Still ONE door.** Both buttons open the same sheet (`LowiOneDoor.open`): the main one with the room's line ("Join the chat"), the quiet one with "Log in or sign up". Sign-in, sign-up, the password reset, Apple / Google only when on, the resume after sign-in: unchanged. The line under the sheet's title now says what you get ("Free. It keeps your things and you can talk to people.") instead of "Free. One account for everything."
+- **Rule for later:** a room that wants to offer the account puts `LowiOneDoor.accountHTML({why})` inside its own empty state or card, with its own words for what the room is. Never a floating button, never a second sheet. Any element with `data-od-door="<why>"` opens the sheet.
+
+Found on the same walk and fixed: the first and last tab of the Community's top bar lost their upper corner, for members too. The sun bar's style (`sun-meter.css` `.ls-track`, 99 px round corners) also landed on the Community's slider strip `#cmTrack`, which is the whole screen. A tap on For You, Ranking or Feed opened the sheet with "Join the chat"; it says "Join LOWiSPIKE" now.
+
+Not changed: which taps ask for the account (`play-first.js`), the four cases where the sheet opens by itself, the person page `u/` (its line "Made with LOWiSPIKE"), the guest's "Save your progress".
+
+Limits: walked in Chromium with every outside request cut off, so no account was made and the chat held no messages; not on a real phone. Someone who uses the app as a guest (chose "try" before 20 Dec 2026) sees the same card in the Chat.

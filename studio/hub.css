@@ -222,3 +222,16 @@ button.cs-handle{display:block;min-height:44px;margin:0;padding:0;border:0;backg
 .in-v b{font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .in-v small{font-size:13px;line-height:17px;color:rgba(255,255,255,.75)}
 html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
+/* 27 Dec 2026: what the Studio can make, on the Studio's own page (studio/space.js doing) */
+.cs-do{display:grid;gap:8px;margin:0 0 8px}
+.cs-mk{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 16px;box-sizing:border-box;border:0;border-radius:18px;background:linear-gradient(120deg,#5eead4,#2dd4bf);color:#04211f;font:inherit;text-align:left;cursor:pointer}
+.cs-mk-i{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(4,33,31,.14)}.cs-mk-i svg{width:23px;height:23px}
+.cs-mk-tx{flex:1;min-width:0}.cs-mk-tx b{display:block;font-size:18px;font-weight:800;line-height:1.2}.cs-mk-tx small{display:block;margin-top:2px;font-size:14px;line-height:1.25;color:rgba(4,33,31,.82)}
+.cs-mk-go{flex:none;font-size:24px;line-height:1}
+.cs-mk:focus-visible{outline:3px solid #fff;outline-offset:2px}.cs-mk:active{filter:brightness(.92)}
+.cs-do2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cs-do2.is-one{grid-template-columns:minmax(0,1fr)}
+.cs-do2 .cs-wl{min-height:52px;margin:0;padding:6px 10px;gap:9px;border-radius:16px}
+.cs-do2 .cs-wl-i{width:32px;height:32px}.cs-do2 .cs-wl-i svg{width:18px;height:18px}
+.cs-do2 .cs-wl-tx b,.cs-do2 .cs-wl-tx small,.cs-do2 .cs-wl>.ld-chev{display:none}
+.cs-do2 .cs-wl .cs-wl-1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:14px;font-weight:700;line-height:1.2}
+@media (max-height:640px){.cs-head + .cs-do{margin-top:-4px}.cs-do{gap:6px;margin-bottom:0}.cs-mk{min-height:50px;padding:6px 12px}.cs-mk-i{width:32px;height:32px}.cs-mk-tx b{font-size:16px}.cs-mk-tx small{font-size:12.5px}.cs-do2 .cs-wl{min-height:44px}.cs-do ~ .cs-pane .cs-empty{padding-top:4px}}

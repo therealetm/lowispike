@@ -1,1 +1,2 @@
-supabase/tx/ai_media_status_check_20261227.sql
+supabase/tx/studio_connect_20261227.sql
+supabase/tx/studio_connect_check_20261227.sql

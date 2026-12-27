@@ -478,6 +478,8 @@
         /* the tab row: Home <-> Community cross-fades (tabSwitch), the dock stays put */
         W.addEventListener('click', e => {
             const t = e.target.closest && e.target.closest('#rdDock .rd-tabs .rd-t[data-rd]'); if (!t) return;
+            /* 27 Dec 2026 (bar-order.js): the click that ends a hold-and-move of a tab is not a tab switch */
+            try { if (W.LowiCommunityTabs && W.LowiCommunityTabs.busy && W.LowiCommunityTabs.busy()) return; } catch (x) { }
             let cur = ''; try { cur = W.LowiHost && W.LowiHost.tab ? W.LowiHost.tab() : ''; } catch (x) { }
             const k = t.dataset.rd; if (!k || !cur || k === cur) return;
             if (tabSwitch(k)) { e.preventDefault(); e.stopImmediatePropagation(); }

@@ -250,6 +250,14 @@ html:root body #sheetwrap .n1-sheet .btn.primary { background: #5eead4 !importan
 html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme { flex-direction: column; align-items: center; }
 html:root body .cs-overlay.cme-sub .cs-pub.cp-pubme > div:last-child { width: auto; max-width: 100%; text-align: center; }
 
+/* 27 Dec 2026 (tabs move everywhere, bar-order.js): the line that says how is not a button (no press look), and the way back sits
+   right under it as its second line, with no rule between the two */
+html:root .cme-pg .cme-inforow, .cme-inforow { cursor: default; }
+html:root .cme-pg .cme-inforow:active, .cme-inforow:active { transform: none; background: transparent; }
+.cme-inforow:focus { outline: none; }
+html:root .cme-pg .cme-list > .cme-inforow + .cme-undo, .cme-list > .cme-inforow + .cme-undo { box-shadow: none; min-height: 44px; padding-top: 0; padding-bottom: 8px; }
+.cme-undo .cme-tx b { color: #8fe7ff; }
+html[data-theme="light"] .cme-undo .cme-tx b { color: #0a7fb0; }
 /* 25 Dec 2026, a tester walked the pages the Settings rows open and still found old-look pieces at 390x844: black panels, 11 px
    labels and 34 px targets on "Look, time of day & weather", a 22 px tick box on "Privacy & quiet hours", 40 px sort buttons on
    "People". The rooms' rule holds on these pages too: teal glass panels, text of at least 14 px, every target at least 48 px.

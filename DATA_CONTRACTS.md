@@ -812,3 +812,20 @@ DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key". Ever
 - 27 Dec 2026 (night): `supabase/tx/ai_jobs_revoke_20261227.sql` was run: `ai_jobs` no longer carries the default grants for anon and authenticated (row security already kept phones out); the check now answers true on every line.
 - XP ledger (27 Dec 2026, night): new src `ride-best`, event id `ride-best:<day>`, 1 to 30 XP, once a day, when a finished game beats the phone's own best (`stream-ride.js` `payRide`).
 - XP ledger (27 Dec 2026, night, the owner's point system): `ride` has no limit a day and is multiplied by how the game was played (x2 body, x3 treadmill); `ride-best` event id is now `ride-best:<day>:<n>`, 2 to 100 (10 for a top-three score); new src `community-photo`, event id `community-photo:<day>`, 500 XP, once a day (`community-chat.js` `payPhoto`).
+
+### Tab orders (27 Dec 2026; `bar-order.js`, `community-tab-order.js`, `cook-tab-order.js`; DECISIONS.md "tabs move everywhere")
+
+All in `localStorage`, all under `lowispike.*`, so the account backup (`user_state`, `index.html` `syncedKey`) carries them. Each value is a JSON array of tab names. The Studio page is on the same site and writes the same store; its key reaches the account with the app's next backup.
+
+| Key | Bar | Names (usual order) | Opens on the first? |
+|---|---|---|---|
+| `lowispike.bar.dock` | bottom bar | `foryou`, `home`, `widgets`, `studio` | no (`LowiLaunch` decides the opening screen) |
+| `lowispike.bar.rooms` | widget room | `days`, `kitchen`, `move`, `cycle` | no (the room you left, `lowi.rooms.last`) |
+| `lowispike.bar.studio-top` | Creator Studio top bar | `swipe`, `me`, `dl`, `school` | no (`lowi.studio.hubtab` for the visit, else Swipe file) |
+| `lowispike.bar.<name>` | the older bars in `BARS` (`misty-sheet`, `misty-hub`, `micro-book`, `wardrobe`, `spike-catch`, `store-picks`, `studio`, `studio-profile`) | the bar's own names | no |
+| `lowispike.community.tabs` | Community | `room`, `chat`, `fy`, `rank` | yes |
+| `lowispike.cook.tabs` | Cook | `shuffle`, `swipe` | yes |
+
+- Reading heals (`bar-order.js` `heal`, `order`; `normalize` in the other two): a name that is not a tab is dropped, doubles go, a tab the list does not know comes after the others, a broken value is the usual order. A tab that is away when an order is saved keeps its place (`keep`).
+- A key is absent while the bar is in its usual order (a save equal to the usual order removes it). `LowiBarOrder.changed()` is true when any bar of the list, Community or Cook is not in its usual order; `LowiBarOrder.reset()` removes every `lowispike.bar.*` key and the two own keys and redraws; other windows of the app follow through the `storage` event.
+- `lowispike.bar.weight` and `lowispike.bar.ritual` are no longer read (those two bars do not move any more); `reset()` removes them.

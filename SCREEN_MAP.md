@@ -567,3 +567,11 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 
 - Community > Ranking (27 Dec 2026, later the same night; `ranking.js` `ONE`): one board, all time, XP only. No period switch; in its place the line "#1 on <last day of the month> wins the month". The box under your place lists what gives XP, without numbers.
 - Community > Ranking > How it works (27 Dec 2026, night): names what pays XP: a picture in the Community (500, the most a day), the game (2 to 20 a game, twice with the body, three times on the treadmill), a new best (up to 100), the top three (10).
+
+## Tabs you can move (27 Dec 2026; `community-tab-order.js` engine, `bar-order.js` list of bars; DECISIONS.md "tabs move everywhere")
+
+- **Gesture, same everywhere:** hold a tab about half a second, it lifts and the others make room, drag left or right, let go. A tap still opens the tab; a move or a scroll before the hold ends cancels; while a tab is lifted nothing else reacts. Keyboard: Alt + Left / Right on the focused tab. Each move is said ("Studio, place 2 of 4").
+- **Bars:** the bottom bar `#rdDock .rd-tabs` (key `lowispike.bar.dock`), the rooms `#rdWard3 .w3-tabs` (`lowispike.bar.rooms`; the gear is not in the row), the Creator Studio's top bar `.st-top .st-tabs` (`lowispike.bar.studio-top`; the picture is not in the row), Community's tabs and Cook's game switch (their own files and keys), and the older sections bars listed in `bar-order.js` `BARS`.
+- **What opens first:** unchanged for the bottom bar, the rooms and the Studio (an order only changes places). Community and Cook open on the first tab of their order, as before.
+- **Settings (the gear in the widget room, `community-me.js` row `tabOrder`):** the line "Hold a tab to move it" / "The bottom bar and other menu bars"; under it, only while a bar is not in its usual order, "Put back the usual order" (every bar, then "The usual order is back").
+- **Not movable on purpose:** time ranges, camera modes, two-way switches, filters, a person's page, steppers (the table in DECISIONS.md).

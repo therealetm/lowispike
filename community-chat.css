@@ -343,3 +343,13 @@ html[data-ui=light] .cs-sheet .cp-blk-note{color:rgba(60,60,67,.7)}
 @media (max-width:359px){#cmPaneChat #csPhoto .cs-fc .cs-fc-top img{width:48px;height:48px;border-radius:12px}#cmPaneChat #csPhoto .cs-fc .cs-food-t{font-size:16px;padding:6px 6px}#cmPaneChat #csPhoto .cs-fc-top{gap:8px}}
 /* the meal page's own fix for your shared meal (fixAfter) keeps its box, its button in the same teal instead of the bright blue */
 .cs-mfx .cs-fix-row button.cs-fix-go{background:#2dd4bf;border-color:#2dd4bf;color:#04222a}
+/* 27 Dec 2026 (door-fit): someone without an account. The card in the room says what the room is and holds the way to the account
+   (community-chat.js doorCard, one-door.css .od-entry), so the grey "Sign in to join the conversation" line above it is not shown. */
+#cmPaneChat .cs-status[data-state=auth]{display:none}
+#cmPaneChat .cs-door p{margin:5px auto 0;max-width:30ch;text-wrap:balance}
+#cmPaneChat .cs-empty.cs-door{border-style:solid;padding:20px 16px 12px}
+#cmPaneChat .cs-empty.cs-door .cs-lantern{display:block}
+@media(max-height:600px){#cmPaneChat .cs-empty.cs-door{padding:12px 14px 6px}#cmPaneChat .cs-empty.cs-door .cs-lantern{display:none}}
+/* the box says what it takes to write; on a 320 px phone the words get the room the padding had, so they stay on one line */
+html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"]::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:359px){html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"][data-door="1"]{padding-left:8px!important;padding-right:8px!important}html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"]::placeholder{font-size:13px!important}}

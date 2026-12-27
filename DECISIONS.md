@@ -4911,3 +4911,23 @@ Emmanuel: "I actually don't want any cap ... You can do this as much as you want
 - Gym and other self-reported things are not raised. Open for the owner: a workout is paid by its timer (150 + 5 a minute, up to 450, three a day) without proof of movement, which is the largest thing a person could fake; lowering it is his call.
 - Why not all the light as XP: one game brings 3,000 to 5,000 light and the last level is at 3,000 XP.
 - This replaces, for the game, the 7 Dec 2026 rule "the first three rides a day" and AGENTS.md's per-day cap wording for this one source; every payment still has its own event id in the one ledger. Known and unchanged: XP is counted on the phone, so a determined cheat can forge it until `supabase/proposals/leaderboard_fairplay_20261023.sql` is run.
+
+## 27 Dec 2026 (night): the way to the account stands in the room
+
+Emmanuel: "I've noticed that new people, when they open the app, there's this weird button that says, I think sign in or register or whatever, that just doesn't fit in my app. Don't just throw ugly stuff at the wall. You already know that."
+
+What a new person saw (walked in Chromium with fresh storage, 390x844): the Community chat with a bright filled pill "Get started" floating in the top right corner. The top bar ended before it, so the four tabs were squeezed into two thirds of the row. Under the bar a grey line said "Sign in to join the conversation", and the middle of the screen was a card "The galaxy is quiet / The conversation appears here once it loads", which never loads without an account. On the fourth tab the same pill sat alone above the bar, which started 62 px lower to make room. "Get started" said neither what it is nor what you get.
+
+What they see now:
+
+- **No pill, anywhere.** Nothing about the account floats over the app, and no bar is moved or narrowed for it. `#odPill`, its styles and the room each bar made for it are deleted, not hidden.
+- **Community > Chat (where a new person lands): the room's own card is the entry.** In the place of the conversation: "People talk here" / "With a free account you read along and write too. It also keeps your things." Under it the screen's ONE main button, **Create free account**, in the same mint as the sheet's Continue, and one quiet line, **I have an account**. The box to write in says "Sign up to write". The grey "Sign in" line is gone (the card says it). A member never sees any of it.
+- **Everywhere else, as the owner decided on 13 Dec 2026:** the rooms can be looked at; a tap on something opens the sheet. For You / Ranking / Feed, the fourth tab and the Studio show no extra button. Home shows nothing (HOME RULE); leaving the game opens the sheet once.
+- **Still ONE door.** Both buttons open the same sheet (`LowiOneDoor.open`): the main one with the room's line ("Join the chat"), the quiet one with "Log in or sign up". Sign-in, sign-up, the password reset, the provider buttons only when switched on, the resume after sign-in: unchanged. The line under the sheet's title now says what you get ("Free. It keeps your things and you can talk to people.") instead of "Free. One account for everything."
+- **Rule for later:** a room that wants to offer the account puts `LowiOneDoor.accountHTML({why})` inside its own empty state or card, with its own words for what the room is. Never a floating button, never a second sheet. Any element with `data-od-door="<why>"` opens the sheet.
+
+Found on the same walk and fixed: the first and last tab of the Community's top bar lost their upper corner, for members too. The sun bar's style (`sun-meter.css` `.ls-track`, 99 px round corners) also landed on the Community's slider strip `#cmTrack`, which is the whole screen. A tap on For You, Ranking or Feed opened the sheet with "Join the chat"; it says "Join LOWiSPIKE" now.
+
+Not changed: which taps ask for the account (`play-first.js`), the four cases where the sheet opens by itself, the person page `u/` (its line "Made with LOWiSPIKE"), the guest's "Save your progress".
+
+Limits: walked in Chromium with every outside request cut off, so no account was made and the chat held no messages; not on a real phone. Someone who uses the app as a guest (chose "try" before 20 Dec 2026) sees the same card in the Chat.

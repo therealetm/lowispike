@@ -50,6 +50,7 @@
         if (t.closest('[data-pp="meal"], .cmp-card, .chat-meal, [data-chat="meal"], [data-lm="recipe"]')) return 'recipe';
         if (t.closest('[data-lm="save"]')) return 'save';
         if (t.closest('[data-pp="follow"], [data-fm="follow"], .lm-follow')) return 'follow';
+        if (t.closest('.rm-tab') && !t.closest('.rm-tab[data-rm="chat"]')) return 'start';   /* 27 Dec 2026: a tap on For You, Ranking or Feed is not "Join the chat" */
         if (t.closest('#tab-foryou')) return 'chat';
         return 'start';
     }
@@ -75,7 +76,7 @@
         if (!active() || shown) { clearInterval(poll); poll = 0; showHint(false); return; }
         if (rideOn()) { started = true; showHint(false); return; }
         let can = false; try { const R = W.LowiStreamRide; can = !!(R && R.canRide && R.canRide()); } catch (e) { }
-        if (!can) return;   /* no game on this phone (no 3D, reduced motion, Calm): nothing opens by itself any more; the pill is there */
+        if (!can) return;   /* no game on this phone (no 3D, reduced motion, Calm): nothing opens by itself any more; the Chat shows the way to the account */
         showHint(onHome() && !D.querySelector('.lsp'));
     }
     function boot() {
@@ -98,7 +99,7 @@
         if (!active() || shown) return;
         if (e.isTrusted === false) return;   /* 20 Dec 2026: only a real tap asks; the app's own clicks (the chat opening its tab at start) pass */
         const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-        if (t.closest('#jtBubble') || t.closest('#odSheet, .od-scrim, #odPill')) return;   /* her bubble with the invite; the sheet and the pill themselves */
+        if (t.closest('#jtBubble') || t.closest('#odSheet, .od-scrim, [data-od-door]')) return;   /* her bubble with the invite; the sheet and a room's own account buttons (27 Dec 2026, one-door.js accountHTML) */
         if (t.closest('.pp-ov, .lm-page')) { if (t.closest('[data-pp="follow"], [data-pp="more"], [data-lm="save"], [data-lm="recipe"], .lm-follow, [data-fm]')) block(e); return; }   /* a person's page and a meal are free to look at */
         if (t.closest('#rdDock')) { if (!t.closest('.rd-t')) block(e); return; }
         if (t.closest('.lr-again') || t.closest('#tab-foryou') || t.closest('#rdWard3')) { block(e); return; }

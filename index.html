@@ -9555,7 +9555,7 @@ function lcShopRender(){ const el = $("#lcShop"); if (!el || !LC) return; const 
   let lastA = "";
   el.innerHTML = '<div class="cs-shd"><button class="cs-x" data-lc="shopback" aria-label="' + esc(lcT("Back to the cart")) + '">' + ICO.x + '</button><div class="cs-ht"><div class="small cs-hsub"><span class="lc-dot" style="background:' + cur[2] + '"></span> <span>Shopping at ' + cur[1] + '</span></div><div class="h2 num" id="lcShopN">' + n + " " + ({de:"von", es:"de"}[window.LowiLang ? LowiLang.get() : "en"] || "of") + " " + inC.length + '</div></div><button class="cs-chip" data-lc="copy">Copy</button></div>' +
     '<div class="cs-bar"><b style="width:' + (inC.length ? Math.round(n / inC.length * 100) : 0) + '%"></b></div><div class="cs-sbody">' +
-    (window.LowiShopScan && LowiShopScan.entryHTML ? LowiShopScan.entryHTML("in-shop") : "") + /* scan a product while you shop (shop-scan.js) */
+    (window.LowiShopScan && LowiShopScan.accountHTML ? LowiShopScan.accountHTML("in-shop") : "") + /* scan a product while you shop (shop-scan.js) */
     (inC.length ? inC.map(i => { const a = aisle(i.g), on = !!got[i.k], head = a !== lastA ? '<div class="cs-aisle">' + esc(a) + "</div>" : ""; lastA = a;
         return head + '<button type="button" class="cs-si' + (on ? " got" : "") + '" data-lc="stick" data-k="' + esc(i.k) + '" aria-pressed="' + on + '"><span class="cs-tick big">' + (on ? ICO.chk : "") + "</span>" + lcFace(i, "lc-re") + '<span class="lc-rt"><b>' + esc(i.n) + '</b><span class="tiny muted">' + esc(lcFor(i, " · ")) + '</span></span><span class="num lc-rp">≈ ' + lcEur(lcPx(i, lcAt(i, cur[0]))) + "</span></button>"; }).join("")
       : '<div class="lc-empty"><div class="h3">Nothing to buy</div><div class="small muted">Your cart is empty.</div></div>') +
@@ -13599,9 +13599,9 @@ function doorBoot(){
   Dr.handle("person", () => {});   /* profile-page.js opens the person (and the meal) itself: lowi.follow.after */
   const later = () => { if (isAccount() && !setupPending(R2.S())) Dr.resume(); };
   if (oauthBack) { oauthFinish(); return; }
-  if (isAccount()) { Dr.unmountPill(); setTimeout(later, 1800); return; }
+  if (isAccount()) { Dr.visitor(false); setTimeout(later, 1800); return; }
   if (!visitor()) return;                    /* a guest who is using the app: as before, account-ask.js asks at a good moment */
-  Dr.mountPill({why:"start"});
+  Dr.visitor(true);   /* 27 Dec 2026 (door-fit): no pill; the rooms show their own way to the account (one-door.js accountHTML) */
   let auto = null; const P = Dr.pending();
   if (P) auto = {why:P.why, n:P.n, then:P.then, email:P.email, step:P.email ? "pw" : ""};      /* they came from a person's page with a wish */
   else if (fromStudio()) auto = {why:"studio"};                                                 /* the Studio sent them to sign in */
@@ -13611,7 +13611,7 @@ function doorBoot(){
 }
 R2.authBoot = function(){
   hookProfile();
-  doorBoot();   /* 20 Dec 2026 (one-door): no gate; a visitor is inside with the pill, and the sheet opens by itself only when they came for it */
+  doorBoot();   /* 20 Dec 2026 (one-door): no gate; a visitor is inside (27 Dec 2026: without the pill), and the sheet opens by itself only when they came for it */
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
     setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
@@ -13622,7 +13622,7 @@ R2.authBoot = function(){
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);
   /* an open app whose account went away (signed out elsewhere, session gone) goes back to the gate */
   let hadAccount = isAccount();
-  const recheck = () => { const a = isAccount(); if (hadAccount && !a) { hadAccount = false; try { R2.closeAll(); } catch(e){} try { window.LowiOneDoor.mountPill(); } catch(e){} showGate("signin"); } else if (a) hadAccount = true; };
+  const recheck = () => { const a = isAccount(); if (hadAccount && !a) { hadAccount = false; try { R2.closeAll(); } catch(e){} try { window.LowiOneDoor.visitor(true); } catch(e){} showGate("signin"); } else if (a) hadAccount = true; };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
   window.addEventListener("storage", e => { if (e.key === "lowi.auth") recheck(); });
   setInterval(recheck, 20000);

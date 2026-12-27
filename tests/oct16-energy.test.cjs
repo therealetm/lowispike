@@ -2,7 +2,7 @@
 /* Oct 16 (E-man): spiky meals are logged but earn no XP (never minus), Misty's energy comes from tracked meals / water / Move,
    her face follows it, she is too tired to travel without energy, the trip countdown shows on Home, finds are paid once. */
 const {test} = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-const K = require('../spirit-core.js'), SUN = require('../sun-meter.js');
+const K = require('../spirit-core.js'), SUN = require('./fixtures/water-on.cjs')('sun-meter.js');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const html = read('index.html'), now = new Date(2026, 9, 16, 12).getTime(), day = K.day(now);
 
@@ -16,6 +16,9 @@ function host(extra) {
   return {S, V: ctx.window.LowiVitalsBridge, events, quests};
 }
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water gives her no energy and has no row in her glow
+   list any more (WATER_OFF in sun-meter.js and misty-peak.js; tests/no-water-20261227.test.cjs guards that). These older tests keep
+   guarding the mechanics behind the switch, so they load the modules with the switch off (tests/fixtures/water-on.cjs). */
 test('a spiky meal is logged and kept, but earns no XP, no quest and never minus points', () => {
   const {S, V, quests, events} = host();
   const r = V.logMeal({id: 'bc:1:1', t: 'Gummy bears', code: '4001686', via: 'barcode', lvl: 'high'});

@@ -13,8 +13,11 @@ global.window = global.window || global;
 const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), clear: () => m.clear(), key: i => [...m.keys()][i], get length() { return m.size; } }; };
 global.localStorage = global.localStorage || mem();
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water gives her no energy and has no row in her glow
+   list any more (WATER_OFF in sun-meter.js and misty-peak.js; tests/no-water-20261227.test.cjs guards that). These older tests keep
+   guarding the mechanics behind the switch, so they load the modules with the switch off (tests/fixtures/water-on.cjs). */
 test('"So gibst du [name] Energie" reads the live energy meter and uses its own formula', () => {
-    const SUN = require('../sun-meter.js');
+    const SUN = require('./fixtures/water-on.cjs')('sun-meter.js');
     assert.ok(SUN && SUN.ENERGY && typeof SUN.energy === 'function', 'the meter exposes ENERGY and energy()');
     const now = new Date(2026, 9, 27, 13, 0).getTime();
     const logs = [{ ts: now - 3 * 3600e3, r: 'ja', t: 'Salad' }, { ts: now - 3600e3, r: 'nein', t: 'Pizza' }];

@@ -62,6 +62,7 @@
         if (!p) return { any: false, meals: 0, spikes: 0, good: 0, water: 0, move: false, xp: 0 };
         return { any: true, meals: p.meals | 0, spikes: p.spikes | 0, good: p.good | 0, water: Math.round((+p.water || 0) * 4), move: (+p.move || 0) > 0, xp: Math.round((+p.xp || 0) * 90) };
     }
+    const WATER_OFF = true;
     const plural = (n, one, many) => n === 1 ? one : many;
     /* one line per place, how today's entries show up there */
     function todayLine(id, t, li) {
@@ -96,6 +97,12 @@
                 if (t.move) return L('Your Move today pulled in extra oxygen here.', 'Deine Bewegung heute hat hier extra Sauerstoff hereingeholt.', 'Tu movimiento de hoy trajo ox\u00edgeno extra aqu\u00ed.');
                 return L('Steady breathing today. A brisk walk makes it breathe deeper.', 'Heute ruhiges Atmen. Ein flotter Spaziergang l\u00e4sst sie tiefer atmen.', 'Hoy respiras tranquilo. Un paseo a buen ritmo te hace respirar m\u00e1s hondo.');
             case 'brain':
+                /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): the brain's line no longer counts glasses */
+                if (WATER_OFF) {
+                    if (s) return L('After today\'s sugar spike, focus can dip for a while.', 'Nach dem Zucker-Spike heute kann die Konzentration eine Weile sinken.', 'Tras el pico de az\u00facar de hoy, la concentraci\u00f3n puede bajar un rato.');
+                    if (g) return L('Your low-spike meal today gave it steady fuel.', 'Deine Low-Spike-Mahlzeit heute hat ihm gleichm\u00e4\u00dfig Energie gegeben.', 'Tu comida sin picos de hoy le dio energ\u00eda constante.');
+                    return L('Quiet in here today. A low-spike meal gives it steady fuel.', 'Heute ist es hier ruhig. Eine Low-Spike-Mahlzeit gibt ihm gleichm\u00e4\u00dfig Energie.', 'Hoy est\u00e1 tranquilo aqu\u00ed. Una comida sin picos le da energ\u00eda constante.');
+                }
                 if (w >= 4) return L('4 or more glasses of water logged today, so it stays well supplied.', 'Heute 4 oder mehr Gl\u00e4ser Wasser eingetragen, es ist gut versorgt.', 'Hoy anotaste 4 vasos de agua o m\u00e1s, as\u00ed que est\u00e1 bien abastecido.');
                 if (s) return L('After today\'s sugar spike, focus can dip for a while.', 'Nach dem Zucker-Spike heute kann die Konzentration eine Weile sinken.', 'Tras el pico de az\u00facar de hoy, la concentraci\u00f3n puede bajar un rato.');
                 if (w) return L(w + ' ' + plural(w, 'glass', 'glasses') + ' of water so far today. A bit more helps your focus.', 'Heute bisher ' + w + ' ' + plural(w, 'Glas', 'Gl\u00e4ser') + ' Wasser. Etwas mehr hilft deiner Konzentration.', 'Hoy llevas ' + w + ' ' + plural(w, 'vaso', 'vasos') + ' de agua. Un poco m\u00e1s ayuda a tu concentraci\u00f3n.');

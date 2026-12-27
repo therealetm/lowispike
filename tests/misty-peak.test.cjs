@@ -7,10 +7,10 @@ const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
 global.LowiWorldHealth = require('../world-health-core.js');
-const S = require('../sun-meter.js');
+const S = require('./fixtures/water-on.cjs')('sun-meter.js');
 const C = require('../cell-world.js');
 const M = require('../world-mood-core.js');
-const P = require('../misty-peak.js');
+const P = require('./fixtures/water-on.cjs')('misty-peak.js');
 const at = (h, m) => new Date(2026, 9, 22, h, m || 0).getTime();
 const NOW = at(14, 45);
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -31,6 +31,9 @@ const USER = {
     ledger: [move(7), move(8), move(9), move(10)], water: 7
 };
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water gives her no energy and has no row in her glow
+   list any more (WATER_OFF in sun-meter.js and misty-peak.js; tests/no-water-20261227.test.cjs guards that). These older tests keep
+   guarding the mechanics behind the switch, so they load the modules with the switch off (tests/fixtures/water-on.cjs). */
 test('the user\'s state: energy full, but a sugar rush holds Misty back and World glow says so', () => {
     const { en, cell, p } = reading(USER);
     assert.strictEqual(en.tier, 'thriving', 'energy (the whole day) reads full');

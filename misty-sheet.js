@@ -68,6 +68,9 @@
         try { return new Date(ts).toLocaleDateString(lang() === 'de' ? 'de-DE' : lang() === 'es' ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'short' }); } catch (e) { return dk; }
     }
     /* human stats of one day (Today, and a day in History) */
+    /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): no water row, chip or word; what was logged before
+       stays stored and is not shown. With the switch off the rows are back (their tests run that way). */
+    const WATER_OFF = true;
     function youRows(d, opts) {
         opts = opts || {};
         const m = d.meals.length;
@@ -76,7 +79,7 @@
             extra: thumbs(d.meals) });
         if (m && d.rated) r += row({ ico: '', b: T('Estimated', 'Gesch\u00e4tzt', 'Estimado'), sub: d.rated < m ? T('From ' + d.rated + ' of ' + m + ' meals', 'Aus ' + d.rated + ' von ' + m + ' Mahlzeiten', 'De ' + d.rated + ' de ' + m + ' comidas') : T('From your logged meals', 'Aus deinen Mahlzeiten', 'De tus comidas'),
             v: '\u2248 ' + fmt(d.kcal) + ' kcal \u00b7 ' + fmt(d.protein) + ' g ' + T('protein', 'Eiwei\u00df', 'prote\u00edna') });
-        r += row({ ico: ICO.water, empty: !d.water, b: T('Water', 'Wasser', 'Agua'),
+        if (!WATER_OFF) r += row({ ico: ICO.water, empty: !d.water, b: T('Water', 'Wasser', 'Agua'),
             sub: d.water ? (d.water === 1 ? T('1 glass', '1 Glas', '1 vaso') : T(fmt(d.water, 1) + ' glasses', fmt(d.water, 1) + ' Gl\u00e4ser', fmt(d.water, 1) + ' vasos')) : none() });
         r += row({ ico: ICO.move, act: opts.noAct ? '' : 'move', empty: !d.moveMin, b: 'Move',
             sub: d.moveMin ? fmt(d.moveMin) + ' min' : none() });
@@ -92,9 +95,10 @@
         return r;
     }
     function xpRows(d, name) {
-        const by = d.xpBy || {}, parts = [];
+        const by = Object.assign({}, d.xpBy || {}), parts = [];
         if (by.meal) parts.push(T('Meals', 'Mahlzeiten', 'Comidas') + ' ' + by.meal);
-        if (by.water) parts.push(T('Water', 'Wasser', 'Agua') + ' ' + by.water);
+        if (by.water && !WATER_OFF) parts.push(T('Water', 'Wasser', 'Agua') + ' ' + by.water);
+        else if (by.water) by.other = (by.other || 0) + by.water;   /* XP that water paid on an old day stays in the day's total, under Other */
         if (by.move) parts.push('Move ' + by.move);
         if (by.gap) parts.push(T('Breaks', 'Pausen', 'Pausas') + ' ' + by.gap);
         if (by.other) parts.push(T('Other', 'Sonstiges', 'Otros') + ' ' + by.other);
@@ -123,7 +127,7 @@
     }
     function chipsHTML(d) {
         const c = (ico, txt, act) => '<' + (act ? 'button type="button" data-msx="' + act + '"' : 'span') + ' class="ms-chip">' + ico + '<span>' + esc(txt) + '</span></' + (act ? 'button' : 'span') + '>';
-        return '<div class="ms-chips">' + c(ICO.water, d.water ? fmt(d.water, 1) + ' ' + T('glasses', 'Gl\u00e4ser', 'vasos') : T('No water', 'Kein Wasser', 'Sin agua')) +
+        return '<div class="ms-chips">' + (WATER_OFF ? '' : c(ICO.water, d.water ? fmt(d.water, 1) + ' ' + T('glasses', 'Gl\u00e4ser', 'vasos') : T('No water', 'Kein Wasser', 'Sin agua'))) +
             c(ICO.move, d.moveMin ? fmt(d.moveMin) + ' min Move' : T('No Move', 'Kein Move', 'Sin Move'), 'move') +
             c(ICO.steps, d.steps ? stepTxt(d.steps) : T('No steps', 'Keine Schritte', 'Sin pasos'), 'move') + '</div>';
     }

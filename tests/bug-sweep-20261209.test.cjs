@@ -8,13 +8,16 @@ const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
 const read = f => fs.readFileSync(R(f), 'utf8');
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): the Water page is closed behind one switch (WATER_OFF,
+   tests/no-water-20261227.test.cjs). This older test keeps guarding the page's languages, so it runs the file with the switch off. */
 test('Water speaks the language the app has when it opens, not the one it had when the file loaded', () => {
     const html = { lang: 'en' };
     const doc = { documentElement: html, querySelector: () => ({ addEventListener() { }, getAttribute: () => '' }), createElement: () => ({ addEventListener() { } }), head: { appendChild() { } } };
     const win = { document: doc, navigator: { language: 'en' }, localStorage: { getItem: () => null }, addEventListener() { } };
     win.window = win;
     const ctx = vm.createContext(Object.assign({ module: undefined }, { window: win, globalThis: win }));
-    vm.runInContext(read('water-door.js').replace('(typeof window !== \'undefined\' ? window : globalThis)', '(window)'), ctx);
+    assert.ok(read('water-door.js').includes('var WATER_OFF = true;'), 'water-door.js: the WATER_OFF switch moved');
+    vm.runInContext(read('water-door.js').replace('var WATER_OFF = true;', 'var WATER_OFF = false;').replace('(typeof window !== \'undefined\' ? window : globalThis)', '(window)'), ctx);
     const W = win.LowiWaterDoor;
     assert.strictEqual(W._lang(), 'en');
     html.lang = 'de'; W.open(); W.close();

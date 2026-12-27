@@ -6,6 +6,10 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../my-stats-core.js');
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore ... Fasting can also be abused, so let's remove that"): water
+   and the fasting window left the score (my-stats-core.js WATER_OFF, FAST_OFF; tests/no-water-20261227.test.cjs guards the new
+   score: meals 70, moving 20, shopping 10). The two tests of the old maths below run the core with both switches off (OLD). */
+const OLD = require('./fixtures/water-on.cjs')('my-stats-core.js', ['WATER_OFF', 'FAST_OFF']);
 const DAY = 864e5;
 const NOW = new Date(2026, 11, 20, 14, 0, 0).getTime();   /* a Sunday afternoon */
 const at = (daysAgo, h) => { const d = new Date(NOW); d.setDate(d.getDate() - daysAgo); d.setHours(h == null ? 12 : h, 0, 0, 0); return d.getTime(); };
@@ -13,6 +17,7 @@ const key = t => C.dayKey(t);
 const plate = (daysAgo, lvl, extra) => { const ts = at(daysAgo); return Object.assign({ id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl }, extra || {}); };
 
 test('the day score: plates (their LOWiSCORE matters most), water, a Move, the fasting window, shopping; 0..100', () => {
+    const C = OLD;   /* 27 Dec 2026: the old maths, behind its switches */
     assert.equal(C.score(null), 0);
     assert.equal(C.score({ meals: 0, pcts: [], water: 0, moveMin: 0 }), 0);
     const full = { meals: 3, pcts: [100, 100, 100], water: 6, moveMin: 20, fast: true, shop: true };
@@ -27,6 +32,7 @@ test('the day score: plates (their LOWiSCORE matters most), water, a Move, the f
 });
 
 test('collect reads only what the app keeps: photographed plates, water cups, Move seconds, kept fasts, buys and kitchen checks', () => {
+    const C = OLD;   /* 27 Dec 2026: the old maths, behind its switches */
     const d = C.collect({
         logs: [plate(0, 'low'), plate(0, 'high'), { ts: at(0), day: key(at(0)), t: 'typed', lvl: 'low' }, plate(1, 'mid'), null, 'x'],
         fast: { water: { [key(at(0))]: 4, bad: 3 }, hist: [{ s: at(0, 2) - 16 * 36e5, e: at(0, 2), h: 16, g: 16, ok: true }, { s: at(1, 2) - 8 * 36e5, e: at(1, 2), h: 8, g: 14 }] },
@@ -66,7 +72,7 @@ test('D: the ring is today, the week line runs Monday to Sunday, days before the
     assert.equal(v.week[0].score, null, 'before the first day: empty, not a zero');
     assert.equal(v.week[4].score, 0, 'a day of the account with nothing logged is a real zero');
     const mid = C.dayView(d, at(3)); assert.ok(mid.week.slice(4).every(x => x.future && x.score === null));
-    assert.deepEqual(Object.keys(v.tiles).sort(), ['avgPct', 'meals', 'moveMin', 'streak', 'water']);
+    assert.deepEqual(Object.keys(v.tiles).sort(), ['avgPct', 'meals', 'moveMin', 'streak']);   /* 27 Dec 2026: was five, with 'water'; no water number is made any more */
 });
 
 test('W: this week against last week, 7 bars, the last 8 weeks', () => {
@@ -148,7 +154,8 @@ test('the drawing: D, W and M in English, German and Spanish, the share button, 
       assert.equal((w0.match(/class="ms-bar[ "]/g) || []).length, 0); assert.match(w0, /class="ms-empty"/); api.view('d'); }
     /* 24 Dec 2026 (rooms redesign, the owner's screenshot: "0 of 100 self-care", D W M, symbols without a word): today's number is
        a whole sentence now ("Today you have N of 100 points."), the switch says Day · Week · Month */
-    for (const [lang, today, week, goal] of [['en', 'Today you have ', 'This week', 'Your goal'], ['de', 'Heute hast du ', 'Diese Woche', 'Dein Ziel'], ['es', 'Hoy tienes ', 'Esta semana', 'Tu meta']]) {
+    /* 27 Dec 2026: the sentence names the number ("Your day score: N of 100."), never "points" (XP is the app's word for points) */
+    for (const [lang, today, week, goal] of [['en', 'Your day score: ', 'This week', 'Your goal'], ['de', 'Dein Tageswert: ', 'Diese Woche', 'Dein Ziel'], ['es', 'Tu nota del día: ', 'Esta semana', 'Tu meta']]) {
         const { api } = page(lang, { 'lowispike.v2': { logs } });
         assert.ok(api, 'LowiMyStats is there');
         const d = api._html();

@@ -12,8 +12,9 @@
         stormFood: ['Spiky food, stormy sky (just game weather). A Move clears it.', 'Spike-Essen, Sturm (nur Spielwetter). Bewegung klärt ihn.', 'Comida con picos, tormenta (solo de juego). Moverte la despeja.'],
         stormMoved: ['Your Move is calming the storm. I love watching it clear up.', 'Deine Bewegung beruhigt den Sturm. Ich schaue so gern zu, wie es aufklart.', 'Tu Movimiento está calmando la tormenta. Me encanta ver cómo se despeja.'],
         stormProducts: ['A spiky product clouded the sky. A Move clears it.', 'Ein Spike-Produkt trübt den Himmel. Bewegung klärt ihn.', 'Un producto con picos nubló el cielo. Moverte lo despeja.'],
-        weak: ['Too low on energy to explore. Water or a Move fills me up.', 'Zu wenig Energie. Wasser oder Bewegung füllen mich auf.', 'Poca energía para explorar. Agua o un Movimiento me recargan.'],
-        tired: ['A bit sleepy. Water, a Move or a meal gives me energy.', 'Etwas müde. Wasser, Bewegung oder Essen geben mir Energie.', 'Algo de sueño. Agua, moverte o comer me dan energía.'],
+        /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): her lines no longer name water */
+        weak: ['Too low on energy to explore. A Move or a meal fills me up.', 'Zu wenig Energie. Bewegung oder Essen füllen mich auf.', 'Poca energía para explorar. Moverte o comer me recargan.'],
+        tired: ['A bit sleepy. A Move or a meal gives me energy.', 'Etwas müde. Bewegung oder Essen geben mir Energie.', 'Algo de sueño. Moverte o comer me dan energía.'],
         hazy: ['It is a bit hazy in here these days. ', 'Hier drin ist es in letzter Zeit etwas diesig. ', 'Aquí dentro está algo brumoso estos días. '],
         bright: ['Clear skies! Triple-tap my controller to explore.', 'Klarer Himmel! Tippe dreimal auf meine Steuerung zum Entdecken.', '¡Cielo despejado! Toca tres veces mi control para explorar.'],
         calm: ['Calm weather today. I could drift around the worlds for a while.', 'Ruhiges Wetter heute. Ich könnte eine Weile durch die Welten treiben.', 'Clima tranquilo hoy. Podría flotar un rato por los mundos.'],
@@ -21,9 +22,9 @@
         lost: ['Oh, where am I? ... Ah, there you are.', 'Oh, wo bin ich? ... Ah, da bist du ja.', 'Oh, ¿dónde estoy? ... Ah, ahí estás.'],
         t_food: ['A low-spike meal brightens it most.', 'Eine Low-Spike-Mahlzeit macht es am hellsten.', 'Una comida sin picos lo ilumina más.'],
         t_move: ['A short Move gets the flow going.', 'Eine kurze Bewegung bringt den Fluss in Schwung.', 'Un Movimiento corto activa el flujo.'],
-        t_water: ['A glass of water clears the haze.', 'Ein Glas Wasser klärt den Dunst.', 'Un vaso de agua despeja la bruma.'],
+        t_water: ['A short Move gets the flow going.', 'Eine kurze Bewegung bringt den Fluss in Schwung.', 'Un Movimiento corto activa el flujo.'],   /* was a glass of water; the tip key stays for the world's old data */
         t_macro: ['Hitting protein or fiber lights it up.', 'Protein- oder Ballaststoff-Ziel lässt es leuchten.', 'Llegar a tu proteína o fibra lo enciende.'],
-        t_log: ['Log a meal or a glass of water and watch it change.', 'Trag eine Mahlzeit oder ein Glas Wasser ein und schau zu.', 'Registra una comida o un vaso de agua y mira cómo cambia.']
+        t_log: ['Photograph a meal and watch it change.', 'Fotografier eine Mahlzeit und schau zu.', 'Fotografía una comida y mira cómo cambia.']
     };
     const li = lang => { const l = String(lang || 'de').slice(0, 2); return l === 'en' ? 0 : l === 'es' ? 2 : 1; };
     const tr = (k, lang) => (STR[k] || STR.calm)[li(lang)];

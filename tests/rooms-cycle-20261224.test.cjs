@@ -11,6 +11,11 @@ const path = require('path');
 const vm = require('vm');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../my-stats-core.js');
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore ... Fasting can also be abused, so let's remove that"): water
+   and the fasting window left Today (my-stats-core.js WATER_OFF and FAST_OFF, my-stats.js; tests/no-water-20261227.test.cjs guards
+   the new page: three parts, meals 70, moving 20, shopping 10, called the day score). The tests of the old five-part maths below
+   run the core with both switches off (OLD); the tests of the drawing were rewritten to what the page says today. */
+const OLD = require('./fixtures/water-on.cjs')('my-stats-core.js', ['WATER_OFF', 'FAST_OFF']);
 const X = require('../cycle-food-core.js');
 const Wd = require('../cycle-widget.js');
 
@@ -22,6 +27,7 @@ const plate = (daysAgo, lvl) => { const ts = at(daysAgo); return { id: 'cam:' + 
 
 /* ================= TODAY: the numbers ================= */
 test('Today: the five parts add up to the number in the ring, for an empty day, a half day and a full day', () => {
+    const C = OLD;   /* 27 Dec 2026: the old five-part maths, behind its switches */
     const days = [
         { meals: 0, pcts: [], water: 0, moveMin: 0, fast: false, shop: false },
         { meals: 1, pcts: [90], water: 1, moveMin: 12, fast: false, shop: false },
@@ -40,6 +46,7 @@ test('Today: the five parts add up to the number in the ring, for an empty day, 
 });
 
 test('Today: the one best next step is the first thing that still gives points, and the fasting break is never it', () => {
+    const C = OLD;   /* 27 Dec 2026: the old five-part maths, behind its switches */
     assert.equal(C.nextBest({ meals: 0, pcts: [], water: 0 }), 'meal', 'no meal yet: a photo gives the most');
     assert.equal(C.nextBest({ meals: 1, pcts: [90], water: 2 }), 'water');
     assert.equal(C.nextBest({ meals: 1, pcts: [90], water: 6, moveMin: 5 }), 'move');
@@ -51,6 +58,7 @@ test('Today: the one best next step is the first thing that still gives points, 
 });
 
 test('Today: a meal, a glass of water and a Move each change the day, the week and the month', () => {
+    const C = OLD;   /* 27 Dec 2026: the old five-part maths, behind its switches */
     const base = { logs: [plate(1, 'low')], fast: { water: {} }, move: { sessions: [] } };
     assert.equal(C.dayView(C.collect(base, NOW), NOW).score, 0);
     const meal = C.collect(Object.assign({}, base, { logs: base.logs.concat([plate(0, 'low')]) }), NOW);
@@ -83,15 +91,16 @@ const seeded = () => ({ 'lowispike.v2': { logs: [mealNow()] } });
 
 test('Today: a sentence says the number, ONE big button is the next step, five labelled rows, Day · Week · Month in words', () => {
     for (const [lang, sent, tabs, share] of [
-        ['en', /Today you have \d+ of 100 points\./, ['Day', 'Week', 'Month'], 'Share my week'],
-        ['de', /Heute hast du \d+ von 100 Punkten\./, ['Tag', 'Woche', 'Monat'], 'Meine Woche teilen'],
-        ['es', /Hoy tienes \d+ de 100 puntos\./, ['Día', 'Semana', 'Mes'], 'Compartir mi semana']]) {
+        /* 27 Dec 2026: "Your day score: N of 100." (was "Today you have N of 100 points."; points is the app's word for XP) */
+        ['en', /Your day score: \d+ of 100\./, ['Day', 'Week', 'Month'], 'Share my week'],
+        ['de', /Dein Tageswert: \d+ von 100\./, ['Tag', 'Woche', 'Monat'], 'Meine Woche teilen'],
+        ['es', /Tu nota del día: \d+ de 100\./, ['Día', 'Semana', 'Mes'], 'Compartir mi semana']]) {
         const { api } = page(lang, seeded()); const h = api._html();
         assert.match(h, sent, lang);
         for (const t of tabs) assert.ok(new RegExp('role="tab"[^>]*>' + t + '<').test(h), lang + ' tab in words: ' + t);
         assert.ok(h.includes('<span>' + share + '</span>'), lang + ' the share button has its words');
         assert.equal((h.match(/class="[^"]*\bms-pri\b/g) || []).length, 1, 'one primary button');
-        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['meal', 'water', 'move', 'fast', 'shop'], 'five rows, each named');
+        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['meal', 'move', 'shop'], 'three rows, each named (27 Dec 2026: five before, with water and the fasting break)');
         assert.doesNotMatch(h, EMOJI); assert.doesNotMatch(h, /undefined|NaN|\[object/);
         assert.doesNotMatch(h, /data-ms="do" data-k="fast"/, 'no button leaves the room for the fasting page');
     }
@@ -100,8 +109,9 @@ test('Today: a sentence says the number, ONE big button is the next step, five l
 
 test('Today: an empty day says in words what is missing; over the goal never reads "22 of 20"', () => {
     const empty = page('en', {}).api._html();
-    assert.match(empty, /Today you have 0 of 100 points\./); assert.match(empty, /0 of 3 meals\. Not yet\./); assert.match(empty, /0 of 6 glasses/);
-    assert.match(empty, /data-ms="do" data-k="meal"/); assert.match(empty, /0 of 55 points/);
+    /* 27 Dec 2026: no glasses, and a row says "Counts 0 of 70" (was "0 of 55 points") */
+    assert.match(empty, /Your day score: 0 of 100\./); assert.match(empty, /0 of 3 meals\. Not yet\./); assert.doesNotMatch(empty, /glass/i);
+    assert.match(empty, /data-ms="do" data-k="meal"/); assert.match(empty, /Counts 0 of 70</);
     const s = R('my-stats.js');
     assert.match(s, /minutes\. ' \+ C\.MOVE_MIN \+ ' fill this part\.|fill this part\./);
 });
@@ -109,19 +119,20 @@ test('Today: an empty day says in words what is missing; over the goal never rea
 test('Today: Week and Month say what each picture shows, and an empty one is a sentence, never an empty picture', () => {
     const e = page('en', {}).api; e.view('w'); const w = e._html();
     assert.match(w, /This week, day by day/); assert.match(w, /class="ms-empty"/); assert.match(w, /The last 8 weeks/);
-    assert.match(w, /meals photographed/); assert.match(w, /glasses of water/); assert.match(w, /minutes moved/);
+    assert.match(w, /meals photographed/); assert.doesNotMatch(w, /glasses of water/); assert.match(w, /minutes moved/);   /* 27 Dec 2026: no water tile */
     e.view('m'); const m = e._html();
     assert.match(m, /Every day of this month/); assert.match(m, /The last 6 months/); assert.match(m, /class="ms-empty"/);
-    assert.match(m, /The ring around a day shows its points\./);
+    assert.match(m, /The ring around a day shows its day score\./);   /* 27 Dec 2026: was "its points" */
     const s = page('en', seeded()).api; s.view('w'); const w2 = s._html();
     assert.equal((w2.match(/class="ms-bar[ "]/g) || []).length, 7, 'seven day bars once the week has a point');
-    assert.match(w2, /Points out of 100 for each bar\./);
+    assert.match(w2, /Each bar is the day score, out of 100\./);   /* 27 Dec 2026: was "Points out of 100 for each bar." */
     for (const lang of ['de', 'es']) { const a = page(lang, {}).api; a.view('w'); assert.doesNotMatch(a._html(), /This week|day by day/); a.view('m'); assert.doesNotMatch(a._html(), /Every day|The last/); }
 });
 
 test('Today: the buttons use the paths the app already has, and a way out names the room it goes to', () => {
     const s = R('my-stats.js');
-    assert.match(s, /LowiCamSheet/); assert.match(s, /water\('cup'\)/); assert.match(s, /undoWater/);
+    /* 27 Dec 2026: the page logs no water and undoes none (was: LowiSpirit.water('cup') and undoWater) */
+    assert.match(s, /LowiCamSheet/); assert.doesNotMatch(s, /water\('cup'\)/); assert.doesNotMatch(s, /undoWater\(/);
     assert.match(s, /room\('workout'\)/); assert.match(s, /room\('kitchen'\)/);
     assert.match(s, /Go to Workout/); assert.match(s, /Go to Kitchen/);
     assert.doesNotMatch(s, /fetch\(|XMLHttpRequest|sendBeacon/, 'nothing is sent anywhere');
@@ -491,6 +502,7 @@ test('Today: minutes are whole minutes really moved, as the Workout page counts 
 });
 
 test('Today: every number on the page is whole, and the five rows add up to exactly the number in the ring', () => {
+    const C = OLD;   /* 27 Dec 2026: the old five-part maths, behind its switches */
     let seen = 0;
     for (let meals = 0; meals <= 4; meals++) for (const q of [40, 66, 90, 100]) for (let water = 0; water <= 7; water += 0.5) for (const moveMin of [0, 1, 6, 7, 13, 19, 20, 44]) for (const fast of [false, true]) {
         const d = { meals, pcts: meals ? [q] : [], water, moveMin, fast, shop: fast }, w = C.wholePoints(d), b = C.breakdown(d);

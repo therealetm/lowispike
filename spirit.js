@@ -1384,7 +1384,11 @@
     }
 
     /* wsip (Oct 23, Eman): kind = 'sips' | 'cup' | 'bottle'; no kind = one cup, as before */
+    /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): nothing is logged and nothing is said; the bridge's
+       water() (index.html, NO_WATER) is closed too. With the switch off both work as before. */
+    const WATER_OFF = true;
     function water(kind) {
+        if (WATER_OFF) return false;
         kind = kind === 'sips' || kind === 'bottle' ? kind : 'cup';
         const gained = V.water(uid(), kind);
         /* Oct 24: the bottle line names the size you picked (Water bloom, Size) */

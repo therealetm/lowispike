@@ -247,8 +247,9 @@ test('Settings in plain words: the languages written out, notifications say On o
 });
 
 test('a visitor\'s "Get started" pill does not lie on the gear', () => {
-    assert.match(R('one-door.css'), /html\.od-visitor #rdWard3 \.w3-bar \{ padding-top: 62px !important; \}/);
-    assert.match(R('one-door.css'), /#odPill \{ position: fixed; z-index: 2147482000; top: calc\(env\(safe-area-inset-top, 0px\) \+ 18px\); right: 16px; \}/);
+    /* changed 27 Dec 2026 (door-fit): no pill any more, so the bar no longer starts 62 px lower for a visitor: it sits where a member's does */
+    assert.doesNotMatch(R('one-door.css'), /#rdWard3|padding-top: 62px/);
+    assert.doesNotMatch(R('one-door.css'), /#odPill/);
 });
 
 test('the pages the Settings rows open wear the rooms look: one teal accent, sentence-case headings, 14 px small lines, 48 px controls', () => {

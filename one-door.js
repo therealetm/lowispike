@@ -2,8 +2,8 @@
    Emmanuel, 20 Dec 2026: "Also why are still these pages appearing? Aren't they old? You need to check every door that leads to
    signing up and registering, you know when they see the App Store and when they see the sign on, and we need to make a universal
    because it's getting too much and annoying. / I've had an example, maybe we should use it. / I like how higgsfield does it".
-   So: the visitor is already inside (the visitor page, the app's chat) with one small "Get started" pill, and everything that needs an
-   account opens this ONE sheet with one line that says why:
+   So: the visitor is already inside (the visitor page, the app's chat), and everything that needs an account opens this ONE sheet
+   with one line that says why:
 
        LowiOneDoor.open({ why: 'recipe', then: { k: 'meal', h: 'lena', id: '123' } })
 
@@ -22,7 +22,12 @@
      settings report as enabled (host.settings(), cached 6 h): never a dead button.
    - anywhere else (the visitor page u/index.html): the same sheet with the same email field. Continue remembers the wish and the
      email (localStorage lowi.door.go, 30 minutes) and goes to the app, where the sheet is open again at the password. One flow.
-   No XP. Nothing is sent anywhere by this file except through the host. Reduced motion: no slide (one-door.css). */
+   No XP. Nothing is sent anywhere by this file except through the host. Reduced motion: no slide (one-door.css).
+   27 Dec 2026 (door-fit; Emmanuel: "there's this weird button that says, I think sign in or register or whatever, that just doesn't
+   fit in my app. Don't just throw ugly stuff at the wall."): the floating "Get started" pill (#odPill) is gone. The way to the
+   account now stands where a room's content would be: accountHTML() gives a room its two buttons ("Create free account" and "I have
+   an account"), and the room says in its own words what it is (community-chat.js draws them in the empty Chat). Any element with
+   data-od-door="<why>" opens the sheet. Still one sheet, one flow. */
 (function (W, D) {
     'use strict';
     if (W.LowiOneDoor) return;
@@ -46,7 +51,8 @@
         keep: ['Save your progress', 'Fortschritt sichern', 'Guarda tu progreso']
     };
     const TX = {
-        sub: ['Free. One account for everything.', 'Kostenlos. Ein Konto für alles.', 'Gratis. Una cuenta para todo.'],
+        /* 27 Dec 2026 (door-fit): the line under the why says what you get (before: "Free. One account for everything.") */
+        sub: ['Free. It keeps your things and you can talk to people.', 'Kostenlos. Es sichert deine Sachen, und du kannst mit anderen reden.', 'Gratis. Guarda tus cosas y puedes hablar con la gente.'],
         subRecipe: ['Join free and it opens right here.', 'Kostenlos dabei sein, dann öffnet es sich hier.', 'Únete gratis y se abre aquí mismo.'],
         subStudio: ['Free. You go straight back to the Studio.', 'Kostenlos. Danach geht es direkt zurück ins Studio.', 'Gratis. Después vuelves directo al Studio.'],
         subKeep: ['Free. Everything you did so far moves into your account.', 'Kostenlos. Alles, was du bisher gemacht hast, kommt in dein Konto.', 'Gratis. Todo lo que has hecho pasa a tu cuenta.'],
@@ -76,10 +82,9 @@
         offline: ['No connection. Check your internet and try again.', 'Keine Verbindung. Prüf dein Internet und versuch es nochmal.', 'Sin conexión. Revisa tu internet e inténtalo de nuevo.'],
         close: ['Close', 'Schließen', 'Cerrar'],
         back: ['Back', 'Zurück', 'Atrás'],
-        pill: ['Get started', 'Loslegen', 'Empezar'],
-        pillA: ['Get started: create a free account or sign in', 'Loslegen: kostenloses Konto anlegen oder anmelden', 'Empezar: crea una cuenta gratis o inicia sesión'],
-        start: ['Get started · free', 'Loslegen · kostenlos', 'Empezar · gratis'],
-        haveAcc: ['I already have an account', 'Ich habe schon ein Konto', 'Ya tengo una cuenta'],
+        /* 27 Dec 2026 (door-fit): the two buttons a room shows a person without an account (accountHTML). "Get started" said nothing. */
+        make: ['Create free account', 'Kostenloses Konto anlegen', 'Crear cuenta gratis'],
+        haveAcc: ['I have an account', 'Ich habe schon ein Konto', 'Ya tengo cuenta'],
         wait: ['One moment…', 'Einen Moment…', 'Un momento…']
     };
     const li = l => (l === 'de' ? 1 : l === 'es' ? 2 : 0);
@@ -125,7 +130,14 @@
         for (const key of Object.keys(th)) { if (key === 'k' || !/^[a-z][a-zA-Z0-9]{0,11}$/.test(key)) continue; const v = th[key]; if (typeof v === 'string' ? v.length <= 200 : typeof v === 'number' && isFinite(v) || typeof v === 'boolean') o[key] = v; }
         return o;
     }
-    const core = { WHY, TX, whyText, mailOk, userOk, idOk, USER_RE, providers, kind, cleanThen, t, li };
+    /* 27 Dec 2026 (door-fit): the way to the account as part of a room's own content: one main button and one quiet line under it.
+       The room wraps it in its own card and says what the room is; a tap opens the one sheet with the room's why line. */
+    function accountHTML(o, l) {
+        o = o || {}; l = l || lang(); const why = /^[a-z]{2,12}$/.test(String(o.why || '')) && WHY[o.why] ? o.why : 'start';
+        return '<div class="od-entry" data-noi18n data-sfx="none"><button type="button" class="od-entry-go" data-od-door="' + why + '">' + esc(t('make', null, l)) + '</button>' +
+            '<button type="button" class="od-entry-have" data-od-door="signin">' + esc(t('haveAcc', null, l)) + '</button></div>';
+    }
+    const core = { WHY, TX, accountHTML, whyText, mailOk, userOk, idOk, USER_RE, providers, kind, cleanThen, t, li };
     if (typeof module !== 'undefined' && module.exports) { module.exports = core; }
     if (!D.createElement) return;
 
@@ -331,26 +343,20 @@
     /* the app calls this when nobody is signed in: someone who came from the visitor page gets the sheet at once */
     function pending() { const j = kept(); return j ? { why: j.why || 'start', n: j.n || '', then: j.then || null, email: j.email || '' } : null; }
 
-    /* ---- the one pill ---- */
-    function pill(el, o) {
-        if (!el) return null; o = o || {};
-        const l = lang(); el.classList.add('od-pill'); el.textContent = t('pill', null, l); el.setAttribute('aria-label', t('pillA', null, l));
-        if (!el.__od) { el.__od = true; el.addEventListener('click', e => { e.preventDefault(); open(typeof o === 'function' ? o() : o); }); }
-        return el;
-    }
-
-    /* over the app while nobody is signed in: the same pill, fixed at the top right (one-door.css #odPill). It goes away with the
-       account, and it hides while the sheet, the ride or anything full-screen of the app is up (CSS, html classes). */
-    function mountPill(o) {
-        let el = D.getElementById('odPill');
-        if (!el) { el = D.createElement('button'); el.type = 'button'; el.id = 'odPill'; el.setAttribute('data-noi18n', ''); el.setAttribute('data-sfx', 'none'); D.body.appendChild(el); pill(el, o || { why: 'start' }); }
-        try { D.documentElement.classList.add('od-visitor'); D.documentElement.style.setProperty('--od-pill-w', Math.round(el.getBoundingClientRect().width) + 'px'); } catch (e) { }
-        return el;
-    }
-    function unmountPill() { const el = D.getElementById('odPill'); if (el) el.remove(); try { D.documentElement.classList.remove('od-visitor'); D.documentElement.style.removeProperty('--od-pill-w'); } catch (e) { } }
-    D.addEventListener('lowi:door-done', unmountPill);
+    /* ---- a person without an account ---- */
+    /* 27 Dec 2026 (door-fit): there is no pill any more. The app marks the page while nobody is signed in (html.od-visitor), and
+       the rooms draw their own entry (accountHTML). Any [data-od-door="<why>"] opens the sheet: one listener, for every room. */
+    function visitor(on) { try { D.documentElement.classList.toggle('od-visitor', !!on); } catch (e) { } const old = D.getElementById('odPill'); if (old) old.remove(); }
+    D.addEventListener('click', e => {
+        const b = e.target && e.target.closest && e.target.closest('[data-od-door]'); if (!b || b.disabled) return;
+        e.preventDefault(); const why = b.getAttribute('data-od-door') || 'start';
+        const h = host();
+        if (h && h.signedIn && h.signedIn()) return;   /* a leftover button on a page that now has its account: nothing to ask */
+        open({ why: WHY[why] ? why : 'start' });
+    });
+    D.addEventListener('lowi:door-done', () => visitor(false));
     /* setup is done (it comes right after a new account): now what they wanted goes on */
     W.addEventListener('lowi:setup-done', () => setTimeout(() => { try { const h = host(); if (h && h.signedIn && h.signedIn()) resume(); } catch (e) { } }, 600));
 
-    W.LowiOneDoor = { open, close, isOpen: () => !!cur, closedAt: () => closedAt, handle, resume, pending, pill, mountPill, unmountPill, providers: loadProviders, core, _keep: keep, _kept: kept };
+    W.LowiOneDoor = { open, close, isOpen: () => !!cur, closedAt: () => closedAt, handle, resume, pending, accountHTML, visitor, providers: loadProviders, core, _keep: keep, _kept: kept };
 })(typeof window !== 'undefined' ? window : {}, typeof document !== 'undefined' ? document : {});

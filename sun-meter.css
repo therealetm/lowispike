@@ -111,6 +111,10 @@
    translated and touch-locked). Undo that here so the sun row and both sheet bars stay inside their box. */
 .ls-sun .ls-track, .ls-sheet .ls-track { width: auto; max-width: 100%; transform: none; touch-action: auto; box-sizing: border-box; }
 .ls-sheet .ls-track.big { width: 100%; }
+/* 27 Dec 2026 (door-fit, found while walking a new person's way in): the same clash the other way round. The sun bar's look
+   (.ls-track above: 99 px round corners, a tint) also landed on the Community's slider strip #cmTrack, which is the whole screen:
+   its round corners cut the top bar (the first and the last tab lost their upper corner, for members too). The strip is a plain box. */
+#cmTrack.ls-track { border-radius: 0; background: none; }
 .ls-reset { margin: -4px 0 8px; font-size: 12.5px; }
 .ls-finds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
 .ls-finds li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: rgba(255, 255, 255, .05); font-size: 12px; text-align: center; }

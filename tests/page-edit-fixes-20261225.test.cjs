@@ -40,7 +40,9 @@ test('a message and the Undo bar sit on the foot: the foot grows, no row is cove
 });
 
 test('the visitor\'s pill is not in the page editor', () => {
-    assert.match(door, /html:has\(\.pk-ed-ov\) #odPill \{ display: none; \}/);
+    /* changed 27 Dec 2026 (door-fit): the pill is gone from the app altogether, so there is nothing left to hide in the editor */
+    assert.doesNotMatch(door, /#odPill|\.od-pill/);
+    assert.doesNotMatch(read('one-door.js'), /mountPill|createElement\('button'\)/);
 });
 
 test('"New Instagram channel": a name is an Instagram name, another network is refused in words', () => {

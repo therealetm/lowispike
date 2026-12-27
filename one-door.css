@@ -1,6 +1,6 @@
 /* one-door.css · 20 Dec 2026 (Emmanuel: "You need to check every door that leads to signing up and registering ... and we need to make
    a universal because it's getting too much and annoying ... I like how higgsfield does it"). ONE sheet for every sign-up / sign-in
-   door of LOWiSPIKE (one-door.js, window.LowiOneDoor) and ONE small "Get started" pill. Teal look: accent #2dd4bf, ink #04222a.
+   door of LOWiSPIKE (one-door.js, window.LowiOneDoor); since 27 Dec 2026 no pill, a room shows its own entry (.od-entry). Teal look: accent #2dd4bf, ink #04222a.
    Self-contained: it runs inside the app and on the visitor page (u/index.html) without any other stylesheet. */
 .od-scrim { position: fixed; inset: 0; z-index: 2147483200; background: rgba(2, 8, 22, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
   opacity: 0; transition: opacity .24s ease; -webkit-tap-highlight-color: transparent; }
@@ -59,33 +59,24 @@
 @media (max-width: 359px) { .od-sheet { padding-left: 16px; padding-right: 16px; } .od-why { font-size: 23px; } .od-btn, .od-sheet .od-in { min-height: 50px; height: 50px; font-size: 16px; } .od-eye { top: 3px; } }
 @media (max-height: 600px) { .od-why { margin-top: 8px; font-size: 22px; } .od-body { margin-top: 14px; gap: 8px; } .od-fine { margin-top: 6px; } }
 
-/* the one small pill, top right: on the visitor page (u/index.html .pv-get) and over the app while nobody is signed in (#odPill) */
-.od-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 15px; border: 0; border-radius: 999px; color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-size: 15px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; cursor: pointer; text-decoration: none;
-  box-shadow: 0 8px 22px -10px rgba(45, 212, 191, .9); -webkit-tap-highlight-color: transparent; }
-.od-pill::after { content: ""; position: absolute; inset: -5px; }   /* a 44 px touch area around the small pill */
-.od-pill { position: relative; }
-#odPill { position: fixed; z-index: 2147482000; top: calc(env(safe-area-inset-top, 0px) + 18px); right: 16px; }
-/* the Community's own top row (Chat / For You / Ranking) makes room, so the pill covers none of its tabs */
-/* nothing sits under the pill: the Community row and the Settings bar end before it; over the Studio (its own page in a frame,
-   where any tap opens the sheet anyway) the pill steps aside */
-html.od-visitor body #cmPaneChat#cmPaneChat > .rm-bar .rm-top { padding-right: calc(var(--od-pill-w, 110px) + 6px) !important; justify-content: flex-start !important; }
-/* 24 Dec 2026: the fourth tab has a menu bar at the top now (redesign-ward.js: the rooms and the gear at the right end). The pill
-   would lie on the gear, and the four rooms, the gear and the pill do not fit in one row on a phone: for a visitor the bar starts
-   under the pill. (Before: the Settings row of the old widget page was made narrower.) */
-html.od-visitor #rdWard3 .w3-bar { padding-top: 62px !important; }
-html.od-visitor.rd-studon #odPill { display: none; }
-#odPill[hidden] { display: none; }
-html.od-open #odPill, html.lr-on #odPill, html.lr-wait #odPill, html.g1-touring #odPill, html.b3-camon #odPill, html.lsp-open #odPill { display: none; }
-/* 25 Dec 2026: in the page editor the pill lay over the step bar and over "Move". Saving there opens the door by itself. */
-html:has(.pk-ed-ov) #odPill { display: none; }
+/* 27 Dec 2026 (door-fit; Emmanuel: "there's this weird button ... that just doesn't fit in my app. Don't just throw ugly stuff at
+   the wall."): the floating "Get started" pill is gone, with everything that made room for it (the Community row that ended before
+   it, the fourth tab's bar that started under it, the places it had to hide). The way to the account is part of a room's own
+   content now (one-door.js accountHTML): the room's card says what the room is, then ONE main button in the sheet's own mint, and
+   one quiet line for someone who has an account. Nothing floats, nothing covers or squeezes a bar. */
+.od-entry { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; max-width: 300px; margin: 12px auto 0; }
+/* !important: the rooms style their own buttons by id (#cmPaneChat button ...), and this entry must look the same in every room */
+.od-entry .od-entry-go, .od-entry .od-entry-have { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; margin: 0 !important; border: 0 !important; cursor: pointer; text-align: center; white-space: normal; text-decoration: none !important;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; }
+.od-entry .od-entry-go { min-height: 48px !important; padding: 6px 18px !important; border-radius: 999px !important; color: #04222a !important; background: linear-gradient(135deg, #5eead4, #2dd4bf) !important; font-size: 16px !important; line-height: 1.2; font-weight: 700 !important;
+  box-shadow: 0 10px 26px -14px rgba(45, 212, 191, .8) !important; transition: transform .12s ease; }
+.od-entry .od-entry-go:active { transform: scale(.98); }
+.od-entry .od-entry-have { min-height: 44px !important; padding: 4px 10px !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; color: #7ff0dd !important; font-size: 15px !important; line-height: 1.2; font-weight: 650 !important; }
+.od-entry .od-entry-go:focus-visible, .od-entry .od-entry-have:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 359px) { .od-entry .od-entry-go { font-size: 15px !important; padding: 6px 12px !important; } .od-entry .od-entry-have { font-size: 14px !important; } }
+@media (prefers-reduced-motion: reduce) { .od-entry .od-entry-go { transition: none; } .od-entry .od-entry-go:active { transform: none; } }
 .od-extra:empty { display: none; }
 .od-extra { margin-top: 4px; }
 .od-extra .hof-in { max-width: none; margin: 0 auto; }
 .od-extra .r2-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); border-color: transparent; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .od-scrim, .od-sheet, .od-btn { transition: none !important; } }
-/* 20 Dec 2026 (lead): the companion Home stays free of buttons (HOME RULE). section-nav.js marks every other tab with .sec-open;
-   (Studio and the widget room open over Home's tab, so the dock's selected button is what tells) on Home a visitor meets the sheet the moment they tap something that needs an account. */
-html.od-visitor:has(#rdDock .rd-t[data-rd="home"][aria-selected="true"]) #odPill { display: none !important; }
-/* the Community's top row ends before the pill (the older #cmPaneChat rule above no longer reaches the row) */
-html.od-visitor:not([data-od-x]) body .rm-bar .rm-top.rm-top { padding-right: calc(var(--od-pill-w, 110px) + 8px) !important; box-sizing: border-box !important; }

@@ -7,6 +7,7 @@ test('the universal back shows in the chat too (no longer hidden while the chat 
 test('photo posts and saved images show name + insulin check only; the box says LOWiSPIKE; tabs clear the back', () => {
   assert.match(R('chat-meal-post.css'), /\.cs-meal-k\{display:none!important\}/);
   assert.match(R('chat-post-save.js'), /if \(false && p\.nums\)/);
-  assert.match(R('community-chat.js'), /inp\.placeholder=selN\?fill\('writeTo',selN\):threadOpen\?'LOWiSPIKE':tr\('message'\);/);
+  /* changed 27 Dec 2026 (door-fit): someone without an account reads in the box what it takes to write; a member still sees LOWiSPIKE */
+  assert.match(R('community-chat.js'), /inp\.placeholder=!scope\?tr\('doorWrite'\):selN\?fill\('writeTo',selN\):threadOpen\?'LOWiSPIKE':tr\('message'\);/);
   assert.match(R('community-rooms-ui.js'), /\[D\.getElementById\('secX'\),D\.getElementById\('lwBX'\)\]/);
 });

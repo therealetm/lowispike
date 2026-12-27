@@ -140,7 +140,10 @@ test('A: the visitor page is free to look at; a meal, Follow and the pill open t
     assert.equal(D.whyText('recipe', '', 'de'), 'Rezept lesen');
     assert.equal(D.whyText('follow', 'Lena', 'es'), 'Seguir a Lena');
     assert.equal(D.whyText('follow', '', 'en'), 'Join LOWiSPIKE', 'no name: the plain line');
-    assert.deepEqual(D.TX.pill, ['Get started', 'Loslegen', 'Empezar']);
+    /* changed 27 Dec 2026 (door-fit): "Get started" said nothing and its pill is gone; a room shows these two buttons instead */
+    assert.equal(D.TX.pill, undefined); assert.equal(D.TX.pillA, undefined);
+    assert.deepEqual(D.TX.make, ['Create free account', 'Kostenloses Konto anlegen', 'Crear cuenta gratis']);
+    assert.deepEqual(D.TX.haveAcc, ['I have an account', 'Ich habe schon ein Konto', 'Ya tengo cuenta']);
 });
 
 test('A: the sheet module: three languages everywhere, a safe wish, served offline', () => {
@@ -206,7 +209,8 @@ test('B: a visitor\'s tap on something that needs an account opens the sheet wit
     assert.match(src, /if \(e\.isTrusted === false\) return;/, 'only a real tap asks');
     assert.match(src, /const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open\) \{ if \(!Dr\.isOpen\(\)\) Dr\.open\(\{ why: typeof why === 'string' \? why : 'start' \}\); return true; \}/);
     assert.ok(!/LowiStorePage\.open\(/.test(code), 'no store page from here');
-    assert.match(src, /#odSheet, \.od-scrim, #odPill/, 'the sheet and the pill are never caught by the guard');
+    /* changed 27 Dec 2026 (door-fit): no pill; a room's own account buttons (data-od-door) pass the guard and open the sheet themselves */
+    assert.match(src, /#odSheet, \.od-scrim, \[data-od-door\]/, 'the sheet and a room\'s account buttons are never caught by the guard');
     for (const k of ['chat', 'studio', 'scan', 'cook', 'move', 'shop', 'profile', 'post', 'companion', 'heart', 'save', 'recipe', 'follow', 'signin', 'start', 'keep']) {
         assert.ok(D.WHY[k], k);
         for (const l of ['en', 'de', 'es']) assert.ok(D.whyText(k, 'Lena', l).length > 3);
@@ -255,9 +259,10 @@ test('B: Apple and Google show only when the server says they are on', () => {
 test('B: the sheet opens by itself only for someone who came for it', () => {
     const src = r2(), a = src.indexOf('function doorBoot(){'), fn = src.slice(a, src.indexOf('\n}\n', a));
     assert.ok(a > 0);
-    assert.match(fn, /if \(isAccount\(\)\) \{ Dr\.unmountPill\(\);/, 'a member: no pill, no sheet');
+    /* changed 27 Dec 2026 (door-fit): mountPill / unmountPill became visitor(true / false): only the mark on the page, no button */
+    assert.match(fn, /if \(isAccount\(\)\) \{ Dr\.visitor\(false\);/, 'a member: no mark, no sheet');
     assert.match(fn, /if \(!visitor\(\)\) return;/, 'a guest using the app: nothing');
-    assert.match(fn, /Dr\.mountPill\(\{why:"start"\}\);/);
+    assert.match(fn, /Dr\.visitor\(true\);/);
     const autos = fn.match(/auto = \{/g) || [];
     assert.equal(autos.length, 4, 'a wish from a person\'s page, the Studio, the Home Screen app, a phone that had an account');
     assert.match(fn, /localStorage\.getItem\(GATE\) === "done" && !sessionStorage\.getItem\("lowi\.door\.auto"\)/, 'and that last one once per visit');
@@ -276,23 +281,26 @@ test('B: install is offered by itself once, after the account, never before', ()
     assert.ok(!/a2hs|beforeinstallprompt|Home Screen/i.test(u), 'nothing about installing on a person\'s page');
 });
 
-test('B: the pill: small, top right, never over a control, gone when the sheet is up', () => {
+/* rewritten 27 Dec 2026 (door-fit; Emmanuel: "this weird button ... just doesn't fit in my app"). Before: 'B: the pill: small, top
+   right, never over a control, gone when the sheet is up' pinned #odPill's place and the room every bar made for it. The pill is
+   gone; tests/door-fit-20261227.test.cjs holds what stands in its place. */
+test('B: there is no pill: nothing floats over the app, no bar makes room for one', () => {
     const css = read('one-door.css'), js = read('one-door.js');
-    assert.match(css, /#odPill \{ position: fixed; z-index: 2147482000; top: calc\(env\(safe-area-inset-top, 0px\) \+ 18px\); right: 16px; \}/);
-    assert.match(css, /html\.od-open #odPill,/);
-    assert.match(css, /html\.od-visitor body #cmPaneChat#cmPaneChat > \.rm-bar \.rm-top \{ padding-right: calc\(var\(--od-pill-w, 110px\) \+ 6px\) !important;/, 'the Community row ends before it');
-    /* changed 24 Dec 2026 (frame): the fourth tab has a menu bar with the gear at the right end; for a visitor it starts under the pill */
-    assert.match(css, /html\.od-visitor #rdWard3 \.w3-bar \{ padding-top: 62px !important; \}/, 'the menu bar of the fourth tab starts under it');
-    assert.match(css, /html\.od-visitor\.rd-studon #odPill \{ display: none; \}/);
-    assert.match(js, /mountPill, unmountPill,/);
+    assert.doesNotMatch(css, /#odPill|\.od-pill|--od-pill-w/);
+    assert.doesNotMatch(css, /\.rm-top|#rdWard3/, 'the Community row and the fourth tab\'s bar are no longer moved for a visitor');
+    assert.doesNotMatch(js, /mountPill|unmountPill/);
+    assert.match(js, /handle, resume, pending, accountHTML, visitor,/);
     assert.match(css, /\.od-sub b \{[^}]*white-space: nowrap;[^}]*\}/, 'an email address is never broken in the middle');
 });
 
-/* 20 Dec 2026 (lead): no pill on the companion Home */
+/* 20 Dec 2026 (lead): no pill on the companion Home. Rewritten 27 Dec 2026 (door-fit): no pill anywhere, and the entry that replaced
+   it is drawn only inside the Community chat, never on Home. */
 {
   const t2 = require('node:test'), a2 = require('node:assert'), f2 = require('node:fs'), p2 = require('node:path');
-  t2('one-door: the Get started pill never shows on the companion Home', () => {
-    const css = f2.readFileSync(p2.join(__dirname, '..', 'one-door.css'), 'utf8');
-    a2.match(css, /html\.od-visitor:has\(#rdDock \.rd-t\[data-rd=\"home\"\]\[aria-selected=\"true\"\]\) #odPill \{ display: none !important; \}/);
+  t2('one-door: nothing about the account ever shows on the companion Home', () => {
+    const root = p2.join(__dirname, '..'), css = f2.readFileSync(p2.join(root, 'one-door.css'), 'utf8');
+    a2.doesNotMatch(css, /#odPill/);
+    const users = f2.readdirSync(root).filter(f => /\.js$/.test(f) && f !== 'one-door.js' && /\.accountHTML\(/.test(f2.readFileSync(p2.join(root, f), 'utf8')));
+    a2.deepStrictEqual(users, ['community-chat.js'], 'only the chat room draws the entry');
   });
 }

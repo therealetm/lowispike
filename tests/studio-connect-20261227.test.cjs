@@ -787,7 +787,7 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   /* the swipe file goes up the existing way, and only when the copy lacks something */
   assert.match(UI, /W\.StudioAcc\.save\(\)/); assert.match(UI, /if \(!needs\(\) \|\| !W\.StudioAcc/); assert.doesNotMatch(UI, /studio_accounts/, 'no second upload path');
   /* nothing happens by itself: the file only defines things until its row is tapped */
-  assert.match(UI, /W\.StudioConnect = \{open: open, pull: pull, done: done, title: /);
+  assert.match(UI, /W\.StudioConnect = \{open: open, pull: pull, queue: queue, done: done, title: /);
   const top = UI.replace(/function [a-zA-Z]+\([^)]*\) \{[\s\S]*?\n  \}\n/g, ''); assert.doesNotMatch(top, /\bopen\(\);|\bload\(\);|setInterval|addEventListener\('(load|DOMContentLoaded|visibilitychange)'/);
   assert.doesNotMatch(UI, /setInterval/);
 });

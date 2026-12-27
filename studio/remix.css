@@ -182,3 +182,8 @@ button.rx-price{cursor:pointer}
   .rx-takes{flex-direction:column}
 }
 @media (prefers-reduced-motion:reduce){.rx-box img{transition:none}.rx-box.is-busy .rx-wait{animation:none}.rx-send:active{transform:none}}
+/* 27 Dec 2026 (evening): a script the person's own AI assistant queued (Connect your AI) waits here until a tap makes it */
+.rx-now.rx-from{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ld-accent,#5eead4)}
+.rx-qt{margin:0;font-size:19px;line-height:1.25;font-weight:800;text-align:center;color:var(--ld-ink,#fff);overflow-wrap:anywhere}
+.rx-side .rx-fine.rx-qs{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4}
+.rx-it.is-new{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}

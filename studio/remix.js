@@ -98,7 +98,43 @@
     try { localStorage.setItem(C.KEY, JSON.stringify(DR)); } catch (e) { }
   }
   function byId(id) { return drafts().filter(function (d) { return d.id === id; })[0] || null; }
-  function dropDraft(d) { DR = drafts().filter(function (x) { return x !== d; }); save(); wipe(d.id); }
+  function dropDraft(d) {
+    DR = drafts().filter(function (x) { return x !== d; }); save(); wipe(d.id);
+    if (d.queue) { var c = comp(); if (c.gone.indexOf(d.id) < 0) c.gone = c.gone.concat(d.id).slice(-40); saveComp(); took(d); }
+  }
+  /* Connect your AI: the person acted on a script their assistant queued (made it, changed its words, filmed it, deleted it). The
+     queue on the server is told; telling it twice does no harm, and pullQueue tells it again should this not have arrived. */
+  function took(d) {
+    if (!d || !d.queue) return;
+    if (!d.queue.took) { d.queue.took = true; if (byId(d.id)) save(); }
+    var SC = W.StudioConnect; if (SC && SC.done) SC.done(d);
+  }
+  /* a script from the assistant that nothing has been made of yet: it waits, it is not a stopped run */
+  function waits(d) { return !!d.queue && !d.run && !d.fail && d.stage !== 'done' && !made(d); }
+  /* scripts the assistant queued wait on this screen as entries with nothing made; only a tap makes one. They take free places only
+     (a finished video is never pushed out for one; the rest keep waiting on the server). One the assistant took back before the
+     person acted on it leaves again. When the queue could not be asked, nothing changes. */
+  function pullQueue() {
+    var SC = W.StudioConnect; if (!SC || !SC.queue) return;
+    SC.queue().then(function (r) {
+      if (!r || !r.ok) return;
+      var here = {}, c = comp(), ch = false, t0 = Date.now(), fresh = '';
+      r.list.forEach(function (x) { here[x.id] = 1; });
+      drafts().slice().forEach(function (d) {
+        if (!d.queue || d.queue.took || here[d.id] || !waits(d)) return;
+        DR = drafts().filter(function (x) { return x !== d; }); wipe(d.id); if (CUR === d.id) CUR = ''; ch = true;
+      });
+      r.list.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (x, i) {       /* oldest first, so the newest one ends up in front */
+        var d = byId(x.id);
+        if (c.gone.indexOf(x.id) >= 0 || (d && d.queue && d.queue.took)) { SC.done(x); return; }
+        if (d || drafts().length >= LIM.drafts) return;
+        x.up = t0 + i; drafts().unshift(x); ch = true; fresh = x.id;
+      });
+      /* a script that just arrived is what the screen shows (unless something is being made): it is why the person's assistant sent them here */
+      if (fresh && !running()) { CUR = fresh; SURE = ''; }
+      if (ch) { save(); paint(); if (fresh && !running()) toTop(); }
+    });
+  }
   function faces() { var a = AM(); return a.faces ? a.faces() : []; }
   /* what the video is about: only a topic. Nothing is sold on this screen and no product photo is asked for. */
   function subj(d) { return {name: d.topic || C.t('gTopic', outLang()), gives: '', none: true}; }
@@ -150,7 +186,9 @@
   var COMP = null, MSG = '', NEED = '', compT = 0;   /* MSG: why the last tap on send did nothing, said under the text box; NEED: the slot it points at */
   function comp() {
     if (!COMP) { var o = {}; try { o = JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (e) { o = {}; }
-      COMP = {text: C.text(o.text, LIM.prompt), like: String(o.like || '').slice(0, 80), mode: o.mode === 'photo' ? 'photo' : 'video', n: +o.n >= 1 && +o.n <= LIM.scenesMax ? Math.round(+o.n) : 0, cont: /^rx[a-z0-9]+$/.test(String(o.cont)) ? String(o.cont) : ''}; }
+      COMP = {text: C.text(o.text, LIM.prompt), like: String(o.like || '').slice(0, 80), mode: o.mode === 'photo' ? 'photo' : 'video', n: +o.n >= 1 && +o.n <= LIM.scenesMax ? Math.round(+o.n) : 0, cont: /^rx[a-z0-9]+$/.test(String(o.cont)) ? String(o.cont) : '',
+        /* scripts of the assistant's queue the person deleted here: should telling the queue have failed, they do not come back */
+        gone: (Array.isArray(o.gone) ? o.gone : []).map(String).filter(function (x) { return /^rxq[0-9a-f]{32}$/.test(x); }).slice(-40)}; }
     return COMP;
   }
   function saveComp(soon) { clearTimeout(compT); var w = function () { try { localStorage.setItem(CKEY, JSON.stringify(comp())); } catch (e) { } }; if (soon) compT = setTimeout(w, 400); else w(); }
@@ -227,6 +265,8 @@
   function cardHTML(d) {
     var code = d.fail || (!d.run && d.stage !== 'done' ? 'paused' : ''), can = !!(navigator.canShare && W.File), o = '<article class="rx-card' + (bare(d) ? ' is-bare' : '') + '" data-id="' + d.id + '">' + boxHTML(d) + '<div class="rx-side">';
     if (d.run) o += '<p class="rx-now" role="status" aria-live="polite">' + SPIN + '<span>' + esc(nowLine(d)) + '</span></p>' + learned(d) + (d.mode === 'video' ? '<p class="rx-fine">' + esc(t('gWait')) + '</p>' : '');
+    else if (waits(d)) o += '<p class="rx-now rx-from">' + esc(t('gFromAi')) + '</p><p class="rx-qt">' + esc(d.queue.title || d.topic) + '</p><p class="rx-fine rx-qs">' + esc(C.line(d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' '), 220)) + '</p>' +
+      '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t('gMakeIt') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div><p class="rx-fine">' + esc(t('gQReady')) + '</p>';
     else if (code) o += '<p class="rx-now rx-err" role="status">' + esc(C.failLine(code, L, owner())) + '</p>' +
       (code === 'few' ? '' : '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t(code === 'paused' ? 'gGoOn' : 'retry') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div>') +
       (d.why && owner() ? '<p class="rx-fine rx-why">' + esc(t('fSays', {d: d.why})) + '</p>' : '');   /* what Google answered, for the owner: under the button, so the button stays in view */
@@ -236,8 +276,8 @@
   }
   function stripHTML(l) {
     return '<p class="ld-label rx-earlier">' + esc(t('gEarlier')) + '</p><div class="rx-strip" role="group" aria-label="' + esc(t('gEarlier')) + '">' + l.map(function (d) {
-      var has = d.scenes[0] && d.scenes[0].pic === 'ok', photo = d.mode === 'photo', bad = !d.run && d.stage !== 'done';
-      return '<button type="button" class="rx-it" data-rx="show" data-id="' + d.id + '" aria-label="' + esc(t(photo ? 'gItemP' : 'gItemV')) + '"><span class="rx-th"' + (has ? ' data-file="pic:' + d.id + ':0"' : '') + '></span>' +
+      var has = d.scenes[0] && d.scenes[0].pic === 'ok', photo = d.mode === 'photo', bad = !d.run && d.stage !== 'done' && !waits(d);
+      return '<button type="button" class="rx-it' + (waits(d) ? ' is-new' : '') + '" data-rx="show" data-id="' + d.id + '" aria-label="' + esc(t(waits(d) ? 'gItemQ' : photo ? 'gItemP' : 'gItemV')) + '"><span class="rx-th"' + (has ? ' data-file="pic:' + d.id + ':0"' : '') + '></span>' +
         (d.run ? SPIN : '<i class="rx-kind' + (bad ? ' is-bad' : '') + '" aria-hidden="true">' + (bad ? '!' : IC[photo ? 'pic' : 'play']) + '</i>') + '</button>'; }).join('') + '</div>';
   }
   /* nothing made yet: in words, what it needs */
@@ -276,6 +316,7 @@
     page('gen', null, '<div class="rx-stage" id="rxStage"></div><div class="rx-comp" id="rxComp">' + compHTML() + '</div>', {after: fillAll});
     paintStage(); grow(); sweep();
     loadCR().then(resumeAll, resumeAll);
+    pullQueue();
   }
   /* from a saved video in the Swipe file ("Remake this video"): this screen with that video in the "Like this" slot */
   function from(id) { var c = comp(); c.like = String(id).slice(0, 80); c.cont = ''; c.mode = 'video'; saveComp(); open(); }
@@ -305,7 +346,7 @@
     d.fail = gate ? 'paused' : noAnswer(e) && d.stage === 'pics' && W.navigator.onLine !== false && !owner() ? 'picLost' : C.failOf(m, d.stage);
     if (owner() && e && e.detail) d.why = String(e.detail);
     var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner()) + (d.why ? ' ' + t('fSays', {d: d.why}) : '');
-    if (gate && !made(d)) { if (!c.text) setText(d.prompt); dropDraft(d); CUR = ''; }
+    if (gate && !made(d) && !d.queue) { if (!c.text) setText(d.prompt); dropDraft(d); CUR = ''; }
     /* the next 8 seconds of a finished video did not come: the video stays as it was, the words are back in the box with the reason
        under them, and send is its "Try again" */
     else if (last && last.cont && last.vid !== 'ok' && last.vid !== 'busy' && d.scenes.length > 1 && d.scenes.slice(0, -1).every(function (x) { return x.vid === 'ok'; })) {
@@ -567,7 +608,9 @@
   function retry(d) {
     var r = running(); if (r && r !== d) return tell(t('gOne'));
     if (!gate()) return;
+    if (!faces().length && d.scenes.some(function (x) { return x.pic !== 'ok'; })) { tell(t('needFace')); return pageYou(); }
     if (lack(C.genLeft(d, CR, false).total)) return;
+    took(d);
     d.scenes.forEach(function (x) { delete x.pask; });
     verify(d).then(function () { go(d); });
   }
@@ -803,8 +846,8 @@
     if (k === 'again') return d.still ? move(d, d.scenes[0].say) : again(d);
     if (k === 'move') return move(d);
     if (k === 'cont') { c.cont = d.id; saveComp(); MSG = ''; NEED = ''; paintComp(); var tx = D.getElementById('rxText'); if (tx) tx.focus(); return; }
-    if (k === 'words') return pageScript(d);
-    if (k === 'film') return pageFilm(d);
+    if (k === 'words') { took(d); return pageScript(d); }
+    if (k === 'film') { took(d); return pageFilm(d); }
     if (k === 'cap') return setCap(d);
     if (k === 'toStudio') return files(d).then(function (l) { if (!l.length) return tell(t('gone')); W.StudioVM.add(l); tell(t('inStudio')); });
     if (k === 'drop') return drop(d);

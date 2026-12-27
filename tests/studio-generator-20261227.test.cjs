@@ -119,7 +119,9 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
   assert.match(fnBody(UI, 'pics'), /function next\(\) \{ if \(at >= todo\.length \|\| bad\) return Promise\.resolve\(\);/, 'after a refused picture no further picture is asked for');
   assert.match(fnBody(UI, 'settle'), /if \(w\.err\) return w\.no\(w\.err\);/, 'the server\'s own reason for a refused video reaches the line');
   /* the card: the line, then the button, then (for the owner) Google's words under it, so the button stays in view */
-  const card = fnBody(UI, 'cardHTML'), a = card.indexOf('C.failLine(code, L, owner())'), b = card.indexOf('data-rx="retry"'), c = card.indexOf('t(\'fSays\', {d: d.why})');
+  /* 27 Dec 2026 (evening, the lead's wiring of Connect your AI): a script from the assistant has its own branch with its own button
+     before this one, so the button is looked for after the line */
+  const card = fnBody(UI, 'cardHTML'), a = card.indexOf('C.failLine(code, L, owner())'), b = card.indexOf('data-rx="retry"', a), c = card.indexOf('t(\'fSays\', {d: d.why})');
   assert.ok(a > 0 && b > a && c > b, 'line, button, Google\'s words'); assert.match(card, /\(d\.why && owner\(\) \? '<p class="rx-fine rx-why">' \+ esc\(t\('fSays', \{d: d\.why\}\)\) \+ '<\/p>' : ''\)/);
   assert.deepEqual(C.TX.fSays, ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}']);
   /* it stopped before any picture came: no tall empty frame above the line, so the line, the button and the small actions stand above the composer */
@@ -352,7 +354,7 @@ test('one at a time, earlier ones in a strip, and deleting asks twice', () => {
   for (const fn of ['send', 'again']) assert.match(fnBody(UI, fn), /if \(running\(\)\) return (say|tell)\(t\('gOne'\)\);/, fn);
   assert.match(fnBody(UI, 'retry'), /var r = running\(\); if \(r && r !== d\) return tell\(t\('gOne'\)\);/); assert.match(fnBody(UI, 'actsHTML'), /chip\('again', [^\n]*\{off: busy\}\)/);
   /* the strip: every earlier one as its first picture; one that stopped is marked, one that runs turns */
-  const sp = fnBody(UI, 'stripHTML'); assert.match(sp, /bad = !d\.run && d\.stage !== 'done'/); assert.match(sp, /\(d\.run \? SPIN : '<i class="rx-kind' \+ \(bad \? ' is-bad' : ''\) \+ '" aria-hidden="true">'/); assert.match(sp, /aria-label="' \+ esc\(t\(photo \? 'gItemP' : 'gItemV'\)\) \+ '"/);
+  const sp = fnBody(UI, 'stripHTML'); assert.match(sp, /bad = !d\.run && d\.stage !== 'done'/); assert.match(sp, /\(d\.run \? SPIN : '<i class="rx-kind' \+ \(bad \? ' is-bad' : ''\) \+ '" aria-hidden="true">'/); assert.match(sp, /aria-label="' \+ esc\(t\(waits\(d\) \? 'gItemQ' : photo \? 'gItemP' : 'gItemV'\)\) \+ '"/);
   assert.equal(C.LIMITS.drafts, 20); assert.match(fnBody(UI, 'save'), /DR\.splice\(LIM\.drafts\)\.forEach\(function \(x\) \{ wipe\(x\.id\); \}\);/, 'the oldest falls off the list with its files');
   /* deleting: the chip asks "Delete?" first; the second tap deletes the entry, its files, and what waited for it */
   const dr = fnBody(UI, 'drop'); assert.match(dr, /if \(!twice\('drop:' \+ d\.id, function \(\) \{ paintActs\(d\); \}\)\) return;/); assert.match(dr, /delete WAIT\[d\.id\]; delete GOING\[d\.id\]; dropDraft\(d\); CUR = ''; SURE = ''; paint\(\);/);

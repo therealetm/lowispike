@@ -162,10 +162,13 @@
   }
 
   /* ---------- for the video maker ---------- */
-  function pull() {
-    var RC = W.StudioRemixCore; if (!RC || shut()) return Promise.resolve([]);
-    return call({action: 'queue_pull'}).then(function (j) { return (j && Array.isArray(j.rows) ? j.rows : []).map(function (r) { return C.fromQueue(r, RC); }).filter(Boolean); }, function () { return []; });
+  /* queue(): the waiting scripts and whether the queue could be asked at all (ok). Only when it could does the video maker let go of
+     a script the assistant took back. pull(): the list alone; it never rejects. */
+  function queue() {
+    var RC = W.StudioRemixCore; if (!RC || shut()) return Promise.resolve({ok: false, list: []});
+    return call({action: 'queue_pull'}).then(function (j) { var ok = !!(j && Array.isArray(j.rows)); return {ok: ok, list: (ok ? j.rows : []).map(function (r) { return C.fromQueue(r, RC); }).filter(Boolean)}; }, function () { return {ok: false, list: []}; });
   }
+  function pull() { return queue().then(function (r) { return r.list; }); }
   function done(x) {
     var id = x && typeof x === 'object' ? (x.queue && x.queue.id) || '' : String(x || '');
     var m = /^rxq([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})$/.exec(id); if (m) id = m.slice(1).join('-');
@@ -173,5 +176,5 @@
     return call({action: 'queue_done', id: id}).then(function (j) { return !!(j && j.ok); }, function () { return false; });
   }
 
-  W.StudioConnect = {open: open, pull: pull, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
+  W.StudioConnect = {open: open, pull: pull, queue: queue, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

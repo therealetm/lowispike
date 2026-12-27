@@ -613,6 +613,14 @@ const module = { exports: {} };
   /* an entry as it comes back from the phone's memory: nothing "busy" that nobody is working on any more, and never a later stage than
      what it holds. A video that was being made keeps its job name (op), so it is fetched instead of paid for again. An entry of the
      question pages this screen replaced (27 Dec 2026, evening) is not one of these: null. */
+  /* 27 Dec 2026 (evening, the lead's wiring of "Connect your AI"): a script the person's own AI assistant queued keeps where it came
+     from (the queue's id, its title and caption, the saved video it was written on) and whether the person has acted on it (took):
+     the screen says "From your assistant" until then, and the queue on the server is told when it is made, changed, filmed or deleted. */
+  function queueOf(q) {
+    if (!q || typeof q !== 'object' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s(q.id))) return null;
+    var f = q.from && typeof q.from === 'object' && s(q.from.id) ? {id: line(q.from.id, 80), link: linkOf(q.from.link), creator: line(q.from.creator, 80), views: Math.max(0, Math.round(+q.from.views || 0))} : null;
+    return {id: s(q.id), title: line(q.title, LIMITS.topic), caption: text(q.caption, LIMITS.caption), lang: LANGS[s(q.lang)] ? s(q.lang) : '', at: /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s(q.at)) ? s(q.at) : '', from: f, took: q.took === true};
+  }
   function revive(d) {
     if (!d || typeof d !== 'object' || !/^rx[a-z0-9]+$/.test(s(d.id)) || d.kind !== 'gen') return null;
     var src = srcOf(d.src), like = !!(src.id || src.link), photo = d.mode === 'photo', read = d.read ? cleanRead(d.read) : null, w = wordsOf(d.words), prompt = text(d.prompt, LIMITS.prompt);
@@ -650,6 +658,7 @@ const module = { exports: {} };
     if (nx.length) o.next = {scenes: nx, look: NOTHING.indexOf(s(d.next.look)) >= 0 ? s(d.next.look) : o.look, hooks: (Array.isArray(d.next.hooks) ? d.next.hooks : []).slice(-LIMITS.hooks).map(function (x) { return line(x, LIMITS.sayChars); }).filter(Boolean)};
     if (fail && line(d.why, 240)) o.why = line(d.why, 240);   /* what Google said, for the owner's eyes */
     if (d.still === true && !photo) o.still = true;           /* it began as a photo ("Make it move"): its picture is that photo */
+    var qu = queueOf(d.queue); if (qu) o.queue = qu;
     return o;
   }
   function draftsLoad(raw) {
@@ -782,6 +791,8 @@ const module = { exports: {} };
     gLearn: ['Learned from it: {v} · {n} moves', 'Davon gelernt: {v} · {n} Bewegungen', 'Aprendido de él: {v} · {n} gestos'], gLearn0: ['Learned from it: {v}', 'Davon gelernt: {v}', 'Aprendido de él: {v}'],
     gSound: ['Sound on', 'Ton an', 'Activar sonido'], gCont: ['Continue +8 s', 'Weiter +8 s', 'Seguir +8 s'], gWords: ['Change the words', 'Worte ändern', 'Cambiar las palabras'], gFilm: ['Film it myself', 'Selbst filmen', 'Grabarlo yo'],
     gMove: ['Make it move', 'In Bewegung bringen', 'Darle movimiento'], gGoOn: ['Go on', 'Weitermachen', 'Seguir'], gEarlier: ['Earlier', 'Frühere', 'Anteriores'],
+    gFromAi: ['From your assistant', 'Von deinem Assistenten', 'De tu asistente'], gMakeIt: ['Make it', 'Jetzt machen', 'Hacerlo'],
+    gQReady: ['Ready to make. Nothing has been spent.', 'Bereit zum Machen. Es wurde nichts ausgegeben.', 'Listo para hacer. No se ha gastado nada.'], gItemQ: ['A script from your assistant', 'Ein Skript von deinem Assistenten', 'Un guion de tu asistente'],
     gItemV: ['Show this video', 'Dieses Video zeigen', 'Mostrar este vídeo'], gItemP: ['Show this photo', 'Dieses Foto zeigen', 'Mostrar esta foto'], gEditor: ['Edit in the Studio', 'Im Studio bearbeiten', 'Editar en el Studio'],
     gContBar: ['The next 8 seconds of this video', 'Die nächsten 8 Sekunden dieses Videos', 'Los 8 segundos siguientes de este vídeo'], gContOut: ['Do not continue it', 'Nicht fortsetzen', 'No continuarlo'],
     gContMax: ['This video is as long as it gets: 30 seconds.', 'Länger wird dieses Video nicht: 30 Sekunden.', 'Este vídeo no puede ser más largo: 30 segundos.'],

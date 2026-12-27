@@ -815,7 +815,9 @@ test('AI or the camera: the one tap makes the AI video, and "Film it myself" und
   assert.ok(!UI.includes('function howHTML(')); for (const k of ['filmT', 'filmS', 'aiT', 'aiS', 'howS', 'qH']) assert.equal(C.TX[k], undefined, k);
   assert.deepEqual(C.TX.gFilm, ['Film it myself', 'Selbst filmen', 'Grabarlo yo']); assert.deepEqual(C.TX.gWords, ['Change the words', 'Worte ändern', 'Cambiar las palabras']);
   assert.match(fnBody(UI, 'actsHTML'), /if \(!photo && d\.scenes\.length && !d\.run\) l\.push\(chip\('words', t\('gWords'\)\), chip\('film', t\('gFilm'\)\)\);/, 'under a finished and under a failed video, not while it is being made');
-  assert.match(UI, /if \(k === 'words'\) return pageScript\(d\);/); assert.match(UI, /if \(k === 'film'\) return pageFilm\(d\);/);
+  /* 27 Dec 2026 (evening, the lead's wiring of Connect your AI): both taps first tell the assistant's queue that the person acted on
+     a script from it (took), then open the page as before */
+  assert.match(UI, /if \(k === 'words'\) \{ took\(d\); return pageScript\(d\); \}/); assert.match(UI, /if \(k === 'film'\) \{ took\(d\); return pageFilm\(d\); \}/);
   /* "Change the words": the changes wait (d.next); nothing is made or spent until "Make the video · price"; going back keeps the video as it was */
   assert.match(fnBody(UI, 'nextOf'), /if \(!d\.next\) d\.next = \{scenes: d\.scenes\.map\(function \(x\) \{ return \{beat: x\.beat, act: x\.act, say: x\.say\}; \}\), look: d\.look, hooks: \(d\.hooks \|\| \[\]\)\.slice\(\)\};/);
   assert.match(fnBody(UI, 'sayInput'), /x = nextOf\(d\)\.scenes\[i\]/); assert.ok(!/d\.scenes\[i\]\.say\s*=/.test(fnBody(UI, 'sayInput')), 'typing changes the waiting copy, not the video');
@@ -848,7 +850,7 @@ test('"I film it" is the Studio\'s own camera with the script as its shot list: 
      flag (d.film) on the draft. The owner that day: "I want people to be able to choose between making human videos with our camera
      ... or just being able to use AI completely." On the one screen every video that has its words carries the chip "Film it
      myself", finished or failed; it opens this page over the screen, Back returns to it, and no flag is needed. */
-  assert.match(fnBody(UI, 'actsHTML'), /chip\('film', t\('gFilm'\)\)/); assert.match(UI, /if \(k === 'film'\) return pageFilm\(d\);/); assert.match(fnBody(UI, 'pageFilm'), /page\('film', d, filmHTML\(d\), \{onClose: function \(\) \{ if \(FILMOBS\) \{ FILMOBS\.disconnect\(\); FILMOBS = null; \} \}\}\);/);
+  assert.match(fnBody(UI, 'actsHTML'), /chip\('film', t\('gFilm'\)\)/); assert.match(UI, /if \(k === 'film'\) \{ took\(d\); return pageFilm\(d\); \}/); assert.match(fnBody(UI, 'pageFilm'), /page\('film', d, filmHTML\(d\), \{onClose: function \(\) \{ if \(FILMOBS\) \{ FILMOBS\.disconnect\(\); FILMOBS = null; \} \}\}\);/);
   assert.ok(!/filmToo|openFilm|rx-filmrow/.test(UI));
   const d = gen({ like: true, text: '', read: C.cleanRead(RAW, WORDS) }); d.scenes = SCENES.map(C.sceneNew); d.film = true; assert.equal('film' in back(d), false, 'nothing to remember: the chip is always there');
   /* it films the words of the video as it is, also when a change on "Change the words" is still waiting */

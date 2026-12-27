@@ -202,5 +202,8 @@
     '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;align-self:center;border-radius:14px}' +
     '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}';
   D.head.appendChild(css);
-  W.StudioAiMedia = {openMe: openMe, openFood: openFood, buy: buyDlg, _assemble: assemble};
+  /* 27 Dec 2026 (Remix, studio/remix.js): the same server call, the same answers to "no credits" / "not a member", the same credits
+     and the same photos of the person, so there is one store of them on the phone and one place that talks to ai-media. */
+  W.StudioAiMedia = {openMe: openMe, openFood: openFood, buy: buyDlg, _assemble: assemble,
+    call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces};
 })();

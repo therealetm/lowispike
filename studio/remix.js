@@ -1,0 +1,569 @@
+/* studio/remix.js (27 Dec 2026): Remix, "a video that worked, remade with you and your thing".
+   Emmanuel, about a video he sent on 27 Dec 2026 of a program that remakes working videos for your own product: "that's exactly
+   what I want the AI version of our Creator Studio to also do. So, implement it."
+   One question per screen, each its own page on the Studio's stack (studio/pages.js), so the round Back goes exactly one question back:
+     rx         1  Which video worked?       paste a link or pick a saved video (strongest first); "Your remixes"; "Prepare my 3 strongest"
+     rx-why     2  Why it works              the hook, the shape, how they talk, the look; "Remake it"
+     rx-thing   3  What is yours?            a photo of your thing, its name, what people get from it; kept as "My things" on this phone
+     rx-you     4  What do you look like?    the person's own photos (the store "AI photo of me" uses, studio/ai-media.js)
+     rx-script  5  Would you say it like this?   2 to 4 scenes: what you see, what you say (yours to change); the looks; the cost
+     rx-make    6  These are your first pictures  -> "Make the videos": one status per scene, a failed one is tried again alone
+     rx-done    7  Your video is ready       the scenes joined into one video with sound (studio/mp4-join-core.js); Save, Share
+     rx-list       Your remixes              finished and unfinished ones; each opens where it stopped
+   Nothing here spends a credit without a tap whose label says so, and nothing opens by itself: a finished picture or video shows on
+   the page that is open, and "Watch your video" is a button.
+   What stays where:
+   - localStorage lowi.studio.remix.v1         the remixes (what was read, the words, where each one stands; no pictures)
+   - localStorage lowi.studio.remix.things.v1  "My things": name and what people get from it
+   - IndexedDB lowi-remix / files              the photos of the things, the first pictures, the scenes' videos, the joined video
+   - localStorage lowi.ai.faces                the person's own photos (studio/ai-media.js)
+   None of it is uploaded or backed up. A photo leaves the phone only inside the one request that makes a picture from it.
+   Every rule (lists, limits, checks, the instructions for the AI, all words in EN / DE / ES) is studio/remix-core.js. */
+(function (W, D) {
+  'use strict';
+  var S = W.STUDIO, C = W.StudioRemixCore, P = W.StudioPages; if (!S || !C || !P || W.StudioRemix) return;
+  var L = C.langOf(S.L), esc = S.esc, LIM = C.LIMITS, TKEY = 'lowi.studio.remix.things.v1';
+  function t(k, o) { return C.t(k, L, o); }
+  function AM() { return W.StudioAiMedia || {}; }
+  function call(body) { var a = AM(); return a.call ? a.call(body) : Promise.reject(new Error('ai')); }
+  function acc() { return (W.StudioAcc && W.StudioAcc.cur && W.StudioAcc.cur()) || {}; }
+  function outLang() { return C.langOf(acc().lang || L); }
+  function sw() { try { return (S.sw && S.sw()) || []; } catch (e) { return []; } }
+  /* why something did not work, said once: the membership sheet, the credits page, or one calm line */
+  function say(e) {
+    var m = String(e && e.message || '');
+    if (m === 'limit') return S.toast(t('limit'));
+    if (m === 'claim') return S.toast(t('claim'));
+    if (m === 'too_few_words') return S.toast(t('tooFew'));
+    if ((m === 'credits' || m === 'members_only' || m === 'sign_in' || m === 'no_quota') && AM().why) return AM().why(e);
+    S.toast(t('fail'));
+  }
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10.5 9.2v5.6l4.4-2.8z" fill="currentColor"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.2-1.8h6.2L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>',
+    chev: '<svg class="rx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  };
+  var SPIN = '<span class="st-spin rx-spin" aria-hidden="true"></span>';
+
+  /* ---------------- files on this phone (IndexedDB; in memory where the phone has none) ---------------- */
+  var DBP = null, MEM = {}, URLS = {}, noStore = false;
+  function db() {
+    if (!DBP) DBP = new Promise(function (ok) {
+      try { var r = W.indexedDB.open('lowi-remix', 1); r.onupgradeneeded = function () { r.result.createObjectStore('files'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = r.onblocked = function () { noStore = true; ok(null); }; }
+      catch (e) { noStore = true; ok(null); }
+    });
+    return DBP;
+  }
+  function put(k, v) {
+    if (URLS[k]) { try { URL.revokeObjectURL(URLS[k]); } catch (e) { } delete URLS[k]; }
+    return db().then(function (d) { if (!d) { MEM[k] = v; return; }
+      return new Promise(function (ok) { try { var x = d.transaction('files', 'readwrite'); x.objectStore('files').put(v, k); x.oncomplete = function () { ok(); }; x.onerror = x.onabort = function () { MEM[k] = v; ok(); }; } catch (e) { MEM[k] = v; ok(); } }); });
+  }
+  function get(k) {
+    return db().then(function (d) { if (!d || MEM[k] != null) return MEM[k];
+      return new Promise(function (ok) { try { var q = d.transaction('files').objectStore('files').get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(undefined); }; } catch (e) { ok(undefined); } }); });
+  }
+  /* everything whose name starts with `pre` */
+  function del(pre) {
+    Object.keys(MEM).forEach(function (k) { if (k.indexOf(pre) === 0) delete MEM[k]; });
+    Object.keys(URLS).forEach(function (k) { if (k.indexOf(pre) === 0) { try { URL.revokeObjectURL(URLS[k]); } catch (e) { } delete URLS[k]; } });
+    return db().then(function (d) { if (!d) return;
+      return new Promise(function (ok) { try { var x = d.transaction('files', 'readwrite'); x.objectStore('files').delete(W.IDBKeyRange.bound(pre, pre + '\uffff')); x.oncomplete = x.onerror = x.onabort = function () { ok(); }; } catch (e) { ok(); } }); });
+  }
+  function keys() {
+    return db().then(function (d) { if (!d) return Object.keys(MEM);
+      return new Promise(function (ok) { try { var q = d.transaction('files').objectStore('files').getAllKeys(); q.onsuccess = function () { ok(q.result || []); }; q.onerror = function () { ok([]); }; } catch (e) { ok([]); } }); });
+  }
+  /* an address a picture or video element can show; '' when the file is not on this phone */
+  function url(k) {
+    if (URLS[k]) return Promise.resolve(URLS[k]);
+    return get(k).then(function (v) { if (v == null) return ''; if (typeof v === 'string') return 'data:image/jpeg;base64,' + v; if (!URLS[k]) URLS[k] = URL.createObjectURL(v); return URLS[k]; });
+  }
+  function toBlob(b64, mime) { var bin = W.atob(b64), n = bin.length, u = new Uint8Array(n), i; for (i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: mime}); }
+
+  /* ---------------- the remixes and "My things" ---------------- */
+  var DR = null, TH = null;
+  function drafts() { if (!DR) { var raw = '[]'; try { raw = localStorage.getItem(C.KEY) || '[]'; } catch (e) { } DR = C.draftsLoad(raw); } return DR; }
+  function save(d) {
+    if (d) d.up = Date.now();
+    DR = drafts().sort(function (a, b) { return b.up - a.up; });
+    DR.splice(LIM.drafts).forEach(function (x) { del('pic:' + x.id + ':'); del('clip:' + x.id + ':'); del('final:' + x.id); });
+    try { localStorage.setItem(C.KEY, JSON.stringify(DR)); } catch (e) { }
+  }
+  function byId(id) { return drafts().filter(function (d) { return d.id === id; })[0] || null; }
+  function dropDraft(d) { DR = drafts().filter(function (x) { return x !== d; }); save(); del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); }
+  function things() {
+    if (!TH) { var a = []; try { a = JSON.parse(localStorage.getItem(TKEY) || '[]'); } catch (e) { a = []; }
+      TH = (Array.isArray(a) ? a : []).map(function (x) { var v = C.inThing(x); return v && /^th[a-z0-9]+$/.test(String(x.id)) ? {id: String(x.id), name: v.name, gives: v.gives, ts: +x.ts || 0} : null; }).filter(Boolean).slice(0, LIM.things); }
+    return TH;
+  }
+  function thingsSave() { TH.sort(function (a, b) { return b.ts - a.ts; }); TH.splice(LIM.things).forEach(function (x) { del('thing:' + x.id); }); try { localStorage.setItem(TKEY, JSON.stringify(TH)); } catch (e) { } }
+  function thingOf(d) { return things().filter(function (x) { return x.id === d.thing; })[0] || null; }
+  function faces() { var a = AM(); return a.faces ? a.faces() : []; }
+  /* files nobody points to any more (a remix that fell off the list, a thing that was removed) */
+  function sweep() {
+    keys().then(function (ks) { var ok = {}; drafts().forEach(function (d) { ok[d.id] = 1; }); things().forEach(function (x) { ok[x.id] = 1; });
+      ks.forEach(function (k) { var id = String(k).split(':')[1]; if (!ok[id]) del(String(k)); }); });
+  }
+  /* is every picture and video the remix counts on still on this phone? What is gone is made again. */
+  function verify(d) {
+    return Promise.all(d.scenes.map(function (x, i) { return Promise.all([x.pic === 'ok' ? get('pic:' + d.id + ':' + i) : 1, x.vid === 'ok' ? get('clip:' + d.id + ':' + i) : 1]).then(function (r) {
+      var lost = false; if (r[1] == null) { x.vid = 'none'; lost = true; } if (r[0] == null) { x.pic = 'none'; if (x.vid !== 'ok' && x.vid !== 'busy') x.vid = 'none'; lost = true; } return lost; }); })).then(function (l) {
+      var lost = l.some(Boolean), at = d.at; if (!lost) return false;
+      var n = C.revive(d); d.at = n.at; d.joined = n.joined; d.scenes.forEach(function (x, i) { x.err = n.scenes[i].err; }); save(d);
+      return at === 'clips' || at === 'done';
+    });
+  }
+
+  /* ---------------- credits (the server's numbers; nothing is taken on this side) ---------------- */
+  var CR = null;
+  function loadCR() { var a = AM(); if (!a.credits) return Promise.resolve(null); return a.credits().then(function (j) { if (j) { CR = j; paintCost(); } return j; }); }
+  function owner() { return !!(CR && CR.owner); }
+  function credLabel(n) { return owner() || !n ? '' : ' · ' + (n === 1 ? t('cred1') : t('credN', {n: n})); }
+  function costHTML(d) {
+    if (owner()) return '<p class="rx-fine rx-cost">' + esc(t('costFree')) + '</p>';
+    var p = C.price(CR), n = d.scenes.length, c = C.cost(n, CR, false), short = CR && CR.credits < c.total;
+    return '<p class="rx-fine rx-cost">' + esc(t('cost', {n: n, p: p.picture, v: p.video, t: c.total})) + (CR ? ' ' + esc(t('have', {n: CR.credits})) : '') + '</p>' +
+      (short ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-buy" data-am="buy">' + esc(t('buy')) + '</button>' : '');
+  }
+  function paintCost() { ['script', 'make'].forEach(function (k) { var el = P.get('rx-' + k), d = el && byId(el.__rx); if (!d) return; if (k === 'script') scriptFoot(d); else paintMake(d); }); }
+
+  /* ---------------- pages ---------------- */
+  function page(step, d, html, o) {
+    o = o || {};
+    return P.push(step === 'home' ? 'rx' : 'rx-' + step, {title: t('title'), html: html, cls: 'rx-page rx-s-' + step, onClose: o.onClose, render: function (body, el) { el.__rx = d ? d.id : ''; body.setAttribute('data-step', step); if (o.after) o.after(body, el); }});
+  }
+  function body(step, d) { var el = P.get(step === 'home' ? 'rx' : 'rx-' + step); return el && (!d || el.__rx === d.id) ? el.querySelector('.st-pg-b') : null; }
+  function closeSteps(l) { l.forEach(function (k) { P.close('rx-' + k); }); }
+  function q(h, sub) { return '<h2 class="rx-q">' + esc(h) + '</h2>' + (sub ? '<p class="rx-sub">' + esc(sub) + '</p>' : ''); }
+  function foot(html) { return '<div class="rx-foot">' + html + '</div>'; }
+  function primary(k, label, o) { o = o || {}; return '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-rx="' + k + '"' + (o.off ? ' disabled' : '') + '>' + (o.busy ? SPIN : '') + '<span>' + esc(label) + '</span></button>'; }
+  function fill(el, key) { if (!el) return; url(key).then(function (u) { if (!u || !el.isConnected) return; if (el.tagName === 'IMG' || el.tagName === 'VIDEO') el.src = u; else el.style.backgroundImage = 'url("' + u + '")'; el.classList.add('has'); }); }
+  /* a file that was shown before is there at once; a new one is filled in when it has been read */
+  function fileAttr(key) { return URLS[key] ? ' src="' + URLS[key] + '" class="has"' : ' data-file="' + key + '"'; }
+  function fillAll(b) { if (b) b.querySelectorAll('[data-file]').forEach(function (el) { fill(el, el.getAttribute('data-file')); }); }
+
+  /* ---------- 1  Which video worked? ---------- */
+  var BUSY = null;   /* {id, msg}: a video is being read; AUTO: {k, n, ok} while the three strongest are prepared */
+  var AUTO = null, AUTOMSG = '', TOKEN = 0, HOMEMSG = '';   /* HOMEMSG: why the last reading did not work, said under the button */
+  function homeSay(e) {
+    var m = String(e && e.message || '');
+    if (m === 'credits' || m === 'members_only' || m === 'sign_in') { HOMEMSG = ''; paintHome(); return say(e); }
+    HOMEMSG = m === 'limit' ? t('limit') : m === 'too_few_words' ? t('tooFew') : m === 'badLink' ? t('badLink') : t('fail'); paintHome();
+  }
+  function srcRow(x) {
+    var on = BUSY && BUSY.id === x.id, th = /^https:\/\/[^\s"'()\\<>]+$/.test(x.thumb) ? ' style="background-image:url(&quot;' + esc(x.thumb) + '&quot;)"' : '';
+    var sub = [x.creator, x.views ? t('views', {n: S.fmtViews ? S.fmtViews(x.views) : x.views}) : '', x.has ? '' : t('noWords')].filter(Boolean).join(' · ');
+    return '<button type="button" class="ld-row st-row rx-src" data-rx="src" data-id="' + esc(x.id) + '"' + (BUSY || AUTO ? ' disabled' : '') + '><span class="rx-th"' + th + '>' + (th ? '' : IC.play) + '</span>' +
+      '<span class="ld-row-tx"><b>' + esc(x.hook || x.creator || x.link) + '</b><small>' + esc(on ? BUSY.msg : sub) + '</small></span>' + (on ? SPIN : IC.chev) + '</button>';
+  }
+  function homeHTML() {
+    var src = C.sources(sw()), n = drafts().length, st = C.strongest(sw(), 3), th = things()[0], off = BUSY || AUTO ? ' disabled' : '', link = BUSY && BUSY.id === 'link';
+    var o = q(t('q1')) +
+      '<label class="ld-label" for="rxLink">' + esc(t('linkL')) + '</label><input class="ld-field" id="rxLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('linkPh')) + '"' + off + '>' +
+      '<div class="rx-go">' + primary('read', t('readIt'), {off: BUSY || AUTO, busy: link}) + '</div>' +
+      '<p class="rx-fine rx-msg' + (link || !HOMEMSG ? '' : ' rx-err') + '" id="rxMsg" role="status">' + esc(link ? BUSY.msg : HOMEMSG) + '</p>' +
+      '<div class="ld-list rx-mine"><button type="button" class="ld-row st-row" data-rx="list"><span class="ld-row-ico">' + IC.list + '</span><span class="ld-row-tx"><b>' + esc(t('mine', {n: n})) + '</b><small>' + esc(t('mineS')) + '</small></span>' + IC.chev + '</button></div>' +
+      '<p class="ld-label">' + esc(t('savedL')) + '</p>';
+    if (!src.length) return o + '<p class="rx-fine rx-none">' + esc(t('noSaved')) + '</p>';
+    o += '<p class="rx-fine">' + esc(C.anyViews(src) ? t('strong') : t('noViews')) + '</p><div class="ld-list rx-srcs">' + src.map(srcRow).join('') + '</div>';
+    if (st.length) o += '<div class="rx-auto"><button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-rx="auto"' + off + '>' + (AUTO ? SPIN : '') + '<span>' + esc(AUTO ? t('autoRun', {k: AUTO.k, n: AUTO.n}) : t('auto', {n: st.length})) + '</span></button>' +
+      '<p class="rx-fine" id="rxAuto" role="status">' + esc(AUTOMSG || (th ? t('autoS', {n: st.length, thing: th.name}) : t('autoS0', {n: st.length}))) + '</p></div>';
+    return o;
+  }
+  function paintHome() { var b = body('home'); if (!b) return; var f = b.querySelector('#rxLink'), v = f ? f.value : ''; b.innerHTML = homeHTML(); f = b.querySelector('#rxLink'); if (f) f.value = v; }
+  function open() { AUTOMSG = ''; HOMEMSG = ''; page('home', null, homeHTML(), {onClose: function () { TOKEN++; BUSY = null; }}); loadCR(); sweep(); }
+  /* the words of a video (from the saved card, else read from its link), then why it works -> a new remix */
+  function readSource(src, card, msg) {
+    var w = C.wordsOf(card);
+    return (C.enough(w) ? Promise.resolve(w) : src.link ? (msg(t('reading')), S.ai({action: 'words', link: src.link}).then(function (j) { return C.wordsOf(j); })) : Promise.reject(new Error('too_few_words'))).then(function (w2) {
+      if (!C.enough(w2)) throw new Error('too_few_words');
+      msg(t('thinking'));
+      return call({action: 'remix_read', words: w2, lang: outLang()}).then(function (j) { var read = C.cleanRead(j.read, w2); if (!read) throw new Error('ai'); return C.draftNew(src, w2, read); });
+    });
+  }
+  function startRead(id, src, card) {
+    if (BUSY || AUTO) return; var my = ++TOKEN; HOMEMSG = ''; BUSY = {id: id, msg: t(C.enough(C.wordsOf(card)) ? 'thinking' : 'reading')}; paintHome();
+    readSource(src, card, function (m) { if (my === TOKEN && BUSY) { BUSY.msg = m; paintHome(); } }).then(function (d) {
+      if (my !== TOKEN) return; BUSY = null; drafts().unshift(d); save(d); var f = D.getElementById('rxLink'); if (f) f.value = ''; paintHome(); pageWhy(d);
+    }, function (e) { if (my !== TOKEN) return; BUSY = null; homeSay(e); });
+  }
+  function readLink() {
+    var f = D.getElementById('rxLink'), link = C.linkOf(f ? f.value : ''); if (!link) { homeSay(new Error('badLink')); f = D.getElementById('rxLink'); if (f) f.focus(); return; }
+    var card = (S.byLink && S.byLink(link)) || sw().filter(function (x) { return x && x.link === link; })[0] || null;
+    startRead('link', {id: card ? card.id : '', link: link, creator: card ? card.creator || card.handle : '', views: card ? card.views : 0}, card);
+  }
+  function readSaved(id) {
+    var card = sw().filter(function (x) { return x && String(x.id) === id; })[0]; if (!card) return;
+    startRead(id, {id: card.id, link: C.linkOf(card.link), creator: card.creator || card.handle, views: card.views}, card);
+  }
+
+  /* ---------- 2  Why it works ---------- */
+  function whyHTML(d) {
+    var r = d.read;
+    return q(t('q2')) +
+      '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('hookH')) + ' <small>' + esc(t('hookS')) + '</small></p><p class="rx-hook">' + esc(r.hook) + '</p>' + (r.why ? '<p class="rx-p">' + esc(r.why) + '</p>' : '') + '</section>' +
+      '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('shapeH')) + '</p><ol class="rx-beats">' + r.beats.map(function (b) { return '<li>' + esc(C.beatName(b.k, L)) + '</li>'; }).join('') + '</ol>' +
+      (r.beats.some(function (b) { return b.what; }) ? '<ol class="rx-does">' + r.beats.map(function (b) { return '<li>' + esc(b.what || C.beatName(b.k, L)) + '</li>'; }).join('') + '</ol>' : '') + '</section>' +
+      '<section class="ld-card ld-card--flat rx-block"><p class="rx-k">' + esc(t('voiceH')) + '</p><p class="rx-big">' + esc(C.voiceLine(r.voice, L)) + '</p>' + (r.voice.how ? '<p class="rx-p">' + esc(r.voice.how) + '</p>' : '') +
+      '<p class="rx-k rx-k2">' + esc(t('lookH')) + '</p><p class="rx-p">' + (r.look ? '<b>' + esc(C.lookName(r.look, L)) + '</b>' + (r.lookSay ? ' · ' + esc(r.lookSay) : '') : esc(r.lookSay || t('lookNone'))) + '</p></section>' +
+      '<p class="rx-fine">' + esc(t('keep')) + '</p>' + foot(primary('remake', t('remake')));
+  }
+  function pageWhy(d) { page('why', d, whyHTML(d)); }
+
+  /* ---------- 3  What is yours? ---------- */
+  var FORM = null, SURE = '';   /* FORM: {photo (JPEG, base64), name, gives, auto}; SURE: the control that waits for its second tap */
+  function thingHTML(d) {
+    var l = things(), sel = d ? d.thing : '';
+    var tiles = l.length ? '<p class="ld-label">' + esc(t('things')) + '</p><div class="rx-things">' + l.map(function (x) {
+      return '<div class="rx-cell"><button type="button" class="rx-tile' + (x.id === sel ? ' is-on' : '') + '" data-rx="thing" data-id="' + x.id + '" aria-pressed="' + (x.id === sel) + '"><span class="rx-ph" data-file="thing:' + x.id + '"></span><b>' + esc(x.name) + '</b></button>' +
+        '<button type="button" class="st-quiet rx-del' + (SURE === 'thing:' + x.id ? ' is-sure' : '') + '" data-rx="thingDel" data-id="' + x.id + '" aria-label="' + esc(t('thingDel', {name: x.name})) + '">' + esc(SURE === 'thing:' + x.id ? t('sure') : t('del')) + '</button></div>'; }).join('') + '</div><p class="ld-label">' + esc(t('thingNew')) + '</p>' : '';
+    return q(t('q3'), t('q3s')) + tiles +
+      '<div class="rx-form"><button type="button" class="rx-add' + (FORM.photo ? ' has' : '') + '" data-rx="photo" aria-label="' + esc(FORM.photo ? t('photo2') : t('photo')) + '"' + (FORM.photo ? ' style="background-image:url(data:image/jpeg;base64,' + FORM.photo + ')"' : '') + '>' + (FORM.photo ? '' : IC.cam + '<span>' + esc(t('photo')) + '</span>') + '</button>' +
+      '<div class="rx-fields"><label class="ld-label" for="rxName">' + esc(t('nameL')) + '</label><input class="ld-field" id="rxName" maxlength="' + LIM.name + '" autocomplete="off" placeholder="' + esc(t('namePh')) + '" value="' + esc(FORM.name) + '">' +
+      '<label class="ld-label" for="rxGives">' + esc(t('givesL')) + '</label><textarea class="ld-field rx-gives" id="rxGives" rows="2" maxlength="' + LIM.gives + '" placeholder="' + esc(t('givesPh')) + '">' + esc(FORM.gives) + '</textarea></div></div>' +
+      '<p class="rx-fine rx-err" id="rxThingErr" role="status">' + esc(noStore ? t('noStore') : '') + '</p>' +
+      '<p class="rx-fine">' + esc(t('stays')) + '</p>' + foot(primary('thingNext', t('next')));
+  }
+  function paintThing(d) { var b = body('thing'); if (!b) return; b.innerHTML = thingHTML(d); fillAll(b); }
+  function pageThing(d, auto) { FORM = {photo: '', name: '', gives: '', auto: !!auto}; SURE = ''; page('thing', d, thingHTML(d), {after: fillAll}); }
+  /* the thing is chosen: on to the person's photos (or, for "Prepare my 3 strongest", back to that) */
+  function useThing(d, id) {
+    var th = things().filter(function (x) { return x.id === id; })[0]; if (!th) return; th.ts = Date.now(); thingsSave();
+    if (FORM && FORM.auto) { P.close('rx-thing'); return runAuto(); }
+    if (d.thing !== id) { d.thing = id; resetScenes(d); }
+    if (C.STEPS.indexOf(d.at) < C.STEPS.indexOf('you')) d.at = 'you'; save(d);
+    paintThing(d);   /* Back from the next question finds the thing chosen and the form empty */
+    pageYou(d);
+  }
+  function thingNext(d) {
+    var err = D.getElementById('rxThingErr'), v = C.inThing({name: FORM.name, gives: FORM.gives}), sel = d && thingOf(d);
+    if (!FORM.photo && !FORM.name && !FORM.gives && sel) return useThing(d, sel.id);   /* nothing new typed: the chosen one stays */
+    if (!v || !FORM.photo) { if (err) err.textContent = t('needThing'); return; }
+    if (C.issues(v.name + ' ' + v.gives).indexOf('health') >= 0) { if (err) err.textContent = t('claimThing'); return; }
+    var id = 'th' + Date.now().toString(36), auto = FORM.auto;
+    put('thing:' + id, FORM.photo).then(function () { things().unshift({id: id, name: v.name, gives: v.gives, ts: Date.now()}); thingsSave(); FORM = {photo: '', name: '', gives: '', auto: auto}; useThing(d, id); });
+  }
+  /* another thing or another script: the pictures and videos made for the old one are not this remix's any more */
+  function resetScenes(d) { d.scenes = []; d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); }
+
+  /* ---------- 4  What do you look like? ---------- */
+  var WRITING = '';
+  function youHTML(d) {
+    var f = faces(), has = d.scenes.length >= LIM.scenesMin, busy = WRITING === d.id;
+    return q(t('q4'), t('q4s')) +
+      '<div class="rx-faces">' + f.map(function (x, i) { return '<div class="rx-cell"><span class="rx-tile rx-face' + (i < LIM.faces ? ' is-on' : '') + '"><span class="rx-ph has" role="img" aria-label="' + esc(t('faceA', {k: i + 1})) + '" style="background-image:url(data:image/jpeg;base64,' + x + ')"></span></span>' +
+        '<button type="button" class="st-quiet rx-del' + (SURE === 'face:' + i ? ' is-sure' : '') + '" data-rx="faceDel" data-i="' + i + '" aria-label="' + esc(t('faceDel')) + '">' + esc(SURE === 'face:' + i ? t('sure') : t('del')) + '</button></div>'; }).join('') +
+      (f.length < 3 ? '<div class="rx-cell"><button type="button" class="rx-tile rx-add" data-rx="face">' + IC.cam + '<span>' + esc(t('face')) + '</span></button></div>' : '') + '</div>' +
+      '<p class="rx-fine rx-err" id="rxYouErr" role="status">' + esc(busy ? t('writing') : '') + '</p>' +
+      '<p class="rx-fine">' + esc(t('onlyYou')) + ' ' + esc(t('stays')) + '</p>' + foot(primary('write', has ? t('next') : t('write'), {off: busy, busy: busy}));
+  }
+  function paintYou(d) { var b = body('you', d); if (b) b.innerHTML = youHTML(d); }
+  function pageYou(d) { SURE = ''; page('you', d, youHTML(d)); }
+  function writeScript(d) {
+    var th = thingOf(d); if (!th) throw new Error('ai');
+    return call({action: 'remix_script', read: d.read, thing: {name: th.name, gives: th.gives}, me: C.styleOf(acc(), L), lang: outLang(), src: C.allWords(d.words)}).then(function (j) {
+      var got = C.cleanScenes(j, {src: C.allWords(d.words), own: th.name + ' ' + th.gives}); if (!got) throw new Error('ai');
+      resetScenes(d); d.scenes = got.scenes.map(C.sceneNew); d.at = 'script'; save(d); return d;
+    });
+  }
+  /* a failure said on the page, under what was tapped (the membership sheet and the credits page stay what they are) */
+  function pageSay(e, id) {
+    var m = String(e && e.message || ''), el = D.getElementById(id);
+    if (!el || m === 'credits' || m === 'members_only' || m === 'sign_in' || m === 'no_quota') return say(e);
+    el.textContent = m === 'limit' ? t('limit') : m === 'claim' ? t('claim') : t('fail');
+  }
+  function youNext(d) {
+    var err = D.getElementById('rxYouErr'); if (!faces().length) { if (err) err.textContent = t('needFace'); return; }
+    if (d.scenes.length >= LIM.scenesMin) { if (d.at === 'you' || d.at === 'thing' || d.at === 'why') { d.at = 'script'; save(d); } return pageScript(d); }
+    if (WRITING) return; WRITING = d.id; paintYou(d);
+    writeScript(d).then(function () { WRITING = ''; paintYou(d); if (body('you', d) && P.top() === P.get('rx-you')) pageScript(d); }, function (e) { WRITING = ''; paintYou(d); pageSay(e, 'rxYouErr'); });
+  }
+
+  /* ---------- 5  the script ---------- */
+  function problemText(p) { return p === 'long' ? t('eLong') : p === 'empty' ? t('eEmpty') : p === 'health' ? t('eHealth') : p === 'review' ? t('eReview') : ''; }
+  function sceneHTML(d, x, i) {
+    var p = C.sayProblem(x.say), n = C.words(x.say);
+    return '<section class="ld-card ld-card--flat rx-scene' + (p ? ' is-bad' : '') + '" data-i="' + i + '"><p class="rx-k">' + esc(t('scene', {k: i + 1})) + ' · ' + esc(C.beatName(x.beat, L)) +
+      (d.scenes.length > LIM.scenesMin ? '<button type="button" class="st-quiet rx-del' + (SURE === 'scene:' + i ? ' is-sure' : '') + '" data-rx="sceneDel" data-i="' + i + '" aria-label="' + esc(t('sceneDel', {k: i + 1})) + '">' + esc(SURE === 'scene:' + i ? t('sure') : t('del')) + '</button>' : '') + '</p>' +
+      '<p class="rx-see"><b>' + esc(t('see')) + '</b> <span data-see="' + i + '">' + esc(C.seeOf(x, d.look, L)) + '</span></p>' +
+      '<label class="rx-saylab" for="rxSay' + i + '"><b>' + esc(t('say')) + '</b><small data-count="' + i + '">' + esc(t('count', {n: n, m: LIM.sayWords})) + '</small></label>' +
+      '<textarea class="ld-field rx-say" id="rxSay' + i + '" data-say="' + i + '" rows="3" maxlength="400" aria-label="' + esc(t('sayA', {k: i + 1})) + '">' + esc(x.say) + '</textarea>' +
+      '<p class="rx-fine rx-err" data-err="' + i + '" role="status">' + esc(problemText(p)) + '</p></section>';
+  }
+  function looksHTML(d) {
+    return '<p class="ld-label">' + esc(t('lookQ')) + '</p><div class="rx-looks" role="group" aria-label="' + esc(t('lookQ')) + '">' + C.LOOKS.map(function (k) {
+      return '<button type="button" class="ld-chip" data-rx="look" data-k="' + k + '" aria-pressed="' + (d.look === k) + '">' + esc(C.lookName(k, L)) + (d.read.look === k ? '<small>' + esc(t('lookFound')) + '</small>' : '') + '</button>'; }).join('') + '</div><p class="rx-fine">' + esc(t('lookS')) + '</p>';
+  }
+  function picsLeft(d) { return d.scenes.filter(function (x) { return x.pic !== 'ok'; }).length; }
+  function scriptFootHTML(d) {
+    var left = picsLeft(d), bad = d.scenes.some(function (x) { return C.sayProblem(x.say); });
+    return costHTML(d) + primary('frames', left ? t('frames') + credLabel(left * C.price(CR).picture) : t('next'), {off: bad});
+  }
+  function scriptFoot(d) { var b = body('script', d), f = b && b.querySelector('.rx-foot'), m = b && b.querySelector('.rx-more'); if (f) f.innerHTML = scriptFootHTML(d); if (m) m.innerHTML = rewriteHTML(d); }
+  function rewriteHTML(d) { var on = WRITING === d.id; return '<button type="button" class="st-quiet rx-rewrite" data-rx="rewrite"' + (on ? ' disabled' : '') + '>' + esc(on ? t('writing') : t('rewrite')) + '</button>'; }
+  function scriptHTML(d) { return q(t('q5'), t('q5s')) + '<div class="rx-scenes">' + d.scenes.map(function (x, i) { return sceneHTML(d, x, i); }).join('') + '</div>' + looksHTML(d) + '<div class="rx-more">' + rewriteHTML(d) + '</div>' + foot(scriptFootHTML(d)); }
+  function paintScript(d) { var b = body('script', d); if (b) b.innerHTML = scriptHTML(d); }
+  function pageScript(d) { SURE = ''; page('script', d, scriptHTML(d), {after: function (b) { var on = b.querySelector('.rx-looks [aria-pressed="true"]'), row = b.querySelector('.rx-looks'); if (on && row) row.scrollLeft = Math.max(0, on.offsetLeft - 16); }}); loadCR(); }
+  var saveT = 0;
+  function sayInput(d, el) {
+    var i = +el.getAttribute('data-say'), x = d.scenes[i], b = body('script', d); if (!x || !b) return;
+    var v = C.line(el.value, 1000); if (v === x.say) return;
+    x.say = v; if (x.vid !== 'none') { x.vid = 'none'; x.op = ''; x.err = ''; d.joined = ''; del('clip:' + d.id + ':' + i); del('final:' + d.id); }
+    var p = C.sayProblem(v), c = b.querySelector('[data-count="' + i + '"]'), e = b.querySelector('[data-err="' + i + '"]'), card = el.closest('.rx-scene');
+    if (c) c.textContent = t('count', {n: C.words(v), m: LIM.sayWords}); if (e) e.textContent = problemText(p); if (card) card.classList.toggle('is-bad', !!p);
+    scriptFoot(d); clearTimeout(saveT); saveT = setTimeout(function () { save(d); }, 400);
+  }
+  function setLook(d, k) {
+    if (d.look === k || C.LOOKS.indexOf(k) < 0) return; var b = body('script', d);
+    d.look = k; d.scenes.forEach(function (x) { x.pic = 'none'; x.vid = 'none'; x.op = ''; x.err = ''; }); d.joined = ''; del('pic:' + d.id + ':'); del('clip:' + d.id + ':'); del('final:' + d.id); save(d);
+    if (!b) return;
+    b.querySelectorAll('[data-rx="look"]').forEach(function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-k') === k)); });
+    d.scenes.forEach(function (x, i) { var s = b.querySelector('[data-see="' + i + '"]'); if (s) s.textContent = C.seeOf(x, k, L); });
+    scriptFoot(d);
+  }
+  function toFrames(d) {
+    clearTimeout(saveT);
+    var bad = -1; d.scenes.forEach(function (x, i) { if (bad < 0 && C.sayProblem(x.say)) bad = i; });
+    if (bad >= 0) { var f = D.getElementById('rxSay' + bad); if (f) { f.focus(); f.scrollIntoView({block: 'center'}); } return; }
+    if (!faces().length) { pageYou(d); var ye = D.getElementById('rxYouErr'); if (ye) ye.textContent = t('needFace'); return; }
+    if (!thingOf(d)) return pageThing(d);
+    var left = picsLeft(d);
+    if (left && CR && !CR.owner && CR.credits < left * C.price(CR).picture) return say(new Error('credits'));
+    if (C.STEPS.indexOf(d.at) < C.STEPS.indexOf('frames')) d.at = 'frames'; save(d); pageMake(d); startPics(d);
+  }
+
+  /* ---------- 6  the first pictures, then the videos ---------- */
+  var RUN = {};   /* what is being made right now: 'rx…:0:pic' | 'rx…:0:vid' */
+  function busyPic(d, i) { return !!RUN[d.id + ':' + i + ':pic']; }
+  function anyPicBusy(d) { return d.scenes.some(function (x, i) { return busyPic(d, i); }); }
+  function clipsPhase(d) { return d.at === 'clips' || d.at === 'done'; }
+  function tileHTML(d, x, i) {
+    var clips = clipsPhase(d), pb = busyPic(d, i), st, act = '';
+    if (!clips) {
+      st = pb ? '<span class="rx-st">' + SPIN + esc(t('picWait')) + '</span>' : x.pic === 'fail' ? '<span class="rx-st is-bad">' + esc(t('picFail')) + '</span>' : '';
+      if (!pb && x.pic === 'ok') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="picAgain" data-i="' + i + '"' + (anyPicBusy(d) ? ' disabled' : '') + '>' + esc(t('again') + credLabel(C.price(CR).picture)) + '</button>';
+      else if (!pb && x.pic === 'fail') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="picAgain" data-i="' + i + '">' + esc(t('retry')) + '</button>';
+    } else {
+      st = x.vid === 'ok' ? '<span class="rx-st is-ok">' + IC.ok + esc(t('vOk')) + '</span>' : x.vid === 'busy' ? '<span class="rx-st">' + SPIN + esc(t('vBusy')) + '</span>' :
+        x.vid === 'fail' ? '<span class="rx-st is-bad">' + esc(t(x.err === 'start' ? 'vFail0' : 'vFail')) + '</span>' : '<span class="rx-st">' + esc(t('vWait')) + '</span>';
+      if (x.vid === 'fail') act = '<button type="button" class="ld-btn ld-btn--glass rx-act" data-rx="vidAgain" data-i="' + i + '">' + esc(t('retry') + credLabel(C.price(CR).video)) + '</button>';
+    }
+    return '<figure class="rx-shot" data-i="' + i + '"><div class="rx-frame' + (pb ? ' is-busy' : '') + '">' + (x.pic === 'ok' ? '<img alt="' + esc(t('picA', {k: i + 1})) + '"' + fileAttr('pic:' + d.id + ':' + i) + '>' : '') + st + '</div>' +
+      '<figcaption><b>' + esc(t('scene', {k: i + 1})) + '</b><span>' + esc(x.say) + '</span></figcaption>' + act + '</figure>';
+  }
+  function makeFootHTML(d) {
+    var n = d.scenes.length, left = picsLeft(d), p = C.price(CR), pr = C.progress(d);
+    if (clipsPhase(d)) {
+      if (pr.vids === n) return primary('watch', JOIN === d.id ? t('joining') : t('watch'), {off: JOIN === d.id, busy: JOIN === d.id});
+      var waiting = d.scenes.filter(function (x) { return x.vid === 'none'; }).length;
+      return (waiting && !d.scenes.some(function (x) { return x.vid === 'busy'; }) ? primary('videos', t('videos') + credLabel(waiting * p.video)) : '') + '<p class="rx-fine">' + esc(t('lClips', {k: pr.vids, n: n})) + '</p>';
+    }
+    if (anyPicBusy(d)) return primary('videos', t('picK', {k: Math.min(n, pr.pics + 1), n: n}), {off: true, busy: true});
+    if (left) return primary('frames2', t('frames') + credLabel(left * p.picture));
+    return primary('videos', t('videos') + credLabel(n * p.video)) + (owner() || !CR ? '' : '<p class="rx-fine">' + esc(t('have', {n: CR.credits})) + '</p>') +
+      (CR && !CR.owner && CR.credits < n * p.video ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-buy" data-am="buy">' + esc(t('buy')) + '</button>' : '');
+  }
+  function makeHTML(d) {
+    var clips = clipsPhase(d), n = d.scenes.length, pr = C.progress(d), head = clips ? (pr.vids === n ? q(t('q7')) : q(t('q6v'), t('q6vs'))) : anyPicBusy(d) || pr.pics < n ? q(t('q6w'), t('q6s')) : q(t('q6'), t('q6s'));
+    return head + '<div class="rx-shots rx-n' + n + '">' + d.scenes.map(function (x, i) { return tileHTML(d, x, i); }).join('') + '</div>' + foot(makeFootHTML(d));
+  }
+  function paintMake(d) { var b = body('make', d); if (!b) return; var y = b.parentNode.scrollTop; b.innerHTML = makeHTML(d); fillAll(b); b.parentNode.scrollTop = y; }
+  function pageMake(d) { page('make', d, makeHTML(d), {after: fillAll}); if (!CR) loadCR(); resume(d); }
+  /* one first picture: the person's own photos, then the photo of their thing */
+  function makePic(d, i) {
+    var k = d.id + ':' + i + ':pic', x = d.scenes[i], th = thingOf(d), f = faces().slice(0, LIM.faces); if (RUN[k] || !x || !th || !f.length) return Promise.resolve();
+    var had = x.pic === 'ok';   /* "Again": the picture that is there stays until the new one has come */
+    RUN[k] = 1; x.vid = 'none'; x.op = ''; d.joined = ''; paintMake(d);
+    return get('thing:' + th.id).then(function (photo) { if (!photo) throw new Error('ai');
+      return call({action: 'image', kind: 'scene', refs: f.concat([photo]), nMe: f.length, look: d.look, act: x.act, thing: th.name}); })
+      .then(function (j) { return put('pic:' + d.id + ':' + i, toBlob(j.image, j.mime || 'image/png')); })
+      .then(function () { x.pic = 'ok'; }, function (e) {
+        x.pic = had ? 'ok' : 'fail';
+        if (/^(credits|members_only|sign_in|no_quota|limit)$/.test(String(e && e.message))) { if (!makePic.said) { makePic.said = 1; say(e); } } else if (had) S.toast(t('picFail')); })
+      .then(function () { delete RUN[k]; save(d); paintMake(d); });
+  }
+  /* all missing first pictures, two at a time */
+  function startPics(d) {
+    var todo = []; d.scenes.forEach(function (x, i) { if (x.pic !== 'ok' && !busyPic(d, i)) todo.push(i); }); if (!todo.length) return;
+    makePic.said = 0; var at = 0;
+    function next() { if (at >= todo.length || makePic.said) return Promise.resolve(); var i = todo[at++]; return makePic(d, i).then(next); }
+    Promise.all([next(), next()]).then(function () { loadCR(); });
+  }
+  /* one scene's video from its first picture; the job's name is kept so a reload fetches the video instead of paying again */
+  function makeClip(d, i) {
+    var k = d.id + ':' + i + ':vid', x = d.scenes[i]; if (RUN[k] || !x || x.pic !== 'ok') return Promise.resolve();
+    RUN[k] = 1; x.vid = 'busy'; x.op = ''; x.err = ''; d.joined = ''; paintMake(d);
+    return url('pic:' + d.id + ':' + i).then(function (u) { return AM().b64(u, 1024); })
+      .then(function (img) { return call({action: 'video', kind: 'scene', image: img, say: x.say, act: x.act, pace: d.read.voice.pace, tone: d.read.voice.tone, lang: outLang()}); })
+      .then(function (j) { x.op = String(j.op || ''); if (!x.op) throw new Error('ai'); save(d); delete RUN[k]; poll(d, i); },
+        function (e) { delete RUN[k]; x.vid = 'fail'; x.err = 'start'; save(d); paintMake(d); if (!makeClip.said) { makeClip.said = 1; say(e); } });
+  }
+  function poll(d, i) {
+    var k = d.id + ':' + i + ':vid', x = d.scenes[i], n = 0; if (RUN[k] || !x || x.vid !== 'busy' || !x.op) return;
+    RUN[k] = 1;
+    (function ask() {
+      if (byId(d.id) !== d || d.scenes[i] !== x || x.vid !== 'busy') { delete RUN[k]; return; }
+      n++; call({action: 'video_status', op: x.op}).then(function (s) {
+        if (!s.done) { if (n < 150) return setTimeout(ask, POLL); delete RUN[k]; return; }
+        if (s.failed || !s.video) { x.vid = 'fail'; x.op = ''; x.err = ''; delete RUN[k]; save(d); paintMake(d); loadCR(); return; }
+        return put('clip:' + d.id + ':' + i, toBlob(s.video, 'video/mp4')).then(function () { x.vid = 'ok'; x.op = ''; delete RUN[k]; save(d); paintMake(d); paintList(); });
+      }, function (e) {
+        if (String(e && e.message) === 'not_found') { x.vid = 'fail'; x.op = ''; x.err = 'start'; delete RUN[k]; save(d); paintMake(d); return; }
+        if (n < 150) setTimeout(ask, POLL * 1.5); else delete RUN[k];
+      });
+    })();
+  }
+  var POLL = 6000;
+  /* the videos that were being made when the page went away are fetched again */
+  function resume(d) { d.scenes.forEach(function (x, i) { if (x.vid === 'busy' && x.op) poll(d, i); }); }
+  function startClips(d) {
+    var todo = []; if (picsLeft(d) || anyPicBusy(d)) return;
+    d.scenes.forEach(function (x, i) { if (x.vid === 'none' || x.vid === 'fail') todo.push(i); });
+    if (todo.length && CR && !CR.owner && CR.credits < todo.length * C.price(CR).video) return say(new Error('credits'));
+    /* from here the words and the look are fixed: the questions behind this page close, Back leads out */
+    d.at = 'clips'; save(d); closeSteps(['why', 'thing', 'you', 'script']); makeClip.said = 0; paintMake(d);
+    /* one after the other; when one cannot start (no credits, a word the app does not allow) the rest wait for the next tap */
+    todo.reduce(function (p, i) { return p.then(function () { if (!makeClip.said) return makeClip(d, i); }); }, Promise.resolve()).then(function () { save(d); paintMake(d); loadCR(); });
+  }
+
+  /* ---------- 7  the video ---------- */
+  var JOIN = '';
+  /* the scenes' videos joined into one file with its sound (studio/mp4-join-core.js). Where that is not possible they stay apart. */
+  function finish(d) {
+    if (JOIN) return; JOIN = d.id; paintMake(d);
+    Promise.all(d.scenes.map(function (x, i) { return get('clip:' + d.id + ':' + i).then(function (b) { if (!b) throw new Error('gone'); return b.arrayBuffer(); }); })).then(function (bufs) {
+      var out = null; try { out = W.Mp4Join.join(bufs); } catch (e) { out = null; }
+      if (!out) { d.joined = 'no'; return; }
+      return put('final:' + d.id, new Blob([out], {type: 'video/mp4'})).then(function () { d.joined = 'yes'; });
+    }).then(function () { JOIN = ''; d.at = 'done'; save(d); paintMake(d); paintList(); pageDone(d); },
+      function () { JOIN = ''; verify(d).then(function () { S.toast(t('gone')); paintMake(d); }); });
+  }
+  function doneHTML(d) {
+    var can = !!(navigator.canShare && W.File);
+    return q(t('q7')) + '<div class="rx-player"><video class="rx-video" playsinline controls preload="auto"' + (d.joined === 'yes' ? ' data-file="final:' + d.id + '"' : ' data-seq="0"') + '></video></div>' +
+      (d.joined === 'no' ? '<p class="rx-fine">' + esc(t('apart')) + '</p>' : '') +
+      foot('<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="save">' + esc(t('save')) + '</button>' + (can ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="share">' + esc(t('share')) + '</button>' : '') + '</div>' +
+        '<p class="rx-fine rx-tick">' + esc(t('aiTick')) + '</p><button type="button" class="st-quiet" data-rx="fresh">' + esc(t('fresh')) + '</button>');
+  }
+  function pageDone(d) {
+    page('done', d, doneHTML(d), {after: function (b) {
+      var v = b.querySelector('video'); if (!v) return;
+      if (d.joined === 'yes') { fill(v, 'final:' + d.id); }
+      else {   /* the scenes one after the other */
+        var at = 0, load = function (play) { url('clip:' + d.id + ':' + at).then(function (u) { if (!u || !v.isConnected) return; v.src = u; if (play) { var p = v.play(); if (p && p.catch) p.catch(function () { }); } }); };
+        v.addEventListener('ended', function () { at = (at + 1) % d.scenes.length; load(at > 0); }); load(false);
+      }
+      v.addEventListener('loadeddata', function once() { v.removeEventListener('loadeddata', once); var p = v.play(); if (p && p.catch) p.catch(function () { }); });
+    }, onClose: function () { }});
+  }
+  function nameOf(d) { var th = thingOf(d); return th ? th.name : ''; }
+  function files(d) {
+    if (d.joined === 'yes') return get('final:' + d.id).then(function (b) { return b ? [new File([b], C.fileName(nameOf(d)), {type: 'video/mp4'})] : []; });
+    return Promise.all(d.scenes.map(function (x, i) { return get('clip:' + d.id + ':' + i).then(function (b) { return b ? new File([b], C.fileName(nameOf(d), i), {type: 'video/mp4'}) : null; }); })).then(function (l) { return l.filter(Boolean); });
+  }
+  function saveVideo(d) {
+    files(d).then(function (l) { if (!l.length) return S.toast(t('gone'));
+      l.forEach(function (f, i) { setTimeout(function () { var a = D.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }, i * 400); }); });
+  }
+  function shareVideo(d) {
+    files(d).then(function (l) { if (!l.length) return S.toast(t('gone'));
+      if (navigator.canShare && navigator.canShare({files: l})) return navigator.share({files: l}).catch(function () { });
+      saveVideo(d); });
+  }
+
+  /* ---------- Your remixes ---------- */
+  function listHTML() {
+    var l = drafts();
+    if (!l.length) return q(t('listT')) + '<p class="rx-fine rx-none">' + esc(t('listNone')) + '</p>';
+    return q(t('listT')) + '<div class="ld-list rx-list">' + l.map(function (d) {
+      var th = thingOf(d), from = d.src.creator ? t('from', {who: d.src.creator}) : t('fromLink'), has = d.scenes[0] && d.scenes[0].pic === 'ok';
+      return '<div class="rx-item"><button type="button" class="ld-row st-row" data-rx="open" data-id="' + d.id + '"><span class="rx-th' + (d.at === 'done' ? ' is-done' : '') + '"' + (has ? ' data-file="pic:' + d.id + ':0"' : '') + '>' + (has ? '' : IC.play) + '</span>' +
+        '<span class="ld-row-tx"><b>' + esc(th ? th.name : from) + '</b><small>' + esc(C.draftLine(d, L)) + (th ? ' · ' + esc(from) : '') + '</small></span>' + IC.chev + '</button>' +
+        '<button type="button" class="st-quiet rx-del' + (SURE === 'drop:' + d.id ? ' is-sure' : '') + '" data-rx="drop" data-id="' + d.id + '" aria-label="' + esc(t('delA')) + '">' + esc(SURE === 'drop:' + d.id ? t('delQ') : t('del')) + '</button></div>'; }).join('') + '</div>';
+  }
+  function paintList() { var b = body('list'); if (!b) return; b.innerHTML = listHTML(); fillAll(b); }
+  function pageList() { SURE = ''; page('list', null, listHTML(), {after: fillAll}); }
+  /* a remix opens where it stopped, with the questions before it behind it, so Back is always the question before */
+  function openDraft(d) {
+    verify(d).then(function (lost) {
+      if (lost) S.toast(t('gone'));
+      var at = d.at, i = function (k) { return C.STEPS.indexOf(k); };
+      if (i(at) >= i('clips')) { closeSteps(['why', 'thing', 'you', 'script']); pageMake(d); if (at === 'done') pageDone(d); return; }
+      if (i(at) > i('thing') && !thingOf(d)) at = 'thing';
+      pageWhy(d); if (at === 'why') return;
+      pageThing(d); if (at === 'thing') return;
+      pageYou(d); if (at === 'you') return;
+      pageScript(d); if (at === 'script') return;
+      pageMake(d);
+    });
+  }
+
+  /* ---------- Prepare my 3 strongest: the reading and the script for three saved videos, no picture, no video, no credit ---------- */
+  function runAuto() {
+    if (AUTO || BUSY) return; var th = things()[0]; if (!th) return pageThing(null, true);
+    var st = C.strongest(sw(), 3), all = sw(), made = 0, stop = null; if (!st.length) return;
+    AUTO = {k: 1, n: st.length}; AUTOMSG = ''; paintHome(); var my = ++TOKEN;
+    st.reduce(function (p, x, k) { return p.then(function () {
+      if (my !== TOKEN) return; AUTO.k = k + 1; paintHome();
+      var card = all.filter(function (c) { return c && String(c.id) === x.id; })[0];
+      return readSource({id: x.id, link: x.link, creator: x.creator, views: x.views}, card, function () { }).then(function (d) {
+        d.thing = th.id; d.auto = true; drafts().unshift(d); save(d);
+        return writeScript(d).then(function () { made++; }, function (e) { d.at = 'you'; save(d); made++; if (String(e && e.message) === 'limit') throw e; });
+      }).catch(function (e) { if (/^(limit|members_only|sign_in)$/.test(String(e && e.message))) throw e; });
+    }); }, Promise.resolve()).catch(function (e) { stop = e; }).then(function () {
+      if (my !== TOKEN) { AUTO = null; return; }
+      AUTO = null; AUTOMSG = made ? t('autoDone', {n: made}) : String(stop && stop.message) === 'limit' ? t('limit') : t('autoNone'); paintHome(); paintList();
+      if (!made && stop && /^(members_only|sign_in)$/.test(String(stop.message))) say(stop);
+    });
+  }
+
+  /* ---------------- taps and typing ---------------- */
+  function cur(el) { var pg = el.closest('.rx-page'); return pg && pg.__rx ? byId(pg.__rx) : null; }
+  /* a second tap within a few seconds does what the first one asked about */
+  function twice(key, repaint) { if (SURE === key) { SURE = ''; return true; } SURE = key; repaint(); setTimeout(function () { if (SURE === key) { SURE = ''; repaint(); } }, 4000); return false; }
+  function pickPhoto(max) { var a = AM(); if (!a.pick || !a.b64) return Promise.resolve(''); return a.pick().then(function (f) { return f ? a.b64(f, max) : ''; }).catch(function () { S.toast(t('fail')); return ''; }); }
+  D.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-rx]'); if (!b || !b.closest('.rx-page')) return;
+    var k = b.getAttribute('data-rx'), d = cur(b), i = +b.getAttribute('data-i'), id = b.getAttribute('data-id') || '';
+    if (k === 'read') return readLink();
+    if (k === 'src') return readSaved(id);
+    if (k === 'list') return pageList();
+    if (k === 'auto') return runAuto();
+    if (k === 'open') { var o = byId(id); return o && openDraft(o); }
+    if (k === 'drop') { var x = byId(id); if (!x || !twice('drop:' + id, paintList)) return; ['why', 'thing', 'you', 'script', 'make', 'done'].forEach(function (s) { var el = P.get('rx-' + s); if (el && el.__rx === id) P.close('rx-' + s); }); dropDraft(x); paintList(); return paintHome(); }
+    if (k === 'photo') return pickPhoto(1024).then(function (p) { if (!p || !FORM) return; FORM.photo = p; paintThing(d); });
+    if (k === 'thing') return useThing(d, id);
+    if (k === 'thingDel') { if (!twice('thing:' + id, function () { paintThing(d); })) return; TH = things().filter(function (x2) { return x2.id !== id; }); thingsSave(); del('thing:' + id); return paintThing(d); }
+    if (k === 'thingNext') return thingNext(d);
+    if (!d) return;
+    if (k === 'remake') { if (d.at === 'why') { d.at = 'thing'; save(d); } return pageThing(d); }
+    if (k === 'face') return pickPhoto(900).then(function (p) { if (!p) return; var f = faces(); f.push(p); AM().setFaces(f); paintYou(d); });
+    if (k === 'faceDel') { if (!twice('face:' + i, function () { paintYou(d); })) return; var f = faces(); f.splice(i, 1); AM().setFaces(f); return paintYou(d); }
+    if (k === 'write') return youNext(d);
+    if (k === 'look') return setLook(d, b.getAttribute('data-k'));
+    if (k === 'sceneDel') { if (d.scenes.length <= LIM.scenesMin || !twice('scene:' + i, function () { paintScript(d); })) return; var keep = d.scenes.slice(); keep.splice(i, 1); resetScenes(d); d.scenes = keep.map(C.sceneNew); save(d); return paintScript(d); }
+    if (k === 'rewrite') { if (WRITING) return; WRITING = d.id; scriptFoot(d); return writeScript(d).then(function () { WRITING = ''; paintScript(d); }, function (er) { WRITING = ''; scriptFoot(d); say(er); }); }
+    if (k === 'frames') return toFrames(d);
+    if (k === 'frames2') { if (CR && !CR.owner && CR.credits < picsLeft(d) * C.price(CR).picture) return say(new Error('credits')); return startPics(d); }
+    if (k === 'picAgain') { if (d.scenes[i] && d.scenes[i].pic === 'ok' && CR && !CR.owner && CR.credits < C.price(CR).picture) return say(new Error('credits')); makePic.said = 0; return makePic(d, i).then(loadCR); }
+    if (k === 'videos') return startClips(d);
+    if (k === 'vidAgain') { if (CR && !CR.owner && CR.credits < C.price(CR).video) return say(new Error('credits')); makeClip.said = 0; return makeClip(d, i).then(loadCR); }
+    if (k === 'watch') return d.at === 'done' && (d.joined === 'yes' || d.joined === 'no') ? pageDone(d) : finish(d);
+    if (k === 'save') return saveVideo(d);
+    if (k === 'share') return shareVideo(d);
+    if (k === 'fresh') { closeSteps(['done', 'make', 'script', 'you', 'thing', 'why', 'list']); if (P.get('rx')) paintHome(); else open(); return; }
+  });
+  D.addEventListener('input', function (e) {
+    var el = e.target; if (!el || !el.closest || !el.closest('.rx-page')) return;
+    if (el.id === 'rxName' && FORM) { FORM.name = el.value; return; }
+    if (el.id === 'rxGives' && FORM) { FORM.gives = el.value; return; }
+    if (el.hasAttribute('data-say')) { var d = cur(el); if (d) sayInput(d, el); }
+  });
+  D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'rxLink') { e.preventDefault(); readLink(); } });
+
+  W.StudioRemix = {open: open, list: pageList, count: function () { return drafts().length; }, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); },
+    _poll: function (ms) { POLL = ms; }, _noStore: function () { return noStore; }};
+})(window, document);

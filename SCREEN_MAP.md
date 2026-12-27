@@ -555,3 +555,5 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 - **Nothing opens by itself:** no sheet, no notice, no badge. Copy failing says so under the button and the link stays selectable in its box.
 
 - Make a video (AI), a script from the assistant (27 Dec 2026, evening): on the one screen a queued script is an entry with nothing made: the line "From your assistant", its title, its words, the button "Make it · N credits" and "Ready to make. Nothing has been spent."; under it Change the words, Film it myself, Delete (asks twice). In the "Earlier" strip it has a bright edge. Nothing is made or spent until the button is tapped.
+
+- Studio tab, what it can make (27 Dec 2026, night; `studio/space.js` `doing`, `studio/hub.css` `.cs-do`): between the name and the four counts: the filled button "Make a video with AI" (`data-h="remix"`), under it side by side "Text for a video" (`data-sty="open"`, only when the server knows creator styles) and "Connect your AI" (`data-h="connect"`). Without the text the second one takes the whole width.

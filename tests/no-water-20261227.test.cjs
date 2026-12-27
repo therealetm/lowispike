@@ -243,6 +243,22 @@ test('her pages, her garden and her hints no longer name water (EN, DE, ES)', ()
     assert.strictEqual((G.match(/note: '[^']*'/g) || []).length, 3); for (const n of G.match(/note: '[^']*'/g)) assert.doesNotMatch(n, /water|Wasser|agua/i, n);
 });
 
+test('the inside of the body: water is no part of it, no line thanks water and no tip names a glass; the brain counts no glasses', () => {
+    const WH = require('../world-health-core.js'), A = require('../arrival-core.js');
+    const now = at(0), day = key(now);
+    const meal = { ts: now, day, lvl: 'low' }, glasses = [1, 2, 3, 4].map(i => ({ ts: now + i * 60000, day, amt: 2, src: 'water', label: 'Water logged', eventId: 'w' + i }));
+    const withW = WH.dayParts({ logs: [meal], ledger: glasses }, day), noW = WH.dayParts({ logs: [meal], ledger: glasses.map(e => Object.assign({}, e, { src: 'other', label: 'Other' })) }, day);
+    assert.strictEqual(withW.water, 0); assert.strictEqual(withW.total, noW.total, 'four old glasses change nothing');
+    assert.ok(Math.abs(WH.dayParts({ logs: [meal], ledger: [{ ts: now, day, amt: 90, src: 'move', label: 'Move' }, { ts: now + 60000, day, amt: 5, src: 'macro-goal', eventId: 'macro-goal:a' }, { ts: now + 180000, day, amt: 5, src: 'macro-goal', eventId: 'macro-goal:b' }] }, day).total - 1) < 1e-9, 'a full day is full without water');
+    for (const li of [0, 1, 2]) {
+        const lines = [WH.forState({ logs: [], ledger: [] }, now, li).line, WH.forState({ logs: [meal], ledger: glasses }, now, li).line, WH.forState({ logs: [{ ts: now, day, lvl: 'high' }], ledger: [] }, now, li).line];
+        for (const l of lines) assert.doesNotMatch(l, WATER_WORDS, l);
+        for (const t of [{ any: true, water: 4 }, { any: true, water: 2 }, { any: true, water: 0 }, { any: true, good: 1 }, { any: true, spikes: 1, water: 4 }]) assert.doesNotMatch(A.todayLine('brain', t, li), WATER_WORDS, 'brain ' + li);
+    }
+    assert.match(A.todayLine('brain', { any: true, good: 1 }, 0), /low-spike meal today gave it steady fuel/);
+    assert.match(waterOn('arrival-core.js').todayLine('brain', { any: true, water: 4 }, 0), /glasses of water/, 'behind the switch the old line is still there');
+});
+
 /* ================= what stays ================= */
 test('the fasting timer stays a tool: its page and its door are still there, it just scores nothing on Today and pays no XP', () => {
     const html = R('index.html');

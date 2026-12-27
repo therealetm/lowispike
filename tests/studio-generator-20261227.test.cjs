@@ -89,11 +89,18 @@ test('the server: ONE rule reads Google\'s refusal, for pictures and videos alik
   const e = refused('no_quota', quota); assert.equal(e.message, 'no_quota'); assert.match(e.detail, /^You exceeded your current quota/); assert.equal(refused('busy', quota).detail, '', 'only a refusal of the key is quoted'); assert.equal(refused('ai_failed', '').detail, '');
   /* both paths use it: the picture (and every text) request ... */
   const g = FN.slice(FN.indexOf('async function gemini('), FN.indexOf('\n}', FN.indexOf('async function gemini(')));
-  assert.match(g, /const key = Deno\.env\.get\("GEMINI_API_KEY"\) \|\| ""; if \(!key\) throw new Error\("not_configured"\);/);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the key was always the app's,
+     `const key = Deno.env.get("GEMINI_API_KEY") || ""; ...`. A picture can now run on a member's own Google key, so the request
+     says which key it runs on (way); without one it is the app's, as for every text request. */
+  assert.match(g, /const key = way \? way\.key : Deno\.env\.get\("GEMINI_API_KEY"\) \|\| ""; if \(!key\) throw new Error\("not_configured"\);/);
   assert.match(g, /const no = r\.ok \? "" : off\(r\.status, await r\.clone\(\)\.text\(\)\); if \(no\) throw refused\(no, await r\.text\(\)\);/); assert.match(g, /throw new Error\("no_model"\);/);
   /* ... and the video request, which had its own copy of the old rule */
-  const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")'));
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: these two lines stood inside
+     the `video` action. A video can now be started at a second provider, so asking Google is its own function (veoStart); the rule
+     it reads Google's refusal with is the same one. */
+  const v = FN.slice(FN.indexOf('async function veoStart('), FN.indexOf('async function veoEnd('));
   assert.match(v, /const no = r\.ok \? "" : off\(r\.status, t\); if \(no\) \{ lastErr = no; lastWhy = t; break; \}/); assert.match(v, /if \(!op\) throw refused\(lastErr \|\| "ai_failed", lastWhy\);/);
+  assert.match(FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")')), /await veoStart\(prompt, String\(b\.image\), way\)/);
   assert.equal((FN.match(/\/quota\|billing/g) || []).length, 1, 'one place decides what "switched off" is');
 });
 
@@ -104,7 +111,13 @@ test('the server: when Google refuses, nothing is taken, the answer is 503 with 
   assert.match(c, /return out\(req, msg === "busy" \? 429 : offKey \? 503 : 502, detail \? \{ error: msg, detail \} : \{ error: msg \}\);/);
   /* a video without a key on the server is refused before a credit is taken */
   const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")'));
-  assert.ok(v.indexOf('return out(req, 503, { error: "not_configured" });') > 0 && v.indexOf('return out(req, 503, { error: "not_configured" });') < v.indexOf('await pay(me.uid, VIDEO_PRICE)'), 'no key: said before paying');
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the action looked for the
+     app's Google key itself and then took VIDEO_PRICE. Which key the request runs on is now decided in one place (wayFor: the
+     person's own, or the app's for that model's provider; none: 503 not_configured), still before anything is taken, and what is
+     taken is that model's price. */
+  const way = 'const way = await wayFor(b, m.provider, me, m.id); if ("stop" in way) return out(req, way.status, { error: way.stop });';
+  assert.ok(v.indexOf(way) > 0 && v.indexOf(way) < v.indexOf('await pay(me.uid, price)'), 'no key: said before paying');
+  assert.match(FN.slice(FN.indexOf('async function wayFor('), FN.indexOf('function off(')), /const key = appKey\(provider\); if \(!key \|\| \(modelId && modelsOff\(\)\.includes\(modelId\)\)\) return \{ stop: "not_configured", status: 503 \};/);
   /* the phone's one caller keeps the reason and Google's words on the error it throws */
   assert.match(AM, /var er = new Error\(j && j\.error \|\| 'ai'\); er\.detail = String\(j && j\.detail \|\| ''\)\.slice\(0, 240\); throw er;/);
 });
@@ -121,8 +134,12 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
   /* the card: the line, then the button, then (for the owner) Google's words under it, so the button stays in view */
   /* 27 Dec 2026 (evening, the lead's wiring of Connect your AI): a script from the assistant has its own branch with its own button
      before this one, so the button is looked for after the line */
-  const card = fnBody(UI, 'cardHTML'), a = card.indexOf('C.failLine(code, L, owner())'), b = card.indexOf('data-rx="retry"', a), c = card.indexOf('t(\'fSays\', {d: d.why})');
-  assert.ok(a > 0 && b > a && c > b, 'line, button, Google\'s words'); assert.match(card, /\(d\.why && owner\(\) \? '<p class="rx-fine rx-why">' \+ esc\(t\('fSays', \{d: d\.why\}\)\) \+ '<\/p>' : ''\)/);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `C.failLine(code, L, owner())`
+     and `t('fSays', {d: d.why})`. A video can now stop at the model marketplace, so the owner's line and the words quoted under the
+     button follow the provider the run went to (d.prov); for Google they are what they were. */
+  const card = fnBody(UI, 'cardHTML'), a = card.indexOf('C.failLine(code, L, owner(), d.prov)'), b = card.indexOf('data-rx="retry"', a), c = card.indexOf('t(d.prov === \'fal\' ? \'fSaysM\' : \'fSays\', {d: d.why})');
+  assert.ok(a > 0 && b > a && c > b, 'line, button, the provider\'s words'); assert.match(card, /\(d\.why && owner\(\) \? '<p class="rx-fine rx-why">' \+ esc\(t\(d\.prov === 'fal' \? 'fSaysM' : 'fSays', \{d: d\.why\}\)\) \+ '<\/p>' : ''\)/);
+  assert.equal(C.failLine('off', 'en', true, undefined), C.TX.fOffOwner[0], 'without a provider it is Google\'s line, as before'); assert.deepEqual(C.TX.fSaysM, ['The marketplace says: {d}', 'Der Marktplatz sagt: {d}', 'El mercado dice: {d}']);
   assert.deepEqual(C.TX.fSays, ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}']);
   /* it stopped before any picture came: no tall empty frame above the line, so the line, the button and the small actions stand above the composer */
   assert.match(UI, /function bare\(d\) \{ return !d\.run && !\(d\.scenes\[0\] && d\.scenes\[0\]\.pic === 'ok'\) && !\(d\.stage === 'done' && d\.mode === 'video'\); \}/);
@@ -186,7 +203,11 @@ test('the moves reach the script and every clip, with the pace, the tone and the
   assert.match(FN, /const prompt = scene \? RC\.clipPrompt\(scene\.ok\) :/);
   /* a video request carries ONE picture (this video's own first picture) and text; there is no field for another video */
   const call = fnBody(UI, 'makeClip').match(/call\(\{action: 'video'[\s\S]*?\}\); \}\)/)[0];
-  assert.deepEqual([...call.matchAll(/\b(\w+):/g)].map(m => m[1]), ['action', 'kind', 'rid', 'image', 'say', 'act', 'pace', 'tone', 'lang', 'energy', 'moves', 'silent']);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the same list without `model`
+     and `own`. The request now also names the video model the tap chose and says whether it runs on the person's own key (yes or
+     no: the key itself is not in this file). Still ONE picture and text, and no field for another video. */
+  assert.deepEqual([...call.matchAll(/\b(\w+):/g)].map(m => m[1]), ['action', 'kind', 'rid', 'model', 'own', 'image', 'say', 'act', 'pace', 'tone', 'lang', 'energy', 'moves', 'silent']);
+  assert.match(call, /model: d\.model \|\| undefined, own: ownOf\(d\),/); assert.match(fnBody(UI, 'ownOf'), /return d\.own === true;/);
   assert.match(fnBody(UI, 'makeClip'), /return url\('pic:' \+ d\.id \+ ':' \+ i\)\.then\(function \(u\) \{ return AM\(\)\.b64\(u, 1024\); \}\)/, 'the picture is the one made for this clip');
   /* the progress card says what was taken over */
   assert.equal(C.t('gLearn', 'de', { v: 'Schnell · direkt und warm', n: 5 }), 'Davon gelernt: Schnell · direkt und warm · 5 Bewegungen'); assert.equal(C.t('gLearn0', 'es', { v: 'x' }), 'Aprendido de él: x');
@@ -336,7 +357,9 @@ test('the composer in three languages: two slots, one text box whose hint follow
   /* symbols and numbers on the controls, their meaning in the spoken label (the grandma test) */
   const sl = fnBody(UI, 'slotsHTML'), bar = fnBody(UI, 'barHTML');
   assert.match(sl, /aria-label="' \+ esc\(t\(f\.length \? 'gYouA2' : 'gYouA'\)\) \+ '"/); assert.match(sl, /aria-label="' \+ esc\(t\('gLikeA'\)\) \+ '"/); assert.match(sl, /aria-label="' \+ esc\(t\('gLikeOut'\)\) \+ '"/);
-  assert.match(bar, /aria-label="' \+ esc\(t\('gLenA', \{s: C\.secOf\(plan\.n\)\}\)\) \+ '"/); assert.match(bar, /aria-label="' \+ esc\(t\(cont \? 'gSendC' : photo \? 'gSendP' : 'gSendV'\)\) \+ '"/);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `{s: C.secOf(plan.n)}`. The
+     length is what the chosen model makes (C.secsOf: every model on the list makes 8 seconds a clip, so the numbers are the same). */
+  assert.match(bar, /secs = C\.secsOf\(plan\.n, m\)/); assert.match(bar, /aria-label="' \+ esc\(t\('gLenA', \{s: secs\}\)\) \+ '"/); for (const n of [1, 2, 3, 4]) assert.equal(C.secsOf(n, null), C.secOf(n)); assert.match(bar, /aria-label="' \+ esc\(t\(cont \? 'gSendC' : photo \? 'gSendP' : 'gSendV'\)\) \+ '"/);
   assert.match(bar, /aria-label="' \+ esc\(CR \? t\('gPriceA', \{n: cost\.total, c: CR\.credits\}\) : t\('gPriceA0', \{n: cost\.total\}\)\) \+ '"/);
   assert.equal(C.t('gPriceA', 'en', { n: 21, c: 40 }), 'This costs 21 credits. You have 40. Tap to get credits.'); assert.equal(C.t('gLenA', 'de', { s: 15 }), 'Länge: etwa 15 Sekunden. Tippen zum Ändern.');
   assert.match(bar, /var len = cont \|\| photo \? '' :/, 'a photo and "the next 8 seconds" have no length to choose');

@@ -133,6 +133,7 @@
     down: '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     remix: '<path d="M4 9a5 5 0 0 1 5-5h7M13.5 1.5 16 4l-2.5 2.5M20 15a5 5 0 0 1-5 5H8M10.5 22.5 8 20l2.5-2.5"/><path d="M10.5 9.6v4.8l4-2.4z" fill="currentColor"/>',
+    pkey: '<circle cx="8" cy="15" r="3.6"/><path d="M10.7 12.3L18.5 4.5M15 8l2.6 2.6M17.6 5.4l2 2"/>',
     credits: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2A3 3 0 0 0 12 8c-1.7 0-3 1-3 2.2s1.3 1.8 3 1.8 3 .6 3 1.8-1.3 2.2-3 2.2a3 3 0 0 1-2.5-1.2M12 6.5V8M12 16v1.5"/>',
     food: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16.5 3c-1.9 0-3 2.2-3 5.5 0 2 1 3 3 3V21"/>',
     /* the Download tab's big symbols: a channel (stacked videos), a transcript (a page of words), a video coming down onto the phone */
@@ -315,6 +316,8 @@
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
     var rows = row('remix', 'remix', R.title(), R.sub()) + row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
     rows = connectRow(rows);
+    /* 27 Dec 2026 (night), "Your own key" (studio/own-key.js): its one row, under the credits it replaces for a member who has one */
+    var OK = W.StudioOwnKey; if (OK && OK.open) rows += row('pkey', 'pkey', OK.title(), OK.sub());
     return group ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
   }
   function youHTML() {
@@ -881,6 +884,7 @@
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();
     if (k === 'pcred') return W.StudioAiMedia && W.StudioAiMedia.buy();
+    if (k === 'pkey') return W.StudioOwnKey && W.StudioOwnKey.open();
     if (k === 'go') return go();
     if (k === 'clear') { var f = fieldEl(); f.value = ''; FORCE = ''; grow(); paintGo(); try { f.focus(); } catch (er) { } return; }
     if (k === 'intent') { FORCE = b.dataset.v; paintGo(); return; }

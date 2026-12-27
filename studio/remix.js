@@ -19,9 +19,12 @@
      rx-like    Like this: the saved Swipe file videos as a picture grid, strongest first; one tap picks
      rx-script  Change the words: the scenes' words, the look, another hook; nothing of the video changes until its button
      rx-film    Film it myself: the Studio's own camera with the words as its shot list
+     rx-model   Which model makes it (27 Dec 2026, night): one row per video model that is on for this person; one tap picks.
+                Its chip stands in the composer's row only when more than one model is on. From it, and from the price when it
+                runs on the person's own key, one more step leads to "Your own key" (studio/own-key.js).
    What stays where:
    - localStorage lowi.studio.remix.v1        what was made (the text, what was learned, the words, where each one stands; no pictures)
-   - localStorage lowi.studio.remix.comp.v1   what is in the composer and not sent yet
+   - localStorage lowi.studio.remix.comp.v1   what is in the composer and not sent yet, and the video model the person chose
    - IndexedDB lowi-remix / files             the first pictures, the clips, the joined video and its cut versions
    - localStorage lowi.ai.faces               the person's own photos (studio/ai-media.js)
    None of it is uploaded or backed up. A photo leaves the phone only inside the one request that makes a picture from it.
@@ -46,6 +49,7 @@
     plus: SVG.replace('1.8', '2.2') + '<path d="M12 5.5v13M5.5 12h13"/></svg>',
     x: SVG.replace('1.8', '2.2') + '<path d="M7 7l10 10M17 7L7 17"/></svg>',
     send: SVG.replace('1.8', '2.4') + '<path d="M12 19V6M6.5 11.2L12 5.5l5.5 5.7"/></svg>',
+    key: SVG + '<circle cx="8" cy="15" r="3.6"/><path d="M10.7 12.3L18.5 4.5M15 8l2.6 2.6M17.6 5.4l2 2"/></svg>',
     coin: SVG + '<ellipse cx="12" cy="12" rx="8" ry="8"/><path d="M12 8.2v7.6M9.6 10.2h3.3a1.4 1.4 0 0 1 0 2.8h-1.8a1.4 1.4 0 0 0 0 2.8h3.3" stroke-width="1.5"/></svg>'
   };
   var SPIN = '<span class="st-spin rx-spin" aria-hidden="true"></span>';
@@ -157,8 +161,8 @@
   }
 
   /* ---------------- credits (the server's numbers; nothing is taken on this side) ---------------- */
-  var CR = null;
-  function loadCR() { var a = AM(); if (!a.credits) return Promise.resolve(null); return a.credits().then(function (j) { if (j) { CR = j; paint(); } return j; }); }
+  var CR = null, BASE = null;   /* BASE: the server's own answer; CR: that with the chosen model's prices in it (reprice) */
+  function loadCR() { var a = AM(); if (!a.credits) return Promise.resolve(null); return a.credits().then(function (j) { if (j) { BASE = j; CR = j; reprice(); paint(); } return j; }); }
   function owner() { return CR ? !!CR.owner : !!(S.owner && S.owner()); }
   /* the phone already knows the credits do not reach: the page where they are bought, without a call and without a message over it */
   function needCredits() { var a = AM(); if (a.buy) a.buy(); }
@@ -166,6 +170,55 @@
   /* the credits do not reach: said in words where the tap was (under the text box, or in `el`), and the page where they are bought opens */
   function lack(n, el) { if (!short(n)) return false; var m = t('gShort', {n: n, c: CR.credits}); if (el === 'box') say(m); else if (el) el.textContent = m; else tell(m); needCredits(); return true; }
   function credLabel(n) { return owner() || !n ? '' : ' · ' + (n === 1 ? t('cred1') : t('credN', {n: n})); }
+
+  /* ---------------- which model makes it (27 Dec 2026, night; DECISIONS.md "which model makes it, and your own key") ----------------
+     ML: the video models that are ON for this person, in the list's order (the server's answer to {action: 'models'}, kept as
+     C.modelsIn); null while that is not known (not asked yet, not a member, no line). The composer keeps the one the person chose
+     (comp().model); with none chosen it is the first one that is on. With fewer than two on, nothing on this screen asks.
+     Every number on this screen is what a tap takes with the chosen model: CR carries its prices (nothing at all when it runs on
+     the person's own key), so "Again", "Continue +8 s", "Make it move", "Try again" and a script from the assistant say and take
+     the same. A tap writes the model and whose key it runs on into the entry (setRoad), so the run takes exactly what the tap said,
+     also after a reload: never the app's key in place of the person's, and never theirs in place of the app's. The key itself
+     never comes through this file: a request only says `own: true` or `own: false`, and studio/ai-media.js puts it in. */
+  var ML = null, MLQ = 0;
+  function models() { return BASE && ML ? ML : []; }
+  function chosen() { var l = models(); return l.length ? C.modelPick(l, comp().model).m : null; }
+  function reprice() {
+    if (!BASE) return; var p = C.priceOf(chosen(), BASE), k; CR = {}; for (k in BASE) CR[k] = BASE[k];
+    CR.picture = p.picture; CR.video = p.video; if (p.own) CR.own = true;
+  }
+  /* the model that was chosen is not on any more (its key was removed): back to the first one, said once, in one line */
+  function settleModel() {
+    var c = comp(), r = ML && c.model ? C.modelPick(ML, c.model) : null; if (!r || !r.lost) return;
+    var was = C.modelOf(c.model); c.model = ''; saveComp(); MSG = t('mBack', {m: was ? was.name : '', d: r.m.name}); NEED = '';
+  }
+  function loadML() {
+    var mine = ++MLQ;
+    return call({action: 'models'}).then(function (j) { if (mine !== MLQ) return; ML = C.modelsIn(j && j.models); settleModel(); modelsNew(); },
+      function (e) { if (mine !== MLQ || noAnswer(e)) return; ML = null; modelsNew(); });   /* a "no" (not a member): the screen is what it always was */
+  }
+  function modelsNew() { reprice(); paint(); var b = body('model'); if (b) { if (models().length > 1) b.innerHTML = modelHTML(); else P.close('rx-model'); } }
+  function setRoad(d) { var m = chosen(); if (m) d.model = m.id; else delete d.model; if (m && m.own) d.own = true; else delete d.own; delete d.prov; }
+  /* what a request says about the key: the entry's own road, fixed by the tap that started it */
+  function ownOf(d) { return d.own === true; }
+  /* one clip, or one photo, with that model: "22 credits", "your key", or "free" for the owner */
+  function priceWord(m, n) { return m.own ? t('mOwn') : owner() ? t('mFree') : n === 1 ? t('cred1') : t('credN', {n: n}); }
+  function modelHTML() {
+    var cur = chosen(), plan = planNow(), photo = plan.mode === 'photo';
+    return q(t('mT'), t('mS')) + '<div class="rx-models" role="group" aria-label="' + esc(t('mT')) + '">' + models().map(function (m) {
+      /* each row says what the tap would take with that model for what is in the box now: the number beside send after picking it */
+      var n = C.genCost(plan, C.priceOf(m, BASE), false).total, row = photo ? t('mRowP', {p: priceWord(m, n)}) : t('mRow', {s: C.secsOf(plan.n, m), p: priceWord(m, n)}), line = C.modelLine(m, L), on = !!cur && cur.id === m.id;
+      return '<button type="button" class="rx-mrow' + (on ? ' is-on' : '') + '" data-rx="modelPick" data-id="' + m.id + '" aria-pressed="' + on + '" aria-label="' + esc(t('mRowA', {m: m.name, l: line, r: row})) + '">' +
+        '<span class="rx-mtx"><b>' + esc(m.name) + '</b><small>' + esc(line) + '</small></span><span class="rx-mpr">' + esc(row) + '</span><i class="rx-mok" aria-hidden="true">' + (on ? IC.ok : '') + '</i></button>'; }).join('') + '</div>' +
+      '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-mkey" data-rx="key">' + IC.key + '<span>' + esc(t('mKeyRow')) + '</span></button>';
+  }
+  function pageModel() { if (models().length > 1) page('model', null, modelHTML()); }
+  function pickModel(id) {
+    var c = comp(), m = models().filter(function (x) { return x.id === id; })[0]; if (!m) return;
+    c.model = m.id; saveComp(); MSG = ''; NEED = ''; reprice(); P.close('rx-model'); paint();
+  }
+  /* "Your own key", one step further; a key that is saved or removed there changes which models are on, so that is asked again */
+  function pageKey() { if (W.StudioOwnKey && W.StudioOwnKey.open) W.StudioOwnKey.open(function () { if (P.get('rx')) loadML(); }); }
 
   /* ---------------- pages ---------------- */
   function pid(step) { return step === 'gen' ? 'rx' : 'rx-' + step; }
@@ -188,7 +241,9 @@
     if (!COMP) { var o = {}; try { o = JSON.parse(localStorage.getItem(CKEY) || '{}') || {}; } catch (e) { o = {}; }
       COMP = {text: C.text(o.text, LIM.prompt), like: String(o.like || '').slice(0, 80), mode: o.mode === 'photo' ? 'photo' : 'video', n: +o.n >= 1 && +o.n <= LIM.scenesMax ? Math.round(+o.n) : 0, cont: /^rx[a-z0-9]+$/.test(String(o.cont)) ? String(o.cont) : '',
         /* scripts of the assistant's queue the person deleted here: should telling the queue have failed, they do not come back */
-        gone: (Array.isArray(o.gone) ? o.gone : []).map(String).filter(function (x) { return /^rxq[0-9a-f]{32}$/.test(x); }).slice(-40)}; }
+        gone: (Array.isArray(o.gone) ? o.gone : []).map(String).filter(function (x) { return /^rxq[0-9a-f]{32}$/.test(x); }).slice(-40),
+        /* 27 Dec 2026 (night): the video model the person chose ('' = none chosen: the first one that is on) */
+        model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : ''}; }
     return COMP;
   }
   function saveComp(soon) { clearTimeout(compT); var w = function () { try { localStorage.setItem(CKEY, JSON.stringify(comp())); } catch (e) { } }; if (soon) compT = setTimeout(w, 400); else w(); }
@@ -210,24 +265,29 @@
       '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button></div>'
       : '<button type="button" class="rx-slot" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>');
   }
-  /* the row under the text box: Video | Photo, the length, what the tap spends, send. The number is exactly what one tap takes. */
+  /* the row under the text box: Video | Photo, the length, what the tap spends, send. The number is exactly what one tap takes.
+     27 Dec 2026 (night): with more than one video model on, the chosen model's name stands beside the length as one more chip (a
+     tap opens "Which model makes it?"), and the price and send go to a second row where the first is full. On the person's own
+     key the number is 0 with a key beside it, and a tap on it shows the key. */
   function barHTML() {
-    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo';
+    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m);
     var seg = cont ? '' : '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>';
-    var len = cont || photo ? '' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: C.secOf(plan.n)})) + '">' + esc(t('gLen', {s: C.secOf(plan.n)})) + '</button>';
+    var len = cont || photo ? '' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
+    var pick = many && m ? '<button type="button" class="rx-model" data-rx="model" aria-label="' + esc(t('mChipA', {m: m.name})) + '"><span>' + esc(m.name) + '</span></button>' : '';
     var price = owner() ? '<span class="rx-price is-free" role="img" aria-label="' + esc(t('costFree')) + '">' + esc(t('gFree')) + '</span>'
+      : CR && CR.own ? '<button type="button" class="rx-price is-own" data-rx="key" aria-label="' + esc(t('gPriceOwn')) + '">' + IC.key + '<b>' + cost.total + '</b></button>'
       : '<button type="button" class="rx-price" data-am="buy" aria-label="' + esc(CR ? t('gPriceA', {n: cost.total, c: CR.credits}) : t('gPriceA0', {n: cost.total})) + '">' + IC.coin + '<b>' + cost.total + '</b></button>';
-    return seg + len + '<span class="rx-gap"></span>' + price +
-      '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
+    var send = '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
+    return seg + len + pick + (pick ? '<span class="rx-go">' + price + send + '</span>' : '<span class="rx-gap"></span>' + price + send);
   }
   function compHTML() {
     return '<div class="rx-slots" id="rxSlots">' + slotsHTML() + '</div>' +
       '<textarea class="rx-text" id="rxText" rows="2" maxlength="' + LIM.prompt + '" aria-label="' + esc(t('gTextA')) + '" placeholder="' + esc(placeholder()) + '">' + esc(comp().text) + '</textarea>' +
-      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p><div class="rx-bar">' + barHTML() + '</div>';
+      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p><div class="rx-bar' + (models().length > 1 ? ' is-two' : '') + '">' + barHTML() + '</div>';
   }
   function grow() { var f = D.getElementById('rxText'); if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(Math.max(f.scrollHeight, 52), 116) + 'px'; }
   /* the text box itself is never drawn again while the screen is open (the keyboard and what is being typed stay); the rest is */
-  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
+  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.classList.toggle('is-two', models().length > 1); var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
   function paintComp() { var b = body('gen'), sl = b && b.querySelector('#rxSlots'); if (!sl) return; sl.innerHTML = slotsHTML(); fillAll(sl); paintBar(); }
   function setText(v) { comp().text = v; var f = D.getElementById('rxText'); if (f) f.value = v; saveComp(); grow(); paintBar(); }
   function say(msg, need) { MSG = msg || ''; NEED = need || ''; paintComp(); }
@@ -267,9 +327,10 @@
     if (d.run) o += '<p class="rx-now" role="status" aria-live="polite">' + SPIN + '<span>' + esc(nowLine(d)) + '</span></p>' + learned(d) + (d.mode === 'video' ? '<p class="rx-fine">' + esc(t('gWait')) + '</p>' : '');
     else if (waits(d)) o += '<p class="rx-now rx-from">' + esc(t('gFromAi')) + '</p><p class="rx-qt">' + esc(d.queue.title || d.topic) + '</p><p class="rx-fine rx-qs">' + esc(C.line(d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' '), 220)) + '</p>' +
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t('gMakeIt') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div><p class="rx-fine">' + esc(t('gQReady')) + '</p>';
-    else if (code) o += '<p class="rx-now rx-err" role="status">' + esc(C.failLine(code, L, owner())) + '</p>' +
-      (code === 'few' ? '' : '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t(code === 'paused' ? 'gGoOn' : 'retry') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div>') +
-      (d.why && owner() ? '<p class="rx-fine rx-why">' + esc(t('fSays', {d: d.why})) + '</p>' : '');   /* what Google answered, for the owner: under the button, so the button stays in view */
+    else if (code) o += '<p class="rx-now rx-err" role="status">' + esc(C.failLine(code, L, owner(), d.prov)) + '</p>' +
+      (code === 'few' ? '' : '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t(code === 'paused' ? 'gGoOn' : 'retry') + credLabel(C.genLeft(d, CR, false).total)) + '</button>' +
+        (code === 'ownKey' ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="key">' + esc(t('mKeyRow')) + '</button>' : '') + '</div>') +   /* the person's own key did not work: one tap to where it is kept */
+      (d.why && owner() ? '<p class="rx-fine rx-why">' + esc(t(d.prov === 'fal' ? 'fSaysM' : 'fSays', {d: d.why})) + '</p>' : '');   /* what the provider answered, for the owner: under the button, so the button stays in view */
     else o += (d.joined === 'no' ? '<p class="rx-fine">' + esc(t('apart')) + '</p>' : d.joined === 'yes' && d.edit === 'no' ? '<p class="rx-fine">' + esc(t('editNo')) + '</p>' : '') +
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="save">' + esc(t('save')) + '</button>' + (can ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="share">' + esc(t('share')) + '</button>' : '') + '</div>';
     return o + '</div><div class="rx-acts" role="group">' + actsHTML(d) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p>' + (d.stage === 'done' ? '<p class="rx-fine rx-tick">' + esc(t('aiTick')) + '</p>' : '') + '</article>';
@@ -302,7 +363,7 @@
   function paintMake(d) { if (!d || shown() === d || d.run) paintStage(); paintBar(); }
   /* while the cut is being made only its own line moves */
   function paintNow(d) {
-    var b = body('gen'), card = b && b.querySelector('.rx-card[data-id="' + d.id + '"]'), now = card && card.querySelector('.rx-now span'), acts = card && card.querySelector('.rx-acts');
+    var b = body('gen'), card = b && b.querySelector('.rx-card[data-id="' + d.id + '"]'), now = card && card.querySelector('.rx-now span:not(.rx-spin)'), acts = card && card.querySelector('.rx-acts');
     if (!card) return; if (now && d.run) now.textContent = nowLine(d); if (acts) acts.innerHTML = actsHTML(d);
     LAST = stageHTML();
   }
@@ -317,6 +378,7 @@
     paintStage(); grow(); sweep();
     loadCR().then(resumeAll, resumeAll);
     pullQueue(); hearFaces();
+    loadML();   /* which models are on for this person: nothing is made and nothing is taken */
   }
   /* the kept photos can arrive a moment after the start (studio/ai-media.js): the slot and the page then show them */
   var FACED = false; function hearFaces() { if (FACED || !AM().onFaces) return; FACED = true; AM().onFaces(function () { paintComp(); paintYou(); lookAtFaces(); }); }
@@ -347,7 +409,8 @@
     d.run = false; d.stage = C.stageOf(d);
     d.fail = gate ? 'paused' : noAnswer(e) && d.stage === 'pics' && W.navigator.onLine !== false && !owner() ? 'picLost' : C.failOf(m, d.stage);
     if (owner() && e && e.detail) d.why = String(e.detail);
-    var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner()) + (d.why ? ' ' + t('fSays', {d: d.why}) : '');
+    var mo = C.modelOf(d.model); if (mo && mo.provider === 'fal' && !d.own) d.prov = 'fal'; else delete d.prov;   /* whose switch the owner reads about */
+    var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner(), d.prov) + (d.why ? ' ' + t(d.prov === 'fal' ? 'fSaysM' : 'fSays', {d: d.why}) : '');
     if (gate && !made(d) && !d.queue) { if (!c.text) setText(d.prompt); dropDraft(d); CUR = ''; }
     /* the next 8 seconds of a finished video did not come: the video stays as it was, the words are back in the box with the reason
        under them, and send is its "Try again" */
@@ -399,7 +462,7 @@
     if (!f.length) return Promise.reject(new Error('pic'));
     x.pask = Date.now(); delete x.cont; x.vid = 'none'; x.op = ''; d.joined = ''; save(d); paintMake(d);
     return (i > 0 ? url('pic:' + d.id + ':0').then(function (u) { return u ? AM().b64(u, 1024) : ''; }) : Promise.resolve('')).then(function (first) {
-      return call({action: 'image', kind: 'scene', refs: f.concat(first ? [first] : []), nMe: f.length, look: d.look, act: x.act || d.idea || '', thing: '', show: false, frame: frame, same: frame && d.look === 'own' ? true : undefined, prev: first ? true : undefined}); })
+      return call({action: 'image', kind: 'scene', model: d.model || undefined, own: ownOf(d), refs: f.concat(first ? [first] : []), nMe: f.length, look: d.look, act: x.act || d.idea || '', thing: '', show: false, frame: frame, same: frame && d.look === 'own' ? true : undefined, prev: first ? true : undefined}); })
       .then(function (j) { return put('pic:' + d.id + ':' + i, toBlob(j.image, j.mime || 'image/png')); })
       .then(function () { x.pic = 'ok'; delete x.pask; save(d); paintMake(d); },
         /* a "no" from the server took nothing; a request nobody answered may have made its picture, so it stays marked as asked */
@@ -426,10 +489,11 @@
     var k = d.id + ':' + i + ':vid', x = d.scenes[i]; if (RUN[k] || !x || x.pic !== 'ok') return Promise.resolve();
     /* 27 Dec 2026 (lead's review): the request carries a name of its own (rid) that is saved BEFORE it is sent, so a reload in the
        moment between asking and the answer finds the paid job again (video_find) instead of losing it */
-    RUN[k] = 1; x.vid = 'busy'; x.op = ''; x.err = ''; x.rid = rid(); x.ask = Date.now(); d.joined = ''; save(d); paintMake(d);
+    RUN[k] = 1; x.vid = 'busy'; x.op = ''; x.err = ''; if (ownOf(d)) x.own = true; else delete x.own;   /* 27 Dec 2026 (night): made on the person's own key, so it is fetched with it */
+    x.rid = rid(); x.ask = Date.now(); d.joined = ''; save(d); paintMake(d);
     var mv = liked(d) ? C.movesFor(d.read, i, d.scenes.length) : [], act = x.act || d.idea || '', quiet = !C.words(x.say);
     return url('pic:' + d.id + ':' + i).then(function (u) { return AM().b64(u, 1024); })
-      .then(function (img) { return call({action: 'video', kind: 'scene', rid: x.rid, image: img, say: x.say, act: act, pace: d.read.voice.pace, tone: d.read.voice.tone, lang: outLang(),
+      .then(function (img) { return call({action: 'video', kind: 'scene', rid: x.rid, model: d.model || undefined, own: ownOf(d), image: img, say: x.say, act: act, pace: d.read.voice.pace, tone: d.read.voice.tone, lang: outLang(),
         energy: d.read.energy || undefined, moves: mv.length ? mv : undefined, silent: quiet ? true : undefined}); })
       .then(function (j) { x.op = String(j.op || ''); if (!x.op) throw new Error('ai'); x.rid = ''; save(d); delete RUN[k]; poll(d, i); },
         function (e) { delete RUN[k];
@@ -443,15 +507,26 @@
     RUN[k] = 1;
     (function ask() {
       if (byId(d.id) !== d || d.scenes[i] !== x || x.vid !== 'busy') { delete RUN[k]; return; }
-      n++; call({action: 'video_status', op: x.op}).then(function (s) {
+      n++; call({action: 'video_status', op: x.op, own: x.own === true}).then(function (s) {
         if (!s.done) { if (n < 150) return setTimeout(ask, POLL); delete RUN[k]; return; }
         if (s.failed || !s.video) { x.vid = 'fail'; x.op = ''; x.err = ''; delete RUN[k]; save(d); settle(d); loadCR(); return; }
         return put('clip:' + d.id + ':' + i, toBlob(s.video, 'video/mp4')).then(function () { x.vid = 'ok'; x.op = ''; delete RUN[k]; save(d); settle(d); });
       }, function (e) {
         if (String(e && e.message) === 'not_found') { x.vid = 'fail'; x.op = ''; x.err = 'start'; delete RUN[k]; save(d); settle(d); return; }
+        if (/^own_(key|money)$/.test(String(e && e.message))) { delete RUN[k]; return keyStop(d, i, e); }
         if (n < 150) setTimeout(ask, POLL * 1.5); else delete RUN[k];
       });
     })();
+  }
+  /* 27 Dec 2026 (night): a clip that is being made on the person's own key can only be fetched with that key. The key is refused,
+     or their account there is empty: the clip stays what it is (it is on their account, and the right key fetches it), the run
+     stops and says so. The key is not on this phone any more: nothing here can fetch that clip, so it counts as not made. */
+  function keyStop(d, i, e) {
+    var x = d.scenes[i], a = AM(), w = WAIT[d.id];
+    if (x && !(a.own && a.own.has(/^fal\//.test(x.op) ? 'fal' : 'google'))) { x.vid = 'fail'; x.op = ''; x.err = 'start'; delete x.own; }
+    if (byId(d.id) === d) save(d);
+    if (w) { delete WAIT[d.id]; return w.no(e); }
+    if (byId(d.id) === d && !d.run) { d.fail = C.failOf(String(e.message), 'clips'); save(d); paint(); }
   }
   var POLL = 6000;
   function noAnswer(e) { var n = String(e && e.name || ''); return n === 'TypeError' || n === 'AbortError'; }   /* fetch itself failed; a server's "no" is an Error with its reason */
@@ -561,7 +636,7 @@
   var FRESH = 30 * 60000;   /* a run that stood still longer than this does not spend by itself when the screen is opened again */
   function gate() { if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) { W.StudioMember.sheet('ai'); return false; } return true; }
   function srcOf(card) { return card ? {id: card.id, link: C.linkOf(card.link), creator: card.creator || card.handle, views: card.views} : null; }
-  function start(d) { drafts().unshift(d); SURE = ''; toTop(); go(d); }
+  function start(d) { setRoad(d); drafts().unshift(d); SURE = ''; toTop(); go(d); }
   /* send: ONE tap. What cannot be made is said under the text box before anything is spent; what the credits do not reach opens the
      page where they are bought; everything else starts, and the box is free for the next one. */
   function send() {
@@ -583,7 +658,7 @@
     if (i >= LIM.scenesMax) return say(t('gContMax'));
     get('clip:' + d.id + ':' + (i - 1)).then(function (b) { if (!b) throw new Error('gone'); return lastFrame(b); }).then(function (pic) { return put('pic:' + d.id + ':' + i, pic); }).then(function () {
       var x = C.sceneNew({beat: 'show', act: plan.idea, say: plan.say[0]}); x.pic = 'ok'; x.cont = true; d.scenes.push(x); delete d.next;
-      c.text = ''; c.cont = ''; saveComp(); MSG = ''; NEED = ''; if (f) { f.value = ''; f.blur(); } grow(); SURE = ''; toTop(); go(d);
+      c.text = ''; c.cont = ''; saveComp(); MSG = ''; NEED = ''; if (f) { f.value = ''; f.blur(); } grow(); SURE = ''; toTop(); setRoad(d); go(d);
     }, function () { say(t('contFail')); });
   }
   /* "Again": the same request once more, as a new entry beside the first. The "Like this" video is not watched a second time. */
@@ -612,7 +687,7 @@
     if (!gate()) return;
     if (!faces().length && d.scenes.some(function (x) { return x.pic !== 'ok'; })) { tell(t('needFace')); return pageYou(); }
     if (lack(C.genLeft(d, CR, false).total)) return;
-    took(d);
+    took(d); setRoad(d);
     d.scenes.forEach(function (x) { delete x.pask; });
     verify(d).then(function () { go(d); });
   }
@@ -806,7 +881,7 @@
       if (k.vid) s2.vid = 'ok'; else del('clip:' + d.id + ':' + i);
       if (o && o.sps) s2.sps = o.sps; return s2; });
     for (var i = list.length; i < d.scenes.length; i++) { del('pic:' + d.id + ':' + i); del('clip:' + d.id + ':' + i); }
-    d.scenes = list; d.look = nx.look; d.hooks = nx.hooks; d.joined = ''; d.edit = ''; delete d.next; del('final:' + d.id); del('cut:' + d.id + ':');
+    d.scenes = list; d.look = nx.look; d.hooks = nx.hooks; d.joined = ''; d.edit = ''; delete d.next; del('final:' + d.id); del('cut:' + d.id + ':'); setRoad(d);
     P.close('rx-script'); SURE = ''; toTop(); go(d);
   }
 
@@ -862,6 +937,9 @@
     if (k === 'contOut') { c.cont = ''; saveComp(); MSG = ''; return paintComp(); }
     if (k === 'mode') { c.mode = b.getAttribute('data-k') === 'photo' ? 'photo' : 'video'; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'len') { c.n = planNow().n % LIM.scenesMax + 1; saveComp(); MSG = ''; return paintBar(); }
+    if (k === 'model') return pageModel();
+    if (k === 'modelPick') return pickModel(id);
+    if (k === 'key') return pageKey();
     if (k === 'selfie' || k === 'face') return addFace(k === 'selfie');
     if (k === 'mine') return useMine(i);
     if (k === 'faceDel') { if (!twice('face:' + i, paintYou)) return; var f = faces(); f.splice(i, 1); AM().setFaces(f); paintYou(); return paintComp(); }

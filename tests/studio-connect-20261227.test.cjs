@@ -759,7 +759,10 @@ test('every word of the page is there in English, German and Spanish, and none o
     'scripts/sync-connect-core.cjs': SYNC, 'tests/studio-connect-20261227.test.cjs': R('tests/studio-connect-20261227.test.cjs') };
   for (const f of Object.keys(mine)) { const m = re.exec(mine[f]); assert.equal(m && m[0], null, f + ' names it'); }
   for (const d of ['DECISIONS.md', 'SCREEN_MAP.md', 'DATA_CONTRACTS.md', 'ARCHITECTURE.md', 'TESTING.md']) { const t = R(d), a = t.indexOf('Connect your AI'); assert.ok(a > 0, d + ' tells about it'); }
-  const dec = R('DECISIONS.md'), sec = dec.slice(dec.indexOf('## 27 Dec 2026 (evening): Connect your AI')); assert.ok(sec.length > 2000); assert.equal((re.exec(sec) || [null])[0], null, 'the decision names no assistant either');
+  /* corrected 27 Dec 2026 (night): this read from the heading to the END of DECISIONS.md, so every later decision counted as part
+     of this one (the one about which video model makes a video has to name models and their companies). It now reads this
+     decision only: from its heading to the next "## " heading. What it checks is unchanged. */
+  const dec = R('DECISIONS.md'), from = dec.indexOf('## 27 Dec 2026 (evening): Connect your AI'), next = dec.indexOf('\n## ', from + 10), sec = dec.slice(from, next < 0 ? undefined : next); assert.ok(from > 0 && sec.length > 2000); assert.equal((re.exec(sec) || [null])[0], null, 'the decision names no assistant either');
   assert.match(sec, /Threats/); for (const w of ['hash', '404', 'batch', '64 KB', 'no policies', 'instructions']) assert.ok(sec.includes(w), 'the threat list covers: ' + w);
 });
 

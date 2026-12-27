@@ -60,7 +60,8 @@
         out.next = cur.value >= E.travel ? 'thriving' : 'ok';
         out.target = out.next === 'thriving' ? E.strong : E.travel;
         out.need = Math.max(0, out.target - cur.value);
-        const wMax = Math.max(0, (E.waterGoal || 4) - (cur.water || 0)), mMax = cur.moves ? 0 : 1;
+        /* 27 Dec 2026: water gives her no energy any more (sun-meter.js WATER_OFF, ENERGY.water 0), so no plan names a glass */
+        const wMax = E.water > 0 ? Math.max(0, (E.waterGoal || 4) - (cur.water || 0)) : 0, mMax = cur.moves ? 0 : 1;
         let best = null, top = null;
         for (let w = 0; w <= wMax; w++) for (let m = 0; m <= mMax; m++) for (let l = 0; l <= MAX.meal; l++) {
             if (!w && !m && !l) continue;

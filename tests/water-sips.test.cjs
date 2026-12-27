@@ -42,8 +42,11 @@ test('XP due = whole cups reached minus XP already given, capped at 6 a day', ()
 });
 
 /* the real bridge function from index.html, run against a small fake app */
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): the bridge's water() is closed by one line marked
+   NO_WATER (tests/no-water-20261227.test.cjs). These older tests keep guarding the counting behind it, so they run the bridge
+   without that one line. */
 function bridge() {
-  const h = read('index.html');
+  const h = read('index.html').replace(/\n[^\n]*\/\* NO_WATER \*\//, '');
   const a = h.indexOf('  water(id,kind){'), b = h.indexOf('return g;},', a);
   assert.ok(a > 0 && b > a, 'LowiVitalsBridge.water(id, kind) exists');
   const body = h.slice(a, b + 'return g;}'.length).trim();

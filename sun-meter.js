@@ -109,7 +109,12 @@
        tiers: thriving >= .75, ok >= .4, below: 'weak' if a spiky meal was logged, else 'tired'. Travel needs >= .4. */
     /* Oct 17: + boost = energy from hunt power-ups today (window.LowiMistyPower.read().boost, COORDINATOR "SHARED API: Misty power"),
        capped at boostMax; the hunt game applies its own fair rules. No boost = exactly the formula above. */
-    const ENERGY = { base: 0.15, food: 0.4, water: 0.3, move: 0.3, waterGoal: 4, travel: 0.4, strong: 0.75, boostMax: 0.2 };
+    /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore. Nobody does that, and people can abuse it."): water gives
+       her no energy any more (WATER_OFF). Its 30 % went to the two things that are left, in their old proportion (4 : 3): food
+       55 %, Move 45 %. Without this she could never be full again (15 + 85 x 0.7 = 74.5 %, under "thriving" at 75 %). Glasses
+       logged before stay stored and count for nothing. With the switch off the old weights (40 / 30 / 30) are back. */
+    const WATER_OFF = true;
+    const ENERGY = WATER_OFF ? { base: 0.15, food: 0.55, water: 0, move: 0.45, waterGoal: 4, travel: 0.4, strong: 0.75, boostMax: 0.2 } : { base: 0.15, food: 0.4, water: 0.3, move: 0.3, waterGoal: 4, travel: 0.4, strong: 0.75, boostMax: 0.2 };
     /* Oct 19 (E-man, fresh account: "I just started and my companion already looks tired and I'm at fifty percent ... at least when
        they begin, let them see themselves at a hundred percent ... then when their power goes down, they notice"): WELCOME energy.
        A NEW account starts full: we assume they treated themselves well. For HOLD_H hours from the moment they planted their
@@ -165,7 +170,7 @@
         const raw = fair ? (input.ledger || []).filter(e => e && inDay(e, key) && classify(e) === 'water').length : counted;
         const tapped = Math.max(0, Math.floor(+input.water || 0));
         /* glasses past the daily water XP limit still count (the counter knows them), rapid-fire repeats the ledger caught do not */
-        const water = tapped ? (raw ? Math.min(tapped, counted + Math.max(0, tapped - raw)) : tapped) : counted;
+        const water = WATER_OFF ? 0 : tapped ? (raw ? Math.min(tapped, counted + Math.max(0, tapped - raw)) : tapped) : counted;
         const moveList = ledger.filter(e => +e.amt > 0 && classify(e) === 'move'), moves = moveList.length;
         /* Oct 24 2026 (cycle care, cycle-care-core.js): on a gentle day she switched on herself the Move goal is smaller
            (input.moveGoal 0.25 / 0.5 / 1) and "I rested" (input.rest, once a day) counts as one full Move goal. Energy only:

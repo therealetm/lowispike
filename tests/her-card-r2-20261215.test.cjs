@@ -186,7 +186,7 @@ test('one shared header on her page and in her hub; her forms in one row, small 
     assert.ok(h.includes("LC.header({ where: 'hub', nameHTML: '<div class=\"mh-name\"><h2 class=\"ld-display\">' + esc(n) + '</h2></div>' })"), 'the hub asks for it, her name inside');
     assert.ok(/R2\.sheet\(html\(sayOverride\), \{ cls: 'wh-ms-ov mh-ov one-sheet' \}\);\s*headFill\(\);/.test(h), 'her card drawn into the hub header');
     assert.ok(/function legacyHead\(s, n\)/.test(h) && h.includes('esc(nextLine(s))'), 'the old header only without companion.js');
-    for (const w of ["'New form at level ' + nx.lv", "'Neue Form bei Level ' + nx.lv", "'Nueva forma en el nivel ' + nx.lv", "' XP to level ' + (lvNow + 1)", "'She grows with what you log", "'Sie wächst mit dem, was du einträgst", "'Crece con lo que registras"]) assert.ok(c.includes(w), w);
+    for (const w of ["'New form at level ' + nx.lv", "'Neue Form bei Level ' + nx.lv", "'Nueva forma en el nivel ' + nx.lv", "' XP to level ' + (lvNow + 1)", /* 27 Dec 2026: the line no longer names water ("what you log: meals, water, ..." became "what you do: meals you photograph, ...") */ "'She grows with what you do", "'Sie wächst mit dem, was du tust", "'Crece con lo que haces"]) assert.ok(c.includes(w), w);
     assert.ok(/\.cf-hd \.cf-bar > i \{[^}]*linear-gradient\(90deg, var\(--cs-a/.test(css), 'the bar in her sign colour, in both places');
     assert.ok(c.includes('class="cf-cardhero" data-cf="card"') && /function hubCard\(i, btn\)/.test(c), 'a tap on the card opens it, from the page and the hub');
     const line = c.slice(c.indexOf('function lineHTML('), c.indexOf('function sheetHTML('));

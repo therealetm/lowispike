@@ -76,6 +76,8 @@
 #rdWard3 .ms-bar.fut .ms-bt{opacity:.5}
 #rdWard3 .ms-bd{margin-top:6px;font-size:14px;font-weight:600;line-height:20px;color:var(--ms-dim);white-space:nowrap}
 #rdWard3 .ms-bar.today .ms-bd,#rdWard3 .ms-col.today .ms-bd{color:#fff;font-weight:800}
+/* 27 Dec 2026: the eight weeks' dates ran into each other on a phone ("Nov 9Nov 16Nov 23"); a date takes two lines there */
+#rdWard3 .ms-col .ms-bd{white-space:normal;text-align:center;line-height:18px;overflow-wrap:normal}
 #rdWard3 .ms-empty{padding:18px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.3);font-size:16px;color:#fff}
 #rdWard3 .ms-fine{margin-top:8px;font-size:14px;color:var(--ms-dim)}
 
@@ -132,7 +134,7 @@
   #rdWard3 .ms-day .ms-rnum{font-size:60px}
   #rdWard3 .ms-day .ms-list .ms-h{margin-top:0}
   #rdWard3 .ms-bars{height:230px;gap:12px;padding:16px}
-  #rdWard3 .ms-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #rdWard3 .ms-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}   /* 27 Dec 2026: four tiles (five with water before) */
   #rdWard3 .ms-tile:last-child:nth-child(odd){grid-column:auto;min-height:84px}
   #rdWard3 .ms-row .ms-btn{flex:0 0 auto;margin-left:auto}
   #rdWard3 .ms-cal,#rdWard3 .ms-cal-x{width:52px}

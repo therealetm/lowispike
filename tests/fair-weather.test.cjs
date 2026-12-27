@@ -2,7 +2,7 @@
 // where the day starts; duplicates, rapid-fire taps and log/undo loops add nothing. Game world, never a health verdict.
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..');
-const WH = require('../world-health-core.js'), M = require('../world-mood-core.js'), SUN = require('../sun-meter.js');
+const WH = require('../world-health-core.js'), M = require('../world-mood-core.js'), SUN = require('./fixtures/water-on.cjs')('sun-meter.js');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const NOW = new Date(2026, 9, 16, 19, 0).getTime(), DAY = WH.dayKey(NOW), MIN = 60e3;
 let n = 0;
@@ -13,6 +13,9 @@ const move = (ts) => ({ day: DAY, ts, src: 'move:walk', label: 'Move session', a
 const macro = (ts, k) => ({ day: DAY, ts, src: 'macro-goal', label: k, amt: 20, eventId: 'macro-goal:' + DAY + ':' + k });
 const lv = st => M.read(st, NOW, WH).level;
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water gives her no energy and has no row in her glow
+   list any more (WATER_OFF in sun-meter.js and misty-peak.js; tests/no-water-20261227.test.cjs guards that). These older tests keep
+   guarding the mechanics behind the switch, so they load the modules with the switch off (tests/fixtures/water-on.cjs). */
 test('fast relapse: one spiky meal turns the world stormy at once, a second one more, also after a good morning', () => {
     const one = M.read({ logs: [meal('nein', 12)], ledger: [] }, NOW, WH);
     assert.strictEqual(one.tier, 'stormy'); assert.ok(one.level >= 0.4, String(one.level));

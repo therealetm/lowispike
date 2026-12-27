@@ -4,15 +4,21 @@
    and "I want someone to enter my app and within a month get healthier".
    Reads only what the app already keeps (my-stats.js gathers it):
      logs     S.logs (a photographed plate: photo, ai or via 'photo'; its LOWiSCORE comes from pct(log), lowi-ampel.js)
-     fast     lowi_fast_v1 (water[day] in cups, hist [{s, e, h, g, ok}])
+     fast     lowi_fast_v1 (hist [{s}] only tells the person's first day; water[day] and the kept fasts are not read, see below)
      move     lowispike.move.v1 (sessions [{ts, day, moved (seconds)}])
      kitchen  lowispike.kitchen.v1 (buys [{ts}]: what went into the kitchen) and kitchenproof proofs [{at}]
      body     S.health.body (weights [{ts, kg}], journey {goalKg, unit})
      fy       days on which a For You idea was looked at (my-stats.js, this phone only)
      joined   the account's first day (ms), when known
    The day's self-care score, 0 to 100, from what really happened that day:
-     plates 55 (how many photographed plates, up to 3: 20; their average LOWiSCORE: 35, the biggest part),
-     water 15 (6 cups), a Move 15 (20 minutes), the fasting window kept 10, shopping done 5.
+     meals 70 (how many photographed plates, up to 3: 25; their average LOWiSCORE: 45, the biggest part),
+     a Move 20 (20 minutes), shopping done 10.
+   27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore. Nobody does that, and people can abuse it. Fasting can also
+   be abused, so let's remove that."): water and the fasting window left the score (WATER_OFF, FAST_OFF). Their 25 points went to
+   what the app can see: the photographed meals (55 -> 70), then moving (15 -> 20), then shopping (5 -> 10). Stored water and fasts
+   stay where they are, untouched; this file no longer reads them into a number. Every day, old ones too, is counted with these
+   weights (nothing about a day's score was ever stored), so weeks and months stay comparable with each other.
+   With the two switches off the old score (20 / 35 / 15 / 15 / 10 / 5) is back; tests of the old maths run that way.
    The estimate is a straight line through the person's own last 28 days (at least 7 days of data), never a promise.
    API (window.LowiMyStatsCore; node: require): see the object at the end. */
 (function (root, factory) {
@@ -22,7 +28,11 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
     'use strict';
     const DAY = 864e5, PLATE_GOAL = 80, WATER = 6, MOVE_MIN = 20, BEST = 80, MIN_DAYS = 7, WINDOW = 28;
-    const W = { plates: 20, quality: 35, water: 15, move: 15, fast: 10, shop: 5 };
+    const WATER_OFF = true;
+    const FAST_OFF = true;
+    const W = WATER_OFF && FAST_OFF ? { plates: 25, quality: 45, water: 0, move: 20, fast: 0, shop: 10 } : { plates: 20, quality: 35, water: 15, move: 15, fast: 10, shop: 5 };
+    /* the parts of the score, in the order the rows are shown */
+    const PARTS = ['meals'].concat(WATER_OFF ? [] : ['water'], ['move'], FAST_OFF ? [] : ['fast'], ['shop']);
     const pad = n => (n < 10 ? '0' : '') + n;
     const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
     const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -76,12 +86,12 @@
         }
         for (const e of Array.isArray(src.ledger) ? src.ledger : []) if (e && +e.amt > 0) seen(e.ts);
         const f = src.fast && typeof src.fast === 'object' ? src.fast : {};
-        if (f.water && typeof f.water === 'object') for (const k in f.water) if (isKey(k) && num(f.water[k]) > 0) at(k).water = num(f.water[k]);
+        if (!WATER_OFF && f.water && typeof f.water === 'object') for (const k in f.water) if (isKey(k) && num(f.water[k]) > 0) at(k).water = num(f.water[k]);
         for (const h of Array.isArray(f.hist) ? f.hist : []) {
             if (!h || !(+h.e > +h.s) || !(+h.s > 0)) continue;
             seen(h.s);
             const hours = num(h.h) || (+h.e - +h.s) / 36e5, goal = num(h.g) || 12;
-            if (h.ok === true || hours >= goal) at(dayKey(+h.e)).fast = true;
+            if (!FAST_OFF && (h.ok === true || hours >= goal)) at(dayKey(+h.e)).fast = true;
         }
         const m = src.move && typeof src.move === 'object' ? src.move : {};
         for (const s of Array.isArray(m.sessions) ? m.sessions : []) {
@@ -112,31 +122,33 @@
         if (!d) return 0;
         const n = Math.min(3, d.meals || 0), q = avg(d.pcts || []);
         let s = (n / 3) * W.plates + (d.meals > 0 && q != null ? (q / 100) * W.quality : 0);
-        s += Math.min(WATER, num(d.water)) / WATER * W.water;
+        if (!WATER_OFF) s += Math.min(WATER, num(d.water)) / WATER * W.water;
         s += Math.min(MOVE_MIN, num(d.moveMin)) / MOVE_MIN * W.move;
-        if (d.fast) s += W.fast;
+        if (!FAST_OFF && d.fast) s += W.fast;
         if (d.shop) s += W.shop;
         return Math.max(0, Math.min(100, Math.round(s)));
     }
-    /* 24 Dec 2026 (the Today room): the same score split into its five parts, so every row can say what it gave and what it can give.
+    /* 24 Dec 2026 (the Today room): the same score split into its parts (PARTS: three since 27 Dec 2026, five before), so every row can say what it gave and what it can give.
        Each part is { got, of } in points (one decimal); the five `got` add up to the score before it is rounded. */
     function breakdown(d) {
         d = d || blank();
         const n = Math.min(3, d.meals || 0), q = avg(d.pcts || []), r1 = x => Math.round(x * 10) / 10;
         const meals = (n / 3) * W.plates + (d.meals > 0 && q != null ? (q / 100) * W.quality : 0);
-        return {
+        const all = {
             meals: { got: r1(meals), of: W.plates + W.quality },
             water: { got: r1(Math.min(WATER, num(d.water)) / WATER * W.water), of: W.water },
             move: { got: r1(Math.min(MOVE_MIN, num(d.moveMin)) / MOVE_MIN * W.move), of: W.move },
             fast: { got: d.fast ? W.fast : 0, of: W.fast },
             shop: { got: d.shop ? W.shop : 0, of: W.shop }
-        };
+        }, out = {};
+        PARTS.forEach(k => { out[k] = all[k]; });
+        return out;
     }
     /* 25 Dec 2026 (a tester: a row said "5.3 of 15 points" under a headline "5 of 100"): the five parts as WHOLE points that add up
        to exactly the number in the ring. Each part is rounded down, and the points that are left over go to the parts that were
-       closest to their next point. { meals, water, move, fast, shop } -> { got, of }, all whole. */
+       closest to their next point. { meals, move, shop } -> { got, of }, all whole. */
     function wholePoints(d) {
-        const b = breakdown(d), ks = ['meals', 'water', 'move', 'fast', 'shop'], out = {};
+        const b = breakdown(d), ks = PARTS, out = {};
         let left = score(d);
         ks.forEach(k => { out[k] = { got: Math.min(b[k].of, Math.floor(b[k].got + 1e-9)), of: b[k].of }; left -= out[k].got; });
         const order = ks.slice().sort((x, y) => (b[y].got - Math.floor(b[y].got + 1e-9)) - (b[x].got - Math.floor(b[x].got + 1e-9)));
@@ -144,18 +156,18 @@
         for (const k of order) { if (left <= 0) break; if (out[k].got < out[k].of && b[k].got > 0) { out[k].got++; left--; } }
         return out;
     }
-    /* the one best thing to do next today, in the order that is easiest for most people: the first photographed meal, then water,
-       a Move, the other meals, shopping. '' when all of these are done (the fasting break is kept on Home, it is never the next step here). */
+    /* the one best thing to do next today, in the order that is easiest for most people: the first photographed meal, a Move,
+       the other meals, shopping. '' when all of these are done. */
     function nextBest(d) {
         d = d || blank();
         if (!(d.meals > 0)) return 'meal';
-        if (num(d.water) < WATER) return 'water';
+        if (!WATER_OFF && num(d.water) < WATER) return 'water';
         if (num(d.moveMin) < MOVE_MIN) return 'move';
         if (d.meals < 3) return 'meal';
         if (!d.shop) return 'shop';
         return '';
     }
-    const has = d => !!(d && (d.meals || d.water || d.moveMin || d.fast || d.shop));
+    const has = d => !!(d && (d.meals || (!WATER_OFF && d.water) || d.moveMin || (!FAST_OFF && d.fast) || d.shop));
 
     /* days in a row with at least one photographed plate; today still open counts from yesterday */
     function streak(data, now) {
@@ -174,7 +186,9 @@
             meals += d.meals; water += num(d.water); move += num(d.moveMin); p.push(...d.pcts);
         }
         const a = avg(p);
-        return { streak: streak(data, now), meals, avgPct: a == null ? null : Math.round(a), water: Math.round(water * 4) / 4, moveMin: Math.round(move) };
+        const out = { streak: streak(data, now), meals, avgPct: a == null ? null : Math.round(a), moveMin: Math.round(move) };
+        if (!WATER_OFF) out.water = Math.round(water * 4) / 4;
+        return out;
     }
     function series(data, from, n, today) {
         const out = [];
@@ -193,7 +207,10 @@
     /* what made today's score, for the spoken label and the little legend */
     function parts(d) {
         const q = avg(d.pcts || []);
-        return { meals: d.meals || 0, avgPct: q == null ? null : Math.round(q), water: num(d.water), moveMin: num(d.moveMin), fast: !!d.fast, shop: !!d.shop };
+        const out = { meals: d.meals || 0, avgPct: q == null ? null : Math.round(q), moveMin: num(d.moveMin), shop: !!d.shop };
+        if (!WATER_OFF) out.water = num(d.water);
+        if (!FAST_OFF) out.fast = !!d.fast;
+        return out;
     }
     /* W: this week (bars), its average against last week, the tiles and the last 8 weeks */
     function weekView(data, now) {
@@ -263,5 +280,5 @@
         const d = data.days[dayKey(now)] || blank();
         return { day: Math.max(1, n), checks: { photo: d.meals > 0, shop: !!d.shop, fy: !!d.fy } };
     }
-    return { DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, wholePoints, wholeMin, moveToday, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
+    return { WATER_OFF, FAST_OFF, PARTS, DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, wholePoints, wholeMin, moveToday, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
 });

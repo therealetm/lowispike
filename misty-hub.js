@@ -233,13 +233,15 @@
         return '<p class="ld-label mh2-lab">' + esc(T('Her look', 'Ihr Aussehen', 'Su aspecto')) + '</p><div class="ld-list mh2-list">' + rows.join('') + '</div>' + (sec === 'grow' ? secHtml() : '');
     }
     /* today, in plain words: what you did and what it gave her */
+    const WATER_OFF = true;
     function dayWords() {
         let d = null; try { const M = W.LowiMistySheet; d = M && M.data ? M.data(dayKey()) : null; } catch (e) { d = null; }
         const out = [];
         if (d) {
             const m = (d.meals || []).length, w = +d.water || 0, mv = Math.round(+d.moveMin || 0), xp = Math.round(+d.xp || 0);
             if (m) out.push(T('You logged ' + m + (m === 1 ? ' meal' : ' meals'), 'Du hast ' + m + (m === 1 ? ' Mahlzeit' : ' Mahlzeiten') + ' eingetragen', 'Registraste ' + m + (m === 1 ? ' comida' : ' comidas')));
-            if (w) out.push(T(w + (w === 1 ? ' cup' : ' cups') + ' of water', w + ' Sips Wasser', w + (w === 1 ? ' vaso' : ' vasos') + ' de agua'));
+            /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): WATER_OFF, no line and no word about water */
+            if (w && !WATER_OFF) out.push(T(w + (w === 1 ? ' cup' : ' cups') + ' of water', w + ' Sips Wasser', w + (w === 1 ? ' vaso' : ' vasos') + ' de agua'));
             if (mv) out.push(T(mv + ' min of Move', mv + ' Min. Move', mv + ' min de Move'));
             if (xp > 0) out.push(T('She got ' + xp + ' XP from it', 'Sie hat ' + xp + ' XP davon bekommen', 'Ella ganó ' + xp + ' XP con eso'));
         }
@@ -248,7 +250,7 @@
     function todayHtml2() {
         const words = dayWords();
         const body = words.length ? '<ul class="mh2-day">' + words.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul>' :
-            '<p class="ld-sub mh2-empty">' + esc(T('Nothing logged yet today. A meal, a cup of water or a Move makes her stronger.', 'Heute noch nichts eingetragen. Eine Mahlzeit, ein Sip Wasser oder ein Move machen sie stärker.', 'Hoy aún nada registrado. Una comida, un vaso de agua o un Move la hacen más fuerte.')) + '</p>';
+            '<p class="ld-sub mh2-empty">' + esc(WATER_OFF ? T('Nothing logged yet today. A meal or a Move makes her stronger.', 'Heute noch nichts eingetragen. Eine Mahlzeit oder ein Move machen sie stärker.', 'Hoy aún nada registrado. Una comida o un Move la hacen más fuerte.') : T('Nothing logged yet today. A meal, a cup of water or a Move makes her stronger.', 'Heute noch nichts eingetragen. Eine Mahlzeit, ein Sip Wasser oder ein Move machen sie stärker.', 'Hoy aún nada registrado. Una comida, un vaso de agua o un Move la hacen más fuerte.')) + '</p>';
         return '<p class="ld-label mh2-lab">' + esc(T('Today with you', 'Heute mit dir', 'Hoy contigo')) + '</p><section class="ld-card ld-card--flat mh2-today">' + body + '</section>' +
             '<div class="ld-list mh2-list">' + row('hist', ICO2.day, T('Earlier days', 'Frühere Tage', 'Días anteriores'), T('Yesterday, this week, this month, this year', 'Gestern, diese Woche, dieser Monat, dieses Jahr', 'Ayer, esta semana, este mes, este año'), '', ' aria-expanded="' + (sec === 'hist') + '"') + '</div>' +
             (sec === 'hist' ? '<section class="mh-sec mh2-hist" id="mhSec"><div class="mh-body">' + historyTab() + '</div></section>' : '');

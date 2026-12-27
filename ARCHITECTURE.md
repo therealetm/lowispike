@@ -427,3 +427,10 @@ DECISIONS.md "27 Dec 2026 (evening): Connect your AI". A creator's own AI assist
 | `studio/connect.js`, `studio/connect.css` | The page (`W.StudioConnect`: `open()`, `pull()`, `done(id)`, `title()`, `sub()`, `icon()`), page id `connect` on `StudioPages`. Loaded after `remix-core.js`, `pages.js`, `member.js` and `accounts.js`, before `home.js`, which adds the one row (`connectRow()`). It keeps the link in memory only and uploads the swipe file through `StudioAcc.save()`, the existing path. |
 
 The order of a request at the assistant's door: preflight answered → origin checked → the token's SHA-256 looked up and counted (`studio_connect_use`) → 404 and nothing else unless a row came back → method → size → `rpc` → the tool, with a `store` bound to the row's person.
+
+### Which model makes the video, and your own key (27 Dec 2026, night)
+
+- `studio/remix-core.js` holds the ONE list of video models (`MODELS`), the price rule (`creditsOf`), what each marketplace model is sent (`falInput`, `falImageInput`), which addresses a key may go to (`falUrl`, `fileUrl`), the loose look at a person's key (`ownKey`) and the cleaning of a provider's words (`noKey`). Copied unchanged to `supabase/functions/ai-media/remix-core.ts` and `supabase/functions/studio-mcp/remix-core.ts` by `scripts/sync-remix-core.cjs` and `scripts/sync-connect-core.cjs`.
+- `supabase/functions/ai-media/index.ts`: `wayFor` decides once per request which key it runs on (the person's own, or the app's for that model's provider); `veoStart` / `veoEnd` and `falStart` / `falEnd` / `falImage` talk to the two providers; `closeJob` / `failJob` close a job row once.
+- `studio/ai-media.js` keeps the person's own keys on the phone and puts one into a request only when that request runs on it (`withOwn`); `W.StudioAiMedia.own` = `{has, set, drop, state, tail}` hands no key to anyone.
+- `studio/own-key.js` (`W.StudioOwnKey`): the page "Your own key". `studio/remix.js`: the model chip, the page "Which model makes it?", the price beside send.

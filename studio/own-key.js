@@ -46,7 +46,7 @@
   function paintCard(p) { var b = body(), old = b && b.querySelector('.ok-card[data-p="' + p + '"]'); if (!old) return; var w = D.createElement('div'); w.innerHTML = cardHTML(p); old.replaceWith(w.firstChild); }
   function say(p, text, bad) { MSG[p] = {text: text, bad: !!bad}; paintCard(p); }
   /* changed: the screen the page was opened from learns that a key was saved or removed (which models are on has changed) */
-  function open(changed) { SURE = ''; MSG = {}; CHANGED = typeof changed === 'function' ? changed : null; P.push(PID, {title: t('keyT'), html: html(), cls: 'rx-page ok-page', onClose: function () { CHANGED = null; }}); }
+  function open(changed) { SURE = ''; MSG = {}; CHANGED = typeof changed === 'function' ? changed : null; P.push(PID, {title: t('keyTop'), html: html(), cls: 'rx-page ok-page', onClose: function () { CHANGED = null; }}); }
   function told() { if (CHANGED) try { CHANGED(); } catch (e) { } }
   function field(p) { return D.getElementById('okField-' + p); }
   /* Save: the field's text becomes the key for that provider, on this phone; the field is empty again at once */

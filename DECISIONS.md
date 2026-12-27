@@ -4831,3 +4831,38 @@ Emmanuel, with a screenshot of the Studio tab: "Dude where is it all? Put it her
 - Under it, side by side, the two smaller ones: the text for a video ("Text like @creator" once a creator is chosen) and "Connect your AI".
 - The rows behind the profile picture stay; both doors open the same screens.
 - Rule for later: a new thing the Studio can make gets its door on this page, not only in the menu behind the picture.
+
+## 27 Dec 2026 (night): which model makes it, and your own key
+
+The owner, about a creator app he had seen: "within the app they were able to use whatever video model they want. I want to do that too, you know, and I don't know if he did it in a way where he would profit from it, or where it's just somehow you use your API key or whatever."
+
+Decided: both. Credits by default (the app pays the model company and sells credits with a margin), and "your own key" for members (they pay the model company themselves; it takes no credits here).
+
+- **One list of models**, `studio/remix-core.js` `MODELS` (the phone and both server copies read the same file). A model's credits are never typed: `credits = ceil(usd x 1.35 / 0.077)`, at least 20; Google's stays 20, the price everyone has been paying. `tests/studio-models-20261227.test.cjs` pins it.
+
+| Model (id) | Made at | One 8 s clip costs the app | Sold for | Where the price was read |
+|---|---|---|---|---|
+| Veo (`veo`), the default | Google, the app's own key | about 0.80 USD (not verified, see below) | 20 credits | ai.google.dev/gemini-api/docs/pricing |
+| Veo 3.1 Fast (`veo-fast`) | model marketplace fal | 1.20 USD | 22 credits | fal.ai/models/fal-ai/veo3.1/fast/image-to-video |
+| Veo 3.1 Lite (`veo-lite`) | fal | 0.40 USD | 20 credits (the floor) | fal.ai/models/fal-ai/veo3.1/lite/image-to-video |
+| Kling 4.0 (`kling-4`) | fal | 1.256 USD | 23 credits | fal.ai/models/kling/v4/image-to-video |
+| Happy Horse 1.1 (`happy-horse`) | fal | 1.12 USD | 20 credits | fal.ai/models/alibaba/happy-horse/v1.1/image-to-video |
+
+  The first picture of a scene is made where its video is made: 1 credit at Google as before; at fal by `fal-ai/nano-banana-2/edit` (0.08 USD a picture, fal.ai/models/fal-ai/nano-banana-2/edit), sold for 2 credits by the same rule with a floor of 1. Only the person's own photos go there, never a frame of another video.
+- **How the facts were read (27 Dec 2026).** fal.ai and ai.google.dev could not be opened from the build session. The fal facts (price a second, field names, lengths) come from each model's own page as a search engine showed it that day and from fal's published client package (fal-ai/client 1.11.0, its type list); each entry in the list carries its page's address. Google's 0.80 USD is what price lists of that week give for the fast Veo and is marked "not verified" in the list. **Before `FAL_KEY` is set, open the five pages once and compare the prices**; a changed price is one number in the list, and the credits follow.
+- **Left off the list**, each for what its own page says: Seedance 2 (takes no first picture with a real person's face), LTX 2.5 (speech from written words is described for sound-to-video only), Kling 3 (its voice speaks English and Chinese only).
+- **What is on.** `ai-media` `{action:'models'}` answers the models that are on for this person, in the list's order: a model is on when its provider's key is on the server (`GEMINI_API_KEY`, `FAL_KEY`) or the person sent their own key for it. Members and the owner only; it asks no provider and takes nothing. The owner can switch single models off for the app's key with the optional secret `AI_MODELS_OFF` (ids with commas). Without `FAL_KEY` the screen is exactly what it was.
+- **The screen.** One more chip beside the length, only when more than one model is on; a tap opens "Which model makes it?" (name, one line, length, and what this video would take with that model: the number that then stands beside send). The choice is kept with the composer (`lowi.studio.remix.comp.v1`). Every tap that makes something (send, Again, Continue +8 s, Make it move, Try again, a queued script) uses the model chosen at that tap and says its price. A chosen model that is not on any more goes back to the first one, said once in one line.
+- **Every protection holds for every model.** The job row is written (with the request's own name `rid`) before the provider is asked, under a short name of ours (`veo/...`, `fal/...`); credits are held and given back exactly once when a video fails (one write that only succeeds while the row is running); a finished-but-failed result is read as failed; the server fetches the finished file and hands the phone the bytes, never a provider address; "switched off" (`no_quota`, `not_configured`) takes nothing. The provider's own addresses for a job live in the row (`ref`, `result`), used only if they are https addresses on fal.run or fal.ai.
+- **Your own key** (Studio > You > AI > "Your own key", and from the price beside send). A member pastes a key for fal or for Google. Their pictures and videos then run on their account: 0 credits, shown as a key and a 0 beside send.
+
+Threats thought through for the own key, and what stands against each:
+1. *The key leaks from our server.* It is never there to leak: it comes in the body of the one request that needs it, is used for that request, and is not stored, not logged, not echoed and not put into the job row (the row says `own: true`, nothing more). Asking about a job needs the key again; the phone sends it.
+2. *The key shows up in an error.* A provider's words are cleaned of the key and its parts before they go anywhere; on an own key the answer is one plain reason (`own_key`, `own_money`) and no log line is written at all.
+3. *Someone's key quietly pays for someone else, or the app's key quietly pays for them.* A request with an own key for the model's provider never touches the app's key or credits; a request without one never touches a person's key; a job started on one road is only ever asked about on that road. Something that is not a key is refused (`own_key`), never read as "use the app's".
+4. *The key leaves the phone some other way.* It lives in `localStorage` `lowi.studio.ownkey.v1` only: in no backup (account sync does not carry it), gone at sign-out, never drawn again after saving (only its last four signs), typed as dots. Anyone holding the unlocked phone could still read it, as with any saved password; the page says "treat it like a password".
+5. *The key is sent somewhere that is not the provider.* The server sends it only to Google's API host and to https addresses on fal.run / fal.ai; the finished file is fetched without it.
+6. *A stranger uses the feature to run their key through us.* Members and the owner only (403 otherwise), behind the same sign-in and origin checks as every other request.
+
+- **Server, in this order:** `supabase/tx/ai_jobs_provider_20261227.sql` (five more columns on `ai_jobs`; safe twice), check with `supabase/tx/ai_jobs_provider_check_20261227.sql` (every answer true), then deploy `ai-media` (it writes the new columns), and `studio-mcp` only because its copy of the rules file changed. Secret for the marketplace: `FAL_KEY`. NOT deployed by the build session; no real provider was asked.
+- **For the owner to decide later:** whether Veo 3.1 Fast at fal should stand beside the app's own Veo at all (same family, two prices); whether a fal picture stays at 2 credits; the 20-credit floor makes Veo 3.1 Lite cost the same as the standard although it costs the app half.

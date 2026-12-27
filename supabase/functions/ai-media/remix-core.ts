@@ -959,6 +959,7 @@ const module = { exports: {} };
     fKeyOwnerM: ['The app has no key for the model marketplace on the server yet (FAL_KEY). Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Schlüssel für den Modell-Marktplatz (FAL_KEY). Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene en el servidor una clave para el mercado de modelos (FAL_KEY). Añádela y luego toca Reintentar.'],
     fSaysM: ['The marketplace says: {d}', 'Der Marktplatz sagt: {d}', 'El mercado dice: {d}'],
     keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos'],
+    keyTop: ['Your own key', 'Eigener Schlüssel', 'Tu propia clave'],   /* the page's own heading: short enough for the narrowest phone */
     keyLead: ['With a key of your own, your videos are made on your own account at a model company.', 'Mit einem eigenen Schlüssel entstehen deine Videos über dein eigenes Konto bei einer Modellfirma.', 'Con una clave propia, tus vídeos se crean con tu propia cuenta en una empresa de modelos.'],
     keyMoney: ['You pay the model company directly. Nothing is taken from your credits here.', 'Du zahlst direkt an die Modellfirma. Hier wird nichts von deinen Credits abgezogen.', 'Pagas directamente a la empresa del modelo. Aquí no se cobra nada de tus créditos.'],
     keyHow: ['How to get a key', 'So bekommst du einen Schlüssel', 'Cómo conseguir una clave'],

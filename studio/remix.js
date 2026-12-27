@@ -363,7 +363,7 @@
   function paintMake(d) { if (!d || shown() === d || d.run) paintStage(); paintBar(); }
   /* while the cut is being made only its own line moves */
   function paintNow(d) {
-    var b = body('gen'), card = b && b.querySelector('.rx-card[data-id="' + d.id + '"]'), now = card && card.querySelector('.rx-now span'), acts = card && card.querySelector('.rx-acts');
+    var b = body('gen'), card = b && b.querySelector('.rx-card[data-id="' + d.id + '"]'), now = card && card.querySelector('.rx-now span:not(.rx-spin)'), acts = card && card.querySelector('.rx-acts');
     if (!card) return; if (now && d.run) now.textContent = nowLine(d); if (acts) acts.innerHTML = actsHTML(d);
     LAST = stageHTML();
   }

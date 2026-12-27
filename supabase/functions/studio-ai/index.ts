@@ -246,6 +246,7 @@ const TRANS = { type: "OBJECT", properties: { text: { type: "STRING" } }, requir
 const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
+const YT_SECS = 900;   /* how much of one YouTube video a member's "words" hears */
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
 /* 27 Dec 2026 (Remix, second pass): with `watch` the same look at the video also notes when each line starts, where the picture cuts,
    how lively it is and how its first picture is set up, in words and without a word about who is in it. Nothing else is fetched.
@@ -442,7 +443,27 @@ Deno.serve(async (req) => {
     }
     if (body.action === "words") {
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const link = clip(body.link, 400); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
+      const link = clip(body.link, 400);
+      /* 27 Dec 2026 (night, Emmanuel, with a screenshot of "YouTube works only for the owner here": "Open this up so other people
+         can also use it ... we can give them like daily limits"): one YouTube video for every member. The AI listens to the video
+         itself, which costs the owner's AI budget far more than a short clip, so it has its own small counter (5 a day each; the
+         owner is counted and never stopped) and only the first 15 minutes are heard. A whole channel stays on the owner's queue. */
+      const ytm = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(link);
+      if (ytm) {
+        if ((await take(w.sub, "ytwords", 5)) !== "ok") return out(req, 429, { error: "limit" });
+        const url = "https://www.youtube.com/watch?v=" + ytm[1]; let title = "", author = "";
+        try { const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url), { signal: tmo(8_000) }); if (o.ok) { const j = await o.json(); title = clip(j?.title, 300); author = clip(j?.author_name, 80); } } catch (_e) { /* the words matter, the title is extra */ }
+        let r: { transcript?: string; onscreen?: string };
+        try {
+          r = await gemini([{ fileData: { fileUri: url }, videoMetadata: { startOffset: "0s", endOffset: YT_SECS + "s" } }, { text: [
+            "Write down the words of this video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
+            "`transcript`: every spoken word, in order, as sentences in short paragraphs (empty if nobody speaks).",
+            "`onscreen`: the titles and captions shown on screen, one line per piece, in order, without repeating the same line (empty if there is none).",
+            "Return JSON." ].join("\n") }], WORDS, 16384);
+        } catch (e) { if (String((e as Error).message) === "busy") throw e; return out(req, 422, { error: "yt_unreadable" }); }
+        return out(req, 200, { ok: true, caption: title, author, handle: "", views: 0, thumb: "https://i.ytimg.com/vi/" + ytm[1] + "/hqdefault.jpg", transcript: clip(r.transcript, 24000), onscreen: clip(r.onscreen, 3000), transcribed: true, secs: YT_SECS });
+      }
+      if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
       if ((await take(w.sub, "words", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       /* 16 Dec 2026 (swipe-share): the reply also carries `views` (the page's play count, 0 when unknown) and `handle`, so a shared
          video is saved into the Swipe file with its numbers and its creator kept as a reference */

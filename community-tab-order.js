@@ -101,6 +101,24 @@
         } catch (e) { }
     }
 
+    /* 27 Dec 2026 (tabs move everywhere, bar-order.js): each move is said out loud once (a polite live region), by the tab's own
+       name and its new place: "Studio, place 2 of 4". Community, Cook and every bar of bar-order.js share it. */
+    const SAY = ['{n}, place {i} of {m}', '{n}, Platz {i} von {m}', '{n}, lugar {i} de {m}'];
+    const langI = () => { let l = ''; try { l = W.localStorage.getItem('lowispike.lang') || ''; } catch (e) { } l = String(l || (D.documentElement && D.documentElement.lang) || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
+    let sayEl = null;
+    function say(t, b, r) {
+        try {
+            const list = [...t.querySelectorAll(r.tab)], i = list.indexOf(b); if (i < 0) return;
+            const n = String(b.getAttribute('aria-label') || b.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!sayEl) {
+                sayEl = D.createElement('div'); sayEl.id = 'tabMoveSay'; sayEl.setAttribute('role', 'status'); sayEl.setAttribute('aria-live', 'polite');
+                sayEl.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none';
+                D.body.appendChild(sayEl);
+            }
+            sayEl.textContent = SAY[langI()].replace('{n}', n).replace('{i}', i + 1).replace('{m}', list.length);
+        } catch (e) { }
+    }
+
     /* ---- the hold-and-drag ---- */
     let g = null, swallowUntil = 0;
     function centersOf(t, except, r) {
@@ -142,7 +160,7 @@
     }
     function end(commit) {
         if (!g) return;
-        const { t, b, r, lifted } = g;
+        const { t, b, r, lifted, moved } = g;
         clearTimeout(g.timer);
         g = null;
         listen(false);
@@ -153,6 +171,7 @@
         if (commit) { r.save(domOrder(t, r)); haptic(8); }
         else r.apply(t);
         r.after(t);
+        if (commit && moved) say(t, b, r);
     }
     /* the move/up listeners sit on window (capture) for the length of one press, so nothing on the page (the galaxy, the
        page slider) sees the drag first; the row itself is .no-page-swipe */
@@ -168,9 +187,12 @@
     function onTouchMove(e) { if (g && g.lifted && e.cancelable) e.preventDefault(); }
     /* BH-024 (bug hunt run 25): a second finger before the tab lifts (a pinch on the galaxy with a thumb resting on a tab) is not a hold */
     function onOther(e) { if (g && e.pointerId !== g.id && !g.lifted) end(false); }
+    /* 27 Dec 2026: while a tab is lifted nothing else reacts: another finger's press and the tap it would make stop here */
+    function onOtherLifted(e) { if (g && g.lifted && (e.type === 'click' || e.pointerId !== g.id)) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); } }
     function listen(on) {
         const f = on ? 'addEventListener' : 'removeEventListener';
         W[f]('pointermove', onMove, true); W[f]('pointerup', onUp, true); W[f]('pointercancel', onCancel, true); W[f]('pointerdown', onOther, true);
+        W[f]('pointerdown', onOtherLifted, true); W[f]('click', onOtherLifted, true);
         W[f]('touchmove', onTouchMove, { capture: true, passive: false });
     }
     function wire(t, r) {
@@ -198,10 +220,11 @@
             e.preventDefault(); e.stopPropagation();
             const list = domOrder(t, r), i = list.indexOf(r.id(b));
             r.save(r.move(list, r.id(b), i + (e.key === 'ArrowLeft' ? -1 : 1)));
-            r.apply(t); r.after(t); b.focus();
+            r.apply(t); r.after(t); const nb = [...t.querySelectorAll(r.tab)].find(x => r.id(x) === r.id(b)) || b; nb.focus(); say(t, nb, r);
         }, true);
     }
-    W.addEventListener('scroll', () => { if (g && !g.lifted && Math.abs(W.scrollY - g.sy) > 2) end(false); }, { passive: true, capture: true });
+    /* 27 Dec 2026: a scroll of the page, or of any box the row sits in (a pane, the row itself), before the hold ends cancels it */
+    W.addEventListener('scroll', e => { if (!g || g.lifted) return; const s = e && e.target; if (Math.abs(W.scrollY - g.sy) > 2 || (s && s.nodeType === 1 && s.contains(g.t))) end(false); }, { passive: true, capture: true });
 
     /* ---- opening Community: .cm-open + the first tab of the order ---- */
     /* Oct 22 (item 33, E-man: "it always opens the chat. And then after that it opens what I set my first page to be"). Root causes:
@@ -261,7 +284,8 @@
     }
     function boot() {
         const p = D.getElementById('tab-foryou');
-        if (!p) { setTimeout(boot, 300); return; }
+        /* 27 Dec 2026: the Studio page loads this file for the hold-and-drag only (bar-order.js); it has no Community, so nothing waits for one */
+        if (!p) { if (D.getElementById('main') || !D.body) setTimeout(boot, 300); return; }
         new MutationObserver(check).observe(p, { attributes: true, attributeFilter: ['class'] });
         check();
         setInterval(() => { stampWrap(); const t = tabsEl(); if (t && t.dataset.order !== '1') { wire(t); apply(); } }, 1500);
@@ -273,6 +297,6 @@
        galaxy, which you are not going to see */
     function wanted() { return Date.now() - wantStamp < FRESH_MS * 2; }
     /* row(el, cfg): arrange another tab row with this same engine. cfg = { tab, id(b), save(list), apply(el), after(el), move(list,id,to), hint() } */
-    W.LowiCommunityTabs = Object.assign({ order, save, apply, haptic, want, wanted, row: (t, r) => wire(t, Object.assign({}, CM, r)), _drag: () => g && { id: g.id, lifted: g.lifted, rm: g.r.id(g.b) } }, core);
+    W.LowiCommunityTabs = Object.assign({ order, save, apply, haptic, want, wanted, row: (t, r) => wire(t, Object.assign({}, CM, r)), busy: () => !!(g && g.lifted) || Date.now() < swallowUntil, say, _drag: () => g && { id: g.id, lifted: g.lifted, rm: g.r.id(g.b) } }, core);
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : null);

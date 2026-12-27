@@ -19,12 +19,22 @@ test('the order: saved tabs first in your order, new tabs after in their own pla
   assert.deepStrictEqual(order(['a', 'b'], []), ['a', 'b']);
 });
 test('hold to lift (450 ms, a move first cancels), the ending tap does not switch tabs, saved to lowispike.bar.<name>; loaded in the app and Studio', () => {
-  assert.match(js, /var HOLD_MS = 450, SLOP = 10, PRE = 'lowispike\.bar\.';/);
-  assert.match(js, /if \(Math\.abs\(e\.clientX - sx\) > SLOP \|\| Math\.abs\(e\.clientY - sy\) > SLOP\) clearTimeout\(hold\);/);
-  assert.match(js, /bar\.addEventListener\('click', function \(e\) \{ if \(eat\) \{ e\.preventDefault\(\); e\.stopPropagation\(\);/);
+  /* changed 27 Dec 2026 (owner: "the menu bar below, I want to be able to move things ... almost every menu bar where it makes sense";
+     DECISIONS.md "tabs move everywhere"): this file no longer has a hold-and-drag of its own. Every bar goes to the one engine
+     (community-tab-order.js LowiCommunityTabs.row: the same 450 ms hold, a move of more than 10 px first cancels, the click that ends
+     a move is swallowed), so the three lines that pinned the second engine now pin the hand-over and the one engine's numbers. */
+  assert.match(js, /var PRE = 'lowispike\.bar\.';/);
+  assert.match(js, /if \(bar\.dataset\.order !== '1'\) E\.row\(bar, rowOf\(cfg, bar\)\);/);
+  const E = require('../community-tab-order.js'), eng = R('community-tab-order.js');
+  assert.strictEqual(E.HOLD_MS, 450); assert.strictEqual(E.SLOP, 10);
+  assert.match(eng, /if \(!g\.lifted\) \{ if \(Math\.hypot\(e\.clientX - g\.x0, e\.clientY - g\.y0\) > SLOP\) end\(false\); return; \}/);
+  assert.match(eng, /if \(Date\.now\(\) < swallowUntil\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); swallowUntil = 0; \}/);
   assert.match(R('index.html'), /<script src="bar-order\.js\?v=/);
   /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): the Studio has no tab bar
      any more (one screen, rows open full pages), so there is no bar to reorder and no first tab to open on */
-  const st = R('studio/index.html'); assert.doesNotMatch(st, /bar-order\.js|lowispike\.bar\.studio|class="tabs"/);
+  /* changed 27 Dec 2026: since 13 Dec the Studio has a top bar again (studio/home.js railHTML) and its tabs can be moved, so the Studio
+     page loads this file again (and the engine before it). Still no old class="tabs" bar and no first-tab rule: it opens where it opened. */
+  const st = R('studio/index.html'); assert.doesNotMatch(st, /lowispike\.bar\.studio|class="tabs"|LowiBarOrder\.first/);
+  assert.match(st, /<script src="\.\.\/community-tab-order\.js\?v=[^"]+"><\/script>\n<script src="\.\.\/bar-order\.js\?v=[^"]+"><\/script>/);
   assert.match(st, /<main id="st" class="ld-shell" data-ld-door="studio">/, 'one screen');
 });

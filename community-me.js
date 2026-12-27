@@ -34,6 +34,7 @@
     const P = 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"';
     const ICON = {
         sky: '<circle cx="9" cy="9" r="3.2" ' + P + '/><path d="M9 2.8v1.4M3 9h1.4M4.8 4.8l1 1M13.2 4.8l-1 1" ' + P + '/><path d="M8.5 19.5h9a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8.5 19.5z" ' + P + '/>',
+        tabOrder: '<rect x="2.5" y="7.5" width="19" height="9" rx="4.5" ' + P + '/><path d="M9 12h6M10.8 10.2L9 12l1.8 1.8M13.2 10.2L15 12l-1.8 1.8" ' + P + '/>',   /* 27 Dec 2026: a bar with a tab that goes left or right */
         galaxyStill: '<circle cx="12" cy="12" r="2.6" ' + P + '/><path d="M3.5 12c2.2-4.6 14.8-4.6 17 0-2.2 4.6-14.8 4.6-17 0z" ' + P + '/><path d="M18 4.5v2.4M16.8 5.7h2.4" ' + P + '/>',
         presence: '<path d="M12 3l7 3v5.5c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6z" ' + P + '/><path d="M9.2 12.2l2 2 3.8-4" ' + P + '/>',
         swaps: '<path d="M7 4h10a1 1 0 011 1v15l-6-4-6 4V5a1 1 0 011-1z" ' + P + '/>',
@@ -65,7 +66,10 @@
         /* Nov 5 2026 (owner, Phase B item 4: "keep Körperklang and VR accessible from Settings"): neither had a row here (World sound sat in
            SKIP, VR was gone from every list), so the only way in was the Home HUD. Both are rows now and run Home's own controls. */
         /* Nov 5 2026: Still galaxy (galaxy-still.js, LowiGalaxyStill) sits right under the theme rows */
-        { key: 'settings', ids: ['sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr'] },
+        /* 27 Dec 2026 (owner: "the menu bar below, I want to be able to move things ... almost every menu bar where it makes sense";
+           DECISIONS.md "tabs move everywhere"): 'tabOrder' says how in one line and, once a tab was moved, puts every bar back.
+           Nothing pops up about it anywhere: this line is where people read it. */
+        { key: 'settings', ids: ['sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr', 'tabOrder'] },
         { key: 'help', ids: ['tutorial', 'feedback', 'feedbackInbox', 'rules', 'about'] },
         { key: 'danger', ids: ['deleteAccount'] }
     ];
@@ -88,13 +92,19 @@
     /* 9 Dec 2026, the full page. IN_PLACE: the row works on the page itself, the page stays. NO_RETURN: the row starts something
        that is not a page to come back from (the guided tour walks the app). Every other row opens a page or a sheet shown as a
        page; leaving it brings Settings back (track). */
-    const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'deleteAccount'], NO_RETURN = ['tutorial'];
+    const IN_PLACE = ['support', 'language', 'aura', 'vr', 'invite', 'deleteAccount', 'tabOrder'], NO_RETURN = ['tutorial'];
     const PAGE = { id: 'cmePage', z: 250 };
+    /* 27 Dec 2026: the tab-order line (bar-order.js). t: how, s: where, back: the action, done: said once it is done */
+    const TABS_TX = {
+        en: { t: 'Hold a tab to move it', s: 'The bottom bar and other menu bars', back: 'Put back the usual order', done: 'The usual order is back' },
+        de: { t: 'Halte einen Tab, um ihn zu verschieben', s: 'Die Leiste unten und andere Men\u00fcleisten', back: 'Gewohnte Reihenfolge wiederherstellen', done: 'Die gewohnte Reihenfolge ist zur\u00fcck' },
+        es: { t: 'Mant\u00e9n pulsada una pesta\u00f1a para moverla', s: 'La barra de abajo y otras barras de men\u00fa', back: 'Volver al orden habitual', done: 'El orden habitual ha vuelto' }
+    };
     /* each language in its own words (24 Dec 2026) */
     const LANG_NAMES = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Espa\u00f1ol']];
     /* what a row does to the Settings page: 'stay' | 'go' (leave, no return) | 'page' (leave, come back when that page closes) */
     function rowKind(id) { return IN_PLACE.includes(id) ? 'stay' : NO_RETURN.includes(id) ? 'go' : 'page'; }
-    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP, IN_PLACE, NO_RETURN, PAGE, LANG_NAMES, rowKind };
+    const core = { TX, HOME_FIRST, SKIP, OWN, GROUPS, G2E, groups, xpText, SUPPORT_URL, SUP, IN_PLACE, NO_RETURN, PAGE, LANG_NAMES, TABS_TX, rowKind };
     if (typeof module === 'object' && module.exports) module.exports = core;
     if (!root || !root.document) return;
 
@@ -163,6 +173,10 @@
             return '<button type="button" class="cme-row cme-swrow" role="switch" data-cme="aura" aria-checked="' + on + '" aria-label="' + esc(lab) + '" aria-describedby="cmeAuraSt">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b><small class="cme-sub" id="cmeAuraSt">' + esc(on ? (nm ? stx.on + ' \u00b7 ' + nm : stx.on) : stx.off) + '</small></span><span class="cme-sw" aria-hidden="true"><i></i></span></button>'; }
         if (id === 'galaxyStill') { const G = root.LowiGalaxyStill, gl = G.label(l), gs = G.status(l); return '<button type="button" class="cme-row" data-cme="galaxyStill" aria-haspopup="dialog" aria-label="' + esc(gl) + ': ' + esc(gs) + '">' + ico + '<span class="cme-tx"><b>' + esc(gl) + '</b><small>' + esc(G.sub(l)) + '</small></span><small class="cme-st">' + esc(gs) + '</small></button>'; }
         if (id === 'support') { const T = SUP[l] || SUP.en; return '<a class="cme-row cme-support" data-cme="support" href="' + SUPPORT_URL + '" target="_blank" rel="noopener">' + ico + '<span class="cme-tx"><b>' + esc(T.t) + '</b><small class="cme-sub">' + esc(T.s) + '</small></span>' + svg('chev', 'cme-chev') + '</a>'; }
+        /* 27 Dec 2026: a line to read (not a button: it does nothing), and under it the way back, only while a bar is not in its usual order */
+        if (id === 'tabOrder') { const T = TABS_TX[l] || TABS_TX.en, moved = !!(root.LowiBarOrder && root.LowiBarOrder.changed());
+            return '<div class="cme-row cme-inforow" data-cme-info="tabOrder" tabindex="-1">' + svg('tabOrder') + '<span class="cme-tx"><b>' + esc(T.t) + '</b><small class="cme-sub">' + esc(T.s) + '</small></span></div>' +
+                (moved ? '<button type="button" class="cme-row cme-undo" data-cme="tabOrder"><span class="cme-ico" aria-hidden="true"></span><span class="cme-tx"><b>' + esc(T.back) + '</b></span></button>' : ''); }
         if (id === 'deleteAccount') return '<button type="button" class="cme-row cme-danger" data-cme="deleteAccount" aria-haspopup="dialog">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span>' + svg('chev', 'cme-chev') + '</button>';
         return '<button type="button" class="cme-row" data-cme="' + id + '">' + ico + '<span class="cme-tx"><b>' + esc(lab) + '</b></span>' + svg('chev', 'cme-chev') + '</button>';
     }
@@ -179,6 +193,7 @@
         if (id === 'vr') return !!(root.LowiWorld3D && root.LowiWorld3D.gyro);
         if (id === 'cycle') { try { const C = root.LowiCycleWorld; return !!(C && typeof C.open === 'function' && (typeof C.eligible !== 'function' || C.eligible())); } catch (e) { return false; } }
         if (id === 'galaxyStill') { try { const G = root.LowiGalaxyStill; return !!(G && typeof G.available === 'function' && G.available()); } catch (e) { return false; } }
+        if (id === 'tabOrder') return !!(root.LowiBarOrder && typeof root.LowiBarOrder.reset === 'function');
         if (id === 'aura') return !!(root.LowiWorldHome && typeof root.LowiWorldHome.setAuraOn === 'function');
         if (id === 'people') return !!(root.LowiPeopleDir && typeof root.LowiPeopleDir.open === 'function');
         if (id === 'invite') return !!(root.LowiRoomsUI && typeof root.LowiRoomsUI.invite === 'function');
@@ -332,6 +347,8 @@
         if (id === 'deleteAccount') { askDelete(); return; }
         if (id === 'delCancel') { asking = false; render(); const f = el && el.querySelector('[data-cme="deleteAccount"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } return; }
         if (id === 'delGo') { delGo(b); return; }
+        /* 27 Dec 2026: every menu bar back in its usual order; the page stays, says so, and the line above keeps the focus */
+        if (id === 'tabOrder') { try { root.LowiBarOrder.reset(); } catch (x) { } render(); note((TABS_TX[lang()] || TABS_TX.en).done); const f = el && el.querySelector('[data-cme-info="tabOrder"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (x) { } } return; }
         /* switches work in place and the page stays open */
         if (id === 'vr') { vrToggle(b); return; }
         if (id === 'aura') { const Wh = root.LowiWorldHome; if (Wh && Wh.setAuraOn) Wh.setAuraOn(!Wh.auraOn()); render(); const f = el && el.querySelector('[data-cme="aura"]'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { } } return; }

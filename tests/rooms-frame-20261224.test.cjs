@@ -222,7 +222,8 @@ test('Settings is ONE room: the one Settings page laid in, asked for only while 
     /* every setting people could reach before is still a row of the page, each id once */
     const M = require('../community-me.js');
     const ids = [].concat(...M.GROUPS.map(g => g.ids));
-    assert.deepStrictEqual(ids, ['support', 'swaps', 'glow', 'cycle', 'todo', 'presence', 'people', 'posts', 'invite', 'sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr', 'tutorial', 'feedback', 'feedbackInbox', 'rules', 'about', 'deleteAccount']);
+    /* changed 27 Dec 2026 (tabs move everywhere): + 'tabOrder' at the end of the app settings: the line "Hold a tab to move it" and "Put back the usual order" */
+    assert.deepStrictEqual(ids, ['support', 'swaps', 'glow', 'cycle', 'todo', 'presence', 'people', 'posts', 'invite', 'sky', 'galaxyStill', 'aura', 'language', 'notifications', 'look', 'worldSound', 'vr', 'tabOrder', 'tutorial', 'feedback', 'feedbackInbox', 'rules', 'about', 'deleteAccount']);
     assert.strictEqual(new Set(ids).size, ids.length, 'nothing is listed twice');
     for (const id of ids) assert.ok(['stay', 'go', 'page'].includes(M.rowKind(id)), id + ' does something');
     assert.strictEqual(M.rowKind('feedbackInbox'), 'page', 'the owner-only row is still there, shown only to the owner (home-settings-sleep-v2.js has())');

@@ -748,3 +748,31 @@ Second and third pass (27 Dec 2026, DECISIONS.md "27 Dec 2026: Make a video (AI)
 - What may not be said (`issues`, phone and server): also promised results, a body that changes (weight, sizes, skin) and other people noticing or asking, in EN / DE / ES: `result`, `review`.
 
 Still no table, no column, no secret.
+
+### Connect your AI (27 Dec 2026, evening; `studio/connect-core.js`, `supabase/functions/studio-mcp/`; NOT deployed; DECISIONS.md "27 Dec 2026 (evening): Connect your AI")
+
+Tables (`supabase/tx/studio_connect_20261227.sql`; row level security on, no policies, nothing granted to `anon` or `authenticated`; only the function's service role reaches them):
+
+- `studio_connect_links(id, uid → auth.users on delete cascade, token_hash, created_at, last_used, off_at, day, calls)`: `token_hash` is the SHA-256 of the link (64 hex characters, unique); the link itself is stored nowhere. At most one row per `uid` has `off_at` null. `day` / `calls` count that link's tool calls for the day. Links switched off for more than 30 days are forgotten when a new one is made.
+- `studio_connect_queue(id, uid → auth.users on delete cascade, created_at, state, body)`: `state` is `waiting`, `taken` (the Studio took it) or `removed` (the assistant took it back); `body` is at most 16 KB. Rows that are no longer waiting go after two days.
+- `body` of a queued script: `{v: 1, title, from: {id, link, creator, views} | null, look, lang, scenes: [{beat, act, say}], caption}`, already cleaned by the video maker's own rules.
+
+Database functions (SECURITY DEFINER, `search_path` empty, execute for `service_role` only): `studio_connect_use(p_hash, p_max)` → `{uid, owner, over}` or null (unknown, switched off, or its person is no member), counting the call; `studio_connect_new(p_uid, p_hash, p_max)` → `{since}` or `{error: 'limit'}`; `studio_connect_off(p_uid)`; `studio_connect_state(p_uid)` → `{on, since, used, waiting}`; `studio_connect_queue_add(p_uid, p_body, p_waiting, p_day)` → `{id, waiting}` or `{error: 'full' | 'day' | 'bad'}`; `studio_connect_queue_set(p_uid, p_id, p_state)` → boolean. `supabase/tx/studio_connect_check_20261227.sql` reads the catalogue only and answers thirteen booleans.
+
+Function `studio-mcp`, two doors told apart by the address:
+
+- `POST /functions/v1/studio-mcp/<token>`, the assistant's door: the Model Context Protocol over HTTP, stateless, one JSON message in and one JSON answer out (no event stream, no session id). Revisions `2026-07-28`, `2025-11-25`, `2025-06-18`. A link that is not one → 404, empty, no headers. `OPTIONS` → 204 with open CORS (no cookies); an origin that is not `https` → 403; `GET` / `DELETE` → 405; over 64 KB → 413; a notification → 202; a batch → 400 `-32600`. In 2026-07-28: `server/discover`, the version and method headers must agree with the body (`-32020`), an unknown version → `-32022` with the supported list, an unknown method → 404 `-32601`. In the older two: `initialize` (answers with the client's version when it is one of the two, otherwise `2025-11-25`), `ping`, errors on HTTP 200.
+- Tools, all answering `{content: [{type: 'text', text: <the same JSON>}], structuredContent, isError}`; a refusal or an argument that does not fit is `isError: true` with one plain sentence; an unknown tool is `-32602`:
+  - `studio_overview()` → `{studio: {name, handle, niche, about, bio, language, voice_samples}, saved_videos, saved_with_words, backup: {state: 'ok' | 'missing', saved_at, own_videos, note}, rules: {clips, looks, languages, not_allowed, making}, queue: {waiting, max, per_day, scripts}, note}`
+  - `swipe_search({query?, limit?})` → `{videos: [{id, link, creator, handle, views, hook, caption, transcript (excerpt), onscreen, saved, has_words, watched}], total, matched, note}`; strongest first by views; 10 by default, 20 at most.
+  - `swipe_get({id})` → `{video: {..., transcript (full), watched?: {seconds, lines: [{t, text}], cuts, energy, first_frame, moves}}, note}`
+  - `queue_video({title, from_id?, look, lang?, scenes: [{say, act, beat?}], caption?})` → `{id, title, scenes, waiting, message}`; `look` is one of `car, hand, drama, kitchen`; 1 to 4 scenes.
+  - `queue_list()` → `{waiting, max, scripts: [{id, created, title, look, lang, scenes, from_id?, caption}]}`; `queue_remove({id})` → `{removed, id}`
+  - `search({query})` → `{results: [{id, title, url}]}`; `fetch({id})` → `{id, title, text, url, metadata}`
+  - Never in any answer: e-mail, photos, credits, payment data, the owner's notes on a video (`strategy`, `why`), another person's data.
+- `POST /functions/v1/studio-mcp`, the Studio page's door, with the signed-in person's session (checked as `ai-media` does), members and the owner only: `{action: 'link_state'}` → `{on, since, used, waiting, saved, own, backed}`; `'link_new'` → the same plus `url` (the full link, this one time; any older link is switched off); `'link_off'` → `{on: false}`; `'queue_pull'` → `{rows: [{id, created_at, body}]}`; `'queue_done', id` → `{ok}`. Errors: 401 `sign_in`, 403 `members_only` / `origin`, 400 `bad_request` / `bad_action`, 413 `too_large`, 429 `limit` (20 new links a day), 503 `try_again`; no session at all → the same empty 404.
+- Limits (`LIMITS` in `connect-core.js`): 600 tool calls a day per link, 20 scripts waiting and 50 queued a day per person, request body 64 KB (page door 4 KB).
+
+For the video maker (`window.StudioConnect`, `studio/connect.js`): `pull()` → Promise of the waiting scripts as drafts, never rejects (signed out, no member, server away: `[]`); `done(id | draft | draft id)` → Promise of boolean. A draft comes from `StudioConnectCore.fromQueue(row, StudioRemixCore, now)`: id `'rxq' + the row's id without dashes` (the same every pull), the scenes with `say` and `act` and nothing made, `look`, `topic` (the title), no `src` (so nothing is watched or rewritten), and `queue: {id, title, caption, lang, at, from: {id, link, creator, views} | null}`; it passes the video maker's own `revive`. Nothing is written to the phone by `connect.js`: no key, no link.
+
+No function that is already deployed changes. No new secret.

@@ -4822,3 +4822,12 @@ Both builds came back the same evening: the video maker as one screen and this c
 - **No selfie yet:** the tap opens "You" and spends nothing.
 
 Walked in Chromium with a stand-in server at 390x844 (EN) and 320x568 (DE): two scripts arrive, the assistant takes one back and it leaves, "Make it · 21 credits" takes 21 and the queue reads "taken", a third arrives and is deleted with two taps, and after a reload it stays gone. No page error. Not tested: the deployed function, a real assistant, a real phone.
+
+## 27 Dec 2026 (night): what the Studio can make stands on the Studio page
+
+Emmanuel, with a screenshot of the Studio tab: "Dude where is it all? Put it here so it's clearly visible & usable". The AI video maker and "Connect your AI" were only behind the profile picture.
+
+- On the Studio tab, right under the name, stands ONE filled button: "Make a video with AI" / "Your selfie and one sentence". A tap opens the one screen directly.
+- Under it, side by side, the two smaller ones: the text for a video ("Text like @creator" once a creator is chosen) and "Connect your AI".
+- The rows behind the profile picture stay; both doors open the same screens.
+- Rule for later: a new thing the Studio can make gets its door on this page, not only in the menu behind the picture.

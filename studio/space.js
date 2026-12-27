@@ -27,6 +27,7 @@
     rec: ['Record', 'Aufnehmen', 'Grabar'], work: ['Your work', 'Deine Arbeit', 'Tu trabajo'],
     vid: ['Videos', 'Videos', 'Vídeos'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
+    mkT: ['Make a video with AI', 'Video mit KI machen', 'Crear un vídeo con IA'], mkS: ['Your selfie and one sentence', 'Dein Selfie und ein Satz', 'Tu selfi y una frase'],
     switchA: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'],
     eVidT: ['No videos yet', 'Noch keine Videos', 'Aún no hay vídeos'],
     eVidS: ['Tap the red button to film your first one. Videos you save show up here.', 'Tipp auf den roten Knopf und nimm dein erstes auf. Gespeicherte Videos erscheinen hier.', 'Toca el botón rojo y graba el primero. Los vídeos que guardes aparecen aquí.'],
@@ -144,6 +145,16 @@
     return '<div class="cs-empty"><span class="cs-empty-ic">' + ICO[sub === 'sav' ? 'mark' : sub === 'idea' ? 'heart' : sub === 'pho' ? 'pic' : 'play'] + '</span><b>' + esc(t(K + 'T')) + '</b><p>' + esc(t(K + 'S')) + '</p>' +
       (sub === 'sav' ? '<button type="button" class="cs-eb" data-h="tab" data-t="swipe">' + esc(t('eSavB')) + '</button>' : '') + '</div>';
   }
+  /* 27 Dec 2026 (Emmanuel, with a screenshot of this page: "Dude where is it all? Put it here so it's clearly visible & usable"):
+     what the Studio can make stands here, not only behind the profile picture. The AI video maker is the one filled button; under it,
+     side by side, the text for a video and the person's own AI assistant. Taps go through home.js (data-h remix / connect). */
+  var MK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 11 6-3.5v9L15 13"/></svg>';
+  function doing() {
+    var R = W.StudioRemix, CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';
+    var mk = R && R.open ? '<button type="button" class="cs-mk" data-h="remix"><span class="cs-mk-i">' + MK + '</span><span class="cs-mk-tx"><b>' + esc(t('mkT')) + '</b><small>' + esc(t('mkS')) + '</small></span><span class="cs-mk-go" aria-hidden="true">›</span></button>' : '';
+    var cn = CN && CN.open ? '<button type="button" class="cs-wl cs-cn" data-h="connect"><span class="cs-wl-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CN.icon() + '</svg></span><span class="cs-wl-tx"><span class="cs-wl-1">' + esc(CN.title()) + '</span></span></button>' : '';
+    return mk || cn ? '<div class="cs-do">' + mk + (tx || cn ? '<div class="cs-do2' + (tx && cn ? '' : ' is-one') + '">' + tx + cn + '</div>' : '') + '</div>' : tx;
+  }
   function html(a, sub) {
     a = a || {}; if (SUBS.indexOf(sub) < 0) sub = 'vid';
     var l = lists(a), h = a.handle || '', f = +a.followers || 0, nm = a.name || h || '';
@@ -154,7 +165,7 @@
       (h ? '<p class="cs-handle">' + esc(h) + (f ? ' · ' + esc(t('followers', {n: S.fmtViews(f)})) : '') + '</p>' : '<button type="button" class="cs-handle cs-add" data-h="accounts">' + esc(t('noHandle')) + '</button>') +
       (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>' +
       /* 16 Dec 2026 (creator-style): the way to a text for a video, written like a creator of the Swipe file (studio/creator-style.js; nothing when the server does not know it yet) */
-      (W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '') +
+      doing() +
       '<div class="cs-stats" role="tablist" aria-label="' + esc(t('work')) + '">' + SUBS.map(function (k) { var on = k === sub, n = l[k].length;
         return '<button type="button" class="cs-stat' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="csSub" data-s="' + k + '" aria-label="' + esc(t(k) + ': ' + n) + '"><b>' + n + '</b><small>' + esc(t(k)) + '</small></button>'; }).join('') + '</div>' +
       '<div class="cs-pane" role="tabpanel" aria-label="' + esc(t(sub)) + '">' + (l[sub].length ? '<div class="cs-grid">' + l[sub].map(tile).join('') + '</div>' : empty(sub)) + '</div></section>' +

@@ -1,0 +1,55 @@
+/* studio/connect.css (27 Dec 2026, evening): the page "Connect your AI" (studio/connect.js) in the Studio's own look: the
+   lowi-design.css cards and buttons, the Studio's gold (teal in the app's tab; both come from --ld-accent). One sentence at the
+   top, two short lists (what the assistant can and cannot do), the main button in view above the safe area. The link is the only
+   thing in a typewriter face, so it reads as something to copy, and its warning sits right under the Copy button. */
+.cx-page{--cx-bg:#000}
+html.st-hub .cx-page{--cx-bg:#04161f}
+.cx-page .st-pg-b{min-height:calc(100% - 66px - env(safe-area-inset-top,0px));display:flex;flex-direction:column}
+.cx-lead{margin:2px 2px 14px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.01em;color:var(--ld-ink,#fff);text-wrap:balance}
+.cx-card{padding:14px 16px}
+.cx-card+.cx-card{margin-top:10px}
+.cx-h{margin:0 0 8px;font-size:13px;line-height:1.3;font-weight:700;letter-spacing:.02em;color:var(--ld-ink-2)}
+.cx-ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.cx-ul li{display:flex;align-items:flex-start;gap:10px;font-size:16px;line-height:1.3;color:var(--ld-ink,#fff)}
+.cx-mark{flex:none;width:20px;height:20px;margin-top:1px}
+.cx-can .cx-mark{color:var(--ld-accent)}
+.cx-cant .cx-mark{color:#ff9aa8}
+.cx-mine{margin:10px 0 0;font-size:14px;line-height:1.35;color:var(--ld-ink-2)}
+.cx-wait{display:flex;align-items:center;gap:10px;margin:0 2px 14px;font-size:15px;color:var(--ld-ink-2)}
+.cx-page .cx-spin{flex:none;width:18px;height:18px;margin:0}
+/* inside a button the spinner wears the button's own text colour, so it shows on the filled button too */
+.cx-page .ld-btn .cx-spin{border-color:rgba(127,127,127,.35);border-color:color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor}
+.cx-msg{margin:0 2px 10px;font-size:14px;line-height:1.35;color:var(--ld-ink,#fff)}
+.cx-msg:empty{display:none}
+/* the main button: always in view, above the safe area */
+.cx-foot{position:sticky;bottom:0;z-index:2;margin:auto -16px 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--cx-bg)}
+.cx-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:18px;background:linear-gradient(180deg,rgba(0,0,0,0),var(--cx-bg));pointer-events:none}
+.cx-page .st-pg-b[data-state="off"]{padding-bottom:0}
+/* a link is on */
+.cx-state--low{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.cx-page .st-pg-b .cx-first{margin-top:4px}
+.cx-says+.cx-state--low{margin-top:4px}
+.cx-on{display:flex;align-items:flex-start;gap:10px;margin:0 2px 6px;font-size:16px;line-height:1.3;font-weight:600;color:var(--ld-ink,#fff)}
+.cx-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#5fe08a;box-shadow:0 0 0 4px rgba(95,224,138,.18)}
+.cx-url{margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid rgba(var(--ld-accent-rgb),.55);background:rgba(var(--ld-accent-rgb),.08);color:var(--ld-ink,#fff);
+  font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;word-break:break-all;-webkit-user-select:all;user-select:all}
+.cx-url:focus-visible{outline:2px solid var(--ld-accent);outline-offset:2px}
+.cx-once{margin:10px 2px 0;font-size:14px;line-height:1.4;color:#ffd58a}
+.cx-note{margin:8px 2px 0;font-size:14px;line-height:1.4;color:var(--ld-ink-2)}
+.cx-warn{color:#ffd58a}
+.cx-ready{color:var(--ld-ink,#fff)}
+.cx-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}
+.cx-acts .ld-btn{min-width:0;padding:8px 10px;font-size:15px;line-height:1.2;white-space:normal;text-align:center}
+.cx-on~.cx-msg,.cx-once+.cx-msg{margin:12px 2px 0}
+.cx-state+.ld-label{margin-top:22px}
+.cx-state--low+.cx-card{margin-top:18px}
+.cx-ol{margin:0;padding:0;list-style:none;counter-reset:cx;display:grid;gap:10px}
+.cx-ol li{counter-increment:cx;display:flex;align-items:flex-start;gap:12px;font-size:16px;line-height:1.3;color:var(--ld-ink,#fff)}
+.cx-ol li::before{content:counter(cx);flex:none;display:grid;place-items:center;width:26px;height:26px;margin-top:-2px;border-radius:50%;background:rgba(var(--ld-accent-rgb),.16);color:var(--ld-accent);font-size:14px;font-weight:700}
+.cx-says{display:grid;gap:8px;margin-bottom:18px}
+.cx-say{margin:0;padding:12px 14px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.07);font-size:15px;line-height:1.35;color:var(--ld-ink,#fff);-webkit-user-select:text;user-select:text}
+@media (max-width:340px){
+  .cx-lead{font-size:18px}
+  .cx-ul li,.cx-ol li{font-size:15px}
+  .cx-acts{grid-template-columns:1fr}
+}

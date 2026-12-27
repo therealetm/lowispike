@@ -17,7 +17,13 @@
 (function (root) {
     'use strict';
     const WEIGHTS = [1, 0.7, 0.5, 0.35];
-    const PART_W = { food: 0.45, move: 0.15, water: 0.12, macro: 0.13, xp: 0.15 };
+    /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore. Nobody does that, and people can abuse it."): water is no
+       part of the inside any more (WATER_OFF). Its .12 went to food, the part the app can see (a photographed meal): food .57.
+       Old water entries in the ledger count for nothing here, no line says "thanks to your water" and no tip names a glass.
+       With the switch off the old weights are back. */
+    const WATER_OFF = true;
+    const PART_W = WATER_OFF ? { food: 0.57, move: 0.15, water: 0, macro: 0.13, xp: 0.15 } : { food: 0.45, move: 0.15, water: 0.12, macro: 0.13, xp: 0.15 };
+    const TIP_PARTS = WATER_OFF ? ['food', 'move', 'macro'] : ['food', 'move', 'water', 'macro'];
     const FULL = { move: 1, water: 4, macro: 2, xp: 90 };
     const FLOOR = 18, START = 62;
     const pad = n => String(n).padStart(2, '0');
@@ -73,7 +79,7 @@
         for (const e of led) { const k = kind(e); if (n[k] != null) n[k] += (k === 'move' && e.mq != null) ? Math.max(0, Math.min(4, +e.mq || 0)) / 4 : 1; if (+e.amt > 0) n.xp += +e.amt; } /* Oct 17: a Home movement estimate counts its quarters (mq/4) */
         if (!logs.length && !led.length) return null;
         const food = logs.length ? logs.reduce((s, l) => s + verdict(l), 0) / logs.length : 0.6;
-        const p = { food, move: clamp(n.move / FULL.move, 0, 1), water: clamp(n.water / FULL.water, 0, 1), macro: clamp(n.macro / FULL.macro, 0, 1), xp: clamp(n.xp / FULL.xp, 0, 1) };
+        const p = { food, move: clamp(n.move / FULL.move, 0, 1), water: WATER_OFF ? 0 : clamp(n.water / FULL.water, 0, 1), macro: clamp(n.macro / FULL.macro, 0, 1), xp: clamp(n.xp / FULL.xp, 0, 1) };
         p.meals = logs.length; p.spikes = logs.filter(l => verdict(l) <= 0.15).length; p.good = logs.filter(l => verdict(l) >= 1).length;
         p.total = Object.keys(PART_W).reduce((s, k) => s + PART_W[k] * p[k], 0);
         return p;
@@ -114,13 +120,13 @@
     function tip(parts) {
         if (!parts) return 'log';
         let best = 'food', gap = -1;
-        for (const k of ['food', 'move', 'water', 'macro']) { const g = PART_W[k] * (1 - parts[k]); if (g > gap + 1e-9) { gap = g; best = k; } }
+        for (const k of TIP_PARTS) { const g = PART_W[k] * (1 - parts[k]); if (g > gap + 1e-9) { gap = g; best = k; } }
         return gap < 0.04 ? 'keep' : best;
     }
     function strong(parts) {
         if (!parts) return null;
         let best = null, v = 0.55;
-        for (const k of ['food', 'move', 'water', 'macro']) if (parts[k] > v) { v = parts[k]; best = k; }
+        for (const k of TIP_PARTS) if (parts[k] > v) { v = parts[k]; best = k; }
         return best;
     }
     const COPY = {
@@ -138,7 +144,7 @@
         t_water: ['A glass of water clears the haze.', 'Ein Glas Wasser klärt den Dunst.', 'Un vaso de agua despeja la bruma.'],
         t_macro: ['Hitting protein or fiber lights it up.', 'Protein- oder Ballaststoff-Ziel lässt es leuchten.', 'Llegar a tu proteína o fibra lo enciende.'],
         t_keep: ['Keep this rhythm and it stays this way.', 'Bleib in diesem Rhythmus, dann bleibt es so.', 'Sigue este ritmo y seguirá así.'],
-        t_log: ['Log a meal or a glass of water and watch it change.', 'Trag eine Mahlzeit oder ein Glas Wasser ein und schau zu.', 'Registra una comida o un vaso de agua y mira cómo cambia.'],
+        t_log: WATER_OFF ? ['Photograph a meal and watch it change.', 'Fotografier eine Mahlzeit und schau zu.', 'Fotografía una comida y mira cómo cambia.'] : ['Log a meal or a glass of water and watch it change.', 'Trag eine Mahlzeit oder ein Glas Wasser ein und schau zu.', 'Registra una comida o un vaso de agua y mira cómo cambia.'],
         days: ['Last 4 days', 'Letzte 4 Tage', 'Últimos 4 días']
     };
     const tr = (k, li) => (COPY[k] || [k])[li] || (COPY[k] || [k])[0];

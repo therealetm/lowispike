@@ -99,6 +99,9 @@
 
     /* x = { now, cell (LowiCell.model result), cellIn (its input), model, en (LowiSun.energy result), wm (world mood read),
              water (glasses today), nutri (LowiNutriStatsCore.rows result, optional) } */
+    /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): no water row in her glow list (WATER_OFF). Before, a
+       day without six logged glasses could never be a full glow. With the switch off the row is back. */
+    const WATER_OFF = true;
     function read(x) {
         x = x || {};
         const now = +x.now || Date.now(), c = x.cell || {}, en = x.en || {}, wm = x.wm || {}, parts = en.parts || {};
@@ -115,7 +118,7 @@
         /* 3-5. the parts of her energy: meals, water, move */
         const meals = +en.meals || 0, food = meals ? clamp(parts.food) : 0;
         add('fuel', meals > 0 && food >= 0.8, food, { act: 'fuel', meals });
-        add('water', water >= WATER_GOAL, water / WATER_GOAL, { act: 'water', n: water, need: Math.max(0, WATER_GOAL - Math.floor(water)) });
+        if (!WATER_OFF) add('water', water >= WATER_GOAL, water / WATER_GOAL, { act: 'water', n: water, need: Math.max(0, WATER_GOAL - Math.floor(water)) });
         const moves = +en.moves || 0;
         add('move', moves > 0, clamp(parts.move), { act: 'move' });
         /* 6. the glow: what turns the cell world "clear & bright" (water, a recent low-spike meal, a full sun, a fasting step) */
@@ -273,7 +276,7 @@
                 if (act === 'fuel') { if (B && B.hub && B.hub('peak')) return; if (W.LowiGapView && W.LowiGapView.open) { W.LowiGapView.open({ from: 'peak' }); return; } }
                 else if (B && B.open && B.open(act)) return;
                 if (act === 'fuel' && W.LowiSpirit && W.LowiSpirit.meal) W.LowiSpirit.meal();
-                else if (act === 'water' && W.LowiSpirit && W.LowiSpirit.water) W.LowiSpirit.water();
+                else if (act === 'water' && !WATER_OFF && W.LowiSpirit && W.LowiSpirit.water) W.LowiSpirit.water();
                 else if (act === 'move' && W.LowiMoveBubble && W.LowiMoveBubble.page) W.LowiMoveBubble.page();
             } catch (e) { console.error(e); }
         }, 380);

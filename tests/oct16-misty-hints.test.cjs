@@ -16,7 +16,7 @@ test('hints follow the world: storm, a Move calming it, cleared, low energy, haz
     assert.strictEqual(Hn.pick({ mood: { tier: 'clear' }, energy: { value: 0.3, tier: 'weak', canTravel: false } }, 'en').k, 'weak');
     assert.strictEqual(Hn.pick({ mood: { tier: 'clear' }, energy: { value: 0.3, tier: 'tired' } }, 'en').k, 'tired', 'falls back to LowiSun travel threshold 0.4');
     const hz = Hn.pick({ mood: { tier: 'clear' }, energy: ok, health: { tier: 'murky', empty: false, tip: 'water' } }, 'en');
-    assert.strictEqual(hz.k, 'hazy'); assert.ok(/glass of water/.test(hz.text));
+    assert.strictEqual(hz.k, 'hazy'); assert.ok(/Move/.test(hz.text) && !/water/i.test(hz.text));   /* 27 Dec 2026: was "glass of water"; water logging left the app, the haze tip names a Move */
     assert.strictEqual(Hn.pick({ mood: { tier: 'clear' }, energy: { value: 0.9, tier: 'thriving', canTravel: true }, health: { tier: 'bright' } }, 'en').k, 'bright');
     assert.strictEqual(Hn.pick({}, 'de').k, 'calm');
 });

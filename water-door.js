@@ -8,6 +8,11 @@
    world's Water bubble stay one story. Bottle size: LowiSpiritCore (the same size the Water bloom's long press on Bottle steps). */
 (function (root) {
   'use strict';
+  /* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore. Nobody does that, and people can abuse it."): the Water
+     page is closed. open() does nothing and says false, so no door, link or old button can show it; the link water/ and
+     ?door=water open the plain app (index.html head script, water/index.html). What a person logged before stays stored,
+     untouched. With the switch off the page works as before (its tests run that way). */
+  var WATER_OFF = true;
   var D = root.document, el = null, wantOpen = false, loading = false, histOn = false;   /* 13 Dec 2026, fifth pass: the last 7 days wait behind one History row, as in Fasting */
   var HIST = { en: 'History', de: 'Verlauf', es: 'Historial' };
   var GOAL = 6, ML = 250;
@@ -143,8 +148,8 @@
   }
   function onData() { if (el) paint(); }
   if (root.addEventListener) ['lowi:water', 'lowi:state', 'storage'].forEach(function (n) { root.addEventListener(n, onData); });
-  function open() { relang(); wantOpen = true; if (el) { paint(); return true; } ensureDesign(function () { if (!wantOpen || el || !root.LowiDesign) return; mount(); paint(); }); return true; }
+  function open() { if (WATER_OFF) return false; relang(); wantOpen = true; if (el) { paint(); return true; } ensureDesign(function () { if (!wantOpen || el || !root.LowiDesign) return; mount(); paint(); }); return true; }
   function close() { wantOpen = false; if (el) { el.remove(); el = null; } return true; }
-  var api = { open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, _cups: cups, _strings: T, _lang: function () { return L; } };
+  var api = { WATER_OFF: WATER_OFF, open: open, close: close, isOpen: function () { return !!el || (wantOpen && loading); }, _cups: cups, _strings: T, _lang: function () { return L; } };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LowiWaterDoor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,6 +1,6 @@
 // World health: the ONE shared score for how the inside of the body looks (smoothed over 4 days, kind floor, honest line).
 const test = require('node:test'), assert = require('node:assert');
-const WH = require('../world-health-core.js');
+const WH = require('./fixtures/water-on.cjs')('world-health-core.js');
 const now = new Date(2026, 9, 15, 20, 0).getTime();
 const dk = i => { const d = new Date(now); d.setHours(12); d.setDate(d.getDate() - i); return WH.dayKey(d.getTime()); };
 const meal = (i, r, lvl) => ({ ts: now - i * 864e5, day: dk(i), t: 'm' + Math.random(), r, lvl: lvl || '' });
@@ -15,6 +15,10 @@ function roughDay(i) { return { logs: [meal(i, 'nein', 'high'), meal(i, 'nein', 
 const merge = days => days.reduce((s, d) => ({ logs: s.logs.concat(d.logs), ledger: s.ledger.concat(d.ledger) }), { logs: [], ledger: [] });
 const healthy = merge([0, 1, 2, 3].map(healthyDay)), rough = merge([0, 1, 2, 3].map(roughDay));
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water is no part of the inside and the brain's line no
+   longer counts glasses (WATER_OFF in world-health-core.js and arrival-core.js; tests/no-water-20261227.test.cjs guards that).
+   These older tests keep guarding the mechanics behind the switch, so they load the modules with the switch off
+   (tests/fixtures/water-on.cjs). */
 test('no data gives a kind neutral start, never dark', () => {
     const r = WH.forState({}, now, 0);
     assert.equal(r.score, WH.START); assert.equal(r.empty, true); assert.equal(r.tier, 'steady');

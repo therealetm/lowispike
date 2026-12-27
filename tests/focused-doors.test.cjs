@@ -5,7 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const R = (...p) => path.join(__dirname, '..', ...p);
-const DOORS = { kitchen: 'door', move: 'move', chat: 'foryou', gap: 'door', sleep: 'door', water: 'door', companion: 'home', mystore: 'foryou', behealthy: 'foryou', dac: 'door', pmos: 'door' };
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): Water is no door any more; it left this list (the test
+   "water door" below says what is left of it). */
+const DOORS = { kitchen: 'door', move: 'move', chat: 'foryou', gap: 'door', sleep: 'door', companion: 'home', mystore: 'foryou', behealthy: 'foryou', dac: 'door', pmos: 'door' };
 const html = fs.readFileSync(R('index.html'), 'utf8');
 
 function headScript() {
@@ -69,6 +71,8 @@ test('head script: plain app untouched; unknown door ignored; standalone keeps t
   assert.strictEqual(r.door, undefined); assert.strictEqual(r.attrs.manifest, 'manifest.webmanifest?v=generic2');
   r = runHead('?door=studio'); assert.strictEqual(r.door, undefined);
   r = runHead('?door=../evil'); assert.strictEqual(r.door, undefined);
+  r = runHead('?door=water'); assert.strictEqual(r.door, undefined, '27 Dec 2026: the Water door is closed, its link opens the plain app');
+  assert.strictEqual(r.attrs.manifest, 'manifest.webmanifest?v=generic2');
   r = runHead('', { standalone: true, session: { 'lowi.door': 'move' } }); assert.strictEqual(r.door.id, 'move');
   r = runHead('', { standalone: false, session: { 'lowi.door': 'move' } }); assert.strictEqual(r.door, undefined, 'a normal Safari tab without ?door is the world');
 });
@@ -110,7 +114,10 @@ test('sleep: gaps from a frozen heartbeat are flagged', () => {
   assert.ok(!/fetch\(|XMLHttpRequest|supabase/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'no clip leaves the phone');
 });
 
-/* 4 Dec 2026: Water is back on Home (Studio took the joystick slot) and is its own door */
+/* 4 Dec 2026: Water is back on Home (Studio took the joystick slot) and is its own door.
+   27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): the door is closed. The page's code is kept behind its
+   switch (WATER_OFF) and still reads the store the same way; open() does nothing, and the short link and an icon someone saved
+   from it forward to the plain app. */
 test('water door: reads the same water store the Water bubble writes, logs through LowiSpirit', () => {
   const store = {}; const day = (() => { const d = new Date(), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })();
   store.lowi_fast_v1 = JSON.stringify({ water: { [day]: 2.5 } });
@@ -125,7 +132,10 @@ test('water door: reads the same water store the Water bubble writes, logs throu
   const m = JSON.parse(fs.readFileSync(R('doors/water.webmanifest'), 'utf8'));
   assert.strictEqual(m.start_url, '../?door=water'); assert.strictEqual(m.short_name, 'Water');
   for (const sz of [180, 192, 512]) assert.ok(fs.existsSync(R('doors/water/icon-' + sz + '.png')));
-  assert.match(fs.readFileSync(R('water/index.html'), 'utf8'), /location\.replace\('\.\.\/\?door=water'/);
+  const wp = fs.readFileSync(R('water/index.html'), 'utf8');
+  assert.match(wp, /location\.replace\('\.\.\/'/); assert.ok(!/door=water/.test(wp), 'the old short link forwards to the plain app');
+  assert.strictEqual(ctx.module.exports.WATER_OFF, true); assert.strictEqual(ctx.module.exports.open(), false, 'the page does not open');
+  assert.strictEqual(ctx.module.exports.isOpen(), false);
 });
 test('home: Studio sits in the joystick slot, the joystick is hidden, dragging Misty walks her', () => {
   const orbit = fs.readFileSync(R('home-orbit-v2.js'), 'utf8');

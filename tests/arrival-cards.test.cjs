@@ -1,11 +1,15 @@
 // Arrival cards: one gold card per arrival in a body place (name, real fact, how today's entries show there).
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path');
-const A = require('../arrival-core.js');
-const WH = require('../world-health-core.js');
+const A = require('./fixtures/water-on.cjs')('arrival-core.js');
+const WH = require('./fixtures/water-on.cjs')('world-health-core.js');
 const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const NOON = new Date(2026, 9, 15, 12, 0, 0).getTime();
 
+/* 27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): water is no part of the inside and the brain's line no
+   longer counts glasses (WATER_OFF in world-health-core.js and arrival-core.js; tests/no-water-20261227.test.cjs guards that).
+   These older tests keep guarding the mechanics behind the switch, so they load the modules with the switch off
+   (tests/fixtures/water-on.cjs). */
 test('the eight world places, each with a name and two facts in en/de/es', () => {
     assert.deepEqual(A.IDS.sort(), ['blood', 'brain', 'gut', 'heart', 'liver', 'lung', 'muscle', 'pancreas']);
     for (const id of A.IDS) {

@@ -382,17 +382,18 @@ test('server: a scene\'s picture and video are checked before a credit is taken;
 test('wiring: the rules and the joiner load before the screens, the screens before the Studio\'s home; one stylesheet', () => {
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* 27 Dec 2026 (evening): every changed file has a new number, so no phone keeps the question pages (remix 3 -> 4, ai-media 4 -> 5) */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=4"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=5"></script>') < at('<script src="remix.js?v=4"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=4"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=4"></script>') && at('<script src="remix.js?v=4"></script>') < at('<script src="home.js?v='));
-  at('<link rel="stylesheet" href="remix.css?v=4">');
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=5"></script>'));   /* 27 Dec 2026 (night): 4 -> 5, 5 -> 6 with the selfie fix */
+  assert.ok(at('<script src="ai-media.js?v=6"></script>') < at('<script src="remix.js?v=5"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=5"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=5"></script>') && at('<script src="remix.js?v=5"></script>') < at('<script src="home.js?v='));
+  at('<link rel="stylesheet" href="remix.css?v=5">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=4"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=5"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=4"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=5"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
-  assert.match(AM, /call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces\};/);
+  /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
+  assert.match(AM, /call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces, onFaces: /);
   assert.ok(!/fetch\(/.test(UI), 'Remix has no server call of its own'); assert.ok(!/lowi\.ai\.faces/.test(UI.replace(/\/\*[\s\S]*?\*\//g, '')), 'the photos of the person are ai-media.js\'s store');
   assert.match(UI, /function faces\(\) \{ var a = AM\(\); return a\.faces \? a\.faces\(\) : \[\]; \}/);
 });
@@ -506,7 +507,9 @@ test('privacy: the pictures and the videos stay on this phone; a photo leaves it
   assert.match(UI, /OLD = 'lowi\.studio\.remix\.things\.v1'/); assert.match(fnBody(UI, 'sweep'), /localStorage\.removeItem\(OLD\)/); assert.match(fnBody(UI, 'sweep'), /if \(!ok\[id\]\) del\(String\(k\)\);/, 'a file no entry points to does not stay');
   assert.ok(!/'thing:'/.test(UI), 'no photo of a thing is read or written');
   /* the selfie: the phone's own camera or its library, into the one store of own photos (studio/ai-media.js) */
-  assert.match(fnBody(UI, 'file'), /f\.type = 'file'; f\.accept = 'image\/\*'; if \(selfie\) f\.setAttribute\('capture', 'user'\);/); assert.match(fnBody(UI, 'addFace'), /a\.setFaces\(\[p\]\.concat\(faces\(\)\)\);/, 'the newest photo is the one that is used');
+  /* 27 Dec 2026 (night, "I took a selfie, it didn't work"): the file field is ai-media.js's, and it is in the page while the camera is open */
+  assert.match(fnBody(UI, 'file'), /return AM\(\)\.pick\('image\/\*', selfie \? 'user' : ''\);/); assert.match(AM, /f\.type = 'file'; f\.accept = accept \|\| 'image\/\*'; if \(capture\) f\.setAttribute\('capture', capture\);/);
+  assert.match(fnBody(UI, 'keepFace'), /AM\(\)\.setFaces\(\[p\]\.concat\(faces\(\)\)\);/, 'the newest photo is the one that is used');
   /* a deleted video takes its files with it */
   assert.match(fnBody(UI, 'wipe'), /del\('pic:' \+ id \+ ':'\); del\('clip:' \+ id \+ ':'\); del\('final:' \+ id\); del\('cut:' \+ id \+ ':'\);/); assert.match(fnBody(UI, 'dropDraft'), /save\(\); wipe\(d\.id\);/);
 });

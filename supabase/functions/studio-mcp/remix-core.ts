@@ -800,6 +800,8 @@ const module = { exports: {} };
     eLongAll: ['Too many words: at most {n} fit into 30 seconds.', 'Zu viele Worte: höchstens {n} passen in 30 Sekunden.', 'Demasiadas palabras: caben {n} como máximo en 30 segundos.'],
     gOne: ['One at a time. This one first.', 'Eins nach dem anderen. Erst dieses.', 'De uno en uno. Primero este.'],
     gTopic: ['my everyday life', 'mein Alltag', 'mi día a día'],
+    mineT: ['Or tap one from your Studio', 'Oder tipp eins aus deinem Studio an', 'O toca una de tu Studio'], mineA: ['Use this picture of me', 'Dieses Bild von mir nehmen', 'Usar esta imagen mía'],
+    faceFail: ['That photo could not be read. Try another one.', 'Das Foto ließ sich nicht lesen. Nimm ein anderes.', 'No se pudo leer esa foto. Prueba con otra.'],
     youS: ['One or two photos of your face. A selfie by a window works best.', 'Ein oder zwei Fotos von deinem Gesicht. Ein Selfie am Fenster klappt am besten.', 'Una o dos fotos de tu cara. Un selfi junto a una ventana funciona mejor.'],
     gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
     likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],

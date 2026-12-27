@@ -187,3 +187,7 @@ button.rx-price{cursor:pointer}
 .rx-qt{margin:0;font-size:19px;line-height:1.25;font-weight:800;text-align:center;color:var(--ld-ink,#fff);overflow-wrap:anywhere}
 .rx-side .rx-fine.rx-qs{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4}
 .rx-it.is-new{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}
+/* 27 Dec 2026: a picture from the person's own Studio as the photo of them */
+.rx-h3{margin:16px 2px 8px;font-size:15px;font-weight:700;line-height:1.3}
+.rx-mine{gap:8px}.rx-pickme{flex:none;appearance:none;padding:0;width:84px;height:112px;cursor:pointer}
+.rx-pickme:focus-visible{outline:2px solid var(--ld-accent,#5eead4);outline-offset:2px}.rx-pickme:active{opacity:.7}

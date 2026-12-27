@@ -54,17 +54,25 @@
         /* the rules, behind the ⓘ: one short line each */
         info: ['How it works', 'So funktioniert es', 'Cómo funciona'],
         members: ['Members', 'Mitglieder', 'Miembros'],
-        iW: ['Sunbeams since Monday, {d}', 'Sonnenstrahlen seit Montag, {d}', 'Rayos de sol desde el lunes {d}'],
-        iM: ['Sunbeams since {d}', 'Sonnenstrahlen seit dem {d}', 'Rayos de sol desde el {d}'],
-        iA: ['All XP ever earned', 'Alle XP, die je gesammelt wurden', 'Toda la XP ganada'],
-        iWs: ['Up to 12 a day · new board on Monday', 'Bis zu 12 am Tag · neu ab Montag', 'Hasta 12 al día · nueva el lunes'],
-        iMs: ['Up to 12 a day · new board on the 1st', 'Bis zu 12 am Tag · neu ab dem 1.', 'Hasta 12 al día · nueva el día 1'],
-        iAs: ['Never resets', 'Beginnt nie neu', 'Nunca se reinicia'],
+        /* 27 Dec 2026 (Emmanuel: "This window here is confusing to an 8-year-old ... needs to be easily understandable before you get
+           points ... What are the things that give you points?"): one line says how you win, one box shows what gives ☀ */
+        winW: ['Most ☀ by Sunday wins', 'Wer bis Sonntag die meisten ☀ hat, gewinnt', 'Gana quien tenga más ☀ el domingo'],
+        winM: ['Most ☀ by {d} wins', 'Wer bis {d} die meisten ☀ hat, gewinnt', 'Gana quien tenga más ☀ el {d}'],
+        winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],
+        getT: ['Do this, get ☀', 'Dafür gibt es ☀', 'Haz esto, gana ☀'],
+        getA: ['Do this, get XP', 'Dafür gibt es XP', 'Haz esto, gana XP'],
+        today: ['Today {a} of {b}', 'Heute {a} von {b}', 'Hoy {a} de {b}'],
+        k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
+        k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the ride', 'Stromfahrt spielen', 'Jugar el viaje'],
+        capD: ['up to {n} a day', 'bis zu {n} am Tag', 'hasta {n} al día'],
+        doneT: ['full for today', 'für heute voll', 'completo por hoy'],
+        iFull: ['12 ☀ is a full day. More than that does not count', '12 ☀ sind ein voller Tag. Mehr zählt nicht', '12 ☀ es un día completo. Más no cuenta'],
+        iNew: ['Week starts again on Monday, Month on the 1st', 'Die Woche beginnt montags neu, der Monat am 1.', 'La semana empieza el lunes, el mes el día 1'],
+        iXp: ['The same things also give XP. XP makes your companion level up', 'Dasselbe gibt auch XP. Mit XP steigt dein Begleiter im Level', 'Lo mismo también da XP. Con XP tu compañero sube de nivel'],
         iMove: ['Places won or lost since your last day here', 'Plätze gewonnen oder verloren seit deinem letzten Tag hier', 'Puestos ganados o perdidos desde tu último día aquí'],
         iTie: ['Same score: more full-sun days wins, then level', 'Gleichstand: mehr volle Sonnentage gewinnen, dann das Level', 'Empate: gana quien tenga más días de sol lleno, luego el nivel'],
         iHid: ['Hidden orb: the owner keeps the companion private', 'Verdeckte Kugel: der Besitzer zeigt den Begleiter nicht', 'Esfera oculta: su dueño mantiene al compañero en privado'],
         iTap: ['Tap a companion to compare', 'Tipp auf einen Begleiter zum Vergleichen', 'Toca un compañero para comparar'],
-        iDiff: ['A strong week wins Week, a long history wins All time', 'Eine starke Woche gewinnt die Woche, eine lange Geschichte Gesamt', 'Una gran semana gana Semana, una larga historia gana Total'],
         /* the versus view: a companion tapped */
         vsT: ['You vs {n}', 'Du vs. {n}', 'Tú vs. {n}'],
         vs: ['VS', 'VS', 'VS'],
@@ -255,6 +263,19 @@
             '<span class="rk-who"><b class="rk-cn">' + esc(c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + '</b>' + sub + '</span>' +
             (x ? ptsHTML(x) : '') + '<span class="rk-me-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>';
     }
+    /* what gives points: the sun meter's own numbers (sun-meter.js PTS, CAP), biggest first. 'other' is the ride (1 a ride). A tile that
+       gave all it can today is ticked. The whole box opens How it works. */
+    const GET = [['move', 'move', '\u2191'], ['meal', 'plate', '\u25cf'], ['scan', 'scan', '\u25a3'], ['fast', 'hourglass', '\u231b'], ['macro', 'target', '\u25ce'], ['water', 'water', '\u25cf'], ['other', 'wave', '\u223f']];
+    const sunPts = s => ((W.LowiSun && W.LowiSun.PTS) || { meal: 3, scan: 3, move: 4, fast: 3, macro: 2, water: 1, other: 1 })[s];
+    const sunCap = s => ((W.LowiSun && W.LowiSun.CAP) || { meal: 9, scan: 6, move: 8, fast: 6, macro: 4, water: 4, other: 3 })[s];
+    function getHTML() {
+        const all = per === 'all', mx = all ? null : myMix(per), G = (W.LowiSun && W.LowiSun.GOAL) || 12, live = !!(mx && mx.key);
+        return '<button type="button" class="rk-get" data-rk="info" aria-haspopup="dialog"><span class="rk-get-h"><b>' + sunHTML(esc(tr(all ? 'getA' : 'getT'))) + '</b>' +
+            (live ? '<small class="num">' + esc(tr('today', { a: mx.today, b: G })) + '</small>' : '') + '</span>' +
+            (live ? '<span class="rk-get-bar" aria-hidden="true"><i style="width:' + Math.round(100 * mx.today / G) + '%"></i></span>' : '') +
+            '<span class="rk-get-g">' + GET.map(g => { const full = live && mx.today < G && !mx.room[g[0]];
+                return '<span class="rk-get-i' + (full ? ' full' : '') + '">' + ico(g[1], '', 'rk-get-ic', g[2]) + '<span>' + esc(tr('k_' + g[0])) + '</span>' + (all ? '' : full ? '<b role="img" aria-label="' + esc(tr('doneT')) + '">\u2713</b>' : '<b class="num">+' + sunPts(g[0]) + '</b>') + '</span>'; }).join('') + '</span></button>';
+    }
     function html() {
         const now = Date.now(), list = K.rows(people(), per, now, myCare()), top = list.slice(0, 3), rest = K.board(list).slice(3), mv = moves(per, list, now), sp = K.span(per, now);
         const left = sp ? sp.left + 1 : 0;
@@ -264,10 +285,10 @@
                online, so the chat doesn't become a snitch"): the round button opens People (people-directory.js: everyone, with Online
                right now at the top), which used to open from the Community heading. How it works moved next to the XP / Forever chips. */
             '<button type="button" class="rk-info rk-mem" data-rk="members" aria-haspopup="dialog" aria-label="' + esc(tr('members')) + '">' + ico('users', '', 'rk-info-i', '\u25cf') + '</button></div>' +
-            '<div class="rk-chips"><span class="rk-chip">' + pIco(per) + '<span>' + esc(per === 'all' ? tr('xp') : tr('sun')) + '</span></span>' +
+            '<p class="rk-win">' + sunHTML(esc(per === 'all' ? tr('winA') : per === 'm' ? tr('winM', { d: dShort(sp.end) }) : tr('winW'))) + '</p><div class="rk-chips">' +
             '<span class="rk-chip">' + (sp ? ico('hourglass', '', 'rk-hg', '\u231b') : '<b class="rk-inf8" aria-hidden="true">\u221e</b>') + '<span>' + esc(sp ? (left <= 1 ? tr('left1') : tr('leftN', { n: left })) : tr('forever')) + '</span></span>' +
             '<button type="button" class="rk-chip rk-how" data-rk="info" aria-haspopup="dialog">' + ico('info', '', 'rk-how-i', 'i') + '<span>' + esc(tr('info')) + '</span></button></div>' +
-            meHTML(list, mv);
+            meHTML(list, mv) + getHTML();
         if (!list.length) h += '<p class="rk-empty">' + ico('trophy', '', 'rk-empty-i', '') + '<span>' + sunHTML(esc(tr(per === 'w' ? 'emptyW' : per === 'm' ? 'emptyM' : 'empty'))) + '</span>' +
             (per === 'w' && K.rows(people(), 'm', now, myCare()).length ? '<button type="button" class="rk-seem" data-rk="per" data-k="m">' + esc(tr('seeM')) + '</button>' : '') + '</p>';
         else {
@@ -382,17 +403,15 @@
     /* ---------- the rules, behind the ⓘ (23 Oct, 15:00: off the board, one short line each) ---------- */
     let infEl = null, infBack = null;
     function infoHTML() {
-        const now = Date.now(), ws = K.span('w', now), ms = K.span('m', now);
-        const row = (icon, a, b, cur) => '<li' + (cur ? ' class="cur"' : '') + '><span class="rk-inf-i" aria-hidden="true">' + icon + '</span><span class="rk-inf-w"><b>' + esc(a) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + '</span></li>';
+        const row = (icon, a, b) => '<li><span class="rk-inf-i" aria-hidden="true">' + icon + '</span><span class="rk-inf-w"><b>' + sunHTML(esc(a)) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + '</span></li>';
         return '<div class="rk-lad-h rk-inf-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('info', '', '', 'i') + '</span><h3 class="rk-cmp-t">' + esc(tr('info')) + '</h3>' +
             '<button type="button" class="rk-lad-x" data-inf="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><ul class="rk-inf">' +
-            row(pIco('w'), tr('w') + ' \u00b7 ' + (ws ? tr('iW', { d: dShort(ws.start) }) : ''), tr('iWs'), per === 'w') +
-            row(pIco('m'), tr('m') + ' \u00b7 ' + (ms ? tr('iM', { d: dShort(ms.start) }) : ''), tr('iMs'), per === 'm') +
-            row(pIco('all'), tr('all') + ' \u00b7 ' + tr('iA'), tr('iAs'), per === 'all') +
+            GET.map(g => row(ico(g[1], '', '', g[2]), tr('k_' + g[0]) + ': +' + sunPts(g[0]) + ' \u2600', tr('capD', { n: sunCap(g[0]) }))).join('') +
+            row(pIco('w'), tr('iFull'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iNew'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iXp'), '') +
             row('<span class="rk-mv up">\u25b2</span><span class="rk-mv dn">\u25bc</span>', tr('iMove'), '') +
             row(ico('medal', '', '', '\u2605'), tr('iTie'), '') +
             row('<span class="rk-orb rk-hid"><i></i></span>', tr('iHid'), '') +
-            row(ico('hand', '', '', '\u261d'), tr('iTap'), tr('iDiff')) + '</ul>';
+            row(ico('hand', '', '', '\u261d'), tr('iTap'), '') + '</ul>';
     }
     function closeInfo() {
         if (!infEl) return;

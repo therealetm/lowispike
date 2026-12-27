@@ -402,5 +402,5 @@ test('B-roll: Save video saves one part by itself, from the grid and For You; Sa
   assert.match(home, /if \(k === 'saveall'\) return saveAll\(\);/);
   const idx = fs.readFileSync(path.join(__dirname, '..', 'studio', 'index.html'), 'utf8');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=29, the Save all button's look lives in st.css */
-  /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): v31 */ assert.match(idx, /video-machine\.js\?v=31/); assert.match(css, /\.st-saveall\{margin-top:14px;min-height:50px\}/);
+  /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): v31, 27 Dec 2026 v32 (blob) */ assert.match(idx, /video-machine\.js\?v=32/); assert.match(css, /\.st-saveall\{margin-top:14px;min-height:50px\}/);
 });

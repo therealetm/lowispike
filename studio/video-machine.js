@@ -466,7 +466,8 @@
     if (urls[id]) { try { URL.revokeObjectURL(urls[id]); } catch (e) { } delete urls[id]; } if (st.sel === id) { st.sel = rolls[0] ? rolls[0].id : ''; st.sess = null; if (st.sel) useRoll(st.sel); } FR = []; keep(); refresh('del'); }); }
   W.StudioVM = {
     ready: function () { return loadRolls().then(function () { refresh('load'); }); }, loaded: function () { return LOADED; },
-    rolls: function () { return rolls; }, adding: function () { return ADDING; }, add: addFiles, del: del,
+    rolls: function () { return rolls; }, blob: function (id) { return bGet(id); },   /* 27 Dec 2026: the clip itself, for a sharp picture of the person (studio/remix.js useMine) */
+    adding: function () { return ADDING; }, add: addFiles, del: del,
     sel: function () { var ss = sess(); return ss ? ss.id : ''; }, pick: function (id) { var ok = useRoll(id); refresh('pick'); return ok; },
     parts: function () { var ss = sess(); return ss ? ss.clips : []; }, partsOf: function (rid) { return st.cuts[rid] || []; },
     secOf: function (rid) { return lenOf(rid || st.sel); }, cut: function (n) { var ss = sess(); if (!ss) return null; var nx = cutTo(ss.id, n); FR = []; refresh('cut'); return nx; },

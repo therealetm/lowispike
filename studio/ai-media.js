@@ -84,12 +84,32 @@
   }
   var asUrl = function (b, m) { return 'data:' + (m || 'image/jpeg') + ';base64,' + b; };
   function toBlob(dataUrl) { return fetch(dataUrl).then(function (r) { return r.blob(); }); }
-  function pick(accept) { return new Promise(function (ok) { var f = D.createElement('input'); f.type = 'file'; f.accept = accept || 'image/*'; f.onchange = function () { ok(f.files && f.files[0] || null); }; f.click(); }); }
+  /* 27 Dec 2026 (Emmanuel: "I uploaded a selfie, it didn't work. I took a selfie, it didn't work."): the file field is in the page while
+     the phone's camera or library is open. A field that is in no page can lose its answer on an iPhone, so nothing came back. */
+  function pick(accept, capture) { return new Promise(function (ok) { var f = D.createElement('input'); f.type = 'file'; f.accept = accept || 'image/*'; if (capture) f.setAttribute('capture', capture);
+    f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0';
+    var done = function () { var fl = f.files && f.files[0] || null; if (f.parentNode) f.parentNode.removeChild(f); ok(fl); };
+    f.onchange = done; f.addEventListener('cancel', done); (D.body || D.documentElement).appendChild(f); f.click(); }); }
 
   /* ---------- your face photos, on this phone only ---------- */
   var FK = 'lowi.ai.faces';
-  function faces() { try { return JSON.parse(localStorage.getItem(FK) || '[]').slice(0, 3); } catch (e) { return []; } }
-  function setFaces(a) { try { localStorage.setItem(FK, JSON.stringify(a.slice(0, 3))); } catch (e) { S.toast(t('fail')); } }
+  /* 27 Dec 2026 (same message): a photo is never lost because the phone's small store is full. The photos are held here (FMEM) and
+     kept in the phone's big store (IndexedDB lowi-ai / kv / faces); the small store (localStorage) gets a copy when it has room and
+     is emptied of an old one when it has not. Still on this phone only. onFaces: told when the kept photos arrive after a start. */
+  var FMEM = null, FLIS = [];
+  function fdb(mode, fn) {
+    return new Promise(function (ok) { try { var r = indexedDB.open('lowi-ai', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+      r.onsuccess = function () { var d = r.result; try { var tx = d.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = function () { d.close(); ok(q && q.result); }; tx.onerror = tx.onabort = function () { d.close(); ok(null); }; } catch (e) { ok(null); } };
+      r.onerror = function () { ok(null); }; } catch (e) { ok(null); } });
+  }
+  function faces() { if (!FMEM) { try { FMEM = JSON.parse(localStorage.getItem(FK) || '[]').slice(0, 3); } catch (e) { FMEM = []; } if (!Array.isArray(FMEM)) FMEM = []; } return FMEM.slice(); }
+  function setFaces(a) {
+    FMEM = a.slice(0, 3); fdb('readwrite', function (s) { return s.put(FMEM, 'faces'); });
+    try { localStorage.setItem(FK, JSON.stringify(FMEM)); } catch (e) { try { localStorage.removeItem(FK); } catch (e2) { } }
+  }
+  faces(); fdb('readonly', function (s) { return s.get('faces'); }).then(function (v) {
+    if (!Array.isArray(v) || !v.length || FMEM.length) return; FMEM = v.filter(function (x) { return typeof x === 'string' && x; }).slice(0, 3);
+    FLIS.forEach(function (f) { try { f(); } catch (e) { } }); });
 
   /* ---------- AI photo of me ---------- */
   var ME = null;
@@ -211,5 +231,5 @@
   /* 27 Dec 2026 (Remix, studio/remix.js): the same server call, the same answers to "no credits" / "not a member", the same credits
      and the same photos of the person, so there is one store of them on the phone and one place that talks to ai-media. */
   W.StudioAiMedia = {openMe: openMe, openFood: openFood, buy: buyDlg, _assemble: assemble,
-    call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces};
+    call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces, onFaces: function (f) { if (typeof f === 'function') FLIS.push(f); }};
 })();

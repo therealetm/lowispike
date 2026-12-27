@@ -114,7 +114,8 @@ test('iPhone crash fix: the B-roll shelf is read without its videos, and only th
 });
 
 test('spoken.js lets the camera draw its own text look on the made video', () => {
-  assert.match(read('spoken.js'), /if \(P0 && typeof P0\.draw === 'function'\) return P0\.draw\(x, s, w, h\);/);
+  /* 27 Dec 2026 (Make a video (AI): captions that change with the second): the caller's own look also gets the second of the original video; the camera's look ignores it */
+  assert.match(read('spoken.js'), /if \(P0 && typeof P0\.draw === 'function'\) return P0\.draw\(x, s, w, h, at\);/);
 });
 
 test('bug fixes: no "Most common reason: ." and the recording title clears the X and counter', () => {

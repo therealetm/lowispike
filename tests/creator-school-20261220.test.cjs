@@ -309,7 +309,9 @@ test('the School is a page inside the Creator Studio: one door, loaded before th
      (tests/studio-nav-20261220.test.cjs pins the tab) */
   const hub = HOME.slice(HOME.indexOf('function hubPaint()'), HOME.indexOf('function camHTML()'));
   assert.doesNotMatch(hub, /st-scs|schoolRow/, 'in the tab: no row under the top bar any more');
-  assert.match(HOME, /h \+= schoolRow\(\) \+ row\('about'/, 'on the Studio\'s own page: the first row');
+  /* changed 27 Dec 2026 (Remix, DECISIONS.md "27 Dec 2026: Remix"): the School is still the first row; the AI group (Remix, AI credits)
+     now stands between it and About you. Before: /h \+= schoolRow\(\) \+ row\('about'/ */
+  assert.match(HOME, /h \+= schoolRow\(\) \+ aiRows\(false\) \+ row\('about'/, 'on the Studio\'s own page: the first row');
   assert.strictEqual((HOME.match(/schoolRow\(\)/g) || []).length, 2, 'one door per screen (the function, the rows; in the tab it is a tab)');
   const rail = HOME.slice(HOME.indexOf('function railHTML()'), HOME.indexOf('function swipeHost()')); assert.match(rail, /tabB\('school'/, 'the top bar has the School as its fourth tab');
   for (const f of ['index.html', 'apple-ui.js', 'home-orbit-v2.js', 'world-home-core.js']) assert.doesNotMatch(R(f), /StudioSchool|school\.js|Creator School/, f + ': nothing on Home');

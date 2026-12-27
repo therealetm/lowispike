@@ -132,6 +132,7 @@
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     down: '<path d="M12 4v12M6.5 10.5L12 16l5.5-5.5M5 20h14"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    remix: '<path d="M4 9a5 5 0 0 1 5-5h7M13.5 1.5 16 4l-2.5 2.5M20 15a5 5 0 0 1-5 5H8M10.5 22.5 8 20l2.5-2.5"/><path d="M10.5 9.6v4.8l4-2.4z" fill="currentColor"/>',
     credits: '<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.2A3 3 0 0 0 12 8c-1.7 0-3 1-3 2.2s1.3 1.8 3 1.8 3 .6 3 1.8-1.3 2.2-3 2.2a3 3 0 0 1-2.5-1.2M12 6.5V8M12 16v1.5"/>',
     food: '<path d="M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M16.5 3c-1.9 0-3 2.2-3 5.5 0 2 1 3 3 3V21"/>',
     /* the Download tab's big symbols: a channel (stacked videos), a transcript (a page of words), a video coming down onto the phone */
@@ -301,13 +302,21 @@
     LV.ask(q); if (TALKW && LIVEH) TALKW.appendChild(LIVEH);
   }
   /* the You tab: who you are, your work (one row each), and the owner's own tools */
+  /* 27 Dec 2026 (Remix, studio/remix.js; Emmanuel about a video he sent of a program that remakes working videos for your own
+     product: "that's exactly what I want the AI version of our Creator Studio to also do"): the AI group. Remix is its first row,
+     with what you get from it; the credits its pictures and videos cost are the row under it. The words are studio/remix-core.js. */
+  function aiRows(group) {
+    var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
+    var rows = row('remix', 'remix', R.title(), R.sub()) + row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
+    return group ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
+  }
   function youHTML() {
     var a = A() || {}, h = a.handle || '', f = +a.followers || 0, l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
     var v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen());
     var o = '<div class="ld-list st-you">' +
       '<button type="button" class="ld-row st-row st-acc" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-acc-av">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</span>' +
       '<span class="ld-row-tx"><b>' + esc(a.name || h || t('accounts')) + '</b><small>' + esc(l2) + '</small></span>' + chev() + '</button>' +
-      row('about', 'about', t('rAbout'), t('rAboutS')) + '</div>' +
+      row('about', 'about', t('rAbout'), t('rAboutS')) + '</div>' + aiRows(true) +
       '<p class="ld-label">' + esc(t('yWork')) + '</p><div class="ld-list">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div>';
@@ -400,7 +409,7 @@
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
     /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
-    h += schoolRow() + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
+    h += schoolRow() + aiRows(false) + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
     if (owner()) h += row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
@@ -860,6 +869,7 @@
     if (k === 'school') return W.StudioSchool && W.StudioSchool.open();
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
+    if (k === 'remix') return W.StudioRemix && W.StudioRemix.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();
     if (k === 'pcred') return W.StudioAiMedia && W.StudioAiMedia.buy();

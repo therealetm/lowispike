@@ -320,9 +320,11 @@
     var P = POS(), w = TXW; (s0 != null ? [{text: s0}] : texts()).forEach(function (x) { if (x && String(x.text || '').trim()) w = Math.min(w, wide(x.text, P.s)); });
     var lo = XL + w / 2, hi = XR - w / 2; P.x = Math.max(lo, Math.min(hi, Math.max(lo, Math.min(hi, P.x)) + dx)); P.y = Math.max(0.06, Math.min(0.85, P.y + dy)); setPos(P);
   }
-  function drawText(x, s, w, h, P0) {
-    /* 10 Dec 2026 (phase 6): the camera screen (studio/cam.js) bakes its own text look (Classic, Bold, Neon, Typewriter) and her sticker */
-    if (P0 && typeof P0.draw === 'function') return P0.draw(x, s, w, h);
+  function drawText(x, s, w, h, P0, at) {
+    /* 10 Dec 2026 (phase 6): the camera screen (studio/cam.js) bakes its own text look (Classic, Bold, Neon, Typewriter) and her sticker.
+       27 Dec 2026 (Remix): a caller's own draw also gets `at`, the second of the original video this picture is from, so a text can
+       change while the video runs (captions); callers that do not use it are unchanged */
+    if (P0 && typeof P0.draw === 'function') return P0.draw(x, s, w, h, at);
     var P = P0 || POS(), fs = P.s * w / 390, lh = fs * 1.22; x.font = FONT.replace('{s}', fs); x.textAlign = 'center'; x.textBaseline = 'middle';
     var ls = wrap(x, s, w * TXW), y0 = P.y * h + lh / 2, mw = 0; ls.forEach(function (l) { mw = Math.max(mw, x.measureText(l).width); });
     var cx = xIn(P.x, Math.max(0.02, Math.min(TXW, mw / w))) * w;   /* 10 Dec 2026: as far left or right as this text fits */
@@ -752,7 +754,7 @@
       var cv = D.createElement('canvas'); cv.width = OW; cv.height = OH; var x = cv.getContext('2d');
       var total = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), TOT = Math.max(1, Math.round(total * FPS)), k = 0, ri = 0, off = 0;
       var put = function (upTo) {
-        while (k < TOT && k / FPS <= upTo + 1e-6) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos); var fr = new W.VideoFrame(cv, {timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: k % (FPS * 2) === 0}); fr.close(); k++; }
+        while (k < TOT && k / FPS <= upTo + 1e-6) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos, v.currentTime); var fr = new W.VideoFrame(cv, {timestamp: Math.round(k * 1e6 / FPS), duration: Math.round(1e6 / FPS)}); venc.encode(fr, {keyFrame: k % (FPS * 2) === 0}); fr.close(); k++; }
         if (onP) onP(Math.min(99, Math.round(k / TOT * 100)));
       };
       var done = function () { if (dead) return; dead = true; clearInterval(wd); try { v.pause(); if (cb && v.cancelVideoFrameCallback) v.cancelVideoFrameCallback(cb); } catch (e) { }
@@ -801,7 +803,7 @@
       var rec = new MediaRecorder(stream, {mimeType: mt, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192000}), parts = [], k = 0, raf = 0, all = rs.reduce(function (a, r) { return a + r.e - r.s; }, 0), doneS = 0;
       rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
       rec.onstop = function () { W.cancelAnimationFrame(raf); try { ac.close(); } catch (e) { } res(new Blob(parts, {type: mt.split(';')[0]})); };
-      var paintF = function () { if (v.readyState >= 2) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos); } };
+      var paintF = function () { if (v.readyState >= 2) { frameTo(x, v, OW, OH, R); drawText(x, txt, OW, OH, R.pos, v.currentTime); } };
       var tick = function () { if (R.dead && R.dead()) { try { rec.onstop = null; rec.stop(); ac.close(); } catch (e) { } return rej(new Error('cancel')); }
         paintF(); var r = rs[k]; if (r && onP) onP(Math.min(99, Math.round((doneS + Math.max(0, v.currentTime - r.s)) / all * 100)));
         if (r && (v.currentTime >= r.e || v.ended)) { v.pause(); doneS += r.e - r.s; k++; if (rec.state === 'recording') rec.pause(); return next(); } raf = W.requestAnimationFrame(tick); };
@@ -997,7 +999,7 @@
             var dec = new W.VideoDecoder({output: function (fr) {
               try { var t = fr.timestamp / 1e6;
                 if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
-                  coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit, R.crop); drawText(cx, txt, OWx, OHx, R.pos);
+                  coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit, R.crop); drawText(cx, txt, OWx, OHx, R.pos, t);
                   var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); if (ot >= kf) kf = ot + 2e6; nf.close();
                   done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
               } finally { fr.close(); } }, error: fail});
@@ -1604,5 +1606,5 @@
     /* 16 Dec 2026 (space-delete): the X of a creator space tile (studio/space.js) deletes a recording for good: the phone's copy
        (lowi-spoken / takes: the video, its baked copy, its picture) and the one this page holds, so the feed and the cards agree */
     drop: function (id) { TAKES.filter(function (k) { return k.id === id; }).forEach(function (k) { k.gone = 1; dropTake(k); }); var p = takeDel(id); paint(); return p; },
-    feed: function (acc, i) { if (acc) A = acc; feedOpen(i || 0); }, _bake: bake, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
+    feed: function (acc, i) { if (acc) A = acc; feedOpen(i || 0); }, _bake: bake, _text: drawText /* 27 Dec 2026 (Remix): the Studio's text look, for captions */, _sound: soundTrack, _islands: islands, _join: joinParts, _wav: wavB64, _ed: function () { return ED; }};
 })();

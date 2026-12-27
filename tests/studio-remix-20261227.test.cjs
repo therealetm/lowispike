@@ -64,7 +64,10 @@ test('every word of the screens is there in English, German and Spanish; the ent
   /* every word the screens ask for exists, and every word that exists is asked for somewhere (no words nothing reaches) */
   const used = new Set(); for (const m of UI.matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
   assert.ok(used.size > 80); for (const k of used) assert.ok(C.TX[k], 'word ' + k);
-  const CORE = R('studio/remix-core.js'), a = CORE.indexOf('  var TX = {'), all = CORE.slice(0, a) + CORE.slice(CORE.indexOf('\n  };', a)) + UI + HOME + HTML;
+  /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): the page "Your own key" is its own file
+     (studio/own-key.js) with its words in the same list, so it counts as a place that shows them. Before: the rules, this screen,
+     the Studio's home and its page. */
+  const CORE = R('studio/remix-core.js'), a = CORE.indexOf('  var TX = {'), all = CORE.slice(0, a) + CORE.slice(CORE.indexOf('\n  };', a)) + UI + HOME + HTML + R('studio/own-key.js');
   for (const k of Object.keys(C.TX)) assert.ok(all.includes('\'' + k + '\''), 'a word nothing shows: ' + k);
   /* empty states say in words what is missing */
   assert.match(C.t('gEmptyS', 'en'), /Or pick a video from your Swipe file and I put you in it\./); assert.match(C.t('likeNone', 'en'), /You have no saved videos yet\. Save one in the Swipe file first\./); assert.match(C.t('noViews', 'en'), /No view numbers known yet/);
@@ -368,12 +371,21 @@ test('server: the two text requests need a session and a membership, are counted
 test('server: a scene\'s picture and video are checked before a credit is taken; prices are the server\'s own', () => {
   const img = FN.slice(FN.indexOf('if (b.action === "image")'), FN.indexOf('if (b.action === "video")')), vid = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_status")'));
   assert.match(img, /if \(!\/\^\(me\|food\|bite\|scene\)\$\/\.test\(kind\) \|\| !refs\.length\)/); assert.match(img, /const frame = kind === "scene" \? RC\.inFrame\(b, refs\.length\) : null; if \(kind === "scene" && !frame\) return out\(req, 400, \{ error: "bad_request" \}\);/);
-  assert.ok(img.indexOf('RC.inFrame(') < img.indexOf('pay(me.uid, 1)'), 'checked before paid'); assert.match(img, /const text = frame \? \[RC\.framePrompt\(frame\)\] : /);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `pay(me.uid, 1)` and
+     `pay(me.uid, VIDEO_PRICE)`. What is taken is now the chosen model's price from the list both sides share (1 and 20 on the
+     app's own road, as before; nothing on the person's own key); it is still taken only after the request was checked. */
+  assert.ok(img.indexOf('RC.inFrame(') > 0 && img.indexOf('RC.inFrame(') < img.indexOf('pay(me.uid, cost)'), 'checked before paid'); assert.match(img, /const cost = way\.own \|\| me\.owner \? 0 : RC\.picCredits\(way\.provider\);/); assert.match(img, /const text = frame \? \[RC\.framePrompt\(frame\)\] : /);
   assert.match(img, /if \(!part\) \{ await refund\(me\.uid, paid\); paid = 0;/, 'no picture, credit back'); assert.match(img, /\.slice\(0, 3\)/, 'at most three photos');
   assert.match(vid, /if \(!\/\^\(broll\|talk\|food\|scene\)\$\/\.test\(kind\) \|\| !b64ok\(b\.image\)\)/); assert.match(vid, /const scene = kind === "scene" \? RC\.inClip\(b\) : null; if \(scene && !scene\.ok\) return out\(req, 400, \{ error: scene\.error \}\);/);
-  assert.ok(vid.indexOf('RC.inClip(') < vid.indexOf('pay(me.uid, VIDEO_PRICE)'), 'the words are checked before 20 credits are taken'); assert.match(vid, /const prompt = scene \? RC\.clipPrompt\(scene\.ok\) : /);
+  assert.ok(vid.indexOf('RC.inClip(') > 0 && vid.indexOf('RC.inClip(') < vid.indexOf('pay(me.uid, price)'), 'the words are checked before the credits are taken'); assert.match(vid, /const price = way\.own \|\| me\.owner \? 0 : m\.credits;/);
+  assert.equal(C.modelOf('').credits, 20); assert.equal(C.picCredits('google'), 1); assert.match(vid, /const prompt = scene \? RC\.clipPrompt\(scene\.ok\) : /);
   assert.ok(!/b\.price|b\.credits|b\.cost/.test(FN), 'never a price from the phone');
-  assert.match(FN, /if \(job\.state === "running"\) \{ await sr\([^\n]*state: "failed"[^\n]*await refund\(job\.uid, job\.paid\); \}/, 'a failed video gives its credits back');
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `if (job.state === "running")
+     { await sr(... state: "failed" ...); await refund(job.uid, job.paid); }`, a look and then a write. Closing a job is now ONE
+     write that only succeeds while the row is still running (closeJob), and only the request that closed it gives back what the
+     row held (failJob), so two requests at once cannot give it back twice. */
+  assert.match(FN, /async function closeJob\(op: string, state: "done" \| "failed"\)[^\n]*\{\s+const rows = await sr\("\/rest\/v1\/ai_jobs\?op=eq\." \+ encodeURIComponent\(op\) \+ "&state=eq\.running", \{ method: "PATCH", body: JSON\.stringify\(\{ state \}\) \}\);/);
+  assert.match(FN, /async function failJob\(op: string\) \{ const job = await closeJob\(op, "failed"\); if \(job\) await refund\(job\.uid, job\.paid\); \}/, 'a failed video gives its credits back, once');
   /* no new secret, no new table */
   assert.ok(!/remix/.test(R('supabase/tx-sql.txt') || ''), 'Remix needs no SQL');
 });
@@ -382,14 +394,17 @@ test('server: a scene\'s picture and video are checked before a credit is taken;
 test('wiring: the rules and the joiner load before the screens, the screens before the Studio\'s home; one stylesheet', () => {
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* 27 Dec 2026 (evening): every changed file has a new number, so no phone keeps the question pages (remix 3 -> 4, ai-media 4 -> 5) */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=4"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=5"></script>') < at('<script src="remix.js?v=4"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=4"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=4"></script>') && at('<script src="remix.js?v=4"></script>') < at('<script src="home.js?v='));
-  at('<link rel="stylesheet" href="remix.css?v=4">');
+  /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
+     (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=5"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=6"></script>') < at('<script src="remix.js?v=5"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=5"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=5"></script>') && at('<script src="remix.js?v=5"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=5"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  at('<link rel="stylesheet" href="remix.css?v=5">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=4"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=5"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=4"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=5"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   assert.match(AM, /call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces\};/);
@@ -416,7 +431,7 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
   assert.match(fnBody(UI, 'open'), /page\('gen', null, '<div class="rx-stage" id="rxStage"><\/div><div class="rx-comp" id="rxComp">' \+ compHTML\(\) \+ '<\/div>', \{after: fillAll\}\);/, 'what was made above, the composer below, on one page');
   assert.match(fnBody(UI, 'pid'), /return step === 'gen' \? 'rx' : 'rx-' \+ step;/); assert.match(fnBody(UI, 'page'), /return P\.push\(pid\(step\), \{title: t\('title'\)/); assert.ok(!/history\.|popstate|#back/.test(UI), 'Back is the page stack\'s (studio/pages.js), not its own');
   /* the pages that are left are opened from this screen and lead back to it: your photos, the Swipe file sheet, "Change the words", "Film it myself" */
-  const pages = new Set(); for (const m of UI.matchAll(/\bpage\('([\w-]+)', /g)) pages.add(m[1]); assert.deepEqual([...pages].sort(), ['film', 'gen', 'like', 'script', 'you']);
+  const pages = new Set(); for (const m of UI.matchAll(/\bpage\('([\w-]+)', /g)) pages.add(m[1]); assert.deepEqual([...pages].sort(), ['film', 'gen', 'like', 'model', 'script', 'you']);   /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): "Which model makes it?" is one more page behind the screen, opened only by its chip. Before: without 'model' */
   for (const gone of ['startHTML', 'homeHTML', 'whyHTML', 'thingHTML', 'howHTML', 'freeHTML', 'nextHTML', 'doneHTML', 'listHTML', 'makeHTML', 'makeFootHTML', 'tileHTML', 'costHTML', 'openDraft', 'runAuto', 'pagePick', 'pageWhy', 'pageThing', 'pageHow', 'pageFree', 'pageMake', 'pageDone', 'pageList', 'pageNext', 'thingNext', 'youNext', 'freeGo', 'nextGo', 'toFrames', 'startClips', 'readSource', 'readSaved', 'writeScript'])
     assert.ok(!UI.includes('function ' + gone + '('), gone + ' is gone');
   for (const k of ['q0', 'q1', 'q2', 'q3', 'q4', 'qH', 'qF', 'qN', 'qNs', 'q6', 'q6v', 'q7', 'listT', 's1T', 's2T', 'auto', 'autoS', 'filmT', 'aiT', 'howS', 'mine', 'next', 'videos']) assert.equal(C.TX[k], undefined, 'the word ' + k + ' is gone with its page');
@@ -438,7 +453,9 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
 
 test('nothing opens or spends by itself: ONE tap on send makes everything, and only buttons that say their price spend', () => {
   const calls = []; for (const m of UI.matchAll(/call\(\{action: '(\w+)'(?:, kind: '(\w+)')?/g)) calls.push(m[1] + (m[2] ? ':' + m[2] : ''));
-  assert.deepEqual(calls.sort(), ['image:scene', 'remix_hook', 'remix_read', 'remix_script', 'video:scene', 'video_find', 'video_status']);   /* video_find (lead's review): asks for the person's own paid job after a reload, spends nothing */
+  /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): `models` asks which video models are on
+     for this person; it makes nothing and takes nothing. Before: the same list without it. */
+  assert.deepEqual(calls.sort(), ['image:scene', 'models', 'remix_hook', 'remix_read', 'remix_script', 'video:scene', 'video_find', 'video_status']);   /* video_find (lead's review): asks for the person's own paid job after a reload, spends nothing */
   /* the module does nothing when it loads: no page, no timer, no request */
   const top = UI.split('\n').filter(l => /^  [A-Za-z]/.test(l) && !/^  (var|function|D\.addEventListener|W\.StudioRemix =|'use strict')/.test(l));
   assert.deepEqual(top, [], 'only declarations, three listeners and the export at the top level');
@@ -469,7 +486,9 @@ test('a failed step says so in ONE plain line with "Try again" that goes on from
   /* 27 Dec 2026 (evening), rewritten. Before: every scene was a tile with its own "Again" on the pictures page. The lead's brief for
      the one screen: "A failed step says so in one plain line with 'Try again' that continues from that step; credits rules unchanged". */
   const card = fnBody(UI, 'cardHTML');
-  assert.match(card, /'<p class="rx-now rx-err" role="status">' \+ esc\(C\.failLine\(code, L, owner\(\)\)\) \+ '<\/p>'/, 'beside or under the picture, never on it'); assert.match(card, /data-rx="retry">/);
+  /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): the line follows the provider the run
+     went to (d.prov), so the owner reads which switch is meant. Before: C.failLine(code, L, owner()) */
+  assert.match(card, /'<p class="rx-now rx-err" role="status">' \+ esc\(C\.failLine\(code, L, owner\(\), d\.prov\)\) \+ '<\/p>'/, 'beside or under the picture, never on it'); assert.match(card, /data-rx="retry">/);
   assert.match(C.t('vFail', 'en'), /Its credits are back/); assert.match(C.t('vFail0', 'en'), /Nothing was charged/); assert.match(C.t('picFail', 'en'), /Nothing was charged/);
   assert.equal(C.failLine('vid', 'en'), 'Did not work. Its credits are back.'); assert.equal(C.failLine('vid0', 'en'), 'Did not start. Nothing was charged.'); assert.equal(C.failLine('pic', 'de'), C.t('picFail', 'de'));
   for (const k of C.FAILS) for (const l of ['en', 'de', 'es']) assert.ok(C.failLine(k, l), k + l);
@@ -925,7 +944,14 @@ test('the public repo: fixture people only, no assistant names, no other site re
   assert.ok(!/youtube|youtu\.be/i.test(all), 'TikTok and Instagram links only, as the Swipe file takes them');
   /* 27 Dec 2026 (evening): the stylesheet of the one screen has one @keyframes (the waiting picture); it joins the CSS words that are no names */
   for (const m of all.matchAll(/@[a-z0-9_.]{3,}/gi)) assert.ok(/\.example$/.test(m[0]) || /^@(media|ts-nocheck|supports|keyframes)/.test(m[0]), m[0]);
-  assert.ok(!/gpt|claude|gemini-|veo-|sora|kling/i.test(R('studio/remix-core.js') + UI), 'no model names in the rules or the screens');
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: no model name anywhere in the
+     rules or the screens. The person now chooses which video model makes their video, so ONE place names them: the list of models
+     in the rules (from its heading to picCredits), with the page each fact came from. Outside that list it still holds, in the
+     rules and in the screens alike, and the screens show a model's name only as that list gives it. */
+  const core = R('studio/remix-core.js'), la = core.indexOf('/* ---------------- 27 Dec 2026 (night): which model makes the video, and your own key ----------------'), lz = core.indexOf('  function picCredits(');
+  assert.ok(la > 0 && lz > la && lz - la < 9000, 'the list is one short stretch of the file');
+  assert.ok(!/gpt|claude|gemini-|veo-|sora|kling/i.test(core.slice(0, la) + core.slice(lz) + UI + R('studio/own-key.js')), 'no model names in the rules or the screens outside the list of models');
+  assert.ok(!/gpt|claude|sora/i.test(core + UI + R('studio/own-key.js')), 'and nothing else is named anywhere');
 });
 
 /* 27 Dec 2026, the lead's review before release ("Always fix the things you might trip over"): the two rough edges the build named. */
@@ -955,7 +981,11 @@ test('a paid video is found again after a reload in the moment between asking an
   d.scenes[0].op = 'models/v/operations/abc'; const c = C.revive(JSON.parse(JSON.stringify(d))); assert.equal(c.scenes[0].op, 'models/v/operations/abc'); assert.equal('rid' in c.scenes[0], false, 'the job name is enough once it is there');
   /* the server: the name is checked, written with the job, and only the person's own job is told */
   assert.match(FN, /const rid = \/\^\[a-z0-9\]\{16,40\}\$\/\.test\(String\(b\.rid \|\| ""\)\) \? String\(b\.rid\) : "";/);
-  assert.match(FN, /JSON\.stringify\(rid \? \{ op, uid: me\.uid, paid, rid \} : \{ op, uid: me\.uid, paid \}\)/, 'a request without a name is written as before');
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the row was written AFTER
+     Google had named the job, as `rid ? { op, uid, paid, rid } : { op, uid, paid }`. Now the row is written BEFORE the provider is
+     asked, under a short name of ours, with who makes it (never a key); a request without a name of its own still has no `rid`. */
+  assert.match(FN, /JSON\.stringify\(Object\.assign\(\{ op, uid: me\.uid, paid, provider: m\.provider, model: m\.id, own: way\.own \}, rid \? \{ rid \} : \{\}\)\)/, 'a request without a name is written without one');
+  { const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")')); assert.ok(v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') > 0 && v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') < v.indexOf('await falStart(') && v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') < v.indexOf('await veoStart('), 'written down first, asked second'); }
   const vf = FN.slice(FN.indexOf('if (b.action === "video_find")'), FN.indexOf('if (b.action === "video_status")'));
   assert.match(vf, /if \(!\/\^\[a-z0-9\]\{16,40\}\$\/\.test\(rid\)\) return out\(req, 400, \{ error: "bad_request" \}\);/);
   assert.match(vf, /ai_jobs\?select=op&uid=eq\." \+ encodeURIComponent\(me\.uid\) \+ "&rid=eq\." \+ rid \+ "&limit=1"/); assert.doesNotMatch(vf, /pay\(|refund\(/, 'finding costs nothing and gives nothing back');

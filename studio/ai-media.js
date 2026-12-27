@@ -7,7 +7,9 @@
      taking a bite": the AI reads the meal photo (which parts, in which order), draws the plate filling up step by step and, if the
      person wants, them taking the first bite; the phone puts the pictures together into a short vertical video (no upload of it).
    The pictures come from supabase/functions/ai-media (Gemini image models). The owner uses it free; everyone else needs AI credits
-   (public.ai_credits, bought with Stripe in "Buy credits"). */
+   (public.ai_credits, bought with Stripe in "Buy credits").
+   27 Dec 2026 (night): a member may also run pictures and videos on their OWN key (the page is studio/own-key.js; the key's store
+   and the one place it leaves the phone are here, "your own key" below). */
 (function () {
   'use strict';
   var S = window.STUDIO; if (!S || window.StudioAiMedia) return;
@@ -29,9 +31,9 @@
     noKey: ['The app has no Google AI key on the server yet.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel.', 'La app aún no tiene una clave de IA de Google en el servidor.'],
     noCredits: ['You have no AI credits yet.', 'Du hast noch keine KI-Credits.', 'Aún no tienes créditos de IA.'], fail: ['The AI could not make it. Try again.', 'Die KI konnte es nicht machen. Nochmal versuchen.', 'La IA no pudo hacerlo. Inténtalo de nuevo.'],
     credits: ['AI credits: {n}', 'KI-Credits: {n}', 'Créditos IA: {n}'], free: ['AI: free for you (admin)', 'KI: für dich kostenlos (Admin)', 'IA: gratis para ti (admin)'],
-    buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'], buyT: ['AI credits', 'KI-Credits', 'Créditos IA'], buySub: ['A picture costs 1 credit, an 8-second video 20. You pay safely with Stripe (card, Apple Pay, Google Pay).', 'Ein Bild kostet 1 Credit, ein 8-Sekunden-Video 20. Du zahlst sicher mit Stripe (Karte, Apple Pay, Google Pay).', 'Una imagen cuesta 1 crédito, un vídeo de 8 segundos 20. Pagas seguro con Stripe.'],
+    buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'], buyT: ['AI credits', 'KI-Credits', 'Créditos IA'], buySub: ['A picture costs 1 or 2 credits, an 8-second video from 20, depending on the model. You pay safely with Stripe (card, Apple Pay, Google Pay).', 'Ein Bild kostet 1 oder 2 Credits, ein 8-Sekunden-Video ab 20, je nach Modell. Du zahlst sicher mit Stripe (Karte, Apple Pay, Google Pay).', 'Una imagen cuesta 1 o 2 créditos, un vídeo de 8 segundos desde 20, según el modelo. Pagas seguro con Stripe.'],
     pack: ['{c} credits · {p}', '{c} Credits · {p}', '{c} créditos · {p}'], payOff: ['Payments are not switched on yet.', 'Bezahlen ist noch nicht eingeschaltet.', 'Los pagos aún no están activos.'], thanks: ['Thank you! Your credits are added.', 'Danke! Deine Credits sind da.', '¡Gracias! Tus créditos ya están.'],
-    move: ['🎬 Make it move (20)', '🎬 Bewegen lassen (20)', '🎬 Darle movimiento (20)'], talk: ['🗣 Make it talk (20)', '🗣 Sprechen lassen (20)', '🗣 Hacerlo hablar (20)'], sayWhat: ['What should you say? (about 8 seconds)', 'Was sollst du sagen? (etwa 8 Sekunden)', '¿Qué debes decir? (unos 8 segundos)'],
+    move: ['🎬 Make it move ({c})', '🎬 Bewegen lassen ({c})', '🎬 Darle movimiento ({c})'], talk: ['🗣 Make it talk ({c})', '🗣 Sprechen lassen ({c})', '🗣 Hacerlo hablar ({c})'], sayWhat: ['What should you say? (about 8 seconds)', 'Was sollst du sagen? (etwa 8 Sekunden)', '¿Qué debes decir? (unos 8 segundos)'],
     vWait: ['Making your video… about 1 to 2 minutes. You can keep this open.', 'Dein Video entsteht… etwa 1 bis 2 Minuten. Lass das offen.', 'Creando tu vídeo… 1 o 2 minutos. Déjalo abierto.'], vFail: ['The video could not be made. Your credits are back.', 'Das Video ging nicht. Deine Credits sind zurück.', 'No se pudo crear el vídeo. Tus créditos han vuelto.'],
     signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'], noRec: ['This phone cannot make videos here.', 'Dieses Handy kann hier keine Videos machen.', 'Este móvil no puede crear vídeos aquí.']
   };
@@ -41,11 +43,61 @@
   var SBURL = 'https://vnfwmifmsfecascwaody.supabase.co', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';   /* the app's public client key (studio/index.html), never a secret */
   function call(body) {
     var sb = S.sb && S.sb(); if (!sb) return Promise.reject(new Error('sign_in'));
+    var sent, prov; try { sent = withOwn(body); } catch (e) { return Promise.reject(e); }   /* the tap said "your key" and the key is not on this phone any more: nothing is sent */
+    prov = sent.own && sent.action !== 'models' ? Object.keys(sent.own)[0] : '';
     return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
-      return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(body)}); })
-      .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = String(j && j.detail || '').slice(0, 240); throw er; }   /* 27 Dec 2026 (evening): the owner's answers carry what Google said (studio/remix.js) */ return j; }); });
+      return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(sent)}); })
+      .then(function (r) { return r.json().then(function (j) { if (prov && j && (j.ok || j.error === 'own_key')) ownMark(prov, !j.ok); if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = String(j && j.detail || '').slice(0, 240); throw er; }   /* 27 Dec 2026 (evening): the owner's answers carry what Google said (studio/remix.js) */ return j; }); });
   }
+  /* ---------- your own key (27 Dec 2026, night; DECISIONS.md "which model makes it, and your own key"; the page: studio/own-key.js) ----------
+     A member's own key for a model provider lives on THIS PHONE ONLY, in localStorage 'lowi.studio.ownkey.v1':
+       {fal: '...', google: '...', bad: ['fal']}      bad: the provider refused that key the last time it was used
+     It is in no backup (account-sync-core.js syncs lowispike.* and a fixed list of lowi.* keys; this is neither), signing out takes
+     it away with the rest of lowi.*, and it leaves the phone only inside the one request that needs it, to this app's own ai-media
+     function and nowhere else: `own: {fal: '...'}` for a marketplace model, `own: {google: '...'}` for Google's. It is never put
+     into an entry, an error or a log. A request says what it wants with body.own:
+       true   it must run on the person's key (the tap said "your key"): no key here any more -> own_key, and nothing is sent
+       false  it must not (the tap said credits): the key stays on the phone
+       unset  the key is used when there is one (the older screens: AI photo of me, Food video) */
+  var OWNKEY = 'lowi.studio.ownkey.v1';
+  function core() { return W.StudioRemixCore || null; }
+  function ownRaw() { var o = null; try { o = JSON.parse(localStorage.getItem(OWNKEY) || 'null'); } catch (e) { o = null; } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+  function ownBadList(o) { return (Array.isArray(o.bad) ? o.bad : []).filter(function (p) { return typeof p === 'string'; }); }
+  function ownKeys() { var c = core(), o = ownRaw(), r = {}; if (c) c.OWN.forEach(function (p) { var k = c.ownKey(p, o[p]); if (k) r[p] = k; }); return r; }
+  function ownWrite(keys, bad) {
+    var o = {}, n = 0, p; for (p in keys) { o[p] = keys[p]; n++; } bad = bad.filter(function (x) { return !!keys[x]; }); if (bad.length) o.bad = bad;
+    try { if (n) localStorage.setItem(OWNKEY, JSON.stringify(o)); else localStorage.removeItem(OWNKEY); } catch (e) { return false; }
+    try { W.dispatchEvent(new Event('lowi:ownkey')); } catch (e) { }   /* the video screen asks again which models are on */
+    return true;
+  }
+  /* keep a key ('' = not one, nothing changes) / take it off this phone / what the page says about it: 'on' | 'off' | 'bad' */
+  function ownSet(p, v) { var c = core(), k = c ? c.ownKey(p, v) : '', keys = ownKeys(); if (!k) return false; keys[p] = k; return ownWrite(keys, ownBadList(ownRaw()).filter(function (x) { return x !== p; })); }
+  function ownDrop(p) { var keys = ownKeys(); delete keys[p]; return ownWrite(keys, ownBadList(ownRaw())); }
+  function ownState(p) { var k = ownKeys()[p]; return !k ? 'off' : ownBadList(ownRaw()).indexOf(p) >= 0 ? 'bad' : 'on'; }
+  function ownTail(p) { var k = ownKeys()[p] || ''; return k ? k.slice(-4) : ''; }   /* its last four signs, so the person can tell which key it is */
+  /* the provider answered about the key: refused (said on the key page until another key is saved) or taken */
+  function ownMark(p, bad) { var o = ownRaw(), l = ownBadList(o), was = l.indexOf(p) >= 0; if (was === bad || !ownKeys()[p]) return; ownWrite(ownKeys(), bad ? l.concat(p) : l.filter(function (x) { return x !== p; })); }
+  /* the provider a request goes to: a picture or video goes where its model is made (none named: Google's), a job where it was started */
+  function provOf(b) {
+    var c = core(), a = b.action, m; if (!c) return '';
+    if (a === 'image' || a === 'video') { m = c.modelOf(a === 'image' && b.kind !== 'scene' ? '' : b.model); return m ? m.provider : ''; }
+    return a === 'video_status' ? (/^fal\//.test(String(b.op || '')) ? 'fal' : 'google') : '';
+  }
+  function withOwn(body) {
+    var want = body ? body.own : undefined, o = {}, k, keys, p; for (k in body) if (k !== 'own') o[k] = body[k];
+    if (want === false) return o;
+    keys = ownKeys();
+    if (o.action === 'models') { if (keys.fal || keys.google) o.own = keys; return o; }
+    p = provOf(o); if (!p) return o;
+    if (!keys[p]) { if (want === true) throw new Error('own_key'); return o; }
+    o.own = {}; o.own[p] = keys[p]; return o;
+  }
+  /* what "Make it move" / "Make it talk" take here: 20, or nothing of the person's credits with their own Google key */
+  function vCost() { var c = core(); return ownKeys().google && c ? c.t('mOwn', L) : '20'; }
   function why(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ if (m === 'credits') { S.toast(t('noCredits')); return buyDlg(); }
+    /* 27 Dec 2026 (night): the person's own key was refused, or their account at the provider is empty: said in plain words, and
+       for a refused key the page where it is kept opens */
+    if ((m === 'own_key' || m === 'own_money') && core()) { S.toast(core().t(m === 'own_key' ? 'fOwnKey' : 'fOwnMoney', L)); if (m === 'own_key' && W.StudioOwnKey) W.StudioOwnKey.open(); return; }
     /* 27 Dec 2026 (evening): Google refusing the app's key (no billing, no model, no key) is the owner's to switch on; everyone else
        reads that it is not on yet and that nothing was taken (the server gave the credit back), not a word about keys */
     var offKey = m === 'no_quota' || m === 'no_model', own = CR ? !!CR.owner : !!(S.owner && S.owner());
@@ -105,7 +157,7 @@
       (ME.vid ? '<video class="am-out" src="' + ME.vid.url + '" playsinline controls autoplay loop></video><div class="btns"><button class="btn pri" data-am="vsave2">' + esc(t('saveV')) + '</button></div>' : '') +
       (ME.vbusy ? '<p class="note">' + esc(t('vWait')) + '</p>' : '') +
       (ME.img ? '<img class="am-out" alt="" src="' + ME.img + '"><div class="btns">' + (ME.o.onUse ? '<button class="btn pri" data-am="use">' + esc(t('use')) + '</button>' : '') + '<button class="btn" data-am="msave">' + esc(t('save')) + '</button><button class="btn" data-am="mmake">' + esc(t('again')) + '</button></div>' +
-        (ME.vbusy ? '' : '<div class="btns"><button class="btn" data-am="vmove">' + esc(t('move')) + '</button><button class="btn" data-am="vtalk">' + esc(t('talk')) + '</button></div><input id="amSay" placeholder="' + esc(t('sayWhat')) + '" value="' + esc(ME.o.lines || '') + '">') :
+        (ME.vbusy ? '' : '<div class="btns"><button class="btn" data-am="vmove">' + esc(t('move', {c: vCost()})) + '</button><button class="btn" data-am="vtalk">' + esc(t('talk', {c: vCost()})) + '</button></div><input id="amSay" placeholder="' + esc(t('sayWhat')) + '" value="' + esc(ME.o.lines || '') + '">') :
         '<div class="btns"><button class="btn" data-am="close">' + esc(t('close')) + '</button><button class="btn pri" data-am="mmake"' + (ME.busy ? ' disabled' : '') + '>' + esc(ME.busy ? t('making') : t('make')) + '</button></div>'));
   }
   var PLACES = {car: 'sitting in the driver\'s seat of their parked car, daylight through the windows', desk: 'sitting at their desk in a calm home office', kitchen: 'standing in a bright home kitchen', out: 'outside on a quiet street at golden hour', gym: 'in a gym between sets'};
@@ -212,4 +264,6 @@
      and the same photos of the person, so there is one store of them on the phone and one place that talks to ai-media. */
   W.StudioAiMedia = {openMe: openMe, openFood: openFood, buy: buyDlg, _assemble: assemble,
     call: call, why: why, credits: credits, b64: b64, pick: pick, faces: faces, setFaces: setFaces};
+  /* 27 Dec 2026 (night): your own key. has(p): is there one for that provider; the key itself is handed to nobody */
+  W.StudioAiMedia.own = {has: function (p) { return !!ownKeys()[p]; }, set: ownSet, drop: ownDrop, state: ownState, tail: ownTail, KEY: OWNKEY};
 })();

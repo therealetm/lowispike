@@ -49,7 +49,29 @@
 //        `act` nor `moves` the picture only comes alive). No picture or frame of another video is sent or accepted, as before.
 //        Google refusing the app's key (no billing, no model) answers 503 no_quota or no_model for pictures AND videos alike, with
 //        nothing taken; the owner (and only the owner) also gets `detail`, Google's own words, so the screen can say what to switch on.
-// Deploy: functions deploy ai-media (it checks the session itself).
+//   27 Dec 2026 (night, "which model makes it, and your own key"; DECISIONS.md). The list of video models is remix-core (MODELS).
+//   POST {action:"models", own?}  -> {models:[{id, provider, name, secs, credits, picture, own}]}   the models that are ON for this
+//        person, in the list's order. A model is on when its provider's key is on the server (GEMINI_API_KEY for the app's own road,
+//        FAL_KEY for the model marketplace) and the owner has not switched it off (AI_MODELS_OFF: ids with commas between them), or
+//        when the person sent their own key for that provider. No key anywhere: not listed. Members and the owner only, like the
+//        other Studio texts; it costs nothing and nobody outside is asked.
+//   video takes `model` (none: "veo", the app's own road, so nothing changes for anyone who never chooses) and takes THAT model's
+//        credits. image kind "scene" takes `model` too: with a marketplace model the first picture is made by the marketplace's
+//        picture model (RC.FAL_IMAGE), from the person's own photos only, as before.
+//   `own`: {fal: "..."} or {google: "..."}, the person's OWN key for that provider, sent by the phone inside the one request that
+//        needs it (models, image, video, video_status). Members and the owner only. With it the request runs on THEIR account and
+//        takes 0 credits; the app's key and the app's credits are not touched. The key is used for that one request and nothing
+//        else: never stored, never logged, never echoed, never in the job row, and what a provider answers is cleaned of it
+//        (RC.noKey) before it goes anywhere. Not shaped like a key, or refused by the provider: 401 own_key. Their account there has
+//        no money: 402 own_money. Nothing is taken either way. Never the app's key in place of theirs and never theirs in place of
+//        the app's: a job is fetched with the key it was started with (ai_jobs.own), whatever else the request carries.
+//   Every video is a row in ai_jobs BEFORE its provider is asked: {op: a short name of ours ("veo/..." or "fal/..."), uid, paid,
+//        rid, provider, model, own}. What the provider calls the job (ref) and where its result is (result) are written into the row
+//        when the provider has answered (supabase/tx/ai_jobs_provider_20261227.sql). A provider that says no closes the row, and
+//        what it held is given back ONCE (only the request that finds the row still running gets it). A row whose provider never
+//        answered within JOB_GRACE is closed and given back the same way when the phone asks for it (video_find, video_status).
+//        Rows from before that night are named after Google's own job and are fetched as they always were.
+// Deploy: the SQL first (ai_jobs_provider_20261227.sql), then functions deploy ai-media (it checks the session itself).
 import RC from "./remix-core.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const IMAGE_MODELS = (Deno.env.get("GEMINI_IMAGE_MODEL") || "gemini-3.1-flash-image,gemini-3.1-flash-image-preview,gemini-2.5-flash-image").split(",").map((s) => s.trim()).filter(Boolean);
@@ -98,6 +120,29 @@ async function member(uid: string): Promise<boolean> {
 }
 const answer = (j: { candidates?: { content?: { parts?: { text?: string }[] } }[] }) => { try { return JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x) => x.text || "").join("") || "{}"); } catch (_e) { return {}; } };
 const b64ok = (s: unknown) => typeof s === "string" && s.length > 100 && s.length < 2_800_000 && /^[A-Za-z0-9+/=]+$/.test(s.slice(0, 200));
+function b64of(bytes: Uint8Array): string { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); }
+
+/* ---------- 27 Dec 2026 (night): which key a request runs on ---------- */
+type Me = { uid: string; owner: boolean };
+type Way = { provider: string; key: string; own: boolean };
+type Stop = { stop: string; status: number };
+type Model = { id: string; provider: string; credits: number; fal?: { app: string } };
+const appKey = (provider: string) => Deno.env.get(provider === "fal" ? "FAL_KEY" : "GEMINI_API_KEY") || "";
+const modelsOff = () => (Deno.env.get("AI_MODELS_OFF") || "").split(",").map((x) => x.trim()).filter(Boolean);
+const sentKey = (b: Record<string, unknown>, provider: string) => b.own && typeof b.own === "object" ? (b.own as Record<string, unknown>)[provider] : undefined;
+/* With the person's own key for that provider: theirs and only theirs (members and the owner), and nothing of the app's, not its key
+   and not its credits. Without one: the app's key, as before. Never one in place of the other: a key that was sent and is no key is
+   refused, it does not fall back. `modelId`: a model the owner switched off on the app's key counts as no key there. */
+async function wayFor(b: Record<string, unknown>, provider: string, me: Me, modelId = ""): Promise<Way | Stop> {
+  const sent = sentKey(b, provider);
+  if (sent !== undefined && sent !== null && sent !== "") {
+    const key = RC.ownKey(provider, sent); if (!key) return { stop: "own_key", status: 401 };
+    if (!me.owner && !(await member(me.uid))) return { stop: "members_only", status: 403 };
+    return { provider, key, own: true };
+  }
+  const key = appKey(provider); if (!key || (modelId && modelsOff().includes(modelId))) return { stop: "not_configured", status: 503 };
+  return { provider, key, own: false };
+}
 
 /* 27 Dec 2026 (evening): Google says "no" to the app's key in more than one way: 429 with quota or billing in its words (no billing:
    the limit is 0), or 400 / 403 that name billing, the free tier or a precondition. All of them are no_quota, for pictures and for
@@ -109,36 +154,155 @@ function off(status: number, t: string): string {
 }
 function said(t: string): string { try { const j = JSON.parse(t); return clip(j?.error?.message || t, 240); } catch (_e) { return clip(t, 240); } }
 function refused(code: string, t: string): Error { return Object.assign(new Error(code), { detail: code === "no_quota" ? said(t) : "" }); }
-async function gemini(models: string[], parts: unknown[], cfg: Record<string, unknown>) {
-  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
+async function gemini(models: string[], parts: unknown[], cfg: Record<string, unknown>, way?: Way) {
+  const key = way ? way.key : Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");   /* way: the key this request runs on (27 Dec 2026, night); none: the app's, as every text request */
   for (const model of models) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: cfg }) });
     if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text()))) continue;
+    if (way && way.own && !r.ok) { const t = await r.text(); throw provNo(way, off(r.status, t) || (googleKeyNo(r.status, t) ? "bad_key" : "ai_failed"), ""); }   /* a person's own key: what Google answers about it is in no log and no answer */
     const no = r.ok ? "" : off(r.status, await r.clone().text()); if (no) throw refused(no, await r.text());   /* no_quota: Google billing is not switched on for the key */
     if (!r.ok) { console.error("gemini", model, r.status, (await r.text()).slice(0, 300)); throw new Error("ai_failed"); }
     return await r.json();
   }
+  if (way && way.own) throw provNo(way, "no_model", "");
   throw new Error("no_model");
+}
+/* ---------- a provider's "no", by whose key it was (27 Dec 2026, night) ---------- */
+/* On the app's key: as before; no_quota carries the provider's own words for the owner, cleaned of the key, and a key the provider
+   refuses is no_quota too ("this provider is switched off", nothing taken). On a person's own key: own_key (their key was refused) or
+   own_money (their account there has no money, no billing or no video model), and not a word of the provider's answer goes on. */
+function provNo(way: Way, code: string, t: string): Error {
+  if (way.own) return new Error(code === "bad_key" ? "own_key" : code === "no_quota" || code === "no_model" ? "own_money" : code || "ai_failed");
+  return refused(code === "bad_key" ? "no_quota" : code || "ai_failed", way.provider === "fal" ? falSaid(t, way) : RC.noKey(t, way.key));
+}
+/* Google's "no" to the key itself: 401, 403, or 400 with the key in its words */
+function googleKeyNo(status: number, t: string): boolean { return status === 401 || status === 403 || (status === 400 && /api[ _]?key|credential|unauthenticated/i.test(t)); }
+/* The marketplace's "no" (https://fal.ai/docs/documentation/model-apis/inference/queue and its errors page, read 27 Dec 2026): 401
+   the key is wrong or revoked; 403 the key may not do this, or the account is locked; 402, or 403 / 429 that name the balance: no
+   money on the account; 429 otherwise: a busy minute. Anything else is not a "no" to the key. */
+function falNo(status: number, t: string): string {
+  const money = /balance|insufficient|locked|exhausted|top.?up|payment|funds/i.test(t);
+  return status === 402 || ((status === 403 || status === 429) && money) ? "no_quota" : status === 401 || status === 403 ? "bad_key" : status === 429 ? "busy" : "";
+}
+/* the marketplace's own sentence about a request that failed, short and without the key */
+function falSaid(t: string, way: Way): string {
+  let d: unknown = ""; try { const j = JSON.parse(t); d = Array.isArray(j?.detail) ? (j.detail[0]?.msg || j.detail[0]?.type) : j?.detail || j?.error || j?.error_type; } catch (_e) { d = ""; }
+  return clip(RC.noKey(typeof d === "string" ? d : "", way.key), 200);
 }
 /* ---------- AI video (Veo through the same Gemini key; switches on with Google billing) ---------- */
 const VIDEO_PRICE = 20;   /* credits for one 8 s video (a picture is 1) */
 let VEO: string[] | null = null;
-async function veoModels(key: string): Promise<string[]> {
+async function veoModels(key: string, own = false): Promise<string[]> {
   const env = (Deno.env.get("GEMINI_VIDEO_MODEL") || "").split(",").map((x) => x.trim()).filter(Boolean);
   if (env.length) return env;
-  if (VEO && VEO.length) return VEO;
+  if (!own && VEO && VEO.length) return VEO;
   const found: string[] = [];
   try { const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": key } }); const j = await r.json();
     (j.models || []).forEach((m: { name: string; supportedGenerationMethods?: string[] }) => { if (/veo/i.test(m.name) && (m.supportedGenerationMethods || []).includes("predictLongRunning")) found.push(m.name.replace(/^models\//, "")); }); } catch (_e) { /* none */ }
   /* the fast ones first (cheaper), newest first */
   found.sort((a, b) => (/fast/.test(b) ? 1 : 0) - (/fast/.test(a) ? 1 : 0) || b.localeCompare(a));
-  VEO = found.length ? found : ["veo-3.1-fast-generate-preview", "veo-3.0-fast-generate-001"];
-  return VEO;
+  const list = found.length ? found : ["veo-3.1-fast-generate-preview", "veo-3.0-fast-generate-001"];
+  if (!own) VEO = list;   /* what a person's own key can see is asked each time and kept nowhere */
+  return list;
 }
 async function sr(path: string, init: RequestInit = {}) {
   const r = await fetch(URL0 + path, { ...init, headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers || {}) } });
   const t = await r.text(); if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 120)); return t ? JSON.parse(t) : null;
+}
+/* ---------- video jobs (public.ai_jobs; only this function reads or writes it) ---------- */
+const JOB_GRACE = 180_000;   /* ms: a row whose provider never answered the request that started it is closed and given back after this */
+const JOB_OLD = 2 * 3_600_000;   /* ms: a running job on the app's key that still cannot be asked about after this is closed and given back (the marketplace keeps a result for about an hour) */
+/* close a running job ONCE: only the request that finds the row still running gets it back, and with it what the row held */
+async function closeJob(op: string, state: "done" | "failed"): Promise<{ uid: string; paid: number } | null> {
+  const rows = await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op) + "&state=eq.running", { method: "PATCH", body: JSON.stringify({ state }) });
+  return rows && rows[0] ? rows[0] : null;
+}
+/* a video that did not come: its row is closed and its credits go back, once (a job on the person's own key held none) */
+async function failJob(op: string) { const job = await closeJob(op, "failed"); if (job) await refund(job.uid, job.paid); }
+type Started = { ref: string; result: string };
+type End = { wait?: boolean; failed?: boolean; why?: string; file?: string; auth?: boolean };
+/* Veo through a Google key: the first model that takes the request names the job */
+async function veoStart(prompt: string, image: string, way: Way): Promise<Started> {
+  let op = "", lastErr = "", lastWhy = "";
+  for (const model of await veoModels(way.key, way.own)) {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":predictLongRunning", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": way.key },
+      body: JSON.stringify({ instances: [{ prompt, image: { bytesBase64Encoded: image, mimeType: "image/jpeg" } }], parameters: { aspectRatio: "9:16" } }) });
+    const t = await r.text();
+    if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(t))) { lastErr = "no_model"; continue; }
+    const no = r.ok ? "" : off(r.status, t); if (no) { lastErr = no; lastWhy = t; break; }   /* the same answer as for a picture */
+    if (!r.ok && way.own) { lastErr = googleKeyNo(r.status, t) ? "bad_key" : "ai_failed"; break; }   /* a person's own key: nothing of it in a log */
+    if (!r.ok) { console.error("veo", model, r.status, t.slice(0, 300)); lastErr = "ai_failed"; break; }
+    op = (JSON.parse(t) || {}).name || ""; break;
+  }
+  if (!op && way.own) throw provNo(way, lastErr || "ai_failed", "");
+  if (!op) throw refused(lastErr || "ai_failed", lastWhy);
+  if (!/^[A-Za-z0-9/_.-]{3,300}$/.test(op)) throw new Error("ai_failed");
+  return { ref: op, result: "" };
+}
+/* where a Veo job stands: {wait} | {failed, why} | {file: where the video is, fetched with the same key} */
+async function veoEnd(ref: string, way: Way): Promise<End> {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/" + ref, { headers: { "x-goog-api-key": way.key } }); const t = await r.text();
+  if (way.own && !r.ok && googleKeyNo(r.status, t)) throw new Error("own_key");
+  let j: Record<string, any> = {}; try { j = JSON.parse(t) || {}; } catch (_e) { j = {}; }
+  if (!j.done) return { wait: true };
+  const uri = j?.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri || "";
+  if (j.error || !uri) return { failed: true, why: RC.noKey(String(j?.error?.message || j?.response?.generateVideoResponse?.raiMediaFilteredReasons?.[0] || ""), way.key) };
+  return { file: String(uri), auth: true };
+}
+/* A marketplace model (queue: https://fal.ai/docs/documentation/model-apis/inference/queue, read 27 Dec 2026, and the marketplace's
+   own client package): the request goes into the model's queue with "Authorization: Key ..."; the answer names the job and gives the
+   addresses to ask about it (status_url) and to fetch its result (response_url). Those addresses are kept as they came, never built
+   here, and a key is only ever sent to the marketplace's own hosts (RC.falUrl). */
+async function falStart(m: Model, prompt: string, image: string, way: Way): Promise<Started> {
+  const r = await fetch("https://queue.fal.run/" + m.fal!.app, { method: "POST", headers: { Authorization: "Key " + way.key, "Content-Type": "application/json" }, body: JSON.stringify(RC.falInput(m, prompt, image)) });
+  const t = await r.text();
+  if (!r.ok) { const no = falNo(r.status, t); if (!no && !way.own) console.error("fal", m.id, r.status, RC.noKey(t, way.key).slice(0, 300)); throw provNo(way, no || "ai_failed", t); }
+  let j: Record<string, unknown> = {}; try { j = JSON.parse(t) || {}; } catch (_e) { j = {}; }
+  const ref = RC.falUrl(j.status_url), result = RC.falUrl(j.response_url);
+  if (!ref || !result) throw new Error("ai_failed");
+  return { ref, result };
+}
+/* an answer that says nothing about the job itself: the key is refused or the account is empty (said so; the job stays as it is),
+   the job is not known there any more (404: nobody can fetch it, so it is closed), anything else: asked again later */
+function falAway(status: number, t: string, way: Way): End {
+  if (status === 404) return { failed: true, why: "" };
+  const no = falNo(status, t); if (no === "bad_key" || no === "no_quota") throw provNo(way, no, t);
+  return { wait: true };
+}
+/* where a marketplace job stands. Its status is IN_QUEUE, IN_PROGRESS or COMPLETED, and a request that FAILED is COMPLETED too, so
+   the result is read: the model's answer with the video's address, or the marketplace's error ({detail, error_type}; 422 with a
+   list). A result is kept there for about an hour. */
+async function falEnd(job: { result?: string }, ref: string, way: Way): Promise<End> {
+  const su = RC.falUrl(ref), ru = RC.falUrl(job.result); if (!su || !ru) return { failed: true, why: "" };
+  const head = { Authorization: "Key " + way.key };
+  const s = await fetch(su, { headers: head }); const st = await s.text();
+  if (!s.ok) return falAway(s.status, st, way);
+  let sj: Record<string, unknown> = {}; try { sj = JSON.parse(st) || {}; } catch (_e) { sj = {}; }
+  if (sj.status !== "COMPLETED") return { wait: true };
+  const r = await fetch(ru, { headers: head }); const rt = await r.text();
+  let rj: Record<string, any> = {}, json = true; try { rj = JSON.parse(rt) || {}; } catch (_e) { rj = {}; json = false; }
+  if (!r.ok) {
+    if (r.status === 401 || r.status === 403 || r.status === 404 || r.status === 429) return falAway(r.status, rt, way);
+    /* the marketplace's error for a request that failed; an answer that is not one of its own (a gateway's hiccup) is asked again */
+    return r.status === 422 || (json && (rj.detail !== undefined || rj.error_type !== undefined || sj.error !== undefined)) ? { failed: true, why: falSaid(rt, way) } : { wait: true };
+  }
+  const file = RC.fileUrl(rj?.video?.url);
+  return file ? { file } : { failed: true, why: falSaid(rt, way) };
+}
+/* a first picture from the marketplace's picture model (RC.FAL_IMAGE; its "edit" road keeps the face of the photos it is given):
+   asked and answered in one request, the picture inside the answer (sync_mode: it is not kept in the account's history there).
+   Should it come as an address all the same, the file is fetched here, never by the phone. null: no picture came. */
+async function falImage(prompt: string, refs: string[], way: Way): Promise<{ data: string; mime: string } | null> {
+  const r = await fetch("https://fal.run/" + RC.FAL_IMAGE.app, { method: "POST", headers: { Authorization: "Key " + way.key, "Content-Type": "application/json" }, body: JSON.stringify(RC.falImageInput(prompt, refs)) });
+  const t = await r.text();
+  if (!r.ok) { const no = falNo(r.status, t); if (no) throw provNo(way, no, t); if (!way.own) console.error("fal", "image", r.status, RC.noKey(t, way.key).slice(0, 300)); return null; }
+  let j: Record<string, any> = {}; try { j = JSON.parse(t) || {}; } catch (_e) { j = {}; }
+  const u = String(j?.images?.[0]?.url || ""), m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(u);
+  if (m) return { data: m[2], mime: m[1] };
+  const f = RC.fileUrl(u); if (!f) return null;
+  const v = await fetch(f); if (!v.ok) return null;
+  return { data: b64of(new Uint8Array(await v.arrayBuffer())), mime: clip(v.headers.get("content-type") || j?.images?.[0]?.content_type, 40) || "image/jpeg" };
 }
 const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
 
@@ -188,7 +352,13 @@ Deno.serve(async (req) => {
       if (!/^(me|food|bite|scene)$/.test(kind) || !refs.length) return out(req, 400, { error: "bad_request" });
       /* 27 Dec 2026 (Remix): a scene's first picture. Its look, its action and the number of photos are checked before a credit is taken. */
       const frame = kind === "scene" ? RC.inFrame(b, refs.length) : null; if (kind === "scene" && !frame) return out(req, 400, { error: "bad_request" });
-      if (!me.owner) { if (!(await pay(me.uid, 1))) return out(req, 402, { error: "credits" }); paid = 1; }
+      /* 27 Dec 2026 (night): a scene's first picture is made where its video will be made (`model`: none named is the app's own
+         road), on the app's key or on the person's own. Decided before a credit is taken: no key there is 503 not_configured, a key
+         of the person's own that is no key is 401 own_key. On their own key nothing is taken; the owner pays nothing. */
+      const vm: Model | null = kind === "scene" ? RC.modelOf(b.model) : RC.modelOf(""); if (!vm) return out(req, 400, { error: "bad_request" });
+      const way = await wayFor(b, vm.provider, me, kind === "scene" ? vm.id : ""); if ("stop" in way) return out(req, way.status, { error: way.stop });
+      const cost = way.own || me.owner ? 0 : RC.picCredits(way.provider);
+      if (cost) { if (!(await pay(me.uid, cost))) return out(req, 402, { error: "credits" }); paid = cost; }
       await count(me.owner ? "owner" : me.uid, "image_" + kind);
       const steps = (Array.isArray(b.steps) ? b.steps : []).map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6), step = Math.max(1, Math.min(steps.length || 1, Number(b.step) || 1));
       const title = clip(b.title, 80) || "the meal";
@@ -204,8 +374,13 @@ Deno.serve(async (req) => {
       ] : [
         "Vertical 9:16 realistic phone video still: the person from the first reference photo (same face, skin tone, hair, body and age) sits at a table and takes a happy first bite of the meal in the second reference photo (" + title + "). The plate is in front of them. Natural light, no text, no logos.",
       ];
+      if (way.provider === "fal") {   /* the marketplace's picture model: the same instructions, the same photos, nothing else */
+        const pic = await falImage(text.join("\n"), refs, way);
+        if (!pic) { await refund(me.uid, paid); paid = 0; return out(req, 502, { error: "no_image" }); }
+        return out(req, 200, { ok: true, image: pic.data, mime: pic.mime });
+      }
       const j = await gemini(IMAGE_MODELS, refs.map((d: string) => ({ inlineData: { mimeType: "image/jpeg", data: d } })).concat([{ text: text.join("\n") }]),
-        { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } });
+        { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } }, way);
       const part = (j?.candidates?.[0]?.content?.parts || []).find((p: { inlineData?: { data?: string } }) => p.inlineData && p.inlineData.data);
       if (!part) { await refund(me.uid, paid); paid = 0; return out(req, 502, { error: "no_image", detail: clip(j?.candidates?.[0]?.finishReason || j?.promptFeedback?.blockReason, 60) }); }
       return out(req, 200, { ok: true, image: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" });
@@ -217,28 +392,30 @@ Deno.serve(async (req) => {
       /* 27 Dec 2026 (Remix): a scene from its first picture. The words the person says are checked before a credit is taken:
          at most 20 words, and no health claim or rating (the person may have changed what the AI wrote). */
       const scene = kind === "scene" ? RC.inClip(b) : null; if (scene && !scene.ok) return out(req, 400, { error: scene.error });
-      const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return out(req, 503, { error: "not_configured" });
-      if (!me.owner) { if (!(await pay(me.uid, VIDEO_PRICE))) return out(req, 402, { error: "credits" }); paid = VIDEO_PRICE; }
+      /* 27 Dec 2026 (night): which model makes it (none named: the app's own road, as before) and on whose key. All of it is
+         decided before a credit is taken: no key for that provider is 503 not_configured, a key of the person's own that is no key
+         is 401 own_key. On their own key nothing is taken; the owner pays nothing; everyone else pays that model's price. */
+      const m: Model | null = RC.modelOf(b.model); if (!m) return out(req, 400, { error: "bad_request" });
+      const way = await wayFor(b, m.provider, me, m.id); if ("stop" in way) return out(req, way.status, { error: way.stop });
+      const price = way.own || me.owner ? 0 : m.credits;
+      if (price) { if (!(await pay(me.uid, price))) return out(req, 402, { error: "credits" }); paid = price; }
       await count(me.owner ? "owner" : me.uid, "video_" + kind);
       const lines = clip(b.lines, 400), what = clip(b.prompt, 300);
       const prompt = scene ? RC.clipPrompt(scene.ok) : kind === "talk" ? "A realistic vertical phone selfie video. The person in the picture looks into the camera and says, in a natural, relaxed voice, in the language of the words: \"" + lines + "\". Realistic lip movement and small natural head movements, the same place, clothes and light as the picture. No music, no captions, no text on screen."
         : kind === "food" ? "A realistic vertical food video made from this picture: " + (what || "slow push-in on the plate, steam rising, appetising light") + ". No hands unless asked, no text."
         : "A realistic vertical phone video made from this picture of the same person: " + (what || "they sit relaxed and look around, then into the camera, natural small movements") + ". Handheld phone feel, the same face, clothes and light. No text, no music.";
-      let op = "", lastErr = "", lastWhy = "";
-      for (const model of await veoModels(key)) {
-        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":predictLongRunning", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({ instances: [{ prompt, image: { bytesBase64Encoded: b.image, mimeType: "image/jpeg" } }], parameters: { aspectRatio: "9:16" } }) });
-        const t = await r.text();
-        if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(t))) { lastErr = "no_model"; continue; }
-        const no = r.ok ? "" : off(r.status, t); if (no) { lastErr = no; lastWhy = t; break; }   /* the same answer as for a picture */
-        if (!r.ok) { console.error("veo", model, r.status, t.slice(0, 300)); lastErr = "ai_failed"; break; }
-        op = (JSON.parse(t) || {}).name || ""; break;
-      }
-      if (!op) throw refused(lastErr || "ai_failed", lastWhy);
       /* 27 Dec 2026: `rid` is the request's own name, made by the phone before it asks, so a page that was reloaded while this request
          was on its way finds its job again (video_find) instead of paying twice (supabase/tx/ai_jobs_rid_20261227.sql) */
       const rid = /^[a-z0-9]{16,40}$/.test(String(b.rid || "")) ? String(b.rid) : "";
-      await sr("/rest/v1/ai_jobs", { method: "POST", body: JSON.stringify(rid ? { op, uid: me.uid, paid, rid } : { op, uid: me.uid, paid }) }); paid = 0;   /* from here the job holds the credits */
+      /* 27 Dec 2026 (night): the job is written down BEFORE its provider is asked, under a short name of ours, so a request that dies
+         on its way leaves a row that still holds what was taken and that the phone finds by `rid`. Never a key in it. */
+      const op = (m.provider === "fal" ? "fal/" : "veo/") + crypto.randomUUID().replace(/-/g, "");
+      await sr("/rest/v1/ai_jobs", { method: "POST", body: JSON.stringify(Object.assign({ op, uid: me.uid, paid, provider: m.provider, model: m.id, own: way.own }, rid ? { rid } : {})) }); paid = 0;   /* from here the job holds the credits */
+      let got: Started;
+      try { got = m.provider === "fal" ? await falStart(m, prompt, String(b.image), way) : await veoStart(prompt, String(b.image), way); }
+      catch (e) { try { await failJob(op); } catch (_e) { /* the row is closed when the phone asks for it */ } throw e; }   /* the provider said no: nothing stays taken */
+      const kept = await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op) + "&state=eq.running", { method: "PATCH", body: JSON.stringify({ ref: got.ref, result: got.result || null }) });
+      if (!kept || !kept.length) throw new Error("ai_failed");   /* it was closed and given back in the meantime */
       return out(req, 200, { ok: true, op });
     }
     if (b.action === "video_find") {   /* the person's own job by the name their phone gave the request; nothing else is told */
@@ -248,20 +425,43 @@ Deno.serve(async (req) => {
     }
     if (b.action === "video_status") {
       const op = clip(b.op, 300); if (!/^[A-Za-z0-9/_.-]+$/.test(op)) return out(req, 400, { error: "bad_request" });
-      const rows = await sr("/rest/v1/ai_jobs?select=uid,paid,state&op=eq." + encodeURIComponent(op)); const job = rows && rows[0];
+      const rows = await sr("/rest/v1/ai_jobs?select=*&op=eq." + encodeURIComponent(op)); const job = rows && rows[0];
       if (!job || job.uid !== me.uid) return out(req, 404, { error: "not_found" });
-      const key = Deno.env.get("GEMINI_API_KEY") || "";
-      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/" + op, { headers: { "x-goog-api-key": key } }); const j = await r.json();
-      if (!j.done) return out(req, 200, { ok: true, done: false });
-      const uri = j?.response?.generateVideoResponse?.generatedSamples?.[0]?.video?.uri || "";
-      if (j.error || !uri) {
-        if (job.state === "running") { await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op), { method: "PATCH", body: JSON.stringify({ state: "failed" }) }); await refund(job.uid, job.paid); }
-        return out(req, 200, { ok: true, done: true, failed: true, why: clip(j?.error?.message || j?.response?.generateVideoResponse?.raiMediaFilteredReasons?.[0], 200) });
+      if (job.state === "failed") return out(req, 200, { ok: true, done: true, failed: true });   /* closed before: what it held went back then */
+      /* 27 Dec 2026 (night): the key the job was started with, and no other. On the person's own key the phone sends it again
+         (missing or no key: 401 own_key, and the job stays as it is); else the app's, whatever the request carries. */
+      const provider = job.provider === "fal" ? "fal" : "google";
+      let way: Way;
+      if (job.own === true) { const key = RC.ownKey(provider, sentKey(b, provider)); if (!key) return out(req, 401, { error: "own_key" }); way = { provider, key, own: true }; }
+      else way = { provider, key: appKey(provider), own: false };
+      /* the app's key for that provider is not on the server any more: nobody can fetch this video, so nothing stays taken */
+      if (!way.key) { await failJob(op); return out(req, 200, { ok: true, done: true, failed: true }); }
+      /* rows since that night carry what the provider calls the job (ref); a row from before is named after Google's own job */
+      const ref = job.provider ? String(job.ref || "") : op;
+      if (!ref) {   /* the provider has not answered the request that started it: wait a little, then nothing stays taken */
+        if (Date.now() - Date.parse(String(job.created_at)) < JOB_GRACE) return out(req, 200, { ok: true, done: false });
+        await failJob(op); return out(req, 200, { ok: true, done: true, failed: true });
       }
-      const v = await fetch(uri, { headers: { "x-goog-api-key": key } }); if (!v.ok) return out(req, 502, { error: "download" });
-      const bytes = new Uint8Array(await v.arrayBuffer()); let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      if (job.state === "running") await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op), { method: "PATCH", body: JSON.stringify({ state: "done" }) });
-      return out(req, 200, { ok: true, done: true, video: btoa(s), mime: "video/mp4" });
+      let end: End;
+      try { end = provider === "fal" ? await falEnd(job, ref, way) : await veoEnd(ref, way); }
+      catch (e) {   /* the provider cannot be asked (the app's key is refused there): said as it is, and after JOB_OLD nothing stays taken */
+        if (way.own || Date.now() - Date.parse(String(job.created_at)) < JOB_OLD) throw e;
+        await failJob(op); return out(req, 200, { ok: true, done: true, failed: true });
+      }
+      if (end.wait) return out(req, 200, { ok: true, done: false });
+      if (end.failed || !end.file) { await failJob(op); return out(req, 200, { ok: true, done: true, failed: true, why: clip(end.why, 200) }); }
+      /* the finished file is fetched HERE and handed to the phone as it always was: the phone never gets a provider's address.
+         Google's file needs the key; the marketplace's does not, and no key is sent to it. */
+      const v = await fetch(end.file, end.auth && /^https:\/\/([a-z0-9-]+\.)*googleapis\.com\//i.test(end.file) ? { headers: { "x-goog-api-key": way.key } } : {}); if (!v.ok) return out(req, 502, { error: "download" });
+      const bytes = new Uint8Array(await v.arrayBuffer()); if (!bytes.length || bytes.length > 60_000_000) return out(req, 502, { error: "download" });
+      await closeJob(op, "done");
+      return out(req, 200, { ok: true, done: true, video: b64of(bytes), mime: "video/mp4" });
+    }
+    /* 27 Dec 2026 (night): which models are on for this person; nothing is asked outside and nothing is taken */
+    if (b.action === "models") {
+      if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
+      const have = (p: string) => RC.ownKey(p, sentKey(b, p)) ? "own" : appKey(p) ? "app" : "";
+      return out(req, 200, { ok: true, models: RC.modelsOn({ google: have("google"), fal: have("fal") }, modelsOff()) });
     }
     if (b.action === "credits") {
       const r = await sr("/rest/v1/ai_credits?select=credits&uid=eq." + me.uid);
@@ -271,6 +471,11 @@ Deno.serve(async (req) => {
   } catch (e) {
     await refund(me.uid, paid);
     const msg = String((e as Error).message || e), offKey = msg === "not_configured" || msg === "no_quota" || msg === "no_model";
+    /* 27 Dec 2026 (night): the person's own key was refused (401), or their account at the provider is empty (402): nothing of the
+       app's was used and nothing was taken; not a word of the provider's answer is passed on */
+    if (msg === "own_key" || msg === "own_money") return out(req, msg === "own_key" ? 401 : 402, { error: msg });
+    /* a request that carried a key of the person's own answers with one of the plain reasons only, never with a sentence something threw */
+    if (b.own && !/^[a-z_]{2,24}$/.test(msg)) return out(req, 502, { error: "ai_failed" });
     /* nothing was taken (refund above). The owner also reads what Google said, so the screen can name what to switch on. */
     const detail = me.owner && offKey ? String((e as { detail?: string }).detail || "") : "";
     return out(req, msg === "busy" ? 429 : offKey ? 503 : 502, detail ? { error: msg, detail } : { error: msg });

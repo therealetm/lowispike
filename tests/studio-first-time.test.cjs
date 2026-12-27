@@ -75,5 +75,9 @@ test('the owner\'s AI page says which part is free (texts) and which part Google
   assert.match(USE, /media: \['AI pictures and AI videos are not free: [^']+',\s+'KI-Bilder und KI-Videos sind nicht gratis: [^']+',\s+'Las imágenes y los vídeos con IA no son gratis: [^']+'\]/);
   /* the prices said there are the server's */
   const fn = R('supabase/functions/ai-media/index.ts');
-  assert.match(fn, /const VIDEO_PRICE = 20;/); assert.match(fn, /pay\(me\.uid, 1\)/); assert.match(USE, /1 a picture, 20 a video/);
+  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `pay(me.uid, 1)` stood in the
+     function as a number. What a picture takes is now worked out from the list of models (1 on the app's own road, as before; the
+     marketplace's picture model has its own price; nothing on the person's own key), so the 1 and the 20 are read from that list. */
+  const RC = require('../studio/remix-core.js');
+  assert.match(fn, /const VIDEO_PRICE = 20;/); assert.match(fn, /RC\.picCredits\(way\.provider\)/); assert.equal(RC.picCredits('google'), 1); assert.equal(RC.modelOf('').credits, 20); assert.match(USE, /1 a picture, 20 a video/);
 });

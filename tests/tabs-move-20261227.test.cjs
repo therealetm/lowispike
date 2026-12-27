@@ -96,6 +96,8 @@ test('ONE engine: bar-order.js does not drag by itself, and the Studio loads the
   assert.doesNotMatch(BO, /setPointerCapture|addEventListener\('pointer|HOLD_MS = |navigator\.vibrate/, 'no second hold-and-drag');
   assert.match(BO, /if \(bar\.dataset\.order !== '1'\) E\.row\(bar, rowOf\(cfg, bar\)\);/);
   assert.match(BO, /var E = W\.LowiCommunityTabs; if \(!E \|\| !E\.row\) return;/);
+  /* the lifted tab is under the finger: the row is what its tabs are measured from */
+  assert.match(BO, /if \(W\.getComputedStyle\(bar\)\.position === 'static'\) bar\.style\.position = 'relative';/);
   const st = R('studio/index.html'), at = s => st.indexOf(s);
   assert.ok(at('<script src="../community-tab-order.js?v=') > 0 && at('<script src="../community-tab-order.js?v=') < at('<script src="../bar-order.js?v=') && at('<script src="../bar-order.js?v=') < at('<script src="home.js?v='), 'engine, then the list of bars, then the screen');
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'studio')).filter(f => /\.js$/.test(f))) assert.doesNotMatch(R('studio/' + f), /rm-lifted|rm-arranging|setTimeout\(lift/, f + ' has no hold-and-drag of its own');
@@ -118,7 +120,13 @@ test('the engine: each move is said, nothing else reacts while a tab is lifted, 
   assert.match(ENG, /function onOtherLifted\(e\) \{ if \(g && g\.lifted && \(e\.type === 'click' \|\| e\.pointerId !== g\.id\)\) \{ e\.preventDefault\(\); e\.stopPropagation\(\);/);
   assert.match(ENG, /W\[f\]\('pointerdown', onOtherLifted, true\); W\[f\]\('click', onOtherLifted, true\);/, 'only while a press is live');
   /* and another finger cannot reach a button at all: a see-through sheet lies over the page while a tab is lifted, gone right after */
-  assert.match(ENG, /shield\.style\.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;touch-action:none/);
+  assert.match(ENG, /shield\.style\.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;opacity:0;touch-action:none/);
+  /* a hold alone moves nothing: only the tabs on screen are counted (a hidden tab has no width) */
+  assert.match(ENG, /const vis = \[\.\.\.t\.querySelectorAll\(r\.tab\)\]\.filter\(o => o !== b && o\.offsetWidth > 0\);/);
+  assert.match(ENG, /const now = vis\.filter\(o => o\.compareDocumentPosition\(b\) & 4\)\.length;/);
+  assert.match(ENG, /while \(all\[to\] && all\[to\] !== b && !\(all\[to\]\.offsetWidth > 0\) && all\[to \+ step\]\) to \+= step;/);
+  /* it is not a window of the app: no round Back appears over it (seen in the first walk: a Back button showed while a tab was lifted) */
+  assert.match(ENG, /shield\.setAttribute\('data-rda', 'skip'\);/); assert.ok(R('index.html').includes(',[data-rda="skip"]\';'), 'LowiBackAll skips it');
   assert.match(ENG, /try \{ b\.setPointerCapture && b\.setPointerCapture\(g\.id\); \} catch \(e\) \{ \}\n\s*shieldOn\(true\);/);
   assert.match(ENG, /swallowUntil = Date\.now\(\) \+ 450;\n\s*shieldOn\(false\);/);
   assert.match(ENG, /if \(!g\.framed && typeof W\.requestAnimationFrame === 'function'\) \{ g\.framed = true; const me = g; W\.requestAnimationFrame\(\(\) => \{ if \(g === me\) lift\(\); \}\); return; \}/, 'the hold ends on the next picture, so a scroll that began in time cancels first');

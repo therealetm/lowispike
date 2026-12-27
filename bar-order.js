@@ -29,7 +29,7 @@
     {sel: '.tabs[role="tablist"]', name: 'studio', only: /\/studio\//},   /* Studio: Swipe file, Agent file, Profile */
     {sel: '.ap-seg', name: 'studio-profile', only: /\/studio\//},          /* Studio profile: Inspo, B-rolls */
     {sel: '.wh-ms-tabs', name: 'misty-sheet'},                             /* Misty's sheet: Today, History, Misty */
-    {sel: '.mh-seg', name: 'misty-hub'},
+    {sel: '.mh-seg[role="tablist"]', name: 'misty-hub'},                     /* her page's sections; not the period switch in her history (.mh-seg2, a radiogroup: time has an order) */
     {sel: '.mb-tabs', name: 'micro-book'},
     {sel: '.wd-tabs', name: 'wardrobe'},
     {sel: '.sc-tabs', name: 'spike-catch'},
@@ -135,6 +135,9 @@
   function wire(bar, cfg) {
     var E = W.LowiCommunityTabs; if (!E || !E.row) return;
     if (!bar.hasAttribute('data-bo-bar')) bar.setAttribute('data-bo-bar', cfg.name);
+    /* the engine measures each tab from its row (offsetLeft), so the row must be what its tabs are measured from; without this the
+       lifted tab sat beside the finger by the row's own distance to its box (seen in the rooms and in the Studio, first walk) */
+    try { if (W.getComputedStyle(bar).position === 'static') bar.style.position = 'relative'; } catch (e) { }
     if (bar.dataset.order !== '1') E.row(bar, rowOf(cfg, bar));
   }
   function scan() {
@@ -145,11 +148,17 @@
     }
   }
   /* a bar that is drawn again is put in your order before the next picture: the observer runs before the browser paints */
-  var busy = false;
+  var busy = false, ANY = BARS.map(function (b) { return b.sel; }).join(',');
+  /* only a change that brings a bar, or tabs into a bar, is looked at: the chat and the world add nodes all the time */
+  function brings(n) {
+    if (!n || n.nodeType !== 1) return false;
+    try { return n.matches(ANY) || (!!n.firstElementChild && !!n.querySelector(ANY)) || (!!n.parentNode && n.parentNode.nodeType === 1 && n.parentNode.matches(ANY)); } catch (e) { return true; }
+  }
   function seen(recs) {
     if (busy) return;
-    var added = false; for (var i = 0; i < recs.length && !added; i++) added = recs[i].addedNodes.length > 0;
-    if (!added) return;
+    var hit = false;
+    for (var i = 0; i < recs.length && !hit; i++) for (var j = 0, a = recs[i].addedNodes; j < a.length && !hit; j++) hit = brings(a[j]);
+    if (!hit) return;
     busy = true; try { scan(); } catch (e) { } busy = false;
   }
   function start() { scan(); try { new MutationObserver(seen).observe(D.body, {childList: true, subtree: true}); } catch (e) { } }

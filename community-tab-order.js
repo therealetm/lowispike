@@ -127,7 +127,10 @@
     function shieldOn(on) {
         clearTimeout(shieldT);
         if (!on) { shieldT = setTimeout(() => { if (shield && shield.parentNode) shield.parentNode.removeChild(shield); }, 350); return; }
-        if (!shield) { shield = D.createElement('div'); shield.id = 'tabMoveShield'; shield.setAttribute('aria-hidden', 'true'); shield.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;touch-action:none;-webkit-tap-highlight-color:transparent'; }
+        if (!shield) { shield = D.createElement('div'); shield.id = 'tabMoveShield'; shield.setAttribute('aria-hidden', 'true');
+            /* not a window of the app: the round Back that every new full-screen layer gets (index.html LowiBackAll) skips it */
+            shield.setAttribute('data-rda', 'skip');
+            shield.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:transparent;opacity:0;touch-action:none;-webkit-tap-highlight-color:transparent'; }
         if (!shield.parentNode && D.body) D.body.appendChild(shield);
     }
     function centersOf(t, except, r) {
@@ -147,10 +150,14 @@
     }
     function follow(x) {
         const t = g.t, b = g.b, r = g.r, tr = t.getBoundingClientRect();
-        const slot = slotAt(centersOf(t, b, r), x);
-        const now = domOrder(t, r).indexOf(r.id(b));
+        /* 27 Dec 2026: only the tabs on screen count. A hidden tab (Community hides the ones a person may not see) has no width and
+           sat at the row's left edge in this sum, so a hold on the first tab, with no move at all, already put it behind the second
+           (seen in a walk: hold Chat, For You jumped under it). */
+        const vis = [...t.querySelectorAll(r.tab)].filter(o => o !== b && o.offsetWidth > 0);
+        const slot = slotAt(vis.map(o => tr.left + o.offsetLeft + o.offsetWidth / 2), x);
+        const now = vis.filter(o => o.compareDocumentPosition(b) & 4).length;
         if (slot !== now) {
-            flip(t, () => { const ref = t.querySelectorAll(r.tab + ':not(.rm-lifted)')[slot] || null; t.insertBefore(b, ref); }, b, r);
+            flip(t, () => { const last = vis[vis.length - 1]; t.insertBefore(b, vis[slot] || (last ? last.nextSibling : null)); }, b, r);
             g.moved = true; haptic(6);
         }
         let want = x - tr.left - g.grab;
@@ -233,8 +240,11 @@
             if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
             const b = e.target.closest && e.target.closest(r.tab); if (!b || !t.contains(b)) return;
             e.preventDefault(); e.stopPropagation();
-            const list = domOrder(t, r), i = list.indexOf(r.id(b));
-            r.save(r.move(list, r.id(b), i + (e.key === 'ArrowLeft' ? -1 : 1)));
+            const list = domOrder(t, r), i = list.indexOf(r.id(b)), step = e.key === 'ArrowLeft' ? -1 : 1;
+            /* one press passes the next tab on screen: a hidden one in between is passed with it */
+            const all = [...t.querySelectorAll(r.tab)]; let to = i + step;
+            while (all[to] && all[to] !== b && !(all[to].offsetWidth > 0) && all[to + step]) to += step;
+            r.save(r.move(list, r.id(b), to));
             r.apply(t); r.after(t); const nb = [...t.querySelectorAll(r.tab)].find(x => r.id(x) === r.id(b)) || b; nb.focus(); say(t, nb, r);
         }, true);
     }

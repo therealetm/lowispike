@@ -54,3 +54,10 @@ test('a new best or a top-three score in the game takes points home, bounded, in
   assert.match(CC, /return \+V\.awardWith\(500,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
   assert.match(CC, /await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);if\(food\)logChatMeal\(food,body,pin\.id\);if\(!sel\)payPhoto\(\);/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
 });
+test('only what the app can see pays XP: water, fasting and the food goal pay nothing, and the board does not name them', () => {
+  const H = R('index.html');
+  assert.match(H, /function award\(amt, label, el, src, eventId\)\{\n  if \(src && \(\{water:1, r3a_fast:1, f2_break:1, "fast-edit":1, "macro-goal":1, "rhythm-goal":1\}\)\[src\] === 1\) return 0;/, 'stopped at the one place XP is paid');
+  for (const lg of ['en', 'de', 'es']) { const rk = board(lg), h = rk._html() + rk._info(); assert.doesNotMatch(h, /Drink water|Wasser trinken|Beber agua|Fasting|Fasten|Ayuno|Food goal|Essensziel|Meta de comida/, lg); }
+  const h = board('en')._html();
+  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Move']) assert.ok(h.includes(w), w);
+});

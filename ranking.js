@@ -71,6 +71,8 @@
         getT: ['Do this, get ☀', 'Dafür gibt es ☀', 'Haz esto, gana ☀'],
         getA: ['Do this, get XP', 'Dafür gibt es XP', 'Haz esto, gana XP'],
         today: ['Today {a} of {b}', 'Heute {a} von {b}', 'Hoy {a} de {b}'],
+        k_food: ['Photograph your food', 'Dein Essen fotografieren', 'Fotografiar tu comida'],
+        k_shop: ['Scan in the shop', 'Im Laden scannen', 'Escanear en la tienda'],
         k_pic: ['Post a picture', 'Ein Bild posten', 'Publicar una foto'],
         k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
         k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the game', 'Das Spiel spielen', 'Jugar al juego'],
@@ -281,7 +283,7 @@
     /* what gives points: the sun meter's own numbers (sun-meter.js PTS, CAP), biggest first. 'other' is the ride (1 a ride). A tile that
        gave all it can today is ticked. The whole box opens How it works. */
     const GET = [['move', 'move', '\u2191'], ['meal', 'plate', '\u25cf'], ['scan', 'scan', '\u25a3'], ['fast', 'hourglass', '\u231b'], ['macro', 'target', '\u25ce'], ['water', 'water', '\u25cf'], ['other', 'wave', '\u223f']];
-    const GETX = [['pic', 'camera', '\u25a3']].concat(GET);   /* the one board (XP): a picture in the Community comes first, it pays the most */
+    const GETX = [['pic', 'camera', '\u25a3'], ['other', 'wave', '\u223f'], ['food', 'plate', '\u25cf'], ['shop', 'scan', '\u25a3'], ['move', 'move', '\u2191']];   /* the one board (XP): a picture in the Community comes first, it pays the most */
     const sunPts = s => ((W.LowiSun && W.LowiSun.PTS) || { meal: 3, scan: 3, move: 4, fast: 3, macro: 2, water: 1, other: 1 })[s];
     const sunCap = s => ((W.LowiSun && W.LowiSun.CAP) || { meal: 9, scan: 6, move: 8, fast: 6, macro: 4, water: 4, other: 3 })[s];
     function getHTML() {

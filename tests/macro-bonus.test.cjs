@@ -2,7 +2,10 @@
 /* Oct 15: daily macro bonus. Triggers when a goal is met, once per day per goal, resets the next day,
    respects the daily meal cap and the duplicate block, also for plan meals. */
 const {test} = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), vm = require('node:vm'), path = require('node:path'), K = require('../spirit-core.js');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'), now = new Date(2026, 9, 14, 12).getTime();
+/* 27 Dec 2026 (night): water, fasting and the food goals pay no XP any more (index.html award(), the line marked NO_XP;
+   tests/ranking-one-20261227.test.cjs). These older tests keep guarding the counting behind it (cups, once a day, retries), so they
+   run the app's XP function without that one line. */
+const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').replace(/\n[^\n]*\/\* NO_XP \*\//, ''), now = new Date(2026, 9, 14, 12).getTime();
 function host(dayRef) {
   const S = {xp: 0, ledger: [], logs: [], user: {name: 'Fixture', macroGoals: {protein: 60, fiber: 20, sugar: 30}}, quests: {done: {}}}, events = [];
   const recs = {rb_eggs: {id: 'rb_eggs', n: 'Eggs bowl', r: 'low', macros: {protein: 30, fiber: 2, sugar: 1}}, rb_salad: {id: 'rb_salad', n: 'Lentil salad', r: 'low', macros: {protein: 20, fiber: 12, sugar: 3}}};

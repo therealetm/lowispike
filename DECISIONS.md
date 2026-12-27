@@ -4971,3 +4971,12 @@ Two bars that could be moved since 25 Nov are in the "no" rows now (weight perio
 The older bars in the first "yes" row live on pages that the app of today no longer opens from any door I could find (her old page, the Adventure log, the shop tabs, the wardrobe: their `open()` now leads to the rooms or does nothing). They stay in the list so they move the same way if a page comes back; they were checked by test, not walked.
 
 Found in the walks and fixed in the one engine (so Community and Cook have it too): a hold on the first Community tab, with no move at all, put it behind the second one, because the tabs Community hides were counted at the row's left edge; only tabs on screen count now, and Alt + arrow passes a hidden tab with the next visible one. The lifted tab sits under the finger in every bar (a row is made the box its tabs are measured from). The see-through sheet that keeps other fingers off the page while a tab is lifted gets no round Back.
+
+## 27 Dec 2026 (night): only what the app can see pays XP
+
+Emmanuel, with a screenshot of the new Ranking: "water logging shouldn't be a thing anymore. Nobody does that, and people can abuse it. Fasting can also be abused, so let's remove that. Food goal, I don't know what that even means. Can be abused, let's remove that ... We have play the game to get XP points, share in community, and ... the widget where you have to take pictures to feed the companion ... scan products, grocery shopping."
+
+- `index.html` `award()` (its first line, marked NO_XP): water, ending a fast, the meal that breaks a fast, correcting a fast's start, the food goals and the rhythm goal pay 0 XP, stopped inside `award()`, the one place XP is paid. XP already earned stays in the ledger. The widgets themselves are still there; taking the water widget out is the next step.
+- The Ranking's box "Do this, get XP" names five things: Post a picture, Play the game, Photograph your food, Scan in the shop, Move.
+- This replaces AGENTS.md's "hourly fast XP stops at 16 h" for XP (there is none now) and the "macro goal" bonus.
+- Still open for the owner: a workout is paid by its timer (up to 450 XP, three a day) with no proof of movement.

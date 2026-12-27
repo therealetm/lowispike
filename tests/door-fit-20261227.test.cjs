@@ -130,9 +130,9 @@ test('the Chat for someone without an account: what the room is, the account rig
     assert.match(js, /const emptyHTML=\(quietRoom\?!scope\?doorCard\('cg-empty'\):'<div class="cg-empty">/);
     assert.match(js, /const html=shown\.length\?rows\.join\(''\):!scope\?doorCard\('cs-empty'\):'<div class="cs-empty">/);
     assert.match(js, /inp\.placeholder=!scope\?tr\('doorWrite'\):selN\?/);
-    assert.match(js, /if\(inp\.classList\)inp\.classList\.toggle\('cm-door',!scope\);/);
-    assert.match(css, /textarea#cmInput\.cm-door::placeholder\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, 'the words never break into a second, cut line');
-    assert.match(css, /@media\(max-width:359px\)\{[^\n]*textarea#cmInput\.cm-door\.cm-door\{padding-left:8px!important;padding-right:8px!important\}[^\n]*textarea#cmInput\.cm-door::placeholder\{font-size:13px!important\}\}/);
+    assert.match(js, /inp\.setAttribute\('data-door',scope\?'':'1'\);/);
+    assert.match(css, /textarea#cmInput\[data-door="1"\]::placeholder\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, 'the words never break into a second, cut line');
+    assert.match(css, /@media\(max-width:359px\)\{[^\n]*textarea#cmInput\[data-door="1"\]\[data-door="1"\]\{padding-left:8px!important;padding-right:8px!important\}[^\n]*textarea#cmInput\[data-door="1"\]::placeholder\{font-size:13px!important\}\}/);
     assert.match(css, /#cmPaneChat \.cs-status\[data-state=auth\]\{display:none\}/, 'no grey "Sign in to join" line beside the card');
     assert.match(js, /waiting:\['The conversation appears here once it loads\.'/, 'a member who is waiting still reads that');
 });

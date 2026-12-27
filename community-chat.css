@@ -351,5 +351,5 @@ html[data-ui=light] .cs-sheet .cp-blk-note{color:rgba(60,60,67,.7)}
 #cmPaneChat .cs-empty.cs-door .cs-lantern{display:block}
 @media(max-height:600px){#cmPaneChat .cs-empty.cs-door{padding:12px 14px 6px}#cmPaneChat .cs-empty.cs-door .cs-lantern{display:none}}
 /* the box says what it takes to write; on a 320 px phone the words get the room the padding had, so they stay on one line */
-html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput.cm-door::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media(max-width:359px){html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput.cm-door.cm-door{padding-left:8px!important;padding-right:8px!important}html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput.cm-door::placeholder{font-size:13px!important}}
+html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"]::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:359px){html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"][data-door="1"]{padding-left:8px!important;padding-right:8px!important}html body #tab-foryou #cmPaneChat#cmPaneChat .cm-inrow textarea#cmInput[data-door="1"]::placeholder{font-size:13px!important}}

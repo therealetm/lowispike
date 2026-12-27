@@ -91,7 +91,7 @@ test('the rider is the user\'s own companion; only a finished ride pays, a littl
     /* 27 Dec 2026 (night, Emmanuel: a score that beats your own or lands in the game's top three takes points home): a second,
        bounded payment in the same ledger (ride-best, once a day; tests/ranking-one-20261227.test.cjs). Before: 1 */
     assert.strictEqual((sr.match(/awardWith\(/g) || []).length, 2, 'the game and its one bonus, both through the one ledger');
-    assert.ok(sr.includes("B.awardWith(xp, TX.name + ' \u00b7 ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true)") && sr.includes('if (n >= 3) return { xp: 0, before, after: before };') && sr.includes('const xp = clamp(Math.round(res.score / 200), 1, 10);'), 'a finished ride pays 1 to 10 XP, the first three a day, one eventId each');
+    assert.ok(sr.includes("B.awardWith(xp, TX.name + ' \u00b7 ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true)") && !sr.includes('if (n >= 3) return') && sr.includes('const xp = clamp(Math.round(res.score / 100), 2, 20) * way;'), 'a finished game pays 2 to 20 XP times how it was played, as many a day as you play (27 Dec 2026, night; before: the first three a day), one eventId each');
     const src = sr.slice(sr.indexOf('function texts() {'), sr.indexOf('let TX = texts();'));
     const words = {};
     for (const l of ['en', 'de', 'es']) words[l] = vm.runInNewContext(src + '; texts()', { T: (en, de, es) => ({ en, de, es })[l] });

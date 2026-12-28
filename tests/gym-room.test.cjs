@@ -5,7 +5,11 @@ const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('X in a workout leaves at once when nothing is worth saving (under 3 minutes), no question, no congratulations', () => {
   const h = R('index.html');
   assert.match(h, /function endAsk\(\)\{ if \(!P\) return; if \(P\.moved < 180\) \{ quitNow\(\); return; \}/);
-  assert.match(h, /function quitNow\(\)\{[^\n]*P = null; closePlayer\(\); \}/);
+  /* 27 Dec 2026 (XP made visible, "never silently nothing"): it still leaves at once, with no question and no congratulations. What
+     changed: quitNow(gone) says in ONE short line why there is no XP when a minute or more was moved (under a minute it was a look
+     inside and nothing is said), so the function no longer ends at closePlayer(). */
+  assert.match(h, /function quitNow\(gone\)\{[^\n]*P = null; closePlayer\(\);\n  if \(!gone && sec >= 60\) try \{[^\n]*MF\.none\("short", mvLang\(\)\)[^\n]*\} catch\(e\)\{\} \}/);
+  assert.doesNotMatch(h.slice(h.indexOf('function quitNow(gone){'), h.indexOf('function endAsk(){')), /celebrateSession|saveSession|mv-confirm/, 'still no question, no save, no celebration');
 });
 test('the Move screen is a gym: a mirror and machines as the buttons, one card with big time buttons and one Start, three languages', () => {
   const W = { localStorage: { getItem: () => null } }; W.window = W;

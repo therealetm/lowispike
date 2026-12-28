@@ -277,3 +277,67 @@
 /* 27 Dec 2026 (night): one board. The line that says how you win stands where the Week | Month | All time switch was */
 .rm-rank .rk-top.rk-one .rk-win{flex:1 1 auto;min-width:0;margin:0;text-align:left;text-wrap:balance}
 .rm-rank .rk-inf-i .rk-orb,.rk-inf .rk-inf-i .rk-orb{width:26px;height:26px;flex:none}
+/* 27 Dec 2026 (Emmanuel: "How many points do you even get? ... you should clearly see how many points you got. Constantly ... not
+   just in total, but how many you just added ... and at what time"): XP made visible on the one board.
+   1. Your place and the line "what you just got" are one card (.rk-mine): the line hangs under your row, slim, and opens Your XP.
+   2. The box lists five things, one per row: symbol, plain name, a few grey words, the XP at the right in the board's own XP tag.
+      Text wraps, nothing is cut. The amounts stay in sight on every phone that has room for five rows: on a shorter screen
+      (780 px and under) the rows stand closer and the grey words step aside (How it works has them); on the shortest phones
+      (640 px and under, where the old box already showed its heading only) the box is gone and the How it works chip carries
+      its words, so the podium is never lower there than it was.
+   3. Your XP (.rk-xps): the sheet in the board's own style, by day, each row the time, plain words, the amount. */
+.rm-rank .rk-mine{margin:0 0 10px}
+.rm-rank .rk-mine .rk-me{margin:0}
+.rm-rank .rk-mine .rk-me:not(:last-child){border-bottom-left-radius:10px;border-bottom-right-radius:10px}
+.rm-rank .rk-last{appearance:none;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;width:100%;min-height:40px;margin:3px 0 0;padding:5px 10px 5px 14px;border-radius:10px 10px 20px 20px;
+ border:1px solid rgba(143,231,255,.38);background:rgba(143,231,255,.09);color:inherit;font-family:inherit;text-align:left;cursor:pointer}
+.rm-rank .rk-last::after{content:"";position:absolute;inset:-2px 0 -4px}
+.rm-rank .rk-last:active{transform:scale(.985)}
+.rm-rank .rk-last:focus-visible{outline:2px solid var(--rm-cyan,#8fe7ff);outline-offset:2px}
+/* the sizes are set on the parts: the app gives every button 16 px */
+.rm-rank .rk-last-a{grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;font-size:13px;line-height:1.3}
+.rm-rank .rk-last-a b{font-weight:800;font-size:14px;color:#8fe7ff;white-space:nowrap}
+.rm-rank .rk-last.none .rk-last-a b{color:#fff}
+.rm-rank .rk-last-a span{font-weight:600;color:#fff}
+.rm-rank .rk-last-b{grid-column:1;grid-row:2;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;line-height:1.25;font-weight:500;color:var(--rm-ink2,#c3d5ec)}
+.rm-rank .rk-last-b>span:only-child{overflow-wrap:anywhere}
+.rm-rank .rk-last-t{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rm-rank .rk-last-t small{font-weight:600;font-size:12px;color:var(--rm-ink2,#c3d5ec)}
+.rm-rank .rk-last-t b{font-weight:800;font-size:13px;color:#fff}
+.rm-rank .rk-last-go{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;color:var(--rm-cyan,#8fe7ff);font-weight:700;font-size:18px;line-height:1}
+.rm-rank .rk-last-go svg,.rm-rank .rk-last-go .rk-fb{width:14px;height:14px}
+.rm-rank .rk-getx{padding:8px 12px 7px;margin-bottom:10px}
+.rm-rank .rk-getx .rk-get-h{align-items:center}
+.rm-rank .rk-get-go{flex:none;display:grid;place-items:center;color:#ffd666;font-weight:700;font-size:18px;line-height:1}
+.rm-rank .rk-get-go svg,.rm-rank .rk-get-go .rk-fb{width:14px;height:14px}
+.rm-rank .rk-getx .rk-get-g{display:block;margin-top:4px}
+.rk-gx{display:grid;grid-template-columns:minmax(0,1fr);gap:0 22px}
+.rk-gx-i{display:flex;align-items:center;gap:8px;min-height:24px;padding:1px 0;font-size:13px;line-height:1.2;text-align:left}
+.rk-gx-i>svg,.rk-gx-i>.rk-fb{flex:none;width:17px;height:17px;color:#ffd666}
+.rk-gx-w{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.rk-gx-w b{font-weight:700;color:#fff}
+.rk-gx-w small{font-weight:500;font-size:12px;color:var(--rm-ink2,#c3d5ec)}
+.rk-gx-a{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rk-gx-a b{font-weight:800;font-size:14px;color:#ffd666}
+@media (min-width:700px){.rk-gx{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-gx-w small{display:block}}   /* two columns: the grey words sit under the name, never broken mid-phrase */
+.rm-rank .rk-how-x{display:none}
+@media (max-height:780px){.rm-rank .rk-getx{padding:7px 12px 5px}.rm-rank .rk-getx .rk-get-g{margin-top:2px}.rm-rank .rk-getx .rk-gx-i{min-height:22px;padding:0}.rm-rank .rk-getx .rk-gx-w small{display:none}}
+@media (max-height:640px){.rm-rank .rk-getx{display:none}.rm-rank .rk-how-x{display:inline}.rm-rank .rk-how-x+.rk-how-t{display:none}}
+.rk-inf li.rk-inf-gx{display:block;padding:8px 10px 10px;margin:0 0 6px;border-radius:18px;border:1px solid rgba(255,214,102,.34);background:rgba(255,214,102,.07)}
+.rk-inf-gt{display:block;margin:0 0 6px;font-weight:800;font-size:15px;line-height:1.2}
+.rk-xps .rk-xps-h{align-items:center}
+.rk-xps-hw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rk-xps-sum{margin:0;display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.2;color:var(--rm-ink2,#c3d5ec)}
+.rk-xps-sum b{font-weight:800;font-size:20px;color:#8fe7ff}
+.rk-xps-b{padding:6px 12px 14px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.rk-xps-none{margin:8px 4px 10px;font-weight:600;font-size:14px;line-height:1.35}
+.rk-xps-gx{padding:8px 10px 10px;border-radius:18px;border:1px solid rgba(255,214,102,.34);background:rgba(255,214,102,.07)}
+.rk-xps-g h4{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 4px 4px;font-weight:800;font-size:14px;line-height:1.2;color:#fff}
+.rk-xps-g h4 b{flex:none;font-weight:700;font-size:13px;color:var(--rm-ink2,#c3d5ec)}
+.rk-xps-g ul{list-style:none;margin:0;padding:0;border-radius:16px;background:rgba(143,231,255,.07);box-shadow:inset 0 0 0 1px rgba(143,231,255,.16)}
+.rk-xps-g li{display:flex;align-items:baseline;gap:10px;padding:9px 12px;font-size:14px;line-height:1.25}
+.rk-xps-g li+li{border-top:1px solid rgba(143,231,255,.12)}
+.rk-xps-g time{flex:none;min-width:4.4em;font-weight:500;font-size:12px;color:var(--rm-ink2,#c3d5ec)}
+.rk-xps-g li>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.rk-xps-g li>b{flex:none;font-weight:800;color:#8fe7ff;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.rm-rank .rk-last:active{transform:none}}

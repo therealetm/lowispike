@@ -238,8 +238,79 @@
         if (pts != null && sum !== Math.round(+pts || 0)) return null;   /* out of step with the board score: show nothing */
         return src;
     }
+    /* ---------- 27 Dec 2026 "Your XP" (Emmanuel: "you should clearly see how many points you got ... not just in total, but how many
+       you just added ... and at what time"; a young player: "I don't get any points for moving"): the one XP ledger as its owner
+       reads it. Pure, tested in tests/xp-visible-20261227.test.cjs; ranking.js draws the line under your place and the sheet.
+       An entry counts on the local day its XP arrived (ts); only what was really paid (amt > 0) is listed. ---------- */
+    const XP_LIST_MAX = 60;
+    const xpDay = ts => { const d = new Date(+ts || 0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    const xpPaid = ledger => (Array.isArray(ledger) ? ledger : []).filter(e => e && +e.amt > 0 && Number.isFinite(+e.ts));
+    /* today's sum (local day of `now`) */
+    function xpToday(ledger, now) { const k = xpDay(+now || Date.now()); return xpPaid(ledger).reduce((a, e) => a + (xpDay(e.ts) === k ? +e.amt : 0), 0); }
+    /* what you just got: the newest entry together with what the same action paid in the same moment (a meal and the day's first-meal
+       bonus, a game and its new best), so the line never shows less than the screen that paid it. { ts, amt (their sum), n, e (the
+       first of them: the action itself) } or null. */
+    const XP_BURST_MS = 4000;
+    function xpLast(ledger) {
+        const all = xpPaid(ledger).map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)); if (!all.length) return null;
+        const top = +all[0].e.ts, same = all.filter(x => top - +x.e.ts <= XP_BURST_MS), first = same[same.length - 1].e;
+        return { ts: top, amt: same.reduce((a, x) => a + +x.e.amt, 0), n: same.length, e: first };
+    }
+    /* newest first, the last `max` entries, grouped by day: [{ key:'2026-12-27', when:'today'|'yesterday'|'day', ts, sum (the whole
+       day's XP, also when the list ends inside it), rows:[entry] }]; .total = how many entries there are, .shown = how many are listed */
+    function xpList(ledger, now, max) {
+        now = +now || Date.now(); max = Math.max(1, Math.floor(+max || XP_LIST_MAX));
+        const paid = xpPaid(ledger), all = paid.map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)).slice(0, max);
+        const y = new Date(now); y.setDate(y.getDate() - 1);
+        const tk = xpDay(now), yk = xpDay(y.getTime()), out = [], sums = {};
+        paid.forEach(e => { const k = xpDay(e.ts); sums[k] = (sums[k] || 0) + +e.amt; });
+        all.forEach(x => {
+            const k = xpDay(x.e.ts); let g = out[out.length - 1];
+            if (!g || g.key !== k) { g = { key: k, when: k === tk ? 'today' : k === yk ? 'yesterday' : 'day', ts: +x.e.ts, sum: sums[k] || 0, rows: [] }; out.push(g); }
+            g.rows.push(x.e);
+        });
+        out.total = paid.length; out.shown = all.length;
+        return out;
+    }
+    /* what an entry was, as one plain kind (ranking.js has the EN/DE/ES words for each kind): by its src, then its event id, then
+       the label it was stored with. '' = unknown: the page then shows the stored label, never an internal name. `log` = the meal the
+       entry belongs to, when the caller has it (a photo, a barcode or typed). Things that pay nothing any more (water, fasting, food
+       goals) keep their kind, so old entries still read as what they were. */
+    const XP_LABEL = { 'tell lowispike what you ate': 'meal1', 'ten-minute walk after a meal': 'walk', 'check in': 'checkin', 'weekly glow check-in': 'glow', 'craving handled': 'craving', 'meal checked': 'food', 'swap saved': 'swap' };
+    function xpKind(e, log) {
+        if (!e) return '';
+        const src = String(e.src || ''), id = String(e.eventId || ''), lab = String(e.label || '').trim().toLowerCase();
+        if (src === 'community-photo') return 'pic';
+        if (src === 'ride-best') return 'best';
+        if (src === 'ride') return 'game';
+        if (src === 'grocery') return 'shop';
+        if (src === 'scan:pathfinder') return 'firstadd';
+        if (src === 'move:session') return (+e.cam === 1 || e.cam === true) ? 'workoutcam' : 'workout';
+        if (src === 'move:meal') return 'aftermeal';
+        if (src === 'move:steps' || src === 'move:est' || src === 'r3a_move') return 'steps';
+        if (/^meal/.test(src) || /^(meal|plan-meal):/.test(id)) return log && log.photo ? 'foodphoto' : log && /^(barcode|scan)$/.test(String(log.via || '')) ? 'foodscan' : 'food';
+        if (src === 'water' || /^water/.test(id)) return 'water';
+        if (/^(r3a_fast|f2_break|fast-edit)$/.test(src)) return 'fast';
+        if (/^(macro-goal|rhythm-goal)/.test(src)) return 'goal';
+        if (src === 'sun-full') return 'sunfull';
+        if (src === 'combo') return 'streak';
+        if (src === 'discover') return 'discover';
+        if (src === 'care-sent') return 'care';
+        if (src === 'tribe-post') return 'post';
+        if (src === 'after-meal') return 'aftercheck';
+        if (src === 'birthday') return 'birthday';
+        if (src === 'herb-quest' || src === 'herb-first' || /^herb-care/.test(src)) return 'quest';
+        if (/^swaflo-save/.test(src)) return 'swap';
+        if (src === 'tap') return 'tap';
+        if (XP_LABEL[lab]) return XP_LABEL[lab];
+        if (!src && /water|wasser|agua/.test(lab)) return 'water';
+        if (!src && /\bfast/.test(lab)) return 'fast';
+        return '';
+    }
+    /* minutes of a workout entry: stored with it since 27 Dec 2026 (min), read from the old label ("Move session · 12 min") before */
+    function xpMin(e) { if (!e) return 0; if (+e.min > 0) return Math.floor(+e.min); const m = /(\d+)\s*min\b/i.exec(String(e.label || '')); return m ? +m[1] : 0; }
     const api = { PERIODS, XP_MAX, TOP, OWNER, isOwner, fold, everyone, ladder, real, board, period, level, xpOf, rows, mine, podium, lookFor, fmt,
-        SRC, span, mix, plan, across, gap, rival, pace, same, mixTag, mixOf };
+        SRC, span, mix, plan, across, gap, rival, pace, same, mixTag, mixOf, XP_LIST_MAX, XP_BURST_MS, xpDay, xpToday, xpLast, xpList, xpKind, xpMin };
     if (isNode) module.exports = api;
     root.LowiRankingCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

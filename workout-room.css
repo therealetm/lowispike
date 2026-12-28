@@ -147,6 +147,12 @@
 #mv-player .mv-done .mv-badge svg { width: 42px !important; height: 42px !important; color: #5eead4 !important; }
 #mv-player .mv-done > .h1 { margin: 16px 0 0 !important; font-size: 28px !important; font-weight: 700 !important; line-height: 1.15 !important; letter-spacing: 0 !important; color: #fff !important; font-family: inherit !important; }
 #mv-player .mv-done > .p { margin: 6px 0 0 !important; font-size: 17px !important; color: rgba(255, 255, 255, .9) !important; }
+/* 27 Dec 2026: the XP of this workout in big, where it comes from under it, or the plain reason there is none */
+#mv-player .mv-done .mv-big { margin: 14px 0 0 !important; display: flex !important; align-items: baseline !important; justify-content: center !important; gap: 8px !important; color: #5eead4 !important; font-variant-numeric: tabular-nums; }
+#mv-player .mv-done .mv-big b { font-size: clamp(48px, 14vw, 64px) !important; line-height: 1 !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+#mv-player .mv-done .mv-big span { font-size: 22px !important; font-weight: 700 !important; }
+#mv-player .mv-done .mv-why { margin: 6px 0 0 !important; font-size: 14px !important; line-height: 1.35 !important; color: rgba(255, 255, 255, .74) !important; max-width: 32ch; }
+#mv-player .mv-done .mv-none { margin: 14px 0 0 !important; font-size: 17px !important; line-height: 1.35 !important; font-weight: 600 !important; color: #fff !important; max-width: 30ch; }
 #mv-player .mv-done .mv-xp { margin: 12px 0 0 !important; font-size: 16px !important; font-weight: 700 !important; line-height: 1.5 !important; color: #5eead4 !important; }
 #mv-player .mv-done .card { box-sizing: border-box !important; width: 100% !important; margin: 16px 0 0 !important; padding: 14px 16px !important; border-radius: 26px !important; text-align: left !important; color: #fff !important; background: linear-gradient(160deg, rgba(28, 96, 104, .42), rgba(10, 40, 52, .5)) !important; border: 1px solid rgba(94, 234, 212, .38) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 #mv-player .mv-done .card .h3 { font-size: 17px !important; font-weight: 700 !important; color: #fff !important; font-family: inherit !important; letter-spacing: 0 !important; }

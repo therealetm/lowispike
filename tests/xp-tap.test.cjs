@@ -67,9 +67,13 @@ test('no reward pushes longer fasts or more exercise than is healthy', () => {
     /* MAYA-HANDOFF 0.37: a finished Move session is now the biggest reward in the app (Emmanuel asked for it), so the old
        30 XP cap moved to move-finish-core.js. The health limits stay: 3 paid sessions a day, nothing extra past 60 minutes. */
     const MF = require('../move-finish-core.js');
-    assert.ok(src.includes('perDay:MF ? MF.PER_DAY : 3, label:"Move session'), 'Move sessions capped at 3 a day');
+    /* 27 Dec 2026 (XP made visible; the lead's decision): a workout is no longer the biggest reward (50 + 1 a minute, 53 to 80), its
+       ledger label reads "Workout · N min" (it was "Move session · N min") and it stops paying more after 30 minutes (it was 60).
+       The health limits stay: 3 paid a day, nothing extra for going longer. */
+    assert.ok(src.includes('perDay:MF ? MF.PER_DAY : 3, label:"Workout'), 'workouts capped at 3 a day');
     assert.equal(MF.PER_DAY, 3);
-    assert.equal(MF.xpFor(60), MF.xpFor(240), 'one session stops paying more after 60 minutes');
+    assert.equal(MF.xpFor(30), MF.xpFor(60), 'one workout stops paying more after 30 minutes');
+    assert.equal(MF.xpFor(60), MF.xpFor(240), 'and never more after that');
     assert.ok(src.includes('if (sosN < 3) award(20, "Craving handled", null, "", "sos:" + today() + ":" + sosN);'), 'craving handled max 3 a day');
     assert.ok(src.includes('award(50, "Weekly glow check-in", null, "", "glow:" + e.week);'), 'weekly glow once a week');
     assert.equal(K.ACTIONS.fastedit.perDay, 1);

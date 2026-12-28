@@ -4,7 +4,7 @@
      soft "hips back" arrow while it goes down, your own joints as dots while you get in place.
    - ui(): the card (set, reps, clean reps), the living rep bubble that pops on every rep (teal = clean, amber = a form cue),
      and Misty's little bubble with a line at each set. Speech: the rep number, the form cue, the set.
-   - finishHTML(): the done sheet with sets, reps and clean reps. */
+   - finishHTML(): the done sheet with sets, reps and clean reps, and the XP it paid or why none (d.xpNote, 27 Dec 2026). */
 (function () {
     'use strict';
     const W = window, D = document, HC = W.LowiHingeCore;
@@ -160,7 +160,7 @@
         const name = HC.txt(HC.routineFor(s.variant).n, d.lang);
         return '<header class="mm-ph"><b>' + esc(T(name + ' done', name + ' geschafft', name + ' hecho')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + d.ICON.x + '</button></header>' +
             '<div class="mh-done"><p><b>' + esc(compName()) + ':</b> ' + esc(T('That is how you look after yourself.', 'So passt du gut auf dich auf.', 'Así te cuidas.')) + '</p></div>' +
-            '<p class="mm-lead">' + esc(line) + ' ' + esc(T('Your camera is off again.', 'Deine Kamera ist wieder aus.', 'Tu cámara está apagada.')) + '</p><ul class="mh-sets">' + sets + '</ul>' +
+            '<p class="mm-lead">' + esc(line) + ' ' + esc(T('Your camera is off again.', 'Deine Kamera ist wieder aus.', 'Tu cámara está apagada.')) + '</p>' + (d.xpNote ? '<p class="mm-xpnote' + (/^\+\d/.test(d.xpNote) ? ' mm-xpgot' : '') + '">' + esc(d.xpNote) + '</p>' : '') + '<ul class="mh-sets">' + sets + '</ul>' +
             '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Done', 'Fertig', 'Listo')) + '</button></div>';   /* 24 Dec 2026: one Done, back to the room */
     }
 

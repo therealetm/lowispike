@@ -34,9 +34,13 @@ test('the line says who wins: number one on the month\'s last day', () => {
 });
 test('the game is called the game, with no "+1", and the rules give its real rate', () => {
   const rk = board('en'), h = rk._html(), i = rk._info();
-  assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+\d/);
+  /* 27 Dec 2026, later the same night (Emmanuel: "you should clearly see how many points you got"; the young player's screenshot of
+     the box with no amounts): the box now says the real amount at every row ("+2 to 20"), read from the code's own numbers. What
+     must never come back is the bare "+1" that explained nothing. */
+  assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+1</);
+  assert.match(h, /<b class="num">\+2 to 20<\/b>/, 'the game row says what a game gives');
   assert.match(i, /every 100 light is 1 XP, up to 20 XP a game\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
-  assert.match(i, /first picture of the day in the Community: 500 XP\. One picture a day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Move'), 'the picture comes first in the box');
+  assert.match(i, /first picture of the day in the Community: 500 XP\. One picture a day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Finish a workout'), 'the picture comes first in the box' /* 27 Dec 2026: "Move" is "Finish a workout" */);
   assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 100\), 2, 20\) \* way;/, 'what the rules say is what the game pays');
   assert.match(i, /Whoever is #1 on the last day of a month wins that month/); assert.doesNotMatch(h + i, /prize|money|\u20ac/i);
 });
@@ -51,7 +55,8 @@ test('a new best or a top-three score in the game takes points home, bounded, in
   assert.match(R('ride-board.js'), /state: \(\) => \(\{ off, last \}\)/);
   assert.match(board('en')._info(), /Beat your best in the game: up to 100 XP more\. Reach its top three: 10 XP more/);
   const CC = R('community-chat.js');
-  assert.match(CC, /return \+V\.awardWith\(500,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
+  /* 27 Dec 2026 (XP made visible): the 500 has a name (PHOTO_XP) that the Ranking's box reads, so the board cannot say another number */
+  assert.match(CC, /\nconst PHOTO_XP=500;\n/); assert.match(CC, /return \+V\.awardWith\(PHOTO_XP,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
   assert.match(CC, /await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);if\(food\)logChatMeal\(food,body,pin\.id\);if\(!sel\)payPhoto\(\);/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
 });
 test('only what the app can see pays XP: water, fasting and the food goal pay nothing, and the board does not name them', () => {
@@ -59,7 +64,7 @@ test('only what the app can see pays XP: water, fasting and the food goal pay no
   assert.match(H, /function award\(amt, label, el, src, eventId\)\{\n  if \(src && \(\{water:1, r3a_fast:1, f2_break:1, "fast-edit":1, "macro-goal":1, "rhythm-goal":1\}\)\[src\] === 1\) return 0;/, 'stopped at the one place XP is paid');
   for (const lg of ['en', 'de', 'es']) { const rk = board(lg), h = rk._html() + rk._info(); assert.doesNotMatch(h, /Drink water|Wasser trinken|Beber agua|Fasting|Fasten|Ayuno|Food goal|Essensziel|Meta de comida/, lg); }
   const h = board('en')._html();
-  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Move']) assert.ok(h.includes(w), w);
+  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Finish a workout' /* 27 Dec 2026: it was "Move", which a young player read as "moving gives nothing" */]) assert.ok(h.includes(w), w);
 });
 test('there is no daily limit on XP, and no sentence on the board can be read as one', () => {
   for (const lg of ['en', 'de', 'es']) { const h = board(lg)._info();

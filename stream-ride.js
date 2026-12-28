@@ -87,8 +87,10 @@ function texts() {
     now: T('now', 'jetzt', 'ahora'),
     time: T('Time', 'Zeit', 'Tiempo'),
     hits: n => T(n === 1 ? '1 bump' : n + ' bumps', n === 1 ? '1 Stoß' : n + ' Stöße', n === 1 ? '1 choque' : n + ' choques'),
-    total: n => T('+' + n + ' to your total', '+' + n + ' für dein Gesamtkonto', '+' + n + ' a tu total'),
-    capped: T('Today\'s ride points are in. More tomorrow.', 'Die Fahrtpunkte für heute sind drin. Morgen gibt es mehr.', 'Los puntos de viaje de hoy ya están. Mañana hay más.'),
+    /* 28 Dec 2026 (Emmanuel: "you should clearly see how many points you got"): the card says XP, the word the Ranking uses. The old
+       line named no kind of points, and the old line for a game that paid nothing read as a daily limit: the game pays every time. */
+    total: n => T('+' + n + ' XP for this game', '+' + n + ' XP für dieses Spiel', '+' + n + ' XP por esta partida'),
+    capped: T('No XP this time', 'Diesmal keine XP', 'Esta vez sin XP'),
     level: (n, m) => T('Level ' + n + ' of ' + m, 'Level ' + n + ' von ' + m, 'Nivel ' + n + ' de ' + m),
     levelUp: n => T('Level ' + n + ' reached!', 'Level ' + n + ' geschafft!', '¡Nivel ' + n + ' alcanzado!'),
     auto: T('Autoplay · tap to see your score', 'Autoplay · tippen für dein Ergebnis', 'Juego automático · toca para ver tu resultado'),

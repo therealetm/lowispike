@@ -1,6 +1,7 @@
 -- 28 Dec 2026: as written here the all-time XP part held everyone above 2,000 XP at exactly 2,000 on other people's Ranking (the app's
 -- upsert ran the INSERT half every time). The app now updates an existing row instead (index.html writeProfile), and
--- supabase/tx/xp_not_held_20261228.sql replaces the XP part once the owner allows it. This file is the record of what runs until then.
+-- supabase/tx/xp_not_held_20261228.sql replaced the XP part on the server the same day. This file is the record of what ran from
+-- 23 Oct to 28 Dec 2026; do not run it again.
 -- 23 Oct 2026, queue step fairplay-sql: server-side fair play for the Care board (Move > Care board) and the profile row.
 -- FOR THE OWNER TO RUN once in the Supabase dashboard (SQL Editor > New query > Run) as the project owner. Nothing here runs
 -- by itself. Safe to run twice. Undo: drop trigger if exists profiles_fairplay on public.profiles;

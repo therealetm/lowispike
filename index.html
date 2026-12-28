@@ -11736,7 +11736,8 @@ async function healName(q, owner){ try {
    the four people above him all stood at exactly 2,000 XP, the owner at level 9 among them. The row used to be written with an upsert,
    and an upsert runs the server's new-row rule on every write: that rule (profiles_fairplay) cuts XP to 2,000. So everyone above 2,000
    XP was written back as 2,000 for everybody else, whatever they earned. A row that exists is now written as what it is, an update;
-   only a row that is not there yet is created. The server's own rules are untouched (see DECISIONS.md, 28 Dec 2026). */
+   only a row that is not there yet is created. The server rule itself was corrected the same day (supabase/tx/xp_not_held_20261228.sql,
+   DECISIONS.md 28 Dec 2026); this keeps the write right whatever a server does with a new row. */
 async function writeProfile(sb, uid, body){ const upd = Object.assign({}, body); delete upd.id;
   let r = await sb.from("profiles").update(upd).eq("id", uid).select("id");
   if (!r.error && !(r.data && r.data.length)) r = await sb.from("profiles").upsert(body);

@@ -1,8 +1,8 @@
 'use strict';
 /* 28 Dec 2026 (Emmanuel, with a young player's screenshot of the Ranking: "the 8 year old is crying about his points"). On his phone the
    four people above him all stood at exactly 2,000 XP. Cause: the app wrote its profile row with an upsert, and the server's fair-play
-   trigger cut a NEW row's XP to 2,000 on the INSERT half of every upsert. The app now updates an existing row; the corrected server
-   rule is written and waits for the owner's go. */
+   trigger cut a NEW row's XP to 2,000 on the INSERT half of every upsert. The app now updates an existing row, and the corrected server
+   rule went on the server the same day (the owner allowed that one deploy). */
 const test = require('node:test'), assert = require('node:assert'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const APP = R('index.html'), OLD = R('supabase/proposals/leaderboard_fairplay_20261023.sql'), NEW = R('supabase/tx/xp_not_held_20261228.sql');
@@ -75,5 +75,5 @@ test('it replaces only the text it was written against, and is safe to run twice
   assert.equal(guard[1], print(body(OLD)), 'the first print is the rule that runs today');
   assert.equal(guard[2], print(body(NEW)), 'the second print is its own text');
   assert.ok(NEW.indexOf('raise exception') < NEW.indexOf('create or replace function'), 'the guard runs before anything is replaced');
-  assert.match(NEW, /State on 28 Dec 2026: written and tested here; it goes on the server only with the owner's go\./);
+  assert.match(NEW, /On the server since 28 Dec 2026 \(the owner allowed this one deploy; it answered old_rule 0, new_rule 76\)/);
 });

@@ -9,8 +9,8 @@
 -- allowance. Forged XP is still an open point; it needs the server to count XP itself, not a limit here.
 -- Levels, the week and month sunbeam rules, updated_at and who is exempt are word for word as before.
 -- Each phone sends its real XP again the next time the app opens, so the numbers correct themselves; no row is edited here.
--- State on 28 Dec 2026: written and tested here; it goes on the server only with the owner's go. Until then the app writes an existing
--- row as an update (index.html writeProfile), so nobody is cut back to 2,000 any more, but the old daily rule still applies.
+-- On the server since 28 Dec 2026 (the owner allowed this one deploy; it answered old_rule 0, new_rule 76). The app also writes an
+-- existing row as an update (index.html writeProfile), so a new-row rule can never cut an existing row again.
 -- Safe to run twice: it only replaces the function, and only when the server holds the text this file was written against.
 
 do $$

@@ -20,8 +20,9 @@ test('chat photo: the result shows before it is sent, a plain-words fix button, 
   assert.match(c, /if\(pin\.wait\)\{pin\.wait=false;notice=tr\('foodSeen'\)/, 'a Send during the check no longer posts by itself');
   assert.doesNotMatch(c, /if\(pin\.wait\)\{pin\.wait=false;notice='';refresh\(\);sendPhoto\(\);return;\}/);
   /* changed 20 Dec 2026 (food-card, the owner: "too many words"): the composer's words field is a small "Not this?" / "What is it?" */
-  assert.match(c, /not:'Not this\?'/); assert.match(c, /not:'Nicht das\?'/); assert.match(c, /not:'¿No es esto\?'/);
-  assert.match(c, /const words=ai\.st==='plain'&&foodWanted\(\)&&can;/);
+  /* changed 28 Dec 2026 (the stats popup, the owner: "Edit meal for accuracy (not "Not this?")") */
+  const P = require('../meal-pop-core.js'); assert.deepStrictEqual(P.T.edit, ['Edit meal for accuracy', 'Mahlzeit genauer machen', 'Ajustar la comida']); assert.doesNotMatch(c, /not:'Not this/);
+  assert.match(c, /words=ai\.st==='plain'&&foodWanted\(\)&&canAsk\(\);/);
   assert.match(c, /r=ai\.res\|\|\{isFood:true,dishes:\[\],confidence:'low'\}/, 'words alone make the meal');
 });
 test('a shared meal can be corrected by its author by talking; the server only lets the author change the meal, never the picture', () => {

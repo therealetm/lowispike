@@ -190,3 +190,9 @@ html.rd-p1 body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneC
 html.rd-p1:not([data-tb-keep]):not(#x):not(#y) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat>.cm-compose,
 html.rd-p1 body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cgThread>:not(#cmList){max-width:760px!important;margin-left:auto!important;margin-right:auto!important;width:100%!important;box-sizing:border-box!important}
 }
+/* 28 Dec 2026: the shopping list, one tap from the stats popup ("On your list"): the same teal, sentence case, no blue */
+html.rd-p1 #tdShop .td-aisle{color:#5eead4;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700}
+html.rd-p1 #tdShop .td-si .tiny{text-transform:none;letter-spacing:0;font-size:13px}
+html.rd-p1 #tdShop .td-bar b{background:#2dd4bf}
+html.rd-p1 #tdShop .td-si.on .td-tick{background:#2dd4bf;border-color:#2dd4bf;color:#04222a}
+html.rd-p1 #tdShop #tdShopDone{background:#2dd4bf!important;color:#04222a!important;box-shadow:none!important}

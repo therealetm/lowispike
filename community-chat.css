@@ -163,27 +163,8 @@ html.cs-chat-map-typing #cmPaneChat[data-spirit-chat] .cm-compose{transform:tran
 #cmPaneChat .cs-photo-btn:disabled{opacity:.42}
 #cmPaneChat .cs-photo-btn:focus-visible,.cs-photo:focus-visible,.cp-act:focus-visible{outline:2px solid #9fd8ff;outline-offset:2px}
 #csPhoto:empty{display:none}
-#csPhoto .cs-photo-ready{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 8px 8px 8px;border-radius:18px;background:linear-gradient(165deg,rgba(34,70,140,.92),rgba(12,28,66,.94));border:1px solid rgba(160,220,255,.32);color:#eaf5ff}
-#csPhoto .cs-photo-ready img{width:52px;height:52px;flex:none;object-fit:cover;border-radius:12px}
-#csPhoto .cs-photo-ready div{flex:1;min-width:0;font-size:14px;line-height:1.3}
-#csPhoto .cs-photo-ready b{display:block;font-weight:650}
-#csPhoto .cs-photo-ready small{display:block;color:rgba(223,242,255,.72);font-size:12px;margin-top:2px}
-/* Oct 27: the photo chip fills itself in from the food photo check (community-chat.js foodChip): a calm looking line, then an
-   editable dish name, the spike label, the key numbers and one menu line, in the same deep blue glass as the bot cards */
-#csPhoto .cs-food-ok{align-items:flex-start}
-#csPhoto .cs-food-ok img{width:64px;height:64px}
-#csPhoto .cs-food-l{display:flex;align-items:center;gap:8px;font-weight:600}
-#csPhoto .cs-food-l i{width:8px;height:8px;border-radius:50%;flex:none;background:#a9dcff;animation:csFoodPulse 1.6s ease-in-out infinite}
 @keyframes csFoodPulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){#csPhoto .cs-food-l i{animation:none;opacity:.8}}
-#csPhoto .cs-food-t{display:block;width:100%;box-sizing:border-box;min-height:44px;margin:-6px 0 0;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:650;line-height:1.25;text-overflow:ellipsis}
-#csPhoto .cs-food-t:focus{outline:none;border-color:rgba(160,220,255,.45);background:rgba(255,255,255,.07)}
-#csPhoto .cs-food-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 0 0 8px}
-#csPhoto .cs-food-k,.cs-meal-k{font-size:12px;line-height:1.35;color:rgba(223,242,255,.78);font-variant-numeric:tabular-nums}
 .cs-meal-k{flex:1 1 100%;min-width:0;color:inherit;opacity:.78}
-#csPhoto .cs-food-d{display:block;margin:4px 0 0 8px;font-size:13px;line-height:1.35;color:rgba(234,245,255,.9);overflow-wrap:anywhere}
-#csPhoto .cs-food-ok small{margin-left:8px}
-#csPhoto .cs-photo-x{width:36px;height:36px;flex:none;border-radius:50%;border:1px solid rgba(160,220,255,.4);background:rgba(255,255,255,.1);color:#fff;font-size:20px;line-height:1;margin:0;padding:0}
 .cs-photo{display:block;margin:4px 0 2px;padding:0;border:0;border-radius:16px;overflow:hidden;background:rgba(28,74,150,.3);max-width:min(260px,70vw);cursor:zoom-in}
 .cs-photo img{display:block;width:100%;height:auto;max-height:320px;object-fit:cover}
 
@@ -270,77 +251,19 @@ html[data-ui=light] .cs-sheet .cp-blk-note{color:rgba(60,60,67,.7)}
 /* Nov 7 2026: the same outside the room: a chat photo keeps its box while it loads (no jump while scrolling up) */
 #cmPaneChat .cm-bub .cs-photo img { aspect-ratio: 4 / 5; object-fit: cover; }
 /* 22 Nov 2026: Edit -> Recalculate under a food read in the composer (community-chat.js fixHTML) */
-#csPhoto .cs-fix-btn,.cs-mfx .cs-fix-btn{display:flex;justify-content:center;width:calc(100% - 8px);min-height:48px !important;font-size:16px !important;align-items:center;gap:6px;min-height:40px;margin:8px 0 0 4px;padding:0 14px;border-radius:999px;border:1px solid rgba(143,216,255,.45);background:rgba(143,216,255,.1);color:#cfeeff;font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}
-#csPhoto .cs-fix-box,.cs-mfx .cs-fix-box{display:block;margin:8px 0 0 4px}
-#csPhoto .cs-fix-box b,.cs-mfx .cs-fix-box b{display:block;margin-bottom:6px;font-size:14.5px}
-#csPhoto .cs-fix-ta,.cs-mfx .cs-fix-ta{display:block;width:100%;min-height:72px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:16px;padding:8px 10px;resize:vertical}
-#csPhoto .cs-fix-row,.cs-mfx .cs-fix-row{display:flex;gap:8px;margin-top:8px}
-#csPhoto .cs-fix-row button,.cs-mfx .cs-fix-row button{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:650;cursor:pointer}
-#csPhoto .cs-fix-row .cs-fix-go,.cs-mfx .cs-fix-row .cs-fix-go{flex:1;background:#0a84ff;border-color:#0a84ff}
-#csPhoto .cs-fix-ok{display:block;margin:6px 0 0 8px;color:#7de3b8;font-size:13px}
-#csPhoto .cs-fix-err,.cs-mfx .cs-fix-err{display:block;margin:6px 0 0 8px;color:#ffb0a8;font-size:13px}
+.cs-mfx .cs-fix-btn{display:flex;justify-content:center;width:calc(100% - 8px);min-height:48px !important;font-size:16px !important;align-items:center;gap:6px;min-height:40px;margin:8px 0 0 4px;padding:0 14px;border-radius:999px;border:1px solid rgba(143,216,255,.45);background:rgba(143,216,255,.1);color:#cfeeff;font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}
+.cs-mfx .cs-fix-box{display:block;margin:8px 0 0 4px}
+.cs-mfx .cs-fix-box b{display:block;margin-bottom:6px;font-size:14.5px}
+.cs-mfx .cs-fix-ta{display:block;width:100%;min-height:72px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:16px;padding:8px 10px;resize:vertical}
+.cs-mfx .cs-fix-row{display:flex;gap:8px;margin-top:8px}
+.cs-mfx .cs-fix-row button{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.cs-mfx .cs-fix-row .cs-fix-go{flex:1;background:#0a84ff;border-color:#0a84ff}
+.cs-mfx .cs-fix-err{display:block;margin:6px 0 0 8px;color:#ffb0a8;font-size:13px}
 
 /* 25 Nov 2026: fix a shared meal by talking (community-chat.js fixAfter), in the meal details sheet */
 .cs-mfx{margin:14px 0 4px}.cs-mfx .cs-fix-btn{width:100%;margin:0}.cs-mfx .cs-fix-box{margin:0}
-/* 20 Dec 2026 (food-card; the owner: "too rigid, too difficult for an eight-year-old or an eighty-year-old ... too many words ... I don't
-   see the individual recipe's ingredients, and if something is wrong I should be able to exit out ... efficient, easy, simple"): the
-   food card in the composer (community-chat.js foodChip). Dark teal glass like the chat photo card and the meal page: the photo, the
-   name (tap to rename), the LOWiSCORE ring and about kcal, a lock for "location and camera details are removed", and the foods as chips
-   (x removes one, + adds one, "Not this?" describes it in words). 44 px targets, no blue, no red. */
-#cmPaneChat #csPhoto .cs-photo-ready.cs-fc{display:block;margin:0;padding:10px 8px 8px;border-radius:18px;background:linear-gradient(165deg,rgba(14,52,60,.97),rgba(5,24,30,.98));border:1px solid rgba(94,234,212,.24);color:#eefcf9!important;box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:15px;line-height:1.3}
-#cmPaneChat #csPhoto .cs-fc *{box-sizing:border-box}
-#cmPaneChat #csPhoto .cs-fc-top{display:flex;align-items:center;gap:10px;min-width:0}
-#cmPaneChat #csPhoto .cs-fc .cs-fc-top img{width:56px;height:56px;flex:none;object-fit:cover;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-#cmPaneChat #csPhoto .cs-fc-h{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-#cmPaneChat #csPhoto .cs-fc .cs-food-t{display:block;width:100%;min-height:44px;margin:0;padding:6px 8px;border-radius:12px;border:1px solid transparent;background:transparent;color:#fff;font:inherit;font-size:17px;font-weight:700;line-height:1.2;text-overflow:ellipsis}
-#cmPaneChat #csPhoto .cs-fc .cs-food-t:focus{outline:none;border-color:rgba(94,234,212,.55);background:rgba(255,255,255,.06)}
-#cmPaneChat #csPhoto .cs-fc-sc{display:flex;align-items:center;gap:10px;padding:0 8px;min-height:24px;white-space:nowrap}
-#cmPaneChat #csPhoto .cs-fc-sc .la{color:#fff}
-#cmPaneChat #csPhoto .cs-fc-k{font-size:14px;opacity:.86;font-variant-numeric:tabular-nums}
-#cmPaneChat #csPhoto .cs-fc-k b{display:inline;font-weight:700}
-#cmPaneChat #csPhoto .cs-fc-lock{display:inline-grid;place-items:center;width:18px;height:18px;margin-left:auto;opacity:.6}
-#cmPaneChat #csPhoto .cs-fc-lock svg{width:13px;height:13px;display:block}
-#cmPaneChat #csPhoto .cs-fc.cs-fc-busy .cs-fc-sc .la{opacity:.45}
-#cmPaneChat #csPhoto .cs-fc-pop .cs-fc-sc .la{animation:csFcPop .42s cubic-bezier(.2,.9,.3,1.3)}
+/* 28 Dec 2026: the food card of the composer is the stats popup now (meal-pop.css); its pulse and its score pop are kept here for it */
 @keyframes csFcPop{0%{transform:scale(.86)}100%{transform:scale(1)}}
-#cmPaneChat #csPhoto .cs-fc .cs-photo-x{width:44px;height:44px;flex:none;align-self:flex-start;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:22px;line-height:1;margin:0;padding:0;cursor:pointer}
-/* the foods */
-#cmPaneChat #csPhoto .cs-fc-ing{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px;margin:12px 0 4px;padding:0}
-#cmPaneChat #csPhoto .cs-fc-ing li{display:flex;min-width:0;max-width:100%}
-#cmPaneChat #csPhoto .cs-fc-chip{display:inline-flex;align-items:center;height:36px;max-width:100%;padding:0 0 0 11px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);color:#fff!important;font-size:14px;font-weight:600}
-#cmPaneChat #csPhoto .cs-fc-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#cmPaneChat #csPhoto .cs-fc-chip small{flex:none;margin-left:6px;font-size:12px;font-weight:500;opacity:.7;white-space:nowrap}
-#cmPaneChat #csPhoto .cs-fc-rm{flex:none;width:32px;height:44px;margin:-4px 0;padding:0 2px 0 0;display:grid;place-items:center;border:0;background:none;color:rgba(255,255,255,.62);font-size:19px;line-height:1;cursor:pointer;border-radius:0 999px 999px 0}
-#cmPaneChat #csPhoto .cs-fc-chip.cs-fc-solo{padding-right:12px}
-#cmPaneChat #csPhoto .cs-fc-add,#cmPaneChat #csPhoto .cs-fc-not,#cmPaneChat #csPhoto .cs-food-again{position:relative;min-height:36px;margin:0;padding:0 14px;border-radius:999px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-#cmPaneChat #csPhoto .cs-fc-add{min-width:36px;padding:0;width:44px;border:1px solid rgba(94,234,212,.6);background:rgba(45,212,191,.16);color:#5eead4;font-size:24px;font-weight:500}
-#cmPaneChat #csPhoto .cs-fc-not{border:1px dashed rgba(255,255,255,.26);background:none;color:rgba(255,255,255,.78)}
-#cmPaneChat #csPhoto .cs-fc-wait{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px dashed rgba(94,234,212,.5);color:#bdf5ea!important;font-size:15px;font-weight:600}
-/* typing a food, or the words for the whole plate */
-#cmPaneChat #csPhoto .cs-fc-new{flex:1 1 100%}
-#cmPaneChat #csPhoto .cs-fc-form{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px}
-#cmPaneChat #csPhoto .cs-fc-ing .cs-fc-form{margin:0}
-#cmPaneChat #csPhoto .cs-fc-form .cs-fc-in{flex:1;min-width:0;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(94,234,212,.55);background:rgba(0,0,0,.28);color:#fff;font:inherit;font-size:16px}
-#cmPaneChat #csPhoto .cs-fc-form .cs-fc-in:focus{outline:none;border-color:#5eead4;box-shadow:0 0 0 3px rgba(45,212,191,.22)}
-#cmPaneChat #csPhoto .cs-fc-form .cs-fc-in::placeholder{color:rgba(255,255,255,.45)}
-#cmPaneChat #csPhoto .cs-fc-go{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:0;background:#2dd4bf;color:#04222a;font-size:20px;font-weight:800;display:grid;place-items:center;cursor:pointer}
-#cmPaneChat #csPhoto .cs-fc-go:disabled{opacity:.5}
-#cmPaneChat #csPhoto .cs-fc-msg{display:block;margin:8px 2px 0;font-size:14px;opacity:.86}
-#cmPaneChat #csPhoto .cs-fc-msg.cs-fc-err{color:#ffd2a8!important;opacity:1}
-#cmPaneChat #csPhoto .cs-fc-look{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
-#cmPaneChat #csPhoto .cs-fc-look i{width:10px;height:10px;border-radius:50%;flex:none;background:#5eead4;animation:csFoodPulse 1.6s ease-in-out infinite}
-#cmPaneChat #csPhoto .cs-fc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#cmPaneChat #csPhoto .cs-food-again{border:1px solid rgba(94,234,212,.6);background:rgba(45,212,191,.16);color:#5eead4}
-/* the chips look 36 px high; every button in them still answers a 44 px tall finger (the 8 px row gap takes the overflow) */
-#cmPaneChat #csPhoto .cs-fc-ing :is(.cs-fc-add,.cs-fc-not)::after{content:"";position:absolute;inset:-4px 0}
-#cmPaneChat #csPhoto .cs-fc :is(button,input):focus-visible{outline:2px solid #5eead4;outline-offset:2px}
-#cmPaneChat #csPhoto .cs-fc button:active{transform:scale(.96)}
-@media (prefers-reduced-motion:reduce){#cmPaneChat #csPhoto .cs-fc-pop .cs-fc-sc .la,#cmPaneChat #csPhoto .cs-fc-look i{animation:none}#cmPaneChat #csPhoto .cs-fc button:active{transform:none}}
-#cmPaneChat #csPhoto .cs-fc .cs-fc-chip small{margin-top:0;display:inline}
-#cmPaneChat #csPhoto .cs-fc .cs-fc-why{display:block;padding:0 2px;font-size:15px;font-weight:650;line-height:1.3}
-#cmPaneChat #csPhoto .cs-fc .cs-fc-acts .cs-food-again{width:auto;margin:0;min-height:44px!important;font-size:15px!important;padding:0 16px}
-#cmPaneChat #csPhoto .cs-fc .cs-fc-top>.cs-fc-lock{margin:0 0 0 -4px}
-@media (max-width:359px){#cmPaneChat #csPhoto .cs-fc .cs-fc-top img{width:48px;height:48px;border-radius:12px}#cmPaneChat #csPhoto .cs-fc .cs-food-t{font-size:16px;padding:6px 6px}#cmPaneChat #csPhoto .cs-fc-top{gap:8px}}
 /* the meal page's own fix for your shared meal (fixAfter) keeps its box, its button in the same teal instead of the bright blue */
 .cs-mfx .cs-fix-row button.cs-fix-go{background:#2dd4bf;border-color:#2dd4bf;color:#04222a}
 /* 27 Dec 2026 (door-fit): someone without an account. The card in the room says what the room is and holds the way to the account

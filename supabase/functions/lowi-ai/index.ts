@@ -19,6 +19,7 @@
 //   their words), as anonymous notes the companion may use.
 //   POST {action:"photorecipe", id, lang}  a Community meal photo -> a short recipe, written once per photo and language (19 Dec 2026,
 //        photorecipe.ts, public.meal_recipes). {ok, recipe:{title, ing:[{n,q}], steps}, lvl, cached?}
+//   POST {action:"photorecipe", image, name, foods, lang}  the same for a photo not shared yet (28 Dec 2026); nothing is kept
 // Deploy: supabase functions deploy lowi-ai --no-verify-jwt
 import { cleanRecipe, foodsOf, mealOf, prompt as recipePrompt, SCHEMA as RECIPE_SCHEMA } from "./photorecipe.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -175,6 +176,24 @@ Deno.serve(async (req) => {
      Written once per photo and language and kept in public.meal_recipes (a cached one costs nobody a unit of their daily use); only
      for a meal post that still exists in the public room and whose poster was not removed; the AI sees the picture, the dish name and
      the foods the photo check recognised, never the person's words or who they are. lvl is the label the post already carries. */
+  /* 28 Dec 2026, the stats popup in the chat (community-chat.js popRecipe): the recipe of a photo that is not shared yet, so the picture
+     comes with the request: {image (base64 JPEG), name, foods:[{name, portion}], lang} and no id. The same writer, the same rules, the
+     same daily number; nothing is kept. */
+  if (action === "photorecipe" && !b.id && b.image) {
+    try {
+      const data = typeof b.image === "string" && /^[A-Za-z0-9+/=]+$/.test(b.image) && b.image.length < 3_000_000 ? b.image : "", name = clip(b.name, 80);
+      if (!data || !name) return out(req, 400, { error: "bad_request" });
+      const t = await take(subject, action, !!uid && await isOwner(req));
+      if (t !== "ok") return out(req, 429, { error: "limit", scope: t });
+      const r = await gemini({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "image/jpeg", data } }, { text: recipePrompt(name, foodsOf({ items: b.foods }), LANG[lang]) }] }], generationConfig: { temperature: 0.3, maxOutputTokens: 1200, responseMimeType: "application/json", responseSchema: RECIPE_SCHEMA } });
+      let j: unknown = null; try { j = JSON.parse(r); } catch (_e) { return out(req, 502, { error: "ai_failed" }); }
+      const recipe = cleanRecipe(j, name); if (!recipe) return out(req, 502, { error: "ai_failed" });
+      return out(req, 200, { ok: true, recipe });
+    } catch (e) {
+      const m = String((e as Error).message || e);
+      return out(req, m === "busy" ? 429 : 502, { error: m === "busy" ? "limit" : m });
+    }
+  }
   if (action === "photorecipe") {
     try {
       const id = clip(b.id, 64); if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return out(req, 400, { error: "bad_request" });

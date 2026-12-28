@@ -5783,6 +5783,8 @@ function profOnScreen(){ const sw = $("#sheetwrap"), inl = document.querySelecto
 function listSheet(kind, host, fresh){ const h = H(); load(); const wantMeals = kind === "meals"; kind = kind === "saved" || kind === "links" ? kind : "mine"; if (host ? fresh : !profOnScreen()) { profEdit = false; profArm = ""; }
   const mineAll = DEMO.concat(fyMineAll(), window.LowiForYou ? LowiForYou.botPosts() : []).filter(p => p.me).sort((a, b) => b.ts - a.ts);
   /* 22 Nov 2026: chat photo posts saved from the chat (chat-post-save.js) sit in Saved too */
+  /* 28 Dec 2026: a meal saved from the stats popup keeps its full photo on this phone; it is read once, then the tab is drawn with it */
+  if (kind === "saved" && window.LowiChatPost && LowiChatPost.load) LowiChatPost.load().then(n => { if (n && profOnScreen()) listSheet("saved", host, false); });
   const chatSaved = (window.LowiChatPost ? LowiChatPost.saved() : []).map(x => ({ id: "chat:" + x.id, photo: x.src, cap: x.caption || x.label || "", who: x.by, ts: x.at || x.ts || 0, chat: true }));
   const savedAll = fySavedAll().filter(p => (T.saved || {})[p.id]).concat(chatSaved).sort((a, b) => b.ts - a.ts);
   /* 21 Nov 2026 (Emmanuel: "switch ... my actual images that I posted, or the links from other creators that I posted"): your own
@@ -5914,6 +5916,9 @@ function pvBuild(){
   el.querySelector(".pv-track").innerHTML = PV.list.map((p, k) => pvNear(k) ? pvPage(p, k) : pvShell(p, k)).join("");
   const tr = el.querySelector(".pv-track"); tr.scrollLeft = PV.i * tr.clientWidth; pvPaint();
 }
+/* 28 Dec 2026: a meal saved from the stats popup (chat-post-save.js keepMeal) opens as a meal: name, score, foods, recipe; not as a bare picture */
+function savedMealOpen(id){ const x = window.LowiMeal && window.LowiChatPost ? LowiChatPost.saved().find(q => q.local && "chat:" + q.id === String(id)) : null; if (!x) return false;
+  LowiMeal.open({ id: x.id, uid: "", by: x.by || "", src: x.src, title: x.title || x.label || "", lvl: x.lvl || "", md: x.md || null, ts: x.ts || 0, mine: true, source: "profile" }, { loadRecipe: async () => x.rec || { none: true, why: "none" } }); return true; }
 function pvOpen(kind, i, menu){
   if (!PV.list.length || PV.kind !== kind) return; PV.i = Math.max(0, Math.min(PV.list.length - 1, i | 0)); PV.arm = "";
   if (PV.el) pvClose(true);
@@ -6238,6 +6243,7 @@ document.addEventListener("click", e => {
     case "share-recipe": shareRecipe(b.dataset.r); break;
     case "filter": T.filter = b.dataset.f; save(); rerender(); break;
     case "open-chatsaved": { if (e.target.closest('.fy-lbtn')) break; const x = (window.LowiChatPost ? LowiChatPost.saved() : []).find(q => "chat:" + q.id === id); if (!x) break;
+      if (savedMealOpen(id)) break;
       const o = document.createElement("div"); o.className = "cg-photo"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.style.zIndex = "500"; o.innerHTML = '<img alt="" src="' + esc(x.src) + '">'; o.addEventListener("click", () => o.remove()); document.body.appendChild(o); break; }
     case "save": if (String(id).indexOf("chat:") === 0) { if (window.LowiChatPost) LowiChatPost.remove(String(id).slice(5)); listSheet("saved"); break; } { T.saved = T.saved || {}; if (T.saved[id]) delete T.saved[id]; else T.saved[id] = 1; save(); const on = !!T.saved[id];
       $$('[data-tr="save"][data-id="' + id + '"]').forEach(x => { x.classList.toggle("on", on); const sp = x.querySelector("span"); if (sp) sp.textContent = fyT(on ? "Saved" : "Save"); });
@@ -6274,7 +6280,7 @@ document.addEventListener("click", e => {
       if (ex && ex.plat === "tiktok" && window.LowiTikTok && LowiTikTok.open(p, b)) break;
       window.open(u, "_blank", "noopener"); break; }
     case "post-menu": postMenu(id); break;
-    case "pv-open": if (e.target.closest(".fy-lbtn")) break; pvOpen(b.dataset.k, +b.dataset.i); break;
+    case "pv-open": if (e.target.closest(".fy-lbtn")) break; if (savedMealOpen(b.dataset.id)) break; pvOpen(b.dataset.k, +b.dataset.i); break;
     case "toggle-vis": { const p = T.posts.find(x => x.id === id); const F = window.LowiForYou, fn = (k, en) => (F ? F.note(k) : en);
       if (p) {
         const hd = !!(F && F.held(Object.assign({}, p, {me: true})));
@@ -24404,6 +24410,7 @@ window.LowiHandoff = { want, copy, issue, revoke, startHTML, parse, redeem, _sta
 })();
 </script>
 <link rel="stylesheet" href="community-chat.css?v=20261228-142529">
+<link rel="stylesheet" href="meal-pop.css?v=20261228-142529">
 <link rel="stylesheet" href="community-galaxy.css?v=20261228-142529">
 <link rel="stylesheet" href="community-energy.css?v=20261228-142529">
 <link rel="stylesheet" href="room-table.css?v=20261228-142529">
@@ -24448,6 +24455,7 @@ window.LowiCommunityHost = {
 <script src="last-seen.js?v=20261228-142529"></script><!-- Nov 23 2026: when everyone was last online (People list) -->
 <script src="community-galaxy.js?v=20261228-142529"></script>
 <script src="chat-stick-core.js?v=20261228-142529"></script>
+<script src="meal-pop-core.js?v=20261228-142529"></script>
 <script src="community-chat.js?v=20261228-142529"></script>
 <script src="community-energy.js?v=20261228-142529"></script>
 <link rel="stylesheet" href="chat-react-who.css?v=20261228-142529">

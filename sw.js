@@ -41,6 +41,7 @@ STATIC.push("hold-ring.js", "hold-ring.css"); /* Nov 6 2026 the hold ring on Hom
 STATIC.push("chat-react-who.js", "chat-react-who.css"); /* Nov 7 2026 who reacted (long press on a reaction): own line */
 STATIC.push("chat-photo-save.js", "chat-photo-save.css"); /* Nov 7 2026 hold a chat photo to save it: own line */
 STATIC.push("food-names-core.js"); /* Oct 26 food names in the app language (cart + Give a hand): own line */
+STATIC.push("meal-pop-core.js", "meal-pop.css"); /* 28 Dec the stats popup in the Community composer: own line */
 STATIC.push("week-basket-core.js", "week-basket.js", "week-basket.css", "week-carousel.js"); /* Oct 26 Shop from home weekly basket in Supermarket (MAYA-HANDOFF 0.21): own line */
 STATIC.push("challenge-week.js", "challenge-week.css", "faw-core.js", "challenge-voice.js", "challenge-voice-data.js", "post-link-core.js", "foryou-rail.css", "carousel-review.js", "share-sheet.js", "haptics.js", "design-pass.css", "story-card.js", "onboarding-calm.css"); /* Nov 8 2026 Weekly Challenge panel in Circle (faw-core.js is built by tools/fakeaway) */
 STATIC.push("foryou-ig.css"); // Nov 21 2026: For You Instagram layout

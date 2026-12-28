@@ -89,5 +89,5 @@ test('chat photo: the reasons and Try again in three languages', () => {
   const chat = R('community-chat.js');
   for (const k of ['noRead', 'notFood', 'off', 'out', 'again']) assert.strictEqual((chat.match(new RegExp(',' + k + ":'[^']+'", 'g')) || []).length, 3, k);
   assert.match(chat, /if\(k==='again'\)\{lookFood\(pin,null,true\);return;\}/);
-  assert.match(chat, /class="cs-fix-btn cs-food-again" data-csfix="again"/);
+  assert.match(chat, /class="smp-again cs-food-again" data-sfx="none" data-csfix="again"/); /* changed 28 Dec 2026: the button in the stats popup */
 });

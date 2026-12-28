@@ -22,7 +22,7 @@
     car: ['In my car', 'In meinem Auto', 'En mi coche'], desk: ['At my desk', 'Am Schreibtisch', 'En mi escritorio'], kitchen: ['In my kitchen', 'In meiner Küche', 'En mi cocina'], out: ['Outside, golden hour', 'Draußen, goldene Stunde', 'Fuera, hora dorada'], gym: ['At the gym', 'Im Gym', 'En el gimnasio'],
     needFace: ['Add at least one photo of yourself first.', 'Füg zuerst mindestens ein Foto von dir hinzu.', 'Primero añade al menos una foto tuya.'],
     foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your meal photo becomes a video: the plate fills up, then you take a bite', 'Aus deinem Essensfoto wird ein Video: der Teller füllt sich, dann beißt du ab', 'Tu foto de comida se vuelve vídeo: el plato se llena y tú das un bocado'],
-    pickFood: ['Choose the meal photo', 'Essensfoto wählen', 'Elegir foto de la comida'], reading: ['Looking at your meal…', 'Schaue mir dein Essen an…', 'Mirando tu comida…'],
+    pickFood: ['Choose the meal photo', 'Essensfoto wählen', 'Elegir foto de la comida'], otherFood: ['Another photo', 'Anderes Foto', 'Otra foto'], reading: ['Looking at your meal…', 'Schaue mir dein Essen an…', 'Mirando tu comida…'],
     order: ['The plate fills up in this order (tap ✕ to leave one out):', 'Der Teller füllt sich in dieser Reihenfolge (✕ lässt eins weg):', 'El plato se llena en este orden (✕ quita uno):'],
     bite: ['End with me taking a bite', 'Am Ende beiße ich ab', 'Al final doy un bocado'], makeV: ['Make the video', 'Video machen', 'Hacer el vídeo'],
     step: ['Picture {a} of {b}…', 'Bild {a} von {b}…', 'Imagen {a} de {b}…'], cutting: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], saveV: ['Save video', 'Video speichern', 'Guardar vídeo'],
@@ -189,16 +189,20 @@
 
   /* ---------- food video ---------- */
   var FD = null;
-  function openFood() {
+  /* o (28 Dec 2026, from the stats popup in the chat): {photo: Blob, title, steps} is already in it, so "Make the video" is the next
+     tap. Someone who may not use the tool sees the Studio's own page about that first, as with a tap on the tool itself. */
+  function openFood(o) {
+    var PW = W.StudioPaywall; if (o && PW && PW.decide && PW.decide() !== 'none') { PW.show('ai', {force: true}); return; }
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], bite: faces().length > 0, imgs: [], busy: '', video: null};
-    el.classList.add('on'); paintFood(); credits();
+    el.classList.add('on'); paintFood(); credits(); var fd = FD;
+    if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 8).map(String); paintFood(); }, function () { });
   }
   function paintFood() {
     if (!FD) return; var el = FD.el;
     el.innerHTML = '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span><span style="width:46px"></span></div><div class="vbody am-food">' +
       '<p class="note">' + esc(t('foodS')) + '</p>' + crLine() +
-      (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t('pickFood')) + '</button>' +
+      (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>' +
       (FD.busy === 'plan' ? '<p class="note">' + esc(t('reading')) + '</p>' : '') +
       (FD.steps.length ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(t('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' +
         '<label class="am-bite"><input type="checkbox" id="amBite"' + (FD.bite ? ' checked' : '') + '> ' + esc(t('bite')) + '</label>' + (FD.bite && !faces().length ? '<p class="note">' + esc(t('needFace')) + ' <button class="pill" data-am="fadd2">' + esc(t('addFace')) + '</button></p>' : '') : '') +

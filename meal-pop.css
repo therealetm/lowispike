@@ -1,0 +1,164 @@
+/* meal-pop.css (28 Dec 2026): the stats popup over the Community composer (meal-pop-core.js draws it, community-chat.js runs it).
+   Emmanuel's picture: a dark card just above the text bar with four glowing teal corner brackets around it, the chat dimmed behind;
+   the food photo large at the top with the name and the score on its darkened lower edge; three quiet rows with teal line icons;
+   "Edit meal for accuracy" in a dashed glowing outline. One small logo, no boxes of numbers.
+   It hangs above the composer (absolute, bottom: 100%), so the room does not move when it opens; --smp-h is the room it may take
+   (community-chat.js popFit). The photo gives way first, then the rows scroll; the buttons always stay in view. */
+html body #cmPaneChat#cmPaneChat .cm-compose #csPhoto.smp-on:not(:empty){position:absolute!important;left:-5px!important;right:-5px!important;bottom:100%!important;margin:0 auto!important;width:auto!important;max-width:520px!important;padding:0 14px 14px!important;overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;z-index:0;color:#fff!important}
+/* the chat behind it goes dark; it stays where it is and nothing in it reacts to a stray tap. The bars above and below are other
+   layers, so they dim themselves; in the text bar only Send stays bright (a field being typed in is bright again) */
+#csPhoto.smp-on::before{content:"";position:fixed;inset:-100vh -100vw;background:rgba(1,6,9,.76);z-index:-1}
+html.smp-open #csNotice{display:none} /* the popup says it itself */
+html.smp-open :is(.rm-bar,#rdDock){filter:brightness(.42) saturate(.7)}
+html.smp-open #cmPaneChat .cm-inrow:not(:focus-within)>:not(#cmSend):not(.cm-send){opacity:.55}
+#cmPaneChat #csPhoto .smp{position:relative;color:#fff;font-size:15px;line-height:1.3;--smp-t:#2ff0dc}
+#cmPaneChat #csPhoto .smp *{box-sizing:border-box}
+#cmPaneChat #csPhoto .smp :is(p,h3,h4,ul,ol,li){margin:0;padding:0}
+#cmPaneChat #csPhoto .smp :is(ul,ol){list-style:none}
+#cmPaneChat #csPhoto .smp-card{position:relative;display:flex;flex-direction:column;max-height:var(--smp-h,70vh);overflow:hidden;border-radius:22px;background:#0b1113;border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.55)}
+/* the four corners, only around the popup */
+#cmPaneChat #csPhoto .smp-c{position:absolute;width:26px;height:26px;border:0 solid var(--smp-t);pointer-events:none;filter:drop-shadow(0 0 5px rgba(47,240,220,.95)) drop-shadow(0 0 14px rgba(47,240,220,.55))}
+#cmPaneChat #csPhoto .smp-tl{left:-9px;top:-9px;border-width:3px 0 0 3px;border-top-left-radius:16px}
+#cmPaneChat #csPhoto .smp-tr{right:-9px;top:-9px;border-width:3px 3px 0 0;border-top-right-radius:16px}
+#cmPaneChat #csPhoto .smp-bl{left:-9px;bottom:-9px;border-width:0 0 3px 3px;border-bottom-left-radius:16px}
+#cmPaneChat #csPhoto .smp-br{right:-9px;bottom:-9px;border-width:0 3px 3px 0;border-bottom-right-radius:16px}
+#cmPaneChat #csPhoto .smp-body{display:contents}
+/* the photo with its name and score */
+#cmPaneChat #csPhoto .smp-hero{position:relative;flex:0 50 232px;min-height:min-content;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;background:#0f1a1c}
+#cmPaneChat #csPhoto .smp-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+#cmPaneChat #csPhoto .smp-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,12,.30) 0,rgba(4,10,12,0) 26%,rgba(4,10,12,0) 38%,rgba(6,12,14,.66) 66%,rgba(9,15,17,.94) 88%,#0b1113 100%);pointer-events:none}
+#cmPaneChat #csPhoto .smp-logo{position:absolute;left:10px;top:10px;z-index:1;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:999px;background:rgba(5,12,14,.62);border:1px solid rgba(255,255,255,.14);font-size:11.5px;font-weight:700;letter-spacing:.03em}
+#cmPaneChat #csPhoto .smp-logo svg{width:13px;height:13px;color:var(--smp-t)}
+#cmPaneChat #csPhoto .smp .smp-x,#cmPaneChat #csPhoto .smp .cs-photo-x{position:absolute!important;right:6px;top:6px;z-index:2;width:44px!important;height:44px!important;min-height:44px;margin:0;padding:0;display:grid;place-items:center;border:0!important;background:none!important;color:#fff;font-size:21px;line-height:1;cursor:pointer;box-shadow:none!important}
+#cmPaneChat #csPhoto .smp :is(.smp-x,.cs-photo-x)::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(5,12,14,.62);border:1px solid rgba(255,255,255,.18);z-index:-1}
+#cmPaneChat #csPhoto .smp-x svg{width:17px;height:17px}
+#cmPaneChat #csPhoto .smp-cap{position:relative;z-index:1;padding:54px 14px 8px;display:flex;flex-direction:column;gap:5px}
+#cmPaneChat #csPhoto .smp-name{font-size:20px;line-height:1.16;font-weight:750;letter-spacing:-.01em;overflow-wrap:anywhere;text-shadow:0 1px 10px rgba(0,0,0,.65)}
+#cmPaneChat #csPhoto .smp-sc{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#cmPaneChat #csPhoto .smp-sc .la{gap:9px;font-size:26px}
+#cmPaneChat #csPhoto .smp-sc .la .la-n{font-size:26px;font-weight:750;letter-spacing:-.01em}
+#cmPaneChat #csPhoto .smp-sc .la .la-ring{width:24px;height:24px}
+#cmPaneChat #csPhoto .smp-k{font-size:18px;color:#cfe6f5;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#cmPaneChat #csPhoto .smp-k b{color:#d6efff;font-weight:750}
+#cmPaneChat #csPhoto .smp-nut{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-size:15px;font-variant-numeric:tabular-nums}
+#cmPaneChat #csPhoto .smp-key{color:#c9fff5;font-weight:600}
+#cmPaneChat #csPhoto .smp-key b{color:var(--smp-t);font-size:18px;font-weight:800}
+#cmPaneChat #csPhoto .smp-net{color:rgba(255,255,255,.62);font-size:13.5px}
+#cmPaneChat #csPhoto .smp-look,#cmPaneChat #csPhoto .smp-why{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:650}
+#cmPaneChat #csPhoto .smp-look i{width:10px;height:10px;border-radius:50%;flex:none;background:var(--smp-t);animation:csFoodPulse 1.6s ease-in-out infinite}
+/* what can be done with it */
+#cmPaneChat #csPhoto .smp-mid{flex:0 1 auto;min-height:88px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 10px 8px;display:flex;flex-direction:column;gap:6px;scrollbar-width:none}
+#cmPaneChat #csPhoto .smp-mid::-webkit-scrollbar{display:none}
+#cmPaneChat #csPhoto .smp-row{flex:none;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:11px;width:100%;min-height:48px;margin:0;padding:6px 9px 6px 12px;border-radius:15px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);color:#fff;font:inherit;text-align:left;cursor:pointer}
+#cmPaneChat #csPhoto .smp-ic{width:24px;height:24px;color:var(--smp-t);display:grid;place-items:center}
+#cmPaneChat #csPhoto .smp-ic svg{width:24px;height:24px}
+#cmPaneChat #csPhoto .smp-tx{min-width:0;display:flex;flex-direction:column}
+#cmPaneChat #csPhoto .smp-tx b{font-size:16px;font-weight:650;line-height:1.25}
+#cmPaneChat #csPhoto .smp-row small{display:block;font-size:12.5px;line-height:1.36;color:rgba(255,255,255,.68);overflow-wrap:anywhere;text-wrap:balance}
+#cmPaneChat #csPhoto .smp-ln{grid-column:2/-1;display:block;padding-right:6px}
+#cmPaneChat #csPhoto .smp-rt{display:flex;align-items:center;gap:6px}
+#cmPaneChat #csPhoto .smp-go{width:16px;height:16px;color:rgba(255,255,255,.6);display:grid}
+#cmPaneChat #csPhoto .smp-go svg{width:16px;height:16px}
+#cmPaneChat #csPhoto .smp-r-rec{padding-bottom:8px}
+#cmPaneChat #csPhoto .smp-auto{font-style:normal;font-size:12.5px;font-weight:650;color:#7ff5e4;background:rgba(47,240,220,.17);border-radius:999px;padding:4px 10px}
+#cmPaneChat #csPhoto .smp-thumb{position:relative;width:58px;height:34px;border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.18)}
+#cmPaneChat #csPhoto .smp-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#cmPaneChat #csPhoto .smp-thumb i{position:absolute;inset:0;margin:auto;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);display:grid;place-items:center}
+#cmPaneChat #csPhoto .smp-thumb svg{width:16px;height:16px;color:#fff}
+#cmPaneChat #csPhoto .smp-gro{display:block;padding:0 0 8px;cursor:default}
+#cmPaneChat #csPhoto .smp-ghead{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;column-gap:11px;width:100%;min-height:40px;margin:0;padding:4px 9px 0 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#cmPaneChat #csPhoto .smp-n{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:14px;font-weight:700;color:#6cf3e0}
+#cmPaneChat #csPhoto .smp-n svg{width:15px;height:15px}
+#cmPaneChat #csPhoto .smp-ghead:disabled .smp-n{color:rgba(255,255,255,.55)}
+#cmPaneChat #csPhoto .smp-chips{display:flex;gap:6px;padding:2px 12px 0!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 22px),transparent 100%)}
+#cmPaneChat #csPhoto .smp-chips::-webkit-scrollbar{display:none}
+#cmPaneChat #csPhoto .smp-chips li{flex:none}
+#cmPaneChat #csPhoto .smp-chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;margin:0;padding:2px 10px 2px 5px;border-radius:999px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:13px;font-weight:600;line-height:1.2;text-align:left;cursor:pointer}
+#cmPaneChat #csPhoto .smp-chip::after{content:"";position:absolute;inset:-8px -3px}
+#cmPaneChat #csPhoto .smp-chip i{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:var(--smp-t);color:#04222a}
+#cmPaneChat #csPhoto .smp-chip svg{width:12px;height:12px}
+#cmPaneChat #csPhoto .smp-chip[aria-pressed="false"]{color:rgba(255,255,255,.55);text-decoration:line-through}
+#cmPaneChat #csPhoto .smp-chip[aria-pressed="false"] i{background:none;border:1.5px solid rgba(255,255,255,.4);color:transparent}
+#cmPaneChat #csPhoto .smp-chip:disabled{opacity:1;cursor:default}
+/* the buttons, always in view */
+#cmPaneChat #csPhoto .smp-foot{position:relative;flex:none;padding:0 10px 10px;display:flex;flex-direction:column;gap:7px}
+#cmPaneChat #csPhoto .smp-foot::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:12px;background:linear-gradient(180deg,rgba(11,17,19,0),#0b1113);pointer-events:none}
+#cmPaneChat #csPhoto .smp-two{display:grid;grid-template-columns:1.15fr 1fr;gap:8px}
+#cmPaneChat #csPhoto .smp-b{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;margin:0;padding:5px 7px;border-radius:15px;border:1px solid rgba(47,240,220,.42);background:rgba(47,240,220,.09);color:#d9fff8;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer}
+#cmPaneChat #csPhoto .smp-b svg{flex:none;width:20px;height:20px}
+#cmPaneChat #csPhoto .smp-share,#cmPaneChat #csPhoto .smp-done{background:#2dd4bf;border-color:#2dd4bf;color:#04222a}
+#cmPaneChat #csPhoto .smp-done{text-align:center;font-size:16px}
+#cmPaneChat #csPhoto .smp-b:disabled{cursor:default}
+#cmPaneChat #csPhoto .smp-b:disabled:not(.smp-ison){opacity:.6}
+#cmPaneChat #csPhoto .smp-save.smp-ison{border-color:transparent;background:rgba(255,255,255,.07);color:#7ff5e4}
+#cmPaneChat #csPhoto .smp-msg{font-size:14px;color:#ffd2a8;padding:0 2px!important}
+#cmPaneChat #csPhoto .smp-ed{display:flex;align-items:center;gap:10px}
+#cmPaneChat #csPhoto .smp-edit{flex:1;min-width:0;min-height:44px;margin:0;padding:6px 14px;border-radius:999px;border:1.5px dashed var(--smp-t);background:rgba(47,240,220,.10);color:#fff;font:inherit;font-size:16px;font-weight:650;cursor:pointer;box-shadow:0 0 14px rgba(47,240,220,.34),inset 0 0 14px rgba(47,240,220,.16)}
+#cmPaneChat #csPhoto .smp-plus{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:1.5px solid var(--smp-t);background:rgba(47,240,220,.06);color:var(--smp-t);display:grid;place-items:center;cursor:pointer}
+#cmPaneChat #csPhoto .smp-plus svg{width:24px;height:24px}
+/* edit and recipe: the photo steps back, the words get the room */
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe)>.smp-card>.smp-hero{flex:0 1 auto}
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe) .smp-cap{padding-top:52px}
+/* the name stands in its own field here */
+#cmPaneChat #csPhoto .smp-v-edit .smp-name{display:none}
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe) .smp-name{font-size:19px;padding-right:40px}
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe) .smp-sc .la .la-n{font-size:21px}
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe) .smp-sc .la .la-ring{width:20px;height:20px}
+#cmPaneChat #csPhoto :is(.smp-v-edit,.smp-v-recipe) .smp-k{font-size:16px}
+#cmPaneChat #csPhoto .smp-h{font-size:18px;font-weight:750;line-height:1.2;padding:4px 4px 0!important}
+#cmPaneChat #csPhoto .smp-f{display:block;padding:0 4px}
+#cmPaneChat #csPhoto .smp-f>span:first-child{display:block;font-size:13px;font-weight:650;color:rgba(255,255,255,.62);margin:0 0 5px}
+#cmPaneChat #csPhoto .smp .cs-food-t{display:block;width:100%;min-height:44px;margin:0;padding:8px 12px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:#fff;font:inherit;font-size:16px;font-weight:650;line-height:1.3;resize:none;field-sizing:content}
+#cmPaneChat #csPhoto .smp-foods li,#cmPaneChat #csPhoto .smp-ing li{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid rgba(255,255,255,.09)}
+#cmPaneChat #csPhoto .smp-foods li:first-child,#cmPaneChat #csPhoto .smp-ing li:first-child{border-top:0}
+#cmPaneChat #csPhoto .smp-fn,#cmPaneChat #csPhoto .smp-ing li span{flex:1;min-width:0;font-size:15.5px;font-weight:600;line-height:1.25;overflow-wrap:anywhere;padding:6px 0}
+#cmPaneChat #csPhoto .smp-ing li{min-height:36px}
+#cmPaneChat #csPhoto .smp-ing small,#cmPaneChat #csPhoto .smp-foods small{flex:none;font-size:14px;color:rgba(255,255,255,.66)}
+#cmPaneChat #csPhoto .smp-g{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;font-size:14px;color:rgba(255,255,255,.66)}
+#cmPaneChat #csPhoto .smp-g i{font-style:normal}
+#cmPaneChat #csPhoto .smp-gi{width:58px;height:38px;margin:0;padding:0 8px;border-radius:11px;border:1px solid rgba(47,240,220,.42);background:rgba(0,0,0,.28);color:#fff;font:inherit;font-size:16px;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+#cmPaneChat #csPhoto .smp .cs-fc-rm{flex:none;width:36px;height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;background:none;color:rgba(255,255,255,.6);cursor:pointer}
+#cmPaneChat #csPhoto .smp .cs-fc-rm svg{width:15px;height:15px}
+#cmPaneChat #csPhoto .smp .cs-fc-form{display:flex;align-items:center;gap:8px;width:100%;margin:4px 0 0}
+#cmPaneChat #csPhoto .smp .cs-fc-in{flex:1;min-width:0;min-height:44px;margin:0;padding:0 14px;border-radius:999px;border:1px solid rgba(94,234,212,.42);background:rgba(0,0,0,.28);color:#fff;font:inherit;font-size:16px}
+#cmPaneChat #csPhoto .smp :is(.cs-fc-in,.cs-food-t,.smp-gi):focus{outline:none;border-color:var(--smp-t);box-shadow:0 0 0 3px rgba(47,240,220,.2)}
+#cmPaneChat #csPhoto .smp .cs-fc-in::placeholder{color:rgba(255,255,255,.45)}
+#cmPaneChat #csPhoto .smp .cs-fc-go{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:0;background:#2dd4bf;color:#04222a;font-size:20px;font-weight:800;display:grid;place-items:center;cursor:pointer}
+#cmPaneChat #csPhoto .smp .cs-fc-go svg{width:21px;height:21px}
+#cmPaneChat #csPhoto .smp .cs-fc-go:disabled{opacity:.5}
+#cmPaneChat #csPhoto .smp .cs-fc-msg{display:block;margin:7px 2px 0;font-size:14px;color:#ffd2a8}
+#cmPaneChat #csPhoto .smp-steps{counter-reset:s}
+#cmPaneChat #csPhoto .smp-steps li{counter-increment:s;position:relative;padding:5px 0 5px 26px!important;font-size:15.5px;line-height:1.35}
+#cmPaneChat #csPhoto .smp-steps li::before{content:counter(s);position:absolute;left:2px;top:5px;color:var(--smp-t);font-weight:800}
+#cmPaneChat #csPhoto .smp-quiet{font-size:14.5px;color:rgba(255,255,255,.72)}
+#cmPaneChat #csPhoto .smp-again,#cmPaneChat #csPhoto .smp-what{min-height:44px;margin:6px 0 0;padding:0 18px;border-radius:999px;border:1px solid rgba(47,240,220,.5);background:rgba(47,240,220,.12);color:#8ff7e8;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+/* reading the photo, or no food on it: only the photo, a line and what can be tried */
+#cmPaneChat #csPhoto :is(.smp-v-look,.smp-v-plain)>.smp-card>.smp-hero{flex:0 1 218px;min-height:150px}
+#cmPaneChat #csPhoto .smp-v-plain .smp-mid{min-height:0;flex-direction:row;flex-wrap:wrap;padding:4px 14px 12px}
+#cmPaneChat #csPhoto .smp-v-plain .smp-mid :is(.smp-again,.smp-what){margin:0}
+#cmPaneChat #csPhoto .smp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#cmPaneChat #csPhoto .smp :is(button,input):focus-visible{outline:2px solid var(--smp-t);outline-offset:2px}
+#cmPaneChat #csPhoto .smp button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#cmPaneChat #csPhoto .smp :is(.smp-row,.smp-b,.smp-edit,.smp-plus,.smp-chip,.smp-x):active{transform:scale(.98)}
+/* it comes up from the text bar once; a changed score gives a small pop */
+#cmPaneChat #csPhoto .smp-in .smp-card{animation:smpUp .34s cubic-bezier(.2,.9,.25,1.05)}
+#cmPaneChat #csPhoto .smp-in .smp-c{animation:smpGlow .55s ease-out}
+#cmPaneChat #csPhoto .smp-pop .smp-sc .la{animation:csFcPop .42s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes smpUp{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes smpGlow{from{opacity:0}to{opacity:1}}
+/* little room (a small phone, or the keyboard is up; community-chat.js popFit): the whole card scrolls, the X and the two buttons stay */
+#cmPaneChat #csPhoto.smp-low .smp-body{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#cmPaneChat #csPhoto.smp-low .smp-body::-webkit-scrollbar{display:none}
+#cmPaneChat #csPhoto.smp-low :is(.smp-hero,.smp-mid){flex:none;min-height:0;overflow:visible}
+#cmPaneChat #csPhoto.smp-low .smp-hero{overflow:hidden}
+#cmPaneChat #csPhoto.smp-low .smp-mid{padding-bottom:7px}
+#cmPaneChat #csPhoto.smp-low .smp-foot{display:contents}
+#cmPaneChat #csPhoto.smp-low .smp-foot::before{display:none}
+#cmPaneChat #csPhoto.smp-low .smp-ed{order:3;flex:none;padding:0 10px 4px}
+#cmPaneChat #csPhoto.smp-low .smp-msg{order:4;flex:none;padding:4px 12px!important}
+#cmPaneChat #csPhoto.smp-low .smp-two,#cmPaneChat #csPhoto.smp-low .smp-done{order:5;flex:none;position:sticky;bottom:0;z-index:3}
+#cmPaneChat #csPhoto.smp-low .smp-two{padding:7px 10px 10px;background:linear-gradient(180deg,rgba(11,17,19,0),#0b1113 9px)}
+#cmPaneChat #csPhoto.smp-low .smp-done{margin:4px 10px 10px;bottom:10px;box-shadow:0 12px 0 12px #0b1113}
+#cmPaneChat #csPhoto.smp-low .smp-name{font-size:18px;padding-right:34px}
+@media (max-width:359px){#cmPaneChat #csPhoto .smp-b{font-size:12.5px;padding:5px 8px;justify-content:center;text-align:center}#cmPaneChat #csPhoto .smp-b svg{display:none}#cmPaneChat #csPhoto .smp-edit{font-size:15px}#cmPaneChat #csPhoto .smp-k{font-size:16px}#cmPaneChat #csPhoto .smp-key b{font-size:16px}#cmPaneChat #csPhoto .smp-nut{font-size:14px;column-gap:11px}#cmPaneChat #csPhoto .smp-thumb{width:52px;height:32px}}
+@media (prefers-reduced-motion:reduce){#cmPaneChat #csPhoto .smp-in .smp-card,#cmPaneChat #csPhoto .smp-in .smp-c,#cmPaneChat #csPhoto .smp-pop .smp-sc .la,#cmPaneChat #csPhoto .smp-look i{animation:none}#cmPaneChat #csPhoto .smp :is(.smp-row,.smp-b,.smp-edit,.smp-plus,.smp-chip,.smp-x):active{transform:none}}

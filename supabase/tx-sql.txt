@@ -1,1 +1,1 @@
-supabase/tx/xp_stuck_check_20261228.sql
+supabase/tx/xp_not_held_20261228.sql

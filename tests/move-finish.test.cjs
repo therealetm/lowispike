@@ -91,7 +91,8 @@ test('the Move player pays through the same reward, not the old 30 XP cap', () =
   assert.ok(/celebrateSession\(/.test(body), 'ends with the grand finish');
   const {ctx, awards} = moveHarness();
   const s = ctx.saveSession({fmt: 'desk', name: 'Desk Spike Breaker', mins: 10, moved: 600});
-  assert.equal(ctx.sessionReward(s, ctx.H(), true).xp, 200); assert.equal(awards[0].amt, 200);
+  /* 27 Dec 2026 (the lead's decision, "Workouts: clear, fair"): 10 minutes pay 50 + 10 = 60. It was 150 + 5 a minute = 200. */
+  assert.equal(ctx.sessionReward(s, ctx.H(), true).xp, 60); assert.equal(awards[0].amt, 60);
 });
 
 test('Mirror mode and Kreuzheben save through MOVE.record when they reach their end', () => {
@@ -107,20 +108,32 @@ test('Mirror mode and Kreuzheben save through MOVE.record when they reach their 
   assert.ok(/activeSec \+=/.test(mirror) && /flow\.phase === 'follow' \|\| flow\.phase === 'rest'/.test(mirror), 'only time that really ran counts');
 });
 
-test('reward table: the biggest single reward in the app, capped at 60 minutes and 3 a day', () => {
+/* 27 Dec 2026 (Emmanuel: "How many points do you even get? I think it should be clear"; the lead's decision). This test was "reward
+   table: the biggest single reward in the app, capped at 60 minutes and 3 a day": it pinned 150 + 5 a minute (165 / 200 / 300 / 450)
+   and demanded that every other fixed award in the app be smaller than a finished workout. Both are retired, on purpose: one picture
+   in the Community is the big one (500), and a workout is 50 for finishing + 1 for every minute up to 30 minutes (53 to 80), double
+   when the camera counted the movement, at most 3 paid a day. The rule that replaces "nothing is bigger than a workout": no day of
+   workouts, not even three camera-counted ones of 30 minutes, beats the picture; and no fixed award anywhere beats it either. */
+test('reward table: 50 XP + 1 a minute up to 30 minutes, double when the camera counted, 3 a day; no workout day beats the picture', () => {
   assert.ok(core, 'move-finish-core.js exists');
   assert.equal(core.xpFor(2), 0); assert.equal(core.xpFor(0, true), 0);
-  assert.equal(core.xpFor(3), 165); assert.equal(core.xpFor(10), 200); assert.equal(core.xpFor(30), 300);
-  assert.equal(core.xpFor(60), 450); assert.equal(core.xpFor(120), 450, 'no reward for overdoing it');
-  assert.equal(core.xpFor(1, true), 155); assert.equal(core.PER_DAY, 3);
-  const lowest = core.xpFor(1, true), amounts = [];
+  assert.equal(core.xpFor(3), 53); assert.equal(core.xpFor(5), 55); assert.equal(core.xpFor(10), 60); assert.equal(core.xpFor(12), 62); assert.equal(core.xpFor(30), 80);
+  assert.equal(core.xpFor(60), 80); assert.equal(core.xpFor(120), 80, 'no reward for overdoing it');
+  assert.equal(core.xpFor(1, true), 51); assert.equal(core.PER_DAY, 3);
+  for (const m of [3, 12, 30, 90]) assert.equal(core.xpFor(m, false, true), 2 * core.xpFor(m), 'the camera counted: double');
+  assert.equal(core.range().min, 53); assert.equal(core.range().max, 80); assert.equal(core.range(true).min, 106); assert.equal(core.range(true).max, 160);
+  const PHOTO = +(/const PHOTO_XP=(\d+);/.exec(read('community-chat.js')) || [])[1];
+  assert.equal(PHOTO, 500, 'the picture is the big one');
+  assert.ok(core.PER_DAY * core.xpFor(core.MAX_MIN, false, true) <= PHOTO, 'three camera-counted workouts of 30 minutes stay under one picture');
+  assert.ok(core.PER_DAY * core.xpFor(core.MAX_MIN) < PHOTO / 2, 'three timer workouts are under half of it');
+  const lowest = PHOTO + 1, amounts = [];
   const files = ['index.html'].concat(fs.readdirSync(root).filter(f => /\.js$/.test(f) && f !== 'move-finish-core.js'));
   for (const f of files) {
     const s = read(f);
     for (const m of s.matchAll(/award\(\s*(\d+)\s*,|amt:\s*(\d+)\b|\bxp\("[\w:]+", (\d+)|PF_XP\s*=\s*(\d+)/g)) amounts.push([f, +(m[1] || m[2] || m[3] || m[4])]);
   }
   assert.ok(amounts.length > 10, 'found the app\'s fixed rewards');
-  for (const [f, v] of amounts) assert.ok(v < lowest, f + ' pays ' + v + ' XP, more than or equal to a finished Move session');
+  for (const [f, v] of amounts) assert.ok(v < lowest, f + ' pays ' + v + ' XP, more than a picture in the Community');
 });
 
 test('celebration words: EN/DE/ES, your companion\'s own name, never a fixed name', () => {
@@ -131,7 +144,7 @@ test('celebration words: EN/DE/ES, your companion\'s own name, never a fixed nam
     const c = core.words({lang: l, min: 2, xp: 0, complete: true});
     assert.ok(c.capped && c.note, l + ' capped finished routine still gets a line');
   }
-  assert.equal(core.words({lang: 'de', min: 5, xp: 175}).title, 'Geschafft!');
+  assert.equal(core.words({lang: 'de', min: 5, xp: 55}).title, 'Geschafft!');   /* 27 Dec 2026: 5 minutes pay 55 (it was 175) */
   const all = JSON.stringify(core.TXT) + JSON.stringify(core.SAY) + read('move-finish.js');
   assert.ok(!/misty/i.test(all), 'no fixed companion name');
   for (const l of ['en', 'de', 'es']) for (const s of core.SAY[l]) assert.ok(!/\d/.test(s), 'spoken lines carry no numbers, so each has its recorded clip');

@@ -7160,6 +7160,29 @@ function say(txt){
   if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = "en-US"; speechSynthesis.speak(u); } catch(e){} }
 function mvHush(){ try { if (window.LowiVoice) LowiVoice.cancel(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 async function lockScreen(on){ try { if (on && navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); else if (!on && wake) { await wake.release(); wake = null; } } catch(e){} }
+/* 27 Dec 2026 (the same report: "I did 12 minutes and it doesn't work"): a workout that is running when the page goes out of sight is
+   written down (RUN_KEY). A phone may close a page it no longer shows; the next time the app opens, that workout is saved and paid
+   like any other (runRecover: the time away counts up to the end of the plan, as in loop()) and one short line says so. The note is
+   cleared when the page is back, when the workout ends and when a new one starts. If another window of the app took the workout over
+   meanwhile, this page lets it go without saving it a second time. */
+const RUN_KEY = "lowispike.move.run", RUN_MAX = 36 * 3600 * 1000;
+function runStash(){ if (!P || P.done) return; try { localStorage.setItem(RUN_KEY, JSON.stringify({v:1, id:P.id, at:Date.now(), day:today(), fmt:P.fmt, name:P.name, mins:P.mins, total:P.plan.total, elapsed:P.elapsed, moved:P.moved, hold:!!(P.paused || P.confirm), postMeal:!!P.postMeal})); P.stashed = true; } catch(e){} }
+function runRead(){ try { const r = JSON.parse(localStorage.getItem(RUN_KEY) || "null"); return r && r.v === 1 && r.id && +r.total > 0 ? r : null; } catch(e){ return null; } }
+function runClear(){ try { localStorage.removeItem(RUN_KEY); } catch(e){} if (P) P.stashed = false; }
+/* what the cut-off workout comes to at `now`: the seconds moved and whether its plan ran out */
+function runMoved(r, now){ const gap = r.hold ? 0 : Math.max(0, (now - r.at) / 1000), el = +r.elapsed || 0, end = Math.max(el, Math.min(+r.total, el + gap)); return {moved:Math.max(0, Math.round((+r.moved || 0) + Math.max(0, end - Math.max(0, el)))), complete:end >= +r.total}; }
+function runRecover(){
+  const r = runRead(), h = H(); if (!r || P || !h) return null;
+  runClear(); const now = Date.now(); if (now - r.at > RUN_MAX || now < r.at) return null;
+  const m = runMoved(r, now), MF = window.LowiMoveFinishCore, min = Math.floor(m.moved / 60);
+  if (m.moved < 60) return null;   /* under a minute: only a look inside */
+  if (!(MF ? MF.counts(min, m.complete) : min >= 3)) { if (h.toast && MF) h.toast(MF.none("short", mvLang()), 5200); return {xp:0, min, saved:false}; }   /* as the X does under 3 minutes: nothing to save, but it says why */
+  const sess = saveSession({fmt:r.fmt, name:r.name, mins:r.mins, moved:m.moved, postMeal:!!r.postMeal && m.moved >= 180, ts:+r.at, day:r.day});
+  const sr = sessionReward(sess, h, m.complete);
+  if (h.toast) h.toast(sr.xp ? "+" + sr.xp + " XP \u00b7 " + mvL("Workout", "Training", "Entreno") + " \u00b7 " + min + " min" : (MF ? MF.none(MF.why(min, 0, m.complete), mvLang()) : ""), 5200);
+  if ($("#mv-screen.on")) renderScreen(); if (h.refresh) h.refresh();
+  return {xp:sr.xp, min, saved:true, sess};
+}
 
 function start(fmt, mins, opts){
   opts = opts || {};
@@ -7167,19 +7190,20 @@ function start(fmt, mins, opts){
   /* 30 Nov 2026: Start my day (coach.js) hands over its own routine: opts.plan {blocks:[{type, move, dur, n?, cue?}]} and opts.name */
   const plan = opts.plan ? (function (pl) { let t0 = 0; pl.blocks.forEach(b => { b.start = t0; t0 += b.dur; }); pl.total = t0; return pl; })(opts.plan) : build(fmt, mins), meal = lastMeal();
   const postMeal = !!(meal && Date.now() - meal.ts <= MEAL_WINDOW);
-  P = {plan, name:opts.name || roomName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
+  P = {id:uid(), plan, name:opts.name || roomName(fmt), fmt, mins:opts.plan ? Math.max(1, Math.round(plan.total / 60)) : mins, custom:!!opts.plan, onDone:opts.onDone || null, elapsed:-3, moved:0, paused:false, last:performance.now(), wall:Date.now(), idx:-1, postMeal, mealName:postMeal ? meal.name : "", raf:0, beeped:{}, done:false, confirm:false, steps:0, reps:0, sol:0, ms:-1, msWhen:{}, msTimer:0};
   let el = $("#mv-player"); if (!el) { el = document.createElement("div"); el.id = "mv-player"; ($("#app") || document.body).appendChild(el); }
   el.innerHTML = playerHTML(); el.classList.remove("mv-asking"); el.classList.add("on"); mvGuard();
   P.fig = new Figure($("#mv-fig"));
   if (window.LowiMovePlayer) LowiMovePlayer.open(el);   /* move-player.js: full-screen world, Misty's workout body */
-  lockScreen(true);
+  lockScreen(true); runClear();
   if (!M.safetySeen) { M.safetySeen = true; save(); }
   P.raf = requestAnimationFrame(loop);
   if (window.R3W) R3W.start(P);
 }
 /* 24 Dec 2026 (the rooms redesign; the owner: "when an 8-year-old turns it on, they can perfectly work out"): the player's words in
    the three languages, for the buttons that say what they do (Pause, Next, + 5 min) and the End question. */
-function mvL(en, de, es){ let l = "en"; try { l = String((window.LowiLang && LowiLang.get && LowiLang.get()) || "en").slice(0, 2); } catch(e){} return l === "de" ? de : l === "es" ? es : en; }
+function mvLang(){ let l = "en"; try { l = String((window.LowiLang && LowiLang.get && LowiLang.get()) || "en").slice(0, 2); } catch(e){} return l === "de" || l === "es" ? l : "en"; }
+function mvL(en, de, es){ const l = mvLang(); return l === "de" ? de : l === "es" ? es : en; }
 const MVW = {pause:() => mvL("Pause", "Pause", "Pausa"), resume:() => mvL("Go on", "Weiter", "Seguir"), next:() => mvL("Next", "Nächste", "Siguiente"), add5:() => mvL("+ 5 min", "+ 5 Min", "+ 5 min"),
   left:() => mvL("left", "übrig", "quedan"), end:() => mvL("End workout", "Training beenden", "Terminar entreno"), beeps:() => mvL("Beeps", "Töne", "Pitidos"), voice:() => mvL("Voice", "Stimme", "Voz")};
 function ppHTML(paused){ return (paused ? IC.play : IC.pause) + '<span>' + (paused ? MVW.resume() : MVW.pause()) + '</span>'; }
@@ -7216,13 +7240,24 @@ const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","
   "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
 function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
+/* 27 Dec 2026 (a young player, after a chair workout: "I did 12 minutes and it doesn't work"; the owner: "what is moving? How many
+   points do you even get?"). The timer only runs while the page is drawn. When the phone's screen went off (the browser may refuse or
+   drop the wake lock) no frame came until the person was back, and then: a gap of more than 10 minutes was thrown away whole
+   (dt > 600 -> 0), so 12 minutes of moving read as the 5 before the screen went dark; a shorter gap was added in full, even past the
+   end of the plan. Now the time between two frames counts up to the end of the plan and never past it, whatever its length, because
+   the timer is all there is; each block gets its own share of it. Paused time and skipped blocks still never count.
+   Two clocks: the frame clock (now) can stand still while a phone sleeps with its screen off; the wall clock (Date.now) does not.
+   When the wall clock is clearly ahead of the frame clock (more than 1.5 s), the phone slept and the wall clock's gap is the one
+   that counts. In normal running only the frame clock is used, so the timer never runs fast. */
 function loop(now){
   if (!P || P.done) return;
-  let dt = (now - P.last) / 1000 * speed; P.last = now; if (dt > 600) dt = 0;
+  const wall = Date.now(), fr = now - P.last, wl = P.wall ? wall - P.wall : 0;
+  const dt = Math.max(0, (wl - fr > 1500 ? wl : fr) / 1000 * speed); P.last = now; P.wall = wall;
   if (!P.paused && !P.confirm) {
-    const before = P.elapsed; P.elapsed += dt;
-    if (before < 0 && P.elapsed >= 0) beep(1175, .35);
-    if (P.elapsed > 0) { const step = Math.min(dt, P.elapsed - Math.max(0, before)); P.moved += step; countMove(P.plan.blocks[blockAt(P.elapsed)], step); }   /* short rests count, skipped blocks don't */
+    const before = P.elapsed, end = Math.max(before, Math.min(P.plan.total, before + dt)); P.elapsed = end;
+    if (before < 0 && end >= 0) beep(1175, .35);
+    let a = Math.max(0, before);
+    if (end > a) { P.moved += end - a; const B = P.plan.blocks; for (let i = blockAt(a); a < end && B[i]; i++) { const e2 = Math.min(end, B[i].start + B[i].dur); countMove(B[i], e2 - a); a = e2; } }   /* short rests count, skipped blocks don't */
   }
   if (P.elapsed >= P.plan.total) { finish(true); return; }
   paint(now / 1000);
@@ -7267,11 +7302,11 @@ function paint(clock){
 }
 function extendSession(){
   if (!P || P.done) return;
-  if (P.mins >= 120) { if (H() && H().toast) H().toast("That's the longest session: 2 hours."); return; }
+  if (P.mins >= 120) { if (H() && H().toast) H().toast(mvL("That's the longest workout: 2 hours.", "Das ist das l\u00e4ngste Training: 2 Stunden.", "Es el entreno m\u00e1s largo: 2 horas.")); return; }
   P.mins += 5; if (P.custom) { const B = P.plan.blocks, last = B[B.length - 1]; B.push({type:"work", move:"walk_easy", dur:300, start:last.start + last.dur}); P.plan.total += 300; } else P.plan = build(P.fmt, P.mins); P.idx = -1;
   const s0 = document.getElementById("mv-seg0"), bar = s0 && s0.parentNode && s0.parentNode.parentNode;
   if (bar) bar.innerHTML = P.plan.blocks.map((b, i) => '<i class="' + b.type + '" style="flex:' + b.dur + '"><b id="mv-seg' + i + '"></b></i>').join("");
-  if (H() && H().toast) H().toast("+5 minutes. " + P.mins + " minutes in total.");
+  if (H() && H().toast) H().toast(mvL("+5 minutes. " + P.mins + " minutes in total.", "+5 Minuten. " + P.mins + " Minuten insgesamt.", "+5 minutos. " + P.mins + " minutos en total."));
 }
 function togglePause(){ if (!P) return; P.paused = !P.paused; $("#mv-pp").innerHTML = ppHTML(P.paused); $("#mv-pp").classList.toggle("wkp-paused", P.paused); if (P.paused) mvHush(); }
 function skip(){ if (!P || P.elapsed < 0) { if (P) P.elapsed = 0; return; } const i = blockAt(P.elapsed), b = P.plan.blocks[i]; if (b) P.elapsed = b.start + b.dur + 0.001; }
@@ -7279,9 +7314,12 @@ function skip(){ if (!P || P.elapsed < 0) { if (P) P.elapsed = 0; return; } cons
    how it looks ... there's only like a back button, then an X button, then it takes you to the congratulations section, and then it has a
    transition that goes back into the page. It's just too much"): under 3 minutes moved (nothing to save, no XP), X leaves at once, back
    to the gym, no question, no "Saved" screen. From 3 minutes on it still asks, so real work is never lost by a stray tap. */
-function quitNow(){ if (!P) return; if (window.R3W) try { R3W.stop(); } catch(e){} P.done = true; cancelAnimationFrame(P.raf); clearTimeout(P.msTimer); lockScreen(false); mvHush(); P = null; closePlayer(); }
-function endAsk(){ if (!P) return; if (P.moved < 180) { quitNow(); return; } P.confirm = true; { const pl = $("#mv-player"); if (pl) pl.classList.add("mv-asking"); } const m = Math.floor(P.moved / 60); $("#mv-confirm-t").textContent = m >= 3 ? mvL("You moved " + m + " minutes. They count for today.", "Du hast dich " + m + " Minuten bewegt. Sie zählen für heute.", "Te moviste " + m + " minutos. Cuentan para hoy.") : "Under 3 minutes moved, so no XP yet. Even 3 minutes counts."; $("#mv-confirm").classList.remove("hidden"); }
-function endKeep(){ if (!P) return; P.confirm = false; P.last = performance.now(); $("#mv-confirm").classList.add("hidden"); const pl = $("#mv-player"); if (pl) pl.classList.remove("mv-asking"); }
+/* 27 Dec 2026 (never silently nothing): leaving after a minute or more of moving, but under 3, says in one short line why there is no
+   XP. Under a minute it was a look inside and nothing is said. gone = another window took this workout over (it says nothing). */
+function quitNow(gone){ if (!P) return; if (window.R3W) try { R3W.stop(); } catch(e){} const sec = P.moved; P.done = true; cancelAnimationFrame(P.raf); clearTimeout(P.msTimer); lockScreen(false); mvHush(); if (!gone) runClear(); P = null; closePlayer();
+  if (!gone && sec >= 60) try { const MF = window.LowiMoveFinishCore, h = H(); if (MF && h && h.toast) h.toast(MF.none("short", mvLang()), 5200); } catch(e){} }
+function endAsk(){ if (!P) return; if (P.moved < 180) { quitNow(); return; } P.confirm = true; { const pl = $("#mv-player"); if (pl) pl.classList.add("mv-asking"); } const m = Math.floor(P.moved / 60); $("#mv-confirm-t").textContent = m >= 3 ? mvL("You moved " + m + " minutes. They count for today.", "Du hast dich " + m + " Minuten bewegt. Sie zählen für heute.", "Te moviste " + m + " minutos. Cuentan para hoy.") : mvL("Under 3 minutes moved, so no XP yet. Even 3 minutes counts.", "Weniger als 3 Minuten bewegt, also noch keine XP. Schon 3 Minuten z\u00e4hlen.", "Menos de 3 minutos de movimiento, a\u00fan sin XP. Con 3 minutos ya cuenta."); $("#mv-confirm").classList.remove("hidden"); }
+function endKeep(){ if (!P) return; P.confirm = false; P.last = performance.now(); P.wall = Date.now(); $("#mv-confirm").classList.add("hidden"); const pl = $("#mv-player"); if (pl) pl.classList.remove("mv-asking"); }
 /* Oct 15: back (Safari edge swipe, Android back, Esc) never strands you in a session. Back opens the end sheet, back again ends and saves, back on the done screen closes. */
 let mvSkipPop = false;
 function mvGuard(){ try { if (!(history.state && history.state.lowiMv)) history.pushState({lowiMv:1}, ""); } catch(e){} }
@@ -7292,64 +7330,79 @@ document.addEventListener("keydown", e => { if (e.key !== "Escape" || !$("#mv-pl
 
 function finish(complete){
   if (window.R3W) R3W.stop();
-  if (!P || P.done) return; P.done = true; cancelAnimationFrame(P.raf); lockScreen(false); mvHush();
-  const h = H(), moved = Math.round(P.moved), min = Math.floor(moved / 60);
+  if (!P || P.done) return;
+  /* 27 Dec 2026: another window of the app already took this workout over (its note is gone or names another one): let it go here, never saved twice */
+  if (P.stashed) { const r = runRead(); if (!r || r.id !== P.id) { quitNow(true); return; } }
+  P.done = true; cancelAnimationFrame(P.raf); lockScreen(false); mvHush(); runClear();
+  const h = H(), moved = Math.round(P.moved), min = Math.floor(moved / 60), MF = window.LowiMoveFinishCore, lg = mvLang();
   let xp = 0, lines = [];
   const sess = saveSession({fmt:P.fmt, name:P.name, mins:P.mins, moved, postMeal:P.postMeal && moved >= 180});
   if (P.onDone) try { P.onDone({moved, complete:!!complete, elapsed:P.elapsed, plan:P.plan}); } catch(e){}
-  const sr = sessionReward(sess, h, complete); xp = sr.xp; const big = sr.big; if (big) lines.push("+" + big + " XP · " + min + "-min session");
+  const sr = sessionReward(sess, h, complete); xp = sr.xp; const big = sr.big;
+  const questLine = c => "+" + c + " XP \u00b7 " + mvL("10 minutes after a meal", "10 Minuten nach dem Essen", "10 minutos despu\u00e9s de comer");
   if (h && min >= 3) {
-    if (P.postMeal && moved >= 300) { const b = h.award("move:meal", null, {amt:15, perDay:3, label:"Moved after a meal"}); xp += b; if (b) lines.push("+" + b + " XP · moved after a meal"); }
-    if (P.postMeal && moved >= 540 && h.completeQuest) { const c = h.completeQuest("walk"); if (c) { xp += c; lines.push("+" + c + " XP · quest done"); } }
+    if (P.postMeal && moved >= 300) { const b = h.award("move:meal", null, {amt:15, perDay:3, label:"Moved after a meal"}); xp += b; if (b) lines.push("+" + b + " XP \u00b7 " + mvL("moved after a meal", "nach dem Essen bewegt", "te moviste despu\u00e9s de comer")); }
+    if (P.postMeal && moved >= 540 && h.completeQuest) { const c = h.completeQuest("walk"); if (c) { xp += c; lines.push(questLine(c)); } }
     const walkMin = Math.floor(dayMoves().filter(s => s.fmt === "walk" || s.fmt === "lift").reduce((a, s) => a + s.moved, 0) / 60);
-    if (walkMin >= 20 && h.completeQuest) { const c = h.completeQuest("walk20"); if (c) { xp += c; lines.push("+" + c + " XP · quest done"); } }
+    if (walkMin >= 20 && h.completeQuest) { const c = h.completeQuest("walk20"); if (c) { xp += c; lines.push(questLine(c)); } }
   }
   sess.xp = xp; save();
   const sk = moveStreak();
   const el = $("#mv-player"); clearTimeout(P.msTimer); el.classList.remove("mv-asking");
+  /* 27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"; a young player: "I don't get any points for moving"):
+     this screen says the XP in big ("+62 XP") with where the number comes from, or says in plain words why there is none (under 3
+     minutes moved; today's 3 workout rewards are collected), in EN/DE/ES (it was English only). move-finish-core.js owns the words. */
+  const ok = MF ? MF.counts(min, complete) : min >= 3, mins = MF ? (min === 1 ? MF.t("min1", lg) : MF.t("min", lg, {n:min})) : min + " min";
+  const none = big ? "" : (MF ? MF.none(MF.why(min, big, complete), lg) : "");
   /* 9 Dec 2026 (Emmanuel: Done "should just go back normally"; Back = one step): the round Back on this screen is Done, back to the gym,
      never Home (it pressed the door's Home before). The button is the round Back's source and stays out of sight. */
-  el.innerHTML = '<button type="button" class="mv-done-back" data-mv="done" data-bx aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;width:44px;height:44px;border:0;background:none"></button><div class="mv-done"><div class="mv-badge">' + (min >= 3 ? IC.flame : IC.sprout) + '</div><div class="h1" style="margin-top:14px">' + (min >= 3 ? (complete ? "Session done" : "Nice work") : "Saved") + '</div>' +
-    '<div class="p muted" style="margin-top:6px">' + (min >= 3 ? min + " min moved" + (sess.postMeal ? ", right after " + esc(P.mealName) + "." : ".") : "Under 3 minutes this time. Next one counts.") + '</div>' +
+  el.innerHTML = '<button type="button" class="mv-done-back" data-mv="done" data-bx aria-label="' + (window.LowiLang ? LowiLang.t("Back") : "Back") + '" style="position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;width:44px;height:44px;border:0;background:none"></button><div class="mv-done" data-noi18n><div class="mv-badge">' + (ok ? IC.flame : IC.sprout) + '</div><div class="h1" style="margin-top:14px">' + (ok ? (complete ? mvL("Workout done", "Training geschafft", "Entreno hecho") : mvL("Nice work", "Gut gemacht", "Bien hecho")) : mvL("Saved", "Gespeichert", "Guardado")) + '</div>' +
+    '<div class="p muted" style="margin-top:6px">' + esc(mins) + (ok && sess.postMeal && P.mealName ? " \u00b7 " + mvL("right after ", "direkt nach ", "justo despu\u00e9s de ") + esc(P.mealName) : "") + '</div>' +
+    (big ? '<div class="mv-big" aria-label="+' + big + ' XP"><b>+' + big + '</b><span>XP</span></div>' + (MF ? '<div class="mv-why">' + esc(MF.sum(min, lg, false)) + '</div>' : '') : (none ? '<div class="mv-none">' + esc(none) + '</div>' : '')) +
     (lines.length ? '<div class="mv-xp">' + lines.map(l => '<div>' + esc(l) + '</div>').join("") + '</div>' : '') +
     (P.ms >= 0 ? bodySummaryHTML(P.fmt, P.ms, P.msWhen) : '') +
-    '<div class="card" style="margin-top:14px;width:100%"><div class="h3" style="color:var(--gold2)">Moved this week</div>' + dotsHTML() + '</div>' +
-    '<button class="btn primary" data-mv="done" style="margin-top:22px">Done</button></div>';
+    '<div class="card" style="margin-top:14px;width:100%"><div class="h3" style="color:var(--gold2)">' + mvL("Moved this week", "Diese Woche bewegt", "Movido esta semana") + '</div>' + dotsHTML() + '</div>' +
+    '<button class="btn primary" data-mv="done" style="margin-top:22px">' + mvL("Done", "Fertig", "Listo") + '</button></div>';
   if (window.LowiSFX) { if (M.sound) try{window.LowiSFX&&LowiSFX.play("workoutDone")}catch(_){}; } else { beep(880, .18); setTimeout(() => beep(1320, .3), 160); }/*r3e*/
   P = null;
   /* 24 Dec 2026 (the rooms redesign: "a done screen that says what you did and has one Done that returns to the room"): when the
      celebration plays it is the done screen, and its Done closes the player too (one step, not two). Without a celebration (under
      3 minutes) the plain done screen above stands. celebrateSession calls back at once when nothing plays: that call is not a Done. */
-  let mfLive = false; celebrateSession(min, big, !!(M.voice || AUD()), () => { if (mfLive && !P && $("#mv-player.on .mv-done")) closePlayer(); }, complete); mfLive = true;
+  let mfLive = false; celebrateSession(min, big, !!(M.voice || AUD()), () => { if (mfLive && !P && $("#mv-player.on .mv-done")) closePlayer(); }, complete, {lines}); mfLive = true;
 }
 /* MAYA-HANDOFF 0.37 (26 Oct 2026, Emmanuel: "I just finished a session ... and I didn't get any points. No animation, no congrats"):
    ONE way a finished Move session is saved and paid, for the Move player (finish above) and Mirror mode / Kreuzheben (MOVE.record,
    mirror-move.js). Before, Mirror mode only fired lowi:mirror-done, which nothing listened to: no Verlauf, no Diese Woche, no XP.
-   The reward is move-finish-core.js xpFor(min): the biggest single reward in the app, at most PER_DAY a day, minutes that really ran. */
+   The reward is move-finish-core.js xpFor(min, complete, cam): 50 + 1 a minute up to 30 minutes, double when the camera counted the
+   movement, at most PER_DAY a day, minutes that really ran (27 Dec 2026; it was 150 + 5 a minute, "the biggest reward in the app").
+   cam = the camera counted the movement: the session carries cam and reps > 0 (Mirror mode's deadlift with its camera on). */
 function saveSession(o){
-  const sess = {id:uid(), ts:Date.now(), day:today(), fmt:o.fmt, name:o.name, mins:o.mins, moved:Math.max(0, Math.round(+o.moved || 0)), eq:M.eq.slice(), postMeal:!!o.postMeal, xp:0};
-  if (o.kind) sess.kind = o.kind; if (o.reps) sess.reps = o.reps;
+  const sess = {id:uid(), ts:+o.ts || Date.now(), day:o.day || today(), fmt:o.fmt, name:o.name, mins:o.mins, moved:Math.max(0, Math.round(+o.moved || 0)), eq:M.eq.slice(), postMeal:!!o.postMeal, xp:0};
+  if (o.kind) sess.kind = o.kind; if (o.reps) sess.reps = o.reps; if (o.cam && +o.reps > 0) sess.cam = true;
   M.sessions.unshift(sess); if (M.sessions.length > 200) M.sessions.length = 200; save();
   return sess;
 }
 function sessionReward(sess, h, complete){
-  const MF = window.LowiMoveFinishCore, min = Math.floor(sess.moved / 60), amt = MF ? MF.xpFor(min, !!complete) : (min >= 3 ? Math.min(30, 2 * min) : 0);
+  const MF = window.LowiMoveFinishCore, min = Math.floor(sess.moved / 60), cam = !!(sess.cam && +sess.reps > 0), amt = MF ? MF.xpFor(min, !!complete, cam) : (min >= 3 ? Math.min(30, 2 * min) : 0);
   let big = 0;
-  if (h && amt > 0) big = h.award("move:session", null, {amt, perDay:MF ? MF.PER_DAY : 3, label:"Move session · " + min + " min", eventId:"move:" + sess.id, quiet:true}) || 0;
+  if (h && amt > 0) big = h.award("move:session", null, {amt, perDay:MF ? MF.PER_DAY : 3, label:"Workout · " + min + " min", eventId:"move:" + sess.id, quiet:true, extra:{min, cam:cam ? 1 : 0}}) || 0;
   sess.xp = big; save();
-  return {xp:big, big, min};
+  return {xp:big, big, min, cam};
 }
-function celebrateSession(min, xp, voice, onClose, complete){
+function celebrateSession(min, xp, voice, onClose, complete, more){
   const MF = window.LowiMoveFinishCore, ok = MF && MF.counts ? MF.counts(min, complete) : min >= 3;
-  try { if (window.LowiMoveFinish && ok) LowiMoveFinish.celebrate({min, xp, voice, onClose, complete:!!complete}); else if (onClose) onClose(); } catch(e){ if (onClose) onClose(); }
+  try { if (window.LowiMoveFinish && ok) LowiMoveFinish.celebrate({min, xp, voice, onClose, complete:!!complete, cam:!!(more && more.cam), lines:(more && more.lines) || []}); else if (onClose) onClose(); } catch(e){ if (onClose) onClose(); }
 }
-/* Mirror mode and Kreuzheben: o = {fmt:"mirror"|"hinge", name, moved (seconds that really ran), complete (ran to its end), reps?, voice?, onClose?} -> {xp, min, sess} */
+/* Mirror mode and Kreuzheben: o = {fmt:"mirror"|"hinge", name, moved (seconds that really ran), complete (ran to its end), reps?, cam?
+   (the camera counted the reps), voice?, onClose?} -> {xp, min, sess, why}. why = "" (paid), "short" or "cap" (move-finish-core.js).
+   27 Dec 2026 (never silently nothing): a session that was too short to count has no celebration, so one short line says why. */
 function record(o){
-  o = o || {}; const h = H(); const sess = saveSession({fmt:o.fmt || "mirror", name:o.name || "Mirror mode", mins:Math.max(1, Math.round((+o.moved || 0) / 60)), moved:o.moved, kind:o.kind, reps:o.reps});
-  const r = sessionReward(sess, h, o.complete !== false);
+  o = o || {}; const h = H(); const sess = saveSession({fmt:o.fmt || "mirror", name:o.name || "Mirror mode", mins:Math.max(1, Math.round((+o.moved || 0) / 60)), moved:o.moved, kind:o.kind, reps:o.reps, cam:o.cam});
+  const done = o.complete !== false, r = sessionReward(sess, h, done), MF = window.LowiMoveFinishCore, why = MF ? MF.why(r.min, r.xp, done) : "";
   if ($("#mv-screen.on")) renderScreen(); if (h && h.refresh) h.refresh();
-  if (o.celebrate !== false) celebrateSession(r.min, r.xp, !!o.voice, o.onClose, o.complete !== false);
-  return {xp:r.xp, min:r.min, sess};
+  if (o.celebrate !== false) celebrateSession(r.min, r.xp, !!o.voice, o.onClose, done, {cam:r.cam});
+  if (why === "short" && sess.moved >= 60 && h && h.toast) try { h.toast(MF.none("short", mvLang()), 5200); } catch(e){}
+  return {xp:r.xp, min:r.min, sess, why};
 }
 function closePlayer(){ mvUnguard(); const el = $("#mv-player"); if (window.LowiMovePlayer) LowiMovePlayer.close(el); /* BH-060 */ if (el) try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(el); } catch(e){} if (el) { el.classList.remove("on", "mv-asking"); setTimeout(() => { if (!P) el.innerHTML = ""; }, 400); } if ($("#mv-screen.on")) renderScreen(); const h = H(); if (h && h.refresh) h.refresh(); }
 
@@ -7402,9 +7455,13 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => { if (e.target.id === "mv-steps") { setSteps(e.target.value); renderScreen(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "mv-steps") e.target.blur(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && P && !P.done) lockScreen(true); });
+/* 27 Dec 2026: the running workout is written down while the page is out of sight (see RUN_KEY above) and picked up on the next start */
+document.addEventListener("visibilitychange", () => { if (!P || P.done) return; if (document.hidden) runStash(); else { const r = runRead(); if (P.stashed && (!r || r.id !== P.id)) quitNow(true); else runClear(); } });
+addEventListener("pagehide", () => { if (P && !P.done) runStash(); });
+(function(){ let n = 0; const go = () => { if (P) return; if (!H() || !window.LowiMoveFinishCore) { if (n++ < 40) setTimeout(go, 500); return; } try { runRecover(); } catch(e){} }; setTimeout(go, 1500); })();
 
 window.MOVE = {play:(plan, name, onDone) => start("coach", 0, {plan, name, onDone}), showTab, todayHTML:todayCardHTML, todayCardHTML, mealPromptHTML, open, close, start, record, refresh:() => { if ($("#mv-screen.on")) renderScreen(); }, reset:() => { localStorage.removeItem(KEY); },
-  _t:{build, MOVES, FORMATS, BODY, AFTER, moveStreak, state:() => M, player:() => P, setSpeed:s => { speed = s; }, setSteps, reload:load}};
+  _t:{build, MOVES, FORMATS, BODY, AFTER, moveStreak, state:() => M, player:() => P, setSpeed:s => { speed = s; }, setSteps, reload:load, runStash, runRead, runRecover, RUN_KEY}};
 })();
 
 /* LOWiSPIKE fasting body-status illustrations (generated, liquid glass) */
@@ -7944,7 +8001,12 @@ const CLASSIC_IMG = {"apfelschorle":"data:image/webp;base64,UklGRkQHAABXRUJQVlA4
 
 /* UI helpers, Home, check-in, glow */
 let toastT;
-function toast(msg, ms){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), window.LowiReadTime ? LowiReadTime.atLeast(msg, ms || 2200, {kind:"toast"}) : (ms || 2200)); }
+/* 27 Dec 2026 (Emmanuel: "it feels like you're not getting any points"): #toast lives in #app, and #app is a layer of its own, so a
+   toast shown while something under <body> covers the app (the rooms, a running workout, its done screen) was drawn BEHIND it: in
+   the Workout and Kitchen rooms "+15 XP" was never seen. The first time a toast shows it goes straight under <body> and stays
+   there (the same element, look and place; .toast-top fixes it to the screen), so it is in front wherever you are. */
+function toastTop(t){ try { if (t && t.parentNode !== document.body) { t.classList.add("toast-top"); document.body.appendChild(t); } } catch(e){} }
+function toast(msg, ms){ const t = $("#toast"); toastTop(t); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), window.LowiReadTime ? LowiReadTime.atLeast(msg, ms || 2200, {kind:"toast"}) : (ms || 2200)); }
 function sheet(html){ $("#sheet").innerHTML = '<div class="grab"></div>' + html; const fresh = !$("#sheetwrap").classList.contains("open"); try{ window.LowiBloom && LowiBloom.prep($("#sheet")); }catch(e){} $("#sheetwrap").classList.add("open"); try{ if (fresh && window.LowiBloom) LowiBloom.open($("#sheet")); }catch(e){} /* BH-035: the backdrop is reused, so a fresh open gets fresh-scrim's same-spot rule (a double tap's 2nd tap must not close it) */ try{ if (fresh && window.LowiFreshScrim && LowiFreshScrim.mark) LowiFreshScrim.mark($("#sheetwrap")); }catch(e){} }
 /* Oct 25 (iOS feel): the Fasting panel folds back on its spring from wherever it is; the backdrop fades as before, nothing waits */
 function closeSheet(){ try{ window.LowiBloom && LowiBloom.close($("#sheet")); }catch(e){} const w = $("#sheetwrap"); if (w.classList.contains("open")) try { const ev = window.event; if (ev && ev.type === "click" && window.LowiFreshScrim) LowiFreshScrim.spent(ev); } catch(e){} /* BH-059: see closeSpent */ w.classList.remove("open"); }
@@ -8673,7 +8735,8 @@ window.LowiHost = {
     if (ov.perDay && S.ledger.filter(e => e.day === t && e.src === src).length >= ov.perDay) return 0;
     if (!ov.perDay && S.ledger.some(e => e.src === src)) return 0;
     const gained = award(ov.amt || 10, ov.label || "XP", el, src, ov.eventId, (ov.quiet || ov.extra) ? {quiet:!!ov.quiet, extra:ov.extra} : undefined); if (TAB === "profile") renderProfile(); return gained; },
-  completeQuest(id){ if (id === "walk" && !S.quests.done.walk && curQuests().some(q => q.id === "walk")) { questDone("walk"); return 1; } return 0; },
+  /* 27 Dec 2026: returns the XP it paid (it returned 1, and the workout's done screen then said "+1 XP" for a quest that paid 25) */
+  completeQuest(id){ const q = id === "walk" && !S.quests.done.walk ? curQuests().find(q => q.id === "walk") : null; if (q) { questDone("walk"); return +q.xp || 0; } return 0; },
   lastMeal(){ const l = S.logs[S.logs.length - 1]; return l ? {ts:l.ts, name:l.t, n:l.t, r:l.r, e:l.e} : null; },
   openSheet:html => sheet(html), closeSheet, toast,
   icon:{x:ICO.x, tick:ICO.chk, heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.5 1.1 4.4 2.5h2C13.9 6.1 15.4 5 17.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg>'},
@@ -12048,7 +12111,10 @@ function quietBusy(){ /* never under the user's fingers: a focused field, a writ
     const f = document.querySelectorAll("textarea, input[type=text], input[type=search], input:not([type])"); for (let k = 0; k < f.length; k++) if (String(f[k].value || "").trim()) return true;
     if (window.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()) return true;
     if (/(^|\s)(rd-studon|lr-on|rd-recing|rd-chat)(\s|$)/.test(document.documentElement.className)) return true; /* filming, the ride, a voice note, a chat with her */
-    if (document.querySelector && document.querySelector(".lt-tour, #ltTour, .ob-wrap.on, video[autoplay]")) return true; } catch(e){ return true; }
+    if (document.querySelector && document.querySelector(".lt-tour, #ltTour, .ob-wrap.on, video[autoplay]")) return true;
+    /* 27 Dec 2026 ("I did 12 minutes and it doesn't work"): never in the middle of a workout. Coming back to a running workout after
+       the screen was off is exactly "back from a long time away", and the silent reload then threw the workout away unsaved. */
+    if (document.querySelector && document.querySelector("#mv-player.on, #mmOv:not([hidden]), .mf-celebrate")) return true; } catch(e){ return true; }
   return false; }
 /* 16 Dec 2026 (owner, on a day with nine releases: "when I open the app, for some reason it freezes in this space here"): the quiet
    load used to reload the page past every cache (?v=<build>) the moment the app came back: the whole page and every file from the
@@ -17989,7 +18055,7 @@ const SC_TX = {
   per100: ["Per 100 g", "Pro 100 g", "Por 100 g"]
 };
 const sct = k => (SC_TX[k] || [k])[LI()] || SC_TX[k][0];
-const PF_XP = 100, PF_DAY = 3;
+const PF_XP = 100, PF_DAY = 3; window.LowiPathfinder = {XP:PF_XP, DAY:PF_DAY};   /* 27 Dec 2026: read by the Ranking's rules (ranking.js), so they cannot say another number */
 function eanOk(code){ const c = String(code || "").replace(/\D/g, ""); if (![8, 12, 13, 14].includes(c.length) || /^(\d)\1+$/.test(c)) return false;
   const d = c.split("").map(Number), chk = d.pop(); let sum = 0; d.reverse().forEach((n, i) => { sum += n * (i % 2 === 0 ? 3 : 1); }); return (10 - sum % 10) % 10 === chk; }
 function pfUseful(p){ const nm = String(p && p.name || "").trim(); if (nm.length < 3 || (nm.match(/[\p{L}]/gu) || []).length < 3) return false;
@@ -18176,9 +18242,9 @@ function herbHTML(v){
 function eatHTML(p){
   if (!p || p.notFound || !LV_B3[p.verdict] || !scanForMeal()) return "";
   const V = window.LowiVitalsBridge, q = {code:p.code || p.barcode || "", t:p.name || p.brand || "", lvl:(LV_B3[p.verdict] || [""])[0]};
-  const xp = V && V.mealXp ? V.mealXp(q) : 15, why = V && V.mealWhy ? V.mealWhy(q) : "";
+  const xp = V && V.mealXp ? V.mealXp(q) : 15, why = V && V.mealWhy ? V.mealWhy(q) : "", MC = (V && V.MEAL_CAP) || 8;   /* 27 Dec 2026: "daily limit" read as a limit on XP; it is the meals that count */
   const label = why === "dup" ? ["Already logged today", "Heute schon eingetragen", "Ya registrado hoy"][LI()] : ["Ate it, log it", "Gegessen, eintragen", "Lo comí, registrar"][LI()];
-  const tag = xp ? ' <small class="b3-eatxp">+' + xp + ' XP</small>' : ' <small class="b3-eatxp b3-eatwhy">' + esc(why === "cap" ? ["daily limit, no XP", "Tageslimit, keine XP", "límite diario, sin XP"][LI()] : why === "spike" ? ["spiky pick, no XP", "Spike, keine XP", "con pico, sin XP"][LI()] : ["no XP", "keine XP", "sin XP"][LI()]) + '</small>';
+  const tag = xp ? ' <small class="b3-eatxp">+' + xp + ' XP</small>' : ' <small class="b3-eatxp b3-eatwhy">' + esc(why === "cap" ? [MC + " meals counted today, no XP", "heute schon " + MC + " Mahlzeiten, keine XP", "ya " + MC + " comidas hoy, sin XP"][LI()] : why === "spike" ? ["spiky pick, no XP", "Spike, keine XP", "con pico, sin XP"][LI()] : ["no XP", "keine XP", "sin XP"][LI()]) + '</small>';
   return '<div class="b3-eat"><button type="button" class="r2-btn ' + (why === "dup" ? "ghost b3-eatdone" : "pri") + ' b3-eatgo" data-b3="eat">' + esc(label) + tag + '</button><button type="button" class="r2-btn ghost b3-eatskip" data-b3="skip">' + esc(["Skip", "Überspringen", "Saltar"][LI()]) + '</button></div>';
 }
 const LV_B3 = {ok:["low", 2], better:["mid", 4], spike:["high", 7]};
@@ -18653,6 +18719,7 @@ html[data-ui=light]{--r3-ring:#ffffff}
   transform:translate(-50%,14px)!important;opacity:0;pointer-events:none;max-width:min(86vw,360px);white-space:normal;text-align:center;
   transition:opacity .28s ease,transform .38s cubic-bezier(.2,.9,.3,1.2)!important;z-index:9000}
 #toast.show,#shToast.show,#toast.on,#shToast.on{transform:translate(-50%,0)!important;opacity:1}
+#toast.toast-top{position:fixed;width:max-content}   /* 27 Dec 2026: under <body>, in front of the rooms (toastTop); a long line uses the width it is allowed (it broke into five short lines at half the screen) */
 
 /* ---------- profile tab: the header bubble becomes a close button ---------- */
 #pfBtn{background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important;padding:0!important}
@@ -21468,7 +21535,7 @@ function bcInject(){ const ov = [...document.querySelectorAll(".r2-ov.b3-ov")].p
   rev.querySelectorAll(".b3-eat").forEach(x => x.remove());
   const p = (window.LowiDex && LowiDex.cur) ? LowiDex.cur() : null; const bar = document.createElement("div"); bar.className = "f2-bcbar"; bar.setAttribute("data-noi18n", "");
   if (p && !p.notFound && LV[p.verdict]) { const VB = window.LowiVitalsBridge, why = VB && VB.mealWhy ? VB.mealWhy({code:p.code || p.barcode || "", t:p.name || p.brand || "", lvl:LV[p.verdict][0]}) : "", L3 = Math.max(0, ["en","de","es"].indexOf((document.documentElement.lang || "en").slice(0,2)));
-    bar.innerHTML = '<button type="button" class="r2-btn ' + (why === "dup" ? "ghost" : "pri") + ' f2-bcate" data-f2="bc-ate">' + e_(why === "dup" ? ["Already logged today", "Heute schon eingetragen", "Ya registrado hoy"][L3] : w("ate")) + (why ? ' <small class="b3-eatxp b3-eatwhy">' + e_(why === "dup" ? ["no XP", "keine XP", "sin XP"][L3] : why === "spike" ? ["spiky pick, no XP", "Spike, keine XP", "con pico, sin XP"][L3] : ["daily limit, no XP", "Tageslimit, keine XP", "límite diario, sin XP"][L3]) + '</small>' : xpPill(mealXP() + (bonusOpen() ? BONUS : 0))) + '</button><button type="button" class="r2-btn ghost" data-f2="bc-else">' + e_(w("other")) + '</button>';
+    bar.innerHTML = '<button type="button" class="r2-btn ' + (why === "dup" ? "ghost" : "pri") + ' f2-bcate" data-f2="bc-ate">' + e_(why === "dup" ? ["Already logged today", "Heute schon eingetragen", "Ya registrado hoy"][L3] : w("ate")) + (why ? ' <small class="b3-eatxp b3-eatwhy">' + e_(why === "dup" ? ["no XP", "keine XP", "sin XP"][L3] : why === "spike" ? ["spiky pick, no XP", "Spike, keine XP", "con pico, sin XP"][L3] : [(VB.MEAL_CAP || 8) + " meals counted today, no XP", (VB.MEAL_CAP || 8) + " Mahlzeiten heute gez\u00e4hlt, keine XP", (VB.MEAL_CAP || 8) + " comidas contadas hoy, sin XP"][L3] /* 27 Dec 2026: it said "daily limit", which reads as a limit on XP; there is none */) + '</small>' : xpPill(mealXP() + (bonusOpen() ? BONUS : 0))) + '</button><button type="button" class="r2-btn ghost" data-f2="bc-else">' + e_(w("other")) + '</button>';
     const card = rev.querySelector("#b3Card"); if (card && card.parentNode) card.parentNode.insertBefore(bar, card.nextSibling); else rev.prepend(bar); }
   else { bar.innerHTML = '<button type="button" class="r2-btn pri" data-f2="bc-type">' + e_(w("typeIt")) + '</button><button type="button" class="r2-btn ghost" data-f2="bc-else">' + e_(w("other")) + '</button>'; rev.prepend(bar); }
   return true; }
@@ -23786,7 +23853,7 @@ window.LowiVitalsBridge = {
   unaward(eventId){const i=eventId?S.ledger.findIndex(e=>e.eventId===eventId):-1;if(i<0)return 0;const e=S.ledger[i],amt=Math.max(0,+e.amt||0);S.ledger.splice(i,1);S.xp=Math.max(0,(+S.xp||0)-amt);
     if(window.LowiHerbCore)LowiHerbCore.sync(S);save();try{window.dispatchEvent(new CustomEvent("lowi:state",{detail:{unaward:e}}));}catch(x){}$$(".lvchip").forEach(c=>{c.classList.remove("pulse");void c.offsetWidth;c.classList.add("pulse");});return amt;},
   /* meal points: 15 XP for each of the first MEAL_CAP different meals a day; the same product (barcode) or the same meal title twice a day is blocked (no second log, no XP) */
-  MEAL_CAP:8,
+  MEAL_CAP:8, MEAL_XP:15,   /* MEAL_XP (27 Dec 2026): the one number the Ranking's box reads; the award(15, "Meal logged" ...) calls below pay it */
   mealKey:t=>String(t||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").split(/\s+[\u00b7|-]\s+/)[0].replace(/[^a-z0-9\u00df]+/g,""),
   /* Oct 23 (E-man: "I don't care about a breakfast or a dinner, I care about food or snack"): Log meal has Meal / Snack. Older
      breakfast / lunch / dinner logs read as Meal everywhere (kind). */
@@ -23808,11 +23875,13 @@ window.LowiVitalsBridge = {
      but earns no XP and completes no quest. Never minus points. */
   spiky(l){const r=String(l&&l.r!=null?l.r:"").toLowerCase(),v=String(l&&l.lvl||"").toLowerCase();if(r==="ja"||v==="low"||r==="low"||r==="yes")return false;return r==="nein"||v==="high"||r==="high"||r==="no";},
   mealWhy(data){if(data&&this.mealDup(data))return"dup";if(data&&this.spiky(data))return"spike";return S.logs.filter(l=>l.day===today()).length<this.MEAL_CAP?"":"cap";},
-  mealXp(data){return this.mealWhy(data)?0:15;},
+  mealXp(data){return this.mealWhy(data)?0:this.MEAL_XP;},
   /* meal result preview (meal-result.js): the daily "eat" quest XP this log would also complete; logMeal runs questDone("eat") for any meal that is not a spike or a duplicate */
   mealQuestXp(data){if(!data||this.mealDup(data)||this.spiky(data))return 0;qReset();if(S.quests.done.eat)return 0;const q=curQuests().find(x=>x.id==="eat");return q&&q.xp||0;},
+  /* 27 Dec 2026: what the first good meal of a day gives on top (the "eat" quest), for the Ranking's rules: the number is read, not typed again */
+  mealFirstXp(){try{const q=curQuests().find(x=>x.id==="eat");return q&&q.xp||0;}catch(e){return 0;}},
   mealReason(why){const L=((typeof document!=="undefined"&&document.documentElement.lang)||"en").slice(0,2),i=L==="de"?1:L==="es"?2:0;
-    return why==="dup"?["Already logged today · no XP","Heute schon eingetragen · keine XP","Ya registrado hoy · sin XP"][i]:why==="spike"?["Logged · spiky meals earn no XP, and never cost any","Eingetragen · Spike-Mahlzeiten geben keine XP, ziehen aber auch nichts ab","Registrado · las comidas con pico no dan XP, pero tampoco restan"][i]:why==="cap"?["Logged · daily XP limit ("+this.MEAL_CAP+" meals) reached","Eingetragen · Tageslimit ("+this.MEAL_CAP+" Mahlzeiten) erreicht, keine XP","Registrado · límite diario ("+this.MEAL_CAP+" comidas), sin XP"][i]:"";},
+    return why==="dup"?["Already logged today · no XP","Heute schon eingetragen · keine XP","Ya registrado hoy · sin XP"][i]:why==="spike"?["Logged · spiky meals earn no XP, and never cost any","Eingetragen · Spike-Mahlzeiten geben keine XP, ziehen aber auch nichts ab","Registrado · las comidas con pico no dan XP, pero tampoco restan"][i]:why==="cap"?["Logged · only the first "+this.MEAL_CAP+" meals of a day give XP","Eingetragen · nur die ersten "+this.MEAL_CAP+" Mahlzeiten am Tag geben XP","Registrado · solo las primeras "+this.MEAL_CAP+" comidas del día dan XP"][i]:"";},   /* 27 Dec 2026: it spoke of a limit on XP for the day; there is none, only a number of meals that count */
   gpt:"https://chatgpt.com/g/g-69481a874bf08191b8118f8d88c9c90e-lowispike",
   logMeal(data){
     {const sl=this.mealSlot(data);data=Object.assign({},data);if(sl)data.slot=sl;else delete data.slot;}

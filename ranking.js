@@ -80,6 +80,60 @@
         k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
         k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the game', 'Das Spiel spielen', 'Jugar al juego'],
         capD: ['up to {n} a day', 'bis zu {n} am Tag', 'hasta {n} al día'],
+        /* 27 Dec 2026 (Emmanuel: "How many points do you even get? ... you should clearly see how many points you got. Constantly ...
+           not just in total, but how many you just added ... and at what time"): the box says how much each thing gives, the line under
+           your place says what you just got, and Your XP lists every one. There is no limit on XP a day: the grey words beside a
+           thing say which ones count ("one a day counts": one picture a day counts), never a cap on XP. */
+        k_work: ['Finish a workout', 'Ein Training schaffen', 'Terminar un entreno'],
+        w_pic: ['one a day counts', 'eins am Tag zählt', 'cuenta una al día'],
+        w_game: ['every game', 'jedes Spiel', 'cada partida'],
+        w_food: ['{n} a day count', '{n} am Tag zählen', 'cuentan {n} al día'],
+        w_shop: ['every find', 'jeder Fund', 'cada hallazgo'],
+        w_work: ['{n} a day count', '{n} am Tag zählen', 'cuentan {n} al día'],
+        rng: ['{a} to {b}', '{a} bis {b}', '{a} a {b}'],
+        iFood: ['Your food: {x} XP a meal for the first {n} different meals each day. The first good meal of the day gives {q} XP more', 'Dein Essen: {x} XP pro Mahlzeit für die ersten {n} verschiedenen Mahlzeiten am Tag. Die erste gute Mahlzeit des Tages gibt {q} XP mehr', 'Tu comida: {x} XP por comida en las primeras {n} comidas distintas del día. La primera comida buena del día da {q} XP más'],
+        iShop: ['In the shop: {a} to {b} XP for every find, up to {d} XP from finds each day. The first to add a new product gets {p} XP', 'Im Laden: {a} bis {b} XP für jeden Fund, bis zu {d} XP aus Funden am Tag. Wer ein neues Produkt zuerst hinzufügt, bekommt {p} XP', 'En la tienda: {a} a {b} XP por cada hallazgo, hasta {d} XP de hallazgos al día. Quien añade primero un producto nuevo recibe {p} XP'],
+        iWork: ['A workout: {b} XP for finishing and {p} XP for every minute, up to {m} minutes. It counts from {n} minutes of moving, for the first {d} workouts each day', 'Ein Training: {b} XP fürs Schaffen und {p} XP für jede Minute, bis {m} Minuten. Es zählt ab {n} Minuten Bewegung, für die ersten {d} Trainings am Tag', 'Un entreno: {b} XP por terminar y {p} XP por cada minuto, hasta {m} minutos. Cuenta desde {n} minutos de movimiento, en los primeros {d} entrenos del día'],
+        iCam: ['When the camera counts your moves, the workout gives double', 'Zählt die Kamera deine Bewegungen mit, gibt das Training das Doppelte', 'Si la cámara cuenta tus movimientos, el entreno da el doble'],
+        lastNone: ['No XP yet today', 'Heute noch keine XP', 'Hoy aún sin XP'],
+        lastDo: ['Post a picture: +{x} XP', 'Poste ein Bild: +{x} XP', 'Publica una foto: +{x} XP'],
+        todayX: ['Today', 'Heute', 'Hoy'], yest: ['Yesterday', 'Gestern', 'Ayer'],
+        xpT: ['Your XP', 'Deine XP', 'Tus XP'],
+        xpNone: ['Nothing here yet. Do one of these and it shows up here', 'Hier steht noch nichts. Mach eins davon, dann steht es hier', 'Aún no hay nada. Haz una de estas cosas y aparecerá aquí'],
+        xpFoot: ['These are your newest {n}', 'Das sind deine neuesten {n}', 'Estos son tus {n} más recientes'],
+        minN: ['{n} min', '{n} Min', '{n} min'],
+        /* what an entry was, in plain words (K.xpKind names the kind). Old things that pay nothing now keep their words. */
+        xw_pic: ['Posted a picture', 'Bild gepostet', 'Publicaste una foto'],
+        xw_game: ['Played the game', 'Spiel gespielt', 'Jugaste al juego'],
+        xw_best: ['New best in the game', 'Neue Bestleistung im Spiel', 'Nuevo récord en el juego'],
+        xw_foodphoto: ['Photographed your food', 'Dein Essen fotografiert', 'Fotografiaste tu comida'],
+        xw_foodscan: ['Scanned your food', 'Dein Essen gescannt', 'Escaneaste tu comida'],
+        xw_food: ['Logged your food', 'Dein Essen eingetragen', 'Anotaste tu comida'],
+        xw_meal1: ['First good meal of the day', 'Erste gute Mahlzeit des Tages', 'Primera comida buena del día'],
+        xw_shop: ['Scanned in the shop', 'Im Laden gescannt', 'Escaneaste en la tienda'],
+        xw_firstadd: ['Added a new product', 'Neues Produkt hinzugefügt', 'Añadiste un producto nuevo'],
+        xw_workout: ['Finished a workout', 'Training geschafft', 'Entreno terminado'],
+        xw_workoutcam: ['Finished a workout, the camera counted', 'Training geschafft, die Kamera hat mitgezählt', 'Entreno terminado, la cámara contó'],
+        xw_aftermeal: ['Moved after a meal', 'Nach dem Essen bewegt', 'Te moviste después de comer'],
+        xw_walk: ['Walk after a meal', 'Spaziergang nach dem Essen', 'Paseo después de comer'],
+        xw_steps: ['Steps', 'Schritte', 'Pasos'],
+        xw_water: ['Drank water', 'Wasser getrunken', 'Bebiste agua'],
+        xw_fast: ['Fasting', 'Fasten', 'Ayuno'],
+        xw_goal: ['Food goal', 'Essensziel', 'Meta de comida'],
+        xw_sunfull: ['Day goal reached', 'Tagesziel erreicht', 'Meta del día lograda'],
+        xw_streak: ['Streak bonus', 'Serien-Bonus', 'Bono de racha'],
+        xw_discover: ['Found something new', 'Etwas Neues entdeckt', 'Descubriste algo nuevo'],
+        xw_care: ['Sent care', 'Zuwendung geschickt', 'Enviaste cariño'],
+        xw_post: ['Shared a post', 'Beitrag geteilt', 'Compartiste una publicación'],
+        xw_aftercheck: ['After-meal checklist', 'Checkliste nach dem Essen', 'Lista de después de comer'],
+        xw_birthday: ['Birthday', 'Geburtstag', 'Cumpleaños'],
+        xw_quest: ['Quest done', 'Aufgabe geschafft', 'Misión hecha'],
+        xw_swap: ['Saved a swap', 'Tausch gespeichert', 'Guardaste un cambio'],
+        xw_tap: ['Exploring', 'Entdecken', 'Explorar'],
+        xw_checkin: ['Checked in', 'Eingecheckt', 'Registro del día'],
+        xw_glow: ['Weekly check-in', 'Wochen-Check-in', 'Registro semanal'],
+        xw_craving: ['Handled a craving', 'Heißhunger gemeistert', 'Antojo superado'],
+        xw_other: ['XP', 'XP', 'XP'],
         doneT: ['full for today', 'für heute voll', 'completo por hoy'],
         iFull: ['12 ☀ is a full day. More than that does not count', '12 ☀ sind ein voller Tag. Mehr zählt nicht', '12 ☀ es un día completo. Más no cuenta'],
         iNew: ['Week starts again on Monday, Month on the 1st', 'Die Woche beginnt montags neu, der Monat am 1.', 'La semana empieza el lunes, el mes el día 1'],
@@ -277,11 +331,12 @@
         const ring = '<span class="rk-lvr" style="--p:' + (L ? L.prog : 0).toFixed(3) + '" aria-hidden="true"><b class="num">' + lv + '</b></span>';
         const sub = !x ? '<small class="rk-own"><span class="rk-ownr">' + sunHTML(esc(per === 'all' ? tr('notYetA') : tr('notYetW'))) + '</span></small>' :
             '<small class="rk-own"><span class="rk-lv num">' + esc(tr('lv', { n: lv })) + '</span>' + (shared() ? (myName(self) ? '<span class="rk-ownr">' + esc(myName(self)) + '</span>' : '') : '<span class="rk-ownr">' + ico('eye', '', 'rk-eye', '') + esc(tr('hiddenMe')) + '</span>') + '</small>';
-        return '<button type="button" class="rk-me' + (x ? '' : ' off') + '" data-rk="ladder" data-me="1" data-key="_me" aria-haspopup="dialog" aria-label="' + esc(tr('yourPlace') + ', ' + (x ? '#' + x.rank + ', ' + score(x) + ' ' + unitLong() : tr('notYet')) + ', ' + (c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + ', ' + tr('lv', { n: lv }) + (d ? ', ' + tr(d > 0 ? 'up' : 'down', { n: Math.abs(d) }) : '') + ', ' + tr('levels')) + '" data-who="' + esc(self.n || '') + '">' +
+        /* 27 Dec 2026: your place and the line "what you just got" under it are one card (rk-mine) */
+        return '<div class="rk-mine"><button type="button" class="rk-me' + (x ? '' : ' off') + '" data-rk="ladder" data-me="1" data-key="_me" aria-haspopup="dialog" aria-label="' + esc(tr('yourPlace') + ', ' + (x ? '#' + x.rank + ', ' + score(x) + ' ' + unitLong() : tr('notYet')) + ', ' + (c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + ', ' + tr('lv', { n: lv }) + (d ? ', ' + tr(d > 0 ? 'up' : 'down', { n: Math.abs(d) }) : '') + ', ' + tr('levels')) + '" data-who="' + esc(self.n || '') + '">' +
             '<span class="rk-me-rk"><b class="num">' + (x ? '#' + x.rank : '\u2013') + '</b>' + mvHTML(d) + '</span>' +
             '<span class="rk-me-art">' + art(c, 'rkme', false, lv) + ring + '</span>' +
             '<span class="rk-who"><b class="rk-cn">' + esc(c ? c.name : (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty')) + '</b>' + sub + '</span>' +
-            (x ? ptsHTML(x) : '') + '<span class="rk-me-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>';
+            (x ? ptsHTML(x) : '') + '<span class="rk-me-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>' + (ONE ? lastHTML() : '') + '</div>';
     }
     /* what gives points: the sun meter's own numbers (sun-meter.js PTS, CAP), biggest first. 'other' is the ride (1 a ride). A tile that
        gave all it can today is ticked. The whole box opens How it works. */
@@ -290,12 +345,74 @@
     const sunPts = s => ((W.LowiSun && W.LowiSun.PTS) || { meal: 3, scan: 3, move: 4, fast: 3, macro: 2, water: 1, other: 1 })[s];
     const sunCap = s => ((W.LowiSun && W.LowiSun.CAP) || { meal: 9, scan: 6, move: 8, fast: 6, macro: 4, water: 4, other: 3 })[s];
     function getHTML() {
+        if (ONE) return boxHTML();
         const all = per === 'all', mx = all ? null : myMix(per), G = (W.LowiSun && W.LowiSun.GOAL) || 12, live = !!(mx && mx.key);
         return '<button type="button" class="rk-get" data-rk="info" aria-haspopup="dialog"><span class="rk-get-h"><b>' + sunHTML(esc(tr(all ? 'getA' : 'getT'))) + '</b>' +
             (live ? '<small class="num">' + esc(tr('today', { a: mx.today, b: G })) + '</small>' : '') + '</span>' +
             (live ? '<span class="rk-get-bar" aria-hidden="true"><i style="width:' + Math.round(100 * mx.today / G) + '%"></i></span>' : '') +
             '<span class="rk-get-g">' + (ONE ? GETX : GET).map(g => { const full = live && mx.today < G && !mx.room[g[0]];
                 return '<span class="rk-get-i' + (full ? ' full' : '') + '">' + ico(g[1], '', 'rk-get-ic', g[2]) + '<span>' + esc(tr('k_' + g[0])) + '</span>' + (all ? '' : full ? '<b role="img" aria-label="' + esc(tr('doneT')) + '">\u2713</b>' : '<b class="num">+' + sunPts(g[0]) + '</b>') + '</span>'; }).join('') + '</span></button>';
+    }
+    /* ---------- 27 Dec 2026 (Emmanuel: "what is moving? How many points do you even get? ... you should clearly see how many points
+       you got. Constantly ... not just in total, but how many you just added ... and at what time"; a young player: "I don't get any
+       points for moving"): the box says how much each thing gives, the line under your place says what you just got and today's
+       sum, and a tap on it lists every XP you got (Your XP). Every number is read from the code that pays it, so the board cannot
+       say another one; where that code is not loaded yet the same number stands here and tests/xp-visible-20261227.test.cjs holds
+       the two together. There is no limit on XP a day. ---------- */
+    /* the game's numbers are stream-ride.js payRide's (it exports none): 1 XP per `per` light, lo to hi; with the body x body, on the
+       treadmill x tread; a new best up to `best` more, its top three `top` more */
+    const RIDE_XP = { lo: 2, hi: 20, per: 100, body: 2, tread: 3, best: 100, top: 10 };
+    function xpNums() {
+        const mf = W.LowiMoveFinishCore, g = W.LowiGroceryCore, vb = W.LowiVitalsBridge, cm = W.LowiCommunity, pf = W.LowiPathfinder;
+        const gx = (g && g.XP) || { hintBarcode: 12, hintPhoto: 6, ownBarcode: 5, ownPhoto: 3, find: 4 };
+        const finds = [gx.hintBarcode, gx.hintPhoto, gx.ownBarcode, gx.ownPhoto, gx.find].map(Number).filter(n => n > 0);
+        const wr = mf && mf.range ? mf.range(false) : { min: 53, max: 80 };
+        let q = 0; try { q = vb && vb.mealFirstXp ? +vb.mealFirstXp() || 0 : 0; } catch (e) { q = 0; }
+        return { pic: (cm && +cm.PHOTO_XP) || 500, gameLo: RIDE_XP.lo, gameHi: RIDE_XP.hi, food: (vb && +vb.MEAL_XP) || 15, foodDay: (vb && +vb.MEAL_CAP) || 8, foodFirst: q || 30,
+            shopLo: Math.min.apply(null, finds), shopHi: Math.max.apply(null, finds), shopDay: (g && +g.XP_DAY_CAP) || 60, firstAdd: (pf && +pf.XP) || 100,
+            workLo: wr.min, workHi: wr.max, workDay: (mf && +mf.PER_DAY) || 3, workFrom: (mf && +mf.MIN_MIN) || 3, workTo: (mf && +mf.MAX_MIN) || 30, workBase: (mf && +mf.BASE) || 50, workPer: (mf && +mf.PER_MIN) || 1 };
+    }
+    /* the five things, biggest first: symbol, plain name, a few grey words (which ones count), the XP at the right */
+    function gxRows() {
+        const n = xpNums(), rng = (a, b) => '+' + tr('rng', { a: fmt(a), b: fmt(b) });
+        return [
+            { ic: ['camera', '\u25a3'], name: tr('k_pic'), how: tr('w_pic'), amt: '+' + fmt(n.pic) },
+            { ic: ['wave', '\u223f'], name: tr('k_other'), how: tr('w_game'), amt: rng(n.gameLo, n.gameHi) },
+            { ic: ['plate', '\u25cf'], name: tr('k_food'), how: tr('w_food', { n: n.foodDay }), amt: '+' + fmt(n.food) },
+            { ic: ['scan', '\u25a3'], name: tr('k_shop'), how: tr('w_shop'), amt: rng(n.shopLo, n.shopHi) },
+            { ic: ['move', '\u2191'], name: tr('k_work'), how: tr('w_work', { n: n.workDay }), amt: rng(n.workLo, n.workHi) }
+        ];
+    }
+    function gxHTML() {
+        return '<span class="rk-gx">' + gxRows().map(r => '<span class="rk-gx-i">' + ico(r.ic[0], '', 'rk-get-ic', r.ic[1]) + '<span class="rk-gx-w"><b>' + esc(r.name) + '</b> <small>' + esc(r.how) + '</small></span>' +
+            '<span class="rk-gx-a"><b class="num">' + esc(r.amt) + '</b>' + uIco('all') + '</span></span>').join('') + '</span>';
+    }
+    function boxHTML() {
+        return '<button type="button" class="rk-get rk-getx" data-rk="info" aria-haspopup="dialog"><span class="rk-get-h"><b>' + esc(tr('getA')) + '</b><span class="rk-get-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></span>' +
+            '<span class="rk-get-g">' + gxHTML() + '</span></button>';
+    }
+    /* an entry in plain words: its kind's words, a workout with its minutes; an unknown kind shows the label it was stored with,
+       and a label that looks like an internal name shows plain "XP" */
+    function mealLogs() { try { const S = W.LowiR2 && W.LowiR2.S && W.LowiR2.S(); return S && Array.isArray(S.logs) ? S.logs : []; } catch (e) { return []; } }
+    function xpWords(e) {
+        if (!e) return tr('xw_other');
+        let log = null; if (e.eventId && (/^meal/.test(String(e.src || '')) || /^(meal|plan-meal):/.test(String(e.eventId)))) log = mealLogs().find(l => l && l.eventId === e.eventId) || null;
+        const k = K.xpKind(e, log);
+        if (k && T['xw_' + k]) { const m = /^workout/.test(k) ? K.xpMin(e) : 0; return tr('xw_' + k) + (m ? ' \u00b7 ' + tr('minN', { n: m }) : ''); }
+        const lab = String(e.label || '').trim();
+        return lab && !/^[\w.-]*[:_][\w:.-]*$/.test(lab) ? lab : tr('xw_other');
+    }
+    function tm(ts) { try { return new Date(+ts).toLocaleTimeString(LOC[lang()], { hour: lang() ? '2-digit' : 'numeric', minute: '2-digit' }); } catch (e) { const d = new Date(+ts); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); } }
+    /* the line under your place: what you just got (amount, plain words, time) and today's sum; nothing yet today says so and what
+       to do. A tap opens Your XP. */
+    function lastHTML() {
+        const L = ledger(), now = Date.now(), sum = K.xpToday(L, now), last = sum > 0 ? K.xpLast(L) : null, n = xpNums();
+        const words = last ? xpWords(last.e) : '', todo = tr('lastDo', { x: fmt(n.pic) });
+        const label = tr('xpT') + ': ' + (last ? '+' + fmt(last.amt) + ' XP, ' + words + ', ' + tm(last.ts) + '. ' + tr('todayX') + ' +' + fmt(sum) + ' XP' : tr('lastNone') + '. ' + todo);
+        return '<button type="button" class="rk-last' + (last ? '' : ' none') + '" data-rk="xp" aria-haspopup="dialog" aria-label="' + esc(label) + '">' +
+            '<span class="rk-last-a">' + (last ? '<b class="num">+' + fmt(last.amt) + ' XP</b> <span>' + esc(words) + '</span>' : '<b>' + esc(tr('lastNone')) + '</b>') + '</span>' +
+            '<span class="rk-last-b">' + (last ? '<time class="num">' + esc(tm(last.ts)) + '</time><span class="rk-last-t"><small>' + esc(tr('todayX')) + '</small><b class="num">+' + fmt(sum) + '</b>' + uIco('all') + '</span>' : '<span>' + esc(todo) + '</span>') + '</span>' +
+            '<span class="rk-last-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>';
     }
     function html() {
         const now = Date.now(), list = K.rows(people(), per, now, myCare()), top = list.slice(0, 3), rest = K.board(list).slice(3), mv = moves(per, list, now), sp = K.span(per, now);
@@ -309,7 +426,7 @@
             '<button type="button" class="rk-info rk-mem" data-rk="members" aria-haspopup="dialog" aria-label="' + esc(tr('members')) + '">' + ico('users', '', 'rk-info-i', '\u25cf') + '</button></div>' +
             (ONE ? '' : win) + '<div class="rk-chips">' +
             '<span class="rk-chip">' + (msp ? ico('hourglass', '', 'rk-hg', '\u231b') : '<b class="rk-inf8" aria-hidden="true">\u221e</b>') + '<span>' + esc(msp ? (left <= 1 ? tr('left1') : tr('leftN', { n: left })) : tr('forever')) + '</span></span>' +
-            '<button type="button" class="rk-chip rk-how" data-rk="info" aria-haspopup="dialog">' + ico('info', '', 'rk-how-i', 'i') + '<span>' + esc(tr('info')) + '</span></button></div>' +
+            '<button type="button" class="rk-chip rk-how" data-rk="info" aria-haspopup="dialog">' + ico('info', '', 'rk-how-i', 'i') + (ONE ? '<span class="rk-how-x">' + esc(tr('getA')) + '</span>' : '') + '<span class="rk-how-t">' + esc(tr('info')) + '</span></button></div>' +
             meHTML(list, mv) + getHTML();
         if (!list.length) h += '<p class="rk-empty">' + ico('trophy', '', 'rk-empty-i', '') + '<span>' + sunHTML(esc(tr(per === 'w' ? 'emptyW' : per === 'm' ? 'emptyM' : 'empty'))) + '</span>' +
             (per === 'w' && K.rows(people(), 'm', now, myCare()).length ? '<button type="button" class="rk-seem" data-rk="per" data-k="m">' + esc(tr('seeM')) + '</button>' : '') + '</p>';
@@ -331,6 +448,7 @@
             const t = e.target.closest('[data-rk]'); if (!t || !b.contains(t)) return;
             if (t.dataset.rk === 'per') { if (ONE) return; per = K.period(t.dataset.k); render(b); const n = b.querySelector('.rk-segb[aria-selected="true"]'); if (n) n.focus({ preventScroll: true }); return; }
             if (t.dataset.rk === 'info') { openInfo(t); return; }
+            if (t.dataset.rk === 'xp') { openXp(t); return; }
             if (t.dataset.rk === 'members') { openMembers(t); return; }
             if (t.dataset.rk === 'ladder') { openLadder(t); return; }
             /* 23 Oct, 15:00 (Eman: "only if I click on someone do I see the comparison of the stats"): a companion opens You vs them,
@@ -426,9 +544,14 @@
     let infEl = null, infBack = null;
     function infoHTML() {
         const row = (icon, a, b) => '<li><span class="rk-inf-i" aria-hidden="true">' + icon + '</span><span class="rk-inf-w"><b>' + sunHTML(esc(a)) + '</b>' + (b ? '<small>' + esc(b) + '</small>' : '') + '</span></li>';
+        const N = ONE ? xpNums() : null;   /* 27 Dec 2026: the rules start with the box's own five rows (the same numbers by construction), then one line each */
         return '<div class="rk-lad-h rk-inf-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('info', '', '', 'i') + '</span><h3 class="rk-cmp-t">' + esc(tr('info')) + '</h3>' +
             '<button type="button" class="rk-lad-x" data-inf="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><ul class="rk-inf">' +
-            (ONE ? row(ico('star', '', 'rk-star', '\u2605'), tr('getA') + ': ' + GETX.map(g => tr('k_' + g[0])).join(', '), '') + row(ico('camera', '', '', '\u25a3'), tr('iPic'), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iNoCap'), '') + row(ico('move', '', '', '\u2191'), tr('iBody'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') + row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :
+            (ONE ? '<li class="rk-inf-gx"><b class="rk-inf-gt">' + esc(tr('getA')) + '</b>' + gxHTML() + '</li>' +
+                row(ico('camera', '', '', '\u25a3'), tr('iPic'), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iNoCap'), '') + row(ico('move', '', '', '\u2191'), tr('iBody'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') +
+                row(ico('plate', '', '', '\u25cf'), tr('iFood', { x: N.food, n: N.foodDay, q: N.foodFirst }), '') + row(ico('scan', '', '', '\u25a3'), tr('iShop', { a: N.shopLo, b: N.shopHi, d: N.shopDay, p: N.firstAdd }), '') +
+                row(ico('move', '', '', '\u2191'), tr('iWork', { b: N.workBase, p: N.workPer, m: N.workTo, n: N.workFrom, d: N.workDay }), tr('iCam')) +
+                row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :
             GET.map(g => row(ico(g[1], '', '', g[2]), tr('k_' + g[0]) + ': +' + sunPts(g[0]) + ' \u2600', tr('capD', { n: sunCap(g[0]) }))).join('') +
             row(pIco('w'), tr('iFull'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iNew'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iXp'), '')) +
             row('<span class="rk-mv up">\u25b2</span><span class="rk-mv dn">\u25bc</span>', tr('iMove'), '') +
@@ -454,6 +577,50 @@
         D.addEventListener('keydown', infKey, true);
         requestAnimationFrame(() => { el.classList.add('in'); const x = el.querySelector('.rk-lad-x'); if (x) x.focus({ preventScroll: true }); });
     }
+
+    /* ---------- 27 Dec 2026 Your XP: every XP you got, newest first, by day (Today / Yesterday / the date): the time, plain words,
+       the amount. Opens from the line under your place; X, Back and Escape close exactly this sheet. Your own XP only. ---------- */
+    let xpEl = null, xpBack = null;
+    function xpHTML() {
+        const L = ledger(), now = Date.now(), groups = K.xpList(L, now, K.XP_LIST_MAX), sum = K.xpToday(L, now);
+        let h = '<div class="rk-lad-h rk-xps-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('star', '', 'rk-star', '\u2605') + '</span>' +
+            '<div class="rk-xps-hw"><h3 class="rk-cmp-t">' + esc(tr('xpT')) + '</h3><p class="rk-xps-sum">' + (sum > 0 ? '<span>' + esc(tr('todayX')) + '</span> <b class="num">+' + fmt(sum) + '</b>' + uIco('all') : '<span>' + esc(tr('lastNone')) + '</span>') + '</p></div>' +
+            '<button type="button" class="rk-lad-x" data-xp="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><div class="rk-xps-b">';
+        if (!groups.length) h += '<p class="rk-xps-none">' + esc(tr('xpNone')) + '</p><div class="rk-xps-gx">' + gxHTML() + '</div>';
+        h += groups.map(g => '<section class="rk-xps-g"><h4><span>' + esc(g.when === 'today' ? tr('todayX') : g.when === 'yesterday' ? tr('yest') : dDay(new Date(g.ts))) + '</span><b class="num">+' + fmt(g.sum) + ' XP</b></h4><ul>' +
+            g.rows.map(e => '<li><time class="num">' + esc(tm(e.ts)) + '</time><span>' + esc(xpWords(e)) + '</span><b class="num">+' + fmt(e.amt) + '</b></li>').join('') + '</ul></section>').join('');
+        if (groups.shown < groups.total) h += '<p class="rk-lad-foot">' + esc(tr('xpFoot', { n: groups.shown })) + '</p>';
+        return h + '</div>';
+    }
+    function closeXp() {
+        if (!xpEl) return;
+        const el = xpEl, back = xpBack; xpEl = null; xpBack = null;
+        el.classList.remove('in'); D.removeEventListener('keydown', xpKey, true);
+        setTimeout(() => { try { el.remove(); } catch (e) { } }, 220);
+        try { if (back && back.focus && back.isConnected) back.focus({ preventScroll: true }); else if (box && box.isConnected) { const b = box.querySelector('.rk-last'); if (b) b.focus({ preventScroll: true }); } } catch (e) { }
+    }
+    function xpKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeXp(); } }
+    function openXp(from) {
+        if (ladEl) closeLadder();
+        if (infEl) closeInfo();
+        if (cmpEl) closeCmp();
+        if (xpEl) closeXp();
+        const el = D.createElement('div');
+        el.className = 'rk-lad-wrap rk-xps-wrap'; el.setAttribute('data-noi18n', '');
+        el.innerHTML = '<div class="rk-lad rk-xps" role="dialog" aria-modal="true" aria-label="' + esc(tr('xpT')) + '">' + xpHTML() + '</div>';
+        el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-xp="close"]')) closeXp(); });
+        D.body.appendChild(el); xpEl = el; xpBack = from || null;
+        D.addEventListener('keydown', xpKey, true);
+        requestAnimationFrame(() => { el.classList.add('in'); const x = el.querySelector('.rk-lad-x'); if (x) x.focus({ preventScroll: true }); });
+    }
+    /* XP arrived (index.html award() fires lowi:reward) or was taken back (lowi:state with unaward): the line under your place and
+       an open Your XP show it at once */
+    function onXp(e) {
+        if (!ONE || (e && e.type === 'lowi:state' && !(e.detail && e.detail.unaward))) return;
+        try { if (box && box.isConnected) render(box); } catch (x) { }
+        try { if (xpEl) { const d = xpEl.querySelector('.rk-xps'), sc = d && d.querySelector('.rk-xps-b'), top = sc ? sc.scrollTop : 0; if (d) { d.innerHTML = xpHTML(); const s2 = d.querySelector('.rk-xps-b'); if (s2) s2.scrollTop = top; } } } catch (x) { }
+    }
+    try { W.addEventListener('lowi:reward', onXp); W.addEventListener('lowi:state', onXp); } catch (e) { }
 
     /* ---------- You vs them: only when a companion is tapped (23 Oct, 15:00: a versus screen, mirrored bars, one line) ---------- */
     let cmpEl = null, cmpBack = null, cmpWho = null, cmpK = 'w';
@@ -511,7 +678,7 @@
         return h;
     }
     function pairHTML(who) {
-        const k = cmpK, now = Date.now(), mc = myCare(), ppl = people(), list = K.rows(ppl, k, now, mc), me = K.mine(list);
+        const k = ONE ? 'all' : cmpK, now = Date.now(), mc = myCare(), ppl = people(), list = K.rows(ppl, k, now, mc), me = K.mine(list);
         const them = list.find(x => K.same(x.p, who)) || null, tp = them ? them.p : (ppl.find(p => K.same(p, who)) || Object.assign({ n: '' }, who));
         const self = ppl.find(p => p && p.me) || { me: true, n: '' }, lvM = me ? me.lv : K.level(self), lvT = them ? them.lv : K.level(tp), cM = companion(self, lvM), cT = companion(tp, lvT);
         const nm = nameOf(tp), aM = K.across(ppl, now, mc, self), aT = K.across(ppl, now, mc, tp), sp = K.span(k, now);
@@ -526,9 +693,10 @@
             duelV(a, 'me', a.pts > b.pts) + '<span class="rk-duel-bar" aria-hidden="true"><i class="me"></i><i class="them"></i></span>' + duelV(b, 'them', b.pts > a.pts) + '</div>';
         const goal = goalText(me, them, k);
         if (goal) h += '<p class="rk-goal">' + ico('target', tr('goal'), 'rk-goal-i', '\u25ce') + '<span>' + sunHTML(esc(goal)) + '</span></p>';
-        const rows = K.PERIODS.map(kk => ({ i: pIco(kk), l: tr(kk), a: (aM[kk] || {}).pts || 0, b: (aT[kk] || {}).pts || 0, cur: kk === k, nm }));
+        /* 27 Dec 2026 (the one board counts XP only): no Week or Month row and no sunbeam row here; XP stands above, the level below */
+        const rows = ONE ? [] : K.PERIODS.map(kk => ({ i: pIco(kk), l: tr(kk), a: (aM[kk] || {}).pts || 0, b: (aT[kk] || {}).pts || 0, cur: kk === k, nm }));
         rows.push({ i: ico('medal', '', 'rk-medal-i', '\u2605'), l: tr('lvRow'), a: lvM, b: lvT, nm });
-        if (sp) rows.push({ i: ico('sun', '', 'rk-sun full', '\u2600'), l: tr('fullDays'), a: a.full || 0, b: b.full || 0, nm });
+        if (sp && !ONE) rows.push({ i: ico('sun', '', 'rk-sun full', '\u2600'), l: tr('fullDays'), a: a.full || 0, b: b.full || 0, nm });
         h += '<ul class="rk-mir">' + rows.map(mirRow).join('') + '</ul>' + srcHTML(k, them, tp, cT, nm);
         if (tp && (tp.uid || tp.n)) h += '<button type="button" class="rk-pf" data-cmp="profile" data-uid="' + esc(tp.uid || '') + '" data-who="' + esc(tp.n || '') + '" aria-label="' + esc(tr('profileL', { n: nm })) + '">' + ico('user', '', 'rk-pf-i', '') + '<span>' + esc(tr('profile')) + '</span><b aria-hidden="true">\u203a</b></button>';
         return h + '</div>';
@@ -551,6 +719,7 @@
     function cmpKey(e) { if (e.key === 'Escape') { e.preventDefault(); closeCmp(); } }
     function openCmp(who, from) {
         if (!who || !(who.uid || who.n)) return;
+        if (xpEl) closeXp();
         if (ladEl) closeLadder();
         if (infEl) closeInfo();
         if (cmpEl) closeCmp();
@@ -666,5 +835,6 @@
     })(0);
     W.LowiRanking = { render, open, period: () => per, setPeriod: k => { per = ONE ? 'all' : K.period(k); asked = { k: per, t: Date.now() }; if (box && box.isConnected) render(box); }, _left: left, _html: () => html().h, openLadder, closeLadder, _ladder: () => ladderHTML(),
         openInfo, closeInfo, _info: () => infoHTML(),
+        openXp, closeXp, _xp: () => xpHTML(), _last: () => lastHTML(), _box: () => boxHTML(), _nums: () => xpNums(), _words: e => xpWords(e), RIDE_XP,
         openCompare: openCmp, closeCompare: closeCmp, _compare: (who, k) => { if (!who) return ''; const a = cmpWho, b = cmpK; cmpWho = who; cmpK = K.period(k || per); try { return pairHTML(who); } finally { cmpWho = a; cmpK = b; } }, _mixes: m => { if (m) mixes = m; return mixes; } };
 })();

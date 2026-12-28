@@ -29,7 +29,7 @@
   };
 
   /* ---------- 1. Paste link ---------- */
-  const pillHTML = () => '<button type="button" class="si-paste" data-si="paste" data-noi18n aria-label="' + esc(t('pasteAria')) + '">' + IC.paste + '<span>' + esc(t('paste')) + '</span></button>';
+  const pillHTML = () => '<button type="button" class="si-paste" data-si="paste" data-noi18n aria-label="' + esc(t('pasteAria')) + '">' + IC.paste + '<span>' + esc(t('pasteBar')) + '</span></button>';
   /* For You builds its + through FYV.fabHTML() on every repaint: the pill rides behind it, so it is there whenever the + is */
   function wrap() {
     const F = W.FYV; if (!F || typeof F.fabHTML !== 'function' || F.fabHTML.__si) return;
@@ -41,7 +41,7 @@
     const feed = D.getElementById('cmFeed'), fab = feed && $(':scope > .r3f-fab, :scope > .fyv-fab', feed);
     if (!fab) return;
     const old = $(':scope > .si-paste', feed);
-    if (old) { const s = $('span', old); if (s && s.textContent !== t('paste')) { s.textContent = t('paste'); old.setAttribute('aria-label', t('pasteAria')); } return; }
+    if (old) { const s = $('span', old); if (s && s.textContent !== t('pasteBar')) { s.textContent = t('pasteBar'); old.setAttribute('aria-label', t('pasteAria')); } return; }
     fab.insertAdjacentHTML('afterend', pillHTML());
   }
   const mineInFeed = url => { try { const CL = W.LOWI_CLOUD; return !!(CL && CL.posts && CL.posts().some(p => p && p.me && p.url && C.pick(p.url) === url)); } catch (e) { return false; } };

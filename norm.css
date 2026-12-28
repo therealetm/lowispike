@@ -77,6 +77,23 @@ html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #c
 html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>button{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;border-radius:20px!important}
 html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow textarea,html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow input{height:40px!important;min-height:40px!important}
 
+/* ---------- the two cameras (28 Dec 2026, owner: "people are not noticing that there are two different cameras ... highlight it a little bit
+   more ... the camera in the companion is ... scan product ... the camera in the community is log a meal") ----------
+   One look for both: the accent, the sign and the words. Community = a camera, "Log a meal" (community-chat.js camWords decides when the
+   words show); Home = a barcode in a frame, "Scan product" (redesign-p1.js). On phones the longer German and Spanish words, and every
+   language on a narrow phone, stand in two lines, so the field beside them keeps its room. */
+html:not([data-tb-keep]) .cw-t{display:none}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"],html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar>.rd-i.rd-cam[data-w="1"]{display:inline-flex!important;align-items:center!important;justify-content:center;gap:6px;width:auto!important;min-width:40px!important;max-width:none!important;
+  padding:0 13px 0 10px!important;border-radius:20px!important;background:var(--nm-accent)!important;color:var(--nm-primary)!important;border:0!important;box-shadow:none!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"] svg,html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar>.rd-i.rd-cam[data-w="1"] svg{flex:none;width:20px!important;height:20px!important;color:inherit!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"]>.cw-t,html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar>.rd-i.rd-cam[data-w="1"]>.cw-t{display:block;color:inherit!important;font-size:14.5px;font-weight:700;line-height:1.2;letter-spacing:-.01em;white-space:nowrap;text-align:left}
+@media (max-width:599px){html.rd-p1:is([lang^=de],[lang^=es]):not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"]>.cw-t,html.rd-p1:is([lang^=de],[lang^=es]):not([data-tb-keep]) #rdDock .rd-bar>.rd-i.rd-cam[data-w="1"]>.cw-t{font-size:12.5px;line-height:14px;white-space:normal;width:min-content}}
+@media (max-width:374px){html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"]>.cw-t,html.rd-p1:not([data-tb-keep]) #rdDock .rd-bar>.rd-i.rd-cam[data-w="1"]>.cw-t{font-size:12.5px;line-height:14px;white-space:normal;width:min-content}}
+/* the field starts right behind the words */
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"]+textarea#cmInput{padding-left:10px!important;padding-right:4px!important}
+html.rd-p1:not([data-tb-keep]):not(#x) body #tab-foryou#tab-foryou#tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-compose .cm-inrow>#cmPhoto[data-w="1"]+textarea#cmInput::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.rd-p1:not([data-tb-keep]):not(.rd-typing) #rdDock .rd-bar>.rd-cam[data-w="1"]+.rd-f .rd-in{padding-left:10px;padding-right:0}
+
 /* ---------- the widget room (Settings in the drawing): cards 358 / radius 20 / 12 apart, chips 32 / 16, actions 44 / 22 ----------
    24 Dec 2026: the fourth tab is one interface with a menu bar and one room (redesign-ward.js). What is left here: the room's side
    padding and its clearance above the navigation, and the card and chip of content that still uses .w3 / .w3-b (the cycle widget).

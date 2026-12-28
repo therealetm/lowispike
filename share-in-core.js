@@ -79,7 +79,7 @@
 
   const STR = {
     en: {
-      paste: 'Paste link', pasteAria: 'Paste a copied video link and post it to For You',
+      paste: 'Paste link', pasteBar: 'Paste a video link', pasteAria: 'Paste a copied video link and post it to For You',
       nolink: 'No video link found. In TikTok tap Share, then Copy link.',
       posting: 'Posting…', done: 'Posted to For You', dup: 'Already in For You', doneSub: 'You can go back to your video.',
       later: 'Saved. It posts when you open For You.', off: 'This link doesn\u2019t look insulin-friendly, so it can\u2019t go in For You.',
@@ -101,7 +101,7 @@
       ownerT: 'Owner: shortcut link', ownerPh: 'https://www.icloud.com/shortcuts/…', save: 'Save', saved: 'Saved', badLink: 'That is not an iCloud shortcut link.', back: 'Back'
     },
     de: {
-      paste: 'Link einfügen', pasteAria: 'Kopierten Video-Link einfügen und in Für dich posten',
+      paste: 'Link einfügen', pasteBar: 'Video-Link einfügen', pasteAria: 'Kopierten Video-Link einfügen und in Für dich posten',
       nolink: 'Kein Video-Link gefunden. In TikTok auf Teilen tippen, dann Link kopieren.',
       posting: 'Wird gepostet…', done: 'In Für dich gepostet', dup: 'Schon in Für dich', doneSub: 'Du kannst zurück zu deinem Video.',
       later: 'Gemerkt. Es wird gepostet, wenn du Für dich öffnest.', off: 'Dieser Link wirkt nicht insulinfreundlich, deshalb kann er nicht in Für dich.',
@@ -123,7 +123,7 @@
       ownerT: 'Besitzer: Link zum Kurzbefehl', ownerPh: 'https://www.icloud.com/shortcuts/…', save: 'Speichern', saved: 'Gespeichert', badLink: 'Das ist kein iCloud-Link zu einem Kurzbefehl.', back: 'Zurück'
     },
     es: {
-      paste: 'Pegar enlace', pasteAria: 'Pegar un enlace de vídeo copiado y publicarlo en Para ti',
+      paste: 'Pegar enlace', pasteBar: 'Pegar enlace de vídeo', pasteAria: 'Pegar un enlace de vídeo copiado y publicarlo en Para ti',
       nolink: 'No hay enlace de vídeo. En TikTok toca Compartir y luego Copiar enlace.',
       posting: 'Publicando…', done: 'Publicado en Para ti', dup: 'Ya está en Para ti', doneSub: 'Puedes volver a tu vídeo.',
       later: 'Guardado. Se publica cuando abras Para ti.', off: 'Este enlace no parece apto para la insulina, así que no puede ir en Para ti.',

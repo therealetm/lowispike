@@ -97,6 +97,13 @@
         clearTimeout(bcT);
         if (MODES[mode] === 'live' && el.classList.contains('on') && !busy && !el.classList.contains('csh-done')) bcT = setTimeout(() => { if (el && el.classList.contains('on') && MODES[mode] === 'live' && !busy) { toLive(); } }, +W.LOWI_CSH_BC_MS || 1400);   /* the knob is for the simulator check only */
     }
+    /* 28 Dec 2026: Home's camera says "Scan product", so a tap opens the barcode reader at once (it also has Type number and the phone's
+       camera). A meal is the Community's camera, "Log a meal"; this sheet still opens for a meal photo from My stats and the feed. */
+    function scan() {
+        if (!(W.LowiDex && W.LowiDex.scan) && typeof W.openScanner !== 'function') return false;
+        try { const P = D.getElementById('rdPanel'); if (P && P.classList.contains('on')) { const c = P.querySelector('[data-rp="x"],.rd-px'); if (c) c.click(); } } catch (e) { }
+        return oldScanner('live');
+    }
     /* the sheet opens on PHOTO again next time (the live reader has its own X back to Home) */
     function toLive() { show(false); mode = 1; oldScanner('live'); }
     function pick() { if (busy || !el) return; const f = el.querySelector('.csh-file'); try { f.value = ''; } catch (e) { } f.click(); }
@@ -330,7 +337,7 @@
         W.addEventListener('click', e => {
             const b = e.target && e.target.closest && e.target.closest('#rdDock [data-rd="cam"]'); if (!b) return;
             if (!W.LowiFoodAI || !W.LowiFoodAI.analyse) return; // the old path stays
-            e.preventDefault(); e.stopImmediatePropagation(); show(true);
+            e.preventDefault(); e.stopImmediatePropagation(); if (!scan()) show(true);
         }, true);
         D.addEventListener('keydown', e => { if (e.key === 'Escape' && el && el.classList.contains('on')) show(false); });
         D.addEventListener('visibilitychange', () => { if (D.hidden) camOff(); else if (el && el.classList.contains('on') && !el.classList.contains('csh-done')) camOn(); });

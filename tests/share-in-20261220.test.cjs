@@ -358,10 +358,11 @@ test('every line exists in English, German and Spanish, short and without blame'
   const S = require('fs').readFileSync(path.join(ROOT, 'supabase/functions/share-in/rules.ts'), 'utf8');
   for (const l of ['en', 'de', 'es']) assert.ok(S.indexOf(JSON.stringify(C.STR[l].done)) > 0 && S.indexOf(JSON.stringify(C.STR[l].dup)) > 0, 'the Shortcut hears the same words (' + l + ')');
 });
-test('the pill and the pages follow the norm: 44 high, no blur on the feed, calm with Reduce Motion', () => {
+test('the bar and the pages follow the norm: 48 and 44 high, no blur on the feed, calm with Reduce Motion', () => {
   const css = R('share-in.css');
-  assert.match(css, /#cmFeed>\.si-paste\{position:absolute;right:calc\(var\(--nm-pad,16px\) \+ var\(--nm-act-h,44px\) \+ var\(--nm-s,8px\)\);bottom:var\(--nm-s,8px\)/, 'beside the +, in the strip under the feed');
-  assert.match(css, /height:var\(--nm-act-h,44px\);min-width:44px/);
+  /* 28 Dec 2026 (owner: "it's just not how we do it"): not a pill on a dark strip any more, one bar like the chat's: 16 at the sides, 48 high, radius 24 */
+  assert.match(css, /html:not\(\[data-tb-keep\]\) #cmFeed>\.si-paste\{position:absolute;left:var\(--nm-pad,16px\);right:var\(--nm-pad,16px\);bottom:0/, 'the whole width, where the chat has its bar; kept from the True Black rewriter');
+  assert.match(css, /height:var\(--nm-input-h,48px\);min-width:44px;[^}]*border-radius:var\(--nm-input-r,24px\)/);
   const pill = css.slice(0, css.indexOf('/* ---------- New post'));
   assert.doesNotMatch(pill.replace(/\/\*[\s\S]*?\*\//g, ''), /backdrop-filter|:has\(|filter:|box-shadow/, 'the iPhone crash rule of the feed');
   assert.match(css, /@media \(prefers-reduced-motion:reduce\)/);

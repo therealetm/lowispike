@@ -52,7 +52,8 @@ Phone hierarchy:
 2. Product/Pokédex progress summary.
 3. Unified capture card with explicit Barcode and Meal photo modes.
 4. In Barcode mode: camera, photo-of-barcode fallback, manual number entry, and typed product search remain reachable.
-5. Recent/community catches in a bounded secondary region or detail sheet.
+5. Since 28 Dec 2026 the two cameras say what they are for (DECISIONS.md "two cameras"): "Scan product" in the companion's text bar opens the barcode reader at once; "Log a meal" in the Community's text bar takes a meal photo. For You has the same bar with "Paste a video link" and the + (New post).
+6. Recent/community catches in a bounded secondary region or detail sheet.
 
 Product results open as detail sheets. Barcode lookup checks the app/Supabase catalogue and may fall back to Open Food Facts. A completed real scan emits one care/reward event; opening the scanner or switching modes does not.
 

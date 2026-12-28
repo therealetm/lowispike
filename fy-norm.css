@@ -14,23 +14,25 @@
    Every selector carries :not([data-tb-keep]) like norm.css, so the True Black rewriter leaves these tones alone.
    tests/fy-norm-20261213.test.cjs guards it. */
 
-/* ---------- the For You view reaches the navigation; the feed ends above the + strip ---------- */
+/* ---------- the For You view reaches the navigation; the feed ends behind the bar ----------
+   28 Dec 2026: at the middle of the "Paste a video link" bar (share-in.css), so a post slides in behind the bar instead of being cut off on
+   an empty strip; the padding at the end lets the last post clear the bar. */
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat[data-rm-view=fy]>.rm-view{
   height:calc(100vh - var(--rm-vt,72px) - var(--nm-nav-h,56px) - var(--nm-s,8px) - env(safe-area-inset-bottom,0px) - var(--rd-lift,0px))!important;
   height:calc(100dvh - var(--rm-vt,72px) - var(--nm-nav-h,56px) - var(--nm-s,8px) - env(safe-area-inset-bottom,0px) - var(--rd-lift,0px))!important;min-height:0!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed{display:block!important;position:relative!important;height:100%!important;padding:0!important;margin:0!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #fyFeed{position:relative!important;inset:auto!important;box-sizing:border-box!important;width:100%!important;
-  height:calc(100% - var(--nm-act-h,44px) - var(--nm-s,8px) - var(--nm-s,8px))!important;padding:0 var(--nm-pad,16px)!important;border-radius:0!important;background:transparent!important}
+  height:calc(100% - var(--nm-input-h,48px)/2)!important;padding:0 var(--nm-pad,16px) calc(var(--nm-input-h,48px)/2 + 12px)!important;border-radius:0!important;background:transparent!important}
 
-/* ---------- + New post: the round 44 accent button at the lower right, where the chat's send button sits ---------- */
+/* ---------- + New post: inside the bar, the same white button in the same place as the chat's Send (28 Dec 2026, was a 44 accent button beside it) ---------- */
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab{display:inline-grid!important;place-items:center;position:absolute!important;
-  top:auto!important;left:auto!important;right:var(--nm-pad,16px)!important;bottom:var(--nm-s,8px)!important;z-index:8;box-sizing:border-box!important;
-  width:var(--nm-act-h,44px)!important;height:var(--nm-act-h,44px)!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;
-  background:var(--nm-accent,#6FE2D2)!important;color:var(--nm-primary,#0B2A3A)!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  top:auto!important;left:auto!important;right:calc(var(--nm-pad,16px) + 4px)!important;bottom:4px!important;z-index:9;box-sizing:border-box!important;
+  width:40px!important;height:40px!important;min-width:0!important;padding:0!important;margin:0!important;border-radius:50%!important;
+  background:#fff!important;color:var(--nm-primary,#0B2A3A)!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab::before,html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab::after{display:none!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab svg{width:24px!important;height:24px!important;color:inherit!important;filter:none!important}
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab:focus-visible{outline:2px solid #fff!important;outline-offset:2px}
-@media (min-width:700px){html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab{right:max(var(--nm-pad,16px),calc(50% - 280px + var(--nm-pad,16px)))!important}}
+@media (min-width:700px){html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.r3f-fab{right:calc(max(var(--nm-pad,16px),50% - 280px + var(--nm-pad,16px)) + 4px)!important}}
 
 /* "↑ New posts" (index.html newPostsPill) is a norm chip (32 / 16) in the accent */
 html.rd-p1:not([data-tb-keep]) body #cmPaneChat#cmPaneChat #cmPaneFeed#cmPaneFeed #cmFeed>.lc-newpill{box-sizing:border-box!important;min-height:var(--nm-chip-h,32px)!important;padding:0 var(--nm-m,12px)!important;

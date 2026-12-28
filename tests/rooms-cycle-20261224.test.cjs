@@ -89,52 +89,59 @@ function page(lang, store) {
 const mealNow = () => { const ts = Date.now(); return { id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl: 'low' }; };
 const seeded = () => ({ 'lowispike.v2': { logs: [mealNow()] } });
 
-test('Today: a sentence says the number, ONE big button is the next step, five labelled rows, Day · Week · Month in words', () => {
-    for (const [lang, sent, tabs, share] of [
-        /* 27 Dec 2026: "Your day score: N of 100." (was "Today you have N of 100 points."; points is the app's word for XP) */
-        ['en', /Your day score: \d+ of 100\./, ['Day', 'Week', 'Month'], 'Share my week'],
-        ['de', /Dein Tageswert: \d+ von 100\./, ['Tag', 'Woche', 'Monat'], 'Meine Woche teilen'],
-        ['es', /Tu nota del día: \d+ de 100\./, ['Día', 'Semana', 'Mes'], 'Compartir mi semana']]) {
+test('Today: the number is today\'s XP, ONE big button is the photo, three things with their own button, week and month in words', () => {
+    /* 28 Dec 2026 (the owner: "so confusing, and 8-year-olds doesn't understand it"): the day score, its sentence, the Day tab and
+       Share my week are gone; the number on the page is the XP the whole app counts */
+    for (const [lang, xp, tabs, share] of [
+        ['en', /<i>XP<\/i> <em>today<\/em>/, ['My week', 'My month'], /Share my week/],
+        ['de', /<i>XP<\/i> <em>heute<\/em>/, ['Meine Woche', 'Mein Monat'], /Meine Woche teilen/],
+        ['es', /<i>XP<\/i> <em>hoy<\/em>/, ['Mi semana', 'Mi mes'], /Compartir mi semana/]]) {
         const { api } = page(lang, seeded()); const h = api._html();
-        assert.match(h, sent, lang);
+        assert.match(h, xp, lang);
         for (const t of tabs) assert.ok(new RegExp('role="tab"[^>]*>' + t + '<').test(h), lang + ' tab in words: ' + t);
-        assert.ok(h.includes('<span>' + share + '</span>'), lang + ' the share button has its words');
+        assert.doesNotMatch(h, share, lang); assert.doesNotMatch(h, /data-ms="share"/);
         assert.equal((h.match(/class="[^"]*\bms-pri\b/g) || []).length, 1, 'one primary button');
-        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['meal', 'move', 'shop'], 'three rows, each named (27 Dec 2026: five before, with water and the fasting break)');
+        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move', 'shop'], 'three things, each named');
+        assert.deepEqual((h.match(/data-ms="do" data-k="[a-z]+"/g) || []).map(x => x.slice(21, -1)), ['meal', 'meal', 'move', 'shop'], 'the empty plate and the big button are the camera; Move and Shop have their own');
         assert.doesNotMatch(h, EMOJI); assert.doesNotMatch(h, /undefined|NaN|\[object/);
         assert.doesNotMatch(h, /data-ms="do" data-k="fast"/, 'no button leaves the room for the fasting page');
     }
-    assert.match(page('en', seeded()).api._html(), /Best next step:/);
 });
 
 test('Today: an empty day says in words what is missing; over the goal never reads "22 of 20"', () => {
     const empty = page('en', {}).api._html();
-    /* 27 Dec 2026: no glasses, and a row says "Counts 0 of 70" (was "0 of 55 points") */
-    assert.match(empty, /Your day score: 0 of 100\./); assert.match(empty, /0 of 3 meals\. Not yet\./); assert.doesNotMatch(empty, /glass/i);
-    assert.match(empty, /data-ms="do" data-k="meal"/); assert.match(empty, /Counts 0 of 70</);
-    const s = R('my-stats.js');
-    assert.match(s, /minutes\. ' \+ C\.MOVE_MIN \+ ' fill this part\.|fill this part\./);
+    assert.match(empty, /<b>0<\/b> <i>XP<\/i>/); assert.match(empty, /0 of 3 photos/); assert.match(empty, /0 of 20 min/); assert.match(empty, /Not yet/); assert.doesNotMatch(empty, /glass|day score|of 100/i);
+    assert.match(empty, /data-ms="do" data-k="meal"/); assert.match(empty, /Tick your list or scan food\./);
+    /* 28 Dec 2026: 22 minutes read "22 minutes", five photos "5 photos", with a tick; the bar and the plates are full */
+    const ts = Date.now(), five = []; for (let i = 0; i < 5; i++) five.push(Object.assign(mealNow(), { id: 'cam:' + i, eventId: 'meal:cam:' + i }));
+    const full = page('en', { 'lowispike.v2': { logs: five }, 'lowispike.move.v1': { sessions: [{ ts, day: key(ts), moved: 1320 }] } }).api._html();
+    assert.match(full, /22 minutes</); assert.doesNotMatch(full, /22 of 20/); assert.match(full, /5 photos</); assert.doesNotMatch(full, /5 of 3/); assert.match(full, /width:100%/);
+    assert.equal((full.match(/class="ms-plate on"/g) || []).length, 3); assert.doesNotMatch(full, /ms-plate next/);
 });
 
-test('Today: Week and Month say what each picture shows, and an empty one is a sentence, never an empty picture', () => {
-    const e = page('en', {}).api; e.view('w'); const w = e._html();
-    assert.match(w, /This week, day by day/); assert.match(w, /class="ms-empty"/); assert.match(w, /The last 8 weeks/);
-    assert.match(w, /meals photographed/); assert.doesNotMatch(w, /glasses of water/); assert.match(w, /minutes moved/);   /* 27 Dec 2026: no water tile */
+test('Today: the week and the month say in words what was done, and an empty one shows open boxes and zeros, not a broken picture', () => {
+    /* 28 Dec 2026: the bars, the ring around a day, the last 8 weeks and the last 6 months are gone (a "day score, out of 100") */
+    const e = page('en', {}).api, w = e._html();
+    assert.match(w, /0 food photos/); assert.match(w, /0 minutes moved/); assert.doesNotMatch(w, /glasses of water|day score|last 8 weeks/);
+    for (const t of ['Eat', 'Move', 'Shop']) assert.match(w, new RegExp('aria-label="' + t + ': 0 days done this week"'), t + ' says it for a screen reader');
     e.view('m'); const m = e._html();
-    assert.match(m, /Every day of this month/); assert.match(m, /The last 6 months/); assert.match(m, /class="ms-empty"/);
-    assert.match(m, /The ring around a day shows its day score\./);   /* 27 Dec 2026: was "its points" */
-    const s = page('en', seeded()).api; s.view('w'); const w2 = s._html();
-    assert.equal((w2.match(/class="ms-bar[ "]/g) || []).length, 7, 'seven day bars once the week has a point');
-    assert.match(w2, /Each bar is the day score, out of 100\./);   /* 27 Dec 2026: was "Points out of 100 for each bar." */
-    for (const lang of ['de', 'es']) { const a = page(lang, {}).api; a.view('w'); assert.doesNotMatch(a._html(), /This week|day by day/); a.view('m'); assert.doesNotMatch(a._html(), /Every day|The last/); }
+    assert.match(m, /The fuller a box, the more you did that day\./); assert.doesNotMatch(m, /last 6 months|day score/);
+    const s = page('en', seeded()).api, w2 = s._html();
+    assert.equal((w2.match(/class="ms-c( |")/g) || []).length, 21, 'three things, seven days'); assert.match(w2, /1 food photo</);
+    assert.equal((w2.match(/class="ms-c today"><i style="height:33%">/g) || []).length, 1, 'one of three plates fills a third of today\'s box');
+    s.view('m'); assert.match(s._html(), /class="ms-cal today"[^>]*><i style="height:12%">/);
+    for (const lang of ['de', 'es']) { const a = page(lang, {}).api; assert.doesNotMatch(a._html(), /week|photos|moved/); a.view('m'); assert.doesNotMatch(a._html(), /fuller|month/); }
 });
 
-test('Today: the buttons use the paths the app already has, and a way out names the room it goes to', () => {
+test('Today: the buttons use the paths the app already has', () => {
     const s = R('my-stats.js');
     /* 27 Dec 2026: the page logs no water and undoes none (was: LowiSpirit.water('cup') and undoWater) */
     assert.match(s, /LowiCamSheet/); assert.doesNotMatch(s, /water\('cup'\)/); assert.doesNotMatch(s, /undoWater\(/);
     assert.match(s, /room\('workout'\)/); assert.match(s, /room\('kitchen'\)/);
-    assert.match(s, /Go to Workout/); assert.match(s, /Go to Kitchen/);
+    /* 28 Dec 2026: a member's photo goes to the Community (that is where it is seen and pays), Shop opens the shopping list, the XP
+       opens the Ranking's own "Your XP" */
+    assert.match(s, /data-rd="foryou"/); assert.match(s, /cm\.pickPhoto\(\)/); assert.match(s, /LowiKitchen\.sheet\('list'\)/); assert.match(s, /LowiRanking\.openXp\(b\)/);
+    assert.match(s, /if \(member\(\) && community\(\)\) return true;/, 'without an account the camera sheet opens');
     assert.doesNotMatch(s, /fetch\(|XMLHttpRequest|sendBeacon/, 'nothing is sent anywhere');
 });
 
@@ -518,7 +525,8 @@ test('Today: every number on the page is whole, and the five rows add up to exac
     /* the tester's page: 2 glasses and 7 minutes was "5.3 of 15 points" under "5 of 100" */
     const v = C.dayView(C.collect({ fast: { water: { [key(NOW)]: 2 } }, move: { sessions: [{ ts: at(0), day: key(NOW), moved: 400 }] } }, NOW), NOW);
     assert.equal(v.score, 10); assert.deepEqual([v.whole.water.got, v.whole.move.got], [5, 5]);
-    assert.match(R('my-stats.js'), /wp = v\.whole \|\| v\.points, b = Object\.assign\(\{ meal: wp\.meals \}, wp\)/, 'the rows show the whole points');
+    /* 28 Dec 2026: the page prints no score and no part of it any more; the maths above stays true for whoever reads it */
+    assert.doesNotMatch(R('my-stats.js'), /v\.whole|v\.points|v\.score|x\.score/, 'the page shows no score');
 });
 
 test('Settings pages and the camera sheet: 48 px targets, 14 px text, teal glass that stays teal in the Dark look', () => {

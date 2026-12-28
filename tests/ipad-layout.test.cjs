@@ -18,7 +18,8 @@ test('wide screens centre Feed and the For You column', () => {
 test('the fourth tab on an iPad: one room up to 960 px wide, the menu bar centred over it', () => {
   assert.match(ward, /#rdWard3 \.w3-room\{[^}]*max-width:960px;[^}]*margin:0 auto\}/);
   const m = ward.slice(ward.indexOf('@media (min-width:760px)'));
-  assert.match(m, /#rdWard3 \.w3-bar\{max-width:992px;margin:0 auto;/);
+  /* 28 Dec 2026: the bar is as wide as the room under it (was 992 px with its own side padding, the same line in the end) */
+  assert.match(m, /\.w3-bar\{width:min\(960px,calc\(100% - 32px\)\);margin:10px auto 10px\}/);
   assert.ok(!/w3-grid/.test(ward), 'no widget grid left');
 });
 test('the home-screen app gap at the bottom is measured and filled, only when small', () => {

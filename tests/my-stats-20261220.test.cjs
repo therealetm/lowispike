@@ -145,35 +145,33 @@ function page(lang, store) {
     vm.runInContext(R('my-stats.js'), ctx);
     return { api: win.LowiMyStats, ls };
 }
-test('the drawing: D, W and M in English, German and Spanish, the share button, the estimate sentence', () => {
+test('the drawing: today (XP and three things), my week and my month in English, German and Spanish, the estimate sentence', () => {
+    /* 28 Dec 2026 (the owner: "so confusing, and 8-year-olds doesn't understand it ... the day scores at 0 the whole time ... remove the
+       Share My Week"): the ring, the day score, the Day tab and the share button are gone; one page with today's XP, three things that
+       fill up, and a sticker chart for the week or squares for the month */
     const logs = []; for (let i = 0; i < 12; i++) logs.push(plate(i, i < 4 ? 'low' : 'mid'));
-    /* 24 Dec 2026 (rooms redesign): a week without one point is a sentence that says what is missing, not seven empty bars. The page
-       stand-in runs on the real clock, so one meal of the real today makes this week a week with points: then there are 7 bars. */
     { const ts = Date.now(); logs.push({ id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl: 'low' }); }
-    { const { api } = page('en', { 'lowispike.v2': { logs: [] } }); api.view('w'); const w0 = api._html();
-      assert.equal((w0.match(/class="ms-bar[ "]/g) || []).length, 0); assert.match(w0, /class="ms-empty"/); api.view('d'); }
-    /* 24 Dec 2026 (rooms redesign, the owner's screenshot: "0 of 100 self-care", D W M, symbols without a word): today's number is
-       a whole sentence now ("Today you have N of 100 points."), the switch says Day · Week · Month */
-    /* 27 Dec 2026: the sentence names the number ("Your day score: N of 100."), never "points" (XP is the app's word for points) */
-    for (const [lang, today, week, goal] of [['en', 'Your day score: ', 'This week', 'Your goal'], ['de', 'Dein Tageswert: ', 'Diese Woche', 'Dein Ziel'], ['es', 'Tu nota del día: ', 'Esta semana', 'Tu meta']]) {
+    { const { api } = page('en', { 'lowispike.v2': { logs: [] } }); const w0 = api._html();
+      assert.equal((w0.match(/class="ms-c( |")/g) || []).length, 21, 'an empty week is 3 rows of 7 open boxes'); assert.equal((w0.match(/class="ms-c full/g) || []).length, 0); assert.match(w0, /0 food photos/); }
+    for (const [lang, today, week, month, goal] of [['en', '3 things for today', 'My week', 'My month', 'Your goal'], ['de', '3 Dinge für heute', 'Meine Woche', 'Mein Monat', 'Dein Ziel'], ['es', '3 cosas para hoy', 'Mi semana', 'Mi mes', 'Tu meta']]) {
         const { api } = page(lang, { 'lowispike.v2': { logs } });
         assert.ok(api, 'LowiMyStats is there');
-        const d = api._html();
-        assert.ok(d.includes('>' + today), lang + ' ring'); assert.ok(d.includes(goal), lang + ' estimate');
-        assert.match(d, /data-ms="share"/); assert.match(d, /role="tablist"/);
-        api.view('w'); const w = api._html(); assert.ok(w.includes(week), lang + ' week'); assert.equal((w.match(/class="ms-bar[ "]/g) || []).length, 7);
-        api.view('m'); const m = api._html(); assert.ok((m.match(/class="ms-cal[ "]/g) || []).length >= 28, lang + ' calendar');
-        for (const h of [d, w, m]) { assert.doesNotMatch(h, /undefined|NaN|\[object/); }
+        const w = api._html();
+        assert.ok(w.includes(today), lang + ' today'); assert.ok(w.includes('>' + week + '<') && w.includes('>' + month + '<'), lang + ' switch');
+        assert.doesNotMatch(w, /data-ms="share"/); assert.match(w, /role="tablist"/);
+        assert.equal((w.match(/class="ms-c( |")/g) || []).length, 21, lang + ' sticker chart');
+        api.view('m'); const m = api._html(); assert.ok((m.match(/class="ms-cal[ "]/g) || []).length >= 28, lang + ' calendar'); assert.ok(m.includes(goal), lang + ' estimate');
+        for (const h of [w, m]) { assert.doesNotMatch(h, /undefined|NaN|\[object/); }
     }
 });
-test('a new person sees the first month and the "7 days" line, not a guess', () => {
+test('a new person sees what to do, and in the month the "7 days" line, not a guess', () => {
     const { api } = page('en', {});
-    const h = api._html();
-    assert.match(h, /Day 1 of your first month/);
-    /* 24 Dec 2026 (rooms redesign): the three first-month checks were the same things as the rows under them (photograph, shop) plus
-       a way out of the room (For You); the rows do it now, each in words with its own button, and "meals" replaced "plates" */
+    const d = api._html();
+    /* 28 Dec 2026: "Day 1 of your first month" is gone with the day score; today itself says what to do, with one button for each thing */
+    assert.match(d, /<b>0<\/b> <i>XP<\/i>/); assert.match(d, /Post a photo of your food to start\./);
+    assert.match(d, /data-ms="do" data-k="meal"/); assert.match(d, /data-part="shop"/); assert.doesNotMatch(d, /data-k="fy"/);
+    api.view('m'); const h = api._html();
     assert.match(h, /Photograph your meals on 7 days and I can estimate when you get there\./);
-    assert.match(h, /data-ms="do" data-k="meal"/); assert.match(h, /data-part="shop"/); assert.doesNotMatch(h, /data-k="fy"/);
     assert.doesNotMatch(h, /At this pace/);
 });
 test('the For You check is kept on this phone only, at most 60 days', () => {

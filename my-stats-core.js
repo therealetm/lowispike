@@ -7,6 +7,8 @@
      fast     lowi_fast_v1 (hist [{s}] only tells the person's first day; water[day] and the kept fasts are not read, see below)
      move     lowispike.move.v1 (sessions [{ts, day, moved (seconds)}])
      kitchen  lowispike.kitchen.v1 (buys [{ts}]: what went into the kitchen) and kitchenproof proofs [{at}]
+     ledger   S.ledger (community-photo, move:session, grocery: see 28 Dec 2026 below)
+     dex      lowi.dex.v1 (mine: {key: {ts}}: products scanned)
      body     S.health.body (weights [{ts, kg}], journey {goalKg, unit})
      fy       days on which a For You idea was looked at (my-stats.js, this phone only)
      joined   the account's first day (ms), when known
@@ -20,6 +22,16 @@
    weights (nothing about a day's score was ever stored), so weeks and months stay comparable with each other.
    With the two switches off the old score (20 / 35 / 15 / 15 / 10 / 5) is back; tests of the old maths run that way.
    The estimate is a straight line through the person's own last 28 days (at least 7 days of data), never a promise.
+   28 Dec 2026 (the owner: "I've been taking pictures of my food, posting in the community, but the day scores at 0 the whole time.
+   Same with Move, same with Shop from List"): what was missing, all counted now and for the days before too:
+     - a food photo posted in the Community is logged with via 'chat' and no picture in the log: it is a photographed plate. A day
+       whose Community picture was paid (ledger src 'community-photo') has at least one plate, also when the food check said nothing
+     - shopping: a tick on the shopping list and food put into the kitchen (kitchen.did, one entry a day; before, food you had
+       bought once before left no trace), a shop find (ledger src 'grocery') and a product scanned that day (dex)
+     - moving: the paid workouts of the ledger (min) stand in when the sessions of this phone are not there (another device);
+       a workout left before 3 minutes and the treadmill game are saved as sessions (index.html, stream-ride.js)
+   The page no longer shows a day score. It shows THREE THINGS (things(d)): eat (3 plates), move (20 minutes), shop (once), each
+   0..1. The 0..100 score stays in here for the estimate's neighbours and the tests of the maths; no screen prints it.
    API (window.LowiMyStatsCore; node: require): see the object at the end. */
 (function (root, factory) {
     const api = factory();
@@ -46,7 +58,7 @@
     const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / DAY);
 
     /* a plate counts when it was photographed */
-    function photographed(l) { return !!(l && (l.photo || (l.ai && typeof l.ai === 'object') || l.via === 'photo')); }
+    function photographed(l) { return !!(l && (l.photo || (l.ai && typeof l.ai === 'object') || l.via === 'photo' || l.via === 'chat')); }
     /* the LOWiSCORE of a plate without the app's full rule: what lowi-ampel.js says for a label alone (low 90, mid 65, high 30) */
     function pctByLabel(l) {
         const v = String((l && (l.lvl || (l.ai && l.ai.bs))) || '').toLowerCase();
@@ -54,20 +66,33 @@
     }
     /* THE MINUTE RULE (25 Dec 2026), the same on Today and on the Workout page: add up the seconds really moved in all of the day's
        sessions (lowispike.move.v1 sessions[].moved, on the session's local day), then take the whole minutes that are full:
-       floor(seconds / 60). 6 min 59 s is 6, never 7; two sessions of 90 s are 3. The goal is MOVE_MIN (20) minutes a day. */
+       floor(seconds / 60). 6 min 59 s is 6, never 7; two sessions of 90 s are 3. The goal is MOVE_MIN (20) minutes a day.
+       28 Dec 2026: the workouts the ledger paid that day (their minutes) are the floor: the sessions live on one phone, the XP on
+       all of them, so a workout done on the iPad is not "0 minutes" on the phone. */
+    /* minutes of the workouts paid on each day: the entry's own min (since 27 Dec 2026), else its label ("Workout \u00b7 12 min") */
+    function paidMin(ledger) {
+        const out = {};
+        for (const e of Array.isArray(ledger) ? ledger : []) {
+            if (!e || e.src !== 'move:session') continue;
+            const k = isKey(e.day) ? e.day : (+e.ts > 0 ? dayKey(+e.ts) : ''), m = num(e.min) || num((/(\d+)\s*min\b/i.exec(String(e.label || '')) || [])[1]);
+            if (k && m > 0) out[k] = (out[k] || 0) + Math.floor(m);
+        }
+        return out;
+    }
     const wholeMin = sec => Math.max(0, Math.floor((num(sec) + 1e-6) / 60));
     /* today's moved minutes and the goal, for every page that shows them: moveToday(state, now) -> { min, goal }.
-       state: the move store itself ({ sessions }) or an object that holds it as .move; now: a time, default this moment. */
-    function moveToday(state, now) {
+       state: the move store itself ({ sessions }) or an object that holds it as .move; now: a time, default this moment;
+       ledger: S.ledger, so both pages know the workouts of the other devices. */
+    function moveToday(state, now, ledger) {
         const m = state && typeof state === 'object' ? (Array.isArray(state.sessions) ? state : (state.move && typeof state.move === 'object' ? state.move : {})) : {};
         const today = dayKey(now == null ? Date.now() : +now); let sec = 0;
         for (const s of Array.isArray(m.sessions) ? m.sessions : []) {
             if (!s) continue; const k = isKey(s.day) ? s.day : (+s.ts > 0 ? dayKey(+s.ts) : '');
             if (k === today && num(s.moved) > 0) sec += num(s.moved);
         }
-        return { min: wholeMin(sec), goal: MOVE_MIN };
+        return { min: Math.max(wholeMin(sec), paidMin(ledger)[today] || 0), goal: MOVE_MIN };
     }
-    const blank = () => ({ meals: 0, pcts: [], water: 0, moveMin: 0, fast: false, shop: false, fy: false });
+    const blank = () => ({ meals: 0, pcts: [], plates: [], water: 0, moveMin: 0, fast: false, shop: false, fy: false });
 
     /* everything per day: { 'YYYY-MM-DD': {meals, pcts, water, moveMin, fast, shop, fy} } plus the first day and the weight data */
     function collect(src, now) {
@@ -83,8 +108,15 @@
             const d = at(k); d.meals++;
             let p = null; try { p = pct(l); } catch (e) { p = null; }
             if (p != null && Number.isFinite(+p)) d.pcts.push(Math.max(0, Math.min(100, Math.round(+p))));
+            d.plates.push({ ts: +l.ts || 0, t: String(l.t || ''), pic: String(l.pic || l.photo || '') });
         }
-        for (const e of Array.isArray(src.ledger) ? src.ledger : []) if (e && +e.amt > 0) seen(e.ts);
+        for (const e of Array.isArray(src.ledger) ? src.ledger : []) {
+            if (!e || !(+e.amt > 0)) continue;
+            seen(e.ts);
+            const k = isKey(e.day) ? e.day : (+e.ts > 0 ? dayKey(+e.ts) : ''); if (!k) continue;
+            if (e.src === 'community-photo' && !(days[k] && days[k].meals)) { const d = at(k); d.meals = 1; d.plates.push({ ts: +e.ts || 0, t: '', pic: '' }); }
+            if (e.src === 'grocery') at(k).shop = true;
+        }
         const f = src.fast && typeof src.fast === 'object' ? src.fast : {};
         if (!WATER_OFF && f.water && typeof f.water === 'object') for (const k in f.water) if (isKey(k) && num(f.water[k]) > 0) at(k).water = num(f.water[k]);
         for (const h of Array.isArray(f.hist) ? f.hist : []) {
@@ -103,11 +135,16 @@
         for (const b of Array.isArray(kit.buys) ? kit.buys : []) if (b && +b.ts > 0) at(dayKey(+b.ts)).shop = true;
         const pr = src.proof && typeof src.proof === 'object' ? src.proof : {};
         for (const p of Array.isArray(pr.proofs) ? pr.proofs : []) if (p && +p.at > 0) at(dayKey(+p.at)).shop = true;
+        const did = kit.did && typeof kit.did === 'object' ? kit.did : {};
+        for (const k in did) if (isKey(k) && num(did[k]) > 0) at(k).shop = true;
+        const mine = src.dex && src.dex.mine && typeof src.dex.mine === 'object' ? src.dex.mine : {};
+        for (const k in mine) if (mine[k] && +mine[k].ts > 0 && +mine[k].ts <= now + DAY) at(dayKey(+mine[k].ts)).shop = true;
         const fy = src.fy && typeof src.fy === 'object' ? src.fy : {};
         for (const k in fy) if (isKey(k) && fy[k]) at(k).fy = true;
         /* 25 Dec 2026: minutes are counted as the workout ledger counts them (wholeMin below). Before, they were rounded: a workout of
            6 minutes 40 was "7 of 20 minutes" here and 6 on the Workout page. */
-        for (const k in days) days[k].moveMin = wholeMin(days[k].moveMin);
+        const paid = paidMin(src.ledger); for (const k in paid) at(k);
+        for (const k in days) days[k].moveMin = Math.max(wholeMin(days[k].moveMin), paid[k] || 0);
         if (+src.joined > 0) seen(src.joined);
         const body = src.body && typeof src.body === 'object' ? src.body : {};
         const weights = (Array.isArray(body.weights) ? body.weights : []).filter(w => w && +w.ts > 0 && +w.kg > 0).map(w => ({ ts: +w.ts, kg: +w.kg })).sort((a, b) => a.ts - b.ts);
@@ -117,6 +154,15 @@
     }
 
     const avg = a => (a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+    /* 28 Dec 2026: the three things of a day, each 0..1, what the Today room draws (three rows, and three rows of stickers a week).
+       done = how many of them are full, sum = 0..3 for the month's squares */
+    const PLATES = 3, THINGS = ['eat', 'move', 'shop'];
+    function things(d) {
+        d = d || blank();
+        const o = { eat: Math.min(1, (d.meals || 0) / PLATES), move: Math.min(1, num(d.moveMin) / MOVE_MIN), shop: d.shop ? 1 : 0 };
+        o.sum = o.eat + o.move + o.shop; o.done = THINGS.filter(k => o[k] >= 1).length;
+        return o;
+    }
     /* one day's self-care score, 0..100 */
     function score(d) {
         if (!d) return 0;
@@ -193,7 +239,7 @@
     function series(data, from, n, today) {
         const out = [];
         /* a day in the future or before the person's first day has no score (an empty bar, not a zero) */
-        for (let i = 0; i < n; i++) { const t = addDays(from, i), k = dayKey(t), d = data.days[k], before = t < data.first && !has(d); out.push({ key: k, t, score: t > today || before ? null : score(d), any: has(d), future: t > today, before, today: t === today }); }
+        for (let i = 0; i < n; i++) { const t = addDays(from, i), k = dayKey(t), d = data.days[k], before = t < data.first && !has(d); out.push({ key: k, t, score: t > today || before ? null : score(d), things: t > today || before ? null : things(d), any: has(d), future: t > today, before, today: t === today }); }
         return out;
     }
     const avgScore = list => { const v = list.filter(x => x.score != null).map(x => x.score); const a = avg(v); return a == null ? null : Math.round(a); };
@@ -202,7 +248,7 @@
     function dayView(data, now) {
         now = now == null ? data.now : now; const today = dayStart(now), d = data.days[dayKey(today)] || blank();
         const ws = weekStart(today);
-        return { score: score(d), parts: parts(d), points: breakdown(d), whole: wholePoints(d), next: nextBest(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
+        return { score: score(d), things: things(d), plates: (d.plates || []).slice().sort((a, b) => a.ts - b.ts), parts: parts(d), points: breakdown(d), whole: wholePoints(d), next: nextBest(d), tiles: tiles(data, today, today, now), week: series(data, ws, 7, today) };
     }
     /* what made today's score, for the spoken label and the little legend */
     function parts(d) {
@@ -280,5 +326,5 @@
         const d = data.days[dayKey(now)] || blank();
         return { day: Math.max(1, n), checks: { photo: d.meals > 0, shop: !!d.shop, fy: !!d.fy } };
     }
-    return { WATER_OFF, FAST_OFF, PARTS, DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, score, breakdown, wholePoints, wholeMin, moveToday, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
+    return { WATER_OFF, FAST_OFF, PARTS, DAY, PLATE_GOAL, WATER, MOVE_MIN, BEST, MIN_DAYS, WINDOW, WEIGHTS: W, dayKey, dayStart, weekStart, monthStart, addDays, photographed, pctByLabel, collect, PLATES, THINGS, things, paidMin, score, breakdown, wholePoints, wholeMin, moveToday, nextBest, streak, tiles, dayView, weekView, monthView, predict, firstMonth, line };
 });

@@ -1,28 +1,23 @@
-/* my-stats.js: the Today room ("My days") of the rooms interface. The maths is my-stats-core.js.
-   20 Dec 2026, the owner: "Like a stats view how good they've been treating themselves. You know. Like the steps app." and "I want
-   someone to enter my app and within a month get healthier".
-   24 Dec 2026, the owner about the whole room: "redesign it so it works. An 80-year-old person would know how to use it, and an
-   8-year-old." His screenshot of this card showed "0 of 100 self-care", five symbols without a word, tiles cut off at the edge, a
-   flat line and D W M. So the room now SAYS everything:
-     Day    one sentence with today's day score, the ONE best thing to do next as a real button (photograph a meal, move, shop),
-            then the three things that count, each a row in words: what it is, how far, how much it counts, and a button that
-            does it. Under it this week day by day (bars with numbers).
-     Week   this week's average in a sentence, against last week, the seven days, the numbers as labelled tiles, the last 8 weeks
-     Month  the month's average, the days as small rings, the labelled tiles, the last 6 months
-   A chart without data says so in words and what fills it; nothing scrolls sideways; iPad uses the width (ring left, rows right).
-   Under every view the goal sentence (the weight goal from Weight journey, else an average plate of 80 %) and "At this pace: about
-   <date>" from the person's own last 28 days; never a promise. "Share my week" makes a clean picture of the week.
-   Buttons use the app's tested paths only: LowiCamSheet.open (meal photo) and the frame's room switch for Workout and Kitchen
-   (LowiWardV3.focus, else the event lowi:w3-room).
-   27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore ... Fasting can also be abused, so let's remove that"):
-   no water row, tile, button or sentence and no fasting row; the score is meals 70, moving 20, shopping 10 (my-stats-core.js).
-   The number is called the DAY SCORE (Tageswert, nota del día), never "points": the rest of the app says XP for what the Ranking
-   counts, and a 0 to 100 number called points read like XP. No sentence here names XP, the Ranking or sunbeams, except the one
-   that says the day score is not XP.
-   Lives only in the rooms interface (the frame calls mount(box) after each paint; the room fills the box it is given, it has no card
-   frame of its own). Never on Home. No XP of its own, nothing sent anywhere.
+/* my-stats.js: the Today room of the rooms interface. The maths is my-stats-core.js.
+   20 Dec 2026, the owner: "Like a stats view how good they've been treating themselves. You know. Like the steps app."
+   28 Dec 2026, the owner about the page as it was (a "day score" of 0 to 100 with the sentence "It is not XP", rows that said
+   "Counts 0 of 70", Share my week): "it's so confusing, and 8-year-olds doesn't understand it, and I feel like it is not connected
+   to the community, nor anything, because I've been taking pictures of my food, posting in the community, but the day scores at 0
+   the whole time. Same with Move, same with Shop from List ... And remove the Share My Week."
+   So the page has ONE number, the one the whole app uses, and three things you can see filling up:
+     1. today's XP, big, with the last thing that gave XP and its time. A tap opens Your XP (ranking.js), the same list as in the Ranking.
+     2. "3 things for today": Eat (three plates; each food photo you post lies on one), Move (a bar, 20 minutes), Shop (done or not).
+        Every one has its own button, and the first one says the XP it gives.
+     3. My week: a sticker chart, one row for each of the three things, one box a day; or My month: a square for each day.
+   No day score, no "counts x of y", no share picture, no "it is not XP". No sentence longer than one line on a phone where it can be helped.
+   Buttons use the app's tested paths only: the Community and its camera (LowiCommunity.pickPhoto; without an account the camera
+   sheet, LowiCamSheet.open) and the frame's room switch for Workout and Kitchen (LowiWardV3.focus, else the event lowi:w3-room),
+   where the shopping list opens (LowiKitchen.sheet).
+   27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): no water and no fasting on this page.
+   Lives only in the rooms interface (the frame calls mount(box) after each paint; the room fills the box it is given). Never on Home.
+   It pays no XP and sends nothing anywhere.
    Stores one thing of its own, on this phone only: lowi.mystats.fy.v1 = {'YYYY-MM-DD': 1} the days a For You idea stayed on screen
-   for a few seconds. API: window.LowiMyStats = { mount(box), slot(), paint(), view(v), state(), data(), shareCard(), act(k) } */
+   for a few seconds. API: window.LowiMyStats = { mount(box), slot(), paint(), view('w' | 'm'), state(), data(), act(k), note(t) } */
 (function (W, D) {
     'use strict';
     if (!W || !D || W.LowiMyStats) return;
@@ -34,7 +29,7 @@
     const L = (en, de, es) => [en, de, es][li()];
     const js = k => { let o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { o = null; } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; };   /* a number or text save reads as empty */
     const fmt = n => { try { return Number(n).toLocaleString(LANGS[li()]); } catch (e) { return String(n); } };
-    let view = 'd', last = '', fyTicks = 0;
+    let view = 'w', last = '', fyTicks = 0;
     const pctCache = new Map();
 
     /* ---------- what the app already keeps ---------- */
@@ -49,134 +44,118 @@
         if (p == null) p = C.pctByLabel(log);
         pctCache.set(id, p); return p;
     }
+    function store() { let S = null; try { S = W.LowiVitalsBridge && W.LowiVitalsBridge.state ? W.LowiVitalsBridge.state() : null; } catch (e) { S = null; } return S || js('lowispike.v2'); }
+    const member = () => { try { const X = W.LOWI_CLOUD_X, s = X && X.state ? X.state() : null; return !!(s && s.uid); } catch (e) { return false; } };
+    /* today's XP from the one ledger, and the last thing that gave some: the Ranking's own rules and words (ranking-core.js, ranking.js) */
+    function xpNow() {
+        const S = store(), led = Array.isArray(S.ledger) ? S.ledger : [], now = Date.now(), K = W.LowiRankingCore, R = W.LowiRanking, day = C.dayKey(now);
+        let sum = 0, l = null;
+        try { if (K && K.xpToday) { sum = +K.xpToday(led, now) || 0; l = sum > 0 && K.xpLast ? K.xpLast(led) : null; } else throw 0; }
+        catch (e) { for (const x of led) if (x && +x.amt > 0 && +x.ts > 0 && C.dayKey(+x.ts) === day) { sum += +x.amt; if (!l || +x.ts >= l.ts) l = { ts: +x.ts, amt: +x.amt, e: x }; } }
+        let words = ''; try { words = l && R && R._words ? String(R._words(l.e) || '') : ''; } catch (e) { words = ''; }
+        return { sum, last: l ? { amt: +l.amt || 0, ts: +l.ts || 0, words } : null };
+    }
+    /* what a photo gives right now: the day's Community picture (500) until it is paid, then a meal (15). Read from where it is paid. */
+    function photoXp() {
+        const S = store(), day = C.dayKey(Date.now()), led = Array.isArray(S.ledger) ? S.ledger : [], V = W.LowiVitalsBridge, cm = W.LowiCommunity;
+        if (member() && !led.some(e => e && e.src === 'community-photo' && (e.day || C.dayKey(+e.ts)) === day)) return (cm && +cm.PHOTO_XP) || 500;
+        return (V && +V.MEAL_XP) || 15;
+    }
+    function moveXp() { try { const M = W.LowiMoveFinishCore; return M && M.xpFor ? +M.xpFor(C.MOVE_MIN, true) || 0 : 0; } catch (e) { return 0; } }
     function data() {
-        let S = null; try { S = W.LowiVitalsBridge && W.LowiVitalsBridge.state ? W.LowiVitalsBridge.state() : null; } catch (e) { S = null; }
-        if (!S) S = js('lowispike.v2');
+        const S = store();
         let joined = 0; try { joined = W.LOWI_CLOUD_X && W.LOWI_CLOUD_X.joined ? +W.LOWI_CLOUD_X.joined() || 0 : 0; } catch (e) { joined = 0; }
         return C.collect({ logs: S.logs, ledger: S.ledger, body: S.health && S.health.body, fast: js('lowi_fast_v1'), move: js('lowispike.move.v1'),
-            kitchen: js('lowispike.kitchen.v1'), proof: js('lowispike.kitchenproof.v1'), fy: js(FY_KEY), joined, pct: pctOf }, Date.now());
+            kitchen: js('lowispike.kitchen.v1'), proof: js('lowispike.kitchenproof.v1'), fy: js(FY_KEY), dex: js('lowi.dex.v1'), joined, pct: pctOf }, Date.now());
     }
 
     /* ---------- drawing ---------- */
     const SV = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + p + '</svg>';
     const IC = {
-        share: SV('<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>'),
         meal: SV('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/>'),
         move: SV('<circle cx="13.5" cy="4.5" r="1.8"/><path d="M7 21l3-6 3 2.5V21M10 15l1-5.5 4 2.5 3 .5M11 9.5 7.5 11 6 14"/>'),
         shop: SV('<path d="M3 4h2.5l2.2 10.5h9.6L19.5 7H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>'),
         check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
-        star: SV('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/>')
+        plate: SV('<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.6"/>'),
+        go: SV('<path d="M9 5.5l6.5 6.5L9 18.5"/>')
     };
     const wdShort = i => { try { return new Date(2024, 0, 1 + i).toLocaleDateString(LANGS[li()], { weekday: 'short' }).replace('.', ''); } catch (e) { return ''; } };   /* 1 Jan 2024 was a Monday */
-    const wdLong = i => { try { return new Date(2024, 0, 1 + i).toLocaleDateString(LANGS[li()], { weekday: 'long' }); } catch (e) { return ''; } };
-    const monShort = t => { try { return new Date(t).toLocaleDateString(LANGS[li()], { month: 'short' }).replace('.', ''); } catch (e) { return ''; } };
-    const dateShort = t => { try { return new Date(t).toLocaleDateString(LANGS[li()], { day: 'numeric', month: 'short' }).replace(/\.$/, '').replace(/ /g, '\u00a0'); } catch (e) { return ''; } };
     const dateLong = t => { try { return new Date(t).toLocaleDateString(LANGS[li()], { day: 'numeric', month: 'long' }).replace(/ /g, '\u00a0'); } catch (e) { return ''; } };   /* one piece: '8. Februar' never breaks */
-    const pts = n => fmt(Math.round(n * 10) / 10);
-    /* the one name of the 0 to 100 number, and "N of 100" */
-    const SCORE = () => L('day score', 'Tageswert', 'nota del día');
-    const of100 = n => L(n + ' of 100', n + ' von 100', n + ' de 100');
-    function ring(score, size, stroke) {
-        const r = (size - stroke) / 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
-        return '<svg class="ms-rsvg" viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" class="ms-rbg" stroke-width="' + stroke + '"/>' +
-            (f > 0 ? '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" class="ms-rfg" stroke-width="' + stroke + '" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/>' : '') + '</svg>';
+    const time = t => { try { return new Date(+t).toLocaleTimeString(['en-GB', 'de-DE', 'es-ES'][li()], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    const DONE = () => L('Done', 'Geschafft', 'Hecho');
+
+    /* 1. today's XP */
+    function xpHTML() {
+        const x = xpNow(), l = x.last;
+        const line = l ? '+' + fmt(l.amt) + (l.words ? ' \u00b7 ' + l.words : '') + (l.ts ? ' \u00b7 ' + time(l.ts) : '') : L('Post a photo of your food to start.', 'Poste ein Foto von deinem Essen und los geht’s.', 'Publica una foto de tu comida para empezar.');
+        const say = (x.sum > 0 ? '+' : '') + fmt(x.sum) + ' XP ' + L('today', 'heute', 'hoy') + '. ' + (l ? L('Last: ', 'Zuletzt: ', 'Lo último: ') : '') + line;
+        return '<button type="button" class="ms-xp" data-ms="xp" aria-haspopup="dialog" aria-label="' + esc(say) + '"><span class="ms-xpt" aria-hidden="true"><span class="ms-xpa"><b>' + (x.sum > 0 ? '+' : '') + fmt(x.sum) + '</b> <i>XP</i> <em>' + esc(L('today', 'heute', 'hoy')) + '</em></span>' +
+            '<span class="ms-xpl">' + (l ? '<small>' + esc(L('Last', 'Zuletzt', 'Último')) + '</small> ' : '') + esc(line) + '</span></span><span class="ms-go" aria-hidden="true">' + IC.go + '</span></button>';
     }
-    /* a chart is bars with their numbers; items: [{ lab, sr, score (null = no bar), today, dim }]. Without one real value it is a
-       sentence that says what is missing and what fills it, never an empty picture. */
-    function chart(title, items, cls, empty, mean) {
-        const any = items.some(x => x.score != null && x.score > 0);
-        const head = '<h3 class="ms-h">' + esc(title) + '</h3>';
-        if (!any) return '<section class="ms-chart ms-nodata">' + head + '<p class="ms-empty">' + esc(empty) + '</p></section>';
-        const bars = items.map(x => '<div class="' + cls + (x.today ? ' today' : '') + (x.dim ? ' fut' : '') + '" role="img" aria-label="' + esc(x.sr + ': ' + (x.score == null ? L('nothing yet', 'noch nichts', 'aún nada') : of100(x.score))) + '"><span class="ms-bn" aria-hidden="true">' + (x.score == null ? '' : x.score) + '</span><span class="ms-bt"><span class="ms-bf" style="height:' + (x.score == null ? 0 : Math.max(x.score ? 6 : 0, x.score)) + '%"></span></span><span class="ms-bd" aria-hidden="true">' + esc(x.lab) + '</span></div>').join('');
-        return '<section class="ms-chart">' + head + '<div class="ms-bars" style="--ms-n:' + items.length + '">' + bars + '</div><p class="ms-fine">' + esc(mean ? L('Each bar is the average day score, out of 100.', 'Jeder Balken ist der Tageswert im Schnitt, von 100.', 'Cada barra es la nota del día media, de 100.') : L('Each bar is the day score, out of 100.', 'Jeder Balken ist der Tageswert, von 100.', 'Cada barra es la nota del día, de 100.')) + '</p></section>';
+
+    /* 2. the three things */
+    const NAME = { eat: () => L('Eat', 'Essen', 'Comer'), move: () => L('Move', 'Bewegen', 'Moverte'), shop: () => L('Shop', 'Einkaufen', 'Comprar') };
+    const PIC = { eat: 'meal', move: 'move', shop: 'shop' };
+    const chip = n => (n > 0 ? '<em class="ms-gain">+' + fmt(n) + ' XP</em>' : '');
+    function head(k, how, full) {
+        return '<div class="ms-th"><span class="ms-ri" aria-hidden="true">' + (full ? IC.check : IC[PIC[k]]) + '</span><b>' + esc(NAME[k]()) + '</b><span class="ms-how">' + esc(how) + '</span></div>';
     }
-    const weekItems = days => days.map((x, i) => ({ lab: wdShort(i), sr: wdLong(i), score: x.future || x.before ? null : x.score, today: x.today, dim: x.future || x.before }));
-    /* the numbers of a week or a month, each with its whole name; they wrap, nothing scrolls sideways */
-    function tilesHTML(t, title) {
-        const cell = (k, v, lab) => '<div class="ms-tile ms-t-' + k + '"><b>' + v + '</b><span>' + esc(lab) + '</span></div>';
-        return '<h3 class="ms-h">' + esc(title) + '</h3><div class="ms-tiles">' +
-            cell('meals', fmt(t.meals), L('meals photographed', 'Mahlzeiten fotografiert', 'comidas fotografiadas')) +
-            cell('pct', t.avgPct == null ? '–' : t.avgPct + '\u00a0%', t.avgPct == null ? L('insulin-friendly: no meal yet', 'insulinfreundlich: noch keine Mahlzeit', 'amable con la insulina: aún sin comida') : L('insulin-friendly, the average meal', 'insulinfreundlich, die Mahlzeit im Schnitt', 'amable con la insulina, la comida media')) +
-            cell('move', fmt(t.moveMin), L('minutes moved', 'Minuten bewegt', 'minutos de movimiento')) +
-            cell('streak', fmt(t.streak), L('days in a row with a meal photo', 'Tage in Folge mit Essensfoto', 'días seguidos con foto de comida')) +
-            '</div>';
+    /* a plate: the photo you posted, or the drawing of a full plate when the picture is not on this phone; the next empty one is the camera */
+    function plateHTML(p, i, n) {
+        if (p) return '<span class="ms-plate on" role="img" aria-label="' + esc(L('Photo ' + (i + 1), 'Foto ' + (i + 1), 'Foto ' + (i + 1)) + (p.t ? ': ' + p.t : '')) + '">' + IC.plate +
+            (/^(https:\/\/|data:image\/|blob:)/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy" decoding="async">' : '') + '<i aria-hidden="true">' + IC.check + '</i></span>';
+        return i === n ? '<button type="button" class="ms-plate next" data-ms="do" data-k="meal" aria-label="' + esc(L('Add food photo ' + (i + 1), 'Essensfoto ' + (i + 1) + ' hinzufügen', 'Añadir foto de comida ' + (i + 1))) + '">' + IC.meal + '</button>'
+            : '<span class="ms-plate" aria-hidden="true">' + IC.plate + '</span>';
     }
-    /* the words of the one best next thing (the big button) and of each row's own button */
-    const DO = {
-        meal: () => [L('Photograph my meal', 'Mein Essen fotografieren', 'Fotografiar mi comida'), L('Take a photo', 'Foto machen', 'Hacer foto')],
-        move: () => [L('Start a workout', 'Ein Workout starten', 'Empezar un entrenamiento'), L('Go to Workout', 'Zum Workout', 'Ir a Entreno')],
-        shop: () => [L('Open my shopping list', 'Meine Einkaufsliste öffnen', 'Abrir mi lista de la compra'), L('Go to Kitchen', 'Zur Küche', 'Ir a Cocina')]
-    };
-    const WHY = {
-        meal: () => L('A photo of what you eat counts the most.', 'Ein Foto von deinem Essen zählt am meisten.', 'Una foto de lo que comes es lo que más cuenta.'),
-        move: () => L('20 minutes of moving fills this part.', '20 Minuten Bewegung füllen diesen Teil.', '20 minutos de movimiento completan esta parte.'),
-        shop: () => L('Buying from your list counts too.', 'Von deiner Liste einkaufen zählt auch.', 'Comprar de tu lista también cuenta.')
-    };
-    function rowsHTML(v) {
-        const p = v.parts, wp = v.whole || v.points, b = Object.assign({ meal: wp.meals }, wp), of = (g, o) => L('Counts ' + pts(g) + ' of ' + o, 'Zählt ' + pts(g) + ' von ' + o, 'Cuenta ' + pts(g) + ' de ' + o);
-        const done = L('Done', 'Geschafft', 'Hecho'), notYet = L('Not yet', 'Noch nicht', 'Aún no');
-        const row = (k, name, how, full, btn) => '<li class="ms-row' + (full ? ' on' : '') + '" data-part="' + k + '"><span class="ms-ri" aria-hidden="true">' + (full ? IC.check : IC[k]) + '</span>' +
-            '<span class="ms-rt"><b>' + esc(name) + '</b><span>' + esc(how) + '</span><small>' + esc(of(b[k].got, b[k].of)) + '</small></span>' +
-            (btn ? '<button type="button" class="ms-btn" data-ms="do" data-k="' + k + '">' + '<span>' + esc(DO[k]()[1]) + '</span></button>' : full ? '<span class="ms-done">' + esc(done) + '</span>' : '') + '</li>';
-        const mealsHow = p.meals ? (p.meals > 3 ? L(p.meals + ' meals. 3 fill this part', p.meals + ' Mahlzeiten. 3 füllen diesen Teil', p.meals + ' comidas. 3 completan esta parte') : L(p.meals + ' of 3 meals', p.meals + ' von 3 Mahlzeiten', p.meals + ' de 3 comidas')) + (p.avgPct == null ? '' : L(', on average ' + p.avgPct + '\u00a0% insulin-friendly', ', im Schnitt ' + p.avgPct + '\u00a0% insulinfreundlich', ', de media ' + p.avgPct + '\u00a0% amables con la insulina')) : L('0 of 3 meals. ' + notYet + '.', '0 von 3 Mahlzeiten. ' + notYet + '.', '0 de 3 comidas. ' + notYet + '.');
-        return '<h3 class="ms-h">' + esc(L('What counts today', 'Was heute zählt', 'Qué cuenta hoy')) + '</h3><ul class="ms-rows">' +
-            row('meal', L('Photograph your meals', 'Mahlzeiten fotografieren', 'Fotografiar tus comidas'), mealsHow, p.meals >= 3, p.meals < 3) +
-            row('move', L('Move', 'Bewegen', 'Moverte'), p.moveMin > C.MOVE_MIN ? L(fmt(p.moveMin) + ' minutes. 20 fill this part.', fmt(p.moveMin) + ' Minuten. 20 füllen diesen Teil.', fmt(p.moveMin) + ' minutos. 20 completan esta parte.') : L(fmt(p.moveMin) + ' of 20 minutes', fmt(p.moveMin) + ' von 20 Minuten', fmt(p.moveMin) + ' de 20 minutos'), p.moveMin >= C.MOVE_MIN, p.moveMin < C.MOVE_MIN) +
-            row('shop', L('Shop from your list', 'Von der Liste einkaufen', 'Comprar de tu lista'), p.shop ? L('You bought something today.', 'Du hast heute etwas eingekauft.', 'Hoy has comprado algo.') : L(notYet + '. Tick off what you bought.', notYet + '. Hak ab, was du gekauft hast.', notYet + '. Marca lo que has comprado.'), p.shop, !p.shop) +
-            '</ul>';
+    function threeHTML(v) {
+        const p = v.parts, t = v.things, n = Math.min(C.PLATES, p.meals), last3 = v.plates.slice(-C.PLATES), all = t.done === 3;
+        const plates = Array.from({ length: C.PLATES }, (_, i) => plateHTML(i < n ? last3[i] || { t: '', pic: '' } : null, i, n)).join('');
+        const eat = '<li class="ms-t ms-eat' + (t.eat >= 1 ? ' on' : '') + '" data-part="eat">' + head('eat', p.meals > C.PLATES ? L(p.meals + ' photos', p.meals + ' Fotos', p.meals + ' fotos') : L(n + ' of 3 photos', n + ' von 3 Fotos', n + ' de 3 fotos'), t.eat >= 1) +
+            '<div class="ms-plates">' + plates + '</div>' +
+            '<button type="button" class="ms-pri" data-ms="do" data-k="meal">' + IC.meal + '<span>' + esc(member() ? L('Post a food photo', 'Essen posten', 'Publicar mi comida') : L('Photograph my food', 'Essen fotografieren', 'Fotografiar mi comida')) + '</span>' + chip(photoXp()) + '</button>' + noteHTML() + '</li>';
+        const mm = Math.min(p.moveMin, C.MOVE_MIN);
+        const move = '<li class="ms-t ms-half' + (t.move >= 1 ? ' on' : '') + '" data-part="move">' + head('move', '', t.move >= 1) +
+            '<p class="ms-big">' + (t.move >= 1 ? L(fmt(p.moveMin) + ' minutes', fmt(p.moveMin) + ' Minuten', fmt(p.moveMin) + ' minutos') : L(fmt(p.moveMin) + ' of 20 min', fmt(p.moveMin) + ' von 20 Min.', fmt(p.moveMin) + ' de 20 min')) + '</p>' +
+            '<span class="ms-bar1" aria-hidden="true"><i style="width:' + Math.round(100 * mm / C.MOVE_MIN) + '%"></i></span>' +
+            '<button type="button" class="ms-btn" data-ms="do" data-k="move"><span>' + esc(L('Start', 'Los', 'Empezar')) + '</span>' + chip(moveXp()) + '</button></li>';
+        const shop = '<li class="ms-t ms-half' + (t.shop >= 1 ? ' on' : '') + '" data-part="shop">' + head('shop', '', t.shop >= 1) +
+            '<p class="ms-big">' + esc(p.shop ? DONE() : L('Not yet', 'Noch nicht', 'Aún no')) + '</p><p class="ms-sm">' + esc(L('Tick your list or scan food.', 'Liste abhaken oder Essen scannen.', 'Marca tu lista o escanea comida.')) + '</p>' +
+            '<button type="button" class="ms-btn" data-ms="do" data-k="shop"><span>' + esc(L('My list', 'Meine Liste', 'Mi lista')) + '</span></button></li>';
+        return '<h2 class="ms-h">' + esc(all ? L('All 3 things done today!', 'Alle 3 Dinge für heute geschafft!', '¡Las 3 cosas de hoy, hechas!') : L('3 things for today', '3 Dinge für heute', '3 cosas para hoy')) + '</h2><ul class="ms-three">' + eat + move + shop + '</ul>';
     }
-    function dayHTML(d, v, f) {
-        const k = v.next;
-        const sent = L('Your day score: ' + v.score + ' of 100.', 'Dein Tageswert: ' + v.score + ' von 100.', 'Tu nota del día: ' + v.score + ' de 100.');
-        const sub = L('It shows how well you looked after yourself today: meals you photographed, moving, shopping. It is not XP.', 'Er zeigt, wie gut du heute für dich gesorgt hast: fotografierte Mahlzeiten, Bewegung, Einkaufen. Mit XP hat er nichts zu tun.', 'Muestra cómo te has cuidado hoy: comidas fotografiadas, movimiento, compra. No es XP.');
-        const next = k ? '<p class="ms-nx"><b>' + esc(L('Best next step:', 'Der beste nächste Schritt:', 'El mejor paso ahora:')) + '</b> ' + esc(WHY[k]()) + '</p><button type="button" class="ms-pri" data-ms="do" data-k="' + k + '">' + IC[k] + '<span>' + esc(DO[k]()[0]) + '</span></button>'
-            : '<p class="ms-nx ms-all">' + IC.check + '<span>' + esc(v.score >= 100 ? L('Everything is done for today. Well done!', 'Für heute ist alles geschafft. Stark!', 'Hoy está todo hecho. ¡Muy bien!') : L('Nothing more to do here today. Well done!', 'Hier gibt es heute nichts mehr zu tun. Stark!', 'Aquí no queda nada por hacer hoy. ¡Muy bien!')) + '</span></p>';
-        return '<div class="ms-day"><div class="ms-hero"><div class="ms-ringbox" role="img" aria-label="' + esc(sent) + '">' + ring(v.score, 200, 16) +
-            '<div class="ms-rin" aria-hidden="true"><b class="ms-rnum">' + v.score + '</b><span class="ms-rof">' + esc(L('of 100', 'von 100', 'de 100')) + '</span></div></div>' +
-            '<div class="ms-say">' + (f ? '<p class="ms-cap">' + esc(L('Day ' + f.day + ' of your first month', 'Tag ' + f.day + ' deines ersten Monats', 'Día ' + f.day + ' de tu primer mes')) + '</p>' : '') +
-            '<p class="ms-sent">' + esc(sent) + '</p><p class="ms-sub">' + esc(sub) + '</p></div><div class="ms-next">' + next + noteHTML() + '</div></div>' +
-            '<div class="ms-list">' + rowsHTML(v) + '</div></div>' +
-            (v.tiles.streak > 1 ? '<p class="ms-streak">' + IC.star + '<span>' + esc(L(v.tiles.streak + ' days in a row with a meal photo. Keep it going!', v.tiles.streak + ' Tage in Folge mit Essensfoto. Weiter so!', v.tiles.streak + ' días seguidos con foto de comida. ¡Sigue así!')) + '</span></p>' : '') +
-            chart(L('This week, day by day', 'Diese Woche, Tag für Tag', 'Esta semana, día a día'), weekItems(v.week), 'ms-bar',
-                noWeek());
+
+    /* 3. the week as a sticker chart: a row for each thing, a box for each day, filled as far as the thing was done (a tick = all of it) */
+    const cellHTML = (x, k) => { const v = x.things ? x.things[k] : 0, full = v >= 1; return '<span class="ms-c' + (full ? ' full' : '') + (x.today ? ' today' : '') + (x.future || x.before ? ' fut' : '') + '">' + (v > 0 && !full ? '<i style="height:' + Math.max(18, Math.round(v * 100)) + '%"></i>' : '') + (full ? IC.check : '') + '</span>'; };
+    function sums(t, a) {
+        const s = [L(fmt(t.meals) + (t.meals === 1 ? ' food photo' : ' food photos'), fmt(t.meals) + (t.meals === 1 ? ' Essensfoto' : ' Essensfotos'), fmt(t.meals) + (t.meals === 1 ? ' foto de comida' : ' fotos de comida')),
+            L(fmt(t.moveMin) + ' minutes moved', fmt(t.moveMin) + ' Minuten bewegt', fmt(t.moveMin) + ' minutos de movimiento')];
+        if (t.streak > 1) s.push(L(t.streak + ' days in a row with a photo', t.streak + ' Tage in Folge mit Foto', t.streak + ' días seguidos con foto'));
+        return '<p class="ms-sum">' + s.map(x => '<span>' + esc(x) + '</span>').join('') + '</p>' + (a || '');
     }
-    const noWeek = () => L('No day score yet this week. Photograph a meal and the first bar appears here.', 'Diese Woche noch kein Tageswert. Fotografier ein Essen, dann erscheint hier der erste Balken.', 'Aún no hay nota del día esta semana. Fotografía una comida y aquí aparece la primera barra.');
-    function noteHTML() {
-        if (!note || note.until < Date.now()) return '<p class="ms-status" role="status"></p>';
-        return '<p class="ms-status on" role="status"><span>' + esc(note.t) + '</span></p>';
-    }
-    function weekHTML(d, v) {
-        const sent = v.avg == null ? L('This week: no day score yet.', 'Diese Woche: noch kein Tageswert.', 'Esta semana: aún sin nota del día.') : L('This week your day score is ' + v.avg + ' of 100, on average.', 'Diese Woche liegt dein Tageswert im Schnitt bei ' + v.avg + ' von 100.', 'Esta semana tu nota del día es ' + v.avg + ' de 100, de media.');
-        const cmp = v.last == null ? L('Next week you can compare with this one.', 'Nächste Woche kannst du mit dieser vergleichen.', 'La semana que viene podrás comparar con esta.')
-            : L('Last week: ' + v.last + '.', 'Letzte Woche: ' + v.last + '.', 'La semana pasada: ' + v.last + '.') + ' ' + (v.delta == null ? '' : v.delta > 0 ? L('That is ' + v.delta + ' more.', 'Das sind ' + v.delta + ' mehr.', 'Son ' + v.delta + ' más.') : v.delta < 0 ? L('That is ' + (-v.delta) + ' less. A new day, a new try.', 'Das sind ' + (-v.delta) + ' weniger. Neuer Tag, neuer Versuch.', 'Son ' + (-v.delta) + ' menos. Nuevo día, nuevo intento.') : L('The same as now.', 'Genau wie jetzt.', 'Igual que ahora.'));
-        const withData = v.weeks.filter(x => x.score != null && x.score > 0).length;
-        return '<div class="ms-hero ms-hero-t"><div class="ms-say"><p class="ms-sent">' + esc(sent) + '</p><p class="ms-sub">' + esc(cmp) + '</p></div></div>' +
-            chart(L('This week, day by day', 'Diese Woche, Tag für Tag', 'Esta semana, día a día'), weekItems(v.days), 'ms-bar',
-                noWeek()) +
-            tilesHTML(v.tiles, L('This week in numbers', 'Diese Woche in Zahlen', 'Esta semana en números')) +
-            chart(L('The last 8 weeks', 'Die letzten 8 Wochen', 'Las últimas 8 semanas'), withData < 2 ? [] : v.weeks.map((x, i) => ({ lab: dateShort(x.t).replace(/\u00a0/g, ' '), sr: L('Week from ', 'Woche ab ', 'Semana del ') + dateLong(x.t), score: x.score, today: i === v.weeks.length - 1 })), 'ms-col',
-                L('After your second week you can see here how your weeks compare.', 'Nach deiner zweiten Woche siehst du hier, wie deine Wochen im Vergleich sind.', 'Tras tu segunda semana verás aquí cómo se comparan tus semanas.'), true);
+    function weekHTML(v) {
+        const wd = v.days.map((x, i) => '<span class="' + (x.today ? 'today' : '') + '">' + esc(wdShort(i).slice(0, 2)) + '</span>').join('');
+        const rows = C.THINGS.map(k => {
+            const n = v.days.filter(x => x.things && x.things[k] >= 1).length;
+            return '<div class="ms-sr" role="img" aria-label="' + esc(NAME[k]() + ': ' + L(n + (n === 1 ? ' day' : ' days') + ' done this week', n + (n === 1 ? ' Tag' : ' Tage') + ' geschafft diese Woche', n + (n === 1 ? ' día hecho' : ' días hechos') + ' esta semana')) + '"><b aria-hidden="true">' + IC[PIC[k]] + '</b>' + v.days.map(x => cellHTML(x, k)).join('') + '</div>';
+        }).join('');
+        return '<div class="ms-stick"><div class="ms-sr ms-sd" aria-hidden="true"><b></b>' + wd + '</div>' + rows + '</div>' + sums(v.tiles);
     }
     function monthHTML(d, v) {
-        const title = (() => { try { return new Date(v.t).toLocaleDateString(LANGS[li()], { month: 'long', year: 'numeric' }); } catch (e) { return ''; } })();
-        const sent = v.avg == null ? title + L(': no day score yet.', ': noch kein Tageswert.', ': aún sin nota del día.') : title + L(': a day score of ' + v.avg + ' of 100, on average.', ': im Schnitt ein Tageswert von ' + v.avg + ' von 100.', ': una nota del día de ' + v.avg + ' de 100, de media.');
-        const best = L(v.best + (v.best === 1 ? ' best day' : ' best days') + ' (a day score of 80 or more).', v.best + (v.best === 1 ? ' bester Tag' : ' beste Tage') + ' (Tageswert 80 oder mehr).', v.best + (v.best === 1 ? ' gran día' : ' grandes días') + ' (nota del día de 80 o más).');
         let cells = '';
         for (let i = 0; i < v.lead; i++) cells += '<span class="ms-cal-x" aria-hidden="true"></span>';
         for (const x of v.days) {
-            const n = new Date(x.t).getDate(), s = x.score;
-            cells += '<span class="ms-cal' + (x.best ? ' best' : '') + (x.today ? ' today' : '') + (x.future || x.before ? ' fut' : '') + '" role="img" aria-label="' + esc(dateLong(x.t) + ': ' + (s == null ? L('nothing yet', 'noch nichts', 'aún nada') : of100(s))) + (x.best ? esc(', ' + L('a best day', 'ein bester Tag', 'un gran día')) : '') + '">' +
-                (x.best || s == null ? '' : ring(s, 40, 4)) + '<b aria-hidden="true">' + n + '</b></span>';
+            const n = new Date(x.t).getDate(), t = x.things, sum = t ? t.sum : 0, full = !!t && t.done === 3;
+            cells += '<span class="ms-cal' + (full ? ' full' : '') + (x.today ? ' today' : '') + (x.future || x.before ? ' fut' : '') + '" role="img" aria-label="' + esc(dateLong(x.t) + ': ' + (t ? L(t.done + ' of 3 done', t.done + ' von 3 geschafft', t.done + ' de 3 hechas') : L('nothing yet', 'noch nichts', 'aún nada'))) + '">' +
+                (sum > 0 && !full ? '<i style="height:' + Math.max(12, Math.round(sum / 3 * 100)) + '%"></i>' : '') + '<b aria-hidden="true">' + n + '</b></span>';
         }
-        const withData = v.months.filter(x => x.score != null && x.score > 0).length;
-        const wd = []; for (let i = 0; i < 7; i++) wd.push('<span>' + esc(wdShort(i)) + '</span>');
-        return '<div class="ms-hero ms-hero-t"><div class="ms-say"><p class="ms-sent">' + esc(sent) + '</p><p class="ms-sub">' + esc(best) + '</p></div></div>' +
-            '<section class="ms-chart"><h3 class="ms-h">' + esc(L('Every day of this month', 'Jeder Tag dieses Monats', 'Cada día de este mes')) + '</h3>' +
-            '<div class="ms-cal-h" aria-hidden="true">' + wd.join('') + '</div><div class="ms-calg">' + cells + '</div>' +
-            '<p class="ms-fine">' + esc(L('The ring around a day shows its day score. A filled day is a best day. Today is underlined.', 'Der Ring um einen Tag zeigt seinen Tageswert. Ein gefüllter Tag ist ein bester Tag. Heute ist unterstrichen.', 'El anillo de un día muestra su nota del día. Un día relleno es un gran día. Hoy está subrayado.')) + '</p></section>' +
-            tilesHTML(v.tiles, L('This month in numbers', 'Dieser Monat in Zahlen', 'Este mes en números')) +
-            chart(L('The last 6 months', 'Die letzten 6 Monate', 'Los últimos 6 meses'), withData < 2 ? [] : v.months.map((x, i) => ({ lab: monShort(x.t), sr: (() => { try { return new Date(x.t).toLocaleDateString(LANGS[li()], { month: 'long' }); } catch (e) { return ''; } })(), score: x.score, today: i === v.months.length - 1 })), 'ms-col',
-                L('After your second month you can see here how your months compare.', 'Nach deinem zweiten Monat siehst du hier, wie deine Monate im Vergleich sind.', 'Tras tu segundo mes verás aquí cómo se comparan tus meses.'), true);
+        const wd = []; for (let i = 0; i < 7; i++) wd.push('<span>' + esc(wdShort(i).slice(0, 2)) + '</span>');
+        return '<div class="ms-cal-h" aria-hidden="true">' + wd.join('') + '</div><div class="ms-calg">' + cells + '</div>' +
+            sums(v.tiles, '<p class="ms-fine">' + esc(L('The fuller a box, the more you did that day.', 'Je voller ein Kästchen, desto mehr hast du an dem Tag gemacht.', 'Cuanto más llena la casilla, más hiciste ese día.')) + '</p>') +
+            '<p class="ms-pred">' + esc(predText(C.predict(d, Date.now()))) + '</p>';
+    }
+    function noteHTML() {
+        if (!note || note.until < Date.now()) return '<p class="ms-status" role="status"></p>';
+        return '<p class="ms-status on" role="status"><span>' + esc(note.t) + '</span></p>';
     }
     /* the one sentence of the estimate */
     function predText(p) {
@@ -197,20 +176,17 @@
     }
     function html() {
         const d = data(), now = Date.now();
-        const seg = [['d', L('Day', 'Tag', 'Día')], ['w', L('Week', 'Woche', 'Semana')], ['m', L('Month', 'Monat', 'Mes')]]
+        const seg = [['w', L('My week', 'Meine Woche', 'Mi semana')], ['m', L('My month', 'Mein Monat', 'Mi mes')]]
             .map(([k, t]) => '<button type="button" role="tab" class="ms-sg' + (view === k ? ' on' : '') + '" data-ms="view" data-v="' + k + '" aria-selected="' + (view === k) + '">' + esc(t) + '</button>').join('');
-        const body = view === 'w' ? weekHTML(d, C.weekView(d, now)) : view === 'm' ? monthHTML(d, C.monthView(d, now)) : dayHTML(d, C.dayView(d, now), C.firstMonth(d, now));
-        return '<header class="ms-top"><h2 class="ms-title">' + esc(L('My days', 'Meine Tage', 'Mis días')) + '</h2>' +
-            '<button type="button" class="ms-btn ms-share" data-ms="share">' + IC.share + '<span>' + esc(L('Share my week', 'Meine Woche teilen', 'Compartir mi semana')) + '</span></button>' +
-            '<div class="ms-seg" role="tablist" aria-label="' + esc(L('Show a day, a week or a month', 'Tag, Woche oder Monat zeigen', 'Ver un día, una semana o un mes')) + '">' + seg + '</div></header>' +
-            '<div class="ms-view ms-v-' + view + '">' + body + '</div>' +
-            '<section class="ms-pred"><h3 class="ms-h">' + esc(L('Where this is going', 'Wohin das führt', 'Hacia dónde va esto')) + '</h3><p>' + esc(predText(C.predict(d, now))) + '</p></section>' +
+        return '<div class="ms-day">' + xpHTML() + threeHTML(C.dayView(d, now)) + '</div>' +
+            '<section class="ms-past"><div class="ms-seg" role="tablist" aria-label="' + esc(L('Show the week or the month', 'Woche oder Monat zeigen', 'Ver la semana o el mes')) + '">' + seg + '</div>' +
+            '<div class="ms-view ms-v-' + view + '">' + (view === 'm' ? monthHTML(d, C.monthView(d, now)) : weekHTML(C.weekView(d, now))) + '</div></section>' +
             /* a word from another room (say()): the last thing in the room, held just above the tab bar while it shows (my-stats.css) */
             (top && top.until > now ? '<p class="ms-status ms-top-note on" role="status"><span>' + esc(top.t) + '</span></p>' : '');
     }
 
     /* ---------- mounting (the frame calls mount(box) after every paint; the room fills the box) ---------- */
-    const slot = () => '<section class="ms" data-ms-slot data-noi18n aria-label="' + esc(L('My days', 'Meine Tage', 'Mis días')) + '"></section>';
+    const slot = () => '<section class="ms" data-ms-slot data-noi18n aria-label="' + esc(L('Today', 'Heute', 'Hoy')) + '"></section>';
     let host = null, note = null, noteT = 0;
     function mount(body) {
         if (!body || !body.isConnected) return false;
@@ -226,12 +202,12 @@
         if (h === last && host.childElementCount) return;   /* the same picture: nothing is redrawn */
         /* the keyboard focus stays on the same button after a redraw */
         const a = D.activeElement, keep = a && host.contains(a) && a.getAttribute ? [a.getAttribute('data-ms'), a.getAttribute('data-k') || a.getAttribute('data-v') || ''] : null;
-        last = h; host.innerHTML = h; host.setAttribute('aria-label', L('My days', 'Meine Tage', 'Mis días'));
+        last = h; host.innerHTML = h; host.setAttribute('aria-label', L('Today', 'Heute', 'Hoy'));
         if (keep && keep[0]) try { const q = '[data-ms="' + keep[0] + '"]', b = (keep[1] && (host.querySelector(q + '[data-k="' + keep[1] + '"]') || host.querySelector(q + '[data-v="' + keep[1] + '"]'))) || host.querySelector(q) || host.querySelector('.ms-pri'); if (b) b.focus({ preventScroll: true }); } catch (e) { }
     }
     /* key: the switch was used from the keyboard (or a screen reader), so the focus stays on it after the redraw */
     function setView(v, key) {
-        if (!/^[dwm]$/.test(v) || v === view) return;
+        if (!/^[wm]$/.test(v) || v === view) return;
         view = v; paint();
         if (key) try { const b = host && host.querySelector('.ms-sg.on'); if (b) b.focus({ preventScroll: true }); } catch (e) { }
     }
@@ -239,7 +215,7 @@
         const b = e.target.closest('[data-ms]'); if (!b || !host || !host.contains(b)) return;
         const a = b.dataset.ms;
         if (a === 'view') return setView(b.dataset.v, e.detail === 0);
-        if (a === 'share') return share();
+        if (a === 'xp') { try { W.LowiRanking.openXp(b); } catch (x) { } return; }
         if (a === 'do') return act(b.dataset.k);
     }
     /* 25 Dec 2026: a word from another room that sent the person here (the Cycle room after "Hide the Cycle page": before, the
@@ -255,11 +231,24 @@
         try { W.dispatchEvent(new CustomEvent('lowi:w3-room', { detail: { room: k } })); } catch (e) { }
         return false;
     }
+    /* a food photo goes where people see it: the Community opens with its camera (the same tap, so the phone allows it); the photo is
+       also your meal there (community-chat.js logChatMeal). Without an account: the camera sheet, which keeps the meal on this phone. */
+    function community() {
+        const t = D.querySelector('#rdDock [data-rd="foryou"]'), cm = W.LowiCommunity;
+        if (!t || !cm || typeof cm.pickPhoto !== 'function') return false;
+        t.click();
+        const go = n => { if (D.getElementById('cmPhotoFile')) { cm.pickPhoto(); return; } if (n > 0) setTimeout(() => go(n - 1), 60); };
+        go(12); return true;
+    }
     /* every button does what its words say, through the app's own tested paths */
     function act(k) {
-        if (k === 'meal') { try { if (W.LowiCamSheet && W.LowiCamSheet.open) { W.LowiCamSheet.open(); return true; } } catch (e) { } tell(L('The camera could not open. Try again.', 'Die Kamera ließ sich nicht öffnen. Versuch es noch einmal.', 'No se pudo abrir la cámara. Inténtalo otra vez.')); paint(); return false; }
+        if (k === 'meal') {
+            try { if (member() && community()) return true; } catch (e) { }
+            try { if (W.LowiCamSheet && W.LowiCamSheet.open) { W.LowiCamSheet.open(); return true; } } catch (e) { }
+            tell(L('The camera could not open. Try again.', 'Die Kamera ließ sich nicht öffnen. Versuch es noch einmal.', 'No se pudo abrir la cámara. Inténtalo otra vez.')); paint(); return false;
+        }
         if (k === 'move') return room('workout');
-        if (k === 'shop') return room('kitchen');
+        if (k === 'shop') { const ok = room('kitchen'); setTimeout(() => { try { if (W.LowiKitchen && W.LowiKitchen.sheet) W.LowiKitchen.sheet('list'); } catch (e) { } }, 60); return ok; }
         return false;
     }
 
@@ -281,49 +270,6 @@
     }
     setInterval(fyLook, 4000);
 
-    /* ---------- share: a clean picture of the week ---------- */
-    function shareCard() {
-        const d = data(), v = C.weekView(d, Date.now()), p = C.predict(d, Date.now());
-        const cv = D.createElement('canvas'); cv.width = 1080; cv.height = 1350; const g = cv.getContext('2d'); if (!g) return null;
-        const bg = g.createLinearGradient(0, 0, 0, 1350); bg.addColorStop(0, '#0d3a44'); bg.addColorStop(1, '#04121a'); g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
-        const font = (w, s) => w + ' ' + s + 'px -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif';
-        g.fillStyle = '#5eead4'; g.font = font('700', 44); g.textAlign = 'left'; g.fillText(L('My week', 'Meine Woche', 'Mi semana'), 80, 130);
-        g.fillStyle = '#fff'; g.font = font('800', 170); g.fillText(v.avg == null ? '–' : String(v.avg), 76, 310);
-        const wNum = g.measureText(v.avg == null ? '–' : String(v.avg)).width;
-        g.fillStyle = 'rgba(255,255,255,.74)'; g.font = font('600', 40); g.fillText(L('of 100, my day score', 'von 100, mein Tageswert', 'de 100, mi nota del día'), 96 + wNum, 310);
-        if (v.delta != null) { g.fillStyle = v.delta >= 0 ? '#5eead4' : 'rgba(255,255,255,.74)'; g.font = font('700', 40); g.fillText((v.delta > 0 ? '+' : '') + v.delta + ' ' + L('compared with last week', 'im Vergleich zur Vorwoche', 'frente a la semana pasada'), 80, 380); }
-        const bx = 80, bw = 920, top = 450, hgt = 420, gap = 22, cw = (bw - gap * 6) / 7;
-        v.days.forEach((x, i) => {
-            const X = bx + i * (cw + gap); g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, X, top, cw, hgt, cw / 2); g.fill();
-            if (x.score) { const hh = Math.max(cw, x.score / 100 * hgt); const gr = g.createLinearGradient(0, top + hgt - hh, 0, top + hgt); gr.addColorStop(0, '#7af0dd'); gr.addColorStop(1, '#2bb5a6'); g.fillStyle = gr; rr(g, X, top + hgt - hh, cw, hh, cw / 2); g.fill();
-                g.fillStyle = '#fff'; g.font = font('700', 34); g.textAlign = 'center'; g.fillText(String(x.score), X + cw / 2, top + hgt - hh - 16); }
-            g.fillStyle = x.today ? '#fff' : 'rgba(255,255,255,.74)'; g.font = font('700', 34); g.textAlign = 'center'; g.fillText(wdShort(i), X + cw / 2, top + hgt + 56);
-        });
-        const t = v.tiles, tl = [[fmt(t.meals), L('meal photos', 'Essensfotos', 'fotos de comida')], [(t.avgPct == null ? '–' : t.avgPct + '%'), L('avg. meal', 'Ø Mahlzeit', 'comida media')], [fmt(t.moveMin), L('min moved', 'Min bewegt', 'min activo')], [fmt(t.streak), L('days in a row', 'Tage in Folge', 'días seguidos')]];
-        const tw = (920 - (tl.length - 1) * 16) / tl.length;
-        tl.forEach((c, i) => { const X = 80 + i * (tw + 16), Y = 990; g.fillStyle = 'rgba(255,255,255,.08)'; rr(g, X, Y, tw, 150, 30); g.fill(); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = font('700', 40); g.fillText(c[0], X + tw / 2, Y + 70); g.fillStyle = 'rgba(255,255,255,.74)'; g.font = font('600', 24); g.fillText(c[1], X + tw / 2, Y + 115); });
-        g.textAlign = 'left'; g.fillStyle = 'rgba(255,255,255,.85)'; g.font = font('600', 30); wrap(g, predText(p), 80, 1210, 920, 40, 2);
-        g.fillStyle = '#5eead4'; g.font = font('800', 30); g.textAlign = 'right'; g.fillText('LOWiSPIKE', 1000, 1310);
-        return cv;
-    }
-    function rr(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-    function wrap(g, text, x, y, max, lh, lines) {
-        const words = String(text).split(' '); let line = '', n = 0;
-        for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > max && line) { g.fillText(line, x, y + n * lh); n++; line = w; if (n >= lines) return; } else line = t; }
-        if (line && n < lines) g.fillText(line, x, y + n * lh);
-    }
-    let sharing = false;
-    async function share() {
-        if (sharing) return; sharing = true;
-        try {
-            const cv = shareCard(); if (!cv) return;
-            const blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (!blob) return;
-            const name = 'lowispike-week.png', file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-            if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) { try { await navigator.share({ files: [file], title: L('My week', 'Meine Woche', 'Mi semana') }); } catch (e) { } return; }
-            const u = URL.createObjectURL(blob), a = D.createElement('a'); a.href = u; a.download = name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
-        } catch (e) { console.error(e); } finally { sharing = false; }
-    }
-
     /* Back is one step: the camera opened from here closes, the room stays (the frame's own Escape would act in the same press).
        Read before it: window, capture. */
     let backN = 0;
@@ -339,10 +285,10 @@
 
     /* fresh numbers when something happens while the stats are on screen */
     const again = () => { if (host && host.isConnected) setTimeout(paint, 60); };
-    ['lowi:meal-logged', 'lowi:meal-removed', 'lowi:state', 'lowi:kitchen', 'lowi:move', 'lowi:mirror-done', 'focus'].forEach(n => W.addEventListener(n, again));
+    ['lowi:meal-logged', 'lowi:meal-removed', 'lowi:state', 'lowi:kitchen', 'lowi:move', 'lowi:mirror-done', 'lowi:reward', 'focus'].forEach(n => W.addEventListener(n, again));
     D.addEventListener('visibilitychange', () => { if (!D.hidden) again(); });
     D.addEventListener('lowi:lang', () => { last = ''; again(); });
-    W.LowiMyStats = { mount, slot, paint, act, note: say, view: v => { if (v) setView(v, false); return view; }, state: () => ({ view, mounted: !!(host && host.isConnected) }), data, shareCard, _html: html, _markFy: markFy };
+    W.LowiMyStats = { mount, slot, paint, act, note: say, view: v => { if (v) setView(v, false); return view; }, state: () => ({ view, mounted: !!(host && host.isConnected) }), data, _html: html, _markFy: markFy };
     /* the widget room may already be open when this file arrives */
     try { const b = D.querySelector('#rdWard3 [data-ms-slot]'); if (b && b.parentNode) mount(b.parentNode); } catch (e) { }
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

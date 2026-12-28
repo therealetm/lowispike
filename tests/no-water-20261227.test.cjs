@@ -155,49 +155,37 @@ const labels = h => (h.match(/aria-label="[^"]*"/g) || []).join(' ');
 test('Today in English, German and Spanish: no word about water, glasses, fasting, points, sunbeams or the Ranking, in any view', () => {
     for (const lang of ['en', 'de', 'es']) for (const store of [{}, oldPerson()]) {
         const { api } = page(lang, store);
-        for (const v of ['d', 'w', 'm']) {
+        for (const v of ['w', 'm']) {   /* 28 Dec 2026: today and the week are one page, the Day tab is gone */
             api.view(v); const h = api._html(), t = text(h) + ' ' + labels(h), where = lang + ' ' + v;
             assert.doesNotMatch(t, WATER_WORDS, where + ': water'); assert.doesNotMatch(t, FAST_WORDS, where + ': fasting');
             assert.doesNotMatch(t, POINT_WORDS, where + ': points'); assert.doesNotMatch(t, SUN_WORDS, where + ': sunbeams or Ranking');
             assert.doesNotMatch(h, /data-(part|k)="(water|fast)"|data-ms="undo"|ms-t-water/, where + ': no water or fasting control');
             assert.doesNotMatch(h, /undefined|NaN|\[object/, where);
-            /* XP is named once at most, in the sentence that says the day score is not XP */
-            const xp = t.match(/\bXP\b/g) || [];
-            assert.ok(v === 'd' ? xp.length === 1 : xp.length === 0, where + ': XP ' + xp.length);
+            /* 28 Dec 2026: XP is the page's one number (before, one sentence said the day score is not XP) */
+            assert.match(t, /\bXP\b/, where); assert.doesNotMatch(t, /not XP|nichts zu tun|No es XP|day score|Tageswert|nota del d/, where);
         }
     }
-    assert.match(text(page('en', {}).api._html()), /It is not XP\./); assert.match(text(page('de', {}).api._html()), /Mit XP hat er nichts zu tun\./); assert.match(text(page('es', {}).api._html()), /No es XP\./);
 });
 
-test('Today: the number has one name, the day score (Tageswert, nota del día), and three rows say how much each counts', () => {
-    for (const [lang, sent, name, counts] of [['en', /Your day score: \d+ of 100\./, 'day score', /Counts \d+ of 70</], ['de', /Dein Tageswert: \d+ von 100\./, 'Tageswert', /Zählt \d+ von 70</], ['es', /Tu nota del día: \d+ de 100\./, 'nota del día', /Cuenta \d+ de 70</]]) {
+test('Today: the one number is XP, and three things say how far they are', () => {
+    /* 28 Dec 2026 (the owner: "so confusing"): the day score of 27 Dec is gone from the page, with "Counts N of 70" */
+    for (const [lang, today, photos, min] of [['en', 'today', '1 of 3 photos', '11 of 20 min'], ['de', 'heute', '1 von 3 Fotos', '11 von 20 Min.'], ['es', 'hoy', '1 de 3 fotos', '11 de 20 min']]) {
         const { api } = page(lang, oldPerson()); const h = api._html();
-        assert.match(h, sent, lang); assert.match(h, counts, lang);
-        assert.deepStrictEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['meal', 'move', 'shop'], lang + ': three rows');
+        assert.ok(h.includes('<i>XP</i> <em>' + today + '</em>'), lang); assert.ok(h.includes(photos), lang + ': photos'); assert.ok(h.includes(min), lang + ': minutes');
+        assert.deepStrictEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move', 'shop'], lang + ': three things');
         assert.strictEqual((h.match(/class="[^"]*\bms-pri\b/g) || []).length, 1, lang + ': one primary button');
-        const of = (h.match(/<small>[^<]*?(\d+) (?:of|von|de) (\d+)<\/small>/g) || []).map(x => x.match(/(\d+) (?:of|von|de) (\d+)</).slice(1).map(Number));
-        assert.strictEqual(of.length, 3); assert.deepStrictEqual(of.map(x => x[1]), [70, 20, 10]);
-        const ring = +h.match(/class="ms-rnum">(\d+)</)[1];
-        assert.strictEqual(of.reduce((a, x) => a + x[0], 0), ring, lang + ': the rows add up to the ring');
-        api.view('w'); assert.ok(api._html().includes(name), lang + ' week names it'); api.view('m'); assert.ok(api._html().includes(name), lang + ' month names it');
-        assert.strictEqual((api._html().match(/class="ms-tile /g) || []).length, 4, lang + ': four tiles, no water tile');
+        for (const v of ['w', 'm']) { api.view(v); assert.doesNotMatch(api._html(), /day score|Tageswert|nota del día|of 100|von 100|de 100|Counts|Zählt|Cuenta/, lang + ' ' + v); }
     }
     /* the old person: a day with a meal, 11 full minutes moved and six stored glasses reads as its meals and its minutes only */
-    const { api } = page('en', oldPerson()); const h = api._html();
-    assert.match(h, /11 of 20 minutes/); assert.match(h, /Best next step:/); assert.match(h, /data-ms="do" data-k="move"/);
+    assert.match(page('en', oldPerson()).api._html(), /data-ms="do" data-k="move"/);
 });
 
-test('Share my week: the picture has four numbers and no glasses, in three languages', () => {
-    for (const [lang, score] of [['en', 'of 100, my day score'], ['de', 'von 100, mein Tageswert'], ['es', 'de 100, mi nota del día']]) {
-        const drawn = []; const { api } = page(lang, oldPerson(), drawn);
-        assert.ok(api.shareCard(), lang + ': a picture is made');
-        const all = drawn.join(' | ');
-        assert.ok(drawn.includes(score), lang + ': ' + all);
-        assert.doesNotMatch(all, WATER_WORDS, lang); assert.doesNotMatch(all, POINT_WORDS, lang); assert.doesNotMatch(all, FAST_WORDS, lang);
-    }
-    const s = R('my-stats.js');
-    assert.match(s, /const tw = \(920 - \(tl\.length - 1\) \* 16\) \/ tl\.length;/, 'the tiles share the width, however many there are');
-    assert.doesNotMatch(s.replace(/\/\*[\s\S]*?\*\//g, ''), /LowiFastDoor|LowiSpirit|LowiHomeBloomsV2|lowi:water|lowi:fast/, 'the page asks nothing of water or the fasting timer');
+test('Share my week is gone: no button, no picture, no words for it', () => {
+    /* 28 Dec 2026, the owner: "And remove the Share My Week. That's such an unnecessary button." */
+    for (const lang of ['en', 'de', 'es']) { const { api } = page(lang, oldPerson()); assert.strictEqual(api.shareCard, undefined); assert.doesNotMatch(api._html(), /share|teilen|Compartir/i, lang); }
+    const s = R('my-stats.js').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(s, /shareCard|navigator\.share|toBlob|getContext/);
+    assert.doesNotMatch(s, /LowiFastDoor|LowiSpirit|LowiHomeBloomsV2|lowi:water|lowi:fast/, 'the page asks nothing of water or the fasting timer');
 });
 
 /* ================= the companion ================= */

@@ -453,7 +453,7 @@ function paintShield(c, w) {
   c.restore();
   c.strokeStyle = '#effdff'; c.lineWidth = w * .025; c.shadowColor = '#7ef6ff'; c.shadowBlur = w * .07; c.beginPath(); c.arc(m, m, R * .97, 0, TAU); c.stroke();
 }
-let rvS = null, rvT = null, RV = null; const FRV = {}, ORV = {}, NRV = new T3.Vector3(), CUP = new T3.Vector3();
+let rvS = null, rvT = null, RV = null; const FRV = {}, ORV = {}, NRV = new T3.Vector3(), CUP = new T3.Vector3(), CRT = new T3.Vector3(), CFW = new T3.Vector3();
 let SC, SCJ, CAM, DUM, inner = null, vdots = null, vyou = null, world = null, tubeG = null, homeG = null, jel, pops, popData, fws = null, fwData = [], fogC, glowT, ringT, bt = [], jglow, aimS, warp, SKY = null, MAP = null, VEIL = [];
 const mats = {}, U = { time: { value: 0 }, grow: { value: 0 }, gs: { value: 0 }, gEnd: { value: 0 }, flt: { value: new T3.Vector2(16, 50) }, px: { value: 100 }, fogC: { value: new T3.Color() }, fogN: { value: 34 }, fogF: { value: 230 }, uTw: { value: new T3.Vector4(1, 1, 1, 0) }, uTs: { value: new T3.Vector4(1, 1, 1, 0) }, uTv: { value: new T3.Vector4(1, 1, 1, 0) }, uTk: { value: 0 }, uSnow: { value: 0 } };
 function makeScene() {
@@ -2494,6 +2494,16 @@ function rivalSpot(gap, dth, side, out) {
   out[0] = g; out[1] = Math.abs(dth) < min ? sd * min : dth; out[2] = sd; return out;
 }
 /* end rivalSpot */
+/* inView: pure (28 Dec 2026: beside you on a narrow phone the friend stood half outside the picture and the name was cut off).
+   x: how far right of the middle of your view a thing is, z: how far in front of your eye (metres), half: half its width,
+   tanA: tan(half the view angle) * width / height, so z * tanA is half the picture's width there. Returns how far to move it
+   sideways so that it is whole inside the picture; 0 when it already is, or when it is not in front of you. */
+function inView(x, z, half, tanA) {
+  if (!(z > 1) || !(tanA > 0)) return 0;
+  const lim = z * tanA - half; if (lim <= 0) return -x;
+  return x > lim ? lim - x : x < -lim ? -lim - x : 0;
+}
+/* end inView */
 const SPOT = [0, 0, 1];
 const COL_OK = /^[#a-z0-9(),.% -]{3,40}$/i;
 /* a plain glass jelly in the friend's colour: who you see until their own picture is here */
@@ -2513,12 +2523,13 @@ function nameTag(cv, name) {
   c.font = '700 30px -apple-system,system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
   const w = Math.min(244, c.measureText(name).width + 36); c.fillStyle = 'rgba(8,30,38,.72)'; c.beginPath(); (c.roundRect ? c.roundRect((256 - w) / 2, 8, w, 48, 24) : c.rect((256 - w) / 2, 8, w, 48)); c.fill();
   c.fillStyle = '#eaffff'; c.fillText(name, 128, 33);
+  return w / 256;   /* how much of the tag's width the name takes (for inView) */
 }
 const RVX = { made: 0 };   /* how many pictures were drawn or taken for the friend (the probe's count: it stays small for a whole race) */
 function rivalTex(key, cv) { let t = RVX[key]; if (!t) { t = RVX[key] = new T3.CanvasTexture(cv); t.colorSpace = T3.SRGBColorSpace; } t.needsUpdate = true; RVX.made++; return t; }
 function setRival(o) {
   if (!o) { RV = null; if (rvS) { rvS.visible = false; rvT.visible = false; } if (RVX.pic) { RVX.pic.dispose(); RVX.pic = null; } return false; }
-  if (!RV) RV = { s: -1, ts: -1, k: 0, th: 0, tth: 0, h: 0, tht: 0, v: 0, at: -1e9, age: 9, as: 1, a: 0, g: 0, da: 0, side: 1, pic: false, img: null, name: '', col: '', tag: false };
+  if (!RV) RV = { s: -1, ts: -1, k: 0, th: 0, tth: 0, h: 0, tht: 0, v: 0, at: -1e9, age: 9, as: 1, a: 0, g: 0, da: 0, side: 1, pic: false, img: null, name: '', col: '', tag: false, tw: 1 };
   const col = typeof o.col === 'string' && COL_OK.test(o.col) ? o.col : RV.col || '#7ef6ff';
   if (o.img && o.img.width > 0) {
     if (o.img !== RV.img) {   /* their own picture: taken once */
@@ -2532,7 +2543,7 @@ function setRival(o) {
   if (typeof o.name === 'string' && o.name) {
     const n = o.name.slice(0, 14);
     if (n !== RV.name) {   /* the name tag: drawn once per name */
-      if (!RVX.cn) RVX.cn = D.createElement('canvas'); nameTag(RVX.cn, n);
+      if (!RVX.cn) RVX.cn = D.createElement('canvas'); RV.tw = nameTag(RVX.cn, n) || 1;
       rvT.material.map = rivalTex('tag', RVX.cn); rvT.material.needsUpdate = true; RV.name = n; RV.tag = true;
     }
   }
@@ -2563,9 +2574,13 @@ function rivalTick(dt) {
   const f = frameAt(sd, FRV); if (RV.k && !offAt(RV.k, sd, ORV)) offC(0, sd, ORV); else offC(RV.k, sd, ORV); nAt(f, th, NRV);
   rvS.position.copy(f.p).addScaledVector(f.r, ORV.x).addScaledVector(f.u, ORV.y).addScaledVector(NRV, RJ + RV.h);
   const sc = 2.1 * JK, pu = RM() ? 1 : 1 + Math.sin(G.ph + 1.7) * .04; rvS.scale.set(sc * RV.as * pu, sc / pu, 1); rvS.material.opacity = .92 * RV.a; rvS.visible = true;
+  /* whole inside the picture, body and name (inView) */
+  const tanA = Math.tan(CAM.fov * Math.PI / 360) * CAM.aspect; CRT.set(1, 0, 0).applyQuaternion(CAM.quaternion); CFW.set(0, 0, -1).applyQuaternion(CAM.quaternion);
+  NRV.copy(rvS.position).sub(CAM.position); rvS.position.addScaledVector(CRT, inView(NRV.dot(CRT), NRV.dot(CFW), sc * RV.as * .5, tanA));
   /* their name: over their head as YOU see it (the camera's up, not the string's: beside you the string's leans away), and larger
      the further off they are, so it can still be read */
-  rvT.visible = RV.tag; if (RV.tag) { const far = clamp(CAM.position.distanceTo(rvS.position) / 14, 1, 3); CUP.set(0, 1, 0).applyQuaternion(CAM.quaternion); rvT.position.copy(rvS.position).addScaledVector(CUP, sc * .5 + .6 * far); rvT.scale.set(3.4 * far, .85 * far, 1); rvT.material.opacity = RV.a; }
+  rvT.visible = RV.tag; if (RV.tag) { const far = clamp(CAM.position.distanceTo(rvS.position) / 14, 1, 3); CUP.set(0, 1, 0).applyQuaternion(CAM.quaternion); rvT.position.copy(rvS.position).addScaledVector(CUP, sc * .5 + .6 * far); rvT.scale.set(3.4 * far, .85 * far, 1); rvT.material.opacity = RV.a;
+    NRV.copy(rvT.position).sub(CAM.position); rvT.position.addScaledVector(CRT, inView(NRV.dot(CRT), NRV.dot(CFW), 1.7 * far * RV.tw, tanA)); }
 }
 /* the rider's picture: the user's companion, drawn into a canvas by the page */
 function setJelly(cv) {
@@ -2754,7 +2769,7 @@ function tap(at) {
     const t = performance.now() - t0, y = why();
     if (y && !WAITS[y]) { sayWhy(y, true); return; }
     if (BERR) { BERR = false; tell(texts().later); return; }
-    if (!said && t >= START.say) { said = true; tell(texts().wait, true); }
+    if (!said && t >= START.say) said = tell(texts().wait, true);   /* 28 Dec 2026: if nothing could say it yet (the first second of the app), it is tried again at the next look */
     if (!y) { tapNow(null); if (R && R.on()) return; }
     if (t >= START.wait || ++n > 80) { const load = busy; drop(); tell(load ? texts().noload : texts().later); return; }
     PW = setTimeout(loop, 200);

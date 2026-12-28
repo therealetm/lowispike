@@ -7105,7 +7105,7 @@ function safetyChipText(){
   return t;
 }
 function msCardHTML(m, i, n, when){
-  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(bodyT(m.t)) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(bodyT(m.k)) + ' · ' + (i + 1) + ' ' + mvL("of", "von", "de") + ' ' + n + '</div><div class="mv-mst">' + esc(bodyT(m.t)) + '</div><div class="mv-msd">' + esc(m.d) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
+  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(bodyT(m.t)) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(bodyT(m.k)) + ' · ' + (i + 1) + ' ' + mvL("of", "von", "de") + ' ' + n + '</div><div class="mv-mst">' + esc(bodyT(m.t)) + '</div><div class="mv-msd">' + esc(bodyShort(m.d)) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
 }
 function showMs(i, auto){
   const T = bodyTrack(P.fmt), m = T[i], c = $("#mv-ms"); if (!m || !c) return;
@@ -7146,7 +7146,7 @@ function countMove(b, dt){
 function bodySummaryHTML(fmt, reached, when){
   const T = bodyTrack(fmt), a = AFTER[fmt] || AFTER.desk;
   const list = T.map((m, i) => '<div class="mv-sumrow' + (i <= reached ? " on" : "") + '"><i></i><span><b>' + esc(bodyT(m.t)) + '</b>' + (i <= reached && when[i] ? '<span class="small dim"> · ' + esc(when[i]) + '</span>' : (i > reached ? '<span class="small dim"> · ' + mvL("next time", "nächstes Mal", "la próxima vez") + '</span>' : "")) + '</span></div>').join("");
-  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(bodyT(a.t)) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</div><div class="h3">' + esc(bodyT(a.t)) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(a.d) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
+  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(bodyT(a.t)) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</div><div class="h3">' + esc(bodyT(a.t)) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(bodyD(a.d)) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
 }
 
 let P = null;          // running session
@@ -7156,8 +7156,8 @@ function beep(f, d){ if (!M.sound || (window.LowiSFX && !LowiSFX.on())) return; 
 const AUD = () => !!(window.LowiAudio && LowiAudio.on());
 function say(txt){
   if (window.R3W && R3W.session()) return; if (!(M.voice || AUD())) return; if (window.LowiAudio && LowiAudio.muted()) return;
-  if (window.LowiVoice) { LowiVoice.speak(txt, {lang:"en"}); return; } /* app-voice.js: the tutorial's human voice (Oct 21) */
-  if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = "en-US"; speechSynthesis.speak(u); } catch(e){} }
+  if (window.LowiVoice) { LowiVoice.speak(txt, {lang:mvLang()}); return; } /* app-voice.js: the tutorial's human voice (Oct 21); 28 Dec 2026: in the app's language, like the words on the screen */
+  if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = mvL("en-US", "de-DE", "es-ES"); speechSynthesis.speak(u); } catch(e){} }
 function mvHush(){ try { if (window.LowiVoice) LowiVoice.cancel(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 async function lockScreen(on){ try { if (on && navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); else if (!on && wake) { await wake.release(); wake = null; } } catch(e){} }
 /* 27 Dec 2026 (the same report: a 12-minute workout that gave nothing): a workout that is running when the page goes out of sight is
@@ -7218,7 +7218,7 @@ function playerHTML(){
     '<div class="mv-ptop mp-top wkp-top"><button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="' + MVW.end() + '">' + IC.x + '</button><div class="mp-title wkp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · " + mvL("after a meal", "nach dem Essen", "después de comer") : "") + '</div><div class="wkp-left"><span class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</span> <span>' + MVW.left() + '</span></div></div><button class="mv-icon wkp-tg' + (M.sound ? " on" : "") + '" data-mv="sound">' + IC.bell + '<span>' + MVW.beeps() + '</span></button><button class="mv-icon wkp-tg' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice">' + IC.voice + '<span>' + MVW.voice() + '</span></button></div>' +
     '<div class="mv-segs mp-segs wkp-segs" aria-hidden="true">' + segs + '</div>' +
     '<div class="mv-stage mp-stage wkp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div></div>' +
-    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">' + mvL("Get ready", "Mach dich bereit", "Prepárate") + '</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
+    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">' + mvL("Get ready", "Mach dich bereit", "Prepárate") + '</div><div class="mv-move" id="mv-name">' + esc(P.plan.blocks[0].n || mvN(P.plan.blocks[0].move)) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
     '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>' + mvL("Working", "Hier arbeitet", "Trabajan") + '</span><b></b></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
     '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="' + mvL("Close this tip", "Tipp schließen", "Cerrar este consejo") + '">' + IC.x + '</button></div>' +
     '<div class="mv-next small muted" id="mv-next"></div>' +
@@ -7228,8 +7228,8 @@ function playerHTML(){
     '<div class="mv-confirm hidden" id="mv-confirm" role="alertdialog" aria-labelledby="mv-confirm-h"><div class="card"><div class="h3" id="mv-confirm-h">' + mvL("End this workout?", "Training beenden?", "¿Terminar el entreno?") + '</div><div class="small muted" style="margin-top:4px" id="mv-confirm-t"></div><div class="mv-row" style="gap:8px;margin-top:14px"><button class="btn ghost mv-sm" data-mv="end-keep">' + mvL("Keep going", "Weitermachen", "Seguir") + '</button><button class="btn primary mv-sm" data-mv="end-save">' + mvL("End and save", "Beenden und speichern", "Terminar y guardar") + '</button></div></div></div>';
 }
 const typeLabel = {warm:"Warm-up", work:"Move", rest:"Rest", cool:"Cool-down"};
-/* 24 Dec 2026 (tester: in German and Spanish the player's own labels were English): the player's chrome in three languages. Move names
-   and their long cue texts stay as they are (hundreds of strings; the picture and the voice carry them). */
+/* 24 Dec 2026 (tester: in German and Spanish the player's own labels were English): the player's chrome in three languages. 28 Dec 2026: the
+   exercises' names, how to do them and the voice too (MOVES_TR, mvN, mvC). */
 const typeWord = k => ({warm:mvL("Warm-up", "Aufwärmen", "Calentamiento"), work:mvL("Move", "Übung", "Ejercicio"), rest:mvL("Rest", "Pause", "Descanso"), cool:mvL("Cool-down", "Ausklang", "Vuelta a la calma")})[k] || "";
 const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","Músculo"],"Blood sugar":["Blutzucker","Azúcar en sangre"],"Brain":["Kopf","Cabeza"],"Long game":["Auf lange Sicht","A largo plazo"],"Quick fuel":["Schnelle Energie","Energía rápida"],"Soleus":["Wadenmuskel","Sóleo"],"Fuel mix":["Energie-Mix","Mezcla de energía"],"Fuel":["Energie","Energía"],"Oxygen":["Sauerstoff","Oxígeno"],
   "Blood on the move":["Das Blut kommt in Fahrt","La sangre se mueve"],"Glutes switch on":["Der Po schaltet sich ein","Los glúteos se activan"],"Sugar doors open":["Die Zuckertüren gehen auf","Se abren las puertas del azúcar"],"Calm and steady":["Ruhig und gleichmäßig","Con calma y constancia"],"Small, but it counts":["Klein, aber es zählt","Pequeño, pero cuenta"],
@@ -7239,6 +7239,202 @@ const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","
   "Two engines on":["Zwei Motoren an","Dos motores en marcha"],"More muscle, more demand":["Mehr Muskeln, mehr Bedarf","Más músculo, más demanda"],"Sugar doors open everywhere":["Überall gehen Zuckertüren auf","Se abren puertas del azúcar por todas partes"],"Arm sets count":["Die Arm-Sätze zählen","Las series de brazos cuentan"],
   "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
 function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
+/* 28 Dec 2026: the sentences under those titles too (they stayed English for German and Spanish people, during and after a workout).
+   Same claims as the English, in shorter words. The shared GLUT4 sentence is its own entry (S_GLUT4), its endings follow */
+const BODY_DTR = {
+  "The first moves run on quick fuel already stored in the muscle. Lying down takes the load off your joints, so the muscles can do the work.":
+    ["Die ersten Bewegungen laufen mit schnellem Treibstoff, der schon im Muskel liegt. Im Liegen sind deine Gelenke entlastet, die Muskeln machen die Arbeit.",
+     "Los primeros movimientos usan el combustible rápido que ya está en el músculo. En la cama tus articulaciones descansan y trabajan los músculos."],
+  "Ankle and leg moves squeeze the veins in your calves and help push blood back toward your heart.":
+    ["Wenn du Füße und Beine bewegst, drücken die Waden auf die Venen und schieben das Blut zurück zum Herzen.",
+     "Al mover los tobillos y las piernas, los gemelos aprietan las venas y ayudan a llevar la sangre de vuelta al corazón."],
+  "Bridges work your glutes, some of the biggest muscles you have. Big muscles at work means more places for sugar to go.":
+    ["Die Brücke trainiert deinen Po, einen der größten Muskeln, die du hast. Arbeiten große Muskeln, hat der Zucker mehr Platz.",
+     "El puente trabaja los glúteos, de los músculos más grandes que tienes. Si trabajan músculos grandes, el azúcar tiene más sitio."],
+  "Working muscles move GLUT4, their sugar doors, to the surface, with little need for insulin. Lying down works too: what matters is the muscle working.":
+    ["Arbeitende Muskeln schieben GLUT4, ihre Zuckertüren, an die Oberfläche und brauchen dafür kaum Insulin. Das klappt auch im Liegen: Hauptsache, der Muskel arbeitet.",
+     "Los músculos que trabajan llevan GLUT4, sus puertas del azúcar, a la superficie y casi no necesitan insulina. En la cama también funciona: lo importante es que el músculo trabaje."],
+  "Slow, steady movement with long breaths out helps many people feel calmer.":
+    ["Langsame, gleichmäßige Bewegung und langes Ausatmen machen viele Menschen ruhiger.",
+     "Moverse despacio y soltar el aire poco a poco ayuda a mucha gente a sentirse más tranquila."],
+  "Gentle strength work done often keeps your muscles working, and working muscle is the biggest place your blood sugar can go.":
+    ["Sanftes Krafttraining, oft gemacht, hält deine Muskeln in Arbeit. Und arbeitende Muskeln sind der größte Platz für deinen Blutzucker.",
+     "La fuerza suave, hecha a menudo, mantiene tus músculos en marcha. Y el músculo que trabaja es el mayor sitio para el azúcar de tu sangre."],
+  "The first contractions run on ATP and creatine phosphate, quick fuel stored right in the muscle. It lasts seconds, so slower fuel systems start ramping up at once.":
+    ["Am Anfang nutzt der Muskel ATP und Kreatinphosphat, schnellen Treibstoff direkt im Muskel. Er reicht nur Sekunden, deshalb fahren die langsameren Systeme sofort hoch.",
+     "Al principio el músculo usa ATP y fosfato de creatina, combustible rápido guardado en él. Dura segundos, así que los sistemas más lentos arrancan enseguida."],
+  "Heart rate nudges up and each calf squeeze pumps blood back up from your legs, where it tends to pool when you sit still.":
+    ["Dein Puls steigt ein wenig, und jede Wadenbewegung pumpt Blut aus den Beinen nach oben. Beim Stillsitzen sammelt es sich dort.",
+     "El pulso sube un poco y cada apretón del gemelo bombea sangre desde las piernas, donde se queda cuando te sientas sin moverte."],
+  "The soleus is a deep calf muscle made mostly of endurance fibres. It stores little sugar of its own, so it draws on sugar and fat from your blood and can keep going a long time.":
+    ["Der Soleus ist ein tiefer Wadenmuskel für Ausdauer. Er speichert selbst wenig Zucker, holt sich Zucker und Fett aus dem Blut und hält lange durch.",
+     "El sóleo es un músculo profundo de la pantorrilla, hecho para aguantar. Guarda poco azúcar, así que toma azúcar y grasa de la sangre y puede seguir mucho rato."],
+  "Working muscle moves sugar transporters called GLUT4 to its surface, so it can pull sugar out of your blood with little need for insulin.":
+    ["Arbeitende Muskeln schieben Zuckertüren, die GLUT4 heißen, an ihre Oberfläche. So holen sie Zucker aus dem Blut und brauchen dafür kaum Insulin.",
+     "El músculo que trabaja lleva a su superficie unas puertas del azúcar llamadas GLUT4. Así saca azúcar de la sangre y casi no necesita insulina."],
+  "After a meal, this is the part that softens the spike.":
+    ["Nach dem Essen macht genau das die Zuckerspitze flacher.",
+     "Después de comer, esto es lo que suaviza el pico."],
+  "In a lab study, people who kept this move going while seated after a sugary drink had a smaller blood sugar rise than when they sat still. The effect grew with time spent moving.":
+    ["In einer Laborstudie stieg der Blutzucker nach einem süßen Getränk weniger, wenn die Leute im Sitzen diese Bewegung machten. Je länger, desto größer war der Effekt.",
+     "En un estudio de laboratorio, el azúcar en sangre subió menos tras una bebida dulce cuando la gente hacía este movimiento sentada. Cuanto más rato, mayor fue el efecto."],
+  "Moving sends more blood to the brain. Many people feel more alert after a short movement break than after sitting straight through.":
+    ["Bewegung bringt mehr Blut ins Gehirn. Viele fühlen sich nach einer kurzen Bewegungspause wacher als nach langem Sitzen.",
+     "Moverse lleva más sangre al cerebro. Mucha gente se siente más despierta tras una pausa corta de movimiento que tras estar sentada todo el rato."],
+  "At this easy effort your muscles burn a mix of sugar and fat. The longer you keep moving, the bigger fat's share tends to get.":
+    ["Bei dieser leichten Anstrengung verbrennen deine Muskeln Zucker und Fett. Je länger du dich bewegst, desto größer wird meist der Anteil vom Fett.",
+     "Con este esfuerzo suave tus músculos queman azúcar y grasa. Cuanto más sigues, mayor suele ser la parte de grasa."],
+  "The first reps run on ATP and creatine phosphate, the quick fuel stored in your muscles. It lasts only seconds, which is why the first reps feel easy.":
+    ["Die ersten Wiederholungen laufen mit ATP und Kreatinphosphat, dem schnellen Treibstoff in deinen Muskeln. Er reicht nur Sekunden, darum fühlen sie sich leicht an.",
+     "Las primeras repeticiones usan ATP y fosfato de creatina, el combustible rápido de tus músculos. Dura solo segundos, por eso parecen fáciles."],
+  "As a set goes on, your nervous system calls in more muscle fibres to keep the movement going. More fibres working means more fuel burned.":
+    ["Je länger ein Satz dauert, desto mehr Muskelfasern ruft dein Nervensystem dazu. Mehr Fasern verbrauchen mehr Treibstoff.",
+     "Cuanto más dura la serie, más fibras musculares llama tu sistema nervioso. Más fibras trabajando gastan más combustible."],
+  "Heart rate rises during each set and blood rushes into the working muscle. That warm, full feeling is extra blood flow.":
+    ["Bei jedem Satz steigt dein Puls und Blut strömt in den Muskel. Das warme, volle Gefühl ist mehr Durchblutung.",
+     "En cada serie sube el pulso y la sangre corre hacia el músculo. Esa sensación cálida y llena es más riego de sangre."],
+  "Arms and legs both count.":
+    ["Arme und Beine zählen beide.",
+     "Cuentan los brazos y las piernas."],
+  "Strength moves run mostly on glycogen, the sugar stored inside the muscle. Using some of it leaves room to store sugar from your next meal in muscle.":
+    ["Kraftübungen laufen vor allem mit Glykogen, dem Zucker im Muskel. Verbrauchst du davon etwas, ist Platz für den Zucker aus deiner nächsten Mahlzeit.",
+     "Los ejercicios de fuerza usan sobre todo glucógeno, el azúcar guardado en el músculo. Si gastas una parte, queda sitio para el azúcar de tu próxima comida."],
+  "Many people feel calmer and more upbeat after a short bout of exercise. Endorphins and endocannabinoids are thought to play a part.":
+    ["Viele fühlen sich nach kurzer Bewegung ruhiger und besser gelaunt. Vermutlich spielen Endorphine und Endocannabinoide dabei mit.",
+     "Mucha gente se siente más tranquila y animada tras un rato corto de ejercicio. Se cree que influyen las endorfinas y los endocannabinoides."],
+  "Muscle is the body's largest store for sugar. Training it regularly is one of the most reliable ways to help insulin work better over time.":
+    ["Muskeln sind der größte Zuckerspeicher im Körper. Sie regelmäßig zu trainieren ist einer der verlässlichsten Wege, damit Insulin auf Dauer besser wirkt.",
+     "El músculo es el mayor almacén de azúcar del cuerpo. Entrenarlo a menudo es una de las formas más fiables de que la insulina funcione mejor con el tiempo."],
+  "Your first steps run on ATP and creatine phosphate, quick fuel stored in your leg muscles. It lasts seconds, so your body is already ramping up other systems.":
+    ["Deine ersten Schritte laufen mit ATP und Kreatinphosphat, schnellem Treibstoff in den Beinmuskeln. Er reicht nur Sekunden, dein Körper fährt schon die nächsten Systeme hoch.",
+     "Tus primeros pasos usan ATP y fosfato de creatina, combustible rápido de las piernas. Dura segundos, así que tu cuerpo ya está arrancando otros sistemas."],
+  "Heart rate and breathing climb, and blood vessels in your legs widen to send more blood to the working muscles.":
+    ["Puls und Atmung steigen, und die Adern in deinen Beinen werden weiter, damit mehr Blut zu den Muskeln kommt.",
+     "Suben el pulso y la respiración, y los vasos de tus piernas se abren para llevar más sangre a los músculos."],
+  "After about two to three minutes, oxygen supply catches up with what your muscles need. Most of your energy now comes from aerobic burning, which is why walking starts to feel easier.":
+    ["Nach etwa zwei bis drei Minuten kommt genug Sauerstoff in den Muskeln an. Die meiste Energie entsteht jetzt mit Sauerstoff, darum fühlt sich das Gehen leichter an.",
+     "Tras unos dos o tres minutos llega oxígeno suficiente a tus músculos. Casi toda la energía sale ahora con oxígeno, por eso caminar parece más fácil."],
+  "A walk after a meal is one of the best-studied ways to soften the spike.":
+    ["Ein Spaziergang nach dem Essen ist einer der am besten untersuchten Wege, die Zuckerspitze flacher zu machen.",
+     "Pasear después de comer es una de las formas mejor estudiadas de suavizar el pico."],
+  "Brisk walking raises blood flow to the brain. Many people notice a better mood and clearer thinking within about ten minutes.":
+    ["Zügiges Gehen bringt mehr Blut ins Gehirn. Viele merken nach etwa zehn Minuten bessere Laune und einen klareren Kopf.",
+     "Caminar a buen ritmo lleva más sangre al cerebro. Mucha gente nota mejor ánimo y la mente más clara en unos diez minutos."],
+  "In a study of people with type 2 diabetes, a 10-minute walk after each meal lowered blood sugar after meals more than one 30-minute walk at another time of day.":
+    ["In einer Studie mit Menschen mit Typ-2-Diabetes senkten 10 Minuten Gehen nach jeder Mahlzeit den Blutzucker nach dem Essen stärker als 30 Minuten am Stück zu einer anderen Tageszeit.",
+     "En un estudio con personas con diabetes tipo 2, caminar 10 minutos después de cada comida bajó más el azúcar tras comer que un solo paseo de 30 minutos a otra hora."],
+  "At walking pace fat already supplies a good part of your fuel. Its share keeps climbing the longer you go, more so past 20 to 30 minutes.":
+    ["Beim Gehen kommt schon ein guter Teil deiner Energie aus Fett. Je länger du gehst, desto mehr wird es, vor allem nach 20 bis 30 Minuten.",
+     "Al caminar, buena parte de tu energía ya sale de la grasa. Cuanto más sigues, más aumenta, sobre todo pasados 20 o 30 minutos."],
+  "Legs and arms both start on ATP and creatine phosphate, the seconds-long quick fuel stored in muscle.":
+    ["Beine und Arme starten mit ATP und Kreatinphosphat, dem schnellen Treibstoff im Muskel, der nur Sekunden reicht.",
+     "Piernas y brazos empiezan con ATP y fosfato de creatina, el combustible rápido del músculo que dura segundos."],
+  "Adding arm work while you walk puts more muscle to work at once, so your heart rate rises a little more than with walking alone.":
+    ["Arbeiten beim Gehen auch die Arme, sind mehr Muskeln gleichzeitig dran. Dein Puls steigt etwas mehr als beim Gehen allein.",
+     "Si al caminar también mueves los brazos, trabaja más músculo a la vez. El pulso sube un poco más que solo caminando."],
+  "After two to three minutes, oxygen supply catches up with demand and aerobic burning takes over most of the work.":
+    ["Nach zwei bis drei Minuten reicht der Sauerstoff aus, und dein Körper macht die meiste Energie damit.",
+     "Tras dos o tres minutos el oxígeno alcanza y tu cuerpo saca de él casi toda la energía."],
+  "Legs and arms together give sugar from your meal more places to go.":
+    ["Beine und Arme zusammen geben dem Zucker aus deinem Essen mehr Platz.",
+     "Piernas y brazos juntos dan más sitio al azúcar de tu comida."],
+  "The arm moves use glycogen, the sugar stored in your shoulders and arms, which leaves room to park sugar from your next meal there.":
+    ["Die Armübungen verbrauchen Glykogen, den Zucker in Schultern und Armen. So ist dort Platz für den Zucker aus deiner nächsten Mahlzeit.",
+     "Los ejercicios de brazos gastan glucógeno, el azúcar guardado en hombros y brazos. Así queda sitio para el azúcar de tu próxima comida."],
+  "Many people feel more upbeat after about ten minutes of brisk movement. Endorphins and endocannabinoids are thought to play a part.":
+    ["Viele sind nach etwa zehn Minuten zügiger Bewegung besser gelaunt. Vermutlich spielen Endorphine und Endocannabinoide dabei mit.",
+     "Mucha gente se siente más animada tras unos diez minutos de movimiento a buen ritmo. Se cree que influyen las endorfinas y los endocannabinoides."],
+  "At this steady pace fat covers a good part of your fuel, and its share keeps rising the longer you keep going.":
+    ["Bei diesem ruhigen Tempo kommt ein guter Teil deiner Energie aus Fett, und je länger du weitermachst, desto mehr wird es.",
+     "A este ritmo constante, buena parte de tu energía sale de la grasa, y aumenta cuanto más sigues."],
+  "Sit up slowly and stay seated for a moment before you stand. Your muscles keep refilling their sugar stores for a while after you stop.":
+    ["Setz dich langsam auf und bleib kurz sitzen, bevor du aufstehst. Deine Muskeln füllen ihre Zuckerspeicher noch eine Weile weiter auf.",
+     "Incorpórate despacio y espera un momento en el borde de la cama antes de levantarte. Tus músculos siguen llenando su reserva de azúcar un rato más."],
+  "For a while your muscles keep taking up sugar more readily and insulin works a little better. Do this after meals and the small wins stack up across the day.":
+    ["Eine Weile nehmen deine Muskeln noch leichter Zucker auf, und Insulin wirkt etwas besser. Mach das nach dem Essen, dann summiert es sich über den Tag.",
+     "Durante un rato tus músculos siguen tomando azúcar con más facilidad y la insulina funciona un poco mejor. Hazlo después de comer y se irá sumando durante el día."],
+  "In the hours after strength work, muscles rebuild protein and refill their sugar stores, and insulin works a little better while they do. Some protein at your next meal helps the repair.":
+    ["In den Stunden nach dem Krafttraining bauen Muskeln Eiweiß auf und füllen ihre Zuckerspeicher, und Insulin wirkt dabei etwas besser. Etwas Eiweiß bei der nächsten Mahlzeit hilft mit.",
+     "En las horas tras hacer fuerza, los músculos reconstruyen proteína y llenan su reserva de azúcar, y la insulina funciona un poco mejor. Algo de proteína en la próxima comida ayuda."],
+  "Breathing and heart rate settle within minutes. The extra oxygen your body uses afterwards (EPOC) is small after an easy walk, but insulin sensitivity can stay a bit higher for hours.":
+    ["Atmung und Puls werden in wenigen Minuten ruhig. Nach einem leichten Spaziergang braucht dein Körper nur wenig Sauerstoff extra (EPOC), aber Insulin kann noch Stunden etwas besser wirken.",
+     "La respiración y el pulso se calman en minutos. Tras un paseo suave tu cuerpo gasta poco oxígeno extra (EPOC), pero la insulina puede funcionar algo mejor durante horas."],
+  "Arms and legs keep refilling their sugar stores for a while, and insulin sensitivity can stay a bit higher for hours. Breathing and heart rate settle within minutes.":
+    ["Arme und Beine füllen ihre Zuckerspeicher noch eine Weile auf, und Insulin kann Stunden etwas besser wirken. Atmung und Puls werden in wenigen Minuten ruhig.",
+     "Brazos y piernas siguen llenando su reserva de azúcar un rato, y la insulina puede funcionar algo mejor durante horas. La respiración y el pulso se calman en minutos."]
+};
+function bodyD(en){ const g = String(en).startsWith(S_GLUT4 + " ") ? S_GLUT4 : "", rest = g ? en.slice(g.length + 1) : en, f = x => { const r = BODY_DTR[x]; return r ? mvL(x, r[0], r[1]) : x; }; return g ? f(g) + " " + f(rest) : f(rest); }
+/* the small card in the player has room for one thought: whole sentences up to about 120 letters, never one cut off with "..." */
+function bodyShort(en){ const p = bodyD(en).match(/[^.!?]+[.!?]+/g) || [bodyD(en)]; let o = p[0].trim(); for (let i = 1; i < p.length && (o + p[i]).length <= 120; i++) o += " " + p[i].trim(); return o; }
+/* 28 Dec 2026: the exercises' names and how to do them, in German and Spanish [name, how, nombre, cómo]; the English is in MOVES. A coach
+   plan brings its own words (b.n, b.cue, coach.js), already in the person's language */
+const MOVES_TR = {
+  soleus: ["Fersen heben", "Die Fußballen bleiben am Boden. Fersen so hoch wie möglich, dann fallen lassen. Immer im gleichen Takt.", "Elevar talones", "La punta del pie se queda en el suelo. Sube los talones todo lo que puedas y déjalos caer. Siempre al mismo ritmo."],
+  march_slow: ["Locker marschieren", "Zum Aufwärmen. Heb ein Knie, dann das andere, ganz locker.", "Marcha suave sentada", "Para calentar. Sube una rodilla y luego la otra, sin prisa."],
+  march: ["Marschieren im Sitzen", "Heb ein Knie, dann das andere. Sitz aufrecht, lehn dich nicht zurück. Die Arme schwingen mit.", "Marcha sentada", "Sube una rodilla y luego la otra. Espalda recta, sin echarte atrás. Mueve los brazos."],
+  toeraise: ["Zehen heben", "Die Fersen bleiben unten. Zehen hoch, langsam wieder senken.", "Elevar puntas", "Los talones se quedan abajo. Sube las puntas y bájalas despacio."],
+  legext: ["Bein strecken", "Streck ein Bein, bis es gerade ist, kurz halten, langsam senken. Dann das andere.", "Estirar la pierna", "Estira una pierna hasta que quede recta, aguanta un poco y baja despacio. Luego la otra."],
+  punch: ["Boxen im Sitzen", "Schnelle, leichte Schläge nach vorn. Schultern locker, weiteratmen.", "Golpes en la silla", "Golpes rápidos y suaves al frente. Hombros sueltos, respira."],
+  curl: ["Bizeps-Curls", "Ellenbogen am Körper. Hochbeugen, langsam senken.", "Curl de bíceps", "Codos pegados al cuerpo. Sube y baja despacio."],
+  press: ["Überkopfdrücken", "Von den Schultern gerade nach oben, dann zurück. Die Rippen bleiben unten.", "Empuje hacia arriba", "Desde los hombros hacia arriba y vuelve. Las costillas se quedan abajo."],
+  frontraise: ["Arme nach vorn heben", "Gestreckte Arme bis auf Schulterhöhe, langsam senken.", "Elevación frontal", "Brazos rectos hasta la altura de los hombros, baja despacio."],
+  reach_slow: ["Strecken und atmen", "Streck einen Arm nach oben, atme aus, wenn er sinkt. Ganz ruhig.", "Estirar y respirar", "Sube un brazo y suelta el aire al bajarlo. Con calma."],
+  rest_seat: ["Pause", "Locker ausschütteln und atmen.", "Descanso", "Suelta los músculos y respira."],
+  walk_easy: ["Locker gehen", "Ruhiges Tempo: Du kannst noch in ganzen Sätzen reden.", "Paso suave", "Ritmo tranquilo: puedes hablar con frases enteras."],
+  walk_brisk: ["Zügig gehen", "Etwas schneller: Reden geht nur in kurzen Sätzen, aber du bist nicht außer Atem.", "Paso rápido", "Un poco más rápido: hablas con frases cortas, pero no te falta el aire."],
+  walk_cool: ["Ausgehen", "Werde langsamer. Atme lang aus.", "Paso para bajar el ritmo", "Ve más despacio. Suelta el aire poco a poco."],
+  walk_curl: ["Gehen und Curls", "Geh weiter. Beide Arme beugen, langsam senken.", "Caminar y curl", "Sigue caminando. Dobla los dos brazos y baja despacio."],
+  walk_punch: ["Gehen und Boxen", "Kleine, leichte Schläge nach vorn, während du gehst.", "Caminar y golpes", "Golpes pequeños y suaves al frente mientras caminas."],
+  walk_raise: ["Gehen und Arme heben", "Arme bis auf Schulterhöhe, langsam senken, weitergehen.", "Caminar y elevar brazos", "Brazos hasta los hombros, baja despacio, sigue caminando."],
+  ankle_pump: ["Füße strecken und anziehen", "Beine lang. Streck die Zehen weg, dann zieh sie zu dir. Immer im gleichen Takt.", "Bombear los tobillos", "Piernas largas. Aleja las puntas y luego tráelas hacia ti. Siempre al mismo ritmo."],
+  bridge: ["Brücke", "Knie gebeugt, Füße flach. Po anspannen, Hüfte heben, kurz halten, langsam senken.", "Puente de glúteos", "Rodillas dobladas, pies planos. Aprieta los glúteos, sube la cadera, aguanta y baja despacio."],
+  heel_slide: ["Fersen gleiten", "Schieb eine Ferse weg, bis das Bein lang ist, dann zieh sie zurück. Dann die andere.", "Deslizar el talón", "Desliza un talón hasta estirar la pierna y vuelve. Luego el otro."],
+  leg_raise: ["Gestrecktes Bein heben", "Ein Knie gebeugt, Fuß flach. Heb das andere Bein gestreckt bis auf Kniehöhe, langsam senken. Nach der Hälfte wechseln.", "Elevar pierna recta", "Una rodilla doblada, pie plano. Sube la otra pierna recta hasta esa rodilla y baja despacio. Cambia a la mitad."],
+  bed_march: ["Marschieren im Liegen", "Knie gebeugt. Heb einen Fuß, Knie zu dir, senken, dann der andere. Der Rücken bleibt locker.", "Marcha en la cama", "Rodillas dobladas. Sube un pie, la rodilla hacia ti, baja y cambia. La espalda, suelta."],
+  chest_press: ["Brustdrücken im Liegen", "Ellenbogen auf dem Bett, Hände über der Brust. Gerade nach oben drücken, langsam senken.", "Empuje de pecho en la cama", "Codos en la cama, manos sobre el pecho. Empuja hacia el techo y baja despacio."],
+  pullover: ["Arme über den Kopf", "Arme gerade nach oben. Führ sie nach hinten, so weit es angenehm ist, dann zurück.", "Brazos sobre la cabeza", "Brazos rectos hacia arriba. Llévalos atrás hasta donde sea cómodo y vuelve."],
+  bed_reach: ["Strecken und atmen", "Einatmen, die Arme gehen über den Kopf. Ausatmen, sie kommen zurück.", "Estirar y respirar", "Toma aire mientras los brazos van sobre la cabeza. Suéltalo al volver."],
+  bed_breath: ["Bauchatmung", "Knie gebeugt, eine Hand auf dem Bauch. Durch die Nase einatmen, der Bauch hebt sich, dann lang ausatmen.", "Respirar con la barriga", "Rodillas dobladas, una mano en la barriga. Toma aire por la nariz y la barriga sube, luego suéltalo despacio."],
+  rest_bed: ["Pause", "Bleib ruhig liegen und atme.", "Descanso", "No te muevas y respira."],
+  knee_hug: ["Knie umarmen", "Zieh ein Knie zur Brust, halt es sanft, lass es wieder sinken. Dann das andere.", "Abrazar la rodilla", "Lleva una rodilla al pecho, sujétala suave y bájala. Luego la otra."],
+  lying_twist: ["Knie zur Seite", "Knie zusammen, lass sie sanft zur Seite sinken, zurück zur Mitte, dann die andere Seite. Die Schultern bleiben unten.", "Rodillas a los lados", "Rodillas juntas, déjalas caer suave a un lado, vuelve al centro y al otro. Los hombros no se levantan."],
+  pelvic_tilt: ["Becken kippen", "Knie gebeugt. Drück den unteren Rücken sanft ins Bett, dann loslassen. Klein und langsam.", "Bascular la pelvis", "Rodillas dobladas. Aprieta suave la zona baja de la espalda contra la cama y suelta. Pequeño y lento."],
+  dead_bug: ["Käfer", "Arme hoch, Knie über der Hüfte. Senk langsam einen Arm nach hinten und das andere Bein nach vorn, dann wechseln. Der untere Rücken bleibt unten.", "Bicho muerto", "Brazos arriba, rodillas sobre la cadera. Baja despacio un brazo atrás y la pierna contraria, luego cambia. La espalda baja no se levanta."],
+  clam: ["Muschel", "Leg dich auf die Seite, Knie gebeugt, Füße zusammen. Das obere Knie öffnen wie eine Muschel, dann schließen.", "Almeja", "Túmbate de lado, rodillas dobladas, pies juntos. Abre la rodilla de arriba como una almeja y ciérrala."],
+  side_leg: ["Bein zur Seite heben", "Leg dich auf die Seite, unteres Knie gebeugt. Das obere Bein gestreckt heben, langsam senken.", "Elevar pierna de lado", "Túmbate de lado, rodilla de abajo doblada. Sube la pierna de arriba recta y baja despacio."],
+  cat_cow: ["Katze und Kuh", "Auf Händen und Knien. Rücken rund, Kopf runter, dann den Bauch sinken lassen und hochschauen.", "Gato y vaca", "A cuatro patas. Redondea la espalda y baja la cabeza, luego deja caer la barriga y mira arriba."],
+  child_pose: ["Kindhaltung", "Setz die Hüfte zu den Fersen, die Arme lang nach vorn. Atme langsam.", "Postura del niño", "Lleva la cadera a los talones, brazos largos al frente. Respira despacio."],
+  neck_roll: ["Kopf neigen", "Sitz aufrecht. Neig den Kopf sanft zur Seite, zurück zur Mitte, dann die andere Seite.", "Inclinar el cuello", "Siéntate con la espalda recta. Inclina la cabeza suave a un lado, vuelve al centro y al otro."],
+  shoulder_roll: ["Schultern kreisen", "Zieh die Schultern zu den Ohren, dann nach hinten und unten. Langsame Kreise.", "Círculos de hombros", "Sube los hombros a las orejas, llévalos atrás y abajo. Círculos lentos."],
+  sit_stand: ["Aufstehen und hinsetzen", "Füße flach, nach vorn lehnen, ganz aufstehen, langsam wieder setzen.", "Sentarse y levantarse", "Pies planos, inclínate adelante, levántate del todo y siéntate despacio."],
+  seat_twist: ["Drehen im Sitzen", "Arme vor der Brust gekreuzt. Dreh dich sanft zur Seite, zurück zur Mitte, dann die andere Seite.", "Giro sentado", "Brazos cruzados en el pecho. Gira suave a un lado, vuelve al centro y al otro."],
+  rest_stand: ["Pause", "Steh locker und atme.", "Descanso", "De pie, sin tensión, respira."],
+  squat_hold: ["Tiefe Hocke halten", "Halt dich an Stuhl oder Tür fest, geh so tief, wie es guttut, und atme.", "Aguantar la sentadilla", "Sujétate a una silla o puerta, baja hasta donde te siente bien y respira."],
+  wall_sit: ["Wandsitz", "Rücken an die Wand, runterrutschen, bis es arbeitet, halten. Weiteratmen.", "Sentadilla en la pared", "Espalda en la pared, baja hasta que trabaje y aguanta. Respira."],
+  calf_stand: ["Waden heben", "Eine Hand an die Wand, hoch auf die Zehen, langsam senken.", "Elevar gemelos", "Una mano en la pared, sube a las puntas y baja despacio."],
+  tib_raise: ["Fußspitzen heben", "An die Wand lehnen, Zehen hoch, wieder senken.", "Elevar las puntas", "Apóyate en la pared, sube las puntas y bájalas."],
+  lunge_side: ["Seitlicher Ausfallschritt", "Großer Schritt, setz dich in eine Hüfte, das andere Bein bleibt lang. Zurückdrücken.", "Zancada lateral", "Paso grande, siéntate en una cadera, la otra pierna queda larga. Vuelve empujando."],
+  split_squat: ["Ausfallschritt", "Das vordere Knie geht über die Zehen, langsam senken, hochdrücken.", "Sentadilla en zancada", "La rodilla de delante pasa de la punta, baja despacio y empuja arriba."],
+  one_leg: ["Auf einem Bein stehen", "Steh auf einem Bein, schau auf einen Punkt, die Hand nah an der Wand.", "Equilibrio a una pierna", "De pie en una pierna, mira un punto fijo, la mano cerca de la pared."],
+  one_leg_squat: ["Kniebeuge auf einem Bein", "Auf einem Bein etwas beugen, dann wieder ganz aufrichten.", "Sentadilla a una pierna", "En una pierna, dobla un poco y vuelve a estirarte."],
+  wall_push: ["Liegestütz an der Wand", "Hände an die Wand, Körper gerade, Ellenbogen beugen, wegdrücken.", "Flexión en la pared", "Manos en la pared, cuerpo recto, dobla los codos y empuja."],
+  wall_rot: ["Drehen an der Wand", "Eine Hand an der Wand, Brust öffnen, wegdrehen, zurückkommen.", "Giro en la pared", "Una mano en la pared, abre el pecho, gira hacia fuera y vuelve."],
+  tke: ["Knie strecken", "Das Knie etwas beugen, dann ganz strecken. Den Oberschenkel anspannen.", "Estirar la rodilla", "Dobla un poco la rodilla y estírala del todo. Aprieta el muslo."],
+  pogo: ["Kleine Hüpfer", "Kleine, schnelle Hüpfer auf den Fußballen, Knie weich.", "Saltitos", "Saltos pequeños y rápidos sobre la punta, rodillas sueltas."],
+  heel_toe: ["Ferse an Zehen gehen", "Geh eine gerade Linie, Ferse an die Zehen, langsam.", "Caminar talón con punta", "Camina en línea recta, talón con punta, despacio."],
+  rdl_one: ["Vorbeugen auf einem Bein", "Aus der Hüfte vorbeugen, Rücken flach, das freie Bein geht nach hinten. Spür die Rückseite vom Bein.", "Inclinarse a una pierna", "Inclínate desde la cadera, espalda plana, la pierna libre va atrás. Nota la parte de atrás de la pierna."],
+  kneel_back: ["Zurücklehnen im Knien", "Knie aufrecht, lehn dich in einer geraden Linie zurück, komm wieder hoch.", "Inclinarse atrás de rodillas", "De rodillas, espalda recta, inclínate atrás en una sola línea y vuelve."],
+  kneel_sit: ["Auf die Fersen setzen", "Knien, Fußrücken flach, sanft nach hinten zu den Fersen setzen.", "Sentarse en los talones", "De rodillas, empeines planos, siéntate suave hacia los talones."],
+  row_bent: ["Rudern mit einem Arm", "Stütz dich auf einen Stuhl, zieh das Gewicht zur Hüfte, langsam senken.", "Remo a un brazo", "Apóyate en una silla, lleva el peso a la cadera y baja despacio."],
+  press_stand: ["Schulterdrücken", "Gewicht an der Schulter, gerade nach oben drücken, Rippen unten.", "Empuje de hombro", "Peso en el hombro, empuja hacia arriba, costillas abajo."],
+  raise_stand: ["Arm heben", "Heb das Gewicht bis auf Schulterhöhe, langsam senken.", "Elevar el brazo", "Sube el peso hasta el hombro y baja despacio."],
+  curl_stand: ["Curl", "Ellenbogen am Körper, hochbeugen, langsam senken.", "Curl", "Codo pegado al cuerpo, sube y baja despacio."],
+  tri_ext: ["Trizeps strecken", "Gewicht über den Kopf, hinter dem Kopf senken, Arm strecken.", "Extensión de tríceps", "Peso sobre la cabeza, bájalo por detrás y estira el brazo."],
+  hang: ["Hängen", "Häng dich mit beiden Händen an eine Stange, Schultern locker, atmen.", "Colgarse", "Cuélgate de una barra con las dos manos, hombros sueltos, respira."],
+  legs_up: ["Beine an die Wand", "Leg dich hin, Beine an der Wand hoch, langsam atmen.", "Piernas en la pared", "Túmbate, piernas arriba en la pared, respira despacio."]
+};
+function mvN(id){ const m = MOVES[id] || {n:""}, r = MOVES_TR[id]; return r ? mvL(m.n, r[0], r[2]) : m.n; }
+function mvC(id){ const m = MOVES[id] || {}, r = MOVES_TR[id]; return r ? mvL(m.cue || "", r[1], r[3]) : m.cue || ""; }
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
 /* 27 Dec 2026 (a report of a chair workout that gave nothing; the owner: "what is moving? How many
    points do you even get?"). The timer only runs while the page is drawn. When the phone's screen went off (the browser may refuse or
@@ -7275,17 +7471,17 @@ function paint(clock){
     P.idx = i; P.preLabel = t < 0;
     $("#mv-type").textContent = t < 0 ? mvL("Get ready", "Mach dich bereit", "Prepárate") : typeWord(b.type);
     $("#mv-type").className = "tiny mv-t-" + b.type;
-    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? mvL("Easy walk", "Locker gehen", "Paso suave") : mvL("Rest", "Pause", "Descanso")) : m.n);
-    $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? "Keep walking easy." : "Shake it out and breathe.") : m.cue);
+    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? mvL("Easy walk", "Locker gehen", "Paso suave") : mvL("Rest", "Pause", "Descanso")) : mvN(b.move));
+    $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? mvL("Keep walking easy.", "Geh locker weiter.", "Sigue caminando suave.") : mvL("Shake it out and breathe.", "Locker ausschütteln und atmen.", "Suelta los músculos y respira.")) : mvC(b.move));
     $("#mv-gear").textContent = b.type === "rest" ? "" : gearLine(b.move);
     $("#mv-easy").textContent = b.type === "rest" || !m.easy ? "" : mvL("Easier: ", "Leichter: ", "Más fácil: ") + m.easy;
     if (window.LowiMovePlayer) LowiMovePlayer.block(P, b, m, b.type === "rest");
-    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? mvL("Up next:", "Als Nächstes:", "Ahora viene:") + " <b>" + esc(nx.n || (nx.type === "rest" ? mvL("Rest", "Pause", "Descanso") : MOVES[nx.move].n)) + "</b> · " + mmss(nx.dur) : mvL("Last one. Finish strong.", "Die letzte. Zieh sie gut durch.", "La última. Termina con fuerza.");
+    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? mvL("Up next:", "Als Nächstes:", "Ahora viene:") + " <b>" + esc(nx.n || (nx.type === "rest" ? mvL("Rest", "Pause", "Descanso") : mvN(nx.move))) + "</b> · " + mmss(nx.dur) : mvL("Last one. Finish strong.", "Die letzte. Zieh sie gut durch.", "La última. Termina con fuerza.");
     if (t >= 0 && i > 0) { beep(b.type === "rest" ? 660 : 990, .25); }
     /* audio mode: the full cue only the first time a move shows up, then just its name. Sparse on purpose. */
     if (t >= 0 && window.R3W) R3W.block(P, i);
     if (t >= 0) { P.said = P.said || {}; const first = b.type !== "rest" && !P.said[b.move]; if (first) P.said[b.move] = 1;
-      say(b.type === "rest" ? "Rest. Next, " + (B[i + 1] ? (B[i + 1].n || MOVES[B[i + 1].move].n) : "cool down") : (AUD() && first ? (b.n || m.n) + ". " + (b.cue || m.cue) : (b.n || m.n))); }
+      say(b.type === "rest" ? mvL("Rest. Next, ", "Pause. Als Nächstes: ", "Descanso. Ahora viene: ") + (B[i + 1] ? (B[i + 1].n || mvN(B[i + 1].move)) : mvL("cool down", "Ausklang", "vuelta a la calma")) : (AUD() && first ? (b.n || mvN(b.move)) + ". " + (b.cue || mvC(b.move)) : (b.n || mvN(b.move)))); }
   }
   const left = b.start + b.dur - Math.max(0, t);
   $("#mv-block").textContent = mmss(t < 0 ? b.dur : left);
@@ -7448,8 +7644,8 @@ document.addEventListener("click", e => {
     case "sound": M.sound = !M.sound; save(); b.classList.toggle("on", M.sound); if (M.sound) beep(880, .12); break;
     case "add5": extendSession(); break;
     case "recent": M.recentOpen = !M.recentOpen; save(); { const bx = b.parentNode.querySelector(".r3w-recb"); if (bx) bx.hidden = !M.recentOpen; b.setAttribute("aria-expanded", String(!!M.recentOpen)); } break;
-    case "voice": if (window.R3W && R3W.voice()) break; if (AUD()) { LowiAudio.setMute(!LowiAudio.muted()); b.classList.toggle("on", !LowiAudio.muted()); if (!LowiAudio.muted()) say("Audio on"); break; }
-      M.voice = !M.voice; save(); b.classList.toggle("on", M.voice); if (M.voice) say("Voice cues on"); else mvHush(); break;
+    case "voice": if (window.R3W && R3W.voice()) break; if (AUD()) { LowiAudio.setMute(!LowiAudio.muted()); b.classList.toggle("on", !LowiAudio.muted()); if (!LowiAudio.muted()) say(mvL("Audio on", "Ton an", "Sonido activado")); break; }
+      M.voice = !M.voice; save(); b.classList.toggle("on", M.voice); if (M.voice) say(mvL("Voice cues on", "Stimme an", "Voz activada")); else mvHush(); break;
   }
 });
 document.addEventListener("change", e => { if (e.target.id === "mv-steps") { setSteps(e.target.value); renderScreen(); } });

@@ -20,7 +20,7 @@
     /* ---------- pure model ---------- */
     /* The app's analyzer stores lvl high|medium|low and r nein|selten|ja on a meal; barcode logs map the scan verdict the same way.
        Meals typed by hand carry no verdict: then only clear sweet words or a logged sugar amount count (a picture, not a measurement). */
-    const SWEET = /schoko|chocolate|chocolat|pudding|kuchen|torte|\bcake|cupcake|brownie|candy|süßigkeit|suessigkeit|gummib|haribo|nutella|donut|doughnut|cola\b|limo\b|soda\b|eiscreme|ice ?cream|helado|keks|cookie|galleta|croissant|waffel|pancake|pfannkuchen|churro|bonbon|caramel|karamell|marmelade|dulce|pastel|tarta/i;
+    const SWEET = /schoko|chocolate|chocolat|pudding|kuchen|torte|\bcake|cupcake|brownie|candy|süßigkeit|suessigkeit|gummib|haribo|nutella|donut|doughnut|cola\b|limo\b|soda\b|eiscreme|ice ?cream|helado|keks|cookie|galleta|croissant|waffel|pancake|pfannkuchen|churro|bonbon|caramel|karamell|marmelade|dulce|pastel(?!\s+(?:salad[oa]|(?:de|con)\s+(?:calabac[ií]n|verduras?|carne|pollo|pavo|pescado|at[uú]n|salm[oó]n|merluza|bacalao|gambas?|cangrejo|ternera|cerdo|jam[oó]n|huevos?|espinacas?|br[oó]coli|coliflor|berenjenas?|puerros?|champi[nñ]ones|setas|esp[aá]rragos|repollo)))|tarta/i;   /* a pastel with vegetables, meat, fish or egg is a savoury bake, not a sweet (28 Dec 2026) */
     function verdict(log) {
         if (!log) return '';
         const lvl = String(log.lvl || '').toLowerCase(), r = String(log.r || '').toLowerCase();

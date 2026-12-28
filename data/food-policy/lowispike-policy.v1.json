@@ -159,7 +159,7 @@
       ]
     },
     "candy_dessert": {
-      "name": "pudding|dessert|postre|schokolade|chocolate|chocolat|bonbon|candy|gummibär|fruchtgummi|weingummi|lakritz|keks|kekse|cookie|biscuit|kuchen|cake|torte(?!ll)|waffel|\\beis\\b|eiscreme|ice cream|helado|praline|schokoriegel|müsliriegel|marzipan|nougat|creme brulee|mousse|tiramisu|donut|muffin|croissant|pastel|tarta|bizcocho|galletas?|caramelos?|brownies?|cupcakes?|^\\s*sweets\\s*$|süßigkeiten|dulces\\b|pfeffernüsse|pfeffernuesse|after eight",
+      "name": "pudding|dessert|postre|schokolade|chocolate|chocolat|bonbon|candy|gummibär|fruchtgummi|weingummi|lakritz|keks|kekse|cookie|biscuit|kuchen|cake|torte(?!ll)|waffel|\\beis\\b|eiscreme|ice cream|helado|praline|schokoriegel|müsliriegel|marzipan|nougat|creme brulee|mousse|tiramisu|donut|muffin|croissant|pastel(?!\\s+(?:salad[oa]|(?:de|con)\\s+(?:calabac[ií]n|verduras?|carne|pollo|pavo|pescado|at[uú]n|salm[oó]n|merluza|bacalao|gambas?|cangrejo|ternera|cerdo|jam[oó]n|huevos?|espinacas?|br[oó]coli|coliflor|berenjenas?|puerros?|champi[nñ]ones|setas|esp[aá]rragos|repollo)))|tarta|bizcocho|galletas?|caramelos?|brownies?|cupcakes?|^\\s*sweets\\s*$|süßigkeiten|dulces\\b|pfeffernüsse|pfeffernuesse|after eight",
       "off": [
         "en:desserts",
         "en:puddings",

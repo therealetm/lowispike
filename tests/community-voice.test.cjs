@@ -45,7 +45,8 @@ test('recording: mic key in the composer, MediaRecorder with an iOS-friendly typ
  assert.match(js,/'audio\/mp4;codecs=mp4a\.40\.2','audio\/mp4'/,'iOS Safari records audio/mp4');
  assert.match(js,/md\.getUserMedia\(\{audio:/);
  assert.match(js,/path=scope\+'\/voice-'\+id\+'\.'\+ext/);
- assert.match(js,/sb\.storage\.from\('media'\)\.upload\(path,blob/);
+ /* 28 Dec 2026: the outbox uploads it, as often as it takes (community-chat-cloud.js upload) */
+ assert.match(fs.readFileSync(path.join(__dirname,'../community-chat-cloud.js'),'utf8'),/sb\.storage\.from\('media'\)\.upload\(path,blob/);
  assert.match(js,/K\.voiceBody\(src,dur\)/);
  assert.match(js,/store\.submitPhoto\(name,tag\+body,id/);
  assert.match(js,/const VOICE_MAX=120/);

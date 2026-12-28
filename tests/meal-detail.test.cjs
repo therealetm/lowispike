@@ -107,7 +107,8 @@ test('the detail is saved with the post: outbox -> insert -> select -> realtime 
     assert.match(core, /function submitPhoto\(by,text,id,reply\)\{[^\n]*const md=arguments\[4\];[^\n]*md:md&&meal\(text,scope\)\?md:null/);
     assert.match(core, /if\(pin\.md&&typeof pin\.md==='object'\)m\.md=pin\.md;/);
     assert.match(cloud, /fields='id,user_id,who,body,reply_to,created_at,room,meal'/);
-    assert.match(cloud, /m\.md&&typeof m\.md==='object'\?\{meal:m\.md\}:\{\}/);
+    /* 28 Dec 2026: the details still travel with the message; if the server refuses them the photo goes without (tests/chat-photo-goes-20261228.test.cjs) */
+    assert.match(cloud, /md=m\.md&&typeof m\.md==='object'\?m\.md:null;/); assert.match(cloud, /md\?\{meal:md\}:\{\}/);
     assert.match(cloud, /md:r\.meal&&typeof r\.meal==='object'\?r\.meal:null/);
     assert.match(idx, /md:\(r\.meal && typeof r\.meal === "object"\) \? r\.meal : null/);
     assert.match(idx, /from\("messages"\)\.select\("id,user_id,who,body,reply_to,created_at,room,meal"\)/);

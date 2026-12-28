@@ -1,0 +1,27 @@
+/* chat-send.css (28 Dec 2026; DECISIONS.md "a photo in the chat always goes out"): how a message looks that is not out yet.
+   The owner, about the tiny pale line under a lost photo: "it's way too small. It should be red. It should be fighting for your attention".
+   Going: the photo is there, a little dimmed, with a calm line and a turning ring. Failed: the whole card gets a red frame and a red
+   block under it with big words and one big white button. The red is dark enough for white text (6.5:1). */
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-delivery{clear:both;box-sizing:border-box;display:flex!important;opacity:1!important;margin:10px 0 0!important;color:#fff!important;font-family:inherit}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-delivery.cs-going{flex-flow:row nowrap!important;align-items:center;gap:10px!important;min-height:32px;padding:0 4px!important;font-size:15px!important;font-weight:650;line-height:1.3;color:var(--nm-accent,#6FE2D2)!important}
+.cs-spin{flex:none;box-sizing:border-box;width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(111,226,210,.28);border-top-color:#6FE2D2;animation:csSpin .9s linear infinite}
+@keyframes csSpin{to{transform:rotate(360deg)}}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-delivery.cs-failed{flex-flow:column nowrap!important;align-items:stretch!important;gap:4px!important;min-width:min(260px,68vw);padding:14px!important;border-radius:16px;background:#B3141F!important}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-failed>b{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;line-height:1.2;color:#fff}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-failed>b svg{flex:none}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-failed>span{font-size:15px;font-weight:500;line-height:1.35;color:#fff}
+.cs-fail-b{display:flex;align-items:stretch;gap:8px;margin-top:10px}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-fail-b button{display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;min-width:min-content;overflow-wrap:normal;word-break:normal;min-height:50px!important;height:auto!important;margin:0!important;padding:8px 16px!important;border-radius:14px!important;font-size:16px!important;font-weight:750;line-height:1.15;text-align:center;text-decoration:none!important;box-shadow:none!important}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-fail-b .cs-again{flex:1 1 auto;border:0!important;background:#fff!important;color:#8E0E18!important}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-fail-b .cs-drop{flex:0 1 auto;border:1.5px solid rgba(255,255,255,.75)!important;background:transparent!important;color:#fff!important}
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-fail-b button:focus-visible{outline:3px solid #fff!important;outline-offset:2px}
+/* the picture itself: dimmed while it is on its way, framed in red when it is not sent. It opens once it is out (its page needs the sent photo) */
+#cmPaneChat .cm-msg.is-pending .cs-photo{pointer-events:none}
+#cmPaneChat .cm-msg.is-pending:not(.is-failed) .cs-photo img{opacity:.72}
+html:not([data-tb-keep]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList#cmList .cm-msg.is-failed .cm-bub{box-sizing:border-box;border:3px solid #FF4D57!important;background:#5A0F18!important}
+#cmPaneChat[data-spirit-chat] .cg-st.cg-bad{font-size:13px!important;font-weight:800;line-height:1.3;color:#FF8088!important}
+/* the line under the text bar when something did not work: a red bar with words big enough to read */
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-notice[data-bad="1"]:not(:empty){margin:8px 14px 0!important;padding:10px 14px!important;border-radius:14px;background:#B3141F;color:#fff!important;font-size:15px!important;font-weight:650;line-height:1.35}
+/* a very short phone: the picture keeps its room, the big words and the button say it */
+@media (max-height:620px){html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-delivery.cs-failed{padding:10px 12px!important}html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-failed.cs-failed>span{font-size:13px}.cs-fail-b{margin-top:6px}html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat .cs-fail-b.cs-fail-b button{min-height:44px!important;padding:8px 12px!important;font-size:15px!important}}
+@media (prefers-reduced-motion:reduce){.cs-spin{animation-duration:3s}}

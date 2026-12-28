@@ -57,7 +57,8 @@ test('a new best or a top-three score in the game takes points home, bounded, in
   const CC = R('community-chat.js');
   /* 27 Dec 2026 (XP made visible): the 500 has a name (PHOTO_XP) that the Ranking's box reads, so the board cannot say another number */
   assert.match(CC, /\nconst PHOTO_XP=500;\n/); assert.match(CC, /return \+V\.awardWith\(PHOTO_XP,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
-  assert.match(CC, /await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);if\(food\)logChatMeal\(food,body,pin\.id\);if\(!sel\)payPhoto\(\);/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
+  /* 28 Dec 2026: the outbox says when it is out, also when that took a few tries */
+  assert.match(CC, /store\.tag\(pin\.id,\{pay:!sel\}\);await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);/); assert.match(CC, /delivered:m=>\{[^\n]*if\(m\.pay\)payPhoto\(\);\}/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
 });
 test('only what the app can see pays XP: water, fasting and the food goal pay nothing, and the board does not name them', () => {
   const H = R('index.html');

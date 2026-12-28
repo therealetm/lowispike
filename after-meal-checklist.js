@@ -179,7 +179,7 @@
         if (!r.complete) { if (r.why === 'expired' && P.run) { delete P.run[item]; save(); } paint(); return; }
         let got = 0;
         if (r.ok && B() && B().awardWith) { try { got = +B().awardWith(r.xp, C.LABEL, C.SRC, r.eventId, { meal: P.id, item }, true) || 0; } catch (x) { got = 0; } }
-        note = r.why === 'cap' ? s('cap') : '';
+        note = r.why === 'cap' ? s('cap', { n: C.DAY_MEALS }) : '';   /* 27 Dec 2026: says which ones count; "Points are maxed for today" read as a limit on XP a day */
         P.done.push(item); save();
         if (b && got) { const pop = D.createElement('span'); pop.className = 'pmc-pop'; pop.setAttribute('aria-hidden', 'true'); pop.textContent = '+' + got + ' XP'; b.appendChild(pop); }
         if (C.full(P.done)) { finish(); return; }

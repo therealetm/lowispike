@@ -128,7 +128,7 @@ test('edit -> recalculation -> verdict and XP update together', () => {
     assert.equal(fb.lvl, 'high');
     const xb = R.xpFor(fb.verdict, fb.title, b);
     assert.deepEqual([xb.xp, xb.why], [0, 'spike']);
-    assert.match(R.xpText(xb, 'en').small, /never cost points/);
+    assert.match(R.xpText(xb, 'en').small, /never cost XP/);   /* 27 Dec 2026: it said "never cost points"; the app has one word for them, XP */
 
     // adding a cola to the cheese plate does the same
     const fc = R.formValues(items, [R.clean(R.estimateDrink('cola', '', DB, 'en'))], 'en');

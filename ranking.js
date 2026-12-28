@@ -21,7 +21,7 @@
         yourPlace: ['Your place', 'Dein Platz', 'Tu puesto'],
         notYet: ['Not ranked yet', 'Noch nicht dabei', 'Aún sin puesto'],
         notYetW: ['Log anything for ☀', 'Trag etwas ein für ☀', 'Registra algo para ☀'],
-        notYetA: ['Log anything for XP', 'Trag etwas ein für XP', 'Registra algo para XP'],
+        notYetA: ['No place yet', 'Noch kein Platz', 'Aún sin puesto'],   /* 27 Dec 2026: it said "Log anything for XP"; not everything gives XP, and the box under it says what does */
         you: ['you', 'du', 'tú'],
         hidden: ['Hidden companion', 'Versteckter Begleiter', 'Compañero oculto'],
         hiddenMe: ['Only you see it', 'Nur du siehst ihn', 'Solo tú lo ves'],

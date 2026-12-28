@@ -38,7 +38,7 @@
             save: 'Update', cancel: 'Cancel', remove: 'Remove', kept: 'I don’t know “{name}” yet, so I kept the photo’s amounts.',
             drinks: 'Drinking anything?', addDrink: 'Add a drink', drinkWhat: 'What are you drinking?', drinkPh: 'e.g. cola, 0.5 l beer', add: 'Add',
             chips: ['Water', 'Coffee', 'Cola', 'Juice', 'Beer', 'Wine'],
-            xpOk: 'for logging this meal', xpQuest: '{base} for the meal + {quest} for today\u2019s eat quest', xpSpike: 'Spiky meals earn nothing, and never cost points.', xpNein: 'Not a LOWiSPIKE meal, so no XP. It never costs points.', fk: 'LOWiSPIKE', xpDup: 'You already logged this today.', xpCap: 'Only the first {cap} meals of a day give XP.', xpCapQuest: '{quest} for today\u2019s eat quest. Past {cap} meals a day, the meal itself earns nothing.',
+            xpOk: 'for logging this meal', xpQuest: '{base} for the meal + {quest} for today\u2019s eat quest', xpSpike: 'Spiky meals give no XP, and never cost XP.', xpNein: 'Not a LOWiSPIKE meal, so no XP. It never costs XP.', fk: 'LOWiSPIKE', xpDup: 'You already logged this today.', xpCap: 'Only the first {cap} meals of a day give XP.', xpCapQuest: '{quest} for today\u2019s eat quest. Past {cap} meals a day, the meal itself earns nothing.',
             total: 'Total', pcs: 'pcs', pc: 'pc', none: 'Nothing left to check. Type what it is below.', protein: 'protein', carbs: 'carbs', fat: 'fat', kcal: 'kcal'
         },
         de: {

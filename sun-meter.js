@@ -438,7 +438,9 @@
     function partsHtml(v) {
         const ks = Object.keys(v.parts);
         if (!ks.length) return '';
-        return '<ul class="ls-parts">' + ks.map(k => '<li><span>' + esc(tr(k)) + (v.parts[k].n > 1 ? ' ×' + v.parts[k].n : '') + '</span><b class="num">+' + v.parts[k].pts + '</b></li>').join('') + '</ul>';
+        /* 27 Dec 2026: no "+8" beside each kind. Under "+10 XP" a young player read "Move ×2 +8" as the XP for moving; they were the
+           sun's own count, not XP. The list says what filled it and how often. */
+        return '<ul class="ls-parts">' + ks.map(k => '<li><span>' + esc(tr(k)) + '</span>' + (v.parts[k].n > 1 ? '<span class="num">×' + v.parts[k].n + '</span>' : '') + '</li>').join('') + '</ul>';
     }
     function fullSheet(v) {
         if (!R() || !R().sheet) return;

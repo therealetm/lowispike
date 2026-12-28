@@ -289,6 +289,7 @@
 .rm-rank .rk-mine{margin:0 0 10px}
 .rm-rank .rk-mine .rk-me{margin:0}
 .rm-rank .rk-mine .rk-me:not(:last-child){border-bottom-left-radius:10px;border-bottom-right-radius:10px}
+@media (max-width:359px){.rm-rank .rk-mine .rk-me{gap:6px;padding:8px}.rm-rank .rk-mine .rk-me-rk{min-width:26px}.rm-rank .rk-mine .rk-me-rk b{font-size:19px}.rm-rank .rk-mine .rk-me-art{margin-right:3px}.rm-rank .rk-mine .rk-me-art .rk-orb{width:38px;height:38px}}   /* a 320 px phone cut the companion's name to "Moss…" and the person's to "Sa" */
 .rm-rank .rk-last{appearance:none;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 8px;width:100%;min-height:40px;margin:3px 0 0;padding:5px 10px 5px 14px;border-radius:10px 10px 20px 20px;
  border:1px solid rgba(143,231,255,.38);background:rgba(143,231,255,.09);color:inherit;font-family:inherit;text-align:left;cursor:pointer}
 .rm-rank .rk-last::after{content:"";position:absolute;inset:-2px 0 -4px}
@@ -314,17 +315,22 @@
 .rk-gx{display:grid;grid-template-columns:minmax(0,1fr);gap:0 22px}
 .rk-gx-i{display:flex;align-items:center;gap:8px;min-height:24px;padding:1px 0;font-size:13px;line-height:1.2;text-align:left}
 .rk-gx-i>svg,.rk-gx-i>.rk-fb{flex:none;width:17px;height:17px;color:#ffd666}
-.rk-gx-w{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.rk-gx-w{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:5px;overflow:hidden}
+/* the grey words stand beside the name only when they fit there whole. They take no height of their own, so when they do not fit they
+   fall to a second line that the row does not have, and are not drawn: every row keeps one height in every language, nothing is
+   broken in the middle ("cuentan 8 al / dia"), and the box never grows and pushes the podium down. How it works has them all. */
 .rk-gx-w b{font-weight:700;color:#fff}
-.rk-gx-w small{font-weight:500;font-size:12px;color:var(--rm-ink2,#c3d5ec)}
+.rk-gx-w small{flex:none;height:0;overflow:visible;white-space:nowrap;font-weight:500;font-size:12px;line-height:15.6px;color:var(--rm-ink2,#c3d5ec)}
 .rk-gx-a{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .rk-gx-a b{font-weight:800;font-size:14px;color:#ffd666}
-@media (min-width:700px){.rk-gx{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-gx-w small{display:block}}   /* two columns: the grey words sit under the name, never broken mid-phrase */
+@media (min-width:700px){.rk-gx{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-gx-w small{flex:0 0 100%;height:auto;white-space:normal}}   /* two columns: the grey words sit under the name, never broken mid-phrase */
 .rm-rank .rk-how-x{display:none}
 @media (max-height:780px){.rm-rank .rk-getx{padding:7px 12px 5px}.rm-rank .rk-getx .rk-get-g{margin-top:2px}.rm-rank .rk-getx .rk-gx-i{min-height:22px;padding:0}.rm-rank .rk-getx .rk-gx-w small{display:none}}
 @media (max-height:640px){.rm-rank .rk-getx{display:none}.rm-rank .rk-how-x{display:inline}.rm-rank .rk-how-x+.rk-how-t{display:none}}
 .rk-inf li.rk-inf-gx{display:block;padding:8px 10px 10px;margin:0 0 6px;border-radius:18px;border:1px solid rgba(255,214,102,.34);background:rgba(255,214,102,.07)}
 .rk-inf-gt{display:block;margin:0 0 6px;font-weight:800;font-size:15px;line-height:1.2}
+.rk-inf-gx .rk-gx-i{padding:3px 0}
+.rk-inf-gx .rk-gx-w small{flex:0 0 100%;height:auto;white-space:normal;margin-top:1px}   /* in the sheet there is room: the grey words under the name, never broken mid-phrase (German at 320 px broke them) */
 .rk-xps .rk-xps-h{align-items:center}
 .rk-xps-hw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .rk-xps-sum{margin:0;display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.2;color:var(--rm-ink2,#c3d5ec)}

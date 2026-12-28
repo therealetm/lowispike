@@ -40,7 +40,7 @@
         steps: ['Steps today', 'Schritte heute', 'Pasos hoy'], stepsQ: ['How many steps did you walk today?', 'Wie viele Schritte bist du heute gegangen?', '¿Cuántos pasos diste hoy?'],
         stepsHow: ['Look at the step counter on your phone or watch, then tap one. You can change it later today.', 'Schau auf den Schrittzähler von Handy oder Uhr und tipp eins an. Du kannst es heute noch ändern.', 'Mira el contador de pasos del móvil o del reloj y toca uno. Puedes cambiarlo hoy más tarde.'],
         stepsNo: ['Not said yet', 'Noch nichts gesagt', 'Aún sin decir'], stepsSaved: ['Saved for today: {r}.', 'Für heute gespeichert: {r}.', 'Guardado para hoy: {r}.'],
-        stepsFull: ['Your workout already filled today, so no extra points for steps.', 'Dein Training hat heute schon alles gefüllt, darum gibt es für Schritte keine Extrapunkte.', 'Tu entreno ya llenó el día, así que los pasos no dan puntos extra.'],
+        stepsFull: ['Your workout already filled today, so no extra XP for steps.', 'Dein Training hat heute schon alles gefüllt, darum gibt es für Schritte keine extra XP.', 'Tu entreno ya llenó el día, así que los pasos no dan XP extra.'],
         stepsNote: ['LOWiSPIKE does not count your steps. It takes your word.', 'LOWiSPIKE zählt deine Schritte nicht. Es glaubt dir.', 'LOWiSPIKE no cuenta tus pasos. Se fía de ti.'],
         casual: ['Under 5,000', 'Unter 5.000', 'Menos de 5.000'], steady: ['5,000 to 10,000', '5.000 bis 10.000', 'De 5.000 a 10.000'], epic: ['More than 10,000', 'Mehr als 10.000', 'Más de 10.000'],
         casualS: ['A calm day', 'Ein ruhiger Tag', 'Un día tranquilo'], steadyS: ['A good day', 'Ein guter Tag', 'Un buen día'], epicS: ['A big day', 'Ein großer Tag', 'Un gran día'],

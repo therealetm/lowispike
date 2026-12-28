@@ -2,7 +2,7 @@
 /* 27 Dec 2026. Emmanuel: "The 8-year-old is so confused, and it's right, because what is moving? How many points do you even get? I
    think it should be clear. Like, you should clearly see how many points you got. Constantly, you know? It should be somewhere, else
    it feels like you're not getting any points ... not just in total, but how many you just added ... and at what time".
-   The young player: "I don't get any points for moving", "I did 12 minutes and it doesn't work".
+   And two reports: moving seemed to give no points, and a 12-minute workout gave nothing.
    What is checked here, from the real files:
    1. the box on the Ranking says how much each thing gives, and its numbers are the code's own;
    2. the line under my row says what I just got, with the time and today's sum, and follows new XP live;

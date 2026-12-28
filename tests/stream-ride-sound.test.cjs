@@ -61,7 +61,10 @@ test('it follows Settings > Game sounds and its own speaker, and the world sound
 
 test('the ride wires every moment to a sound, and the speaker sits in the ride', () => {
     assert.match(RIDE, /const SND = \(k, a, b\) => \{[\s\S]{0,200}?try \{ const s = W\.LowiRideSound;/);   /* 7 Dec 2026: a buzz first (ride-turn-haptics) */
-    const tap = RIDE.slice(RIDE.indexOf('function tap(at, fly)'), RIDE.indexOf('function begin('));
+    /* 27 Dec 2026: the start is tapNow(at, fly) (tap(at) around it waits and speaks; it primes the sound inside the tap too, when the
+       start has to wait). Before: RIDE.indexOf('function tap(at, fly)') */
+    assert.ok(RIDE.indexOf('function tapNow(at, fly)') > 0 && RIDE.includes("if (y0) SND('prime');"), 'a start that waits is primed inside the tap as well');
+    const tap = RIDE.slice(RIDE.indexOf('function tapNow(at, fly)'), RIDE.indexOf('function begin('));
     assert.ok(tap.indexOf("SND('prime')") > 0 && tap.indexOf("SND('prime')") < tap.indexOf('prepare()'), 'primed inside the tap (iOS)');
     for (const s of ["R.start(from); SND('start', 0);", "SND('catch', it.t, G.combo)", "SND('hit', true)", "SND('hit', false)", "SND('jump')", "SND('hop')", "SND('land')", "SND('pad')", "SND('portal')", "SND('finish', st)", "SND('zone', z)", "SND('tick', G.v, G.boostOn)", "SND('dispose')", "SND('wake')"])
         assert.ok(RIDE.includes(s), s);

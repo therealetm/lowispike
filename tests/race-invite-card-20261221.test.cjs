@@ -33,7 +33,13 @@ test("Let's play says yes and starts the race; the x only puts it off", () => {
 test('the ride goes Home first and asks again until it is really on', () => {
   const ride = rr.slice(rr.indexOf('function ride(r)'), rr.indexOf('async function shareLink'));
   assert.match(ride, /W\.goTab\('home'\)/);
-  assert.match(ride, /if \(on\(\)\) return; if \(!busy\(\)\) tryIt\(\); if \(\+\+n < 20\) setTimeout\(go, 800\)/);
+  /* 27 Dec 2026 (two real phones: "Multi player frozen"): it still asks again until the ride is on, but five times a second for 8 s
+     at most, it says "Getting the stream ready…" after 0.6 s, and it ends in words, never in silence. What cannot pass (reduced
+     motion, Calm mode, no 3D) is said at once. Before: if (on()) return; if (!busy()) tryIt(); if (++n < 20) setTimeout(go, 800) */
+  assert.match(ride, /if \(on\(\)\) return;\n\s+const y = why\(\); if \(y && sr\.waits && !sr\.waits\(y\)\) \{ say\(y\); return; \}\n\s+if \(!busy\(\)\) tryIt\(\); if \(on\(\)\) return;/);
+  assert.match(ride, /if \(!said && t >= 600\) \{ said = true; say\('wait'\); \}/);
+  assert.match(ride, /if \(t < WAIT\) setTimeout\(go, 200\); else say\(busy\(\) \? 'noload' : 'later'\);/);
+  assert.doesNotMatch(ride, /setTimeout\(go, 800\)/);
 });
 
 test('Now is the first time to pick and the one chosen', () => {

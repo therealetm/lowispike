@@ -239,7 +239,7 @@
         return src;
     }
     /* ---------- 27 Dec 2026 "Your XP" (Emmanuel: "you should clearly see how many points you got ... not just in total, but how many
-       you just added ... and at what time"; a young player: "I don't get any points for moving"): the one XP ledger as its owner
+       you just added ... and at what time"; a report that a workout seemed to give no points): the one XP ledger as its owner
        reads it. Pure, tested in tests/xp-visible-20261227.test.cjs; ranking.js draws the line under your place and the sheet.
        An entry counts on the local day its XP arrived (ts); only what was really paid (amt > 0) is listed. ---------- */
     const XP_LIST_MAX = 60;

@@ -11732,6 +11732,15 @@ async function healName(q, owner){ try {
     n = N.pick({local:"", rows:[].concat(...got.map(r => (r && r.data) || [])), uid}); }
   if (n && uid === owner && !myName() && h.setName(n)) { lastProf = ""; pushProfile(); }
 } catch(e){} }
+/* 28 Dec 2026 (Emmanuel, with a young player's screenshot of the Ranking: "the 8 year old is crying about his points"): on his phone
+   the four people above him all stood at exactly 2,000 XP, the owner at level 9 among them. The row used to be written with an upsert,
+   and an upsert runs the server's new-row rule on every write: that rule (profiles_fairplay) cuts XP to 2,000. So everyone above 2,000
+   XP was written back as 2,000 for everybody else, whatever they earned. A row that exists is now written as what it is, an update;
+   only a row that is not there yet is created. The server's own rules are untouched (see DECISIONS.md, 28 Dec 2026). */
+async function writeProfile(sb, uid, body){ const upd = Object.assign({}, body); delete upd.id;
+  let r = await sb.from("profiles").update(upd).eq("id", uid).select("id");
+  if (!r.error && !(r.data && r.data.length)) r = await sb.from("profiles").upsert(body);
+  return r; }
 let profT = 0, backT = 0, lastProf = "", lastBack = "";
 function pushProfile(){ clearTimeout(profT); profT = setTimeout(async () => { if (!live || !email) return;   /* 13 Dec 2026: a guest trying the app (no email yet) gets no Community card until they make an account */
   let me = null; try { me = window.LowiFood && LowiFood.meP ? LowiFood.meP() : null; } catch(e){}
@@ -11745,7 +11754,7 @@ function pushProfile(){ clearTimeout(profT); profT = setTimeout(async () => { if
      boot() calls this on every open, so returning accounts publish too. */
   try { if (window.LowiProfileShare) Object.assign(row, LowiProfileShare.publicRow(S.user, (me && me.t) || S.user.mbti || "")); } catch(e){}
   const j = JSON.stringify(row); if (j === lastProf) return; lastProf = j;
-  const r = await sb.from("profiles").upsert(Object.assign({updated_at:new Date().toISOString()}, row)); if (r.error) lastProf = ""; }, 1500); }
+  const r = await writeProfile(sb, uid, Object.assign({updated_at:new Date().toISOString()}, row)); if (r.error) lastProf = ""; }, 1500); }
 const SYNC = () => window.LowiSyncCore || null;
 const syncedKey = k => { const c = SYNC(); return c ? c.synced(k) : (typeof k === "string" && k.indexOf("lowispike.") === 0 && k !== "lowispike.chat.v1"); };
 /* Nov 9 2026: the "watch out for" chips (PCOS, insulin resistance, pre-diabetes) and "none of these" are health data too. The

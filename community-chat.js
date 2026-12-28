@@ -63,9 +63,14 @@ const COPY={
  confirmDelete:['Delete your message?','Deine Nachricht löschen?','¿Eliminar tu mensaje?'],
  deleteFailed:['Deletion was not confirmed. Try again.','Löschen wurde nicht bestätigt. Versuch es erneut.','No se confirmó la eliminación. Reintenta.'],
  sending:['Sending…','Wird gesendet…','Enviando…'],
- unconfirmed:['Delivery not confirmed · draft recoverable','Zustellung nicht bestätigt · Entwurf wiederherstellbar','Entrega sin confirmar · borrador recuperable'],
- checkRetry:['Check & retry','Prüfen & erneut senden','Comprobar y reintentar'],
- discard:['Dismiss draft','Entwurf verwerfen','Descartar borrador'],
+ /* 28 Dec 2026 (the owner: "it's way too small. It should be red. It should be fighting for your attention"): a photo or message that is not
+    out says so in big words on red, with one big button; while the outbox is still trying it says that calmly */
+ trying:['Not sent yet · trying again','Noch nicht gesendet · neuer Versuch','Aún no enviado · reintentando'],
+ failPhoto:['Photo not sent','Foto nicht gesendet','Foto no enviada'],failVoice:['Voice note not sent','Sprachnachricht nicht gesendet','Nota de voz no enviada'],failMsg:['Message not sent','Nachricht nicht gesendet','Mensaje no enviado'],
+ failAuto:['It keeps trying by itself.','Es wird von selbst weiter versucht.','Se sigue intentando solo.'],failTap:['Tap Send again.','Tippe auf Nochmal senden.','Toca Enviar otra vez.'],
+ failOff:['No internet. It goes out by itself as soon as you are back online.','Kein Internet. Es geht von selbst raus, sobald du wieder online bist.','Sin internet. Se envía solo en cuanto vuelvas a tener conexión.'],
+ failGone:['The file is no longer on this phone. Please take it again.','Die Datei ist nicht mehr auf diesem Handy. Bitte nimm sie neu auf.','El archivo ya no está en este teléfono. Vuelve a hacerlo.'],
+ again:['Send again','Nochmal senden','Enviar otra vez'],sureDrop:['Really delete?','Wirklich löschen?','¿Eliminar de verdad?'],
  /* Oct 20 (ship sweep): plain words; a retry still reuses the same message id, so it can never post twice */
  sendFailed:['Not sent yet. Your message is still here: tap send to try again.','Noch nicht gesendet. Deine Nachricht ist noch da: Tippe auf Senden, um es erneut zu versuchen.','Aún no enviado. Tu mensaje sigue aquí: toca enviar para intentarlo de nuevo.'],
  sendOffline:['You are offline. Your message stays here: send it when you are back online.','Du bist offline. Deine Nachricht bleibt hier: Sende sie, wenn du wieder online bist.','Estás sin conexión. Tu mensaje se queda aquí: envíalo cuando vuelvas a tener conexión.'],
@@ -206,11 +211,36 @@ function blocked(id){return !!(prefs.blocks&&prefs.blocks[id]&&prefs.blocks[id].
 function isQuiet(){return K.quiet(prefs);}
 function unread(){return isQuiet()?0:messages().filter(m=>m.uid!==scope&&!m.status&&m.ts>(prefs.readAt||0)).length;}
 function active(){return H.active();}
+/* ---- 28 Dec 2026 (DECISIONS.md "a photo in the chat always goes out"): the picture box and the clock of the outbox ----
+   Send puts the picture into the box on this phone (photo-box.js) and the message into the outbox at once; deliver() uploads what is
+   not up yet and then sends the message, and pump() does it again by itself when the outbox says it is time: soon after a miss, back
+   online, back in the app, after a restart. */
+const Box=W.LowiPhotoBox?W.LowiPhotoBox.create({idb:W.indexedDB}):{put:()=>Promise.resolve(),get:()=>Promise.resolve(null),has:()=>false,url:()=>'',sent(){},drop(){},sweep(){}};
+const upped=new Set();let pumpT=0;
+async function deliver(m){for(const p of m.up||[]){if(upped.has(p))continue;const f=await Box.get(p);if(!f)throw Object.assign(new Error('file-gone'),{refused:true,gone:true});await transport.upload(p,f.blob,f.types);upped.add(p);}return transport.send(m);}
+function pump(all){clearTimeout(pumpT);if(!store||navigator.onLine===false)return;store.retry(all===true).then(pumpSoon);}
+function pumpSoon(){clearTimeout(pumpT);if(!store||navigator.onLine===false)return;const w=store.wait();if(w>=0)pumpT=setTimeout(pump,Math.max(300,w));}
+/* after a restart the pictures of what still waits are read back first, so the cards show them */
+function boxOpen(s){const w=s.state().outbox;Promise.all(w.flatMap(m=>m.up||[]).map(p=>Box.get(p))).then(()=>{if(store!==s)return;if(w.length)refresh();setTimeout(()=>{if(store===s)pump(true);},1200);Box.sweep();});}
+/* the picture as this phone has it, as long as it has it (before it is up there is nothing at its public address) */
+function localPic(src){const p=K.files('\u{1F4F7} '+src)[0]||K.files('\u{1F37D} '+src+'#l=low&n=x')[0];return p&&Box.has(p)&&Box.url(p)||src;}
+/* what went wrong is said on red; "sending" and hints stay calm */
+const BAD=()=>['sendFailed','sendOffline','offline','photoFailed','voiceFailed','deleteFailed','reactFailed','pinFailed'].map(k=>tr(k));
+const howSent=m=>K.delivery(m,navigator.onLine===false);
+function sendRow(m){const st=howSent(m);if(st!=='failed')return '<div class="cs-delivery cs-going" role="status"><i class="cs-spin" aria-hidden="true"></i><span>'+tr(st==='sending'?'sending':'trying')+'</span></div>';
+ const off=navigator.onLine===false,why=m.gone?'failGone':off?'failOff':m.refused||!K.auto(m)?'failTap':'failAuto',id='data-id="'+esc(m.id)+'"';
+ return '<div class="cs-delivery cs-failed" role="alert"><b><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.6a9.4 9.4 0 1 0 0 18.8 9.4 9.4 0 0 0 0-18.8Zm-1.4 4.6h2.8l-.4 6.6h-2l-.4-6.6Zm1.4 10.3a1.35 1.35 0 1 1 0-2.7 1.35 1.35 0 0 1 0 2.7Z"/></svg>'+tr(photoOf(m)||albumOf(m)?'failPhoto':voiceOf(m)?'failVoice':'failMsg')+'</b><span>'+tr(why)+'</span><div class="cs-fail-b">'
+  +(off||m.gone?'':button('retry-send',tr('again'),id,'cs-again'))+button('discard',tr(armed==='drop:'+m.id?'sureDrop':'delete'),id,'cs-drop')+'</div></div>';}
+/* sent now, or in the outbox and on its way by itself: for the screens that share into the chat, so nobody shares the same thing twice */
+const boxed=id=>draftState().outbox.find(m=>m.id===id);
+const later=id=>e=>{const m=boxed(id);if(m&&!m.refused)return {id,uid:scope,waiting:true};throw e;};
 function doorCard(cls){const Dr=W.LowiOneDoor;return '<div class="'+cls+' cs-door"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('doorTitle')+'</b><p>'+tr('doorBody')+'</p>'+(Dr&&Dr.accountHTML?Dr.accountHTML({why:'chat'}):'')+'</div>';}
 function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))return;
  scope=id;bdayAt=0;bdayRows=[];sel='';/* 21 Dec 2026 (the owner's 01:40 screenshot: Chat open, an empty blurred list, no box to type in): the sign-in coming back after the chat was drawn reset this to closed while the page still showed the chat open (#cgThread[data-open]), so the list was never filled. The page decides. */{const t0=D.getElementById('cgThread');threadOpen=!!(t0&&t0.hasAttribute&&t0.hasAttribute('data-open'));}dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
- store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:transport.send,changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
+ store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:deliver,room:()=>{try{return (H.room&&H.room())||'';}catch(e){return '';}},filesOf:t=>K.files(t).filter(p=>Box.has(p)),
+  delivered:m=>{(m.up||[]).forEach(p=>Box.sent(p));if(m.pay)payPhoto();},clock:()=>pumpSoon(),changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
+ if(store)boxOpen(store);
  if(scope){const c=K.read(deviceStorage,cacheKey(),{});cache=Array.isArray(c.messages)?c.messages.map(K.message).filter(m=>m&&!m.demo&&!m.bot):[];transport.reload();}
 }
 /* Oct 19: "@Name ⚡ X sent you energy" lines (old app pings, crowd members) are hidden everywhere: chat, bubbles, unread counts */
@@ -333,11 +363,11 @@ function galaxy(ms,w,h,quiet){
       their name, then the words (or "New picture" for a photo, which opens it). Your own words always sit next to YOUR avatar.
       place() picks the side so a bubble never covers another person or name; when there is no room it shrinks to a dot. */
    const m=last.get(me?scope:x.uid),typing=!me&&botTyping===x.uid;const o=m?G.fade(m.ts,now):0;let bw=0;
-   if(typing||(m&&(o>0||m.status))){const t=m&&G.targetOf(m,ms,idx),toMe=!!(t&&t.uid===scope),pic=m?(K.image(m.img||m.photo||m.image||'')||((photoOf(m)||{}).src||'')):'';
+   if(typing||(m&&(o>0||m.status))){const t=m&&G.targetOf(m,ms,idx),toMe=!!(t&&t.uid===scope),pic=m?(K.image(m.img||m.photo||m.image||'')||localPic((photoOf(m)||{}).src||'')):'';
     const vo=!typing&&!pic&&m?voiceOf(m):null;
     const words=typing?tr('typing'):pic?tr('newPic'):vo?mmss(vo.dur)+' '+tr('voiceNote'):G.bubbleText(m,t);
     bw=Math.round(Math.min(Math.max(64,Math.max(words.length+(pic?5:vo?3:0),label.length)*6.4+26),Math.min(176,w-12)));
-    const st=m&&m.status?'<span class="cg-st">'+tr(m.status==='sending'?'sending':'unconfirmed')+'</span>':'';
+    const st=m&&m.status?'<span class="cg-st'+(howSent(m)==='failed'?' cg-bad':'')+'">'+tr({sending:'sending',waiting:'trying',failed:'failMsg'}[howSent(m)])+'</span>':'';
     /* Oct 16: a photo shows a small thumbnail and "Tap to open picture"; a voice note shows a glass play button with its length and progress. */
     const inner='<b class="cg-bn">'+esc(label)+'</b><span class="cg-t'+(typing?' cg-typing':'')+(pic?' cg-pict':'')+(vo?' cg-vo':'')+'">'+(typing?esc(words):pic?'<img class="cg-thumb" alt="" loading="lazy" decoding="async" src="'+esc(pic)+'">'+esc(words):vo?'<span class="cg-vplay" aria-hidden="true"></span><span class="cs-vt">'+esc(mmss(vo.dur))+'</span> '+esc(tr('voiceNote'))+'<span class="cg-vbar" aria-hidden="true"></span>':text(words))+'</span>'+st;
     const style='width:'+bw+'px;--o:'+(m&&m.status||typing?1:o)+';--c:'+hueColor(x.uid,me);
@@ -673,12 +703,12 @@ function photoBub(m){if(voiceOf(m))return '';const al=albumOf(m),ph=al?{caption:
 /* 7 Nov 2026 (Emmanuel: "flick through the images ... without having to open it ... like iMessage"): an album swipes sideways right
    in its bubble, dots under it; a tap opens the picture big as any chat photo, a hold saves it (chat-photo-save.js) */
 function albumOf(m){if(!m||!K.album)return null;const u=String(m.uid||'').indexOf('bot:')===0?'x':m.uid;return K.album(m.t,u);}
-function albumHtml(al,m){const n=al.srcs.length;return '<div class="cs-album" data-n="'+n+'"><div class="cs-alb-track">'+al.srcs.map((s,i)=>'<button type="button" class="cs-photo" data-chat="photo" data-sfx="none" data-src="'+esc(s)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(fill('photoOf',m.by||''))+' '+(i+1)+'/'+n+'"><img'+(i?' loading="lazy"':'')+' decoding="async" alt="" src="'+esc(s)+'"></button>').join('')+'</div><div class="cs-alb-dots" aria-hidden="true">'+al.srcs.map((x,i)=>'<i'+(i?'':' class="on"')+'></i>').join('')+'</div></div>'+(al.caption?'<div class="cm-t">'+text(al.caption)+'</div>':'');}
+function albumHtml(al,m){const n=al.srcs.length;return '<div class="cs-album" data-n="'+n+'"><div class="cs-alb-track">'+al.srcs.map((s,i)=>'<button type="button" class="cs-photo" data-chat="photo" data-sfx="none" data-src="'+esc(s)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(fill('photoOf',m.by||''))+' '+(i+1)+'/'+n+'"><img'+(i?' loading="lazy"':'')+' decoding="async" alt="" src="'+esc(localPic(s))+'"></button>').join('')+'</div><div class="cs-alb-dots" aria-hidden="true">'+al.srcs.map((x,i)=>'<i'+(i?'':' class="on"')+'></i>').join('')+'</div></div>'+(al.caption?'<div class="cm-t">'+text(al.caption)+'</div>':'');}
 D.addEventListener('scroll',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('cs-alb-track'))return;const al=t.parentNode,dots=al?al.querySelectorAll('.cs-alb-dots i'):[];const C=W.LowiCarousel,k=C?C.dot(t.scrollLeft,t.clientWidth,dots.length):Math.round(t.scrollLeft/Math.max(1,t.clientWidth));dots.forEach((d,i)=>d.classList.toggle('on',i===k));},true);
 function msgBody(m){const vo=voiceOf(m);if(vo)return voiceHtml(vo,m.by,'cs-voice')+(vo.rest?'<div class="cm-t">'+text(vo.rest)+'</div>':'');const al=albumOf(m);if(al)return albumHtml(al,m);const ph=photoOf(m);if(!ph)return '<div class="cm-t">'+text(m.t)+'</div>';const md=!!(ph.meal&&W.LowiMealDetail&&m.id&&(!botMeal(m)||(W.LowiMealDetail.hasBotRoute&&W.LowiMealDetail.hasBotRoute())));if(md)ph.meal.mid=String(m.id);
  /* 20 Dec 2026: the photo, then its label under it (mealBand); a plain photo is the photo and its caption */
  const by=m.uid===scope?(String(own().n||'').trim()||m.by||''):(m.by||'');
- return '<button type="button" class="cs-photo" data-chat="photo" data-sfx="none"'+(md?' data-md="'+esc(m.id)+'" aria-haspopup="dialog"':'')+' data-src="'+esc(ph.src)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(ph.meal?(md?mealAria(ph.meal,m.md,by):fill('mealOf',m.by||'')):fill('photoOf',m.by||''))+'"><img loading="lazy" decoding="async" alt="" src="'+esc(ph.src)+'"></button>'+(ph.meal?mealBand(ph.meal,m.md,by)+(W.LowiBotRecipe&&W.LowiBotRecipe.chatRow?W.LowiBotRecipe.chatRow(m):''):'')+(ph.caption?'<div class="cm-t">'+text(ph.caption)+'</div>':'');}
+ return '<button type="button" class="cs-photo" data-chat="photo" data-sfx="none"'+(md?' data-md="'+esc(m.id)+'" aria-haspopup="dialog"':'')+' data-src="'+esc(ph.src)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(ph.meal?(md?mealAria(ph.meal,m.md,by):fill('mealOf',m.by||'')):fill('photoOf',m.by||''))+'"><img loading="lazy" decoding="async" alt="" src="'+esc(localPic(ph.src))+'"></button>'+(ph.meal?mealBand(ph.meal,m.md,by)+(W.LowiBotRecipe&&W.LowiBotRecipe.chatRow?W.LowiBotRecipe.chatRow(m):''):'')+(ph.caption?'<div class="cm-t">'+text(ph.caption)+'</div>':'');}
 /* 24 Nov 2026 (Emmanuel: "the things that made our chat more unique ... the person's birthday countdown ... their star sign ... their
    personality type ... I don't think we should have their age"): a photo post carries one small line under the name, from what the
    person shared on their profile: sign (glyph + name), type, and the birthday as a countdown (within 30 days) or the date. Never a year. */
@@ -806,9 +836,9 @@ function renderMessage(m,all,prev,next){
  /* 13 Dec 2026 (crash fix): plain classes instead of :has() per row, so iPhone Safari does not re-match 60 rows on every change */
  /* time sits bottom-right inside the bubble, Telegram-style; the ··· actions button rides next to it */
  const foot='<div class="cm-foot">'+(pending?'':button('more','<span aria-hidden="true">···</span>','data-id="'+esc(m.id)+'" aria-label="'+tr('more')+'" aria-haspopup="menu" aria-expanded="false"','cp-more'))+(SHOW_TIMES?'<time datetime="'+new Date(m.ts).toISOString()+'">'+esc(time(m.ts))+'</time>':'')+'</div>';
- return '<article class="cm-msg cp-msg'+(pb?'':' cm-tpost')+(pb.indexOf(' lm-card')>=0?' lm-post':'')+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
+ return '<article class="cm-msg cp-msg'+(pb?'':' cm-tpost')+(pb.indexOf(' lm-card')>=0?' lm-post':'')+(pending?' is-pending'+(howSent(m)==='failed'?' is-failed':''):'')+(mine?' mine':'')+(start?' cp-start':'')+(end?' cp-end':'')+'" id="cm-'+esc(m.id)+'" data-who="'+esc(m.by)+'" data-chat-id="'+esc(m.id)+'" style="--chat-color:'+esc(color)+'">'+who+
  '<div class="cm-bub'+pb+(!mealPost&&!who2?' cm-nometa':'')+'" data-chat-bub="'+esc(m.id)+'">'+head+meta+quote+msgBody(m)+foot+
- (pending?'<div class="cs-delivery" role="status">'+tr(m.status==='sending'?'sending':'unconfirmed')+(m.status==='sending'?'':button('retry-send',tr('checkRetry'),'data-id="'+esc(m.id)+'"','')+button('discard',tr('discard'),'data-id="'+esc(m.id)+'"',''))+'</div>':'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
+ (pending?sendRow(m):'<div class="cm-rx" data-rx="'+esc(m.id)+'"></div>')+'</div></article>';
 }
 /* Oct 19, crash round 2: update a long list (the chat, the galaxy) piece by piece. parts are HTML strings (one or two elements
    each); a piece whose HTML is unchanged keeps its live elements (no new SVG, no image reload, no relayout of 100 rows); only
@@ -879,8 +909,8 @@ function paint(el){
  const parent=ms.find(x=>x.id===ds.draft.reply);q('#csReply').innerHTML=ds.draft.reply?'<div class="cm-replybar"><span>'+tr('replying')+' <b>'+esc(parent?parent.by:tr('gone'))+'</b></span>'+button('noreply','×','aria-label="'+tr('cancel')+'"','')+'</div>':'';
  const inp=q('#cmInput');if(inp.value!==ds.draft.text)inp.value=ds.draft.text;const selN=sel&&(roster().get(sel)||{}).n;/* 22 Nov 2026 (Emmanuel): the empty box shows the app's name instead of "Message", so a screenshot carries it without a watermark */
 inp.placeholder=!scope?tr('doorWrite'):selN?fill('writeTo',selN):threadOpen?'LOWiSPIKE':tr('message');inp.setAttribute('data-door',scope?'':'1');{const ph=q('#cmPhoto');if(ph&&inp.parentNode&&inp.parentNode===ph.parentNode){/* room: photo button left of the field, Telegram-style; galaxy: right of it. DOM order moves too, so focus follows what you see */const left=!!threadOpen&&!selN;if(left&&ph.nextElementSibling!==inp)inp.parentNode.insertBefore(ph,inp);else if(!left&&inp.nextElementSibling!==ph)inp.parentNode.insertBefore(ph,inp.nextSibling);}}inp.setAttribute('aria-label',inp.placeholder);inp.setAttribute('aria-describedby','csDraft csNotice');
- q('#cmSend').setAttribute('aria-label',tr('send'));const toBot=!!(sel&&botOf(sel));q('#cmSend').disabled=(!scope&&!toBot)||(!inp.value.trim()&&!pendingPhoto)||photoBusy||voiceBusy||(!toBot&&(ds.busy||navigator.onLine===false));photoBar(toBot);
- q('#csDraft').textContent=ds.storageOK?(ds.draft.text?tr('draft'):''):tr('volatile');q('#csCount').textContent=inp.value.length?inp.value.length+'/600':'';q('#csNotice').textContent=notice;
+ q('#cmSend').setAttribute('aria-label',tr('send'));const toBot=!!(sel&&botOf(sel));q('#cmSend').disabled=(!scope&&!toBot)||(!inp.value.trim()&&!pendingPhoto)||photoBusy||voiceBusy||(!toBot&&(ds.busy||(navigator.onLine===false&&!pendingPhoto)));photoBar(toBot);
+ q('#csDraft').textContent=ds.storageOK?(ds.draft.text?tr('draft'):''):tr('volatile');q('#csCount').textContent=inp.value.length?inp.value.length+'/600':'';{const nt=q('#csNotice');nt.textContent=notice;nt.setAttribute('data-bad',BAD().includes(notice)?'1':'');}
  q('#cmList').setAttribute('aria-label',tr('square'));q('#csAnnounce').setAttribute('aria-live',isQuiet()?'off':'polite');mentions();fit();
 }
 function refresh(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;ensureScope();if(store){store.confirm(H.messages());if(transport.state().phase==='ready'){cache=H.messages().map(({id,uid,by,t,ts,re})=>({id,uid,by,t,ts,re,rx:{}}));const json=JSON.stringify(cache);if(json!==cacheJSON){cacheJSON=json;K.write(deviceStorage,cacheKey(),{messages:cache});}}}const el=D.getElementById('cmPaneChat');if(el)mount(el);loadExtras();});}
@@ -891,14 +921,14 @@ function draft(text,reply){if(store)store.setDraft(text,reply);}
 let typingNow=false;
 function typeDraft(text){if(!store)return;typingNow=true;try{store.setDraft(text,draftState().draft.reply);}finally{typingNow=false;}}
 function typed(){const inp=D.getElementById('cmInput'),sb=D.getElementById('cmSend');if(!inp||!sb)return;const ds=draftState(),toBot=!!(sel&&botOf(sel)),selN=sel&&(roster().get(sel)||{}).n;
- sb.disabled=(!scope&&!toBot)||(!inp.value.trim()&&!pendingPhoto)||photoBusy||voiceBusy||(!toBot&&(ds.busy||navigator.onLine===false));
+ sb.disabled=(!scope&&!toBot)||(!inp.value.trim()&&!pendingPhoto)||photoBusy||voiceBusy||(!toBot&&(ds.busy||(navigator.onLine===false&&!pendingPhoto)));
  const d=D.getElementById('csDraft');if(d)d.textContent=ds.storageOK?(ds.draft.text?tr('draft'):''):tr('volatile');const c=D.getElementById('csCount');if(c)c.textContent=inp.value.length?inp.value.length+'/600':'';}
 function comment(who){draft(who?'@'+who+' ':'',null);refresh();focusInput();}
 function focusInput(){const i=D.getElementById('cmInput');if(i)i.focus({preventScroll:true});}
 function botSend(b){const ds=draftState(),inp=D.getElementById('cmInput'),t=String(ds.draft.text||(inp&&inp.value)||'').trim();if(!t)return;botSay(b.uid,'me',t);draft('',null);if(inp)inp.value='';notice='';
  clearTimeout(botTimer);botTyping='';refresh();const wait=900+Math.min(1600,t.length*25);
  botTimer=setTimeout(()=>{botTyping=b.uid;refresh();botTimer=setTimeout(()=>{botTyping='';botSay(b.uid,'bot',G.botReply(b,t,lang()));speak=b.uid;clearTimeout(speakTimer);speakTimer=setTimeout(()=>{speak='';refresh();},3400);refresh();},1100+Math.min(1400,t.length*18));},wait);}
-async function send(retryId){if(!retryId&&pendingPhoto){await sendPhoto();return;}if(!retryId&&sel&&botOf(sel)){botSend(botOf(sel));return;}if(!store||navigator.onLine===false){notice=tr(navigator.onLine===false?'sendOffline':'offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name){notice=tr('name');refresh();return;}notice='';if(!retryId&&sel&&G){const ds=draftState(),p=roster().get(sel);if(p&&ds.draft.text.trim()){const t=G.direct(ds.draft.text,p.n);if(t!==ds.draft.text)draft(t,ds.draft.reply);}}try{await store.submit(name,retryId);}catch(e){notice=tr(navigator.onLine===false?'sendOffline':'sendFailed');}refresh();}
+async function send(retryId){if(!retryId&&pendingPhoto){await sendPhoto();return;}if(!retryId&&sel&&botOf(sel)){botSend(botOf(sel));return;}if(!store||navigator.onLine===false){notice=tr(navigator.onLine===false?'sendOffline':'offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name){notice=tr('name');refresh();return;}notice='';if(!retryId&&sel&&G){const ds=draftState(),p=roster().get(sel);if(p&&ds.draft.text.trim()){const t=G.direct(ds.draft.text,p.n);if(t!==ds.draft.text)draft(t,ds.draft.reply);}}try{await store.submit(name,retryId);}catch(e){notice=tr(navigator.onLine===false?'sendOffline':'sendFailed');}if(boxed(retryId||draftState().draft.retryId))notice='';/* its own card says how it stands */refresh();}
 /* ---- Oct 16 (E-man, handoff Task 11): photos in Community chat ----
    A photo is shrunk on the device (longest edge 1600 px, JPEG): re-encoding drops EXIF location and camera data.
    It is uploaded to the app's own media bucket at <uid>/chat-<message id>.jpg, and the message carries its public link.
@@ -1096,7 +1126,7 @@ const PHOTO_XP=500;
 function payPhoto(){try{const V=W.LowiVitalsBridge;if(!V||typeof V.awardWith!=='function')return 0;const d=new Date(),p2=n=>(n<10?'0':'')+n,day=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
  const lg=String((D.documentElement&&D.documentElement.lang)||'en').slice(0,2),lab={de:'Bild in der Community',es:'Foto en la comunidad'}[lg]||'Picture in the Community';
  return +V.awardWith(PHOTO_XP,lab,'community-photo','community-photo:'+day)||0;}catch(e){return 0;}}
-async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||navigator.onLine===false){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
+async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||(bot&&navigator.onLine===false)){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  const ds=draftState(),pin=pendingPhoto,p=sel&&roster().get(sel);let cap=String(ds.draft.text||'').trim(),tag='';
  if(!bot&&pin.ai&&pin.ai.st==='look'){pin.wait=true;refresh();return;}const food=!bot&&pin.ai&&pin.ai.st==='ok'?pin.ai:null;
  if(p&&G){const t=G.direct(cap,p.n),at='@'+String(p.n).trim();if(t.toLocaleLowerCase().startsWith(at.toLocaleLowerCase())){tag=t.slice(0,at.length);cap=t.slice(at.length).trim();}}
@@ -1106,9 +1136,10 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
    const mb=K.mealBody(src,title,food.lvl,cap||'');/* 22 Nov 2026: only the words the person typed go on the photo, never the AI description (it stays in the details) */if(mb&&K.meal(mb,scope)){body=(tag?tag+' ':'')+mb;const MD=W.LowiMealDetailCore,d=foodDetail(food,title);md=MD&&d?MD.clean(d):null;}}
   if(!body){const path=scope+'/chat-'+pin.id+'.jpg';if(!pin.src)pin.src=await mediaUpload(path,pin.blob,['image/jpeg']);
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
+  if(tag&&body.length>600)body=body.slice(tag.length+1);/* the server takes 600 letters: the photo goes first, the @name last */
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
-  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);if(food)logChatMeal(food,body,pin.id);if(!sel)payPhoto();}}
- catch(e){photoBusy=false;notice=tr('photoFailed');}
+  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{if(food)logChatMeal(food,body,pin.id);store.tag(pin.id,{pay:!sel});await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);}}
+ catch(e){photoBusy=false;notice=boxed(pin.id)?'':tr('photoFailed');}
  photoBusy=false;refresh();}
 /* 29 Nov 2026 (Emmanuel: "He even send his food in the group but it didn't update the gap"): your own food photo sent in the chat is
    also your meal, logged once through the one meal path (LowiVitalsBridge.logMeal: meal count, the meal gap, the same-food-once rule), so
@@ -1120,20 +1151,21 @@ function logChatMeal(food,body,pid){try{const V=W.LowiVitalsBridge;if(!V||!V.log
 /* ---- Oct 16 (E-man on iPad): shared media upload, voice notes, the connection stream ---- */
 /* Oct 22 (Log a meal → Share to Community): opt-in, one tap at a time, never automatic. Uploads the meal photo to <uid>/meal-<id>.jpg and posts
    it to the current Community room through the same outbox as a chat photo, so report/block/delete work on it like any message. */
-async function shareMeal(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store||navigator.onLine===false)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
+async function shareMeal(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
  if(!o.blob)throw new Error('photo');const id=newPhotoId(),src=await mediaUpload(scope+'/meal-'+id+'.jpg',o.blob,['image/jpeg']);
- const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const row=await store.submitPhoto(name,body,id,null,md);refresh();return row;}
+ const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const row=await store.submitPhoto(name,body,id,null,md).catch(later(id));refresh();return row;}
 /* 7 Nov 2026 (Emmanuel: "when I post on the For You page, I want to be able to choose to also push that into the community"): the
    post's pictures go to the current room as one message: one picture as a chat photo, 2 to 8 as an album. Opt-in from New post. */
-async function sharePics(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store||navigator.onLine===false)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
+async function sharePics(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
  const blobs=(o.blobs||[]).filter(Boolean).slice(0,8);if(!blobs.length)throw new Error('photo');const id=newPhotoId();let body='';
  if(blobs.length===1){const src=await mediaUpload(scope+'/chat-'+id+'.jpg',blobs[0],['image/jpeg']);body=K.photoBody(src,o.caption);}
  else{const srcs=[];for(let k=0;k<blobs.length;k++)srcs.push(await mediaUpload(scope+'/chat-'+id+'-'+(k+1)+'.jpg',blobs[k],['image/jpeg']));body=K.albumBody(srcs[0],srcs.length,o.caption);}
- if(!body||!K.photo(body,scope))throw new Error('bad');const row=await store.submitPhoto(name,body,id,null,null);refresh();return row;}
-async function mediaUpload(path,blob,types){const sb=H.client?await H.client():null;if(!sb||!sb.storage||!sb.storage.from)throw new Error('client');let err=null;
- for(const ct of types){const up=await sb.storage.from('media').upload(path,blob,{contentType:ct,upsert:true,cacheControl:'31536000'});
-  if(up&&!up.error){const pub=sb.storage.from('media').getPublicUrl(path);const u=pub&&pub.data&&pub.data.publicUrl||'';if(!u)throw new Error('url');return u;}err=(up&&up.error)||new Error('upload');}
- throw err||new Error('upload');}
+ if(!body||!K.photo(body,scope))throw new Error('bad');const row=await store.submitPhoto(name,body,id,null,null).catch(later(id));refresh();return row;}
+/* 28 Dec 2026: no longer the upload itself. The file goes into the box on this phone and the message gets the address it will have;
+   deliver() above uploads it, as often as it takes */
+async function mediaUpload(path,blob,types){await Box.put(path,blob,types);return K.mediaUrl(path);}
+/* a chat with a bot is kept on this phone only, so its file goes up here */
+function boxNow(body){K.files(body).forEach(async p=>{const f=await Box.get(p);if(f)transport.upload(p,f.blob,f.types).then(()=>Box.sent(p),()=>{});});}
 function botAnswer(b,reply){clearTimeout(botTimer);botTyping='';refresh();
  botTimer=setTimeout(()=>{botTyping=b.uid;refresh();botTimer=setTimeout(()=>{botTyping='';botSay(b.uid,'bot',reply);speak=b.uid;clearTimeout(speakTimer);speakTimer=setTimeout(()=>{speak='';refresh();},3400);refresh();},1300);},900);}
 
@@ -1198,14 +1230,14 @@ function recDone(r){if(r.done)return;r.done=true;recClose(r);const dur=r.t0?(Dat
  const type=String(r.mime||'audio/mp4').split(';')[0],blob=new Blob(r.chunks,{type});if(!blob.size){notice=tr('voiceFailed');refresh();return;}
  sendVoice(blob,Math.min(VOICE_MAX,dur));}
 async function sendVoice(blob,dur){const bot=sel&&botOf(sel),p=!bot&&sel&&roster().get(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}
- if((!bot&&!store)||navigator.onLine===false){notice=tr('offline');refresh();return;}const name=String(own().n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
+ if((!bot&&!store)||(bot&&navigator.onLine===false)){notice=tr('offline');refresh();return;}const name=String(own().n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  voiceBusy=true;notice=tr('voiceSending');refresh();
  try{const id='v'+newPhotoId().slice(1),type=String(blob.type||'audio/mp4').split(';')[0],ext=voiceExt(type),path=scope+'/voice-'+id+'.'+ext;
   const src=await mediaUpload(path,blob,[type,ext==='webm'?'video/webm':ext==='ogg'?'video/ogg':'video/mp4']);
   const body=K.voiceBody(src,dur);if(!body||!K.voice(body,scope))throw new Error('url');
   voiceBusy=false;notice='';
-  if(bot){botSay(bot.uid,'me',body);botAnswer(bot,tr('botVoiceR'));}
-  else{const tag=p?'@'+String(p.n).trim()+' ':'';await store.submitPhoto(name,tag+body,id,draftState().draft.reply||null);}}
+  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botVoiceR'));}
+  else{const tag=p?'@'+String(p.n).trim()+' ':'';await store.submitPhoto(name,tag+body,id,draftState().draft.reply||null).catch(later(id));}}
  catch(e){notice=tr('voiceFailed');}
  voiceBusy=false;refresh();}
 /* Playing: one shared <audio>; every play button for that note shows play/pause and fills as it plays. */
@@ -1527,13 +1559,13 @@ D.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest(
  else if(a==='translate'){openId='';pick='';closeMenu();const m=messages().find(x=>x.id===id),row=D.getElementById('cm-'+id),bub=row&&row.querySelector('.cm-bub');if(!m||!bub||!W.LowiAsk)return;
   let out=bub.querySelector('.cm-trans');if(!out){out=D.createElement('div');out.className='cm-trans';out.style.cssText='margin:6px 2px 2px;padding:6px 10px;border-left:2px solid rgba(159,216,255,.6);font-size:14px;opacity:.92;white-space:pre-wrap';bub.appendChild(out);}
   out.textContent=tr('translating');const txt=String(ph0(m)||'');
-  W.LowiAsk.call({action:'translate',text:txt,to:['en','de','es'][Math.max(0,lang())]}).then(j=>{out.textContent=j.text||'';},e=>{out.textContent=tr(e&&e.code==='limit'?'trLimit':'trFail');});}else if(a==='noreply'){draft(draftState().draft.text,null);refresh();focusInput();}else if(a==='mention'){draft((D.getElementById('cmInput').value||'').replace(/@[\p{L}\p{N}_-]*$/u,'@'+b.dataset.name+' '),draftState().draft.reply);refresh();focusInput();}else if(a==='earlier'){if(stickCtl)stickCtl.release();const l=D.getElementById('cmList'),fromBottom=l?l.scrollHeight-l.scrollTop:0;roomRows+=ROOM_ROWS;paint(D.getElementById('cmPaneChat'));if(l)l.scrollTop=l.scrollHeight-fromBottom;}else if(a==='latest'){const l=D.getElementById('cmList');l.scrollTop=l.scrollHeight;if(stickCtl)stickCtl.pin();newCount=0;refresh();}else if(a==='retry-send')send(id);else if(a==='discard'){store.discard(id);refresh();}else if(a==='heart'){heartTap(b,id);}else if(a==='react'){pick='';openId='';try{await transport.react(id,b.dataset.emoji,own().n);}catch(x){notice=tr('reactFailed');}refresh();}else if(a==='report')openReport(id);else if(a==='block')blockPerson(b.dataset.uid,b.dataset.name,true);else if(a==='unblock')blockPerson(b.dataset.uid,'',false);else if(a==='delete'){
+  W.LowiAsk.call({action:'translate',text:txt,to:['en','de','es'][Math.max(0,lang())]}).then(j=>{out.textContent=j.text||'';},e=>{out.textContent=tr(e&&e.code==='limit'?'trLimit':'trFail');});}else if(a==='noreply'){draft(draftState().draft.text,null);refresh();focusInput();}else if(a==='mention'){draft((D.getElementById('cmInput').value||'').replace(/@[\p{L}\p{N}_-]*$/u,'@'+b.dataset.name+' '),draftState().draft.reply);refresh();focusInput();}else if(a==='earlier'){if(stickCtl)stickCtl.release();const l=D.getElementById('cmList'),fromBottom=l?l.scrollHeight-l.scrollTop:0;roomRows+=ROOM_ROWS;paint(D.getElementById('cmPaneChat'));if(l)l.scrollTop=l.scrollHeight-fromBottom;}else if(a==='latest'){const l=D.getElementById('cmList');l.scrollTop=l.scrollHeight;if(stickCtl)stickCtl.pin();newCount=0;refresh();}else if(a==='retry-send')send(id);else if(a==='discard'){/* a picture taken in here may exist nowhere else: the second tap deletes it */if(armed!=='drop:'+id){armed='drop:'+id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed='';refresh();},3500);refresh();return;}armed='';((boxed(id)||{}).up||[]).forEach(p=>Box.drop(p));store.discard(id);refresh();}else if(a==='heart'){heartTap(b,id);}else if(a==='react'){pick='';openId='';try{await transport.react(id,b.dataset.emoji,own().n);}catch(x){notice=tr('reactFailed');}refresh();}else if(a==='report')openReport(id);else if(a==='block')blockPerson(b.dataset.uid,b.dataset.name,true);else if(a==='unblock')blockPerson(b.dataset.uid,'',false);else if(a==='delete'){
   if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed='';renderMenu();},3500);renderMenu();return;}closeMenu();try{await transport.remove(id);}catch(x){notice=tr('deleteFailed');}refresh();}
 });
 D.addEventListener('focusin',fit);D.addEventListener('focusout',()=>requestAnimationFrame(fit));W.addEventListener('resize',()=>{fit();clearTimeout(W.__cpResize);W.__cpResize=setTimeout(()=>{if(active()){refresh();if(sk)sk.resize();}},120);});if(W.visualViewport){W.visualViewport.addEventListener('resize',fit);W.visualViewport.addEventListener('scroll',fit);}roomVV();
 D.addEventListener('lowi:chat',e=>{ensureScope();transport.notify(e.detail);if(e.detail&&['ready','reconnect','room'].includes(e.detail.type)){transport.reload();loadExtras(true);}refresh();});
-W.addEventListener('online',()=>{if(notice===tr('sendOffline')||notice===tr('offline'))notice='';ensureScope();transport.reload();loadExtras(true);});W.addEventListener('offline',refresh);W.addEventListener('storage',e=>{if(e.key===prefsKey()){prefs=K.read(deviceStorage,prefsKey(),{});prefs.blocks=prefs.blocks||{};refresh();}});
-D.addEventListener('visibilitychange',()=>{onShow();if(!D.hidden){transport.reload();loadExtras(true);refresh();}});
+W.addEventListener('online',()=>{if(notice===tr('sendOffline')||notice===tr('offline'))notice='';ensureScope();pump(true);refresh();transport.reload();loadExtras(true);});W.addEventListener('offline',refresh);W.addEventListener('storage',e=>{if(e.key===prefsKey()){prefs=K.read(deviceStorage,prefsKey(),{});prefs.blocks=prefs.blocks||{};refresh();}});
+D.addEventListener('visibilitychange',()=>{onShow();if(!D.hidden){pump(true);transport.reload();loadExtras(true);refresh();}});
 try{if(navigator.serviceWorker&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.cgTab==='foryou')openGalaxy('');});}catch(e){}
 /* Oct 16 (task 1 rework): who lives out in the spirit world, for the 3D world (body-world-3d-scene.js dresses each outer bubble with
    one person's companion and cells, and gathers everyone's companions in the far Community realm). Same companions as the map here. */

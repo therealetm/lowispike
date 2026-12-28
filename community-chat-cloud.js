@@ -35,14 +35,31 @@ function create(host, changed){
   }catch(e){if(still(id)&&turn===epoch){phase='error';error='load';changed();}return false;}finally{if(turn===epoch){flight=null;edits=[];}}})();
   flight=task;return task;
  }
+ /* 28 Dec 2026 (DECISIONS.md "a photo in the chat always goes out"): what the server's answer means for the message.
+    DETAIL: something in the meal details or a text is not accepted; the photo then goes without its details rather than not at all.
+    NO: the server will not take it as it is (e.refused, the outbox stops after three of these). Everything else is worth another try. */
+ const DETAIL=/^(22|23514|PGRST204|42703)/, NO=/^(22|2350[23]|23514|42501)/;
+ const codeOf=e=>String(e&&(e.code||e.statusCode)||''), oldKey=e=>/^PGRST30[13]$/.test(codeOf(e))||/jwt|unauthorized/i.test(String(e&&e.message||''));
+ async function fresh(sb,e){if(oldKey(e)&&sb.auth&&typeof sb.auth.refreshSession==='function')try{await request(sb.auth.refreshSession());}catch(x){}}
  async function send(m){
-  const id=uid();if(!still(m.uid)||!id)throw new Error('auth');const sb=await host.client();if(!still(id))throw new Error('auth');
+  const id=uid(),rm=m.room||room();if(!still(m.uid)||!id)throw new Error('auth');const sb=await host.client();if(!still(id))throw new Error('auth');
   // A prior insert may have committed even when its response never arrived.
-  let row=await result(sb.from('messages').select(fields).eq('id',m.id).eq('user_id',id).maybeSingle());
-  if(!row){row=await result(sb.from('messages').insert(Object.assign({id:m.id,user_id:id,room:room(),who:m.by.slice(0,40),body:m.t,reply_to:m.re},m.md&&typeof m.md==='object'?{meal:m.md}:{})).select(fields).single());}
+  const find=()=>result(sb.from('messages').select(fields).eq('id',m.id).eq('user_id',id).maybeSingle());
+  const put=md=>result(sb.from('messages').insert(Object.assign({id:m.id,user_id:id,room:rm,who:root.LowiChatCore.whole(m.by.slice(0,40)),body:m.t,reply_to:m.re},md?{meal:md}:{})).select(fields).single());
+  let row=null,md=m.md&&typeof m.md==='object'?m.md:null;
+  try{row=await find();
+   while(!row){try{row=await put(md);break;}catch(e){if(codeOf(e)==='23505'){row=await find();break;}if(md&&DETAIL.test(codeOf(e))){md=null;continue;}throw e;}}
+  }catch(e){if(NO.test(codeOf(e)))e.refused=true;await fresh(sb,e);throw e;}
   if(!still(id)||!row||row.id!==m.id||row.user_id!==id||row.body!==m.t||row.reply_to!==(m.re||null))throw new Error('missing-ack');
-  const msg=map(row,host.reactions());host.upsert(msg);changed();return msg;
+  const msg=map(row,host.reactions());if(rm===room())host.upsert(msg);changed();return msg;
  }
+ /* one file into the media bucket, up to a minute per try. The same path is written over, so a second try never leaves a second picture */
+ async function upload(path,blob,types){const sb=await host.client();let err=null;
+  for(const ct of types&&types.length?types:['image/jpeg']){let t;try{
+    const up=await Promise.race([sb.storage.from('media').upload(path,blob,{contentType:ct,upsert:true,cacheControl:'31536000'}),new Promise((_,no)=>{t=setTimeout(()=>no(new Error('timeout')),60000);})]);
+    if(up&&!up.error)return true;err=(up&&up.error)||new Error('upload');}catch(e){err=e;}finally{clearTimeout(t);}
+   if(!/^4(00|15)$/.test(codeOf(err)))break;}
+  if(codeOf(err)==='413')err.refused=true;await fresh(sb,err);throw err;}
  async function remove(mid){
   const id=uid(),m=host.messages().find(m=>m.id===mid);if(!id||!m||m.uid!==id)throw new Error('owner');const sb=await host.client();if(!still(id))throw new Error('auth');
   const rows=await result(sb.from('messages').delete().eq('id',mid).eq('user_id',id).select('id'));
@@ -59,7 +76,7 @@ function create(host, changed){
   finally{reactionBusy.delete(key);}
  }
  async function table(name,action){const id=uid();if(!id)throw new Error('auth');const sb=await host.client();if(!still(id))throw new Error('auth');const data=await result(action(sb.from(name),id));if(!still(id))throw new Error('auth');return data;}
- return {state,reload,send,remove,react,notify,reset,table,reactionBusy:(id,em)=>reactionBusy.has(id+':'+em)};
+ return {state,reload,send,upload,remove,react,notify,reset,table,reactionBusy:(id,em)=>reactionBusy.has(id+':'+em)};
 }
 if(typeof module==='object'&&module.exports)module.exports={create};else root.LowiCommunityCloud={create};
 })(typeof window==='object'?window:globalThis);

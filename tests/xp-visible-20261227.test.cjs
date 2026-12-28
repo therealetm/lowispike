@@ -85,6 +85,8 @@ test('the box cannot drift: every number is the code\'s own', () => {
   const meal = /MEAL_CAP:(\d+), MEAL_XP:(\d+),/.exec(IX);
   assert.equal(n.food, +meal[2]); assert.equal(n.foodDay, +meal[1]);
   assert.match(IX, /mealXp\(data\)\{return this\.mealWhy\(data\)\?0:this\.MEAL_XP;\}/, 'the 15 a meal pays is that number');
+  const paid = [...IX.matchAll(/n<this\.MEAL_CAP\?award\((\d+),"Meal logged",null,"meal:(spirit|plan)"/g)];
+  assert.equal(paid.length, 2); paid.forEach(m => assert.equal(+m[1], +meal[2], 'the ' + m[2] + ' meal award pays the number the box shows'));
   assert.equal(n.workLo, MF.range().min); assert.equal(n.workHi, MF.range().max); assert.equal(n.workDay, MF.PER_DAY);
   assert.equal(n.workBase, MF.BASE); assert.equal(n.workPer, MF.PER_MIN); assert.equal(n.workFrom, MF.MIN_MIN); assert.equal(n.workTo, MF.MAX_MIN);
   const finds = [GC.XP.hintBarcode, GC.XP.hintPhoto, GC.XP.ownBarcode, GC.XP.ownPhoto, GC.XP.find];
@@ -118,8 +120,10 @@ test('How it works says the same numbers as the box, and repeats the box first',
   assert.match(IX, /mealFirstXp\(\)\{/, 'the 30 of the first meal is read from the quest that pays it');
 });
 test('the box fits: one column on a phone, closer rows on a short screen (the amounts stay), gone on the shortest (the chip carries its words)', () => {
-  assert.match(CSS, /\.rk-gx\{display:grid;grid-template-columns:minmax\(0,1fr\);/); assert.match(CSS, /@media \(min-width:700px\)\{\.rk-gx\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\.rk-gx-w small\{display:block\}\}/);
-  assert.match(CSS, /\.rk-gx-w\{flex:1 1 auto;min-width:0;overflow-wrap:anywhere\}/, 'the words wrap; nothing is cut');
+  assert.match(CSS, /\.rk-gx\{display:grid;grid-template-columns:minmax\(0,1fr\);/); assert.match(CSS, /@media \(min-width:700px\)\{\.rk-gx\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\.rk-gx-w small\{flex:0 0 100%;height:auto;white-space:normal\}\}/);
+  assert.match(CSS, /\.rk-gx-w\{[^}]*display:flex;flex-wrap:wrap;[^}]*overflow:hidden\}/); assert.match(CSS, /\.rk-gx-w small\{flex:none;height:0;overflow:visible;white-space:nowrap;/, 'the grey words show beside the name only when they fit whole: never broken in the middle, and the box never grows');
+  assert.match(CSS, /\.rk-inf-gx \.rk-gx-w small\{flex:0 0 100%;height:auto;white-space:normal;/, 'How it works has them all, under each name');
+  assert.match(CSS, /\.rk-gx-w\{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;/, 'a name that is too long wraps; it is never cut');
   assert.match(CSS, /\.rk-gx-a\{flex:none;[^}]*white-space:nowrap\}/, 'the amount is never broken or squeezed');
   assert.match(CSS, /@media \(max-height:780px\)\{[^\n]*\.rm-rank \.rk-getx \.rk-gx-i\{min-height:22px;padding:0\}\.rm-rank \.rk-getx \.rk-gx-w small\{display:none\}\}/, 'a shorter screen: closer rows, no grey words');
   assert.doesNotMatch(CSS.slice(CSS.indexOf('@media (max-height:780px){.rm-rank .rk-getx')).split('\n')[0], /rk-gx-a|rk-get-g\{display:none/, 'the amounts are never hidden there');
@@ -400,6 +404,36 @@ test('a toast is in front of the rooms: "+15 XP" was drawn behind the Workout an
   assert.match(IX, /\n#toast\.toast-top\{position:fixed;width:max-content\}/);
   assert.match(IX, /<div id="toast"><\/div>/, 'the same one element, where it always was in the page');
 });
+test('XP that arrives while the workout celebration is up is one more line on it (the streak bonus was behind it)', () => {
+  const J = R('move-finish.js');
+  assert.match(J, /c\.onXp = ev => \{/);
+  assert.match(J, /if \(c\.dead \|\| amt <= 0 \|\| e\.src === 'move:session' \|\| e\.src === 'sun-full' \|\| !e\.label\) return;/, 'not the workout itself (the big number), not the sun (its own sheet follows)');
+  assert.match(J, /const line = '\+' \+ amt \+ ' XP \\u00b7 ' \+ String\(e\.label\), sp = D\.createElement\('span'\); sp\.textContent = line; box\.appendChild\(sp\);/, 'as text, never as markup');
+  assert.match(J, /if \(box\.children\.length >= 4\) return;/, 'never a wall of lines');
+  assert.match(J, /window\.addEventListener\('lowi:reward', c\.onXp\);\n        D\.body\.appendChild\(el\);/);
+  assert.match(J, /try \{ window\.removeEventListener\('lowi:reward', c\.onXp\); \} catch \(e\) \{ \}\n        c\.el\.classList\.add\('mf-out'\);/, 'it stops listening when it closes');
+  /* the same thing run: the listener cut from the file, a stand-in card */
+  const m = /        c\.onXp = ev => \{\n([\s\S]*?)\n        \};\n/.exec(J); assert.ok(m);
+  const kids = [], box = { children: kids, appendChild(x) { kids.push(x); } }, sr = { textContent: 'Done!' };
+  const el = { querySelector: q => q === '.mf-lines' ? box : q === '.mf-sr' ? sr : null };
+  const c = { dead: false }, D = { createElement: () => ({ textContent: '' }) };
+  const onXp = new Function('c', 'el', 'D', 'return ev => {\n' + m[1] + '\n};')(c, el, D);
+  onXp({ detail: { entry: { amt: 20, src: 'combo', label: 'Healthy streak \u00d75' } } });
+  onXp({ detail: { entry: { amt: 55, src: 'move:session', label: 'Workout \u00b7 5 min' } } });
+  onXp({ detail: { entry: { amt: 10, src: 'sun-full', label: 'Sun meter full' } } });
+  onXp({ detail: { entry: { amt: 0, src: 'combo', label: 'nothing' } } });
+  onXp({ detail: {} }); onXp(null);
+  assert.deepEqual(kids.map(k => k.textContent), ['+20 XP \u00b7 Healthy streak \u00d75']);
+  assert.equal(sr.textContent, 'Done!. +20 XP \u00b7 Healthy streak \u00d75', 'and it is said');
+  c.dead = true; onXp({ detail: { entry: { amt: 40, src: 'combo', label: 'Healthy streak \u00d78' } } }); assert.equal(kids.length, 1, 'nothing after it closed');
+});
+test('the "Your sun is full" sheet after a workout shows one number with a plus: its XP', () => {
+  const S = R('sun-meter.js');
+  const m = /function partsHtml\(v\) \{([\s\S]*?)\n    \}/.exec(S); assert.ok(m);
+  assert.doesNotMatch(m[1], /'\+' \+ v\.parts\[k\]\.pts|\.pts \+/, '"Move \u00d72 +8" under "+10 XP" read as the XP for moving; it was the sun\'s own count');
+  assert.match(m[1], /'<li><span>' \+ esc\(tr\(k\)\) \+ '<\/span>' \+ \(v\.parts\[k\]\.n > 1 \? '<span class="num">\u00d7' \+ v\.parts\[k\]\.n \+ '<\/span>' : ''\) \+ '<\/li>'/);
+  assert.match(S, /'<p class="ls-bonus num">\+' \+ BONUS \+ ' XP<\/p>'/, 'the XP it pays is still said');
+});
 test('food: the words say which meals count, never "daily limit"', () => {
   const MR = R('meal-result.js');
   assert.match(MR, /Only the first \{cap\} meals of a day give XP\./); assert.match(MR, /Nur die ersten \{cap\} Mahlzeiten am Tag geben XP\./); assert.match(MR, /Solo las primeras \{cap\} comidas del d\u00eda dan XP\./);
@@ -407,7 +441,7 @@ test('food: the words say which meals count, never "daily limit"', () => {
   assert.doesNotMatch(IX, /daily XP limit|daily limit, no XP/);
 });
 test('no file changed for this ends with a blank line, and the new words are in all three languages', () => {
-  for (const f of ['ranking.js', 'ranking-core.js', 'ranking.css', 'move-finish-core.js', 'move-finish.js', 'move-finish.css', 'mirror-move.js', 'mirror-hinge.js', 'mirror-move.css', 'workout-room.css', 'community-chat.js', 'meal-result.js', 'index.html', 'tests/xp-visible-20261227.test.cjs']) {
+  for (const f of ['ranking.js', 'ranking-core.js', 'ranking.css', 'move-finish-core.js', 'move-finish.js', 'move-finish.css', 'sun-meter.js', 'mirror-move.js', 'mirror-hinge.js', 'mirror-move.css', 'workout-room.css', 'community-chat.js', 'meal-result.js', 'index.html', 'tests/xp-visible-20261227.test.cjs']) {
     const s = R(f); assert.ok(s.endsWith('\n') && !s.endsWith('\n\n'), f + ' ends with one newline, no blank line');
   }
   for (const k of ['k_work', 'w_pic', 'w_game', 'w_food', 'w_shop', 'w_work', 'rng', 'iFood', 'iShop', 'iWork', 'iCam', 'lastNone', 'lastDo', 'todayX', 'xpT', 'xpNone', 'xpFoot', 'minN']) {

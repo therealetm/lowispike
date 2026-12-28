@@ -37,6 +37,7 @@
         try { const F = window.LowiFreshScrim; if (F && F.closed) F.closed(c.el); } catch (e) { }
         c.dead = true; cancelAnimationFrame(c.raf); clearTimeout(c.tm);
         D.removeEventListener('keydown', c.onKey, true);
+        try { window.removeEventListener('lowi:reward', c.onXp); } catch (e) { }
         c.el.classList.add('mf-out');
         setTimeout(() => { try { c.el.remove(); } catch (e) { } }, reduced() ? 120 : 260);
         try { if (c.prevFocus && c.prevFocus.focus && D.contains(c.prevFocus)) c.prevFocus.focus({ preventScroll: true }); } catch (e) { }
@@ -126,6 +127,21 @@
         ['pointerdown', 'touchstart', 'touchend', 'pointerup'].forEach(t => el.addEventListener(t, e => e.stopPropagation(), { passive: true }));
         c.onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close('escape'); } else if (e.key === 'Tab') { e.preventDefault(); const b = el.querySelector('.mf-go'); if (b) b.focus(); } };
         D.addEventListener('keydown', c.onKey, true);
+        /* 27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"): XP that arrives while this is up is said here,
+           as one more line. The streak bonus comes half a second after the workout and its "+20 XP" toast was behind this layer, so
+           nobody saw it. Not the workout's own entry (it is the big number) and not the sun's (its own sheet follows). */
+        c.onXp = ev => {
+            try {
+                const e = ev && ev.detail && ev.detail.entry, amt = e ? Math.round(+e.amt || 0) : 0;
+                if (c.dead || amt <= 0 || e.src === 'move:session' || e.src === 'sun-full' || !e.label) return;
+                let box = el.querySelector('.mf-lines');
+                if (!box) { box = D.createElement('p'); box.className = 'mf-lines'; const go = el.querySelector('.mf-go'); go.parentNode.insertBefore(box, go); }
+                if (box.children.length >= 4) return;
+                const line = '+' + amt + ' XP \u00b7 ' + String(e.label), sp = D.createElement('span'); sp.textContent = line; box.appendChild(sp);
+                const sr = el.querySelector('.mf-sr'); if (sr && sr.textContent) sr.textContent += '. ' + line;
+            } catch (x) { }
+        };
+        window.addEventListener('lowi:reward', c.onXp);
         D.body.appendChild(el);
         void el.offsetWidth; el.classList.add('mf-in'); /* a reflow, not a frame: a throttled or paused rAF must never leave it invisible */
         const go = el.querySelector('.mf-go'); setTimeout(() => { try { if (!c.dead && go) go.focus({ preventScroll: true }); } catch (e) { } }, 60);

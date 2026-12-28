@@ -19,7 +19,7 @@
      on every swipe until you pinched back. A pinch by hand still zooms (iOS keeps that for accessibility). -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#03050a">
-<meta name="lowi-build" content="20261228-125749">
+<meta name="lowi-build" content="20261228-132413">
 <!-- Oct 21 (open instantly): Home's 3D world (three.js + its scene) starts downloading with the page, not after the app has booted.
      Same URLs body-world-3d.js imports, so the browser reuses these. 12 Dec 2026 (rd-launch): only when the app opens on the world;
      the modulepreload links are added by #lwPre below (after the boot gate), see there. -->
@@ -119,7 +119,7 @@ set('link[rel="manifest"]',"href","doors/"+k+".webmanifest?v=20261204a");
 set('link[rel="apple-touch-icon"]',"href","doors/"+k+"/icon-180.png");
 set('meta[name="apple-mobile-web-app-title"]',"content",d[0]);
 document.title=d[0]+" \u00b7 LOWiSPIKE";})();</script>
-<script src="home-doors.js?v=20261228-125749"></script>
+<script src="home-doors.js?v=20261228-132413"></script>
 <!-- 29 Nov 2026: Android lite mode, see #lwLite above -->
 <script>try{if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("lw-lite")}catch(e){}</script>
 <!-- Nov 5 2026 (Emmanuel: "I finally want a dark mode, for the whole entire app, from the galaxy to the app interface"): Dark, the
@@ -129,9 +129,9 @@ document.title=d[0]+" \u00b7 LOWiSPIKE";})();</script>
 <script src="true-black.js?v=20261214-1"></script>
 <!-- Nov 5 2026 (owner: an optional battery-save mode that turns the galaxy into a still background, framed and saved by the user):
      read before the 3D world below decides whether to start, so a saved still galaxy never builds the world on launch. -->
-<link rel="stylesheet" href="galaxy-still.css?v=20261228-125749">
-<script src="galaxy-still-core.js?v=20261228-125749"></script>
-<script src="galaxy-still.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="galaxy-still.css?v=20261228-132413">
+<script src="galaxy-still-core.js?v=20261228-132413"></script>
+<script src="galaxy-still.js?v=20261228-132413"></script>
 <!-- App Store prep (Nov 3, branch app-store-prep): the iPhone app is this same site inside a Capacitor shell (capacitor.config.json, ios/).
      Capacitor's bridge sets window.Capacitor before any page script runs, and the bundled files are served from capacitor://localhost.
      window.LIS_NATIVE + html.lis-native let the rest of the app hide what Apple does not allow in a store app (Ko-fi tips, the
@@ -155,9 +155,9 @@ document.title=d[0]+" \u00b7 LOWiSPIKE";})();</script>
 })();</script>
 <style id="lisNativeCss">html.lis-native .hs-plus-card,html.lis-native .hs-giftkofi,html.lis-native [data-shop="plus"],html.lis-native #lcA2hs{display:none!important}</style>
 <!-- Oct 25 heat pass: one calm/rest ladder + battery saver for every heavy loop (power-saver.js) -->
-<script src="fresh-scrim.js?v=20261228-125749"></script>
+<script src="fresh-scrim.js?v=20261228-132413"></script>
 <!-- 25 Nov 2026: the default companion name ("Misty" only on the owner's account) -->
-<script src="companion-name.js?v=20261228-125749"></script>
+<script src="companion-name.js?v=20261228-132413"></script>
 <style id="spdCss">
 /* Oct 16 speed pass. (1) The old sky layers (weather rain, falling leaves, the star mist) sit under the 3D world, which covers them
    completely once it is up. They only ever showed in the split second before the world appeared - the rain / leaves flash on opening -
@@ -648,18 +648,18 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   window.LowiLaunch = { tab: tab, start: tab === "home" ? "misty" : "community", known: known, shell: S };
   if (tab !== "home") return;   /* 20 Dec 2026: behind Community the world's files load after the chat has drawn, never beside it */
   if (known) { var pl = document.createElement("link"); pl.rel = "preload"; pl.as = "image"; pl.href = "launch/home-poster.webp"; document.head.appendChild(pl); }
-  ["vendor/three-0.160.1.module.min.js?v=20261228-125749", "body-world-3d-scene.js?v=20261228-125749"].forEach(function(h){
+  ["vendor/three-0.160.1.module.min.js?v=20261228-132413", "body-world-3d-scene.js?v=20261228-132413"].forEach(function(h){
     var l = document.createElement("link"); l.rel = "modulepreload"; l.href = h; document.head.appendChild(l);
   });
 })();</script>
 <!-- 11 Dec 2026: redesign Phase 1 (flag lowi.redesign.p1, ?redesign=0 turns it off): two tabs, Home with only Misty and the Talk to Misty bar (redesign-p1.js) -->
-<link rel="stylesheet" href="redesign-p1.css?v=20261228-125749">
-<script src="redesign-p1.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="redesign-p1.css?v=20261228-132413">
+<script src="redesign-p1.js?v=20261228-132413"></script>
 <!-- 13 Dec 2026: the creator room opens inside the app, under the four-tab bar -->
-<script src="studio-frame.js?v=20261228-125749"></script>
+<script src="studio-frame.js?v=20261228-132413"></script>
 <!-- 11 Dec 2026: redesign Phases 2-5 (flags lowi.redesign.p2..p5, ?rdp2=0 etc.): chat panel, camera sheet, widget wardrobe, For You out of Community (redesign-p2.js) -->
-<link rel="stylesheet" href="redesign-p2.css?v=20261228-125749">
-<script src="redesign-p2.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="redesign-p2.css?v=20261228-132413">
+<script src="redesign-p2.js?v=20261228-132413"></script>
 <!-- 11 Dec 2026 rdA (Mockup 1): slim frosted Talk bar with small quiet icons (only voice softly lit), a light tab row, and Back everywhere (one shared helper + two-finger tap home) -->
 <style id="rdA-css">
 html.rd-p1 #rdDock{padding:0 14px calc(env(safe-area-inset-bottom,0px) + 6px)}
@@ -774,13 +774,13 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
 })();
 </script>
 <!-- 11 Dec 2026: Phase 4 in place (flag lowi.redesign.ward, ?rdward=0 turns it off): the widget wardrobe works where it is, no old pages (redesign-ward.js) -->
-<link rel="stylesheet" href="redesign-ward.css?v=20261228-125749">
-<link rel="stylesheet" href="norm.css?v=20261228-125749"><!-- 13 Dec 2026: the measures of Emmanuel's technical drawing, one place, loaded last of the redesign sheets -->
-<link rel="stylesheet" href="fy-norm.css?v=20261228-125749"><!-- 13 Dec 2026: For You posts look like the Chat's photo posts (Emmanuel: "just like the chat") -->
-<script src="redesign-ward.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="redesign-ward.css?v=20261228-132413">
+<link rel="stylesheet" href="norm.css?v=20261228-132413"><!-- 13 Dec 2026: the measures of Emmanuel's technical drawing, one place, loaded last of the redesign sheets -->
+<link rel="stylesheet" href="fy-norm.css?v=20261228-132413"><!-- 13 Dec 2026: For You posts look like the Chat's photo posts (Emmanuel: "just like the chat") -->
+<script src="redesign-ward.js?v=20261228-132413"></script>
 <!-- 11 Dec 2026: redesign B, camera sheet + result card (flag lowi.redesign.camsheet, ?rdcam=0) -->
-<link rel="stylesheet" href="cam-sheet.css?v=20261228-125749">
-<script src="cam-sheet.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="cam-sheet.css?v=20261228-132413">
+<script src="cam-sheet.js?v=20261228-132413"></script>
 </head>
 <body>
 <div id="lwLaunch" aria-hidden="true"><i class="lwl-neb"></i><i class="lwl-s" style="--x:43.3vw;--y:77.8vh;--s:2px;--t:2.5s;--dl:0.58s"></i><i class="lwl-s" style="--x:87.1vw;--y:75.9vh;--s:1.5px;--t:2.4s;--dl:0.71s"></i><i class="lwl-s" style="--x:81.7vw;--y:88.2vh;--s:2px;--t:3.6s;--dl:1.00s"></i><i class="lwl-s" style="--x:58.0vw;--y:76.8vh;--s:2.5px;--t:2.5s;--dl:0.47s"></i><i class="lwl-s" style="--x:11.5vw;--y:16.1vh;--s:1.5px;--t:2.3s;--dl:0.84s"></i><i class="lwl-s" style="--x:89.5vw;--y:68.9vh;--s:2px;--t:3.1s;--dl:0.58s"></i><i class="lwl-s" style="--x:93.9vw;--y:79.1vh;--s:2.5px;--t:2.3s;--dl:1.02s"></i><i class="lwl-s" style="--x:83.6vw;--y:90.5vh;--s:2px;--t:3.1s;--dl:1.09s"></i><i class="lwl-s" style="--x:77.4vw;--y:49.2vh;--s:2px;--t:2.6s;--dl:0.21s"></i><i class="lwl-s" style="--x:79.6vw;--y:90.1vh;--s:2.5px;--t:3.0s;--dl:0.91s"></i><i class="lwl-s" style="--x:55.8vw;--y:5.5vh;--s:2px;--t:2.6s;--dl:0.64s"></i><i class="lwl-s" style="--x:37.8vw;--y:71.8vh;--s:2px;--t:2.8s;--dl:1.10s"></i><i class="lwl-s" style="--x:81.1vw;--y:77.8vh;--s:2.5px;--t:3.5s;--dl:0.91s"></i><i class="lwl-s" style="--x:89.0vw;--y:18.1vh;--s:2px;--t:3.0s;--dl:1.19s"></i><span class="lwl-m"><span class="lwl-cw"><i class="lwl-core"></i></span><i class="lwl-glass"></i><svg class="lwl-gl" width="48" height="48" viewBox="0 0 48 48" focusable="false"><defs><radialGradient id="lwlGlintG"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d4f4ff"/><stop offset="1" stop-color="#8fe7ff" stop-opacity="0"/></radialGradient></defs><path fill="url(#lwlGlintG)" d="M24 0C25.6 15.4 32.6 22.4 48 24C32.6 25.6 25.6 32.6 24 48C22.4 32.6 15.4 25.6 0 24C15.4 22.4 22.4 15.4 24 0Z"/></svg></span><span class="lwl-arm" style="--a:-90deg"><span class="lwl-mv"><b class="lwl-b" data-k="settings" style="--a:-90deg;--i:0"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:-45deg"><span class="lwl-mv"><b class="lwl-b" data-k="water" style="--a:-45deg;--i:1"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:0deg"><span class="lwl-mv"><b class="lwl-b" data-k="move" style="--a:0deg;--i:2"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:45deg"><span class="lwl-mv"><b class="lwl-b" data-k="scan" style="--a:45deg;--i:3"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:90deg"><span class="lwl-mv"><b class="lwl-b" data-k="joy" style="--a:90deg;--i:4"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:135deg"><span class="lwl-mv"><b class="lwl-b" data-k="sleep" style="--a:135deg;--i:5"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:180deg"><span class="lwl-mv"><b class="lwl-b" data-k="gap" style="--a:180deg;--i:6"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:225deg"><span class="lwl-mv"><b class="lwl-b" data-k="fuel" style="--a:225deg;--i:7"><i><i class="lwl-lq"></i></i></b></span></span></div><script>/* Oct 28 evening: Home's own bubbles. Each bubble shows what Home showed when you last left it (lowi.launch.look, written by
@@ -939,18 +939,18 @@ document.getElementById("lwLaunch").offsetWidth</script>
   setInterval(function(){ if (D.visibilityState === "visible") save(); }, 45000);
   window.LowiLaunchSave = save; save.asOpens = asOpens;
 })();</script>
-<link rel="stylesheet" href="store-page.css?v=20261228-125749"><script src="store-page.js?v=20261228-125749"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
-<link rel="stylesheet" href="install-replay.css?v=20261228-125749"><script src="install-replay.js?v=20261228-125749"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
-<script src="account-ask.js?v=20261228-125749"></script>
-<script src="play-first.js?v=20261228-125749"></script><!-- Dec 13 2026: a new visitor plays the game first; the store page with Register comes after --><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
+<link rel="stylesheet" href="store-page.css?v=20261228-132413"><script src="store-page.js?v=20261228-132413"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
+<link rel="stylesheet" href="install-replay.css?v=20261228-132413"><script src="install-replay.js?v=20261228-132413"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
+<script src="account-ask.js?v=20261228-132413"></script>
+<script src="play-first.js?v=20261228-132413"></script><!-- Dec 13 2026: a new visitor plays the game first; the store page with Register comes after --><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
 
-<script src="power-saver.js?v=20261228-125749"></script>
+<script src="power-saver.js?v=20261228-132413"></script>
 <script id="igFresh">/* install-guide.js: was storage empty before anything ran? (a first start from the iPhone Home Screen = just added) */try{if(window.__lowiFresh==null)window.__lowiFresh=localStorage.length===0}catch(e){}</script>
 <!-- Oct 28 2026 item 29: light crash log (JS errors + a page that died in front), shown in Profil > Über & Hinweise -->
-<script src="crash-log.js?v=20261228-125749"></script>
+<script src="crash-log.js?v=20261228-132413"></script>
 <!-- Oct 25 iOS feel (Emmanuel's TikTok "Why does iOS feel so nice to use"): interruptible springs + Apple's rubber band, shared by every grabbable motion -->
-<script src="rubberband.js?v=20261228-125749"></script>
-<script src="spring.js?v=20261228-125749"></script>
+<script src="rubberband.js?v=20261228-132413"></script>
+<script src="spring.js?v=20261228-132413"></script>
 <style>
 :root{--bg:#03050a;--panel:rgba(20,23,32,.72);--panel2:rgba(30,33,45,.85);--line:rgba(202,161,90,.22);--line2:rgba(255,255,255,.07);--gold:#caa15a;--gold2:#ecd08f;--text:#f8f5ed;--muted:#a19c90;--dim:#6d695f;--hi:#f0a08a;--mid:#e6c98a;--lo:#a9dcb2;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
@@ -3784,7 +3784,7 @@ window.LowiG1 = {NEWS_OFF, mini, steps:() => stepList().map(x => x.k), start:(o)
   state:() => TOUR ? {kind:TOUR.kind, i:TOUR.i, n:TOUR.steps.length, k:TOUR.steps[TOUR.i].k} : (OB ? {kind:"ob", k:OB.kind, i:0, n:1} : null), orbNews:() => OB ? {kind:OB.kind, build:OB.build || "", mode:($("#g1Ob") || {dataset:{}}).dataset.mode || ""} : null, fairy:() => fz ? {on:fz.classList.contains("on"), home:fzHome, pos:fzPos} : null};
 })();
 </script>
-<script src="kitchen-core.js?v=20261228-125749"></script>
+<script src="kitchen-core.js?v=20261228-132413"></script>
 <style id="homecss">
 /* ===== G1 part 2: simpler Today ===== */
 #tab-home .g1-lead{margin-top:6px;font-size:15px;line-height:1.35;font-weight:600;color:var(--muted,rgba(255,255,255,.72))}
@@ -3797,9 +3797,9 @@ html:not(.g1-more-open) #tab-home .g1-fold{display:none!important}
 html[data-ui=light] #tab-home .g1-more{background:rgba(20,24,38,.04);border-color:rgba(20,24,38,.28);color:#141826}
 #tab-home .g1-more:focus-visible{outline:3px solid #9fd8ff;outline-offset:2px}
 </style>
-<script src="cart-core.js?v=20261228-125749"></script>
-<script src="carousel-core.js?v=20261228-125749"></script>
-<script src="food-names-core.js?v=20261228-125749"></script>
+<script src="cart-core.js?v=20261228-132413"></script>
+<script src="carousel-core.js?v=20261228-132413"></script>
+<script src="food-names-core.js?v=20261228-132413"></script>
 <script id="homejs">
 /* ===== LOWiSPIKE G1 part 2 (Oct 10, 2026): a simpler Today (Home) =====
    Nothing removed. Every numbered step gets one plain line saying what to tap, the top says how to read the page,
@@ -4788,11 +4788,11 @@ html.n1-talk #n1B .g1-mini .g1-face u{animation:g1Talk .28s ease-in-out 4 altern
 
 
 </style>
-<link rel="stylesheet" href="updates.css?v=20261228-125749">
-<link rel="stylesheet" id="obwCss" href="onboarding-world.css?v=20261228-125749">
-<link rel="stylesheet" href="lis-push.css?v=20261228-125749">
-<script src="lis-push.js?v=20261228-125749" defer></script>
-<link rel="stylesheet" id="rfCss" href="readability-fit.css?v=20261228-125749">
+<link rel="stylesheet" href="updates.css?v=20261228-132413">
+<link rel="stylesheet" id="obwCss" href="onboarding-world.css?v=20261228-132413">
+<link rel="stylesheet" href="lis-push.css?v=20261228-132413">
+<script src="lis-push.js?v=20261228-132413" defer></script>
+<link rel="stylesheet" id="rfCss" href="readability-fit.css?v=20261228-132413">
 <div id="app">
 
   <!-- MAIN -->
@@ -7111,7 +7111,7 @@ function safetyChipText(){
   return t;
 }
 function msCardHTML(m, i, n, when){
-  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(bodyT(m.t)) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(bodyT(m.k)) + ' · ' + (i + 1) + ' ' + mvL("of", "von", "de") + ' ' + n + '</div><div class="mv-mst">' + esc(bodyT(m.t)) + '</div><div class="mv-msd">' + esc(m.d) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
+  return '<div class="mv-msimg mv-ms-img i-' + m.img + '" role="img" aria-label="' + esc(bodyT(m.t)) + '"></div><div class="mv-msbody"><div class="tiny">' + esc(bodyT(m.k)) + ' · ' + (i + 1) + ' ' + mvL("of", "von", "de") + ' ' + n + '</div><div class="mv-mst">' + esc(bodyT(m.t)) + '</div><div class="mv-msd">' + esc(bodyShort(m.d)) + '</div><div class="mv-msw small">' + esc(when) + '</div></div><button class="mv-msx" data-mv="ms-close" aria-label="' + (window.LowiLang ? LowiLang.t("Close") : "Close") + '">' + IC.x + '</button><i class="mv-mslife"></i>';
 }
 function showMs(i, auto){
   const T = bodyTrack(P.fmt), m = T[i], c = $("#mv-ms"); if (!m || !c) return;
@@ -7152,7 +7152,7 @@ function countMove(b, dt){
 function bodySummaryHTML(fmt, reached, when){
   const T = bodyTrack(fmt), a = AFTER[fmt] || AFTER.desk;
   const list = T.map((m, i) => '<div class="mv-sumrow' + (i <= reached ? " on" : "") + '"><i></i><span><b>' + esc(bodyT(m.t)) + '</b>' + (i <= reached && when[i] ? '<span class="small dim"> · ' + esc(when[i]) + '</span>' : (i > reached ? '<span class="small dim"> · ' + mvL("next time", "nächstes Mal", "la próxima vez") + '</span>' : "")) + '</span></div>').join("");
-  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(bodyT(a.t)) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</div><div class="h3">' + esc(bodyT(a.t)) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(a.d) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
+  return '<div class="card mv-sum"><div class="mv-sumtop"><div class="mv-ms-img i-after mv-sumimg" role="img" aria-label="' + esc(bodyT(a.t)) + '"></div><div style="flex:1;text-align:left"><div class="tiny" style="color:var(--acc)">' + mvL("In your body", "In deinem Körper", "En tu cuerpo") + '</div><div class="h3">' + esc(bodyT(a.t)) + '</div><div class="small muted" style="margin-top:4px;line-height:1.45">' + esc(bodyD(a.d)) + '</div></div></div><div class="mv-sumlist">' + list + '</div></div>';
 }
 
 let P = null;          // running session
@@ -7162,8 +7162,8 @@ function beep(f, d){ if (!M.sound || (window.LowiSFX && !LowiSFX.on())) return; 
 const AUD = () => !!(window.LowiAudio && LowiAudio.on());
 function say(txt){
   if (window.R3W && R3W.session()) return; if (!(M.voice || AUD())) return; if (window.LowiAudio && LowiAudio.muted()) return;
-  if (window.LowiVoice) { LowiVoice.speak(txt, {lang:"en"}); return; } /* app-voice.js: the tutorial's human voice (Oct 21) */
-  if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = "en-US"; speechSynthesis.speak(u); } catch(e){} }
+  if (window.LowiVoice) { LowiVoice.speak(txt, {lang:mvLang()}); return; } /* app-voice.js: the tutorial's human voice (Oct 21); 28 Dec 2026: in the app's language, like the words on the screen */
+  if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = mvL("en-US", "de-DE", "es-ES"); speechSynthesis.speak(u); } catch(e){} }
 function mvHush(){ try { if (window.LowiVoice) LowiVoice.cancel(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 async function lockScreen(on){ try { if (on && navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); else if (!on && wake) { await wake.release(); wake = null; } } catch(e){} }
 /* 27 Dec 2026 (the same report: a 12-minute workout that gave nothing): a workout that is running when the page goes out of sight is
@@ -7224,7 +7224,7 @@ function playerHTML(){
     '<div class="mv-ptop mp-top wkp-top"><button class="mv-icon mp-x wkp-x" data-mv="end-ask" data-bx aria-label="' + MVW.end() + '">' + IC.x + '</button><div class="mp-title wkp-title"><div class="tiny">' + esc(P.name) + (P.postMeal ? " · " + mvL("after a meal", "nach dem Essen", "después de comer") : "") + '</div><div class="wkp-left"><span class="h3 num" id="mv-left">' + mmss(P.plan.total) + '</span> <span>' + MVW.left() + '</span></div></div><button class="mv-icon wkp-tg' + (M.sound ? " on" : "") + '" data-mv="sound">' + IC.bell + '<span>' + MVW.beeps() + '</span></button><button class="mv-icon wkp-tg' + ((M.voice || (AUD() && !LowiAudio.muted())) ? " on" : "") + '" data-mv="voice">' + IC.voice + '<span>' + MVW.voice() + '</span></button></div>' +
     '<div class="mv-segs mp-segs wkp-segs" aria-hidden="true">' + segs + '</div>' +
     '<div class="mv-stage mp-stage wkp-stage"><svg id="mv-fig" viewBox="10 0 190 200" aria-hidden="true"></svg><div class="mv-count" id="mv-count">3</div></div>' +
-    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">' + mvL("Get ready", "Mach dich bereit", "Prepárate") + '</div><div class="mv-move" id="mv-name">' + esc(MOVES[P.plan.blocks[0].move].n) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
+    '<div class="wkp-side"><div class="mv-info mp-info wkp-info"><div class="tiny" id="mv-type">' + mvL("Get ready", "Mach dich bereit", "Prepárate") + '</div><div class="mv-move" id="mv-name">' + esc(P.plan.blocks[0].n || mvN(P.plan.blocks[0].move)) + '</div><div class="mv-big num" id="mv-block">0:00</div><div class="p" id="mv-cue"></div>' +
     '<div class="mp-zone" id="mp-zone" aria-live="polite"><i aria-hidden="true"></i><span>' + mvL("Working", "Hier arbeitet", "Trabajan") + '</span><b></b></div><div class="small gold" id="mv-gear"></div><div class="small dim" id="mv-easy"></div></div>' +
     '<div class="mv-safe" id="mv-safe" role="note"><span>' + esc(safetyChipText()) + '</span><button data-mv="safe-x" aria-label="' + mvL("Close this tip", "Tipp schließen", "Cerrar este consejo") + '">' + IC.x + '</button></div>' +
     '<div class="mv-next small muted" id="mv-next"></div>' +
@@ -7234,8 +7234,8 @@ function playerHTML(){
     '<div class="mv-confirm hidden" id="mv-confirm" role="alertdialog" aria-labelledby="mv-confirm-h"><div class="card"><div class="h3" id="mv-confirm-h">' + mvL("End this workout?", "Training beenden?", "¿Terminar el entreno?") + '</div><div class="small muted" style="margin-top:4px" id="mv-confirm-t"></div><div class="mv-row" style="gap:8px;margin-top:14px"><button class="btn ghost mv-sm" data-mv="end-keep">' + mvL("Keep going", "Weitermachen", "Seguir") + '</button><button class="btn primary mv-sm" data-mv="end-save">' + mvL("End and save", "Beenden und speichern", "Terminar y guardar") + '</button></div></div></div>';
 }
 const typeLabel = {warm:"Warm-up", work:"Move", rest:"Rest", cool:"Cool-down"};
-/* 24 Dec 2026 (tester: in German and Spanish the player's own labels were English): the player's chrome in three languages. Move names
-   and their long cue texts stay as they are (hundreds of strings; the picture and the voice carry them). */
+/* 24 Dec 2026 (tester: in German and Spanish the player's own labels were English): the player's chrome in three languages. 28 Dec 2026: the
+   exercises' names, how to do them and the voice too (MOVES_TR, mvN, mvC). */
 const typeWord = k => ({warm:mvL("Warm-up", "Aufwärmen", "Calentamiento"), work:mvL("Move", "Übung", "Ejercicio"), rest:mvL("Rest", "Pause", "Descanso"), cool:mvL("Cool-down", "Ausklang", "Vuelta a la calma")})[k] || "";
 const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","Músculo"],"Blood sugar":["Blutzucker","Azúcar en sangre"],"Brain":["Kopf","Cabeza"],"Long game":["Auf lange Sicht","A largo plazo"],"Quick fuel":["Schnelle Energie","Energía rápida"],"Soleus":["Wadenmuskel","Sóleo"],"Fuel mix":["Energie-Mix","Mezcla de energía"],"Fuel":["Energie","Energía"],"Oxygen":["Sauerstoff","Oxígeno"],
   "Blood on the move":["Das Blut kommt in Fahrt","La sangre se mueve"],"Glutes switch on":["Der Po schaltet sich ein","Los glúteos se activan"],"Sugar doors open":["Die Zuckertüren gehen auf","Se abren las puertas del azúcar"],"Calm and steady":["Ruhig und gleichmäßig","Con calma y constancia"],"Small, but it counts":["Klein, aber es zählt","Pequeño, pero cuenta"],
@@ -7245,6 +7245,202 @@ const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","
   "Two engines on":["Zwei Motoren an","Dos motores en marcha"],"More muscle, more demand":["Mehr Muskeln, mehr Bedarf","Más músculo, más demanda"],"Sugar doors open everywhere":["Überall gehen Zuckertüren auf","Se abren puertas del azúcar por todas partes"],"Arm sets count":["Die Arm-Sätze zählen","Las series de brazos cuentan"],
   "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
 function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
+/* 28 Dec 2026: the sentences under those titles too (they stayed English for German and Spanish people, during and after a workout).
+   Same claims as the English, in shorter words. The shared GLUT4 sentence is its own entry (S_GLUT4), its endings follow */
+const BODY_DTR = {
+  "The first moves run on quick fuel already stored in the muscle. Lying down takes the load off your joints, so the muscles can do the work.":
+    ["Die ersten Bewegungen laufen mit schnellem Treibstoff, der schon im Muskel liegt. Im Liegen sind deine Gelenke entlastet, die Muskeln machen die Arbeit.",
+     "Los primeros movimientos usan el combustible rápido que ya está en el músculo. En la cama tus articulaciones descansan y trabajan los músculos."],
+  "Ankle and leg moves squeeze the veins in your calves and help push blood back toward your heart.":
+    ["Wenn du Füße und Beine bewegst, drücken die Waden auf die Venen und schieben das Blut zurück zum Herzen.",
+     "Al mover los tobillos y las piernas, los gemelos aprietan las venas y ayudan a llevar la sangre de vuelta al corazón."],
+  "Bridges work your glutes, some of the biggest muscles you have. Big muscles at work means more places for sugar to go.":
+    ["Die Brücke trainiert deinen Po, einen der größten Muskeln, die du hast. Arbeiten große Muskeln, hat der Zucker mehr Platz.",
+     "El puente trabaja los glúteos, de los músculos más grandes que tienes. Si trabajan músculos grandes, el azúcar tiene más sitio."],
+  "Working muscles move GLUT4, their sugar doors, to the surface, with little need for insulin. Lying down works too: what matters is the muscle working.":
+    ["Arbeitende Muskeln schieben GLUT4, ihre Zuckertüren, an die Oberfläche und brauchen dafür kaum Insulin. Das klappt auch im Liegen: Hauptsache, der Muskel arbeitet.",
+     "Los músculos que trabajan llevan GLUT4, sus puertas del azúcar, a la superficie y casi no necesitan insulina. En la cama también funciona: lo importante es que el músculo trabaje."],
+  "Slow, steady movement with long breaths out helps many people feel calmer.":
+    ["Langsame, gleichmäßige Bewegung und langes Ausatmen machen viele Menschen ruhiger.",
+     "Moverse despacio y soltar el aire poco a poco ayuda a mucha gente a sentirse más tranquila."],
+  "Gentle strength work done often keeps your muscles working, and working muscle is the biggest place your blood sugar can go.":
+    ["Sanftes Krafttraining, oft gemacht, hält deine Muskeln in Arbeit. Und arbeitende Muskeln sind der größte Platz für deinen Blutzucker.",
+     "La fuerza suave, hecha a menudo, mantiene tus músculos en marcha. Y el músculo que trabaja es el mayor sitio para el azúcar de tu sangre."],
+  "The first contractions run on ATP and creatine phosphate, quick fuel stored right in the muscle. It lasts seconds, so slower fuel systems start ramping up at once.":
+    ["Am Anfang nutzt der Muskel ATP und Kreatinphosphat, schnellen Treibstoff direkt im Muskel. Er reicht nur Sekunden, deshalb fahren die langsameren Systeme sofort hoch.",
+     "Al principio el músculo usa ATP y fosfato de creatina, combustible rápido guardado en él. Dura segundos, así que los sistemas más lentos arrancan enseguida."],
+  "Heart rate nudges up and each calf squeeze pumps blood back up from your legs, where it tends to pool when you sit still.":
+    ["Dein Puls steigt ein wenig, und jede Wadenbewegung pumpt Blut aus den Beinen nach oben. Beim Stillsitzen sammelt es sich dort.",
+     "El pulso sube un poco y cada apretón del gemelo bombea sangre desde las piernas, donde se queda cuando te sientas sin moverte."],
+  "The soleus is a deep calf muscle made mostly of endurance fibres. It stores little sugar of its own, so it draws on sugar and fat from your blood and can keep going a long time.":
+    ["Der Soleus ist ein tiefer Wadenmuskel für Ausdauer. Er speichert selbst wenig Zucker, holt sich Zucker und Fett aus dem Blut und hält lange durch.",
+     "El sóleo es un músculo profundo de la pantorrilla, hecho para aguantar. Guarda poco azúcar, así que toma azúcar y grasa de la sangre y puede seguir mucho rato."],
+  "Working muscle moves sugar transporters called GLUT4 to its surface, so it can pull sugar out of your blood with little need for insulin.":
+    ["Arbeitende Muskeln schieben Zuckertüren, die GLUT4 heißen, an ihre Oberfläche. So holen sie Zucker aus dem Blut und brauchen dafür kaum Insulin.",
+     "El músculo que trabaja lleva a su superficie unas puertas del azúcar llamadas GLUT4. Así saca azúcar de la sangre y casi no necesita insulina."],
+  "After a meal, this is the part that softens the spike.":
+    ["Nach dem Essen macht genau das die Zuckerspitze flacher.",
+     "Después de comer, esto es lo que suaviza el pico."],
+  "In a lab study, people who kept this move going while seated after a sugary drink had a smaller blood sugar rise than when they sat still. The effect grew with time spent moving.":
+    ["In einer Laborstudie stieg der Blutzucker nach einem süßen Getränk weniger, wenn die Leute im Sitzen diese Bewegung machten. Je länger, desto größer war der Effekt.",
+     "En un estudio de laboratorio, el azúcar en sangre subió menos tras una bebida dulce cuando la gente hacía este movimiento sentada. Cuanto más rato, mayor fue el efecto."],
+  "Moving sends more blood to the brain. Many people feel more alert after a short movement break than after sitting straight through.":
+    ["Bewegung bringt mehr Blut ins Gehirn. Viele fühlen sich nach einer kurzen Bewegungspause wacher als nach langem Sitzen.",
+     "Moverse lleva más sangre al cerebro. Mucha gente se siente más despierta tras una pausa corta de movimiento que tras estar sentada todo el rato."],
+  "At this easy effort your muscles burn a mix of sugar and fat. The longer you keep moving, the bigger fat's share tends to get.":
+    ["Bei dieser leichten Anstrengung verbrennen deine Muskeln Zucker und Fett. Je länger du dich bewegst, desto größer wird meist der Anteil vom Fett.",
+     "Con este esfuerzo suave tus músculos queman azúcar y grasa. Cuanto más sigues, mayor suele ser la parte de grasa."],
+  "The first reps run on ATP and creatine phosphate, the quick fuel stored in your muscles. It lasts only seconds, which is why the first reps feel easy.":
+    ["Die ersten Wiederholungen laufen mit ATP und Kreatinphosphat, dem schnellen Treibstoff in deinen Muskeln. Er reicht nur Sekunden, darum fühlen sie sich leicht an.",
+     "Las primeras repeticiones usan ATP y fosfato de creatina, el combustible rápido de tus músculos. Dura solo segundos, por eso parecen fáciles."],
+  "As a set goes on, your nervous system calls in more muscle fibres to keep the movement going. More fibres working means more fuel burned.":
+    ["Je länger ein Satz dauert, desto mehr Muskelfasern ruft dein Nervensystem dazu. Mehr Fasern verbrauchen mehr Treibstoff.",
+     "Cuanto más dura la serie, más fibras musculares llama tu sistema nervioso. Más fibras trabajando gastan más combustible."],
+  "Heart rate rises during each set and blood rushes into the working muscle. That warm, full feeling is extra blood flow.":
+    ["Bei jedem Satz steigt dein Puls und Blut strömt in den Muskel. Das warme, volle Gefühl ist mehr Durchblutung.",
+     "En cada serie sube el pulso y la sangre corre hacia el músculo. Esa sensación cálida y llena es más riego de sangre."],
+  "Arms and legs both count.":
+    ["Arme und Beine zählen beide.",
+     "Cuentan los brazos y las piernas."],
+  "Strength moves run mostly on glycogen, the sugar stored inside the muscle. Using some of it leaves room to store sugar from your next meal in muscle.":
+    ["Kraftübungen laufen vor allem mit Glykogen, dem Zucker im Muskel. Verbrauchst du davon etwas, ist Platz für den Zucker aus deiner nächsten Mahlzeit.",
+     "Los ejercicios de fuerza usan sobre todo glucógeno, el azúcar guardado en el músculo. Si gastas una parte, queda sitio para el azúcar de tu próxima comida."],
+  "Many people feel calmer and more upbeat after a short bout of exercise. Endorphins and endocannabinoids are thought to play a part.":
+    ["Viele fühlen sich nach kurzer Bewegung ruhiger und besser gelaunt. Vermutlich spielen Endorphine und Endocannabinoide dabei mit.",
+     "Mucha gente se siente más tranquila y animada tras un rato corto de ejercicio. Se cree que influyen las endorfinas y los endocannabinoides."],
+  "Muscle is the body's largest store for sugar. Training it regularly is one of the most reliable ways to help insulin work better over time.":
+    ["Muskeln sind der größte Zuckerspeicher im Körper. Sie regelmäßig zu trainieren ist einer der verlässlichsten Wege, damit Insulin auf Dauer besser wirkt.",
+     "El músculo es el mayor almacén de azúcar del cuerpo. Entrenarlo a menudo es una de las formas más fiables de que la insulina funcione mejor con el tiempo."],
+  "Your first steps run on ATP and creatine phosphate, quick fuel stored in your leg muscles. It lasts seconds, so your body is already ramping up other systems.":
+    ["Deine ersten Schritte laufen mit ATP und Kreatinphosphat, schnellem Treibstoff in den Beinmuskeln. Er reicht nur Sekunden, dein Körper fährt schon die nächsten Systeme hoch.",
+     "Tus primeros pasos usan ATP y fosfato de creatina, combustible rápido de las piernas. Dura segundos, así que tu cuerpo ya está arrancando otros sistemas."],
+  "Heart rate and breathing climb, and blood vessels in your legs widen to send more blood to the working muscles.":
+    ["Puls und Atmung steigen, und die Adern in deinen Beinen werden weiter, damit mehr Blut zu den Muskeln kommt.",
+     "Suben el pulso y la respiración, y los vasos de tus piernas se abren para llevar más sangre a los músculos."],
+  "After about two to three minutes, oxygen supply catches up with what your muscles need. Most of your energy now comes from aerobic burning, which is why walking starts to feel easier.":
+    ["Nach etwa zwei bis drei Minuten kommt genug Sauerstoff in den Muskeln an. Die meiste Energie entsteht jetzt mit Sauerstoff, darum fühlt sich das Gehen leichter an.",
+     "Tras unos dos o tres minutos llega oxígeno suficiente a tus músculos. Casi toda la energía sale ahora con oxígeno, por eso caminar parece más fácil."],
+  "A walk after a meal is one of the best-studied ways to soften the spike.":
+    ["Ein Spaziergang nach dem Essen ist einer der am besten untersuchten Wege, die Zuckerspitze flacher zu machen.",
+     "Pasear después de comer es una de las formas mejor estudiadas de suavizar el pico."],
+  "Brisk walking raises blood flow to the brain. Many people notice a better mood and clearer thinking within about ten minutes.":
+    ["Zügiges Gehen bringt mehr Blut ins Gehirn. Viele merken nach etwa zehn Minuten bessere Laune und einen klareren Kopf.",
+     "Caminar a buen ritmo lleva más sangre al cerebro. Mucha gente nota mejor ánimo y la mente más clara en unos diez minutos."],
+  "In a study of people with type 2 diabetes, a 10-minute walk after each meal lowered blood sugar after meals more than one 30-minute walk at another time of day.":
+    ["In einer Studie mit Menschen mit Typ-2-Diabetes senkten 10 Minuten Gehen nach jeder Mahlzeit den Blutzucker nach dem Essen stärker als 30 Minuten am Stück zu einer anderen Tageszeit.",
+     "En un estudio con personas con diabetes tipo 2, caminar 10 minutos después de cada comida bajó más el azúcar tras comer que un solo paseo de 30 minutos a otra hora."],
+  "At walking pace fat already supplies a good part of your fuel. Its share keeps climbing the longer you go, more so past 20 to 30 minutes.":
+    ["Beim Gehen kommt schon ein guter Teil deiner Energie aus Fett. Je länger du gehst, desto mehr wird es, vor allem nach 20 bis 30 Minuten.",
+     "Al caminar, buena parte de tu energía ya sale de la grasa. Cuanto más sigues, más aumenta, sobre todo pasados 20 o 30 minutos."],
+  "Legs and arms both start on ATP and creatine phosphate, the seconds-long quick fuel stored in muscle.":
+    ["Beine und Arme starten mit ATP und Kreatinphosphat, dem schnellen Treibstoff im Muskel, der nur Sekunden reicht.",
+     "Piernas y brazos empiezan con ATP y fosfato de creatina, el combustible rápido del músculo que dura segundos."],
+  "Adding arm work while you walk puts more muscle to work at once, so your heart rate rises a little more than with walking alone.":
+    ["Arbeiten beim Gehen auch die Arme, sind mehr Muskeln gleichzeitig dran. Dein Puls steigt etwas mehr als beim Gehen allein.",
+     "Si al caminar también mueves los brazos, trabaja más músculo a la vez. El pulso sube un poco más que solo caminando."],
+  "After two to three minutes, oxygen supply catches up with demand and aerobic burning takes over most of the work.":
+    ["Nach zwei bis drei Minuten reicht der Sauerstoff aus, und dein Körper macht die meiste Energie damit.",
+     "Tras dos o tres minutos el oxígeno alcanza y tu cuerpo saca de él casi toda la energía."],
+  "Legs and arms together give sugar from your meal more places to go.":
+    ["Beine und Arme zusammen geben dem Zucker aus deinem Essen mehr Platz.",
+     "Piernas y brazos juntos dan más sitio al azúcar de tu comida."],
+  "The arm moves use glycogen, the sugar stored in your shoulders and arms, which leaves room to park sugar from your next meal there.":
+    ["Die Armübungen verbrauchen Glykogen, den Zucker in Schultern und Armen. So ist dort Platz für den Zucker aus deiner nächsten Mahlzeit.",
+     "Los ejercicios de brazos gastan glucógeno, el azúcar guardado en hombros y brazos. Así queda sitio para el azúcar de tu próxima comida."],
+  "Many people feel more upbeat after about ten minutes of brisk movement. Endorphins and endocannabinoids are thought to play a part.":
+    ["Viele sind nach etwa zehn Minuten zügiger Bewegung besser gelaunt. Vermutlich spielen Endorphine und Endocannabinoide dabei mit.",
+     "Mucha gente se siente más animada tras unos diez minutos de movimiento a buen ritmo. Se cree que influyen las endorfinas y los endocannabinoides."],
+  "At this steady pace fat covers a good part of your fuel, and its share keeps rising the longer you keep going.":
+    ["Bei diesem ruhigen Tempo kommt ein guter Teil deiner Energie aus Fett, und je länger du weitermachst, desto mehr wird es.",
+     "A este ritmo constante, buena parte de tu energía sale de la grasa, y aumenta cuanto más sigues."],
+  "Sit up slowly and stay seated for a moment before you stand. Your muscles keep refilling their sugar stores for a while after you stop.":
+    ["Setz dich langsam auf und bleib kurz sitzen, bevor du aufstehst. Deine Muskeln füllen ihre Zuckerspeicher noch eine Weile weiter auf.",
+     "Incorpórate despacio y espera un momento en el borde de la cama antes de levantarte. Tus músculos siguen llenando su reserva de azúcar un rato más."],
+  "For a while your muscles keep taking up sugar more readily and insulin works a little better. Do this after meals and the small wins stack up across the day.":
+    ["Eine Weile nehmen deine Muskeln noch leichter Zucker auf, und Insulin wirkt etwas besser. Mach das nach dem Essen, dann summiert es sich über den Tag.",
+     "Durante un rato tus músculos siguen tomando azúcar con más facilidad y la insulina funciona un poco mejor. Hazlo después de comer y se irá sumando durante el día."],
+  "In the hours after strength work, muscles rebuild protein and refill their sugar stores, and insulin works a little better while they do. Some protein at your next meal helps the repair.":
+    ["In den Stunden nach dem Krafttraining bauen Muskeln Eiweiß auf und füllen ihre Zuckerspeicher, und Insulin wirkt dabei etwas besser. Etwas Eiweiß bei der nächsten Mahlzeit hilft mit.",
+     "En las horas tras hacer fuerza, los músculos reconstruyen proteína y llenan su reserva de azúcar, y la insulina funciona un poco mejor. Algo de proteína en la próxima comida ayuda."],
+  "Breathing and heart rate settle within minutes. The extra oxygen your body uses afterwards (EPOC) is small after an easy walk, but insulin sensitivity can stay a bit higher for hours.":
+    ["Atmung und Puls werden in wenigen Minuten ruhig. Nach einem leichten Spaziergang braucht dein Körper nur wenig Sauerstoff extra (EPOC), aber Insulin kann noch Stunden etwas besser wirken.",
+     "La respiración y el pulso se calman en minutos. Tras un paseo suave tu cuerpo gasta poco oxígeno extra (EPOC), pero la insulina puede funcionar algo mejor durante horas."],
+  "Arms and legs keep refilling their sugar stores for a while, and insulin sensitivity can stay a bit higher for hours. Breathing and heart rate settle within minutes.":
+    ["Arme und Beine füllen ihre Zuckerspeicher noch eine Weile auf, und Insulin kann Stunden etwas besser wirken. Atmung und Puls werden in wenigen Minuten ruhig.",
+     "Brazos y piernas siguen llenando su reserva de azúcar un rato, y la insulina puede funcionar algo mejor durante horas. La respiración y el pulso se calman en minutos."]
+};
+function bodyD(en){ const g = String(en).startsWith(S_GLUT4 + " ") ? S_GLUT4 : "", rest = g ? en.slice(g.length + 1) : en, f = x => { const r = BODY_DTR[x]; return r ? mvL(x, r[0], r[1]) : x; }; return g ? f(g) + " " + f(rest) : f(rest); }
+/* the small card in the player has room for one thought: whole sentences up to about 120 letters, never one cut off with "..." */
+function bodyShort(en){ const p = bodyD(en).match(/[^.!?]+[.!?]+/g) || [bodyD(en)]; let o = p[0].trim(); for (let i = 1; i < p.length && (o + p[i]).length <= 120; i++) o += " " + p[i].trim(); return o; }
+/* 28 Dec 2026: the exercises' names and how to do them, in German and Spanish [name, how, nombre, cómo]; the English is in MOVES. A coach
+   plan brings its own words (b.n, b.cue, coach.js), already in the person's language */
+const MOVES_TR = {
+  soleus: ["Fersen heben", "Die Fußballen bleiben am Boden. Fersen so hoch wie möglich, dann fallen lassen. Immer im gleichen Takt.", "Elevar talones", "La punta del pie se queda en el suelo. Sube los talones todo lo que puedas y déjalos caer. Siempre al mismo ritmo."],
+  march_slow: ["Locker marschieren", "Zum Aufwärmen. Heb ein Knie, dann das andere, ganz locker.", "Marcha suave sentada", "Para calentar. Sube una rodilla y luego la otra, sin prisa."],
+  march: ["Marschieren im Sitzen", "Heb ein Knie, dann das andere. Sitz aufrecht, lehn dich nicht zurück. Die Arme schwingen mit.", "Marcha sentada", "Sube una rodilla y luego la otra. Espalda recta, sin echarte atrás. Mueve los brazos."],
+  toeraise: ["Zehen heben", "Die Fersen bleiben unten. Zehen hoch, langsam wieder senken.", "Elevar puntas", "Los talones se quedan abajo. Sube las puntas y bájalas despacio."],
+  legext: ["Bein strecken", "Streck ein Bein, bis es gerade ist, kurz halten, langsam senken. Dann das andere.", "Estirar la pierna", "Estira una pierna hasta que quede recta, aguanta un poco y baja despacio. Luego la otra."],
+  punch: ["Boxen im Sitzen", "Schnelle, leichte Schläge nach vorn. Schultern locker, weiteratmen.", "Golpes en la silla", "Golpes rápidos y suaves al frente. Hombros sueltos, respira."],
+  curl: ["Bizeps-Curls", "Ellenbogen am Körper. Hochbeugen, langsam senken.", "Curl de bíceps", "Codos pegados al cuerpo. Sube y baja despacio."],
+  press: ["Überkopfdrücken", "Von den Schultern gerade nach oben, dann zurück. Die Rippen bleiben unten.", "Empuje hacia arriba", "Desde los hombros hacia arriba y vuelve. Las costillas se quedan abajo."],
+  frontraise: ["Arme nach vorn heben", "Gestreckte Arme bis auf Schulterhöhe, langsam senken.", "Elevación frontal", "Brazos rectos hasta la altura de los hombros, baja despacio."],
+  reach_slow: ["Strecken und atmen", "Streck einen Arm nach oben, atme aus, wenn er sinkt. Ganz ruhig.", "Estirar y respirar", "Sube un brazo y suelta el aire al bajarlo. Con calma."],
+  rest_seat: ["Pause", "Locker ausschütteln und atmen.", "Descanso", "Suelta los músculos y respira."],
+  walk_easy: ["Locker gehen", "Ruhiges Tempo: Du kannst noch in ganzen Sätzen reden.", "Paso suave", "Ritmo tranquilo: puedes hablar con frases enteras."],
+  walk_brisk: ["Zügig gehen", "Etwas schneller: Reden geht nur in kurzen Sätzen, aber du bist nicht außer Atem.", "Paso rápido", "Un poco más rápido: hablas con frases cortas, pero no te falta el aire."],
+  walk_cool: ["Ausgehen", "Werde langsamer. Atme lang aus.", "Paso para bajar el ritmo", "Ve más despacio. Suelta el aire poco a poco."],
+  walk_curl: ["Gehen und Curls", "Geh weiter. Beide Arme beugen, langsam senken.", "Caminar y curl", "Sigue caminando. Dobla los dos brazos y baja despacio."],
+  walk_punch: ["Gehen und Boxen", "Kleine, leichte Schläge nach vorn, während du gehst.", "Caminar y golpes", "Golpes pequeños y suaves al frente mientras caminas."],
+  walk_raise: ["Gehen und Arme heben", "Arme bis auf Schulterhöhe, langsam senken, weitergehen.", "Caminar y elevar brazos", "Brazos hasta los hombros, baja despacio, sigue caminando."],
+  ankle_pump: ["Füße strecken und anziehen", "Beine lang. Streck die Zehen weg, dann zieh sie zu dir. Immer im gleichen Takt.", "Bombear los tobillos", "Piernas largas. Aleja las puntas y luego tráelas hacia ti. Siempre al mismo ritmo."],
+  bridge: ["Brücke", "Knie gebeugt, Füße flach. Po anspannen, Hüfte heben, kurz halten, langsam senken.", "Puente de glúteos", "Rodillas dobladas, pies planos. Aprieta los glúteos, sube la cadera, aguanta y baja despacio."],
+  heel_slide: ["Fersen gleiten", "Schieb eine Ferse weg, bis das Bein lang ist, dann zieh sie zurück. Dann die andere.", "Deslizar el talón", "Desliza un talón hasta estirar la pierna y vuelve. Luego el otro."],
+  leg_raise: ["Gestrecktes Bein heben", "Ein Knie gebeugt, Fuß flach. Heb das andere Bein gestreckt bis auf Kniehöhe, langsam senken. Nach der Hälfte wechseln.", "Elevar pierna recta", "Una rodilla doblada, pie plano. Sube la otra pierna recta hasta esa rodilla y baja despacio. Cambia a la mitad."],
+  bed_march: ["Marschieren im Liegen", "Knie gebeugt. Heb einen Fuß, Knie zu dir, senken, dann der andere. Der Rücken bleibt locker.", "Marcha en la cama", "Rodillas dobladas. Sube un pie, la rodilla hacia ti, baja y cambia. La espalda, suelta."],
+  chest_press: ["Brustdrücken im Liegen", "Ellenbogen auf dem Bett, Hände über der Brust. Gerade nach oben drücken, langsam senken.", "Empuje de pecho en la cama", "Codos en la cama, manos sobre el pecho. Empuja hacia el techo y baja despacio."],
+  pullover: ["Arme über den Kopf", "Arme gerade nach oben. Führ sie nach hinten, so weit es angenehm ist, dann zurück.", "Brazos sobre la cabeza", "Brazos rectos hacia arriba. Llévalos atrás hasta donde sea cómodo y vuelve."],
+  bed_reach: ["Strecken und atmen", "Einatmen, die Arme gehen über den Kopf. Ausatmen, sie kommen zurück.", "Estirar y respirar", "Toma aire mientras los brazos van sobre la cabeza. Suéltalo al volver."],
+  bed_breath: ["Bauchatmung", "Knie gebeugt, eine Hand auf dem Bauch. Durch die Nase einatmen, der Bauch hebt sich, dann lang ausatmen.", "Respirar con la barriga", "Rodillas dobladas, una mano en la barriga. Toma aire por la nariz y la barriga sube, luego suéltalo despacio."],
+  rest_bed: ["Pause", "Bleib ruhig liegen und atme.", "Descanso", "No te muevas y respira."],
+  knee_hug: ["Knie umarmen", "Zieh ein Knie zur Brust, halt es sanft, lass es wieder sinken. Dann das andere.", "Abrazar la rodilla", "Lleva una rodilla al pecho, sujétala suave y bájala. Luego la otra."],
+  lying_twist: ["Knie zur Seite", "Knie zusammen, lass sie sanft zur Seite sinken, zurück zur Mitte, dann die andere Seite. Die Schultern bleiben unten.", "Rodillas a los lados", "Rodillas juntas, déjalas caer suave a un lado, vuelve al centro y al otro. Los hombros no se levantan."],
+  pelvic_tilt: ["Becken kippen", "Knie gebeugt. Drück den unteren Rücken sanft ins Bett, dann loslassen. Klein und langsam.", "Bascular la pelvis", "Rodillas dobladas. Aprieta suave la zona baja de la espalda contra la cama y suelta. Pequeño y lento."],
+  dead_bug: ["Käfer", "Arme hoch, Knie über der Hüfte. Senk langsam einen Arm nach hinten und das andere Bein nach vorn, dann wechseln. Der untere Rücken bleibt unten.", "Bicho muerto", "Brazos arriba, rodillas sobre la cadera. Baja despacio un brazo atrás y la pierna contraria, luego cambia. La espalda baja no se levanta."],
+  clam: ["Muschel", "Leg dich auf die Seite, Knie gebeugt, Füße zusammen. Das obere Knie öffnen wie eine Muschel, dann schließen.", "Almeja", "Túmbate de lado, rodillas dobladas, pies juntos. Abre la rodilla de arriba como una almeja y ciérrala."],
+  side_leg: ["Bein zur Seite heben", "Leg dich auf die Seite, unteres Knie gebeugt. Das obere Bein gestreckt heben, langsam senken.", "Elevar pierna de lado", "Túmbate de lado, rodilla de abajo doblada. Sube la pierna de arriba recta y baja despacio."],
+  cat_cow: ["Katze und Kuh", "Auf Händen und Knien. Rücken rund, Kopf runter, dann den Bauch sinken lassen und hochschauen.", "Gato y vaca", "A cuatro patas. Redondea la espalda y baja la cabeza, luego deja caer la barriga y mira arriba."],
+  child_pose: ["Kindhaltung", "Setz die Hüfte zu den Fersen, die Arme lang nach vorn. Atme langsam.", "Postura del niño", "Lleva la cadera a los talones, brazos largos al frente. Respira despacio."],
+  neck_roll: ["Kopf neigen", "Sitz aufrecht. Neig den Kopf sanft zur Seite, zurück zur Mitte, dann die andere Seite.", "Inclinar el cuello", "Siéntate con la espalda recta. Inclina la cabeza suave a un lado, vuelve al centro y al otro."],
+  shoulder_roll: ["Schultern kreisen", "Zieh die Schultern zu den Ohren, dann nach hinten und unten. Langsame Kreise.", "Círculos de hombros", "Sube los hombros a las orejas, llévalos atrás y abajo. Círculos lentos."],
+  sit_stand: ["Aufstehen und hinsetzen", "Füße flach, nach vorn lehnen, ganz aufstehen, langsam wieder setzen.", "Sentarse y levantarse", "Pies planos, inclínate adelante, levántate del todo y siéntate despacio."],
+  seat_twist: ["Drehen im Sitzen", "Arme vor der Brust gekreuzt. Dreh dich sanft zur Seite, zurück zur Mitte, dann die andere Seite.", "Giro sentado", "Brazos cruzados en el pecho. Gira suave a un lado, vuelve al centro y al otro."],
+  rest_stand: ["Pause", "Steh locker und atme.", "Descanso", "De pie, sin tensión, respira."],
+  squat_hold: ["Tiefe Hocke halten", "Halt dich an Stuhl oder Tür fest, geh so tief, wie es guttut, und atme.", "Aguantar la sentadilla", "Sujétate a una silla o puerta, baja hasta donde te siente bien y respira."],
+  wall_sit: ["Wandsitz", "Rücken an die Wand, runterrutschen, bis es arbeitet, halten. Weiteratmen.", "Sentadilla en la pared", "Espalda en la pared, baja hasta que trabaje y aguanta. Respira."],
+  calf_stand: ["Waden heben", "Eine Hand an die Wand, hoch auf die Zehen, langsam senken.", "Elevar gemelos", "Una mano en la pared, sube a las puntas y baja despacio."],
+  tib_raise: ["Fußspitzen heben", "An die Wand lehnen, Zehen hoch, wieder senken.", "Elevar las puntas", "Apóyate en la pared, sube las puntas y bájalas."],
+  lunge_side: ["Seitlicher Ausfallschritt", "Großer Schritt, setz dich in eine Hüfte, das andere Bein bleibt lang. Zurückdrücken.", "Zancada lateral", "Paso grande, siéntate en una cadera, la otra pierna queda larga. Vuelve empujando."],
+  split_squat: ["Ausfallschritt", "Das vordere Knie geht über die Zehen, langsam senken, hochdrücken.", "Sentadilla en zancada", "La rodilla de delante pasa de la punta, baja despacio y empuja arriba."],
+  one_leg: ["Auf einem Bein stehen", "Steh auf einem Bein, schau auf einen Punkt, die Hand nah an der Wand.", "Equilibrio a una pierna", "De pie en una pierna, mira un punto fijo, la mano cerca de la pared."],
+  one_leg_squat: ["Kniebeuge auf einem Bein", "Auf einem Bein etwas beugen, dann wieder ganz aufrichten.", "Sentadilla a una pierna", "En una pierna, dobla un poco y vuelve a estirarte."],
+  wall_push: ["Liegestütz an der Wand", "Hände an die Wand, Körper gerade, Ellenbogen beugen, wegdrücken.", "Flexión en la pared", "Manos en la pared, cuerpo recto, dobla los codos y empuja."],
+  wall_rot: ["Drehen an der Wand", "Eine Hand an der Wand, Brust öffnen, wegdrehen, zurückkommen.", "Giro en la pared", "Una mano en la pared, abre el pecho, gira hacia fuera y vuelve."],
+  tke: ["Knie strecken", "Das Knie etwas beugen, dann ganz strecken. Den Oberschenkel anspannen.", "Estirar la rodilla", "Dobla un poco la rodilla y estírala del todo. Aprieta el muslo."],
+  pogo: ["Kleine Hüpfer", "Kleine, schnelle Hüpfer auf den Fußballen, Knie weich.", "Saltitos", "Saltos pequeños y rápidos sobre la punta, rodillas sueltas."],
+  heel_toe: ["Ferse an Zehen gehen", "Geh eine gerade Linie, Ferse an die Zehen, langsam.", "Caminar talón con punta", "Camina en línea recta, talón con punta, despacio."],
+  rdl_one: ["Vorbeugen auf einem Bein", "Aus der Hüfte vorbeugen, Rücken flach, das freie Bein geht nach hinten. Spür die Rückseite vom Bein.", "Inclinarse a una pierna", "Inclínate desde la cadera, espalda plana, la pierna libre va atrás. Nota la parte de atrás de la pierna."],
+  kneel_back: ["Zurücklehnen im Knien", "Knie aufrecht, lehn dich in einer geraden Linie zurück, komm wieder hoch.", "Inclinarse atrás de rodillas", "De rodillas, espalda recta, inclínate atrás en una sola línea y vuelve."],
+  kneel_sit: ["Auf die Fersen setzen", "Knien, Fußrücken flach, sanft nach hinten zu den Fersen setzen.", "Sentarse en los talones", "De rodillas, empeines planos, siéntate suave hacia los talones."],
+  row_bent: ["Rudern mit einem Arm", "Stütz dich auf einen Stuhl, zieh das Gewicht zur Hüfte, langsam senken.", "Remo a un brazo", "Apóyate en una silla, lleva el peso a la cadera y baja despacio."],
+  press_stand: ["Schulterdrücken", "Gewicht an der Schulter, gerade nach oben drücken, Rippen unten.", "Empuje de hombro", "Peso en el hombro, empuja hacia arriba, costillas abajo."],
+  raise_stand: ["Arm heben", "Heb das Gewicht bis auf Schulterhöhe, langsam senken.", "Elevar el brazo", "Sube el peso hasta el hombro y baja despacio."],
+  curl_stand: ["Curl", "Ellenbogen am Körper, hochbeugen, langsam senken.", "Curl", "Codo pegado al cuerpo, sube y baja despacio."],
+  tri_ext: ["Trizeps strecken", "Gewicht über den Kopf, hinter dem Kopf senken, Arm strecken.", "Extensión de tríceps", "Peso sobre la cabeza, bájalo por detrás y estira el brazo."],
+  hang: ["Hängen", "Häng dich mit beiden Händen an eine Stange, Schultern locker, atmen.", "Colgarse", "Cuélgate de una barra con las dos manos, hombros sueltos, respira."],
+  legs_up: ["Beine an die Wand", "Leg dich hin, Beine an der Wand hoch, langsam atmen.", "Piernas en la pared", "Túmbate, piernas arriba en la pared, respira despacio."]
+};
+function mvN(id){ const m = MOVES[id] || {n:""}, r = MOVES_TR[id]; return r ? mvL(m.n, r[0], r[2]) : m.n; }
+function mvC(id){ const m = MOVES[id] || {}, r = MOVES_TR[id]; return r ? mvL(m.cue || "", r[1], r[3]) : m.cue || ""; }
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
 /* 27 Dec 2026 (a report of a chair workout that gave nothing; the owner: "what is moving? How many
    points do you even get?"). The timer only runs while the page is drawn. When the phone's screen went off (the browser may refuse or
@@ -7281,17 +7477,17 @@ function paint(clock){
     P.idx = i; P.preLabel = t < 0;
     $("#mv-type").textContent = t < 0 ? mvL("Get ready", "Mach dich bereit", "Prepárate") : typeWord(b.type);
     $("#mv-type").className = "tiny mv-t-" + b.type;
-    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? mvL("Easy walk", "Locker gehen", "Paso suave") : mvL("Rest", "Pause", "Descanso")) : m.n);
-    $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? "Keep walking easy." : "Shake it out and breathe.") : m.cue);
+    $("#mv-name").textContent = b.n || (b.type === "rest" ? (m.base === "walk" ? mvL("Easy walk", "Locker gehen", "Paso suave") : mvL("Rest", "Pause", "Descanso")) : mvN(b.move));
+    $("#mv-cue").textContent = b.cue || (b.type === "rest" ? (m.base === "walk" ? mvL("Keep walking easy.", "Geh locker weiter.", "Sigue caminando suave.") : mvL("Shake it out and breathe.", "Locker ausschütteln und atmen.", "Suelta los músculos y respira.")) : mvC(b.move));
     $("#mv-gear").textContent = b.type === "rest" ? "" : gearLine(b.move);
     $("#mv-easy").textContent = b.type === "rest" || !m.easy ? "" : mvL("Easier: ", "Leichter: ", "Más fácil: ") + m.easy;
     if (window.LowiMovePlayer) LowiMovePlayer.block(P, b, m, b.type === "rest");
-    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? mvL("Up next:", "Als Nächstes:", "Ahora viene:") + " <b>" + esc(nx.n || (nx.type === "rest" ? mvL("Rest", "Pause", "Descanso") : MOVES[nx.move].n)) + "</b> · " + mmss(nx.dur) : mvL("Last one. Finish strong.", "Die letzte. Zieh sie gut durch.", "La última. Termina con fuerza.");
+    const nx = B[i + 1]; $("#mv-next").innerHTML = nx ? mvL("Up next:", "Als Nächstes:", "Ahora viene:") + " <b>" + esc(nx.n || (nx.type === "rest" ? mvL("Rest", "Pause", "Descanso") : mvN(nx.move))) + "</b> · " + mmss(nx.dur) : mvL("Last one. Finish strong.", "Die letzte. Zieh sie gut durch.", "La última. Termina con fuerza.");
     if (t >= 0 && i > 0) { beep(b.type === "rest" ? 660 : 990, .25); }
     /* audio mode: the full cue only the first time a move shows up, then just its name. Sparse on purpose. */
     if (t >= 0 && window.R3W) R3W.block(P, i);
     if (t >= 0) { P.said = P.said || {}; const first = b.type !== "rest" && !P.said[b.move]; if (first) P.said[b.move] = 1;
-      say(b.type === "rest" ? "Rest. Next, " + (B[i + 1] ? (B[i + 1].n || MOVES[B[i + 1].move].n) : "cool down") : (AUD() && first ? (b.n || m.n) + ". " + (b.cue || m.cue) : (b.n || m.n))); }
+      say(b.type === "rest" ? mvL("Rest. Next, ", "Pause. Als Nächstes: ", "Descanso. Ahora viene: ") + (B[i + 1] ? (B[i + 1].n || mvN(B[i + 1].move)) : mvL("cool down", "Ausklang", "vuelta a la calma")) : (AUD() && first ? (b.n || mvN(b.move)) + ". " + (b.cue || mvC(b.move)) : (b.n || mvN(b.move)))); }
   }
   const left = b.start + b.dur - Math.max(0, t);
   $("#mv-block").textContent = mmss(t < 0 ? b.dur : left);
@@ -7454,8 +7650,8 @@ document.addEventListener("click", e => {
     case "sound": M.sound = !M.sound; save(); b.classList.toggle("on", M.sound); if (M.sound) beep(880, .12); break;
     case "add5": extendSession(); break;
     case "recent": M.recentOpen = !M.recentOpen; save(); { const bx = b.parentNode.querySelector(".r3w-recb"); if (bx) bx.hidden = !M.recentOpen; b.setAttribute("aria-expanded", String(!!M.recentOpen)); } break;
-    case "voice": if (window.R3W && R3W.voice()) break; if (AUD()) { LowiAudio.setMute(!LowiAudio.muted()); b.classList.toggle("on", !LowiAudio.muted()); if (!LowiAudio.muted()) say("Audio on"); break; }
-      M.voice = !M.voice; save(); b.classList.toggle("on", M.voice); if (M.voice) say("Voice cues on"); else mvHush(); break;
+    case "voice": if (window.R3W && R3W.voice()) break; if (AUD()) { LowiAudio.setMute(!LowiAudio.muted()); b.classList.toggle("on", !LowiAudio.muted()); if (!LowiAudio.muted()) say(mvL("Audio on", "Ton an", "Sonido activado")); break; }
+      M.voice = !M.voice; save(); b.classList.toggle("on", M.voice); if (M.voice) say(mvL("Voice cues on", "Stimme an", "Voz activada")); else mvHush(); break;
   }
 });
 document.addEventListener("change", e => { if (e.target.id === "mv-steps") { setSteps(e.target.value); renderScreen(); } });
@@ -7679,7 +7875,7 @@ window.LOWI_COOK = {chips:() => CHIPS, match, min, minTxt};
 
 </script>
 <!-- Oct 22, 2026: the one level table (world-home-core.js STAGES: cell names + XP) loads before the core code reads it. -->
-<script src="world-home-core.js?v=20261228-125749"></script>
+<script src="world-home-core.js?v=20261228-132413"></script>
 <script>
 /* LOWiSPIKE v2: core state, XP curve, zodiac, streak, quests, cycle */
 const KEY = "lowispike.v2";
@@ -10570,9 +10766,9 @@ html[data-ui=light] .a1-toast{background:#161c2e}
 @media (min-width:700px){ .r2-start.a1{max-width:460px} .a1-stage{max-height:340px} .a1-phone{max-height:330px} }
 @media (prefers-reduced-motion:reduce){ .a1-hit::after,.a1-mine .a1-icon,.a1-glow .a1-icon{animation:none} .a1-f{transition:none} }
 </style>
-<link rel="stylesheet" href="install-guide.css?v=20261228-125749">
-<link rel="stylesheet" href="onboarding-calm.css?v=20261228-125749">
-<script src="install-guide.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="install-guide.css?v=20261228-132413">
+<link rel="stylesheet" href="onboarding-calm.css?v=20261228-132413">
+<script src="install-guide.js?v=20261228-132413"></script>
 <script id="a1js">
 /* ===== LOWiSPIKE A1 (Oct 11, 2026): Add to Home Screen before sign-up =====
    - Why: on iPhone, Safari and the Home Screen app keep separate storage, so people who sign up in Safari and add the app
@@ -11467,31 +11663,31 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 .lc-upd{justify-content:center;font-weight:600;cursor:pointer;text-align:center}
 .lc-newpill{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:30;padding:8px 14px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:700;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
 </style>
-<script src="read-time-core.js?v=20261228-125749"></script>
-<script src="community-chat-core.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="chat-birthday.css?v=20261228-125749"><script src="chat-birthday.js?v=20261228-125749"></script>
-<script src="screen-time-core.js?v=20261228-125749"></script><script src="screen-time.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="keyboard-fit.css?v=20261228-125749"><script src="keyboard-fit.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="lowi-ampel.css?v=20261228-125749"><script src="lowi-ampel.js?v=20261228-125749"></script><!-- 20 Dec 2026: the LOWiSCORE strip (meal label, meal page, share picture) -->
-<link rel="stylesheet" href="follow-meals.css?v=20261228-125749"><script src="follow-meals-core.js?v=20261228-125749"></script><script src="follow-meals.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="profile-page.css?v=20261228-125749"><script src="profile-page.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="one-door.css?v=20261228-125749"><script src="one-door.js?v=20261228-125749"></script>
+<script src="read-time-core.js?v=20261228-132413"></script>
+<script src="community-chat-core.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="chat-birthday.css?v=20261228-132413"><script src="chat-birthday.js?v=20261228-132413"></script>
+<script src="screen-time-core.js?v=20261228-132413"></script><script src="screen-time.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="keyboard-fit.css?v=20261228-132413"><script src="keyboard-fit.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="lowi-ampel.css?v=20261228-132413"><script src="lowi-ampel.js?v=20261228-132413"></script><!-- 20 Dec 2026: the LOWiSCORE strip (meal label, meal page, share picture) -->
+<link rel="stylesheet" href="follow-meals.css?v=20261228-132413"><script src="follow-meals-core.js?v=20261228-132413"></script><script src="follow-meals.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="profile-page.css?v=20261228-132413"><script src="profile-page.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="one-door.css?v=20261228-132413"><script src="one-door.js?v=20261228-132413"></script>
 <!-- 24 Dec 2026: the creator page (links, social, codes, contact, Impressum): the rules and drawing, then the editor "My page" -->
-<link rel="stylesheet" href="page-kit.css?v=20261228-125749"><script src="page-kit-core.js?v=20261228-125749"></script><script src="page-kit.js?v=20261228-125749"></script><script src="page-import-core.js?v=20261228-125749"></script><script src="page-guide-core.js?v=20261228-125749"></script><script src="page-guide.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="my-stats.css?v=20261228-125749"><script src="my-stats-core.js?v=20261228-125749"></script><script src="my-stats.js?v=20261228-125749"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
-<link rel="stylesheet" href="cycle-room.css?v=20261228-125749"><script src="cycle-food-core.js?v=20261228-125749"></script><script src="cycle-widget.js?v=20261228-125749"></script>
-<script src="friends-aquarium-3d.js?v=20261228-125749"></script>
-<script src="her-needs-core.js?v=20261228-125749"></script><script src="her-needs.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="kitchen-proof.css?v=20261228-125749"><script src="kitchen-proof-core.js?v=20261228-125749"></script><script src="kitchen-proof.js?v=20261228-125749"></script>
-<script src="friends-aquarium-core.js?v=20261228-125749"></script><script src="friends-aquarium.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="share-in.css?v=20261228-125749"><script src="share-in-core.js?v=20261228-125749"></script><script src="share-in.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="chat-card-companion.css?v=20261228-125749"><script src="chat-card-companion.js?v=20261228-125749"></script>
-<script src="cave-gifts.js?v=20261228-125749"></script>
-<script src="birthday.js?v=20261228-125749"></script>
-<script src="festive-core.js?v=20261228-125749"></script>
-<script src="profile-share-core.js?v=20261228-125749"></script>
-<script src="account-sync-core.js?v=20261228-125749"></script>
-<script src="name-heal-core.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="page-kit.css?v=20261228-132413"><script src="page-kit-core.js?v=20261228-132413"></script><script src="page-kit.js?v=20261228-132413"></script><script src="page-import-core.js?v=20261228-132413"></script><script src="page-guide-core.js?v=20261228-132413"></script><script src="page-guide.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="my-stats.css?v=20261228-132413"><script src="my-stats-core.js?v=20261228-132413"></script><script src="my-stats.js?v=20261228-132413"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
+<link rel="stylesheet" href="cycle-room.css?v=20261228-132413"><script src="cycle-food-core.js?v=20261228-132413"></script><script src="cycle-widget.js?v=20261228-132413"></script>
+<script src="friends-aquarium-3d.js?v=20261228-132413"></script>
+<script src="her-needs-core.js?v=20261228-132413"></script><script src="her-needs.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="kitchen-proof.css?v=20261228-132413"><script src="kitchen-proof-core.js?v=20261228-132413"></script><script src="kitchen-proof.js?v=20261228-132413"></script>
+<script src="friends-aquarium-core.js?v=20261228-132413"></script><script src="friends-aquarium.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="share-in.css?v=20261228-132413"><script src="share-in-core.js?v=20261228-132413"></script><script src="share-in.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="chat-card-companion.css?v=20261228-132413"><script src="chat-card-companion.js?v=20261228-132413"></script>
+<script src="cave-gifts.js?v=20261228-132413"></script>
+<script src="birthday.js?v=20261228-132413"></script>
+<script src="festive-core.js?v=20261228-132413"></script>
+<script src="profile-share-core.js?v=20261228-132413"></script>
+<script src="account-sync-core.js?v=20261228-132413"></script>
+<script src="name-heal-core.js?v=20261228-132413"></script>
 <script>
 window.LOWI_CFG = {"url": "https://vnfwmifmsfecascwaody.supabase.co", "key": "sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd"};
 </script>
@@ -22823,13 +23019,13 @@ if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", boot); el
 })();
 </script>
 <!-- Oct 25 2026: after a meal eaten just now, a small glass checklist of quick spike-lowering moves (after-meal-checklist*.js, COORD-post-meal-checklist.md). Kept between two inline blocks so release build bumps never collide with it. -->
-<link rel="stylesheet" id="pmcCss" href="after-meal-checklist.css?v=20261228-125749">
-<script src="after-meal-checklist-core.js?v=20261228-125749"></script>
-<script src="after-meal-checklist.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="pmcCss" href="after-meal-checklist.css?v=20261228-132413">
+<script src="after-meal-checklist-core.js?v=20261228-132413"></script>
+<script src="after-meal-checklist.js?v=20261228-132413"></script>
 <!-- Oct 26 2026: evening catch-up, the bubble checklist for people who can only open the app at night (evening-catchup*.js, MAYA-HANDOFF 0.39, COORD-evening-catchup.md). -->
-<link rel="stylesheet" id="ecCss" href="evening-catchup.css?v=20261228-125749">
-<script src="evening-catchup-core.js?v=20261228-125749"></script>
-<script src="evening-catchup.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="ecCss" href="evening-catchup.css?v=20261228-132413">
+<script src="evening-catchup-core.js?v=20261228-132413"></script>
+<script src="evening-catchup.js?v=20261228-132413"></script>
 <script id="g2eJs">/* ===== LOWiSPIKE G2 part 5 (Oct 11, 2026): Profile is one game screen, no scrolling (phone) =====
    On a phone, Profile shows your bubble, name and sign with Edit profile, your level card, your streak row and
    tiles: Finish profile (while steps are left), Community, Saved swaps, Your glow, About you, Health, Account,
@@ -23857,9 +24053,9 @@ html.q4b-off #lcA2hs{display:none!important}
   var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'ydCss'; l.href = 'your-details.css' + q; document.head.appendChild(l);
   var sc = document.createElement('script'); sc.src = 'your-details.js' + q; sc.async = false; document.head.appendChild(sc); })();
 </script>
-<script src="recipe-book.js?v=20261228-125749"></script>
-<script src="appearance.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="apple-ui.css?v=20261228-125749">
+<script src="recipe-book.js?v=20261228-132413"></script>
+<script src="appearance.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="apple-ui.css?v=20261228-132413">
 <script>
 /* Companion bridge: native state, single XP ledger, stable IDs for completed actions. */
 window.LowiVitalsBridge = {
@@ -23965,12 +24161,12 @@ window.LowiVitalsBridge = {
 };
 </script>
 <script>window.LowiSpiritHost={recipeImage:id=>typeof FOOD_IMG!=="undefined"?FOOD_IMG[id]||"":"",recipe:id=>window.LowiP2?LowiP2.rec(id):null,cook:id=>window.LowiP2&&LowiP2.cook?LowiP2.cook(id):null};</script>
-<script src="scroll-chain-fix.js?v=20261228-125749"></script>
-<script src="apple-ui.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="discovery.css?v=20261228-125749">
-<script src="discovery-config.js?v=20261228-125749"></script>
-<script src="discovery-core.js?v=20261228-125749"></script>
-<script src="discovery.js?v=20261228-125749"></script>
+<script src="scroll-chain-fix.js?v=20261228-132413"></script>
+<script src="apple-ui.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="discovery.css?v=20261228-132413">
+<script src="discovery-config.js?v=20261228-132413"></script>
+<script src="discovery-core.js?v=20261228-132413"></script>
+<script src="discovery.js?v=20261228-132413"></script>
 <script>
 /* Bridges into the existing library/storage; no separate swaps or shopping database. */
 window.LowiSwafloBridge = {
@@ -23983,11 +24179,11 @@ window.LowiSwafloBridge = {
   }
 };
 </script>
-<link rel="stylesheet" href="swaflo.css?v=20261228-125749">
-<script src="swaflo-config.js?v=20261228-125749"></script>
-<script src="scan-sort-core.js?v=20261228-125749"></script>
-<script src="swaflo-core.js?v=20261228-125749"></script>
-<script src="swaflo.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="swaflo.css?v=20261228-132413">
+<script src="swaflo-config.js?v=20261228-132413"></script>
+<script src="scan-sort-core.js?v=20261228-132413"></script>
+<script src="swaflo-core.js?v=20261228-132413"></script>
+<script src="swaflo.js?v=20261228-132413"></script>
 <style id="hofcss">
 /* LOWiSPIKE HOF (Oct 14, 2026): carry the sign-in from Safari into the Home Screen app */
 #hofSheet{position:fixed;inset:0;z-index:320;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
@@ -24213,12 +24409,12 @@ setTimeout(tick, 1800); setInterval(tick, 1500);
 window.LowiHandoff = { want, copy, issue, revoke, startHTML, parse, redeem, _state: () => ({ has: !!cur, exp: cur ? cur.exp : 0, pinned }) };
 })();
 </script>
-<link rel="stylesheet" href="community-chat.css?v=20261228-125749">
-<link rel="stylesheet" href="meal-pop.css?v=20261228-125749">
-<link rel="stylesheet" href="community-galaxy.css?v=20261228-125749">
-<link rel="stylesheet" href="community-energy.css?v=20261228-125749">
-<link rel="stylesheet" href="room-table.css?v=20261228-125749">
-<link rel="stylesheet" href="community-voice.css?v=20261228-125749">
+<link rel="stylesheet" href="community-chat.css?v=20261228-132413">
+<link rel="stylesheet" href="meal-pop.css?v=20261228-132413">
+<link rel="stylesheet" href="community-galaxy.css?v=20261228-132413">
+<link rel="stylesheet" href="community-energy.css?v=20261228-132413">
+<link rel="stylesheet" href="room-table.css?v=20261228-132413">
+<link rel="stylesheet" href="community-voice.css?v=20261228-132413">
 <script id="community-chat-bridge">
 /* Bounded bridge: the Community module shares auth/messages with the existing cloud owner. */
 window.LowiCommunityHost = {
@@ -24242,332 +24438,332 @@ window.LowiCommunityHost = {
   }
 };
 </script>
-<script src="community-chat-cloud.js?v=20261228-125749"></script>
-<script src="community-rooms-core.js?v=20261228-125749"></script>
-<script src="community-rooms.js?v=20261228-125749"></script>
-<script src="community-tab-order.js?v=20261228-125749"></script>
+<script src="community-chat-cloud.js?v=20261228-132413"></script>
+<script src="community-rooms-core.js?v=20261228-132413"></script>
+<script src="community-rooms.js?v=20261228-132413"></script>
+<script src="community-tab-order.js?v=20261228-132413"></script>
 <!-- 25 Nov 2026: hold a tab to move it, in every listed tab bar (bar-order.js) -->
-<script src="bar-order.js?v=20261228-125749"></script>
-<script src="community-rooms-ui.js?v=20261228-125749"></script>
-<script src="hidden-accounts.js?v=20261228-125749"></script>
-<script src="bot-accounts.js?v=20261228-125749"></script>
-<script src="chat-humans-core.js?v=20261228-125749"></script>
-<script src="people-directory-core.js?v=20261228-125749"></script>
-<script src="people-directory.js?v=20261228-125749"></script>
+<script src="bar-order.js?v=20261228-132413"></script>
+<script src="community-rooms-ui.js?v=20261228-132413"></script>
+<script src="hidden-accounts.js?v=20261228-132413"></script>
+<script src="bot-accounts.js?v=20261228-132413"></script>
+<script src="chat-humans-core.js?v=20261228-132413"></script>
+<script src="people-directory-core.js?v=20261228-132413"></script>
+<script src="people-directory.js?v=20261228-132413"></script>
 <!-- 29 Nov 2026: Tree of Life (family tree + last words, life-tree.js) -->
-<link rel="stylesheet" href="life-tree.css?v=20261228-125749"><script src="life-tree-core.js?v=20261228-125749"></script><script src="life-tree-art.js?v=20261228-125749"></script><script src="life-tree.js?v=20261228-125749"></script>
-<script src="last-seen.js?v=20261228-125749"></script><!-- Nov 23 2026: when everyone was last online (People list) -->
-<script src="community-galaxy.js?v=20261228-125749"></script>
-<script src="chat-stick-core.js?v=20261228-125749"></script>
-<script src="meal-pop-core.js?v=20261228-125749"></script>
-<script src="community-chat.js?v=20261228-125749"></script>
-<script src="community-energy.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="chat-react-who.css?v=20261228-125749">
-<script src="chat-react-who.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="chat-photo-save.css?v=20261228-125749">
-<script src="chat-photo-save.js?v=20261228-125749"></script>
-<script src="chat-post-save.js?v=20261228-125749"></script><!-- Nov 22 2026: Save photo (with its text) and Save for chat photo posts -->
-<script src="room-table-core.js?v=20261228-125749"></script>
-<script src="room-table.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="home-visit.css?v=20261228-125749">
-<script src="home-visit.js?v=20261228-125749"></script>
-<script src="world-notes.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="lgCss" href="liquid-glass.css?v=20261228-125749">
-<link rel="stylesheet" id="ldCss" href="lowi-design.css?v=20261228-125749"><!-- 4 Dec 2026 design system: opt-in .ld-* only, see DESIGN_SYSTEM.md -->
-<script src="clean-view-core.js?v=20261228-125749"></script>
-<script src="clean-view.js?v=20261228-125749"></script>
-<script src="liquid-glass.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="sweepCss" href="style-sweep.css?v=20261228-125749">
-<link rel="stylesheet" id="sgCss" href="scan-glass.css?v=20261228-125749">
-<script src="scan-glass.js?v=20261228-125749"></script>
-<script src="gpt-open.js?v=20261228-125749"></script>
-<script src="lowi-ask.js?v=20261228-125749"></script>
-<script src="review-ask.js?v=20261228-125749"></script><link rel="stylesheet" href="review-ask.css?v=20261228-125749"><!-- Nov 23 2026: ask everyone for a review (+XP), voice note, shown on the website -->
-<script src="tiktok-open.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="rwCss" href="realm-backdrop.css?v=20261228-125749">
-<script src="realm-backdrop-core.js?v=20261228-125749"></script>
-<script src="realm-backdrop.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="nav-moves.css?v=20261228-125749">
-<script src="nav-moves.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="life-tree.css?v=20261228-132413"><script src="life-tree-core.js?v=20261228-132413"></script><script src="life-tree-art.js?v=20261228-132413"></script><script src="life-tree.js?v=20261228-132413"></script>
+<script src="last-seen.js?v=20261228-132413"></script><!-- Nov 23 2026: when everyone was last online (People list) -->
+<script src="community-galaxy.js?v=20261228-132413"></script>
+<script src="chat-stick-core.js?v=20261228-132413"></script>
+<script src="meal-pop-core.js?v=20261228-132413"></script>
+<script src="community-chat.js?v=20261228-132413"></script>
+<script src="community-energy.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="chat-react-who.css?v=20261228-132413">
+<script src="chat-react-who.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="chat-photo-save.css?v=20261228-132413">
+<script src="chat-photo-save.js?v=20261228-132413"></script>
+<script src="chat-post-save.js?v=20261228-132413"></script><!-- Nov 22 2026: Save photo (with its text) and Save for chat photo posts -->
+<script src="room-table-core.js?v=20261228-132413"></script>
+<script src="room-table.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="home-visit.css?v=20261228-132413">
+<script src="home-visit.js?v=20261228-132413"></script>
+<script src="world-notes.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="lgCss" href="liquid-glass.css?v=20261228-132413">
+<link rel="stylesheet" id="ldCss" href="lowi-design.css?v=20261228-132413"><!-- 4 Dec 2026 design system: opt-in .ld-* only, see DESIGN_SYSTEM.md -->
+<script src="clean-view-core.js?v=20261228-132413"></script>
+<script src="clean-view.js?v=20261228-132413"></script>
+<script src="liquid-glass.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="sweepCss" href="style-sweep.css?v=20261228-132413">
+<link rel="stylesheet" id="sgCss" href="scan-glass.css?v=20261228-132413">
+<script src="scan-glass.js?v=20261228-132413"></script>
+<script src="gpt-open.js?v=20261228-132413"></script>
+<script src="lowi-ask.js?v=20261228-132413"></script>
+<script src="review-ask.js?v=20261228-132413"></script><link rel="stylesheet" href="review-ask.css?v=20261228-132413"><!-- Nov 23 2026: ask everyone for a review (+XP), voice note, shown on the website -->
+<script src="tiktok-open.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="rwCss" href="realm-backdrop.css?v=20261228-132413">
+<script src="realm-backdrop-core.js?v=20261228-132413"></script>
+<script src="realm-backdrop.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="nav-moves.css?v=20261228-132413">
+<script src="nav-moves.js?v=20261228-132413"></script>
 <script>/* 22 Nov 2026 (Emmanuel's screenshot: the old Community header, the old tab pill and "Community galaxy" over the chat): that is the
    screen without nav-moves.js. If the phone failed to fetch it (a flaky network during an update), the app loads it again, fresh. */
 (function(){function again(n){if(window.LowiNavMoves||n>2)return;var s=document.createElement("script");s.src="nav-moves.js?r="+Date.now();s.onload=function(){if(!window.LowiNavMoves)setTimeout(function(){again(n+1);},2500);};s.onerror=function(){setTimeout(function(){again(n+1);},2500);};document.body.appendChild(s);}
 window.addEventListener("load",function(){setTimeout(function(){again(0);},2500);});})();</script>
-<script src="back-stack.js?v=20261228-125749"></script><!-- 9 Dec 2026: one shared list of screens opened over another, Back = one step (back-stack.js) -->
-<script src="back-swipe.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mvdCss" href="move-durations.css?v=20261228-125749">
-<link rel="stylesheet" id="mvpCss" href="move-player.css?v=20261228-125749">
-<script src="move-player.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mmCss" href="mirror-move.css?v=20261228-125749">
-<script src="app-voice.js?v=20261228-125749"></script>
-<script src="mirror-move-core.js?v=20261228-125749"></script>
-<script src="mirror-hinge-core.js?v=20261228-125749"></script>
-<script src="mirror-hinge.js?v=20261228-125749"></script>
-<script src="mirror-move.js?v=20261228-125749"></script>
-<link rel="stylesheet" data-tb-keep href="gym-room.css?v=20261228-125749">
-<link rel="stylesheet" href="gym-player.css?v=20261228-125749">
-<link rel="stylesheet" href="room-frost.css?v=20261228-125749">
-<script src="gym-room.js?v=20261228-125749"></script>
+<script src="back-stack.js?v=20261228-132413"></script><!-- 9 Dec 2026: one shared list of screens opened over another, Back = one step (back-stack.js) -->
+<script src="back-swipe.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mvdCss" href="move-durations.css?v=20261228-132413">
+<link rel="stylesheet" id="mvpCss" href="move-player.css?v=20261228-132413">
+<script src="move-player.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mmCss" href="mirror-move.css?v=20261228-132413">
+<script src="app-voice.js?v=20261228-132413"></script>
+<script src="mirror-move-core.js?v=20261228-132413"></script>
+<script src="mirror-hinge-core.js?v=20261228-132413"></script>
+<script src="mirror-hinge.js?v=20261228-132413"></script>
+<script src="mirror-move.js?v=20261228-132413"></script>
+<link rel="stylesheet" data-tb-keep href="gym-room.css?v=20261228-132413">
+<link rel="stylesheet" href="gym-player.css?v=20261228-132413">
+<link rel="stylesheet" href="room-frost.css?v=20261228-132413">
+<script src="gym-room.js?v=20261228-132413"></script>
 <!-- 30 Nov 2026: "Start my day" voice coach on the gym (coach.js; rules coach-core.js; exercises coach-library.json) -->
-<link rel="stylesheet" data-tb-keep href="coach.css?v=20261228-125749"><script src="coach-core.js?v=20261228-125749"></script><script src="coach.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mfCss" data-tb-keep href="move-finish.css?v=20261228-125749">
-<script src="move-finish-core.js?v=20261228-125749"></script>
-<script src="move-finish.js?v=20261228-125749"></script>
+<link rel="stylesheet" data-tb-keep href="coach.css?v=20261228-132413"><script src="coach-core.js?v=20261228-132413"></script><script src="coach.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mfCss" data-tb-keep href="move-finish.css?v=20261228-132413">
+<script src="move-finish-core.js?v=20261228-132413"></script>
+<script src="move-finish.js?v=20261228-132413"></script>
 <!-- 24 Dec 2026: the Workout room in the rooms' one look (front page, player, camera, coach, done), after every older workout sheet -->
-<link rel="stylesheet" id="wkCss" data-tb-keep href="workout-room.css?v=20261228-125749">
-<link rel="stylesheet" id="fyeCss" href="fy-embed.css?v=20261228-125749">
-<script src="fy-embed.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="cspCss" href="community-spirit.css?v=20261228-125749">
-<script src="community-spirit.js?v=20261228-125749"></script>
-<script src="galaxy-zoom.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mhCss" href="misty-hub.css?v=20261228-125749">
-<link rel="stylesheet" id="drcCss" href="day-recap.css?v=20261228-125749">
-<script src="care-board-core.js?v=20261228-125749"></script>
-<script src="ranking-core.js?v=20261228-125749"></script>
-<script src="ranking.js?v=20261228-125749"></script>
-<script src="day-recap-core.js?v=20261228-125749"></script>
-<script src="day-recap.js?v=20261228-125749"></script><!-- Oct 26 Day recap (MAYA-HANDOFF 0.40) -->
-<script src="misty-sheet-core.js?v=20261228-125749"></script>
-<script src="misty-sheet.js?v=20261228-125749"></script>
-<script src="misty-history.js?v=20261228-125749"></script>
-<script src="adventure-tiers.js?v=20261228-125749"></script>
-<script src="misty-hub.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mpCss" href="misty-pad.css?v=20261228-125749">
-<script src="misty-pad.js?v=20261228-125749"></script>
-<script src="misty-flight.js?v=20261228-125749"></script>
-<script src="misty-turn.js?v=20261228-125749"></script>
-<script src="misty-face.js?v=20261228-125749"></script>
-<script src="misty-galaxy.js?v=20261228-125749"></script>
-<script src="misty-bump.js?v=20261228-125749"></script>
-<script src="galaxy-bubbles.js?v=20261228-125749"></script>
-<script src="misty-explore.js?v=20261228-125749"></script>
-<script src="store-ready.js?v=20261228-125749"></script>
-<script src="meal-photo.js?v=20261228-125749"></script>
-<script src="food-photo-ai.js?v=20261228-125749"></script>
-<script src="scan-swap-core.js?v=20261228-125749"></script>
-<script src="better-pick-core.js?v=20261228-125749"></script>
-<script src="meal-result.js?v=20261228-125749"></script>
-<script src="meal-journal.js?v=20261228-125749"></script>
-<script src="meal-detail-core.js?v=20261228-125749"></script>
-<script src="meal-detail.js?v=20261228-125749"></script>
-<script src="bot-recipe-core.js?v=20261228-125749"></script>
-<script src="bot-recipe.js?v=20261228-125749"></script>
-<script src="grocery-bucket-core.js?v=20261228-125749"></script>
-<script src="grocery-bucket.js?v=20261228-125749"></script>
-<script src="string-pov.js?v=20261228-125749"></script>
-<script src="misty-hunt.js?v=20261228-125749"></script>
-<script src="hunt-count.js?v=20261228-125749"></script>
-<script src="misty-hints.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="msCss" href="misty-scale.css?v=20261228-125749">
-<script src="misty-scale.js?v=20261228-125749"></script>
-<script src="misty-peak.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="missing-pulse.css?v=20261228-125749">
-<script src="missing-pulse.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mbCss" href="move-bubble.css?v=20261228-125749">
-<script src="move-estimate-core.js?v=20261228-125749"></script>
-<script src="move-bubble.js?v=20261228-125749"></script>
-<script src="adventure.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="csoCss" href="community-standout.css?v=20261228-125749">
-<link rel="stylesheet" id="tsgCss" href="today-sheet.css?v=20261228-125749">
-<link rel="stylesheet" id="ccCss" href="community-composer.css?v=20261228-125749">
-<link rel="stylesheet" id="crCss" href="community-room.css?v=20261228-125749">
-<link rel="stylesheet" href="community-rooms.css?v=20261228-125749">
-<link rel="stylesheet" href="people-directory.css?v=20261228-125749">
-<link rel="stylesheet" href="ranking.css?v=20261228-125749">
-<link rel="stylesheet" href="community-tab-order.css?v=20261228-125749">
-<script src="community-composer.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="ssCss" href="shop-scan.css?v=20261228-125749">
-<script src="shop-scan-core.js?v=20261228-125749"></script>
-<script src="scan-snap-core.js?v=20261228-125749"></script>
-<script src="shop-scan.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="last-meal-ask.css?v=20261228-125749">
-<script src="last-meal-ask.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="wkCss" data-tb-keep href="workout-room.css?v=20261228-132413">
+<link rel="stylesheet" id="fyeCss" href="fy-embed.css?v=20261228-132413">
+<script src="fy-embed.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="cspCss" href="community-spirit.css?v=20261228-132413">
+<script src="community-spirit.js?v=20261228-132413"></script>
+<script src="galaxy-zoom.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mhCss" href="misty-hub.css?v=20261228-132413">
+<link rel="stylesheet" id="drcCss" href="day-recap.css?v=20261228-132413">
+<script src="care-board-core.js?v=20261228-132413"></script>
+<script src="ranking-core.js?v=20261228-132413"></script>
+<script src="ranking.js?v=20261228-132413"></script>
+<script src="day-recap-core.js?v=20261228-132413"></script>
+<script src="day-recap.js?v=20261228-132413"></script><!-- Oct 26 Day recap (MAYA-HANDOFF 0.40) -->
+<script src="misty-sheet-core.js?v=20261228-132413"></script>
+<script src="misty-sheet.js?v=20261228-132413"></script>
+<script src="misty-history.js?v=20261228-132413"></script>
+<script src="adventure-tiers.js?v=20261228-132413"></script>
+<script src="misty-hub.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mpCss" href="misty-pad.css?v=20261228-132413">
+<script src="misty-pad.js?v=20261228-132413"></script>
+<script src="misty-flight.js?v=20261228-132413"></script>
+<script src="misty-turn.js?v=20261228-132413"></script>
+<script src="misty-face.js?v=20261228-132413"></script>
+<script src="misty-galaxy.js?v=20261228-132413"></script>
+<script src="misty-bump.js?v=20261228-132413"></script>
+<script src="galaxy-bubbles.js?v=20261228-132413"></script>
+<script src="misty-explore.js?v=20261228-132413"></script>
+<script src="store-ready.js?v=20261228-132413"></script>
+<script src="meal-photo.js?v=20261228-132413"></script>
+<script src="food-photo-ai.js?v=20261228-132413"></script>
+<script src="scan-swap-core.js?v=20261228-132413"></script>
+<script src="better-pick-core.js?v=20261228-132413"></script>
+<script src="meal-result.js?v=20261228-132413"></script>
+<script src="meal-journal.js?v=20261228-132413"></script>
+<script src="meal-detail-core.js?v=20261228-132413"></script>
+<script src="meal-detail.js?v=20261228-132413"></script>
+<script src="bot-recipe-core.js?v=20261228-132413"></script>
+<script src="bot-recipe.js?v=20261228-132413"></script>
+<script src="grocery-bucket-core.js?v=20261228-132413"></script>
+<script src="grocery-bucket.js?v=20261228-132413"></script>
+<script src="string-pov.js?v=20261228-132413"></script>
+<script src="misty-hunt.js?v=20261228-132413"></script>
+<script src="hunt-count.js?v=20261228-132413"></script>
+<script src="misty-hints.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="msCss" href="misty-scale.css?v=20261228-132413">
+<script src="misty-scale.js?v=20261228-132413"></script>
+<script src="misty-peak.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="missing-pulse.css?v=20261228-132413">
+<script src="missing-pulse.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mbCss" href="move-bubble.css?v=20261228-132413">
+<script src="move-estimate-core.js?v=20261228-132413"></script>
+<script src="move-bubble.js?v=20261228-132413"></script>
+<script src="adventure.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="csoCss" href="community-standout.css?v=20261228-132413">
+<link rel="stylesheet" id="tsgCss" href="today-sheet.css?v=20261228-132413">
+<link rel="stylesheet" id="ccCss" href="community-composer.css?v=20261228-132413">
+<link rel="stylesheet" id="crCss" href="community-room.css?v=20261228-132413">
+<link rel="stylesheet" href="community-rooms.css?v=20261228-132413">
+<link rel="stylesheet" href="people-directory.css?v=20261228-132413">
+<link rel="stylesheet" href="ranking.css?v=20261228-132413">
+<link rel="stylesheet" href="community-tab-order.css?v=20261228-132413">
+<script src="community-composer.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="ssCss" href="shop-scan.css?v=20261228-132413">
+<script src="shop-scan-core.js?v=20261228-132413"></script>
+<script src="scan-snap-core.js?v=20261228-132413"></script>
+<script src="shop-scan.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="last-meal-ask.css?v=20261228-132413">
+<script src="last-meal-ask.js?v=20261228-132413"></script>
 <!-- Oct 26: speak instead of typing, a small mic in every free-text field (mic-dictate.js; opt in/out per field with data-mic) -->
-<link rel="stylesheet" id="micCss" href="mic-dictate.css?v=20261228-125749">
-<script src="mic-session.js?v=20261228-125749"></script>
-<script src="mic-dictate-core.js?v=20261228-125749"></script>
-<script src="mic-dictate.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="stpCss" href="store-picks.css?v=20261228-125749">
-<script src="store-picks-core.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="gbCss" href="gift-basket.css?v=20261228-125749">
-<script src="gift-basket-core.js?v=20261228-125749"></script>
-<script src="gift-basket.js?v=20261228-125749"></script>
-<script src="quick-add-core.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="micCss" href="mic-dictate.css?v=20261228-132413">
+<script src="mic-session.js?v=20261228-132413"></script>
+<script src="mic-dictate-core.js?v=20261228-132413"></script>
+<script src="mic-dictate.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="stpCss" href="store-picks.css?v=20261228-132413">
+<script src="store-picks-core.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="gbCss" href="gift-basket.css?v=20261228-132413">
+<script src="gift-basket-core.js?v=20261228-132413"></script>
+<script src="gift-basket.js?v=20261228-132413"></script>
+<script src="quick-add-core.js?v=20261228-132413"></script>
 <!-- Nov 11 2026: the game market in Supermarket (shelves, basket, fridge, table and plate) -->
-<link rel="stylesheet" href="market-game.css?v=20261228-125749">
-<script src="market-game-core.js?v=20261228-125749"></script>
-<script src="market-game.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="market-game.css?v=20261228-132413">
+<script src="market-game-core.js?v=20261228-132413"></script>
+<script src="market-game.js?v=20261228-132413"></script>
 <!-- Nov 11 2026: the snack shelf (was the Seller Zone tab): community finds that pass + checked snacks to order -->
-<link rel="stylesheet" href="snack-shelf.css?v=20261228-125749">
-<script src="snack-shelf-core.js?v=20261228-125749"></script>
-<script src="snack-shelf.js?v=20261228-125749"></script>
-<script src="store-picks.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="grocery-run.css?v=20261228-125749"><script src="grocery-run.js?v=20261228-125749"></script><link rel="stylesheet" href="fridge-kitchen.css?v=20261228-125749"><script src="fridge-kitchen.js?v=20261228-125749"></script><link rel="stylesheet" href="cook-game.css?v=20261228-125749"><script src="cook-game.js?v=20261228-125749"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
-<link rel="stylesheet" id="wbCss" href="week-basket.css?v=20261228-125749">
-<script src="week-basket-core.js?v=20261228-125749"></script>
-<script src="week-carousel.js?v=20261228-125749"></script>
-<script src="week-basket.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="challenge-week.css?v=20261228-125749">
-<script src="faw-core.js?v=20261228-125749"></script>
-<script src="challenge-week.js?v=20261228-125749"></script>
-<script src="challenge-voice-data.js?v=20261228-125749"></script>
-<script src="challenge-voice.js?v=20261228-125749"></script>
-<script src="post-link-core.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="foryou-rail.css?v=20261228-125749">
-<script src="carousel-review.js?v=20261228-125749"></script>
-<script src="story-card.js?v=20261228-125749"></script>
-<script src="share-sheet.js?v=20261228-125749"></script>
-<script src="haptics.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="design-pass.css?v=20261228-125749"><!-- Nov 10 2026 design pass: legibility, 44 pt tap areas, layout fixes; after the other sheets -->
-<link rel="stylesheet" href="foryou-ig.css?v=20261228-125749"><!-- Nov 21 2026: For You looks like Instagram (one list, no frame, nothing twice); last on purpose -->
-<link rel="stylesheet" href="chat-meal-post.css?v=20261228-125749"><!-- Nov 21 2026: a meal in the chat is a 9:16 photo post people want to screenshot; last on purpose -->
-<link rel="stylesheet" id="szCss" href="seller-zone.css?v=20261228-125749">
-<script src="seller-zone-data.js?v=20261228-125749"></script>
-<script src="seller-zone-core.js?v=20261228-125749"></script>
-<script src="seller-zone.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="snack-shelf.css?v=20261228-132413">
+<script src="snack-shelf-core.js?v=20261228-132413"></script>
+<script src="snack-shelf.js?v=20261228-132413"></script>
+<script src="store-picks.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="grocery-run.css?v=20261228-132413"><script src="grocery-run.js?v=20261228-132413"></script><link rel="stylesheet" href="fridge-kitchen.css?v=20261228-132413"><script src="fridge-kitchen.js?v=20261228-132413"></script><link rel="stylesheet" href="cook-game.css?v=20261228-132413"><script src="cook-game.js?v=20261228-132413"></script><!-- Nov 28 2026: the kitchen game (fridge, cupboard, bin, cooking) replaces Grocery Run on the cart bubble --><!-- Nov 24 2026: Grocery Run game replaces the Supermarket -->
+<link rel="stylesheet" id="wbCss" href="week-basket.css?v=20261228-132413">
+<script src="week-basket-core.js?v=20261228-132413"></script>
+<script src="week-carousel.js?v=20261228-132413"></script>
+<script src="week-basket.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="challenge-week.css?v=20261228-132413">
+<script src="faw-core.js?v=20261228-132413"></script>
+<script src="challenge-week.js?v=20261228-132413"></script>
+<script src="challenge-voice-data.js?v=20261228-132413"></script>
+<script src="challenge-voice.js?v=20261228-132413"></script>
+<script src="post-link-core.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="foryou-rail.css?v=20261228-132413">
+<script src="carousel-review.js?v=20261228-132413"></script>
+<script src="story-card.js?v=20261228-132413"></script>
+<script src="share-sheet.js?v=20261228-132413"></script>
+<script src="haptics.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="design-pass.css?v=20261228-132413"><!-- Nov 10 2026 design pass: legibility, 44 pt tap areas, layout fixes; after the other sheets -->
+<link rel="stylesheet" href="foryou-ig.css?v=20261228-132413"><!-- Nov 21 2026: For You looks like Instagram (one list, no frame, nothing twice); last on purpose -->
+<link rel="stylesheet" href="chat-meal-post.css?v=20261228-132413"><!-- Nov 21 2026: a meal in the chat is a 9:16 photo post people want to screenshot; last on purpose -->
+<link rel="stylesheet" id="szCss" href="seller-zone.css?v=20261228-132413">
+<script src="seller-zone-data.js?v=20261228-132413"></script>
+<script src="seller-zone-core.js?v=20261228-132413"></script>
+<script src="seller-zone.js?v=20261228-132413"></script>
 <!-- Oct 17: the person's own grocery shopping rhythm (setup step 4 + Profile > About you). ONE source of truth: shop-plan-core.js -->
-<link rel="stylesheet" id="splCss" href="shop-plan.css?v=20261228-125749">
-<script src="shop-plan-core.js?v=20261228-125749"></script>
-<script src="shop-plan.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="ghCss" href="grocery-hunt.css?v=20261228-125749">
-<script src="grocery-hunt-core.js?v=20261228-125749"></script>
-<script src="grocery-hunt.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="scCss" href="spike-catch.css?v=20261228-125749">
-<script src="ingredient-core.js?v=20261228-125749"></script>
-<script src="food-policy-core.js?v=20261228-125749"></script>
-<script src="food-knowledge-core.js?v=20261228-125749"></script>
-<script src="name-estimate-core.js?v=20261228-125749"></script>
-<script src="food-assess-core.js?v=20261228-125749"></script>
-<script src="food-engine-core.js?v=20261228-125749"></script>
-<script src="spike-core.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="label-photos.css?v=20261228-125749">
-<script src="label-photos-core.js?v=20261228-125749"></script>
-<script src="label-photos.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="food-card.css?v=20261228-125749">
-<script src="food-card-core.js?v=20261228-125749"></script>
-<script src="spike-catch.js?v=20261228-125749"></script>
-<script src="living-bubbles.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="splCss" href="shop-plan.css?v=20261228-132413">
+<script src="shop-plan-core.js?v=20261228-132413"></script>
+<script src="shop-plan.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="ghCss" href="grocery-hunt.css?v=20261228-132413">
+<script src="grocery-hunt-core.js?v=20261228-132413"></script>
+<script src="grocery-hunt.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="scCss" href="spike-catch.css?v=20261228-132413">
+<script src="ingredient-core.js?v=20261228-132413"></script>
+<script src="food-policy-core.js?v=20261228-132413"></script>
+<script src="food-knowledge-core.js?v=20261228-132413"></script>
+<script src="name-estimate-core.js?v=20261228-132413"></script>
+<script src="food-assess-core.js?v=20261228-132413"></script>
+<script src="food-engine-core.js?v=20261228-132413"></script>
+<script src="spike-core.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="label-photos.css?v=20261228-132413">
+<script src="label-photos-core.js?v=20261228-132413"></script>
+<script src="label-photos.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="food-card.css?v=20261228-132413">
+<script src="food-card-core.js?v=20261228-132413"></script>
+<script src="spike-catch.js?v=20261228-132413"></script>
+<script src="living-bubbles.js?v=20261228-132413"></script>
 <!-- Dec 6 2026: Home is Emmanuel's stream picture, its water flowing (home-stream.js, art in home-stream/) -->
-<script src="home-stream.js?v=20261228-125749"></script>
+<script src="home-stream.js?v=20261228-132413"></script>
 <!-- Dec 6 2026: the ride's sound: a calm drone and soft bells for the light you catch (stream-ride-sound.js, before the ride) -->
-<script src="stream-ride-sound.js?v=20261228-125749"></script>
+<script src="stream-ride-sound.js?v=20261228-132413"></script>
 <!-- Dec 6 2026: tap the companion on the stream Home and she rides the stream into the cosmos (stream-ride.js, art in stream-ride/) -->
-<script src="stream-ride.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="scrCss" href="scan-screens.css?v=20261228-125749">
-<link rel="stylesheet" href="meal-photo.css?v=20261228-125749">
-<link rel="stylesheet" href="meal-journal.css?v=20261228-125749">
-<link rel="stylesheet" href="meal-detail.css?v=20261228-125749">
-<link rel="stylesheet" href="bot-recipe.css?v=20261228-125749">
-<link rel="stylesheet" href="grocery-bucket.css?v=20261228-125749">
-<link rel="stylesheet" id="mpopCss" href="misty-pop.css?v=20261228-125749">
-<link rel="stylesheet" id="mpnCss" href="misty-panels.css?v=20261228-125749">
+<script src="stream-ride.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="scrCss" href="scan-screens.css?v=20261228-132413">
+<link rel="stylesheet" href="meal-photo.css?v=20261228-132413">
+<link rel="stylesheet" href="meal-journal.css?v=20261228-132413">
+<link rel="stylesheet" href="meal-detail.css?v=20261228-132413">
+<link rel="stylesheet" href="bot-recipe.css?v=20261228-132413">
+<link rel="stylesheet" href="grocery-bucket.css?v=20261228-132413">
+<link rel="stylesheet" id="mpopCss" href="misty-pop.css?v=20261228-132413">
+<link rel="stylesheet" id="mpnCss" href="misty-panels.css?v=20261228-132413">
 <!-- Oct 18: owner tools (kick / delete members). Server-checked: supabase/proposals/owner_admin_20261018.sql -->
-<script src="owner-admin-core.js?v=20261228-125749"></script>
-<script src="owner-admin.js?v=20261228-125749"></script>
+<script src="owner-admin-core.js?v=20261228-132413"></script>
+<script src="owner-admin.js?v=20261228-132413"></script>
 <!-- 25 Dec 2026: Creator pages. The owner builds a finished page in an account of its own and hands the account over (creator-prep.js; owner only, the server decides) -->
-<link rel="stylesheet" href="creator-prep.css?v=20261228-125749">
-<script src="creator-prep-core.js?v=20261228-125749"></script>
-<script src="creator-prep.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="creator-prep.css?v=20261228-132413">
+<script src="creator-prep-core.js?v=20261228-132413"></script>
+<script src="creator-prep.js?v=20261228-132413"></script>
 <!-- Nov 5 2026: Settings > Send feedback (voice note, screenshots, text, optionally without name) and the owner's Feedback inbox.
      Server-checked: supabase/proposals/feedback_20261105.sql + supabase/functions/feedback-transcribe -->
-<link rel="stylesheet" href="feedback.css?v=20261228-125749">
-<script src="feedback-core.js?v=20261228-125749"></script>
-<script src="feedback.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="community-remove.css?v=20261228-125749">
-<script src="community-remove-core.js?v=20261228-125749"></script>
-<script src="community-remove.js?v=20261228-125749"></script>
-<script src="misty-bloom.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="feedback.css?v=20261228-132413">
+<script src="feedback-core.js?v=20261228-132413"></script>
+<script src="feedback.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="community-remove.css?v=20261228-132413">
+<script src="community-remove-core.js?v=20261228-132413"></script>
+<script src="community-remove.js?v=20261228-132413"></script>
+<script src="misty-bloom.js?v=20261228-132413"></script>
 <!-- Nov 19 2026: forgot password = Supabase reset link by email; nobody (not Emmanuel) ever sees or sets a password for someone -->
-<script src="pw-reset.js?v=20261228-125749"></script>
-<script src="door-return.js?v=20261228-125749"></script>
-<script src="public-link.js?v=20261228-125749"></script>
-<script src="sleep-door.js?v=20261228-125749"></script>
-<script src="lowi-design.js?v=20261228-125749"></script>
-<script src="water-door.js?v=20261228-125749"></script>
-<script src="fast-door.js?v=20261228-125749"></script><!-- 9 Dec 2026: Intermittent fasting page, the old Meal gap, built like Water and Sleep (fast-door.js) -->
-<script src="cycle-door.js?v=20261228-125749"></script><!-- 9 Dec 2026: the Period page behind the same timer bubble, Period | Intermittent fasting switch (cycle-door.js); after fast-door.js: it routes LowiFastDoor.open to Period when Period is in front -->
-<script src="meal-day.js?v=20261228-125749"></script><!-- 9 Dec 2026: "My day", enter a whole day of meals in the evening, no photo (meal-day.js) -->
-<script src="camera-door.js?v=20261228-125749"></script>
-<script src="door-mode.js?v=20261228-125749"></script>
-<script src="home-back.js?v=20261228-125749"></script>
-<script src="door-live.js?v=20261228-125749"></script>
+<script src="pw-reset.js?v=20261228-132413"></script>
+<script src="door-return.js?v=20261228-132413"></script>
+<script src="public-link.js?v=20261228-132413"></script>
+<script src="sleep-door.js?v=20261228-132413"></script>
+<script src="lowi-design.js?v=20261228-132413"></script>
+<script src="water-door.js?v=20261228-132413"></script>
+<script src="fast-door.js?v=20261228-132413"></script><!-- 9 Dec 2026: Intermittent fasting page, the old Meal gap, built like Water and Sleep (fast-door.js) -->
+<script src="cycle-door.js?v=20261228-132413"></script><!-- 9 Dec 2026: the Period page behind the same timer bubble, Period | Intermittent fasting switch (cycle-door.js); after fast-door.js: it routes LowiFastDoor.open to Period when Period is in front -->
+<script src="meal-day.js?v=20261228-132413"></script><!-- 9 Dec 2026: "My day", enter a whole day of meals in the evening, no photo (meal-day.js) -->
+<script src="camera-door.js?v=20261228-132413"></script>
+<script src="door-mode.js?v=20261228-132413"></script>
+<script src="home-back.js?v=20261228-132413"></script>
+<script src="door-live.js?v=20261228-132413"></script>
 <!-- Oct 18: one-page Home ring: eight controls on one true circle round Misty (home-orbit-v2.js, COORD-eight-home.md) -->
-<link rel="stylesheet" id="o8Css" href="home-orbit-v2.css?v=20261228-125749">
-<script src="home-orbit-v2.js?v=20261228-125749"></script>
-<script src="o8-icons.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="o8Css" href="home-orbit-v2.css?v=20261228-132413">
+<script src="home-orbit-v2.js?v=20261228-132413"></script>
+<script src="o8-icons.js?v=20261228-132413"></script>
 <!-- Oct 18: real Sleep (hours, private health store) and Settings blooms on the ring Home (COORD-eight-settings-sleep.md) -->
-<link rel="stylesheet" id="ss2Css" href="home-settings-sleep-v2.css?v=20261228-125749">
-<script src="home-settings-sleep-v2.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="community-me.css?v=20261228-125749">
-<link rel="stylesheet" href="settings-hub.css?v=20261228-125749">
-<link rel="stylesheet" id="ctgCss" href="community-tg.css?v=20261228-125749">
-<script src="community-me.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="community-feed.css?v=20261228-125749"><!-- 12 Dec 2026 redesign Phase 5: Community is one feed (flag lowi.redesign.p5) -->
-<script src="community-feed.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="ss2Css" href="home-settings-sleep-v2.css?v=20261228-132413">
+<script src="home-settings-sleep-v2.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="community-me.css?v=20261228-132413">
+<link rel="stylesheet" href="settings-hub.css?v=20261228-132413">
+<link rel="stylesheet" id="ctgCss" href="community-tg.css?v=20261228-132413">
+<script src="community-me.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="community-feed.css?v=20261228-132413"><!-- 12 Dec 2026 redesign Phase 5: Community is one feed (flag lowi.redesign.p5) -->
+<script src="community-feed.js?v=20261228-132413"></script>
 <!-- Oct 22 One UI step 1: the one sheet shell (dark glass, grab, X under the sheet), the profile hub uses it -->
-<link rel="stylesheet" id="oneSheetCss" href="one-sheet.css?v=20261228-125749">
+<link rel="stylesheet" id="oneSheetCss" href="one-sheet.css?v=20261228-132413">
 <!-- Oct 22: "I just ate this" / "I'll eat this" on the Shuffle pick, a right swipe and the cook-along end (ate-this.js) -->
-<link rel="stylesheet" id="ateCss" href="ate-this.css?v=20261228-125749">
-<script src="ate-this.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="mistySayCss" href="misty-say.css?v=20261228-125749">
+<link rel="stylesheet" id="ateCss" href="ate-this.css?v=20261228-132413">
+<script src="ate-this.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="mistySayCss" href="misty-say.css?v=20261228-132413">
 <!-- Oct 18: Fuel / Water / Move / Gap blooms on the ring Home (home-blooms-v2.js, COORD-hb2-integrate.md); the shell mounts it with root = document -->
-<link rel="stylesheet" id="hb2Css" href="home-blooms-v2.css?v=20261228-125749">
-<script src="home-blooms-v2.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="hold-ring.css?v=20261228-125749">
-<script src="hold-ring.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="hb2Css" href="home-blooms-v2.css?v=20261228-132413">
+<script src="home-blooms-v2.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="hold-ring.css?v=20261228-132413">
+<script src="hold-ring.js?v=20261228-132413"></script>
 <!-- Oct 23: one round, symmetrical layout for the secondary bubbles + zoom-out + two-finger tap on Misty opens them all (bloom-ring.js) -->
-<link rel="stylesheet" id="brCss" href="bloom-ring.css?v=20261228-125749">
-<script src="bloom-ring.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="brCss" href="bloom-ring.css?v=20261228-132413">
+<script src="bloom-ring.js?v=20261228-132413"></script>
 <!-- Oct 21 Scan / Fuel / Gap: tapping Gap opens this passive view (time since the last meal, six markers on the hexagon); Deep analyze = in-app AI for a product the barcode did not find -->
-<link rel="stylesheet" id="gvCss" href="gap-view.css?v=20261228-125749">
-<script src="gap-view.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="gvCss" href="gap-view.css?v=20261228-132413">
+<script src="gap-view.js?v=20261228-132413"></script>
 <!-- Oct 23 2026: cycle tracking stage 1, women only and opt-in; the phase as a cell world (cycle-world.js) -->
-<link rel="stylesheet" id="cwCss" href="cycle-world.css?v=20261228-125749">
-<script src="cycle-care-core.js?v=20261228-125749"></script>
-<script src="cycle-world.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="cwCss" href="cycle-world.css?v=20261228-132413">
+<script src="cycle-care-core.js?v=20261228-132413"></script>
+<script src="cycle-world.js?v=20261228-132413"></script>
 <!-- Oct 19: replayable tutorial from Settings > Tutorial; steps live ONLY in tutorial-steps.js (TUTORIAL.md, COORD-tutorial.md) -->
-<link rel="stylesheet" id="ltCss" href="tutorial.css?v=20261228-125749">
-<link rel="stylesheet" id="qtCss" href="quick-tour.css?v=20261228-125749"><!-- Oct 26 Quick tour video (MAYA-HANDOFF 0.38); quick-tour.js loads from apple-ui.js before herb-start.js -->
+<link rel="stylesheet" id="ltCss" href="tutorial.css?v=20261228-132413">
+<link rel="stylesheet" id="qtCss" href="quick-tour.css?v=20261228-132413"><!-- Oct 26 Quick tour video (MAYA-HANDOFF 0.38); quick-tour.js loads from apple-ui.js before herb-start.js -->
 <!-- Oct 19: Settings > Weight & BMI: weigh-in, BMI, body-fat estimate, Then/Now level-up track (body-stats*.js, COORD-stats.md) -->
-<link rel="stylesheet" id="bsCss" href="body-stats.css?v=20261228-125749">
-<script src="body-stats-core.js?v=20261228-125749"></script>
-<script src="body-stats.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="bsCss" href="body-stats.css?v=20261228-132413">
+<script src="body-stats-core.js?v=20261228-132413"></script>
+<script src="body-stats.js?v=20261228-132413"></script>
 <!-- Oct 22: Weight journey: start date, Add weight (backfill/edit/delete), kg/lb, W/M/3M/Y/All/Since start chart, goal line (weight-journey*.js) -->
-<link rel="stylesheet" id="wjCss" href="weight-journey.css?v=20261228-125749">
-<script src="weight-journey-core.js?v=20261228-125749"></script>
-<script src="weight-journey.js?v=20261228-125749"></script>
-<script src="tutorial-steps.js?v=20261228-125749"></script>
-<script src="tutorial.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="nsCss" href="nutri-stats.css?v=20261228-125749">
-<link rel="stylesheet" id="lmCss" href="meal-sheet.css?v=20261228-125749"><!-- Oct 27 calm Log meal sheet -->
-<script src="nutri-stats-core.js?v=20261228-125749"></script>
-<script src="nutri-stats.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="you-stats.css?v=20261228-125749">
-<script src="you-stats-core.js?v=20261228-125749"></script>
-<script src="you-stats.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="fybCss" href="foryou.css?v=20261228-125749">
-<script src="foryou-core.js?v=20261228-125749"></script>
-<script src="inspo-core.js?v=20261228-125749"></script>
-<script src="nibblo-core.js?v=20261228-125749"></script>
-<script src="foryou.js?v=20261228-125749"></script>
+<link rel="stylesheet" id="wjCss" href="weight-journey.css?v=20261228-132413">
+<script src="weight-journey-core.js?v=20261228-132413"></script>
+<script src="weight-journey.js?v=20261228-132413"></script>
+<script src="tutorial-steps.js?v=20261228-132413"></script>
+<script src="tutorial.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="nsCss" href="nutri-stats.css?v=20261228-132413">
+<link rel="stylesheet" id="lmCss" href="meal-sheet.css?v=20261228-132413"><!-- Oct 27 calm Log meal sheet -->
+<script src="nutri-stats-core.js?v=20261228-132413"></script>
+<script src="nutri-stats.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="you-stats.css?v=20261228-132413">
+<script src="you-stats-core.js?v=20261228-132413"></script>
+<script src="you-stats.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="fybCss" href="foryou.css?v=20261228-132413">
+<script src="foryou-core.js?v=20261228-132413"></script>
+<script src="inspo-core.js?v=20261228-132413"></script>
+<script src="nibblo-core.js?v=20261228-132413"></script>
+<script src="foryou.js?v=20261228-132413"></script>
 <!-- Nov 11 2026: the bot's meal ideas left For You; one idea card behind a notification (cook it or close it) -->
-<link rel="stylesheet" href="nibblo-idea.css?v=20261228-125749">
-<script src="nibblo-idea-core.js?v=20261228-125749"></script>
-<script src="nibblo-idea.js?v=20261228-125749"></script>
-<script src="foryou-stay.js?v=20261228-125749"></script>
-<script src="foryou-bar.js?v=20261228-125749"></script><!-- Nov 21 2026: the For You circle row comes back on the way up -->
-<link rel="stylesheet" id="gnCss" href="glass-nav.css?v=20261228-125749">
-<link rel="stylesheet" id="cshCss" href="cook-shop.css?v=20261228-125749">
-<link rel="stylesheet" id="symCss" href="sym-home.css?v=20261228-125749">
-<script src="sym-home.js?v=20261228-125749"></script>
-<link rel="stylesheet" id="secCss" href="section-nav.css?v=20261228-125749">
-<script src="section-nav.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="circle-games.css?v=20261228-125749">
-<script src="circle-games.js?v=20261228-125749"></script>
-<link rel="stylesheet" href="sheet-page.css?v=20261228-125749">
-<link rel="stylesheet" href="sheet-style.css?v=20261228-125749">
-<link rel="stylesheet" href="bottom-close.css?v=20261228-125749">
-<script src="bottom-close.js?v=20261228-125749"></script>
+<link rel="stylesheet" href="nibblo-idea.css?v=20261228-132413">
+<script src="nibblo-idea-core.js?v=20261228-132413"></script>
+<script src="nibblo-idea.js?v=20261228-132413"></script>
+<script src="foryou-stay.js?v=20261228-132413"></script>
+<script src="foryou-bar.js?v=20261228-132413"></script><!-- Nov 21 2026: the For You circle row comes back on the way up -->
+<link rel="stylesheet" id="gnCss" href="glass-nav.css?v=20261228-132413">
+<link rel="stylesheet" id="cshCss" href="cook-shop.css?v=20261228-132413">
+<link rel="stylesheet" id="symCss" href="sym-home.css?v=20261228-132413">
+<script src="sym-home.js?v=20261228-132413"></script>
+<link rel="stylesheet" id="secCss" href="section-nav.css?v=20261228-132413">
+<script src="section-nav.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="circle-games.css?v=20261228-132413">
+<script src="circle-games.js?v=20261228-132413"></script>
+<link rel="stylesheet" href="sheet-page.css?v=20261228-132413">
+<link rel="stylesheet" href="sheet-style.css?v=20261228-132413">
+<link rel="stylesheet" href="bottom-close.css?v=20261228-132413">
+<script src="bottom-close.js?v=20261228-132413"></script>
 </body>
 <script src="cook-tab-order.js?v=20261028-kochen2"></script><!-- Oct 26 (MAYA-HANDOFF 0.29): Cook tab order, kept apart from the stamped script list so parallel releases do not clash -->
 </html>

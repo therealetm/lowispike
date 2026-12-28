@@ -99,8 +99,15 @@ function harvest(newsOnly) {
     const MOVES = literalAt(html, html.lastIndexOf('const MOVES = {', mvAt), 'Move MOVES');
     const FORMATS = literalAt(html, html.lastIndexOf('const FORMATS = {', mvAt), 'Move FORMATS');
     const BODY = literalAt(html, html.lastIndexOf('const BODY = {', mvAt), 'Move BODY');
-    const ms = Object.values(MOVES);
+    /* 28 Dec 2026: the bed and stretching moves are added later (Object.assign(MOVES, {...}) twice): only their words are read here */
+    const MORE = [...html.slice(html.indexOf('Object.assign(MOVES, {'), mvAt).matchAll(/^ {2}\w+: \{n:("(?:[^"\\]|\\.)*"), cue:("(?:[^"\\]|\\.)*")(?:, easy:("(?:[^"\\]|\\.)*"))?/gm)].map(m => ({ n: JSON.parse(m[1]), cue: JSON.parse(m[2]), easy: m[3] ? JSON.parse(m[3]) : '' }));
+    const ms = Object.values(MOVES).concat(MORE);
     ms.forEach(m => add('move', 'en', m.n, m.n + '. ' + (m.cue || ''), 'Next, ' + m.n, 'Next up: ' + m.n + '.', 'First: ' + m.n + '.', m.easy ? 'Easier version: ' + m.easy : ''));
+    /* 28 Dec 2026: the player speaks German and Spanish too (index.html MOVES_TR): the names and "next", which is what the Voice button
+       says. How to do it is only said in Audio mode, there by the phone's own German or Spanish voice: with it all clips are over 30 MB */
+    const MTR = literalAt(html, html.indexOf('const MOVES_TR = {'), 'MOVES_TR');
+    Object.values(MTR).forEach(r => { add('move', 'de', r[0], r[0] + '.', 'Als Nächstes: ' + r[0]); add('move', 'es', r[2], r[2] + '.', 'Ahora viene: ' + r[2]); });
+    add('move', 'de', 'Pause. Als Nächstes: Ausklang', 'Ton an', 'Stimme an'); add('move', 'es', 'Descanso. Ahora viene: vuelta a la calma', 'Sonido activado', 'Voz activada');
     add('move', 'en', 'Rest. Next, cool down', 'Audio on', 'Voice cues on', 'Audio mode on. I\'ll keep it short.',
         'Your session. Listen once now, and again before you move. Repeating it is how it sticks.',
         'That\'s it. Moving soon after a meal helps your muscles pull sugar out of your blood. Stop if anything hurts.');

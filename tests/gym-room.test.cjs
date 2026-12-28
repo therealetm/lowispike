@@ -8,8 +8,10 @@ test('X in a workout leaves at once when nothing is worth saving (under 3 minute
   /* 27 Dec 2026 (XP made visible, "never silently nothing"): it still leaves at once, with no question and no congratulations. What
      changed: quitNow(gone) says in ONE short line why there is no XP when a minute or more was moved (under a minute it was a look
      inside and nothing is said), so the function no longer ends at closePlayer(). */
-  assert.match(h, /function quitNow\(gone\)\{[^\n]*P = null; closePlayer\(\);\n  if \(!gone && sec >= 60\) try \{[^\n]*MF\.none\("short", mvLang\(\)\)[^\n]*\} catch\(e\)\{\} \}/);
-  assert.doesNotMatch(h.slice(h.indexOf('function quitNow(gone){'), h.indexOf('function endAsk(){')), /celebrateSession|saveSession|mv-confirm/, 'still no question, no save, no celebration');
+  /* 28 Dec 2026 (the owner: "the day scores at 0 the whole time. Same with Move"): from one minute on the minutes are kept (saveSession),
+     so a short workout counts for the day. Still no question, no XP and no celebration. */
+  assert.match(h, /function quitNow\(gone\)\{[^\n]*P = null;\n[\s\S]{0,420}?if \(!gone && sec >= 60\) saveSession\(\{fmt:was\.fmt, name:was\.name, mins:was\.mins, moved:sec\}\);\n  closePlayer\(\);\n  if \(!gone && sec >= 60\) try \{[^\n]*MF\.none\("short", mvLang\(\)\)[^\n]*\} catch\(e\)\{\} \}/);
+  assert.doesNotMatch(h.slice(h.indexOf('function quitNow(gone){'), h.indexOf('function endAsk(){')), /celebrateSession|award|mv-confirm/, 'still no question, no XP, no celebration');
 });
 test('the Move screen is a gym: a mirror and machines as the buttons, one card with big time buttons and one Start, three languages', () => {
   const W = { localStorage: { getItem: () => null } }; W.window = W;

@@ -7,21 +7,24 @@
 #rdWard3{position:fixed;inset:0;z-index:58;display:none;flex-direction:column;color:#fff;background:linear-gradient(180deg,rgba(6,14,28,.82),rgba(8,40,48,.78));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);font-family:inherit}
 #rdWard3.on{display:flex}
 #rdWard3 button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-/* the menu bar: [space] [pill] [gear]. The two outer columns share what is left, so the pill sits in the middle; on a narrow phone
-   the gear keeps its 48 px and the pill takes the rest */
-#rdWard3 .w3-bar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(48px,1fr);align-items:center;column-gap:8px;box-sizing:border-box;width:100%;padding:8px 12px 6px}
-#rdWard3 .w3-tabs{display:flex;gap:2px;min-width:0;padding:3px;border-radius:28px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+/* the menu bar: ONE bar, as wide as the cards under it (28 Dec 2026, the owner: "fix up that menu bar, Today Kitchen Workout, and the
+   settings bar"; before, a pill that sat a little left of the middle and a separate round gear beside it). The rooms share its width, the
+   gear is its last field behind a thin line. The glass and the line are the tab bar's at the bottom of the screen. */
+#rdWard3:not([data-tb-keep]) .w3-bar{flex:none;display:flex;align-items:center;box-sizing:border-box;width:auto;margin:8px var(--nm-pad,16px) 8px;padding:3px;border-radius:28px;background:rgba(11,42,58,.72);border:1px solid rgba(111,226,210,.3)}
+#rdWard3 .w3-bar-l{display:none}
+#rdWard3 .w3-tabs{flex:1 1 0;display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #rdWard3 .w3-tabs::-webkit-scrollbar{display:none}
-#rdWard3 .w3-tab{flex:1 0 auto;box-sizing:border-box;min-width:48px;height:48px;padding:0 16px;border:0;border-radius:24px;background:none;color:rgba(255,255,255,.74);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-#rdWard3 .w3-tab.on{background:rgba(94,234,212,.26);box-shadow:inset 0 0 0 1.5px #5eead4;color:#fff;font-weight:700}
-#rdWard3 .w3-gear{justify-self:end;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.74);cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
-#rdWard3 .w3-gear.on{background:rgba(94,234,212,.26);border-color:#5eead4;box-shadow:inset 0 0 0 .5px #5eead4;color:#fff}
+#rdWard3 .w3-tab{flex:1 0 auto;box-sizing:border-box;min-width:48px;height:48px;padding:0 12px;border:0;border-radius:24px;background:none;color:rgba(255,255,255,.74);font-size:16px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+#rdWard3:not([data-tb-keep]) .w3-tab.on{background:rgba(94,234,212,.26);box-shadow:inset 0 0 0 1.5px #5eead4;color:#fff;font-weight:700}
+#rdWard3 .w3-gear{flex:none;position:relative;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;margin-left:9px;padding:0;border-radius:24px;background:none;border:0;color:rgba(255,255,255,.74);cursor:pointer;transition:background-color .15s ease-out,color .15s ease-out}
+#rdWard3 .w3-gear::before{content:"";position:absolute;left:-5px;top:12px;bottom:12px;width:1px;background:rgba(255,255,255,.2)}
+#rdWard3:not([data-tb-keep]) .w3-gear.on{background:rgba(94,234,212,.26);box-shadow:inset 0 0 0 1.5px #5eead4;color:#fff}
 #rdWard3 .w3-gear svg{display:block}
 #rdWard3 .w3-tab:focus-visible,#rdWard3 .w3-gear:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 #rdWard3 .w3-tab:active,#rdWard3 .w3-gear:active{background:rgba(94,234,212,.18)}
-@media (max-width:430px){#rdWard3 .w3-tab{padding:0 10px;font-size:15px}}
+@media (max-width:430px){#rdWard3 .w3-tab{padding:0 6px;font-size:15px}}
 /* the smallest phones (320 px) and the longest words (German: Heute, Küche, Training, Zyklus) still fit without scrolling */
-@media (max-width:360px){#rdWard3 .w3-bar{padding:8px 8px 6px;column-gap:6px}#rdWard3 .w3-tabs{padding:2px;gap:0}#rdWard3 .w3-tab{padding:0 6px;font-size:14px}}
+@media (max-width:360px){#rdWard3:not([data-tb-keep]) .w3-bar{margin:8px 8px 6px;padding:2px}#rdWard3 .w3-tabs{gap:0}#rdWard3 .w3-tab{min-width:0;padding:0 4px;font-size:14px}#rdWard3 .w3-gear{width:44px;margin-left:5px}#rdWard3 .w3-gear::before{left:-3px}}
 @media (prefers-reduced-motion:reduce){#rdWard3 .w3-tab,#rdWard3 .w3-gear{transition:none}}
 /* the room: .w3-body scrolls, the section in it is the room (at least as tall as the space, at most 960 px wide on an iPad) */
 #rdWard3 .w3-body{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px 16px 28px;width:100%;box-sizing:border-box;outline:0}
@@ -38,7 +41,7 @@
 #rdWard3 .w3-b:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 #rdWard3 .w3-note{margin:8px 0 0;font-size:14px;color:#5eead4}
 @media (min-width:760px){
-  #rdWard3 .w3-bar{max-width:992px;margin:0 auto;padding:10px 16px 8px}
+  #rdWard3:not([data-tb-keep]) .w3-bar{width:min(960px,calc(100% - 32px));margin:10px auto 10px}
   #rdWard3 .w3-tab{padding:0 22px}
 }
 /* the room inside the frame is the app's own screen, laid into the room instead of over the whole screen. Its own top bar (title,

@@ -166,16 +166,21 @@ test('the room is a tab\'s page, not a modal dialog, so a sheet opened from it c
 
 test('the look of the bar: 48 px targets, the lit room, a teal focus ring, fits 320 px, no motion when asked', () => {
     assert.match(CSS, /#rdWard3 \.w3-tab\{[^}]*min-width:48px;height:48px;[^}]*color:rgba\(255,255,255,\.74\);font-size:16px;font-weight:600/);
-    assert.match(CSS, /#rdWard3 \.w3-tab\.on\{background:rgba\(94,234,212,\.26\);box-shadow:inset 0 0 0 1\.5px #5eead4;color:#fff;font-weight:700\}/);
-    assert.match(CSS, /#rdWard3 \.w3-gear\{[^}]*width:48px;height:48px;[^}]*border-radius:50%/);
-    assert.match(CSS, /#rdWard3 \.w3-gear\.on\{background:rgba\(94,234,212,\.26\);border-color:#5eead4/);
+    assert.match(CSS, /#rdWard3:not\(\[data-tb-keep\]\) \.w3-tab\.on\{background:rgba\(94,234,212,\.26\);box-shadow:inset 0 0 0 1\.5px #5eead4;color:#fff;font-weight:700\}/);
+    /* 28 Dec 2026 (the owner: "fix up that menu bar, Today Kitchen Workout, and the settings bar"): ONE bar. The glass and the line are on
+       .w3-bar itself, the rooms share its width, the gear is its last field behind a thin line, no circle of its own. The colours stay in
+       the dark look (:not([data-tb-keep])). */
+    assert.match(CSS, /#rdWard3 \.w3-gear\{[^}]*width:48px;height:48px;[^}]*border-radius:24px;background:none;border:0/);
+    assert.match(CSS, /#rdWard3:not\(\[data-tb-keep\]\) \.w3-gear\.on\{background:rgba\(94,234,212,\.26\);box-shadow:inset 0 0 0 1\.5px #5eead4/);
+    assert.match(CSS, /#rdWard3:not\(\[data-tb-keep\]\) \.w3-bar\{[^}]*display:flex;[^}]*margin:8px var\(--nm-pad,16px\) 8px;[^}]*border-radius:28px;background:/, 'one bar, as wide as the cards');
+    assert.doesNotMatch(CSS.match(/#rdWard3 \.w3-tabs\{[^}]*\}/)[0], /background|border/, 'no second pill inside it');
     assert.match(CSS, /#rdWard3 \.w3-tab:focus-visible,#rdWard3 \.w3-gear:focus-visible\{outline:2px solid #5eead4;outline-offset:2px\}/);
-    assert.match(CSS, /@media \(max-width:360px\)\{#rdWard3 \.w3-bar\{padding:8px 8px 6px;column-gap:6px\}#rdWard3 \.w3-tabs\{padding:2px;gap:0\}#rdWard3 \.w3-tab\{padding:0 6px;font-size:14px\}\}/, 'German on 320 px: Heute, Küche, Training, Zyklus and the gear in one row (measured in Chromium)');
+    assert.match(CSS, /@media \(max-width:360px\)\{#rdWard3:not\(\[data-tb-keep\]\) \.w3-bar\{margin:8px 8px 6px;padding:2px\}#rdWard3 \.w3-tabs\{gap:0\}#rdWard3 \.w3-tab\{min-width:0;padding:0 4px;font-size:14px\}/, 'German on 320 px: Heute, Küche, Training, Zyklus and the gear in one row (measured in Chromium)');
     assert.ok(!/font-size:1[0-3](\.\d)?px/.test(CSS.slice(0, CSS.indexOf('/* the room inside the frame'))), 'nothing under 14 px in the frame');
     assert.match(CSS, /#rdWard3 \.w3-tabs\{[^}]*overflow-x:auto;scrollbar-width:none/, 'larger text: the pill scrolls sideways');
     assert.match(JS, /pill\.scrollLeft = Math\.max\(0, cur\.offsetLeft - \(pill\.clientWidth - cur\.offsetWidth\) \/ 2\);/, 'with the lit room in view');
     assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{#rdWard3 \.w3-tab,#rdWard3 \.w3-gear\{transition:none\}\}/);
-    assert.match(CSS, /#rdWard3 \.w3-bar\{[^}]*grid-template-columns:minmax\(0,1fr\) minmax\(0,auto\) minmax\(48px,1fr\)/, 'the pill in the middle, the gear at the right end');
+    assert.match(CSS, /#rdWard3 \.w3-tabs\{flex:1 1 0;/, 'the rooms take the width, the gear stays at the right end');
 });
 
 test('the room fills the space under the bar: below the safe area, above the tab bar, up to 960 px on an iPad', () => {

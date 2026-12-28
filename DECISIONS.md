@@ -5185,3 +5185,21 @@ The owner, with pictures of the Community's bar and the companion's: "people are
 - **For You.** One bar at the bottom, the same place, size and roundness as the chat's: "Paste a video link", with the + (New post) where Send sits. Posts slide in behind it. Before, a pill and a + lay on an empty dark strip that cut the last post off, and the Dark look painted the pill black.
 - Files: `norm.css` "the two cameras", `community-chat.js` `camWords()`, `redesign-p1.js` `label()`/`fits()`, `cam-sheet.js` `scan()`, `share-in.css`, `fy-norm.css`. Tests: `tests/two-cameras-20261228.test.cjs`.
 - Seen on the way and fixed: with Reduce Motion on, the Community's background was cut into 340 px squares with hard edges (`room-frost.css`).
+
+## 28 Dec 2026: Today shows XP and three things that fill up; the day score and Share my week are gone; the rooms have one bar
+
+**Status:** Accepted. Replaces the page of "My days" (20 Dec 2026), "Share my week", and the day score of 27 Dec 2026 on screen.
+
+**Context (the owner):** "My Days, it's so confusing, and 8-year-olds doesn't understand it, and I feel like it is not connected to the community, nor anything, because I've been taking pictures of my food, posting in the community, but the day scores at 0 the whole time. Same with Move, same with Shop from List ... And remove the Share My Week ... And fix up that menu bar."
+
+**Why it stayed at 0 (four real faults):** a photo posted in the Community is saved without a picture (`via: 'chat'`), and only entries with a picture counted; food you had bought once before left no trace when you ticked it off again; a workout left before 3 minutes was thrown away; workouts, scans and shop finds only the ledger knew about were not read.
+
+**Decision:**
+- **One number, the one the whole app uses:** today's XP, with what gave the last of it and when. A tap opens the Ranking's "Your XP". No day score, no "It is not XP", no "Counts N of 70".
+- **"3 things for today":** Eat (three plates; the photos you posted lie on them), Move (a bar, 20 minutes), Shop (done or not yet). Each has its own button. Eat's is the page's one big button: with an account it opens the Community and its camera (+500 XP for the day's first picture, then +15), without one the camera sheet.
+- **My week** is a sticker chart (three rows, seven boxes), **My month** a square a day. The estimate sentence is in the month.
+- **Every way counts:** Community photos (also when no food was recognised), typed kitchen food, a tick on the list, receipts, scans, shop finds, every workout from one minute on, the treadmill game. The minutes of one day are the saved sessions or the ledger's, whichever is more, never the sum.
+- **Share my week is removed.**
+- **One menu bar** in the rooms: the rooms and the gear share one glass bar, as wide as the cards. Before, a pill a little off the middle and a separate round gear.
+
+**Consequences:** `my-stats-core.js` keeps the 0 to 100 maths (tests, nobody prints it). New: `things`, `plates`, `log.pic`, `kitchen.did`, `MOVE.note`. Viewing the page still pays no XP. Files: `my-stats.js/.css`, `my-stats-core.js`, `fridge-kitchen.js`, `redesign-ward.css`, `index.html` (`logMeal`, `quitNow`, `note`), `stream-ride.js`, `gym-room.js`, `community-chat.js`. Tests: `tests/today-connected-20261228.test.cjs`.

@@ -187,6 +187,8 @@
         /* the first version filled a sample bag on a first visit; nobody bought that, so it goes */
         if (s.v !== 2 && !(s.buys || []).length) { const SAMPLE = 'eggs,milk,cheese,chicken,broccoli,tomato,rice,almonds'; const ks = o.fridge.concat(o.cab, o.bag).map(x => x.k).sort().join(','); if (ks === SAMPLE.split(',').sort().join(',')) { o.fridge = []; o.cab = []; o.bag = []; } }
         o.buys = (Array.isArray(s.buys) ? s.buys : []).filter(b => b && +b.ts > 0 && Array.isArray(b.items)).slice(-600).map(b => ({ id: String(b.id || b.ts), ts: +b.ts, shop: String(b.shop || '').slice(0, 30), items: b.items.map(i => ({ k: (i.name && keyOf(i.name)) || CAT[i.k] ? i.k : '', name: String(i.name || '').slice(0, 70), n: Math.max(1, +i.n || 1), price: Math.max(0, +i.price || 0) })) }));
+        /* 28 Dec 2026: the days on which something was ticked off the list or put into the kitchen, for Today's "Shop" (my-stats-core.js) */
+        o.did = {}; if (s.did && typeof s.did === 'object') Object.keys(s.did).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && +s.did[k] > 0).sort().slice(-400).forEach(k => { o.did[k] = +s.did[k]; });
         o.nospend = {}; if (s.nospend && typeof s.nospend === 'object') Object.keys(s.nospend).slice(-500).forEach(id => { o.nospend[id] = 1; });
         unify(o);
         return o;
@@ -225,6 +227,9 @@
     let st = load();
     function save() { try { syncSpend(); } catch (e) { } try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { } }
     function addTo(zone, it) { if (it && it.name) it = Object.assign({}, it, { name: canon((it.name && keyOf(it.name)) || it.k, it.name) }); const x = clean(it); if (!x) return; const z = st[zone], have = z.find(i => i.id === x.id); if (have) { have.n = Math.min(99, have.n + x.n); if (x.price) have.price = x.price; if (x.shop) have.shop = x.shop; if (x.img) have.img = x.img; } else z.push(x); }
+    /* 28 Dec 2026 (the owner: "Same with Shop from List" stayed at 0): food you had bought once before left no trace, because the
+       spending keeps a product only the first time (syncSpend). So the day itself is noted. Call before save(). */
+    function shopped(n) { const d = new Date(), z = x => (x < 10 ? '0' : '') + x, k = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); st.did = st.did || {}; st.did[k] = (st.did[k] || 0) + (n || 1); }
     function takeFrom(zone, id, n) { const z = st[zone], i = z.findIndex(x => x.id === id); if (i < 0) return 0; const left = z[i].n - (n || 1); if (left > 0) { z[i].n = left; return left; } z.splice(i, 1); return 0; }
     function find(zone, id) { return st[zone].find(x => x.id === id); }
     function lastPrice(it) { for (let b = st.buys.length - 1; b >= 0; b--) for (const i of st.buys[b].items) if (idOf(i.k, i.name) === idOf(it.k, it.name) && i.price > 0) return { price: i.price, shop: st.buys[b].shop }; return null; }
@@ -853,7 +858,7 @@
     function addLabel(k, n) { const r = rate(k); return catName(k) + (r ? ', ' + t(r) : '') + (n ? ', ' + t('addedN', { n }) : ''); }
     function addTyped(sh, onlyNew) {
         const i = sh && sh.querySelector('.kg-addq'), v = String(i ? i.value : '').trim().slice(0, 70); if (!v || (onlyNew && i.dataset.used)) return null;
-        const k = keyOf(v), to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; addTo(to, { k, name: v, n: 1 }); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
+        const k = keyOf(v), to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; addTo(to, { k, name: v, n: 1 }); shopped(); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
         i.value = ''; i.dispatchEvent(new Event('input'));
         if (k && CAT[k]) { const el = sh.querySelector('.kg-addf[data-kg-it="' + k + '"]'); if (el) markAdded(el, k); }
         return { to, name: v };
@@ -1071,6 +1076,7 @@
             for (const i of chosen) { addTo('bag', { k: i.k, name: i.name, n: i.qty, price: i.price, shop: r.store, at: i.at }); n++; }
             record(chosen.map(i => ({ k: i.k, name: i.name, n: i.qty, price: i.price })), r.store, ts);
         }
+        if (n) shopped(n);
         save(); flow = null; buzz(12); shut(); go('kitchen'); if (n) toast(t('nInKitchen', { n }));
         if (onPut) try { onPut(n); } catch (e) { }
         return n;
@@ -1537,7 +1543,7 @@
         if (zone === 'add') {
             /* adding by hand: straight onto its shelf, the number on the picture counts up */
             const k = id, to = (CAT[k] && CAT[k].at) === 'c' ? 'cab' : 'fridge'; if (!CAT[k]) return;
-            addTo(to, { k, name: '', n: 1, price: lastPriceK(k) }); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
+            addTo(to, { k, name: '', n: 1, price: lastPriceK(k) }); shopped(); placeAll(); save(); dirty = true; buzz(8); SFX.play('put');
             markAdded(el, k); const aq = ov.querySelector('.kg-addq'); if (aq && aq.value.trim()) aq.dataset.used = '1'; el.classList.remove('kg-pop2'); void el.offsetWidth; el.classList.add('kg-pop2');
             toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: catName(k) })); return;
         }
@@ -1610,7 +1616,7 @@
         if (a === 'sper') { setPer(b.dataset.v); SFX.play('click'); buzz(6); paintPill(); openSheet('spend', { keepScroll: true }); return; }
         if (a === 'list' || a === 'spend') { selMode = false; sel = new Set(); flow = null; openSheet(a); return; }
         /* 24 Dec 2026: "Bought" puts it straight on its shelf and says where (before: into a basket that had to be emptied by hand) */
-        if (a === 'bought') { const x = find('list', id); if (x) { const to = where(x) === 'c' ? 'cab' : 'fridge', nm = nameOf(x); takeFrom('list', id, x.n); addTo(to, Object.assign({}, x, { pos: undefined })); placeAll(); save(); buzz(10); SFX.play(to === 'fridge' ? 'glass' : 'put'); paint(); openSheet('list'); toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: nm })); return; } paint(); openSheet('list'); return; }
+        if (a === 'bought') { const x = find('list', id); if (x) { const to = where(x) === 'c' ? 'cab' : 'fridge', nm = nameOf(x); takeFrom('list', id, x.n); addTo(to, Object.assign({}, x, { pos: undefined })); shopped(); placeAll(); save(); buzz(10); SFX.play(to === 'fridge' ? 'glass' : 'put'); paint(); openSheet('list'); toast(t(to === 'cab' ? 'nowCab' : 'nowFridge', { f: nm })); return; } paint(); openSheet('list'); return; }
         if (a === 'unlist') { takeFrom('list', id, 99); save(); paint(); openSheet('list'); return; }
         if (a === 'share') { shareText(t('listT') + ':\n' + st.list.map(x => '• ' + nameOf(x) + (x.n > 1 ? ' × ' + x.n : '')).join('\n')); return; }
         if (a === 'sharesp') { const sp = spending(); shareText(t('regular') + '\n\n' + sp.rows.filter(r => r.known).map(r => r.name + ': ' + eur(r.price) + ' · ' + t('colW') + ' ' + eur(r.week) + ' · ' + t('colM') + ' ' + eur(r.month) + ' · ' + t('colY') + ' ' + eur(r.year)).join('\n') + '\n\n' + t('colW') + ': ' + eur(sp.tot.week) + '\n' + t('colM') + ': ' + eur(sp.tot.month) + '\n' + t('colY') + ': ' + eur(sp.tot.year)); return; }
@@ -1683,7 +1689,7 @@
     W.LowiKitchen = { perPick, setPer, open, close, openChallenge, isOpen: () => !!ov, state: () => JSON.parse(JSON.stringify(st)), rate, CAT, AISLES, ART, move, keyOf, ingKey, parseLocal, spending, productsFor, guess, _plateOf: plateOf, _art: art, _pack: pack, _cook: () => ck && JSON.parse(JSON.stringify(ck)), _reload: () => { st = load(); placeAll(); },
         /* 11 Dec redesign: the Shopping widget works the list in place (add, bought, remove) */
         listAdd: name => { const n = String(name || '').trim().slice(0, 70); if (!n) return false; addTo('list', { k: '', name: n, n: 1 }); save(); return true; },
-        listBought: id => { const x = find('list', id); if (!x) return false; takeFrom('list', id, x.n); addTo('bag', x); save(); return true; },
+        listBought: id => { const x = find('list', id); if (!x) return false; takeFrom('list', id, x.n); addTo('bag', x); shopped(); save(); return true; },
         listRemove: id => { takeFrom('list', id, 999); save(); return true; },
         nameOf, emojiOf: k => (CAT[k] && CAT[k].e) || '',
         /* 19 Dec 2026, the weekly check (kitchen-proof.js): its sheets open in the kitchen's own sheet (so Back is the kitchen's one step),
@@ -1693,7 +1699,7 @@
         /* 24 Dec 2026: the front page as markup, without a screen (tests read it; nothing is saved by asking) */
         frontHTML: () => kitchenHTML(),
         readPhotos: (files, o) => { if (!ov || !files || !files.length) return false; o = o || {}; readReceipts({ files: [].slice.call(files), action: o.action, busy: o.busy, title: o.title, hint: o.hint, onFail: o.onFail, onPut: o.onPut }); return true; },
-        putKeys: keys => { let n = 0; for (const k of (keys || [])) if (CAT[k]) { addTo('bag', { k, name: '', n: 1 }); n++; } if (n) { save(); if (ov) paint(); } return n; },
+        putKeys: keys => { let n = 0; for (const k of (keys || [])) if (CAT[k]) { addTo('bag', { k, name: '', n: 1 }); n++; } if (n) { shopped(n); save(); if (ov) paint(); } return n; },
         listAddKeys: keys => { let n = 0; for (const k of (keys || [])) if (CAT[k] && !st.list.some(x => x.k === k)) { addTo('list', { k, name: '', n: 1 }); n++; } if (n) { save(); if (ov) paint(); } return n; },
         /* what the check brought home is no longer to buy: the plain entries (a food, no product name) of the shopping list that are in the kitchen now go */
         listDropHave: () => { const have = {}; for (const z of ['fridge', 'cab', 'bag']) for (const it of st[z]) if (it.k) have[it.k] = 1; const n0 = st.list.length; st.list = st.list.filter(x => !(x.k && !x.name && have[x.k])); const n = n0 - st.list.length; if (n) { save(); if (ov) paint(); } return n; },

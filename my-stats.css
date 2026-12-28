@@ -1,144 +1,125 @@
-/* my-stats.css: the Today room ("My days", my-stats.js). 24 Dec 2026, the rooms redesign: the room is the page itself (no card frame
-   of its own), it fills the box the frame gives it, everything is said in words, nothing scrolls sideways, nothing is under 14 px,
-   every tap target is at least 48 px. One look: glass tiles, the accent #5eead4, white text, secondary text rgba(255,255,255,.74).
-   Only inside #rdWard3. */
-#rdWard3 .ms{--ms-a:#5eead4;--ms-dim:rgba(255,255,255,.74);box-sizing:border-box;width:100%;max-width:960px;margin:0 auto;padding:4px 0 8px;color:#fff;font-size:16px;line-height:1.35;text-align:left}
+/* my-stats.css: the Today room (my-stats.js). 28 Dec 2026: one number (today's XP), three things that fill up, a sticker chart for the
+   week (the owner about the page before: "so confusing, and 8-year-olds doesn't understand it"). The room is the page itself, nothing
+   scrolls sideways, nothing is under 14 px, every tap target is at least 48 px.
+   Its link in index.html carries data-tb-keep, so the dark look (True Black) leaves these colours alone. The cards are the app's glass (norm.css: radius 20,
+   the thin mint line), the accent #5eead4, white text, secondary text rgba(255,255,255,.74). Only inside #rdWard3. */
+#rdWard3 .ms{--ms-a:#5eead4;--ms-dim:rgba(255,255,255,.74);--ms-gl:rgba(11,42,58,.6);--ms-ln:rgba(111,226,210,.3);box-sizing:border-box;width:100%;max-width:960px;margin:0 auto;padding:4px 0 8px;color:#fff;font-size:16px;line-height:1.35;text-align:left}
 #rdWard3 .ms *{box-sizing:border-box}
 #rdWard3 .ms:empty{min-height:430px}
 #rdWard3 .ms button{margin:0;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
-#rdWard3 .ms svg{flex:none}
-#rdWard3 .ms :where(p,h2,h3,ul){margin:0;padding:0}
+#rdWard3 .ms svg{flex:none;display:block}
+#rdWard3 .ms :where(p,h2,ul){margin:0;padding:0}
 #rdWard3 .ms :focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 
-/* the top: the title, Share in words, and Day · Week · Month in words */
-#rdWard3 .ms-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
-#rdWard3 .ms-title{flex:1 1 auto;font-size:22px;font-weight:700;letter-spacing:-.01em}
-#rdWard3 .ms-seg{flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:28px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-#rdWard3 .ms .ms-sg{min-height:48px;padding:0 8px;border:0;border-radius:24px;background:none;font-size:16px;font-weight:700;color:var(--ms-dim)}
-#rdWard3 .ms .ms-sg.on{background:#5eead4;color:#06262b}
+/* 1. today's XP: the number the whole app counts, and what gave the last of it */
+#rdWard3 .ms .ms-xp{display:flex;align-items:center;gap:12px;width:100%;min-height:84px;padding:12px 12px 12px 16px;border:1px solid rgba(94,234,212,.45);border-radius:20px;background:linear-gradient(135deg,rgba(28,110,112,.55),rgba(11,42,58,.7));text-align:left}
+#rdWard3 .ms-xpt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:4px}
+#rdWard3 .ms-xpa{display:flex;align-items:baseline;gap:7px}
+#rdWard3 .ms-xpa b{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--ms-a)}
+#rdWard3 .ms-xpa i{font-size:20px;font-style:normal;font-weight:800;color:var(--ms-a)}
+#rdWard3 .ms-xpa em{font-size:18px;font-style:normal;font-weight:600}
+#rdWard3 .ms-xpl{font-size:15px;line-height:1.3}
+#rdWard3 .ms-xpl small{font-size:15px;color:var(--ms-dim)}
+#rdWard3 .ms-go svg{width:22px;height:22px;color:var(--ms-dim)}
 
-/* buttons: ONE primary per screen, the others glass */
-#rdWard3 .ms .ms-pri{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:8px 20px;border:0;border-radius:26px;background:#5eead4;color:#06262b;font-size:16px;font-weight:700;line-height:1.2;text-align:center;transition:transform .15s ease-out}
+/* 2. the three things */
+#rdWard3 .ms-h{margin:18px 0 10px;font-size:19px;font-weight:700;letter-spacing:-.01em}
+#rdWard3 .ms-three{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;list-style:none}
+#rdWard3 .ms-t{display:flex;flex-direction:column;gap:10px;min-width:0;padding:12px;border-radius:20px;background:var(--ms-gl);border:1px solid var(--ms-ln)}
+#rdWard3 .ms-t.on{border-color:#5eead4;background:rgba(18,84,88,.6)}
+#rdWard3 .ms-eat{grid-column:1/-1}
+#rdWard3 .ms-th{display:flex;align-items:center;gap:10px;min-width:0}
+#rdWard3 .ms-ri{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:rgba(94,234,212,.16);color:var(--ms-a)}
+#rdWard3 .ms-ri svg{width:22px;height:22px}
+#rdWard3 .ms-t.on .ms-ri{background:#5eead4;color:#06262b}
+#rdWard3 .ms-th b{font-size:18px;font-weight:700}
+#rdWard3 .ms-how{margin-left:auto;font-size:15px;color:var(--ms-dim);white-space:nowrap}
+/* the plates: what you posted lies on them, the next empty one is the camera */
+#rdWard3 .ms-plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rdWard3 .ms .ms-plate{position:relative;display:grid;place-items:center;aspect-ratio:1/.86;max-height:150px;width:100%;min-width:0;padding:0;border-radius:16px;border:1.5px dashed rgba(255,255,255,.26);background:rgba(255,255,255,.05);color:rgba(255,255,255,.34);overflow:hidden}
+#rdWard3 .ms .ms-plate svg{width:44%;max-width:56px;height:auto}
+#rdWard3 .ms .ms-plate.next{border-color:#5eead4;color:var(--ms-a);background:rgba(94,234,212,.1)}
+#rdWard3 .ms .ms-plate.next svg{width:32px}
+#rdWard3 .ms .ms-plate.on{border:1.5px solid #5eead4;background:rgba(94,234,212,.16);color:var(--ms-a)}
+#rdWard3 .ms-plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#rdWard3 .ms-plate>i{position:absolute;right:6px;bottom:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:#5eead4;color:#06262b}
+#rdWard3 .ms .ms-plate>i svg{width:16px;height:16px}
+/* buttons: ONE primary, the others glass */
+#rdWard3 .ms .ms-pri{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:22px;background:#5eead4;color:#06262b;font-size:17px;font-weight:700;line-height:1.2;text-align:center;transition:transform .15s ease-out}
 #rdWard3 .ms .ms-pri svg{width:22px;height:22px}
-#rdWard3 .ms .ms-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 16px;border-radius:26px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);font-size:16px;font-weight:600;line-height:1.2;text-align:center;transition:transform .15s ease-out}
-#rdWard3 .ms .ms-btn svg{width:20px;height:20px}
+#rdWard3 .ms .ms-btn{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;width:100%;min-height:48px;margin-top:auto;padding:6px 10px;border-radius:22px;background:rgba(26,61,74,.8);border:1px solid var(--ms-ln);font-size:16px;font-weight:700;line-height:1.2;text-align:center;transition:transform .15s ease-out}
 #rdWard3 .ms .ms-pri:active,#rdWard3 .ms .ms-btn:active{transform:scale(.97)}
-#rdWard3 .ms .ms-share{flex:none}
+#rdWard3 .ms-gain{padding:3px 9px;border-radius:12px;font-size:14px;font-style:normal;font-weight:800;white-space:nowrap}
+#rdWard3 .ms-pri .ms-gain{background:rgba(6,38,43,.16)}
+#rdWard3 .ms-btn .ms-gain{padding:0;color:var(--ms-a)}
+#rdWard3 .ms-big{font-size:20px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+#rdWard3 .ms-sm{margin-top:-6px;font-size:14px;line-height:1.3;color:var(--ms-dim)}
+#rdWard3 .ms-bar1{display:block;height:12px;border-radius:6px;background:rgba(255,255,255,.14);overflow:hidden}
+#rdWard3 .ms-bar1 i{display:block;height:100%;border-radius:6px;background:var(--ms-a)}
 
-/* Day: the ring with today's points, the sentence and the one best next step */
-#rdWard3 .ms-view{margin-top:16px}
-#rdWard3 .ms-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 16px;padding:16px;border-radius:26px;background:linear-gradient(160deg,rgba(28,96,104,.42),rgba(10,40,52,.5));border:1px solid rgba(94,234,212,.38)}
-#rdWard3 .ms-ringbox{position:relative;width:112px;aspect-ratio:1}
-#rdWard3 .ms-rsvg{display:block;width:100%;height:100%}
-#rdWard3 .ms-rbg{fill:none;stroke:rgba(255,255,255,.14)}
-#rdWard3 .ms-rfg{fill:none;stroke:var(--ms-a);stroke-linecap:round}
-#rdWard3 .ms-rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#rdWard3 .ms-rnum{font-size:38px;font-weight:800;line-height:1;letter-spacing:-.03em}
-#rdWard3 .ms-rof{max-width:74%;margin-top:2px;font-size:14px;line-height:1.15;color:var(--ms-dim)}
-#rdWard3 .ms-say{min-width:0}
-#rdWard3 .ms-next{grid-column:1/-1;min-width:0}
-#rdWard3 .ms-cap{margin-bottom:4px;font-size:14px;font-weight:700;color:var(--ms-a)}
-#rdWard3 .ms-sent{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
-#rdWard3 .ms-sub{margin-top:6px;font-size:16px;color:var(--ms-dim)}
-#rdWard3 .ms-nx{margin:0 0 10px;font-size:16px}
-#rdWard3 .ms-nx b{font-weight:700;color:var(--ms-a)}
-#rdWard3 .ms-all{display:flex;align-items:center;gap:10px;margin-bottom:0;font-weight:700}
-#rdWard3 .ms-all svg{width:26px;height:26px;color:var(--ms-a)}
+/* 3. the week as a sticker chart, the month as squares */
+#rdWard3 .ms-past{margin-top:18px;padding:12px;border-radius:20px;background:var(--ms-gl);border:1px solid var(--ms-ln)}
+#rdWard3 .ms-seg{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:4px;border-radius:26px;background:rgba(255,255,255,.08)}
+#rdWard3 .ms .ms-sg{min-height:48px;padding:0 8px;border:0;border-radius:22px;background:none;font-size:16px;font-weight:700;color:var(--ms-dim)}
+#rdWard3 .ms .ms-sg.on{background:rgba(94,234,212,.26);box-shadow:inset 0 0 0 1.5px #5eead4;color:#fff}
+#rdWard3 .ms-view{margin-top:12px}
+#rdWard3 .ms-stick{display:grid;gap:7px}
+#rdWard3 .ms-sr{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:6px;align-items:center}
+#rdWard3 .ms-sr>b{display:grid;place-items:center;color:var(--ms-a)}
+#rdWard3 .ms-sr>b svg{width:24px;height:24px}
+#rdWard3 .ms-sd span{font-size:14px;font-weight:600;line-height:18px;text-align:center;color:var(--ms-dim)}
+#rdWard3 .ms-sd span.today{color:#fff;font-weight:800}
+#rdWard3 .ms-c{position:relative;display:grid;place-items:center;aspect-ratio:1;max-height:48px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden;color:#06262b}
+#rdWard3 .ms-c.full{background:#5eead4}
+#rdWard3 .ms-c.fut{background:rgba(255,255,255,.04)}
+#rdWard3 .ms-c.today,#rdWard3 .ms-cal.today{box-shadow:inset 0 0 0 2px #fff}
+#rdWard3 .ms-c i,#rdWard3 .ms-cal i{position:absolute;left:0;right:0;bottom:0;background:rgba(94,234,212,.6)}
+#rdWard3 .ms-c svg{width:60%;max-width:24px;height:auto}
+#rdWard3 .ms-sum{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:15px;font-weight:600}
+#rdWard3 .ms-sum span{white-space:nowrap}
+#rdWard3 .ms-cal-h,#rdWard3 .ms-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#rdWard3 .ms-cal-h{margin-bottom:6px;font-size:14px;font-weight:600;text-align:center;color:var(--ms-dim)}
+#rdWard3 .ms-cal,#rdWard3 .ms-cal-x{position:relative;display:grid;place-items:center;height:42px}
+#rdWard3 .ms-cal{border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden}
+#rdWard3 .ms-cal b{position:relative;font-size:15px;font-weight:700;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#rdWard3 .ms-cal.full{background:#5eead4;color:#06262b}
+#rdWard3 .ms-cal.full b{text-shadow:none}
+#rdWard3 .ms-cal.fut{background:rgba(255,255,255,.04)}
+#rdWard3 .ms-cal.fut b{color:rgba(255,255,255,.5)}
+#rdWard3 .ms-fine{margin-top:8px;font-size:14px;color:var(--ms-dim)}
+#rdWard3 .ms-pred{margin-top:10px;padding-top:10px;border-top:1px solid var(--ms-ln);font-size:15px;line-height:1.4}
+
+/* one line of answer (the camera could not open) */
 #rdWard3 .ms-status{display:none}
-#rdWard3 .ms-status.on{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.38);font-size:16px;font-weight:600}
+#rdWard3 .ms-status.on{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 14px;border-radius:16px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.38);font-size:16px;font-weight:600}
 #rdWard3 .ms-status.on>span{flex:1 1 140px;min-width:0}
 
-/* the five things that count: each a row in words with its own button */
-#rdWard3 .ms-h{margin:20px 0 10px;font-size:17px;font-weight:700}
-#rdWard3 .ms-rows{display:grid;gap:8px;list-style:none}
-#rdWard3 .ms-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:72px;padding:10px 12px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-#rdWard3 .ms-row.on{border-color:rgba(94,234,212,.5);background:rgba(94,234,212,.1)}
-#rdWard3 .ms-ri{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.1);color:#fff}
-#rdWard3 .ms-ri svg{width:24px;height:24px}
-#rdWard3 .ms-row.on .ms-ri{background:#5eead4;color:#06262b}
-#rdWard3 .ms-rt{flex:1 1 120px;min-width:0;display:flex;flex-direction:column;gap:1px}
-#rdWard3 .ms-rt b{font-size:16px;font-weight:700}
-#rdWard3 .ms-rt span{font-size:16px}
-#rdWard3 .ms-rt small{font-size:14px;color:var(--ms-dim)}
-#rdWard3 .ms-row .ms-btn{flex:1 1 100%;margin-left:56px}
-#rdWard3 .ms-done{flex:none;margin-left:auto;padding:0 8px;font-size:16px;font-weight:700;color:var(--ms-a)}
-#rdWard3 .ms-streak{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px;font-weight:600}
-#rdWard3 .ms-streak svg{width:24px;height:24px;color:var(--ms-a)}
-
-/* a chart: bars with their numbers, or a sentence that says what is missing */
-#rdWard3 .ms-chart{margin-top:4px}
-#rdWard3 .ms-bars{display:grid;grid-template-columns:repeat(var(--ms-n,7),minmax(0,1fr));gap:6px;height:190px;padding:12px 10px 10px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-#rdWard3 .ms-bar,#rdWard3 .ms-col{display:flex;flex-direction:column;align-items:center;min-width:0}
-#rdWard3 .ms-bn{height:20px;font-size:14px;font-weight:700;line-height:20px}
-#rdWard3 .ms-bt{position:relative;flex:1;width:100%;max-width:44px;border-radius:12px;background:rgba(255,255,255,.07);overflow:hidden}
-#rdWard3 .ms-bf{position:absolute;left:0;right:0;bottom:0;border-radius:12px;background:var(--ms-a)}
-#rdWard3 .ms-bar.today .ms-bt,#rdWard3 .ms-col.today .ms-bt{box-shadow:inset 0 0 0 2px #fff}
-#rdWard3 .ms-bar.fut .ms-bt{opacity:.5}
-#rdWard3 .ms-bd{margin-top:6px;font-size:14px;font-weight:600;line-height:20px;color:var(--ms-dim);white-space:nowrap}
-#rdWard3 .ms-bar.today .ms-bd,#rdWard3 .ms-col.today .ms-bd{color:#fff;font-weight:800}
-/* 27 Dec 2026: the eight weeks' dates ran into each other on a phone ("Nov 9Nov 16Nov 23"); a date takes two lines there */
-#rdWard3 .ms-col .ms-bd{white-space:normal;text-align:center;line-height:18px;overflow-wrap:normal}
-#rdWard3 .ms-empty{padding:18px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.3);font-size:16px;color:#fff}
-#rdWard3 .ms-fine{margin-top:8px;font-size:14px;color:var(--ms-dim)}
-
-/* Week and Month: the numbers, each with its whole name; they wrap */
-#rdWard3 .ms-hero-t{display:block}
-#rdWard3 .ms-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px}
-#rdWard3 .ms-tile{display:flex;flex-direction:column;gap:2px;min-height:84px;padding:12px 14px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
-#rdWard3 .ms-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
-#rdWard3 .ms-tile b{font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}
-#rdWard3 .ms-tile span{font-size:14px;line-height:1.25;color:var(--ms-dim)}
-
-/* Month: every day as a small ring */
-#rdWard3 .ms-cal-h,#rdWard3 .ms-calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px 2px;justify-items:center}
-#rdWard3 .ms-cal-h{font-size:14px;font-weight:600;color:var(--ms-dim)}
-#rdWard3 .ms-calg{margin-top:6px}
-#rdWard3 .ms-cal,#rdWard3 .ms-cal-x{position:relative;width:min(44px,100%);aspect-ratio:1;display:grid;place-items:center}
-#rdWard3 .ms-cal .ms-rsvg{position:absolute;inset:0}
-#rdWard3 .ms-cal b{position:relative;font-size:14px;font-weight:700}
-#rdWard3 .ms-cal.fut b{color:rgba(255,255,255,.5)}
-#rdWard3 .ms-cal.best{border-radius:50%;background:var(--ms-a);color:#06262b}
-#rdWard3 .ms-cal.today b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-
-/* the estimate */
-#rdWard3 .ms-pred p{padding:14px 16px;border-radius:22px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.4}
-
-/* gentle entry of a view; nothing moves with Reduce Motion */
+/* gentle entry of the week or the month; nothing moves with Reduce Motion */
 #rdWard3 .ms-view{animation:msIn .2s ease-out}
 @keyframes msIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#rdWard3 .ms-view{animation:none}#rdWard3 .ms .ms-pri,#rdWard3 .ms .ms-btn{transition:none}#rdWard3 .ms .ms-pri:active,#rdWard3 .ms .ms-btn:active{transform:none}}
 
-/* a small phone: the explanation gives way so the one best next step stays on the first screen */
+/* a small phone */
 @media (max-width:360px){
-  #rdWard3 .ms-hero{gap:10px 12px;padding:12px}
-  #rdWard3 .ms-ringbox{width:88px}
-  #rdWard3 .ms-rnum{font-size:30px}
-  #rdWard3 .ms-rof{font-size:14px;max-width:86%}
-  #rdWard3 .ms-sent{font-size:20px}
-  #rdWard3 .ms-day .ms-sub{display:none}
-  #rdWard3 .ms-view{margin-top:10px}
-  #rdWard3 .ms-bars{gap:3px;padding:12px 6px 10px;height:170px}
-  /* small phones: the share button goes under everything, so today's number and the next step fit on the first screen in every language */
-  #rdWard3 .ms{display:flex;flex-direction:column}
-  #rdWard3 .ms-top{display:contents}
-  #rdWard3 .ms .ms-seg{margin-top:10px}
-  #rdWard3 .ms .ms-share{order:99;align-self:stretch;justify-content:center;margin-top:16px}
+  #rdWard3 .ms-three{gap:8px}
+  #rdWard3 .ms-t{padding:10px}
+  #rdWard3 .ms-th{gap:7px}
+  #rdWard3 .ms-ri{width:30px;height:30px;border-radius:10px}
+  #rdWard3 .ms-ri svg{width:18px;height:18px}
+  #rdWard3 .ms-th b{font-size:15px;letter-spacing:-.01em}
+  #rdWard3 .ms-big{font-size:17px}
+  #rdWard3 .ms .ms-pri{padding:8px;gap:7px;font-size:15px}
+  #rdWard3 .ms-gain{padding:3px 7px}
+  #rdWard3 .ms-sr{grid-template-columns:26px repeat(7,minmax(0,1fr));gap:4px}
 }
-/* iPad and wider: use the width. The switch sits in the top row, the ring left and the five rows right */
+/* iPad and wider: today on the left, the week beside it */
 @media (min-width:700px){
-  #rdWard3 .ms-seg{flex:0 1 360px;order:2}
-  #rdWard3 .ms .ms-share{order:3}
-  #rdWard3 .ms-day{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
-  #rdWard3 .ms-day .ms-hero{grid-template-columns:minmax(0,1fr);padding:24px;gap:16px}
-  #rdWard3 .ms-day .ms-ringbox{width:200px;margin:0 auto}
-  #rdWard3 .ms-day .ms-rnum{font-size:60px}
-  #rdWard3 .ms-day .ms-list .ms-h{margin-top:0}
-  #rdWard3 .ms-bars{height:230px;gap:12px;padding:16px}
-  #rdWard3 .ms-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}   /* 27 Dec 2026: four tiles (five with water before) */
-  #rdWard3 .ms-tile:last-child:nth-child(odd){grid-column:auto;min-height:84px}
-  #rdWard3 .ms-row .ms-btn{flex:0 0 auto;margin-left:auto}
-  #rdWard3 .ms-cal,#rdWard3 .ms-cal-x{width:52px}
-  #rdWard3 .ms-cal b{font-size:16px}
+  #rdWard3 .ms{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:20px;align-items:start}
+  #rdWard3 .ms-past{margin-top:0;padding:16px}
+  #rdWard3 .ms-t{padding:16px}
+  #rdWard3 .ms-xpa b{font-size:46px}
+  #rdWard3 .ms .ms-plate{aspect-ratio:1;max-height:none}
+  #rdWard3 .ms-status.ms-top-note.on{grid-column:1/-1}
 }
 /* 25 Dec 2026: a word from another room (the Cycle room after "Hide the Cycle page"): one note without a button, held just above
    the tab bar wherever the room is scrolled (sticky inside the room's own bottom padding), so it moves nothing and is never missed */

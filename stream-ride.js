@@ -2180,6 +2180,8 @@ function payRide(res) {
     const way = (G.treadT || 0) > res.time * .5 ? 3 : (G.extT || 0) > res.time * .5 ? 2 : 1;
     const xp = clamp(Math.round(res.score / 100), 2, 20) * way;   /* the same night: twice the old rate, so a game is worth about a logged meal */
     let got = +B.awardWith(xp, TX.name + ' · ' + res.score, 'ride', 'ride:' + day + ':' + (n + 1), { score: res.score }, true) || 0;
+    /* 28 Dec 2026: the steps the camera saw on the treadmill are minutes moved, on Today and on the Workout page too (MOVE.note, no second XP) */
+    try { if ((G.treadT || 0) >= 60 && W.MOVE && W.MOVE.note) W.MOVE.note({ fmt: 'walk', name: TX.name, moved: G.treadT, kind: 'ride' }); } catch (e) { }
     /* 27 Dec 2026 (night, Emmanuel: "every time you ... beat your last score, then you can take those coins with you to the ranking.
        Or whatever small way you think"; "only when they have beaten their own score or anyone else's score in the top three"): a new
        best on this phone takes the light you beat it by home, 1 XP per 50 light, at least 1 and at most 50; a score that lands in

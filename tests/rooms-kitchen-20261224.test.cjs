@@ -79,7 +79,8 @@ test('foods to keep at home count what is really in the fridge and the cupboard'
 });
 test('trackings stay true and nothing saved is lost: same key, same shape, a list item bought through the old API still lands in the kitchen', () => {
   const b = boot(FULL); const s = b.K.state();
-  assert.deepStrictEqual(Object.keys(s).sort(), ['bag', 'buys', 'cab', 'fridge', 'freq', 'list', 'nospend', 'shop', 'v'].sort());
+  /* 28 Dec 2026: + did, the days something was bought or put away (for Shop on Today, my-stats-core.js) */
+  assert.deepStrictEqual(Object.keys(s).sort(), ['bag', 'buys', 'cab', 'did', 'fridge', 'freq', 'list', 'nospend', 'shop', 'v'].sort());
   assert.deepStrictEqual(s.fridge.map(x => [x.k, x.n]), [['eggs', 6], ['salmon', 1]]); assert.deepStrictEqual(s.cab.map(x => [x.k, x.n]), [['rice', 1], ['oats', 2]]);
   assert.deepStrictEqual(s.list.map(x => [x.k, x.n]), [['milk', 1], ['tomato', 2]]);
   assert.strictEqual(b.K.listAdd('Bananas'), true); assert.strictEqual(b.K.state().list.length, 3);
@@ -96,9 +97,9 @@ test('the pages behind every button: Add food by hand, the list with Add / Bough
   /* Add food */
   assert.match(src, /else if \(kind === 'add'\) \{/); assert.match(src, /class="kg-f kg-addf' \+ \(n \? ' kg-has' : ''\) \+ '" data-kg-it="' \+ k \+ '" data-zone="add"/);
   // changed 25 Dec 2026 (tester: a typed food was lost on Enter and on Done): the button, the Enter key and Done share one function
-  assert.match(src, /function addTyped\(sh, onlyNew\) \{[\s\S]{0,400}?addTo\(to, \{ k, name: v, n: 1 \}\); placeAll\(\); save\(\);/, 'a food typed in the person’s own words is saved');
+  assert.match(src, /function addTyped\(sh, onlyNew\) \{[\s\S]{0,400}?addTo\(to, \{ k, name: v, n: 1 \}\); shopped\(\); placeAll\(\); save\(\);/, 'a food typed in the person’s own words is saved');
   assert.match(src, /if \(a === 'addown'\) \{ const r = addTyped\(sh\);/);
-  assert.match(src, /zone === 'add'[\s\S]{0,300}?addTo\(to, \{ k, name: '', n: 1, price: lastPriceK\(k\) \}\); placeAll\(\); save\(\);/, 'a tapped food goes straight onto its shelf');
+  assert.match(src, /zone === 'add'[\s\S]{0,300}?addTo\(to, \{ k, name: '', n: 1, price: lastPriceK\(k\) \}\); shopped\(\); placeAll\(\); save\(\);/, 'a tapped food goes straight onto its shelf');
   /* shopping list */
   assert.match(src, /<form class="kg-ladd" data-kg-form="list">/); assert.match(src, /data-kg="bought"/); assert.match(src, /data-kg="unlist"/); assert.match(src, /t\('listEmpty2'\)/);
   assert.match(src, /if \(a === 'bought'\) \{ const x = find\('list', id\); if \(x\) \{ const to = where\(x\) === 'c' \? 'cab' : 'fridge'[^\n]*takeFrom\('list', id, x\.n\); addTo\(to, /, 'Bought puts the food on its shelf, not into a basket to sort again');

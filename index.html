@@ -7518,7 +7518,11 @@ function skip(){ if (!P || P.elapsed < 0) { if (P) P.elapsed = 0; return; } cons
    to the gym, no question, no "Saved" screen. From 3 minutes on it still asks, so real work is never lost by a stray tap. */
 /* 27 Dec 2026 (never silently nothing): leaving after a minute or more of moving, but under 3, says in one short line why there is no
    XP. Under a minute it was a look inside and nothing is said. gone = another window took this workout over (it says nothing). */
-function quitNow(gone){ if (!P) return; if (window.R3W) try { R3W.stop(); } catch(e){} const sec = P.moved; P.done = true; cancelAnimationFrame(P.raf); clearTimeout(P.msTimer); lockScreen(false); mvHush(); if (!gone) runClear(); P = null; closePlayer();
+function quitNow(gone){ if (!P) return; if (window.R3W) try { R3W.stop(); } catch(e){} const sec = P.moved, was = P; P.done = true; cancelAnimationFrame(P.raf); clearTimeout(P.msTimer); lockScreen(false); mvHush(); if (!gone) runClear(); P = null;
+  /* 28 Dec 2026 (the owner: "the day scores at 0 the whole time. Same with Move"): a workout left before 3 minutes was thrown away, so Today
+     and this page said 0 minutes. From one minute on it is saved like any other (its minutes count for the day; the XP still start at 3). */
+  if (!gone && sec >= 60) saveSession({fmt:was.fmt, name:was.name, mins:was.mins, moved:sec});
+  closePlayer();
   if (!gone && sec >= 60) try { const MF = window.LowiMoveFinishCore, h = H(); if (MF && h && h.toast) h.toast(MF.none("short", mvLang()), 5200); } catch(e){} }
 function endAsk(){ if (!P) return; if (P.moved < 180) { quitNow(); return; } P.confirm = true; { const pl = $("#mv-player"); if (pl) pl.classList.add("mv-asking"); } const m = Math.floor(P.moved / 60); $("#mv-confirm-t").textContent = m >= 3 ? mvL("You moved " + m + " minutes. They count for today.", "Du hast dich " + m + " Minuten bewegt. Sie zählen für heute.", "Te moviste " + m + " minutos. Cuentan para hoy.") : mvL("Under 3 minutes moved, so no XP yet. Even 3 minutes counts.", "Weniger als 3 Minuten bewegt, also noch keine XP. Schon 3 Minuten z\u00e4hlen.", "Menos de 3 minutos de movimiento, a\u00fan sin XP. Con 3 minutos ya cuenta."); $("#mv-confirm").classList.remove("hidden"); }
 function endKeep(){ if (!P) return; P.confirm = false; P.last = performance.now(); P.wall = Date.now(); $("#mv-confirm").classList.add("hidden"); const pl = $("#mv-player"); if (pl) pl.classList.remove("mv-asking"); }
@@ -7584,6 +7588,9 @@ function saveSession(o){
   M.sessions.unshift(sess); if (M.sessions.length > 200) M.sessions.length = 200; save();
   return sess;
 }
+/* 28 Dec 2026: minutes moved outside the workouts (the treadmill game, stream-ride.js payRide): they count for the day, here and on Today.
+   Never XP from here: the game has paid its own. Under one minute nothing is kept. */
+function note(o){ o = o || {}; if (!(+o.moved >= 60)) return null; const s = saveSession({fmt:o.fmt || "walk", name:o.name || "Walk", mins:Math.max(1, Math.round(+o.moved / 60)), moved:o.moved, kind:o.kind}); if ($("#mv-screen.on")) renderScreen(); return s; }
 function sessionReward(sess, h, complete){
   const MF = window.LowiMoveFinishCore, min = Math.floor(sess.moved / 60), cam = !!(sess.cam && +sess.reps > 0), amt = MF ? MF.xpFor(min, !!complete, cam) : (min >= 3 ? Math.min(30, 2 * min) : 0);
   let big = 0;
@@ -7662,7 +7669,7 @@ document.addEventListener("visibilitychange", () => { if (!P || P.done) return; 
 addEventListener("pagehide", () => { if (P && !P.done) runStash(); });
 (function(){ let n = 0; const go = () => { if (P) return; if (!H() || !window.LowiMoveFinishCore) { if (n++ < 40) setTimeout(go, 500); return; } try { runRecover(); } catch(e){} }; setTimeout(go, 1500); })();
 
-window.MOVE = {play:(plan, name, onDone) => start("coach", 0, {plan, name, onDone}), showTab, todayHTML:todayCardHTML, todayCardHTML, mealPromptHTML, open, close, start, record, refresh:() => { if ($("#mv-screen.on")) renderScreen(); }, reset:() => { localStorage.removeItem(KEY); },
+window.MOVE = {play:(plan, name, onDone) => start("coach", 0, {plan, name, onDone}), showTab, todayHTML:todayCardHTML, todayCardHTML, mealPromptHTML, open, close, start, record, note, refresh:() => { if ($("#mv-screen.on")) renderScreen(); }, reset:() => { localStorage.removeItem(KEY); },
   _t:{build, MOVES, FORMATS, BODY, AFTER, moveStreak, state:() => M, player:() => P, setSpeed:s => { speed = s; }, setSteps, reload:load, runStash, runRead, runRecover, RUN_KEY}};
 })();
 
@@ -11675,7 +11682,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="one-door.css?v=20261228-181837"><script src="one-door.js?v=20261228-181837"></script>
 <!-- 24 Dec 2026: the creator page (links, social, codes, contact, Impressum): the rules and drawing, then the editor "My page" -->
 <link rel="stylesheet" href="page-kit.css?v=20261228-181837"><script src="page-kit-core.js?v=20261228-181837"></script><script src="page-kit.js?v=20261228-181837"></script><script src="page-import-core.js?v=20261228-181837"></script><script src="page-guide-core.js?v=20261228-181837"></script><script src="page-guide.js?v=20261228-181837"></script>
-<link rel="stylesheet" href="my-stats.css?v=20261228-181837"><script src="my-stats-core.js?v=20261228-181837"></script><script src="my-stats.js?v=20261228-181837"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
+<link rel="stylesheet" data-tb-keep href="my-stats.css?v=20261228-181837"><script src="my-stats-core.js?v=20261228-181837"></script><script src="my-stats.js?v=20261228-181837"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
 <link rel="stylesheet" href="cycle-room.css?v=20261228-181837"><script src="cycle-food-core.js?v=20261228-181837"></script><script src="cycle-widget.js?v=20261228-181837"></script>
 <script src="friends-aquarium-3d.js?v=20261228-181837"></script>
 <script src="her-needs-core.js?v=20261228-181837"></script><script src="her-needs.js?v=20261228-181837"></script>
@@ -24109,6 +24116,7 @@ window.LowiVitalsBridge = {
     const n=S.logs.filter(l=>l.day===today()).length,log={id:data.id,eventId:id,ts:mts,day:mday,t:data.t,macros:data.macros,photo:data.photo||"",via:data.via||"spirit",r:rr,e:"",lvl};if(data.est)log.est=data.est;
     /* Oct 22 (Seven): the full estimate a photo meal received (dish, foods, nutrition, spike, note) stays with the meal; its photo lives on this device (meal-journal.js) */
     if(data.ai&&typeof data.ai==="object")log.ai=data.ai;
+    if(data.pic&&/^https:\/\/[^\s"'<>]{8,400}$/.test(String(data.pic)))log.pic=String(data.pic);/* 28 Dec 2026: the address of the picture you posted in the Community, for the plates on Today (my-stats.js) */
     if(data.code)log.code=String(data.code);if(data.slot)log.slot=data.slot;if(ateSet)log.ateSet=1;
     S.logs.push(log);if(!save()){S.logs.pop();return false;}
     const spike=this.spiky(log),xp=!spike&&n<this.MEAL_CAP?award(15,"Meal logged",null,"meal:spirit",id):0,why=xp?"":spike?"spike":"cap";

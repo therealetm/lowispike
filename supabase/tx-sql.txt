@@ -1,1 +1,1 @@
-supabase/tx/chat_refuse_check_20261228.sql
+supabase/tx/meal_detail_energy_20261228.sql

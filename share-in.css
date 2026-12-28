@@ -1,18 +1,21 @@
-/* LOWiSPIKE share-in (20 Dec 2026, share-in.js): the Paste link pill beside For You's round +, the "Share from TikTok" row on the
+/* LOWiSPIKE share-in (20 Dec 2026, share-in.js): the Paste a video link bar under For You (28 Dec 2026: the chat's bar, the + inside it), the "Share from TikTok" row on the
    New post page and the how-to page it opens. The norm's sizes and colours (norm.css): 44 high actions, radius 22, the teal glass,
    the accent line. No blur and no :has() on anything in the feed (the iPhone crash rule in fy-norm.css). */
 
-/* ---------- Paste link: in the strip under the feed, left of the + (never on a post) ---------- */
-#cmFeed>.si-paste{position:absolute;right:calc(var(--nm-pad,16px) + var(--nm-act-h,44px) + var(--nm-s,8px));bottom:var(--nm-s,8px);z-index:8;box-sizing:border-box;
-  display:inline-flex;align-items:center;gap:6px;height:var(--nm-act-h,44px);min-width:44px;max-width:calc(100% - var(--nm-pad,16px)*2 - var(--nm-act-h,44px) - var(--nm-s,8px));
-  margin:0;padding:0 16px 0 12px;border-radius:var(--nm-act-r,22px);background:var(--nm-active,#1A3D4A);border:1px solid var(--nm-accent,#6FE2D2);color:var(--nm-accent,#6FE2D2);
-  font:700 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#cmFeed>.si-paste svg{flex:none;width:20px;height:20px}
-#cmFeed>.si-paste span{overflow:hidden;text-overflow:ellipsis}
-#cmFeed>.si-paste:active{transform:scale(.97)}
-#cmFeed>.si-paste:focus-visible{outline:2px solid #fff;outline-offset:2px}
-/* wide screens: the + sits at the edge of the centred 560 column (fy-norm.css); the pill stays beside it */
-@media (min-width:700px){html.rd-p1:not([data-tb-keep]) #cmFeed>.si-paste{right:calc(max(var(--nm-pad,16px),50% - 280px + var(--nm-pad,16px)) + var(--nm-act-h,44px) + var(--nm-s,8px))}}
+/* ---------- Paste a video link: one bar, the same place, height and roundness as the chat's text bar (28 Dec 2026, owner: "the paste
+   link, black bar ... looks weird, it's just not how we do it"). Before it was a small pill beside the + on an empty dark strip that cut
+   the last post off. Now the feed runs in behind the bar (fy-norm.css ends it at the bar's middle), the + sits in it like Send does. :not([data-tb-keep]) keeps the True Black rewriter from
+   painting it black (norm.css). ---------- */
+html:not([data-tb-keep]) #cmFeed>.si-paste{position:absolute;left:var(--nm-pad,16px);right:var(--nm-pad,16px);bottom:0;z-index:8;box-sizing:border-box;
+  display:flex;align-items:center;gap:12px;height:var(--nm-input-h,48px);min-width:44px;margin:0;padding:0 56px 0 14px;border-radius:var(--nm-input-r,24px);
+  background:#0C2A38;border:1px solid var(--nm-line,rgba(111,226,210,.3));color:#fff;
+  font:600 16px/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;text-align:left;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html:not([data-tb-keep]) #cmFeed>.si-paste svg{flex:none;width:20px;height:20px;color:var(--nm-accent,#6FE2D2)}
+html:not([data-tb-keep]) #cmFeed>.si-paste span{min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+html:not([data-tb-keep]) #cmFeed>.si-paste:active{background:var(--nm-active,#1A3D4A)}
+html:not([data-tb-keep]) #cmFeed>.si-paste:focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* wide screens: as wide as the posts of the centred 560 column (fy-norm.css) */
+@media (min-width:700px){html.rd-p1:not([data-tb-keep]) #cmFeed>.si-paste{left:max(var(--nm-pad,16px),calc(50% - 280px + var(--nm-pad,16px)));right:max(var(--nm-pad,16px),calc(50% - 280px + var(--nm-pad,16px)))}}
 html[data-ui=light]:not(.rd-p1) #cmFeed>.si-paste{background:#fff;color:#0B2A3A;border-color:#0B2A3A}
 
 /* ---------- New post: "posting it for you" and the row that opens the how-to page ---------- */

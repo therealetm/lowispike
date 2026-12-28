@@ -31,6 +31,8 @@
     const wnm = t => { try { const B = W.LowiBirthCompanion; return B && B.withName ? B.withName(t) : t; } catch (e) { return t; } };
     const IC = {
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+        /* 28 Dec 2026: a barcode in a frame, the sign Scan has elsewhere (the camera sign is the Community's, for a meal) */
+        scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M13.5 9v6M16 9v6"/></svg>',
         cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
         mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
         voice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>',
@@ -90,7 +92,7 @@
            no separate voice button. */
         /* 20 Dec 2026 (chat-first, owner: "the companion interface into page 2 and the community chat into page 1"): the tab row reads
            Community, the companion, Studio, Widgets. The order is the order in the page, so the keyboard and a screen reader follow it. */
-        dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-cam" data-rd="cam">' + IC.cam + '</button>' +
+        dock.innerHTML = '<form class="rd-bar" autocomplete="off" data-mode="misty"><button type="button" class="rd-i rd-cam" data-rd="cam" data-w="1">' + IC.scan + '<span class="cw-t" aria-hidden="true"></span></button>' +
             '<label class="rd-f"><textarea class="rd-in" rows="1" data-mic="off" enterkeyhint="send" autocapitalize="sentences" maxlength="2000"></textarea></label>' +
             '<button type="button" class="rd-i" data-rd="mic">' + IC.mic + '</button>' +
             '<button type="submit" class="rd-i rd-send rd-send0" data-rd="send">' + IC.up + '</button>' +
@@ -114,10 +116,22 @@
         dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); if (!t) { try { i.focus(); } catch (x) { } return; } i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
         field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
     }
+    /* the longest of the words that is not cut off in the field as it is now (small phones, long names); measured, not guessed */
+    let pen = null;
+    function fits(el, words) {
+        try {
+            const cs = W.getComputedStyle(el), room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (!(room > 0)) return words[0];
+            pen = pen || D.createElement('canvas').getContext('2d'); pen.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+            return words.find(w => pen.measureText(w).width <= room - 2) || words[words.length - 1];
+        } catch (e) { return words[0]; }
+    }
     function label() {
         if (!dock) return;
-        const i = field(); i.placeholder = bar.mode !== 'misty' && bar.ph ? bar.ph : wnm(L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty')); i.setAttribute('aria-label', i.placeholder);
-        const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Camera', 'Kamera', 'Cámara'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz'), x: L('Cancel', 'Abbrechen', 'Cancelar'), rx: L('Cancel', 'Abbrechen', 'Cancelar'), send: L('Send', 'Senden', 'Enviar'), rsend: L('Send', 'Senden', 'Enviar') };
+        const i = field(), full = bar.mode !== 'misty' && bar.ph ? bar.ph : wnm(L('Talk to Misty', 'Mit Misty reden', 'Habla con Misty')); i.setAttribute('aria-label', full);
+        /* 28 Dec 2026 (owner: "the camera in the companion is ... for scanning products ... you can say scan product"): the camera says it */
+        const cw = dock.querySelector('.rd-cam .cw-t'); if (cw) cw.textContent = L('Scan product', 'Produkt scannen', 'Escanear producto');
+        i.placeholder = bar.mode === 'misty' ? fits(i, [full, L('Talk to me', 'Rede mit mir', 'Háblame'), L('Talk', 'Reden', 'Habla')]) : full;
+        const n = { plus: L('More', 'Mehr', 'Más'), cam: L('Scan product', 'Produkt scannen', 'Escanear producto'), mic: L('Microphone', 'Mikrofon', 'Micrófono'), voice: L('Voice', 'Stimme', 'Voz'), x: L('Cancel', 'Abbrechen', 'Cancelar'), rx: L('Cancel', 'Abbrechen', 'Cancelar'), send: L('Send', 'Senden', 'Enviar'), rsend: L('Send', 'Senden', 'Enviar') };
         for (const k in n) for (const b of dock.querySelectorAll('[data-rd="' + k + '"]')) b.setAttribute('aria-label', n[k]);
         dock.querySelector('[data-rd="home"]').textContent = wnm('Misty');
         dock.querySelector('[data-rd="foryou"]').textContent = L('Community', 'Community', 'Comunidad');   /* 14 Dec 2026: in Spanish the screen said Comunidad but VoiceOver said Community (the label was copied before the dictionary swapped the text) */
@@ -150,7 +164,7 @@
         const sel = H.classList.contains('rd-studon') ? 'studio' : H.classList.contains('rd-wardon') ? 'widgets' : t;
         if (dock) for (const b of dock.querySelectorAll('.rd-t')) b.setAttribute('aria-selected', String(b.dataset.rd === sel));
         if (t === 'foryou') community();
-        const l = H.lang; if (l !== last) { last = l; label(); }
+        const l = H.lang + '|' + W.innerWidth + '|' + sel; if (l !== last) { last = l; label(); }   /* the width and the open tab too: the words are fitted to the field, which has no width while it is hidden */
         /* 20 Dec 2026 (chat-first): the app opens on Community, so her tab is now first seen on a tap, not under the launch cover. Without
            the 3D world (Reduce Motion, Save Data, no WebGL) her standing picture is put up by a once-a-second look (jelly-home.js
            stillTick), and until it came the old Home menu showed for a moment. That look also answers this event, so it is asked for

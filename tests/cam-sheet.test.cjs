@@ -16,7 +16,8 @@ test('has its own switch and opens from the Home bar camera button', () => {
     assert.match(JS, /'lowi\.redesign\.camsheet'/);
     assert.match(JS, /get\('rdcam'\)/);
     assert.match(JS, /#rdDock \[data-rd="cam"\]/);
-    assert.match(JS, /stopImmediatePropagation\(\); show\(true\)/);
+    /* 28 Dec 2026: Home's button says "Scan product" and opens the barcode reader at once; the sheet is the way when there is no reader */
+    assert.match(JS, /stopImmediatePropagation\(\); if \(!scan\(\)\) show\(true\)/);
 });
 test('three swipeable modes, PHOTO first, with scan corners, a close button and a shutter', () => {
     assert.match(JS, /MODES = \['lib', 'photo', 'live'\]/);

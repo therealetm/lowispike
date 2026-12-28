@@ -47,7 +47,7 @@ test('a long list stays light on iPhone: no :has(), no backdrop blur, no glow sh
 });
 
 test('one post = one card on the norm: 16 at the sides, radius 20, 12 apart, the chat photo post glass and line', () => {
-  assert.match(body('#cmPaneFeed#cmPaneFeed #fyFeed'), /padding:0 var\(--nm-pad,16px\)!important/);
+  assert.match(body('#cmPaneFeed#cmPaneFeed #fyFeed'), /padding:0 var\(--nm-pad,16px\) calc\(var\(--nm-input-h,48px\)\/2 \+ 12px\)!important/);   /* 28 Dec 2026: the last post clears the bar */
   const card = body(CARD);
   assert.match(card, /border-radius:var\(--nm-card-r,20px\)!important/);
   assert.match(card, /margin:0 0 var\(--nm-m,12px\)!important/);
@@ -94,14 +94,15 @@ test('the credit to the original creator stays: the heart is the "Show the creat
   assert.match(body(CARD + ' .fy-love'), /clip:rect\(0 0 0 0\)!important/);
 });
 
-test('+ New post is the round 44 accent button in the strip under the feed, never on a post', () => {
+/* changed 28 Dec 2026 (owner: "the paste link, black bar ... looks weird, it's just not how we do it"): one bar like the chat's, the + sits in it like Send */
+test('+ New post sits in the bar at the bottom like Send in the chat, never on a post; the feed slides in behind the bar', () => {
   const fab = body('#cmFeed>.r3f-fab');
-  assert.match(fab, /width:var\(--nm-act-h,44px\)!important;height:var\(--nm-act-h,44px\)!important/);
+  assert.match(fab, /width:40px!important;height:40px!important/);
   assert.match(fab, /border-radius:50%!important/);
-  assert.match(fab, /background:var\(--nm-accent,#6FE2D2\)!important/);
-  assert.match(fab, /bottom:var\(--nm-s,8px\)!important/);
-  /* the feed ends above that strip (44 + 8 + 8), and the view reaches the navigation */
-  assert.match(body('#cmPaneFeed#cmPaneFeed #fyFeed'), /height:calc\(100% - var\(--nm-act-h,44px\) - var\(--nm-s,8px\) - var\(--nm-s,8px\)\)!important/);
+  assert.match(fab, /background:#fff!important;color:var\(--nm-primary,#0B2A3A\)!important/);
+  assert.match(fab, /right:calc\(var\(--nm-pad,16px\) \+ 4px\)!important;bottom:4px!important/);
+  /* the feed ends at the middle of the bar (48 high), so nothing is cut off on an empty strip, and the view reaches the navigation */
+  assert.match(body('#cmPaneFeed#cmPaneFeed #fyFeed'), /height:calc\(100% - var\(--nm-input-h,48px\)\/2\)!important/);
   assert.match(css, /\[data-rm-view=fy\]>\.rm-view\{[^}]*height:calc\(100dvh - var\(--rm-vt,72px\) - var\(--nm-nav-h,56px\) - var\(--nm-s,8px\) - env\(safe-area-inset-bottom,0px\)/);
 });
 

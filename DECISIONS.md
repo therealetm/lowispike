@@ -5157,3 +5157,9 @@ Known and left: with jitter the second phone tends to start a little early, here
 - **Save meal to profile** keeps it on this phone only: Saved on the own page (opens as a meal page with its recipe), the meal log (the same id as a share, so it counts once) and the recipe book. Nothing is uploaded. Sharing afterwards still works.
 - **Edit** has the name in full, every food with its grams (its numbers follow in proportion, without the server), × to take one out, a field to add one and a field to say what it really is.
 - Seen on the way and fixed: a share that failed was only said in a dim line under the text bar, now the popup says it; the meal page showed no picture for a photo kept on the phone; the shopping list had a bright blue button.
+
+## 28 Dec 2026: one Escape in the chat is one step (chat-escape)
+
+Found by the review of the stats popup, then reproduced in Chromium on the released app: one Escape in the Community chat left the app (a computer, an iPad with a keyboard). The chat went back and `section-nav.js` went back a second time for the same key. The chat now marks the key as used (`preventDefault`), and what is open inside the chat closes first: the popup's edit or recipe side, then the popup, then the chat (`community-chat.js`, through `LowiBackStack`). Same rule as everywhere: Back is exactly one step.
+
+Also from today, the owner's word on releases: always release silently, without waiting for his approval, everything that is built. This repeats the standing approval in `AGENTS.md` and covers work he first asked for as a branch, like the stats popup.

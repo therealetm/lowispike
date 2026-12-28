@@ -18,7 +18,7 @@ const UID = '00000000-0000-4000-8000-00000000c0c0';
   const run = async (lang, user) => {
     const ctx = await browser.newContext(Object.assign({}, dev, { viewport: { width: 390, height: 844 }, serviceWorkers: 'block' }));
     const pushed = [];
-    await ctx.route(u => !/^http:\/\/localhost:/.test(String(u)), r => { const q = r.request(); if (/\/rest\/v1\/profiles/.test(q.url()) && q.method() === 'POST') { try { pushed.push(JSON.parse(q.postData() || 'null')); } catch (e) {} } r.abort(); });
+    await ctx.route(u => !/^http:\/\/localhost:/.test(String(u)), r => { const q = r.request(); if (/\/rest\/v1\/profiles/.test(q.url()) && (q.method() === 'POST' || q.method() === 'PATCH' /* 28 Dec 2026: an existing row is updated, see index.html writeProfile */)) { try { pushed.push(JSON.parse(q.postData() || 'null')); } catch (e) {} } r.abort(); });
     await ctx.addInitScript(([UID, lang, user]) => { try {
       sessionStorage.setItem('lowi.a2hs.x', '1'); localStorage.setItem('lowi.news.seen', '99999'); localStorage.setItem('lowi.gate', 'done'); localStorage.setItem('lowispike.lang', lang);
       localStorage.setItem('lowi.auth', JSON.stringify({ access_token: 'local.fixture.token', refresh_token: 'local-fixture', token_type: 'bearer', expires_in: 86400, expires_at: Math.floor(Date.now() / 1000) + 86400 * 30, user: { id: UID, aud: 'authenticated', role: 'authenticated', email: 'fixture@example.invalid', is_anonymous: false } })); localStorage.setItem('lowispike.tutorial.v1', JSON.stringify({ done: true }));

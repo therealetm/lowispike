@@ -309,6 +309,16 @@
         for (const el of D.querySelectorAll('[aria-modal="true"]')) if (vis(el)) return false;
         return true;
     }
+    /* what is in the card's way is a sheet, a dialog, the gate or the tour: they do not say when they close, so the card looks again
+       each second while an invitation waits behind one. The room, the race page and the ride do say (lowi:race-room, close(), the
+       ride's end), so nothing looks while they are up. 28 Dec 2026: with her card page open on the invited phone, the card came
+       only with the friend's next signal, up to 8 s after the page was closed, and never for an invitation nobody waits in */
+    function behind() {
+        try { const lb = W.LowiRideLobby; if (lb && lb.look().open) return false; } catch (e) { }
+        if (!me() || S.open || D.hidden) return false;
+        try { const sr = W.LowiStreamRide; if (sr && sr.look && sr.look().on) return false; } catch (e) { }
+        return true;
+    }
     let ask = null, askT = 0;
     function askCss() {
         if (D.getElementById('rrAskCss')) return;
@@ -327,7 +337,8 @@
     function askOff() { if (ask) { ask.el.remove(); ask = null; } }
     function askShow() {
         askT = 0;
-        const now = Date.now(), w = clear() ? wanted(now) : null;
+        const now = Date.now(), free = clear(), w = free || behind() ? wanted(now) : null;
+        if (!free) { askOff(); if (w) askT = setTimeout(askShow, 1000); return; }
         if (!w) { askOff(); return; }
         const t = tx(), r = w.r, n = r.with.name || t.friend, open = now >= r.at;
         const tw = w.k === 'w' ? t.ask.w(n) : w.k === 'i' ? (open ? t.ask.i(n) : t.ask.iw(n, C.when(r.at, lang()))) : w.k === 'a' ? t.ask.a(n) : w.k === 'r' ? t.ask.r(n, r.theirs.score) : t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
@@ -476,7 +487,11 @@
             try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { } sync(true); }
         askSoon();
     });
-    W.addEventListener('lowi:race-room', () => { askSoon(); cardLine(); });   /* the room closed: the end card no longer says "still playing" */
+    /* the room closed: the end card no longer says "still playing". 28 Dec 2026: and when this phone still has no result of theirs
+       for the race on the score card (their app is from before 27 Dec and tells its result to the server only, or the last word
+       was lost), the server is asked once, a moment later; sync() rewrites the line when the result is there */
+    W.addEventListener('lowi:race-room', ev => { askSoon(); cardLine();
+        try { if (ev && ev.detail && ev.detail.open === false && cardId) { const r = load().find(x => x.id === cardId); if (r && r.mine && !r.theirs && r.with.uid) setTimeout(() => { sync(true); }, 2500); } } catch (e) { } });
     /* the races table: at start, every two minutes while the app is in view (a race on another phone of the account, an answer) */
     setTimeout(() => sync(true), 10000); setInterval(() => { if (!D.hidden) sync(false); }, 120000);
     D.addEventListener('visibilitychange', () => { if (!D.hidden) sync(false); });

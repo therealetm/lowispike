@@ -36,7 +36,10 @@
     'use strict';
     const MIN = 60000, COUNT = 3, PING_MS = 8000, FRESH_MS = 30000, SEND_MS = 200;   /* your place goes out five times a second */
     const PING_FAST = 2500, PING_FAST_FOR = 30000;   /* the first half minute in the room the friend's phone is told more often */
-    const V = 2, TICK_MS = 250, GO_MS = 250, HI_MS = 1000, OLD_MS = 1500, READY_MS = 20000, PIC_MS = 2500, LAG_MAX = 400, STAY_MS = 150000, NEAR = 6;
+    /* 28 Dec 2026, the slow network (600 ms each way: the two starts were up to a second apart). OLD_MS 1500 -> 2500: a first word that
+       is 1.5 s late is a slow network, not an old app (an old app's own 3 seconds are still met). LAG_MAX 400 -> 1000: the way between
+       the phones is measured before the countdown now (ECHO_MAX quick answers to "hi"), so all of it is taken off, up to a second */
+    const V = 2, TICK_MS = 250, GO_MS = 250, HI_MS = 1000, OLD_MS = 2500, READY_MS = 20000, PIC_MS = 2500, LAG_MAX = 1000, ECHO_MAX = 2, STAY_MS = 150000, NEAR = 6;
     const ok = s => String(s || '').toLowerCase().replace(/[^0-9a-z-]/g, '').slice(0, 64);
     /* the same name on both phones: the stream, its minute and the two people in a fixed order */
     const room = (seed, at, a, b) => 'lowi-race-' + Math.round(+seed || 0).toString(36) + '-' + Math.round((+at || 0) / MIN).toString(36) + '-' + [ok(a), ok(b)].sort().join('-');
@@ -60,12 +63,17 @@
        change a little later than the line is crossed, so they do not flicker when you ride level */
     const gap = (mine, theirs, was) => { const d = theirs - mine, m = Math.round(Math.abs(d)), near = was === 'side' ? NEAR + 3 : was ? NEAR - 2 : NEAR; return Math.abs(d) <= near ? { k: 'side', m: 0 } : { k: d > 0 ? 'ahead' : 'behind', m }; };
     /* what the other phone says about itself: r 0 getting ready, 1 ready, 2 cannot start (why); c its companion's look, lv its level */
-    const cleanHi = p => { if (!p || typeof p !== 'object' || !(p.v >= 2)) return null; const r = p.r | 0;
-        return { v: p.v | 0, r: r === 1 ? 1 : r === 2 ? 2 : 0, why: typeof p.why === 'string' ? p.why.replace(/[^a-z]/g, '').slice(0, 12) : '', c: typeof p.c === 'string' && p.c.length <= 240 ? p.c : '', lv: p.lv >= 1 && p.lv <= 99 ? p.lv | 0 : 0 }; };
+    const cleanHi = p => { if (!p || typeof p !== 'object' || !(p.v >= 2)) return null; const r = p.r | 0, ms = x => (x > 0 && x < 1e15 ? Math.round(x) : 0);
+        return { v: p.v | 0, r: r === 1 ? 1 : r === 2 ? 2 : 0, why: typeof p.why === 'string' ? p.why.replace(/[^a-z]/g, '').slice(0, 12) : '', c: typeof p.c === 'string' && p.c.length <= 240 ? p.c : '', lv: p.lv >= 1 && p.lv <= 99 ? p.lv | 0 : 0,
+            t: ms(p.t), e: ms(p.e), d: p.d >= 0 && p.d < 600000 ? Math.round(p.d) : -1 }; };
+    /* half the way there and back, from my own stamp that came back and how long the other phone held it; -1 = not a measure */
+    const half = (now, e, d) => { const h = (now - e - d) / 2; return e > 0 && d >= 0 && h >= 0 && h < 5000 ? h : -1; };
+    /* which measure of the way the second phone takes off: the smaller of the two that are known */
+    const lagOf = (theirs, mine) => (theirs > 0 && mine > 0 ? Math.min(theirs, mine) : theirs > 0 ? theirs : mine > 0 ? mine : 0);
     /* their finished ride */
     const cleanDone = p => { if (!p || typeof p !== 'object' || !(p.s >= 0) || !(p.s <= 1e7) || !isFinite(p.s)) return null;
         return { score: Math.round(p.s), st: Math.max(0, Math.min(3, Math.round(+p.st) || 0)), time: Math.max(0, Math.min(36000, +p.time || 0)) }; };
-    const api = { COUNT, room, inbox, here, wkey, fresh, V, OLD_MS, READY_MS, LAG_MAX, host, startRaw, startAt, count, gap, cleanHi, cleanDone };
+    const api = { COUNT, room, inbox, here, wkey, fresh, V, OLD_MS, READY_MS, LAG_MAX, ECHO_MAX, host, startRaw, startAt, count, gap, cleanHi, cleanDone, half, lagOf };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (!root || !root.document) return;
 
@@ -201,12 +209,19 @@
         return { r: 2, why: y };
     }
     /* what this phone says about itself: whether it can start, and its companion's look (the code its profile already publishes) */
-    function hi(l) {
-        if (!l.ch) return; l.hiAt = now(); let c = '', lv = 0;
-        try { const co = W.LowiCompanion; c = String((co && co.look && co.look()) || '').slice(0, 240); } catch (e) { c = ''; }
-        try { const P = W.LowiPortrait; lv = (P && P.mine && P.mine().level) | 0; } catch (e) { lv = 0; }
-        send(l.ch, 'hi', { v: V, r: l.me.r, why: l.me.why, c, lv });
+    /* lean: a quick answer that only measures the way (no look: the full word goes out once a second anyway).
+       t = my clock as this leaves, e = the other phone's last t, d = how long I held it: with e and d back, the other phone knows
+       the way there and back without the two clocks ever being compared */
+    function hi(l, lean) {
+        if (!l.ch) return; const t = now(); l.hiAt = t; let c = '', lv = 0;
+        if (!lean) { try { const co = W.LowiCompanion; c = String((co && co.look && co.look()) || '').slice(0, 240); } catch (e) { c = ''; }
+            try { const P = W.LowiPortrait; lv = (P && P.mine && P.mine().level) | 0; } catch (e) { lv = 0; } }
+        const p = { v: V, r: l.me.r, why: l.me.why, c, lv, t: Math.round(t) };
+        if (l.pt > 0) { p.e = l.pt; p.d = Math.round(t - l.pAt); }
+        l.mt.push(p.t); if (l.mt.length > 8) l.mt.shift();
+        send(l.ch, 'hi', p);
     }
+    function way(l, h) { if (h >= 0) l.lag = l.lag > 0 ? Math.min(l.lag, h) : h; }
     /* the friend's companion: which picture to ask for, and their colour for the stand-in until it is here */
     function lookOf(l, code, lv) {
         try {
@@ -267,10 +282,13 @@
     /* the other phone speaks */
     function onHi(l, p) {
         const h = cleanHi(p); if (!h || l.state === 'ride') return;
-        const first = !l.peer.v; l.peer = { v: h.v, r: h.r, why: h.why };
+        const t = now(), first = !l.peer.v; l.peer = { v: h.v, r: h.r, why: h.why };
         if (l.old) { l.old = false; l.startAt = 0; }   /* it does speak: the agreed start after all */
+        if (l.mt.indexOf(h.e) >= 0) way(l, half(t, h.e, h.d));   /* my own stamp came back: the way between the two phones */
+        const fresh = h.t > 0 && h.t !== l.pt; if (h.t > 0) { l.pt = h.t; l.pAt = t; }
         if (h.c) lookOf(l, h.c, h.lv);
         if (first) hi(l);   /* it may have joined after my first word */
+        else if (fresh && !l.startAt && l.echo < ECHO_MAX) { l.echo++; hi(l, true); }   /* a quick answer, so the way is known before the countdown */
         tick(); paint();
     }
     function onGo(l, p) {
@@ -278,12 +296,12 @@
         if (!l.peer.v) l.peer = { v: V, r: 1, why: '' };
         l.old = false;
         if (l.me.r !== 1) return;
-        l.raw = startRaw(l.goId === p.id ? l.raw : 0, now(), p.in); l.goId = p.id; l.startAt = startAt(l.raw, p.lag);
+        l.raw = startRaw(l.goId === p.id ? l.raw : 0, now(), p.in); l.goId = p.id; l.startAt = startAt(l.raw, lagOf(+p.lag, l.lag));
         if (l.zT) { clearTimeout(l.zT); l.zT = 0; }
         send(l.ch, 'ack', { id: p.id, t: p.t });
         tick();
     }
-    function onAck(l, p) { if (!p || !l.host || p.id !== l.goId || !(p.t > 0)) return; const half = (now() - p.t) / 2; if (half >= 0 && half < 5000) l.lag = l.lag > 0 ? Math.min(l.lag, half) : half; }
+    function onAck(l, p) { if (!p || !l.host || p.id !== l.goId || !(p.t > 0)) return; way(l, half(now(), p.t, 0)); }
     function onStop(l, p) { if (l.host || l.state === 'ride' || !p || p.id !== l.goId) return; l.startAt = 0; tick(); paint(); }
     function ping(gone) { if (L && L.out) send(L.out, 'wait', { seed: L.r.seed, at: L.r.at, from: me(), name: myName(), gone: !!gone }); }
 
@@ -330,7 +348,10 @@
         /* 22 Dec 2026: the friend is in your ride (stream-ride.js rival): where their phone says they are, and whether that is ahead */
         if (p.d >= 0) { l.td = +p.d; try { SR().rivalAt(+p.d, p.k | 0, +p.th || 0, +p.h || 0, +p.v || 0); } catch (e) { } }
         /* finished: with its time it is their result; an app from before 27 Dec says only that it finished */
-        if (p.done && !l.theirs) { if (p.time > 0) theirs(l, { s: p.s, st: p.st, time: p.time }); else l.over = true; }
+        if (p.done && !l.theirs) { if (p.time > 0) theirs(l, { s: p.s, st: p.st, time: p.time });
+            /* 28 Dec 2026: it finished after me and will say no more here, so the room has done its work (it stayed open 150 s, and the
+               end card said "still playing" all that time); its result comes from the server (ride-race.js asks once the room is closed) */
+            else if (!l.over) { l.over = true; if (l.fin) setTimeout(() => { if (L === l) end(); }, 1500); } }
     }
     /* their finished ride: kept for the end card on this phone at once (ride-race.js) */
     function theirs(l, p) {
@@ -413,7 +434,7 @@
         p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); leave(); } });
         D.body.appendChild(p);
         const l = L = { r, cb, sb: null, ch: null, out: null, page, state: 'conn', n: COUNT, hT: 0, pT: 0, sT: 0, left: false, img: null, col: '', pk: '', pkAt: 0, pb: false, faceHTML: '', tab: '',
-            host: host(u, r.with.uid), me: { r: 0, why: '' }, peer: { v: 0, r: 0, why: '' }, bothAt: 0, startAt: 0, raw: 0, zT: 0, goId: 0, goAt: 0, lag: 0, hiAt: 0, notAt: 0, old: false,
+            host: host(u, r.with.uid), me: { r: 0, why: '' }, peer: { v: 0, r: 0, why: '' }, bothAt: 0, startAt: 0, raw: 0, zT: 0, goId: 0, goAt: 0, lag: 0, hiAt: 0, notAt: 0, old: false, pt: 0, pAt: 0, mt: [], echo: 0,
             t0: 0, ts: 0, td: -1, lightAt: 0, gone: '', over: false, fin: false, finAt: 0, done3: 0, res: null, theirs: null };
         /* the ride is on Home: Home comes up under the room now (not at zero), and a ride that is still out comes home first */
         try { const at = D.querySelector('.tab.active'); l.tab = at && at.id ? at.id.replace(/^tab-/, '') : ''; if (l.tab && l.tab !== 'home' && typeof W.goTab === 'function') W.goTab('home'); } catch (e) { }

@@ -12,14 +12,18 @@
 
    Usage: node tests/race-two-phones-live.cjs [scenario ...]
      two phones: basic (default) reverse late tab sheet leave drop still calm lost old   | all
+                 card (only as far as the invitation card) · applate (the friend opens the app 6 s after the invitation) ·
+                 double (two taps in one place on "Play against a friend": nobody may be invited)
        reverse: Tom invites · late: the friend joins 20 s later · tab: the friend is on Community when the card comes ·
-       sheet: the friend has her card page open · leave: the friend leaves mid-race with the X · drop: the friend's connection
-       drops once mid-race · still: the friend's phone has reduced motion · calm: Calm mode · lost: the friend's 3D picture is
+       sheet: the friend has her card page open · leave: the friend leaves mid-race with the X · drop: the friend has no
+       network for 6 s mid-race · still: the friend's phone has reduced motion · calm: Calm mode · lost: the friend's 3D picture is
        lost mid-race · old: the friend's phone still runs the room from before 27 Dec 2026 (git show HEAD~N:ride-lobby.js, OLD_REV)
      one phone (a start that cannot happen must say so): solo-early solo-motion solo-calm solo-nogl solo-lost solo-lostride   | solo
      env: LAT=150 BURST=400 CPU=4 SHOT=/dir (side-by-side sheets) RIDE_S=25 LANG_UI=en|de|es W=390 H=844 CHROME=/path PW=/path/to/playwright
           GLDPR=1 (the 3D picture's sharpness; software graphics are slow) FAST=0 (keep blur and shadows on between pictures)
           PROF=1 (what each phone's main thread was busy with round the start, by function)
+          TRACE=1 (the room on each phone, each time something in it changes: state, ready or not, the measured way, time to start)
+          BASE=1 OLD_REV=<commit> (both phones run the race's three files of that commit) · OLD_REV alone: which app "old" runs
    What it says per phone, second by second: room state, countdown number, the ride's mode / metres / score, whether the friend is
    drawn (LowiStreamRide.rivalLook), the chip's words, frames per second and long tasks; then the moments each phone stamped itself
    (countdown, start, friend first drawn, finish) on the one clock both pages share. Exit code 1 when a check fails. */
@@ -142,6 +146,8 @@ function makeServer() {
         if (ref) reply();
     }
     function socket(who, ws) {
+        /* this phone has no network just now (drop with a time): the socket is refused until the time is over */
+        if (R.out[who] > Date.now()) { R.events.push([Date.now(), who, 'socket', 'refused']); try { ws.close({ code: 1006, reason: 'no network' }); } catch (e) { } return; }
         const s = { who, ws, topics: new Map(), closed: false, last: 0, q: Promise.resolve() }; R.socks.add(s); R.events.push([Date.now(), who, 'socket', 'open']);
         /* the uplink half of the latency, in order */
         ws.onMessage(m => { const at = Date.now() + R.lat / 2; s.q = s.q.then(() => sleep(Math.max(0, at - Date.now()))).then(() => { if (!s.closed) onFrame(s, m); }); });
@@ -150,7 +156,8 @@ function makeServer() {
     }
     function shut(s) { if (s.closed) return; s.closed = true; R.events.push([Date.now(), s.who, 'socket', 'closed']); [...s.topics.keys()].forEach(t => leaveTopic(s, t)); R.socks.delete(s); }
     /* the connection of one phone goes away once (a tunnel, a lock screen): the server sees it gone, the phone has to come back */
-    R.drop = who => { let n = 0; [...R.socks].forEach(s => { if (s.who === who) { n++; try { s.ws.close({ code: 1006, reason: 'gone' }); } catch (e) { } shut(s); } }); R.events.push([Date.now(), who, 'drop', String(n)]); return n; };
+    R.out = {};
+    R.drop = (who, ms) => { let n = 0; if (ms > 0) R.out[who] = Date.now() + ms; [...R.socks].forEach(s => { if (s.who === who) { n++; try { s.ws.close({ code: 1006, reason: 'gone' }); } catch (e) { } shut(s); } }); R.events.push([Date.now(), who, 'drop', String(n)]); return n; };
     R.reset = () => { R.sent = {}; R.got = {}; };
     return { DB, R, rest, socket };
 }
@@ -194,16 +201,20 @@ async function phone(browser, port, srv, who, opts) {
         if (gldpr > 0) { try { Object.defineProperty(window, 'devicePixelRatio', { get: () => gldpr, configurable: true }); } catch (e) { } }
         /* what the walk measures on each phone */
         if (nogl) { const gc = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/i.test(String(k)) ? null : gc.apply(this, arguments); }; }
-        const M = window.__m = { raf: 0, long: [], errs: [], rej: [], canvas: 0, tex: 0, warn: [], countAt: 0, nums: [], plan: 0, plans: [], zeroAt: 0, rideAt: 0, origin: performance.timeOrigin, seenAt: 0, seenPic: null, endAt: 0, said: [], chips: [], ends: [] };
+        const M = window.__m = { room: [], roomK: '', raf: 0, long: [], errs: [], rej: [], canvas: 0, tex: 0, warn: [], countAt: 0, nums: [], plan: 0, plans: [], zeroAt: 0, rideAt: 0, origin: performance.timeOrigin, seenAt: 0, seenPic: null, endAt: 0, said: [], chips: [], ends: [] };
         /* the moments, stamped by the phone itself on the clock both pages share (Date.now on one machine) */
         setInterval(() => { try {
             const lb = window.LowiRideLobby, sr = window.LowiStreamRide, now = Date.now(); if (!sr) return;
-            if (lb && !M.rideAt) { const l = lb.look(); if (l.zero && !M.zeroAt) M.zeroAt = l.zero; if (l.state === 'count' && l.startIn > 0) { M.plan = Date.now() + l.startIn; M.plans.push(M.plan); } if (l.state === 'count') { if (!M.countAt) M.countAt = now; const z = M.nums[M.nums.length - 1]; if (!z || z[1] !== l.n) M.nums.push([now, l.n]); } }
+            if (lb && !M.rideAt) { const l = lb.look();
+                /* the room, each time something in it changes (printed with TRACE=1) */
+                if (l.open || M.room.length) { const k = [l.state, l.host ? 'host' : 'guest', 'me' + l.me, 'peer' + l.peer, 'v' + l.peerV, l.old ? 'OLD' : '', 'lag' + l.lag, l.startIn ? 'in' + Math.round(l.startIn / 100) / 10 : ''].filter(Boolean).join(' '); const kk = k.replace(/in[-0-9.]+/, 'in'); if (kk !== M.roomK && M.room.length < 80) { M.roomK = kk; M.room.push([now, k]); } } if (l.zero && !M.zeroAt) M.zeroAt = l.zero; if (l.state === 'count' && l.startIn > 0) { M.plan = Date.now() + l.startIn; M.plans.push(M.plan); } if (l.state === 'count') { if (!M.countAt) M.countAt = now; const z = M.nums[M.nums.length - 1]; if (!z || z[1] !== l.n) M.nums.push([now, l.n]); } }
             const p = sr.pos && sr.pos();
             if (p) { if (!M.rideAt) M.rideAt = now; if (!M.seenAt) { const rv = sr.rivalLook && sr.rivalLook(); if (rv && rv.on && rv.a > .5) { M.seenAt = now; M.seenPic = !!rv.pic; } } if (p.mode === 'end' && !M.endAt) M.endAt = now; }
             const c = (document.getElementById('rlRival') || {}).textContent || '', cg = ((document.querySelector('#rlRival .rl-cg') || {}).textContent || ''), ck = cg.replace(/[0-9]+/g, '#');
             if (c && (!M.chips.length || M.chips[M.chips.length - 1][2] !== ck)) M.chips.push([now, c, ck]);
             const e = ((document.querySelector('#lwRide .lr-race') || {}).textContent || ''); if (e && (!M.ends.length || M.ends[M.ends.length - 1][1] !== e)) M.ends.push([now, e]);
+            /* the app's message as it stands on the screen (whoever wrote it) */
+            const tt = document.getElementById('toast'), ts = tt && tt.classList.contains('show') ? tt.textContent : ''; if (ts && ts !== M.toastWas && !M.said.some(x => x[1] === 'toast' && x[2] === ts && now - x[0] < 4000)) M.said.push([now, 'toast', ts]); M.toastWas = ts;
             const R2 = window.LowiR2; if (R2 && R2.toast && !R2.toast.__w) { const f = R2.toast; R2.toast = function (m) { M.said.push([Date.now(), 'toast', String(m)]); return f.apply(this, arguments); }; R2.toast.__w = 1; }
             const JT = window.LowiJellyTalk; if (JT && JT.tell && !JT.tell.__w) { const f = JT.tell; JT.tell = function (m) { const r = f.apply(this, arguments); if (r) M.said.push([Date.now(), 'her', String(m)]); return r; }; JT.tell.__w = 1; }
         } catch (e) { } }, 30);
@@ -294,7 +305,7 @@ web.listen(0, async () => {
     };
     const ready = async P => { const t = await until(P, () => { const st = window.LOWI_CLOUD_X && LOWI_CLOUD_X.state(); return !!(st && st.live && window.LowiRideLobby && window.LowiRideRace && window.LowiStreamRide); }, 60000); return t; };
     const homeUp = P => until(P, () => { try { return !!LowiStreamRide.canRide(); } catch (e) { return false; } }, 60000);
-    const stamps = P => P.page.evaluate(() => { const m = window.__m; return { countAt: m.countAt, nums: m.nums, plan: m.plan, plans: m.plans, zeroAt: m.zeroAt, origin: m.origin, rideAt: m.rideAt, seenAt: m.seenAt, seenPic: m.seenPic, endAt: m.endAt, said: m.said, chips: m.chips, ends: m.ends, long: m.long.slice(), errs: m.errs, rej: m.rej, canvas: m.canvas, warn: m.warn.slice(-5), nwarn: m.warn.length }; });
+    const stamps = P => P.page.evaluate(() => { const m = window.__m; return { room: m.room, countAt: m.countAt, nums: m.nums, plan: m.plan, plans: m.plans, zeroAt: m.zeroAt, origin: m.origin, rideAt: m.rideAt, seenAt: m.seenAt, seenPic: m.seenPic, endAt: m.endAt, said: m.said, chips: m.chips, ends: m.ends, long: m.long.slice(), errs: m.errs, rej: m.rej, canvas: m.canvas, warn: m.warn.slice(-5), nwarn: m.warn.length }; });
 
     /* A invites B through the real doors: two taps on her, Play together, Play against a friend, Play */
     async function invite(A, B, twice) {
@@ -396,6 +407,16 @@ web.listen(0, async () => {
             const rm = await invite(A, B); ok(rm >= 0, A.who + ': the waiting room opened (' + rm + ' ms)'); if (rm < 0) throw new Error('no room');
             await sleep(600); await sh('1-A-waits');
             if (name === 'late') { say('  (' + B.who + ' stays away for 20 s)'); await watch(A, B, 20); }
+            if (name === 'sheet') {   /* her card page is open on the invited phone: no card over it, and the card the moment it is closed */
+                await sleep(4000);
+                const over = await B.page.evaluate(() => ({ card: !!LowiRideRace.ask(), sheet: !!document.querySelector('.cf-ov') }));
+                ok(over.sheet && !over.card, B.who + ' has her card page open: no invitation card over it (page open: ' + over.sheet + ', card: ' + over.card + ')');
+                const says = await A.page.evaluate(() => { const g = document.getElementById('rlPage'); return g ? [(g.querySelector('.rl-t') || {}).textContent, (g.querySelector('.rl-s') || {}).textContent].join(' / ') : ''; });
+                ok(/Waiting|Warte|Esperando/.test(says), A.who + ' reads why nothing happens: "' + says + '"');
+                await B.page.evaluate(() => { try { LowiCompanion.close(); } catch (e) { const x = document.querySelector('.cf-ov .cf-x, .cf-ov [data-cf="close"]'); if (x) x.click(); } });
+                const gone = await until(B, () => !document.querySelector('.cf-ov'), 5000), tc = await until(B, () => { const a = LowiRideRace.ask(); return !!(a && (a.kind === 'w' || a.kind === 'i')); }, 12000);
+                ok(gone >= 0 && tc >= 0 && tc <= 2500, B.who + ' closes the page: the card comes ' + tc + ' ms later');
+            }
             if (name === 'applate') {   /* the friend opens the app only now: the invitation must still be there */
                 await sleep(6000); const t0 = Date.now();
                 await B.page.goto(B.url, { waitUntil: 'load', timeout: 120000 });
@@ -426,6 +447,8 @@ web.listen(0, async () => {
             if (process.env.PROF) await Promise.all([A.profOn(), B.profOn()]);
             /* the room, the countdown and the ride, second by second */
             let startA = -1, startB = -1, shot = {}, dropped = false, left = false, lost = false, near = false, nearA = false, nearB = false;
+            /* the countdown's picture is asked for the moment the count begins (a look once a second came after it was over) */
+            if (SHOT) { shot.count = 1; A.page.waitForFunction(() => { try { return window.LowiRideLobby.look().state === 'count'; } catch (e) { return false; } }, null, { timeout: 150000, polling: 50 }).then(() => sh('2-countdown', true)).catch(() => { }); }
             const rows = await watch(A, B, 14 + RIDE_S + 150, async (i, a, b, all) => {
                 const t = all[all.length - 1].t;
                 const cnt = (a.room && a.room.state === 'count') || (b.room && b.room.state === 'count');
@@ -436,21 +459,21 @@ web.listen(0, async () => {
                 const st = Math.min(startA < 0 ? 1e9 : startA, startB < 0 ? 1e9 : startB);
                 if (st < 1e9 && t - st >= 2 && !shot.two) { shot.two = 1; await sh('3-two-seconds-in', true); }
                 if (st < 1e9 && t - st >= 12 && !shot.mid) { shot.mid = 1; await sh('4-mid-ride'); }
-                if (name === 'drop' && st < 1e9 && t - st >= 8 && !dropped) { dropped = true; srv.R.drop(B.who); say('  (the connection of ' + B.who + ' dropped)'); }
+                if (name === 'drop' && st < 1e9 && t - st >= 8 && !dropped) { dropped = true; srv.R.drop(B.who, 6000); say('  (' + B.who + ' has no network for 6 s)'); }
                 if (name === 'drop' && dropped && !shot.drop && (/no signal|kein Signal|sin señal/.test(a.chip))) { shot.drop = 1; await sh('4b-no-signal'); }
                 if (name === 'leave' && st < 1e9 && t - st >= 10 && !left) { left = true; say('  (' + B.who + ' leaves the ride with the X)'); await B.page.evaluate(() => { try { const x = document.querySelector('#lwRide .lr-x'); if (x) x.click(); else LowiStreamRide.exit(); } catch (e) { } }); }
                 if (name === 'leave' && left && !shot.left && /left the race|verlassen|dejó/.test(a.chip)) { shot.left = 1; await sh('4b-friend-left'); }
                 if (name === 'lost' && st < 1e9 && t - st >= 10 && !lost) { lost = true; say('  (' + B.who + ': the 3D picture is lost)'); await B.page.evaluate(() => { try { const g = LowiWorld3D.renderer.getContext(), x = g.getExtension('WEBGL_lose_context'); window.__lose = x; x.loseContext(); } catch (e) { window.__m.errs.push('lose: ' + e.message); } }); }
                 if (name === 'lost' && lost && !shot.lost && t - st >= 13) { shot.lost = 1; await sh('4b-picture-lost'); }
                 /* a phone still in its launch cannot be moved yet: it is asked again each second until it is on the stream */
-                if (st < 1e9 && t - st >= RIDE_S && !(nearA && nearB)) { if (!near) { near = true; say('  (both are put near the finish line)'); }
+                if (st < 1e9 && t - st >= RIDE_S + (name === 'drop' ? 16 : 0) && !(nearA && nearB)) { if (!near) { near = true; say('  (both are put near the finish line)'); }
                     const [ma, mb] = await Promise.all([nearA ? true : nearFinish(A, 50), nearB ? true : nearFinish(B, 130)]); nearA = nearA || ma || !(a.ride && a.ride.on); nearB = nearB || mb || !(b.ride && b.ride.on); }
                 const endA = a.ride && a.ride.mode === 'end', endB = b.ride && b.ride.mode === 'end';
                 if ((endA || endB) && !shot.fin1 && near) { shot.fin1 = t; }
                 if (shot.fin1 && t - shot.fin1 >= 2 && !shot.fin1s) { shot.fin1s = 1; await sh('5-first-finished'); }
                 const offB = !b.ride || !b.ride.on;
                 if (endA && (endB || ((name === 'leave' || name === 'lost') && offB)) && !shot.fin2) shot.fin2 = t;
-                if (shot.fin2 && t - shot.fin2 >= 3) { await sh('6-both-finished'); return true; }
+                if (shot.fin2 && t - shot.fin2 >= (name === 'old' ? 9 : 3)) { await sh('6-both-finished'); return true; }
                 if (st === 1e9 && t > (cannot ? 12 : 40)) return true;   /* nothing started: no need to watch a still screen any longer */
                 return false;
             });
@@ -465,6 +488,8 @@ web.listen(0, async () => {
             const madeOf = k => rows.reduce((m, r) => Math.max(m, r[k].rival ? r[k].rival.made : -1), -1), made = madeOf('a'), madeB = madeOf('b');
             const rel = (x, y) => x && y ? (x - y) : null, nums = m => m.nums.map(n => n[1]).join(' ');
             console.log('--- ' + name + ': what happened');
+            if (process.env.TRACE) { const t0 = Math.min((ma.room[0] || [Infinity])[0], (mb.room[0] || [Infinity])[0]), tr = m => m.room.map(r => (r[0] - t0) + ' ' + r[1]).join(' | ');
+                console.log('  the room on ' + A.who + '\'s phone (ms : what changed): ' + tr(ma) + '\n  the room on ' + B.who + '\'s phone: ' + tr(mb)); }
             console.log('  countdown: ' + A.who + ' showed ' + nums(ma) + ', ' + B.who + ' showed ' + nums(mb) + ' · it began ' + rel(mb.countAt, ma.countAt) + ' ms later on ' + B.who + '\'s phone · each number changed (ms apart): ' + ma.nums.map((n, i) => mb.nums[i] ? mb.nums[i][0] - n[0] : '?').join(' '));
             console.log('  the ride began: ' + B.who + ' ' + rel(mb.rideAt, ma.rideAt) + ' ms after ' + A.who + ' · friend first drawn: on ' + A.who + '\'s phone ' + rel(ma.seenAt, ma.rideAt) + ' ms after its start (their own picture: ' + ma.seenPic + '), on ' + B.who + '\'s ' + rel(mb.seenAt, mb.rideAt) + ' ms (' + mb.seenPic + ')');
             const around = m => m.long.map(x => [Math.round(m.origin + x[0] - (m.countAt || m.rideAt)), x[1]]).filter(x => x[0] > -4000 && x[0] < (m.rideAt - m.countAt) + 3000).map(x => x[0] + ':' + x[1]).join(' ');
@@ -503,13 +528,16 @@ web.listen(0, async () => {
                        what the room agreed is the check above */
                     const lateA = ma.zeroAt - ma.plan, lateB = mb.zeroAt - mb.plan, held = Math.max(lateA, lateB) > 250 && name !== 'old';
                     if (held) console.log('     (not judged: the two starts fired ' + Math.abs(mb.zeroAt - ma.zeroAt) + ' ms apart, because one phone was held up ' + Math.round(Math.max(lateA, lateB)) + ' ms at zero by the browser itself; they were planned ' + Math.abs(Math.round(mb.plan - ma.plan)) + ' ms apart)');
+                    else if (name === 'old' && !(ma.zeroAt && mb.zeroAt)) ok(Math.abs(mb.rideAt - ma.rideAt) <= 1500, 'an app from before the change stamps no start: the two rides began ' + Math.abs(mb.rideAt - ma.rideAt) + ' ms apart (its own 3 seconds)');
                     else ok(ma.zeroAt && mb.zeroAt && Math.abs(mb.zeroAt - ma.zeroAt) <= (name === 'old' ? 1500 : slack), 'the two starts fired at the same moment (' + Math.abs(mb.zeroAt - ma.zeroAt) + ' ms apart)');
                 }
                 ok(ma.seenAt && ma.seenAt - ma.rideAt <= 2000 + (SHOT ? 8000 : 0), A.who + ' sees ' + B.who + ' within 2 s of the start (' + (ma.seenAt ? ma.seenAt - ma.rideAt + ' ms' : 'never') + ')');
                 ok(mb.seenAt && mb.seenAt - mb.rideAt <= 2000 + (SHOT ? 8000 : 0), B.who + ' sees ' + A.who + ' within 2 s of the start (' + (mb.seenAt ? mb.seenAt - mb.rideAt + ' ms' : 'never') + ')');
                 const seen = k => { const on = inRide(rows, k).filter(r => !/no signal|left the race|could not|finished|fertig|terminó|kein Signal|sin señal/.test(r[k].chip)); return on.length ? on.filter(r => r[k].rival && r[k].rival.on).length / on.length : 0; };
                 if (name !== 'leave' && name !== 'lost' && name !== 'drop') ok(seen('a') > .9 && seen('b') > .9, 'each phone drew the friend through the whole ride (' + Math.round(seen('a') * 100) + ' % / ' + Math.round(seen('b') * 100) + ' % of the seconds)');
-                const adv = k => { const on = inRide(rows, k); return on.length > 3 && on[on.length - 1][k].ride.s - on[0][k].ride.s > 40; };
+                /* the one who leaves (or loses the 3D picture) after 10 s has not come far at 5 frames a second */
+                const adv = k => { const on = inRide(rows, k); if (k === 'b' && (name === 'leave' || name === 'lost')) return rows.some(r => r[k].ride && r[k].ride.on);   /* that phone leaves on purpose: it only has to have been in the ride */
+                    return on.length > 3 && on[on.length - 1][k].ride.s - on[0][k].ride.s > 40; };
                 ok(adv('a') && adv('b'), 'both rides kept moving');
                 ok(res.canvasA <= 2 && res.canvasB <= 2 && made <= 3 && (madeB <= 3), 'nothing is made again and again in the ride (canvases ' + res.canvasA + ' / ' + res.canvasB + ', friend pictures ' + made + ' / ' + madeB + ')');
                 ok(posted === 0, 'no message was posted over HTTP instead of the room (' + posted + ')');
@@ -521,11 +549,14 @@ web.listen(0, async () => {
                 } else {
                     const won = x => /You won|Du hast gewonnen|Ganaste/.test(x) ? 'me' : /won|gewonnen|Ganó/.test(x) ? 'them' : /tie|Unentschieden|Empate/.test(x) ? 'tie' : '';
                     const wa = won(last.a.end), wb = won(last.b.end);
-                    ok(wa && wb && ((wa === 'me' && wb === 'them') || (wa === 'them' && wb === 'me') || (wa === 'tie' && wb === 'tie')), 'both end cards say who won, and they agree: ' + A.who + ' "' + last.a.end + '" · ' + B.who + ' "' + last.b.end + '"');
+                    /* an app from before the change tells its result to the server only: the new phone asks there once the room is closed */
+                    if (name === 'old' && !(mb.room[0] && /me\d/.test(mb.room[0][1]))) ok(!!wa, A.who + '\'s end card says who won although the other app said only that it finished: "' + last.a.end + '" (the old app\'s own card: "' + last.b.end + '")');
+                    else ok(wa && wb && ((wa === 'me' && wb === 'them') || (wa === 'them' && wb === 'me') || (wa === 'tie' && wb === 'tie')), 'both end cards say who won, and they agree: ' + A.who + ' "' + last.a.end + '" · ' + B.who + ' "' + last.b.end + '"');
                     if (name !== 'old') ok(ma.ends.some(e => /still playing|spielt noch|sigue jugando/.test(e[1])), A.who + ' finished first and was told the friend is still playing');
                     ok(srv.DB.races.length === 1 && srv.DB.races[0].from_score != null && srv.DB.races[0].to_score != null, 'the server holds both results');
                 }
                 if (name === 'drop') ok(ma.chips.some(c => /no signal|kein Signal|sin señal/.test(c[1])) && / m |side by side|finished/.test(ma.chips[ma.chips.length - 1][1]), A.who + '\'s chip said "no signal" and then found ' + B.who + ' again');
+                if (name === 'drop') ok(mb.chips.some(c => /no signal|kein Signal|sin señal/.test(c[1])), B.who + ', without network, read "no signal" too (' + mb.chips.map(c => c[1]).join(' → ') + ')');
             }
             ok(!A.errs.length && !B.errs.length && !ma.errs.length && !mb.errs.length && !ma.rej.length && !mb.rej.length, 'no page errors, no unhandled rejections');
             const outs = [...new Set(A.outside.concat(B.outside))]; if (outs.length) console.log('  outside hosts asked for and refused: ' + outs.join(', '));
@@ -551,7 +582,8 @@ web.listen(0, async () => {
         try {
             if (name === 'solo-early') {
                 /* the first seconds after the app opens: tap as soon as there is something to tap */
-                const t = await until(P, () => !!(window.LowiStreamRide && LowiStreamRide.tap), 60000);
+                /* (Home must be on the screen: before that there is nothing a finger could tap, and the ride rightly says "not this Home") */
+                const t = await until(P, () => !!(window.LowiStreamRide && LowiStreamRide.tap && document.documentElement.classList.contains('wh-on')), 60000);
                 const y0 = await why(), how = await P.page.evaluate(() => { try { return LowiStreamRide.tap() ? 'taken' : 'given back'; } catch (e) { return 'threw ' + e.message; } });
                 say('  the ride\'s code was there after ' + t + ' ms; in the way then: "' + y0 + '"; the tap was ' + how);
                 await sleep(900); await shot('1-just-after-tap');
@@ -579,11 +611,13 @@ web.listen(0, async () => {
             } else {
                 await until(P, () => !!(window.LowiStreamRide && LowiStreamRide.tap && window.LowiR2 && document.querySelector('.tab.active')), 60000); await sleep(5000);
                 const y = await why(), can = await P.page.evaluate(() => { try { return LowiStreamRide.canRide(); } catch (e) { return null; } });
-                await shot('1-home'); const how = await tapHer(); await sleep(900); const sd = await said(), k = await P.look(); await shot('2-after-tap');
+                /* what the game said: its sentences come in the app's message; her own small talk at Home ("Good to see you.") is not an answer */
+                const game = l => l.filter(x => /^toast: /.test(x));
+                await shot('1-home'); const how = await tapHer(); await sleep(900); const sd = game(await said()), k = await P.look(); await shot('2-after-tap');
                 say('  Home here: ' + k.cls + ' · the ride can start: ' + can + ' · in the way: "' + y + '" · tapped ' + how + ' · on screen: "' + k.toast + '"');
                 ok(!can && !!y, 'this phone cannot start the game ("' + y + '")');
                 ok(sd.length === 1 && sd[0].length > 30, 'the tap was answered with one plain sentence: ' + JSON.stringify(sd));
-                const how2 = await tapHer(); await sleep(700); const sd2 = await said();
+                const how2 = await tapHer(); await sleep(700); const sd2 = game(await said());
                 ok(sd2.length === 1, 'a second tap right after does not say it again (' + how2 + ')');
             }
             const m = await stamps(P); ok(!P.errs.length && !m.errs.length && !m.rej.length, 'no page errors: ' + JSON.stringify(P.errs.concat(m.errs, m.rej)));

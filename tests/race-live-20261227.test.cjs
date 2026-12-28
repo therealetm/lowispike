@@ -58,8 +58,11 @@ test('who is ahead, in metres, and the words do not flicker when you ride level'
 test('what the other phone says about itself is cleaned before it is used', () => {
   assert.strictEqual(LB.cleanHi(null), null); assert.strictEqual(LB.cleanHi({ r: 1 }), null, 'no version: an older app, not a word');
   assert.strictEqual(LB.cleanHi({ v: 1, r: 1 }), null);
-  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 1 }), { v: 2, r: 1, why: '', c: '', lv: 0 });
-  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 2, why: 'motion<script>', c: 'abc', lv: 4 }), { v: 2, r: 2, why: 'motionscript', c: 'abc', lv: 4 });
+  /* 28 Dec 2026: the word also carries the stamps the way is measured with (t, e, d); was: five fields */
+  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 1 }), { v: 2, r: 1, why: '', c: '', lv: 0, t: 0, e: 0, d: -1 });
+  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 2, why: 'motion<script>', c: 'abc', lv: 4 }), { v: 2, r: 2, why: 'motionscript', c: 'abc', lv: 4, t: 0, e: 0, d: -1 });
+  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 1, t: 5000.4, e: 9100200.6, d: 12.2 }), { v: 2, r: 1, why: '', c: '', lv: 0, t: 5000, e: 9100201, d: 12 });
+  assert.deepStrictEqual(LB.cleanHi({ v: 2, r: 1, t: -4, e: 'x', d: 1e9 }), { v: 2, r: 1, why: '', c: '', lv: 0, t: 0, e: 0, d: -1 }, 'stamps that are not stamps are none');
   assert.strictEqual(LB.cleanHi({ v: 2, r: 7 }).r, 0); assert.strictEqual(LB.cleanHi({ v: 2, r: 1, c: 'x'.repeat(999) }).c, '', 'a look that is too long is not a look');
   assert.strictEqual(LB.cleanHi({ v: 2, r: 1, lv: 1e9 }).lv, 0);
   assert.strictEqual(LB.cleanDone({ s: -1 }), null); assert.strictEqual(LB.cleanDone({ s: Infinity }), null); assert.strictEqual(LB.cleanDone({ s: 2e7 }), null); assert.strictEqual(LB.cleanDone('x'), null);
@@ -117,8 +120,8 @@ function world(o) {
           track() { return new Promise(res => at(T + leg(p), () => { if (key) { tp.here.add(key); sync(tp); } res('ok'); })); },
           untrack() { if (key && tp.here.delete(key)) sync(tp); },
           presenceState() { const st = {}; for (const k of c.view) st[k] = [{ at: 1 }]; return st; },
-          send(m) { p.sent++; if (p.cut) return Promise.resolve('error'); const wire = JSON.stringify(m.payload), up = leg(p);
-            for (const d of tp.chans) if (d !== c && d.joined) { if (r() < (o.loss || 0) || (o.drop && o.drop(m.event, p.name))) continue; at(inOrder(d, T + up + leg(d.p)), () => { if (d.joined && !d.p.cut) d.fire('broadcast', m.event, JSON.parse(wire)); }); }
+          send(m) { p.sent++; if (p.cut) return Promise.resolve('error'); const wire = JSON.stringify(o.wire ? o.wire(m.event, p.name, JSON.parse(JSON.stringify(m.payload))) : m.payload), up = leg(p);
+            for (const d of tp.chans) if (d !== c && d.joined) { if (r() < (o.loss || 0) || (o.drop && o.drop(m.event, p.name, m.payload))) continue; at(inOrder(d, T + up + leg(d.p)), () => { if (d.joined && !d.p.cut) d.fire('broadcast', m.event, JSON.parse(wire)); }); }
             return Promise.resolve('ok'); } };
         return c; },
       removeChannel(c) { c.joined = false; const tp = topic(c.n), i = tp.chans.indexOf(c); if (i >= 0) tp.chans.splice(i, 1); if (c.key && tp.here.delete(c.key)) sync(tp); } };
@@ -141,7 +144,7 @@ async function race(o, envA, envB) {
 }
 
 test('two phones, two clocks hours apart: one countdown, and both rides begin at the same moment', async () => {
-  for (const [name, o, slack] of [['a good connection', { lat: 60, jit: 30, seed: 2 }, 120], ['150 ms each way', { lat: 150, jit: 60, seed: 3 }, 160], ['600 ms each way', { lat: 600, jit: 100, seed: 4 }, 600 - LB.LAG_MAX + 200],
+  for (const [name, o, slack] of [['a good connection', { lat: 60, jit: 30, seed: 2 }, 120], ['150 ms each way', { lat: 150, jit: 60, seed: 3 }, 160], ['600 ms each way', { lat: 600, jit: 100, seed: 4 }, 150],
     ['four in ten messages lost', { lat: 120, jit: 80, loss: .4, seed: 5 }, 200]]) {
     const { w, lena, tom } = await race(o);
     assert.strictEqual(lena.open(tom), true); await w.run(900); assert.strictEqual(lena.starts.length, 0, name + ': alone in the room, nothing starts');
@@ -237,6 +240,30 @@ test('an app from before this change in the room: this phone follows its own 3 s
   assert.strictEqual(lena.L.look().state, 'wait', 'it waits a moment for the other phone\'s word');
   await w.run(700); assert.strictEqual(lena.L.look().old, true); assert.strictEqual(lena.L.look().state, 'count');
   await w.run(3200); assert.strictEqual(lena.starts.length, 1); assert.strictEqual(lena.starts[0].tg, true);
+  /* the old app counts 3 s from the moment it saw both in the room (here about 0.5 s in): this phone starts with it, not a second later */
+  if (process.env.RACE_NUMBERS) console.log('old app in the room: this phone started at ' + Math.round(lena.starts[0].T) + ' ms');
+  assert.ok(lena.starts[0].T >= 3300 && lena.starts[0].T <= 3750, 'started at ' + Math.round(lena.starts[0].T) + ' ms, with the old app\'s own 3 seconds');
+});
+
+test('28 Dec: an app from before the change finishes after you: the room closes, and the end card asks the server who won', async () => {
+  const w = world({ lat: 60, seed: 12 }), lena = w.phone(A, 'Lena', { clock: 123 });
+  lena.open({ uid: B, name: 'Tom' }); await w.run(400); const old = oldPhone(w, lena); await w.run(LB.OLD_MS + 3600);
+  assert.strictEqual(lena.starts.length, 1); assert.strictEqual(lena.L.look().state, 'ride');
+  /* the old app says where it is with the same word, without a version */
+  old.send({ type: 'broadcast', event: 'light', payload: { s: 3, d: 40, k: 0, th: 0, h: 0, v: 30 } }); await w.run(300);
+  assert.ok(lena.rivalAt >= 1, 'its place is drawn');
+  lena.ride.mode = 'end'; lena.W.dispatchEvent({ type: 'lowi:ride-finish', detail: { score: 9, st: 1, time: 50 } }); await w.run(3000);
+  assert.strictEqual(lena.L.look().state, 'ride', 'she finished first: the room stays for the other finish'); assert.strictEqual(lena.L.live('r1'), true);
+  /* it finishes: only "done", no time, and nothing after it */
+  old.send({ type: 'broadcast', event: 'light', payload: { s: 12, done: true } }); await w.run(400);
+  assert.strictEqual(lena.L.live('r1'), false, 'the end card no longer says "still playing"');
+  await w.run(1500);
+  assert.strictEqual(lena.L.look().state, '', 'and the room is closed 1.5 s later (it stayed open for 150 s)');
+  assert.strictEqual(lena.rooms[lena.rooms.length - 1], false);
+  assert.strictEqual(lena.results.length, 0, 'its result is not made up here: it comes from the server');
+  assert.match(lb, /else if \(!l\.over\) \{ l\.over = true; if \(l\.fin\) setTimeout\(\(\) => \{ if \(L === l\) end\(\); \}, 1500\); \}/);
+  assert.match(rr, /if \(ev && ev\.detail && ev\.detail\.open === false && cardId\) \{ const r = load\(\)\.find\(x => x\.id === cardId\); if \(r && r\.mine && !r\.theirs && r\.with\.uid\) setTimeout\(\(\) => \{ sync\(true\); \}, 2500\); \}/,
+    'the room closed without their result: the server is asked once');
 });
 
 test('in the ride: places arrive as numbers, the chip says who leads, and both phones learn who won', async () => {
@@ -282,6 +309,52 @@ test('the friend leaves mid-race, or is not heard: the chip says so instead of s
   assert.strictEqual(lena.L.look().state, 'ride', 'her own ride goes on');
 });
 
+test('28 Dec, the slow network: the way between the phones is measured before the countdown, so the first "in N ms" is already right', async () => {
+  /* pure: my stamp comes back with how long it was held */
+  assert.strictEqual(LB.half(10000, 8000, 800), 600, 'there and back 1200 ms: 600 each way');
+  assert.strictEqual(LB.half(10000, 8000, 0), 1000); assert.strictEqual(LB.half(10000, 0, 0), -1, 'no stamp, no measure');
+  assert.strictEqual(LB.half(10000, 8000, 2500), -1, 'held longer than the whole way: not a measure'); assert.strictEqual(LB.half(1e6, 1, 0), -1);
+  assert.strictEqual(LB.lagOf(600, 0), 600); assert.strictEqual(LB.lagOf(0, 580), 580); assert.strictEqual(LB.lagOf(640, 590), 590); assert.strictEqual(LB.lagOf(0, 0), 0);
+  assert.strictEqual(LB.LAG_MAX, 1000); assert.strictEqual(LB.startAt(503000, 600), 502400, 'all of a 600 ms way is taken off');
+  assert.ok(LB.OLD_MS >= 2400 && LB.OLD_MS <= 2600, 'a first word 1.5 s late is a slow network; an old app\'s own 3 seconds are still met');
+  /* two phones, 600 ms each way, either of them first in the room */
+  for (const first of ['Lena', 'Tom']) {
+    const gos = [], w = world({ lat: 600, jit: 100, seed: first === 'Lena' ? 41 : 42, drop: (ev, from, p) => { if (ev === 'go') gos.push(p); return false; } });
+    const lena = w.phone(A, 'Lena', { clock: 5000 }), tom = w.phone(B, 'Tom', { clock: 9.1e6 }); await w.run(200);
+    const a = first === 'Lena' ? lena : tom, b = first === 'Lena' ? tom : lena;
+    a.open(b); await w.run(3000); b.open(a);
+    /* the second phone's plan, on the one true time line, from the first moment it counts */
+    const plans = [];
+    for (let i = 0; i < 400 && !(lena.starts.length && tom.starts.length); i++) { await w.run(25); const k = tom.L.look(); if (k.state === 'count' && k.startIn > 0) plans.push(w.now() + k.startIn); }
+    assert.ok(lena.starts.length === 1 && tom.starts.length === 1, first + ' first: both started');
+    assert.strictEqual(lena.L.look().old || tom.L.look().old, false, first + ' first: neither took the slow network for an old app');
+    assert.ok(gos.length >= 8, 'the start went out ' + gos.length + ' times');
+    const moved = Math.max.apply(null, plans) - Math.min.apply(null, plans);
+    assert.ok(plans.length > 20 && moved <= 150, first + ' first: the second phone\'s first plan was already right (it moved by ' + Math.round(moved) + ' ms while counting)');
+    const apart = Math.abs(lena.starts[0].T - tom.starts[0].T);
+    assert.ok(apart <= 150, first + ' first: the two starts are ' + Math.round(apart) + ' ms apart at 600 ms each way');
+    assert.ok(lena.sent < 60 && tom.sent < 60, 'and the quick answers stop (' + lena.sent + ' / ' + tom.sent + ' messages before the ride)');
+    assert.ok(tom.L.look().lag >= 550 && tom.L.look().lag <= 720, 'the second phone measured the way itself (' + tom.L.look().lag + ' ms)');
+    assert.ok(gos.some(g => g.lag >= 550 && g.lag <= 720), 'and the phone that sets the start learns it too');
+  }
+  /* every measure lost on the way back (the answers to the start never arrive), and still the second phone starts on time: it measured the way itself */
+  { const w = world({ lat: 600, jit: 60, seed: 43, drop: ev => ev === 'ack' });
+    const lena = w.phone(A, 'Lena', { clock: 5000 }), tom = w.phone(B, 'Tom', { clock: 9.1e6 }); await w.run(200);
+    lena.open(tom); await w.run(2000); tom.open(lena);
+    for (let i = 0; i < 200 && !(lena.starts.length && tom.starts.length); i++) await w.run(50);
+    const apart = Math.abs(lena.starts[0].T - tom.starts[0].T); assert.ok(apart <= 150, 'no answer to the start ever arrives: ' + Math.round(apart) + ' ms apart'); }
+  /* the app as it was first released (its word has no stamps): the way is measured by the answers to the start, as before */
+  { const w = world({ lat: 300, jit: 40, seed: 44, wire: (ev, from, p) => { if (ev === 'hi' && from === 'Tom') { delete p.t; delete p.e; delete p.d; } return p; } });
+    const lena = w.phone(A, 'Lena', { clock: 5000 }), tom = w.phone(B, 'Tom', { clock: 9.1e6 }); await w.run(200);
+    lena.open(tom); await w.run(2000); tom.open(lena);
+    for (let i = 0; i < 200 && !(lena.starts.length && tom.starts.length); i++) await w.run(50);
+    assert.ok(lena.starts.length === 1 && tom.starts.length === 1);
+    const apart = Math.abs(lena.starts[0].T - tom.starts[0].T); assert.ok(apart <= 200, 'one phone without stamps: ' + Math.round(apart) + ' ms apart at 300 ms each way'); }
+  /* a stamp that is not mine measures nothing */
+  assert.match(lb, /if \(l\.mt\.indexOf\(h\.e\) >= 0\) way\(l, half\(t, h\.e, h\.d\)\);/);
+  assert.match(lb, /else if \(fresh && !l\.startAt && l\.echo < ECHO_MAX\) \{ l\.echo\+\+; hi\(l, true\); \}/, 'at most ECHO_MAX quick answers, and none once a start is set');
+});
+
 test('28 Dec: the invitation reaches the friend, not the row beside it, and a phone that opens a moment later hears it within seconds', async () => {
   /* alone in the room: the friend's own channel is told at once, then every 2.5 s for the first half minute, then every 8 s */
   const waits = [], w = world({ lat: 60, seed: 60, drop: (ev, from) => { if (ev === 'wait' && from === 'Lena') waits.push(Math.round(w.now())); return false; } });
@@ -319,6 +392,11 @@ test('28 Dec: the invitation reaches the friend, not the row beside it, and a ph
   assert.match(rr, /if \(!S\.open\) sight\(v => \{ S\.seen = v; \}\);\n\s+S\.open = true;/, 'counted from when the page came up, not from each repaint');
   assert.match(rr, /el\.addEventListener\('click', e => \{ notYet\(e, card\.seen\); \}, true\);/, 'and before both buttons of the invitation card');
   assert.match(rr, /const had = ask && ask\.id === r\.id && ask\.btn === btn && ask\.seen < Infinity \? ask\.seen : null;/, 'the same card with new words stays tappable');
+  /* a sheet or a dialog is in the card's way: no card over it, and the card looks again each second until it is gone */
+  assert.match(rr, /const now = Date\.now\(\), free = clear\(\), w = free \|\| behind\(\) \? wanted\(now\) : null;\n\s+if \(!free\) \{ askOff\(\); if \(w\) askT = setTimeout\(askShow, 1000\); return; \}/);
+  const bh = rr.slice(rr.indexOf('function behind()'), rr.indexOf('let ask = null, askT = 0;'));
+  assert.match(bh, /lb\.look\(\)\.open\) return false/, 'not while the room is up (its closing says so itself)');
+  assert.match(bh, /if \(!me\(\) \|\| S\.open \|\| D\.hidden\) return false;/); assert.match(bh, /sr\.look\(\)\.on\) return false/, 'and not once a second through a whole ride');
   /* the repeated "I am waiting" neither rebuilds the card nor asks the server each time */
   const wl = rr.slice(rr.indexOf("W.addEventListener('lowi:race-wait'"), rr.indexOf("W.addEventListener('lowi:race-wait'") + 900);
   assert.doesNotMatch(wl, /ask\.sig = ''/, 'the card is not taken down and put up again at every signal');
@@ -370,11 +448,21 @@ function ride(env) {
     LowiWorld3D: env.w3 === false ? undefined : { get state() { return env.state; }, get why() { return env.fall || ''; }, renderer: {}, THREE: {}, get lost() { return !!env.lost; }, lend: () => null, unlend() { }, lent: () => !!env.lent },
     LowiHomeStream: { look: () => ({ on: true, k: 1 }), pano: () => (env.pano ? { name: 'pano', tex: { front: {}, frontAux: {}, round: {}, roundAux: {} }, glsl: 'x', rest: () => ({}) } : null) },
     LowiGalaxyStill: { navOff: () => !!env.calm }, LowiWorldHome: { mistyFaceArt: () => null },
-    LowiJellyTalk: { tell: t => { if (env.nobubble) return false; said.push(['her', String(t)]); return true; } }, LowiR2: { toast: t => { said.push(['toast', String(t)]); } } };
+    LowiJellyTalk: { tell: t => { if (env.nobubble) return false; said.push(['her', String(t)]); return true; } }, LowiR2: { get toast() { return env.notoast ? undefined : t => { said.push(['toast', String(t)]); }; } } };
   W.window = W; vm.runInNewContext(sr, W);
   const run = async ms => { const to = T + ms; await new Promise(r => setImmediate(r)); for (;;) { let b = null, bid = 0; for (const [id, e] of timers) if (e.t <= to && (!b || e.t < b.t)) { b = e; bid = id; } if (!b) break; timers.delete(bid); T = Math.max(T, b.t); b.fn(); await new Promise(r => setImmediate(r)); } T = to; await new Promise(r => setImmediate(r)); };
   return { R: W.LowiStreamRide, env, said, run, images: () => made };
 }
+
+test('28 Dec: in the very first second nothing can speak yet: the waiting sentence is said as soon as something can', async () => {
+  const m = ride({ state: 'idle', nobubble: true, notoast: true });
+  assert.strictEqual(m.R.tap(), true); await m.run(1300);
+  assert.deepStrictEqual(m.said, [], 'neither her bubble nor the app\'s message is there yet');
+  m.env.notoast = false; await m.run(300);
+  assert.deepStrictEqual(m.said, [['toast', 'Getting the stream ready…']], 'it was not dropped (it was tried once and forgotten)');
+  await m.run(1000); assert.strictEqual(m.said.length, 1, 'and it is said once');
+  assert.match(sr, /if \(!said && t >= START\.say\) said = tell\(texts\(\)\.wait, true\);/);
+});
 
 test('a tap in the first seconds after the app opens: she says "Getting the stream ready…" and the game begins by itself', async () => {
   const m = ride({ state: 'idle' });
@@ -458,6 +546,23 @@ test('the race\'s own start: at once when it can, in words when it cannot, and n
 
 /* ---------- 4. the friend in your picture ---------- */
 const rivalSpot = vm.runInNewContext(cut(sr, 'function rivalSpot(gap, dth, side, out) {', '/* end rivalSpot */') + '; rivalSpot');
+const inView = vm.runInNewContext(cut(sr, 'function inView(x, z, half, tanA) {', '/* end inView */') + '; inView');
+
+test('28 Dec: the friend and the name are whole inside the picture, also beside you on a narrow phone', () => {
+  /* a phone 390 wide and 844 high, view angle 70: 10 m in front the picture is 6.5 m wide */
+  const tanA = Math.tan(35 * Math.PI / 180) * 390 / 844, w = 10 * tanA;
+  assert.ok(w > 3.2 && w < 3.3);
+  assert.strictEqual(inView(1, 10, .8, tanA), 0, 'already whole in the picture: left where it is');
+  assert.ok(Math.abs(3 + inView(3, 10, .8, tanA) - (w - .8)) < 1e-9, 'half out on the right: moved in until its edge is the picture\'s edge');
+  assert.ok(Math.abs(-3 + inView(-3, 10, .8, tanA) + (w - .8)) < 1e-9, 'and on the left');
+  assert.strictEqual(2 + inView(2, 10, 5, tanA), 0, 'wider than the picture (a long name close by): in the middle');
+  assert.strictEqual(inView(9, .5, .8, tanA), 0, 'beside or behind your eye: not touched'); assert.strictEqual(inView(9, -4, .8, tanA), 0);
+  assert.strictEqual(inView(9, 10, .8, NaN), 0);
+  assert.match(sr, /NRV\.copy\(rvS\.position\)\.sub\(CAM\.position\); rvS\.position\.addScaledVector\(CRT, inView\(NRV\.dot\(CRT\), NRV\.dot\(CFW\), sc \* RV\.as \* \.5, tanA\)\);/, 'the body');
+  assert.match(sr, /NRV\.copy\(rvT\.position\)\.sub\(CAM\.position\); rvT\.position\.addScaledVector\(CRT, inView\(NRV\.dot\(CRT\), NRV\.dot\(CFW\), 1\.7 \* far \* RV\.tw, tanA\)\);/, 'the name, by the width its letters take');
+  assert.match(sr, /RV\.tw = nameTag\(RVX\.cn, n\) \|\| 1;/); assert.match(sr, /return w \/ 256;/);
+  assert.match(sr, /CUP = new T3\.Vector3\(\), CRT = new T3\.Vector3\(\), CFW = new T3\.Vector3\(\);/, 'made once, not per frame');
+});
 
 test('the friend is always in your picture and never inside your own companion', () => {
   const out = [0, 0, 1];
@@ -489,7 +594,9 @@ test('from the first frame: at the start line with their name, their own picture
   assert.ok(made.filter(k => k === 'arc').length >= 3 && made.includes('bezierCurveTo') && made.filter(k => k === 'quadraticCurveTo').length >= 4, 'a bell, two eyes, a smile and tentacles: a companion, not a dot');
   assert.match(set, /\} else if \(!RV\.pic && col !== RV\.col\) \{/, 'drawn once for a colour, and never over their real picture');
   assert.match(lb, /if \(typeof g\.a === 'string' && \/\^#\[0-9a-f\]\{6\}\$\/i\.test\(g\.a\)\) l\.col = g\.a;/, 'the colour comes from the look their phone says in "hi"');
-  assert.match(lb, /send\(l\.ch, 'hi', \{ v: V, r: l\.me\.r, why: l\.me\.why, c, lv \}\);/);
+  /* 28 Dec 2026: the word also carries the stamps the way is measured with; was: { v, r, why, c, lv } */
+  assert.match(lb, /const p = \{ v: V, r: l\.me\.r, why: l\.me\.why, c, lv, t: Math\.round\(t\) \};/);
+  assert.match(lb, /send\(l\.ch, 'hi', p\);/);
   assert.match(tick, /CUP\.set\(0, 1, 0\)\.applyQuaternion\(CAM\.quaternion\); rvT\.position\.copy\(rvS\.position\)\.addScaledVector\(CUP, /, 'their name sits over their head as you see it, not off the screen');
 });
 

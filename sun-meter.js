@@ -438,7 +438,7 @@
     function partsHtml(v) {
         const ks = Object.keys(v.parts);
         if (!ks.length) return '';
-        /* 27 Dec 2026: no "+8" beside each kind. Under "+10 XP" a young player read "Move ×2 +8" as the XP for moving; they were the
+        /* 27 Dec 2026: no "+8" beside each kind. Under "+10 XP" a player read "Move ×2 +8" as the XP for moving; they were the
            sun's own count, not XP. The list says what filled it and how often. */
         return '<ul class="ls-parts">' + ks.map(k => '<li><span>' + esc(tr(k)) + '</span>' + (v.parts[k].n > 1 ? '<span class="num">×' + v.parts[k].n + '</span>' : '') + '</li>').join('') + '</ul>';
     }

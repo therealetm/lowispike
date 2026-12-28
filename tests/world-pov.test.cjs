@@ -73,7 +73,9 @@ test('through her eyes: the stick, swipes up and down, keys, play without hands;
     assert.match(SR, /if \(G\.mode === 'pov'\) \{ hintTick\(\); povTick\(dt\); return; \}/);
     assert.match(SR, /if \(G\.mode === 'pov'\) \{ picM\.material\.uniforms\.keepK\.value = 0; RUN\.classList\.remove\('lr-pov'\); jel\.visible = true;/, 'home: she is there again');
     assert.match(SR, /if \(from && from\.pov\) povIn\(\); else if \(from && from\.fly\) flyOut\(from\.fly\);/);
-    assert.match(SR, /pov: at => \{ POVN = true; try \{ return tap\(at\); \} finally \{ POVN = false; \} \},/);
+    /* 27 Dec 2026: the plain start is tapNow() now (tap() also waits and speaks, which "through her eyes" must not: it answers yes or
+       no in that frame, as before). Before: return tap(at); */
+    assert.match(SR, /pov: at => \{ POVN = true; try \{ return tapNow\(at\); \} finally \{ POVN = false; \} \},/);
     assert.match(CSS, /#lwRide\.lr-pov \.lr-prog, #lwRide\.lr-pov \.lr-score,[^{]*\{ opacity: 0; pointer-events: none; \}/, 'no score, no clock');
     assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{ #lwRide \.lr-joy \{ transition: none; \} \}/);
     for (const w of ['Through her eyes', 'Durch ihre Augen', 'A través de sus ojos', 'Left stick: swim and turn', 'Linker Stick: schwimmen und drehen', 'Stick izquierdo: nadar y girar']) assert.ok(SR.includes(w), w);

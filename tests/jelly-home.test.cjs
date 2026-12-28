@@ -67,7 +67,9 @@ test('9 Dec: the menu is there on every open for 10 s; a long press pulls her in
     assert.match(src, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\)/, '10 Dec: the stream takes her right where she is');
     assert.match(src, /function rideFrom\(vw\) \{[\s\S]{0,700}?return \{ x: q\[0\], y: q\[1\], h: px \/ \(0\.75 \* Math\.sqrt\(S\.jelly\.height\)\) \}; \}/, 'her place on the screen and the height the ride must draw her');
     assert.match(src, /if \(S\.holo\) setHolo\(false, 'hold'\);/, '10 Dec: with the menu up too: it steps aside');
-    assert.match(ride, /function tap\(at, fly\)/);
+    /* 27 Dec 2026: the start itself is tapNow(at, fly), unchanged; tap(at) around it waits
+       and speaks when a start cannot happen at once (tests/race-live-20261227.test.cjs). Before: function tap(at, fly) */
+    assert.match(ride, /function tapNow\(at, fly\)/); assert.match(ride, /\nfunction tap\(at\) \{/);
     for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
 });
 test('9 Dec: the stream ride draws the same 3D body as Home, in place of its painted sprite', () => {

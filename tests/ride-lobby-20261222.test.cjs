@@ -30,11 +30,21 @@ test('"is waiting for you" is only true for half a minute after their last signa
 });
 
 test('the ride starts only after the countdown with both in the room, and the countdown stops when one leaves', () => {
-  const sync = src.slice(src.indexOf('function onSync()'), src.indexOf('function ping('));
-  assert.match(sync, /const both = here\(st, L\.r\.with\.uid\);/);
-  assert.match(sync, /if \(both && L\.state !== 'count'\) \{ L\.state = 'count'; L\.n = COUNT;/);
-  assert.match(sync, /if \(L\.n <= 0\) \{ stopCount\(\); go\(true\); \}/);
-  assert.match(sync, /else if \(!both && L\.state === 'count'\) \{ stopCount\(\); L\.state = 'wait';/);
+  /* 27 Dec 2026 (two real phones: "Multi player frozen"): each phone no longer counts its own 3 s from when IT saw the other. The
+     start is one moment agreed through the room (tests/race-live-20261227.test.cjs); what this test guards still holds: no ride
+     before the count has run with both there, and one leaving stops it. Before: the four lines of the old onSync:
+       const both = here(st, L.r.with.uid);
+       if (both && L.state !== 'count') { L.state = 'count'; L.n = COUNT; …
+       if (L.n <= 0) { stopCount(); go(true); }
+       else if (!both && L.state === 'count') { stopCount(); L.state = 'wait'; … */
+  const tick = src.slice(src.indexOf('    function tick() {'), src.indexOf('    function onSync()'));
+  assert.match(src, /function present\(l\) \{ let st = null; try \{ st = l\.ch\.presenceState\(\); \} catch \(e\) \{ st = null; \} return here\(st, l\.r\.with\.uid\); \}/);
+  assert.match(tick, /const t = now\(\), m = mine\(l\), both = present\(l\);/);
+  assert.match(tick, /if \(!l\.startAt && can\) \{ l\.goId = \(l\.goId \| 0\) \+ 1; l\.startAt = t \+ COUNT \* 1000 \+ 250;/, 'the count begins only when both are there and both can start');
+  assert.match(tick, /if \(l\.startAt && t >= l\.startAt - 2\) \{ go\(true\); return; \}/, 'the ride starts when the count has run, not before');
+  assert.match(tick, /if \(!both && l\.bothAt\) \{ l\.bothAt = 0; l\.left = true; l\.peer = \{ v: 0, r: 0, why: '' \}; l\.startAt = 0;/, 'one leaves: the count stops and the room waits again');
+  assert.match(tick, /const st = l\.startAt \? 'count' : 'wait', n = l\.startAt \? count\(l\.startAt, t\) : COUNT;/);
+  assert.match(src, /function onSync\(\) \{ tick\(\); \}/);
   assert.strictEqual(L.COUNT, 3);
 });
 

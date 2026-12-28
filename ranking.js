@@ -64,7 +64,7 @@
         iOne3: ['XP also makes your companion level up', 'Mit XP steigt auch dein Begleiter im Level', 'Con XP tu compañero también sube de nivel'],
         iGame: ['The game: every 100 light is 1 XP, up to 20 XP a game. Play as often as you like', 'Das Spiel: je 100 Licht gibt es 1 XP, bis 20 XP pro Spiel. Spiel so oft du willst', 'El juego: cada 100 de luz es 1 XP, hasta 20 XP por partida. Juega cuanto quieras'],
         iBody: ['Play with your head, eyes or hand: XP counts twice. On the treadmill: three times', 'Spiel mit Kopf, Augen oder Hand: XP zählen doppelt. Auf dem Laufband: dreifach', 'Juega con la cabeza, los ojos o la mano: los XP cuentan doble. En la cinta: triple'],
-        /* 27 Dec 2026 (night): "500 XP, the most you can get every day" was read as a limit of 500 XP a day (a young player asked for it
+        /* 27 Dec 2026 (night): "500 XP, the most you can get every day" was read as a limit of 500 XP a day (a player asked for it
            to be removed). There is no limit on XP a day; the sentence now says what it meant, and iNoCap says the rest. */
         iNoCap: ['There is no limit on XP a day. The game pays every time you play', 'Es gibt kein Tageslimit für XP. Das Spiel zählt bei jedem Spielen', 'No hay límite de XP al día. El juego cuenta cada vez que juegas'],
         iPic: ['Your first picture of the day in the Community: 500 XP. One picture a day counts', 'Dein erstes Bild des Tages in der Community: 500 XP. Ein Bild am Tag zählt', 'Tu primera foto del día en la comunidad: 500 XP. Cuenta una foto al día'],
@@ -354,8 +354,8 @@
                 return '<span class="rk-get-i' + (full ? ' full' : '') + '">' + ico(g[1], '', 'rk-get-ic', g[2]) + '<span>' + esc(tr('k_' + g[0])) + '</span>' + (all ? '' : full ? '<b role="img" aria-label="' + esc(tr('doneT')) + '">\u2713</b>' : '<b class="num">+' + sunPts(g[0]) + '</b>') + '</span>'; }).join('') + '</span></button>';
     }
     /* ---------- 27 Dec 2026 (Emmanuel: "what is moving? How many points do you even get? ... you should clearly see how many points
-       you got. Constantly ... not just in total, but how many you just added ... and at what time"; a young player: "I don't get any
-       points for moving"): the box says how much each thing gives, the line under your place says what you just got and today's
+       you got. Constantly ... not just in total, but how many you just added ... and at what time"; a report that a workout
+       seemed to give no points): the box says how much each thing gives, the line under your place says what you just got and today's
        sum, and a tap on it lists every XP you got (Your XP). Every number is read from the code that pays it, so the board cannot
        say another one; where that code is not loaded yet the same number stands here and tests/xp-visible-20261227.test.cjs holds
        the two together. There is no limit on XP a day. ---------- */

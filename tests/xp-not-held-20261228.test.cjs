@@ -1,5 +1,5 @@
 'use strict';
-/* 28 Dec 2026 (Emmanuel, with a young player's screenshot of the Ranking: "the 8 year old is crying about his points"). On his phone the
+/* 28 Dec 2026 (Emmanuel, on the Ranking: "Make it so it's clearly visible"). On his phone the
    four people above him all stood at exactly 2,000 XP. Cause: the app wrote its profile row with an upsert, and the server's fair-play
    trigger cut a NEW row's XP to 2,000 on the INSERT half of every upsert. The app now updates an existing row, and the corrected server
    rule went on the server the same day (the owner allowed that one deploy). */

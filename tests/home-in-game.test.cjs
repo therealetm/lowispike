@@ -107,7 +107,10 @@ test('the ride starts in Home\'s own canvas from Home\'s own camera: nothing is 
     assert.ok(bw.includes('if (l.stay && canvas.isConnected) { world.lend(false); return true; }'));
     assert.ok(css.includes('#lwRide.lr-stay { background: transparent; }'), 'the ride\'s layer is only its controls then');
     assert.ok(body(sr, 'placeStart').includes('screenAt(x, y, d, jel.position);') && !body(sr, 'placeStart').includes('Math.max(jel.position.y, .6)'), 'she starts exactly where Home showed her, even low over the water');
-    assert.ok(body(sr, 'tap').includes("if (R && jelCv && !R.on()) { H.classList.remove('lr-wait'); begin(from, S); return true; }"), 'the world is made already: it begins in the very frame of the touch');
+    /* 27 Dec 2026 (two-phone race fix): tap() now also waits and speaks when a start cannot
+       happen at once; the start itself moved, unchanged, into tapNow(). Before: body(sr, 'tap') */
+    assert.ok(body(sr, 'tapNow').includes("if (R && jelCv && !R.on()) { H.classList.remove('lr-wait'); begin(from, S); return true; }"), 'the world is made already: it begins in the very frame of the touch');
+    assert.ok(body(sr, 'tap').includes('if (y0 ? !TAPW[y0] : !tapNow(at)) return false;') && body(sr, 'tap').includes('if (R && R.on()) return true;'), 'and tap() still goes straight to it when nothing is in the way');
     assert.ok(body(sr, 'spots').includes("if (H.classList.contains('aq-on') && !H.classList.contains('aq-holo')) return out;"), 'no sparkles for bubbles that are not showing');
 });
 

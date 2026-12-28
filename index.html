@@ -7160,7 +7160,7 @@ function say(txt){
   if (!window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.rate = 1.02; u.lang = "en-US"; speechSynthesis.speak(u); } catch(e){} }
 function mvHush(){ try { if (window.LowiVoice) LowiVoice.cancel(); else if (window.speechSynthesis) speechSynthesis.cancel(); } catch(e){} }
 async function lockScreen(on){ try { if (on && navigator.wakeLock) wake = await navigator.wakeLock.request("screen"); else if (!on && wake) { await wake.release(); wake = null; } } catch(e){} }
-/* 27 Dec 2026 (the same report: "I did 12 minutes and it doesn't work"): a workout that is running when the page goes out of sight is
+/* 27 Dec 2026 (the same report: a 12-minute workout that gave nothing): a workout that is running when the page goes out of sight is
    written down (RUN_KEY). A phone may close a page it no longer shows; the next time the app opens, that workout is saved and paid
    like any other (runRecover: the time away counts up to the end of the plan, as in loop()) and one short line says so. The note is
    cleared when the page is back, when the workout ends and when a new one starts. If another window of the app took the workout over
@@ -7240,7 +7240,7 @@ const BODY_TR = {"Circulation":["Kreislauf","Circulación"],"Muscle":["Muskel","
   "Waking the legs":["Die Beine wachen auf","Las piernas despiertan"],"After you stop":["Wenn du aufhörst","Cuando paras"],"Repair and refuel":["Reparieren und auftanken","Reparar y recargar"]};
 function bodyT(en){ const r = BODY_TR[en]; return r ? mvL(en, r[0], r[1]) : en; }
 function blockAt(t){ const B = P.plan.blocks; for (let i = 0; i < B.length; i++) if (t < B[i].start + B[i].dur) return i; return B.length; }
-/* 27 Dec 2026 (a young player, after a chair workout: "I did 12 minutes and it doesn't work"; the owner: "what is moving? How many
+/* 27 Dec 2026 (a report of a chair workout that gave nothing; the owner: "what is moving? How many
    points do you even get?"). The timer only runs while the page is drawn. When the phone's screen went off (the browser may refuse or
    drop the wake lock) no frame came until the person was back, and then: a gap of more than 10 minutes was thrown away whole
    (dt > 600 -> 0), so 12 minutes of moving read as the 5 before the screen went dark; a shorter gap was added in full, even past the
@@ -7349,7 +7349,7 @@ function finish(complete){
   sess.xp = xp; save();
   const sk = moveStreak();
   const el = $("#mv-player"); clearTimeout(P.msTimer); el.classList.remove("mv-asking");
-  /* 27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"; a young player: "I don't get any points for moving"):
+  /* 27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"; a report that a workout seemed to give no points):
      this screen says the XP in big ("+62 XP") with where the number comes from, or says in plain words why there is none (under 3
      minutes moved; today's 3 workout rewards are collected), in EN/DE/ES (it was English only). move-finish-core.js owns the words. */
   const ok = MF ? MF.counts(min, complete) : min >= 3, mins = MF ? (min === 1 ? MF.t("min1", lg) : MF.t("min", lg, {n:min})) : min + " min";
@@ -11795,7 +11795,7 @@ async function healName(q, owner){ try {
     n = N.pick({local:"", rows:[].concat(...got.map(r => (r && r.data) || [])), uid}); }
   if (n && uid === owner && !myName() && h.setName(n)) { lastProf = ""; pushProfile(); }
 } catch(e){} }
-/* 28 Dec 2026 (Emmanuel, with a young player's screenshot of the Ranking: "the 8 year old is crying about his points"): on his phone
+/* 28 Dec 2026 (Emmanuel, on the Ranking: "Make it so it's clearly visible"): on his phone
    the four people above him all stood at exactly 2,000 XP, the owner at level 9 among them. The row used to be written with an upsert,
    and an upsert runs the server's new-row rule on every write: that rule (profiles_fairplay) cuts XP to 2,000. So everyone above 2,000
    XP was written back as 2,000 for everybody else, whatever they earned. A row that exists is now written as what it is, an update;
@@ -12122,7 +12122,7 @@ function quietBusy(){ /* never under the user's fingers: a focused field, a writ
     if (window.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()) return true;
     if (/(^|\s)(rd-studon|lr-on|rd-recing|rd-chat)(\s|$)/.test(document.documentElement.className)) return true; /* filming, the ride, a voice note, a chat with her */
     if (document.querySelector && document.querySelector(".lt-tour, #ltTour, .ob-wrap.on, video[autoplay]")) return true;
-    /* 27 Dec 2026 ("I did 12 minutes and it doesn't work"): never in the middle of a workout. Coming back to a running workout after
+    /* 27 Dec 2026: never in the middle of a workout. Coming back to a running workout after
        the screen was off is exactly "back from a long time away", and the silent reload then threw the workout away unsaved. */
     if (document.querySelector && document.querySelector("#mv-player.on, #mmOv:not([hidden]), .mf-celebrate")) return true; } catch(e){ return true; }
   return false; }

@@ -73,6 +73,8 @@
             go: n => T('It\'s time. Ride your race with ' + n + '.', 'Es ist so weit. Fahr dein Rennen mit ' + n + '.', 'Es la hora. Corre tu carrera con ' + n + '.'),
             goL: s => T('A friend\'s stream. Beat ' + s + ' light.', 'Der Strom eines Freundes. Schlag ' + s + ' Licht.', 'La corriente de un amigo. Supera ' + s + ' de luz.'),
             mine: (n, a) => T('You: ' + a + ' light. Waiting for ' + n + '.', 'Du: ' + a + ' Licht. ' + n + ' fehlt noch.', 'Tú: ' + a + ' de luz. Falta ' + n + '.'),
+            /* 27 Dec 2026: you finished first in a race ridden together; the friend is still on the stream */
+            live: (n, a) => T('You: ' + a + ' light. ' + n + ' is still playing…', 'Du: ' + a + ' Licht. ' + n + ' spielt noch…', 'Tú: ' + a + ' de luz. ' + n + ' sigue jugando…'),
             mineL: a => T('You: ' + a + ' light. Your link is out.', 'Du: ' + a + ' Licht. Dein Link ist unterwegs.', 'Tú: ' + a + ' de luz. Tu enlace está enviado.'),
             done: (n, a, b, w) => T('You ' + a + ' · ' + n + ' ' + b + '. ', 'Du ' + a + ' · ' + n + ' ' + b + '. ', 'Tú ' + a + ' · ' + n + ' ' + b + '. ') + (w === 'me' ? T('You won!', 'Du hast gewonnen!', '¡Ganaste!') : w === 'them' ? T(n + ' won.', n + ' hat gewonnen.', 'Ganó ' + n + '.') : T('A tie.', 'Unentschieden.', 'Empate.')),
             doneL: (a, b, w) => T('You ' + a + ' · to beat ' + b + '. ', 'Du ' + a + ' · zu schlagen ' + b + '. ', 'Tú ' + a + ' · a batir ' + b + '. ') + (w === 'me' ? T('You beat it!', 'Geschlagen!', '¡Lo superaste!') : w === 'them' ? T('Not this time.', 'Diesmal nicht.', 'Esta vez no.') : T('A tie.', 'Unentschieden.', 'Empate.')),
@@ -129,7 +131,16 @@
         if (!r.sid || !v) return false;
         try { const sb = await client(); const x = await sb.rpc('ride_race_result', { p_id: r.sid, p_score: Math.round(v.score) || 0, p_stars: Math.max(0, Math.min(3, Math.round(v.st) || 0)), p_time: Math.max(0, Math.min(36000, +v.time || 0)) }); return !x.error && x.data === true; } catch (e) { return false; }
     }
-    const S = { open: false, page: null, uid: '', name: '', at: 0, slot: '', last: null, busy: false, err: '' };
+    const S = { open: false, page: null, uid: '', name: '', at: 0, slot: '', last: null, busy: false, err: '', seen: -1e9 };
+    /* 28 Dec 2026: a tap counts for what the person had seen. The race page and the invitation card act on one tap (an invitation
+       goes out, a race is joined), so a tap whose finger came down before they had been in sight for OPEN_MS is not theirs: it was
+       aimed at what was there before. The finger's own time is the event's (e.timeStamp), not the moment the phone got round to
+       it: a busy phone hands a tap over late. Seen in the two-phone walk: two taps in one place on "Play against a friend", the
+       second arrived 2.5 s later on the row that had come up under the finger, and the invitation went to Ana. */
+    const OPEN_MS = 400;
+    function sight(set) { let done = false; const mark = () => { if (done) return; done = true; set(performance.now()); }; set(Infinity); try { requestAnimationFrame(mark); } catch (e) { } setTimeout(mark, 600); }
+    function early(e, seen) { const t = performance.now(), at = e && e.timeStamp > 0 && e.timeStamp <= t ? e.timeStamp : t; return at < seen + OPEN_MS; }
+    const notYet = (e, seen) => { if (!early(e, seen)) return false; e.preventDefault(); e.stopImmediatePropagation(); return true; };
 
     /* ---------- what happens ---------- */
     function put(e, who, mine) { const l = C.apply(load(), e, who, mine); save(l); if (S.open) paint(); cardLine(); askSoon(); return l; }
@@ -139,6 +150,8 @@
         if (!S.uid) { S.err = t.pick; return paint(); }
         if (S.slot === 'now') S.at = Math.floor(Date.now() / 60000) * 60000;
         if (!(S.at > Date.now() - 60000)) { S.err = t.pickT; return paint(); }
+        /* 27 Dec 2026: a phone that cannot run the game says so here, before a friend is called into a room for nothing */
+        if (S.slot === 'now') { const y = cantNow(); if (y) { S.err = y; return paint(); } }
         const e = { k: 'i', seed: C.SEED, at: S.at }, who = { uid: S.uid, name: S.name };
         S.busy = true; S.err = ''; paint(); let room = null;
         try { await sendNote(S.uid, 'i', e); put(e, who, true); toast(t.sent(S.name));
@@ -169,6 +182,8 @@
         }
         rideNow(r);
     }
+    /* the sentence for a phone that cannot run the game (reduced motion, Calm mode, no 3D): '' when it can, or will in a moment */
+    function cantNow() { try { const sr = W.LowiStreamRide, y = sr && sr.why ? sr.why() : ''; return y && sr.waits && !sr.waits(y) ? sr.words(y) : ''; } catch (e) { return ''; } }
     function rideNow(r) {
         try { const co = W.LowiCompanion; if (co && co.close) co.close(); } catch (e) { }   /* opened from her card page: that page leaves, the ride is on Home */
         close(); hush(r.id, 'a'); hush(r.id, 'r'); setRace(r.id, y => { y.told = true; });
@@ -177,9 +192,23 @@
         const tryIt = () => { try { return !!(sr && sr.race && sr.race(r.id, r.seed)); } catch (e) { return false; } };
         if (on()) { if (!tryIt()) toast(tx().cant); return; }
         try { const h = D.getElementById('tab-home'); if (typeof W.goTab === 'function' && !(h && h.classList.contains('active'))) W.goTab('home'); } catch (e) { }
-        /* a start right after the tab change can give up quietly (the world is not settled yet): ask again until the ride is really on */
+        /* 27 Dec 2026 (two real phones: "Multi player frozen"): it asked again every 0.8 s for up to 16 s and said nothing meanwhile.
+           Now: it starts in this very frame when it can (from the room it can: the stream was made while you waited). What does not
+           pass (reduced motion, Calm mode, no 3D) is said in words at once. What passes in a moment (the world coming up after a
+           tab change) is waited for, five times a second, with "Getting the stream ready…" after 0.6 s, for 8 s at most; then it
+           says that the stream is not ready, or that the game could not load */
         const busy = () => { try { return !!(sr && sr.look && sr.look().busy); } catch (e) { return false; } };
-        let n = 0; const go = () => { if (on()) return; if (!busy()) tryIt(); if (++n < 20) setTimeout(go, 800); else if (!on()) toast(tx().cant); }; go();
+        const why = () => { try { return sr && sr.why ? sr.why() : ''; } catch (e) { return ''; } };
+        const say = k => { try { if (sr && sr.say && sr.say(k)) return; } catch (e) { } toast(tx().cant); };
+        const t0 = Date.now(), WAIT = (sr && sr.START && sr.START.wait) || 8000; let said = false;
+        const go = () => {
+            if (on()) return;
+            const y = why(); if (y && sr.waits && !sr.waits(y)) { say(y); return; }
+            if (!busy()) tryIt(); if (on()) return;
+            const t = Date.now() - t0;
+            if (!said && t >= 600) { said = true; say('wait'); }
+            if (t < WAIT) setTimeout(go, 200); else say(busy() ? 'noload' : 'later');
+        }; go();
     }
     async function shareLink() {
         const t = tx(), v = S.last; if (!v) { S.err = t.linkNeed; return paint(); }
@@ -209,13 +238,25 @@
         if (st === 'done') return r.with.uid ? t.st.done(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs)) : t.st.doneL(r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
         if (st === 'no') return t.st.no(n); return t.st.late;
     }
-    /* the score card's own line: the race just ridden, or the one whose result just came in */
+    /* the score card's own line: the race just ridden, or the one whose result just came in.
+       27 Dec 2026: who won is said first and large, the two scores under it; while the friend is still on the stream it says so */
     let cardId = '';
     function cardLine(id) {
         if (id) cardId = id; const el = D.querySelector('#lwRide .lr-race'); if (!el || !cardId) return;
         const r = load().find(x => x.id === cardId); if (!r || !r.mine) return;
-        el.textContent = line(r); el.hidden = false;
+        const t = tx(), n = r.with.name || t.friend, lb = W.LowiRideLobby; let big = '', txt = line(r, t);
+        if (r.with.uid && r.theirs) { const w = t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs)); big = w[0]; txt = w[1]; }
+        else if (r.with.uid && lb && lb.live && lb.live(r.id)) txt = t.st.live(n, r.mine.score);
+        el.textContent = '';
+        if (big) { const b = D.createElement('b'); b.textContent = big; el.appendChild(b); }
+        el.appendChild(D.createTextNode(txt)); el.classList.toggle('won', !!big); el.hidden = false;
     }
+    /* the friend's result, straight from the room you rode in together (ride-lobby.js): on your end card at once, not with the next note */
+    W.addEventListener('lowi:race-result', ev => {
+        const d = ev && ev.detail; if (!d || !d.id || !(d.score >= 0)) return;
+        const r = load().find(x => x.id === d.id); if (!r || !r.with.uid || r.with.uid !== d.uid || r.theirs) return;
+        put({ k: 'r', seed: r.seed, at: r.at, score: Math.round(d.score) || 0, st: Math.max(0, Math.min(3, Math.round(d.st) || 0)), time: Math.max(0, Math.min(36000, +d.time || 0)) }, r.with, false);
+    });
     W.addEventListener('lowi:ride-finish', ev => { if (!(ev.detail && ev.detail.race)) cardId = ''; }, true);
 
     /* ---------- notes from friends (world-notes.js) ---------- */
@@ -292,6 +333,7 @@
         const tw = w.k === 'w' ? t.ask.w(n) : w.k === 'i' ? (open ? t.ask.i(n) : t.ask.iw(n, C.when(r.at, lang()))) : w.k === 'a' ? t.ask.a(n) : w.k === 'r' ? t.ask.r(n, r.theirs.score) : t.ask.d(n, r.mine.score, r.theirs.score, C.winner(r.mine, r.theirs));
         const btn = w.k === 'd' ? t.open : w.k === 'i' && !open ? t.yes : w.k === 'r' ? t.play : t.join, sig = r.id + '|' + w.k + '|' + tw.join('|') + '|' + btn;
         if (ask && ask.sig === sig) return;
+        const had = ask && ask.id === r.id && ask.btn === btn && ask.seen < Infinity ? ask.seen : null;   /* the same card with new words: it has been seen */
         askOff(); askCss();
         const el = D.createElement('div'); el.id = 'rrAsk'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', tw[0]); el.setAttribute('data-noi18n', '');
         el.innerHTML = '<div class="ra-top"><span class="ra-face" aria-hidden="true"></span><span class="ra-tx" role="status"><b class="ra-t"></b><span class="ra-s"></span></span><button type="button" class="ra-x" data-no-bx>\u00d7</button></div><button type="button" class="ra-go" data-no-bx></button>';
@@ -299,6 +341,8 @@
         q('.ra-t').textContent = tw[0]; q('.ra-s').textContent = tw[1]; q('.ra-go').textContent = btn; q('.ra-x').setAttribute('aria-label', t.later);
         try { const c = W.LowiCommunity, col = c && c.colorOf && c.colorOf(r.with.uid); if (col && /^[#a-z0-9(),.% -]+$/i.test(col)) face.style.setProperty('--c', col);
             const svg = c && c.face ? c.face(r.with.uid, 'ra' + Math.abs(r.at % 1e6).toString(36)) : ''; if (svg) face.innerHTML = svg; else face.textContent = (n.charAt(0) || '?').toUpperCase(); } catch (e) { face.textContent = (n.charAt(0) || '?').toUpperCase(); }
+        const card = { el, sig, id: r.id, btn, seen: Infinity }; if (had != null) card.seen = had; else sight(v => { card.seen = v; });
+        el.addEventListener('click', e => { notYet(e, card.seen); }, true);   /* the card came by itself: a tap that was already on its way is not for it */
         ['pointerdown', 'pointerup', 'click'].forEach(ev => el.addEventListener(ev, e => e.stopPropagation()));
         q('.ra-x').addEventListener('click', () => { hush(r.id, w.k); seenNotes(r); askOff(); askSoon(); });
         q('.ra-go').addEventListener('click', () => {
@@ -309,7 +353,7 @@
             const r2 = load().find(x => x.id === r.id) || r;
             if (C.stage(r2) === 'go') ride(r2); else open2();
         });
-        D.body.appendChild(el); ask = { el, sig };
+        D.body.appendChild(el); ask = card;
     }
     const open2 = () => open();
     function askSoon() { if (!askT) askT = setTimeout(askShow, 400); }
@@ -356,6 +400,7 @@
             '<p class="rr-q rr-ql"></p><button type="button" class="rr-b rr-link"></button></div>';
         const q = s => p.querySelector(s);
         S.page = { root: p, h: q('h2'), sub: q('.rr-sub'), qy: q('.rr-qy'), list: q('.rr-list'), qw: q('.rr-qw'), none: q('.rr-none'), people: q('.rr-people'), qt: q('.rr-qt'), slots: q('.rr-slots'), other: q('.rr-other'), otherL: q('.rr-other span'), input: q('.rr-other input'), err: q('.rr-err'), send: q('.rr-send'), plan: q('.rr-plan'), ql: q('.rr-ql'), link: q('.rr-link'), back: q('.rr-back') };
+        p.addEventListener('click', e => { notYet(e, S.seen); }, true);   /* before every button of the page: see OPEN_MS */
         S.page.back.addEventListener('click', close);
         p.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
         p.addEventListener('pointerdown', e => e.stopPropagation()); p.addEventListener('pointerup', e => e.stopPropagation());   /* over the ride: never a jump or a steer under it */
@@ -406,6 +451,7 @@
     function open(o) {
         if (o && o.score >= 0) S.last = { score: o.score, st: o.st || 0, time: o.time || 0 };
         if (!S.page) build();
+        if (!S.open) sight(v => { S.seen = v; });
         S.open = true; S.err = ''; S.plan = false; S.slot = 'now'; askOff(); try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { }
         sync(true);
         ingest(); paint();
@@ -419,8 +465,18 @@
     setInterval(() => { if (!D.hidden && (ask || load().length)) askShow(); }, 4000);
     W.addEventListener('lowi:ride-finish', () => setTimeout(askSoon, 1500));
     /* a friend entered the waiting room: read their invitation now (it may not have arrived yet) and show the card */
-    W.addEventListener('lowi:race-wait', () => { try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { } sync(true); if (ask) ask.sig = ''; askSoon(); });
-    W.addEventListener('lowi:race-room', () => askSoon());
+    /* a friend's phone says "I am waiting" every few seconds (ride-lobby.js). 28 Dec 2026: the card is written again only when its
+       words change (it was taken down and put up again at every signal), and the server is asked only while this phone does not
+       know the race yet, when the friend came or went, and otherwise every 8 s at most */
+    let waitAt = 0, waitKey = '';
+    W.addEventListener('lowi:race-wait', ev => {
+        const d = (ev && ev.detail) || {}, k = d.seed + '|' + d.at + '|' + d.from + '|' + (d.gone ? 0 : 1), t = Date.now();
+        let known = false; try { known = load().some(r => r.seed === +d.seed && r.at === +d.at && r.with && String(r.with.uid).toLowerCase() === String(d.from)); } catch (e) { }
+        if (!known || k !== waitKey || t - waitAt >= 8000) { waitKey = k; waitAt = t;
+            try { if (W.LowiWorldNotes && W.LowiWorldNotes.load) W.LowiWorldNotes.load().then(ingest, () => { }); } catch (e) { } sync(true); }
+        askSoon();
+    });
+    W.addEventListener('lowi:race-room', () => { askSoon(); cardLine(); });   /* the room closed: the end card no longer says "still playing" */
     /* the races table: at start, every two minutes while the app is in view (a race on another phone of the account, an answer) */
     setTimeout(() => sync(true), 10000); setInterval(() => { if (!D.hidden) sync(false); }, 120000);
     D.addEventListener('visibilitychange', () => { if (!D.hidden) sync(false); });

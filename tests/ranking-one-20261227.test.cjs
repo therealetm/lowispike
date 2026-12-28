@@ -34,7 +34,7 @@ test('the line says who wins: number one on the month\'s last day', () => {
 });
 test('the game is called the game, with no "+1", and the rules give its real rate', () => {
   const rk = board('en'), h = rk._html(), i = rk._info();
-  /* 27 Dec 2026, later the same night (Emmanuel: "you should clearly see how many points you got"; the young player's screenshot of
+  /* 27 Dec 2026, later the same night (Emmanuel: "you should clearly see how many points you got"; a player's screenshot of
      the box with no amounts): the box now says the real amount at every row ("+2 to 20"), read from the code's own numbers. What
      must never come back is the bare "+1" that explained nothing. */
   assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+1</);
@@ -64,7 +64,7 @@ test('only what the app can see pays XP: water, fasting and the food goal pay no
   assert.match(H, /function award\(amt, label, el, src, eventId\)\{\n  if \(src && \(\{water:1, r3a_fast:1, f2_break:1, "fast-edit":1, "macro-goal":1, "rhythm-goal":1\}\)\[src\] === 1\) return 0;/, 'stopped at the one place XP is paid');
   for (const lg of ['en', 'de', 'es']) { const rk = board(lg), h = rk._html() + rk._info(); assert.doesNotMatch(h, /Drink water|Wasser trinken|Beber agua|Fasting|Fasten|Ayuno|Food goal|Essensziel|Meta de comida/, lg); }
   const h = board('en')._html();
-  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Finish a workout' /* 27 Dec 2026: it was "Move", which a young player read as "moving gives nothing" */]) assert.ok(h.includes(w), w);
+  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Finish a workout' /* 27 Dec 2026: it was "Move", which read as if moving gave nothing */]) assert.ok(h.includes(w), w);
 });
 test('there is no daily limit on XP, and no sentence on the board can be read as one', () => {
   for (const lg of ['en', 'de', 'es']) { const h = board(lg)._info();

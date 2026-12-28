@@ -36,8 +36,11 @@ test('a tap on the companion rides only on the stream Home; the hold still opens
     assert.ok(i > 0);
     const hold = seg.indexOf('if (st.lpOpened) { st.lpOpened = false; return; }'), ride = seg.indexOf('if (W.LowiStreamRide && W.LowiStreamRide.tap && W.LowiStreamRide.tap()) return;'), pet = seg.indexOf('pet(); return;');
     assert.ok(hold > 0 && ride > hold && pet > ride, 'after the hold check, before the pet');
-    const cr = sr.slice(sr.indexOf('function canRide('), sr.indexOf('function prepare('));
-    for (const gate of ["RM() || !H.classList.contains('wh-on')", "a.state !== 'ready'", 'a.lost', '(a.lent && a.lent())', 'S.navOff && S.navOff()', 'l && l.on && l.k > .9']) assert.ok(cr.includes(gate), 'gate: ' + gate);
+    /* 27 Dec 2026: the gates are the same ones, but each now has a name, so a start that
+       cannot happen can say which one it is (why()/whyOf; tests/race-live-20261227.test.cjs). Before: six expressions in canRide() */
+    const cr = sr.slice(sr.indexOf('function whyOf('), sr.indexOf('function prepare('));
+    for (const gate of ['rm: RM()', "home: H.classList.contains('wh-on')", "e.state !== 'ready' || !e.gl", 'lost: !!(a && a.lost)', 'lent: !!(a && a.lent && a.lent())', 'S.navOff && S.navOff()', 'stream: !!(l && l.on), water: !!(l && l.k > .9)', 'pano: !!homePano()']) assert.ok(cr.includes(gate), 'gate: ' + gate);
+    assert.ok(cr.includes('function canRide(ignoreBusy) { return !why(ignoreBusy); }'), 'canRide is the same yes or no');
 });
 
 function load(env) {
@@ -61,27 +64,57 @@ function load(env) {
         LowiWorldHome: { mistyFaceArt: () => null }
     };
     W.window = W;
+    /* 27 Dec 2026: what a start says goes to the app's toast (her bubble where she has one); env.mute = neither is there */
+    const said = []; if (!env.mute) W.LowiR2 = { toast: t => { said.push(String(t)); } };
     vm.runInNewContext(sr, W);
-    return { R: W.LowiStreamRide, images: () => made };
+    return { R: W.LowiStreamRide, images: () => made, said };
 }
 
-test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, off the stream Home, mid pinch, while lent, or before Home\'s panorama is whole', () => {
+test('the gates: no ride in reduced motion, in Calm mode, without the 3D world, off the stream Home, mid pinch, while lent, or before Home\'s panorama is whole', async () => {
     assert.strictEqual(load({}).R.canRide(), true, 'stream Home, 3D world ready: rides');
-    for (const [why, env] of [['reduced motion', { rm: true }], ['Calm mode', { calm: true }], ['no 3D world', { w3: false }], ['not world-first Home', { whOn: false }],
-        ['stream not showing', { stream: false }], ['pinched out', { k: .6 }], ['canvas already lent', { lent: true }]]) {
+    /* 27 Dec 2026: the gates still hold (canRide false, nothing loaded), but a tap is no
+       longer always silent. What the person is doing elsewhere (another Home, pinched out, the canvas lent) leaves the tap hers, as
+       before. What does not pass by itself (reduced motion, Calm mode) is said in one sentence, once; the next tap is hers again.
+       What passes in a moment (the 3D world or Home's panorama still coming) is waited for. Before: tap() false for all of them. */
+    for (const [why, env, name] of [['reduced motion', { rm: true }, 'motion'], ['Calm mode', { calm: true }, 'calm'], ['no 3D world', { w3: false }, 'loading'], ['not world-first Home', { whOn: false }, 'nohome'],
+        ['stream not showing', { stream: false }, 'away'], ['pinched out', { k: .6 }, 'water'], ['canvas already lent', { lent: true }, 'lent']]) {
         const m = load(env);
         assert.strictEqual(m.R.canRide(), false, why);
-        assert.strictEqual(m.R.tap(), false, why + ': the tap goes on to pet her');
+        assert.strictEqual(m.R.why(), name, why + ' has a name');
         assert.strictEqual(m.images(), 0, why + ': nothing loaded');
     }
-    const np = load({ pano: false });
-    assert.strictEqual(np.R.tap(), false, 'Home\'s panorama not whole yet: the tap goes on to pet her');
-    assert.strictEqual(np.images(), 0, 'and nothing is loaded');
+    for (const env of [{ whOn: false }, { stream: false }, { k: .6 }, { lent: true }]) {
+        const m = load(env);
+        assert.strictEqual(m.R.tap(), false, m.R.why() + ': the tap goes on to pet her');
+        assert.deepStrictEqual(m.said, [], 'and nothing is said');
+        assert.strictEqual(m.images(), 0);
+    }
+    for (const env of [{ rm: true }, { calm: true }]) {
+        const m = load(env);
+        assert.strictEqual(m.R.tap(), true, m.R.why() + ': the tap is answered');
+        assert.strictEqual(m.said.length, 1, 'in one sentence');
+        assert.ok(m.said[0].length > 30 && /settings/i.test(m.said[0]), 'that says what to do: ' + m.said[0]);
+        assert.strictEqual(m.R.tap(), false, 'the next tap is hers again (a pet), not the same sentence');
+        assert.strictEqual(m.said.length, 1);
+        assert.strictEqual(m.images(), 0, 'nothing loaded');
+        const quiet = load(Object.assign({ mute: true }, env));
+        assert.strictEqual(quiet.R.tap(), false, 'with nowhere to say it, the tap is hers');
+    }
+    for (const env of [{ pano: false }, { w3: false }]) {
+        const np = load(env);
+        assert.strictEqual(np.R.tap(), true, 'still coming (Home\'s panorama, the 3D world): the ride takes the tap and waits');
+        assert.strictEqual(np.R.tap(), true, 'a second tap changes nothing');
+        assert.strictEqual(np.images(), 0, 'and nothing is loaded before it can start');
+        await new Promise(r => setTimeout(r, 450));
+        assert.deepStrictEqual(np.said, [], 'this page is not in front (no Home tab in this stand-in): the wait ends without a word and without a start');
+        assert.strictEqual(np.R.look().busy, false);
+    }
     const m = load({});
     assert.strictEqual(m.R.tap(), true, 'the ride takes the tap');
     assert.strictEqual(m.images(), 6, 'its own pictures start loading at once (his home is drawn from Home\'s own; no painted sky since the ride flies through the real galaxy)');
     assert.strictEqual(m.R.look().busy, true);
-    assert.strictEqual(m.R.tap(), false, 'a second tap while it gets ready does nothing more');
+    assert.strictEqual(m.R.tap(), true, 'a second tap while it gets ready starts nothing more (27 Dec 2026: it answers true, the start is on its way; before: false, and the tap petted her under the loading game)');
+    assert.strictEqual(m.images(), 6, 'nothing is loaded twice');
 });
 
 test('the rider is the user\'s own companion; only a finished ride pays, a little capped XP; every word in English, German and Spanish', () => {

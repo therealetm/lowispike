@@ -41,6 +41,10 @@
 .mf-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
 .mf-chip { padding: 8px 16px; border-radius: 20px; font-size: 17px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); }
 .mf-note { margin: 2px 0 0; font-size: 14px; color: rgba(255, 255, 255, .74); max-width: 32ch; }
+/* 27 Dec 2026: no XP this time is said where the number would be, large enough to read; other XP of this finish, one per line */
+.mf-note.mf-none { font-size: 17px; line-height: 1.35; font-weight: 600; color: #fff; max-width: 30ch; }
+.mf-lines { margin: 2px 0 0; display: grid; gap: 2px; font-size: 15px; font-weight: 700; color: #5eead4; }
+.mf-lines span { display: block; }
 .mf-go { box-sizing: border-box; width: 100%; margin-top: 12px; min-height: 56px; padding: 6px 28px; border-radius: 28px; border: 0; cursor: pointer;
     font: inherit; font-size: 18px; font-weight: 700; color: #06262b; background: #5eead4; }
 .mf-go:active { transform: scale(.98); }

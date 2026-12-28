@@ -97,7 +97,9 @@ test('the X asks before ending from 3 minutes and saves what was done; Back on t
 
 test('the done screen has one Done; it closes the page under it too, so one tap is back in the room', () => {
   assert.match(R('move-finish-core.js'), /more: \{ en: 'Done', de: 'Fertig', es: 'Listo' \}/);
-  assert.match(IX, /let mfLive = false; celebrateSession\(min, big, [^;]*\(\) => \{ if \(mfLive && !P && \$\("#mv-player\.on \.mv-done"\)\) closePlayer\(\); \}, complete\); mfLive = true;/);
+  /* 27 Dec 2026 (XP made visible): the call also hands the celebration the extra XP lines ("+15 XP · moved after a meal"), so the
+     done screen shows every amount this workout paid. One Done, one tap back to the room: unchanged. */
+  assert.match(IX, /let mfLive = false; celebrateSession\(min, big, [^;]*\(\) => \{ if \(mfLive && !P && \$\("#mv-player\.on \.mv-done"\)\) closePlayer\(\); \}, complete, \{lines\}\); mfLive = true;/);
   assert.ok(!/tap anywhere/i.test(noc(MF)), 'no "tap anywhere": the button says what it does');
   assert.match(MH, /data-mm="close">' \+ esc\(T\('Done', 'Fertig', 'Listo'\)\)/);
   assert.ok(noc(MFC).includes('#5eead4') && !/#ffc456|#ffe6a0|#d9b26a/i.test(MFC));

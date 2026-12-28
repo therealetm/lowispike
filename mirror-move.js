@@ -437,9 +437,16 @@
         /* 24 Dec 2026 (the rooms redesign): when the celebration plays it is the done screen; its Done closes the camera page too, back
            to the room in one step. MOVE.record calls onClose at once when no celebration plays: that call is not a Done. */
         let live = false, res = null;
-        try { if (W.MOVE && W.MOVE.record) res = W.MOVE.record({ fmt: s.kind === 'hinge' ? 'hinge' : 'mirror', name, moved, complete: s.early ? false : true, reps: s.kind === 'hinge' ? s.done : undefined, voice: voiceOn, onClose: () => { if (live && ov && !ov.hidden && (s.kind !== 'hinge' || s.early)) close(true); } }); } catch (e) {}   /* the deadlift keeps its own page after it: your sets and reps, one Done */
+        try { if (W.MOVE && W.MOVE.record) res = W.MOVE.record({ fmt: s.kind === 'hinge' ? 'hinge' : 'mirror', name, moved, complete: s.early ? false : true, reps: s.kind === 'hinge' ? s.done : undefined, cam: s.kind === 'hinge' && s.mode === 'camera', voice: voiceOn, onClose: () => { if (live && ov && !ov.hidden && (s.kind !== 'hinge' || s.early)) close(true); } }); } catch (e) {}   /* the deadlift keeps its own page after it: your sets and reps, one Done */
         live = true;
         return res;
+    }
+    /* 27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"): the done sheets say the XP, or in plain words why
+       there is none (under 3 minutes; today's 3 workout rewards are collected). Words: move-finish-core.js. */
+    function xpNote(res) {
+        if (!res) return '';
+        if (res.xp) return '+' + res.xp + ' XP';
+        try { const MF = W.LowiMoveFinishCore; return MF && res.why ? MF.none(res.why, lang()) : ''; } catch (e) { return ''; }
     }
     function finish(s) {
         running = false; cancelAnimationFrame(raf); raf = 0; stopCamera();
@@ -447,16 +454,17 @@
         if (s.kind === 'hinge' && HG()) {
             const res = recordFinish(s, C.txt(HG().routineFor(dlv()).n, l));
             try { W.dispatchEvent(new CustomEvent('lowi:mirror-done', { detail: { routine: 'hinge', variant: s.variant, reps: s.done, clean: s.clean, sets: s.sets, camera: s.mode === 'camera', minutes: res ? res.min : 0, xp: res ? res.xp : 0 } })); } catch (e) {}
-            return showSheet(HG().finishHTML(s, hd()));
+            return showSheet(HG().finishHTML(s, Object.assign(hd(), { xpNote: xpNote(res) })));
         }
         const R = C.ROUTINES[routine] || C.ROUTINES.chair;
         const res = recordFinish(s, C.txt(R.n, l));
         const mins = res && res.min ? res.min : Math.max(1, Math.round(activeSec / 60));
         if (!(res && W.LowiMoveFinish && W.LowiMoveFinish.open())) say(T('Done. Nice moving.', 'Geschafft. Gut bewegt.', 'Hecho. Bien movido.'), true);
         try { W.dispatchEvent(new CustomEvent('lowi:mirror-done', { detail: { routine, minutes: mins, camera: s.mode === 'camera', xp: res ? res.xp : 0 } })); } catch (e) {}
-        const xpLine = res && res.xp ? ' ' + T('+' + res.xp + ' XP.', '+' + res.xp + ' XP.', '+' + res.xp + ' XP.') : '';
+        const xn = xpNote(res);
         showSheet('<header class="mm-ph"><b>' + esc(T('Done, nice moving', 'Geschafft, gut bewegt', 'Hecho, bien movido')) + '</b><button type="button" class="mm-ic" data-mm="close" aria-label="' + esc(T('Close', 'Schließen', 'Cerrar')) + '">' + ICON.x + '</button></header>' +
-            '<p class="mm-lead">' + esc((+mins === 1 ? T('About 1 minute of moving. Your camera is off again.', 'Etwa 1 Minute Bewegung. Deine Kamera ist wieder aus.', 'Más o menos 1 minuto de movimiento. Tu cámara está apagada.') : T('About ' + mins + ' minutes of moving. Your camera is off again.', 'Etwa ' + mins + ' Minuten Bewegung. Deine Kamera ist wieder aus.', 'Unos ' + mins + ' minutos de movimiento. Tu cámara está apagada.')) + xpLine)   /* 14 Dec 2026: "1 minute", not "1 minutes" */ + '</p>' +
+            '<p class="mm-lead">' + esc((+mins === 1 ? T('About 1 minute of moving. Your camera is off again.', 'Etwa 1 Minute Bewegung. Deine Kamera ist wieder aus.', 'Más o menos 1 minuto de movimiento. Tu cámara está apagada.') : T('About ' + mins + ' minutes of moving. Your camera is off again.', 'Etwa ' + mins + ' Minuten Bewegung. Deine Kamera ist wieder aus.', 'Unos ' + mins + ' minutos de movimiento. Tu cámara está apagada.')))   /* 14 Dec 2026: "1 minute", not "1 minutes" */ + '</p>' +
+            (xn ? '<p class="mm-xpnote' + (res && res.xp ? ' mm-xpgot' : '') + '">' + esc(xn) + '</p>' : '') +
             '<div class="mm-acts"><button type="button" class="mm-btn mm-pri" data-mm="close">' + esc(T('Done', 'Fertig', 'Listo')) + '</button></div>');   /* 24 Dec 2026: one Done, back to the room */
     }
 

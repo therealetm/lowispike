@@ -1,6 +1,6 @@
 /* move-finish.js: the grand finish celebration of a Move session (MAYA-HANDOFF 0.37, Mon 26 Oct 2026).
    Emmanuel finished a session in Move and got "no points, no animation, no congrats ... the animation should be grandiose".
-   LowiMoveFinish.celebrate({min, xp, lang, voice, onClose}) puts a full-screen glass/cosmic moment above everything (also above Mirror mode):
+   LowiMoveFinish.celebrate({min, xp, lang, voice, onClose, cam, lines}) puts a full-screen glass/cosmic moment above everything (also above Mirror mode):
    your companion (its own art and name, LowiBirthCompanion) does a happy loop in a light burst, the XP counts up, "Geschafft!" with the
    minutes moved. Tap anywhere (after a short guard so the tap that ended the session can't close it), Continue or Escape closes it.
    - Smooth: one canvas, about 90 sparks for 2.4 s then the loop stops; size capped at 2x pixels; CSS only animates transform/opacity.
@@ -8,6 +8,9 @@
    - Haptics where the app already uses them (navigator.vibrate, a no-op on iPhone). The finish sound stays the player's own.
    - The companion says one of three shuffled lines in the recorded voice (LowiVoice) when the caller's voice cues are on.
    - VoiceOver: role=dialog, the whole result is announced, focus goes to Continue and comes back where it was.
+   27 Dec 2026 (Emmanuel: "you should clearly see how many points you got"): the card always says the XP in big with where the number
+   comes from, or says in plain words why there is none (today's 3 workout rewards are collected) in the same place, large enough to
+   read. cam = the camera counted the movement (double XP); lines = other XP this finish paid ("+15 XP · moved after a meal").
    Words: move-finish-core.js. Styles: move-finish.css. */
 (function (W, D) {
     'use strict';
@@ -91,14 +94,15 @@
         setTimeout(() => { if (!c.dead && el.textContent !== '+' + total) { el.textContent = '+' + total; el.classList.add('mf-pop'); } }, COUNT_MS + 250);
     }
 
-    /* o: {min, xp, complete?, lang?, voice?, onClose?} -> the overlay element (null when there is nothing to celebrate) */
+    /* o: {min, xp, complete?, cam?, lines?, lang?, voice?, onClose?} -> the overlay element (null when there is nothing to celebrate) */
     function celebrate(o) {
         o = o || {}; const core = C(); if (!core) return null;
         const min = Math.max(0, Math.floor(+o.min || 0)), xp = Math.max(0, Math.floor(+o.xp || 0));
         if (!(core.counts ? core.counts(min, o.complete) : min >= core.MIN_MIN)) return null;
         if (cur) close('replaced');
         const comp = companion(), rm = reduced(), pick = Math.floor(Math.random() * 3);
-        const w = core.words({ lang: o.lang || lang(), min, xp, name: comp.name, pick, complete: !!o.complete });
+        const w = core.words({ lang: o.lang || lang(), min, xp, name: comp.name, pick, complete: !!o.complete, cam: !!o.cam });
+        const lines = (Array.isArray(o.lines) ? o.lines : []).filter(Boolean).slice(0, 3).map(String);
         const el = D.createElement('div');
         el.className = 'mf-celebrate' + (rm ? ' mf-rm' : '') + (xp ? '' : ' mf-capped');
         el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', w.dialog);
@@ -113,7 +117,8 @@
             (w.glow ? '<p class="mf-glow">' + esc(w.glow) + '</p>' : '') +
             (xp ? '<div class="mf-xp"><b class="mf-num">+' + (rm ? xp : 0) + '</b><span>' + esc(w.xpWord) + '</span></div>' : '') +
             '<div class="mf-chips"><span class="mf-chip">' + esc(w.minutes) + '</span></div>' +
-            (w.note ? '<p class="mf-note">' + esc(w.note) + '</p>' : '') +
+            (w.note ? '<p class="mf-note' + (xp ? '' : ' mf-none') + '">' + esc(w.note) + '</p>' : '') +
+            (lines.length ? '<p class="mf-lines">' + lines.map(l => '<span>' + esc(l) + '</span>').join('') + '</p>' : '') +
             '<button type="button" class="mf-go">' + esc(w.more) + '</button>' +
             '<p class="mf-sr" aria-live="assertive"></p></div>';
         const c = cur = { el, dead: false, raf: 0, tm: 0, at: Date.now(), onClose: o.onClose, prevFocus: D.activeElement, words: w };
@@ -124,7 +129,7 @@
         D.body.appendChild(el);
         void el.offsetWidth; el.classList.add('mf-in'); /* a reflow, not a frame: a throttled or paused rAF must never leave it invisible */
         const go = el.querySelector('.mf-go'); setTimeout(() => { try { if (!c.dead && go) go.focus({ preventScroll: true }); } catch (e) { } }, 60);
-        const sr = el.querySelector('.mf-sr'); setTimeout(() => { if (!c.dead && sr) sr.textContent = [w.title, w.glow, xp ? '+' + xp + ' ' + w.xpWord : '', w.minutes, w.note].filter(Boolean).join('. '); }, 120);
+        const sr = el.querySelector('.mf-sr'); setTimeout(() => { if (!c.dead && sr) sr.textContent = [w.title, w.glow, xp ? '+' + xp + ' ' + w.xpWord : '', w.minutes, w.note].concat(lines).filter(Boolean).join('. '); }, 120);
         if (!rm) {
             burst(c, el.querySelector('.mf-cv'), comp.a, comp.b);
             const num = el.querySelector('.mf-num'); if (num) c.tm = setTimeout(() => countUp(c, num, xp), 380);

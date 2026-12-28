@@ -69,8 +69,10 @@ html.apple-ui #tab-move .wm-rack .wm-rk-m i { background: linear-gradient(180deg
 /* the brass in the flat pictures turns to cool glass */
 html.apple-ui #mv-screen.gym .gy-svg, html.apple-ui .gy-card .gy-svg { filter: hue-rotate(168deg) saturate(.85) brightness(1.08) drop-shadow(0 6px 6px rgba(0, 10, 30, .35)) !important; }
 
-/* ---------- Community ---------- */
-html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) #app#app #main#main > #tab-foryou#tab-foryou.tab.active { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; }
+/* ---------- Community ----------
+   28 Dec 2026: the size is said here too. liquid-glass.css gives every tab a 340px star tile; with Reduce Motion (no live 3D world, so nothing
+   else set it back) these glows were cut into visible 340px squares. */
+html.apple-ui.apple-ui.apple-ui.apple-ui:not(.lt) #app#app #main#main > #tab-foryou#tab-foryou.tab.active { background-color: var(--rf-bg) !important; background-image: var(--rf-frost) !important; background-size: 100% 100% !important; background-repeat: no-repeat !important; }
 html.apple-ui:not(.lt) #tab-foryou .rm-tabs { background: var(--rf-flat) !important; border-color: var(--rf-rim) !important; -webkit-backdrop-filter: var(--rf-blur); backdrop-filter: var(--rf-blur); }
 html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat #cpRoom#cpRoom.cp-room { background-color: transparent !important; background-image: var(--rf-glass) !important; border-color: var(--rf-rim) !important; box-shadow: var(--rf-sh) !important; }
 html.apple-ui.apple-ui.apple-ui:not(.lt) body #tab-foryou#tab-foryou #cmPaneChat#cmPaneChat #cgThread#cgThread.cg-thread { background: none !important; background-color: transparent !important; }

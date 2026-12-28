@@ -26,3 +26,7 @@ test('recipe pages, cook mode and the billiards table take the frosted look too,
   const lines = css.split('\n').filter((l) => /\.p2-recov|\.p2-ckov|\.rt-wrap/.test(l) && /^html/.test(l));
   assert.ok(lines.length >= 10); for (const l of lines) assert.ok(l.includes(':not(.lt)'), l.slice(0, 80));
 });
+test('28 Dec 2026: the Community glow is one picture, never a 340px tile (seen with Reduce Motion on, where nothing else set the size back)', () => {
+  const r = css.slice(css.indexOf('#tab-foryou#tab-foryou.tab.active {')), rule = r.slice(0, r.indexOf('}'));
+  assert.match(rule, /background-image: var\(--rf-frost\) !important; background-size: 100% 100% !important; background-repeat: no-repeat !important/);
+});

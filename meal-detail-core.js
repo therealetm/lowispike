@@ -294,7 +294,7 @@
     function pageHTML(post, o) {
         post = post || {}; o = o || {}; const l = lang(o.l), d = clean(post.md), A = amp();
         const title = str(post.title, 100) || (d && d.name) || '', lvl = lvlOf(post.lvl) || (d && d.lvl) || '';
-        const sc = A ? A.pct(d, lvl) : null, by = str(post.by, 40), src = /^https:\/\//.test(String(post.src || '')) ? String(post.src) : '';
+        const sc = A ? A.pct(d, lvl) : null, by = str(post.by, 40), src = /^(https:\/\/|blob:|data:image\/(jpeg|png|webp);base64,)/.test(String(post.src || '')) ? String(post.src) : ''; /* blob/data (28 Dec 2026): a meal kept on this phone (chat-post-save.js keepMeal) */
         let h = '<div class="lm-top"><button type="button" class="lm-back" data-lm="back" aria-label="' + esc(pt('back', l)) + '">' + ICON.back + '</button><b class="lm-tt" aria-hidden="true">' + esc(title) + '</b>' +
             (src ? '<button type="button" class="lm-tshare" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '</button>' : '<i class="lm-tsp"></i>') + '</div>';
         h += '<div class="lm-scroll"><div class="lm-col">';

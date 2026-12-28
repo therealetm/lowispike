@@ -15,7 +15,7 @@ test('a tile opens the viewer at its own place in the grid, not the Your post sh
   assert.match(ls, /list\.map\(tile\)/, 'map passes the grid index');
   assert.doesNotMatch(ls, /data-tr="post-menu"/, 'no menu sheet on tap');
   assert.match(ls, /PV\.kind = kind; PV\.list = list;/, 'the viewer walks the same list, in grid order');
-  assert.match(html, /case "pv-open": if \(e\.target\.closest\("\.fy-lbtn"\)\) break; pvOpen\(b\.dataset\.k, \+b\.dataset\.i\); break;/);
+  assert.match(html, /case "pv-open": if \(e\.target\.closest\("\.fy-lbtn"\)\) break; if \(savedMealOpen\(b\.dataset\.id\)\) break; pvOpen\(b\.dataset\.k, \+b\.dataset\.i\); break;/); /* changed 28 Dec 2026: a meal kept from the stats popup opens as a meal page */
   assert.match(ls, /profEdit \? ' data-tr="prof-x"/, 'Edit mode still deletes on tap');
 });
 

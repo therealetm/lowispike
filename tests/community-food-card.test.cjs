@@ -136,14 +136,16 @@ test('composer: the photo is checked when it is added, with a calm looking line,
 });
 
 test('composer chip: editable dish name (16px, 44pt, Enter sends), spike label, numbers, menu line; privacy line stays', () => {
-    assert.match(chat, /<input class="cs-food-t" type="text" maxlength="80" enterkeyhint="send"/);
+    /* changed 28 Dec 2026 (the stats popup): the name is edited on "Edit meal for accuracy", in full (two lines), and Enter closes the keyboard; Send is the arrow or "Share recipe with community" */
+    const pop = src('meal-pop-core.js'), popCss = src('meal-pop.css');
+    assert.match(pop, /<textarea class="cs-food-t" rows="2" maxlength="80" enterkeyhint="done"/);
     assert.match(chat, /ti\.addEventListener\('input',\(\)=>\{if\(pin\.ai\)pin\.ai\.title=ti\.value;\}\)/);
-    assert.match(chat, /if\(e\.key==='Enter'\)\{e\.preventDefault\(\);send\(\);\}/);
+    assert.match(chat, /ti\.addEventListener\('keydown',e=>\{if\(e\.key==='Enter'\)\{e\.preventDefault\(\);ti\.blur\(\);\}\}\)/);
     /* changed 20 Dec 2026 (food-card, the owner: "too many words"): the location/camera line is a small lock with that sentence as its label */
-    assert.match(chat, /<span class="cs-fc-lock" role="img" aria-label="'\+esc\(tr\('photoNote'\)\)\+'">/, 'the location/camera data note is always there');
-    const css = src('community-chat.css');
-    assert.match(css, /#csPhoto \.cs-fc \.cs-food-t\{[^}]*min-height:44px[^}]*font-size:17px/); /* changed 20 Dec 2026 (food-card): the new card's name field */
-    assert.match(css, /prefers-reduced-motion:reduce\)\{#csPhoto \.cs-food-l i\{animation:none/);
+    /* 28 Dec 2026: the picture has no lock ("no watermark noise"); the sentence is still read to a screen reader */
+    assert.match(chat, /note:tr\('photoNote'\)/, 'the location/camera data note is always there'); assert.match(pop, /v\.note \? '<span class="smp-sr">'/);
+    assert.match(popCss, /\.smp \.cs-food-t\{[^}]*min-height:44px[^}]*font-size:16px/);
+    assert.match(popCss, /prefers-reduced-motion:reduce\)\{[^}]*\.smp-look i\{animation:none/);
 });
 
 test('send: no text needed; waits while the check runs; posts the meal card (meal- path, mealBody, detail) or the plain photo', () => {

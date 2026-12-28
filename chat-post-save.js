@@ -52,8 +52,33 @@
     function list() { try { const a = JSON.parse(W.localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
     function store(a) { try { W.localStorage.setItem(KEY, JSON.stringify(a.slice(0, MAX))); } catch (e) {} }
     function isSaved(id) { return list().some(x => x.id === id); }
-    function toggle(p) { const a = list(), i = a.findIndex(x => x.id === p.id); if (i >= 0) a.splice(i, 1); else a.unshift({ id: p.id, src: p.src, by: p.by, caption: p.caption, label: p.label, nums: p.nums, ts: p.ts, at: Date.now() }); store(a); try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (e) {} return i < 0; }
-    function remove(id) { store(list().filter(x => x.id !== id)); }
+    function toggle(p) { const a = list(), i = a.findIndex(x => x.id === p.id); if (i < 0 && gone.has(p.id)) { a.unshift(gone.get(p.id)); gone.delete(p.id); } /* a meal kept on this phone, saved again */ else if (i >= 0) { if (a[i].local) gone.set(p.id, a[i]); a.splice(i, 1); } else a.unshift({ id: p.id, src: p.src, by: p.by, caption: p.caption, label: p.label, nums: p.nums, ts: p.ts, at: Date.now() }); store(a); try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (e) {} return i < 0; }
+    function remove(id) { const e = list().find(x => x.id === id); store(list().filter(x => x.id !== id)); if (e && e.local) { gone.set(id, e); full('delete', id); } }
+    /* 28 Dec 2026, "Save meal to profile" in the stats popup (community-chat.js popSave): a meal kept without sharing it. It sits in the
+       same Saved list with what the scan read (md, lvl, the recipe once it is written), marked local: the picture never leaves this
+       phone. The list carries a small preview; the full photo is in IndexedDB (DB2) and takes its place as soon as it is read. */
+    const DB2 = 'lowi-saved-meals', ST2 = 'photos', KEEP = 60, urls = new Map(), gone = new Map();
+    function full(op, id, blob) {
+        return new Promise(ok => {
+            try {
+                const rq = W.indexedDB.open(DB2, 1); rq.onupgradeneeded = () => { try { rq.result.createObjectStore(ST2); } catch (e) {} }; rq.onerror = () => ok(null);
+                rq.onsuccess = () => { try { const tx = rq.result.transaction(ST2, op === 'get' ? 'readonly' : 'readwrite'), s = tx.objectStore(ST2), r = op === 'put' ? s.put(blob, id) : op === 'delete' ? s.delete(id) : s.get(id); tx.oncomplete = () => { ok(op === 'get' ? r.result || null : true); rq.result.close(); }; tx.onerror = tx.onabort = () => { ok(null); rq.result.close(); }; } catch (e) { ok(null); } };
+            } catch (e) { ok(null); }
+        });
+    }
+    async function keepMeal(m) {
+        if (!m || !m.id || !m.preview) return false;
+        const a = list().filter(x => x.id !== m.id), old = a.filter(x => x.local).slice(KEEP - 1); old.forEach(x => full('delete', x.id));
+        const e = { id: String(m.id), src: m.preview, by: m.by || '', caption: '', label: m.title || '', title: m.title || '', lvl: m.lvl || '', md: m.md || null, nums: '', ts: Date.now(), at: Date.now(), local: 1 };
+        try { W.localStorage.setItem(KEY, JSON.stringify([e].concat(a.filter(x => old.indexOf(x) < 0)).slice(0, MAX))); } catch (x) { return false; }
+        if (m.blob && await full('put', e.id, m.blob)) { try { urls.set(e.id, URL.createObjectURL(m.blob)); } catch (x) {} }
+        try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (x) {}
+        return isSaved(e.id);
+    }
+    function keepRecipe(id, rec) { const a = list(), e = a.find(x => x.id === id); if (!e || !rec) return false; e.rec = { title: String(rec.title || ''), ing: (rec.ing || []).slice(0, 14), steps: (rec.steps || []).slice(0, 8) }; store(a); return true; }
+    /* the list as the page shows it: a local meal with its full photo when that is already read */
+    function shown() { return list().map(x => (x.local && urls.has(x.id) ? Object.assign({}, x, { src: urls.get(x.id) }) : x)); }
+    async function load() { let n = 0; for (const x of list()) if (x.local && !urls.has(x.id)) { const b = await full('get', x.id); if (b) { try { urls.set(x.id, URL.createObjectURL(b)); n++; } catch (e) {} } } if (n) try { W.dispatchEvent(new CustomEvent('lowi:chat-saved')); } catch (e) {} return n; }
     /* the post drawn as one picture */
     function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
     async function render(p) {
@@ -108,7 +133,7 @@
     /* 22 Nov 2026: the send button's ✕ (back to Home) is gone again: the universal back is the arrow in the top-left corner (bottom-close.js) */
     /* 20 Dec 2026: the meal page (meal-detail.js LowiMeal) has its own action row (Recipe, Save, Share); attach() is no longer called
        from the chat. It stays for anything older that still calls it. */
-    W.LowiChatPost = { attach, saved: list, isSaved, remove, toggle, render };
+    W.LowiChatPost = { attach, saved: shown, keepMeal, keepRecipe, load, isSaved, remove, toggle, render };
 
     /* ---------- LowiMealShare: the share picture (20 Dec 2026, r20 food design SPEC section 6) ----------
        The owner, 20 Dec 2026: "one of our members shared a picture of their food in their WhatsApp story, but they didn't share it in

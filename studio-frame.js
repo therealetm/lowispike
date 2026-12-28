@@ -90,7 +90,16 @@
         clearInterval(fullT); fullT = setInterval(() => { if (isOpen()) fit(); }, 400);
         return true;
     }
+    /* 28 Dec 2026, "Turn into AI cooking video" in the chat's stats popup: the Studio's Food video with the meal already in it.
+       o = {photo: Blob, title, steps: [food, ...]}. The frame may still be loading; it is asked until its tool is there (20 s). */
+    let askT = 0;
+    function food(o) {
+        if (!open()) return false; clearInterval(askT); let n = 0;
+        const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const M = fr && fr.contentWindow && fr.contentWindow.StudioAiMedia; if (M && M.openFood && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); M.openFood(o); } } catch (e) { clearInterval(askT); } };
+        askT = setInterval(go, 250); go(); return true;
+    }
     function close() {
+        clearInterval(askT);
         H.classList.remove('rd-studon', 'rd-studcam'); clearInterval(fullT); fullT = 0;
         if (!wrap) return true;
         wrap.classList.add('rdsf-pre');
@@ -125,5 +134,5 @@
     });
     W.addEventListener('resize', fit);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
-    W.LowiStudioFrame = { on: () => flag, open, close, destroy, isOpen, warm, _fit: fit };
+    W.LowiStudioFrame = { on: () => flag, open, close, food, destroy, isOpen, warm, _fit: fit };
 })();

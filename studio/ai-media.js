@@ -21,7 +21,7 @@
     use: ['Use for Spoken', 'Für Gesprochen nutzen', 'Usar en Hablado'], save: ['Save', 'Speichern', 'Guardar'], close: ['Close', 'Schließen', 'Cerrar'],
     car: ['In my car', 'In meinem Auto', 'En mi coche'], desk: ['At my desk', 'Am Schreibtisch', 'En mi escritorio'], kitchen: ['In my kitchen', 'In meiner Küche', 'En mi cocina'], out: ['Outside, golden hour', 'Draußen, goldene Stunde', 'Fuera, hora dorada'], gym: ['At the gym', 'Im Gym', 'En el gimnasio'],
     needFace: ['Add at least one photo of yourself first.', 'Füg zuerst mindestens ein Foto von dir hinzu.', 'Primero añade al menos una foto tuya.'],
-    foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your meal photo becomes a video: the plate fills up, then you take a bite', 'Aus deinem Essensfoto wird ein Video: der Teller füllt sich, dann beißt du ab', 'Tu foto de comida se vuelve vídeo: el plato se llena y tú das un bocado'],
+    foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your assistant makes this video and sends it back here. No credits, no Google billing.', 'Dein Assistent macht dieses Video und sendet es hierher zurück. Keine Credits, keine Google-Abrechnung.', 'Tu asistente crea este vídeo y lo devuelve aquí. Sin créditos ni facturación de Google.'],
     pickFood: ['Choose the meal photo', 'Essensfoto wählen', 'Elegir foto de la comida'], otherFood: ['Another photo', 'Anderes Foto', 'Otra foto'], reading: ['Looking at your meal…', 'Schaue mir dein Essen an…', 'Mirando tu comida…'],
     order: ['The plate fills up in this order (tap ✕ to leave one out):', 'Der Teller füllt sich in dieser Reihenfolge (✕ lässt eins weg):', 'El plato se llena en este orden (✕ quita uno):'],
     bite: ['End with me taking a bite', 'Am Ende beiße ich ab', 'Al final doy un bocado'], makeV: ['Make the video', 'Video machen', 'Hacer el vídeo'],
@@ -35,7 +35,7 @@
     pack: ['{c} credits · {p}', '{c} Credits · {p}', '{c} créditos · {p}'], payOff: ['Payments are not switched on yet.', 'Bezahlen ist noch nicht eingeschaltet.', 'Los pagos aún no están activos.'], thanks: ['Thank you! Your credits are added.', 'Danke! Deine Credits sind da.', '¡Gracias! Tus créditos ya están.'],
     move: ['🎬 Make it move ({c})', '🎬 Bewegen lassen ({c})', '🎬 Darle movimiento ({c})'], talk: ['🗣 Make it talk ({c})', '🗣 Sprechen lassen ({c})', '🗣 Hacerlo hablar ({c})'], sayWhat: ['What should you say? (about 8 seconds)', 'Was sollst du sagen? (etwa 8 Sekunden)', '¿Qué debes decir? (unos 8 segundos)'],
     vWait: ['Making your video… about 1 to 2 minutes. You can keep this open.', 'Dein Video entsteht… etwa 1 bis 2 Minuten. Lass das offen.', 'Creando tu vídeo… 1 o 2 minutos. Déjalo abierto.'], vFail: ['The video could not be made. Your credits are back.', 'Das Video ging nicht. Deine Credits sind zurück.', 'No se pudo crear el vídeo. Tus créditos han vuelto.'],
-    signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'], noRec: ['This phone cannot make videos here.', 'Dieses Handy kann hier keine Videos machen.', 'Este móvil no puede crear vídeos aquí.']
+    queued: ['Sent to your assistant. It appears under Connect your AI > Ready when finished.', 'An deinen Assistenten gesendet. Fertig erscheint es unter Deine KI verbinden.', 'Enviado a tu asistente. Aparecerá en Conecta tu IA cuando esté listo.'], needConnect: ['Connect your AI first (Studio > Connect your AI), then tap Make again.', 'Verbinde zuerst deine KI (Studio > Deine KI verbinden), dann nochmal tippen.', 'Conecta primero tu IA y vuelve a tocar.'], signIn: ['Sign in to the app to use the AI.', 'Melde dich in der App an, um die KI zu nutzen.', 'Inicia sesión en la app para usar la IA.'], noRec: ['This phone cannot make videos here.', 'Dieses Handy kann hier keine Videos machen.', 'Este móvil no puede crear vídeos aquí.']
   };
   var t = function (k, v) { var s = (T[k] || [k])[li] || T[k][0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(v[q]); return s; };
 
@@ -213,17 +213,16 @@
   }
   function pickFood() {
     pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { FD.food = d; FD.steps = []; FD.imgs = []; FD.video = null; FD.busy = 'plan'; paintFood();
-      return call({action: 'plan', food: d}).then(function (j) { FD.title = j.title || ''; FD.steps = j.steps || []; }).catch(why); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+      return call({action: 'plan', food: d}).then(function (j) { FD.title = j.title || ''; FD.steps = j.steps || []; }).catch(function () { FD.title = 'My meal'; FD.steps = ['Main', 'Side', 'Greens']; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
   }
   function makeFood() {
-    var bite = !!(D.getElementById('amBite') || {}).checked && faces().length > 0, n = FD.steps.length + (bite ? 1 : 0), k = 0, prev = FD.food;
-    FD.bite = bite; FD.imgs = []; FD.video = null;
-    var step = function () { k++; FD.busy = t('step', {a: k, b: n}); paintFood(); };
-    var chain = FD.steps.reduce(function (p, _s, i) { return p.then(function () { step();
-      return call({action: 'image', kind: 'food', refs: i ? [FD.food, prev] : [FD.food], title: FD.title, steps: FD.steps, step: i + 1}).then(function (j) { var u = asUrl(j.image, j.mime); FD.imgs.push(u); return b64(u, 1024).then(function (d) { prev = d; }); }); }); }, Promise.resolve());
-    if (bite) chain = chain.then(function () { step(); return call({action: 'image', kind: 'bite', refs: [faces()[0], prev], title: FD.title}).then(function (j) { FD.imgs.push(asUrl(j.image, j.mime)); }); });
-    chain.then(function () { FD.busy = t('cutting'); paintFood(); return assemble(FD.imgs, bite); }).then(function (blob) { FD.video = {blob: blob, url: URL.createObjectURL(blob)}; })
-      .catch(why).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+    var bite = !!(D.getElementById('amBite') || {}).checked;
+    FD.bite = bite; FD.busy = t('reading'); paintFood();
+    if (!W.StudioConnect || !W.StudioConnect.jobCreate) { FD.busy = ''; paintFood(); return S.toast(t('needConnect')); }
+    W.StudioConnect.jobCreate({kind: 'food_video', title: FD.title, steps: FD.steps, bite: bite})
+      .then(function () { FD.busy = ''; paintFood(); S.toast(t('queued')); })
+      .catch(function (e) { FD.busy = ''; paintFood(); var m = String(e && e.message || '');
+        S.toast(m === 'not_yet' || m === 'no_link' ? t('needConnect') : t('fail')); });
   }
   /* picture to picture: each step 1.1 s with a slow push-in and a quick pop, the last picture (the bite) 2.6 s; 1080x1920, 30 fps */
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }

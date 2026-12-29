@@ -343,3 +343,15 @@ test('nobody is named: no assistant product and no company, in the new files eit
   for (const f of ['studio/connect/index.html', 'ai/index.html', 'supabase/tx/studio_connect_yes_20261229.sql', 'tests/studio-connect-yes-20261229.test.cjs', 'studio/connect.js', 'studio/connect-core.js', 'studio/connect.css', 'supabase/functions/studio-mcp/index.ts'])
     assert.equal((re.exec(R(f)) || [null])[0], null, f);
 });
+
+/* 29 Dec 2026, later: the page said "That did not work" for everybody with two connected assistants. The state function read
+   ONE row for "since" and "used"; with two links the database stopped the whole call. The newest definition must not do that. */
+test('the Connect page\'s state works with several assistants: since and used are a min and a max, never a one-row reading', () => {
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'supabase', 'tx');
+  const files = fs.readdirSync(dir).filter((f) => /\.sql$/.test(f) && /function public\.studio_connect_state\(/.test(fs.readFileSync(path.join(dir, f), 'utf8')));
+  const newest = files.sort((a, b) => { const d = (n) => (n.match(/(\d{8})/) || [0, '0'])[1] + (/_many_/.test(n) ? 'z' : 'a'); return d(a) < d(b) ? -1 : 1; }).pop();
+  const sql = fs.readFileSync(path.join(dir, newest), 'utf8'), body = sql.slice(sql.indexOf('function public.studio_connect_state('));
+  assert.match(body, /'since', \(select min\(l\.created_at\)/);
+  assert.match(body, /'used', \(select max\(l\.last_used\)/);
+  assert.doesNotMatch(body.split('$f$;')[0], /select l\.(created_at|last_used) from/);
+});

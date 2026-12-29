@@ -59,7 +59,8 @@ test('every word of the screens is there in English, German and Spanish; the ent
   for (const k of ['q1', 'cost', 'cost1', 'auto', 'lWhy', 'lThing', 'lYou', 'lScript', 'lFrames', 'lClips', 'lDone', 'noSaved', 'listNone']) assert.equal(C.TX[k], undefined, k + ' went with its page');
   assert.deepEqual(C.TX.gEmpty, ['A selfie and one sentence. That is all it needs.', 'Ein Selfie und ein Satz. Mehr braucht es nicht.', 'Un selfi y una frase. No hace falta más.']);
   assert.deepEqual(C.TX.phIdea, ['What happens? Put what you say in "quotes".', 'Was passiert? Was du sagst, kommt in „Anführungszeichen“.', '¿Qué pasa? Lo que dices va entre «comillas».']);
-  assert.deepEqual(C.TX.phWords, ['What do you say? Leave it empty and I write it.', 'Was sagst du? Lass es leer, dann schreibe ich es.', '¿Qué dices? Déjalo vacío y lo escribo yo.']);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: C.TX.phWords ('What do you say? Leave it empty and I write it.') stood in the box. The question now stands above the box with its two answers, and the box says it is the third way. */
+  assert.deepEqual(C.TX.phOr, ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.']); assert.deepEqual(C.TX.sayQ, ['What do you say?', 'Was sagst du?', '¿Qué dices?']); assert.equal(C.TX.phWords, undefined);
   assert.match(C.t('aiTick', 'en'), /tick “AI-generated”/); assert.match(C.t('aiTick', 'de'), /KI-generiert/); assert.match(C.t('aiTick', 'es'), /Generado por IA/);
   /* every word the screens ask for exists, and every word that exists is asked for somewhere (no words nothing reaches) */
   const used = new Set(); for (const m of UI.matchAll(/\bt\('(\w+)'/g)) used.add(m[1]);
@@ -396,15 +397,15 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 27 Dec 2026 (evening): every changed file has a new number, so no phone keeps the question pages (remix 3 -> 4, ai-media 4 -> 5) */
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
      (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=7"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=15"></script>') < at('<script src="remix.js?v=7"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=7"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=7"></script>') && at('<script src="remix.js?v=7"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=7"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
-  at('<link rel="stylesheet" href="remix.css?v=6">');
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=8"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=15"></script>') < at('<script src="remix.js?v=8"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=8"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=8"></script>') && at('<script src="remix.js?v=8"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=8"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  at('<link rel="stylesheet" href="remix.css?v=7">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=7"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=8"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=7"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=8"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -435,7 +436,7 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
   assert.match(fnBody(UI, 'open'), /page\('gen', null, '<div class="rx-stage" id="rxStage"><\/div><div class="rx-comp" id="rxComp">' \+ compHTML\(\) \+ '<\/div>', \{after: fillAll\}\);/, 'what was made above, the composer below, on one page');
   assert.match(fnBody(UI, 'pid'), /return step === 'gen' \? 'rx' : 'rx-' \+ step;/); assert.match(fnBody(UI, 'page'), /return P\.push\(pid\(step\), \{title: t\('title'\)/); assert.ok(!/history\.|popstate|#back/.test(UI), 'Back is the page stack\'s (studio/pages.js), not its own');
   /* the pages that are left are opened from this screen and lead back to it: your photos, the Swipe file sheet, "Change the words", "Film it myself" */
-  const pages = new Set(); for (const m of UI.matchAll(/\bpage\('([\w-]+)', /g)) pages.add(m[1]); assert.deepEqual([...pages].sort(), ['film', 'gen', 'like', 'model', 'script', 'you']);   /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): "Which model makes it?" is one more page behind the screen, opened only by its chip. Before: without 'model' */
+  const pages = new Set(); for (const m of UI.matchAll(/\bpage\('([\w-]+)', /g)) pages.add(m[1]); assert.deepEqual([...pages].sort(), ['film', 'gen', 'like', 'model', 'script', 'wear', 'you']);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without 'wear' ("Change the look": one more page behind the screen, opened only by its slot) */   /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): "Which model makes it?" is one more page behind the screen, opened only by its chip. Before: without 'model' */
   for (const gone of ['startHTML', 'homeHTML', 'whyHTML', 'thingHTML', 'howHTML', 'freeHTML', 'nextHTML', 'doneHTML', 'listHTML', 'makeHTML', 'makeFootHTML', 'tileHTML', 'costHTML', 'openDraft', 'runAuto', 'pagePick', 'pageWhy', 'pageThing', 'pageHow', 'pageFree', 'pageMake', 'pageDone', 'pageList', 'pageNext', 'thingNext', 'youNext', 'freeGo', 'nextGo', 'toFrames', 'startClips', 'readSource', 'readSaved', 'writeScript'])
     assert.ok(!UI.includes('function ' + gone + '('), gone + ' is gone');
   for (const k of ['q0', 'q1', 'q2', 'q3', 'q4', 'qH', 'qF', 'qN', 'qNs', 'q6', 'q6v', 'q7', 'listT', 's1T', 's2T', 'auto', 'autoS', 'filmT', 'aiT', 'howS', 'mine', 'next', 'videos']) assert.equal(C.TX[k], undefined, 'the word ' + k + ' is gone with its page');
@@ -446,7 +447,7 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
   assert.match(cp, /<textarea class="rx-text" id="rxText" rows="2"/); assert.equal((cp.match(/<textarea/g) || []).length, 1, 'one text box'); assert.match(cp, /id="rxMsg" role="status"/, 'why a tap did nothing stands under the box');
   assert.match(bar, /\[\['video', 'gVideo'\], \['photo', 'gPhotoM'\]\]/); assert.match(bar, /class="rx-len" data-rx="len"/); assert.match(bar, /class="rx-send' \+ \(busy \? ' is-off' : ''\) \+ '" data-rx="send" data-kb-send/);
   assert.match(UI, /if \(k === 'len'\) \{ c\.n = planNow\(\)\.n % LIM\.scenesMax \+ 1; saveComp\(\); MSG = ''; return paintBar\(\); \}/, '8 s, 15 s, 23 s, 30 s, and round again');
-  assert.match(fnBody(UI, 'placeholder'), /return contOf\(\) \? t\('phCont'\) : comp\(\)\.mode === 'photo' \? t\(like \? 'phPhotoLike' : 'phPhoto'\) : t\(like \? 'phWords' : 'phIdea'\);/);
+  assert.match(fnBody(UI, 'placeholder'), /return contOf\(\) \? t\('phCont'\) : comp\(\)\.mode === 'photo' \? t\(like \? 'phPhotoLike' : 'phPhoto'\) : t\(like \? 'phOr' : 'phIdea'\);/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: 'phWords' in the place of 'phOr' */
   /* what is in the composer survives leaving and a reload */
   assert.match(UI, /CKEY = 'lowi\.studio\.remix\.comp\.v1'/); assert.match(fnBody(UI, 'comp'), /JSON\.parse\(localStorage\.getItem\(CKEY\) \|\| '\{\}'\)/); assert.match(fnBody(UI, 'saveComp'), /localStorage\.setItem\(CKEY, JSON\.stringify\(comp\(\)\)\)/);
   /* every control has a handler, and every handler a control */
@@ -521,7 +522,9 @@ test('privacy: the pictures and the videos stay on this phone; a photo leaves it
      face and my text." No product photo is asked for, kept or sent; what the question pages kept of them is cleared once, because
      nothing could show or remove it any more. */
   const sent = fnBody(UI, 'makePic');
-  assert.match(sent, /refs: f\.concat\(first \? \[first\] : \[\]\), nMe: f\.length, look: d\.look, act: x\.act \|\| d\.idea \|\| '', thing: '', show: false,/, 'the person\'s own photos, then this video\'s own first picture: never a thing, never anyone else');
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: refs: f.concat(first ? [first] : []). A photo of clothes the person chose themselves ("Clothes like this") may now follow their own photos in the first picture's request; still never a thing, never a picture of the other video, never anyone else. */
+  assert.match(sent, /refs: f\.concat\(first \? \[first\] : clothes \? \[clothes\] : \[\]\), nMe: f\.length, look: d\.look, act: x\.act \|\| d\.idea \|\| '', thing: '', show: false,/, 'the person\'s own photos, then this video\'s own first picture or the clothes photo they chose: never a thing, never anyone else');
+  assert.match(sent, /d\.wearPic \? url\('wear:' \+ d\.id\)/, 'the clothes photo is the one kept on this phone for this entry');
   assert.match(sent, /f = faces\(\)\.slice\(0, LIM\.faces\)/); assert.equal(C.LIMITS.faces, 2); assert.match(sent, /if \(!f\.length\) return Promise\.reject\(new Error\('pic'\)\);/, 'never without the person\'s own photo');
   assert.ok(!/refs:|b64\(/.test(fnBody(UI, 'script') + fnBody(UI, 'watch') + fnBody(UI, 'write')), 'the texts never get a photo');
   assert.match(C.t('stays', 'en'), /Kept on this phone only\. A photo is sent only when a picture is made from it\./); assert.match(C.t('onlyYou', 'en'), /Only you are in the video\. Never another real person\./);
@@ -610,7 +613,7 @@ test('the first picture follows the winner\'s first frame in WORDS only: never i
   /* 27 Dec 2026 (evening), rewritten. The owner: "if I click [a creator] with the car, then it's going to put me in the car". With no
      look chosen the first picture is in the same KIND of place as the video's set-up names (`same`), still only in words: the
      person's own car, never that car, never that person. The later pictures keep the place of this video's own first picture. */
-  assert.match(fnBody(UI, 'makePic'), /frame = i === 0 && liked\(d\) \? d\.read\.frame \|\| '' : '';/); assert.match(fnBody(UI, 'makePic'), /frame: frame, same: frame && d\.look === 'own' \? true : undefined, prev: first \? true : undefined\}\);/);
+  assert.match(fnBody(UI, 'makePic'), /frame = i === 0 && liked\(d\) \? d\.read\.frame \|\| '' : '';/); assert.match(fnBody(UI, 'makePic'), /frame: frame, same: frame && d\.look === 'own' \? true : undefined, prev: first \? true : undefined,\n\s+wear: d\.wear \|\| undefined, wearPic: clothes \? true : undefined\}\);/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the request ended after `prev`; the look the person asked for is sent only where there is one */
   const car = C.framePrompt({ look: 'own', act: 'You look into the camera.', thing: '', nMe: 1, show: false, frame: 'Close shot in the driver seat of a parked car, one hand on the wheel.', same: true });
   assert.match(car, /WHERE: the same KIND of place as the SET-UP below names \(a car stays a car, a kitchen a kitchen, a street a street\), but the person's own one, not a copy of that one\./);
   assert.match(car, /Take over only how it is framed, how the body is placed, what the hands do and the kind of place\. The person is ONLY the one in the reference photos, and nothing that video showed or sold is in the picture\./);
@@ -736,10 +739,11 @@ test('the one screen: what was made sits above the composer; with nothing made y
      photo") and a row for the list. The owner: "I wanted our own image AI video generator. That's all I wanted". The door opens the
      generator; both ways are the same composer, with or without a video in the "Like this" slot. */
   assert.ok(!UI.includes('startRow('));
-  assert.match(fnBody(UI, 'stageHTML'), /return \(d \? cardHTML\(d\) : emptyHTML\(\)\) \+ \(rest\.length \? stripHTML\(rest\) : ''\);/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: return (d ? cardHTML(d) : emptyHTML()) + (rest.length ? stripHTML(rest) : ''). A video with the person's assistant is a card and an "Earlier" entry too. */
+  assert.match(fnBody(UI, 'stageHTML'), /return \(j \? jobHTML\(j\) : d \? cardHTML\(d\) : emptyHTML\(\)\) \+ \(rest\.length \|\| restJ\.length \? stripHTML\(rest, restJ\) : ''\);/);
   assert.match(fnBody(UI, 'emptyHTML'), /q\(t\('gEmpty'\), t\('gEmptyS'\)\)/);
   /* the one that is shown: the one tapped in the strip of earlier ones, else the one being made, else the newest */
-  assert.match(fnBody(UI, 'shown'), /return byId\(CUR\) \|\| running\(\) \|\| drafts\(\)\[0\] \|\| null;/); assert.match(fnBody(UI, 'stripHTML'), /data-rx="show" data-id="' \+ d\.id \+ '"/); assert.match(UI, /if \(k === 'show'\) \{ CUR = id; SURE = ''; paintStage\(\); return toTop\(\); \}/);
+  assert.match(fnBody(UI, 'shown'), /return byId\(CUR\) \|\| running\(\) \|\| drafts\(\)\[0\] \|\| null;/); assert.match(fnBody(UI, 'stripHTML'), /data-rx="show" data-id="' \+ d\.id \+ '"/); assert.match(UI, /if \(k === 'show'\) \{ CUR = id; CURJ = ''; SURE = ''; paintStage\(\); return toTop\(\); \}/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without `CURJ = ''` (a video with the assistant can be the one shown; a tap on an entry of the phone's own shows that one) */
   /* while it is made: one line that changes, and the first picture as soon as it is there */
   const card = fnBody(UI, 'cardHTML'); assert.match(card, /'<p class="rx-now" role="status" aria-live="polite">' \+ SPIN \+ '<span>' \+ esc\(nowLine\(d\)\) \+ '<\/span><\/p>'/);
   assert.match(fnBody(UI, 'boxHTML'), /has \? '<img alt="' \+ esc\(t\(d\.mode === 'photo' \? 'gDoneP' : 'gPic1'\)\) \+ '"' \+ fileAttr\('pic:' \+ d\.id \+ ':0'\)/);
@@ -755,7 +759,8 @@ test('the one screen: what was made sits above the composer; with nothing made y
   /* the stage is not drawn again for a number that arrived: a playing video is not started over */
   assert.match(fnBody(UI, 'paintStage'), /var html = stageHTML\(\); if \(html === LAST\) return; LAST = html;/);
   /* "Again": the same request once more, beside the first; the video it went by is not watched a second time */
-  assert.match(fnBody(UI, 'again'), /read: liked\(d\) \? d\.read : null, look: d\.look\}\);/); assert.match(fnBody(UI, 'againPlan'), /C\.genPlan\(\{text: d\.prompt, like: !!\(d\.src\.id \|\| d\.src\.link\), mode: d\.mode, n: d\.n, faces: faces\(\)\.length\}\)/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the request ended after `look: d.look`; "Again" also asks for the same words choice and the same look the person asked for */
+  assert.match(fnBody(UI, 'again'), /read: liked\(d\) \? d\.read : null, look: d\.look, sayMode: d\.sayMode, wear: d\.wear, wearPic: d\.wearPic\}\);/); assert.match(fnBody(UI, 'againPlan'), /C\.genPlan\(\{text: d\.prompt, like: !!\(d\.src\.id \|\| d\.src\.link\), mode: d\.mode, n: d\.n, faces: faces\(\)\.length\}\)/);
   const first = gen({ like: true, text: '', read: C.cleanRead(RAW, WORDS) }); assert.equal(first.stage, 'write', 'what was learned is there: straight to the words');
 });
 
@@ -783,7 +788,8 @@ test('the thing is optional: a video can be about a topic, and then no product i
   /* the screens: the subject of every request is the topic, and no photo of a thing is fetched or sent */
   assert.ok(!UI.includes('rxTopic') && !UI.includes('function thingHTML(') && !UI.includes('noThing'));
   assert.match(fnBody(UI, 'subj'), /return \{name: d\.topic \|\| C\.t\('gTopic', outLang\(\)\), gives: '', none: true\};/); assert.deepEqual(C.TX.gTopic, ['my everyday life', 'mein Alltag', 'mi día a día'], 'a video that goes by another one and has no sentence of its own');
-  assert.match(fnBody(UI, 'script'), /C\.cleanScenes\(j, \{src: src, own: th\.name \+ ' ' \+ \(d\.idea \|\| ''\), min: LIM\.clipsMin, none: true\}\)/); assert.ok(!/get\('thing:/.test(UI));
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: C.cleanScenes(j, {src: src, …}) for every script. "The same words, in my language" is checked without the copy check (the person chose to say those words); every other script as before. */
+  assert.match(fnBody(UI, 'script'), /C\.cleanScenes\(j, same \? \{own: th\.name, min: LIM\.clipsMin, none: true\} : \{src: src, own: th\.name \+ ' ' \+ \(d\.idea \|\| ''\), min: LIM\.clipsMin, none: true\}\)/); assert.ok(!/get\('thing:/.test(UI));
   assert.equal(C.t('lookFit0', 'en', { look: 'Kitchen', why: 'You cook there' }), 'Kitchen fits: You cook there');
 });
 
@@ -916,7 +922,8 @@ test('Remake on every saved video opens the one screen with that video in the "L
   assert.match(UI, /W\.StudioRemix = \{open: open, from: from, count: function/); assert.ok(!/pageList/.test(UI), 'the earlier ones are a strip on the one screen');
   /* the same slot from the screen itself: a sheet with the saved videos as a picture grid, strongest first; one tap picks */
   const lk = fnBody(UI, 'likeHTML'); assert.match(lk, /var l = C\.picks\(sw\(\)\)/); assert.match(lk, /S\.cover && cards\[x\.id\] \? S\.cover\(cards\[x\.id\]\) : ''/, 'the Swipe file\'s own cover'); assert.match(lk, /data-rx="likePick" data-id="' \+ esc\(x\.id\) \+ '"/); assert.match(lk, /if \(!l\.length\) return q\(t\('likeT'\), t\('likeNone'\)\);/);
-  assert.match(UI, /if \(k === 'likePick'\) \{ c\.like = id; c\.cont = ''; saveComp\(\); MSG = ''; NEED = ''; P\.close\('rx-like'\); return paintComp\(\); \}/); assert.match(UI, /if \(k === 'likeOut'\) \{ c\.like = ''; saveComp\(\); MSG = ''; return paintComp\(\); \}/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same two lines without `SAYNO = false` (a new video starts with no "cannot be translated" line) */
+  assert.match(UI, /if \(k === 'likePick'\) \{ c\.like = id; c\.cont = ''; saveComp\(\); MSG = ''; NEED = ''; SAYNO = false; P\.close\('rx-like'\); return paintComp\(\); \}/); assert.match(UI, /if \(k === 'likeOut'\) \{ c\.like = ''; saveComp\(\); MSG = ''; SAYNO = false; return paintComp\(\); \}/);
   assert.match(fnBody(UI, 'likeCard'), /String\(x\.id\) === id && !x\.hide && !x\.gone/, 'a video that was deleted from the Swipe file is not gone by');
   /* what the Studio already knows about the video is what is read: its saved words first, its numbers, and the account's own style for the script */
   assert.match(fnBody(UI, 'send'), /src: srcOf\(card\), words: card \? C\.wordsOf\(card\) : null/); assert.match(fnBody(UI, 'script'), /me: C\.styleOf\(acc\(\), L\)/);

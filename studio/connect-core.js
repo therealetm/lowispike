@@ -19,7 +19,7 @@
   var NS = 'io.modelcontextprotocol/';
   var SERVER = {name: 'lowispike-creator-studio', title: 'LOWiSPIKE Creator Studio', version: '1.0.0'};
   /* body: the largest request read (bytes); waiting / day: queued scripts a person; calls: requests a link a day; found: videos a search answers */
-  var LIMITS = {body: 65536, waiting: 20, day: 50, calls: 600, found: 10, foundMax: 20, query: 120, id: 80, title: 80, caption: 600, excerpt: 400, hook: 160, moves: 40, move: 160, ttl: 300000, appBody: 4096, jobs: 20, files: 24};
+  var LIMITS = {body: 65536, waiting: 20, day: 50, calls: 600, found: 10, foundMax: 20, query: 120, id: 80, title: 80, caption: 600, excerpt: 400, hook: 160, moves: 40, move: 160, ttl: 300000, appBody: 12288 /* 29 Dec 2026: was 4096; a talking-video job carries the words that are said in the video it goes by */, jobs: 20, files: 24, jobSaid: 1500, jobText: 600, jobWear: 120};
   var ERR = {parse: -32700, request: -32600, method: -32601, params: -32602, internal: -32603, header: -32020, version: -32022};
   var FN = 'studio-mcp';
 
@@ -147,7 +147,7 @@
   function helpDoc(base) {
     var f = fnUrl(base);
     return {name: 'LOWiSPIKE Studio', address: f, short: SHORT,
-      what: 'A person\u2019s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the food videos they asked you for. You can never spend their credits, post for them or change their account.',
+      what: 'A person\u2019s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the videos they asked you for (food videos, and talking videos of the person themselves). You can never spend their credits, post for them or change their account.',
       protocol: 'Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer <access_token>.',
       connect_with_a_browser: 'If your program supports remote MCP servers with OAuth, add the address as one. The person is asked once in their browser and you are connected for good.',
       connect_without_a_browser: [
@@ -156,6 +156,11 @@
         '3. POST ' + f + '/token with JSON {"grant_type": "' + DEVICE + '", "device_code": "<device_code from step 1>"} every `interval` seconds. "authorization_pending" means: not answered yet. Stop after `expires_in` seconds.',
         '4. The answer with access_token is your key. Keep it; it does not expire. Send it with every request. The person can switch you off in the app at any time.',
         '5. If a request is ever answered 401, you were switched off or lost the key: start again at step 1. It takes the person one tap.'],
+      /* 29 Dec 2026: what a person sends their assistant from the app, in plain words */
+      work: ['jobs_list shows what the person asked you to make. Every job has payload.rules: follow them exactly.',
+        'food_video: a short cooking video about one dish, from the steps in the job.',
+        'talk_video: the person (inputs: you.jpg, a link that works for one hour) as a talking video in the same position and framing as a video they saved (payload.like), vertical 9:16, payload.seconds long. payload.say tells you the words: "same" = what is said in that video, faithfully in payload.lang; "own" = new words that follow that talker\'s strategy; "typed" = exactly payload.text. payload.wear and inputs look.jpg change clothes and place.',
+        'Send every finished file back with upload_start, a PUT of the bytes, and upload_complete. The person sees it in the app and posts it themselves.'],
       endpoints: {mcp: f, pair: f + '/pair', token: f + '/token', register: f + '/register', person_answers_at: PAGE,
         metadata: [f + '/.well-known/oauth-protected-resource', f + '/.well-known/oauth-authorization-server']}};
   }
@@ -170,6 +175,7 @@
       '<h1>LOWiSPIKE Studio, for AI assistants</h1>\n<p>' + e(h.what) + '</p>\n<p>Address: <code>' + e(h.address) + '</code></p>\n<p>' + e(h.protocol) + '</p>\n' +
       '<h2>If your program connects to remote MCP servers with OAuth</h2>\n<p>' + e(h.connect_with_a_browser) + '</p>\n' +
       '<h2>Otherwise: connect yourself, in five steps</h2>\n<ol>\n' + h.connect_without_a_browser.map(function (x) { return '<li>' + e(x.replace(/^\d+\.\s*/, '')) + '</li>\n'; }).join('') + '</ol>\n' +
+      '<h2>What people ask you to make</h2>\n<ul>\n' + h.work.map(function (x) { return '<li>' + e(x) + '</li>\n'; }).join('') + '</ul>\n' +
       '<p>The same as JSON: <a href="' + e(h.address) + '/connect">' + e(h.address) + '/connect</a></p>\n' +
       '<h2>Are you a person?</h2>\n<p>Open <a href="/studio/?hub=1">your Studio</a>, then "Connect your AI". It gives you one sentence to hand to your assistant.</p>\n</body>\n</html>\n';
   }
@@ -231,7 +237,7 @@
         inputSchema: {type: 'object', properties: {id: {type: 'string', pattern: UUID.source, description: 'The id of a waiting script, from queue_list.'}}, required: ['id'], additionalProperties: false},
         outputSchema: {type: 'object', properties: {removed: {type: 'boolean'}, id: {type: 'string'}}, required: ['removed']},
         annotations: {readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false}},
-      {name: 'jobs_list', title: 'Work queued for you', description: 'Jobs the creator queued for their assistant (e.g. Food video > Make the video). Make each with your own tools, then return the finished files with upload_start and upload_complete. Nothing here spends credits or posts.',
+      {name: 'jobs_list', title: 'Work queued for you', description: 'Jobs the creator queued for you: food_video, or talk_video (the person in inputs/you.jpg talks like a video they saved). Follow each job\'s payload.rules. Return the files with upload_start and upload_complete. Nothing here spends credits or posts.',
         inputSchema: NOARGS, outputSchema: {type: 'object', properties: {jobs: {type: 'array', items: {type: 'object'}}}, required: ['jobs']}, annotations: READ},
       {name: 'upload_start', title: 'Return a finished file', description: 'Get a signed upload address for one finished file (MP4/JPG/PNG/WEBP, max 100 MB) for a job. PUT the file bytes to upload_url with header x-upsert: true, then call upload_complete.',
         inputSchema: {type: 'object', properties: {job_id: {type: 'string', pattern: UUID.source}, filename: {type: 'string', minLength: 3, maxLength: 80}, kind: {type: 'string', enum: ['video', 'image']}}, required: ['job_id', 'filename', 'kind'], additionalProperties: false},
@@ -437,7 +443,9 @@
   function jobItem(row) {
     var b = obj(row && row.payload) ? row.payload : {};
     return {id: s(row && row.id), created: s(row && row.created_at), kind: s(row && row.kind), state: s(row && row.state),
-      title: s(row && row.title), payload: b, files: Array.isArray(row && row.files) ? row.files : []};
+      title: s(row && row.title), payload: b, files: Array.isArray(row && row.files) ? row.files : [],
+      /* 29 Dec 2026: what the person sent with it (their photo, clothes): links that work for an hour, made new at every jobs_list */
+      inputs: (Array.isArray(row && row.inputs) ? row.inputs : []).filter(function (x) { return x && x.url; }).map(function (x) { return {name: s(x.name), url: s(x.url)}; })};
   }
   /* a food-video job body from the Studio page: checked, bounded, no photo bytes (the assistant asks the creator / uses its own) */
   function foodJobOf(a) {
@@ -451,6 +459,38 @@
         'Script from a viral/swipe source, shown first, remixed in the creator language and own words with a food twist. No diary/Day X for clients.',
         'No stick figure, no captions/subtitles. Full-frame 9:16, no letterbox or blur bars. Chalk arrows end ON the named item.',
         'Deliver finished MP4 plus every still one by one via upload_start/upload_complete. Never post, never spend credits.']};
+  }
+
+  /* 29 Dec 2026: a talking-video job from the Studio's "Make a video" room (studio/remix-core.js talkJob builds it; this checks it
+     again). The person's photo and the clothes photo are not in the body: the Studio uploads them beside the job (inputs) and the
+     assistant gets them as links that work for an hour. */
+  var TALK_SAY = ['own', 'same', 'typed'], TALK_INPUTS = ['you.jpg', 'look.jpg'];
+  function talkJobOf(a) {
+    a = obj(a) ? a : {};
+    var one = function (v, n) { return s(v).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
+    var like = obj(a.like) ? a.like : null, link = like ? one(like.link, 300) : '', said = like ? one(like.said, LIMITS.jobSaid) : '';
+    if (link && !/^https:\/\/[a-z0-9.-]+\//i.test(link)) link = '';
+    var say = TALK_SAY.indexOf(a.say) >= 0 ? a.say : 'own', text = one(a.text, LIMITS.jobText), wear = one(a.wear, LIMITS.jobWear), photo = a.make === 'photo';
+    if (say === 'typed' && !text) say = 'own'; if (say === 'same' && !said && !link) say = 'own';
+    if (say !== 'typed') text = '';
+    if (!like && !text) return null;                    /* nothing to go by and nothing to say */
+    var secs = Math.round(+a.seconds); secs = secs >= 5 && secs <= 60 ? secs : 15;
+    var lang = /^(en|de|es)$/.test(s(a.lang)) ? s(a.lang) : 'en', LN = {en: 'English', de: 'German', es: 'Spanish'}[lang];
+    var title = one(a.title, 120) || 'Talking video';
+    var words = say === 'typed' ? 'The person typed their words. Use exactly these, nothing added: "' + text + '"'
+      : say === 'same' ? 'Say the SAME words as the reference video (like.said when it is there, else what is said in the video at like.link), faithfully translated into ' + LN + ' (keep them if they already are): same meaning, order and tone. Leave out names, handles, brands, prices and anything about health.'
+      : like ? 'Write NEW words in ' + LN + ' that follow the reference talker\'s strategy: the same kind of opening, the same order of beats, the same length and the same kind of ending. Their topic becomes the person\'s own (studio_overview tells you who they are). Never word for word.'
+      : 'Write the words in ' + LN + ' from the person\'s text.';
+    return {v: 1, workflow: 'talk-like-this', make: photo ? 'photo' : 'video', title: title, lang: lang, seconds: photo ? 0 : secs, say: say, text: text,
+      like: like ? {id: one(like.id, LIMITS.id), link: link, creator: one(like.creator, 60), hook: one(like.hook, LIMITS.hook), said: said} : null,
+      wear: wear, inputs: a.wearPic === true ? TALK_INPUTS.slice() : TALK_INPUTS.slice(0, 1),
+      rules: [photo ? 'Make ONE vertical 9:16 photo of the person in inputs/you.jpg.' : 'Make ONE vertical 9:16 talking video of about ' + secs + ' seconds. The person in it is the one in inputs/you.jpg: the same face, hair, skin and age. Nobody else appears.',
+        like ? 'Same position and framing as the reference video (like.link; swipe_get with like.id gives what is known about it): where the person sits or stands, how close the camera is, what the hands do. The place is the same KIND of place, the person\'s own, not a copy. The reference talker never appears.' : 'A natural phone selfie video: head and shoulders, looking into the lens.',
+        wear ? 'The look the person asked for (clothes and place), which wins over the reference: ' + wear : 'Clothes: as in their photo, unless inputs/look.jpg is there.',
+        a.wearPic === true ? 'inputs/look.jpg shows clothes: the person wears clothes like these. Take nothing else from that photo.' : '',
+        words,
+        'No health or medical claims, no promised results, no invented numbers, no captions burned in unless the reference has them, no watermark.',
+        'Send the finished ' + (photo ? 'JPG or PNG' : 'MP4') + ' back with upload_start and upload_complete. Never post it and never spend the person\'s credits.'].filter(Boolean)};
   }
 
   /* ---------------- running one tool. env: {rc, store}. store (the server's, or a stand-in in tests), all of ONE person:
@@ -656,7 +696,8 @@
     readyT: ['Ready from your assistant', 'Fertig von deinem Assistenten', 'Listo de tu asistente'],
     queuedT: ['Waiting for your assistant', 'Wartet auf deinen Assistenten', 'Esperando a tu asistente'],
     postTap: ['Post it', 'Posten', 'Publicar'], download: ['Download', 'Herunterladen', 'Descargar'], del: ['Delete', 'Löschen', 'Eliminar'],
-    can4: ['Make your food videos and send them back here', 'Deine Essens-Videos machen und hierher zurücksenden', 'Crear tus vídeos de comida y devolverlos aquí'],
+    /* 29 Dec 2026: talking videos from "Make a video" too (before: "Make your food videos and send them back here") */
+    can4: ['Make your food and talking videos and send them back here', 'Deine Essens- und Sprechvideos machen und hierher zurücksenden', 'Crear tus vídeos de comida y de ti hablando y devolverlos aquí'],
     /* one Yes (29 Dec 2026) */
     leadYes: ['Your own AI assistant can work in your Studio. You say yes once, and it stays connected.', 'Dein eigener KI-Assistent kann in deinem Studio mitarbeiten. Du sagst einmal Ja, und er bleibt verbunden.', 'Tu propio asistente de IA puede trabajar en tu Studio. Dices que sí una vez y se queda conectado.'],
     askT: ['“{n}” wants to connect to your Studio.', '„{n}“ möchte sich mit deinem Studio verbinden.', '«{n}» quiere conectarse a tu Studio.'],
@@ -707,6 +748,6 @@
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
-    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, foodJobOf: foodJobOf, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, foodJobOf: foodJobOf, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);

@@ -379,6 +379,33 @@
     return call({action: 'jobs_pull'}).then(function (j) { if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
   }
   function jobCreate(body) { return call(Object.assign({action: 'job_create'}, body || {})); }
+  /* 29 Dec 2026, for the "Make a video" room (studio/remix.js): how many assistants are connected (asked at most once a minute; a
+     no or no answer is 0, and the room then offers to connect one), the jobs as a plain list, and one job deleted. None of them
+     opens anything. */
+  var LK = {at: 0, n: 0, p: null};
+  function links(fresh) {
+    if (shut()) return Promise.resolve(0);
+    if (!fresh && LK.p && Date.now() - LK.at < 60000) return LK.p;
+    LK.at = Date.now(); LK.p = call({action: 'link_state'}).then(function (j) { LK.n = j && Array.isArray(j.links) ? j.links.length : j && j.on ? 1 : 0; return LK.n; }, function () { LK.at = 0; return 0; });
+    return LK.p;
+  }
+  function jobList() { return shut() ? Promise.resolve({ok: false, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { return {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : []}; }, function () { return {ok: false, jobs: []}; }); }
+  function jobDelete(id) { return call({action: 'job_delete', id: String(id || '')}).then(function (j) { return !!(j && j.ok); }, function () { return false; }); }
+  /* a job with the person's own photos beside it (files: {'you.jpg': Blob, 'look.jpg': Blob or null}): the body first, then each
+     photo to the address the server answered for it (it takes one file, for this job only). A photo that did not arrive takes the
+     job back, so nothing half is left with the assistant. -> the job's id */
+  function jobSend(body, files) {
+    return jobCreate(body).then(function (j) {
+      var ups = j && Array.isArray(j.uploads) ? j.uploads : [], names = Object.keys(files || {}).filter(function (n) { return files[n]; });
+      if (!j || !j.id) throw new Error('fail');
+      return Promise.all(names.map(function (n) {
+        var u = ups.filter(function (x) { return x && x.name === n && x.url; })[0]; if (!u) return Promise.reject(new Error('fail'));
+        return fetch(u.url, {method: 'PUT', headers: {'Content-Type': 'image/jpeg', 'x-upsert': 'true'}, body: files[n]}).then(function (r) { if (!r.ok) throw new Error('fail'); });
+      })).then(function () { return j.id; }, function () { jobDelete(j.id); throw new Error('fail'); });
+    });
+  }
+  /* a finished file as bytes, so "Save" keeps the person in the app (its address is another site's) */
+  function fileBlob(u) { return fetch(String(u || '')).then(function (r) { if (!r.ok) throw new Error('gone'); return r.blob(); }); }
 
   /* ---------- for the video maker ---------- */
   /* queue(): the waiting scripts and whether the queue could be asked at all (ok). Only when it could does the video maker let go of
@@ -398,5 +425,5 @@
   /* the one time this page opens without its row: the person followed their assistant's link to say Yes */
   if (IN) setTimeout(function () { if (!ST) open(); }, 0);
 
-  W.StudioConnect = {open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
+  W.StudioConnect = {open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

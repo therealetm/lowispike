@@ -244,3 +244,51 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
   .ok-lead{font-size:16px}
   .ok-card{padding:12px}
 }
+/* 29 Dec 2026: the room that always has a way (DECISIONS.md "Make a video: always a way that works").
+   The words question above the text box (two choices, the chosen one teal), the line that says who makes it, the ways that work as
+   whole buttons, the look page, and a video that came back from the person's assistant. Nothing here is red: it is a known state. */
+.rx-say:empty,.rx-route:empty{display:none}
+.rx-say{margin:10px 0 0}
+.rx-sayq{margin:0 2px 6px;font-size:14px;line-height:1.3;font-weight:700;color:var(--ld-ink,#fff)}
+.rx-opts{display:flex;gap:8px}
+.rx-opt{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--ld-ink-2);font:inherit;font-size:13.5px;line-height:1.22;font-weight:600;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.rx-opt[aria-checked="true"]{border-color:var(--ld-accent,#5eead4);background:rgba(var(--ld-accent-rgb,94,234,212),.14);color:var(--ld-ink,#fff)}
+.rx-opt[aria-disabled="true"]{opacity:.55}
+.rx-opt:focus-visible,.rx-in:focus{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}
+.rx-say .rx-sayn{margin:6px 2px 0}
+.rx-route{margin:8px 2px 0}
+.rx-route .rx-fine{margin:0}
+.rx-page .rx-recheck{display:inline-block;min-height:44px;margin:0;padding:0 2px;text-align:left}
+.rx-bar.is-way{align-items:stretch}
+.rx-bar.is-way>.rx-seg,.rx-bar.is-way>.rx-len,.rx-bar.is-way>.rx-price{align-self:center}
+.rx-page .rx-way{flex:1 1 0;min-width:0;min-height:48px;margin:0;white-space:normal;line-height:1.2}
+.rx-page .rx-way.rx-wide{flex:1 0 100%}
+.rx-way.is-off{opacity:.6}
+.rx-now.rx-calm{font-size:16px;font-weight:600}
+.rx-jvid{display:block;width:100%;height:100%;background:#000;object-fit:contain}
+.rx-card.rx-job.is-bare{padding-top:8px}
+.rx-card.rx-job>.rx-side{order:-1}   /* what it is and "Save" stand above the video, where the composer never covers them */
+.rx-lab{display:block;margin:14px 2px 6px;font-size:14px;line-height:1.3;font-weight:700;color:var(--ld-ink,#fff)}
+.rx-in{display:block;width:100%;min-height:48px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ld-ink,#fff);font:inherit;font-size:16px;line-height:1.35;box-sizing:border-box}
+.rx-in::placeholder{color:var(--ld-ink-3,rgba(255,255,255,.45))}
+.rx-wearadd{margin-top:16px}
+.rx-wearadd svg{width:22px;height:22px}
+.rx-wearpic{display:flex;align-items:center;gap:12px;margin-top:16px}
+.rx-wearpic img{flex:none;width:96px;height:128px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);object-fit:cover}
+.rx-wearpic .ld-btn{flex:1 1 0;min-width:0;white-space:normal}
+.rx-foot .rx-wearclear{display:block;min-height:44px;margin:4px auto 0}
+@media (max-width:380px){
+  .rx-opts{flex-direction:column;gap:6px}
+  .rx-opt{min-height:40px}
+  .rx-bar.is-way .rx-way{flex:1 0 100%}
+}
+/* a low screen: the composer stays the smaller part. The squares are smaller, the line that only explains the chosen way of the
+   words is left out (a line that says why something cannot be done stays), and the empty stage is its two lines without the sign. */
+@media (max-height:700px){
+  .rx-comp .rx-sq{width:48px;height:48px;border-radius:12px}
+  .rx-comp .rx-slot{min-width:52px}
+  .rx-say .rx-sayn.is-plain{display:none}
+  .rx-empty .rx-sum{display:none}
+  .rx-empty{padding:8px}
+  .rx-empty .rx-q{font-size:20px}
+}

@@ -188,7 +188,7 @@ test('server `models`: what is on for this person, by the keys; members and the 
   w = world({ env: { FAL_KEY: '' } });
   await withWorld(w, async call => { assert.deepEqual(ids(await call('session-lena', { action: 'models' })), ['veo:20']); assert.deepEqual(ids(await call('session-lena', { action: 'models', own: { fal: KEYS.own } })).length, 5); });
   w = world({ env: { FAL_KEY: '', GEMINI_API_KEY: '' } });
-  await withWorld(w, async call => assert.deepEqual((await call('session-lena', { action: 'models' })).j, { ok: true, models: [] }));
+  await withWorld(w, async call => assert.deepEqual((await call('session-lena', { action: 'models' })).j, { ok: true, models: [], off: [] }));   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: { ok: true, models: [] }; `off` is what the server last saw refused on the app's key (none here) */
   w = world({ env: { AI_MODELS_OFF: 'kling-4, veo-lite' } });
   await withWorld(w, async call => { assert.deepEqual(ids(await call('session-lena', { action: 'models' })), ['veo:20', 'veo-fast:22', 'happy-horse:20']);
     const r = await call('session-lena', video({ model: 'kling-4' })); assert.deepEqual([r.status, r.j.error, w.credits[LENA], w.jobs.length], [503, 'not_configured', 100, 0], 'a switched-off model takes nothing and asks nobody'); });

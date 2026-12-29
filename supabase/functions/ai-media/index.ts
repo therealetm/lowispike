@@ -210,6 +210,24 @@ async function sr(path: string, init: RequestInit = {}) {
   const r = await fetch(URL0 + path, { ...init, headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json", Prefer: "return=representation", ...(init.headers || {}) } });
   const t = await r.text(); if (!r.ok) throw new Error("db " + r.status + " " + t.slice(0, 120)); return t ? JSON.parse(t) : null;
 }
+/* ---------- 29 Dec 2026: is the app's own maker off? (public.ai_maker_off; only this function reads or writes it) ----------
+   When a provider refuses the app's key for a picture or a video (no billing, no model), one row per provider says so, with the
+   time. "models" answers the rows of the last two hours as `off`, so the Studio's "Make a video" room knows it before a tap and
+   offers a way that works instead of failing. A picture or video that worked takes the row away again; so does the owner's
+   "check again". Never a key, a user or a word of the provider's answer in it. A missing table changes nothing. */
+async function noteOff(provider: string, what: string) {
+  try { await sr("/rest/v1/ai_maker_off?on_conflict=provider", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ provider, what, at: new Date().toISOString() }) }); } catch (_e) { /* not there yet */ }
+}
+async function clearOff(provider: string, onlyAll = false) {
+  try { await sr("/rest/v1/ai_maker_off?provider=eq." + encodeURIComponent(provider) + (onlyAll ? "&what=eq.all" : ""), { method: "DELETE", headers: { Prefer: "return=minimal" } }); } catch (_e) { /* not there yet */ }
+}
+async function offNow(): Promise<{ provider: string; what: string; at: string }[]> {
+  try {
+    const r = await sr("/rest/v1/ai_maker_off?select=provider,what,at&at=gt." + encodeURIComponent(new Date(Date.now() - RC.LIMITS.offFor).toISOString()));
+    return (Array.isArray(r) ? r : []).map((x: Record<string, unknown>) => ({ provider: String(x.provider), what: x.what === "video" ? "video" : "all", at: String(x.at) }));
+  } catch (_e) { return []; }
+}
 /* ---------- video jobs (public.ai_jobs; only this function reads or writes it) ---------- */
 const JOB_GRACE = 180_000;   /* ms: a row whose provider never answered the request that started it is closed and given back after this */
 const JOB_OLD = 2 * 3_600_000;   /* ms: a running job on the app's key that still cannot be asked about after this is closed and given back (the marketplace keeps a result for about an hour) */
@@ -376,6 +394,15 @@ Deno.serve(async (req) => {
         }
         throw new Error("ai_failed");
       }
+      /* 29 Dec 2026: "The same words, in my language": what is said in the video the person chose, translated faithfully and split
+         into scenes. Their own choice, so the copy check is not run; the health and claims checks are (RC.cleanScenes). */
+      if ((v as { mode?: string }).mode === "same") {
+        for (let i = 0; i < 2; i++) {
+          const got = RC.cleanScenes(answer(await gemini(TEXT_MODELS, [{ text: RC.samePrompt({ said: (v as { said?: string }).said, lang: v.lang, n: v.n, read: v.read }) }], { temperature: i ? 0.5 : 0.2, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema: RC.SCRIPT_SCHEMA })), { own: v.thing.name, min: v.min, none: true });
+          if (got) return out(req, 200, { ok: true, scenes: got.scenes, look: got.look, lookWhy: got.lookWhy, same: true });
+        }
+        throw new Error("ai_failed");
+      }
       /* the writer gets the shape, the person's thing and their style. v.src (the analysed video's words) and v.own are for the checks in code only. */
       for (let i = 0; i < 2; i++) {
         const got = RC.cleanScenes(answer(await gemini(TEXT_MODELS, [{ text: RC.scriptPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, n: v.n, idea: v.idea }) }], { temperature: i ? 1 : 0.8, maxOutputTokens: 2000, responseMimeType: "application/json", responseSchema: RC.SCRIPT_SCHEMA })), { src: v.src, own: v.own, min: v.min, none: v.thing.none === true });
@@ -413,12 +440,14 @@ Deno.serve(async (req) => {
       if (way.provider === "fal") {   /* the marketplace's picture model: the same instructions, the same photos, nothing else */
         const pic = await falImage(text.join("\n"), refs, way);
         if (!pic) { await refund(me.uid, paid); paid = 0; return out(req, 502, { error: "no_image" }); }
+        if (!way.own) await clearOff("fal", true);
         return out(req, 200, { ok: true, image: pic.data, mime: pic.mime });
       }
       const j = await gemini(IMAGE_MODELS, refs.map((d: string) => ({ inlineData: { mimeType: "image/jpeg", data: d } })).concat([{ text: text.join("\n") }]),
         { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } }, way);
       const part = (j?.candidates?.[0]?.content?.parts || []).find((p: { inlineData?: { data?: string } }) => p.inlineData && p.inlineData.data);
       if (!part) { await refund(me.uid, paid); paid = 0; return out(req, 502, { error: "no_image", detail: clip(j?.candidates?.[0]?.finishReason || j?.promptFeedback?.blockReason, 60) }); }
+      if (!way.own) await clearOff("google", true);   /* the app's key made a picture: it is not off */
       return out(req, 200, { ok: true, image: part.inlineData.data, mime: part.inlineData.mimeType || "image/png" });
     }
     /* 30 Nov 2026 (Emmanuel: "turn that same image into a video then, a B-roll, and ... into a talking video"): an 8 s vertical video from
@@ -450,6 +479,7 @@ Deno.serve(async (req) => {
       let got: Started;
       try { got = m.provider === "fal" ? await falStart(m, prompt, String(b.image), way) : await veoStart(prompt, String(b.image), way); }
       catch (e) { try { await failJob(op); } catch (_e) { /* the row is closed when the phone asks for it */ } throw e; }   /* the provider said no: nothing stays taken */
+      if (!way.own) await clearOff(m.provider);   /* the app's key started a video: it is not off */
       const kept = await sr("/rest/v1/ai_jobs?op=eq." + encodeURIComponent(op) + "&state=eq.running", { method: "PATCH", body: JSON.stringify({ ref: got.ref, result: got.result || null }) });
       if (!kept || !kept.length) throw new Error("ai_failed");   /* it was closed and given back in the meantime */
       return out(req, 200, { ok: true, op });
@@ -497,7 +527,8 @@ Deno.serve(async (req) => {
     if (b.action === "models") {
       if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
       const have = (p: string) => RC.ownKey(p, sentKey(b, p)) ? "own" : appKey(p) ? "app" : "";
-      return out(req, 200, { ok: true, models: RC.modelsOn({ google: have("google"), fal: have("fal") }, modelsOff()) });
+      if (b.recheck === true && me.owner) { await clearOff("google"); await clearOff("fal"); }   /* the owner switched it on: forget what was seen */
+      return out(req, 200, { ok: true, models: RC.modelsOn({ google: have("google"), fal: have("fal") }, modelsOff()), off: await offNow() });
     }
     if (b.action === "credits") {
       const r = await sr("/rest/v1/ai_credits?select=credits&uid=eq." + me.uid);
@@ -510,6 +541,11 @@ Deno.serve(async (req) => {
     /* 27 Dec 2026 (night): the person's own key was refused (401), or their account at the provider is empty (402): nothing of the
        app's was used and nothing was taken; not a word of the provider's answer is passed on */
     if (msg === "own_key" || msg === "own_money") return out(req, msg === "own_key" ? 401 : 402, { error: msg });
+    /* 29 Dec 2026: the app's key was refused for a picture or a video: remembered (noteOff), so the room offers another way next time */
+    if ((msg === "no_quota" || msg === "no_model") && !b.own && (b.action === "image" || b.action === "video")) {
+      const pm = RC.modelOf(b.action === "image" && b.kind !== "scene" ? "" : b.model);
+      await noteOff(pm && pm.provider === "fal" ? "fal" : "google", b.action === "video" ? "video" : "all");
+    }
     /* a request that carried a key of the person's own answers with one of the plain reasons only, never with a sentence something threw */
     if (b.own && !/^[a-z_]{2,24}$/.test(msg)) return out(req, 502, { error: "ai_failed" });
     /* nothing was taken (refund above). The owner also reads what Google said, so the screen can name what to switch on. */

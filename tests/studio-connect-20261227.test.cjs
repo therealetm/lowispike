@@ -640,7 +640,7 @@ test('the function: the Studio page\'s door is for the signed-in person, members
     r = await x.mcp(tom, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'swipe_search', arguments: {} } }); assert.deepEqual((await r.json()).result.structuredContent.videos.map(v => v.id), ['S1', 'W1'], 'the owner\'s assistant reads the Studio\'s own swipe file');
     r = await x.appCall('session-lena', { action: 'nope' }); assert.equal(r.status, 400); assert.deepEqual(await r.json(), { error: 'bad_action' });
     r = await x.appCall('session-lena', {}, { body: '{broken' }); assert.equal(r.status, 400); r = await x.appCall('session-lena', {}, { body: '[1]' }); assert.equal(r.status, 400);
-    r = await x.appCall('session-lena', { action: 'link_state', pad: 'x'.repeat(5000) }); assert.equal(r.status, 413);
+    r = await x.appCall('session-lena', { action: 'link_state', pad: 'x'.repeat(13000) }); assert.equal(r.status, 413);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: 5000 against a limit of 4096; a talking-video job carries the words of the video it goes by, so the page's door takes 12288 bytes */
     r = await x.appCall('session-lena', { action: 'link_state' }, { method: 'GET', body: undefined }); assert.equal(r.status, 405);
     /* updated 29 Dec 2026: the bare address is also an assistant's door now, so a browser asking first is told "anyone may ask" (no cookie is ever read). Before: 200 with the Studio's own origin. */
     r = await x.hit('', { method: 'OPTIONS', body: undefined, headers: { origin: 'https://therealetm.github.io' } }); assert.equal(r.status, 204); assert.equal(r.headers.get('access-control-allow-origin'), '*'); assert.match(r.headers.get('access-control-allow-headers'), /authorization, apikey, x-client-info/);
@@ -814,7 +814,8 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   /* the swipe file goes up the existing way, and only when the copy lacks something */
   assert.match(UI, /W\.StudioAcc\.save\(\)/); assert.match(UI, /if \(!needs\(\) \|\| !W\.StudioAcc/); assert.doesNotMatch(UI, /studio_accounts/, 'no second upload path');
   /* nothing happens by itself: the file only defines things until its row is tapped */
-  assert.match(UI, /W\.StudioConnect = \{open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: /);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same list without links, jobList, jobDelete, jobSend and fileBlob (what the "Make a video" room asks of this file) */
+  assert.match(UI, /W\.StudioConnect = \{open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: /);
   /* updated 29 Dec 2026: one exception, and only on the person's own doing: they followed their assistant's link to say Yes
      (studio/connect/ hands on with cx=1 in the address). Before: no exception. */
   assert.match(UI, /if \(q\.get\('cx'\) !== '1'\) return null;/); assert.match(UI, /\n  if \(IN\) setTimeout\(function \(\) \{ if \(!ST\) open\(\); \}, 0\);\n/);
@@ -861,8 +862,8 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=2"></script>') && at('<script src="connect-core.js?v=2"></script>') < at('<script src="connect.js?v=2"></script>') && at('<script src="connect.js?v=2"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=2"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=2"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=2"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=3"></script>') && at('<script src="connect-core.js?v=3"></script>') < at('<script src="connect.js?v=3"></script>') && at('<script src="connect.js?v=3"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=3"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=3"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=3"></script>'));
   assert.ok(at('<link rel="stylesheet" href="connect.css?v=2">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-/, 'a rule for this page only: ' + sel);

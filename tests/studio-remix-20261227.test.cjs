@@ -51,8 +51,12 @@ test('the lists the AI may answer from: eight looks, seven beats, five paces, ei
 test('every word of the screens is there in English, German and Spanish; the entry says what you get', () => {
   for (const k of Object.keys(C.TX)) { const a = C.TX[k]; assert.equal(a.length, 3, k); for (const s of a) assert.ok(typeof s === 'string' && s.trim(), k); assert.ok(!/—/.test(a.join('')), k + ': no dash sentences'); }
   /* third pass (the owner: the thing he wants is the video being made): the entry says what you get */
-  assert.deepEqual(C.TX.rowT, ['Make a video (AI)', 'Video machen (KI)', 'Crear un vídeo (IA)']);
-  assert.deepEqual(C.TX.rowS, ['A finished video of you, ready to post', 'Ein fertiges Video von dir, bereit zum Posten', 'Un vídeo tuyo terminado, listo para publicar']);
+  /* 29 Dec 2026, later (the Studio's two main rows; the owner: two things, the spoken creator and the cooking content creator): the
+     row is named by what it makes, beside "Cooking video", and still says what you get. Before: 'Make a video (AI)' /
+     'A finished video of you, ready to post'. */
+  assert.deepEqual(C.TX.rowT, ['Talking video', 'Sprechvideo', 'Vídeo hablando']);
+  assert.deepEqual(C.TX.rowS, ['You, talking like a video you saved', 'Du, sprechend wie in einem Video, das du gespeichert hast', 'Tú, hablando como en un vídeo que guardaste']);
+  { const FC = require('../studio/food-video-core.js'); assert.deepEqual(FC.T.rowT, ['Cooking video', 'Kochvideo', 'Vídeo de cocina']); assert.deepEqual(FC.T.rowS, ['From a photo of your meal', 'Aus einem Foto deines Essens', 'Con una foto de tu comida']); }
   /* 27 Dec 2026 (evening), rewritten. The owner: "Dude, I'm so confused. What did you even do? I wanted our own image AI video
      generator. That's all I wanted, to be honest." The question pages are gone and their words with them ("Which video worked?", the
      cost sentence, "Prepare my 3 strongest", the step lines); what is pinned instead are the words of the one screen. */
@@ -397,15 +401,18 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 27 Dec 2026 (evening): every changed file has a new number, so no phone keeps the question pages (remix 3 -> 4, ai-media 4 -> 5) */
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
      (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=8"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=15"></script>') < at('<script src="remix.js?v=8"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=8"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=8"></script>') && at('<script src="remix.js?v=8"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=8"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
+     and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. */
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=9"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=16"></script>') < at('<script src="remix.js?v=9"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=9"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=9"></script>') && at('<script src="remix.js?v=9"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=1"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=9"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=7">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=8"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=9"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=8"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=9"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -417,9 +424,13 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
 test('the entry: an AI group on the You tab and among the Studio\'s rows, Remix first with what you get, the credits under it', () => {
   /* rewritten 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"; the owner: "four confusing AI doors ... Collapse this to one obvious door"). Before: aiRows itself held Remix, Connect, the credits and the own key, and no food video door. Now the group is the food video (works for everyone, nothing to set up) and "More AI", whose page holds those four (aiMoreRows). */
   const ai = fnBody(HOME, 'aiMoreRows'), door = fnBody(HOME, 'aiRows');
-  assert.match(door, /var rows = row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'remix', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
+  /* 29 Dec 2026, later (the Studio's two main rows): the group is the talking video FIRST (Remix, back out of "More AI"), then the
+     cooking video, then "More AI" (icon credits), whose page starts with the credits. Before: row('pfood', ...) + row('aimore',
+     'remix', ...), and aiMoreRows started with row('remix', ...). */
+  assert.match(door, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
+  assert.ok(door.indexOf("row('remix'") < door.indexOf("row('pfood'") && door.indexOf("row('pfood'") < door.indexOf("row('aimore'"), 'Remix first');
   assert.match(HOME, /if \(k === 'aimore'\) return aiMorePage\(\);/);
-  assert.match(ai, /var rows = row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) \+ row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);/);
+  assert.match(ai, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);/); assert.doesNotMatch(ai, /row\('remix'/, 'one door to it, not two');
   assert.match(door, /<p class="ld-label">' \+ esc\(RC \? RC\.t\('group', L\) : 'AI'\) \+ '<\/p><div class="ld-list st-ai">/); assert.deepEqual(C.TX.group, ['AI', 'KI', 'IA']);
   assert.match(fnBody(HOME, 'youHTML'), /row\('about', 'about', t\('rAbout'\), t\('rAboutS'\)\) \+ '<\/div>' \+ aiRows\(true\) \+/); assert.match(fnBody(HOME, 'rowsHTML'), /schoolRow\(\) \+ aiRows\(false\) \+ row\('about'/);
   assert.match(HOME, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\);/); assert.match(HOME, /remix: '<path d="/, 'its own icon');
@@ -452,7 +463,10 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
   assert.match(UI, /CKEY = 'lowi\.studio\.remix\.comp\.v1'/); assert.match(fnBody(UI, 'comp'), /JSON\.parse\(localStorage\.getItem\(CKEY\) \|\| '\{\}'\)/); assert.match(fnBody(UI, 'saveComp'), /localStorage\.setItem\(CKEY, JSON\.stringify\(comp\(\)\)\)/);
   /* every control has a handler, and every handler a control */
   const drawn = new Set(), handled = new Set(); for (const m of UI.matchAll(/data-rx="(\w+)"/g)) drawn.add(m[1]); for (const m of UI.matchAll(/(?:primary|chip)\('(\w+)'/g)) drawn.add(m[1]);
-  const tap = UI.slice(UI.indexOf("D.addEventListener('click'"), UI.indexOf("D.addEventListener('input'")); for (const m of tap.matchAll(/if \(k === '(\w+)'(?: \|\| k === '(\w+)')?\)/g)) { handled.add(m[1]); if (m[2]) handled.add(m[2]); }
+  const tap = UI.slice(UI.indexOf("D.addEventListener('click'"), UI.indexOf("D.addEventListener('input'")); /* 29 Dec 2026, later (the hand-off, studio/handoff.js): a waiting job has its own button now, "Send to ..." (data-rx="jobHand"), handled on one line with jobSave and jobDrop, so a handler line may name three controls. Before: one or two names a line. */ for (const m of tap.matchAll(/if \(k === '(\w+)'((?: \|\| k === '\w+')*)\)/g)) { handled.add(m[1]); for (const n of m[2].matchAll(/'(\w+)'/g)) handled.add(n[1]); }
+  for (const k of ['jobSave', 'jobDrop', 'jobHand']) assert.ok(drawn.has(k) && handled.has(k), k);
+  assert.match(tap, /if \(k === 'jobSave' \|\| k === 'jobDrop' \|\| k === 'jobHand'\) \{ var jc = b\.closest\('\[data-job\]'\), jb = jc \? jobBy\(jc\.getAttribute\('data-job'\)\) : null; if \(!jb\) return; return k === 'jobSave' \? jobSave\(jb\) : k === 'jobHand' \? jobHand\(jb\) : jobDrop\(jb\); \}/);
+  assert.match(UI, /function jobHand\(j\) \{ if \(HO\(\) && j\) HO\(\)\.open\(\{job: j\.id, onClose: handBack, onGone: handBack\}\); \}/);
   assert.ok(drawn.size >= 30, String(drawn.size)); for (const k of drawn) assert.ok(handled.has(k), 'no handler for ' + k); for (const k of handled) assert.ok(drawn.has(k), 'no control for ' + k);
 });
 

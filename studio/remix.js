@@ -285,7 +285,7 @@
     var rt = route();
     if (rt === 'none') return '<button type="button" class="ld-btn ld-btn--primary rx-way" data-rx="connect">' + esc(t('rConnect')) + '</button><button type="button" class="ld-btn ld-btn--glass rx-way" data-rx="filmSelf">' + esc(t('gFilm')) + '</button>';
     if (rt === 'assistant') return seg + len + '<span class="rx-gap"></span><span class="rx-price is-free" role="img" aria-label="' + esc(t('rAsst')) + '">' + IC.coin + '<b>0</b></span>' +
-      '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(t('rSendA')) + '</span>') + '</button>';
+      '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(hw('hoT', 'rSendA')) + '</span>') + '</button>';
     var send = '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
     return seg + len + pick + (pick ? '<span class="rx-go">' + price + send + '</span>' : '<span class="rx-gap"></span>' + price + send);
   }
@@ -318,10 +318,14 @@
     if (n && (n.what === 'all' || !photo)) return true;    /* this phone met it */
     return OFFSRV.some(function (x) { return x && (x.what !== 'video' || !photo) && C.offOf([x], m); });
   }
-  function route(mode) { return contOf() ? 'app' : C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS}); }
+  /* 29 Dec 2026, later: with the hand-off (studio/handoff.js) nobody has to be connected first: the tap makes the job and the next
+     page is two taps to the person's assistant. So the maker being off always leads to the assistant, never to "connect first". */
+  function HO() { return W.StudioHandoff || null; }
+  function hw(k, fb) { var h = HO(); return h ? h.word(k) : t(fb); }
+  function route(mode) { if (contOf()) return 'app'; var r = C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS}); return r === 'none' && HO() ? 'assistant' : r; }
   function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
   function recheckHTML() { return owner() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
-  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(t(r === 'assistant' ? 'rAsst' : 'rNone')) + '</p>' + recheckHTML(); }
+  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + recheckHTML(); }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   function jobBy(id) { return JOBS.filter(function (j) { return j.id === id; })[0] || null; }
   function loadJobs() {
@@ -381,6 +385,9 @@
     if (m === 'no_link') { LINKS = 0; loadLinks(true); return t('jNoLink'); }
     return t(m === 'full' ? 'jFull' : 'jFail');
   }
+  /* back from the hand-off page: whatever happened there (sent, video came back, deleted) shows in the room */
+  function handBack() { SENDING = false; LAST = ''; loadJobs(); paint(); }
+  function jobHand(j) { if (HO() && j) HO().open({job: j.id, onClose: handBack, onGone: handBack}); }
   function jobSent(r) { CURJ = r.id; CUR = ''; SURE = ''; JOBS = [{id: r.id, kind: 'talk_video', state: 'queued', title: r.title, files: []}].concat(JOBS.filter(function (j) { return j.id !== r.id; })); LAST = ''; paint(); toTop(); loadJobs(); }
   function sendAsst() {
     var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
@@ -389,9 +396,10 @@
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
     var body = C.talkJob({text: c.text, say: sayNow(), card: card, words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: c.mode});
     if (!body.like && C.words(body.text) < 2) { say(t('needIdea')); if (f) f.focus(); return; }
-    SENDING = true; MSG = ''; NEED = ''; paintComp();
-    sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) { f.value = ''; f.blur(); } grow(); jobSent(r); },
-      function (e) { SENDING = false; say(jobErr(e)); });
+    SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
+    var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };
+    if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
+    mk().catch(function (e) { say(jobErr(e)); });
   }
   /* an entry the app's own maker could not make goes to the assistant as it stands: its words where it has some, its video, its look */
   function toAsst(d) {
@@ -402,7 +410,9 @@
       wear: d.wear, wearPic: d.wearPic, lang: outLang(), n: d.n, topic: d.topic, make: d.mode});
     if (!body.like && C.words(body.text) < 2) body.text = C.line(d.prompt, LIM.prompt);
     SENDING = true; paintStage(); paintBar();
-    sendJob(body, d.wearPic ? 'wear:' + d.id : '').then(function (r) { SENDING = false; if (!made(d)) dropDraft(d); jobSent(r); }, function (e) { SENDING = false; LAST = ''; paint(); tell(jobErr(e)); });
+    var mk = function () { return sendJob(body, d.wearPic ? 'wear:' + d.id : '').then(function (r) { SENDING = false; if (!made(d)) dropDraft(d); jobSent(r); return r.id; }, function (e) { SENDING = false; LAST = ''; paint(); throw e; }); };
+    if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
+    mk().catch(function (e) { tell(jobErr(e)); });
   }
   function jobSave(j) {
     var f = (j.files || []).filter(function (x) { return x && x.url; })[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));
@@ -507,7 +517,7 @@
     var o = '<article class="rx-card rx-job' + (ready ? '' : ' is-bare') + '" data-job="' + esc(j.id) + '">';
     if (ready) o += '<div class="rx-box">' + (f0.kind === 'video' ? '<video class="rx-jvid" playsinline controls preload="metadata" src="' + esc(f0.url) + '" aria-label="' + esc(t('jReady')) + '"></video>' : '<img class="has" alt="' + esc(t('jReady')) + '" src="' + esc(f0.url) + '">') + '</div>';
     o += '<div class="rx-side"><p class="rx-now" role="status">' + esc(t(ready ? 'jReady' : j.state === 'working' ? 'jWorking' : 'jSent')) + '</p>' + (j.title ? '<p class="rx-qt">' + esc(j.title) + '</p>' : '') +
-      (ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
+      (ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
     return o + '<div class="rx-acts" role="group">' + chip('jobDrop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p></article>';
   }
   /* nothing made yet: in words, what it needs */
@@ -1131,7 +1141,7 @@
     if (k === 'filmSelf') return filmSelf();
     if (k === 'recheck') return recheck();
     if (k === 'showJob') { CURJ = id; CUR = ''; SURE = ''; paintStage(); return toTop(); }
-    if (k === 'jobSave' || k === 'jobDrop') { var jc = b.closest('[data-job]'), jb = jc ? jobBy(jc.getAttribute('data-job')) : null; if (!jb) return; return k === 'jobSave' ? jobSave(jb) : jobDrop(jb); }
+    if (k === 'jobSave' || k === 'jobDrop' || k === 'jobHand') { var jc = b.closest('[data-job]'), jb = jc ? jobBy(jc.getAttribute('data-job')) : null; if (!jb) return; return k === 'jobSave' ? jobSave(jb) : k === 'jobHand' ? jobHand(jb) : jobDrop(jb); }
     if (k === 'contOut') { c.cont = ''; saveComp(); MSG = ''; return paintComp(); }
     if (k === 'mode') { c.mode = b.getAttribute('data-k') === 'photo' ? 'photo' : 'video'; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'len') { c.n = planNow().n % LIM.scenesMax + 1; saveComp(); MSG = ''; return paintBar(); }

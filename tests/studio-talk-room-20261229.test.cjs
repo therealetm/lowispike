@@ -132,7 +132,7 @@ test('the server checks the job again: nothing without a video or words, clean o
   assert.match(rules, /Same position and framing as the reference video/); assert.match(rules, /The reference talker never appears/); assert.match(rules, /the person's own, not a copy/);
   assert.match(rules, /The look the person asked for \(clothes and place\), which wins over the reference: black hoodie, in my kitchen/); assert.match(rules, /inputs\/look\.jpg shows clothes: the person wears clothes like these\. Take nothing else from that photo\./);
   assert.match(rules, /Say the SAME words as the reference video \(like\.said when it is there, else what is said in the video at like\.link\), faithfully translated into German/);
-  assert.match(rules, /No health or medical claims, no promised results/); assert.match(rules, /Send the finished MP4 back with upload_start and upload_complete\. Never post it and never spend the person's credits\./);
+  assert.match(rules, /No health or medical claims, no promised results/); /* 29 Dec 2026, later (the hand-off, studio/handoff.js): an assistant with a pass has no tools, it sends the file back through send_back on the page it opened; a connected one still uploads. The rule names both. Before: "back with upload_start and upload_complete." */ assert.match(rules, /Send the finished MP4 back the way you were told: send_back on the page you opened, or upload_start and upload_complete\. Never post it and never spend the person's credits\./);
   const own = CC.talkJobOf({ say: 'own', like: { id: 'V1', link: CARD.link } }); assert.match(own.rules.join('\n'), /Write NEW words in English that follow the reference talker's strategy: the same kind of opening, the same order of beats, the same length and the same kind of ending\./); assert.match(own.rules.join('\n'), /Never word for word\./);
   assert.deepEqual(own.inputs, ['you.jpg']); assert.match(own.rules.join('\n'), /Clothes: as in their photo/);
   const typed = CC.talkJobOf({ say: 'typed', text: 'My granola lasts all week.' }); assert.equal(typed.like, null); assert.match(typed.rules.join('\n'), /Use exactly these, nothing added: "My granola lasts all week\."/); assert.match(typed.rules.join('\n'), /A natural phone selfie video/);
@@ -273,22 +273,30 @@ test('the picture server writes the same words in the person\'s language: the wo
   });
 });
 
-test('the bridge: a talking-video job needs a connected assistant, answers where the two photos go, hands them to the assistant as links and removes them with the job', async () => {
+/* 29 Dec 2026, later (the hand-off, studio/handoff.js): a job no longer needs a connected assistant. It is queued at the tap and
+   waits; the pass the person sends is how an assistant reaches it. Before: 409 no_link and nothing queued while nobody was
+   connected ("a talking-video job needs a connected assistant"). A food job with the person's photo answers where it goes too. */
+test('the bridge: a talking-video job waits without a connected assistant, answers where the two photos go, hands them to the assistant as links and removes them with the job', async () => {
   const w = world({ on: false }), body = Object.assign({ action: 'job_create' }, C.talkJob({ say: 'same', card: CARD, words: { transcript: SAID }, wear: 'black hoodie', wearPic: true, lang: 'en', n: 2 }));
   await withWorld('studio-mcp', w, async call => {
-    let r = await call('session-lena', body); assert.equal(r.status, 409); assert.deepEqual(r.j, { error: 'no_link' }); assert.equal(w.jobs.length, 0, 'nobody connected: nothing is queued');
-    w.on = true; r = await call('session-lena', body); assert.equal(r.status, 200); assert.equal(w.jobs[0].kind, 'talk_video'); assert.equal(w.jobs[0].payload.workflow, 'talk-like-this');
+    let r = await call('session-lena', body); assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(w.jobs.length, 1, 'nobody connected: the job is queued all the same and waits');
+    assert.ok(!w.log.some(l => /studio_connect_state/.test(l)), 'the connection is not even asked');
+    assert.equal(w.jobs[0].kind, 'talk_video'); assert.equal(w.jobs[0].payload.workflow, 'talk-like-this');
     assert.deepEqual(r.j.uploads.map(u => u.name), ['you.jpg', 'look.jpg']);
     for (const u of r.j.uploads) { assert.ok(u.url.startsWith(BASE + '/storage/v1/object/upload/sign/studio-assistant/' + LENA + '/' + r.j.id + '/in/' + u.name + '?token='), 'under the person\'s own folder, for this job only'); await fetch(u.url, { method: 'PUT', body: 'jpeg-bytes' }); }
     assert.equal((await call('session-lena', { action: 'job_create', kind: 'talk_video' })).status, 400); assert.equal((await call(null, body)).status, 401);
-    const food = await call('session-lena', { action: 'job_create', title: 'Chicken bowl', steps: ['Chicken', 'Greens'], bite: false }); assert.equal(food.status, 200); assert.deepEqual(food.j.uploads, [], 'a food video is what it was'); assert.equal(w.jobs[1].kind, 'food_video');
+    const food = await call('session-lena', { action: 'job_create', title: 'Chicken bowl', steps: ['Chicken', 'Greens'], bite: false }); assert.equal(food.status, 200); assert.deepEqual(food.j.uploads, [], 'a food video without a photo is what it was'); assert.equal(w.jobs[1].kind, 'food_video');
+    const plate = await call('session-lena', { action: 'job_create', kind: 'food_video', title: 'Chicken bowl', steps: ['Chicken', 'Greens'], bite: false, photo: true }); assert.equal(plate.status, 200); assert.deepEqual(plate.j.uploads.map(u => u.name), ['food.jpg'], 'with the person\'s own photo: where it goes');
+    assert.ok(plate.j.uploads[0].url.startsWith(BASE + '/storage/v1/object/upload/sign/studio-assistant/' + LENA + '/' + plate.j.id + '/in/food.jpg?token=')); assert.deepEqual(w.jobs[2].payload.inputs, ['food.jpg']); assert.match(w.jobs[2].payload.rules[0], /^The dish is the one in inputs\/food\.jpg, the person\u2019s own photo/);
     assert.equal(Object.keys(w.files).length, 2); r = await call('session-lena', { action: 'job_delete', id: w.jobs[0].id }); assert.deepEqual(r.j, { ok: true }); assert.deepEqual(Object.keys(w.files), [], 'the person\'s photos go with the job');
   });
   assert.deepEqual(w.out, [], 'nothing is written to the log');
   /* in the source: the assistant's list gets the photos as links made new each time, and only the two known names */
   assert.match(FNC, /jobsList: async \(\) => withInputs\(uid, await jobsOf\(uid\)\),/); assert.match(FNC, /const url = await signedDownload\(uid \+ "\/" \+ j\.id \+ "\/in\/" \+ name\);/);
-  assert.match(FNC, /filter\(\(n\) => CC\.TALK_INPUTS\.indexOf\(n\) >= 0\)/); assert.match(FNC, /const kind = b\.kind === "talk_video" \? "talk_video" : "food_video";/);
-  assert.match(FNC, /if \(!st\?\.on\) return out\(req, 409, \{ error: "no_link" \}\);\n\s+const made = await call\("studio_job_create"/, 'the connection is asked before anything is queued');
+  /* 29 Dec 2026, later: three known names now (CC.JOB_INPUTS: the two of a talking video and food.jpg). Before: CC.TALK_INPUTS. */ assert.match(FNC, /filter\(\(n\) => CC\.JOB_INPUTS\.indexOf\(n\) >= 0\)\.slice\(0, CC\.JOB_INPUTS\.length\)/); assert.deepEqual(require('../studio/connect-core.js').JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg']); assert.match(FNC, /const kind = b\.kind === "talk_video" \? "talk_video" : "food_video";/);
+  { const jc = FNC.slice(FNC.indexOf('if (b.action === "job_create") {'), FNC.indexOf('if (b.action === "pass_open") {')); assert.ok(jc.length > 300 && jc.length < 1600);
+    assert.doesNotMatch(jc, /studio_connect_state|no_link|st\?\.on/, 'no "connect first" in front of a job'); assert.match(jc, /if \(!payload\) return out\(req, 400, \{ error: "bad_request" \}\);\n[^\n]*\n\s+const made = await call\("studio_job_create", \{ p_uid: me\.uid, p_kind: kind, p_title: payload\.title, p_payload: payload \}\)/);
+    assert.match(jc, /for \(const name of inputsOf\(\{ payload \}\)\) \{ const url = await signedUpload\(me\.uid \+ "\/" \+ made\.id \+ "\/in\/" \+ name\); if \(url\) uploads\.push\(\{ name, url \}\); \}/, 'either kind is answered where its photos go'); }
 });
 
 test('the SQL: one small table only the service role can touch; no user, no key and no provider\'s words in it', () => {
@@ -304,7 +312,11 @@ test('the SQL: one small table only the service role can touch; no user, no key 
 test('no dead end: one tap on send goes to the way that works, and the bar shows that way before the tap', () => {
   const send = fnBody(UI, 'send');
   assert.match(send, /var rt = route\(\); if \(rt === 'none'\) return say\(t\('rNone'\)\); if \(rt === 'assistant'\) return sendAsst\(\);\n\s+if \(running\(\)\) return say\(t\('gOne'\)\);/, 'decided before anything else, so the app\'s own maker is not asked when it is known to be off');
-  assert.match(fnBody(UI, 'route'), /return contOf\(\) \? 'app' : C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS\}\);/);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js): with the hand-off there, "nobody connected" is no longer a dead end: the way
+     is the assistant (the job waits and the person sends it). 'none' is only left when the hand-off file is missing. Before:
+     return contOf() ? 'app' : C.routeOf({...}); */
+  assert.match(fnBody(UI, 'route'), /if \(contOf\(\)\) return 'app'; var r = C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS\}\); return r === 'none' && HO\(\) \? 'assistant' : r;/);
+  assert.match(UI, /function HO\(\) \{ return W\.StudioHandoff \|\| null; \}/); assert.match(UI, /function hw\(k, fb\) \{ var h = HO\(\); return h \? h\.word\(k\) : t\(fb\); \}/);
   const off = fnBody(UI, 'makerOff');
   assert.match(off, /if \(CR && CR\.own\) return false;/); assert.match(off, /if \(NOKEY\) return true;/); assert.match(off, /if \(n && \(n\.what === 'all' \|\| !photo\)\) return true;/); assert.match(off, /C\.offOf\(\[x\], m\)/);
   assert.match(fnBody(UI, 'loadML'), /NOKEY = !!\(j && Array\.isArray\(j\.models\) && !j\.models\.length\); OFFSRV = j && Array\.isArray\(j\.off\) \? j\.off : \[\];/, 'an answer without a list is not "no key"');
@@ -312,9 +324,10 @@ test('no dead end: one tap on send goes to the way that works, and the bar shows
   assert.match(fnBody(UI, 'open'), /loadLinks\(\); loadJobs\(\);/);
   const bar = fnBody(UI, 'barHTML'), none = bar.slice(bar.indexOf("if (rt === 'none')"), bar.indexOf("if (rt === 'assistant')")), asst = bar.slice(bar.indexOf("if (rt === 'assistant')"), bar.indexOf('var send ='));
   assert.match(none, /data-rx="connect">' \+ esc\(t\('rConnect'\)\)/); assert.match(none, /data-rx="filmSelf">' \+ esc\(t\('gFilm'\)\)/); assert.doesNotMatch(none, /data-rx="send"|rx-price/, 'nobody connected: no send that cannot work and no price');
-  assert.match(asst, /data-rx="send" data-kb-send/); assert.match(asst, /esc\(t\('rSendA'\)\)/); assert.match(asst, /aria-label="' \+ esc\(t\('rAsst'\)\) \+ '">' \+ IC\.coin \+ '<b>0<\/b>/, 'the price is what it takes here: nothing');
+  assert.match(asst, /data-rx="send" data-kb-send/); /* 29 Dec 2026, later (the hand-off): the button and the line under the bar take the hand-off's own words when it is there ("Send to {n}", hoT; "It costs no credits here...", hoSub) and the older words when it is not. Before: esc(t('rSendA')) and t('rAsst'). */ assert.match(asst, /'<span>' \+ esc\(hw\('hoT', 'rSendA'\)\) \+ '<\/span>'/); assert.match(asst, /aria-label="' \+ esc\(t\('rAsst'\)\) \+ '">' \+ IC\.coin \+ '<b>0<\/b>/, 'the price is what it takes here: nothing');
   assert.doesNotMatch(asst, /gFree|costFree/); assert.match(bar.slice(bar.indexOf('var price =')), /owner\(\) \? '<span class="rx-price is-free"/, '"Free" stays where it is free: the owner on the app\'s own maker');
-  assert.match(fnBody(UI, 'routeHTML'), /t\(r === 'assistant' \? 'rAsst' : 'rNone'\)/);
+  assert.match(fnBody(UI, 'routeHTML'), /esc\(r === 'assistant' \? hw\('hoSub', 'rAsst'\) : t\('rNone'\)\)/);
+  { const K = require('../studio/connect-core.js'), n = K.HELPER.name; assert.deepEqual(['en', 'de', 'es'].map(l => K.t('hoT', l, {n})), ['Send to ' + n, 'An ' + n + ' senden', 'Enviar a ' + n]); assert.match(K.t('hoSub', 'en', {n}), /^It costs no credits here\. /); }
   assert.equal(C.t('rAsst', 'en'), 'Your assistant makes this one. It costs no credits here.'); assert.equal(C.t('rNone', 'en'), 'The app cannot make AI videos yet. Your own assistant can, or you film it yourself.');
 });
 
@@ -378,5 +391,8 @@ test('every new word is there in English, German and Spanish, in plain words, an
   for (const c of ['.rx-say', '.rx-sayq', '.rx-opts', '.rx-opt', '.rx-route', '.rx-way', '.rx-wide', '.rx-calm', '.rx-jvid', '.rx-lab', '.rx-in', '.rx-wearpic', '.rx-recheck']) assert.ok(block.includes(c + '{') || block.includes(c + ' ') || block.includes(c + ',') || block.includes(c + '.') || block.includes(c + '['), c);
   assert.doesNotMatch(block, /#ffb4b4|#f[0-9a-f]{2}[0-9a-f]{0,3}\b.*err/i, 'a known state is never red'); assert.match(block, /\.rx-opt\{[^}]*min-height:44px/); assert.match(block, /\.rx-page \.rx-way\{[^}]*min-height:48px/);
   assert.match(block, /@media \(max-width:380px\)\{\n  \.rx-opts\{flex-direction:column/); assert.match(block, /@media \(max-height:700px\)/); assert.match(block, /\.rx-card\.rx-job>\.rx-side\{order:-1\}/);
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=7">', '<script src="remix-core.js?v=8"></script>', '<script src="remix.js?v=8"></script>', '<script src="connect-core.js?v=3"></script>', '<script src="connect.js?v=3"></script>']) assert.ok(HTML.includes(tag), tag);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js v=9 (the row's new
+     name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
+     hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged. */
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=7">', '<script src="remix-core.js?v=9"></script>', '<script src="remix.js?v=9"></script>', '<script src="connect-core.js?v=4"></script>', '<script src="connect.js?v=4"></script>', '<script src="handoff.js?v=1"></script>']) assert.ok(HTML.includes(tag), tag);
 });

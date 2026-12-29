@@ -48,7 +48,12 @@ test('jobs_list + upload flow through run() with a stand-in store', async () => 
 test('Make the video films on the phone; the assistant is asked from its own line; no Google call in either', () => {
   const s = read('studio/ai-media.js'), make = s.slice(s.indexOf('function makeFood'), s.indexOf('function openMade')), ask = s.slice(s.indexOf('function askFood'), s.indexOf('/* picture to picture'));
   assert.match(make, /FV\.make\(/); assert.doesNotMatch(make, /jobCreate/);
-  assert.match(ask, /CN\.jobCreate\(\{kind: 'food_video'/);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js): the assistant is asked from the page's FIRST button now. The job is made at the
+     tap WITH the person's own photo beside it (jobSend, food.jpg) and the hand-off page takes over; nobody has to be connected first.
+     Before: CN.jobCreate({kind: 'food_video', ...}) from a quiet line, then a toast. */
+  assert.match(ask, /ho\.open\(\{make: function \(\) \{ return toBlob\(fd\.cut \|\| asUrl\(fd\.food\)\)\.then\(function \(bl\) \{ return W\.StudioConnect\.jobSend\(\{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}, \{'food\.jpg': bl\}\); \}\); \},/);
+  assert.match(ask, /onClose: loadJobs, onGone: loadJobs\}\);/); assert.doesNotMatch(ask, /S\.toast|localStorage|CN\.open\(\)/, 'no toast into the void, no memory of having asked, no detour through the Connect page');
+  assert.match(s, /if \(k === 'vmuse'\) return askFood\(\);\n\s+if \(k === 'vjob'\) return openJob\(b\.dataset\.id\);/); assert.doesNotMatch(s, /'vask'|'vaskopen'|lowi\.fv\.asked/);
   assert.ok(!/call\(\{action: 'image'/.test(make + ask));
 });
 

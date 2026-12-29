@@ -94,7 +94,9 @@ test('food-video: "Make the video" films on the phone at once: no link, no credi
 });
 test('food-video: one door in the Studio menu; nobody reads a provider\'s billing or key any more', () => {
   const HOME = R('studio/home.js'), RC = require('../studio/remix-core.js');
-  assert.match(HOME, /var rows = row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'remix'/);
+  /* 29 Dec 2026, later: the Studio's two main rows. The talking video (remix) left "More AI" and stands first, then the cooking
+     video, then "More AI" (icon credits). Before: row('pfood', ...) + row('aimore', 'remix', ...). */
+  assert.match(HOME, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
   for (const o of [true, false]) for (const c of ['off', 'offv', 'nokey']) for (const p of [undefined, 'fal']) assert.ok(!/Google|key|Schlüssel|clave|billing|Abrechnung|facturación|FAL/.test(['en', 'de', 'es'].map(l => RC.failLine(c, l, o, p)).join(' ')), c);
   assert.doesNotMatch(R('studio/remix.js'), /rx-why/);
 });
@@ -284,13 +286,21 @@ test('food-video: it says what it cost and who made it, before the tap and on th
   [/saw on your plate/, /auf deinem Teller gesehen/, /vio en tu plato/].forEach((re, i) => assert.match(C.T.whoWords[i], re));
   const UI = R('studio/ai-media.js'), FV = R('studio/food-video.js');
   /* before the tap: one quiet line under the button (a guest's video has one label and no sound, so it does not promise a voice) */
-  assert.match(UI, /data-am="vmake">' \+ esc\(t\('makeV'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: FD\.guest \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
+  /* 29 Dec 2026, later: the on-phone video is the SECOND button now (the storyboard, word 'board'; 'boardOnly' = the old
+     "Make the video" when the hand-off is not there); its cost line stays right under it. Before: data-am="vmake">' + esc(t('makeV')). */
+  assert.match(UI, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">' \+ esc\(ft\(HO\(\) \? 'board' : 'boardOnly'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: FD\.guest \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
+  /* and the first button hands the plate to the person's own assistant, with its own honest line: no credits here */
+  assert.match(UI, /\(HO\(\) \? '<button class="btn pri" data-am="vmuse">' \+ esc\(ft\('withHelper', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('withHelperS', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/p>' : ''\)/);
+  for (const k of ['withHelper', 'withHelperS', 'board', 'boardOnly']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 8 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
+  [/costs no credits here/, /kostet es keine Credits/, /no cuesta créditos/].forEach((re, i) => assert.match(C.T.withHelperS[i], re));
+  assert.deepEqual(C.T.boardOnly, ['Make the video', 'Video machen', 'Hacer el vídeo']);
   for (const l of C.LANGS) { const full = C.t('cost', l, { more: C.t('costMore', l) }), bare = C.t('cost', l, { more: '' }); assert.ok(!/[{}]/.test(full + bare) && /\.$/.test(full) && /\.$/.test(bare) && full.length <= 135, full); }
   /* ready: one quiet line under the video; the words only when the plate was read, the voice only when there is one */
   assert.match(UI, /'<p class="note am-who">' \+ esc\(ft\('who'\) \+ \(j\.read !== false \? ' ' \+ ft\('whoWords'\) : ''\) \+ \(j\.voiced \? ' ' \+ ft\('whoVoice'\) : ''\)\) \+ '<\/p>'/);
   assert.ok(UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') > UI.indexOf('<video class="am-vid"') && UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') < UI.indexOf('data-am="vsave"'));
   assert.match(UI, /FD\.unread = !FD\.guest; FD\.read = false;/); assert.match(FV, /j\.read = meal\.read !== false;/, 'kept with the video, so a reopened one says the same');
-  assert.equal(UI.split('am-who').length - 1, 2, 'one line each place, not a paragraph');
+  /* 29 Dec 2026, later: three places now (under the hand-off button, under the storyboard button, under the ready video). Before: 2. */
+  assert.equal(UI.split('am-who').length - 1, 3, 'one line each place, not a paragraph');
   /* and the picture shown before the tap is the cut that will be filmed, not the screenshot with its bars */
   assert.match(UI, /'<img class="am-src" alt="" src="' \+ \(FD\.cut \|\| asUrl\(FD\.food\)\) \+ '">'/); assert.match(UI, /\}\)\.then\(cutFood\)\.then\(function \(\) \{ if \(FD\) \{ FD\.busy = ''; paintFood\(\); \} \}\);/);
   assert.match(UI, /var cr = C\.crop\(im\.naturalWidth, im\.naturalHeight, fd\.box, C\.spots\(fd\.spots, fd\.steps\.length\)\)/, 'the same cut as the film');
@@ -305,5 +315,6 @@ test('food-video: a name too long for its place is written by its first part, ne
   assert.match(UI, /sn\.names = sn\.steps\.map\(function \(s, i\) \{ var L = sn\.lay\[i\], wide = function \(t, px\) \{[^}]*return x\.measureText\(t\)\.width > L\.max; \}; return wide\(s, 40\) \? C\.shortName\(s\) : s; \}\);/);
   assert.match(UI, /text = \(sn\.names \|\| sn\.steps\)\[i\]/); assert.match(UI, /fit\(x, sn\.names\[i\], sn\.lay\[i\]\.max, 40, 26\)/);
   assert.match(UI, /if \(big && small && big > Math\.round\(small \* 1\.5\)\) big = Math\.round\(small \* 1\.5\);/, 'the two sizes stay close');
-  assert.match(R('studio/index.html'), /food-video-core\.js\?v=6/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
+  /* 29 Dec 2026, later: food-video-core.js?v=7 (the hand-off's words: withHelper, board, fromHelper, jobReady, jobWait). Before: v=6. */
+  assert.match(R('studio/index.html'), /food-video-core\.js\?v=7/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
 });

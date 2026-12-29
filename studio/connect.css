@@ -98,3 +98,25 @@ html.st-hub .cx-page{--cx-bg:#04161f}
   .cx-bigcode{font-size:24px}
   .cx-as{padding:10px 12px;gap:10px}
 }
+/* 29 Dec 2026: the hand-off page (studio/handoff.js): two taps, then the finished video in the same place */
+.ho{display:grid;gap:10px;align-content:start}
+.ho .ho-lead{margin:4px 2px 0;font-size:24px;line-height:1.2}
+.ho-sub{margin:0 2px 8px;font-size:15px;line-height:1.35;color:var(--ld-ink-2)}
+.ho .ld-btn--block{box-sizing:border-box;width:100%;text-decoration:none;min-height:56px;font-size:17px;gap:10px}
+.ho-n{flex:0 0 auto;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.18);font-size:14px;font-weight:800;line-height:1}
+.ld-btn--glass .ho-n{background:rgba(255,255,255,.14)}
+.ho-ic{flex:0 0 auto;width:20px;height:20px}
+.ho .cx-msg{margin:0 2px}
+.ho-then{margin:6px 2px 0;font-size:16px;line-height:1.35;color:var(--ld-ink,#fff)}
+.ho-text{margin:0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,255,255,.18);font-size:12px;line-height:1.4;color:var(--ld-ink-2);overflow-wrap:anywhere;-webkit-user-select:all;user-select:all;max-height:7.4em;overflow-y:auto}
+.ho-state{display:flex;align-items:center;gap:10px;margin:8px 2px 0;font-size:16px;line-height:1.3;font-weight:600;color:var(--ld-ink,#fff)}
+.ho-state.is-done{color:var(--ld-accent,#7fe7d2)}
+.ho-spin{flex:0 0 auto}
+.ho-get{display:block;margin:6px 2px 0;font-size:15px;font-weight:600;color:var(--ld-accent,#7fe7d2);text-decoration:none}
+.ho-fine{margin:6px 2px 0;font-size:13px;line-height:1.4;color:var(--ld-ink-2)}
+.ho-del{justify-self:start;margin-top:4px}
+.ho-vid{display:block;width:100%;max-height:62vh;border-radius:16px;background:#000;object-fit:contain}
+.ho-pics{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ho-pics img{flex:0 0 auto;height:140px;border-radius:10px}
+@media (max-width:340px){.ho .ho-lead{font-size:21px}.ho .ld-btn--block{font-size:16px}}
+@media (min-width:700px){.ho{max-width:520px;margin-inline:auto}}

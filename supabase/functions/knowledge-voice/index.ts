@@ -13,6 +13,9 @@ const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_RO
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const TTS_PREF = (Deno.env.get("GEMINI_TTS_MODEL") || "").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
+/* 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): the voice of a food video is for everyone who is signed in, not
+   only members: at most PLATE_DAY a day each and PLATE_ALL a day for the whole app, short texts only, and FOOD_VOICE_OFF=1 stops it. */
+const PLATE_DAY = 4, PLATE_ALL = 300, PLATE_MAX = 700;
 const NOTE_DAY = 15, HEAR_DAY = 120, MAX_AUDIO = 6 * 1024 * 1024, MAX_NOTE = 5000;
 
 function cors(req) {
@@ -34,9 +37,9 @@ async function who(req) {
   if (await rpcAs(auth, "is_app_owner")) return { level: "owner", uid };
   return { level: (await rpcAs(auth, "is_studio_member")) ? "member" : "none", uid };
 }
-async function take(subject, feature, max) {
+async function take(subject, feature, max, all = 0) {
   const free = subject === "owner", NO_CAP = 1_000_000_000;
-  try { const r = await fetch(SB + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: free ? NO_CAP : max, p_global_max: free ? NO_CAP : 5000 }) }); return r.ok ? String(await r.json()) : "error"; } catch (_e) { return "error"; }
+  try { const r = await fetch(SB + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: SR, Authorization: "Bearer " + SR, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: free ? NO_CAP : max, p_global_max: free ? NO_CAP : (all || 5000) }) }); return r.ok ? String(await r.json()) : "error"; } catch (_e) { return "error"; }
 }
 function untilPacificMidnight() {
   const now = new Date(), la = new Date(now.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }));
@@ -154,6 +157,13 @@ Deno.serve(async (req) => {
     }
     const w = await who(req);
     if (w.level === "out") return out(req, 401, { error: "sign_in" });
+    if (body.action === "plate") {
+      if (Deno.env.get("FOOD_VOICE_OFF") === "1") return out(req, 503, { error: "off" });
+      const text = clip(body.text, PLATE_MAX); if (!text) return out(req, 400, { error: "empty" });
+      if ((await take(w.level === "owner" ? "owner" : w.uid, "food-voice", PLATE_DAY, PLATE_ALL)) !== "ok") return out(req, 429, { error: "daily" });
+      const r = await note(text, /^(en|de|es)$/.test(body.lang) ? body.lang : "en"); if (!r.ok) return fail(req, r);
+      return out(req, 200, { ok: true, audio: r.audio, mime: "audio/wav", secs: r.secs });
+    }
     if (w.level === "none") return out(req, 403, { error: "members_only" });
     const lang = /^(en|de|es)$/.test(body.lang) ? body.lang : "en", subject = w.level === "owner" ? "owner" : w.uid;
     if (body.action === "note") {

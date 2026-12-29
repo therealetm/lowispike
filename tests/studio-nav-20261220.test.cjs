@@ -36,7 +36,8 @@ test('school.js: in the tab it mounts (no page, no Back); open() in the tab swit
   assert.match(fnBody(UI, 'repaint'), /if \(TABEL && TABEL\.isConnected\)/, 'the tab repaints when the server answers');
   assert.match(UI, /W\.StudioSchool = \{open: open, load: load, mount: mount,/);
   assert.match(UI, /page\('sclesson'|function openLesson/);
-  assert.match(SCSS, /\.sc-eye\{/);
+  /* changed 29 Dec 2026 (the bento box): the School's name is the head compartment's title, not a small line over the card. Before: /\.sc-eye\{/ */
+  assert.match(SCSS, /\.sc-h\{/); assert.doesNotMatch(SCSS, /\.sc-eye/);
 });
 
 test('mount draws the front page into the tab element and loads once', () => {
@@ -52,8 +53,9 @@ test('mount draws the front page into the tab element and loads once', () => {
   const S = W.StudioSchool; assert.ok(S && S.mount);
   S.mount(el);
   assert.ok(el.classList.list.includes('sc-tab') && el.classList.list.includes('sc-page'));
-  assert.match(el.innerHTML, /<p class="sc-eye">Creator School<\/p>/);
-  assert.match(el.innerHTML, /class="sc-pg"/);
+  /* changed 29 Dec 2026 (the bento box). Before: <p class="sc-eye"> and class="sc-pg" */
+  assert.match(el.innerHTML, /<h2 class="sc-h">Creator School<\/h2>/);
+  assert.match(el.innerHTML, /class="bx sc-pg"/);
   S.open();
   assert.ok(calls.includes('tab:school'), 'open() in the tab shows the tab instead of a page');
 });

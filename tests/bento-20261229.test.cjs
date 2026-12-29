@@ -1,0 +1,57 @@
+/* 29 Dec 2026 (Emmanuel: "you actually want the bento box design everywhere. You know, that's going to be our core thing ... The glowy
+   bento box, but you know, Japanese bento box logic. Apply that, please, especially in the schoolroom ... a lot of the image is not even
+   working ... the voice notes have been made. That's the most important thing."). DECISIONS.md "the bento box is the app's design". */
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), R = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const BX = R('bento.css'), SC = R('studio/school.js'), CSS = R('studio/school.css'), SH = R('studio/index.html'), C = require('../studio/school-core.js');
+const bare = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('one file holds the box: tray, compartments, colours, light, badge, button; every part of the light has a plain fallback', () => {
+  for (const c of ['.bx{', '.bx-t{', '.bx-t.bx-high{', '.bx-t.bx-low{', '.bx-i{', '.bx-h{', '.bx-btn{', '.bx-k-pink{', '.bx-k-violet{']) assert.ok(BX.includes(c), c);
+  assert.match(BX, /\.bx,\.bx-k-teal\{--bx-k:#5eead4/, 'the tray sets the colour, so a row can hand its own colour down to its tiles');
+  assert.doesNotMatch(bare(BX), /\.bx-t[^{]*\{--bx-k:/, 'a tile never sets a colour of its own accord');
+  const t = bare(BX).slice(bare(BX).indexOf('.bx-t{')); const rule = t.slice(0, t.indexOf('}'));
+  for (const p of ['background:', 'border', 'box-shadow:']) { const l = rule.split(p); assert.ok(l.length >= 3, p + ' stands twice: plain first, then color-mix'); }
+  assert.ok(rule.indexOf('background:linear-gradient') < rule.indexOf('color-mix(in srgb,var(--bx-k) 72%'));
+});
+
+test('the light is still: no blur filter, no animation; reduced motion and high contrast are answered; no round controls', () => {
+  assert.doesNotMatch(bare(BX), /filter:|animation|@keyframes/);
+  assert.match(BX, /prefers-reduced-motion:reduce/); assert.match(BX, /prefers-contrast:more/);
+  assert.doesNotMatch(bare(BX), /border-radius:50%/);
+  assert.strictEqual((bare(CSS).match(/border-radius:50%/g) || []).length, 1, 'in the School only the teacher\'s picture is a circle');
+});
+
+test('the Studio loads the box before the School\'s own rules', () => {
+  assert.ok(SH.indexOf('../bento.css?v=') > 0 && SH.indexOf('../bento.css?v=') < SH.indexOf('school.css?v='));
+});
+
+test('the ten voice notes are real sound files of the app; the page plays the copy next to it, only on a tap', () => {
+  for (let i = 1; i <= 10; i++) { const b = fs.readFileSync(path.join(ROOT, 'studio/school-audio/lesson-' + i + '.mp3')); assert.ok(b.length > 400000, i + ': whole'); assert.ok(b.slice(0, 3).toString() === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0), i + ': an mp3'); }
+  assert.ok(!fs.readdirSync(path.join(ROOT, 'studio')).some((f) => /audio\.txt$/.test(f)), 'no sound packed as text any more');
+  assert.match(SC, /function voiceSrc\(u\)/); const fn = new Function('return ' + /function voiceSrc\(u\) \{.*\}/.exec(SC)[0])();
+  assert.strictEqual(fn('https://lowispike.com/studio/school-audio/lesson-7.mp3'), 'school-audio/lesson-7.mp3');
+  assert.strictEqual(fn('https://lena-kocht.example/talk.mp3'), 'https://lena-kocht.example/talk.mp3', 'the owner\'s own link stays');
+  assert.doesNotMatch(SC, /autoplay = true;[^\n]*AU|AU\.autoplay/); assert.match(SC, /if \(k === 'listen'\) return listen\(b\);/);
+  assert.match(SC, /onClose: hush/, 'closing the lesson stops the voice'); assert.match(SC, /MSG = ''; hush\(\);/, 'so does another lesson');
+  assert.match(R('sw.js'), /school-audio\\\/\[\^\/\]\+\\\.mp3\$\/\.test\(url\.pathname\)\) return;/, 'the phone asks for pieces of the sound: straight to the network');
+});
+
+test('no picture inside the code any more, and the one picture is whole', () => {
+  assert.doesNotMatch(SC, /data:image/); assert.ok(SC.length < 80000);
+  const b = fs.readFileSync(path.join(ROOT, 'studio/school-teacher.webp')); assert.strictEqual(b.slice(0, 4).toString(), 'RIFF'); assert.strictEqual(b.readUInt32LE(4) + 8, b.length, 'not cut off');
+  assert.match(SC, /src="school-teacher\.webp" alt="" width="84" height="84"/);
+});
+
+test('the front page: one big tile, then the chapters as rows without a lonely tile', () => {
+  assert.deepStrictEqual([1, 2, 3, 4, 5, 6, 7].map(C.spans), [[6], [3, 3], [2, 2, 2], [3, 3, 3, 3], [2, 2, 2, 3, 3], [2, 2, 2, 2, 2, 2], [2, 2, 2, 3, 3, 3, 3]]);
+  for (let n = 1; n < 30; n++) assert.strictEqual(C.spans(n).reduce((a, b) => a + b, 0) % 6, 0, n + ' tiles fill their rows'); assert.deepStrictEqual(C.spans(0), []);
+  assert.strictEqual((SC.match(/bigHTML\(/g) || []).length, 2, 'drawn once');
+  assert.doesNotMatch(SC, /proofHTML|stagesHTML|sc-chips|sc-hero/);
+});
+
+test('chapter names without the word module, lengths as a clock', () => {
+  assert.strictEqual(C.chapter('Module 1 · Start clean'), 'Start clean'); assert.strictEqual(C.chapter('Modul 2: Los'), 'Los'); assert.strictEqual(C.chapter('Módulo 3 - Ya'), 'Ya'); assert.strictEqual(C.chapter('Modules'), 'Modules'); assert.strictEqual(C.chapter('Module 4'), 'Module 4'); assert.strictEqual(C.chapter(''), '');
+  assert.deepStrictEqual([42, 60, 125, 0, 'x'].map(C.clock), ['0:42', '1:00', '2:05', '', '']);
+});

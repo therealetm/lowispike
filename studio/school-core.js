@@ -58,6 +58,11 @@
   }
   /* whole minutes, at least 1 when there is any length; 0 = unknown, nothing is shown */
   function mins(secs) { var s = Number(secs) || 0; return s > 0 ? Math.max(1, Math.round(s / 60)) : 0; }
+  /* 29 Dec 2026 (the bento box): 42 -> "0:42", '' without a length; the tiles of one chapter on six columns: rows of three, and never a
+     single tile left alone in a row (4 = 2 + 2, 5 = 3 + 2, 7 = 3 + 2 + 2); "Module 1 · Start clean" -> "Start clean" */
+  function clock(secs) { var s = Math.floor(Number(secs) || 0); return s > 0 ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : ''; }
+  function spans(n) { var o = [], k = Math.max(0, n | 0), halves = k === 1 ? 0 : k % 3 === 1 ? 4 : k % 3 === 2 ? 2 : 0, i; if (k === 1) return [6]; for (i = 0; i < k; i++) o.push(i < k - halves ? 2 : 3); return o; }
+  function chapter(name) { return str(name).replace(/^\s*(?:module|modul|m\u00f3dulo)\s*\d+\s*[\u00b7:.\-]?\s*/i, '').trim() || str(name).trim(); }
   /* the owner's form -> {ok, lesson} or {ok: false, why: 'title' | 'video'} */
   function lesson(f) {
     f = f || {}; var title = str(f.title).replace(/\s+/g, ' ').trim().slice(0, 120); if (!title) return {ok: false, why: 'title'};
@@ -69,5 +74,5 @@
   }
   /* move one id one place up (-1) or down (+1); the same list back when it cannot move */
   function move(ids, id, by) { var a = (ids || []).slice(), i = a.indexOf(id), j = i + (by < 0 ? -1 : 1); if (i < 0 || j < 0 || j >= a.length) return a; a[i] = a[j]; a[j] = id; return a; }
-  return {CUR: CUR, video: video, modules: modules, progress: progress, prune: prune, button: button, price: price, mins: mins, lesson: lesson, move: move};
+  return {CUR: CUR, video: video, modules: modules, progress: progress, prune: prune, button: button, price: price, mins: mins, clock: clock, spans: spans, chapter: chapter, lesson: lesson, move: move};
 });

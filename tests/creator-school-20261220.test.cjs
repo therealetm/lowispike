@@ -362,7 +362,8 @@ test('copy: English, German and Spanish for every line; the four levels; no prom
 
 test('look and feel: touch targets, focus rings, reduced motion, the round Back on the camera page', () => {
   assert.match(CSS, /\.sc-mini\{[^}]*width:44px;height:44px/); assert.match(CSS, /\.sc-hbtn\{[^}]*width:44px;height:44px/); assert.match(CSS, /\.sc-step\{[^}]*min-height:52px/);
-  assert.match(CSS, /\.sc-cta \.ld-btn\{min-height:52px/); assert.match(CSS, /\.sc-page \.ml-u \.ld-chip\{min-height:44px\}/);
+  /* changed 29 Dec 2026 (the bento box): the buttons are ../bento.css .bx-btn. Before: .sc-cta .ld-btn */
+  assert.match(CSS, /\.sc-cta \.bx-btn\{min-height:52px/); assert.match(CSS, /\.sc-page \.ml-u \.ld-chip\{min-height:44px\}/);
   assert.match(CSS, /\.sc-l:focus-visible,[^{]*\{outline:2px solid var\(--sc-acc\);outline-offset:2px\}/);
   assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.sc-bar i\{transition:none\}[^@]*transform:none\}\}/);
   assert.doesNotMatch(CSS, /animation:|@keyframes/, 'nothing moves by itself');

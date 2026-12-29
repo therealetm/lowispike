@@ -278,8 +278,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11 */
-  assert.ok(at('<script src="connect.js?v=7"></script>') < at('<script src="handoff.js?v=5"></script>'));
-  for (const tag of ['connect.css?v=7', 'connect-core.js?v=7', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=12', 'remix-core.js?v=10']) at(tag);
+  assert.ok(at('<script src="connect.js?v=8"></script>') < at('<script src="handoff.js?v=6"></script>'));
+  for (const tag of ['connect.css?v=8', 'connect-core.js?v=7', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=12', 'remix-core.js?v=10']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

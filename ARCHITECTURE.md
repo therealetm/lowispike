@@ -355,6 +355,7 @@ Studio camera format (16 Dec 2026): `studio/cam-core.js` owns the rules with no 
 ### Studio creators (19 Dec 2026)
 | File | What |
 |---|---|
+| `avatar-photo.js` | The profile picture from the pick to the server (29 Dec 2026): small, middle and whole file, waiting on the phone, the sharp size on a screen. Used by `index.html`, `profile-page.js`, the public page `u/`. |
 | `studio/creators-core.js` | Pure part (`W.StudioCreatorsCore`, also `require`d by the tests): `md` (an answer as escaped, formatted HTML), `turns` (the last 8 turns that go with a question), `load` / `save` / `newer` (the chat's copy on the phone), `groupOld` (creators from the Knowledge list when the server is older), `progress`, `initials`, `avatarOk`, `linkOk`. |
 | `studio/creators.js`, `studio/creators.css` | `W.StudioCreators` (`open`, `openCreator`, `openAll`, `mountCard`, `fromVideo`, `reload`, `canFetch`, `label`): the door card on the Download tab, the creators page, a creator's chat, a creator's videos. Talks to `knowledge` (`creators`, `creator`, `creatortext`, `ask` / `history` / `clear` with `only: "cr:<key>"`) and to `tx` (`stop`, `fromvideo`, `start` with `how: "video"`). Loaded after `knowledge.js`, before `home.js`. |
 | `studio/home.js` | `dlPaint` puts the door's slot (`.st-dl-cr`) first and hands it to `StudioCreators.mountCard`; `dlPage` mounts the words tool with `jobs: false` and `onStarted` (close the page, open the creators). |

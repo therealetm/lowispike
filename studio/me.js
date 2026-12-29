@@ -9,6 +9,7 @@
    - Both lie in the person's private file store (supabase/functions/studio-mcp: me_get, me_add, me_set, me_clear) and go along with
      a job as person-1.jpg, person-2.jpg, voice.wav. "Delete everything" empties it; deleting the account does too.
    StudioMe.card()    the row that says who is in the video, for the rooms
+   StudioMe.front()   the same row on the Studio's front page: "More photos of you"
    StudioMe.ready(o)  right before a video is sent: takes the profile picture by itself if it shows one face; asks only for what is
                       missing. Resolves {alone: true} for a video without a person, null when the person went back.
    Nothing here opens by itself. Style: studio/connect.css (.me-*). The words never name the assistant ({n} is filled in). */
@@ -60,6 +61,8 @@
     next: ['Go on', 'Weiter', 'Seguir'], alone: ['Without me: only the food', 'Ohne mich: nur das Essen', 'Sin mí: solo la comida'],
     fail: ['That did not work. Please try again.', 'Das hat nicht geklappt. Bitte noch mal.', 'No ha funcionado. Inténtalo otra vez.'],
     signIn: ['Sign in to save your photos and your voice.', 'Melde dich an, um Fotos und Stimme zu speichern.', 'Inicia sesión para guardar tus fotos y tu voz.'], signB: ['Sign in', 'Anmelden', 'Iniciar sesión'],
+    fT: ['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'], fS: ['So it is really you in your AI videos.', 'Damit in KI-Videos wirklich du zu sehen bist.', 'Para que en tus vídeos con IA salgas tú.'],
+    fGo: ['+ Photo', '+ Foto', '+ Foto'], fFull: ['Your photos', 'Deine Fotos', 'Tus fotos'],
     cT: ['You in the video', 'Du im Video', 'Tú en el vídeo'], cEdit: ['Change', 'Ändern', 'Cambiar'], cNone: ['Add your photo and voice', 'Foto und Stimme festlegen', 'Añade tu foto y tu voz'],
     c1: ['1 photo', '1 Foto', '1 foto'], cN: ['{i} photos', '{i} Fotos', '{i} fotos'], cP: ['your profile picture', 'dein Profilbild', 'tu foto de perfil'],
     cV: ['voice: {v}', 'Stimme: {v}', 'voz: {v}'], cOwn: ['your own voice', 'deine eigene Stimme', 'tu propia voz'], cNoV: ['voice still open', 'Stimme noch offen', 'voz por elegir']
@@ -136,7 +139,7 @@
   /* the profile picture, the sharpest there is */
   function profile() {
     var u = user(), a = String(u.avatarUrl || ''), l = [];
-    if (/^https:\/\//.test(a)) { if (/-hd\.jpg/.test(a)) l.push(a.replace('-hd.jpg', '-hd-big.jpg')); l.push(a); }
+    if (/^https:\/\//.test(a)) { var m = /^(.+\/avatar-\d+-hd)(?:-\d+x\d+)?\.jpg$/.exec(a); if (m) l.push(m[1] + '-big.jpg'); l.push(a);   /* 29 Dec 2026: the whole photo, as it was uploaded (avatar-photo.js) */ }
     if (/^data:image\//.test(u.avatar || '')) l.push(u.avatar);
     return l;
   }
@@ -285,7 +288,22 @@
     return '<span class="me-th"' + (pic ? ' style="background-image:url(&quot;' + esc(pic) + '&quot;)"' : '') + ' aria-hidden="true"></span><span class="me-tx"><b>' + esc(t('cT')) + '</b><small>' + esc(line) + '</small></span><span class="me-go">' + esc(t('cEdit')) + '</span>';
   }
   function card() { if (!KNOWN && !LOADING) load().catch(function () { }); return '<button type="button" class="me-card" data-me-card="1">' + cardIn() + '</button>'; }
-  function cards() { D.querySelectorAll('.me-card').forEach(function (e) { e.innerHTML = cardIn(); }); LIS.forEach(function (f) { try { f(ME); } catch (e) { } }); }
+  /* the same door on the Studio's front page, right under "Make a video with AI" (29 Dec 2026, the owner: "where do I even see the upload
+     more image so your AI can clone you button"). It names what it is for, shows the pictures there are, and says "Add" while there is
+     room for more. The server is asked only once the page is really on screen, and at most once a minute. */
+  var ASKAT = 0, MISS = 0;
+  function onScreen() { if (D.hidden) return false; try { var f = W.parent !== W ? W.frameElement : null; if (f && f.parentNode && f.parentNode.classList.contains('rdsf-pre')) return false; } catch (e) { } return true; }
+  function frontIn() {
+    var pr = profile(), m = ME, l = m && m.photos.length ? m.photos.map(function (p) { return p.url; }) : pr.length ? [pr[pr.length - 1]] : [], full = !!(m && m.photos.length >= PERS.photos);
+    var n = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length})) + (m.sample ? ' · ' + t('cOwn') : '') : '';
+    return '<span class="me-ths n' + Math.min(3, l.length) + '" aria-hidden="true">' + (l.length ? l.slice(0, 3).reverse().map(function (u) { return '<i style="background-image:url(&quot;' + esc(u) + '&quot;)"></i>'; }).join('') : '<i class="is-none">' + W.StudioMe.icon() + '</i>') + '</span>' +
+      '<span class="me-tx"><b>' + esc(t(full ? 'fFull' : 'fT')) + '</b>' + (full ? '' : '<small>' + esc(t('fS')) + '</small>') + (n ? '<small class="me-n">' + esc(n) + '</small>' : '') + '</span><span class="me-go">' + esc(t(full ? 'cEdit' : 'fGo')) + '</span>';
+  }
+  function front() {
+    if (!KNOWN && !LOADING && onScreen() && Date.now() - ASKAT > 60000) { ASKAT = Date.now(); load().catch(function () { if (MISS++ < 5) ASKAT = 0; }); }   /* right after the start the sign-in is not ready yet: the next paint of the page asks again */
+    return '<button type="button" class="me-card me-front" data-me-card="1">' + frontIn() + '</button>';
+  }
+  function cards() { D.querySelectorAll('.me-card').forEach(function (e) { e.innerHTML = e.classList.contains('me-front') ? frontIn() : cardIn(); }); LIS.forEach(function (f) { try { f(ME); } catch (e) { } }); }
   D.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-me-card]') : null; if (b) open(); });
 
   /* ---------- right before a video is sent ---------- */
@@ -308,5 +326,5 @@
   }
   /* the stored photos as files, for the room "Make a video" on a new phone */
   function files() { return load().then(function () { return Promise.all(ME.photos.slice(0, 3).map(function (p) { return ofUrl(p.url).then(function (c) { return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }); })); }).catch(function () { return []; }); }
-  W.StudioMe = {open: open, card: card, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
+  W.StudioMe = {open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
 })();

@@ -11678,7 +11678,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="keyboard-fit.css?v=20261229-183801"><script src="keyboard-fit.js?v=20261229-183801"></script>
 <link rel="stylesheet" href="lowi-ampel.css?v=20261229-183801"><script src="lowi-ampel.js?v=20261229-183801"></script><!-- 20 Dec 2026: the LOWiSCORE strip (meal label, meal page, share picture) -->
 <link rel="stylesheet" href="follow-meals.css?v=20261229-183801"><script src="follow-meals-core.js?v=20261229-183801"></script><script src="follow-meals.js?v=20261229-183801"></script>
-<link rel="stylesheet" href="profile-page.css?v=20261229-183801"><script src="profile-page.js?v=20261229-183801"></script>
+<link rel="stylesheet" href="profile-page.css?v=20261229-183801"><script src="avatar-photo.js?v=20261229-183801"></script><script src="profile-page.js?v=20261229-183801"></script>
 <link rel="stylesheet" href="one-door.css?v=20261229-183801"><script src="one-door.js?v=20261229-183801"></script>
 <!-- 24 Dec 2026: the creator page (links, social, codes, contact, Impressum): the rules and drawing, then the editor "My page" -->
 <link rel="stylesheet" href="page-kit.css?v=20261229-183801"><script src="page-kit-core.js?v=20261229-183801"></script><script src="page-kit.js?v=20261229-183801"></script><script src="page-import-core.js?v=20261229-183801"></script><script src="page-guide-core.js?v=20261229-183801"></script><script src="page-guide.js?v=20261229-183801"></script>
@@ -11869,7 +11869,8 @@ async function start(){
   healName(q, chatOwner);
   refreshUI();
   /* a photo picked before the cloud existed never left the phone: upload it once so others see it */
-  setTimeout(() => { try { if (S.user && /^data:image\//.test(S.user.avatar || "") && !S.user.avatarUrl && window.LowiR2 && LowiR2.syncAvatar) LowiR2.syncAvatar(); } catch(e){} }, 2500);
+  setTimeout(() => { try { if (S.user && /^data:image\//.test(S.user.avatar || "") && window.LowiR2 && LowiR2.syncAvatar) { if (!S.user.avatarUrl) LowiR2.syncAvatar();
+    else if (window.LowiAvatarPhoto) LowiAvatarPhoto.waiting().then(w => { if (!w) return; if (w.small === S.user.avatar) LowiR2.syncAvatar(); else LowiAvatarPhoto.drop(); }); /* 29 Dec 2026: the whole photo that did not make it up last time */ } } catch(e){} }, 2500);
 }
 
 /* ---------- realtime ---------- */
@@ -12460,11 +12461,13 @@ window.LOWI_CLOUD_X = {
   paint(){ try { paintCard(); } catch(e){} try { refreshUI(); } catch(e){} },
   async delMsg(id){ if (!live) throw new Error("offline"); const r = await sb.from("messages").delete().eq("id", id).eq("user_id", uid); if (r.error) throw r.error;
     const i = MSGS.findIndex(m => String(m.id) === String(id)); if (i >= 0) MSGS.splice(i, 1); saveChat(); return true; },
-  /* big (28 Dec 2026): the same photo in full size. It goes up first, as avatar-<time>-hd-big.jpg; only then does the small one carry "-hd"
-     in its name, so profile-page.js openPhoto never asks for a file that is not there. */
-  async uploadAvatar(dataUrl, big){ if (!live || !uid) return ""; const b = dataUrlBlob(dataUrl); if (!b) return ""; let n = uid + "/avatar-" + Date.now();
-    const g = big ? dataUrlBlob(big) : null; if (g) try { if (await upload(n + "-hd-big.jpg", g, "image/jpeg")) n += "-hd"; } catch(e){}
-    return upload(n + ".jpg", b, "image/jpeg"); }
+  /* set (29 Dec 2026, avatar-photo.js): the whole photo goes up first, as avatar-<time>-hd-big.jpg; only then does the small one carry
+     "-hd-<w>x<h>" in its name, so profile-page.js openPhoto never asks for a file that is not there. */
+  async uploadAvatar(dataUrl, set){ if (!live || !uid) return ""; let b = dataUrlBlob(dataUrl); if (!b) return ""; let n = uid + "/avatar-" + Date.now();
+    if (set && set.big) try { if (await upload(n + "-hd-big.jpg", set.big, "image/jpeg")) { n += "-hd-" + set.w + "x" + set.h; b = set.mid || b; } } catch(e){}
+    return upload(n + ".jpg", b, "image/jpeg"); },
+  /* the whole photo of a picture that was replaced or taken down goes away with it (as far as the file store allows it) */
+  dropAvatar(url){ try { const w = window.LowiAvatarPhoto && LowiAvatarPhoto.whole(url), m = w && /\/([0-9a-f-]{36}\/avatar-\d+-hd-big\.jpg)$/.exec(w.url); if (m && live && m[1].indexOf(uid + "/") === 0) sb.storage.from(BUCKET).remove([m[1]]).catch(() => {}); } catch(e){} }
 };
 /* ---------- public ---------- */
 window.LOWI_CLOUD = {
@@ -13595,19 +13598,10 @@ function pickPhoto(cb){
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
   inp.style.position = "fixed"; inp.style.left = "-999px"; document.body.appendChild(inp);
   inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
-    /* 28 Dec 2026 (the owner: "see their profile picture and the complete quality"): the app keeps the small picture (it is drawn 40 to
-       90 px wide in every list); a sharp one waits here until syncAvatar has uploaded it beside the small one */
-    try { const url = await squareImage(f, 320); try { R2.bigPhoto = {of:url, url:await squareImage(f, 1200)}; } catch(e){ R2.bigPhoto = null; } cb(url); } catch(e){ R2.toast("Couldn't read that photo"); } };
+    /* 29 Dec 2026 (the owner: "It has to look exactly like the way that they uploaded it"): avatar-photo.js makes the small picture the app
+       keeps and the whole photo, uncut and sharp; the whole one waits on this phone until syncAvatar has uploaded it */
+    try { const AP = window.LowiAvatarPhoto, p = await AP.make(f); AP.keep(p); cb(p.small); } catch(e){ R2.toast("Couldn't read that photo"); } };
   inp.click();
-}
-function squareImage(file, size){
-  return new Promise((res, rej) => {
-    const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => { try { const s = Math.min(img.naturalWidth, img.naturalHeight); if (size > 320 && s < size) size = Math.max(320, s);   /* the sharp copy is never blown up */
-      const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .82)); } catch(e){ rej(e); } };
-    img.onerror = rej; img.src = url;
-  });
 }
 R2.pickPhoto = pickPhoto;
 
@@ -13616,8 +13610,9 @@ R2.refreshMe = function(){
   try { const b = document.getElementById("pfBtn"); if (b && typeof avatar === "function") b.innerHTML = avatar(40); } catch(e){}
   try { if (typeof TAB !== "undefined" && TAB === "profile" && typeof RENDER !== "undefined") RENDER.profile(); } catch(e){}
 };
+function dropOld(url){ try { const x = R2.X(); if (url && x && x.dropAvatar) x.dropAvatar(url); } catch(e){} }
 function setPhoto(url){
-  const s = R2.S(); s.user = s.user || {}; s.user.avatar = url; delete s.user.avatarUrl; R2.save();
+  const s = R2.S(); s.user = s.user || {}; dropOld(s.user.avatarUrl); s.user.avatar = url; delete s.user.avatarUrl; R2.save();
   R2.refreshMe(); R2.toast("Photo updated");
   R2.syncAvatar();
 }
@@ -13625,9 +13620,10 @@ function setPhoto(url){
 R2.syncAvatar = async function(){
   const s = R2.S(); const x = R2.X(); if (!s || !s.user || !x) return;
   try {
-    if (s.user.avatar && /^data:image\//.test(s.user.avatar) && !s.user.avatarUrl && x.state().live && x.uploadAvatar) {
-      const big = R2.bigPhoto && R2.bigPhoto.of === s.user.avatar ? R2.bigPhoto.url : "";
-      const url = await x.uploadAvatar(s.user.avatar, big); if (url) { s.user.avatarUrl = url; R2.save(); if (big) R2.bigPhoto = null; }
+    const AP = window.LowiAvatarPhoto, a = s.user.avatar, w = AP ? await AP.waiting() : null, set = w && w.small === a ? w : null, old = s.user.avatarUrl || "";
+    if (a && /^data:image\//.test(a) && (!old || (set && !AP.whole(old))) && x.state().live && x.uploadAvatar) {
+      const url = await x.uploadAvatar(a, set);
+      if (url && s.user.avatar === a) { s.user.avatarUrl = url; R2.save(); if (set && AP.whole(url)) AP.drop(); }   /* the whole photo did not go up: it keeps waiting, the next start tries again */
     }
   } catch(e){}
   try { x.pushProfile(); x.backupNow(); } catch(e){}
@@ -13687,6 +13683,7 @@ const acctKey = k => { try { return !!(window.LowiSyncCore && LowiSyncCore.synce
 function wipeAndReload(){
   Object.keys(localStorage).forEach(k => { if ((k.indexOf("lowispike.") === 0 || k.indexOf("lowi.") === 0 || acctKey(k)) && !KEEP(k)) localStorage.removeItem(k); });
   try { sessionStorage.clear(); } catch(e){}
+  try { indexedDB.deleteDatabase("lowi-photo"); } catch(e){}   /* a profile picture still waiting to go up (avatar-photo.js) */
   location.reload();
 }
 async function signOut(){
@@ -13754,7 +13751,7 @@ R2.profileEdit = {
     editOwn(s, null, oc); editDone(); return true;
   },
   photo(done){ pickPhoto(url => { setPhoto(url); try { done && done(); } catch(e){} }); },
-  dropPhoto(){ const s = R2.S(); delete s.user.avatar; delete s.user.avatarUrl; R2.save(); const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); } R2.refreshMe(); },
+  dropPhoto(){ const s = R2.S(); dropOld(s.user.avatarUrl); try { window.LowiAvatarPhoto && LowiAvatarPhoto.drop(); } catch(e){} delete s.user.avatar; delete s.user.avatarUrl; R2.save(); const x = R2.X(); if (x) { x.pushProfile(); x.backupNow(); } R2.refreshMe(); },
   setMbti(v){ if (window.LowiMbti) LowiMbti.set(v); },
   toggleWeight(){ try { window.LowiR3 && LowiR3.toggleWeight && LowiR3.toggleWeight(); } catch(e){} }
 };

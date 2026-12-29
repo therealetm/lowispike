@@ -652,6 +652,7 @@
         /* Oct 22: the meal photos saved on this device (meal-journal.js, IndexedDB) go with the account */
         try { if (root.indexedDB && fn(root.indexedDB, 'deleteDatabase')) root.indexedDB.deleteDatabase('lowi-meal-photos'); } catch (e) { }
         try { if (root.indexedDB && fn(root.indexedDB, 'deleteDatabase')) root.indexedDB.deleteDatabase('lowi-photo-box'); } catch (e) { }
+        try { if (root.indexedDB && fn(root.indexedDB, 'deleteDatabase')) root.indexedDB.deleteDatabase('lowi-photo'); } catch (e) { }   /* a profile picture still waiting to go up (avatar-photo.js) */
         setTimeout(() => { try { root.location.replace(root.location.pathname); } catch (e) { root.location.reload(); } }, 250);
     }
     async function doDelete(btn) {

@@ -103,7 +103,7 @@
   }
   function makeHTML(j) {
     var b = bar(j) || {}, q = b.quiet;
-    return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(j.title || '') + '</p>' + barHTML(b) + stepsHTML(b) +
+    return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + stepsHTML(b) +
       (q ? '<div class="ho-quiet"><p class="ho-then">' + esc(t('pgQuiet', {t: C.timeOf(q, L, true)})) + '</p>' + taps(ST.url && textOf(j), 'pgAgain') + msg() + '</div>' : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg()) + delBtn();
   }
   function goHTML(j) {
@@ -156,6 +156,7 @@
   }
 
   /* ---------- the server ---------- */
+  function tidy(x) { return W.StudioShelf && W.StudioShelf.tidy ? W.StudioShelf.tidy(x) : String(x || ''); }
   function gate(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) { W.StudioMember.sheet('ai'); return true; } return false; }
   function start() {
     var me = ST; me.step = 'busy'; me.err = ''; paint();
@@ -239,7 +240,7 @@
     if (!canShare()) return save();
     fileOf(f).then(function (b) {
       me.blob = b; me.blobOf = f.path || f.name; var fl = asFile(b, f);
-      return navigator.canShare && navigator.canShare({files: [fl]}) ? navigator.share({files: [fl], title: j.title || ''}) : navigator.share({title: j.title || '', url: f.url});
+      return navigator.canShare && navigator.canShare({files: [fl]}) ? navigator.share({files: [fl], title: tidy(j.title)}) : navigator.share({title: tidy(j.title), url: f.url});
     }).then(function () { if (ST === me) CN.call({action: 'job_posted', id: j.id}).then(function () { }, function () { }); }, function (e) { if (ST === me && e && e.name !== 'AbortError') say(t(e.name === 'NotAllowedError' ? 'hoTapAgain' : 'hoFail')); });
   }
   /* the person's Yes to the preview. The answer says whether the assistant is still looking; if not, the page asks for the two taps */

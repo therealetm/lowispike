@@ -5391,3 +5391,17 @@ Status: accepted. Emmanuel: "when I resort it anywhere, it then snaps back, and 
 What is NOT known: the drag was walked with touch events in Chromium, not on an iPhone.
 
 Files: `community-tab-order.js`, `community-rooms-ui.js`, `bar-order.js`, `redesign-p1.js`, `redesign-ward.js`, `studio/home.js`, `studio-frame.js`; `tests/tabs-first-20261229.test.cjs`.
+
+## 29 Dec 2026: the profile picture is the photo you uploaded, and it leads to the AI you
+
+Status: accepted. Emmanuel, with a screenshot of a blurred picture: "When someone uploads the profile picture, it has to look crispy. It has to look exactly like the way that they uploaded it. Because that picture is also what the people use to generate an AI version of themselves ... And also, where do I even see the upload more image so your AI can clone you button."
+
+- **Why it was blurred.** Pictures saved before 28 Dec exist only as a 320 px square, and that was drawn across the whole phone. Since 28 Dec there was a second file, but it was cut to a square, 1200 px, and lived in memory only: closing the app before it was up threw it away. Your own picture never used it at all.
+- **Now.** The whole photo is kept, not cut, up to 2048 px, nearly without loss (`avatar-photo.js`). It waits on the phone until it is up. It opens in its own shape. The AI you (`studio/me.js`) takes this file first. The place a photo was taken is never sent along: every file is drawn anew.
+- **Old pictures cannot be made sharp again.** They are shown as large as they stay sharp, and under your own one line says how to fix it ("Choose it again and it is sharp"). No message is sent to anybody.
+- **More photos of you** stands in two places where somebody looks for it: under your own picture when it is open, and on the Studio's front page right under the two videos to make.
+- **The AI videos row** (same message: "why does it say you're okay ... the other video says something I can't even read"): the label "Your OK?" is "Preview" with "Watch and approve"; the tile's picture is taken where no words are, or cut to the part without words; titles lose "[" and "Hook:".
+
+What is NOT known: how it looks on a real iPhone (Chromium only). The word finder looks for white letters on dark edges; other caption styles may slip through.
+
+Files: `avatar-photo.js`, `index.html`, `profile-page.js`, `profile-page.css`, `studio-frame.js`, `studio/me.js`, `studio/space.js`, `studio/ai-shelf.js`, `studio/handoff.js`, `studio/connect.js`, `studio/connect.css`, `studio/hub.css`, `video-ready.js`, `u/index.html`; `tests/avatar-photo-20261229.test.cjs`.

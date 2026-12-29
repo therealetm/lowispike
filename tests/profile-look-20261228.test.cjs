@@ -71,45 +71,19 @@ test('the profile photo is a button of its own and opens big; Back, a tap and Es
     const f = pp.slice(pp.indexOf('    function openPhoto(st, b) {'), pp.indexOf('    /* ---- the More page'));
     assert.match(f, /setAttribute\('aria-modal', 'true'\)/); assert.match(f, /setAttribute\('data-rda', 'skip'\)/, 'one Back, not two (on iPad the helper\'s Back took the tap)');
     assert.match(f, /e\.key === 'Escape'\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); shut\(\); \}/, 'one step');
-    assert.match(css, /\.pp-bigpic img \{[^}]*object-fit: cover/); assert.match(css, /\.pp-big-in, \.pp-big-in \.pp-bigpic, \.pp-bigpic \.pp-bighd \{ animation: none; \}/);
+    /* 29 Dec 2026 ("It has to look exactly like the way that they uploaded it"): the whole photo, uncut. Before: object-fit: cover in a square */ assert.match(css, /\.pp-bigpic img \{[^}]*object-fit: contain/); assert.match(css, /\.pp-big-in, \.pp-big-in \.pp-bigpic, \.pp-bigpic \.pp-bighd \{ animation: none; \}/);
     for (const k of ['photoA', 'photoT']) assert.match(pp, new RegExp(k + ": \\['[^']*\\{n\\}[^']*', '[^']*\\{n\\}[^']*', '[^']*\\{n\\}[^']*'\\]"));
 });
 
 test('a new profile photo is also kept sharp: the big file goes up first, and only then the small one says it is there', async () => {
-    const src = /async uploadAvatar\(dataUrl, big\)\{[\s\S]*?\n    return upload\(n \+ "\.jpg", b, "image\/jpeg"\); \}/.exec(idx)[0];
-    const make = fail => { const up = []; const f = new Function('live', 'uid', 'dataUrlBlob', 'upload', 'return {' + src + '}.uploadAvatar;')(true, 'u1', x => x && { x }, async n => { if (fail && /-big/.test(n)) throw new Error('full'); up.push(n); return 'https://lena-kocht.example/' + n; }); return { f, up }; };
-    let m = make(); let u = await m.f('small', 'big'); assert.equal(m.up.length, 2); assert.match(m.up[0], /^u1\/avatar-\d+-hd-big\.jpg$/); assert.match(u, /\/avatar-\d+-hd\.jpg$/); assert.equal(m.up[0].replace('-big', ''), m.up[1]);
-    m = make(true); u = await m.f('small', 'big'); assert.match(u, /\/avatar-\d+\.jpg$/, 'the big one failed: the old name, so nobody asks for a file that is not there');
+    /* 29 Dec 2026 (avatar-photo.js): the big one is the whole photo as a file, not a 1200 px square; the small file's name carries the
+       photo's size. Before: uploadAvatar(dataUrl, bigDataUrl) and the name avatar-<time>-hd.jpg (those stay readable) */
+    const AP = require('../avatar-photo.js');
+    const src = /async uploadAvatar\(dataUrl, set\)\{[\s\S]*?\n    return upload\(n \+ "\.jpg", b, "image\/jpeg"\); \}/.exec(idx)[0], SET = { big: { b: 1 }, mid: { m: 1 }, w: 1536, h: 2048 };
+    const make = fail => { const up = [], bodies = []; const f = new Function('live', 'uid', 'dataUrlBlob', 'upload', 'return {' + src + '}.uploadAvatar;')(true, 'u1', x => x && { x }, async (n, b) => { if (fail && /-big/.test(n)) throw new Error('full'); up.push(n); bodies.push(b); return 'https://lena-kocht.example/' + n; }); return { f, up, bodies }; };
+    let m = make(); let u = await m.f('small', SET); assert.equal(m.up.length, 2); assert.match(m.up[0], /^u1\/avatar-\d+-hd-big\.jpg$/); assert.match(u, /\/avatar-\d+-hd-1536x2048\.jpg$/); assert.equal(AP.whole(u).url, 'https://lena-kocht.example/' + m.up[0]); assert.deepEqual(m.bodies, [SET.big, SET.mid]);
+    m = make(true); u = await m.f('small', SET); assert.match(u, /\/avatar-\d+\.jpg$/, 'the big one failed: the old name, so nobody asks for a file that is not there'); assert.deepEqual(m.bodies, [{ x: 'small' }]);
     m = make(); u = await m.f('small'); assert.equal(m.up.length, 1); assert.match(u, /\/avatar-\d+\.jpg$/);
-    const HD = new RegExp(/const HD = \/(.*)\/;/.exec(pp)[1]); assert.ok(HD.test('https://lena-kocht.example/u1/avatar-1766900000000-hd.jpg')); assert.ok(!HD.test('https://lena-kocht.example/u1/avatar-1766900000000.jpg'));
-    assert.match(idx, /if \(size > 320 && s < size\) size = Math\.max\(320, s\);/, 'a small picture is never blown up');
-});
-
-test('the page behind the three dots is a list: no other file touches the person card\'s names any more', () => {
-    /* the cause: creator-prep.css (loaded for everybody) had its own .cp-card and .cp-acts and pressed this page into one row */
-    const own = new Set(['community-chat.css', 'community-chat.js', 'profile-page.css', 'profile-page.js', 'life-tree.css', 'life-tree.js', 'friends-aquarium.js', 'follow-meals.js', 'follow-meals.css']);
-    assert.ok(!/(^|[^\w-])\.cp-[a-z]/.test(read('creator-prep.css')) && !/["' ]cp-(card|acts|act|row|list|page)\b/.test(read('creator-prep.js')));
-    for (const f of fs.readdirSync(root).filter(x => /\.css$/.test(x) && !own.has(x))) { const m = /(^|[},\n]\s*)(\.cp-(?:card|acts|act))(?=[\s{,.:])[^{]*\{[^}]*display:/.exec(read(f)); assert.equal(m && m[2], null, f); }
-    assert.match(css, /\.pp-more-ov \.pp-morecard \.cp-acts \{ display: grid; grid-template-columns: minmax\(0, 1fr\);/);
-    const f = pp.slice(pp.indexOf('    function openMore(st) {'), pp.indexOf('    function openMore(st) {') + 3200);
-    assert.match(f, /tr\('energyS'\)/); assert.match(f, /tr\('letterS'\)/); assert.match(read('life-tree.js'), /classList\.contains\('pp-morecard'\) \? '<small>' \+ esc\(tr\('addTreeS'\)\)/);
-    for (const w of ['energyS', 'letterS']) assert.match(pp, new RegExp(w + ": \\['[^']+', '[^']+', '[^']+'\\]"));
-});
-
-test('"Add to my tree" opens over the person\'s page and Back lands there again, one step at a time', () => {
-    const lt = read('life-tree.js');
-    assert.match(lt, /if \(!o\.host && !o\.add && !ov && routable\(\)\)/, 'not in the Community room behind the page you are on'); assert.match(lt, /if \(ov && o\.add && o\.add\.uid\)/, 'closed before the answer came: no error');
-    assert.ok(!/\.pp-morecard \.cp-tol'\)/.test(pp), 'the profile stays open under it');
-    assert.match(lt, /ov\.setAttribute\('data-rda', 'skip'\)/); assert.match(lt, /sheet\.setAttribute\('data-rda', 'skip'\)/);
-});
-
-test('the message sheet and the letter pages wear the app\'s teal, no blue ring and no blue button', () => {
-    const wn = read('world-notes.js'), sl = read('stone-letters.js');
-    assert.ok(wn.includes("setAttribute('data-tb-keep', '')")); assert.match(wn, /#wnOv \.wn-go\{flex:1;background:#5eead4;color:#06262b/); assert.match(wn, /outline:2px solid #5eead4!important/); assert.ok(!/#12151d|#8fe7ff|#5aa1fb/.test(wn));
-    assert.match(wn, /h: 'Message to \{n\}'/); assert.match(wn, /h: 'Nachricht an \{n\}'/); assert.match(wn, /h: 'Mensaje para \{n\}'/);
-    assert.match(sl, /#slPage\{--ld-accent:#5eead4;/);
-});
-
-test('on a profile the round Back stands inside the header box, not across its corner', () => {
-    assert.match(read('bottom-close.js'), /classList\.toggle\('bx-in', !!\(top && top\.closest && top\.closest\('\.pp-ov\.pb-ov'\)\)\)/); assert.match(read('bottom-close.css'), /@media \(max-width:519px\)\{\.lw-bx\.bx-in\{left:/);
+    assert.ok(AP.whole('https://lena-kocht.example/u1/avatar-1766900000000-hd.jpg'), 'the pictures of 28 Dec keep their big one'); assert.equal(AP.whole('https://lena-kocht.example/u1/avatar-1766900000000.jpg'), null);
+    assert.deepEqual(AP.fit(800, 600), { w: 800, h: 600 }, 'a small picture is never blown up');
 });

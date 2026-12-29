@@ -620,6 +620,10 @@ Studio > You > AI > "Make a food video" (also the app's own door into the Studio
 
 ## Studio tab, the front page (29 Dec 2026, evening; `studio/space.js`, `studio/ai-shelf.js`; DECISIONS.md "the Studio's front page (front)")
 
+**Since 29 Dec 2026, night:** right under the two videos to make stands "More photos of you" (`studio/me.js` `front()`: the pictures there are, what it is for, "+ Photo"; with five photos "Your photos / Change"); it opens "You in your videos". A video that waits for the person carries the yellow label "Preview" and the line "Watch and approve" (before: "Your OK?"); a tile's picture never shows half words; titles lose "[", "Hook:" and open quotes.
+
+**Your own picture, big (`profile-page.js` `openPhoto`):** the whole photo, uncut and sharp, and under your own "New photo" and "More photos of you" (opens the Studio's page, `LowiStudioFrame.me()`). A picture from before 28 Dec 2026 exists only in 320 px: it is shown as large as it stays sharp, with one line that says how to make it sharp.
+
 Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec.
 - Two buttons `.cs-mk`: Talking video (`data-h="remix"`), Cooking video (`data-h="pfood"`).
 - AI videos `.cs-ai`: tiles `data-h="aiJob"` open page `handoff` (finished: the video; waiting: the two send buttons); "See all" (`aiAll`, from three on) opens page `aivids`. Empty: "Your finished AI videos show up here."

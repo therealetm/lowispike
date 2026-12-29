@@ -162,7 +162,7 @@
   function mkCard(act, ico, a, b) { return '<button type="button" class="cs-mk" data-h="' + act + '"><span class="cs-mk-i">' + MKI[ico] + '</span><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></button>'; }
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS') : '');
-    return mk ? '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="cs-mks">' + mk + '</div></section>' : '';
+    return mk ? '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="cs-mks">' + mk + '</div>' + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + '</section>' : '';   /* 29 Dec 2026: more photos of you, right where the videos are made */
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';

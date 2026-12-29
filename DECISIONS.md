@@ -5215,3 +5215,7 @@ Status: accepted. The owner sent three phone screenshots of a member's profile: 
 5. **The journey behind it.** The message sheet and the letter pages wear the app's teal. "Add to my tree" opens over the person's page (it opened in the Community room BEHIND it, so the tap looked dead, and it closed the profile); every Back is one step.
 
 Consequences: supersedes "the controls are rounded squares in the header's corners" (24 Dec 2026) for another member's page only; my own page keeps Edit and Share in its corner. The public page gets the same food rule and the photo.
+
+## 29 Dec 2026: no note lies over Today (today-quiet)
+
+Right after a food photo three small notes covered the Today page: the companion's line, the "XP to go" chip and "First time logged". The XP card at the top of Today already says what came in, and the companion is not on screen there. So on Today and its rooms (`html.rd-wardon`) the three stay away (`praise.js`, `herb-quests.js`); the companion's line also stays away in the Studio. On her own tab everything speaks as before, and a new form still says so everywhere. Test: `tests/today-quiet-20261229.test.cjs`.

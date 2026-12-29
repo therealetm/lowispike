@@ -1,4 +1,5 @@
 'use strict';
+/* 29 Dec 2026, night: the changed Studio files carry the next number (DECISIONS.md "Your place, your voice, and speech made in the video"). */
 /* 27 Dec 2026 (evening): "Connect your AI" in the Creator Studio (DECISIONS.md "27 Dec 2026 (evening): Connect your AI").
    A creator gives their own AI assistant a private link to their Studio: the assistant reads their swipe file, writes a video
    script and queues it "ready to make". The assistant thinks and prepares, the Studio makes, only a tap in the Studio spends credits.
@@ -81,8 +82,9 @@ test('what an assistant is told once: what this is, that saved videos are to lea
 });
 
 /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): three more (job_next, job_status, job_progress), after the ones that were there. Before: eleven. */
-test('the same fourteen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
-  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'search', 'fetch'];
+/* 29 Dec 2026, night (DECISIONS.md "Your place, your voice, and speech made in the video"): and voices_offer. Before: fourteen. */
+test('the same fifteen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
+  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'voices_offer', 'search', 'fetch'];
   for (const v of CC.VERSIONS) {
     const r = await ask(v, 'tools/list', undefined); assert.equal(r.status, 200, v);
     const tools = r.body.result.tools; assert.deepEqual(tools.map(t => t.name), names, v);
@@ -517,7 +519,7 @@ test('the function: a link is made once, kept only as its hash, and found by tha
     const st = await (await x.appCall('session-lena', { action: 'link_state' })).json();
     assert.equal(st.on, true); assert.equal(st.links.length, 1); assert.equal(st.saved, 5); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
     /* the assistant uses it */
-    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 14); assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
+    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 15); /* 29 Dec 2026, night: and voices_offer. Before: 14. */ assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
     assert.equal(ok.headers.get('mcp-session-id'), null, 'no session: every request stands alone');
     const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 600 });
     /* the link itself never travels on: not to the database, not into a log line */
@@ -682,7 +684,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   assert.equal(urls.filter(u => u === 'fetch(url').length, 1); assert.match(FN, /const url = await signedDownload\(path\); if \(!url\) return \{ size: 0, film: null \};/, 'that one address is the store\'s own');
   const pull = FN.slice(FN.indexOf('async function pullIn('), FN.indexOf('async function pullIn(') + 3400); assert.ok(FN.indexOf('async function pullIn(') > 0);
   assert.ok(pull.indexOf('if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why:') > 0 && pull.indexOf('if (!CC.urlOk(at0)') < pull.indexOf('fetch(at0'), 'the address is checked before anything is asked of it');
-  assert.match(pull, /r = await fetch\(at0, \{ redirect: "manual", signal: stop, headers: \{ Accept: "video\/mp4,image\/\*;q=0\.9,\*\/\*;q=0\.5" \} \}\);/, 'no key, no session and no cookie go with it');
+  assert.match(pull, /r = await fetch\(at0, \{ redirect: "manual", signal: stop, headers: \{ Accept: want === "audio" \? "audio\/\*,\*\/\*;q=0\.5" : "video\/mp4,image\/\*;q=0\.9,\*\/\*;q=0\.5" \} \}\);/, 'no key, no session and no cookie go with it');      /* 29 Dec 2026, night: a voice to listen to is fetched the same way. Before: only the video line. */
   assert.match(pull, /const stop = AbortSignal\.timeout\(45000\);/); assert.match(pull, /hop < 4/);
   assert.match(pull, /if \(!r\.ok \|\| !r\.body\) \{ await r\.body\?\.cancel\(\); return \{ why:/);
   assert.match(pull, /if \(Number\(r\.headers\.get\("content-length"\) \|\| 0\) > CC\.PASS\.maxBytes\) \{ await r\.body\.cancel\(\); return tooLarge\(/); assert.match(pull, /size \+= value\.length; if \(size > CC\.PASS\.maxBytes\) \{ await rd\.cancel\(\); return tooLarge\(size\);/); /* evening: "too large" says the numbers. Before: return { why: ... }. */
@@ -894,11 +896,11 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
      its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=8"></script>') && at('<script src="connect-core.js?v=8"></script>') < at('<script src="connect.js?v=8"></script>') && at('<script src="connect.js?v=8"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=8"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=8"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=8"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=9"></script>') && at('<script src="connect-core.js?v=9"></script>') < at('<script src="connect.js?v=9"></script>') && at('<script src="connect.js?v=9"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=9"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=9"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=9"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=8"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=3"><\/script>\n<script src="handoff\.js\?v=7"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=7"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=9">') < at('</head>'));
+  assert.match(HTML, /<script src="connect\.js\?v=9"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=4"><\/script>\n<script src="handoff\.js\?v=8"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=8"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=10">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me)(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the progress bar glides to its new width and a folded part turns its arrow; both stand still under reduced motion. Before: no exception. */ assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i,\.ho-more summary::after\{transition:none\}\}/);

@@ -12,6 +12,8 @@
    StudioMe.front()   the same row on the Studio's front page: "More photos of you"
    StudioMe.ready(o)  right before a video is sent: takes the profile picture by itself if it shows one face; asks only for what is
                       missing. Resolves {alone: true} for a video without a person, null when the person went back.
+   29 Dec 2026, night: and the place it is filmed in (up to four, photos or a short video, or a described one) and the voices to listen to.
+   StudioMe.placeNote(job)  "no place yet", with the way to add one; StudioMe.offerHTML()  the voices offered right now, to play and take
    Nothing here opens by itself. Style: studio/connect.css (.me-*). The words never name the assistant ({n} is filled in). */
 (function () {
   'use strict';
@@ -20,7 +22,7 @@
   var L = C.langOf(S.L), LI = {en: 0, de: 1, es: 2}[L], esc = S.esc, PID = 'me', PERS = C.PERS, MP = '../vendor/mediapipe-0.10.14/';
   var T = {
     title: ['You in your videos', 'Du in deinen Videos', 'Tú en tus vídeos'],
-    rowS: ['Your photos and your voice', 'Deine Fotos und deine Stimme', 'Tus fotos y tu voz'],
+    rowS: ['Your photos, your place, your voice', 'Deine Fotos, dein Ort, deine Stimme', 'Tus fotos, tu lugar, tu voz'],
     lead: ['So it is really you in the video, not somebody else.', 'Damit wirklich du im Video bist und nicht irgendwer.', 'Para que en el vídeo salgas tú de verdad y no otra persona.'],
     askFace: ['Which photo shows you?', 'Auf welchem Foto bist du?', '¿En qué foto sales tú?'],
     askVoice: ['How should the voice sound?', 'Wie soll die Stimme klingen?', '¿Cómo debe sonar la voz?'],
@@ -53,15 +55,32 @@
     noMic: ['The microphone is off for this app. Choose a voice message instead.', 'Das Mikrofon ist für diese App aus. Wähl stattdessen eine Sprachnachricht.', 'El micrófono está desactivado para esta app. Elige un mensaje de voz.'],
     noSound: ['This file has no sound that works here. Choose another one.', 'Diese Datei geht hier nicht. Nimm eine andere Aufnahme.', 'Este archivo no funciona aquí. Elige otra grabación.'],
     from18: ['Your own voice works from 18.', 'Die eigene Stimme geht ab 18.', 'La voz propia funciona a partir de los 18.'],
-    used: ['Your last video had the voice “{v}”. The next one takes it again.', 'Dein letztes Video hatte die Stimme „{v}“. Das nächste nimmt sie wieder.', 'Tu último vídeo tenía la voz «{v}». El siguiente la usa otra vez.'],
-    other: ['Take another voice', 'Andere Stimme nehmen', 'Usar otra voz'], otherOk: ['The next video gets a new one.', 'Das nächste Video bekommt eine neue.', 'El siguiente vídeo tendrá una nueva.'],
-    fine: ['Only for your videos. {n} gets your photos and your voice only when you have a video made. Everything can be deleted here at any time.', 'Nur für deine Videos. {n} bekommt deine Fotos und deine Stimme nur, wenn du ein Video machen lässt. Löschen kannst du hier jederzeit alles.', 'Solo para tus vídeos. {n} recibe tus fotos y tu voz solo cuando mandas hacer un vídeo. Aquí puedes borrarlo todo cuando quieras.'],
+    used: ['Your last video had the voice “{v}”. With the next one you listen to three voices and tap one.', 'Dein letztes Video hatte die Stimme „{v}“. Beim nächsten hörst du drei Stimmen und tippst eine an.', 'Tu último vídeo tenía la voz «{v}». Con el siguiente escuchas tres voces y tocas una.'],
+    vMine: ['Your voice is “{v}”. Every video takes it.', 'Deine Stimme ist „{v}“. Jedes Video nimmt sie.', 'Tu voz es «{v}». Todos los vídeos la usan.'],
+    vSoon: ['With your next video {n} suggests three voices. You listen and tap one.', 'Beim nächsten Video schlägt {n} dir drei Stimmen vor. Du hörst sie an und tippst eine an.', 'Con tu próximo vídeo {n} te propone tres voces. Las escuchas y tocas una.'],
+    vPick: ['Which voice should it be?', 'Welche Stimme soll es sein?', '¿Qué voz quieres?'], vPlay: ['Listen to {v}', '{v} anhören', 'Escuchar {v}'], vTake: ['Take it', 'Nehmen', 'Elegir'],
+    vOthers: ['None of these: others please', 'Keine davon: bitte andere', 'Ninguna: otras, por favor'], vWait: ['{n} is looking for other voices. They show up here.', '{n} sucht andere Stimmen aus. Sie erscheinen hier.', '{n} busca otras voces. Aparecerán aquí.'],
+    place: ['Your place', 'Dein Ort', 'Tu lugar'], askPlace: ['Where is it filmed?', 'Wo wird gefilmt?', '¿Dónde se graba?'],
+    plNone: ['No place yet: {n} makes one up.', 'Noch kein Ort: {n} denkt sich einen aus.', 'Aún sin lugar: {n} se inventa uno.'],
+    plTipK: ['From the front, the worktop, the stove. Best without people.', 'Von vorn, die Arbeitsplatte, der Herd. Am besten ohne Leute.', 'De frente, la encimera, los fogones. Mejor sin gente.'],
+    plTip: ['Two or three photos from different sides. Best without people.', 'Zwei oder drei Fotos von verschiedenen Seiten. Am besten ohne Leute.', 'Dos o tres fotos desde distintos lados. Mejor sin gente.'],
+    plPics: ['Choose photos or a video', 'Fotos oder Video wählen', 'Elegir fotos o un vídeo'], plCam: ['Take a photo', 'Foto machen', 'Hacer una foto'],
+    plOr: ['No photos? Pick one of these:', 'Keine Fotos? Such dir einen aus:', '¿Sin fotos? Elige uno:'], plMore: ['+ Another place', '+ Weiterer Ort', '+ Otro lugar'], plStop: ['Cancel', 'Abbrechen', 'Cancelar'],
+    plDel: ['Delete this place', 'Diesen Ort löschen', 'Borrar este lugar'], plTalk: ['For talking videos', 'Für Sprechvideos', 'Para vídeos hablando'], plLead: ['So it looks like your place, not somebody else’s.', 'Damit es nach dir aussieht und nicht nach irgendwem.', 'Para que se vea tu lugar y no el de otra persona.'],
+    plNext: ['For the next video', 'Fürs nächste Video', 'Para el próximo vídeo'], plBusy: ['Taking over the pictures …', 'Bilder werden übernommen …', 'Guardando las imágenes …'],
+    plWas: ['The place in this video is made up.', 'Der Ort in diesem Video ist ausgedacht.', 'El lugar de este vídeo es inventado.'], plAdd: ['Add your place', 'Deinen Ort festlegen', 'Añadir tu lugar'],
+    k_kitchen: ['Kitchen', 'Küche', 'Cocina'], k_car: ['Car', 'Auto', 'Coche'], k_living: ['Living room', 'Wohnzimmer', 'Salón'], k_gym: ['Gym', 'Gym', 'Gimnasio'], k_outside: ['Outside', 'Draußen', 'Fuera'], k_other: ['Other', 'Anderer', 'Otro'],
+    s_dark: ['Dark, modern', 'Dunkel, modern', 'Oscura, moderna'], s_bright: ['Bright, white', 'Hell, weiß', 'Clara, blanca'], s_wood: ['Country, wood', 'Landhaus, Holz', 'Rústica, madera'], s_day: ['By day', 'Am Tag', 'De día'], s_night: ['At night', 'Bei Nacht', 'De noche'],
+    s_cosy: ['Cosy, evening', 'Gemütlich, abends', 'Acogedor, noche'], s_studio: ['With weights', 'Mit Gewichten', 'Con pesas'], s_home: ['At home', 'Zu Hause', 'En casa'], s_garden: ['Garden', 'Garten', 'Jardín'], s_street: ['Street', 'Straße', 'Calle'],
+    cMade: ['place made up', 'Ort ausgedacht', 'lugar inventado'],
+    other: ['Take another voice', 'Andere Stimme nehmen', 'Usar otra voz'], otherOk: ['With the next video you choose again.', 'Beim nächsten Video wählst du neu.', 'Con el próximo vídeo eliges otra vez.'],
+    fine: ['Only for your videos. {n} gets all this only when you have a video made. Everything can be deleted here at any time.', 'Nur für deine Videos. {n} bekommt das alles nur, wenn du ein Video machen lässt. Löschen kannst du hier jederzeit alles.', 'Solo para tus vídeos. {n} recibe todo esto solo cuando mandas hacer un vídeo. Aquí puedes borrarlo todo cuando quieras.'],
     wipe: ['Delete all photos and my voice', 'Alle Fotos und meine Stimme löschen', 'Borrar todas las fotos y mi voz'], wipeSure: ['Really delete everything?', 'Wirklich alles löschen?', '¿Borrarlo todo de verdad?'], wiped: ['Deleted.', 'Gelöscht.', 'Borrado.'],
     needP: ['First take a photo of you.', 'Nimm zuerst ein Foto von dir.', 'Primero elige una foto tuya.'], needV: ['Tap how the voice should sound.', 'Tipp an, wie die Stimme klingen soll.', 'Toca cómo debe sonar la voz.'],
     next: ['Go on', 'Weiter', 'Seguir'], alone: ['Without me: only the food', 'Ohne mich: nur das Essen', 'Sin mí: solo la comida'],
     fail: ['That did not work. Please try again.', 'Das hat nicht geklappt. Bitte noch mal.', 'No ha funcionado. Inténtalo otra vez.'],
     signIn: ['Sign in to save your photos and your voice.', 'Melde dich an, um Fotos und Stimme zu speichern.', 'Inicia sesión para guardar tus fotos y tu voz.'], signB: ['Sign in', 'Anmelden', 'Iniciar sesión'],
-    fT: ['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'], fS: ['So it is really you in your AI videos.', 'Damit in KI-Videos wirklich du zu sehen bist.', 'Para que en tus vídeos con IA salgas tú.'],
+    fT: ['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'], fS: ['And of your kitchen, so AI videos are really yours.', 'Und von deiner Küche, damit KI-Videos wirklich deine sind.', 'Y de tu cocina, para que los vídeos con IA sean tuyos.'],
     fGo: ['+ Photo', '+ Foto', '+ Foto'], fFull: ['Your photos', 'Deine Fotos', 'Tus fotos'],
     cT: ['You in the video', 'Du im Video', 'Tú en el vídeo'], cEdit: ['Change', 'Ändern', 'Cambiar'], cNone: ['Add your photo and voice', 'Foto und Stimme festlegen', 'Añade tu foto y tu voz'],
     c1: ['1 photo', '1 Foto', '1 foto'], cN: ['{i} photos', '{i} Fotos', '{i} fotos'], cP: ['your profile picture', 'dein Profilbild', 'tu foto de perfil'],
@@ -76,8 +95,8 @@
   function minor() { var b = String(user().bday || ''), d = b ? new Date(b + (b.length === 10 ? 'T12:00:00' : '')) : null; if (!d || isNaN(d)) return false; var e = new Date(); e.setFullYear(e.getFullYear() - 18); return d > e; }
 
   /* ---------- what the server keeps ---------- */
-  var ME = null, KNOWN = false, LOADING = null, LIS = [];
-  function took(j) { var m = j && j.me || {}; ME = {photos: Array.isArray(m.photos) ? m.photos : [], who: m.voice && m.voice.who || '', type: m.voice && m.voice.type || '', sample: m.sample || null, used: m.used || null}; KNOWN = true; cards(); return ME; }
+  var OFFER = null, TOOK = '', ME = null, KNOWN = false, LOADING = null, LIS = [];
+  function took(j) { var m = j && j.me || {}; ME = {photos: Array.isArray(m.photos) ? m.photos : [], who: m.voice && m.voice.who || '', type: m.voice && m.voice.type || '', sample: m.sample || null, used: m.used || null, places: Array.isArray(m.places) ? m.places : [], place: m.place || ''}; OFFER = m.offer || null; KNOWN = true; cards(); return ME; }
   function load(again) {
     if (LOADING) return LOADING; if (KNOWN && !again) return Promise.resolve(ME);
     LOADING = CN.call({action: 'me_get'}).then(function (j) { LOADING = null; return took(j); }, function (e) { LOADING = null; throw e; }); return LOADING;
@@ -99,6 +118,19 @@
       var go = function () { i++; if (i >= at.length) return first ? done(ok, first) : done(no, new Error('img')); v.currentTime = Math.max(0.05, (v.duration || 1) * at[i]); };
       v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onloadeddata = function () { v.onloadeddata = null; go(); }; v.onerror = function () { done(no, new Error('img')); };
       v.onseeked = function () { var c = draw(v, v.videoWidth, v.videoHeight); first = first || c; count(c).then(function (n) { if (n === 1 || n === -1) done(ok, c); else go(); }); }; v.src = u;
+    });
+  }
+  /* the pictures of a place out of a short video: spread over its length, each the sharper one of two that lie close together */
+  function sharp(c) {
+    var k = D.createElement('canvas'), w = k.width = 96, h = k.height = Math.max(8, Math.round(96 * c.height / c.width)), x = k.getContext('2d', {willReadFrequently: true}), d, i, o = 0; x.drawImage(c, 0, 0, w, h); d = x.getImageData(0, 0, w, h).data;
+    for (i = 0; i + 4 * w + 6 < d.length; i += 4) o += Math.abs(d[i + 1] - d[i + 5]) + Math.abs(d[i + 1] - d[i + 4 * w + 1]); return o;
+  }
+  function framesOf(b, n) {
+    return new Promise(function (ok, no) {
+      var v = D.createElement('video'), u = URL.createObjectURL(b), out = [], i = -1, best = null, end = function () { clearTimeout(tm); URL.revokeObjectURL(u); if (best) { out.push(best); best = null; } if (out.length) ok(out); else no(new Error('img')); }, tm = setTimeout(end, 40000);
+      var go = function () { i++; if (i >= n * 2) return end(); var len = isFinite(v.duration) && v.duration > 0 ? v.duration : 1; v.currentTime = Math.min(len - 0.05, len * ((i >> 1) + 0.5) / n + (i % 2) * 0.3); };
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.onloadeddata = function () { v.onloadeddata = null; go(); }; v.onerror = end;
+      v.onseeked = function () { var c = draw(v, v.videoWidth, v.videoHeight); c.sharp = sharp(c); if (!best || c.sharp > best.sharp) best = c; if (i % 2) { out.push(best); best = null; } go(); }; v.src = u;
     });
   }
   /* how many faces: on this phone only. -1 = the finder did not start (an old phone): then the person's own eye counts */
@@ -123,7 +155,7 @@
     return Promise.race([finder().then(function (f) { var l = widths(f, c); if (!l.length) l = parts(f, c); if (!l.length) return 0; var m = Math.max.apply(null, l.map(function (a) { return a.w; })); return l.filter(function (a) { return a.w >= m / 2; }).length; }), late]).catch(function () { return -1; });
   }
   /* which picture of the app became which photo (it is not offered twice), and that the person deleted one: then nothing is taken by itself any more */
-  var TK = 'lowi.me.took', NO = 'lowi.me.noauto';
+  var TK = 'lowi.me.took', NO = 'lowi.me.noauto', PL = 'lowi.me.place';
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { } return ''; }
   function sig(u) { var h = 5381, i, st = Math.max(1, Math.floor(u.length / 400)); for (i = 0; i < u.length; i += st) h = (h * 33 ^ u.charCodeAt(i)) >>> 0; return u.length + '.' + h.toString(36); }
   function takenMap() { try { return JSON.parse(ls(TK) || '{}') || {}; } catch (e) { return {}; } }
@@ -181,6 +213,8 @@
   }
 
   /* ---------- the page ---------- */
+  var SV = '<svg viewBox="0 0 24 24" aria-hidden="true">', TICK = '<svg class="ho-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.500"/></svg>';
+  var PLAYI = SV + '<path fill="currentColor" d="M8 5.500v13l11-6.500z"/></svg>', STOPI = SV + '<rect x="7" y="6" width="4" height="12" rx="1" fill="currentColor"/><rect x="13.500" y="6" width="4" height="12" rx="1" fill="currentColor"/></svg>', PIN = SV + '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M12 21c4-4.500 6-7.700 6-10.500a6 6 0 1 0-12 0C6 13.300 8 16.500 12 21z"/><circle cx="12" cy="10.500" r="2.200" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
   var ST = null, REC = null, recT = 0, sureT = 0;
   function body() { var el = P.get(PID); return el ? el.querySelector('.st-pg-b') : null; }
   function btn(k, label, cls, off, extra) { return '<button type="button" class="ld-btn ' + cls + '" data-me="' + k + '"' + (off ? ' disabled' : '') + (extra || '') + '><span>' + esc(label) + '</span></button>'; }
@@ -194,9 +228,65 @@
       (full ? '' : '<div class="cx-acts me-two">' + btn('selfie', t('selfie'), ME.photos.length || hv.length ? 'ld-btn--glass' : 'ld-btn--primary', !!ST.busy) + btn('pick', t('pick'), 'ld-btn--glass', !!ST.busy) + '</div>') +
       '<p class="cx-note">' + esc(t('faceTip')) + '</p></section>';
   }
+  /* ---------- the place ---------- */
+  function rawPlaces() { return ME.places.map(function (x) { return {id: x.id, kind: x.kind, style: x.style, photos: x.photos.map(function (p) { return p.name; })}; }); }
+  function plName(x) { var l = ME.places.filter(function (y) { return y.kind === x.kind; }), i = l.indexOf(x); return t('k_' + x.kind) + (i > 0 ? ' ' + (i + 1) : ''); }
+  function plSub(x) { return x.photos.length ? x.photos.length === 1 ? t('c1') : t('cN', {i: x.photos.length}) : t('s_' + x.style); }
+  function nextPlace(m) { var id = C.placeFor(m, 'food_video'); return m.places.filter(function (x) { return x.id === id; })[0] || null; }
+  function newId() { var a = new Uint8Array(4), o = 'p-'; W.crypto.getRandomValues(a); a.forEach(function (x) { o += ('0' + x.toString(16)).slice(-2); }); return o; }
+  function plPic(x) { return '<span class="me-plp"' + (x.photos.length ? ' style="background-image:url(&quot;' + esc(x.photos[0].url) + '&quot;)"' : '') + ' aria-hidden="true">' + (x.photos.length ? '' : PIN) + '</span>'; }
+  function placeHTML() {
+    var l = ME.places, add = !l.length || ST.add, room = l.length < PERS.places, busy = !!ST.busy, k = ST.pk || 'kitchen', off = busy ? ' disabled' : '';
+    var h = '<section class="me-s me-where"><h2 class="ld-label">' + esc(t(ST.askP && !l.length ? 'askPlace' : 'place')) + '</h2>' + (l.length ? '' : '<p class="cx-note me-plnone">' + esc(t('plNone')) + '</p>');
+    if (l.length) h += '<div class="me-pls" role="group" aria-label="' + esc(t('plNext')) + '">' + l.map(function (x, i) {
+      var on = x.id === ME.place && !ST.add;
+      return '<div class="me-pl' + (on ? ' is-on' : '') + '"><button type="button" class="me-plb" data-me="pl" data-i="' + i + '" aria-pressed="' + on + '"' + off + '>' + plPic(x) + '<span class="me-tx"><b>' + esc(plName(x)) + '</b><small>' + esc(plSub(x) + (on && (x.kind === 'car' || x.kind === 'gym') ? ' · ' + t('plTalk') : on && l.length > 1 ? ' · ' + t('plNext') : '')) + '</small></span>' + (on ? TICK : '') + '</button>' +
+        (on ? (x.photos.length ? '<div class="me-row">' + x.photos.map(function (p, n) { var s = ST.sure === 'l' + n; return '<figure class="me-pic"><img alt="' + esc(plName(x) + ', ' + t('photoN', {i: n + 1})) + '" src="' + esc(p.url) + '"><button type="button" class="me-del' + (s ? ' is-sure' : '') + '" data-me="pldel" data-i="' + n + '" aria-label="' + esc(t('photoN', {i: n + 1}) + ': ' + t(s ? 'sure' : 'del1')) + '"' + off + '>' + esc(t(s ? 'sure' : 'del1')) + '</button></figure>'; }).join('') + '</div>' : '') +
+          (x.photos.length < PERS.photos ? '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), 'ld-btn--glass', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div>' : '') +
+          '<button type="button" class="st-quiet' + (ST.sure === 'pl' ? ' is-sure' : '') + '" data-me="plgone"' + off + '>' + esc(t(ST.sure === 'pl' ? 'sure' : 'plDel')) + '</button>' : '') + '</div>'; }).join('') + '</div>';
+    if (ST.busy === 'place') h += '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>' + esc(t('plBusy')) + '</span></p>'; else h += msg('place');
+    if (add) {
+      var st = Object.keys(C.PLACES[k].styles);
+      h += '<div class="me-chips" role="group" aria-label="' + esc(t('askPlace')) + '">' + Object.keys(C.PLACES).map(function (x) { return '<button type="button" data-me="pk" data-k="' + x + '" class="' + (x === k ? 'is-on' : '') + '" aria-pressed="' + (x === k) + '"' + off + '>' + esc(t('k_' + x)) + '</button>'; }).join('') + '</div>' +
+        '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), 'ld-btn--primary', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div><p class="cx-note">' + esc(t(k === 'kitchen' ? 'plTipK' : 'plTip')) + '</p>' +
+        (st.length ? '<p class="cx-note">' + esc(t('plOr')) + '</p><div class="me-chips me-styles">' + st.map(function (x) { return '<button type="button" data-me="plst" data-k="' + x + '"' + off + '>' + esc(t('s_' + x)) + '</button>'; }).join('') + '</div>' : '') +
+        (l.length ? '<button type="button" class="st-quiet" data-me="plstop">' + esc(t('plStop')) + '</button>' : '');
+    } else if (room) h += btn('plnew', t('plMore'), 'ld-btn--glass ld-btn--block', busy);
+    return h + '</section>';
+  }
+  /* files into the open place, or into a new one of the chosen kind */
+  function placeIn(files) {
+    var was = !ST.add && ME.places.filter(function (x) { return x.id === ME.place; })[0], room = PERS.photos - (was ? was.photos.length : 0), kind = ST.pk || 'kitchen', got = [];
+    return files.reduce(function (p, f, i) { return p.then(function () { if (got.length >= room) return; var left = Math.ceil((room - got.length) / Math.max(1, files.length - i)); return (/^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name || '') ? framesOf(f, left) : ofBlob(f).then(function (c) { return [c]; })).then(function (l) { got = got.concat(l); }); }); }, Promise.resolve())
+      .then(function () { return got.slice(0, room).reduce(function (p, c) { return p.then(function (names) { return Promise.all([jpg(c), CN.call({action: 'me_add', what: 'place'})]).then(function (r) { return put(r[1].url, r[0], 'image/jpeg').then(function () { return names.concat([r[1].name]); }); }); }); }, Promise.resolve([])); })
+      .then(function (names) { var l = rawPlaces(), id = was ? was.id : newId(); if (was) l.forEach(function (x) { if (x.id === id) { x.photos = x.photos.concat(names); x.style = ''; } }); else l.push({id: id, kind: kind, style: '', photos: names}); return set({places: l, place: id}); })
+      .then(function () { if (ST) ST.add = false; });
+  }
+
+  /* ---------- the voices the assistant offered ---------- */
+  var AU = null, AUI = -1;
+  function hush() { if (AU) { try { AU.pause(); } catch (e) { } AU = null; } AUI = -1; }
+  function offerIn() {
+    if (TOOK) return '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('vMine', {v: TOOK})) + '</span></p>'; if (!OFFER || !OFFER.list || !OFFER.list.length) return '';
+    if (OFFER.more) return '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>' + esc(t('vWait')) + '</span></p>';
+    return '<h2>' + esc(t('vPick')) + '</h2>' + OFFER.list.map(function (x, i) {
+      return '<div class="me-v">' + (x.url ? '<button type="button" class="me-vp" data-mev="play" data-i="' + i + '" aria-label="' + esc(t('vPlay', {v: x.name})) + '" aria-pressed="' + (AUI === i) + '">' + (AUI === i ? STOPI : PLAYI) + '</button>' : '') + '<span class="me-tx"><b>' + esc(x.name) + '</b>' + (x.about ? '<small>' + esc(x.about) + '</small>' : '') + '</span><button type="button" class="ld-btn ld-btn--glass me-vt" data-mev="take" data-i="' + i + '" aria-label="' + esc(x.name + ': ' + t('vTake')) + '">' + esc(t('vTake')) + '</button></div>'; }).join('') +
+      '<button type="button" class="st-quiet" data-mev="others">' + esc(t('vOthers')) + '</button><p class="cx-msg" role="status"></p>';
+  }
+  function offerHTML() { return '<section class="me-offer">' + offerIn() + '</section>'; }
+  function offers() { D.querySelectorAll('.me-offer').forEach(function (e) { e.innerHTML = offerIn(); }); }
+  function offerKey() { return TOOK || (OFFER ? JSON.stringify([OFFER.more, (OFFER.list || []).map(function (x) { return x.name; })]) : ''); }
+  D.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-mev]') : null; if (!b) return; var k = b.getAttribute('data-mev'), i = +b.getAttribute('data-i'), x = OFFER && OFFER.list[i], box = b.closest('.me-offer');
+    if (k === 'play') { var was = AUI; hush(); if (was !== i && x) { AUI = i; AU = new Audio(x.url); var me = AU, end = function () { if (AU === me) { hush(); offers(); } }; me.onended = me.onerror = end; var p = me.play(); if (p && p.catch) p.catch(end); } offers(); var f = box && box.querySelector('[data-mev="play"][data-i="' + i + '"]'); if (f) f.focus({preventScroll: true}); return; }
+    hush(); if (box) box.querySelectorAll('button').forEach(function (z) { z.disabled = true; });
+    set(k === 'take' && x ? {pick: x.name} : {others: true}).then(function () { if (k === 'take') TOOK = x.name; offers(); if (ST) paint(); }, function () { offers(); D.querySelectorAll('.me-offer .cx-msg').forEach(function (m) { m.textContent = t('fail'); m.classList.add('is-on'); }); });
+  });
   function voiceHTML() {
     var o = '<section class="me-s"><h2 class="ld-label">' + esc(t('askVoice')) + '</h2><div class="ld-seg me-seg" role="group" aria-label="' + esc(t('askVoice')) + '">' + PERS.who.map(function (k) { return '<button type="button" data-me="who" data-k="' + k + '" class="' + (ME.who === k ? 'is-on' : '') + '" aria-pressed="' + (ME.who === k) + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' + msg('who');
-    if (ME.used) o += '<div class="me-used"><p class="cx-note">' + esc(t('used', {v: ME.used.name})) + '</p>' + btn('other', t('other'), 'ld-btn--glass ld-btn--block', !!ST.busy) + '</div>';
+    if (OFFER && !ME.sample) o += offerHTML();
+    else if (ME.used) o += '<div class="me-used"><p class="cx-note">' + esc(t(ME.used.chosen || ME.used.kind === 'own' ? 'vMine' : 'used', {v: ME.used.name})) + '</p>' + (ME.used.url ? '<audio controls preload="none" src="' + esc(ME.used.url) + '"></audio>' : '') + (ME.used.chosen || ME.used.kind === 'own' ? btn('other', t('other'), 'ld-btn--glass ld-btn--block', !!ST.busy) : '') + '</div>';
+    else if (!ME.sample) o += '<p class="cx-note">' + esc(t('vSoon')) + '</p>';
     o += '<div class="ld-card me-own"><b>' + esc(t('own')) + '</b>';
     if (ME.sample) return o + '<p class="cx-note">' + esc(t('have1', {s: ME.sample.sec})) + '</p>' + (ME.sample.url ? '<audio controls preload="none" src="' + esc(ME.sample.url) + '"></audio>' : '') + msg('voice') + btn('vdel', t(ST.sure === 'v' ? 'sure' : 'delV'), 'ld-btn--glass ld-btn--block' + (ST.sure === 'v' ? ' is-sure' : ''), !!ST.busy) + '</div></section>';
     if (minor()) return o + '<p class="cx-note">' + esc(t('from18')) + '</p></div></section>';
@@ -210,10 +300,10 @@
     if (ST.step === 'busy') return '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>…</span></p>';
     if (ST.step === 'in') return '<p class="cx-lead">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
     if (ST.step === 'fail') return '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('again', t('next'), 'ld-btn--primary ld-btn--block');
-    var some = ME.photos.length || ME.sample;
-    return '<p class="cx-lead">' + esc(t('lead')) + '</p>' + (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
+    var some = ME.photos.length || ME.sample || ME.places.length;
+    return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + (ST.askP ? placeHTML() : '') : facesHTML() + placeHTML() + voiceHTML()) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
       (some && !ST.ask ? '<button type="button" class="st-quiet' + (ST.sure === 'all' ? ' is-sure' : '') + '" data-me="wipe">' + esc(t(ST.sure === 'all' ? 'wipeSure' : 'wipe')) + '</button>' : '') + msg('all') +
-      (ST.ask ? '<div class="cx-foot">' + btn('next', t('next'), 'ld-btn--primary ld-btn--block', !!ST.busy || !!REC) + (ST.needFace === false ? '' : '<button type="button" class="st-quiet me-alone" data-me="alone">' + esc(t('alone')) + '</button>') + '</div>' : '');
+      (ST.ask ? '<div class="cx-foot">' + btn('next', t('next'), 'ld-btn--primary ld-btn--block', !!ST.busy || !!REC) + (ST.needFace === false || ST.only ? '' : '<button type="button" class="st-quiet me-alone" data-me="alone">' + esc(t('alone')) + '</button>') + '</div>' : '');
   }
   function paint() {
     var b = body(); if (!b || !ST) return; var y = b.closest('.st-page'), at = y ? y.scrollTop : 0, a = D.activeElement && b.contains(D.activeElement) ? D.activeElement.getAttribute('data-me') : '', k = a ? D.activeElement.getAttribute('data-k') || D.activeElement.getAttribute('data-i') : '';
@@ -224,11 +314,11 @@
   function gate(e) { var m = String(e && e.message || ''); return m === 'members_only' || m === 'sign_in'; }
   function work(at, p) {
     var me = ST; me.busy = at; me.msg = ''; me.sure = ''; paint();
-    return p.then(function () { if (ST !== me) return true; me.busy = ''; paint(); return true; }, function (e) { if (ST !== me) return false; me.busy = ''; var m = String(e && e.message || ''); if (gate(e)) { me.step = 'in'; paint(); return false; } say(at, t({many: 'many', noFace: 'noFace', short: 'short', quiet: 'quiet', noSound: 'noSound'}[m] || 'fail')); return false; });
+    return p.then(function () { if (ST !== me) return true; me.busy = ''; paint(); return true; }, function (e) { if (ST !== me) return false; me.busy = ''; var m = String(e && e.message || ''); if (gate(e)) { me.step = 'in'; paint(); return false; } say(at === 'pl' ? 'place' : at, t({many: 'many', noFace: 'noFace', short: 'short', quiet: 'quiet', noSound: 'noSound'}[m] || 'fail')); return false; });
   }
   function sure(k) { clearTimeout(sureT); if (ST.sure === k) { ST.sure = ''; return true; } ST.sure = k; ST.msg = ''; paint(); var me = ST; sureT = setTimeout(function () { if (ST === me && me.sure === k) { me.sure = ''; paint(); } }, 4000); return false; }
-  function choose(accept, cam, many) {
-    return new Promise(function (ok) { var i = D.createElement('input'); i.type = 'file'; i.accept = accept; if (cam) i.setAttribute('capture', 'user'); if (many) i.multiple = true; i.style.display = 'none'; i.onchange = function () { ok(Array.prototype.slice.call(i.files || [])); i.remove(); }; D.body.appendChild(i); i.click(); });
+  function choose(accept, cam, many, side) {
+    return new Promise(function (ok) { var i = D.createElement('input'); i.type = 'file'; i.accept = accept; if (cam) i.setAttribute('capture', side || 'user'); if (many) i.multiple = true; i.style.display = 'none'; i.onchange = function () { ok(Array.prototype.slice.call(i.files || [])); i.remove(); }; D.body.appendChild(i); i.click(); });
   }
   function photosIn(l) { return l.slice(0, PERS.photos - ME.photos.length).reduce(function (p, f) { return p.then(function () { return ofBlob(f).then(add); }); }, Promise.resolve()); }
   function stopRec(drop) { var r = REC; if (!r) return; REC = null; clearInterval(recT); r.drop = !!drop; try { r.m.stop(); } catch (e) { } r.s.getTracks().forEach(function (x) { x.stop(); }); }
@@ -258,6 +348,14 @@
     if (k === 'have') { var x = ST.have[i]; if (x) work('photo', x.get().then(add).then(function () { took1(x.img); if (ST) ST.have = haves(); })); return; }
     if (k === 'pdel') { if (!sure('p' + i)) return; var l = names(); l.splice(i, 1); ls(NO, '1'); return work('photo', set({photos: l}).then(function () { if (ST) ST.have = haves(); })).then(function (ok) { if (ok && ST && l.length && i === 0) ofUrl(ME.photos[0].url).then(count).then(function (n) { if (n === 0 && ST) say('photo', t('noFaceLeft')); }, function () { }); }); }
     if (k === 'who') return work('who', set({voice: {who: b.getAttribute('data-k'), type: typeOf()}}));
+    if (k === 'pk') { ST.pk = b.getAttribute('data-k'); return paint(); }
+    if (k === 'plnew' || k === 'plstop') { ST.add = k === 'plnew'; ST.msg = ''; return paint(); }
+    if (k === 'plpics' || k === 'plcam') return choose(k === 'plcam' ? 'image/*' : 'image/*,video/*', k === 'plcam', k === 'plpics', 'environment').then(function (l) { if (l.length && ST) work('place', placeIn(l)); });
+    if (k === 'plst') { var nid = newId(); return work('pl', set({places: rawPlaces().concat([{id: nid, kind: ST.pk || 'kitchen', style: b.getAttribute('data-k'), photos: []}]), place: nid}).then(function () { if (ST) ST.add = false; })); }
+    if (k === 'pl') { ST.add = false; var one = ME.places[i]; if (!one || one.id === ME.place) return paint(); return work('pl', set({place: one.id})); }
+    if (k === 'pldel') { if (!sure('l' + i)) return; return work('pl', set({places: rawPlaces().map(function (x) { if (x.id === ME.place) x.photos.splice(i, 1); return x; })})); }
+    if (k === 'plgone') { if (!sure('pl')) return; return work('pl', set({places: rawPlaces().filter(function (x) { return x.id !== ME.place; })})); }
+    if (k === 'other') TOOK = '';
     if (k === 'other') return work('who', set({used: null})).then(function (ok) { if (ok) say('who', t('otherOk')); });
     if (k === 'own') { ST.own = true; ST.msg = ''; return paint(); }
     if (k === 'note') { if (!ST.yes) return say('voice', t('yesFirst')); return choose('audio/*,.m4a,.mp3,.ogg,.opus,.wav,.aac').then(function (l) { if (l[0] && ST) work('voice', keepVoice(l[0])); }); }
@@ -269,14 +367,14 @@
   function fill() {
     var me = ST; me.step = 'busy'; paint();
     var SP = W.StudioSpace, a = W.StudioAcc && W.StudioAcc.cur && W.StudioAcc.cur();
-    Promise.all([load(true), SP && SP.load && a ? SP.load(a).catch(function () { }) : null]).then(function () { if (ST !== me) return; me.have = haves(); me.voice1 = me.ask && !ME.who && (ME.photos.length > 0 || me.needFace === false); me.step = 'on'; if (!ME.who && whoOf()) return set({voice: {who: whoOf(), type: typeOf()}}).then(function () { if (ST === me) paint(); }, function () { if (ST === me) paint(); }); paint(); },
+    Promise.all([load(true), SP && SP.load && a ? SP.load(a).catch(function () { }) : null]).then(function () { if (ST !== me) return; me.have = haves(); me.voice1 = me.ask && !ME.who && (ME.photos.length > 0 || me.needFace === false); me.step = 'on'; if (!ME.who && whoOf()) return set({voice: {who: whoOf(), type: typeOf()}}).then(function () { if (ST === me) paint(); }, function () { if (ST === me) paint(); }); paint(); if (me.go === 'place') { me.go = ''; var w = body().querySelector('.me-where'); if (w) w.scrollIntoView({block: 'start'}); } },
       function (e) { if (ST !== me) return; me.step = gate(e) ? 'in' : 'fail'; paint(); });
   }
   /* o: {ask: true, face: false} from ready(); nothing: just the page */
   function open(o) {
     o = o || {}; if (ST) P.close(PID);
-    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null};
-    P.push(PID, {title: t('title'), html: '', cls: 'cx-page me-page', onClose: function () { stopRec(true); clearTimeout(sureT); var f = ST && ST.done; ST = null; if (f) f(null); }, render: function (b) { b.addEventListener('click', tap); }});
+    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null, askP: o.place === true, only: o.only === true, add: false, pk: 'kitchen', go: o.at || ''};
+    P.push(PID, {title: t('title'), html: '', cls: 'cx-page me-page', onClose: function () { hush(); stopRec(true); clearTimeout(sureT); var f = ST && ST.done; ST = null; if (f) f(null); }, render: function (b) { b.addEventListener('click', tap); }});
     fill();
   }
 
@@ -284,7 +382,7 @@
   function cardIn() {
     var pr = profile(), m = ME, who = m && m.who || whoOf(), pic = m && m.photos.length ? m.photos[0].url : pr.length ? pr[pr.length - 1] : '';
     var ph = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length})) : pr.length ? t('cP') : '', vo = m && m.sample ? t('cOwn') : who ? t('cV', {v: t(who)}) : ph ? t('cNoV') : '';
-    var line = [ph, vo].filter(Boolean).join(' · '); if (!ph) line = t('cNone'); line = line.charAt(0).toUpperCase() + line.slice(1);
+    var np = m && nextPlace(m), line = [ph, vo, m ? (np ? t('k_' + np.kind) : t('cMade')) : ''].filter(Boolean).join(' · '); if (!ph) line = t('cNone'); line = line.charAt(0).toUpperCase() + line.slice(1);
     return '<span class="me-th"' + (pic ? ' style="background-image:url(&quot;' + esc(pic) + '&quot;)"' : '') + ' aria-hidden="true"></span><span class="me-tx"><b>' + esc(t('cT')) + '</b><small>' + esc(line) + '</small></span><span class="me-go">' + esc(t('cEdit')) + '</span>';
   }
   function card() { if (!KNOWN && !LOADING) load().catch(function () { }); return '<button type="button" class="me-card" data-me-card="1">' + cardIn() + '</button>'; }
@@ -303,7 +401,13 @@
     if (!KNOWN && !LOADING && onScreen() && Date.now() - ASKAT > 60000) { ASKAT = Date.now(); load().catch(function () { if (MISS++ < 5) ASKAT = 0; }); }   /* right after the start the sign-in is not ready yet: the next paint of the page asks again */
     return '<button type="button" class="me-card me-front" data-me-card="1">' + frontIn() + '</button>';
   }
-  function cards() { D.querySelectorAll('.me-card').forEach(function (e) { e.innerHTML = e.classList.contains('me-front') ? frontIn() : cardIn(); }); LIS.forEach(function (f) { try { f(ME); } catch (e) { } }); }
+  /* on the page of one video (studio/handoff.js): the place is made up, before it is sent and when the preview is here */
+  function placeNote(j, after) {
+    if (!j || !j.payload || j.payload.place !== '') return '';
+    return '<div class="me-noplace"><p>' + esc(t(after ? 'plWas' : 'plNone')) + '</p><button type="button" class="ld-btn ld-btn--glass" data-me-place="1">' + esc(t('plAdd')) + '</button></div>';
+  }
+  D.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-me-place]')) open({at: 'place'}); });
+  function cards() { offers(); D.querySelectorAll('.me-card').forEach(function (e) { e.innerHTML = e.classList.contains('me-front') ? frontIn() : cardIn(); }); LIS.forEach(function (f) { try { f(ME); } catch (e) { } }); }
   D.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-me-card]') : null; if (b) open(); });
 
   /* ---------- right before a video is sent ---------- */
@@ -320,11 +424,13 @@
   function ready(o) {
     o = o || {}; var face = o.face !== false;
     return load(true).then(function () { return auto(face); }).then(function () {
-      if (o.quiet || ((!face || ME.photos.length) && ME.who)) return {alone: face && !ME.photos.length};
-      return new Promise(function (ok) { open({ask: true, face: face, done: ok}); });
+      /* night: where it is filmed is asked once; after that the card and the page of the video say it */
+      var rest = (!face || ME.photos.length > 0) && !!ME.who, askP = o.place !== false && !ME.places.length && !ls(PL);
+      if (o.quiet || (rest && !askP)) return {alone: face && !ME.photos.length};
+      if (askP) ls(PL, '1'); return new Promise(function (ok) { open({ask: true, face: face, place: askP, only: rest, done: ok}); });
     }, function () { return {alone: false}; });      /* signed out, no member, no net: the page that sends says so in its own words */
   }
   /* the stored photos as files, for the room "Make a video" on a new phone */
   function files() { return load().then(function () { return Promise.all(ME.photos.slice(0, 3).map(function (p) { return ofUrl(p.url).then(function (c) { return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }); })); }).catch(function () { return []; }); }
-  W.StudioMe = {open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
+  W.StudioMe = {placeNote: placeNote, offerHTML: offerHTML, offerKey: offerKey, tookOffer: function (o) { OFFER = o || null; if (OFFER) TOOK = ''; }, open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
 })();

@@ -62,7 +62,9 @@ function world() {
       if (!db.members.has(p.uid)) return { state: 'members' }; const was = p.link && db.links.find(l => l.id === p.link); if (was) { was.hash = p_token_hash; return { state: 'ok', again: true }; }
       const l = { id: uuid(), uid: p.uid, hash: p_token_hash, name: p_name }; db.links.push(l); p.link = l.id; p.keyed = true; return { state: 'ok', again: false }; },
     /* 29 Dec 2026, late night: the person's photos and voice, as supabase/tx/studio_me_20261229.sql keeps them */
-    studio_me: ({ p_uid, p_patch }) => { const m = db.me[p_uid] = db.me[p_uid] || { photos: [], voice: {}, sample: null, used: null }; if (p_patch) for (const k of ['photos', 'voice', 'sample', 'used']) if (k in p_patch) m[k] = p_patch[k] == null ? { photos: [], voice: {}, sample: null, used: null }[k] : p_patch[k]; return JSON.parse(JSON.stringify(m)); },
+    studio_me: ({ p_uid, p_patch }) => { const m = db.me[p_uid] = db.me[p_uid] || { photos: [], voice: {}, sample: null, used: null }; if (p_patch) for (const k of ['photos', 'voice', 'sample', 'used', 'places', 'place', 'offer']) if (k in p_patch) m[k] = p_patch[k] == null ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null }[k] : p_patch[k]; return JSON.parse(JSON.stringify(m)); },
+    /* night (supabase/tx/studio_me_place_20261229.sql): a waiting video without a place gets the one that was just added */
+    studio_job_place: ({ p_uid, p_kind, p_place }) => { assert.match(p_place, /^p-[0-9a-f]{8}$/); const l = db.jobs.filter(j => j.uid === p_uid && j.kind === p_kind && j.state === 'queued' && j.payload.place === ''); l.forEach(j => { j.payload.place = p_place; }); return l.length; },
     studio_connect_pass_end: ({ p_uid }) => { let n = 0; db.passes.forEach(p => { if (p.uid === p_uid && live(p)) { p.ended = true; n++; } }); return n; },
   };
   db.fetch = async (input, init) => {

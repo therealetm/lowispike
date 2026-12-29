@@ -645,6 +645,8 @@ The page `handoff` (`studio/handoff.js`) now follows one video from sending to f
 
 ## Studio: You in your videos (29 Dec 2026, late night; `studio/me.js`; DECISIONS.md "Your face and your voice, never a stranger's")
 
+**Since 29 Dec 2026, night** (DECISIONS.md "Your place, your voice, and speech made in the video"): between the photos and the voice stands "Your place": chips for the kind, "Choose photos or a video", "Take a photo", or a described one; saved places as rows, the chosen one open with its photos and "Delete this place", "+ Another place" up to four. The voice part says that three voices come with the next video, plays the chosen one and has "Take another voice". On the page of a video (`handoff`): "No place yet" with "Add your place" before it is sent, "The place in this video is made up" under a preview, and while the preview is made "Which voice should it be?" with play, "Take it" and "None of these: others please".
+
 A Studio page like every other (its X is Back, one step). Doors: the row "You in your videos" on the You tab, the small card under "Make it with {name}" on the Food video page, the card under "Always approve" on Connect your AI.
 - **Your photos**: up to five upright cards, each with Delete (asks twice); "Take a selfie" and "Choose a photo"; "Already in your app" with pictures to add in one tap. A photo without a clear face, or with several people, is not taken and the page says why.
 - **How should the voice sound?**: Woman, Man, Neutral. Under it the voice of the last video with "Take another voice".

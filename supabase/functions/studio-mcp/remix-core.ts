@@ -375,6 +375,11 @@ const module = { exports: {} };
     var m = model || MODELS[0]; now = now || Date.now();
     return (Array.isArray(list) ? list : []).some(function (x) { var at = Date.parse(s(x && x.at)); return x && s(x.provider) === m.provider && at <= now + 60000 && now - at < LIMITS.offFor; });
   }
+  /* 29 Dec 2026, night: how the person in the watched video talks and moves, in one note (nothing about who they are: moveSay sees to that) */
+  function actsOf(sn, w) {
+    var p = paceOf(wpsOf(w, sn.sec)), l = []; if (sn.energy) l.push('energy ' + sn.energy); if (p) l.push('pace ' + p); if (sn.cuts.length) l.push(sn.cuts.length + (sn.cuts.length === 1 ? ' cut' : ' cuts') + ' in ' + Math.round(sn.sec || 0) + ' seconds');
+    sn.moves.forEach(function (m) { l.push('second ' + Math.round(m.t) + ': ' + m.what); }); var o = ''; l.some(function (x) { if (o.length + x.length > 880) return true; o += (o ? '; ' : '') + x; return false; }); return o ? o + '.' : '';
+  }
   /* the job the person's assistant gets for a video of this room (studio/connect-core.js talkJobOf checks it again on the server).
      o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic,
      thumb (29 Dec 2026, evening: the video's picture), seen (what was noted while it was watched: its real length, its first picture)} */
@@ -385,7 +390,7 @@ const module = { exports: {} };
     if (mode === 'same' && words(said) < LIMITS.minWords && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
     var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || 'Talking video';
     return {kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
-      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, seconds: sn.sec} : null,
+      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
       wear: wearOf(o.wear), wearPic: o.wearPic === true};
   }
 

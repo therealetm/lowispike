@@ -1,4 +1,5 @@
 'use strict';
+/* 29 Dec 2026, night: the changed Studio files carry the next number (DECISIONS.md "Your place, your voice, and speech made in the video"). */
 /* 29 Dec 2026: the Studio's "Make a video" room always has a way that works
    (DECISIONS.md "29 Dec 2026: Make a video: always a way that works").
    The owner, with a picture of the room saying in red that AI videos are not switched on, over a big "Try again":
@@ -114,7 +115,7 @@ test('the job the room builds: typed words win, then the choice; "the same words
   const j = C.talkJob({ say: 'same', card: CARD, words: { transcript: SAID }, wear: ' black hoodie, in my kitchen ', wearPic: true, lang: 'de', n: 2 });
   assert.deepEqual(Object.keys(j).sort(), ['kind', 'lang', 'like', 'make', 'say', 'seconds', 'text', 'title', 'wear', 'wearPic']);
   assert.equal(j.kind, 'talk_video'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); assert.equal(j.lang, 'de'); assert.equal(j.seconds, C.secOf(2)); assert.equal(j.wear, 'black hoodie, in my kitchen'); assert.equal(j.wearPic, true);
-  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the reference's picture, its first frame in words and its real length go along when they are known. Before: five fields. */ assert.deepEqual(j.like, { id: 'V1', link: CARD.link, creator: 'Tom', hook: CARD.hook, said: SAID, picture: '', first_frame: '', seconds: 0 }); assert.deepEqual([C.talkJob({ card: CARD, thumb: 'https://x.example/p.jpg', seen: { frame: 'Sits in a parked car at night.', sec: 67 } }).like].map(l => [l.picture, l.first_frame, l.seconds])[0], ['https://x.example/p.jpg', 'Sits in a parked car at night.', 67]); assert.equal(j.title, CARD.hook); assert.equal(j.text, '');
+  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the reference's picture, its first frame in words and its real length go along when they are known. Before: five fields. */ assert.deepEqual(j.like, { id: 'V1', link: CARD.link, creator: 'Tom', hook: CARD.hook, said: SAID, picture: '', first_frame: '', behaviour: '', seconds: 0 }); /* night: and how the person there behaves, when it was noted. Before: without it. */ assert.deepEqual([C.talkJob({ card: CARD, thumb: 'https://x.example/p.jpg', seen: { frame: 'Sits in a parked car at night.', sec: 67 } }).like].map(l => [l.picture, l.first_frame, l.seconds])[0], ['https://x.example/p.jpg', 'Sits in a parked car at night.', 67]); assert.equal(j.title, CARD.hook); assert.equal(j.text, '');
   assert.equal(C.talkJob({ text: 'My granola lasts all week.', say: 'same', card: CARD, words: { transcript: SAID } }).say, 'typed', 'typing wins over both choices');
   assert.equal(C.talkJob({ say: 'own', card: CARD, words: { transcript: SAID } }).say, 'own'); assert.equal(C.talkJob({ card: CARD }).say, 'own', 'my own version unless they chose otherwise');
   assert.equal(C.talkJob({ say: 'same', card: CARD, words: null }).say, 'same', 'no saved words, but a link the assistant can listen to');
@@ -296,7 +297,7 @@ test('the bridge: a talking-video job waits without a connected assistant, answe
   /* in the source: the assistant's list gets the photos as links made new each time, and only the two known names */
   assert.match(FNC, /jobsList: async \(\) => withInputs\(uid, await jobsOf\(uid\)\),/); assert.match(FNC, /const url = await signedDownload\(uid \+ "\/" \+ j\.id \+ "\/in\/" \+ name\);/);
   /* 29 Dec 2026, later: three known names now (CC.JOB_INPUTS: the two of a talking video and food.jpg). Before: CC.TALK_INPUTS. */ assert.match(FNC, /filter\(\(n\) => CC\.JOB_INPUTS\.indexOf\(n\) >= 0\)\.slice\(0, CC\.JOB_INPUTS\.length\)/); assert.deepEqual(require('../studio/connect-core.js').JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg']); assert.match(FNC, /const kind = b\.kind === "talk_video" \? "talk_video" : "food_video";/);
-  { const jc = FNC.slice(FNC.indexOf('if (b.action === "job_create") {'), FNC.indexOf('if (b.action === "pass_open") {')); assert.ok(jc.length > 300 && jc.length < 1600);
+  { const jc = FNC.slice(FNC.indexOf('if (b.action === "job_create") {'), FNC.indexOf('if (b.action === "pass_open") {')); assert.ok(jc.length > 300 && jc.length < 1900);      /* night: and one line for the place it is filmed in. Before: 1600. */
     assert.doesNotMatch(jc, /studio_connect_state|no_link|st\?\.on/, 'no "connect first" in front of a job'); assert.match(jc, /if \(!payload\) return out\(req, 400, \{ error: "bad_request" \}\);\n[^\n]*\n\s+const made = await call\("studio_job_create", \{ p_uid: me\.uid, p_kind: kind, p_title: payload\.title, p_payload: CC\.leanOf\(payload\) \}\)/);
     assert.match(jc, /for \(const name of inputsOf\(\{ payload \}\)\) \{ const url = await signedUpload\(me\.uid \+ "\/" \+ made\.id \+ "\/in\/" \+ name\); if \(url\) uploads\.push\(\{ name, url \}\); \}/, 'either kind is answered where its photos go'); }
 });
@@ -399,5 +400,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, connect-core.js 8, handoff.js 7. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=11"></script>', '<script src="remix.js?v=13"></script>', '<script src="connect-core.js?v=8"></script>', '<script src="connect.js?v=8"></script>', '<script src="handoff.js?v=7"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=12"></script>', '<script src="remix.js?v=14"></script>', '<script src="connect-core.js?v=9"></script>', '<script src="connect.js?v=9"></script>', '<script src="handoff.js?v=8"></script>']) assert.ok(HTML.includes(tag), tag);
 });

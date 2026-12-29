@@ -1,4 +1,5 @@
 'use strict';
+/* 29 Dec 2026, night: the changed Studio files carry the next number (DECISIONS.md "Your place, your voice, and speech made in the video"). */
 /* 29 Dec 2026 (later): the hand-off (DECISIONS.md "29 Dec 2026: Send to your assistant in two taps (handoff)").
    Emmanuel: "they simply have to click on a button, send it to, and then click another button that opens Muse ... I don't like
    the whole connect. This, that. So many clicks, so many buttons."
@@ -280,8 +281,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=8"></script>') < at('<script src="handoff.js?v=7"></script>'));
-  for (const tag of ['connect.css?v=9', 'connect-core.js?v=8', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=13', 'remix-core.js?v=11']) at(tag);
+  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=8"></script>'));
+  for (const tag of ['connect.css?v=10', 'connect-core.js?v=9', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=14', 'remix-core.js?v=12']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

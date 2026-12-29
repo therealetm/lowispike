@@ -173,6 +173,8 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
     /* the person's own photos and voice: pointed at, never copied, so what they delete is gone from here at once */
     j.me = me;
     if (p.make !== "photo") for (const f of CC.meFiles(me, p.me === false) as { as: string; name: string }[]) { const url = await signedDownload(uid + "/me/" + f.name); if (url) out.push({ name: f.as, url }); }
+    /* night: the place it is filmed in, from the person's own photos of it */
+    if (p.make !== "photo") { const l = CC.placeFiles(me, p) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     if (out.length) j.inputs = out;
   }
   return jobs;
@@ -187,9 +189,36 @@ async function dropFiles(paths: string[]): Promise<void> {
 }
 /* what the page shows: the photos and the sample as links that work for an hour */
 async function meState(uid: string): Promise<Row> {
-  const raw = await meRow(uid), m = CC.meOf(raw) as { photos: string[]; who: string; type: string; sample: { name: string; sec: number } | null; used: Row | null };
-  const at = await signedAll(m.photos.concat(m.sample ? [m.sample.name] : []).map((n) => uid + "/me/" + n)), of = (n: string) => at[uid + "/me/" + n] || "";
-  return { photos: m.photos.map((n) => ({ name: n, url: of(n) })).filter((x) => x.url), voice: { who: m.who, type: m.type }, sample: m.sample && of(m.sample.name) ? { name: m.sample.name, sec: m.sample.sec, url: of(m.sample.name) } : null, used: m.used };
+  const raw = await meRow(uid), m = CC.meOf(raw) as Me;
+  const at = await signedAll(m.photos.concat(m.sample ? [m.sample.name] : [], ...m.places.map((x) => x.photos)).map((n) => uid + "/me/" + n)), of = (n: string) => at[uid + "/me/" + n] || "";
+  return { photos: m.photos.map((n) => ({ name: n, url: of(n) })).filter((x) => x.url), voice: { who: m.who, type: m.type }, sample: m.sample && of(m.sample.name) ? { name: m.sample.name, sec: m.sample.sec, url: of(m.sample.name) } : null,
+    used: m.used ? { name: m.used.name, kind: m.used.kind, chosen: m.used.chosen, url: await heard(uid, m.used.path) } : null, place: m.place,
+    places: m.places.map((x) => ({ id: x.id, kind: x.kind, style: x.style, photos: x.photos.map((n) => ({ name: n, url: of(n) })).filter((f) => f.url) })), offer: await offerFor(uid, m) };
+}
+type Voice = { name: string; id: string; about: string; path: string };
+type Me = { photos: string[]; who: string; type: string; sample: { name: string; sec: number } | null; used: { name: string; id: string; kind: string; chosen: boolean; path: string } | null; place: string; places: { id: string; kind: string; style: string; photos: string[] }[]; offer: { list: Voice[]; more: boolean } | null };
+/* a voice to listen to, as a link: only out of the person's own folder */
+async function heard(uid: string, path: string): Promise<string> { return path && path.startsWith(uid + "/") && !path.includes("..") ? (await signedDownload(path)) || "" : ""; }
+async function offerFor(uid: string, m: Me): Promise<Row | null> { return m.offer ? { more: m.offer.more, list: await Promise.all(m.offer.list.map(async (x) => ({ name: x.name, about: x.about, url: await heard(uid, x.path) }))) } : null; }
+/* 29 Dec 2026, night: the assistant offers up to three of its voices, or says which one the person took in its chat. The sounds lie in
+   the job's own folder and go with it. */
+async function voicesIn(uid: string, job: Row, o: { list: Row[]; picked: string }): Promise<Row> {
+  const m = CC.meOf(await meRow(uid)) as Me, dir = uid + "/" + job.id + "/", keep = (v: Voice, chosen: boolean) => ({ name: v.name, id: v.id, kind: "fitting", chosen, path: v.path, at: new Date().toISOString() });
+  if (o.picked) {
+    const all = (m.offer?.list || []), hit = all.find((v) => v.name.toLowerCase() === o.picked.toLowerCase() || (v.id && v.id === o.picked)) || (CC.meOf({ offer: { list: [{ name: o.picked }] } }) as Me).offer?.list[0]; if (!hit) return { error: "which_voice", note: "picked is the name of the voice the person took." };
+    await call("studio_me", { p_uid: uid, p_patch: { used: keep(hit, true), offer: null } }); return { ok: true, note: "Kept: " + hit.name + ". Use it for this video and every later one." };
+  }
+  if (m.used?.chosen) return { ok: true, chosen: { name: m.used.name, id: m.used.id }, note: "They have chosen already: " + m.used.name + ". Use that one." };
+  const list: Row[] = [];
+  for (const x of o.list.slice(0, CC.PERS.offers)) {
+    let path = ""; const up = CC.fileNameOf(String(x.uploaded || ""), "audio") as string;
+    if (up && await objectExists(dir + up)) path = dir + up; else if (x.url) { const r = await pullIn(String(x.url), dir, "voice", "audio"); if (r.file) path = String(r.file.path); else return { error: "voice_not_taken", note: String(x.name || "This voice") + ": " + r.why }; }
+    if (!path) return { error: "voice_not_taken", note: String(x.name || "This voice") + ": no sound arrived. Give the https address of a short MP3 (url=), or upload it first (put, then uploaded=)." };
+    list.push({ name: x.name, id: x.id, about: x.about, path });
+  }
+  const offer = (CC.meOf({ offer: { list } }) as Me).offer; if (!offer) return { error: "which_voice", note: "Name each voice: name=, id=, about= and url= (the https address of a short MP3)." };
+  await call("studio_me", { p_uid: uid, p_patch: { offer } });
+  return { ok: true, offered: offer.list.map((v) => v.name), note: "The app plays them now. Go on with the pictures; where_it_stands says which one they took. Show them in your chat too." };
 }
 function storeOf(uid: string, owner: boolean) {
   return {
@@ -205,7 +234,8 @@ function storeOf(uid: string, owner: boolean) {
       return { upload_url: url, path, kind };
     },
     jobNext: () => nextOf(uid, owner),
-    jobStatus: (id: string, wait: number) => waitFor(uid, id, wait),
+    jobStatus: async (id: string, wait: number) => { const j = await waitFor(uid, id, wait); if (j && !j.me) j.me = await meRow(uid); return j; },
+    voices: async (id: string, o: { list: Row[]; picked: string }) => { const j = await jobOf(uid, id); return j && CC.OPEN_STATES.indexOf(String(j.state)) >= 0 ? voicesIn(uid, j, o) : null; },
     jobProgress: (id: string, o: Row) => UUID.test(id) ? call("studio_job_progress", { p_uid: uid, p_id: id, p_stage: o.stage, p_left: o.left ?? null, p_done: o.done ?? null, p_of: o.of ?? null }) : Promise.resolve(null),
     deliver: async (jobId: string, o: Row) => {
       const job = await jobOf(uid, jobId); if (!job || job.state === "posted") return { error: "gone" };
@@ -254,7 +284,7 @@ async function nextOf(uid: string, owner: boolean): Promise<Row> {
   const pick = () => { const old = jobs.slice().reverse(); return old.find((j) => j.state === "approved") || old.find((j) => j.state === "queued" || j.state === "working") || null; };
   let job = pick();
   if (!job && always && !jobs.some((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0)) {
-    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
+    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps, place: CC.placeFor(await meRow(uid), "food_video") }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
     if (payload && w.scripts.length) { const made = await call("studio_job_create_daily", { p_uid: uid, p_title: payload.title, p_payload: CC.leanOf(payload) }) as Row | null; if (made?.id) { jobs = await jobsOf(uid); job = pick(); } }
   }
   if (job) { await call("studio_job_seen", { p_uid: uid, p_id: job.id, p_pick: true }); job = (await withInputs(uid, [job]))[0]; }
@@ -274,8 +304,9 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   if (film && ph === "preview") {
     const here = (Array.isArray(job.files) ? job.files as Row[] : []).concat(files).filter((f) => f.kind !== "video").map((f) => String(f.name || String(f.path || "").split("/").pop() || ""));
     gate = CC.gateOf(job.payload, await meRow(uid), here.concat(o.images.map((u, i) => named(i) || "still-" + u)), o.checked) as Row | null;
-    if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
   }
+  if (film && ph === "official") gate = CC.gateOf(job.payload, null, [], o.checked, "official") as Row | null;      /* night: a finished talking video whose speech was made in it */
+  if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
   if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)), bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
   if (film && !gate) await call("studio_job_progress", { p_uid: uid, p_id: job.id, p_stage: "uploading", p_left: null, p_done: null, p_of: null });
   if (!gate) for (const u of o.videos.slice(0, 1)) {
@@ -294,7 +325,7 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   if (!r || r.error) return { error: String(r?.error || "gone") };
   /* the voice of this video is the voice of the next one */
   const rep = (o.report || {}) as Row;
-  if (phase !== "still" && rep.voice) await call("studio_me", { p_uid: uid, p_patch: { used: { name: rep.voice, id: rep.voice_id || "", kind: rep.voice_kind || "fitting", at: new Date().toISOString() } } }).catch(() => null);
+  if (phase !== "still" && rep.voice && !(CC.meOf(await meRow(uid)) as Me).used?.chosen) await call("studio_me", { p_uid: uid, p_patch: { used: { name: rep.voice, id: rep.voice_id || "", kind: rep.voice_kind || "fitting", at: new Date().toISOString() } } }).catch(() => null);
   const next = { ...job, state: r.state }, done = r.state === "ready" || r.state === "official_ready";
   if (phase !== "still") await tellPhones(uid, job, phase, Number(r.sec) || 0, o.report || {}, r.always === true).catch(() => 0);
   return { state: r.state, now: CC.nowOf(next), kept: files.map((f) => f.name),
@@ -481,7 +512,7 @@ async function pullIn(src: string, dir: string, as: string, want: string, given 
     note: "That file is larger than " + max + " MB, the most that is fetched from an address (aim for " + CC.FILM.aimMb + "). Encode it smaller (1080x1920, -crf 26, -maxrate 2500k) and send it again: the job is still open." } as Row } : { why: "That file is larger than " + max + " MB. Send a smaller one." };
   for (let hop = 0; hop < 4; hop++) {
     if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why: NOT };
-    try { r = await fetch(at0, { redirect: "manual", signal: stop, headers: { Accept: "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
+    try { r = await fetch(at0, { redirect: "manual", signal: stop, headers: { Accept: want === "audio" ? "audio/*,*/*;q=0.5" : "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
     const to = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null; if (!to) break;
     await r.body?.cancel(); r = null; try { at0 = new URL(to, at0).href; } catch (_e) { return { why: NOT }; }
   }
@@ -492,7 +523,7 @@ async function pullIn(src: string, dir: string, as: string, want: string, given 
   for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > CC.PASS.maxBytes) { await rd.cancel(); return tooLarge(size); } parts.push(value); }
   const all = new Uint8Array(size); let at = 0; for (const c of parts) { all.set(c, at); at += c.length; }
   const what = CC.sniff(all) as Row | null;
-  if (!what || what.kind !== want) return { why: want === "video" ? "That address does not hold an MP4 video (a web page about the video is not the video: give the address of the file itself)." : "That address does not hold a JPG, PNG or WEBP picture." };
+  if (!what || what.kind !== want) return { why: want === "video" ? "That address does not hold an MP4 video (a web page about the video is not the video: give the address of the file itself)." : want === "audio" ? "That address does not hold a sound (MP3, M4A or WAV)." : "That address does not hold a JPG, PNG or WEBP picture." };
   const bad = look ? await look(all) : null; if (bad) return { bad };
   /* a picture keeps the name it was given (still-3.png sent again takes the place of the old one); without one it is named after what is
      in it: sent one by one they never write over each other, and the same one sent twice stays one */
@@ -542,7 +573,14 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
     if (!job) return passOut(404, { error: "no_such_job", note: open.length ? "Name the job: job=<id>. The page lists the ids." : "No job is waiting behind this link any more (it was finished or deleted)." });
     if (act === "status") {
       const j = await waitFor(uid, str(job.id), Number(arg("wait")) || 0); if (!j) return passOut(404, { error: "no_such_job" });
+      if (CC.DONE_STATES.indexOf(String(j.state)) < 0) j.me = await meRow(uid);      /* which voice they took */
       return passOut(200, CC.statusDoc(URL0, token, j, await namesIn(uid + "/" + j.id), Date.now()));
+    }
+    if (act === "voices") {      /* 29 Dec 2026, night: up to three voices for the person to listen to */
+      /* the same order in every list; a list that is shorter than the names belongs to nobody for sure and is left out */
+      const all = (k: string) => { const v = b[k]; return (Array.isArray(v) ? v.map(String) : typeof v === "string" ? [v] : q.getAll(k)).map((x) => x.trim()); }, n = all("name"), fit = (k: string) => { const l = all(k); return l.length === n.length ? l : []; };
+      const i = fit("id"), a = fit("about"), l = fit("url"), up = fit("uploaded");
+      const r = await voicesIn(uid, job, { list: n.map((name, k) => ({ name, id: i[k] || "", about: a[k] || "", url: l[k] || "", uploaded: up[k] || "" })), picked: arg("picked") }); return passOut(r.error ? 400 : 200, r);
     }
     if (act === "part") {      /* one part of the job, small and fresh */
       const o = CC.partOf(CC.jobItem((await withInputs(uid, [job]))[0]), arg("name") || arg("part")) as Row; return passOut(o.error ? 400 : 200, o);
@@ -554,7 +592,7 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
       return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app." }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
     if (act === "put") {
-      const names = list("name").map((n) => CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : "image") as string).filter(Boolean), put: Row = {};
+      const names = list("name").map((n) => CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : /\.(mp3|wav|m4a)$/i.test(n) ? "audio" : "image") as string).filter(Boolean), put: Row = {};
       if (!names.length) return passOut(400, { error: "which_file", note: "Add name=<file name ending in .mp4, .png, .jpg or .webp>, once for each file.", names: CC.slotsOf(CC.fullOf(job.payload, null)) });
       const urls = await Promise.all(names.map((n) => signedUpload(uid + "/" + job.id + "/" + n))); names.forEach((n, i) => { if (urls[i]) put[n] = urls[i]; });
       return Object.keys(put).length ? passOut(200, { put_to: put, how: "PUT the bytes with the headers Content-Type and x-upsert: true, then open the done address with &uploaded=<file name> for each. A name you used before is fine: the new file takes the place of the old one." }) : passOut(503, { error: "try_again", note: "The name is fine, the store gave no address just now. Open this address once more." });
@@ -658,6 +696,8 @@ async function app(req: Request): Promise<Response> {
       const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
       /* 29 Dec 2026 (night): a food video carries the 3 best viral scripts of the swipe file, in full, in the person's language */
       const w = kind === "food_video" ? await wordsFor(me.uid, me.owner) : null;
+      /* night: where it is filmed is decided when the video is ordered, so a later change of the place never touches it */
+      b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like);
       const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
@@ -687,9 +727,10 @@ async function app(req: Request): Promise<Response> {
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         /* the page needs who said it first, not the whole scripts */
-        j.payload = { flow: p.flow, make: p.make, lang: p.lang, scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
+        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
       });
-      return out(req, 200, { jobs, always: always === true, expect: expect || {}, now: new Date().toISOString() });
+      const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
+      return out(req, 200, { jobs, offer, always: always === true, expect: expect || {}, now: new Date().toISOString() });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
       const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
@@ -708,25 +749,32 @@ async function app(req: Request): Promise<Response> {
     /* 29 Dec 2026 (late): "You in your videos" (studio/me.js): the photos, the voice, and everything gone again at any time */
     if (b.action === "me_get") return out(req, 200, { me: await meState(me.uid) });
     if (b.action === "me_add") {      /* where one photo or the voice sample goes; it counts only once me_set names it */
-      const ext = String(b.ext || "").toLowerCase(), name = b.what === "voice" ? "voice-" + rand8() + "." + ext : "photo-" + rand8() + ".jpg";
-      if (!(b.what === "voice" ? CC.PERS.sound : CC.PERS.photo).test(name)) return out(req, 400, { error: "bad_request" });
-      if ((await namesIn(me.uid + "/me/")).length > 20) return out(req, 429, { error: "full" });
+      const ext = String(b.ext || "").toLowerCase(), name = b.what === "voice" ? "voice-" + rand8() + "." + ext : (b.what === "place" ? "place-" : "photo-") + rand8() + ".jpg";
+      if (!(b.what === "voice" ? CC.PERS.sound : b.what === "place" ? CC.PERS.placePhoto : CC.PERS.photo).test(name)) return out(req, 400, { error: "bad_request" });
+      if ((await namesIn(me.uid + "/me/")).length > 45) return out(req, 429, { error: "full" });
       const url = await signedUpload(me.uid + "/me/" + name); return url ? out(req, 200, { ok: true, name, url }) : out(req, 503, { error: "try_again" });
     }
     if (b.action === "me_set" || b.action === "me_clear") {
-      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null } : {}, here = await namesIn(dir);
+      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null } : {}, here = await namesIn(dir);
       if (!all && Array.isArray(b.photos)) patch.photos = (b.photos as unknown[]).map(String).filter((n, i, l) => CC.PERS.photo.test(n) && here.indexOf(n) >= 0 && l.indexOf(n) === i).slice(0, CC.PERS.photos).map((name) => ({ name, at: now }));
       if (!all && b.voice && typeof b.voice === "object") { const v = CC.meOf({ voice: b.voice }) as Row; patch.voice = { who: v.who, type: v.type }; }
       if (!all && b.sample !== undefined) {
         const x = (b.sample || null) as Row | null; if (x && (b.yes !== true || !CC.PERS.sound.test(String(x.name)) || here.indexOf(String(x.name)) < 0)) return out(req, 400, { error: b.yes !== true ? "no_yes" : "bad_request" });
         patch.sample = x ? { name: String(x.name), sec: Math.max(0, Math.min(600, Math.round(Number(x.sec)) || 0)), yes_at: now, at: now } : null;
       }
-      const old = CC.meOf(await meRow(me.uid)) as Row;
-      if (!all && (b.used === null || patch.sample !== undefined || (patch.voice && (patch.voice as Row).who !== old.who))) patch.used = null;      /* another voice from here on */
+      const old = CC.meOf(await meRow(me.uid)) as Me;
+      /* 29 Dec 2026, night: where it is filmed, and which of the offered voices */
+      if (!all && Array.isArray(b.places)) patch.places = (CC.placesOf((b.places as Row[]).map((x) => ({ ...x, photos: (Array.isArray(x?.photos) ? x.photos as unknown[] : []).map(String).filter((n) => here.indexOf(n) >= 0) }))) as Row[]);
+      if (!all && typeof b.place === "string" && ((patch.places as Row[] | undefined) || old.places).some((x) => x.id === b.place)) patch.place = b.place;
+      if (!all && typeof b.pick === "string") { const v = old.offer?.list.find((x) => x.name === b.pick); if (!v) return out(req, 409, { error: "not_there" }); patch.used = { name: v.name, id: v.id, kind: "fitting", chosen: true, path: v.path, at: now }; patch.offer = null; }
+      if (!all && b.others === true && old.offer) patch.offer = { ...old.offer, more: true };
+      if (!all && (b.used === null || patch.sample !== undefined || (patch.voice && (patch.voice as Row).who !== old.who))) { patch.used = null; patch.offer = null; }      /* another voice from here on */
       if (!Object.keys(patch).length) return out(req, 400, { error: "bad_request" });
-      const got = CC.meOf(await call("studio_me", { p_uid: me.uid, p_patch: patch })) as { photos: string[]; sample: Row | null };
+      const got = CC.meOf(await call("studio_me", { p_uid: me.uid, p_patch: patch })) as Me;
       /* what nothing names any more leaves the store in the same moment */
-      if (all || patch.photos || patch.sample !== undefined) await dropFiles(here.filter((n) => all || (got.photos.indexOf(n) < 0 && got.sample?.name !== n)).map((n) => dir + n));
+      if (all || patch.photos || patch.places || patch.sample !== undefined) await dropFiles(here.filter((n) => all || (got.photos.indexOf(n) < 0 && got.sample?.name !== n && !got.places.some((x) => x.photos.indexOf(n) >= 0))).map((n) => dir + n));
+      /* a video that waits without a place gets the one that was just added; one that is being made keeps what it has */
+      if (patch.places || patch.place) for (const kind of ["food_video", "talk_video"]) { const id = CC.placeFor(got, kind); if (id) await call("studio_job_place", { p_uid: me.uid, p_kind: kind, p_place: id }); }
       return out(req, 200, { ok: true, me: await meState(me.uid) });
     }
     if (b.action === "always_set") return out(req, 200, { ok: true, always: (await call("studio_assistant_always", { p_uid: me.uid, p_on: b.on === true })) === true });

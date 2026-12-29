@@ -5229,3 +5229,22 @@ Emmanuel: "update my app so that this works. Also the AI generation thing also m
 - **Return-upload.** Assistant MCP tools `jobs_list`, `upload_start` (signed upload to private bucket `studio-assistant`, MP4/JPG/PNG/WEBP, 100 MB), `upload_complete` (paths must be under own uid/job, objects verified) mark the job Ready.
 - **Studio Ready.** Connect page lists queued/ready jobs with preview, per-file download, Delete, and Post it (share sheet) — posting is only ever the person's tap. Assistant never posts, never spends.
 - **Deploy:** run `supabase/tx/studio_claude_bridge_20261229.sql`, then `supabase functions deploy studio-mcp`. Until then the new actions answer not-yet and nothing is faked live.
+
+## 29 Dec 2026: Food video: one tap, made on the phone (food-video)
+
+Emmanuel: "make AI video generation actually work, end to end, for a normal person, in ONE tap. No brainer ... Most people don't have a Muse. Most people will never paste a link, never open a second app, never connect their AI. If generation requires any of that, generation does not exist for 99% of users ... every tap produces either a working generation or an honest, human error with a retry."
+
+What was looked at first (research of 29 Dec 2026, mostly from reports, not from the makers' own pages, which this workspace could not open): there is no way to have a video made on a person's own assistant account from our app (no sign-in, no hand-over link); the assistant's maker sells its picture and video models to developers by the piece like everyone else (reported about 1 cent a picture and 8 cents a second of video); the cheapest video second found is about 3 cents (Google, read on its own price page). So every AI-made video costs the app money per video, and the app has no paid key today.
+
+Decided:
+
+- **"Make the video" films on the phone, at once, for everyone.** The person's own meal photo, whole on a dark board; each part the app read from it is written on in yellow chalk with a white arrow whose tip sits on that part; a voice says it in the app's language; the video is exactly as long as the voice. No link, no credits, no key, no second app, no upload. Costs the app nothing (the meal reader and the voice run on the free allowance the app already uses). Rules and words: `studio/food-video-core.js`; the filming: `studio/food-video.js`; the page: `studio/ai-media.js`.
+- **Never a dead end.** The stages are said while it is made (words, voice, putting it together, ready) with one bar. If the voice cannot be had, the video is made without sound and says so. If the phone cannot film, the page says what to do. A video that was half made when the app closed is said once as stopped, with "nothing was charged".
+- **Ready stays.** The video plays in the page; Save, Post it (the phone's share sheet; posting is always the person's tap), every shot as a picture, all pictures on one sheet, the words that are said. The last six are kept on the phone and listed on the page.
+- **One door.** The Studio's AI group is "Make a food video" and "More AI"; the page behind "More AI" holds what needs something first (a video of you, your own assistant, credits, your own key).
+- **Nobody reads a provider's billing or key on a screen any more**, the owner included; the owner-only lines and the provider's quoted answer are gone. The owner reads the state on the AI use page.
+- **The person's own assistant** is one quiet line under the button ("Or let your own AI assistant make a longer one"); after it was asked the page says how long it has been waiting and what to do. It never spends credits and never posts.
+- **Not built, on purpose:** the 18-shot AI version (bought groceries, chopping, pan, bite) needs paid picture and video models. At the prices above one such video costs the app roughly 0.20 to 0.70 for pictures only and 1.50 to 4 with moving clips. It stays behind the existing credits road (`ai-media`, `FAL_KEY` or a paid Google key) until the owner funds a key; nothing in the app points a person at it before that.
+- The words are a fixed, tested set of openers and connectors in EN/DE/ES (no health claim, no rating, no invented number), not yet written from the Swipe file; that needs the script writer on the server and is the next step.
+
+Tests: `tests/food-video-20261229.test.cjs`. Server: `ai-media` action `plan` takes `spots: true` and then also answers `spots` (where each part is in the photo).

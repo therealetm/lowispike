@@ -305,6 +305,14 @@ async function falImage(prompt: string, refs: string[], way: Way): Promise<{ dat
   return { data: b64of(new Uint8Array(await v.arrayBuffer())), mime: clip(v.headers.get("content-type") || j?.images?.[0]?.content_type, 40) || "image/jpeg" };
 }
 const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
+/* 29 Dec 2026 (Food video made on the phone, studio/food-video.js): with spots:true the reader also says where each part is in the
+   picture, so the chalk arrow's tip sits on it. Places that do not fit the parts one to one are left out (the phone then draws no arrows). */
+const PLAN_SPOTS = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } }, places: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } }, required: ["x", "y"] } } }, required: ["steps", "places"] };
+function planSpots(places: unknown, n: number) {
+  if (!Array.isArray(places) || places.length !== n || !n) return null;
+  const out = places.map((p) => ({ x: Math.round(Number(p?.x) * 1000) / 1000, y: Math.round(Number(p?.y) * 1000) / 1000 }));
+  return out.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) ? out : null;
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
@@ -317,10 +325,12 @@ Deno.serve(async (req) => {
     if (b.action === "plan") {
       if (!b64ok(b.food)) return out(req, 400, { error: "bad_request" });
       if (me.owner) await count("owner", "media-plan"); else if (!(await take(me.uid, "media-plan", PLAN_DAY))) return out(req, 429, { error: "limit" });
-      const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see. Return JSON." }],
-        { temperature: 0.2, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: PLAN });
+      const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see." + (b.spots === true ? " For each part also say where its middle is in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1 (right edge), y from 0 (top edge) to 1 (bottom edge)." : "") + " Return JSON." }],
+        { temperature: 0.2, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: b.spots === true ? PLAN_SPOTS : PLAN });
       const p = JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text || "").join("") || "{}");
-      return out(req, 200, { ok: true, title: clip(p.title, 80), steps: (Array.isArray(p.steps) ? p.steps : []).map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6) });
+      const rawSteps = Array.isArray(p.steps) ? p.steps : [], steps = rawSteps.map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6);
+      const spots = b.spots === true && steps.length === rawSteps.length ? planSpots(p.places, steps.length) : null;
+      return out(req, 200, { ok: true, title: clip(p.title, 80), steps, ...(spots ? { spots } : {}) });
     }
     /* 27 Dec 2026 (Remix): why a video works, and new words on its shape. Text only; counted before the AI is asked. */
     if (b.action === "remix_read" || b.action === "remix_script" || b.action === "remix_hook") {

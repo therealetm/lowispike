@@ -1,0 +1,97 @@
+'use strict';
+/* 29 Dec 2026: Food video, one tap, made on the phone (DECISIONS.md "Food video: one tap, made on the phone").
+   The owner: "make AI video generation actually work, end to end, for a normal person, in ONE tap ... every tap produces either a
+   working generation or an honest, human error with a retry. Never a raw provider error, never a toast into the void." */
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const C = require('../studio/food-video-core.js');
+const STEPS = ['Shredded lettuce', 'Cucumber cubes', 'Tomato', 'Red onion', 'Grilled chicken', 'Yoghurt sauce'];
+
+test('food-video: the words: an opener, every part once in order, the whole plate, the close; in EN, DE and ES', () => {
+  for (const l of C.LANGS) {
+    const s = C.script('Chicken salad bowl', STEPS, l);
+    assert.deepEqual(s.parts.map(p => p.k), ['hook', 'step', 'step', 'step', 'step', 'step', 'step', 'all', 'end']);
+    s.parts.filter(p => p.k === 'step').forEach((p, i) => { assert.equal(p.i, i); assert.ok(p.say.toLowerCase().includes(STEPS[i].toLowerCase()), l + i); });
+    assert.equal(s.text, s.parts.map(p => p.say).join(' ')); assert.ok(!/[{}]/.test(s.text), 'nothing left unfilled');
+    assert.ok(!/healthy|gesund|saludable|blood sugar|Blutzucker|azúcar|%|kcal/i.test(s.text), 'no health claim, no rating, no number that was not counted');
+  }
+  assert.equal(C.script('x', [], 'en'), null, 'no parts, no video');
+  assert.equal(C.script('', ['Rice'], 'en').parts.length, 4); assert.ok(!/undefined/.test(C.script('', ['Rice'], 'de').text));
+  assert.equal(C.script('A', STEPS, 'en').text, C.script('A', STEPS, 'en').text, 'the same meal opens the same way');
+  assert.equal(C.script('A', STEPS, 'fr').lang, 'en', 'an unknown language falls back to English');
+  assert.equal(C.stepsOf(STEPS.concat(['Seven', 'Eight'])).length, 6); assert.deepEqual(C.stepsOf(['a', 'a', ' ', '<b>x</b>']), ['a', 'b x /b']);
+});
+test('food-video: the video is exactly as long as the voice, and every shot starts where the one before ends', () => {
+  const s = C.script('Chicken salad bowl', STEPS, 'en');
+  for (const secs of [9, 17.43, 31]) {
+    const sh = C.timeline(s.parts, secs);
+    assert.equal(sh[0].t0, 0); assert.equal(sh[sh.length - 1].t1, secs);
+    sh.forEach((x, i) => { assert.ok(x.t1 > x.t0); if (i) assert.ok(Math.abs(x.t0 - sh[i - 1].t1) < 1e-9); });
+  }
+  const quiet = C.timeline(s.parts, 0); assert.equal(quiet[quiet.length - 1].t1, C.silentSecs(s.parts)); assert.ok(quiet.every(x => x.t1 - x.t0 >= 1.2), 'without a voice every shot can still be read');
+  const sh = C.timeline(s.parts, 10); assert.equal(C.shotAt(sh, 0), 0); assert.equal(C.shotAt(sh, 9.999), sh.length - 1); assert.equal(C.shotAt(sh, 99), sh.length - 1);
+});
+test('food-video: the photo is whole on the board, never cut or stretched', () => {
+  for (const [w, h] of [[1024, 1024], [1024, 768], [768, 1024], [600, 1600], [1600, 500]]) {
+    const f = C.frame(w, h);
+    assert.ok(f.x >= C.BOX.x && f.x + f.w <= C.BOX.x + C.BOX.w && f.y >= C.BOX.y && f.y + f.h <= C.BOX.y + C.BOX.h, w + 'x' + h);
+    assert.ok(Math.abs(f.w / f.h - w / h) < 0.01, 'its own shape');
+  }
+});
+test('food-video: each label has its own place on the board; an arrow ends on its part; a wrong place means no arrows at all', () => {
+  const fr = C.frame(1024, 1024), sp = [{ x: .78, y: .3 }, { x: .4, y: .72 }, { x: .68, y: .62 }, { x: .8, y: .45 }, { x: .5, y: .4 }, { x: .32, y: .42 }];
+  const lay = C.layout(6, fr, C.spots(sp, 6));
+  assert.equal(new Set(lay.map(l => l.x + ',' + l.y)).size, 6);
+  lay.forEach((l, i) => { assert.ok(l.y < fr.y || l.y > fr.y + fr.h, 'on the board, not on the food'); assert.ok(l.y > 40 && l.y < C.H - 40);
+    assert.ok(Math.abs(l.tip.x - (fr.x + sp[i].x * fr.w)) < 1e-9 && Math.abs(l.tip.y - (fr.y + sp[i].y * fr.h)) < 1e-9, 'the tip is on that part'); });
+  /* the middle label's arrow first runs through the gap between the two in front of it */
+  lay.filter(l => l.via).forEach(l => { assert.equal(l.x, 540); const front = lay.filter(o => !o.via && o.top === l.top); front.forEach(o => assert.ok(Math.abs(o.x - 540) - o.max / 2 >= 15)); });
+  assert.equal(C.spots(sp.slice(0, 5), 6), null); assert.equal(C.spots(sp.slice(0, 5).concat([{ x: 1.4, y: .2 }]), 6), null); assert.equal(C.spots(null, 3), null);
+  C.layout(6, fr, null).forEach(l => { assert.equal(l.tip, null); assert.equal(l.via, null); });
+});
+test('food-video: stages only go forward; a stop says why; only a retry starts again; a finished video stays finished', () => {
+  let j = C.job('a', { title: 'T', steps: STEPS }); assert.equal(j.stage, 'words');
+  j = C.step(j, { to: 'film' }); j = C.step(j, { to: 'voice' }); assert.equal(j.stage, 'film', 'never back');
+  j = C.step(j, { pct: .5 }); j = C.step(j, { pct: .2 }); assert.equal(j.pct, .5);
+  const bad = C.step(j, { fail: 'nonsense' }); assert.equal(bad.err, 'stopped'); assert.equal(C.step(bad, { to: 'ready' }).stage, 'film', 'a stopped one takes nothing');
+  assert.equal(C.step(bad, { retry: true }).err, ''); assert.equal(C.step(bad, { retry: true }).stage, 'words');
+  const done = C.step(j, { to: 'ready' }); assert.equal(done.pct, 1); assert.equal(C.step(done, { fail: 'device' }).err, ''); assert.equal(C.step(done, { retry: true }).stage, 'ready');
+  let last = -1; for (const st of C.STAGES) for (const p of [0, .5, 1]) { const v = C.progress({ stage: st, pct: p }); assert.ok(v >= last, st); last = v; } assert.equal(last, 1);
+  /* the app was closed while it filmed: it is shown as stopped, in words, with nothing charged */
+  assert.equal(C.revive({ id: 'x', stage: 'film', pct: .3, err: '' }).err, 'stopped'); assert.equal(C.revive(done).err, ''); assert.equal(C.revive(null), null);
+});
+test('food-video: every word in three languages; errors are plain and say what to do; no tech words reach the person', () => {
+  for (const k of Object.keys(C.T)) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => { assert.ok(s && s.trim(), k); assert.ok(!/—/.test(s), k);
+    assert.ok(!/\b(MCP|queue|billing|quota|API|provider|server|Google|Gemini)\b/i.test(s), k + ': ' + s); }); }
+  for (const r of C.REASONS) for (const l of C.LANGS) assert.ok(C.why(r, l).length > 20, r + l);
+  assert.match(C.why('stopped', 'en'), /Nothing was charged\. Tap to make it again\./);
+  assert.equal(C.why('whatever', 'en'), C.why('stopped', 'en'));
+});
+test('food-video: "Make the video" films on the phone at once: no link, no credits, no key asked; a missing voice is said, not a dead end', () => {
+  const UI = R('studio/ai-media.js'), FV = R('studio/food-video.js'), HTML = R('studio/index.html');
+  const make = UI.slice(UI.indexOf('  function makeFood()'), UI.indexOf('  function openMade('));
+  assert.match(make, /FV\.make\(\{food: fd\.food, title: fd\.title, steps: fd\.steps, spots: fd\.spots, lang: L\}/);
+  assert.doesNotMatch(make, /jobCreate|credits|call\(|toast/, 'nothing is asked of anyone and nothing goes into a void');
+  assert.match(FV, /It never rejects/); assert.match(FV, /if \(!recMime\(\)\) \{ tell\(\{fail: 'device'\}\)/);
+  assert.match(FV, /var shots = C\.timeline\(sc\.parts, buf \? buf\.duration : 0\)/, 'as long as the voice');
+  assert.match(FV, /Promise\.race\(\[ask, stop\]\)/, 'a voice that does not come cannot hold the video up');
+  assert.match(UI, /\(j\.voiced \? '' : '<p class="note">' \+ esc\(ft\('noVoice'\)\) \+ '<\/p>'\)/);
+  assert.doesNotMatch(FV, /functions\/v1\/ai-media|storage\/v1|\.from\(/, 'the video and the photo stay on the phone');
+  assert.ok(HTML.indexOf('food-video-core.js?v=') < HTML.indexOf('food-video.js?v=') && HTML.indexOf('food-video.js?v=') < HTML.indexOf('ai-media.js?v='));
+  /* the ready page: the video, Save, Post (the person's own taps), every picture, the sheet, again, delete */
+  for (const k of ['vsave', 'vpost', 'vpic', 'vsheet', 'vagain', 'vdel', 'vopen']) assert.ok(UI.includes('data-am="' + k + '"') && UI.includes("k === '" + k + "'"), k);
+  assert.match(UI, /role="status"><b>' \+ esc\(ft\(j\.stage\)\)/, 'the stage is said while it is made');
+});
+test('food-video: one door in the Studio menu; nobody reads a provider\'s billing or key any more', () => {
+  const HOME = R('studio/home.js'), RC = require('../studio/remix-core.js');
+  assert.match(HOME, /var rows = row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'remix'/);
+  for (const o of [true, false]) for (const c of ['off', 'offv', 'nokey']) for (const p of [undefined, 'fal']) assert.ok(!/Google|key|Schlüssel|clave|billing|Abrechnung|facturación|FAL/.test(['en', 'de', 'es'].map(l => RC.failLine(c, l, o, p)).join(' ')), c);
+  assert.doesNotMatch(R('studio/remix.js'), /rx-why/);
+});
+test('food-video: the server\'s meal reader says where each part is only when asked, and only places that fit the parts', () => {
+  const FN = R('supabase/functions/ai-media/index.ts');
+  assert.match(FN, /responseSchema: b\.spots === true \? PLAN_SPOTS : PLAN/);
+  assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
+  assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
+  assert.match(R('studio/ai-media.js'), /call\(\{action: 'plan', food: d, spots: true\}\)/);
+});

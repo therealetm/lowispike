@@ -330,7 +330,7 @@
     else if (code) o += '<p class="rx-now rx-err" role="status">' + esc(C.failLine(code, L, owner(), d.prov)) + '</p>' +
       (code === 'few' ? '' : '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t(code === 'paused' ? 'gGoOn' : 'retry') + credLabel(C.genLeft(d, CR, false).total)) + '</button>' +
         (code === 'ownKey' ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="key">' + esc(t('mKeyRow')) + '</button>' : '') + '</div>') +   /* the person's own key did not work: one tap to where it is kept */
-      (d.why && owner() ? '<p class="rx-fine rx-why">' + esc(t(d.prov === 'fal' ? 'fSaysM' : 'fSays', {d: d.why})) + '</p>' : '');   /* what the provider answered, for the owner: under the button, so the button stays in view */
+      '';   /* 29 Dec 2026: what the provider answered is no longer shown to anyone */   /* what the provider answered, for the owner: under the button, so the button stays in view */
     else o += (d.joined === 'no' ? '<p class="rx-fine">' + esc(t('apart')) + '</p>' : d.joined === 'yes' && d.edit === 'no' ? '<p class="rx-fine">' + esc(t('editNo')) + '</p>' : '') +
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="save">' + esc(t('save')) + '</button>' + (can ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="share">' + esc(t('share')) + '</button>' : '') + '</div>';
     return o + '</div><div class="rx-acts" role="group">' + actsHTML(d) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p>' + (d.stage === 'done' ? '<p class="rx-fine rx-tick">' + esc(t('aiTick')) + '</p>' : '') + '</article>';
@@ -410,7 +410,7 @@
     d.fail = gate ? 'paused' : noAnswer(e) && d.stage === 'pics' && W.navigator.onLine !== false && !owner() ? 'picLost' : C.failOf(m, d.stage);
     if (owner() && e && e.detail) d.why = String(e.detail);
     var mo = C.modelOf(d.model); if (mo && mo.provider === 'fal' && !d.own) d.prov = 'fal'; else delete d.prov;   /* whose switch the owner reads about */
-    var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner(), d.prov) + (d.why ? ' ' + t(d.prov === 'fal' ? 'fSaysM' : 'fSays', {d: d.why}) : '');
+    var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner(), d.prov);
     if (gate && !made(d) && !d.queue) { if (!c.text) setText(d.prompt); dropDraft(d); CUR = ''; }
     /* the next 8 seconds of a finished video did not come: the video stays as it was, the words are back in the box with the reason
        under them, and send is its "Try again" */

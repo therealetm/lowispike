@@ -396,15 +396,15 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 27 Dec 2026 (evening): every changed file has a new number, so no phone keeps the question pages (remix 3 -> 4, ai-media 4 -> 5) */
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
      (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=6"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=7"></script>') < at('<script src="remix.js?v=6"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=6"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=6"></script>') && at('<script src="remix.js?v=6"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=6"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=7"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=8"></script>') < at('<script src="remix.js?v=7"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=7"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=7"></script>') && at('<script src="remix.js?v=7"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=7"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=6">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=6"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=7"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=6"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=7"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -414,14 +414,17 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
 });
 
 test('the entry: an AI group on the You tab and among the Studio\'s rows, Remix first with what you get, the credits under it', () => {
-  const ai = fnBody(HOME, 'aiRows');
+  /* rewritten 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"; the owner: "four confusing AI doors ... Collapse this to one obvious door"). Before: aiRows itself held Remix, Connect, the credits and the own key, and no food video door. Now the group is the food video (works for everyone, nothing to set up) and "More AI", whose page holds those four (aiMoreRows). */
+  const ai = fnBody(HOME, 'aiMoreRows'), door = fnBody(HOME, 'aiRows');
+  assert.match(door, /var rows = row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'remix', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
+  assert.match(HOME, /if \(k === 'aimore'\) return aiMorePage\(\);/);
   assert.match(ai, /var rows = row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) \+ row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);/);
-  assert.match(ai, /<p class="ld-label">' \+ esc\(RC\.t\('group', L\)\) \+ '<\/p><div class="ld-list st-ai">/); assert.deepEqual(C.TX.group, ['AI', 'KI', 'IA']);
+  assert.match(door, /<p class="ld-label">' \+ esc\(RC \? RC\.t\('group', L\) : 'AI'\) \+ '<\/p><div class="ld-list st-ai">/); assert.deepEqual(C.TX.group, ['AI', 'KI', 'IA']);
   assert.match(fnBody(HOME, 'youHTML'), /row\('about', 'about', t\('rAbout'\), t\('rAboutS'\)\) \+ '<\/div>' \+ aiRows\(true\) \+/); assert.match(fnBody(HOME, 'rowsHTML'), /schoolRow\(\) \+ aiRows\(false\) \+ row\('about'/);
   assert.match(HOME, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\);/); assert.match(HOME, /remix: '<path d="/, 'its own icon');
   assert.match(UI, /title: function \(\) \{ return t\('rowT'\); \}, sub: function \(\) \{ return t\('rowS'\); \}/);
   /* still no AI photo or food video door (13 Dec 2026): Remix did not bring them back */
-  assert.doesNotMatch(ai + fnBody(HOME, 'youHTML'), /pme|pfood|'pics'/);
+  assert.doesNotMatch(ai + fnBody(HOME, 'youHTML'), /pme|'pics'/);   /* 29 Dec 2026: the food video door is back, as the one that works for everyone */
 });
 
 test('ONE screen: the door opens the generator itself; no start page and no question pages; Back is the Studio\'s', () => {

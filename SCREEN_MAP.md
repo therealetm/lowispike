@@ -597,3 +597,7 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 - A workout the phone cut off: the next time the app opens, one line at the bottom says what it paid ("+65 XP · Workout · 15 min") or why it paid nothing.
 - Everywhere: the app's one-line message (`#toast`) is in front of the rooms (Today, Kitchen, Workout, Cycle); it was drawn behind them.
 - XP is visible, part 2 (28 Dec 2026): the workout celebration adds a line for XP that arrives while it is up ("+20 XP · Healthy streak ×5"). "Your sun is full" lists what filled it and how often, with "+10 XP" as its only plus number. A new person's row on the Ranking reads "No place yet". At 359 px wide and under, my row has a smaller picture so both names fit. In How it works the grey words of the box stand under each name. On the board a row shows its grey words only where they fit beside the name whole, so every row is one line in every language.
+
+## Studio: Food video (29 Dec 2026)
+
+Studio > You > AI > "Make a food video" (also the app's own door into the Studio with a meal photo): choose the meal photo, the parts appear as chips (✕ leaves one out), "Make the video" films it on the phone with a progress card, then the ready page (video, Save video, Post it, the single pictures, the sheet, the words, Make it again, Delete) and the list "Your food videos". "More AI" under it opens the page with Make a video (AI), Connect your AI, AI credits and Your own key. DECISIONS.md "Food video: one tap, made on the phone".

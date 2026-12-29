@@ -39,17 +39,16 @@ test('Google has AI pictures and videos switched off for the app\'s key: one pla
   /* the lead, 27 Dec 2026 (evening): "a read-only count on the live backend shows that no AI picture and no AI video has ever been
      asked for (0 and 0), so the first real try will be the owner's, and Google billing for the key may be off. Make that case
      impossible to misread on the one screen". */
-  assert.deepEqual(C.TX.fOffOwner, ['Google has AI pictures and videos switched off for the app\'s key. Turn on billing for the key in Google AI Studio, then tap Try again.',
-    'Google hat KI-Bilder und KI-Videos für den Schlüssel der App abgeschaltet. Schalte in Google AI Studio die Abrechnung für den Schlüssel ein und tippe dann auf Nochmal versuchen.',
-    'Google tiene desactivadas las imágenes y los vídeos con IA para la clave de la app. Activa la facturación de la clave en Google AI Studio y luego toca Reintentar.']);
+  /* rewritten 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"; the owner: "No user ever sees a provider quota/billing error again"). Before: the owner read a line of his own that named Google, the key and its billing (fOffOwner, fKeyOwner and the marketplace's two), and what the provider answered under the button (fSays, fSaysM). Now everyone reads the same plain line and those words are gone. */
+  for (const k of ['fOffOwner', 'fKeyOwner', 'fSays', 'fOffOwnerM', 'fKeyOwnerM', 'fSaysM']) assert.equal(C.TX[k], undefined, k);
   assert.deepEqual(C.TX.fOff, ['AI videos are not switched on yet. Nothing was taken.', 'KI-Videos sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada.']);
   /* the words of the button the owner's line names are the button's own words */
-  LANGS.forEach((l, i) => { assert.ok(C.TX.fOffOwner[i].includes(C.t('retry', l)), l); assert.ok(C.TX.fKeyOwner[i].includes(C.t('retry', l)), l); });
+  /* (29 Dec 2026: the owner's line that named the button is gone) */
   /* whatever was being made when Google said no, the line is this one: never "busy", never "try again later" */
   for (const m of ['no_quota', 'no_model']) for (const st of ['watch', 'write', 'pics', 'join']) assert.equal(C.failOf(m, st), 'off', m + ' at ' + st);
   for (const m of ['no_quota', 'no_model']) assert.equal(C.failOf(m, 'clips'), 'offv', m);
   for (const l of LANGS) { const i = LANGS.indexOf(l);
-    assert.equal(C.failLine('off', l, true), C.TX.fOffOwner[i]); assert.equal(C.failLine('offv', l, true), C.TX.fOffOwner[i], 'the owner pays nothing, so one line for both');
+    assert.equal(C.failLine('off', l, true), C.TX.fOff[i]); assert.equal(C.failLine('offv', l, true), C.TX.fOffV[i], 'the owner reads what everyone reads');
     assert.equal(C.failLine('off', l, false), C.TX.fOff[i]); assert.equal(C.failLine('off', l), C.TX.fOff[i], 'whoever is not known to be the owner reads nothing about keys');
     assert.ok(!/Google|key|Schlüssel|clave|billing|Abrechnung|facturación/.test(C.failLine('off', l, false) + C.failLine('offv', l, false) + C.failLine('nokey', l, false)), l); }
   /* a video refused after its picture was made and paid: "nothing was taken" would not be true, so it says what is */
@@ -57,8 +56,8 @@ test('Google has AI pictures and videos switched off for the app\'s key: one pla
   assert.equal(C.failLine('offv', 'en', false), C.TX.fOffV[0]);
   /* no key on the server at all: the owner reads that, everyone else the same plain line */
   for (const st of C.STAGES) assert.equal(C.failOf('not_configured', st), 'nokey', st);
-  assert.deepEqual(C.TX.fKeyOwner, ['The app has no Google AI key on the server yet. Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel. Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene una clave de IA de Google en el servidor. Añádela y luego toca Reintentar.']);
-  assert.equal(C.failLine('nokey', 'de', true), C.TX.fKeyOwner[1]); assert.equal(C.failLine('nokey', 'es', false), C.TX.fOff[2]);
+  /* (29 Dec 2026: no line of the owner's own for a missing key either) */
+  assert.equal(C.failLine('nokey', 'de', true), C.TX.fOff[1]); assert.equal(C.failLine('nokey', 'es', false), C.TX.fOff[2]);
   /* a real busy minute is still a busy minute, and says that nothing was taken */
   assert.equal(C.failOf('busy', 'pics'), 'busy'); assert.equal(C.failLine('busy', 'en', true), 'The AI is busy right now. Nothing was taken. Try again in a minute.');
   for (const k of ['off', 'offv', 'nokey', 'busy']) assert.ok(C.FAILS.includes(k), k);
@@ -138,9 +137,8 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
      and `t('fSays', {d: d.why})`. A video can now stop at the model marketplace, so the owner's line and the words quoted under the
      button follow the provider the run went to (d.prov); for Google they are what they were. */
   const card = fnBody(UI, 'cardHTML'), a = card.indexOf('C.failLine(code, L, owner(), d.prov)'), b = card.indexOf('data-rx="retry"', a), c = card.indexOf('t(d.prov === \'fal\' ? \'fSaysM\' : \'fSays\', {d: d.why})');
-  assert.ok(a > 0 && b > a && c > b, 'line, button, the provider\'s words'); assert.match(card, /\(d\.why && owner\(\) \? '<p class="rx-fine rx-why">' \+ esc\(t\(d\.prov === 'fal' \? 'fSaysM' : 'fSays', \{d: d\.why\}\)\) \+ '<\/p>' : ''\)/);
-  assert.equal(C.failLine('off', 'en', true, undefined), C.TX.fOffOwner[0], 'without a provider it is Google\'s line, as before'); assert.deepEqual(C.TX.fSaysM, ['The marketplace says: {d}', 'Der Marktplatz sagt: {d}', 'El mercado dice: {d}']);
-  assert.deepEqual(C.TX.fSays, ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}']);
+  assert.ok(a > 0 && b > a && c < 0, 'line, button; the provider\'s words are shown to nobody (29 Dec 2026)'); assert.doesNotMatch(card, /rx-why|fSays/);
+  assert.equal(C.failLine('off', 'en', true, undefined), C.TX.fOff[0]); assert.equal(C.failLine('off', 'en', true, 'fal'), C.TX.fOff[0]);
   /* it stopped before any picture came: no tall empty frame above the line, so the line, the button and the small actions stand above the composer */
   assert.match(UI, /function bare\(d\) \{ return !d\.run && !\(d\.scenes\[0\] && d\.scenes\[0\]\.pic === 'ok'\) && !\(d\.stage === 'done' && d\.mode === 'video'\); \}/);
   assert.match(fnBody(UI, 'boxHTML'), /'<div class="rx-box' \+ \(d\.run \? ' is-busy' : bare\(d\) \? ' is-bare' : ''\) \+ '">'/);

@@ -824,7 +824,9 @@
   var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney'};
   /* prov 'fal' (27 Dec 2026, night): the owner reads what to switch on at the model marketplace, not at Google */
   function failLine(code, lang, owner, prov) {
-    var mk = prov === 'fal', k = owner && (code === 'off' || code === 'offv') ? (mk ? 'fOffOwnerM' : 'fOffOwner') : owner && code === 'nokey' ? (mk ? 'fKeyOwnerM' : 'fKeyOwner') : FAIL_K[code];
+    /* 29 Dec 2026: nobody is told about a provider's billing or key on this screen any more, the owner included ("No user ever sees a
+       provider quota/billing error again"); the owner reads the state on the AI use page. Everyone gets the same plain sentence. */
+    var mk = prov === 'fal', k = FAIL_K[code]; void owner; void mk;
     return k ? t(k, lang) : '';
   }
   /* the saved file is named after the person's own thing (never after the video it learned from) */
@@ -936,9 +938,6 @@
     seeCont: ['Goes on where the clip before ends.', 'Geht dort weiter, wo der Clip davor endet.', 'Sigue donde termina el clip anterior.'],
     lookOwn: ['As written', 'Wie geschrieben', 'Como está escrito'], lookLike: ['Like the video', 'Wie im Video', 'Como en el vídeo'],
     fOff: ['AI videos are not switched on yet. Nothing was taken.', 'KI-Videos sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada.'],
-    fOffOwner: ['Google has AI pictures and videos switched off for the app\'s key. Turn on billing for the key in Google AI Studio, then tap Try again.', 'Google hat KI-Bilder und KI-Videos für den Schlüssel der App abgeschaltet. Schalte in Google AI Studio die Abrechnung für den Schlüssel ein und tippe dann auf Nochmal versuchen.', 'Google tiene desactivadas las imágenes y los vídeos con IA para la clave de la app. Activa la facturación de la clave en Google AI Studio y luego toca Reintentar.'],
-    fKeyOwner: ['The app has no Google AI key on the server yet. Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel. Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene una clave de IA de Google en el servidor. Añádela y luego toca Reintentar.'],
-    fSays: ['Google says: {d}', 'Google sagt: {d}', 'Google dice: {d}'],
     fBusy: ['The AI is busy right now. Nothing was taken. Try again in a minute.', 'Die KI ist gerade ausgelastet. Es wurde nichts abgezogen. Versuch es in einer Minute nochmal.', 'La IA está ocupada ahora mismo. No se cobró nada. Inténtalo en un minuto.'],
     fPicLost: ['The picture was cut off while it was being made. Making it again costs one more picture.', 'Das Bild wurde beim Entstehen unterbrochen. Es nochmal zu machen kostet ein weiteres Bild.', 'La imagen se cortó mientras se creaba. Crearla otra vez cuesta una imagen más.'],
     fPaused: ['This one is not finished. Nothing more was taken.', 'Dieses hier ist nicht fertig. Mehr wurde nicht abgezogen.', 'Este no está terminado. No se cobró nada más.'],
@@ -954,9 +953,6 @@
     gPriceOwn: ['This runs on your own key. Nothing is taken from your credits. Tap to see your key.', 'Das läuft über deinen eigenen Schlüssel. Von deinen Credits wird nichts abgezogen. Tippen zeigt deinen Schlüssel.', 'Esto usa tu propia clave. No se cobra nada de tus créditos. Toca para ver tu clave.'],
     fOwnKey: ['Your own key did not work. Nothing was taken. Check it under “Your own key”.', 'Dein eigener Schlüssel hat nicht funktioniert. Es wurde nichts abgezogen. Prüf ihn unter „Dein eigener Schlüssel“.', 'Tu propia clave no funcionó. No se cobró nada. Revísala en «Tu propia clave».'],
     fOwnMoney: ['Your account at the model company has no money on it. Add money there, then try again.', 'Auf deinem Konto bei der Modellfirma ist kein Guthaben. Lade dort auf und versuch es dann nochmal.', 'Tu cuenta en la empresa del modelo no tiene saldo. Añade saldo allí e inténtalo otra vez.'],
-    fOffOwnerM: ['The model marketplace refuses the app\'s key: no money on the account, or the key is wrong. Add money there or renew the key (FAL_KEY), then tap Try again.', 'Der Modell-Marktplatz lehnt den Schlüssel der App ab: kein Guthaben auf dem Konto, oder der Schlüssel ist falsch. Lade dort auf oder erneuere den Schlüssel (FAL_KEY) und tippe dann auf Nochmal versuchen.', 'El mercado de modelos rechaza la clave de la app: no hay saldo en la cuenta o la clave es incorrecta. Añade saldo o renueva la clave (FAL_KEY) y luego toca Reintentar.'],
-    fKeyOwnerM: ['The app has no key for the model marketplace on the server yet (FAL_KEY). Add it, then tap Try again.', 'Die App hat auf dem Server noch keinen Schlüssel für den Modell-Marktplatz (FAL_KEY). Trag ihn ein und tippe dann auf Nochmal versuchen.', 'La app aún no tiene en el servidor una clave para el mercado de modelos (FAL_KEY). Añádela y luego toca Reintentar.'],
-    fSaysM: ['The marketplace says: {d}', 'Der Marktplatz sagt: {d}', 'El mercado dice: {d}'],
     keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos'],
     keyTop: ['Your own key', 'Eigener Schlüssel', 'Tu propia clave'],   /* the page's own heading: short enough for the narrowest phone */
     keyLead: ['With a key of your own, your videos are made on your own account at a model company.', 'Mit einem eigenen Schlüssel entstehen deine Videos über dein eigenes Konto bei einer Modellfirma.', 'Con una clave propia, tus vídeos se crean con tu propia cuenta en una empresa de modelos.'],

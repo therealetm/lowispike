@@ -223,6 +223,8 @@
            a small chip of Misty's bubble glass, a thin progress ring + one short line, centred under the Daily Quest.
            It only comes when she evolves or crosses a quarter of the way to her next form (no 15-min repeats), and leaves after 3 s. */
         if (!evolved && quarter(a) === quarter(b)) return;
+        /* 29 Dec 2026 (today-quiet): on Today the XP card at the top already says what came in; the chip lay across it. A new form still says so. */
+        if (!evolved && onToday()) return;
         let el = D.getElementById('hqPop');
         if (!el) { el = D.createElement('button'); el.type = 'button'; el.id = 'hqPop'; el.setAttribute('data-sp', 'path'); D.body.appendChild(el); }
         el.className = 'hq-pop hq-chip';
@@ -251,10 +253,12 @@
         if (!minor && Number.isFinite(+d.beforeXP) && Number.isFinite(+d.afterXP)) setTimeout(() => pop(+d.beforeXP, +d.afterXP), 1700);
         setTimeout(repaint, 60);
     });
+    /* Today (html.rd-wardon, redesign-p1.js) and its rooms: the photo itself is there, no note lies over the cards (29 Dec 2026) */
+    function onToday() { try { return D.documentElement.classList.contains('rd-wardon'); } catch (e) { return false; } }
     /* the first time a food from the collection is logged, say so (no XP) */
     function foodCheck() {
         const st = stores(), d = C.discover(st.s.logs, st.products);
-        if (lastFood) { const fresh = C.newFoods(lastFood, d); if (fresh.length) { const f = C.FOODS.find(x => x.id === fresh[0]); setTimeout(() => toast(t('First time logged: ', 'Zum ersten Mal eingetragen: ', 'Registrado por primera vez: ') + f.names[li()]), 2600); } }
+        if (lastFood) { const fresh = C.newFoods(lastFood, d); if (fresh.length) { const f = C.FOODS.find(x => x.id === fresh[0]); setTimeout(() => onToday() || toast(t('First time logged: ', 'Zum ersten Mal eingetragen: ', 'Registrado por primera vez: ') + f.names[li()]), 2600); } }
         lastFood = d;
     }
     D.addEventListener('lowi:meal-logged', () => setTimeout(foodCheck, 50));

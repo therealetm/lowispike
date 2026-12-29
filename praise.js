@@ -128,6 +128,9 @@
         /* 12 Dec 2026 (redesign, lead): her lines belong to her tab. On the Community tab (html.rd-com, redesign-p1.js) she is not on
            screen, so a line from a scan or a reward there is dropped, not queued (it would pop up on Home later, out of context). */
         try { if (D && D.documentElement && D.documentElement.classList.contains('rd-com')) return; } catch (e) { }
+        /* 29 Dec 2026 (today-quiet): the same on Today and its rooms (html.rd-wardon) and in the Studio: she is not on screen, and the
+           line lay over the top bar and the XP card right after a photo. */
+        try { const c = D.documentElement.classList; if (c.contains('rd-wardon') || c.contains('rd-studon')) return; } catch (e) { }
         fresh();
         if (isOn() && el.dataset.text === text) return; /* the same line is already up */
         queue = queue.filter(q => q.text !== text);

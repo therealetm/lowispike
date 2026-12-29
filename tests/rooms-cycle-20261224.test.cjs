@@ -89,7 +89,7 @@ function page(lang, store) {
 const mealNow = () => { const ts = Date.now(); return { id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl: 'low' }; };
 const seeded = () => ({ 'lowispike.v2': { logs: [mealNow()] } });
 
-test('Today: the number is today\'s XP, ONE big button is the photo, three things with their own button, week and month in words', () => {
+test('Today: the number is today\'s XP, ONE big button is the photo, two things with their own button, week and month in words', () => {
     /* 28 Dec 2026 (the owner: "so confusing, and 8-year-olds doesn't understand it"): the day score, its sentence, the Day tab and
        Share my week are gone; the number on the page is the XP the whole app counts */
     for (const [lang, xp, tabs, share] of [
@@ -101,8 +101,8 @@ test('Today: the number is today\'s XP, ONE big button is the photo, three thing
         for (const t of tabs) assert.ok(new RegExp('role="tab"[^>]*>' + t + '<').test(h), lang + ' tab in words: ' + t);
         assert.doesNotMatch(h, share, lang); assert.doesNotMatch(h, /data-ms="share"/);
         assert.equal((h.match(/class="[^"]*\bms-pri\b/g) || []).length, 1, 'one primary button');
-        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move', 'shop'], 'three things, each named');
-        assert.deepEqual((h.match(/data-ms="do" data-k="[a-z]+"/g) || []).map(x => x.slice(21, -1)), ['meal', 'meal', 'move', 'shop'], 'the empty plate and the big button are the camera; Move and Shop have their own');
+        assert.deepEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move'], 'two things, each named' /* 29 Dec 2026 (the owner: "the ones that's now and then, they should basically go somewhere else"): Shop left the page. Before: three */);
+        assert.deepEqual((h.match(/data-ms="do" data-k="[a-z]+"/g) || []).map(x => x.slice(21, -1)), ['meal', 'meal', 'move'], 'the empty plate and the big button are the camera; Move has its own');
         assert.doesNotMatch(h, EMOJI); assert.doesNotMatch(h, /undefined|NaN|\[object/);
         assert.doesNotMatch(h, /data-ms="do" data-k="fast"/, 'no button leaves the room for the fasting page');
     }
@@ -110,8 +110,8 @@ test('Today: the number is today\'s XP, ONE big button is the photo, three thing
 
 test('Today: an empty day says in words what is missing; over the goal never reads "22 of 20"', () => {
     const empty = page('en', {}).api._html();
-    assert.match(empty, /<b>0<\/b> <i>XP<\/i>/); assert.match(empty, /0 of 3 photos/); assert.match(empty, /0 of 20 min/); assert.match(empty, /Not yet/); assert.doesNotMatch(empty, /glass|day score|of 100/i);
-    assert.match(empty, /data-ms="do" data-k="meal"/); assert.match(empty, /Tick your list or scan food\./);
+    assert.match(empty, /<b>0<\/b> <i>XP<\/i>/); assert.match(empty, /0 of 3 photos/); assert.match(empty, /0 of 20 min/); assert.doesNotMatch(empty, /Not yet/); assert.doesNotMatch(empty, /glass|day score|of 100/i);
+    assert.match(empty, /data-ms="do" data-k="meal"/); assert.doesNotMatch(empty, /Tick your list/);
     /* 28 Dec 2026: 22 minutes read "22 minutes", five photos "5 photos", with a tick; the bar and the plates are full */
     const ts = Date.now(), five = []; for (let i = 0; i < 5; i++) five.push(Object.assign(mealNow(), { id: 'cam:' + i, eventId: 'meal:cam:' + i }));
     const full = page('en', { 'lowispike.v2': { logs: five }, 'lowispike.move.v1': { sessions: [{ ts, day: key(ts), moved: 1320 }] } }).api._html();
@@ -123,13 +123,13 @@ test('Today: the week and the month say in words what was done, and an empty one
     /* 28 Dec 2026: the bars, the ring around a day, the last 8 weeks and the last 6 months are gone (a "day score, out of 100") */
     const e = page('en', {}).api, w = e._html();
     assert.match(w, /0 food photos/); assert.match(w, /0 minutes moved/); assert.doesNotMatch(w, /glasses of water|day score|last 8 weeks/);
-    for (const t of ['Eat', 'Move', 'Shop']) assert.match(w, new RegExp('aria-label="' + t + ': 0 days done this week"'), t + ' says it for a screen reader');
+    for (const t of ['Eat', 'Move']) assert.match(w, new RegExp('aria-label="' + t + ': 0 days done this week"'), t + ' says it for a screen reader');
     e.view('m'); const m = e._html();
     assert.match(m, /The fuller a box, the more you did that day\./); assert.doesNotMatch(m, /last 6 months|day score/);
     const s = page('en', seeded()).api, w2 = s._html();
-    assert.equal((w2.match(/class="ms-c( |")/g) || []).length, 21, 'three things, seven days'); assert.match(w2, /1 food photo</);
+    assert.equal((w2.match(/class="ms-c( |")/g) || []).length, 14, 'two things, seven days'); assert.match(w2, /1 food photo</);
     assert.equal((w2.match(/class="ms-c today"><i style="height:33%">/g) || []).length, 1, 'one of three plates fills a third of today\'s box');
-    s.view('m'); assert.match(s._html(), /class="ms-cal today"[^>]*><i style="height:12%">/);
+    s.view('m'); assert.match(s._html(), /class="ms-cal today"[^>]*><i style="height:17%">/ /* one of three plates is a sixth of two things. Before: a ninth of three */);
     for (const lang of ['de', 'es']) { const a = page(lang, {}).api; assert.doesNotMatch(a._html(), /week|photos|moved/); a.view('m'); assert.doesNotMatch(a._html(), /fuller|month/); }
 });
 
@@ -137,10 +137,10 @@ test('Today: the buttons use the paths the app already has', () => {
     const s = R('my-stats.js');
     /* 27 Dec 2026: the page logs no water and undoes none (was: LowiSpirit.water('cup') and undoWater) */
     assert.match(s, /LowiCamSheet/); assert.doesNotMatch(s, /water\('cup'\)/); assert.doesNotMatch(s, /undoWater\(/);
-    assert.match(s, /room\('workout'\)/); assert.match(s, /room\('kitchen'\)/);
+    assert.match(s, /room\('workout'\)/); assert.doesNotMatch(s, /room\('kitchen'\)/);   /* 29 Dec 2026: Shop left the page */
     /* 28 Dec 2026: a member's photo goes to the Community (that is where it is seen and pays), Shop opens the shopping list, the XP
        opens the Ranking's own "Your XP" */
-    assert.match(s, /data-rd="foryou"/); assert.match(s, /cm\.pickPhoto\(\)/); assert.match(s, /LowiKitchen\.sheet\('list'\)/); assert.match(s, /LowiRanking\.openXp\(b\)/);
+    assert.match(s, /data-rd="foryou"/); assert.match(s, /cm\.pickPhoto\(\)/); assert.match(R('fridge-kitchen.js'), /data-kg="scan"/, 'the scan in the shop stands with the shopping list, in the Kitchen'); assert.match(s, /LowiRanking\.openXp\(b\)/);
     assert.match(s, /if \(member\(\) && community\(\)\) return true;/, 'without an account the camera sheet opens');
     assert.doesNotMatch(s, /fetch\(|XMLHttpRequest|sendBeacon/, 'nothing is sent anywhere');
 });

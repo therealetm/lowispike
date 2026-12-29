@@ -28,12 +28,13 @@ test('a workout counts from its saved minutes or from its XP, whichever is more,
 });
 test('Shop is done by a tick on the list, by food put away again, by a scan in the shop', () => {
     for (const [o, why] of [[{ kitchen: { did: { [key(NOW)]: 1 } } }, 'ticked off, also food bought before'], [{ ledger: [{ ts: at(0), amt: 5, src: 'grocery', day: key(NOW) }] }, 'a shop find'], [{ dex: { mine: { a: { ts: at(0) } } } }, 'a new food scanned']])
-        assert.equal(day(o).things.shop, 1, why);
-    assert.equal(day({ kitchen: { did: { [key(at(1))]: 3 } } }).things.shop, 0, 'yesterday is yesterday');
+        assert.equal(day(o).parts.shop, true, why);   /* 29 Dec 2026: still read from the stores, no longer one of the day's things. Before: things.shop === 1 */
+    assert.equal(day({ kitchen: { did: { [key(at(1))]: 3 } } }).parts.shop, false, 'yesterday is yesterday');
 });
-test('the three things: a share for each, done when full', () => {
-    assert.deepEqual(C.THINGS, ['eat', 'move', 'shop']); assert.equal(C.PLATES, 3);
-    const t = C.things({ meals: 5, moveMin: 10, shop: true }); assert.deepEqual([t.eat, t.move, t.shop, t.done], [1, 0.5, 1, 2]); assert.equal(t.sum, 2.5);
+test('the two things: a share for each, done when full', () => {
+    /* 29 Dec 2026 (the owner: "These are the things that people get points for every day, and the ones that's now and then, they should basically go somewhere else"). Before: eat, move, shop */
+    assert.deepEqual(C.THINGS, ['eat', 'move']); assert.equal(C.PLATES, 3);
+    const t = C.things({ meals: 5, moveMin: 10, shop: true }); assert.deepEqual([t.eat, t.move, t.shop, t.done], [1, 0.5, undefined, 1]); assert.equal(t.sum, 1.5);
 });
 test('buying a food you had before notes the day; the note survives a reload of the kitchen', () => {
     const k = R('fridge-kitchen.js');
@@ -56,19 +57,19 @@ test('the picture on a plate is the one you posted: only an https address is kep
 function page(store, extra) {
     const ls = new Map(Object.entries(store || {}).map(([k, v]) => [k, JSON.stringify(v)])), noop = () => { }, tapped = [];
     const doc = { documentElement: { lang: 'en' }, addEventListener: noop, getElementById: id => (id === 'cmPhotoFile' ? {} : null), querySelector: s => (s.includes('data-rd="foryou"') ? { click: () => tapped.push('community') } : null), querySelectorAll: () => [], createElement: () => ({}), hidden: false };
-    const win = Object.assign({ document: doc, addEventListener: noop, LowiMyStatsCore: C, localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: noop }, LowiCamSheet: { open: () => tapped.push('camera sheet') }, LowiCommunity: { PHOTO_XP: 500, pickPhoto: () => tapped.push('picker') }, LowiKitchen: { sheet: k => tapped.push('kitchen ' + k) }, LowiWardV3: { focus: k => { tapped.push('room ' + k); return true; }, room: () => 'days', isOpen: () => true } }, extra || {});
+    const win = Object.assign({ document: doc, addEventListener: noop, LowiMyStatsCore: C, LowiFoodPoints: require('../food-points-core.js'), localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: noop }, LowiCamSheet: { open: () => tapped.push('camera sheet') }, LowiCommunity: { PHOTO_XP: 500, pickPhoto: () => tapped.push('picker') }, LowiKitchen: { sheet: k => tapped.push('kitchen ' + k) }, LowiWardV3: { focus: k => { tapped.push('room ' + k); return true; }, room: () => 'days', isOpen: () => true } }, extra || {});
     const ctx = vm.createContext({ window: win, document: doc, localStorage: win.localStorage, setInterval: noop, setTimeout: f => { f(); return 0; }, clearTimeout: noop, console, Date, Math, JSON, Map, Number, String, Object, Array, Promise, Intl, URL, navigator: {}, getComputedStyle: () => ({}), innerHeight: 800, innerWidth: 390, matchMedia: () => ({ matches: false }), CustomEvent: class { }, dispatchEvent: noop });
     vm.runInContext(R('my-stats.js'), ctx); return { api: win.LowiMyStats, tapped };
 }
 const member = { LOWI_CLOUD_X: { state: () => ({ live: true, uid: 'u-lena' }) } };
-test('the big button: a member posts in the Community (+500 once a day, then +15), without an account the camera sheet', () => {
+test('the big button: a member posts in the Community (up to 500, then what is still open), without an account the camera sheet', () => {
     const ts = Date.now(), paid = { 'lowispike.v2': { logs: [], ledger: [{ ts, amt: 500, src: 'community-photo', day: key(ts), label: 'x' }] } };
-    const a = page({}, member); assert.match(a.api._html(), /Post a food photo<\/span><em class="ms-gain">\+500 XP/); a.api.act('meal'); assert.deepEqual(a.tapped, ['community', 'picker']);
-    const b = page(paid, member).api._html(); assert.match(b, /Post a food photo<\/span><em class="ms-gain">\+15 XP/); assert.match(b, /<b>\+500<\/b> <i>XP<\/i>/); assert.match(b, /1 of 3 photos/);
+    const a = page({}, member); assert.match(a.api._html(), /Post my food<\/span><em class="ms-gain">up to 500 XP/); a.api.act('meal'); assert.deepEqual(a.tapped, ['community', 'picker']);
+    const b = page(paid, member).api._html(); assert.match(b, /Post my food<\/span><em class="ms-gain">\+15 XP/); /* 29 Dec 2026: a picture paid 500 before the percent rule: nothing is open today */ assert.match(b, /500 of 500 XP/); assert.match(b, /<b>\+500<\/b> <i>XP<\/i>/); assert.match(b, /1 of 3 photos/);
     const c = page({}); assert.match(c.api._html(), /Photograph my food<\/span><em class="ms-gain">\+15 XP/); c.api.act('meal'); assert.deepEqual(c.tapped, ['camera sheet']);
 });
-test('Shop opens the kitchen on the shopping list, Move the workout room', () => {
-    const a = page({}, member); a.api.act('shop'); a.api.act('move'); assert.deepEqual(a.tapped, ['room kitchen', 'kitchen list', 'room workout']);
+test('Move opens the workout room; Shop is no button here any more', () => {
+    const a = page({}, member); a.api.act('shop'); a.api.act('move'); assert.deepEqual(a.tapped, ['room workout']);
 });
 test('a picture address can never break out of the page', () => {
     const ts = Date.now(), h = page({ 'lowispike.v2': { logs: [{ ts, via: 'chat', t: '<b>x', pic: 'https://a.example/"onerror="x' }, { ts, via: 'chat', t: 'y', pic: 'javascript:1' }] } }).api._html();

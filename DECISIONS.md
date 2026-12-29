@@ -5405,3 +5405,17 @@ Status: accepted. Emmanuel, with a screenshot of a blurred picture: "When someon
 What is NOT known: how it looks on a real iPhone (Chromium only). The word finder looks for white letters on dark edges; other caption styles may slip through.
 
 Files: `avatar-photo.js`, `index.html`, `profile-page.js`, `profile-page.css`, `studio-frame.js`, `studio/me.js`, `studio/space.js`, `studio/ai-shelf.js`, `studio/handoff.js`, `studio/connect.js`, `studio/connect.css`, `studio/hub.css`, `video-ready.js`, `u/index.html`; `tests/avatar-photo-20261229.test.cjs`.
+
+## 29 Dec 2026: a food photo pays its percent of 500 XP, and Today keeps only what counts every day
+
+Status: accepted. Emmanuel: "depending on how much percentage you get by documenting what you eat, based on your food, should also determine the points that you get. So if you have 100%, you should be getting, I would say 500 points ... And depending on your percentage, you get the percentage of that 500. That motivates people to obviously try and eat healthier to get points." It changes the point system of 27 Dec 2026 (any first picture of the day = 500).
+
+- **The rule, one sentence:** a food photo in the Community pays its LOWiSCORE percent of 500 XP, and the best photo of the day counts. 100 % = 500, 58 % = 290. A better photo later pays the difference, a lower one takes nothing away.
+- **Why the best and not the first or every one:** the first would punish a weak breakfast for the whole day; every one would flood the room and leave all other things on the board without meaning (27 Dec: one picture a day is the big one).
+- **Nothing** for a picture without food. When the app could not look at the photo (no connection, no checks left) it pays 100, so nobody goes empty for something the app could not do.
+- **You see it before you send:** the popup shows "+290 XP" beside the percent. Today shows a bar "290 of 500 XP" and each photo's percent. The Ranking says "Post your food, 100 % = 500 XP, up to 500".
+- The percent is the card's own, also after "Edit meal for accuracy": the picture with its name and percent stands in the room for everyone to see. Words typed for a picture without food do not pay.
+
+**Today:** "The shopping thing ... it doesn't make sense that it's there every day. These are the things that people get points for every day, and the ones that's now and then, they should basically go somewhere else." Two things are left, Eat and Move, also in the week and the month. The shopping list stays in the Kitchen, where "Scan in the shop" with its XP now stands on it. **No water tracker and no sleep tracker** (same message: "people can cheat using it, so I guess no"): only what the app can see pays XP (27 Dec).
+
+Files: `food-points-core.js` (new), `community-chat.js`, `meal-pop-core.js`, `meal-pop.css`, `my-stats-core.js`, `my-stats.js`, `my-stats.css`, `ranking.js`, `fridge-kitchen.js`, `fridge-kitchen.css`, `index.html`, `sw.js`; `tests/food-points-20261229.test.cjs`.

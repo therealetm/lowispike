@@ -54,9 +54,10 @@ const LIMIT = /daily limit|limit of|per day limit|the most you can|Tageslimit|Ta
 /* ---------- 1. the box says how much ---------- */
 test('the box lists five things, each with its XP: picture, game, food, shop, workout, in EN/DE/ES', () => {
   const want = {
-    en: [['Post a picture', '+500'], ['Play the game', '+2 to 20'], ['Photograph your food', '+15'], ['Scan in the shop', '+3 to 12'], ['Finish a workout', '+53 to 80']],
-    de: [['Ein Bild posten', '+500'], ['Das Spiel spielen', '+2 bis 20'], ['Dein Essen fotografieren', '+15'], ['Im Laden scannen', '+3 bis 12'], ['Ein Training schaffen', '+53 bis 80']],
-    es: [['Publicar una foto', '+500'], ['Jugar al juego', '+2 a 20'], ['Fotografiar tu comida', '+15'], ['Escanear en la tienda', '+3 a 12'], ['Terminar un entreno', '+53 a 80']]
+    /* 29 Dec 2026 (the owner: "if you have 100%, you should be getting ... 500 points ... depending on your percentage, you get the percentage of that 500"). Before: 'Post a picture' +500 */
+    en: [['Post your food', 'up to 500'], ['Play the game', '+2 to 20'], ['Photograph your food', '+15'], ['Scan in the shop', '+3 to 12'], ['Finish a workout', '+53 to 80']],
+    de: [['Dein Essen posten', 'bis 500'], ['Das Spiel spielen', '+2 bis 20'], ['Dein Essen fotografieren', '+15'], ['Im Laden scannen', '+3 bis 12'], ['Ein Training schaffen', '+53 bis 80']],
+    es: [['Publicar tu comida', 'hasta 500'], ['Jugar al juego', '+2 a 20'], ['Fotografiar tu comida', '+15'], ['Escanear en la tienda', '+3 a 12'], ['Terminar un entreno', '+53 a 80']]
   };
   for (const lg of ['en', 'de', 'es']) {
     const h = board(lg)._box(), rows = h.split('<span class="rk-gx-i">').slice(1);
@@ -72,16 +73,16 @@ test('the box lists five things, each with its XP: picture, game, food, shop, wo
   assert.doesNotMatch(text(board('en')._box()), /\bMove\b/, '"Move" is "Finish a workout"');
   assert.doesNotMatch(text(board('de')._box()), /\| Bewegen \||Beweg dich/); assert.doesNotMatch(text(board('es')._box()), /\| Moverte \||Mu\u00e9vete/);
 });
-test('the grey words say which ones count, never a cap on XP: "one a day counts", "every game", "8 a day count"', () => {
+test('the grey words say which ones count, never a cap on XP: "100 % = 500 XP", "every game", "8 a day count"', () => {
   const t = text(board('en')._box());
-  for (const w of ['one a day counts', 'every game', '8 a day count', 'every find', '3 a day count']) assert.ok(t.includes(w), w + ' in ' + t);
-  assert.ok(text(board('de')._box()).includes('eins am Tag z\u00e4hlt')); assert.ok(text(board('es')._box()).includes('cuenta una al d\u00eda'));
+  for (const w of ['100 % = 500 XP' /* 29 Dec 2026, before: one a day counts */, 'every game', '8 a day count', 'every find', '3 a day count']) assert.ok(t.includes(w), w + ' in ' + t);
+  assert.ok(text(board('de')._box()).includes('8 am Tag z\u00e4hlen')); assert.ok(text(board('es')._box()).includes('cuentan 8 al d\u00eda'));
 });
 test('the box cannot drift: every number is the code\'s own', () => {
   /* the literals the box falls back to (no module loaded, as in this file) are the ones the code pays with */
   const n = board('en')._nums();
   assert.equal(n.pic, +/\nconst PHOTO_XP=(\d+);\n/.exec(CC)[1], 'the picture');
-  assert.match(CC, /return \+V\.awardWith\(PHOTO_XP,lab,'community-photo','community-photo:'\+day\)\|\|0;/); assert.match(CC, /W\.LowiCommunity\.PHOTO_XP=PHOTO_XP;/);
+  assert.equal(n.pic, require('../food-points-core.js').MAX, 'and the rule pays at most that'); assert.match(CC, /W\.LowiCommunity\.PHOTO_XP=PHOTO_XP;/);
   const meal = /MEAL_CAP:(\d+), MEAL_XP:(\d+),/.exec(IX);
   assert.equal(n.food, +meal[2]); assert.equal(n.foodDay, +meal[1]);
   assert.match(IX, /mealXp\(data\)\{return this\.mealWhy\(data\)\?0:this\.MEAL_XP;\}/, 'the 15 a meal pays is that number');
@@ -99,10 +100,10 @@ test('the box cannot drift: every number is the code\'s own', () => {
   /* and with the modules there, the box follows THEM, not its own copy */
   const b = board('en', null, { LowiCommunity: { PHOTO_XP: 700 }, LowiMoveFinishCore: Object.assign({}, MF, { range: () => ({ min: 11, max: 22 }), PER_DAY: 2 }), LowiGroceryCore: { XP: { hintBarcode: 9, hintPhoto: 4, ownBarcode: 4, ownPhoto: 4, find: 4 }, XP_DAY_CAP: 30 }, LowiVitalsBridge: { MEAL_XP: 7, MEAL_CAP: 5, mealFirstXp: () => 12 }, LowiPathfinder: { XP: 40 } });
   const t = text(b._box());
-  for (const w of ['+700', '+7 ', '5 a day count', '+4 to 9', '+11 to 22', '2 a day count']) assert.ok(t.includes(w), w + ' in ' + t);
+  for (const w of ['up to 700', '100 % = 700 XP', '+7 ', '5 a day count', '+4 to 9', '+11 to 22', '2 a day count']) assert.ok(t.includes(w), w + ' in ' + t);
   /* the one sentence with a written number (the owner's own wording, pinned in ranking-one-20261227.test.cjs) is held to the code here */
-  assert.match(text(board('en')._info()), new RegExp('first picture of the day in the Community: ' + n.pic + ' XP\\. One picture a day counts'), 'How it works says the picture\'s real number');
-  assert.match(text(board('de')._info()), new RegExp('Dein erstes Bild des Tages in der Community: ' + n.pic + ' XP')); assert.match(text(board('es')._info()), new RegExp('Tu primera foto del d\u00eda en la comunidad: ' + n.pic + ' XP'));
+  assert.match(text(board('en')._info()), new RegExp('Post your food in the Community: 100 % gives ' + n.pic + ' XP, 50 % gives ' + n.pic / 2 + ' XP'), 'How it works says the picture\'s real number');
+  assert.match(text(board('de')._info()), new RegExp('Poste dein Essen in der Community: 100 % geben ' + n.pic + ' XP')); assert.match(text(board('es')._info()), new RegExp('Publica tu comida en la comunidad: 100 % da ' + n.pic + ' XP'));
 });
 test('How it works says the same numbers as the box, and repeats the box first', () => {
   for (const lg of ['en', 'de', 'es']) {
@@ -116,7 +117,7 @@ test('How it works says the same numbers as the box, and repeats the box first',
   assert.match(t, /In the shop: 3 to 12 XP for every find, up to 60 XP from finds each day\. The first to add a new product gets 100 XP/);
   assert.match(t, /A workout: 50 XP for finishing and 1 XP for every minute, up to 30 minutes\. It counts from 3 minutes of moving, for the first 3 workouts each day/);
   assert.match(t, /When the camera counts your moves, the workout gives double/);
-  assert.match(t, /first picture of the day in the Community: 500 XP\. One picture a day counts/); assert.match(t, /There is no limit on XP a day/);
+  assert.match(t, /Your best photo of the day counts/); assert.match(t, /Pictures without food give no XP/); assert.match(t, /There is no limit on XP a day/);
   assert.match(IX, /mealFirstXp\(\)\{/, 'the 30 of the first meal is read from the quest that pays it');
 });
 test('the box fits: one column on a phone, closer rows on a short screen (the amounts stay), gone on the shortest (the chip carries its words)', () => {
@@ -148,10 +149,10 @@ test('nothing yet today: it says so and what to do; a brand-new person gets the 
   const quiet = STATE(); quiet.ledger = quiet.ledger.filter(e => e.day !== '2026-12-27');
   for (const S of [quiet, { xp: 0, ledger: [] }, null]) {
     const l = board('en', S)._last();
-    assert.match(l, /class="rk-last none"/); assert.match(l, /<b>No XP yet today<\/b>/); assert.match(l, /<span>Post a picture: \+500 XP<\/span>/);
+    assert.match(l, /class="rk-last none"/); assert.match(l, /<b>No XP yet today<\/b>/); assert.match(l, /<span>Post your food: up to 500 XP<\/span>/);
   }
-  assert.match(board('de', { xp: 0, ledger: [] })._last(), /Heute noch keine XP[\s\S]*Poste ein Bild: \+500 XP/);
-  assert.match(board('es', { xp: 0, ledger: [] })._last(), /Hoy a\u00fan sin XP[\s\S]*Publica una foto: \+500 XP/);
+  assert.match(board('de', { xp: 0, ledger: [] })._last(), /Heute noch keine XP[\s\S]*Poste dein Essen: bis 500 XP/);
+  assert.match(board('es', { xp: 0, ledger: [] })._last(), /Hoy a\u00fan sin XP[\s\S]*Publica tu comida: hasta 500 XP/);
 });
 test('the line and an open Your XP sheet follow new XP live, through the event the app already fires', () => {
   assert.match(IX, /window\.dispatchEvent\(new CustomEvent\("lowi:reward", \{detail:\{entry/, 'award() fires lowi:reward');

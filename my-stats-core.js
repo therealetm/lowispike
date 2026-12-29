@@ -30,8 +30,8 @@
        bought once before left no trace), a shop find (ledger src 'grocery') and a product scanned that day (dex)
      - moving: the paid workouts of the ledger (min) stand in when the sessions of this phone are not there (another device);
        a workout left before 3 minutes and the treadmill game are saved as sessions (index.html, stream-ride.js)
-   The page no longer shows a day score. It shows THREE THINGS (things(d)): eat (3 plates), move (20 minutes), shop (once), each
-   0..1. The 0..100 score stays in here for the estimate's neighbours and the tests of the maths; no screen prints it.
+   The page no longer shows a day score. It shows TWO THINGS (things(d)): eat (3 plates), move (20 minutes), each 0..1
+   (until 29 Dec 2026 also shop, once a day). The 0..100 score stays in here for the estimate's neighbours and the tests of the maths; no screen prints it.
    API (window.LowiMyStatsCore; node: require): see the object at the end. */
 (function (root, factory) {
     const api = factory();
@@ -108,7 +108,7 @@
             const d = at(k); d.meals++;
             let p = null; try { p = pct(l); } catch (e) { p = null; }
             if (p != null && Number.isFinite(+p)) d.pcts.push(Math.max(0, Math.min(100, Math.round(+p))));
-            d.plates.push({ ts: +l.ts || 0, t: String(l.t || ''), pic: String(l.pic || l.photo || '') });
+            d.plates.push({ ts: +l.ts || 0, t: String(l.t || ''), pic: String(l.pic || l.photo || ''), p: p != null && Number.isFinite(+p) ? Math.max(0, Math.min(100, Math.round(+p))) : null });
         }
         for (const e of Array.isArray(src.ledger) ? src.ledger : []) {
             if (!e || !(+e.amt > 0)) continue;
@@ -154,13 +154,16 @@
     }
 
     const avg = a => (a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
-    /* 28 Dec 2026: the three things of a day, each 0..1, what the Today room draws (three rows, and three rows of stickers a week).
-       done = how many of them are full, sum = 0..3 for the month's squares */
-    const PLATES = 3, THINGS = ['eat', 'move', 'shop'];
+    /* 28 Dec 2026: the things of a day, each 0..1, what the Today room draws (a card each, and a row of stickers a week each).
+       done = how many of them are full, sum = 0..2 for the month's squares.
+       29 Dec 2026 (Emmanuel: "The shopping thing ... it doesn't make sense that it's there every day. These are the things that people get
+       points for every day, and the ones that's now and then, they should basically go somewhere else"): shopping is no longer one of
+       them; it lives in the Kitchen room. d.shop is still read for the old score maths below. */
+    const PLATES = 3, THINGS = ['eat', 'move'];
     function things(d) {
         d = d || blank();
-        const o = { eat: Math.min(1, (d.meals || 0) / PLATES), move: Math.min(1, num(d.moveMin) / MOVE_MIN), shop: d.shop ? 1 : 0 };
-        o.sum = o.eat + o.move + o.shop; o.done = THINGS.filter(k => o[k] >= 1).length;
+        const o = { eat: Math.min(1, (d.meals || 0) / PLATES), move: Math.min(1, num(d.moveMin) / MOVE_MIN) };
+        o.sum = o.eat + o.move; o.done = THINGS.filter(k => o[k] >= 1).length;
         return o;
     }
     /* one day's self-care score, 0..100 */

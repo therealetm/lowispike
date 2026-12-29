@@ -25,7 +25,7 @@ function rig(l, ask) {
     const code = cut('const LC=', '/* 28 Dec 2026, the stats popup') + cut('/* 28 Dec 2026, the stats popup', '/* ---- what the stats popup does') + cut('/* a food read ->', '/* 9 Dec 2026: the check reads');
     const env = { pp: null, refreshes: 0 };
     const f = new Function('W', 'D', 'tr', 'lang', 'esc', 'button', 'compName', 'foodWanted', 'lookFood', 'env',
-        'let photoBusy=false,notice="";const refresh=()=>{env.refreshes++;},clearPhoto=()=>{env.pp=null;popShow(false);};\n' + code.replace(/pendingPhoto/g, 'env.pp') + '\nreturn {foodChip,foodCard,fixRemove,fixGo,fixOpen,fixClose,foodScore,FXS,popShow,popItems,fixGrams,popKey};');
+        'let photoBusy=false,notice="";const pinXp=()=>env.xp||null/* 29 Dec 2026: the XP tag, tested in food-points-20261229 */;const refresh=()=>{env.refreshes++;},clearPhoto=()=>{env.pp=null;popShow(false);};\n' + code.replace(/pendingPhoto/g, 'env.pp') + '\nreturn {foodChip,foodCard,fixRemove,fixGo,fixOpen,fixClose,foodScore,FXS,popShow,popItems,fixGrams,popKey};');
     const tr = k => ({ photoNote: 'Location and camera details are removed before it is sent.', photoRemove: 'Remove photo', foodName: 'Name', foodLook: '{c} looks', foodWait: '{c} waits', photoReady: 'Photo ready.', foodProt: 'protein', foodNet: 'net carbs' })[k] || k;
     const P = f(W, { documentElement: { classList: { toggle() { }, contains: () => false } }, getElementById: () => null }, tr, () => L, s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
         (a, lab, at, cls) => '<button class="' + cls + '" data-chat="' + a + '" ' + at + '>' + lab + '</button>', () => 'Misty', () => true, () => { }, env);

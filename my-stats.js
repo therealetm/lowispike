@@ -6,13 +6,14 @@
    the whole time. Same with Move, same with Shop from List ... And remove the Share My Week."
    So the page has ONE number, the one the whole app uses, and three things you can see filling up:
      1. today's XP, big, with the last thing that gave XP and its time. A tap opens Your XP (ranking.js), the same list as in the Ranking.
-     2. "3 things for today": Eat (three plates; each food photo you post lies on one), Move (a bar, 20 minutes), Shop (done or not).
-        Every one has its own button, and the first one says the XP it gives.
-     3. My week: a sticker chart, one row for each of the three things, one box a day; or My month: a square for each day.
+     2. "2 things for today": Eat (three plates; each food photo you post lies on one and shows its percent; a bar shows how many of the
+        500 XP your best one gave, food-points-core.js), Move (a bar, 20 minutes). Each has its own button that says the XP it gives.
+        29 Dec 2026, the owner: "These are the things that people get points for every day, and the ones that's now and then, they
+        should basically go somewhere else": Shop left this page; the shopping list and the scan in the shop are in the Kitchen room.
+     3. My week: a sticker chart, one row for each of the two things, one box a day; or My month: a square for each day.
    No day score, no "counts x of y", no share picture, no "it is not XP". No sentence longer than one line on a phone where it can be helped.
    Buttons use the app's tested paths only: the Community and its camera (LowiCommunity.pickPhoto; without an account the camera
-   sheet, LowiCamSheet.open) and the frame's room switch for Workout and Kitchen (LowiWardV3.focus, else the event lowi:w3-room),
-   where the shopping list opens (LowiKitchen.sheet).
+   sheet, LowiCamSheet.open) and the frame's room switch for Workout (LowiWardV3.focus, else the event lowi:w3-room).
    27 Dec 2026 (the owner: "water logging shouldn't be a thing anymore"): no water and no fasting on this page.
    Lives only in the rooms interface (the frame calls mount(box) after each paint; the room fills the box it is given). Never on Home.
    It pays no XP and sends nothing anywhere.
@@ -34,6 +35,7 @@
 
     /* ---------- what the app already keeps ---------- */
     function pctOf(log) {
+        if (log.sc != null && Number.isFinite(+log.sc)) return +log.sc;   /* 29 Dec 2026: the percent the card showed when it was posted */
         const id = String(log.eventId || log.id || log.ts) + '|' + (log.lvl || '');
         if (pctCache.has(id)) return pctCache.get(id);
         let p = null;
@@ -55,11 +57,12 @@
         let words = ''; try { words = l && R && R._words ? String(R._words(l.e) || '') : ''; } catch (e) { words = ''; }
         return { sum, last: l ? { amt: +l.amt || 0, ts: +l.ts || 0, words } : null };
     }
-    /* what a photo gives right now: the day's Community picture (500) until it is paid, then a meal (15). Read from where it is paid. */
+    /* what a food photo can give right now (food-points-core.js, the one rule): { max, open: still to get today, paid, pct: the best
+       percent }; without an account a photo is a meal on this phone (15 XP). Read from where it is paid. */
     function photoXp() {
-        const S = store(), day = C.dayKey(Date.now()), led = Array.isArray(S.ledger) ? S.ledger : [], V = W.LowiVitalsBridge, cm = W.LowiCommunity;
-        if (member() && !led.some(e => e && e.src === 'community-photo' && (e.day || C.dayKey(+e.ts)) === day)) return (cm && +cm.PHOTO_XP) || 500;
-        return (V && +V.MEAL_XP) || 15;
+        const F = W.LowiFoodPoints, S = store(), V = W.LowiVitalsBridge, meal = (V && +V.MEAL_XP) || 15;
+        if (!member() || !F) return { max: 0, open: 0, paid: 0, pct: null, meal };
+        const t = F.today(S.ledger, Date.now()); return { max: F.MAX, open: F.open(S.ledger, Date.now()), paid: t.paid, pct: t.pct, meal };
     }
     function moveXp() { try { const M = W.LowiMoveFinishCore; return M && M.xpFor ? +M.xpFor(C.MOVE_MIN, true) || 0 : 0; } catch (e) { return 0; } }
     function data() {
@@ -74,7 +77,6 @@
     const IC = {
         meal: SV('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.2" r="3.4"/>'),
         move: SV('<circle cx="13.5" cy="4.5" r="1.8"/><path d="M7 21l3-6 3 2.5V21M10 15l1-5.5 4 2.5 3 .5M11 9.5 7.5 11 6 14"/>'),
-        shop: SV('<path d="M3 4h2.5l2.2 10.5h9.6L19.5 7H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>'),
         check: SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
         plate: SV('<circle cx="12" cy="12" r="6.2"/><circle cx="12" cy="12" r="2.6"/>'),
         go: SV('<path d="M9 5.5l6.5 6.5L9 18.5"/>')
@@ -93,35 +95,42 @@
             '<span class="ms-xpl">' + (l ? '<small>' + esc(L('Last', 'Zuletzt', 'Último')) + '</small> ' : '') + esc(line) + '</span></span><span class="ms-go" aria-hidden="true">' + IC.go + '</span></button>';
     }
 
-    /* 2. the three things */
-    const NAME = { eat: () => L('Eat', 'Essen', 'Comer'), move: () => L('Move', 'Bewegen', 'Moverte'), shop: () => L('Shop', 'Einkaufen', 'Comprar') };
-    const PIC = { eat: 'meal', move: 'move', shop: 'shop' };
+    /* 2. the two things */
+    const NAME = { eat: () => L('Eat', 'Essen', 'Comer'), move: () => L('Move', 'Bewegen', 'Moverte') };
+    const PIC = { eat: 'meal', move: 'move' };
     const chip = n => (n > 0 ? '<em class="ms-gain">+' + fmt(n) + ' XP</em>' : '');
+    const pc = p => Math.round(p) + '\u202f%';
+    /* the button's own words for the XP: "up to 500 XP" while there is something open today, else what a meal gives */
+    const photoChip = x => (x.open > 0 ? '<em class="ms-gain">' + esc(x.paid > 0 ? L('up to +' + fmt(x.open) + ' XP', 'bis +' + fmt(x.open) + ' XP', 'hasta +' + fmt(x.open) + ' XP') : L('up to ' + fmt(x.open) + ' XP', 'bis ' + fmt(x.open) + ' XP', 'hasta ' + fmt(x.open) + ' XP')) + '</em>' : chip(x.meal));
+    /* percent = points, as a picture: how much of the 500 XP today's best food photo gave */
+    function foodBar(x) {
+        if (!x.max) return '';
+        const w = Math.max(0, Math.min(100, Math.round(100 * x.paid / x.max)));
+        return '<div class="ms-fp"><p>' + (x.paid > 0 ? '<b>' + esc(L(fmt(x.paid) + ' of ' + fmt(x.max) + ' XP', fmt(x.paid) + ' von ' + fmt(x.max) + ' XP', fmt(x.paid) + ' de ' + fmt(x.max) + ' XP')) + '</b>' + (x.pct == null ? '' : '<span>' + esc(L('Best photo today: ' + pc(x.pct), 'Bestes Foto heute: ' + pc(x.pct), 'Mejor foto de hoy: ' + pc(x.pct))) + '</span>')
+            : '<b>' + esc('100\u202f% = ' + fmt(x.max) + ' XP') + '</b><span>' + esc(L('Better food, more XP', 'Besseres Essen, mehr XP', 'Mejor comida, más XP')) + '</span>') + '</p><span class="ms-bar1" aria-hidden="true"><i style="width:' + w + '%"></i></span></div>';
+    }
     function head(k, how, full) {
         return '<div class="ms-th"><span class="ms-ri" aria-hidden="true">' + (full ? IC.check : IC[PIC[k]]) + '</span><b>' + esc(NAME[k]()) + '</b><span class="ms-how">' + esc(how) + '</span></div>';
     }
     /* a plate: the photo you posted, or the drawing of a full plate when the picture is not on this phone; the next empty one is the camera */
     function plateHTML(p, i, n) {
-        if (p) return '<span class="ms-plate on" role="img" aria-label="' + esc(L('Photo ' + (i + 1), 'Foto ' + (i + 1), 'Foto ' + (i + 1)) + (p.t ? ': ' + p.t : '')) + '">' + IC.plate +
-            (/^(https:\/\/|data:image\/|blob:)/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy" decoding="async">' : '') + '<i aria-hidden="true">' + IC.check + '</i></span>';
+        if (p) return '<span class="ms-plate on" role="img" aria-label="' + esc(L('Photo ' + (i + 1), 'Foto ' + (i + 1), 'Foto ' + (i + 1)) + (p.t ? ': ' + p.t : '') + (p.p == null ? '' : ', ' + pc(p.p))) + '">' + IC.plate +
+            (/^(https:\/\/|data:image\/|blob:)/.test(p.pic) ? '<img src="' + esc(p.pic) + '" alt="" loading="lazy" decoding="async">' : '') + (p.p == null ? '<i aria-hidden="true">' + IC.check + '</i>' : '<i class="ms-pp" aria-hidden="true">' + esc(pc(p.p)) + '</i>') + '</span>';
         return i === n ? '<button type="button" class="ms-plate next" data-ms="do" data-k="meal" aria-label="' + esc(L('Add food photo ' + (i + 1), 'Essensfoto ' + (i + 1) + ' hinzufügen', 'Añadir foto de comida ' + (i + 1))) + '">' + IC.meal + '</button>'
             : '<span class="ms-plate" aria-hidden="true">' + IC.plate + '</span>';
     }
     function threeHTML(v) {
-        const p = v.parts, t = v.things, n = Math.min(C.PLATES, p.meals), last3 = v.plates.slice(-C.PLATES), all = t.done === 3;
+        const p = v.parts, t = v.things, n = Math.min(C.PLATES, p.meals), last3 = v.plates.slice(-C.PLATES), all = t.done === C.THINGS.length, x = photoXp();
         const plates = Array.from({ length: C.PLATES }, (_, i) => plateHTML(i < n ? last3[i] || { t: '', pic: '' } : null, i, n)).join('');
         const eat = '<li class="ms-t ms-eat' + (t.eat >= 1 ? ' on' : '') + '" data-part="eat">' + head('eat', p.meals > C.PLATES ? L(p.meals + ' photos', p.meals + ' Fotos', p.meals + ' fotos') : L(n + ' of 3 photos', n + ' von 3 Fotos', n + ' de 3 fotos'), t.eat >= 1) +
-            '<div class="ms-plates">' + plates + '</div>' +
-            '<button type="button" class="ms-pri" data-ms="do" data-k="meal">' + IC.meal + '<span>' + esc(member() ? L('Post a food photo', 'Essen posten', 'Publicar mi comida') : L('Photograph my food', 'Essen fotografieren', 'Fotografiar mi comida')) + '</span>' + chip(photoXp()) + '</button>' + noteHTML() + '</li>';
+            '<div class="ms-plates">' + plates + '</div>' + foodBar(x) +
+            '<button type="button" class="ms-pri" data-ms="do" data-k="meal">' + IC.meal + '<span>' + esc(member() ? L('Post my food', 'Essen posten', 'Publicar mi comida') : L('Photograph my food', 'Essen fotografieren', 'Fotografiar mi comida')) + '</span>' + photoChip(x) + '</button>' + noteHTML() + '</li>';
         const mm = Math.min(p.moveMin, C.MOVE_MIN);
-        const move = '<li class="ms-t ms-half' + (t.move >= 1 ? ' on' : '') + '" data-part="move">' + head('move', '', t.move >= 1) +
+        const move = '<li class="ms-t ms-mv' + (t.move >= 1 ? ' on' : '') + '" data-part="move">' + head('move', '', t.move >= 1) +
             '<p class="ms-big">' + (t.move >= 1 ? L(fmt(p.moveMin) + ' minutes', fmt(p.moveMin) + ' Minuten', fmt(p.moveMin) + ' minutos') : L(fmt(p.moveMin) + ' of 20 min', fmt(p.moveMin) + ' von 20 Min.', fmt(p.moveMin) + ' de 20 min')) + '</p>' +
             '<span class="ms-bar1" aria-hidden="true"><i style="width:' + Math.round(100 * mm / C.MOVE_MIN) + '%"></i></span>' +
             '<button type="button" class="ms-btn" data-ms="do" data-k="move"><span>' + esc(L('Start', 'Los', 'Empezar')) + '</span>' + chip(moveXp()) + '</button></li>';
-        const shop = '<li class="ms-t ms-half' + (t.shop >= 1 ? ' on' : '') + '" data-part="shop">' + head('shop', '', t.shop >= 1) +
-            '<p class="ms-big">' + esc(p.shop ? DONE() : L('Not yet', 'Noch nicht', 'Aún no')) + '</p><p class="ms-sm">' + esc(L('Tick your list or scan food.', 'Liste abhaken oder Essen scannen.', 'Marca tu lista o escanea comida.')) + '</p>' +
-            '<button type="button" class="ms-btn" data-ms="do" data-k="shop"><span>' + esc(L('My list', 'Meine Liste', 'Mi lista')) + '</span></button></li>';
-        return '<h2 class="ms-h">' + esc(all ? L('All 3 things done today!', 'Alle 3 Dinge für heute geschafft!', '¡Las 3 cosas de hoy, hechas!') : L('3 things for today', '3 Dinge für heute', '3 cosas para hoy')) + '</h2><ul class="ms-three">' + eat + move + shop + '</ul>';
+        return '<h2 class="ms-h">' + esc(all ? L('Both things done today!', 'Beides für heute geschafft!', '¡Las 2 cosas de hoy, hechas!') : L('2 things for today', '2 Dinge für heute', '2 cosas para hoy')) + '</h2><ul class="ms-three">' + eat + move + '</ul>';
     }
 
     /* 3. the week as a sticker chart: a row for each thing, a box for each day, filled as far as the thing was done (a tick = all of it) */
@@ -144,9 +153,9 @@
         let cells = '';
         for (let i = 0; i < v.lead; i++) cells += '<span class="ms-cal-x" aria-hidden="true"></span>';
         for (const x of v.days) {
-            const n = new Date(x.t).getDate(), t = x.things, sum = t ? t.sum : 0, full = !!t && t.done === 3;
-            cells += '<span class="ms-cal' + (full ? ' full' : '') + (x.today ? ' today' : '') + (x.future || x.before ? ' fut' : '') + '" role="img" aria-label="' + esc(dateLong(x.t) + ': ' + (t ? L(t.done + ' of 3 done', t.done + ' von 3 geschafft', t.done + ' de 3 hechas') : L('nothing yet', 'noch nichts', 'aún nada'))) + '">' +
-                (sum > 0 && !full ? '<i style="height:' + Math.max(12, Math.round(sum / 3 * 100)) + '%"></i>' : '') + '<b aria-hidden="true">' + n + '</b></span>';
+            const n = new Date(x.t).getDate(), t = x.things, sum = t ? t.sum : 0, full = !!t && t.done === C.THINGS.length;
+            cells += '<span class="ms-cal' + (full ? ' full' : '') + (x.today ? ' today' : '') + (x.future || x.before ? ' fut' : '') + '" role="img" aria-label="' + esc(dateLong(x.t) + ': ' + (t ? L(t.done + ' of 2 done', t.done + ' von 2 geschafft', t.done + ' de 2 hechas') : L('nothing yet', 'noch nichts', 'aún nada'))) + '">' +
+                (sum > 0 && !full ? '<i style="height:' + Math.max(12, Math.round(sum / C.THINGS.length * 100)) + '%"></i>' : '') + '<b aria-hidden="true">' + n + '</b></span>';
         }
         const wd = []; for (let i = 0; i < 7; i++) wd.push('<span>' + esc(wdShort(i).slice(0, 2)) + '</span>');
         return '<div class="ms-cal-h" aria-hidden="true">' + wd.join('') + '</div><div class="ms-calg">' + cells + '</div>' +
@@ -223,7 +232,7 @@
     let top = null, topT = 0;
     function say(t) { if (!t) return false; top = { t: String(t), until: Date.now() + 12000 }; clearTimeout(topT); topT = setTimeout(() => { top = null; paint(); }, 12100); paint(); return true; }
     function tell(t) { note = { t, until: Date.now() + 6000 }; clearTimeout(noteT); noteT = setTimeout(() => { note = null; paint(); }, 6100); }
-    /* another room of the same interface (Workout, Kitchen): the frame's own switch, so Back and the remembered room stay its job */
+    /* another room of the same interface (Workout): the frame's own switch, so Back and the remembered room stay its job */
     function room(k) {
         const ward = W.LowiWardV3;
         /* the frame (redesign-ward.js): focus(k) switches the room; it knows 'workout' and 'kitchen' by these names */
@@ -248,7 +257,6 @@
             tell(L('The camera could not open. Try again.', 'Die Kamera ließ sich nicht öffnen. Versuch es noch einmal.', 'No se pudo abrir la cámara. Inténtalo otra vez.')); paint(); return false;
         }
         if (k === 'move') return room('workout');
-        if (k === 'shop') { const ok = room('kitchen'); setTimeout(() => { try { if (W.LowiKitchen && W.LowiKitchen.sheet) W.LowiKitchen.sheet('list'); } catch (e) { } }, 60); return ok; }
         return false;
     }
 

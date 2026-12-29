@@ -397,7 +397,7 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
      (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
   assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=7"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=13"></script>') < at('<script src="remix.js?v=7"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=14"></script>') < at('<script src="remix.js?v=7"></script>'));
   assert.ok(at('<script src="remix-core.js?v=7"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=7"></script>') && at('<script src="remix.js?v=7"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="remix.js?v=7"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=6">');

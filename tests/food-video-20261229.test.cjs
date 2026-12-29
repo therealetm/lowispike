@@ -91,10 +91,13 @@ test('food-video: one door in the Studio menu; nobody reads a provider\'s billin
 });
 test('food-video: the server\'s meal reader says where each part is only when asked, and only places that fit the parts', () => {
   const FN = R('supabase/functions/ai-media/index.ts');
-  assert.match(FN, /responseSchema: b\.spots === true \? PLAN_SPOTS : PLAN/);
+  assert.match(FN, /responseSchema: withPlaces \? PLAN_SPOTS : PLAN/);
+  assert.match(FN, /if \(b\.spots === true\) \{ try \{ p = await read\(true\); \} catch \(_e\) \{ p = \{\}; \} if \(!Array\.isArray\(p\.steps\) \|\| !p\.steps\.length\) p = await read\(false\); \}/, 'a broken reading with places is asked once more without them');
+  assert.match(FN, /b\.lang === "de" \? " Write the title and the parts in German\."/); assert.match(FN, /x: Math\.round\(Number\(p\?\.x\)\) \/ 1000/);
   assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
   assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
-  assert.match(R('studio/ai-media.js'), /return ensure\(\)\.then\(function \(ok\) \{ if \(FD\) FD\.guest = !ok; return call\(\{action: 'plan', food: d, spots: true\}\); \}\)/);
+  assert.match(R('studio/ai-media.js'), /return ensure\(\)\.then\(function \(ok\) \{ if \(FD\) FD\.guest = !ok; return call\(\{action: 'plan', food: d, spots: true, lang: L\}\); \}\)/);
+  assert.match(R('studio/ai-media.js'), /\(FD\.unread && FD\.food && !busy && FD\.busy !== 'plan' \? '<p class="note">' \+ esc\(ft\('unread'\)\)/);
 });
 test('food-video: the voice is for everyone signed in, not only members: a few a day each, a stop for the whole app, an off switch', () => {
   const FN = R('supabase/functions/knowledge-voice/index.ts'), a = FN.indexOf('if (body.action === "plate")'), b = FN.indexOf('if (w.level === "none")');
@@ -130,5 +133,5 @@ test('food-video: a guest\'s meal photo is read: the Studio\'s request guard let
   assert.match(UI, /got = sb \? Promise\.resolve\(sb\) : S\.sbMake \? S\.sbMake\(\) : Promise\.resolve\(null\);/);
   /* the server's own rule for "plan": signed in (a guest is), counted per person and per day; no members check */
   const FN = R('supabase/functions/ai-media/index.ts'), a = FN.indexOf('if (b.action === "plan") {'), blk = FN.slice(a, FN.indexOf('return out(req, 200', a));
-  assert.match(blk, /take\(me\.uid, "media-plan", PLAN_DAY\)/); assert.doesNotMatch(blk, /member\(/);
+  assert.ok(blk.length > 200); assert.match(blk, /take\(me\.uid, "media-plan", PLAN_DAY\)/); assert.doesNotMatch(blk, /member\(/);
 });

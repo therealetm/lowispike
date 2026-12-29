@@ -307,10 +307,11 @@ async function falImage(prompt: string, refs: string[], way: Way): Promise<{ dat
 const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
 /* 29 Dec 2026 (Food video made on the phone, studio/food-video.js): with spots:true the reader also says where each part is in the
    picture, so the chalk arrow's tip sits on it. Places that do not fit the parts one to one are left out (the phone then draws no arrows). */
-const PLAN_SPOTS = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } }, places: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "NUMBER" }, y: { type: "NUMBER" } }, required: ["x", "y"] } } }, required: ["steps", "places"] };
+const PLAN_SPOTS = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } }, places: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "INTEGER" }, y: { type: "INTEGER" } }, required: ["x", "y"] } } }, required: ["steps", "places"] };
 function planSpots(places: unknown, n: number) {
   if (!Array.isArray(places) || places.length !== n || !n) return null;
-  const out = places.map((p) => ({ x: Math.round(Number(p?.x) * 1000) / 1000, y: Math.round(Number(p?.y) * 1000) / 1000 }));
+  /* the reader counts a picture from 0 to 1000 (its own habit, so it is asked that way); the phone gets 0 to 1 */
+  const out = places.map((p) => ({ x: Math.round(Number(p?.x)) / 1000, y: Math.round(Number(p?.y)) / 1000 }));
   return out.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) ? out : null;
 }
 
@@ -325,10 +326,18 @@ Deno.serve(async (req) => {
     if (b.action === "plan") {
       if (!b64ok(b.food)) return out(req, 400, { error: "bad_request" });
       if (me.owner) await count("owner", "media-plan"); else if (!(await take(me.uid, "media-plan", PLAN_DAY))) return out(req, 429, { error: "limit" });
-      const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see." + (b.spots === true ? " For each part also say where its middle is in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1 (right edge), y from 0 (top edge) to 1 (bottom edge)." : "") + " Return JSON." }],
-        { temperature: 0.2, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: b.spots === true ? PLAN_SPOTS : PLAN });
-      const p = JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text || "").join("") || "{}");
+      /* 29 Dec 2026: the names in the person's language (they are written on the video and spoken); and a reading with places that
+         comes back broken is asked once more without them, so the video still gets its labels. */
+      const tongue = b.lang === "de" ? " Write the title and the parts in German." : b.lang === "es" ? " Write the title and the parts in Spanish." : " Write the title and the parts in English.";
+      const read = async (withPlaces: boolean) => {
+        const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers." : "") + " Return JSON." }],
+          { temperature: 0.2, maxOutputTokens: withPlaces ? 2000 : 800, responseMimeType: "application/json", responseSchema: withPlaces ? PLAN_SPOTS : PLAN });
+        return JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text || "").join("") || "{}");
+      };
+      let p: Record<string, any> = {};
+      if (b.spots === true) { try { p = await read(true); } catch (_e) { p = {}; } if (!Array.isArray(p.steps) || !p.steps.length) p = await read(false); } else p = await read(false);
       const rawSteps = Array.isArray(p.steps) ? p.steps : [], steps = rawSteps.map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6);
+      if (!steps.length) return out(req, 502, { error: "ai_failed" });
       const spots = b.spots === true && steps.length === rawSteps.length ? planSpots(p.places, steps.length) : null;
       return out(req, 200, { ok: true, title: clip(p.title, 80), steps, ...(spots ? { spots } : {}) });
     }

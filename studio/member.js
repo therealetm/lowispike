@@ -89,7 +89,7 @@
     vBody: ['Members see every video, the full strategy and the transcript.', 'Mitglieder sehen jedes Video, die ganze Strategie und das Transkript.', 'Los miembros ven cada vídeo, la estrategia completa y la transcripción.'],
     aTitle: ['Sign in or register to use the AI', 'Melde dich an oder registriere dich, um die KI zu nutzen', 'Inicia sesión o regístrate para usar la IA'],
     /* changed 10 Dec 2026 (review): it named "New texts" and "Generate", buttons the one-screen Studio no longer has */
-    aBody: ['The gold Write button, AI pictures and read-aloud are for members.', 'Der goldene Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder.', 'El botón dorado Escribir, las imágenes con IA y la lectura en voz alta son para miembros.'],
+    aBody: ['The big Write button, AI pictures and read-aloud are for members.', 'Der große Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder.', 'El botón grande Escribir, las imágenes con IA y la lectura en voz alta son para miembros.'],
     notNow: ['Not now', 'Jetzt nicht', 'Ahora no'],
     /* 20 Dec 2026: the price with its currency, and a look at the paywall as people see it */
     priceC: ['Monthly price', 'Monatspreis', 'Precio mensual'], curL: ['Currency', 'Währung', 'Moneda'],
@@ -190,13 +190,13 @@
     var old = D.querySelector('.ml-admin'); if (old) old.remove();
     var s = D.createElement('section'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin st-page'; s.setAttribute('data-ld-door', 'studio'); s.setAttribute('role', 'region'); s.setAttribute('aria-label', t('members'));
     /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it; 10 Dec 2026: the round Back, the phone's Back and Escape go through studio/pages.js */
-    s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header>' +
+    s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header><div class="ml-b bx-pgb">' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
       '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
       '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
       (W.StudioPaywall ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block ml-pv" id="mlpv">' + esc(t('pvBtn')) + '</button>' : '') +
-      '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div>';
+      '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div></div>';
     D.body.appendChild(s); var US = []; try { D.getElementById('mlk').focus({preventScroll: true}); } catch (e) {}
     /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
     var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');

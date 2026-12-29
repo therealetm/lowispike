@@ -1,0 +1,53 @@
+/* studio/box-pages.css (30 Dec 2026): the pages behind the Studio's tabs wear the box too (../bento.css; AGENTS.md "Update the whole
+   journey"). They are built from the shared parts of ../lowi-design.css (cards, rows, fields, buttons) and a few parts of their own;
+   this one file gives those parts the compartment's light, so a page does not have to be written again. Loaded last, only for the
+   Studio inside the app (html.st-hub). A page is a tray of its own (.bx-pgb, set by pages.js) unless it brings its own box. */
+html.st-hub .st-page,html.st-hub .view,html.st-hub #st{--bx-k:#5eead4;--bx-k2:#54b8ff;--bx-face:linear-gradient(180deg,#1d1d1d,#131313);--cx-bg:#0c0c0c}
+html.st-hub :is(#pg-aimore,#pg-connect,#pg-me,#pg-handoff,#pg-remix,#aiuse){--bx-k:#c59bff;--bx-k2:#6aa8ff}
+html.st-hub :is(#pg-texts,#pg-recs,#pg-part,#pg-broll,#pg-sty,#pg-crvids){--bx-k:#ff6aa9;--bx-k2:#ffb04d}
+html.st-hub :is(.st-dlpg:not(.cr-pg),#amFood){--bx-k:#ffb866;--bx-k2:#ff7a8a}html.st-hub #pg-know{--bx-k:#9be38a;--bx-k2:#5eead4}html.st-hub .ml-admin{--bx-k:#b9c4cf;--bx-k2:#8bcbff}
+/* the tray */
+html.st-hub .bx-pgb{width:calc(100% - 16px);max-width:520px;margin:4px auto 24px;padding:14px 13px 16px;border-radius:28px;border:1px solid rgba(255,255,255,.18);background:#0c0c0c;background:radial-gradient(86% 220px at 50% 0,color-mix(in srgb,var(--bx-k) 13%,transparent),transparent 72%),#0c0c0c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.5),0 0 54px -10px color-mix(in srgb,var(--bx-k) 42%,transparent)}
+html.st-hub .bx-pgb>:first-child{margin-top:0}
+html.st-hub .cx-page .bx-pgb{min-height:calc(100% - 94px - var(--st-sat,env(safe-area-inset-top,0px)))}
+html.st-hub .bx-pgb .cx-foot{margin:auto -13px -16px;padding:12px 13px 13px;border-radius:0 0 27px 27px}
+/* the compartments: a card, a row, a list */
+html.st-hub :is(.st-page,.view,#st) :is(.ld-card:not(.bx-t),.ld-row:not(.bx-t),.me-card:not(.bx-t),.me-noplace,.me-pl,.me-v,.ho-steps,.ho-bill,.ho-al,.ho-more,.cx-as,.rx-mrow,.ok-card,.in-g ul,.pl-edit){border:1px solid rgba(255,255,255,.2);border-color:color-mix(in srgb,var(--bx-k) 42%,rgba(255,255,255,.12));border-radius:14px;
+  background:var(--bx-face);background:radial-gradient(60% 1.5px at 50% 0,color-mix(in srgb,var(--bx-k) 70%,#fff),transparent),radial-gradient(125% 96% at 20% -14%,color-mix(in srgb,var(--bx-k) 17%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 7%,#171717),#121212);
+  box-shadow:none;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 28%,rgba(255,255,255,.06)),0 0 13px -5px color-mix(in srgb,var(--bx-k) 66%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.st-hub :is(.st-page,.view,#st) .ld-row:not(.bx-t) .ld-row-ico{color:var(--bx-k)}
+/* headings: plain words, white, no small capitals */
+html.st-hub :is(.st-page,#st) .ld-label{margin:18px 4px 8px;font-size:16px;font-weight:800;letter-spacing:-.01em;line-height:1.25;text-transform:none;color:#fff}
+/* fields sit deeper than the compartments */
+html.st-hub :is(.st-page,.view,#st) :is(.ld-field,.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea){border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#060606}
+html.st-hub :is(.st-page,.view,#st) :is(.ld-field,.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea):focus{border-color:#fff;border-color:color-mix(in srgb,var(--bx-k) 80%,#fff);box-shadow:none}
+/* buttons and switches: the box's corners */
+html.st-hub :is(.st-page,.view,#st,.st-dock) :is(.ld-btn,.btn,.st-wb,.ld-seg,.ld-seg>button,.me-chips button,.st-go){border-radius:14px}
+html.st-hub :is(.st-page,.view,#st) .ld-btn--glass{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff}
+html.st-hub :is(.st-page,.view,#st) .ld-seg{background:#060606;border-color:rgba(255,255,255,.2)}
+html.st-hub :is(.st-page,.view,#st) .ld-seg>button:is(.is-on,[aria-selected="true"],[aria-pressed="true"]){background:rgba(255,255,255,.18);background:color-mix(in srgb,var(--bx-k) 30%,#161616);color:#fff}
+html.st-hub .me-chips button{border-color:rgba(255,255,255,.24);background:#151515}html.st-hub .me-chips button.is-on{border-color:var(--bx-k);background:#222;background:color-mix(in srgb,var(--bx-k) 26%,#161616)}
+html.st-hub .ho-n,html.st-hub .cx-n,html.st-hub .cx-ol li::before,html.st-hub .cx-page .cx-off{border-radius:9px}
+/* the older full pages (AI use, Food video) stand on the Studio's ground, not on plain black */
+html.st-hub :is(#aiuse,#amFood).view{background:linear-gradient(180deg,#030e1a,#041a22)}
+@media (min-width:700px){html.st-hub .bx-pgb{padding:18px}html.st-hub .bx-pgb .cx-foot{margin:auto -18px -18px;padding:14px 18px 18px}}
+@media (prefers-contrast:more){html.st-hub :is(.st-page,.view,#st) :is(.ld-card,.ld-row,.ld-field){border-color:#fff}}
+/* the page's head: the Studio's own dark ground, no black band above the tray */
+html.st-hub .st-page:not(.cr-chatpg) .st-pg-h{background:linear-gradient(180deg,#030f1b 68%,rgba(3,15,27,0))}
+html.st-hub .view .vnav{background:#04141f}
+/* small buttons and number tiles */
+html.st-hub :is(.st-page,.view,#st) :is(.ld-chip,.st-cp,.st-n,.st-nums button){border-radius:12px}
+/* Members (member.js): the sheet is the tray, the switch and every person a compartment */
+html.st-hub .ml-admin .ml-sheet{padding:0 0 calc(24px + env(safe-area-inset-bottom,0px))}html.st-hub .ml-admin .st-pg-h{margin:0}
+html.st-hub .ml-admin .ml-lab{font-size:16px;font-weight:800;color:#fff}
+html.st-hub .ml-admin :is(.ml-lock,.ml-ask,.ml-u){border:1px solid rgba(255,255,255,.26);border-radius:14px;background:linear-gradient(180deg,#1d2023,#121314);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+html.st-hub .ml-admin :is(.ml-pr input,.ml-find,.ml-pr .ml-cur){min-height:50px;border-color:rgba(255,255,255,.26);background:#060606}
+/* AI use and Food video: the page's middle is the tray */
+html.st-hub :is(#aiuse,#amFood) .vbody{flex:0 1 auto;width:calc(100% - 16px);margin:4px auto 16px;padding:14px 13px 16px;border-radius:28px;border:1px solid rgba(255,255,255,.18);background:#0c0c0c;background:radial-gradient(86% 220px at 50% 0,color-mix(in srgb,var(--bx-k) 13%,transparent),transparent 72%),#0c0c0c;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 54px -10px color-mix(in srgb,var(--bx-k) 42%,transparent)}
+html.st-hub :is(#aiuse,#amFood) .vbody>:first-child{margin-top:0}html.st-hub :is(#aiuse,#amFood) .vbody>.note{font-size:15px;line-height:1.4}
+html.st-hub #amFood .vbody>label{margin:18px 4px 8px;font-size:16px;font-weight:800;color:#fff}
+html.st-hub #aiuse .au-big,html.st-hub #aiuse .au-l{border:1px solid rgba(197,155,255,.42);border-radius:14px;background:linear-gradient(180deg,#221b2c,#131217)}html.st-hub #aiuse .au-l{padding:0 14px}html.st-hub #aiuse .au-l li:last-child{border-bottom:0}
+html.st-hub #aiuse .au-h{margin:18px 4px 8px;font-weight:800;color:#fff}html.st-hub #aiuse .au-bar i{background:linear-gradient(90deg,#8f6be0,#c59bff)}
+html.st-hub #amFood .btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:54px;text-align:center}
+@media (max-width:359px){html.st-hub .st-go-tx b{font-size:17px;white-space:normal;line-height:1.15}}

@@ -63,6 +63,7 @@
   }
   function back() { var l = open(), el = l[l.length - 1]; if (!el) return false; shut(el); setTimeout(sync, 0); return true; }
   /* push(id, o): a new full page on top; the same id again replaces that page in place */
+  var BARE = /^(crplace|crchat|folder|aivids)$/;
   function push(id, o) {
     o = o || {};
     var p = OWN.filter(function (q) { return q.id === id; })[0];
@@ -77,6 +78,8 @@
     p.el.setAttribute('aria-label', title || BACK);
     p.el.innerHTML = '<header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(title) + '</h1><span class="st-pg-sp">' + (o.end || '') + '</span></header><div class="st-pg-b">' + (o.html || '') + '</div>';
     var body = p.el.querySelector('.st-pg-b');
+    /* 30 Dec 2026 (the bento box, box-pages.css): a page is a tray, unless it draws its own box or fills the screen (the chat, the video room) */
+    if (body.classList && !BARE.test(id) && !/class="bx[ "]/.test(o.html || '') && !/\brx-s-/.test(o.cls || '')) body.classList.add('bx-pgb');
     if (o.render) o.render(body, p.el);
     p.el.scrollTop = 0;
     sync(); paintBack(); stack();

@@ -35,6 +35,7 @@
     s3: ['Make it in the Studio', 'Im Studio machen', 'Hazlo en el Studio'], s4: ['Sell without pitching', 'Verkaufen ohne Druck', 'Vender sin presionar'],
     voice: ['Voice note', 'Sprachnotiz', 'Nota de voz'],
     studio: ['Do it in the Studio', 'Mach es im Studio', 'Hazlo en el Studio'], pause: ['Pause', 'Pause', 'Pausa'], seek: ['Where you are in the voice note', 'Stelle in der Sprachnotiz', 'Punto de la nota de voz'],
+    comes: ['One moment, the voice note is loading.', 'Einen Moment, die Sprachnachricht lädt.', 'Un momento, la nota de voz se está cargando.'],
     noPlay: ['It could not be played. Check your connection and tap again.', 'Das ließ sich nicht abspielen. Prüf deine Verbindung und tipp nochmal.', 'No se pudo reproducir. Revisa tu conexión y toca otra vez.'],
     levels: ['THE FOUR LEVELS', 'DIE VIER STUFEN', 'LOS CUATRO NIVELES'],
     l1: ['Free', 'Kostenlos', 'Gratis'], l1s: ['Your companion and the game', 'Dein Begleiter und das Spiel', 'Tu compañero y el juego'],
@@ -294,7 +295,7 @@
   function openLesson(id) {
     var x = lessonById(id); if (!x) return;
     if (!x.open) { say(t('lockMsg')); var el = P.get('school'), b = el && el.querySelector('.sc-cta'); if (b) { try { b.scrollIntoView({block: 'center'}); } catch (e) { } var f = b.querySelector('.sc-main'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } } return; }
-    MSG = ''; hush();
+    MSG = ''; hush(); var vo = C.video(x.video); if (vo && vo.src) note(vo.src);
     page('sclesson', {title: t('lessonN', {n: numOf(id)}), cls: 'sc-page', html: lessonHTML(x), onClose: hush,
       end: ST.owner ? '<button type="button" class="sc-hbtn" data-sc="edit" data-id="' + esc(id) + '" aria-label="' + esc(t('edit')) + '">' + ic('pen') + '</button>' : ''});
   }
@@ -303,21 +304,36 @@
      database names them on the main domain, the page takes the copy next to it, so they play on every address of the app. */
   var AU = null;
   function hush() { if (AU) { try { AU.pause(); AU.removeAttribute('src'); AU.load(); } catch (e) { } AU = null; } }
+  /* 30 Dec 2026: our address answers a sound file whole, never the piece that is asked for (no 206), and an iPhone does not play, and
+     nobody can wind, a sound that comes like that. So the note is fetched whole when its lesson opens (quietly: it sounds only on a tap)
+     and played from the phone's memory. A tap before it is here starts a breath of silence on the same player: that keeps the tap's
+     permission to sound until the note is there. */
+  var NOTES = {}, HUSH = '';
+  function silence() { if (!HUSH) { var n = 400, b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = function (o, x) { for (var i = 0; i < x.length; i++) b[o + i] = x.charCodeAt(i); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+    HUSH = URL.createObjectURL(new Blob([b], {type: 'audio/wav'})); } return HUSH; }
+  function note(u) {
+    var src = voiceSrc(u), k = NOTES[src]; if (src === u || k) return k || null;
+    k = NOTES[src] = {url: '', p: null};
+    k.p = W.fetch(src).then(function (q) { if (!q.ok) throw new Error('http ' + q.status); return q.blob(); }).then(function (b) { return k.url = URL.createObjectURL(b.type && /^audio/.test(b.type) ? b : new Blob([b], {type: 'audio/mpeg'})); });
+    k.p.catch(function () { delete NOTES[src]; });
+    return k;
+  }
   function voiceSrc(u) { var m = /\/studio\/(school-audio\/lesson-\d+\.mp3)$/.exec(String(u || '')); return m ? m[1] : u; }
   function listen(btn) {
     var box = btn.closest('.sc-audio'), pg = btn.closest('.sc-lesson'), x = pg && lessonById(pg.getAttribute('data-id')); if (!box || !x) return;
-    if (AU && AU.__box === box) { if (AU.paused) go(); else AU.pause(); return; }
-    hush(); AU = new W.Audio(); AU.__box = box; AU.preload = 'auto'; AU.src = voiceSrc(C.video(x.video).src);
+    if (AU && AU.__box === box) { if (AU.paused) AU.__tap(); else AU.pause(); return; }
+    hush(); AU = new W.Audio(); AU.__box = box; AU.preload = 'auto'; var url = C.video(x.video).src, k = note(url), here = !k || !!k.url;
     var a = AU, r = box.querySelector('.sc-seek'), now = box.querySelector('.sc-now'), len = box.querySelector('.sc-len'), err = box.querySelector('.sc-aerr'), held = false;
-    function face() { var on = !a.paused && !a.ended; btn.innerHTML = ic(on ? 'pause' : 'play'); btn.setAttribute('aria-label', t(on ? 'pause' : 'playA')); }
-    function tick() { var d = a.duration || 0; if (!held && d) { r.value = Math.round(a.currentTime / d * 1000); r.style.setProperty('--at', r.value / 10 + '%'); } now.textContent = C.clock(a.currentTime) || '0:00'; if (d && isFinite(d)) len.textContent = C.clock(d); }
-    function fail() { if (AU !== a) return; err.textContent = t('noPlay'); AU = null; btn.innerHTML = ic('play'); btn.setAttribute('aria-label', t('playA')); }
+    function face() { if (!here) return; var on = !a.paused && !a.ended; btn.innerHTML = ic(on ? 'pause' : 'play'); btn.setAttribute('aria-label', t(on ? 'pause' : 'playA')); }
+    function tick() { if (!here || AU !== a) return; var d = a.duration || 0; if (!held && d) { r.value = Math.round(a.currentTime / d * 1000); r.style.setProperty('--at', r.value / 10 + '%'); } now.textContent = C.clock(a.currentTime) || '0:00'; if (d && isFinite(d)) len.textContent = C.clock(d); }
+    function fail() { if (AU !== a || !here) return; err.textContent = t('noPlay'); AU = null; btn.innerHTML = ic('play'); btn.setAttribute('aria-label', t('playA')); }
     function start() { err.textContent = ''; var p = a.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name !== 'AbortError') fail(); }); }
-    a.__go = start; ['play', 'pause', 'ended'].forEach(function (n) { a.addEventListener(n, face); }); ['timeupdate', 'loadedmetadata', 'ended'].forEach(function (n) { a.addEventListener(n, tick); }); a.addEventListener('error', fail);
+    a.__tap = function () { if (here) start(); }; ['play', 'pause', 'ended'].forEach(function (n) { a.addEventListener(n, face); }); ['timeupdate', 'loadedmetadata', 'ended'].forEach(function (n) { a.addEventListener(n, tick); }); a.addEventListener('error', fail);
     r.oninput = function () { held = true; r.style.setProperty('--at', r.value / 10 + '%'); if (a.duration) now.textContent = C.clock(r.value / 1000 * a.duration) || '0:00'; };
     r.onchange = function () { held = false; if (a.duration) a.currentTime = r.value / 1000 * a.duration; };
-    start();
-    function go() { AU.__go(); }
+    if (here) { a.src = k ? k.url : url; start(); }
+    else { a.src = silence(); var q0 = a.play(); if (q0 && q0.catch) q0.catch(function () { }); btn.innerHTML = '<span class="st-spin" aria-hidden="true"></span>'; err.textContent = t('comes'); k.p.then(function (v) { if (AU !== a) return; here = true; a.src = v; start(); }, function () { here = true; fail(); }); }
   }
   function playVideo(btn) {
     var pg = btn.closest('.sc-lesson'), x = pg && lessonById(pg.getAttribute('data-id')), v = x && C.video(x.video), box = btn.parentNode; if (!v || !v.kind) return;

@@ -35,6 +35,9 @@ test('the ten voice notes are real sound files of the app; the page plays the co
   assert.strictEqual(fn('https://lena-kocht.example/talk.mp3'), 'https://lena-kocht.example/talk.mp3', 'the owner\'s own link stays');
   assert.doesNotMatch(SC, /autoplay = true;[^\n]*AU|AU\.autoplay/); assert.match(SC, /if \(k === 'listen'\) return listen\(b\);/);
   assert.match(SC, /onClose: hush/, 'closing the lesson stops the voice'); assert.match(SC, /MSG = ''; hush\(\);/, 'so does another lesson');
+  /* 30 Dec 2026: the address answers a sound file whole (200, no pieces): an iPhone refuses that, so the note is fetched whole and played from memory */
+  assert.match(SC, /MSG = ''; hush\(\); var vo = C\.video\(x\.video\); if \(vo && vo\.src\) note\(vo\.src\);/, 'fetched when the lesson opens'); assert.match(SC, /if \(here\) \{ a\.src = k \? k\.url : url; start\(\); \}/); assert.match(SC, /a\.src = silence\(\); var q0 = a\.play\(\);/, 'an early tap keeps its permission to sound');
+  assert.match(SC, /k\.p\.catch\(function \(\) \{ delete NOTES\[src\]; \}\);/, 'a failed one is asked for again');
   assert.match(R('sw.js'), /school-audio\\\/\[\^\/\]\+\\\.mp3\$\/\.test\(url\.pathname\)\) return;/, 'the phone asks for pieces of the sound: straight to the network');
 });
 
@@ -78,4 +81,19 @@ test('nothing lies over the front page, and a row is always full', () => {
 
 test('the creators are rounded squares, not circles', () => {
   const css = R('studio/creators.css'); assert.match(css, /\.cr-face\{[^}]*border-radius:28%/); assert.doesNotMatch(/\.cr-face\{[^}]*\}/.exec(css)[0], /50%/);
+});
+
+/* 30 Dec 2026: the pages behind the Studio's tabs */
+test('every page behind the Studio tabs is a tray, and its cards, rows and fields are compartments', () => {
+  const PG = R('studio/pages.js'), CSS = R('studio/box-pages.css'), IX = R('studio/index.html');
+  assert.match(PG, /var BARE = \/\^\(crplace\|crchat\|folder\|aivids\)\$\/;/); assert.match(PG, /classList\.add\('bx-pgb'\)/);
+  assert.ok(IX.indexOf('box-pages.css') > IX.indexOf('connect.css'), 'after the sheets it dresses');
+  for (const c of ['.bx-pgb{', '.ld-card:not(.bx-t)', '.ld-row:not(.bx-t)', '.ld-field', '.ml-admin', '#aiuse', '#amFood']) assert.ok(CSS.includes(c), c);
+  assert.ok(!/backdrop-filter:blur|animation:|border-radius:(?:50%|999px)/.test(CSS), 'no blur, no motion, no circles');
+  CSS.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => /\{/.test(l) && !/^@media/.test(l) && !/^\s/.test(l)).forEach((l) => assert.match(l, /^html\.st-hub /, 'only inside the app: ' + l.slice(0, 60)));
+});
+test('headings behind the Studio tabs are plain words, no capitals, and no word names a colour the button does not have', () => {
+  const bare = (f) => R(f).replace(/\/\*[\s\S]*?\*\//g, ''), H = bare('studio/home.js'), M = bare('studio/member.js');
+  for (const k of ['whichV', 'lenQ', 'howMany', 'readTalk', 'look', 'howWrite', 'best', 'textsIn', 'lineTop', 'knows']) { const m = H.match(new RegExp('\\b' + k + ": \\['([^']+)', '([^']+)', '([^']+)'\\]")); assert.ok(m, k); m.slice(1, 4).forEach((w) => assert.notStrictEqual(w, w.toUpperCase(), w)); }
+  assert.ok(!/'[^']*\b(gold button|gold Record|goldenen Knopf|botón dorado)[^']*'/.test(H)); assert.ok(!/'[^']*(gold Write|goldene Schreiben|dorado Escribir)[^']*'/.test(M));
 });

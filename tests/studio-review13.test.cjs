@@ -114,9 +114,10 @@ test('one way to add a video, no emoji buttons, and the forms fit the screen', (
 });
 test('the members gate names the buttons that exist', () => {
   const mb = R('studio/member.js');
-  assert.match(mb, /'The gold Write button, AI pictures and read-aloud are for members\.'/);
-  assert.match(mb, /'Der goldene Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder\.'/);
-  assert.match(mb, /'El botón dorado Escribir, las imágenes con IA y la lectura en voz alta son para miembros\.'/);
+  /* 30 Dec 2026: the button is mint in the app and gold on the Studio's own page, so the words name its size. Before: "gold" */
+  assert.match(mb, /'The big Write button, AI pictures and read-aloud are for members\.'/);
+  assert.match(mb, /'Der große Schreiben-Knopf, KI-Bilder und Vorlesen sind für Mitglieder\.'/);
+  assert.match(mb, /'El botón grande Escribir, las imágenes con IA y la lectura en voz alta son para miembros\.'/);
 });
 
 test('the short field hint fits one row on a 320 px phone in every language (German was cut in half)', () => {

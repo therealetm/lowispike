@@ -214,9 +214,9 @@
   /* the app signs every new person in as a guest when it opens (index.html boot); the Studio opened on its own does the same here,
      at the moment a meal photo is chosen, so the meal reader and the voice work with nothing to set up. Test browsers are marked. */
   function ensure() {
-    var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(false);
-    return sb.auth.getSession().then(function (r) {
-      if (r && r.data && r.data.session) return true; if (!sb.auth.signInAnonymously) return false;
+    var sb = S.sb && S.sb(), got = sb ? Promise.resolve(sb) : S.sbMake ? S.sbMake() : Promise.resolve(null);
+    return got.then(function (c) { sb = c; if (!sb) return null; return sb.auth.getSession(); }).then(function (r) {
+      if (!sb) return false; if (r && r.data && r.data.session) return true; if (!sb.auth.signInAnonymously) return false;
       var o; try { o = navigator.webdriver === true ? {options: {data: {lowi_test: true}}} : undefined; } catch (e) { }
       return sb.auth.signInAnonymously(o).then(function (x) { return !!(x && x.data && x.data.session); });
     }).catch(function () { return false; });

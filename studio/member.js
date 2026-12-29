@@ -136,7 +136,7 @@
   /* the page closes with the Studio's round Back (studio/pages.js), the phone's Back or Escape: one step */
   /* the AI (studio-ai, ai-media) answers members and the owner only; the server checks too. Non-members get the sheet, no call. */
   var F0 = W.fetch && W.fetch.bind(W);
-  function aiCall(u, init) { if (!/\/functions\/v1\/(studio-ai|ai-media)(\?|$)/.test(u)) return false; var a = ''; try { a = JSON.parse(init && init.body || '{}').action || ''; } catch (e) {} return a !== 'profile' && a !== 'credits'; }
+  function aiCall(u, init) { if (!/\/functions\/v1\/(studio-ai|ai-media)(\?|$)/.test(u)) return false; var a = ''; try { a = JSON.parse(init && init.body || '{}').action || ''; } catch (e) {} return a !== 'profile' && a !== 'credits' && a !== 'plan'; }   /* 29 Dec 2026: 'plan' (reading a meal photo for the food video) is for everyone signed in, guests too; the server counts it per person and per day */
   function denied(st) { return new Response(JSON.stringify({ok: false, error: st === 401 ? 'sign_in' : 'members_only'}), {status: st, headers: {'Content-Type': 'application/json'}}); }
   if (F0) W.fetch = function (u, init) { var url = typeof u === 'string' ? u : u && u.url || '';
     if (!aiCall(url, init)) return F0(u, init);

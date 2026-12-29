@@ -123,3 +123,12 @@ test('food-video: nothing to set up: the Studio opened on its own signs a new pe
   assert.match(fn, /\.catch\(function \(\) \{ return false; \}\)/);
   assert.match(R('index.html'), /function lowiAnonOpts\(\)\{ try \{ return navigator\.webdriver === true \? \{options:\{data:\{lowi_test:true\}\}\} : undefined;/);
 });
+test('food-video: a guest\'s meal photo is read: the Studio\'s request guard lets "plan" through, and a visitor without a session gets a client', () => {
+  const M = R('studio/member.js'), H = R('studio/index.html'), UI = R('studio/ai-media.js');
+  assert.match(M, /return a !== 'profile' && a !== 'credits' && a !== 'plan'; \}/);
+  assert.match(H, /function sbMake\(\) \{ if \(SB\) return Promise\.resolve\(SB\);/); assert.match(H, /sb: function \(\) \{ return SB; \}, sbMake: sbMake,/);
+  assert.match(UI, /got = sb \? Promise\.resolve\(sb\) : S\.sbMake \? S\.sbMake\(\) : Promise\.resolve\(null\);/);
+  /* the server's own rule for "plan": signed in (a guest is), counted per person and per day; no members check */
+  const FN = R('supabase/functions/ai-media/index.ts'), a = FN.indexOf('if (b.action === "plan") {'), blk = FN.slice(a, FN.indexOf('return out(req, 200', a));
+  assert.match(blk, /take\(me\.uid, "media-plan", PLAN_DAY\)/); assert.doesNotMatch(blk, /member\(/);
+});

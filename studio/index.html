@@ -489,6 +489,9 @@
      (agent_file_mine answers the owner alone). Anyone else who lands on it (an old tab order) is moved to the Swipe file in render(). */
   function ownerTab(on) { D.body.classList.toggle('is-owner', !!on); try { if (on) localStorage.setItem('lowi.studio.own', '1'); else localStorage.removeItem('lowi.studio.own'); } catch (e) {} }
   try { if (localStorage.getItem('lowi.studio.own') && localStorage.getItem('lowi.auth')) D.body.classList.add('is-owner'); } catch (e) {}
+  /* 29 Dec 2026: the client for a visitor who has no session yet (the Studio opened on its own). checkOwner makes it only when a
+     session is stored; the food video asks for it when a meal photo is chosen (ai-media.js ensure) and signs the person in as a guest. */
+  function sbMake() { if (SB) return Promise.resolve(SB); return loadScript('../vendor/supabase-2.117.3.js').then(function () { if (!SB) { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; } return SB; }, function () { return null; }); }
   function checkOwner() {
     var has = false; try { has = !!localStorage.getItem('lowi.auth'); } catch (e) {} if (!has) READY_OK(); if (!has) { AGS = 'locked'; ownerTab(false); return render(); }
     loadScript('../vendor/supabase-2.117.3.js').then(function () { SB = window.supabase.createClient(SBURL, PUBKEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'lowi.auth', storage: window.localStorage}}); window.__studioSB = SB; if (window.StudioAcc) StudioAcc.cloud(SB); return SB.rpc('is_app_owner'); })
@@ -721,7 +724,7 @@
   $('#back').addEventListener('click', function (e) { if (window.StudioPages && StudioPages.count()) return; if (window.parent !== window) { e.preventDefault(); try { window.parent.postMessage({ lowiStudio: 'close' }, location.origin); } catch (x) {} return; } try { if (D.referrer && new URL(D.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (x) {} });
   D.addEventListener('keydown', function (e) { if (OPEN && e.key === 'ArrowRight') step(1); else if (OPEN && e.key === 'ArrowLeft') step(-1); });
   /* 22 Nov 2026: Studio > Profile (studio/accounts.js) uses these */
-  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, reloadAgents: function () { return loadPriv(); },
+  window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, sbMake: sbMake, reloadAgents: function () { return loadPriv(); },
     owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; },
     /* 16 Dec 2026 (studio/swipe-share.js) */
     ai1: ai1, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, shareDel: shareDel, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy,
@@ -739,13 +742,13 @@
 <!-- 10 Dec 2026 (owner message 13): pages.js (the page stack and the round Back) first; home.js draws the one screen last -->
 <script src="pages.js?v=1"></script>
 <script src="paywall.js?v=2"></script>
-<script src="member.js?v=6"></script>
+<script src="member.js?v=7"></script>
 <script src="accounts.js?v=19"></script>
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=32"></script>
 <script src="food-video-core.js?v=3"></script>
 <script src="food-video.js?v=3"></script>
-<script src="ai-media.js?v=12"></script>
+<script src="ai-media.js?v=13"></script>
 <script src="langs.js?v=1"></script>
 <script src="video-words.js?v=7"></script>
 <script src="ai-use.js?v=5"></script>

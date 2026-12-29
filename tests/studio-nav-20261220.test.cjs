@@ -16,7 +16,7 @@ test('the top bar: Swipe file, Studio, Download, School, then the round picture'
   assert.match(HOME, /tSchool: \['School', 'Schule', 'Escuela'\]/);
   assert.match(HOME, /tSwipeT: \['Swipe file', 'Swipe-Datei', 'Swipe'\]/, 'a shorter Spanish tab name, so four tabs fit at 320 px');
   assert.match(rail, /tabB\('swipe', t\('tSwipeT'\), t\('tSwipeT'\) !== t\('tSwipe'\) \? t\('tSwipe'\) : ''\)/, 'the short tab still says the full name to VoiceOver');
-  assert.match(HOME, /if \(ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me' \|\| ht0 === 'school'\) HT = ht0;/, 'the tab is remembered for the visit');
+  assert.match(HOME, /if \(ht0 === 'swipe' \|\| ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me' \|\| ht0 === 'school'\) HT = ht0;/, 'the tab is remembered for the visit');
 });
 
 test('the full-width School row under the top bar is gone; the School tab draws the School into the pane', () => {
@@ -25,7 +25,7 @@ test('the full-width School row under the top bar is gone; the School tab draws 
   assert.doesNotMatch(SCSS, /\.st-scs/);
   assert.match(hub, /HT === 'school' \? schoolHost\(\) : null/);
   assert.match(hub, /if \(HT === 'school'\) W\.StudioSchool\.mount\(el\);/);
-  assert.match(hub, /if \(HT === 'school' && !school\(\)\) HT = 'swipe';/, 'no School file, no empty tab');
+  assert.match(hub, /if \(HT === 'school' && !school\(\)\) HT = firstTab\(\);/, 'no School file, no empty tab');   /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: the Swipe file */
   assert.match(HOME, /showTab: function \(k\) \{ if \(!hub\(\) \|\| \['swipe', 'me', 'dl', 'school', 'you'\]\.indexOf\(k\) < 0\) return;/);
 });
 

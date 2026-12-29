@@ -7,21 +7,23 @@ const C = require('../community-tab-order.js');
 
 test('order helpers: unknown, duplicate and missing tabs are fixed, moves land where dropped', () => {
   /* 4 Nov 2026: Studio (Affiliates + Creation) is removed from the app: four tabs; a saved Studio drops out, For You takes its place */
-  assert.deepStrictEqual(C.IDS, ['room', 'chat', 'fy', 'rank']);
-  assert.deepStrictEqual(C.normalize(['chat', 'chat', 'cook', 'studio']), ['chat', 'fy', 'room', 'rank'], 'an order without For You gets it where Studio was');
+  /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: without 'feed', and Feed always went last */
+  assert.deepStrictEqual(C.IDS, ['room', 'chat', 'fy', 'rank', 'feed']);
+  assert.deepStrictEqual(C.normalize(['chat', 'chat', 'cook', 'studio']), ['chat', 'fy', 'room', 'rank', 'feed'], 'an order without For You gets it where Studio was');
   assert.deepStrictEqual(C.normalize(null), C.IDS);
   assert.deepStrictEqual(C.parse('not json'), C.IDS);
-  assert.deepStrictEqual(C.parse('["studio","room"]'), ['fy', 'room', 'chat', 'rank']);
-  assert.deepStrictEqual(C.parse('["room","fy","chat","studio","rank"]'), ['room', 'fy', 'chat', 'rank'], 'a saved order keeps its places, Studio drops out');
+  assert.deepStrictEqual(C.parse('["studio","room"]'), ['fy', 'room', 'chat', 'rank', 'feed']);
+  assert.deepStrictEqual(C.parse('["room","fy","chat","studio","rank"]'), ['room', 'fy', 'chat', 'rank', 'feed'], 'a saved order keeps its places, Studio drops out');
   /* an order saved before 24 Oct keeps its places: Affiliates/Creation become Studio where the first of them was, For You before it */
-  assert.deepStrictEqual(C.parse('["rank","chat","room","aff","create"]'), ['rank', 'chat', 'room', 'fy'], "Emmanuel's order");
-  assert.deepStrictEqual(C.parse('["room","chat","create","aff","rank"]'), ['room', 'chat', 'fy', 'rank'], 'the old default');
-  assert.deepStrictEqual(C.parse('["create","rank","aff"]'), ['fy', 'rank', 'room', 'chat']);
+  assert.deepStrictEqual(C.parse('["rank","chat","room","aff","create"]'), ['rank', 'chat', 'room', 'fy', 'feed'], "Emmanuel's order");
+  assert.deepStrictEqual(C.parse('["room","chat","create","aff","rank"]'), ['room', 'chat', 'fy', 'rank', 'feed'], 'the old default');
+  assert.deepStrictEqual(C.parse('["create","rank","aff"]'), ['fy', 'rank', 'room', 'chat', 'feed']);
   /* 23 Oct: an order saved before Ranking existed keeps its order and gets Ranking at the end */
-  assert.deepStrictEqual(C.parse('["chat","room","aff","create"]'), ['chat', 'room', 'fy', 'rank']);
-  assert.deepStrictEqual(C.moveTo(C.IDS, 'chat', 0), ['chat', 'room', 'fy', 'rank']);
-  assert.deepStrictEqual(C.moveTo(C.IDS, 'room', 9), ['chat', 'fy', 'rank', 'room']);
-  assert.deepStrictEqual(C.moveTo(C.IDS, 'rank', -3), ['rank', 'room', 'chat', 'fy']);
+  assert.deepStrictEqual(C.parse('["chat","room","aff","create"]'), ['chat', 'room', 'fy', 'rank', 'feed']);
+  assert.deepStrictEqual(C.moveTo(C.IDS, 'chat', 0), ['chat', 'room', 'fy', 'rank', 'feed']);
+  assert.deepStrictEqual(C.moveTo(C.IDS, 'room', 9), ['chat', 'fy', 'rank', 'feed', 'room']);
+  assert.deepStrictEqual(C.moveTo(C.IDS, 'rank', -3), ['rank', 'room', 'chat', 'fy', 'feed']);
+  assert.deepStrictEqual(C.moveTo(C.IDS, 'feed', 0), ['feed', 'room', 'chat', 'fy', 'rank'], 'Feed moves like every other tab');
   assert.deepStrictEqual(C.moveTo(C.IDS, 'studio', 0), C.IDS, 'Studio is not a tab any more');
   assert.deepStrictEqual(C.moveTo(C.IDS, 'move', 0), C.IDS, 'Cook/Move can never become Community tabs');
   assert.deepStrictEqual(C.moveTo(C.IDS, 'aff', 0), C.IDS, 'the old half-tabs are not tabs any more');
@@ -49,12 +51,14 @@ test('the order is saved per user and read back on the next open (lowispike.* ke
   const store = {};
   let T = boot(store);
   /* 23 Nov 2026: Chat and For You come first (Circle and Ranking left the top bar), the saved order is kept within each group */
-  const top = l => l.filter(k => k === 'chat' || k === 'fy').concat(l.filter(k => k !== 'chat' && k !== 'fy'));
+  /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: Chat and For You always came first */
+  const top = l => l.filter(k => k !== 'room').concat(l.filter(k => k === 'room'));
   assert.deepStrictEqual(Array.from(T.order()), top(C.IDS), 'first visit: the default order');
   T.save(['chat', 'room', 'fy', 'rank']);
-  assert.strictEqual(store[C.KEY], '["chat","room","fy","rank"]');
+  assert.strictEqual(store[C.KEY], '["chat","room","fy","rank","feed"]');
   T = boot(store);   /* a reload / another device after restore */
-  assert.deepStrictEqual(Array.from(T.order()), ['chat', 'fy', 'room', 'rank']);
+  assert.deepStrictEqual(Array.from(T.order()), ['chat', 'fy', 'rank', 'feed', 'room']);
+  T.save(['feed', 'rank', 'chat', 'fy', 'room']); assert.deepStrictEqual(Array.from(boot(store).order()), ['feed', 'rank', 'chat', 'fy', 'room'], 'Feed and Ranking stay where they were dropped'); T.save(['chat', 'room', 'fy', 'rank']);
   assert.strictEqual(T.order()[0], 'chat', 'Community opens on this tab');
   store[C.KEY] = '{broken';
   assert.deepStrictEqual(Array.from(boot(store).order()), top(C.IDS), 'a broken value falls back instead of breaking Community');
@@ -65,7 +69,7 @@ test('wired in: tabs built in the saved order, labelled by id, hold-drag on wind
   const iOrder = html.indexOf('community-tab-order.js?v='), iUi = html.indexOf('community-rooms-ui.js?v=');
   assert.ok(iOrder > 0 && iOrder < iUi, 'loaded before community-rooms-ui.js');
   assert.ok(html.includes('community-tab-order.css?v='));
-  assert.match(ui, /tabOrder\(\)\.filter\(k=>k==='chat'\|\|k==='fy'\)\.concat\(\['room'\]\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
+  assert.match(ui, /tabOrder\(\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
   /* 9 Dec 2026: the Profile word (data-rm=menu) has its own label key; still labelled by id, not by position */
   assert.match(ui, /tabs\.forEach\(t=>\{const w=tr\(t\.dataset\.rm==='menu'\?'pfTab':t\.dataset\.rm\);if\(t\.textContent!==w\)t\.textContent=w;\}\)/, 'labels follow the tab, not its position');
   assert.doesNotMatch(ui, /tabs\[0\]\.textContent/);

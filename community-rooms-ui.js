@@ -26,7 +26,7 @@ function people(){try{const B=W.LowiBotAccounts;return ((H()&&H().people&&H().pe
 function nameOf(uid){const p=people().find(x=>x&&x.uid===uid);return p&&p.n?String(p.n):'';}
 function me(){try{return (H()&&H().uid&&H().uid())||'';}catch(e){return '';}}
 /* tab order is the user's (community-tab-order.js: hold a tab to move it) */
-function tabOrder(){const O=W.LowiCommunityTabs;try{return O&&O.order?O.order():['room','chat','fy','rank'];}catch(e){return ['room','chat','fy','rank'];}}
+function tabOrder(){const O=W.LowiCommunityTabs;try{return O&&O.order?O.order():['chat','fy','rank','feed','room'];}catch(e){return ['chat','fy','rank','feed','room'];}}
 function open(){const t=D.getElementById('cgThread');return !!(t&&t.hasAttribute('data-open'));}
 /* 21 Oct evening (Eden's Chat): the Chat tab opens the channel list; a channel opens its thread, "‹ Channels" comes back. */
 /* 22 Oct (item 36, Emmanuel: "I don't understand what all these rooms are. Remove it so they get straight to the chat group."):
@@ -137,7 +137,7 @@ function ensure(){const pane=D.getElementById('cmPaneChat');if(!pane||!pane.hasA
     profile in the menu bar. Chat, For You, Circle, Feed, Profile, and then center it"): five words in one centred row. The round +
     and the round profile button are gone; + New post lives in For You only (community-rooms.css .rm-fy .r3f-fab), and the Profile
     word (still .rm-menu-btn / data-rm=menu) opens the same page the profile button did (community-me.js). */
- bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().filter(k=>k==='chat'||k==='fy').concat(['room']).map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab" data-rm="feed"></button><button type="button" role="tab" class="rm-tab" data-rm="rank"></button><button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
+ bar.innerHTML='<div class="rm-top"><div class="rm-tabs" role="tablist">'+tabOrder().map(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'+k+'"></button>').join('')+'<button type="button" role="tab" class="rm-tab rm-menu-btn" data-rm="menu"></button></div></div><div class="rm-crumb" hidden><button type="button" class="rm-back" data-rm="back"></button><span class="rm-crumb-t"></span></div><div class="rm-banner" role="status" aria-live="polite"></div>';
  pane.insertBefore(bar,pane.firstChild);banner=bar.querySelector('.rm-banner');
  for(const ms of [60,250,600,1100])setTimeout(()=>fit(bar),ms);setTimeout(maybeWelcome,1200);
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const a=b.dataset.rm;

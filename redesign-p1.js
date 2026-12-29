@@ -107,7 +107,7 @@
             else if (k === 'cam') camera();
             else if (k === 'mic') chat('', true);
             else if (k === 'voice') voice();
-            else if (k === 'home' || k === 'foryou') { H.classList.remove('rd-p1-plus'); stud(false); ward(false); if (curTab() !== k) goTab(k); sync(); }
+            else if (k === 'home' || k === 'foryou') { const over = H.classList.contains('rd-studon') || H.classList.contains('rd-wardon'); H.classList.remove('rd-p1-plus'); stud(false); ward(false); if (curTab() !== k) goTab(k); else if (over && k === 'foryou') { try { W.LowiCommunityTabs.openFirst(); } catch (x) { } } sync(); }
             /* 13 Dec 2026 (Emmanuel: four things in the bar, like ChatGPT): 3 = the creator room, 4 = the widget room */
             else if (k === 'widgets') { stud(false); ward(!H.classList.contains('rd-wardon')); sync(); }
             /* 13 Dec 2026 ("the menu bar disappears when you go into the camera room"): the Studio opens inside the app, under the bar */

@@ -108,14 +108,15 @@ test('galaxy-zoom: no warp into the galaxy when a tab was asked for, even with R
 
 test('community-tab-order: the For You stay rule (back to For You within 30 min) leaves a tab that was asked for', () => {
     const src = read('community-tab-order.js'), f = cut(src, 'function openFirst(deep)');
-    const run = (asked, stay) => {
+    const run = (asked, stay, own) => {
         const log = []; const R = { view: () => 'rank', setTab: x => log.push('setTab ' + x), showView: v => log.push('showView ' + v), paint: () => log.push('paint') };
         const th = { hasAttribute: () => false };
         const ctx = { W: { LowiRoomsUI: R, LowiForYouStay: { back: () => stay } }, D: { getElementById: id => (id === 'cgThread' ? th : null) }, Date: { now: () => 1e7 },
-            isOpen: () => true, tabsEl: () => ({}), wire() {}, apply() {}, order: () => ['room'], roomStamp: 0, wantStamp: asked ? 1e7 - 100 : 0, FRESH_MS: 1500,
+            moved: () => own, isOpen: () => true, tabsEl: () => ({}), wire() {}, apply() {}, order: () => ['room'], roomStamp: 0, wantStamp: asked ? 1e7 - 100 : 0, FRESH_MS: 1500,
             firstAction: (first, view, room, fresh, deep) => (deep ? null : 'room'), setTimeout() {}, console };
         vm.runInNewContext(f + '; openFirst(false);', ctx); return log;
     };
     assert.deepStrictEqual(run(true, true), ['paint'], 'Ranking asked for: stays on Ranking');
     assert.deepStrictEqual(run(false, true), ['showView fy'], 'a plain open still goes back to For You');
+    assert.deepStrictEqual(run(false, true, true), ['setTab false'], '29 Dec 2026: someone who arranged the tabs gets number 1, always');
 });

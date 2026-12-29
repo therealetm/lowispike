@@ -18,7 +18,7 @@ test('Community: no heading; the tabs are the top row and one round profile butt
   assert.match(ui, /else if\(a==='menu'\)\{\s*toggleMenu\(false\);try\{if\(W\.LowiCommunityMe&&typeof W\.LowiCommunityMe\.open==='function'&&W\.LowiCommunityMe\.open\(\)\)return;/, 'the one tap opens the settings page, no word-vs-arrow split');
   assert.doesNotMatch(ui, /LowiPeopleDir\.open\(\{at:'here'\}\)/, 'nothing above the chat opens who is online');
   assert.match(ui, /profile:\['Profile & settings','Profil & Einstellungen','Perfil y ajustes'\]/, 'labelled in all three languages');
-  assert.match(ui, /\['room','chat','fy','rank'\]/, 'Circle, Chat, For You, Ranking are all still there');
+  assert.match(ui, /\['chat','fy','rank','feed','room'\]/, 'Chat, For You, Ranking, Feed and Circle are all still there');   /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: room, chat, fy, rank */
 });
 
 test('Community: the profile button keeps the glass look, a 44 px+ target and a focus ring; no new tab', () => {

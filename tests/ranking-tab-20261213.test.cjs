@@ -10,7 +10,8 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('the Community top row has a Ranking tab next to Feed, and it lights up on its board', () => {
   const ui = read('community-rooms-ui.js');
-  assert.match(ui, /data-rm="feed"><\/button><button type="button" role="tab" class="rm-tab" data-rm="rank"><\/button>/);
+  /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: both were written out in the row */
+  const ids = require('../community-tab-order.js').IDS; assert.strictEqual(ids.indexOf('feed'), ids.indexOf('rank') + 1); assert.match(ui, /tabOrder\(\)\.map\(k=>/);
   assert.match(ui, /sel=view==='chans'\?'chat':\(view==='rank'\?'rank':/);
   assert.match(ui, /rank:\['Ranking','Rangliste','Ranking'\]/, 'named in EN, DE, ES');
 });

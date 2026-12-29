@@ -43,7 +43,7 @@
     {sel: '.st-top .st-tabs', name: 'studio-top', ids: ['swipe', 'me', 'dl', 'school'], only: /\/studio\//}
   ];
   /* the two bars that keep their own file and key; reset() and changed() know them */
-  var OWN_KEYS = [{key: 'lowispike.community.tabs', ids: ['room', 'chat', 'fy', 'rank']}, {key: 'lowispike.cook.tabs', ids: ['shuffle', 'swipe']}];
+  var OWN_KEYS = [{key: 'lowispike.community.tabs', ids: ['chat', 'fy', 'rank', 'feed']}, {key: 'lowispike.cook.tabs', ids: ['shuffle', 'swipe']}];
   var HINT = ['Hold a tab to move it. With a keyboard: Alt and the arrow keys.', 'Halte einen Tab, um ihn zu verschieben. Mit Tastatur: Alt und die Pfeiltasten.', 'Mantén pulsada una pestaña para moverla. Con teclado: Alt y las flechas.'];
 
   /* ---------- pure ---------- */
@@ -128,7 +128,8 @@
         var old = load(cfg.name); store(cfg.name, keep(list, old.length ? old : cfg.ids), cfg.ids);
       },
       apply: function (t) { apply(t, cfg); },
-      after: function () { },
+      /* 29 Dec 2026: a bar that was drawn anew while its tab was in the air shows the dropped order too, at once */
+      after: function () { setTimeout(function () { try { scan(); } catch (e) { } }, 0); },
       hint: function () { return HINT[lang()]; }
     };
   }

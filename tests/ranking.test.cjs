@@ -104,7 +104,7 @@ test('wiring: Ranking is the fifth Community tab, scripts load after the Care bo
   assert.ok(cb > 0 && rc > cb && rj > rc, 'care-board-core, then ranking-core, then ranking');
   assert.ok(html.includes('<link rel="stylesheet" href="ranking.css'), 'ranking.css linked');
   assert.match(R('sw.js'), /"ranking-core\.js", "ranking\.js", "ranking\.css"/);
-  assert.deepStrictEqual(require('../community-tab-order.js').IDS.slice(-1), ['rank']);
+  assert.deepStrictEqual(require('../community-tab-order.js').IDS.slice(-2), ['rank', 'feed']);   /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: Ranking alone at the end */
   assert.match(R('community-rooms-ui.js'), /W\.LowiRanking\.render\(box,fresh\)/);
   assert.match(R('community-rooms.css'), /grid-template-columns:repeat\(var\(--rm-n,4\),minmax\(0,1fr\)\)/);
 });

@@ -708,7 +708,7 @@ As applied: the policy reads `uid = (select auth.uid())` (the same rule, evaluat
 
 - **Secret Santa organiser overview (22 Dec 2026):** `santa_overview(p_token, p_admin)` returns `{drawn, people:[{id, name, age, wishes, to, budget}]}` to the organiser only (the event's admin key or the signed-in creator); read-only, no PINs. `supabase/tx/santa_overview_20261222.sql`.
 
-- **Rooms (24 Dec 2026):** three additions, this phone only, never sent anywhere. `localStorage['lowi.rooms.last']`: one word (`days` / `kitchen` / `move` / `cycle`), the room the fourth tab opens with. `localStorage['lowi.steps.said.v1']`: `{day, lvl}`, the steps range the person said last today. `S.health.cyc.later`: optional `1` ("I don't know") or `2` ("I have not had a period yet"), stays inside private `health`. Kitchen keys and shapes are unchanged. `LowiCycle.syncOff` switches a legacy cloud copy of the cycle off. New public calls: `LowiWardV3.room()`, `rooms()`, `focus(k)`; `LowiCycleWidget.canShow()`, `mount(slot)`, `isHidden()`, `back()`; `LowiKitchen.frontHTML()`, `icon(name)`.
+- **Rooms (24 Dec 2026):** three additions, this phone only, never sent anywhere. (`localStorage['lowi.rooms.last']`, the room you left, is no longer written or read since 29 Dec 2026: the tab opens on the first room of `lowispike.bar.rooms`.) `localStorage['lowi.steps.said.v1']`: `{day, lvl}`, the steps range the person said last today. `S.health.cyc.later`: optional `1` ("I don't know") or `2` ("I have not had a period yet"), stays inside private `health`. Kitchen keys and shapes are unchanged. `LowiCycle.syncOff` switches a legacy cloud copy of the cycle off. New public calls: `LowiWardV3.room()`, `rooms()`, `focus(k)`; `LowiCycleWidget.canShow()`, `mount(slot)`, `isHidden()`, `back()`; `LowiKitchen.frontHTML()`, `icon(name)`.
 
 ### Creator pages: an account the owner prepares and hands over (25 Dec 2026, branch `creator-prep`, NOT deployed; DECISIONS.md "the owner prepares a creator's page and hands it over with one link")
 
@@ -835,10 +835,10 @@ All in `localStorage`, all under `lowispike.*`, so the account backup (`user_sta
 | Key | Bar | Names (usual order) | Opens on the first? |
 |---|---|---|---|
 | `lowispike.bar.dock` | bottom bar | `foryou`, `home`, `widgets`, `studio` | no (`LowiLaunch` decides the opening screen) |
-| `lowispike.bar.rooms` | widget room | `days`, `kitchen`, `move`, `cycle` | no (the room you left, `lowi.rooms.last`) |
-| `lowispike.bar.studio-top` | Creator Studio top bar | `swipe`, `me`, `dl`, `school` | no (`lowi.studio.hubtab` for the visit, else Swipe file) |
+| `lowispike.bar.rooms` | widget room | `days`, `kitchen`, `move`, `cycle` | yes (29 Dec 2026) |
+| `lowispike.bar.studio-top` | Creator Studio top bar | `swipe`, `me`, `dl`, `school` | yes (29 Dec 2026; `sessionStorage['lowi.studio.hubtab']` only for coming back from the camera inside one visit) |
 | `lowispike.bar.<name>` | the older bars in `BARS` (`misty-sheet`, `misty-hub`, `micro-book`, `wardrobe`, `spike-catch`, `store-picks`, `studio`, `studio-profile`) | the bar's own names | no |
-| `lowispike.community.tabs` | Community | `room`, `chat`, `fy`, `rank` | yes |
+| `lowispike.community.tabs` | Community | `chat`, `fy`, `rank`, `feed` (and `room`, which has no tab on screen and is always last) | yes |
 | `lowispike.cook.tabs` | Cook | `shuffle`, `swipe` | yes |
 
 - Reading heals (`bar-order.js` `heal`, `order`; `normalize` in the other two): a name that is not a tab is dropped, doubles go, a tab the list does not know comes after the others, a broken value is the usual order. A tab that is away when an order is saved keeps its place (`keep`).

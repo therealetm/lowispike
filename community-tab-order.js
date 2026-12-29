@@ -20,7 +20,10 @@
        goes right before Studio (rank, chat, room, aff, create -> rank, chat, room, fy, studio). */
     /* 4 Nov 2026: Studio (Affiliates + Creation) is removed from the app. A saved order that still has 'studio', 'create' or
        'aff' simply drops it; the other tabs keep their places. Four tabs now. */
-    const IDS = ['room', 'chat', 'fy', 'rank'];
+    /* 29 Dec 2026 (the owner: "when I resort it anywhere, it then snaps back"): the row shows Chat, For You, Ranking and Feed since
+       13 Dec, but Feed was not in this list and order() put Chat and For You before everything else, so Feed and Ranking jumped
+       back the next time Community opened. Every tab of the row is in the list now and stays where it is dropped. */
+    const IDS = ['room', 'chat', 'fy', 'rank', 'feed'];
     const LEGACY = {};
     const KEY = 'lowispike.community.tabs';
     const HOLD_MS = 450, SLOP = 10;
@@ -66,8 +69,11 @@
     const W = root, D = W.document;
     /* 23 Nov 2026 (Emmanuel): Circle and Ranking left the top bar, so Community opens on Chat or For You (whichever comes first in
        the saved order); Circle and Ranking keep their place after them */
-    const TOP = k => k === 'chat' || k === 'fy';
-    function order() { let o; try { o = parse(W.localStorage.getItem(KEY)); } catch (e) { o = IDS.slice(); } return o.filter(TOP).concat(o.filter(k => !TOP(k))); }
+    /* 29 Dec 2026: every tab a person sees keeps the place it was given. Only the Room (Circle, which has no tab in the row any more)
+       goes last, so it is never the one Community opens on. */
+    const SEEN = k => k !== 'room';
+    function order() { let o; try { o = parse(W.localStorage.getItem(KEY)); } catch (e) { o = IDS.slice(); } return o.filter(SEEN).concat(o.filter(k => !SEEN(k))); }
+    function moved() { try { const o = order(), u = IDS.filter(SEEN).concat(IDS.filter(k => !SEEN(k))); return !!W.localStorage.getItem(KEY) && o.join() !== u.join(); } catch (e) { return false; } }
     function save(list) {
         const v = JSON.stringify(normalize(list));
         try { if (W.localStorage.getItem(KEY) !== v) W.localStorage.setItem(KEY, v); } catch (e) { }
@@ -231,6 +237,10 @@
             listen(true);
         });
         t.addEventListener('contextmenu', e => { if (g || Date.now() < swallowUntil) e.preventDefault(); });
+        /* 29 Dec 2026 (the owner's iPhone: a moved tab "snaps back"): an iPhone decides at the first touch whether a page may hold a
+           finger's moves. The listener that listen() adds comes after that touch, so the phone could take the drag for a scroll, cancel
+           it, and the tab fell back. This one is on the row from the start; it stops nothing unless a tab is lifted. */
+        t.addEventListener('touchmove', onTouchMove, { passive: false });
         /* the click that follows a drop must not also switch tabs */
         t.addEventListener('click', e => {
             if (Date.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); swallowUntil = 0; }
@@ -280,7 +290,8 @@
             let act = firstAction(order()[0], R.view ? R.view() : null, room, Date.now() - roomStamp < FRESH_MS, deep || Date.now() - wantStamp < FRESH_MS * 2);
             /* 25 Oct 2026 (Emmanuel: "I keep losing the for you page"): left from For You less than 30 minutes ago, back to For You.
                BH-034: not when a tab was asked for (want(): Ranking from Misty's card), which is now set before this runs */
-            if (!deep && W.LowiForYouStay && W.LowiForYouStay.back && !(Date.now() - wantStamp < FRESH_MS * 2) && W.LowiForYouStay.back()) act = (R.view && R.view() === 'fy') ? null : 'fy';
+            /* 29 Dec 2026: someone who put the tabs in their own order gets number 1, always; the way back to For You is for the usual order */
+            if (!deep && !moved() && W.LowiForYouStay && W.LowiForYouStay.back && !(Date.now() - wantStamp < FRESH_MS * 2) && W.LowiForYouStay.back()) act = (R.view && R.view() === 'fy') ? null : 'fy';
             try {
                 if (act === 'room') R.setTab(false);
                 else if (act === 'chat') R.setTab(true, true);   /* opened as the first tab: back from it leaves Community */
@@ -322,6 +333,8 @@
        galaxy, which you are not going to see */
     function wanted() { return Date.now() - wantStamp < FRESH_MS * 2; }
     /* row(el, cfg): arrange another tab row with this same engine. cfg = { tab, id(b), save(list), apply(el), after(el), move(list,id,to), hint() } */
-    W.LowiCommunityTabs = Object.assign({ order, save, apply, haptic, want, wanted, row: (t, r) => wire(t, Object.assign({}, CM, r)), busy: () => !!(g && g.lifted) || Date.now() < swallowUntil, say, _drag: () => g && { id: g.id, lifted: g.lifted, rm: g.r.id(g.b) } }, core);
+    /* 29 Dec 2026: Community tapped in the bottom bar while the widget room or the Studio stood over it (redesign-p1.js): that is opening
+       Community too, so it opens on the first tab */
+    W.LowiCommunityTabs = Object.assign({ order, save, apply, haptic, want, wanted, openFirst: () => { if (isOpen()) openFirst(false); }, row: (t, r) => wire(t, Object.assign({}, CM, r)), busy: () => !!(g && g.lifted) || Date.now() < swallowUntil, say, _drag: () => g && { id: g.id, lifted: g.lifted, rm: g.r.id(g.b) } }, core);
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
 })(typeof window !== 'undefined' ? window : null);

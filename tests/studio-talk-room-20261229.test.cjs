@@ -397,5 +397,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js v=9 (the row's new
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=11"></script>', '<script src="connect-core.js?v=6"></script>', '<script src="connect.js?v=6"></script>', '<script src="handoff.js?v=3"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=11"></script>', '<script src="connect-core.js?v=6"></script>', '<script src="connect.js?v=6"></script>', '<script src="handoff.js?v=4"></script>']) assert.ok(HTML.includes(tag), tag);
 });

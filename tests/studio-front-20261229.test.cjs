@@ -99,6 +99,6 @@ test('deleted means deleted: the finished files of that job leave the store too,
 
 test('loaded in order and written down', () => {
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="handoff.js?v=3">') < at('<script src="ai-shelf.js?v=2">') && at('<script src="ai-shelf.js?v=2">') < at('<script src="../video-ready.js?v=1">') && at('<script src="../video-ready.js?v=1">') < at('<script src="home.js?v=20">'));
+  assert.ok(at('<script src="handoff.js?v=4">') < at('<script src="ai-shelf.js?v=2">') && at('<script src="ai-shelf.js?v=2">') < at('<script src="../video-ready.js?v=1">') && at('<script src="../video-ready.js?v=1">') < at('<script src="home.js?v=20">'));
   assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
 });

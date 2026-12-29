@@ -123,7 +123,8 @@
     /* a finished video (studio/ai-shelf.js): its picture stands there while the video comes */
     if (ST.step === 'busy' && ST.ready) return '<div class="ho-vid ho-pre"' + (ST.poster ? ' style="background-image:url(&quot;' + esc(ST.poster) + '&quot;)"' : '') + '>' + SPIN + '</div>';
     if (ST.step === 'busy') return (ST.had0 ? '' : lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob')) + '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoBusy')) + '</span></p>';
-    if (ST.step === 'fail') return lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="cx-msg is-on" role="status">' + esc(ST.err) + '</p>' + (ST.gone ? '' : btn('again', t('hoAgain'), 'ld-btn--primary'));
+    if (ST.step === 'fail' && ST.gone) return '<p class="cx-lead ho-lead" role="status">' + esc(ST.err) + '</p>';      /* only that: nobody is making it any more */
+    if (ST.step === 'fail') return lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="cx-msg is-on" role="status">' + esc(ST.err) + '</p>' + btn('again', t('hoAgain'), 'ld-btn--primary');
     var j = job(); return {send: sendHTML, make: makeHTML, prev: prevHTML, go: goHTML, done: doneHTML}[view(j)](j);
   }
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
@@ -139,7 +140,7 @@
     b.innerHTML = '<div class="cx ho ho--' + state + '">' + html() + '</div>'; b.__k = k; b.setAttribute('data-state', state);
     if (old && same) { var nv = b.querySelector('.ho-vid[src]'); if (nv && nv.getAttribute('src') === src) { var on = !old.paused, tm = old.currentTime; nv.replaceWith(old); if (on) try { old.currentTime = tm; var p = old.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } }
     if (!same) b.scrollTop = 0;
-    var h = P.get(PID), ht = h && h.querySelector('.st-pg-t'), title = state === 'send' || state === 'fail' ? t('hoT') : state === 'join' || state === 'joined' ? t('hoAdd') : state === 'busy' && !ST.ready ? t(ST.had0 ? 'hoDoneT' : 'hoT') : t('hoDoneT'); if (ht && ht.textContent !== title) { ht.textContent = title; h.setAttribute('aria-label', title); }
+    var h = P.get(PID), ht = h && h.querySelector('.st-pg-t'), title = state === 'send' || state === 'fail' && !ST.gone ? t('hoT') : state === 'join' || state === 'joined' ? t('hoAdd') : state === 'busy' && !ST.ready ? t(ST.had0 ? 'hoDoneT' : 'hoT') : t('hoDoneT'); if (ht && ht.textContent !== title) { ht.textContent = title; h.setAttribute('aria-label', title); }
     if (act) { var f = b.querySelector('[data-ho="' + act + '"],[data-al="' + act + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } }
     clearInterval(tockT); if (state === 'make') tockT = setInterval(tock, 1000);
   }

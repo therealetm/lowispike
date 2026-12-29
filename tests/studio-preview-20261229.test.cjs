@@ -157,6 +157,7 @@ test('the page: bar, clock and steps while it is made; Approve and "Always appro
   for (const s of ['role="progressbar"', 'id="hoClock"', 'class="ho-steps"', "btn('yes', t('pvYes')", 'CN.alHTML()', 'class="ho-bill"', "btn('save', t('pvSave')"]) assert.ok(HO.includes(s), s);
   assert.ok(HO.indexOf("lead('pvLead') + video(v)") < HO.indexOf("btn('yes', t('pvYes')")); assert.match(HO, /action: 'job_approve', id: j\.id/); assert.equal((HO.match(/job_posted/g) || []).length, 1);
   assert.match(HO, /if \(!r\.ok && tries < 3 && navigator\.onLine !== false\) \{ pollT = setTimeout\(ask, \[700, 1500, 3000\]\[tries\+\+\]\); return; \}/, 'opened straight from the app, the Studio may still be finding out who is signed in');
+  assert.match(HO, /ST\.step === 'fail' && ST\.gone\) return '<p class="cx-lead ho-lead"/, 'a video that is gone says only that'); assert.match(CSS, /\.cx-page \.ho-al\+\.cx-card\{margin-top:10px\}/);
   assert.match(CSS, /\.ho--prev \.ho-vid\{max-height:max\(220px,calc\(100dvh - 340px\)\)\}/, 'the Approve button stands in the first view'); assert.match(CX, /action: 'always_set'/); assert.match(CX, /role="switch"/);
 });
 

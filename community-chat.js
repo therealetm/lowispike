@@ -171,6 +171,7 @@ const COPY={
  roomCommunity:['LOWiSPIKE Community','LOWiSPIKE Community','Comunidad LOWiSPIKE'],roomMembers:['Members','Mitglieder','Miembros'],
  roomPinned:['Pinned Message','Angeheftete Nachricht','Mensaje fijado'],
  /* 22 Oct: no default pin any more (Emmanuel never pinned it); the bar shows only what the admin pinned */
+ xpFood:['Food photo','Essensfoto','Foto de comida'],xpNoFood:['No food, no XP','Kein Essen, keine XP','Sin comida, sin XP'],xpBest:['Best today: {n} XP','Heute am besten: {n} XP','Lo mejor hoy: {n} XP'],
  pinMsg:['Pin','Anheften','Fijar'],unpinMsg:['Unpin','Loslösen','Desfijar'],pinGo:['Go to the pinned message','Zur angehefteten Nachricht','Ir al mensaje fijado'],pinFailed:['Could not pin. Try again.','Anheften hat nicht geklappt. Versuch es nochmal.','No se pudo fijar. Inténtalo de nuevo.'],pinGone:['The pinned message is no longer here.','Die angeheftete Nachricht ist nicht mehr da.','El mensaje fijado ya no está.'],
  roomMsg:['Message','Nachricht','Mensaje'],
  roomNoCrew:['No one has spoken here in the last 24 hours yet.','In den letzten 24 Stunden hat hier noch niemand geschrieben.','Nadie ha escrito aquí en las últimas 24 horas.'],
@@ -239,7 +240,7 @@ function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))re
  scope=id;bdayAt=0;bdayRows=[];sel='';/* 21 Dec 2026 (the owner's 01:40 screenshot: Chat open, an empty blurred list, no box to type in): the sign-in coming back after the chat was drawn reset this to closed while the page still showed the chat open (#cgThread[data-open]), so the list was never filled. The page decides. */{const t0=D.getElementById('cgThread');threadOpen=!!(t0&&t0.hasAttribute&&t0.hasAttribute('data-open'));}dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
  store=scope?K.session({scope,storage:deviceStorage,id:()=> 'm'+crypto.randomUUID(),send:deliver,room:()=>{try{return (H.room&&H.room())||'';}catch(e){return '';}},filesOf:t=>K.files(t).filter(p=>Box.has(p)),
-  delivered:m=>{(m.up||[]).forEach(p=>Box.sent(p));if(m.pay)payPhoto();},clock:()=>pumpSoon(),changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
+  delivered:m=>{(m.up||[]).forEach(p=>Box.sent(p));if(m.pay)payPhoto(m.pay);},clock:()=>pumpSoon(),changed:()=>{if(typingNow){typed();return;}refresh();}}):null;
  if(store)boxOpen(store);
  if(scope){const c=K.read(deviceStorage,cacheKey(),{});cache=Array.isArray(c.messages)?c.messages.map(K.message).filter(m=>m&&!m.demo&&!m.bot):[];transport.reload();}
 }
@@ -977,7 +978,7 @@ function spikePill(lvl){const k={low:'mealLow',mid:'mealMid',high:'mealHigh'}[lv
    One way out: the X, Back or Escape goes one step (edit or recipe -> the stats -> the photo is dropped); a tap outside never drops a
    photo. Send in the text bar and "Share recipe with community" are the same send. */
 const canAsk=()=>!!(W.LowiAsk&&W.LowiAsk.call);
-function foodChip(pin){const ai=pin.ai||{},l=LC(),P=W.LowiMealPop,v={l,st:ai.st==='ok'||ai.st==='look'?ai.st:'plain',view:pin.view,img:pin.url||pin.preview,note:tr('photoNote'),fx:pin.fx,txt:pin.txt,can:canAsk()};
+function foodChip(pin){const ai=pin.ai||{},l=LC(),P=W.LowiMealPop,v={l,st:ai.st==='ok'||ai.st==='look'?ai.st:'plain',view:pin.view,img:pin.url||pin.preview,xp:pinXp(pin),note:tr('photoNote'),fx:pin.fx,txt:pin.txt,can:canAsk()};
  if(ai.st==='look'){v.line=(pin.wait?tr('foodWait'):tr('foodLook')).replace('{c}',compName());return P.html(v);}
  if(ai.st==='ok'){const sc=foodScore(ai),A=W.LowiAmpel,tot=ai.total||{},r=pin.rec;
   return P.html(Object.assign(v,{title:ai.title,ring:sc.p!=null&&A&&A.html?A.html(sc.p,{size:'s',l}):'',kcal:sc.k,nut:{protein:tot.protein,fibre:tot.fiber,net:ai.net!=null?ai.net:tot.carbs==null?null:(+tot.carbs||0)-(+tot.fiber||0)},
@@ -1100,7 +1101,7 @@ async function lookFood(pin,file,again){const src=(pin&&pin.blob)||file;if(!pin|
   const go=()=>A.analyse(img,{lang:LC(),timeout:FOOD_MS,reuse:true,askConsent:!!again});
   try{res=await go();}catch(e){if(pendingPhoto!==pin||FOOD_RETRY.indexOf(e&&e.code)<0)throw e;res=await go();}
   if(res&&!res.isFood)why='notfood';}catch(e){res=null;why=(e&&e.code)||'failed';}
- if(pendingPhoto!==pin)return;let card=null;try{card=foodCard(res);}catch(e){card=null;}pin.ai=card||{st:'plain',why:why||'failed'};
+ if(pendingPhoto!==pin)return;let card=null;try{card=foodCard(res);}catch(e){card=null;}pin.none=!card&&why==='notfood';pin.ai=card||{st:'plain',why:why||'failed'};
  /* 25 Nov 2026 (Emmanuel: "afterwards we don't even get the stats. We don't even see what it shows ... We don't even get to edit it"):
     a Send tapped while the check ran no longer posts by itself; the result shows first with the fix button, and the next Send posts it */
  if(pin.wait){pin.wait=false;notice=tr('foodSeen').split('{c}').join(compName());}refresh();}
@@ -1120,16 +1121,24 @@ async function takePhoto(file){if(!file)return;try{const p=await shrinkPhoto(fil
  /* the popup needs the room the keyboard would take; only a photo that is not checked (a bot chat, offline) asks for words at once */
  refresh();if(!(pendingPhoto&&pendingPhoto.ai))focusInput();}
 function clearPhoto(){const p=pendingPhoto;pendingPhoto=null;if(p&&p.url)setTimeout(()=>{try{URL.revokeObjectURL(p.url);}catch(e){}},1500);const el=D.getElementById('csPhoto');if(el){el.innerHTML='';el.dataset.pid='';}popOff(el);}
-/* 27 Dec 2026 (night, Emmanuel: "the highest points that everyone gets ... should be posting a picture in the community ... someone
-   posting a picture in the community every day is practically almost able to compete against someone who intensively plays the game"):
-   your first picture of the day in the room everyone reads pays 500 XP, more than anything else you can do every day (three workouts
-   a day pay at most 240 by the timer and 480 counted by the camera, move-finish-core.js). Once a day (event id
-   community-photo:<day>), through the one ledger; never a private chat, never a chat with a bot. PHOTO_XP is the one number; the
-   Ranking's box reads it (LowiCommunity.PHOTO_XP), so the board cannot say another. */
+/* 27 Dec 2026 (night, Emmanuel: "the highest points that everyone gets ... should be posting a picture in the community"): a picture in
+   the room everyone reads pays more than anything else you can do every day. 29 Dec 2026 (Emmanuel: "if you have 100%, you should be
+   getting, I would say 500 points ... depending on your percentage, you get the percentage of that 500"): it is a FOOD photo and it pays
+   its LOWiSCORE percent of 500, the best one of the day counts (food-points-core.js, the one rule). Never a private chat, never a chat
+   with a bot, never a picture without food. PHOTO_XP is the most it can pay; the Ranking's box and Today read it from here.
+   o = what the photo was when it was sent: { p: percent, f: 0 when no food was seen, ai: made by AI }; it travels with the message in the
+   outbox (store.tag), so a photo that needs a while to go out pays the same. true (sent before 29 Dec 2026) = not looked at. */
 const PHOTO_XP=500;
-function payPhoto(){try{const V=W.LowiVitalsBridge;if(!V||typeof V.awardWith!=='function')return 0;const d=new Date(),p2=n=>(n<10?'0':'')+n,day=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
- const lg=String((D.documentElement&&D.documentElement.lang)||'en').slice(0,2),lab={de:'Bild in der Community',es:'Foto en la comunidad'}[lg]||'Picture in the Community';
- return +V.awardWith(PHOTO_XP,lab,'community-photo','community-photo:'+day)||0;}catch(e){return 0;}}
+const FP=()=>W.LowiFoodPoints;
+const ledgerNow=()=>{try{const V=W.LowiVitalsBridge,S=V&&V.state?V.state():null;return S&&Array.isArray(S.ledger)?S.ledger:[];}catch(e){return [];}};
+const photoFor=o=>{o=o&&typeof o==='object'?o:{};return {pct:o.p==null?null:o.p,food:o.f===0?false:true,ai:!!o.ai};};
+function payPhoto(o){try{const V=W.LowiVitalsBridge,F=FP();if(!V||!F||typeof V.awardWith!=='function')return 0;const x=F.plan(ledgerNow(),Date.now(),photoFor(o));if(!x)return 0;
+ return +V.awardWith(x.amt,tr('xpFood')+(x.pct==null?'':' \u00b7 '+x.pct+'\u202f%'),F.SRC,x.eventId,x.pct==null?null:{pct:x.pct})||0;}catch(e){return 0;}}
+/* the photo in the composer: what it would pay when it is sent now */
+function pinPay(pin){const ai=(pin&&pin.ai)||{};if(ai.st==='ok'){const p=foodScore(ai).p;return pin.none?{p,f:0}:{p};}return ai.why==='notfood'?{f:0}:{};}
+/* the tag on the photo of the popup: "+290 XP" on a food photo, a plain word when it pays nothing; nothing in a private chat */
+function pinXp(pin){const F=FP();if(!F||sel||!pin||(pin.ai&&pin.ai.st==='look'))return null;const o=photoFor(pinPay(pin)),w=F.worth(o),x=F.plan(ledgerNow(),Date.now(),o);
+ if(x)return {t:'+'+x.amt+' XP',on:true};if(!w)return {t:tr('xpNoFood'),on:false};return {t:tr('xpBest').split('{n}').join(String(F.today(ledgerNow()).paid)),on:false};}
 async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||(bot&&navigator.onLine===false)){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  const ds=draftState(),pin=pendingPhoto,p=sel&&roster().get(sel);let cap=String(ds.draft.text||'').trim(),tag='';
  if(!bot&&pin.ai&&pin.ai.st==='look'){pin.wait=true;refresh();return;}const food=!bot&&pin.ai&&pin.ai.st==='ok'?pin.ai:null;
@@ -1142,7 +1151,7 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
   if(tag&&body.length>600)body=body.slice(tag.length+1);/* the server takes 600 letters: the photo goes first, the @name last */
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
-  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{if(food)logChatMeal(food,body,pin.id);store.tag(pin.id,{pay:!sel});await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);}}
+  if(bot){boxNow(body);botSay(bot.uid,'me',body);botAnswer(bot,tr('botPicR'));}else{if(food)logChatMeal(food,body,pin.id);store.tag(pin.id,{pay:sel?false:pinPay(pin)});await store.submitPhoto(name,body,pin.id,ds.draft.reply||null,md);}}
  catch(e){photoBusy=false;notice=boxed(pin.id)?'':tr('photoFailed');}
  photoBusy=false;refresh();}
 /* 29 Nov 2026 (Emmanuel: "He even send his food in the group but it didn't update the gap"): your own food photo sent in the chat is
@@ -1150,14 +1159,15 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
    the Home gap and the meal count move. Only a photo the food check read as food (or that you told it about); never a bot chat. */
 function logChatMeal(food,body,pid){try{const V=W.LowiVitalsBridge;if(!V||!V.logMeal)return null;const ph=K.photo(body,scope),title=String((ph&&ph.meal&&ph.meal.name)||food.title||food.base||'').trim().slice(0,100);if(!title)return null;
  const tot=food.total||{},mac={};['kcal','protein','carbs','sugar','fiber','fat'].forEach(k=>{if(tot[k]!=null&&isFinite(+tot[k]))mac[k]=+tot[k];});
- const lvl={low:'low',mid:'medium',medium:'medium',high:'high'}[food.lvl]||'';const seed={id:'chat:'+pid,t:title,macros:Object.keys(mac).length?mac:null,photo:'',via:'chat'};if(ph&&ph.src)seed.pic=ph.src;if(lvl)seed.lvl=lvl;
+ const lvl={low:'low',mid:'medium',medium:'medium',high:'high'}[food.lvl]||'';const seed={id:'chat:'+pid,t:title,macros:Object.keys(mac).length?mac:null,photo:'',via:'chat'};if(ph&&ph.src)seed.pic=ph.src;const sc=foodScore(food).p;if(sc!=null)seed.sc=sc;/* 29 Dec 2026: Today shows the same percent as the card */if(lvl)seed.lvl=lvl;
  return V.logMeal(seed);}catch(e){return null;}}
 /* ---- Oct 16 (E-man on iPad): shared media upload, voice notes, the connection stream ---- */
 /* Oct 22 (Log a meal → Share to Community): opt-in, one tap at a time, never automatic. Uploads the meal photo to <uid>/meal-<id>.jpg and posts
    it to the current Community room through the same outbox as a chat photo, so report/block/delete work on it like any message. */
 async function shareMeal(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
  if(!o.blob)throw new Error('photo');const id=newPhotoId(),src=await mediaUpload(scope+'/meal-'+id+'.jpg',o.blob,['image/jpeg']);
- const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const row=await store.submitPhoto(name,body,id,null,md).catch(later(id));refresh();return row;}
+ const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const A=W.LowiAmpel,l=(K.meal(body,scope)||{}).lvl;let p=null;try{p=A&&A.pct?A.pct(md,l):null;}catch(e){}store.tag(id,{pay:{p}});/* 29 Dec 2026: the same photo pays the same, whichever way it came */
+ const row=await store.submitPhoto(name,body,id,null,md).catch(later(id));refresh();return row;}
 /* 7 Nov 2026 (Emmanuel: "when I post on the For You page, I want to be able to choose to also push that into the community"): the
    post's pictures go to the current room as one message: one picture as a chat photo, 2 to 8 as an album. Opt-in from New post. */
 async function sharePics(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');

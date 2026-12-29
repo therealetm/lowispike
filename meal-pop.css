@@ -40,6 +40,9 @@ html.smp-open #cmPaneChat .cm-inrow:not(:focus-within)>:not(#cmSend):not(.cm-sen
 #cmPaneChat #csPhoto .smp-sc .la .la-ring{width:24px;height:24px}
 #cmPaneChat #csPhoto .smp-k{font-size:18px;color:#cfe6f5;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 #cmPaneChat #csPhoto .smp-k b{color:#d6efff;font-weight:750}
+/* 29 Dec 2026: the XP this photo gives, beside its percent */
+#cmPaneChat #csPhoto .smp-xp{padding:4px 11px;border-radius:12px;background:var(--smp-t);color:#04222a;font-size:17px;font-weight:800;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cmPaneChat #csPhoto .smp-xp0{background:rgba(4,24,34,.72);color:#e6f6ff;font-size:15px;font-weight:650;white-space:normal}
 #cmPaneChat #csPhoto .smp-nut{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-size:15px;font-variant-numeric:tabular-nums}
 #cmPaneChat #csPhoto .smp-key{color:#c9fff5;font-weight:600}
 #cmPaneChat #csPhoto .smp-key b{color:var(--smp-t);font-size:18px;font-weight:800}

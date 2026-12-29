@@ -79,7 +79,7 @@ test('the box keeps the file until it is out, also when the phone gives it no st
 test('the chat drives it: box first, upload and send from the outbox, again when back online or back in the app', () => {
   assert.match(js, /async function mediaUpload\(path,blob,types\)\{await Box\.put\(path,blob,types\);return K\.mediaUrl\(path\);\}/); assert.match(js, /send:deliver,/); assert.match(js, /await transport\.upload\(p,f\.blob,f\.types\);upped\.add\(p\);\}return transport\.send\(m\);\}/);
   assert.match(js, /addEventListener\('online',\(\)=>\{[^\n]*pump\(true\)/); assert.match(js, /if\(!D\.hidden\)\{pump\(true\);/);
-  assert.match(js, /delivered:m=>\{\(m\.up\|\|\[\]\)\.forEach\(p=>Box\.sent\(p\)\);if\(m\.pay\)payPhoto\(\);\}/, 'the XP comes when the photo is really out, also when that takes a while');
+  assert.match(js, /delivered:m=>\{\(m\.up\|\|\[\]\)\.forEach\(p=>Box\.sent\(p\)\);if\(m\.pay\)payPhoto\(m\.pay\);\}/ /* 29 Dec 2026: with the photo's percent */, 'the XP comes when the photo is really out, also when that takes a while');
 });
 test('not sent is big, red and in words, in three languages, with one big button; nothing of the pale line is left', () => {
   for (const w of ['Photo not sent', 'Foto nicht gesendet', 'Foto no enviada', 'Send again', 'Nochmal senden', 'Enviar otra vez']) assert.ok(js.includes(w), w);

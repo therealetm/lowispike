@@ -40,7 +40,8 @@ test('the game is called the game, with no "+1", and the rules give its real rat
   assert.match(h, /Play the game/); assert.doesNotMatch(h, /Play the ride|class="num">\+1</);
   assert.match(h, /<b class="num">\+2 to 20<\/b>/, 'the game row says what a game gives');
   assert.match(i, /every 100 light is 1 XP, up to 20 XP a game\. Play as often as you like/); assert.match(i, /head, eyes or hand: XP counts twice\. On the treadmill: three times/);
-  assert.match(i, /first picture of the day in the Community: 500 XP\. One picture a day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post a picture') > 0 && h.indexOf('Post a picture') < h.indexOf('Finish a workout'), 'the picture comes first in the box' /* 27 Dec 2026: "Move" is "Finish a workout" */);
+  /* 29 Dec 2026 (the owner: "if you have 100%, you should be getting ... 500 points ... depending on your percentage, you get the percentage of that 500"): a food photo pays its percent. Before: "Your first picture of the day in the Community: 500 XP. One picture a day counts", "Post a picture" */
+  assert.match(i, /Post your food in the Community: 100 % gives 500 XP, 50 % gives 250 XP\. Your best photo of the day counts/ /* 27 Dec 2026 (night): 'the most you can get every day' was read as a 500 XP daily limit */); assert.ok(h.indexOf('Post your food') > 0 && h.indexOf('Post your food') < h.indexOf('Finish a workout'), 'the picture comes first in the box' /* 27 Dec 2026: "Move" is "Finish a workout" */);
   assert.match(R('stream-ride.js'), /const xp = clamp\(Math\.round\(res\.score \/ 100\), 2, 20\) \* way;/, 'what the rules say is what the game pays');
   assert.match(i, /Whoever is #1 on the last day of a month wins that month/); assert.doesNotMatch(h + i, /prize|money|\u20ac/i);
 });
@@ -56,16 +57,17 @@ test('a new best or a top-three score in the game takes points home, bounded, in
   assert.match(board('en')._info(), /Beat your best in the game: up to 100 XP more\. Reach its top three: 10 XP more/);
   const CC = R('community-chat.js');
   /* 27 Dec 2026 (XP made visible): the 500 has a name (PHOTO_XP) that the Ranking's box reads, so the board cannot say another number */
-  assert.match(CC, /\nconst PHOTO_XP=500;\n/); assert.match(CC, /return \+V\.awardWith\(PHOTO_XP,lab,'community-photo','community-photo:'\+day\)\|\|0;/, '500 XP, once a day by its event id');
+  assert.match(CC, /\nconst PHOTO_XP=500;\n/); /* 29 Dec 2026: 500 is the most, the rule and the event ids are food-points-core.js. Before: awardWith(PHOTO_XP, …, 'community-photo:'+day) */
+  assert.match(CC, /return \+V\.awardWith\(x\.amt,[^\n]*F\.SRC,x\.eventId,/, 'paid by the one rule, with its event id'); assert.equal(require('../food-points-core.js').MAX, 500);
   /* 28 Dec 2026: the outbox says when it is out, also when that took a few tries */
-  assert.match(CC, /store\.tag\(pin\.id,\{pay:!sel\}\);await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);/); assert.match(CC, /delivered:m=>\{[^\n]*if\(m\.pay\)payPhoto\(\);\}/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
+  assert.match(CC, /store\.tag\(pin\.id,\{pay:sel\?false:pinPay\(pin\)\}\);await store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\);/); assert.match(CC, /delivered:m=>\{[^\n]*if\(m\.pay\)payPhoto\(m\.pay\);\}/, 'only after the picture is really sent, in the room everyone reads, never to a bot');
 });
 test('only what the app can see pays XP: water, fasting and the food goal pay nothing, and the board does not name them', () => {
   const H = R('index.html');
   assert.match(H, /function award\(amt, label, el, src, eventId\)\{\n  if \(src && \(\{water:1, r3a_fast:1, f2_break:1, "fast-edit":1, "macro-goal":1, "rhythm-goal":1\}\)\[src\] === 1\) return 0;/, 'stopped at the one place XP is paid');
   for (const lg of ['en', 'de', 'es']) { const rk = board(lg), h = rk._html() + rk._info(); assert.doesNotMatch(h, /Drink water|Wasser trinken|Beber agua|Fasting|Fasten|Ayuno|Food goal|Essensziel|Meta de comida/, lg); }
   const h = board('en')._html();
-  for (const w of ['Post a picture', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Finish a workout' /* 27 Dec 2026: it was "Move", which read as if moving gave nothing */]) assert.ok(h.includes(w), w);
+  for (const w of ['Post your food', 'Play the game', 'Photograph your food', 'Scan in the shop', 'Finish a workout' /* 27 Dec 2026: it was "Move", which read as if moving gave nothing */]) assert.ok(h.includes(w), w);
 });
 test('there is no daily limit on XP, and no sentence on the board can be read as one', () => {
   for (const lg of ['en', 'de', 'es']) { const h = board(lg)._info();

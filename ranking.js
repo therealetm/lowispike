@@ -67,7 +67,10 @@
         /* 27 Dec 2026 (night): "500 XP, the most you can get every day" was read as a limit of 500 XP a day (a player asked for it
            to be removed). There is no limit on XP a day; the sentence now says what it meant, and iNoCap says the rest. */
         iNoCap: ['There is no limit on XP a day. The game pays every time you play', 'Es gibt kein Tageslimit für XP. Das Spiel zählt bei jedem Spielen', 'No hay límite de XP al día. El juego cuenta cada vez que juegas'],
-        iPic: ['Your first picture of the day in the Community: 500 XP. One picture a day counts', 'Dein erstes Bild des Tages in der Community: 500 XP. Ein Bild am Tag zählt', 'Tu primera foto del día en la comunidad: 500 XP. Cuenta una foto al día'],
+        /* 29 Dec 2026 (Emmanuel: "if you have 100%, you should be getting, I would say 500 points ... depending on your percentage"): a food
+           photo pays its percent of 500, the best one of the day counts (food-points-core.js) */
+        iPic: ['Post your food in the Community: 100 % gives {x} XP, 50 % gives {h} XP. Your best photo of the day counts', 'Poste dein Essen in der Community: 100 % geben {x} XP, 50 % geben {h} XP. Dein bestes Foto des Tages zählt', 'Publica tu comida en la comunidad: 100 % da {x} XP, 50 % da {h} XP. Cuenta tu mejor foto del día'],
+        iPicNo: ['Pictures without food give no XP', 'Bilder ohne Essen geben keine XP', 'Las fotos sin comida no dan XP'],
         iBest: ['Beat your best in the game: up to 100 XP more. Reach its top three: 10 XP more', 'Schlag deine Bestleistung im Spiel: bis zu 100 XP mehr. Unter die besten drei: 10 XP mehr', 'Supera tu mejor marca en el juego: hasta 100 XP más. Entra en los tres mejores: 10 XP más'],
         iTieA: ['Same XP: the higher level is ahead', 'Gleiche XP: das höhere Level liegt vorn', 'Mismos XP: va delante el nivel más alto'],
         winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],
@@ -76,7 +79,7 @@
         today: ['Today {a} of {b}', 'Heute {a} von {b}', 'Hoy {a} de {b}'],
         k_food: ['Photograph your food', 'Dein Essen fotografieren', 'Fotografiar tu comida'],
         k_shop: ['Scan in the shop', 'Im Laden scannen', 'Escanear en la tienda'],
-        k_pic: ['Post a picture', 'Ein Bild posten', 'Publicar una foto'],
+        k_pic: ['Post your food', 'Dein Essen posten', 'Publicar tu comida'],
         k_move: ['Move', 'Bewegen', 'Moverte'], k_meal: ['Log a meal', 'Essen eintragen', 'Anotar comida'], k_scan: ['Scan food', 'Essen scannen', 'Escanear comida'], k_fast: ['Fasting', 'Fasten', 'Ayunar'],
         k_macro: ['Food goal', 'Essensziel', 'Meta de comida'], k_water: ['Drink water', 'Wasser trinken', 'Beber agua'], k_other: ['Play the game', 'Das Spiel spielen', 'Jugar al juego'],
         capD: ['up to {n} a day', 'bis zu {n} am Tag', 'hasta {n} al día'],
@@ -85,7 +88,8 @@
            your place says what you just got, and Your XP lists every one. There is no limit on XP a day: the grey words beside a
            thing say which ones count ("one a day counts": one picture a day counts), never a cap on XP. */
         k_work: ['Finish a workout', 'Ein Training schaffen', 'Terminar un entreno'],
-        w_pic: ['one a day counts', 'eins am Tag zählt', 'cuenta una al día'],
+        w_pic: ['100 % = {x} XP', '100 % = {x} XP', '100 % = {x} XP'],
+        upto: ['up to {n}', 'bis {n}', 'hasta {n}'],
         w_game: ['every game', 'jedes Spiel', 'cada partida'],
         w_food: ['{n} a day count', '{n} am Tag zählen', 'cuentan {n} al día'],
         w_shop: ['every find', 'jeder Fund', 'cada hallazgo'],
@@ -96,7 +100,7 @@
         iWork: ['A workout: {b} XP for finishing and {p} XP for every minute, up to {m} minutes. It counts from {n} minutes of moving, for the first {d} workouts each day', 'Ein Training: {b} XP fürs Schaffen und {p} XP für jede Minute, bis {m} Minuten. Es zählt ab {n} Minuten Bewegung, für die ersten {d} Trainings am Tag', 'Un entreno: {b} XP por terminar y {p} XP por cada minuto, hasta {m} minutos. Cuenta desde {n} minutos de movimiento, en los primeros {d} entrenos del día'],
         iCam: ['When the camera counts your moves, the workout gives double', 'Zählt die Kamera deine Bewegungen mit, gibt das Training das Doppelte', 'Si la cámara cuenta tus movimientos, el entreno da el doble'],
         lastNone: ['No XP yet today', 'Heute noch keine XP', 'Hoy aún sin XP'],
-        lastDo: ['Post a picture: +{x} XP', 'Poste ein Bild: +{x} XP', 'Publica una foto: +{x} XP'],
+        lastDo: ['Post your food: up to {x} XP', 'Poste dein Essen: bis {x} XP', 'Publica tu comida: hasta {x} XP'],
         todayX: ['Today', 'Heute', 'Hoy'], yest: ['Yesterday', 'Gestern', 'Ayer'],
         xpT: ['Your XP', 'Deine XP', 'Tus XP'],
         xpNone: ['Nothing here yet. Do one of these and it shows up here', 'Hier steht noch nichts. Mach eins davon, dann steht es hier', 'Aún no hay nada. Haz una de estas cosas y aparecerá aquí'],
@@ -104,6 +108,7 @@
         minN: ['{n} min', '{n} Min', '{n} min'],
         /* what an entry was, in plain words (K.xpKind names the kind). Old things that pay nothing now keep their words. */
         xw_pic: ['Posted a picture', 'Bild gepostet', 'Publicaste una foto'],
+        xw_picfood: ['Food photo', 'Essensfoto', 'Foto de comida'],
         xw_game: ['Played the game', 'Spiel gespielt', 'Jugaste al juego'],
         xw_best: ['New best in the game', 'Neue Bestleistung im Spiel', 'Nuevo récord en el juego'],
         xw_foodphoto: ['Photographed your food', 'Dein Essen fotografiert', 'Fotografiaste tu comida'],
@@ -376,7 +381,7 @@
     function gxRows() {
         const n = xpNums(), rng = (a, b) => '+' + tr('rng', { a: fmt(a), b: fmt(b) });
         return [
-            { ic: ['camera', '\u25a3'], name: tr('k_pic'), how: tr('w_pic'), amt: '+' + fmt(n.pic) },
+            { ic: ['camera', '\u25a3'], name: tr('k_pic'), how: tr('w_pic', { x: fmt(n.pic) }), amt: tr('upto', { n: fmt(n.pic) }) },
             { ic: ['wave', '\u223f'], name: tr('k_other'), how: tr('w_game'), amt: rng(n.gameLo, n.gameHi) },
             { ic: ['plate', '\u25cf'], name: tr('k_food'), how: tr('w_food', { n: n.foodDay }), amt: '+' + fmt(n.food) },
             { ic: ['scan', '\u25a3'], name: tr('k_shop'), how: tr('w_shop'), amt: rng(n.shopLo, n.shopHi) },
@@ -398,7 +403,7 @@
         if (!e) return tr('xw_other');
         let log = null; if (e.eventId && (/^meal/.test(String(e.src || '')) || /^(meal|plan-meal):/.test(String(e.eventId)))) log = mealLogs().find(l => l && l.eventId === e.eventId) || null;
         const k = K.xpKind(e, log);
-        if (k && T['xw_' + k]) { const m = /^workout/.test(k) ? K.xpMin(e) : 0; return tr('xw_' + k) + (m ? ' \u00b7 ' + tr('minN', { n: m }) : ''); }
+        if (k && T['xw_' + k]) { const m = /^workout/.test(k) ? K.xpMin(e) : 0, p = k === 'pic' && e.pct != null && Number.isFinite(+e.pct) ? Math.round(+e.pct) : null; if (p != null) return tr('xw_picfood') + ' \u00b7 ' + p + '\u202f%'; return tr('xw_' + k) + (m ? ' \u00b7 ' + tr('minN', { n: m }) : ''); }
         const lab = String(e.label || '').trim();
         return lab && !/^[\w.-]*[:_][\w:.-]*$/.test(lab) ? lab : tr('xw_other');
     }
@@ -548,7 +553,7 @@
         return '<div class="rk-lad-h rk-inf-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('info', '', '', 'i') + '</span><h3 class="rk-cmp-t">' + esc(tr('info')) + '</h3>' +
             '<button type="button" class="rk-lad-x" data-inf="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><ul class="rk-inf">' +
             (ONE ? '<li class="rk-inf-gx"><b class="rk-inf-gt">' + esc(tr('getA')) + '</b>' + gxHTML() + '</li>' +
-                row(ico('camera', '', '', '\u25a3'), tr('iPic'), '') + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iNoCap'), '') + row(ico('move', '', '', '\u2191'), tr('iBody'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') +
+                row(ico('camera', '', '', '\u25a3'), tr('iPic', { x: fmt(N.pic), h: fmt(N.pic / 2) }), tr('iPicNo')) + row(ico('wave', '', '', '\u223f'), tr('iGame'), '') + row(ico('star', '', 'rk-star', '\u2605'), tr('iNoCap'), '') + row(ico('move', '', '', '\u2191'), tr('iBody'), '') + row(ico('medal', '', '', '\u2605'), tr('iBest'), '') +
                 row(ico('plate', '', '', '\u25cf'), tr('iFood', { x: N.food, n: N.foodDay, q: N.foodFirst }), '') + row(ico('scan', '', '', '\u25a3'), tr('iShop', { a: N.shopLo, b: N.shopHi, d: N.shopDay, p: N.firstAdd }), '') +
                 row(ico('move', '', '', '\u2191'), tr('iWork', { b: N.workBase, p: N.workPer, m: N.workTo, n: N.workFrom, d: N.workDay }), tr('iCam')) +
                 row(ico('trophy', '', '', '\u2605'), tr('iOne2'), '') + row(ico('calendar', '', '', '\u25a6'), tr('iOne1'), '') + row(ico('sparkle', '', '', '\u2726'), tr('iOne3'), '') :

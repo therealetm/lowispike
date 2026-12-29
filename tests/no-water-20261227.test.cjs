@@ -172,7 +172,7 @@ test('Today: the one number is XP, and three things say how far they are', () =>
     for (const [lang, today, photos, min] of [['en', 'today', '1 of 3 photos', '11 of 20 min'], ['de', 'heute', '1 von 3 Fotos', '11 von 20 Min.'], ['es', 'hoy', '1 de 3 fotos', '11 de 20 min']]) {
         const { api } = page(lang, oldPerson()); const h = api._html();
         assert.ok(h.includes('<i>XP</i> <em>' + today + '</em>'), lang); assert.ok(h.includes(photos), lang + ': photos'); assert.ok(h.includes(min), lang + ': minutes');
-        assert.deepStrictEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move', 'shop'], lang + ': three things');
+        assert.deepStrictEqual((h.match(/data-part="[a-z]+"/g) || []).map(x => x.slice(11, -1)), ['eat', 'move'], lang + ': two things' /* 29 Dec 2026: Shop is not there every day, it lives in the Kitchen. Before: three */);
         assert.strictEqual((h.match(/class="[^"]*\bms-pri\b/g) || []).length, 1, lang + ': one primary button');
         for (const v of ['w', 'm']) { api.view(v); assert.doesNotMatch(api._html(), /day score|Tageswert|nota del día|of 100|von 100|de 100|Counts|Zählt|Cuenta/, lang + ' ' + v); }
     }

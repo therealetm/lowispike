@@ -11682,7 +11682,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="one-door.css?v=20261229-185607"><script src="one-door.js?v=20261229-185607"></script>
 <!-- 24 Dec 2026: the creator page (links, social, codes, contact, Impressum): the rules and drawing, then the editor "My page" -->
 <link rel="stylesheet" href="page-kit.css?v=20261229-185607"><script src="page-kit-core.js?v=20261229-185607"></script><script src="page-kit.js?v=20261229-185607"></script><script src="page-import-core.js?v=20261229-185607"></script><script src="page-guide-core.js?v=20261229-185607"></script><script src="page-guide.js?v=20261229-185607"></script>
-<link rel="stylesheet" data-tb-keep href="my-stats.css?v=20261229-185607"><script src="my-stats-core.js?v=20261229-185607"></script><script src="my-stats.js?v=20261229-185607"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
+<link rel="stylesheet" data-tb-keep href="my-stats.css?v=20261229-185607"><script src="food-points-core.js?v=20261229-185607"></script><script src="my-stats-core.js?v=20261229-185607"></script><script src="my-stats.js?v=20261229-185607"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
 <link rel="stylesheet" href="cycle-room.css?v=20261229-185607"><script src="cycle-food-core.js?v=20261229-185607"></script><script src="cycle-widget.js?v=20261229-185607"></script>
 <script src="friends-aquarium-3d.js?v=20261229-185607"></script>
 <script src="her-needs-core.js?v=20261229-185607"></script><script src="her-needs.js?v=20261229-185607"></script>
@@ -24121,7 +24121,7 @@ window.LowiVitalsBridge = {
     const n=S.logs.filter(l=>l.day===today()).length,log={id:data.id,eventId:id,ts:mts,day:mday,t:data.t,macros:data.macros,photo:data.photo||"",via:data.via||"spirit",r:rr,e:"",lvl};if(data.est)log.est=data.est;
     /* Oct 22 (Seven): the full estimate a photo meal received (dish, foods, nutrition, spike, note) stays with the meal; its photo lives on this device (meal-journal.js) */
     if(data.ai&&typeof data.ai==="object")log.ai=data.ai;
-    if(data.pic&&/^https:\/\/[^\s"'<>]{8,400}$/.test(String(data.pic)))log.pic=String(data.pic);/* 28 Dec 2026: the address of the picture you posted in the Community, for the plates on Today (my-stats.js) */
+    if(data.pic&&/^https:\/\/[^\s"'<>]{8,400}$/.test(String(data.pic)))log.pic=String(data.pic);if(data.sc!=null&&+data.sc>=0&&+data.sc<=100)log.sc=Math.round(+data.sc);/* 28 Dec 2026: the address of the picture you posted in the Community, for the plates on Today (my-stats.js) */
     if(data.code)log.code=String(data.code);if(data.slot)log.slot=data.slot;if(ateSet)log.ateSet=1;
     S.logs.push(log);if(!save()){S.logs.pop();return false;}
     const spike=this.spiky(log),xp=!spike&&n<this.MEAL_CAP?award(15,"Meal logged",null,"meal:spirit",id):0,why=xp?"":spike?"spike":"cap";

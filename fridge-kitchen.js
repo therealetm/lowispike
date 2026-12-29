@@ -692,8 +692,10 @@
         usedOne: ['Used up: put it on my shopping list', 'Aufgebraucht: auf meine Einkaufsliste', 'Se acabó: a mi lista de la compra'],
         toCabB: ['Move to the cupboard', 'In den Schrank legen', 'Pasar al armario'], toFridgeB: ['Move to the fridge', 'In den Kühlschrank legen', 'Pasar a la nevera'],
         removeK: ['Remove from my kitchen', 'Aus meiner Küche entfernen', 'Quitar de mi cocina'], removed: ['{f} is removed', '{f} ist entfernt', '{f} se ha quitado'],
-        listPh: ['What do you need?', 'Was brauchst du?', '¿Qué necesitas?'], listAddB: ['Add', 'Hinzufügen', 'Añadir'], listAdded: ['{f} is on your shopping list', '{f} steht auf deiner Einkaufsliste', '{f} está en tu lista de la compra'],
+        listPh: ['What do you need?', 'Was fehlt?', '¿Qué necesitas?'], listAddB: ['Add', 'Hinzufügen', 'Añadir'], listAdded: ['{f} is on your shopping list', '{f} steht auf deiner Einkaufsliste', '{f} está en tu lista de la compra'],
         listEmpty2: ['Nothing to buy yet. Type what you need above. Food you mark as used up lands here too.', 'Noch nichts zu kaufen. Schreib oben, was du brauchst. Aufgebrauchtes landet auch hier.', 'Nada que comprar todavía. Escribe arriba lo que necesitas. Lo que se acaba también aparece aquí.'],
+        /* 29 Dec 2026: Shop left the Today page ("the ones that's now and then, they should basically go somewhere else"); what it pays stands here */
+        scanB: ['Scan in the shop', 'Im Laden scannen', 'Escanear en la tienda'], scanX: ['+{a} to {b} XP', '+{a} bis {b} XP', '+{a} a {b} XP'],
         boughtB: ['Bought', 'Gekauft', 'Comprado'], removeF: ['Remove {f}', '{f} entfernen', 'Quitar {f}'],
         nOnList: ['{n} on your shopping list', '{n} auf deiner Einkaufsliste', '{n} en tu lista de la compra'], nInKitchen: ['{n} put in your kitchen', '{n} in deine Küche geräumt', '{n} guardados en tu cocina'],
         nDeleted: ['{n} deleted', '{n} gelöscht', '{n} borrados'], inBasketT: ['{f} is in your basket', '{f} ist in deinem Korb', '{f} está en tu cesta'], copied: ['Copied', 'Kopiert', 'Copiado'],
@@ -927,7 +929,7 @@
                 (st.list.length ? '<ul class="kg-list">' + st.list.map(x => '<li><span class="kg-le">' + art(x) + '</span><span class="kg-ln">' + esc(nameOf(x)) + (x.n > 1 ? ' × ' + x.n : '') + (x.price ? ' <em>' + esc(eur(x.price)) + '</em>' : '') + '</span>' +
                 '<button type="button" class="kg-btn kg-sm" data-kg="bought" data-id="' + esc(x.id) + '">' + IC.check + esc(t('boughtB')) + '</button><button type="button" class="kg-del" data-kg="unlist" data-id="' + esc(x.id) + '" aria-label="' + esc(t('removeF', { f: nameOf(x) })) + '">' + IC.x + '</button></li>').join('') + '</ul>'
                 : '<p class="kg-empty">' + esc(t('listEmpty2')) + '</p>') +
-                (st.list.length ? '<button type="button" class="kg-btn kg-wide" data-kg="share">' + IC.share + esc(t('share')) + '</button>' : '');
+                scanRow() + (st.list.length ? '<button type="button" class="kg-btn kg-wide" data-kg="share">' + IC.share + esc(t('share')) + '</button>' : '');
         } else if (kind === 'spend') {
             const sp = spending(), worth = kitchenWorth();
             const cur = perPick();
@@ -997,6 +999,12 @@
     }
     const coarse = () => { try { return W.matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
     const haveN = k => ['fridge', 'cab', 'bag'].reduce((a, z) => a + st[z].filter(x => x.k === k).reduce((b, x) => b + x.n, 0), 0);
+    /* the barcode reader of the app (index.html openScanner), with what a find in the shop pays (grocery-hunt-core.js XP) */
+    function scanRow() {
+        if (!(W.LowiDex && W.LowiDex.scan)) return '';
+        const x = (W.LowiGroceryCore && W.LowiGroceryCore.XP) || {}, n = [x.hintBarcode, x.hintPhoto, x.ownBarcode, x.ownPhoto, x.find].map(Number).filter(v => v > 0);
+        return '<button type="button" class="kg-btn kg-wide kg-scan" data-kg="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 8.500v7M11 8.500v7M13.500 8.500v7M16 8.500v7"/></svg><span>' + esc(t('scanB')) + '</span>' + (n.length ? '<em>' + esc(t('scanX', { a: Math.min.apply(null, n), b: Math.max.apply(null, n) })) + '</em>' : '') + '</button>';
+    }
     function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; }
     const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 
@@ -1584,6 +1592,7 @@
         if (a === 'shut') { if (ck && ck.stage === 'plate') { ck = { stage: 'pick' }; shut(); paint(); return; } flow = null; shut(); if (dirty) { dirty = false; paint(); } return; }
         /* 24 Dec 2026: the receipt page goes back to the page it was opened from (Add food, Spending), one step */
         if (a === 'receipt') { rcFrom = sheet === 'add' ? 'add' : sheet === 'spend' ? 'spend' : ''; openSheet('receipt'); return; }
+        if (a === 'scan') { try { W.LowiDex.scan('live'); } catch (x) { console.error(x); } return; }
         if (a === 'add') { flow = null; openSheet('add'); return; }
         if (a === 'addown') { const r = addTyped(sh); if (r) toast(t(r.to === 'cab' ? 'nowCab' : 'nowFridge', { f: r.name })); return; }
         /* Done on Add food: text still in the field is a food the person meant to add; it is added and the note says so */

@@ -779,6 +779,9 @@ html:not([data-tb-keep]) #kgOv.kg .kg-btn, html:not([data-tb-keep]) #kgOv.kg .kg
 html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-pri, html:not([data-tb-keep]) #kgOv.kg .kg-big.kg-pri, html:not([data-tb-keep]) #kgOv.kg .kg-go, html:not([data-tb-keep]) #kgOv.kg .kg-cb.kg-hot, html:not([data-tb-keep]) #kgOv.kg .kg-cb.on { border-color: transparent !important; background: #5eead4 !important; color: #06262b !important; box-shadow: none !important; }
 html:not([data-tb-keep]) #kgOv.kg .kg-btn:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-go:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-cb:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-chip:disabled, html:not([data-tb-keep]) #kgOv.kg .kg-qty button:disabled { opacity: .45; }
 html:not([data-tb-keep]) #kgOv.kg .kg-wide { display: flex; flex: none; width: 100%; margin-top: 12px; }
+/* 29 Dec 2026: scan in the shop, from the shopping list, with what a find pays */
+html:not([data-tb-keep]) #kgOv.kg .kg-scan svg { flex: none; width: 24px; height: 24px; fill: none; }
+html:not([data-tb-keep]) #kgOv.kg .kg-scan em { font-style: normal; font-weight: 800; color: #5eead4; white-space: nowrap; }
 html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-sm { flex: none; min-height: 48px; padding: 0 14px; font-size: 16px !important; }
 html:not([data-tb-keep]) #kgOv.kg .kg-btn.kg-danger, html:not([data-tb-keep]) #kgOv.kg .kg-chip.kg-danger { background: transparent; border-color: #ff8f8f !important; color: #ff8f8f !important; }
 html:not([data-tb-keep]) #kgOv.kg .kg-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }

@@ -176,11 +176,13 @@
         return '<p class="smp-nut"><span class="smp-key"><b>' + g(n.protein) + ' g</b> ' + esc(t('protein', l)) + '</span><span class="smp-key"><b>' + g(n.fibre) + ' g</b> ' + esc(t('fibre', l)) + '</span>' +
             (n.net == null ? '' : '<span class="smp-net">' + g(n.net) + ' g ' + esc(t('net', l)) + '</span>') + '</p>';
     }
+    /* 29 Dec 2026: what sending this photo pays (community-chat.js pinXp, food-points-core.js): { t: the words, on: it pays something } */
+    const xpHTML = x => (x && x.t ? '<span class="smp-xp' + (x.on ? '' : ' smp-xp0') + '">' + esc(x.t) + '</span>' : '');
     /* v.ring = the LOWiSCORE's own markup (LowiAmpel.html), trusted; everything else is escaped here */
     function heroHTML(v) {
         const l = v.l;
-        const body = v.st === 'ok' ? '<h3 class="smp-name" id="mpName">' + esc(v.title) + '</h3><p class="smp-sc" aria-live="polite">' + (v.ring || '') + (v.kcal ? '<span class="smp-k">\u2248 <b>' + g(v.kcal) + '</b> kcal</span>' : '') + '</p>' + nutHTML(v.nut, l)
-            : v.st === 'look' ? '<p class="smp-look" role="status"><i aria-hidden="true"></i>' + esc(v.line) + '</p>' : '<p class="smp-why" role="status">' + esc(v.line) + '</p>';
+        const body = v.st === 'ok' ? '<h3 class="smp-name" id="mpName">' + esc(v.title) + '</h3><p class="smp-sc" aria-live="polite">' + (v.ring || '') + (v.kcal ? '<span class="smp-k">\u2248 <b>' + g(v.kcal) + '</b> kcal</span>' : '') + xpHTML(v.xp) + '</p>' + nutHTML(v.nut, l)
+            : v.st === 'look' ? '<p class="smp-look" role="status"><i aria-hidden="true"></i>' + esc(v.line) + '</p>' : '<p class="smp-why" role="status">' + esc(v.line) + '</p>' + (v.xp ? '<p class="smp-sc">' + xpHTML(v.xp) + '</p>' : '');
         return '<div class="smp-hero"><img class="smp-img" alt="" src="' + esc(v.img) + '"><span class="smp-logo" data-noi18n>' + IC.spark + 'LOWiSPIKE</span><div class="smp-cap">' + body + '</div></div>' + (v.note ? '<span class="smp-sr">' + esc(v.note) + '</span>' : '');
     }
     const row = (k, ic, title, sub, right) => '<button type="button" class="smp-row smp-r-' + k + '" data-sfx="none" data-csfix="' + k + '"><span class="smp-ic">' + ic + '</span><span class="smp-tx"><b>' + esc(title) + '</b>' + (sub.head || '') + '</span><span class="smp-rt">' + right + '<span class="smp-go">' + IC.go + '</span></span>' + (sub.rest ? '<span class="smp-ln">' + sub.rest + '</span>' : '') + '</button>';

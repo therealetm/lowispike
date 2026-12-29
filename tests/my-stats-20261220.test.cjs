@@ -152,14 +152,15 @@ test('the drawing: today (XP and three things), my week and my month in English,
     const logs = []; for (let i = 0; i < 12; i++) logs.push(plate(i, i < 4 ? 'low' : 'mid'));
     { const ts = Date.now(); logs.push({ id: 'cam:' + ts, eventId: 'meal:cam:' + ts, ts, day: key(ts), t: 'Meal', photo: 'data:image/png;base64,x', via: 'photo', lvl: 'low' }); }
     { const { api } = page('en', { 'lowispike.v2': { logs: [] } }); const w0 = api._html();
-      assert.equal((w0.match(/class="ms-c( |")/g) || []).length, 21, 'an empty week is 3 rows of 7 open boxes'); assert.equal((w0.match(/class="ms-c full/g) || []).length, 0); assert.match(w0, /0 food photos/); }
-    for (const [lang, today, week, month, goal] of [['en', '3 things for today', 'My week', 'My month', 'Your goal'], ['de', '3 Dinge für heute', 'Meine Woche', 'Mein Monat', 'Dein Ziel'], ['es', '3 cosas para hoy', 'Mi semana', 'Mi mes', 'Tu meta']]) {
+      /* 29 Dec 2026 (the owner: "The shopping thing ... it doesn't make sense that it's there every day"): two things a day, so two rows. Before: 3 rows, 21 boxes, "3 things for today", a Shop card */
+      assert.equal((w0.match(/class="ms-c( |")/g) || []).length, 14, 'an empty week is 2 rows of 7 open boxes'); assert.equal((w0.match(/class="ms-c full/g) || []).length, 0); assert.match(w0, /0 food photos/); }
+    for (const [lang, today, week, month, goal] of [['en', '2 things for today', 'My week', 'My month', 'Your goal'], ['de', '2 Dinge für heute', 'Meine Woche', 'Mein Monat', 'Dein Ziel'], ['es', '2 cosas para hoy', 'Mi semana', 'Mi mes', 'Tu meta']]) {
         const { api } = page(lang, { 'lowispike.v2': { logs } });
         assert.ok(api, 'LowiMyStats is there');
         const w = api._html();
         assert.ok(w.includes(today), lang + ' today'); assert.ok(w.includes('>' + week + '<') && w.includes('>' + month + '<'), lang + ' switch');
         assert.doesNotMatch(w, /data-ms="share"/); assert.match(w, /role="tablist"/);
-        assert.equal((w.match(/class="ms-c( |")/g) || []).length, 21, lang + ' sticker chart');
+        assert.equal((w.match(/class="ms-c( |")/g) || []).length, 14, lang + ' sticker chart');
         api.view('m'); const m = api._html(); assert.ok((m.match(/class="ms-cal[ "]/g) || []).length >= 28, lang + ' calendar'); assert.ok(m.includes(goal), lang + ' estimate');
         for (const h of [w, m]) { assert.doesNotMatch(h, /undefined|NaN|\[object/); }
     }
@@ -169,7 +170,7 @@ test('a new person sees what to do, and in the month the "7 days" line, not a gu
     const d = api._html();
     /* 28 Dec 2026: "Day 1 of your first month" is gone with the day score; today itself says what to do, with one button for each thing */
     assert.match(d, /<b>0<\/b> <i>XP<\/i>/); assert.match(d, /Post a photo of your food to start\./);
-    assert.match(d, /data-ms="do" data-k="meal"/); assert.match(d, /data-part="shop"/); assert.doesNotMatch(d, /data-k="fy"/);
+    assert.match(d, /data-ms="do" data-k="meal"/); assert.match(d, /data-part="move"/); assert.doesNotMatch(d, /data-part="shop"|data-k="shop"/); assert.doesNotMatch(d, /data-k="fy"/);
     api.view('m'); const h = api._html();
     assert.match(h, /Photograph your meals on 7 days and I can estimate when you get there\./);
     assert.doesNotMatch(h, /At this pace/);

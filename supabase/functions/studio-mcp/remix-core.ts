@@ -360,7 +360,10 @@ const module = { exports: {} };
      connected)} -> 'app' | 'assistant' | 'none'. */
   var OFFS = ['off', 'offv', 'nokey'];
   function isOff(code) { return OFFS.indexOf(s(code)) >= 0; }
-  function routeOf(o) { o = o || {}; return o.own === true || o.off !== true ? 'app' : +o.links > 0 ? 'assistant' : 'none'; }
+  /* 29 Dec 2026, evening (Emmanuel: "the spoken creator that can be generated with Muse AI using our app", and a screenshot of the room
+     still saying "AI videos are not switched on yet. Try again"): where the hand-off exists, the person's own assistant is the way, before
+     any try with the app's own maker. Only the person's own key goes first. */
+  function routeOf(o) { o = o || {}; if (o.first === 'assistant' && o.own !== true) return 'assistant'; return o.own === true || o.off !== true ? 'app' : +o.links > 0 ? 'assistant' : 'none'; }
   /* what a phone remembers of an "off" it met: {at, what ('all' | 'video')}; believed for LIMITS.offFor */
   function offMemo(raw, now) {
     var o = null; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { o = null; }

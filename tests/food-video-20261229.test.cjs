@@ -16,7 +16,8 @@ test('food-video: the words: an opener, every part once in order, the whole plat
     assert.ok(!/healthy|gesund|saludable|blood sugar|Blutzucker|azúcar|%|kcal/i.test(s.text), 'no health claim, no rating, no number that was not counted');
   }
   assert.equal(C.script('x', [], 'en'), null, 'no parts, no video');
-  assert.equal(C.script('', ['Rice'], 'en').parts.length, 4); assert.ok(!/undefined/.test(C.script('', ['Rice'], 'de').text));
+  /* one part only (the plate could not be read): no counting, no "first", no "all of it" */
+  assert.equal(C.script('', ['My meal'], 'en').text, 'This is on my plate today. Here it is: my meal. That is my plate. Save it for later.'); assert.equal(C.script('', ['Rice'], 'en').parts.length, 3); assert.ok(!/undefined/.test(C.script('', ['Rice'], 'de').text));
   assert.equal(C.script('A', STEPS, 'en').text, C.script('A', STEPS, 'en').text, 'the same meal opens the same way');
   assert.equal(C.script('A', STEPS, 'fr').lang, 'en', 'an unknown language falls back to English');
   assert.equal(C.stepsOf(STEPS.concat(['Seven', 'Eight'])).length, 6); assert.deepEqual(C.stepsOf(['a', 'a', ' ', '<b>x</b>']), ['a', 'b x /b']);
@@ -107,4 +108,11 @@ test('food-video: no members\' door in front of it: not in the paywall\'s list, 
   const PW = R('studio/paywall.js'), UI = R('studio/ai-media.js'), a = PW.indexOf('var USE = ['), use = PW.slice(a, PW.indexOf('];', a)).replace(/\/\*[^]*?\*\//g, '');
   assert.ok(!use.includes('pfood')); assert.ok(use.includes('[data-h="pme"]'), 'the picture of you stays a members\' tool');
   const open = UI.slice(UI.indexOf('  function openFood('), UI.indexOf('  function jobCard(')); assert.ok(open.length > 100); assert.doesNotMatch(open, /StudioPaywall|decide\(/);
+});
+test('food-video: not signed in: the page says what signing in adds and offers it; the video can still be made', () => {
+  const UI = R('studio/ai-media.js');
+  assert.match(UI, /signed\(\)\.then\(function \(ok\) \{ if \(FD === fd && !ok\) \{ fd\.guest = true; paintFood\(\); \} \}\);/);
+  assert.match(UI, /\(FD\.guest && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
+  assert.match(UI, /if \(k === 'vin'\) return door\(\);/); assert.match(R('studio/food-video.js'), /if \(!sb\) \{ noIn = true; return Promise\.resolve\(null\); \}/);
+  assert.match(C.t('guest', 'en'), /Without it you get the photo with one label and no sound\./);
 });

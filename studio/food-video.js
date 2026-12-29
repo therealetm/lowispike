@@ -41,7 +41,7 @@
   var noIn = false;   /* the last voice was not asked for because nobody is signed in */
   function voice(text, lang) {
     noIn = false;
-    var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(null);
+    var sb = S.sb && S.sb(); if (!sb) { noIn = true; return Promise.resolve(null); }
     var stop = new Promise(function (ok) { setTimeout(function () { ok(null); }, 45000); });
     var ask = sb.auth.getSession().then(function (r) {
       var s = r && r.data && r.data.session; if (!s) { noIn = true; return null; }

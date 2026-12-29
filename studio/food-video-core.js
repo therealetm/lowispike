@@ -21,6 +21,7 @@
       ['Für diesen Teller brauchst du nur {n} Dinge.', 'Stopp kurz. Diesen Teller kannst du heute Abend nachmachen.', 'Das liegt heute auf meinem Teller.'],
       ['Para este plato solo necesitas {n} cosas.', 'Para un momento. Este plato lo puedes copiar esta noche.', 'Esto es lo que hay hoy en mi plato.']],
     first: ['First, {s}.', 'Zuerst: {s}.', 'Primero, {s}.'], then: [['Then {s}.', 'Next, {s}.', 'After that, {s}.'], ['Dann: {s}.', 'Danach: {s}.', 'Als Nächstes: {s}.'], ['Luego, {s}.', 'Después, {s}.', 'A continuación, {s}.']], last: ['And on top, {s}.', 'Und obendrauf: {s}.', 'Y encima, {s}.'],
+    one: ['Here it is: {s}.', 'Hier ist es: {s}.', 'Aquí está: {s}.'],
     all: ['All of it on one plate.', 'Alles auf einem Teller.', 'Todo en un solo plato.'],
     end: ['That is my {t}. Save it for later.', 'Das ist mein Teller: {t}. Speicher ihn dir für später.', 'Este es mi plato: {t}. Guárdalo para luego.'],
     endBare: ['That is my plate. Save it for later.', 'Das ist mein Teller. Speicher ihn dir für später.', 'Este es mi plato. Guárdalo para luego.']
@@ -31,10 +32,10 @@
   function script(title, steps, lang) {
     var l = li(lang), st = stepsOf(steps), t = clean(title, 60), parts = [];
     if (!st.length) return null;
-    var hk = WORDS.hook[l][seedOf(t + '|' + st.join('|')) % 3];
+    var solo = st.length === 1, hk = WORDS.hook[l][solo ? 2 : seedOf(t + '|' + st.join('|')) % 3];   /* one part: no counting, no "first", no "all of it" */
     parts.push({k: 'hook', i: -1, say: hk.split('{n}').join(String(st.length))});
-    st.forEach(function (s, i) { var f = i === 0 ? WORDS.first[l] : i === st.length - 1 && st.length > 1 ? WORDS.last[l] : WORDS.then[l][(i - 1) % 3]; parts.push({k: 'step', i: i, say: f.split('{s}').join(low(s, l))}); });
-    parts.push({k: 'all', i: -1, say: WORDS.all[l]});
+    st.forEach(function (s, i) { var f = solo ? WORDS.one[l] : i === 0 ? WORDS.first[l] : i === st.length - 1 && st.length > 1 ? WORDS.last[l] : WORDS.then[l][(i - 1) % 3]; parts.push({k: 'step', i: i, say: f.split('{s}').join(low(s, l))}); });
+    if (!solo) parts.push({k: 'all', i: -1, say: WORDS.all[l]});
     parts.push({k: 'end', i: -1, say: t ? WORDS.end[l].split('{t}').join(low(t, l)) : WORDS.endBare[l]});
     return {parts: parts, text: parts.map(function (p) { return p.say; }).join(' '), steps: st, title: t, lang: LANGS[l]};
   }
@@ -116,6 +117,8 @@
     words: ['Writing the words…', 'Schreibe den Text…', 'Escribiendo el texto…'], voice: ['Recording the voice…', 'Nehme die Stimme auf…', 'Grabando la voz…'],
     film: ['Putting your video together…', 'Setze dein Video zusammen…', 'Montando tu vídeo…'], ready: ['Your video is ready', 'Dein Video ist fertig', 'Tu vídeo está listo'],
     keep: ['Keep this page open. It takes about as long as the video is.', 'Lass diese Seite offen. Es dauert etwa so lang wie das Video.', 'Deja esta página abierta. Tarda lo que dura el vídeo.'],
+    guest: ['Sign in (free) and the app names every part of your plate and gives the video a voice. Without it you get the photo with one label and no sound.', 'Melde dich an (kostenlos), dann benennt die App jeden Teil deines Tellers und das Video bekommt eine Stimme. Ohne Anmeldung gibt es das Foto mit einer Beschriftung und ohne Ton.', 'Inicia sesión (gratis) y la app nombra cada parte de tu plato y le pone voz al vídeo. Sin sesión sale la foto con una etiqueta y sin sonido.'],
+    signIn: ['Sign in', 'Anmelden', 'Iniciar sesión'],
     noVoiceIn: ['This one has no sound: the voice needs you to be signed in. Sign in, then tap Make again.', 'Dieses Video ist ohne Ton: Für die Stimme musst du angemeldet sein. Melde dich an und tippe dann auf Nochmal.', 'Este no tiene sonido: para la voz tienes que iniciar sesión. Inicia sesión y toca Otra vez.'],
     noVoice: ['The voice could not be recorded this time, so this one has no sound. Tap Make again to try with voice.', 'Die Stimme ging diesmal nicht, deshalb ist dieses Video ohne Ton. Tippe auf Nochmal für einen Versuch mit Stimme.', 'La voz no se pudo grabar esta vez, así que este no tiene sonido. Toca Otra vez para probar con voz.'],
     save: ['Save video', 'Video speichern', 'Guardar vídeo'], post: ['Post it', 'Posten', 'Publicar'], pics: ['The pictures, one by one (tap to save):', 'Die Bilder einzeln (antippen zum Speichern):', 'Las imágenes, una a una (toca para guardar):'],

@@ -152,11 +152,11 @@ test('send: no text needed; waits while the check runs; posts the meal card (mea
     assert.match(chat, /if\(!bot&&pin\.ai&&pin\.ai\.st==='look'\)\{pin\.wait=true;refresh\(\);return;\}/);
     /* changed 25 Nov 2026 (Emmanuel: "afterwards we don't even get the stats ... We don't even get to edit it"): the result shows first, the next Send posts it */
     assert.match(chat, /if\(pin\.wait\)\{pin\.wait=false;notice=tr\('foodSeen'\)\.split\('\{c\}'\)\.join\(compName\(\)\);\}refresh\(\);\}/);
-    assert.match(chat, /mediaUpload\(scope\+'\/meal-'\+pin\.id\+'\.jpg',pin\.blob,\['image\/jpeg'\]\)/);
+    assert.match(chat, /mediaUpload\(scope\+'\/meal-'\+aiPre\(pin\.mk\)\+pin\.id\+'\.jpg',pin\.blob,\['image\/jpeg'\]\)/);
     assert.match(chat, /K\.mealBody\(src,title,food\.lvl,cap\|\|''\)/, 'only typed text becomes the caption, never the AI description (22 Nov 2026)');
     assert.match(chat, /md=MD&&d\?MD\.clean\(d\):null/);
     assert.match(chat, /store\.submitPhoto\(name,body,pin\.id,ds\.draft\.reply\|\|null,md\)/);
-    assert.match(chat, /if\(!body\)\{const path=scope\+'\/chat-'\+pin\.id\+'\.jpg'/, 'plain photo path unchanged');
+    assert.match(chat, /if\(!body\)\{const path=scope\+'\/chat-'\+aiPre\(pin\.mk\)\+pin\.id\+'\.jpg'/, 'plain photo path unchanged'); /* 29 Dec 2026 (AI pictures, ai-photo-core.js): aiPre is '' for every picture nothing is known about */
     // the meal body the composer builds parses back as a meal card for everyone, with the caption
     const K = fresh('community-chat-core.js');
     const scope = 'a'.repeat(32), url = 'https://vnfwmifmsfecascwaody.supabase.co/storage/v1/object/public/media/' + scope + '/meal-p1abc.jpg';

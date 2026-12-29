@@ -5419,3 +5419,17 @@ Status: accepted. Emmanuel: "depending on how much percentage you get by documen
 **Today:** "The shopping thing ... it doesn't make sense that it's there every day. These are the things that people get points for every day, and the ones that's now and then, they should basically go somewhere else." Two things are left, Eat and Move, also in the week and the month. The shopping list stays in the Kitchen, where "Scan in the shop" with its XP now stands on it. **No water tracker and no sleep tracker** (same message: "people can cheat using it, so I guess no"): only what the app can see pays XP (27 Dec).
 
 Files: `food-points-core.js` (new), `community-chat.js`, `meal-pop-core.js`, `meal-pop.css`, `my-stats-core.js`, `my-stats.js`, `my-stats.css`, `ranking.js`, `fridge-kitchen.js`, `fridge-kitchen.css`, `index.html`, `sw.js`; `tests/food-points-20261229.test.cjs`.
+
+## 29 Dec 2026: an AI picture says so, and pays nothing
+
+Status: accepted. Emmanuel: "some people have been cheating and they've been using AI pictures in the ... community chat, you know. We can look at metadata, right? So we should be able to determine if a picture was taken or was uploaded, you know, or is basically AI. And if it's AI, it should say AI when they upload it."
+
+- **Read from the original file, on the phone, before it is made smaller** (`ai-photo-core.js`). Picture generators write into the file that they made it (the IPTC source type "trainedAlgorithmicMedia" in signed content credentials or photo fields, their settings, their name, a standard file name). Nothing is sent anywhere for this.
+- **AI picture:** the popup says it at once, no food check is spent on it, it is no meal (no percent, not logged), it gives no XP, and in the chat everyone sees "AI picture" on it. It may still be posted.
+- **Edited with AI** (an AI eraser, something added to a real photo): it stays a meal with its percent, everyone sees "Edited with AI", and it gives no food photo XP.
+- **Only with proof, never on a guess.** A screenshot, a messenger or an editor removes these notes, so such a picture passes without a label. A missing note is therefore never held against anyone, and "content credentials" alone are no proof (real cameras write them too). Judging by looks was not built: it would call real food fake.
+- The mark is part of the picture's file name, so older app versions still show the picture and the server needed no change. Pictures posted before today keep no mark: the app had already dropped what the file said.
+- The camera sheet passes the foods and numbers with a shared meal, so its percent and XP are the same as in the chat.
+- For You shows video links only, so it needs no label. While walking it, the New post page with a link in it was half English in German and Spanish; every line has its translation now.
+
+Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community-feed.js`, `cam-sheet.js`, `meal-detail-core.js`, `profile-page.js`, `ranking.js`, `index.html`, `u/index.html`, `sw.js`; `tests/ai-photo-20261229.test.cjs`.

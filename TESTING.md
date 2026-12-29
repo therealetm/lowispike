@@ -373,6 +373,7 @@ Which model makes it, and your own key (27 Dec 2026, night; DECISIONS.md "27 Dec
 
 ### Tabs you can move (27 Dec 2026)
 
+- `tests/ai-photo-20261229.test.cjs`: small real PNG and JPEG files with and without the notes generators and cameras write; what counts as proof, what never does; the mark in the file name, the chat, the camera sheet, the profile.
 - `tests/food-points-20261229.test.cjs`: a food photo pays its percent of 500, the best one of the day, never twice; popup, chat, Ranking words, Today's bar; Shop is off Today and in the Kitchen.
 - `tests/avatar-photo-20261229.test.cjs`: the profile picture is kept whole and sharp, waits on the phone until it is up, never carries a place; more photos of you at the picture and on the Studio's front page; the AI videos row's labels, titles and pictures without half words.
 - `tests/tabs-first-20261229.test.cjs`: every Community tab stays where it was dropped and Community opens on it, the row listens to finger moves from the start (iPhone), a bar is not redrawn under the finger, the Studio and the widget room open on the first tab of the own order.

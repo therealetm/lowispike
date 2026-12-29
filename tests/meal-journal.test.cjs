@@ -71,7 +71,7 @@ test('the chat renders the meal card and accepts it through the photo outbox; re
     assert.match(chat, /const ml=K\.meal\?K\.meal\(m\.t,u\):null;return ml\?\{src:ml\.src,caption:ml\.caption,meal:ml\}:null;/);
     assert.match(chat, /\(ph\.meal\?mealBand\(ph\.meal,m\.md,by\)\+\(W\.LowiBotRecipe[^:]*:''\):''\)/); /* Oct 26: + the recipe card buttons (bot-recipe.js); changed 20 Dec 2026: the label under the photo is mealBand (r20 food design) */
     assert.match(chat, /async function shareMeal\(o\)/);
-    assert.match(chat, /scope\+'\/meal-'\+id\+'\.jpg'/);
+    assert.match(chat, /scope\+'\/meal-'\+aiPre\(mk\)\+id\+'\.jpg'/); /* 29 Dec 2026 (AI pictures, ai-photo-core.js): the mark in the name, '' when nothing is known */
     assert.match(chat, /W\.LowiCommunity=\{mount,refresh,send,comment,[^\n]*,shareMeal\};/);
     assert.match(R('community-chat-core.js'), /function submitPhoto\(by,text,id,reply\)\{if\(!photo\(text,scope\)&&!voice\(text,scope\)&&!meal\(text,scope\)\)/);
     for (const l of ['Insulin-friendly', 'Insulinfreundlich', 'Apto para la insulina', 'Meal from {n}', 'Mahlzeit von {n}', 'Comida de {n}']) assert.ok(chat.includes(l), l);

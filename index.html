@@ -6096,7 +6096,7 @@ function paintPrev(state){
   if (C.loading) { el.innerHTML = '<div class="tr-prev"><div class="tr-media" style="aspect-ratio:' + pl.ar + '"><div class="tr-shim"></div><span class="tr-plat">' + PICON[p.plat] + pl.n + '</span></div><div class="tr-lk"><div class="small muted">Reading the link…</div></div></div>'; return; }
   const m = C.meta || {}, d = describe(m), fake = {plat:p.plat, meta:m, art:["✨", 40, 280]};
   el.innerHTML = '<div class="tr-prev fadein' + (C.mine ? " orig" : "") + '">' + (C.mine ? '<span class="tr-badge">' + IC.gem + 'Tribe Original</span>' : '') + mediaHTML(fake) + '<div class="tr-lk"><div class="tiny dim">' + esc(byline(m, p.plat)) + '</div>' + (d.line ? '<div class="tr-ttl">' + esc(d.line) + '</div>' + (d.tags.length ? '<div class="tr-tags">' + d.tags.map(t => '<span>' + esc(t) + '</span>').join("") + '</div>' : '') : '<div class="small muted" style="margin-top:2px">' + esc(p.host) + '</div>') + '</div></div>' +
-    (d.line ? '<div class="tr-auto small"><span class="gold">' + IC.gem + '</span><span>Written from the link\'s own title' + (m.author || m.handle ? " and creator name" : "") + '. Nothing added.</span></div>' : '<div class="tr-auto small warn"><span>' + pl.n + ' didn\'t give us a title for this one, so add one line about it below. We don\'t make one up.</span></div>');
+    (d.line ? '<div class="tr-auto small"><span class="gold">' + IC.gem + '</span><span>This text comes from the video itself.</span></div>' : '<div class="tr-auto small warn"><span>This link has no title. Write one line about it below.</span></div>');
 }
 function postRecipes(){ try { return typeof RECIPE_BOOK !== "undefined" ? RECIPE_BOOK : []; } catch(e){ return []; } }
 function postRecipe(id){ return postRecipes().find(r => r.id === id); }
@@ -6120,7 +6120,7 @@ function paintRest(){
     postRecField() +
     '<div class="card" style="margin-top:14px;padding:4px 14px">' +
       '<div class="trow" style="padding:10px 0"><span><span style="display:block;font-weight:600">Show it in For You</span><span class="small muted">' + (C.vis === "tribe" ? "The whole tribe can see it." : "Only you. It stays on your phone.") + '</span></span><button class="toggle' + (C.vis === "tribe" ? " on" : "") + '" data-tr="vis" role="switch" aria-checked="' + (C.vis === "tribe") + '" aria-label="' + esc(fyT("Show it in For You")) + '"></button></div>' +
-      (link && pl.mine ? '<div class="trow" style="padding:10px 0;border-top:1px solid var(--line2)"><span><span style="display:block;font-weight:600">This is my own video</span><span class="small muted">It gets the <span class="tr-holo-t" style="font-weight:700">Tribe Original</span> highlight.</span></span><button class="toggle holo' + (C.mine ? " on" : "") + '" data-tr="mine" aria-label="This is my own video"></button></div>' : '') +
+      (link && pl.mine ? '<div class="trow" style="padding:10px 0;border-top:1px solid var(--line2)"><span><span style="display:block;font-weight:600">This is my own video</span><span class="small muted">Your post gets the <span class="tr-holo-t" style="font-weight:700">Tribe Original</span> badge.</span></span><button class="toggle holo' + (C.mine ? " on" : "") + '" data-tr="mine" aria-label="This is my own video"></button></div>' : '') +
       (!link && (C.photo || (C.photos || []).length) && window.LowiCommunity && LowiCommunity.sharePics ? '<div class="trow" style="padding:10px 0;border-top:1px solid var(--line2)"><span><span style="display:block;font-weight:600">Also in the Community chat</span><span class="small muted">' + ((C.photos || []).length > 1 ? "People swipe through your pictures right in the chat." : "Your picture goes to the chat too.") + '</span></span><button class="toggle' + (C.chat ? " on" : "") + '" data-tr="chat" aria-label="Also in the Community chat"></button></div>' : '') +
     '</div>' + (C.vis === "tribe" ? '<p class="foot" style="margin-top:10px">' + (C.meal && window.LowiMealSnap && !link ? esc(LowiMealSnap.t("foot")) : (link ? "Only the link, the title it comes with and your line are shared." : "Only what you write here is shared.") + ' Nothing about your health or goals.') + '</p>' : '');
   updPost();
@@ -6134,13 +6134,17 @@ function trPhotosHTML(){
   if (!ph.length) return '';
   /* Nov 8 2026: like TikTok's picker, each picture carries its number (1 = the cover); a + tile adds more */
   return '<div class="tr-row tr-photos tr-strip" style="margin-top:10px;gap:10px">' +
-    ph.map((src, i) => '<span class="tr-ph1"><img class="tr-thumbsm" src="' + src + '" alt=""><i class="tr-phn" aria-hidden="true">' + (i + 1) + '</i><button type="button" class="tr-phx" data-tr="nophoto" data-i="' + i + '" aria-label="' + esc(fyT("Remove photo")) + '">\u00d7</button></span>').join('') +
+    ph.map((src, i) => '<span class="tr-ph1"><img class="tr-thumbsm" src="' + src + '" alt="">' + (window.LowiAiPhoto ? LowiAiPhoto.pill(LowiAiPhoto.kept(src), fyLang(), "lw-aip-s") : '') + '<i class="tr-phn" aria-hidden="true">' + (i + 1) + '</i><button type="button" class="tr-phx" data-tr="nophoto" data-i="' + i + '" aria-label="' + esc(fyT("Remove photo")) + '">\u00d7</button></span>').join('') +
     (more ? '<button type="button" class="tr-phadd" data-tr="photo" aria-label="' + esc(carMax() > 1 ? fyT("Add more photos") : fyT("Change photo")) + '">+</button>' : '') + '</div>' +
     (ph.length > 1 ? '<p class="small muted tr-carhint">' + esc(fyT("A carousel. Number 1 is the cover.")) + '</p>' : '');
 }
 /* Oct 19 meal photos: a photo in a post can carry its meal card (name, estimated ingredients, nutrition, likely blood
    sugar response). A photo already read in Snap food is reused for free; a new one costs 1 of the 3 photo checks a day. */
-function mealRowHTML(){ const M = window.LowiMealSnap; if (!M || !C || !C.photo) return "";
+/* 29 Dec 2026 (Emmanuel: "if it's AI, it should say AI when they upload it", ai-photo-core.js): what is known about the pictures of a
+   post; it goes along when they are also sent to the Community chat. An AI picture is no meal. */
+const fyLang = () => (document.documentElement.lang || "en").slice(0, 2);
+const aiMarks = list => { const A = window.LowiAiPhoto; return A ? (list || []).map(x => A.kept(x)) : []; };
+function mealRowHTML(){ const M = window.LowiMealSnap; if (!M || !C || !C.photo) return ""; if (aiMarks([C.photo])[0] === "ai") return "";
   if (C.meal) return '<div class="ms-post">' + M.cardHTML(C.meal) + '<button class="small dim" data-tr="meal-x">' + esc(M.t("removeMeal")) + '</button></div>';
   if (C.mealBusy) return '<p class="small muted ms-post" role="status">' + esc(M.t("reading")) + '</p>';
   const known = M.recall(C.photo), q = M.left(), out = !known && q && q.left === 0;
@@ -6191,7 +6195,7 @@ function doPost(btn){
      (it did: every new post went up twice; a carousel would upload its photos twice) */
   if (p.vis === "tribe") fySending.add(p.id);
   showFeed();
-  if (toChat.length && window.LowiCommunity && LowiCommunity.sharePics) Promise.all(toChat.map(u => fetch(u).then(r => r.blob()))).then(bl => LowiCommunity.sharePics({blobs:bl, caption:p.cap}))
+  if (toChat.length && window.LowiCommunity && LowiCommunity.sharePics) Promise.all(toChat.map(u => fetch(u).then(r => r.blob()))).then(bl => LowiCommunity.sharePics({blobs:bl, caption:p.cap, marks:aiMarks(toChat)}))
     .then(() => h.toast(fyT("Also in the Community chat."))).catch(() => h.toast(fyT("Could not reach the Community chat.")));
   /* 25 Oct (Emmanuel): "when someone, me or anyone, posts on the For You page, it's actually there." A member's own post is
    * never held back by the food rule; if it cannot reach the shared table the poster is told and it tries again by itself. */
@@ -8411,7 +8415,7 @@ function renderScan(){ const z = SCAN.photo ? '<img src="' + SCAN.photo + '" alt
   const st = $("#scanType"); if (st) st.addEventListener("keydown", e => { if (e.key === "Enter") runAnalyse(st.value); });
   $("#brandQ").addEventListener("input", e => brandSearch(e.target.value)); }
 function catLabel(c){ const x = (typeof CATS !== "undefined" ? CATS : []).find(k => (k.id || k[0]) === c); return x ? (x.l || x.n || x[1] || c) : c.charAt(0).toUpperCase() + c.slice(1); }
-function resizeImage(file, max){ return new Promise(res => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", .8); c.width = 0; c.height = 0; res(u); }; im.onerror = () => res(""); im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function resizeImage(file, max){ return new Promise(res => { const fr = new FileReader(); fr.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = im.width * k; c.height = im.height * k; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); const u = c.toDataURL("image/jpeg", .8); c.width = 0; c.height = 0; const A = window.LowiAiPhoto; /* 29 Dec 2026: the small copy keeps what the original says about AI (ai-photo-core.js) */ if (!A) return res(u); A.read(file).then(m => res(A.keep(u, m)), () => res(u)); }; im.onerror = () => res(""); im.src = fr.result; }; fr.readAsDataURL(file); }); }
 async function onPhoto(file){ if (!file) return; SCAN.photo = await resizeImage(file, 900); SCAN.stage = "scanning"; goTab("scan"); renderScan(); setTimeout(() => { SCAN.stage = "confirm"; renderScan(); const i = $("#scanText"); if (i) i.focus(); }, 1800); }
 
 /* Craving SOS */
@@ -10225,6 +10229,15 @@ const T = [
   ["Also in the Community chat.", "Auch im Community-Chat.", "También en el chat de la Comunidad."],
   ["Could not reach the Community chat.", "Community-Chat nicht erreicht.", "No se pudo llegar al chat de la Comunidad."],
   ["Share to For You", "Teilen in Für dich", "Compartir en Para ti"],
+  /* 29 Dec 2026: the rest of the New post page with a link in it */
+  ["That doesn't look like a link yet.", "Das sieht noch nicht wie ein Link aus.", "Eso todavía no parece un enlace."], ["Reading the link…", "Link wird gelesen …", "Leyendo el enlace…"],
+  ["One line about it (needed)", "Ein Satz dazu (nötig)", "Una frase sobre el vídeo (necesaria)"], ["Add your take (optional)", "Deine Meinung dazu (optional)", "Tu opinión (opcional)"],
+  ["What is it and why is it good?", "Was ist es und warum ist es gut?", "¿Qué es y por qué es bueno?"], ["Why you're sharing it", "Warum du es teilst", "Por qué lo compartes"],
+  ["This text comes from the video itself.", "Dieser Text kommt vom Video selbst.", "Este texto viene del propio vídeo."], ["This link has no title. Write one line about it below.", "Dieser Link hat keinen Titel. Schreib unten einen Satz dazu.", "Este enlace no tiene título. Escribe una frase abajo."],
+  ["Only you. It stays on your phone.", "Nur du. Es bleibt auf deinem Handy.", "Solo tú. Se queda en tu móvil."], ["This is my own video", "Das ist mein eigenes Video", "Este vídeo es mío"],
+  ["Your post gets the", "Dein Post bekommt das Zeichen", "Tu publicación lleva la insignia"], ["badge.", ".", "."],
+  ["Only the link, the title it comes with and your line are shared. Nothing about your health or goals.", "Geteilt werden nur der Link, sein Titel und dein Satz. Nichts über deine Gesundheit oder Ziele.", "Solo se comparten el enlace, su título y tu frase. Nada sobre tu salud ni tus objetivos."],
+  ["Recipe not found.", "Rezept nicht gefunden.", "Receta no encontrada."],
   ["Link a recipe (optional)", "Rezept verknüpfen (optional)", "Enlazar una receta (opcional)"], ["No recipe", "Kein Rezept", "Sin receta"],
   ["Recipe linked", "Rezept verknüpft", "Receta enlazada"], ["Open", "Öffnen", "Abrir"],
   ["Paste a TikTok, Reel or YouTube link. No link? Just write below.", "Füg einen TikTok-, Reel- oder YouTube-Link ein. Kein Link? Schreib einfach unten.", "Pega un enlace de TikTok, Reel o YouTube. ¿Sin enlace? Escribe abajo."],
@@ -11682,6 +11695,7 @@ window.LowiFood = {fitDeck:ckFitDeck, source:fSrc, setSource:ckSource, category:
 <link rel="stylesheet" href="one-door.css?v=20261229-191252"><script src="one-door.js?v=20261229-191252"></script>
 <!-- 24 Dec 2026: the creator page (links, social, codes, contact, Impressum): the rules and drawing, then the editor "My page" -->
 <link rel="stylesheet" href="page-kit.css?v=20261229-191252"><script src="page-kit-core.js?v=20261229-191252"></script><script src="page-kit.js?v=20261229-191252"></script><script src="page-import-core.js?v=20261229-191252"></script><script src="page-guide-core.js?v=20261229-191252"></script><script src="page-guide.js?v=20261229-191252"></script>
+<script src="ai-photo-core.js?v=20261229-191252"></script>
 <link rel="stylesheet" data-tb-keep href="my-stats.css?v=20261229-191252"><script src="food-points-core.js?v=20261229-191252"></script><script src="my-stats-core.js?v=20261229-191252"></script><script src="my-stats.js?v=20261229-191252"></script><!-- 20 Dec 2026: My days, the self-care stats at the top of the widget room -->
 <link rel="stylesheet" href="cycle-room.css?v=20261229-191252"><script src="cycle-food-core.js?v=20261229-191252"></script><script src="cycle-widget.js?v=20261229-191252"></script>
 <script src="friends-aquarium-3d.js?v=20261229-191252"></script>
@@ -21826,7 +21840,9 @@ function cook(then){ F.on = false; try { closeSheet(); } catch(e){}
    meanwhile (F is a new object, on again), the old code dropped the old snap into the new flow. It now belongs to the flow that asked. */
 async function f2Pick(f){ const f0 = F; if (!f || !f0.on) return; let src = "";
   try { src = await resizeImage(f, 900); } catch(e){ console.error(e); }
-  if (!src || F !== f0 || !F.on) return; F.photo = src; F.text = ""; F.err = ""; stepPhoto(true); }
+  if (!src || F !== f0 || !F.on) return;
+  { const A = window.LowiAiPhoto; if (A && A.kept(src) === "ai") { const l = document.documentElement.lang; try { LowiR3.toast(A.word("line", l) + " " + A.word("shoot", l)); } catch(e){} return; } } /* 29 Dec 2026: an AI picture is no meal */
+  F.photo = src; F.text = ""; F.err = ""; stepPhoto(true); }
 let fileIn = null;
 function snap(){ if (!fileIn) { fileIn = document.createElement("input"); fileIn.type = "file"; fileIn.accept = "image/*"; fileIn.setAttribute("capture", "environment"); fileIn.id = "f2File"; fileIn.style.display = "none"; document.body.appendChild(fileIn);
     fileIn.addEventListener("change", () => { const f = fileIn.files && fileIn.files[0]; fileIn.value = ""; f2Pick(f); }); }
@@ -24425,6 +24441,7 @@ window.LowiHandoff = { want, copy, issue, revoke, startHTML, parse, redeem, _sta
 </script>
 <link rel="stylesheet" href="community-chat.css?v=20261229-191252">
 <link rel="stylesheet" href="meal-pop.css?v=20261229-191252">
+<link rel="stylesheet" href="ai-photo.css?v=20261229-191252">
 <link rel="stylesheet" href="chat-send.css?v=20261229-191252">
 <link rel="stylesheet" href="community-galaxy.css?v=20261229-191252">
 <link rel="stylesheet" href="community-energy.css?v=20261229-191252">

@@ -117,7 +117,7 @@ test('How it works says the same numbers as the box, and repeats the box first',
   assert.match(t, /In the shop: 3 to 12 XP for every find, up to 60 XP from finds each day\. The first to add a new product gets 100 XP/);
   assert.match(t, /A workout: 50 XP for finishing and 1 XP for every minute, up to 30 minutes\. It counts from 3 minutes of moving, for the first 3 workouts each day/);
   assert.match(t, /When the camera counts your moves, the workout gives double/);
-  assert.match(t, /Your best photo of the day counts/); assert.match(t, /Pictures without food give no XP/); assert.match(t, /There is no limit on XP a day/);
+  assert.match(t, /Your best photo of the day counts/); assert.match(t, /Pictures without food and AI pictures give no XP/); assert.match(t, /There is no limit on XP a day/);
   assert.match(IX, /mealFirstXp\(\)\{/, 'the 30 of the first meal is read from the quest that pays it');
 });
 test('the box fits: one column on a phone, closer rows on a short screen (the amounts stay), gone on the shortest (the chip carries its words)', () => {

@@ -79,6 +79,7 @@ STATIC.push("keyboard-fit.js", "keyboard-fit.css"); /* 20 Dec 2026: every text f
 STATIC.push("friends-aquarium-3d.js"); /* 20 Dec 2026: the visitors swim in the cave as real bodies */
 
 STATIC.push("one-door.js", "one-door.css"); /* 20 Dec 2026: the one sign-up sheet and the visitor page it serves */
+STATIC.push("ai-photo-core.js", "ai-photo.css"); /* 29 Dec 2026 is this picture made by AI (the label): own line */
 STATIC.push("food-points-core.js"); /* 29 Dec 2026: what a food photo pays: own line */
 STATIC.push("my-stats-core.js", "my-stats.js", "my-stats.css"); /* 20 Dec 2026: My days, the self-care stats in the widget room */
 

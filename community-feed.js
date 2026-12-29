@@ -145,15 +145,15 @@
         const ml = k && k.meal ? k.meal(t, u) : null;
         if (ml) {
             const lvl = ml.lvl === 'low' ? 'low' : ml.lvl === 'high' ? 'high' : 'mid';
-            return text(ml.caption) + '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(ml.src) + '" data-name="' + esc(m.by) + '"' + (m.md ? ' data-md="' + esc(m.id) + '"' : '') + ' aria-label="' + esc(ml.name) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(ml.src) + '"></button>' +
+            return text(ml.caption) + '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(ml.src) + '" data-name="' + esc(m.by) + '"' + (m.md ? ' data-md="' + esc(m.id) + '"' : '') + ' aria-label="' + esc(ml.name) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(ml.src) + '">' + aiPill(ml.src) + '</button>' +
                 '<div class="cfd-meal"><span class="cfd-pill v-' + lvl + '"><i aria-hidden="true"></i>' + esc(verdict(lvl, li())) + '</span><b>' + esc(ml.name) + '</b></div>';
         }
         const al = k && k.album ? k.album(t, u) : null;
-        if (al) return text(al.caption) + '<div class="cfd-album">' + al.srcs.map((s, i) => '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(s) + '" data-name="' + esc(m.by) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(s) + '"><span class="cfd-n">' + (i + 1) + '/' + al.srcs.length + '</span></button>').join('') + '</div>';
+        if (al) return text(al.caption) + '<div class="cfd-album">' + al.srcs.map((s, i) => '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(s) + '" data-name="' + esc(m.by) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(s) + '">' + aiPill(s) + '<span class="cfd-n">' + (i + 1) + '/' + al.srcs.length + '</span></button>').join('') + '</div>';
         const vo = k && k.voice ? k.voice(t, u) : null;
         if (vo) return '<button type="button" class="cfd-voice" data-cfd="play" data-src="' + esc(vo.src) + '"><span class="cfd-vp" aria-hidden="true">' + IC.play + '</span><span class="cfd-vw" aria-hidden="true">' + wave(vo.src) + '</span><b>' + (vo.dur ? Math.floor(vo.dur / 60) + ':' + String(vo.dur % 60).padStart(2, '0') : '') + '</b><span class="cfd-sr">' + esc(tr('voice')) + '</span></button>' + text(vo.rest);
         const ph = k && k.photo ? k.photo(t, u) : null;
-        if (ph) return text(ph.caption) + '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(ph.src) + '" data-name="' + esc(m.by) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(ph.src) + '"></button>';
+        if (ph) return text(ph.caption) + '<button type="button" class="cfd-img" data-chat="photo" data-src="' + esc(ph.src) + '" data-name="' + esc(m.by) + '"><img alt="" loading="lazy" decoding="async" src="' + esc(ph.src) + '">' + aiPill(ph.src) + '</button>';
         return text(t);
     }
     function wave(seed) { let s = 0, h = ''; for (const c of String(seed)) s = (s * 31 + c.charCodeAt(0)) % 233280; for (let i = 0; i < 24; i++) { s = (s * 9301 + 49297) % 233280; h += '<i style="height:' + (25 + Math.round(s / 233280 * 75)) + '%"></i>'; } return h; }
@@ -320,8 +320,8 @@
         try {
             if (att) {
                 const a = att; att = null;
-                if (a.meal && c && c.shareMeal) await c.shareMeal({ blob: a.blob, name: a.meal.name, lvl: a.meal.lvl, caption: t });
-                else if (c && c.sharePics) await c.sharePics({ blobs: [a.blob], caption: a.pet && !isPet(t) ? '\u{1F43E} ' + t : t });
+                if (a.meal && c && c.shareMeal) await c.shareMeal({ blob: a.blob, name: a.meal.name, lvl: a.meal.lvl, detail: a.meal.detail || null, caption: t, mark: a.mark });
+                else if (c && c.sharePics) await c.sharePics({ blobs: [a.blob], marks: [a.mark || ''], caption: a.pet && !isPet(t) ? '\u{1F43E} ' + t : t });
                 else throw new Error('photo');
                 posting = null; reply = null; paintStrip(); paint(true); list.scrollTop = 0; setTimeout(() => { list.scrollTop = 0; }, 1500); return;
             }
@@ -351,8 +351,11 @@
             img.src = url;
         });
     }
+    const aiLang = () => ['en', 'de', 'es'][li()] || 'en', aiPill = (src, m) => { const A = W.LowiAiPhoto; return A ? A.pill(m || A.of(src), aiLang()) : ''; };
     async function attach(blob, meal) {
-        try { const p = await shrink(blob); att = { blob: p.blob, preview: p.preview, meal: meal || null }; note = ''; } catch (e) { att = null; setNote(tr('photoBad')); }
+        /* 29 Dec 2026: the original says whether AI made it (ai-photo-core.js); an AI picture goes out with its label and is no meal */
+        const A = W.LowiAiPhoto;
+        try { const [p, mark] = await Promise.all([shrink(blob), A ? A.read(blob) : '']); att = { blob: p.blob, preview: p.preview, meal: mark === 'ai' ? null : meal || null, mark }; note = ''; } catch (e) { att = null; setNote(tr('photoBad')); }
         paintStrip(); const inp = pill(); if (inp && on) try { inp.focus({ preventScroll: true }); } catch (e) { }
     }
     /* the camera sheet's Share (cam-sheet.js): its photo and verdict come here as the next post; you add words and send */
@@ -362,7 +365,7 @@
         if (!blob) return false;
         go();
         const lvl = o.lvl === 'low' ? 'low' : o.lvl === 'high' ? 'high' : 'mid';
-        await attach(blob, o.name ? { name: String(o.name).slice(0, 80), lvl } : null);
+        await attach(blob, o.name ? { name: String(o.name).slice(0, 80), lvl, detail: o.detail || null } : null);
         return true;
     }
     function go() { try { if (W.LowiHost && W.LowiHost.go) W.LowiHost.go('foryou'); } catch (e) { } setTimeout(() => { const c = D.querySelector('.rm-tabs .rm-tab[data-rm="chat"]'); if (c && c.getAttribute('aria-selected') !== 'true') c.click(); sync(); }, 300); }

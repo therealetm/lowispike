@@ -211,6 +211,16 @@
   }
   /* is somebody signed in? (the meal reader and the voice need it; the video itself does not) */
   function signed() { var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(false); return sb.auth.getSession().then(function (r) { return !!(r && r.data && r.data.session); }, function () { return false; }); }
+  /* the app signs every new person in as a guest when it opens (index.html boot); the Studio opened on its own does the same here,
+     at the moment a meal photo is chosen, so the meal reader and the voice work with nothing to set up. Test browsers are marked. */
+  function ensure() {
+    var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(false);
+    return sb.auth.getSession().then(function (r) {
+      if (r && r.data && r.data.session) return true; if (!sb.auth.signInAnonymously) return false;
+      var o; try { o = navigator.webdriver === true ? {options: {data: {lowi_test: true}}} : undefined; } catch (e) { }
+      return sb.auth.signInAnonymously(o).then(function (x) { return !!(x && x.data && x.data.session); });
+    }).catch(function () { return false; });
+  }
   function door() { try { var P = W.parent; if (P !== W && P.LowiOneDoor && P.LowiOneDoor.open) return P.LowiOneDoor.open({why: 'studio'}); } catch (e) { } if (W.StudioMember && W.StudioMember.doorSheet) W.StudioMember.doorSheet('view'); }
   function openFood(o) {
     /* 29 Dec 2026: no members' door in front of it any more: the food video is made on the phone and is for everyone */
@@ -254,7 +264,7 @@
   }
   function pickFood() {
     pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.steps = []; FD.spots = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
-      return call({action: 'plan', food: d, spots: true}).then(function (j) { FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; }).catch(function () { FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true}); }).then(function (j) { FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; }).catch(function () { FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
   }
   function makeFood() {
     var FV = W.StudioFoodVideo, fd = FD; if (!FV || !fd || !fd.food || !fd.steps.length) return;

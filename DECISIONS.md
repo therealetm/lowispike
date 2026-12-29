@@ -5462,3 +5462,17 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - **The reference is watched first**, with its sound, for how the person there talks and moves. That stands on the source card and is asked in both checks: the same kind of behaviour, never that person. What the app noted when it watched the video goes along.
 
 **Consequences:** The app cannot play an assistant's whole list of voices, only the ones it sends; the full list is in the assistant's own chat. The app has no copy of a reference video, so the assistant takes the two or three pictures out of it itself. An assistant whose video generation cannot speak has to say so instead of sending a lip-synced video.
+
+## 29 Dec 2026: the bento box is the app's design
+
+**Status:** Accepted, rolled out screen by screen
+
+**Context:** Emmanuel, about eleven screens: "I want our backs to have the Japanese bento box ... the link tree already looks beautiful ... you actually want the bento box design everywhere. You know, that's going to be our core thing. Like Apple has this whole ... liquid gloss, and ours going to be the bento box. You know, the glowy bento box, but you know, Japanese bento box logic." About the School: "looks absolutely garbage, and a lot of the image is not even working ... the voice notes have been made. That's the most important thing."
+
+**Decision:**
+- One look, one file: `bento.css` (`.bx` tray, `.bx-t` compartment, `.bx-k-*` colours, `.bx-high/.bx-low` light, `.bx-i` badge, `.bx-h` group name, `.bx-btn` the one filled button). It is the creator page's box of 24 and 25 Dec made into parts. New screens and redesigned ones use these parts; nobody writes a second tray.
+- Bento logic: one tray a screen; every compartment holds one thing; the reading order decides size and light (one big tile, then medium, then small); a group has one colour, and the colour means the group; rows are always full (no lonely tile). A tile shows a symbol or a number and a few words, never a paragraph.
+- **The School is the first one.** Head (teacher, name, how far), ONE big tile that opens the next lesson, the chapters as rows of tiles in their own colour, the owner's tools. A lesson: title, the voice note with one big play button, the words, the steps as boxes to tick, the way to the Studio, "Done". Gone: the empty phone picture, the cut-off portrait, "proof card", chips, stages, the labels with white words on white.
+- The ten voice notes are sound files of the app (`studio/school-audio/lesson-N.mp3`, the same bytes that had been packed as text). They start on a tap only and stop when the lesson closes.
+
+**Consequences:** `profile-page.css` keeps its own `.pb` classes (the creator page also runs on `u/` alone). The lessons exist in English only; the German and Spanish School say so.

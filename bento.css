@@ -1,0 +1,56 @@
+/* LOWiSPIKE bento (29 Dec 2026). Emmanuel: "you actually want the bento box design everywhere. You know, that's going to be our core
+   thing ... The glowy bento box, but you know, Japanese bento box logic."
+   The one look of the app, in one file: a black tray, tidy compartments, and every compartment lit in its own colour. It is the
+   creator page's box (profile-page.css .pb, 24 and 25 Dec 2026) made into parts every screen can use. Loaded by studio/index.html
+   (../bento.css) and by the app's rooms. DECISIONS.md "29 Dec 2026: the bento box is the app's design".
+     .bx            the tray: six columns, 6 px gaps (one box per screen; a second box only for a second subject)
+     .bx-g          a row group inside the tray with the same six columns
+     .bx-t          a compartment (whole width). .bx-2 .bx-3 .bx-4: a third, a half, two thirds of the row
+     .bx-k-*        its colour (--bx-k the light, --bx-k2 the answer from the other corner)
+     .bx-high .bx-mid .bx-low   how strong the light is, in reading order: ONE high tile a screen, the rest mid, small ones low
+     .bx-i          the lit badge: a rounded square with a symbol or a number
+     .bx-h          a group's heading, standing on the tray between compartments
+     .bx-btn        the screen's one filled button
+     .bx-top .bx-end .bx-el .bx-er   the tray's round corners: first compartment, last one, last row left and right
+   Rules: gradients and shadows only (no blur filter, nothing moves by itself), words 4.5:1 or better, a tap target is 44 px or more,
+   no circles for controls (the profile picture is the only circle), words on a picture stand on its own dark band. */
+.bx,.bx-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;min-width:0}
+.bx{box-sizing:border-box;padding:7px;border-radius:28px;border:1px solid rgba(255,255,255,.18);background:#0c0c0c;background:radial-gradient(86% 30% at 50% 0,rgba(94,234,212,.10),rgba(94,234,212,0) 72%),#0c0c0c;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.5),0 0 54px -10px rgba(94,234,212,.40);color:#fff}
+.bx>*,.bx-g>*{grid-column:span 6;min-width:0;margin:0}
+.bx>.bx-2,.bx-g>.bx-2{grid-column:span 2}.bx>.bx-3,.bx-g>.bx-3{grid-column:span 3}.bx>.bx-4,.bx-g>.bx-4{grid-column:span 4}
+.bx,.bx-k-teal{--bx-k:#5eead4;--bx-k2:#54b8ff}
+.bx-k-pink{--bx-k:#ff6aa9;--bx-k2:#ffb04d}.bx-k-amber{--bx-k:#ffb866;--bx-k2:#ff7a8a}.bx-k-violet{--bx-k:#c59bff;--bx-k2:#6aa8ff}
+.bx-k-blue{--bx-k:#8bcbff;--bx-k2:#5eead4}.bx-k-green{--bx-k:#9be38a;--bx-k2:#5eead4}.bx-k-red{--bx-k:#ff7468;--bx-k2:#ffb04d}
+.bx-k-yellow{--bx-k:#ffd76a;--bx-k2:#ff9a62}.bx-k-grey{--bx-k:#b9c4cf;--bx-k2:#8bcbff}
+.bx-t{--bx-w:22%;--bx-w2:9%;--bx-hl:18px;--bx-e:46%;--bx-ws:125% 96%;--bx-wf:68%;position:relative;box-sizing:border-box;display:block;width:100%;padding:12px;border-radius:14px;color:#fff;font:inherit;text-align:left;text-decoration:none;overflow:hidden;
+  border:1px solid rgba(255,255,255,.16);border-color:color-mix(in srgb,var(--bx-k) var(--bx-e),rgba(255,255,255,.12));
+  background:linear-gradient(180deg,rgba(255,255,255,.08),#131313 70%);
+  background:radial-gradient(60% 1.5px at 50% 0,color-mix(in srgb,var(--bx-k) 72%,#fff),transparent),
+    radial-gradient(var(--bx-ws) at 20% -14%,color-mix(in srgb,var(--bx-k) var(--bx-w),transparent),transparent var(--bx-wf)),
+    radial-gradient(92% 72% at 104% 114%,color-mix(in srgb,var(--bx-k2) var(--bx-w2),transparent),transparent 70%),
+    linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 8%,#171717),#121212);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 var(--bx-hl) -5px rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 34%,rgba(255,255,255,.08)),inset 0 0 9px -6px color-mix(in srgb,var(--bx-k) 46%,transparent),0 0 var(--bx-hl) -5px color-mix(in srgb,var(--bx-k) 70%,transparent)}
+.bx-t.bx-high{--bx-w:40%;--bx-w2:20%;--bx-hl:34px;--bx-e:64%;--bx-ws:150% 135%;--bx-wf:76%}
+.bx-t.bx-low{--bx-w:16%;--bx-w2:6%;--bx-hl:12px;--bx-e:38%}
+.bx-top{border-top-left-radius:21px;border-top-right-radius:21px}.bx-end{border-bottom-left-radius:21px;border-bottom-right-radius:21px}
+.bx-el{border-bottom-left-radius:21px}.bx-er{border-bottom-right-radius:21px}
+button.bx-t,a.bx-t{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .14s ease}
+button.bx-t:active,a.bx-t:active,.bx-btn:active{transform:scale(.975)}
+button.bx-t:focus-visible,a.bx-t:focus-visible,.bx-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bx-i{flex:none;display:grid;place-items:center;box-sizing:border-box;width:38px;height:38px;border-radius:12px;font-size:16px;font-weight:800;line-height:1;font-style:normal;font-variant-numeric:tabular-nums;color:#fff;color:color-mix(in srgb,var(--bx-k,#5eead4) 24%,#fff);
+  border:1px solid rgba(255,255,255,.3);border-color:color-mix(in srgb,var(--bx-k,#5eead4) 62%,rgba(255,255,255,.2));
+  background:rgba(255,255,255,.10);background:linear-gradient(150deg,color-mix(in srgb,var(--bx-k,#5eead4) 46%,#1b1b1b),color-mix(in srgb,var(--bx-k2,#54b8ff) 34%,#141414));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k,#5eead4) 40%,rgba(255,255,255,.35)),0 0 16px -5px color-mix(in srgb,var(--bx-k,#5eead4) 70%,transparent)}
+.bx-i svg{width:56%;height:56%}
+.bx-i.is-on{background:#5eead4;background:var(--bx-k,#5eead4);color:#0b0b0b}
+.bx-h{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:14px 8px 4px}
+.bx-h h2,.bx-h h3{margin:0;min-width:0;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:#fff}
+.bx-h span{flex:none;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--bx-k,#5eead4)}
+.bx-btn{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:14px;background:linear-gradient(135deg,#7ff5e2,#2dd4bf);color:#04211f;font:inherit;font-size:17px;font-weight:800;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 0 26px -6px rgba(94,234,212,.7);-webkit-tap-highlight-color:transparent;transition:transform .14s ease}
+.bx-btn:disabled{opacity:.55;cursor:default}
+.bx-btn.is-ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);color:#fff;box-shadow:none}
+@media (prefers-contrast:more){.bx-t{border-color:#fff}.bx-i{border-color:#fff}}
+@media (prefers-reduced-motion:reduce){button.bx-t,a.bx-t,.bx-btn{transition:none}button.bx-t:active,a.bx-t:active,.bx-btn:active{transform:none}}

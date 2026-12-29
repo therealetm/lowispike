@@ -65,7 +65,7 @@ test('an assistant\'s program registers without anything being stored: its id is
 test('what the server says about itself: where to ask, S256 only, no client secret, and plain steps any assistant can follow', () => {
   const res = CC.resMeta(BASE), as = CC.asMeta(BASE), help = CC.helpDoc(BASE);
   assert.deepEqual(res.authorization_servers, [F]); assert.equal(res.resource, F);
-  assert.equal(as.issuer, F); assert.equal(as.authorization_endpoint, CC.PAGE); assert.equal(as.token_endpoint, F + '/token'); assert.equal(as.registration_endpoint, F + '/register'); assert.equal(as.device_authorization_endpoint, F + '/pair');
+  assert.equal(as.issuer, F); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): some assistants only register when all four addresses sit on the issuer's own host, so the sign-in address is the function's door too; it sends the browser on to CC.PAGE. Before: CC.PAGE itself. */ assert.equal(as.authorization_endpoint, F + '/authorize'); assert.equal(as.token_endpoint, F + '/token'); assert.equal(as.registration_endpoint, F + '/register'); assert.equal(as.device_authorization_endpoint, F + '/pair');
   assert.deepEqual(as.code_challenge_methods_supported, ['S256']); assert.deepEqual(as.token_endpoint_auth_methods_supported, ['none']); assert.deepEqual(as.response_types_supported, ['code']);
   assert.ok(as.grant_types_supported.includes(CC.DEVICE)); assert.ok(!as.grant_types_supported.includes('implicit') && !as.grant_types_supported.includes('password'));
   assert.equal(CC.WWW(BASE, false), 'Bearer resource_metadata="' + F + '/.well-known/oauth-protected-resource"'); assert.match(CC.WWW(BASE, true), /^Bearer error="invalid_token", resource_metadata=/);
@@ -181,7 +181,7 @@ test('the waiting way, started in the Studio: a code to hand over, the assistant
     /* once: the same asking never yields a second key */
     assert.deepEqual((await x.open('/token', DEV(pair.j.device_code))).j, { error: 'expired_token' }); assert.equal(db.links.length, 1);
     /* the key works at the bare address as a header, and the code is worth nothing a second time */
-    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 11);
+    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 14);      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and job_next, job_status, job_progress. Before: 11. */
     assert.equal((await x.open('/pair', { name: 'Someone else', code: made.j.code })).status, 400);
     /* the page lists it by name; Switch off ends it at once */
     const list = (await x.app('session.lena.x', { action: 'link_state' })).j; assert.deepEqual(list.links.map(l => l.name), ['Kitchen helper']); assert.equal(list.on, true);

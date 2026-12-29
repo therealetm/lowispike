@@ -14,14 +14,14 @@ const JOBS = () => [{id: 'w', kind: 'talk_video', state: 'working', title: 'Thre
 
 function boot(o) {
   o = Object.assign({L: 'en', user: {id: 'u1'}, jobs: JOBS(), seen: true}, o || {});
-  const store = o.store || {}, timers = [], calls = [], opened = [], pages = [];
+  const store = o.store || {}, timers = [], ticks = [], calls = [], opened = [], pages = [];
   if (o.user) store['lowi.auth'] = JSON.stringify({user: o.user});
   const D = {hidden: false, addEventListener() { }, querySelector: () => o.seen ? {} : null, body: {appendChild() { }}, createElement: () => ({style: {}, setAttribute() { }, removeAttribute() { }, addEventListener() { }, load() { }, remove() { }})};
   const W = {document: D, STUDIO: {L: o.L, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}, StudioConnectCore: CC, localStorage: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }},
     StudioConnect: {jobList: () => { calls.push(1); return Promise.resolve(typeof o.answer === 'function' ? o.answer(calls.length) : {ok: true, jobs: o.jobs}); }}, StudioHandoff: {open: q => opened.push(q)}, StudioPages: {push: (id, q) => pages.push([id, q]), get: () => null}};
   W.parent = W; W.window = W;
-  vm.runInNewContext(SHELF, {window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, Date, JSON, Math, String, Array, Object, Promise, isFinite});
-  return {SH: W.StudioShelf, W, D, store, timers, calls, opened, pages, o};
+  vm.runInNewContext(SHELF, {window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, setInterval: (f, ms) => { ticks.push([f, ms]); return ticks.length; }, clearInterval() { }, Date, JSON, Math, String, Array, Object, Promise, isFinite});
+  return {SH: W.StudioShelf, W, D, store, timers, ticks, calls, opened, pages, o};
 }
 
 test('the front page from top to bottom: the person, the two makers, the AI videos, the folders, the helpers', () => {
@@ -33,13 +33,13 @@ test('the front page from top to bottom: the person, the two makers, the AI vide
 
 test('the row: finished videos first and newest first, then what waits; one tap opens it, and "New" stays until then', async () => {
   const b = boot(); assert.match(b.SH.html(), /Your finished AI videos show up here\./);
-  assert.equal(await b.SH.load(), true); assert.deepEqual(plain(b.SH.list().map(j => j.id)), ['b', 'a', 'w']);
-  let h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 2); assert.match(h, /aria-label="Play: Talking video, New"/, 'without a title its kind is the name'); assert.match(h, /class="cs-ait is-wait"[^>]*data-id="w"/);
+  assert.equal(await b.SH.load(), true); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): what is being made right now stands before the finished ones, with its bar. Before: ['b', 'a', 'w']. */ assert.deepEqual(plain(b.SH.list().map(j => j.id)), ['w', 'b', 'a']);
+  let h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 2); assert.match(h, /aria-label="Play: Talking video, New"/, 'without a title its kind is the name'); assert.match(h, /class="cs-ait is-making"[^>]*data-id="w"/); assert.match(h, /<span class="cs-aib"><i style="width:\d+%"><\/i><\/span><em>\d+:\d\d<\/em>/, 'its bar and its running time');
   assert.match(h, /data-h="aiAll">See all <span>3<\/span>/);
   b.SH.open('a'); assert.equal(b.opened[0].job, 'a'); assert.equal(b.opened[0].ready, true);
   h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 1); assert.match(h, /aria-label="Play: Meal prep bowls"/);
   b.SH.open('w'); assert.equal(b.opened[1].ready, false, 'what waits opens the hand-off page');
-  b.SH.page(); assert.equal(b.pages[0][0], 'aivids'); assert.equal(b.SH.open('nope'), false);
+  b.SH.page(); assert.equal(b.pages[0][0], 'aivids'); /* night: an unknown id comes from the note "your video is ready", before the row knows the video: the page asks for it. Before: false. */ assert.equal(b.SH.open('nope'), true); assert.equal(b.opened[2].job, 'nope'); assert.equal(b.SH.open(''), false);
 });
 
 test('one picture source per video: a new address on every answer never reloads a tile', async () => {
@@ -57,7 +57,8 @@ test('asked too early it asks again: not allowed yet, then no answer yet, then t
 test('nothing is asked for a guest or for a page nobody looks at; it asks again only while something fresh waits', async () => {
   for (const user of [null, {id: 'g', is_anonymous: true}]) { const g = boot({user}); await g.SH.load(true); assert.equal(g.calls.length, 0); assert.match(g.SH.html(), /cs-ai0/); }
   const n = boot({seen: false}); await n.SH.load(true); assert.equal(n.calls.length, 0);
-  const f = boot(); await f.SH.load(); assert.equal(f.timers.at(-1)[1], 20000);
+  const f = boot(); await f.SH.load(); assert.equal(f.timers.at(-1)[1], 10000, 'night: every 10 seconds while one is being made (before: 20 s)');
+  const w = boot({jobs: [{id: 'q', kind: 'food_video', state: 'queued', title: 'x', created_at: ago(.1), files: []}]}); await w.SH.load(); assert.equal(w.timers.at(-1)[1], 20000, 'every 20 seconds while one only waits');
   const old = boot({jobs: [{id: 'o', kind: 'food_video', state: 'queued', title: 'x', created_at: ago(50), files: []}]}); await old.SH.load(); await tick(); assert.equal(old.timers.length, 0);
 });
 
@@ -73,7 +74,8 @@ test('words in three languages, plain, and the assistant only by its one name', 
 });
 
 test('a finished video opens without making a new address, plays after the tap, and saves with the phone\'s own sheet', () => {
-  const op = HO.slice(HO.indexOf('  function open(o)')); assert.match(op, /j\.state === 'ready' \|\| j\.state === 'posted'\)\) \{ me\.step = 'ready'; paint\(\); keepFile\(\); play\(\); \} else \{ me\.ready = false; start\(\); \}/);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): only a video nobody has begun yet gets a new address; a finished one and a preview play at once. */
+  const op = HO.slice(HO.indexOf('  function open(o)')); assert.match(op, /if \(view\(j\) === 'send'\) return start\(\); me\.step = 'ready'; me\.since = Date\.now\(\); paint\(\); if \(view\(j\) === 'done' \|\| view\(j\) === 'prev'\) \{ keepFile\(\);[^}]*play\(\);/);
   assert.match(HO, /if \(phone\(\) && navigator\.canShare\(\{files: \[fl\]\}\)\) return navigator\.share\(\{files: \[fl\]\}\)/); assert.match(HO, /e\.name === 'AbortError'\) return;/, 'closing the sheet is no error');
   assert.equal(CC.t('hoTapAgain', 'en'), 'Ready. Tap once more.');
 });
@@ -97,6 +99,6 @@ test('deleted means deleted: the finished files of that job leave the store too,
 
 test('loaded in order and written down', () => {
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="handoff.js?v=2">') < at('<script src="ai-shelf.js?v=1">') && at('<script src="ai-shelf.js?v=1">') < at('<script src="home.js?v=20">'));
+  assert.ok(at('<script src="handoff.js?v=3">') < at('<script src="ai-shelf.js?v=2">') && at('<script src="ai-shelf.js?v=2">') < at('<script src="../video-ready.js?v=1">') && at('<script src="../video-ready.js?v=1">') < at('<script src="home.js?v=20">'));
   assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
 });

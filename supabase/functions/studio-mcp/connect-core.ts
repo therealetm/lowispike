@@ -154,7 +154,7 @@ const module = { exports: {} };
           tell_progress: u + '/progress?job=' + id + '&stage=', wait_for_ok: fl ? u + '/status?job=' + id + '&wait=' + PASS.hold : '', send_back: back};
       }),
       more_scripts: jobs.length ? 'The 3 scripts in payload.scripts are the best ones for this person. Want others? ' + u + '/search?q=<words, or nothing for the strongest by views> answers saved viral scripts, as often as you like while this video is open; ' + u + '/script?id=<id> gives one in full. Search for a feeling or a situation (being late, a messy kitchen, a first date), never for the dish.' : '',
-      stay_connected: {best: 'Can you add remote MCP servers that sign in with OAuth (Muse can)? Then add ' + f + ' as one. Your person taps Yes once in their browser and you stay connected: no key to copy, keep or lose.',
+      stay_connected: {best: 'Can you add remote MCP servers that sign in with OAuth? Then add ' + f + ' as one. Your person taps Yes once in their browser and you stay connected: no key to copy, keep or lose.',
         only_if_you_cannot: 'Open ' + u + '/key?name=<the name your person knows you by>. The answer holds a key: send it as Authorization: Bearer (how: ' + f + '/connect). While this video is open you can ask again: you get a new key and the one before ends. Never ask your person to copy a key.'},
       always_approve: info.always === true ? 'This person has switched on "Always approve": the preview counts as approved the moment it arrives. Go on to the official video by yourself.' : '',
       never: ['Never post anything for the person.', 'Never spend their credits or change their account.', 'Never make the official video before it is approved.', 'No health or medical claims and no invented numbers in any video.'],
@@ -258,7 +258,7 @@ const module = { exports: {} };
       subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['RS256'], authorization_response_iss_parameter_supported: true,
       service_documentation: f + '/connect'};
   }
-  /* 29 Dec 2026 (night): some assistants (Muse) only register with a server whose sign-in, token and registration addresses all sit on
+  /* 29 Dec 2026 (night): some assistants only register with a server whose sign-in, token and registration addresses all sit on
      the issuer's own host. So the sign-in address is ours too, and it only hands on to the page where the person says Yes, with
      the assistant's request untouched. Nothing else rides along. */
   var AUTH_PARAMS = ['response_type', 'client_id', 'redirect_uri', 'state', 'code_challenge', 'code_challenge_method', 'resource', 'scope'];
@@ -273,7 +273,7 @@ const module = { exports: {} };
     return {name: 'LOWiSPIKE Studio', address: f, short: SHORT,
       what: 'A person\u2019s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the videos they asked you for (food videos, and talking videos of the person themselves). You can never spend their credits, post for them or change their account.',
       protocol: 'Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer <access_token>.',
-      connect_with_a_browser: 'This is the way for Muse and every assistant that can add a remote MCP server with OAuth: register ' + f + ' as one (it registers clients by itself, token_endpoint_auth_method none, PKCE S256, scope studio). Show your person the sign-in page; they tap Yes once and you are connected for good. There is no key to copy, keep or lose. Never ask your person to copy one.',
+      connect_with_a_browser: 'This is the way for every assistant that can add a remote MCP server with OAuth: register ' + f + ' as one (it registers clients by itself, token_endpoint_auth_method none, PKCE S256, scope studio). Show your person the sign-in page; they tap Yes once and you are connected for good. There is no key to copy, keep or lose. Never ask your person to copy one.',
       connect_without_a_browser: [
         '1. POST ' + f + '/pair with JSON {"name": "<the name your person knows you by>", "code": "<the code they gave you, if they gave you one>"}.',
         '2. If they gave you a code: tell them to go back to LOWiSPIKE and tap Yes. If not: show them user_code and the link verification_uri_complete from the answer and ask them to open it and tap Yes.',
@@ -299,7 +299,7 @@ const module = { exports: {} };
       '<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>LOWiSPIKE Studio for AI assistants</title>\n' +
       '<style>html{background:#04161f;color:#eaf6f4;font:16px/1.5 system-ui,-apple-system,sans-serif}body{margin:0 auto;max-width:720px;padding:24px 18px 48px}h1{font-size:24px;line-height:1.25}h2{font-size:17px;margin-top:28px}code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}li{margin:0 0 10px}a{color:#7fe3d4}</style>\n</head>\n<body>\n' +
       '<h1>LOWiSPIKE Studio, for AI assistants</h1>\n<p>' + e(h.what) + '</p>\n<p>Address: <code>' + e(h.address) + '</code></p>\n<p>' + e(h.protocol) + '</p>\n' +
-      '<h2>Muse and every assistant that can add a remote MCP server with OAuth</h2>\n<p>' + e(h.connect_with_a_browser) + '</p>\n' +
+      '<h2>You can add a remote MCP server with OAuth: do that</h2>\n<p>' + e(h.connect_with_a_browser) + '</p>\n' +
       '<h2>Only if you cannot do that: connect yourself, in five steps</h2>\n<ol>\n' + h.connect_without_a_browser.map(function (x) { return '<li>' + e(x.replace(/^\d+\.\s*/, '')) + '</li>\n'; }).join('') + '</ol>\n' +
       '<h2>What people ask you to make</h2>\n<ul>\n' + h.work.map(function (x) { return '<li>' + e(x) + '</li>\n'; }).join('') + '</ul>\n' +
       '<p>The same as JSON: <a href="' + e(h.address) + '/connect">' + e(h.address) + '/connect</a></p>\n' +
@@ -369,7 +369,7 @@ const module = { exports: {} };
         inputSchema: {type: 'object', properties: {job_id: {type: 'string', pattern: UUID.source}, filename: {type: 'string', minLength: 3, maxLength: 80}, kind: {type: 'string', enum: ['video', 'image']}}, required: ['job_id', 'filename', 'kind'], additionalProperties: false},
         outputSchema: {type: 'object', properties: {upload_url: {type: 'string'}, path: {type: 'string'}, job_id: {type: 'string'}}, required: ['upload_url', 'path']},
         annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false}},
-      {name: 'upload_complete', title: 'Finish returning files', description: 'After uploading, call this with the paths from upload_start (or with the https addresses of the files: LOWiSPIKE fetches them). phase: "preview" for the free preview, "official" for the official video (only after the creator approved it). Stills may come along or later, one by one. Say what you really used. You do not post it.',
+      {name: 'upload_complete', title: 'Finish returning files', description: 'Call this after the upload, with the paths (or https addresses: LOWiSPIKE fetches them). phase: "preview", or "official" once the creator approved it. Stills with it or later, one by one. Say what you really used. You do not post it.',
         inputSchema: {type: 'object', properties: {job_id: {type: 'string', pattern: UUID.source}, phase: {type: 'string', enum: ['preview', 'official'], description: 'Leave out for stills only and for single photos.'},
           files: {type: 'array', maxItems: LIMITS.files, items: {type: 'object', properties: {path: {type: 'string', minLength: 3, maxLength: 200}, kind: {type: 'string', enum: ['video', 'image']}, name: {type: 'string', maxLength: 80}}, required: ['path', 'kind'], additionalProperties: false}},
           video_url: {type: 'string', maxLength: 2000, description: 'Instead of files: the https address of the finished MP4.'}, image_urls: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 2000}},
@@ -379,7 +379,7 @@ const module = { exports: {} };
         outputSchema: {type: 'object', properties: {ready: {type: 'boolean'}, job_id: {type: 'string'}, state: {type: 'string'}, now: {type: 'string'}, message: {type: 'string'}}, required: ['ready']},
         annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false}},
       /* 29 Dec 2026 (night): preview first, then the person's OK, with a bar the person can watch */
-      {name: 'job_next', title: 'What to make now', description: 'The one video to work on now: an approved one first, then the oldest that waits. With "Always approve" on and nothing open, today\'s video is made ready for you (one a day). Good for a schedule: every morning call this and do what it says. job is null when there is nothing to do.',
+      {name: 'job_next', title: 'What to make now', description: 'The one video to work on now: an approved one first, then the oldest that waits; null when nothing is to do. With "Always approve" on and nothing open, today\u2019s video is made ready for you, one a day: call this every morning and do what it says.',
         inputSchema: NOARGS, outputSchema: {type: 'object', properties: {job: {type: ['object', 'null']}, always_approve: {type: 'boolean'}, note: {type: 'string'}}, required: ['note']},
         annotations: {readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false}},
       {name: 'job_status', title: 'Approved yet?', description: 'Where a job stands: preview_ready (wait for the creator), approved (make the official video now), official_ready (finished). With wait it answers the moment the creator taps, or after that many seconds.',

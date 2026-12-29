@@ -13,8 +13,9 @@ test('assistant tools include jobs + return-upload, never post/spend', () => {
 
 test('food job is bounded and carries the locked workflow', () => {
   const j = CC.foodJobOf({title:'Chicken bowl', steps:['Chicken','Greens'], bite:true});
-  assert.equal(j.workflow, 'chalk-food-video'); assert.equal(j.bite, true);
-  assert.match(j.rules.join(' '), /empty plate last/); assert.match(j.rules.join(' '), /No stick figure, no captions/);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the words are a viral text now, the food is what you see. Before: workflow 'chalk-food-video' with a script about the dish, bite: true. */
+  assert.equal(j.workflow, 'viral-words-over-food'); assert.equal(j.flow, 'preview_first');
+  assert.match(j.rules.join(' '), /first bite/); assert.match(j.rules.join(' '), /empty plate last/); assert.match(j.rules.join(' '), /no captions or subtitles, no stick figure/);
   assert.equal(CC.foodJobOf({title:'', steps:[]}), null);
 });
 
@@ -31,14 +32,14 @@ test('jobs_list + upload flow through run() with a stand-in store', async () => 
     studio: async () => ({doc:null, shared:null}), queueList: async () => [],
     jobsList: async () => [{id, kind:'food_video', state:'queued', title:'Bowl', payload:{steps:['Chicken']}, files:[]}],
     uploadStart: async (job, fn) => ({upload_url:'https://x/up', path:'u/'+job+'/'+fn}),
-    uploadComplete: async () => true,
+    deliver: async (job, o) => ({state:'preview_ready', now:'Wait for the OK.', say:'Your free preview is in LOWiSPIKE. Nothing was posted.', kept:o.files.map(f => f.path)}),      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"). Before: uploadComplete -> true. */
   };
   const jobs = await CC.run('jobs_list', {}, {rc:RC, store});
   assert.equal(jobs.data.jobs[0].title, 'Bowl');
   const up = await CC.run('upload_start', {job_id:id, filename:'final.mp4', kind:'video'}, {rc:RC, store});
   assert.match(up.data.path, /final\.mp4$/);
   const done = await CC.run('upload_complete', {job_id:id, files:[{path:up.data.path, kind:'video'}]}, {rc:RC, store});
-  assert.equal(done.data.ready, true); assert.match(done.data.message, /Nothing was posted/);
+  assert.equal(done.data.state, 'preview_ready'); assert.match(JSON.stringify(done.data), /Nothing was posted/);
 });
 
 /* rewritten 29 Dec 2026, the same day (DECISIONS.md "Food video: one tap, made on the phone"; the owner: "Most people don't have

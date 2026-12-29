@@ -165,7 +165,8 @@ function storeOf(uid: string, owner: boolean) {
 /* ---------------- 29 Dec 2026 (night): preview first, then the person's OK ----------------
    The steps and the clock live in the database (supabase/tx/studio_job_flow_20261229.sql); what an assistant is told lives in
    connect-core.ts (passDoc, nowOf). Here: one job, the wait for the tap, the files coming back, today's own video, the phone. */
-const APP_PICTURE = "https://lowispike.com/ai/app.webp";      /* a real picture of the app, made for this: no numbers in it */
+/* a real picture of the app in the person's language (ai/app-en|de|es.webp): a new person's own page, no made-up numbers in it */
+const appPicture = (lang: unknown) => "https://lowispike.com/ai/app-" + CC.langOf(lang) + ".webp";
 async function jobOf(uid: string, id: string): Promise<Row | null> { return UUID.test(id) ? (await jobsOf(uid)).find((j) => j.id === id) || null : null; }
 /* the state now; with `wait` it answers the moment the person approved, or after that many seconds. Being told "approved" starts the
    clock of the official video. */
@@ -195,7 +196,7 @@ async function nextOf(uid: string, owner: boolean): Promise<Row> {
   const pick = () => { const old = jobs.slice().reverse(); return old.find((j) => j.state === "approved") || old.find((j) => j.state === "queued" || j.state === "working") || null; };
   let job = pick();
   if (!job && always && !jobs.some((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0)) {
-    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps }, { scripts: w.scripts, lang: w.lang, app: APP_PICTURE }) as Row | null;
+    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
     if (payload && w.scripts.length) { const made = await call("studio_job_create_daily", { p_uid: uid, p_title: payload.title, p_payload: payload }) as Row | null; if (made?.id) { jobs = await jobsOf(uid); job = pick(); } }
   }
   if (job) { await call("studio_job_seen", { p_uid: uid, p_id: job.id, p_pick: true }); job = (await withInputs(uid, [job]))[0]; }
@@ -562,7 +563,7 @@ async function app(req: Request): Promise<Response> {
       const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
       /* 29 Dec 2026 (night): a food video carries the 3 best viral scripts of the swipe file, in full, in the person's language */
       const w = kind === "food_video" ? await wordsFor(me.uid, me.owner) : null;
-      const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: APP_PICTURE });
+      const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
       const made = await call("studio_job_create", { p_uid: me.uid, p_kind: kind, p_title: payload.title, p_payload: payload }) as Row | null;

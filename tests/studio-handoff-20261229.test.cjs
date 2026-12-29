@@ -8,14 +8,13 @@
    file store that behave as supabase/tx/studio_connect_pass_20261229.sql says, the SQL's own guards, and the pages. The SQL itself
    ran in a throwaway PostgreSQL with the function file (TESTING.md); that run is not part of this file.
    Fixture people only: Lena is a member, Ana is not. */
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), crypto = require('crypto'), url = require('url');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const CC = require('../studio/connect-core.js'), FC = require('../studio/food-video-core.js');
 const HO = R('studio/handoff.js'), CSS = R('studio/connect.css'), FN = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/studio_connect_pass_20261229.sql');
 const AM = R('studio/ai-media.js'), RX = R('studio/remix.js'), HOME = R('studio/home.js'), CX = R('studio/connect.js'), PAGE = R('studio/index.html');
-const BASE = 'https://db.example', F = BASE + '/functions/v1/studio-mcp', SRK = 'service-role-key', ANON = 'anon-key';
-const LENA = '11111111-1111-4111-8111-111111111111', ANA = '33333333-3333-4333-8333-333333333333', SESSIONS = { 'session.lena.x': LENA, 'session.ana.x': ANA };
-const sha = t => crypto.createHash('sha256').update(t).digest('hex'), HEX = /^[0-9a-f]{64}$/, TK = 'a'.repeat(43);
+const BASE = 'https://db.example', F = BASE + '/functions/v1/studio-mcp', LENA = '11111111-1111-4111-8111-111111111111';
+const sha = t => crypto.createHash('sha256').update(t).digest('hex'), TK = 'a'.repeat(43);
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(400, 7)]), JPG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
 
 /* ---------------- the rules that need no server ---------------- */
@@ -44,16 +43,24 @@ test('what a file is comes from its first bytes: a web page about a video is not
   assert.equal(CC.sniff(Buffer.from('abc')), null); assert.equal(CC.sniff(null), null);
 });
 
-test('the page an assistant reads: plain steps, the job with ready addresses, the key offered once, and nothing it must guess', () => {
-  const job = { id: 'j-1', kind: 'food_video', title: 'Eggs and potatoes', state: 'queued', payload: { rules: ['r1'] }, inputs: [{ name: 'food.jpg', url: 'https://files.example/x' }], put: 'https://files.example/put' };
+/* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): seven steps (source card, progress, the free preview, wait for the OK, the official video); a job says how its preview,
+   its official video and its stills come back, in their own addresses; the way to stay connected is the OAuth sign-in, a key only for an
+   assistant that cannot, and it can be asked for again. Before: 4 steps, one done address, a key once. */
+test('the page an assistant reads: plain steps, the job with ready addresses, the sign-in before any key, and nothing it must guess', () => {
+  const job = { id: 'j-1', kind: 'food_video', title: 'Eggs and potatoes', state: 'queued', payload: { flow: 'preview_first', rules: ['r1'] }, inputs: [{ name: 'food.jpg', url: 'https://files.example/x' }], put: { 'preview.mp4': 'https://files.example/put' } };
   const d = CC.passDoc(BASE, TK, { minutes: 180, keyed: false, jobs: [job] }), all = JSON.stringify(d);
-  assert.equal(d.steps.length, 4); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.steps[3], /Do not post it anywhere/);
-  assert.equal(d.jobs[0].send_back.done, F + '/go/' + TK + '/done?job=j-1&video_url='); assert.equal(d.jobs[0].send_back.put_to, 'https://files.example/put');
-  assert.match(d.jobs[0].send_back.if_you_hold_the_file_itself, /uploaded=video\.mp4$/); assert.deepEqual(d.jobs[0].inputs, job.inputs);
-  assert.match(d.stay_connected, new RegExp('/go/' + TK + '/key\\?name=')); assert.equal(d.link_works_for_minutes, 180); assert.equal(d.never.length, 3);
+  assert.equal(d.steps.length, 7); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.steps[6], /Never post it/);
+  for (const [i, re] of [[1, /source card first/], [2, /tell_progress/], [3, /FREE preview/], [4, /wait_for_ok/], [5, /When it says approved/]]) assert.match(d.steps[i], re);
+  const back = d.jobs[0].send_back, at = F + '/go/' + TK;
+  assert.equal(back.preview, at + '/done?job=j-1&kind=preview&video_url='); assert.equal(back.official, at + '/done?job=j-1&kind=official&video_url='); assert.equal(back.stills, at + '/done?job=j-1&image_url='); assert.equal(back.done, undefined);
+  assert.deepEqual(back.put_to, job.put); assert.match(back.if_you_hold_the_files_yourself, /&uploaded=<file name>, once for each/); assert.match(back.if_you_hold_the_files_yourself, /\/put\?job=j-1&name=/); assert.deepEqual(d.jobs[0].inputs, job.inputs);
+  assert.equal(d.jobs[0].tell_progress, at + '/progress?job=j-1&stage='); assert.equal(d.jobs[0].wait_for_ok, at + '/status?job=j-1&wait=' + CC.PASS.hold); assert.match(d.jobs[0].now, /FREE preview now/); assert.match(d.more_scripts, /\/search\?q=/); assert.match(d.more_scripts, /never for the dish/);
+  assert.match(d.stay_connected.best, /remote MCP servers that sign in with OAuth/); assert.ok(d.stay_connected.best.includes(F)); assert.match(d.stay_connected.best, /no key to copy/); assert.match(d.stay_connected.only_if_you_cannot, new RegExp('/go/' + TK + '/key\\?name=')); assert.match(d.stay_connected.only_if_you_cannot, /Never ask your person to copy a key/);
+  assert.match(d.link_works, /as long as this video is open/); assert.equal(d.never.length, 4); assert.match(d.never[2], /Never make the official video before it is approved/);
+  const photo = CC.passDoc(BASE, TK, { minutes: 180, jobs: [{ id: 'j-2', kind: 'talk_video', state: 'queued', payload: { make: 'photo' }, inputs: [] }] }).jobs[0]; assert.equal(photo.send_back.done, at + '/done?job=j-2&video_url=', 'a single photo has no preview: one address'); assert.equal(photo.wait_for_ok, '');
   assert.ok(!/uid|user_id|service|secret/i.test(all), 'no account id and no inner word on the page');
   const none = CC.passDoc(BASE, TK, { minutes: 5, keyed: true, jobs: [] });
-  assert.equal(none.steps.length, 0); assert.match(none.hello, /Nothing is waiting/); assert.match(none.stay_connected, /already taken/);
+  assert.equal(none.steps.length, 0); assert.match(none.hello, /Nothing is waiting/); assert.match(none.link_works, /for 5 minutes/); assert.equal(none.more_scripts, '');
 });
 
 test('what the person pastes: one sentence and the address, in three languages, with no code and no step to come back for', () => {
@@ -66,81 +73,18 @@ test('what the person pastes: one sentence and the address, in three languages, 
 
 test('the jobs: a food job carries the person\'s own photo; both kinds say how the result comes back either way', () => {
   const f = CC.foodJobOf({ title: 'Eggs and potatoes', steps: ['Eggs', 'Potatoes'], photo: true });
-  assert.deepEqual(f.inputs, ['food.jpg']); assert.match(f.rules[0], /inputs\/food\.jpg/); assert.match(f.rules[0], /Eggs, Potatoes/);
-  assert.deepEqual(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] }).inputs, []); assert.match(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] }).rules[0], /^The dish: Soup/);
+  /* night: the words come first in the rules (a viral text, never the dish), then the pictures. Before: rules[0] was the dish. */
+  const pics = j => j.rules.find(r => /^THE PICTURES/.test(r));
+  assert.deepEqual(f.inputs, ['food.jpg']); assert.match(pics(f), /inputs\/food\.jpg/); assert.match(pics(f), /Eggs, Potatoes/);
+  assert.deepEqual(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] }).inputs, []); assert.match(pics(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] })), /Soup/);
   const t = CC.talkJobOf({ text: 'I talk about my granola today', say: 'typed' });
-  for (const j of [f, t]) assert.match(j.rules[j.rules.length - 1], /send_back on the page you opened, or upload_start and upload_complete/);
+  for (const j of [f, t]) assert.match(j.rules[j.rules.length - 1], /back the way you were told/);
   for (const j of [f, t]) assert.match(j.rules[j.rules.length - 1], /Never post/);
   assert.deepEqual(CC.JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg']);
 });
 
-/* ---------------- the real function file against a stand-in database and file store ---------------- */
-function world() {
-  const db = { links: [], jobs: [], passes: [], files: {}, hops: {}, dns: null, members: new Set([LENA]), log: [], now: 1000, web: { '/final.mp4': [MP4, 'video/mp4'], '/still.jpg': [JPG, 'image/jpeg'], '/page': [Buffer.from('<!doctype html><title>x</title>'), 'text/html'], '/huge.mp4': [null, 'video/mp4'] } };
-  const uuid = () => crypto.randomUUID(), live = p => p.expires > db.now;
-  const rpc = {
-    is_app_owner: () => false,
-    studio_member_uid: ({ p }) => db.members.has(p),
-    studio_connect_use: ({ p_hash }) => { const l = db.links.find(x => x.hash === p_hash && !x.off); return l && db.members.has(l.uid) ? { uid: l.uid, owner: false, over: false } : null; },
-    studio_connect_state: ({ p_uid }) => ({ on: db.links.some(l => l.uid === p_uid && !l.off), since: null, used: null, waiting: 0 }),
-    studio_connect_links_list: ({ p_uid }) => db.links.filter(l => l.uid === p_uid && !l.off).map(l => ({ id: l.id, name: l.name })),
-    studio_connect_ask_mine: () => [],
-    studio_connect_off: ({ p_uid }) => { db.links.forEach(l => { if (l.uid === p_uid) l.off = true; }); return true; },
-    studio_job_create: ({ p_uid, p_kind, p_title, p_payload }) => { const j = { id: uuid(), uid: p_uid, kind: p_kind, state: 'queued', title: p_title, payload: p_payload, files: [], created_at: 't' }; db.jobs.unshift(j); return { id: j.id, waiting: 1 }; },
-    studio_job_set: ({ p_uid, p_id, p_state, p_files }) => { const j = db.jobs.find(x => x.id === p_id && x.uid === p_uid && x.state !== 'deleted'); if (!j) return false; j.state = p_state; if (p_files) j.files = p_files; return true; },
-    studio_connect_pass_open: ({ p_uid, p_hash, p_job, p_minutes, p_max }) => { assert.match(p_hash, HEX);
-      if (!db.members.has(p_uid)) return { error: 'members' };
-      if (p_job && !db.jobs.some(j => j.id === p_job && j.uid === p_uid && (j.state === 'queued' || j.state === 'working'))) return { error: 'job' };
-      if (db.passes.filter(p => p.uid === p_uid).length >= p_max) return { error: 'limit' };
-      db.passes.push({ uid: p_uid, hash: p_hash, job: p_job, expires: db.now + p_minutes * 60, calls: 0, keyed: false }); return { ok: true, minutes: p_minutes }; },
-    studio_connect_pass_use: ({ p_hash, p_max }) => { const p = db.passes.find(x => x.hash === p_hash); if (!p || !live(p) || !db.members.has(p.uid)) return null; const over = p.calls >= p_max; if (!over) p.calls++;
-      return { uid: p.uid, job: p.job, owner: false, keyed: p.keyed, minutes: Math.ceil((p.expires - db.now) / 60), over }; },
-    studio_connect_pass_key: ({ p_hash, p_token_hash, p_name }) => { assert.match(p_token_hash, HEX); const p = db.passes.find(x => x.hash === p_hash); if (!p || !live(p)) return { state: 'gone' }; if (p.keyed) return { state: 'taken' };
-      if (!db.members.has(p.uid)) return { state: 'members' }; db.links.push({ id: uuid(), uid: p.uid, hash: p_token_hash, name: p_name }); p.keyed = true; return { state: 'ok' }; },
-    studio_connect_pass_end: ({ p_uid }) => { let n = 0; db.passes.forEach(p => { if (p.uid === p_uid && live(p)) { p.expires = db.now; n++; } }); return n; },
-  };
-  db.fetch = async (input, init) => {
-    const u = new URL(typeof input === 'string' ? input : input.url), h = new Headers(init && init.headers), who = (h.get('authorization') || '').replace(/^Bearer /, ''), method = (init && init.method) || 'GET';
-    const J = (status, v) => new Response(JSON.stringify(v), { status, headers: { 'content-type': 'application/json' } });
-    if (u.hostname === 'cdn.lena-kocht.example') {      /* the open internet, as far as this test goes */
-      db.log.push({ path: 'WEB ' + u.pathname, body: '', who: '' });
-      if (db.hops[u.pathname]) return new Response(null, { status: 302, headers: { location: db.hops[u.pathname] } });
-      const hit = db.web[u.pathname]; if (!hit) return new Response('no', { status: 404 });
-      if (!hit[0]) return new Response('x', { status: 200, headers: { 'content-type': hit[1], 'content-length': String(90 * 1024 * 1024) } });
-      const r = new Response(hit[0], { status: 200, headers: { 'content-type': hit[1] } }); Object.defineProperty(r, 'url', { value: u.href }); return r;
-    }
-    assert.equal(u.origin, BASE, 'nothing else is asked: ' + u.origin);
-    const raw = init && init.body != null ? init.body : '', body = typeof raw === 'string' ? raw : '';
-    db.log.push({ path: u.pathname + u.search, body, who });
-    if (u.pathname === '/auth/v1/user') return SESSIONS[who] ? J(200, { id: SESSIONS[who] }) : J(401, {});
-    if (u.pathname.startsWith('/storage/v1/')) {
-      assert.equal(who, SRK, 'the file store is asked with the service role only'); const p = u.pathname.replace('/storage/v1/', '');
-      if (p.startsWith('object/upload/sign/studio-assistant/')) return J(200, { url: '/' + p + '?token=up' });
-      if (p === 'object/list/studio-assistant') { const b = JSON.parse(body || '{}'); return J(200, Object.keys(db.files).filter(k => k.startsWith(b.prefix + '/')).map(k => ({ name: k.slice(b.prefix.length + 1) }))); }
-      if (p.startsWith('object/sign/studio-assistant/')) { const k = p.replace('object/sign/studio-assistant/', ''); return db.files[k] ? J(200, { signedURL: '/object/sign/studio-assistant/' + k + '?token=dl' }) : J(400, {}); }
-      if (method === 'POST' && p.startsWith('object/studio-assistant/')) { db.files[p.replace('object/studio-assistant/', '')] = { bytes: raw.length || raw.byteLength, type: h.get('content-type') }; return J(200, { Key: p }); }
-      return J(404, {});
-    }
-    const p = u.pathname.replace('/rest/v1/', '');
-    if (p.startsWith('rpc/')) { const f = rpc[p.slice(4)]; if (!f) return J(404, {}); if (p !== 'rpc/is_app_owner') assert.equal(who, SRK, 'the database is asked with the service role only'); return J(200, f(JSON.parse(body || '{}'))); }
-    if (p === 'studio_assistant_jobs') { const uid = (u.searchParams.get('uid') || '').replace('eq.', ''); return J(200, db.jobs.filter(j => j.uid === uid && j.state !== 'deleted')); }
-    return J(200, []);
-  };
-  return db;
-}
-let HANDLER = null;
-async function withWorld(db, work) {
-  if (!HANDLER) {
-    globalThis.Deno = { env: { get: k => ({ SUPABASE_URL: BASE, SUPABASE_ANON_KEY: ANON, SUPABASE_SERVICE_ROLE_KEY: SRK })[k] }, serve: h => { HANDLER = h; } };
-    await import(url.pathToFileURL(path.join(ROOT, 'supabase/functions/studio-mcp/index.ts')).href); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
-  }
-  const realFetch = globalThis.fetch, said = [], real = {};
-  for (const k of ['log', 'info', 'warn', 'error', 'debug']) { real[k] = console[k]; console[k] = (...a) => { const line = a.join(' '); if (!/^\(node:\d+\) /.test(line)) said.push(line); }; }
-  globalThis.fetch = db.fetch;
-  const app = async (session, body) => { const r = await HANDLER(new Request(F, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://lowispike.com', authorization: 'Bearer ' + session }, body: JSON.stringify(body) })); return { status: r.status, j: await r.json().catch(() => null) }; };
-  const get = async (u, o) => { const r = await HANDLER(new Request(u, o || { method: 'GET' })); return { status: r.status, j: await r.json().catch(() => null), r }; };
-  try { return await work({ app, get, said }); } finally { globalThis.fetch = realFetch; for (const k of Object.keys(real)) console[k] = real[k]; }
-}
+/* ---------------- the real function file against a stand-in database and file store (tests/studio-world.cjs since the night of 29 Dec) ---------------- */
+const { world, withWorld } = require('./studio-world.cjs');
 const FOOD = { action: 'job_create', kind: 'food_video', title: 'Eggs, tuna and potatoes', steps: ['Eggs', 'Potatoes', 'Tuna'], bite: false, photo: true };
 const enc = encodeURIComponent, WEB = 'https://cdn.lena-kocht.example';
 
@@ -156,7 +100,7 @@ test('the function: with NOBODY connected a job is made, a pass is one address, 
     r = await get(P);
     assert.equal(r.status, 200); assert.equal(r.r.headers.get('cache-control'), 'no-store'); assert.equal(r.r.headers.get('x-robots-tag'), 'noindex'); assert.equal(r.r.headers.get('access-control-allow-origin'), '*');
     assert.equal(r.j.jobs.length, 1); assert.equal(r.j.jobs[0].id, job); assert.equal(r.j.jobs[0].inputs[0].name, 'food.jpg'); assert.match(r.j.jobs[0].inputs[0].url, /^https:\/\/db\.example\/storage\/v1\/object\/sign\//);
-    assert.ok(r.j.jobs[0].send_back.done.startsWith(P + '/done?job=' + job)); assert.match(r.j.jobs[0].send_back.put_to, /object\/upload\/sign\/studio-assistant\/.*\/video\.mp4\?token=/);
+    assert.ok(r.j.jobs[0].send_back.preview.startsWith(P + '/done?job=' + job)); assert.match(r.j.jobs[0].send_back.put_to['preview.mp4'], /object\/upload\/sign\/studio-assistant\/.*\/preview\.mp4\?token=/); assert.equal(db.jobs[0].state, 'working', 'reading the page is picking it up: the clock runs');
     assert.ok(!JSON.stringify(r.j).replace(/https:\/\/[^"\s]+/g, '').includes(LENA), 'the page does not show the account id in words');      /* it is inside the signed addresses only */
     assert.equal(said.length, 0, 'nothing is logged');
   });
@@ -175,12 +119,12 @@ test('the function: the video comes back by its address with one GET; a page, ht
     r = await get(P + '/done?job=' + job); assert.equal(r.status, 400); assert.equal(r.j.error, 'nothing_sent');
     assert.equal(db.jobs[0].files.length, 0, 'nothing was kept from the refused tries');
     r = await get(D + enc(WEB + '/final.mp4') + '&image_url=' + enc(WEB + '/still.jpg'));
-    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.deepEqual(r.j.kept, ['video.mp4', 'still-1.jpg']); assert.match(r.j.say_to_your_person, /Your video is in LOWiSPIKE/);
-    assert.equal(db.jobs[0].state, 'ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind), ['video', 'image']); assert.equal(db.files[LENA + '/' + job + '/video.mp4'].type, 'video/mp4');
-    r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'ready'); assert.match(r.j.jobs[0].files[0].url, /^https:\/\/db\.example\/storage\//);      /* the Studio page shows it */
-    r = await get(P); assert.equal(r.j.jobs.length, 0); assert.match(r.j.hello, /Nothing is waiting/);
+    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); assert.deepEqual(r.j.still_missing, ['images', 'videos', 'credits', 'money'], 'it is asked for what it did not say');
+    assert.equal(db.jobs[0].state, 'preview_ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind), ['video', 'image']); assert.equal(db.files[LENA + '/' + job + '/preview.mp4'].type, 'video/mp4');
+    r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'preview_ready'); assert.match(r.j.jobs[0].files[0].url, /^https:\/\/db\.example\/storage\//);      /* the Studio page shows it */
+    r = await get(P); assert.equal(r.j.jobs.length, 1, 'the job stays on its page until the official video is there'); assert.match(r.j.jobs[0].now, /WAIT for your person/);
     r = await get(P + '/done', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, image_url: WEB + '/still.jpg' }) });
-    assert.equal(r.status, 200, 'a ready job still takes a still, by POST too'); assert.equal(db.jobs[0].files.length, 2);
+    assert.equal(r.status, 200, 'a job with a preview still takes a still, by POST too'); assert.equal(db.jobs[0].files.length, 2, 'the same picture twice stays one');
     assert.equal(said.length, 0);
   });
 });
@@ -191,22 +135,23 @@ test('the function: the other way back (the bytes to the signed address, then do
     const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url;
     let r = await get(P + '/done?job=' + job + '&uploaded=video.mp4'); assert.equal(r.status, 400); assert.equal(r.j.error, 'not_uploaded');
     db.files[LENA + '/' + job + '/video.mp4'] = { bytes: 99 };
-    r = await get(P + '/done?job=' + job + '&uploaded=video.mp4'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'ready');
+    r = await get(P + '/done?job=' + job + '&uploaded=video.mp4'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'preview_ready');
     r = await get(P + '/done?job=' + job + '&uploaded=' + enc('../../x/video.mp4')); assert.ok(r.status === 200 || r.status === 400); assert.ok(db.jobs[0].files.every(f => f.path.startsWith(LENA + '/' + job + '/')), 'a file outside the job is never taken');
   });
 });
 
-test('the function: the pass is traded once for a key that stays; the Connect page lists the assistant and "Switch off" ends open passes', async () => {
+/* night: some assistants cannot keep a raw key, so the way to stay connected is the sign-in; the key is what is left for the others, and
+   while the pass lives it can be fetched again (a new one, the one before ends). Before: once, then 409 already_taken. */
+test('the function: the pass is traded for a key that stays, as often as needed, one at a time; the Connect page lists the assistant and "Switch off" ends open passes', async () => {
   const db = world();
-  await withWorld(db, async ({ app, get }) => {
+  await withWorld(db, async ({ app, get, raw }) => {
     const P = (await app('session.lena.x', { action: 'pass_open' })).j.url;
-    let r = await get(P + '/key?name=Muse'); assert.equal(r.status, 200); assert.match(r.j.access_token, /^[A-Za-z0-9_-]{43,}$/); assert.match(r.j.keep, /does not expire/);
+    let r = await get(P + '/key?name=Muse'); assert.equal(r.status, 200); assert.match(r.j.access_token, /^[A-Za-z0-9_-]{43,}$/); assert.match(r.j.keep, /remote MCP server with OAuth/); assert.equal(r.j.mcp, F);
     const key = r.j.access_token; assert.equal(db.links[0].hash, sha(key)); assert.equal(db.links[0].name, 'Muse'); for (const l of db.log) assert.ok(!l.path.includes(key) && !l.body.includes(key), 'only the hash of the key reaches the database');
-    r = await get(P + '/key?name=Muse'); assert.equal(r.status, 409); assert.equal(r.j.error, 'already_taken'); assert.equal(db.links.length, 1);
     r = await app('session.lena.x', { action: 'link_state' }); assert.equal(r.j.on, true); assert.equal(r.j.links[0].name, 'Muse');
-    const m = await HANDLER(new Request(F, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer ' + key }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }));
+    const m = await raw(new Request(F, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer ' + key }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }));
     assert.equal(m.status, 200); assert.ok((await m.json()).result.tools.length >= 11, 'the key works at the ordinary door');
-    r = await get(P); assert.match(r.j.stay_connected, /already taken/);
+    r = await get(P + '/key?name=Muse'); assert.equal(r.status, 200); assert.equal(db.links.length, 1, 'still one assistant'); assert.notEqual(r.j.access_token, key); assert.equal(db.links[0].hash, sha(r.j.access_token), 'the older key has ended'); assert.match(r.j.keep, /has ended/);
     r = await app('session.lena.x', { action: 'link_off' }); assert.equal(r.j.on, false);
     r = await get(P); assert.equal(r.status, 404); assert.match(r.j.say_to_your_person, /tap Send in LOWiSPIKE again/);
   });
@@ -221,7 +166,8 @@ test('the function: a pass reaches its own job only, ends with time, and only a 
     r = await get(P1); assert.deepEqual(r.j.jobs.map(j => j.id), [j1]);
     const P0 = (await app('session.lena.x', { action: 'pass_open' })).j.url; r = await get(P0); assert.equal(r.j.jobs.length, 2, 'a pass without a job shows what waits');
     r = await get(F + '/go/' + 'b'.repeat(43)); assert.equal(r.status, 404); assert.equal(r.j.error, 'link_too_old');
-    db.now += CC.PASS.minutes * 60 + 1; r = await get(P1); assert.equal(r.status, 404, 'after its time the pass is over');
+    db.now += CC.PASS.minutes * 60 + 1; r = await get(P1); assert.equal(r.status, 200, 'night: the pass of a video lives as long as that video is open (before: 180 minutes)'); r = await get(P0); assert.equal(r.status, 404, 'a pass without a video ends with its time');
+    db.now += 8 * 86400; r = await get(P1); assert.equal(r.status, 404, 'and after a week at the latest');
     r = await get(P1 + '/key?name=x'); assert.equal(r.status, 404); assert.equal(db.links.length, 0);
     r = await app('session.ana.x', { action: 'pass_open' }); assert.equal(r.status, 403); assert.equal(r.j.error, 'members_only');
     r = await app('session.lena.x', { action: 'pass_open', job: crypto.randomUUID() }); assert.equal(r.status, 400); assert.equal(r.j.error, 'job');
@@ -246,7 +192,7 @@ test('a name or a redirect that points inside is refused before anything there i
       globalThis.Deno.resolveDns = async (h, k) => { if (k === 'A') return ['93.184.216.34']; return ['fd00::5']; };
       let n = asked(); r = await get(D + enc(WEB + '/final.mp4')); assert.equal(r.status, 400, 'one inside address is enough to refuse'); assert.equal(asked(), n);
       globalThis.Deno.resolveDns = async (h, k) => { if (k === 'A') return ['93.184.216.34']; throw new Error('none'); };
-      db.hops['/ok'] = '/final.mp4'; r = await get(D + enc(WEB + '/ok')); assert.equal(r.status, 200, 'an honest redirect still works'); assert.deepEqual(r.j.kept, ['video.mp4']);
+      db.hops['/ok'] = '/final.mp4'; r = await get(D + enc(WEB + '/ok')); assert.equal(r.status, 200, 'an honest redirect still works'); assert.deepEqual(r.j.kept, ['preview.mp4']);
     } finally { delete globalThis.Deno.resolveDns; }
   });
 });
@@ -273,7 +219,8 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
   assert.match(door, /AbortSignal\.timeout\(45000\)/); assert.match(door, /redirect: "manual"/); assert.ok(!/redirect: "follow"/.test(door), 'a redirect is never followed before it is checked'); assert.equal((door.match(/CC\.PASS\.maxBytes/g) || []).length, 2);
   assert.match(door, /CC\.sniff\(all\)/); assert.match(door, /what\.kind !== want/);
   assert.match(door, /studio_connect_pass_use/); assert.match(door, /who\.over === true/); assert.match(door, /!only \|\| j\.id === only/);
-  assert.ok(!/studioOf\(|swipe|studio_accounts/.test(door), 'a pass shows jobs, never the swipe file or the account');
+  /* night: a pass may also search the saved viral scripts, exactly as the connected tools do (swipe_search, swipe_get), so nobody falls back to a made-up formula. The account itself stays out. Before: never the swipe file. */
+  assert.ok(!/studioOf\(|studio_accounts/.test(door), 'a pass never reads the account itself'); assert.match(door, /CC\.run\(act === "search" \? "swipe_search" : "swipe_get"/); assert.equal((door.match(/swipe_/g) || []).length, 2 + (door.match(/same as swipe_search and swipe_get/) ? 2 : 0));
   assert.match(FN, /if \(d\.door === "pass"\) return pass\(req, d\.token, d\.act \|\| ""\);/);
   assert.match(FN, /b\.action === "pass_open"/); assert.ok(!/error: "no_link"/.test(FN), 'no "connect first" any more');
   assert.match(FN, /studio_connect_pass_end/);
@@ -282,17 +229,19 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
 
 /* ---------------- the pages ---------------- */
 test('the hand-off page: two taps, then the finished video in the same place; no code, no Yes, nothing by itself', () => {
-  assert.match(HO, /W\.StudioHandoff = \{open: open/); assert.match(HO, /action: 'pass_open'/); assert.match(HO, /C\.passSay\(L, j\.url, !me\.join\)/);
-  assert.match(HO, /btn\('copy', t\(ST\.copied \? 'hoCopied' : 'hoCopy'\), 'ld-btn--primary', H\.open \? '1' : ''/, 'tap 1: copy; numbered only when there is a second button to count to');
+  /* night: the page follows the whole way of a video; the two taps are one part of it (taps()), and connecting needs no pass any more: the
+     sentence holds the one address everybody may know, the sign-in does the rest. Before: a pass for connecting too. */
+  assert.match(HO, /W\.StudioHandoff = \{line: line, open: open/); assert.match(HO, /action: 'pass_open'/); assert.match(HO, /ST\.join \? C\.passSay\(L, C\.fnUrl\(S\.SBURL\), false\)/); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
+  assert.match(HO, /btn\('copy', t\(ST\.copied \? 'hoCopied' : label \|\| 'hoCopy'\), 'ld-btn--primary', H\.open \? '1' : ''/, 'tap 1: copy; numbered only when there is a second button to count to');
   assert.match(HO, /data-ho="open" href="' \+ esc\(H\.open\)/, 'tap 2: open the assistant (once its address is set)');
-  assert.match(HO, /share = !H\.open && canShare\(\)/, 'without that address the phone\'s own Send sheet is tap 1');
-  assert.match(HO, /navigator\.share\(\{text: me\.text\}\)/); assert.match(HO, /S\.copy\(me\.text\)/);
+  assert.match(HO, /shr = !H\.open && canShare\(\)/, 'without that address the phone\'s own Send sheet is tap 1');
+  assert.match(HO, /navigator\.share\(\{text: textOf\(job\(\)\)\}\)/); assert.match(HO, /var me = ST, x = textOf\(job\(\)\); S\.copy\(x\)/);
   assert.ok(!/ask_open|ask_yes|codeShow|user_code/.test(HO), 'no code and no Yes on this page');
-  assert.match(HO, /<video class="ho-vid"/); for (const k of ['save', 'post', 'del']) assert.match(HO, new RegExp("btn\\('" + k + "'"));
+  assert.match(HO, /<video class="ho-vid"/); for (const k of ['save', 'post', 'yes']) assert.match(HO, new RegExp("btn\\('" + k + "'")); assert.match(HO, /data-ho="del"/);
   assert.match(HO, /if \(D\.hidden \|\| Date\.now\(\) - me\.since > LONG\) return;/, 'it asks the server only while the page is on screen, and not for ever');
-  assert.match(HO, /onClose: function \(\) \{ clearTimeout\(pollT\)/); assert.ok(!/setInterval/.test(HO));
+  assert.match(HO, /onClose: function \(\) \{ clearTimeout\(pollT\)/); /* night: one interval, the running clock, only while something is being made, and it asks nobody. Before: none. */ assert.equal((HO.match(/setInterval\(/g) || []).length, 1); assert.match(HO, /clearInterval\(tockT\); if \(state === 'make'\) tockT = setInterval\(tock, 1000\);/);
   assert.match(HO, /action: 'job_posted'/); assert.ok(HO.indexOf("navigator.share({files: [fl]") < HO.indexOf("action: 'job_posted'"), 'posted is only said after the person\'s own share');
-  assert.match(HO, /if \(!me\.sure\) \{ me\.sure = true;/, 'Delete asks for a second tap');
+  assert.match(HO, /if \(!me\.sure\) \{ me\.sure = true;/, 'Delete asks for a second tap'); assert.match(HO, /action: 'job_approve'/);
   for (const k of (HO.match(/t\('(ho\w+)'/g) || []).map(s => s.slice(3, -1)).concat(['hoWork', 'hoWait', 'hoLeadJob', 'hoLeadJoin', 'hoThen', 'hoThenJoin', 'hoFine', 'hoFineJoin', 'hoSub', 'hoSubJoin', 'hoSave', 'hoSavePic', 'hoFull', 'hoLimit', 'hoFail', 'hoDoneT', 'hoT', 'hoAdd', 'passSayJob', 'passSayJoin'])) {
     const w = CC.TX[k]; assert.ok(Array.isArray(w) && w.length === 3 && w.every(x => typeof x === 'string' && x.length > 1), 'three languages: ' + k); assert.equal(new Set(w).size >= 2, true, k);
   }
@@ -321,10 +270,11 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   const more = HOME.slice(HOME.indexOf('function aiMoreRows('), HOME.indexOf('function aiRows(')); assert.ok(!/row\('remix'/.test(more), 'the talking video is no longer behind More AI');
   assert.equal(FC.t('rowT', 'en'), 'Cooking video'); assert.equal(require('../studio/remix-core.js').t('rowT', 'en'), 'Talking video');
   assert.match(CX, /if \(k === 'add'\) \{ if \(W\.StudioHandoff\) return W\.StudioHandoff\.open\(/, 'connecting is the same two taps');
-  assert.match(CX, /W\.StudioConnect = \{open: open, call: call,/);
+  assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="connect.js?v=5"></script>') < at('<script src="handoff.js?v=2"></script>'));
-  for (const tag of ['connect.css?v=4', 'connect-core.js?v=5', 'home.js?v=20', 'ai-media.js?v=16', 'food-video-core.js?v=7', 'remix.js?v=10', 'remix-core.js?v=10']) at(tag);
+  /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11 */
+  assert.ok(at('<script src="connect.js?v=6"></script>') < at('<script src="handoff.js?v=3"></script>'));
+  for (const tag of ['connect.css?v=5', 'connect-core.js?v=6', 'home.js?v=20', 'ai-media.js?v=17', 'food-video-core.js?v=7', 'remix.js?v=11', 'remix-core.js?v=10']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

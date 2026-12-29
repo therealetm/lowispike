@@ -1,0 +1,99 @@
+/* ward-box.css (30 Dec 2026): the widget room (Today, Kitchen, Workout, Cycle, Settings) as bento boxes. Emmanuel: "Even the workout room has that bento
+   box. You know, you could add a little bit of glow, just like the bento box and link tree." The parts and their rules are bento.css's; the
+   rooms are drawn by five modules with their own names (my-stats.js, fridge-kitchen.js, kitchen-proof.js, gym-room.js, cycle-world.js), so this
+   one file, loaded last, gives those names the tray and the compartment's light. Only light and layout: what a part does stays with its
+   module. No blur, nothing moves. A workout that fills the screen (data-wk-full) is not a room and is left alone. */
+/* the tray: one a room */
+html:root #rdWard3#rdWard3#rdWard3 :is([data-room=days],[data-room=kitchen],[data-room=move],[data-room=cycle],[data-room=settings])>.w3-slot:not(.w3-pslot):not(:empty){--bx-k:#5eead4;box-sizing:border-box!important;width:auto!important;margin:0 -8px!important;padding:7px!important;border-radius:28px!important;border:1px solid rgba(255,255,255,.18)!important;background:radial-gradient(86% 220px at 50% 0,rgba(94,234,212,.10),transparent 72%),#0c0c0c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.5),0 0 54px -10px rgba(94,234,212,.4)!important}
+/* the compartments and their light */
+html:root #rdWard3#rdWard3#rdWard3 .ms .ms-xp,html:root #rdWard3#rdWard3#rdWard3 .ms-t.ms-t,html:root #rdWard3#rdWard3#rdWard3 .ms-past.ms-past,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-zone,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-card,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act:not(.kg-act-pri),html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pill,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-ess.kg-rowb,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-today,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tile,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-row,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-ate,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-note,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-vbody,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-m:not(.on),html:root #rdWard3#rdWard3#rdWard3 .wk .wk-opt:not(.on),html:root #rdWard3#rdWard3#rdWard3 .cyw-card,html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-head,html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-list{--bx-w:20%;border:1px solid color-mix(in srgb,var(--bx-k) 44%,rgba(255,255,255,.12))!important;border-radius:14px!important;color:#fff!important;background:radial-gradient(60% 1.5px at 50% 0,color-mix(in srgb,var(--bx-k) 72%,#fff),transparent),radial-gradient(125% 96% at 20% -14%,color-mix(in srgb,var(--bx-k) var(--bx-w),transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 7%,#171717),#121212)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 30%,rgba(255,255,255,.06)),0 0 15px -5px color-mix(in srgb,var(--bx-k) 70%,transparent)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms .ms-xp,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-today{--bx-w:38%;border-radius:21px 21px 14px 14px!important;border-color:color-mix(in srgb,var(--bx-k) 72%,rgba(255,255,255,.12))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 26px -6px color-mix(in srgb,var(--bx-k) 80%,transparent)!important}
+/* colours: food is amber, moving is blue, the past is violet; the week's rows wear the colour of the thing they count */
+html:root #rdWard3#rdWard3#rdWard3 .ms-eat,html:root #rdWard3#rdWard3#rdWard3 .ms-stick .ms-sr:nth-child(2),html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pantry{--bx-k:#ffb866}
+html:root #rdWard3#rdWard3#rdWard3 .ms-mv,html:root #rdWard3#rdWard3#rdWard3 .ms-stick .ms-sr:nth-child(3),html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-fridge,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act:not(.kg-act-pri){--bx-k:#8bcbff}
+html:root #rdWard3#rdWard3#rdWard3 .ms-past,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-ess.kg-rowb{--bx-k:#c59bff}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-card{--bx-k:#ff6aa9}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pill{--bx-k:#9be38a}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act:not(.kg-act-pri)~.kg-act:not(.kg-act-pri){--bx-k:#ffb866}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+1){--bx-k:#5eead4}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+2){--bx-k:#ff6aa9}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+3){--bx-k:#ffb866}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+4){--bx-k:#c59bff}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+5){--bx-k:#8bcbff}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+6){--bx-k:#9be38a}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:nth-child(7n+7){--bx-k:#ff7468}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+1){--bx-k:#8bcbff}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+2){--bx-k:#9be38a}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+3){--bx-k:#ffb866}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+4){--bx-k:#c59bff}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+5){--bx-k:#b9c4cf}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>:nth-child(6n+6){--bx-k:#5eead4}
+html:root #rdWard3#rdWard3#rdWard3 .ms-ri,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-pic,html:root #rdWard3#rdWard3#rdWard3 .ms-sr>b{color:var(--bx-k)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-t:not(.on) .ms-ri{background:color-mix(in srgb,var(--bx-k) 20%,#141414)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bx-k) 50%,transparent)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms .ms-plate.on,html:root #rdWard3#rdWard3#rdWard3 .ms .ms-plate.next{border-color:var(--bx-k)!important;color:var(--bx-k)!important;background:color-mix(in srgb,var(--bx-k) 13%,#101010)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-plate{border-radius:11px!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-t .ms-bar1 i,html:root #rdWard3#rdWard3#rdWard3 .ms-c.full{background:var(--bx-k)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-c i{background:color-mix(in srgb,var(--bx-k) 62%,transparent)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-t .ms-plate>i{background:var(--bx-k)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-btn .ms-gain{color:var(--bx-k)!important}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-zh svg,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act:not(.kg-act-pri) svg,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pill>svg,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-ess svg,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-ch svg{color:var(--bx-k)!important}
+/* Cycle in rose and violet, Settings one light a group */
+html:root #rdWard3#rdWard3#rdWard3 .cyw-card:nth-of-type(odd){--bx-k:#ff8fb3}
+html:root #rdWard3#rdWard3#rdWard3 .cyw-card:nth-of-type(even){--bx-k:#c59bff}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-head{--bx-w:34%;border-radius:21px 21px 14px 14px!important}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:nth-child(2){--bx-k:#ff6aa9}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:nth-child(3){--bx-k:#8bcbff}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:nth-child(4){--bx-k:#c59bff}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:nth-child(5){--bx-k:#9be38a}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:nth-child(6){--bx-k:#ffb866}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec>h3{margin:14px 8px 9px!important;color:#fff!important;font-size:17px!important;font-weight:800!important}html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec{margin:0!important}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-row>svg:first-child{color:var(--bx-k)!important}
+html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-sec:last-of-type .cme-list{border-radius:14px 14px 21px 21px!important}
+html:root #rdWard3#rdWard3#rdWard3 .cyw-card+.cyw-card{margin-top:6px!important}html:root #rdWard3#rdWard3#rdWard3 .cyr :is(.cyw-b,.cyw-chip,.cyw-food){border-radius:14px!important}
+html:root #rdWard3#rdWard3#rdWard3 .cyw-fine{padding:0 8px 4px!important}
+html:root #rdWard3#rdWard3#rdWard3 .w3-room>.w3-slot:not(.w3-pslot):not(:empty){flex:0 0 auto!important}
+html:root #rdWard3#rdWard3#rdWard3 .cyr :is(.cyw-sec>.cyw-h,.cyw-sec>.cyw-s){margin-left:8px!important;margin-right:8px!important}
+html:root #rdWard3#rdWard3#rdWard3 .cyr .cyw-food{--bx-k:#ffb866;border-color:rgba(255,184,102,.4)!important;background:linear-gradient(180deg,#221c15,#121212)!important}
+html:root #rdWard3#rdWard3#rdWard3 .cyr .cyw-foods{gap:6px!important}
+/* the distances of a tray: 6 px between compartments, a heading stands on the tray */
+html:root #rdWard3#rdWard3#rdWard3 .ms{padding:0!important;max-width:none!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-h{margin:14px 8px 9px!important;font-size:17px!important;font-weight:800!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-three{gap:6px!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-past{margin-top:6px!important;border-radius:14px 14px 21px 21px!important}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-page,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-side,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-stage,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-acts{gap:6px!important}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-card,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-strip,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-zone,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-side,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pill{margin:0!important}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act.kg-act-pri{border-radius:21px 21px 14px 14px!important;min-height:58px!important;background:#5eead4!important;color:#06262b!important}
+html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-strip:last-child .kp-ess:last-child{border-radius:14px 14px 21px 21px!important}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-head{gap:6px!important}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows{gap:6px!important}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-h{margin:14px 8px 9px!important;font-weight:800!important}
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-pri,html:root #rdWard3#rdWard3#rdWard3 .ms .ms-pri,html:root #rdWard3#rdWard3#rdWard3 .ms .ms-btn,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-sec,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-crow .kg-btn,html:root #rdWard3#rdWard3#rdWard3 .ms-seg,html:root #rdWard3#rdWard3#rdWard3 .ms .ms-sg,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-back{border-radius:14px!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms .ms-btn,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-sec:not(.wk-acc),html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-crow .kg-btn:not(.kg-pri),html:root #rdWard3#rdWard3#rdWard3 .wk .wk-back{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.28)!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms-seg{background:#060606!important}
+html:root #rdWard3#rdWard3#rdWard3 .ms .ms-sg.on{background:color-mix(in srgb,var(--bx-k) 28%,#161616)!important;box-shadow:inset 0 0 0 1.5px var(--bx-k)!important}
+/* the Kitchen is as tall as what is in it and scrolls with the room; only while a sheet is open does it keep the fixed frame the sheet covers */
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv.kg-kitchen:not(:has(.kg-sheet:not([hidden]))){height:auto!important;overflow:visible!important}html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv.kg-kitchen:not(:has(.kg-sheet:not([hidden]))) .kg-page{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 .cyw-hint{border-radius:14px!important}
+/* the Kitchen's sheets (Add food, one food, the list): the tray itself, their foods and rows small compartments */
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet{--bx-k:#ffb866;border:0!important;border-radius:21px!important;background:radial-gradient(86% 200px at 50% 0,rgba(255,184,102,.12),transparent 72%),#0c0c0c!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet>.kg-sh-h{background:#14110e!important;border-bottom:1px solid rgba(255,184,102,.34)!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet .kg-close{border-radius:14px!important;background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.28)!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet :is(.kg-chip,.kg-row,.kg-food,.kg-real,.kg-big):not(.on):not(.kg-has):not(.kg-pri){background:linear-gradient(180deg,#1f1f1f,#141414)!important;border-color:rgba(255,255,255,.2)!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet :is(input,textarea){background:#060606!important;border-color:rgba(255,255,255,.26)!important;border-radius:14px!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv .kg-sheet .kg-btn{border-radius:14px!important}
+html:root:not(#_) #rdWard3#rdWard3#rdWard3 #kgOv:has(.kg-sheet:not([hidden]))>.kg-page{visibility:hidden!important}
+/* full rows: an odd last workout takes the whole width, picture beside the words; More is tiles too */
+html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:last-child:nth-child(odd){grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:14px!important;min-height:84px!important}
+/* Your details, the page behind the head of Settings: the same tray ground, one light a group */
+html:root:not(#_):not(#__) .yd-ov.yd-ov{background:linear-gradient(180deg,#030e1a,#041a22)!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-head{background:#030f1b!important;border-bottom:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-back{border-radius:14px!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-sec>h3{margin:16px auto 9px!important;padding:0 8px!important;font-size:17px!important;letter-spacing:-.01em!important;text-transform:none!important;color:#fff!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-card{--bx-k:#5eead4;border-radius:14px!important;border:1px solid color-mix(in srgb,var(--bx-k) 44%,rgba(255,255,255,.12))!important;background:radial-gradient(125% 96% at 20% -14%,color-mix(in srgb,var(--bx-k) 18%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 7%,#171717),#121212)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 30%,rgba(255,255,255,.06)),0 0 15px -5px color-mix(in srgb,var(--bx-k) 70%,transparent)!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-sec:nth-of-type(4n+2)>.yd-card{--bx-k:#ff6aa9!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-sec:nth-of-type(4n+3)>.yd-card{--bx-k:#9be38a!important}
+html:root:not(#_):not(#__) .yd-ov.yd-ov .yd-sec:nth-of-type(4n+4)>.yd-card{--bx-k:#c59bff!important}
+@container wk (max-width:599px){html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows{grid-template-columns:repeat(2,minmax(0,1fr))!important}html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>.wk-row{flex-direction:column!important;align-items:flex-start!important;gap:8px!important;min-height:104px!important;padding:12px!important}html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>.wk-row>.wk-svg:last-child{display:none!important}html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>.wk-row:last-child:nth-child(odd){grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:14px!important;min-height:68px!important;border-radius:14px 14px 21px 21px!important}}
+@container wk (min-width:600px){html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:last-child:nth-child(4n+3){grid-column:span 2!important}html:root #rdWard3#rdWard3#rdWard3 .wk .wk-rows>.wk-row:last-child:nth-child(odd){grid-column:1/-1!important}}
+@media (min-width:700px){html:root #rdWard3#rdWard3#rdWard3 .ms{gap:6px!important}html:root #rdWard3#rdWard3#rdWard3 .ms-past{border-radius:14px 21px 21px 14px!important;height:100%!important}html:root #rdWard3#rdWard3#rdWard3 #mv-screen.gym>.stack{max-width:none!important}html:root #rdWard3#rdWard3#rdWard3 #mv-screen.gym{max-width:none!important}}
+@media (prefers-contrast:more){html:root #rdWard3#rdWard3#rdWard3 .ms .ms-xp,html:root #rdWard3#rdWard3#rdWard3 .ms-t.ms-t,html:root #rdWard3#rdWard3#rdWard3 .ms-past.ms-past,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-zone,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-card,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-act:not(.kg-act-pri),html:root #rdWard3#rdWard3#rdWard3 #kgOv .kg-pill,html:root #rdWard3#rdWard3#rdWard3 #kgOv .kp-ess.kg-rowb,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-today,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tile,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-row,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-ate,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-note,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-vbody,html:root #rdWard3#rdWard3#rdWard3 .wk .wk-m:not(.on),html:root #rdWard3#rdWard3#rdWard3 .wk .wk-opt:not(.on),html:root #rdWard3#rdWard3#rdWard3 .cyw-card,html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-head,html:root #rdWard3#rdWard3#rdWard3 #cmePage .cme-list{border-color:#fff!important}}

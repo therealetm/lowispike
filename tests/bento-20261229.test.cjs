@@ -97,3 +97,18 @@ test('headings behind the Studio tabs are plain words, no capitals, and no word 
   for (const k of ['whichV', 'lenQ', 'howMany', 'readTalk', 'look', 'howWrite', 'best', 'textsIn', 'lineTop', 'knows']) { const m = H.match(new RegExp('\\b' + k + ": \\['([^']+)', '([^']+)', '([^']+)'\\]")); assert.ok(m, k); m.slice(1, 4).forEach((w) => assert.notStrictEqual(w, w.toUpperCase(), w)); }
   assert.ok(!/'[^']*\b(gold button|gold Record|goldenen Knopf|botón dorado)[^']*'/.test(H)); assert.ok(!/'[^']*(gold Write|goldene Schreiben|dorado Escribir)[^']*'/.test(M));
 });
+
+/* 30 Dec 2026: the widget room */
+test('the widget room is a bento box: every room a tray, its cards compartments, loaded after the sheets of its rooms', () => {
+  const C = R('ward-box.css'), IX = R('index.html');
+  assert.ok(IX.indexOf('href="ward-box.css') > IX.indexOf('href="workout-room.css') && IX.indexOf('href="ward-box.css') > IX.indexOf('href="my-stats.css'), 'last'); assert.match(IX, /id="wbCss" data-tb-keep href="ward-box\.css/); assert.ok(R('sw.js').includes('"ward-box.css"'), 'offline too');
+  for (const k of ['days', 'kitchen', 'move', 'cycle', 'settings']) assert.ok(C.includes('[data-room=' + k + ']'), k);
+  for (const c of ['.ms-t.ms-t', '#kgOv .kg-zone', '.wk .wk-tile', '.cyw-card', '#cmePage .cme-list', '.yd-card']) assert.ok(C.includes(c), c);
+  const body = C.replace(/\/\*[\s\S]*?\*\//g, ''); assert.ok(!/blur\(|animation:|border-radius:(?:50%|999px)/.test(body), 'no blur, no motion, no circles'); assert.ok(!/#mv-player|#mmOv|data-wk-full/.test(body), 'a running workout is left alone');
+  assert.match(C, /\.wk-tiles>:last-child:nth-child\(odd\)\{grid-column:1\/-1/, 'full rows');
+});
+test('the Kitchen is as tall as its food; a sheet takes the fixed frame and closing it gives the place back', () => {
+  const C = R('ward-box.css'), K = R('fridge-kitchen.js');
+  assert.match(C, /#kgOv\.kg-kitchen:not\(:has\(\.kg-sheet:not\(\[hidden\]\)\)\)\{height:auto!important;overflow:visible!important\}/);
+  assert.match(K, /if \(sh\.hidden && !ov\.__re\) \{ const b = roomBody\(\); ov\.__top = b \? b\.scrollTop : 0; \}/); assert.match(K, /if \(b && ov\.__top\) b\.scrollTop = ov\.__top;/);
+});

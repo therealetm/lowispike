@@ -168,6 +168,6 @@ test('walk fixes: decimals stay in one note, notes start under the hook, empty s
   assert.deepStrictEqual(plain(C.hookNotes('top line\nI slept 7.5 hours. Then I ate.')).notes.split('\n'), ['• I slept 7.5 hours', '• Then I ate']);
   assert.match(SP, /function NP\(\) \{ var p = \(A && A\.spNotesPos\) \|\| \{\}, hy = POS\(\)\.y; return \{x: p\.x != null \? \+p\.x : 0\.06, y: p\.y != null \? \+p\.y : \(hy < 0\.5 \? Math\.min\(0\.6, hy \+ 0\.17\) : 0\.1\),/);
   assert.match(PAINT, /\(tx\.length \? '<div class="st-cards">' \+ tx\.slice\(0, 9\)\.map\(cardHTML\)\.join\(''\) \+ '<\/div>' : '<div class="ld-card ld-card--flat st-empty st-empty-talk"><p>' \+ esc\(t\('talkEmpty'\)\) \+ '<\/p><\/div>'\)/);
-  const [en, de, es] = three(HOME, 'talkEmpty'); assert.match(en, /gold button/); assert.match(de, /goldenen/); assert.match(es, /dorado/);
+  /* 30 Dec 2026: the button is mint in the app, so it is named by its size. Before: gold / golden / dorado */ const [en, de, es] = three(HOME, 'talkEmpty'); assert.match(en, /big button below/); assert.match(de, /unten auf den großen Knopf/); assert.match(es, /botón grande de abajo/);
   assert.match(R('studio/member.js'), /ml-go ld-btn ld-btn--primary ld-btn--block/, 'the Members page has the one gold button');
 });

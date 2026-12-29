@@ -75,7 +75,7 @@ test('food-video: "Make the video" films on the phone at once: no link, no credi
   assert.match(FV, /It never rejects/); assert.match(FV, /if \(!recMime\(\)\) \{ tell\(\{fail: 'device'\}\)/);
   assert.match(FV, /var shots = C\.timeline\(sc\.parts, buf \? buf\.duration : 0\)/, 'as long as the voice');
   assert.match(FV, /Promise\.race\(\[ask, stop\]\)/, 'a voice that does not come cannot hold the video up');
-  assert.match(UI, /\(j\.voiced \? '' : '<p class="note">' \+ esc\(ft\('noVoice'\)\) \+ '<\/p>'\)/);
+  assert.match(UI, /\(j\.voiced \? '' : '<p class="note">' \+ esc\(ft\(j\.signIn \? 'noVoiceIn' : 'noVoice'\)\) \+ '<\/p>'\)/);
   assert.doesNotMatch(FV, /functions\/v1\/ai-media|storage\/v1|\.from\(/, 'the video and the photo stay on the phone');
   assert.ok(HTML.indexOf('food-video-core.js?v=') < HTML.indexOf('food-video.js?v=') && HTML.indexOf('food-video.js?v=') < HTML.indexOf('ai-media.js?v='));
   /* the ready page: the video, Save, Post (the person's own taps), every picture, the sheet, again, delete */
@@ -94,4 +94,12 @@ test('food-video: the server\'s meal reader says where each part is only when as
   assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
   assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
   assert.match(R('studio/ai-media.js'), /call\(\{action: 'plan', food: d, spots: true\}\)/);
+});
+test('food-video: the voice is for everyone signed in, not only members: a few a day each, a stop for the whole app, an off switch', () => {
+  const FN = R('supabase/functions/knowledge-voice/index.ts'), a = FN.indexOf('if (body.action === "plate")'), b = FN.indexOf('if (w.level === "none")');
+  assert.ok(a > 0 && a < b && FN.indexOf('if (w.level === "out")') < a, 'after the sign-in check, before the members check');
+  assert.match(FN, /const PLATE_DAY = 4, PLATE_ALL = 300, PLATE_MAX = 700;/);
+  assert.match(FN, /if \(Deno\.env\.get\("FOOD_VOICE_OFF"\) === "1"\) return out\(req, 503, \{ error: "off" \}\);/);
+  assert.match(FN, /take\(w\.level === "owner" \? "owner" : w\.uid, "food-voice", PLATE_DAY, PLATE_ALL\)/);
+  assert.match(R('studio/food-video.js'), /body: JSON\.stringify\(\{action: 'plate', text:/);
 });

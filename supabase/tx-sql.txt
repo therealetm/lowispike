@@ -1,1 +1,1 @@
-supabase/tx/ai_maker_off_20261229.sql
+supabase/tx/studio_connect_pass_20261229.sql

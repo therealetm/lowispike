@@ -108,7 +108,7 @@ async function signedUpload(path: string): Promise<string> {
   return rel ? URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel) : "";
 }
 const inputsOf = (job: Row): string[] => { const p = job?.payload as Row | null, l = p && Array.isArray(p.inputs) ? p.inputs as unknown[] : [];
-  return l.map(String).filter((n) => CC.TALK_INPUTS.indexOf(n) >= 0).slice(0, CC.TALK_INPUTS.length); };
+  return l.map(String).filter((n) => CC.JOB_INPUTS.indexOf(n) >= 0).slice(0, CC.JOB_INPUTS.length); };
 async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
   for (const j of jobs) {
     if (j.state === "posted") continue;
@@ -278,6 +278,78 @@ async function open(req: Request, door: string): Promise<Response> {
   } catch (_e) { return openOut(503, { error: "temporarily_unavailable" }); }
   return gone();
 }
+/* ---------------- the hand-off: an assistant with a pass (29 Dec 2026) ----------------
+   The person tapped Send and pasted one address to their assistant. No sign-in and no second Yes: the pass is the Yes, for a few
+   hours and for that person's jobs. GET shows everything in plain sentences; /done brings the finished file back (by its address:
+   the server fetches it, or after a PUT to the signed address the page named); /key trades the pass once for a key that stays.
+   /done and /key also answer GET, because some assistants can only open addresses. A preview robot only ever opens the page. */
+const passOut = (status: number, body: unknown) => new Response(JSON.stringify(body, null, 1), { status, headers: { ...OPEN, ...JSON_H, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+/* a finished file by its address -> stored beside the job. "" when it worked, else why not (words an assistant can act on) */
+async function pullIn(src: string, dir: string, n: number, want: string): Promise<{ file?: Row; why?: string }> {
+  if (!CC.urlOk(src)) return { why: "That is not an https address of a file on the open internet." };
+  let r: Response;
+  try { r = await fetch(src, { redirect: "follow", signal: AbortSignal.timeout(45000), headers: { Accept: "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
+  if (!r.ok || !r.body || !CC.urlOk(r.url || src)) { await r.body?.cancel(); return { why: "That address did not give a file (it answered " + r.status + ")." }; }
+  if (Number(r.headers.get("content-length") || 0) > CC.PASS.maxBytes) { await r.body.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; }
+  const parts: Uint8Array[] = []; let size = 0; const rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > CC.PASS.maxBytes) { await rd.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; } parts.push(value); }
+  const all = new Uint8Array(size); let at = 0; for (const c of parts) { all.set(c, at); at += c.length; }
+  const what = CC.sniff(all) as Row | null;
+  if (!what || what.kind !== want) return { why: want === "video" ? "That address does not hold an MP4 video (a web page about the video is not the video: give the address of the file itself)." : "That address does not hold a JPG, PNG or WEBP picture." };
+  const name = (want === "video" ? "video" : "still-" + n) + "." + what.ext, path = dir + name;
+  const up = await fetch(URL0 + "/storage/v1/object/studio-assistant/" + path, { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": String(what.mime), "x-upsert": "true" }, body: all });
+  if (!up.ok) { await up.body?.cancel(); return { why: "LOWiSPIKE could not keep the file. Try once more." }; }
+  await up.body?.cancel();
+  return { file: { path, kind: want, name } };
+}
+async function pass(req: Request, token: string, act: string): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: OPEN });
+  if (req.method !== "GET" && req.method !== "POST") return new Response(null, { status: 405, headers: { ...OPEN, Allow: "GET, POST, OPTIONS" } });
+  let who: Row | null;
+  try { who = await call("studio_connect_pass_use", { p_hash: await sha256(token), p_max: CC.PASS.calls }) as Row | null; } catch (_e) { return passOut(503, { error: "temporarily_unavailable", try: "Open the address again in a minute." }); }
+  if (!who || typeof who.uid !== "string" || !UUID.test(who.uid))
+    return passOut(404, { error: "link_too_old", say_to_your_person: "This LOWiSPIKE link is too old or was switched off. Please tap Send in LOWiSPIKE again and give me the new link." });
+  if (who.over === true) return passOut(429, { error: "slow_down", try: "This link was opened very often. Ask your person for a new one." });
+  const uid = who.uid as string, only = typeof who.job === "string" && UUID.test(who.job) ? who.job as string : "";
+  const q = new URL(req.url).searchParams; let b: Row = {};
+  if (req.method === "POST") { const f = await fields(req).catch(() => null); if (f) b = f; }
+  const arg = (k: string) => str(b[k]) || q.get(k) || "";
+  const list = (k: string) => { const v = b[k]; return (Array.isArray(v) ? v.map(String) : q.getAll(k).concat(typeof v === "string" ? [v] : [])).map((x) => x.trim()).filter(Boolean).slice(0, CC.PASS.files); };
+  try {
+    const mine = (await jobsOf(uid)).filter((j) => !only || j.id === only), open = mine.filter((j) => j.state === "queued" || j.state === "working");
+    if (!act) {
+      const jobs = await withInputs(uid, open.slice(0, 5));
+      const items: Row[] = [];
+      for (const j of jobs) { const it = CC.jobItem(j) as Row; it.put = await signedUpload(uid + "/" + j.id + "/video.mp4"); items.push(it); }
+      return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, jobs: items }));
+    }
+    if (act === "key") {
+      if (who.keyed === true) return passOut(409, { error: "already_taken", note: "A key was already taken with this link. Use that one, or ask your person to tap Send again." });
+      const key = rand(), r = await call("studio_connect_pass_key", { p_hash: await sha256(token), p_token_hash: await sha256(key), p_name: CC.nameOf(arg("name") || CC.HELPER.name) }) as Row | null;
+      const state = str(r?.state);
+      if (state === "ok") return passOut(200, { access_token: key, token_type: "Bearer", mcp: CC.fnUrl(URL0), how: CC.fnUrl(URL0) + "/connect", keep: "This key does not expire. Keep it for this person and send it as Authorization: Bearer with every request. They can switch you off in the app." });
+      return passOut(state === "taken" ? 409 : 400, { error: state === "taken" ? "already_taken" : state === "limit" ? "too_many_today" : state === "members" ? "membership_ended" : "link_too_old" });
+    }
+    /* done: the finished file comes back */
+    const id = arg("job") || (open.length === 1 ? str(open[0].id) : "");
+    const job = mine.find((j) => j.id === id && j.state !== "posted");      /* a job that is ready still takes more files (stills after the video) */
+    if (!job) return passOut(404, { error: "no_such_job", note: open.length ? "Name the job: job=<id>. The page lists the ids." : "No job is waiting behind this link any more (it was finished or deleted)." });
+    const dir = uid + "/" + job.id + "/", files: Row[] = [], vids = list("video_url"), pics = list("image_url"), sent = list("uploaded");
+    if (!vids.length && !pics.length && !sent.length) return passOut(400, { error: "nothing_sent", note: "Add video_url=<https address of the finished MP4> to this address." });
+    await call("studio_job_set", { p_uid: uid, p_id: job.id, p_state: "working", p_files: null });
+    for (const name of sent) {
+      const clean = CC.fileNameOf(name, /\.mp4$/i.test(name) ? "video" : "image") as string;
+      if (!clean || !(await objectExists(dir + clean))) return passOut(400, { error: "not_uploaded", note: "No file named " + name.slice(0, 60) + " arrived for this job. PUT it to put_to first." });
+      files.push({ path: dir + clean, kind: /\.mp4$/i.test(clean) ? "video" : "image", name: clean });
+    }
+    for (const u of vids.slice(0, 1)) { const r = await pullIn(u, dir, 0, "video"); if (!r.file) return passOut(400, { error: "video_not_taken", note: r.why }); files.push(r.file); }
+    let n = 0; for (const u of pics) { n++; const r = await pullIn(u, dir, n, "image"); if (!r.file) return passOut(400, { error: "picture_not_taken", note: r.why }); files.push(r.file); }
+    const old = (Array.isArray(job.files) ? job.files as Row[] : []).filter((f) => !files.some((x) => x.path === f.path));
+    if ((await call("studio_job_set", { p_uid: uid, p_id: job.id, p_state: "ready", p_files: old.concat(files).slice(0, CC.LIMITS.files) })) !== true) return passOut(500, { error: "not_kept", try: "Open the address once more." });
+    return passOut(200, { ok: true, kept: files.map((f) => f.name), say_to_your_person: "Done. Your video is in LOWiSPIKE: open the app to watch, save or post it." });
+  } catch (_e) { return passOut(503, { error: "temporarily_unavailable", try: "Open the address again in a minute." }); }
+}
+
 /* the bare address without a session: an assistant (or its program) that is not connected yet */
 function bare(req: Request): Response {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: OPEN });
@@ -330,7 +402,8 @@ async function app(req: Request): Promise<Response> {
         const ok = await call("studio_connect_off_id", { p_uid: me.uid, p_id: b.id });
         return out(req, 200, { ...(await stateOf(me.uid, me.owner)), ok: ok === true });
       }
-      await call("studio_connect_off", { p_uid: me.uid }); return out(req, 200, { on: false });
+      await call("studio_connect_off", { p_uid: me.uid }); await call("studio_connect_pass_end", { p_uid: me.uid }).catch(() => 0);      /* every assistant off: open passes end too */
+      return out(req, 200, { on: false });
     }
     if (b.action === "ask_open") {      /* the person wants to connect an assistant: a code to hand over, good for ten minutes */
       const code = CC.codeFrom(crypto.getRandomValues(new Uint8Array(8)));
@@ -354,14 +427,19 @@ async function app(req: Request): Promise<Response> {
       const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
       const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b);
       if (!payload) return out(req, 400, { error: "bad_request" });
-      const st = await call("studio_connect_state", { p_uid: me.uid }) as Row;
-      if (!st?.on) return out(req, 409, { error: "no_link" });
+      /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
       const made = await call("studio_job_create", { p_uid: me.uid, p_kind: kind, p_title: payload.title, p_payload: payload }) as Row | null;
       if (!made || made.error) return out(req, 429, { error: String(made?.error || "full") });
       const uploads: Row[] = [];
-      if (kind === "talk_video" && typeof made.id === "string" && UUID.test(made.id))
+      if (typeof made.id === "string" && UUID.test(made.id))
         for (const name of inputsOf({ payload })) { const url = await signedUpload(me.uid + "/" + made.id + "/in/" + name); if (url) uploads.push({ name, url }); }
       return out(req, 200, { ok: true, id: made.id, waiting: made.waiting, uploads });
+    }
+    if (b.action === "pass_open") {      /* the person tapped Send: one address to paste to their assistant */
+      const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : null, token = rand();
+      const made = await call("studio_connect_pass_open", { p_uid: me.uid, p_hash: await sha256(token), p_job: job, p_minutes: CC.PASS.minutes, p_max: CC.PASS.dayMax }) as Row | null;
+      if (!made || made.error) return out(req, made?.error === "limit" ? 429 : made?.error === "members" ? 403 : 400, { error: made?.error === "members" ? "members_only" : String(made?.error || "fail") });
+      return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
     if (b.action === "jobs_pull") {
       const jobs = await jobsOf(me.uid);
@@ -394,6 +472,7 @@ async function app(req: Request): Promise<Response> {
 Deno.serve((req) => {
   const d = CC.doorOf(new URL(req.url).pathname);
   if (d.door === "link") return link(req, d.token);
+  if (d.door === "pass") return pass(req, d.token, d.act || "");
   if (d.door === "none") return Promise.resolve(gone());
   if (d.door !== "app") return open(req, d.door);
   /* the bare address: a browser asking first, an assistant with its token, the Studio page with a session, or nobody yet */

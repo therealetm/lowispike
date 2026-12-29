@@ -51,8 +51,64 @@ const module = { exports: {} };
     if (!rest.length) return {door: 'app', token: ''};
     if (rest.length === 1 && has(DOORS, rest[0])) return {door: DOORS[rest[0]], token: ''};
     if (rest.length === 2 && rest[0] === '.well-known' && has(WELL, rest[1])) return {door: WELL[rest[1]], token: ''};
+    /* 29 Dec 2026: the hand-off. /go/<pass> is the page an assistant reads, /go/<pass>/done and /key are what it does there */
+    if (rest[0] === 'go' && (rest.length === 2 || rest.length === 3) && tokenOk(rest[1]) && (rest.length === 2 || PASS.acts.indexOf(rest[2]) >= 0)) return {door: 'pass', token: rest[1], act: rest[2] || ''};
     return rest.length === 1 && tokenOk(rest[0]) ? {door: 'link', token: rest[0]} : {door: 'none', token: ''};
   }
+  /* ---- 29 Dec 2026: the hand-off ("click a button, send it, click another button that opens their assistant") ----
+     The Studio makes a pass: one long address the person pastes to their own AI assistant. Whoever opens it reads the job, the
+     photos and how to send the video back, without a sign-in, a code or a second Yes: the tap on Send was the Yes. It works
+     for PASS.minutes and for that person's jobs only, and can be traded once for a key that stays.
+     HELPER is the assistant most people here have: its name is on the buttons; `open` is where the second button goes and
+     `get` where somebody without it can join (both empty until the owner gives the addresses: then the page offers the
+     phone's own Send sheet instead). */
+  var PASS = {minutes: 180, dayMax: 60, calls: 400, maxBytes: 60 * 1024 * 1024, files: 20, acts: ['done', 'key']};
+  var HELPER = {name: 'Muse', open: '', get: ''};
+  function passUrl(base, token) { return fnUrl(base) + '/go/' + token; }
+  /* a file the assistant names by address is fetched by the server: only real https names, never a number or a name that points inside */
+  function hostOk(h) {
+    h = s(h).toLowerCase(); if (!h || h.length > 253 || h.indexOf('.') < 0 || h.indexOf(':') >= 0 || h.charAt(0) === '[') return false;
+    if (/^[0-9.]+$/.test(h) || /^0x/.test(h)) return false;
+    return !/(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain)$/.test(h);
+  }
+  function urlOk(u) { var m = /^https:\/\/([^\/?#@\s]+)(?:[\/?#]|$)/i.exec(s(u)); return !!m && s(u).length <= 2000 && hostOk(m[1].replace(/:\d{1,5}$/, '')); }
+  /* what a file really is, from its first bytes (an address that answers with a web page is not a video) */
+  function sniff(b) {
+    if (!b || b.length < 12) return null;
+    var a = function (i, w) { for (var k = 0; k < w.length; k++) if (b[i + k] !== w.charCodeAt(k)) return false; return true; };
+    if (a(4, 'ftyp')) return {kind: 'video', ext: 'mp4', mime: 'video/mp4'};
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return {kind: 'image', ext: 'jpg', mime: 'image/jpeg'};
+    if (b[0] === 0x89 && a(1, 'PNG')) return {kind: 'image', ext: 'png', mime: 'image/png'};
+    if (a(0, 'RIFF') && a(8, 'WEBP')) return {kind: 'image', ext: 'webp', mime: 'image/webp'};
+    return null;
+  }
+  /* the page an assistant reads at the pass: plain sentences and the jobs, nothing it has to guess.
+     info: {minutes, keyed, jobs: [jobItem + put (a signed address for the bytes)]} */
+  function passDoc(base, token, info) {
+    info = info || {}; var u = passUrl(base, token), jobs = Array.isArray(info.jobs) ? info.jobs : [], one = jobs.length === 1;
+    return {
+      hello: 'This is a person\u2019s LOWiSPIKE Studio (LOWiSPIKE is a food app). They sent you this link themselves, so you are allowed in: no sign-in, no code, nothing to ask them first. '
+        + (jobs.length ? 'They want you to make the ' + (one ? 'video' : 'videos') + ' below with your own video tools and send ' + (one ? 'it' : 'them') + ' back here.'
+          : 'Nothing is waiting for you right now. Take your key (stay_connected), so they never have to send you a link again, and tell them you are connected.'),
+      steps: jobs.length ? [
+        '1. Read the job. Follow payload.rules exactly. The photos the person sent are in inputs: links that work for one hour (open this page again for fresh ones).',
+        '2. Make the video with your own tools and your own account. Here it costs the person nothing.',
+        '3. Send it back: open the job\u2019s send_back.done address with the address of your finished MP4 at the end. LOWiSPIKE fetches the file itself. The answer says ok.',
+        '4. Tell your person in one sentence: "Done. Your video is in LOWiSPIKE." Do not post it anywhere: they post it themselves.'] : [],
+      jobs: jobs.map(function (j) {
+        var q = u + '/done?job=' + encodeURIComponent(j.id);
+        return {id: j.id, kind: j.kind, title: j.title, state: j.state, payload: j.payload, inputs: j.inputs,
+          send_back: {done: q + '&video_url=', how: 'GET or POST. Put the https address of the finished MP4 after video_url= (URL-encoded, the file up to 60 MB). Stills too, if you made any: add &image_url=<address> once for each.',
+            if_you_hold_the_file_itself: j.put ? 'PUT the bytes to put_to with the headers Content-Type: video/mp4 and x-upsert: true, then open ' + q + '&uploaded=video.mp4' : '',
+            put_to: j.put || ''}};
+      }),
+      stay_connected: info.keyed ? 'A key was already taken with this link. Use that one.'
+        : 'Open (GET or POST) once: ' + u + '/key?name=<the name your person knows you by>. The answer holds a key that never expires. Keep it for this person: with it you work in their Studio without a new link (how: ' + fnUrl(base) + '/connect). They see you in the app and can switch you off there.',
+      never: ['Never post anything for the person.', 'Never spend their credits or change their account.', 'No health or medical claims and no invented numbers in any video.'],
+      link_works_for_minutes: Math.max(1, Math.round(+info.minutes) || 0)};
+  }
+  /* what the person pastes to their assistant: one sentence and the address */
+  function passSay(lang, url, withJob) { return t(withJob ? 'passSayJob' : 'passSayJoin', lang, {u: s(url)}); }
   function linkUrl(base, token) { return s(base).replace(/\/+$/, '') + '/functions/v1/' + FN + '/' + token; }
   /* an Origin header is sent by browsers only. None is fine (an assistant's server); a web page must be https (or this computer).
      The link itself is the secret and no cookie is ever read, so a page that does not know the link gets nowhere. */
@@ -456,18 +512,19 @@ const module = { exports: {} };
     var steps = (Array.isArray(a.steps) ? a.steps : []).map(function (x) { return s(x).trim().slice(0, 60); }).filter(Boolean).slice(0, 12);
     var title = s(a.title).trim().slice(0, 120);
     if (!title || !steps.length) return null;
-    return {v: 1, workflow: 'chalk-food-video', title: title, steps: steps, bite: a.bite === true,
-      rules: ['Movement = video, label/overview = chalk still scribbled live; scribble tempo fits the voiceover length exactly.',
+    return {v: 1, workflow: 'chalk-food-video', title: title, steps: steps, bite: a.bite === true, inputs: a.photo === true ? ['food.jpg'] : [],
+      rules: [a.photo === true ? 'The dish is the one in inputs/food.jpg, the person\u2019s own photo: the same food on the same plate in every shot. Its parts, in order: ' + steps.join(', ') + '.' : 'The dish: ' + title + '. Its parts, in order: ' + steps.join(', ') + '.',
+        'Movement = video, label/overview = chalk still scribbled live; scribble tempo fits the voiceover length exactly.',
         'Bite hook, groceries with prices, cooking, finished plate, real LOWiSPIKE app scan, snack, drink, day total, empty plate last.',
         'Script from a viral/swipe source, shown first, remixed in the creator language and own words with a food twist. No diary/Day X for clients.',
         'No stick figure, no captions/subtitles. Full-frame 9:16, no letterbox or blur bars. Chalk arrows end ON the named item.',
-        'Deliver finished MP4 plus every still one by one via upload_start/upload_complete. Never post, never spend credits.']};
+        'Deliver the finished MP4 (and every still, one by one) the way you were told: send_back on the page you opened, or upload_start and upload_complete. Never post, never spend credits.'].filter(Boolean)};
   }
 
   /* 29 Dec 2026: a talking-video job from the Studio's "Make a video" room (studio/remix-core.js talkJob builds it; this checks it
      again). The person's photo and the clothes photo are not in the body: the Studio uploads them beside the job (inputs) and the
      assistant gets them as links that work for an hour. */
-  var TALK_SAY = ['own', 'same', 'typed'], TALK_INPUTS = ['you.jpg', 'look.jpg'];
+  var TALK_SAY = ['own', 'same', 'typed'], TALK_INPUTS = ['you.jpg', 'look.jpg'], JOB_INPUTS = ['you.jpg', 'look.jpg', 'food.jpg'];
   function talkJobOf(a) {
     a = obj(a) ? a : {};
     var one = function (v, n) { return s(v).replace(/[\u0000-\u001f\u007f<>]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
@@ -493,7 +550,7 @@ const module = { exports: {} };
         a.wearPic === true ? 'inputs/look.jpg shows clothes: the person wears clothes like these. Take nothing else from that photo.' : '',
         words,
         'No health or medical claims, no promised results, no invented numbers, no captions burned in unless the reference has them, no watermark.',
-        'Send the finished ' + (photo ? 'JPG or PNG' : 'MP4') + ' back with upload_start and upload_complete. Never post it and never spend the person\'s credits.'].filter(Boolean)};
+        'Send the finished ' + (photo ? 'JPG or PNG' : 'MP4') + ' back the way you were told: send_back on the page you opened, or upload_start and upload_complete. Never post it and never spend the person\'s credits.'].filter(Boolean)};
   }
 
   /* ---------------- running one tool. env: {rc, store}. store (the server's, or a stand-in in tests), all of ONE person:
@@ -751,7 +808,7 @@ const module = { exports: {} };
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
-    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, foodJobOf: foodJobOf, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);
 

@@ -35,6 +35,9 @@ test('the ten voice notes are real sound files of the app; the page plays the co
   assert.strictEqual(fn('https://lena-kocht.example/talk.mp3'), 'https://lena-kocht.example/talk.mp3', 'the owner\'s own link stays');
   assert.doesNotMatch(SC, /autoplay = true;[^\n]*AU|AU\.autoplay/); assert.match(SC, /if \(k === 'listen'\) return listen\(b\);/);
   assert.match(SC, /onClose: hush/, 'closing the lesson stops the voice'); assert.match(SC, /MSG = ''; hush\(\);/, 'so does another lesson');
+  /* 30 Dec 2026: the address answers a sound file whole (200, no pieces): an iPhone refuses that, so the note is fetched whole and played from memory */
+  assert.match(SC, /MSG = ''; hush\(\); var vo = C\.video\(x\.video\); if \(vo && vo\.src\) note\(vo\.src\);/, 'fetched when the lesson opens'); assert.match(SC, /if \(here\) \{ a\.src = k \? k\.url : url; start\(\); \}/); assert.match(SC, /a\.src = silence\(\); var q0 = a\.play\(\);/, 'an early tap keeps its permission to sound');
+  assert.match(SC, /k\.p\.catch\(function \(\) \{ delete NOTES\[src\]; \}\);/, 'a failed one is asked for again');
   assert.match(R('sw.js'), /school-audio\\\/\[\^\/\]\+\\\.mp3\$\/\.test\(url\.pathname\)\) return;/, 'the phone asks for pieces of the sound: straight to the network');
 });
 

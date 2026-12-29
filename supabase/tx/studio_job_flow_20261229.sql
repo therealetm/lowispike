@@ -4,7 +4,7 @@
 -- "Approve" (or their own switch "Always approve") lets the official video in: studio_job_deliver refuses it before that.
 -- Every step says when it happened, so the app can show a bar, a time and, at the end, how long it took and what it cost.
 -- Older jobs and single photos keep the short way: queued -> working -> ready -> posted.
--- Service role only: nobody reads or writes these rows from a phone. Safe to run twice.
+-- Service role only: nobody reads or writes these rows from a phone. Safe to run twice (done twice on a copy before it went live).
 
 alter table public.studio_assistant_jobs
   add column if not exists progress jsonb,

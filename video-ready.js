@@ -15,7 +15,7 @@
   var OFF = false, H = D.documentElement, API = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp', EVERY = 45000, SLOW = 600000, STAY = 20000;
   var HIDE = ['lr-on', 'lr-wait', 'rd-studcam', 'rd-camon', 'rd-typing', 'gate-up', 'gate-boot', 'g1-touring', 'hn-rite', 'evc-open', 'herb-evolving'];
   var STUDIO = /\/studio\//.test(W.location.pathname), timer = 0, goT = 0, el = null, at = 0, busy = false;
-  function read(k) { try { return JSON.parse(W.localStorage.getItem(k) || 'null') || {}; } catch (e) { return {}; } }
+  function read(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem(k) || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
   function write(k, v) { try { W.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
   var LIST = 'lowi.studio.ai.list.v1', TOLD = 'lowi.studio.ai.told.v1';
   function me() { var a = read('lowi.auth'), u = a.user; return u && u.id && !u.is_anonymous && a.access_token && (!a.expires_at || a.expires_at * 1000 > Date.now() + 5000) ? {id: String(u.id), key: a.access_token} : null; }
@@ -34,7 +34,8 @@
     }
     var F = W.LowiStudioFrame; return !(F && F.isOpen && F.isOpen());
   }
-  function free() { return front() && !HIDE.some(function (c) { return H.classList.contains(c); }) && !(D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)); }
+  /* the setup pages (birthday, consent) come first too */
+  function free() { return front() && !D.querySelector('.r2-obov.on') && !HIDE.some(function (c) { return H.classList.contains(c); }) && !(D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)); }
   function told(id, phase) { var o = read(TOLD), k = id + ':' + phase; if (o[k]) return; o[k] = 1; var ks = Object.keys(o); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach(function (x) { delete o[x]; }); write(TOLD, o); if (el && el.__k === k) away(); }
 
   function ask() {
@@ -63,7 +64,8 @@
     if (D.getElementById('lvrCss')) return; var s = D.createElement('style'); s.id = 'lvrCss';
     s.textContent = '#lvr{position:fixed;z-index:2147483400;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:460px;margin:0 auto;display:flex;align-items:stretch;border-radius:20px;overflow:hidden;' +
       'background:rgba(7,33,45,.97);border:1px solid rgba(111,226,210,.5);box-shadow:0 14px 40px rgba(0,0,0,.5);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;opacity:0;transform:translateY(-14px);transition:opacity .22s ease,transform .22s ease}' +
-      '#lvr.is-on{opacity:1;transform:none}#lvr button{margin:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
+      /* under the round Back button, never behind it (the app's, and a page of the Studio) */
+      'html.lw-bx-on #lvr,html.st-paged #lvr{top:calc(env(safe-area-inset-top,0px) + 68px)}#lvr.is-on{opacity:1;transform:none}#lvr button{margin:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}' +
       '#lvr .lvr-go{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 4px 10px 10px;text-align:left}' +
       '#lvr .lvr-p{flex:0 0 44px;width:44px;height:62px;border-radius:11px;background:linear-gradient(165deg,#1d5560,#0a2a36) center/cover;display:grid;place-items:center}#lvr .lvr-p svg{width:26px;height:26px;filter:drop-shadow(0 1px 4px rgba(0,0,0,.6))}' +
       '#lvr .lvr-t{min-width:0;display:grid;gap:2px}#lvr b{font-size:16.5px;line-height:1.2;font-weight:750}#lvr small{font-size:13.5px;line-height:1.3;color:rgba(255,255,255,.82)}' +
@@ -79,6 +81,7 @@
     go.type = x.type = 'button'; go.className = 'lvr-go'; x.className = 'lvr-x'; p.className = 'lvr-p'; tx.className = 'lvr-t'; p.setAttribute('aria-hidden', 'true');
     if (/^data:image\/jpeg/.test(pic || '')) p.style.backgroundImage = 'url("' + pic + '")'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
     [['b', n.t], ['small', n.b], ['em', n.w]].forEach(function (a) { var e = D.createElement(a[0]); e.textContent = String(a[1] || ''); tx.appendChild(e); });
+    x.setAttribute('data-no-bx', '1');      /* its own X: the app's round Back stays what it was (bottom-close.js) */
     x.setAttribute('aria-label', String(n.x || 'Close')); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
     go.appendChild(p); go.appendChild(tx); el.appendChild(go); el.appendChild(x); D.body.appendChild(el);
     go.addEventListener('click', function () { told(n.id, n.phase); away(); open(n.id); }); x.addEventListener('click', away);

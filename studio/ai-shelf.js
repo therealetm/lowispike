@@ -27,7 +27,7 @@
   var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
-  function get(k) { try { return JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null') || {}; } catch (e) { return {}; } }
+  function get(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
   function put(k, v) { try { W.localStorage.setItem('lowi.studio.ai.' + k + '.v1', JSON.stringify(v)); } catch (e) { } }
   /* another person on this phone never sees the row of the one before */
   function mine() { var u = who(); if (u === WHO && JOBS) return; WHO = u; URLS = {}; AT = 0; WAITS = 0; FAILS = 0; OFF = 0; var l = u ? get('list') : {}; JOBS = u && l.u === u && Array.isArray(l.l) ? l.l : []; }

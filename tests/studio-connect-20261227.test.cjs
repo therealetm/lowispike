@@ -687,7 +687,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   { const C2 = require('../studio/connect-core.js'); assert.equal(C2.PASS.maxBytes, 60 * 1024 * 1024);
     for (const u of ['http://files.example/a.mp4', 'https://localhost/a.mp4', 'https://10.0.0.5/a.mp4', 'https://127.0.0.1/a.mp4', 'https://[::1]/a.mp4', 'https://db.internal/a.mp4', 'https://box.local/a.mp4', 'https://user@files.example/a.mp4', 'ftp://files.example/a.mp4', 'file:///etc/passwd', '']) assert.equal(C2.urlOk(u), false, u);
     assert.equal(C2.urlOk('https://files.example/made/a.mp4?x=1'), true); assert.equal(C2.sniff(Buffer.from('<!doctype html><html>')), null, 'a web page is not a video'); }
-  assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and the push code the app already has (n1-push/logic.ts), for "your video is ready". Before: 2. */ assert.match(FN, /import \{[^}]*\} from "\.\.\/n1-push\/logic\.ts";/); assert.equal((FN.match(/^import /gm) || []).length, 3, 'no library');
+  assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and the push code the app already has (a copy of n1-push/logic.ts in this folder), for "your video is ready". Before: 2. */ assert.match(FN, /import \{[^}]*\} from "\.\/push-logic\.ts";/); assert.ok(!/from "\.\.\//.test(FN), 'only the files of its own folder are sent when it goes live (supabase/tx-deploy.sh)'); assert.equal((FN.match(/^import /gm) || []).length, 3, 'no library');
   assert.match(FN, /fetch\(URL0 \+ "\/auth\/v1\/user", \{ headers: \{ apikey: ANON, Authorization: auth \} \}\)/); assert.match(FN, /rpc\/is_app_owner/);
   assert.match(FN, /if \(!me\.owner && \(await call\("studio_member_uid", \{ p: me\.uid \}\)\) !== true\) return out\(req, 403, \{ error: "members_only" \}\);/);
   assert.ok(FN.indexOf('"members_only"') < FN.indexOf('b.action === "link_state"'), 'membership is checked before any action');
@@ -770,11 +770,11 @@ test('the SQL check file only reads, and answers with yes or no', () => {
 /* ---------------- the copies in the function folder ---------------- */
 test('the function runs the same two files the tests and the page use (scripts/sync-connect-core.cjs)', () => {
   const { files } = require('../scripts/sync-connect-core.cjs'), out = files();
-  assert.deepEqual(Object.keys(out), ['connect-core.ts', 'remix-core.ts']);
+  assert.deepEqual(Object.keys(out), ['connect-core.ts', 'remix-core.ts', 'push-logic.ts']); /* 29 Dec 2026, night: + push-logic.ts */
   for (const f of Object.keys(out)) assert.equal(R('supabase/functions/studio-mcp/' + f), out[f], f + ' is out of date: run node scripts/sync-connect-core.cjs');
   assert.ok(out['connect-core.ts'].includes(CORE)); assert.ok(out['remix-core.ts'].includes(R('studio/remix-core.js')));
   assert.match(out['connect-core.ts'], /^\/\/ @ts-nocheck\n\/\/ DO NOT EDIT HERE: this is studio\/connect-core\.js, unchanged/); assert.match(SYNC, /--check/);
-  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'remix-core.ts']);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'push-logic.ts', 'remix-core.ts']); assert.ok(out['push-logic.ts'].endsWith(R('supabase/functions/n1-push/logic.ts')));
 });
 
 /* ---------------- the page ---------------- */

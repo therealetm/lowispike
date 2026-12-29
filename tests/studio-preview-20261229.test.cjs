@@ -114,7 +114,7 @@ test('"your video is ready" on the phone: one push per video, to this person onl
       await get(P + '/done?job=' + job + '&video_url=' + enc(WEB + '/final.mp4')); await new Promise(r => setTimeout(r, 60)); assert.equal(db.pushed.length, 1, 'the same video once more: no second note');
     });
   } finally { delete KEYS.N1_VAPID_JWK; delete KEYS.N1_VAPID_PUB; }
-  assert.match(FN, /if \(!okEndpoint\(p\.endpoint\) \|\| quiet\(local\(now, p\.tz, p\.tzo\)\.h/, 'never at night, and only to a phone maker\'s own address'); assert.match(R('index.html'), /q === "studio"[^\n]*LowiVideoReady/);
+  assert.match(FN, /if \(!okEndpoint\(p\.endpoint\) \|\| quiet\(local\(now, p\.tz, p\.tzo\)\.h/, 'never at night, and only to a phone maker\'s own address'); assert.match(R('index.html'), /q === "studio"\) \{ if \(window\.LowiVideoReady\) LowiVideoReady\.push\(\); else if \(tries < 40\) setTimeout/, 'the tap may start the app: it waits for the file');
 });
 
 /* ---------------- 3. one tap to connect ---------------- */
@@ -156,6 +156,7 @@ test('the bill: nothing spent is said plainly, something spent is said with the 
 test('the page: bar, clock and steps while it is made; Approve and "Always approve" on the preview; the bill of both; approving is one tap and posts nothing', () => {
   for (const s of ['role="progressbar"', 'id="hoClock"', 'class="ho-steps"', "btn('yes', t('pvYes')", 'CN.alHTML()', 'class="ho-bill"', "btn('save', t('pvSave')"]) assert.ok(HO.includes(s), s);
   assert.ok(HO.indexOf("lead('pvLead') + video(v)") < HO.indexOf("btn('yes', t('pvYes')")); assert.match(HO, /action: 'job_approve', id: j\.id/); assert.equal((HO.match(/job_posted/g) || []).length, 1);
+  assert.match(HO, /if \(!r\.ok && tries < 3 && navigator\.onLine !== false\) \{ pollT = setTimeout\(ask, \[700, 1500, 3000\]\[tries\+\+\]\); return; \}/, 'opened straight from the app, the Studio may still be finding out who is signed in');
   assert.match(CSS, /\.ho--prev \.ho-vid\{max-height:max\(220px,calc\(100dvh - 340px\)\)\}/, 'the Approve button stands in the first view'); assert.match(CX, /action: 'always_set'/); assert.match(CX, /role="switch"/);
 });
 
@@ -163,7 +164,7 @@ test('the note in the app: once per video, only for one on its way, not over the
   const run = async (o) => {
     const store = Object.assign({ 'lowi.auth': JSON.stringify({ user: { id: 'u1' }, access_token: 'k', expires_at: Date.now() / 1000 + 999 }) }, o.store || {}), asked = [], T = [], made = [], opened = [];
     const node = tag => ({ tag, style: {}, kids: [], classList: { add() { }, remove() { }, contains: () => false }, setAttribute() { }, addEventListener(k, f) { this['on' + k] = f; }, appendChild(x) { this.kids.push(x); }, remove() { this.gone = true; } });
-    const D = { hidden: !!o.hidden, activeElement: o.typing ? { tagName: 'TEXTAREA' } : null, documentElement: { lang: 'en', classList: { contains: c => (o.on || []).includes(c) } }, head: node('head'), body: { appendChild: x => made.push(x) }, createElement: node, getElementById: () => null, addEventListener() { } };
+    const D = { hidden: !!o.hidden, activeElement: o.typing ? { tagName: 'TEXTAREA' } : null, documentElement: { lang: 'en', classList: { contains: c => (o.on || []).includes(c) } }, head: node('head'), body: { appendChild: x => made.push(x) }, createElement: node, getElementById: () => null, querySelector: q => o.setup && q === '.r2-obov.on' ? {} : null, addEventListener() { } };
     const W = { location: { pathname: '/', href: '' }, localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } }, sessionStorage: { getItem: () => null, setItem() { } }, LowiStudioFrame: { isOpen: () => !!o.studio, video: id => { opened.push(id); return true; } } };
     const fetch = async (u, i) => { asked.push(JSON.parse(i.body)); return { ok: true, json: async () => o.news }; };
     vm.runInNewContext(VR, { window: W, document: D, fetch, setTimeout: (f, ms) => { T.push([f, ms]); return T.length; }, clearTimeout() { }, Date, JSON, Math, String, Array, Object, Promise, Error });
@@ -174,8 +175,8 @@ test('the note in the app: once per video, only for one on its way, not over the
   r.made[0].kids[0].onclick(); assert.deepEqual(r.opened, ['j1'], 'one tap opens the video');
   const again = await run({ store: r.store, news }); assert.equal(again.made.length, 0, 'told once');
   assert.equal((await run({ news })).asked.length, 0, 'nothing on its way: nobody asks'); assert.equal((await run({ store: list('posted'), news })).asked.length, 0);
-  for (const no of [{ on: ['lr-on'] }, { on: ['rd-camon'] }, { on: ['gate-up'] }, { on: ['g1-touring'] }, { typing: true }, { hidden: true }, { studio: true }]) assert.equal((await run(Object.assign({ store: list('working'), news }, no))).made.length, 0, JSON.stringify(no));
-  assert.match(VR, /if \(STUDIO && W\.StudioHandoff && W\.StudioHandoff\.shows && W\.StudioHandoff\.shows\(n\.id\)\) return told/); assert.match(VR, /var OFF = false/);
+  for (const no of [{ on: ['lr-on'] }, { on: ['rd-camon'] }, { on: ['gate-up'] }, { on: ['g1-touring'] }, { typing: true }, { hidden: true }, { studio: true }, { setup: true }]) assert.equal((await run(Object.assign({ store: list('working'), news }, no))).made.length, 0, JSON.stringify(no));
+  assert.match(VR, /if \(STUDIO && W\.StudioHandoff && W\.StudioHandoff\.shows && W\.StudioHandoff\.shows\(n\.id\)\) return told/); assert.match(VR, /var OFF = false/); assert.match(VR, /html\.lw-bx-on #lvr,html\.st-paged #lvr\{top:/, 'under the Back button, not behind it'); assert.match(VR, /setAttribute\('data-no-bx', '1'\)/, 'Back keeps meaning Back');
   assert.match(R('index.html'), /<script defer src="video-ready\.js\?v=[\d-]+"><\/script>/); assert.match(R('sw.js'), /STATIC\.push\("video-ready\.js"\);/); assert.match(R('studio-frame.js'), /open, close, food, video, destroy/);
 });
 

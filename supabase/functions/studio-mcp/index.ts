@@ -43,7 +43,7 @@
 // Nothing is logged here: no link, no person, no request. Deploy: functions deploy studio-mcp (it checks the caller itself).
 import CC from "./connect-core.ts";
 import RC from "./remix-core.ts";
-import { local, okEndpoint, push, quiet, type Row as Phone } from "../n1-push/logic.ts";
+import { local, okEndpoint, push, quiet, type Row as Phone } from "./push-logic.ts";
 
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const URL0 = Deno.env.get("SUPABASE_URL")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

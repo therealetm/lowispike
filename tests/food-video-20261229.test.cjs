@@ -94,7 +94,7 @@ test('food-video: the server\'s meal reader says where each part is only when as
   assert.match(FN, /responseSchema: b\.spots === true \? PLAN_SPOTS : PLAN/);
   assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
   assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
-  assert.match(R('studio/ai-media.js'), /call\(\{action: 'plan', food: d, spots: true\}\)/);
+  assert.match(R('studio/ai-media.js'), /return ensure\(\)\.then\(function \(ok\) \{ if \(FD\) FD\.guest = !ok; return call\(\{action: 'plan', food: d, spots: true\}\); \}\)/);
 });
 test('food-video: the voice is for everyone signed in, not only members: a few a day each, a stop for the whole app, an off switch', () => {
   const FN = R('supabase/functions/knowledge-voice/index.ts'), a = FN.indexOf('if (body.action === "plate")'), b = FN.indexOf('if (w.level === "none")');
@@ -115,4 +115,11 @@ test('food-video: not signed in: the page says what signing in adds and offers i
   assert.match(UI, /\(FD\.guest && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
   assert.match(UI, /if \(k === 'vin'\) return door\(\);/); assert.match(R('studio/food-video.js'), /if \(!sb\) \{ noIn = true; return Promise\.resolve\(null\); \}/);
   assert.match(C.t('guest', 'en'), /Without it you get the photo with one label and no sound\./);
+});
+test('food-video: nothing to set up: the Studio opened on its own signs a new person in as a guest when a meal photo is chosen, as the app does', () => {
+  const UI = R('studio/ai-media.js'), a = UI.indexOf('  function ensure() {'), fn = UI.slice(a, UI.indexOf('  function door() {', a));
+  assert.match(fn, /if \(r && r\.data && r\.data\.session\) return true;/, 'whoever is signed in stays who they are');
+  assert.match(fn, /navigator\.webdriver === true \? \{options: \{data: \{lowi_test: true\}\}\} : undefined/, 'test browsers are marked, like index.html lowiAnonOpts');
+  assert.match(fn, /\.catch\(function \(\) \{ return false; \}\)/);
+  assert.match(R('index.html'), /function lowiAnonOpts\(\)\{ try \{ return navigator\.webdriver === true \? \{options:\{data:\{lowi_test:true\}\}\} : undefined;/);
 });

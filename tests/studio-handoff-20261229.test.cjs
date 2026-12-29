@@ -239,7 +239,7 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
 test('the hand-off page: two taps, then the finished video in the same place; no code, no Yes, nothing by itself', () => {
   /* night: the page follows the whole way of a video; the two taps are one part of it (taps()), and connecting needs no pass any more: the
      sentence holds the one address everybody may know, the sign-in does the rest. Before: a pass for connecting too. */
-  assert.match(HO, /W\.StudioHandoff = \{line: line, open: open/); assert.match(HO, /action: 'pass_open'/); assert.match(HO, /ST\.join \? C\.passSay\(L, C\.fnUrl\(S\.SBURL\), false\)/); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
+  assert.match(HO, /W\.StudioHandoff = \{_go: go, line: line, open: open/); assert.match(HO, /action: 'pass_open'/); assert.match(HO, /ST\.join \? C\.passSay\(L, C\.fnUrl\(S\.SBURL\), false\)/); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
   assert.match(HO, /btn\('copy', t\(ST\.copied \? 'hoCopied' : label \|\| 'hoCopy'\), 'ld-btn--primary', H\.open \? '1' : ''/, 'tap 1: copy; numbered only when there is a second button to count to');
   assert.match(HO, /data-ho="open" href="' \+ esc\(H\.open\)/, 'tap 2: open the assistant (once its address is set)');
   assert.match(HO, /shr = !H\.open && canShare\(\)/, 'without that address the phone\'s own Send sheet is tap 1');
@@ -255,7 +255,7 @@ test('the hand-off page: two taps, then the finished video in the same place; no
   }
   for (const w of Object.keys(CC.TX).filter(k => /^ho[A-Z]/.test(k)).map(k => CC.TX[k].join(' '))) assert.ok(!/\b(MCP|OAuth|token|API|queue|billing|server)\b/i.test(w), 'plain words: ' + w.slice(0, 40));
   assert.match(CSS, /\.ho \.ld-btn--block\{box-sizing:border-box;width:100%;text-decoration:none;min-height:56px/, 'the link that opens the assistant is as wide as the button above it'); assert.match(CSS, /\.ho-text\{[^}]*user-select:all/);
-  assert.deepEqual(Object.keys(CC.HELPER), ['name', 'open', 'get', 'code']); assert.equal(CC.HELPER.name, 'Muse');
+  /* later that night: the app's own address and his invite code. Before: name, open, get, code (empty). */ assert.deepEqual(Object.keys(CC.HELPER), ['name', 'open', 'app', 'get', 'code']); assert.match(CC.HELPER.code, /^[A-Z0-9]{6}$/); assert.equal(CC.HELPER.name, 'Muse');
   for (const u of [CC.HELPER.open, CC.HELPER.get]) assert.match(u, /^https:\/\/muse\.ai\//, 'its own public address'); assert.match(HO, /H\.get && H\.code \?/); assert.match(CC.TX.hoCode[0], /still works without it/);
 });
 
@@ -281,8 +281,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=8"></script>'));
-  for (const tag of ['connect.css?v=11', 'connect-core.js?v=9', 'home.js?v=24', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=14', 'remix-core.js?v=12']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=9"></script>'));
+  for (const tag of ['connect.css?v=11', 'connect-core.js?v=10', 'home.js?v=24', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=14', 'remix-core.js?v=12']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
 });
 
 test('the decision is written down, with its limits', () => {
@@ -290,4 +290,14 @@ test('the decision is written down, with its limits', () => {
   const sec = D.slice(i, i + 6000);
   for (const w of ['studio/handoff.js', 'studio_connect_pass_20261229.sql', 'no second Yes', '180 minutes', '60 MB', 'HELPER', 'not tested with']) assert.ok(sec.includes(w), w);
   for (const f of ['SCREEN_MAP.md', 'DATA_CONTRACTS.md', 'ARCHITECTURE.md', 'TESTING.md']) assert.ok(R(f).includes('handoff'), f);
+});
+
+test('"Open Muse" opens the installed app: an address the app takes over, and its own address in the iPhone\'s Home Screen app', () => {
+  assert.equal(CC.HELPER.open, 'https://muse.ai/chat', 'the front page "/" is not one the app takes over'); assert.match(CC.HELPER.app, /^[a-z]+:\/\/[a-z]+$/); assert.equal(CC.HELPER.get, 'https://muse.ai/join');
+  assert.match(HO, /if \(k === 'open'\) \{ if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); assert.match(HO, /if \(k === 'chat'\) return openApp\(e\);/);
+  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
+});
+test('the invite code is copied with the tap on "Get it free" and with its own button', () => {
+  assert.match(HO, /data-ho="get" target="_blank"/); assert.match(HO, /if \(k === 'get' \|\| k === 'code'\) \{ if \(H\.code\) copyCode\(\); return; \}/);
+  assert.match(CC.TX.hoCode[0], /within 48 hours/); assert.match(CC.TX.hoCode[1], /48 Stunden/); assert.match(CC.TX.hoCode[2], /48 horas/); for (const w of CC.TX.hoCodeGo) assert.ok(w.includes('{c}'));
 });

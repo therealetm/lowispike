@@ -125,7 +125,7 @@
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
       '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' +
       (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
-      (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' : '') +
+      (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" data-ho="get" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' + btn('code', t(ST.coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code}), 'ld-btn--glass ho-code', '', {tick: ST.coded}) : '') +
       '<p class="ho-fine">' + esc(t(ST.join ? 'hoFineJoin' : 'hoFine')) + ' ' + esc(t('hoOther')) + '</p>' + (ST.join ? '' : delBtn());
   }
   function html() {
@@ -217,9 +217,27 @@
   function say(m) { if (!ST) return; ST.msg = m; var e = D.getElementById('hoMsg'); if (e) { e.textContent = m; e.classList.toggle('is-on', !!m); } }
   function copy() {
     var me = ST, x = textOf(job()); S.copy(x).then(function (ok) {
-      if (ST !== me) return; me.copied = !!ok; me.msg = ok ? '' : t('hoCopyNo'); paint(true); clearTimeout(copyT);
+      if (ST !== me) return; me.copied = !!ok; if (ok) me.coded = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); clearTimeout(copyT);
       if (ok) copyT = setTimeout(function () { if (ST === me && me.copied) { me.copied = false; paint(true); } }, 4000);
     });
+  }
+  /* ---- open the installed app ---- a browser tab and Android hand the link to the app by themselves. In the iPhone's Home Screen app
+     the tap goes to the app's own address; when nothing takes it within 2.5 s the page says so and the next tap is the plain link. */
+  function homeApp() {
+    var n = navigator, on = function (w) { try { return w.navigator.standalone === true || !!(w.matchMedia && w.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; } };
+    return (/iPhone|iPad|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 1)) && (on(W) || on(W.top));
+  }
+  var webUntil = 0;
+  function go(u) { try { W.top.location.href = u; } catch (e) { W.location.href = u; } }
+  function openApp(e) {
+    if (!H.app || !homeApp()) return;
+    if (Date.now() < webUntil) { webUntil = 0; return; }
+    e.preventDefault(); var me = ST, left = D.visibilityState === 'hidden', off = function () { if (D.visibilityState === 'hidden') left = true; };
+    D.addEventListener('visibilitychange', off); api._go(H.app);
+    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; me.msg = t('hoNoApp'); paint(true); }, 2500);
+  }
+  function copyCode() {
+    var me = ST; S.copy(H.code).then(function (ok) { if (ST !== me) return; me.coded = !!ok; if (ok) me.copied = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); });
   }
   function share() { var me = ST; try { navigator.share({text: textOf(job())}).then(function () { }, function (e) { if (ST === me && e && e.name !== 'AbortError') copy(); }); } catch (e) { copy(); } }
   function file(j) { return film(j, 'official') || film(j, 'preview') || film(j) || files(j)[0] || null; }
@@ -267,7 +285,10 @@
     if (k === 'yes') return yes();
     if (k === 'copy') return copy();
     if (k === 'share') return share();
-    if (k === 'open') { if (!ST.copied) copy(); return; }      /* the link itself opens Muse; the sentence is on the clipboard either way */
+    /* 29 Dec 2026: the invite code goes to the clipboard with the tap that opens the sign-up page, and with its own button */
+    if (k === 'get' || k === 'code') { if (H.code) copyCode(); return; }
+    if (k === 'open') { if (!ST.copied) copy(); return openApp(e); }      /* the sentence is on the clipboard either way */
+    if (k === 'chat') return openApp(e);
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
     if (k === 'save') return save();
     if (k === 'pics') return savePics();
@@ -292,5 +313,5 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
     var b = C.barOf(j, Date.now()); return b && b.on ? t('st_' + b.stage) : j.state === 'approved' ? t('pvOkT') : '';
   }
-  W.StudioHandoff = {line: line, open: open, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
+  var api = W.StudioHandoff = {_go: go, line: line, open: open, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
 })();

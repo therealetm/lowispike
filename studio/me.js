@@ -208,7 +208,7 @@
     if (ST.step === 'in') return '<p class="cx-lead">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
     if (ST.step === 'fail') return '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('again', t('next'), 'ld-btn--primary ld-btn--block');
     var some = ME.photos.length || ME.sample;
-    return '<p class="cx-lead">' + esc(t('lead')) + '</p>' + (ST.voice1 ? voiceHTML() + facesHTML() : facesHTML() + voiceHTML()) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
+    return '<p class="cx-lead">' + esc(t('lead')) + '</p>' + (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
       (some && !ST.ask ? '<button type="button" class="st-quiet' + (ST.sure === 'all' ? ' is-sure' : '') + '" data-me="wipe">' + esc(t(ST.sure === 'all' ? 'wipeSure' : 'wipe')) + '</button>' : '') + msg('all') +
       (ST.ask ? '<div class="cx-foot">' + btn('next', t('next'), 'ld-btn--primary ld-btn--block', !!ST.busy || !!REC) + (ST.needFace === false ? '' : '<button type="button" class="st-quiet me-alone" data-me="alone">' + esc(t('alone')) + '</button>') + '</div>' : '');
   }

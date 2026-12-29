@@ -1,4 +1,5 @@
 'use strict';
+/* 29 Dec 2026, night: the changed Studio files carry the next number (DECISIONS.md "Your place, your voice, and speech made in the video"). */
 /* 29 Dec 2026, evening. Emmanuel, after the first AI video came back from his assistant: "it takes too many clicks to find it. So it
    should be in the main page of the Creator Studio ... We have the B-roll. Maybe put that into a playlist or folder ... Then the AI
    stuff, with the food and the talking head. You need to organize it properly." Fixture people only. */
@@ -99,6 +100,6 @@ test('deleted means deleted: the finished files of that job leave the store too,
 
 test('loaded in order and written down', () => {
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="handoff.js?v=7">') < at('<script src="ai-shelf.js?v=4">') && at('<script src="ai-shelf.js?v=4">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=22">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */
+  assert.ok(at('<script src="handoff.js?v=8">') < at('<script src="ai-shelf.js?v=4">') && at('<script src="ai-shelf.js?v=4">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=22">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */
   assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
 });

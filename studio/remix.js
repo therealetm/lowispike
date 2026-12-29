@@ -392,9 +392,9 @@
   function jobHand(j) { if (HO() && j) HO().open({job: j.id, onClose: handBack, onGone: handBack}); }
   function jobSent(r) { CURJ = r.id; CUR = ''; SURE = ''; JOBS = [{id: r.id, kind: 'talk_video', state: 'queued', title: r.title, files: []}].concat(JOBS.filter(function (j) { return j.id !== r.id; })); LAST = ''; paint(); toTop(); loadJobs(); }
   /* 29 Dec 2026, night: whose voice speaks is known before a talking video is sent (studio/me.js asks once, then never again) */
-  function voiced(mode, off, go) {
+  function voiced(mode, off, go, place) {
     var me = W.StudioMe; if (!me || mode === 'photo') return go();
-    me.ready({face: false}).then(function (r) { if (r) go(); else off(); });
+    me.ready({face: false, place: place === true}).then(function (r) { if (r) go(); else off(); });
   }
   /* the picture of the "Like this" video: the assistant sees with it where it was filmed and how close the camera is */
   function thumbFor(card) { return card && S.thumb ? S.thumb(card) : ''; }
@@ -408,7 +408,7 @@
     SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
     var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };
     voiced(c.mode, function () { SENDING = false; paintComp(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
-      mk().catch(function (e) { say(jobErr(e)); }); });
+      mk().catch(function (e) { say(jobErr(e)); }); }, !card && !c.wear);      /* where it is filmed: like in the video, or as typed; else it is asked once */
   }
   /* an entry the app's own maker could not make goes to the assistant as it stands: its words where it has some, its video, its look */
   function toAsst(d) {
@@ -421,7 +421,7 @@
     SENDING = true; paintStage(); paintBar();
     var mk = function () { return sendJob(body, d.wearPic ? 'wear:' + d.id : '').then(function (r) { SENDING = false; if (!made(d)) dropDraft(d); jobSent(r); return r.id; }, function (e) { SENDING = false; LAST = ''; paint(); throw e; }); };
     voiced(d.mode, function () { SENDING = false; LAST = ''; paint(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
-      mk().catch(function (e) { tell(jobErr(e)); }); });
+      mk().catch(function (e) { tell(jobErr(e)); }); }, !d.src.id && !d.src.link && !d.wear);
   }
   function jobSave(j) {
     var fl = (j.files || []).filter(function (x) { return x && x.url; }), f = fl.filter(function (x) { return x.of === 'official'; })[0] || fl.filter(function (x) { return x.kind === 'video'; })[0] || fl[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));

@@ -5449,3 +5449,16 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The page behind the link is short (about 11 KB); rules, scripts, pictures and files are small pages of their own.
 
 **Consequences:** The place and the framing of a reference are read off its picture by the assistant; the app does not pay an AI to describe it. An assistant that cannot do anything in the background still needs one word ("go on") after the OK; the page says so. A video that cannot be looked at just now (the store does not answer) is taken as it is.
+
+## 29 Dec 2026: Your place, your voice, and speech made in the video
+
+**Why:** real tests of the assistant workflow. The preview showed a kitchen nobody knew ("That is not my kitchen"). The finished talking video was the preview's sound with lips moved to it, because the job said "take the same voice again". Nobody had been asked which voice. Nothing asked how the person in the reference video behaves.
+
+**Decision:**
+- **Your place.** A person keeps up to four places (kitchen, car, living room, gym, outside, other), each with up to five photos (or pictures the phone takes out of a short video) or one of a few described ones. It sits in "You in your videos", between the photos and the voice. A new video gets the chosen place when it is ordered; a later change never touches a video that is being made. Cooking never happens in a car or a gym. A talking video "like this one" keeps the kind of place of the reference and uses the person's own when they have one of that kind.
+- **Honest without one.** Without a place the app asks once, on the tap that sends a video, and afterwards says it on that video's page with a button to add one. The job says it too, and the assistant has to say that the place is made up.
+- **You choose the voice.** Before anything is spoken the assistant offers three of its own voices; the app plays them; one tap keeps one for every later video. "Others please" asks for three more. Nothing chosen ten minutes after the pictures are ready: the first one is taken and can be changed. What an assistant reports afterwards never replaces a choice.
+- **A voice is a name, not a sound file.** The finished talking video is spoken anew, made in one go with the picture: no sound laid over it, no lip-sync. Five questions have to be answered before it is taken (speech, words, voice, person, behaviour). A cooking video stays what it was: the voice is told over the pictures.
+- **The reference is watched first**, with its sound, for how the person there talks and moves. That stands on the source card and is asked in both checks: the same kind of behaviour, never that person. What the app noted when it watched the video goes along.
+
+**Consequences:** The app cannot play an assistant's whole list of voices, only the ones it sends; the full list is in the assistant's own chat. The app has no copy of a reference video, so the assistant takes the two or three pictures out of it itself. An assistant whose video generation cannot speak has to say so instead of sending a lip-synced video.

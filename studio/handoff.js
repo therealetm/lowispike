@@ -88,7 +88,7 @@
   function prevHTML(j) {
     var v = film(j, 'preview') || film(j); if (!v) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     return lead('pvLead') + video(v) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'}) + msg() + '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>' +
-      CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
+      CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
   }
   function stepsHTML(b) {
     var l = b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading'], W0 = C.WORK, at = W0.indexOf(b.stage);
@@ -106,7 +106,7 @@
     var b = bar(j) || {}, q = b.quiet;
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : pics(j);
-    return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + stepsHTML(b) +
+    return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
       (q ? '<div class="ho-quiet"><p class="ho-then">' + esc(t('pgQuiet', {t: C.timeOf(q, L, true)})) + '</p>' + taps(ST.url && textOf(j), 'pgAgain') + msg() + '</div>' : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg()) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
   function slow(j) { return (bar(j) || {sec: 0}).sec >= SLOW; }
@@ -121,7 +121,7 @@
     var b = j ? bar(j) : null;
     var h = lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="ho-sub">' + esc(t(ST.join ? 'hoSubJoin' : 'hoSub')) + '</p>';
     if (ST.join && ST.joined) return h + '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('hoJoined')) + '</span></p>' + CN.alHTML();
-    return h + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t(ST.join ? 'hoThenJoin' : 'hoThen')) + '</p>' +
+    return h + (ST.join || !W.StudioMe ? '' : W.StudioMe.placeNote(j)) + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t(ST.join ? 'hoThenJoin' : 'hoThen')) + '</p>' +
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
       '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' +
       (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
@@ -139,7 +139,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, ST.joined, ST.copied, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, !!b.quiet].join() : '', v === 'go' ? [slow(j), ST.watching].join() : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
+    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, !!b.quiet].join() : '', v === 'go' ? [slow(j), ST.watching].join() : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();

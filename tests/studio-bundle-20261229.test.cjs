@@ -21,7 +21,7 @@ test('a talking video gets the picture of the reference among its files, also wh
   await withWorld(db, async ({ app, get, said }) => {
     const job = (await app('session.lena.x', TALK())).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url;
     const one = await get(P), j = one.j.jobs[0]; assert.ok(j.inputs.includes('reference.jpg')); const inputs = (await get(P + '/part?job=' + job + '&name=inputs')).j.inputs; assert.equal(inputs.find(x => x.name === 'reference.jpg').url, PIC);
-    assert.equal(j.payload.like.picture, PIC); assert.match(one.j.steps[1], /look at the reference in inputs/); assert.match(one.j.steps[1], /BEFORE you make any picture/);
+    assert.equal(j.payload.like.picture, PIC); assert.match(one.j.steps[1], /watch the reference \(payload\.like\.link; its picture is in inputs\)/); /* night: watched, not only looked at, for how the person there behaves. Before: "look at the reference in inputs". */ assert.match(one.j.steps[1], /BEFORE you make any picture/);
     const s = await get(P + '/script?id=nope'); assert.equal(s.status, 404); assert.equal(said.length, 0);
   });
   /* only our own copy of a cover or YouTube's own picture of that very video; never any address a job happens to name */
@@ -38,13 +38,13 @@ test('the source card of a talking video asks for place, framing, camera, hands,
   for (const k of (text.match(/payload\.([a-z_]+)/g) || []).map(x => x.slice(8))) assert.ok(k in whole, 'a part that is named is there: payload.' + k);
 });
 test('place, framing and clothes are asked for before a preview is taken; without a reference only what can be asked', async () => {
-  assert.deepEqual(ITEM(CC.talkJobOf({ say: 'same', like: { id: 'V1', link: LINK, said: words(40) } })).payload.check.map(q => q.key), ['person', 'place', 'framing', 'clothes', 'real']); assert.deepEqual(ITEM(CC.talkJobOf({ say: 'typed', text: 'My granola lasts all week.' })).payload.check.map(q => q.key), ['person', 'clothes', 'real']);
+  assert.deepEqual(ITEM(CC.talkJobOf({ say: 'same', like: { id: 'V1', link: LINK, said: words(40) } })).payload.check.map(q => q.key), ['person', 'place', 'framing', 'behaviour', 'clothes', 'real']); /* night: and how the person there behaves. Before: without 'behaviour'. */ assert.deepEqual(ITEM(CC.talkJobOf({ say: 'typed', text: 'My granola lasts all week.' })).payload.check.map(q => q.key), ['person', 'clothes', 'real']);
   const db = world(); db.web['/talk.mp4'] = [mp4({ sec: 70 }), 'video/mp4'];
   await withWorld(db, async ({ app, get }) => {
     const job = (await app('session.lena.x', TALK())).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, at = k => P + '/done?job=' + job + '&kind=preview&checked=' + k + '&video_url=' + enc(WEB + '/talk.mp4'); await get(P);
-    let r = await get(at('person,place,framing,clothes,real')); assert.equal(r.status, 409); assert.deepEqual([r.j.ok, r.j.error, r.j.pictures_needed], [false, 'not_checked_yet', 1], 'its picture first'); await sendStills(db, get, P, job, 1);
+    let r = await get(at('person,place,framing,behaviour,clothes,real')); assert.equal(r.status, 409); assert.deepEqual([r.j.ok, r.j.error, r.j.pictures_needed], [false, 'not_checked_yet', 1], 'its picture first'); await sendStills(db, get, P, job, 1);
     r = await get(at('person,real')); assert.equal(r.status, 409); assert.ok(['place', 'framing', 'clothes'].every(k => JSON.stringify(r.j.questions).includes(k))); assert.equal(db.jobs[0].state, 'working');
-    r = await get(at('person,place,framing,clothes,real')); assert.equal(r.status, 200); assert.equal(r.j.state, 'preview_ready');
+    r = await get(at('person,place,framing,clothes,real')); assert.deepEqual([r.status, r.j.questions.map(q => q.key)], [409, ['behaviour']]); r = await get(at('person,place,framing,behaviour,clothes,real')); assert.equal(r.status, 200); assert.equal(r.j.state, 'preview_ready');
   });
 });
 test('the length is the length of what is said (or of the original), never a fixed 30 seconds', () => {

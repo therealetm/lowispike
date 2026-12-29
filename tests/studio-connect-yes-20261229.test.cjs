@@ -181,7 +181,7 @@ test('the waiting way, started in the Studio: a code to hand over, the assistant
     /* once: the same asking never yields a second key */
     assert.deepEqual((await x.open('/token', DEV(pair.j.device_code))).j, { error: 'expired_token' }); assert.equal(db.links.length, 1);
     /* the key works at the bare address as a header, and the code is worth nothing a second time */
-    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 14);      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and job_next, job_status, job_progress. Before: 11. */
+    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 15);      /* night, later: and voices_offer. Before: 14. */      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and job_next, job_status, job_progress. Before: 11. */
     assert.equal((await x.open('/pair', { name: 'Someone else', code: made.j.code })).status, 400);
     /* the page lists it by name; Switch off ends it at once */
     const list = (await x.app('session.lena.x', { action: 'link_state' })).j; assert.deepEqual(list.links.map(l => l.name), ['Kitchen helper']); assert.equal(list.on, true);

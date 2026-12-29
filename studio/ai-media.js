@@ -254,6 +254,7 @@
         (FD.steps.length && !busy ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
+        (FD.unread && FD.food && !busy && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') +
         (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '');
       if (FD.steps.length && !busy) { var m = askedMin(); h += m >= 0 ? '<p class="note">' + esc(ft('askWait', {m: m})) + ' <button class="pill" data-am="vaskopen">' + esc(t('foodT')) + ' ›</button></p>' : '<button type="button" class="am-link" data-am="vask">' + esc(ft('ask')) + '</button>'; }
@@ -264,7 +265,7 @@
   }
   function pickFood() {
     pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.steps = []; FD.spots = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
-      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true}); }).then(function (j) { FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; }).catch(function () { FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true, lang: L}); }).then(function (j) { FD.unread = false; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { FD.unread = !FD.guest; FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
   }
   function makeFood() {
     var FV = W.StudioFoodVideo, fd = FD; if (!FV || !fd || !fd.food || !fd.steps.length) return;

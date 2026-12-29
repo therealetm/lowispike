@@ -103,7 +103,7 @@ test('Chat and Circles: the spike label is a button with a visible "Details" che
 });
 
 test('the detail is saved with the post: outbox -> insert -> select -> realtime map', () => {
-    assert.match(chat, /MD\.clean\(o\.detail\):null;[^\n]*store\.tag\(id,\{pay:\{p\}\}\);[^\n]*\n const row=await store\.submitPhoto\(name,body,id,null,md\)/);
+    assert.match(chat, /MD\.clean\(o\.detail\):null;[^\n]*store\.tag\(id,\{pay:mk\?\{ai:1\}:\{p\}\}\);[^\n]*\n const row=await store\.submitPhoto\(name,body,id,null,md\)/);
     assert.match(core, /function submitPhoto\(by,text,id,reply\)\{[^\n]*const md=arguments\[4\];[^\n]*md:md&&meal\(text,scope\)\?md:null/);
     assert.match(core, /if\(pin\.md&&typeof pin\.md==='object'\)m\.md=pin\.md;/);
     assert.match(cloud, /fields='id,user_id,who,body,reply_to,created_at,room,meal'/);

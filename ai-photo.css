@@ -1,0 +1,8 @@
+/* ai-photo.css (29 Dec 2026): the label "AI picture" / "Edited with AI" on a picture (ai-photo-core.js pill). Words, never a symbol alone. */
+.lw-aip{position:absolute;left:10px;top:10px;z-index:4;display:inline-flex;align-items:center;max-width:calc(100% - 20px);padding:5px 11px;border-radius:12px;background:rgba(4,12,18,.74);border:1px solid rgba(255,255,255,.28);color:#fff;font:600 14px/1.25 Inter,system-ui,-apple-system,sans-serif;letter-spacing:0;text-shadow:none;text-align:left;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cs-album .cs-photo:has(>.lw-aip),.cfd-img:has(>.lw-aip),.tr-ph1:has(>.lw-aip){position:relative}
+.cg-photo .lw-aip{left:50%;top:auto;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:16px;padding:8px 16px}
+.tr-ph1 .lw-aip{left:4px;top:auto;bottom:4px;padding:2px 7px;border-radius:8px}
+/* a tile of a profile's food wall: its own small pill beside the percent, below it when the tile is too narrow */
+.pb-a>.pb-chip:has(.lw-aip){right:7px;flex-wrap:wrap;gap:5px;align-items:stretch}
+.pb-chip .lw-aip{position:static;display:inline-flex;align-items:center;max-width:none;margin:0;padding:0 9px;min-height:24px;border-radius:999px;font-size:14px;line-height:1}

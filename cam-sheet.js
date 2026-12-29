@@ -149,9 +149,16 @@
         let pv = ''; try { pv = URL.createObjectURL(f); } catch (e) { }
         busy = true; camOff(); waitCard(pv, L('Opening your photo…', 'Ich öffne dein Foto…', 'Abriendo tu foto…'));
         const r = new FileReader();
-        r.onload = () => { busy = false; run(String(r.result || ''), f); if (pv) setTimeout(() => { try { URL.revokeObjectURL(pv); } catch (e) { } }, 3000); };
+        /* 29 Dec 2026 (Emmanuel: "some people have been cheating and they've been using AI pictures"): an AI picture is no meal, so it
+           is not checked, not logged and not shared as one (ai-photo-core.js reads what the file says about itself) */
+        const A = W.LowiAiPhoto, mark = A ? A.read(f) : Promise.resolve('');
+        r.onload = async () => { const m = await mark; busy = false; if (!el || !el.classList.contains('on')) return; if (m === 'ai') { aiCard(pv); return; } run(String(r.result || ''), f); if (pv) setTimeout(() => { try { URL.revokeObjectURL(pv); } catch (e) { } }, 3000); };
         r.onerror = () => { fail('fail'); };
         r.readAsDataURL(f);
+    }
+    function aiCard(pv) {
+        const A = W.LowiAiPhoto, l = lc();
+        card('<div class="csh-card">' + (pv ? '<img class="csh-thumb" alt="" src="' + esc(pv) + '">' : '') + '<p class="csh-msg" role="status"><span><b>' + esc(A.word('line', l)) + '</b><br>' + esc(A.word('shoot', l)) + '</span></p><div class="csh-acts"><button type="button" class="csh-b pri" data-csh="again">' + esc(L('Take a photo', 'Foto machen', 'Hacer una foto')) + '</button></div></div>');
     }
     function waitCard(url, msg) {
         card('<div class="csh-card csh-wait"><span class="csh-big">' + (url ? '<img alt="" src="' + esc(url) + '">' : '') + '<i class="lw-spin" aria-hidden="true"></i></span><p class="csh-msg" role="status">' + esc(msg) + '</p></div>', 'busy');
@@ -321,7 +328,10 @@
         /* 12 Dec 2026 (redesign Phase 5, handoff section 3 "Share posts to Community"): with the Community feed on, the photo and its
            verdict go to the feed's public pill (community-feed.js); you add words and send. Otherwise the old New post sheet. */
         const CF = W.LowiCommunityFeed;
-        if (CF && CF.on && CF.shareMeal) { const c = cur; show(false); CF.shareMeal({ url: c.url, file: c.file, name: c.name, lvl: c.lvl }).then(ok => { if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.')); }); return; }
+        if (CF && CF.on && CF.shareMeal) { const c = cur;
+            /* 29 Dec 2026: the foods and numbers go along, so the posted card and its XP have the same percent as everywhere else */
+            let detail = null; try { const MD = W.LowiMealDetailCore; detail = MD ? MD.fromLog({ t: c.name, ai: { name: c.name, items: c.dishes, total: (c.v && c.v.total) || (W.LowiFoodAI.totals ? W.LowiFoodAI.totals(c.dishes) : null), bs: c.lvl, note: c.res.note || '', low: c.res.confidence === 'low' } }, c.lvl) : null; } catch (e) { detail = null; }
+            show(false); CF.shareMeal({ url: c.url, file: c.file, name: c.name, lvl: c.lvl, detail }).then(ok => { if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.')); }); return; }
         show(false);
         let ok = false; try { ok = MS.share(url, m); } catch (e) { console.error(e); }
         if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.'));

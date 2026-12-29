@@ -439,8 +439,10 @@
             (off ? '<p class="pb-line">' + esc(tr('followOff', { n: p.n })) + '</p>' : '') + (acts ? '<div class="pb-acts">' + acts + '</div>' : '') + '</div>';
         return k.boxWrap(own ? tr('aboutMe') : tr('aboutT', { n: p.n }), '', body, { l }, ' pb-about');
     }
+    /* 29 Dec 2026: "Edited with AI" on the tile of a photo that was (ai-photo-core.js); AI pictures are no meals and never stand here */
+    const aiPill = (src, l) => { const A = W.LowiAiPhoto; return A ? A.pill(A.of(src), l, 'lw-aip-s') : ''; };
     const recipeLabel = (m, l) => (pctOf(m) != null ? t('tileA', l, { d: m.title, s: pctOf(m) }) : t('tileA0', l, { d: m.title }));
-    const recipeItems = (st, n, chips) => { const l = lang(); return st.list.slice(0, n == null ? st.list.length : n).map(m => ({ src: m.src, title: m.title, a: recipeLabel(m, l), chip: chips ? ampHTML(m, 'xs') : '' })); };
+    const recipeItems = (st, n, chips) => { const l = lang(); return st.list.slice(0, n == null ? st.list.length : n).map(m => ({ src: m.src, title: m.title, a: recipeLabel(m, l) + (aiPill(m.src, l) ? ', ' + W.LowiAiPhoto.word(W.LowiAiPhoto.of(m.src), l) : ''), chip: chips ? ampHTML(m, 'xs') + aiPill(m.src, l) : '' })); };
     /* the screen the page has: its width, the visible height, and what sits above and below the tray (safe areas) */
     function boxOf(st) {
         try {

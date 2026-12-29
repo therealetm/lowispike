@@ -59,6 +59,8 @@
     const num = (v, max) => { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && isFinite(n) && n > 0 ? Math.min(max, Math.round(n * 10) / 10) : 0; };
     const lvlOf = (v) => { v = v === 'medium' ? 'mid' : String(v || ''); return LV.includes(v) ? v : ''; };
     const rule = (v) => { v = String(v || ''); return /^[a-z]+(\.[a-z_]+)?$/.test(v) && v.length <= 40 ? v : ''; };
+    /* 29 Dec 2026: a photo that was changed with AI says so on its page too (ai-photo-core.js, read from the picture's file name) */
+    const aiPill = (src, l) => { const A = req('ai-photo-core.js', 'LowiAiPhoto'); return A ? A.pill(A.of(src), l) : ''; };
     const req = (name, glob) => { try { if (root[glob]) return root[glob]; return typeof require === 'function' ? require('./' + name) : null; } catch (e) { return null; } };
 
     /* the only gate, used on write (fromLog, the insert) and on read (every message / post that claims a detail) */
@@ -298,7 +300,7 @@
         let h = '<div class="lm-top"><button type="button" class="lm-back" data-lm="back" aria-label="' + esc(pt('back', l)) + '">' + ICON.back + '</button><b class="lm-tt" aria-hidden="true">' + esc(title) + '</b>' +
             (src ? '<button type="button" class="lm-tshare" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '</button>' : '<i class="lm-tsp"></i>') + '</div>';
         h += '<div class="lm-scroll"><div class="lm-col">';
-        h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>' + navHTML(o.pos, o.total, l);
+        h += '<figure class="lm-hero">' + (src ? '<img alt="" decoding="async" src="' + esc(src) + '">' + aiPill(src, l) : '') + '<figcaption class="lm-miss" hidden>' + esc(pt('photoMissing', l)) + '</figcaption></figure>' + navHTML(o.pos, o.total, l);
         if (title) h += '<h1 class="lm-title">' + esc(title) + '</h1>';
         /* who made it: a tap opens their page; Follow on someone else's meal, Fix the name on your own; a visitor sees no button */
         if (by) {

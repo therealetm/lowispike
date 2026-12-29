@@ -337,9 +337,9 @@ function convo(ms,idx){if(!sel||!G)return null;const b=botOf(sel);
  for(let i=ms.length-1;i>=0;i--){const m=ms[i];if(!m||m.demo||m.bot||!m.uid)continue;
   if(m.uid===scope||m.uid===sel){const t=G.targetOf(m,ms,idx);if(t&&((m.uid===scope&&t.uid===sel)||(m.uid===sel&&t.uid===scope)))return {t:mediaWords(m)||G.bubbleText(m,t),fromMe:m.uid===scope,ts:m.ts,id:m.id,status:m.status};}}
  return null;}
-function mediaWords(m){const vo=voiceOf(m);if(vo)return '\u{1F3A4} '+tr('voiceNote')+' '+mmss(vo.dur);const ph=photoOf(m);return ph?(ph.meal?'\u{1F37D} '+ph.meal.name:'\u{1F4F7} '+tr('newPic')):'';}
+function mediaWords(m){const vo=voiceOf(m);if(vo)return '\u{1F3A4} '+tr('voiceNote')+' '+mmss(vo.dur);const ph=photoOf(m);return ph?(ph.meal?'\u{1F37D} '+ph.meal.name:'\u{1F4F7} '+aiWord(ph.src,tr('newPic'))):'';}
 function photoView(src,name){if(!K.image(src))return;const o=D.createElement('div');o.className='cg-photo';o.setAttribute('role','dialog');o.setAttribute('aria-label',fill('photoOf',name||''));
- o.innerHTML='<img alt="" src="'+esc(src)+'"><button type="button" class="cg-photo-x" aria-label="×">×</button>';const back=D.activeElement,close=()=>{o.remove();D.removeEventListener('keydown',key,true);try{if(back&&back.focus)back.focus({preventScroll:true});}catch(e){}},key=e=>{if(e.key==='Escape'){e.preventDefault();close();}};o.setAttribute('aria-modal','true');o.querySelector('img').alt=fill('photoOf',name||'');o.addEventListener('click',close);D.addEventListener('keydown',key,true);D.body.appendChild(o);const x=o.querySelector('.cg-photo-x');if(x)x.focus({preventScroll:true});}
+ o.innerHTML='<img alt="" src="'+esc(src)+'">'+aiPill(src)+'<button type="button" class="cg-photo-x" aria-label="×">×</button>';const back=D.activeElement,close=()=>{o.remove();D.removeEventListener('keydown',key,true);try{if(back&&back.focus)back.focus({preventScroll:true});}catch(e){}},key=e=>{if(e.key==='Escape'){e.preventDefault();close();}};o.setAttribute('aria-modal','true');o.querySelector('img').alt=fill('photoOf',name||'');o.addEventListener('click',close);D.addEventListener('keydown',key,true);D.body.appendChild(o);const x=o.querySelector('.cg-photo-x');if(x)x.focus({preventScroll:true});}
 function galaxy(ms,w,h,quiet){
   if(!G)return {html:'',lines:[],names:[]};
   /* Oct 16, round 5 (E-man: "tapping Joseph selected Bastian", "everyone changes places"): a map, not a seating plan. Each person
@@ -696,7 +696,7 @@ function voiceHtml(vo,by,cls){let h=0;for(const ch of vo.src)h=(h*31+ch.charCode
  return '<button type="button" class="'+cls+'" data-chat="voice" data-sfx="none" data-src="'+esc(vo.src)+'" data-dur="'+vo.dur+'" aria-pressed="false" aria-label="'+esc(fill('voicePlay',by||'')+', '+mmss(vo.dur))+'"><span class="cs-vi" aria-hidden="true"></span><span class="cs-vw" aria-hidden="true">'+bars+'<span class="cs-vp">'+bars+'</span></span><span class="cs-vt">'+esc(mmss(vo.dur))+'</span></button>';}
 /* the words of a message (a photo's caption, or the text) for translating */
 function ph0(m){const ph=photoOf(m);if(ph)return ph.caption||'';return String(m&&m.t||'');}
-function plain(m){const vo=voiceOf(m);if(vo)return '\u{1F3A4} '+tr('voiceNote')+' \u00b7 '+mmss(vo.dur);const ph=photoOf(m);return ph?(ph.meal?'\u{1F37D} '+ph.meal.name:'\u{1F4F7} '+tr('newPic'))+(ph.caption?' \u00b7 '+ph.caption:''):String(m&&m.t||'');}
+function plain(m){const vo=voiceOf(m);if(vo)return '\u{1F3A4} '+tr('voiceNote')+' \u00b7 '+mmss(vo.dur);const ph=photoOf(m);return ph?(ph.meal?'\u{1F37D} '+ph.meal.name:'\u{1F4F7} '+aiWord(ph.src,tr('newPic')))+(ph.caption?' \u00b7 '+ph.caption:''):String(m&&m.t||'');}
 /* Nov 7 2026 (Emmanuel: chat photos "exactly like WhatsApp bubble or iMessage bubble when you post a picture. Very important"):
    a photo message's bubble is the photo with a thin frame (cm-pbub); without words the time sits on the photo, with a caption or a
    meal it stays under them (cm-pcap) */
@@ -704,12 +704,12 @@ function photoBub(m){if(voiceOf(m))return '';const al=albumOf(m),ph=al?{caption:
 /* 7 Nov 2026 (Emmanuel: "flick through the images ... without having to open it ... like iMessage"): an album swipes sideways right
    in its bubble, dots under it; a tap opens the picture big as any chat photo, a hold saves it (chat-photo-save.js) */
 function albumOf(m){if(!m||!K.album)return null;const u=String(m.uid||'').indexOf('bot:')===0?'x':m.uid;return K.album(m.t,u);}
-function albumHtml(al,m){const n=al.srcs.length;return '<div class="cs-album" data-n="'+n+'"><div class="cs-alb-track">'+al.srcs.map((s,i)=>'<button type="button" class="cs-photo" data-chat="photo" data-sfx="none" data-src="'+esc(s)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(fill('photoOf',m.by||''))+' '+(i+1)+'/'+n+'"><img'+(i?' loading="lazy"':'')+' decoding="async" alt="" src="'+esc(localPic(s))+'"></button>').join('')+'</div><div class="cs-alb-dots" aria-hidden="true">'+al.srcs.map((x,i)=>'<i'+(i?'':' class="on"')+'></i>').join('')+'</div></div>'+(al.caption?'<div class="cm-t">'+text(al.caption)+'</div>':'');}
+function albumHtml(al,m){const n=al.srcs.length;return '<div class="cs-album" data-n="'+n+'"><div class="cs-alb-track">'+al.srcs.map((s,i)=>'<button type="button" class="cs-photo" data-chat="photo" data-sfx="none" data-src="'+esc(s)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(fill('photoOf',m.by||''))+' '+(i+1)+'/'+n+(aiWord(s)?', '+esc(aiWord(s)):'')+'"><img'+(i?' loading="lazy"':'')+' decoding="async" alt="" src="'+esc(localPic(s))+'">'+aiPill(s)+'</button>').join('')+'</div><div class="cs-alb-dots" aria-hidden="true">'+al.srcs.map((x,i)=>'<i'+(i?'':' class="on"')+'></i>').join('')+'</div></div>'+(al.caption?'<div class="cm-t">'+text(al.caption)+'</div>':'');}
 D.addEventListener('scroll',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('cs-alb-track'))return;const al=t.parentNode,dots=al?al.querySelectorAll('.cs-alb-dots i'):[];const C=W.LowiCarousel,k=C?C.dot(t.scrollLeft,t.clientWidth,dots.length):Math.round(t.scrollLeft/Math.max(1,t.clientWidth));dots.forEach((d,i)=>d.classList.toggle('on',i===k));},true);
 function msgBody(m){const vo=voiceOf(m);if(vo)return voiceHtml(vo,m.by,'cs-voice')+(vo.rest?'<div class="cm-t">'+text(vo.rest)+'</div>':'');const al=albumOf(m);if(al)return albumHtml(al,m);const ph=photoOf(m);if(!ph)return '<div class="cm-t">'+text(m.t)+'</div>';const md=!!(ph.meal&&W.LowiMealDetail&&m.id&&(!botMeal(m)||(W.LowiMealDetail.hasBotRoute&&W.LowiMealDetail.hasBotRoute())));if(md)ph.meal.mid=String(m.id);
  /* 20 Dec 2026: the photo, then its label under it (mealBand); a plain photo is the photo and its caption */
  const by=m.uid===scope?(String(own().n||'').trim()||m.by||''):(m.by||'');
- return '<button type="button" class="cs-photo" data-chat="photo" data-sfx="none"'+(md?' data-md="'+esc(m.id)+'" aria-haspopup="dialog"':'')+' data-src="'+esc(ph.src)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(ph.meal?(md?mealAria(ph.meal,m.md,by):fill('mealOf',m.by||'')):fill('photoOf',m.by||''))+'"><img loading="lazy" decoding="async" alt="" src="'+esc(localPic(ph.src))+'"></button>'+(ph.meal?mealBand(ph.meal,m.md,by)+(W.LowiBotRecipe&&W.LowiBotRecipe.chatRow?W.LowiBotRecipe.chatRow(m):''):'')+(ph.caption?'<div class="cm-t">'+text(ph.caption)+'</div>':'');}
+ return '<button type="button" class="cs-photo" data-chat="photo" data-sfx="none"'+(md?' data-md="'+esc(m.id)+'" aria-haspopup="dialog"':'')+' data-src="'+esc(ph.src)+'" data-name="'+esc(m.by||'')+'" aria-label="'+esc(ph.meal?(md?mealAria(ph.meal,m.md,by):fill('mealOf',m.by||'')):fill('photoOf',m.by||''))+(aiWord(ph.src)?', '+esc(aiWord(ph.src)):'')+'"><img loading="lazy" decoding="async" alt="" src="'+esc(localPic(ph.src))+'">'+aiPill(ph.src)+'</button>'+(ph.meal?mealBand(ph.meal,m.md,by)+(W.LowiBotRecipe&&W.LowiBotRecipe.chatRow?W.LowiBotRecipe.chatRow(m):''):'')+(ph.caption?'<div class="cm-t">'+text(ph.caption)+'</div>':'');}
 /* 24 Nov 2026 (Emmanuel: "the things that made our chat more unique ... the person's birthday countdown ... their star sign ... their
    personality type ... I don't think we should have their age"): a photo post carries one small line under the name, from what the
    person shared on their profile: sign (glyph + name), type, and the birthday as a countdown (within 30 days) or the date. Never a year. */
@@ -986,6 +986,7 @@ function foodChip(pin){const ai=pin.ai||{},l=LC(),P=W.LowiMealPop,v={l,st:ai.st=
  /* 9 Dec 2026: a check that gave no read says why (could not check, no food, off, none left today), with Try again where another try
     can help, and "What is it?" lets the words alone make the meal */
  const why=ai.st==='plain'&&ai.why?ai.why:'',wl=why==='notfood'?'notFood':why==='consent'?'off':why==='limit'?'out':why==='sign_in'?'signin':why?'noRead':'',words=ai.st==='plain'&&foodWanted()&&canAsk();
+ if(why==='ai'&&AP()){/* 29 Dec 2026: says what it is and what pays; no "What is it?", words do not turn it into a meal */v.line=AP().word('line',LC());v.mid='<p class="smp-quiet">'+esc(AP().word('real',LC(),{n:PHOTO_XP}))+'</p>';return P.html(v);}
  v.line=wl?fxt(wl):tr('photoReady');
  const again=wl&&why!=='notfood'&&why!=='limit'&&why!=='sign_in'?'<button type="button" class="smp-again cs-food-again" data-sfx="none" data-csfix="again">'+esc(fxt('again'))+'</button>':'';
  v.mid=pin.view==='say'&&words?P.field(v,'say'):again+(words?'<button type="button" class="smp-what" data-sfx="none" data-csfix="say">'+esc(fxt('what'))+'</button>':'');
@@ -1117,7 +1118,14 @@ function shrinkPhoto(file){return new Promise((res,rej)=>{if(!file)return rej(ne
 /* Runs synchronously inside the tap's click handler (iOS only opens the picker from a real user gesture), on an input that stays in the
    layout (never display:none or [hidden]). No capture attribute, so iOS offers both Take Photo and Photo Library. Bots get photos too. */
 function pickPhoto(){if(photoBusy)return;if(!scope){notice=tr('mediaSignIn');refresh();return;}const f=D.getElementById('cmPhotoFile');if(f){try{f.value='';}catch(e){}f.click();}}
-async function takePhoto(file){if(!file)return;try{const p=await shrinkPhoto(file);clearPhoto();let url='';try{url=URL.createObjectURL(p.blob);}catch(e){}pendingPhoto={id:newPhotoId(),blob:p.blob,preview:p.preview,url,w:p.w,h:p.h,src:''};notice='';lookFood(pendingPhoto,file);}catch(e){clearPhoto();notice=tr(e&&e.message==='big'?'photoBig':'photoBad');}
+/* 29 Dec 2026 (Emmanuel: "if it's AI, it should say AI when they upload it"): the original file is asked first (ai-photo-core.js), the
+   smaller copy the app sends no longer knows. An AI picture is no meal: no food check, no percent, no XP, and it carries its label */
+const AP=()=>W.LowiAiPhoto;
+const readMark=f=>{const A=AP();return A?A.read(f):Promise.resolve('');};
+const aiPill=(src,cls)=>{const A=AP();return A?A.pill(A.of(src),LC(),cls):'';};
+const aiPre=marks=>{const A=AP();return A?A.prefix(marks):'';};
+const aiWord=(src,k)=>{const A=AP(),m=A?A.of(src):'';return m?A.word(m,LC()):k||'';};
+async function takePhoto(file){if(!file)return;try{const [p,mk]=await Promise.all([shrinkPhoto(file),readMark(file)]);clearPhoto();let url='';try{url=URL.createObjectURL(p.blob);}catch(e){}pendingPhoto={id:newPhotoId(),blob:p.blob,preview:p.preview,url,w:p.w,h:p.h,src:'',mk};notice='';if(mk==='ai')pendingPhoto.ai={st:'plain',why:'ai'};else lookFood(pendingPhoto,file);}catch(e){clearPhoto();notice=tr(e&&e.message==='big'?'photoBig':'photoBad');}
  /* the popup needs the room the keyboard would take; only a photo that is not checked (a bot chat, offline) asks for words at once */
  refresh();if(!(pendingPhoto&&pendingPhoto.ai))focusInput();}
 function clearPhoto(){const p=pendingPhoto;pendingPhoto=null;if(p&&p.url)setTimeout(()=>{try{URL.revokeObjectURL(p.url);}catch(e){}},1500);const el=D.getElementById('csPhoto');if(el){el.innerHTML='';el.dataset.pid='';}popOff(el);}
@@ -1135,9 +1143,9 @@ const photoFor=o=>{o=o&&typeof o==='object'?o:{};return {pct:o.p==null?null:o.p,
 function payPhoto(o){try{const V=W.LowiVitalsBridge,F=FP();if(!V||!F||typeof V.awardWith!=='function')return 0;const x=F.plan(ledgerNow(),Date.now(),photoFor(o));if(!x)return 0;
  return +V.awardWith(x.amt,tr('xpFood')+(x.pct==null?'':' \u00b7 '+x.pct+'\u202f%'),F.SRC,x.eventId,x.pct==null?null:{pct:x.pct})||0;}catch(e){return 0;}}
 /* the photo in the composer: what it would pay when it is sent now */
-function pinPay(pin){const ai=(pin&&pin.ai)||{};if(ai.st==='ok'){const p=foodScore(ai).p;return pin.none?{p,f:0}:{p};}return ai.why==='notfood'?{f:0}:{};}
+function pinPay(pin){const ai=(pin&&pin.ai)||{};if(pin&&pin.mk)return {ai:1};if(ai.st==='ok'){const p=foodScore(ai).p;return pin.none?{p,f:0}:{p};}return ai.why==='notfood'?{f:0}:{};}
 /* the tag on the photo of the popup: "+290 XP" on a food photo, a plain word when it pays nothing; nothing in a private chat */
-function pinXp(pin){const F=FP();if(!F||sel||!pin||(pin.ai&&pin.ai.st==='look'))return null;const o=photoFor(pinPay(pin)),w=F.worth(o),x=F.plan(ledgerNow(),Date.now(),o);
+function pinXp(pin){const F=FP();if(!F||sel||!pin||(pin.ai&&pin.ai.st==='look'))return null;if(pin.mk&&AP())return {t:AP().word(pin.mk==='ai'?'noXp':'editNoXp',LC()),on:false};const o=photoFor(pinPay(pin)),w=F.worth(o),x=F.plan(ledgerNow(),Date.now(),o);
  if(x)return {t:'+'+x.amt+' XP',on:true};if(!w)return {t:tr('xpNoFood'),on:false};return {t:tr('xpBest').split('{n}').join(String(F.today(ledgerNow()).paid)),on:false};}
 async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&botOf(sel);if(!scope){notice=tr('mediaSignIn');refresh();return;}if((!bot&&!store)||(bot&&navigator.onLine===false)){notice=tr('offline');refresh();return;}const m=own(),name=String(m.n||'').trim();if(!name&&!bot){notice=tr('name');refresh();return;}
  const ds=draftState(),pin=pendingPhoto,p=sel&&roster().get(sel);let cap=String(ds.draft.text||'').trim(),tag='';
@@ -1145,9 +1153,9 @@ async function sendPhoto(){if(photoBusy||!pendingPhoto)return;const bot=sel&&bot
  if(p&&G){const t=G.direct(cap,p.n),at='@'+String(p.n).trim();if(t.toLocaleLowerCase().startsWith(at.toLocaleLowerCase())){tag=t.slice(0,at.length);cap=t.slice(at.length).trim();}}
  photoBusy=true;notice=tr('photoSending');refresh();
  try{let body='',md=null;
-  if(food&&K.mealBody){const title=String(food.title||'').replace(/\s+/g,' ').trim()||food.base;const src=pin.msrc||(pin.msrc=await mediaUpload(scope+'/meal-'+pin.id+'.jpg',pin.blob,['image/jpeg']));
+  if(food&&K.mealBody){const title=String(food.title||'').replace(/\s+/g,' ').trim()||food.base;const src=pin.msrc||(pin.msrc=await mediaUpload(scope+'/meal-'+aiPre(pin.mk)+pin.id+'.jpg',pin.blob,['image/jpeg']));
    const mb=K.mealBody(src,title,food.lvl,cap||'');/* 22 Nov 2026: only the words the person typed go on the photo, never the AI description (it stays in the details) */if(mb&&K.meal(mb,scope)){body=(tag?tag+' ':'')+mb;const MD=W.LowiMealDetailCore,d=foodDetail(food,title);md=MD&&d?MD.clean(d):null;}}
-  if(!body){const path=scope+'/chat-'+pin.id+'.jpg';if(!pin.src)pin.src=await mediaUpload(path,pin.blob,['image/jpeg']);
+  if(!body){const path=scope+'/chat-'+aiPre(pin.mk)+pin.id+'.jpg';if(!pin.src)pin.src=await mediaUpload(path,pin.blob,['image/jpeg']);
   body=(tag?tag+' ':'')+K.photoBody(pin.src,cap);if(!K.photo(body,scope))throw new Error('url');}
   if(tag&&body.length>600)body=body.slice(tag.length+1);/* the server takes 600 letters: the photo goes first, the @name last */
   if(pendingPhoto===pin)clearPhoto();const left=K.afterCaption(ds.draft,draftState().draft);draft(left.text,left.reply);const inp=D.getElementById('cmInput');if(inp)inp.value=left.text;notice='';photoBusy=false;
@@ -1165,15 +1173,15 @@ function logChatMeal(food,body,pid){try{const V=W.LowiVitalsBridge;if(!V||!V.log
 /* Oct 22 (Log a meal → Share to Community): opt-in, one tap at a time, never automatic. Uploads the meal photo to <uid>/meal-<id>.jpg and posts
    it to the current Community room through the same outbox as a chat photo, so report/block/delete work on it like any message. */
 async function shareMeal(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
- if(!o.blob)throw new Error('photo');const id=newPhotoId(),src=await mediaUpload(scope+'/meal-'+id+'.jpg',o.blob,['image/jpeg']);
- const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const A=W.LowiAmpel,l=(K.meal(body,scope)||{}).lvl;let p=null;try{p=A&&A.pct?A.pct(md,l):null;}catch(e){}store.tag(id,{pay:{p}});/* 29 Dec 2026: the same photo pays the same, whichever way it came */
+ if(!o.blob)throw new Error('photo');const mk=o.mark||(AP()?AP().kept(o.blob):'');/* 29 Dec 2026: an AI picture is no meal, whichever way it comes */if(mk==='ai')return sharePics({blobs:[o.blob],caption:o.caption,marks:['ai']});const id=newPhotoId(),src=await mediaUpload(scope+'/meal-'+aiPre(mk)+id+'.jpg',o.blob,['image/jpeg']);
+ const body=K.mealBody(src,o.name,o.lvl,o.caption);if(!body||!K.meal(body,scope))throw new Error('bad');const MD=W.LowiMealDetailCore,md=MD&&o.detail?MD.clean(o.detail):null;const A=W.LowiAmpel,l=(K.meal(body,scope)||{}).lvl;let p=null;try{p=A&&A.pct?A.pct(md,l):null;}catch(e){}store.tag(id,{pay:mk?{ai:1}:{p}});/* 29 Dec 2026: the same photo pays the same, whichever way it came */
  const row=await store.submitPhoto(name,body,id,null,md).catch(later(id));refresh();return row;}
 /* 7 Nov 2026 (Emmanuel: "when I post on the For You page, I want to be able to choose to also push that into the community"): the
    post's pictures go to the current room as one message: one picture as a chat photo, 2 to 8 as an album. Opt-in from New post. */
 async function sharePics(o){o=o||{};ensureScope();if(!scope)throw new Error('signin');if(!store)throw new Error('offline');const name=String(own().n||'').trim();if(!name)throw new Error('name');
- const blobs=(o.blobs||[]).filter(Boolean).slice(0,8);if(!blobs.length)throw new Error('photo');const id=newPhotoId();let body='';
- if(blobs.length===1){const src=await mediaUpload(scope+'/chat-'+id+'.jpg',blobs[0],['image/jpeg']);body=K.photoBody(src,o.caption);}
- else{const srcs=[];for(let k=0;k<blobs.length;k++)srcs.push(await mediaUpload(scope+'/chat-'+id+'-'+(k+1)+'.jpg',blobs[k],['image/jpeg']));body=K.albumBody(srcs[0],srcs.length,o.caption);}
+ const blobs=(o.blobs||[]).filter(Boolean).slice(0,8);if(!blobs.length)throw new Error('photo');const A=AP(),marks=blobs.map((b,k)=>(o.marks||[])[k]||(A?A.kept(b):'')),pre=aiPre(marks),id=newPhotoId();let body='';
+ if(blobs.length===1){const src=await mediaUpload(scope+'/chat-'+pre+id+'.jpg',blobs[0],['image/jpeg']);body=K.photoBody(src,o.caption);}
+ else{const srcs=[];for(let k=0;k<blobs.length;k++)srcs.push(await mediaUpload(scope+'/chat-'+pre+id+'-'+(k+1)+'.jpg',blobs[k],['image/jpeg']));body=K.albumBody(srcs[0],srcs.length,o.caption);}
  if(!body||!K.photo(body,scope))throw new Error('bad');const row=await store.submitPhoto(name,body,id,null,null).catch(later(id));refresh();return row;}
 /* 28 Dec 2026: no longer the upload itself. The file goes into the box on this phone and the message gets the address it will have;
    deliver() above uploads it, as often as it takes */

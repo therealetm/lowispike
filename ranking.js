@@ -70,7 +70,7 @@
         /* 29 Dec 2026 (Emmanuel: "if you have 100%, you should be getting, I would say 500 points ... depending on your percentage"): a food
            photo pays its percent of 500, the best one of the day counts (food-points-core.js) */
         iPic: ['Post your food in the Community: 100 % gives {x} XP, 50 % gives {h} XP. Your best photo of the day counts', 'Poste dein Essen in der Community: 100 % geben {x} XP, 50 % geben {h} XP. Dein bestes Foto des Tages zählt', 'Publica tu comida en la comunidad: 100 % da {x} XP, 50 % da {h} XP. Cuenta tu mejor foto del día'],
-        iPicNo: ['Pictures without food give no XP', 'Bilder ohne Essen geben keine XP', 'Las fotos sin comida no dan XP'],
+        iPicNo: ['Pictures without food and AI pictures give no XP', 'Bilder ohne Essen und KI-Bilder geben keine XP', 'Las fotos sin comida y las imágenes de IA no dan XP'],
         iBest: ['Beat your best in the game: up to 100 XP more. Reach its top three: 10 XP more', 'Schlag deine Bestleistung im Spiel: bis zu 100 XP mehr. Unter die besten drei: 10 XP mehr', 'Supera tu mejor marca en el juego: hasta 100 XP más. Entra en los tres mejores: 10 XP más'],
         iTieA: ['Same XP: the higher level is ahead', 'Gleiche XP: das höhere Level liegt vorn', 'Mismos XP: va delante el nivel más alto'],
         winA: ['Most XP ever wins. It never starts again', 'Wer je die meisten XP hat, gewinnt. Es beginnt nie neu', 'Gana quien tenga más XP. Nunca se reinicia'],

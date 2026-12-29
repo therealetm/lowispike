@@ -45,6 +45,6 @@ test('New post can also send the pictures to the Community chat', () => {
     assert.match(html, /case "chat": if \(C\) \{ C\.chat = !C\.chat; paintRest\(\); \} break;/);
     assert.match(html, /const toChat = C\.chat && !C\.p \? \(C\.photos && C\.photos\.length \? C\.photos : C\.photo \? \[C\.photo\] : \[\]\)\.slice\(0, 8\) : \[\];/, 'off unless switched on');
     assert.ok(html.includes('["Also in the Community chat", "Auch in den Community-Chat", "También en el chat de la Comunidad"],'));
-    assert.match(js, /else\{const srcs=\[\];for\(let k=0;k<blobs\.length;k\+\+\)srcs\.push\(await mediaUpload\(scope\+'\/chat-'\+id\+'-'\+\(k\+1\)\+'\.jpg',blobs\[k\],\['image\/jpeg'\]\)\);body=K\.albumBody\(srcs\[0\],srcs\.length,o\.caption\);\}/);
+    assert.match(js, /else\{const srcs=\[\];for\(let k=0;k<blobs\.length;k\+\+\)srcs\.push\(await mediaUpload\(scope\+'\/chat-'\+pre\+id\+'-'\+\(k\+1\)\+'\.jpg',blobs\[k\],\['image\/jpeg'\]\)\);body=K\.albumBody\(srcs\[0\],srcs\.length,o\.caption\);\}/);
     assert.match(js, /,sharePics,mealDetail,shareMeal\};/);
 });

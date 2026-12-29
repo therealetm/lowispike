@@ -32,7 +32,7 @@ function composerRig() {
 
 function flowRig() {
   const waits = [], steps = [];
-  const ctx = { F: { on: false }, res: {}, console: { error: () => {} },
+  const ctx = { F: { on: false }, res: {}, window: {}, /* 29 Dec 2026 (AI pictures): the flow asks window.LowiAiPhoto first */ console: { error: () => {} },
     resizeImage: (f, max) => new Promise(r => waits.push({ f, max, go: v => r(v) })),
     stepPhoto: scan => steps.push({ photo: ctx.F.photo, scan }) };
   vm.createContext(ctx);

@@ -41,7 +41,7 @@ test('photos are shrunk on the device (1600 px JPEG, size cap) and uploaded to t
  assert.match(js,/file\.size>25e6/);
  /* 28 Dec 2026: the outbox uploads it, as often as it takes (community-chat-cloud.js upload) */
  assert.match(js,/transport\.upload\(p,f\.blob,f\.types\)/);assert.match(fs.readFileSync(path.join(__dirname,'../community-chat-cloud.js'),'utf8'),/from\('media'\)\.upload\(path/);
- assert.match(js,/const path=scope\+'\/chat-'\+pin\.id\+'\.jpg'/);
+ assert.match(js,/const path=scope\+'\/chat-'\+aiPre\(pin\.mk\)\+pin\.id\+'\.jpg'/); /* 29 Dec 2026 (AI pictures, ai-photo-core.js) */
  assert.match(js,/id="cmPhotoFile" accept="image\/\*"/);
  assert.match(js,/a==='photo-pick'\)\{pickPhoto\(\)/);
  assert.match(js,/photoBots/,'bots never get photos');

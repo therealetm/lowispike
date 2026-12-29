@@ -209,11 +209,15 @@
       fd.made = a.filter(function (j) { return j.stage === 'ready' && !j.err; }); paintFood();
     });
   }
+  /* is somebody signed in? (the meal reader and the voice need it; the video itself does not) */
+  function signed() { var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(false); return sb.auth.getSession().then(function (r) { return !!(r && r.data && r.data.session); }, function () { return false; }); }
+  function door() { try { var P = W.parent; if (P !== W && P.LowiOneDoor && P.LowiOneDoor.open) return P.LowiOneDoor.open({why: 'studio'}); } catch (e) { } if (W.StudioMember && W.StudioMember.doorSheet) W.StudioMember.doorSheet('view'); }
   function openFood(o) {
     /* 29 Dec 2026: no members' door in front of it any more: the food video is made on the phone and is for everyone */
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
     el.classList.add('on'); paintFood(); loadMade(); var fd = FD;
+    signed().then(function (ok) { if (FD === fd && !ok) { fd.guest = true; paintFood(); } });
     if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
   }
   function jobCard(j) {
@@ -240,6 +244,7 @@
         (FD.steps.length && !busy ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
+        (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '');
       if (FD.steps.length && !busy) { var m = askedMin(); h += m >= 0 ? '<p class="note">' + esc(ft('askWait', {m: m})) + ' <button class="pill" data-am="vaskopen">' + esc(t('foodT')) + ' ›</button></p>' : '<button type="button" class="am-link" data-am="vask">' + esc(ft('ask')) + '</button>'; }
     }
@@ -319,6 +324,7 @@
     if (k === 'ffood') return pickFood();
     if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); return paintFood(); }
     if (k === 'vmake') return makeFood();
+    if (k === 'vin') return door();
     if (k === 'vask') return askFood();
     if (k === 'vaskopen') return W.StudioConnect && W.StudioConnect.open && W.StudioConnect.open();
     if (k === 'vopen') return openMade(b.dataset.id);

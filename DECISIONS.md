@@ -5248,6 +5248,7 @@ Decided:
 - The words are a fixed, tested set of openers and connectors in EN/DE/ES (no health claim, no rating, no invented number), not yet written from the Swipe file; that needs the script writer on the server and is the next step.
 
 - **No members' door in front of it.** The food video was one of the Studio's members' tools (sign up, then pay). It costs the app nothing, so it is open to everyone: `pfood` left the paywall's list (`studio/paywall.js` `USE`) and `openFood` no longer asks. Found in the first run on the live site as a brand-new visitor, where the door did nothing. Everything else in the Studio stays as it was.
+- **Not signed in:** the video is still made (the photo, one label, no sound), and the page says in one sentence what signing in adds, with a Sign in button. The words for a single part do not count or say "first".
 - **The voice is for everyone who is signed in**, not only members (`knowledge-voice` action `plate`): four a day each, 300 a day for the whole app, texts of at most 700 letters, and the server setting `FOOD_VOICE_OFF=1` stops it. Signed out, the video is made without sound and says that signing in gives it a voice.
 
 Tests: `tests/food-video-20261229.test.cjs`. Server: `ai-media` action `plan` takes `spots: true` and then also answers `spots` (where each part is in the photo).

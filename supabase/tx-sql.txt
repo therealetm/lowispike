@@ -1,1 +1,1 @@
-supabase/tx/meal_detail_energy_20261228.sql
+supabase/tx/studio_claude_bridge_20261229.sql

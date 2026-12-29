@@ -45,14 +45,15 @@ function cleanLesson(l: any) {
   const steps = (Array.isArray(l.steps) ? l.steps : []).map((s: any) => txt(s, 200).replace(/\n+/g, " ")).filter(Boolean).slice(0, 12);
   return { module: txt(l.module, 80).replace(/\n+/g, " "), title, body: txt(l.body, 4000), video, secs, steps };
 }
-/* what one person may see of the lessons: the first is free for everyone; the rest opens with the keys. A locked lesson keeps
-   its place, module, title and length and nothing else. */
-function lessonsFor(rows: any[], member: boolean) {
-  return (Array.isArray(rows) ? rows : []).map((r: any, i: number) => {
-    const open = member || i === 0, o: any = { id: String(r.id), module: String(r.module || ""), title: String(r.title || ""), secs: Number(r.secs) || 0, free: i === 0, open };
-    if (open) { o.body = String(r.body || ""); o.video = String(r.video || ""); o.steps = Array.isArray(r.steps) ? r.steps.map(String) : []; }
-    return o;
-  });
+/* Emmanuel, 29 Dec 2026: the School is free and open, the whole thing. Pricing lives at the
+   Creator door (monthly); paying there opens everything. No lesson is locked here, so every
+   lesson leaves the server whole for everyone. To re-lock later, gate here at Creator-door level. */
+function lessonsFor(rows: any[], _member: boolean) {
+  return (Array.isArray(rows) ? rows : []).map((r: any) => ({
+    id: String(r.id), module: String(r.module || ""), title: String(r.title || ""), secs: Number(r.secs) || 0,
+    free: true, open: true, body: String(r.body || ""), video: String(r.video || ""),
+    steps: Array.isArray(r.steps) ? r.steps.map(String) : [],
+  }));
 }
 /* the price the owner set; null = not a price */
 function cleanSettings(b: any) {
@@ -84,8 +85,8 @@ Deno.serve(async (req) => {
 
   if (a === "home") {
     const r = await db("school_lessons?select=id,module,title,body,video,secs,steps&order=pos.asc,created_at.asc&limit=500"); if (!r.ok) return out(req, 503, { error: "not_ready" });
-    return out(req, 200, { ok: true, member, owner, signed: real, selling, stripe: owner ? key : undefined, cents: set ? set.price_cents : 0, currency: set ? set.currency : "", later: set && set.later_cents || 0,
-      open: owner ? !!set && set.selling === true : undefined, lessons: lessonsFor(r.j, member) });
+    return out(req, 200, { ok: true, member: true, owner, signed: real, selling: false, stripe: owner ? key : undefined, cents: set ? set.price_cents : 0, currency: set ? set.currency : "", later: set && set.later_cents || 0,
+      open: owner ? !!set && set.selling === true : undefined, lessons: lessonsFor(r.j, true) });
   }
   if (a === "checkout") {
     if (!real) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold the keys: register first */

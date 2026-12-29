@@ -141,15 +141,13 @@ function world(o) {
   return { T, log, call, webhook };
 }
 
-test('server: everyone gets the first lesson; a locked lesson leaves the server with its title and length and nothing else', async () => {
+test('server: the School is free and open (Emmanuel, 29 Dec 2026): every lesson whole for everyone, no school paywall', async () => {
   const W = world();
   for (const who of ['', 'ann', 'guest']) {
     const r = await W.call(who, { action: 'home' });
-    assert.strictEqual(r.status, 200); assert.deepStrictEqual([r.j.member, r.j.owner, r.j.signed, r.j.selling], [false, false, who === 'ann', false], who || 'visitor');
-    assert.deepStrictEqual(r.j.lessons.map((l) => l.open), [true, false, false, false]); assert.strictEqual(r.j.lessons[0].free, true);
+    assert.strictEqual(r.status, 200); assert.deepStrictEqual([r.j.member, r.j.owner, r.j.signed, r.j.selling], [true, false, who === 'ann', false], who || 'visitor');
+    assert.deepStrictEqual(r.j.lessons.map((l) => l.open), [true, true, true, true]); assert.ok(r.j.lessons.every((l) => l.free === true && typeof l.body === 'string' && typeof l.video === 'string' && Array.isArray(l.steps)), 'every lesson open and whole');
     assert.deepStrictEqual([r.j.lessons[0].video, r.j.lessons[0].body, r.j.lessons[0].steps], ['https://youtu.be/abcdefghijk', 'Find one small problem.', ['Write down three things.']]);
-    for (const l of r.j.lessons.slice(1)) assert.deepStrictEqual(Object.keys(l).sort(), ['free', 'id', 'module', 'open', 'secs', 'title'], 'no text, no video link, no steps');
-    assert.doesNotMatch(JSON.stringify(r.j), /vimeo|l3\.mp4|One person|Build it/);
     assert.deepStrictEqual([r.j.cents, r.j.currency, r.j.later], [49900, 'eur', 99900], 'the price comes from the settings row');
     assert.strictEqual(r.j.stripe, undefined); assert.strictEqual(r.j.open, undefined);
   }
@@ -170,7 +168,7 @@ test('server: nothing can be bought while the sale is closed, without a real acc
 
 test('server: one payment, no subscription, at the owner\'s price; the webhook gives the keys once, for good', async () => {
   const W = world({ selling: true });
-  assert.strictEqual((await W.call('ann', { action: 'home' })).j.selling, true);
+  assert.strictEqual((await W.call('ann', { action: 'home' })).j.selling, false, 'no school paywall: pricing lives at the Creator door');
   const c = await W.call('ann', { action: 'checkout' });
   assert.strictEqual(c.status, 200); assert.match(c.j.url, /^https:\/\/checkout\.stripe\.test\/pay\/cs_test_/);
   const f = W.log.stripe[0];
@@ -180,7 +178,7 @@ test('server: one payment, no subscription, at the owner\'s price; the webhook g
   assert.strictEqual(f.success_url, 'https://lowispike.com/studio/?school_cs={CHECKOUT_SESSION_ID}'); assert.strictEqual(f.cancel_url, 'https://lowispike.com/studio/#school');
   const id = Object.keys(W.log.sessions)[0], s = W.log.sessions[id];
   /* opening the checkout gives nothing */
-  assert.strictEqual((await W.call('ann', { action: 'home' })).j.member, false); assert.strictEqual(W.T.school_access.length, 0);
+  assert.strictEqual((await W.call('ann', { action: 'home' })).j.member, true, 'open for everyone even before any checkout'); assert.strictEqual(W.T.school_access.length, 0);
   /* an unpaid session, a wrong signature, another kind of checkout: nothing */
   assert.strictEqual((await W.webhook({ type: 'checkout.session.completed', data: { object: s } })).status, 200); assert.strictEqual(W.T.school_access.length, 0);
   assert.strictEqual((await W.webhook({ type: 'checkout.session.completed', data: { object: Object.assign({}, s, { payment_status: 'paid' }) } }, 'whsec_wrong')).status, 400); assert.strictEqual(W.T.school_access.length, 0);
@@ -193,7 +191,7 @@ test('server: one payment, no subscription, at the owner\'s price; the webhook g
   await W.webhook({ type: 'checkout.session.completed', data: { object: s } }); assert.strictEqual(W.T.school_access.length, 1, 'Stripe sending it again changes nothing');
   const h = await W.call('ann', { action: 'home' });
   assert.deepStrictEqual([h.j.member, h.j.lessons.every((l) => l.open), h.j.lessons[1].video], [true, true, 'https://vimeo.com/123456789/abcdef1234']);
-  assert.strictEqual((await W.call('bob', { action: 'home' })).j.member, false, 'the keys belong to the one who paid');
+  assert.strictEqual((await W.call('bob', { action: 'home' })).j.member, true, 'open for everyone; pricing lives at the Creator door');
   assert.deepStrictEqual((await W.call('ann', { action: 'checkout' })).j, { error: 'have' }, 'nobody pays twice');
 });
 
@@ -237,7 +235,7 @@ test('server: only the owner adds, edits, orders and deletes lessons, sets the p
   /* order: the first in the list is the free one */
   assert.strictEqual((await W.call('own', { action: 'order', ids: [uid(2), 'x'] })).j.error, 'bad_ids');
   await W.call('own', { action: 'order', ids: [uid(2), uid(1), uid(3), uid(4), a.j.id] });
-  const v = await W.call('ann', { action: 'home' }); assert.deepStrictEqual(v.j.lessons.map((l) => l.id.slice(-1) + (l.open ? '+' : '-')), ['2+', '1-', '3-', '4-', a.j.id.slice(-1) + '-']);
+  const v = await W.call('ann', { action: 'home' }); assert.deepStrictEqual(v.j.lessons.map((l) => l.id.slice(-1) + (l.open ? '+' : '-')), ['2+', '1+', '3+', '4+', a.j.id.slice(-1) + '+']);
   /* delete */
   await W.call('own', { action: 'del', id: a.j.id }); assert.strictEqual(W.T.school_lessons.length, 4);
   /* the price */
@@ -255,7 +253,7 @@ test('server: the owner gives someone the keys free and can take a gift back; a 
   assert.deepStrictEqual(J(W.T.school_access), [{ user_id: USERS.bob.id, how: 'gift' }]);
   assert.strictEqual((await W.call('bob', { action: 'home' })).j.member, true);
   assert.deepStrictEqual((await W.call('own', { action: 'people' })).j.people, [{ id: USERS.bob.id, how: 'gift' }]);
-  await W.call('own', { action: 'give', uid: USERS.bob.id, on: false }); assert.strictEqual((await W.call('bob', { action: 'home' })).j.member, false);
+  await W.call('own', { action: 'give', uid: USERS.bob.id, on: false }); assert.strictEqual((await W.call('bob', { action: 'home' })).j.member, true, 'gift taken back, School still open for everyone');
   /* paid stays */
   await W.call('ann', { action: 'checkout' }); const id = Object.keys(W.log.sessions)[0]; W.log.sessions[id].payment_status = 'paid'; await W.call('ann', { action: 'confirm', cs: id });
   await W.call('own', { action: 'give', uid: USERS.ann.id, on: false });

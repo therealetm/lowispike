@@ -6,6 +6,8 @@
      .bx            the tray: six columns, 6 px gaps (one box per screen; a second box only for a second subject)
      .bx-g          a row group inside the tray with the same six columns
      .bx-t          a compartment (whole width). .bx-2 .bx-3 .bx-4: a third, a half, two thirds of the row
+     .bx-fill       (on .bx or .bx-g) equal small compartments, three across (.bx-w2 .bx-w3: this one is two or three wide,
+                    so a row is always full)
      .bx-k-*        its colour (--bx-k the light, --bx-k2 the answer from the other corner)
      .bx-high .bx-mid .bx-low   how strong the light is, in reading order: ONE high tile a screen, the rest mid, small ones low
      .bx-i          the lit badge: a rounded square with a symbol or a number
@@ -18,6 +20,8 @@
 .bx{box-sizing:border-box;padding:7px;border-radius:28px;border:1px solid rgba(255,255,255,.18);background:#0c0c0c;background:radial-gradient(86% 30% at 50% 0,rgba(94,234,212,.10),rgba(94,234,212,0) 72%),#0c0c0c;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 12px 30px rgba(0,0,0,.5),0 0 54px -10px rgba(94,234,212,.40);color:#fff}
 .bx>*,.bx-g>*{grid-column:span 6;min-width:0;margin:0}
+/* .bx-fill: equal small compartments, three across (faces, covers) */
+.bx.bx-fill,.bx-g.bx-fill{grid-template-columns:repeat(3,minmax(0,1fr))}.bx.bx-fill>*,.bx-g.bx-fill>*{grid-column:auto}.bx-fill>.bx-t.bx-w2{grid-column:span 2}.bx-fill>.bx-t.bx-w3{grid-column:span 3}
 .bx>.bx-2,.bx-g>.bx-2{grid-column:span 2}.bx>.bx-3,.bx-g>.bx-3{grid-column:span 3}.bx>.bx-4,.bx-g>.bx-4{grid-column:span 4}
 .bx,.bx-k-teal{--bx-k:#5eead4;--bx-k2:#54b8ff}
 .bx-k-pink{--bx-k:#ff6aa9;--bx-k2:#ffb04d}.bx-k-amber{--bx-k:#ffb866;--bx-k2:#ff7a8a}.bx-k-violet{--bx-k:#c59bff;--bx-k2:#6aa8ff}

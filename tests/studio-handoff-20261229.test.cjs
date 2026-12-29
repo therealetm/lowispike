@@ -282,7 +282,7 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
   assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=8"></script>'));
-  for (const tag of ['connect.css?v=10', 'connect-core.js?v=9', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=14', 'remix-core.js?v=12']) at(tag);
+  for (const tag of ['connect.css?v=11', 'connect-core.js?v=9', 'home.js?v=23', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=14', 'remix-core.js?v=12']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

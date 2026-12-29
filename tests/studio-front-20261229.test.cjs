@@ -25,10 +25,11 @@ function boot(o) {
   return {SH: W.StudioShelf, W, D, store, timers, ticks, calls, opened, pages, o};
 }
 
-test('the front page from top to bottom: the person, the two makers, the AI videos, the folders, the helpers', () => {
+/* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the record button is the first way to make a video. Before: last, fixed over the page. */
+test('the front page from top to bottom: the person, the camera, the two makers, the AI videos, the folders, the helpers', () => {
   const w = {document: {}, localStorage: {getItem: () => null, setItem() { }}, STUDIO: {L: 'en', esc: String, sw: () => [], fmtViews: String, cover: () => ''}, location: {}, setTimeout, clearTimeout, StudioRemix: {open() { }}, StudioAiMedia: {openFood() { }}, StudioShelf: {html: () => '<section class="cs-ai"></section>'}, StudioConnect: {open() { }, title: () => 'C', icon: () => ''}};
   w.window = w; vm.runInNewContext(SPACE, w); const h = w.StudioSpace.html({name: 'Lena'});
-  const at = ['class="cs-head"', 'data-h="remix"', 'data-h="pfood"', 'class="cs-ai"', 'class="cs-folds"', 'data-h="connect"', 'class="cs-rec"'].map(x => h.indexOf(x));
+  const at = ['cs-head"', 'class="cs-rec"', 'data-h="remix"', 'data-h="pfood"', 'class="cs-ai"', 'class="cs-folds"', 'data-h="connect"'].map(x => h.indexOf(x));
   assert.ok(at.every((x, i) => x > 0 && (!i || x > at[i - 1])), at.join());
 });
 
@@ -36,7 +37,9 @@ test('the row: finished videos first and newest first, then what waits; one tap 
   const b = boot(); assert.match(b.SH.html(), /Your finished AI videos show up here\./);
   assert.equal(await b.SH.load(), true); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): what is being made right now stands before the finished ones, with its bar. Before: ['b', 'a', 'w']. */ assert.deepEqual(plain(b.SH.list().map(j => j.id)), ['w', 'b', 'a']);
   let h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 2); assert.match(h, /aria-label="Play: Talking video, New"/, 'without a title its kind is the name'); assert.match(h, /class="cs-ait is-making"[^>]*data-id="w"/); assert.match(h, /<span class="cs-aib"><i style="width:\d+%"><\/i><\/span><em>\d+:\d\d<\/em>/, 'its bar and its running time');
-  assert.match(h, /data-h="aiAll">See all <span>3<\/span>/);
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): three across and no strip: See all from the fourth on; with one or two the last place is the door to a new video. Before: from three on. */
+  assert.doesNotMatch(h, /aiAll/); const four = boot({jobs: JOBS().concat([{id: 'd', kind: 'food_video', state: 'posted', title: 'Soup', created_at: ago(9), files: vid('https://x.example/d1')}])}); await four.SH.load(); assert.match(four.SH.html(), /data-h="aiAll">See all <span>4<\/span>/); assert.equal((four.SH.html().match(/class="cs-ait/g) || []).length, 3);
+  const two = boot({jobs: JOBS().slice(1)}); two.W.StudioRemix = {open() { }}; await two.SH.load(); assert.match(two.SH.html(), /n3">[^]*class="cs-ait cs-aiplus" data-h="remix"/); assert.doesNotMatch(two.SH.html(), /aiAll/);
   b.SH.open('a'); assert.equal(b.opened[0].job, 'a'); assert.equal(b.opened[0].ready, true);
   h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 1); assert.match(h, /aria-label="Play: Meal prep bowls"/);
   b.SH.open('w'); assert.equal(b.opened[1].ready, false, 'what waits opens the hand-off page');
@@ -84,7 +87,7 @@ test('a finished video opens without making a new address, plays after the tap, 
 test('the folders: a page each, one step back, and an editor opened from a folder comes back to it', () => {
   assert.match(SPACE, /P\.push\('folder', \{title: t\(sub\)/); assert.match(HOME, /function outOfFold\(\)/); assert.match(HOME, /var ff = FROMF; FROMF = ''; if \(ff && HT === 'me' && W\.StudioSpace\) W\.StudioSpace\.fold\(a, ff\);/);
   assert.match(HOME, /if \(P\.get\('folder'\)\) P\.close\('folder'\); W\.scrollTo/, 'the empty Saved folder leads to the Swipe file, not under itself');
-  assert.match(HUB, /\.cs-aig\{display:grid/); assert.match(HUB, /\.cs-fold\{[^}]*min-height:84px/);
+  assert.match(SHELF, /class="bx bx-k-violet cs-aig"/); assert.match(HUB, /\.bx-t\.cs-fold\{[^}]*min-height:78px/);
   assert.match(SPACE, /only real pictures/, 'a saved video without a picture puts no scraps of text on the folder');
 });
 
@@ -100,6 +103,6 @@ test('deleted means deleted: the finished files of that job leave the store too,
 
 test('loaded in order and written down', () => {
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="handoff.js?v=8">') < at('<script src="ai-shelf.js?v=4">') && at('<script src="ai-shelf.js?v=4">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=22">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */
+  assert.ok(at('<script src="handoff.js?v=8">') < at('<script src="ai-shelf.js?v=5">') && at('<script src="ai-shelf.js?v=5">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=23">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */
   assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
 });

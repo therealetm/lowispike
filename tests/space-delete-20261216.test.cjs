@@ -284,14 +284,14 @@ test('two taps: the first turns the X red and asks, the second deletes; another 
   assert.doesNotMatch(SPACE, /confirm\(/, 'no dialog');
 });
 
-test('the look: a 44 px target in the tile\'s top right corner, clear of its label bottom left and under the record button; Reduce Motion', () => {
+test('the look: a 44 px target in the tile\'s top right corner, clear of its label bottom left; Reduce Motion', () => {
   assert.match(HUB, /\.cs-cell\{position:relative;min-width:0\}\n\.cs-cell>\.cs-tile\{width:100%\}/, 'the tile still fills its place in the grid');
   assert.match(HUB, /\.cs-x\{position:absolute;top:0;right:0;z-index:3;box-sizing:border-box;min-width:44px;height:44px;/);
   assert.match(HUB, /\.cs-x span\{[^}]*min-width:28px;height:28px;[^}]*border-radius:14px;[^}]*background:rgba\(3,16,26,\.74\)/, 'a round dark disc that reads on any picture');
   assert.match(HUB, /\.cs-x\.is-sure span\{padding:0 9px;background:#d6143a;border-color:#fff;/, 'red when it asks');
   assert.match(HUB, /\.cs-bd\{position:absolute;left:7px;bottom:6px;/, 'the tile\'s own label is bottom left');
-  assert.match(HUB, /\.cs-recw\{position:fixed;[^}]*z-index:30;/, 'the record button stays on top of a tile scrolled under it');
-  assert.match(HUB, /\.cs\{display:block;padding-bottom:108px\}/, 'and the last row scrolls clear of it');
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): nothing lies over the tiles any more: the record button is a compartment of the front page. Before: .cs-recw fixed above them. */
+  assert.doesNotMatch(HUB, /cs-recw/); assert.doesNotMatch(SPACE, /cs-recw/);
   assert.match(HUB, /\.cs-x:focus-visible span\{outline:2px solid var\(--nm-acc\);outline-offset:2px\}/);
   assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.cs-x span\{transition:none\}\}/);
   assert.match(HUB, /\.cs-tx\{[^}]*padding:36px 8px 28px;/, 'a text tile keeps its words below the X');

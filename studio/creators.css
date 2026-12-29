@@ -1,13 +1,14 @@
 /* LOWiSPIKE Studio · creators (19 Dec 2026): the creators, one creator's head and chat, the creator's videos. studio/creators.js */
 .cr-pg{--cr-glass:var(--nm-glass,rgba(255,255,255,.07));--cr-line:var(--nm-line,rgba(255,255,255,.16));--cr-acc:var(--nm-acc,#f5c542);--cr-act:var(--nm-act,rgba(255,255,255,.12))}
-.cr-face{position:relative;flex:none;display:grid;place-items:center;border-radius:50%;overflow:hidden;background:hsl(var(--cr-h,190) 42% 30%);border:1px solid var(--cr-line,rgba(255,255,255,.2));color:#fff;font-weight:700;letter-spacing:.02em;box-sizing:border-box}
+.cr-face{position:relative;flex:none;display:grid;place-items:center;border-radius:28%;overflow:hidden;background:hsl(var(--cr-h,190) 42% 30%);border:1px solid var(--cr-line,rgba(255,255,255,.2));color:#fff;font-weight:700;letter-spacing:.02em;box-sizing:border-box}
 .cr-face i{font-style:normal}
 .cr-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cr-face-all{background:var(--cr-act,#1A3D4A);color:var(--cr-acc,#6FE2D2)}
 .cr-face-all svg{width:58%;height:58%}
 .cr-face-add{background:transparent;border-style:dashed;color:var(--cr-acc,#6FE2D2);font-size:26px;font-weight:500}
 /* the creators */
-.cr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 8px;margin:8px 0 16px}
+/* 29 Dec 2026, night: the bento box (../bento.css): each creator is a compartment, the face a rounded square */
+.cr-grid{margin:0 0 16px}.bx-t.cr-tile{padding:8px 4px 10px}
 .cr-tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
 .cr-open{appearance:none;-webkit-appearance:none;width:100%;min-width:0;padding:6px 2px;border:0;border-radius:18px;background:none;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease}
 .cr-open:active{transform:scale(.97)}
@@ -75,16 +76,14 @@ a.cr-chip::after{content:"";position:absolute;inset:-6px 0}
 .cr-vf .cr-pill{align-self:flex-start;margin-top:4px}
 .cr-fs{margin:0 2px 8px}
 /* the door on the Download tab */
-.cr-card-h{margin:0 0 12px}
-.cr-row{display:flex;gap:10px;margin:0 -4px 14px;padding:2px 4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.cr-row::-webkit-scrollbar{display:none}
-.cr-mini{appearance:none;-webkit-appearance:none;flex:none;width:64px;padding:0;border:0;background:none;color:#fff;font:inherit;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cr-mini small{max-width:100%;font-size:11.5px;line-height:14px;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-card-h{align-items:center;padding:6px 8px 0}.cr-card-s{margin:0;padding:0 8px 8px;font-size:14px;line-height:19px;color:rgba(255,255,255,.8)}
+.bx-t.cr-mini{flex-direction:column;align-items:center;gap:7px;min-width:0;padding:10px 4px 9px}
+.cr-mini small{max-width:100%;font-size:13px;line-height:16px;font-weight:600;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cr-mini.is-run small{color:var(--nm-acc,#6FE2D2);font-variant-numeric:tabular-nums}
 .cr-mini.is-run .cr-face{box-shadow:0 0 0 2px var(--nm-acc,#6FE2D2)}
 .cr-mini .cr-face-add{font-size:15px;font-weight:700}
 @keyframes cr-pulse{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes cr-dot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-@media (max-width:359px){.cr-grid{gap:12px 4px}.cr-open b{font-size:13px;line-height:17px}.cr-name{font-size:21px;line-height:26px}.cr-m{font-size:15.5px}.cr-mini{width:58px}}
+@media (max-width:359px){.cr-open b{font-size:13px;line-height:17px}.cr-name{font-size:21px;line-height:26px}.cr-m{font-size:15.5px}}
 @media (max-height:600px){.cr-head{padding-bottom:10px}.cr-name{margin-top:6px}}
 @media (prefers-reduced-motion:reduce){.cr-open,.cr-bar i{transition:none}.cr-open:active{transform:none}.cr-bar.run i,.cr-dots i{animation:none}.cr-dots i{opacity:.8}}

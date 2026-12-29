@@ -19,11 +19,11 @@
   var T = {
     title: ['AI videos', 'KI-Videos', 'Vídeos con IA'], all: ['See all', 'Alle ansehen', 'Ver todos'],
     none: ['Your finished AI videos show up here.', 'Deine fertigen KI-Videos erscheinen hier.', 'Tus vídeos con IA terminados aparecen aquí.'],
-    isNew: ['New', 'Neu', 'Nuevo'], ok: ['Preview', 'Vorschau', 'Vista previa'], okA: ['Watch and approve', 'Ansehen und freigeben', 'Mirar y aprobar'], wait: ['Waiting for {n}', 'Wartet auf {n}', 'Esperando a {n}'], work: ['{n} is on it', '{n} ist dran', '{n} está en ello'],
+    isNew: ['New', 'Neu', 'Nuevo'], more: ['New video', 'Neues Video', 'Nuevo vídeo'], ok: ['Preview', 'Vorschau', 'Vista previa'], okA: ['Watch and approve', 'Ansehen und freigeben', 'Mirar y aprobar'], wait: ['Waiting for {n}', 'Wartet auf {n}', 'Esperando a {n}'], work: ['{n} is on it', '{n} ist dran', '{n} está en ello'],
     play: ['Play: {t}', 'Abspielen: {t}', 'Reproducir: {t}'], open: ['Open: {t}', 'Öffnen: {t}', 'Abrir: {t}'], food: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], talk: ['Talking video', 'Sprechvideo', 'Vídeo hablando']
   };
   function t(k, o) { var s = T[k][I].replace('{n}', NAME); if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
-  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 8, PICS = 16, PK = 'pics2';   /* pics2 (29 Dec 2026, night): pictures without half words; the old ones are not used any more */
+  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 3, PICS = 16, PK = 'pics2';   /* pics2 (29 Dec 2026, night): pictures without half words; the old ones are not used any more */
   var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
@@ -158,10 +158,13 @@
     return '<button type="button" class="cs-ait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(j.video ? 'play' : 'open', {t: nm}) + (ask ? ', ' + t('okA') : old[j.id] ? '' : ', ' + t('isNew'))) + '">' + inner + (j.video ? '<span class="cs-aip">' + PLAY + '</span>' : '') + (ask ? '<i class="cs-ain is-ask">' + esc(t('ok')) + '</i>' : old[j.id] ? '' : '<i class="cs-ain">' + esc(t('isNew')) + '</i>') + (ask ? '<span class="cs-ait2"><b>' + esc(nm) + '</b><small>' + esc(t('okA')) + '</small></span>' : '<b>' + esc(nm) + '</b>') + '</button>';
   }
   function tiles(l) { var pics = get(PK), old = get('seen'); return l.map(function (j) { return tile(j, pics, old); }).join(''); }
+  /* 29 Dec 2026, night (the bento box, ../bento.css): a row is always full. Three videos across; with one or two the last place is the
+     door to the next one. The rest is one tap away under "See all" (before: eight in a strip that ran out of the box) */
+  function plus(wide) { return W.StudioRemix && W.StudioRemix.open ? '<button type="button" class="cs-ait cs-aiplus' + (wide ? ' w' + wide : '') + '" data-h="remix"><span class="bx-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>' + esc(t('more')) + '</b></button>' : ''; }
   function html() {
-    var l = list();
-    return '<section class="cs-ai" aria-label="' + esc(t('title')) + '"><div class="cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > 2 ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
-      (l.length ? '<div class="cs-aish">' + tiles(l.slice(0, ROW)) + '</div>' : '<p class="cs-ai0">' + esc(t('none')) + '</p>') + '</section>';
+    var l = list(), n = Math.min(l.length, ROW), add = n && n < ROW ? plus() : '';
+    return '<section class="cs-ai bx-k-violet" aria-label="' + esc(t('title')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > ROW ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
+      (l.length ? '<div class="bx-g cs-aish n' + (n + (add ? 1 : 0)) + '">' + tiles(l.slice(0, ROW)) + add + '</div>' : '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>') + '</section>';
   }
   function open(id) {
     var H = W.StudioHandoff, j = list().filter(function (x) { return x.id === id; })[0]; if (!H || !id) return false;
@@ -171,11 +174,12 @@
     H.open({job: id, ready: done(j) || !!asks(j), poster: get(PK)[pk(j)] || '', onClose: back, onGone: function () { JOBS = JOBS.filter(function (x) { return x.id !== id; }); back(); }}); return true;
   }
   /* every AI video on one page, three across like the clips */
+  function pageHTML() { var l = list(), k = l.length % 3; return tiles(l) + (k ? plus(k === 1 ? 2 : 1) : ''); }
   function page() {
     var P = W.StudioPages; if (!P) return false;
-    P.push('aivids', {title: t('title'), cls: 'cs-fpg', html: '<div class="cs-aig">' + tiles(list()) + '</div>'}); return true;
+    P.push('aivids', {title: t('title'), cls: 'cs-fpg', html: '<div class="bx bx-k-violet cs-aig">' + pageHTML() + '</div>'}); return true;
   }
-  function repage() { var P = W.StudioPages, el = P && P.get('aivids'), g = el && el.querySelector('.cs-aig'); if (!g) return; var h = tiles(list()); if (g.__k !== h) { g.__k = h; g.innerHTML = h || '<p class="cs-ai0">' + esc(t('none')) + '</p>'; } }
+  function repage() { var P = W.StudioPages, el = P && P.get('aivids'), g = el && el.querySelector('.cs-aig'); if (!g) return; var h = pageHTML(); if (g.__k !== h) { g.__k = h; g.innerHTML = h || '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>'; } }
   LIS.push(repage);
   /* the bars move between two answers of the server */
   setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'), m = e.querySelector('em'); if (i) i.style.width = b.pct + '%'; if (m) m.textContent = clock(b.sec); }); }); }, 1000);

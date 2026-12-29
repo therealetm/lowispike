@@ -436,8 +436,9 @@ test('the app: three pages one step deep, three languages, answers never set as 
   assert.ok(at('creators-core.js?v=') > at('knowledge.js?v=') && at('creators.js?v=') > at('creators-core.js?v=') && at('creators.js?v=') < at('home.js?v=') && at('creators.js?v=') > at('video-words.js?v='));
   assert.match(SH, /<link rel="stylesheet" href="creators\.css\?v=\d+">/);
   /* the Download tab: the door first; no second door to the same chat; the pages show no flat list and a started job opens the creators */
-  assert.match(HOME, /var h = \(crOn \? '<div class="st-dl-cr"><\/div>' : ''\) \+ \(own \? dcard\('ch'/);
-  assert.match(HOME, /wb\('dlCh', t\('chGo'\), true\) \+ \(crOn \? '' : wb\('dlTalk', t\('chTalk'\)\)\)/);
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): what you can do with a link stands right under the link, the creators after it; a compartment is one button. Before: the creators first, and buttons inside the cards. */
+  assert.match(HOME, /var h = \(own \? dcard\('ch'/); assert.match(HOME, /if \(crOn\) h \+= '<div class="st-dl-cr"><\/div>';/);
+  assert.match(HOME, /t\('chS'\), 'dlCh', t\('chGo'\), any && !ch/);
   assert.match(HOME, /if \(crOn\) CRS\.mountCard\(c\.querySelector\('\.st-dl-cr'\)\);/);
   assert.match(HOME, /jobs: CRS \? false : undefined/); assert.match(HOME, /P\.close\('dl' \+ kind\); CRS\.open\(\);/);
   assert.match(VW, /if \(OPT\.jobs === false\) return '';/); assert.match(VW, /if \(OPT\.onStarted\) try \{ OPT\.onStarted\(j0\); \}/);

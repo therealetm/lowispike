@@ -413,6 +413,7 @@ All full pages above everything else, header with Back top-left, no pop-up and n
 **Home, looking round (16 Dec 2026):** a swipe on the water (or tilting the phone) turns the view; she keeps her place in the world, so she slides the other way on the screen, also out of sight, then swims back by herself and settles in front of you. Nothing holds her to the screen; her pearl and crumbs stay where they are in the world. See DECISIONS.md "she lives in the world, not on the glass".
 
 ### Studio: creators and the chat with a creator (19 Dec 2026, `studio/creators.js`, DECISIONS.md "creators with a face")
+- **Download tab since the night of 29 Dec 2026** (one tray, `bento.css`): the link field, right under it four tiles (channel, transcript, download, your transcripts; others see only the transcript), then the prepared lists, then **Your creators** (heading with See all, faces as rounded squares three across). The lines below describe what each does.
 - **Download tab** (owner): the first card is **Your creators** (Everything + up to five faces, a running one shows "43/50", **Open**). The channel card has only "Download the channel" now. Pages opened from the cards show no job list; starting a channel or a queue of videos closes that page and opens the creators.
 - **Download tab, a prepared list** (owner, 23 Dec 2026, `studio/inbox.js`, DECISIONS.md "a list of links is one tap"): above Your creators, one card per list in `studio/inbox.json` ("91 recipe videos"): **Start**; while it works "37 of 91 done" with a bar; a tap on the card opens **every video** (Working on it now, Did not work, Waiting, Done; Skip / Try again per video); finished: **PDF of everything**, **Copy text**, **Try the failed again** (only when some failed), **Hide this card**. No list, or all hidden: nothing is shown. Pasting several links at once into the field keeps them apart.
 - **Your creators** (`#pg-crplace`): a grid of faces: Everything, each creator (name, "N videos", a running line "43 of 50" with **Stop**), **Add** (back to the link field). Empty state says in words what to paste.
@@ -631,7 +632,9 @@ Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec
 - Two buttons `.cs-mk`: Talking video (`data-h="remix"`), Cooking video (`data-h="pfood"`).
 - AI videos `.cs-ai`: tiles `data-h="aiJob"` open page `handoff` (finished: the video; waiting: the two send buttons); "See all" (`aiAll`, from three on) opens page `aivids`. Empty: "Your finished AI videos show up here."
 - Folders `.cs-fold` (`data-h="csFold"`, `vid`, `pho`, `idea`, `sav`) open page `folder` with the tiles, their X and the empty words.
-- Under them "Text for a video" and "Connect your AI". The red record button stays fixed.
+- Under them "Text for a video" and "Connect your AI".
+- **Since the night of 29 Dec 2026 a bento box** (`bento.css`, DECISIONS.md "the bento box is the app's design"; where the lines above differ, this one holds): head compartment · "Make a video": **Film yourself** (tall, red, with the big record button in it, `camgo`; no button is fixed over the page any more), Talking video, Cooking video, More photos of you · "AI videos": three across, See all from the fourth on, with one or two the last place is New video · "Folders" two across · Text for a video, Connect your AI. An empty folder has its own button (Open the camera; Saved: Open the Swipe file).
+- **The menu behind the profile picture:** the account, then groups of tiles two across: About you, You in your videos · AI · Your work · Only you (owner).
 
 ## Studio: a video on its way, preview and Approve (29 Dec 2026, night; DECISIONS.md "Preview first, then your OK")
 

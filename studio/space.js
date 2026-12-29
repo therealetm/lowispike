@@ -24,20 +24,21 @@
   var S = W.STUDIO; if (!S || W.StudioSpace) return;
   var I = {en: 0, de: 1, es: 2}[S.L] || 0, esc = S.esc;
   var T = {
-    rec: ['Record', 'Aufnehmen', 'Grabar'], work: ['Folders', 'Ordner', 'Carpetas'],
+    work: ['Folders', 'Ordner', 'Carpetas'],
     vid: ['My clips', 'Meine Clips', 'Mis clips'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
-    mkT: ['Make a video with AI', 'Video mit KI machen', 'Crear un vídeo con IA'],
-    mkTalk: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], mkTalkS: ['From your selfie', 'Aus deinem Selfie', 'Con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['From a meal photo', 'Aus einem Essensfoto', 'Con una foto de comida'],
+    mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Film yourself', 'Selbst filmen', 'Grábate'], filmS: ['With the camera', 'Mit der Kamera', 'Con la cámara'],
+    mkTalk: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI, from a meal photo', 'KI, aus einem Essensfoto', 'IA, con una foto de comida'],
     switchA: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'],
     eVidT: ['No clips yet', 'Noch keine Clips', 'Aún no hay clips'],
-    eVidS: ['Tap the red button to film your first one. Videos you save show up here.', 'Tipp auf den roten Knopf und nimm dein erstes auf. Gespeicherte Videos erscheinen hier.', 'Toca el botón rojo y graba el primero. Los vídeos que guardes aparecen aquí.'],
+    eVidS: ['Film your first one. Videos you save show up here.', 'Film dein erstes. Gespeicherte Videos erscheinen hier.', 'Graba el primero. Los vídeos que guardes aparecen aquí.'],
     ePhoT: ['No photos yet', 'Noch keine Fotos', 'Aún no hay fotos'],
-    ePhoS: ['The red button opens the camera. Pictures you pick or take there show up here.', 'Der rote Knopf öffnet die Kamera. Bilder, die du dort wählst oder machst, erscheinen hier.', 'El botón rojo abre la cámara. Las fotos que elijas o hagas allí aparecen aquí.'],
+    ePhoS: ['Pictures you pick or take with the camera show up here.', 'Bilder, die du in der Kamera wählst oder machst, erscheinen hier.', 'Las fotos que elijas o hagas con la cámara aparecen aquí.'],
     eIdeaT: ['No ideas yet', 'Noch keine Ideen', 'Aún no hay ideas'],
-    eIdeaS: ['Texts you like (♥) or save in the camera show up here. The red button opens the camera.', 'Texte, die du likst (♥) oder in der Kamera speicherst, erscheinen hier. Der rote Knopf öffnet die Kamera.', 'Los textos que te gustan (♥) o guardas en la cámara aparecen aquí. El botón rojo abre la cámara.'],
+    eIdeaS: ['Texts you like (♥) or save in the camera show up here.', 'Texte, die du likst (♥) oder in der Kamera speicherst, erscheinen hier.', 'Los textos que te gustan (♥) o guardas en la cámara aparecen aquí.'],
     eSavT: ['Nothing saved yet', 'Noch nichts gespeichert', 'Aún no hay nada guardado'],
     eSavS: ['Paste a video link in the Swipe file and it is kept here.', 'Füg in der Swipe-Datei einen Videolink ein, dann liegt er hier.', 'Pega un enlace de vídeo en el archivo de swipe y se guarda aquí.'],
+    eCam: ['Open the camera', 'Kamera öffnen', 'Abrir la cámara'],
     eSavB: ['Open the Swipe file', 'Swipe-Datei öffnen', 'Abrir el archivo de swipe'],
     aMade: ['Video you made', 'Dein Video', 'Tu vídeo'], aPhoto: ['Photo you made', 'Dein Foto', 'Tu foto'], aTake: ['Recording', 'Aufnahme', 'Grabación'], aRoll: ['B-roll', 'B-Roll', 'B-roll'],
     aClip: ['Camera clip {n}', 'Kamera-Clip {n}', 'Clip de cámara {n}'], aPic: ['Picture {n}', 'Bild {n}', 'Foto {n}'],
@@ -143,8 +144,8 @@
   }
   function empty(sub) {
     var K = {vid: 'eVid', pho: 'ePho', idea: 'eIdea', sav: 'eSav'}[sub];
-    return '<div class="cs-empty"><span class="cs-empty-ic">' + ICO[sub === 'sav' ? 'mark' : sub === 'idea' ? 'heart' : sub === 'pho' ? 'pic' : 'play'] + '</span><b>' + esc(t(K + 'T')) + '</b><p>' + esc(t(K + 'S')) + '</p>' +
-      (sub === 'sav' ? '<button type="button" class="cs-eb" data-h="tab" data-t="swipe">' + esc(t('eSavB')) + '</button>' : '') + '</div>';
+    return '<div class="bx-t cs-empty"><span class="bx-i cs-empty-ic">' + ICO[sub === 'sav' ? 'mark' : sub === 'idea' ? 'heart' : sub === 'pho' ? 'pic' : 'play'] + '</span><b>' + esc(t(K + 'T')) + '</b><p>' + esc(t(K + 'S')) + '</p>' +
+      (sub === 'sav' ? '<button type="button" class="bx-btn cs-eb" data-h="tab" data-t="swipe">' + esc(t('eSavB')) + '</button>' : '<button type="button" class="bx-btn cs-eb" data-h="camgo">' + esc(t('eCam')) + '</button>') + '</div>';
   }
   /* 27 Dec 2026 (Emmanuel, with a screenshot of this page: "Dude where is it all? Put it here so it's clearly visible & usable"):
      what the Studio can make stands here, not only behind the profile picture.
@@ -159,39 +160,44 @@
     talk: '<svg ' + SV + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.6-3.800 3.200-5.800 6.500-5.800s5.900 2 6.500 5.800"/><path d="M17 6.500a4 4 0 0 1 0 4M19.600 4.500a7 7 0 0 1 0 8"/></svg>',
     food: '<svg ' + SV + '><path d="M3 11h18a9 9 0 0 1-5.500 8.300V21h-7v-1.700A9 9 0 0 1 3 11z"/><path d="M8.500 7.500c-1-1.200 1-2.300 0-3.500M12.500 7.500c-1-1.200 1-2.300 0-3.500M16.500 7.500c-1-1.200 1-2.300 0-3.500"/></svg>'
   };
-  function mkCard(act, ico, a, b) { return '<button type="button" class="cs-mk" data-h="' + act + '"><span class="cs-mk-i">' + MKI[ico] + '</span><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></button>'; }
+  /* 29 Dec 2026, night: the page is a bento box (../bento.css; Emmanuel: "you actually want the bento box design everywhere"). The three
+     ways to make a video are one group: on the left the camera, a tall red compartment with the big round record button in it (it lay
+     over the tiles at the foot of the page before and covered their names), on the right the two AI ones. */
+  function mkCard(act, ico, a, b, hue) { return '<button type="button" class="bx-t bx-3 cs-mk bx-k-' + hue + '" data-h="' + act + '"><span class="bx-i cs-mk-i" aria-hidden="true">' + MKI[ico] + '</span><span class="cs-mk-tx"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; }
   function doing() {
-    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS') : '');
-    return mk ? '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="cs-mks">' + mk + '</div>' + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + '</section>' : '';   /* 29 Dec 2026: more photos of you, right where the videos are made */
+    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
+    var film = '<button type="button" class="bx-t bx-high cs-film bx-k-red' + (mk ? ' bx-3' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
+    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';
-    var cn = CN && CN.open ? '<button type="button" class="cs-wl cs-cn" data-h="connect"><span class="cs-wl-i"><svg ' + SV + '>' + CN.icon() + '</svg></span><span class="cs-wl-tx"><span class="cs-wl-1">' + esc(CN.title()) + '</span></span></button>' : '';
-    return tx || cn ? '<div class="cs-do2' + (tx && cn ? '' : ' is-one') + '">' + tx + cn + '</div>' : '';
+    var cn = CN && CN.open ? '<button type="button" class="bx-t bx-low bx-k-grey cs-wl cs-cn" data-h="connect"><span class="bx-i cs-wl-i"><svg ' + SV + '>' + CN.icon() + '</svg></span><span class="cs-wl-tx"><span class="cs-wl-1">' + esc(CN.title()) + '</span></span></button>' : '';
+    return tx || cn ? '<div class="bx-g cs-do2' + (tx && cn ? '' : ' is-one') + '">' + tx + cn + '</div>' : '';
   }
   /* one folder: up to three of its newest pictures like cards in a hand, its name and how much is in it */
-  function folder(k, l) {
+  var FHUE = {vid: 'blue', pho: 'green', idea: 'yellow', sav: 'pink'};
+  function folder(k, l, foot) {
     var n = l.length, pics = l.filter(function (x) { return x.img || x.card && !/^<div class="cv nf"/.test(S.cover(x.card)); }).slice(0, 3);   /* only real pictures */
-    var art = pics.length ? pics.map(function (x) { return x.card ? '<span class="cs-fc">' + S.cover(x.card) + '</span>' : '<span class="cs-fc" style="background-image:url(&quot;' + esc(x.img) + '&quot;)"></span>'; }).reverse().join('') : '<span class="cs-fi">' + ICO[k === 'sav' ? 'mark' : k === 'idea' ? 'heart' : k === 'pho' ? 'pic' : 'film'] + '</span>';
-    return '<button type="button" class="cs-fold" data-h="csFold" data-s="' + k + '" aria-label="' + esc(t(k) + ': ' + n) + '"><span class="cs-fa n' + pics.length + '" aria-hidden="true">' + art + '</span><span class="cs-ft"><b>' + esc(t(k)) + '</b><small>' + n + '</small></span></button>';
+    var art = pics.length ? pics.map(function (x) { return x.card ? '<span class="cs-fc">' + S.cover(x.card) + '</span>' : '<span class="cs-fc" style="background-image:url(&quot;' + esc(x.img) + '&quot;)"></span>'; }).reverse().join('') : '<span class="bx-i cs-fi">' + ICO[k === 'sav' ? 'mark' : k === 'idea' ? 'heart' : k === 'pho' ? 'pic' : 'film'] + '</span>';
+    return '<button type="button" class="bx-t bx-low bx-3 cs-fold bx-k-' + FHUE[k] + (foot && k === 'idea' ? ' bx-el' : foot && k === 'sav' ? ' bx-er' : '') + '" data-h="csFold" data-s="' + k + '" aria-label="' + esc(t(k) + ': ' + n) + '"><span class="cs-fa n' + pics.length + '" aria-hidden="true">' + art + '</span><span class="cs-ft"><b>' + esc(t(k)) + '</b><small>' + n + '</small></span></button>';
   }
   function html(a) {
     a = a || {};
     var l = lists(a), h = a.handle || '', f = +a.followers || 0, nm = a.name || h || '';
     var acc = W.StudioAcc && W.StudioAcc.list ? W.StudioAcc.list().length : 1;
-    return '<section class="cs">' +
-      '<header class="cs-head"><button type="button" class="cs-av" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 84) : '') + '</button>' +
+    var help = helpers();
+    return '<section class="bx cs">' +
+      '<header class="bx-t bx-top cs-head"><button type="button" class="cs-av" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 84) : '') + '</button>' +
       '<div class="cs-who"><button type="button" class="cs-name" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '"><b>' + esc(nm) + '</b>' + (acc ? '<span aria-hidden="true">▾</span>' : '') + '</button>' +
       (h ? '<p class="cs-handle">' + esc(h) + (f ? ' · ' + esc(t('followers', {n: S.fmtViews(f)})) : '') + '</p>' : '<button type="button" class="cs-handle cs-add" data-h="accounts">' + esc(t('noHandle')) + '</button>') +
       (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>' +
       doing() + (W.StudioShelf ? W.StudioShelf.html() : '') +
-      '<section class="cs-folds" aria-label="' + esc(t('work')) + '"><div class="cs-sec"><h2>' + esc(t('work')) + '</h2></div><div class="cs-fg">' + SUBS.map(function (k) { return folder(k, l[k]); }).join('') + '</div></section>' +
-      helpers() + '</section>' +
-      '<div class="cs-recw"><button type="button" class="cs-rec" data-h="camgo" aria-label="' + esc(t('rec')) + '"><span aria-hidden="true"></span></button></div>';
+      '<section class="cs-folds" aria-label="' + esc(t('work')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('work')) + '</h2></div><div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], !help); }).join('') + '</div></section>' +
+      help + '</section>';
   }
   /* a folder opened: its own page with every tile, each with its X; it stays true while something is deleted or arrives */
   var FOLD = '';
-  function foldHTML(a, sub) { if (SUBS.indexOf(sub) < 0) sub = 'vid'; var l = lists(a || {})[sub]; return '<div class="cs" data-sub="' + sub + '">' + (l.length ? '<div class="cs-grid">' + l.map(tile).join('') + '</div>' : empty(sub)) + '</div>'; }
+  function foldHTML(a, sub) { if (SUBS.indexOf(sub) < 0) sub = 'vid'; var l = lists(a || {})[sub]; return '<div class="bx cs" data-sub="' + sub + '">' + (l.length ? '<div class="bx-g cs-grid">' + l.map(tile).join('') + '</div>' : empty(sub)) + '</div>'; }
   function openFold(a, sub) {
     var P = W.StudioPages; if (!P || SUBS.indexOf(sub) < 0) return false; FOLD = sub;
     P.push('folder', {title: t(sub), cls: 'cs-fpg', html: foldHTML(a, sub), onClose: function () { FOLD = ''; }}); return true;
@@ -217,7 +223,7 @@
       '<div class="cs-m">' + (m.thumb ? '<img class="cs-m-im" src="' + esc(m.thumb) + '" alt="">' : '') +
       '<p class="cs-m-tx' + (m.text ? '' : ' is-none') + '">' + esc(m.text || t('noText')) + '</p>' +
       '<p class="cs-m-n">' + (when ? esc(when) + ' · ' : '') + esc(t('madeN')) + '</p>' +
-      '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-cs="again">' + esc(t('again')) + '</button></div>',
+      '<button type="button" class="bx-btn" data-cs="again">' + esc(t('again')) + '</button></div>',
       render: function (body) { body.addEventListener('click', function (e) { if (!e.target.closest('[data-cs="again"]')) return; toCam({text: m.text, mode: m.kind}); P.close('made'); setTimeout(go, 90); }); }});
     return true;
   }

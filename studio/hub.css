@@ -89,7 +89,6 @@ html.st-hub .st-chip:disabled{opacity:.5}
 .st-hubsw .empty{padding:32px 12px}
 html.st-hub.st-menu:not(.st-paged) #selbar{bottom:var(--nav-b,72px);border-radius:20px 20px 0 0}
 /* Download: one field for the link, then one card per job with a big symbol, a title, what you get and its button */
-.st-dl{display:flex;flex-direction:column}
 .st-dl-l{display:block;margin:0 4px 8px;color:#fff;font-size:15px;font-weight:650;line-height:20px}
 .st-dl-f{position:relative;display:flex;align-items:center;gap:8px}
 .st-dl-in{flex:1 1 auto;min-width:0;box-sizing:border-box;height:48px;padding:0 40px 0 18px;border-radius:24px;background:var(--nm-glass);border:1px solid var(--nm-line);color:#fff;font:inherit;font-size:16px;outline:0}
@@ -102,31 +101,17 @@ html.st-hub.st-menu:not(.st-paged) #selbar{bottom:var(--nav-b,72px);border-radiu
 .st-dl-p{flex:none;box-sizing:border-box;min-width:84px;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--nm-acc);background:var(--nm-act);color:#fff;font:inherit;font-size:15px;font-weight:650;cursor:pointer}
 .st-dl-det{min-height:20px;margin:8px 4px 4px;color:var(--nm-acc);font-size:14px;font-weight:650;line-height:20px}
 .st-dl-det.is-bad{color:#ffd9a0}
-.st-dl-c{display:flex;flex-direction:column;gap:12px}
-.st-dc{padding:16px;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);color:#fff;transition:opacity .2s ease}
-.st-dc.is-off .st-dc-h,.st-dc.is-off .st-wb.pri{opacity:.5}
-.st-dc-h{display:flex;align-items:center;gap:16px;margin:0 0 16px}
-.st-dc-i{flex:none;width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--nm-act);border:1px solid var(--nm-line);color:var(--nm-acc)}
-.st-dc-i svg{width:38px;height:38px}
 .st-dc-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
 .st-dc-tx b{font-size:18px;line-height:23px;font-weight:700}
 .st-dc-tx small{font-size:14px;line-height:19px;color:rgba(255,255,255,.78)}
-.st-dc-b{display:flex;flex-direction:column;gap:8px}
-.st-dl-k{margin-top:4px}
-@media (max-width:359px){.st-dc{padding:12px}.st-dc-h{gap:12px;margin-bottom:12px}.st-dc-i{width:52px;height:52px;border-radius:16px}.st-dc-i svg{width:30px;height:30px}.st-dc-tx b{font-size:16px;line-height:21px}.st-dc-tx small{font-size:13px;line-height:17px}}
 /* the buttons: 44 high, radius 22; the main one is the accent */
 html.st-hub .st-wb{box-sizing:border-box;min-height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:8px 16px;border:1px solid var(--nm-line);background:rgba(26,61,74,.7);color:#fff;
   font:inherit;font-size:15px;font-weight:650;line-height:1.15;cursor:pointer;transition:transform .15s ease}
 html.st-hub .st-wb.pri{background:var(--nm-acc);border-color:var(--nm-acc);color:#0B2A3A;font-weight:700}
 html.st-hub .st-wb svg{width:22px;height:22px;flex:none}
 html.st-hub .st-wb:active,html.st-hub .st-chip:active,.st-tab:active,.st-pf:active{transform:scale(.97)}
-@media (prefers-reduced-motion:reduce){html.st-hub .st-wb,html.st-hub .st-chip,.st-dc{transition:none}html.st-hub .st-wb:active,html.st-hub .st-chip:active,.st-tab:active,.st-pf:active{transform:none}}
+@media (prefers-reduced-motion:reduce){html.st-hub .st-wb,html.st-hub .st-chip{transition:none}html.st-hub .st-wb:active,html.st-hub .st-chip:active,.st-tab:active,.st-pf:active{transform:none}}
 /* You: the account, About you, your work and the owner's tools as rows */
-html.st-hub .st-pane .ld-list{gap:8px}
-html.st-hub .st-pane .ld-row{min-height:56px;padding:8px 16px;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);box-shadow:none}
-html.st-hub .st-pane .ld-row-ico{color:var(--nm-acc)}
-html.st-hub .st-pane .ld-label{margin:16px 4px 8px;color:rgba(255,255,255,.72)}
-.st-acc{min-height:64px!important;padding-left:10px!important}
 .st-acc-av{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:2px solid var(--nm-acc)}
 .st-acc-av .av{width:38px!important;height:38px!important;font-size:16px!important;box-shadow:none}
 /* the Download pages (studio/video-words.js and video-save.js inside them) on the same norm */
@@ -142,15 +127,12 @@ html.st-hub .st-pane .ld-label{margin:16px 4px 8px;color:rgba(255,255,255,.72)}
 .st-talk-in{min-height:96px;border-radius:20px;background:var(--nm-glass);border:1px solid var(--nm-line);color:#fff;resize:vertical}
 .st-talkpg .st-wgo{margin:12px 0 16px}
 .st-talkpg .st-ans-w{display:none}
-@media (min-width:700px){html.st-hub.st-menu .st-main{max-width:760px;padding:0 28px!important}html.st-hub .st-top{margin:0 -28px 12px;padding:16px 28px 8px}.st-hubsw .grid{grid-template-columns:repeat(4,minmax(0,1fr))}.st-hubsw .pl{margin:12px -28px 0}.st-hubsw .pl-row{padding:0 28px;grid-auto-columns:calc((100% - 32px) / 4.4)}.st-dl-c{display:grid;grid-template-columns:1fr 1fr}.st-dl-k{grid-column:1/-1}}
-@media (min-width:1000px){html.st-hub.st-menu .st-main{max-width:1000px}.st-hubsw .grid{grid-template-columns:repeat(5,minmax(0,1fr))}.st-dl-c{grid-template-columns:1fr 1fr 1fr}}
+@media (min-width:700px){html.st-hub.st-menu .st-main{max-width:760px;padding:0 28px!important}html.st-hub .st-top{margin:0 -28px 12px;padding:16px 28px 8px}.st-hubsw .grid{grid-template-columns:repeat(4,minmax(0,1fr))}.st-hubsw .pl{margin:12px -28px 0}.st-hubsw .pl-row{padding:0 28px;grid-auto-columns:calc((100% - 32px) / 4.4)}}
+@media (min-width:1000px){html.st-hub.st-menu .st-main{max-width:1000px}.st-hubsw .grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* ---------- the creator space (16 Dec 2026, Emmanuel: "we don't actually have a creator space ... have it look like a TikTok account
    ... with a big record button ... the red thingy"; studio/space.js, the Studio tab). The person's picture and name, four real
    numbers that are the sub-tabs, a grid of 9:16 tiles 3 across, and one round red record button fixed above the app's navigation
    (--nav-b from studio-frame.js; the safe area where there is no navigation). The grid keeps room for the button below its last row. */
-.cs{display:block;padding-bottom:108px}
-.cs-head{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
-.cs-av{flex:none;box-sizing:border-box;width:92px;height:92px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--nm-glass);border:1px solid var(--nm-line);box-shadow:var(--nm-glow);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cs-av .av{width:82px!important;height:82px!important;font-size:34px!important;box-shadow:none}
 .cs-who{flex:1 1 auto;min-width:0}
 .cs-name{display:flex;align-items:center;gap:6px;max-width:100%;min-height:44px;padding:0;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -159,7 +141,6 @@ html.st-hub .st-pane .ld-label{margin:16px 4px 8px;color:rgba(255,255,255,.72)}
 .cs-handle{margin:-4px 0 0;color:rgba(255,255,255,.74);font-size:14px;line-height:20px;overflow-wrap:anywhere}
 button.cs-handle{display:block;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--nm-acc);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
 .cs-bio{margin:6px 0 0;color:rgba(255,255,255,.82);font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.cs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .cs-tile{position:relative;display:block;box-sizing:border-box;min-width:0;aspect-ratio:9/16;padding:0;border-radius:12px;border:1px solid rgba(111,226,210,.16);background:rgba(11,42,58,.7);color:#fff;font:inherit;text-align:left;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cs-im{position:absolute;inset:0;background-size:cover;background-position:center}
 .cs-tile .cv{position:absolute;inset:0}
@@ -180,28 +161,15 @@ button.cs-handle{display:block;min-height:44px;margin:0;padding:0;border:0;backg
 .cs-x:disabled{opacity:.5}
 .cs-x:focus-visible{outline:none}
 .cs-x:focus-visible span{outline:2px solid var(--nm-acc);outline-offset:2px}
-.cs-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:30px 18px 8px;text-align:center}
-.cs-empty-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--nm-glass);border:1px solid var(--nm-line);color:var(--nm-acc)}
-.cs-empty-ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cs-empty b{color:#fff;font-size:18px;font-weight:750}
 .cs-empty p{max-width:290px;margin:0;color:rgba(255,255,255,.8);font-size:14.5px;line-height:1.4}
-.cs-eb{min-height:44px;margin-top:6px;padding:0 20px;border-radius:22px;border:1px solid var(--nm-acc);background:var(--nm-acc);color:#0B2A3A;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-/* the record button: a white ring around a red disc, like the phone's own camera */
-.cs-recw{position:fixed;left:0;right:0;bottom:calc(max(var(--nav-b,0px),env(safe-area-inset-bottom,0px)) + 12px);z-index:30;display:flex;justify-content:center;pointer-events:none}
-.cs-recw::before{content:"";position:absolute;left:50%;top:50%;width:190px;height:130px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(3,16,26,.72),rgba(3,16,26,0));pointer-events:none}
-.cs-rec{position:relative;box-sizing:border-box;width:76px;height:76px;padding:5px;border-radius:50%;border:4px solid #fff;background:rgba(3,16,26,.5);box-shadow:0 10px 26px rgba(0,0,0,.5),0 0 0 1px rgba(0,0,0,.18);cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent}
-.cs-rec span{display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(160deg,#ff5b5b,#e5143c);box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:transform .16s ease}
-.cs-rec:active span{transform:scale(.86)}
-.cs-av:focus-visible,.cs-name:focus-visible,.cs-handle:focus-visible,.cs-tile:focus-visible,.cs-eb:focus-visible,.cs-rec:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
+.cs-av:focus-visible,.cs-name:focus-visible,.cs-handle:focus-visible,.cs-tile:focus-visible,.cs-eb:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
 /* a video made with the camera: its picture, its text, where the file is, and Film it again */
 .cs-m{display:flex;flex-direction:column;align-items:center;gap:12px;padding:8px 4px 24px}
 .cs-m-im{width:min(56%,220px);aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:1px solid rgba(111,226,210,.22)}
 .cs-m-tx{margin:0;color:#fff;font-size:17px;font-weight:650;line-height:1.35;text-align:center;overflow-wrap:anywhere}
 .cs-m-tx.is-none,.cs-m-n{margin:0;color:rgba(255,255,255,.72);font-size:13.5px;font-weight:500;line-height:1.4;text-align:center}
-@media (max-width:359px){.cs-av{width:76px;height:76px}.cs-av .av{width:68px!important;height:68px!important;font-size:28px!important}.cs-head{gap:10px}.cs-name b{font-size:19px}.cs-tx q{font-size:10.5px;-webkit-line-clamp:6}.cs-rec{width:70px;height:70px}}
-/* a short phone (iPhone SE): the empty state's words stay above the record button */
-@media (max-height:640px){.cs-empty-ic{display:none}.cs-empty{gap:6px;padding:14px 8px 8px}.cs-empty b{font-size:17px}.cs-empty p{font-size:13.5px;line-height:1.35}.cs-head{padding-bottom:8px}}
-@media (prefers-reduced-motion:reduce){.cs-rec span{transition:none}.cs-rec:active span{transform:none}}
+@media (max-width:359px){.cs-tx q{font-size:10.5px;-webkit-line-clamp:6}}
 @media (prefers-reduced-motion:reduce){.cs-x span{transition:none}}
 /* 23 Dec 2026: a prepared list opens on a tap: every video with its state, Skip and Try again (inbox.js) */
 .st-dc-h.in-open{width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -216,22 +184,7 @@ button.cs-handle{display:block;min-height:44px;margin:0;padding:0;border:0;backg
 .in-v b{font-size:15px;line-height:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .in-v small{font-size:13px;line-height:17px;color:rgba(255,255,255,.75)}
 html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
-/* 27 Dec 2026: what the Studio can make, on the Studio's own page (studio/space.js doing) */
-/* 29 Dec 2026, evening: the front page in four parts (space.js html): make, AI videos, folders, helpers. One heading style. */
-.cs-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
-.cs-sec h2{margin:0;color:#fff;font-size:18px;font-weight:750;line-height:1.2;letter-spacing:-.01em}
 .cs-all{flex:none;min-height:44px;padding:0 0 0 12px;border:0;background:none;color:var(--nm-acc);font:inherit;font-size:14.5px;font-weight:650;cursor:pointer}.cs-all span{color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
-.cs-do{margin:0}
-.cs-mks{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
-.cs-mk{display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:112px;padding:12px 14px;box-sizing:border-box;border:0;border-radius:18px;background:linear-gradient(135deg,#6ff0dc,#2dd4bf);color:#04211f;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cs-mk-i{width:38px;height:38px;margin-bottom:auto;display:grid;place-items:center;border-radius:12px;background:rgba(4,33,31,.13)}.cs-mk-i svg{width:24px;height:24px}
-.cs-mk b{display:block;margin-top:10px;font-size:17px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.cs-mk small{display:block;margin-top:2px;font-size:13.5px;line-height:1.25;color:rgba(4,33,31,.84)}
-.cs-mk:focus-visible{outline:3px solid #fff;outline-offset:2px}.cs-mk:active{filter:brightness(.92)}
-/* the AI videos: upright pictures in a row that is swiped sideways; the last one is cut by the edge, so it reads as "more" */
-.cs-ai{margin-top:6px}
-.cs-aish{display:flex;gap:10px;margin:0 -16px;padding:0 16px 4px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-left:16px;scrollbar-width:none}.cs-aish::-webkit-scrollbar{display:none}
-.cs-aish .cs-ait{flex:0 0 132px;scroll-snap-align:start}
-.cs-aig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cs-ait{position:relative;box-sizing:border-box;min-width:0;aspect-ratio:9/16;padding:0;border-radius:16px;border:1px solid rgba(111,226,210,.34);background:linear-gradient(165deg,#17404c,#06202b);color:#fff;font:inherit;text-align:left;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cs-ait::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.72));pointer-events:none}
 .cs-aiv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -249,25 +202,80 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-aib{position:relative;height:9px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}.cs-aib i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--nm-acc);transition:width .9s linear}
 @media (prefers-reduced-motion:reduce){.cs-aib i{transition:none}}
 .cs-ait:focus-visible,.cs-fold:focus-visible,.cs-all:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
-.cs-ai0{margin:0;padding:18px 16px;border-radius:16px;border:1px dashed rgba(111,226,210,.34);color:rgba(255,255,255,.8);font-size:14.5px;line-height:1.35;text-align:center}
 /* the folders: up to three newest pictures like cards in a hand, the name, and how much is in it */
-.cs-folds{margin-top:6px}
-.cs-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cs-fold{display:flex;align-items:center;gap:8px;min-width:0;min-height:84px;padding:10px 6px 10px 8px;box-sizing:border-box;border-radius:16px;border:1px solid var(--nm-line);background:var(--nm-glass);color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cs-fa{position:relative;flex:none;width:58px;height:62px}
 .cs-fc{position:absolute;left:0;top:4px;width:33px;height:56px;border-radius:7px;border:1.5px solid rgba(8,34,46,.95);background-color:#17404c;background-size:cover;background-position:center;overflow:hidden}.cs-fc .cv{position:absolute;inset:0}.cs-fc .cv>*{display:none}
 .cs-fa.n1 .cs-fc{left:12px}
 .cs-fa.n2 .cs-fc:nth-child(1){left:20px;transform:rotate(7deg)}.cs-fa.n2 .cs-fc:nth-child(2){left:5px}
 .cs-fa.n3 .cs-fc:nth-child(1){left:24px;transform:rotate(12deg)}.cs-fa.n3 .cs-fc:nth-child(2){left:12px;transform:rotate(6deg)}.cs-fa.n3 .cs-fc:nth-child(3){left:0}
-.cs-fi{position:absolute;inset:6px 4px;display:grid;place-items:center;border-radius:12px;background:rgba(111,226,210,.12);color:var(--nm-acc)}.cs-fi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cs-ft{min-width:0}.cs-ft b{display:block;font-size:15px;font-weight:700;line-height:1.2}.cs-ft small{display:block;margin-top:2px;font-size:14px;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}
-.cs-fg + *,.cs-folds + .cs-do2{margin-top:10px}
-.cs-fpg .cs{padding-bottom:24px}.cs-fpg .cs-grid{margin-top:4px}
-@media (min-width:900px){.cs-fg{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:700px){.cs-aish .cs-ait{flex-basis:170px}.cs-aig{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.cs-do2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cs-do2.is-one{grid-template-columns:minmax(0,1fr)}
-.cs-do2 .cs-wl{min-height:52px;margin:0;padding:6px 10px;gap:9px;border-radius:16px}
-.cs-do2 .cs-wl-i{width:32px;height:32px}.cs-do2 .cs-wl-i svg{width:18px;height:18px}
+/* ---------- 29 Dec 2026, night: the five tabs are bento boxes (../bento.css; Emmanuel: "you actually want the bento box design
+   everywhere"). bento.css is loaded after this file, so a compartment that lays its content out itself is named with both classes. */
+.bx-t.cs-head,.bx-t.cs-mk,.bx-t.cs-film,.bx-t.cs-fold,.bx-t.cs-wl,.bx-t.me-front,.bx-t.st-dcb,.bx-t.ld-row,.bx-t.cr-mini{display:flex}
+/* Studio: who, the ways to make a video, what was made, the folders */
+.cs{padding-bottom:7px}
+.bx-t.cs-head{align-items:center;gap:12px;padding:10px}
+.cs-av{flex:none;box-sizing:border-box;width:76px;height:76px;padding:0;border-radius:50%;display:grid;place-items:center;border:2px solid #5eead4;background:none;box-shadow:0 0 22px -4px rgba(94,234,212,.7);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cs-av .av{width:68px!important;height:68px!important;font-size:28px!important;box-shadow:none}
+.bx-h.cs-sec{align-items:center;min-height:44px;padding:6px 8px 0}
+.cs-all{color:var(--bx-k,var(--nm-acc))}
+.cs-mks{grid-template-rows:repeat(2,minmax(78px,auto))}
+.bx-t.cs-film{grid-row:span 2;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px 10px;text-align:center}
+.bx-t.cs-film.is-wide{grid-row:auto;flex-direction:row;justify-content:flex-start;text-align:left}
+/* the record button: a white ring around a red disc, like the phone's own camera (16 Dec 2026); part of its compartment since today */
+.cs-rec{flex:none;box-sizing:border-box;width:84px;height:84px;padding:5px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 30px -4px rgba(255,90,90,.75)}
+.cs-rec span{display:block;width:100%;height:100%;border-radius:50%;background:linear-gradient(160deg,#ff5b5b,#e5143c);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.bx-t.cs-mk{align-items:center;gap:10px;min-height:78px;padding:9px 10px}
+.cs-mk-i svg{width:24px;height:24px}
+.cs-mk-tx{min-width:0}.cs-mk-tx b{display:block;font-size:16px;font-weight:800;line-height:1.15;overflow-wrap:break-word}.cs-mk-tx small{display:block;margin-top:3px;font-size:13px;line-height:1.25;color:rgba(255,255,255,.8)}
+.cs-film .cs-mk-tx b{font-size:18px}
+.bx-t.me-front{align-items:center;gap:12px;min-height:68px;padding:8px 10px}
+/* the AI videos: three upright pictures across; a row is always full */
+.cs-aish .cs-ait,.cs-aig .cs-ait{grid-column:span 2;width:100%}.cs-aish.n2 .cs-ait{grid-column:span 3;aspect-ratio:4/5}
+.cs-ait{border-radius:14px;border-color:rgba(255,255,255,.2);border-color:color-mix(in srgb,var(--bx-k,#5eead4) 50%,rgba(255,255,255,.12))}
+.cs-ait.cs-aiplus.w2{grid-column:span 4;aspect-ratio:auto}.cs-ait.cs-aiplus{display:grid;place-items:center;border-style:dashed;background:#131313}.cs-ait.cs-aiplus::after{display:none}
+.cs-ait>b,.cs-ait2 b{font-size:13px}.cs-ait>b{left:8px;right:8px;bottom:8px}.cs-ait2{left:8px;right:8px;bottom:8px}.cs-aim{left:7px;right:7px}
+.bx-t.cs-ai0{color:rgba(255,255,255,.82);font-size:14.5px;line-height:1.35;text-align:center;padding:18px 16px}
+/* the folders: up to three newest pictures like cards in a hand, the name, and how much is in it */
+.bx-t.cs-fold{align-items:center;gap:10px;min-height:78px;padding:8px 8px 8px 9px}
+.cs-fold .cs-fi svg,.cs-empty-ic svg,.cs-wl .cs-wl-i svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cs-fold .cs-fi{width:44px;height:44px;margin:9px 7px}.cs-fc{border-color:#0c0c0c}
+.cs-fold .cs-ft small{color:var(--bx-k);font-weight:700}
+.bx-t.cs-wl{align-items:center;gap:10px;min-height:56px;margin:0;padding:8px 10px}
+.cs-do2:not(.is-one) .cs-wl{grid-column:span 3}.cs-do2 .cs-wl:last-child{border-bottom-right-radius:21px}.cs-do2 .cs-wl:first-child{border-bottom-left-radius:21px}
 .cs-do2 .cs-wl-tx b,.cs-do2 .cs-wl-tx small,.cs-do2 .cs-wl>.ld-chev{display:none}
-.cs-do2 .cs-wl .cs-wl-1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:14px;font-weight:700;line-height:1.2}
-@media (max-width:359px){.cs-mk{padding:10px 11px}.cs-mk b{font-size:15.5px}.cs-mk small{font-size:12.5px}.cs-fold{flex-direction:column;align-items:flex-start;gap:6px}.cs-aish .cs-ait{flex-basis:116px}}
+.cs-do2 .cs-wl .cs-wl-1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:14.5px;font-weight:700;line-height:1.2}
+/* an open folder: the same tray */
+.cs-grid{grid-auto-rows:min-content}.cs-grid>.cs-cell{grid-column:span 2}
+.bx-t.cs-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:30px 18px 20px;text-align:center}
+.cs-empty .cs-empty-ic{width:56px;height:56px}
+.bx-btn.cs-eb{width:auto;min-height:48px;padding:0 22px;font-size:16px}
+.cs-wl .bx-i.cs-wl-i{width:38px;height:38px;border-radius:12px}
+/* Download: the link on top, then what to do with it; the whole compartment is the button */
+.st-dl-top.bx-t{padding:12px}.st-dl-top .st-dl-l{margin:0 2px 8px;font-size:14.5px}.st-dl-top .st-dl-det{margin:8px 2px 0}.st-dl-top .st-dl-det:empty{display:none}.st-dl-top .st-dl-in{background:rgba(0,0,0,.42);border-color:rgba(255,255,255,.26);border-radius:14px}.st-dl-top .st-dl-p{height:48px;border-radius:14px}.st-dl-top .st-dl-x{border-radius:12px}
+.bx-t.st-dcb,.bx-t.st-dcb.ld-row{flex-direction:column;align-items:flex-start;gap:12px;min-height:146px;padding:12px}
+.bx-t.st-dcb.is-wide{flex-direction:row;align-items:center;min-height:84px}
+.bx-t.st-dcb.is-off>*{opacity:.5}
+.st-dcb .st-dc-tx{flex:0 1 auto}.st-dcb .st-dc-tx b,.st-dcb.ld-row .ld-row-tx b{font-size:16px;line-height:20px;font-weight:750;hyphens:auto;overflow-wrap:break-word}.st-dcb .st-dc-tx small,.st-dcb.ld-row .ld-row-tx small{font-size:13px;line-height:17px;color:rgba(255,255,255,.78)}
+.st-dcb.ld-row .ld-row-tx{gap:4px;flex:0 1 auto}.st-dcb.ld-row .ld-chev{display:none}
+.st-dc .st-dc-i,.st-dcb.ld-row .ld-row-ico{width:44px;height:44px}
+/* the prepared list: one lit compartment; its smaller actions share one row */
+.st-dc-h{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.in-card .st-dc-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.in-card .st-dc-b .pri{grid-column:1/-1}.in-card .st-dc-b .st-wb:last-child:nth-child(even){grid-column:1/-1}.in-card .st-dc-b .st-wb{border-radius:14px}
+.in-open .in-see,.in-open .in-chev{color:var(--bx-k)}
+/* the menu behind the profile picture: two tiles across, one colour a group; an odd last one takes the whole row */
+.bx-t.ld-row{align-items:center;gap:12px;min-height:60px;padding:9px 12px;border-radius:14px}
+.bx-t.ld-row .ld-row-ico svg{width:56%;height:56%}.bx-t.ld-row .ld-chev{color:var(--bx-k)}.bx-t.ld-row .ld-row-tx small{color:rgba(255,255,255,.78)}
+.bx-rows>.bx-t.ld-row{grid-column:span 3;flex-direction:column;align-items:flex-start;gap:10px;min-height:124px;padding:11px}
+.bx-rows>.ld-row .ld-row-tx{flex:0 1 auto;gap:3px}.bx-rows>.ld-row .ld-row-tx b{font-size:16px;font-weight:750}.bx-rows>.ld-row .ld-chev{display:none}
+.bx-rows>.bx-t.ld-row:last-child:nth-child(odd){grid-column:span 6;flex-direction:row;align-items:center;min-height:62px}
+.bx-t.st-acc{min-height:68px;border-top-left-radius:21px;border-top-right-radius:21px}
+.st-you>section:last-child .bx-rows>:last-child,.st-ai.bx>:last-child{border-bottom-right-radius:21px}.st-you>section:last-child .bx-rows>:last-child:nth-child(odd),.st-you>section:last-child .bx-rows>:nth-last-child(2):nth-child(odd),.st-ai.bx>:last-child{border-bottom-left-radius:21px}
+.st-ai.bx>:first-child{border-top-left-radius:21px;border-top-right-radius:21px}
+/* the Swipe file: search on its own compartment, the covers stand on the tray */
+.st-hubsw{display:block}.st-hubsw .st-sw-top{gap:6px}
+.st-hubsw .st-qw,.st-hubsw .st-sort,.st-hubsw .st-plus{border-radius:14px}.st-hubsw .st-qw{background:#141414;border-color:rgba(139,203,255,.5);box-shadow:0 0 18px -5px rgba(139,203,255,.6)}.st-hubsw .st-qw{border-top-left-radius:21px}.st-hubsw .st-plus{border-top-right-radius:21px}
+.st-hubsw .grid{gap:6px;margin-top:6px}.st-hubsw .tile{border-radius:14px;border-color:rgba(255,255,255,.2)}
+.st-hubsw .pl{margin:6px 0 0}.st-hubsw .pl-h{padding:0 8px}.st-hubsw .pl-row{gap:6px;padding:0;scroll-padding:0;border-radius:14px;grid-auto-columns:calc((100% - 12px) / 2.4)}
+@media (max-width:359px){.bx-t.cs-mk{flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 9px;gap:6px}.cs-mk-tx b{font-size:15.5px}.cs-mk-tx small{font-size:12.5px}.cs-mk .bx-i{width:32px;height:32px}.cs-film .cs-mk-tx b{font-size:16px}.cs-rec{width:74px;height:74px}.bx-t.cs-fold{flex-direction:column;align-items:flex-start;gap:0;padding:4px 9px 9px}.cs-fold .cs-fi{margin:9px 0}.cr-mini small{font-size:12px}.st-dl-in{padding-left:12px}.cs-ait>b,.cs-ait2 b,.cs-aim small{font-size:12px}.cs-av{width:66px;height:66px}.cs-av .av{width:58px!important;height:58px!important}.st-dcb .st-dc-tx b,.st-dcb.ld-row .ld-row-tx b{font-size:15px;line-height:19px}}
+@media (min-width:700px){.cs-ait,.cs-aish .cs-ait{aspect-ratio:3/4}.cs-ait>b{font-size:15px}.cs-fg>.cs-fold{grid-column:span 3}.cs-aig .cs-ait{aspect-ratio:9/16}.st-hubsw .pl{margin:6px 0 0}.st-hubsw .pl-row{padding:0;grid-auto-columns:calc((100% - 24px) / 4.4)}}

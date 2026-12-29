@@ -71,14 +71,14 @@ test('13 Dec 2026, third pass: the Studio menu looks like the widget room (no bi
      repeated items after the iPhone Safari crash): the widgets became the top bar's tabs. The widget glass, the account row
      (.st-setmain) and the :has(.st-hubw) padding are gone; the room under the last card is --nav-b (tests/norm.test.cjs). */
   assert.match(HUB, /html\.st-hub\{--nm-glass:rgba\(11,42,58,\.6\)/, 'the norm glass');
-  assert.match(HUB, /\.st-dc\{padding:16px;border-radius:20px;background:var\(--nm-glass\)/, 'the Download cards are the norm cards');
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the Download cards are compartments of the box. Before: .st-dc with padding 16, radius 20 and its own glass. */ assert.match(HOME, /class="bx-t bx-low st-dc st-dcb'/); assert.doesNotMatch(HUB, /\.st-dc\{/);
   assert.doesNotMatch(HUB, /:has\(\.st-hubw\)/);
-  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip,\.st-dc\{transition:none\}/);
+  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip\{transition:none\}/);
   /* the camera is a tab of the top bar now (the same direct way in as the old camera widget) */
   /* changed 16 Dec 2026 (Emmanuel: "turn camera into creator ... Turn it to studio ... with a big record button"): the middle tab is
      the Studio tab (the creator space); the camera's one door is its red record button (tests/creator-space-20261216.test.cjs) */
   assert.match(HOME, /tabB\('me', t\('tCam'\)\)/, 'the Studio tab');
-  assert.match(fs.readFileSync(path.join(__dirname, '..', 'studio', 'space.js'), 'utf8'), /class="cs-rec" data-h="camgo"/, 'the record button is the door to the camera');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'studio', 'space.js'), 'utf8'), /data-h="camgo"><span class="cs-rec"/, 'the record button is the door to the camera');
   /* the old widgets' doors: Text on a video, Talking and Your texts are rows on the You tab, the Swipe file is the first tab, the
      owner's Knowledge sits in Download; AI pictures is gone (needs Google billing, off since 30 Nov 2026) */
   for (const k of ['mWork', 'mTalk', 'texts', 'know']) assert.ok(HOME.includes("row('" + k + "'"), k);

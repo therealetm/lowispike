@@ -41,7 +41,7 @@ test('widget room and Studio: cards radius 20, chips 32 / 16, actions 44 / 22; b
   assert.match(sf, /wrap\.classList\.toggle\('rdsf-full', menu\);/);
   /* changed 13 Dec 2026, fourth pass (Emmanuel: the Studio's top bar like the Community; the widgets are gone): the cards are the
      Download tab's cards, radius 20, padding 16 */
-  assert.match(hub, /\.st-dc\{padding:16px;border-radius:20px;/);
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the Download cards are compartments of the box. Before: .st-dc with padding 16, radius 20 and its own glass. */ assert.match(hub, /\.bx-t\.st-dcb,[^{]*\{[^}]*padding:12px/);
   assert.match(hub, /html\.st-hub \.st-chip\{box-sizing:border-box;min-height:32px;height:32px;padding:0 12px;border-radius:16px;/);
   assert.match(hub, /html\.st-hub \.st-wb\{box-sizing:border-box;min-height:44px;border-radius:22px;/);
   assert.match(hub, /padding-bottom:calc\(var\(--nav-b,72px\) \+ 16px\)!important/);

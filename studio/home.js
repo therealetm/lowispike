@@ -92,7 +92,7 @@
     /* 20 Dec 2026: the fourth tab, and the Swipe file's short name on its tab (Spanish "Archivo de swipe" does not fit four tabs at 320 px;
        the tab's spoken label and the page keep the full name) */
     tSchool: ['School', 'Schule', 'Escuela'], tSwipeT: ['Swipe file', 'Swipe-Datei', 'Swipe'],
-    yWork: ['YOUR WORK', 'DEINE ARBEIT', 'TU TRABAJO'], yOwner: ['ONLY YOU (OWNER)', 'NUR DU (BESITZER)', 'SOLO TÚ (DUEÑO)'],
+    yWork: ['Your work', 'Deine Arbeit', 'Tu trabajo'], yOwner: ['Only you', 'Nur du', 'Solo tú'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
     dlL2: ['Paste a video link', 'Videolink einfügen', 'Pega el enlace de un vídeo'],
     dlPh: ['Paste the link here', 'Link hier einfügen', 'Pega el enlace aquí'], dlPaste: ['Paste', 'Einfügen', 'Pegar'], dlClear: ['Clear the link', 'Link löschen', 'Borrar el enlace'],
@@ -144,7 +144,7 @@
   };
   function ic(n, cls) { return IC[n] ? '<svg ' + SVG + (cls ? ' class="' + cls + '"' : '') + '>' + IC[n] + '</svg>' : (W.LowiDesign ? W.LowiDesign.icon(n, cls) : ''); }
   function chev() { return W.LowiDesign ? W.LowiDesign.icon('chev', 'ld-chev') : '<span class="ld-chev" aria-hidden="true">›</span>'; }
-  function row(k, icon, title, sub, extra) { return '<button type="button" class="ld-row st-row" data-h="' + k + '"' + (extra || '') + '><span class="ld-row-ico">' + ic(icon) + '</span><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + chev() + '</button>'; }
+  function row(k, icon, title, sub, extra) { return '<button type="button" class="bx-t bx-low ld-row st-row" data-h="' + k + '"' + (extra || '') + '><span class="bx-i ld-row-ico">' + ic(icon) + '</span><span class="ld-row-tx"><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + chev() + '</button>'; }
   /* 20 Dec 2026 Creator School (studio/school.js; Emmanuel: "let's build that into our app. Maybe in the section of Creator Studio"):
      its one door. On the Studio's own page it is the first of the rows. Changed 20 Dec 2026 (Emmanuel: "Creator School is so random.
      Why didn't you just put it in the menu bar next to Swipe File, Studio, and Download?"): in the tab it is no longer a full-width row
@@ -221,7 +221,7 @@
   /* the Swipe file tab: one element for the whole visit, so the search keeps its text and focus when the screen repaints */
   function swipeHost() {
     if (SWH) return SWH;
-    SWH = D.createElement('div'); SWH.className = 'st-sw st-hubsw'; SWH.id = 'stHubSw';
+    SWH = D.createElement('div'); SWH.className = 'bx st-sw st-hubsw'; SWH.id = 'stHubSw';
     SWH.innerHTML = '<div class="st-sw-top"></div><div class="st-prog" hidden></div><div class="st-list"></div>';
     return SWH;
   }
@@ -231,11 +231,11 @@
   /* ---- the Download tab: one field for the link, then one card per thing you can do, each with a big symbol ---- */
   function dlHost() {
     if (DLH) return DLH;
-    DLH = D.createElement('div'); DLH.className = 'st-dl';
+    DLH = D.createElement('div'); DLH.className = 'bx st-dl';
     var paste = !!(navigator.clipboard && navigator.clipboard.readText);
-    DLH.innerHTML = '<label class="st-dl-l" for="stDlIn"></label><div class="st-dl-f' + (paste ? '' : ' no-p') + '"><input id="stDlIn" class="st-dl-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(t('dlPh')) + '">' +
+    DLH.innerHTML = '<div class="bx-t bx-top bx-k-blue st-dl-top"><label class="st-dl-l" for="stDlIn"></label><div class="st-dl-f' + (paste ? '' : ' no-p') + '"><input id="stDlIn" class="st-dl-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(t('dlPh')) + '">' +
       '<button type="button" class="st-dl-x" data-h="dlClear" aria-label="' + esc(t('dlClear')) + '" hidden>×</button>' + (paste ? '<button type="button" class="st-dl-p" data-h="dlPaste">' + esc(t('dlPaste')) + '</button>' : '') + '</div>' +
-      '<p class="st-dl-det" role="status"></p><div class="st-dl-c"></div>';
+      '<p class="st-dl-det" role="status"></p></div><div class="bx-g st-dl-c"></div>';
     var f = DLH.querySelector('#stDlIn');
     f.addEventListener('input', dlPaint);
     f.addEventListener('paste', function (e) { var cd = e.clipboardData, s = cd && cd.getData ? cd.getData('text') : ''; if (!/[\r\n]/.test(s)) return; e.preventDefault(); f.value = oneLine((f.value ? f.value + ' ' : '') + s); dlPaint(); });
@@ -244,9 +244,10 @@
   }
   function dlLink() { var f = DLH && DLH.querySelector('#stDlIn'); return f ? f.value.trim() : ''; }
   function dlDet(v) { var SWd = W.StudioWords; return SWd && SWd.detect ? SWd.detect(v) : {videos: [], lists: [], profiles: []}; }
-  function dcard(k, icon, title, sub, btns, off) {
-    return '<section class="st-dc' + (off ? ' is-off' : '') + '" data-dc="' + k + '" aria-label="' + esc(title) + '"><div class="st-dc-h"><span class="st-dc-i" aria-hidden="true">' + ic(icon) + '</span>' +
-      '<span class="st-dc-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></div><div class="st-dc-b">' + btns + '</div></section>';
+  /* 29 Dec 2026 (the bento box, ../bento.css): the whole compartment is the button; before, a card held a button that said the same again */
+  function dcard(k, icon, title, sub, act, go, off, cls) {
+    return '<button type="button" class="bx-t bx-low st-dc st-dcb' + (cls || '') + (off ? ' is-off' : '') + '" data-dc="' + k + '" data-h="' + act + '" aria-label="' + esc(title + ': ' + go) + '"><span class="bx-i st-dc-i" aria-hidden="true">' + ic(icon) + '</span>' +
+      '<span class="st-dc-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button>';
   }
   function dlPaint() {
     if (!DLH) return;
@@ -267,11 +268,11 @@
     /* 23 Dec 2026 (Emmanuel: "put all the videos into my app ... a button that I press, and it turns everything into a PDF"): the
        owner's prepared lists of links come first, one card each with Start, then PDF (studio/inbox.js draws them into its own slot) */
     var INB = W.StudioInbox, inOn = !!(own && INB && INB.mountCard);
-    var h = (crOn ? '<div class="st-dl-cr"></div>' : '') + (own ? dcard('ch', 'chan', t('chT'), t('chS'), wb('dlCh', t('chGo'), true) + (crOn ? '' : wb('dlTalk', t('chTalk'))), any && !ch) : '') +
-      dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), wb('dlTx', t('txGo'), true), any && !vid) +
-      (own ? dcard('vid', 'phone', t('vT'), t('vS'), wb('dlVid', t('vGo'), true), any && !vid) : '') +
-      (own ? '<div class="ld-list st-dl-k">' + row('know', 'know', t('kRow'), t('kRowS')) + '</div>' : '');
-    if (inOn) h = '<div class="st-dl-inb"></div>' + h;
+    var h = (own ? dcard('ch', 'chan', t('chT'), t('chS'), 'dlCh', t('chGo'), any && !ch, ' bx-3 bx-k-red') : '') +
+      dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), 'dlTx', t('txGo'), any && !vid, own ? ' bx-3 bx-k-teal' : ' bx-end is-wide bx-k-teal') +
+      (own ? dcard('vid', 'phone', t('vT'), t('vS'), 'dlVid', t('vGo'), any && !vid, ' bx-3 bx-k-violet') + row('know', 'know', t('kRow'), t('kRowS')).replace('bx-low', 'bx-low bx-3 st-dcb bx-k-green') : '');
+    /* 29 Dec 2026, night: what you can do with the link stands right under the link; the prepared lists and the creators come after it */
+    if (inOn) h += '<div class="st-dl-inb"></div>'; if (crOn) h += '<div class="st-dl-cr"></div>';
     var c = DLH.querySelector('.st-dl-c'); if (c.__k !== h) { c.__k = h; c.innerHTML = h; }
     if (crOn) CRS.mountCard(c.querySelector('.st-dl-cr'));
     if (inOn) INB.mountCard(c.querySelector('.st-dl-inb'));
@@ -334,24 +335,25 @@
     return rows;
   }
   function aiRows(group) {
-    var FC = W.StudioFoodCore, RC = W.StudioRemixCore, more = aiMoreRows(); if (!FC) return group && more ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + more + '</div>' : more;
+    var FC = W.StudioFoodCore, RC = W.StudioRemixCore, more = aiMoreRows(); if (!FC) return group && more ? aiBox(RC.t('group', L), more) : more;
     var R = W.StudioRemix, rows = (R && RC ? row('remix', 'remix', R.title(), R.sub()) : '') + row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (more ? row('aimore', 'credits', FC.t('moreT', L), FC.t('moreS', L)) : '');
-    return group ? '<p class="ld-label">' + esc(RC ? RC.t('group', L) : 'AI') + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
+    return group ? aiBox(RC ? RC.t('group', L) : 'AI', rows) : rows;
   }
-  function aiMorePage() { var FC = W.StudioFoodCore; P.push('aimore', {title: FC.t('moreT', L), html: '<div class="ld-list st-ai">' + aiMoreRows() + '</div>'}); }
+  function aiBox(name, rows) { return '<section class="bx-k-violet st-ai"><div class="bx-h"><h3>' + esc(name) + '</h3></div><div class="bx-g bx-rows">' + rows + '</div></section>'; }
+  function aiMorePage() { var FC = W.StudioFoodCore; P.push('aimore', {title: FC.t('moreT', L), html: '<div class="bx bx-k-violet st-ai">' + aiMoreRows() + '</div>'}); }
   function youHTML() {
     var a = A() || {}, h = a.handle || '', f = +a.followers || 0, l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
     var v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen());
-    var o = '<div class="ld-list st-you">' +
-      '<button type="button" class="ld-row st-row st-acc" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-acc-av">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</span>' +
-      '<span class="ld-row-tx"><b>' + esc(a.name || h || t('accounts')) + '</b><small>' + esc(l2) + '</small></span>' + chev() + '</button>' +
+    var o = '<div class="bx st-you">' +
+      '<button type="button" class="bx-t bx-top ld-row st-acc" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-acc-av">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</span>' +
+      '<span class="ld-row-tx"><b>' + esc(a.name || h || t('accounts')) + '</b><small>' + esc(l2) + '</small></span>' + chev() + '</button><div class="bx-g bx-rows">' +
       row('about', 'about', t('rAbout'), t('rAboutS')) + (W.StudioMe ? (IC.meVid = IC.meVid || W.StudioMe.icon(), row('meVid', 'meVid', W.StudioMe.title(), W.StudioMe.sub())) : '') + '</div>' + aiRows(true) +
-      '<p class="ld-label">' + esc(t('yWork')) + '</p><div class="ld-list">' +
+      '<section class="bx-k-pink"><div class="bx-h"><h3>' + esc(t('yWork')) + '</h3></div><div class="bx-g bx-rows">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
-      row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div>';
-    if (owner()) o += '<p class="ld-label">' + esc(t('yOwner')) + '</p><div class="ld-list">' + row('agent', 'agent', t('rAgent'), t('rAgentS')) +
-      row('members', 'members', t('rMembers'), t(open ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div>';
-    return o;
+      row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
+    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + row('agent', 'agent', t('rAgent'), t('rAgentS')) +
+      row('members', 'members', t('rMembers'), t(open ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
+    return o + '</div>';
   }
   /* 14 Dec 2026: the three tab names fit their capsule in every language. Like an iPhone segmented control the text gets a little
      smaller (half a pixel at a time, down to 11 px) instead of being cut: in Spanish at 375 px it read "Archivo de s… / Cám… / Descar…".

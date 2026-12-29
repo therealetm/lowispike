@@ -58,7 +58,8 @@ test('the top bar: Swipe file, Studio (where Camera was), Download; the middle t
 test('the record button opens the camera the way the Camera tab did, and the camera X comes back to the Studio tab', () => {
   const { SP } = boot('en', {acc: {id: 'a1', name: 'Mia'}});
   const h = SP.html({id: 'a1', name: 'Mia'}, 'vid');
-  assert.match(h, /<div class="cs-recw"><button type="button" class="cs-rec" data-h="camgo" aria-label="Record">/, 'one record button, the same action as the old Camera tab');
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the red button stands in its own red compartment, first of the ways to make a video. Before: fixed over the foot of the page, where it covered the names of the videos under it. */
+  assert.match(h, /<button type="button" class="bx-t bx-high cs-film bx-k-red[^"]*" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span><\/span><\/span><span class="cs-mk-tx"><b>Film yourself<\/b>/, 'one record button, the same action as the old Camera tab');
   assert.equal((h.match(/data-h="camgo"/g) || []).length, 1);
   assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'studio/ without hub: the camera, full screen');
   assert.match(HOME, /if \(ht0 === 'swipe' \|\| ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me'( \|\| ht0 === 'school')?\) HT = ht0;/, 'the Studio tab is remembered for the visit (29 Dec 2026: the Swipe file too, because it is no longer always the first)');   /* 20 Dec 2026: the School tab too */
@@ -66,7 +67,7 @@ test('the record button opens the camera the way the Camera tab did, and the cam
   assert.match(CAM, /hub=1\/\.test\(new URL\(D\.referrer\)\.search\) && W\.history\.length > 1\) \{ W\.history\.back\(\); return; \}/, 'X = exactly one step back, to studio/?hub=1');
   assert.match(CAM, /OLD_ROUTE = \/\[\?&\]\(owner\|s=\|hub=1\)\//, 'studio/?hub=1 is never the camera');
   assert.match(FRAME, /const HUB = 'studio\/\?hub=1'/); assert.match(FRAME, /on = isOpen\(\) && !\/\[\?&\]hub=1\/\.test\(q\)/, 'the camera still fills the screen inside the app');
-  for (const [l, w] of [['en', 'Record'], ['de', 'Aufnehmen'], ['es', 'Grabar']]) assert.match(boot(l).SP.html({id: 'a'}, 'vid'), new RegExp('class="cs-rec" data-h="camgo" aria-label="' + w + '"'));
+  for (const [l, w] of [['en', 'Film yourself'], ['de', 'Selbst filmen'], ['es', 'Grábate']]) assert.match(boot(l).SP.html({id: 'a'}, 'vid'), new RegExp('data-h="camgo"><span class="cs-rec"[^]*?<b>' + w + '</b>'));
 });
 
 test('the profile: picture, name, @name, followers only when the account has them, and four real numbers on the four folders', () => {
@@ -77,9 +78,9 @@ test('the profile: picture, name, @name, followers only when the account has the
   assert.match(h, /<p class="cs-bio">Easy recipes\.<\/p>/);
   assert.deepEqual(JSON.parse(JSON.stringify(SP.counts(f.acc))), {vid: 4, pho: 2, idea: 5, sav: 2});
   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the four numbers were tabs over one wall of tiles; now each is a folder that opens as its own page. */
-  const folds = [...h.matchAll(/class="cs-fold" data-h="csFold" data-s="(\w+)" aria-label="([^"]+)">[\s\S]*?<span class="cs-ft"><b>([^<]+)<\/b><small>(\d+)<\/small>/g)].map(m => [m[1], m[2], m[3], m[4]]);
+  const folds = [...h.matchAll(/class="bx-t bx-low bx-3 cs-fold [^"]*" data-h="csFold" data-s="(\w+)" aria-label="([^"]+)">[\s\S]*?<span class="cs-ft"><b>([^<]+)<\/b><small>(\d+)<\/small>/g)].map(m => [m[1], m[2], m[3], m[4]]);
   assert.deepEqual(folds, [['vid', 'My clips: 4', 'My clips', '4'], ['pho', 'Photos: 2', 'Photos', '2'], ['idea', 'Ideas: 5', 'Ideas', '5'], ['sav', 'Saved: 2', 'Saved', '2']]);
-  assert.match(h, /class="cs-folds" aria-label="Folders"/); assert.doesNotMatch(h, /role="tab|class="cs-tile |class="cs-grid"/, 'no wall of tiles on the front page');
+  assert.match(h, /class="cs-folds" aria-label="Folders"/); assert.doesNotMatch(h, /role="tab|class="cs-tile |cs-grid"/, 'no wall of tiles on the front page');
   /* an account without @name or followers: no made-up number, a way to add the name instead */
   const e = boot('en').SP.html({id: 'x', name: 'Mia'}, 'vid');
   assert.doesNotMatch(e, /followers/); assert.match(e, /<button type="button" class="cs-handle cs-add" data-h="accounts">Add your @name<\/button>/);
@@ -118,16 +119,17 @@ test('Photos, Ideas and Saved: only what is really kept; a text is listed once; 
   assert.match(SH, /StudioHome\.repaint\('swipe'\); if \(window\.StudioHome && StudioHome\.space\) StudioHome\.space\(\);/, 'a newly saved video shows up without a reload');
 });
 
-test('empty states say in words what is missing and what the red button does (EN/DE/ES); an unknown folder falls back to the clips', () => {
-  for (const [l, words] of [['en', ['No clips yet', 'red button', 'No photos yet', 'No ideas yet', 'Nothing saved yet', 'Open the Swipe file']],
-    ['de', ['Noch keine Clips', 'roten Knopf', 'Noch keine Fotos', 'Noch keine Ideen', 'Noch nichts gespeichert', 'Swipe-Datei öffnen']],
-    ['es', ['Aún no hay clips', 'botón rojo', 'Aún no hay fotos', 'Aún no hay ideas', 'Aún no hay nada guardado', 'Abrir el archivo de swipe']]]) {
+/* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the red button is not on the folder's page, so the words no longer point at it; the empty folder has the way to the camera itself. Before: the words named the red button in all three languages. */
+test('empty states say in words what is missing and lead to the camera (EN/DE/ES); an unknown folder falls back to the clips', () => {
+  for (const [l, words] of [['en', ['No clips yet', 'Open the camera', 'No photos yet', 'No ideas yet', 'Nothing saved yet', 'Open the Swipe file']],
+    ['de', ['Noch keine Clips', 'Kamera öffnen', 'Noch keine Fotos', 'Noch keine Ideen', 'Noch nichts gespeichert', 'Swipe-Datei öffnen']],
+    ['es', ['Aún no hay clips', 'Abrir la cámara', 'Aún no hay fotos', 'Aún no hay ideas', 'Aún no hay nada guardado', 'Abrir el archivo de swipe']]]) {
     const { SP } = boot(l), a = {id: 'a', name: 'Mia'};
     const all = SP.subs.map(s => SP.foldHTML(a, s)).join('');
     for (const w of words) assert.ok(all.includes(w), l + ': ' + w);
     assert.equal((all.match(/class="cs-tile /g) || []).length, 0);
-    assert.match(SP.foldHTML(a, 'sav'), /class="cs-eb" data-h="tab" data-t="swipe"/, 'the empty Saved tab leads to the Swipe file');
-    assert.match(SP.foldHTML(a, 'nope'), /<div class="cs" data-sub="vid">/);
+    assert.match(SP.foldHTML(a, 'sav'), /class="bx-btn cs-eb" data-h="tab" data-t="swipe"/, 'the empty Saved tab leads to the Swipe file');
+    assert.match(SP.foldHTML(a, 'nope'), /<div class="bx cs" data-sub="vid">/); assert.match(SP.foldHTML(a, 'vid'), /data-h="camgo"/);
   }
   const T = boot('en').SP._T;
   for (const k of Object.keys(T)) { assert.equal(T[k].length, 3, k + ' EN/DE/ES'); for (const s of T[k]) assert.ok(s && s.length <= 110, k + ' is short'); }
@@ -162,15 +164,14 @@ test('a made video opens a page with its picture, its text and Film it again; a 
   assert.match(SPACE, /var SKEY = 'lowi\.studio\.cam\.v1'/); assert.match(CAM, /SKEY = 'lowi\.studio\.cam\.v1'/, 'the camera\'s own settings key');
 });
 
-test('the look: 3 tiles across at 9:16, the red button fixed above the app\'s navigation, 44 px targets, Reduce Motion', () => {
-  assert.match(HUB, /\.cs-grid\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+test('the look: 3 tiles across at 9:16, the big red button in its own compartment, 44 px targets, Reduce Motion', () => {
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the folder is a tray of six columns, a tile takes two; the button is 84 px and no longer lies over the page. Before: .cs-grid of three, .cs-recw fixed with 108 px kept free under it, 76 px. */
+  assert.match(HUB, /\.cs-grid>\.cs-cell\{grid-column:span 2\}/);
   assert.match(HUB, /\.cs-tile\{[^}]*aspect-ratio:9\/16/);
-  assert.match(HUB, /\.cs-recw\{position:fixed;left:0;right:0;bottom:calc\(max\(var\(--nav-b,0px\),env\(safe-area-inset-bottom,0px\)\) \+ 12px\);z-index:30;[^}]*pointer-events:none\}/);
-  assert.match(HUB, /\.cs-rec\{[^}]*width:76px;height:76px;[^}]*border:4px solid #fff/); assert.match(HUB, /\.cs-rec span\{[^}]*background:linear-gradient\(160deg,#ff5b5b,#e5143c\)/);
-  assert.match(HUB, /\.cs\{display:block;padding-bottom:108px\}/, 'the last row of the grid clears the button');
-  assert.match(HUB, /\.cs-fold\{[^}]*min-height:84px/); assert.doesNotMatch(HUB, /\.cs-stat\b/); assert.match(HUB, /\.cs-name\{[^}]*min-height:44px/); assert.match(HUB, /\.cs-eb\{min-height:44px/); assert.match(HUB, /button\.cs-handle\{[^}]*min-height:44px/);
-  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{\.cs-rec span\{transition:none\}\.cs-rec:active span\{transform:none\}\}/);
-  assert.match(HUB, /@media \(max-height:640px\)\{\.cs-empty-ic\{display:none\}/, 'on a short phone the empty words stay above the button');
+  assert.doesNotMatch(HUB, /cs-recw/); assert.match(HUB, /\.bx-t\.cs-film\{grid-row:span 2;/);
+  assert.match(HUB, /\.cs-rec\{[^}]*width:84px;height:84px;[^}]*border:4px solid #fff/); assert.match(HUB, /\.cs-rec span\{[^}]*background:linear-gradient\(160deg,#ff5b5b,#e5143c\)/);
+  assert.match(HUB, /\.bx-t\.cs-fold\{[^}]*min-height:78px/); assert.doesNotMatch(HUB, /\.cs-stat\b/); assert.match(HUB, /\.cs-name\{[^}]*min-height:44px/); assert.match(HUB, /\.bx-btn\.cs-eb\{[^}]*min-height:48px/); assert.match(HUB, /button\.cs-handle\{[^}]*min-height:44px/);
+  assert.doesNotMatch(HUB, /\.cs-rec span\{[^}]*transition/, 'nothing on the button moves by itself; the press is the compartment\'s, bento.css, which answers Reduce Motion');
   assert.match(FRAME, /d\.documentElement\.style\.setProperty\('--nav-b', \(gap \|\| 72\) \+ 'px'\)/, 'the frame tells the Studio how high the navigation is');
   assert.doesNotMatch(HUB.slice(HUB.indexOf('the creator space')), /backdrop-filter|animation:/, 'no blur or looping animation on the repeated tiles');
 });

@@ -312,14 +312,23 @@
     var k = rows.indexOf(' data-h="pcred"'), at = k < 0 ? rows.length : rows.lastIndexOf('<button', k); IC.connect = IC.connect || CN.icon();
     return rows.slice(0, at) + row('connect', 'connect', CN.title(), CN.sub()) + rows.slice(at);
   }
-  function aiRows(group) {
+  /* 29 Dec 2026 (one door; Emmanuel: "four confusing AI doors ... A normal person does not know which one to tap ... Collapse this to
+     one obvious door"): the AI group is ONE row that works for everyone with nothing set up, "Make a food video" (studio/food-video.js),
+     and one row "More AI" that opens a page with what needs something first: a video of you, your own assistant, credits, your own key. */
+  function aiMoreRows() {
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
     var rows = row('remix', 'remix', R.title(), R.sub()) + row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
     rows = connectRow(rows);
     /* 27 Dec 2026 (night), "Your own key" (studio/own-key.js): its one row, under the credits it replaces for a member who has one */
     var OK = W.StudioOwnKey; if (OK && OK.open) rows += row('pkey', 'pkey', OK.title(), OK.sub());
-    return group ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
+    return rows;
   }
+  function aiRows(group) {
+    var FC = W.StudioFoodCore, RC = W.StudioRemixCore, more = aiMoreRows(); if (!FC) return group && more ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + more + '</div>' : more;
+    var rows = row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (more ? row('aimore', 'remix', FC.t('moreT', L), FC.t('moreS', L)) : '');
+    return group ? '<p class="ld-label">' + esc(RC ? RC.t('group', L) : 'AI') + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
+  }
+  function aiMorePage() { var FC = W.StudioFoodCore; P.push('aimore', {title: FC.t('moreT', L), html: '<div class="ld-list st-ai">' + aiMoreRows() + '</div>'}); }
   function youHTML() {
     var a = A() || {}, h = a.handle || '', f = +a.followers || 0, l2 = h ? h + (f ? ' · ' + t('followers', {n: S.fmtViews(f)}) : '') : t('noHandle');
     var v = VM(), nr = v ? v.rolls().length : 0, nt = talkTexts().length, open = !!(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen());
@@ -879,6 +888,7 @@
     if (k === 'school') return W.StudioSchool && W.StudioSchool.open();
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
+    if (k === 'aimore') return aiMorePage();
     if (k === 'remix') return W.StudioRemix && W.StudioRemix.open();
     if (k === 'connect') return W.StudioConnect && W.StudioConnect.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();

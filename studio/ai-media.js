@@ -191,38 +191,81 @@
   var FD = null;
   /* o (28 Dec 2026, from the stats popup in the chat): {photo: Blob, title, steps} is already in it, so "Make the video" is the next
      tap. Someone who may not use the tool sees the Studio's own page about that first, as with a tap on the tool itself. */
+  /* 29 Dec 2026 (one tap; DECISIONS.md "Food video: one tap, made on the phone"): "Make the video" films it here and now from the
+     person's own photo (studio/food-video.js; the words and rules: studio/food-video-core.js). No link, no credits, no key, no
+     second app. The road through the person's own assistant stays as one quiet line under the button. */
+  function FC() { return W.StudioFoodCore; }
+  function ft(k, v) { return FC().t(k, L, v); }
+  var ASKED = 'lowi.fv.asked';
+  function askedMin() { var a = 0; try { a = +localStorage.getItem(ASKED) || 0; } catch (e) { } var m = Math.floor((Date.now() - a) / 60000); return a && m >= 0 && m < 1440 ? m : -1; }
+  function freeUrls(fd) { if (fd.urls) { [fd.urls.video].concat(fd.urls.stills).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } }); fd.urls = null; } }
+  function urlsOf(fd) { if (!fd.urls && fd.out) fd.urls = {video: URL.createObjectURL(fd.out.video), stills: (fd.out.stills || []).map(function (b) { return URL.createObjectURL(b); })}; return fd.urls; }
+  function loadMade() {
+    var FV = W.StudioFoodVideo, fd = FD; if (!FV || !fd) return;
+    FV.list().then(function (a) {
+      if (FD !== fd) return;
+      fd.stopped = a.some(function (j) { return j.err === 'stopped'; }) && !(fd.job && !fd.job.err);
+      a.forEach(function (j) { if (j.err) FV.drop(j.id); });   /* said once, then gone: a half-made video holds nothing worth keeping */
+      fd.made = a.filter(function (j) { return j.stage === 'ready' && !j.err; }); paintFood();
+    });
+  }
   function openFood(o) {
     var PW = W.StudioPaywall; if (o && PW && PW.decide && PW.decide() !== 'none') { PW.show('ai', {force: true}); return; }
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
-    FD = {el: el, food: '', title: '', steps: [], bite: faces().length > 0, imgs: [], busy: '', video: null};
-    el.classList.add('on'); paintFood(); credits(); var fd = FD;
-    if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 8).map(String); paintFood(); }, function () { });
+    FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
+    el.classList.add('on'); paintFood(); loadMade(); var fd = FD;
+    if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
   }
+  function jobCard(j) {
+    var C = FC(); return '<div class="am-job" role="status"><b>' + esc(ft(j.stage)) + '</b><div class="am-bar"><i style="width:' + Math.round(C.progress(j) * 100) + '%"></i></div><small>' + esc(ft('keep')) + '</small></div>';
+  }
+  function paintBar() { var i = FD && FD.el.querySelector('.am-bar i'); if (i && FD.job) i.style.width = Math.round(FC().progress(FD.job) * 100) + '%'; }
   function paintFood() {
-    if (!FD) return; var el = FD.el;
-    el.innerHTML = '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span><span style="width:46px"></span></div><div class="vbody am-food">' +
-      '<p class="note">' + esc(t('foodS')) + '</p>' + crLine() +
-      (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>' +
-      (FD.busy === 'plan' ? '<p class="note">' + esc(t('reading')) + '</p>' : '') +
-      (FD.steps.length ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(t('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' +
-        '<label class="am-bite"><input type="checkbox" id="amBite"' + (FD.bite ? ' checked' : '') + '> ' + esc(t('bite')) + '</label>' + (FD.bite && !faces().length ? '<p class="note">' + esc(t('needFace')) + ' <button class="pill" data-am="fadd2">' + esc(t('addFace')) + '</button></p>' : '') : '') +
-      (FD.imgs.length ? '<div class="am-strip">' + FD.imgs.map(function (s) { return '<img alt="" src="' + s + '">'; }).join('') + '</div>' : '') +
-      (FD.busy && FD.busy !== 'plan' ? '<p class="note">' + esc(FD.busy) + '</p>' : '') +
-      (FD.video ? '<video class="am-vid" src="' + FD.video.url + '" playsinline controls autoplay loop muted></video><button class="btn pri" data-am="vsave">' + esc(t('saveV')) + '</button>' : '') +
-      (FD.steps.length && !FD.busy && !FD.video ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '') + '</div>';
+    if (!FD) return; var el = FD.el, j = FD.job, busy = !!(j && !j.err && j.stage !== 'ready'), ready = !!(j && j.stage === 'ready' && FD.out), h = '';
+    h += '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span><span style="width:46px"></span></div><div class="vbody am-food">';
+    if (ready) {
+      var u = urlsOf(FD), name = function (i) { return (i + 1) + ' / ' + u.stills.length; };
+      h += '<p class="am-ok" role="status">' + esc(ft('ready')) + '</p>' +
+        '<video class="am-vid" src="' + u.video + '"' + (u.stills.length ? ' poster="' + u.stills[u.stills.length - 2 < 0 ? 0 : u.stills.length - 2] + '"' : '') + ' playsinline controls loop></video>' +
+        (j.voiced ? '' : '<p class="note">' + esc(ft('noVoice')) + '</p>') + (j.kept === false ? '<p class="am-err">' + esc(ft('eSpace')) + '</p>' : '') +
+        '<button class="btn pri" data-am="vsave">' + esc(ft('save')) + '</button><button class="btn" data-am="vpost">' + esc(ft('post')) + '</button>' +
+        (u.stills.length ? '<p class="note">' + esc(ft('pics')) + '</p><div class="am-strip">' + u.stills.map(function (s, i) { return '<button type="button" class="am-pic" data-am="vpic" data-i="' + i + '" aria-label="' + esc(name(i)) + '"><img alt="" src="' + s + '"></button>'; }).join('') + '</div>' : '') +
+        (FD.out.sheet ? '<button class="btn" data-am="vsheet">' + esc(ft('sheet')) + '</button>' : '') +
+        (FD.out.text ? '<label>' + esc(ft('said')) + '</label><p class="note">' + esc(FD.out.text) + '</p>' : '') +
+        '<div class="am-two"><button class="btn" data-am="vagain">' + esc(ft('again')) + '</button><button class="btn" data-am="vdel">' + esc(ft('del')) + '</button></div>';
+    } else {
+      h += '<p class="note">' + esc(ft('sub')) + '</p>' +
+        (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + (busy ? '' : '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>') +
+        (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
+        (FD.steps.length && !busy ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' : '') +
+        (busy ? jobCard(j) : '') +
+        (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
+        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '');
+      if (FD.steps.length && !busy) { var m = askedMin(); h += m >= 0 ? '<p class="note">' + esc(ft('askWait', {m: m})) + ' <button class="pill" data-am="vaskopen">' + esc(t('foodT')) + ' ›</button></p>' : '<button type="button" class="am-link" data-am="vask">' + esc(ft('ask')) + '</button>'; }
+    }
+    var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });
+    if (others.length && !busy) h += '<label>' + esc(ft('made')) + '</label><div class="am-made">' + others.map(function (x) { return '<button type="button" class="btn am-row" data-am="vopen" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + (x.secs ? Math.round(x.secs) + ' s' : '') + '</small></button>'; }).join('') + '</div>';
+    el.innerHTML = h + '</div>';
   }
   function pickFood() {
-    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { FD.food = d; FD.steps = []; FD.imgs = []; FD.video = null; FD.busy = 'plan'; paintFood();
-      return call({action: 'plan', food: d}).then(function (j) { FD.title = j.title || ''; FD.steps = j.steps || []; }).catch(function () { FD.title = 'My meal'; FD.steps = ['Main', 'Side', 'Greens']; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.steps = []; FD.spots = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
+      return call({action: 'plan', food: d, spots: true}).then(function (j) { FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; }).catch(function () { FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
   }
   function makeFood() {
-    var bite = !!(D.getElementById('amBite') || {}).checked;
-    FD.bite = bite; FD.busy = t('reading'); paintFood();
-    if (!W.StudioConnect || !W.StudioConnect.jobCreate) { FD.busy = ''; paintFood(); return S.toast(t('needConnect')); }
-    W.StudioConnect.jobCreate({kind: 'food_video', title: FD.title, steps: FD.steps, bite: bite})
-      .then(function () { FD.busy = ''; paintFood(); S.toast(t('queued')); })
-      .catch(function (e) { FD.busy = ''; paintFood(); var m = String(e && e.message || '');
-        S.toast(m === 'not_yet' || m === 'no_link' ? t('needConnect') : t('fail')); });
+    var FV = W.StudioFoodVideo, fd = FD; if (!FV || !fd || !fd.food || !fd.steps.length) return;
+    freeUrls(fd); fd.out = null; fd.stopped = false; fd.job = {stage: 'words', pct: 0, err: ''}; paintFood();
+    FV.make({food: fd.food, title: fd.title, steps: fd.steps, spots: fd.spots, lang: L}, function (j) { var was = fd.job ? fd.job.stage + '|' + fd.job.err : ''; fd.job = j; if (FD !== fd) return; if (was !== j.stage + '|' + j.err) paintFood(); else paintBar(); })
+      .then(function (r) { fd.job = r.job; fd.out = r.out; if (FD !== fd) return; paintFood(); loadMade(); var v = fd.el.querySelector('video'); if (v) { try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } });
+  }
+  function openMade(id) {
+    var FV = W.StudioFoodVideo, fd = FD, meta = (fd.made || []).filter(function (x) { return x.id === id; })[0]; if (!FV || !meta) return;
+    FV.files(id).then(function (out) { if (FD !== fd || !out || !out.video) return; freeUrls(fd); fd.job = meta; fd.out = out; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; });
+  }
+  function askFood() {
+    var CN = W.StudioConnect; if (!CN || !CN.jobCreate) return;
+    CN.jobCreate({kind: 'food_video', title: FD.title, steps: FD.steps, bite: false})
+      .then(function () { try { localStorage.setItem(ASKED, String(Date.now())); } catch (e) { } S.toast(ft('askSent')); paintFood(); })
+      .catch(function (e) { var m = String(e && e.message || ''); if (m === 'not_yet' || m === 'no_link') { if (CN.open) CN.open(); } else S.toast(t('fail')); });
   }
   /* picture to picture: each step 1.1 s with a slow push-in and a quick pop, the last picture (the bite) 2.6 s; 1080x1920, 30 fps */
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
@@ -247,6 +290,7 @@
       });
     });
   }
+  function saveFile(blob, name) { var a = D.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { try { URL.revokeObjectURL(u); } catch (e) { } }, 60000); }
   function share(blob, name) {
     var f = new File([blob], name, {type: blob.type});
     if (navigator.canShare && navigator.canShare({files: [f]})) return navigator.share({files: [f]}).catch(function () { });
@@ -271,17 +315,27 @@
     if (k === 'vsave2') return share(ME.vid.blob, 'lowispike-ai-video.mp4');
     if (k === 'use') { var u = ME.img, cb = ME.o.onUse; ME = null; S.dlgClose(); return toBlob(u).then(function (bl) { cb(bl); }); }
     if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
-    if (k === 'fclose') { if (FD) { FD.el.classList.remove('on'); FD = null; } return; }
+    if (k === 'fclose') { if (FD) { freeUrls(FD); FD.el.classList.remove('on'); FD = null; } return; }
     if (k === 'ffood') return pickFood();
-    if (k === 'sdel') { FD.steps.splice(+b.dataset.i, 1); return paintFood(); }
+    if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); return paintFood(); }
     if (k === 'vmake') return makeFood();
-    if (k === 'vsave') return share(FD.video.blob, 'lowispike-food.' + (/mp4/.test(FD.video.blob.type) ? 'mp4' : 'webm'));
+    if (k === 'vask') return askFood();
+    if (k === 'vaskopen') return W.StudioConnect && W.StudioConnect.open && W.StudioConnect.open();
+    if (k === 'vopen') return openMade(b.dataset.id);
+    if (k === 'vagain') { freeUrls(FD); FD.out = null; FD.job = null; if (FD.food && FD.steps.length) return makeFood(); return paintFood(); }
+    if (k === 'vdel') { var did = FD.job && FD.job.id; freeUrls(FD); FD.out = null; FD.job = null; paintFood(); return did && W.StudioFoodVideo ? W.StudioFoodVideo.drop(did).then(loadMade) : null; }
+    if (k === 'vsave' || k === 'vpost') { var vb = FD.out && FD.out.video; if (!vb) return; var vn = 'lowispike-food.' + (/mp4/.test(vb.type) ? 'mp4' : 'webm'); return k === 'vpost' ? share(vb, vn) : saveFile(vb, vn); }
+    if (k === 'vpic') { var pb = FD.out && FD.out.stills[+b.dataset.i]; return pb ? share(pb, 'lowispike-food-' + (+b.dataset.i + 1) + '.jpg') : null; }
+    if (k === 'vsheet') return FD.out && FD.out.sheet ? share(FD.out.sheet, 'lowispike-food-all.jpg') : null;
   });
 
   var css = D.createElement('style');
   css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
     '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;align-self:center;border-radius:14px}' +
-    '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}';
+    '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+    '.am-job{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08)}.am-job b{font-size:17px}.am-job small{opacity:.75;font-size:13px}.am-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}.am-bar i{display:block;height:100%;width:0;border-radius:8px;background:#5eead4}' +
+    '.am-ok{margin:0;font-size:19px;font-weight:800;text-align:center}.am-err{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,120,150,.12);border:1px solid rgba(255,120,150,.4);font-size:15px;line-height:1.35}.am-link{align-self:center;min-height:44px;padding:8px 10px;border:0;background:none;color:#8fd8e6;font:600 14px system-ui;text-decoration:underline}' +
+    '.am-food>.am-strip,.am-food>.am-vid,.am-food>.am-src{flex:none}.am-pic{flex:none;padding:0;border:0;background:none;width:76px;height:135px}.am-strip .am-pic img{display:block;width:76px;height:135px;aspect-ratio:auto}.am-two{display:flex;gap:10px}.am-two .btn{flex:1}.am-made{display:flex;flex-direction:column;gap:8px}.am-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.am-row small{opacity:.7}';
   D.head.appendChild(css);
   /* 27 Dec 2026 (Remix, studio/remix.js): the same server call, the same answers to "no credits" / "not a member", the same credits
      and the same photos of the person, so there is one store of them on the phone and one place that talks to ai-media. */

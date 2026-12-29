@@ -41,11 +41,15 @@ test('jobs_list + upload flow through run() with a stand-in store', async () => 
   assert.equal(done.data.ready, true); assert.match(done.data.message, /Nothing was posted/);
 });
 
-test('Make the video queues for the assistant, no Google call in makeFood', () => {
-  const s = read('studio/ai-media.js'), make = s.slice(s.indexOf('function makeFood'), s.indexOf('/* picture to picture'));
-  assert.match(make, /StudioConnect\.jobCreate/);
-  assert.ok(!/call\(\{action: 'image'/.test(make));
-  assert.match(s, /No credits, no Google billing/);
+/* rewritten 29 Dec 2026, the same day (DECISIONS.md "Food video: one tap, made on the phone"; the owner: "Most people don't have
+   a Muse ... If generation requires any of that, generation does not exist for 99% of users"). Before: "Make the video" itself queued
+   the job for the assistant and the page said "No credits, no Google billing". Now the button films the video on the phone, and the
+   assistant is one quiet line under it (askFood). Still no Google picture call in either. */
+test('Make the video films on the phone; the assistant is asked from its own line; no Google call in either', () => {
+  const s = read('studio/ai-media.js'), make = s.slice(s.indexOf('function makeFood'), s.indexOf('function openMade')), ask = s.slice(s.indexOf('function askFood'), s.indexOf('/* picture to picture'));
+  assert.match(make, /FV\.make\(/); assert.doesNotMatch(make, /jobCreate/);
+  assert.match(ask, /CN\.jobCreate\(\{kind: 'food_video'/);
+  assert.ok(!/call\(\{action: 'image'/.test(make + ask));
 });
 
 test('migration: named permanent links, private bucket, jobs table', () => {

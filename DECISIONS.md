@@ -5247,6 +5247,7 @@ Decided:
 - **Not built, on purpose:** the 18-shot AI version (bought groceries, chopping, pan, bite) needs paid picture and video models. At the prices above one such video costs the app roughly 0.20 to 0.70 for pictures only and 1.50 to 4 with moving clips. It stays behind the existing credits road (`ai-media`, `FAL_KEY` or a paid Google key) until the owner funds a key; nothing in the app points a person at it before that.
 - The words are a fixed, tested set of openers and connectors in EN/DE/ES (no health claim, no rating, no invented number), not yet written from the Swipe file; that needs the script writer on the server and is the next step.
 
+- **No members' door in front of it.** The food video was one of the Studio's members' tools (sign up, then pay). It costs the app nothing, so it is open to everyone: `pfood` left the paywall's list (`studio/paywall.js` `USE`) and `openFood` no longer asks. Found in the first run on the live site as a brand-new visitor, where the door did nothing. Everything else in the Studio stays as it was.
 - **The voice is for everyone who is signed in**, not only members (`knowledge-voice` action `plate`): four a day each, 300 a day for the whole app, texts of at most 700 letters, and the server setting `FOOD_VOICE_OFF=1` stops it. Signed out, the video is made without sound and says that signing in gives it a voice.
 
 Tests: `tests/food-video-20261229.test.cjs`. Server: `ai-media` action `plan` takes `spots: true` and then also answers `spots` (where each part is in the photo).

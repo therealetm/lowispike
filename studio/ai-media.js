@@ -210,7 +210,7 @@
     });
   }
   function openFood(o) {
-    var PW = W.StudioPaywall; if (o && PW && PW.decide && PW.decide() !== 'none') { PW.show('ai', {force: true}); return; }
+    /* 29 Dec 2026: no members' door in front of it any more: the food video is made on the phone and is for everyone */
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
     el.classList.add('on'); paintFood(); loadMade(); var fd = FD;

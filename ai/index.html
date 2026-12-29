@@ -14,9 +14,9 @@
 <p>A person’s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the videos they asked you for (food videos, and talking videos of the person themselves). You can never spend their credits, post for them or change their account.</p>
 <p>Address: <code>https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp</code></p>
 <p>Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer &lt;access_token&gt;.</p>
-<h2>If your program connects to remote MCP servers with OAuth</h2>
-<p>If your program supports remote MCP servers with OAuth, add the address as one. The person is asked once in their browser and you are connected for good.</p>
-<h2>Otherwise: connect yourself, in five steps</h2>
+<h2>Muse and every assistant that can add a remote MCP server with OAuth</h2>
+<p>This is the way for Muse and every assistant that can add a remote MCP server with OAuth: register https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp as one (it registers clients by itself, token_endpoint_auth_method none, PKCE S256, scope studio). Show your person the sign-in page; they tap Yes once and you are connected for good. There is no key to copy, keep or lose. Never ask your person to copy one.</p>
+<h2>Only if you cannot do that: connect yourself, in five steps</h2>
 <ol>
 <li>POST https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/pair with JSON {&quot;name&quot;: &quot;&lt;the name your person knows you by&gt;&quot;, &quot;code&quot;: &quot;&lt;the code they gave you, if they gave you one&gt;&quot;}.</li>
 <li>If they gave you a code: tell them to go back to LOWiSPIKE and tap Yes. If not: show them user_code and the link verification_uri_complete from the answer and ask them to open it and tap Yes.</li>
@@ -26,10 +26,12 @@
 </ol>
 <h2>What people ask you to make</h2>
 <ul>
-<li>jobs_list shows what the person asked you to make. Every job has payload.rules: follow them exactly.</li>
-<li>food_video: a short cooking video about one dish, from the steps in the job.</li>
+<li>job_next gives you the one video to work on now, jobs_list shows all of them. Every job has payload.rules and &quot;now&quot;: follow them exactly.</li>
+<li>food_video: a viral script the person’s own way, spoken over beautiful pictures of one dish. The words are the content, the food is what you see. payload.scripts holds 3 viral scripts to choose from.</li>
 <li>talk_video: the person (inputs: you.jpg, a link that works for one hour) as a talking video in the same position and framing as a video they saved (payload.like), vertical 9:16, payload.seconds long. payload.say tells you the words: &quot;same&quot; = what is said in that video, faithfully in payload.lang; &quot;own&quot; = new words that follow that talker's strategy; &quot;typed&quot; = exactly payload.text. payload.wear and inputs look.jpg change clothes and place.</li>
-<li>Send every finished file back with upload_start, a PUT of the bytes, and upload_complete. The person sees it in the app and posts it themselves.</li>
+<li>Preview first: make a FREE preview (pictures and voice, no video generation), send it back, and wait for the person’s OK (job_status). Only then make the official video.</li>
+<li>Tell the progress with job_progress at every step: the person watches a bar.</li>
+<li>Send every file back with upload_start, a PUT of the bytes, and upload_complete with what you used. The person sees it in the app and posts it themselves.</li>
 </ul>
 <p>The same as JSON: <a href="https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect">https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect</a></p>
 <h2>Are you a person?</h2>

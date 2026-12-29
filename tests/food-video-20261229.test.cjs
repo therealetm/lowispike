@@ -101,7 +101,11 @@ test('food-video: one door in the Studio menu; nobody reads a provider\'s billin
 test('food-video: the server\'s meal reader says where each part is only when asked, and only places that fit the parts', () => {
   const FN = R('supabase/functions/ai-media/index.ts');
   assert.match(FN, /responseSchema: withPlaces \? PLAN_SPOTS : PLAN/);
-  assert.match(FN, /if \(b\.spots === true\) \{ try \{ p = await read\(true\); \} catch \(_e\) \{ p = \{\}; \} if \(!Array\.isArray\(p\.steps\) \|\| !p\.steps\.length\) p = await read\(false\); \}/, 'a broken reading with places is asked once more without them');
+  /* updated 29 Dec 2026, afternoon (DECISIONS.md "Food video", "asked a second time"). Before: one reading with places, then at once without them. */
+  assert.match(FN, /try \{ p = await read\(true\); \} catch \(_e\) \{ p = \{\}; \}\n\s+if \(!whole\(p\)\) \{ let p2: Record<string, any> = \{\}; try \{ p2 = await read\(true, true\); \}/, 'a reading without usable places is asked a second time');
+  assert.match(FN, /if \(!Array\.isArray\(p\.steps\) \|\| !p\.steps\.length\) p = await read\(false\);\n\s+\} else p = await read\(false\);/, 'and only then once more without them');
+  assert.match(FN, /const whole = \(q: Record<string, any>\) => Array\.isArray\(q\.steps\) && q\.steps\.length > 0 && !!planSpots\(q\.places, q\.steps\.length\);/);
+  assert.match(FN, /one to three words and at most 24 letters each, one food per part/);
   assert.match(FN, /b\.lang === "de" \? " Write the title and the parts in German\."/); assert.match(FN, /x: Math\.round\(Number\(p\?\.x\)\) \/ 1000/);
   assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
   assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
@@ -290,4 +294,16 @@ test('food-video: it says what it cost and who made it, before the tap and on th
   /* and the picture shown before the tap is the cut that will be filmed, not the screenshot with its bars */
   assert.match(UI, /'<img class="am-src" alt="" src="' \+ \(FD\.cut \|\| asUrl\(FD\.food\)\) \+ '">'/); assert.match(UI, /\}\)\.then\(cutFood\)\.then\(function \(\) \{ if \(FD\) \{ FD\.busy = ''; paintFood\(\); \} \}\);/);
   assert.match(UI, /var cr = C\.crop\(im\.naturalWidth, im\.naturalHeight, fd\.box, C\.spots\(fd\.spots, fd\.steps\.length\)\)/, 'the same cut as the film');
+});
+
+test('food-video: a name too long for its place is written by its first part, never off the edge (found using the live app, 29 Dec 2026)', () => {
+  const C = require('../studio/food-video-core.js'), UI = R('studio/food-video.js');
+  assert.equal(C.shortName('Paprikastreifen und Frühlingszwiebeln'), 'Paprikastreifen'); assert.equal(C.shortName('Rührei und Sauce'), 'Rührei'); assert.equal(C.shortName('Arroz con pollo, limón'), 'Arroz');
+  assert.equal(C.shortName('Hähnchen (gegrillt)'), 'Hähnchen'); assert.equal(C.shortName('steamed broccoli florets'), 'steamed broccoli'); assert.equal(C.shortName('Gebratene Hähnchenstreifen'), 'Gebratene Hähnchenstreifen');
+  assert.equal(C.shortName('Tomate'), 'Tomate'); assert.equal(C.shortName(''), ''); assert.equal(C.shortName(null), '');
+  /* only a name that does not fit at the smallest size is shortened; the voice keeps the whole name (the sentences are made from steps) */
+  assert.match(UI, /sn\.names = sn\.steps\.map\(function \(s, i\) \{ var L = sn\.lay\[i\], wide = function \(t, px\) \{[^}]*return x\.measureText\(t\)\.width > L\.max; \}; return wide\(s, 40\) \? C\.shortName\(s\) : s; \}\);/);
+  assert.match(UI, /text = \(sn\.names \|\| sn\.steps\)\[i\]/); assert.match(UI, /fit\(x, sn\.names\[i\], sn\.lay\[i\]\.max, 40, 26\)/);
+  assert.match(UI, /if \(big && small && big > Math\.round\(small \* 1\.5\)\) big = Math\.round\(small \* 1\.5\);/, 'the two sizes stay close');
+  assert.match(R('studio/index.html'), /food-video-core\.js\?v=6/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
 });

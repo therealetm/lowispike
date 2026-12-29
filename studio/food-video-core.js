@@ -168,6 +168,13 @@
     return [t.slice(0, best), t.slice(best + 1)];
   }
   /* the room a label may take (its letters, its underline) and the title's band: what the tests hold apart */
+  /* 29 Dec 2026 (found using the live app): a name that does not fit its place even in the smallest writing ("Paprikastreifen und
+     Frühlingszwiebeln") ran off both edges and over its neighbour. Such a name is written by its first part; the voice still says all of it. */
+  function shortName(s) {
+    var t = String(s == null ? '' : s).trim(), cut = t.split(/\s+(?:und|and|y|e|mit|with|con|in|auf|on|en)\s+|\s*[,&+(\/]\s*/i)[0].trim();
+    if (cut && cut.length >= 3 && cut.length < t.length) return cut;
+    var w = t.split(/\s+/); return w.length > 2 ? w.slice(0, 2).join(' ') : t;
+  }
   function box(l) { return {x: l.x - l.max / 2, y: Math.round(l.y - l.px * 0.6), w: l.max, h: Math.round(l.px * 1.22) + 8}; }
 
   /* ---- stages. One line of them, in order; a video is either on one of them, ready, or stopped with a reason the person can read. */
@@ -225,6 +232,6 @@
   function why(reason, lang) { return t({photo: 'ePhoto', device: 'eDevice', space: 'eSpace', stopped: 'eStopped'}[reason] || 'eStopped', lang); }
 
   var api = {W: W, H: H, LANGS: LANGS, STAGES: STAGES, REASONS: REASONS, TITLE: TITLE, TOP: TOP, BOT: BOT, area: area, WORDS: WORDS, T: T, clean: clean, stepsOf: stepsOf, script: script, weight: weight, silentSecs: silentSecs,
-    timeline: timeline, shotAt: shotAt, frame: frame, spots: spots, boxOf: boxOf, crop: crop, spotsIn: spotsIn, place: place, box: box, titleLines: titleLines, job: job, step: step, progress: progress, revive: revive, t: t, why: why};
+    timeline: timeline, shotAt: shotAt, frame: frame, spots: spots, boxOf: boxOf, crop: crop, spotsIn: spotsIn, place: place, box: box, shortName: shortName, titleLines: titleLines, job: job, step: step, progress: progress, revive: revive, t: t, why: why};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudioFoodCore = api;
 })(typeof window !== 'undefined' ? window : this);

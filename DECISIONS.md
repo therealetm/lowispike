@@ -5263,6 +5263,7 @@ Tests: `tests/food-video-20261229.test.cjs`. Server: `ai-media` action `plan` ta
   - One size for all labels on a board; names too long for it share one smaller size. Never more than two sizes.
   - It says what it cost and who made it, one quiet line before the tap and one on the ready page (EN/DE/ES): free, no credits used; the app makes it on this phone from your photo; it wrote the words from what it saw on your plate; the voice is the app's computer voice. The words about the plate are left out when the plate was not read, the words about the voice when the video has no sound. No company or product is named.
   - Rollback: revert the commit; the server change is additive (an extra `box` field).
+- **Found by using the live app straight after (29 Dec 2026, afternoon).** A real plate, the live reader: the first reading came back without places, so the video had labels without arrows and the photo uncut; and a long German name ("… und …") ran off both edges of the picture. Now the reader is asked a second time (calmer, more room) before the places are given up, it is told "one to three words and at most 24 letters each, one food per part", a name that still does not fit its place is written by its first part (`StudioFoodCore.shortName`; the voice says all of it), and the two label sizes stay within one and a half of each other. With the same plate as a phone screenshot the live reader's box cut the bars away and every arrow tip sat on its food.
 
 ## 29 Dec 2026: Connect your AI: one Yes, then for good (connect-yes)
 

@@ -64,8 +64,11 @@
   /* one size for all labels (the smallest that fits), so the board reads as one hand; names too long for four fifths of that share a
      second, smaller size: never more than two sizes on a board */
   function sizes(x, sn) {
-    var own = sn.lay.map(function (L, i) { return fit(x, sn.steps[i], L.max, L.px, 40); }), long = own.map(function (o, i) { return o < Math.round(sn.lay[i].px * 0.8); });
+    /* a name too wide for its place even at the smallest size is written by its first part (C.shortName), and only then smaller still */
+    sn.names = sn.steps.map(function (s, i) { var L = sn.lay[i], wide = function (t, px) { x.font = '700 ' + px + 'px ' + FONT; return x.measureText(t).width > L.max; }; return wide(s, 40) ? C.shortName(s) : s; });
+    var own = sn.lay.map(function (L, i) { return fit(x, sn.names[i], L.max, L.px, 40); }).map(function (o, i) { return o > 40 ? o : fit(x, sn.names[i], sn.lay[i].max, 40, 26); }), long = own.map(function (o, i) { return o < Math.round(sn.lay[i].px * 0.8); });
     var pick = function (want) { var v = own.filter(function (o, i) { return long[i] === want; }); return v.length ? Math.min.apply(null, v) : 0; }, big = pick(false), small = pick(true);
+    if (big && small && big > Math.round(small * 1.5)) big = Math.round(small * 1.5);   /* 29 Dec 2026: the two sizes stay close, so no name shouts beside a whisper */
     return own.map(function (o, i) { return long[i] ? small : big; });
   }
   function rr(x, r, rad) { x.beginPath(); x.moveTo(r.x + rad, r.y); x.arcTo(r.x + r.w, r.y, r.x + r.w, r.y + r.h, rad); x.arcTo(r.x + r.w, r.y + r.h, r.x, r.y + r.h, rad); x.arcTo(r.x, r.y + r.h, r.x, r.y, rad); x.arcTo(r.x, r.y, r.x + r.w, r.y, rad); x.closePath(); }
@@ -83,7 +86,7 @@
     return {w: w, left: left};
   }
   function label(x, sn, i, q, tip) {
-    var L = sn.lay[i], text = sn.steps[i], px = sn.px[i], m = written(x, text, L.x, L.y, px, YELLOW, clamp(q / 0.55));
+    var L = sn.lay[i], text = (sn.names || sn.steps)[i], px = sn.px[i], m = written(x, text, L.x, L.y, px, YELLOW, clamp(q / 0.55));
     var uq = clamp((q - 0.3) / 0.35), pts = [], n = 14, k;
     for (k = 0; k <= Math.round(n * uq); k++) pts.push({x: m.left + m.w * k / n, y: L.y + px * 0.62 + Math.sin(k * 1.9 + i) * 3});
     chalk(x, pts, WHITE, 5);

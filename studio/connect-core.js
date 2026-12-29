@@ -58,10 +58,13 @@
      for PASS.minutes and for that person's jobs only, and can be traded once for a key that stays.
      HELPER is the assistant most people here have: its name is on the buttons; `open` is where the second button goes and
      `get` where somebody without it can join (its own public addresses; with `open` empty the page offers the phone's own Send
-     sheet instead). `code` is the owner's invite code: empty until he gives it, and then shown under the join link, because it
+     sheet instead). `code` is the owner's invite code (he gave it on 29 Dec 2026): shown under the join link and copied by it, because it
      is typed in there after signing up and has only so many uses. */
   var PASS = {minutes: 180, days: 7, dayMax: 60, calls: 4000, maxBytes: 60 * 1024 * 1024, files: 20, hold: 25, acts: ['done', 'key', 'progress', 'status', 'put', 'part', 'search', 'script', 'voices']};
-  var HELPER = {name: 'Muse', open: 'https://muse.ai/', get: 'https://muse.ai/join', code: ''};
+  /* 29 Dec 2026 (Emmanuel: "it doesn't actually open the app"): `open` must be an address the installed app takes over (its public
+     .well-known/apple-app-site-association lists /chat and /join, never the front page "/"). `app` is the app's own address: the
+     iPhone's Home Screen app opens a web link in a sheet of its own, where the app never gets it. */
+  var HELPER = {name: 'Muse', open: 'https://muse.ai/chat', app: 'hatch://chat', get: 'https://muse.ai/join', code: 'W73XF8'};
   function passUrl(base, token) { return fnUrl(base) + '/go/' + token; }
   /* a file the assistant names by address is fetched by the server: only real https names, never a number or a name that points inside */
   function hostOk(h) {
@@ -1328,7 +1331,10 @@
     hoPost: ['Post it', 'Posten', 'Publicar'],
     hoDel: ['Delete', 'Löschen', 'Borrar'],
     hoDelSure: ['Tap again to delete', 'Zum Löschen nochmal tippen', 'Toca otra vez para borrar'],
-    hoCode: ['Invite code {c}: after signing up, type it into {n} under Settings. If it has run out, {n} still works without it.', 'Einladungscode {c}: nach dem Anmelden in {n} unter Einstellungen eingeben. Ist er aufgebraucht, geht {n} auch ohne.', 'Código de invitación {c}: tras registrarte, escríbelo en {n}, en Ajustes. Si se ha agotado, {n} funciona igual sin él.'],
+    hoCode: ['Invite code {c}: type it into {n} under Settings within 48 hours of joining. We both get a bonus. If it has run out, {n} still works without it.', 'Einladungscode {c}: innerhalb von 48 Stunden nach dem Anmelden in {n} unter Einstellungen eingeben. Wir bekommen beide einen Bonus. Ist er aufgebraucht, geht {n} auch ohne.', 'Código de invitación {c}: escríbelo en {n}, en Ajustes, en las 48 horas tras registrarte. Los dos recibimos un extra. Si se ha agotado, {n} funciona igual sin él.'],
+    hoNoApp: ['No {n} app on this phone? Tap again to open it in the browser.', 'Keine {n}-App auf diesem Gerät? Tippe nochmal, dann öffnet sich der Browser.', '¿No tienes la app de {n}? Toca otra vez para abrirla en el navegador.'],
+    hoCodeGo: ['Copy the code {c}', 'Code {c} kopieren', 'Copiar el código {c}'],
+    hoCodeOk: ['Code {c} copied', 'Code {c} kopiert', 'Código {c} copiado'],
     hoGet: ['No {n} yet? Get it free', 'Noch kein {n}? Kostenlos holen', '¿Aún sin {n}? Consíguelo gratis'],
     hoFine: ['{n} gets this one job: the photo of your food, and your own photos, your place and your voice if you added them. Only while this video is open. It cannot post or spend your credits.', '{n} bekommt nur diesen einen Auftrag: das Foto von deinem Essen und, wenn du sie angelegt hast, deine eigenen Fotos, deinen Ort und deine Stimme. Nur solange dieses Video offen ist. Posten oder deine Credits ausgeben kann es nicht.', '{n} recibe solo este encargo: la foto de tu comida y, si las añadiste, tus propias fotos, tu lugar y tu voz. Solo mientras este vídeo esté abierto. No puede publicar ni gastar tus créditos.'],
     hoPicsAll: ['Save all {i} pictures', 'Alle {i} Bilder speichern', 'Guardar las {i} imágenes'],

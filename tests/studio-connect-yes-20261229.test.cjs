@@ -347,10 +347,11 @@ test('nobody is named: no assistant product and no company, in the new files eit
   const re = new RegExp('\\b(' + NAMES.join('|') + ')', 'i');
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the owner wants the one assistant named on the buttons): exactly ONE name
      may stand in exactly ONE place, connect-core.js's HELPER line, and every word reaches it through {n}. Everything else stays
-     nameless: every other name in connect-core.js, and every name in the other files. Before: no name anywhere. */
+     nameless: every other name in connect-core.js, and every name in the other files. Before: no name anywhere.
+     Late that night the line got the address the installed app takes over (/chat) and the app's own (app). Before: '…/', no app. */
   const CORE = 'studio/connect-core.js', one = NAMES[NAMES.length - 2], oneRe = new RegExp('\\b' + one, 'gi');
   for (const f of ['studio/connect/index.html', 'ai/index.html', 'supabase/tx/studio_connect_yes_20261229.sql', 'tests/studio-connect-yes-20261229.test.cjs', 'studio/connect.js', 'studio/connect-core.js', 'studio/connect.css', 'supabase/functions/studio-mcp/index.ts']) {
-    const src = R(f), txt = f === CORE ? src.replace(/^  var HELPER = \{name: '[A-Z][a-z]+', open: 'https:\/\/[a-z.]+\/', get: 'https:\/\/[a-z.]+\/join', code: '[A-Z0-9]{0,12}'\};$/m, '') : src;
+    const src = R(f), txt = f === CORE ? src.replace(/^  var HELPER = \{name: '[A-Z][a-z]+', open: 'https:\/\/[a-z.]+\/chat', app: '[a-z]+:\/\/chat', get: 'https:\/\/[a-z.]+\/join', code: '[A-Z0-9]{0,12}'\};$/m, '') : src;
     assert.equal((re.exec(txt) || [null])[0], null, f);
   }
   assert.equal(R(CORE).split('\n').filter(l => { oneRe.lastIndex = 0; return oneRe.test(l); }).length, 1, 'the name stands on one line of the whole file (its name and its own two public addresses)');

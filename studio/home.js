@@ -336,7 +336,7 @@
     var o = '<div class="ld-list st-you">' +
       '<button type="button" class="ld-row st-row st-acc" data-h="accounts" aria-label="' + esc(t('accounts') + ': ' + (a.name || h)) + '"><span class="st-acc-av">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 40) : '') + '</span>' +
       '<span class="ld-row-tx"><b>' + esc(a.name || h || t('accounts')) + '</b><small>' + esc(l2) + '</small></span>' + chev() + '</button>' +
-      row('about', 'about', t('rAbout'), t('rAboutS')) + '</div>' + aiRows(true) +
+      row('about', 'about', t('rAbout'), t('rAboutS')) + (W.StudioMe ? (IC.meVid = IC.meVid || W.StudioMe.icon(), row('meVid', 'meVid', W.StudioMe.title(), W.StudioMe.sub())) : '') + '</div>' + aiRows(true) +
       '<p class="ld-label">' + esc(t('yWork')) + '</p><div class="ld-list">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div>';
@@ -845,6 +845,7 @@
     var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore, #pg-folder, #pg-aivids'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
+    if (k === 'meVid') return W.StudioMe && W.StudioMe.open();
     if (k === 'accounts') return accountsPage();
     if (k === 'mode') { if (!a || a.mode === b.dataset.m) return; W.StudioAcc.update(a.id, {mode: b.dataset.m}); W.scrollTo(0, 0); return paint(); }
     if (k === 'add') return pickFiles();

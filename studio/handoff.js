@@ -37,7 +37,9 @@
   function now() { return Date.now() + (ST && ST.skew || 0); }
   function files(j) { return (j && j.files || []).filter(function (f) { return f && f.url; }); }
   function film(j, of) { return files(j).filter(function (f) { return f.kind === 'video' && (!of || f.of === of); })[0] || null; }
-  function pics(j) { return files(j).filter(function (f) { return f.kind !== 'video'; }); }
+  /* in the order of the video (still-1, still-2 …), the picture of whose words these are and the collage last */
+  function pics(j) { return files(j).filter(function (f) { return f.kind !== 'video'; }).map(function (f, i) { return [C.picRank(f.name), i, f]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }); }
+  function shots(j) { return pics(j).filter(function (f) { return C.isStill(f.name); }); }
   function bar(j) { return C.barOf(j, now(), ST.expect); }
   /* which page this is: send | make | prev | go | done | gone */
   function view(j) {
@@ -52,6 +54,8 @@
   function delBtn() { return '<button type="button" class="st-quiet ho-del" data-ho="del">' + esc(t(ST.sure ? 'hoDelSure' : 'hoDel')) + '</button>'; }
   function video(f) { return '<video class="ho-vid" src="' + esc(f.url) + '" playsinline controls preload="auto"' + (ST.poster ? ' poster="' + esc(ST.poster) + '"' : '') + '></video>'; }
   function picsHTML(l) { return l.length ? '<div class="ho-pics">' + l.map(function (f, i) { return '<a href="' + esc(f.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t('hoPic', {i: i + 1})) + '"><img alt="" loading="lazy" src="' + esc(f.url) + '"></a>'; }).join('') + '</div>' : ''; }
+  /* every single picture at once: to post them as pictures to swipe through */
+  function allBtn(j) { var n = shots(j).length; return n > 1 ? btn('pics', t('hoPicsAll', {i: n}), 'ld-btn--glass', '', {off: ST.busy === 'pics'}) : ''; }
   /* the two taps: copy (or the phone's Send sheet while the assistant's address is not known) and open. Until its address is there they wait. */
   function taps(txt, label) {
     var off = !txt, shr = !H.open && canShare();
@@ -78,12 +82,12 @@
     if (!v && !all.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     return lead(off ? 'ofLead' : 'hoReady') + (v ? video(v) : picsHTML(all)) + msg() +
       btn('save', t(v ? 'hoSave' : 'hoSavePic'), 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') + fromHTML(j) + billHTML(j) +
-      (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + '</details>' : v ? picsHTML(all) : '') + delBtn();
+      (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
   function prevHTML(j) {
     var v = film(j, 'preview') || film(j); if (!v) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     return lead('pvLead') + video(v) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'}) + msg() + '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>' +
-      CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + picsHTML(pics(j)) + fromHTML(j) + billHTML(j) + delBtn();
+      CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
   }
   function stepsHTML(b) {
     var l = b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading'], W0 = C.WORK, at = W0.indexOf(b.stage);
@@ -115,7 +119,7 @@
     return h + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t(ST.join ? 'hoThenJoin' : 'hoThen')) + '</p>' +
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
       '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' +
-      (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)})) + '</p>' : '') +
+      (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
       (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' : '') +
       '<p class="ho-fine">' + esc(t(ST.join ? 'hoFineJoin' : 'hoFine')) + ' ' + esc(t('hoOther')) + '</p>' + (ST.join ? '' : delBtn());
   }
@@ -220,6 +224,15 @@
       var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || (f.kind === 'video' ? 'lowispike.mp4' : 'lowispike.jpg'); D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     }, function () { say(t('hoGone')); });
   }
+  function drop(b, f) { var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || 'lowispike.jpg'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
+  function savePics() {
+    var me = ST, l = shots(job()); if (!l.length || me.busy) return; var k = l.map(function (f) { return f.path || f.name; }).join(); me.busy = 'pics'; me.msg = ''; paint(true);
+    (me.picsOf === k ? Promise.resolve(me.picsB) : Promise.all(l.map(function (f) { return CN.fileBlob(f.url); }))).then(function (bs) {
+      if (ST !== me) return; me.busy = ''; me.picsB = bs; me.picsOf = k; paint(true); var fl = bs.map(function (b, i) { return asFile(b, l[i]); });
+      if (phone() && navigator.canShare({files: fl})) return navigator.share({files: fl}).catch(function (e) { if (ST === me && e && e.name !== 'AbortError') say(t('hoTapAgain')); });
+      bs.reduce(function (p, b, i) { return p.then(function () { drop(b, l[i]); return new Promise(function (ok) { setTimeout(ok, 250); }); }); }, Promise.resolve());
+    }, function () { if (ST !== me) return; me.busy = ''; me.msg = t('hoGone'); paint(true); });
+  }
   /* posting is the person's own tap, through the phone's Send sheet; only then is the job marked as posted */
   function post() {
     var j = job(), f = file(j), me = ST; if (!f) return say(t('hoGone'));
@@ -250,6 +263,7 @@
     if (k === 'open') { if (!ST.copied) copy(); return; }      /* the link itself opens Muse; the sentence is on the clipboard either way */
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
     if (k === 'save') return save();
+    if (k === 'pics') return savePics();
     if (k === 'post') return post();
     if (k === 'del') return del();
   }

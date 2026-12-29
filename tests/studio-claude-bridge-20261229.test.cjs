@@ -12,10 +12,11 @@ test('assistant tools include jobs + return-upload, never post/spend', () => {
 });
 
 test('food job is bounded and carries the locked workflow', () => {
-  const j = CC.foodJobOf({title:'Chicken bowl', steps:['Chicken','Greens'], bite:true});
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the first bite is a shot of the person, so it is there when the person's own photo is; the shots are a list of their own now. Before: one sentence in the rules, whoever was in the picture. */
+  const j = CC.foodJobOf({title:'Chicken bowl', steps:['Chicken','Greens'], bite:true}, {me: {photos: ['photo-0a1b2c3d.jpg']}}), shots = j.shots.map(x => x.picture).join(' ');
   /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the words are a viral text now, the food is what you see. Before: workflow 'chalk-food-video' with a script about the dish, bite: true. */
   assert.equal(j.workflow, 'viral-words-over-food'); assert.equal(j.flow, 'preview_first');
-  assert.match(j.rules.join(' '), /first bite/); assert.match(j.rules.join(' '), /empty plate last/); assert.match(j.rules.join(' '), /no captions or subtitles, no stick figure/);
+  assert.match(j.shots[0].picture, /first bite/); assert.match(j.shots[j.shots.length - 1].picture, /empty/); assert.match(j.rules.join(' '), /no captions or subtitles, no stick figure/); assert.ok(!/\b(they|their|person|mouth|smile|hands?)\b/i.test(CC.foodJobOf({title:'Chicken bowl', steps:['Chicken']}).shots.map(x => x.picture).join(' ')), 'nobody is invented without a photo'); assert.ok(shots.length > 400);
   assert.equal(CC.foodJobOf({title:'', steps:[]}), null);
 });
 
@@ -52,7 +53,9 @@ test('Make the video films on the phone; the assistant is asked from its own lin
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): the assistant is asked from the page's FIRST button now. The job is made at the
      tap WITH the person's own photo beside it (jobSend, food.jpg) and the hand-off page takes over; nobody has to be connected first.
      Before: CN.jobCreate({kind: 'food_video', ...}) from a quiet line, then a toast. */
-  assert.match(ask, /ho\.open\(\{make: function \(\) \{ return toBlob\(fd\.cut \|\| asUrl\(fd\.food\)\)\.then\(function \(bl\) \{ return W\.StudioConnect\.jobSend\(\{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}, \{'food\.jpg': bl\}\); \}\); \},/);
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): studio/me.js looks first whether the person's photo and voice are there; "without me" sends me: false. Before: jobSend at once. */
+  assert.match(ask, /me \? me\.ready\(\) : Promise\.resolve\(\{alone: false\}\)/); assert.match(ask, /if \(FD !== fd\) return; paintFood\(\); if \(!r\) return;/);
+  assert.match(ask, /ho\.open\(\{make: function \(\) \{ return toBlob\(fd\.cut \|\| asUrl\(fd\.food\)\)\.then\(function \(bl\) \{ var b = \{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}; if \(r\.alone\) b\.me = false; return W\.StudioConnect\.jobSend\(b, \{'food\.jpg': bl\}\); \}\); \},/);
   assert.match(ask, /onClose: loadJobs, onGone: loadJobs\}\);/); assert.doesNotMatch(ask, /S\.toast|localStorage|CN\.open\(\)/, 'no toast into the void, no memory of having asked, no detour through the Connect page');
   assert.match(s, /if \(k === 'vmuse'\) return askFood\(\);\n\s+if \(k === 'vjob'\) return openJob\(b\.dataset\.id\);/); assert.doesNotMatch(s, /'vask'|'vaskopen'|lowi\.fv\.asked/);
   assert.ok(!/call\(\{action: 'image'/.test(make + ask));

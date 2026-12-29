@@ -115,7 +115,7 @@ function pageWorld() {
   const D = { readyState: 'complete', body, documentElement: { classList: { toggle() { } } }, createElement: mk, querySelectorAll: () => [],
     getElementById: (id) => (id === 'back' ? back : null), addEventListener(t, f) { (docL[t] = docL[t] || []).push(f); } };
   const W = { addEventListener(t, f) { (winL[t] = winL[t] || []).push(f); } };
-  const ctx = { window: W, document: D, localStorage: { getItem: () => 'de' }, navigator: { language: 'en' }, history: { pushState() { hist.pushed++; }, go(n) { hist.went.push(n); } }, location: { href: 'x' }, setTimeout: (f) => f(),
+  const ctx = { window: W, document: D, localStorage: { getItem: () => 'de' }, navigator: { language: 'en' }, history: { pushState() { hist.pushed++; }, go(n) { hist.went.push(n); } }, location: { href: 'x' }, setTimeout: (f, ms) => { if (!(ms > 1000)) f(); return 1; }, clearTimeout() { },   /* 29 Dec 2026: pages.js waits up to 1.5 s for a step back that is under way; that clock does not run out here */
     MutationObserver: class { constructor(f) { mo.push(f); } observe() { } } };
   vm.createContext(ctx); vm.runInContext(PAGES, ctx);
   return { P: W.StudioPages, hist, back, body, pop: () => (winL.popstate || []).forEach(f => f({ stopImmediatePropagation() { } })), key: (k) => (docL.keydown || []).forEach(f => f({ key: k, preventDefault() { }, stopImmediatePropagation() { } })) };
@@ -126,6 +126,14 @@ test('a page: full screen, its title, one history step; the round Back turns int
   assert.strictEqual(el.className, 'st-page ld-in'); assert.strictEqual(el.id, 'pg-about'); assert.strictEqual(el.attrs['data-ld-door'], 'studio');
   assert.match(el.innerHTML, /<h1 class="ld-head-title st-pg-t">About &lt;you&gt;<\/h1>/); assert.strictEqual(drew, 1);
   assert.strictEqual(w.P.count(), 1); assert.strictEqual(w.hist.pushed, 1); assert.strictEqual(w.back.cls['is-page'], true);
+});
+/* 29 Dec 2026: found in a browser walk. A page opened in the same breath as another one closed lost its history step (the step back was still
+   under way), and the next Back left the Studio. */
+test('a page opened while the last one is still going back gets its step once the phone has arrived', () => {
+  const w = pageWorld(); w.P.push('room', { title: 'R' }); w.P.push('ask', { title: 'A' }); assert.strictEqual(w.hist.pushed, 2);
+  w.P.close('ask'); w.P.push('send', { title: 'S' }); assert.deepStrictEqual(w.hist.went, [-1]); assert.strictEqual(w.hist.pushed, 2, 'not yet: the phone is still on its way back');
+  w.pop(); assert.strictEqual(w.hist.pushed, 3, 'arrived: now the new page has its step'); assert.strictEqual(w.P.count(), 2, 'and nothing was closed by it');
+  w.pop(); assert.strictEqual(w.P.count(), 1, 'the person\'s own Back closes the page on top'); assert.strictEqual(w.P.top().id, 'pg-room');
 });
 test('Back goes exactly one step: two pages, Back, one page left; its own close runs', () => {
   const w = pageWorld(); let closed = '';

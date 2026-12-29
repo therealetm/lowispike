@@ -636,3 +636,13 @@ The page `handoff` (`studio/handoff.js`) now follows one video from sending to f
 - **Finished**: the video, Save, Post it, then the pictures and both bills. Delete asks twice.
 - **Connect your AI** (`studio/connect.js`): one address to copy and one Yes; the "Always approve" switch.
 - **The note** (`video-ready.js`, `#lvr`): top of the app or the Studio, a tap opens the video, X or 20 seconds close it. `?n1go=studio` (a tapped push) opens the same video.
+
+## Studio: You in your videos (29 Dec 2026, late night; `studio/me.js`; DECISIONS.md "Your face and your voice, never a stranger's")
+
+A Studio page like every other (its X is Back, one step). Doors: the row "You in your videos" on the You tab, the small card under "Make it with {name}" on the Food video page, the card under "Always approve" on Connect your AI.
+- **Your photos**: up to five upright cards, each with Delete (asks twice); "Take a selfie" and "Choose a photo"; "Already in your app" with pictures to add in one tap. A photo without a clear face, or with several people, is not taken and the page says why.
+- **How should the voice sound?**: Woman, Man, Neutral. Under it the voice of the last video with "Take another voice".
+- **Your own voice**: closed until tapped; then the tick, the text to read aloud, Record with a clock, or "Choose a voice message". Saved: a player and Delete. Not shown to anybody under 18.
+- **Delete everything here** at the end.
+- **Asked on the way**: the same page opens by itself only after the tap "Make it with {name}" (or Send in the Make a video room), and only when something is missing: a face, or how the voice should sound. "Go on" says what is missing; "Without me: just the food" goes on without a person. Then the hand-off page opens; Back from there is the food page.
+- The preview page (`handoff`) shows the pictures in the order of the video (the shots, then collage and source card) with "Save all N pictures", and the bill names the voice.

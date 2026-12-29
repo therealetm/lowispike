@@ -38,7 +38,7 @@ const module = { exports: {} };
   var LIMITS = {scenesMin: 2, scenesMax: 4, sec: 8, sayWords: 20, sayChars: 220, actChars: 220, name: 60, gives: 140, hook: 160, why: 260, what: 110, how: 180, lookSay: 140, frame: 300, lookWhy: 120, timed: 80, cuts: 40, hooks: 6, capWords: 4, capChars: 24, faceMin: 400, clipsMin: 1, idea: 200, topic: 80, moves: 12, move: 90, movesClip: 4, prompt: 600,
     transcript: 6000, onscreen: 2000, caption: 600, minWords: 8, about: 600, bio: 200, niche: 120, sample: 300, samples: 5, drafts: 20, things: 12, faces: 2, sources: 30,
     /* 29 Dec 2026 (the room that always has a way): the look line, the words an assistant's job carries, how long a known "off" is believed */
-    wear: 120, jobWords: 1500, offFor: 2 * 3600000};
+    wear: 120, jobWords: 2600, offFor: 2 * 3600000};
   var PRICE = {picture: 1, video: 20};   /* shown before anything is spent; the server takes its own numbers (ai-media "credits") */
 
   /* ---------------- the lists the AI may answer from ---------------- */
@@ -376,15 +376,16 @@ const module = { exports: {} };
     return (Array.isArray(list) ? list : []).some(function (x) { var at = Date.parse(s(x && x.at)); return x && s(x.provider) === m.provider && at <= now + 60000 && now - at < LIMITS.offFor; });
   }
   /* the job the person's assistant gets for a video of this room (studio/connect-core.js talkJobOf checks it again on the server).
-     o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic} */
+     o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic,
+     thumb (29 Dec 2026, evening: the video's picture), seen (what was noted while it was watched: its real length, its first picture)} */
   function talkJob(o) {
-    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), said = text(w.transcript || w.onscreen, LIMITS.jobWords);
+    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), said = text(w.transcript || w.onscreen, LIMITS.jobWords), sn = seenOf(o.seen || (card && card.seen));
     var mode = typed ? 'typed' : card ? sayMode(o.say) : 'own';
     var link = card ? linkOf(card.link) : '';
     if (mode === 'same' && words(said) < LIMITS.minWords && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
     var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || 'Talking video';
     return {kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
-      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said} : null,
+      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, seconds: sn.sec} : null,
       wear: wearOf(o.wear), wearPic: o.wearPic === true};
   }
 

@@ -8,7 +8,7 @@
    Fixture people only; the "viral" texts are made up for this test. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const CC = require('../studio/connect-core.js'), RC = require('../studio/remix-core.js'), { world, withWorld, sendStills, CHECKED, KEYS, F, BASE, SRK, LENA, MP4, JPG } = require('./studio-world.cjs');
+const CC = require('../studio/connect-core.js'), RC = require('../studio/remix-core.js'), { world, withWorld, sendStills, CHECKED, KEYS, F, BASE, SRK, LENA, MP4, JPG, mp4 } = require('./studio-world.cjs');
 const FN = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/studio_job_flow_20261229.sql'), HO = R('studio/handoff.js'), CX = R('studio/connect.js'), VR = R('video-ready.js'), CSS = R('studio/connect.css');
 const enc = encodeURIComponent, WEB = 'https://cdn.lena-kocht.example', ago = m => new Date(Date.now() - m * 60000).toISOString();
 const S = (id, who, views, transcript, x) => Object.assign({ id, ts: 1796000000000 + views, link: 'https://www.tiktok.com/@' + who.toLowerCase() + '.example/video/70000000000000000' + id.slice(1).padStart(2, '0'), creator: who, handle: '@' + who.toLowerCase() + '.example', views, transcript }, x || {});
@@ -57,10 +57,10 @@ test('the rules of a food job: translate and remix, keep the hook, never the dis
 
 /* ---------------- 2. preview, OK, official video: the real function ---------------- */
 test('the whole way at the function: 3 scripts in the job, preview and stills back, official refused before the OK, taken after it, both bills kept', async () => {
-  const db = world(); db.swipe = SWIPE(); db.web['/s1.jpg'] = [Buffer.concat([JPG, Buffer.from('1')]), 'image/jpeg']; db.web['/s2.jpg'] = [Buffer.concat([JPG, Buffer.from('2')]), 'image/jpeg']; db.web['/off.mp4'] = [Buffer.concat([MP4, Buffer.from('official')]), 'video/mp4'];
+  const db = world(); db.swipe = SWIPE(); db.web['/s1.jpg'] = [Buffer.concat([JPG, Buffer.from('1')]), 'image/jpeg']; db.web['/s2.jpg'] = [Buffer.concat([JPG, Buffer.from('2')]), 'image/jpeg']; db.web['/off.mp4'] = [mp4({ more: 'official' }), 'video/mp4'];
   await withWorld(db, async ({ app, get, said }) => {
     const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url; let r = await get(P);
-    assert.deepEqual(r.j.jobs[0].payload.scripts.map(x => x.id), ['T1', 'T2', 'T5'], 'the scripts are in the page, nothing has to be searched');
+    /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): on a small page of their own that read_first names. Before: in the page. */ assert.ok(r.j.jobs[0].read_first.some(x => x.name === 'scripts' && x.open === P + '/part?job=' + job + '&name=scripts')); assert.deepEqual((await get(P + '/part?job=' + job + '&name=scripts')).j.scripts.map(x => x.id), ['T1', 'T2', 'T5'], 'the scripts are one tap away, nothing has to be searched');
     /* more scripts, again and again, on the same address */
     for (const q of ['meal prep containers', 'late', '']) { const s = await get(P + '/search?q=' + enc(q)); assert.equal(s.status, 200); assert.ok(s.j.videos.length >= 1, q); }
     assert.equal((await get(P + '/script?id=T5')).status, 200); assert.equal((await get(P + '/script?id=nope')).status, 404);

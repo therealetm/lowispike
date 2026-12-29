@@ -49,11 +49,13 @@ test('what a file is comes from its first bytes: a web page about a video is not
 test('the page an assistant reads: plain steps, the job with ready addresses, the sign-in before any key, and nothing it must guess', () => {
   const job = { id: 'j-1', kind: 'food_video', title: 'Eggs and potatoes', state: 'queued', payload: { flow: 'preview_first', rules: ['r1'] }, inputs: [{ name: 'food.jpg', url: 'https://files.example/x' }], put: { 'preview.mp4': 'https://files.example/put' } };
   const d = CC.passDoc(BASE, TK, { minutes: 180, keyed: false, jobs: [job] }), all = JSON.stringify(d);
-  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): a step of its own to look at every picture and answer payload.check. Before: 7. */ assert.equal(d.steps.length, 8); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.steps[7], /Never post it/); assert.match(d.steps[4], /payload\.check; make the wrong ones again/);
-  for (const [i, re] of [[1, /source card first/], [2, /tell_progress/], [3, /FREE preview/], [5, /wait_for_ok/], [6, /When it says approved/]]) assert.match(d.steps[i], re);
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): a step of its own to look at every picture and answer payload.check. Before: 7. */
+  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the pictures go back before the encode, the encode is a step of its own, and the last one is still "never post it". Before: 8, the check in step 5. */ assert.equal(d.steps.length, 9); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.hello, /This one link is good for the whole job/); assert.match(d.steps[8], /Never post it/); assert.match(d.steps[3], /payload\.check, make the wrong ones again/);
+  for (const [i, re] of [[0, /read_first/], [1, /source card first/], [2, /tell_progress/], [2, /at least every 2 minutes/], [3, /FREE preview/], [4, /BEFORE you encode anything/], [5, /payload\.encode/], [6, /wait_for_ok/], [6, /no new link and no message/], [7, /When it says approved/]]) assert.match(d.steps[i], re);
   const back = d.jobs[0].send_back, at = F + '/go/' + TK;
   assert.equal(back.preview, at + '/done?job=j-1&kind=preview&video_url='); assert.equal(back.official, at + '/done?job=j-1&kind=official&video_url='); assert.equal(back.stills, at + '/done?job=j-1&image_url='); assert.equal(back.done, undefined);
-  assert.deepEqual(back.put_to, job.put); assert.match(back.if_you_hold_the_files_yourself, /&uploaded=<file name>, once for each/); assert.match(back.if_you_hold_the_files_yourself, /\/put\?job=j-1&name=/); assert.deepEqual(d.jobs[0].inputs, job.inputs);
+  /* evening: the signed addresses made the page so long that readers cut it off. They are asked for by name now (/put), the files and the rules are small pages of their own (read_first). Before: put_to and inputs with their links stood here. */
+  assert.equal(back.put_to, undefined); assert.ok(back.names.includes('preview.mp4')); assert.match(back.if_you_hold_the_files_yourself, /&uploaded=<file name>, once for each/); assert.match(back.if_you_hold_the_files_yourself, /\/put\?job=j-1&name=/); assert.deepEqual(d.jobs[0].inputs, ['food.jpg']); assert.deepEqual(d.jobs[0].read_first.map(x => x.open), ['rules', 'inputs'].map(n => at + '/part?job=j-1&name=' + n)); assert.equal(d.jobs[0].payload.rules, undefined);
   assert.equal(d.jobs[0].tell_progress, at + '/progress?job=j-1&stage='); assert.equal(d.jobs[0].wait_for_ok, at + '/status?job=j-1&wait=' + CC.PASS.hold); assert.match(d.jobs[0].now, /FREE preview now/); assert.match(d.more_scripts, /\/search\?q=/); assert.match(d.more_scripts, /never for the dish/);
   assert.match(d.stay_connected.best, /remote MCP servers that sign in with OAuth/); assert.ok(d.stay_connected.best.includes(F)); assert.match(d.stay_connected.best, /no key to copy/); assert.match(d.stay_connected.only_if_you_cannot, new RegExp('/go/' + TK + '/key\\?name=')); assert.match(d.stay_connected.only_if_you_cannot, /Never ask your person to copy a key/);
   assert.match(d.link_works, /as long as this video is open/); assert.equal(d.never.length, 4); assert.match(d.never[2], /Never make the official video before it is approved/);
@@ -99,9 +101,9 @@ test('the function: with NOBODY connected a job is made, a pass is one address, 
     assert.equal(r.status, 200); assert.equal(r.j.minutes, CC.PASS.minutes); const P = r.j.url; assert.match(P, /\/functions\/v1\/studio-mcp\/go\/[A-Za-z0-9_-]{43,}$/);
     const token = P.split('/go/')[1]; assert.equal(db.passes[0].hash, sha(token)); for (const l of db.log) assert.ok(!l.path.includes(token) && !l.body.includes(token), 'only the hash of the pass reaches the database');
     r = await get(P);
-    assert.equal(r.status, 200); assert.equal(r.r.headers.get('cache-control'), 'no-store'); assert.equal(r.r.headers.get('x-robots-tag'), 'noindex'); assert.equal(r.r.headers.get('access-control-allow-origin'), '*');
-    assert.equal(r.j.jobs.length, 1); assert.equal(r.j.jobs[0].id, job); assert.equal(r.j.jobs[0].inputs[0].name, 'food.jpg'); assert.match(r.j.jobs[0].inputs[0].url, /^https:\/\/db\.example\/storage\/v1\/object\/sign\//);
-    assert.ok(r.j.jobs[0].send_back.preview.startsWith(P + '/done?job=' + job)); assert.match(r.j.jobs[0].send_back.put_to['preview.mp4'], /object\/upload\/sign\/studio-assistant\/.*\/preview\.mp4\?token=/); assert.equal(db.jobs[0].state, 'working', 'reading the page is picking it up: the clock runs');
+    assert.equal(r.status, 200); /* evening: nobody on the way may repack it, and its length is said. Before: 'no-store' alone. */ assert.equal(r.r.headers.get('cache-control'), 'no-store, no-transform'); assert.equal(Number(r.r.headers.get('content-length')), Buffer.byteLength(JSON.stringify(r.j, null, 1))); assert.equal(r.r.headers.get('x-robots-tag'), 'noindex'); assert.equal(r.r.headers.get('access-control-allow-origin'), '*');
+    assert.equal(r.j.jobs.length, 1); assert.equal(r.j.jobs[0].id, job); assert.equal(r.j.jobs[0].inputs[0], 'food.jpg'); const pi = (await get(P + '/part?job=' + job + '&name=inputs')).j.inputs; assert.equal(pi[0].name, 'food.jpg'); assert.match(pi[0].url, /^https:\/\/db\.example\/storage\/v1\/object\/sign\//);
+    assert.ok(r.j.jobs[0].send_back.preview.startsWith(P + '/done?job=' + job)); assert.match((await get(P + '/put?job=' + job + '&name=preview.mp4')).j.put_to['preview.mp4'], /object\/upload\/sign\/studio-assistant\/.*\/preview\.mp4\?token=/); assert.equal(db.jobs[0].state, 'working', 'reading the page is picking it up: the clock runs');
     assert.ok(!JSON.stringify(r.j).replace(/https:\/\/[^"\s]+/g, '').includes(LENA), 'the page does not show the account id in words');      /* it is inside the signed addresses only */
     assert.equal(said.length, 0, 'nothing is logged');
   });
@@ -118,7 +120,7 @@ test('the function: the video comes back by its address with one GET; a page, ht
     r = await get(D + enc('http://cdn.lena-kocht.example/final.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /not an https address/);
     r = await get(D + enc('https://127.0.0.1/final.mp4')); assert.equal(r.status, 400);
     assert.ok(!db.log.some(l => /^WEB/.test(l.path) && !/\/page$/.test(l.path)), 'a refused address is never fetched');
-    r = await get(D + enc(WEB + '/huge.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /60 MB/);
+    /* evening: too large is a word an assistant can act on, with the numbers. Before: 400 video_not_taken. */ r = await get(D + enc(WEB + '/huge.mp4')); assert.equal(r.status, 422); assert.deepEqual([r.j.ok, r.j.error, r.j.max_mb, r.j.state], [false, 'preview_too_large', 60, 'working']); assert.match(r.j.note, /60 MB/);
     r = await get(D + enc(WEB + '/missing.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /answered 404/);
     r = await get(P + '/done?job=' + job); assert.equal(r.status, 400); assert.equal(r.j.error, 'nothing_sent');
     assert.equal(db.jobs[0].files.length, 10, 'nothing was kept from the refused tries, only the ten pictures from before');
@@ -139,7 +141,7 @@ test('the function: the other way back (the bytes to the signed address, then do
     const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url;
     await sendStills(db, get, P, job);
     let r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=video.mp4'); assert.equal(r.status, 400); assert.equal(r.j.error, 'not_uploaded');
-    db.files[LENA + '/' + job + '/video.mp4'] = { bytes: 99 };
+    db.files[LENA + '/' + job + '/video.mp4'] = { bytes: 1, data: require('./studio-world.cjs').MP4 };
     r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=video.mp4'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'preview_ready');
     r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=' + enc('../../x/video.mp4')); assert.ok(r.status === 200 || r.status === 400); assert.ok(db.jobs[0].files.every(f => f.path.startsWith(LENA + '/' + job + '/')), 'a file outside the job is never taken');
   });
@@ -169,7 +171,7 @@ test('the function: a pass reaches its own job only, ends with time, and only a 
     const P1 = (await app('session.lena.x', { action: 'pass_open', job: j1 })).j.url;
     let r = await get(P1 + '/done?job=' + j2 + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 404); assert.equal(r.j.error, 'no_such_job'); assert.equal(db.jobs.find(j => j.id === j2).state, 'queued');
     r = await get(P1); assert.deepEqual(r.j.jobs.map(j => j.id), [j1]);
-    const P0 = (await app('session.lena.x', { action: 'pass_open' })).j.url; r = await get(P0); assert.equal(r.j.jobs.length, 2, 'a pass without a job shows what waits');
+    const P0 = (await app('session.lena.x', { action: 'pass_open' })).j.url; r = await get(P0); /* evening: one job in full, the others by name (five in full were 155 KB). Before: both in full. */ assert.equal(r.j.jobs.length, 1, 'a pass without a job shows the one that waits longest'); assert.equal(r.j.after_that.length, 1, 'and names the next one'); assert.notEqual(r.j.after_that[0].id, r.j.jobs[0].id); assert.equal((await get(r.j.after_that[0].open)).j.jobs[0].id, r.j.after_that[0].id);
     r = await get(F + '/go/' + 'b'.repeat(43)); assert.equal(r.status, 404); assert.equal(r.j.error, 'link_too_old');
     db.now += CC.PASS.minutes * 60 + 1; r = await get(P1); assert.equal(r.status, 200, 'night: the pass of a video lives as long as that video is open (before: 180 minutes)'); r = await get(P0); assert.equal(r.status, 404, 'a pass without a video ends with its time');
     db.now += 8 * 86400; r = await get(P1); assert.equal(r.status, 404, 'and after a week at the latest');
@@ -221,7 +223,7 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
   const door = FN.slice(FN.indexOf('async function pullIn('), FN.indexOf('/* the bare address without a session'));
   assert.ok(!/console\./.test(FN), 'nothing is logged anywhere in the function');
   assert.match(door, /if \(!CC\.urlOk\(at0\) \|\| !\(await nameOutside\(at0\)\)\) return \{ why: NOT \};\s+try \{ r = await fetch\(at0/, 'every hop is checked before it is fetched');
-  assert.match(door, /AbortSignal\.timeout\(45000\)/); assert.match(door, /redirect: "manual"/); assert.ok(!/redirect: "follow"/.test(door), 'a redirect is never followed before it is checked'); assert.equal((door.match(/CC\.PASS\.maxBytes/g) || []).length, 2);
+  assert.match(door, /AbortSignal\.timeout\(45000\)/); assert.match(door, /redirect: "manual"/); assert.ok(!/redirect: "follow"/.test(door), 'a redirect is never followed before it is checked'); /* evening: the two caps and the number in the answer. Before: 2. */ assert.equal((door.match(/> CC\.PASS\.maxBytes\)/g) || []).length, 2); assert.equal((door.match(/CC\.PASS\.maxBytes/g) || []).length, 3);
   assert.match(door, /CC\.sniff\(all\)/); assert.match(door, /what\.kind !== want/);
   assert.match(door, /studio_connect_pass_use/); assert.match(door, /who\.over === true/); assert.match(door, /!only \|\| j\.id === only/);
   /* night: a pass may also search the saved viral scripts, exactly as the connected tools do (swipe_search, swipe_get), so nobody falls back to a made-up formula. The account itself stays out. Before: never the swipe file. */
@@ -277,9 +279,9 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /if \(k === 'add'\) \{ if \(W\.StudioHandoff\) return W\.StudioHandoff\.open\(/, 'connecting is the same two taps');
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11 */
-  assert.ok(at('<script src="connect.js?v=8"></script>') < at('<script src="handoff.js?v=6"></script>'));
-  for (const tag of ['connect.css?v=8', 'connect-core.js?v=7', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=12', 'remix-core.js?v=10']) at(tag);
+  /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
+  assert.ok(at('<script src="connect.js?v=8"></script>') < at('<script src="handoff.js?v=7"></script>'));
+  for (const tag of ['connect.css?v=9', 'connect-core.js?v=8', 'home.js?v=22', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=13', 'remix-core.js?v=11']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

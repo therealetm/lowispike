@@ -115,12 +115,46 @@ async function signedDownload(path: string): Promise<string> {
 }
 /* 29 Dec 2026: what the person sends WITH a job (their own photo, a photo of clothes): the Studio page puts each file at a signed
    address under <uid>/<job>/in/, and the assistant reads it through a link that works for an hour. Nobody else can reach the bucket. */
+/* 29 Dec 2026 (evening): x-upsert is part of what gets signed. Without it the store gives no address for a name that is already there, so
+   a better still-1.png or a second preview.mp4 could not be sent under its own name. */
 async function signedUpload(path: string): Promise<string> {
   const r = await fetch(URL0 + "/storage/v1/object/upload/sign/studio-assistant/" + path,
-    { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H }, body: "{}" });
+    { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H, "x-upsert": "true" }, body: "{}" });
   if (!r.ok) { await r.body?.cancel(); return ""; }
   const j = await r.json(); const rel = String(j?.url || "");
   return rel ? URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel) : "";
+}
+/* a picture of the video a talking video goes by, when the job brought none: the copy LOWiSPIKE keeps of a TikTok's cover (the app's own
+   function tiktok-meta makes it once and keeps it). "" when there is none; never waits long. */
+async function coverOf(link: string): Promise<string> {
+  const known = CC.pictureOf("", link) as string; if (known || !/^https:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(link)) return known;
+  try {
+    const r = await fetch(URL0 + "/functions/v1/tiktok-meta", { method: "POST", signal: AbortSignal.timeout(9000), headers: { apikey: ANON, Authorization: "Bearer " + ANON, ...JSON_H }, body: JSON.stringify({ url: link }) });
+    if (!r.ok) { await r.body?.cancel(); return ""; }
+    const j = await r.json(); return CC.pictureOf(((j?.meta || {}) as Row).thumb, "") as string;
+  } catch (_e) { return ""; }
+}
+/* is a video in the store whole, how long, how large? Only its first blocks and its index are read, never the whole file.
+   film null: it could not be looked at just now (then it counts as it is). */
+async function filmIn(path: string): Promise<{ size: number; film: Row | null }> {
+  const B = 131072, have = new Map<number, Uint8Array>(); let size = 0, whole: Uint8Array | null = null;
+  try {
+    const url = await signedDownload(path); if (!url) return { size: 0, film: null };
+    const block = async (i: number): Promise<Uint8Array> => {
+      if (whole) return whole.subarray(i * B, i * B + B); const old = have.get(i); if (old) return old;
+      const r = await fetch(url, { headers: { Range: "bytes=" + i * B + "-" + (i * B + B - 1) }, signal: AbortSignal.timeout(15000) });
+      const total = Number(/\/(\d+)$/.exec(r.headers.get("content-range") || "")?.[1] || 0), all = r.status === 200;
+      if (!r.ok || (all && Number(r.headers.get("content-length") || 0) > CC.PASS.maxBytes)) { await r.body?.cancel(); throw new Error("range"); }
+      const b = new Uint8Array(await r.arrayBuffer()); if (all) { whole = b; size = b.length; return b.subarray(i * B, i * B + B); }
+      if (total) size = total; have.set(i, b); return b;
+    };
+    const read = async (at: number, n: number): Promise<Uint8Array> => {
+      const out = new Uint8Array(n); let got = 0;
+      while (got < n) { const i = Math.floor((at + got) / B), b = await block(i), from = at + got - i * B, part = b.subarray(from, from + n - got); if (!part.length) throw new Error("short"); out.set(part, got); got += part.length; }
+      return out;
+    };
+    await block(0); return { size, film: await CC.filmOf(size, read) as Row };
+  } catch (_e) { return { size, film: null }; }
 }
 const inputsOf = (job: Row): string[] => { const p = job?.payload as Row | null, l = p && Array.isArray(p.inputs) ? p.inputs as unknown[] : [];
   return l.map(String).filter((n) => CC.JOB_INPUTS.indexOf(n) >= 0).slice(0, CC.JOB_INPUTS.length); };
@@ -130,6 +164,12 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
   for (const j of open) {
     const out: Row[] = [], p = (j.payload || {}) as Row;
     for (const name of inputsOf(j)) { const url = await signedDownload(uid + "/" + j.id + "/in/" + name); if (url) out.push({ name, url }); }
+    /* 29 Dec 2026 (evening): what the reference video looks like, so nobody has to guess its place and framing */
+    const like = (p.like && typeof p.like === "object" ? p.like : null) as Row | null;
+    if (like && p.make !== "photo") {
+      if (!like.picture) like.picture = await coverOf(String(like.link || ""));
+      if (like.picture) out.push({ name: CC.refName(like.picture), url: like.picture });
+    }
     /* the person's own photos and voice: pointed at, never copied, so what they delete is gone from here at once */
     j.me = me;
     if (p.make !== "photo") for (const f of CC.meFiles(me, p.me === false) as { as: string; name: string }[]) { const url = await signedDownload(uid + "/me/" + f.name); if (url) out.push({ name: f.as, url }); }
@@ -236,8 +276,12 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
     gate = CC.gateOf(job.payload, await meRow(uid), here.concat(o.images.map((u, i) => named(i) || "still-" + u)), o.checked) as Row | null;
     if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
   }
+  if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)), bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
   if (film && !gate) await call("studio_job_progress", { p_uid: uid, p_id: job.id, p_stage: "uploading", p_left: null, p_done: null, p_of: null });
-  if (!gate) for (const u of o.videos.slice(0, 1)) { const r = await pullIn(u, dir, ph === "final" ? "video" : ph, "video"); if (!r.file) return { error: "video_not_taken", why: r.why }; files.push(r.file); }
+  if (!gate) for (const u of o.videos.slice(0, 1)) {
+    const r = await pullIn(u, dir, ph === "final" ? "video" : ph, "video", "", async (all) => CC.filmGate(job.payload, ph, all.length, await CC.filmOf(all.length, (at: number, n: number) => Promise.resolve(all.subarray(at, at + n))) as Row) as Row | null);
+    if (r.bad) return { error: r.bad.error, why: r.bad.note, bad: r.bad }; if (!r.file) return { error: "video_not_taken", why: r.why }; files.push(r.file);
+  }
   for (const [i, u] of o.images.entries()) { const r = await pullIn(u, dir, "still", "image", named(i)); if (!r.file) return { error: "picture_not_taken", why: r.why }; files.push(r.file); }
   if (gate) {
     await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: "still", p_files: files, p_report: {} });
@@ -274,6 +318,10 @@ async function tellPhones(uid: string, job: Row, phase: string, sec: number, rep
 async function sha256(text: string): Promise<string> {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
   return Array.from(d).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function jobToken(uid: string, job: string, n: number): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SRK), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return CC.tokenFrom(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("studio pass:" + uid.toLowerCase() + ":" + job.toLowerCase() + ":" + n))));
 }
 async function sha256Of(bytes: Uint8Array): Promise<string> { const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource)); return Array.from(d).map((b) => b.toString(16).padStart(2, "0")).join(""); }
 /* the request's text, read only up to `max` bytes: null when it is larger (said by its header, or found while reading) */
@@ -409,7 +457,10 @@ async function open(req: Request, door: string): Promise<Response> {
    the server fetches it, or after a PUT to the signed address the page named); /key gives a key for assistants that cannot sign in, again whenever it was lost.
    /progress moves the person's bar, /status waits for their OK, /put gives addresses for more files, /search and /script give more
    viral scripts. Every act also answers GET, because some assistants can only open addresses. A preview robot only ever opens the page. */
-const passOut = (status: number, body: unknown) => new Response(JSON.stringify(body, null, 1), { status, headers: { ...OPEN, ...JSON_H, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+/* 29 Dec 2026 (evening): the length is said and nobody on the way may repack it, so a reader knows when it has everything; an answer that is
+   not a yes says "ok": false and names what is wrong in `error` */
+const passOut = (status: number, body: unknown) => { const b = new TextEncoder().encode(JSON.stringify(status >= 400 ? { ok: false, ...(body as Row) } : body, null, 1));
+  return new Response(b, { status, headers: { ...OPEN, ...JSON_H, "Content-Length": String(b.length), "Cache-Control": "no-store, no-transform", "X-Robots-Tag": "noindex" } }); };
 /* a finished file by its address -> stored beside the job. "" when it worked, else why not (words an assistant can act on) */
 /* where a name points: refused when any of its addresses is inside (connect-core ipInside). Where the runtime cannot look names
    up, the name rules of urlOk are what holds. */
@@ -421,10 +472,13 @@ async function nameOutside(u: string): Promise<boolean> {
   }
   return seen > 0;
 }
-async function pullIn(src: string, dir: string, as: string, want: string, given = ""): Promise<{ file?: Row; why?: string }> {
+async function pullIn(src: string, dir: string, as: string, want: string, given = "", look?: (all: Uint8Array) => Promise<Row | null>): Promise<{ file?: Row; why?: string; bad?: Row }> {
   /* every hop is checked BEFORE it is asked: the address itself, and where its name points (a redirect is never followed blindly) */
   const NOT = "That is not an https address of a file on the open internet."; let r: Response | null = null, at0 = src;
   const stop = AbortSignal.timeout(45000);
+  const max = CC.PASS.maxBytes / 1048576;
+  const tooLarge = (n: number) => want === "video" ? { bad: { error: (as === "preview" || as === "official" ? as : "video") + "_too_large", max_mb: max, got_mb: Math.round(n / 104857.6) / 10,
+    note: "That file is larger than " + max + " MB, the most that is fetched from an address (aim for " + CC.FILM.aimMb + "). Encode it smaller (1080x1920, -crf 26, -maxrate 2500k) and send it again: the job is still open." } as Row } : { why: "That file is larger than " + max + " MB. Send a smaller one." };
   for (let hop = 0; hop < 4; hop++) {
     if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why: NOT };
     try { r = await fetch(at0, { redirect: "manual", signal: stop, headers: { Accept: "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
@@ -433,12 +487,13 @@ async function pullIn(src: string, dir: string, as: string, want: string, given 
   }
   if (!r) return { why: "That address sends on and on. Give the address of the file itself." };
   if (!r.ok || !r.body) { await r.body?.cancel(); return { why: "That address did not give a file (it answered " + r.status + ")." }; }
-  if (Number(r.headers.get("content-length") || 0) > CC.PASS.maxBytes) { await r.body.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; }
+  if (Number(r.headers.get("content-length") || 0) > CC.PASS.maxBytes) { await r.body.cancel(); return tooLarge(Number(r.headers.get("content-length"))); }
   const parts: Uint8Array[] = []; let size = 0; const rd = r.body.getReader();
-  for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > CC.PASS.maxBytes) { await rd.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; } parts.push(value); }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > CC.PASS.maxBytes) { await rd.cancel(); return tooLarge(size); } parts.push(value); }
   const all = new Uint8Array(size); let at = 0; for (const c of parts) { all.set(c, at); at += c.length; }
   const what = CC.sniff(all) as Row | null;
   if (!what || what.kind !== want) return { why: want === "video" ? "That address does not hold an MP4 video (a web page about the video is not the video: give the address of the file itself)." : "That address does not hold a JPG, PNG or WEBP picture." };
+  const bad = look ? await look(all) : null; if (bad) return { bad };
   /* a picture keeps the name it was given (still-3.png sent again takes the place of the old one); without one it is named after what is
      in it: sent one by one they never write over each other, and the same one sent twice stays one */
   const name = given || as + (want === "video" ? "" : "-" + (await sha256Of(all)).slice(0, 8)) + "." + what.ext, path = dir + name;
@@ -466,13 +521,10 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
       /* opening the page is the start of the work; a chat program that only draws a preview of the link is not an assistant */
       if (!/slackbot|twitterbot|whatsapp|telegrambot|discordbot|linkedinbot|skypeuripreview/i.test(req.headers.get("user-agent") || ""))
         for (const j of open.slice(0, 5)) if (j.state === "queued" || j.state === "approved") { const r = await call("studio_job_seen", { p_uid: uid, p_id: j.id, p_pick: only === j.id }) as Row | null; if (r) j.state = r.state; }
-      const jobs = await withInputs(uid, open.slice(0, 5)), items: Row[] = [], always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true;
-      for (const j of jobs) {
-        const it = CC.jobItem(j) as Row, names = CC.slotsOf(it.payload) as string[];
-        const urls = await Promise.all(names.map((n) => signedUpload(uid + "/" + j.id + "/" + n))), put: Row = {}; names.forEach((n, i) => { if (urls[i]) put[n] = urls[i]; });
-        it.put = put; items.push(it);
-      }
-      return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: items }));
+      /* one job at a time stands here in full: the one that was asked for, else an approved one, else the one that waits longest */
+      const always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true, old = open.slice(0, 5).reverse(), first = old.find((j) => j.id === arg("job")) || old.find((j) => j.state === "approved") || old.find((j) => j.state !== "preview_ready") || old[0];
+      const now1 = first ? (await withInputs(uid, [first])).map((j) => CC.jobItem(j) as Row) : [], more = old.filter((j) => j !== first).map((j) => CC.jobItem(j) as Row);
+      return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: now1, more }));
     }
     if (act === "key") {      /* the way for an assistant that cannot sign in the usual way; as often as it asks while its video is open */
       const key = rand(), r = await call("studio_connect_pass_key", { p_hash: await sha256(token), p_token_hash: await sha256(key), p_name: CC.nameOf(arg("name") || CC.HELPER.name) }) as Row | null;
@@ -483,13 +535,17 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
     if (act === "search" || act === "script") {      /* more viral scripts, as often as needed: the same as swipe_search and swipe_get */
       const st = storeOf(uid, who.owner === true), wish = arg("q") || arg("query");
       const r = await CC.run(act === "search" ? "swipe_search" : "swipe_get", act === "search" ? { query: wish.slice(0, CC.LIMITS.query), limit: Math.max(1, Math.min(CC.LIMITS.foundMax, Math.round(Number(arg("limit"))) || CC.LIMITS.found)) } : { id: arg("id").slice(0, CC.LIMITS.id) }, { rc: RC, store: st }) as Row;
+      const v = act === "script" && !r?.error ? ((r.data as Row).video || null) as Row | null : null; if (v && !v.picture) { const pic = await coverOf(String(v.link || "")); if (pic) v.picture = pic; }
       return r?.error ? passOut(404, { error: "no_such_script", note: r.error }) : passOut(200, r.data);
     }
     const id = arg("job") || only || (open.length === 1 ? str(open[0].id) : ""), job = mine.find((j) => j.id === id && j.state !== "posted");
     if (!job) return passOut(404, { error: "no_such_job", note: open.length ? "Name the job: job=<id>. The page lists the ids." : "No job is waiting behind this link any more (it was finished or deleted)." });
     if (act === "status") {
       const j = await waitFor(uid, str(job.id), Number(arg("wait")) || 0); if (!j) return passOut(404, { error: "no_such_job" });
-      return passOut(200, { job: j.id, state: j.state, approved: j.state === "approved" || j.state === "official_ready", now: CC.nowOf(j) });
+      return passOut(200, CC.statusDoc(URL0, token, j, await namesIn(uid + "/" + j.id), Date.now()));
+    }
+    if (act === "part") {      /* one part of the job, small and fresh */
+      const o = CC.partOf(CC.jobItem((await withInputs(uid, [job]))[0]), arg("name") || arg("part")) as Row; return passOut(o.error ? 400 : 200, o);
     }
     if (act === "progress") {
       const stage = CC.stageOf(arg("stage")) as string; if (!stage) return passOut(400, { error: "which_step", note: "stage is one of: " + CC.WORK.join(", ") + "." });
@@ -498,9 +554,10 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
       return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app." }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
     if (act === "put") {
-      const names = list("name"), put: Row = {};
-      for (const n of names) { const clean = CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : "image") as string, url = clean ? await signedUpload(uid + "/" + job.id + "/" + clean) : ""; if (url) put[clean] = url; }
-      return Object.keys(put).length ? passOut(200, { put_to: put, how: "PUT the bytes with the headers Content-Type and x-upsert: true, then open the done address with &uploaded=<file name> for each." }) : passOut(400, { error: "which_file", note: "Add name=<file name ending in .mp4, .png, .jpg or .webp>, once for each file." });
+      const names = list("name").map((n) => CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : "image") as string).filter(Boolean), put: Row = {};
+      if (!names.length) return passOut(400, { error: "which_file", note: "Add name=<file name ending in .mp4, .png, .jpg or .webp>, once for each file.", names: CC.slotsOf(CC.fullOf(job.payload, null)) });
+      const urls = await Promise.all(names.map((n) => signedUpload(uid + "/" + job.id + "/" + n))); names.forEach((n, i) => { if (urls[i]) put[n] = urls[i]; });
+      return Object.keys(put).length ? passOut(200, { put_to: put, how: "PUT the bytes with the headers Content-Type and x-upsert: true, then open the done address with &uploaded=<file name> for each. A name you used before is fine: the new file takes the place of the old one." }) : passOut(503, { error: "try_again", note: "The name is fine, the store gave no address just now. Open this address once more." });
     }
     /* done: the preview, the official video or stills come back */
     const files: Row[] = [], vids = list("video_url"), pics = list("image_url"), sent = list("uploaded"), said = arg("kind") || arg("phase");
@@ -511,12 +568,13 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
     }
     for (const name of sent) {
       const clean = CC.fileNameOf(name, /\.mp4$/i.test(name) ? "video" : "image") as string;
-      if (!clean || !(await objectExists(uid + "/" + job.id + "/" + clean))) return passOut(400, { error: "not_uploaded", note: "No file named " + name.slice(0, 60) + " arrived for this job. PUT it to its address in put_to first." });
+      if (!clean || !(await objectExists(uid + "/" + job.id + "/" + clean))) return passOut(400, { error: "not_uploaded", note: "No file named " + name.slice(0, 60) + " arrived for this job. Open /put?job=" + job.id + "&name=" + (clean || "still-1.png") + " for its address, PUT the bytes there, then open this address again." });
       files.push({ path: uid + "/" + job.id + "/" + clean, kind: /\.mp4$/i.test(clean) ? "video" : "image", name: clean });
     }
     const r = await deliver(uid, job, { said, files, videos: vids, images: pics, names: list("name"), checked: arg("checked"), report });
     if (r.error === "not_approved") return passOut(409, { error: "not_approved_yet", note: "Your person has not approved the preview yet, so the official video is not taken. Ask them to tap Approve in LOWiSPIKE, then open wait_for_ok.", now: CC.nowOf(job) });
     if (r.error === "not_checked") { const g = (r.gate || {}) as Row; return passOut(409, { error: "not_checked_yet", note: r.why, questions: g.missing, pictures_here: g.stills, pictures_needed: g.needs, ...(r.kept ? { kept: r.kept } : {}), now: CC.nowOf(job) }); }
+    if (r.bad) return passOut(422, { ...(r.bad as Row), state: job.state, now: CC.nowOf(job) });      /* too large, not whole, wrong length: the numbers are in the answer and the job stays as it was */
     if (r.error) return passOut(r.why ? 400 : 500, { error: r.error, note: r.why || "Open the address once more." });
     const miss = ["images", "videos", "credits", "money"].filter((k) => typeof report[k] !== "number").concat(report.voice ? [] : ["voice"]), film = vids.length > 0 || files.some((f) => f.kind === "video");
     return passOut(200, { ok: true, state: r.state, kept: r.kept, now: r.now, say_to_your_person: r.say, ...(film && miss.length ? { still_missing: miss, add_it: CC.passUrl(URL0, token) + "/done?job=" + job.id + "&kind=" + CC.phaseOf(job, said) + "&images=&videos=&credits=&money=&account=&script=&voice=&voice_kind=" } : {}) });
@@ -611,8 +669,15 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: true, id: made.id, waiting: made.waiting, uploads });
     }
     if (b.action === "pass_open") {      /* the person tapped Send: one address to paste to their assistant */
-      const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : null, token = rand();
-      const made = await call("studio_connect_pass_open", { p_uid: me.uid, p_hash: await sha256(token), p_job: job, p_minutes: CC.PASS.minutes, p_max: CC.PASS.dayMax }) as Row | null;
+      const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : null; let token = "", made: Row | null = null;
+      /* 29 Dec 2026 (evening): the same job has the same address, every time it is asked for: the assistant that has it once needs no other.
+         It is worked out from the job with the server's own secret, never stored. Only an address that ended (switched off, or older than
+         its seven days) is followed by the next one. */
+      for (let n = 0; n < 6; n++) {
+        token = job ? await jobToken(me.uid, job, n) : rand();
+        made = await call("studio_connect_pass_open", { p_uid: me.uid, p_hash: await sha256(token), p_job: job, p_minutes: CC.PASS.minutes, p_max: CC.PASS.dayMax }) as Row | null;
+        if (made?.error !== "ended") break;
+      }
       if (!made || made.error) return out(req, made?.error === "limit" ? 429 : made?.error === "members" ? 403 : 400, { error: made?.error === "members" ? "members_only" : String(made?.error || "fail") });
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }

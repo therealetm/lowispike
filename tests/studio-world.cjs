@@ -6,11 +6,20 @@
 const assert = require('node:assert/strict'), path = require('path'), crypto = require('crypto'), url = require('url');
 const ROOT = path.join(__dirname, '..'), BASE = 'https://db.example', F = BASE + '/functions/v1/studio-mcp', SRK = 'service-role-key', ANON = 'anon-key';
 const LENA = '11111111-1111-4111-8111-111111111111', ANA = '33333333-3333-4333-8333-333333333333', SESSIONS = { 'session.lena.x': LENA, 'session.ana.x': ANA }, HEX = /^[0-9a-f]{64}$/;
-const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), Buffer.alloc(400, 7)]), JPG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
+/* 29 Dec 2026, evening: the function looks into every video now (connect-core.js filmOf), so the fixture is a real small MP4: its index says how long
+   it is, how large and whether there is sound. `more` lies among the pictures, so two films differ. Before: "ftyp" and 400 bytes of nothing. */
+const box = (k, ...p) => { const b = Buffer.concat(p), h = Buffer.alloc(8); h.writeUInt32BE(b.length + 8, 0); h.write(k, 4, 'latin1'); return Buffer.concat([h, b]); }, u32 = (...v) => { const b = Buffer.alloc(v.length * 4); v.forEach((x, i) => b.writeUInt32BE(x >>> 0, i * 4)); return b; };
+function mp4(o) {
+  o = Object.assign({ sec: 20, width: 1080, height: 1920, sound: true, moov: true, first: true, turned: false, more: '' }, o || {});
+  const trak = (kind, w, h) => box('trak', box('tkhd', u32(7, 0, 0, 1, 0, o.sec * 1000, 0, 0, 0, 0), o.turned && w ? u32(0, 65536, 0, -65536, 0, 0, h * 65536, 0, 0x40000000) : u32(65536, 0, 0, 0, 65536, 0, 0, 0, 0x40000000), o.turned && w ? u32(h * 65536, w * 65536) : u32(w * 65536, h * 65536)), box('mdia', box('hdlr', u32(0, 0), Buffer.from(kind), u32(0, 0, 0), Buffer.from('x\0'))));
+  const moov = box('moov', box('mvhd', u32(0, 0, 0, 1000, Math.round(o.sec * 1000)), Buffer.alloc(80)), trak('vide', o.width, o.height), o.sound ? trak('soun', 0, 0) : Buffer.alloc(0)), mdat = box('mdat', Buffer.alloc(300, 7), Buffer.from(String(o.more)));
+  return Buffer.concat([box('ftyp', Buffer.from('isom'), u32(512), Buffer.from('isomavc1'))].concat(!o.moov ? [mdat] : o.first ? [moov, mdat] : [mdat, moov]));
+}
+const MP4 = mp4(), JPG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(200, 3)]);
 
 /* ---------------- the real function file against a stand-in database and file store ---------------- */
 function world() {
-  const db = { me: {}, always: {}, phones: [], pushed: [], swipe: [], links: [], jobs: [], passes: [], files: {}, hops: {}, dns: null, members: new Set([LENA]), log: [], now: 1000, web: { '/final.mp4': [MP4, 'video/mp4'], '/still.jpg': [JPG, 'image/jpeg'], '/page': [Buffer.from('<!doctype html><title>x</title>'), 'text/html'], '/huge.mp4': [null, 'video/mp4'] } };
+  const db = { covers: {}, refused: 0, me: {}, always: {}, phones: [], pushed: [], swipe: [], links: [], jobs: [], passes: [], files: {}, hops: {}, dns: null, members: new Set([LENA]), log: [], now: 1000, web: { '/final.mp4': [MP4, 'video/mp4'], '/still.jpg': [JPG, 'image/jpeg'], '/page': [Buffer.from('<!doctype html><title>x</title>'), 'text/html'], '/huge.mp4': [null, 'video/mp4'] } };
   const uuid = () => crypto.randomUUID(), at = () => new Date().toISOString(), OPEN = ['queued', 'working', 'preview_ready', 'approved'], mine = (uid, id) => db.jobs.find(j => j.id === id && j.uid === uid && j.state !== 'deleted');
   /* a pass lives for its minutes, and while its own video is open (at most a week) */
   const live = p => p.ended !== true && (p.expires > db.now || (p.job && db.now < p.expires + 7 * 86400 && db.jobs.some(j => j.id === p.job && OPEN.includes(j.state))));
@@ -43,6 +52,8 @@ function world() {
     studio_connect_pass_open: ({ p_uid, p_hash, p_job, p_minutes, p_max }) => { assert.match(p_hash, HEX);
       if (!db.members.has(p_uid)) return { error: 'members' };
       if (p_job && !db.jobs.some(j => j.id === p_job && j.uid === p_uid && OPEN.includes(j.state))) return { error: 'job' };
+      /* 29 Dec 2026, evening (supabase/tx/studio_pass_one_link_20261229.sql): the same address again is a yes, one that ended stays ended */
+      const was = db.passes.find(p => p.hash === p_hash); if (was) { if (was.uid !== p_uid || (was.job || null) !== (p_job || null)) return { error: 'bad' }; if (was.ended) return { error: 'ended' }; was.expires = Math.max(was.expires, db.now + p_minutes * 60); was.calls = 0; return { ok: true, minutes: p_minutes, again: true }; }
       if (db.passes.filter(p => p.uid === p_uid).length >= p_max) return { error: 'limit' };
       db.passes.push({ uid: p_uid, hash: p_hash, job: p_job, expires: db.now + p_minutes * 60, calls: 0, keyed: false }); return { ok: true, minutes: p_minutes }; },
     studio_connect_pass_use: ({ p_hash, p_max }) => { const p = db.passes.find(x => x.hash === p_hash); if (!p || !live(p) || !db.members.has(p.uid)) return null; const over = p.calls >= p_max; if (!over) p.calls++;
@@ -68,15 +79,22 @@ function world() {
     assert.equal(u.origin, BASE, 'nothing else is asked: ' + u.origin);
     const raw = init && init.body != null ? init.body : '', body = typeof raw === 'string' ? raw : '';
     db.log.push({ path: u.pathname + u.search, body, who });
+    if (u.pathname === '/functions/v1/tiktok-meta') { assert.equal(who, ANON); const link = JSON.parse(body).url; return J(200, db.covers[link] ? { ok: true, meta: { thumb: db.covers[link] } } : { ok: false }); }
     if (u.pathname === '/auth/v1/user') return SESSIONS[who] ? J(200, { id: SESSIONS[who] }) : J(401, {});
     if (u.pathname.startsWith('/storage/v1/')) {
-      assert.equal(who, SRK, 'the file store is asked with the service role only'); const p = u.pathname.replace('/storage/v1/', '');
+      const p = u.pathname.replace('/storage/v1/', '');
+      if (method === 'GET' && p.startsWith('object/sign/studio-assistant/') && u.searchParams.get('token') === 'dl') {      /* a signed link: no other key, and a part of the file when a part is asked for */
+        const f = db.files[p.replace('object/sign/studio-assistant/', '')], all = f && f.data, m = /^bytes=(\d+)-(\d+)$/.exec(h.get('range') || ''); if (!all) return new Response('no', { status: 404 }); if (!m) return new Response(all, { status: 200 });
+        const part = all.subarray(+m[1], +m[2] + 1); db.read = (db.read || 0) + part.length; return new Response(part, { status: 206, headers: { 'content-range': 'bytes ' + m[1] + '-' + (+m[1] + part.length - 1) + '/' + (f.size || all.length) } });
+      }
+      assert.equal(who, SRK, 'the file store is asked with the service role only');
       if (method === 'DELETE' && p === 'object/studio-assistant') { for (const k of JSON.parse(body).prefixes) delete db.files[k]; return J(200, []); }
       if (p === 'object/sign/studio-assistant') return J(200, JSON.parse(body).paths.map(k => db.files[k] ? { path: k, error: null, signedURL: '/object/sign/studio-assistant/' + k + '?token=dl' } : { path: k, error: 'none', signedURL: null }));
-      if (p.startsWith('object/upload/sign/studio-assistant/')) return J(200, { url: '/' + p + '?token=up' });
+      /* as the real store: a name that is there already gets an address only when writing over it was asked for */
+      if (p.startsWith('object/upload/sign/studio-assistant/')) { if (db.files[p.replace('object/upload/sign/studio-assistant/', '')] && h.get('x-upsert') !== 'true') { db.refused++; return J(400, { error: 'Duplicate' }); } return J(200, { url: '/' + p + '?token=up' }); }
       if (p === 'object/list/studio-assistant') { const b = JSON.parse(body || '{}'); return J(200, Object.keys(db.files).filter(k => k.startsWith(b.prefix + '/')).map(k => k.slice(b.prefix.length + 1)).map(n => n.includes('/') ? { name: n.split('/')[0], id: null } : { name: n, id: 'x' }).filter(o => !b.search || o.name === b.search)); }
       if (p.startsWith('object/sign/studio-assistant/')) { const k = p.replace('object/sign/studio-assistant/', ''); return db.files[k] ? J(200, { signedURL: '/object/sign/studio-assistant/' + k + '?token=dl' }) : J(400, {}); }
-      if (method === 'POST' && p.startsWith('object/studio-assistant/')) { db.files[p.replace('object/studio-assistant/', '')] = { bytes: raw.length || raw.byteLength, type: h.get('content-type') }; return J(200, { Key: p }); }
+      if (method === 'POST' && p.startsWith('object/studio-assistant/')) { db.files[p.replace('object/studio-assistant/', '')] = { bytes: raw.length || raw.byteLength, type: h.get('content-type'), data: Buffer.from(raw) }; return J(200, { Key: p }); }
       return J(404, {});
     }
     const p = u.pathname.replace('/rest/v1/', '');
@@ -106,4 +124,4 @@ async function withWorld(db, work) {
    assistant sends them one by one, and the words that say it looked */
 const CHECKED = '&checked=person,hands,food,order,real';
 async function sendStills(db, get, P, job, n) { for (let i = 1; i <= (n || 10); i++) { const at = '/shot-' + i + '.jpg'; db.web[at] = [Buffer.concat([JPG, Buffer.from('shot' + i)]), 'image/jpeg']; const r = await get(P + '/done?job=' + job + '&image_url=' + encodeURIComponent('https://cdn.lena-kocht.example' + at) + '&name=still-' + i + '.png'); assert.equal(r.status, 200, 'still ' + i); } }
-module.exports = { CHECKED, sendStills, world, withWorld, KEYS, BASE, F, SRK, LENA, ANA, MP4, JPG };
+module.exports = { mp4, box, u32, CHECKED, sendStills, world, withWorld, KEYS, BASE, F, SRK, LENA, ANA, MP4, JPG };

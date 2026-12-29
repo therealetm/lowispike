@@ -909,3 +909,13 @@ App actions (signed-in member): `me_get` → `{ok, me: {photos: [{name, url}], v
 A job: `job_create` takes `me: false` (nobody in the video). When read it has `inputs` `food.jpg` or `you.jpg`, `person-1.jpg` ..., `voice.wav`, and `payload.shots [{n, file, view, picture}]`, `payload.look`, `payload.person {photos, rule, if_you_see_no_face}`, `payload.voice {language, sound, feel, sample, use_again, rule}`, `payload.check [{key, ask}]`. `/done` and `upload_complete` also take `name` / `image_names` (still-1.png ..., the same name again replaces the picture), `checked` (the keys, with commas), `voice`, `voice_kind` (own|fitting), `voice_id`; 409 `not_checked_yet` `{questions, pictures_here, pictures_needed}`.
 
 localStorage: `lowi.me.took` `{a hash of an app picture: photo name}` (so it is not offered twice), `lowi.me.noauto` `1` (a photo was deleted: nothing goes in by itself any more).
+
+### What a video job tells the assistant (29 Dec 2026, evening; `supabase/tx/studio_pass_one_link_20261229.sql`, `supabase/functions/studio-mcp/`; DECISIONS.md "the assistant gets what the rules assume")
+
+`GET /go/<pass>` is short: `jobs` holds one job (`?job=<id>` picks it, else the approved one, else the oldest), the others stand in `after_that [{id, title, open}]`. A job has `read_first [{name, what, open}]` instead of the long parts, `inputs` as names only, `send_back.names`, and no signed addresses. Answers of 400 and more carry `ok: false` and `error`; every answer has its `Content-Length`.
+- `GET /go/<pass>/part?job=&name=rules|inputs|scripts|shots|encode|...` → `{job, part, <name>}`; 400 `which_part` with `parts`.
+- `GET /go/<pass>/put?job=&name=` also for a name that is there already (`x-upsert: true`); 400 `which_file` with `names`; 503 `try_again`.
+- `GET /go/<pass>/status?job=` → `{job, state, approved, now, files_here [{name, shown_in_the_app}], still_to_come?, show_them?, stale?, quiet_minutes?, ask_again?, tell_progress?, send_back?}`.
+- `done` answers 422 with `error` `preview_|official_|video_` + `too_large|not_complete|wrong_shape|wrong_length|without_sound`, `note` and the numbers; nothing is kept and the job stays where it was. 409 `not_checked_yet` as before.
+Payload of a talking video: `like` + `picture`, `in_inputs`, `first_frame`, `seconds`; `source_card`, `encode`; the page sends `like.picture|first_frame|seconds` (`remix-core.js` `talkJob` options `thumb`, `seen`). `inputs` + `reference.jpg|png|webp`.
+`studio_connect_pass_open` answers `{ok, again: true}` for an address that lives, `{error: "ended"}` for one that was switched off or is older than seven days. The address of a job is an HMAC of user, job and a counter with the service key; only its hash is stored.

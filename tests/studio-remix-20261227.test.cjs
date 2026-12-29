@@ -402,17 +402,18 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): again every changed file has a new number
      (remix-core, remix.js and remix.css 4 -> 5, ai-media 5 -> 6), and the page "Your own key" loads after the screen it belongs to */
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
-     and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=10"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=18"></script>') < at('<script src="remix.js?v=12"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=10"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=12"></script>') && at('<script src="remix.js?v=12"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=6"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=12"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+     and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
+     29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=11"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=18"></script>') < at('<script src="remix.js?v=13"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=11"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=13"></script>') && at('<script src="remix.js?v=13"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=7"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=13"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=8">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=12"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=13"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=12"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=13"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */

@@ -14,7 +14,8 @@
      waiting     the two taps (copy, open)
      being made  a bar, a running clock, about how long in all, and the steps: what is done, what is now, what comes
      preview     the free preview with Approve, "Always approve", what it took, who said the words first, the pictures
-     approved    the assistant still looks: it starts by itself. It does not: the two taps once more, with one short sentence
+     approved    nothing to do and nothing to send: the assistant looks every few minutes and starts by itself (29 Dec 2026, evening:
+                 before, the page asked for a second link). Only when nothing happened for SLOW: open the chat and write "go on"
      finished    the video, Save, Post it, what both steps took, and the preview folded away
    Nothing here ever posts or spends anything here, and the preview alone can always be saved: it is a finished free video too.
    Words and the sentence: studio/connect-core.js. Style: studio/connect.css (.ho-*). Nothing here opens by itself, and the page
@@ -23,7 +24,7 @@
   'use strict';
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
-  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000;
+  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
   var ST = null, pollT = 0, copyT = 0, sureT = 0, tockT = 0;
   function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o); }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -103,13 +104,17 @@
   }
   function makeHTML(j) {
     var b = bar(j) || {}, q = b.quiet;
+    /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
+    var l = b.phase === 'official' ? [] : pics(j);
     return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + stepsHTML(b) +
-      (q ? '<div class="ho-quiet"><p class="ho-then">' + esc(t('pgQuiet', {t: C.timeOf(q, L, true)})) + '</p>' + taps(ST.url && textOf(j), 'pgAgain') + msg() + '</div>' : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg()) + delBtn();
+      (q ? '<div class="ho-quiet"><p class="ho-then">' + esc(t('pgQuiet', {t: C.timeOf(q, L, true)})) + '</p>' + taps(ST.url && textOf(j), 'pgAgain') + msg() + '</div>' : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg()) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
+  function slow(j) { return (bar(j) || {sec: 0}).sec >= SLOW; }
   function goHTML(j) {
-    var b = bar(j) || {sec: 0}, looks = (ST.watching || j.approved_by === 'always') && b.sec < 60;
-    return lead('pvOkT') + (looks ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('pvOkOn')) + '</span></p>'
-      : '<p class="ho-then">' + esc(t('pvOkTell')) + '</p>' + taps(ST.url && textOf(j)) + msg() + '<p class="ho-text">' + esc(ST.url ? textOf(j) : '') + '</p><p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + '</span></p>') + picsHTML(pics(j)) + delBtn();
+    var now1 = ST.watching || j.approved_by === 'always';
+    return lead('pvOkT') + (!slow(j) ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t(now1 ? 'pvOkOn' : 'pvOkSoon')) + '</span></p>' + msg()
+      : '<p class="ho-then">' + esc(t('pvOkTell')) + '</p>' + (H.open ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-ho="chat" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(t('hoOpen')) + '</span></a>' : '') +
+        btn('copy', t(ST.copied ? 'hoCopied' : 'pgAgain'), H.open ? 'ld-btn--glass' : 'ld-btn--primary', '', {tick: ST.copied, off: !ST.url}) + msg() + '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + '</span></p>') + picsHTML(pics(j)) + delBtn();
   }
   function textOf(j) { return ST.join ? C.passSay(L, C.fnUrl(S.SBURL), false) : j && j.state === 'approved' ? C.goSay(L, ST.url) : C.passSay(L, ST.url, true); }
   function sendHTML(j) {
@@ -134,7 +139,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, ST.joined, ST.copied, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, !!b.quiet].join() : '', v === 'go' ? (bar(j) || {sec: 0}).sec < 60 : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
+    return [v, ST.joined, ST.copied, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, !!b.quiet].join() : '', v === 'go' ? [slow(j), ST.watching].join() : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -173,9 +178,10 @@
         me.step = 'fail'; me.err = t(m === 'full' ? 'hoFull' : m === 'limit' ? 'hoLimit' : 'hoFail'); paint();
       });
   }
-  /* the address for the two taps where the page came without one (a video opened later): fetched before the tap, so Copy works at once */
+  /* the address for the button "copy again" where the page came without one (a video opened later): fetched before the tap, so Copy works at
+     once. It is the same address the assistant has already (the server gives every job one for its whole life). */
   function address() {
-    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!(v === 'go' || (v === 'make' && b && b.quiet))) return;
+    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!((v === 'go' && slow(j)) || (v === 'make' && b && b.quiet))) return;
     me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
   }
   function took(r) { ST.jobs = r.jobs; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
@@ -243,7 +249,7 @@
       return navigator.canShare && navigator.canShare({files: [fl]}) ? navigator.share({files: [fl], title: tidy(j.title)}) : navigator.share({title: tidy(j.title), url: f.url});
     }).then(function () { if (ST === me) CN.call({action: 'job_posted', id: j.id}).then(function () { }, function () { }); }, function (e) { if (ST === me && e && e.name !== 'AbortError') say(t(e.name === 'NotAllowedError' ? 'hoTapAgain' : 'hoFail')); });
   }
-  /* the person's Yes to the preview. The answer says whether the assistant is still looking; if not, the page asks for the two taps */
+  /* the person's Yes to the preview: the last thing they have to do. The answer says whether the assistant is looking right now */
   function yes() {
     var me = ST, j = job(); if (!j || me.busy) return; me.busy = 'yes'; me.msg = ''; paint(true);
     CN.call({action: 'job_approve', id: j.id}).then(function (r) {

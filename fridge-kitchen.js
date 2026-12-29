@@ -803,7 +803,7 @@
         ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
         ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
         proofCall('painted', null, ov, scene);
-        sheet = ''; if (keep) { openSheet(keep); const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
+        sheet = ''; if (keep) { ov.__re = 1; openSheet(keep); ov.__re = 0; const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
         if (scene === 'cook' && ck && ck.stage === 'game') mountGame();
         if (scene === 'challenge') { const host = ov.querySelector('.kg-chal'); try { if (host && W.LowiChallenge && W.LowiChallenge.mount) W.LowiChallenge.mount(host); } catch (e) { } }
         const f = ov.querySelector('.kg-mk .kg-find'); if (f) f.addEventListener('input', () => { const q = f.value.toLowerCase().trim(); ov.querySelectorAll('.kg-slot').forEach(s => { s.hidden = !!q && s.dataset.q.indexOf(q) < 0; }); ov.querySelectorAll('.kg-aisle').forEach(a => { a.hidden = !a.querySelector('.kg-slot:not([hidden])'); }); });
@@ -870,6 +870,8 @@
         const sh = ov && ov.querySelector('.kg-sheet'); if (!sh) return;
         const keepTop = opt && opt.keepScroll ? sh.scrollTop : 0;
         proofCall('sheetChange', null, kind);
+        /* 30 Dec 2026: the Kitchen is as tall as its food and scrolls with the room; a sheet takes the frame, closing it gives the place back */
+        if (sh.hidden && !ov.__re) { const b = roomBody(); ov.__top = b ? b.scrollTop : 0; }
         sheet = kind; sh.hidden = false; sh.className = 'kg-sheet kg-s-' + kind; opt = opt || {};
         let h = '';
         if (kind.indexOf('kp') === 0) {
@@ -1005,7 +1007,8 @@
         const x = (W.LowiGroceryCore && W.LowiGroceryCore.XP) || {}, n = [x.hintBarcode, x.hintPhoto, x.ownBarcode, x.ownPhoto, x.find].map(Number).filter(v => v > 0);
         return '<button type="button" class="kg-btn kg-wide kg-scan" data-kg="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 8.500v7M11 8.500v7M13.500 8.500v7M16 8.500v7"/></svg><span>' + esc(t('scanB')) + '</span>' + (n.length ? '<em>' + esc(t('scanX', { a: Math.min.apply(null, n), b: Math.max.apply(null, n) })) + '</em>' : '') + '</button>';
     }
-    function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; }
+    function shut() { proofCall('sheetChange', null, ''); const sh = ov && ov.querySelector('.kg-sheet'); if (sh) { sh.hidden = true; sh.innerHTML = ''; } sheet = ''; const b = roomBody(); if (b && ov.__top) b.scrollTop = ov.__top; if (ov) ov.__top = 0; }
+    function roomBody() { return ov && ov.closest ? ov.closest('.w3-body') : null; }
     const money = v => { const n = parseFloat(String(v || '').replace(/[^0-9,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0; };
 
     /* ---------- spending edits ---------- */

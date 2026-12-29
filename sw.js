@@ -82,6 +82,7 @@ STATIC.push("one-door.js", "one-door.css"); /* 20 Dec 2026: the one sign-up shee
 STATIC.push("ai-photo-core.js", "ai-photo.css"); /* 29 Dec 2026 is this picture made by AI (the label): own line */
 STATIC.push("food-points-core.js"); /* 29 Dec 2026: what a food photo pays: own line */
 STATIC.push("my-stats-core.js", "my-stats.js", "my-stats.css"); /* 20 Dec 2026: My days, the self-care stats in the widget room */
+STATIC.push("ward-box.css"); /* 30 Dec 2026: the widget room as bento boxes */
 
 STATIC.push("cycle-food-core.js", "cycle-widget.js"); /* 20 Dec 2026: the cycle widget in the widget room */
 STATIC.push("cycle-room.css"); /* 24 Dec 2026: the Cycle room's look (the rules moved out of cycle-widget.js) */

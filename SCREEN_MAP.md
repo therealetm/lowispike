@@ -635,6 +635,7 @@ Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec
 - Under them "Text for a video" and "Connect your AI".
 - **Since the night of 29 Dec 2026 a bento box** (`bento.css`, DECISIONS.md "the bento box is the app's design"; where the lines above differ, this one holds): head compartment · "Make a video": **Film yourself** (tall, red, with the big record button in it, `camgo`; no button is fixed over the page any more), Talking video, Cooking video, More photos of you · "AI videos": three across, See all from the fourth on, with one or two the last place is New video · "Folders" two across · Text for a video, Connect your AI. An empty folder has its own button (Open the camera; Saved: Open the Swipe file).
 - **Behind the tabs (30 Dec 2026)**: About you, Your texts, Agent file, Accounts, the Download pages, Knowledge, You in your videos, Connect your AI, the hand-off page, Members, AI use and Food video are trays with the same compartments (`studio/box-pages.css`).
+- **Widget room (30 Dec 2026)**: every tab is one tray (`ward-box.css`, DECISIONS.md "the bento box is the app's design"); Workout: seven workout tiles in seven colours, "More" as tiles two across on a phone; Kitchen scrolls with the room.
 - **The menu behind the profile picture:** the account, then groups of tiles two across: About you, You in your videos · AI · Your work · Only you (owner).
 
 ## Studio: a video on its way, preview and Approve (29 Dec 2026, night; DECISIONS.md "Preview first, then your OK")

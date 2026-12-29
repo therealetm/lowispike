@@ -1,7 +1,7 @@
 /* studio/school-core.js (20 Dec 2026, Creator School): the plain rules of the School, no page and no network, so tests run them.
    Emmanuel, 19 Dec 2026: "people are always going to buy knowledge ... your own video school ... you buy it once and you own the keys
    forever to everything." / "Creator Studio is for content creation. Creator School is for money making."
-   - video(url): how a lesson's video link plays inside the page (an unlisted YouTube or Vimeo link, or a video file), else a link;
+   - video(url): how a lesson's media link plays (video, or a voice-note audio file) inside the page (an unlisted YouTube or Vimeo link, or a video file), else a link;
    - modules(lessons): the lessons under their module titles, numbered 1..n over the whole School;
    - progress(lessons, done): how many are done and which one is next (done lives on the phone);
    - button(state): the ONE main button of the front page and the smaller one under it;
@@ -21,6 +21,7 @@
     m = /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d{5,12})(?:\/([0-9a-f]{6,20}))?(?:[?#]([^#]*))?/.exec(u);
     if (m) { var h = m[2] || (/(?:^|&)h=([0-9a-f]{6,20})/.exec(m[3] || '') || [])[1] || ''; return {kind: 'vimeo', src: 'https://player.vimeo.com/video/' + m[1] + '?autoplay=1&playsinline=1' + (h ? '&h=' + h : '')}; }
     if (/^https:\/\/[^?#]+\.(mp4|m4v|webm|mov)(?:[?#]|$)/i.test(u)) return {kind: 'file', src: u};
+    if (/^https:\/\/[^?#]+\.(mp3|m4a|aac|ogg|wav)(?:[?#]|$)/i.test(u)) return {kind: 'audio', src: u};
     return {kind: 'link', src: u};
   }
   /* [{name, lessons: [lesson + {n}]}]: lessons that follow each other with the same module title sit together */

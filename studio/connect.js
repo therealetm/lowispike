@@ -142,7 +142,7 @@
     var typing = ST.codeOpen && !q && !ST.tk;      /* the box for an assistant's code sits at the top, where the keyboard leaves it in view */
     return lead + top() + ask + (typing ? codeHTML() : '') + listHTML() +
       (q ? '' : ST.tk ? ticketHTML() : foot ? '' : '<div class="cx-addrow">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addMore'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>') +
-      jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
+      (ST.links && ST.links.length && !q && !ST.tk ? alHTML() : '') + jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
       (q || ST.tk ? '' : '<button type="button" class="cx-quiet" data-cx="old">' + esc(t('oldWay')) + '</button>') +
       (foot ? '<div class="cx-foot">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'hoAdd', {n: C.HELPER.name}), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>' : '');
   }
@@ -177,7 +177,7 @@
     ST.load = 'ok'; ST.on = j.on === true; ST.since = j.since || ''; ST.used = j.used || ''; ST.waiting = Math.max(0, Math.round(+j.waiting || 0));
     ST.links = Array.isArray(j.links) ? j.links : []; if (Array.isArray(j.asks)) ST.asks = j.asks; ST.saved = Math.max(0, Math.round(+j.saved || 0)); ST.own = Math.max(0, Math.round(+j.own || 0)); ST.backed = j.backed === true;
     if (typeof j.url === 'string' && C.doorOf(j.url.replace(/^https?:\/\/[^/]+/, '')).door === 'link') ST.url = j.url;
-    if (!ST.on) ST.url = '';
+    if (!ST.on) ST.url = ''; AL.links = ST.links.length;
   }
   function load() {
     if (shut()) { ST.load = 'ok'; ST.on = false; ST.out = !!(ST.oa || ST.linkCode); return paint(); }      /* signed out or no member: the page explains, the button leads to the sheet */
@@ -339,7 +339,9 @@
   }
   function codeGo() { var c = C.codeNorm(ST.inCode); if (!c) { ST.msg = t('codeNo'); ST.msgAt = 'code'; return paint(true); } claim(c); }
 
+  function add0() { if (W.StudioHandoff) W.StudioHandoff.open({onClose: function () { if (ST) load(); }}); }
   function tap(e) {
+    var a = e.target.closest ? e.target.closest('[data-al]') : null; if (a && ST) return alTap(a.getAttribute('data-al'), function () { paint(true); }, add0);
     var b = e.target.closest ? e.target.closest('[data-cx]') : null; if (!b || !ST || b.disabled) return;
     var k = b.getAttribute('data-cx');
     if (k === 'make') return make();
@@ -381,7 +383,7 @@
 
 
   function loadJobs() {
-    return call({action: 'jobs_pull'}).then(function (j) { if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
+    return call({action: 'jobs_pull'}).then(function (j) { if (typeof j.always === 'boolean' && !AL.busy) AL.on = j.always; if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
   }
   function jobCreate(body) { return call(Object.assign({action: 'job_create'}, body || {})); }
   /* 29 Dec 2026, for the "Make a video" room (studio/remix.js): how many assistants are connected (asked at most once a minute; a
@@ -394,7 +396,28 @@
     LK.at = Date.now(); LK.p = call({action: 'link_state'}).then(function (j) { LK.n = j && Array.isArray(j.links) ? j.links.length : j && j.on ? 1 : 0; return LK.n; }, function () { LK.at = 0; return 0; });
     return LK.p;
   }
-  function jobList() { return shut() ? Promise.resolve({ok: false, shut: true, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { return {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : []}; }, function () { return {ok: false, jobs: []}; }); }
+  /* ---------- "Always approve" (29 Dec 2026, night) ----------
+     Emmanuel: "Add an always-approve setting: with it on, the whole thing runs autonomously every morning for that human." Off until the
+     person turns it on. The same card stands on the preview and on this page. The morning part needs one sentence said to the assistant
+     once: it comes by on its own clock, and today's job waits for it here (studio-mcp job_next). */
+  var AL = {on: null, links: 0, busy: false, copied: false, msg: ''}, alT = 0;
+  function alKey() { return [AL.on, AL.links > 0, AL.busy, AL.copied, AL.msg].join(); }
+  function alHTML() {
+    var n = {n: C.HELPER.name}, on = AL.on === true;
+    return '<section class="ho-al"><div class="ho-alr"><span><b id="alT">' + esc(t('alT')) + '</b><small id="alS">' + esc(t('alS', n)) + '</small></span><button type="button" class="ml-sw" data-al="sw" role="switch" aria-labelledby="alT" aria-describedby="alS" aria-checked="' + on + '"' + (AL.on === null || AL.busy ? ' disabled' : '') + '><i aria-hidden="true"></i></button></div>' +
+      (on ? '<div class="ho-ald"><b>' + esc(t('alDay')) + '</b><small>' + esc(t(AL.links > 0 ? 'alDayS' : 'alDayJ', n)) + '</small>' + (AL.links > 0 ? '<p class="ho-text">' + esc(C.dailySay(L)) + '</p>' : '') +
+        '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-al="' + (AL.links > 0 ? 'copy' : 'join') + '"><span>' + esc(t(AL.links > 0 ? (AL.copied ? 'copied' : 'alCopy') : 'alJoin', n)) + '</span></button></div>' : '') +
+      (AL.msg ? '<p class="cx-msg is-on" role="status">' + esc(AL.msg) + '</p>' : '') + '</section>';
+  }
+  /* draw: paints the page the card stands on; join: opens the page that connects the assistant */
+  function alTap(k, draw, join) {
+    if (k === 'join') return join();
+    if (k === 'copy') return S.copy(C.dailySay(L)).then(function (ok) { AL.copied = !!ok; AL.msg = ok ? '' : t('copyNo'); draw(); clearTimeout(alT); if (ok) alT = setTimeout(function () { AL.copied = false; draw(); }, 2500); });
+    if (k !== 'sw' || AL.busy || AL.on === null) return;
+    var want = !AL.on; AL.busy = true; AL.msg = ''; AL.on = want; draw();
+    call({action: 'always_set', on: want}).then(function (j) { AL.busy = false; AL.on = j.always === true; draw(); if (AL.on) links(true).then(function (n) { AL.links = n; draw(); }); }, function (e) { AL.busy = false; AL.on = !want; if (!gate(e)) AL.msg = t('fail'); draw(); });
+  }
+  function jobList() { return shut() ? Promise.resolve({ok: false, shut: true, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { if (typeof j.always === 'boolean' && !AL.busy) AL.on = j.always; if (AL.on) links().then(function (n) { AL.links = n; }); var r = {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : [], always: j.always === true, expect: j.expect || null, now: j.now || ''}; if (W.StudioShelf) W.StudioShelf.took(r); return r; }, function () { return {ok: false, jobs: []}; }); }
   function jobDelete(id) { return call({action: 'job_delete', id: String(id || '')}).then(function (j) { return !!(j && j.ok); }, function () { return false; }); }
   /* a job with the person's own photos beside it (files: {'you.jpg': Blob, 'look.jpg': Blob or null}): the body first, then each
      photo to the address the server answered for it (it takes one file, for this job only). A photo that did not arrive takes the
@@ -406,7 +429,7 @@
       return Promise.all(names.map(function (n) {
         var u = ups.filter(function (x) { return x && x.name === n && x.url; })[0]; if (!u) return Promise.reject(new Error('fail'));
         return fetch(u.url, {method: 'PUT', headers: {'Content-Type': 'image/jpeg', 'x-upsert': 'true'}, body: files[n]}).then(function (r) { if (!r.ok) throw new Error('fail'); });
-      })).then(function () { return j.id; }, function () { jobDelete(j.id); throw new Error('fail'); });
+      })).then(function () { if (W.StudioShelf) W.StudioShelf.sent({id: j.id, kind: body.kind, title: body.title || ''}); return j.id; }, function () { jobDelete(j.id); throw new Error('fail'); });
     });
   }
   /* a finished file as bytes, so "Save" keeps the person in the app (its address is another site's) */
@@ -430,5 +453,5 @@
   /* the one time this page opens without its row: the person followed their assistant's link to say Yes */
   if (IN) setTimeout(function () { if (!ST) open(); }, 0);
 
-  W.StudioConnect = {open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
+  W.StudioConnect = {alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

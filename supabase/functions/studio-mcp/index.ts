@@ -97,6 +97,14 @@ async function namesIn(dir: string): Promise<string[]> {
   if (!r || !r.ok) { await r?.body?.cancel(); return []; }
   const j = await r.json(); return Array.isArray(j) ? j.filter((o: Row) => o?.id).map((o: Row) => String(o.name || "")).filter(Boolean) : [];
 }
+/* many at once: one request for a whole page of videos and pictures */
+async function signedAll(paths: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}, want = Array.from(new Set(paths.filter(Boolean))).slice(0, 1000); if (!want.length) return out;
+  const r = await fetch(URL0 + "/storage/v1/object/sign/studio-assistant", { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H }, body: JSON.stringify({ expiresIn: 3600, paths: want }) });
+  if (!r.ok) { await r.body?.cancel(); return out; }
+  const j = await r.json(); for (const x of Array.isArray(j) ? j as Row[] : []) { const rel = String(x?.signedURL || ""); if (rel && !x.error) out[String(x.path || "")] = URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel); }
+  return out;
+}
 async function signedDownload(path: string): Promise<string> {
   const r = await fetch(URL0 + "/storage/v1/object/sign/studio-assistant/" + path,
     { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H },
@@ -223,7 +231,7 @@ async function tellPhones(uid: string, job: Row, phase: string, sec: number, rep
   for (const p of phones as unknown as Phone[]) {
     if (!okEndpoint(p.endpoint) || quiet(local(now, p.tz, p.tzo).h, p.qs ?? 22, p.qe ?? 7)) continue;
     const l = CC.langOf(p.lang), cost = CC.costOf({ ...report, sec }, phase, l) as { line: string };
-    try { await push(p, { t: CC.t(phase === "preview" ? "ntPrev" : "ntOff", l), b: CC.t("ntTook", l, { t: CC.timeOf(sec, l) }) + " " + cost.line, q: "studio", tag: "lowi-video", l }, 6 * 3600, JSON.parse(jwk), pub, "https://therealetm.github.io/lowispike/", "high"); } catch (_e) { /* the next phone */ }
+    try { await push(p, { t: CC.t(phase === "preview" ? "ntPrev" : "ntOff", l), b: CC.t("ntTook", l, { t: CC.timeOf(sec, l) }) + " · " + cost.line, q: "studio", tag: "lowi-video", l }, 6 * 3600, JSON.parse(jwk), pub, "https://therealetm.github.io/lowispike/", "high"); } catch (_e) { /* the next phone */ }
   }
 }
 
@@ -572,13 +580,22 @@ async function app(req: Request): Promise<Response> {
     }
     if (b.action === "jobs_pull") {
       const [jobs, always, expect] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({}))]);
-      await Promise.all(jobs.map(async (j) => {
-        const files = Array.isArray(j.files) ? j.files as Row[] : [], p = (j.payload || {}) as Row;
-        await Promise.all(files.map(async (f) => { f.url = await signedDownload(String(f.path || "")); }));
+      const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || ""))));
+      jobs.forEach((j) => {
+        const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         /* the page needs who said it first, not the whole scripts */
         j.payload = { flow: p.flow, make: p.make, lang: p.lang, scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
-      }));
+      });
       return out(req, 200, { jobs, always: always === true, expect: expect || {}, now: new Date().toISOString() });
+    }
+    if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
+      const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
+      const l = CC.langOf(b.lang), day = Date.now() - 864e5, states: Row = {}, news: Row[] = [], since = (v: unknown) => { const d = Date.parse(String(v || "")); return d > day ? d : 0; };
+      for (const j of jobs) {
+        states[String(j.id)] = j.state; const rep = (j.reports || {}) as Row, prev = j.state === "preview_ready", ph = prev ? "preview" : j.state === "official_ready" ? "official" : j.state === "ready" ? "final" : "", when = ph ? since(prev || ph === "final" ? j.preview_at : j.official_at) : 0;
+        if (when) news.push({ id: j.id, phase: prev ? "preview" : "official", at: when, t: CC.t(prev ? "ntPrev" : "ntOff", l), b: CC.t("ntTook", l, { t: CC.timeOf(Number((rep[ph] as Row | undefined)?.sec) || 0, l) }) + " · " + (CC.costOf(rep[ph], ph, l) as { line: string }).line, w: CC.t("ntSee", l), x: CC.t("ntX", l) });
+      }
+      return out(req, 200, { states, always: always === true, news: news.sort((x, y) => Number(y.at) - Number(x.at)).slice(0, 3) });
     }
     if (b.action === "job_approve") {      /* the person's tap: from here on the official video may come in */
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });

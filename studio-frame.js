@@ -98,6 +98,12 @@
         const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const M = fr && fr.contentWindow && fr.contentWindow.StudioAiMedia; if (M && M.openFood && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); M.openFood(o); } } catch (e) { clearInterval(askT); } };
         askT = setInterval(go, 250); go(); return true;
     }
+    /* 29 Dec 2026, "your video is ready" (video-ready.js): the Studio with that video open. The same waiting as food() */
+    function video(id) {
+        if (!open()) return false; clearInterval(askT); let n = 0;
+        const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const V = fr && fr.contentWindow && fr.contentWindow.StudioShelf; if (V && V.open && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); V.open(String(id)); } } catch (e) { clearInterval(askT); } };
+        askT = setInterval(go, 250); go(); return true;
+    }
     function close() {
         clearInterval(askT);
         H.classList.remove('rd-studon', 'rd-studcam'); clearInterval(fullT); fullT = 0;
@@ -134,5 +140,5 @@
     });
     W.addEventListener('resize', fit);
     D.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
-    W.LowiStudioFrame = { on: () => flag, open, close, food, destroy, isOpen, warm, _fit: fit };
+    W.LowiStudioFrame = { on: () => flag, open, close, food, video, destroy, isOpen, warm, _fit: fit };
 })();

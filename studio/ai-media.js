@@ -264,7 +264,7 @@
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
     if (asked.length && !busy && HO()) h += '<label>' + esc(ft('fromHelper', {n: HO().name()})) + '</label><div class="am-made">' + asked.map(function (x) {
       var m = Math.max(0, Math.round((Date.now() - new Date(x.created_at).getTime()) / 60000));
-      return '<button type="button" class="btn am-row" data-am="vjob" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + esc(x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m})) + '</small></button>'; }).join('') + '</div>';
+      return '<button type="button" class="btn am-row" data-am="vjob" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + esc(HO().line(x) || (x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m}))) + '</small></button>'; }).join('') + '</div>';
     var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });
     if (others.length && !busy) h += '<label>' + esc(ft('made')) + '</label><div class="am-made">' + others.map(function (x) { return '<button type="button" class="btn am-row" data-am="vopen" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + (x.secs ? Math.round(x.secs) + ' s' : '') + '</small></button>'; }).join('') + '</div>';
     el.innerHTML = h + '</div>';

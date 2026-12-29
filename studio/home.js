@@ -192,7 +192,16 @@
      transcript of any video, saving any video to the phone), and the round picture at its end: You (the account, About you, your
      work, the owner's tools). AI pictures are not offered here any more: they need Google billing, which is off (DECISIONS 30 Nov). */
   var HT = 'swipe', HUBEL = null, SWH = null, DLH = null, TALKW = null;
-  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'dl' || ht0 === 'you' || ht0 === 'me' || ht0 === 'school') HT = ht0; } catch (e) { }
+  /* 29 Dec 2026 (the owner: "I put swipe file at number 4, I click on creator and then it still opens swipe file instead of opening the
+     thing that's at number 1"): the Studio opens on the FIRST tab of your own order (bar-order.js keeps it), like Community and Cook.
+     The tab you were on (hubtab) is only for coming back from the camera, inside one visit. */
+  function firstTab() {
+    var l = []; try { l = JSON.parse(W.localStorage.getItem('lowispike.bar.studio-top') || '[]'); } catch (e) { }
+    l = (Array.isArray(l) ? l : []).filter(function (k) { return k === 'swipe' || k === 'me' || k === 'dl' || (k === 'school' && !!(W.StudioSchool && W.StudioSchool.mount)); });
+    return l[0] || 'swipe';
+  }
+  HT = firstTab();
+  try { var ht0 = W.sessionStorage.getItem('lowi.studio.hubtab'); if (ht0 === 'swipe' || ht0 === 'dl' || ht0 === 'you' || ht0 === 'me' || ht0 === 'school') HT = ht0; } catch (e) { }
   /* 16 Dec 2026 (Emmanuel: "the camera is fine, but we don't actually have a creator space ... turn camera into creator ... Turn it to
      studio. And then have it look like a TikTok account ... with a big record button ... the red thingy. So when they click on that,
      obviously then the camera opens"): the middle tab is "Studio" (HT 'me') and no longer the door to the camera. It shows the
@@ -366,9 +375,10 @@
     if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="st-pane" role="tabpanel"></div>'; }
     if (HUBEL.parentNode !== MAIN || MAIN.childNodes.length !== 1) { MAIN.innerHTML = ''; MAIN.appendChild(HUBEL); }
     var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
-    if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
+    if (top.__k !== rh && W.LowiCommunityTabs && W.LowiCommunityTabs.busy && W.LowiCommunityTabs.busy()) setTimeout(soon, 600);   /* a tab in the air is not drawn away under the finger (29 Dec 2026) */
+    else if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
-    if (HT === 'school' && !school()) HT = 'swipe';
+    if (HT === 'school' && !school()) HT = firstTab();
     HUBEL.setAttribute('data-tab', HT);
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : HT === 'school' ? W.StudioSchool.title() : t('tSwipe'));
     var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : HT === 'school' ? schoolHost() : null;
@@ -957,6 +967,14 @@
      repaints nothing here */
   W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
     swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, space: function () { if (HT === 'me') soon(); }, tab: function () { return hub() && HV === 'menu' ? HT : ''; },
+    /* 29 Dec 2026: the Studio's own tab in the bottom bar was tapped (../studio-frame.js): the first tab of your order, unless a page
+       or an editor is open here (it stays as you left it) */
+    openFirst: function () {
+      if (!hub() || HV !== 'menu' || (P && P.count && P.count())) return false;
+      var k = firstTab(); try { W.sessionStorage.setItem('lowi.studio.hubtab', k); } catch (er) { }
+      if (k === HT) return true;
+      HT = k; if (MAIN) { W.scrollTo(0, 0); paint(); } return true;
+    },
     /* 20 Dec 2026: another file opens a tab of the top bar (studio/school.js: the School is a tab) */
     showTab: function (k) { if (!hub() || ['swipe', 'me', 'dl', 'school', 'you'].indexOf(k) < 0) return; HV = 'menu'; HT = k; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } if (MAIN) { W.scrollTo(0, 0); paint(); } }};
   /* 10 Dec 2026 (phase 6): with the camera screen on (studio/cam.js), this old screen is the owner's tools page (studio/owner.html,

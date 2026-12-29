@@ -120,9 +120,9 @@ test('foryou-stay.js: back on For You, at the same post, after iOS reloads the a
 
 test('community-tab-order.js: back in Community within 30 minutes of leaving it from For You opens For You, links still win', () => {
   const t = read('community-tab-order.js');
-  const i = t.indexOf('function openFirst(deep)'), seg = t.slice(i, i + 2600);
+  const i = t.indexOf('function openFirst(deep)'), seg = t.slice(i, i + 2800);
   assert.ok(seg.includes('W.LowiForYouStay.back()') && seg.includes("act = (R.view && R.view() === 'fy') ? null : 'fy'"));
-  assert.ok(seg.includes('if (!deep && W.LowiForYouStay'), 'a link into Community is not overridden');
+  assert.ok(seg.includes('if (!deep && !moved() && W.LowiForYouStay'), 'a link into Community is not overridden');
   const s = read('foryou-stay.js');
   assert.ok(s.includes("api.back = () => lastView === 'fy' && Date.now() - lastSeen < MAX"));
 });

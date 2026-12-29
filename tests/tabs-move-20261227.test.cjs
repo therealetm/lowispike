@@ -77,7 +77,8 @@ test('kept per bar, read back after a reload, broken values fall back; Settings 
   /* Community and Cook keep their own keys; both count and both are put back */
   delete store['lowispike.bar.dock'];
   store['lowispike.community.tabs'] = '["room","chat","fy","rank"]'; assert.strictEqual(boot(store).changed(), false, 'Community in its usual order is not "moved"');
-  store['lowispike.community.tabs'] = '["chat","room","fy","rank"]'; assert.strictEqual(boot(store).changed(), true);
+  store['lowispike.community.tabs'] = '["chat","room","fy","rank"]'; assert.strictEqual(boot(store).changed(), false, 'the Room has no tab on screen: its place is not "moved" (29 Dec 2026)');
+  store['lowispike.community.tabs'] = '["feed","chat","fy","rank"]'; assert.strictEqual(boot(store).changed(), true);
   store['lowispike.cook.tabs'] = '["swipe","shuffle"]'; store['lowispike.bar.rooms'] = '["move","days","kitchen","cycle"]'; store['lowispike.bar.studio-top'] = '["dl","swipe","me","school"]'; store['lowispike.bar.micro-book'] = '["b","a"]';
   L = boot(store);
   assert.strictEqual(L.reset(), true, 'everything is back');
@@ -86,7 +87,7 @@ test('kept per bar, read back after a reload, broken values fall back; Settings 
   assert.deepStrictEqual(Object.keys(store).sort(), ['lowispike.lang', 'lowispike.v2'], 'only the orders are removed, nothing else of the person');
   assert.strictEqual(L.changed(), false);
   assert.deepStrictEqual(B.OWN_KEYS.map(o => o.key), [require('../community-tab-order.js').KEY, require('../cook-tab-order.js').KEY]);
-  assert.deepStrictEqual(B.OWN_KEYS[0].ids, require('../community-tab-order.js').IDS); assert.deepStrictEqual(B.OWN_KEYS[1].ids, require('../cook-tab-order.js').IDS);
+  assert.deepStrictEqual(B.OWN_KEYS[0].ids, require('../community-tab-order.js').IDS.filter(k => k !== 'room')); assert.deepStrictEqual(B.OWN_KEYS[1].ids, require('../cook-tab-order.js').IDS);
   /* the usual order again is not kept as "yours" */
   assert.match(BO, /if \(!list \|\| !list\.length \|\| \(usual && same\(list, usual\)\)\) \{ W\.localStorage\.removeItem\(PRE \+ name\); return; \}/);
   assert.ok(R('index.html').includes('Object.keys(localStorage).forEach(k => { if (!syncedKey(k)) return;'), 'the account backup takes every lowispike.* key');
@@ -151,8 +152,9 @@ test('the look: one lift for every bar, no wiggle and no glide with reduced moti
   assert.match(R('community-feed.js'), /function startTab\(\) \{ try \{ return localStorage\.getItem\(START_KEY\) === 'community' \? 'community' : 'misty'; \}/, 'the start is its own setting, not the bar');
   /* the opening screen is decided before anything draws (index.html #lwPre, LowiLaunch) and nothing there knows the order of the bar */
   { const html = R('index.html'), i = html.indexOf('id="lwPre"'); assert.ok(i > 0); assert.doesNotMatch(html.slice(i, i + 6000), /lowispike\.bar\.|LowiBarOrder/); }
-  assert.match(R('studio/home.js'), /var HT = 'swipe', HUBEL = null/, 'the Studio opens where it opened');
-  assert.match(R('redesign-ward.js'), /const lastRoom = \(\) => \{ const k = tryv\(\(\) => localStorage\.getItem\(LAST\), ''\); return ROOMS\.indexOf\(k\) >= 0 && known\(k\) \? k : 'days'; \};/, 'the rooms open on the room you left');
+  /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: the Studio and the rooms opened where they opened */
+  assert.match(R('studio/home.js'), /HT = firstTab\(\);\n  try \{ var ht0 = /, 'the Studio opens on its first tab');
+  assert.match(R('redesign-ward.js'), /room = want && known\(want\) \? want : firstRoom\(\); want = '';/, 'the rooms open on the first one');
 });
 
 test('Settings: one line that says how, in three languages, and the way back only while something is moved', () => {

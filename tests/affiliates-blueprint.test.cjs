@@ -99,8 +99,8 @@ test('pages: shareable, private, branded, and the app tabs point at them', () =>
   // 4 Nov 2026: Studio is removed from the app. The pages stay published for their own links, but Community no longer opens them.
   assert.match(ui, /const VIEWS=\{\},PANES=/);
   // tabs are built from the user's saved order (community-tab-order.js), so check the default order and the generated button
-  assert.match(ui, /\['room','chat','fy','rank'\]/);   /* 23 Oct: Ranking joined the bar; 24 Oct: For You + Studio; 4 Nov: Studio removed */
-  assert.match(ui, /tabOrder\(\)\.filter\(k=>k==='chat'\|\|k==='fy'\)\.concat\(\['room'\]\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
+  assert.match(ui, /\['chat','fy','rank','feed','room'\]/);   /* 23 Oct: Ranking joined the bar; 24 Oct: For You + Studio; 4 Nov: Studio removed */
+  assert.match(ui, /tabOrder\(\)\.map\(k=>'<button type="button" role="tab" class="rm-tab" data-rm="'\+k\+'"><\/button>'\)/);
   assert.match(ui, /a==='create'\|\|a==='aff'\|\|a==='rank'\|\|a==='fy'\|\|a==='feed'\|\|a==='tree'\|\|a==='studio'\)showView\(a\)/);
   assert.match(ui, /if\(!on\)\{if\(sw\)sw\.remove\(\);return;\}/, 'no Affiliates | Creation switch is ever shown');
   const S = require('../scripts/site-files.cjs'), pub = new Set(S.list(root));

@@ -5379,3 +5379,15 @@ Found on the way: a page of the Studio that opened in the same moment another on
 What is NOT known: how a real assistant's pictures look with this job, and whether it can copy a voice for free. No official page says that it can; it cannot be reached from the build machine. The whole way was run with the real function file and the real SQL in a throwaway PostgreSQL, acting as the assistant, and in a browser with a public test photo.
 
 Files: `studio/me.js` (new), `studio/connect-core.js` (+ synced `connect-core.ts`, `ai/index.html`), `studio/ai-media.js`, `studio/remix.js`, `studio/handoff.js`, `studio/connect.js`, `studio/home.js`, `studio/pages.js`, `studio/food-video-core.js`, `studio/connect.css`, `studio/hub.css`, `supabase/functions/studio-mcp/index.ts`, `supabase/functions/delete-my-account/index.ts`, `supabase/functions/owner-delete-account/index.ts`, `supabase/tx/studio_me_20261229.sql`, `privacy.html`. Tests: `tests/studio-me-20261229.test.cjs`. The server part goes live first (an old page keeps working: a job without photos shows no person). Rollback: revert the commit and redeploy the three functions; the table can stay.
+
+## 29 Dec 2026: a moved tab stays, and a page opens on number 1
+
+Status: accepted. Emmanuel: "when I resort it anywhere, it then snaps back, and then sometimes when I resort it and then I open a page, let's say if I go to creator and I put swipe file at number 4, I click on creator and then it still opens swipe file instead of opening the thing that's at number 1."
+
+- **Why it snapped back.** In Community only Chat and For You had a place of their own: Feed was not in the list of tabs at all and the code put Chat and For You before everything else, so Feed and Ranking jumped back the next time Community opened. All four stay where they are dropped now. Second cause, for every bar on an iPhone: the phone decides at the first touch whether a page may hold a finger's moves, and the row only began to listen after that touch, so a drag could be taken for a scroll. The row listens from the start now. A bar that is drawn again while a tab is in the air waits for the drop.
+- **A page opens on number 1.** This replaces "What opens first does not change" (27 Dec 2026, "tabs move everywhere") for the Studio and the widget room; Community and Cook had the rule already. It holds each time the tab in the bottom bar is tapped, also for Community when the widget room or the Studio stood over it. Someone who arranged Community's tabs gets number 1 even if they left from For You (25 Oct rule "back to For You within 30 minutes" stays for the usual order and for iOS reloading the app). Links and buttons that ask for a place still win, and a page that is open in the Studio stays open.
+- **Not changed.** The bottom bar's order changes places only; the app starts on the screen it started on.
+
+What is NOT known: the drag was walked with touch events in Chromium, not on an iPhone.
+
+Files: `community-tab-order.js`, `community-rooms-ui.js`, `bar-order.js`, `redesign-p1.js`, `redesign-ward.js`, `studio/home.js`, `studio-frame.js`; `tests/tabs-first-20261229.test.cjs`.

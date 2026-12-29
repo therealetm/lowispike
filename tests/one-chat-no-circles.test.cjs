@@ -66,7 +66,7 @@ test('Community menu: People first, no Circles, no "Chat rooms & people", no "Fi
 
 test('the tabs stay: Rangliste · Chat · Raum · Für dich (Studio removed 4 Nov 2026), one live line without a room number', () => {
   const js = R('community-rooms-ui.js');
-  assert.match(js, /\['room','chat','fy','rank'\]/, 'Raum, Chat, Für dich, Rangliste');
+  assert.match(js, /\['chat','fy','rank','feed','room'\]/, 'Chat, Für dich, Rangliste, Feed; the Room, which has no tab on screen, last');   /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: room, chat, fy, rank */
   assert.doesNotMatch(js, /class="rm-live"/, '5 Nov 2026: no live line above the tabs (who is online is in Ranking > Members)');
   assert.doesNotMatch(js, /tr\('roomN'/);
 });

@@ -26,7 +26,7 @@ t('13 Dec 2026, third pass: each real room is moved into its widget and given ba
   assert(/#rdWard3 \[data-w3emb\]\{position:relative!important/.test(CSSW));
   assert(/#rdWard3 \.ld-shell\[data-w3emb\]>\.ld-head\{display:none\}/.test(CSSW));
 });
-t('nothing new is stored but the name of the last room', () => { assert(!/localStorage\.setItem\((?!'lowi\.redesign\.ward'|LAST, )/.test(JS)); assert(/const LAST = 'lowi\.rooms\.last';/.test(JS)); /* changed 24 Dec 2026: the app remembers the room you were in */ });
+t('nothing new is stored here', () => { assert(!/localStorage\.setItem\((?!'lowi\.redesign\.ward')/.test(JS)); assert(/const ORDER = 'lowispike\.bar\.rooms';/.test(JS)); /* 24 Dec 2026: the app remembered the room you were in; 29 Dec 2026: it opens on the first room of your own order */ });
 t('glass look, safe areas, 48 px targets in the bar', () => { assert(/backdrop-filter/.test(CSS) && /safe-area-inset-top/.test(CSS)); assert(/#rdWard3 \.w3-tab\{[^}]*min-width:48px;height:48px/.test(CSS) && /#rdWard3 \.w3-gear\{[^}]*width:48px;height:48px/.test(CSS)); /* changed 24 Dec 2026: the room has no input of its own any more; the clearance above the tab bar is norm.css .w3-body */ assert(/safe-area-inset-bottom/.test(rd('norm.css'))); });
 t('loads in node without a DOM', () => { require('../redesign-ward.js'); });
 /* 13 Dec 2026 mockup 1: the six everyday widgets stand open with their own controls, and keep their teal glass in Dark (true black) */

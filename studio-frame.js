@@ -53,6 +53,7 @@
         const ms = Math.min(30000, 2000 * Math.pow(2, Math.min(tries, 4))); tries++;
         again = setTimeout(() => { if (fr) { try { fr.src = HUB; } catch (e) { } } }, ms);
     }
+    function first() { try { const S = fr && fr.contentWindow && fr.contentWindow.StudioHome; if (S && S.openFirst) S.openFirst(); } catch (e) { } }
     function make() {
         if (wrap) return;
         wrap = D.createElement('div'); wrap.id = 'rdStudio'; wrap.className = 'rdsf-pre'; wrap.setAttribute('data-rda', 'skip'); wrap.setAttribute('data-no-bx', '');
@@ -83,7 +84,9 @@
         if (!flag) return false;
         if (isOpen()) return true;
         try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { }
-        make();
+        /* 29 Dec 2026: the Studio opens on the first tab of your own order: a fresh page reads the order itself, a kept one is asked */
+        if (!wrap) { try { sessionStorage.removeItem('lowi.studio.hubtab'); } catch (e) { } }
+        make(); first();
         if (tries && fr) { tries = 0; clearTimeout(again); try { fr.src = HUB; } catch (e) { } }   /* a frame left on an error page asks again at once */
         wrap.classList.remove('rdsf-pre');
         H.classList.add('rd-studon'); fit(); cam();
@@ -127,6 +130,7 @@
     function warm() {
         if (!flag || wrap || !H.classList.contains('rd-p1') || H.classList.contains('lr-on') || D.hidden) return;
         if (!D.getElementById('main') || D.getElementById('main').classList.contains('hidden')) return;
+        try { sessionStorage.removeItem('lowi.studio.hubtab'); } catch (e) { }   /* a new visit: the first tab, not the one of the last one */
         try { make(); } catch (e) { }
     }
     if (D.readyState === 'complete') setTimeout(warm, 4000); else W.addEventListener('load', () => setTimeout(warm, 4000));

@@ -69,7 +69,7 @@ test('Cycle is a room only while the cycle widget would draw something', () => {
     assert.ok(!off._bar().includes('Zyklus') && !off._bar().includes('data-k="cycle"'));
     assert.strictEqual(off.focus('cycle'), false, 'and nobody can be sent there');
     /* the room that vanished ("Not for me" tapped inside it) falls back to Today, the bar follows */
-    assert.match(JS, /if \(!known\(room\)\) room = lastRoom\(\);/);
+    assert.match(JS, /if \(!known\(room\)\) room = firstRoom\(\);/);
     assert.match(JS, /if \(\(k === 'cycle' && slot && !slot\.firstElementChild\) \|\| rooms\(\)\.join\(\) !== \(bar && bar\.dataset\.rooms\)\)/);
 });
 
@@ -106,16 +106,18 @@ test('exactly one room is built and docked; switching gives the old one back fir
     assert.match(CSS, /#rdWard3\.on\{display:flex\}/);
 });
 
-test('the last room is remembered (lowi.rooms.last), Today is the default, Settings is never the remembered room', () => {
-    assert.match(JS, /const LAST = 'lowi\.rooms\.last';/);
+/* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: it opened on the room you left (lowi.rooms.last) */
+test('the tab opens on the first room of your own order, Today is the default, Settings is never it', () => {
+    assert.match(JS, /const ORDER = 'lowispike\.bar\.rooms';/); assert.ok(!/LAST|localStorage\.setItem\((?!'lowi\.redesign\.ward')/.test(JS), 'nothing about the room is written here any more');
     assert.strictEqual(frame('en').W3.room(), 'days', 'nothing stored: Today');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': 'kitchen' } }).W3.room(), 'kitchen');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': 'move' } }).W3.room(), 'move');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': 'cycle' } }).W3.room(), 'days', 'a room this person does not have: Today');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': 'cycle' }, win: cycleFor(true) }).W3.room(), 'cycle');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': 'settings' } }).W3.room(), 'days');
-    assert.strictEqual(frame('en', { store: { 'lowi.rooms.last': '<img>' } }).W3.room(), 'days', 'junk in the store: Today');
-    assert.match(JS, /if \(ROOMS\.indexOf\(k\) >= 0\) \{ try \{ localStorage\.setItem\(LAST, k\); \}/, 'only the four rooms are written');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["kitchen"]' } }).W3.room(), 'kitchen');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["move"]' } }).W3.room(), 'move');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle"]' } }).W3.room(), 'days', 'a room this person does not have: Today');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle"]' }, win: cycleFor(true) }).W3.room(), 'cycle');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["settings"]' } }).W3.room(), 'days');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["<img>"]' } }).W3.room(), 'days', 'junk in the store: Today');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle","move","days","kitchen"]' } }).W3.room(), 'move', 'the first one this person has');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '{broken' } }).W3.room(), 'days');
     assert.match(JS, /if \(room === 'settings'\) room = known\(from\) && from !== 'settings' \? from : '';/, 'leaving the tab from Settings: the room before it is the one you come back to');
     assert.ok(!/removeItem|localStorage\.clear/.test(JS), 'nothing people saved is deleted');
 });
@@ -130,7 +132,7 @@ test('focus(k) sends a caller to a room, also while the tab is closed; room() an
     assert.strictEqual(W3.focus('sleep'), false, 'a room that left the tab');
     assert.strictEqual(W3.focus('<x>'), false);
     assert.strictEqual(W3.room(), 'days', 'an unknown name changes nothing');
-    assert.match(JS, /room = want && known\(want\) \? want : \(room && room !== 'settings' && known\(room\) \? room : lastRoom\(\)\); want = '';/, 'show() opens the room that was asked for');
+    assert.match(JS, /room = want && known\(want\) \? want : firstRoom\(\); want = '';/, 'show() opens the room that was asked for');
     /* Today's "Buy from your list" lives in the Kitchen: the frame switches before the list opens */
     assert.match(JS, /if \(e\.target\.closest && e\.target\.closest\('\[data-ms="go"\]\[data-k="shop"\]'\)\) go\('kitchen'\); \}, true\);/);
 });

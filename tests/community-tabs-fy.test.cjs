@@ -10,7 +10,7 @@ const C = require('../community-tab-order.js');
 const UI = R('community-rooms-ui.js');
 
 test('four tabs since Studio was removed (4 Nov 2026), each label one short word in every language', () => {
-  assert.deepStrictEqual(C.IDS, ['room', 'chat', 'fy', 'rank']);
+  assert.deepStrictEqual(C.IDS, ['room', 'chat', 'fy', 'rank', 'feed']);   /* 29 Dec 2026 (the owner: a moved tab "snaps back"; a page opens "the thing that's at number 1", DECISIONS.md). Before: without 'feed' */
   const lab = k => { const m = UI.match(new RegExp('[ ,{]' + k + ":\\['([^']+)','([^']+)','([^']+)'\\]")); assert.ok(m, k + ' has en/de/es'); return m.slice(1); };
   assert.deepStrictEqual(lab('fy'), ['For You', 'Für dich', 'Para ti']);
   for (const k of C.IDS) for (const t of lab(k)) assert.ok(t.length <= 10, k + ': "' + t + '" fits a quarter of a small phone');

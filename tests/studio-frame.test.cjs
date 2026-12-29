@@ -10,7 +10,7 @@ test('loaded once, right after the bar', () => {
 });
 test('the third tab opens the frame, the others close it, the bar marks the creator room', () => {
   assert.match(P1, /k === 'studio'\) \{ if \(W\.LowiStudioFrame && W\.LowiStudioFrame\.open\(\)\)/);
-  assert.match(P1, /k === 'home' \|\| k === 'foryou'\) \{ H\.classList\.remove\('rd-p1-plus'\); stud\(false\);/);
+  assert.match(P1, /k === 'home' \|\| k === 'foryou'\) \{ const over = [^;]+; H\.classList\.remove\('rd-p1-plus'\); stud\(false\);/);
   assert.match(P1, /k === 'widgets'\) \{ stud\(false\);/);
   assert.match(P1, /rd-studon'\) \? 'studio'/);
 });

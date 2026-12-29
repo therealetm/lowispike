@@ -5,11 +5,11 @@
    The frame: a top menu bar under the safe area (a centred pill with the rooms Today, Kitchen, Workout and, for whom it is for, Cycle;
    a round gear at the right end = Settings) and one room that fills the space down to the tab bar. Only the room you see is built and
    docked; the others are given back to where they live, so nothing runs hidden. Switching is instant, each room keeps its scroll
-   position, and the last room is remembered (localStorage lowi.rooms.last; Settings is never the remembered room).
+   position. It opens on the first room of your own order (hold a room to move it, bar-order.js); until 29 Dec 2026 on the last one.
    What is in a room: Today = My days (my-stats.js, LowiMyStats.mount), Kitchen = the fridge (#kgOv, fridge-kitchen.js), Workout = the
    gym (#mv-screen, gym-room.js; its pages go on the stage, see STAGE below), Cycle = the cycle widget (cycle-widget.js), Settings = the
    one Settings page (#cmePage, community-me.js). The app's own elements are moved in, never copied: no listener is lost, nothing is
-   stored twice. Nothing new is stored but the name of the last room.
+   stored twice. Nothing new is stored here.
    A page a room opens (a recipe, a sheet, Your details ...) opens as its own full page over the room with its own Back. Back, Escape
    and the phone's Back are one step: such a page closes; from Settings you are back in the room you came from; from a room with
    nothing open you leave the fourth tab.
@@ -44,12 +44,14 @@
     };
     /* other names a caller may use for a room */
     const ALIAS = { today: 'days', stats: 'days', fridge: 'kitchen', workout: 'move', gym: 'move', lab: 'move', period: 'cycle', set: 'settings' };
-    const LAST = 'lowi.rooms.last';
     const GEAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
     const cycleOn = () => tryv(() => { const C = W.LowiCycleWidget; if (!C) return false; return typeof C.canShow === 'function' ? !!C.canShow() : !!C.html(); }, false);
     const rooms = () => ROOMS.filter(k => k !== 'cycle' || cycleOn());
     const known = k => k === 'settings' || rooms().indexOf(k) >= 0;
-    const lastRoom = () => { const k = tryv(() => localStorage.getItem(LAST), ''); return ROOMS.indexOf(k) >= 0 && known(k) ? k : 'days'; };
+    /* 29 Dec 2026 (the owner: a page has to open "the thing that's at number 1"): the fourth tab opens on the first room of your own
+       order (bar-order.js, lowispike.bar.rooms), Today when nothing was moved. Before, it opened on the room you left (lowi.rooms.last). */
+    const ORDER = 'lowispike.bar.rooms';
+    const firstRoom = () => { const l = tryv(() => JSON.parse(localStorage.getItem(ORDER) || '[]'), []), k = (Array.isArray(l) ? l : []).filter(x => ROOMS.indexOf(x) >= 0 && known(x))[0]; return k || 'days'; };
     /* room: the room on screen ('' until the fourth tab was opened once); from: the room the gear was tapped in; want: a room asked for
        while the fourth tab was closed (focus(k)); scrollOf: where each room was scrolled to */
     let room = '', from = 'days', want = '';
@@ -231,6 +233,7 @@
     function drawBar() {
         const rs = rooms(), sig = li() + '|' + rs.join() + '|' + room;
         if (bar.dataset.sig === sig) return;
+        if (bar.querySelector('.rm-arranging')) { setTimeout(paint, 600); return; }   /* a tab in the air is not drawn away under the finger (29 Dec 2026) */
         const had = bar.contains(D.activeElement);
         bar.dataset.sig = sig; bar.dataset.rooms = rs.join();
         bar.setAttribute('aria-label', L('Rooms', 'Räume', 'Salas')); el.setAttribute('aria-label', L('Your rooms', 'Deine Räume', 'Tus salas'));
@@ -256,7 +259,7 @@
     }
     function paint() {
         if (!el || !el.classList.contains('on')) return;
-        if (!known(room)) room = lastRoom();
+        if (!known(room)) room = firstRoom();
         const sec = body.firstElementChild;
         if (!sec || sec.getAttribute('data-room') !== room) { body.innerHTML = roomHTML(room); body.scrollTop = 0; }
         drawBar(); fill(); dock();
@@ -271,7 +274,6 @@
         if (room) scrollOf[room] = body.scrollTop;
         if (k === 'settings') from = room && room !== 'settings' ? room : from;
         undock(); room = k; body.innerHTML = '';
-        if (ROOMS.indexOf(k) >= 0) { try { localStorage.setItem(LAST, k); } catch (e) { } }
         paint();
         const y = scrollOf[k] || 0; body.scrollTop = y;
         if (y) setTimeout(() => { if (room === k && isOpen() && !body.scrollTop) body.scrollTop = y; }, 80);   /* a room that draws itself a moment later */
@@ -380,8 +382,7 @@
         build();
         if (v) {
             if (isOpen()) { paint(); return true; }   /* already open (a workout ended, a tab tapped again): the room stays where you were */
-            room = want && known(want) ? want : (room && room !== 'settings' && known(room) ? room : lastRoom()); want = '';
-            if (ROOMS.indexOf(room) >= 0) { try { localStorage.setItem(LAST, room); } catch (e) { } }
+            room = want && known(want) ? want : firstRoom(); want = '';
             H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; bar.dataset.sig = ''; paint();
             body.scrollTop = scrollOf[room] || 0;
             clearInterval(emb.iv); emb.iv = setInterval(dock, 700); sheetSync();
@@ -398,5 +399,5 @@
     ['lowi:state', 'lowi:kitchen'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     D.addEventListener('lowi:lang', () => { if (isOpen()) setTimeout(paint, 50); });
     try { new MutationObserver(() => { if (isOpen()) setTimeout(paint, 50); }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
-    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || lastRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || lastRoom(), rooms, _html: k => roomHTML(k || room || 'days'), _bar: () => barHTML(rooms()), _emb: EMB };
+    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || firstRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || firstRoom(), rooms, _html: k => roomHTML(k || room || 'days'), _bar: () => barHTML(rooms()), _emb: EMB };
 })();

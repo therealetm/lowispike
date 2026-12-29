@@ -241,6 +241,7 @@
       var u = urlsOf(FD), name = function (i) { return (i + 1) + ' / ' + u.stills.length; };
       h += '<p class="am-ok" role="status">' + esc(ft('ready')) + '</p>' +
         '<video class="am-vid" src="' + u.video + '"' + (u.stills.length ? ' poster="' + u.stills[u.stills.length - 2 < 0 ? 0 : u.stills.length - 2] + '"' : '') + ' playsinline controls loop></video>' +
+        '<p class="note am-who">' + esc(ft('who') + (j.read !== false ? ' ' + ft('whoWords') : '') + (j.voiced ? ' ' + ft('whoVoice') : '')) + '</p>' +
         (j.voiced ? '' : '<p class="note">' + esc(ft(j.signIn ? 'noVoiceIn' : 'noVoice')) + '</p>') + (j.kept === false ? '<p class="am-err">' + esc(ft('eSpace')) + '</p>' : '') +
         '<button class="btn pri" data-am="vsave">' + esc(ft('save')) + '</button><button class="btn" data-am="vpost">' + esc(ft('post')) + '</button>' +
         (u.stills.length ? '<p class="note">' + esc(ft('pics')) + '</p><div class="am-strip">' + u.stills.map(function (s, i) { return '<button type="button" class="am-pic" data-am="vpic" data-i="' + i + '" aria-label="' + esc(name(i)) + '"><img alt="" src="' + s + '"></button>'; }).join('') + '</div>' : '') +
@@ -249,14 +250,14 @@
         '<div class="am-two"><button class="btn" data-am="vagain">' + esc(ft('again')) + '</button><button class="btn" data-am="vdel">' + esc(ft('del')) + '</button></div>';
     } else {
       h += '<p class="note">' + esc(ft('sub')) + '</p>' +
-        (FD.food ? '<img class="am-src" alt="" src="' + asUrl(FD.food) + '">' : '') + (busy ? '' : '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>') +
+        (FD.food ? '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' : '') + (busy ? '' : '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>') +
         (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
         (FD.steps.length && !busy ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
         (FD.unread && FD.food && !busy && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') +
         (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
-        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button>' : '');
+        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button><p class="note am-who">' + esc(ft('cost', {more: FD.guest ? '' : ft('costMore')})) + '</p>' : '');
       if (FD.steps.length && !busy) { var m = askedMin(); h += m >= 0 ? '<p class="note">' + esc(ft('askWait', {m: m})) + ' <button class="pill" data-am="vaskopen">' + esc(t('foodT')) + ' ›</button></p>' : '<button type="button" class="am-link" data-am="vask">' + esc(ft('ask')) + '</button>'; }
     }
     var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });
@@ -264,13 +265,28 @@
     el.innerHTML = h + '</div>';
   }
   function pickFood() {
-    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.steps = []; FD.spots = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
-      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true, lang: L}); }).then(function (j) { FD.unread = false; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { FD.unread = !FD.guest; FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; }); }); }).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.steps = []; FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
+      b64(f, 2048).then(function (g) { if (FD && FD.food === d) FD.big = g; }).catch(function () { });   /* a sharper copy for the film: the food is cut out of the photo and shown large */
+      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true, lang: L}); }).then(function (j) { FD.unread = false; FD.read = true; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; FD.box = j.box && typeof j.box === 'object' ? j.box : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { FD.unread = !FD.guest; FD.read = false; FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; FD.box = null; }); }); }).then(cutFood).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+  }
+  /* the picture shown before the tap is the cut that will be filmed (the food, without a screenshot's bars), so nothing surprises in the video */
+  function cutFood() {
+    var fd = FD, C = FC(); if (!fd || !fd.food || !C) return Promise.resolve();
+    if (!fd.box) { fd.cut = ''; return Promise.resolve(); }
+    return new Promise(function (ok) {
+      var im = new Image(); im.onerror = function () { ok(); };
+      im.onload = function () {
+        try { var cr = C.crop(im.naturalWidth, im.naturalHeight, fd.box, C.spots(fd.spots, fd.steps.length)), c = D.createElement('canvas'); c.width = cr.sw; c.height = cr.sh; c.getContext('2d').drawImage(im, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, cr.sw, cr.sh);
+          fd.cut = cr.sw === im.naturalWidth && cr.sh === im.naturalHeight ? '' : c.toDataURL('image/jpeg', 0.86); } catch (e) { fd.cut = ''; }
+        ok();
+      };
+      im.src = asUrl(fd.food);
+    });
   }
   function makeFood() {
     var FV = W.StudioFoodVideo, fd = FD; if (!FV || !fd || !fd.food || !fd.steps.length) return;
     freeUrls(fd); fd.out = null; fd.stopped = false; fd.job = {stage: 'words', pct: 0, err: ''}; paintFood();
-    FV.make({food: fd.food, title: fd.title, steps: fd.steps, spots: fd.spots, lang: L}, function (j) { var was = fd.job ? fd.job.stage + '|' + fd.job.err : ''; fd.job = j; if (FD !== fd) return; if (was !== j.stage + '|' + j.err) paintFood(); else paintBar(); })
+    FV.make({food: fd.big || fd.food, title: fd.title, steps: fd.steps, spots: fd.spots, box: fd.box, read: fd.read !== false, lang: L}, function (j) { var was = fd.job ? fd.job.stage + '|' + fd.job.err : ''; fd.job = j; if (FD !== fd) return; if (was !== j.stage + '|' + j.err) paintFood(); else paintBar(); })
       .then(function (r) { fd.job = r.job; fd.out = r.out; if (FD !== fd) return; paintFood(); loadMade(); var v = fd.el.querySelector('video'); if (v) { try { var p = v.play(); if (p && p.catch) p.catch(function () { }); } catch (e) { } } });
   }
   function openMade(id) {
@@ -333,7 +349,7 @@
     if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
     if (k === 'fclose') { if (FD) { freeUrls(FD); FD.el.classList.remove('on'); FD = null; } return; }
     if (k === 'ffood') return pickFood();
-    if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); return paintFood(); }
+    if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); paintFood(); var was = FD.cut, fdc = FD; return cutFood().then(function () { if (FD === fdc && fdc.cut !== was) paintFood(); }); }
     if (k === 'vmake') return makeFood();
     if (k === 'vin') return door();
     if (k === 'vask') return askFood();

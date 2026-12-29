@@ -549,6 +549,8 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 
 ## Studio: Connect your AI (27 Dec 2026, evening; `studio/connect.js`, `studio/connect-core.js`, `studio/connect.css`; DECISIONS.md "27 Dec 2026 (evening): Connect your AI")
 
+29 Dec 2026 (one Yes): the page from top to bottom is now: one line of what it is; a question card when an assistant asks ("“Name” wants to connect to your Studio. Is this your assistant?", Yes / No); the connected assistants, each with its own Switch off; Connect an assistant (one sentence to copy, then the page waits and shows the question by itself); what waits for the assistant and what it sent back; what it can and cannot do; two quiet links ("My assistant gave me a code", "My assistant needs a link instead"). `lowispike.com/studio/connect/?…` opens this page with the question; signed out it shows a code to type where the person is signed in. Reached from Studio → You → More AI → Connect your AI. The words above this line describe the page before that day.
+
 - **Way in:** Studio > You > AI, the row right after "Make a video (AI)": "Connect your AI / Your assistant writes and queues videos here" (DE "Deine KI verbinden", ES "Conecta tu IA"). The row is there for everyone; the server is asked nothing until it is tapped.
 - **Page `connect`** (`#pg-connect`, title "Connect your AI", Back and Escape go one step to the You tab). Its body carries `data-state`:
   - `busy`: "Checking your link..." under the opening sentence, with the two cards.

@@ -22,6 +22,21 @@
 //          queue_done {id}       -> {ok}                                                the Studio took that script
 //        Signed out -> 401 sign_in; not a member -> 403 members_only; no session at all -> the same 404 as an unknown link.
 //
+//   29 Dec 2026 (afternoon), "one Yes" (DECISIONS.md "29 Dec 2026: Connect your AI: one Yes, then for good"): an assistant no
+//   longer needs a link pasted into it. It asks at the bare address, the person says Yes once in the Studio, and it is handed its
+//   own token (a link row as above, sent as Authorization: Bearer). Open doors under the bare address, none of them with a secret:
+//        GET  /connect                                  how any assistant connects, in plain words (also GET on the bare address)
+//        GET  /.well-known/oauth-protected-resource     }  what the Model Context Protocol asks a remote server to say about
+//        GET  /.well-known/oauth-authorization-server   }  itself (also as /.well-known/openid-configuration)
+//        POST /register                                 an assistant's program names itself and where it may be sent back to
+//        POST /pair {name, code?}                       the waiting way: -> device_code (+ user_code and a link when it had no code)
+//        POST /ask                                      the browser way, called by the page studio/connect/: -> {poll, code}
+//        POST /wait {poll}                              that page asks whether the person said Yes -> {state, code?}
+//        POST /token                                    the assistant fetches its token once: after the Yes, never before
+//   POST on the bare address with Authorization: Bearer <token> is the assistant's door too. No token or an unknown one -> 401
+//   with WWW-Authenticate, which is how an assistant's program learns where to ask. The Studio page's door gained
+//   ask_open, ask_claim {code}, ask_mine, ask_yes {id}, ask_no {id}. SQL: supabase/tx/studio_connect_yes_20261229.sql.
+//
 // Everything that needs no server is studio/connect-core.js, copied here as connect-core.ts, and the video maker's own rules are
 // studio/remix-core.js, copied here as remix-core.ts (scripts/sync-connect-core.cjs). Tables and functions:
 // supabase/tx/studio_connect_20261227.sql (row level security on, no policies: only this function's service role reaches them).
@@ -141,13 +156,13 @@ async function take(req: Request, max: number): Promise<string | null> {
 const gone = () => new Response(null, { status: 404 });
 
 /* ---------------- the assistant's door ---------------- */
-async function link(req: Request, token: string): Promise<Response> {
-  const h = CC.CORS as Record<string, string>;
+async function link(req: Request, token: string, bearer = false): Promise<Response> {
+  const h = (bearer ? CC.CORS_OPEN : CC.CORS) as Record<string, string>;
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });      /* a browser asking first: answered before anything is looked up */
   if (!CC.originOk(req.headers.get("origin"))) return new Response(null, { status: 403, headers: h });
   let who: Row | null;
   try { who = await call("studio_connect_use", { p_hash: await sha256(token), p_max: CC.LIMITS.calls }) as Row | null; } catch (_e) { return new Response(null, { status: 503, headers: h }); }
-  if (!who || typeof who.uid !== "string" || !UUID.test(who.uid)) return gone();
+  if (!who || typeof who.uid !== "string" || !UUID.test(who.uid)) return bearer ? ask401(true) : gone();
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...h, Allow: "POST, OPTIONS" } });
   const text = await take(req, CC.LIMITS.body);
   if (text == null) return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: CC.ERR.request, message: "Request too large" } }), { status: 413, headers: { ...h, ...JSON_H } });
@@ -156,6 +171,99 @@ async function link(req: Request, token: string): Promise<Response> {
   let r: { status: number; body?: unknown };
   try { r = await CC.rpc({ headers, text }, { rc: RC, store: storeOf(who.uid, who.owner === true), over: who.over === true }); } catch (_e) { return new Response(null, { status: 500, headers: h }); }
   return r.body === undefined ? new Response(null, { status: r.status, headers: h }) : new Response(JSON.stringify(r.body), { status: r.status, headers: { ...h, ...JSON_H } });
+}
+
+/* ---------------- one Yes: the open doors (no secret, no session) ---------------- */
+const OPEN = CC.CORS_OPEN as Record<string, string>;
+const openOut = (status: number, body: unknown, more: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { ...OPEN, ...JSON_H, "Cache-Control": "no-store", ...more } });
+/* "you are not connected": the header is how an assistant's program finds the way in */
+const ask401 = (bad: boolean) => openOut(401, { error: bad ? "invalid_token" : "unauthorized", how_to_connect: CC.fnUrl(URL0) + "/connect" }, { "WWW-Authenticate": CC.WWW(URL0, bad) });
+const rand = () => CC.tokenFrom(crypto.getRandomValues(new Uint8Array(32)));
+async function s256(verifier: string): Promise<string> {
+  return CC.tokenFrom(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+}
+/* a small body as JSON or as a form (token requests are forms by the standard; assistants also send JSON) */
+async function fields(req: Request): Promise<Row | null> {
+  const text = await take(req, CC.ASK.regBody); if (text == null) return null;
+  if (!text.trim()) return {};
+  if ((req.headers.get("content-type") || "").includes("application/json") || text.trim()[0] === "{") {
+    try { const j = JSON.parse(text); return j && typeof j === "object" && !Array.isArray(j) ? j as Row : null; } catch (_e) { return null; }
+  }
+  const out: Row = {}; try { for (const [k, v] of new URLSearchParams(text)) out[k] = v; } catch (_e) { return null; }
+  return out;
+}
+const str = (v: unknown) => typeof v === "string" ? v : "";
+async function open(req: Request, door: string): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: OPEN });
+  if (door === "help" || door === "wk-res" || door === "wk-as" || door === "jwks") {
+    if (req.method !== "GET") return new Response(null, { status: 405, headers: { ...OPEN, Allow: "GET, OPTIONS" } });
+    const body = door === "help" ? CC.helpDoc(URL0) : door === "wk-res" ? CC.resMeta(URL0) : door === "wk-as" ? CC.asMeta(URL0) : { keys: [] };
+    return new Response(JSON.stringify(body), { status: 200, headers: { ...OPEN, ...JSON_H, "Cache-Control": "public, max-age=300" } });
+  }
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: { ...OPEN, Allow: "POST, OPTIONS" } });
+  const b = await fields(req); if (!b) return openOut(400, { error: "invalid_request" });
+  try {
+    if (door === "register") {
+      const made = CC.registerOf(b); if (!made) return openOut(400, { error: "invalid_redirect_uri", error_description: "redirect_uris must be https addresses, http on localhost, or an app's own scheme" });
+      return openOut(201, { ...made, client_id_issued_at: Math.floor(Date.now() / 1000) });
+    }
+    if (door === "pair") {
+      const client = CC.clientOf(str(b.client_id)), name = CC.nameOf(str(b.name) || str(b.client_name) || (client ? client.name : ""));
+      const poll = rand(), given = str(b.code) || str(b.user_code);
+      if (given) {      /* the person made a code in the Studio and handed it over: only their Yes is missing */
+        const code = CC.codeNorm(given);
+        if (!code || (await call("studio_connect_ask_join", { p_code_hash: await sha256(code), p_poll_hash: await sha256(poll), p_name: name })) !== true)
+          return openOut(400, { error: "invalid_code", error_description: "That code is unknown or older than ten minutes. Ask your person for a new one, or call /pair without a code." });
+        return openOut(200, { device_code: poll, expires_in: CC.ASK.life, interval: CC.ASK.every, next: "Ask your person to go back to LOWiSPIKE and tap Yes. Then POST /token." });
+      }
+      const code = CC.codeFrom(crypto.getRandomValues(new Uint8Array(8)));
+      const made = await call("studio_connect_ask_new", { p_kind: "device", p_code_hash: await sha256(code), p_poll_hash: await sha256(poll), p_name: name, p_oauth: null, p_max: CC.ASK.waitingMax }) as Row | null;
+      if (!made || made.error) return openOut(429, { error: "slow_down" });
+      return openOut(200, { device_code: poll, user_code: CC.codeShow(code), verification_uri: CC.PAGE, verification_uri_complete: CC.PAGE + "?code=" + CC.codeShow(code), expires_in: CC.ASK.life, interval: CC.ASK.every,
+        next: "Show your person user_code and the link verification_uri_complete; ask them to open it and tap Yes. Then POST /token." });
+    }
+    if (door === "ask") {
+      const a = CC.askOf(b) as Row; if (a.error) return openOut(400, { error: a.error });
+      const poll = rand(), code = CC.codeFrom(crypto.getRandomValues(new Uint8Array(8)));
+      const made = await call("studio_connect_ask_new", { p_kind: "oauth", p_code_hash: await sha256(code), p_poll_hash: await sha256(poll), p_name: a.name,
+        p_oauth: { client_id: a.client_id, redirect_uri: a.redirect_uri, challenge: a.challenge, host: a.host }, p_max: CC.ASK.waitingMax }) as Row | null;
+      if (!made || made.error) return openOut(429, { error: "slow_down" });
+      return openOut(200, { poll, code: CC.codeShow(code), name: a.name, host: a.host, redirect_uri: a.redirect_uri, expires_in: CC.ASK.life, interval: CC.ASK.every });
+    }
+    if (door === "wait") {
+      const poll = str(b.poll); if (!CC.tokenOk(poll)) return openOut(400, { error: "invalid_request" });
+      const code = rand(), r = await call("studio_connect_ask_grant", { p_poll_hash: await sha256(poll), p_grant_hash: await sha256(code) }) as Row | null;
+      const state = str(r?.state) || "gone";
+      return openOut(200, state === "granted" ? { state, code, iss: CC.fnUrl(URL0) } : { state });
+    }
+    if (door === "token") {
+      const grant = str(b.grant_type), token = rand(), minted = await sha256(token); let r: Row | null = null;      /* the token is new on every try and reaches the database as its hash only; it is handed out only when the database says ok */
+      if (grant === "authorization_code") {
+        const code = str(b.code), verifier = str(b.code_verifier);
+        if (!CC.tokenOk(code) || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return openOut(400, { error: "invalid_grant" });
+        r = await call("studio_connect_ask_take", { p_kind: "oauth", p_hash: await sha256(code), p_challenge: await s256(verifier),
+          p_redirect: str(b.redirect_uri) || null, p_client: str(b.client_id) || null, p_token_hash: minted }) as Row | null;
+      } else if (grant === CC.DEVICE) {
+        const poll = str(b.device_code); if (!CC.tokenOk(poll)) return openOut(400, { error: "invalid_grant" });
+        r = await call("studio_connect_ask_take", { p_kind: "device", p_hash: await sha256(poll), p_challenge: null, p_redirect: null, p_client: null, p_token_hash: minted }) as Row | null;
+      } else return openOut(400, { error: "unsupported_grant_type" });
+      const state = str(r?.state);
+      if (state === "ok") return openOut(200, { access_token: token, token_type: "Bearer", scope: "studio", mcp: CC.fnUrl(URL0), keep: "This key does not expire. Keep it and send it as Authorization: Bearer with every request." });
+      if (state === "pending") return openOut(400, { error: "authorization_pending" });
+      if (state === "denied") return openOut(400, { error: "access_denied", error_description: "The person said no." });
+      if (state === "members") return openOut(400, { error: "access_denied", error_description: "This person's Studio membership is not active." });
+      if (state === "limit") return openOut(400, { error: "access_denied", error_description: "Too many new connections today. Try again tomorrow." });
+      return openOut(400, grant === CC.DEVICE ? { error: "expired_token" } : { error: "invalid_grant" });
+    }
+  } catch (_e) { return openOut(503, { error: "temporarily_unavailable" }); }
+  return gone();
+}
+/* the bare address without a session: an assistant (or its program) that is not connected yet */
+function bare(req: Request): Response {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: OPEN });
+  if (req.method === "GET" && !(req.headers.get("accept") || "").includes("text/event-stream"))
+    return new Response(JSON.stringify(CC.helpDoc(URL0)), { status: 200, headers: { ...OPEN, ...JSON_H, "Cache-Control": "public, max-age=300" } });
+  return ask401(false);
 }
 
 /* ---------------- the Studio page's door ---------------- */
@@ -177,12 +285,12 @@ async function who(req: Request): Promise<{ uid: string; owner: boolean }> {
    person saved themselves (the page compares that with what is on the phone), backed = the account has a copy in the cloud */
 async function stateOf(uid: string, owner: boolean): Promise<Row> {
   const [st, studio, links] = await Promise.all([call("studio_connect_state", { p_uid: uid }) as Promise<Row>, studioOf(uid, owner), call("studio_connect_links_list", { p_uid: uid }).catch(() => []) as Promise<Row[]>]);
+  const asks = await call("studio_connect_ask_mine", { p_uid: uid }).catch(() => []) as Row[];
   return { on: st?.on === true, since: st?.since || null, used: st?.used || null, waiting: Number(st?.waiting) || 0,
-    links: Array.isArray(links) ? links : [], saved: CC.cardsOf(studio, RC).length, own: CC.rawCards({ doc: studio.doc }).length, backed: !!studio.doc };
+    links: Array.isArray(links) ? links : [], asks: Array.isArray(asks) ? asks : [], address: CC.fnUrl(URL0), saved: CC.cardsOf(studio, RC).length, own: CC.rawCards({ doc: studio.doc }).length, backed: !!studio.doc };
 }
 async function app(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
-  if (!req.headers.get("authorization")) return gone();        /* an assistant that was given the bare address: the same nothing */
   if (req.method !== "POST") return out(req, 405, { error: "method" });
   const o = req.headers.get("origin") || ""; if (o && !ORIGINS.some((r) => r.test(o))) return out(req, 403, { error: "origin" });
   const text = await take(req, CC.LIMITS.appBody); if (text == null) return out(req, 413, { error: "too_large" });
@@ -203,6 +311,23 @@ async function app(req: Request): Promise<Response> {
         return out(req, 200, { ...(await stateOf(me.uid, me.owner)), ok: ok === true });
       }
       await call("studio_connect_off", { p_uid: me.uid }); return out(req, 200, { on: false });
+    }
+    if (b.action === "ask_open") {      /* the person wants to connect an assistant: a code to hand over, good for ten minutes */
+      const code = CC.codeFrom(crypto.getRandomValues(new Uint8Array(8)));
+      const made = await call("studio_connect_ask_open", { p_uid: me.uid, p_code_hash: await sha256(code), p_max: CC.ASK.dayMax }) as Row | null;
+      if (!made || made.error) return out(req, 429, { error: "limit" });
+      return out(req, 200, { id: made.id, code: CC.codeShow(code), address: CC.fnUrl(URL0), expires_in: CC.ASK.life });
+    }
+    if (b.action === "ask_claim") {      /* the person typed the code their assistant showed them */
+      const code = CC.codeNorm(b.code); if (!code) return out(req, 400, { error: "no_code" });
+      const ask = await call("studio_connect_ask_claim", { p_uid: me.uid, p_code_hash: await sha256(code) }) as Row | null;
+      return ask ? out(req, 200, { ask }) : out(req, 400, { error: "no_code" });
+    }
+    if (b.action === "ask_mine") return out(req, 200, { asks: await call("studio_connect_ask_mine", { p_uid: me.uid }) });
+    if (b.action === "ask_yes" || b.action === "ask_no") {
+      if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
+      const ok = await call("studio_connect_ask_answer", { p_uid: me.uid, p_id: b.id, p_yes: b.action === "ask_yes" });
+      return out(req, 200, { ok: ok === true, asks: await call("studio_connect_ask_mine", { p_uid: me.uid }) });
     }
     if (b.action === "job_create") {
       const payload = CC.foodJobOf(b);
@@ -237,5 +362,12 @@ async function app(req: Request): Promise<Response> {
 
 Deno.serve((req) => {
   const d = CC.doorOf(new URL(req.url).pathname);
-  return d.door === "app" ? app(req) : d.door === "link" ? link(req, d.token) : Promise.resolve(gone());
+  if (d.door === "link") return link(req, d.token);
+  if (d.door === "none") return Promise.resolve(gone());
+  if (d.door !== "app") return open(req, d.door);
+  /* the bare address: a browser asking first, an assistant with its token, the Studio page with a session, or nobody yet */
+  if (req.method === "OPTIONS") return Promise.resolve(new Response(null, { status: 204, headers: OPEN }));
+  const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") || "");
+  if (!m) return Promise.resolve(bare(req));
+  return CC.tokenOk(m[1]) ? link(req, m[1], true) : app(req);
 });

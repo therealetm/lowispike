@@ -839,7 +839,7 @@
   /* ---------- taps ---------- */
   function onTap(e) {
     var b = e.target.closest('[data-h]'); if (!b || !ROOT) return;
-    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk'); if (!inMain && !inPics) return;
+    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'accounts') return accountsPage();

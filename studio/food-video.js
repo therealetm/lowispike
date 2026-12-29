@@ -55,7 +55,19 @@
 
   /* ---------- the picture ---------- */
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
-  function scene(im, sc, sp) { var fr = C.frame(im.naturalWidth, im.naturalHeight); return {im: im, fr: fr, lay: C.layout(sc.steps.length, fr, sp), steps: sc.steps, title: sc.title}; }
+  /* the photo is cut to the food first (C.crop), then set as large as the board allows; the places are measured on the cut photo */
+  function scene(im, sc, sp, box) {
+    var pw = im.naturalWidth, ph = im.naturalHeight, cr = C.crop(pw, ph, box, sp), mx = D.createElement('canvas').getContext('2d'); mx.font = '700 100px ' + FONT;
+    var wide = sc.steps.map(function (s) { return Math.max(60, mx.measureText(s).width); }), pl = C.place(cr.sw, cr.sh, wide, C.spotsIn(sp, cr, pw, ph));   /* how wide each name is when written: two side by side share their row by it */
+    return {im: im, cr: cr, fr: pl.fr, lay: pl.lay, steps: sc.steps, title: sc.title, px: null};
+  }
+  /* one size for all labels (the smallest that fits), so the board reads as one hand; names too long for four fifths of that share a
+     second, smaller size: never more than two sizes on a board */
+  function sizes(x, sn) {
+    var own = sn.lay.map(function (L, i) { return fit(x, sn.steps[i], L.max, L.px, 40); }), long = own.map(function (o, i) { return o < Math.round(sn.lay[i].px * 0.8); });
+    var pick = function (want) { var v = own.filter(function (o, i) { return long[i] === want; }); return v.length ? Math.min.apply(null, v) : 0; }, big = pick(false), small = pick(true);
+    return own.map(function (o, i) { return long[i] ? small : big; });
+  }
   function rr(x, r, rad) { x.beginPath(); x.moveTo(r.x + rad, r.y); x.arcTo(r.x + r.w, r.y, r.x + r.w, r.y + r.h, rad); x.arcTo(r.x + r.w, r.y + r.h, r.x, r.y + r.h, rad); x.arcTo(r.x, r.y + r.h, r.x, r.y, rad); x.arcTo(r.x, r.y, r.x + r.w, r.y, rad); x.closePath(); }
   function fit(x, text, max, from, least) { var px = from; do { x.font = '700 ' + px + 'px ' + FONT; if (x.measureText(text).width <= max) break; px -= 2; } while (px > least); return px; }
   /* chalk: every line twice, the second a hair off and fainter, so it reads as chalk and not as a ruler */
@@ -71,7 +83,7 @@
     return {w: w, left: left};
   }
   function label(x, sn, i, q, tip) {
-    var L = sn.lay[i], text = sn.steps[i], px = fit(x, text, L.max, 58, 30), m = written(x, text, L.x, L.y, px, YELLOW, clamp(q / 0.55));
+    var L = sn.lay[i], text = sn.steps[i], px = sn.px[i], m = written(x, text, L.x, L.y, px, YELLOW, clamp(q / 0.55));
     var uq = clamp((q - 0.3) / 0.35), pts = [], n = 14, k;
     for (k = 0; k <= Math.round(n * uq); k++) pts.push({x: m.left + m.w * k / n, y: L.y + px * 0.62 + Math.sin(k * 1.9 + i) * 3});
     chalk(x, pts, WHITE, 5);
@@ -96,11 +108,15 @@
     else if (sh.k === 'step') { z = 1.04 + 0.06 * p; var tp = sn.lay[sh.i].tip; if (tp) { cx = tp.x; cy = tp.y; } }
     else if (sh.k === 'all') z = 1.06 - 0.06 * ease(p);
     else z = 1 + 0.05 * p;
+    if (!sn.px) sn.px = sizes(x, sn);
     x.globalAlpha = 1; x.fillStyle = '#0f1513'; x.fillRect(0, 0, C.W, C.H);
-    x.save(); rr(x, fr, 28); x.clip(); x.translate(cx, cy); x.scale(z, z); x.translate(-cx, -cy); x.drawImage(sn.im, fr.x, fr.y, fr.w, fr.h); x.restore();
+    x.save(); rr(x, fr, 28); x.clip(); x.translate(cx, cy); x.scale(z, z); x.translate(-cx, -cy); x.drawImage(sn.im, sn.cr.sx, sn.cr.sy, sn.cr.sw, sn.cr.sh, fr.x, fr.y, fr.w, fr.h); x.restore();
     var at = function (t0) { return t0 ? {x: cx + (t0.x - cx) * z, y: cy + (t0.y - cy) * z} : null; };   /* where a part of the plate is right now */
     shots.forEach(function (s) { if (s.k !== 'step' || tt < s.t0) return; label(x, sn, s.i, clamp((tt - s.t0) / Math.min(1, (s.t1 - s.t0) * 0.85)), at(sn.lay[s.i].tip)); });
-    if (sh.k === 'end' && sn.title) { var px = fit(x, sn.title, 980, 64, 38), q = clamp(p / 0.45); written(x, sn.title, C.W / 2, 84, px, WHITE, q); }
+    /* the title: written in its own band at the top while the first sentence is said, and it stays */
+    var tl = C.titleLines(sn.title), TB = C.TITLE, tq = si === 0 ? clamp(p / 0.6) : 1, ty = TB.y + TB.h / 2;
+    if (tl.length === 1) written(x, tl[0], C.W / 2, ty, fit(x, tl[0], TB.w, 78, 40), WHITE, tq);
+    else if (tl.length) { var tp = Math.min(fit(x, tl[0], TB.w, 60, 34), fit(x, tl[1], TB.w, 60, 34)); written(x, tl[0], C.W / 2, ty - tp * 0.57, tp, WHITE, clamp(tq * 2)); written(x, tl[1], C.W / 2, ty + tp * 0.57, tp, WHITE, clamp(tq * 2 - 1)); }
   }
   function blobOf(cv, type, q) { return new Promise(function (ok) { cv.toBlob(function (b) { ok(b); }, type, q); }); }
 
@@ -142,11 +158,11 @@
     });
   }
 
-  /* make(meal {food (base64 jpeg), title, steps, spots, lang}, onJob) -> Promise<{job, out: {video, stills, sheet, text} | null}>
+  /* make(meal {food (base64 jpeg), title, steps, spots, box (where the food is, 0..1), read (false: the plate was not read), lang}, onJob) -> Promise<{job, out: {video, stills, sheet, text} | null}>
      It never rejects: a video that could not be made comes back as a job with `err` (a reason the page says in plain words). */
   function make(meal, onJob) {
     var AC = W.AudioContext || W.webkitAudioContext, ac = null; try { if (AC) { ac = new AC(); if (ac.resume) ac.resume(); } } catch (e) { ac = null; }   /* inside the tap, so the phone lets it sound later */
-    var id = 'fv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), j = C.job(id, meal); j.ts = Date.now(); j.lang = meal.lang;
+    var id = 'fv' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), j = C.job(id, meal); j.ts = Date.now(); j.lang = meal.lang; j.read = meal.read !== false;
     var tell = function (ev) { j = C.step(j, ev); try { onJob(j); } catch (e) { } return j; };
     var end = function (out) { try { if (ac && ac.close) ac.close(); } catch (e) { } return {job: j, out: out || null}; };
     tell({});
@@ -160,7 +176,7 @@
       return voice(sc.text, sc.lang).then(function (raw) { return decode(ac, raw); }).then(function (buf) {
         if (buf) tell({voiced: true}); else if (noIn) { j.signIn = true; tell({}); }
         tell({to: 'film'});
-        var shots = C.timeline(sc.parts, buf ? buf.duration : 0), sn = scene(im, sc, C.spots(meal.spots, sc.steps.length));
+        var shots = C.timeline(sc.parts, buf ? buf.duration : 0), sn = scene(im, sc, C.spots(meal.spots, sc.steps.length), meal.box);
         j.secs = Math.round(shots[shots.length - 1].t1 * 10) / 10;
         return film(sn, shots, buf, ac, function (p) { tell({pct: p}); }).then(function (r) {
           return stills(r.cv, r.x, sn, shots).then(function (st) {

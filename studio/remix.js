@@ -396,12 +396,14 @@
     var me = W.StudioMe; if (!me || mode === 'photo') return go();
     me.ready({face: false}).then(function (r) { if (r) go(); else off(); });
   }
+  /* the picture of the "Like this" video: the assistant sees with it where it was filmed and how close the camera is */
+  function thumbFor(card) { return card && S.thumb ? S.thumb(card) : ''; }
   function sendAsst() {
     var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
     if (SENDING || !gate()) return;
     if (!faces().length) return say(t('needFace'), 'you');
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
-    var body = C.talkJob({text: c.text, say: sayNow(), card: card, words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: c.mode});
+    var body = C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: c.mode});
     if (!body.like && C.words(body.text) < 2) { say(t('needIdea')); if (f) f.focus(); return; }
     SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
     var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };
@@ -413,7 +415,7 @@
     if (SENDING || !gate()) return;
     if (!faces().length) { tell(t('needFace')); return pageYou(); }
     var card = d.src.id ? sw().filter(function (x) { return x && String(x.id) === d.src.id; })[0] : null, said = d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' ');
-    var body = C.talkJob({text: said || (d.typed ? d.prompt : ''), say: d.sayMode, card: d.src.id || d.src.link ? {id: d.src.id, link: d.src.link, creator: d.src.creator, hook: card && card.hook} : null, words: d.words,
+    var body = C.talkJob({text: said || (d.typed ? d.prompt : ''), say: d.sayMode, card: d.src.id || d.src.link ? {id: d.src.id, link: d.src.link, creator: d.src.creator, hook: card && card.hook} : null, thumb: thumbFor(card), seen: d.read, words: d.words,
       wear: d.wear, wearPic: d.wearPic, lang: outLang(), n: d.n, topic: d.topic, make: d.mode});
     if (!body.like && C.words(body.text) < 2) body.text = C.line(d.prompt, LIM.prompt);
     SENDING = true; paintStage(); paintBar();

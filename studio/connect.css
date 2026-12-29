@@ -133,6 +133,8 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 .ho-steps li.is-now{color:var(--ld-ink,#fff);font-weight:700}
 .ho-steps em{font-style:normal;font-weight:600;color:var(--ld-accent,#7fe7d2);margin-left:6px;white-space:nowrap}
 .ho-steps .ho-spin{width:20px;height:20px;margin:0}
+/* 29 Dec 2026 (evening): the pictures that are here already, while the video is still being made */
+.ho-sofar h2{margin:16px 2px 8px;font-size:17px;line-height:1.25;font-weight:750;color:var(--ld-ink,#fff)}
 .ho-quiet{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(255,206,120,.45);background:rgba(255,206,120,.08)}
 .ho-near{margin-top:-4px;text-align:center;text-wrap:balance}
 /* the preview leaves room for its question and Approve on the first look, whatever the phone */

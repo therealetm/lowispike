@@ -114,7 +114,7 @@ test('the job the room builds: typed words win, then the choice; "the same words
   const j = C.talkJob({ say: 'same', card: CARD, words: { transcript: SAID }, wear: ' black hoodie, in my kitchen ', wearPic: true, lang: 'de', n: 2 });
   assert.deepEqual(Object.keys(j).sort(), ['kind', 'lang', 'like', 'make', 'say', 'seconds', 'text', 'title', 'wear', 'wearPic']);
   assert.equal(j.kind, 'talk_video'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); assert.equal(j.lang, 'de'); assert.equal(j.seconds, C.secOf(2)); assert.equal(j.wear, 'black hoodie, in my kitchen'); assert.equal(j.wearPic, true);
-  assert.deepEqual(j.like, { id: 'V1', link: CARD.link, creator: 'Tom', hook: CARD.hook, said: SAID }); assert.equal(j.title, CARD.hook); assert.equal(j.text, '');
+  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the reference's picture, its first frame in words and its real length go along when they are known. Before: five fields. */ assert.deepEqual(j.like, { id: 'V1', link: CARD.link, creator: 'Tom', hook: CARD.hook, said: SAID, picture: '', first_frame: '', seconds: 0 }); assert.deepEqual([C.talkJob({ card: CARD, thumb: 'https://x.example/p.jpg', seen: { frame: 'Sits in a parked car at night.', sec: 67 } }).like].map(l => [l.picture, l.first_frame, l.seconds])[0], ['https://x.example/p.jpg', 'Sits in a parked car at night.', 67]); assert.equal(j.title, CARD.hook); assert.equal(j.text, '');
   assert.equal(C.talkJob({ text: 'My granola lasts all week.', say: 'same', card: CARD, words: { transcript: SAID } }).say, 'typed', 'typing wins over both choices');
   assert.equal(C.talkJob({ say: 'own', card: CARD, words: { transcript: SAID } }).say, 'own'); assert.equal(C.talkJob({ card: CARD }).say, 'own', 'my own version unless they chose otherwise');
   assert.equal(C.talkJob({ say: 'same', card: CARD, words: null }).say, 'same', 'no saved words, but a link the assistant can listen to');
@@ -126,9 +126,9 @@ test('the job the room builds: typed words win, then the choice; "the same words
 
 test('the server checks the job again: nothing without a video or words, clean one-line fields, and rules an assistant can follow', () => {
   const j = CC.talkJobOf(C.talkJob({ say: 'same', card: CARD, words: { transcript: SAID }, wear: 'black hoodie, in my kitchen', wearPic: true, lang: 'de', n: 2 }));
-  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): v 2, with the free preview first; a photo has none. Before: v 1. */ assert.equal(j.v, 2); assert.equal(j.flow, 'preview_first'); assert.equal(j.workflow, 'talk-like-this'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); assert.equal(j.seconds, 15); assert.equal(j.lang, 'de'); assert.deepEqual(j.inputs, ['you.jpg', 'look.jpg']);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): v 2, with the free preview first; a photo has none. Before: v 1. */ assert.equal(j.v, 2); assert.equal(j.flow, 'preview_first'); assert.equal(j.workflow, 'talk-like-this'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); /* evening: as long as the words need (these few words are short), not what the page guessed. Before: 15. */ assert.equal(j.seconds, Math.max(CC.FILM.shortest, Math.round(SAID.split(/\s+/).length / 2.5))); assert.equal(j.lang, 'de'); assert.deepEqual(j.inputs, ['you.jpg', 'look.jpg']);
   const rules = j.rules.join('\n');
-  assert.match(rules, /ONE vertical 9:16 talking video of about 15 seconds/); assert.match(rules, /The person in it is the one in inputs\/you\.jpg: the same face, hair, skin and age\. Nobody else appears\./);
+  assert.match(rules, new RegExp('ONE vertical 9:16 talking video of about ' + j.seconds + ' seconds')); assert.match(rules, /The person in it is the one in inputs\/you\.jpg: the same face, hair, skin and age\. Nobody else appears\./);
   assert.match(rules, /Same position and framing as the reference video/); assert.match(rules, /The reference talker never appears/); assert.match(rules, /the person's own, not a copy/);
   assert.match(rules, /The look the person asked for \(clothes and place\), which wins over the reference: black hoodie, in my kitchen/); assert.match(rules, /inputs\/look\.jpg shows clothes: the person wears clothes like these\. Take nothing else from that photo\./);
   assert.match(rules, /Say the SAME words as the reference video \(like\.said when it is there, else what is said in the video at like\.link\), faithfully translated into German/);
@@ -143,7 +143,7 @@ test('the server checks the job again: nothing without a video or words, clean o
   assert.equal(CC.talkJobOf({ say: 'own', text: 'left over', like: { id: 'V1' } }).text, '', 'words that are not to be said do not travel');
   assert.equal(CC.talkJobOf({ like: { id: 'V1', link: 'javascript:alert(1)' } }).like.link, ''); assert.equal(CC.talkJobOf({ like: { id: 'V1', link: 'http://plain.example/x' } }).like.link, '');
   const dirty = CC.talkJobOf({ say: 'typed', text: 'Hi <script>x</script>\n\u0000there', title: '<b>T</b>', wear: 'x'.repeat(500), seconds: 9999, lang: 'fr', like: { id: 'i'.repeat(300), said: 's'.repeat(9000) } });
-  assert.ok(!/[<>\n\u0000]/.test(dirty.text + dirty.title)); assert.equal(dirty.wear.length, CC.LIMITS.jobWear); assert.equal(dirty.seconds, 15); assert.equal(dirty.lang, 'en'); assert.equal(dirty.like.id.length, CC.LIMITS.id); assert.equal(dirty.like.said.length, CC.LIMITS.jobSaid);
+  assert.ok(!/[<>\n\u0000]/.test(dirty.text + dirty.title)); assert.equal(dirty.wear.length, CC.LIMITS.jobWear); /* evening: three typed words. Before: 15. */ assert.equal(dirty.seconds, CC.FILM.shortest); assert.equal(dirty.lang, 'en'); assert.equal(dirty.like.id.length, CC.LIMITS.id); assert.equal(dirty.like.said.length, CC.LIMITS.jobSaid);
   assert.ok(Buffer.byteLength(JSON.stringify(dirty)) < 64000, 'far below what one job row holds');
 });
 
@@ -153,7 +153,7 @@ test('what an assistant is told: the tool list, the answer of jobs_list with the
   const it = CC.jobItem({ id: 'j1', kind: 'talk_video', state: 'queued', title: 'T', payload: { v: 1 }, files: [], inputs: [{ name: 'you.jpg', url: 'https://files.example/a' }, { name: 'look.jpg', url: '' }, null] });
   assert.deepEqual(it.inputs, [{ name: 'you.jpg', url: 'https://files.example/a' }]); assert.deepEqual(CC.jobItem({ id: 'j2', kind: 'food_video' }).inputs, []);
   const h = CC.helpDoc('https://db.example'); /* night: and "preview first" and "tell the progress". Before: 4. */ /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): who is in the video and whose voice, in a line of its own. Before: 6. */ assert.equal(h.work.length, 7); assert.match(h.work[2], /always the one in inputs, never anybody else/); assert.match(h.work[4], /^Preview first: make a FREE preview/); assert.match(h.work[5], /job_progress at every step/);
-  assert.match(h.work[3], /talk_video: the person \(inputs: you\.jpg, a link that works for one hour\) as a talking video in the same position and framing as a video they saved \(payload\.like\), vertical 9:16, payload\.seconds long\./);
+  assert.match(h.work[3], /talk_video: the person \(inputs: you\.jpg, a link that works for one hour\) as a talking video in the same position and framing as a video they saved \(payload\.like, and a picture of it in inputs: reference\.jpg\), vertical 9:16, payload\.seconds long\./);
   assert.match(h.work[3], /"same" = what is said in that video, faithfully in payload\.lang; "own" = new words that follow that talker's strategy; "typed" = exactly payload\.text\. payload\.wear and inputs look\.jpg change clothes and place\./);
   assert.match(h.work[6], /upload_start, a PUT of the bytes, and upload_complete with what you used\. The person sees it in the app and posts it themselves\./); assert.match(h.what, /talking videos of the person themselves/);
   assert.match(AI, /<h2>What people ask you to make<\/h2>/); assert.ok(AI.includes('talk_video: the person (inputs: you.jpg'), 'the page at /ai is the same help');
@@ -397,6 +397,7 @@ test('every new word is there in English, German and Spanish, in plain words, an
   assert.match(block, /@media \(max-width:380px\)\{\n  \.rx-opts\{flex-direction:column/); assert.match(block, /@media \(max-height:700px\)/); assert.match(block, /\.rx-card\.rx-job>\.rx-side\{order:-1\}/);
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js v=9 (the row's new
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
-     hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=12"></script>', '<script src="connect-core.js?v=7"></script>', '<script src="connect.js?v=8"></script>', '<script src="handoff.js?v=6"></script>']) assert.ok(HTML.includes(tag), tag);
+     hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged.
+     29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, connect-core.js 8, handoff.js 7. */
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=11"></script>', '<script src="remix.js?v=13"></script>', '<script src="connect-core.js?v=8"></script>', '<script src="connect.js?v=8"></script>', '<script src="handoff.js?v=7"></script>']) assert.ok(HTML.includes(tag), tag);
 });

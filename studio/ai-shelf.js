@@ -63,13 +63,15 @@
   function later(ms) { clearTimeout(timer); timer = setTimeout(function () { if (!seen()) return JOBS && JOBS.some(waits) || !AT ? later(3000) : undefined; load(true); }, ms); }
   /* it did not come: once more after 2, 6 and 20 seconds (right after the start the sign-in is not ready yet), then a minute's rest */
   function missed() { var s = [2000, 6000, 20000][FAILS++]; OFF = Date.now() + (s || 60000); if (s) later(s + 50); return false; }
+  /* the first picture of the video, also while it is being made; never the card with the writing on it (source-card.png) or the collage */
+  function firstPic(fs) { return fs.filter(function (f) { return f.kind === 'image' && !/^(source-card|collage)/.test(f.name || ''); }).sort(function (a, b) { return C.picRank(a.name) - C.picRank(b.name); })[0]; }
   /* an answer of the server, whoever asked for it (the hand-off page asks every few seconds): the row follows at once */
   function took(r) {
     mine(); if (!r || !r.ok || !WHO || r.took) return; r.took = true;
     AT = Date.now(); FAILS = 0;
     var now = Date.now(); (r.jobs || []).forEach(function (j) {      /* an address works for an hour: the one in use stays until it is nearly over, so nothing reloads */
-      var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0], o = URLS[j.id], k = v ? v.path || v.name || '' : '';
-      if ((v || p) && (!o || o.k !== k || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
+      var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = firstPic(fs), o = URLS[j.id], k = v ? v.path || v.name || '' : '';
+      if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
     var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true;
     JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim); keep();
@@ -145,8 +147,10 @@
   function tile(j, pics, old) {
     var ask = asks(j), ok = done(j) || ask, u = URLS[j.id] || {}, img = pics[pk(j)] || pics[j.id] || u.p || '', nm = nameOf(j), inner, b = ok ? null : barOf(j);
     /* being made: the picture of the preview if there is one, the bar, the step and the running time */
-    if (b && b.on) return '<button type="button" class="cs-ait is-making" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + C.t('st_' + b.stage, C.langOf(S.L), {n: NAME})) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<span class="cs-aim"><small>' + esc(C.t('st_' + b.stage, C.langOf(S.L), {n: NAME})) + '</small><span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em></span><b>' + esc(nm) + '</b></button>';
+    /* 29 Dec 2026 (evening): nothing heard for ten minutes: it says so instead of the step, so nobody waits an hour for something that hangs */
+    var says = b && b.on ? C.t(b.quiet ? 'pgSlow' : 'st_' + b.stage, C.langOf(S.L), {n: NAME}) : '';
+    if (b && b.on) return '<button type="button" class="cs-ait is-making' + (b.quiet ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
+      '<span class="cs-aim"><small>' + esc(says) + '</small><span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em></span><b>' + esc(nm) + '</b></button>';
     if (!ok) return '<button type="button" class="cs-ait is-wait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + t(j.state === 'working' ? 'work' : 'wait')) + '"><span class="cs-aiw">' + (age(j) < FRESH ? '<span class="st-spin" aria-hidden="true"></span>' : '') + '<small>' + esc(t(j.state === 'working' ? 'work' : 'wait')) + '</small></span><b>' + esc(nm) + '</b></button>';
     if (img) inner = '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>';
     else inner = u.v ? '<video class="cs-aiv" src="' + esc(u.v) + '#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>' : '';

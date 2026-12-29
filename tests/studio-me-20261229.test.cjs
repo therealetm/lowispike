@@ -6,7 +6,7 @@
    Not checked here: how a real assistant's pictures look, and whether it can copy a voice. Fixture people only. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const CC = require('../studio/connect-core.js'), { world, withWorld, sendStills, CHECKED, LENA, BASE } = require('./studio-world.cjs');
+const CC = require('../studio/connect-core.js'), { world, withWorld, sendStills, CHECKED, LENA, BASE, mp4 } = require('./studio-world.cjs');
 const ME = R('studio/me.js'), FN = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/studio_me_20261229.sql'), CSS = R('studio/connect.css'), PAGE = R('studio/index.html');
 const PH = ['photo-0a1b2c3d.jpg', 'photo-1a2b3c4d.jpg'], WHO = { photos: PH.map(name => ({ name })), voice: { who: 'woman', type: 'INTJ' }, sample: { name: 'voice-0a1b2c3d.wav', sec: 34 }, used: null };
 const job = (o, me) => CC.foodJobOf(Object.assign({ title: 'Eggs and potatoes', steps: ['Eggs', 'Potatoes', 'Tuna'], photo: true }, o), { lang: 'de', app: 'https://lowispike.com/ai/app-de.webp', me }), all = j => j.rules.join('\n');
@@ -70,9 +70,11 @@ test('the function: photos and voice go up once, go along with every open job, a
     r = await app('session.lena.x', { action: 'me_set', sample: { name: vn, sec: 34 } }); assert.equal(r.status, 400); assert.equal(r.j.error, 'no_yes'); assert.equal(db.me[LENA].sample, null, 'no voice without the person\'s yes');
     r = await app('session.lena.x', { action: 'me_set', photos: names, voice: { who: 'woman', type: 'INTJ' }, sample: { name: vn, sec: 34 }, yes: true }); assert.equal(r.j.me.photos.length, 2); assert.ok(db.me[LENA].sample.yes_at, 'when they said yes is kept');
     const id = (await app('session.lena.x', FOOD)).j.id; db.files[LENA + '/' + id + '/in/food.jpg'] = { bytes: 1 }; const P = (await app('session.lena.x', { action: 'pass_open', job: id })).j.url;
-    let j = (await get(P)).j.jobs[0]; assert.deepEqual(j.inputs.map(x => x.name).sort(), ['food.jpg', 'person-1.jpg', 'person-2.jpg', 'voice.wav']); assert.equal(j.payload.voice.sound, 'a woman\u2019s voice'); assert.match(j.payload.voice.rule, /34 seconds/);
-    assert.ok(j.send_back.put_to['still-' + j.payload.shots.length + '.png'], 'an address for the last shot too');
-    r = await app('session.lena.x', { action: 'me_set', photos: [names[1]] }); assert.ok(!db.files[LENA + '/me/' + names[0]], 'a deleted photo leaves the store'); j = (await get(P)).j.jobs[0]; assert.deepEqual(j.payload.person.photos, ['person-1.jpg']); assert.ok(j.inputs.find(x => x.name === 'person-1.jpg').url.includes(names[1]));
+    /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the long parts of a job are small pages of their own; put together again here. Before: all on one page. */
+    const whole = async () => { const o = (await get(P)).j.jobs[0]; for (const x of o.read_first) { const v = (await get(x.open)).j[x.name]; if (x.name === 'inputs') o.inputs = v; else o.payload[x.name] = v; } return o; };
+    let j = await whole(); assert.deepEqual(j.inputs.map(x => x.name).sort(), ['food.jpg', 'person-1.jpg', 'person-2.jpg', 'voice.wav']); assert.equal(j.payload.voice.sound, 'a woman\u2019s voice'); assert.match(j.payload.rules.join(' '), /34 seconds/);
+    assert.ok(j.send_back.names.includes('still-' + j.payload.shots.length + '.png'), 'a name for the last shot too'); assert.ok((await get(P + '/put?job=' + id + '&name=still-' + j.payload.shots.length + '.png')).j.put_to['still-' + j.payload.shots.length + '.png'], 'and an address');
+    r = await app('session.lena.x', { action: 'me_set', photos: [names[1]] }); assert.ok(!db.files[LENA + '/me/' + names[0]], 'a deleted photo leaves the store'); j = await whole(); assert.deepEqual(j.payload.person.photos, ['person-1.jpg']); assert.ok(j.inputs.find(x => x.name === 'person-1.jpg').url.includes(names[1]));
     /* the preview: refused with the questions, taken when checked; the voice it had is kept for the next one */
     await sendStills(db, get, P, id, 9); r = await get(P + '/done?job=' + id + CHECKED + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.deepEqual([r.j.error, r.j.pictures_here, r.j.pictures_needed], ['not_checked_yet', 9, 10]);
     await sendStills(db, get, P, id, 10); r = await get(P + '/done?job=' + id + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.equal(r.j.questions.length, 5); assert.equal(db.jobs[0].state, 'working');
@@ -81,7 +83,7 @@ test('the function: photos and voice go up once, go along with every open job, a
     r = await app('session.lena.x', { action: 'me_set', voice: { who: 'neutral', type: '' } }); assert.equal(r.j.me.used, null);
     /* nobody else, and nothing left */
     assert.equal((await app('session.ana.x', { action: 'me_get' })).status, 403); r = await app('session.lena.x', { action: 'me_clear' }); assert.deepEqual([r.j.me.photos.length, r.j.me.sample], [0, null]); assert.ok(!Object.keys(db.files).some(k => k.includes('/me/')));
-    j = (await get(P)).j.jobs[0]; assert.match(j.payload.rules.join(' '), /NO PERSON IS IN THIS VIDEO/); assert.equal(said.length, 0, 'nothing is logged');
+    j = await whole(); assert.match(j.payload.rules.join(' '), /NO PERSON IS IN THIS VIDEO/); assert.equal(said.length, 0, 'nothing is logged');
   });
 });
 test('the function: a talking video has the same voice and the extra photos, and its preview is checked too', async () => {
@@ -89,8 +91,11 @@ test('the function: a talking video has the same voice and the extra photos, and
   await withWorld(db, async ({ app, get }) => {
     db.files[LENA + '/me/' + PH[0]] = { bytes: 1 }; db.me[LENA] = { photos: [{ name: PH[0] }], voice: { who: 'woman', type: '' }, sample: null, used: null };
     const id = (await app('session.lena.x', { action: 'job_create', kind: 'talk_video', title: 'Me', text: 'My granola lasts all week', say: 'typed', lang: 'de' })).j.id; db.files[LENA + '/' + id + '/in/you.jpg'] = { bytes: 1 };
-    const P = (await app('session.lena.x', { action: 'pass_open', job: id })).j.url, j = (await get(P)).j.jobs[0]; assert.deepEqual(j.inputs.map(x => x.name).sort(), ['person-1.jpg', 'you.jpg']); assert.match(j.payload.rules.join(' '), /a woman\u2019s voice, speaks German/);
-    let r = await get(P + '/done?job=' + id + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.deepEqual(r.j.questions.map(q => q.key || String(q).split(':')[0]), ['person', 'real']); r = await get(P + '/done?job=' + id + '&checked=person,real&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 200);
+    const P = (await app('session.lena.x', { action: 'pass_open', job: id })).j.url, part = async n => (await get(P + '/part?job=' + id + '&name=' + n)).j[n]; assert.deepEqual((await part('inputs')).map(x => x.name).sort(), ['person-1.jpg', 'you.jpg']); assert.match((await part('rules')).join(' '), /a woman\u2019s voice, speaks German/);
+    /* evening: its picture is there before the preview, as for a cooking video, and one more question (the clothes; place and framing only where there is a reference). Before: no picture asked for, ['person', 'real']. */
+    let r0 = await get(P + '/done?job=' + id + '&checked=person,clothes,real&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r0.status, 409); assert.deepEqual([r0.j.error, r0.j.pictures_needed], ['not_checked_yet', 1]); await sendStills(db, get, P, id, 1);
+    let r = await get(P + '/done?job=' + id + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.deepEqual(r.j.questions.map(q => q.key || String(q).split(':')[0]), ['person', 'clothes', 'real']); r = await get(P + '/done?job=' + id + '&checked=person,real&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); r = await get(P + '/done?job=' + id + '&checked=person,clothes,real&video_url=' + enc(WEB + '/final.mp4')); assert.deepEqual([r.status, r.j.error, r.j.seconds, r.j.seconds_min, r.j.seconds_max], [422, 'preview_wrong_length', 20, 3, 13], 'evening: twenty seconds for six words');
+    db.web['/short.mp4'] = [mp4({ sec: 5 }), 'video/mp4']; r = await get(P + '/done?job=' + id + '&checked=person,clothes,real&video_url=' + enc(WEB + '/short.mp4')); assert.equal(r.status, 200);
   });
 });
 

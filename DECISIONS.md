@@ -5433,3 +5433,19 @@ Status: accepted. Emmanuel: "some people have been cheating and they've been usi
 - For You shows video links only, so it needs no label. While walking it, the New post page with a link in it was half English in German and Spanish; every line has its translation now.
 
 Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community-feed.js`, `cam-sheet.js`, `meal-detail-core.js`, `profile-page.js`, `ranking.js`, `index.html`, `u/index.html`, `sw.js`; `tests/ai-photo-20261229.test.cjs`.
+
+## 29 Dec 2026: the assistant gets what the rules assume
+
+**Status:** Accepted
+
+**Context:** Two real runs of a video job went wrong. A talking video had to have "the same position and framing as the reference", but the assistant was never given a picture of the reference, its place was not named anywhere, and nobody asked about it before the preview was taken. A free preview hung for 48 minutes: the encode put a looped still into a zoom that multiplies every frame, so it could not end; the app said nothing, and no picture had been sent before. After "Approve" the person had to paste a second link. The page behind the link was so long that some readers cut it off.
+
+**Decision:**
+- A talking video carries a picture of the reference (`reference.jpg`: the cover LOWiSPIKE keeps, or YouTube's own), its first frame in words when it was watched in the app, and its real length. The source card names place, framing, camera, hands, light and clothes before any picture is made. `checked` needs `place` and `framing` when there is a reference, and `clothes` always. The length comes from the original or from the number of words, never a fixed 30 seconds.
+- The encode is a tested recipe with numbers (`payload.encode`): one still, one piece with a fixed number of frames; 3 minutes, 25 MB aimed for, 60 MB at most. Pictures are sent before anything is encoded.
+- The server looks into every video before it takes it (size, whole or not, length, shape, sound). A no is a word and numbers (`preview_too_large`, `max_mb`), and the job stays open.
+- The assistant says something every 2 minutes. After 10 silent minutes the page and the tile say that it takes longer than usual.
+- One job has one address for its whole life, worked out by the server from the job. After "Approve" the person does nothing. Only when nothing happened for 7 minutes does the page offer the chat.
+- The page behind the link is short (about 11 KB); rules, scripts, pictures and files are small pages of their own.
+
+**Consequences:** The place and the framing of a reference are read off its picture by the assistant; the app does not pay an AI to describe it. An assistant that cannot do anything in the background still needs one word ("go on") after the OK; the page says so. A video that cannot be looked at just now (the store does not answer) is taken as it is.

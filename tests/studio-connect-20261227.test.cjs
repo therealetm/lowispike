@@ -676,13 +676,16 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
      https and an open-internet host, and where that name points, before EVERY hop (a redirect is never followed blindly), a time limit, 60 MB at most (by the header
      and while reading), and the file's kind by its first bytes. Every other fetch still goes to the project itself. Before: none. */
   const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); const out1 = urls.filter(u => u === 'fetch(at0'); assert.equal(out1.length, 1, 'one request to the outside, no second one');
-  for (const u of urls) if (u !== 'fetch(at0') assert.match(u, /^fetch\(URL0 \+ "\/(rest|auth|storage)\/v1\//, u);
-  const pull = FN.slice(FN.indexOf('async function pullIn('), FN.indexOf('async function pullIn(') + 2600); assert.ok(FN.indexOf('async function pullIn(') > 0);
+  for (const u of urls) if (u !== 'fetch(at0' && u !== 'fetch(url') assert.match(u, /^fetch\(URL0 \+ "\/((rest|auth|storage)\/v1\/|functions\/v1\/tiktok-meta")/, u);
+  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the picture of the reference comes from our own function tiktok-meta (it keeps the covers), and a video that is here already is read back
+     through the store's own signed link (filmIn). Before: rest, auth and storage only. */
+  assert.equal(urls.filter(u => u === 'fetch(url').length, 1); assert.match(FN, /const url = await signedDownload\(path\); if \(!url\) return \{ size: 0, film: null \};/, 'that one address is the store\'s own');
+  const pull = FN.slice(FN.indexOf('async function pullIn('), FN.indexOf('async function pullIn(') + 3400); assert.ok(FN.indexOf('async function pullIn(') > 0);
   assert.ok(pull.indexOf('if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why:') > 0 && pull.indexOf('if (!CC.urlOk(at0)') < pull.indexOf('fetch(at0'), 'the address is checked before anything is asked of it');
   assert.match(pull, /r = await fetch\(at0, \{ redirect: "manual", signal: stop, headers: \{ Accept: "video\/mp4,image\/\*;q=0\.9,\*\/\*;q=0\.5" \} \}\);/, 'no key, no session and no cookie go with it');
   assert.match(pull, /const stop = AbortSignal\.timeout\(45000\);/); assert.match(pull, /hop < 4/);
   assert.match(pull, /if \(!r\.ok \|\| !r\.body\) \{ await r\.body\?\.cancel\(\); return \{ why:/);
-  assert.match(pull, /if \(Number\(r\.headers\.get\("content-length"\) \|\| 0\) > CC\.PASS\.maxBytes\) \{ await r\.body\.cancel\(\); return \{ why:/); assert.match(pull, /size \+= value\.length; if \(size > CC\.PASS\.maxBytes\) \{ await rd\.cancel\(\); return \{ why:/);
+  assert.match(pull, /if \(Number\(r\.headers\.get\("content-length"\) \|\| 0\) > CC\.PASS\.maxBytes\) \{ await r\.body\.cancel\(\); return tooLarge\(/); assert.match(pull, /size \+= value\.length; if \(size > CC\.PASS\.maxBytes\) \{ await rd\.cancel\(\); return tooLarge\(size\);/); /* evening: "too large" says the numbers. Before: return { why: ... }. */
   assert.match(pull, /const what = CC\.sniff\(all\) as Row \| null;\n\s+if \(!what \|\| what\.kind !== want\) return \{ why:/);
   { const C2 = require('../studio/connect-core.js'); assert.equal(C2.PASS.maxBytes, 60 * 1024 * 1024);
     for (const u of ['http://files.example/a.mp4', 'https://localhost/a.mp4', 'https://10.0.0.5/a.mp4', 'https://127.0.0.1/a.mp4', 'https://[::1]/a.mp4', 'https://db.internal/a.mp4', 'https://box.local/a.mp4', 'https://user@files.example/a.mp4', 'ftp://files.example/a.mp4', 'file:///etc/passwd', '']) assert.equal(C2.urlOk(u), false, u);
@@ -889,12 +892,13 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
-     its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=7"></script>') && at('<script src="connect-core.js?v=7"></script>') < at('<script src="connect.js?v=8"></script>') && at('<script src="connect.js?v=8"></script>') < at('<script src="home.js?v='));
+     its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
+     29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=8"></script>') && at('<script src="connect-core.js?v=8"></script>') < at('<script src="connect.js?v=8"></script>') && at('<script src="connect.js?v=8"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=8"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=8"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=8"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=8"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=3"><\/script>\n<script src="handoff\.js\?v=6"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=6"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=8">') < at('</head>'));
+  assert.match(HTML, /<script src="connect\.js\?v=8"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=3"><\/script>\n<script src="handoff\.js\?v=7"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=7"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=9">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me)(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the progress bar glides to its new width and a folded part turns its arrow; both stand still under reduced motion. Before: no exception. */ assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i,\.ho-more summary::after\{transition:none\}\}/);

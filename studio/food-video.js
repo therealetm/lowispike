@@ -38,12 +38,14 @@
   }
 
   /* ---------- the voice ---------- */
+  var noIn = false;   /* the last voice was not asked for because nobody is signed in */
   function voice(text, lang) {
+    noIn = false;
     var sb = S.sb && S.sb(); if (!sb) return Promise.resolve(null);
     var stop = new Promise(function (ok) { setTimeout(function () { ok(null); }, 45000); });
     var ask = sb.auth.getSession().then(function (r) {
-      var s = r && r.data && r.data.session; if (!s) return null;
-      return fetch(SBURL + '/functions/v1/knowledge-voice', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({action: 'note', text: text, lang: lang})})
+      var s = r && r.data && r.data.session; if (!s) { noIn = true; return null; }
+      return fetch(SBURL + '/functions/v1/knowledge-voice', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({action: 'plate', text: text, lang: lang})})
         .then(function (r2) { return r2.ok ? r2.json() : null; })
         .then(function (j) { if (!j || !j.ok || !j.audio) return null; var bin = atob(j.audio), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; });
     }).catch(function () { return null; });
@@ -156,7 +158,7 @@
       if (!fine) { tell({fail: 'photo'}); putMeta(j); return end(); }
       tell({to: 'voice'});
       return voice(sc.text, sc.lang).then(function (raw) { return decode(ac, raw); }).then(function (buf) {
-        if (buf) tell({voiced: true});
+        if (buf) tell({voiced: true}); else if (noIn) { j.signIn = true; tell({}); }
         tell({to: 'film'});
         var shots = C.timeline(sc.parts, buf ? buf.duration : 0), sn = scene(im, sc, C.spots(meal.spots, sc.steps.length));
         j.secs = Math.round(shots[shots.length - 1].t1 * 10) / 10;

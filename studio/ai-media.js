@@ -227,7 +227,7 @@
       var u = urlsOf(FD), name = function (i) { return (i + 1) + ' / ' + u.stills.length; };
       h += '<p class="am-ok" role="status">' + esc(ft('ready')) + '</p>' +
         '<video class="am-vid" src="' + u.video + '"' + (u.stills.length ? ' poster="' + u.stills[u.stills.length - 2 < 0 ? 0 : u.stills.length - 2] + '"' : '') + ' playsinline controls loop></video>' +
-        (j.voiced ? '' : '<p class="note">' + esc(ft('noVoice')) + '</p>') + (j.kept === false ? '<p class="am-err">' + esc(ft('eSpace')) + '</p>' : '') +
+        (j.voiced ? '' : '<p class="note">' + esc(ft(j.signIn ? 'noVoiceIn' : 'noVoice')) + '</p>') + (j.kept === false ? '<p class="am-err">' + esc(ft('eSpace')) + '</p>' : '') +
         '<button class="btn pri" data-am="vsave">' + esc(ft('save')) + '</button><button class="btn" data-am="vpost">' + esc(ft('post')) + '</button>' +
         (u.stills.length ? '<p class="note">' + esc(ft('pics')) + '</p><div class="am-strip">' + u.stills.map(function (s, i) { return '<button type="button" class="am-pic" data-am="vpic" data-i="' + i + '" aria-label="' + esc(name(i)) + '"><img alt="" src="' + s + '"></button>'; }).join('') + '</div>' : '') +
         (FD.out.sheet ? '<button class="btn" data-am="vsheet">' + esc(ft('sheet')) + '</button>' : '') +

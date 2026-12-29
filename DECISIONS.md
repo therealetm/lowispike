@@ -5219,3 +5219,13 @@ Consequences: supersedes "the controls are rounded squares in the header's corne
 ## 29 Dec 2026: no note lies over Today (today-quiet)
 
 Right after a food photo three small notes covered the Today page: the companion's line, the "XP to go" chip and "First time logged". The XP card at the top of Today already says what came in, and the companion is not on screen there. So on Today and its rooms (`html.rd-wardon`) the three stay away (`praise.js`, `herb-quests.js`); the companion's line also stays away in the Studio. On her own tab everything speaks as before, and a new form still says so everywhere. Test: `tests/today-quiet-20261229.test.cjs`.
+
+## 29 Dec 2026: Muse bridge — permanent links, assistant jobs, return-upload
+
+Emmanuel: "update my app so that this works. Also the AI generation thing also make it work. It should be connected to Muse. Just figure out the best way. Without my help."
+
+- **Permanent named links.** A new Connect-your-AI link never switches an old one off (max 10 on); each is revoked by name/id only. No more resending links because one was rotated.
+- **Food video Make = job for your assistant.** "Make the video" queues a `food_video` job (title, steps, bite, locked chalk workflow rules) for the person's own Muse/assistant. No Google/Gemini billing, no credits. If the meal-plan read fails, manual defaults keep the flow moving.
+- **Return-upload.** Assistant MCP tools `jobs_list`, `upload_start` (signed upload to private bucket `studio-assistant`, MP4/JPG/PNG/WEBP, 100 MB), `upload_complete` (paths must be under own uid/job, objects verified) mark the job Ready.
+- **Studio Ready.** Connect page lists queued/ready jobs with preview, per-file download, Delete, and Post it (share sheet) — posting is only ever the person's tap. Assistant never posts, never spends.
+- **Deploy:** run `supabase/tx/studio_claude_bridge_20261229.sql`, then `supabase functions deploy studio-mcp`. Until then the new actions answer not-yet and nothing is faked live.

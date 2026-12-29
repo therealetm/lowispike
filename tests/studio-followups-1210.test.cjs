@@ -28,7 +28,8 @@ test('the phones load the changed helpers: ai-media.js, ai-use.js and live-core.
      are paid). Before: v=5 and v=4 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): ai-media.js v14, its Food video page films on the phone (v8 the same morning). Before: v=7 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone", the food fills the frame): ai-media.js v15, it keeps the food's box and says what the video cost and who made it. Before: v=14 */
-  assert.match(h, /<script src="ai-media\.js\?v=15"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=5"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
+  /* updated 29 Dec 2026, later (the hand-off, studio/handoff.js): ai-media.js v16, the Food video page's first button hands the plate to the person's own assistant; the on-phone video is the second. Before: v=15 */
+  assert.match(h, /<script src="ai-media\.js\?v=16"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=5"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
 });
 
 test('engEchoes: a reading repeated for another text is an echo; the same text twice is not; the second answer that echoes again fails as "sense"', () => {

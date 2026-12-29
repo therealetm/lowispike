@@ -451,3 +451,7 @@ The order of a request at the assistant's door: preflight answered → origin ch
 - `cook-tab-order.js` holds Cook's order and first-tab rule and uses the same engine.
 - The Creator Studio page (`studio/index.html`) loads `../community-tab-order.js` and `../bar-order.js` before `home.js`. `studio/home.js` draws its bar in the usual order and knows nothing of this; the order is applied to the drawn nodes.
 - Load order in `index.html`: `community-tab-order.js`, then `bar-order.js`, both before `community-rooms-ui.js`.
+
+## Studio: the hand-off (29 Dec 2026, later)
+
+DECISIONS.md "Send to your assistant in two taps (handoff)". `studio/handoff.js` (`window.StudioHandoff = {open, name, word}`, loaded after `connect.js`) is the one page every room uses to hand a job to the person's assistant: the room passes `{make: () => Promise<job id>}` (or `{job}` for one that waits, or nothing to connect only); the page asks `studio-mcp` for a pass (`pass_open`), shows the two buttons and watches the job through `StudioConnect.jobList()`. The rules live in `studio/connect-core.js` (`PASS`, `HELPER`, `passDoc`, `passSay`, `urlOk`, `sniff`; synced to the function's `connect-core.ts` by `scripts/sync-connect-core.cjs`). On the server `doorOf` routes `/go/<pass>[/done|/key]` to `pass()`, which reads jobs with the same code as the tools, pulls a file in by its address (`pullIn`: checked address, 45 s, 60 MB, type by first bytes, service upload into `studio-assistant`) and sets the job ready. No new dependency; no file outside `studio/`, `supabase/` and the docs.

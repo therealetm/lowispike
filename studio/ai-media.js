@@ -196,8 +196,6 @@
      second app. The road through the person's own assistant stays as one quiet line under the button. */
   function FC() { return W.StudioFoodCore; }
   function ft(k, v) { return FC().t(k, L, v); }
-  var ASKED = 'lowi.fv.asked';
-  function askedMin() { var a = 0; try { a = +localStorage.getItem(ASKED) || 0; } catch (e) { } var m = Math.floor((Date.now() - a) / 60000); return a && m >= 0 && m < 1440 ? m : -1; }
   function freeUrls(fd) { if (fd.urls) { [fd.urls.video].concat(fd.urls.stills).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } }); fd.urls = null; } }
   function urlsOf(fd) { if (!fd.urls && fd.out) fd.urls = {video: URL.createObjectURL(fd.out.video), stills: (fd.out.stills || []).map(function (b) { return URL.createObjectURL(b); })}; return fd.urls; }
   function loadMade() {
@@ -226,7 +224,7 @@
     /* 29 Dec 2026: no members' door in front of it any more: the food video is made on the phone and is for everyone */
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
-    el.classList.add('on'); paintFood(); loadMade(); var fd = FD;
+    el.classList.add('on'); paintFood(); loadMade(); loadJobs(); var fd = FD;
     signed().then(function (ok) { if (FD === fd && !ok) { fd.guest = true; paintFood(); } });
     if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
   }
@@ -257,9 +255,16 @@
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
         (FD.unread && FD.food && !busy && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') +
         (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
-        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? '<button class="btn pri" data-am="vmake">' + esc(t('makeV')) + '</button><p class="note am-who">' + esc(ft('cost', {more: FD.guest ? '' : ft('costMore')})) + '</p>' : '');
-      if (FD.steps.length && !busy) { var m = askedMin(); h += m >= 0 ? '<p class="note">' + esc(ft('askWait', {m: m})) + ' <button class="pill" data-am="vaskopen">' + esc(t('foodT')) + ' ›</button></p>' : '<button type="button" class="am-link" data-am="vask">' + esc(ft('ask')) + '</button>'; }
+        /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
+           the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
+        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse">' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' : '') +
+          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: FD.guest ? '' : ft('costMore')})) + '</p>' : '');
     }
+    /* what the assistant has or sent back: one row each, the same page as the hand-off */
+    var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
+    if (asked.length && !busy && HO()) h += '<label>' + esc(ft('fromHelper', {n: HO().name()})) + '</label><div class="am-made">' + asked.map(function (x) {
+      var m = Math.max(0, Math.round((Date.now() - new Date(x.created_at).getTime()) / 60000));
+      return '<button type="button" class="btn am-row" data-am="vjob" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + esc(x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m})) + '</small></button>'; }).join('') + '</div>';
     var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });
     if (others.length && !busy) h += '<label>' + esc(ft('made')) + '</label><div class="am-made">' + others.map(function (x) { return '<button type="button" class="btn am-row" data-am="vopen" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + (x.secs ? Math.round(x.secs) + ' s' : '') + '</small></button>'; }).join('') + '</div>';
     el.innerHTML = h + '</div>';
@@ -293,12 +298,16 @@
     var FV = W.StudioFoodVideo, fd = FD, meta = (fd.made || []).filter(function (x) { return x.id === id; })[0]; if (!FV || !meta) return;
     FV.files(id).then(function (out) { if (FD !== fd || !out || !out.video) return; freeUrls(fd); fd.job = meta; fd.out = out; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; });
   }
+  /* 29 Dec 2026, later: the plate goes to the person's own assistant. The job (title, parts, the photo itself) is made at the tap
+     and the hand-off page takes over: copy, open, and the finished video comes back to that page and to the rows below. */
+  function HO() { return W.StudioHandoff && W.StudioConnect && W.StudioConnect.jobSend ? W.StudioHandoff : null; }
+  function loadJobs() { var CN = W.StudioConnect, fd = FD; if (!CN || !CN.jobList || !fd) return; CN.jobList().then(function (r) { if (FD !== fd || !r.ok) return; fd.jobs = r.jobs; paintFood(); }); }
   function askFood() {
-    var CN = W.StudioConnect; if (!CN || !CN.jobCreate) return;
-    CN.jobCreate({kind: 'food_video', title: FD.title, steps: FD.steps, bite: false})
-      .then(function () { try { localStorage.setItem(ASKED, String(Date.now())); } catch (e) { } S.toast(ft('askSent')); paintFood(); })
-      .catch(function (e) { var m = String(e && e.message || ''); if (m === 'not_yet' || m === 'no_link') { if (CN.open) CN.open(); } else S.toast(t('fail')); });
+    var fd = FD, ho = HO(); if (!ho || !fd.food || !fd.steps.length) return;
+    ho.open({make: function () { return toBlob(fd.cut || asUrl(fd.food)).then(function (bl) { return W.StudioConnect.jobSend({kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: true}, {'food.jpg': bl}); }); },
+      onClose: loadJobs, onGone: loadJobs});
   }
+  function openJob(id) { var ho = HO(); if (ho) ho.open({job: String(id || ''), onClose: loadJobs, onGone: loadJobs}); }
   /* picture to picture: each step 1.1 s with a slow push-in and a quick pop, the last picture (the bite) 2.6 s; 1080x1920, 30 fps */
   function recMime() { var M = W.MediaRecorder; if (!M) return ''; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].filter(function (m) { try { return M.isTypeSupported(m); } catch (e) { return false; } })[0] || ''; }
   function assemble(urls, bite) {
@@ -352,8 +361,8 @@
     if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); paintFood(); var was = FD.cut, fdc = FD; return cutFood().then(function () { if (FD === fdc && fdc.cut !== was) paintFood(); }); }
     if (k === 'vmake') return makeFood();
     if (k === 'vin') return door();
-    if (k === 'vask') return askFood();
-    if (k === 'vaskopen') return W.StudioConnect && W.StudioConnect.open && W.StudioConnect.open();
+    if (k === 'vmuse') return askFood();
+    if (k === 'vjob') return openJob(b.dataset.id);
     if (k === 'vopen') return openMade(b.dataset.id);
     if (k === 'vagain') { freeUrls(FD); FD.out = null; FD.job = null; if (FD.food && FD.steps.length) return makeFood(); return paintFood(); }
     if (k === 'vdel') { var did = FD.job && FD.job.id; freeUrls(FD); FD.out = null; FD.job = null; paintFood(); return did && W.StudioFoodVideo ? W.StudioFoodVideo.drop(did).then(loadMade) : null; }

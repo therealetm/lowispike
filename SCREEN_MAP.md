@@ -604,3 +604,16 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 ## Studio: Food video (29 Dec 2026)
 
 Studio > You > AI > "Make a food video" (also the app's own door into the Studio with a meal photo): choose the meal photo, the parts appear as chips (✕ leaves one out), "Make the video" films it on the phone with a progress card, then the ready page (video, Save video, Post it, the single pictures, the sheet, the words, Make it again, Delete) and the list "Your food videos". "More AI" under it opens the page with Make a video (AI), Connect your AI, AI credits and Your own key. DECISIONS.md "Food video: one tap, made on the phone".
+
+## Studio: Send to your assistant (29 Dec 2026, later; `studio/handoff.js`; DECISIONS.md "Send to your assistant in two taps (handoff)")
+
+- **Ways in:** Food video page > "Make it with {name}" (and each row under "From {name}"); the "Make a video" room > "Send to {name}" in the bar, on the calm card, and on a job that still waits; Connect your AI > "Connect {name}". {name} is `connect-core.js` `HELPER.name`.
+- **Page `handoff`** (`#pg-handoff`, class `cx-page ho-page`; Back and Escape go one step to the room it came from). Its body carries `data-state`:
+  - `busy`: "Getting it ready…" while the job and the pass are made.
+  - `send`: the headline ("{name} makes this video for you."), one line that it costs no credits here, button 1 "Copy for {name}" (turns to "Copied"), button 2 "Open {name}" when `HELPER.open` is set; without it button 1 is "Send to {name}" (the phone's Send sheet) with "Copy it instead" under it. Then "Paste it into {name} and send. Your video lands here by itself.", the message itself (selectable), the state line ("Waiting for {name}…" / "{name} is working on it… N min"), "No {name} yet? Get it free" when `HELPER.get` is set, the fine print (one job, the photo you chose, 3 hours, cannot post or spend) and "Delete".
+  - `done` (title "From {name}"): "Your video is here.", the video, any stills, "Save video", "Post it" (the phone's share sheet; only then the job is marked posted), "Delete" (second tap confirms).
+  - `joined`: after a connect-only pass was traded for a key: "{name} is connected."
+  - `gone` / `fail` / `limit`: a sentence in words and "Try again" / "Make a new one".
+- The page asks the server only while it is on screen (every 6 s, at most 30 minutes) and picks up again when the app comes back to the front. Nothing opens by itself.
+- **Studio menu, AI group** (29 Dec 2026, later): "Talking video / You, talking like a video you saved" (`remix`), "Cooking video / From a photo of your meal" (`pfood`), "More AI / Your AI assistant, credits" (`aimore`).
+- **Food video page** (29 Dec 2026, later): under the chips: "Make it with {name}" (primary; note "A real AI video of your plate. {name} makes it; it costs no credits here."), "Quick storyboard on this phone" (note: free, made on this phone from the photo, own words, computer voice), then "From {name}" with one row per job ("Ready" / "Waiting · N min").

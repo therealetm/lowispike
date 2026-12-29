@@ -334,14 +334,30 @@ test('the way in: every row of the More AI page reacts to a tap (it was dead: th
   const HOME = R('studio/home.js'), tap = HOME.slice(HOME.indexOf('  function onTap(e) {'), HOME.indexOf('  function onTap(e) {') + 900);
   assert.match(tap, /inPics = b\.closest\('#pg-pics, #pg-talk, #pg-aimore'\); if \(!inMain && !inPics\) return;/);
   assert.match(HOME, /P\.push\('aimore', \{/); for (const k of ['remix', 'connect', 'pcred', 'pkey']) assert.match(HOME, new RegExp("if \\(k === '" + k + "'\\) return "), k + ' has its tap');
-  assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/); assert.match(R('studio/index.html'), /<script src="home\.js\?v=18"><\/script>/);
+  assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
+  /* 29 Dec 2026, later (the Studio's two main rows): home.js?v=19. The talking video (remix) left the More AI page and is a main row
+     (its tap is the same line, pinned above); More AI now holds credits, the assistant and the own key. Before: v=18, remix in More AI. */
+  assert.match(R('studio/index.html'), /<script src="home\.js\?v=19"><\/script>/);
+  const more = HOME.slice(HOME.indexOf('  function aiMoreRows() {'), HOME.indexOf('  function aiMoreRows() {') + 700);
+  assert.match(more, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\)/); assert.match(more, /rows = connectRow\(rows\);/); assert.doesNotMatch(more.split('\n  }')[0], /row\('remix'/);
 });
 
 test('nobody is named: no assistant product and no company, in the new files either', () => {
   const NAMES = ['edualc', 'tpgtahc', 'inimeg', 'ianepo', 'ciporhtna', 'tolipoc', 'ytixelprep', 'korg', 'lartsim', 'keespeed', 'tfosorcim', 'elgoog', 'esum', 'aknit'].map(s => s.split('').reverse().join(''));
   const re = new RegExp('\\b(' + NAMES.join('|') + ')', 'i');
-  for (const f of ['studio/connect/index.html', 'ai/index.html', 'supabase/tx/studio_connect_yes_20261229.sql', 'tests/studio-connect-yes-20261229.test.cjs', 'studio/connect.js', 'studio/connect-core.js', 'studio/connect.css', 'supabase/functions/studio-mcp/index.ts'])
-    assert.equal((re.exec(R(f)) || [null])[0], null, f);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the owner wants the one assistant named on the buttons): exactly ONE name
+     may stand in exactly ONE place, connect-core.js's HELPER line, and every word reaches it through {n}. Everything else stays
+     nameless: every other name in connect-core.js, and every name in the other files. Before: no name anywhere. */
+  const CORE = 'studio/connect-core.js', one = NAMES[NAMES.length - 2], oneRe = new RegExp('\\b' + one, 'gi');
+  for (const f of ['studio/connect/index.html', 'ai/index.html', 'supabase/tx/studio_connect_yes_20261229.sql', 'tests/studio-connect-yes-20261229.test.cjs', 'studio/connect.js', 'studio/connect-core.js', 'studio/connect.css', 'supabase/functions/studio-mcp/index.ts']) {
+    const src = R(f), txt = f === CORE ? src.replace(/^  var HELPER = \{name: '[A-Z][a-z]+', open: 'https:\/\/[a-z.]+\/', get: 'https:\/\/[a-z.]+\/join', code: '[A-Z0-9]{0,12}'\};$/m, '') : src;
+    assert.equal((re.exec(txt) || [null])[0], null, f);
+  }
+  assert.equal(R(CORE).split('\n').filter(l => { oneRe.lastIndex = 0; return oneRe.test(l); }).length, 1, 'the name stands on one line of the whole file (its name and its own two public addresses)');
+  const C2 = require('../studio/connect-core.js'); assert.equal(C2.HELPER.name.toLowerCase(), one);
+  /* and no word of the table carries it: the tables say {n} */
+  for (const k of Object.keys(C2.TX || {})) for (const w of [].concat(C2.TX[k])) assert.ok(!oneRe.test(String(w)) || (oneRe.lastIndex = 0, false), k);
+  for (const k of ['hoAdd', 'hoT', 'hoDoneT']) for (const l of ['en', 'de', 'es']) { assert.match(C2.t(k, l, {n: C2.HELPER.name}), new RegExp(C2.HELPER.name)); assert.doesNotMatch(C2.t(k, l, {n: C2.HELPER.name}), /[{}]/); }
 });
 
 /* 29 Dec 2026, later: the page said "That did not work" for everybody with two connected assistants. The state function read

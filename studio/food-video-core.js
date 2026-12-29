@@ -215,10 +215,18 @@
     eDevice: ['This browser cannot film videos. Open LOWiSPIKE in Safari or Chrome and tap Make the video.', 'Dieser Browser kann keine Videos filmen. Öffne LOWiSPIKE in Safari oder Chrome und tippe auf Video machen.', 'Este navegador no puede grabar vídeos. Abre LOWiSPIKE en Safari o Chrome y toca Hacer el vídeo.'],
     eSpace: ['The video is made, but this phone is too full to keep it. Save it now.', 'Das Video ist fertig, aber auf dem Handy ist kein Platz, um es zu behalten. Speichere es jetzt.', 'El vídeo está hecho, pero el móvil está lleno. Guárdalo ahora.'],
     eStopped: ['The video stopped half way because the page was closed. Nothing was charged. Tap to make it again.', 'Das Video hat mittendrin aufgehört, weil die Seite zu war. Es wurde nichts berechnet. Tippe, um es nochmal zu machen.', 'El vídeo se paró a medias porque la página se cerró. No se cobró nada. Toca para hacerlo otra vez.'],
+    /* 29 Dec 2026, later: the real AI video is made by the person's own assistant ({n}); the on-phone one is the storyboard */
+    withHelper: ['Make it with {n}', 'Mit {n} machen', 'Hacerlo con {n}'],
+    withHelperS: ['A real AI video of your plate. {n} makes it; it costs no credits here.', 'Ein echtes KI-Video von deinem Teller. {n} macht es; hier kostet es keine Credits.', 'Un vídeo de IA de verdad de tu plato. Lo hace {n}; aquí no cuesta créditos.'],
+    board: ['Quick storyboard on this phone', 'Schnelles Storyboard auf diesem Handy', 'Storyboard rápido en este móvil'],
+    boardOnly: ['Make the video', 'Video machen', 'Hacer el vídeo'],
+    fromHelper: ['From {n}', 'Von {n}', 'De {n}'],
+    jobReady: ['Ready', 'Fertig', 'Listo'],
+    jobWait: ['Waiting · {m} min', 'Wartet · {m} Min.', 'Esperando · {m} min'],
     ask: ['Or let your own AI assistant make a longer one', 'Oder lass deinen eigenen KI-Assistenten ein längeres machen', 'O deja que tu propio asistente de IA haga uno más largo'],
     askWait: ['Waiting for your assistant · {m} min. Open your assistant and tell it to check LOWiSPIKE.', 'Warte auf deinen Assistenten · {m} Min. Öffne deinen Assistenten und sag ihm, er soll bei LOWiSPIKE nachsehen.', 'Esperando a tu asistente · {m} min. Abre tu asistente y dile que mire en LOWiSPIKE.'],
     askSent: ['Sent. Open your assistant and tell it to check LOWiSPIKE. The finished video appears here.', 'Gesendet. Öffne deinen Assistenten und sag ihm, er soll bei LOWiSPIKE nachsehen. Das fertige Video erscheint hier.', 'Enviado. Abre tu asistente y dile que mire en LOWiSPIKE. El vídeo terminado aparece aquí.'],
-    rowT: ['Make a food video', 'Essens-Video machen', 'Hacer un vídeo de comida'], rowS: ['From your meal photo. Free, one tap', 'Aus deinem Essensfoto. Kostenlos, ein Tipp', 'Con tu foto de comida. Gratis, un toque'],
+    rowT: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], rowS: ['From a photo of your meal', 'Aus einem Foto deines Essens', 'Con una foto de tu comida'],
     /* 29 Dec 2026 (Emmanuel: "Who even generated this voiceover and just added these words on top? ... How many credits did that even
        spend? It should say, you know, or was that free?"): what it cost and who made it, one quiet line before the tap and one on the ready page */
     cost: ['Free, no credits used. The app makes it on this phone from your photo{more}.', 'Kostenlos, keine Credits verbraucht. Die App macht es auf diesem Handy aus deinem Foto{more}.', 'Gratis, sin gastar créditos. La app lo hace en este móvil con tu foto{more}.'],
@@ -226,7 +234,7 @@
     who: ['Free, no credits used. The app made it on this phone from your photo.', 'Kostenlos, keine Credits verbraucht. Die App hat es auf diesem Handy aus deinem Foto gemacht.', 'Gratis, sin gastar créditos. La app lo hizo en este móvil con tu foto.'],
     whoWords: ['It wrote the words from what it saw on your plate.', 'Den Text schrieb sie aus dem, was sie auf deinem Teller gesehen hat.', 'El texto lo escribió con lo que vio en tu plato.'],
     whoVoice: ['The voice is the app\'s computer voice.', 'Die Stimme ist die Computerstimme der App.', 'La voz es la voz de ordenador de la app.'],
-    moreT: ['More AI', 'Mehr KI', 'Más IA'], moreS: ['A video of you, your own assistant, credits', 'Ein Video von dir, dein eigener Assistent, Credits', 'Un vídeo tuyo, tu propio asistente, créditos']
+    moreT: ['More AI', 'Mehr KI', 'Más IA'], moreS: ['Your AI assistant, credits', 'Dein KI-Assistent, Credits', 'Tu asistente de IA, créditos']
   };
   function t(k, lang, v) { var a = T[k] || [k], s = a[li(lang)] || a[0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(String(v[q])); return s; }
   function why(reason, lang) { return t({photo: 'ePhoto', device: 'eDevice', space: 'eSpace', stopped: 'eStopped'}[reason] || 'eStopped', lang); }

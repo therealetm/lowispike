@@ -144,7 +144,7 @@
       (q ? '' : ST.tk ? ticketHTML() : foot ? '' : '<div class="cx-addrow">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addMore'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>') +
       jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
       (q || ST.tk ? '' : '<button type="button" class="cx-quiet" data-cx="old">' + esc(t('oldWay')) + '</button>') +
-      (foot ? '<div class="cx-foot">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addT'), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>' : '');
+      (foot ? '<div class="cx-foot">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'hoAdd', {n: C.HELPER.name}), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>' : '');
   }
 
   function jobsHTML() {
@@ -344,7 +344,9 @@
     if (k === 'retry') return load();
     if (k === 'copy') return copy();
     if (k === 'offid') return sure('off:' + b.dataset.id, function () { offOne(b.dataset.id); });
-    if (k === 'add') return add();
+    /* 29 Dec 2026, later: connecting is the same two taps as sending a video (studio/handoff.js): no code to wait for, no Yes to come
+       back to. The code way below (add) stays for an assistant that starts from its own side. */
+    if (k === 'add') { if (W.StudioHandoff) return W.StudioHandoff.open({onClose: function () { if (ST) load(); }}); return add(); }
     if (k === 'copysay') return copySay();
     if (k === 'stopadd') { ST.tk = null; ST.msg = ''; paint(); return; }
     if (k === 'yes' || k === 'no') return answer(b.dataset.id, k === 'yes');
@@ -425,5 +427,5 @@
   /* the one time this page opens without its row: the person followed their assistant's link to say Yes */
   if (IN) setTimeout(function () { if (!ST) open(); }, 0);
 
-  W.StudioConnect = {open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
+  W.StudioConnect = {open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

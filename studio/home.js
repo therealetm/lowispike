@@ -317,7 +317,9 @@
      and one row "More AI" that opens a page with what needs something first: a video of you, your own assistant, credits, your own key. */
   function aiMoreRows() {
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
-    var rows = row('remix', 'remix', R.title(), R.sub()) + row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
+    /* 29 Dec 2026, later (Emmanuel: the talking video and the cooking video are "the essential things that should go into the Creator
+       Studio"): the video of you is a main row now (aiRows), no longer behind "More AI" */
+    var rows = row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
     rows = connectRow(rows);
     /* 27 Dec 2026 (night), "Your own key" (studio/own-key.js): its one row, under the credits it replaces for a member who has one */
     var OK = W.StudioOwnKey; if (OK && OK.open) rows += row('pkey', 'pkey', OK.title(), OK.sub());
@@ -325,7 +327,7 @@
   }
   function aiRows(group) {
     var FC = W.StudioFoodCore, RC = W.StudioRemixCore, more = aiMoreRows(); if (!FC) return group && more ? '<p class="ld-label">' + esc(RC.t('group', L)) + '</p><div class="ld-list st-ai">' + more + '</div>' : more;
-    var rows = row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (more ? row('aimore', 'remix', FC.t('moreT', L), FC.t('moreS', L)) : '');
+    var R = W.StudioRemix, rows = (R && RC ? row('remix', 'remix', R.title(), R.sub()) : '') + row('pfood', 'food', FC.t('rowT', L), FC.t('rowS', L)) + (more ? row('aimore', 'credits', FC.t('moreT', L), FC.t('moreS', L)) : '');
     return group ? '<p class="ld-label">' + esc(RC ? RC.t('group', L) : 'AI') + '</p><div class="ld-list st-ai">' + rows + '</div>' : rows;
   }
   function aiMorePage() { var FC = W.StudioFoodCore; P.push('aimore', {title: FC.t('moreT', L), html: '<div class="ld-list st-ai">' + aiMoreRows() + '</div>'}); }

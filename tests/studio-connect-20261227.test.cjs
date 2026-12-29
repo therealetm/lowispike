@@ -670,14 +670,31 @@ test('the function: the Studio page\'s door is for the signed-in person, members
 test('the function file: nothing is logged, nothing leaves the project, and the session is checked the way ai-media checks it', () => {
   for (const [name, src] of [['index.ts', FN], ['connect-core.js', CORE]]) assert.doesNotMatch(src, /console\s*\./, name + ' prints nothing: the function\'s log can be read by more people than the database');
   assert.doesNotMatch(FN, /Deno\.(writeTextFile|writeFile|open|run|Command|connect|listen)\b/);
-  const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); for (const u of urls) assert.match(u, /^fetch\(URL0 \+ "\/(rest|auth|storage)\/v1\//, u);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js): ONE deliberate request leaves the project now, in pullIn: the server
+     fetches the finished file from the address an assistant with a pass gave it. It is pinned as exactly one, and by its guards:
+     https and an open-internet host, and where that name points, before EVERY hop (a redirect is never followed blindly), a time limit, 60 MB at most (by the header
+     and while reading), and the file's kind by its first bytes. Every other fetch still goes to the project itself. Before: none. */
+  const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); const out1 = urls.filter(u => u === 'fetch(at0'); assert.equal(out1.length, 1, 'one request to the outside, no second one');
+  for (const u of urls) if (u !== 'fetch(at0') assert.match(u, /^fetch\(URL0 \+ "\/(rest|auth|storage)\/v1\//, u);
+  const pull = FN.slice(FN.indexOf('async function pullIn('), FN.indexOf('async function pullIn(') + 2600); assert.ok(FN.indexOf('async function pullIn(') > 0);
+  assert.ok(pull.indexOf('if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why:') > 0 && pull.indexOf('if (!CC.urlOk(at0)') < pull.indexOf('fetch(at0'), 'the address is checked before anything is asked of it');
+  assert.match(pull, /r = await fetch\(at0, \{ redirect: "manual", signal: stop, headers: \{ Accept: "video\/mp4,image\/\*;q=0\.9,\*\/\*;q=0\.5" \} \}\);/, 'no key, no session and no cookie go with it');
+  assert.match(pull, /const stop = AbortSignal\.timeout\(45000\);/); assert.match(pull, /hop < 4/);
+  assert.match(pull, /if \(!r\.ok \|\| !r\.body\) \{ await r\.body\?\.cancel\(\); return \{ why:/);
+  assert.match(pull, /if \(Number\(r\.headers\.get\("content-length"\) \|\| 0\) > CC\.PASS\.maxBytes\) \{ await r\.body\.cancel\(\); return \{ why:/); assert.match(pull, /size \+= value\.length; if \(size > CC\.PASS\.maxBytes\) \{ await rd\.cancel\(\); return \{ why:/);
+  assert.match(pull, /const what = CC\.sniff\(all\) as Row \| null;\n\s+if \(!what \|\| what\.kind !== want\) return \{ why:/);
+  { const C2 = require('../studio/connect-core.js'); assert.equal(C2.PASS.maxBytes, 60 * 1024 * 1024);
+    for (const u of ['http://files.example/a.mp4', 'https://localhost/a.mp4', 'https://10.0.0.5/a.mp4', 'https://127.0.0.1/a.mp4', 'https://[::1]/a.mp4', 'https://db.internal/a.mp4', 'https://box.local/a.mp4', 'https://user@files.example/a.mp4', 'ftp://files.example/a.mp4', 'file:///etc/passwd', '']) assert.equal(C2.urlOk(u), false, u);
+    assert.equal(C2.urlOk('https://files.example/made/a.mp4?x=1'), true); assert.equal(C2.sniff(Buffer.from('<!doctype html><html>')), null, 'a web page is not a video'); }
   assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); assert.equal((FN.match(/^import /gm) || []).length, 2, 'no library');
   assert.match(FN, /fetch\(URL0 \+ "\/auth\/v1\/user", \{ headers: \{ apikey: ANON, Authorization: auth \} \}\)/); assert.match(FN, /rpc\/is_app_owner/);
   assert.match(FN, /if \(!me\.owner && \(await call\("studio_member_uid", \{ p: me\.uid \}\)\) !== true\) return out\(req, 403, \{ error: "members_only" \}\);/);
   assert.ok(FN.indexOf('"members_only"') < FN.indexOf('b.action === "link_state"'), 'membership is checked before any action');
   assert.match(FN, /const token = CC\.tokenFrom\(crypto\.getRandomValues\(new Uint8Array\(32\)\)\);/, '32 bytes from the runtime\'s own random source');
   /* updated 29 Dec 2026: a third place, where an assistant is handed its token after the person's Yes. Before: 2. */
-  assert.match(FN, /p_hash: await sha256\(token\)/); assert.equal((FN.match(/sha256\(token\)/g) || []).length, 3, 'the token is hashed where it is made (twice) and where it comes in; it is used for nothing else');
+  assert.match(FN, /p_hash: await sha256\(token\)/); /* 29 Dec 2026, later (the hand-off): three more places, all for the pass: where it is made (pass_open), where it comes in (studio_connect_pass_use) and where it is traded once for a key (studio_connect_pass_key). Before: 3. */ assert.equal((FN.match(/sha256\(token\)/g) || []).length, 6, 'a token or a pass is hashed where it is made and where it comes in; it is used for nothing else');
+  assert.match(FN, /call\("studio_connect_pass_use", \{ p_hash: await sha256\(token\), p_max: CC\.PASS\.calls \}\)/); assert.match(FN, /call\("studio_connect_pass_open", \{ p_uid: me\.uid, p_hash: await sha256\(token\), p_job: job, p_minutes: CC\.PASS\.minutes, p_max: CC\.PASS\.dayMax \}\)/);
+  assert.match(FN, /call\("studio_connect_pass_key", \{ p_hash: await sha256\(token\), p_token_hash: await sha256\(key\), p_name: /, 'the key that stays reaches the database as its hash too');
   assert.match(FN, /crypto\.subtle\.digest\("SHA-256"/);
   /* each table read names its person; each database function is handed the person or the hash */
   assert.match(FN, /"studio_accounts\?user_id=eq\." \+ uid \+/); assert.match(FN, /"studio_connect_queue\?uid=eq\." \+ uid \+ "&state=eq\.waiting/);
@@ -815,7 +832,8 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   assert.match(UI, /W\.StudioAcc\.save\(\)/); assert.match(UI, /if \(!needs\(\) \|\| !W\.StudioAcc/); assert.doesNotMatch(UI, /studio_accounts/, 'no second upload path');
   /* nothing happens by itself: the file only defines things until its row is tapped */
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same list without links, jobList, jobDelete, jobSend and fileBlob (what the "Make a video" room asks of this file) */
-  assert.match(UI, /W\.StudioConnect = \{open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: /);
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js): the list also hands out call, the one signed-in request, which the hand-off page uses to make its pass. Before: the same list without call. */
+  assert.match(UI, /W\.StudioConnect = \{open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: /);
   /* updated 29 Dec 2026: one exception, and only on the person's own doing: they followed their assistant's link to say Yes
      (studio/connect/ hands on with cx=1 in the address). Before: no exception. */
   assert.match(UI, /if \(q\.get\('cx'\) !== '1'\) return null;/); assert.match(UI, /\n  if \(IN\) setTimeout\(function \(\) \{ if \(!ST\) open\(\); \}, 0\);\n/);
@@ -849,24 +867,31 @@ test('the page for the video maker: pull() hands over the waiting scripts as dra
 
 test('the row sits in Studio > You > AI right after "Make a video (AI)", and the page\'s files load before the menu', () => {
   /* the video maker's own line stays as its test pins it; the row is set in on the line after it */
-  assert.match(HOME, /var rows = row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) \+ row\('pcred', 'credits', [^\n]*\);\n    rows = connectRow\(rows\);\n/);
+  /* 29 Dec 2026, later (the Studio's two main rows): "Make a video" left this page and is a main row of the Studio (aiRows), so the
+     page starts with the credits row and the Connect row is set in before it, first on the page. connectRow itself is unchanged
+     (the checks below still run it between two rows). Before: var rows = row('remix', ...) + row('pcred', ...). */
+  assert.match(HOME, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);\n    rows = connectRow\(rows\);\n/);
+  assert.match(HOME, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', /, 'the video maker\'s row is on the Studio\'s first screen');
   const rowSrc = /\n  function row\(k, icon, title, sub, extra\) \{[^\n]*\}\n/.exec(HOME), cnSrc = /\n  function connectRow\(rows\) \{\n[\s\S]*?\n  \}\n/.exec(HOME); assert.ok(rowSrc && cnSrc);
   const menu = (W) => new Function('W', 'IC', 'ic', 'esc', 'chev', rowSrc[0] + cnSrc[0] + 'return {row: row, connectRow: connectRow};')(W, {}, k => '[' + k + ']', s => String(s), () => '>');
   const order = h => (h.match(/data-h="[a-z]+"/g) || []).map(s => s.slice(8, -1)).join(' ');
   const on = menu({ StudioConnect: { open() {}, icon: () => '<path d="M0 0"/>', title: () => 'Connect your AI', sub: () => 'Your assistant writes and queues videos here' } });
   const two = on.row('remix', 'remix', 'Make a video (AI)', 'x') + on.row('pcred', 'credits', 'AI credits', 'y'), three = on.connectRow(two);
-  assert.equal(order(three), 'remix connect pcred'); assert.match(three, /<b>Connect your AI<\/b><small>Your assistant writes and queues videos here<\/small>/);
+  assert.equal(order(three), 'remix connect pcred'); assert.equal(order(on.connectRow(on.row('pcred', 'credits', 'AI credits', 'y'))), 'connect pcred', 'today\'s page: the assistant first, then the credits'); assert.match(three, /<b>Connect your AI<\/b><small>Your assistant writes and queues videos here<\/small>/);
   assert.equal(three.replace(on.row('connect', 'connect', 'Connect your AI', 'Your assistant writes and queues videos here'), ''), two, 'the two rows around it are untouched');
   assert.equal(order(on.connectRow(on.row('remix', 'remix', 'A', 'x'))), 'remix connect', 'without a credits row it comes last, and is never lost');
   assert.equal(menu({}).connectRow(two), two, 'the page file is missing: the menu is as it was');
   assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=3"></script>') && at('<script src="connect-core.js?v=3"></script>') < at('<script src="connect.js?v=3"></script>') && at('<script src="connect.js?v=3"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=3"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=3"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=3"></script>'));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=2">') < at('</head>'));
+  /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
+     its "Connect" button and its styles), and handoff.js?v=1 loads right after connect.js, before the menu. Before: v=3, v=3, v=2. */
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=4"></script>') && at('<script src="connect-core.js?v=4"></script>') < at('<script src="connect.js?v=4"></script>') && at('<script src="connect.js?v=4"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=4"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=4"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=4"></script>'));
+  assert.match(HTML, /<script src="connect\.js\?v=4"><\/script>\n<script src="handoff\.js\?v=1"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=1"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=3">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
-  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-/, 'a rule for this page only: ' + sel);
+  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.ho(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); assert.doesNotMatch(CSS, /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
   assert.match(CSS, /\.cx-url\{[^}]*overflow-wrap:anywhere/); assert.match(CSS, /@media \(max-width:340px\)/);
   /* found on the way (signed out, "Make my link"): the sign-in sheet's button is a link, and ran past the right edge of the screen */

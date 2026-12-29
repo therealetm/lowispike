@@ -870,3 +870,15 @@ All in `localStorage`, all under `lowispike.*`, so the account backup (`user_sta
 - **`LowiRankingCore`** (pure): `XP_LIST_MAX` 60, `XP_BURST_MS` 4000, `xpDay(ts)`, `xpToday(ledger, now)`, `xpLast(ledger)` -> `{ts, amt, n, e}` or null (the newest paid entry plus the paid entries up to 4 s before it; `e` is the first of them), `xpList(ledger, now, max)` -> day groups `[{key, when: 'today' | 'yesterday' | 'day', ts, sum (the whole day), rows}]` with `.total` and `.shown`, `xpKind(entry, mealLog)` -> a kind name or `''`, `xpMin(entry)`. Only entries with `amt > 0` are read; nothing is written.
 - **`LowiRanking`**: + `openXp()`, `closeXp()`; it listens to `lowi:reward` (and `lowi:state` when its detail has `unaward`) and redraws the board and an open Your XP. It reads only this phone's own `S.ledger` and `S.logs` for these.
 - **`#toast`** is moved under `<body>` (class `toast-top`, `position: fixed`) the first time `toast()` shows it; it is the same element with the same id.
+
+### The hand-off pass (29 Dec 2026, later; `supabase/tx/studio_connect_pass_20261229.sql`, `supabase/functions/studio-mcp/`; DECISIONS.md "Send to your assistant in two taps (handoff)")
+
+`studio_connect_passes(id, uid, hash, job, created_at, expires_at, calls, key_at)`: row level security on, no policy, no grants; reached only by four security-definer functions for the service role: `studio_connect_pass_open(p_uid, p_hash, p_job, p_minutes, p_max)` → `{ok, minutes}` or `{error: bad|members|job|limit}`; `studio_connect_pass_use(p_hash, p_max)` → `{uid, job, owner, keyed, minutes, over}` or null; `studio_connect_pass_key(p_hash, p_token_hash, p_name)` → `{state: ok|taken|gone|members|limit}`; `studio_connect_pass_end(p_uid)`. Only the SHA-256 of a pass is stored.
+
+App action (signed-in member): `{action: "pass_open", job?}` → `{ok, url, minutes, job}`; 403 `members_only`, 429 `limit`, 400 `job`. `job_create` no longer answers 409 `no_link`; a food job may carry `photo: true` and then answers `uploads: [{name: "food.jpg", url}]` like a talking-video job (`JOB_INPUTS`).
+
+Open doors under the function's address (no session, no header; `cache-control: no-store`, `x-robots-tag: noindex`):
+- `GET /go/<pass>` → `{hello, steps[], jobs[{id, kind, title, state, payload, inputs[{name,url}], send_back{done, put_to, if_you_hold_the_file_itself}}], stay_connected, never[], link_works_for_minutes}`.
+- `GET|POST /go/<pass>/done` with `job`, and `video_url` and/or `image_url` (several allowed), or `uploaded=<name>` after a PUT to `put_to` → `{ok, kept[], say_to_your_person}`; errors as words: `no_such_job`, `nothing_sent`, `video_not_taken` (+ `note`), `not_uploaded`, `link_too_old` (+ `say_to_your_person`), `too_many_calls`.
+- `GET|POST /go/<pass>/key?name=` → once `{access_token, token_type, mcp, keep}`; then 409 `already_taken`.
+Files land in the private bucket `studio-assistant` under `<uid>/<job>/`, as every job file does; the job turns `ready` with `files[{kind, path}]`.

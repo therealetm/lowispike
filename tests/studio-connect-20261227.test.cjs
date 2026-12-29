@@ -895,7 +895,7 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); assert.doesNotMatch(CSS, /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
   assert.match(CSS, /\.cx-url\{[^}]*overflow-wrap:anywhere/); assert.match(CSS, /@media \(max-width:340px\)/);
   /* found on the way (signed out, "Make my link"): the sign-in sheet's button is a link, and ran past the right edge of the screen */
-  assert.match(R('studio/st.css'), /\.ml-pg a\.ml-go\{box-sizing:border-box\}/); assert.match(HTML, /<link rel="stylesheet" href="st\.css\?v=4">/);
+  assert.match(R('studio/st.css'), /\.ml-pg a\.ml-go\{box-sizing:border-box\}/); assert.match(HTML, /<link rel="stylesheet" href="st\.css\?v=5">/);
 });
 
 test('no file of this feature ends with a blank line or carries a tab or a space at a line\'s end', () => {

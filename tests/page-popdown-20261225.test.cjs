@@ -54,7 +54,7 @@ test('the markup: nothing lies over the page; a tile that opens a panel says ope
     /* the spoken labels never said "dialog", in no language: nothing to change there */
     for (const l of ['en', 'de', 'es']) assert.ok(!/dialog|Dialog|diálogo/.test(page(kit(), 8, PHONE, { l }).html.replace(/aria-haspopup="dialog"/g, '')), l);
     assert.ok(!/pb-dim|pb-boxw|pb-pre\b|transformOrigin/.test(code(core) + code(pp) + code(css)), 'what the pop-up needed is gone: the dim layer, the positioned wrapper, the scale-in');
-    assert.ok(!/aria-modal/.test(code(core)) && !/e\.key === 'Tab'/.test(pp), 'no modal box, no Tab trap');
+    assert.ok(!/aria-modal/.test(code(core)) && !/e\.key === 'Tab'/.test(pp.replace(/function openPhoto\(st, b\) \{[\s\S]*?\n    \}/, '')), 'no modal box, no Tab trap (28 Dec 2026: only the big profile photo, a window of its own)');
 });
 
 /* ---- a small stand-in page: just enough DOM for the page's own open/close code ---- */

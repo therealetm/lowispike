@@ -48,15 +48,15 @@
     /* ---------- the account card: the owner's card, and the line of a prepared account ---------- */
     function ownerCard() {
         const t = L();
-        return '<div class="cp-card" data-noi18n><div><b>' + esc(t.card) + '</b><small>' + esc(t.cardSub) + '</small></div><button class="chip" data-cp="list">' + esc(t.open) + '</button></div>';
+        return '<div class="cpg-card" data-noi18n><div><b>' + esc(t.card) + '</b><small>' + esc(t.cardSub) + '</small></div><button class="chip" data-cp="list">' + esc(t.open) + '</button></div>';
     }
     function prepCard(p) {
         const t = L();
-        return '<div class="cp-prep" data-noi18n><b class="cp-prep-t">' + esc(p.label ? t.prepLine(p.label) : t.prepLineNo) + '</b><small>' + esc(t.mineSub) + '</small>' +
+        return '<div class="cpg-prep" data-noi18n><b class="cpg-prep-t">' + esc(p.label ? t.prepLine(p.label) : t.prepLineNo) + '</b><small>' + esc(t.mineSub) + '</small>' +
             '<button class="r2-btn pri" data-cp="mine">' + esc(t.mine) + '</button></div>';
     }
     function decorate(html) {
-        if (!html || html.indexOf('lcAcct') < 0 || html.indexOf('cp-slot') >= 0) return html;
+        if (!html || html.indexOf('lcAcct') < 0 || html.indexOf('cpg-slot') >= 0) return html;
         try {
             const d = document.createElement('div'); d.innerHTML = html;
             const a = d.querySelector('#lcAcct'); if (!a) return html;
@@ -65,8 +65,8 @@
                 const u = sessionUser(), em = String((u && u.email) || '').toLowerCase();
                 a.querySelectorAll('b').forEach(b => { if (em && b.textContent.trim().toLowerCase() === em) b.textContent = p.username; });
             }
-            a.insertAdjacentHTML('afterbegin', '<div class="cp-slot cp-slot-prep">' + (p ? prepCard(p) : '') + '</div>');
-            a.insertAdjacentHTML('beforeend', '<div class="cp-slot cp-slot-owner">' + (ST.owner ? ownerCard() : '') + '</div>');
+            a.insertAdjacentHTML('afterbegin', '<div class="cpg-slot cpg-slot-prep">' + (p ? prepCard(p) : '') + '</div>');
+            a.insertAdjacentHTML('beforeend', '<div class="cpg-slot cpg-slot-owner">' + (ST.owner ? ownerCard() : '') + '</div>');
             return d.innerHTML;
         } catch (e) { return html; }
     }
@@ -80,8 +80,8 @@
     }
     function paintSlots() {
         const p = prep();
-        document.querySelectorAll('.cp-slot-owner').forEach(el => { el.innerHTML = ST.owner ? ownerCard() : ''; });
-        document.querySelectorAll('.cp-slot-prep').forEach(el => { el.innerHTML = p ? prepCard(p) : ''; });
+        document.querySelectorAll('.cpg-slot-owner').forEach(el => { el.innerHTML = ST.owner ? ownerCard() : ''; });
+        document.querySelectorAll('.cpg-slot-prep').forEach(el => { el.innerHTML = p ? prepCard(p) : ''; });
     }
     function check() {
         wrapCard();
@@ -93,71 +93,71 @@
     const rowOf = id => (ST.rows || []).find(r => r.id === id) || null;
     function listHTML() {
         const t = L();
-        let h = '<div class="cp-page" data-noi18n><h2>' + esc(t.title) + '</h2><p class="r2-p">' + esc(t.intro) + '</p>' +
-            '<button class="r2-btn pri big" data-cp="new">' + esc(t.make) + '</button><div class="cp-msg r2-err" role="alert"></div>';
-        if (!ST.rows) return h + '<p class="r2-p cp-wait">' + esc(t.loading) + '</p></div>';
-        if (!ST.rows.length) return h + '<p class="r2-p cp-empty">' + esc(t.empty) + '</p></div>';
-        h += '<div class="cp-list">' + ST.rows.map(r => '<button type="button" class="cp-row' + (r.state === 'handed' ? ' handed' : '') + '" data-cp="one" data-id="' + esc(r.id) + '"><span><b>' + esc(r.label) + '</b>' +
+        let h = '<div class="cpg-page" data-noi18n><h2>' + esc(t.title) + '</h2><p class="r2-p">' + esc(t.intro) + '</p>' +
+            '<button class="r2-btn pri big" data-cp="new">' + esc(t.make) + '</button><div class="cpg-msg r2-err" role="alert"></div>';
+        if (!ST.rows) return h + '<p class="r2-p cpg-wait">' + esc(t.loading) + '</p></div>';
+        if (!ST.rows.length) return h + '<p class="r2-p cpg-empty">' + esc(t.empty) + '</p></div>';
+        h += '<div class="cpg-list">' + ST.rows.map(r => '<button type="button" class="cpg-row' + (r.state === 'handed' ? ' handed' : '') + '" data-cp="one" data-id="' + esc(r.id) + '"><span><b>' + esc(r.label) + '</b>' +
             '<small>' + esc(C.stateText(lang(), r, day(r.handed_at))) + '</small></span><i aria-hidden="true">›</i></button>').join('') + '</div>';
         return h + '</div>';
     }
     function newHTML() {
         const t = L();
-        return '<div class="cp-page" data-noi18n><h2>' + esc(t.newT) + '</h2><form class="r2-form cp-form" data-cpform="new" novalidate autocomplete="off">' +
-            '<label class="r2-fl"><span>' + esc(t.nameL) + '</span><input name="label" maxlength="60" autocomplete="off" placeholder="' + esc(t.namePh) + '"></label><p class="cp-hint">' + esc(t.nameHint) + '</p>' +
-            '<label class="r2-fl"><span>' + esc(t.treeL) + '</span><input name="linktree" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" placeholder="' + esc(t.treePh) + '"></label><p class="cp-hint">' + esc(t.treeHint) + '</p>' +
+        return '<div class="cpg-page" data-noi18n><h2>' + esc(t.newT) + '</h2><form class="r2-form cpg-form" data-cpform="new" novalidate autocomplete="off">' +
+            '<label class="r2-fl"><span>' + esc(t.nameL) + '</span><input name="label" maxlength="60" autocomplete="off" placeholder="' + esc(t.namePh) + '"></label><p class="cpg-hint">' + esc(t.nameHint) + '</p>' +
+            '<label class="r2-fl"><span>' + esc(t.treeL) + '</span><input name="linktree" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" placeholder="' + esc(t.treePh) + '"></label><p class="cpg-hint">' + esc(t.treeHint) + '</p>' +
             '<div class="r2-err" role="alert"></div><button class="r2-btn pri big" type="submit">' + esc(t.go) + '</button></form></div>';
     }
-    const kv = (name, value, mono) => '<div class="cp-kv"><span>' + esc(name) + '</span><b class="cp-val' + (mono ? ' cp-mono' : '') + '">' + esc(value) + '</b><button type="button" class="chip" data-cp="copy" data-v="' + esc(value) + '">' + esc(L().copy) + '</button></div>';
+    const kv = (name, value, mono) => '<div class="cpg-kv"><span>' + esc(name) + '</span><b class="cpg-val' + (mono ? ' cpg-mono' : '') + '">' + esc(value) + '</b><button type="button" class="chip" data-cp="copy" data-v="' + esc(value) + '">' + esc(L().copy) + '</button></div>';
     function oneHTML(id) {
         const t = L(), r = rowOf(id);
-        if (!r) return '<div class="cp-page" data-noi18n><p class="r2-p">' + esc(t.e_state) + '</p></div>';
+        if (!r) return '<div class="cpg-page" data-noi18n><p class="r2-p">' + esc(t.e_state) + '</p></div>';
         const sec = ST.secret[id] || {};
-        let h = '<div class="cp-page cp-one" data-noi18n data-id="' + esc(id) + '"><h2>' + esc(r.label) + '</h2><p class="cp-state">' + esc(C.stateText(lang(), r, day(r.handed_at))) + '</p><div class="cp-msg r2-err" role="alert"></div>';
+        let h = '<div class="cpg-page cpg-one" data-noi18n data-id="' + esc(id) + '"><h2>' + esc(r.label) + '</h2><p class="cpg-state">' + esc(C.stateText(lang(), r, day(r.handed_at))) + '</p><div class="cpg-msg r2-err" role="alert"></div>';
         if (r.state === 'handed') return h + '<p class="r2-p">' + esc(t.handedP) + '</p></div>';
-        if (sec.note) h += '<p class="cp-made' + (sec.good ? ' ok' : '') + '" role="status">' + esc(sec.note) + '</p>';
-        h += '<section class="cp-box"><h3>' + esc(t.signT) + '</h3>' + kv(t.userRow, r.username) +
-            (sec.password ? kv(t.passRow, sec.password, true) + '<p class="cp-hint">' + esc(t.pwOnce) + '</p>' : '<p class="cp-hint">' + esc(t.pwHidden) + '</p>') +
+        if (sec.note) h += '<p class="cpg-made' + (sec.good ? ' ok' : '') + '" role="status">' + esc(sec.note) + '</p>';
+        h += '<section class="cpg-box"><h3>' + esc(t.signT) + '</h3>' + kv(t.userRow, r.username) +
+            (sec.password ? kv(t.passRow, sec.password, true) + '<p class="cpg-hint">' + esc(t.pwOnce) + '</p>' : '<p class="cpg-hint">' + esc(t.pwHidden) + '</p>') +
             '<button type="button" class="r2-btn ghost" data-cp="newpass">' + esc(t.newPass) + '</button>' +
-            '<p class="r2-p">' + esc(t.signHow) + '</p><p class="r2-p cp-soft">' + esc(t.signOutFirst) + '</p></section>';
-        h += '<section class="cp-box"><h3>' + esc(t.handT) + '</h3>';
-        if (sec.link) h += '<div class="cp-link">' + esc(sec.link) + '</div><div class="cp-acts"><button type="button" class="r2-btn pri" data-cp="copy" data-v="' + esc(sec.link) + '">' + esc(t.copy) + '</button>' +
+            '<p class="r2-p">' + esc(t.signHow) + '</p><p class="r2-p cpg-soft">' + esc(t.signOutFirst) + '</p></section>';
+        h += '<section class="cpg-box"><h3>' + esc(t.handT) + '</h3>';
+        if (sec.link) h += '<div class="cpg-link">' + esc(sec.link) + '</div><div class="cpg-acts"><button type="button" class="r2-btn pri" data-cp="copy" data-v="' + esc(sec.link) + '">' + esc(t.copy) + '</button>' +
             (typeof navigator !== 'undefined' && navigator.share ? '<button type="button" class="r2-btn ghost" data-cp="share">' + esc(t.share) + '</button>' : '') + '</div>';
-        else if (r.state === 'link') h += '<p class="cp-hint">' + esc(t.handOut) + '</p>';
+        else if (r.state === 'link') h += '<p class="cpg-hint">' + esc(t.handOut) + '</p>';
         h += '<p class="r2-p">' + esc(t.handHow) + '</p><p class="r2-p">' + esc(t.handStill) + '</p>' +
             '<button type="button" class="r2-btn ' + (sec.link ? 'ghost' : 'pri big') + '" data-cp="handover">' + esc(r.state === 'link' ? t.handNew : t.handGo) + '</button>' +
             (r.state === 'link' ? '<button type="button" class="r2-btn ghost" data-cp="cancel">' + esc(t.cancel) + '</button>' : '') +
-            '<p class="cp-hint">' + esc(t.handAlt) + '</p></section>';
-        return h + '<button type="button" class="r2-btn ghost cp-danger" data-cp="remove">' + esc(t.remove) + '</button></div>';
+            '<p class="cpg-hint">' + esc(t.handAlt) + '</p></section>';
+        return h + '<button type="button" class="r2-btn ghost cpg-danger" data-cp="remove">' + esc(t.remove) + '</button></div>';
     }
     function removeHTML(id) {
         const t = L(), r = rowOf(id);
-        return '<div class="cp-page cp-confirm" data-noi18n data-id="' + esc(id) + '"><h2>' + esc(t.removeQ(r ? r.label : '')) + '</h2><p class="r2-p">' + esc(t.removeP) + '</p>' +
-            '<div class="cp-msg r2-err" role="alert"></div><button type="button" class="r2-btn pri big cp-danger" data-cp="removego">' + esc(t.removeGo) + '</button><button type="button" class="r2-btn ghost big" data-cp="back">' + esc(t.back) + '</button></div>';
+        return '<div class="cpg-page cpg-confirm" data-noi18n data-id="' + esc(id) + '"><h2>' + esc(t.removeQ(r ? r.label : '')) + '</h2><p class="r2-p">' + esc(t.removeP) + '</p>' +
+            '<div class="cpg-msg r2-err" role="alert"></div><button type="button" class="r2-btn pri big cpg-danger" data-cp="removego">' + esc(t.removeGo) + '</button><button type="button" class="r2-btn ghost big" data-cp="back">' + esc(t.back) + '</button></div>';
     }
     function mineHTML() {
         const t = L();
-        return '<div class="cp-page" data-noi18n><h2>' + esc(t.mine) + '</h2><p class="r2-p">' + esc(t.mineP) + '</p><form class="r2-form cp-form" data-cpform="mine" novalidate>' +
+        return '<div class="cpg-page" data-noi18n><h2>' + esc(t.mine) + '</h2><p class="r2-p">' + esc(t.mineP) + '</p><form class="r2-form cpg-form" data-cpform="mine" novalidate>' +
             '<label class="r2-fl"><span>' + esc(t.emailL) + '</span><input name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
             '<label class="r2-fl pw"><span>' + esc(t.pwL) + '</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72"><button type="button" class="r2-eye" data-cp="eye" aria-label="' + esc(t.show) + '" aria-pressed="false">' + ((R2() && R2().ico && R2().ico.eye) || '👁') + '</button></label>' +
-            '<p class="cp-hint">' + esc(t.pwHint) + '</p><div class="r2-err" role="alert"></div><button class="r2-btn pri big" type="submit">' + esc(t.mineGo) + '</button></form></div>';
+            '<p class="cpg-hint">' + esc(t.pwHint) + '</p><div class="r2-err" role="alert"></div><button class="r2-btn pri big" type="submit">' + esc(t.mineGo) + '</button></form></div>';
     }
     const body = cls => document.querySelector('.' + cls + ' .r2-shb');
     function repaint() {
-        const a = body('cp-ov'); if (a) a.innerHTML = listHTML();
-        const b = body('cp-ov1'); if (b) { const o = b.querySelector('.cp-one'); if (o) b.innerHTML = oneHTML(o.getAttribute('data-id')); }
+        const a = body('cpg-ov'); if (a) a.innerHTML = listHTML();
+        const b = body('cpg-ov1'); if (b) { const o = b.querySelector('.cpg-one'); if (o) b.innerHTML = oneHTML(o.getAttribute('data-id')); }
     }
     function say(root, m) { const e = root && root.querySelector('.r2-err'); if (e) e.textContent = m || ''; }
     async function load() {
         const res = await call({ action: 'list' });
-        if (!res.ok) { ST.rows = ST.rows || []; repaint(); say(body('cp-ov'), C.why(lang(), res.why)); return false; }
+        if (!res.ok) { ST.rows = ST.rows || []; repaint(); say(body('cpg-ov'), C.why(lang(), res.why)); return false; }
         ST.rows = Array.isArray(res.preps) ? res.preps : [];
         repaint(); return true;
     }
-    function openList() { const r = R2(); if (!r || !ST.owner) return; r.sheet(listHTML(), { cls: 'cp-ov' }); load(); }
-    function openOne(id) { const r = R2(); if (!r || !ST.owner || !rowOf(id)) return; r.sheet(oneHTML(id), { cls: 'cp-ov1' }); }
-    function openNew() { const r = R2(); if (!r || !ST.owner) return; const ov = r.sheet(newHTML(), { cls: 'cp-ov2' }); const f = ov.querySelector('form'); setTimeout(() => { try { f.label.focus({ preventScroll: true }); } catch (e) { } }, 380); }
-    function openMine() { const r = R2(); if (!r || !prep()) return; r.sheet(mineHTML(), { cls: 'cp-ov3' }); }
+    function openList() { const r = R2(); if (!r || !ST.owner) return; r.sheet(listHTML(), { cls: 'cpg-ov' }); load(); }
+    function openOne(id) { const r = R2(); if (!r || !ST.owner || !rowOf(id)) return; r.sheet(oneHTML(id), { cls: 'cpg-ov1' }); }
+    function openNew() { const r = R2(); if (!r || !ST.owner) return; const ov = r.sheet(newHTML(), { cls: 'cpg-ov2' }); const f = ov.querySelector('form'); setTimeout(() => { try { f.label.focus({ preventScroll: true }); } catch (e) { } }, 380); }
+    function openMine() { const r = R2(); if (!r || !prep()) return; r.sheet(mineHTML(), { cls: 'cpg-ov3' }); }
 
     async function act(action, id, btn) {
         if (ST.busy || !ST.owner) return;
@@ -167,7 +167,7 @@
         const t = L(), r = rowOf(id);
         if (!res.ok) {
             if (res.why === 'state') { await load(); }
-            say(btn && btn.closest('.cp-page'), C.why(lang(), res.why)); return;
+            say(btn && btn.closest('.cpg-page'), C.why(lang(), res.why)); return;
         }
         ST.secret[id] = ST.secret[id] || {};
         if (action === 'newpass') { ST.secret[id].password = res.password; toast(t.newPassDone); }
@@ -175,7 +175,7 @@
         else if (action === 'cancel') { delete ST.secret[id].link; if (r) r.state = 'ready'; toast(t.cancelled); }
         else if (action === 'remove') {
             delete ST.secret[id]; ST.rows = (ST.rows || []).filter(x => x.id !== id);
-            const c = document.querySelector('.cp-ov1x'), o = document.querySelector('.cp-ov1');
+            const c = document.querySelector('.cpg-ov1x'), o = document.querySelector('.cpg-ov1');
             try { if (c) R2().back(c); if (o) R2().back(o); } catch (e) { }
             toast(t.removed);
         }
@@ -234,7 +234,7 @@
 
     document.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-cp]'); if (!b) return;
-        const a = b.getAttribute('data-cp'), page = b.closest('.cp-page'), id = (b.getAttribute('data-id') || (page && page.getAttribute('data-id')) || '');
+        const a = b.getAttribute('data-cp'), page = b.closest('.cpg-page'), id = (b.getAttribute('data-id') || (page && page.getAttribute('data-id')) || '');
         e.preventDefault();
         if (a === 'mine') { openMine(); return; }
         if (a === 'eye') { const i = b.parentNode.querySelector('input'); if (i) { i.type = i.type === 'password' ? 'text' : 'password'; b.setAttribute('aria-pressed', String(i.type === 'text')); } return; }
@@ -245,7 +245,7 @@
         else if (a === 'new') openNew();
         else if (a === 'one') openOne(id);
         else if (a === 'newpass' || a === 'handover' || a === 'cancel') act(a, id, b);
-        else if (a === 'remove') { const r = R2(); if (r && rowOf(id)) r.sheet(removeHTML(id), { cls: 'cp-ov1x' }); }
+        else if (a === 'remove') { const r = R2(); if (r && rowOf(id)) r.sheet(removeHTML(id), { cls: 'cpg-ov1x' }); }
         else if (a === 'removego') act('remove', id, b);
         else if (a === 'share') { const s = ST.secret[id]; if (s && s.link && navigator.share) { try { navigator.share({ text: L().shareText, url: s.link }).catch(() => { }); } catch (x) { } } }
     });

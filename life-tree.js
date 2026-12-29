@@ -57,6 +57,7 @@
         profile: ['Open profile', 'Profil öffnen', 'Abrir perfil'],
         inTree: ['In your tree', 'In deinem Baum', 'En tu árbol'],
         addTree: ['Add to my tree', 'Zu meinem Baum', 'Añadir a mi árbol'],
+        addTreeS: ['As family, a partner or a friend', 'Als Familie, Partner oder Freund', 'Como familia, pareja o amistad'],
         wordsIntro: ['Words for the people you love. They stay locked until you have passed away.', 'Worte für die Menschen, die du liebst. Sie bleiben verschlossen, bis du gestorben bist.', 'Palabras para quienes amas. Se quedan cerradas hasta que hayas fallecido.'],
         keepers: ['Your keepers', 'Deine Bewahrer', 'Tus guardianes'],
         noKeepers: ['Nobody can open your words yet. Pick at least one keeper from your tree.', 'Noch kann niemand deine Worte öffnen. Wähl mindestens einen Bewahrer aus deinem Baum.', 'Aún nadie puede abrir tus palabras. Elige al menos un guardián de tu árbol.'],
@@ -395,7 +396,7 @@
     /* ---------- inner sheets ---------- */
     function openSheet(html, onClick) {
         closeSheet();
-        sheet = D.createElement('div'); sheet.className = 'tol-sh'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
+        sheet = D.createElement('div'); sheet.setAttribute('data-rda', 'skip'); sheet.className = 'tol-sh'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
         sheet.innerHTML = '<div class="tol-shc"><button type="button" class="tol-shx" data-sh="close" aria-label="' + esc(tr('back')) + '">' + IC.back + '</button>' + html + '</div>';
         sheet.addEventListener('click', e => { if (e.target.closest('[data-sh="close"]')) { closeSheet(); return; } onClick && onClick(e); });
         /* 9 Dec 2026 (LS-NO-POPUPS-3): the sheet is a full page (sheet-page.css), no backdrop to tap. Inside Circle the tree sits in
@@ -701,19 +702,21 @@
     }
     function open(o) {
         o = o || {};
-        if (!o.host && !ov && routable()) {
+        /* 28 Dec 2026: "Add to my tree" on a person's page (o.add) opens right there, over that page: sent to the Community's tree room it
+           opened BEHIND the page you were on, so the tap looked dead. Back lands on the person again. */
+        if (!o.host && !o.add && !ov && routable()) {
             if (o.tab) tab = o.tab;
             pending = o; closeDoors();
             try { W.LowiRoomsUI.openOn('tree'); return true; } catch (e) { pending = null; }
         }
-        if (!o.host && ov && inline) { closeDoors(); try { W.LowiRoomsUI.openOn('tree'); } catch (e) { } }
+        if (!o.host && !o.add && ov && inline) { closeDoors(); try { W.LowiRoomsUI.openOn('tree'); } catch (e) { } }
         if (o.tab) tab = o.tab;
         if (!C()) return false;
         if (ov && o.host && inline !== o.host) close();
         if (!ov) {
             inline = o.host || null;
             back = D.activeElement;
-            ov = D.createElement('div'); ov.className = 'tol-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'tolTitle'); ov.setAttribute('data-noi18n', '');
+            ov = D.createElement('div'); ov.setAttribute('data-rda', 'skip'); /* it has its own Back; the helper's (index.html rdA) closed the page and its inner sheet in one tap */ ov.className = 'tol-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-labelledby', 'tolTitle'); ov.setAttribute('data-noi18n', '');
             ov.innerHTML = '<header class="tol-head"><button type="button" class="tol-back" data-tol="close" aria-label="' + esc(tr('back')) + '">' + IC.back + '</button><h2 id="tolTitle">' + IC.tree + '<span>' + esc(tr('title')) + '</span></h2></header><div class="tol-tabs" role="tablist"></div><div class="tol-body"></div>';
             ov.addEventListener('click', onClick);
             /* holding the first tab also flips Family tree / Friends tree */
@@ -725,7 +728,7 @@
             if (!st.loaded) cacheLoad();
         }
         paint();
-        load().then(() => { if (o.add && o.add.uid) { const p = st.tree.find(x => x.person === o.add.uid); if (p) relStep(Object.assign({}, p), p.id); else addFlow(o.add); } });
+        load().then(() => { if (ov && o.add && o.add.uid) { const p = st.tree.find(x => x.person === o.add.uid); if (p) relStep(Object.assign({}, p), p.id); else addFlow(o.add); } });
         return true;
     }
     function close() {
@@ -744,11 +747,11 @@
         if (/^bot|^nb-/.test(uid)) return;
         const isMe = uid === mine, inTree = ids().has(uid);
         const b = D.createElement('button'); b.type = 'button'; b.className = 'cp-act cp-tol'; b.setAttribute('data-sfx', 'none');
-        b.innerHTML = '<i>' + IC.tree + '</i><span>' + esc(isMe ? tr('title') : inTree ? tr('inTree') : tr('addTree')) + '</span>';
+        b.innerHTML = '<i>' + IC.tree + '</i><span>' + esc(isMe ? tr('title') : inTree ? tr('inTree') : tr('addTree')) + (card.classList && card.classList.contains('pp-morecard') ? '<small>' + esc(tr('addTreeS')) + '</small>' : '') + '</span>';
         b.addEventListener('click', e => {
             e.preventDefault(); e.stopPropagation();
             const n = (card.querySelector('h2') && card.querySelector('h2').firstChild && card.querySelector('h2').firstChild.textContent || '').trim();
-            const img = card.querySelector('.cp-photo img'); const src = img && /^https:\/\//.test(img.src) ? img.src : '';
+            const img = card.querySelector('.cp-photo img'); const src = img && /^https:\/\//.test(img.src) ? img.src : /^https:\/\//.test(card.getAttribute('data-img') || '') ? card.getAttribute('data-img') : '';   /* data-img: the profile's More page (28 Dec 2026) */
             try { if (W.LowiPeopleDir && W.LowiPeopleDir.isOpen()) W.LowiPeopleDir.close(); } catch (x) { }
             try { const o = card.closest('.cs-overlay'); const x = o && o.querySelector('[data-chat="select-close"],.cs-close,[aria-label="Close"]'); if (x) x.click(); } catch (x) { }
             setTimeout(() => open(isMe ? { tab: 'tree' } : { tab: 'tree', add: { uid, n, img: src } }), 120);

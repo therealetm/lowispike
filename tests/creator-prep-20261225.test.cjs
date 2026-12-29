@@ -638,7 +638,7 @@ test('the owner\'s screen and the prepared account\'s line: every word in Englis
     assert.deepEqual([...form.matchAll(/<input name="([a-z]+)"/g)].map(m => m[1]), ['label', 'linktree'], 'two fields: the name and the Linktree');
     assert.match(ui, /username: C\.nth\(C\.suggest\(label\), n\) \}, linktree \? \{ linktree \} : \{\}\)/); assert.match(ui, /if \(res\.ok \|\| res\.why !== 'taken'\) break;/);
     for (const a of ['list', 'create', 'newpass', 'handover', 'cancel', 'remove', 'claim_self']) assert.ok(ui.includes("'" + a + "'"), a);
-    const css = read('creator-prep.css'); assert.match(css, /focus-visible|min-height/); assert.match(css, /\.cp-made/);
+    const css = read('creator-prep.css'); assert.match(css, /focus-visible|min-height/); assert.match(css, /\.cpg-made/);
     /* seen on the walk: an error stayed under a corrected field; typing clears it */
     assert.match(read('creator-prep.js'), /addEventListener\('input', e => \{ const f = e\.target && e\.target\.closest && e\.target\.closest\('form\[data-cpform\]'\); if \(f && !ST\.busy\) say\(f, ''\); \}\)/);
 });

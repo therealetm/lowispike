@@ -12460,7 +12460,11 @@ window.LOWI_CLOUD_X = {
   paint(){ try { paintCard(); } catch(e){} try { refreshUI(); } catch(e){} },
   async delMsg(id){ if (!live) throw new Error("offline"); const r = await sb.from("messages").delete().eq("id", id).eq("user_id", uid); if (r.error) throw r.error;
     const i = MSGS.findIndex(m => String(m.id) === String(id)); if (i >= 0) MSGS.splice(i, 1); saveChat(); return true; },
-  async uploadAvatar(dataUrl){ if (!live || !uid) return ""; const b = dataUrlBlob(dataUrl); if (!b) return ""; return upload(uid + "/avatar-" + Date.now() + ".jpg", b, "image/jpeg"); }
+  /* big (28 Dec 2026): the same photo in full size. It goes up first, as avatar-<time>-hd-big.jpg; only then does the small one carry "-hd"
+     in its name, so profile-page.js openPhoto never asks for a file that is not there. */
+  async uploadAvatar(dataUrl, big){ if (!live || !uid) return ""; const b = dataUrlBlob(dataUrl); if (!b) return ""; let n = uid + "/avatar-" + Date.now();
+    const g = big ? dataUrlBlob(big) : null; if (g) try { if (await upload(n + "-hd-big.jpg", g, "image/jpeg")) n += "-hd"; } catch(e){}
+    return upload(n + ".jpg", b, "image/jpeg"); }
 };
 /* ---------- public ---------- */
 window.LOWI_CLOUD = {
@@ -13591,14 +13595,16 @@ function pickPhoto(cb){
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
   inp.style.position = "fixed"; inp.style.left = "-999px"; document.body.appendChild(inp);
   inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
-    try { const url = await squareImage(f, 320); cb(url); } catch(e){ R2.toast("Couldn't read that photo"); } };
+    /* 28 Dec 2026 (the owner: "see their profile picture and the complete quality"): the app keeps the small picture (it is drawn 40 to
+       90 px wide in every list); a sharp one waits here until syncAvatar has uploaded it beside the small one */
+    try { const url = await squareImage(f, 320); try { R2.bigPhoto = {of:url, url:await squareImage(f, 1200)}; } catch(e){ R2.bigPhoto = null; } cb(url); } catch(e){ R2.toast("Couldn't read that photo"); } };
   inp.click();
 }
 function squareImage(file, size){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
-      const s = Math.min(img.naturalWidth, img.naturalHeight); x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+    img.onload = () => { try { const s = Math.min(img.naturalWidth, img.naturalHeight); if (size > 320 && s < size) size = Math.max(320, s);   /* the sharp copy is never blown up */
+      const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d"); x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
       URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .82)); } catch(e){ rej(e); } };
     img.onerror = rej; img.src = url;
   });
@@ -13620,7 +13626,8 @@ R2.syncAvatar = async function(){
   const s = R2.S(); const x = R2.X(); if (!s || !s.user || !x) return;
   try {
     if (s.user.avatar && /^data:image\//.test(s.user.avatar) && !s.user.avatarUrl && x.state().live && x.uploadAvatar) {
-      const url = await x.uploadAvatar(s.user.avatar); if (url) { s.user.avatarUrl = url; R2.save(); }
+      const big = R2.bigPhoto && R2.bigPhoto.of === s.user.avatar ? R2.bigPhoto.url : "";
+      const url = await x.uploadAvatar(s.user.avatar, big); if (url) { s.user.avatarUrl = url; R2.save(); if (big) R2.bigPhoto = null; }
     }
   } catch(e){}
   try { x.pushProfile(); x.backupNow(); } catch(e){}

@@ -212,8 +212,12 @@ test('a link is never shown twice: nothing above the food, every link button und
 test('the profile view reads top to bottom: picture, name, link, symbols, sentence, chips, numbers, two buttons', () => {
     const core = read('page-kit-core.js'), h0 = core.indexOf('    function headHTML('), head = core.slice(h0, core.indexOf('    function bentoHTML(', h0));
     assert.ok(h0 > 0); const at = x => { const i = head.indexOf(x); assert.ok(i > 0, x); return i; };
-    assert.ok(at('class="pb-av"') < at('class="pb-n"') && at('class="pb-n"') < at('class="pb-l"') && at('class="pb-l"') < at('class="pb-bio"'), 'picture, name, link, sentence');
+    /* changed 28 Dec 2026 (the owner on another member's page: "the world button there, so random. Even the follow button is so random"): the photo is a button of its own now, so the words are written first in the code; what is DRAWN keeps the order (next lines) */
+    assert.ok(at('class="pb-av"') > 0 && at('class="pb-n"') < at('class="pb-l"') && at('class="pb-l"') < at('class="pb-bio"'), 'picture, name, link, sentence');
     const shown = K.headHTML({ name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '<b>L</b>' }, 'Low-carb dinners.', { l: 'en' });
+    assert.ok(shown.indexOf('class="pb-av"') < shown.indexOf('<b>Lena</b>'), 'the picture comes first');
+    const mem = K.headHTML({ name: 'Lena', link: 'lowispike.com/@lena', about: true, avatar: '<b>L</b>', photo: 'See the photo', acts: '<div class="pb-do">ACTS</div>' }, 'Low-carb dinners.', { l: 'en' }), seq = ['data-pp="photo"', '<b>Lena</b>', 'lowispike.com/@lena', 'Low-carb dinners.', 'ACTS'].map(x => mem.indexOf(x));
+    assert.ok(seq.every((n, i) => n > 0 && (!i || n > seq[i - 1])), 'photo, name, link, sentence, then the row of buttons');
     assert.ok(shown.indexOf('<b>Lena</b>') < shown.indexOf('lowispike.com/@lena') && shown.indexOf('lowispike.com/@lena') < shown.indexOf('Low-carb dinners.'));
     /* changed 25 Dec 2026 (Emmanuel: "They should open not on top like a pop-up, but they should open below it like a pop-down."): About opens in the page under the header; the button says open or closed */
     assert.match(shown, /<button type="button" class="pb-me" data-pb="open" data-k="about" aria-expanded="false" aria-label="About Lena: opens the details">/);
@@ -234,11 +238,11 @@ test('the profile view reads top to bottom: picture, name, link, symbols, senten
     assert.ok(f0 > 0 && !/followersLine|fm-count/.test(prof), 'a profile card carries no follower count; following itself stays');
     assert.match(prof, /data-fm="toggle"/);
     /* my own page: exactly two controls, Edit and Share */
-    const b0 = pp.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), mine = pp.slice(b0, pp.indexOf('const F = W.LowiFollow', b0));
+    const b0 = pp.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), mine = pp.slice(b0, pp.indexOf("        return '';", b0));
     assert.ok(b0 > 0); assert.equal(count(mine, /<button /g), 2); assert.match(mine, /data-pp="edit" aria-label="' \+ esc\(tr\('editProfile'\)\)/); assert.match(mine, /data-pp="share-me" aria-label="' \+ esc\(tr\('shareProfile'\)\)/);
     assert.ok(!/data-pp="more"/.test(mine));
     /* a visitor and another member keep their actions: Follow (a labelled pill), Message, More; a visitor's Follow is in the About box */
-    assert.match(pp, /data-pp="v-follow">/); assert.match(pp, /return follow \+ msg \+ more;/);
+    assert.match(pp, /data-pp="v-follow">/); assert.match(pp, /return '<div class="pb-do">' \+ follow \+ msg \+ more \+ '<\/div>';/);   /* changed 28 Dec 2026 (the owner on another member's page: "the world button there, so random. Even the follow button is so random"): one row under the name */
     assert.match(pp, /if \(st\.visitor \|\| st\.gone \|\| st\.blocked\) return '';/, 'the public page has no corner controls');
 });
 

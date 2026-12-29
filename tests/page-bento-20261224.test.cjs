@@ -314,7 +314,7 @@ test('opening and closing a box: a tap opens it in place, X / outside / Escape /
     assert.match(pp, /box\.removeAttribute\('data-back-layer'\)/); assert.match(pp, /if \(trig && o\.focus !== false && trig\.isConnected\) \{ try \{ trig\.focus\(\{ preventScroll: true \}\); \}/, 'focus returns to the tile');
     assert.match(close, /fold\(st, to, o\);/);
     /* Escape (the app's Back arrives as Escape too) closes one step; Tab is NOT held any more: the panel is in the page, its content comes next */
-    assert.match(pp, /if \(e\.key !== 'Escape'\) return;\n\s+const st = boxed\(\);\n\s+if \(st\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); closeBox\(st\); return; \}/); assert.ok(!/e\.key === 'Tab'/.test(pp), 'no focus trap');
+    assert.match(pp, /if \(e\.key !== 'Escape'\) return;\n\s+const st = boxed\(\);\n\s+if \(st\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\); closeBox\(st\); return; \}/); assert.ok(!/e\.key === 'Tab'/.test(pp.replace(/function openPhoto\(st, b\) \{[\s\S]*?\n    \}/, '')), 'no focus trap (28 Dec 2026: the big profile photo is a real window over the page and holds the focus on its Back)');
     assert.match(pp, /'#lwBX'/, 'the app\'s round Back closes the box, not the page'); assert.match(pp, /W\.addEventListener\('popstate'/);
     assert.match(read('back-swipe.js'), /\[data-back-layer\]/, 'the app counts the open box as a layer');
     assert.match(read('bottom-close.js'), /\[data-no-bx\]/, 'and its round Back never takes the box\'s own X for a page');
@@ -409,7 +409,7 @@ test('nothing of the stacked page is left: no stats row, no two big buttons, no 
     assert.ok(!/role="tablist"/.test(code(core)), 'no tabs on the page'); assert.equal(count(code(pp), /role="tablist"/g), 1, 'the Feed tab keeps its own tab bar');
     /* the page is drawn by one function, for my own view, another member and a visitor alike */
     assert.equal(count(code(pp), /k\.bentoHTML\(/g), 4, 'the page, the Feed tab\'s head, my Links tab and the guide\'s preview: one drawing');
-    assert.match(pp, /function pageHTML\(st\) \{[\s\S]*?const B = st\.B = k\.bento\(st\.kit \|\| null, st\.list\.length, boxOf\(st\), o\);/);
+    assert.match(pp, /function pageHTML\(st\) \{[\s\S]*?const B = st\.B = k\.bento\(st\.kit \|\| null, wait \? 0 : st\.list\.length, boxOf\(st\), o\)/);   /* 28 Dec 2026: no recipes are drawn until the links are known (wait) */
     /* 25 Dec 2026, rewritten (Emmanuel: "It's confusing to set up what will be in what box."): the guide's last step is no longer
        a picture of the box that cannot be tapped; it IS the box, drawn by the same K.bento / K.bentoHTML, and every box in it is a button */
     assert.ok(!/previewHTML|pk-previn/.test(read('page-guide.js'))); assert.match(read('page-guide-core.js'), /function editBento\(kit, recipes, box, o\) \{[\s\S]*?K\.bento\(finish\(kit\), recipes,/); assert.match(read('page-guide-core.js'), /let h = K\.bentoHTML\(B, \{ name: m\.name,/);

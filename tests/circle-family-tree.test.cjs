@@ -38,7 +38,8 @@ test('life-tree.js: inline in a host panel, and every door is routed to Circle >
   const js = read('life-tree.js'), css = read('life-tree.css');
   assert.match(js, /if \(inline\) \{ ov\.classList\.add\('tol-inline'\);[^\n]*inline\.appendChild\(ov\); \}/);
   assert.match(js, /else \{ D\.body\.appendChild\(ov\); H\.classList\.add\('tol-on'\); \}/, 'only the old page form hides the tab bar');
-  assert.match(js, /if \(!o\.host && !ov && routable\(\)\) \{/);
+  /* changed 28 Dec 2026: "Add to my tree" on a person's page (o.add) opens over that page; sent to the tree room it opened behind it and looked dead */
+  assert.match(js, /if \(!o\.host && !o\.add && !ov && routable\(\)\) \{/);
   assert.match(js, /W\.LowiRoomsUI\.openOn\('tree'\)/);
   assert.match(js, /inlineIn: h => /);
   assert.match(css, /\.tol-ov\.tol-inline\{position:absolute;inset:0;/);

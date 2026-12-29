@@ -120,6 +120,8 @@
             '@font-face{font-family:"LowiHand";src:url("fonts/caveat-600.woff2") format("woff2");font-weight:400 700;font-display:swap}' +
             '.sl-bark{position:relative;width:100%;margin:var(--ld-s2,8px) auto var(--ld-s4,16px);aspect-ratio:1.18/1;max-width:440px;display:flex;align-items:center;justify-content:center}' +
             '.sl-bark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}' +
+            /* 28 Dec 2026: the letter pages in the app's own teal (they were the last blue pages behind a profile's three dots) */
+            '#slPage{--ld-accent:#5eead4;--ld-accent-2:#2dd4bf;--ld-accent-rgb:94,234,212;--ld-on-accent:#04222a}#slPage .sl-ta{border-color:rgba(111,226,210,.3);border-radius:20px}#slPage .sl-ta:focus{outline:2px solid #5eead4;outline-offset:0}' +
             '.sl-hand{position:relative;z-index:1;width:76%;max-height:76%;overflow:hidden;font-family:"LowiHand","Caveat","Segoe Print","Bradley Hand",cursive;font-weight:600;line-height:1.12;color:rgba(216,245,255,.95);text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;' +
             'text-shadow:0 0 8px rgba(120,220,255,.55),0 1px 0 rgba(0,0,0,.7);transform:rotate(-2deg)}' +
             '.sl-hand.ph{color:rgba(240,244,255,.4)}.sl-sig{display:block;margin-top:.35em;padding-right:.4em;font-size:.8em;text-align:right;opacity:.85}' +

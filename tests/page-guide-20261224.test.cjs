@@ -396,7 +396,7 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
     assert.ok(!g.includes('previewHTML') && !g.includes('pk-previn')); assert.ok(g.includes("done: () => boxView(),") && g.includes("links: () => boxView(),"));
     assert.match(read('page-guide-core.js'), /function editBento\(kit, recipes, box, o\) \{[\s\S]*?K\.bento\(finish\(kit\), recipes,/); assert.match(read('page-guide-core.js'), /let h = K\.bentoHTML\(B, \{ name: m\.name,/);
     assert.ok(!/symbolsHTML|introHTML|linksHTML/.test(g), 'no drawing of the stacked page is left in the guide');
-    assert.match(read('profile-page.js'), /function previewHTML\(kit, w\) \{[\s\S]*?const o = \{ l, natural: true, foot: !!foot, footHTML: foot, count: st\.list\.length \};[\s\S]*?return k\.bentoHTML\(B, \{ name: st\.p\.n,/);
+    assert.match(read('profile-page.js'), /function previewHTML\(kit, w\) \{[\s\S]*?const o = \{ l, natural: true, wall: true, foot: !!foot, footHTML: foot, count: st\.list\.length \};[\s\S]*?return k\.bentoHTML\(B, \{ name: st\.p\.n,/);
     /* targets and type */
     for (const m of css.matchAll(/font-size:\s*([0-9.]+)px/g)) assert.ok(+m[1] >= 14, 'font-size ' + m[1] + 'px');
     for (const sel of ['.pk-choice, .pk-hrow', '.pk-tick, .pk-mini', '.pk-gback, .pk-gskip, .pk-q2, .pk-rm, .pk-morebtn', '.pk-ex', '.pe-move', '.pe-foot .pe-done', '.pk-undo button', '.pk-sw', '.pk-addbig', '.pk-gfoot .ld-btn--primary']) {

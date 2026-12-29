@@ -1,0 +1,102 @@
+'use strict';
+/* 29 Dec 2026, evening. Emmanuel, after the first AI video came back from his assistant: "it takes too many clicks to find it. So it
+   should be in the main page of the Creator Studio ... We have the B-roll. Maybe put that into a playlist or folder ... Then the AI
+   stuff, with the food and the talking head. You need to organize it properly." Fixture people only. */
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
+const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+const SHELF = R('studio/ai-shelf.js'), SPACE = R('studio/space.js'), HOME = R('studio/home.js'), HO = R('studio/handoff.js'), CX = R('studio/connect.js'), HUB = R('studio/hub.css'), PAGE = R('studio/index.html'), FN = R('supabase/functions/studio-mcp/index.ts');
+const CC = require('../studio/connect-core.js');
+const plain = x => JSON.parse(JSON.stringify(x)), tick = () => new Promise(r => setImmediate(r));
+const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
+const vid = u => [{kind: 'video', name: 'clip.mp4', url: u}];
+const JOBS = () => [{id: 'w', kind: 'talk_video', state: 'working', title: 'Three pans', created_at: ago(.1), files: []}, {id: 'a', kind: 'food_video', state: 'ready', title: 'Meal prep bowls', created_at: ago(2), files: vid('https://x.example/a1')},
+  {id: 'b', kind: 'talk_video', state: 'posted', title: '', created_at: ago(1), files: vid('https://x.example/b1')}];
+
+function boot(o) {
+  o = Object.assign({L: 'en', user: {id: 'u1'}, jobs: JOBS(), seen: true}, o || {});
+  const store = o.store || {}, timers = [], calls = [], opened = [], pages = [];
+  if (o.user) store['lowi.auth'] = JSON.stringify({user: o.user});
+  const D = {hidden: false, addEventListener() { }, querySelector: () => o.seen ? {} : null, body: {appendChild() { }}, createElement: () => ({style: {}, setAttribute() { }, removeAttribute() { }, addEventListener() { }, load() { }, remove() { }})};
+  const W = {document: D, STUDIO: {L: o.L, esc: s => String(s == null ? '' : s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')}, StudioConnectCore: CC, localStorage: {getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v); }},
+    StudioConnect: {jobList: () => { calls.push(1); return Promise.resolve(typeof o.answer === 'function' ? o.answer(calls.length) : {ok: true, jobs: o.jobs}); }}, StudioHandoff: {open: q => opened.push(q)}, StudioPages: {push: (id, q) => pages.push([id, q]), get: () => null}};
+  W.parent = W; W.window = W;
+  vm.runInNewContext(SHELF, {window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, Date, JSON, Math, String, Array, Object, Promise, isFinite});
+  return {SH: W.StudioShelf, W, D, store, timers, calls, opened, pages, o};
+}
+
+test('the front page from top to bottom: the person, the two makers, the AI videos, the folders, the helpers', () => {
+  const w = {document: {}, localStorage: {getItem: () => null, setItem() { }}, STUDIO: {L: 'en', esc: String, sw: () => [], fmtViews: String, cover: () => ''}, location: {}, setTimeout, clearTimeout, StudioRemix: {open() { }}, StudioAiMedia: {openFood() { }}, StudioShelf: {html: () => '<section class="cs-ai"></section>'}, StudioConnect: {open() { }, title: () => 'C', icon: () => ''}};
+  w.window = w; vm.runInNewContext(SPACE, w); const h = w.StudioSpace.html({name: 'Lena'});
+  const at = ['class="cs-head"', 'data-h="remix"', 'data-h="pfood"', 'class="cs-ai"', 'class="cs-folds"', 'data-h="connect"', 'class="cs-rec"'].map(x => h.indexOf(x));
+  assert.ok(at.every((x, i) => x > 0 && (!i || x > at[i - 1])), at.join());
+});
+
+test('the row: finished videos first and newest first, then what waits; one tap opens it, and "New" stays until then', async () => {
+  const b = boot(); assert.match(b.SH.html(), /Your finished AI videos show up here\./);
+  assert.equal(await b.SH.load(), true); assert.deepEqual(plain(b.SH.list().map(j => j.id)), ['b', 'a', 'w']);
+  let h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 2); assert.match(h, /aria-label="Play: Talking video, New"/, 'without a title its kind is the name'); assert.match(h, /class="cs-ait is-wait"[^>]*data-id="w"/);
+  assert.match(h, /data-h="aiAll">See all <span>3<\/span>/);
+  b.SH.open('a'); assert.equal(b.opened[0].job, 'a'); assert.equal(b.opened[0].ready, true);
+  h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 1); assert.match(h, /aria-label="Play: Meal prep bowls"/);
+  b.SH.open('w'); assert.equal(b.opened[1].ready, false, 'what waits opens the hand-off page');
+  b.SH.page(); assert.equal(b.pages[0][0], 'aivids'); assert.equal(b.SH.open('nope'), false);
+});
+
+test('one picture source per video: a new address on every answer never reloads a tile', async () => {
+  const b = boot(); await b.SH.load(); const one = b.SH.html(); assert.match(one, /x\.example\/a1#t=0\.5" muted playsinline preload="metadata"/, 'an iPhone draws a frame only when it is told where');
+  b.o.jobs = JOBS().map(j => ({...j, files: j.files.map(f => ({...f, url: f.url + '-next'}))})); await b.SH.load(true); assert.equal(b.SH.html(), one);
+});
+
+test('asked too early it asks again: not allowed yet, then no answer yet, then the videos', async () => {
+  const b = boot({answer: n => n === 1 ? {ok: false, shut: true, jobs: []} : n === 2 ? {ok: false, jobs: []} : {ok: true, jobs: JOBS()}});
+  assert.equal(await b.SH.load(), false); assert.equal(b.timers.at(-1)[1], 1500);
+  assert.equal(await b.SH.load(true), false); assert.equal(b.timers.at(-1)[1], 2050, 'two seconds, not a minute');
+  assert.match(CX, /shut\(\) \? Promise\.resolve\(\{ok: false, shut: true, jobs: \[\]\}\)/);
+});
+
+test('nothing is asked for a guest or for a page nobody looks at; it asks again only while something fresh waits', async () => {
+  for (const user of [null, {id: 'g', is_anonymous: true}]) { const g = boot({user}); await g.SH.load(true); assert.equal(g.calls.length, 0); assert.match(g.SH.html(), /cs-ai0/); }
+  const n = boot({seen: false}); await n.SH.load(true); assert.equal(n.calls.length, 0);
+  const f = boot(); await f.SH.load(); assert.equal(f.timers.at(-1)[1], 20000);
+  const old = boot({jobs: [{id: 'o', kind: 'food_video', state: 'queued', title: 'x', created_at: ago(50), files: []}]}); await old.SH.load(); await tick(); assert.equal(old.timers.length, 0);
+});
+
+test('the row is there at once on the next visit, and only for the same person', async () => {
+  const b = boot(); await b.SH.load(); const again = boot({store: b.store, answer: () => ({ok: false})}); assert.equal(again.SH.list().length, 3);
+  assert.doesNotMatch(b.store['lowi.studio.ai.list.v1'], /https/, 'no address is kept on the phone');
+  assert.equal(boot({store: b.store, user: {id: 'u2'}}).SH.list().length, 0);
+});
+
+test('words in three languages, plain, and the assistant only by its one name', () => {
+  const T = boot().SH._T; for (const k of Object.keys(T)) { assert.equal(T[k].length, 3, k); for (const s of T[k]) { assert.ok(s && s.length < 60, k); assert.doesNotMatch(s, /MCP|queue|server|token|assistant/i); } }
+  assert.ok(!SHELF.includes("'" + CC.HELPER.name)); assert.match(boot({L: 'de'}).SH.html(), /Deine fertigen KI-Videos erscheinen hier\./);
+});
+
+test('a finished video opens without making a new address, plays after the tap, and saves with the phone\'s own sheet', () => {
+  const op = HO.slice(HO.indexOf('  function open(o)')); assert.match(op, /j\.state === 'ready' \|\| j\.state === 'posted'\)\) \{ me\.step = 'ready'; paint\(\); keepFile\(\); play\(\); \} else \{ me\.ready = false; start\(\); \}/);
+  assert.match(HO, /if \(phone\(\) && navigator\.canShare\(\{files: \[fl\]\}\)\) return navigator\.share\(\{files: \[fl\]\}\)/); assert.match(HO, /e\.name === 'AbortError'\) return;/, 'closing the sheet is no error');
+  assert.equal(CC.t('hoTapAgain', 'en'), 'Ready. Tap once more.');
+});
+
+test('the folders: a page each, one step back, and an editor opened from a folder comes back to it', () => {
+  assert.match(SPACE, /P\.push\('folder', \{title: t\(sub\)/); assert.match(HOME, /function outOfFold\(\)/); assert.match(HOME, /var ff = FROMF; FROMF = ''; if \(ff && HT === 'me' && W\.StudioSpace\) W\.StudioSpace\.fold\(a, ff\);/);
+  assert.match(HOME, /if \(P\.get\('folder'\)\) P\.close\('folder'\); W\.scrollTo/, 'the empty Saved folder leads to the Swipe file, not under itself');
+  assert.match(HUB, /\.cs-aig\{display:grid/); assert.match(HUB, /\.cs-fold\{[^}]*min-height:84px/);
+  assert.match(SPACE, /only real pictures/, 'a saved video without a picture puts no scraps of text on the folder');
+});
+
+test('the room above every page is kept free once: 0 inside the app\'s frame', () => {
+  assert.match(PAGE, /window\.parent!==window&&window\.frameElement\)document\.documentElement\.classList\.add\('st-framed'\)/); assert.match(R('studio/st.css'), /html\.st-framed\{--st-sat:0px\}/);
+  for (const f of ['st', 'connect', 'remix', 'creators']) assert.doesNotMatch(R('studio/' + f + '.css').replace(/var\(--st-sat,env\(safe-area-inset-top,0px\)\)/g, ''), /env\(safe-area-inset-top/, f);
+});
+
+test('deleted means deleted: the finished files of that job leave the store too, and only that job\'s', () => {
+  const d = FN.slice(FN.indexOf('if (b.action === "job_delete" || b.action === "job_posted")'), FN.indexOf('if (b.action === "queue_pull")'));
+  assert.match(d, /CC\.JOB_INPUTS\.map/); assert.match(d, /if \(p\.startsWith\(at\)\) gone\.push\(p\);/); assert.match(d, /prefixes: gone/); assert.ok(d.indexOf('jobsOf(me.uid)') < d.indexOf('call("studio_job_set"'), 'the names are read before the row is gone');
+});
+
+test('loaded in order and written down', () => {
+  const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
+  assert.ok(at('<script src="handoff.js?v=2">') < at('<script src="ai-shelf.js?v=1">') && at('<script src="ai-shelf.js?v=1">') < at('<script src="home.js?v=20">'));
+  assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
+});

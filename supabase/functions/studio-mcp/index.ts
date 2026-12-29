@@ -468,11 +468,14 @@ async function app(req: Request): Promise<Response> {
     }
     if (b.action === "job_delete" || b.action === "job_posted") {
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
+      const at = me.uid + "/" + b.id + "/", gone = CC.JOB_INPUTS.map((n: string) => at + "in/" + n);
+      /* deleted means deleted: the finished video and its pictures leave the store too, not only the row (29 Dec 2026, evening) */
+      if (b.action === "job_delete") for (const j of await jobsOf(me.uid)) if (j.id === b.id && Array.isArray(j.files)) for (const f of j.files as Row[]) { const p = String(f?.path || ""); if (p.startsWith(at)) gone.push(p); }
       const ok = await call("studio_job_set", { p_uid: me.uid, p_id: b.id, p_state: b.action === "job_delete" ? "deleted" : "posted", p_files: null });
       /* 29 Dec 2026: a job that is deleted or done no longer needs the person's own photos: they are taken out of the store */
       if (ok === true) try {
         const r = await fetch(URL0 + "/storage/v1/object/studio-assistant", { method: "DELETE", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H },
-          body: JSON.stringify({ prefixes: CC.TALK_INPUTS.map((n: string) => me.uid + "/" + b.id + "/in/" + n) }) });
+          body: JSON.stringify({ prefixes: gone }) });
         await r.body?.cancel();
       } catch (_e) { /* the bucket is private either way */ }
       return out(req, 200, { ok: ok === true });

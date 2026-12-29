@@ -36,7 +36,7 @@
 .cr-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
 .cr-acts:empty{display:none}
 /* the chat */
-.cr-chatpg .st-pg-b{display:flex;flex-direction:column;min-height:calc(100% - 66px - env(safe-area-inset-top,0px));padding-bottom:0}
+.cr-chatpg .st-pg-b{display:flex;flex-direction:column;min-height:calc(100% - 66px - var(--st-sat,env(safe-area-inset-top,0px)));padding-bottom:0}
 .cr-log{flex:1 1 auto;display:flex;flex-direction:column;gap:12px;padding:4px 0 12px;border-top:1px solid var(--cr-line,rgba(255,255,255,.14))}
 .cr-hello{margin:auto 12px;padding:28px 0;text-align:center;font-size:15px;line-height:1.45;color:rgba(255,255,255,.74)}
 .cr-m{max-width:100%;font-size:16px;line-height:1.5;overflow-wrap:anywhere}

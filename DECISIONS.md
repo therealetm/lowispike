@@ -5320,3 +5320,20 @@ Decided:
 What is NOT known: whether that assistant opens an address it is handed and can send a finished video back by address. It was not tested with it (it cannot be reached from the build machine); the whole trip was run with the real function file and the real SQL in a throwaway PostgreSQL, acting as the assistant with plain GETs (26 checks), and in a browser against that same local server. If it cannot open addresses, the key way and the standard's tools (27 and 29 Dec) remain, and the page's words stay true ("Paste it into {name} and send").
 
 Files: `studio/handoff.js` (new), `studio/connect-core.js` (`PASS`, `HELPER`, `passUrl`, `passDoc`, `passSay`, `urlOk`, `hostOk`, `sniff`, `JOB_INPUTS`, the `ho*` words), `studio/connect.js`, `studio/connect.css`, `studio/ai-media.js`, `studio/food-video-core.js`, `studio/remix.js`, `studio/remix-core.js`, `studio/home.js`, `studio/index.html`, `supabase/functions/studio-mcp/index.ts` (+ synced `connect-core.ts`), `supabase/tx/studio_connect_pass_20261229.sql`. Tests: `tests/studio-handoff-20261229.test.cjs`. The server part went live before the page (old pages keep working: they never ask for a pass). Rollback: revert the commit; the function can stay (nothing else opens `/go/`), or redeploy the older one; the table `studio_connect_passes` can stay or be dropped.
+
+## 29 Dec 2026: the Studio's front page (front)
+
+Emmanuel, 29 Dec 2026, after his own assistant had sent the first finished video back into the app: "we just made an AI video, which is like literally the highlight of this whole app ... it takes too many clicks to find it. So it should be in the main page of the Creator Studio ... design that Creator Studio in a way where it also has space for the AI stuff. We have the B-roll. Maybe put that into a playlist or folder ... Then the AI stuff, with the food and the talking head. You need to organize it properly."
+
+Decided:
+- The Studio tab, top to bottom: the person; **Make a video with AI** with two equal buttons (Talking video, Cooking video); **AI videos**; **Folders** (My clips, Photos, Ideas, Saved); the two helpers (a text for a video, Connect your AI). The red record button stays. This replaces the one big button, the four numbers that were tabs, and the wall of tiles (16 and 27 Dec).
+- **AI videos** (`studio/ai-shelf.js`): a row of upright pictures, finished ones first and newest first, "New" until opened, then what still waits. One tap opens the video and plays it. More than two: "See all" opens one page.
+- **A folder is a page** with the same tiles and the same X; Back is one step. An editor opened from a folder comes back to that folder.
+- **The person's assistant goes first in the Make a video room** where the hand-off exists; only the person's own key goes before it. The app's own maker has no paid plan, so trying it first ended in a refusal and a "Try again" that could not work.
+- A finished video opens without making a new address for the assistant. "Save video" on a phone opens the phone's own sheet (with "Save Video"); a computer downloads the file.
+- Delete removes the finished files from the store too, not only the row and the person's photos.
+- The room above a page is kept free once: inside the app the frame already starts below the status bar (`--st-sat`).
+
+Not tested on a real iPhone: the picture taken from the video, the sound right after the tap, and "Save Video" in the phone's sheet.
+
+Files: `studio/ai-shelf.js` (new), `studio/space.js`, `studio/home.js`, `studio/hub.css`, `studio/handoff.js`, `studio/connect.js`, `studio/remix.js`, `studio/remix-core.js`, `studio/connect-core.js`, the four style files, `supabase/functions/studio-mcp/index.ts`.

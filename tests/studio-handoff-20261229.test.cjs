@@ -313,7 +313,8 @@ test('the Food video page: the real AI video is the first button, the on-phone s
 });
 
 test('the Make a video room and the Studio menu: sending never asks to connect first; the two videos are the two main rows', () => {
-  assert.match(RX, /return r === 'none' && HO\(\) \? 'assistant' : r;/); assert.equal((RX.match(/HO\(\)\.open\(\{make: mk, onClose: handBack, onGone: handBack\}\)/g) || []).length, 2);
+  /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the assistant is the first way where the hand-off exists, not only when nobody is connected. */
+  assert.match(RX, /first: HO\(\) \? 'assistant' : ''\}\);/); assert.equal((RX.match(/HO\(\)\.open\(\{make: mk, onClose: handBack, onGone: handBack\}\)/g) || []).length, 2);
   assert.match(RX, /data-rx="jobHand"/); assert.match(RX, /function jobHand\(j\) \{ if \(HO\(\) && j\) HO\(\)\.open\(\{job: j\.id/);
   const rows = HOME.slice(HOME.indexOf('function aiRows('), HOME.indexOf('function aiMorePage('));
   assert.ok(rows.indexOf("row('remix'") < rows.indexOf("row('pfood'") && rows.indexOf("row('pfood'") < rows.indexOf("row('aimore'"), 'Talking video, Cooking video, More AI');
@@ -322,8 +323,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /if \(k === 'add'\) \{ if \(W\.StudioHandoff\) return W\.StudioHandoff\.open\(/, 'connecting is the same two taps');
   assert.match(CX, /W\.StudioConnect = \{open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="connect.js?v=4"></script>') < at('<script src="handoff.js?v=1"></script>'));
-  for (const tag of ['connect.css?v=3', 'connect-core.js?v=4', 'home.js?v=19', 'ai-media.js?v=16', 'food-video-core.js?v=7', 'remix.js?v=9', 'remix-core.js?v=9']) at(tag);
+  assert.ok(at('<script src="connect.js?v=5"></script>') < at('<script src="handoff.js?v=2"></script>'));
+  for (const tag of ['connect.css?v=4', 'connect-core.js?v=5', 'home.js?v=20', 'ai-media.js?v=16', 'food-video-core.js?v=7', 'remix.js?v=10', 'remix-core.js?v=10']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

@@ -43,7 +43,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&am
 function boot(lang, o) {
   o = o || {};
   const store = {}, toasts = [], lis = {};
-  const D = {addEventListener: (k, f) => { (lis[k] = lis[k] || []).push(f); }, querySelector: () => null};
+  const D = {addEventListener: (k, f) => { (lis[k] = lis[k] || []).push(f); }, querySelector: () => null, getElementById: () => null};
   const W = {
     STUDIO: Object.assign({L: lang, esc, EYE: '<svg class="eye"></svg>', fmtViews: n => String(n || ''), sw: () => o.sw || [], cover: x => '<div class="cv" data-cover="' + esc(x.id) + '"></div>', toast: m => toasts.push(m)}, o.studio || {}),
     StudioAcc: Object.assign({avatar: () => '', list: () => [o.acc || {}], cur: () => o.acc || {}}, o.accApi || {}),
@@ -75,7 +75,7 @@ test('every tile in all four sub-tabs has an X beside it, named Delete / Lösche
     Object.assign(SP.data(), {acc: 'a1', made: PHONE()['lowi-studio-cam'].kv.made, takes: [{id: 'k1', textId: 's2', text: 'Eggs', at: 5, thumb: null}], trayP: [{id: tid(100), thumb: ''}], trayB: [{id: tid(300), thumb: ''}]});
     const kinds = [];
     for (const sub of SP.subs) {
-      const h = SP.html(ACCOUNT(), sub), cells = h.split('<div class="cs-cell">').slice(1);
+      const h = SP.foldHTML(ACCOUNT(), sub), cells = h.split('<div class="cs-cell">').slice(1);
       assert.ok(cells.length > 0, sub + ' has tiles');
       assert.equal(cells.length, (h.match(/class="cs-tile /g) || []).length, 'one cell per tile');
       for (const c of cells) {
@@ -279,7 +279,7 @@ test('two taps: the first turns the X red and asks, the second deletes; another 
   }
   assert.match(SPACE, /ARM_MS = 4000/); assert.match(fnBody(SPACE, 'arm'), /ARM_T = setTimeout\(disarm, ARM_MS\);/);
   assert.match(fnBody(SPACE, 'tapX'), /if \(BUSY\) return; if \(ARM !== b\) return arm\(b\);/, 'one delete at a time');
-  assert.match(fnBody(SPACE, 'tapX'), /c \? c\.querySelector\('\.cs-tile'\) : D\.querySelector\('\.cs \.cs-stat\.is-on'\); if \(el\) try \{ el\.focus\(\{preventScroll: true\}\);/, 'the focus goes to the tile that took its place, else to the tab');
+  assert.match(fnBody(SPACE, 'tapX'), /c \? c\.querySelector\('\.cs-tile'\) : D\.getElementById\('back'\); if \(el\) try \{ el\.focus\(\{preventScroll: true\}\);/, 'the focus goes to the tile that took its place, else to the folder page\'s Back (29 Dec 2026, front page; before: the tab)');
   assert.match(SPACE, /D\.addEventListener\('click', function \(e\) \{[^\n]*\}, true\);/, 'before the page\'s own tap handler');
   assert.doesNotMatch(SPACE, /confirm\(/, 'no dialog');
 });
@@ -302,6 +302,6 @@ test('loaded fresh: the changed files are asked for again; the page\'s own doors
   assert.ok(+(SH.match(/<script src="space\.js\?v=(\d+)"><\/script>/) || [])[1] >= 2, 'space.js from 2 up (the files changed again the same day)'); assert.ok(+(SH.match(/<link rel="stylesheet" href="hub\.css\?v=(\d+)">/) || [])[1] >= 6, 'hub.css from 6 up (20 Dec 2026: changed again, studio-nav)');
   assert.match(SH, /<script src="accounts\.js\?v=19"><\/script>/); /* 27 Dec 2026 (Make a video (AI): captions in the Studio's text look, StudioSpoken._text): spoken.js is asked for again, v32 */ assert.ok(+(SH.match(/<script src="spoken\.js\?v=(\d+)"><\/script>/) || [])[1] >= 32, 'spoken.js from 32 up'); assert.ok(+(SH.match(/<script src="cam\.js\?v=(\d+)"><\/script>/) || [])[1] >= 11, 'cam.js from 11 up');
   assert.match(HOME, /if \(W\.StudioSpace\) W\.StudioSpace\.on\(soon\);/, 'the page is drawn again after a delete through the door it already had');
-  assert.match(SPACE, /W\.StudioSpace = \{html: html, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX,/);
+  assert.match(SPACE, /W\.StudioSpace = \{html: html, fold: openFold, foldHTML: foldHTML, folded: function \(\) \{ return FOLD; \}, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX,/);
   assert.match(ACC, /swipeDel: swipeDel, textDel: textDel, _goneKey: goneKey\};/);
 });

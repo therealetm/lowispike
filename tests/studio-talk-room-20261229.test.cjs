@@ -315,7 +315,9 @@ test('no dead end: one tap on send goes to the way that works, and the bar shows
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): with the hand-off there, "nobody connected" is no longer a dead end: the way
      is the assistant (the job waits and the person sends it). 'none' is only left when the hand-off file is missing. Before:
      return contOf() ? 'app' : C.routeOf({...}); */
-  assert.match(fnBody(UI, 'route'), /if \(contOf\(\)\) return 'app'; var r = C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS\}\); return r === 'none' && HO\(\) \? 'assistant' : r;/);
+  assert.match(fnBody(UI, 'route'), /if \(contOf\(\)\) return 'app'; return C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS, first: HO\(\) \? 'assistant' : ''\}\);/);
+  /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the assistant goes first; only the person's own key goes before it. */
+  assert.equal(C.routeOf({first: 'assistant', off: false, own: false, links: 0}), 'assistant'); assert.equal(C.routeOf({first: 'assistant', own: true}), 'app'); assert.equal(C.routeOf({off: false}), 'app');
   assert.match(UI, /function HO\(\) \{ return W\.StudioHandoff \|\| null; \}/); assert.match(UI, /function hw\(k, fb\) \{ var h = HO\(\); return h \? h\.word\(k\) : t\(fb\); \}/);
   const off = fnBody(UI, 'makerOff');
   assert.match(off, /if \(CR && CR\.own\) return false;/); assert.match(off, /if \(NOKEY\) return true;/); assert.match(off, /if \(n && \(n\.what === 'all' \|\| !photo\)\) return true;/); assert.match(off, /C\.offOf\(\[x\], m\)/);
@@ -334,10 +336,10 @@ test('no dead end: one tap on send goes to the way that works, and the bar shows
 test('a run the maker refused ends calm: no red line, no "Try again" that cannot work, the way that works as the one big button', () => {
   const way = fnBody(UI, 'wayHTML'), card = fnBody(UI, 'cardHTML');
   assert.doesNotMatch(way, /rx-err|data-rx="retry"|t\('retry'\)/); assert.match(way, /class="rx-now rx-calm"/);
-  assert.match(way, /data-rx="toAsst"/); assert.match(way, /data-rx="connect">' \+ esc\(t\('rConnect'\)\)/); assert.match(way, /C\.isOff\(code\) \? t\(code === 'offv' \? 'fOffV' : 'rOff'\)/);
-  assert.match(card, /way = !!code && rt !== 'app' && \(C\.isOff\(code\) \|\| code === 'paused'\)/); assert.ok(card.indexOf('else if (way) o += wayHTML(d, code, rt);') < card.indexOf('else if (code)'), 'asked before the red line');
+  assert.match(way, /data-rx="toAsst"/); assert.match(way, /data-rx="connect">' \+ esc\(t\('rConnect'\)\)/); assert.match(way, /rt === 'assistant' && HO\(\) \? hw\('hoLeadJob', 'rAsst'\) : C\.isOff\(code\) \? t\(code === 'offv' \? 'fOffV' : 'rOff'\)/);
+  assert.match(card, /way = !!code && rt !== 'app' && code !== 'few'/); assert.ok(card.indexOf('else if (way) o += wayHTML(d, code, rt);') < card.indexOf('else if (code)'), 'asked before the red line');
   assert.match(card, /rt = route\(d\.mode\)/); assert.match(fnBody(UI, 'actsHTML'), /chip\('film', t\('gFilm'\)\)/, '"Film it myself" stays under it');
-  assert.match(fnBody(UI, 'recheckHTML'), /return owner\(\) \? /, 'only the owner can have switched it on'); assert.match(fnBody(UI, 'recheck'), /offClear\(\); NOKEY = false; LAST = ''; paint\(\); loadML\(true\);/);
+  assert.match(fnBody(UI, 'recheckHTML'), /return owner\(\) && !HO\(\) \? /, 'only the owner can have switched it on'); assert.match(fnBody(UI, 'recheck'), /offClear\(\); NOKEY = false; LAST = ''; paint\(\); loadML\(true\);/);
   assert.match(fnBody(UI, 'loadML'), /call\(\{action: 'models', recheck: fresh === true \? true : undefined\}\)/);
   assert.equal(C.t('rOff', 'en'), 'The app’s own video maker is not switched on yet. Nothing was taken.');
   /* the preview: never an empty frame with a play sign */
@@ -394,5 +396,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js v=9 (the row's new
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=7">', '<script src="remix-core.js?v=9"></script>', '<script src="remix.js?v=9"></script>', '<script src="connect-core.js?v=4"></script>', '<script src="connect.js?v=4"></script>', '<script src="handoff.js?v=1"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=10"></script>', '<script src="connect-core.js?v=5"></script>', '<script src="connect.js?v=5"></script>', '<script src="handoff.js?v=2"></script>']) assert.ok(HTML.includes(tag), tag);
 });

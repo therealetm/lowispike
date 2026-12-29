@@ -882,3 +882,7 @@ Open doors under the function's address (no session, no header; `cache-control: 
 - `GET|POST /go/<pass>/done` with `job`, and `video_url` and/or `image_url` (several allowed), or `uploaded=<name>` after a PUT to `put_to` → `{ok, kept[], say_to_your_person}`; errors as words: `no_such_job`, `nothing_sent`, `video_not_taken` (+ `note`), `not_uploaded`, `link_too_old` (+ `say_to_your_person`), `too_many_calls`.
 - `GET|POST /go/<pass>/key?name=` → once `{access_token, token_type, mcp, keep}`; then 409 `already_taken`.
 Files land in the private bucket `studio-assistant` under `<uid>/<job>/`, as every job file does; the job turns `ready` with `files[{kind, path}]`.
+
+### AI videos on the phone (29 Dec 2026, evening; `studio/ai-shelf.js`)
+
+localStorage, all rebuilt from the server when missing: `lowi.studio.ai.list.v1` `{u: user id, l: [{id, kind, state, title, at, video, still}]}` (at most 60, no addresses; shown only to the same user), `lowi.studio.ai.pics.v1` `{job id: JPEG data URL 180 x 320}` (newest 24), `lowi.studio.ai.seen.v1` `{job id: 1}`. `studio-mcp` `job_delete` also removes the job's finished files under `<uid>/<job>/` from the bucket.

@@ -14,9 +14,9 @@
     if (!W || !D || W.LowiWorldNotes) return;
     const L = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; };
     const TX = {
-        en: { h: 'Send to {n}’s world', p: 'Your companion flies into {n}’s world and brings your words. Only {n} sees it.', ph: 'Write or speak your message…', go: 'Send', busy: 'Sending…', x: 'Cancel', sent: 'Your companion is on its way to {n}.', fail: 'That did not send. Try again.', limit: 'You sent a lot today. Try again tomorrow.', signin: 'Sign in to send messages.', blocked: 'This message could not be delivered.' },
-        de: { h: 'In {n}s Welt schicken', p: 'Dein Begleiter fliegt in {n}s Welt und bringt deine Worte mit. Nur {n} sieht sie.', ph: 'Schreib oder sprich deine Nachricht…', go: 'Senden', busy: 'Wird gesendet…', x: 'Abbrechen', sent: 'Dein Begleiter ist auf dem Weg zu {n}.', fail: 'Das ging nicht raus. Versuch es nochmal.', limit: 'Du hast heute viel gesendet. Morgen wieder.', signin: 'Melde dich an, um Nachrichten zu senden.', blocked: 'Diese Nachricht konnte nicht zugestellt werden.' },
-        es: { h: 'Enviar al mundo de {n}', p: 'Tu compañero vuela al mundo de {n} y lleva tus palabras. Solo {n} lo ve.', ph: 'Escribe o di tu mensaje…', go: 'Enviar', busy: 'Enviando…', x: 'Cancelar', sent: 'Tu compañero va de camino a {n}.', fail: 'No se envió. Inténtalo otra vez.', limit: 'Hoy enviaste mucho. Vuelve mañana.', signin: 'Inicia sesión para enviar mensajes.', blocked: 'Este mensaje no se pudo entregar.' }
+        en: { h: 'Message to {n}', p: 'Your companion flies into {n}’s world and brings your words. Only {n} sees it.', ph: 'Write or speak your message…', go: 'Send', busy: 'Sending…', x: 'Cancel', sent: 'Your companion is on its way to {n}.', fail: 'That did not send. Try again.', limit: 'You sent a lot today. Try again tomorrow.', signin: 'Sign in to send messages.', blocked: 'This message could not be delivered.' },
+        de: { h: 'Nachricht an {n}', p: 'Dein Begleiter fliegt in {n}s Welt und bringt deine Worte mit. Nur {n} sieht sie.', ph: 'Schreib oder sprich deine Nachricht…', go: 'Senden', busy: 'Wird gesendet…', x: 'Abbrechen', sent: 'Dein Begleiter ist auf dem Weg zu {n}.', fail: 'Das ging nicht raus. Versuch es nochmal.', limit: 'Du hast heute viel gesendet. Morgen wieder.', signin: 'Melde dich an, um Nachrichten zu senden.', blocked: 'Diese Nachricht konnte nicht zugestellt werden.' },
+        es: { h: 'Mensaje para {n}', p: 'Tu compañero vuela al mundo de {n} y lleva tus palabras. Solo {n} lo ve.', ph: 'Escribe o di tu mensaje…', go: 'Enviar', busy: 'Enviando…', x: 'Cancelar', sent: 'Tu compañero va de camino a {n}.', fail: 'No se envió. Inténtalo otra vez.', limit: 'Hoy enviaste mucho. Vuelve mañana.', signin: 'Inicia sesión para enviar mensajes.', blocked: 'Este mensaje no se pudo entregar.' }
     };
     const t = (k, n) => String((TX[L()] || TX.en)[k] || TX.en[k]).split('{n}').join(n || '');
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -89,14 +89,18 @@
         ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
     }
 
-    const st = D.createElement('style');
-    st.textContent = '#wnOv{position:fixed;inset:0;overflow:auto;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
-        '#wnOv .wn-card{width:100%;max-width:520px;padding:20px 18px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:26px 26px 0 0;background:#12151d;color:#f2f5fb;border:1px solid rgba(255,255,255,.12);font:16px/1.45 -apple-system,system-ui,sans-serif}' +
-        '#wnOv .wn-h{display:block;font-size:20px;margin-bottom:6px}#wnOv .wn-p{margin:0 0 12px;color:#b9c4d6;font-size:15px}' +
-        '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:110px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:17px;resize:none}' +
-        '#wnOv .wn-err{min-height:1.2em;margin:6px 2px 0;color:#ffb0a8;font-size:14px}#wnOv .wn-row{display:flex;gap:10px;margin-top:6px}' +
-        '#wnOv .wn-row button{min-height:52px;border-radius:999px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:1px solid rgba(255,255,255,.18)}' +
-        '#wnOv .wn-x{flex:0 0 auto;padding:0 20px;background:rgba(255,255,255,.08);color:#fff}#wnOv .wn-go{flex:1;background:linear-gradient(180deg,#bfe6ff,#7cc4ff);color:#05070c;border:0}#wnOv .wn-go:disabled{opacity:.6}';
+    /* 28 Dec 2026 (the owner's screenshot: a black sheet, a bright blue ring round the box, a light blue button): the app's own glass
+       and teal (norm.css: --nm-glass, the mint line, 44 px buttons with radius 22). data-tb-keep: the dark look leaves it alone. */
+    const st = D.createElement('style'); if (st.setAttribute) st.setAttribute('data-tb-keep', '');
+    st.textContent = '#wnOv{position:fixed;inset:0;overflow:auto;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,12,18,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
+        '#wnOv .wn-card{box-sizing:border-box;width:100%;max-width:520px;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:26px 26px 0 0;background:linear-gradient(180deg,#0f3a44,#0a2029);color:#fff;border:1px solid rgba(111,226,210,.3);border-bottom:0;font:16px/1.45 -apple-system,system-ui,sans-serif}' +
+        '#wnOv .wn-h{display:block;font-size:21px;font-weight:700;margin-bottom:4px}#wnOv .wn-p{margin:0 0 14px;color:rgba(255,255,255,.78);font-size:16px}' +
+        '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:116px;padding:12px 14px;border-radius:20px;border:1px solid rgba(111,226,210,.3)!important;background:rgba(3,18,25,.55)!important;color:#fff;font:inherit;font-size:17px;resize:none;box-shadow:none!important}' +
+        '#wnOv .wn-ta::placeholder{color:rgba(255,255,255,.6)}#wnOv .wn-ta:focus,#wnOv .wn-ta:focus-visible{outline:2px solid #5eead4!important;outline-offset:0!important;border-color:#5eead4!important}' +
+        '#wnOv .wn-err{min-height:1.2em;margin:6px 2px 0;color:#ffb0a8;font-size:15px}#wnOv .wn-row{display:flex;gap:10px;margin-top:6px}' +
+        '#wnOv .wn-row button{min-height:52px;border-radius:22px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:1px solid rgba(111,226,210,.3)}#wnOv .wn-row button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+        '#wnOv .wn-x{flex:0 0 auto;padding:0 20px;background:rgba(26,61,74,.8);color:#fff}#wnOv .wn-go{flex:1;background:#5eead4;color:#06262b;border-color:transparent}#wnOv .wn-go:disabled{opacity:.6}' +
+        '@media (min-width:700px){#wnOv{align-items:center}#wnOv .wn-card{padding:24px;border-radius:26px;border-bottom:1px solid rgba(111,226,210,.3)}}';
     (D.head || D.documentElement).appendChild(st);
 
     let timer = 0;

@@ -73,7 +73,7 @@ test('a tap on a meal hands the meal page the whole grid in grid order, the tapp
    with its full spoken name. Still exactly two, still no dots, no Follow, no Message on my own page; neither is filled. */
 test('my own page: exactly two buttons, Edit profile and Share profile; no dots, no Follow, no Message', () => {
     const js = read('profile-page.js');
-    const a = js.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), blk = js.slice(a, js.indexOf('const F = W.LowiFollow', a));
+    const a = js.indexOf("        if (p.mine) return '<span class=\"pb-cor pb-tr\">"), blk = js.slice(a, js.indexOf("        return '';", a));
     assert.ok(a > 0);
     assert.match(blk, /class="pb-sq" data-pp="edit" aria-label="' \+ esc\(tr\('editProfile'\)\) \+ '">' \+ IC\.pen/);
     assert.match(blk, /class="pb-sq" data-pp="share-me" aria-label="' \+ esc\(tr\('shareProfile'\)\) \+ '">' \+ IC\.share/);
@@ -126,7 +126,7 @@ test('the Feed tab is the person page seen as yourself: head, tabs (Meals first)
     /* changed 24 Dec 2026, night (the page is one bento box): the Feed tab's head is the same header compartment as every person page
        (the tray with only its first row, Edit and Share in its corner, About on a tap); the numbers are in that About box */
     assert.match(js, /if \(st\.feed\) \{[^]*?k\.bento\(st\.kit \|\| null, st\.list\.length, \{ w: el\.clientWidth \|\| W\.innerWidth \|\| 390 \}, \{ l, only: 'head' \}\)[^]*?k\.bentoHTML\(B, personHTML\(st\), \{ l \}\)/, 'the same head as every person page');
-    assert.match(js, /function pageHTML\(st\) \{[^]*?k\.bentoHTML\(B, personHTML\(st, \{ recipes: recipeItems\(st, 5\) \}\), o\);/);
+    assert.match(js, /function pageHTML\(st\) \{[^]*?k\.bentoHTML\(B, personHTML\(st, [^\n]*\{ recipes: recipeItems\(st, 5\) \}\), o\);/);   /* 28 Dec 2026: every recipe instead of five when there is no channel */
     assert.match(js, /feedSt && \(feedSt\.el === pg \|\| feedSt\.gridEl === pg\) \? feedSt : null/, 'taps in the Feed tab reach it');
 });
 

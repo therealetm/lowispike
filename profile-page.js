@@ -164,10 +164,15 @@
         followingA: ['You follow {n}’s recipes. Tap to stop', 'Du folgst {n}s Rezepten. Tippen zum Beenden', 'Sigues las recetas de {n}. Toca para dejar de seguir'],
         followOff: ['{n} turned following off', '{n} hat Folgen ausgeschaltet', '{n} desactivó que la sigan'],
         message: ['Message', 'Nachricht', 'Mensaje'],
-        messageA: ['Send a note to {n}’s world', 'Eine Nachricht in {n}s Welt schicken', 'Enviar una nota al mundo de {n}'],
+        messageA: ['Message {n}', 'Nachricht an {n}', 'Mensaje para {n}'],
         more: ['More', 'Mehr', 'Más'],
         moreA: ['More for {n}', 'Mehr für {n}', 'Más para {n}'],
+        message: ['Message', 'Nachricht', 'Mensaje'],
+        photoA: ['See {n}’s photo', 'Foto von {n} ansehen', 'Ver la foto de {n}'],
+        photoT: ['Photo of {n}', 'Foto von {n}', 'Foto de {n}'],
         energy: ['Send energy', 'Energie senden', 'Enviar energía'],
+        energyS: ['A little boost for their companion', 'Ein kleiner Schub für den Begleiter', 'Un impulso para su compañero'],
+        letterS: ['Carved into a tree in their world', 'In einen Baum in ihrer Welt geritzt', 'Grabada en un árbol de su mundo'],
         block: ['Block person', 'Person blockieren', 'Bloquear persona'],
         blockNote: ['Hide this person’s messages, replies and mentions for your account on this device.', 'Nachrichten, Antworten und Erwähnungen dieser Person für dein Konto auf diesem Gerät ausblenden.', 'Oculta los mensajes, respuestas y menciones de esta persona para tu cuenta en este dispositivo.'],
         blocked: ['You blocked {n}', 'Du hast {n} blockiert', 'Bloqueaste a {n}'],
@@ -266,6 +271,7 @@
         world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 10.5c3 1.6 13.4 1.6 16.4 0M12 3.5c-2.4 2.6-2.4 14.4 0 17"/></svg>',
         pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
         copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+        msg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/></svg>',
         energy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3 6 13.5h5L10 21l7-10.5h-5z"/></svg>',
         letter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 7.5l7.5 6 7.5-6"/></svg>',
         lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
@@ -348,8 +354,8 @@
        big buttons, the Meals | Links tabs and the symbol row are gone, on every view. */
     const KC = () => W.LowiPageKitCore || null;
     const ownView = st => !!st.p.mine && !st.visitor;
-    function avatarHTML(st) {
-        const p = st.p, comp = st.visitor ? st.comp || '' : faceSVG(p.uid, 'pp' + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
+    function avatarHTML(st, id) {
+        const p = st.p, comp = st.visitor ? st.comp || '' : faceSVG(p.uid, (id || 'pp') + String(p.uid).replace(/[^a-z0-9]/gi, '').slice(-10));
         if (p.avatar && /^(https:|data:image\/)/.test(p.avatar)) return '<img class="pb-avpic" alt="" src="' + esc(p.avatar) + '">';
         return comp ? '<span class="pb-avc">' + comp + '</span>' : '<b>' + esc(String(p.n || '').charAt(0).toUpperCase()) + '</b>';
     }
@@ -395,19 +401,24 @@
         return '<p class="pb-stats"><span>' + esc(n === 1 ? k.t('oneRecipe', l) : k.t('nRecipes', l, { n: many ? '60+' : n })) + '</span>' +
             (pc != null ? '<i aria-hidden="true">·</i><span aria-label="' + esc(tr('pctA', { x: pc })) + '">' + esc(tr('pctLine', { x: pc })) + '</span>' : '') + '</p>';
     }
-    /* the small controls in the header's corners (rounded squares, never circles; the profile photo is the only circle).
-       My own view: Edit and Share, top right. Another member: Follow as one labelled pill top right, Message at the left and
-       More at the right beside the name (the same actions as before; the link and the sentence keep the full width).
-       A visitor: nothing (the footer's "Made with LOWiSPIKE" is the way in). */
+    /* the small controls in the header's corner (rounded squares, never circles; the profile photo is the only circle): only my own
+       view has them, Edit and Share, top right. A visitor: nothing (the footer's "Made with LOWiSPIKE" is the way in). */
     function cornersHTML(st) {
         const p = st.p; if (st.visitor || st.gone || st.blocked) return '';
         if (p.mine) return '<span class="pb-cor pb-tr"><button type="button" class="pb-sq" data-pp="edit" aria-label="' + esc(tr('editProfile')) + '">' + IC.pen + '</button>' +
             '<button type="button" class="pb-sq" data-pp="share-me" aria-label="' + esc(tr('shareProfile')) + '">' + IC.share + '</button></span>';
+        return '';
+    }
+    /* 28 Dec 2026 (the owner: "the world button there, so random. Even the follow button is so random"): on another member's page the
+       three things you can do stand in ONE row under the name, two of them in words: Follow, Message (their world, world-notes.js),
+       and More. Before, Follow hung in one corner, a globe without a word in the other, and three dots under Follow. */
+    function actsHTML(st) {
+        const p = st.p; if (st.visitor || st.gone || st.blocked || p.mine) return '';
         const F = W.LowiFollow, on = !!(F && F.isFollowing && F.isFollowing(p.uid)), off = st.allowed === false && !on;
-        const follow = F && !off ? '<span class="pb-cor pb-tr"><button type="button" class="pb-pill pb-follow' + (on ? ' is-on' : ' pb-pill-on') + '" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button></span>' : '';
-        const msg = W.LowiWorldNotes ? '<span class="pb-cor pb-bl"><button type="button" class="pb-sq" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.world + '</button></span>' : '';
-        const more = '<span class="pb-cor pb-br"><button type="button" class="pb-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button></span>';
-        return follow + msg + more;
+        const follow = F && !off ? '<button type="button" class="pb-pill pb-follow' + (on ? ' is-on' : ' pb-pill-on') + '" data-pp="follow" aria-pressed="' + on + '" aria-label="' + esc(tr(on ? 'followingA' : 'followA', { n: p.n })) + '">' + (on ? IC.check : IC.plus) + '<span>' + esc(tr(on ? 'following' : 'follow')) + '</span></button>' : '';
+        const msg = W.LowiWorldNotes ? '<button type="button" class="pb-pill" data-chat="world-note" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(tr('messageA', { n: p.n })) + '">' + IC.msg + '<span>' + esc(tr('message')) + '</span></button>' : '';
+        const more = '<button type="button" class="pb-sq" data-pp="more" aria-label="' + esc(tr('moreA', { n: p.n })) + '">' + IC.more + '</button>';
+        return '<div class="pb-do">' + follow + msg + more + '</div>';
     }
     /* the About box (a tap on the header): the whole bio, the chips, the two food numbers, the weight (see weightHTML), the
        contact e-mail when the person shows it, and the page's link to copy or share. Nothing here is on the first screen twice. */
@@ -440,8 +451,8 @@
     /* the footer line: Impressum · Privacy · Made with LOWiSPIKE (the last one only for a visitor: it opens what "Get started" did) */
     function footHTML(st) { const k = KC(); return k ? k.footHTML(st.kit || null, { l: lang(), made: st.visitor ? appUrl(st.gone ? '' : st.handle) : '' }) : ''; }
     function personHTML(st, o) {
-        const p = st.p, lk = st.link ? st.link.replace(/^https:\/\//, '') : '', low = !p.mine && !st.visitor;
-        return Object.assign({ name: p.n, link: lk, avatar: avatarHTML(st), corners: cornersHTML(st), cornersLow: low, about: !st.blocked }, o || {});
+        const p = st.p, lk = st.link ? st.link.replace(/^https:\/\//, '') : '';
+        return Object.assign({ name: p.n, link: lk, avatar: avatarHTML(st), corners: cornersHTML(st), acts: actsHTML(st), about: !st.blocked, photo: st.blocked || st.gone || !p.n ? '' : tr('photoA', { n: p.n }) }, o || {});
     }
     function pageHTML(st) {
         const k = KC(), l = lang(); if (!k || !k.bento) return '';
@@ -449,11 +460,13 @@
         if (st.gone) return quiet(tr(st.gone === 'private' ? 'privT' : 'missT'), tr(st.gone === 'private' ? 'privS' : 'missS'));
         if (st.blocked) return '<div class="pb pb-natural"><div class="pb-tray">' + k.headHTML(personHTML(st), '', { l }) + '<div class="pb-c pb-quiet pb-last"><b>' + esc(tr('blocked', { n: st.p.n })) + '</b><p>' + esc(tr('blockNote')) + '</p>' +
             '<button type="button" class="pb-pill" data-chat="unblock" data-sfx="none" data-uid="' + esc(st.p.uid) + '">' + esc(tr('unblock')) + '</button></div></div></div>';
-        const own = ownView(st), loading = st.phase === 'loading' && !st.list.length, err = st.phase === 'error' && !st.list.length;
+        /* 28 Dec 2026: which of the two pages this is (five pictures and the channels, or every recipe) is only known with the kit;
+           until then the pictures' places are drawn, not one page that turns into the other */
+        const own = ownView(st), wait = !st.visitor && !own && !st.kitDone, loading = (st.phase === 'loading' && !st.list.length) || (wait && st.list.length > 0), err = st.phase === 'error' && !st.list.length;
         /* quiet: my own empty page says what to add (the two dashed tiles), never "No recipes yet" */
-        const o = { l, own, loading, err, quiet: own, foot: !!foot, footHTML: foot, corner: st.ov ? 62 : 0, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
-        const B = st.B = k.bento(st.kit || null, st.list.length, boxOf(st), o);
-        let h = k.bentoHTML(B, personHTML(st, { recipes: recipeItems(st, 5) }), o);
+        const o = { l, own, loading, err, quiet: own, wall: !wait && !loading, acts: !!actsHTML(st), foot: !!foot, footHTML: foot, corner: st.ov ? 62 : 0, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
+        const B = st.B = k.bento(st.kit || null, wait ? 0 : st.list.length, boxOf(st), o), full = B.shape === 'wall', pc = full && hasPct() ? avgPct(st.list.map(pctOf)) : null;
+        let h = k.bentoHTML(B, personHTML(st, wait ? { recipes: [] } : full ? { all: recipeItems(st, null, true), more: st.more && !st.visitor, plus: whole(st.count) == null && st.list.length >= PAGE && !!st.more, score: pc != null ? tr('pctLine', { x: pc }) : '' } : { recipes: recipeItems(st, 5) }), o);
         if (st.visitor && st.phase === 'loading' && !st.p.n) h = h.replace('class="pb', 'class="pb pb-loading');
         return h;
     }
@@ -466,16 +479,19 @@
     function previewHTML(kit, w) {
         const k = KC(), l = lang(); if (!k || !k.bento) return '';
         const st = Object.assign(mineSt(), { kit }), foot = k.footHTML(kit, { l });
-        const o = { l, natural: true, foot: !!foot, footHTML: foot, count: st.list.length };
+        const o = { l, natural: true, wall: true, foot: !!foot, footHTML: foot, count: st.list.length };
         const B = k.bento(kit, st.list.length, { w: Math.max(260, +w || 358), side: 0 }, o);
-        return k.bentoHTML(B, { name: st.p.n, link: st.link ? st.link.replace(/^https:\/\//, '') : '', avatar: avatarHTML(st), recipes: recipeItems(st, 5) }, o);
+        return k.bentoHTML(B, { name: st.p.n, link: st.link ? st.link.replace(/^https:\/\//, '') : '', avatar: avatarHTML(st), recipes: recipeItems(st, 5), all: recipeItems(st, 12, true) }, o);
     }
     async function loadKit(st) {
         const k = KC(); if (!k || st.visitor) return;
+        /* a slow or missing answer never holds the recipes back (pageHTML wait) */
+        if (!st.p.mine && !st.kitDone) setTimeout(() => { if (!st.kitDone) { st.kitDone = 1; paint(st); } }, 2500);
         try {
             if (st.p.mine) { if (!meId()) return; const d = await rpc('page_kit_me'); if (!d || typeof d !== 'object') throw new Error('old'); st.kitServer = 'yes'; st.kit = k.clean(d.kit).kit; }
             else { const d = await rpc('page_kit_of', { target: st.p.uid }); st.kit = d && typeof d === 'object' ? k.clean(d).kit : null; }
-        } catch (e) { if (st.p.mine) st.kitServer = missingFn(e) || /old/.test(String(e && e.message)) ? 'no' : (st.kitServer || 'unknown'); }
+            st.kitDone = 1;
+        } catch (e) { st.kitDone = 1; if (st.p.mine) st.kitServer = missingFn(e) || /old/.test(String(e && e.message)) ? 'no' : (st.kitServer || 'unknown'); }
         try { if (st.p.mine && st.kitServer && W.LowiPageKit && W.LowiPageKit.status) W.LowiPageKit.status(st.kitServer === 'yes' ? 'yes' : st.kitServer === 'no' ? 'no' : ''); } catch (e) { }
         paint(st);
     }
@@ -778,8 +794,19 @@
         } catch (e) { const l = local(); st.list = decorate(l); st.phase = l.length ? 'ready' : (meId() ? 'error' : 'ready'); }
         paint(st);
     }
+    /* 28 Dec 2026: the next recipes of an open wall are added under the ones on the screen; the pictures already there are not drawn again */
+    function growWall(st) {
+        try {
+            const g = st.B && st.B.shape === 'wall' && st.el && st.el.querySelector('.pb-gal'), k = KC(), grid = g && g.querySelector('.pb-allgrid'); if (!grid || st.allEl) return false;
+            const box = D.createElement('div'); box.innerHTML = k.gridHTML({ recipes: recipeItems(st, null, true), more: st.more, name: st.p.n }, { l: lang(), wall: true });
+            const now = [...box.querySelectorAll('.pb-allgrid > .pb-a')], old = [...grid.children];
+            now.forEach((b, i) => { if (old[i]) old[i].className = b.className; else grid.appendChild(b); });
+            const s = g.querySelector('.pp-more-sent'); if (s && !st.more) s.remove();
+            watchMore(st); return true;
+        } catch (e) { return false; }
+    }
     async function loadMore(st) {
-        if (!st.more || st.moreBusy || st.visitor || !st.last) return; st.moreBusy = true;
+        if (!st.more || st.moreBusy || st.visitor || !st.last) return; st.moreBusy = true; const had = st.list.length;
         try {
             const sb = await client(), K = W.LowiChatCore;
             const r = await within(sb.from('messages').select('id,user_id,who,body,created_at,room,meal').eq('room', 'all').eq('user_id', st.p.uid).like('body', '\u{1F37D} %').lt('created_at', st.last).order('created_at', { ascending: false }).limit(PAGE), 12000);
@@ -788,11 +815,13 @@
             st.list = st.list.concat(decorate(meals(r.data || [], K && K.meal, st.p.uid)).filter(m => !have.has(m.id)));
             st.more = (r.data || []).length >= PAGE; st.last = (r.data || []).length ? r.data[r.data.length - 1].created_at : st.last;
         } catch (e) { st.more = false; }
-        st.moreBusy = false; paint(st);
+        /* nothing new in the answer: that was the end (it never asks for the same page again and again) */
+        if (st.list.length <= had) st.more = false;
+        st.moreBusy = false; if (!growWall(st)) paint(st);
     }
     function watchMore(st) {
         /* older recipes load when the end of the mosaic comes near: in the See-all window, and in my Feed's Recipes tab */
-        const inAll = st.allEl && st.allEl.isConnected ? st.allEl.querySelector('.pp-more-sent') : null, s = inAll || (st.gridEl && st.gridEl.querySelector('.pp-more-sent'));
+        const inAll = st.allEl && st.allEl.isConnected ? st.allEl.querySelector('.pp-more-sent') : null, s = inAll || (st.gridEl && st.gridEl.querySelector('.pp-more-sent')) || (st.el && st.el.querySelector('.pb-gal .pp-more-sent'));
         try { if (st.io) st.io.disconnect(); } catch (e) { }
         if (!s || !W.IntersectionObserver) return;
         try { st.io = new W.IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMore(st); }, { root: (inAll ? st.allSc : st.scroller) || null, rootMargin: '600px' }); st.io.observe(s); } catch (e) { }
@@ -905,15 +934,35 @@
         D.body.appendChild(ov); try { ov.querySelector('.pp-mx').focus(); } catch (e) { }
     }
 
-    /* ---- the More page: today's person-card actions, the same buttons and handlers ---- */
+    /* ---- the profile photo, big ----
+       28 Dec 2026 (the owner: "when I click on someone's profile picture, I should be able to open it and see their profile picture and
+       the complete quality"): a tap on the round picture opens the whole square photo, as large as the screen allows; without a photo
+       their companion. A photo saved since then has a second, sharp file beside the small one (index.html R2.syncAvatar, "-hd"); it
+       fades in over the small one, which is there at once. Back, the picture, the dark around it and Escape all close it. */
+    const HD = /^(https:\/\/[^\s"'<>]+\/avatar-\d+-hd)(\.jpg)$/;
+    function openPhoto(st, b) {
+        const p = st.p, m = HD.exec(p.avatar || ''), pic = p.avatar && /^(https:|data:image\/)/.test(p.avatar);
+        const ov = D.createElement('div'); ov.className = 'pp-big' + (reduced() ? '' : ' pp-big-in'); ov.setAttribute('data-rda', 'skip'); /* it has its own Back (index.html rdA) */ ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', tr('photoT', { n: p.n })); ov.setAttribute('data-noi18n', ''); ov.setAttribute('data-sfx', 'none');
+        ov.innerHTML = '<button type="button" class="pp-bigx" aria-label="' + esc(tr('back')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+            '<div class="pp-bigpic' + (pic ? '' : ' is-comp') + '">' + (pic ? '<img alt="" src="' + esc(p.avatar) + '">' : avatarHTML(st, 'pg')) + '</div><b class="pp-bign">' + esc(p.n) + '</b>';
+        const shut = () => { D.removeEventListener('keydown', key, true); ov.remove(); try { (b && b.isConnected ? b : st.el.querySelector('[data-pp="photo"]')).focus({ preventScroll: true }); } catch (e) { } };
+        const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); } else if (e.key === 'Tab') { e.preventDefault(); try { ov.querySelector('.pp-bigx').focus(); } catch (x) { } } };
+        ov.addEventListener('click', e => { e.stopPropagation(); shut(); }); D.addEventListener('keydown', key, true);
+        D.body.appendChild(ov); try { ov.querySelector('.pp-bigx').focus({ preventScroll: true }); } catch (e) { }
+        if (m) { const im = new Image(); im.alt = ''; im.className = 'pp-bighd'; im.onload = () => { try { ov.querySelector('.pp-bigpic').appendChild(im); } catch (e) { } }; im.src = m[1] + '-big' + m[2]; }
+        return ov;
+    }
+
+    /* ---- the More page: today's person-card actions, the same buttons and handlers ----
+       28 Dec 2026: a list, one thing a row, with a line that says what it does (life-tree.js and friends-aquarium.js add theirs) */
     function openMore(st) {
         const R = W.LowiR2, p = st.p; if (!R || !R.sheet) return;
         if (p.mine) return;
         const care = !!(W.LowiMicroBook && typeof W.LowiMicroBook.openCare === 'function');
         const sl = W.LowiStoneLetters && W.LowiStoneLetters.label ? W.LowiStoneLetters.label(p.n) : null;
-        const acts = '<button type="button" class="cp-act" data-chat="energy" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"' + (care ? '' : ' disabled aria-disabled="true"') + '><i aria-hidden="true">' + IC.energy + '</i><span>' + esc(tr('energy')) + '</span></button>' +
-            (sl ? '<button type="button" class="cp-act" data-chat="stone-letter" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '" aria-label="' + esc(sl.aria) + '"><i aria-hidden="true">' + IC.letter + '</i><span>' + esc(sl.text) + '</span></button>' : '');
-        const ov = R.sheet('<div class="cs-sheet" data-noi18n data-sfx="none"><div class="cp-card pp-morecard" data-person="' + esc(p.uid) + '"><div class="cp-hero pp-morehero"><h2>' + esc(p.n) + '</h2></div><div class="cp-acts">' + acts + '</div>' +
+        const row = (attr, icon, label, sub) => '<button type="button" class="cp-act" ' + attr + ' data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '"><i aria-hidden="true">' + icon + '</i><span>' + esc(label) + '<small>' + esc(sub) + '</small></span></button>';
+        const acts = row('data-chat="energy"' + (care ? '' : ' disabled aria-disabled="true"'), IC.energy, tr('energy'), tr('energyS')) + (sl ? row('data-chat="stone-letter" aria-label="' + esc(sl.aria) + '"', IC.letter, sl.text, tr('letterS')) : '');
+        const ov = R.sheet('<div class="cs-sheet" data-noi18n data-sfx="none"><div class="cp-card pp-morecard" data-person="' + esc(p.uid) + '"' + (/^https:/.test(p.avatar || '') ? ' data-img="' + esc(p.avatar) + '"' : '') + '><div class="cp-hero pp-morehero"><span class="pb-av" aria-hidden="true">' + avatarHTML(st, 'pm') + '</span><h2>' + esc(p.n) + '</h2></div><div class="cp-acts">' + acts + '</div>' +
             '<div class="cp-blk"><button type="button" class="cs-action pp-block" data-chat="block" data-sfx="none" data-uid="' + esc(p.uid) + '" data-name="' + esc(p.n) + '">' + esc(tr('block')) + '</button><p class="cp-blk-note">' + esc(tr('blockNote')) + '</p><p class="cs-result" id="csBlockResult" role="status"></p></div></div></div>',
             { cls: 'cs-overlay pp-more-ov', onClose: () => { st.blocked = blocked(p.uid); paint(st); } });
         try { ov.setAttribute('data-rda', 'skip'); ov.querySelector('.r2-sh').setAttribute('aria-label', tr('moreA', { n: p.n })); } catch (e) { }
@@ -1095,6 +1144,7 @@
         if (a === 'meal') openMeal(st, b.getAttribute('data-i'));
         else if (a === 'follow') toggleFollow(st, b);
         else if (a === 'more') openMore(st);
+        else if (a === 'photo') openPhoto(st, b);
         else if (a === 'share') sharePage(st);
         else if (a === 'share-me') shareMe(st);
         else if (a === 'copy') { if (st.link) copy(st.link); }
@@ -1128,11 +1178,7 @@
         const st = stOf(b); if (!st) return;
         setTimeout(() => { st.blocked = blocked(st.p.uid); paint(st); if (!st.blocked) { loadMember(st); } }, 120);
     });
-    /* Add to my tree (life-tree.js) leaves for the tree screen, which sits under app pages: the profile and its More page step aside */
-    D.addEventListener('click', e => {
-        const b = e.target && e.target.closest && e.target.closest('.pp-morecard .cp-tol'); if (!b) return;
-        const R = W.LowiR2; setTimeout(() => { try { for (const s of pages.slice()) R.close(s.ov); } catch (x) { } }, 60);
-    }, true);
+    /* 28 Dec 2026: "Add to my tree" no longer closes this page: life-tree.js opens over it, and Back lands here again */
     /* a follow made elsewhere (the Following page, the meal page) shows here too */
     let syncT = 0;
     try { new W.MutationObserver(() => { if (syncT || !pages.length) return; syncT = setTimeout(() => { syncT = 0; for (const s of pages) { const b = s.el && s.el.querySelector('[data-pp="follow"]'); const F = W.LowiFollow; if (b && F && (b.getAttribute('aria-pressed') === 'true') !== F.isFollowing(s.p.uid)) paint(s); } }, 400); }).observe(D.documentElement, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }

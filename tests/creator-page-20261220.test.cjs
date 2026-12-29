@@ -198,7 +198,8 @@ test('the closeness picker (friends-aquarium) is no longer on the person page: o
     assert.ok(!/function decorateSlot/.test(fa));
     /* changed 24 Dec 2026, night (the page is one bento box): Follow, Message and More are the header's corner controls now; still
        nothing else beside them, and the closeness choice stays on the More page */
-    assert.match(pp, /return follow \+ msg \+ more;/, 'nothing after the controls');
+    /* changed 28 Dec 2026 (the owner on another member's page: "the world button there, so random. Even the follow button is so random"): the same three in one row under the name */
+    assert.match(pp, /return '<div class="pb-do">' \+ follow \+ msg \+ more \+ '<\/div>';/, 'nothing after the controls');
     assert.match(fa, /relHTML\(uid, n, card\.classList\.contains\('pp-morecard'\)\)/, 'the More page gets the quiet row');
     assert.match(pp, /class="cp-card pp-morecard" data-person="/, 'the More page is still the card friends-aquarium decorates');
 });
@@ -229,7 +230,7 @@ test('Back on the person page is LowiR2\'s, never the rdA helper; a page lower i
     /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "the 3 dots ... it's very confusing"): my own More page is gone,
        so three sheets are left: the page, another person's More page and the Public page sheet */
     /* changed 24 Dec 2026, night (the page is one bento box): a fourth sheet, the See-all window of the recipes */
-    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 4, 'the page, its More page, the Public page sheet and the See-all window');
+    assert.equal((js.match(/ov\.setAttribute\('data-rda', 'skip'\)/g) || []).length, 5, 'the page, its More page, the Public page sheet, the See-all window and (28 Dec 2026) the big profile photo');
     assert.match(read('index.html'), /\[data-rda="skip"\]/, 'the helper still honours the skip');
     assert.match(js, /if \(was && R\.top && R\.top\(\) === was\.ov && was\.ov\.style\.display !== 'none'\) return was\.ov;/);
     assert.ok(!/R\.back\(R\.top\(\)\)/.test(js), 'opening a page never pops the pages above an older copy');

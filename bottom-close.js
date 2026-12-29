@@ -276,6 +276,8 @@
             b.setAttribute('aria-label', lab); b.dataset.kind = k; last = sig;
         }
         b.classList.add('on');
+        /* 28 Dec 2026: on a profile page (profile-page.js) the arrow stands inside the header box instead of across its corner */
+        b.classList.toggle('bx-in', !!(top && top.closest && top.closest('.pp-ov.pb-ov')));
         /* top-left corner (22 Nov 2026): nothing at the bottom to climb over, so no lift, no waiting for bottom cards or the tour */
         const lift = 0; cardBlock = false;
         /* Oct 28 (owner: the X must never lag behind a card or field that appears): while something around the bottom center

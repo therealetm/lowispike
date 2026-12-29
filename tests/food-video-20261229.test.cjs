@@ -32,23 +32,31 @@ test('food-video: the video is exactly as long as the voice, and every shot star
   const quiet = C.timeline(s.parts, 0); assert.equal(quiet[quiet.length - 1].t1, C.silentSecs(s.parts)); assert.ok(quiet.every(x => x.t1 - x.t0 >= 1.2), 'without a voice every shot can still be read');
   const sh = C.timeline(s.parts, 10); assert.equal(C.shotAt(sh, 0), 0); assert.equal(C.shotAt(sh, 9.999), sh.length - 1); assert.equal(C.shotAt(sh, 99), sh.length - 1);
 });
+/* updated 29 Dec 2026 (the food fills the frame): the board has a title band and label zones now, so the photo's room is no longer one
+   fixed box (C.BOX is gone); what still holds: without a food box nothing is cut, and the photo is never stretched. */
 test('food-video: the photo is whole on the board, never cut or stretched', () => {
   for (const [w, h] of [[1024, 1024], [1024, 768], [768, 1024], [600, 1600], [1600, 500]]) {
-    const f = C.frame(w, h);
-    assert.ok(f.x >= C.BOX.x && f.x + f.w <= C.BOX.x + C.BOX.w && f.y >= C.BOX.y && f.y + f.h <= C.BOX.y + C.BOX.h, w + 'x' + h);
-    assert.ok(Math.abs(f.w / f.h - w / h) < 0.01, 'its own shape');
+    assert.deepEqual(C.crop(w, h, null), { sx: 0, sy: 0, sw: w, sh: h }, 'no box: the whole photo');
+    for (let n = 1; n <= 6; n++) {
+      const f = C.place(w, h, n, null).fr;
+      assert.ok(f.x >= 0 && f.x + f.w <= C.W && f.y >= C.TOP && f.y + f.h <= C.H - C.BOT, w + 'x' + h + ' ' + n);
+      assert.ok(Math.abs(f.w / f.h - w / h) < 0.01, 'its own shape');
+    }
   }
 });
+/* updated 29 Dec 2026: C.layout(n, frame, spots) became C.place(pw, ph, steps, spots), which also places the photo; the middle label
+   sits over the gap between the two in front of it, wherever that gap is (they share the row by the length of their words). */
 test('food-video: each label has its own place on the board; an arrow ends on its part; a wrong place means no arrows at all', () => {
-  const fr = C.frame(1024, 1024), sp = [{ x: .78, y: .3 }, { x: .4, y: .72 }, { x: .68, y: .62 }, { x: .8, y: .45 }, { x: .5, y: .4 }, { x: .32, y: .42 }];
-  const lay = C.layout(6, fr, C.spots(sp, 6));
+  const sp = [{ x: .78, y: .3 }, { x: .4, y: .72 }, { x: .68, y: .62 }, { x: .8, y: .45 }, { x: .5, y: .4 }, { x: .32, y: .42 }];
+  const pl = C.place(1024, 1024, STEPS, C.spots(sp, 6)), fr = pl.fr, lay = pl.lay;
   assert.equal(new Set(lay.map(l => l.x + ',' + l.y)).size, 6);
-  lay.forEach((l, i) => { assert.ok(l.y < fr.y || l.y > fr.y + fr.h, 'on the board, not on the food'); assert.ok(l.y > 40 && l.y < C.H - 40);
+  lay.forEach((l, i) => { assert.ok(l.y < fr.y || l.y > fr.y + fr.h, 'on the board, not on the food'); assert.ok(l.y > C.TOP && l.y < C.H - C.BOT);
     assert.ok(Math.abs(l.tip.x - (fr.x + sp[i].x * fr.w)) < 1e-9 && Math.abs(l.tip.y - (fr.y + sp[i].y * fr.h)) < 1e-9, 'the tip is on that part'); });
   /* the middle label's arrow first runs through the gap between the two in front of it */
-  lay.filter(l => l.via).forEach(l => { assert.equal(l.x, 540); const front = lay.filter(o => !o.via && o.top === l.top); front.forEach(o => assert.ok(Math.abs(o.x - 540) - o.max / 2 >= 15)); });
+  const mids = lay.filter(l => l.via); assert.ok(mids.length >= 1);
+  mids.forEach(l => { assert.equal(l.via.x, l.x); const front = lay.filter(o => !o.via && o.top === l.top); assert.equal(front.length, 2); front.forEach(o => assert.ok(Math.abs(o.x - l.via.x) - o.max / 2 >= 28, 'room for the arrow')); });
   assert.equal(C.spots(sp.slice(0, 5), 6), null); assert.equal(C.spots(sp.slice(0, 5).concat([{ x: 1.4, y: .2 }]), 6), null); assert.equal(C.spots(null, 3), null);
-  C.layout(6, fr, null).forEach(l => { assert.equal(l.tip, null); assert.equal(l.via, null); });
+  C.place(1024, 1024, STEPS, null).lay.forEach(l => { assert.equal(l.tip, null); assert.equal(l.via, null); });
 });
 test('food-video: stages only go forward; a stop says why; only a retry starts again; a finished video stays finished', () => {
   let j = C.job('a', { title: 'T', steps: STEPS }); assert.equal(j.stage, 'words');
@@ -71,7 +79,8 @@ test('food-video: every word in three languages; errors are plain and say what t
 test('food-video: "Make the video" films on the phone at once: no link, no credits, no key asked; a missing voice is said, not a dead end', () => {
   const UI = R('studio/ai-media.js'), FV = R('studio/food-video.js'), HTML = R('studio/index.html');
   const make = UI.slice(UI.indexOf('  function makeFood()'), UI.indexOf('  function openMade('));
-  assert.match(make, /FV\.make\(\{food: fd\.food, title: fd\.title, steps: fd\.steps, spots: fd\.spots, lang: L\}/);
+  /* updated 29 Dec 2026 (the food fills the frame): the film gets the sharper copy of the photo, the food's box and whether the plate was read */
+  assert.match(make, /FV\.make\(\{food: fd\.big \|\| fd\.food, title: fd\.title, steps: fd\.steps, spots: fd\.spots, box: fd\.box, read: fd\.read !== false, lang: L\}/);
   assert.doesNotMatch(make, /jobCreate|credits|call\(|toast/, 'nothing is asked of anyone and nothing goes into a void');
   assert.match(FV, /It never rejects/); assert.match(FV, /if \(!recMime\(\)\) \{ tell\(\{fail: 'device'\}\)/);
   assert.match(FV, /var shots = C\.timeline\(sc\.parts, buf \? buf\.duration : 0\)/, 'as long as the voice');
@@ -134,4 +143,151 @@ test('food-video: a guest\'s meal photo is read: the Studio\'s request guard let
   /* the server's own rule for "plan": signed in (a guest is), counted per person and per day; no members check */
   const FN = R('supabase/functions/ai-media/index.ts'), a = FN.indexOf('if (b.action === "plan") {'), blk = FN.slice(a, FN.indexOf('return out(req, 200', a));
   assert.ok(blk.length > 200); assert.match(blk, /take\(me\.uid, "media-plan", PLAN_DAY\)/); assert.doesNotMatch(blk, /member\(/);
+});
+
+/* ---- 29 Dec 2026, the same evening. Emmanuel made one from a tall phone screenshot of a kitchen: the picture sat small in the middle
+   with wide black sides, the screenshot's own bars were in it, the title lay on a label, and nothing said who made the voice or what
+   it cost ("the design is bad ... Who even generated this voiceover ... How many credits did that even spend? It should say"). ---- */
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const SHAPES = { square: [1000, 1000], wide: [1200, 900], tall: [900, 1200], strip: [1600, 600], tower: [600, 1600] };
+const someSpots = (n, seed) => Array.from({ length: n }, (_, i) => ({ x: ((i * 37 + seed * 13) % 101) / 100, y: ((i * 53 + seed * 29) % 101) / 100 }));
+
+test('food-video: the food fills the frame: a screenshot is cut to the box that holds the food, with a small margin, inside the picture', () => {
+  /* a tall phone screenshot, the food in its lower part */
+  const c = C.crop(1170, 2532, { x0: 0, y0: 0.41, x1: 1, y1: 0.87 });
+  assert.ok(c.sy > 2532 * 0.35 && c.sy < 2532 * 0.41 && c.sy + c.sh > 2532 * 0.87 && c.sy + c.sh < 2532 * 0.93, 'the phone bars at the top and bottom are gone, a small margin stays');
+  assert.deepEqual([c.sx, c.sw], [0, 1170]);
+  for (const [pw, ph, box] of [[1170, 2532, { x0: 0, y0: 0.41, x1: 1, y1: 0.87 }], [1000, 1000, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 }], [2000, 1000, { x0: 0.3, y0: 0.05, x1: 0.7, y1: 0.95 }], [900, 1600, { x0: 0.05, y0: 0.3, x1: 0.95, y1: 0.7 }]]) {
+    const k = C.crop(pw, ph, box);
+    assert.ok([k.sx, k.sy, k.sw, k.sh].every(Number.isInteger) && k.sx >= 0 && k.sy >= 0 && k.sx + k.sw <= pw && k.sy + k.sh <= ph, 'whole pixels inside the picture');
+    assert.ok(k.sx <= box.x0 * pw + 1 && k.sy <= box.y0 * ph + 1 && k.sx + k.sw >= box.x1 * pw - 1 && k.sy + k.sh >= box.y1 * ph - 1, 'all of the food is in it');
+    assert.ok(k.sw / k.sh >= 0.74 && k.sw / k.sh <= 1.34, 'between 3:4 and 4:3: ' + pw + 'x' + ph + ' ' + (k.sw / k.sh).toFixed(2));
+  }
+  /* a thin box is widened inside the picture, to both sides where there is room */
+  const thin = C.crop(2000, 1000, { x0: 0.45, y0: 0.05, x1: 0.6, y1: 0.95 }); assert.ok(thin.sw / thin.sh >= 0.74 && thin.sx < 900 && thin.sx + thin.sw > 1200);
+  /* where the picture has no more room the cut stays as it is: food is never cut away to reach a shape */
+  const flat = C.crop(1024, 683, { x0: 0.02, y0: 0.01, x1: 0.99, y1: 1 }); assert.deepEqual([flat.sy, flat.sh], [0, 683]); assert.ok(flat.sw >= 990);
+  /* a box that would leave less than a third of a side is not believed; neither is one that is not a box */
+  assert.deepEqual(C.crop(1000, 1000, { x0: 0.4, y0: 0.4, x1: 0.6, y1: 0.9 }), { sx: 0, sy: 0, sw: 1000, sh: 1000 });
+  assert.deepEqual(C.crop(1000, 2000, { x0: 0, y0: 0.5, x1: 1, y1: 0.7 }), { sx: 0, sy: 0, sw: 1000, sh: 2000 });
+  for (const bad of [undefined, {}, { x0: 0.5, y0: 0, x1: 0.2, y1: 1 }, { x0: 0, y0: 0, x1: 1.2, y1: 1 }, { x0: '0', y0: '0', x1: '1', y1: '1' }, { x0: NaN, y0: 0, x1: 1, y1: 1 }, 'box']) assert.deepEqual(C.crop(800, 600, bad), { sx: 0, sy: 0, sw: 800, sh: 600 });
+});
+
+test('food-video: after the cut every arrow still ends on its food; a place that is not on the cut photo means no arrows, never a wrong one', () => {
+  const pw = 1170, ph = 2532, box = { x0: 0, y0: 0.41, x1: 1, y1: 0.87 }, sp = [{ x: 0.3, y: 0.5 }, { x: 0.7, y: 0.6 }, { x: 0.5, y: 0.8 }], c = C.crop(pw, ph, box, sp), on = C.spotsIn(sp, c, pw, ph);
+  on.forEach((s, i) => { assert.ok(Math.abs(c.sx + s.x * c.sw - sp[i].x * pw) < 1e-6 && Math.abs(c.sy + s.y * c.sh - sp[i].y * ph) < 1e-6, 'the same point of the photo'); });
+  /* a named part outside the box: the cut grows to hold it (with room around it), so it keeps its arrow */
+  const out = [{ x: 0.5, y: 0.6 }, { x: 0.5, y: 0.3 }], c2 = C.crop(pw, ph, box, out); assert.ok(c2.sy < 0.3 * ph - 40); assert.ok(C.spotsIn(out, c2, pw, ph));
+  /* measured against a cut that does not hold it: no arrows at all */
+  assert.equal(C.spotsIn(out, C.crop(pw, ph, box), pw, ph), null); assert.equal(C.spotsIn(null, c, pw, ph), null); assert.equal(C.spotsIn([{ x: 2, y: 0 }], c, pw, ph), null);
+  /* no box: the places are what they were */
+  assert.deepEqual(C.spotsIn(sp, C.crop(pw, ph, null), pw, ph).map(s => [+s.x.toFixed(6), +s.y.toFixed(6)]), sp.map(s => [s.x, s.y]));
+  const FV = R('studio/food-video.js');
+  assert.match(FV, /cr = C\.crop\(pw, ph, box, sp\), mx = /); assert.match(FV, /pl = C\.place\(cr\.sw, cr\.sh, wide, C\.spotsIn\(sp, cr, pw, ph\)\)/);
+  assert.match(FV, /x\.drawImage\(sn\.im, sn\.cr\.sx, sn\.cr\.sy, sn\.cr\.sw, sn\.cr\.sh, fr\.x, fr\.y, fr\.w, fr\.h\)/, 'only the cut is drawn');
+  assert.match(FV, /sn = scene\(im, sc, C\.spots\(meal\.spots, sc\.steps\.length\), meal\.box\)/);
+});
+
+test('food-video: nothing overlaps: the title has its own band, and no label touches it, the photo or another label (1 to 6 labels, with and without places, every shape)', () => {
+  let seen = 0;
+  for (const name of Object.keys(SHAPES)) for (let n = 1; n <= 6; n++) for (let seed = 0; seed < 25; seed++) for (const steps of [n, STEPS.slice(0, n), ['Gegrilltes Hähnchen mit Kräutern', 'Ei', 'Rote Zwiebel', 'Joghurtsauce', 'Reis', 'Tomate'].slice(0, n)]) {
+    const [pw, ph] = SHAPES[name], sp = seed ? someSpots(n, seed) : null, pl = C.place(pw, ph, steps, sp), boxes = pl.lay.map(C.box), tag = name + ' ' + n + ' ' + seed;
+    assert.equal(pl.lay.filter(Boolean).length, n, tag); seen++;
+    boxes.forEach((b, i) => {
+      assert.ok(!hit(b, C.TITLE), 'label and title: ' + tag); assert.ok(b.y >= C.TOP, 'under the title band: ' + tag);
+      assert.ok(!hit(b, pl.fr), 'nothing covers the food: ' + tag);
+      assert.ok(b.x >= 0 && b.x + b.w <= C.W && b.y + b.h <= C.H - C.BOT + 1, 'on the board: ' + tag);
+      boxes.forEach((o, j) => { if (j > i) assert.ok(!hit(b, o), 'two labels: ' + tag); });
+      const l = pl.lay[i]; assert.ok(Math.abs(l.x - (b.x + b.w / 2)) < 1e-9 && l.y > b.y && l.y < b.y + b.h && l.px >= 68 && l.max >= 366, 'big enough to read on a phone: ' + tag);
+      if (sp) assert.ok(Math.abs(l.tip.x - (pl.fr.x + sp[i].x * pl.fr.w)) < 1e-9 && Math.abs(l.tip.y - (pl.fr.y + sp[i].y * pl.fr.h)) < 1e-9, 'tip on its part: ' + tag); else assert.equal(l.tip, null);
+    });
+    assert.ok(!hit(pl.fr, C.TITLE) && pl.fr.y >= C.TOP, 'photo under the title band: ' + tag);
+  }
+  assert.ok(seen > 2000);
+  assert.ok(C.TITLE.y >= 0 && C.TITLE.y + C.TITLE.h <= C.TOP && C.TITLE.x >= 0 && C.TITLE.x + C.TITLE.w <= C.W);
+  /* the title is written inside its band, on every shot, in one line or two */
+  const FV = R('studio/food-video.js');
+  assert.match(FV, /var tl = C\.titleLines\(sn\.title\), TB = C\.TITLE, tq = si === 0 \? clamp\(p \/ 0\.6\) : 1, ty = TB\.y \+ TB\.h \/ 2;/);
+  assert.match(FV, /written\(x, tl\[0\], C\.W \/ 2, ty, fit\(x, tl\[0\], TB\.w, 78, 40\), WHITE, tq\)/); assert.match(FV, /ty - tp \* 0\.57, tp, WHITE/); assert.match(FV, /ty \+ tp \* 0\.57, tp, WHITE/);
+  assert.doesNotMatch(FV, /sh\.k === 'end' && sn\.title/, 'not only at the end, and never at a place a label can have');
+  /* the tallest letters fit the band: one line of 78, or two of 60 */
+  assert.ok(78 * 1.2 <= C.TITLE.h && 60 * (0.57 * 2 + 1.2) <= C.TITLE.h);
+});
+
+test('food-video: the space is used: the photo is as wide as the board allows, an empty zone gives its room to the photo, the block sits in the middle', () => {
+  for (const name of ['square', 'wide', 'strip']) for (let n = 1; n <= 6; n++) for (const sp of [null, someSpots(n, 3)]) {
+    const [pw, ph] = SHAPES[name], fr = C.place(pw, ph, n, sp).fr;
+    assert.deepEqual([fr.x, fr.w], [30, 1020], name + ' ' + n + ': the full width but a small margin');
+  }
+  /* a tall cut (3:4, the tallest a cut can be) is at least three quarters of the board wide, and nearly all of it with up to four labels */
+  for (let n = 1; n <= 6; n++) { const fr = C.place(900, 1200, n, null).fr; assert.ok(fr.w >= (n > 4 ? 810 : 990), n + ': ' + fr.w); }
+  /* one or two labels without places sit above the photo: no empty label zone is kept below it */
+  const two = C.place(900, 1200, 2, null); assert.ok(two.lay.every(l => l.top)); assert.equal(two.fr.w, 1020); assert.ok(C.H - C.BOT - (two.fr.y + two.fr.h) < 100);
+  /* the block of labels and photo is in the middle of the room under the title */
+  for (const name of Object.keys(SHAPES)) for (let n = 1; n <= 6; n++) {
+    const [pw, ph] = SHAPES[name], pl = C.place(pw, ph, n, someSpots(n, 5)); let t0 = pl.fr.y, t1 = pl.fr.y + pl.fr.h;
+    pl.lay.map(C.box).forEach(b => { t0 = Math.min(t0, b.y); t1 = Math.max(t1, b.y + b.h); });
+    assert.ok(Math.abs((t0 - C.TOP) - (C.H - C.BOT - t1)) <= 12, name + ' ' + n);
+  }
+  /* a wide photo leaves room: the labels grow into it */
+  assert.ok(C.place(1600, 600, 4, null).lay[0].px > C.place(900, 1200, 4, null).lay[0].px);
+});
+
+test('food-video: two labels side by side share the row by their words, so a long name is not written smaller; one label alone sits in the middle', () => {
+  const pl = C.place(1000, 1000, ['Gegrilltes Hähnchen', 'Rote Zwiebel'], null), [a, b] = pl.lay;
+  assert.ok(a.max > b.max && a.max + b.max === 964 && a.x - a.max / 2 === 30 && b.x + b.max / 2 === 1050, 'the row from margin to margin, a gap of 56 between them');
+  assert.ok(Math.abs(a.max / 19 - b.max / 12) < 12, 'about the same room for every letter');
+  /* the film measures the written names and hands their widths in: the same share, by what is really written */
+  assert.deepEqual(C.place(1000, 1000, [600, 300], null).lay.map(l => l.max), [598, 366]); assert.deepEqual(C.place(1000, 1000, [500, 400], null).lay.map(l => l.max), [536, 428]);
+  assert.match(R('studio/food-video.js'), /var wide = sc\.steps\.map\(function \(s\) \{ return Math\.max\(60, mx\.measureText\(s\)\.width\); \}\)/);
+  const even = C.place(1000, 1000, ['Tomato', 'Tomate'], null).lay; assert.deepEqual(even.map(l => [l.x, l.max]), [[271, 482], [809, 482]]);
+  const lone = C.place(1000, 1000, ['My meal'], null).lay; assert.deepEqual([lone[0].x, lone[0].max, lone[0].top], [540, 940, true]);
+  const three = C.place(1000, 1000, STEPS.slice(0, 3), null).lay; assert.deepEqual(three.map(l => l.top), [true, true, false]); assert.equal(three[2].x, 540);
+  /* one size for the whole board; names too long for it share one smaller size (never more than two sizes) */
+  const FVS = R('studio/food-video.js'); assert.match(FVS, /long = own\.map\(function \(o, i\) \{ return o < Math\.round\(sn\.lay\[i\]\.px \* 0\.8\); \}\);/);
+  assert.match(FVS, /return own\.map\(function \(o, i\) \{ return long\[i\] \? small : big; \}\);/); assert.match(FVS, /if \(!sn\.px\) sn\.px = sizes\(x, sn\);/);
+  /* a long title goes on two lines, split near its middle; a short one stays on one */
+  assert.deepEqual(C.titleLines('Chicken salad bowl'), ['Chicken salad bowl']); assert.deepEqual(C.titleLines('Hähnchen-Salat-Bowl mit Joghurtsauce'), ['Hähnchen-Salat-Bowl', 'mit Joghurtsauce']);
+  assert.deepEqual(C.titleLines(''), []); assert.deepEqual(C.titleLines('Supercalifragilisticexpialidocious'), ['Supercalifragilisticexpialidocious']);
+});
+
+test('food-video: the server\'s reader also says which box holds the food, and only a box that can be believed is answered', () => {
+  const FN = R('supabase/functions/ai-media/index.ts');
+  assert.match(FN, /box: \{ type: "OBJECT", properties: \{ left: \{ type: "INTEGER" \}, top: \{ type: "INTEGER" \}, right: \{ type: "INTEGER" \}, bottom: \{ type: "INTEGER" \} \}, required: \["left", "top", "right", "bottom"\] \}/);
+  assert.match(FN, /Also give the box that holds all the food and its dishes \(`box`: left, top, right, bottom, on the same 0 to 1000 scale\); leave out phone bars, app buttons, borders, walls and empty counter\./);
+  assert.match(FN, /const box = b\.spots === true \? planBox\(p\.box\) : null;/); assert.match(FN, /\.\.\.\(spots \? \{ spots \} : \{\}\), \.\.\.\(box \? \{ box \} : \{\}\) \}\);/);
+  /* the check itself, run as written (its type notes taken off) */
+  const a = FN.indexOf('function planBox('), src = FN.slice(a, FN.indexOf('\n}\n', a) + 2).replace('(v: unknown)', '(v)').replace(' as Record<string, unknown>', '').replace('(k: string)', '(k)');
+  const planBox = new Function(src + '; return planBox;')();
+  assert.deepEqual(planBox({ left: 0, top: 410, right: 1000, bottom: 870 }), { x0: 0, y0: 0.41, x1: 1, y1: 0.87 });
+  assert.equal(planBox({ left: 400, top: 100, right: 600, bottom: 900 }), null, 'less than a quarter of the width');
+  assert.equal(planBox({ left: 0, top: 500, right: 1000, bottom: 700 }), null, 'less than a quarter of the height');
+  assert.equal(planBox({ left: -20, top: 0, right: 1000, bottom: 1000 }), null); assert.equal(planBox({ left: 0, top: 0, right: 1200, bottom: 1000 }), null);
+  assert.equal(planBox({ left: 900, top: 0, right: 100, bottom: 1000 }), null); assert.equal(planBox({ left: 0, top: 0, right: 1000 }), null);
+  for (const bad of [null, undefined, 'box', 7, [], {}]) assert.equal(planBox(bad), null);
+  /* the phone keeps it and hands it to the film; a new photo forgets the old one's box */
+  const UI = R('studio/ai-media.js');
+  assert.match(UI, /FD\.box = j\.box && typeof j\.box === 'object' \? j\.box : null;/); assert.match(UI, /FD\.spots = null; FD\.box = null; FD\.out = null;/);
+  assert.match(UI, /b64\(f, 2048\)\.then\(function \(g\) \{ if \(FD && FD\.food === d\) FD\.big = g; \}\)/, 'the cut is shown large, so the film gets a sharper copy');
+  assert.deepEqual(C.crop(1000, 1000, planBox({ left: 100, top: 200, right: 900, bottom: 800 })), C.crop(1000, 1000, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 }));
+});
+
+test('food-video: it says what it cost and who made it, before the tap and on the ready page, in three languages and plain words', () => {
+  for (const k of ['cost', 'costMore', 'who', 'whoWords', 'whoVoice']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 20 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
+  [/^Free, no credits used\./, /^Kostenlos, keine Credits verbraucht\./, /^Gratis, sin gastar créditos\./].forEach((re, i) => { assert.match(C.T.cost[i], re); assert.match(C.T.who[i], re); });
+  [/on this phone from your photo/, /auf diesem Handy aus deinem Foto/, /en este móvil con tu foto/].forEach((re, i) => { assert.match(C.T.cost[i], re); assert.match(C.T.who[i], re); });
+  [/computer voice/, /Computerstimme/, /voz de ordenador/].forEach((re, i) => { assert.match(C.T.costMore[i], re); assert.match(C.T.whoVoice[i], re); });
+  [/saw on your plate/, /auf deinem Teller gesehen/, /vio en tu plato/].forEach((re, i) => assert.match(C.T.whoWords[i], re));
+  const UI = R('studio/ai-media.js'), FV = R('studio/food-video.js');
+  /* before the tap: one quiet line under the button (a guest's video has one label and no sound, so it does not promise a voice) */
+  assert.match(UI, /data-am="vmake">' \+ esc\(t\('makeV'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: FD\.guest \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
+  for (const l of C.LANGS) { const full = C.t('cost', l, { more: C.t('costMore', l) }), bare = C.t('cost', l, { more: '' }); assert.ok(!/[{}]/.test(full + bare) && /\.$/.test(full) && /\.$/.test(bare) && full.length <= 135, full); }
+  /* ready: one quiet line under the video; the words only when the plate was read, the voice only when there is one */
+  assert.match(UI, /'<p class="note am-who">' \+ esc\(ft\('who'\) \+ \(j\.read !== false \? ' ' \+ ft\('whoWords'\) : ''\) \+ \(j\.voiced \? ' ' \+ ft\('whoVoice'\) : ''\)\) \+ '<\/p>'/);
+  assert.ok(UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') > UI.indexOf('<video class="am-vid"') && UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') < UI.indexOf('data-am="vsave"'));
+  assert.match(UI, /FD\.unread = !FD\.guest; FD\.read = false;/); assert.match(FV, /j\.read = meal\.read !== false;/, 'kept with the video, so a reopened one says the same');
+  assert.equal(UI.split('am-who').length - 1, 2, 'one line each place, not a paragraph');
+  /* and the picture shown before the tap is the cut that will be filmed, not the screenshot with its bars */
+  assert.match(UI, /'<img class="am-src" alt="" src="' \+ \(FD\.cut \|\| asUrl\(FD\.food\)\) \+ '">'/); assert.match(UI, /\}\)\.then\(cutFood\)\.then\(function \(\) \{ if \(FD\) \{ FD\.busy = ''; paintFood\(\); \} \}\);/);
+  assert.match(UI, /var cr = C\.crop\(im\.naturalWidth, im\.naturalHeight, fd\.box, C\.spots\(fd\.spots, fd\.steps\.length\)\)/, 'the same cut as the film');
 });

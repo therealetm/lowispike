@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- ai/ (29 Dec 2026): how any AI assistant connects to a person's LOWiSPIKE Studio. Written by scripts/sync-connect-core.cjs from
+     studio/connect-core.js (helpDoc); do not edit here. A page for assistants, so it is in English only; people get one line and a link. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LOWiSPIKE Studio for AI assistants</title>
+<style>html{background:#04161f;color:#eaf6f4;font:16px/1.5 system-ui,-apple-system,sans-serif}body{margin:0 auto;max-width:720px;padding:24px 18px 48px}h1{font-size:24px;line-height:1.25}h2{font-size:17px;margin-top:28px}code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}li{margin:0 0 10px}a{color:#7fe3d4}</style>
+</head>
+<body>
+<h1>LOWiSPIKE Studio, for AI assistants</h1>
+<p>A person’s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the food videos they asked you for. You can never spend their credits, post for them or change their account.</p>
+<p>Address: <code>https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp</code></p>
+<p>Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer &lt;access_token&gt;.</p>
+<h2>If your program connects to remote MCP servers with OAuth</h2>
+<p>If your program supports remote MCP servers with OAuth, add the address as one. The person is asked once in their browser and you are connected for good.</p>
+<h2>Otherwise: connect yourself, in five steps</h2>
+<ol>
+<li>POST https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/pair with JSON {&quot;name&quot;: &quot;&lt;the name your person knows you by&gt;&quot;, &quot;code&quot;: &quot;&lt;the code they gave you, if they gave you one&gt;&quot;}.</li>
+<li>If they gave you a code: tell them to go back to LOWiSPIKE and tap Yes. If not: show them user_code and the link verification_uri_complete from the answer and ask them to open it and tap Yes.</li>
+<li>POST https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/token with JSON {&quot;grant_type&quot;: &quot;urn:ietf:params:oauth:grant-type:device_code&quot;, &quot;device_code&quot;: &quot;&lt;device_code from step 1&gt;&quot;} every `interval` seconds. &quot;authorization_pending&quot; means: not answered yet. Stop after `expires_in` seconds.</li>
+<li>The answer with access_token is your key. Keep it; it does not expire. Send it with every request. The person can switch you off in the app at any time.</li>
+<li>If a request is ever answered 401, you were switched off or lost the key: start again at step 1. It takes the person one tap.</li>
+</ol>
+<p>The same as JSON: <a href="https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect">https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect</a></p>
+<h2>Are you a person?</h2>
+<p>Open <a href="/studio/?hub=1">your Studio</a>, then "Connect your AI". It gives you one sentence to hand to your assistant.</p>
+</body>
+</html>

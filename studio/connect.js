@@ -17,7 +17,15 @@
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages;
   if (!S || !C || !P || W.StudioConnect) return;
   var L = C.langOf(S.L), esc = S.esc, PID = 'connect';
-  var ST = null, againT = 0, sureT = 0, copyT = 0;
+  var ST = null, againT = 0, sureT = 0, copyT = 0, pollT = 0;
+  /* arrived through an assistant's link (studio/connect/ hands on to ?cx=1 and the request): read it once, then tidy the address */
+  var IN = (function () {
+    var q, o = {}, any = false; try { q = new URLSearchParams(W.location.search); } catch (e) { return null; }
+    if (q.get('cx') !== '1') return null;
+    ['client_id', 'redirect_uri', 'code_challenge', 'code_challenge_method', 'response_type', 'state', 'code'].forEach(function (k) { var v = q.get(k); if (v != null && v !== '') { o[k] = v.slice(0, 2100); any = true; } });
+    try { W.history.replaceState(null, '', W.location.pathname + (q.get('hub') === '1' ? '?hub=1' : '')); } catch (e) { }
+    return any ? o : {};
+  })();
   function t(k, o) { return C.t(k, L, o); }
   var ICON = '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>';
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -69,29 +77,80 @@
   }
   function btn(k, label, cls, o) { o = o || {}; return '<button type="button" class="ld-btn ' + cls + '" data-cx="' + k + '"' + (o.off ? ' disabled' : '') + '>' + (o.busy ? SPIN : '') + '<span>' + esc(label) + '</span></button>'; }
   function msg() { return '<p class="cx-msg" role="status">' + esc(ST.msg || '') + '</p>'; }
-  function html() {
-    var lead = '<p class="cx-lead">' + esc(t('lead')) + '</p>';
-    if (ST.load === 'busy') return lead + '<p class="cx-wait">' + SPIN + '<span>' + esc(t('checking')) + '</span></p>' + canHTML();
-    if (ST.load === 'fail') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('noCheck')) + '</p>' + btn('retry', t('retry'), 'ld-btn--glass ld-btn--block') + canHTML();
-    if (ST.load === 'not_yet') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('notYet')) + '</p>' + canHTML();
-    if (!ST.on) return lead + canHTML() + '<div class="cx-foot">' + msg() + btn('make', t(ST.busy === 'new' ? 'making' : 'make'), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'new'}) + '</div>';
-    /* a link is on. Just made: the link first (this one time), then how to add it, then its state. Later: its state first. */
-    var used = ST.used ? t('used', {d: when(ST.used, true)}) : t('never');
-    var state = '<p class="cx-on"><i class="cx-dot" aria-hidden="true"></i><span>' + esc(t('on', {d: when(ST.since)})) + ' · ' + esc(used) + '</span></p>' +
-      (ST.url ? '' : '<p class="cx-note">' + esc(t('hidden')) + '</p>') + '<p class="cx-note">' + esc(ST.saved ? count('sees', ST.saved) : t('sees0')) + '</p>' +
+  /* ---------- one Yes (29 Dec 2026): the page, top to bottom ----------
+     a question when an assistant is asking ("Is this your assistant?" Yes / No); the assistants that are connected, each with
+     its own Switch off; "Connect an assistant" (one sentence to copy for the assistant, then Yes here); what waits for the
+     assistant; what it can and cannot do; and, folded away, the older way with a link that holds the key. */
+  function btnId(k, label, cls, id, o) { o = o || {}; return '<button type="button" class="ld-btn ' + cls + '" data-cx="' + k + '" data-id="' + esc(id) + '"' + (o.off ? ' disabled' : '') + '>' + (o.busy ? SPIN : '') + '<span>' + esc(label) + '</span></button>'; }
+  function signedIn() { var m = W.StudioMember && W.StudioMember.state ? W.StudioMember.state() : null; return !m || !!m.signed || !!(S.owner && S.owner()); }
+  function asking() { return (ST.asks || []).filter(function (a) { return a.state === 'waiting'; }); }
+  function askHTML() {
+    var busy = ST.busy === 'ans';
+    return asking().map(function (a) {
+      var from = a.kind === 'oauth' && a.host ? '<p class="cx-note">' + esc(a.host === 'localhost' || /:$/.test(a.host) ? t('askLocal') : t('askFrom', {h: a.host})) + '</p>' : '';
+      return '<section class="ld-card cx-card cx-ask"><p class="cx-ask-t">' + esc(t('askT', {n: a.name || ''})) + '</p>' + from +
+        '<p class="cx-ask-q">' + esc(t('askQ')) + '</p><div class="cx-acts">' + btnId('yes', t('askYes'), 'ld-btn--primary', a.id, {off: busy, busy: busy}) + btnId('no', t('askNo'), 'ld-btn--glass', a.id, {off: busy}) + '</div>' +
+        '<p class="cx-note">' + esc(t('askCare')) + '</p></section>';
+    }).join('') + ((ST.asks || []).some(function (a) { return a.state === 'approved' && a.kind === 'device'; }) ? '<p class="cx-wait">' + SPIN + '<span>' + esc(t('yesWait')) + '</span></p>' : '');
+  }
+  function listHTML() {
+    if (!ST.links || !ST.links.length) return '';
+    return '<h2 class="ld-label">' + esc(t('listT')) + '</h2><ul class="cx-list">' + ST.links.map(function (l) {
+      var k = 'off:' + l.id, on = ST.sure === k;
+      return '<li class="cx-as"><i class="cx-dot" aria-hidden="true"></i><div class="cx-as-t"><b>' + esc(l.name || '') + '</b><span>' + esc(t('since', {d: when(l.since)})) + ' · ' + esc(l.used ? t('used', {d: when(l.used, true)}) : t('never')) + '</span></div>' +
+        '<button type="button" class="pill cx-off' + (on ? ' is-sure' : '') + '" data-cx="offid" data-id="' + esc(l.id) + '">' + esc(t(on ? 'offSure' : 'off')) + '</button></li>';
+    }).join('') + '</ul><p class="cx-note">' + esc(t('stays')) + '</p><p class="cx-note">' + esc(ST.saved ? count('sees', ST.saved) : t('sees0')) + '</p>' +
       (behind() ? '<p class="cx-note cx-warn">' + esc(t('onlyPhone')) + (ST.backing === 'now' ? ' ' + esc(t('backing')) : '') + '</p>' : '') +
-      (ST.waiting > 0 ? '<p class="cx-note cx-ready">' + esc(count('waiting', ST.waiting)) + '</p>' : '') + (ST.msgAt === 'copy' ? '' : msg()) +
-      '<div class="cx-acts">' + btn('again', t('addLink'), 'ld-btn--glass' + (ST.sure === 'again' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'new'}) +
-      btn('off', t(ST.sure === 'off' ? 'offSure' : 'off'), 'ld-btn--danger' + (ST.sure === 'off' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'off'}) + '</div>';
-    if (!ST.url) return '<section class="cx-state">' + state + linksHTML() + '</section>' + jobsHTML() + howHTML() + canHTML();
-    return '<h2 class="ld-label cx-first">' + esc(t('linkT')) + '</h2><p class="cx-url" tabindex="0" aria-label="' + esc(t('linkA')) + '">' + esc(ST.url) + '</p>' +
-      btn('copy', t(ST.copied ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') + '<p class="cx-once">' + esc(t('once')) + '</p>' + (ST.msgAt === 'copy' ? msg() : '') +
-      howHTML() + '<section class="cx-state cx-state--low">' + state + '</section>' + canHTML();
+      (ST.waiting > 0 ? '<p class="cx-note cx-ready">' + esc(count('waiting', ST.waiting)) + '</p>' : '');
+  }
+  function codeHTML() {
+    if (!ST.codeOpen) return '<button type="button" class="cx-quiet" data-cx="havecode">' + esc(t('haveCode')) + '</button>';
+    return '<div class="cx-code"><input class="cx-in" data-cx="codein" type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" aria-label="' + esc(t('codeA')) + '" value="' + esc(ST.inCode || '') + '">' +
+      btn('codego', t('codeGo'), 'ld-btn--primary', {off: ST.busy === 'code', busy: ST.busy === 'code'}) + '</div>' + (ST.msgAt === 'code' ? msg() : '');
+  }
+  /* the sentence for the assistant: no secret in it, the code in it is good for ten minutes and is worth nothing without the Yes */
+  function ticketHTML() {
+    return '<section class="ld-card cx-card cx-add"><h2 class="cx-h"><i class="cx-n">1</i>' + esc(t('step1')) + '</h2><p class="cx-say cx-saytext" tabindex="0">' + esc(ST.tk.say) + '</p>' +
+      btn('copysay', t(ST.copied ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') + (ST.msgAt === 'copy' ? msg() : '') +
+      '<h2 class="cx-h cx-h2"><i class="cx-n">2</i>' + esc(t('step2')) + '</h2><p class="cx-wait">' + SPIN + '<span>' + esc(t('waitAsk')) + '</span></p>' +
+      '<button type="button" class="cx-quiet" data-cx="stopadd">' + esc(t('stopAdd')) + '</button></section>';
+  }
+  /* somebody followed an assistant's link in a browser where they are not signed in: the code to type where they are */
+  function elseHTML() {
+    var code = ST.oa && ST.oa.code ? ST.oa.code : C.codeShow(ST.linkCode);
+    if (!code) return '';
+    return '<section class="ld-card cx-card cx-else"><h2 class="cx-h">' + esc(t('elsewhereT')) + '</h2><p class="cx-note">' + esc(t('elsewhere')) + '</p><p class="cx-bigcode" tabindex="0">' + esc(code) + '</p>' +
+      (ST.oa ? '<p class="cx-wait">' + SPIN + '<span>' + esc(t('elsewhere2')) + '</span></p>' : '') + btn('signhere', t('signHere'), 'ld-btn--glass ld-btn--block') + '</section>';
+  }
+  function oldHTML() {
+    var back = '<button type="button" class="cx-quiet cx-quiet--top" data-cx="oldback">‹ ' + esc(t('oldBack')) + '</button>';
+    if (ST.url) return back + '<h2 class="ld-label cx-first">' + esc(t('linkT')) + '</h2><p class="cx-url" tabindex="0" aria-label="' + esc(t('linkA')) + '">' + esc(ST.url) + '</p>' +
+      btn('copy', t(ST.copied ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') + '<p class="cx-once">' + esc(t('once')) + '</p>' + (ST.msgAt === 'copy' ? msg() : '') + howHTML();
+    return back + '<p class="cx-note cx-oldlead">' + esc(t('oldLead')) + '</p>' + msg() + btn('make', t(ST.busy === 'new' ? 'making' : 'make'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'new'});
+  }
+  function top() { return ST.msg && !ST.msgAt ? msg() : ''; }
+  function html() {
+    var lead = '<p class="cx-lead">' + esc(t('leadYes')) + '</p>';
+    if (ST.oa && ST.oa.bad) return lead + '<p class="cx-msg is-on" role="status">' + esc(t(ST.oa.bad)) + '</p>' + canHTML();
+    if (ST.oa && ST.oa.leaving) return lead + '<p class="cx-wait">' + SPIN + '<span>' + esc(t('yesBack')) + '</span></p>';
+    if (ST.load === 'busy' || (ST.oa && ST.oa.busy)) return lead + '<p class="cx-wait">' + SPIN + '<span>' + esc(t('adding')) + '</span></p>' + canHTML();
+    if (ST.load === 'fail') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('retry', t('retry'), 'ld-btn--glass ld-btn--block') + canHTML();
+    if (ST.load === 'not_yet') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('notYet')) + '</p>' + canHTML();
+    if (shut()) { var el = signedIn() ? '' : elseHTML(); return lead + (signedIn() ? '<p class="cx-note">' + esc(t('members')) + '</p>' : el) + canHTML() + (el ? '' : '<div class="cx-foot">' + btn('add', t('addT'), 'ld-btn--primary ld-btn--block') + '</div>'); }
+    if (ST.old) return oldHTML();
+    var ask = askHTML(), q = asking().length > 0, none = !ST.links || !ST.links.length, foot = none && !ST.tk && !q;
+    var typing = ST.codeOpen && !q && !ST.tk;      /* the box for an assistant's code sits at the top, where the keyboard leaves it in view */
+    return lead + top() + ask + (typing ? codeHTML() : '') + listHTML() +
+      (q ? '' : ST.tk ? ticketHTML() : foot ? '' : '<div class="cx-addrow">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addMore'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>') +
+      jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
+      (q || ST.tk ? '' : '<button type="button" class="cx-quiet" data-cx="old">' + esc(t('oldWay')) + '</button>') +
+      (foot ? '<div class="cx-foot">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addT'), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>' : '');
   }
 
   function jobsHTML() {
     if (!ST.jobs || !ST.jobs.length) return '';
-    return '<h2 class="ld-label">' + esc(t('readyT')) + '</h2>' + ST.jobs.map(function (j) {
+    var idle = ST.jobs.some(function (j) { return j.state !== 'ready'; });
+    return '<h2 class="ld-label">' + esc(t('readyT')) + '</h2>' + (idle ? '<p class="cx-note cx-jobnote">' + esc(t(ST.links && ST.links.length ? 'jobsWait' : 'jobsNone')) + '</p>' : '') + ST.jobs.map(function (j) {
       var media = (j.files || []).map(function (f) {
         if (!f.url) return '';
         return f.kind === 'video' ? '<video class="cx-vid" src="' + esc(f.url) + '" playsinline controls preload="metadata"></video>'
@@ -105,30 +164,24 @@
         '<button type="button" class="ld-btn ld-btn--danger" data-cx="jobdel" data-id="' + esc(j.id) + '"><span>' + esc(t('del')) + '</span></button></div></section>';
     }).join('');
   }
-  function linksHTML() {
-    if (!ST.links || ST.links.length < 2) return '<p class="cx-note">' + esc(t('permanent')) + '</p>';
-    return '<p class="cx-note">' + esc(t('permanent')) + '</p>' + ST.links.map(function (l) {
-      return '<p class="cx-note"><b>' + esc(l.name || '') + '</b> · ' + esc(t('on', {d: when(l.since)})) +
-        ' <button type="button" class="pill" data-cx="offid" data-id="' + esc(l.id) + '">' + esc(t('off')) + '</button></p>'; }).join('');
-  }
   function body() { var el = P.get(PID); return el ? el.querySelector('.st-pg-b') : null; }
   function paint(keep) {
     var b = body(); if (!b || !ST) return;
     var act = D.activeElement && b.contains(D.activeElement) ? D.activeElement.getAttribute('data-cx') : '';
-    b.innerHTML = html(); b.setAttribute('data-state', ST.load !== 'ok' ? ST.load : !ST.on ? 'off' : ST.url ? 'new' : 'on');
-    if (keep && act) { var f = b.querySelector('[data-cx="' + act + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } }
+    b.innerHTML = html(); b.setAttribute('data-state', ST.load !== 'ok' ? ST.load : b.querySelector('.cx-foot') ? 'off' : ST.url ? 'new' : 'on');
+    if (keep && act) { var f = b.querySelector('[data-cx="' + act + '"]'); if (f) try { f.focus({preventScroll: true}); if (act === 'codein') f.setSelectionRange(f.value.length, f.value.length); } catch (e) { } }
   }
   function apply(j) {
     ST.load = 'ok'; ST.on = j.on === true; ST.since = j.since || ''; ST.used = j.used || ''; ST.waiting = Math.max(0, Math.round(+j.waiting || 0));
-    ST.links = Array.isArray(j.links) ? j.links : []; ST.saved = Math.max(0, Math.round(+j.saved || 0)); ST.own = Math.max(0, Math.round(+j.own || 0)); ST.backed = j.backed === true;
+    ST.links = Array.isArray(j.links) ? j.links : []; if (Array.isArray(j.asks)) ST.asks = j.asks; ST.saved = Math.max(0, Math.round(+j.saved || 0)); ST.own = Math.max(0, Math.round(+j.own || 0)); ST.backed = j.backed === true;
     if (typeof j.url === 'string' && C.doorOf(j.url.replace(/^https?:\/\/[^/]+/, '')).door === 'link') ST.url = j.url;
     if (!ST.on) ST.url = '';
   }
   function load() {
-    if (shut()) { ST.load = 'ok'; ST.on = false; return paint(); }      /* signed out or no member: the page explains, the button leads to the sheet */
+    if (shut()) { ST.load = 'ok'; ST.on = false; ST.out = !!(ST.oa || ST.linkCode); return paint(); }      /* signed out or no member: the page explains, the button leads to the sheet */
     ST.load = 'busy'; paint();
     var me = ST;
-    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); loadJobs(); }, function (e) {
+    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); loadJobs(); sync(); poll(); }, function (e) {
       if (ST !== me) return; var m = String(e && e.message || '');
       if (m === 'members_only' || m === 'sign_in') { ST.load = 'ok'; ST.on = false; } else ST.load = m === 'not_yet' ? 'not_yet' : 'fail';
       paint();
@@ -146,16 +199,11 @@
     var me = ST, wait = (ST.sent = backup()) ? 1200 : 0;      /* the swipe file goes up first, so the assistant finds it */
     ST.busy = 'new'; ST.sure = ''; ST.msg = ''; ST.msgAt = ''; ST.copied = false; paint(true);
     setTimeout(function () {
-      call({action: 'link_new'}).then(function (j) { if (ST !== me) return; ST.busy = ''; ST.backing = ''; apply(j); paint(); later(); var u = body() && body().querySelector('.cx-url'); if (u) try { u.focus({preventScroll: true}); } catch (e) { } },
+      call({action: 'link_new'}).then(function (j) { if (ST !== me) return; ST.busy = ''; ST.backing = ''; ST.old = true; apply(j); paint(); later(); var u = body() && body().querySelector('.cx-url'); if (u) try { u.focus({preventScroll: true}); } catch (e) { } },
         function (e) { if (ST !== me) return; ST.busy = ''; var m = String(e && e.message || ''); if (!gate(e)) ST.msg = t(m === 'limit' ? 'limit' : m === 'not_yet' ? 'notYet' : 'fail'); paint(true); });
     }, wait);
   }
-  function off() {
-    if (!ST || ST.busy) return; var me = ST; ST.busy = 'off'; ST.sure = ''; ST.msg = ''; ST.msgAt = ''; paint(true);
-    call({action: 'link_off'}).then(function () { if (ST !== me) return; ST.busy = ''; ST.on = false; ST.url = ''; ST.msg = t('offDone'); paint(); },
-      function (e) { if (ST !== me) return; ST.busy = ''; if (!gate(e)) ST.msg = t('fail'); paint(true); });
-  }
-  /* "New link" and "Switch off" end a link that may be in use: the first tap asks in the button itself (it stays where it is), the second does it */
+  /* "Switch off" ends an assistant's way in: the first tap asks in the button itself (it stays where it is), the second does it */
   function sure(k, go) {
     if (ST.sure === k) { if (Date.now() - ST.sureAt < 400) return; clearTimeout(sureT); return go(); }      /* a double tap is one tap */
     ST.sure = k; ST.sureAt = Date.now(); ST.msg = ''; ST.msgAt = ''; paint(true); clearTimeout(sureT);
@@ -168,14 +216,144 @@
       if (ok) copyT = setTimeout(function () { if (ST === me && ST.copied) { ST.copied = false; paint(true); } }, 2200);
     });
   }
+  /* ---------- one Yes: the flows ---------- */
+  /* the open doors of the server: no session, no secret */
+  function openCall(path, body) {
+    return fetch(S.SBURL + '/functions/v1/' + C.FN + '/' + path, {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+      .then(function (r) { return r.json().then(function (j) { j = j || {}; j.status = r.status; return j; }, function () { return {status: r.status, error: 'fail'}; }); });
+  }
+  /* the list of asks changed: say so once, and fetch the list of assistants again when one has just been let in */
+  function takeAsks(list) {
+    if (!ST || !Array.isArray(list)) return;
+    var before = JSON.stringify(ST.asks || []), was = {}, done = false;
+    (ST.asks || []).forEach(function (a) { was[a.id] = a.state; });
+    list.forEach(function (a) { if (a.state === 'done' && was[a.id] && was[a.id] !== 'done') done = true; });
+    ST.asks = list;
+    if (ST.tk && list.some(function (a) { return a.id === ST.tk.id && a.state !== 'open'; })) ST.tk = null;      /* the assistant used the code */
+    if (done) { ST.msg = t('yesDone'); ST.msgAt = ''; refresh(); }
+    if (before !== JSON.stringify(list)) paint(true);
+  }
+  function refresh() { var me = ST; return call({action: 'link_state'}).then(function (j) { if (ST !== me) return; var url = ST.url; apply(j); ST.url = url; paint(true); loadJobs(); }, function () { }); }
+  function need() {
+    if (!ST) return false;
+    if (ST.oa && ST.oa.poll && !ST.oa.leaving && !ST.oa.bad && (ST.oa.said || shut())) return true;
+    if (ST.tk) return true;
+    return (ST.asks || []).some(function (a) { return a.state === 'waiting' || (a.state === 'approved' && a.kind === 'device'); });
+  }
+  function poll() { clearTimeout(pollT); if (need()) pollT = setTimeout(tick, (C.ASK.every || 3) * 1000); }
+  function tick() {
+    var me = ST; if (!me) return;
+    if (ST.tk && Date.now() > ST.tk.until) { ST.tk = null; ST.msg = t('codeOld'); ST.msgAt = ''; paint(true); }
+    if (ST.oa && ST.oa.poll && !ST.oa.leaving && (ST.oa.said || shut())) return waitOnce();
+    if (ST.out && !shut()) { ST.out = false; return load(); }      /* signed in on this page meanwhile */
+    if (!need()) return;
+    call({action: 'ask_mine'}).then(function (j) { if (ST !== me) return; takeAsks(j && j.asks); poll(); }, function () { if (ST === me) poll(); });
+  }
+  /* the browser way: has the person said Yes (here, or in the app with the code)? Then hand the one-time code to the assistant */
+  function waitOnce() {
+    var me = ST, oa = ST.oa;
+    openCall('wait', {poll: oa.poll}).then(function (j) {
+      if (ST !== me || ST.oa !== oa) return;
+      if (j.state === 'granted' && j.code) return back(j.code, '', j.iss);
+      if (j.state === 'denied') return back('', 'access_denied');
+      if (j.state === 'gone' || j.state === 'done') { ST.oa = {bad: 'askGone'}; return paint(); }
+      poll();
+    }, function () { if (ST === me) poll(); });
+  }
+  function back(code, err, iss) {
+    var oa = ST.oa, u = oa.redirect_uri; if (!u || !C.redirectOk(u)) { ST.oa = {bad: 'askBad'}; return paint(); }
+    var q = (code ? 'code=' + encodeURIComponent(code) : 'error=' + encodeURIComponent(err)) + (oa.state ? '&state=' + encodeURIComponent(oa.state) : '') + (iss ? '&iss=' + encodeURIComponent(iss) : '');
+    oa.leaving = true; paint(); clearTimeout(pollT);
+    W.location.assign(u + (u.indexOf('?') < 0 ? '?' : '&') + q);
+  }
+  /* the person arrived through an assistant's link: register its request (browser way) or remember its code (waiting way) */
+  function enter(i) {
+    if (i.client_id) {
+      var me = ST; ST.oa = {busy: true, state: i.state || ''};
+      openCall('ask', i).then(function (j) {
+        if (ST !== me) return;
+        if (j.status !== 200 || !j.poll) { ST.oa = {bad: j.status === 429 ? 'askBusy' : 'askBad'}; return paint(); }
+        ST.oa = {poll: j.poll, code: j.code, name: j.name, host: j.host, redirect_uri: j.redirect_uri, state: i.state || ''};
+        ST.out = shut(); paint(); sync(); poll();
+      }, function () { if (ST !== me) return; ST.oa = {bad: 'askBad'}; paint(); });
+    } else if (i.code) { ST.linkCode = C.codeNorm(i.code); ST.out = shut(); }
+  }
+  /* signed in and a member: the code that came with the address becomes a question on this page */
+  function sync() {
+    if (!ST || ST.load !== 'ok' || shut() || ST.busy === 'code') return;
+    var code = ST.oa && ST.oa.code && !ST.oa.mine ? ST.oa.code : ST.linkCode;
+    if (code) claim(code);
+  }
+  function claim(code) {
+    var me = ST; ST.busy = 'code'; ST.msg = ''; ST.msgAt = ''; paint(true);
+    call({action: 'ask_claim', code: code}).then(function (j) {
+      if (ST !== me) return; ST.busy = ''; ST.linkCode = ''; ST.inCode = ''; ST.codeOpen = false; ST.tk = null;
+      if (ST.oa && ST.oa.code && C.codeNorm(ST.oa.code) === C.codeNorm(code)) ST.oa.mine = j.ask.id;
+      takeAsks([j.ask].concat((ST.asks || []).filter(function (a) { return a.id !== j.ask.id; }))); paint(); poll();
+    }, function (e) {
+      if (ST !== me) return; ST.busy = ''; ST.linkCode = '';
+      if (ST.oa && !ST.oa.mine && ST.oa.code) { ST.oa = {bad: 'askGone'}; return paint(); }
+      if (!gate(e)) { ST.codeOpen = true; ST.msg = t(String(e && e.message) === 'no_code' ? 'codeNo' : 'fail'); ST.msgAt = 'code'; } paint(true);
+    });
+  }
+  /* "Connect an assistant": a code for ten minutes and the sentence to hand over */
+  function add() {
+    if (!ST || ST.busy) return; if (shut()) { if (W.StudioMember) W.StudioMember.sheet('ai'); return; }
+    var me = ST; ST.busy = 'add'; ST.msg = ''; ST.msgAt = ''; ST.copied = false; backup(); paint(true);
+    call({action: 'ask_open'}).then(function (j) {
+      if (ST !== me) return; ST.busy = '';
+      ST.tk = {id: j.id, code: j.code, say: C.sayText(L, j.code), until: Date.now() + (+j.expires_in || C.ASK.life) * 1000};
+      paint(); poll();
+    }, function (e) { if (ST !== me) return; ST.busy = ''; var m = String(e && e.message || ''); if (!gate(e)) ST.msg = t(m === 'limit' ? 'limit' : m === 'not_yet' ? 'notYet' : 'fail'); paint(true); });
+  }
+  function copySay() {
+    if (!ST || !ST.tk) return; var me = ST;
+    S.copy(ST.tk.say).then(function (ok) {
+      if (ST !== me) return; ST.copied = !!ok; ST.msg = ok ? '' : t('copyNo'); ST.msgAt = ok ? '' : 'copy'; paint(true); clearTimeout(copyT);
+      if (ok) copyT = setTimeout(function () { if (ST === me && ST.copied) { ST.copied = false; paint(true); } }, 2200);
+    });
+  }
+  function answer(id, yes) {
+    if (!ST || ST.busy) return; var me = ST; ST.busy = 'ans'; ST.msg = ''; ST.msgAt = ''; paint(true);
+    call({action: yes ? 'ask_yes' : 'ask_no', id: id}).then(function (j) {
+      if (ST !== me) return; ST.busy = '';
+      if (ST.oa && ST.oa.mine === id) {      /* the assistant waits in this browser: go back to it */
+        if (!j.ok) { ST.oa = {bad: 'askGone'}; return paint(); }
+        if (!yes) return back('', 'access_denied');
+        ST.oa.said = true; ST.asks = j.asks || []; paint(); return waitOnce();
+      }
+      if (!j.ok) ST.msg = t('codeOld'); else if (!yes) ST.msg = t('noDone');
+      takeAsks(j.asks || []); paint(true); poll();
+    }, function (e) { if (ST !== me) return; ST.busy = ''; if (!gate(e)) ST.msg = t('fail'); paint(true); });
+  }
+  function offOne(id) {
+    var me = ST; ST.sure = '';
+    call({action: 'link_off', id: id}).then(function (j) { if (ST !== me) return; apply(j); ST.msg = t('offOne'); ST.msgAt = ''; paint(true); }, function (e) { if (ST !== me) return; if (!gate(e)) ST.msg = t('fail'); paint(true); });
+  }
+  function key(e) {
+    var el = e.target; if (!ST || !el || !el.getAttribute || el.getAttribute('data-cx') !== 'codein') return;
+    if (e.type === 'input') { ST.inCode = el.value; return; }
+    if (e.key === 'Enter') { e.preventDefault(); codeGo(); }
+  }
+  function codeGo() { var c = C.codeNorm(ST.inCode); if (!c) { ST.msg = t('codeNo'); ST.msgAt = 'code'; return paint(true); } claim(c); }
+
   function tap(e) {
     var b = e.target.closest ? e.target.closest('[data-cx]') : null; if (!b || !ST || b.disabled) return;
     var k = b.getAttribute('data-cx');
     if (k === 'make') return make();
     if (k === 'retry') return load();
     if (k === 'copy') return copy();
-    if (k === 'again') return make();
-    if (k === 'offid') return call({action: 'link_off', id: b.dataset.id}).then(load, function () { ST.msg = t('fail'); paint(true); });
+    if (k === 'offid') return sure('off:' + b.dataset.id, function () { offOne(b.dataset.id); });
+    if (k === 'add') return add();
+    if (k === 'copysay') return copySay();
+    if (k === 'stopadd') { ST.tk = null; ST.msg = ''; paint(); return; }
+    if (k === 'yes' || k === 'no') return answer(b.dataset.id, k === 'yes');
+    if (k === 'havecode') { ST.codeOpen = true; ST.msg = ''; ST.msgAt = ''; paint(); var f = body() && body().querySelector('[data-cx="codein"]'); if (f) try { f.focus(); } catch (e2) { } return; }
+    if (k === 'codego') return codeGo();
+    if (k === 'codein') return;
+    if (k === 'old') { ST.old = true; ST.msg = ''; ST.msgAt = ''; paint(); return; }
+    if (k === 'oldback') { ST.old = false; ST.url = ''; ST.msg = ''; ST.msgAt = ''; paint(); return; }
+    if (k === 'signhere') { if (W.StudioMember) W.StudioMember.sheet('ai'); ST.out = true; poll(); return; }
     if (k === 'jobdel') return call({action: 'job_delete', id: b.dataset.id}).then(loadJobs, function () { ST.msg = t('fail'); paint(true); });
     if (k === 'post') {
       var j = (ST.jobs || []).filter(function (x) { return x.id === b.dataset.id; })[0];
@@ -187,12 +365,12 @@
       }).then(donePost, function () { /* user cancelled share: not posted */ });
       return donePost();
     }
-    if (k === 'off') return sure('off', off);
   }
   function open() {
-    ST = {jobs: [], links: [], load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
-    P.push(PID, {title: t('rowT'), html: '', cls: 'cx-page', onClose: function () { clearTimeout(againT); clearTimeout(sureT); clearTimeout(copyT); ST = null; },   /* leaving forgets the link */
-      render: function (b) { b.addEventListener('click', tap); }});
+    ST = {jobs: [], links: [], asks: [], tk: null, oa: null, out: false, old: false, linkCode: '', inCode: '', codeOpen: false, load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
+    P.push(PID, {title: t('rowT'), html: '', cls: 'cx-page', onClose: function () { clearTimeout(againT); clearTimeout(sureT); clearTimeout(copyT); clearTimeout(pollT); ST = null; },   /* leaving forgets the link and stops asking */
+      render: function (b) { b.addEventListener('click', tap); b.addEventListener('input', key); b.addEventListener('keydown', key); }});
+    if (IN) { var i = IN; IN = null; enter(i); }
     load();
   }
 
@@ -216,6 +394,9 @@
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return Promise.resolve(false);
     return call({action: 'queue_done', id: id}).then(function (j) { return !!(j && j.ok); }, function () { return false; });
   }
+
+  /* the one time this page opens without its row: the person followed their assistant's link to say Yes */
+  if (IN) setTimeout(function () { if (!ST) open(); }, 0);
 
   W.StudioConnect = {open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

@@ -70,6 +70,8 @@ test('edge: signed upload/download, job actions, assistant cannot post', () => {
 
 test('Studio Ready UI: preview, download, post tap, delete; add link keeps old', () => {
   const s = read('studio/connect.js');
-  for (const x of ['jobsHTML','data-cx="post"','data-cx="jobdel"','data-cx="offid"',"t('addLink')"]) assert.ok(s.includes(x), x);
+  /* updated 29 Dec 2026 (afternoon; DECISIONS.md "Connect your AI: one Yes, then for good"): "Add another link" became "Connect
+     another assistant" (one Yes instead of a pasted link). Before: t('addLink'). */
+  for (const x of ['jobsHTML','data-cx="post"','data-cx="jobdel"','data-cx="offid"',"'addMore'"]) assert.ok(s.includes(x), x);
   assert.ok(!s.includes("sure('again'"));
 });

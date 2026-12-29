@@ -52,14 +52,25 @@
   }
   function shotAt(shots, t) { for (var i = 0; i < shots.length; i++) if (t < shots[i].t1) return i; return shots.length - 1; }
 
-  /* ---- place. The photo sits whole in the middle of a dark board (never cut, never stretched); the chalk labels sit on the board
-     above and below it, two to a row, and each one's arrow ends on its part of the plate. */
-  var BOX = {x: 40, y: 330, w: 1000, h: 1260};
-  function frame(pw, ph) {
+  /* ---- place (29 Dec 2026, second go; Emmanuel on a video made from a phone screenshot: "the design is bad"). The board from top to
+     bottom: the title's own band, a zone of chalk labels, the photo as wide as the board allows, a second zone of labels. Nothing
+     shares a place: no label reaches into the title's band, into the photo or into another label (tests prove it for every count).
+     The photo is first cut to the box that holds the food (crop), so a screenshot's phone bars, a wall or an empty counter are gone
+     and the food fills the frame; the labels grow when a wide photo leaves room. */
+  var TITLE = {x: 50, y: 26, w: 980, h: 146};
+  var TOP = 180, BOT = 60, SIDE = 30, ROW = 112, RUN = 66, GAP = 56, HALF = (W - 2 * SIDE - GAP) / 2;
+  function rows(n) { return n > 4 ? 2 : 1; }
+  /* the room a zone of r label rows takes above or below the photo (none: a small margin), and where the photo may sit between
+     two zones: all of the board's width but a small margin */
+  function zone(r) { return r ? RUN + r * ROW : 24; }
+  function areaFor(rt, rb) { return {x: SIDE, y: TOP + zone(rt), w: W - 2 * SIDE, h: H - BOT - TOP - zone(rt) - zone(rb)}; }
+  function area(n) { var r = rows(n == null ? 6 : n); return areaFor(r, r); }
+  function frameIn(a, pw, ph) {
     pw = +pw > 0 ? +pw : 1; ph = +ph > 0 ? +ph : 1;
-    var s = Math.min(BOX.w / pw, BOX.h / ph), w = Math.round(pw * s), h = Math.round(ph * s);
-    return {x: Math.round((W - w) / 2), y: Math.round(BOX.y + (BOX.h - h) / 2), w: w, h: h};
+    var s = Math.min(a.w / pw, a.h / ph), w = Math.round(pw * s), h = Math.round(ph * s);
+    return {x: Math.round((W - w) / 2), y: Math.round(a.y + (a.h - h) / 2), w: w, h: h};
   }
+  function frame(pw, ph, n) { return frameIn(area(n), pw, ph); }
   function spotOf(p) { var x = +(p && p.x), y = +(p && p.y); return isFinite(x) && isFinite(y) && x >= 0 && x <= 1 && y >= 0 && y <= 1 ? {x: x, y: y} : null; }
   /* spots(list, n): n places or null. One bad place makes the whole list unusable: an arrow on the wrong food is worse than none. */
   function spots(list, n) {
@@ -67,29 +78,97 @@
     for (var i = 0; i < n; i++) { var s = spotOf(list[i]); if (!s) return null; out.push(s); }
     return out;
   }
-  /* the label slots: above the photo and below it, two side by side next to the photo and one in the middle behind them. The middle
-     one's arrow first runs straight through the gap between the two (via), so no arrow ever crosses another label. */
-  function slots(fr) {
-    var out = [];
-    [true, false].forEach(function (top) {
-      var y = top ? fr.y - 70 : fr.y + fr.h + 96, d = top ? -104 : 104;
-      out.push({x: 285, y: y, top: top, max: 450, via: null}, {x: 795, y: y, top: top, max: 450, via: null}, {x: 540, y: y + d, top: top, max: 900, via: {x: 540, y: y + (top ? 46 : -46)}});
-    });
-    return out;
+  function boxOf(b) {
+    var v = [b && b.x0, b && b.y0, b && b.x1, b && b.y1].map(function (q) { return typeof q === 'number' ? q : NaN; });
+    return v.every(function (q) { return isFinite(q) && q >= 0 && q <= 1; }) && v[2] > v[0] && v[3] > v[1] ? {x0: v[0], y0: v[1], x1: v[2], y1: v[3]} : null;
   }
-  /* layout(n, fr, sp) -> [{x, y (the label's middle), top, max (its widest), via, tip: {x, y} | null}] in the parts' order */
-  function layout(n, fr, sp) {
-    var free = slots(fr), out = [];
-    for (var i = 0; i < n; i++) {
-      var tip = sp ? {x: fr.x + sp[i].x * fr.w, y: fr.y + sp[i].y * fr.h} : null, best = 0, bd = Infinity;
-      for (var k = 0; k < free.length; k++) {
-        var f = free[k], d = tip ? Math.abs(f.x - tip.x) * 0.6 + Math.abs(f.y - tip.y) : k;
-        if (d < bd) { bd = d; best = k; }
-      }
-      var s = free.splice(best, 1)[0]; out.push({x: s.x, y: s.y, top: s.top, max: s.max, via: tip ? s.via : null, tip: tip});
+  /* crop(pw, ph, box, sp) -> {sx, sy, sw, sh}: the part of the photo that is shown, in the photo's own pixels. The food's box plus a
+     small margin, grown so every named part is inside it, kept inside the picture, and widened inside the picture until its shape
+     is between 3:4 and 4:3 (a thin strip would be tiny on the board). A box that would leave less than a third of the picture's
+     width or height is not believed, and no box means the whole picture, as before. */
+  function crop(pw, ph, box, sp) {
+    pw = +pw > 0 ? +pw : 1; ph = +ph > 0 ? +ph : 1;
+    var full = {sx: 0, sy: 0, sw: Math.round(pw), sh: Math.round(ph)}, b = boxOf(box); if (!b) return full;
+    var x0 = b.x0 * pw, y0 = b.y0 * ph, x1 = b.x1 * pw, y1 = b.y1 * ph, pad = 0.06 * Math.min(pw, ph);
+    (Array.isArray(sp) ? sp : []).forEach(function (s) { s = spotOf(s); if (!s) return; x0 = Math.min(x0, s.x * pw - pad); x1 = Math.max(x1, s.x * pw + pad); y0 = Math.min(y0, s.y * ph - pad); y1 = Math.max(y1, s.y * ph + pad); });
+    var m = 0.02 * Math.max(x1 - x0, y1 - y0);
+    x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(pw, x1 + m); y1 = Math.min(ph, y1 + m);
+    var w = x1 - x0, h = y1 - y0, nw, nh;
+    if (w < pw / 3 || h < ph / 3) return full;
+    if (w / h < 0.75) { nw = Math.min(pw, h * 0.75); x0 = Math.max(0, Math.min(pw - nw, x0 - (nw - w) / 2)); w = nw; }
+    else if (w / h > 4 / 3) { nh = Math.min(ph, w * 0.75); y0 = Math.max(0, Math.min(ph - nh, y0 - (nh - h) / 2)); h = nh; }
+    var sx = Math.round(x0), sy = Math.round(y0);
+    return {sx: sx, sy: sy, sw: Math.max(1, Math.min(Math.round(w), Math.round(pw) - sx)), sh: Math.max(1, Math.min(Math.round(h), Math.round(ph) - sy))};
+  }
+  /* spotsIn(sp, crop, pw, ph): the places measured on the cut photo, or null when one of them is not on it (no arrow rather than a wrong one) */
+  function spotsIn(sp, cr, pw, ph) {
+    if (!Array.isArray(sp) || !cr) return null; var out = [];
+    for (var i = 0; i < sp.length; i++) {
+      var s = spotOf(sp[i]); if (!s) return null;
+      var x = (s.x * pw - cr.sx) / cr.sw, y = (s.y * ph - cr.sy) / cr.sh; if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) return null;
+      out.push({x: x, y: y});
     }
     return out;
   }
+  /* a wide photo leaves room above and below it: the labels and their rows grow into it (up to a third bigger) */
+  function grow(fr, a) { return 1 + Math.min(0.35, Math.max(0, a.h - fr.h) / 1600); }
+  /* the label slots of one zone (above the photo or below it) that holds c labels: one in the middle or at a side, two side by
+     side, three with the third in the middle one row further out. The third one's arrow first runs straight through the gap
+     between the two (via), so no arrow crosses a label. */
+  function zoneSlots(fr, g, top, c, tips) {
+    var px = Math.round(68 * g), y = top ? fr.y - Math.round(92 * g) : fr.y + fr.h + Math.round(100 * g), d = Math.round(ROW * g) * (top ? -1 : 1);
+    var mid = {x: 540, y: y, top: top, max: 940, px: px, via: null}, l = {x: SIDE + HALF / 2, y: y, top: top, max: HALF, px: px, via: null}, r = {x: W - SIDE - HALF / 2, y: y, top: top, max: HALF, px: px, via: null};
+    if (c === 1) return tips ? [l, mid, r] : [mid];
+    return c === 2 ? [l, r] : [l, r, {x: 540, y: y + d, top: top, max: 900, px: px, via: {x: 540, y: y + Math.round(50 * g) * (top ? 1 : -1)}}];
+  }
+  /* which label takes which slot: with places, the choice that makes all arrows together shortest (short arrows do not cross);
+     without, in order */
+  function assign(tips, free) {
+    var n = tips.length, best = null, bd = Infinity, pick = [], used = [], i;
+    if (tips[0]) (function go(k, sum) {
+      if (sum >= bd) return; if (k === n) { bd = sum; best = pick.slice(); return; }
+      for (var q = 0; q < free.length; q++) { if (used[q]) continue; used[q] = true; pick[k] = q; go(k + 1, sum + Math.abs(free[q].x - tips[k].x) * 0.6 + Math.abs(free[q].y - tips[k].y)); used[q] = false; }
+    })(0, 0);
+    if (!best) { best = []; for (i = 0; i < n; i++) best.push(i); }
+    return best;
+  }
+  function tipsOf(fr, sp, n) { var out = []; for (var i = 0; i < n; i++) out.push(sp ? {x: fr.x + sp[i].x * fr.w, y: fr.y + sp[i].y * fr.h} : null); return out; }
+  /* place(pw, ph, steps, sp) -> {fr: the photo's place, lay: [{x, y (the label's middle), top, max (its widest), px (its tallest
+     letters), via, tip: {x, y} | null}] in the parts' order}. pw x ph is the cut photo, steps the labels (their words, or how wide
+     each one is when written, or just how many), sp their places on the cut photo or null.
+     First it is decided which labels go above the photo and which below (with places: nearest; without: the first ones above).
+     A zone without labels gives its room to the photo; two labels side by side share the width by the length of their words, so
+     a long name is not written smaller than a short one; and the whole block sits in the middle between the title and the bottom. */
+  function place(pw, ph, steps, sp) {
+    var n = typeof steps === 'number' ? steps : steps.length, lens = typeof steps === 'number' ? null : steps.map(function (s) { return typeof s === 'number' && s > 0 ? s : Math.max(4, String(s).length); });
+    var r = rows(n), a1 = areaFor(r, r), f1 = frameIn(a1, pw, ph), g1 = grow(f1, a1), up = [], i;
+    if (sp) { var s1 = (n === 1 ? zoneSlots(f1, g1, true, 1, null).concat(zoneSlots(f1, g1, false, 1, null)) : zoneSlots(f1, g1, true, r + 1, null).concat(zoneSlots(f1, g1, false, r + 1, null))), b1 = assign(tipsOf(f1, sp, n), s1); for (i = 0; i < n; i++) up.push(s1[b1[i]].top); }
+    else { var ct = n < 3 ? n : n < 5 ? 2 : 3; for (i = 0; i < n; i++) up.push(i < ct); }
+    var nt = up.filter(Boolean).length, nb = n - nt, a = areaFor(nt > 2 ? 2 : nt ? 1 : 0, nb > 2 ? 2 : nb ? 1 : 0), fr = frameIn(a, pw, ph), g = grow(fr, a), tips = tipsOf(fr, sp, n), lay = [];
+    [true, false].forEach(function (top) {
+      var ids = []; for (i = 0; i < n; i++) if (up[i] === top) ids.push(i); if (!ids.length) return;
+      var free = zoneSlots(fr, g, top, ids.length, sp), b = assign(ids.map(function (k) { return tips[k]; }), free), row = [];
+      ids.forEach(function (k, q) { var s = free[b[q]]; lay[k] = {x: s.x, y: s.y, top: s.top, max: s.max, px: s.px, via: tips[k] ? s.via : null, tip: tips[k]}; if (ids.length > 1 && s.max === HALF) row[s.x < 540 ? 0 : 1] = k; });
+      if (lens && row[0] != null && row[1] != null) {   /* the two side by side: the longer name gets more of the row */
+        var wl = Math.round(2 * HALF * Math.max(0.38, Math.min(0.62, lens[row[0]] / (lens[row[0]] + lens[row[1]])))), wr = 2 * HALF - wl, gx = SIDE + wl + GAP / 2;
+        lay[row[0]].x = SIDE + wl / 2; lay[row[0]].max = wl; lay[row[1]].x = W - SIDE - wr / 2; lay[row[1]].max = wr;
+        ids.forEach(function (k) { var L = lay[k]; if (L.max === 900) { L.x = gx; L.max = 2 * Math.min(gx - SIDE, W - SIDE - gx); if (L.via) L.via = {x: gx, y: L.via.y}; } });
+      }
+    });
+    /* the block (labels, photo, labels) in the middle of the room under the title */
+    var t0 = fr.y, t1 = fr.y + fr.h; lay.forEach(function (l) { var bx = box(l); t0 = Math.min(t0, bx.y); t1 = Math.max(t1, bx.y + bx.h); });
+    var dy = Math.round((TOP + 10 + H - BOT - t0 - t1) / 2);
+    fr.y += dy; lay.forEach(function (l) { l.y += dy; if (l.via) l.via.y += dy; if (l.tip) l.tip.y += dy; });
+    return {fr: fr, lay: lay};
+  }
+  /* the title on one line, or on two when it is long (it is never written tiny) */
+  function titleLines(t) {
+    t = clean(t, 60); if (t.length <= 24 || t.indexOf(' ') < 0) return t ? [t] : [];
+    var best = -1, mid = t.length / 2; for (var i = 0; i < t.length; i++) if (t.charAt(i) === ' ' && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+    return [t.slice(0, best), t.slice(best + 1)];
+  }
+  /* the room a label may take (its letters, its underline) and the title's band: what the tests hold apart */
+  function box(l) { return {x: l.x - l.max / 2, y: Math.round(l.y - l.px * 0.6), w: l.max, h: Math.round(l.px * 1.22) + 8}; }
 
   /* ---- stages. One line of them, in order; a video is either on one of them, ready, or stopped with a reason the person can read. */
   var STAGES = ['words', 'voice', 'film', 'ready'];
@@ -133,12 +212,19 @@
     askWait: ['Waiting for your assistant · {m} min. Open your assistant and tell it to check LOWiSPIKE.', 'Warte auf deinen Assistenten · {m} Min. Öffne deinen Assistenten und sag ihm, er soll bei LOWiSPIKE nachsehen.', 'Esperando a tu asistente · {m} min. Abre tu asistente y dile que mire en LOWiSPIKE.'],
     askSent: ['Sent. Open your assistant and tell it to check LOWiSPIKE. The finished video appears here.', 'Gesendet. Öffne deinen Assistenten und sag ihm, er soll bei LOWiSPIKE nachsehen. Das fertige Video erscheint hier.', 'Enviado. Abre tu asistente y dile que mire en LOWiSPIKE. El vídeo terminado aparece aquí.'],
     rowT: ['Make a food video', 'Essens-Video machen', 'Hacer un vídeo de comida'], rowS: ['From your meal photo. Free, one tap', 'Aus deinem Essensfoto. Kostenlos, ein Tipp', 'Con tu foto de comida. Gratis, un toque'],
+    /* 29 Dec 2026 (Emmanuel: "Who even generated this voiceover and just added these words on top? ... How many credits did that even
+       spend? It should say, you know, or was that free?"): what it cost and who made it, one quiet line before the tap and one on the ready page */
+    cost: ['Free, no credits used. The app makes it on this phone from your photo{more}.', 'Kostenlos, keine Credits verbraucht. Die App macht es auf diesem Handy aus deinem Foto{more}.', 'Gratis, sin gastar créditos. La app lo hace en este móvil con tu foto{more}.'],
+    costMore: [', with its own words and its computer voice', ', mit eigenem Text und ihrer Computerstimme', ', con su propio texto y su voz de ordenador'],
+    who: ['Free, no credits used. The app made it on this phone from your photo.', 'Kostenlos, keine Credits verbraucht. Die App hat es auf diesem Handy aus deinem Foto gemacht.', 'Gratis, sin gastar créditos. La app lo hizo en este móvil con tu foto.'],
+    whoWords: ['It wrote the words from what it saw on your plate.', 'Den Text schrieb sie aus dem, was sie auf deinem Teller gesehen hat.', 'El texto lo escribió con lo que vio en tu plato.'],
+    whoVoice: ['The voice is the app\'s computer voice.', 'Die Stimme ist die Computerstimme der App.', 'La voz es la voz de ordenador de la app.'],
     moreT: ['More AI', 'Mehr KI', 'Más IA'], moreS: ['A video of you, your own assistant, credits', 'Ein Video von dir, dein eigener Assistent, Credits', 'Un vídeo tuyo, tu propio asistente, créditos']
   };
   function t(k, lang, v) { var a = T[k] || [k], s = a[li(lang)] || a[0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(String(v[q])); return s; }
   function why(reason, lang) { return t({photo: 'ePhoto', device: 'eDevice', space: 'eSpace', stopped: 'eStopped'}[reason] || 'eStopped', lang); }
 
-  var api = {W: W, H: H, LANGS: LANGS, STAGES: STAGES, REASONS: REASONS, BOX: BOX, WORDS: WORDS, T: T, clean: clean, stepsOf: stepsOf, script: script, weight: weight, silentSecs: silentSecs,
-    timeline: timeline, shotAt: shotAt, frame: frame, spots: spots, slots: slots, layout: layout, job: job, step: step, progress: progress, revive: revive, t: t, why: why};
+  var api = {W: W, H: H, LANGS: LANGS, STAGES: STAGES, REASONS: REASONS, TITLE: TITLE, TOP: TOP, BOT: BOT, area: area, WORDS: WORDS, T: T, clean: clean, stepsOf: stepsOf, script: script, weight: weight, silentSecs: silentSecs,
+    timeline: timeline, shotAt: shotAt, frame: frame, spots: spots, boxOf: boxOf, crop: crop, spotsIn: spotsIn, place: place, box: box, titleLines: titleLines, job: job, step: step, progress: progress, revive: revive, t: t, why: why};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.StudioFoodCore = api;
 })(typeof window !== 'undefined' ? window : this);

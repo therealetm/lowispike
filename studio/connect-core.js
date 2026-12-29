@@ -46,6 +46,8 @@
   function doorOf(pathname) {
     var seg = s(pathname).split('/').filter(Boolean), i = seg.lastIndexOf(FN), rest = i < 0 ? seg : seg.slice(i + 1);
     if (!rest.length) return {door: 'app', token: ''};
+    if (rest.length === 1 && has(DOORS, rest[0])) return {door: DOORS[rest[0]], token: ''};
+    if (rest.length === 2 && rest[0] === '.well-known' && has(WELL, rest[1])) return {door: WELL[rest[1]], token: ''};
     return rest.length === 1 && tokenOk(rest[0]) ? {door: 'link', token: rest[0]} : {door: 'none', token: ''};
   }
   function linkUrl(base, token) { return s(base).replace(/\/+$/, '') + '/functions/v1/' + FN + '/' + token; }
@@ -54,6 +56,126 @@
   function originOk(o) { return o == null || o === '' || /^https:\/\/[a-z0-9.-]{1,253}(:\d{1,5})?$/i.test(o) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i.test(o); }
   var CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400',
     'Access-Control-Allow-Headers': 'content-type, accept, authorization, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id'};
+
+  /* ---------------- one Yes (29 Dec 2026): an assistant asks at ONE public address, the person says Yes once ----------------
+     DECISIONS.md "29 Dec 2026: Connect your AI: one Yes, then for good". Nothing below is a secret: the address is the same for
+     everyone. The key an assistant ends up with is still a link token (above), handed to it only after the person's Yes.
+     Two standard ways in, both ending in the same Yes:
+       the browser way   OAuth 2.1 authorization code with PKCE (S256) and dynamic client registration, as the Model Context
+                         Protocol asks of a remote server: /register, the page PAGE, /token
+       the waiting way   the device grant (RFC 8628) for an assistant without a browser window: /pair, then /token until Yes */
+  var DOORS = {register: 'register', pair: 'pair', token: 'token', ask: 'ask', wait: 'wait', connect: 'help', jwks: 'jwks'};
+  var WELL = {'oauth-protected-resource': 'wk-res', 'oauth-authorization-server': 'wk-as', 'openid-configuration': 'wk-as'};
+  var SHORT = 'https://lowispike.com/ai';      /* what a person hands to their assistant: ai/index.html, written from helpDoc below */
+  var PAGE = 'https://lowispike.com/studio/connect/';      /* where a person answers (studio/connect/index.html hands on to the Studio) */
+  var ASK = {life: 600, every: 3, waitingMax: 300, dayMax: 40, clientMax: 2000, uriMax: 400, uris: 8, regBody: 8192};
+  var DEVICE = 'urn:ietf:params:oauth:grant-type:device_code';
+  function fnUrl(base) { return s(base).replace(/\/+$/, '') + '/functions/v1/' + FN; }
+  /* the short code a person reads: 8 characters nobody mixes up (no I, L, O, 0, 1), shown as ABCD-EFGH */
+  var CODE = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  function codeFrom(bytes) { var out = '', i; for (i = 0; i < 8; i++) out += CODE[(bytes[i] || 0) % CODE.length]; return out; }
+  function codeNorm(v) { var c = s(v).toUpperCase().replace(/[^A-Z0-9]/g, ''), i; if (c.length !== 8) return ''; for (i = 0; i < 8; i++) if (CODE.indexOf(c[i]) < 0) return ''; return c; }
+  function codeShow(c) { c = codeNorm(c); return c ? c.slice(0, 4) + '-' + c.slice(4) : ''; }
+  /* where an assistant may be sent back to: https anywhere, http on this computer only, or an app's own scheme. Never a
+     script, a file or a bare web address without TLS. */
+  var NO_SCHEME = {javascript: 1, data: 1, vbscript: 1, file: 1, blob: 1, about: 1, http: 1, https: 1, ws: 1, wss: 1, ftp: 1, mailto: 1, tel: 1, sms: 1};
+  var LOOP = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?(\/[^\s#]*)?$/i, HTTPS = /^https:\/\/([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}(:\d{1,5})?(\/[^\s#]*)?$/i;
+  function redirectOk(u) {
+    if (typeof u !== 'string' || !u || u.length > ASK.uriMax || /[\s<>"\\^`{|}\u0000-\u001f\u007f#]/.test(u)) return false;
+    if (HTTPS.test(u) || LOOP.test(u)) return true;
+    var m = /^([a-z][a-z0-9+.-]{1,40}):\/?\/?[^\s]*$/i.exec(u);
+    return !!m && !has(NO_SCHEME, m[1].toLowerCase());
+  }
+  /* what the person is shown as "where it goes": the site's name, "this device" for a local app, or the app's scheme */
+  function hostOf(u) {
+    if (!redirectOk(u)) return '';
+    if (LOOP.test(u)) return 'localhost';
+    var m = /^https:\/\/([^/:]+)/i.exec(u); if (m) return m[1].toLowerCase();
+    return (/^([a-z][a-z0-9+.-]*):/i.exec(u) || ['', ''])[1].toLowerCase() + ':';
+  }
+  /* the same address? A local app may come back on any port (RFC 8252). */
+  function sameRedirect(a, b) { if (a === b) return true; if (!LOOP.test(a) || !LOOP.test(b)) return false; var cut = function (x) { return x.replace(/^(http:\/\/[^/:]+|http:\/\/\[::1\])(:\d{1,5})?/i, '$1'); }; return cut(a) === cut(b); }
+  function utf8(v) { return unescape(encodeURIComponent(s(v))); }
+  function b64(text) { var bytes = [], i; for (i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i) & 255); return tokenFrom(bytes); }
+  function unb64(v) {
+    v = s(v); if (!/^[A-Za-z0-9_-]*$/.test(v)) return null;
+    var out = '', bits = 0, n = 0, i;
+    for (i = 0; i < v.length; i++) { n = (n << 6) | B64.indexOf(v[i]); bits += 6; if (bits >= 8) { bits -= 8; out += String.fromCharCode((n >> bits) & 255); } }
+    try { return decodeURIComponent(escape(out)); } catch (e) { return null; }
+  }
+  /* An assistant's program registers itself (RFC 7591) and gets an id. Nothing is stored: the id IS its name and the addresses
+     it may be sent back to. Anyone may register, so the id proves nothing; the person's Yes is what counts. */
+  function clientId(name, uris) { return 'lw1.' + b64(utf8(JSON.stringify({n: s(name).slice(0, 60), r: uris}))); }
+  function clientOf(id) {
+    if (typeof id !== 'string' || id.length > ASK.clientMax || id.slice(0, 4) !== 'lw1.') return null;
+    var text = unb64(id.slice(4)), j; if (text == null) return null;
+    try { j = JSON.parse(text); } catch (e) { return null; }
+    if (!obj(j) || !Array.isArray(j.r) || !j.r.length || j.r.length > ASK.uris || !j.r.every(redirectOk)) return null;
+    return {name: nameOf(j.n), uris: j.r.slice()};
+  }
+  function nameOf(v) { v = s(v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); return v || 'My assistant'; }
+  /* a registration request -> the answer, or null when it names no usable address */
+  function registerOf(b) {
+    if (!obj(b) || !Array.isArray(b.redirect_uris) || !b.redirect_uris.length || b.redirect_uris.length > ASK.uris || !b.redirect_uris.every(redirectOk)) return null;
+    var name = nameOf(b.client_name), id = clientId(name, b.redirect_uris); if (id.length > ASK.clientMax) return null;
+    return {client_id: id, client_name: name, redirect_uris: b.redirect_uris.slice(), token_endpoint_auth_method: 'none', grant_types: ['authorization_code', DEVICE], response_types: ['code'], scope: 'studio'};
+  }
+  /* an "ask" from the page PAGE: the assistant's program, where it wants to be sent back to and its PKCE challenge.
+     -> {name, client_id, redirect_uri, challenge, host} or {error} (the page then says so and sends nobody anywhere) */
+  function askOf(b) {
+    if (!obj(b)) return {error: 'invalid_request'};
+    var c = clientOf(b.client_id); if (!c) return {error: 'invalid_client'};
+    var uri = b.redirect_uri == null || b.redirect_uri === '' ? (c.uris.length === 1 ? c.uris[0] : '') : s(b.redirect_uri);
+    if (!redirectOk(uri) || !c.uris.some(function (u) { return sameRedirect(u, uri); })) return {error: 'invalid_redirect'};
+    if (s(b.response_type || 'code') !== 'code') return {error: 'unsupported_response_type'};
+    if (s(b.code_challenge_method) !== 'S256' || !/^[A-Za-z0-9_-]{43,128}$/.test(s(b.code_challenge))) return {error: 'invalid_challenge'};
+    return {name: c.name, client_id: s(b.client_id), redirect_uri: uri, challenge: s(b.code_challenge), host: hostOf(uri)};
+  }
+  /* what the server says about itself to an assistant's program (RFC 9728, RFC 8414). The same list is served as an OpenID
+     style document for programs that only look there; it names no sign-in keys because nobody signs in through it. */
+  function resMeta(base) { var f = fnUrl(base); return {resource: f, authorization_servers: [f], bearer_methods_supported: ['header'], scopes_supported: ['studio'], resource_name: 'LOWiSPIKE Studio'}; }
+  function asMeta(base) {
+    var f = fnUrl(base);
+    return {issuer: f, authorization_endpoint: PAGE, token_endpoint: f + '/token', registration_endpoint: f + '/register', device_authorization_endpoint: f + '/pair',
+      jwks_uri: f + '/jwks', response_types_supported: ['code'], response_modes_supported: ['query'], grant_types_supported: ['authorization_code', DEVICE],
+      code_challenge_methods_supported: ['S256'], token_endpoint_auth_methods_supported: ['none'], scopes_supported: ['studio'],
+      subject_types_supported: ['public'], id_token_signing_alg_values_supported: ['RS256'], authorization_response_iss_parameter_supported: true,
+      service_documentation: f + '/connect'};
+  }
+  var WWW = function (base, bad) { return 'Bearer ' + (bad ? 'error="invalid_token", ' : '') + 'resource_metadata="' + fnUrl(base) + '/.well-known/oauth-protected-resource"'; };
+  /* GET <address>/connect: how any assistant connects, in words it can follow by itself */
+  function helpDoc(base) {
+    var f = fnUrl(base);
+    return {name: 'LOWiSPIKE Studio', address: f, short: SHORT,
+      what: 'A person\u2019s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the food videos they asked you for. You can never spend their credits, post for them or change their account.',
+      protocol: 'Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer <access_token>.',
+      connect_with_a_browser: 'If your program supports remote MCP servers with OAuth, add the address as one. The person is asked once in their browser and you are connected for good.',
+      connect_without_a_browser: [
+        '1. POST ' + f + '/pair with JSON {"name": "<the name your person knows you by>", "code": "<the code they gave you, if they gave you one>"}.',
+        '2. If they gave you a code: tell them to go back to LOWiSPIKE and tap Yes. If not: show them user_code and the link verification_uri_complete from the answer and ask them to open it and tap Yes.',
+        '3. POST ' + f + '/token with JSON {"grant_type": "' + DEVICE + '", "device_code": "<device_code from step 1>"} every `interval` seconds. "authorization_pending" means: not answered yet. Stop after `expires_in` seconds.',
+        '4. The answer with access_token is your key. Keep it; it does not expire. Send it with every request. The person can switch you off in the app at any time.',
+        '5. If a request is ever answered 401, you were switched off or lost the key: start again at step 1. It takes the person one tap.'],
+      endpoints: {mcp: f, pair: f + '/pair', token: f + '/token', register: f + '/register', person_answers_at: PAGE,
+        metadata: [f + '/.well-known/oauth-protected-resource', f + '/.well-known/oauth-authorization-server']}};
+  }
+  /* what the person copies for their assistant: no secret in it. With a code the Studio made, the assistant needs no link back. */
+  function sayText(lang, code) { return t('sayCode', lang, {a: SHORT, c: codeShow(code)}); }
+  /* the same help as a small page at SHORT (scripts/sync-connect-core.cjs writes it to ai/index.html) */
+  function helpPage(base) {
+    var h = helpDoc(base), e = function (v) { return s(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    return '<!doctype html>\n<!-- ai/ (29 Dec 2026): how any AI assistant connects to a person\'s LOWiSPIKE Studio. Written by scripts/sync-connect-core.cjs from\n     studio/connect-core.js (helpDoc); do not edit here. A page for assistants, so it is in English only; people get one line and a link. -->\n' +
+      '<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<meta name="robots" content="noindex">\n<title>LOWiSPIKE Studio for AI assistants</title>\n' +
+      '<style>html{background:#04161f;color:#eaf6f4;font:16px/1.5 system-ui,-apple-system,sans-serif}body{margin:0 auto;max-width:720px;padding:24px 18px 48px}h1{font-size:24px;line-height:1.25}h2{font-size:17px;margin-top:28px}code{font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}li{margin:0 0 10px}a{color:#7fe3d4}</style>\n</head>\n<body>\n' +
+      '<h1>LOWiSPIKE Studio, for AI assistants</h1>\n<p>' + e(h.what) + '</p>\n<p>Address: <code>' + e(h.address) + '</code></p>\n<p>' + e(h.protocol) + '</p>\n' +
+      '<h2>If your program connects to remote MCP servers with OAuth</h2>\n<p>' + e(h.connect_with_a_browser) + '</p>\n' +
+      '<h2>Otherwise: connect yourself, in five steps</h2>\n<ol>\n' + h.connect_without_a_browser.map(function (x) { return '<li>' + e(x.replace(/^\d+\.\s*/, '')) + '</li>\n'; }).join('') + '</ol>\n' +
+      '<p>The same as JSON: <a href="' + e(h.address) + '/connect">' + e(h.address) + '/connect</a></p>\n' +
+      '<h2>Are you a person?</h2>\n<p>Open <a href="/studio/?hub=1">your Studio</a>, then "Connect your AI". It gives you one sentence to hand to your assistant.</p>\n</body>\n</html>\n';
+  }
+  var CORS_OPEN = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400',
+    'Access-Control-Allow-Headers': 'content-type, accept, authorization, apikey, x-client-info, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id',
+    'Access-Control-Expose-Headers': 'WWW-Authenticate'};
 
   /* ---------------- what an assistant is told once ---------------- */
   var INSTRUCTIONS = [
@@ -493,7 +615,6 @@
   var TX = {
     rowT: ['Connect your AI', 'Deine KI verbinden', 'Conecta tu IA'],
     rowS: ['Your assistant writes and queues videos here', 'Dein Assistent schreibt Videos und legt sie hier bereit', 'Tu asistente escribe vídeos y los deja listos aquí'],
-    lead: ['Give your AI assistant a private link to this Studio. It prepares your videos here, and you make them.', 'Gib deinem KI-Assistenten einen privaten Link zu diesem Studio. Er bereitet deine Videos hier vor, und du machst sie.', 'Dale a tu asistente de IA un enlace privado a este Studio. Prepara tus vídeos aquí y tú los haces.'],
     canT: ['Your assistant can', 'Dein Assistent kann', 'Tu asistente puede'],
     can1: ['Read your swipe file', 'Deine Swipe-Datei lesen', 'Leer tu archivo de swipe'],
     can2: ['Write scripts in your voice', 'Skripte in deiner Stimme schreiben', 'Escribir guiones con tu voz'],
@@ -504,7 +625,6 @@
     mine: ['You make every video here, with a tap.', 'Jedes Video machst du hier selbst, mit einem Tipp.', 'Cada vídeo lo haces tú aquí, con un toque.'],
     make: ['Make my link', 'Meinen Link erstellen', 'Crear mi enlace'],
     making: ['Making your link…', 'Erstelle deinen Link…', 'Creando tu enlace…'],
-    checking: ['Checking your link…', 'Prüfe deinen Link…', 'Comprobando tu enlace…'],
     linkT: ['Your link', 'Dein Link', 'Tu enlace'],
     linkA: ['Your private link. Tap to select it.', 'Dein privater Link. Tippen zum Markieren.', 'Tu enlace privado. Toca para seleccionarlo.'],
     copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied', 'Kopiert', 'Copiado'],
@@ -519,15 +639,10 @@
     sayT: ['Then say to it', 'Sag dann zu ihm', 'Luego dile'],
     say1: ['Look at my swipe file, take the strongest video and write me a remake. Queue it.', 'Schau in meine Swipe-Datei, nimm das stärkste Video und schreib mir ein Remake. Leg es bereit.', 'Mira mi archivo de swipe, elige el vídeo más fuerte y escríbeme un remake. Déjalo listo.'],
     say2: ['Write three short videos in my voice and queue them.', 'Schreib drei kurze Videos in meiner Stimme und leg sie bereit.', 'Escribe tres vídeos cortos con mi voz y déjalos listos.'],
-    on: ['On since {d}', 'An seit {d}', 'Activo desde {d}'],
     used: ['last used {d}', 'zuletzt genutzt {d}', 'último uso {d}'],
     never: ['not used yet', 'noch nicht genutzt', 'aún sin usar'],
-    hidden: ['Your link was shown once. Lost it? Make a new one.', 'Dein Link wurde einmal gezeigt. Nicht mehr da? Erstelle einen neuen.', 'Tu enlace se mostró una vez. ¿Lo perdiste? Crea uno nuevo.'],
     off: ['Switch off', 'Ausschalten', 'Desactivar'],
     offSure: ['Tap again to switch off', 'Nochmal tippen: ausschalten', 'Toca otra vez para desactivar'],
-    offDone: ['Switched off. The link no longer works.', 'Ausgeschaltet. Der Link funktioniert nicht mehr.', 'Desactivado. El enlace ya no funciona.'],
-    again: ['New link', 'Neuer Link', 'Nuevo enlace'],
-    againSure: ['Tap again: the old link stops', 'Nochmal tippen: Der alte Link endet', 'Toca otra vez: el anterior se apaga'],
     sees: ['Your assistant sees {n} saved videos.', 'Dein Assistent sieht {n} gespeicherte Videos.', 'Tu asistente ve {n} vídeos guardados.'],
     sees1: ['Your assistant sees 1 saved video.', 'Dein Assistent sieht 1 gespeichertes Video.', 'Tu asistente ve 1 vídeo guardado.'],
     sees0: ['No saved videos yet. Save one in your Swipe file and your assistant can read it.', 'Noch keine gespeicherten Videos. Speichere eins in deiner Swipe-Datei, dann kann dein Assistent es lesen.', 'Aún no hay vídeos guardados. Guarda uno en tu archivo de swipe y tu asistente podrá leerlo.'],
@@ -536,23 +651,61 @@
     waiting: ['{n} scripts from your assistant are waiting in Make a video (AI).', '{n} Skripte von deinem Assistenten warten unter Video machen (KI).', '{n} guiones de tu asistente esperan en Crear un vídeo (IA).'],
     waiting1: ['1 script from your assistant is waiting in Make a video (AI).', '1 Skript von deinem Assistenten wartet unter Video machen (KI).', '1 guion de tu asistente espera en Crear un vídeo (IA).'],
     fail: ['That did not work. Try again.', 'Das hat nicht geklappt. Versuch es nochmal.', 'No ha funcionado. Inténtalo otra vez.'],
-    noCheck: ['Your link could not be checked.', 'Dein Link konnte nicht geprüft werden.', 'No se pudo comprobar tu enlace.'],
     retry: ['Try again', 'Nochmal versuchen', 'Reintentar'],
     limit: ['That is enough new links for today. Try again tomorrow.', 'Das sind genug neue Links für heute. Versuch es morgen wieder.', 'Ya son suficientes enlaces nuevos por hoy. Inténtalo mañana.'],
     readyT: ['Ready from your assistant', 'Fertig von deinem Assistenten', 'Listo de tu asistente'],
     queuedT: ['Waiting for your assistant', 'Wartet auf deinen Assistenten', 'Esperando a tu asistente'],
     postTap: ['Post it', 'Posten', 'Publicar'], download: ['Download', 'Herunterladen', 'Descargar'], del: ['Delete', 'Löschen', 'Eliminar'],
-    addLink: ['Add another link', 'Weiteren Link hinzufügen', 'Añadir otro enlace'],
-    permanent: ['Links never expire. A new link never switches an old one off; switch off only the one you choose.',
-      'Links laufen nie ab. Ein neuer Link schaltet keinen alten aus; schalte nur den aus, den du wählst.',
-      'Los enlaces nunca caducan. Uno nuevo nunca apaga uno anterior; apaga solo el que elijas.'],
     can4: ['Make your food videos and send them back here', 'Deine Essens-Videos machen und hierher zurücksenden', 'Crear tus vídeos de comida y devolverlos aquí'],
+    /* one Yes (29 Dec 2026) */
+    leadYes: ['Your own AI assistant can work in your Studio. You say yes once, and it stays connected.', 'Dein eigener KI-Assistent kann in deinem Studio mitarbeiten. Du sagst einmal Ja, und er bleibt verbunden.', 'Tu propio asistente de IA puede trabajar en tu Studio. Dices que sí una vez y se queda conectado.'],
+    askT: ['“{n}” wants to connect to your Studio.', '„{n}“ möchte sich mit deinem Studio verbinden.', '«{n}» quiere conectarse a tu Studio.'],
+    askFrom: ['It asked from {h}.', 'Die Anfrage kommt von {h}.', 'La petición viene de {h}.'],
+    askLocal: ['It asked from an app on this device.', 'Die Anfrage kommt von einer App auf diesem Gerät.', 'La petición viene de una app en este dispositivo.'],
+    askQ: ['Is this your assistant?', 'Ist das dein Assistent?', '¿Es tu asistente?'],
+    askYes: ['Yes, connect it', 'Ja, verbinden', 'Sí, conectar'], askNo: ['No', 'Nein', 'No'],
+    askCare: ['Only say yes if you just asked your own assistant to connect.', 'Sag nur Ja, wenn du deinen eigenen Assistenten gerade darum gebeten hast.', 'Di que sí solo si acabas de pedírselo a tu propio asistente.'],
+    yesDone: ['Connected. It stays connected until you switch it off.', 'Verbunden. Er bleibt verbunden, bis du ihn ausschaltest.', 'Conectado. Sigue conectado hasta que lo apagues.'],
+    yesWait: ['Yes is saved. Your assistant is picking it up…', 'Ja ist gespeichert. Dein Assistent holt es gerade ab …', 'Tu sí está guardado. Tu asistente lo está recogiendo…'],
+    yesBack: ['Yes is saved. Taking you back to your assistant…', 'Ja ist gespeichert. Es geht zurück zu deinem Assistenten …', 'Tu sí está guardado. Volviendo a tu asistente…'],
+    noDone: ['Not connected.', 'Nicht verbunden.', 'No conectado.'],
+    listT: ['Connected', 'Verbunden', 'Conectados'],
+    since: ['since {d}', 'seit {d}', 'desde {d}'],
+    stays: ['An assistant stays connected until you switch it off.', 'Ein Assistent bleibt verbunden, bis du ihn ausschaltest.', 'Un asistente sigue conectado hasta que lo apagues.'],
+    offOne: ['Switched off. That assistant can no longer get in.', 'Ausgeschaltet. Dieser Assistent kommt nicht mehr hinein.', 'Desactivado. Ese asistente ya no puede entrar.'],
+    addT: ['Connect an assistant', 'Assistenten verbinden', 'Conectar un asistente'],
+    addMore: ['Connect another assistant', 'Weiteren Assistenten verbinden', 'Conectar otro asistente'],
+    adding: ['One moment…', 'Einen Moment …', 'Un momento…'],
+    step1: ['Say this to your assistant', 'Sag das deinem Assistenten', 'Dile esto a tu asistente'],
+    sayCode: ['Connect to my LOWiSPIKE Studio. How it works: {a} My code is {c}.', 'Verbinde dich mit meinem LOWiSPIKE Studio. So geht es: {a} Mein Code ist {c}.', 'Conéctate a mi LOWiSPIKE Studio. Cómo se hace: {a} Mi código es {c}.'],
+    step2: ['Then come back here and tap Yes.', 'Komm dann hierher zurück und tippe auf Ja.', 'Luego vuelve aquí y toca Sí.'],
+    waitAsk: ['Waiting for your assistant…', 'Warte auf deinen Assistenten …', 'Esperando a tu asistente…'],
+    codeOld: ['That took longer than ten minutes. Start again.', 'Das hat länger als zehn Minuten gedauert. Fang noch einmal an.', 'Han pasado más de diez minutos. Empieza de nuevo.'],
+    stopAdd: ['Cancel', 'Abbrechen', 'Cancelar'],
+    haveCode: ['My assistant gave me a code', 'Mein Assistent hat mir einen Code gegeben', 'Mi asistente me dio un código'],
+    codeA: ['Code, 8 characters', 'Code, 8 Zeichen', 'Código, 8 caracteres'], codeGo: ['OK', 'OK', 'OK'],
+    codeNo: ['That code is not known. Codes last ten minutes; ask your assistant for a new one.', 'Diesen Code kennen wir nicht. Codes gelten zehn Minuten; bitte deinen Assistenten um einen neuen.', 'No conocemos ese código. Los códigos duran diez minutos; pide uno nuevo a tu asistente.'],
+    elsewhereT: ['You are not signed in here.', 'Du bist hier nicht angemeldet.', 'Aquí no has iniciado sesión.'],
+    elsewhere: ['Open LOWiSPIKE where you are signed in, go to Studio, then “Connect your AI”, and type this code:', 'Öffne LOWiSPIKE dort, wo du angemeldet bist, geh ins Studio, dann „Deine KI verbinden“, und gib diesen Code ein:', 'Abre LOWiSPIKE donde tengas la sesión iniciada, ve a Studio, luego «Conecta tu IA», y escribe este código:'],
+    elsewhere2: ['This page continues by itself.', 'Diese Seite macht von selbst weiter.', 'Esta página sigue sola.'],
+    signHere: ['Sign in here instead', 'Stattdessen hier anmelden', 'Iniciar sesión aquí'],
+    askBad: ['This request to connect is not complete. Go back to your assistant and try again.', 'Diese Verbindungsanfrage ist unvollständig. Geh zurück zu deinem Assistenten und versuch es noch einmal.', 'Esta petición de conexión está incompleta. Vuelve a tu asistente e inténtalo de nuevo.'],
+    askGone: ['This request is older than ten minutes. Go back to your assistant and start again.', 'Diese Anfrage ist älter als zehn Minuten. Geh zurück zu deinem Assistenten und fang noch einmal an.', 'Esta petición tiene más de diez minutos. Vuelve a tu asistente y empieza de nuevo.'],
+    askBusy: ['Too many requests right now. Try again in a minute.', 'Gerade sind es zu viele Anfragen. Versuch es in einer Minute noch einmal.', 'Hay demasiadas peticiones ahora. Inténtalo en un minuto.'],
+    oldWay: ['My assistant needs a link instead', 'Mein Assistent braucht stattdessen einen Link', 'Mi asistente necesita un enlace'],
+    oldLead: ['Some assistants can only take a link with the key inside. It works the same; treat it like a password.', 'Manche Assistenten können nur einen Link mit dem Schlüssel darin annehmen. Er funktioniert genauso; behandle ihn wie ein Passwort.', 'Algunos asistentes solo aceptan un enlace con la llave dentro. Funciona igual; trátalo como una contraseña.'],
+    oldBack: ['Back to the simple way', 'Zurück zum einfachen Weg', 'Volver a la forma sencilla'],
+    jobsWait: ['Your assistant makes these when you ask it: “Make my LOWiSPIKE videos.”', 'Dein Assistent macht sie, sobald du ihn bittest: „Mach meine LOWiSPIKE-Videos.“', 'Tu asistente los hace cuando se lo pidas: «Haz mis vídeos de LOWiSPIKE».'],
+    jobsNone: ['No assistant is connected, so nobody is making these yet.', 'Kein Assistent ist verbunden, also macht sie noch niemand.', 'No hay ningún asistente conectado, así que nadie los está haciendo aún.'],
+    members: ['Connecting an assistant is for Studio members.', 'Assistenten verbinden ist für Studio-Mitglieder.', 'Conectar un asistente es para miembros de Studio.'],
     notYet: ['Connecting an assistant is not switched on yet.', 'Das Verbinden eines Assistenten ist noch nicht eingeschaltet.', 'Conectar un asistente aún no está activado.']
   };
   function langOf(l) { l = s(l).slice(0, 2).toLowerCase(); return has(LI, l) ? l : 'en'; }
   function t(k, lang, o) { var a = TX[k], v = a ? a[LI[langOf(lang)]] : k; if (o) v = v.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return v; }
 
   var api = {MODERN: MODERN, LEGACY: LEGACY, VERSIONS: VERSIONS, SERVER: SERVER, LIMITS: LIMITS, ERR: ERR, FN: FN, CORS: CORS, INSTRUCTIONS: INSTRUCTIONS, NOTE: NOTE, TX: TX,
+    SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
+    clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
     find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, foodJobOf: foodJobOf, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;

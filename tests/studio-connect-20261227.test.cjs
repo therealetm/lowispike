@@ -508,7 +508,8 @@ test('the function: a link is made once, kept only as its hash, and found by tha
   const db = database();
   await withDb(db, async (x) => {
     const r = await x.appCall('session-lena', { action: 'link_new' }), j = await r.json();
-    assert.equal(r.status, 200); assert.deepEqual(Object.keys(j).sort(), ['backed', 'links', 'on', 'own', 'saved', 'since', 'url', 'used', 'waiting']);
+    assert.equal(r.status, 200); /* updated 29 Dec 2026 (DECISIONS.md "Connect your AI: one Yes, then for good"). Before: no 'address' and no 'asks'. */
+    assert.deepEqual(Object.keys(j).sort(), ['address', 'asks', 'backed', 'links', 'on', 'own', 'saved', 'since', 'url', 'used', 'waiting']);
     assert.match(j.url, /^https:\/\/db\.example\/functions\/v1\/studio-mcp\/[A-Za-z0-9_-]{43}$/); const token = j.url.split('/').pop();
     assert.equal(j.on, true); assert.equal(j.saved, 5); assert.equal(j.own, 3); assert.equal(j.backed, true); assert.equal(j.waiting, 0);
     assert.equal(db.links.length, 1); assert.equal(db.links[0].hash, sha(token), 'the database is given the SHA-256 of the link'); assert.equal(db.links[0].uid, LENA);
@@ -543,15 +544,22 @@ test('the function: a link that is not one gets 404 and nothing else, whatever i
     await nothing(await x.mcp('abc', list), 'too short');
     await nothing(await x.mcp(token + '/extra', list), 'a path below a link');
     await nothing(await x.mcp(token + '%2F..', list), 'an escaped path');
-    await nothing(await x.hit('', { headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }), 'the bare address without a session');
-    await nothing(await x.hit('', { method: 'GET' }), 'the bare address by GET');
+    /* updated 29 Dec 2026 (DECISIONS.md "Connect your AI: one Yes, then for good"). Before: the bare address without a session was
+       the same nothing (404). Now it is where an assistant asks to be let in: 401 with the way in, and by GET the help. A link in
+       the address (above and below) is still answered with nothing. */
+    let bare = await x.hit('', { headers: { 'content-type': 'application/json' }, body: JSON.stringify(list) }); assert.equal(bare.status, 401);
+    assert.match(bare.headers.get('www-authenticate'), /^Bearer resource_metadata="https:\/\/db\.example\/functions\/v1\/studio-mcp\/\.well-known\/oauth-protected-resource"$/);
+    bare = await x.hit('', { method: 'GET' }); assert.equal(bare.status, 200); assert.equal((await bare.json()).address, 'https://db.example/functions/v1/studio-mcp');
     /* its person is no member any more: the same nothing */
     db.members.delete(LENA); await nothing(await x.mcp(token, list), 'membership ended'); db.members.add(LENA);
     assert.equal((await x.mcp(token, list)).status, 200, 'and it works again when they are back');
     /* switched off */
     await x.appCall('session-lena', { action: 'link_off' }); await nothing(await x.mcp(token, list), 'switched off');
     /* no answer of the assistant's door is ever 401, and none asks for a password */
-    assert.doesNotMatch(FN.slice(FN.indexOf('async function link('), FN.indexOf('/* ---------------- the Studio page\'s door')), /401|WWW-Authenticate|sign_in/);
+    /* updated 29 Dec 2026: the same function now also serves an assistant that sends its token as a header (bearer), and only
+       there an unknown token is told so (ask401). Before: the function had no 401 at all. */
+    const linkFn = FN.slice(FN.indexOf('async function link('), FN.indexOf('/* ---------------- one Yes: the open doors'));
+    assert.doesNotMatch(linkFn, /WWW-Authenticate|sign_in/); assert.equal((linkFn.match(/401/g) || []).length, 1); assert.match(linkFn, /return bearer \? ask401\(true\) : gone\(\);/);
     assert.match(FN, /const gone = \(\) => new Response\(null, \{ status: 404 \}\);/);
     /* a token of the wrong shape is not even looked up */
     const before = db.log.length; await x.mcp('abc', list); await x.mcp('A'.repeat(42) + '!', list); assert.equal(db.log.length, before);
@@ -634,7 +642,8 @@ test('the function: the Studio page\'s door is for the signed-in person, members
     r = await x.appCall('session-lena', {}, { body: '{broken' }); assert.equal(r.status, 400); r = await x.appCall('session-lena', {}, { body: '[1]' }); assert.equal(r.status, 400);
     r = await x.appCall('session-lena', { action: 'link_state', pad: 'x'.repeat(5000) }); assert.equal(r.status, 413);
     r = await x.appCall('session-lena', { action: 'link_state' }, { method: 'GET', body: undefined }); assert.equal(r.status, 405);
-    r = await x.hit('', { method: 'OPTIONS', body: undefined, headers: { origin: 'https://therealetm.github.io' } }); assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), 'https://therealetm.github.io');
+    /* updated 29 Dec 2026: the bare address is also an assistant's door now, so a browser asking first is told "anyone may ask" (no cookie is ever read). Before: 200 with the Studio's own origin. */
+    r = await x.hit('', { method: 'OPTIONS', body: undefined, headers: { origin: 'https://therealetm.github.io' } }); assert.equal(r.status, 204); assert.equal(r.headers.get('access-control-allow-origin'), '*'); assert.match(r.headers.get('access-control-allow-headers'), /authorization, apikey, x-client-info/);
     r = await x.hit('', { headers: { authorization: 'Bearer session-lena', origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{"action":"link_state"}' }); assert.equal(r.status, 403); assert.deepEqual(await r.json(), { error: 'origin' });
     /* the queue from the page's side: pull what waits, mark one as taken; only one's own */
     const lena = await newLink(x);
@@ -667,12 +676,14 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   assert.match(FN, /if \(!me\.owner && \(await call\("studio_member_uid", \{ p: me\.uid \}\)\) !== true\) return out\(req, 403, \{ error: "members_only" \}\);/);
   assert.ok(FN.indexOf('"members_only"') < FN.indexOf('b.action === "link_state"'), 'membership is checked before any action');
   assert.match(FN, /const token = CC\.tokenFrom\(crypto\.getRandomValues\(new Uint8Array\(32\)\)\);/, '32 bytes from the runtime\'s own random source');
-  assert.match(FN, /p_hash: await sha256\(token\)/); assert.equal((FN.match(/sha256\(token\)/g) || []).length, 2, 'the token is hashed where it is made and where it comes in; it is used for nothing else');
+  /* updated 29 Dec 2026: a third place, where an assistant is handed its token after the person's Yes. Before: 2. */
+  assert.match(FN, /p_hash: await sha256\(token\)/); assert.equal((FN.match(/sha256\(token\)/g) || []).length, 3, 'the token is hashed where it is made (twice) and where it comes in; it is used for nothing else');
   assert.match(FN, /crypto\.subtle\.digest\("SHA-256"/);
   /* each table read names its person; each database function is handed the person or the hash */
   assert.match(FN, /"studio_accounts\?user_id=eq\." \+ uid \+/); assert.match(FN, /"studio_connect_queue\?uid=eq\." \+ uid \+ "&state=eq\.waiting/);
   const calls = FN.match(/call\("studio_(connect|job)_[a-z_]+", \{[^}]*\}/g) || []; assert.ok(calls.length >= 10);
-  for (const c of calls) assert.match(c, /\{ p_(uid|hash): /, c);
+  /* updated 29 Dec 2026: the asks are found by the hash of their code or of the asker's secret, and made with their kind first. Before: uid or hash only. */
+  for (const c of calls) assert.match(c, /\{ p_(uid|hash|code_hash|poll_hash|kind): /, c);
   assert.match(FN, /if \(!UUID\.test\(uid\)\) throw new Error\("uid"\);/, 'an id that is not an id never becomes part of an address');
   assert.match(FN, /const SHARED_FOR_MEMBERS = true;/);
 });
@@ -753,11 +764,12 @@ test('every word of the page is there in English, German and Spanish, and none o
   assert.equal(CC.t('rowS', 'en'), 'Your assistant writes and queues videos here'); assert.equal(CC.t('rowS', 'de'), 'Dein Assistent schreibt Videos und legt sie hier bereit'); assert.equal(CC.t('rowS', 'es'), 'Tu asistente escribe vídeos y los deja listos aquí');
   assert.equal(CC.t('once', 'en'), 'Shown once. Anyone with this link can read your swipe file and queue videos: treat it like a password.');
   assert.match(CC.t('once', 'de'), /^Nur einmal sichtbar\..*wie ein Passwort\.$/); assert.match(CC.t('once', 'es'), /^Se muestra una sola vez\..*como una contraseña\.$/);
-  assert.equal(CC.t('make', 'en'), 'Make my link'); assert.equal(CC.t('off', 'en'), 'Switch off'); assert.equal(CC.t('again', 'en'), 'New link');
+  assert.equal(CC.t('make', 'en'), 'Make my link'); assert.equal(CC.t('off', 'en'), 'Switch off');      /* updated 29 Dec 2026: "New link" (again) left with the one-link view. Before: also assert.equal(CC.t('again', 'en'), 'New link') */
   assert.equal(CC.t('how1', 'en'), 'Open your assistant’s settings.'); assert.equal(CC.t('how2', 'en'), 'Find Connectors or Custom tools.'); assert.equal(CC.t('how3', 'en'), 'Add a custom connector and paste the link.');
   assert.equal(CC.t('say1', 'en'), 'Look at my swipe file, take the strongest video and write me a remake. Queue it.');
   assert.equal(CC.t('onlyPhone', 'en'), 'Your swipe file is only on this phone until it has been backed up.');
-  assert.equal(CC.t('on', 'de', { d: '27. Dez.' }), 'An seit 27. Dez.'); assert.equal(CC.t('sees', 'es', { n: 4 }), 'Tu asistente ve 4 vídeos guardados.');
+  assert.equal(CC.t('since', 'de', { d: '27. Dez.' }), 'seit 27. Dez.');      /* updated 29 Dec 2026: each assistant has its own line "since …". Before: 'on' -> 'An seit 27. Dez.' */
+  assert.equal(CC.t('sees', 'es', { n: 4 }), 'Tu asistente ve 4 vídeos guardados.');
   assert.equal(CC.t('make', 'fr'), 'Make my link'); assert.equal(CC.langOf('de-AT'), 'de'); assert.equal(CC.langOf(undefined), 'en');
   /* the names are written backwards so that this file does not contain them either */
   const NAMES = ['edualc', 'tpgtahc', '-tpg', 'inimeg', 'ianepo', 'ciporhtna', 'tolipoc', 'ytixelprep', 'korg', 'lartsim', 'amall', 'keespeed', 'tfosorcim', 'elgoog'].map(s => s.split('').reverse().join(''));
@@ -774,12 +786,16 @@ test('every word of the page is there in English, German and Spanish, and none o
 });
 
 test('the page: what it is, what the assistant can and cannot do, the link once, three steps, two things to say, the state with Switch off and New link', () => {
-  for (const k of ['lead', 'canT', 'can1', 'can2', 'can3', 'cantT', 'cant1', 'cant2', 'mine', 'make', 'linkT', 'copy', 'copied', 'once', 'howT', 'how1', 'how2', 'how3', 'sayT', 'say1', 'say2', 'on', 'used', 'never', 'hidden', 'off', 'offSure', 'addLink', 'permanent', 'readyT', 'sees', 'sees0', 'onlyPhone', 'waiting', 'noCheck', 'retry', 'notYet', 'limit', 'checking', 'making'])
+  /* updated 29 Dec 2026 (DECISIONS.md "Connect your AI: one Yes, then for good"): the page leads with one Yes; the link with the
+     key inside is the folded-away older way. Before: also 'lead', 'on', 'hidden', 'addLink', 'permanent', 'noCheck', 'checking'
+     (words about one link and its state), which left with that view. tests/studio-connect-yes-20261229.test.cjs has the new page. */
+  for (const k of ['leadYes', 'canT', 'can1', 'can2', 'can3', 'cantT', 'cant1', 'cant2', 'mine', 'make', 'linkT', 'copy', 'copied', 'once', 'howT', 'how1', 'how2', 'how3', 'sayT', 'say1', 'say2', 'since', 'used', 'never', 'off', 'offSure', 'stays', 'readyT', 'sees', 'sees0', 'onlyPhone', 'waiting', 'retry', 'notYet', 'limit', 'making'])
     { assert.ok(CC.TX[k], k + ' has its words'); assert.ok(new RegExp("['\\[, (]" + k + "(1)?['\\]]|'" + k + "'").test(UI) || UI.includes("'" + k + "'") || UI.includes("count('" + k + "'"), k + ' is on the page'); }
-  /* the order, top to bottom, when a link was just made */
-  const made = UI.slice(UI.indexOf("return '<h2 class=\"ld-label cx-first\">'"));
+  /* the order, top to bottom, when a link was just made (updated 29 Dec 2026: it is the older way's own view now, with a way
+     back on top and nothing under the steps. Before: the link's state and the two lists followed.) */
+  const made = UI.slice(UI.indexOf("if (ST.url) return back + '<h2 class=\"ld-label cx-first\">'"), UI.indexOf('function top()'));
   const at = s => { const i = made.indexOf(s); assert.ok(i >= 0, s); return i; };
-  assert.ok(at("t('linkT')") < at("btn('copy'") && at("btn('copy'") < at("t('once')") && at("t('once')") < at('howHTML()') && at('howHTML()') < at('cx-state--low') && at('cx-state--low') < at('canHTML()'));
+  assert.ok(at("t('linkT')") < at("btn('copy'") && at("btn('copy'") < at("t('once')") && at("t('once')") < at('howHTML()'));
   assert.match(UI, /function howHTML\(\) \{[\s\S]*?\['how1', 'how2', 'how3'\][\s\S]*?\['say1', 'say2'\]/);
   /* the link lives in the page's memory only */
   assert.doesNotMatch(UI, /localStorage|sessionStorage|indexedDB|document\.cookie/, 'the link is never written to the phone');
@@ -790,15 +806,19 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   for (const a of ['link_state', 'link_new', 'link_off', 'queue_pull', 'queue_done', 'jobs_pull', 'job_delete', 'job_posted']) { assert.ok(UI.includes("action: '" + a + "'"), a); assert.ok(FN.includes('b.action === "' + a + '"'), a + ' on the server'); }
   /* not a member, signed out: the existing sheet, and no request */
   assert.match(UI, /W\.StudioMember\.sheet\('ai'\)/); assert.match(UI, /if \(shut\(\)\) \{ if \(W\.StudioMember\) W\.StudioMember\.sheet\('ai'\); return; \}/);
-  assert.match(UI, /if \(shut\(\)\) \{ ST\.load = 'ok'; ST\.on = false; return paint\(\); \}/);
-  /* switching off and a new link each ask for a second tap, in the button itself; nothing is a pop-up */
-  assert.match(UI, /if \(k === 'again'\) return make\(\);/, 'adding a link never ends the old one'); assert.match(UI, /if \(k === 'off'\) return sure\('off', off\);/); assert.match(UI, /Date\.now\(\) - ST\.sureAt < 400/);
+  assert.match(UI, /if \(shut\(\)\) \{ ST\.load = 'ok'; ST\.on = false; ST\.out = !!\(ST\.oa \|\| ST\.linkCode\); return paint\(\); \}/);      /* updated 29 Dec 2026: it also notes that a request came with the address */
+  /* switching off asks for a second tap, in the button itself; nothing is a pop-up (updated 29 Dec 2026: each assistant has its
+     own Switch off. Before: one "Switch off" for all links and "Add another link".) */
+  assert.match(UI, /if \(k === 'offid'\) return sure\('off:' \+ b\.dataset\.id, function \(\) \{ offOne\(b\.dataset\.id\); \}\);/); assert.doesNotMatch(UI, /k === 'again'|k === 'off'\)/); assert.match(UI, /Date\.now\(\) - ST\.sureAt < 400/);
   assert.doesNotMatch(UI, /\b(alert|confirm|prompt)\s*\(/);
   /* the swipe file goes up the existing way, and only when the copy lacks something */
   assert.match(UI, /W\.StudioAcc\.save\(\)/); assert.match(UI, /if \(!needs\(\) \|\| !W\.StudioAcc/); assert.doesNotMatch(UI, /studio_accounts/, 'no second upload path');
   /* nothing happens by itself: the file only defines things until its row is tapped */
   assert.match(UI, /W\.StudioConnect = \{open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: /);
-  const top = UI.replace(/function [a-zA-Z]+\([^)]*\) \{[\s\S]*?\n  \}\n/g, ''); assert.doesNotMatch(top, /\bopen\(\);|\bload\(\);|setInterval|addEventListener\('(load|DOMContentLoaded|visibilitychange)'/);
+  /* updated 29 Dec 2026: one exception, and only on the person's own doing: they followed their assistant's link to say Yes
+     (studio/connect/ hands on with cx=1 in the address). Before: no exception. */
+  assert.match(UI, /if \(q\.get\('cx'\) !== '1'\) return null;/); assert.match(UI, /\n  if \(IN\) setTimeout\(function \(\) \{ if \(!ST\) open\(\); \}, 0\);\n/);
+  const top = UI.replace("  if (IN) setTimeout(function () { if (!ST) open(); }, 0);\n", '').replace(/function [a-zA-Z]+\([^)]*\) \{[\s\S]*?\n  \}\n/g, ''); assert.doesNotMatch(top, /\bopen\(\);|\bload\(\);|setInterval|addEventListener\('(load|DOMContentLoaded|visibilitychange)'/);
   assert.doesNotMatch(UI, /setInterval/);
 });
 
@@ -840,9 +860,10 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   assert.equal(menu({}).connectRow(two), two, 'the page file is missing: the menu is as it was');
   assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=1"></script>') && at('<script src="connect-core.js?v=1"></script>') < at('<script src="connect.js?v=1"></script>') && at('<script src="connect.js?v=1"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=1"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=1"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=1"></script>'));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=1">') < at('</head>'));
+  /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=2"></script>') && at('<script src="connect-core.js?v=2"></script>') < at('<script src="connect.js?v=2"></script>') && at('<script src="connect.js?v=2"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=2"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=2"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=2"></script>'));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=2">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-/, 'a rule for this page only: ' + sel);
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); assert.doesNotMatch(CSS, /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');

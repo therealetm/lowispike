@@ -1,1 +1,1 @@
-supabase/tx/studio_me_place_20261229.sql
+supabase/tx/school_open_seed_20261229.sql

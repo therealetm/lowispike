@@ -170,6 +170,11 @@
         message: ['Message', 'Nachricht', 'Mensaje'],
         photoA: ['See {n}’s photo', 'Foto von {n} ansehen', 'Ver la foto de {n}'],
         photoT: ['Photo of {n}', 'Foto von {n}', 'Foto de {n}'],
+        photoNew: ['New photo', 'Neues Foto', 'Foto nueva'],
+        photoAdd: ['Add a photo', 'Foto hinzufügen', 'Añadir foto'],
+        photoMore: ['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'],
+        photoMoreS: ['So it is really you in your AI videos.', 'Damit in KI-Videos wirklich du zu sehen bist.', 'Para que en tus vídeos con IA salgas tú.'],
+        photoOld: ['This photo was saved small back then. Choose it again and it is sharp.', 'Dieses Foto wurde damals klein gespeichert. Wähl es noch mal aus, dann ist es scharf.', 'Esta foto se guardó pequeña en su día. Elígela otra vez y se verá nítida.'],
         energy: ['Send energy', 'Energie senden', 'Enviar energía'],
         energyS: ['A little boost for their companion', 'Ein kleiner Schub für den Begleiter', 'Un impulso para su compañero'],
         letterS: ['Carved into a tree in their world', 'In einen Baum in ihrer Welt geritzt', 'Grabada en un árbol de su mundo'],
@@ -936,20 +941,43 @@
 
     /* ---- the profile photo, big ----
        28 Dec 2026 (the owner: "when I click on someone's profile picture, I should be able to open it and see their profile picture and
-       the complete quality"): a tap on the round picture opens the whole square photo, as large as the screen allows; without a photo
-       their companion. A photo saved since then has a second, sharp file beside the small one (index.html R2.syncAvatar, "-hd"); it
-       fades in over the small one, which is there at once. Back, the picture, the dark around it and Escape all close it. */
-    const HD = /^(https:\/\/[^\s"'<>]+\/avatar-\d+-hd)(\.jpg)$/;
+       the complete quality"): a tap on the round picture opens the photo, as large as the screen allows; without a photo their
+       companion. Back, the picture, the dark around it and Escape all close it.
+       29 Dec 2026 (the owner: "the quality looks bad ... It has to look exactly like the way that they uploaded it"): the whole photo
+       opens, uncut and in its own shape (avatar-photo.js keeps it beside the small one; the small one lies at its place in it until the
+       big one is there). A picture from before has only 320 px: it is shown as large as it stays sharp, not blown up across the phone.
+       Under your own picture: a new photo, and more photos of you for your AI videos (studio/me.js). */
+    const AP = () => W.LowiAvatarPhoto || null;
+    function bigOf(st) {
+        const p = st.p; let u = '', wait = Promise.resolve(null);
+        if (p.mine) try { const s = W.LowiR2 && W.LowiR2.S && W.LowiR2.S(); u = (s && s.user && s.user.avatarUrl) || ''; const a = s && s.user && s.user.avatar; if (AP() && /^data:/.test(a || '')) wait = AP().waiting().then(w => (w && w.small === a && w.big ? { blob: w.big, ar: w.w / w.h, px: w.w } : null)); } catch (e) { }
+        const pic = [u, p.avatar].find(x => /^(https:|data:image\/)/.test(x || '')) || '';
+        return { pic, hd: AP() ? AP().whole(pic) : null, wait };
+    }
     function openPhoto(st, b) {
-        const p = st.p, m = HD.exec(p.avatar || ''), pic = p.avatar && /^(https:|data:image\/)/.test(p.avatar);
-        const ov = D.createElement('div'); ov.className = 'pp-big' + (reduced() ? '' : ' pp-big-in'); ov.setAttribute('data-rda', 'skip'); /* it has its own Back (index.html rdA) */ ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', tr('photoT', { n: p.n })); ov.setAttribute('data-noi18n', ''); ov.setAttribute('data-sfx', 'none');
+        const p = st.p, own = ownView(st), g = bigOf(st), pic = g.pic, dpr = W.devicePixelRatio || 1;
+        const ov = D.createElement('div'); ov.className = 'pp-big' + (own ? ' pp-big-own' : '') + (reduced() ? '' : ' pp-big-in'); ov.setAttribute('data-rda', 'skip'); /* it has its own Back (index.html rdA) */ ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', tr('photoT', { n: p.n })); ov.setAttribute('data-noi18n', ''); ov.setAttribute('data-sfx', 'none');
         ov.innerHTML = '<button type="button" class="pp-bigx" aria-label="' + esc(tr('back')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-            '<div class="pp-bigpic' + (pic ? '' : ' is-comp') + '">' + (pic ? '<img alt="" src="' + esc(p.avatar) + '">' : avatarHTML(st, 'pg')) + '</div><b class="pp-bign">' + esc(p.n) + '</b>';
-        const shut = () => { D.removeEventListener('keydown', key, true); ov.remove(); try { (b && b.isConnected ? b : st.el.querySelector('[data-pp="photo"]')).focus({ preventScroll: true }); } catch (e) { } };
-        const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); } else if (e.key === 'Tab') { e.preventDefault(); try { ov.querySelector('.pp-bigx').focus(); } catch (x) { } } };
-        ov.addEventListener('click', e => { e.stopPropagation(); shut(); }); D.addEventListener('keydown', key, true);
+            '<div class="pp-bigpic' + (pic ? '' : ' is-comp') + '">' + (pic ? '<img alt="" src="' + esc(pic) + '">' : avatarHTML(st, 'pg')) + '</div>' +
+            (own ? '<p class="pp-bigold" role="status" hidden>' + esc(tr('photoOld')) + '</p><div class="pp-bigacts"><button type="button" class="ld-btn ld-btn--glass" data-big="new"><span>' + esc(tr(pic ? 'photoNew' : 'photoAdd')) + '</span></button>' +
+                (W.LowiStudioFrame && W.LowiStudioFrame.on() ? '<button type="button" class="ld-btn ld-btn--primary" data-big="more"><span>' + esc(tr('photoMore')) + '</span></button><small>' + esc(tr('photoMoreS')) + '</small>' : '') + '</div>' : '<b class="pp-bign">' + esc(p.n) + '</b>');
+        const box = ov.querySelector('.pp-bigpic'), one = box.querySelector('img'); let blobU = '';
+        const shut = () => { D.removeEventListener('keydown', key, true); ov.remove(); if (blobU) URL.revokeObjectURL(blobU); try { (b && b.isConnected ? b : st.el.querySelector('[data-pp="photo"]')).focus({ preventScroll: true }); } catch (e) { } };
+        const key = e => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); shut(); }
+            else if (e.key === 'Tab') { e.preventDefault(); try { const l = [...ov.querySelectorAll('button')], i = l.indexOf(D.activeElement); l[(i + (e.shiftKey ? l.length - 1 : 1)) % l.length].focus(); } catch (x) { } }
+        };
+        ov.addEventListener('click', e => {
+            e.stopPropagation(); const k = e.target.closest && e.target.closest('[data-big]'); if (!k) return shut();
+            if (k.getAttribute('data-big') === 'new') { try { W.LowiR2.profileEdit.photo(() => { shut(); refreshMe(); openPhoto(st, null); }); } catch (x) { } return; }
+            shut(); try { W.LowiR2.closeAll(); } catch (x) { } try { const tab = D.querySelector('#rdDock .rd-t[data-rd="studio"]'); if (tab) tab.click(); W.LowiStudioFrame.me(); } catch (x) { }
+        });
+        D.addEventListener('keydown', key, true);
         D.body.appendChild(ov); try { ov.querySelector('.pp-bigx').focus({ preventScroll: true }); } catch (e) { }
-        if (m) { const im = new Image(); im.alt = ''; im.className = 'pp-bighd'; im.onload = () => { try { ov.querySelector('.pp-bigpic').appendChild(im); } catch (e) { } }; im.src = m[1] + '-big' + m[2]; }
+        const big = (src, ar, w) => { box.style.maxWidth = AP().sharpWidth(w, dpr) + 'px'; box.style.setProperty('--ar', String(ar)); const old = ov.querySelector('.pp-bigold'); if (old) old.hidden = true; const im = new Image(); im.alt = ''; im.className = 'pp-bighd'; im.onload = () => { box.appendChild(im); }; im.src = src; };
+        /* only the small one there is: as large as it stays sharp */
+        const small = () => { if (!one || !AP()) return; box.style.maxWidth = AP().sharpWidth(one.naturalWidth || 320, dpr) + 'px'; const old = ov.querySelector('.pp-bigold'); if (old) { old.hidden = (one.naturalWidth || 320) >= 700; const l = ov.querySelectorAll('[data-big]'); if (!old.hidden && l[1]) { l[0].className = 'ld-btn ld-btn--primary'; l[1].className = 'ld-btn ld-btn--glass'; } } };
+        if (g.hd) big(g.hd.url, g.hd.ar, g.hd.px); else { small(); if (one) one.addEventListener('load', () => { if (!box.style.getPropertyValue('--ar')) small(); }); g.wait.then(w => { if (w && ov.isConnected) { blobU = URL.createObjectURL(w.blob); big(blobU, w.ar, w.px); } }); }
         return ov;
     }
 

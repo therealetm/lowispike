@@ -77,7 +77,7 @@
   function show(n) {
     if (STUDIO && W.StudioHandoff && W.StudioHandoff.shows && W.StudioHandoff.shows(n.id)) return told(n.id, n.phase);
     css(); el = D.createElement('div'); el.id = 'lvr'; el.__k = n.id + ':' + n.phase; el.setAttribute('role', 'status');
-    var pics = read('lowi.studio.ai.pics.v1'), pic = pics[n.id + '-o'] || pics[n.id], go = D.createElement('button'), x = D.createElement('button'), p = D.createElement('span'), tx = D.createElement('span');
+    var pics = read('lowi.studio.ai.pics2.v1'), pic = pics[n.id + '-o'] || pics[n.id], go = D.createElement('button'), x = D.createElement('button'), p = D.createElement('span'), tx = D.createElement('span');
     go.type = x.type = 'button'; go.className = 'lvr-go'; x.className = 'lvr-x'; p.className = 'lvr-p'; tx.className = 'lvr-t'; p.setAttribute('aria-hidden', 'true');
     if (/^data:image\/jpeg/.test(pic || '')) p.style.backgroundImage = 'url("' + pic + '")'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
     [['b', n.t], ['small', n.b], ['em', n.w]].forEach(function (a) { var e = D.createElement(a[0]); e.textContent = String(a[1] || ''); tx.appendChild(e); });

@@ -112,7 +112,7 @@ function bridge(state) {
         goalList: () => [['Energy', 'More energy'], ['Skin', 'Better skin'], ['Weight', 'Lose weight']], isCond: t => CONDS.some(c => c[0] === t),
         condsFor: (gender) => CONDS.filter(c => !(gender === 'm' && c[0] === 'PCOS')), signOf: b => (b ? { g: '*', n: 'Leo' } : null),
         bdayOk: b => /^\d{4}-\d\d-\d\d$/.test(b) && b >= '1920-01-01' && b <= '2026-12-24', cleanCondNote: x => String(x || '').trim(), todayISO: () => '2026-12-24',
-        pickPhoto: f => f('data:image/png;base64,new'), setPhoto: u => { state.user.avatar = u; }, console,
+        pickPhoto: f => f('data:image/png;base64,new'), setPhoto: u => { state.user.avatar = u; }, dropOld: () => {}, /* 29 Dec 2026: the whole photo of the old picture leaves the server (avatar-photo.js) */ console,
         LowiOwnEntries: OE, LowiMbti: { get: () => state.mbti || '', set: v => { state.mbti = v; }, types: () => [['INTJ', 'Architect']] } };
     box.window = box;
     vm.runInNewContext(idx.slice(a, b), box);

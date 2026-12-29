@@ -71,6 +71,7 @@ STATIC.push("share-in.css", "share-in-core.js", "share-in.js", "share-in/index.h
 STATIC.push("friends-aquarium-core.js", "friends-aquarium.js"); /* 20 Dec 2026: their companions in your water */
 STATIC.push("lowi-ampel.js", "lowi-ampel.css"); /* 20 Dec 2026: the LOWiSCORE strip */
 STATIC.push("profile-page.js", "profile-page.css"); /* 20 Dec 2026: a person's page, their link-in-bio food feed */
+STATIC.push("avatar-photo.js"); /* 29 Dec 2026: the profile picture, kept the way it was uploaded */
 STATIC.push("page-kit-core.js", "page-kit.js", "page-kit.css"); /* 24 Dec 2026: the creator page: links, social, codes, contact, Impressum */
 STATIC.push("page-import-core.js", "page-guide-core.js", "page-guide.js"); /* 24 Dec 2026: My page is a guide, and links come over from Linktree */
 

@@ -43,6 +43,7 @@
       return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.error || 'fail'); return j; }, function () { throw new Error('fail'); });
     });
   }
+  function tidy(x) { return W.StudioShelf && W.StudioShelf.tidy ? W.StudioShelf.tidy(x) : String(x || ''); }
   function gate(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) { W.StudioMember.sheet('ai'); return true; } return false; }
   /* known to be signed out or no member (the owner always passes); unknown counts as allowed: the server decides */
   function shut() {
@@ -160,7 +161,7 @@
       }).join('');
       var dl = (j.files || []).filter(function (f) { return f.url; }).map(function (f, i) {
         return '<a class="ld-btn ld-btn--glass" href="' + esc(f.url) + '" download="' + esc(f.name || ('file-' + (i + 1))) + '">' + esc(t('download')) + ' ' + (i + 1) + '</a>'; }).join('');
-      return '<section class="ld-card cx-card"><p class="cx-note"><b>' + esc(j.title || j.kind) + '</b> · ' + esc(j.state === 'ready' ? t('readyT') : t('queuedT')) + '</p>' + media +
+      return '<section class="ld-card cx-card"><p class="cx-note"><b>' + esc(tidy(j.title) || j.kind) + '</b> · ' + esc(j.state === 'ready' ? t('readyT') : t('queuedT')) + '</p>' + media +
         '<div class="cx-acts">' + dl +
         (j.state === 'ready' ? '<button type="button" class="ld-btn ld-btn--primary" data-cx="post" data-id="' + esc(j.id) + '"><span>' + esc(t('postTap')) + '</span></button>' : '') +
         '<button type="button" class="ld-btn ld-btn--danger" data-cx="jobdel" data-id="' + esc(j.id) + '"><span>' + esc(t('del')) + '</span></button></div></section>';
@@ -368,7 +369,7 @@
       var donePost = function () { return call({action: 'job_posted', id: b.dataset.id}).then(loadJobs); };
       if (f && navigator.share) return fetch(f.url).then(function (r) { return r.blob(); }).then(function (bl) {
         var file = new File([bl], f.name || 'lowispike.mp4', {type: bl.type});
-        return navigator.canShare && navigator.canShare({files: [file]}) ? navigator.share({files: [file], title: j.title || ''}) : navigator.share({title: j.title || '', url: f.url});
+        return navigator.canShare && navigator.canShare({files: [file]}) ? navigator.share({files: [file], title: tidy(j.title)}) : navigator.share({title: tidy(j.title), url: f.url});
       }).then(donePost, function () { /* user cancelled share: not posted */ });
       return donePost();
     }

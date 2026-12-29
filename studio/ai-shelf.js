@@ -5,7 +5,7 @@
    finished ones first; one tap plays it (studio/handoff.js). What still waits is a quiet tile at the end of the row.
    - The list is kept for the next visit (per person, on this phone) so the row is there at once; the server is asked when the page is
      seen, and again every 20 s only while something younger than three hours waits AND the page is on screen.
-   - A finished video's picture is taken once from the video itself and kept (180 x 320, the newest 24): an iPhone draws no first
+   - A finished video's picture is taken once from the video itself and kept (240 x 427, the newest 16): an iPhone draws no first
      frame by itself, which is why the first one was a black box.
    - "New" stays on a finished video until it was opened.
    29 Dec 2026, night (preview first, then the OK): a preview that waits for "Approve" comes first and says so. A video that is being
@@ -19,17 +19,18 @@
   var T = {
     title: ['AI videos', 'KI-Videos', 'Vídeos con IA'], all: ['See all', 'Alle ansehen', 'Ver todos'],
     none: ['Your finished AI videos show up here.', 'Deine fertigen KI-Videos erscheinen hier.', 'Tus vídeos con IA terminados aparecen aquí.'],
-    isNew: ['New', 'Neu', 'Nuevo'], ok: ['Your OK?', 'Dein OK?', '¿Tu OK?'], okA: ['Preview: tap to approve', 'Vorschau: zum Freigeben tippen', 'Vista previa: toca para aprobar'], wait: ['Waiting for {n}', 'Wartet auf {n}', 'Esperando a {n}'], work: ['{n} is on it', '{n} ist dran', '{n} está en ello'],
+    isNew: ['New', 'Neu', 'Nuevo'], ok: ['Preview', 'Vorschau', 'Vista previa'], okA: ['Watch and approve', 'Ansehen und freigeben', 'Mirar y aprobar'], wait: ['Waiting for {n}', 'Wartet auf {n}', 'Esperando a {n}'], work: ['{n} is on it', '{n} ist dran', '{n} está en ello'],
     play: ['Play: {t}', 'Abspielen: {t}', 'Reproducir: {t}'], open: ['Open: {t}', 'Öffnen: {t}', 'Abrir: {t}'], food: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], talk: ['Talking video', 'Sprechvideo', 'Vídeo hablando']
   };
   function t(k, o) { var s = T[k][I].replace('{n}', NAME); if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
-  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 8, PICS = 24;
+  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 8, PICS = 16, PK = 'pics2';   /* pics2 (29 Dec 2026, night): pictures without half words; the old ones are not used any more */
   var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
   function get(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
   function put(k, v) { try { W.localStorage.setItem('lowi.studio.ai.' + k + '.v1', JSON.stringify(v)); } catch (e) { } }
   /* another person on this phone never sees the row of the one before */
+  try { W.localStorage.removeItem('lowi.studio.ai.pics.v1'); } catch (e) { }
   function mine() { var u = who(); if (u === WHO && JOBS) return; WHO = u; URLS = {}; AT = 0; WAITS = 0; FAILS = 0; OFF = 0; var l = u ? get('list') : {}; JOBS = u && l.u === u && Array.isArray(l.l) ? l.l : []; }
   /* the finished video before its preview */
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
@@ -87,28 +88,60 @@
       took(r); return true;
     }, function () { BUSY = false; return missed(); });
   }
-  /* the picture of a finished video, once, from the video itself */
+  /* the picture of a video, once, from the video itself.
+     29 Dec 2026, night (Emmanuel, with a screenshot of this row: "the other video says something I can't even read, that's weird"): the
+     picture was one frame near the start, with the words burnt into the video half typed ("Once my"). Five places are looked at now: the
+     first one without words is taken; if every one has words, the picture is cut to the biggest part that has none. */
   function pk(j) { return j.id + (j.off ? '-o' : ''); }      /* the finished video gets its own picture, not the preview's */
+  var AT5 = [.1, .3, .5, .7, .88], TW = 240, TH = 427;
+  /* rows with written words: many jumps between white and dark next to each other (a plate or a window has two or three a row) */
+  function wordRows(d, w, h) {
+    var hit = [], out = [], x, y, i, n, l = function (p) { return .3 * d[p] + .59 * d[p + 1] + .11 * d[p + 2]; };
+    for (y = 0; y < h; y++) { n = 0; for (x = 2; x < w - 2; x++) { i = (y * w + x) * 4; if (l(i) > 205 && (l(i - 8) < 100 || l(i + 8) < 100)) { n++; x += 1; } } hit[y] = n >= 6 ? 1 : 0; }
+    for (y = 0; y < h; y++) { n = 0; for (i = -3; i <= 3; i++) n += hit[y + i] || 0; out[y] = n >= 3; }
+    return out;
+  }
+  /* the longest part from top to bottom without words: {y, h} */
+  function freeBand(rows) { var best = {y: 0, h: 0}, y0 = 0, y; for (y = 0; y <= rows.length; y++) if (y === rows.length || rows[y]) { if (y - y0 > best.h) best = {y: y0, h: y - y0}; y0 = y + 1; } return best; }
+  /* the tops and tails of letters reach a little further than the rows found: that much less at a side where words are */
+  function clear(b, h) { var m = Math.round(h * .03), top = b.y > 0 ? m : 0, end = b.y + b.h < h ? m : 0; return {y: b.y + top, h: Math.max(0, b.h - top - end)}; }
+  /* the cut in a w x h picture: the whole picture without words, an upright part of 9:16 beside them, or the whole one if too little is left */
+  function cutOf(band, w, h) { if (band.h >= h * .97 || band.h < h * .42) return {x: 0, y: 0, w: w, h: h}; var cw = Math.min(w, band.h * 9 / 16); return {x: (w - cw) / 2, y: band.y, w: cw, h: band.h}; }
   function take(j) {
-    var id = pk(j), u = URLS[j.id]; if (!u || !u.v || taking[id] || get('pics')[id]) return; taking[id] = 1;
-    var v = D.createElement('video'), over = false, end = setTimeout(stop, 15000);
-    function stop() { if (over) return; over = true; clearTimeout(end); try { v.removeAttribute('src'); v.load(); v.remove(); } catch (e) { } }
+    var id = pk(j), u = URLS[j.id]; if (!u || !u.v || taking[id] || get(PK)[id]) return; taking[id] = 1;
+    var v = D.createElement('video'), over = false, best = null, n = 0, end = setTimeout(stop, 25000);
+    function stop() {
+      if (over) return; over = true; clearTimeout(end); try { v.removeAttribute('src'); v.load(); v.remove(); } catch (e) { }
+      if (!best) return;
+      try {
+        var c = D.createElement('canvas'), q = cutOf(best.band, best.c.width, best.c.height); c.width = TW; c.height = TH; var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(best.c, q.x, q.y, q.w, q.h, 0, 0, TW, TH);
+        var d = c.toDataURL('image/jpeg', .74); if (!/^data:image\/jpeg/.test(d) || d.length < 900) return;
+        var all = get(PK); all[id] = d; Object.keys(all).slice(0, -PICS).forEach(function (k) { delete all[k]; }); put(PK, all); tell();
+      } catch (e) { }
+    }
     function snap() {
       if (over || !v.videoWidth) return;
       try {
-        var c = D.createElement('canvas'), w = 180, h = 320, r = Math.max(w / v.videoWidth, h / v.videoHeight), x = v.videoWidth * r, y = v.videoHeight * r; c.width = w; c.height = h;
-        c.getContext('2d').drawImage(v, (w - x) / 2, (h - y) / 2, x, y); var d = c.toDataURL('image/jpeg', .72);
-        if (/^data:image\/jpeg/.test(d) && d.length > 900) { var all = get('pics'); all[id] = d; Object.keys(all).slice(0, -PICS).forEach(function (k) { delete all[k]; }); put('pics', all); stop(); return tell(); }
+        var c = D.createElement('canvas'), w = 360, h = 640, r = Math.max(w / v.videoWidth, h / v.videoHeight), x = v.videoWidth * r, y = v.videoHeight * r, s = D.createElement('canvas'); c.width = w; c.height = h; s.width = 180; s.height = 320;
+        c.getContext('2d').drawImage(v, (w - x) / 2, (h - y) / 2, x, y); var g = s.getContext('2d'); g.drawImage(c, 0, 0, 180, 320);
+        var b = freeBand(wordRows(g.getImageData(0, 0, 180, 320).data, 180, 320)); b = clear({y: b.y * 2, h: b.h * 2}, 640);
+        if (!best || b.h > best.band.h) best = {c: c, band: b};
+        if (b.h < h * .97 && ++n < AT5.length) { v.currentTime = Math.max(.1, (v.duration || 2) * AT5[n]); return; }
       } catch (e) { }
       stop();
     }
     v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.preload = 'auto';
     v.style.cssText = 'position:fixed;left:-9px;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
-    v.addEventListener('loadeddata', function () { try { v.currentTime = Math.min(.6, (v.duration || 2) / 3); } catch (e) { snap(); } });
+    v.addEventListener('loadeddata', function () { if (v.__go) return; v.__go = 1; try { v.currentTime = Math.max(.1, (v.duration || 2) * AT5[0]); } catch (e) { snap(); } });
     v.addEventListener('seeked', function () { setTimeout(snap, 60); }); v.addEventListener('error', stop);
     D.body.appendChild(v); v.src = u.v; try { v.load(); } catch (e) { }
   }
-  function nameOf(j) { return j.title || t(j.kind === 'talk_video' ? 'talk' : 'food'); }
+  /* a title as a person would write it: no "[", no "Hook:", no quotes left open ("[My parents raised a" -> "My parents raised a") */
+  function tidy(s) {
+    var a = String(s || ''), cut = a.replace(/^\s*(?:[\[({<][^\])}>]{0,24}[\])}>]\s*[:–-]?\s*)+/, ''); if (cut.trim().length >= 3) a = cut;
+    return a.replace(/[\[\]{}<>*_#`|]+/g, ' ').replace(/\s+/g, ' ').replace(/^(?:hook|title|titel|título|scene \d+|szene \d+)\s*[:–-]\s*/i, '').replace(/^[\s"'“”„«»‘’:;.,–—-]+/, '').replace(/[\s"“„«»:;,–—-]+$/, '').trim();
+  }
+  function nameOf(j) { return tidy(j.title) || t(j.kind === 'talk_video' ? 'talk' : 'food'); }
   function tile(j, pics, old) {
     var ask = asks(j), ok = done(j) || ask, u = URLS[j.id] || {}, img = pics[pk(j)] || pics[j.id] || u.p || '', nm = nameOf(j), inner, b = ok ? null : barOf(j);
     /* being made: the picture of the preview if there is one, the bar, the step and the running time */
@@ -118,9 +151,9 @@
     if (img) inner = '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>';
     else inner = u.v ? '<video class="cs-aiv" src="' + esc(u.v) + '#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>' : '';
     if (!pics[pk(j)] && u.v) setTimeout(function () { take(j); }, 0);
-    return '<button type="button" class="cs-ait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(j.video ? 'play' : 'open', {t: nm}) + (ask ? ', ' + t('okA') : old[j.id] ? '' : ', ' + t('isNew'))) + '">' + inner + (j.video ? '<span class="cs-aip">' + PLAY + '</span>' : '') + (ask ? '<i class="cs-ain is-ask">' + esc(t('ok')) + '</i>' : old[j.id] ? '' : '<i class="cs-ain">' + esc(t('isNew')) + '</i>') + '<b>' + esc(nm) + '</b></button>';
+    return '<button type="button" class="cs-ait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(j.video ? 'play' : 'open', {t: nm}) + (ask ? ', ' + t('okA') : old[j.id] ? '' : ', ' + t('isNew'))) + '">' + inner + (j.video ? '<span class="cs-aip">' + PLAY + '</span>' : '') + (ask ? '<i class="cs-ain is-ask">' + esc(t('ok')) + '</i>' : old[j.id] ? '' : '<i class="cs-ain">' + esc(t('isNew')) + '</i>') + (ask ? '<span class="cs-ait2"><b>' + esc(nm) + '</b><small>' + esc(t('okA')) + '</small></span>' : '<b>' + esc(nm) + '</b>') + '</button>';
   }
-  function tiles(l) { var pics = get('pics'), old = get('seen'); return l.map(function (j) { return tile(j, pics, old); }).join(''); }
+  function tiles(l) { var pics = get(PK), old = get('seen'); return l.map(function (j) { return tile(j, pics, old); }).join(''); }
   function html() {
     var l = list();
     return '<section class="cs-ai" aria-label="' + esc(t('title')) + '"><div class="cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > 2 ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
@@ -131,7 +164,7 @@
     j = j || {id: id, state: ''};      /* from a note (video-ready.js): this phone may not know the video yet */
     if (done(j)) { var o = get('seen'); if (!o[id]) { o[id] = 1; put('seen', o); } }
     var back = function () { tell(); load(true); };
-    H.open({job: id, ready: done(j) || !!asks(j), poster: get('pics')[pk(j)] || '', onClose: back, onGone: function () { JOBS = JOBS.filter(function (x) { return x.id !== id; }); back(); }}); return true;
+    H.open({job: id, ready: done(j) || !!asks(j), poster: get(PK)[pk(j)] || '', onClose: back, onGone: function () { JOBS = JOBS.filter(function (x) { return x.id !== id; }); back(); }}); return true;
   }
   /* every AI video on one page, three across like the clips */
   function page() {
@@ -143,5 +176,5 @@
   /* the bars move between two answers of the server */
   setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'), m = e.querySelector('em'); if (i) i.style.width = b.pct + '%'; if (m) m.textContent = clock(b.sec); }); }); }, 1000);
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
-  W.StudioShelf = {sent: sent, took: took, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T};
+  W.StudioShelf = {sent: sent, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

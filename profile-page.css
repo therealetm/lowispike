@@ -715,10 +715,16 @@ html:not([data-tb-keep]) .pp-more-ov .pp-morecard .cp-act i { background: rgba(9
 
 /* ---- the visitor page's own small meal view (only while the food builder's meal page is not there) ---- */
 /* the profile photo, big (28 Dec 2026): as large as the screen allows, the whole square, on the dark page; a tap anywhere closes it */
-.pp-big { position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(env(safe-area-inset-top, 0px) + 76px) 12px calc(env(safe-area-inset-bottom, 0px) + 28px); background: rgba(1,8,12,.94); color: #fff; font-family: var(--ld-font, -apple-system, system-ui, sans-serif); cursor: zoom-out; }
-.pp-bigpic { position: relative; flex: none; width: min(100%, 720px, calc(100vh - 200px)); aspect-ratio: 1 / 1; overflow: hidden; border-radius: 28px; box-shadow: 0 0 0 1px rgba(111,226,210,.3), 0 0 60px -10px rgba(94,234,212,.4); }
-@supports (height: 100dvh) { .pp-bigpic { width: min(100%, 720px, calc(100dvh - 200px)); } }
-.pp-bigpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-big { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(env(safe-area-inset-top, 0px) + 76px) 12px calc(env(safe-area-inset-bottom, 0px) + 28px); background: rgba(1,8,12,.94); color: #fff; font-family: var(--ld-font, -apple-system, system-ui, sans-serif); cursor: zoom-out; }
+.pp-bigpic { --bh: 200px; position: relative; flex: none; width: min(100%, 720px, calc((100vh - var(--bh)) * var(--ar, 1))); aspect-ratio: var(--ar, 1); overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px rgba(111,226,210,.3), 0 0 60px -10px rgba(94,234,212,.4); }
+@supports (height: 100dvh) { .pp-bigpic { width: min(100%, 720px, calc((100dvh - var(--bh)) * var(--ar, 1))); } }
+/* 29 Dec 2026: your own picture has two buttons under it; the photo leaves them room */
+.pp-big-own .pp-bigpic { --bh: 276px; }
+.pp-bigold { margin: -6px 0 0; max-width: 340px; font-size: 15px; line-height: 1.4; text-align: center; color: rgba(255,255,255,.8); }
+.pp-bigacts { display: flex; flex-direction: column; gap: 10px; width: min(100%, 340px); }
+.pp-bigacts .ld-btn { width: 100%; }
+.pp-bigacts small { font-size: 14px; line-height: 1.35; text-align: center; color: rgba(255,255,255,.72); }
+.pp-bigpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
 .pp-bigpic .pp-bighd { animation: pp-fade .2s ease-out; }
 .pp-bigpic.is-comp { display: grid; place-items: center; box-shadow: none; }
 .pp-bigpic.is-comp .pb-avc, .pp-bigpic.is-comp svg { display: block; width: 100%; height: 100%; }

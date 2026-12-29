@@ -182,7 +182,7 @@ test('the note in the app: once per video, only for one on its way, not over the
   assert.equal((await run({ news })).asked.length, 0, 'nothing on its way: nobody asks'); assert.equal((await run({ store: list('posted'), news })).asked.length, 0);
   for (const no of [{ on: ['lr-on'] }, { on: ['rd-camon'] }, { on: ['gate-up'] }, { on: ['g1-touring'] }, { typing: true }, { hidden: true }, { studio: true }, { setup: true }]) assert.equal((await run(Object.assign({ store: list('working'), news }, no))).made.length, 0, JSON.stringify(no));
   assert.match(VR, /if \(STUDIO && W\.StudioHandoff && W\.StudioHandoff\.shows && W\.StudioHandoff\.shows\(n\.id\)\) return told/); assert.match(VR, /var OFF = false/); assert.match(VR, /html\.lw-bx-on #lvr,html\.st-paged #lvr\{top:/, 'under the Back button, not behind it'); assert.match(VR, /setAttribute\('data-no-bx', '1'\)/, 'Back keeps meaning Back');
-  assert.match(R('index.html'), /<script defer src="video-ready\.js\?v=[\d-]+"><\/script>/); assert.match(R('sw.js'), /STATIC\.push\("video-ready\.js"\);/); assert.match(R('studio-frame.js'), /open, close, food, video, destroy/);
+  assert.match(R('index.html'), /<script defer src="video-ready\.js\?v=[\d-]+"><\/script>/); assert.match(R('sw.js'), /STATIC\.push\("video-ready\.js"\);/); assert.match(R('studio-frame.js'), /open, close, food, video, (?:me, )?destroy/);
 });
 
 /* ---------------- the SQL's own guards ---------------- */

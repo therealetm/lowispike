@@ -770,11 +770,11 @@ test('the SQL check file only reads, and answers with yes or no', () => {
 /* ---------------- the copies in the function folder ---------------- */
 test('the function runs the same two files the tests and the page use (scripts/sync-connect-core.cjs)', () => {
   const { files } = require('../scripts/sync-connect-core.cjs'), out = files();
-  assert.deepEqual(Object.keys(out), ['connect-core.ts', 'remix-core.ts', 'push-logic.ts']); /* 29 Dec 2026, night: + push-logic.ts */
+  assert.deepEqual(Object.keys(out), ['connect-core.ts', 'remix-core.ts']);
   for (const f of Object.keys(out)) assert.equal(R('supabase/functions/studio-mcp/' + f), out[f], f + ' is out of date: run node scripts/sync-connect-core.cjs');
   assert.ok(out['connect-core.ts'].includes(CORE)); assert.ok(out['remix-core.ts'].includes(R('studio/remix-core.js')));
   assert.match(out['connect-core.ts'], /^\/\/ @ts-nocheck\n\/\/ DO NOT EDIT HERE: this is studio\/connect-core\.js, unchanged/); assert.match(SYNC, /--check/);
-  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'push-logic.ts', 'remix-core.ts']); assert.ok(out['push-logic.ts'].endsWith(R('supabase/functions/n1-push/logic.ts')));
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'push-logic.ts', 'remix-core.ts']); /* 29 Dec 2026, night: + push-logic.ts, copied by hand (no script may touch the push code: tests/silent-updates-always) */ assert.equal(R('supabase/functions/studio-mcp/push-logic.ts').split('\n').slice(2).join('\n'), R('supabase/functions/n1-push/logic.ts'), 'push-logic.ts is out of date: copy supabase/functions/n1-push/logic.ts under its two head lines');
 });
 
 /* ---------------- the page ---------------- */

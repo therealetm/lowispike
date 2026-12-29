@@ -1,4 +1,5 @@
-// DO NOT EDIT HERE: this is supabase/functions/n1-push/logic.ts, unchanged, written by scripts/sync-connect-core.cjs.
+// DO NOT EDIT HERE: this is supabase/functions/n1-push/logic.ts, unchanged. A function cannot reach into another function's folder when it
+// goes live, so it has its own copy; tests/studio-connect-20261227.test.cjs fails while the two differ (copy the file by hand).
 /* LOWiSPIKE N1 part 2 (Oct 11, 2026): phone notifications (web push). Pure logic, no I/O:
    which nudge to send for one stored subscription right now, the words (EN/DE/ES), and the Web Push crypto
    (RFC 8291 aes128gcm payload encryption + RFC 8292 VAPID), all with WebCrypto. */

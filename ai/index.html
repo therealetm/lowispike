@@ -11,7 +11,7 @@
 </head>
 <body>
 <h1>LOWiSPIKE Studio, for AI assistants</h1>
-<p>A person’s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the food videos they asked you for. You can never spend their credits, post for them or change their account.</p>
+<p>A person’s creator Studio in the LOWiSPIKE app. Once connected you can read the videos they saved, write video scripts in their voice, queue videos and make the videos they asked you for (food videos, and talking videos of the person themselves). You can never spend their credits, post for them or change their account.</p>
 <p>Address: <code>https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp</code></p>
 <p>Model Context Protocol over Streamable HTTP: POST JSON-RPC to the address with the header Authorization: Bearer &lt;access_token&gt;.</p>
 <h2>If your program connects to remote MCP servers with OAuth</h2>
@@ -24,6 +24,13 @@
 <li>The answer with access_token is your key. Keep it; it does not expire. Send it with every request. The person can switch you off in the app at any time.</li>
 <li>If a request is ever answered 401, you were switched off or lost the key: start again at step 1. It takes the person one tap.</li>
 </ol>
+<h2>What people ask you to make</h2>
+<ul>
+<li>jobs_list shows what the person asked you to make. Every job has payload.rules: follow them exactly.</li>
+<li>food_video: a short cooking video about one dish, from the steps in the job.</li>
+<li>talk_video: the person (inputs: you.jpg, a link that works for one hour) as a talking video in the same position and framing as a video they saved (payload.like), vertical 9:16, payload.seconds long. payload.say tells you the words: &quot;same&quot; = what is said in that video, faithfully in payload.lang; &quot;own&quot; = new words that follow that talker's strategy; &quot;typed&quot; = exactly payload.text. payload.wear and inputs look.jpg change clothes and place.</li>
+<li>Send every finished file back with upload_start, a PUT of the bytes, and upload_complete. The person sees it in the app and posts it themselves.</li>
+</ul>
 <p>The same as JSON: <a href="https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect">https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/connect</a></p>
 <h2>Are you a person?</h2>
 <p>Open <a href="/studio/?hub=1">your Studio</a>, then "Connect your AI". It gives you one sentence to hand to your assistant.</p>

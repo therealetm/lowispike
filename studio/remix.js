@@ -50,6 +50,7 @@
     x: SVG.replace('1.8', '2.2') + '<path d="M7 7l10 10M17 7L7 17"/></svg>',
     send: SVG.replace('1.8', '2.4') + '<path d="M12 19V6M6.5 11.2L12 5.5l5.5 5.7"/></svg>',
     key: SVG + '<circle cx="8" cy="15" r="3.6"/><path d="M10.7 12.3L18.5 4.5M15 8l2.6 2.6M17.6 5.4l2 2"/></svg>',
+    shirt: SVG + '<path d="M8.5 4l3.5 1.8L15.5 4l5 3.6-2.6 3.4-1.9-1.2V20h-9V9.8L5.1 11 2.5 7.6z"/></svg>',
     coin: SVG + '<ellipse cx="12" cy="12" rx="8" ry="8"/><path d="M12 8.2v7.6M9.6 10.2h3.3a1.4 1.4 0 0 1 0 2.8h-1.8a1.4 1.4 0 0 0 0 2.8h3.3" stroke-width="1.5"/></svg>'
   };
   var SPIN = '<span class="st-spin rx-spin" aria-hidden="true"></span>';
@@ -90,7 +91,7 @@
   }
   function toBlob(b64, mime) { var bin = W.atob(b64), n = bin.length, u = new Uint8Array(n), i; for (i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return new Blob([u], {type: mime}); }
   function copy(from, to) { return get(from).then(function (v) { if (v != null) return put(to, v); }); }
-  function wipe(id) { del('pic:' + id + ':'); del('clip:' + id + ':'); del('final:' + id); del('cut:' + id + ':'); }
+  function wipe(id) { del('pic:' + id + ':'); del('clip:' + id + ':'); del('final:' + id); del('cut:' + id + ':'); del('wear:' + id); }
 
   /* ---------------- what was made (one entry per video or photo) ---------------- */
   var DR = null;
@@ -180,7 +181,7 @@
      the same. A tap writes the model and whose key it runs on into the entry (setRoad), so the run takes exactly what the tap said,
      also after a reload: never the app's key in place of the person's, and never theirs in place of the app's. The key itself
      never comes through this file: a request only says `own: true` or `own: false`, and studio/ai-media.js puts it in. */
-  var ML = null, MLQ = 0;
+  var ML = null, MLQ = 0, NOKEY = false, OFFSRV = [];   /* 29 Dec 2026: NOKEY: the server lists no model at all; OFFSRV: what the server last saw refused (ai-media "models": off) */
   function models() { return BASE && ML ? ML : []; }
   function chosen() { var l = models(); return l.length ? C.modelPick(l, comp().model).m : null; }
   function reprice() {
@@ -192,9 +193,9 @@
     var c = comp(), r = ML && c.model ? C.modelPick(ML, c.model) : null; if (!r || !r.lost) return;
     var was = C.modelOf(c.model); c.model = ''; saveComp(); MSG = t('mBack', {m: was ? was.name : '', d: r.m.name}); NEED = '';
   }
-  function loadML() {
+  function loadML(fresh) {   /* fresh (29 Dec 2026, the owner's "check again"): the server forgets what it saw refused */
     var mine = ++MLQ;
-    return call({action: 'models'}).then(function (j) { if (mine !== MLQ) return; ML = C.modelsIn(j && j.models); settleModel(); modelsNew(); },
+    return call({action: 'models', recheck: fresh === true ? true : undefined}).then(function (j) { if (mine !== MLQ) return; ML = C.modelsIn(j && j.models); NOKEY = !!(j && Array.isArray(j.models) && !j.models.length); OFFSRV = j && Array.isArray(j.off) ? j.off : []; settleModel(); modelsNew(); },
       function (e) { if (mine !== MLQ || noAnswer(e)) return; ML = null; modelsNew(); });   /* a "no" (not a member): the screen is what it always was */
   }
   function modelsNew() { reprice(); paint(); var b = body('model'); if (b) { if (models().length > 1) b.innerHTML = modelHTML(); else P.close('rx-model'); } }
@@ -243,7 +244,9 @@
         /* scripts of the assistant's queue the person deleted here: should telling the queue have failed, they do not come back */
         gone: (Array.isArray(o.gone) ? o.gone : []).map(String).filter(function (x) { return /^rxq[0-9a-f]{32}$/.test(x); }).slice(-40),
         /* 27 Dec 2026 (night): the video model the person chose ('' = none chosen: the first one that is on) */
-        model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : ''}; }
+        model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : '',
+        /* 29 Dec 2026: which words a "Like this" video gets ('own' | 'same'), and the look the person asked for (a line, a clothes photo) */
+        say: C.sayMode(o.say), wear: C.line(o.wear, LIM.wear), wearPic: o.wearPic === true}; }
     return COMP;
   }
   function saveComp(soon) { clearTimeout(compT); var w = function () { try { localStorage.setItem(CKEY, JSON.stringify(comp())); } catch (e) { } }; if (soon) compT = setTimeout(w, 400); else w(); }
@@ -254,7 +257,7 @@
   function running() { return drafts().filter(function (d) { return d.run; })[0] || null; }
   function problemText(p) { return p === 'long' ? t('eLong') : p === 'empty' ? t('eEmpty') : p === 'health' ? t('eHealth') : p === 'result' ? t('eResult') : p === 'review' ? t('eReview') : ''; }
   function errText(e) { return e === 'face' ? t('needFace') : e === 'idea' ? t('needIdea') : e === 'next' ? t('eNext') : e === 'long' && !contOf() ? t('eLongAll', {n: LIM.sayWords * LIM.scenesMax}) : problemText(e); }
-  function placeholder() { var like = !!likeCard(); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phWords' : 'phIdea'); }
+  function placeholder() { var like = !!likeCard(); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phOr' : 'phIdea'); }   /* 29 Dec 2026: with a "Like this" video the question stands above the box (sayHTML); before: phWords */
   function slotsHTML() {
     var f = faces(), card = likeCard(), cont = contOf(), plus = '<span class="rx-sq">' + IC.plus + '</span>';
     var you = '<button type="button" class="rx-slot' + (f.length ? ' has' : '') + (NEED === 'you' ? ' is-need' : '') + '" data-rx="you" aria-label="' + esc(t(f.length ? 'gYouA2' : 'gYouA')) + '">' +
@@ -263,7 +266,7 @@
       '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div><p class="rx-slotsay">' + esc(t('gContBar')) + '</p>';
     return you + (card ? '<div class="rx-slotw"><button type="button" class="rx-slot has" data-rx="like" aria-label="' + esc(t('gLikeA2')) + '"><span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span><b>' + esc(t('gLike')) + '</b></button>' +
       '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button></div>'
-      : '<button type="button" class="rx-slot" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>');
+      : '<button type="button" class="rx-slot" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>') + wearSlot();
   }
   /* the row under the text box: Video | Photo, the length, what the tap spends, send. The number is exactly what one tap takes.
      27 Dec 2026 (night): with more than one video model on, the chosen model's name stands beside the length as one more chip (a
@@ -277,20 +280,162 @@
     var price = owner() ? '<span class="rx-price is-free" role="img" aria-label="' + esc(t('costFree')) + '">' + esc(t('gFree')) + '</span>'
       : CR && CR.own ? '<button type="button" class="rx-price is-own" data-rx="key" aria-label="' + esc(t('gPriceOwn')) + '">' + IC.key + '<b>' + cost.total + '</b></button>'
       : '<button type="button" class="rx-price" data-am="buy" aria-label="' + esc(CR ? t('gPriceA', {n: cost.total, c: CR.credits}) : t('gPriceA0', {n: cost.total})) + '">' + IC.coin + '<b>' + cost.total + '</b></button>';
+    /* 29 Dec 2026: the app's own maker is known to be off. Nobody connected: the two ways that work. Someone connected: the tap sends
+       it to them, and the price says what that takes here: nothing. */
+    var rt = route();
+    if (rt === 'none') return '<button type="button" class="ld-btn ld-btn--primary rx-way" data-rx="connect">' + esc(t('rConnect')) + '</button><button type="button" class="ld-btn ld-btn--glass rx-way" data-rx="filmSelf">' + esc(t('gFilm')) + '</button>';
+    if (rt === 'assistant') return seg + len + '<span class="rx-gap"></span><span class="rx-price is-free" role="img" aria-label="' + esc(t('rAsst')) + '">' + IC.coin + '<b>0</b></span>' +
+      '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(t('rSendA')) + '</span>') + '</button>';
     var send = '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
     return seg + len + pick + (pick ? '<span class="rx-go">' + price + send + '</span>' : '<span class="rx-gap"></span>' + price + send);
   }
   function compHTML() {
-    return '<div class="rx-slots" id="rxSlots">' + slotsHTML() + '</div>' +
+    return '<div class="rx-slots" id="rxSlots">' + slotsHTML() + '</div><div class="rx-say" id="rxSay">' + sayHTML() + '</div>' +
       '<textarea class="rx-text" id="rxText" rows="2" maxlength="' + LIM.prompt + '" aria-label="' + esc(t('gTextA')) + '" placeholder="' + esc(placeholder()) + '">' + esc(comp().text) + '</textarea>' +
-      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p><div class="rx-bar' + (models().length > 1 ? ' is-two' : '') + '">' + barHTML() + '</div>';
+      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p><div class="rx-route" id="rxRoute">' + routeHTML() + '</div><div class="rx-bar' + barCls() + '">' + barHTML() + '</div>';
   }
   function grow() { var f = D.getElementById('rxText'); if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(Math.max(f.scrollHeight, 52), 116) + 'px'; }
   /* the text box itself is never drawn again while the screen is open (the keyboard and what is being typed stay); the rest is */
-  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.classList.toggle('is-two', models().length > 1); var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
+  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(); if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
   function paintComp() { var b = body('gen'), sl = b && b.querySelector('#rxSlots'); if (!sl) return; sl.innerHTML = slotsHTML(); fillAll(sl); paintBar(); }
   function setText(v) { comp().text = v; var f = D.getElementById('rxText'); if (f) f.value = v; saveComp(); grow(); paintBar(); }
   function say(msg, need) { MSG = msg || ''; NEED = need || ''; paintComp(); }
+
+  /* ---------------- 29 Dec 2026: who makes it, the words, the look (DECISIONS.md "Make a video: always a way that works") ----------------
+     The app's own maker can be off (no key, or the key's provider refuses it). The room knows it before the tap where it can: the
+     server lists no model, the server's own note of the last refusal (ai-media "models": off), or this phone met it in the last two
+     hours (OFFK). Then the main button is a way that works: the person's connected assistant (a job through studio/connect.js, no
+     credits here), or, with nobody connected, "Connect my assistant" and "Film it myself". The maker itself is untouched. */
+  var OFFK = 'lowi.studio.remix.off.v1', LINKS = 0, JOBS = [], CURJ = '', SENDING = false, SAYNO = false, jobT = 0;
+  function CN() { return W.StudioConnect || {}; }
+  function offNote() { var raw = ''; try { raw = localStorage.getItem(OFFK) || ''; } catch (e) { } return raw ? C.offMemo(raw) : null; }
+  function offSet(what) { try { localStorage.setItem(OFFK, JSON.stringify({at: Date.now(), what: what === 'video' ? 'video' : 'all'})); } catch (e) { } }
+  function offClear() { OFFSRV = []; try { localStorage.removeItem(OFFK); } catch (e) { } }
+  function makerOff(mode) {
+    var photo = (mode || comp().mode) === 'photo', n = offNote(), m = chosen();
+    if (CR && CR.own) return false;                        /* the person's own key makes it */
+    if (NOKEY) return true;                                /* no key at all */
+    if (n && (n.what === 'all' || !photo)) return true;    /* this phone met it */
+    return OFFSRV.some(function (x) { return x && (x.what !== 'video' || !photo) && C.offOf([x], m); });
+  }
+  function route(mode) { return contOf() ? 'app' : C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS}); }
+  function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
+  function recheckHTML() { return owner() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
+  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(t(r === 'assistant' ? 'rAsst' : 'rNone')) + '</p>' + recheckHTML(); }
+  function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
+  function jobBy(id) { return JOBS.filter(function (j) { return j.id === id; })[0] || null; }
+  function loadJobs() {
+    var c = CN(); clearTimeout(jobT); if (!c.jobList) return Promise.resolve();
+    return c.jobList().then(function (r) {
+      if (r.ok) { JOBS = r.jobs.filter(function (j) { return j && j.kind === 'talk_video'; }); if (CURJ && !jobBy(CURJ)) CURJ = ''; paintStage(); }
+      /* while one is still with the assistant and this page is open, it is asked again, quietly, twice a minute */
+      if (P.get('rx') && JOBS.some(function (j) { return j.state !== 'ready'; })) jobT = setTimeout(loadJobs, 30000);
+    });
+  }
+  /* the question above the text box when a "Like this" video is chosen: the same words in my language, or my own version. Typing wins. */
+  function sayOn() { return !!likeCard() && !contOf() && comp().mode === 'video'; }
+  function sayCan() { var card = likeCard(); return !!card && (C.enough(C.wordsOf(card)) || !!C.linkOf(card.link)); }
+  function sayNow() { var c = comp(); return C.words(c.text) > 0 ? 'typed' : sayOn() && c.say === 'same' && sayCan() ? 'same' : 'own'; }
+  function sayHTML() {
+    if (!sayOn()) return '';
+    var m = sayNow(), can = sayCan();
+    var opt = function (k, label) { return '<button type="button" class="rx-opt" role="radio" data-rx="sayMode" data-k="' + k + '" aria-checked="' + (m === k) + '"' + (k === 'same' && !can ? ' aria-disabled="true"' : '') + '>' + esc(label) + '</button>'; };
+    return '<p class="rx-sayq" id="rxSayQ">' + esc(t('sayQ')) + '</p><div class="rx-opts" role="radiogroup" aria-labelledby="rxSayQ">' + opt('same', t('saySame')) + opt('own', t('sayOwn')) + '</div>' +
+      '<p class="rx-fine rx-sayn' + (m === 'typed' || (SAYNO && !can) ? '' : ' is-plain') + '" role="status">' + esc(m === 'typed' ? t('sayTyped') : SAYNO && !can ? t('sayNoWords') : t(m === 'same' ? 'saySameS' : 'sayOwnS')) + '</p>';
+  }
+  /* "Change the look": one line about clothes and place, and a photo of clothes. Empty: as the video is set up, as the photo shows them. */
+  function wearSlot() {
+    var c = comp(), has = !!(C.wearOf(c.wear) || c.wearPic);
+    return '<button type="button" class="rx-slot' + (has ? ' has' : '') + '" data-rx="wear" aria-label="' + esc(t(has ? 'gLookA2' : 'gLookA')) + '">' +
+      (c.wearPic ? '<span class="rx-sq" data-file="wear:comp"></span>' : '<span class="rx-sq">' + IC.shirt + '</span>') + '<b>' + esc(t('gLook')) + '</b></button>';
+  }
+  function wearHTML() {
+    var c = comp();
+    return q(t('lookQ'), t('lookS')) + '<label class="rx-lab" for="rxWear">' + esc(t('lookL')) + '</label>' +
+      '<input class="rx-in" id="rxWear" type="text" maxlength="' + LIM.wear + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('lookPh')) + '" value="' + esc(c.wear) + '">' +
+      '<p class="rx-fine rx-err" id="rxWearErr" role="status"></p>' +
+      (c.wearPic ? '<div class="rx-wearpic"><img alt="' + esc(t('lookPicA')) + '"' + fileAttr('wear:comp') + '><button type="button" class="ld-btn ld-btn--glass" data-rx="wearPicOut">' + esc(t('lookPicOut')) + '</button></div>'
+        : '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-wearadd" data-rx="wearPic">' + IC.shirt + '<span>' + esc(t('lookPic')) + '</span></button><p class="rx-fine">' + esc(t('lookPicS')) + '</p>') +
+      foot(primary('wearOk', t('lookDone')) + '<button type="button" class="st-quiet rx-wearclear" data-rx="wearClear">' + esc(t('lookClear')) + '</button>');
+  }
+  function paintWear() { var b = body('wear'); if (b) { b.innerHTML = wearHTML(); fillAll(b); } }
+  function pageWear() { page('wear', null, wearHTML(), {after: fillAll, onClose: function () { var c = comp(); c.wear = C.wearOf(c.wear); saveComp(); paintComp(); }}); }
+  function wearPic() {
+    var a = AM(), err = function () { var e = D.getElementById('rxWearErr'); if (e) e.textContent = t('faceFail'); }; if (!a.b64 || !a.pick) return;
+    a.pick('image/*', '').then(function (fl) { return fl ? a.b64(fl, 900) : ''; }).then(function (p) { if (!p) return; return put('wear:comp', toBlob(p, 'image/jpeg')).then(function () { comp().wearPic = true; saveComp(); paintWear(); paintComp(); }); }, err);
+  }
+  function wearOk() { var c = comp(), v = C.line(c.wear, LIM.wear), e = D.getElementById('rxWearErr'); if (v && !C.wearOf(v)) { if (e) e.textContent = t('lookBad'); return; } P.close('rx-wear'); }
+  function wearClear() { var c = comp(); c.wear = ''; c.wearPic = false; saveComp(); del('wear:comp'); P.close('rx-wear'); }
+  /* the job a connected assistant gets (studio/connect.js jobSend does the sending: this file asks no server itself): the words of
+     it in the body, the person's photo and the clothes photo beside it. A photo that did not arrive takes the job back. */
+  function sendJob(body, wearKey) {
+    var c = CN(), f = faces()[0]; if (!c.jobSend || !f) return Promise.reject(new Error('fail'));
+    return (wearKey && body.wearPic ? get(wearKey) : Promise.resolve(null)).then(function (look) {
+      if (!look) body.wearPic = false;
+      return c.jobSend(body, {'you.jpg': toBlob(f, 'image/jpeg'), 'look.jpg': look || null});
+    }).then(function (id) { return {id: id, title: body.title}; });
+  }
+  function jobErr(e) {
+    var m = String(e && e.message || '');
+    if (m === 'members_only' || m === 'sign_in') { if (AM().why) AM().why(e); return ''; }
+    if (m === 'no_link') { LINKS = 0; loadLinks(true); return t('jNoLink'); }
+    return t(m === 'full' ? 'jFull' : 'jFail');
+  }
+  function jobSent(r) { CURJ = r.id; CUR = ''; SURE = ''; JOBS = [{id: r.id, kind: 'talk_video', state: 'queued', title: r.title, files: []}].concat(JOBS.filter(function (j) { return j.id !== r.id; })); LAST = ''; paint(); toTop(); loadJobs(); }
+  function sendAsst() {
+    var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
+    if (SENDING || !gate()) return;
+    if (!faces().length) return say(t('needFace'), 'you');
+    if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
+    var body = C.talkJob({text: c.text, say: sayNow(), card: card, words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: c.mode});
+    if (!body.like && C.words(body.text) < 2) { say(t('needIdea')); if (f) f.focus(); return; }
+    SENDING = true; MSG = ''; NEED = ''; paintComp();
+    sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) { f.value = ''; f.blur(); } grow(); jobSent(r); },
+      function (e) { SENDING = false; say(jobErr(e)); });
+  }
+  /* an entry the app's own maker could not make goes to the assistant as it stands: its words where it has some, its video, its look */
+  function toAsst(d) {
+    if (SENDING || !gate()) return;
+    if (!faces().length) { tell(t('needFace')); return pageYou(); }
+    var card = d.src.id ? sw().filter(function (x) { return x && String(x.id) === d.src.id; })[0] : null, said = d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' ');
+    var body = C.talkJob({text: said || (d.typed ? d.prompt : ''), say: d.sayMode, card: d.src.id || d.src.link ? {id: d.src.id, link: d.src.link, creator: d.src.creator, hook: card && card.hook} : null, words: d.words,
+      wear: d.wear, wearPic: d.wearPic, lang: outLang(), n: d.n, topic: d.topic, make: d.mode});
+    if (!body.like && C.words(body.text) < 2) body.text = C.line(d.prompt, LIM.prompt);
+    SENDING = true; paintStage(); paintBar();
+    sendJob(body, d.wearPic ? 'wear:' + d.id : '').then(function (r) { SENDING = false; if (!made(d)) dropDraft(d); jobSent(r); }, function (e) { SENDING = false; LAST = ''; paint(); tell(jobErr(e)); });
+  }
+  function jobSave(j) {
+    var f = (j.files || []).filter(function (x) { return x && x.url; })[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));
+    c.fileBlob(f.url).then(function (b) {
+      var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || (f.kind === 'video' ? 'video.mp4' : 'photo.jpg'); D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    }, function () { tell(t('gone')); });
+  }
+  function jobDrop(j) {
+    if (!twice('jdrop:' + j.id, function () { LAST = ''; paintStage(); })) return;
+    JOBS = JOBS.filter(function (x) { return x !== j; }); if (CURJ === j.id) CURJ = ''; LAST = ''; paintStage();
+    if (CN().jobDelete) CN().jobDelete(j.id).then(function (ok) { if (!ok) loadJobs(); });
+  }
+  /* "Film it myself" with nothing made yet: the typed words become the shots, and the Studio's own camera films them */
+  function filmSelf() {
+    var c = comp(), f = D.getElementById('rxText'); if (f) c.text = C.text(f.value, LIM.prompt); saveComp();
+    var p = C.genParse(c.text, true), sy = p.say, bad = sy ? C.sayProblem(sy) : '';
+    if (C.words(sy) < 2) { say(t('filmNeed')); if (f) f.focus(); return; }
+    if (bad && bad !== 'long') { say(problemText(bad)); if (f) f.focus(); return; }
+    var parts = C.genSplit(sy, 1); if (!parts) { say(errText('long')); if (f) f.focus(); return; }
+    var card = likeCard(), plan = {mode: 'video', n: parts.length, say: parts, idea: p.idea || '', topic: ''};
+    var d = C.genNew({plan: plan, text: c.text, src: srcOf(card), words: card ? C.wordsOf(card) : null, topic: C.styleOf(acc(), L).niche});
+    if (!d) return say(t('filmNeed'));
+    d.run = false; drafts().unshift(d); save(d); CUR = d.id; CURJ = ''; c.text = ''; saveComp(); MSG = ''; NEED = ''; if (f) { f.value = ''; f.blur(); } grow(); paint(); pageFilm(d);
+  }
+  /* "Connect my assistant": the Connect page (studio/connect.js). When it has gone again, the room asks once more who is connected. */
+  var connT = 0;
+  function connect() {
+    var c = CN(); if (!c.open) return; c.open(); clearTimeout(connT); var n = 0;
+    var look = function () { if (!P.get('rx') || ++n > 600) return; if (P.get('connect')) { connT = setTimeout(look, 1000); return; } loadLinks(true); loadJobs(); };
+    connT = setTimeout(look, 1000);
+  }
+  /* the owner switched the maker on: what was remembered is forgotten here and on the server, and the list of models is asked again */
+  function recheck() { offClear(); NOKEY = false; LAST = ''; paint(); loadML(true); }
 
   /* ---------------- above the composer: what was made ---------------- */
   var CUR = '', SURE = '', JOIN = '', EDIT = null, LAST = '', SOUND = '';   /* CUR: the entry that is shown; SOUND: the one whose sound is on; EDIT: {id, p}: the pauses are being cut and the captions set */
@@ -303,8 +448,11 @@
   function bare(d) { return !d.run && !(d.scenes[0] && d.scenes[0].pic === 'ok') && !(d.stage === 'done' && d.mode === 'video'); }
   function boxHTML(d) {
     var has = d.scenes[0] && d.scenes[0].pic === 'ok', vid = d.stage === 'done' && d.mode === 'video';
-    return '<div class="rx-box' + (d.run ? ' is-busy' : bare(d) ? ' is-bare' : '') + '">' + (vid ? '<video class="rx-video" playsinline loop preload="auto" data-rx="sound" aria-label="' + esc(t('gDone')) + '"' + (d.joined === 'yes' ? '' : ' data-seq="0"') + '></video>'
-      : has ? '<img alt="' + esc(t(d.mode === 'photo' ? 'gDoneP' : 'gPic1')) + '"' + fileAttr('pic:' + d.id + ':0') + '>' : '<span class="rx-wait" aria-hidden="true">' + IC[d.mode === 'photo' ? 'pic' : 'play'] + '</span>') + '</div>';
+    /* 29 Dec 2026: nothing made and nothing being made: no frame at all (before: a small empty frame with a play icon). While the
+       first picture is being made the frame is where it will stand, with a picture sign, never a play sign. */
+    if (bare(d)) return '';
+    return '<div class="rx-box' + (d.run ? ' is-busy' : '') + '">' + (vid ? '<video class="rx-video" playsinline loop preload="auto" data-rx="sound" aria-label="' + esc(t('gDone')) + '"' + (d.joined === 'yes' ? '' : ' data-seq="0"') + '></video>'
+      : has ? '<img alt="' + esc(t(d.mode === 'photo' ? 'gDoneP' : 'gPic1')) + '"' + fileAttr('pic:' + d.id + ':0') + '>' : '<span class="rx-wait" aria-hidden="true">' + IC.pic + '</span>') + '</div>';
   }
   function chip(k, label, o) { o = o || {}; return '<button type="button" class="ld-chip' + (o.cls ? ' ' + o.cls : '') + '" data-rx="' + k + '"' + (o.pressed != null ? ' aria-pressed="' + o.pressed + '"' : '') + (o.off ? ' disabled' : '') + (o.label ? ' aria-label="' + esc(o.label) + '"' : '') + '>' + esc(label) + '</button>'; }
   /* the same request once more: what it would make and spend */
@@ -322,11 +470,20 @@
     l.push(chip('drop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}));
     return l.join('');
   }
+  /* 29 Dec 2026: the app's own maker is off, and it is known: no red line and no "Try again" that cannot work. One calm line and the
+     way that works: the connected assistant, or connecting one. The small actions below keep "Film it myself". */
+  function wayHTML(d, code, rt) {
+    return '<p class="rx-now rx-calm" role="status">' + esc(C.isOff(code) ? t(code === 'offv' ? 'fOffV' : 'rOff') : t(rt === 'assistant' ? 'rAsst' : 'rNone')) + '</p>' +
+      '<div class="rx-two">' + (rt === 'assistant' ? '<button type="button" class="ld-btn ld-btn--primary' + (SENDING ? ' is-off' : '') + '" data-rx="toAsst"' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : esc(t('rSendA'))) + '</button>'
+        : '<button type="button" class="ld-btn ld-btn--primary" data-rx="connect">' + esc(t('rConnect')) + '</button>') + '</div>' +
+      (rt === 'assistant' && C.isOff(code) ? '<p class="rx-fine">' + esc(t('rAsst')) + '</p>' : '') + recheckHTML();
+  }
   function cardHTML(d) {
-    var code = d.fail || (!d.run && d.stage !== 'done' ? 'paused' : ''), can = !!(navigator.canShare && W.File), o = '<article class="rx-card' + (bare(d) ? ' is-bare' : '') + '" data-id="' + d.id + '">' + boxHTML(d) + '<div class="rx-side">';
+    var code = d.fail || (!d.run && d.stage !== 'done' ? 'paused' : ''), can = !!(navigator.canShare && W.File), rt = route(d.mode), way = !!code && rt !== 'app' && (C.isOff(code) || code === 'paused'), o = '<article class="rx-card' + (bare(d) ? ' is-bare' : '') + '" data-id="' + d.id + '">' + boxHTML(d) + '<div class="rx-side">';
     if (d.run) o += '<p class="rx-now" role="status" aria-live="polite">' + SPIN + '<span>' + esc(nowLine(d)) + '</span></p>' + learned(d) + (d.mode === 'video' ? '<p class="rx-fine">' + esc(t('gWait')) + '</p>' : '');
     else if (waits(d)) o += '<p class="rx-now rx-from">' + esc(t('gFromAi')) + '</p><p class="rx-qt">' + esc(d.queue.title || d.topic) + '</p><p class="rx-fine rx-qs">' + esc(C.line(d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' '), 220)) + '</p>' +
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t('gMakeIt') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div><p class="rx-fine">' + esc(t('gQReady')) + '</p>';
+    else if (way) o += wayHTML(d, code, rt);   /* 29 Dec 2026: the app's own maker is known to be off: the way that works, not "Try again" */
     else if (code) o += '<p class="rx-now rx-err" role="status">' + esc(C.failLine(code, L, owner(), d.prov)) + '</p>' +
       (code === 'few' ? '' : '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t(code === 'paused' ? 'gGoOn' : 'retry') + credLabel(C.genLeft(d, CR, false).total)) + '</button>' +
         (code === 'ownKey' ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="key">' + esc(t('mKeyRow')) + '</button>' : '') + '</div>') +   /* the person's own key did not work: one tap to where it is kept */
@@ -335,15 +492,31 @@
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="save">' + esc(t('save')) + '</button>' + (can ? '<button type="button" class="ld-btn ld-btn--glass" data-rx="share">' + esc(t('share')) + '</button>' : '') + '</div>';
     return o + '</div><div class="rx-acts" role="group">' + actsHTML(d) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p>' + (d.stage === 'done' ? '<p class="rx-fine rx-tick">' + esc(t('aiTick')) + '</p>' : '') + '</article>';
   }
-  function stripHTML(l) {
+  function stripHTML(l, jobs) {
     return '<p class="ld-label rx-earlier">' + esc(t('gEarlier')) + '</p><div class="rx-strip" role="group" aria-label="' + esc(t('gEarlier')) + '">' + l.map(function (d) {
       var has = d.scenes[0] && d.scenes[0].pic === 'ok', photo = d.mode === 'photo', bad = !d.run && d.stage !== 'done' && !waits(d);
       return '<button type="button" class="rx-it' + (waits(d) ? ' is-new' : '') + '" data-rx="show" data-id="' + d.id + '" aria-label="' + esc(t(waits(d) ? 'gItemQ' : photo ? 'gItemP' : 'gItemV')) + '"><span class="rx-th"' + (has ? ' data-file="pic:' + d.id + ':0"' : '') + '></span>' +
-        (d.run ? SPIN : '<i class="rx-kind' + (bad ? ' is-bad' : '') + '" aria-hidden="true">' + (bad ? '!' : IC[photo ? 'pic' : 'play']) + '</i>') + '</button>'; }).join('') + '</div>';
+        (d.run ? SPIN : '<i class="rx-kind' + (bad ? ' is-bad' : '') + '" aria-hidden="true">' + (bad ? '!' : IC[photo ? 'pic' : 'play']) + '</i>') + '</button>'; }).join('') +
+      /* 29 Dec 2026: what the person's assistant has, or has sent back */
+      (jobs || []).map(function (j) { var ready = j.state === 'ready';
+        return '<button type="button" class="rx-it rx-itj' + (ready ? ' is-new' : '') + '" data-rx="showJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(ready ? 'jReady' : 'jItem')) + '"><span class="rx-th"></span><i class="rx-kind" aria-hidden="true">' + (ready ? IC.play : '…') + '</i></button>'; }).join('') + '</div>';
+  }
+  /* a video with the person's assistant: waiting in words (no frame with nothing in it), ready with the video itself */
+  function jobHTML(j) {
+    var fl = (j.files || []).filter(function (f) { return f && f.url; }), f0 = fl[0], ready = j.state === 'ready' && !!f0, sure = SURE === 'jdrop:' + j.id;
+    var o = '<article class="rx-card rx-job' + (ready ? '' : ' is-bare') + '" data-job="' + esc(j.id) + '">';
+    if (ready) o += '<div class="rx-box">' + (f0.kind === 'video' ? '<video class="rx-jvid" playsinline controls preload="metadata" src="' + esc(f0.url) + '" aria-label="' + esc(t('jReady')) + '"></video>' : '<img class="has" alt="' + esc(t('jReady')) + '" src="' + esc(f0.url) + '">') + '</div>';
+    o += '<div class="rx-side"><p class="rx-now" role="status">' + esc(t(ready ? 'jReady' : j.state === 'working' ? 'jWorking' : 'jSent')) + '</p>' + (j.title ? '<p class="rx-qt">' + esc(j.title) + '</p>' : '') +
+      (ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
+    return o + '<div class="rx-acts" role="group">' + chip('jobDrop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p></article>';
   }
   /* nothing made yet: in words, what it needs */
   function emptyHTML() { return '<div class="rx-empty"><div class="rx-sum" aria-hidden="true"><i>' + IC.cam + '</i><b>+</b><i class="rx-aa">Aa</i><b>=</b><i class="rx-out">' + IC.play + '</i></div>' + q(t('gEmpty'), t('gEmptyS')) + '</div>'; }
-  function stageHTML() { var d = shown(), rest = drafts().filter(function (x) { return x !== d; }); return (d ? cardHTML(d) : emptyHTML()) + (rest.length ? stripHTML(rest) : ''); }
+  function stageHTML() {
+    var j = CURJ ? jobBy(CURJ) : null, d = j ? null : shown(); if (!j && !d && JOBS.length) j = JOBS[0];
+    var rest = drafts().filter(function (x) { return x !== d; }), restJ = JOBS.filter(function (x) { return x !== j; });
+    return (j ? jobHTML(j) : d ? cardHTML(d) : emptyHTML()) + (rest.length || restJ.length ? stripHTML(rest, restJ) : '');
+  }
   function calm() { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function tryPlay(v) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }
   /* the finished video plays by itself without sound (a tap turns the sound on); where joining was not possible, the clips one after the other */
@@ -378,6 +551,7 @@
     paintStage(); grow(); sweep();
     loadCR().then(resumeAll, resumeAll);
     pullQueue(); hearFaces();
+    loadLinks(); loadJobs();   /* 29 Dec 2026: is an assistant connected, and what it has or has sent back: nothing is made, nothing opens */
     loadML();   /* which models are on for this person: nothing is made and nothing is taken */
   }
   /* the kept photos can arrive a moment after the start (studio/ai-media.js): the slot and the page then show them */
@@ -392,13 +566,13 @@
   /* go on from where the entry stands until it is done or a step says no. Each step writes what it made into the entry before the
      next one starts; a step that changed nothing ends the run instead of being asked again. */
   function go(d) {
-    if (GOING[d.id]) return; GOING[d.id] = 1; d.run = true; d.fail = ''; delete d.why; save(d); CUR = d.id; paint();
+    if (GOING[d.id]) return; GOING[d.id] = 1; d.run = true; d.fail = ''; delete d.why; save(d); CUR = d.id; CURJ = ''; paint();
     var step = function () {
       var st = d.stage = C.stageOf(d); save(d); paintMake(d);
       if (st === 'done' || byId(d.id) !== d) return Promise.resolve();
       return STEP[st](d).then(function () { if (byId(d.id) === d && C.stageOf(d) === st) throw new Error('ai'); return step(); });
     };
-    step().then(function () { delete GOING[d.id]; d.run = false; d.stage = C.stageOf(d); save(d); paint(); loadCR(); }, function (e) { delete GOING[d.id]; stop(d, e); });
+    step().then(function () { delete GOING[d.id]; d.run = false; d.stage = C.stageOf(d); save(d); if (d.stage === 'done' && !d.own) offClear(); paint(); loadCR(); }, function (e) { delete GOING[d.id]; stop(d, e); });
   }
   /* a step said no: the run stops there, with the reason in one line and "Try again" that goes on from that step. What the owner can
      switch on (the key, its billing) is said to the owner in Google's own words. The membership sheet and the credits page stay what
@@ -409,6 +583,7 @@
     d.run = false; d.stage = C.stageOf(d);
     d.fail = gate ? 'paused' : noAnswer(e) && d.stage === 'pics' && W.navigator.onLine !== false && !owner() ? 'picLost' : C.failOf(m, d.stage);
     if (owner() && e && e.detail) d.why = String(e.detail);
+    if (C.isOff(d.fail) && !d.own) offSet(d.fail === 'offv' ? 'video' : 'all');   /* 29 Dec 2026: from here the room offers the way that works */
     var mo = C.modelOf(d.model); if (mo && mo.provider === 'fal' && !d.own) d.prov = 'fal'; else delete d.prov;   /* whose switch the owner reads about */
     var last = d.scenes[d.scenes.length - 1], line = C.failLine(d.fail, L, owner(), d.prov);
     if (gate && !made(d) && !d.queue) { if (!c.text) setText(d.prompt); dropDraft(d); CUR = ''; }
@@ -441,9 +616,12 @@
   /* 2  the words, where the person typed none: on the shape of the "Like this" video, or from the sentence. Never more scenes than
         the length that was paid for. No credits. */
   function script(d, n) {
-    var th = subj(d), src = C.allWords(d.words);
-    return call({action: 'remix_script', read: d.read, thing: th, me: C.styleOf(acc(), L), lang: outLang(), n: C.sceneCount(n), idea: d.idea || undefined, src: src}).then(function (j) {
-      var got = C.cleanScenes(j, {src: src, own: th.name + ' ' + (d.idea || ''), min: LIM.clipsMin, none: true}); if (!got) throw new Error('ai');
+    var th = subj(d), src = C.allWords(d.words), said = d.sayMode === 'same' ? C.text(d.words && (d.words.transcript || d.words.onscreen), LIM.transcript) : '';
+    /* 29 Dec 2026: "The same words, in my language": what is said in the video, translated (mode 'same'); the copy check is not for
+       this one (it is the person's own choice), the health check is. Everything else: new words on the video's shape, as before. */
+    var same = C.words(said) >= LIM.minWords;
+    return call({action: 'remix_script', read: d.read, thing: th, me: C.styleOf(acc(), L), lang: outLang(), n: C.sceneCount(n), idea: d.idea || undefined, src: same ? undefined : src, mode: same ? 'same' : undefined, said: same ? said : undefined}).then(function (j) {
+      var got = C.cleanScenes(j, same ? {own: th.name, min: LIM.clipsMin, none: true} : {src: src, own: th.name + ' ' + (d.idea || ''), min: LIM.clipsMin, none: true}); if (!got) throw new Error('ai');
       got.scenes = got.scenes.slice(0, C.sceneCount(n)); return got;
     });
   }
@@ -461,8 +639,12 @@
     var x = d.scenes[i], f = faces().slice(0, LIM.faces), frame = i === 0 && liked(d) ? d.read.frame || '' : '';
     if (!f.length) return Promise.reject(new Error('pic'));
     x.pask = Date.now(); delete x.cont; x.vid = 'none'; x.op = ''; d.joined = ''; save(d); paintMake(d);
-    return (i > 0 ? url('pic:' + d.id + ':0').then(function (u) { return u ? AM().b64(u, 1024) : ''; }) : Promise.resolve('')).then(function (first) {
-      return call({action: 'image', kind: 'scene', model: d.model || undefined, own: ownOf(d), refs: f.concat(first ? [first] : []), nMe: f.length, look: d.look, act: x.act || d.idea || '', thing: '', show: false, frame: frame, same: frame && d.look === 'own' ? true : undefined, prev: first ? true : undefined}); })
+    /* 29 Dec 2026: the look the person asked for: its line with every picture, the clothes photo with the first (the later ones keep
+       the first picture's clothes). Sent only where there is one, so nothing changes for everyone else. */
+    return (i > 0 ? url('pic:' + d.id + ':0').then(function (u) { return u ? AM().b64(u, 1024) : ''; }) : d.wearPic ? url('wear:' + d.id).then(function (u) { return u ? AM().b64(u, 900) : ''; }, function () { return ''; }) : Promise.resolve('')).then(function (extra) {
+      var first = i > 0 ? extra : '', clothes = i > 0 ? '' : extra;
+      return call({action: 'image', kind: 'scene', model: d.model || undefined, own: ownOf(d), refs: f.concat(first ? [first] : clothes ? [clothes] : []), nMe: f.length, look: d.look, act: x.act || d.idea || '', thing: '', show: false, frame: frame, same: frame && d.look === 'own' ? true : undefined, prev: first ? true : undefined,
+        wear: d.wear || undefined, wearPic: clothes ? true : undefined}); })
       .then(function (j) { return put('pic:' + d.id + ':' + i, toBlob(j.image, j.mime || 'image/png')); })
       .then(function () { x.pic = 'ok'; delete x.pask; save(d); paintMake(d); },
         /* a "no" from the server took nothing; a request nobody answered may have made its picture, so it stays marked as asked */
@@ -641,6 +823,8 @@
      page where they are bought; everything else starts, and the box is free for the next one. */
   function send() {
     var c = comp(), f = D.getElementById('rxText'); if (f) c.text = C.text(f.value, LIM.prompt); saveComp();
+    /* 29 Dec 2026: the app's own maker is off: the tap goes to the person's assistant, or says the two ways that work */
+    var rt = route(); if (rt === 'none') return say(t('rNone')); if (rt === 'assistant') return sendAsst();
     if (running()) return say(t('gOne'));
     if (noStore) return say(t('noStore'));
     if (!gate()) return;
@@ -648,9 +832,11 @@
     if (plan.err) { say(errText(plan.err), plan.err === 'face' ? 'you' : ''); if (plan.err !== 'face' && f) f.focus(); return; }
     if (lack(C.genCost(plan, CR, false).total, 'box')) return;
     if (cont) return contGo(cont, plan);
-    var d = C.genNew({plan: plan, text: c.text, src: srcOf(card), words: card ? C.wordsOf(card) : null, topic: C.styleOf(acc(), L).niche});
+    var d = C.genNew({plan: plan, text: c.text, src: srcOf(card), words: card ? C.wordsOf(card) : null, topic: C.styleOf(acc(), L).niche,
+      sayMode: card && sayNow() === 'same' ? 'same' : undefined, wear: C.wearOf(c.wear) || undefined, wearPic: c.wearPic || undefined});
     if (!d) return say(t(card ? 'tooFew' : 'needIdea'));
-    c.text = ''; saveComp(); MSG = ''; NEED = ''; if (f) { f.value = ''; f.blur(); } grow(); start(d);
+    c.text = ''; saveComp(); MSG = ''; NEED = ''; if (f) { f.value = ''; f.blur(); } grow();
+    if (d.wearPic) copy('wear:comp', 'wear:' + d.id).then(function () { start(d); }, function () { start(d); }); else start(d);
   }
   /* "Continue +8 s": the last picture of the finished video is where its next clip begins; that clip is all the tap makes */
   function contGo(d, plan) {
@@ -668,8 +854,8 @@
     if (!gate()) return;
     if (plan.err) return tell(errText(plan.err));
     if (lack(C.genCost(plan, CR, false).total)) return;
-    var n = C.genNew({plan: plan, text: d.prompt, src: d.src, words: d.words, topic: d.topic, read: liked(d) ? d.read : null, look: d.look});
-    if (n) start(n);
+    var n = C.genNew({plan: plan, text: d.prompt, src: d.src, words: d.words, topic: d.topic, read: liked(d) ? d.read : null, look: d.look, sayMode: d.sayMode, wear: d.wear, wearPic: d.wearPic});
+    if (n && n.wearPic) copy('wear:' + d.id, 'wear:' + n.id).then(function () { start(n); }, function () { start(n); }); else if (n) start(n);
   }
   /* "Make it move": exactly this photo becomes a video of 8 seconds. Words in quotes in its text are spoken; without any it only moves. */
   function move(d, say0) {
@@ -932,8 +1118,20 @@
     if (k === 'send') return send();
     if (k === 'you') return pageYou();
     if (k === 'like') return pageLike();
-    if (k === 'likePick') { c.like = id; c.cont = ''; saveComp(); MSG = ''; NEED = ''; P.close('rx-like'); return paintComp(); }
-    if (k === 'likeOut') { c.like = ''; saveComp(); MSG = ''; return paintComp(); }
+    if (k === 'likePick') { c.like = id; c.cont = ''; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); return paintComp(); }
+    if (k === 'likeOut') { c.like = ''; saveComp(); MSG = ''; SAYNO = false; return paintComp(); }
+    /* 29 Dec 2026: the words question, the look, and the ways that work when the app's own maker is off */
+    if (k === 'sayMode') { var sk = b.getAttribute('data-k') === 'same' ? 'same' : 'own'; SAYNO = sk === 'same' && !sayCan(); if (!SAYNO) { c.say = sk; saveComp(); } MSG = ''; return paintBar(); }
+    if (k === 'wear') return pageWear();
+    if (k === 'wearPic') return wearPic();
+    if (k === 'wearPicOut') { c.wearPic = false; saveComp(); del('wear:comp'); paintWear(); return paintComp(); }
+    if (k === 'wearOk') return wearOk();
+    if (k === 'wearClear') return wearClear();
+    if (k === 'connect') return connect();
+    if (k === 'filmSelf') return filmSelf();
+    if (k === 'recheck') return recheck();
+    if (k === 'showJob') { CURJ = id; CUR = ''; SURE = ''; paintStage(); return toTop(); }
+    if (k === 'jobSave' || k === 'jobDrop') { var jc = b.closest('[data-job]'), jb = jc ? jobBy(jc.getAttribute('data-job')) : null; if (!jb) return; return k === 'jobSave' ? jobSave(jb) : jobDrop(jb); }
     if (k === 'contOut') { c.cont = ''; saveComp(); MSG = ''; return paintComp(); }
     if (k === 'mode') { c.mode = b.getAttribute('data-k') === 'photo' ? 'photo' : 'video'; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'len') { c.n = planNow().n % LIM.scenesMax + 1; saveComp(); MSG = ''; return paintBar(); }
@@ -944,11 +1142,12 @@
     if (k === 'mine') return useMine(i);
     if (k === 'faceDel') { if (!twice('face:' + i, paintYou)) return; var f = faces(); f.splice(i, 1); AM().setFaces(f); paintYou(); return paintComp(); }
     if (k === 'youOk') return P.close('rx-you');
-    if (k === 'show') { CUR = id; SURE = ''; paintStage(); return toTop(); }
+    if (k === 'show') { CUR = id; CURJ = ''; SURE = ''; paintStage(); return toTop(); }
     if (k === 'mic') return mic(b.getAttribute('data-for'), b);
     if (!d) return;
     if (k === 'sound') return sound(d, b);
     if (k === 'retry') return retry(d);
+    if (k === 'toAsst') return toAsst(d);
     if (k === 'again') return d.still ? move(d, d.scenes[0].say) : again(d);
     if (k === 'move') return move(d);
     if (k === 'cont') { c.cont = d.id; saveComp(); MSG = ''; NEED = ''; paintComp(); var tx = D.getElementById('rxText'); if (tx) tx.focus(); return; }
@@ -969,6 +1168,7 @@
   D.addEventListener('input', function (e) {
     var el = e.target; if (!el || !el.closest || !el.closest('.rx-page')) return;
     if (el.id === 'rxText') { comp().text = el.value; saveComp(true); grow(); if (MSG || NEED) { MSG = ''; NEED = ''; paintComp(); } else paintBar(); return; }
+    if (el.id === 'rxWear') { comp().wear = String(el.value || '').slice(0, LIM.wear); saveComp(true); var we = D.getElementById('rxWearErr'); if (we) we.textContent = ''; return; }
     if (el.hasAttribute('data-say')) { var d = cur(el); if (d) sayInput(d, el); }
   });
   /* a keyboard with keys: Ctrl or Cmd and Enter sends */

@@ -127,7 +127,8 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
   assert.match(st, /C\.failOf\(m, d\.stage\);/); assert.match(st, /if \(owner\(\) && e && e\.detail\) d\.why = String\(e\.detail\);/, 'only the owner keeps what Google said');
   assert.ok(!/go\(d\)|makePic|makeClip|call\(/.test(st.replace(/c\.cont = d\.id;[^\n]*\n[^\n]*go\(d\);/, '')), 'a refusal is never tried again by itself (the one go(d) here only ends a "Continue" that did not come)');
   /* a step that says no ends the run at once: the steps after it are not asked */
-  assert.match(fnBody(UI, 'go'), /step\(\)\.then\(function \(\) \{ delete GOING\[d\.id\]; d\.run = false; d\.stage = C\.stageOf\(d\); save\(d\); paint\(\); loadCR\(\); \}, function \(e\) \{ delete GOING\[d\.id\]; stop\(d, e\); \}\);/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same line without `if (d.stage === 'done' && !d.own) offClear();` (a video the app's own maker finished means it is on: what was remembered of an "off" is forgotten) */
+  assert.match(fnBody(UI, 'go'), /step\(\)\.then\(function \(\) \{ delete GOING\[d\.id\]; d\.run = false; d\.stage = C\.stageOf\(d\); save\(d\); if \(d\.stage === 'done' && !d\.own\) offClear\(\); paint\(\); loadCR\(\); \}, function \(e\) \{ delete GOING\[d\.id\]; stop\(d, e\); \}\);/);
   assert.match(fnBody(UI, 'pics'), /function next\(\) \{ if \(at >= todo\.length \|\| bad\) return Promise\.resolve\(\);/, 'after a refused picture no further picture is asked for');
   assert.match(fnBody(UI, 'settle'), /if \(w\.err\) return w\.no\(w\.err\);/, 'the server\'s own reason for a refused video reaches the line');
   /* the card: the line, then the button, then (for the owner) Google's words under it, so the button stays in view */
@@ -141,7 +142,8 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
   assert.equal(C.failLine('off', 'en', true, undefined), C.TX.fOff[0]); assert.equal(C.failLine('off', 'en', true, 'fal'), C.TX.fOff[0]);
   /* it stopped before any picture came: no tall empty frame above the line, so the line, the button and the small actions stand above the composer */
   assert.match(UI, /function bare\(d\) \{ return !d\.run && !\(d\.scenes\[0\] && d\.scenes\[0\]\.pic === 'ok'\) && !\(d\.stage === 'done' && d\.mode === 'video'\); \}/);
-  assert.match(fnBody(UI, 'boxHTML'), /'<div class="rx-box' \+ \(d\.run \? ' is-busy' : bare\(d\) \? ' is-bare' : ''\) \+ '">'/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: '<div class="rx-box' + (d.run ? ' is-busy' : bare(d) ? ' is-bare' : '') + '">': a small empty frame with a play sign stood over the line that said why nothing came. Now there is no frame at all when there is nothing in it. */
+  assert.match(fnBody(UI, 'boxHTML'), /if \(bare\(d\)\) return '';\n\s+return '<div class="rx-box' \+ \(d\.run \? ' is-busy' : ''\) \+ '">'/);
   assert.match(fnBody(UI, 'cardHTML'), /'<article class="rx-card' \+ \(bare\(d\) \? ' is-bare' : ''\) \+ '" data-id="' \+ d\.id \+ '">'/);
   assert.match(CSS, /\.rx-box\.is-bare\{height:112px\}/); assert.match(CSS, /\.rx-card\.is-bare>\.rx-box\{display:none\}/, 'on a low screen the empty frame is not there at all');
   /* "Try again" goes on from the step that stopped, and clears the old line first */
@@ -214,8 +216,9 @@ test('the moves reach the script and every clip, with the pace, the tone and the
 test('only your face: no picture, frame or cover of the other video is ever sent; its set-up travels as words', () => {
   /* every picture request: the person's own photos, and for the later clips this video's own first picture */
   const mp = fnBody(UI, 'makePic');
-  assert.match(mp, /refs: f\.concat\(first \? \[first\] : \[\]\), nMe: f\.length,/); assert.match(mp, /f = faces\(\)\.slice\(0, LIM\.faces\)/);
-  assert.match(mp, /\(i > 0 \? url\('pic:' \+ d\.id \+ ':0'\)\.then\(function \(u\) \{ return u \? AM\(\)\.b64\(u, 1024\) : ''; \}\) : Promise\.resolve\(''\)\)/, '"first" is this entry\'s own first picture');
+  assert.match(mp, /refs: f\.concat\(first \? \[first\] : clothes \? \[clothes\] : \[\]\), nMe: f\.length,/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: refs: f.concat(first ? [first] : []); the clothes photo the person chose themselves may follow their own photos */ assert.match(mp, /f = faces\(\)\.slice\(0, LIM\.faces\)/);
+  /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: … : Promise.resolve('')) right after the first picture; for the first clip the clothes photo the person chose stands there now */
+  assert.match(mp, /\(i > 0 \? url\('pic:' \+ d\.id \+ ':0'\)\.then\(function \(u\) \{ return u \? AM\(\)\.b64\(u, 1024\) : ''; \}\) : d\.wearPic \? /, '"first" is this entry\'s own first picture'); assert.match(mp, /var first = i > 0 \? extra : '', clothes = i > 0 \? '' : extra;/);
   assert.ok(!/cover|thumb|src\.|sw\(\)|card/.test(mp), 'nothing of the Swipe file is in a picture request');
   /* the Swipe file's cover is only DRAWN (in the slot and in the grid), never read into a request */
   for (const fn of ['watch', 'script', 'write', 'makePic', 'makeClip', 'pics', 'clips', 'contGo', 'move', 'again']) assert.ok(!/S\.cover/.test(fnBody(UI, fn)), fn);

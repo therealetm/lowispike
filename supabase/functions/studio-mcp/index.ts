@@ -98,13 +98,33 @@ async function signedDownload(path: string): Promise<string> {
   const j = await r.json(); const rel = String(j?.signedURL || j?.signedUrl || "");
   return rel ? URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel) : "";
 }
+/* 29 Dec 2026: what the person sends WITH a job (their own photo, a photo of clothes): the Studio page puts each file at a signed
+   address under <uid>/<job>/in/, and the assistant reads it through a link that works for an hour. Nobody else can reach the bucket. */
+async function signedUpload(path: string): Promise<string> {
+  const r = await fetch(URL0 + "/storage/v1/object/upload/sign/studio-assistant/" + path,
+    { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H }, body: "{}" });
+  if (!r.ok) { await r.body?.cancel(); return ""; }
+  const j = await r.json(); const rel = String(j?.url || "");
+  return rel ? URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel) : "";
+}
+const inputsOf = (job: Row): string[] => { const p = job?.payload as Row | null, l = p && Array.isArray(p.inputs) ? p.inputs as unknown[] : [];
+  return l.map(String).filter((n) => CC.TALK_INPUTS.indexOf(n) >= 0).slice(0, CC.TALK_INPUTS.length); };
+async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
+  for (const j of jobs) {
+    if (j.state === "posted") continue;
+    const out: Row[] = [];
+    for (const name of inputsOf(j)) { const url = await signedDownload(uid + "/" + j.id + "/in/" + name); if (url) out.push({ name, url }); }
+    if (out.length) j.inputs = out;
+  }
+  return jobs;
+}
 function storeOf(uid: string, owner: boolean) {
   return {
     studio: () => studioOf(uid, owner),
     queueList: () => waitingOf(uid),
     queueAdd: (body: unknown) => call("studio_connect_queue_add", { p_uid: uid, p_body: body, p_waiting: CC.LIMITS.waiting, p_day: CC.LIMITS.day }),
     queueRemove: async (id: string) => UUID.test(id) && (await call("studio_connect_queue_set", { p_uid: uid, p_id: id, p_state: "removed" })) === true,
-    jobsList: () => jobsOf(uid),
+    jobsList: async () => withInputs(uid, await jobsOf(uid)),
     uploadStart: async (jobId: string, filename: string, kind: string) => {
       if (!UUID.test(jobId)) return null;
       const job = (await jobsOf(uid)).find((j) => j.id === jobId);
@@ -330,13 +350,18 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: ok === true, asks: await call("studio_connect_ask_mine", { p_uid: me.uid }) });
     }
     if (b.action === "job_create") {
-      const payload = CC.foodJobOf(b);
+      /* 29 Dec 2026: two kinds. talk_video (the "Make a video" room) also answers where the person's photos go. */
+      const kind = b.kind === "talk_video" ? "talk_video" : "food_video";
+      const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b);
       if (!payload) return out(req, 400, { error: "bad_request" });
       const st = await call("studio_connect_state", { p_uid: me.uid }) as Row;
       if (!st?.on) return out(req, 409, { error: "no_link" });
-      const made = await call("studio_job_create", { p_uid: me.uid, p_kind: "food_video", p_title: payload.title, p_payload: payload }) as Row | null;
+      const made = await call("studio_job_create", { p_uid: me.uid, p_kind: kind, p_title: payload.title, p_payload: payload }) as Row | null;
       if (!made || made.error) return out(req, 429, { error: String(made?.error || "full") });
-      return out(req, 200, { ok: true, id: made.id, waiting: made.waiting });
+      const uploads: Row[] = [];
+      if (kind === "talk_video" && typeof made.id === "string" && UUID.test(made.id))
+        for (const name of inputsOf({ payload })) { const url = await signedUpload(me.uid + "/" + made.id + "/in/" + name); if (url) uploads.push({ name, url }); }
+      return out(req, 200, { ok: true, id: made.id, waiting: made.waiting, uploads });
     }
     if (b.action === "jobs_pull") {
       const jobs = await jobsOf(me.uid);
@@ -349,6 +374,12 @@ async function app(req: Request): Promise<Response> {
     if (b.action === "job_delete" || b.action === "job_posted") {
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
       const ok = await call("studio_job_set", { p_uid: me.uid, p_id: b.id, p_state: b.action === "job_delete" ? "deleted" : "posted", p_files: null });
+      /* 29 Dec 2026: a job that is deleted or done no longer needs the person's own photos: they are taken out of the store */
+      if (ok === true) try {
+        const r = await fetch(URL0 + "/storage/v1/object/studio-assistant", { method: "DELETE", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H },
+          body: JSON.stringify({ prefixes: CC.TALK_INPUTS.map((n: string) => me.uid + "/" + b.id + "/in/" + n) }) });
+        await r.body?.cancel();
+      } catch (_e) { /* the bucket is private either way */ }
       return out(req, 200, { ok: ok === true });
     }
     if (b.action === "queue_pull") return out(req, 200, { rows: await waitingOf(me.uid) });

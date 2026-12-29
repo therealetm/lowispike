@@ -102,3 +102,94 @@
 /* on the Studio's own page the camera hides the round Back (cam.css); a School page on top of it (back from the checkout, back from
    sign-in) brings it back, so there is always one visible way out */
 html.st-camone:has(.sc-page) #back.st-back{display:grid!important}
+/* 29 Dec 2026 redesign: black and white, hero image, proof card, voice-note player */
+.sc-page,.sc-tab{--sc-acc:#fff}
+.sc-hero-img{display:block;align-self:stretch;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;border:1px solid var(--sc-line)}
+.sc-proof{display:flex;gap:14px;align-items:center;margin:0 0 4px}
+.sc-proof-img{flex:none;width:84px;height:84px;border-radius:18px;object-fit:cover;border:1px solid var(--sc-line)}
+.sc-proof-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sc-proof-tx b{font-size:17px;line-height:21px;color:#fff}
+.sc-proof-tx span{font-size:14px;line-height:19px;color:rgba(255,255,255,.92)}
+.sc-proof-tx small{font-size:13px;line-height:17px;color:rgba(235,235,245,.72)}
+.sc-proof-tx .sc-door{color:#fff;font-weight:700}
+.sc-audio{margin:14px 0 0;padding:14px;border-radius:20px;background:var(--sc-glass);border:1px solid var(--sc-line)}
+.sc-audio-t{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#fff}
+.sc-audio-t svg{width:18px;height:18px}
+.sc-audio audio{display:block;width:100%;min-height:44px}
+.sc-studio{min-height:52px}
+@media (max-width:359px){.sc-proof-img{width:68px;height:68px}}
+/* 29 Dec 2026 (Emmanuel): Japanese convenience / bento box. One dark tray, tidy compartments,
+   shelf tags like a konbini shelf edge, black and white with the app teal as the one accent.
+   Same tray language as the creator page (.pb in profile-page.css): #0d0d0d tray, #161616 cells. */
+.sc-page,.sc-tab{--sc-acc:#5eead4;--sc-cell:#161616;--sc-tray:#0d0d0d;--sc-tag:#ffd76a}
+.sc-eye{margin:0 4px 8px;color:var(--sc-acc)}
+.sc-pg{display:grid;gap:6px;padding:7px;border-radius:28px;background:var(--sc-tray);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.5)}
+.sc-pg>*{min-width:0}
+/* shelf-edge labels: white tag, black type, teal stripe */
+.sc-pg .ld-label{justify-self:start;margin:10px 2px 0;padding:4px 9px 4px 7px;border-left:4px solid var(--sc-acc);border-radius:6px;background:#fff;color:#000;font-size:11px;line-height:14px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
+.sc-pg>.ld-label:first-child{margin-top:2px}
+/* hero compartment */
+.sc-hero{margin:0;padding:10px;gap:10px;border-radius:22px 22px 14px 14px;background:radial-gradient(90% 120% at 50% 0,#12302f 0,var(--sc-cell) 72%);border:1px solid rgba(255,255,255,.10);box-shadow:none}
+.sc-hero-img{border-radius:14px;border:1px solid rgba(255,255,255,.10)}
+.sc-h{margin:2px 4px 0;font-size:25px;line-height:30px;font-weight:800;text-wrap:balance;overflow-wrap:normal}
+.sc-p{margin:0 4px;font-size:15px;line-height:21px;color:rgba(235,235,245,.84)}
+.sc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-self:stretch}
+.sc-chips i{display:grid;place-items:center;min-height:38px;padding:6px 4px;border-radius:11px;background:rgba(94,234,212,.13);border:1px solid rgba(94,234,212,.35);color:#fff;font-size:12.5px;line-height:16px;font-weight:750;font-style:normal;text-align:center;text-wrap:balance}
+.sc-keys{margin:0 4px;color:var(--sc-acc)}
+.sc-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.14)}
+.sc-bar i{background:var(--sc-acc)}
+/* call to action compartment */
+.sc-cta{margin:0;padding:10px;gap:8px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10)}
+.sc-cta .ld-btn{border-radius:13px;font-weight:800}
+.sc-cta .ld-note{margin:0 2px;text-align:center}
+.sc-hot{color:var(--sc-tag)}
+/* proof compartment */
+.sc-proof{margin:0;padding:10px;gap:12px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10);box-shadow:none}
+.sc-proof-img{width:92px;height:92px;border-radius:14px;border:1px solid rgba(255,255,255,.14)}
+.sc-proof-tx b{font-size:18px}
+.sc-door{display:inline-block;justify-self:start;padding:3px 8px;border-radius:6px;background:var(--sc-tag);color:#000!important;font-weight:800}
+/* modules and lesson compartments */
+.sc-mod{justify-self:start;margin:12px 2px 0;padding:4px 9px;border-radius:6px;background:rgba(94,234,212,.14);border:1px solid rgba(94,234,212,.4);color:var(--sc-acc);font-size:12.5px;line-height:16px;font-weight:800;letter-spacing:.04em;text-wrap:balance}
+.sc-list{gap:6px}
+.sc-l{min-height:62px;padding:10px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10);box-shadow:none}
+.sc-l:active{transform:scale(.98)}
+.sc-l-n{width:38px;height:38px;border-radius:11px;background:rgba(94,234,212,.13);border:1px solid rgba(94,234,212,.35);color:var(--sc-acc);font-size:15px;font-weight:800}
+.sc-l.is-done .sc-l-n{background:var(--sc-acc);border-color:var(--sc-acc);color:#04222a}
+.sc-l.is-lock .sc-l-n{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:rgba(235,235,245,.6)}
+.sc-l .ld-row-tx b{font-size:15.5px;line-height:20px;font-weight:700;text-wrap:balance}
+.sc-l .ld-row-tx small{color:rgba(235,235,245,.66)}
+.sc-tag{flex:none;padding:3px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.35);color:rgba(235,235,245,.8);font-size:10.5px;line-height:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.sc-tag--free{background:var(--sc-tag);border-color:var(--sc-tag);color:#000}
+.sc-l-e{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.07);color:var(--sc-acc)}
+.sc-l.is-lock .sc-l-e{color:rgba(235,235,245,.5)}
+.sc-empty{margin:0;border-radius:14px;background:var(--sc-cell)}
+.sc-wait{margin:6px 4px}
+/* find your stage: a 2 by 2 bento */
+.sc-levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.sc-level{flex-direction:column;align-items:flex-start;gap:8px;min-height:104px;padding:12px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10)}
+.sc-level-n{width:32px;height:32px;border-radius:10px;background:rgba(94,234,212,.13);border:1px solid rgba(94,234,212,.35);color:var(--sc-acc);font-weight:800}
+.sc-level.is-here{border-color:rgba(94,234,212,.55);box-shadow:none}
+.sc-level.is-here .sc-level-n{background:var(--sc-acc);color:#04222a}
+.sc-level-tx b{font-size:15px;line-height:19px;text-wrap:balance}
+.sc-level-tx small{font-size:12.5px;line-height:16px}
+.sc-honest{margin:2px 4px;text-align:center}
+/* owner rows as compartments */
+.sc-pg .ld-list{gap:6px}
+.sc-pg .st-row{border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10);box-shadow:none}
+/* one lesson, same tray */
+.sc-lesson .sc-lt{margin:0;padding:14px 14px 4px;border-radius:22px 22px 14px 14px;background:radial-gradient(90% 120% at 50% 0,#12302f 0,var(--sc-cell) 72%);border:1px solid rgba(255,255,255,.10);border-bottom:0;font-size:24px;line-height:29px;font-weight:800;text-wrap:balance;overflow-wrap:normal}
+.sc-lesson .sc-lm{margin:-6px 0 0;padding:0 14px 14px;border-radius:0 0 14px 14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10);border-top:0}
+.sc-lm b{color:var(--sc-acc)}
+.sc-audio{margin:0;padding:12px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(94,234,212,.35)}
+.sc-audio-t{color:var(--sc-acc);letter-spacing:.07em}
+.sc-video{margin:0;border-radius:14px}
+.sc-vlink{margin:0;border-radius:13px}
+.sc-body{margin:0;padding:14px;border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10);font-size:15.5px;line-height:23px}
+.sc-body p:last-child{margin-bottom:0}
+.sc-steps{gap:6px}
+.sc-step{border-radius:14px;background:var(--sc-cell);border:1px solid rgba(255,255,255,.10)}
+.sc-box{border-radius:8px}
+.sc-step.is-on .sc-box{background:var(--sc-acc);border-color:var(--sc-acc);color:#04222a}
+.sc-play span{background:var(--sc-acc);color:#04222a}
+@media (max-width:359px){.sc-h{font-size:22px;line-height:27px}.sc-proof-img{width:76px;height:76px}.sc-level{min-height:96px;padding:10px}.sc-chips i{font-size:11.5px}}
+@media (prefers-reduced-motion:reduce){.sc-l:active{transform:none}}

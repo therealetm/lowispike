@@ -53,6 +53,30 @@ async function removeMedia(paths: string[]): Promise<number> {
   return left;
 }
 
+// 29 Dec 2026: the person's own AI videos, the photos of themselves and the sample of their voice lie in the private store
+// studio-assistant under <their id>/ (supabase/functions/studio-mcp). Rows go with the login by cascade, files do not: they go here.
+async function studioFiles(dir: string, deep = 0): Promise<string[]> {
+  const found: string[] = [];
+  for (let at = 0; at < 5000; at += 100) {
+    const { data, error } = await admin.storage.from("studio-assistant").list(dir, { limit: 100, offset: at });
+    if (error || !data) break;
+    for (const f of data) { if (f.id) found.push(dir + "/" + f.name); else if (deep < 3) found.push(...await studioFiles(dir + "/" + f.name, deep + 1)); }
+    if (data.length < 100) break;
+  }
+  return found;
+}
+async function removeStudio(uid: string): Promise<number> {
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return 0;
+  const all = await studioFiles(uid); let left = 0;
+  for (let i = 0; i < all.length; i += 100) {
+    const part = all.slice(i, i + 100);
+    let { error } = await admin.storage.from("studio-assistant").remove(part);
+    if (error) ({ error } = await admin.storage.from("studio-assistant").remove(part));
+    if (error) left += part.length;
+  }
+  return left;
+}
+
 function reasonOf(msg: string): string {
   for (const r of ["not_admin", "not_yourself", "target_is_admin", "rate_limited", "owner"]) if (msg.includes(r)) return r;
   return "db";
@@ -95,6 +119,7 @@ Deno.serve(async (req) => {
     deleted.push(id); // deleted now, or already gone (data.gone): either way the account no longer exists
     const media: string[] = Array.isArray(data && data.media) ? data.media.filter((p: unknown) => typeof p === "string") : [];
     try { mediaLeft += await removeMedia(media); } catch { mediaLeft += media.length; }
+    try { mediaLeft += await removeStudio(id); } catch { mediaLeft += 1; }
   }
   return out(req, 200, { deleted, failed, media_left: mediaLeft });
 });

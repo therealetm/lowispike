@@ -1,1 +1,3 @@
 studio-mcp
+delete-my-account
+owner-delete-account

@@ -74,7 +74,7 @@
     if (ST.load === 'busy') return lead + '<p class="cx-wait">' + SPIN + '<span>' + esc(t('checking')) + '</span></p>' + canHTML();
     if (ST.load === 'fail') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('noCheck')) + '</p>' + btn('retry', t('retry'), 'ld-btn--glass ld-btn--block') + canHTML();
     if (ST.load === 'not_yet') return lead + '<p class="cx-msg is-on" role="status">' + esc(t('notYet')) + '</p>' + canHTML();
-    if (!ST.on) return lead + canHTML() + '<div class="cx-foot">' + msg() + btn('make', t(ST.busy === 'new' ? 'making' : 'make'), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'new'}) + '</div>';
+    if (!ST.on) return lead + oauthHTML() + canHTML() + jobsHTML() + '<h2 class="ld-label">' + esc(t('legacyT')) + '</h2><p class="cx-note">' + esc(t('legacyNote')) + '</p><div class="cx-foot">' + msg() + btn('make', t(ST.busy === 'new' ? 'making' : 'make'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'new'}) + '</div>';
     /* a link is on. Just made: the link first (this one time), then how to add it, then its state. Later: its state first. */
     var used = ST.used ? t('used', {d: when(ST.used, true)}) : t('never');
     var state = '<p class="cx-on"><i class="cx-dot" aria-hidden="true"></i><span>' + esc(t('on', {d: when(ST.since)})) + ' · ' + esc(used) + '</span></p>' +
@@ -83,10 +83,10 @@
       (ST.waiting > 0 ? '<p class="cx-note cx-ready">' + esc(count('waiting', ST.waiting)) + '</p>' : '') + (ST.msgAt === 'copy' ? '' : msg()) +
       '<div class="cx-acts">' + btn('again', t('addLink'), 'ld-btn--glass' + (ST.sure === 'again' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'new'}) +
       btn('off', t(ST.sure === 'off' ? 'offSure' : 'off'), 'ld-btn--danger' + (ST.sure === 'off' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'off'}) + '</div>';
-    if (!ST.url) return '<section class="cx-state">' + state + linksHTML() + '</section>' + jobsHTML() + howHTML() + canHTML();
-    return '<h2 class="ld-label cx-first">' + esc(t('linkT')) + '</h2><p class="cx-url" tabindex="0" aria-label="' + esc(t('linkA')) + '">' + esc(ST.url) + '</p>' +
+    if (!ST.url) return lead + oauthHTML() + jobsHTML() + canHTML() + '<h2 class="ld-label">' + esc(t('legacyT')) + '</h2><p class="cx-note">' + esc(t('legacyNote')) + '</p><section class="cx-state">' + state + linksHTML() + '</section>';
+    return lead + oauthHTML() + '<h2 class="ld-label">' + esc(t('legacyT')) + '</h2><p class="cx-note">' + esc(t('legacyNote')) + '</p><h2 class="ld-label">' + esc(t('linkT')) + '</h2><p class="cx-url" tabindex="0" aria-label="' + esc(t('linkA')) + '">' + esc(ST.url) + '</p>' +
       btn('copy', t(ST.copied ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') + '<p class="cx-once">' + esc(t('once')) + '</p>' + (ST.msgAt === 'copy' ? msg() : '') +
-      howHTML() + '<section class="cx-state cx-state--low">' + state + '</section>' + canHTML();
+      '<section class="cx-state cx-state--low">' + state + '</section>' + canHTML();
   }
 
   function jobsHTML() {
@@ -128,7 +128,7 @@
     if (shut()) { ST.load = 'ok'; ST.on = false; return paint(); }      /* signed out or no member: the page explains, the button leads to the sheet */
     ST.load = 'busy'; paint();
     var me = ST;
-    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); loadJobs(); }, function (e) {
+    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); loadJobs(); loadGrants(); }, function (e) {
       if (ST !== me) return; var m = String(e && e.message || '');
       if (m === 'members_only' || m === 'sign_in') { ST.load = 'ok'; ST.on = false; } else ST.load = m === 'not_yet' ? 'not_yet' : 'fail';
       paint();
@@ -174,6 +174,8 @@
     if (k === 'make') return make();
     if (k === 'retry') return load();
     if (k === 'copy') return copy();
+    if (k === 'copyaddr') { var me2 = ST; return S.copy(C.mcpUrl(S.SBURL)).then(function (ok) { if (ST === me2) { ST.copiedAddr = !!ok; paint(true); } }); }
+    if (k === 'revoke') return grantsCall('DELETE', b.dataset.id).then(function () { if (ST) ST.msg = t('revoked'); loadGrants(); }, function () { if (ST) { ST.msg = t('fail'); paint(true); } });
     if (k === 'again') return make();
     if (k === 'offid') return call({action: 'link_off', id: b.dataset.id}).then(load, function () { ST.msg = t('fail'); paint(true); });
     if (k === 'jobdel') return call({action: 'job_delete', id: b.dataset.id}).then(loadJobs, function () { ST.msg = t('fail'); paint(true); });
@@ -190,13 +192,42 @@
     if (k === 'off') return sure('off', off);
   }
   function open() {
-    ST = {jobs: [], links: [], load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
+    ST = {jobs: [], links: [], grants: null, load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
     P.push(PID, {title: t('rowT'), html: '', cls: 'cx-page', onClose: function () { clearTimeout(againT); clearTimeout(sureT); clearTimeout(copyT); ST = null; },   /* leaving forgets the link */
       render: function (b) { b.addEventListener('click', tap); }});
     load();
   }
 
 
+  /* OAuth assistants approved (Supabase Auth grants); best effort, page still explains without it. */
+  function grantsCall(method, clientId) {
+    var sb = S.sb && S.sb(); if (!sb) return Promise.reject(new Error('sign_in'));
+    if (sb.auth.oauth && sb.auth.oauth.listGrants && method === 'GET') return sb.auth.oauth.listGrants().then(function (r) { if (r.error) throw r.error; return r.data; });
+    if (sb.auth.oauth && sb.auth.oauth.revokeGrant && method === 'DELETE') return sb.auth.oauth.revokeGrant({clientId: clientId}).then(function (r) { if (r.error) throw r.error; return r.data; });
+    return sb.auth.getSession().then(function (r) {
+      var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
+      return fetch(S.SBURL + '/auth/v1/user/oauth/grants' + (clientId ? '?client_id=' + encodeURIComponent(clientId) : ''),
+        {method: method, cache: 'no-store', headers: {apikey: S.PUBKEY, Authorization: 'Bearer ' + s.access_token, 'Content-Type': 'application/json'},
+         body: method === 'DELETE' ? JSON.stringify({client_id: clientId}) : undefined});
+    }).then(function (r) { if (!r.ok) throw new Error('fail'); return r.json().catch(function () { return []; }); });
+  }
+  function loadGrants() {
+    grantsCall('GET').then(function (g) { if (ST) { ST.grants = Array.isArray(g) ? g : (g && g.grants) || []; paint(true); } },
+      function () { if (ST) { ST.grants = []; paint(true); } });
+  }
+  function oauthHTML() {
+    var url = C.mcpUrl(S.SBURL), grants = '';
+    if (Array.isArray(ST.grants)) {
+      grants = '<h2 class="ld-label">' + esc(t('grantsT')) + '</h2>' + (ST.grants.length ? ST.grants.map(function (g) {
+        var c = g.client || {}, id = c.id || g.client_id || '';
+        return '<p class="cx-note"><b>' + esc(c.name || 'Assistant') + '</b>' +
+          (id ? ' <button type="button" class="pill" data-cx="revoke" data-id="' + esc(id) + '">' + esc(t('revoke')) + '</button>' : '') + '</p>';
+      }).join('') : '<p class="cx-note">' + esc(t('grantsNone')) + '</p>');
+    }
+    return '<h2 class="ld-label cx-first">' + esc(t('oauthT')) + '</h2><p class="cx-url" tabindex="0">' + esc(url) + '</p>' +
+      btn('copyaddr', t(ST.copiedAddr ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') +
+      '<p class="cx-note">' + esc(t('oauthNote')) + '</p>' + howHTML() + grants;
+  }
   function loadJobs() {
     return call({action: 'jobs_pull'}).then(function (j) { if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
   }

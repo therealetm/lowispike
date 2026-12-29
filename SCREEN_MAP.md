@@ -601,3 +601,7 @@ The owner: "I wanted our own image AI video generator. That's all I wanted". The
 ## Studio: Food video (29 Dec 2026)
 
 Studio > You > AI > "Make a food video" (also the app's own door into the Studio with a meal photo): choose the meal photo, the parts appear as chips (✕ leaves one out), "Make the video" films it on the phone with a progress card, then the ready page (video, Save video, Post it, the single pictures, the sheet, the words, Make it again, Delete) and the list "Your food videos". "More AI" under it opens the page with Make a video (AI), Connect your AI, AI credits and Your own key. DECISIONS.md "Food video: one tap, made on the phone".
+
+### Connect your AI: OAuth first (29 Dec 2026)
+
+Page leads with server address (not secret), three steps ending in Approve on `oauth/consent`, connected assistants with Switch off (revocation), then legacy link under Older way. Consent shows who asks, can/cannot, exact return address, self-declared-name warning.

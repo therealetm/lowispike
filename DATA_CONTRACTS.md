@@ -865,3 +865,9 @@ All in `localStorage`, all under `lowispike.*`, so the account backup (`user_sta
 - **`LowiRankingCore`** (pure): `XP_LIST_MAX` 60, `XP_BURST_MS` 4000, `xpDay(ts)`, `xpToday(ledger, now)`, `xpLast(ledger)` -> `{ts, amt, n, e}` or null (the newest paid entry plus the paid entries up to 4 s before it; `e` is the first of them), `xpList(ledger, now, max)` -> day groups `[{key, when: 'today' | 'yesterday' | 'day', ts, sum (the whole day), rows}]` with `.total` and `.shown`, `xpKind(entry, mealLog)` -> a kind name or `''`, `xpMin(entry)`. Only entries with `amt > 0` are read; nothing is written.
 - **`LowiRanking`**: + `openXp()`, `closeXp()`; it listens to `lowi:reward` (and `lowi:state` when its detail has `unaward`) and redraws the board and an open Your XP. It reads only this phone's own `S.ledger` and `S.logs` for these.
 - **`#toast`** is moved under `<body>` (class `toast-top`, `position: fixed`) the first time `toast()` shows it; it is the same element with the same id.
+
+### OAuth assistant door (29 Dec 2026)
+
+- `GET /functions/v1/studio-mcp/.well-known/oauth-protected-resource` → RFC 9728 metadata.
+- `POST /functions/v1/studio-mcp` MCP JSON-RPC + OAuth Bearer → same tools, token's own user; no/invalid token → `401` + `WWW-Authenticate`; non-member `403`; 600 calls/day per person+client.
+- `job_create` no longer requires a legacy link.

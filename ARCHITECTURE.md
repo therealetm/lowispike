@@ -449,3 +449,7 @@ The order of a request at the assistant's door: preflight answered → origin ch
 - `cook-tab-order.js` holds Cook's order and first-tab rule and uses the same engine.
 - The Creator Studio page (`studio/index.html`) loads `../community-tab-order.js` and `../bar-order.js` before `home.js`. `studio/home.js` draws its bar in the usual order and knows nothing of this; the order is applied to the drawn nodes.
 - Load order in `index.html`: `community-tab-order.js`, then `bar-order.js`, both before `community-rooms-ui.js`.
+
+### OAuth assistant door (29 Dec 2026)
+
+`studio-mcp` serves OAuth protected-resource metadata, challenges unauthenticated MCP requests with `WWW-Authenticate`, and accepts Supabase Auth OAuth Bearer tokens (JWKS ES256/RS256, `claimsOk`: pinned issuer, expiry, audience, user id, `client_id`). Same own-user `storeOf`; daily stop `supabase/tx/studio_oauth_20261229.sql`. Consent page `oauth/consent/` (same `lowi.auth` session). Token links remain fallback. Setup: `docs/studio-oauth-setup.md`.

@@ -754,7 +754,7 @@ test('every word of the page is there in English, German and Spanish, and none o
   assert.equal(CC.t('once', 'en'), 'Shown once. Anyone with this link can read your swipe file and queue videos: treat it like a password.');
   assert.match(CC.t('once', 'de'), /^Nur einmal sichtbar\..*wie ein Passwort\.$/); assert.match(CC.t('once', 'es'), /^Se muestra una sola vez\..*como una contraseña\.$/);
   assert.equal(CC.t('make', 'en'), 'Make my link'); assert.equal(CC.t('off', 'en'), 'Switch off'); assert.equal(CC.t('again', 'en'), 'New link');
-  assert.equal(CC.t('how1', 'en'), 'Open your assistant’s settings.'); assert.equal(CC.t('how2', 'en'), 'Find Connectors or Custom tools.'); assert.equal(CC.t('how3', 'en'), 'Add a custom connector and paste the link.');
+  /* 29 Dec 2026: OAuth approve primary, link fallback (tests/studio-oauth-20261229.test.cjs). */ assert.match(CC.t('how1', 'en'), /custom connector/); assert.match(CC.t('how3', 'en'), /Approve/);
   assert.equal(CC.t('say1', 'en'), 'Look at my swipe file, take the strongest video and write me a remake. Queue it.');
   assert.equal(CC.t('onlyPhone', 'en'), 'Your swipe file is only on this phone until it has been backed up.');
   assert.equal(CC.t('on', 'de', { d: '27. Dez.' }), 'An seit 27. Dez.'); assert.equal(CC.t('sees', 'es', { n: 4 }), 'Tu asistente ve 4 vídeos guardados.');

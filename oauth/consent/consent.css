@@ -1,0 +1,9 @@
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#040a18;color:#f4f4ee;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+main{width:100%;max-width:430px}.oc-card{background:#0b1226;border:1px solid #22304f;border-radius:20px;padding:24px}
+h1{font-size:22px;margin:0 0 10px}p{line-height:1.5;color:#c9d2e8}.oc-wait{text-align:center;color:#c9d2e8}
+.oc-client{font-size:18px;font-weight:700;color:#fff}.oc-back{word-break:break-all;font-size:13px;background:#060c1c;border-radius:10px;padding:10px}
+.oc-warn{font-size:13px;color:#ffd84a}ul{color:#c9d2e8;line-height:1.6;padding-left:20px}
+button{width:100%;padding:14px;border-radius:14px;border:0;font-size:16px;font-weight:700;margin-top:10px;cursor:pointer}
+.oc-yes{background:#37d67a;color:#04140a}.oc-no{background:transparent;color:#f4f4ee;border:1px solid #3a4a6e}
+button:disabled{opacity:.5}input{width:100%;padding:13px;border-radius:12px;border:1px solid #3a4a6e;background:#060c1c;color:#fff;margin-top:10px;font-size:16px}
+.oc-err{color:#ff8a8a;font-size:14px}

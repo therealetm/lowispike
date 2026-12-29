@@ -49,13 +49,41 @@ const module = { exports: {} };
   function doorOf(pathname) {
     var seg = s(pathname).split('/').filter(Boolean), i = seg.lastIndexOf(FN), rest = i < 0 ? seg : seg.slice(i + 1);
     if (!rest.length) return {door: 'app', token: ''};
+    if (rest.join('/') === '.well-known/oauth-protected-resource') return {door: 'metadata', token: ''};
     return rest.length === 1 && tokenOk(rest[0]) ? {door: 'link', token: rest[0]} : {door: 'none', token: ''};
+  }
+  /* OAuth 2.1 (29 Dec 2026): the primary way in. The assistant is given only the bare server address (not a secret),
+     discovers Supabase Auth from this metadata, and the person approves it on LOWiSPIKE's consent page. Nothing secret
+     is copied by hand. The token link stays as a fallback for assistants that cannot do OAuth. */
+  function mcpUrl(base) { return s(base).replace(/\/+$/, '') + '/functions/v1/' + FN; }
+  function resourceMetadata(base) {
+    var b = s(base).replace(/\/+$/, '');
+    return {resource: mcpUrl(b), authorization_servers: [b + '/auth/v1'], bearer_methods_supported: ['header'],
+      scopes_supported: ['openid', 'email', 'profile', 'offline_access'], resource_name: 'LOWiSPIKE Creator Studio'};
+  }
+  function challenge(base) { return 'Bearer resource_metadata="' + mcpUrl(base) + '/.well-known/oauth-protected-resource"'; }
+  /* Claims an OAuth access token must carry (signature checked by the function against Supabase's JWKS): issuer pinned
+     to this project, not expired, audience is Supabase's user audience (or this resource), a real user id, and a
+     client_id — an ordinary app session has none, so it can never be replayed here as an assistant. */
+  var UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function claimsOk(c, base, nowSec) {
+    if (!obj(c)) return false;
+    var b = s(base).replace(/\/+$/, ''), now = +nowSec || Math.floor(Date.now() / 1000);
+    if (c.iss !== b + '/auth/v1') return false;
+    if (!(+c.exp > now)) return false;
+    if (c.nbf != null && +c.nbf > now + 60) return false;
+    var aud = Array.isArray(c.aud) ? c.aud : [c.aud];
+    if (aud.indexOf('authenticated') < 0 && aud.indexOf(mcpUrl(b)) < 0) return false;
+    if (!UUIDRE.test(s(c.sub))) return false;
+    if (!s(c.client_id)) return false;
+    if (c.role != null && c.role !== 'authenticated') return false;
+    return true;
   }
   function linkUrl(base, token) { return s(base).replace(/\/+$/, '') + '/functions/v1/' + FN + '/' + token; }
   /* an Origin header is sent by browsers only. None is fine (an assistant's server); a web page must be https (or this computer).
      The link itself is the secret and no cookie is ever read, so a page that does not know the link gets nowhere. */
   function originOk(o) { return o == null || o === '' || /^https:\/\/[a-z0-9.-]{1,253}(:\d{1,5})?$/i.test(o) || /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i.test(o); }
-  var CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400',
+  var CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Expose-Headers': 'WWW-Authenticate', 'Access-Control-Max-Age': '86400',
     'Access-Control-Allow-Headers': 'content-type, accept, authorization, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id'};
 
   /* ---------------- what an assistant is told once ---------------- */
@@ -496,7 +524,7 @@ const module = { exports: {} };
   var TX = {
     rowT: ['Connect your AI', 'Deine KI verbinden', 'Conecta tu IA'],
     rowS: ['Your assistant writes and queues videos here', 'Dein Assistent schreibt Videos und legt sie hier bereit', 'Tu asistente escribe vídeos y los deja listos aquí'],
-    lead: ['Give your AI assistant a private link to this Studio. It prepares your videos here, and you make them.', 'Gib deinem KI-Assistenten einen privaten Link zu diesem Studio. Er bereitet deine Videos hier vor, und du machst sie.', 'Dale a tu asistente de IA un enlace privado a este Studio. Prepara tus vídeos aquí y tú los haces.'],
+    lead: ['Connect your AI assistant to this Studio. You approve it here — no password to copy. It prepares your videos, and you make them.', 'Verbinde deinen KI-Assistenten mit diesem Studio. Du bestätigst es hier — kein Passwort zum Kopieren. Er bereitet deine Videos vor, und du machst sie.', 'Conecta tu asistente de IA a este Studio. Lo apruebas aquí, sin copiar ninguna contraseña. Prepara tus vídeos y tú los haces.'],
     canT: ['Your assistant can', 'Dein Assistent kann', 'Tu asistente puede'],
     can1: ['Read your swipe file', 'Deine Swipe-Datei lesen', 'Leer tu archivo de swipe'],
     can2: ['Write scripts in your voice', 'Skripte in deiner Stimme schreiben', 'Escribir guiones con tu voz'],
@@ -515,10 +543,10 @@ const module = { exports: {} };
     once: ['Shown once. Anyone with this link can read your swipe file and queue videos: treat it like a password.',
       'Nur einmal sichtbar. Wer diesen Link hat, kann deine Swipe-Datei lesen und Videos bereitlegen: Behandle ihn wie ein Passwort.',
       'Se muestra una sola vez. Quien tenga este enlace puede leer tu archivo de swipe y dejar vídeos listos: trátalo como una contraseña.'],
-    howT: ['Add it to your assistant', 'So kommt er in deinen Assistenten', 'Añádelo a tu asistente'],
-    how1: ['Open your assistant’s settings.', 'Öffne die Einstellungen deines Assistenten.', 'Abre los ajustes de tu asistente.'],
-    how2: ['Find Connectors or Custom tools.', 'Suche „Konnektoren“ oder „Eigene Tools“.', 'Busca Conectores o Herramientas personalizadas.'],
-    how3: ['Add a custom connector and paste the link.', 'Füge einen eigenen Konnektor hinzu und setze den Link ein.', 'Añade un conector personalizado y pega el enlace.'],
+    howT: ['Connect in three taps', 'In drei Schritten verbinden', 'Conecta en tres pasos'],
+    how1: ['In your assistant, add a custom connector with the server address above.', 'Füge in deinem Assistenten einen eigenen Konnektor mit der Server-Adresse oben hinzu.', 'En tu asistente, añade un conector personalizado con la dirección del servidor de arriba.'],
+    how2: ['Your assistant opens LOWiSPIKE. Sign in if it asks.', 'Dein Assistent öffnet LOWiSPIKE. Melde dich an, wenn es gefragt wird.', 'Tu asistente abre LOWiSPIKE. Inicia sesión si te lo pide.'],
+    how3: ['Tap Approve. Done — nothing secret to paste anywhere.', 'Tippe auf „Erlauben“. Fertig — nichts Geheimes zum Einfügen.', 'Toca Aprobar. Listo: nada secreto que pegar.'],
     sayT: ['Then say to it', 'Sag dann zu ihm', 'Luego dile'],
     say1: ['Look at my swipe file, take the strongest video and write me a remake. Queue it.', 'Schau in meine Swipe-Datei, nimm das stärkste Video und schreib mir ein Remake. Leg es bereit.', 'Mira mi archivo de swipe, elige el vídeo más fuerte y escríbeme un remake. Déjalo listo.'],
     say2: ['Write three short videos in my voice and queue them.', 'Schreib drei kurze Videos in meiner Stimme und leg sie bereit.', 'Escribe tres vídeos cortos con mi voz y déjalos listos.'],
@@ -550,13 +578,21 @@ const module = { exports: {} };
       'Links laufen nie ab. Ein neuer Link schaltet keinen alten aus; schalte nur den aus, den du wählst.',
       'Los enlaces nunca caducan. Uno nuevo nunca apaga uno anterior; apaga solo el que elijas.'],
     can4: ['Make your food videos and send them back here', 'Deine Essens-Videos machen und hierher zurücksenden', 'Crear tus vídeos de comida y devolverlos aquí'],
-    notYet: ['Connecting an assistant is not switched on yet.', 'Das Verbinden eines Assistenten ist noch nicht eingeschaltet.', 'Conectar un asistente aún no está activado.']
+    notYet: ['Connecting an assistant is not switched on yet.', 'Das Verbinden eines Assistenten ist noch nicht eingeschaltet.', 'Conectar un asistente aún no está activado.'],
+    oauthT: ['Your assistant’s server address', 'Die Server-Adresse für deinen Assistenten', 'La dirección del servidor para tu asistente'],
+    oauthNote: ['This address is not a secret. Your assistant asks you to approve it here, and you can switch it off below at any time.', 'Diese Adresse ist kein Geheimnis. Dein Assistent bittet dich hier um Erlaubnis, und du kannst ihn unten jederzeit ausschalten.', 'Esta dirección no es secreta. Tu asistente te pide aprobación aquí y puedes desactivarlo abajo cuando quieras.'],
+    grantsT: ['Connected assistants', 'Verbundene Assistenten', 'Asistentes conectados'],
+    grantsNone: ['None yet. Connect one with the address above.', 'Noch keiner. Verbinde einen mit der Adresse oben.', 'Ninguno todavía. Conecta uno con la dirección de arriba.'],
+    revoke: ['Switch off', 'Ausschalten', 'Desactivar'],
+    revoked: ['Switched off. It must ask again to connect.', 'Ausgeschaltet. Er muss erneut um Erlaubnis bitten.', 'Desactivado. Tendrá que pedir permiso otra vez.'],
+    legacyT: ['Older way: a private link', 'Älterer Weg: ein privater Link', 'Forma anterior: un enlace privado'],
+    legacyNote: ['Only for assistants that cannot connect with Approve above. This link is a password.', 'Nur für Assistenten, die sich oben nicht mit „Erlauben“ verbinden können. Dieser Link ist ein Passwort.', 'Solo para asistentes que no pueden conectarse con Aprobar. Este enlace es una contraseña.']
   };
   function langOf(l) { l = s(l).slice(0, 2).toLowerCase(); return has(LI, l) ? l : 'en'; }
   function t(k, lang, o) { var a = TX[k], v = a ? a[LI[langOf(lang)]] : k; if (o) v = v.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return v; }
 
   var api = {MODERN: MODERN, LEGACY: LEGACY, VERSIONS: VERSIONS, SERVER: SERVER, LIMITS: LIMITS, ERR: ERR, FN: FN, CORS: CORS, INSTRUCTIONS: INSTRUCTIONS, NOTE: NOTE, TX: TX,
-    tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
+    tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, mcpUrl: mcpUrl, resourceMetadata: resourceMetadata, challenge: challenge, claimsOk: claimsOk, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
     find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, foodJobOf: foodJobOf, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);

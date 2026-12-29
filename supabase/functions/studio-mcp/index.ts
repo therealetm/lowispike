@@ -158,6 +158,66 @@ async function link(req: Request, token: string): Promise<Response> {
   return r.body === undefined ? new Response(null, { status: r.status, headers: h }) : new Response(JSON.stringify(r.body), { status: r.status, headers: { ...h, ...JSON_H } });
 }
 
+
+/* ---------------- the OAuth assistant door (29 Dec 2026, primary; token link = fallback) ----------------
+   GET  .../studio-mcp/.well-known/oauth-protected-resource -> RFC 9728 metadata naming Supabase Auth.
+   POST .../studio-mcp with MCP JSON-RPC + OAuth Bearer token -> same tools, token's own user only.
+   No/invalid token -> 401 + WWW-Authenticate so the client starts OAuth and the person approves at /oauth/consent.
+   Signature verified against Supabase JWKS (ES256/RS256 only); claims checked in connect-core (claimsOk).
+   Supabase does not yet bind aud to this resource (aud="authenticated"); client_id + pinned issuer + JWKS +
+   own-user scoping compensate. See docs/studio-oauth-setup.md. Nothing about a token is logged. */
+const b64url = (s: string) => { const b = s.replace(/-/g, "+").replace(/_/g, "/"); const bin = atob(b + "=".repeat((4 - b.length % 4) % 4)); return Uint8Array.from(bin, (c) => c.charCodeAt(0)); };
+let jwksCache: { at: number; keys: Row[] } = { at: 0, keys: [] };
+async function jwks(): Promise<Row[]> {
+  if (Date.now() - jwksCache.at < 3600000 && jwksCache.keys.length) return jwksCache.keys;
+  const r = await fetch(URL0 + "/auth/v1/.well-known/jwks.json"); if (!r.ok) { await r.body?.cancel(); throw new Error("jwks"); }
+  const j = await r.json(); const keys = Array.isArray(j?.keys) ? j.keys : [];
+  jwksCache = { at: Date.now(), keys }; return keys;
+}
+async function oauthWho(req: Request): Promise<{ uid: string; client: string } | null> {
+  const m = /^Bearer\s+(\S+)$/.exec(req.headers.get("authorization") || ""); if (!m) return null;
+  const parts = m[1].split("."); if (parts.length !== 3) return null;
+  try {
+    const head = JSON.parse(new TextDecoder().decode(b64url(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(b64url(parts[1])));
+    if (!CC.claimsOk(claims, URL0)) return null;
+    const alg = String(head?.alg || "");
+    if (alg !== "ES256" && alg !== "RS256") return null;
+    const keys = await jwks(); const key = keys.find((k) => k.kid === head.kid) || keys[0];
+    if (!key) return null;
+    const params = alg === "ES256" ? { name: "ECDSA", namedCurve: "P-256" } : { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+    const verifyParams = alg === "ES256" ? { name: "ECDSA", hash: "SHA-256" } : { name: "RSASSA-PKCS1-v1_5" };
+    const pub = await crypto.subtle.importKey("jwk", key as JsonWebKey, params as AlgorithmIdentifier, false, ["verify"]);
+    const ok = await crypto.subtle.verify(verifyParams as AlgorithmIdentifier, pub, b64url(parts[2]), new TextEncoder().encode(parts[0] + "." + parts[1]));
+    return ok ? { uid: String(claims.sub), client: String(claims.client_id) } : null;
+  } catch (_e) { return null; }
+}
+const challenge = () => new Response(JSON.stringify({ error: "unauthorized" }),
+  { status: 401, headers: { ...(CC.CORS as Record<string, string>), ...JSON_H, "WWW-Authenticate": CC.challenge(URL0) } });
+async function metadata(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CC.CORS as Record<string, string> });
+  if (req.method !== "GET") return new Response(null, { status: 405, headers: { ...(CC.CORS as Record<string, string>), Allow: "GET, OPTIONS" } });
+  return new Response(JSON.stringify(CC.resourceMetadata(URL0)), { status: 200, headers: { ...(CC.CORS as Record<string, string>), ...JSON_H, "Cache-Control": "public, max-age=3600" } });
+}
+async function oauth(req: Request, text: string): Promise<Response> {
+  const h = CC.CORS as Record<string, string>;
+  if (!CC.originOk(req.headers.get("origin"))) return new Response(null, { status: 403, headers: h });
+  const me = await oauthWho(req); if (!me) return challenge();
+  let owner = false;
+  try {
+    const o = await fetch(URL0 + "/rest/v1/rpc/is_app_owner", { method: "POST", headers: { apikey: ANON, Authorization: req.headers.get("authorization") || "", ...JSON_H }, body: "{}" });
+    owner = o.ok && (await o.json()) === true;
+    if (!owner && (await call("studio_member_uid", { p: me.uid })) !== true) return new Response(null, { status: 403, headers: h });
+    const use = await call("studio_oauth_use", { p_uid: me.uid, p_client: await sha256(me.client), p_max: CC.LIMITS.calls }) as Row | null;
+    if (!use || use.ok !== true) return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: CC.ERR.request, message: "Daily limit reached" } }), { status: 429, headers: { ...h, ...JSON_H } });
+  } catch (_e) { return new Response(null, { status: 503, headers: h }); }
+  const headers: Record<string, string> = {};
+  for (const k of ["mcp-protocol-version", "mcp-method", "mcp-name"]) { const v = req.headers.get(k); if (v != null) headers[k] = v; }
+  let r: { status: number; body?: unknown };
+  try { r = await CC.rpc({ headers, text }, { rc: RC, store: storeOf(me.uid, owner), over: false }); } catch (_e) { return new Response(null, { status: 500, headers: h }); }
+  return r.body === undefined ? new Response(null, { status: r.status, headers: h }) : new Response(JSON.stringify(r.body), { status: r.status, headers: { ...h, ...JSON_H } });
+}
+
 /* ---------------- the Studio page's door ---------------- */
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") || "";
@@ -180,12 +240,12 @@ async function stateOf(uid: string, owner: boolean): Promise<Row> {
   return { on: st?.on === true, since: st?.since || null, used: st?.used || null, waiting: Number(st?.waiting) || 0,
     links: Array.isArray(links) ? links : [], saved: CC.cardsOf(studio, RC).length, own: CC.rawCards({ doc: studio.doc }).length, backed: !!studio.doc };
 }
-async function app(req: Request): Promise<Response> {
+async function app(req: Request, preRead?: string): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (!req.headers.get("authorization")) return gone();        /* an assistant that was given the bare address: the same nothing */
   if (req.method !== "POST") return out(req, 405, { error: "method" });
   const o = req.headers.get("origin") || ""; if (o && !ORIGINS.some((r) => r.test(o))) return out(req, 403, { error: "origin" });
-  const text = await take(req, CC.LIMITS.appBody); if (text == null) return out(req, 413, { error: "too_large" });
+  const text = preRead != null ? (preRead.length > CC.LIMITS.appBody ? null : preRead) : await take(req, CC.LIMITS.appBody); if (text == null) return out(req, 413, { error: "too_large" });
   let b: Row = {}; try { const j = JSON.parse(text); if (j && typeof j === "object" && !Array.isArray(j)) b = j; else throw new Error("shape"); } catch (_e) { return out(req, 400, { error: "bad_request" }); }
   const me = await who(req); if (!me.uid) return out(req, 401, { error: "sign_in" });
   try {
@@ -207,8 +267,7 @@ async function app(req: Request): Promise<Response> {
     if (b.action === "job_create") {
       const payload = CC.foodJobOf(b);
       if (!payload) return out(req, 400, { error: "bad_request" });
-      const st = await call("studio_connect_state", { p_uid: me.uid }) as Row;
-      if (!st?.on) return out(req, 409, { error: "no_link" });
+      /* No legacy link needed: an OAuth-approved assistant (or a link) picks the job up. Queueing is the person's own tap. */
       const made = await call("studio_job_create", { p_uid: me.uid, p_kind: "food_video", p_title: payload.title, p_payload: payload }) as Row | null;
       if (!made || made.error) return out(req, 429, { error: String(made?.error || "full") });
       return out(req, 200, { ok: true, id: made.id, waiting: made.waiting });
@@ -235,7 +294,19 @@ async function app(req: Request): Promise<Response> {
   } catch (_e) { return out(req, 503, { error: "try_again" }); }
 }
 
-Deno.serve((req) => {
+Deno.serve(async (req) => {
   const d = CC.doorOf(new URL(req.url).pathname);
-  return d.door === "app" ? app(req) : d.door === "link" ? link(req, d.token) : Promise.resolve(gone());
+  if (d.door === "metadata") return metadata(req);
+  if (d.door === "link") return link(req, d.token);
+  if (d.door !== "app") return gone();
+  /* Bare address, two doors: Studio page ({action:...}, person's session) vs OAuth assistant (MCP JSON-RPC, Bearer).
+     MCP without a valid token gets the OAuth challenge; page without a session keeps the empty 404. */
+  if (req.method === "OPTIONS") return app(req);
+  if (req.method !== "POST") return req.headers.get("authorization") ? new Response(null, { status: 405, headers: { ...(CC.CORS as Record<string, string>), Allow: "POST, OPTIONS" } }) : challenge();
+  const text = await take(req, CC.LIMITS.body);
+  if (text == null) return new Response(JSON.stringify({ jsonrpc: "2.0", error: { code: CC.ERR.request, message: "Request too large" } }), { status: 413, headers: { ...(CC.CORS as Record<string, string>), ...JSON_H } });
+  let b: Row = {}; try { const j = JSON.parse(text); if (j && typeof j === "object" && !Array.isArray(j)) b = j; } catch (_e) { /* not JSON */ }
+  if (typeof b.action === "string") return app(req, text);
+  if (!req.headers.get("authorization")) return challenge();
+  return oauth(req, text);
 });

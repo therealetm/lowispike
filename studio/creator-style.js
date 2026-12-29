@@ -519,7 +519,7 @@
     if (!ok()) return '';
     var s = sel();
     /* a short phone has room for one line (.cs-wl-1): "Text for a video", or "Text like @creator" once one is chosen */
-    return '<button type="button" class="cs-wl" data-sty="open" data-from="space" aria-label="' + esc(t('spT') + ': ' + (s ? t('spS', {h: who(s)}) : t('spS0'))) + '"><span class="cs-wl-i">' + PEN + '</span><span class="cs-wl-tx"><b>' + esc(t('spT')) + '</b><small>' + esc(s ? t('spS', {h: who(s)}) : t('spS0')) + '</small>' +
+    return '<button type="button" class="bx-t bx-low bx-k-grey cs-wl" data-sty="open" data-from="space" aria-label="' + esc(t('spT') + ': ' + (s ? t('spS', {h: who(s)}) : t('spS0'))) + '"><span class="bx-i cs-wl-i">' + PEN + '</span><span class="cs-wl-tx"><b>' + esc(t('spT')) + '</b><small>' + esc(s ? t('spS', {h: who(s)}) : t('spS0')) + '</small>' +
       '<span class="cs-wl-1" aria-hidden="true">' + esc(s ? t('spOne', {h: who(s)}) : t('spT')) + '</span></span>' + chev + '</button>';
   }
 

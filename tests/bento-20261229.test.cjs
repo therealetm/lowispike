@@ -55,3 +55,27 @@ test('chapter names without the word module, lengths as a clock', () => {
   assert.strictEqual(C.chapter('Module 1 · Start clean'), 'Start clean'); assert.strictEqual(C.chapter('Modul 2: Los'), 'Los'); assert.strictEqual(C.chapter('Módulo 3 - Ya'), 'Ya'); assert.strictEqual(C.chapter('Modules'), 'Modules'); assert.strictEqual(C.chapter('Module 4'), 'Module 4'); assert.strictEqual(C.chapter(''), '');
   assert.deepStrictEqual([42, 60, 125, 0, 'x'].map(C.clock), ['0:42', '1:00', '2:05', '', '']);
 });
+
+/* the other Studio tabs, the same night */
+const HOME = R('studio/home.js'), SPACE = R('studio/space.js'), HUB = R('studio/hub.css'), CR = R('studio/creators.js'), SHELF = R('studio/ai-shelf.js');
+test('every Studio tab is one tray: Studio, Swipe file, Download, menu; none keeps a list or a card of the old look', () => {
+  assert.match(SPACE, /'<section class="bx cs">'/); assert.match(HOME, /SWH\.className = 'bx st-sw st-hubsw'/); assert.match(HOME, /DLH\.className = 'bx st-dl'/); assert.match(HOME, /'<div class="bx st-you">'/);
+  const you = HOME.slice(HOME.indexOf('  function youHTML()'), HOME.indexOf('  function youHTML()') + 2600).split('\n  }\n')[0]; assert.doesNotMatch(you, /ld-list|ld-label/); assert.match(you, /bx-k-pink/); assert.match(you, /bx-k-grey/);
+  assert.match(HOME, /function row\(k, icon, title, sub, extra\) \{ return '<button type="button" class="bx-t bx-low ld-row st-row"/);
+});
+
+test('one strongest light a tab: the camera on Studio, the prepared list on Download', () => {
+  assert.strictEqual((SPACE.match(/bx-high/g) || []).length, 1); assert.match(SPACE, /bx-high cs-film/); assert.match(R('studio/inbox.js'), /bx-t bx-high bx-k-amber st-dc in-card/); assert.doesNotMatch(HOME, /bx-high/); assert.doesNotMatch(CR, /bx-high/);
+});
+
+test('nothing lies over the front page, and a row is always full', () => {
+  assert.doesNotMatch(HUB + SPACE, /cs-recw/); assert.doesNotMatch(HUB.slice(HUB.indexOf('29 Dec 2026, night: the five tabs')), /position:fixed/);
+  const wide = new Function('return ' + /function wide\(n\) \{.*\}/.exec(CR)[0])();
+  for (let n = 1; n < 20; n++) { const w = wide(n) === ' bx-w2' ? 2 : wide(n) === ' bx-w3' ? 3 : 1; assert.strictEqual((n - 1 + w) % 3, 0, n + ' creators'); }
+  assert.match(BX, /\.bx-fill>\.bx-t\.bx-w2\{grid-column:span 2\}/); assert.match(SHELF, /k = l\.length % 3; return tiles\(l\) \+ \(k \? plus\(k === 1 \? 2 : 1\) : ''\)/);
+  assert.match(HUB, /\.bx-rows>\.bx-t\.ld-row:last-child:nth-child\(odd\)\{grid-column:span 6;/);
+});
+
+test('the creators are rounded squares, not circles', () => {
+  const css = R('studio/creators.css'); assert.match(css, /\.cr-face\{[^}]*border-radius:28%/); assert.doesNotMatch(/\.cr-face\{[^}]*\}/.exec(css)[0], /50%/);
+});

@@ -58,7 +58,7 @@
     ownerOnly: ['This is only open for the app owner for now.', 'Das ist vorerst nur für den App-Besitzer offen.', 'Por ahora solo está abierto para el dueño de la app.'],
     noVids: ['No videos written down yet.', 'Noch keine Videos aufgeschrieben.', 'Aún no hay vídeos transcritos.'],
     cardT: ['Your creators', 'Deine Creator', 'Tus creadores'], cardS: ['Tap a face and chat with what they said.', 'Tipp ein Gesicht an und chatte mit dem, was sie gesagt haben.', 'Toca una cara y chatea con lo que dijeron.'],
-    cardGo: ['Open', 'Öffnen', 'Abrir'], cardAll: ['Ask everything', 'Alles fragen', 'Preguntar a todo']
+    cardGo: ['See all', 'Alle ansehen', 'Ver todos'], cardAll: ['Ask everything', 'Alles fragen', 'Preguntar a todo']
   };
   function t(k, o) { var s = T[k][I]; if (o) Object.keys(o).forEach(function (n) { s = s.replace('%' + n, o[n]); }); return s; }
   var esc = C.esc, P = function () { return W.StudioPages; };
@@ -100,11 +100,13 @@
     var on = P() && (P().get('crplace') || P().get('crchat') || P().get('crvids'));
     if (on && LIST && LIST.some(function (c) { return c.running; })) POLL = setTimeout(load, D.hidden ? 30000 : 5000);
   }
-  function tile(c) {
+  /* a row is always full (../bento.css): "Everything" is as wide as the places that would stay empty */
+  function wide(n) { return n % 3 === 2 ? ' bx-w2' : n % 3 === 1 ? ' bx-w3' : ''; }
+  function tile(c, all) {
     var n = nameOf(c), pr = C.progress(c), sub = c.key === 'all' ? countLine(TOTAL) : countLine(c.videos);
     var run = '';
     if (pr) run = '<span class="cr-run" role="status"><span class="cr-bar' + (WAIT ? '' : ' run') + '"><i style="width:' + pr.pct + '%"></i></span><span class="cr-runl">' + esc(pr.finding ? t('finding') : t('of', {d: pr.done, t: pr.total})) + '</span></span>';
-    return '<div class="cr-tile' + (pr ? ' is-run' : '') + '" role="listitem"><button type="button" class="cr-open" data-cr="open" data-key="' + esc(c.key) + '" aria-label="' + esc(t('openL', {s: n}) + ', ' + (c.list ? t('playlist') + ', ' : '') + sub) + '">' + face(c, 72) +
+    return '<div class="bx-t bx-low cr-tile' + (pr ? ' is-run' : '') + (c.key === 'all' ? wide(all) : '') + '" role="listitem"><button type="button" class="cr-open" data-cr="open" data-key="' + esc(c.key) + '" aria-label="' + esc(t('openL', {s: n}) + ', ' + (c.list ? t('playlist') + ', ' : '') + sub) + '">' + face(c, 72) +
       '<b>' + esc(n) + '</b><small>' + esc(sub) + '</small>' + run + '</button>' +
       (pr && owner() && !OLD ? '<button type="button" class="cr-stop" data-cr="stop" data-key="' + esc(c.key) + '"' + (STOPPING[c.key] ? ' disabled' : '') + ' aria-label="' + esc(t('stopL', {s: n})) + '">' + esc(t('stop')) + '</button>' : '') + '</div>';
   }
@@ -113,8 +115,8 @@
       : '<p class="cr-empty" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t('loading')) + '</p>';
     var h = '';
     if (WAIT && LIST.some(function (c) { return c.running; })) h += '<p class="cr-wait" role="status">⏳ ' + esc(t('wait')) + '</p>';
-    h += '<div class="cr-grid" role="list">' + tile({key: 'all'}) + LIST.map(tile).join('') +
-      (owner() ? '<div class="cr-tile" role="listitem"><button type="button" class="cr-open cr-addb" data-cr="add" aria-label="' + esc(t('addL')) + '"><span class="cr-face cr-face-add" style="width:72px;height:72px" aria-hidden="true">+</span><b>' + esc(t('add')) + '</b><small>' + esc(t('addL')) + '</small></button></div>' : '') + '</div>';
+    h += '<div class="bx bx-fill bx-k-pink cr-grid" role="list">' + tile({key: 'all'}, 1 + LIST.length + (owner() ? 1 : 0)) + LIST.map(function (c) { return tile(c); }).join('') +
+      (owner() ? '<div class="bx-t bx-low cr-tile" role="listitem"><button type="button" class="cr-open cr-addb" data-cr="add" aria-label="' + esc(t('addL')) + '"><span class="cr-face cr-face-add" style="width:72px;height:72px" aria-hidden="true">+</span><b>' + esc(t('add')) + '</b><small>' + esc(t('addL')) + '</small></button></div>' : '') + '</div>';
     if (!LIST.length) h += '<p class="cr-empty">' + esc(t('empty')) + '</p>';
     return h;
   }
@@ -280,12 +282,12 @@
 
   /* ---------- the door on the Download tab (studio/home.js puts cardHTML() there) ---------- */
   function cardHTML() {
-    var cs = (LIST || []).slice(0, 5), more = LIST ? LIST.length - cs.length : 0;
-    var faces = '<button type="button" class="cr-mini" data-cr="openall" aria-label="' + esc(t('openL', {s: t('all')})) + '">' + face({key: 'all'}, 52) + '<small>' + esc(t('all')) + '</small></button>' +
-      cs.map(function (c) { var pr = C.progress(c); return '<button type="button" class="cr-mini' + (pr ? ' is-run' : '') + '" data-cr="open" data-key="' + esc(c.key) + '" aria-label="' + esc(t('openL', {s: nameOf(c)})) + '">' + face(c, 52) + '<small>' + esc(pr && pr.total ? pr.done + '/' + pr.total : nameOf(c)) + '</small></button>'; }).join('') +
-      (more > 0 ? '<button type="button" class="cr-mini" data-cr="place" aria-label="' + esc(t('place')) + '"><span class="cr-face cr-face-add" style="width:52px;height:52px" aria-hidden="true">+' + more + '</span><small>' + esc(t('place')) + '</small></button>' : '');
-    return '<section class="st-dc cr-card" data-dc="cr" aria-label="' + esc(t('cardT')) + '"><div class="cr-card-h"><span class="st-dc-tx"><b>' + esc(t('cardT')) + '</b><small>' + esc(t('cardS')) + '</small></span></div>' +
-      '<div class="cr-row">' + faces + '</div><div class="st-dc-b"><button type="button" class="st-wb pri" data-cr="place">' + esc(t('cardGo')) + '</button></div></section>';
+    var cs = (LIST || []).slice(0, (LIST || []).length > 5 ? 4 : 5), more = LIST ? LIST.length - cs.length : 0;
+    var faces = '<button type="button" class="bx-t bx-low cr-mini' + wide(1 + cs.length + (more > 0 ? 1 : 0)) + '" data-cr="openall" aria-label="' + esc(t('openL', {s: t('all')})) + '">' + face({key: 'all'}, 52) + '<small>' + esc(t('all')) + '</small></button>' +
+      cs.map(function (c) { var pr = C.progress(c); return '<button type="button" class="bx-t bx-low cr-mini' + (pr ? ' is-run' : '') + '" data-cr="open" data-key="' + esc(c.key) + '" aria-label="' + esc(t('openL', {s: nameOf(c)})) + '">' + face(c, 52) + '<small>' + esc(pr && pr.total ? pr.done + '/' + pr.total : nameOf(c)) + '</small></button>'; }).join('') +
+      (more > 0 ? '<button type="button" class="bx-t bx-low cr-mini" data-cr="place" aria-label="' + esc(t('place')) + '"><span class="cr-face cr-face-add" style="width:52px;height:52px" aria-hidden="true">+' + more + '</span><small>' + esc(t('place')) + '</small></button>' : '');
+    return '<section class="cr-card bx-k-pink" data-dc="cr" aria-label="' + esc(t('cardT')) + '"><div class="bx-h cr-card-h"><h2>' + esc(t('cardT')) + '</h2><button type="button" class="cs-all" data-cr="place" aria-label="' + esc(t('place')) + '">' + esc(t('cardGo')) + ' ›</button></div>' +
+      '<p class="cr-card-s">' + esc(t('cardS')) + '</p><div class="bx-g bx-fill cr-row">' + faces + '</div></section>';
   }
   function paintCard() { var el = D.querySelector('.cr-cardw'); if (el) { var h = cardHTML(); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } } }
   function mountCard(host) { if (!host) return; host.classList.add('cr-cardw'); wire(host); paintCard(); if (!LIST && !LOADING) load(); }

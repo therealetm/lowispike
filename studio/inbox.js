@@ -90,7 +90,7 @@
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
         (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + btn('hide', l.id, t('hide'), false, !!b);
     }
-    return '<section class="st-dc in-card" aria-label="' + esc(l.title) + '">' + (j ? '<button type="button" class="st-dc-h in-open" data-in="see" data-id="' + esc(l.id) + '">' : '<div class="st-dc-h">') + '<span class="st-dc-i" aria-hidden="true">' + ICON + '</span>' +
+    return '<section class="bx-t bx-high bx-k-amber st-dc in-card" aria-label="' + esc(l.title) + '">' + (j ? '<button type="button" class="st-dc-h in-open" data-in="see" data-id="' + esc(l.id) + '">' : '<div class="st-dc-h">') + '<span class="bx-i st-dc-i" aria-hidden="true">' + ICON + '</span>' +
       '<span class="st-dc-tx"><b>' + esc(l.title) + '</b><small>' + esc(sub) + '</small>' + (line ? '<small role="status">' + esc(line) + '</small>' : '') + (j ? '<small class="in-see">' + esc(t('see')) + '</small>' : '') + '</span>' + (j ? CHEV + '</button>' : '</div>') + bar +
       (btns ? '<div class="st-dc-b">' + btns + '</div>' : '') + '</section>';
   }

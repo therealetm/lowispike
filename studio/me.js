@@ -399,7 +399,7 @@
   }
   function front() {
     if (!KNOWN && !LOADING && onScreen() && Date.now() - ASKAT > 60000) { ASKAT = Date.now(); load().catch(function () { if (MISS++ < 5) ASKAT = 0; }); }   /* right after the start the sign-in is not ready yet: the next paint of the page asks again */
-    return '<button type="button" class="me-card me-front" data-me-card="1">' + frontIn() + '</button>';
+    return '<button type="button" class="bx-t bx-low bx-k-violet me-card me-front" data-me-card="1">' + frontIn() + '</button>';
   }
   /* on the page of one video (studio/handoff.js): the place is made up, before it is sent and when the preview is here */
   function placeNote(j, after) {

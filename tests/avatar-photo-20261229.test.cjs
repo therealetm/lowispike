@@ -50,7 +50,7 @@ test('the AI you is made from the whole photo', () => {
   assert.deepEqual(f({avatarUrl: b + '-hd-1536x2048.jpg', avatar: 'data:image/jpeg;base64,AA'}), [b + '-hd-big.jpg', b + '-hd-1536x2048.jpg', 'data:image/jpeg;base64,AA']); assert.deepEqual(f({avatarUrl: b + '-hd.jpg'}), [b + '-hd-big.jpg', b + '-hd.jpg']); assert.deepEqual(f({avatarUrl: b + '.jpg'}), [b + '.jpg']);
 });
 test('"More photos of you" stands on the Studio\'s front page, right under the two videos', () => {
-  assert.match(space, /<div class="cs-mks">' \+ mk \+ '<\/div>' \+ \(W\.StudioMe && W\.StudioMe\.front \? W\.StudioMe\.front\(\) : ''\)/); assert.match(me, /fT: \['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'\]/);
+  assert.match(space, /<div class="bx-g cs-mks">' \+ film \+ mk \+ \(W\.StudioMe && W\.StudioMe\.front \? W\.StudioMe\.front\(\) : ''\)/); assert.match(me, /fT: \['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'\]/);
   assert.match(me, /onScreen\(\) && Date\.now\(\) - ASKAT > 60000/, 'nothing is asked for a page nobody looks at, and not at every paint');
 });
 function shelf() {

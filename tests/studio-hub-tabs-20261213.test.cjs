@@ -39,7 +39,7 @@ test('Download: one field, big symbols; the owner gets channel, transcript, vide
   assert.match(p, /\(own \? dcard\('ch', 'chan', t\('chT'\)/, 'whole channel: owner only (the tx queue is owner only on the server)');
   assert.match(p, /dcard\('tx', 'words', t\('txT'\), t\(own \? 'txS' : 'txS2'\)/, 'transcript for everyone, the right promise for each');
   assert.match(p, /\(own \? dcard\('vid', 'phone', t\('vT'\)/, 'saving a video: owner only (supabase/functions/dl is owner only)');
-  assert.match(p, /\(own \? '<div class="ld-list st-dl-k">' \+ row\('know'/, "the owner's Knowledge never shows to anyone else");
+  assert.match(p, /\(own \? dcard\('vid'[^\n]* \+ row\('know'/, "the owner's Knowledge never shows to anyone else");
   /* 27 Dec 2026 (night, Emmanuel: "Open this up so other people can also use it ... daily limits"): one YouTube video is for every
      member; only a whole channel or playlist stays the owner's */
   assert.match(p, /var yt = !own && d\.lists\.length > 0;/, 'one YouTube video is offered to everyone');
@@ -81,8 +81,8 @@ test('norm: rail 48/24, tabs 40/20, active #1A3D4A with the #6FE2D2 edge, input 
   assert.match(HUB, /\.st-dl-in\{[^}]*height:48px;[^}]*border-radius:24px;/);
   /* changed 20 Dec 2026 (studio-nav): the search and the sort are one pill (.st-qw); the 48/24 input norm is on the pill */
   assert.match(HUB, /\.st-qw\{[^}]*height:48px;[^}]*border-radius:24px;/);
-  assert.match(HUB, /\.st-dc\{padding:16px;border-radius:20px;/);
-  assert.match(HUB, /\.st-dc-i\{flex:none;width:64px;height:64px;/, 'big symbols');
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the Download cards are compartments of the box. Before: .st-dc with padding 16, radius 20 and its own glass. */ assert.match(HUB, /\.bx-t\.st-dcb,[^{]*\{[^}]*min-height:146px;padding:12px/);
+  assert.match(HUB, /\.st-dc \.st-dc-i,[^{]*\{width:44px;height:44px\}/, 'a lit symbol on each');
 });
 
 test('the bottom is never under the floating navigation, and only one blur layer (iPhone Safari)', () => {
@@ -93,8 +93,8 @@ test('the bottom is never under the floating navigation, and only one blur layer
   assert.doesNotMatch(HUB.replace(/\/\*[\s\S]*?\*\//g, ''), /:has\(/, 'no :has()');
   const blurs = HUB.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => /backdrop-filter/.test(l));
   for (const l of blurs) assert.match(l, /^\.st-tabs|^\s+-webkit-backdrop-filter:blur\(24px\)|^html\.st-hub \.ld-page,html\.st-hub \.st-page/, 'blur only on the rail and the page ground: ' + l.slice(0, 80));
-  for (const sel of ['.st-dc{', '.st-hubsw .tile{', '.st-pane .ld-row{']) { const i = HUB.indexOf(sel); assert.ok(i > 0, sel); const r = HUB.slice(i, HUB.indexOf('}', i)); assert.doesNotMatch(r, /backdrop-filter|box-shadow:0 0/, sel); }
-  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip,\.st-dc\{transition:none\}/);
+  for (const sel of ['.bx-t.st-dcb,', '.st-hubsw .tile{', '.bx-t.ld-row{']) { const i = HUB.indexOf(sel); assert.ok(i > 0, sel); const r = HUB.slice(i, HUB.indexOf('}', i)); assert.doesNotMatch(r, /backdrop-filter|box-shadow:0 0/, sel); }
+  assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip\{transition:none\}/);
 });
 
 test('the changed files load fresh (?v= bumped)', () => {

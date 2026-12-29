@@ -147,9 +147,10 @@ test('only clean lists reach the page: plain ids, https links once each, at most
   for (const k of Object.keys(P.IN._T)) assert.strictEqual(P.IN._T[k].length, 3, k + ' in en, de and es');
 });
 
-test('the Download tab gives the card its place first, for the owner only, and the script loads before the tab', () => {
+test('the Download tab gives the card its place, for the owner only, and the script loads before the tab', () => {
   assert.match(HOME, /var INB = W\.StudioInbox, inOn = !!\(own && INB && INB\.mountCard\);/);
-  assert.match(HOME, /if \(inOn\) h = '<div class="st-dl-inb"><\/div>' \+ h;\n    var c = DLH\.querySelector\('\.st-dl-c'\);/);
+  /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): after the tiles for a link, before the creators. Before: first. */
+  assert.match(HOME, /if \(inOn\) h \+= '<div class="st-dl-inb"><\/div>'; if \(crOn\) h \+= [^\n]*\n    var c = DLH\.querySelector\('\.st-dl-c'\);/);
   assert.match(HOME, /if \(inOn\) INB\.mountCard\(c\.querySelector\('\.st-dl-inb'\)\);/);
   const at = (x) => SH.indexOf('<script src="' + x);
   assert.ok(at('inbox.js?v=') > at('video-words.js?v=') && at('inbox.js?v=') > at('creators.js?v=') && at('inbox.js?v=') < at('home.js?v='));

@@ -5,7 +5,7 @@
    it (both come from --ld-accent). No round controls: everything you tap is a square, a chip or a button with words. */
 .rx-page{--rx-bg:#000;--rx-card:#14161a}
 html.st-hub .rx-page{--rx-bg:#04161f;--rx-card:#0b2430}
-.rx-page .st-pg-b{padding-bottom:0;min-height:calc(100% - 66px - env(safe-area-inset-top,0px));display:flex;flex-direction:column}
+.rx-page .st-pg-b{padding-bottom:0;min-height:calc(100% - 66px - var(--st-sat,env(safe-area-inset-top,0px)));display:flex;flex-direction:column}
 .rx-q{margin:2px 2px 6px;font-size:28px;line-height:1.14;font-weight:800;letter-spacing:-.01em;color:var(--ld-ink,#fff);text-wrap:balance}
 .rx-sub{margin:0 2px 12px;font-size:15px;line-height:1.35;color:var(--ld-ink-2)}
 .rx-fine{margin:8px 2px 0;font-size:13px;line-height:1.4;color:var(--ld-ink-2)}

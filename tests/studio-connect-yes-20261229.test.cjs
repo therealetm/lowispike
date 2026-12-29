@@ -332,12 +332,12 @@ test('the two small pages: the address an assistant sends its person to, and the
 
 test('the way in: every row of the More AI page reacts to a tap (it was dead: the rows sat outside the menu the tap handler looks in)', () => {
   const HOME = R('studio/home.js'), tap = HOME.slice(HOME.indexOf('  function onTap(e) {'), HOME.indexOf('  function onTap(e) {') + 900);
-  assert.match(tap, /inPics = b\.closest\('#pg-pics, #pg-talk, #pg-aimore'\); if \(!inMain && !inPics\) return;/);
+  assert.match(tap, /inPics = b\.closest\('#pg-pics, #pg-talk, #pg-aimore, #pg-folder, #pg-aivids'\); if \(!inMain && !inPics\) return;/);
   assert.match(HOME, /P\.push\('aimore', \{/); for (const k of ['remix', 'connect', 'pcred', 'pkey']) assert.match(HOME, new RegExp("if \\(k === '" + k + "'\\) return "), k + ' has its tap');
   assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   /* 29 Dec 2026, later (the Studio's two main rows): home.js?v=19. The talking video (remix) left the More AI page and is a main row
      (its tap is the same line, pinned above); More AI now holds credits, the assistant and the own key. Before: v=18, remix in More AI. */
-  assert.match(R('studio/index.html'), /<script src="home\.js\?v=19"><\/script>/);
+  assert.match(R('studio/index.html'), /<script src="home\.js\?v=20"><\/script>/);   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): v=20, the folder pages and the AI videos page. Before: v=19. */
   const more = HOME.slice(HOME.indexOf('  function aiMoreRows() {'), HOME.indexOf('  function aiMoreRows() {') + 700);
   assert.match(more, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\)/); assert.match(more, /rows = connectRow\(rows\);/); assert.doesNotMatch(more.split('\n  }')[0], /row\('remix'/);
 });

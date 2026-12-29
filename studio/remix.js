@@ -322,9 +322,9 @@
      page is two taps to the person's assistant. So the maker being off always leads to the assistant, never to "connect first". */
   function HO() { return W.StudioHandoff || null; }
   function hw(k, fb) { var h = HO(); return h ? h.word(k) : t(fb); }
-  function route(mode) { if (contOf()) return 'app'; var r = C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS}); return r === 'none' && HO() ? 'assistant' : r; }
+  function route(mode) { if (contOf()) return 'app'; return C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS, first: HO() ? 'assistant' : ''}); }
   function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
-  function recheckHTML() { return owner() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
+  function recheckHTML() { return owner() && !HO() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
   function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + recheckHTML(); }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   function jobBy(id) { return JOBS.filter(function (j) { return j.id === id; })[0] || null; }
@@ -483,13 +483,13 @@
   /* 29 Dec 2026: the app's own maker is off, and it is known: no red line and no "Try again" that cannot work. One calm line and the
      way that works: the connected assistant, or connecting one. The small actions below keep "Film it myself". */
   function wayHTML(d, code, rt) {
-    return '<p class="rx-now rx-calm" role="status">' + esc(C.isOff(code) ? t(code === 'offv' ? 'fOffV' : 'rOff') : t(rt === 'assistant' ? 'rAsst' : 'rNone')) + '</p>' +
-      '<div class="rx-two">' + (rt === 'assistant' ? '<button type="button" class="ld-btn ld-btn--primary' + (SENDING ? ' is-off' : '') + '" data-rx="toAsst"' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : esc(t('rSendA'))) + '</button>'
+    return '<p class="rx-now rx-calm" role="status">' + esc(rt === 'assistant' && HO() ? hw('hoLeadJob', 'rAsst') : C.isOff(code) ? t(code === 'offv' ? 'fOffV' : 'rOff') : t(rt === 'assistant' ? 'rAsst' : 'rNone')) + '</p>' +
+      '<div class="rx-two">' + (rt === 'assistant' ? '<button type="button" class="ld-btn ld-btn--primary' + (SENDING ? ' is-off' : '') + '" data-rx="toAsst"' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : esc(hw('hoT', 'rSendA'))) + '</button>'
         : '<button type="button" class="ld-btn ld-btn--primary" data-rx="connect">' + esc(t('rConnect')) + '</button>') + '</div>' +
-      (rt === 'assistant' && C.isOff(code) ? '<p class="rx-fine">' + esc(t('rAsst')) + '</p>' : '') + recheckHTML();
+      (rt === 'assistant' && (HO() || C.isOff(code)) ? '<p class="rx-fine">' + esc(hw('hoSub', 'rAsst')) + '</p>' : '') + recheckHTML();
   }
   function cardHTML(d) {
-    var code = d.fail || (!d.run && d.stage !== 'done' ? 'paused' : ''), can = !!(navigator.canShare && W.File), rt = route(d.mode), way = !!code && rt !== 'app' && (C.isOff(code) || code === 'paused'), o = '<article class="rx-card' + (bare(d) ? ' is-bare' : '') + '" data-id="' + d.id + '">' + boxHTML(d) + '<div class="rx-side">';
+    var code = d.fail || (!d.run && d.stage !== 'done' ? 'paused' : ''), can = !!(navigator.canShare && W.File), rt = route(d.mode), way = !!code && rt !== 'app' && code !== 'few', o = '<article class="rx-card' + (bare(d) ? ' is-bare' : '') + '" data-id="' + d.id + '">' + boxHTML(d) + '<div class="rx-side">';
     if (d.run) o += '<p class="rx-now" role="status" aria-live="polite">' + SPIN + '<span>' + esc(nowLine(d)) + '</span></p>' + learned(d) + (d.mode === 'video' ? '<p class="rx-fine">' + esc(t('gWait')) + '</p>' : '');
     else if (waits(d)) o += '<p class="rx-now rx-from">' + esc(t('gFromAi')) + '</p><p class="rx-qt">' + esc(d.queue.title || d.topic) + '</p><p class="rx-fine rx-qs">' + esc(C.line(d.scenes.map(function (x) { return x.say; }).filter(Boolean).join(' '), 220)) + '</p>' +
       '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="retry">' + esc(t('gMakeIt') + credLabel(C.genLeft(d, CR, false).total)) + '</button></div><p class="rx-fine">' + esc(t('gQReady')) + '</p>';

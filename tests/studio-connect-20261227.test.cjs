@@ -885,11 +885,11 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
-     its "Connect" button and its styles), and handoff.js?v=1 loads right after connect.js, before the menu. Before: v=3, v=3, v=2. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=4"></script>') && at('<script src="connect-core.js?v=4"></script>') < at('<script src="connect.js?v=4"></script>') && at('<script src="connect.js?v=4"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=4"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=4"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=4"></script>'));
-  assert.match(HTML, /<script src="connect\.js\?v=4"><\/script>\n<script src="handoff\.js\?v=1"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=1"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=3">') < at('</head>'));
+     its "Connect" button and its styles), and handoff.js?v=2 loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. */
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=5"></script>') && at('<script src="connect-core.js?v=5"></script>') < at('<script src="connect.js?v=5"></script>') && at('<script src="connect.js?v=5"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=5"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=5"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=5"></script>'));
+  assert.match(HTML, /<script src="connect\.js\?v=5"><\/script>\n<script src="handoff\.js\?v=2"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=2"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=4">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.ho(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); assert.doesNotMatch(CSS, /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');

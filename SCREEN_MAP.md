@@ -617,3 +617,11 @@ Studio > You > AI > "Make a food video" (also the app's own door into the Studio
 - The page asks the server only while it is on screen (every 6 s, at most 30 minutes) and picks up again when the app comes back to the front. Nothing opens by itself.
 - **Studio menu, AI group** (29 Dec 2026, later): "Talking video / You, talking like a video you saved" (`remix`), "Cooking video / From a photo of your meal" (`pfood`), "More AI / Your AI assistant, credits" (`aimore`).
 - **Food video page** (29 Dec 2026, later): under the chips: "Make it with {name}" (primary; note "A real AI video of your plate. {name} makes it; it costs no credits here."), "Quick storyboard on this phone" (note: free, made on this phone from the photo, own words, computer voice), then "From {name}" with one row per job ("Ready" / "Waiting · N min").
+
+## Studio tab, the front page (29 Dec 2026, evening; `studio/space.js`, `studio/ai-shelf.js`; DECISIONS.md "the Studio's front page (front)")
+
+Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec.
+- Two buttons `.cs-mk`: Talking video (`data-h="remix"`), Cooking video (`data-h="pfood"`).
+- AI videos `.cs-ai`: tiles `data-h="aiJob"` open page `handoff` (finished: the video; waiting: the two send buttons); "See all" (`aiAll`, from three on) opens page `aivids`. Empty: "Your finished AI videos show up here."
+- Folders `.cs-fold` (`data-h="csFold"`, `vid`, `pho`, `idea`, `sav`) open page `folder` with the tiles, their X and the empty words.
+- Under them "Text for a video" and "Connect your AI". The red record button stays fixed.

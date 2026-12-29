@@ -793,6 +793,7 @@ const module = { exports: {} };
     passSayJob: ['Please make my LOWiSPIKE video. Open this link: it tells you everything, and how the video gets back into my app. {u}', 'Bitte mach mein LOWiSPIKE-Video. Öffne diesen Link: Dort steht alles, auch wie das Video zurück in meine App kommt. {u}', 'Por favor, haz mi vídeo de LOWiSPIKE. Abre este enlace: ahí está todo, también cómo vuelve el vídeo a mi app. {u}'],
     passSayJoin: ['Please connect to my LOWiSPIKE Studio, so you can make my videos. Open this link: it tells you how. {u}', 'Bitte verbinde dich mit meinem LOWiSPIKE Studio, damit du meine Videos machen kannst. Öffne diesen Link: Dort steht, wie es geht. {u}', 'Por favor, conéctate a mi LOWiSPIKE Studio para hacer mis vídeos. Abre este enlace: ahí pone cómo. {u}'],
     hoAdd: ['Connect {n}', '{n} verbinden', 'Conectar {n}'],
+    hoTapAgain: ['Ready. Tap once more.', 'Bereit. Tipp noch einmal.', 'Listo. Toca otra vez.'],
     hoDoneT: ['From {n}', 'Von {n}', 'De {n}'],
     hoT: ['Send to {n}', 'An {n} senden', 'Enviar a {n}'],
     hoBusy: ['Getting it ready…', 'Wird vorbereitet…', 'Preparando…'],

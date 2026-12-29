@@ -199,8 +199,7 @@
      person's creator space (studio/space.js: picture, name, four real numbers that are its sub-tabs, a grid of what they made and
      are working on) and one round red record button at the bottom, which opens the camera the way the Camera tab did (camgo). The
      tab and its sub-tab are remembered for the visit, so the camera's X comes back to this page. */
-  var CSUB = 'vid';
-  try { var cs0 = W.sessionStorage.getItem('lowi.studio.cs.sub'); if (cs0 === 'pho' || cs0 === 'idea' || cs0 === 'sav') CSUB = cs0; } catch (e) { }
+  var FROMF = '';   /* the folder an editor was opened from: Back from the editor is that folder again (29 Dec 2026) */
   function wb(k, label, pri, cls) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + (cls ? ' ' + cls : '') + '" data-h="' + k + '">' + esc(label) + '</button>'; }
   function tabB(k, label, aria) { var on = HT === k; return '<button type="button" class="st-tab' + (on ? ' is-on' : '') + '" role="tab" aria-selected="' + on + '" data-h="tab" data-t="' + k + '"' + (aria ? ' aria-label="' + esc(aria) + '"' : '') + '>' + esc(label) + '</button>'; }
   function school() { return !!(W.StudioSchool && W.StudioSchool.mount); }
@@ -374,8 +373,8 @@
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : HT === 'school' ? W.StudioSchool.title() : t('tSwipe'));
     var el = HT === 'swipe' ? swipeHost() : HT === 'dl' ? dlHost() : HT === 'school' ? schoolHost() : null;
     if (el) { if (pane.firstChild !== el || pane.childNodes.length !== 1) { pane.innerHTML = ''; pane.__k = ''; pane.appendChild(el); if (HT === 'swipe' && S.render) S.render(); } if (HT === 'dl') dlPaint(); if (HT === 'school') W.StudioSchool.mount(el); return; }
-    var SP = HT === 'me' ? W.StudioSpace : null; if (SP) SP.load(A());
-    var yh = SP ? SP.html(A(), CSUB) : youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
+    var SP = HT === 'me' ? W.StudioSpace : null; if (SP) SP.load(A()); if (SP && W.StudioShelf) W.StudioShelf.load();
+    var yh = SP ? SP.html(A()) : youHTML(); if (pane.__k !== yh) { pane.__k = yh; pane.innerHTML = yh; }
   }
   function camHTML() {
     if (!hub()) return '';
@@ -838,10 +837,12 @@
   }
   function knowPage() { P.push('know', {title: t('rKnow'), render: function (body) { if (W.StudioKnowledge) W.StudioKnowledge.render(body); }}); }
 
+  /* an editor lives in the page itself: the folder above it closes, and Back from the editor opens it again */
+  function outOfFold() { var s = W.StudioSpace; FROMF = s && s.folded ? s.folded() : ''; if (FROMF && P.get('folder')) P.close('folder'); }
   /* ---------- taps ---------- */
   function onTap(e) {
     var b = e.target.closest('[data-h]'); if (!b || !ROOT) return;
-    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
+    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore, #pg-folder, #pg-aivids'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'accounts') return accountsPage();
@@ -858,16 +859,18 @@
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
     /* 16 Dec 2026: the creator space (studio/space.js). Each tile opens the thing with the screen that already shows or edits it */
-    if (k === 'csSub') { if (CSUB === b.dataset.s) return; CSUB = b.dataset.s; try { W.sessionStorage.setItem('lowi.studio.cs.sub', CSUB); } catch (er) { } return paint(); }
+    if (k === 'csFold') return W.StudioSpace && W.StudioSpace.fold(a, b.dataset.s);
+    if (k === 'aiJob') return W.StudioShelf && W.StudioShelf.open(b.dataset.id);
+    if (k === 'aiAll') return W.StudioShelf && W.StudioShelf.page();
     if (k === 'csMade') return W.StudioSpace && W.StudioSpace.openMade(b.dataset.id);
     if (k === 'csTray') return W.StudioSpace && W.StudioSpace.useTray(b.dataset.k, b.dataset.id);
     if (k === 'csCard') return S.openCard && S.openCard(b.dataset.id);
-    if (k === 'csText') { if (b.dataset.k !== 'talk') return textsPage(b.dataset.k); HV = 'work'; if (a && a.mode !== 'talk') W.StudioAcc.update(a.id, {mode: 'talk'}); W.scrollTo(0, 0); return paint(); }
-    if (k === 'csRoll') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); if (v) v.pick(b.dataset.id); W.scrollTo(0, 0); return paint(); }
+    if (k === 'csText') { if (b.dataset.k !== 'talk') return textsPage(b.dataset.k); outOfFold(); HV = 'work'; if (a && a.mode !== 'talk') W.StudioAcc.update(a.id, {mode: 'talk'}); W.scrollTo(0, 0); return paint(); }
+    if (k === 'csRoll') { outOfFold(); HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); if (v) v.pick(b.dataset.id); W.scrollTo(0, 0); return paint(); }
     if (k === 'csTake') { var ci = -1, cd = W.StudioSpace ? W.StudioSpace.data().takes.filter(function (q) { return q.id === b.dataset.id; })[0] : null; talkTexts().forEach(function (q, n) { if (cd && q.id === cd.textId) ci = n; });
       if (ci >= 0 && W.StudioSpace && ci < 9 && W.StudioSpoken && W.StudioSpoken.feed) return W.StudioSpoken.feed(a, ci); return recsPage(); }
     /* 13 Dec 2026, fourth pass: the top bar's tabs and the Download tab */
-    if (k === 'tab') { var nt = b.dataset.t; W.scrollTo(0, 0); if (nt === HT) return; HT = nt; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } return paint(); }
+    if (k === 'tab') { var nt = b.dataset.t; if (P.get('folder')) P.close('folder'); W.scrollTo(0, 0); if (nt === HT) return; HT = nt; try { W.sessionStorage.setItem('lowi.studio.hubtab', HT); } catch (er) { } return paint(); }
     if (k === 'dlPaste') return dlPaste();
     if (k === 'dlClear') { var dx = D.getElementById('stDlIn'); if (dx) { dx.value = ''; dlPaint(); try { dx.focus(); } catch (er) { } } return; }
     if (k === 'dlCh' || k === 'dlTx' || k === 'dlVid') {
@@ -878,7 +881,7 @@
     if (k === 'dlTalk') return W.StudioCreators && W.StudioCreators.openAll ? W.StudioCreators.openAll() : talkPage();   /* 19 Dec 2026: the chat with everything, history kept (studio/creators.js) */
     if (k === 'talkGo') return talkGo();
     if (k === 'mUp') { HV = 'work'; if (a && a.mode !== 'broll') W.StudioAcc.update(a.id, {mode: 'broll'}); W.scrollTo(0, 0); paint(); return pickFiles(); }   /* the widget's Upload: the work screen, then the file picker */
-    if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); return paint(); }
+    if (k === 'mMenu') { HV = 'menu'; W.scrollTo(0, 0); paint(); var ff = FROMF; FROMF = ''; if (ff && HT === 'me' && W.StudioSpace) W.StudioSpace.fold(a, ff); return; }
     if (k === 'mWork' || k === 'mTalk') { HV = 'work'; var wm = k === 'mTalk' ? 'talk' : 'broll'; if (a && a.mode !== wm) W.StudioAcc.update(a.id, {mode: wm}); W.scrollTo(0, 0); return paint(); }
     if (k === 'recs') return recsPage();
     if (k === 'film') { try { W.LowiCompanionCam.open(); } catch (er) { } return; }
@@ -934,6 +937,7 @@
        the old account's takes and dropped the new account's recorded cards) */
     if (W.StudioAcc) { W.StudioAcc.onChange(function () { var a1 = A(); if (a1 && a1.id !== ACCID) { ACCID = a1.id; if (W.StudioSpoken && W.StudioSpoken.load) W.StudioSpoken.load(a1); } soon(); }); W.StudioAcc.onLikes(soon); }
     if (W.StudioSpace) W.StudioSpace.on(soon);
+    if (W.StudioShelf) W.StudioShelf.on(function () { if (HT === 'me') soon(); });
     if (W.StudioStyle) W.StudioStyle.on(function () { soon(); var wl = D.querySelector('#pg-part [data-p="style"]'); if (wl) wl.hidden = !W.StudioStyle.ok(); });   /* 16 Dec 2026 (creator-style): the server answered, or another creator was chosen */
     paint();
     if (VM()) VM().ready().then(function () { var v = VM(); if (!v.sel() && v.rolls().length) v.pick(v.rolls()[0].id); deep(); soon(); }); else deep();

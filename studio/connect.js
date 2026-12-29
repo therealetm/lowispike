@@ -149,6 +149,8 @@
 
   function jobsHTML() {
     if (!ST.jobs || !ST.jobs.length) return '';
+    /* 29 Dec 2026, evening: the videos themselves stand on the Studio's front page now (studio/ai-shelf.js); here one row leads to them */
+    if (W.StudioShelf) return '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-cx="shelf"><span>' + esc(W.StudioShelf.t('title') + ' (' + ST.jobs.length + ')') + '</span></button>';
     var idle = ST.jobs.some(function (j) { return j.state !== 'ready'; });
     return '<h2 class="ld-label">' + esc(t('readyT')) + '</h2>' + (idle ? '<p class="cx-note cx-jobnote">' + esc(t(ST.links && ST.links.length ? 'jobsWait' : 'jobsNone')) + '</p>' : '') + ST.jobs.map(function (j) {
       var media = (j.files || []).map(function (f) {
@@ -346,6 +348,7 @@
     if (k === 'offid') return sure('off:' + b.dataset.id, function () { offOne(b.dataset.id); });
     /* 29 Dec 2026, later: connecting is the same two taps as sending a video (studio/handoff.js): no code to wait for, no Yes to come
        back to. The code way below (add) stays for an assistant that starts from its own side. */
+    if (k === 'shelf') return W.StudioShelf && W.StudioShelf.page();
     if (k === 'add') { if (W.StudioHandoff) return W.StudioHandoff.open({onClose: function () { if (ST) load(); }}); return add(); }
     if (k === 'copysay') return copySay();
     if (k === 'stopadd') { ST.tk = null; ST.msg = ''; paint(); return; }
@@ -391,7 +394,7 @@
     LK.at = Date.now(); LK.p = call({action: 'link_state'}).then(function (j) { LK.n = j && Array.isArray(j.links) ? j.links.length : j && j.on ? 1 : 0; return LK.n; }, function () { LK.at = 0; return 0; });
     return LK.p;
   }
-  function jobList() { return shut() ? Promise.resolve({ok: false, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { return {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : []}; }, function () { return {ok: false, jobs: []}; }); }
+  function jobList() { return shut() ? Promise.resolve({ok: false, shut: true, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { return {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : []}; }, function () { return {ok: false, jobs: []}; }); }
   function jobDelete(id) { return call({action: 'job_delete', id: String(id || '')}).then(function (j) { return !!(j && j.ok); }, function () { return false; }); }
   /* a job with the person's own photos beside it (files: {'you.jpg': Blob, 'look.jpg': Blob or null}): the body first, then each
      photo to the address the server answered for it (it takes one file, for this job only). A photo that did not arrive takes the

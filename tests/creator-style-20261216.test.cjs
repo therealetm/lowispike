@@ -311,7 +311,8 @@ test('the Studio page loads the two files in order, and each way in is there', (
   assert.match(h, /if \(!M\) return; paintTop\(\);\n    if \(window\.StudioStyle\) StudioStyle\.mountSwipe\(M\);/, 'the Swipe file shows the creator box');
   assert.match(h, /q: function \(\) \{ return Q; \}, pl: function \(\) \{ return PL; \}, cardWords: cardWords\};/);
   /* 27 Dec 2026 (night): the row now stands with the AI video maker and Connect your AI (space.js doing), still above the numbers */
-  assert.match(R('studio/space.js'), /tx = W\.StudioStyle && W\.StudioStyle\.rowHTML \? W\.StudioStyle\.rowHTML\(\) : ''[\s\S]*doing\(\) \+\n\s+'<div class=\"cs-stats\"/, 'the creator space: the row above the numbers');
+  /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the row stands under the folders, with Connect your AI. Before: above the numbers. */
+  assert.match(R('studio/space.js'), /tx = W\.StudioStyle && W\.StudioStyle\.rowHTML \? W\.StudioStyle\.rowHTML\(\) : ''/); assert.match(R('studio/space.js'), /class="cs-fg">'[^\n]*\n\s+helpers\(\) \+ '<\/section>'/, 'the creator space: the row under the folders');
   assert.match(R('studio/space.js'), /film: function \(text\) \{ toCam\(\{text: text\}\); go\(\); \}/, 'Use from there opens the camera with the text');
   const cam = R('studio/cam.js');
   assert.match(cam, /<button type="button" class="cm-chip" data-cm="style" id="cmStyle" hidden><\/button>/, 'the camera: a chip in the text bar, hidden until the server knows the action');

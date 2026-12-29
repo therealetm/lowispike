@@ -907,7 +907,7 @@ const module = { exports: {} };
 
   /* ---------------- the screens' words (EN / DE / ES) ---------------- */
   var TX = {
-    rowT: ['Make a video (AI)', 'Video machen (KI)', 'Crear un vídeo (IA)'], rowS: ['A finished video of you, ready to post', 'Ein fertiges Video von dir, bereit zum Posten', 'Un vídeo tuyo terminado, listo para publicar'],
+    rowT: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], rowS: ['You, talking like a video you saved', 'Du, sprechend wie in einem Video, das du gespeichert hast', 'Tú, hablando como en un vídeo que guardaste'],
     group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture from {p}, a video from {v}', 'Ein Bild ab {p}, ein Video ab {v}', 'Una imagen desde {p}, un vídeo desde {v}'],
     title: ['Make a video', 'Video machen', 'Crear un vídeo'],
     strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],

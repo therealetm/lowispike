@@ -285,11 +285,28 @@ async function open(req: Request, door: string): Promise<Response> {
    /done and /key also answer GET, because some assistants can only open addresses. A preview robot only ever opens the page. */
 const passOut = (status: number, body: unknown) => new Response(JSON.stringify(body, null, 1), { status, headers: { ...OPEN, ...JSON_H, "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
 /* a finished file by its address -> stored beside the job. "" when it worked, else why not (words an assistant can act on) */
+/* where a name points: refused when any of its addresses is inside (connect-core ipInside). Where the runtime cannot look names
+   up, the name rules of urlOk are what holds. */
+async function nameOutside(u: string): Promise<boolean> {
+  const D = (globalThis as Row).Deno as Row; if (!D || typeof D.resolveDns !== "function") return true;
+  const host = new URL(u).hostname; let seen = 0;
+  for (const kind of ["A", "AAAA"]) {
+    try { const got = await (D.resolveDns as (h: string, k: string) => Promise<string[]>)(host, kind); for (const ip of got || []) { seen++; if (CC.ipInside(ip)) return false; } } catch (_e) { /* no record of this kind */ }
+  }
+  return seen > 0;
+}
 async function pullIn(src: string, dir: string, n: number, want: string): Promise<{ file?: Row; why?: string }> {
-  if (!CC.urlOk(src)) return { why: "That is not an https address of a file on the open internet." };
-  let r: Response;
-  try { r = await fetch(src, { redirect: "follow", signal: AbortSignal.timeout(45000), headers: { Accept: "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
-  if (!r.ok || !r.body || !CC.urlOk(r.url || src)) { await r.body?.cancel(); return { why: "That address did not give a file (it answered " + r.status + ")." }; }
+  /* every hop is checked BEFORE it is asked: the address itself, and where its name points (a redirect is never followed blindly) */
+  const NOT = "That is not an https address of a file on the open internet."; let r: Response | null = null, at0 = src;
+  const stop = AbortSignal.timeout(45000);
+  for (let hop = 0; hop < 4; hop++) {
+    if (!CC.urlOk(at0) || !(await nameOutside(at0))) return { why: NOT };
+    try { r = await fetch(at0, { redirect: "manual", signal: stop, headers: { Accept: "video/mp4,image/*;q=0.9,*/*;q=0.5" } }); } catch (_e) { return { why: "That address did not answer." }; }
+    const to = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null; if (!to) break;
+    await r.body?.cancel(); r = null; try { at0 = new URL(to, at0).href; } catch (_e) { return { why: NOT }; }
+  }
+  if (!r) return { why: "That address sends on and on. Give the address of the file itself." };
+  if (!r.ok || !r.body) { await r.body?.cancel(); return { why: "That address did not give a file (it answered " + r.status + ")." }; }
   if (Number(r.headers.get("content-length") || 0) > CC.PASS.maxBytes) { await r.body.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; }
   const parts: Uint8Array[] = []; let size = 0; const rd = r.body.getReader();
   for (;;) { const { done, value } = await rd.read(); if (done) break; size += value.length; if (size > CC.PASS.maxBytes) { await rd.cancel(); return { why: "That file is larger than 60 MB. Send a smaller one." }; } parts.push(value); }

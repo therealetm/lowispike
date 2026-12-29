@@ -60,10 +60,11 @@ const module = { exports: {} };
      photos and how to send the video back, without a sign-in, a code or a second Yes: the tap on Send was the Yes. It works
      for PASS.minutes and for that person's jobs only, and can be traded once for a key that stays.
      HELPER is the assistant most people here have: its name is on the buttons; `open` is where the second button goes and
-     `get` where somebody without it can join (both empty until the owner gives the addresses: then the page offers the
-     phone's own Send sheet instead). */
+     `get` where somebody without it can join (its own public addresses; with `open` empty the page offers the phone's own Send
+     sheet instead). `code` is the owner's invite code: empty until he gives it, and then shown under the join link, because it
+     is typed in there after signing up and has only so many uses. */
   var PASS = {minutes: 180, dayMax: 60, calls: 400, maxBytes: 60 * 1024 * 1024, files: 20, acts: ['done', 'key']};
-  var HELPER = {name: 'Muse', open: '', get: ''};
+  var HELPER = {name: 'Muse', open: 'https://muse.ai/', get: 'https://muse.ai/join', code: ''};
   function passUrl(base, token) { return fnUrl(base) + '/go/' + token; }
   /* a file the assistant names by address is fetched by the server: only real https names, never a number or a name that points inside */
   function hostOk(h) {
@@ -72,6 +73,16 @@ const module = { exports: {} };
     return !/(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain)$/.test(h);
   }
   function urlOk(u) { var m = /^https:\/\/([^\/?#@\s]+)(?:[\/?#]|$)/i.exec(s(u)); return !!m && s(u).length <= 2000 && hostOk(m[1].replace(/:\d{1,5}$/, '')); }
+  /* an address a name resolves to: true when it points inside (this machine, a private network, link-local, the carrier's shared
+     range, multicast), so a public-looking name cannot be used to reach inside. Anything unreadable counts as inside. */
+  function ipInside(ip) {
+    ip = s(ip).toLowerCase().replace(/^\[|\]$/g, ''); var m = /^(?:::ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip);
+    if (m) { var a = +m[1], b = +m[2]; if (a > 255 || b > 255 || +m[3] > 255 || +m[4] > 255) return true;
+      return a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)); }
+    if (!/^[0-9a-f:]+$/.test(ip) || ip.indexOf(':') < 0) return true;
+    if (ip === '::' || ip === '::1') return true;
+    return /^f[cd]/.test(ip) || /^fe[89ab]/.test(ip) || /^ff/.test(ip) || /^::ffff:/.test(ip) || /^64:ff9b:/.test(ip);
+  }
   /* what a file really is, from its first bytes (an address that answers with a web page is not a video) */
   function sniff(b) {
     if (!b || b.length < 12) return null;
@@ -778,6 +789,46 @@ const module = { exports: {} };
     addMore: ['Connect another assistant', 'Weiteren Assistenten verbinden', 'Conectar otro asistente'],
     adding: ['One moment…', 'Einen Moment …', 'Un momento…'],
     step1: ['Say this to your assistant', 'Sag das deinem Assistenten', 'Dile esto a tu asistente'],
+    /* 29 Dec 2026: the hand-off page (studio/handoff.js). {n} is the assistant's name (HELPER.name) */
+    passSayJob: ['Please make my LOWiSPIKE video. Open this link: it tells you everything, and how the video gets back into my app. {u}', 'Bitte mach mein LOWiSPIKE-Video. Öffne diesen Link: Dort steht alles, auch wie das Video zurück in meine App kommt. {u}', 'Por favor, haz mi vídeo de LOWiSPIKE. Abre este enlace: ahí está todo, también cómo vuelve el vídeo a mi app. {u}'],
+    passSayJoin: ['Please connect to my LOWiSPIKE Studio, so you can make my videos. Open this link: it tells you how. {u}', 'Bitte verbinde dich mit meinem LOWiSPIKE Studio, damit du meine Videos machen kannst. Öffne diesen Link: Dort steht, wie es geht. {u}', 'Por favor, conéctate a mi LOWiSPIKE Studio para hacer mis vídeos. Abre este enlace: ahí pone cómo. {u}'],
+    hoAdd: ['Connect {n}', '{n} verbinden', 'Conectar {n}'],
+    hoDoneT: ['From {n}', 'Von {n}', 'De {n}'],
+    hoT: ['Send to {n}', 'An {n} senden', 'Enviar a {n}'],
+    hoBusy: ['Getting it ready…', 'Wird vorbereitet…', 'Preparando…'],
+    hoLeadJob: ['{n} makes this video for you.', '{n} macht dieses Video für dich.', '{n} hace este vídeo por ti.'],
+    hoLeadJoin: ['Let {n} work in your Studio.', 'Lass {n} in deinem Studio arbeiten.', 'Deja que {n} trabaje en tu Studio.'],
+    hoSub: ['It costs no credits here. {n} makes it with its own tools.', 'Es kostet hier keine Credits. {n} macht es mit den eigenen Werkzeugen.', 'Aquí no cuesta créditos. {n} lo hace con sus propias herramientas.'],
+    hoSubJoin: ['One time. After that {n} stays connected.', 'Ein Mal. Danach bleibt {n} verbunden.', 'Una vez. Después {n} sigue conectado.'],
+    hoCopy: ['Copy for {n}', 'Für {n} kopieren', 'Copiar para {n}'],
+    hoCopied: ['Copied', 'Kopiert', 'Copiado'],
+    hoOpen: ['Open {n}', '{n} öffnen', 'Abrir {n}'],
+    hoShare: ['Send to {n}', 'An {n} senden', 'Enviar a {n}'],
+    hoCopy2: ['Copy it instead', 'Lieber kopieren', 'Mejor copiarlo'],
+    hoThen: ['Paste it into {n} and send. Your video lands here by itself.', 'Füge es in {n} ein und sende es ab. Dein Video landet von selbst hier.', 'Pégalo en {n} y envíalo. Tu vídeo llega aquí solo.'],
+    hoThenJoin: ['Paste it into {n} and send. That is all.', 'Füge es in {n} ein und sende es ab. Das ist alles.', 'Pégalo en {n} y envíalo. Eso es todo.'],
+    hoWait: ['Waiting for {n}…', 'Warte auf {n}…', 'Esperando a {n}…'],
+    hoWork: ['{n} is making it…', '{n} macht es gerade…', '{n} lo está haciendo…'],
+    hoReady: ['Your video is here.', 'Dein Video ist da.', 'Tu vídeo está aquí.'],
+    hoJoined: ['{n} is connected.', '{n} ist verbunden.', '{n} está conectado.'],
+    hoSave: ['Save video', 'Video sichern', 'Guardar vídeo'],
+    hoSavePic: ['Save picture', 'Bild sichern', 'Guardar imagen'],
+    hoPost: ['Post it', 'Posten', 'Publicar'],
+    hoDel: ['Delete', 'Löschen', 'Borrar'],
+    hoDelSure: ['Tap again to delete', 'Zum Löschen nochmal tippen', 'Toca otra vez para borrar'],
+    hoCode: ['Invite code {c}: after signing up, type it into {n} under Settings. If it has run out, {n} still works without it.', 'Einladungscode {c}: nach dem Anmelden in {n} unter Einstellungen eingeben. Ist er aufgebraucht, geht {n} auch ohne.', 'Código de invitación {c}: tras registrarte, escríbelo en {n}, en Ajustes. Si se ha agotado, {n} funciona igual sin él.'],
+    hoGet: ['No {n} yet? Get it free', 'Noch kein {n}? Kostenlos holen', '¿Aún sin {n}? Consíguelo gratis'],
+    hoFine: ['{n} gets this one job and the photo you chose, for {m} hours. It cannot post or spend your credits.', '{n} bekommt diesen einen Auftrag und das Foto, das du gewählt hast, für {m} Stunden. Posten oder deine Credits ausgeben kann es nicht.', '{n} recibe este encargo y la foto que elegiste, durante {m} horas. No puede publicar ni gastar tus créditos.'],
+    hoFineJoin: ['The link works for {m} hours. {n} cannot post or spend your credits, and you can switch it off under "Connect your AI".', 'Der Link gilt {m} Stunden. {n} kann nicht posten und keine Credits ausgeben, und du kannst es unter „Deine KI verbinden“ abschalten.', 'El enlace vale {m} horas. {n} no puede publicar ni gastar tus créditos, y puedes apagarlo en «Conecta tu IA».'],
+    hoOther: ['Another AI assistant works too: paste it there.', 'Ein anderer KI-Assistent geht auch: Füge es dort ein.', 'Otro asistente de IA también sirve: pégalo ahí.'],
+    hoFail: ['That did not work. Check your internet and try again.', 'Das hat nicht geklappt. Prüfe dein Internet und versuch es noch einmal.', 'No ha funcionado. Revisa tu internet e inténtalo otra vez.'],
+    hoFull: ['20 videos are already waiting. Delete one first.', 'Es warten schon 20 Videos. Lösche zuerst eines.', 'Ya hay 20 vídeos esperando. Borra uno primero.'],
+    hoLimit: ['That was a lot of links today. Try again tomorrow.', 'Das waren heute viele Links. Versuch es morgen wieder.', 'Hoy han sido muchos enlaces. Inténtalo mañana.'],
+    hoAgain: ['Try again', 'Nochmal versuchen', 'Intentar de nuevo'],
+    hoCopyNo: ['Copying is blocked here. Hold the text below and copy it.', 'Kopieren ist hier gesperrt. Halte den Text unten gedrückt und kopiere ihn.', 'Aquí no se puede copiar. Mantén pulsado el texto de abajo y cópialo.'],
+    hoGone: ['This video is no longer here.', 'Dieses Video ist nicht mehr da.', 'Este vídeo ya no está aquí.'],
+    hoNew: ['Send it again', 'Nochmal senden', 'Enviar otra vez'],
+    hoMin: ['{m} min', '{m} Min.', '{m} min'],
     sayCode: ['Connect to my LOWiSPIKE Studio. How it works: {a} My code is {c}.', 'Verbinde dich mit meinem LOWiSPIKE Studio. So geht es: {a} Mein Code ist {c}.', 'Conéctate a mi LOWiSPIKE Studio. Cómo se hace: {a} Mi código es {c}.'],
     step2: ['Then come back here and tap Yes.', 'Komm dann hierher zurück und tippe auf Ja.', 'Luego vuelve aquí y toca Sí.'],
     waitAsk: ['Waiting for your assistant…', 'Warte auf deinen Assistenten …', 'Esperando a tu asistente…'],
@@ -808,7 +859,7 @@ const module = { exports: {} };
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
-    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    find: find, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);
 

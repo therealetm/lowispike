@@ -1,1 +1,0 @@
-supabase/tx/studio_connect_pass_20261229.sql

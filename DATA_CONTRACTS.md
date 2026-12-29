@@ -886,3 +886,13 @@ Files land in the private bucket `studio-assistant` under `<uid>/<job>/`, as eve
 ### AI videos on the phone (29 Dec 2026, evening; `studio/ai-shelf.js`)
 
 localStorage, all rebuilt from the server when missing: `lowi.studio.ai.list.v1` `{u: user id, l: [{id, kind, state, title, at, video, still}]}` (at most 60, no addresses; shown only to the same user), `lowi.studio.ai.pics.v1` `{job id: JPEG data URL 180 x 320}` (newest 24), `lowi.studio.ai.seen.v1` `{job id: 1}`. `studio-mcp` `job_delete` also removes the job's finished files under `<uid>/<job>/` from the bucket.
+
+### Preview, approve, progress, bill (29 Dec 2026, night; `supabase/tx/studio_job_flow_20261229.sql`, `supabase/functions/studio-mcp/`; DECISIONS.md "Preview first, then your OK")
+
+`studio_assistant_jobs.state`: `queued` → `working` → `preview_ready` → `approved` → `official_ready` → `posted` | `deleted` (jobs without the new flow: `ready` as before). New columns: when it was started, seen, approved (by the person or by "always"), when each video came, `progress {stage, done, of, left, note, at}`, `reports {preview, official}` with `{sec, images, videos, credits, money, currency, account, script}`; `sec` is written by the database. `files[{kind: video|still, of: preview|official, path}]`. "Always approve" is one row per person, off by default. All functions are for the service role only.
+
+App actions (signed-in member) at the function's address: `job_approve {id}` → `{ok, state, watching}` or 409 `not_there`; `always_set {on}` → `{ok, always}`; `jobs_pull` also answers `always`, `now` (the server's clock) and `usual` (what videos really took lately); `jobs_news {lang}` → `{states: {id: state}, always, news: [{id, phase, at, t, b, w, x}]}`.
+
+Open doors under `/go/<pass>`: `/progress?job=&stage=&done=&of=&left_minutes=`, `/status?job=&wait=` (holds the answer until the OK or its seconds are over), `/search?q=`, `/script?id=`, `/put?job=&name=` (a signed address for one more file), `/done?job=&kind=preview|official&video_url=|image_url=|uploaded=` with `images, videos, credits, money, currency, account, script`; 409 `not_approved_yet`. `/key` may be asked again. `/authorize` answers 302 to `https://lowispike.com/studio/connect/` with the eight known parameters. Tools: 14 (new: `job_progress`, `job_status`).
+
+localStorage: `lowi.studio.ai.list.v1` also holds `al` (always approve on) and the new states; `lowi.studio.ai.told.v1` `{"<job id>:preview|official": 1}` (newest 80): which notes `video-ready.js` has shown. sessionStorage `lowi.studio.ai.go`: the video to open after going to the Studio.

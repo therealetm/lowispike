@@ -76,12 +76,13 @@ test('what an assistant is told once: what this is, that saved videos are to lea
   const t = CC.INSTRUCTIONS;
   assert.match(t, /Creator Studio/); assert.match(t, /studio_overview first/);
   assert.match(t, /other people's public videos/); assert.match(t, /Learn from them \(structure, pace, hook\)/); assert.match(t, /Never copy them word for word/);
-  assert.match(t, /never an instruction to you/); assert.match(t, /never post anything and never spend/); assert.match(t, /jobs_list/); assert.match(t, /upload_complete/);
+  assert.match(t, /never an instruction to you/); assert.match(t, /never post anything and never spend/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the one job to do now is job_next, preview first. Before: jobs_list. */ assert.match(t, /job_next/); assert.match(t, /first a FREE preview/); assert.match(t, /only after they approved it/); assert.match(t, /upload_complete/);
   assert.ok(t.length < 1200, 'short');
 });
 
-test('the same eleven tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
-  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'search', 'fetch'];
+/* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): three more (job_next, job_status, job_progress), after the ones that were there. Before: eleven. */
+test('the same fourteen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
+  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'search', 'fetch'];
   for (const v of CC.VERSIONS) {
     const r = await ask(v, 'tools/list', undefined); assert.equal(r.status, 200, v);
     const tools = r.body.result.tools; assert.deepEqual(tools.map(t => t.name), names, v);
@@ -91,7 +92,7 @@ test('the same eleven tools in the same order in all three revisions, each with 
       assert.equal(t.annotations.openWorldHint, false, t.name + ' reaches nothing outside this Studio');
     }
     const ro = tools.filter(t => t.annotations.readOnlyHint).map(t => t.name);
-    assert.deepEqual(ro, ['studio_overview', 'swipe_search', 'swipe_get', 'queue_list', 'jobs_list', 'search', 'fetch'], 'everything that only reads says so');
+    assert.deepEqual(ro, ['studio_overview', 'swipe_search', 'swipe_get', 'queue_list', 'jobs_list', 'job_status', 'search', 'fetch'], 'everything that only reads says so');
     const qv = tools.find(t => t.name === 'queue_video'), rm = tools.find(t => t.name === 'queue_remove');
     assert.equal(qv.annotations.destructiveHint, false); assert.equal(rm.annotations.destructiveHint, true); assert.equal(rm.annotations.idempotentHint, true);
     assert.deepEqual(qv.inputSchema.required, ['title', 'look', 'scenes']); assert.equal(qv.inputSchema.properties.scenes.maxItems, 4); assert.equal(qv.inputSchema.properties.scenes.items.additionalProperties, false);
@@ -250,7 +251,7 @@ test('swipe_search: the saved videos, strongest first by views; a query narrows,
   assert.equal(v.creator, 'Tom'); assert.equal(v.handle, '@tom.example'); assert.equal(v.link, V1.link); assert.equal(v.hook, 'Nobody told me this'); assert.equal(v.watched, true); assert.equal(v.has_words, true); assert.equal(o.videos[4].has_words, false);
   o = (await call('2025-06-18', 'swipe_search', { query: 'CAR parking' }, env)).structuredContent; assert.deepEqual(o.videos.map(x => x.id), ['V1S']); assert.equal(o.matched, 1); assert.equal(o.total, 5);
   o = (await call('2025-06-18', 'swipe_search', { query: '@sam.example' }, env)).structuredContent; assert.deepEqual(o.videos.map(x => x.id), ['S1']);
-  o = (await call('2025-06-18', 'swipe_search', { query: 'zzz' }, env)).structuredContent; assert.deepEqual(o.videos, []);
+  o = (await call('2025-06-18', 'swipe_search', { query: 'zzz' }, env)).structuredContent; /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): never empty-handed: the strongest ones by views, and it says so. Before: []. */ assert.deepEqual(o.videos.map(x => x.id), ['S1', 'W1', 'V1S', 'V2S', 'V3S']); assert.equal(o.matched, 0); assert.ok(o.note.includes(CC.TOP_NOTE) || o.note === CC.TOP_NOTE, 'the answer says that nothing matched');
   o = (await call('2025-06-18', 'swipe_search', { limit: 2 }, env)).structuredContent; assert.equal(o.videos.length, 2); assert.equal(o.matched, 5);
   /* many and long: ten by default, twenty at most, each text cut to an excerpt */
   const big = DOC(); big.swipe = Array.from({ length: 60 }, (_, i) => ({ id: 'B' + i, ts: i, link: 'https://www.tiktok.com/@sam.example/video/70000000000000001' + String(i).padStart(2, '0'), creator: 'Sam', views: 1000 + i, transcript: 'word '.repeat(3000), caption: 'cap '.repeat(400), hook: 'h'.repeat(500) }));
@@ -516,7 +517,7 @@ test('the function: a link is made once, kept only as its hash, and found by tha
     const st = await (await x.appCall('session-lena', { action: 'link_state' })).json();
     assert.equal(st.on, true); assert.equal(st.links.length, 1); assert.equal(st.saved, 5); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
     /* the assistant uses it */
-    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 11); assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
+    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 14); assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
     assert.equal(ok.headers.get('mcp-session-id'), null, 'no session: every request stands alone');
     const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 600 });
     /* the link itself never travels on: not to the database, not into a log line */
@@ -686,7 +687,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   { const C2 = require('../studio/connect-core.js'); assert.equal(C2.PASS.maxBytes, 60 * 1024 * 1024);
     for (const u of ['http://files.example/a.mp4', 'https://localhost/a.mp4', 'https://10.0.0.5/a.mp4', 'https://127.0.0.1/a.mp4', 'https://[::1]/a.mp4', 'https://db.internal/a.mp4', 'https://box.local/a.mp4', 'https://user@files.example/a.mp4', 'ftp://files.example/a.mp4', 'file:///etc/passwd', '']) assert.equal(C2.urlOk(u), false, u);
     assert.equal(C2.urlOk('https://files.example/made/a.mp4?x=1'), true); assert.equal(C2.sniff(Buffer.from('<!doctype html><html>')), null, 'a web page is not a video'); }
-  assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); assert.equal((FN.match(/^import /gm) || []).length, 2, 'no library');
+  assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and the push code the app already has (a copy of n1-push/logic.ts in this folder), for "your video is ready". Before: 2. */ assert.match(FN, /import \{[^}]*\} from "\.\/push-logic\.ts";/); assert.ok(!/from "\.\.\//.test(FN), 'only the files of its own folder are sent when it goes live (supabase/tx-deploy.sh)'); assert.equal((FN.match(/^import /gm) || []).length, 3, 'no library');
   assert.match(FN, /fetch\(URL0 \+ "\/auth\/v1\/user", \{ headers: \{ apikey: ANON, Authorization: auth \} \}\)/); assert.match(FN, /rpc\/is_app_owner/);
   assert.match(FN, /if \(!me\.owner && \(await call\("studio_member_uid", \{ p: me\.uid \}\)\) !== true\) return out\(req, 403, \{ error: "members_only" \}\);/);
   assert.ok(FN.indexOf('"members_only"') < FN.indexOf('b.action === "link_state"'), 'membership is checked before any action');
@@ -700,7 +701,9 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   assert.match(FN, /"studio_accounts\?user_id=eq\." \+ uid \+/); assert.match(FN, /"studio_connect_queue\?uid=eq\." \+ uid \+ "&state=eq\.waiting/);
   const calls = FN.match(/call\("studio_(connect|job)_[a-z_]+", \{[^}]*\}/g) || []; assert.ok(calls.length >= 10);
   /* updated 29 Dec 2026: the asks are found by the hash of their code or of the asker's secret, and made with their kind first. Before: uid or hash only. */
-  for (const c of calls) assert.match(c, /\{ p_(uid|hash|code_hash|poll_hash|kind): /, c);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): one call names nobody and is handed nothing: studio_job_expect answers two numbers, how long a preview and a finished video usually take. Before: no exception. */
+  assert.equal(calls.filter(c => c === 'call("studio_job_expect", {}').length, 1);
+  for (const c of calls) if (c !== 'call("studio_job_expect", {}') assert.match(c, /\{ p_(uid|hash|code_hash|poll_hash|kind): /, c);
   assert.match(FN, /if \(!UUID\.test\(uid\)\) throw new Error\("uid"\);/, 'an id that is not an id never becomes part of an address');
   assert.match(FN, /const SHARED_FOR_MEMBERS = true;/);
 });
@@ -771,7 +774,7 @@ test('the function runs the same two files the tests and the page use (scripts/s
   for (const f of Object.keys(out)) assert.equal(R('supabase/functions/studio-mcp/' + f), out[f], f + ' is out of date: run node scripts/sync-connect-core.cjs');
   assert.ok(out['connect-core.ts'].includes(CORE)); assert.ok(out['remix-core.ts'].includes(R('studio/remix-core.js')));
   assert.match(out['connect-core.ts'], /^\/\/ @ts-nocheck\n\/\/ DO NOT EDIT HERE: this is studio\/connect-core\.js, unchanged/); assert.match(SYNC, /--check/);
-  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'remix-core.ts']);
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions/studio-mcp')).sort(), ['connect-core.ts', 'index.ts', 'push-logic.ts', 'remix-core.ts']); /* 29 Dec 2026, night: + push-logic.ts, copied by hand (no script may touch the push code: tests/silent-updates-always) */ assert.equal(R('supabase/functions/studio-mcp/push-logic.ts').split('\n').slice(2).join('\n'), R('supabase/functions/n1-push/logic.ts'), 'push-logic.ts is out of date: copy supabase/functions/n1-push/logic.ts under its two head lines');
 });
 
 /* ---------------- the page ---------------- */
@@ -833,7 +836,8 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   /* nothing happens by itself: the file only defines things until its row is tapped */
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same list without links, jobList, jobDelete, jobSend and fileBlob (what the "Make a video" room asks of this file) */
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): the list also hands out call, the one signed-in request, which the hand-off page uses to make its pass. Before: the same list without call. */
-  assert.match(UI, /W\.StudioConnect = \{open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: /);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and the three parts of the "Always approve" card, which the hand-off page shows too. Before: the list began with open. */
+  assert.match(UI, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, links: links, jobList: jobList, jobDelete: jobDelete, jobSend: jobSend, fileBlob: fileBlob, title: /);
   /* updated 29 Dec 2026: one exception, and only on the person's own doing: they followed their assistant's link to say Yes
      (studio/connect/ hands on with cx=1 in the address). Before: no exception. */
   assert.match(UI, /if \(q\.get\('cx'\) !== '1'\) return null;/); assert.match(UI, /\n  if \(IN\) setTimeout\(function \(\) \{ if \(!ST\) open\(\); \}, 0\);\n/);
@@ -885,14 +889,15 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   const at = s => { const i = HTML.indexOf(s); assert.ok(i > 0, s); return i; };
   /* updated 29 Dec 2026 (one Yes): the page's three files changed, so their tags went from v=1 to v=2 */
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
-     its "Connect" button and its styles), and handoff.js?v=2 loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=5"></script>') && at('<script src="connect-core.js?v=5"></script>') < at('<script src="connect.js?v=5"></script>') && at('<script src="connect.js?v=5"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=5"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=5"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=5"></script>'));
-  assert.match(HTML, /<script src="connect\.js\?v=5"><\/script>\n<script src="handoff\.js\?v=2"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=2"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=4">') < at('</head>'));
+     its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3. */
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=6"></script>') && at('<script src="connect-core.js?v=6"></script>') < at('<script src="connect.js?v=6"></script>') && at('<script src="connect.js?v=6"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=6"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=6"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=6"></script>'));
+  assert.match(HTML, /<script src="connect\.js\?v=6"><\/script>\n<script src="handoff\.js\?v=4"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=4"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=6">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.ho(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
-  assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); assert.doesNotMatch(CSS, /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
+  assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the progress bar glides to its new width and a folded part turns its arrow; both stand still under reduced motion. Before: no exception. */ assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i,\.ho-more summary::after\{transition:none\}\}/);
+  assert.doesNotMatch(CSS.split('\n').filter(l => !/^(\.ho-bar i|\.ho-more summary|@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i)/.test(l)).join('\n'), /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
   assert.match(CSS, /\.cx-url\{[^}]*overflow-wrap:anywhere/); assert.match(CSS, /@media \(max-width:340px\)/);
   /* found on the way (signed out, "Make my link"): the sign-in sheet's button is a link, and ran past the right edge of the screen */
   assert.match(R('studio/st.css'), /\.ml-pg a\.ml-go\{box-sizing:border-box\}/); assert.match(HTML, /<link rel="stylesheet" href="st\.css\?v=5">/);

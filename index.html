@@ -656,7 +656,7 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
 <link rel="stylesheet" href="redesign-p1.css?v=20261229-141510">
 <script src="redesign-p1.js?v=20261229-141510"></script>
 <!-- 13 Dec 2026: the creator room opens inside the app, under the four-tab bar -->
-<script src="studio-frame.js?v=20261229-141510"></script>
+<script src="studio-frame.js?v=20261229-141510"></script><script defer src="video-ready.js?v=20261229-141510"></script>
 <!-- 11 Dec 2026: redesign Phases 2-5 (flags lowi.redesign.p2..p5, ?rdp2=0 etc.): chat panel, camera sheet, widget wardrobe, For You out of Community (redesign-p2.js) -->
 <link rel="stylesheet" href="redesign-p2.css?v=20261229-141510">
 <script src="redesign-p2.js?v=20261229-141510"></script>
@@ -23987,6 +23987,7 @@ D.addEventListener("click", e => { const a = e.target && e.target.closest && e.t
 /* ---------- tapping a notification ---------- */
 function go(q, tries){ const n = N(); tries = tries || 0;
   if (window.LisPush && LisPush.route(q)) return;
+  if (q === "studio") { if (window.LowiVideoReady) LowiVideoReady.push(); else if (tries < 40) setTimeout(() => go(q, tries + 1), 500); return; } /* 29 Dec 2026: "your video is ready" (studio-mcp): the Studio opens with that video (video-ready.js, which may still be loading when the tap started the app) */
   if (q === "tree") { if (window.LowiLifeTree) LowiLifeTree.open({}); return; } /* 29 Nov 2026: Tree of Life pushes (legacy-notify) */
   if (q === "race") { const h = D.documentElement.classList, wait = h.contains("gate-up") || h.contains("gate-boot") || h.contains("g1-touring"); if (!wait && window.LowiRideRace && LowiRideRace.open) LowiRideRace.open(); else if (tries < 40) setTimeout(() => go(q, tries + 1), 500); return; } /* 9 Dec 2026: the race-time push (n1-push races.ts) opens the race page (ride-race.js), a full page over any tab, once the start gate and the tour are gone */
   if (q === "close") { setTimeout(() => { try { if (window.LowiE1 && !D.documentElement.classList.contains("e1-up")) LowiE1.open(); } catch(e){} }, tries ? 0 : 900); return; }

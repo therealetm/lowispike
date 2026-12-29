@@ -327,13 +327,15 @@
   function recheckHTML() { return owner() && !HO() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
   function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + recheckHTML(); }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
+  /* 29 Dec 2026, night: a preview that came back is something to look at, like a finished video; the OK is given on the hand-off page */
+  function jobDone(j) { return j.state === 'ready' || j.state === 'official_ready' || j.state === 'preview_ready'; }
   function jobBy(id) { return JOBS.filter(function (j) { return j.id === id; })[0] || null; }
   function loadJobs() {
     var c = CN(); clearTimeout(jobT); if (!c.jobList) return Promise.resolve();
     return c.jobList().then(function (r) {
       if (r.ok) { JOBS = r.jobs.filter(function (j) { return j && j.kind === 'talk_video'; }); if (CURJ && !jobBy(CURJ)) CURJ = ''; paintStage(); }
       /* while one is still with the assistant and this page is open, it is asked again, quietly, twice a minute */
-      if (P.get('rx') && JOBS.some(function (j) { return j.state !== 'ready'; })) jobT = setTimeout(loadJobs, 30000);
+      if (P.get('rx') && JOBS.some(function (j) { return !jobDone(j); })) jobT = setTimeout(loadJobs, 30000);
     });
   }
   /* the question above the text box when a "Like this" video is chosen: the same words in my language, or my own version. Typing wins. */
@@ -415,7 +417,7 @@
     mk().catch(function (e) { tell(jobErr(e)); });
   }
   function jobSave(j) {
-    var f = (j.files || []).filter(function (x) { return x && x.url; })[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));
+    var fl = (j.files || []).filter(function (x) { return x && x.url; }), f = fl.filter(function (x) { return x.of === 'official'; })[0] || fl.filter(function (x) { return x.kind === 'video'; })[0] || fl[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));
     c.fileBlob(f.url).then(function (b) {
       var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || (f.kind === 'video' ? 'video.mp4' : 'photo.jpg'); D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     }, function () { tell(t('gone')); });
@@ -508,16 +510,16 @@
       return '<button type="button" class="rx-it' + (waits(d) ? ' is-new' : '') + '" data-rx="show" data-id="' + d.id + '" aria-label="' + esc(t(waits(d) ? 'gItemQ' : photo ? 'gItemP' : 'gItemV')) + '"><span class="rx-th"' + (has ? ' data-file="pic:' + d.id + ':0"' : '') + '></span>' +
         (d.run ? SPIN : '<i class="rx-kind' + (bad ? ' is-bad' : '') + '" aria-hidden="true">' + (bad ? '!' : IC[photo ? 'pic' : 'play']) + '</i>') + '</button>'; }).join('') +
       /* 29 Dec 2026: what the person's assistant has, or has sent back */
-      (jobs || []).map(function (j) { var ready = j.state === 'ready';
+      (jobs || []).map(function (j) { var ready = jobDone(j);
         return '<button type="button" class="rx-it rx-itj' + (ready ? ' is-new' : '') + '" data-rx="showJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(ready ? 'jReady' : 'jItem')) + '"><span class="rx-th"></span><i class="rx-kind" aria-hidden="true">' + (ready ? IC.play : '…') + '</i></button>'; }).join('') + '</div>';
   }
   /* a video with the person's assistant: waiting in words (no frame with nothing in it), ready with the video itself */
   function jobHTML(j) {
-    var fl = (j.files || []).filter(function (f) { return f && f.url; }), f0 = fl[0], ready = j.state === 'ready' && !!f0, sure = SURE === 'jdrop:' + j.id;
+    var fl = (j.files || []).filter(function (f) { return f && f.url; }), f0 = fl.filter(function (f) { return f.of === 'official'; })[0] || fl.filter(function (f) { return f.kind === 'video'; })[0] || fl[0], ready = jobDone(j) && !!f0, line = HO() && HO().line ? HO().line(j) : '', sure = SURE === 'jdrop:' + j.id;
     var o = '<article class="rx-card rx-job' + (ready ? '' : ' is-bare') + '" data-job="' + esc(j.id) + '">';
     if (ready) o += '<div class="rx-box">' + (f0.kind === 'video' ? '<video class="rx-jvid" playsinline controls preload="metadata" src="' + esc(f0.url) + '" aria-label="' + esc(t('jReady')) + '"></video>' : '<img class="has" alt="' + esc(t('jReady')) + '" src="' + esc(f0.url) + '">') + '</div>';
-    o += '<div class="rx-side"><p class="rx-now" role="status">' + esc(t(ready ? 'jReady' : j.state === 'working' ? 'jWorking' : 'jSent')) + '</p>' + (j.title ? '<p class="rx-qt">' + esc(j.title) + '</p>' : '') +
-      (ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
+    o += '<div class="rx-side"><p class="rx-now" role="status">' + esc(line || t(ready ? 'jReady' : j.state === 'working' ? 'jWorking' : 'jSent')) + '</p>' + (j.title ? '<p class="rx-qt">' + esc(j.title) + '</p>' : '') +
+      ((j.state === 'preview_ready' || j.state === 'approved' || j.state === 'working') && HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(HO().word(j.state === 'preview_ready' ? 'pvLook' : 'pgLook')) + '</button></div>' : ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
     return o + '<div class="rx-acts" role="group">' + chip('jobDrop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p></article>';
   }
   /* nothing made yet: in words, what it needs */

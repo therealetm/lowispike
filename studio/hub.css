@@ -240,6 +240,12 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-ain{position:absolute;left:8px;top:8px;z-index:2;padding:4px 9px;border-radius:11px;background:var(--nm-acc);color:#04211f;font-size:12px;font-style:normal;font-weight:800;line-height:1.2}
 .cs-ait.is-wait{border-style:dashed;background:rgba(11,42,58,.5)}.cs-ait.is-wait::after{display:none}
 .cs-aiw{position:absolute;left:8px;right:8px;top:38%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.cs-aiw small{font-size:13px;font-weight:600;line-height:1.25;color:rgba(255,255,255,.82)}
+.cs-ain.is-ask{background:#ffd27a;color:#2a1a00}
+/* being made (29 Dec 2026, night): the step, the bar and the running time, over the preview's picture once there is one */
+.cs-ait.is-making .cs-im{opacity:.42}
+.cs-aim{position:absolute;left:10px;right:10px;top:50%;transform:translateY(-58%);z-index:2;display:grid;gap:7px;text-align:center}.cs-aim small{font-size:13px;font-weight:650;line-height:1.25;color:#fff}.cs-aim em{font-style:normal;font-size:19px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.cs-aib{position:relative;height:9px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}.cs-aib i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--nm-acc);transition:width .9s linear}
+@media (prefers-reduced-motion:reduce){.cs-aib i{transition:none}}
 .cs-ait:focus-visible,.cs-fold:focus-visible,.cs-all:focus-visible{outline:2px solid var(--nm-acc);outline-offset:2px}
 .cs-ai0{margin:0;padding:18px 16px;border-radius:16px;border:1px dashed rgba(111,226,210,.34);color:rgba(255,255,255,.8);font-size:14.5px;line-height:1.35;text-align:center}
 /* the folders: up to three newest pictures like cards in a hand, the name, and how much is in it */

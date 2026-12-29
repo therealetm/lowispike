@@ -625,3 +625,14 @@ Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec
 - AI videos `.cs-ai`: tiles `data-h="aiJob"` open page `handoff` (finished: the video; waiting: the two send buttons); "See all" (`aiAll`, from three on) opens page `aivids`. Empty: "Your finished AI videos show up here."
 - Folders `.cs-fold` (`data-h="csFold"`, `vid`, `pho`, `idea`, `sav`) open page `folder` with the tiles, their X and the empty words.
 - Under them "Text for a video" and "Connect your AI". The red record button stays fixed.
+
+## Studio: a video on its way, preview and Approve (29 Dec 2026, night; DECISIONS.md "Preview first, then your OK")
+
+The page `handoff` (`studio/handoff.js`) now follows one video from sending to finished; opened from its tile on the front page, from the Food video page, from the Make a video room and from the note.
+- **Send**: the two taps as before (copy, open).
+- **Being made**: the picture, a bar with the running time and "about N min", the steps as a list with the one that is on, "4 of 11" when known. Nothing heard for 12 minutes: one sentence and "Send it again".
+- **Preview ready**: the video, "This is the free preview", one big **Approve** button, "Always approve" as a switch, then the pictures, the source of the words and the bill.
+- **Approved**: the same bar for the official video; when the assistant is not looking, one tap copies the sentence for it.
+- **Finished**: the video, Save, Post it, then the pictures and both bills. Delete asks twice.
+- **Connect your AI** (`studio/connect.js`): one address to copy and one Yes; the "Always approve" switch.
+- **The note** (`video-ready.js`, `#lvr`): top of the app or the Studio, a tap opens the video, X or 20 seconds close it. `?n1go=studio` (a tapped push) opens the same video.

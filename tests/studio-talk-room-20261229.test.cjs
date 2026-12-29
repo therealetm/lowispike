@@ -126,13 +126,13 @@ test('the job the room builds: typed words win, then the choice; "the same words
 
 test('the server checks the job again: nothing without a video or words, clean one-line fields, and rules an assistant can follow', () => {
   const j = CC.talkJobOf(C.talkJob({ say: 'same', card: CARD, words: { transcript: SAID }, wear: 'black hoodie, in my kitchen', wearPic: true, lang: 'de', n: 2 }));
-  assert.equal(j.v, 1); assert.equal(j.workflow, 'talk-like-this'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); assert.equal(j.seconds, 15); assert.equal(j.lang, 'de'); assert.deepEqual(j.inputs, ['you.jpg', 'look.jpg']);
+  /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): v 2, with the free preview first; a photo has none. Before: v 1. */ assert.equal(j.v, 2); assert.equal(j.flow, 'preview_first'); assert.equal(j.workflow, 'talk-like-this'); assert.equal(j.make, 'video'); assert.equal(j.say, 'same'); assert.equal(j.seconds, 15); assert.equal(j.lang, 'de'); assert.deepEqual(j.inputs, ['you.jpg', 'look.jpg']);
   const rules = j.rules.join('\n');
   assert.match(rules, /ONE vertical 9:16 talking video of about 15 seconds/); assert.match(rules, /The person in it is the one in inputs\/you\.jpg: the same face, hair, skin and age\. Nobody else appears\./);
   assert.match(rules, /Same position and framing as the reference video/); assert.match(rules, /The reference talker never appears/); assert.match(rules, /the person's own, not a copy/);
   assert.match(rules, /The look the person asked for \(clothes and place\), which wins over the reference: black hoodie, in my kitchen/); assert.match(rules, /inputs\/look\.jpg shows clothes: the person wears clothes like these\. Take nothing else from that photo\./);
   assert.match(rules, /Say the SAME words as the reference video \(like\.said when it is there, else what is said in the video at like\.link\), faithfully translated into German/);
-  assert.match(rules, /No health or medical claims, no promised results/); /* 29 Dec 2026, later (the hand-off, studio/handoff.js): an assistant with a pass has no tools, it sends the file back through send_back on the page it opened; a connected one still uploads. The rule names both. Before: "back with upload_start and upload_complete." */ assert.match(rules, /Send the finished MP4 back the way you were told: send_back on the page you opened, or upload_start and upload_complete\. Never post it and never spend the person's credits\./);
+  assert.match(rules, /No health or medical claims, no promised results/); /* 29 Dec 2026, later (the hand-off, studio/handoff.js): an assistant with a pass has no tools, it sends the file back through send_back on the page it opened; a connected one still uploads. The rule names both. Before: "back with upload_start and upload_complete." */ /* night: a preview and a finished video come back; every way back stands on the page or the tool itself. */ assert.match(rules, /Send the finished MP4s back the way you were told\. Never post it and never spend the person's credits here\./); assert.match(rules, /PREVIEW FIRST, and it is free/); assert.match(rules, /no invented numbers/);
   const own = CC.talkJobOf({ say: 'own', like: { id: 'V1', link: CARD.link } }); assert.match(own.rules.join('\n'), /Write NEW words in English that follow the reference talker's strategy: the same kind of opening, the same order of beats, the same length and the same kind of ending\./); assert.match(own.rules.join('\n'), /Never word for word\./);
   assert.deepEqual(own.inputs, ['you.jpg']); assert.match(own.rules.join('\n'), /Clothes: as in their photo/);
   const typed = CC.talkJobOf({ say: 'typed', text: 'My granola lasts all week.' }); assert.equal(typed.like, null); assert.match(typed.rules.join('\n'), /Use exactly these, nothing added: "My granola lasts all week\."/); assert.match(typed.rules.join('\n'), /A natural phone selfie video/);
@@ -149,13 +149,13 @@ test('the server checks the job again: nothing without a video or words, clean o
 
 test('what an assistant is told: the tool list, the answer of jobs_list with the person\'s photos as links, and the help page', async () => {
   const tool = CC.tools(C).filter(t => t.name === 'jobs_list')[0];
-  assert.match(tool.description, /food_video, or talk_video \(the person in inputs\/you\.jpg talks like a video they saved\)/); assert.match(tool.description, /Follow each job's payload\.rules/); assert.match(tool.description, /Nothing here spends credits or posts\./); assert.ok(tool.description.length < 260);
+  assert.match(tool.description, /food_video, or talk_video \(the person in inputs\/you\.jpg talks like a video they saved\)/); assert.match(tool.description, /Follow each job's payload\.rules and its "now"/); assert.match(tool.description, /Nothing here spends credits or posts\./); assert.ok(tool.description.length < 260);
   const it = CC.jobItem({ id: 'j1', kind: 'talk_video', state: 'queued', title: 'T', payload: { v: 1 }, files: [], inputs: [{ name: 'you.jpg', url: 'https://files.example/a' }, { name: 'look.jpg', url: '' }, null] });
   assert.deepEqual(it.inputs, [{ name: 'you.jpg', url: 'https://files.example/a' }]); assert.deepEqual(CC.jobItem({ id: 'j2', kind: 'food_video' }).inputs, []);
-  const h = CC.helpDoc('https://db.example'); assert.equal(h.work.length, 4);
+  const h = CC.helpDoc('https://db.example'); /* night: and "preview first" and "tell the progress". Before: 4. */ assert.equal(h.work.length, 6); assert.match(h.work[3], /^Preview first: make a FREE preview/); assert.match(h.work[4], /job_progress at every step/);
   assert.match(h.work[2], /talk_video: the person \(inputs: you\.jpg, a link that works for one hour\) as a talking video in the same position and framing as a video they saved \(payload\.like\), vertical 9:16, payload\.seconds long\./);
   assert.match(h.work[2], /"same" = what is said in that video, faithfully in payload\.lang; "own" = new words that follow that talker's strategy; "typed" = exactly payload\.text\. payload\.wear and inputs look\.jpg change clothes and place\./);
-  assert.match(h.work[3], /upload_start, a PUT of the bytes, and upload_complete\. The person sees it in the app and posts it themselves\./); assert.match(h.what, /talking videos of the person themselves/);
+  assert.match(h.work[5], /upload_start, a PUT of the bytes, and upload_complete with what you used\. The person sees it in the app and posts it themselves\./); assert.match(h.what, /talking videos of the person themselves/);
   assert.match(AI, /<h2>What people ask you to make<\/h2>/); assert.ok(AI.includes('talk_video: the person (inputs: you.jpg'), 'the page at /ai is the same help');
   for (const s of ['scripts/sync-connect-core.cjs', 'scripts/sync-remix-core.cjs']) cp.execFileSync(process.execPath, [path.join(ROOT, s), '--check'], { stdio: 'pipe' });
   assert.equal(CC.LIMITS.appBody, 12288); assert.deepEqual(CC.TALK_INPUTS, ['you.jpg', 'look.jpg']);
@@ -199,6 +199,7 @@ function world(o) {
       if (p === 'rpc/studio_connect_state') return J(200, { on: w.on, links: w.on ? [{ id: 'l1', name: 'My assistant' }] : [] });
       if (p === 'rpc/studio_job_create') { const id = '0000000' + (w.jobs.length + 1) + '-0000-4000-8000-000000000001'; w.jobs.push({ id, uid: a.p_uid, kind: a.p_kind, state: 'queued', title: a.p_title, payload: a.p_payload, files: [] }); return J(200, { id, waiting: w.jobs.length }); }
       if (p === 'rpc/studio_job_set') { const j = w.jobs.filter(r => r.id === a.p_id && r.uid === a.p_uid)[0]; if (!j) return J(200, false); j.state = a.p_state; return J(200, true); }
+      if (p === 'studio_accounts' || p === 'studio_config' || p === 'studio_cards_full') return J(200, []);      /* night: a food video carries viral scripts, so the swipe file is read; this person has none yet */
       if (p === 'studio_assistant_jobs') return J(200, w.jobs.filter(r => r.uid === (q.get('uid') || '').replace(/^eq\./, '') && r.state !== 'deleted'));
       return J(404, {});
     }
@@ -287,7 +288,7 @@ test('the bridge: a talking-video job waits without a connected assistant, answe
     assert.equal((await call('session-lena', { action: 'job_create', kind: 'talk_video' })).status, 400); assert.equal((await call(null, body)).status, 401);
     const food = await call('session-lena', { action: 'job_create', title: 'Chicken bowl', steps: ['Chicken', 'Greens'], bite: false }); assert.equal(food.status, 200); assert.deepEqual(food.j.uploads, [], 'a food video without a photo is what it was'); assert.equal(w.jobs[1].kind, 'food_video');
     const plate = await call('session-lena', { action: 'job_create', kind: 'food_video', title: 'Chicken bowl', steps: ['Chicken', 'Greens'], bite: false, photo: true }); assert.equal(plate.status, 200); assert.deepEqual(plate.j.uploads.map(u => u.name), ['food.jpg'], 'with the person\'s own photo: where it goes');
-    assert.ok(plate.j.uploads[0].url.startsWith(BASE + '/storage/v1/object/upload/sign/studio-assistant/' + LENA + '/' + plate.j.id + '/in/food.jpg?token=')); assert.deepEqual(w.jobs[2].payload.inputs, ['food.jpg']); assert.match(w.jobs[2].payload.rules[0], /^The dish is the one in inputs\/food\.jpg, the person\u2019s own photo/);
+    assert.ok(plate.j.uploads[0].url.startsWith(BASE + '/storage/v1/object/upload/sign/studio-assistant/' + LENA + '/' + plate.j.id + '/in/food.jpg?token=')); assert.deepEqual(w.jobs[2].payload.inputs, ['food.jpg']); assert.match(w.jobs[2].payload.rules.join('\n'), /THE PICTURES: the dish in inputs\/food\.jpg, the person\u2019s own photo/);
     assert.equal(Object.keys(w.files).length, 2); r = await call('session-lena', { action: 'job_delete', id: w.jobs[0].id }); assert.deepEqual(r.j, { ok: true }); assert.deepEqual(Object.keys(w.files), [], 'the person\'s photos go with the job');
   });
   assert.deepEqual(w.out, [], 'nothing is written to the log');
@@ -358,7 +359,7 @@ test('sending to the assistant: the person\'s photo and the clothes photo go bes
   assert.match(sa, /if \(!body\.like && C\.words\(body\.text\) < 2\) \{ say\(t\('needIdea'\)\);/);
   const je = fnBody(UI, 'jobErr'); assert.match(je, /if \(m === 'no_link'\) \{ LINKS = 0; loadLinks\(true\); return t\('jNoLink'\); \}/); assert.match(je, /return t\(m === 'full' \? 'jFull' : 'jFail'\);/);
   assert.match(fnBody(UI, 'toAsst'), /if \(!made\(d\)\) dropDraft\(d\); jobSent\(r\);/); assert.match(fnBody(UI, 'loadJobs'), /j\.kind === 'talk_video'/);
-  assert.match(fnBody(UI, 'loadJobs'), /if \(P\.get\('rx'\) && JOBS\.some\(function \(j\) \{ return j\.state !== 'ready'; \}\)\) jobT = setTimeout\(loadJobs, 30000\);/, 'asked again only while the page is open and something is still out');
+  assert.match(fnBody(UI, 'loadJobs'), /if \(P\.get\('rx'\) && JOBS\.some\(function \(j\) \{ return !jobDone\(j\); \}\)\) jobT = setTimeout\(loadJobs, 30000\);/, 'asked again only while the page is open and something is still out');
   assert.match(fnBody(UI, 'stripHTML'), /data-rx="showJob" data-id="' \+ esc\(j\.id\)/); assert.match(fnBody(UI, 'jobDrop'), /if \(!twice\('jdrop:' \+ j\.id/, 'delete asks once more');
   assert.match(fnBody(UI, 'connect'), /c\.open\(\);/); assert.match(fnBody(UI, 'connect'), /loadLinks\(true\); loadJobs\(\);/);
   /* the three small helpers the Connect file gives the room open nothing */
@@ -396,5 +397,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js v=9 (the row's new
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=10"></script>', '<script src="connect-core.js?v=5"></script>', '<script src="connect.js?v=5"></script>', '<script src="handoff.js?v=2"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=8">', '<script src="remix-core.js?v=10"></script>', '<script src="remix.js?v=11"></script>', '<script src="connect-core.js?v=6"></script>', '<script src="connect.js?v=6"></script>', '<script src="handoff.js?v=4"></script>']) assert.ok(HTML.includes(tag), tag);
 });

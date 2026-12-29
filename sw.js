@@ -95,6 +95,7 @@ STATIC.push("back-stack.js"); /* 9 Dec 2026: Back = one step, own line */
 STATIC.push("companion-cam-scan.js", "companion-cam-core.js", "companion-cam.js", "companion-cam.css"); /* 9 Dec 2026 her in the main camera (Scan Video tile): own line */
 STATIC.push("sheet-page.css"); /* 9 Dec 2026: every sheet is a page, own line */
 STATIC.push("sheet-style.css"); /* Nov 5 2026 shared pop-up shell, loaded after every older style sheet: own line */
+STATIC.push("video-ready.js"); /* 29 Dec 2026: "your video is ready", in the app and in the Studio */
 STATIC.push("kitchen-core.js"); /* Oct 24 Kitchen in Shop: on its own line so it never collides with the build stamp next to the STATIC line */
 const OWN = STATIC.filter(f => /\.(js|css)$/.test(f) && f.indexOf("vendor/") !== 0), PLAIN = STATIC.filter(f => OWN.indexOf(f) < 0);
 /* 7 Dec 2026 his home in 3D (home-stream.js): its panorama, kept for offline the first time Home shows it (the page asks for it at

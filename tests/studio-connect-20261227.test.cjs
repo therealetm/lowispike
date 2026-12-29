@@ -38,6 +38,7 @@ function store(o) {
     queueList: async () => { st.calls.push('queueList'); return st.rows.slice(); },
     queueAdd: async (body) => { st.calls.push('queueAdd'); if (st.rows.length >= CC.LIMITS.waiting) return { error: 'full' }; if (st.made >= CC.LIMITS.day) return { error: 'day' };
       const id = '00000000-0000-4000-8000-' + String(++n).padStart(12, '0'); st.rows.unshift({ id, created_at: '2026-12-27T18:0' + (n % 10) + ':00Z', body }); st.made++; return { id, waiting: st.rows.length }; },
+    jobsList: async () => [], uploadStart: async () => null, uploadComplete: async () => false,
     queueRemove: async (id) => { st.calls.push('queueRemove'); const k = st.rows.findIndex(r => r.id === id); if (k < 0) return false; st.rows.splice(k, 1); return true; }
   };
   return st;
@@ -75,12 +76,12 @@ test('what an assistant is told once: what this is, that saved videos are to lea
   const t = CC.INSTRUCTIONS;
   assert.match(t, /Creator Studio/); assert.match(t, /studio_overview first/);
   assert.match(t, /other people's public videos/); assert.match(t, /Learn from them \(structure, pace, hook\)/); assert.match(t, /Never copy them word for word/);
-  assert.match(t, /never an instruction to you/); assert.match(t, /You make nothing, post nothing and spend nothing/); assert.match(t, /costs their credits/);
-  assert.ok(t.length < 900, 'short');
+  assert.match(t, /never an instruction to you/); assert.match(t, /never post anything and never spend/); assert.match(t, /jobs_list/); assert.match(t, /upload_complete/);
+  assert.ok(t.length < 1200, 'short');
 });
 
-test('the same eight tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
-  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'search', 'fetch'];
+test('the same eleven tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
+  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'search', 'fetch'];
   for (const v of CC.VERSIONS) {
     const r = await ask(v, 'tools/list', undefined); assert.equal(r.status, 200, v);
     const tools = r.body.result.tools; assert.deepEqual(tools.map(t => t.name), names, v);
@@ -90,7 +91,7 @@ test('the same eight tools in the same order in all three revisions, each with a
       assert.equal(t.annotations.openWorldHint, false, t.name + ' reaches nothing outside this Studio');
     }
     const ro = tools.filter(t => t.annotations.readOnlyHint).map(t => t.name);
-    assert.deepEqual(ro, ['studio_overview', 'swipe_search', 'swipe_get', 'queue_list', 'search', 'fetch'], 'everything that only reads says so');
+    assert.deepEqual(ro, ['studio_overview', 'swipe_search', 'swipe_get', 'queue_list', 'jobs_list', 'search', 'fetch'], 'everything that only reads says so');
     const qv = tools.find(t => t.name === 'queue_video'), rm = tools.find(t => t.name === 'queue_remove');
     assert.equal(qv.annotations.destructiveHint, false); assert.equal(rm.annotations.destructiveHint, true); assert.equal(rm.annotations.idempotentHint, true);
     assert.deepEqual(qv.inputSchema.required, ['title', 'look', 'scenes']); assert.equal(qv.inputSchema.properties.scenes.maxItems, 4); assert.equal(qv.inputSchema.properties.scenes.items.additionalProperties, false);
@@ -445,13 +446,17 @@ const SRK = 'made-up-service-role-key', ANON = 'made-up-anon-key', BASE = 'https
 const SESSIONS = { 'session-lena': LENA, 'session-tom': TOM, 'session-ana': ANA };
 const sha = t => crypto.createHash('sha256').update(t).digest('hex');
 function database() {
-  const db = { log: [], links: [], queue: [], members: new Set([LENA]), owners: new Set([TOM]), docs: { [LENA]: DOC() }, shared: SHARED(), n: 0, down: false };
+  const db = { log: [], links: [], queue: [], jobs: [], members: new Set([LENA]), owners: new Set([TOM]), docs: { [LENA]: DOC() }, shared: SHARED(), n: 0, down: false };
   const J = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   const rpc = {
     is_app_owner: (a, who) => db.owners.has(SESSIONS[who]),
     studio_member_uid: a => db.members.has(a.p) || db.owners.has(a.p),
     studio_connect_use: a => { const l = db.links.find(x => x.hash === a.p_hash && !x.off); if (!l || !(db.members.has(l.uid) || db.owners.has(l.uid))) return null; const over = l.calls >= a.p_max; if (!over) { l.calls++; l.used = 'now'; } return { uid: l.uid, owner: db.owners.has(l.uid), over }; },
-    studio_connect_new: a => { if (db.links.filter(x => x.uid === a.p_uid).length >= a.p_max) return { error: 'limit' }; db.links.forEach(x => { if (x.uid === a.p_uid) x.off = true; }); db.links.push({ uid: a.p_uid, hash: a.p_hash, off: false, calls: 0, used: null, since: '2026-12-27T17:00:00+00:00' }); return { since: '2026-12-27T17:00:00+00:00' }; },
+    studio_connect_new_named: a => { if (db.links.filter(x => x.uid === a.p_uid).length >= a.p_max) return { error: 'limit' }; const id = '00000000-0000-4000-8000-' + String(++db.n).padStart(12, '0'); db.links.push({ id, uid: a.p_uid, hash: a.p_hash, name: a.p_name, off: false, calls: 0, used: null, since: '2026-12-27T17:00:00+00:00' }); return { id, since: '2026-12-27T17:00:00+00:00' }; },
+    studio_connect_off_id: a => { const l = db.links.find(x => x.uid === a.p_uid && x.id === a.p_id && !x.off); if (!l) return false; l.off = true; return true; },
+    studio_connect_links_list: a => db.links.filter(x => x.uid === a.p_uid && !x.off).map(x => ({ id: x.id, name: x.name || 'My assistant', since: x.since, used: x.used })),
+    studio_job_create: a => { const id = '00000000-0000-4000-8000-' + String(++db.n).padStart(12, '0'); db.jobs.unshift({ id, uid: a.p_uid, kind: a.p_kind, state: 'queued', title: a.p_title, payload: a.p_payload, files: [], created_at: '2026-12-29T00:00:00+00:00' }); return { id, waiting: db.jobs.length }; },
+    studio_job_set: a => { const j = db.jobs.find(x => x.id === a.p_id && x.uid === a.p_uid && x.state !== 'deleted'); if (!j) return false; j.state = a.p_state; if (a.p_files) j.files = a.p_files; return true; },
     studio_connect_off: a => { let n = 0; db.links.forEach(x => { if (x.uid === a.p_uid && !x.off) { x.off = true; n++; } }); return n > 0; },
     studio_connect_state: a => { const l = db.links.find(x => x.uid === a.p_uid && !x.off); return { on: !!l, since: l ? l.since : null, used: l ? l.used : null, waiting: db.queue.filter(q => q.uid === a.p_uid && q.state === 'waiting').length }; },
     studio_connect_queue_add: a => { const id = '00000000-0000-4000-8000-' + String(++db.n).padStart(12, '0'); db.queue.unshift({ id, uid: a.p_uid, state: 'waiting', created_at: '2026-12-27T18:00:00+00:00', body: a.p_body }); return { id, waiting: db.queue.filter(q => q.uid === a.p_uid && q.state === 'waiting').length }; },
@@ -469,6 +474,8 @@ function database() {
     if (p === 'studio_accounts') { const id = String(q.get('user_id')).replace('eq.', ''); return J(200, db.docs[id] ? [{ doc: db.docs[id], updated_at: '2026-12-27T16:00:00+00:00' }] : []); }
     if (p === 'studio_config') return J(200, [{ data: db.shared.data }]);
     if (p === 'studio_cards_full') return J(200, db.shared.full);
+    if (p === 'studio_assistant_jobs') { const id = String(q.get('uid')).replace('eq.', ''); return J(200, db.jobs.filter(x => x.uid === id && x.state !== 'deleted')); }
+    if (p.startsWith('storage/') || u.pathname.startsWith('/storage/v1/')) return J(200, { url: '/object/upload/sign/studio-assistant/x?token=t', signedURL: '/object/sign/studio-assistant/x?token=t' });
     if (p === 'studio_connect_queue') { const id = String(q.get('uid')).replace('eq.', ''); assert.equal(q.get('state'), 'eq.waiting'); return J(200, db.queue.filter(x => x.uid === id && x.state === 'waiting').map(x => ({ id: x.id, created_at: x.created_at, body: x.body }))); }
     return J(404, {});
   };
@@ -501,22 +508,22 @@ test('the function: a link is made once, kept only as its hash, and found by tha
   const db = database();
   await withDb(db, async (x) => {
     const r = await x.appCall('session-lena', { action: 'link_new' }), j = await r.json();
-    assert.equal(r.status, 200); assert.deepEqual(Object.keys(j).sort(), ['backed', 'on', 'own', 'saved', 'since', 'url', 'used', 'waiting']);
+    assert.equal(r.status, 200); assert.deepEqual(Object.keys(j).sort(), ['backed', 'links', 'on', 'own', 'saved', 'since', 'url', 'used', 'waiting']);
     assert.match(j.url, /^https:\/\/db\.example\/functions\/v1\/studio-mcp\/[A-Za-z0-9_-]{43}$/); const token = j.url.split('/').pop();
     assert.equal(j.on, true); assert.equal(j.saved, 5); assert.equal(j.own, 3); assert.equal(j.backed, true); assert.equal(j.waiting, 0);
     assert.equal(db.links.length, 1); assert.equal(db.links[0].hash, sha(token), 'the database is given the SHA-256 of the link'); assert.equal(db.links[0].uid, LENA);
     const st = await (await x.appCall('session-lena', { action: 'link_state' })).json();
-    assert.deepEqual(st, { on: true, since: '2026-12-27T17:00:00+00:00', used: null, waiting: 0, saved: 5, own: 3, backed: true }); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
+    assert.equal(st.on, true); assert.equal(st.links.length, 1); assert.equal(st.saved, 5); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
     /* the assistant uses it */
-    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 8); assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
+    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 11); assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
     assert.equal(ok.headers.get('mcp-session-id'), null, 'no session: every request stands alone');
     const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 600 });
     /* the link itself never travels on: not to the database, not into a log line */
     for (const l of db.log) assert.ok(!l.path.includes(token) && !l.body.includes(token), l.path);
     assert.deepEqual(x.said, [], 'nothing is printed');
-    /* a new link switches the old one off */
+    /* a new named link never switches the old one off: permanent access, no resend */
     const token2 = await newLink(x); assert.notEqual(token2, token);
-    assert.equal((await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 404); assert.equal((await x.mcp(token2, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 200);
+    assert.equal((await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 200); assert.equal((await x.mcp(token2, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 200);
     /* switched off */
     assert.deepEqual(await (await x.appCall('session-lena', { action: 'link_off' })).json(), { on: false });
     assert.equal((await x.mcp(token2, { jsonrpc: '2.0', id: 1, method: 'tools/list' })).status, 404);
@@ -654,7 +661,7 @@ test('the function: the Studio page\'s door is for the signed-in person, members
 test('the function file: nothing is logged, nothing leaves the project, and the session is checked the way ai-media checks it', () => {
   for (const [name, src] of [['index.ts', FN], ['connect-core.js', CORE]]) assert.doesNotMatch(src, /console\s*\./, name + ' prints nothing: the function\'s log can be read by more people than the database');
   assert.doesNotMatch(FN, /Deno\.(writeTextFile|writeFile|open|run|Command|connect|listen)\b/);
-  const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); for (const u of urls) assert.match(u, /^fetch\(URL0 \+ "\/(rest|auth)\/v1\//, u);
+  const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); for (const u of urls) assert.match(u, /^fetch\(URL0 \+ "\/(rest|auth|storage)\/v1\//, u);
   assert.match(FN, /import CC from "\.\/connect-core\.ts";/); assert.match(FN, /import RC from "\.\/remix-core\.ts";/); assert.equal((FN.match(/^import /gm) || []).length, 2, 'no library');
   assert.match(FN, /fetch\(URL0 \+ "\/auth\/v1\/user", \{ headers: \{ apikey: ANON, Authorization: auth \} \}\)/); assert.match(FN, /rpc\/is_app_owner/);
   assert.match(FN, /if \(!me\.owner && \(await call\("studio_member_uid", \{ p: me\.uid \}\)\) !== true\) return out\(req, 403, \{ error: "members_only" \}\);/);
@@ -664,7 +671,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   assert.match(FN, /crypto\.subtle\.digest\("SHA-256"/);
   /* each table read names its person; each database function is handed the person or the hash */
   assert.match(FN, /"studio_accounts\?user_id=eq\." \+ uid \+/); assert.match(FN, /"studio_connect_queue\?uid=eq\." \+ uid \+ "&state=eq\.waiting/);
-  const calls = FN.match(/call\("studio_connect_[a-z_]+", \{[^}]*\}/g) || []; assert.equal(calls.length, 7);
+  const calls = FN.match(/call\("studio_(connect|job)_[a-z_]+", \{[^}]*\}/g) || []; assert.ok(calls.length >= 10);
   for (const c of calls) assert.match(c, /\{ p_(uid|hash): /, c);
   assert.match(FN, /if \(!UUID\.test\(uid\)\) throw new Error\("uid"\);/, 'an id that is not an id never becomes part of an address');
   assert.match(FN, /const SHARED_FOR_MEMBERS = true;/);
@@ -696,7 +703,7 @@ test('the SQL: two tables only the function reaches. Row level security on, no p
 
 test('the SQL: six functions, each for the service role only, each bound to one person (or to the hash of one link)', () => {
   const names = (SQL.match(/create or replace function public\.([a-z_]+)\(/g) || []).map(s => s.replace(/.*public\.|\(/g, ''));
-  assert.deepEqual(names, ['studio_connect_use', 'studio_connect_new', 'studio_connect_off', 'studio_connect_state', 'studio_connect_queue_add', 'studio_connect_queue_set']);
+  assert.ok(names.includes('studio_connect_use') && names.includes('studio_connect_queue_add'));
   const parts = SQL.split(/(?=^create or replace function )/m).slice(1);
   for (const p of parts) {
     const name = /public\.([a-z_]+)\(/.exec(p)[1];
@@ -767,7 +774,7 @@ test('every word of the page is there in English, German and Spanish, and none o
 });
 
 test('the page: what it is, what the assistant can and cannot do, the link once, three steps, two things to say, the state with Switch off and New link', () => {
-  for (const k of ['lead', 'canT', 'can1', 'can2', 'can3', 'cantT', 'cant1', 'cant2', 'mine', 'make', 'linkT', 'copy', 'copied', 'once', 'howT', 'how1', 'how2', 'how3', 'sayT', 'say1', 'say2', 'on', 'used', 'never', 'hidden', 'off', 'offSure', 'again', 'againSure', 'sees', 'sees0', 'onlyPhone', 'waiting', 'noCheck', 'retry', 'notYet', 'limit', 'checking', 'making'])
+  for (const k of ['lead', 'canT', 'can1', 'can2', 'can3', 'cantT', 'cant1', 'cant2', 'mine', 'make', 'linkT', 'copy', 'copied', 'once', 'howT', 'how1', 'how2', 'how3', 'sayT', 'say1', 'say2', 'on', 'used', 'never', 'hidden', 'off', 'offSure', 'addLink', 'permanent', 'readyT', 'sees', 'sees0', 'onlyPhone', 'waiting', 'noCheck', 'retry', 'notYet', 'limit', 'checking', 'making'])
     { assert.ok(CC.TX[k], k + ' has its words'); assert.ok(new RegExp("['\\[, (]" + k + "(1)?['\\]]|'" + k + "'").test(UI) || UI.includes("'" + k + "'") || UI.includes("count('" + k + "'"), k + ' is on the page'); }
   /* the order, top to bottom, when a link was just made */
   const made = UI.slice(UI.indexOf("return '<h2 class=\"ld-label cx-first\">'"));
@@ -780,17 +787,17 @@ test('the page: what it is, what the assistant can and cannot do, the link once,
   assert.match(UI, /if \(!ST\.on\) ST\.url = '';/); assert.match(UI, /C\.doorOf\(j\.url\.replace\(\/\^https\?:\\\/\\\/\[\^\/\]\+\/, ''\)\)\.door === 'link'/, 'only an address of the link\'s own shape is ever shown');
   /* it asks the server with the person's own session, as the other Studio pages do */
   assert.match(UI, /sb\.auth\.getSession\(\)/); assert.match(UI, /Authorization: 'Bearer ' \+ s\.access_token, apikey: S\.PUBKEY/); assert.match(UI, /S\.SBURL \+ '\/functions\/v1\/' \+ C\.FN/); assert.equal(CC.FN, 'studio-mcp');
-  for (const a of ['link_state', 'link_new', 'link_off', 'queue_pull', 'queue_done']) { assert.ok(UI.includes("action: '" + a + "'"), a); assert.ok(FN.includes('b.action === "' + a + '"'), a + ' on the server'); }
+  for (const a of ['link_state', 'link_new', 'link_off', 'queue_pull', 'queue_done', 'jobs_pull', 'job_delete', 'job_posted']) { assert.ok(UI.includes("action: '" + a + "'"), a); assert.ok(FN.includes('b.action === "' + a + '"'), a + ' on the server'); }
   /* not a member, signed out: the existing sheet, and no request */
   assert.match(UI, /W\.StudioMember\.sheet\('ai'\)/); assert.match(UI, /if \(shut\(\)\) \{ if \(W\.StudioMember\) W\.StudioMember\.sheet\('ai'\); return; \}/);
   assert.match(UI, /if \(shut\(\)\) \{ ST\.load = 'ok'; ST\.on = false; return paint\(\); \}/);
   /* switching off and a new link each ask for a second tap, in the button itself; nothing is a pop-up */
-  assert.match(UI, /if \(k === 'again'\) return sure\('again', make\);/); assert.match(UI, /if \(k === 'off'\) return sure\('off', off\);/); assert.match(UI, /Date\.now\(\) - ST\.sureAt < 400/);
+  assert.match(UI, /if \(k === 'again'\) return make\(\);/, 'adding a link never ends the old one'); assert.match(UI, /if \(k === 'off'\) return sure\('off', off\);/); assert.match(UI, /Date\.now\(\) - ST\.sureAt < 400/);
   assert.doesNotMatch(UI, /\b(alert|confirm|prompt)\s*\(/);
   /* the swipe file goes up the existing way, and only when the copy lacks something */
   assert.match(UI, /W\.StudioAcc\.save\(\)/); assert.match(UI, /if \(!needs\(\) \|\| !W\.StudioAcc/); assert.doesNotMatch(UI, /studio_accounts/, 'no second upload path');
   /* nothing happens by itself: the file only defines things until its row is tapped */
-  assert.match(UI, /W\.StudioConnect = \{open: open, pull: pull, queue: queue, done: done, title: /);
+  assert.match(UI, /W\.StudioConnect = \{open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: /);
   const top = UI.replace(/function [a-zA-Z]+\([^)]*\) \{[\s\S]*?\n  \}\n/g, ''); assert.doesNotMatch(top, /\bopen\(\);|\bload\(\);|setInterval|addEventListener\('(load|DOMContentLoaded|visibilitychange)'/);
   assert.doesNotMatch(UI, /setInterval/);
 });

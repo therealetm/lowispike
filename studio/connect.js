@@ -60,7 +60,7 @@
   function count(k, n) { return n === 1 ? t(k + '1') : t(k, {n: n}); }
   function list(items, mark) { return '<ul class="cx-ul">' + items.map(function (k) { return '<li>' + mark + '<span>' + esc(t(k)) + '</span></li>'; }).join('') + '</ul>'; }
   function canHTML() {
-    return '<section class="ld-card cx-card cx-can"><h2 class="cx-h">' + esc(t('canT')) + '</h2>' + list(['can1', 'can2', 'can3'], YES) + '</section>' +
+    return '<section class="ld-card cx-card cx-can"><h2 class="cx-h">' + esc(t('canT')) + '</h2>' + list(['can1', 'can2', 'can3', 'can4'], YES) + '</section>' +
       '<section class="ld-card cx-card cx-cant"><h2 class="cx-h">' + esc(t('cantT')) + '</h2>' + list(['cant1', 'cant2'], NO) + '<p class="cx-mine">' + esc(t('mine')) + '</p></section>';
   }
   function howHTML() {
@@ -81,12 +81,35 @@
       (ST.url ? '' : '<p class="cx-note">' + esc(t('hidden')) + '</p>') + '<p class="cx-note">' + esc(ST.saved ? count('sees', ST.saved) : t('sees0')) + '</p>' +
       (behind() ? '<p class="cx-note cx-warn">' + esc(t('onlyPhone')) + (ST.backing === 'now' ? ' ' + esc(t('backing')) : '') + '</p>' : '') +
       (ST.waiting > 0 ? '<p class="cx-note cx-ready">' + esc(count('waiting', ST.waiting)) + '</p>' : '') + (ST.msgAt === 'copy' ? '' : msg()) +
-      '<div class="cx-acts">' + btn('again', t(ST.sure === 'again' ? 'againSure' : 'again'), 'ld-btn--glass' + (ST.sure === 'again' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'new'}) +
+      '<div class="cx-acts">' + btn('again', t('addLink'), 'ld-btn--glass' + (ST.sure === 'again' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'new'}) +
       btn('off', t(ST.sure === 'off' ? 'offSure' : 'off'), 'ld-btn--danger' + (ST.sure === 'off' ? ' is-sure' : ''), {off: !!ST.busy, busy: ST.busy === 'off'}) + '</div>';
-    if (!ST.url) return '<section class="cx-state">' + state + '</section>' + howHTML() + canHTML();
+    if (!ST.url) return '<section class="cx-state">' + state + linksHTML() + '</section>' + jobsHTML() + howHTML() + canHTML();
     return '<h2 class="ld-label cx-first">' + esc(t('linkT')) + '</h2><p class="cx-url" tabindex="0" aria-label="' + esc(t('linkA')) + '">' + esc(ST.url) + '</p>' +
       btn('copy', t(ST.copied ? 'copied' : 'copy'), 'ld-btn--primary ld-btn--block cx-copy') + '<p class="cx-once">' + esc(t('once')) + '</p>' + (ST.msgAt === 'copy' ? msg() : '') +
       howHTML() + '<section class="cx-state cx-state--low">' + state + '</section>' + canHTML();
+  }
+
+  function jobsHTML() {
+    if (!ST.jobs || !ST.jobs.length) return '';
+    return '<h2 class="ld-label">' + esc(t('readyT')) + '</h2>' + ST.jobs.map(function (j) {
+      var media = (j.files || []).map(function (f) {
+        if (!f.url) return '';
+        return f.kind === 'video' ? '<video class="cx-vid" src="' + esc(f.url) + '" playsinline controls preload="metadata"></video>'
+          : '<img class="cx-img" alt="" src="' + esc(f.url) + '">';
+      }).join('');
+      var dl = (j.files || []).filter(function (f) { return f.url; }).map(function (f, i) {
+        return '<a class="ld-btn ld-btn--glass" href="' + esc(f.url) + '" download="' + esc(f.name || ('file-' + (i + 1))) + '">' + esc(t('download')) + ' ' + (i + 1) + '</a>'; }).join('');
+      return '<section class="ld-card cx-card"><p class="cx-note"><b>' + esc(j.title || j.kind) + '</b> · ' + esc(j.state === 'ready' ? t('readyT') : t('queuedT')) + '</p>' + media +
+        '<div class="cx-acts">' + dl +
+        (j.state === 'ready' ? '<button type="button" class="ld-btn ld-btn--primary" data-cx="post" data-id="' + esc(j.id) + '"><span>' + esc(t('postTap')) + '</span></button>' : '') +
+        '<button type="button" class="ld-btn ld-btn--danger" data-cx="jobdel" data-id="' + esc(j.id) + '"><span>' + esc(t('del')) + '</span></button></div></section>';
+    }).join('');
+  }
+  function linksHTML() {
+    if (!ST.links || ST.links.length < 2) return '<p class="cx-note">' + esc(t('permanent')) + '</p>';
+    return '<p class="cx-note">' + esc(t('permanent')) + '</p>' + ST.links.map(function (l) {
+      return '<p class="cx-note"><b>' + esc(l.name || '') + '</b> · ' + esc(t('on', {d: when(l.since)})) +
+        ' <button type="button" class="pill" data-cx="offid" data-id="' + esc(l.id) + '">' + esc(t('off')) + '</button></p>'; }).join('');
   }
   function body() { var el = P.get(PID); return el ? el.querySelector('.st-pg-b') : null; }
   function paint(keep) {
@@ -97,7 +120,7 @@
   }
   function apply(j) {
     ST.load = 'ok'; ST.on = j.on === true; ST.since = j.since || ''; ST.used = j.used || ''; ST.waiting = Math.max(0, Math.round(+j.waiting || 0));
-    ST.saved = Math.max(0, Math.round(+j.saved || 0)); ST.own = Math.max(0, Math.round(+j.own || 0)); ST.backed = j.backed === true;
+    ST.links = Array.isArray(j.links) ? j.links : []; ST.saved = Math.max(0, Math.round(+j.saved || 0)); ST.own = Math.max(0, Math.round(+j.own || 0)); ST.backed = j.backed === true;
     if (typeof j.url === 'string' && C.doorOf(j.url.replace(/^https?:\/\/[^/]+/, '')).door === 'link') ST.url = j.url;
     if (!ST.on) ST.url = '';
   }
@@ -105,7 +128,7 @@
     if (shut()) { ST.load = 'ok'; ST.on = false; return paint(); }      /* signed out or no member: the page explains, the button leads to the sheet */
     ST.load = 'busy'; paint();
     var me = ST;
-    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); }, function (e) {
+    call({action: 'link_state'}).then(function (j) { if (ST !== me) return; apply(j); paint(); later(); loadJobs(); }, function (e) {
       if (ST !== me) return; var m = String(e && e.message || '');
       if (m === 'members_only' || m === 'sign_in') { ST.load = 'ok'; ST.on = false; } else ST.load = m === 'not_yet' ? 'not_yet' : 'fail';
       paint();
@@ -151,15 +174,33 @@
     if (k === 'make') return make();
     if (k === 'retry') return load();
     if (k === 'copy') return copy();
-    if (k === 'again') return sure('again', make);
+    if (k === 'again') return make();
+    if (k === 'offid') return call({action: 'link_off', id: b.dataset.id}).then(load, function () { ST.msg = t('fail'); paint(true); });
+    if (k === 'jobdel') return call({action: 'job_delete', id: b.dataset.id}).then(loadJobs, function () { ST.msg = t('fail'); paint(true); });
+    if (k === 'post') {
+      var j = (ST.jobs || []).filter(function (x) { return x.id === b.dataset.id; })[0];
+      var f = j && (j.files || []).filter(function (x) { return x.kind === 'video' && x.url; })[0] || j && (j.files || [])[0];
+      var donePost = function () { return call({action: 'job_posted', id: b.dataset.id}).then(loadJobs); };
+      if (f && navigator.share) return fetch(f.url).then(function (r) { return r.blob(); }).then(function (bl) {
+        var file = new File([bl], f.name || 'lowispike.mp4', {type: bl.type});
+        return navigator.canShare && navigator.canShare({files: [file]}) ? navigator.share({files: [file], title: j.title || ''}) : navigator.share({title: j.title || '', url: f.url});
+      }).then(donePost, function () { /* user cancelled share: not posted */ });
+      return donePost();
+    }
     if (k === 'off') return sure('off', off);
   }
   function open() {
-    ST = {load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
+    ST = {jobs: [], links: [], load: 'busy', on: false, since: '', used: '', waiting: 0, saved: 0, own: 0, backed: false, url: '', busy: '', sure: '', sureAt: 0, msg: '', msgAt: '', copied: false, backing: '', sent: false};
     P.push(PID, {title: t('rowT'), html: '', cls: 'cx-page', onClose: function () { clearTimeout(againT); clearTimeout(sureT); clearTimeout(copyT); ST = null; },   /* leaving forgets the link */
       render: function (b) { b.addEventListener('click', tap); }});
     load();
   }
+
+
+  function loadJobs() {
+    return call({action: 'jobs_pull'}).then(function (j) { if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
+  }
+  function jobCreate(body) { return call(Object.assign({action: 'job_create'}, body || {})); }
 
   /* ---------- for the video maker ---------- */
   /* queue(): the waiting scripts and whether the queue could be asked at all (ok). Only when it could does the video maker let go of
@@ -176,5 +217,5 @@
     return call({action: 'queue_done', id: id}).then(function (j) { return !!(j && j.ok); }, function () { return false; });
   }
 
-  W.StudioConnect = {open: open, pull: pull, queue: queue, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
+  W.StudioConnect = {open: open, jobCreate: jobCreate, jobs: loadJobs, pull: pull, queue: queue, done: done, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, icon: function () { return ICON; }};
 })();

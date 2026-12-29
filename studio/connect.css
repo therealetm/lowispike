@@ -53,3 +53,4 @@ html.st-hub .cx-page{--cx-bg:#04161f}
   .cx-ul li,.cx-ol li{font-size:15px}
   .cx-acts{grid-template-columns:1fr}
 }
+.cx-vid,.cx-img{display:block;width:62%;margin:10px auto;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}

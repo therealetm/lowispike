@@ -1,0 +1,71 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const CC = require(path.join(root, 'studio/connect-core.js'));
+const RC = require(path.join(root, 'studio/remix-core.js'));
+
+test('assistant tools include jobs + return-upload, never post/spend', () => {
+  const names = CC.tools(RC).map(t => t.name);
+  for (const n of ['swipe_search','swipe_get','jobs_list','upload_start','upload_complete']) assert.ok(names.includes(n), n);
+  assert.ok(!names.some(n => /post|pay|spend|publish/.test(n)));
+  assert.match(CC.INSTRUCTIONS, /never post/);
+});
+
+test('food job is bounded and carries the locked workflow', () => {
+  const j = CC.foodJobOf({title:'Chicken bowl', steps:['Chicken','Greens'], bite:true});
+  assert.equal(j.workflow, 'chalk-food-video'); assert.equal(j.bite, true);
+  assert.match(j.rules.join(' '), /empty plate last/); assert.match(j.rules.join(' '), /No stick figure, no captions/);
+  assert.equal(CC.foodJobOf({title:'', steps:[]}), null);
+});
+
+test('upload filenames are checked by kind', () => {
+  assert.equal(CC.fileNameOf('../x/final.mp4','video'), 'final.mp4');
+  assert.equal(CC.fileNameOf('final.mov','video'), '');
+  assert.equal(CC.fileNameOf('01.jpg','image'), '01.jpg');
+  assert.equal(CC.fileNameOf('01.mp4','image'), '');
+});
+
+test('jobs_list + upload flow through run() with a stand-in store', async () => {
+  const id = '123e4567-e89b-12d3-a456-426614174000';
+  const store = {
+    studio: async () => ({doc:null, shared:null}), queueList: async () => [],
+    jobsList: async () => [{id, kind:'food_video', state:'queued', title:'Bowl', payload:{steps:['Chicken']}, files:[]}],
+    uploadStart: async (job, fn) => ({upload_url:'https://x/up', path:'u/'+job+'/'+fn}),
+    uploadComplete: async () => true,
+  };
+  const jobs = await CC.run('jobs_list', {}, {rc:RC, store});
+  assert.equal(jobs.data.jobs[0].title, 'Bowl');
+  const up = await CC.run('upload_start', {job_id:id, filename:'final.mp4', kind:'video'}, {rc:RC, store});
+  assert.match(up.data.path, /final\.mp4$/);
+  const done = await CC.run('upload_complete', {job_id:id, files:[{path:up.data.path, kind:'video'}]}, {rc:RC, store});
+  assert.equal(done.data.ready, true); assert.match(done.data.message, /Nothing was posted/);
+});
+
+test('Make the video queues for the assistant, no Google call in makeFood', () => {
+  const s = read('studio/ai-media.js'), make = s.slice(s.indexOf('function makeFood'), s.indexOf('/* picture to picture'));
+  assert.match(make, /StudioConnect\.jobCreate/);
+  assert.ok(!/call\(\{action: 'image'/.test(make));
+  assert.match(s, /No credits, no Google billing/);
+});
+
+test('migration: named permanent links, private bucket, jobs table', () => {
+  const sql = read('supabase/tx/studio_claude_bridge_20261229.sql');
+  assert.match(sql, /drop index if exists public\.studio_connect_links_one_on/);
+  assert.match(sql, /studio_connect_new_named/);
+  assert.match(sql, /'studio-assistant', 'studio-assistant', false/);
+  assert.match(sql, /create table if not exists public\.studio_assistant_jobs/);
+  assert.ok(!/grant .* to (anon|authenticated)/.test(sql));
+});
+
+test('edge: signed upload/download, job actions, assistant cannot post', () => {
+  const s = read('supabase/functions/studio-mcp/index.ts');
+  for (const a of ['job_create','jobs_pull','job_delete','job_posted','studio_connect_new_named','upload/sign/studio-assistant','object/sign/studio-assistant'])
+    assert.ok(s.includes(a), a);
+  assert.match(s, /path\.startsWith\(prefix\)/);
+});
+
+test('Studio Ready UI: preview, download, post tap, delete; add link keeps old', () => {
+  const s = read('studio/connect.js');
+  for (const x of ['jobsHTML','data-cx="post"','data-cx="jobdel"','data-cx="offid"',"t('addLink')"]) assert.ok(s.includes(x), x);
+  assert.ok(!s.includes("sure('again'"));
+});

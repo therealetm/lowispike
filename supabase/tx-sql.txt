@@ -1,2 +1,1 @@
-supabase/tx/studio_connect_state_many_20261229.sql
-supabase/tx/studio_connect_diag_20261229.sql
+supabase/tx/ai_maker_off_20261229.sql

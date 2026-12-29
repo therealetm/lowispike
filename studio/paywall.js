@@ -21,7 +21,7 @@
   var WANT = 'lowi.studio.want', REOPEN = 'lowi.studio.reopen', WANT_MS = 2 * 3600e3;
   /* the tools: a tap on one of these is "using" the Studio. Everything else (tabs, rows that open pages, tiles, Back) is looking. */
   var USE = ['[data-h="go"]', '[data-h="camgo"]', '[data-h="film"]', '[data-h="rec"]', '[data-h="add"]', '[data-h="mUp"]', '[data-h="mic"]',
-    '[data-h="pme"]', '[data-h="pfood"]', '[data-h="talkGo"]', '[data-h="dlTalk"]', '[data-h="dlCh"]', '[data-h="dlTx"]', '[data-h="dlVid"]',
+    '[data-h="pme"]', /* 29 Dec 2026: not the food video (pfood): it is made on the phone, costs nothing and is for everyone */ '[data-h="talkGo"]', '[data-h="dlTalk"]', '[data-h="dlCh"]', '[data-h="dlTx"]', '[data-h="dlVid"]',
     '[data-p="rec"]', '[data-p="new"]', '[data-sw="plus"]', '#cmShut'];
   var TX = {
     title: ['Members use the Studio', 'Mitglieder nutzen das Studio', 'Los miembros usan el Studio'],

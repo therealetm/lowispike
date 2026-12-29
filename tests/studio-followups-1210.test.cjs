@@ -26,8 +26,8 @@ test('the phones load the changed helpers: ai-media.js, ai-use.js and live-core.
   /* updated 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): ai-media.js v6 (it keeps a member's own
      key on the phone and puts it into the one request that needs it), ai-use.js v5 (the owner's page says how the other video models
      are paid). Before: v=5 and v=4 */
-  /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): ai-media.js v9, its Food video page films on the phone (v8 the same morning). Before: v=7 */
-  assert.match(h, /<script src="ai-media\.js\?v=9"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=5"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
+  /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): ai-media.js v10, its Food video page films on the phone (v8 the same morning). Before: v=7 */
+  assert.match(h, /<script src="ai-media\.js\?v=10"><\/script>/); assert.match(h, /<script src="ai-use\.js\?v=5"><\/script>/); /* updated 10 Dec 2026 (Studio phase 6, camera-first screen): live-core v3 */ assert.match(h, /<script src="live-core\.js\?v=3"><\/script>/);
 });
 
 test('engEchoes: a reading repeated for another text is an echo; the same text twice is not; the second answer that echoes again fails as "sense"', () => {

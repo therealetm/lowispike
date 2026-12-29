@@ -101,7 +101,7 @@ test('members, the owner and an open Studio: the old gates stay as a second line
   assert.match(m, /function sheet\(kind\) \{ SK = kind === 'ai' \? 'ai' : 'view'; MSG = ''; if \(W\.StudioPaywall\) return W\.StudioPaywall\.show\(SK, \{force: true\}\);/);
   for (const f of ['studio/home.js', 'studio/cam.js', 'studio/creator-style.js']) assert.match(R(f), /function gateOk\(\) \{ if \(W\.StudioMember && W\.StudioMember\.ok && W\.StudioMember\.ok\(\) === false\)/, f);
   assert.match(m, /state: function \(\) \{ return \{signed: SIGNED, member: MEM === true \? true : MEM === false \? false : null, owner: OWN, open: OPEN,/);
-  const h = R('studio/index.html'); assert.ok(h.indexOf('<script src="paywall.js?v=1"></script>') > 0 && h.indexOf('<script src="paywall.js?v=1"></script>') < h.indexOf('<script src="member.js?v=6"></script>'), 'paywall.js before member.js');
+  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=2"></script>') > 0 && h.indexOf('<script src="paywall.js?v=1"></script>') < h.indexOf('<script src="member.js?v=6"></script>'), 'paywall.js before member.js');
   assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=1">/);
 });
 test('the owner\'s price: one field and the currency in Members, a look at the paywall, euros for an older server', () => {

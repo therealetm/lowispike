@@ -103,3 +103,8 @@ test('food-video: the voice is for everyone signed in, not only members: a few a
   assert.match(FN, /take\(w\.level === "owner" \? "owner" : w\.uid, "food-voice", PLATE_DAY, PLATE_ALL\)/);
   assert.match(R('studio/food-video.js'), /body: JSON\.stringify\(\{action: 'plate', text:/);
 });
+test('food-video: no members\' door in front of it: not in the paywall\'s list, and the page opens without asking', () => {
+  const PW = R('studio/paywall.js'), UI = R('studio/ai-media.js'), a = PW.indexOf('var USE = ['), use = PW.slice(a, PW.indexOf('];', a)).replace(/\/\*[^]*?\*\//g, '');
+  assert.ok(!use.includes('pfood')); assert.ok(use.includes('[data-h="pme"]'), 'the picture of you stays a members\' tool');
+  const open = UI.slice(UI.indexOf('  function openFood('), UI.indexOf('  function jobCard(')); assert.ok(open.length > 100); assert.doesNotMatch(open, /StudioPaywall|decide\(/);
+});

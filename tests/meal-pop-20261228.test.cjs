@@ -89,10 +89,12 @@ test('Saved on the own page opens a kept meal as a meal', () => {
     assert.match(index, /function savedMealOpen\(id\)\{[\s\S]{0,700}LowiMeal\.open\(/); assert.match(index, /case "pv-open": if \(e\.target\.closest\("\.fy-lbtn"\)\) break; if \(savedMealOpen\(b\.dataset\.id\)\) break;/);
     assert.match(index, /if \(kind === "saved" && window\.LowiChatPost && LowiChatPost\.load\)/);
 });
-test('AI Video opens the Studio\'s own Food video with this meal in it; who may use it stays the Studio\'s decision', () => {
+/* rewritten 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"). Before: openFood first asked the Studio's paywall when it came
+   with a meal ("who may use it stays the Studio's decision"). The food video is now made on the phone, costs nothing and is for everyone. */
+test('AI Video opens the Studio\'s own Food video with this meal in it; it is for everyone', () => {
     const f = src('studio-frame.js'), a = src('studio/ai-media.js');
     assert.match(chat, /F\.food\(\{photo:pin\.blob,title:/); assert.match(f, /M\.openFood\(o\)/); assert.match(f, /function close\(\) \{\s+clearInterval\(askT\);/, 'leaving before it is loaded opens nothing later');
-    assert.match(a, /function openFood\(o\) \{\s+var PW = W\.StudioPaywall; if \(o && PW && PW\.decide && PW\.decide\(\) !== 'none'\) \{ PW\.show\('ai', \{force: true\}\); return; \}/);
+    assert.match(a, /function openFood\(o\) \{\s+\/\* 29 Dec 2026: no members' door in front of it any more/); assert.match(a, /if \(o && o\.photo\) b64\(o\.photo, 1024\)/);
 });
 test('the recipe before sharing: from the picture itself, signed in, the same daily number, nothing kept; the old request is unchanged', () => {
     const f = src('supabase/functions/lowi-ai/index.ts'), i = f.indexOf('if (action === "photorecipe" && !b.id && b.image)'), blk = f.slice(i, f.indexOf('if (action === "photorecipe") {', i));

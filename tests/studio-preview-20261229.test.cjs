@@ -8,7 +8,7 @@
    Fixture people only; the "viral" texts are made up for this test. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const CC = require('../studio/connect-core.js'), RC = require('../studio/remix-core.js'), { world, withWorld, KEYS, F, BASE, SRK, LENA, MP4, JPG } = require('./studio-world.cjs');
+const CC = require('../studio/connect-core.js'), RC = require('../studio/remix-core.js'), { world, withWorld, sendStills, CHECKED, KEYS, F, BASE, SRK, LENA, MP4, JPG } = require('./studio-world.cjs');
 const FN = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/studio_job_flow_20261229.sql'), HO = R('studio/handoff.js'), CX = R('studio/connect.js'), VR = R('video-ready.js'), CSS = R('studio/connect.css');
 const enc = encodeURIComponent, WEB = 'https://cdn.lena-kocht.example', ago = m => new Date(Date.now() - m * 60000).toISOString();
 const S = (id, who, views, transcript, x) => Object.assign({ id, ts: 1796000000000 + views, link: 'https://www.tiktok.com/@' + who.toLowerCase() + '.example/video/70000000000000000' + id.slice(1).padStart(2, '0'), creator: who, handle: '@' + who.toLowerCase() + '.example', views, transcript }, x || {});
@@ -49,7 +49,7 @@ test('the rules of a food job: translate and remix, keep the hook, never the dis
   assert.match(r, /never name the dish, an ingredient, a cooking step or a recipe/); assert.match(r, /Never make up a script from a formula/); assert.match(r, /No diary and no "Day 1, Day 2"/); assert.match(r, /No health claims/);
   /* item 4: groceries with prices AND no invented numbers cannot both be true */
   assert.match(r, /NO PRICES, no calories, no protein, no scores and no other numbers/); assert.doesNotMatch(r, /with prices|show the price|kcal/i);
-  assert.match(r, /payload\.app\.picture; never draw an app screen yourself/); assert.equal(j.app.picture, 'https://lowispike.com/ai/app-de.webp');
+  assert.match(r, /the real picture from payload\.app\.picture onto the phone\u2019s screen yourself\. Never let the picture maker draw an app screen/); assert.equal(j.app.picture, 'https://lowispike.com/ai/app-de.webp');
   for (const f of ['creator', 'link', 'views', 'original hook']) assert.ok(j.source_card.fields.includes(f), f); assert.match(j.source_card.show, /Before you make anything/); assert.ok(j.source_card.fields.some(x => /remix angle/.test(x)));
   for (const l of ['en', 'de', 'es']) { const b = fs.readFileSync(path.join(ROOT, 'ai/app-' + l + '.webp')); assert.equal(b.toString('latin1', 8, 12), 'WEBP', l); assert.ok(b.length > 20000 && b.length < 200000, l); }
   assert.match(FN, /const appPicture = \(lang: unknown\) => "https:\/\/lowispike\.com\/ai\/app-" \+ CC\.langOf\(lang\) \+ "\.webp";/);
@@ -70,10 +70,11 @@ test('the whole way at the function: 3 scripts in the job, preview and stills ba
     r = await get(P + '/progress?job=' + job + '&stage=dancing'); assert.equal(r.status, 400); assert.match(r.j.note, /picked_up, script, images/);
     /* the official video before the OK */
     r = await get(P + '/done?job=' + job + '&kind=official&video_url=' + enc(WEB + '/off.mp4')); assert.equal(r.status, 409); assert.equal(r.j.error, 'not_approved_yet'); assert.equal(db.jobs[0].files.length, 0);
-    /* the preview with what it took, then the stills one by one */
-    r = await get(P + '/done?job=' + job + '&kind=preview&video_url=' + enc(WEB + '/final.mp4') + '&images=11&videos=0&credits=0&money=0&account=Lena&script=T1'); assert.equal(r.status, 200); assert.equal(r.j.state, 'preview_ready'); assert.equal(r.j.still_missing, undefined);
+    /* the stills one by one, then the checked preview with what it took. Before 29 Dec 2026, late night: the preview first, unchecked. */
+    await sendStills(db, get, P, job);
+    r = await get(P + '/done?job=' + job + '&kind=preview' + CHECKED + '&voice=Ember&voice_kind=fitting&video_url=' + enc(WEB + '/final.mp4') + '&images=11&videos=0&credits=0&money=0&account=Lena&script=T1'); assert.equal(r.status, 200); assert.equal(r.j.state, 'preview_ready'); assert.equal(r.j.still_missing, undefined);
     for (const p of ['/s1.jpg', '/s2.jpg', '/s2.jpg']) { r = await get(P + '/done?job=' + job + '&image_url=' + enc(WEB + p)); assert.equal(r.status, 200, p); assert.equal(r.j.state, 'preview_ready'); }
-    assert.equal(db.jobs[0].files.length, 3, 'one video, two stills (the same one twice is one)');
+    assert.equal(db.jobs[0].files.length, 13, 'one video, ten shots and two more stills (the same one twice is one)');
     me = (await app('session.lena.x', { action: 'jobs_pull' })).j; const rep = me.jobs[0].reports.preview; assert.equal(rep.images, 11); assert.equal(rep.videos, 0); assert.equal(rep.credits, 0); assert.equal(rep.script, 'T1'); assert.ok(rep.sec >= 1, 'the time is measured here'); assert.ok(me.jobs[0].files.every(f => /^https:\/\/db\.example\/storage\//.test(f.url)));
     r = await get(P + '/status?job=' + job); assert.equal(r.j.approved, false);
     /* only the person can say yes */
@@ -96,7 +97,9 @@ test('"Always approve": off until the person switches it on; then a preview coun
     assert.equal((await app('session.lena.x', { action: 'jobs_pull' })).j.always, false, 'off by default'); let r = await mcp(key, 'job_next'); assert.equal(r.structuredContent.job, null, 'off: a visit makes nothing up');
     assert.equal((await app('session.lena.x', { action: 'always_set', on: true })).j.always, true);
     r = await mcp(key, 'job_next'); const j = r.structuredContent.job; assert.ok(j && j.payload.scripts.length === 3, 'today\'s own video, with its scripts'); assert.equal(r.structuredContent.always_approve, true);
-    r = await mcp(key, 'upload_complete', { job_id: j.id, phase: 'preview', video_url: WEB + '/final.mp4', images: 8, videos: 0, credits: '0', money: '0', script: 'T1' }); assert.equal(r.isError, false); assert.equal(db.jobs[0].state, 'approved'); assert.equal(db.jobs[0].approved_by, 'always');
+    r = await mcp(key, 'upload_complete', { job_id: j.id, phase: 'preview', video_url: WEB + '/final.mp4', images: 8, videos: 0, credits: '0', money: '0', script: 'T1' }); assert.equal(r.isError, true, 'unchecked, without pictures: not taken'); assert.equal(db.jobs[0].state, 'working');
+    for (const x of j.payload.shots) db.web['/m' + x.n + '.jpg'] = [Buffer.concat([JPG, Buffer.from('m' + x.n)]), 'image/jpeg'];
+    r = await mcp(key, 'upload_complete', { job_id: j.id, phase: 'preview', video_url: WEB + '/final.mp4', image_urls: j.payload.shots.map(x => WEB + '/m' + x.n + '.jpg'), image_names: j.payload.shots.map(x => x.file), checked: j.payload.check.map(x => x.key), images: 8, videos: 0, credits: '0', money: '0', script: 'T1' }); assert.equal(r.isError, false); assert.equal(db.jobs[0].state, 'approved'); assert.equal(db.jobs[0].approved_by, 'always');
     await mcp(key, 'job_status', { job_id: j.id }); r = await mcp(key, 'upload_complete', { job_id: j.id, phase: 'official', video_url: WEB + '/final.mp4', videos: 5, credits: '0', money: '0' }); assert.equal(db.jobs[0].state, 'official_ready');
     r = await mcp(key, 'job_next'); assert.equal(r.structuredContent.job, null, 'one a day'); assert.equal(db.jobs.length, 1);
   });
@@ -109,9 +112,10 @@ test('"your video is ready" on the phone: one push per video, to this person onl
   try {
     await withWorld(db, async ({ app, get }) => {
       const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url;
-      await get(P + '/done?job=' + job + '&video_url=' + enc(WEB + '/final.mp4') + '&images=3&videos=0&credits=0&money=0'); await new Promise(r => setTimeout(r, 60));
+      await sendStills(db, get, P, job); assert.equal(db.pushed.length, 0, 'pictures alone ring nobody');
+      await get(P + '/done?job=' + job + CHECKED + '&video_url=' + enc(WEB + '/final.mp4') + '&images=3&videos=0&credits=0&money=0'); await new Promise(r => setTimeout(r, 60));
       assert.equal(db.pushed.length, 1); assert.ok(db.log.some(l => l.path.startsWith('/rest/v1/n1_push?uid=eq.' + LENA)), 'only this person\'s phones');
-      await get(P + '/done?job=' + job + '&video_url=' + enc(WEB + '/final.mp4')); await new Promise(r => setTimeout(r, 60)); assert.equal(db.pushed.length, 1, 'the same video once more: no second note');
+      await get(P + '/done?job=' + job + CHECKED + '&video_url=' + enc(WEB + '/final.mp4')); await new Promise(r => setTimeout(r, 60)); assert.equal(db.pushed.length, 1, 'the same video once more: no second note');
     });
   } finally { delete KEYS.N1_VAPID_JWK; delete KEYS.N1_VAPID_PUB; }
   assert.match(FN, /if \(!okEndpoint\(p\.endpoint\) \|\| quiet\(local\(now, p\.tz, p\.tzo\)\.h/, 'never at night, and only to a phone maker\'s own address'); assert.match(R('index.html'), /q === "studio"\) \{ if \(window\.LowiVideoReady\) LowiVideoReady\.push\(\); else if \(tries < 40\) setTimeout/, 'the tap may start the app: it waits for the file');

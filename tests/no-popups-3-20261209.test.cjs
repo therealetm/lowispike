@@ -76,7 +76,8 @@ test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file lib
   assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed';/);
   assert.match(pg, /if \(el\.id === 'spRec'\) \{ var rc = el\.querySelector\('\[data-sp="rclose"\]'\);/, 'Back on the camera closes the camera, not the Studio');
   assert.match(pg, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
-  assert.match(pg, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
+  /* 29 Dec 2026: still quiet; and a page that opened meanwhile gets its own step now (tests/studio-one-screen.test.cjs runs it). Before: without the sync(). */
+  assert.match(pg, /if \(skip > 0\) \{ skip--; e\.stopImmediatePropagation\(\); if \(!skip\) sync\(\); return; \}/, 'a page closed by its own Back takes its step back quietly');
   assert.match(pg, /if \(pushed > 0\) \{ e\.stopImmediatePropagation\(\); pushed--; var l = open\(\), el = l\[l\.length - 1\]; if \(el\) shut\(el\);/, 'the newest page closes first');
   assert.match(pg, /if \(el\.id === 'fb'\) \{ el\.classList\.remove\('on'\); return; \}/); assert.match(pg, /if \(el\.id === 'ccamPage'\) \{ if \(W\.LowiCompanionCam && W\.LowiCompanionCam\.close\) W\.LowiCompanionCam\.close\(\); else el\.remove\(\); return; \}/);
   assert.match(pg, /if \(el\.classList\.contains\('ml-admin'\)\) \{ el\.remove\(\); return; \}/);

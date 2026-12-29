@@ -49,8 +49,8 @@ test('what a file is comes from its first bytes: a web page about a video is not
 test('the page an assistant reads: plain steps, the job with ready addresses, the sign-in before any key, and nothing it must guess', () => {
   const job = { id: 'j-1', kind: 'food_video', title: 'Eggs and potatoes', state: 'queued', payload: { flow: 'preview_first', rules: ['r1'] }, inputs: [{ name: 'food.jpg', url: 'https://files.example/x' }], put: { 'preview.mp4': 'https://files.example/put' } };
   const d = CC.passDoc(BASE, TK, { minutes: 180, keyed: false, jobs: [job] }), all = JSON.stringify(d);
-  assert.equal(d.steps.length, 7); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.steps[6], /Never post it/);
-  for (const [i, re] of [[1, /source card first/], [2, /tell_progress/], [3, /FREE preview/], [4, /wait_for_ok/], [5, /When it says approved/]]) assert.match(d.steps[i], re);
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): a step of its own to look at every picture and answer payload.check. Before: 7. */ assert.equal(d.steps.length, 8); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.steps[7], /Never post it/); assert.match(d.steps[4], /payload\.check; make the wrong ones again/);
+  for (const [i, re] of [[1, /source card first/], [2, /tell_progress/], [3, /FREE preview/], [5, /wait_for_ok/], [6, /When it says approved/]]) assert.match(d.steps[i], re);
   const back = d.jobs[0].send_back, at = F + '/go/' + TK;
   assert.equal(back.preview, at + '/done?job=j-1&kind=preview&video_url='); assert.equal(back.official, at + '/done?job=j-1&kind=official&video_url='); assert.equal(back.stills, at + '/done?job=j-1&image_url='); assert.equal(back.done, undefined);
   assert.deepEqual(back.put_to, job.put); assert.match(back.if_you_hold_the_files_yourself, /&uploaded=<file name>, once for each/); assert.match(back.if_you_hold_the_files_yourself, /\/put\?job=j-1&name=/); assert.deepEqual(d.jobs[0].inputs, job.inputs);
@@ -74,7 +74,8 @@ test('what the person pastes: one sentence and the address, in three languages, 
 test('the jobs: a food job carries the person\'s own photo; both kinds say how the result comes back either way', () => {
   const f = CC.foodJobOf({ title: 'Eggs and potatoes', steps: ['Eggs', 'Potatoes'], photo: true });
   /* night: the words come first in the rules (a viral text, never the dish), then the pictures. Before: rules[0] was the dish. */
-  const pics = j => j.rules.find(r => /^THE PICTURES/.test(r));
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the dish has a rule of its own, beside the rule about the pictures. Before: both in THE PICTURES. */
+  const pics = j => j.rules.find(r => /^THE DISH/.test(r));
   assert.deepEqual(f.inputs, ['food.jpg']); assert.match(pics(f), /inputs\/food\.jpg/); assert.match(pics(f), /Eggs, Potatoes/);
   assert.deepEqual(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] }).inputs, []); assert.match(pics(CC.foodJobOf({ title: 'Soup', steps: ['Carrots'] })), /Soup/);
   const t = CC.talkJobOf({ text: 'I talk about my granola today', say: 'typed' });
@@ -84,7 +85,7 @@ test('the jobs: a food job carries the person\'s own photo; both kinds say how t
 });
 
 /* ---------------- the real function file against a stand-in database and file store (tests/studio-world.cjs since the night of 29 Dec) ---------------- */
-const { world, withWorld } = require('./studio-world.cjs');
+const { world, withWorld, sendStills, CHECKED } = require('./studio-world.cjs');
 const FOOD = { action: 'job_create', kind: 'food_video', title: 'Eggs, tuna and potatoes', steps: ['Eggs', 'Potatoes', 'Tuna'], bite: false, photo: true };
 const enc = encodeURIComponent, WEB = 'https://cdn.lena-kocht.example';
 
@@ -109,22 +110,25 @@ test('the function: with NOBODY connected a job is made, a pass is one address, 
 test('the function: the video comes back by its address with one GET; a page, http, a number or 90 MB are refused in words an assistant can act on', async () => {
   const db = world();
   await withWorld(db, async ({ app, get, said }) => {
-    const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, D = P + '/done?job=' + job + '&video_url=';
-    let r = await get(D + enc(WEB + '/page')); assert.equal(r.status, 400); assert.equal(r.j.error, 'video_not_taken'); assert.match(r.j.note, /web page about the video is not the video/);
+    /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): an unchecked preview is not taken at all; so the pictures come first here and the preview says that it was checked. */
+    const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, D = P + '/done?job=' + job + CHECKED + '&video_url=';
+    let r = await get(P + '/done?job=' + job + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.equal(r.j.error, 'not_checked_yet'); assert.equal(r.j.pictures_here, 0); assert.ok(!db.log.some(l => /^WEB/.test(l.path)), 'and the file is not even fetched');
+    await sendStills(db, get, P, job); db.log.length = 0;
+    r = await get(D + enc(WEB + '/page')); assert.equal(r.status, 400); assert.equal(r.j.error, 'video_not_taken'); assert.match(r.j.note, /web page about the video is not the video/);
     r = await get(D + enc('http://cdn.lena-kocht.example/final.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /not an https address/);
     r = await get(D + enc('https://127.0.0.1/final.mp4')); assert.equal(r.status, 400);
     assert.ok(!db.log.some(l => /^WEB/.test(l.path) && !/\/page$/.test(l.path)), 'a refused address is never fetched');
     r = await get(D + enc(WEB + '/huge.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /60 MB/);
     r = await get(D + enc(WEB + '/missing.mp4')); assert.equal(r.status, 400); assert.match(r.j.note, /answered 404/);
     r = await get(P + '/done?job=' + job); assert.equal(r.status, 400); assert.equal(r.j.error, 'nothing_sent');
-    assert.equal(db.jobs[0].files.length, 0, 'nothing was kept from the refused tries');
+    assert.equal(db.jobs[0].files.length, 10, 'nothing was kept from the refused tries, only the ten pictures from before');
     r = await get(D + enc(WEB + '/final.mp4') + '&image_url=' + enc(WEB + '/still.jpg'));
-    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); assert.deepEqual(r.j.still_missing, ['images', 'videos', 'credits', 'money'], 'it is asked for what it did not say');
-    assert.equal(db.jobs[0].state, 'preview_ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind), ['video', 'image']); assert.equal(db.files[LENA + '/' + job + '/preview.mp4'].type, 'video/mp4');
-    r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'preview_ready'); assert.match(r.j.jobs[0].files[0].url, /^https:\/\/db\.example\/storage\//);      /* the Studio page shows it */
+    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); assert.deepEqual(r.j.still_missing, ['images', 'videos', 'credits', 'money', 'voice'], 'it is asked for what it did not say');
+    assert.equal(db.jobs[0].state, 'preview_ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind).sort(), Array(11).fill('image').concat(['video'])); assert.equal(db.files[LENA + '/' + job + '/preview.mp4'].type, 'video/mp4');
+    r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'preview_ready'); assert.ok(r.j.jobs[0].files.every(f => /^https:\/\/db\.example\/storage\//.test(f.url)));      /* the Studio page shows it */
     r = await get(P); assert.equal(r.j.jobs.length, 1, 'the job stays on its page until the official video is there'); assert.match(r.j.jobs[0].now, /WAIT for your person/);
     r = await get(P + '/done', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ job, image_url: WEB + '/still.jpg' }) });
-    assert.equal(r.status, 200, 'a job with a preview still takes a still, by POST too'); assert.equal(db.jobs[0].files.length, 2, 'the same picture twice stays one');
+    assert.equal(r.status, 200, 'a job with a preview still takes a still, by POST too'); assert.equal(db.jobs[0].files.length, 12, 'the same picture twice stays one');
     assert.equal(said.length, 0);
   });
 });
@@ -133,10 +137,11 @@ test('the function: the other way back (the bytes to the signed address, then do
   const db = world();
   await withWorld(db, async ({ app, get }) => {
     const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url;
-    let r = await get(P + '/done?job=' + job + '&uploaded=video.mp4'); assert.equal(r.status, 400); assert.equal(r.j.error, 'not_uploaded');
+    await sendStills(db, get, P, job);
+    let r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=video.mp4'); assert.equal(r.status, 400); assert.equal(r.j.error, 'not_uploaded');
     db.files[LENA + '/' + job + '/video.mp4'] = { bytes: 99 };
-    r = await get(P + '/done?job=' + job + '&uploaded=video.mp4'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'preview_ready');
-    r = await get(P + '/done?job=' + job + '&uploaded=' + enc('../../x/video.mp4')); assert.ok(r.status === 200 || r.status === 400); assert.ok(db.jobs[0].files.every(f => f.path.startsWith(LENA + '/' + job + '/')), 'a file outside the job is never taken');
+    r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=video.mp4'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'preview_ready');
+    r = await get(P + '/done?job=' + job + CHECKED + '&uploaded=' + enc('../../x/video.mp4')); assert.ok(r.status === 200 || r.status === 400); assert.ok(db.jobs[0].files.every(f => f.path.startsWith(LENA + '/' + job + '/')), 'a file outside the job is never taken');
   });
 });
 
@@ -182,7 +187,7 @@ test('a name or a redirect that points inside is refused before anything there i
   for (const out of ['93.184.216.34', '172.32.0.1', '100.128.0.1', '2606:2800:220:1::1']) assert.equal(CC.ipInside(out), false, out);
   const db = world();
   await withWorld(db, async ({ app, get }) => {
-    const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, D = P + '/done?job=' + job + '&video_url=';
+    const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, D = P + '/done?job=' + job + CHECKED + '&video_url='; await sendStills(db, get, P, job);
     const asked = () => db.log.filter(l => /^WEB/.test(l.path)).length;
     for (const to of ['https://127.0.0.1/a.mp4', 'http://cdn.lena-kocht.example/final.mp4', 'https://db.internal/a.mp4']) {
       db.hops['/hop'] = to; const n = asked(), r = await get(D + enc(WEB + '/hop')); assert.equal(r.status, 400, to); assert.match(r.j.note, /not an https address/); assert.equal(asked(), n + 1, 'only the first address was asked: ' + to);
@@ -253,8 +258,8 @@ test('the hand-off page: two taps, then the finished video in the same place; no
 
 test('the Food video page: the real AI video is the first button, the on-phone storyboard the second, and what came back is one row each', () => {
   const food = AM.slice(AM.indexOf('data-am="vmuse"') - 400, AM.indexOf('data-am="vjob"') + 400);
-  assert.ok(food.indexOf('data-am="vmuse"') < food.indexOf('data-am="vmake"')); assert.match(food, /<button class="btn pri" data-am="vmuse">/); assert.match(food, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">'/);
-  assert.match(AM, /jobSend\(\{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}, \{'food\.jpg': bl\}\)/, 'the plate itself goes with the job');
+  assert.ok(food.indexOf('data-am="vmuse"') < food.indexOf('data-am="vmake"')); assert.match(food, /<button class="btn pri" data-am="vmuse"' \+ \(FD\.asking \? ' disabled' : ''\) \+ '>/); assert.match(food, /W\.StudioMe \? W\.StudioMe\.card\(\) : ''/, 'who is in the video stands right under it'); assert.match(food, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">'/);
+  assert.match(AM, /var b = \{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}; if \(r\.alone\) b\.me = false; return W\.StudioConnect\.jobSend\(b, \{'food\.jpg': bl\}\)/, 'the plate itself goes with the job');
   assert.match(AM, /if \(k === 'vmuse'\) return askFood\(\);/); assert.match(AM, /if \(k === 'vjob'\) return openJob\(b\.dataset\.id\);/);
   assert.ok(!/vaskopen|askedMin|lowi\.fv\.asked/.test(AM), 'the old line "open your assistant and tell it to check" is gone');
   for (const k of ['withHelper', 'withHelperS', 'board', 'boardOnly', 'fromHelper', 'jobReady', 'jobWait']) { assert.equal(FC.t(k, 'en', { n: 'Muse', m: 3 }) !== k, true, k); assert.notEqual(FC.t(k, 'de', { n: 'Muse', m: 3 }), FC.t(k, 'en', { n: 'Muse', m: 3 }), k + ' de'); assert.ok(FC.t(k, 'es', { n: 'Muse', m: 3 }).length > 2, k + ' es'); }
@@ -273,8 +278,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11 */
-  assert.ok(at('<script src="connect.js?v=6"></script>') < at('<script src="handoff.js?v=4"></script>'));
-  for (const tag of ['connect.css?v=6', 'connect-core.js?v=6', 'home.js?v=20', 'ai-media.js?v=17', 'food-video-core.js?v=7', 'remix.js?v=11', 'remix-core.js?v=10']) at(tag);
+  assert.ok(at('<script src="connect.js?v=7"></script>') < at('<script src="handoff.js?v=5"></script>'));
+  for (const tag of ['connect.css?v=7', 'connect-core.js?v=7', 'home.js?v=21', 'ai-media.js?v=18', 'food-video-core.js?v=8', 'remix.js?v=12', 'remix-core.js?v=10']) at(tag);
 });
 
 test('the decision is written down, with its limits', () => {

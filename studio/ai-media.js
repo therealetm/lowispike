@@ -257,7 +257,7 @@
         (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
            the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
-        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse">' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' : '') +
+        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioMe ? W.StudioMe.card() : '') : '') +
           '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: FD.guest ? '' : ft('costMore')})) + '</p>' : '');
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
@@ -303,9 +303,14 @@
   function HO() { return W.StudioHandoff && W.StudioConnect && W.StudioConnect.jobSend ? W.StudioHandoff : null; }
   function loadJobs() { var CN = W.StudioConnect, fd = FD; if (!CN || !CN.jobList || !fd) return; CN.jobList().then(function (r) { if (FD !== fd || !r.ok) return; fd.jobs = r.jobs; paintFood(); }); }
   function askFood() {
-    var fd = FD, ho = HO(); if (!ho || !fd.food || !fd.steps.length) return;
-    ho.open({make: function () { return toBlob(fd.cut || asUrl(fd.food)).then(function (bl) { return W.StudioConnect.jobSend({kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: true}, {'food.jpg': bl}); }); },
-      onClose: loadJobs, onGone: loadJobs});
+    var fd = FD, ho = HO(), me = W.StudioMe; if (!ho || !fd.food || !fd.steps.length || fd.asking) return;
+    /* 29 Dec 2026, night: the person's own photos and voice go along (studio/me.js). It asks only for what is missing; null = they went back */
+    fd.asking = true; paintFood();
+    (me ? me.ready() : Promise.resolve({alone: false})).then(function (r) {
+      fd.asking = false; if (FD !== fd) return; paintFood(); if (!r) return;
+      ho.open({make: function () { return toBlob(fd.cut || asUrl(fd.food)).then(function (bl) { var b = {kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: true}; if (r.alone) b.me = false; return W.StudioConnect.jobSend(b, {'food.jpg': bl}); }); },
+        onClose: loadJobs, onGone: loadJobs});
+    });
   }
   function openJob(id) { var ho = HO(); if (ho) ho.open({job: String(id || ''), onClose: loadJobs, onGone: loadJobs}); }
   /* picture to picture: each step 1.1 s with a slow push-in and a quick pop, the last picture (the bite) 2.6 s; 1080x1920, 30 fps */
@@ -373,7 +378,7 @@
 
   var css = D.createElement('style');
   css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
-    '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;align-self:center;border-radius:14px}' +
+    '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;max-height:26vh;object-fit:cover;align-self:center;border-radius:14px}' +
     '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
     '.am-job{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08)}.am-job b{font-size:17px}.am-job small{opacity:.75;font-size:13px}.am-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}.am-bar i{display:block;height:100%;width:0;border-radius:8px;background:#5eead4}' +
     '.am-ok{margin:0;font-size:19px;font-weight:800;text-align:center}.am-err{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,120,150,.12);border:1px solid rgba(255,120,150,.4);font-size:15px;line-height:1.35}.am-link{align-self:center;min-height:44px;padding:8px 10px;border:0;background:none;color:#8fd8e6;font:600 14px system-ui;text-decoration:underline}' +

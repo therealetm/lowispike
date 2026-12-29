@@ -198,8 +198,8 @@
   function revive(j) { if (!j || typeof j !== 'object' || !j.id) return null; return j.stage !== 'ready' && !j.err ? step(j, {fail: 'stopped'}) : j; }
 
   var T = {
-    sub: ['Your meal photo becomes a short video with chalk labels and a voice. Free, ready in about half a minute.', 'Aus deinem Essensfoto wird ein kurzes Video mit Kreide-Beschriftung und Stimme. Kostenlos, in etwa einer halben Minute fertig.', 'Tu foto de comida se convierte en un vídeo corto con rótulos de tiza y voz. Gratis, listo en medio minuto.'],
-    order: ['These get a chalk label, in this order (tap ✕ to leave one out):', 'Diese bekommen eine Kreide-Beschriftung, in dieser Reihenfolge (✕ lässt eins weg):', 'Estos llevan rótulo de tiza, en este orden (✕ quita uno):'],
+    sub: ['Your meal photo becomes a short video.', 'Aus deinem Essensfoto wird ein kurzes Video.', 'Tu foto de comida se convierte en un vídeo corto.'],
+    order: ['This is on the plate, in this order (tap ✕ to leave one out):', 'Das ist auf dem Teller, in dieser Reihenfolge (✕ lässt eins weg):', 'Esto hay en el plato, en este orden (✕ quita uno):'],
     words: ['Writing the words…', 'Schreibe den Text…', 'Escribiendo el texto…'], voice: ['Recording the voice…', 'Nehme die Stimme auf…', 'Grabando la voz…'],
     film: ['Putting your video together…', 'Setze dein Video zusammen…', 'Montando tu vídeo…'], ready: ['Your video is ready', 'Dein Video ist fertig', 'Tu vídeo está listo'],
     keep: ['Keep this page open. It takes about as long as the video is.', 'Lass diese Seite offen. Es dauert etwa so lang wie das Video.', 'Deja esta página abierta. Tarda lo que dura el vídeo.'],
@@ -217,7 +217,7 @@
     eStopped: ['The video stopped half way because the page was closed. Nothing was charged. Tap to make it again.', 'Das Video hat mittendrin aufgehört, weil die Seite zu war. Es wurde nichts berechnet. Tippe, um es nochmal zu machen.', 'El vídeo se paró a medias porque la página se cerró. No se cobró nada. Toca para hacerlo otra vez.'],
     /* 29 Dec 2026, later: the real AI video is made by the person's own assistant ({n}); the on-phone one is the storyboard */
     withHelper: ['Make it with {n}', 'Mit {n} machen', 'Hacerlo con {n}'],
-    withHelperS: ['A real AI video of your plate. {n} makes it; it costs no credits here.', 'Ein echtes KI-Video von deinem Teller. {n} macht es; hier kostet es keine Credits.', 'Un vídeo de IA de verdad de tu plato. Lo hace {n}; aquí no cuesta créditos.'],
+    withHelperS: ['You cook your meal, as a real AI video. {n} makes it; it costs no credits here.', 'Du kochst dein Essen, als echtes KI-Video. {n} macht es; hier kostet es keine Credits.', 'Tú cocinas tu plato, en un vídeo de IA de verdad. Lo hace {n}; aquí no cuesta créditos.'],
     board: ['Quick storyboard on this phone', 'Schnelles Storyboard auf diesem Handy', 'Storyboard rápido en este móvil'],
     boardOnly: ['Make the video', 'Video machen', 'Hacer el vídeo'],
     fromHelper: ['From {n}', 'Von {n}', 'De {n}'],

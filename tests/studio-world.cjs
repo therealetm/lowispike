@@ -10,7 +10,7 @@ const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypisom'), 
 
 /* ---------------- the real function file against a stand-in database and file store ---------------- */
 function world() {
-  const db = { always: {}, phones: [], pushed: [], swipe: [], links: [], jobs: [], passes: [], files: {}, hops: {}, dns: null, members: new Set([LENA]), log: [], now: 1000, web: { '/final.mp4': [MP4, 'video/mp4'], '/still.jpg': [JPG, 'image/jpeg'], '/page': [Buffer.from('<!doctype html><title>x</title>'), 'text/html'], '/huge.mp4': [null, 'video/mp4'] } };
+  const db = { me: {}, always: {}, phones: [], pushed: [], swipe: [], links: [], jobs: [], passes: [], files: {}, hops: {}, dns: null, members: new Set([LENA]), log: [], now: 1000, web: { '/final.mp4': [MP4, 'video/mp4'], '/still.jpg': [JPG, 'image/jpeg'], '/page': [Buffer.from('<!doctype html><title>x</title>'), 'text/html'], '/huge.mp4': [null, 'video/mp4'] } };
   const uuid = () => crypto.randomUUID(), at = () => new Date().toISOString(), OPEN = ['queued', 'working', 'preview_ready', 'approved'], mine = (uid, id) => db.jobs.find(j => j.id === id && j.uid === uid && j.state !== 'deleted');
   /* a pass lives for its minutes, and while its own video is open (at most a week) */
   const live = p => p.ended !== true && (p.expires > db.now || (p.job && db.now < p.expires + 7 * 86400 && db.jobs.some(j => j.id === p.job && OPEN.includes(j.state))));
@@ -50,6 +50,8 @@ function world() {
     studio_connect_pass_key: ({ p_hash, p_token_hash, p_name }) => { assert.match(p_token_hash, HEX); const p = db.passes.find(x => x.hash === p_hash); if (!p || !live(p)) return { state: 'gone' }; if (p.link && db.links.find(l => l.id === p.link).off) return { state: 'off' };
       if (!db.members.has(p.uid)) return { state: 'members' }; const was = p.link && db.links.find(l => l.id === p.link); if (was) { was.hash = p_token_hash; return { state: 'ok', again: true }; }
       const l = { id: uuid(), uid: p.uid, hash: p_token_hash, name: p_name }; db.links.push(l); p.link = l.id; p.keyed = true; return { state: 'ok', again: false }; },
+    /* 29 Dec 2026, late night: the person's photos and voice, as supabase/tx/studio_me_20261229.sql keeps them */
+    studio_me: ({ p_uid, p_patch }) => { const m = db.me[p_uid] = db.me[p_uid] || { photos: [], voice: {}, sample: null, used: null }; if (p_patch) for (const k of ['photos', 'voice', 'sample', 'used']) if (k in p_patch) m[k] = p_patch[k] == null ? { photos: [], voice: {}, sample: null, used: null }[k] : p_patch[k]; return JSON.parse(JSON.stringify(m)); },
     studio_connect_pass_end: ({ p_uid }) => { let n = 0; db.passes.forEach(p => { if (p.uid === p_uid && live(p)) { p.ended = true; n++; } }); return n; },
   };
   db.fetch = async (input, init) => {
@@ -100,4 +102,8 @@ async function withWorld(db, work) {
   const get = async (u, o) => { const r = await HANDLER(new Request(u, o || { method: 'GET' })); return { status: r.status, j: await r.json().catch(() => null), r }; };
   try { return await work({ app, get, said, raw: r => HANDLER(r) }); } finally { globalThis.fetch = realFetch; for (const k of Object.keys(real)) console[k] = real[k]; }
 }
-module.exports = { world, withWorld, KEYS, BASE, F, SRK, LENA, ANA, MP4, JPG };
+/* a preview is taken only when every picture was looked at and enough of them are there (connect-core.js gateOf): the stills of a job, as the
+   assistant sends them one by one, and the words that say it looked */
+const CHECKED = '&checked=person,hands,food,order,real';
+async function sendStills(db, get, P, job, n) { for (let i = 1; i <= (n || 10); i++) { const at = '/shot-' + i + '.jpg'; db.web[at] = [Buffer.concat([JPG, Buffer.from('shot' + i)]), 'image/jpeg']; const r = await get(P + '/done?job=' + job + '&image_url=' + encodeURIComponent('https://cdn.lena-kocht.example' + at) + '&name=still-' + i + '.png'); assert.equal(r.status, 200, 'still ' + i); } }
+module.exports = { CHECKED, sendStills, world, withWorld, KEYS, BASE, F, SRK, LENA, ANA, MP4, JPG };

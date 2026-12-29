@@ -251,14 +251,14 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 /* the folders: up to three newest pictures like cards in a hand, the name, and how much is in it */
 .cs-folds{margin-top:6px}
 .cs-fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.cs-fold{display:flex;align-items:center;gap:10px;min-width:0;min-height:84px;padding:10px;box-sizing:border-box;border-radius:16px;border:1px solid var(--nm-line);background:var(--nm-glass);color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cs-fold{display:flex;align-items:center;gap:8px;min-width:0;min-height:84px;padding:10px 6px 10px 8px;box-sizing:border-box;border-radius:16px;border:1px solid var(--nm-line);background:var(--nm-glass);color:#fff;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cs-fa{position:relative;flex:none;width:58px;height:62px}
 .cs-fc{position:absolute;left:0;top:4px;width:33px;height:56px;border-radius:7px;border:1.5px solid rgba(8,34,46,.95);background-color:#17404c;background-size:cover;background-position:center;overflow:hidden}.cs-fc .cv{position:absolute;inset:0}.cs-fc .cv>*{display:none}
 .cs-fa.n1 .cs-fc{left:12px}
 .cs-fa.n2 .cs-fc:nth-child(1){left:20px;transform:rotate(7deg)}.cs-fa.n2 .cs-fc:nth-child(2){left:5px}
 .cs-fa.n3 .cs-fc:nth-child(1){left:24px;transform:rotate(12deg)}.cs-fa.n3 .cs-fc:nth-child(2){left:12px;transform:rotate(6deg)}.cs-fa.n3 .cs-fc:nth-child(3){left:0}
 .cs-fi{position:absolute;inset:6px 4px;display:grid;place-items:center;border-radius:12px;background:rgba(111,226,210,.12);color:var(--nm-acc)}.cs-fi svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cs-ft{min-width:0}.cs-ft b{display:block;font-size:15.5px;font-weight:700;line-height:1.2}.cs-ft small{display:block;margin-top:2px;font-size:14px;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}
+.cs-ft{min-width:0}.cs-ft b{display:block;font-size:15px;font-weight:700;line-height:1.2}.cs-ft small{display:block;margin-top:2px;font-size:14px;color:rgba(255,255,255,.74);font-variant-numeric:tabular-nums}
 .cs-fg + *,.cs-folds + .cs-do2{margin-top:10px}
 .cs-fpg .cs{padding-bottom:24px}.cs-fpg .cs-grid{margin-top:4px}
 @media (min-width:900px){.cs-fg{grid-template-columns:repeat(4,minmax(0,1fr))}}

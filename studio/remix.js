@@ -391,6 +391,11 @@
   function handBack() { SENDING = false; LAST = ''; loadJobs(); paint(); }
   function jobHand(j) { if (HO() && j) HO().open({job: j.id, onClose: handBack, onGone: handBack}); }
   function jobSent(r) { CURJ = r.id; CUR = ''; SURE = ''; JOBS = [{id: r.id, kind: 'talk_video', state: 'queued', title: r.title, files: []}].concat(JOBS.filter(function (j) { return j.id !== r.id; })); LAST = ''; paint(); toTop(); loadJobs(); }
+  /* 29 Dec 2026, night: whose voice speaks is known before a talking video is sent (studio/me.js asks once, then never again) */
+  function voiced(mode, off, go) {
+    var me = W.StudioMe; if (!me || mode === 'photo') return go();
+    me.ready({face: false}).then(function (r) { if (r) go(); else off(); });
+  }
   function sendAsst() {
     var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
     if (SENDING || !gate()) return;
@@ -400,8 +405,8 @@
     if (!body.like && C.words(body.text) < 2) { say(t('needIdea')); if (f) f.focus(); return; }
     SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
     var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };
-    if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
-    mk().catch(function (e) { say(jobErr(e)); });
+    voiced(c.mode, function () { SENDING = false; paintComp(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
+      mk().catch(function (e) { say(jobErr(e)); }); });
   }
   /* an entry the app's own maker could not make goes to the assistant as it stands: its words where it has some, its video, its look */
   function toAsst(d) {
@@ -413,8 +418,8 @@
     if (!body.like && C.words(body.text) < 2) body.text = C.line(d.prompt, LIM.prompt);
     SENDING = true; paintStage(); paintBar();
     var mk = function () { return sendJob(body, d.wearPic ? 'wear:' + d.id : '').then(function (r) { SENDING = false; if (!made(d)) dropDraft(d); jobSent(r); return r.id; }, function (e) { SENDING = false; LAST = ''; paint(); throw e; }); };
-    if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
-    mk().catch(function (e) { tell(jobErr(e)); });
+    voiced(d.mode, function () { SENDING = false; LAST = ''; paint(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
+      mk().catch(function (e) { tell(jobErr(e)); }); });
   }
   function jobSave(j) {
     var fl = (j.files || []).filter(function (x) { return x && x.url; }), f = fl.filter(function (x) { return x.of === 'official'; })[0] || fl.filter(function (x) { return x.kind === 'video'; })[0] || fl[0], c = CN(); if (!f || !c.fileBlob) return tell(t('gone'));
@@ -947,6 +952,8 @@
   }
   function paintYou() { var b = body('you'); if (b) b.innerHTML = youHTML(); }
   function pageYou() { SURE = ''; page('you', null, youHTML(), {onClose: function () { if (NEED === 'you' && faces().length) { MSG = ''; NEED = ''; } paintComp(); }}); lookAtFaces();
+    /* a new phone: the photos kept for the person's videos stand there already */
+    if (!faces().length && W.StudioMe) W.StudioMe.files().then(function (l) { if (l.length && !faces().length && AM().setFaces) { AM().setFaces(l); paintYou(); paintComp(); lookAtFaces(); } });
     var SP = W.StudioSpace; if (SP && SP.load) SP.load(acc()).then(function () { if (W.StudioVM && W.StudioVM.ready && !W.StudioVM.loaded()) return W.StudioVM.ready(); }).then(paintYou, paintYou); }
   /* a selfie with the front camera, or a photo from the library: the newest is the one the pictures are made from */
   function file(selfie) { return AM().pick('image/*', selfie ? 'user' : ''); }

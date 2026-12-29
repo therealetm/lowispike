@@ -290,7 +290,8 @@ test('food-video: it says what it cost and who made it, before the tap and on th
      "Make the video" when the hand-off is not there); its cost line stays right under it. Before: data-am="vmake">' + esc(t('makeV')). */
   assert.match(UI, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">' \+ esc\(ft\(HO\(\) \? 'board' : 'boardOnly'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: FD\.guest \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
   /* and the first button hands the plate to the person's own assistant, with its own honest line: no credits here */
-  assert.match(UI, /\(HO\(\) \? '<button class="btn pri" data-am="vmuse">' \+ esc\(ft\('withHelper', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('withHelperS', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/p>' : ''\)/);
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): it rests while the page looks for the person's photo, and the row "You in the video" stands under its line. */
+  assert.match(UI, /\(HO\(\) \? '<button class="btn pri" data-am="vmuse"' \+ \(FD\.asking \? ' disabled' : ''\) \+ '>' \+ esc\(ft\('withHelper', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('withHelperS', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/p>' \+ \(W\.StudioMe \? W\.StudioMe\.card\(\) : ''\) : ''\)/);
   for (const k of ['withHelper', 'withHelperS', 'board', 'boardOnly']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 8 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
   [/costs no credits here/, /kostet es keine Credits/, /no cuesta créditos/].forEach((re, i) => assert.match(C.T.withHelperS[i], re));
   assert.deepEqual(C.T.boardOnly, ['Make the video', 'Video machen', 'Hacer el vídeo']);
@@ -316,5 +317,5 @@ test('food-video: a name too long for its place is written by its first part, ne
   assert.match(UI, /text = \(sn\.names \|\| sn\.steps\)\[i\]/); assert.match(UI, /fit\(x, sn\.names\[i\], sn\.lay\[i\]\.max, 40, 26\)/);
   assert.match(UI, /if \(big && small && big > Math\.round\(small \* 1\.5\)\) big = Math\.round\(small \* 1\.5\);/, 'the two sizes stay close');
   /* 29 Dec 2026, later: food-video-core.js?v=7 (the hand-off's words: withHelper, board, fromHelper, jobReady, jobWait). Before: v=6. */
-  assert.match(R('studio/index.html'), /food-video-core\.js\?v=7/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
+  assert.match(R('studio/index.html'), /food-video-core\.js\?v=8/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
 });

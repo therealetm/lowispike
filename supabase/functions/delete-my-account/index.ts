@@ -51,6 +51,30 @@ async function removeMedia(paths: string[]): Promise<number> {
   return left;
 }
 
+// 29 Dec 2026: the person's own AI videos, the photos of themselves and the sample of their voice lie in the private store
+// studio-assistant under <their id>/ (supabase/functions/studio-mcp). Rows go with the login by cascade, files do not: they go here.
+async function studioFiles(dir: string, deep = 0): Promise<string[]> {
+  const found: string[] = [];
+  for (let at = 0; at < 5000; at += 100) {
+    const { data, error } = await admin.storage.from("studio-assistant").list(dir, { limit: 100, offset: at });
+    if (error || !data) break;
+    for (const f of data) { if (f.id) found.push(dir + "/" + f.name); else if (deep < 3) found.push(...await studioFiles(dir + "/" + f.name, deep + 1)); }
+    if (data.length < 100) break;
+  }
+  return found;
+}
+async function removeStudio(uid: string): Promise<number> {
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return 0;
+  const all = await studioFiles(uid); let left = 0;
+  for (let i = 0; i < all.length; i += 100) {
+    const part = all.slice(i, i + 100);
+    let { error } = await admin.storage.from("studio-assistant").remove(part);
+    if (error) ({ error } = await admin.storage.from("studio-assistant").remove(part));
+    if (error) left += part.length;
+  }
+  return left;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return out(req, 405, { ok: false, error: "method" });
@@ -74,6 +98,7 @@ Deno.serve(async (req) => {
 
   let mediaLeft = 0;
   try { mediaLeft = await removeMedia(media); } catch { mediaLeft = media.length; }
+  try { mediaLeft += await removeStudio(me.id); } catch { mediaLeft += 1; }
 
   // this phone stops getting pushes for an account that no longer exists (the row has no user id, only the device's URL)
   const ep = typeof body.endpoint === "string" ? body.endpoint : "";

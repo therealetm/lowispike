@@ -142,7 +142,7 @@
     var typing = ST.codeOpen && !q && !ST.tk;      /* the box for an assistant's code sits at the top, where the keyboard leaves it in view */
     return lead + top() + ask + (typing ? codeHTML() : '') + listHTML() +
       (q ? '' : ST.tk ? ticketHTML() : foot ? '' : '<div class="cx-addrow">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'addMore'), 'ld-btn--glass ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>') +
-      (ST.links && ST.links.length && !q && !ST.tk ? alHTML() : '') + jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
+      (ST.links && ST.links.length && !q && !ST.tk ? alHTML() + (W.StudioMe ? W.StudioMe.card() : '') : '') + jobsHTML() + canHTML() + (q || ST.tk || typing ? '' : codeHTML()) +
       (q || ST.tk ? '' : '<button type="button" class="cx-quiet" data-cx="old">' + esc(t('oldWay')) + '</button>') +
       (foot ? '<div class="cx-foot">' + btn('add', t(ST.busy === 'add' ? 'adding' : 'hoAdd', {n: C.HELPER.name}), 'ld-btn--primary ld-btn--block', {off: !!ST.busy, busy: ST.busy === 'add'}) + '</div>' : '');
   }
@@ -415,7 +415,7 @@
     if (k === 'copy') return S.copy(C.dailySay(L)).then(function (ok) { AL.copied = !!ok; AL.msg = ok ? '' : t('copyNo'); draw(); clearTimeout(alT); if (ok) alT = setTimeout(function () { AL.copied = false; draw(); }, 2500); });
     if (k !== 'sw' || AL.busy || AL.on === null) return;
     var want = !AL.on; AL.busy = true; AL.msg = ''; AL.on = want; draw();
-    call({action: 'always_set', on: want}).then(function (j) { AL.busy = false; AL.on = j.always === true; draw(); if (AL.on) links(true).then(function (n) { AL.links = n; draw(); }); }, function (e) { AL.busy = false; AL.on = !want; if (!gate(e)) AL.msg = t('fail'); draw(); });
+    call({action: 'always_set', on: want}).then(function (j) { AL.busy = false; AL.on = j.always === true; draw(); if (AL.on && W.StudioMe) W.StudioMe.ready({quiet: true}); if (AL.on) links(true).then(function (n) { AL.links = n; draw(); }); }, function (e) { AL.busy = false; AL.on = !want; if (!gate(e)) AL.msg = t('fail'); draw(); });
   }
   function jobList() { return shut() ? Promise.resolve({ok: false, shut: true, jobs: []}) : call({action: 'jobs_pull'}).then(function (j) { if (typeof j.always === 'boolean' && !AL.busy) AL.on = j.always; if (AL.on) links().then(function (n) { AL.links = n; }); var r = {ok: true, jobs: Array.isArray(j.jobs) ? j.jobs : [], always: j.always === true, expect: j.expect || null, now: j.now || ''}; if (W.StudioShelf) W.StudioShelf.took(r); return r; }, function () { return {ok: false, jobs: []}; }); }
   function jobDelete(id) { return call({action: 'job_delete', id: String(id || '')}).then(function (j) { return !!(j && j.ok); }, function () { return false; }); }

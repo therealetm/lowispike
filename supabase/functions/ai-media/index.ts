@@ -338,13 +338,20 @@ Deno.serve(async (req) => {
       /* 29 Dec 2026: the names in the person's language (they are written on the video and spoken); and a reading with places that
          comes back broken is asked once more without them, so the video still gets its labels. */
       const tongue = b.lang === "de" ? " Write the title and the parts in German." : b.lang === "es" ? " Write the title and the parts in Spanish." : " Write the title and the parts in English.";
-      const read = async (withPlaces: boolean) => {
-        const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, two or three words each (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers. Also give the box that holds all the food and its dishes (`box`: left, top, right, bottom, on the same 0 to 1000 scale); leave out phone bars, app buttons, borders, walls and empty counter." : "") + " Return JSON." }],
-          { temperature: 0.2, maxOutputTokens: withPlaces ? 2000 : 800, responseMimeType: "application/json", responseSchema: withPlaces ? PLAN_SPOTS : PLAN });
+      const read = async (withPlaces: boolean, again = false) => {
+        const j = await gemini(TEXT_MODELS, [{ inlineData: { mimeType: "image/jpeg", data: b.food } }, { text: "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, one to three words and at most 24 letters each, one food per part (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers. Also give the box that holds all the food and its dishes (`box`: left, top, right, bottom, on the same 0 to 1000 scale); leave out phone bars, app buttons, borders, walls and empty counter." : "") + " Return JSON." }],
+          { temperature: again ? 0 : 0.2, maxOutputTokens: withPlaces ? (again ? 4000 : 2000) : 800, responseMimeType: "application/json", responseSchema: withPlaces ? PLAN_SPOTS : PLAN });
         return JSON.parse(j?.candidates?.[0]?.content?.parts?.map((x: { text?: string }) => x.text || "").join("") || "{}");
       };
       let p: Record<string, any> = {};
-      if (b.spots === true) { try { p = await read(true); } catch (_e) { p = {}; } if (!Array.isArray(p.steps) || !p.steps.length) p = await read(false); } else p = await read(false);
+      /* 29 Dec 2026 (found using the live app): a reading with places came back without them now and then, and the video then had
+         labels without arrows and the photo uncut. It is asked a second time (calmer, with more room) before the places are given up. */
+      const whole = (q: Record<string, any>) => Array.isArray(q.steps) && q.steps.length > 0 && !!planSpots(q.places, q.steps.length);
+      if (b.spots === true) {
+        try { p = await read(true); } catch (_e) { p = {}; }
+        if (!whole(p)) { let p2: Record<string, any> = {}; try { p2 = await read(true, true); } catch (_e) { p2 = {}; } if (whole(p2) || !Array.isArray(p.steps) || !p.steps.length) p = p2; }
+        if (!Array.isArray(p.steps) || !p.steps.length) p = await read(false);
+      } else p = await read(false);
       const rawSteps = Array.isArray(p.steps) ? p.steps : [], steps = rawSteps.map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6);
       if (!steps.length) return out(req, 502, { error: "ai_failed" });
       const spots = b.spots === true && steps.length === rawSteps.length ? planSpots(p.places, steps.length) : null;

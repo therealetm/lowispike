@@ -19,6 +19,7 @@ import { afterPillar, decidePillar, energyNow, energyNudge, energyOpen, on, safe
 import { decideNibblo, nbNudge, nbSlot, NB_FRESH_MIN, type NbPost } from "./nibblo.ts";
 import { races } from "./races.ts";
 import { followAllowed, followNudge, followOpen, FOLLOW_FRESH_MIN, isMealBody } from "./follow.ts";
+import { courseNudge, courseOpen, COURSE_FRESH_H, type Course } from "./course.ts";
 import { cand, ideaNudge, ideaOpen, pickIdea, IDEA_FRESH_H, type Cand, type Post } from "./idea.ts";
 
 const URL0 = Deno.env.get("SUPABASE_URL")!, SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -364,6 +365,25 @@ async function follow(b: Record<string, unknown>) {
   return J({ ok: true, followers: ids.length, sent, skipped, gone });
 }
 
+/* 30 Dec 2026, mini courses (course.ts): a course the owner posted with "Send a notification" on goes to every phone that may get it, once.
+   Run by the 5-minute cron; phones where it is night, or where the app is open, get it at a later run (three days at most). The claim in
+   course_told stands before anything is sent; the phone is kept as a hash, not as its address. No new course: one short question, no more. */
+async function phoneKey(e: string) { const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(e)); return [...new Uint8Array(h)].slice(0, 16).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+async function courses() {
+  const now = Date.now(), since = new Date(now - COURSE_FRESH_H * 36e5).toISOString();
+  const list: Course[] = await db("/rest/v1/courses?select=id,title,items&live=eq.true&tell=eq.true&created_at=gte." + since + "&order=created_at.desc&limit=3") || [];
+  if (!list.length) return;
+  const rows: PRow[] = (await db(T + "?select=*&enabled=eq.true&limit=5000") || []).filter((r: PRow) => courseOpen(r, now));
+  for (const c of list) {
+    const told = new Set((await db("/rest/v1/course_told?select=phone&course=eq." + c.id + "&limit=10000") || []).map((x: { phone: string }) => x.phone));
+    for (const r of rows) {
+      const n = courseNudge(r, c), phone = await phoneKey(r.endpoint); if (!n || told.has(phone)) continue;
+      try { await db("/rest/v1/course_told", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ course: c.id, phone }) }); } catch (_e) { continue; }
+      try { await send(r, n, now); } catch (_e) { /* claimed: it is not tried again, two of the same would be worse */ }
+    }
+  }
+}
+
 async function announce(b: Record<string, unknown>, key: string) {
   const K = Deno.env.get("N1_ANNOUNCE_KEY") || "";
   if (!K || K.length < 24 || key !== K) return J({ ok: false }, 401);
@@ -395,6 +415,7 @@ Deno.serve(async req => {
       if (!b.dry) { try { await gifts(); } catch (_e) { /* the pillar pushes still go out */ } }
       if (!b.dry) { try { await races(db, send, T); } catch (_e) { /* the ride_races table may be missing; nothing else depends on it */ } }
       if (!b.dry && IDEAS_ON) { try { await ideas(false); } catch (_e) { /* the idea tables may be missing (supabase/tx/idea_push_20261220.sql) */ } }
+      if (!b.dry) { try { await courses(); } catch (_e) { /* the tables may be missing (supabase/tx/courses_20261230.sql) */ } }
       if (AUTO_OFF && !b.dry) return J({ ok: true, off: true });
       if (!b.dry) { try { await nibblo(); } catch (_e) { /* fallback only; the database trigger is the main path */ } }
       return await cron(!!b.dry, typeof b.at === "number" ? b.at : undefined);

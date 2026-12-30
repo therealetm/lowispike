@@ -4,10 +4,7 @@
 .wa-btn svg { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .wa-btn[data-on="1"] { border-color: rgba(150,215,255,.85); color: #dff3ff; background: rgba(30,90,180,.5); box-shadow: 0 0 16px rgba(90,180,255,.45); }
 .wa-btn.wa-float { position: absolute; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 14px); z-index: 7; }
-html[data-ui=light] .wa-btn { background: rgba(255,255,255,.7); }
-html[data-ui=light] .wa-btn[data-on="1"] { color: #0b2f66; border-color: rgba(40,110,210,.6); background: rgba(225,240,255,.9); }
 .wa-panel { position: absolute; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 66px); z-index: 30; width: min(320px, calc(100% - 32px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 20px; background: rgba(10,16,44,.88); color: #eef4ff; border: 1px solid rgba(163,180,217,.25); box-shadow: 0 14px 40px rgba(0,0,0,.35); font: 500 13.5px/1.35 system-ui, -apple-system, sans-serif; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: waIn .2s ease-out; touch-action: manipulation; }
-html[data-ui=light] .wa-panel { background: rgba(255,255,255,.94); color: #12345a; border-color: rgba(18,52,90,.14); box-shadow: 0 14px 40px rgba(18,52,90,.18); }
 @keyframes waIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .wa-hd, .wa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .wa-hd b { font-size: 16px; font-weight: 800; }
@@ -33,13 +30,12 @@ html[data-ui=light] .wa-panel { background: rgba(255,255,255,.94); color: #12345
 .wa-panel { width: min(360px, calc(100% - 32px)); max-height: calc(100% - env(safe-area-inset-top, 0px) - 96px); overflow-y: auto; overscroll-behavior: contain;
     background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.16), rgba(255,255,255,0) 52%), linear-gradient(160deg, rgba(40,110,210,.42), rgba(8,20,58,.9));
     border: 1.5px solid rgba(160,220,255,.45); box-shadow: inset 0 0 18px rgba(140,210,255,.24), 0 14px 40px rgba(0,10,40,.45); color: #f3f9ff; }
-html[data-ui=light] .wa-panel, html[data-theme="light"] .wa-panel { background: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.3), rgba(255,255,255,0) 52%), linear-gradient(160deg, rgba(40,110,210,.78), rgba(12,34,90,.94)); color: #fff; border-color: rgba(40,80,140,.35); }
 .wh-hud .wa-panel { max-height: calc(100% - var(--wh-tb, 90px) - 96px - env(safe-area-inset-top, 0px)); }
 .wa-x { min-width: 44px; min-height: 44px; margin-right: -8px; border: 0; border-radius: 22px; background: none; color: inherit; font: 400 26px/1 system-ui, -apple-system, sans-serif; cursor: pointer; opacity: .85; }
 .wa-x:hover { opacity: 1; }
 .wa-amb span:first-child { font-weight: 700; }
 .wa-panel:not(.wa-is-on) .wa-amb { opacity: 1; }
-html.wh-home .wh-hud .wa-btn.wa-home[data-on="1"], html[data-theme="light"].wh-home .wh-hud .wa-btn.wa-home[data-on="1"], html[data-theme="light"] .wh-hud .wa-btn.wa-home[data-on="1"] {
+html.wh-home .wh-hud .wa-btn.wa-home[data-on="1"] {
     border: 1.5px solid rgba(170,225,255,.9); background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.4), rgba(255,255,255,0) 36%), radial-gradient(closest-side, rgba(90,180,255,.3), rgba(30,90,190,.6));
     color: #fff; box-shadow: inset 0 0 18px rgba(140,210,255,.4), 0 0 18px rgba(80,170,255,.55); }
 @media (max-height: 700px) { .wa-panel .wa-quiet { display: none; } }
@@ -68,7 +64,6 @@ html:root body .wa-panel.wa-sheet.wa-sheet {
 html:root body .wa-panel.wa-sheet.wa-sheet.wa-in { transform: translate(-50%, 0) !important; }
 html:root body .wa-panel.wa-sheet.wa-sheet.mb-ghost { pointer-events: none !important; transition-duration: .26s !important; transition-timing-function: cubic-bezier(.4,0,1,1) !important; }
 html:root[data-black] body .wa-panel.wa-sheet.wa-sheet { --kk-bg: #0e0e10; --kk-ink: #f5f5f7; --kk-sub: rgba(235,235,245,.7); --kk-group: #1c1c1e; --kk-line: rgba(255,255,255,.08); --kk-on: #e9b44c; --kk-off: rgba(120,120,128,.42); box-shadow: 0 -1px 0 rgba(255,255,255,.06), 0 -10px 40px rgba(0,0,0,.7) !important; }
-html:root[data-theme="light"] body .wa-panel.wa-sheet.wa-sheet, html:root[data-ui=light] body .wa-panel.wa-sheet.wa-sheet { --kk-bg: #f2f2f7; --kk-ink: #1c1c1e; --kk-sub: rgba(60,60,67,.8); --kk-group: #fff; --kk-line: rgba(0,0,0,.08); --kk-on: #c4860f; --kk-link: #8a5a00; --kk-off: rgba(120,120,128,.24); box-shadow: 0 -8px 30px rgba(0,0,0,.16) !important; }
 html:root body .wa-sheet .wa-grab { width: 36px; height: 5px; border-radius: 3px; margin: 2px auto 4px; background: var(--kk-off); }
 html:root body .wa-sheet .wa-hd { display: flex !important; align-items: center !important; justify-content: space-between !important; min-height: 44px !important; margin: 0 0 6px !important; padding: 0 !important; }
 html:root body .wa-sheet .wa-hd b { font: 700 20px/1.2 -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif !important; letter-spacing: -.01em; color: var(--kk-ink) !important; }

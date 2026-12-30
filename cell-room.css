@@ -7,7 +7,6 @@
 @media (max-width:380px){#spWd .wd-head .cr-entry span{display:none}#spWd .wd-head .cr-entry{padding:4px 8px}}
 .cr-treeb{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:6px;width:32px;height:32px;padding:0;border-radius:16px;border:1px solid #9fe6ff59;background:#9fe6ff1f;color:#dff7ff;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .cr-treeb svg{width:17px;height:17px}
-html[data-theme=light] .cr-treeb{color:#245a6b}
 .cr-mrow{display:flex;align-items:center;gap:8px;width:100%;margin:6px 0 10px;min-height:44px;padding:8px 12px;border-radius:14px;border:1px solid #9fe6ff40;background:linear-gradient(135deg,#9fe6ff17,#c8b0ff1f);color:inherit;font:inherit;font-weight:700;font-size:14px;text-align:left;cursor:pointer}
 .cr-mrow svg{width:18px;height:18px;flex:none}
 .cr-mrow span::after{content:" ›";opacity:.6}
@@ -128,7 +127,6 @@ svg.cr-fc.cr-cur{filter:hue-rotate(var(--cr-hue,0deg)) drop-shadow(0 0 8px #9fe6
 .cr-ov-inv h2{margin:0;font-size:19px;line-height:1.3;padding:0 26px}
 .cr-ov-inv .cr-sub{text-align:center}
 .cr-ov-inv .cr-priv{text-align:left}
-html[data-theme=light] .cr-ov{color:#effcff}
 @media (prefers-reduced-motion:reduce){.cr-ov,.cr-plasma,.cr-me .cr-cell,.cr-ves,.cr-flow,.cr-bulb,.cr-bub,.cr-glow,.cr-stars i,.cr-mine .cr-fc{animation:none!important}}
 .cr-ov[data-still] *{animation:none!important}
 .cr-fcard .cr-care{background:#ff8fb126;border-color:#ff8fb170}

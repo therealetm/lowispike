@@ -1,7 +1,7 @@
 /* your-details.css: the Your details screen (your-details.js). Same underwater glass as the Weight journey / Weight & BMI sheets
    (--mb-* tokens with their fallbacks). Full screen above Profile and the tab bar, below the app's own sheets (.r2-ov 250) and
-   the Weight sheets, so an editor opened from a row lands on top and Back returns here. One fixed header, one Back. Day mode via
-   html[data-theme="light"]. 44 px targets, safe areas, Reduce Motion. */
+   the Weight sheets, so an editor opened from a row lands on top and Back returns here. One fixed header, one Back.
+   One look in every mode. 44 px targets, safe areas, Reduce Motion. */
 .yd-ov { --yd-ink: var(--mb-ink, #fff); --yd-sub: rgba(255, 255, 255, .72); --yd-acc: #8fe7ff; --yd-card: rgba(255, 255, 255, .08); --yd-rim: rgba(143, 231, 255, .34); --yd-sep: rgba(255, 255, 255, .1);
     position: fixed; inset: 0; z-index: 240; display: flex; flex-direction: column; box-sizing: border-box; color: var(--yd-ink); font-family: inherit;
     background: radial-gradient(120% 60% at 50% 0%, rgba(60, 150, 235, .5), transparent 62%), linear-gradient(180deg, #0b2a66 0%, #061636 100%);
@@ -37,11 +37,6 @@
 .r3-det button.yd-chip { all: unset; cursor: pointer; border-radius: 999px; padding: 2px 6px; margin: -2px -2px; text-decoration: underline; text-decoration-color: rgba(143, 231, 255, .5); text-underline-offset: 3px; }
 .r3-det button.yd-chip.yd-w { padding: 2px 9px; text-decoration: none; background: rgba(143, 231, 255, .16); border: 1px solid rgba(143, 231, 255, .45); font-weight: 800; }
 .r3-det button.yd-chip:focus-visible { outline: 2px solid #8fe7ff; outline-offset: 2px; }
-html[data-theme="light"] .yd-ov { --yd-ink: #10264a; --yd-sub: rgba(16, 38, 74, .66); --yd-acc: #1f7fc4; --yd-card: rgba(255, 255, 255, .78); --yd-rim: rgba(31, 143, 214, .26); --yd-sep: rgba(16, 38, 74, .09);
-    background: radial-gradient(120% 60% at 50% 0%, rgba(140, 205, 255, .55), transparent 62%), linear-gradient(180deg, #eaf6ff 0%, #d9ecff 100%); text-shadow: none; }
-html[data-theme="light"] .yd-head { background: rgba(240, 249, 255, .94); }
-html[data-theme="light"] .yd-row:active { background: rgba(31, 143, 214, .1); }
-html[data-theme="light"] .r3-det button.yd-chip.yd-w { background: rgba(31, 143, 214, .12); border-color: rgba(31, 143, 214, .4); }
 @keyframes yd-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .yd-ov { animation: none; } .yd-ov.yd-out { transition: none; transform: none; } }
 /* Nov 7 2026 (design pass; his screenshot: the round back button lay on "Deine Ziele"): the last row scrolls up above the button */

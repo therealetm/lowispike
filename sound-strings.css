@@ -13,8 +13,6 @@
 .wa-strings .ss-pad:focus-visible { box-shadow: 0 0 0 2px #8fe7ff, inset 0 0 22px rgba(120,200,255,.22); }
 .wa-strings .ss-hint { margin: 7px 2px 0 !important; font-size: 12px !important; opacity: .82 !important; line-height: 1.35; }
 .wa-strings.ss-muted .ss-hint, .wa-strings .ss-muted .ss-hint { color: #ffe6a8; opacity: 1 !important; }
-html[data-theme="light"] .wa-strings .ss-pad { border-color: rgba(40,80,140,.30); background: radial-gradient(120% 80% at 20% 0%, rgba(255,255,255,.4), rgba(255,255,255,0) 50%), linear-gradient(170deg, rgba(40,110,210,.55), rgba(12,34,90,.86)); }
-html[data-theme="light"] .wa-strings.ss-muted .ss-hint { color: #7a4a00; }
 @media (max-height: 700px) { .wa-strings .ss-pad { height: 132px; } }
 
 /* ---------- Oct 16 (string pad control): the strings set the background sound, so the pad shows what is playing ---------- */

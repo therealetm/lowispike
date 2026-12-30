@@ -74,7 +74,8 @@ test('card: date + time inputs prefilled, save / cancel, escape and scrim cancel
     assert.ok(!/data-fe=/.test(js), 'does not use data-fe (taken by the food chooser)');
     assert.ok(js.includes('fresh.last = r.state.last; fresh.startEdit = r.state.startEdit;'), 'only last + startEdit are written');
     for (const l of ['en:', 'de:', 'es:']) assert.ok(js.includes(l), l);
-    assert.ok(css.includes('prefers-reduced-motion') && css.includes('data-ui=light'));
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(css.includes('prefers-reduced-motion') && !/data-ui="?light|data-theme="?light/.test(css));
 });
 
 test('loaded after the arrival cards and cached by the service worker', () => {

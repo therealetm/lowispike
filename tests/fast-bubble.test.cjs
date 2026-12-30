@@ -90,7 +90,8 @@ test('accessible: decoration is hidden, the next marker is read out, text keeps 
   assert.match(src, /Nächste Marke/);
   assert.match(src, /Siguiente marca/);
   assert.match(css, /#spFast\.fb-on \.sp-fast-copy \{[^}]*z-index: 4;[^}]*text-shadow/);
-  assert.match(css, /html\[data-ui=light\] #spFast\.fb-on \.sp-fast-copy/);
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+  assert.doesNotMatch(css, /data-ui="?light|data-theme="?light/); assert.doesNotMatch(src, /\blight\b ?\?/, 'no leftover light branch in the drawing');
   assert.match(css, /prefers-contrast: more/);
 });
 

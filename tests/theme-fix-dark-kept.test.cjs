@@ -12,7 +12,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 function boot(saved) {
     const store = Object.assign({}, saved || {});
     const attrs = { 'data-theme': 'dark' };
-    const H = { getAttribute: k => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: k => { delete attrs[k]; }, hasAttribute: k => k in attrs, classList: { contains: () => false, toggle() { }, add() { }, remove() { } }, style: {} };
+    const H = { getAttribute: k => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: k => { delete attrs[k]; }, hasAttribute: k => k in attrs, toggleAttribute: (k, on) => { if (on) attrs[k] = ''; else delete attrs[k]; return !!on; }, classList: { contains: () => false, toggle() { }, add() { }, remove() { } }, style: {} };
     const D = { documentElement: H, querySelector: () => null, querySelectorAll: () => [], addEventListener() { }, dispatchEvent() { }, styleSheets: [], body: null, readyState: 'complete' };
     const win = {
         document: D, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },

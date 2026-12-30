@@ -32,7 +32,6 @@
 .rw-layer .rw-veil { position: absolute; inset: 0;
     background: radial-gradient(120% 80% at 50% 45%, rgba(3,8,20,.18) 0%, rgba(3,8,20,.42) 70%, rgba(3,8,20,.58) 100%),
                 linear-gradient(180deg, rgba(3,8,20,.5) 0%, rgba(3,8,20,0) 22%, rgba(3,8,20,0) 62%, rgba(3,8,20,.62) 100%); }
-html[data-theme="light"] .rw-layer .rw-veil { background: radial-gradient(120% 80% at 50% 45%, rgba(3,8,20,.1) 0%, rgba(3,8,20,.32) 100%), linear-gradient(180deg, rgba(3,8,20,.36) 0%, rgba(3,8,20,0) 24%, rgba(3,8,20,0) 64%, rgba(3,8,20,.46) 100%); }
 
 /* ---------- the wallpaper behind Cook, Move and Scan ---------- */
 /* in #app right under #main (above the live 3D world #bw3Back); #app is the whole screen, so it fills an iPad edge to edge */

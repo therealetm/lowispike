@@ -36,7 +36,7 @@ test('Essenspause stays small but solid, Home dimmed behind it', () => {
   const lin = (card.match(/linear-gradient\(([^;]+)\);/) || [])[1] || '';
   assert.ok(lin && alphaOf(lin) >= 0.95, 'card at least 95% opaque');
   assert.match(card, /background-color: #[0-9a-f]{6}/i);
-  const ov = (tail.match(/\.gv-ov, html\.lt \.gv-ov, html\[data-ui="light"\] \.gv-ov \{([^}]+)\}/) || [])[1] || '';
+  const ov = (tail.match(/\.gv-ov \{([^}]+)\}/) || [])[1] || '';
   assert.ok(alphaOf(ov) >= 0.6, 'scrim at least 60% dark');
   assert.match(ov, /backdrop-filter: blur\(\d+px\)/);
   assert.match(gap, /max-width: 370px/, 'still the small panel from owner request 13');

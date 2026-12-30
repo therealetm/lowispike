@@ -32,7 +32,8 @@ test('the Send button names what goes out and keeps the send action', () => {
 
 test('choices are round glass bubbles with a light-mode look, thumb sized, no flat glint oval', () => {
     assert.ok(/\.mb-care \.mb-kind\{[^}]*border-radius:50%/.test(css) && /aspect-ratio:1\/1/.test(css));
-    assert.ok(/html\[data-ui=light\]:not\(\.lg\) \.mb-care \.mb-kind\{color:#13303a/.test(css) && /html\[data-ui=light\]:not\(\.lg\) \.mb-care \.mb-kind\.act\{color:/.test(css), 'light bubbles carry dark text; the always-dark glass shell keeps white ink');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(!/data-ui="?light|data-theme="?light/.test(css), 'white ink on dark glass in every mode');
     assert.ok(/\.mb-cell \.hl\{display:none\}/.test(css));
     assert.ok(/prefers-reduced-motion: no-preference\)\{\s*\.mb-care \.mb-kind\.act\{animation:mbBreath/.test(css), 'breathing only without reduced motion');
     assert.ok(/\.mb-care \.mb-cta\{[^}]*min-height:54px/.test(css));

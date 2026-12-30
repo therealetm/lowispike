@@ -41,35 +41,33 @@ test('no violet anywhere in the chat stylesheet (brand blues only)', () => {
   for (const old of ['#4458d0', '#9b87d2', '155,135,210', '200,180,255', '68,88,208']) assert.ok(!tg.includes(old), 'old violet ' + old);
 });
 
-test('Night room is charcoal, Day room is creamy (neutral, not navy or blue-white)', () => {
-  const night = rule(tg, P), day = rule(tg, 'html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]');
+test('the room is charcoal in every mode (neutral, not navy or blue-white)', () => {
+  /* 30 Dec 2026 (Emmanuel: "check every mode when changing colour ... a lot of things not even readable"; DECISIONS.md "one readable look in every mode"): the light interface is gone, a mode only changes the ground and the world */
+  const night = rule(tg, P); assert.doesNotMatch(tg, /data-theme="?light/);
   const sat = c => hsl(rgb(c)).s;
   for (const t of ['cr-canvas-c', 'cr-bub', 'cr-glass-solid']) {
-    const n = tok(night, t), d = tok(day, t);
+    const n = tok(night, t);
     assert.ok(lum(n) < 0.03 && sat(n) < 0.15, 'Night ' + t + ' charcoal ' + n);
-    assert.ok(lum(d) > 0.85, 'Day ' + t + ' light ' + d);
-    const [r, , b] = rgb(d); assert.ok(r >= b, 'Day ' + t + ' warm cream, not blue-white ' + d);
   }
-  const [r, , b] = rgb(tok(day, 'cr-canvas-c')); assert.ok(r - b >= 6, 'Day canvas visibly creamy');
 });
 
-test('Night and Day are token sets; every accent in the room reads from them', () => {
-  const night = rule(tg, P), day = rule(tg, 'html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]');
-  for (const set of [night, day]) {
+test('the room is one token set; every accent in the room reads from them', () => {
+  const night = rule(tg, P); assert.doesNotMatch(tg, /data-theme="?light/);
+  for (const set of [night]) {
     assert.equal(tok(set, 'cr-mine-g'), 'linear-gradient(135deg,#1668dc,#0b5bbf)', 'own bubble in brand blues');
     assert.equal(tok(set, 'cr-send-g'), 'linear-gradient(135deg,#1668dc,#0b5bbf)', 'send button in brand blues');
     for (const t of ['cr-acc', 'cr-acc-strong', 'cr-chip-on', 'cr-quote-bg', 'cr-canvas', 'cr-mine-c', 'cr-send-c']) assert.deepEqual(colours(tok(set, t)).filter(isGreen), [], t);
   }
   assert.equal(tok(night, 'cr-acc'), '#8fe7ff', 'Night accent is Misty ice blue, like the sheets');
-  assert.ok(lum(tok(night, 'cr-bub')) < 0.05 && lum(tok(day, 'cr-bub')) > 0.9, 'dark bubbles by Night, white by Day');
+  assert.ok(lum(tok(night, 'cr-bub')) < 0.05, 'dark bubbles in every mode');
   /* badges, pinned bar, links, mentions and reactions use the tokens, not colours of their own */
   assert.match(tg, /\.cr-pin::before\{[^}]*background:var\(--cr-acc-strong\)/);
   assert.match(tg, /background:var\(--cr-chip-on\)/);
 });
 
-test('WCAG AA: own bubble and send in both themes, accent text on its background', () => {
-  const night = rule(tg, P), day = rule(tg, 'html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]');
-  for (const [name, set] of [['night', night], ['day', day]]) {
+test('WCAG AA: own bubble and send in every mode, accent text on its background', () => {
+  const night = rule(tg, P); assert.doesNotMatch(tg, /data-theme="?light/);
+  for (const [name, set] of [['room', night]]) {
     const fg = tok(set, 'cr-mine-text');
     for (const stop of ['#1668dc', '#0b5bbf']) assert.ok(ratio(fg, stop) >= 4.5, name + ' own text on ' + stop + ' ' + ratio(fg, stop).toFixed(2));
     assert.ok(ratio(tok(set, 'cr-send-ic'), '#1668dc') >= 4.5, name + ' send icon');

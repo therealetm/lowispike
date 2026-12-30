@@ -16,7 +16,7 @@ html.lg #app #main .tab #mv-screen .mv-hero .mv-row.mv-mins.mvd > .chip.on small
 html.lg #app #main .tab :is(.fyb-from, .fyb-to) small,
 html.lg #app #main .tab .cwk-dish small,
 html.lg #app #main .tab [class^="cwk-"] li > small,
-html.lg #app #main .tab .rk-own .rk-ownr { opacity: 1 !important; color: rgba(235, 235, 245, .62) !important; }
+html.lg #app #main .tab .rk-own .rk-ownr { opacity: 1 !important; color: rgba(240, 242, 248, .84) !important; }
 
 /* ---------- 2. Fields ---------- */
 /* the share card's link field: 14 px made iPhone Safari zoom the page on focus */

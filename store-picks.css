@@ -431,7 +431,6 @@ button.stp-again:active { background: rgba(255, 255, 255, .13); }
 .stp-plan-tx b { font-size: 14.5px; font-weight: 700; }
 .stp-plan-tx small { font-size: 12.5px; opacity: .78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stp-plan-go { font-size: 22px; line-height: 1; opacity: .7; }
-html[data-ui="light"] .stp-plan { border-color: rgba(20, 40, 70, .18); background: rgba(255, 255, 255, .55); }
 /* the not-medical-advice line sits at the end of the list now, not squeezed above the bottom bar */
 .stp-scroll > .stp-note { padding: 14px 4px 4px; font-size: 12px; }
 /* From home: week-basket.js drawn inside Shop as its own tab */

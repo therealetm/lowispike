@@ -33,9 +33,6 @@
 .cme-chev { width: 16px; height: 16px; flex: none; opacity: .6; }
 .cme-row:focus-visible, .cme-ibtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .cme-tip { margin: 14px 6px 2px; font-size: 12.5px; line-height: 17px; opacity: .7; }
-html[data-theme="light"] .cme { color: #0c2340; background: linear-gradient(180deg, rgba(240,250,255,.94), rgba(220,240,255,.96)); border-color: rgba(0,150,210,.55); }
-html[data-theme="light"] .cme-row .cme-ico { color: #0a7fb0; }
-html[data-theme="light"] .cme-sec h3 { color: #0a6a96; }
 /* Oct 22 2026: "More places", the light way in to the old Explore places nothing else reaches */
 .cme-more { display: contents; }
 .cme-more-btn { min-height: 44px; }
@@ -46,7 +43,6 @@ html[data-theme="light"] .cme-sec h3 { color: #0a6a96; }
 .cme-chip { min-height: 36px; padding: 0 12px; border-radius: 18px; font: inherit; font-size: 13px; font-weight: 600; color: inherit; cursor: pointer;
     background: rgba(255,255,255,.06); border: 1px solid rgba(110,225,255,.35); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .cme-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-html[data-theme="light"] .cme-chip { border-color: rgba(0,120,180,.4); background: rgba(255,255,255,.6); }
 /* Oct 22 2026: Settings inside the hub (Day/night, Look & sound, Language, Tutorial, Account, Delete account, version) */
 .cme-st { flex: none; font-size: 13px; line-height: 18px; opacity: .8; }
 .cme-langrow { cursor: default; }
@@ -63,10 +59,6 @@ html[data-theme="light"] .cme-chip { border-color: rgba(0,120,180,.4); backgroun
 .cme-del-tx { margin: 0 6px 12px; font-size: 14px; line-height: 20px; }
 .cme-del-go[disabled] { opacity: .6; }
 .cme-ver { margin: 6px 6px 2px; font-size: 12px; line-height: 16px; opacity: .6; }
-html[data-theme="light"] .cme-danger, html[data-theme="light"] .cme-danger .cme-ico { color: #b42318; border-color: rgba(180,35,24,.45); background: rgba(180,35,24,.06); }
-html[data-theme="light"] .cme-del h3 { color: #b42318; }
-html[data-theme="light"] .cme-langs button { border-color: rgba(0,120,180,.4); background: rgba(255,255,255,.6); }
-html[data-theme="light"] .cme-langs button.on { background: rgba(0,150,210,.18); border-color: rgba(0,120,180,.9); }
 @media (min-width: 700px) { .cme-sec-danger .cme-list, .cme-del .cme-list { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .cme, .cme-back { animation: none !important; } }
 
@@ -94,15 +86,11 @@ html[data-theme="light"] .cme-langs button.on { background: rgba(0,150,210,.18);
 .cme-sec-danger .cme-list { border-color: rgba(255,110,110,.45); background: rgba(255,80,80,.07); }
 .cme-sec-danger .cme-list > .cme-danger { background: transparent; }
 @media (min-width: 700px) { .cme-sec[aria-label] .cme-list { grid-template-columns: 1fr; } }
-html[data-theme="light"] .cme-me { background: rgba(255,255,255,.65); border-color: rgba(0,150,210,.4); }
-html[data-theme="light"] .cme-list { background: rgba(255,255,255,.6); border-color: rgba(0,150,210,.35); }
-html[data-theme="light"] .cme-list > .cme-row + .cme-row { box-shadow: inset 0 1px 0 rgba(0,60,110,.12); }
 /* Dark (true black): the chosen language in gold. (Nov 5 2026: the separate App theme row moved into Look, time of day & weather.) */
 html[data-black="1"] .cme-langs button.on, html[data-black="1"] .one-sheet .cme-in .cme-langs button.on { background: rgba(230,184,92,.2); border-color: rgba(230,184,92,.85); color: #f6e3b4; }
 html[data-black="1"] .cme-langs button { border-color: rgba(255,255,255,.18); }
 /* Nov 5 2026, Day mode: Settings sits on the dark glass sheet in Day too (one-sheet.css paints the text white), but the profile card
    at the top kept the old light-sheet card (white at 65 %), so the name and its line were white on near-white (contrast 1:1). */
-html[data-theme="light"] .one-sheet .cme-in .cme-me { background: rgba(255,255,255,.1); border-color: var(--one-cell-line, rgba(143,231,255,.32)); }
 
 /* Nov 5 2026 (owner: VR off was hard to find): the VR row is an iOS switch with its state written under the name. Owned by the
    Körperklang / VR task; the switch takes the app's gold in true black and Day, blue in the old Night. */
@@ -111,8 +99,6 @@ html[data-theme="light"] .one-sheet .cme-in .cme-me { background: rgba(255,255,2
 .cme-swrow[aria-checked="true"] .cme-sw { background: #4aa3ff; }
 html[data-black] .cme-swrow[aria-checked="true"] .cme-sw { background: #e9b44c; }
 html[data-black] .cme-swrow .cme-sw { background: rgba(120,120,128,.42); }
-html[data-theme="light"] .cme-swrow .cme-sw { background: rgba(120,120,128,.24); }
-html[data-theme="light"] .cme-swrow[aria-checked="true"] .cme-sw { background: #c4860f; }
 .cme-swrow[aria-checked="true"] .cme-sw i { transform: translateX(20px); }
 .cme-swrow[aria-disabled="true"] { cursor: default; }
 .cme-swrow[aria-disabled="true"] .cme-sw { opacity: .4; }
@@ -218,7 +204,7 @@ html:root .cme-pg .cme-note { color: #fff; background: rgba(10,40,52,.96); borde
 html:root body .cm-ov .cm-done { min-height: 52px !important; border-radius: 26px !important; background: #5eead4 !important; color: #06262b !important; font-weight: 700 !important; }
 html:root body .cm-ov small { font-size: 14px !important; }
 html:root body #sheetwrap .n1-sheet .n1-opt { min-height: 48px !important; }
-html:root body #sheetwrap .n1-sheet .n1-opt.on, html:root[data-ui=light] body #sheetwrap .n1-sheet .n1-opt.on { background: rgba(94,234,212,.26) !important; border-color: #5eead4 !important; color: #fff !important; }
+html:root body #sheetwrap .n1-sheet .n1-opt.on { background: rgba(94,234,212,.26) !important; border-color: #5eead4 !important; color: #fff !important; }
 html:root body #sheetwrap .n1-sheet .n1-opt small { font-size: 14px !important; opacity: 1 !important; color: rgba(255,255,255,.74) !important; }
 html:root body #sheetwrap .n1-sheet .small.muted { font-size: 14px !important; color: rgba(255,255,255,.74) !important; opacity: 1 !important; }
 html:root body #sheetwrap .n1-sheet .n1-sel { min-height: 48px !important; }
@@ -257,7 +243,6 @@ html:root .cme-pg .cme-inforow:active, .cme-inforow:active { transform: none; ba
 .cme-inforow:focus { outline: none; }
 html:root .cme-pg .cme-list > .cme-inforow + .cme-undo, .cme-list > .cme-inforow + .cme-undo { box-shadow: none; min-height: 44px; padding-top: 0; padding-bottom: 8px; }
 .cme-undo .cme-tx b { color: #8fe7ff; }
-html[data-theme="light"] .cme-undo .cme-tx b { color: #0a7fb0; }
 /* 25 Dec 2026, a tester walked the pages the Settings rows open and still found old-look pieces at 390x844: black panels, 11 px
    labels and 34 px targets on "Look, time of day & weather", a 22 px tick box on "Privacy & quiet hours", 40 px sort buttons on
    "People". The rooms' rule holds on these pages too: teal glass panels, text of at least 14 px, every target at least 48 px.

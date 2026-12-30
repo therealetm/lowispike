@@ -27,7 +27,7 @@ The dependency direction should remain: pure logic/config → UI feature → hos
 | `sw.js` | Network-first navigation, static fallback cache, push handling, and notification navigation. |
 | `version.json` | Public build identifier and optional release news shown by the app. |
 
-The document executes its inline modules in source order. Near the end it loads `recipe-book.js`, `appearance.js`, `apple-ui.js`, Discovery, and Swaflo. `apple-ui.js` then loads the herb files sequentially after `LowiR2` exists. Changing this order can break globals without a syntax error.
+The document executes its inline modules in source order. Near the end it loads `recipe-book.js`, `apple-ui.js`, Discovery, and Swaflo. `apple-ui.js` then loads the herb files sequentially after `LowiR2` exists. Changing this order can break globals without a syntax error.
 
 ## Canonical state and navigation
 
@@ -75,7 +75,8 @@ Most legacy modules are IIFEs or ordered script blocks inside `index.html`. Sear
 | `LowiAuth`, `LOWI_CLOUD_X`, `LOWI_CLOUD` | Supabase authentication, session state, cloud API, and backup/restore. |
 | `LowiLang` | English, German, and Spanish translation registry and DOM translation. |
 | `LowiR3`, `LowiPF` | Rich profile/member presentation and profile sheets. |
-| `appearance.js` | User-selected time, weather look, mood, and theme controls. It does not call location or weather services. |
+| `atmosphere-core.js` / `atmosphere.js` | Time of day: `ground(p, black)` is the one colour behind the boxes of every page (`--gr`, kept in `lowi.gr`, also read by the Studio); `vars()` paints the companion's world. |
+| `true-black.js` | One look in every mode (30 Dec 2026): the rewrite to black boxes is always on (`data-black`); `data-day` = the world is by day; `data-deep` = Dark by night, the 3D space goes pure black. |
 
 ### Today, fasting, quests, and reminders
 
@@ -158,7 +159,7 @@ Most legacy modules are IIFEs or ordered script blocks inside `index.html`. Sear
 | `swaflo.js`, `swaflo.css` | Cook/Buy/Sweet-snack controls and result UI. |
 | `recipe-book.js` | Per-account local recipe favorites and recipe-book sheet. |
 | `apple-ui.js`, `apple-ui.css` | Sheet physics, focus management, accessibility polish, responsive nav, and herb asset loader. |
-| `appearance.js` | Atmosphere/theme UI. |
+| `atmosphere.js` | Look, time of day & weather page (Day, Dark, Night, Auto, the slider). `appearance.js`, the old sheet nobody could open, was deleted 30 Dec 2026. |
 | `weather-sky-core.js`, `weather-sky.js`, `weather-sky.css` | Live weather sky. Pure rules turn the Open-Meteo reading that `spirit.js` already caches (`lowi.weather.v1`) into condition, temperature band and real day/night (sunrise/sunset first, fresh `is_day` next, local clock last). One `#wxSky` layer, first child of `#app`, z-index 0, `pointer-events: none`, hidden while the scan camera is open, still under reduced motion. Sunrise theme mode follows the real sun through a wrapper on `LowiR2.themeEffective`; Night and Cloud stay as chosen. Loaded by the `apple-ui.js` herb loader before `spirit.js`. Never requests location itself. |
 | `updates.css` | Install/update banners and related shell styling. |
 | `store-page.js`, `store-page.css`, `store/shot-*.webp` (seven real screens since 2026-11-25) | App-Store-style first page on lowispike.com (2026-11-23) for a new visitor in a browser only: not in the installed app, not for someone who already uses it, not on a deep link, once per session. Sections: screenshots, What's New, real reviews (`app_reviews_public`), App Privacy, Accessibility, Information, Impressum/Privacy. Get starts the install flow (iPhone: the replay below; Android: the browser's own install prompt first; in-app browsers: Open in Safari; computer: straight into the app). Since 2026-12-13 the button is Open and goes straight into the app everywhere (`get()` = `goBrowser()`, which also marks `sessionStorage lowi.store.got` so `herb-start.js` opens on the name step); the old Get is `install()`, behind the small link "Or put it on your Home Screen" (`canInstall()`: iPhone/Android, not in an app's browser). `index.html` `lockApp` never makes `#lspStore` inert. |

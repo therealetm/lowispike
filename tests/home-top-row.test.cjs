@@ -34,5 +34,6 @@ test('weather pill and weather sheet wear the Daily Quest glass, with readable i
     const tb = block(read('top-bar.css'), 'handoff task 2): the weather view');
     assert.ok(tb.includes('var(--wh-glass-wide') && tb.includes('backdrop-filter:blur(22px)'));
     assert.ok(!/#0e1430|#070a18/.test(tb), 'no opaque navy sheet in the new block');
-    assert.match(tb, /html\[data-ui=light\] #tbWx \.tbw-sheet\{color:#0b1d3f/, 'light glass gets dark text');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.doesNotMatch(tb, /data-ui="?light|data-theme="?light/);
 });

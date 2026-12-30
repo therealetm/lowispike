@@ -6,19 +6,19 @@
 html:root:root:root:root:root:root:root body .r2-ov.r2-page.cs-overlay.cme-sub,
 html:root:root:root:root:root:root:root body .r2-ov.r2-page.atm-ov.cme-sub,
 html:root:root:root:root:root:root:root body .r2-ov.r2-page.ss2-about-ov.cme-sub,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub,
+html:root:root:root:root:root:root:root body .pd-ov,
 html:root:root:root:root:root:root:root body #waPanel.wa-panel.cme-sub,
 html:root:root:root:root:root:root:root body #sheetwrap #sheet:has(>.n1-sheet),
-html:root:root:root:root:root:root:root body .fbk-ov.cme-sub,
-html:root:root:root:root:root:root:root body .rm-ob:has(>.rm-ob-card-wrap.cme-sub){--ld-bg:#050505;background:#050505 radial-gradient(90% 34% at 50% 0,rgba(94,234,212,.12),transparent 70%)!important}
+html:root:root:root:root:root:root:root body .fbk-ov,
+html:root:root:root:root:root:root:root body .rm-ob:has(>.rm-ob-card-wrap.cme-sub){--ld-bg:var(--gr,#050505);background:var(--gr,#050505) radial-gradient(90% 34% at 50% 0,rgba(94,234,212,.12),transparent 70%)!important}
 html:root:root:root:root:root:root:root body .cs-overlay.cme-sub .cs-sheet:has(>.sb-s),
 html:root:root:root:root:root:root:root body .atm-ov.cme-sub .atm-grouped,
 html:root:root:root:root:root:root:root body .ss2-about-ov .ss2-about,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list,
+html:root:root:root:root:root:root:root body .pd-ov .pd-list,
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet{--bx-k:#5eead4;box-sizing:border-box!important;width:auto!important;max-width:none!important;margin:0 -9px 24px!important;padding:14px 7px 7px!important;border-radius:28px!important;border:1px solid rgba(255,255,255,.18)!important;background:radial-gradient(86% 30% at 50% 0,rgba(94,234,212,.10),rgba(94,234,212,0) 72%),#0c0c0c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 54px -10px rgba(94,234,212,.40)!important;display:flex!important;flex-direction:column!important;gap:6px!important}
 html:root:root:root:root:root:root:root body .cme-sub .sb-s,
 html:root:root:root:root:root:root:root body .atm-ov.cme-sub .atm-grouped .atm-sec,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-row.pd-row,
+html:root:root:root:root:root:root:root body .pd-ov .pd-row.pd-row,
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .n1-row.n1-row,
 html:root:root:root:root:root:root:root body #waPanel .wa-strings,
 html:root:root:root:root:root:root:root body #waPanel .wa-group,
@@ -58,8 +58,8 @@ html:root:root:root:root:root:root:root body #waPanel .wa-group{margin-bottom:6p
 html:root:root:root:root:root:root:root body .cs-overlay.cme-sub .cs-submit,
 html:root:root:root:root:root:root:root body .ss2-about-ov .lis-ai button,
 html:root:root:root:root:root:root:root body #waPanel .ss-reset,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-search,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-sort,
+html:root:root:root:root:root:root:root body .pd-ov .pd-search,
+html:root:root:root:root:root:root:root body .pd-ov .pd-sort,
 html:root:root:root:root:root:root:root body .atm-ov .atm-quick,
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .n1-opt,
 html:root:root:root:root:root:root:root body #sheetwrap #sheet:has(>.n1-sheet) .n1-foot .btn,
@@ -73,17 +73,17 @@ html:root:root:root:root:root:root:root body .rm-ob .rm-ob-go,
 html:root:root:root:root:root:root:root body .rm-ob .rm-ob-sec,
 html:root:root:root:root:root:root:root body .rm-ob .rm-chipq{border-radius:14px!important}
 html:root:root:root:root:root:root:root body .atm-ov .atm-quick button,
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-sort button{border-radius:11px!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-sort button{border-radius:11px!important}
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .n1-opts{gap:6px!important}
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .n1-opt{flex:1 1 0!important;min-width:0!important}
 html:root:root:root:root:root:root:root body .cs-overlay.cme-sub .cs-submit{background:rgba(94,234,212,.16)!important;border:1px solid rgba(94,234,212,.7)!important;color:#fff!important;min-height:50px!important;font-weight:800!important}
 /* People: a person a compartment, the picture stays the only circle */
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list{margin:6px auto 0!important;padding:7px!important;width:100%!important;max-width:520px!important;flex:0 1 auto!important;justify-content:flex-start!important}
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list:empty{display:none!important}
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list li{margin:0!important;flex:none!important}
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list .pd-row{width:100%!important}
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-list .pd-sec-h{margin:8px 8px 4px!important;color:#fff!important;font-size:17px!important;font-weight:800!important;letter-spacing:-.01em!important;text-transform:none!important}
-html:root:root:root:root:root:root:root body .pd-ov.cme-sub .pd-ini{display:grid!important;place-items:center!important;line-height:1!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-list{margin:6px auto 0!important;padding:7px!important;width:100%!important;max-width:520px!important;flex:0 1 auto!important;justify-content:flex-start!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-list:empty{display:none!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-list li{margin:0!important;flex:none!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-list .pd-row{width:100%!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-list .pd-sec-h{margin:8px 8px 4px!important;color:#fff!important;font-size:17px!important;font-weight:800!important;letter-spacing:-.01em!important;text-transform:none!important}
+html:root:root:root:root:root:root:root body .pd-ov .pd-ini{display:grid!important;place-items:center!important;line-height:1!important}
 /* Reminders: the times are read in full, rows fade out under Back, the one filled button is ours */
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .ms-time input.input{width:auto!important;min-width:0!important;flex:0 1 136px!important;padding-left:12px!important;padding-right:4px!important}
 html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .ms-time>span{flex:1 1 auto!important;min-width:0!important;width:auto!important}
@@ -92,25 +92,25 @@ html:root:root:root:root:root:root:root body #sheetwrap .n1-sheet .n1-q .n1-sel{
 /* Privacy: the hour stands under its word, so it never breaks in the middle */
 html:root:root:root:root:root:root:root body .cs-overlay.cme-sub .cs-hours label{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important}
 html:root:root:root:root:root:root:root body .cs-overlay.cme-sub .cs-hours input{width:100%!important;box-sizing:border-box!important;margin:0!important}
-html:root:root:root:root:root:root:root body #sheetwrap:has(>#sheet>.n1-sheet)::after{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 62px);pointer-events:none;background:linear-gradient(180deg,#050505 55%,transparent)}
+html:root:root:root:root:root:root:root body #sheetwrap:has(>#sheet>.n1-sheet)::after{content:"";position:absolute;z-index:5;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 62px);pointer-events:none;background:linear-gradient(180deg,var(--gr,#050505) 55%,transparent)}
 html:root:root:root:root:root:root:root body #sheetwrap #sheet:has(>.n1-sheet) .n1-foot .btn.primary{background:linear-gradient(135deg,#7ff5e2,#2dd4bf)!important;border:0!important;color:#04211f!important;font-weight:800!important;box-shadow:none!important}
 html:root:root:root:root:root:root:root body .fbk-ov .sb-s>.fbk-anon{margin-top:-6px!important}
 /* Send feedback: each step a compartment */
-html:root:root:root:root:root:root:root body .fbk-ov.cme-sub .fbk-head{background:#050505!important;border-bottom:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root:root:root:root:root:root body .fbk-ov .fbk-head{background:var(--gr,#050505)!important;border-bottom:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.fbk-lead,
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.fbk-status,
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.fbk-text,
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.fbk-send-btn{display:block!important;margin-left:auto!important;margin-right:auto!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-add{border-style:solid!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-text{padding:14px!important}
-html:root:root:root:root:root:root:root body .fbk-ov.cme-sub .fbk-body>.sb-s{margin:10px auto 0!important}
+html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.sb-s{margin:10px auto 0!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-lbl{color:#fff!important;font-size:17px!important;font-weight:800!important;margin:14px auto 8px!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-send-btn{min-height:54px!important;background:linear-gradient(135deg,#7ff5e2,#2dd4bf)!important;color:#04211f!important;font-weight:800!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-send-btn:disabled{opacity:1!important;background:#1c1c1c!important;border:1px solid rgba(255,255,255,.2)!important;color:rgba(255,255,255,.62)!important}
 html:root:root:root:root:root:root:root body .fbk-ov .fbk-rvlink{margin-top:14px!important;padding-top:0!important;border-top:0!important}
-html:root:root:root:root:root:root:root body .fbk-ov.cme-sub .fbk-send.has-shots .fbk-voice,
+html:root:root:root:root:root:root:root body .fbk-ov .fbk-send.has-shots .fbk-voice,
 html:root:root:root:root:root:root:root body .fbk-ov.fbk-send.has-shots .fbk-voice,
-html:root:root:root:root:root:root:root body .fbk-ov.fbk-inbox .fbk-ibar{background:#050505!important}
+html:root:root:root:root:root:root:root body .fbk-ov.fbk-inbox .fbk-ibar{background:var(--gr,#050505)!important}
 /* Welcome and rules of the Community */
 html:root:root:root:root:root:root:root body .cme-sub .rm-ob-know li{padding:14px!important}
 html:root:root:root:root:root:root:root body .cme-sub .rm-ob-rules{padding:14px!important;gap:12px!important}
@@ -124,13 +124,13 @@ html:root:root:root:root:root:root:root body .sb-violet,html:root:root:root:root
 html:root:root:root:root:root:root:root body .atm-grouped .atm-sec:nth-of-type(2),html:root:root:root:root:root:root:root body .n1-sheet .ms-rem,html:root:root:root:root:root:root:root body .fbk-rvlink .fbk-add{--bx-k:#ffb866}
 html:root:root:root:root:root:root:root body .sb-pink{--bx-k:#ff6aa9}
 html:root:root:root:root:root:root:root body .sb-grey{--bx-k:#b9c4cf}
-@media (min-width:700px){html:root:root:root:root:root:root:root body .fbk-ov.cme-sub .fbk-body>.sb-s{max-width:560px!important}}
+@media (min-width:700px){html:root:root:root:root:root:root:root body .fbk-ov .fbk-body>.sb-s{max-width:560px!important}}
 /* 30 Dec 2026: the pages around a workout: "Start my day" with its questions and checks (.co-ov, coach.js) and the camera workouts before
    and after the camera (#mmOv .mm-sheet). The running camera and the player keep their own look. In the layer "wkfull", because workout-room.css
    writes these pages there (see its head). */
 @layer wkfull{
 html:root:root:root:root:root:root:root body .co-ov.co-ov,
-html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask){background:#050505 radial-gradient(90% 34% at 50% 0,rgba(94,234,212,.12),transparent 70%)!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask){background:var(--gr,#050505) radial-gradient(90% 34% at 50% 0,rgba(94,234,212,.12),transparent 70%)!important}
 html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-panel{--bx-k:#5eead4;padding:14px 8px 8px!important;border-radius:28px!important;border:1px solid rgba(255,255,255,.18)!important;background:radial-gradient(86% 30% at 50% 0,rgba(94,234,212,.10),rgba(94,234,212,0) 72%),#0c0c0c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 54px -10px rgba(94,234,212,.40)!important}
 html:root:root:root:root:root:root:root body .co-ov .co-ch:not(.on),
 html:root:root:root:root:root:root:root body .co-ov .co-disc,

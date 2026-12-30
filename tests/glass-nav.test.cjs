@@ -55,7 +55,8 @@ test('look only: no size, position, spacing, display or icon changes, no animati
 });
 
 test('light mode, Reduce Transparency, Increase Contrast and a no-mask fallback are covered', () => {
-    assert.match(rules, /html:is\(\[data-theme="light"\], \[data-ui="light"\]\)\s*\{[\s\S]*?--gn-rim/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.match(rules, /:root\s*\{[\s\S]*?--gn-rim/); assert.doesNotMatch(rules, /data-ui="?light|data-theme="?light/);
     assert.match(rules, /@media \(prefers-reduced-transparency: reduce\)/);
     assert.match(rules, /@media \(prefers-contrast: more\)/);
     assert.match(rules, /@supports not \(\(mask-composite: exclude\) or \(-webkit-mask-composite: xor\)\)/);

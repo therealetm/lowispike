@@ -38,9 +38,6 @@
     border: 1.5px solid var(--wh-glass-rim, rgba(225,248,255,.42)); background: var(--wh-glass-bg, rgba(255,255,255,.08)); background-color: rgba(8,14,40,.32);
     backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); transition: opacity .25s ease, transform .25s ease; z-index: 4; }
 .wh-hud .wh-pad-chip.on { opacity: 1; transform: translate(-50%, 0); }
-html[data-theme="light"] .wh-hud .wh-pad-chip { background-color: rgba(255,255,255,.55); }
-html[data-theme="light"] .wh-pad .mp-well { border-color: rgba(11,29,63,.22); }
-html[data-theme="light"] .wh-pad .mp-knob { border-color: rgba(11,29,63,.25); }
 /* only on Home's own world view: not while Today or a sheet is open, not inside a place, not before the world is live */
 html.wh-today-open .wh-hud .wh-pad-chip, html.wh-r2-on .wh-hud .wh-pad, html.wh-r2-on .wh-hud .wh-pad-chip,
 html.wh-away .wh-hud .wh-pad, html.wh-away .wh-hud .wh-pad-chip, html:not(.wh-home) .wh-hud .wh-pad, html:not(.wh-home) .wh-hud .wh-pad-chip { opacity: 0 !important; pointer-events: none !important; }

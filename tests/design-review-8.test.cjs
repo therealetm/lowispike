@@ -45,7 +45,8 @@ test('your companion\'s panel and the gap time note no longer name Fuel', () => 
 test('Move: one big blue button; the Mirror mode card keeps its inset on the right', () => {
     assert.match(html, /#mv-screen\.tabmode > \.stack\.g2 > \*\{padding-right:0\}\n(?:\/\*[^]*?\*\/\n)?#mv-screen\.tabmode > \.stack\.g2 > \.mm-hero\{padding-right:14px\}/, 'after the rule that took it away');
     assert.match(html, /#mv-screen \.mv-go\.btn\.primary\{background:rgba\(255,255,255,\.1\)!important;color:#eaf6ff!important;border:1\.5px solid rgba\(200,235,255,\.45\)!important;/, 'Desk Spike Breaker\'s start is glass, over the liquid-glass blue');
-    assert.match(html, /html\[data-ui=light\] #mv-screen \.mv-go\.btn\.primary\{background:rgba\(10,132,255,\.08\)!important;/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.doesNotMatch(html, /data-ui="?light|data-theme="?light/);
 });
 
 test('Move: the page stops above the round back button, tight before it scrolls, never a cut word', () => {
@@ -98,7 +99,8 @@ test('the Move bubble is a runner, no longer a pulse line', () => {
 
 test('New post: the Post row stays above the round X', () => {
     assert.match(html, /#sheet\.r3f-sheet \.ls-postfoot\{position:sticky;bottom:calc\(var\(--sab\) \+ 84px\);z-index:3;/);
-    assert.match(html, /html\[data-ui=light\] #sheet\.r3f-sheet \.ls-postfoot\{background:linear-gradient/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.match(html, /#sheet\.r3f-sheet \.ls-postfoot\{[^}]*background:linear-gradient/);
 });
 
 test('Billiards: "Middle: Name" no longer covers the name on the ball', () => {

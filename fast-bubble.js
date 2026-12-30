@@ -261,8 +261,7 @@
     function draw(b, dt) {
         const ctx = b.ctx, W = b.W, H = b.H, dpr = b.dpr;
         if (!ctx || !W || !H) return;
-        const light = D.documentElement.getAttribute('data-theme') === 'light';
-        const P = b.done ? (light ? PAL.doneLight : PAL.doneDark) : (light ? PAL.light : PAL.dark);
+        const P = b.done ? PAL.doneDark : PAL.dark;
         const t = b.t;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
@@ -298,7 +297,7 @@
             for (let k = 0; k < 2; k++) {
                 const lx = W * (0.3 + 0.4 * Math.sin(t * 0.21 + k * 2.4)), ly = base + (H - base) * (0.45 + 0.2 * Math.sin(t * 0.17 + k));
                 const rg = ctx.createRadialGradient(lx, ly, 0, lx, ly, W * 0.32);
-                rg.addColorStop(0, 'rgba(255,255,255,' + (light ? 0.1 : 0.08) + ')');
+                rg.addColorStop(0, 'rgba(255,255,255,.08)');
                 rg.addColorStop(1, 'rgba(255,255,255,0)');
                 ctx.fillStyle = rg;
                 ctx.fillRect(0, 0, W, H);

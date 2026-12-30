@@ -1,6 +1,6 @@
 /* weight-journey.css: the weight journey INSIDE the Weight & BMI sheet (Oct 22 2026, merged: one sheet, one design). Same dark glass
-   language as body-stats.css (white ink, cyan rims, glow), brand blues only (#0A84FF, #5AA9FF, #8FE7FF). The sheet stays dark in
-   Day mode too, like Weight & BMI always has, so the rules below hold for data-theme="light" as well. 44 px targets, Reduce Motion. */
+   language as body-stats.css (white ink, cyan rims, glow), brand blues only (#0A84FF, #5AA9FF, #8FE7FF). One look in every
+   mode. 44 px targets, Reduce Motion. */
 .bs-wjhost { --wj-line: #8fe7ff; --wj-acc: #5aa9ff; --wj-deep: #0a84ff; --wj-rim: rgba(143, 231, 255, .3); --wj-glass: rgba(255, 255, 255, .07); }
 .bs-wjhost:empty { display: none; }
 .bs-wjhost h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }

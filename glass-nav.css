@@ -22,17 +22,6 @@
     --gn-pick-sh: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 12px rgba(143,231,255,.26);
     --gn-base: transparent;
 }
-html:is([data-theme="light"], [data-ui="light"]) {
-    --gn-rim: linear-gradient(150deg, rgba(255,255,255,.95) 0%, rgba(120,190,240,.78) 18%, rgba(44,108,176,.46) 45%, rgba(120,100,190,.56) 75%, rgba(90,170,230,.62) 100%);
-    --gn-fill: radial-gradient(130% 95% at 20% -8%, rgba(255,255,255,.62), rgba(255,255,255,0) 50%),
-        radial-gradient(120% 90% at 84% 118%, rgba(155,135,210,.18), rgba(155,135,210,0) 58%),
-        linear-gradient(160deg, rgba(160,195,235,.32), rgba(80,120,180,.3));
-    --gn-sh: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 16px rgba(255,255,255,.35), inset 0 -10px 18px -12px rgba(120,100,190,.4),
-        0 8px 24px -12px rgba(30,60,120,.38);
-    --gn-pick: radial-gradient(120% 100% at 30% 0%, rgba(255,255,255,.6), rgba(255,255,255,0) 60%),
-        radial-gradient(100% 90% at 70% 112%, rgba(120,100,190,.18), rgba(120,100,190,0) 62%), rgba(90,150,220,.2);
-    --gn-pick-sh: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 12px rgba(255,255,255,.3);
-}
 
 /* the three surfaces: same fill, same depth, the existing border becomes see-through so the ring can sit on it */
 html body #tbTheme#tbTheme,html.spirit-app.wh-home body #tab-home #spHome .sp-weather.sp-weather {
@@ -66,10 +55,8 @@ html.spirit-app.wh-home body #tab-home #spHome .sp-weather.sp-weather > * { posi
 /* Reduce Transparency: a nearly solid deep-blue base under the same light, so labels never depend on the world behind */
 @media (prefers-reduced-transparency: reduce) {
     :root { --gn-base: rgba(10,24,56,.86); }
-    html:is([data-theme="light"], [data-ui="light"]) { --gn-base: rgba(236,243,255,.9); }
 }
 /* Increase Contrast: a solid bright ring instead of the colour run */
 @media (prefers-contrast: more) {
     :root { --gn-rim: linear-gradient(rgba(220,246,255,.95), rgba(220,246,255,.95)); --gn-base: rgba(10,24,56,.7); }
-    html:is([data-theme="light"], [data-ui="light"]) { --gn-rim: linear-gradient(rgba(20,50,100,.8), rgba(20,50,100,.8)); --gn-base: rgba(236,243,255,.8); }
 }

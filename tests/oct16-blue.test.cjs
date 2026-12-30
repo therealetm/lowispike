@@ -39,7 +39,8 @@ test('every bubble is Misty\'s glass: fasting, water, VR, World map, Sound, Toda
     assert.match(css, /html\.wh-home #spHome #spFast, html\.wh-home #whHud \.wh-water \{\n    border: 1\.5px solid var\(--wh-glass-rim\) !important; background: var\(--wh-glass-bg\) !important;/);
     assert.match(css, /html\.wh-home #tab-home #f3Board \{\n    background: var\(--wh-glass-wide\) !important;/);
     /* Oct 21: menu bar removed, check dropped */
-    assert.match(css, /html\.wh-home \.wh-hud \.wh-todaybtn, html\.wh-home \.hs-gift,/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.match(css, /html\.wh-home \.wh-hud \.wh-todaybtn, html\.wh-home \.hs-gift \{/);
 });
 
 test('fasting bubble: "Edit" sits above the bubble, stage numbers do not run into the text on Home', () => {

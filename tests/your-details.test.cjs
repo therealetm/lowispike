@@ -115,7 +115,8 @@ test('three languages, one fixed header with one Back, and loaded', () => {
     assert.strictEqual(T.de.title, 'Deine Daten'); assert.strictEqual(T.es.title, 'Tus datos');
     assert.strictEqual((SRC.match(/class="yd-back"/g) || []).length, 1, 'one Back button');
     assert.match(read('your-details.css'), /\.yd-head \{[^}]*flex: none/);
-    assert.match(read('your-details.css'), /html\[data-theme="light"\] \.yd-ov/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.doesNotMatch(read('your-details.css'), /data-ui="?light|data-theme="?light/);
     assert.match(HTML, /sc\.src = 'your-details\.js' \+ q/); assert.match(HTML, /l\.href = 'your-details\.css' \+ q/);
     assert.match(HTML, /\["Your details", "Deine Daten", "Tus datos"\]/);
 });

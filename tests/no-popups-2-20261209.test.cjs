@@ -92,7 +92,7 @@ test('the Studio\'s last bottom sheets are pages: copy fallback, Swipe file libr
      one shell (.st-page: black, full screen, the title on top) and one Back: the round #back top left, the phone's Back and Escape all
      go through studio/pages.js, one step each; the Swipe file library left with the old video machine views */
   const s = read('studio/index.html'), vm = read('studio/video-machine.js'), mb = read('studio/member.js'), pg = read('studio/pages.js'), st = read('studio/st.css');
-  assert.match(st, /\.st-page\{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;[^}]*background:#000;/);
+  assert.match(st, /\.st-page\{position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;[^}]*background:var\(--gr,#000\);/);
   assert.match(s, /<section class="fb st-page" id="fb" role="region" data-ld-door="studio"><header class="st-pg-h">/);
   assert.match(mb, /s\.className = 'ml-admin st-page'; s\.setAttribute\('data-ld-door', 'studio'\); s\.setAttribute\('role', 'region'\);/);
   assert.match(mb, /<header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"><\/span><h1 class="ld-head-title st-pg-t">' \+ esc\(t\('members'\)\)/);

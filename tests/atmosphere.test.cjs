@@ -11,7 +11,7 @@ const INK = { light: '#111318', dark: '#f8f5ed' }, MUTED = { light: '#4a5167', d
 test('the five places on the scale are in the order E-man described', () => {
     assert.deepStrictEqual(C.MARKS.map(m => m.id), ['mist', 'day', 'golden', 'blue', 'night']);
     assert.deepStrictEqual(C.MARKS.map(m => m.p), [0, 25, 50, 75, 100]);
-    assert.deepStrictEqual(C.MARKS.map(m => C.markWord(m.id, 'de')), ['Morgennebel', 'Tag', 'Goldene Stunde', 'Blauer Nebel', 'Sternennacht']);
+    assert.deepStrictEqual(C.MARKS.map(m => C.markWord(m.id, 'de')), ['Morgen\u00adnebel', 'Tag', 'Goldene Stunde', 'Blauer Nebel', 'Sternennacht']);
     assert.deepStrictEqual(C.MARKS.map(m => C.markWord(m.id, 'en')), ['Morning mist', 'Day', 'Golden hour', 'Blue mist', 'Night stars']);
     assert.strictEqual(C.DAY, 25); assert.strictEqual(C.NIGHT, 100);
 });

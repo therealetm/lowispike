@@ -808,7 +808,7 @@
     }
     function burst(A, p, n, spread) {
         if (!A.pts || A.pts.userData.noTex || !A.pts.material.map) return; /* Oct 22: never a sparkle without its soft dot */
-        { const pm = A.pts.material, bl = C && C.sparkBlend ? C.sparkBlend(w3().THREE, H.getAttribute('data-theme') === 'light') : pm.blending;
+        { const pm = A.pts.material, bl = C && C.sparkBlend ? C.sparkBlend(w3().THREE, H.hasAttribute('data-day')) : pm.blending;
             if (pm.blending !== bl) { pm.blending = bl; pm.needsUpdate = true; } }
         const pos = A.pts.geometry.attributes.position, v = A.pts.userData.v, life = A.pts.userData.life;
         for (let i = 0, made = 0; i < life.length && made < n; i++) {
@@ -836,7 +836,7 @@
             const want = A.tier === 'weak' ? Math.min(0.7, Math.max(0, 0.4 - A.vigor) / 0.4 * 0.5 + 0.2) : 0;
             A.redK = (A.redK || 0) + (want - (A.redK || 0)) * Math.min(1, dt * 1.5);
             if (A.redK > 0.002 || A.redWas) {
-                const base = H.getAttribute('data-theme') === 'light' ? '#2e8fd6' : '#3a9fe0';
+                const base = H.hasAttribute('data-day') ? '#2e8fd6' : '#3a9fe0';
                 { mu.uIn.value.set(base).lerp(A.red, A.redK); mu.uRim.value.copy(A.rim0).lerp(A.redRim, A.redK); }
                 A.redWas = A.redK > 0.002;
             }

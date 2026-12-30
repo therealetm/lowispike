@@ -141,7 +141,8 @@ test('the pill: 44 pt, safe areas, below the tour card, above sheets, day theme,
     const z = +(/\.ltr-fab \{[^}]*z-index: (\d+)/.exec(css) || [])[1];
     const tourZ = +(/\.lt-tour \{[^}]*z-index: (\d+)/.exec(read('tutorial.css')) || [])[1] || 2147482000;
     assert.ok(z > 2147480000 && z < tourZ, 'under the tour card, over the app');
-    assert.ok(css.includes('html[data-theme="light"] .ltr-fab'), 'day theme');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(!/data-ui="?light|data-theme="?light/.test(css), 'one look in every mode');
     assert.ok(css.includes('prefers-reduced-motion'));
     assert.ok(css.includes('var(--ltr-bar'), 'bottom spots sit above the tab bar');
     const js = read('tutorial-resume.js');

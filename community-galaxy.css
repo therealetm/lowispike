@@ -1,6 +1,5 @@
 /* ---- Community spirit galaxy (view layer over the shared room) ---- */
 #cmPaneChat{--cg-s1:#070a1c;--cg-s2:#110e31;--cg-s3:#21113d;--cg-name:#ece9ff;--cg-nameb:#0a0920c4;--cg-bub:#fffdf8;--cg-bubt:#1d1a2e;--cg-mine:#eafbf4;--cg-thread:#0d0b22eb}
-html[data-ui=light] #cmPaneChat{--cg-s1:#f5f2ff;--cg-s2:#e8eaff;--cg-s3:#fdebf3;--cg-name:#272050;--cg-nameb:#ffffffd9;--cg-bub:#ffffff;--cg-bubt:#221d38;--cg-mine:#e6f8f1;--cg-thread:#f7f5ffef}
 #cmPaneChat[data-spirit-chat] .cp-room.cg-room{display:block;background:linear-gradient(180deg,var(--cg-s1),var(--cg-s2) 58%,var(--cg-s3));border-color:var(--chat-edge)}
 #cmPaneChat[data-spirit-chat]>.cg-room{max-width:1120px}
 #cmPaneChat[data-spirit-chat] .cg-galaxy{position:absolute;inset:0;overflow:hidden;contain:paint;touch-action:manipulation}
@@ -93,7 +92,6 @@ html.cs-chat-typing:not(.cs-chat-map-typing) #cmPaneChat[data-spirit-chat] .cg-e
 
 /* Oct 16 · one space, no card: the galaxy is the whole Community screen (no framed box), so zooming out of Home has no edges. */
 #tab-foryou.nm-solo{background:radial-gradient(70% 40% at 80% 8%,#2a1650aa,transparent 70%),radial-gradient(60% 40% at 10% 60%,#13245a88,transparent 70%),linear-gradient(180deg,#070a1c,#110e31 58%,#21113d)!important}
-html[data-ui=light] #tab-foryou.nm-solo{background:radial-gradient(70% 40% at 80% 8%,#f3dcff,transparent 70%),linear-gradient(180deg,#f5f2ff,#e8eaff 58%,#fdebf3)!important}
 #tab-foryou.nm-solo #cmPaneChat[data-spirit-chat] .cp-room.cg-room{background:transparent;border-color:transparent;box-shadow:none;border-radius:0;overflow:visible}
 #tab-foryou.nm-solo #cmPaneChat[data-spirit-chat] .cg-galaxy{overflow:visible;contain:none}
 #tab-foryou.nm-solo #cmPaneChat[data-spirit-chat] .cg-sky{-webkit-mask-image:radial-gradient(130% 110% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(130% 110% at 50% 50%,#000 62%,transparent 100%)}

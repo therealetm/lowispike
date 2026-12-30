@@ -40,7 +40,6 @@ html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs
 .fm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(128,160,190,.4);background:rgba(128,160,190,.12);color:inherit;font:700 15px/1.15 inherit;font-family:inherit;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
 .fm-btn svg{width:19px;height:19px;flex:none}
 .fm-btn.fm-pri{background:#fff;color:#0a0f18;border-color:#fff}
-html[data-theme=light] .fm-btn.fm-pri,html[data-theme=light] .fm-fbtn:not(.on){background:#0a0f18;color:#fff;border-color:#0a0f18}
 .fm-btn[disabled]{opacity:.6;cursor:default}
 .fm-btn.on,.fm-btn[aria-pressed=true]{background:rgba(156,218,199,.16);color:inherit;border-color:rgba(156,218,199,.6);opacity:1}
 .fm-acts{display:flex;flex-direction:column;gap:10px;margin-top:22px}

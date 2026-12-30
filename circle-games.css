@@ -15,7 +15,6 @@ html.csp-circle #cmPaneChat>#cspBar{
 .csp-tab:focus-visible{outline:2px solid #c9f5ff;outline-offset:2px}
 @media (max-width:360px){.csp-tab{padding:5px 3px}.csp-tab b{font-size:10.5px}.csp-tab span{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.csp-tab{transition:none}}
-html.lt:not(.lg).csp-circle #cmPaneChat>#cspBar{background:rgba(255,255,255,.6);color:#0d2440;border-color:rgba(40,140,220,.45)}
 
 /* the quiet-hours line ("Ruhezeit · Updates bleiben still") is gone from Circle; the games bar sits in its place.
    A real problem (offline, an error with its retry button) still shows. */

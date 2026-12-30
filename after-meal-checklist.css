@@ -59,5 +59,4 @@
 @keyframes pmc-in { from { opacity: 0; transform: translate(-50%, 18px) scale(.97); } }
 @keyframes pmc-pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-22px); } }
 @keyframes pmc-glow { 50% { box-shadow: 0 0 28px rgba(255, 214, 10, .85); } }
-html[data-theme="light"] .pmc { border-color: rgba(40, 170, 150, .7); background: linear-gradient(160deg, rgba(30, 64, 110, .84), rgba(16, 36, 76, .9)); }
 @media (prefers-reduced-motion: reduce) { .pmc, .pmc-pop, .pmc-star { animation: none !important; } .pmc-it { transition: none; } }

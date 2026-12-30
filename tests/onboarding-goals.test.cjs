@@ -30,7 +30,8 @@ test('old saved picks are migrated, nothing is dropped', () => {
 test('picked chips light up and say so (aria-pressed), also in light mode and with reduced motion', () => {
   assert(html.includes('.r2-chip.r2-chip.on,'));
   assert(/\.r2-chip\.r2-chip\.on,[^{]*\{[^}]*box-shadow:0 0 0 3px rgba\(92,255,192/.test(html));
-  assert(html.includes('html[data-ui=light] .r2-chip.r2-chip.on'));
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+  assert(!/data-ui="?light|data-theme="?light/.test(html));
   assert(html.includes('@media (prefers-reduced-motion:reduce){.r2-chip.r2-chip{transition:none}'));
   assert(!/\.r2-chip\.r2-chip\{transition:[^}]*background/.test(html), 'colour change is instant, not faded');
   /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): the Edit profile form and its

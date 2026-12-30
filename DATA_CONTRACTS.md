@@ -81,7 +81,8 @@ Home Move step range (2026-10-23, `move-estimate-core.js`, replay tests in `test
 | `lowi.weather.v1` | `spirit.js` weather chip | Last Open-Meteo reading `{temp, code, ts, isDay?, sunrise?, sunset?}`; sunrise/sunset are epoch ms for the reading's location. Reused for 30 minutes; the weather sky ignores the condition after 6 hours. Only written when location permission is already granted or the user tapped the chip. |
 | `lowi.sky.off` | Weather sky | `'1'` when the user switched the live weather sky off in Appearance; absent means on. |
 | `lowi.ride.best.v1` | Stream ride end card (`stream-ride.js` `bestsAdd`, 2026-12-07) | The best finished rides on this phone, best first, at most 5: `[{s: score, d: epoch ms, m: medal 0 bronze .. 3 diamond}]`. Never the ride's time. |
-| `lowi.theme` | UI | `dark`, `light`, or `sunrise`. |
+| `lowi.theme` | UI | `dark`, `light`, or `sunrise`. Since 30 Dec 2026 it only says on which side of the day the world stands (`data-day`); the interface has one look. |
+| `lowi.gr` | UI (`atmosphere.js`) | The ground colour behind the boxes as `#rrggbb`, so the first paint and the Studio have it. Device only, never synced. |
 | `lowispike.lang` | i18n | `en`, `de`, or `es`. |
 | `lowi_sfx` | Audio | `{on, vol}` shared by reward and swipe sound systems. |
 | `lowi.g1`, `lowi.g1.go`, `lowi.g1.bn`, `lowi.g1.auto` | Legacy guide/news | Guide progress, destination, seen release news, and automatic behavior. Do not use it for routine companion speech. |

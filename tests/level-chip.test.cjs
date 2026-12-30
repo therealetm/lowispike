@@ -23,13 +23,14 @@ test('XP card only comes on an evolution or a new quarter, never every 15 minute
   assert.ok(!pop.includes('15 * 60000'));
 });
 
-test('chip CSS uses Misty glass tokens, pill shape, auto width; light mode and clean view handled; no animation loop', () => {
+test('chip CSS uses Misty glass tokens, pill shape, auto width; clean view handled; no animation loop', () => {
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
   const css = R('herb-quests.css'); const sec = css.slice(css.indexOf('.hq-pop.hq-chip, html.lg .hq-pop.hq-chip {'));
   assert.ok(sec.length > 100);
   assert.ok(/width: auto !important/.test(sec) && /border-radius: 99px/.test(sec));
   assert.ok(sec.includes('var(--gn-fill') && sec.includes('var(--gn-rim') && sec.includes('var(--gn-sh'));
   assert.ok(sec.includes('conic-gradient(#8fe7ff calc(var(--hq-p'));
-  assert.ok(sec.includes('[data-ui="light"]') && sec.includes('html.lw-clean .hq-pop.hq-chip'));
+  assert.ok(!/data-ui="?light/.test(sec) && sec.includes('html.lw-clean .hq-pop.hq-chip'));
   assert.ok(!/animation\s*:/.test(sec), 'no keyframe animation');
 });
 

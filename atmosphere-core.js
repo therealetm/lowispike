@@ -3,7 +3,8 @@
    sped-up timelapse: morning mists, then sunnier, then golden hour, then bluish mists, then night stars."
    One number p (0..100) scrubs that timelapse. Every stop below is a full sky (opaque gradient, sun/moon glow, mist,
    stars, a 3D haze + light factor); in between everything is interpolated, so the world moves, it never snaps.
-   The UI theme (cards, text) flips once, at THRESH, between two stops chosen so text stays readable on both sides:
+   Since 30 Dec 2026 the interface has ONE look in every hour (dark boxes, white words): the hour only picks the ground behind the
+   boxes (GROUNDS, ground()) and, at THRESH, whether the companion's world is by day. The stops below paint that world:
    light side skies have luminance >= .40, dark side skies <= .06 (tests/atmosphere.test.cjs checks every half step).
    Shared by atmosphere.js (window) and node tests (module.exports). No DOM here. */
 (function (root) {
@@ -42,14 +43,14 @@
         secLook: ['Look', 'Design', 'Aspecto'],
         secTime: ['Time of day', 'Tageszeit', 'Hora del día'],
         secWorld: ['World', 'Welt', 'Mundo'],
-        footDay: ['Day: the bright look.', 'Tag: das helle Design.', 'Día: el aspecto claro.'],
+        footDay: ['Day: a daylight blue ground.', 'Tag: Hintergrund in Tageslicht-Blau.', 'Día: fondo azul de día.'],
         footBlack: ['Dark: true black everywhere.', 'Dunkel: echtes Schwarz überall.', 'Oscuro: negro puro en todas partes.'],
-        footNight: ['Night: the blue night sky.', 'Nacht: der blaue Nachthimmel.', 'Noche: el cielo nocturno azul.'],
+        footNight: ['Night: a deep night blue ground.', 'Nacht: Hintergrund in tiefem Nachtblau.', 'Noche: fondo azul noche.'],
         footAutoBlack: ['Auto: Day while the sun is up, Dark after sunset.', 'Auto: Tag, solange die Sonne scheint, danach Dunkel.', 'Auto: Día mientras hay sol, Oscuro al anochecer.'],
         footSlider: ['set with the time of day slider below.', 'mit dem Tageszeit-Regler unten eingestellt.', 'ajustado con el control de hora de abajo.'],
         footAutoNight: ['Auto: Day while the sun is up, Night after sunset.', 'Auto: Tag, solange die Sonne scheint, danach Nacht.', 'Auto: Día mientras hay sol, Noche al anochecer.'],
         speedNote: ['How fast the world around Misty moves. Misty keeps its own pace.', 'Wie schnell sich die Welt um Misty bewegt. Misty behält das eigene Tempo.', 'Qué tan rápido se mueve el mundo alrededor de Misty. Misty mantiene su propio ritmo.'],
-        mist: ['Morning mist', 'Morgennebel', 'Niebla matinal'],
+        mist: ['Morning mist', 'Morgen\u00adnebel', 'Niebla matinal'],
         golden: ['Golden hour', 'Goldene Stunde', 'Hora dorada'],
         blue: ['Blue mist', 'Blauer Nebel', 'Niebla azul'],
         stars: ['Night stars', 'Sternennacht', 'Noche estrellada'],
@@ -115,11 +116,22 @@
         const a = WORLD[i], b = WORLD[i + 1], t = clamp((p - a.p) / (b.p - a.p), 0, 1), L = (x, y) => x + (y - x) * t;
         return { p, haze: mixHex(a.haze, b.haze, t), amt: +L(a.amt, b.amt).toFixed(3), tint: mixHex(a.tint, b.tint, t), tintA: +L(a.tintA, b.tintA).toFixed(3), light: +L(a.light, b.light).toFixed(3) };
     }
+    /* 30 Dec 2026 (Emmanuel: "I change the colour to white or day and all of a sudden a lot of things [are] not even readable"): the app
+       has one look, dark boxes with white words, in every mode. What a mode changes is the ground behind the boxes (--gr) and the
+       companion's world. Every ground is deep enough for white words (tests/atmosphere.test.cjs checks every half step), and it
+       follows the slider without a jump. The last stop is black for Dark and deep blue for Night. */
+    const GROUNDS = [[0, '#3c4857'], [DAY, '#1b426c'], [38, '#37475a'], [50, '#583915'], [58, '#592e27'], [68, '#33294f'], [80, '#1b2c56'], [NIGHT, '#070c22']], BLACK = '#050505', GR_KEY = 'lowi.gr';
+    function ground(p, black) {
+        p = num(p); p = Number.isFinite(p) ? clamp(p, 0, 100) : NIGHT; let i = 0; while (i < GROUNDS.length - 2 && p >= GROUNDS[i + 1][0]) i++;
+        const a = GROUNDS[i], b = GROUNDS[i + 1], end = black && b[0] === NIGHT ? BLACK : b[1];
+        return mixHex(a[1], end, clamp((p - a[0]) / (b[0] - a[0]), 0, 1));
+    }
     /* CSS custom properties (strings) for <html style>. The same string is cached so the <head> can restore it before paint. */
     function vars(p) {
         const k = look(p);
         return {
-            '--atm-p': (k.p / 100).toFixed(3), '--atm-top': k.top, '--atm-mid': k.mid, '--atm-bot': k.bot,
+            '--atm-p': (k.p / 100).toFixed(3), /* the sky behind everything is the ground too, never a light one under white words */
+            '--atm-top': mixHex(ground(k.p), '#ffffff', 0.05), '--atm-mid': ground(k.p), '--atm-bot': mixHex(ground(k.p), '#000000', 0.45),
             '--atm-sun': k.sun, '--atm-sun-a': String(k.sunA), '--atm-sun-x': k.sunX + '%', '--atm-sun-y': k.sunY + '%',
             '--atm-mist': k.mist, '--atm-mist-a': String(k.mistA), '--atm-star-a': String(k.star), '--atm-cell-a': (k.sunA * 0.5).toFixed(3)
         };
@@ -176,7 +188,7 @@
         return NIGHT;
     }
 
-    const core = { KEY, CSS_KEY, THRESH, DAY, NIGHT, STOPS, MARKS, WORDS, LANGS, word, markWord, clampP, look, world, WORLD, vars, cssText, trackGradient, themeFor, parse, reconcile, legacyFor, serialize, clockP, mixHex, lum, contrast };
+    const core = { KEY, CSS_KEY, THRESH, DAY, NIGHT, STOPS, MARKS, WORDS, LANGS, word, markWord, clampP, look, world, WORLD, vars, ground, GROUNDS, BLACK, GR_KEY, cssText, trackGradient, themeFor, parse, reconcile, legacyFor, serialize, clockP, mixHex, lum, contrast };
     if (typeof module === 'object' && module.exports) module.exports = core;
     root.LowiAtmosCore = core;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -48,7 +48,6 @@ html[data-atm="manual"] #wxSky :is(.wx-tint, .wx-orb, .wx-stars) { display: none
 /* living cell + Home 3D window catch the light of the chosen hour */
 html[data-atm="manual"] .cw-env::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; border-radius: inherit;
     background: radial-gradient(circle at var(--atm-sun-x, 50%) var(--atm-sun-y, 20%), var(--atm-sun), transparent 62%); opacity: var(--atm-cell-a, 0); mix-blend-mode: screen; }
-html[data-atm="manual"][data-theme="light"] .cw-env::before { mix-blend-mode: soft-light; }
 
 @media (prefers-reduced-motion: reduce) {
     #atmSky i, html[data-atm-stars="1"] #atmSky .atm-stars2, html[data-atm-mist="1"] #atmSky .atm-mist1, html[data-atm-mist="1"] #atmSky .atm-mist2 { animation: none !important; }

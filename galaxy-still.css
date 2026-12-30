@@ -10,7 +10,6 @@ html.cm-nav .wh-pad-chip, html.cm-nav .bwr-pins, html.cm-nav .bwr-pin { display:
 /* level 3+: no scenery. The 3D world draws only the glass bubbles and Misty on plain black (or light in Day,
    body-world-3d-scene.js); the page behind it is the same plain colour, so nothing shows through at the edges or behind a page. */
 html.cm-nobg, html.cm-nobg body { background: #000 !important; }
-html.cm-nobg[data-theme="light"], html.cm-nobg[data-theme="light"] body { background: #f2f2f7 !important; }
 
 /* ---------- the sheet: one stepped choice, iOS grouped list ---------- */
 .cm-sheet h2 { margin: 4px 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -.2px; }

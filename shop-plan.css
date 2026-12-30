@@ -11,7 +11,6 @@
 .spl-hint{margin:-6px 0 0;font-size:13px;line-height:1.35;color:var(--r2-mut,rgba(214,232,255,.78))}
 .spl-sum{margin:0;min-height:1.3em;text-align:center;font-size:15px;font-weight:700;color:#8fdcff}
 .spl-sum:empty{display:none}
-html[data-ui=light] .spl-sum{color:#1d6fd6}
 .spl-sub span{font-weight:500;opacity:.7}
 .spl-days{display:flex;flex-wrap:wrap;gap:8px}
 .spl-days .r2-chip{min-width:52px;height:44px;border-radius:22px;padding:0 12px}

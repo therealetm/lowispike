@@ -38,4 +38,3 @@
 .r2-ob .r2-more[open] > summary::after { content: "\2212"; }
 .r2-ob .r2-more > .r2-more-in { padding: 0 14px 14px; }
 .r2-ob .r2-sign.empty { display: none; }
-html[data-ui=light] .r2-ob .r2-more { background: rgba(255, 255, 255, .6); border-color: rgba(22, 28, 46, .14); }

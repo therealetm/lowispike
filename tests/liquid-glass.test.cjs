@@ -21,8 +21,9 @@ test('the UI never goes light any more: light/day only changes the world', () =>
     for (const f of ['apple-ui.css', 'top-bar.css', 'community-chat.css', 'community-galaxy.css', 'micro-book.css', 'fast-edit.css', 'finch-extras.css'])
         assert.ok(!/\[data-theme="?light"?\]/.test(read(f)), f);
     assert.ok(!/data-ui/.test(js), 'nothing turns the light UI back on');
-    /* world files keep their day look */
-    assert.ok(/\[data-theme="?light"?\]/.test(read('body-world-3d.css')));
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    /* the world itself reads data-day (body-world-3d.js), its style sheet has no light copy either */
+    assert.ok(!/\[data-theme="?light"?\]/.test(read('body-world-3d.css'))); assert.match(read('body-world-3d.js'), /data-day/);
 });
 
 test('one palette: black space, glass widgets, iOS blue, no gold / beige / per-tab tint', () => {

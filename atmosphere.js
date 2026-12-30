@@ -34,6 +34,13 @@
     let busy = false, painted = null, raf = 0, pendingP = null;
 
     /* ---------- painting ---------- */
+    /* the ground behind the boxes, for this page and (through storage) for the Studio's own page; the head paints it before anything else */
+    function paintGround() {
+        const TB = window.LowiTrueBlack, black = !TB || TB.kind() === 'black', c = C.ground(shownP(), black);
+        if (H.style.getPropertyValue('--gr') !== c) H.style.setProperty('--gr', c);
+        if (ls.get(C.GR_KEY) !== c) ls.set(C.GR_KEY, c);
+        const m = document.querySelector('meta[name="theme-color"]'); if (m && m.getAttribute('content') !== c) m.setAttribute('content', c);
+    }
     const VAR_NAMES = Object.keys(C.vars(0));
     function paint(p) {
         const v = C.vars(p);
@@ -43,9 +50,9 @@
         H.setAttribute('data-atm-stars', k.star > 0.02 ? '1' : '0');
         H.setAttribute('data-atm-mist', k.mistA > 0.03 ? '1' : '0');
         H.setAttribute('data-atm-mark', k.mark);
-        const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', k.top);
         painted = k.p;
         setTheme(k.theme);
+        paintGround();
         updateUI();
     }
     function unpaint() {
@@ -55,10 +62,9 @@
     }
     function setTheme(t) {
         const r = R2();
-        if (!r || !r.applyTheme) { H.setAttribute('data-theme', t === 'sunrise' ? H.getAttribute('data-theme') || 'dark' : t); ls.set('lowi.theme', t); return; }
-        if (r.theme() === t && (t === 'sunrise' || H.getAttribute('data-theme') === t)) return;
+        if (!r || !r.applyTheme) { if (t !== 'sunrise') H.toggleAttribute('data-day', t === 'light'); ls.set('lowi.theme', t); return; }
+        if (r.theme() === t && (t === 'sunrise' || H.hasAttribute('data-day') === (t === 'light'))) return;
         busy = true; try { r.applyTheme(t); } finally { busy = false; }
-        if (state.mode === 'manual') { const k = C.look(state.p); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', k.top); }
     }
     function save() {
         ls.set(C.KEY, C.serialize(state));
@@ -67,7 +73,7 @@
     function apply(next, opts) {
         state = next.mode === 'auto' ? { mode: 'auto', p: null } : { mode: 'manual', p: C.clampP(next.p) };
         if (state.mode === 'manual') paint(state.p);
-        else { unpaint(); setTheme('sunrise'); updateUI(); }
+        else { unpaint(); setTheme('sunrise'); paintGround(); updateUI(); }
         if (!opts || opts.save !== false) save();
         try { window.dispatchEvent(new CustomEvent('lowi:atmos', { detail: { mode: state.mode, p: state.p } })); } catch (e) {}
     }
@@ -215,7 +221,7 @@
             if (!busy) {
                 const next = C.reconcile(state, r.theme());
                 if (next.mode !== state.mode || next.p !== state.p) apply(next);
-                else if (state.mode === 'manual') { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', C.look(state.p).top); }
+                else paintGround();
             }
             return out;
         };
@@ -303,7 +309,7 @@
             setTimeout(() => document.addEventListener('pointerdown', away, true), 0);
             return ov;
         },
-        isNight: () => (state.mode === 'manual' ? C.themeFor(state.p) === 'dark' : H.getAttribute('data-theme') !== 'light'),
+        isNight: () => (state.mode === 'manual' ? C.themeFor(state.p) === 'dark' : !H.hasAttribute('data-day')),
         clockP: () => C.clockP(Date.now())
     };
     window.LowiAtmos = API;
@@ -314,7 +320,8 @@
         new MutationObserver(() => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; if (!document.getElementById('atmSky') || document.querySelector('.r2-look:not([data-atm-card])')) tick(); else { hookTheme(); hook3d(); } }); })
             .observe(document.body, { childList: true, subtree: true });
         if (RM.addEventListener) RM.addEventListener('change', updateUI);
-        setInterval(() => { if (state.mode === 'auto') updateUI(); hook3d(); }, 60000);
+        setInterval(() => { if (state.mode === 'auto') { paintGround(); updateUI(); } hook3d(); }, 60000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && state.mode === 'auto') paintGround(); });
         new MutationObserver(() => { document.querySelectorAll('[data-atm-card]').forEach(c => c.removeAttribute('data-atm-card')); mountCard(); }).observe(H, { attributes: true, attributeFilter: ['lang'] });
     }
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start, { once: true });

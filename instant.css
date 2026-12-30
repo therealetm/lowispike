@@ -12,7 +12,7 @@
     :is(#app, .tab, .tab.p2-tabin > *, #tab-shelf,
         #sheetwrap, #sheet, .r2-ov, .r2-scrim, .r2-sh, .r2-ov > .r2-x, .lw-bx,
         .b-scrim, .bs-ov, .bs-sheet, .csh-sheet, .cr-ov, .cwk-pane, .cwk-sheet, .co-ov, .cf-ov, .cf-panel, .lc-ov, .ec-ov, .evc-ov, .fe-ov,
-        .fbk-ov, .gv-ov, .hs-ov, .stp-ov, .wb-ov, .yd-ov, .pd-ov, .qt-ov, .sz-ov, .tol-ov, .kg-sheet, .lm-page, .ap-sheet, .ld-scrim, .ld-sheet,
+        .fbk-ov, .gv-ov, .hs-ov, .stp-ov, .wb-ov, .yd-ov, .pd-ov, .qt-ov, .sz-ov, .tol-ov, .kg-sheet, .lm-page, .ld-scrim, .ld-sheet,
         .ig-ov, .ig-page, .ig-sheet, .od-scrim, .od-sheet, .ss2-panel, .ss2-page, .k1-acc > .k1-panel, #lcShop, #lsCart,
         .wa-panel, .wa-scrim, .wh-scrim, .wm-scrim, .hb2-scrim, #whToday, #tbWx .tbw-sheet, #rdWard, #rdWard3 .ms-view, .nm-layer,
         .cg-thread, .rm-view, .rm-frame, .rm-menu-card, .rm-tabs .rm-tab, .rm-sw > .rm-swb, .st-page),

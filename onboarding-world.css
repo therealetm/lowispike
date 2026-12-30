@@ -5,8 +5,7 @@
    Light buttons always carry dark text. Pure CSS: no logic, accounts, data or saving are touched. */
 
 /* palette for every gate / setup control (the r2 controls all read these variables) */
-html .r2-gate, html .r2-ov.r2-obov, html .r2-ov.hs-ivov,
-html[data-ui=light] .r2-gate, html[data-ui=light] .r2-ov.r2-obov, html[data-ui=light] .r2-ov.hs-ivov {
+html .r2-gate, html .r2-ov.r2-obov, html .r2-ov.hs-ivov {
   --r2-sheet: rgba(12, 30, 66, .58);
   --r2-sheet2: rgba(16, 38, 80, .55);
   --r2-ink: #f4f9ff;
@@ -24,7 +23,7 @@ html[data-ui=light] .r2-gate, html[data-ui=light] .r2-ov.r2-obov, html[data-ui=l
 }
 
 /* ---- the living world: deep bloodstream blue, drifting glowing places, slow particles ---- */
-html .r2-gate, html[data-ui=light] .r2-gate {
+html .r2-gate {
   background: radial-gradient(130% 75% at 50% 12%, #1b4c94 0%, #0e2d63 34%, #071a3f 64%, #030b1f 100%) #040d22 !important;
 }
 html .r2-gate::before, html .r2-gate::after,
@@ -76,8 +75,7 @@ html:not([data-lay=phone]) .r2-ov.r2-obov .r2-sh::before, html:not([data-lay=pho
 html:not([data-lay=phone]) .r2-ov.r2-obov .r2-sh::after, html:not([data-lay=phone]) .r2-ov.hs-ivov .r2-sh::after { position: absolute; inset: 0; }
 
 /* iPad / desktop: the gate card becomes a blue-glass panel floating in the world */
-html:not([data-lay=phone]) body .r2-gate .r2-start:not(.a2),
-html[data-ui=light]:not([data-lay=phone]) body .r2-gate .r2-start:not(.a2) {
+html:not([data-lay=phone]) body .r2-gate .r2-start:not(.a2) {
   background: var(--obw-glass) !important; border: 1px solid var(--obw-rim) !important; box-shadow: var(--obw-shadow), 0 30px 90px -30px rgba(10, 40, 120, .8) !important;
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
 }

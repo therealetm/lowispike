@@ -8,8 +8,10 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 test('Dark is on from the first paint when Dark is saved', () => {
   const tb = read('true-black.js');
-  assert.match(tb, /if \(kind\(\) === 'black' && th !== 'light' && th !== 'sunrise'\) \{ H\.setAttribute\('data-black', '1'\); on = true; meta\(\); \}/);
-  assert.ok(tb.indexOf("on = true; meta();") < tb.indexOf('function sync()'), 'before the boot code');
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): the black boxes are on in every mode, so sync() turns them on without
+     asking which look is saved, and it runs at once, at the end of this script in <head>. */
+  assert.match(tb, /if \(!on\) \{ on = true; H\.setAttribute\('data-black', '1'\); cache\.clear\(\); sweep\(\); \}/);
+  assert.match(tb, /\n    sync\(\);\n\}\)\(\);\s*$/, 'runs right away, before the boot code');
 });
 
 test('carousel dots sit on the picture edge, not under the share button', () => {

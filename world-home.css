@@ -77,8 +77,6 @@ html.wh-home .wh-hud { display: block; position: fixed; inset: 0; z-index: 3; po
 .wh-scrim { position: absolute; inset: 0; background: rgba(3,8,22,.24); opacity: 0; pointer-events: none; transition: opacity .3s; }
 html.wh-today-open .wh-scrim { opacity: 1; pointer-events: auto; }
 html.wh-today-open .wh-hud > button { opacity: 0; pointer-events: none; }
-html[data-theme="light"] .wh-name, html[data-theme="light"] .wh-todaybtn, html[data-theme="light"] .wh-zoom { background: rgba(255,255,255,.66); color: #0b1d3f; border-color: rgba(11,29,63,.14); }
-html[data-theme="light"] .wh-name-bar { background: rgba(11,29,63,.12); }
 
 /* ---------- today: a see-through sheet over the world ---------- */
 .wh-today { display: contents; }
@@ -200,10 +198,6 @@ html.wh-home #spBubble .cw-env, html.wh-home #spBubble .sp-bubble-water, html.wh
 html.wh-home #spBubble .cw-aura, html.wh-home #spBubble .cf-calm { display: none !important; }
 html.wh-home #spBubble .cw-wall { stroke: rgba(232,250,255,.62) !important; }
 html.wh-home #spBubble .cw-cilia { stroke: rgba(232,250,255,.4) !important; }
-html.wh-home[data-theme="light"] #spBubble .cw-wall { stroke: rgba(22,64,84,.42) !important; }
-html.wh-home[data-theme="light"] #spBubble .cw-cilia { stroke: rgba(22,64,84,.28) !important; }
-html.wh-home[data-theme="light"] #spHome #spBubble { border-color: rgba(22,64,84,.26) !important; }
-html.wh-home[data-theme="light"].wh-world-live #spHome #spBubble { border-color: transparent !important; }
 html.wh-home.wh-mapview #spBubble .sp-bubble-name { opacity: 0; }
 /* world map button: icon + its name, so it is clear what it does */
 .wh-hud .wh-zoom { width: 58px; height: 58px; border-radius: 20px; flex-direction: column; gap: 2px; }
@@ -216,7 +210,6 @@ html.wh-home.wh-mapview #spBubble .sp-bubble-name { opacity: 0; }
     opacity: 0; pointer-events: none; transition: opacity .5s ease; }
 .wh-hint.on { opacity: 1; }
 .wh-hint.blk { visibility: hidden; }
-html[data-theme="light"] .wh-hint { background: rgba(255,255,255,.78); color: #0b1d3f; }
 html.wh-today-open .wh-hint { opacity: 0; }
 /* Klang (world sound) right on Home: bottom-left, mirroring the world map button */
 .wh-hud .wa-btn.wa-home { top: auto; right: auto; left: calc(var(--wh-l, 0px) + max(16px, env(safe-area-inset-left))); bottom: calc(var(--wh-tb) + 12px); width: 58px; height: 58px; min-height: 0; padding: 0; border-radius: 20px;
@@ -224,14 +217,11 @@ html.wh-today-open .wh-hint { opacity: 0; }
 .wh-hud .wa-btn.wa-home svg { width: 21px; height: 21px; }
 .wh-hud .wa-panel { pointer-events: auto; top: auto; right: auto; left: calc(var(--wh-l, 0px) + max(16px, env(safe-area-inset-left))); bottom: calc(var(--wh-tb) + 80px); }
 @media (prefers-reduced-motion: reduce) { .wh-hint { transition: none; } }
-html[data-theme="light"] .wh-hud .wa-btn.wa-home { color: #0b1d3f; }
-html[data-theme="light"] .wh-hud .wa-btn.wa-home[data-on="1"] { color: #8a5a0c; }
 /* full world window: the drag/zoom hint leaves the header (where the Weltkarte button sat on it) for its own line at the bottom */
 .bw3-full .bw3-top small { display: none !important; }
 .wh-fhint { position: absolute; z-index: 29; left: max(16px, env(safe-area-inset-left)); right: calc(max(16px, env(safe-area-inset-right)) + 66px); bottom: calc(env(safe-area-inset-bottom) + 96px); margin: 0;
     display: flex; justify-content: center; pointer-events: none; transition: opacity .4s ease; }
 .wh-fhint span { padding: 6px 12px; border-radius: 14px; font-size: 12.5px; line-height: 1.3; text-align: center; color: #fff; background: rgba(8,14,40,.46); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-html[data-theme="light"] .wh-fhint span { background: rgba(255,255,255,.8); color: #0b1d3f; }
 .wh-fhint.off { opacity: 0; }
 /* small phones: Misty and her two cells sit a touch higher and closer, so nothing meets the Today button or the screen edge */
 @media (max-height: 700px) { :root { --wh-cy: 42%; } }
@@ -247,7 +237,6 @@ html[data-theme="light"] .wh-fhint span { background: rgba(255,255,255,.8); colo
 .wh-hud .wh-vr:active { transform: scale(.94); }
 .wh-hud .wh-vr[data-state="on"] { background: rgba(255,255,255,.92); color: #0b1d3f; border-color: #2ef8b6; box-shadow: 0 0 0 2px rgba(46,248,182,.45), 0 8px 26px -12px rgba(0,0,0,.55); }
 .wh-hud .wh-vr[data-state="no"], .wh-hud .wh-vr[data-state="denied"] { opacity: .7; }
-html[data-theme="light"] .wh-hud .wh-vr { background: rgba(255,255,255,.78); color: #0b1d3f; border-color: rgba(11,29,63,.16); }
 /* a place reached from Home is shown in Home itself: Misty's cell, water and fasting step aside until you fly back */
 html.wh-home #spHome #spBubble, html.wh-home #spHome #spFast, html.wh-home #whHud .wh-water { transition: opacity .35s ease; }
 html.wh-home.wh-away #spHome #spBubble, html.wh-home.wh-away #spHome #spFast, html.wh-home.wh-away #whHud .wh-water, html.wh-home.wh-away .fe-bub { opacity: 0 !important; pointer-events: none !important; }
@@ -276,14 +265,10 @@ html.wh-home #spHome .f3-board { background: radial-gradient(120% 90% at 18% 0%,
     border: 1.5px solid var(--wh-glass-rim); border-radius: 26px; box-shadow: var(--wh-glass-sh); color: #fff;
     backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3); text-shadow: 0 1px 4px rgba(0,20,60,.4); }
 html.wh-home #spHome .f3-board::before { display: none; }
-html[data-theme="light"].wh-home .wh-hud .wh-zoom:not(.is-out), html[data-theme="light"].wh-home .wh-hud .wh-vr:not([data-state="on"]), html[data-theme="light"].wh-home .wh-hud .wa-btn.wa-home:not([data-on="1"]),
-html[data-theme="light"].wh-home .wh-hud .wh-todaybtn, html[data-theme="light"].wh-home #spHome .f3-board {
-    --wh-glass-rim: rgba(11,29,63,.16); background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.55), rgba(255,255,255,0) 50%), rgba(255,255,255,.3); color: #0b1d3f; text-shadow: none; }
 /* the hint is Misty talking: a small speech bubble above her head, tail pointing at her */
 .wh-hint.wh-say { border: 1.5px solid var(--wh-glass-rim); background: var(--wh-glass-bg); background-color: rgba(8,14,40,.32); border-radius: 18px; padding: 7px 13px; max-width: min(280px, calc(100vw - 48px)); }
 .wh-hint.wh-say::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
     background: rgba(8,14,40,.32); border-right: 1.5px solid var(--wh-glass-rim); border-bottom: 1.5px solid var(--wh-glass-rim); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-html[data-theme="light"] .wh-hint.wh-say, html[data-theme="light"] .wh-hint.wh-say::after { background-color: rgba(255,255,255,.8); }
 /* Oct 16: no leftover Today words over the world. The six shortcuts sit in the Today sheet instead (.wh-tiles). */
 html.wh-home #tab-home #g2hTiles { display: none !important; }
 .wh-tiles { display: none; }
@@ -307,21 +292,11 @@ html.wh-home .wh-tiles .g2h-tile:active { transform: scale(.97); }
     --wh-glass-sh: inset 0 0 18px rgba(140,210,255,.32), 0 8px 26px -12px rgba(40,120,255,.5);
     --wh-glass-ink: #fff;
 }
-html[data-theme="light"] {
-    --wh-glass-rim: rgba(40,80,140,.30);
-    --wh-glass-bg: radial-gradient(circle at 32% 24%, rgba(255,255,255,.62), rgba(255,255,255,0) 36%), radial-gradient(closest-side, rgba(140,180,230,.16), rgba(70,110,170,.34));
-    --wh-glass-wide: radial-gradient(120% 90% at 18% 0%, rgba(255,255,255,.5), rgba(255,255,255,0) 52%), linear-gradient(160deg, rgba(160,195,235,.32), rgba(80,120,180,.32));
-    --wh-glass-sh: inset 0 0 16px rgba(255,255,255,.4), 0 8px 24px -12px rgba(30,60,120,.38);
-    --wh-glass-ink: #0b1d3f;
-}
 /* circles and the oval: VR, World map, Sound, Today (light mode too: one rule, the variables carry the theme) */
 html.wh-home .wh-hud .wh-zoom:not(.is-out), html.wh-home .wh-hud .wh-vr:not([data-state="on"]), html.wh-home .wh-hud .wa-btn.wa-home:not([data-on="1"]),
-html.wh-home .wh-hud .wh-todaybtn, html.wh-home .hs-gift,
-html[data-theme="light"].wh-home .wh-hud .wh-zoom:not(.is-out), html[data-theme="light"].wh-home .wh-hud .wh-vr:not([data-state="on"]),
-html[data-theme="light"].wh-home .wh-hud .wa-btn.wa-home:not([data-on="1"]), html[data-theme="light"].wh-home .wh-hud .wh-todaybtn {
+html.wh-home .wh-hud .wh-todaybtn, html.wh-home .hs-gift {
     border: 1.5px solid var(--wh-glass-rim) !important; background: var(--wh-glass-bg) !important; box-shadow: var(--wh-glass-sh) !important; color: var(--wh-glass-ink) !important;
     backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); }
-html[data-theme="light"].wh-home .wh-hud .wh-todaybtn, html[data-theme="light"].wh-home .wh-hud .wh-zoom, html[data-theme="light"].wh-home .wh-hud .wh-vr { text-shadow: none; }
 /* the fasting bubble and the water bubble: the same shell as Misty's (their water stays inside) */
 html.wh-home #spHome #spFast, html.wh-home #whHud .wh-water {
     border: 1.5px solid var(--wh-glass-rim) !important; background: var(--wh-glass-bg) !important; box-shadow: var(--wh-glass-sh) !important; }
@@ -331,9 +306,9 @@ html.wh-home #tab-home #f3Board {
     background: var(--wh-glass-wide) !important; border: 1.5px solid var(--wh-glass-rim) !important; border-radius: 26px !important; box-shadow: var(--wh-glass-sh) !important;
     color: var(--wh-glass-ink); backdrop-filter: blur(8px) saturate(1.3); -webkit-backdrop-filter: blur(8px) saturate(1.3); }
 html.wh-home #tab-home #f3Board::before { display: none !important; }
-html.wh-home:not([data-theme="light"]) #tab-home #f3Board { text-shadow: 0 1px 4px rgba(0,20,60,.4); }
+html.wh-home[data-theme] #tab-home #f3Board { text-shadow: 0 1px 4px rgba(0,20,60,.4); }
 /* Misty's speech bubble and the Today shortcuts */
-.wh-hint.wh-say, html[data-theme="light"] .wh-hint.wh-say { border: 1.5px solid var(--wh-glass-rim); background: var(--wh-glass-wide); background-color: transparent; box-shadow: var(--wh-glass-sh); color: var(--wh-glass-ink); }
+.wh-hint.wh-say { border: 1.5px solid var(--wh-glass-rim); background: var(--wh-glass-wide); background-color: transparent; box-shadow: var(--wh-glass-sh); color: var(--wh-glass-ink); }
 html.wh-home .wh-tiles .g2h-tile { background: var(--wh-glass-wide); border-color: var(--wh-glass-rim); color: var(--wh-glass-ink); }
 /* the menu bar (bottom on phone, left rail on iPad/desktop) */
 /* Oct 16 (E-man: "the menu bar's bubble is a different colour, it's distracting"): the rule above never won, because
@@ -405,7 +380,6 @@ html.spirit-app.wh-home #tab-home #spHome .sp-top > .sp-greeting { grid-column: 
 html.spirit-app.wh-home #tab-home #spHome .sp-greeting > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html.spirit-app.wh-home #tab-home #spHome .sp-greeting > span { font-size: 17px; line-height: 1.15; }
 html.spirit-app.wh-home #tab-home #spHome .sp-greeting > small { font-size: 12px; line-height: 1.2; color: rgba(225,238,255,.78); }
-html.spirit-app.wh-home[data-theme="light"] #tab-home #spHome .sp-greeting > small { color: rgba(11,29,63,.7); }
 /* the weather pill: the Daily Quest glass, 44 px tall like the profile picture */
 html.spirit-app.wh-home #tab-home #spHome .sp-weather, html.spirit-app.wh-home #tab-home #spHome .sp-weather.ask {
     box-sizing: border-box; width: 92px; height: 44px; padding: 0 12px; border-radius: 22px; gap: 6px; justify-content: center;
@@ -472,8 +446,7 @@ html.wh-home.wh-cosmos .wh-hud .wh-pad-chip, html.wh-home.wh-cosmos #whHud .wh-p
    membrane as Misty's 3D cell (body-world-3d-scene.js memMat): almost clear in the middle (#3a9fe0 at ~10%), a violet rim
    (#9b87d2) going to a pale cyan highlight (#8fe7ff) at the very edge, a soft cyan halo, faint shimmer bands drifting over it,
    and the same slow wobble (two out-of-step swells, ~4 s and ~5.7 s) and breathing. Water and the fasting ring stay inside. */
-html.wh-home #spHome #spFast, html.wh-home #whHud .wh-water,
-html[data-theme="light"].wh-home #spHome #spFast, html[data-theme="light"].wh-home #whHud .wh-water {
+html.wh-home #spHome #spFast, html.wh-home #whHud .wh-water {
     border: 1px solid rgba(143, 231, 255, .5) !important;
     background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 22%),
                 radial-gradient(circle at 50% 50%, rgba(58, 159, 224, .1) 0%, rgba(58, 159, 224, .14) 54%, rgba(155, 135, 210, .34) 80%, rgba(143, 231, 255, .58) 97%) !important;
@@ -581,7 +554,6 @@ html.wh-home #spHome #spBubble > .wh-fx { inset: calc(50% - var(--wh-rb, .75) * 
 .wh-aura small svg { width: 11px; height: 11px; fill: currentColor; stroke: none; vertical-align: -1px; margin-right: 2px; }
 .wh-aura-fx.wh-aura-locked .wh-aura-orb { filter: saturate(.8) brightness(.85); box-shadow: 0 0 12px -4px var(--a); }
 .wh-aura-fx.wh-aura-locked small { color: #ffc95a; font-weight: 700; opacity: 1; }
-html[data-theme="light"] .wh-aura-fx.wh-aura-locked small { color: #a35a00; }
 .wh-aura-pv { border-color: rgba(255, 201, 90, .7) !important; }
 .wh-pv { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 10px; border-radius: 18px; background: rgba(127, 127, 127, .12); border: 1px solid rgba(255, 201, 90, .45); scroll-margin: 12px; }
 .wh-pv-stage.wh-ms-stage { --m: 90px; flex: none; width: 124px; height: 124px; margin: 0; }
@@ -590,7 +562,6 @@ html[data-theme="light"] .wh-aura-fx.wh-aura-locked small { color: #a35a00; }
 .wh-pv-tx b { font-size: 16px; }
 .wh-pv-tx small { opacity: .8; font-size: 12.5px; line-height: 1.3; }
 .wh-pv-need { margin: 0; font-size: 12.5px; line-height: 1.3; color: #ffc95a; }
-html[data-theme="light"] .wh-pv-need { color: #8a4b00; }
 .wh-pv-buy { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: normal; text-align: center; }
 .wh-pv-buy svg { width: 16px; height: 16px; flex: none; fill: currentColor; stroke: none; }
 .wh-pv-buy[aria-disabled="true"] { opacity: .45; }

@@ -27,7 +27,8 @@ test('each tab has its own tint, scan is cyan', () => {
   const css = read('finch-extras.css');
   for (const k of ['sun', 'herb', 'coral', 'violet', 'cyan']) assert.match(css, new RegExp('html\\[data-tint=' + k + '\\]'));
   /* Oct 21: menu bar removed, check dropped */
-  assert.match(css, /data-ui=light\] #fxGlow\{display:none\}/, 'dark theme only');
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+  assert.doesNotMatch(css, /data-ui="?light|data-theme="?light/);
 });
 
 test('the tint never changes sizes of the tab bar or the iPad sidebar', () => {

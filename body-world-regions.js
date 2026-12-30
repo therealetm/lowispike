@@ -680,7 +680,7 @@
         const a = w3(); if (!a || !a.onFrame) return false;
         st.off = a.onFrame((dt, now) => frame((now || performance.now()) / 1000, dt)); return true;
     }
-    function lightMode() { return D.documentElement.dataset.theme === 'light'; }
+    function lightMode() { return D.documentElement.hasAttribute('data-day'); }
     function enter(id, quiet) {
         const w = wo(); if (!w) return;
         if (st.region) { st.region.dispose(); st.region = null; }

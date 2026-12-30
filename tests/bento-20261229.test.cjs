@@ -153,3 +153,17 @@ test('the Kitchen\'s inner pages and the pages around a workout are boxes; a not
 test('sit down on the floor: three poses, one at a time, nobody is squashed', () => {
   const J = R('coach.js'), C = R('coach.css'); for (const p of ['co-p1', 'co-p2', 'co-p3']) assert.ok(J.includes('class="co-fig ' + p + '"'), p); assert.doesNotMatch(C, /scaleY\(|coSit/); assert.match(C, /\.co-p3 \{ opacity: 1;/, 'Reduce Motion still shows a pose');
 });
+test('30 Dec: one place gives the whole app the bento colours; Chat, For You and Ranking are boxes; Ranking and Weight sheets are pages', () => {
+  const B = R('bento-app.css'), I = R('index.html'), one = n => assert.equal((I.match(new RegExp('id="' + n + '"', 'g')) || []).length, 1, n);
+  one('bxaCss'); one('sbCss'); one('wdCss'); assert.match(I, /id="bxaCss" data-tb-keep href="bento-app\.css/); assert.match(R('sw.js'), /STATIC\.push\("bento-app\.css"\)/);
+  for (const t of ['--rf-bg', '--rf-frost', '--rf-glass', '--ld-bg', '--ld-frost', '--ld-glass-fill', '--nm-glass', '--nm-active', '--rm-glass', '--lg-blue']) assert.ok(B.includes(t + ':'), t);
+  assert.doesNotMatch(B, /blur\(|animation:|transition:|border-radius:(50%|999px)/); assert.equal(B.split('{').length, B.split('}').length);
+  assert.match(B, /--bx-k:var\(--chat-color,#5eead4\)/, 'a message has its sender\'s colour'); assert.match(B, /\.rk-lad-wrap\.rk-lad-wrap/); assert.match(B, /\.bs-ov\.bs-ov/);
+});
+test('30 Dec: Privacy, People, Look, About, Body sound and the Community rules look the same from wherever they are opened', () => {
+  assert.match(R('people-directory.js'), /'pd-ov cme-sub'/); assert.match(R('atmosphere.js'), /'atm-ov cme-sub'/); assert.match(R('world-audio.js'), /classList\.add\('cme-sub'\)/);
+  assert.match(R('home-settings-sleep-v2.js'), /'ss2-about-ov cme-sub'/); assert.match(R('community-chat.js'), /ov\.classList\.add\('cme-sub'\)/); assert.match(R('community-rooms-ui.js'), /rm-ob-card-wrap cme-sub"/);
+});
+test('30 Dec: a tapped message is lit as a whole box and its heart stays clear of the Back button', () => {
+  const C = R('community-chat.js'); assert.match(C, /const cardEl=\(bub\.closest&&bub\.closest\('\.cm-msg\.cm-tpost,\.cm-msg\.lm-post'\)\)\|\|bub/); assert.match(C, /bar\.style\.left=Math\.max\(hx\(bw\),offBack\(bt\)\)/);
+});

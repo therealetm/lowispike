@@ -383,7 +383,7 @@
         if (p) return;
         opener = D.activeElement && D.activeElement !== D.body ? D.activeElement : null;
         const sc = D.createElement('div'); sc.className = 'wa-scrim'; sc.setAttribute('aria-hidden', 'true');
-        p = D.createElement('div'); p.className = 'wa-panel wa-sheet'; p.id = 'waPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'waTitle');
+        p = D.createElement('div'); p.className = 'wa-panel wa-sheet'; p.classList.add('cme-sub'); p.id = 'waPanel'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-modal', 'true'); p.setAttribute('aria-labelledby', 'waTitle');
         p.innerHTML = panelHtml(); stop(p); stop(sc);
         p.addEventListener('click', e => {
             e.stopPropagation();

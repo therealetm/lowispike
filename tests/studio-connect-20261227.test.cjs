@@ -901,11 +901,15 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
      its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=16"></script>') && at('<script src="connect-core.js?v=16"></script>') < at('<script src="connect.js?v=12"></script>') && at('<script src="connect.js?v=12"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=12"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=12"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=12"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=16"></script>') && at('<script src="connect-core.js?v=16"></script>') < at('<script src="connect.js?v=13"></script>') && at('<script src="connect.js?v=13"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=13"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
   /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=12"><\/script>\n<!--[^\n]*-->\n<script src="plan\.js\?v=2"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=14"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=14"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=16"></script>') && at('<script src="connect-core.js?v=16"></script>') < at('<script src="connect.js?v=13"></script>') && at('<script src="connect.js?v=13"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=13"></script>'));
+  /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
+  /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */
+  assert.match(HTML, /<script src="connect\.js\?v=13"><\/script>\n<!--[^\n]*-->\n<script src="plan\.js\?v=2"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=16"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=16"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<link rel="stylesheet" href="connect.css?v=17">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   /* 30 Dec 2026 (night): .pk, the page of the many texts (studio/pack.js) */

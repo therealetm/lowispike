@@ -386,7 +386,13 @@
   function loadJobs() {
     return call({action: 'jobs_pull'}).then(function (j) { if (typeof j.always === 'boolean' && !AL.busy) AL.on = j.always; if (ST) { ST.jobs = Array.isArray(j.jobs) ? j.jobs : []; paint(true); } }, function () { });
   }
-  function jobCreate(body) { return call(Object.assign({action: 'job_create'}, body || {})); }
+  function jobCreate(body) {
+    var b = Object.assign({}, body || {});
+    /* 30 Dec 2026 (night): the person's saved content signature goes with every new job, so it starts from their style
+       (studio/review-core.js keeps it; connect-core puts it into the payload and its rules) */
+    if (!b.sig && W.StudioReviewCore && W.StudioReviewCore.sigTextStored) { var sg = W.StudioReviewCore.sigTextStored(); if (sg) b.sig = sg; }
+    return call(Object.assign({action: 'job_create'}, b));
+  }
   /* 29 Dec 2026, for the "Make a video" room (studio/remix.js): how many assistants are connected (asked at most once a minute; a
      no or no answer is 0, and the room then offers to connect one), the jobs as a plain list, and one job deleted. None of them
      opens anything. */

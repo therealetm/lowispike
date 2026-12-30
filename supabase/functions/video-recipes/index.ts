@@ -4,7 +4,7 @@
 // (video_recipes_list) and the minute job: supabase/tx/video_recipes_20261230.sql.
 //   POST {action:"tick"} + x-tick   the minute job only (the same key as the transcription queue, tx_cfg.tick): ONE video a run
 // One video = one text call to the app's own Google key; it waits when the transcription queue has to wait for Google's free limit,
-// stops by itself when every video is done, tries a video at most 3 times and never makes more than DAY calls a day.
+// stops by itself when every video is done, tries a video at most 3 times and never takes more than DAY videos a day.
 // Nothing here is logged beyond a row's number and a short reason.
 import { again, judge, prompt, SCHEMA, SCHEMA2, short } from "./rules.ts";
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -19,19 +19,23 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 }
 const patch = (item: number, b: Record<string, unknown>) => db("video_recipes?item=eq." + item, { method: "PATCH", body: b, prefer: "return=minimal" });
 
-type Ans = { ok: true; j: unknown } | { ok: false; wait: number };
+type Ans = { ok: true; j: unknown } | { ok: false; wait: number; err: string };
+/* One model after the other: a busy one (5xx, too slow), one that is gone (404), one whose free limit is used up (429) or an answer that is cut
+   off hands over to the next. Only when all of them say 429 the video waits half an hour; "err" (a number or one word) is kept on the row. */
 async function ask(text: string, schema: unknown): Promise<Ans> {
-  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, wait: 0 };
+  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, wait: 0, err: "no key" };
+  const t0 = Date.now(), errs: string[] = [];
   for (const model of MODELS) {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(90_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 6000, responseMimeType: "application/json", responseSchema: schema } }) });
-    if (r.status === 404) { await r.body?.cancel(); continue; }
-    if (r.status === 429) { await r.body?.cancel(); return { ok: false, wait: 30 * 60_000 }; }
-    if (!r.ok) { await r.body?.cancel(); return { ok: false, wait: 0 }; }
-    const a = await r.json(), t = (a?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("");
-    try { return { ok: true, j: JSON.parse(t) }; } catch (_e) { return { ok: false, wait: 0 }; }
+    if (Date.now() - t0 > 70_000) break;
+    try {
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(45_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 6000, responseMimeType: "application/json", responseSchema: schema } }) });
+      if (!r.ok) { await r.body?.cancel(); errs.push(String(r.status)); continue; }
+      const a = await r.json(), c = a?.candidates?.[0], t = (c?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("");
+      try { return { ok: true, j: JSON.parse(t) }; } catch (_e) { errs.push(t ? "cut" : "empty"); }
+    } catch (_e) { errs.push("slow"); }
   }
-  return { ok: false, wait: 0 };
+  return { ok: false, wait: errs.length && errs.every((e) => e === "429") ? 30 * 60_000 : 0, err: errs.join(" ") };
 }
 /* the dish's still, kept in our own storage by tiktok-meta (it never expires there); none is fine, the app then draws the dish */
 async function cover(url: string): Promise<{ thumb: string; handle: string }> {
@@ -52,8 +56,8 @@ async function run() {
   if (!it || !it.text) return void await patch(row.item, { state: "no", why: "no words" });
   const a = await ask(prompt(it.text), SCHEMA);
   if (!a.ok) {
-    if (a.wait) await patch(row.item, { tries: row.tries, next_at: new Date(Date.now() + a.wait).toISOString() });   /* Google's limit is not the video's fault */
-    else if (row.tries + 1 >= TRIES) await patch(row.item, { state: "no", why: "no answer" });
+    if (a.wait) await patch(row.item, { tries: row.tries, why: a.err, next_at: new Date(Date.now() + a.wait).toISOString() });   /* Google's limit is not the video's fault */
+    else await patch(row.item, row.tries + 1 >= TRIES ? { state: "no", why: "no answer" } : { why: a.err });
     return;
   }
   let v = judge(a.j);

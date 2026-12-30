@@ -1,5 +1,3 @@
-studio-ai
-ai-media
-knowledge
-knowledge-voice
-tx
+food-photo
+lowi-ai
+studio-mcp

@@ -379,7 +379,10 @@ async function courses() {
     for (const r of rows) {
       const n = courseNudge(r, c), phone = await phoneKey(r.endpoint); if (!n || told.has(phone)) continue;
       try { await db("/rest/v1/course_told", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ course: c.id, phone }) }); } catch (_e) { continue; }
-      try { await send(r, n, now); } catch (_e) { /* claimed: it is not tried again, two of the same would be worse */ }
+      try {   /* its own small book (course_told): it does not use up the companion's one reminder a day */
+        const st = await push(r, { t: n.title, b: n.body, q: n.q, tag: "lowi-course" }, n.ttl, JWK, PUB, SUBJ, "normal");
+        if (st === 404 || st === 410) await db(T + "?" + eq(r.endpoint), { method: "DELETE" });
+      } catch (_e) { /* claimed: it is not tried again, two of the same would be worse */ }
     }
   }
 }

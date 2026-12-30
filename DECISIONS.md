@@ -5584,3 +5584,15 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - One Skip that ends the tour; no card claims a companion any more.
 
 **Consequences:** `tutorial-steps.js` VERSION 60, `MAX_BASE` 8, `TUTORIAL.md`. The app itself has EN, DE and ES; Japanese recordings wait until the app speaks Japanese.
+
+## 2026-12-30: The School speaks the language of the app, and its tab says SKL
+
+**Status:** Accepted (owner: "let's call it SKL" / "It's still only in English, but we could have used Muse, the voice, to do it in German, in Spanish, and Japanese, the main languages").
+
+**Decision:**
+- Title, text, steps and voice note of all ten lessons in German and Spanish. The server keeps one text per lesson (English); the translations are files of the app.
+- A lesson the owner rewrites shows the owner's words in every language until its translation is made again; the owner's form always edits the original.
+- The tab says SKL, its spoken label and the page say Creator School.
+- Until the new recordings are in, a male neural voice reads the German and Spanish notes; the recordings replace the files one by one.
+
+**Consequences:** `studio/school-words.js`, `tools/school-voice/build.py`, `tests/school-languages-20261230.test.cjs`. Japanese waits until the app speaks Japanese.

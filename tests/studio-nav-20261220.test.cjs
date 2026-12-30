@@ -13,7 +13,7 @@ test('the top bar: Swipe file, Studio, Download, School, then the round picture'
   const a = rail.indexOf("tabB('swipe'"), b = rail.indexOf("tabB('me'"), c = rail.indexOf("tabB('dl'"), d = rail.indexOf("tabB('school'"), e = rail.indexOf('class="st-pf');
   assert.ok(a > 0 && b > a && c > b && d > c && e > d, 'four tabs in that order, the picture last');
   assert.match(rail, /school\(\) \? tabB\('school', t\('tSchool'\), W\.StudioSchool\.title\(\)\) : ''/, 'only when the School is loaded; it says its full name');
-  assert.match(HOME, /tSchool: \['School', 'Schule', 'Escuela'\]/);
+  assert.match(HOME, /tSchool: \['SKL', 'SKL', 'SKL'\]/, 'changed 30 Dec 2026, the owner: "let\'s call it SKL"; the spoken label and the page say Creator School');
   assert.match(HOME, /tSwipeT: \['Swipe file', 'Swipe-Datei', 'Swipe'\]/, 'a shorter Spanish tab name, so four tabs fit at 320 px');
   assert.match(rail, /tabB\('swipe', t\('tSwipeT'\), t\('tSwipeT'\) !== t\('tSwipe'\) \? t\('tSwipe'\) : ''\)/, 'the short tab still says the full name to VoiceOver');
   assert.match(HOME, /if \(ht0 === 'swipe' \|\| ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me' \|\| ht0 === 'school'\) HT = ht0;/, 'the tab is remembered for the visit');

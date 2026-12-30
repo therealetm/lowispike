@@ -16,6 +16,7 @@
    (supabase/functions/school) decides who sees what: everything while the Studio is free for everyone; while people pay, the first
    lesson is free and the rest is for members. A tap on a locked lesson or on "Get all lessons" opens the Studio's paywall sheet.
    Lessons done and ticked steps stay on this phone.
+   30 Dec 2026: the lessons and their voice notes also in German and Spanish (school-words.js, C.local; school-audio/<lang>/).
    With an older server (no "school" function yet) the School is shown empty and closed, and explains itself. */
 (function (W, D) {
   'use strict';
@@ -29,7 +30,7 @@
     back: ['Back', 'Zurück', 'Atrás'],
     sub: ['One daily series. No burnout.', 'Eine tägliche Serie. Kein Burnout.', 'Una serie diaria. Sin agotarte.'],
     h: ['Creator School', 'Creator School', 'Creator School'],
-    p: ['Listen for a minute. Then do one small step.', 'Hör eine Minute zu (auf Englisch). Dann mach einen kleinen Schritt.', 'Escucha un minuto (en inglés). Luego da un pequeño paso.'],
+    p: ['Listen for a minute. Then do one small step.', 'Hör eine Minute zu. Dann mach einen kleinen Schritt.', 'Escucha un minuto. Luego da un pequeño paso.'],
     honest: ['You learn the steps. What you earn depends on you; nothing is promised.', 'Du lernst die Schritte. Was du verdienst, hängt von dir ab; versprochen wird nichts.', 'Aprendes los pasos. Lo que ganes depende de ti; no se promete nada.'],
     who: ['with {n}', 'mit {n}', 'con {n}'], whoN: ['Emmanuel Montag', 'Emmanuel Montag', 'Emmanuel Montag'],
     proof1: ['155 kg to 99 kg. Founder of LOWiSPIKE.', '155 kg auf 99 kg. Gründer von LOWiSPIKE.', 'De 155 kg a 99 kg. Fundador de LOWiSPIKE.'],
@@ -107,7 +108,7 @@
   (function () { var c = lsGet(K_CACHE, null); if (c && c.uid === uid() && c.a && Array.isArray(c.a.lessons)) take(c.a, true); })();
   function take(j, cached) {
     ST.loaded = true; ST.live = !cached; ST.old = false; ST.fail = false;
-    ST.member = !!j.member; ST.owner = !!j.owner; ST.signed = !!j.signed; ST.lessons = Array.isArray(j.lessons) ? j.lessons : [];
+    ST.member = !!j.member; ST.owner = !!j.owner; ST.signed = !!j.signed; ST.lessons = (Array.isArray(j.lessons) ? j.lessons : []).map(function (x) { return I ? C.local(x, W.StudioSchoolWords, L) : x; });
     if (!cached) { lsSet(K_CACHE, {uid: uid(), a: j}); var d = C.prune(DONE, ST.lessons); if (Object.keys(d).length !== Object.keys(DONE).length && ST.lessons.length) { DONE = d; lsSet(K_DONE, DONE); } }
   }
   var MSG = '';
@@ -292,7 +293,7 @@
     k.p.catch(function () { delete NOTES[src]; });
     return k;
   }
-  function voiceSrc(u) { var m = /\/studio\/(school-audio\/lesson-\d+\.mp3)$/.exec(String(u || '')); return m ? m[1] : u; }
+  function voiceSrc(u) { var m = /\/studio\/(school-audio\/(?:(?:de|es)\/)?lesson-\d+\.mp3)$/.exec(String(u || '')); return m ? m[1] : u; }
   function listen(btn) {
     var box = btn.closest('.sc-audio'), pg = btn.closest('.sc-lesson'), x = pg && lessonById(pg.getAttribute('data-id')); if (!box || !x) return;
     if (AU && AU.__box === box) { if (AU.paused) AU.__tap(); else AU.pause(); return; }
@@ -339,7 +340,8 @@
     return '<label class="sc-f" for="' + id + '">' + esc(label) + '</label>' + (o.area ? '<textarea class="ld-field" id="' + id + '" rows="' + o.area + '" maxlength="' + (o.max || 4000) + '">' + esc(val) + '</textarea>'
       : '<input class="ld-field" id="' + id + '" type="' + (o.type || 'text') + '"' + (o.mode ? ' inputmode="' + o.mode + '"' : '') + (o.list ? ' list="' + o.list + '"' : '') + ' maxlength="' + (o.max || 200) + '" value="' + esc(val) + '" autocomplete="off">'); }
   function editOpen(id) {
-    var x = id ? lessonById(id) : null, mods = [], last = ST.lessons.length ? ST.lessons[ST.lessons.length - 1].module : '';
+    var x = id ? lessonById(id) : null, mods = []; if (x && x.own) x = x.own;   /* the form holds what the server holds, never the translation */
+    var last = ST.lessons.length ? ST.lessons[ST.lessons.length - 1].module : '';
     ST.lessons.forEach(function (l) { if (l.module && mods.indexOf(l.module) < 0) mods.push(l.module); });
     var h = '<form class="bx sc-form" novalidate data-id="' + esc(x ? x.id : '') + '">' + field('scfTitle', t('fTitle'), x ? x.title : '', {max: 120}) + field('scfMod', t('fModule'), x ? x.module : last, {max: 80, list: 'scfMods'}) +
       '<datalist id="scfMods">' + mods.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +

@@ -63,6 +63,21 @@
   function clock(secs) { var s = Math.floor(Number(secs) || 0); return s > 0 ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : ''; }
   function spans(n) { var o = [], k = Math.max(0, n | 0), halves = k === 1 ? 0 : k % 3 === 1 ? 4 : k % 3 === 2 ? 2 : 0, i; if (k === 1) return [6]; for (i = 0; i < k; i++) o.push(i < k - halves ? 2 : 3); return o; }
   function chapter(name) { return str(name).replace(/^\s*(?:module|modul|m\u00f3dulo)\s*\d+\s*[\u00b7:.\-]?\s*/i, '').trim() || str(name).trim(); }
+  /* 30 Dec 2026: the lessons in German and Spanish. The server keeps one text per lesson, the English one; words (studio/school-words.js)
+     holds the translations by the English title, with h = the sum of the English text they translate. A lesson is shown translated only
+     while it still says that text; one the owner has rewritten shows the owner's own words. A locked lesson comes without its text, then
+     the title decides. x.own = the lesson as the server sent it (the owner's form edits that one). The voice note of the language is the
+     file next to the English one: school-audio/de/lesson-3.mp3. */
+  function sum(s) { var t = str(s).replace(/\s+/g, ' ').trim(), h = 0x811c9dc5, i; for (i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193) >>> 0; return h; }
+  function local(x, words, lang) {
+    var w = x && words && Object.prototype.hasOwnProperty.call(words, str(x.title)) ? words[str(x.title)] : null, l = w && w[lang], o = {}, k; if (!l) return x;
+    var st = Array.isArray(x.steps) ? x.steps : [], full = !!str(x.body).trim() || st.length > 0;
+    if (full && sum(str(x.body) + '\n' + st.join('\n')) !== w.h) return x;
+    for (k in x) o[k] = x[k];
+    o.own = x; o.title = l.t; if (full) { o.body = l.b; o.steps = l.s.slice(); }
+    if (l.secs) { o.secs = l.secs; if (x.video) o.video = str(x.video).replace(/\/school-audio\/(lesson-\d+\.mp3)$/, '/school-audio/' + lang + '/$1'); }
+    return o;
+  }
   /* the owner's form -> {ok, lesson} or {ok: false, why: 'title' | 'video'} */
   function lesson(f) {
     f = f || {}; var title = str(f.title).replace(/\s+/g, ' ').trim().slice(0, 120); if (!title) return {ok: false, why: 'title'};
@@ -74,5 +89,5 @@
   }
   /* move one id one place up (-1) or down (+1); the same list back when it cannot move */
   function move(ids, id, by) { var a = (ids || []).slice(), i = a.indexOf(id), j = i + (by < 0 ? -1 : 1); if (i < 0 || j < 0 || j >= a.length) return a; a[i] = a[j]; a[j] = id; return a; }
-  return {CUR: CUR, video: video, modules: modules, progress: progress, prune: prune, button: button, price: price, mins: mins, clock: clock, spans: spans, chapter: chapter, lesson: lesson, move: move};
+  return {CUR: CUR, video: video, modules: modules, progress: progress, prune: prune, button: button, price: price, mins: mins, clock: clock, spans: spans, chapter: chapter, sum: sum, local: local, lesson: lesson, move: move};
 });

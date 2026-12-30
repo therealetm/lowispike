@@ -28,19 +28,19 @@ const put = (k, o) => { try { localStorage.setItem(k, JSON.stringify(o)); } catc
 const W = {
   en: {d:"Your companion", dSub:"Only on days you haven't opened the app", c:"Energy", cSub:"When someone sends your companion energy, also when you're offline",
     n:"Nibblo's meals", nSub:"Nibblo's low-spike meal idea at breakfast, lunch and dinner",
-    i:"Meal ideas from others", iSub:"At most one a day: a good meal someone shared. Never at night", gone:"That meal isn't there any more",
+    i:"Meal ideas from others", iSub:"At most one a day: a good meal someone shared. And our mini courses. Never at night", gone:"That meal isn't there any more",
     a:"For You", aSub:"A real food photo or recipe from the feed, around mealtimes", b:"Product", bSub:"A product the community rated, around shopping days",
     what:"What can reach you", ask:"Can I message you when the app is closed? Energy from friends, a recipe from For You, a good product find, and the odd note from me. Never in your quiet hours.",
     yes:"Yes, message me", no:"Not now", ok:"Deal. I'll be charming. Mostly."},
   de: {d:"Dein Begleiter", dSub:"Nur an Tagen, an denen du die App nicht ge\u00f6ffnet hast", c:"Energie", cSub:"Wenn jemand deinem Begleiter Energie schickt, auch wenn du offline bist",
     n:"Nibblos Mahlzeiten", nSub:"Nibblos Essensidee mit wenig Spike, zum Fr\u00fchst\u00fcck, Mittag- und Abendessen",
-    i:"Essensideen von anderen", iSub:"H\u00f6chstens eine am Tag: ein gutes Essen, das jemand geteilt hat. Nie nachts", gone:"Dieses Essen gibt es nicht mehr",
+    i:"Essensideen von anderen", iSub:"H\u00f6chstens eine am Tag: ein gutes Essen, das jemand geteilt hat. Und unsere Mini-Kurse. Nie nachts", gone:"Dieses Essen gibt es nicht mehr",
     a:"For You", aSub:"Ein echtes Essensfoto oder Rezept aus dem Feed, um die Essenszeiten", b:"Produkt", bSub:"Ein Produkt, das die Community bewertet hat, rund um Einkaufstage",
     what:"Was dich erreichen darf", ask:"Darf ich dir schreiben, wenn die App zu ist? Energie von Freunden, ein Rezept aus For You, ein guter Produktfund und mal was von mir. Nie in deiner Ruhezeit.",
     yes:"Ja, schreib mir", no:"Nicht jetzt", ok:"Abgemacht. Ich bleib charmant. Meistens."},
   es: {d:"Tu compa\u00f1ero", dSub:"Solo los d\u00edas que no has abierto la app", c:"Energ\u00eda", cSub:"Cuando alguien manda energ\u00eda a tu compa\u00f1ero, tambi\u00e9n sin conexi\u00f3n",
     n:"Comidas de Nibblo", nSub:"La idea de comida de bajo pico de Nibblo en el desayuno, la comida y la cena",
-    i:"Ideas de comida de otros", iSub:"Como mucho una al d\u00eda: una buena comida que alguien comparti\u00f3. Nunca de noche", gone:"Esa comida ya no est\u00e1",
+    i:"Ideas de comida de otros", iSub:"Como mucho una al d\u00eda: una buena comida que alguien comparti\u00f3. Y nuestros minicursos. Nunca de noche", gone:"Esa comida ya no est\u00e1",
     a:"For You", aSub:"Una foto de comida o receta real del feed, cerca de las comidas", b:"Producto", bSub:"Un producto valorado por la comunidad, cerca de los d\u00edas de compra",
     what:"Qu\u00e9 te puede llegar", ask:"\u00bfTe puedo escribir con la app cerrada? Energ\u00eda de amigos, una receta de For You, un buen hallazgo de producto y alguna nota m\u00eda. Nunca en tus horas de silencio.",
     yes:"S\u00ed, escr\u00edbeme", no:"Ahora no", ok:"Trato hecho. Ser\u00e9 encantador. Casi siempre."}
@@ -95,6 +95,9 @@ function route(q){
   /* 20 Dec 2026: a meal idea from someone else (n1-push idea.ts): that meal's page, over wherever the app is; Back closes it */
   const ml = /^meal:([A-Za-z0-9_-]{4,64})$/.exec(String(q || ""));
   if (ml) { mealShow(ml[1], 0); return true; }
+  /* 30 Dec 2026: a new mini course (n1-push course.ts): For You, with that course open; Back is For You (course.js) */
+  const cs = /^course:([0-9a-f-]{36})$/.exec(String(q || ""));
+  if (cs) { setTimeout(() => { try { LowiCourse.show(cs[1]); } catch(e){ tab("foryou"); } }, 600); return true; }
   return false; }
 /* the meal page of one Community meal post, by its message id: from the chat already on the phone, else one row from the server
    (the same public post every member can read). Waits for the start gate and the tour, and for the sign-in. Gone: a short note and

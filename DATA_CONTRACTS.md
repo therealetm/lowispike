@@ -953,3 +953,10 @@ On the phone: `lowi.me.place` = the question about the place was asked once.
 - Function `video-recipes`: `POST {action:"tick"}` with header `x-tick` (= `tx_cfg.tick`), called by the cron job `video-recipes` once a minute and only while something waits.
 - Phone: `lowi.vr.v1` = `{at, l, list}` (a cache per device, 6 hours, not backed up). Posts in For You have the id `vr-<item>`, `vr: true` and `meta.vid`.
 - `lowispike.studio.gone.v1` = `{listId: when}`: lists deleted from the Download tab; travels with the account.
+
+## 30 Dec 2026: mini courses
+
+- Table `public.courses` (closed; `supabase/tx/courses_20261230.sql`): `id`, `uid`, `title {en,de,es}`, `items [{v: video, p: picture, c: {en,de,es}, s: seconds}]`, `tell`, `live`, `created_at`. Table `public.course_told` (closed): `course`, `phone` (a hash of the push address), `at`; one row per course and phone, written before the notification is sent.
+- `courses_list()` (anon, authenticated) -> the newest five live ones `[{id, at, t, items}]`. `course_save({title, items, tell})` and `course_drop(id)`: the app's owner only (`is_app_owner()`). `v` is an own upload `media/<uid>/course-*.mp4|mov|webm` or a TikTok, Instagram or YouTube link; at most twelve.
+- On the phone: `lowi.course.v1` `{at, list, done: {id: time}, step: {id: n}}`. Done and the place are kept on this phone only.
+- Notification route `course:<id>` (`lis-push.js`).

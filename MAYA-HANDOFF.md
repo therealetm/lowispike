@@ -2957,3 +2957,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). New tutorial: eight cards along the bar at the bottom, each opens the real room, spoken in EN, DE and ES. Her speech bubble can no longer get stuck on the screen.
 - 2026-12-30 (Claude, cloud). The School speaks German and Spanish (words and voice notes), its tab says SKL.
 - 2026-12-30 (Claude, cloud). The Creator Studio has its own guided tour: fifteen spoken cards, offered as one tile at the top, later at the bottom of the Studio tab.
+- 2026-12-30 (Claude, cloud). Mini courses: the owner posts a few videos in order, the card stays on top of For You until Done, one notification if wanted.

@@ -1,0 +1,3 @@
+/* 30 Dec 2026: good recipes were left out only because the German or Spanish version was missing (rules.ts SCHEMA). They get a new try. Runs twice without harm. */
+update public.video_recipes set state = 'new', why = '', tries = 0, next_at = now() + interval '3 minutes' where state = 'no' and (why like 'not whole%' or why = 'languages differ' or why = 'no answer');
+select jsonb_object_agg(k, n) as recipes, (select wait_until > now() from public.tx_cfg where id = 1) as waiting from (select state || coalesce(':' || split_part(why, ':', 1), '') as k, count(*) as n from public.video_recipes group by 1) x;

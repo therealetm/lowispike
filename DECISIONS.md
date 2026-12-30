@@ -5609,3 +5609,17 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The price sheet never opens over the tour, so people who are no members see the whole way too.
 
 **Consequences:** `studio/tour.js`, `studio/tour-words.js`, `tests/studio-tour-20261230.test.cjs`. When a Studio screen or a button's name changes, change the card and run `tools/studio-tour-voice/build.py` in the same release.
+
+## 30 Dec 2026: mini courses, posted by us on top of For You
+
+**Status:** Accepted (owner, 30 Dec 2026: "we can send courses onto the For You page, our own courses", "it looks like it was just posted, but it's been posted by the owner", "Send a notification, you know, and then people can go through it", "lives on the For You page and only disappears not by swipe but by clicking done").
+
+**Decision:**
+- A mini course is up to twelve videos in an order, with a title and one short line each. Only the owner can post one (New post, "Mini course for everyone"); the server checks it, not only the phone.
+- It is one card at the very top of For You, for everybody, until that person taps Done (on the card or after the last video). Swiping, closing or restarting the app keeps it. Finished courses stand at the very end of For You and can be opened again. One card at a time: the newest course that is not finished.
+- Nothing opens or plays by itself. A video starts on the tap on Start, Next or the video. Our own videos play in the app; a TikTok, Instagram or YouTube link opens at its creator.
+- The owner writes in one language; title and lines are translated to English, German and Spanish. The videos themselves are not translated.
+- One notification per course and phone (it does not use up the companion's one reminder a day), only when the owner left the switch on, only to people who allowed notifications and kept "Meal ideas from others", never at night, never while the app is open, only in the first three days.
+- No XP for watching.
+
+**Consequences:** This is the one exception to "For You shows only link posts" (22 Nov 2026). Deleting a course takes it away for everybody and removes its videos from our storage. A course is public like every post: no people in it who did not agree.

@@ -6,7 +6,7 @@
    loads, sends and reacts through them) */
 html.cfd-on #cmPaneChat>.rm-bar,html.cfd-on #cmPaneChat>#cpRoom,html.cfd-on #cmPaneChat>.cs-status{visibility:hidden!important;pointer-events:none!important}
 html.cfd-on #cmPaneChat .cm-compose{position:absolute!important;left:0;bottom:0;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
-html.cfd-on:has(#secX.lw-bx-src) #lwBX,html.cfd-on #secX{display:none!important}
+html.cfd-on.on-secx:not(#_) #lwBX,html.cfd-on #secX{display:none!important}
 
 #cfFeed{display:none}
 html.cfd-on #cfFeed{display:flex;flex-direction:column;position:fixed;inset:0;z-index:30;color:var(--ld-ink,#fff);font-family:var(--ld-font,-apple-system,system-ui,sans-serif);

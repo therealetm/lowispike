@@ -103,18 +103,18 @@ test('the page names its build in its first kilobyte, where the worker reads it'
     assert.ok(/^\{\s*"build"\s*:\s*"\d{8}-\d{6}"/.test(v), 'version.json starts with the build, so 64 bytes are enough');
 });
 
-/* Oct 28 (later): the html::before/::after glow became the launch scene #lwLaunch (tests/launch-scene.test.cjs has the details). */
-test('launch scene: fixed over the page from the first frame, centred on Home\'s ring, never moves the layout', () => {
+/* Oct 28 (later): the html::before/::after glow became the cover #lwLaunch (tests/launch-scene.test.cjs has the details).
+   30 Dec 2026 (owner: "remove that weird animation transition from the app completely"): it carries the last picture of the app, no scene. */
+test('the cover: fixed over the page from the first frame, never moves the layout, sized on its own', () => {
     assert.ok(!/html\.lw-boot::(before|after)/.test(bootCss), 'the old pseudo-element glow is gone');
     assert.match(bootCss, /#lwLaunch\{position:fixed;top:0;right:0;bottom:0;left:0;/, 'fixed: it never moves the layout');
-    assert.match(bootCss, /--lwl-x:var\(--lws-x,50vw\);--lwl-y:var\(--lws-y,46vh\)/, 'centred where Misty sat on Home last time');
-    assert.match(bootCss, /html\.lw-launch-out #lwLaunch\{--lwl-x:var\(--o8-cx,/, 'and on Home\'s live ring for the hand-over');
-    assert.match(bootCss, /prefers-reduced-motion/);
+    assert.match(bootCss, /#lwLaunch\{[^}]*contain:strict;/, 'nothing in it can move the page, and the page cannot move it');
+    assert.match(html, /if \(Math\.abs\(S\.w - innerWidth\) > 1 \|\| Math\.abs\(S\.h - innerHeight\) > 1 /, 'and a picture of another screen size is not shown');
 });
 
-test('launch scene has no minimum time: Home shows the moment it is ready, the fade is 0.34 s and taps go through at once', () => {
-    assert.match(bootJs, /H\.classList\.add\("lw-launch-out"\); H\.classList\.remove\("lw-boot"\);/);
-    assert.match(bootJs, /H\.classList\.remove\("lw-launch-out"\); var L = document\.getElementById\("lwLaunch"\); if \(L && L\.parentNode\) L\.parentNode\.removeChild\(L\); \}, 380\)/);
-    assert.match(bootCss, /html\.lw-launch-out #lwLaunch\{pointer-events:none;animation:lwlOut \.34s/, 'the scene lets taps through while it fades');
+test('the cover has no minimum time and no fade: the app shows the moment it is ready, and a tap made before is not lost (30 Dec 2026)', () => {
+    assert.match(bootJs, /H\.classList\.remove\("lw-boot"\); H\.classList\.remove\("lw-lean"\);\s*var L = document\.getElementById\("lwLaunch"\); if \(L && L\.parentNode\) L\.parentNode\.removeChild\(L\);/);
+    assert.doesNotMatch(html, /lw-launch-out/, 'no fading state any more');
+    assert.match(bootJs, /handOn\(\);\n  \}/, 'the tap goes to the button under it');
     assert.ok(!/minimum|MIN_SHOW|minShow/i.test(bootJs), 'no minimum display time');
 });

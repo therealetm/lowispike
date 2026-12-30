@@ -163,7 +163,8 @@ test('wiring: real Open-Meteo call, loader, offline cache, no touches, reduced m
     for (const f of ['weather-sky-core.js', 'weather-sky.js', 'weather-sky.css']) assert.equal(sw.split('"' + f + '"').length - 1, 2, f + ' cached and served by sw.js');
     assert.match(css, /#wxSky \{[^}]*pointer-events: none/);
     assert.match(css, /prefers-reduced-motion: reduce[\s\S]*animation: none !important/);
-    assert.match(css, /#spWorld\.sp-capture\) #wxSky \{ visibility: hidden \}/);
+    /* 30 Dec 2026: the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+    assert.match(css, /html\.on-capture:not\(#_\) #wxSky \{ visibility: hidden \}/); assert.match(read('page-flags.js'), /flag\('on-capture', has\(id\('spWorld'\), 'sp-capture'\)\)/);
     assert.doesNotMatch(js, /getCurrentPosition|watchPosition|permissions\.query/);
     new vm.Script(js); new vm.Script(read('weather-sky-core.js'));
 });

@@ -47,6 +47,6 @@
 .ml-lab{margin-top:6px}
 .ml-pv{margin-top:6px}
 /* the sheet has its own way back (Not now; the phone's Back and Escape too): the round Back would sit on its top edge on short phones */
-body:has(#mlock.pw:not([hidden])) #back{opacity:0;pointer-events:none}
+body:has(>#mlock.pw:not([hidden])) #back{opacity:0;pointer-events:none}
 /* narrow phones: currency and amount on one row, Save under them (the amount must stay readable beside "min. 9") */
 @media (max-width:400px){.ml-admin .ml-pr{flex-wrap:wrap}.ml-admin .ml-pr #mlps{flex:1 0 100%;min-height:44px}}

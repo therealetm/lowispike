@@ -75,8 +75,8 @@ test('the app reads loud, and an old version.json without it counts every build 
 });
 
 test('a silent fix never asks "New version" and never says "Update loaded"', () => {
-    const chk = html.slice(html.indexOf('async function checkUpdate(force)'), html.indexOf('const QUIET_AWAY'));
-    assert.match(chk, /clearUpd\(\); quietLoad\(v\.build\);/, 'a newer build never asks (Oct 26: every build is silent)');
+    const chk = html.slice(html.indexOf('async function checkUpdate(force)'), html.indexOf('function quietBusy()'));
+    assert.match(chk, /clearUpd\(\); fetchAhead\(v\.build\);/, 'a newer build never asks (Oct 26: every build is silent; 30 Dec 2026: and never loads in view)');
     assert.doesNotMatch(chk, /showUpd\(\)/, 'the build check never puts the ask on screen');
     const after = html.slice(html.indexOf('function afterUpdate()'), html.indexOf('function sw()'));
     assert.doesNotMatch(after, /liveInfo\(\)/, 'no "Update loaded" for a build that arrived by itself');

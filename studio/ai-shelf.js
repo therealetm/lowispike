@@ -36,11 +36,13 @@
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
   function slim(j) {
     var fs = (j.files || []).filter(function (f) { return f && f.kind; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0];
-    return {pv: j.preview_at || '', c: j.created_at, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
+    return {pv: j.preview_at || '', c: j.created_at, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
   }
   function keep() { put('list', {u: WHO, l: JOBS.slice(0, 60), al: AL}); }
   /* just sent to the assistant: the tile is there before the server is asked again */
   function sent(j) { mine(); if (!WHO || !j || !j.id) return; JOBS = [slim({id: j.id, kind: j.kind, state: 'queued', title: j.title, created_at: new Date().toISOString()})].concat(JOBS.filter(function (x) { return x.id !== j.id; })); keep(); tell(); }
+  /* sent back to be made again: it is new once more when it comes */
+  function again(id) { var o = get('seen'); if (o[id]) { delete o[id]; put('seen', o); } }
   function age(j) { var a = Date.now() - new Date(j.at).getTime(); return isFinite(a) ? a : FRESH; }
   function done(j) { return (C.DONE_STATES || ['ready', 'posted']).indexOf(j.state) >= 0 && (j.video || j.still); }
   function asks(j) { return j.state === 'preview_ready' && j.video; }
@@ -70,7 +72,7 @@
     mine(); if (!r || !r.ok || !WHO || r.took) return; r.took = true;
     AT = Date.now(); FAILS = 0;
     var now = Date.now(); (r.jobs || []).forEach(function (j) {      /* an address works for an hour: the one in use stays until it is nearly over, so nothing reloads */
-      var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = firstPic(fs), o = URLS[j.id], k = v ? v.path || v.name || '' : '';
+      var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = firstPic(fs), o = URLS[j.id], k = v ? (v.path || v.name || '') + (j.official_at ? '|' + j.official_at : '') : '';
       if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
     var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true;
@@ -94,7 +96,7 @@
      29 Dec 2026, night (Emmanuel, with a screenshot of this row: "the other video says something I can't even read, that's weird"): the
      picture was one frame near the start, with the words burnt into the video half typed ("Once my"). Five places are looked at now: the
      first one without words is taken; if every one has words, the picture is cut to the biggest part that has none. */
-  function pk(j) { return j.id + (j.off ? '-o' : ''); }      /* the finished video gets its own picture, not the preview's */
+  function pk(j) { return j.id + (j.off ? '-o' + (j.r || '') : ''); }      /* the finished video gets its own picture, not the preview's */
   var AT5 = [.1, .3, .5, .7, .88], TW = 240, TH = 427;
   /* rows with written words: many jumps between white and dark next to each other (a plate or a window has two or three a row) */
   function wordRows(d, w, h) {
@@ -145,13 +147,16 @@
   }
   function nameOf(j) { return tidy(j.title) || t(j.kind === 'talk_video' ? 'talk' : 'food'); }
   function tile(j, pics, old) {
-    var ask = asks(j), ok = done(j) || ask, u = URLS[j.id] || {}, img = pics[pk(j)] || pics[j.id] || u.p || '', nm = nameOf(j), inner, b = ok ? null : barOf(j);
+    var ask = asks(j), ok = done(j) || ask, u = URLS[j.id] || {}, img = pics[pk(j)] || pics[j.id] || u.p || '', nm = nameOf(j), inner, b = ok ? null : barOf(j), stop = !!(b && b.on && b.stopped);
     /* being made: the picture of the preview if there is one, the bar, the step and the running time */
     /* 29 Dec 2026 (evening): nothing heard for ten minutes: it says so instead of the step, so nobody waits an hour for something that hangs */
-    var says = b && b.on ? C.t(b.quiet ? 'pgSlow' : 'st_' + b.stage, C.langOf(S.L), {n: NAME}) : '';
-    if (b && b.on) return '<button type="button" class="cs-ait is-making' + (b.quiet ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<span class="cs-aim"><small>' + esc(says) + '</small><span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em></span><b>' + esc(nm) + '</b></button>';
-    if (!ok) return '<button type="button" class="cs-ait is-wait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + t(j.state === 'working' ? 'work' : 'wait')) + '"><span class="cs-aiw">' + (age(j) < FRESH ? '<span class="st-spin" aria-hidden="true"></span>' : '') + '<small>' + esc(t(j.state === 'working' ? 'work' : 'wait')) + '</small></span><b>' + esc(nm) + '</b></button>';
+    /* 30 Dec 2026: it stopped, by its own word or without one: it says so and no clock runs. Before: "Takes longer than usual" beside a running clock. */
+    var says = b && b.on ? C.t(stop ? 'pgStop' : 'st_' + b.stage, C.langOf(S.L), {n: NAME}) : '';
+    if (b && b.on) return '<button type="button" class="cs-ait is-making' + (stop ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
+      '<span class="cs-aim"><small>' + esc(says) + '</small>' + (stop ? '' : '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em>') + '</span><b>' + esc(nm) + '</b></button>';
+    /* opened four minutes ago and nothing since: nobody is on it */
+    var idle = !!(b && b.opened), wt = idle ? C.t('pgOpened', C.langOf(S.L), {n: NAME}) : t(j.state === 'working' ? 'work' : 'wait');
+    if (!ok) return '<button type="button" class="cs-ait is-wait' + (idle ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + wt) + '"><span class="cs-aiw">' + (age(j) < FRESH && !idle ? '<span class="st-spin" aria-hidden="true"></span>' : '') + '<small>' + esc(wt) + '</small></span><b>' + esc(nm) + '</b></button>';
     if (img) inner = '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>';
     else inner = u.v ? '<video class="cs-aiv" src="' + esc(u.v) + '#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>' : '';
     if (!pics[pk(j)] && u.v) setTimeout(function () { take(j); }, 0);
@@ -182,9 +187,9 @@
   function repage() { var P = W.StudioPages, el = P && P.get('aivids'), g = el && el.querySelector('.cs-aig'); if (!g) return; var h = pageHTML(); if (g.__k !== h) { g.__k = h; g.innerHTML = h || '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>'; } }
   LIS.push(repage);
   /* the bars move between two answers of the server */
-  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'), m = e.querySelector('em'); if (i) i.style.width = b.pct + '%'; if (m) m.textContent = clock(b.sec); }); }); }, 1000);
+  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'), m = e.querySelector('em'); if (b.stopped && m) return tell(); if (i) i.style.width = b.pct + '%'; if (m) m.textContent = clock(b.sec); }); }); }, 1000);
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
   /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
   function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
-  W.StudioShelf = {pic: pic, sent: sent, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

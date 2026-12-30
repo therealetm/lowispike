@@ -41,7 +41,9 @@
         const a = pageEl(from), b = pageEl(to), i = PAGES.indexOf(from), j = PAGES.indexOf(to);
         /* Home <-> Community is the galaxy zoom (galaxy-zoom.js), one continuous space: never a sideways slide */
         const zooming = H.classList.contains('gx-out') || H.classList.contains('gx-in');
-        if (!a || !b || i < 0 || j < 0 || i === j || calm() || zooming) { clearSlide(); return; }
+        /* 30 Dec 2026 (owner: "remove that weird animation transition from the app completely ... you click and it's opened"): a tap on a tab
+           changes the page in the same frame. Only a page your finger is already dragging finishes its way (startDx). */
+        if (!a || !b || i < 0 || j < 0 || i === j || !startDx || calm() || zooming) { clearSlide(); return; }
         clearSlide();
         const main = D.getElementById('main'), W = (main && main.clientWidth) || innerWidth, dir = j > i ? 1 : -1;
         const dx = Math.max(-W, Math.min(W, startDx || 0)), left = Math.abs(dir * W + dx) / W;

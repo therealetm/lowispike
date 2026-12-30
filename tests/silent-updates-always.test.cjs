@@ -58,15 +58,14 @@ test('a new build that arrived by itself never says "Update loaded"', async () =
     }
 });
 
-test('back after a long time away, a newer build loads quietly, once per build, and says nothing', async () => {
+/* REWRITTEN 30 Dec 2026 (owner: "when opening the app ... it opens, but then it flashes black, and then it flashes"): coming back never
+   loads the page again in front of anybody. The newer build is fetched meanwhile; it is there at the next opening, or loads itself while
+   the app is out of sight (tests/open-freeze-20261216.test.cjs walks that part). */
+test('back after a long time away, nothing loads again in view; a build that came by itself says nothing', async () => {
     const a = app(old, { build: latest, loud: FROZEN });
-    a.run('updAway(11 * 60000)'); await a.run('checkUpdate(true)'); await a.settle();
-    assert.equal(a.replaces.length, 1, 'one quiet load');
-    const u = new URL(a.replaces[0], 'https://example.com');
-    assert.equal(u.searchParams.get('v'), latest); assert.equal(u.searchParams.get('q'), '1');
+    for (let k = 0; k < 2; k++) { a.run('updAway(11 * 60000)'); await a.run('checkUpdate(true)'); await a.settle(); }
+    assert.equal(a.replaces.length, 0, 'no load in view, however long the app was away');
     assert(!a.made.has('lcUpd') && !a.made.has('lcUpdOk'));
-    a.run('updAway(11 * 60000)'); await a.run('checkUpdate(true)'); await a.settle();
-    assert.equal(a.replaces.length, 1, 'never a second try for the same build (no reload loop)');
     const b = app(latest, { build: latest, loud: FROZEN }, { session: { 'lowi.upd.q': latest }, url: 'https://example.com/lowispike/?v=' + latest + '&r=1&q=1#home', local: { 'lowi.build': old } });
     b.run('afterUpdate()'); await b.settle();
     assert(!b.made.has('lcUpdOk'), 'the quiet load opens without any toast');
@@ -75,14 +74,16 @@ test('back after a long time away, a newer build loads quietly, once per build, 
     assert(!c.made.has('lcUpdOk'), 'a quiet load that got the old page says nothing either');
 });
 
-test('the quiet load waits: not after a short break, not while typing, not offline', async () => {
+test('and never in the middle of something: not after a short break, not while filming, typing or offline (30 Dec 2026: not at all in view)', async () => {
     const short = app(old, { build: latest });
     /* 13 Dec 2026 (owner: "I opened my app and nothing has been changed"): reopening (20 s away) loads it; a glance away does not */
     short.run('updAway(10000)'); await short.run('checkUpdate(true)'); await short.settle();
     assert.equal(short.replaces.length, 0, 'a ten second glance away keeps the page');
     const back = app(old, { build: latest });
     back.run('updAway(60000)'); await back.run('checkUpdate(true)'); await back.settle();
-    assert.equal(back.replaces.length, 1, 'reopened after a minute: the new build loads');
+    assert.equal(back.replaces.length, 0, '30 Dec 2026: what was left is what comes back; the new build is there at the next opening');
+    for (const [cls, el, fields] of [['rd-p1 rd-studon', null, []], ['', { tagName: 'TEXTAREA' }, []], ['', null, [{ value: 'draft' }]]]) { const q = app(old, { build: latest }, { active: el, fields }); q.run('document.documentElement.className = ' + JSON.stringify(cls)); assert.equal(q.run('quietBusy()'), true, 'busy: also not while the app is out of sight'); }
+    assert.equal(app(old, { build: latest }).run('quietBusy()'), false);
     const film = app(old, { build: latest }); film.run('document.documentElement.className = "rd-p1 rd-studon"');
     film.run('updAway(30 * 60000)'); await film.run('checkUpdate(true)'); await film.settle();
     assert.equal(film.replaces.length, 0, 'never while filming in the creator room');

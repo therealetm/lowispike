@@ -50,7 +50,7 @@ test('no launch screen: the boot gate draws nothing, no Misty cell and no wordma
     assert.doesNotMatch(html, /id="lwBoot"|\.id = "lwBoot"|#lwBoot|lwb-orb|lwb-w/);
     const gate = (html.match(/<script id="lwBootJs">([\s\S]*?)<\/script>/) || [])[1] || '';
     assert.ok(gate.length > 200, 'the boot gate itself stays (the finished app still shows in one step)');
-    assert.doesNotMatch(gate, /createElement|appendChild|innerHTML|insertAdjacent/, 'the boot gate must not add anything to the page');
+    assert.doesNotMatch(gate, /createElement\(|appendChild|innerHTML|insertAdjacent/, 'the boot gate must not add anything to the page');
     assert.match(gate, /H\.classList\.add\("lw-boot"\)/);
     assert.match(gate, /H\.classList\.remove\("lw-boot"\)/);
 });

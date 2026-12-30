@@ -56,10 +56,12 @@ test('a sign-in coming back after the chat was drawn keeps the open chat open (i
   assert.match(body, /threadOpen=!!\(t0&&t0\.hasAttribute&&t0\.hasAttribute\('data-open'\)\);/);
 });
 
-test('21 Dec evening: no bedtime pop-up by itself in the redesign; a fresh launch takes a waiting build; the band repair re-measures', () => {
+/* 30 Dec 2026 (owner: "it opens, but then it flashes black, and then it flashes"): the fresh launch no longer loads itself again to take
+   a waiting build; the build is fetched meanwhile and is there at the next opening (open-freeze-20261216.test.cjs) */
+test('21 Dec evening: no bedtime pop-up by itself in the redesign; a fresh launch never loads itself again; the band repair re-measures', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(html, /if \(!o\.force && document\.documentElement\.classList\.contains\("rd-p1"\)\) return null;/);
-  assert.match(html, /if \(coldOn \|\| coldTouched \|\| !validBuild\(b\) \|\| updating \|\| performance\.now\(\) > COLD_MAX\) return;/);
-  assert.match(html, /coldLoad\(v\.build\); clearUpd\(\); quietLoad\(v\.build\);/);
-  assert.match(html, /if \(coldTouched \|\| updating \|\| document\.visibilityState !== "visible" \|\| navigator\.onLine === false \|\| quietBusy\(\)\) return;/, 'never under the fingers');
+  assert.doesNotMatch(html, /coldOn|COLD_MAX|function coldLoad/);
+  assert.match(html, /clearUpd\(\); fetchAhead\(v\.build\);/);
+  assert.match(html, /if \(!b \|\| updating \|\| document\.visibilityState !== "hidden" \|\| Date\.now\(\) - pickAt < 5 \* 60000 \|\| quietBusy\(\)\) return false;/, 'only out of sight, never under the fingers');
 });

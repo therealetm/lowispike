@@ -422,7 +422,7 @@ html.lw-bx-on .b3-cam.b3-pick:not(.b3-man) .b3-cmsg, html.lw-bx-on.lg .b3-cam.sg
    bottom: hint, a row of tiles (Snap, Type number, Photo, Focus), the shopping-list chip. Same glass, radius and tile shape as
    the Water and Sleep pages (lowi-design.css). The universal Back (top left, bottom-close.js) closes the camera, so the old
    bottom X row is not drawn while that Back is up. ===== */
-html:has(#lwBX.on) .b3-cam.b3-cam.sj.sj .b3-cbot .sg-xrow.sg-xrow:not(:has(.b3-deep)) { display: none !important; }
+html.on-back:not(#_) .b3-cam.b3-cam.sj.sj .b3-cbot .sg-xrow.sg-xrow:not(:has(.b3-deep)) { display: none !important; }
 html.lw-bx-on.lw-bx-on .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbot.b3-cbot { padding-bottom: 12px !important; }
 /* top: the title in a glass pill, centred between Back (left) and the light (right) */
 html .b3-cam.sj.b3-livebc .b3-ctop { display: flex; align-items: center; justify-content: center; min-height: 0; height: auto; background: none !important; border: 0 !important; box-shadow: none !important;

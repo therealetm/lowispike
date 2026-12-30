@@ -16,7 +16,7 @@
 #cmPaneChat[data-spirit-chat] .ce-joy:focus-visible{outline:2px solid #8fd3ff;outline-offset:3px}
 @media (min-width:700px) and (min-height:700px){#cmPaneChat[data-spirit-chat] .ce-joy{width:84px;height:84px;right:16px;bottom:16px}#cmPaneChat[data-spirit-chat] .ce-joy .ce-knob{width:44px;height:44px}}
 /* out of the way while you type or read the history */
-html.cs-chat-map-typing #cmPaneChat[data-spirit-chat] .ce-joy,#cmPaneChat[data-spirit-chat] .cg-room:has(#cgThread[data-open]) .ce-joy{opacity:0;pointer-events:none}
+html.cs-chat-map-typing #cmPaneChat[data-spirit-chat] .ce-joy,html.cr-room:not(#_) #cmPaneChat[data-spirit-chat] .cg-room .ce-joy{opacity:0;pointer-events:none}
 /* your companion while you aim: it melts into the pointed energy form drawn on the energy layer */
 #cmPaneChat[data-spirit-chat] .cg-body.me.ce-aim .cg-orb{opacity:.35;filter:brightness(1.6) blur(.6px);transform:scale(.86);transition:opacity .15s ease,transform .15s ease,filter .15s ease}
 #cmPaneChat[data-spirit-chat] .cg-body.me.ce-shot .cg-orb{animation:ceShot .42s ease-out}

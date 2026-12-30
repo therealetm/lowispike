@@ -83,6 +83,9 @@ STATIC.push("ai-photo-core.js", "ai-photo.css"); /* 29 Dec 2026 is this picture 
 STATIC.push("food-points-core.js"); /* 29 Dec 2026: what a food photo pays: own line */
 STATIC.push("my-stats-core.js", "my-stats.js", "my-stats.css"); /* 20 Dec 2026: My days, the self-care stats in the widget room */
 STATIC.push("ward-box.css"); /* 30 Dec 2026: the widget room as bento boxes */
+STATIC.push("instant.css"); /* 30 Dec 2026: every page, sheet and tab is there the moment you tap */
+STATIC.push("page-flags.js"); /* 30 Dec 2026: what is open, as marks on html (no html:has rules) */
+STATIC.push("launch-shot.js"); /* 30 Dec 2026: the picture of the chat the next opening starts with */
 STATIC.push("bento-app.css"); /* 30 Dec 2026: Chat, For You and Ranking as boxes */
 STATIC.push("settings-box.css"); /* 30 Dec 2026: the pages behind Settings as bento boxes */
 

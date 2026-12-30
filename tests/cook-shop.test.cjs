@@ -41,7 +41,9 @@ test('Shop it: glass close in the header, never over an action', () => {
     const r = fnSrc('lcRender0');
     assert.ok(r.includes('<button class="cs-x" data-lc="close" aria-label="\' + (window.LowiLang ? LowiLang.t("Close") : "Close") + \'">'), 'own close in the header, labelled in the user\'s language');
     assert.ok(r.indexOf('cs-x') < r.indexOf('lc-body'), 'close sits above the body, not in the footer');
-    assert.ok(css.includes('html:has(#lsCart.open) #whX, html:has(#lcShop.open) #whX { display: none !important; }'), 'the Today X never floats over Shop at ...');
+    /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'page-flags.js'), 'utf8'), /flag\('on-list', has\(id\('lsCart'\), 'open'\) \|\| has\(id\('lcShop'\), 'open'\)\)/);
+    assert.ok(css.includes('html.on-list:not(#_) #whX { display: none !important; }'), 'the Today X never floats over Shop at ...');
     assert.match(css, /:is\(#lsCart, #lcShop\) \.cs-x \{[^}]*width: 44px; height: 44px;[^}]*border-radius: 50%/);
 });
 

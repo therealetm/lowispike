@@ -40,7 +40,7 @@
         'affiliates', 'app-voice', 'behealthy', 'camera', 'chat', 'claim', 'companion', 'create', 'dac', 'data', 'docs', 'doors', 'fakeaway', 'fhp',
         'fonts', 'fy-img', 'gap', 'handoff', 'home-stream', 'ios', 'kitchen', 'last-words-voice', 'launch', 'list', 'mail', 'media', 'move',
         'mystore', 'playtest', 'pmos', 'post', 'review-voice', 'santa', 'scripts', 'seller-zone-img', 'share-in', 'sleep', 'startup',
-        'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'water'];
+        'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'voices', 'water'];
     const HOME = 'https://lowispike.com/';
     /* what a person typed (or pasted: "@Lena", "lowispike.com/@lena") -> the handle as stored */
     function norm(h) { return String(h == null ? '' : h).trim().replace(/^(https?:\/\/)?([a-z0-9.-]+\.[a-z]+\/)?(lowispike\/)?(u\/\?)?@?/i, '').toLowerCase(); }

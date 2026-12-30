@@ -72,7 +72,7 @@ html:root #rdWard3#rdWard3#rdWard3 .ms .ms-btn,html:root #rdWard3#rdWard3#rdWard
 html:root #rdWard3#rdWard3#rdWard3 .ms-seg{background:#060606!important}
 html:root #rdWard3#rdWard3#rdWard3 .ms .ms-sg.on{background:color-mix(in srgb,var(--bx-k) 28%,#161616)!important;box-shadow:inset 0 0 0 1.5px var(--bx-k)!important}
 /* the Kitchen is as tall as what is in it and scrolls with the room; only while a sheet is open does it keep the fixed frame the sheet covers */
-html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg-kitchen:not(:has(.kg-sheet:not([hidden]))){height:auto!important;overflow:visible!important}html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg-kitchen:not(:has(.kg-sheet:not([hidden]))) .kg-page{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
+html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg-kitchen:not(:has(>.kg-sheet:not([hidden]))){height:auto!important;overflow:visible!important}html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg-kitchen:not(:has(>.kg-sheet:not([hidden]))) .kg-page{height:auto!important;max-height:none!important;overflow:visible!important;flex:none!important}
 html:root:not(#_) #rdWard3#rdWard3#rdWard3 .cyw-hint{border-radius:14px!important}
 /* the Kitchen's sheets (Add food, one food, the list): the tray itself, their foods and rows small compartments */
 html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv .kg-sheet{--bx-k:#ffb866;border:0!important;border-radius:21px!important;background:radial-gradient(86% 200px at 50% 0,rgba(255,184,102,.12),transparent 72%),#0c0c0c!important}
@@ -81,7 +81,7 @@ html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv .kg-sheet .kg-close{b
 html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv .kg-sheet :is(.kg-chip,.kg-row,.kg-food,.kg-real,.kg-big):not(.on):not(.kg-has):not(.kg-pri){background:linear-gradient(180deg,#1f1f1f,#141414)!important;border-color:rgba(255,255,255,.2)!important}
 html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv .kg-sheet :is(input,textarea){background:#060606!important;border-color:rgba(255,255,255,.26)!important;border-radius:14px!important}
 html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv .kg-sheet .kg-btn{border-radius:14px!important}
-html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv:has(.kg-sheet:not([hidden]))>.kg-page{visibility:hidden!important}
+html:root:not(#_) :is(#rdWard3#rdWard3#rdWard3,body) #kgOv:has(>.kg-sheet:not([hidden]))>.kg-page{visibility:hidden!important}
 /* full rows: an odd last workout takes the whole width, picture beside the words; More is tiles too */
 html:root #rdWard3#rdWard3#rdWard3 .wk .wk-tiles>:last-child:nth-child(odd){grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;gap:14px!important;min-height:84px!important}
 /* Your details, the page behind the head of Settings: the same tray ground, one light a group */

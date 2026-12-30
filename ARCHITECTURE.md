@@ -482,3 +482,12 @@ DECISIONS.md "Your face and your voice, never a stranger's". `studio/me.js` (`wi
 Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech made in the video") the same page keeps the places, and `StudioMe` also has `placeNote(job)`, `offerHTML()`, `offerKey()` and `tookOffer(offer)` for `studio/handoff.js`. In `studio/connect-core.js`: `PLACES`, `placesOf`, `placeFor` (which place a new video gets), `placeFiles`, `locationOf`, `officialChecksOf`; `gateOf(..., 'official')` guards the finished talking video.
 
 `studio/connect-core.js` holds the rules on both sides: `meOf` (cleans what is stored), `meFiles` (which stored file gets which name in a job), `personOf`, `voiceOf`, `lookOf`, `shotsOf`, `checksOf`, `gateOf` (may this preview be taken), `slotsOf` (upload addresses), `picRank` (the order in the app). A stored job keeps only what it is about (`leanOf`); `fullOf` writes rules, shots, person, voice and check fresh every time it is read, with the photos of that moment. `studio-mcp/index.ts` adds the signed links (`withInputs`) and applies `gateOf` before it fetches or takes a preview.
+
+## 30 Dec 2026: opening and changing rooms
+
+1. `#lwBootJs` marks `<html>` `lw-boot`; `#lwPre` decides the opening screen (chat: also `lw-lean`, nothing of the app is laid out while its files are read).
+2. `#lwLaunch` is the first thing in the body; `#lwShellJs` fills it with `lowi.launch.shot` (chat) or `lowi.launch.poster` (her world).
+3. When every file is in, the app is laid out once behind the cover, the chat gets its messages, and `reveal()` takes the cover out in one step. No timer, no fade.
+4. `launch-shot.js` writes the next picture in a quiet moment and when the app is left.
+
+`page-flags.js` (first script after `instant.css`) keeps the few "is it open?" states as classes on `<html>`. Do not write `html:has(...)`, `body:has(...)` or `#tab-x:has(...)` rules that change something inside: each one makes every change in the app restyle all of it (`tests/fast-rooms-20261230.test.cjs`). `instant.css` is a cascade layer; an `!important` in a layer wins over every other file, so a new page or sheet only needs its name in that list.

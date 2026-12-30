@@ -1567,7 +1567,7 @@
     '.sp-mbt{flex:1;min-width:0;display:flex;flex-direction:column}.sp-mbt b{font-size:13px;color:#ffc24d}.sp-mbt small{font-size:12px;opacity:.85;line-height:1.25}' +
     '.sp-micbad button{flex:none;height:38px;border:0;border-radius:19px;padding:0 12px;background:#ffb020;color:#2a1a00;font:700 13px system-ui;cursor:pointer}.sp-micbad .sp-mbg+.sp-mbg{width:38px;padding:0;background:rgba(255,255,255,.16);color:#fff}.sp-micbad .sp-mbx{width:30px;height:30px;padding:0;background:none;color:#fff;opacity:.7}.sp-nopen .sp-micbad,.sp-live .sp-micbad{display:none}' +
     /* dialogs and toasts opened from the camera or For You come above them (they opened behind before: "How to allow" looked dead) */
-    'body:has(.sp-rec) #dlg,body:has(.sp-feed) #dlg{z-index:2147483200}body:has(.sp-rec) .toast,body:has(.sp-feed) .toast{z-index:2147483300}' +
+    'body:has(>.sp-rec) #dlg,body:has(>.sp-feed) #dlg{z-index:2147483200}body:has(>.sp-rec) .toast,body:has(>.sp-feed) .toast{z-index:2147483300}' +
     '.sp-steps{margin:8px 0 12px;padding-left:22px;line-height:1.45}' +
     /* parts like TikTok: a bar at the top, ⌫ the last one, ✓ done */
     '.sp-segs{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:4;height:4px;border-radius:2px;background:rgba(255,255,255,.22);display:flex;gap:2px;overflow:hidden}.sp-segs i{display:block;height:100%;background:#ff3b5c}.sp-segs i.now{background:#ff8fa3}' +

@@ -36,12 +36,15 @@ test('an explicit refresh on stale HTML never reports success or auto-reloads',a
 test('failed-refresh cooldown survives a page reload but does not hide a different release',async()=>{
   const f=fixture(old,latest,{local:{'lowi.upd.failed':JSON.stringify({build:latest,at:Date.now()})}});
   f.run('updAway(11*60000)');await f.run('checkUpdate(true)');assert(!f.nodes.has('lcUpd'));assert.equal(f.replaces.length,0,'no quiet load of the build that just failed');
+  /* 30 Dec 2026: nothing loads in view any more; the different release is fetched onto the phone (fetchAhead), the failed one is not */
+  f.run('var asked=[];fetchAhead=b=>asked.push(b)');await f.run('checkUpdate(true)');assert.equal(f.run('asked.length'),0);
   f.setAvailable(future);f.run('updAway(11*60000)');await f.run('checkUpdate(true)');assert(!f.nodes.has('lcUpd'),'Oct 26: never an ask');
-  assert.equal(new URL(f.replaces[0],'https://example.com').searchParams.get('v'),future,'a different release still loads quietly');
+  assert.equal(f.run('asked.join()'),future,'a different release is still fetched');assert.equal(f.replaces.length,0);
 });
 test('expired refresh failure can be retried later',async()=>{
   const f=fixture(old,latest,{local:{'lowi.upd.failed':JSON.stringify({build:latest,at:Date.now()-16*60000})}});
-  f.run('updAway(11*60000)');await f.run('checkUpdate(true)');assert(!f.nodes.has('lcUpd'));assert.equal(f.replaces.length,1,'loads quietly again (Oct 26: no ask)');
+  f.run('updAway(11*60000)');await f.run('checkUpdate(true)');assert(!f.nodes.has('lcUpd'));assert.equal(f.replaces.length,0,'30 Dec 2026: never in view');
+  f.run('var asked=[];fetchAhead=b=>asked.push(b)');await f.run('checkUpdate(true)');assert.equal(f.run('asked.join()'),latest,'fetched again');
 });
 test('success requires that the loaded HTML reaches the requested build',()=>{
   const f=fixture(latest,latest,{session:{'lowi.upd':latest},local:{'lowi.upd.failed':'{}'}});
@@ -49,8 +52,8 @@ test('success requires that the loaded HTML reaches the requested build',()=>{
   assert(!f.local.has('lowi.upd.failed'));assert(!f.nodes.has('lcUpd'));assert.equal(f.replaces.length,0);
   f.nodes.delete('lcUpdOk');f.run('afterUpdate()');f.flush();assert(!f.nodes.has('lcUpdOk'));
 });
-test('the quiet load (Oct 26: it replaced the update click) preserves query parameters/hash and cannot double-refresh',async()=>{
-  const f=fixture(old,latest);f.run('updAway(11*60000)');await f.run('checkUpdate(true)');f.run('updAway(11*60000)');await f.run('checkUpdate(true)');await f.run('doUpdate()');
+test('a tapped load preserves query parameters/hash and cannot double-refresh (30 Dec 2026: the only load left that happens in view)',async()=>{
+  const f=fixture(old,latest);await f.run('checkUpdate(true)');await f.run('doUpdate("'+latest+'")');await f.run('doUpdate("'+latest+'")');
   assert.equal(f.replaces.length,1);const u=new URL(f.replaces[0],'https://example.com');
   assert.equal(u.searchParams.get('mode'),'biopunk');assert.equal(u.searchParams.get('v'),latest);assert(u.searchParams.has('r'));assert.equal(u.hash,'#meal');
 });

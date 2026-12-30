@@ -102,17 +102,19 @@ test('the cover keeps the start screen as the app was last seen: the screen, a s
 });
 
 test('one colour from the iOS launch to the first frame, and the opening is a cut: no fade in, no dissolve, no canvas fade', () => {
-    assert.match(bootCss, /#lwLaunch\{background:#050506\}/, 'near-black, the same as the startup pictures (neutral) and the manifest black');
+    assert.match(bootCss, /#lwLaunch\{[^}]*background:#050506;/, 'near-black, the same as the startup pictures (neutral) and the manifest black');
     /* 15 Dec 2026 (owner: "remove all transitions and animations from when you open the app") */
     assert.doesNotMatch(shellCss, /animation:lwsIn|@keyframes lwsIn/, 'the picture is there from the first frame');
     assert.match(shellCss, /#lwLaunch \.lws\{position:absolute;top:0;right:0;bottom:0;left:0;display:block;opacity:1;/);
-    assert.match(shellCss, /html\.lw-launch-out #lwLaunch\{animation:none!important;opacity:0!important\}/, 'the cover goes in one frame');
-    assert.ok(html.indexOf('<style id="lwShellCss"') > html.indexOf('<style id="lwBootCss">'), 'after the boot styles, so the cut wins over the old dissolve');
+    /* 30 Dec 2026 (owner: "remove that weird animation transition from the app completely, anywhere"): the cover is taken out of the
+       page in the step that shows the app; there is no fading state left that a rule could cut short */
+    assert.match(bootCss, /html:not\(\.lw-boot\) #lwLaunch\{display:none!important\}/, 'the cover goes in one frame');
+    assert.doesNotMatch(html, /lw-launch-out/);
+    assert.ok(html.indexOf('<style id="lwShellCss"') > html.indexOf('<style id="lwBootCss">'), 'after the boot styles');
     const bw = read('body-world-3d.js'), bc = read('body-world-3d.css');
     assert.match(bc, /\.bw3-stage \.bw3-canvas \{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; \}/, 'no 0.6 s fade of the world');
     assert.match(bw, /world\.onDrawn\(\(\) => \{ const late = Date\.now\(\) - t0; if \(\(herIn\(\) && homeIn\(\)\) \|\| late > \(pic \? 4000 : 1500\)\) show\(\); \}\)/, 'the world shows from its first drawn frame that looks like the picture (open-clean-20261215.test.cjs)');
-    assert.match(bootCss, /@media \(prefers-reduced-motion:reduce\)\{html\.lw-launch-out #lwLaunch\{animation:none;opacity:0\}\}/, 'reduced motion: an instant swap, no fade');
-    assert.match(shellCss, /html\.lw-poster\.rd-p1 #tab-home \.bw3-stage\{background:#0b1020 var\(--lw-poster,url\(launch\/home-poster\.webp\)\) center\/cover no-repeat\}/, 'the world\'s picture waits behind the 3D stage until it fades in');
+    assert.match(shellCss, /html\.lw-poster\.rd-p1 #tab-home \.bw3-stage\{background:#0b1020 var\(--lw-poster,url\(launch\/home-poster\.webp\)\) center\/cover no-repeat\}/, 'the world\'s picture waits behind the 3D stage until it shows');
     assert.match(html, /<style id="lwShellCss" data-tb-keep>/, 'Dark mode does not recolour the shell');
 });
 

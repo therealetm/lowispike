@@ -279,7 +279,7 @@
         });
     }
     /* home-controls: the shell of a control turns clear only while its membrane is really drawn (Day/Night lives on every page) */
-    function live(el, on) { if (el.classList.contains('lb-live') !== on) el.classList.toggle('lb-live', on); }
+    function live(el, on) { if (el.classList.contains('lb-live') !== on) el.classList.toggle('lb-live', on); if (el.id === 'f3Board') D.documentElement.classList.toggle('hc-live', !!on); /* 30 Dec 2026: read by its line (living-bubbles.css), page-flags.js says why it is a mark on <html> */ }
     function unlive() { list.forEach((s, el) => { if (s.opts.ctl) live(el, false); }); }
 
     /* ---------- every drawn frame of the world (its own loop) ---------- */

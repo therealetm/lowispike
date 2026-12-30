@@ -169,162 +169,34 @@ html:not(.bw3-off) :is(#atmSky,#wxSky,#ssnSky){display:none!important}
 #main>.tab:not(.active),#main>.tab:not(.active) *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 </style>
 <style id="lwBootCss">
-/* Launch (28 Oct 2026, owner on his iPhone: "black first, then it blinks white, then the loading thing for like a second ... when
-   you open the app, only the animation, a bit more impressive, more fitting to our whole app design"). Replaces the fast-launch
-   glow on html::before/::after (b32e51d6 / af6a799b).
-   WHY IT BLINKED WHITE: the boot gate hid the body with opacity:0. WebKit does not show a new page at all until it is "visually
-   non-empty", and a page whose the body has opacity 0 never is (LocalFrameView::qualifiesAsVisuallyNonEmpty checks the body's
-   opacity first). Until then WebKit keeps the page's layers frozen (WebPage::didStartPageTransition), so the iPhone showed its
-   empty, white web view from the moment the startup picture went away until the whole page had loaded. Only then the glow came.
-   NOW: the body opens right after the head's few small scripts and its first element is #lwLaunch, an opaque launch scene with a
-   fixed-size inline SVG in it (the glint on Misty's glass, 48 x 48 px: WebKit counts an SVG of fixed size as content the moment it
-   is built, with nothing to load). the body stays visible; the app under the scene
-   is hidden child by child. So the first frame WebKit shows is the scene's first frame, and the iOS startup pictures are
-   rendered from exactly that frame (scripts/make-launch-images.cjs). The scene plays while the app loads and never waits: when
-   Home is ready it dissolves in 0.34 s, and its bubbles sit where Home's real bubbles are (Home's --o8-* ring geometry).
-   The scene (Oct 28 late, simplified): deep-blue space, Misty's glass bubble forming, and Home's eight bubbles coming out of
-   her all at once, straight out to their places on Home's ring. No logo, no text. */
-@property --lwl-x{syntax:'<length>';inherits:true;initial-value:0px}
-@property --lwl-y{syntax:'<length>';inherits:true;initial-value:0px}
-@property --lwl-r{syntax:'<length>';inherits:true;initial-value:0px}
-@property --lwl-d{syntax:'<length>';inherits:true;initial-value:0px}
-html.lw-boot,html.lw-launch-out{background:#03050a!important;color-scheme:dark}
+/* Opening the app (30 Dec 2026). The owner, on his iPhone: "it takes too long for the app to open, and then it flashes, it opens, but then
+   it flashes black ... remove that weird animation transition from the app completely, anywhere ... you click and it's opened."
+   GONE: the launch scene (near-black with falling stars, before that glass bubbles, glows and a launch sound), its fade, and the picture
+   of Home's bubbles it kept. NOW: #lwLaunch, the first thing in the body, shows the screen the app opens on, exactly as it was last
+   seen (launch-shot.js writes it down, #lwShellJs draws it), from the very first frame. The living app is built behind it and takes its
+   place in one frame, on the same spots. Nothing moves, fades or plays while opening. The first time ever there is nothing to show yet:
+   then it is the app's plain near-black, the same colour as the iPhone's start picture.
+   STILL TRUE (28 Oct 2026): the body itself is never hidden. WebKit does not show a page whose body has opacity 0, and shows a page only
+   once it is "visually non-empty": the fixed-size 48 x 48 SVG in #lwLaunch counts as content the moment it is there, with nothing to load. */
+html.lw-boot{background:#050506!important;color-scheme:dark}
 html.lw-boot body>:not(#lwLaunch),html.lw-boot>:not(head):not(body){opacity:0!important;pointer-events:none!important;transition:none!important}
 html.lw-boot body *{animation-play-state:paused!important}
-html.lw-boot #lwLaunch,html.lw-boot #lwLaunch *,html.lw-launch-out #lwLaunch *{animation-play-state:running!important}
-html:not(.lw-boot):not(.lw-launch-out) #lwLaunch{display:none!important}
-html.lw-quick #lwLaunch{background:#050912!important}html.lw-quick #lwLaunch>*{display:none!important;animation:none!important}
-html.door-wait body::after{content:"";position:fixed;top:0;right:0;bottom:0;left:0;background:#050912;z-index:2147483646;pointer-events:none}
-/* Oct 28 late, Emmanuel: "the animation is not smooth at the start ... simplify it. Don't have the bubbles coming from different
-   places. Just have them coming out of the middle bubble ... all simultaneously. Something very simple."
-   WHY IT STUTTERED: the scene sat on Home's live ring (--o8-*), which Home's own code only sets while the app loads under the
-   scene, often twice (placeholder Misty, then the 3D world). Every change slid four registered properties for 0.5 s, so the
-   bubbles' left/top and their keyframes changed on every frame while the page was still busy loading: the motion froze and
-   jumped. The sparks, the shock ring and the spinning rim shine (a conic gradient under a mask) added more work at the start.
-   NOW: the scene uses the ring Home had the last time you saw it (--lws-*, kept with lowi.launch.look and only used when the
-   screen size is the same; else the old estimate), so nothing under the motion changes while it plays. Home's live ring
-   takes over only for the hand-over. The motion animates nothing but transform and opacity, on layers made in advance
-   (will-change), and its clock starts with the first frame it is drawn in (class lwl-go, set as the scene is built), so
-   it cannot start frozen and jump. The scene: deep-blue space, Misty's glass bubble forming, and Home's eight
-   bubbles coming out of her all at the same moment, straight out to their places on Home's ring. */
-#lwLaunch{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;overflow:hidden;pointer-events:auto;contain:paint;
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
-  --lwl-x:var(--lws-x,50vw);--lwl-y:var(--lws-y,46vh);--lwl-r:var(--lws-r,min(33.5vw,22vh,300px));--lwl-d:var(--lws-d,clamp(76px,22.6vw,88px));
-  --lwl-m:calc((var(--lwl-r) - var(--lwl-d) / 2 - 10px) * 2);
-  background:radial-gradient(120% 78% at var(--lwl-x) var(--lwl-y),#0d1d42 0,#071029 40%,#03050a 82%) #03050a;}
-@media (min-aspect-ratio:1/2){#lwLaunch{--lwl-y:var(--lws-y,42vh)}}
-/* the hand-over: Home's live ring takes over; where it differs from the remembered one the scene glides there while it fades */
-html.lw-launch-out #lwLaunch{--lwl-x:var(--o8-cx,var(--lws-x,50vw));--lwl-y:var(--o8-cy,var(--lws-y,46vh));--lwl-r:var(--o8-r,var(--lws-r,min(33.5vw,22vh,300px)));--lwl-d:var(--o8-d,var(--lws-d,clamp(76px,22.6vw,88px)));
-  transition:--lwl-x .34s cubic-bezier(.2,.8,.2,1),--lwl-y .34s cubic-bezier(.2,.8,.2,1),--lwl-r .34s cubic-bezier(.2,.8,.2,1),--lwl-d .34s cubic-bezier(.2,.8,.2,1)}
-@media (min-aspect-ratio:1/2){html.lw-launch-out #lwLaunch{--lwl-y:var(--o8-cy,var(--lws-y,42vh))}}
-#lwLaunch i,#lwLaunch b,#lwLaunch span,#lwLaunch svg{position:absolute;display:block;box-sizing:border-box;margin:0;padding:0;border:0}
-/* space brightening towards Home's navy, so the hand-over is a small step */
-#lwLaunch .lwl-neb{top:0;right:0;bottom:0;left:0;opacity:0;will-change:opacity;
-  background:radial-gradient(150% 100% at var(--lwl-x) calc(var(--lwl-y) - 14vh),#343f5c 0,#2e3852 36%,#283049 68%,#20273b 100%)}
-#lwLaunch.lwl-go .lwl-neb{animation:lwlNeb .9s cubic-bezier(.35,0,.3,1) both}
-/* stars: still, like Home's sky */
-#lwLaunch .lwl-s{left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:50%;background:#cfe9ff;
-  box-shadow:0 0 5px rgba(140,200,255,.6);opacity:.55}
-/* Misty: her glow and her glass bubble */
-#lwLaunch .lwl-m{left:var(--lwl-x);top:var(--lwl-y);width:var(--lwl-m);height:var(--lwl-m);
-  margin:calc(var(--lwl-m) / -2) 0 0 calc(var(--lwl-m) / -2);border-radius:50%}
-#lwLaunch .lwl-cw{top:-38%;left:-38%;width:176%;height:176%}
-#lwLaunch .lwl-core{top:0;left:0;width:100%;height:100%;border-radius:50%;opacity:.6;transform:scale(.42);will-change:transform,opacity;
-  background:radial-gradient(closest-side,#f2fbff 0,#c9f1ff 12%,#7fd4ff 28%,rgba(52,150,255,.55) 50%,rgba(10,132,255,.18) 74%,rgba(10,132,255,0) 100%)}
-#lwLaunch.lwl-go .lwl-core{animation:lwlCore .6s cubic-bezier(.35,0,.25,1) both}
-#lwLaunch .lwl-gl{width:48px;height:48px;left:27%;top:19%;margin:-24px 0 0 -24px;opacity:0;transform:scale(.2) rotate(-40deg);will-change:transform,opacity}
-#lwLaunch.lwl-go .lwl-gl{animation:lwlGlint .45s cubic-bezier(.3,0,.2,1) .5s both}
-#lwLaunch .lwl-glass{top:0;left:0;width:100%;height:100%;border-radius:50%;opacity:0;transform:scale(.55);will-change:transform,opacity;
-  background:radial-gradient(circle at 32% 25%,rgba(255,255,255,.55) 0,rgba(255,255,255,.16) 13%,rgba(255,255,255,0) 30%),
-    radial-gradient(circle at 50% 54%,rgba(90,169,255,0) 50%,rgba(90,169,255,.16) 76%,rgba(143,231,255,.38) 100%);
-  box-shadow:inset 0 0 0 1.5px rgba(170,225,255,.45),inset 0 -12px 26px rgba(10,132,255,.28),0 0 44px rgba(10,132,255,.38),0 18px 40px rgba(0,0,0,.35)}
-#lwLaunch.lwl-go .lwl-glass{animation:lwlForm .6s cubic-bezier(.35,0,.25,1) .05s both}
-/* Home's eight bubbles: wait inside Misty, then all come out together, straight out to their spots on Home's ring, and stay
-   still there (Home's bubbles sit on exactly those spots, so the hand-over has nothing to move) */
-/* each bubble rides on an arm from Misty's centre to its spot on Home's ring: the arm is turned to the bubble's angle and is as
-   long as the ring's radius (both still); the mover slides along it from 0 to 100% of its own length, which is that radius.
-   So every keyframe is a constant (no var() in any of them): nothing the page does while it loads can change the motion. */
-#lwLaunch .lwl-arm{left:var(--lwl-x);top:var(--lwl-y);width:var(--lwl-r);height:0;transform-origin:0 0;transform:rotate(var(--a))}
-#lwLaunch .lwl-mv{left:0;top:0;width:100%;height:0;transform:translateX(0);will-change:transform}
-#lwLaunch .lwl-b{left:0;top:0;width:var(--lwl-d);height:var(--lwl-d);margin:calc(var(--lwl-d) / -2) 0 0 calc(var(--lwl-d) / -2);
-  opacity:0;transform:scale(.3);will-change:transform,opacity}
-#lwLaunch.lwl-go .lwl-mv{animation:lwlMove .75s cubic-bezier(.3,0,.2,1) .25s both}
-#lwLaunch.lwl-go .lwl-b{animation:lwlGrow .75s cubic-bezier(.3,0,.2,1) .25s both}
-/* Oct 28 evening, Emmanuel: "the bubbles are not the same bubbles as on my Home, and the colours don't match Home's". So these ARE
-   Home's bubbles: the glass membrane of Home's 3D bubbles (living-bubbles.js: clear inside, a soft blue rim, 4% wider than the
-   button), Home's own liquid at Home's own level and colours, and Home's own icon and number, as Home last showed them
-   (lowi.launch.look, see lwBootJs). A bubble that is dry on Home carries its own colour as a soft glow (Home's colour where it
-   has one; the three that never have one get a fitting one: Community rose, Scan gold, Shopping amber). */
-#lwLaunch .lwl-b>i{top:-2%;left:-2%;width:104%;height:104%;border-radius:50%;overflow:hidden;transform:rotate(calc(0deg - var(--a)));
-  box-shadow:0 0 3px rgba(140,180,250,.25)}
-#lwLaunch .lwl-b>i::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;
-  background:radial-gradient(closest-side,rgba(140,180,250,.07) 0,rgba(140,180,250,.07) 50%,rgba(140,180,250,.1) 62%,rgba(140,180,250,.14) 72%,rgba(140,180,250,.19) 81%,rgba(150,190,252,.31) 92%,rgba(150,190,252,.3) 97%,rgba(150,190,252,.12) 100%)}
-#lwLaunch .lwl-lq{left:0;right:0;bottom:0;height:calc(var(--l,0) * 100%);
-  background:linear-gradient(rgba(255,255,255,.2),rgba(255,255,255,0) calc(var(--lwl-d) * .07)),linear-gradient(0deg,rgba(var(--u),var(--a2,.92)),rgba(var(--t),var(--a1,.7)))}
-#lwLaunch .lwl-dry .lwl-lq{height:64%;background:radial-gradient(115% 85% at 50% 100%,rgba(var(--u),.6) 0,rgba(var(--t),.28) 52%,rgba(var(--t),0) 100%)}
-#lwLaunch .lwl-ct{top:0;left:0;width:100%;height:100%}
-#lwLaunch .lwl-ct span{white-space:nowrap;text-align:center}
-#lwLaunch .lwl-ct svg{top:0;left:0;width:100%;height:100%;overflow:visible}
-#lwLaunch .lwl-ct .lwl-mk{-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
-/* the hand-over: the scene dissolves into Home */
-html.lw-launch-out #lwLaunch{pointer-events:none;animation:lwlOut .34s cubic-bezier(.4,0,.2,1) both}
-/* the ring bubbles are the same as Home's and land on them, so they do not swell; only Misty does */
-html.lw-launch-out #lwLaunch .lwl-m{animation:lwlPop .34s cubic-bezier(.2,.7,.2,1) both}
-@keyframes lwlNeb{to{opacity:.92}}
-@keyframes lwlCore{from{transform:scale(.42);opacity:.6}to{transform:scale(.94);opacity:.92}}
-@keyframes lwlForm{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
-@keyframes lwlMove{from{transform:translateX(0)}to{transform:translateX(100%)}}
-@keyframes lwlGrow{0%{transform:scale(.3);opacity:0}35%{opacity:1}100%{transform:scale(1);opacity:1}}
-@keyframes lwlOut{to{opacity:0}}
-@keyframes lwlPop{from{transform:scale(1)}to{transform:scale(1.07)}}
-@keyframes lwlGlint{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:scale(.62) rotate(0deg)}}
-@keyframes lwlFade{from{opacity:0}to{opacity:1}}
-/* Nov 24 2026, night (Emmanuel, on the glow version from earlier tonight: "This is even worse ... When the app is opened, it looks
-   completely different to the intro. I would rather have it completely darked out in black with some falling stars ... Whatever the
-   intro is needs to be precisely fitting to how the interface galaxy looks ... Or do something extremely easy that works, like the
-   blacked out thing"). Home is a neutral near-black (#121214 to #181818 on his iPhone, not navy) with small light specks; a coloured
-   glow or bubbles never matched it. So the launch is now only that: Home's near-black and a few small stars falling slowly, then a
-   plain fade into Home. Misty's glow, the glass and the eight bubbles stay in the markup (tests, lowi.launch.look) but are not shown. */
-#lwLaunch{background:linear-gradient(180deg,#171718 0,#121213 55%,#101011 100%) #121213}
-#lwLaunch .lwl-neb,#lwLaunch .lwl-m,#lwLaunch .lwl-arm{display:none}
-#lwLaunch .lwl-s{background:#d6e6ff;box-shadow:0 0 4px rgba(170,200,255,.5);opacity:0;will-change:transform,opacity}
-#lwLaunch.lwl-go .lwl-s{animation:lwlFall var(--t,3s) linear var(--dl,0s) infinite}
-html.lw-launch-out #lwLaunch .lwl-m{animation:none}
-@keyframes lwlFall{0%{transform:translateY(-6vh);opacity:0}20%{opacity:.7}80%{opacity:.5}100%{transform:translateY(14vh);opacity:0}}
-@media (prefers-reduced-motion:reduce){
-  #lwLaunch .lwl-mv,#lwLaunch.lwl-go .lwl-mv{animation:none;transform:translateX(100%)}
-  #lwLaunch .lwl-b{transform:none}
-  #lwLaunch.lwl-go .lwl-b{animation:lwlFade .4s ease .2s both}
-  #lwLaunch .lwl-glass{transform:none}
-  #lwLaunch.lwl-go .lwl-glass{animation:lwlFade .4s ease .1s both}
-  #lwLaunch .lwl-core,#lwLaunch.lwl-go .lwl-core{animation:none;transform:scale(.94);opacity:.92}
-  #lwLaunch .lwl-gl{display:none}
-  html.lw-launch-out #lwLaunch .lwl-m{animation:none}
-  #lwLaunch.lwl-go .lwl-s{animation:none;opacity:.5}
-}
-/* 12 Dec 2026 (rd-launch, owner's video: black, then dark grey, then an empty star field, then Home pops in): the launch starts from
-   one near-black that the iOS startup pictures, the manifest's black and the page's first paint all share (no black-to-grey step),
-   and the app's own start screen is drawn over it at once (#lwShellCss). Reduced motion: no fade, Home swaps in at once. */
-#lwLaunch{background:#050506}
-@media (prefers-reduced-motion:reduce){html.lw-launch-out #lwLaunch{animation:none;opacity:0}}
+/* The app that opens on the chat (html.lw-lean, #lwPre): while its files are read nothing of it is styled or laid out. Every one of about
+   400 files made the browser work out the whole page's look again behind the cover (measured: two thirds of the opening). It is laid out
+   once, when everything is there (lw-lean goes), still behind the cover, and then the cover goes. */
+html.lw-boot.lw-lean body>:not(#lwLaunch):not(script):not(style){display:none!important}
+#lwLaunch{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;overflow:hidden;pointer-events:auto;contain:strict;background:#050506;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#lwLaunch .lwl-gl{position:absolute;left:0;top:0;display:block;opacity:.01}
+html:not(.lw-boot) #lwLaunch{display:none!important}
+html.lw-quick #lwLaunch{background:#050912}
 </style>
 <style id="lwShellCss" data-tb-keep>
-/* 12 Dec 2026 (rd-launch): the launch cover draws the screen the app opens on from the first frame: since 13 Dec only the companion's
-   world (a still picture of it), since 15 Dec without a copy of the bar (see below). The real screen loads underneath and replaces the
-   cover in one frame. Built by #lwShellJs only for someone who has reached the app before (lowi.launch.shell) and has their own picture;
-   a first start, a door app and a quick page switch keep the plain cover. */
-html.lw-shell #lwLaunch .lwl-s{display:none}
-#lwLaunch .lws{position:absolute;top:0;right:0;bottom:0;left:0;display:block;opacity:1;
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:#fff}
+/* The cover's picture of the companion's world, for someone whose app opens on her tab (lowi.redesign.start = "misty"): the person's own
+   still picture (lowi.launch.poster), a cut to the living world, never a fade (15 Dec 2026). The chat's picture is drawn by #lwShellJs. */
+#lwLaunch .lws{position:absolute;top:0;right:0;bottom:0;left:0;display:block;opacity:1;color:#fff}
 #lwLaunch .lws-misty{background:#0b1020 var(--lw-poster,url(launch/home-poster.webp)) center/cover no-repeat}
-#lwLaunch .lws-grab{left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.38)}
-/* 15 Dec 2026 (owner: "when I open the app, I can still see a glitch for like a split second ... remove all transitions and animations
-   from when you open the app"): opening is a cut, never a fade. The cover's picture is there from its first frame (no lwsIn), the
-   cover goes in one frame when the app is ready (no lwlOut dissolve, as with reduced motion), the world's canvas shows from its first
-   drawn frame (body-world-3d.js attachHome, no 0.6 s fade) and she starts where the picture showed her (jelly-home.js fromPoster).
-   The cover draws no copy of the bar any more: the copy never matched the real one (a text box with a resize corner, tabs without
-   icons), so at the hand-over the text jumped and the icons popped in. The real bar comes with the app, in the same cut. */
-html.lw-launch-out #lwLaunch{animation:none!important;opacity:0!important}
+#lwLaunch .lws-grab{position:absolute;display:block;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);width:38px;height:5px;margin-left:-19px;border-radius:3px;background:rgba(255,255,255,.38)}
 /* the companion tab opened later (Community start): her world's still picture waits behind the 3D world until it shows */
 html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url(launch/home-poster.webp)) center/cover no-repeat}
 </style>
@@ -335,193 +207,32 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   if (window.LowiBoot) return;
   /* 4 Dec 2026 (Emmanuel: "every time I click on the back button, there is this little animation of the stars falling down ... When
      people click on the bubble, it should open immediately"): a Home bubble or the Home button sets lowi.quick (home-doors.js,
-     home-back.js) right before it switches page. That page then opens behind a plain dark frame with no launch scene, no sound and no
-     fade, like Creator Studio. Only a real app start (no fresh mark) plays the launch scene. */
+     home-back.js) right before it switches page. That page then opens behind a plain dark frame, like Creator Studio. */
   var quick = false; try { var qk = +sessionStorage.getItem("lowi.quick") || 0; sessionStorage.removeItem("lowi.quick"); quick = qk > 0 && Date.now() - qk < 15000; } catch(e){}
   if (quick) H.classList.add("lw-quick");
-  /* Oct 28: the app is held back under the launch scene (#lwLaunch, the first thing in the body) until it is finished. The body itself
-     stays visible, so WebKit shows the scene from the first frame (see lwBootCss). */
+  /* The app is built behind the cover (#lwLaunch, the first thing in the body) until it is finished. The body itself stays visible, so
+     WebKit shows the cover from the first frame (see lwBootCss). */
   H.classList.add("lw-boot");
   function now(){ try { return Math.round(performance.now()); } catch(e){ return 0; } }
-  /* Oct 28 evening, Emmanuel: "a sound in there, like when you open Netflix ... that kind of vibration, so it vibrates and
-     sounds almost underwater, as if you were under water in a bubble". An original sound, made here with Web Audio (no file):
-     a deep hum that swells and trembles (tremolo and vibrato: the "vibration"), muffled like under water (a low-pass that
-     opens and closes), a soft wash of water, and little bubbles rising as Home's bubbles come out of Misty. About two seconds.
-     It never holds the app back. Where the browser lets a page play sound on its own (desktop, many Android phones) it plays
-     with the scene. iPhone and iPad (Safari and the home-screen app) let a page make sound only after a tap: there it plays
-     if you touch the screen while the scene is still up, else it stays quiet. It follows the silent switch and mixes with
-     your music (audio session "ambient"), stays quiet when Sound's volume is set to 0, and lowi.launchSound = "0" turns it off. */
-  function chime(c){
-    var t = c.currentTime + .03, out = c.createGain(), lim = c.createDynamicsCompressor();
-    out.gain.value = .3; lim.threshold.value = -12; lim.ratio.value = 12; out.connect(lim); lim.connect(c.destination);
-    function env(g, pts){ g.gain.setValueAtTime(.0001, t); for (var i = 0; i !== pts.length; i++) g.gain.exponentialRampToValueAtTime(pts[i][1], t + pts[i][0]); }
-    /* under water: everything low passes a filter that opens as the bubble forms and closes again */
-    var lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 7;
-    lp.frequency.setValueAtTime(240, t); lp.frequency.exponentialRampToValueAtTime(980, t + .45); lp.frequency.exponentialRampToValueAtTime(300, t + 1.9); lp.connect(out);
-    /* the hum: low voices (the deep one for headphones, the higher ones so a phone speaker carries it), trembling (tremolo) and wavering (vibrato), faster as it fades */
-    var hum = c.createGain(); env(hum, [[.1, .95], [.7, .42], [2.1, .0001]]); hum.connect(lp);
-    var trem = c.createGain(); trem.gain.value = .75; trem.connect(hum);
-    var lfo = c.createOscillator(); lfo.frequency.setValueAtTime(5.2, t); lfo.frequency.linearRampToValueAtTime(8.8, t + 2);
-    var lfoA = c.createGain(); lfoA.gain.value = .3; lfo.connect(lfoA); lfoA.connect(trem.gain); lfo.start(t); lfo.stop(t + 2.2);
-    [[55, "sine", .3], [110, "sine", .36], [164.8, "sine", .3], [220.5, "triangle", .42], [330.8, "sine", .1]].forEach(function(v){
-      var o = c.createOscillator(), g = c.createGain(), vib = c.createGain();
-      o.type = v[1]; o.frequency.setValueAtTime(v[0] * .78, t); o.frequency.exponentialRampToValueAtTime(v[0], t + .32);
-      vib.gain.value = v[0] * .014; lfo.connect(vib); vib.connect(o.frequency);
-      g.gain.value = v[2]; o.connect(g); g.connect(trem); o.start(t); o.stop(t + 2.2);
-    });
-    /* a soft thump as Misty's bubble forms */
-    var th = c.createOscillator(), thg = c.createGain(); th.frequency.setValueAtTime(190, t + .12); th.frequency.exponentialRampToValueAtTime(62, t + .42);
-    thg.gain.setValueAtTime(.0001, t + .12); thg.gain.exponentialRampToValueAtTime(.7, t + .14); thg.gain.exponentialRampToValueAtTime(.0001, t + .6);
-    th.connect(thg); thg.connect(lp); th.start(t + .12); th.stop(t + .65);
-    /* the water: muffled noise swelling and ebbing */
-    var len = Math.floor(c.sampleRate * 2.2), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0), last = 0;
-    for (var i = 0; i !== len; i++) { last = last * .96 + (Math.random() * 2 - 1) * .04; d[i] = last * 6; }
-    var nz = c.createBufferSource(), nf = c.createBiquadFilter(), ng = c.createGain(); nz.buffer = buf;
-    nf.type = "lowpass"; nf.frequency.value = 520; env(ng, [[.35, .22], [1.2, .08], [2.1, .0001]]);
-    nz.connect(nf); nf.connect(ng); ng.connect(out); nz.start(t); nz.stop(t + 2.2);
-    /* bubbles rising as Home's eight bubbles come out of Misty (all together, about 0.3 s in), with a watery echo */
-    var bl = c.createBiquadFilter(), dl = c.createDelay(.5), fb = c.createGain(), wet = c.createGain();
-    bl.type = "lowpass"; bl.frequency.value = 1900; dl.delayTime.value = .13; fb.gain.value = .32; wet.gain.value = .45;
-    bl.connect(out); bl.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(out);
-    for (var j = 0; j !== 8; j++) {
-      var tt = t + .3 + j * .018 + Math.random() * .02, o = c.createOscillator(), g = c.createGain(), f0 = 260 + Math.random() * 220;
-      o.frequency.setValueAtTime(f0, tt); o.frequency.exponentialRampToValueAtTime(f0 * 2.7, tt + .075);
-      g.gain.setValueAtTime(.0001, tt); g.gain.exponentialRampToValueAtTime(.16 - j * .012, tt + .008); g.gain.exponentialRampToValueAtTime(.0001, tt + .1);
-      o.connect(g); g.connect(bl); o.start(tt); o.stop(tt + .12);
-    }
-    return t + 2.3;
+  /* 30 Dec 2026: a tap while the cover is still up is not lost: it is given to the button under it the moment the app is there */
+  var tap = null, down = null;
+  function onDown(e){ down = {x:e.clientX, y:e.clientY}; }
+  function onUp(e){ if (down && Math.abs(e.clientX - down.x) < 12 && Math.abs(e.clientY - down.y) < 12) tap = {x:e.clientX, y:e.clientY, t:Date.now()}; down = null; }
+  document.addEventListener("pointerdown", onDown, true); document.addEventListener("pointerup", onUp, true);
+  function handOn(){
+    document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("pointerup", onUp, true);
+    if (!tap || Date.now() - tap.t > 4000) return;
+    var at = tap; setTimeout(function(){ try { var el = document.elementFromPoint(at.x, at.y), b = el && el.closest && el.closest("button,a[href],[role=button],[role=tab],input,textarea,label"); if (!b) return; if (/^(INPUT|TEXTAREA)$/.test(b.tagName)) b.focus(); else b.click(); } catch(e){} }, 0);
   }
-  function launchSound(){
-    try {
-      if (localStorage.getItem("lowi.launchSound") === "0") return;
-      var wa = null; try { wa = JSON.parse(localStorage.getItem("lowi.worldAudio") || "null"); } catch(e){}
-      if (wa && +wa.vol === 0) return;
-      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-      try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch(e){}
-      var c = new AC(), played = false, gone = false;
-      function off(){ document.removeEventListener("pointerdown", tap, true); document.removeEventListener("touchend", tap, true); }
-      function close(){ if (gone) return; gone = true; off(); try { c.close(); } catch(e){} }
-      function go(){ if (played || gone || c.state !== "running") return; played = true; off(); window.__LOWI_LAUNCH_SOUND = now(); chime(c); setTimeout(close, 2600); }
-      function tap(){ if (played || gone || done) return; try { var p = c.resume(); if (p && p.then) p.then(go, function(){}); else go(); } catch(e){} }
-      try { var p = c.resume(); if (p && p.then) p.then(go, function(){}); } catch(e){}
-      setTimeout(go, 0);
-      document.addEventListener("pointerdown", tap, true); document.addEventListener("touchend", tap, true);
-      /* not allowed and no tap while the scene was up: stay quiet */
-      window.addEventListener("lowi:boot-ready", function(){ setTimeout(function(){ if (!played) close(); }, 400); });
-    } catch(e){}
-  }
-  if (typeof quick !== "undefined" && quick) launchSound = function(){};   /* no launch sound on a bubble or Home switch */
-  launchSound();
+  /* 30 Dec 2026: one cut. The cover leaves in the same frame the app is there; no fade, no sound, nothing left to run out */
   function reveal(why){
     if (done) return; done = true;
     window.__LOWI_BOOT_DONE = why || "ready"; window.__LOWI_BOOT_T = now();
-    /* Oct 28: the launch scene dissolves into Home (0.34 s, taps already go through); then it leaves the page */
-    if (quick) { H.classList.remove("lw-boot"); var Lq = document.getElementById("lwLaunch"); if (Lq && Lq.parentNode) Lq.parentNode.removeChild(Lq); }
-    else { H.classList.add("lw-launch-out"); H.classList.remove("lw-boot"); }
-    if (!quick) setTimeout(function(){ H.classList.remove("lw-launch-out"); var L = document.getElementById("lwLaunch"); if (L && L.parentNode) L.parentNode.removeChild(L); }, 380);
+    H.classList.remove("lw-boot"); H.classList.remove("lw-lean");
+    var L = document.getElementById("lwLaunch"); if (L && L.parentNode) L.parentNode.removeChild(L);
     try { window.dispatchEvent(new CustomEvent("lowi:boot-ready", {detail:{why:window.__LOWI_BOOT_DONE, t:window.__LOWI_BOOT_T}})); } catch(e){}
+    handOn();
   }
-  /* Oct 28 evening: what Home's ring bubbles show right now (icon, number, liquid level and colours), kept in
-     lowi.launch.look so the next launch scene shows the same bubbles (read by the script right after #lwLaunch).
-     Written only while Home is on screen: shortly after Home appears, every 45 s while the app is in front, and when you
-     leave the app. Read-only on Home: it changes nothing there. */
-  function lookVisible(el){
-    for (var n = el; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
-      var cs = getComputedStyle(n); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return false;
-    }
-    var r = el.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !!h && (el.contains(h) || h.tagName === "CANVAS");
-  }
-  /* an icon as Home draws it: its colours and strokes come from Home's stylesheets, so they are written onto the copy */
-  function lookSvg(sv, col){
-    var cl = sv.cloneNode(true), a = [sv].concat([].slice.call(sv.querySelectorAll("*"))), b = [cl].concat([].slice.call(cl.querySelectorAll("*")));
-    var P = ["fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "fill-opacity", "stroke-opacity", "opacity"];
-    for (var i = 0; i !== a.length && i !== b.length; i++) {
-      var cs = getComputedStyle(a[i]);
-      for (var j = 0; j !== P.length; j++) { var v = cs.getPropertyValue(P[j]); if (v) b[i].setAttribute(P[j], v); }
-      b[i].removeAttribute("class"); b[i].removeAttribute("style");
-    }
-    return cl.outerHTML.replace(/currentColor/g, col);
-  }
-  function lookItems(el, r){
-    var it = [];
-    function box(o, q){ o.x = +(q.left - r.left).toFixed(1); o.y = +(q.top - r.top).toFixed(1); o.w = +q.width.toFixed(1); o.h = +q.height.toFixed(1); if (o.o != null) o.o = +(+o.o).toFixed(2); it.push(o); }
-    function firstTop(n){
-      var t = null;
-      for (var c = n.firstChild; c; c = c.nextSibling) {
-        var q = null;
-        if (c.nodeType === 3) { if (!c.nodeValue.trim()) continue; var rg = document.createRange(); rg.selectNodeContents(c); q = rg.getBoundingClientRect(); }
-        else if (c.nodeType === 1) { var cs = getComputedStyle(c); if (cs.position === "absolute" || cs.position === "fixed" || cs.display === "none") continue; q = c.getBoundingClientRect(); }
-        if (q && q.height > 0 && (t == null || q.top < t)) t = q.top;
-      }
-      return t;
-    }
-    (function walk(n, op){
-      for (var c = n.firstChild; c && it.length !== 12; c = c.nextSibling) {
-        if (c.nodeType === 3) {
-          var s = c.nodeValue.replace(/\s+/g, " ").trim(); if (!s) continue;
-          var pc = getComputedStyle(c.parentElement), rg = document.createRange(); rg.selectNodeContents(c); var tq = rg.getBoundingClientRect(); if (tq.width < 1) continue;
-          box({t:"t", s:s.slice(0, 24), fs:+parseFloat(pc.fontSize).toFixed(2), fw:pc.fontWeight, c:pc.color, ls:pc.letterSpacing === "normal" ? 0 : (parseFloat(pc.letterSpacing) || 0),
-            sh:pc.textShadow === "none" ? "" : pc.textShadow, ff:pc.fontFamily, o:op}, tq);
-          continue;
-        }
-        if (c.nodeType !== 1) continue;
-        var cs = getComputedStyle(c); if (cs.display === "none" || cs.visibility === "hidden") continue;
-        var o2 = op * (+cs.opacity); if (o2 < .05) continue;
-        var tag = c.tagName.toLowerCase(), q = c.getBoundingClientRect(), cl = typeof c.className === "string" ? c.className : "";
-        if (tag === "canvas" || /(^|\s)(wh-cell-fill|hb2-fill)(\s|$)/.test(cl)) continue;
-        if (tag === "svg") { if (q.width >= 1) box({t:"s", g:lookSvg(c, cs.color).slice(0, 4000), c:cs.color, fl:cs.filter === "none" ? "" : cs.filter, o:o2}, q); continue; }
-        var pb = getComputedStyle(c, "::before"), mi = pb.webkitMaskImage || pb.maskImage;
-        if (mi && mi !== "none" && /^url\(/.test(mi) && pb.display !== "none") {
-          var pw = parseFloat(pb.width), ph = parseFloat(pb.height), ft = firstTop(c);
-          if (pw > 2 && ph > 2) box({t:"m", u:mi, c:pb.backgroundColor, o:o2 * (+pb.opacity)}, {left:q.left + (q.width - pw) / 2, top:ft != null ? ft - ph - (parseFloat(pb.marginBottom) || 0) : q.top + (q.height - ph) / 2, width:pw, height:ph});
-        }
-        if (q.width >= 8 && q.width <= r.width * .7 && (cs.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor)))
-          box({t:"d", bg:(cs.backgroundImage !== "none" ? cs.backgroundImage + "," : "") + cs.backgroundColor, br:cs.borderRadius,
-            bd:parseFloat(cs.borderTopWidth) ? cs.borderTopWidth + " " + cs.borderTopStyle + " " + cs.borderTopColor : "", bs:cs.boxShadow === "none" ? "" : cs.boxShadow, o:o2}, q);
-        walk(c, o2);
-      }
-    })(el, 1);
-    return it;
-  }
-  function lookLiquid(el, o){
-    var C = window.LowiBubbles && window.LowiBubbles.core, P = null;
-    if (!C) return;
-    if (o.k === "gap") {
-      var st = null; try { st = window.LowiFastBubble && LowiFastBubble.state && LowiFastBubble.state(); } catch(e){}
-      if (!st || !st.on) return;
-      P = C.liquidColors("fast", H.getAttribute("data-theme") === "light", !!st.done); o.f = +Math.min(1, +st.target || 0).toFixed(3);
-    } else {
-      var f = el.querySelector(".wh-cell-fill, .hb2-fill"), hh = el.clientHeight; if (!f || !hh) return;
-      var fr = f.offsetHeight / hh; if (!(fr > .015)) return;
-      P = C.parseGradient(getComputedStyle(f).backgroundImage); o.f = +Math.min(1, fr).toFixed(3);
-    }
-    if (P && P.top && P.bot) o.c = [P.top.join(","), P.bot.join(","), P.a1, P.a2]; else o.f = 0;
-  }
-  function lookSave(){
-    try {
-      if (!done || document.getElementById("lwLaunch")) return;
-      var els = document.querySelectorAll("[data-orbit]"), out = {}, n = 0;
-      for (var i = 0; i !== els.length; i++) {
-        var el = els[i], k = el.getAttribute("data-orbit"), r = el.getBoundingClientRect();
-        if (!k || out[k] || r.width < 30 || !lookVisible(el)) continue;
-        var o = {k:k, w:+r.width.toFixed(1), it:lookItems(el, r), f:0}; lookLiquid(el, o); delete o.k; out[k] = o; n++;
-      }
-      if (n < 6) return;
-      /* Oct 28 late: and Home's ring itself (home-orbit-v2.js --o8-*), so the next launch scene lands exactly on it */
-      var hs = H.style, g = {w:window.innerWidth, h:window.innerHeight, x:parseFloat(hs.getPropertyValue("--o8-cx")), y:parseFloat(hs.getPropertyValue("--o8-cy")),
-        r:parseFloat(hs.getPropertyValue("--o8-r")), d:parseFloat(hs.getPropertyValue("--o8-d"))};
-      var look = {v:1, t:Date.now(), b:out}; if (g.x > 0 && g.y > 0 && g.r > 40 && g.d > 30) look.g = g;
-      /* Nov 24 2026: and your world's aura colours, so the launch glow is already your world's colour */
-      var aa = (hs.getPropertyValue("--wh-aura-a") || "").trim(), ab = (hs.getPropertyValue("--wh-aura-b") || "").trim();
-      if (/^#[0-9a-f]{3,8}$/i.test(aa) && /^#[0-9a-f]{3,8}$/i.test(ab)) look.au = [aa, ab];
-      localStorage.setItem("lowi.launch.look", JSON.stringify(look));
-    } catch(e){}
-  }
-  window.addEventListener("lowi:boot-ready", function(){ setTimeout(lookSave, 2500); });
-  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "hidden") lookSave(); });
-  window.addEventListener("pagehide", lookSave);
-  if (window.setInterval) window.setInterval(function(){ if (document.visibilityState === "visible") lookSave(); }, 45000);
   /* Stylesheets still on their way get a short moment, so the first frame is already styled. */
   function sheetsIn(){
     var ls = document.querySelectorAll('link[rel="stylesheet"]'), wait = [];
@@ -566,6 +277,9 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
        jumps; it just stops adding the two waits up. */
     function go(){
       if (done || go.on) return; go.on = 1;
+      /* 30 Dec 2026: the app that opens on the chat is laid out now, once, behind the cover; everything that measured while there was
+         nothing to measure looks again (resize) */
+      if (H.classList.contains("lw-lean")) { H.classList.remove("lw-lean"); window.__LOWI_BOOT_U = now(); try { window.dispatchEvent(new Event("resize")); } catch(e){} }
       var w = { on: false, at: 0 };
       worldIn(function(){ w.on = true; w.at = Date.now(); });
       goNow(w);
@@ -581,6 +295,9 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
         else if (sig === last) same++; else { same = 0; last = sig; }
         /* Nov 24 2026 (Emmanuel: "the fastest app opening in the world"): Home's layout almost never holds still for three polls (its
            bubbles breathe), so every launch waited the full 0.7 s. Two still polls or 0.35 s, and 0.15 s after the world is in. */
+        /* 30 Dec 2026: with the kept picture of the chat up there is no hurry: it waits (at most 2.5 s) until the living chat has its
+           messages, so the picture is never swapped for an empty room */
+        if (H.classList.contains("lw-shot") && Date.now() - q < 2500 && !document.querySelector("#cmList .cm-msg")) { setTimeout(poll, 60); return; }
         if (seen && same >= 2) { fin("still"); return; }
         if (seen && Date.now() - q >= 350 && Date.now() - w.at >= 150) { fin("max"); return; }
         setTimeout(poll, 60);
@@ -588,6 +305,9 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
       poll();
     }
     window.__LOWI_BOOT_S = now();
+    /* 30 Dec 2026: under the chat's cover the page is laid out only after every module has started (they start on the same event as this);
+       each one measures something, and with nothing laid out yet that costs nothing */
+    if (H.classList.contains("lw-lean")) { var g0 = go; go = function(){ setTimeout(g0, 0); }; }
     if (!left) { go(); return; }
     var fin = function(){ if (--left <= 0) go(); };
     for (var i = 0; i < wait.length; i++) { wait[i].addEventListener("load", fin, {once:true}); wait[i].addEventListener("error", fin, {once:true}); }
@@ -597,7 +317,6 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
     /* apple-ui.js calls this once every companion file has run (or failed) */
     loaded: function(){ files = true; window.__LOWI_BOOT_FILES = now(); settle(); },
     reveal: reveal,
-    look: lookSave,
     done: function(){ return done; },
     state: function(){ return {done:done, dom:dom, files:files, why:window.__LOWI_BOOT_DONE || ""}; }
   };
@@ -606,6 +325,8 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   setTimeout(function(){ reveal("cap"); }, cap);
 })();
 </script>
+<link rel="stylesheet" href="instant.css?v=20261230-042919"><!-- 30 Dec 2026: no screen fades, slides or pops in or out -->
+<script src="page-flags.js?v=20261230-042919"></script><!-- 30 Dec 2026: what is open, as marks on html, so no style rule has to search the page for it -->
 <script id="lwPre">/* 12 Dec 2026 (rd-launch): which screen the app opens on, decided before anything draws. The app opens on Community unless
    lowi.redesign.start = "misty" (the companion's world); where the app actually landed last time (lowi.launch.shell, kept by #lwShellJs)
    wins while that setting has not changed since, so the cover never shows a screen the app does not open on.
@@ -646,6 +367,7 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
   var tab = st === "community" ? "foryou" : st === "misty" ? "home" : settled() ? "foryou" : "home";
   var known = !!S && !/(^|\s)(lowi-door|lw-quick)(\s|$)/.test(H.className);
   window.LowiLaunch = { tab: tab, start: tab === "home" ? "misty" : "community", known: known, shell: S };
+  if (tab === "foryou" && /(^|\s)lw-boot(\s|$)/.test(H.className)) H.classList.add("lw-lean");   /* 30 Dec 2026: see lwBootCss */
   if (tab !== "home") return;   /* 20 Dec 2026: behind Community the world's files load after the chat has drawn, never beside it */
   if (known) { var pl = document.createElement("link"); pl.rel = "preload"; pl.as = "image"; pl.href = "launch/home-poster.webp"; document.head.appendChild(pl); }
   ["vendor/three-0.160.1.module.min.js?v=20261230-042919", "body-world-3d-scene.js?v=20261230-042919"].forEach(function(h){
@@ -783,70 +505,24 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
 <script src="cam-sheet.js?v=20261230-042919"></script>
 </head>
 <body>
-<div id="lwLaunch" aria-hidden="true"><i class="lwl-neb"></i><i class="lwl-s" style="--x:43.3vw;--y:77.8vh;--s:2px;--t:2.5s;--dl:0.58s"></i><i class="lwl-s" style="--x:87.1vw;--y:75.9vh;--s:1.5px;--t:2.4s;--dl:0.71s"></i><i class="lwl-s" style="--x:81.7vw;--y:88.2vh;--s:2px;--t:3.6s;--dl:1.00s"></i><i class="lwl-s" style="--x:58.0vw;--y:76.8vh;--s:2.5px;--t:2.5s;--dl:0.47s"></i><i class="lwl-s" style="--x:11.5vw;--y:16.1vh;--s:1.5px;--t:2.3s;--dl:0.84s"></i><i class="lwl-s" style="--x:89.5vw;--y:68.9vh;--s:2px;--t:3.1s;--dl:0.58s"></i><i class="lwl-s" style="--x:93.9vw;--y:79.1vh;--s:2.5px;--t:2.3s;--dl:1.02s"></i><i class="lwl-s" style="--x:83.6vw;--y:90.5vh;--s:2px;--t:3.1s;--dl:1.09s"></i><i class="lwl-s" style="--x:77.4vw;--y:49.2vh;--s:2px;--t:2.6s;--dl:0.21s"></i><i class="lwl-s" style="--x:79.6vw;--y:90.1vh;--s:2.5px;--t:3.0s;--dl:0.91s"></i><i class="lwl-s" style="--x:55.8vw;--y:5.5vh;--s:2px;--t:2.6s;--dl:0.64s"></i><i class="lwl-s" style="--x:37.8vw;--y:71.8vh;--s:2px;--t:2.8s;--dl:1.10s"></i><i class="lwl-s" style="--x:81.1vw;--y:77.8vh;--s:2.5px;--t:3.5s;--dl:0.91s"></i><i class="lwl-s" style="--x:89.0vw;--y:18.1vh;--s:2px;--t:3.0s;--dl:1.19s"></i><span class="lwl-m"><span class="lwl-cw"><i class="lwl-core"></i></span><i class="lwl-glass"></i><svg class="lwl-gl" width="48" height="48" viewBox="0 0 48 48" focusable="false"><defs><radialGradient id="lwlGlintG"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d4f4ff"/><stop offset="1" stop-color="#8fe7ff" stop-opacity="0"/></radialGradient></defs><path fill="url(#lwlGlintG)" d="M24 0C25.6 15.4 32.6 22.4 48 24C32.6 25.6 25.6 32.6 24 48C22.4 32.6 15.4 25.6 0 24C15.4 22.4 22.4 15.4 24 0Z"/></svg></span><span class="lwl-arm" style="--a:-90deg"><span class="lwl-mv"><b class="lwl-b" data-k="settings" style="--a:-90deg;--i:0"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:-45deg"><span class="lwl-mv"><b class="lwl-b" data-k="water" style="--a:-45deg;--i:1"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:0deg"><span class="lwl-mv"><b class="lwl-b" data-k="move" style="--a:0deg;--i:2"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:45deg"><span class="lwl-mv"><b class="lwl-b" data-k="scan" style="--a:45deg;--i:3"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:90deg"><span class="lwl-mv"><b class="lwl-b" data-k="joy" style="--a:90deg;--i:4"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:135deg"><span class="lwl-mv"><b class="lwl-b" data-k="sleep" style="--a:135deg;--i:5"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:180deg"><span class="lwl-mv"><b class="lwl-b" data-k="gap" style="--a:180deg;--i:6"><i><i class="lwl-lq"></i></i></b></span></span><span class="lwl-arm" style="--a:225deg"><span class="lwl-mv"><b class="lwl-b" data-k="fuel" style="--a:225deg;--i:7"><i><i class="lwl-lq"></i></i></b></span></span></div><script>/* Oct 28 evening: Home's own bubbles. Each bubble shows what Home showed when you last left it (lowi.launch.look, written by
-   lwBootJs: icon, number, liquid level and colours); before that, Home's icons (LWL_DEF, taken from Home itself by
-   tools/startup/launch-look.cjs). A bubble that is dry on Home glows in its own colour. Then the scene is built at once, so
-   WebKit can show it before the rest of the page is read. */
-(function(){
-  var L = document.getElementById("lwLaunch"), S = null, D = /*LWL_DEF*/{"settings":{"w":88,"it":[{"t":"s","g":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><path d=\"M4 6.5A2.5 2.5 0 0 1 6.5 4h7A2.5 2.5 0 0 1 16 6.5v4a2.5 2.5 0 0 1-2.5 2.5H9l-3 2.5V13h0.5A2.5 2.5 0 0 1 4 10.5zM18.5 9.5A1.5 1.5 0 0 1 20 11v4a2 2 0 0 1-2 2h-.5v2.5l-3-2.5H12a2 2 0 0 1-1.6-.8\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><\/path><\/svg>","c":"rgb(255, 255, 255)","fl":"drop-shadow(rgba(0, 30, 80, 0.6) 0px 1px 4px)","o":1,"x":29,"y":28,"w":29.9,"h":29.9}]},"water":{"w":88,"it":[{"t":"m","u":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5c3.6 4.4 6 7.4 6 10.3a6 6 0 0 1-12 0c0-2.9 2.4-5.9 6-10.3z'/%3E%3C/svg%3E\")","c":"rgb(255, 255, 255)","o":1,"x":30.8,"y":30.8,"w":26.4,"h":26.4}]},"move":{"w":88,"it":[{"t":"m","u":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.2-5.5 4.6 11 2.2-5.5h5'/%3E%3C/svg%3E\")","c":"rgb(255, 255, 255)","o":1,"x":30.8,"y":30.8,"w":26.4,"h":26.4}]},"scan":{"w":88,"it":[{"t":"s","g":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><path d=\"M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.5-2.2h6l1.5 2.2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM15.6 13a3.6 3.6 0 1 1-7.2 0 3.6 3.6 0 0 1 7.2 0z\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><\/path><\/svg>","c":"rgb(255, 255, 255)","fl":"drop-shadow(rgba(0, 30, 80, 0.6) 0px 1px 4px)","o":1,"x":29,"y":28,"w":29.9,"h":29.9}]},"joy":{"w":88,"it":[{"t":"s","g":"<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><path d=\"M12 3.5l2.4 2.6M12 3.5L9.6 6.1M12 20.5l2.4-2.6M12 20.5l-2.4-2.6M3.5 12l2.6-2.4M3.5 12l2.6 2.4M20.5 12l-2.6-2.4M20.5 12l-2.6 2.4\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><\/path><circle cx=\"12\" cy=\"12\" r=\"2.6\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><\/circle><\/svg>","c":"rgb(255, 255, 255)","fl":"drop-shadow(rgba(0, 30, 80, 0.6) 0px 1px 4px)","o":1,"x":30.8,"y":30.8,"w":26.4,"h":26.4}]},"sleep":{"w":88,"it":[{"t":"s","g":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><path d=\"M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.2 6.2 0 0 0 10.1 10.1z\" fill=\"none\" stroke=\"rgb(255, 255, 255)\" stroke-width=\"1.8px\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill-opacity=\"1\" stroke-opacity=\"1\" opacity=\"1\"><\/path><\/svg>","c":"rgb(255, 255, 255)","fl":"drop-shadow(rgba(0, 30, 80, 0.6) 0px 1px 4px)","o":1,"x":29,"y":28,"w":29.9,"h":29.9}]},"gap":{"w":88,"it":[{"t":"m","u":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 9v4.5l3 2M9.5 2.5h5M12 21.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15z'/%3E%3C/svg%3E\")","c":"rgb(255, 255, 255)","o":1,"x":30.8,"y":30.8,"w":26.4,"h":26.4}]},"fuel":{"w":88,"it":[{"t":"m","u":"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L21 8H6.2'/%3E%3Ccircle cx='10' cy='20' r='1.4'/%3E%3Ccircle cx='17' cy='20' r='1.4'/%3E%3C/svg%3E\")","c":"rgb(255, 255, 255)","o":1,"x":30.8,"y":30.8,"w":26.4,"h":26.4}]}}/*LWL_DEF_END*/;
-  try { S = JSON.parse(localStorage.getItem("lowi.launch.look") || "null"); } catch(e){}
-  if (!S || S.v !== 1 || !S.b) S = null;
-  /* Oct 28 late: Home's ring as you last saw it (centre, radius, bubble size), only on a screen of the same size, so the scene's
-     bubbles fly straight to Home's spots and nothing under them changes while they move (see lwBootCss) */
-  try {
-    var g = S && S.g, W = window.innerWidth, Hh = window.innerHeight;
-    if (g && Math.abs(g.w - W) < 2 && Math.abs(g.h - Hh) < 2 && g.r > 40 && g.d > 30 && g.x > 0 && g.y > 0 && g.x < W && g.y < Hh) {
-      L.style.setProperty("--lws-x", +g.x + "px"); L.style.setProperty("--lws-y", +g.y + "px"); L.style.setProperty("--lws-r", +g.r + "px"); L.style.setProperty("--lws-d", +g.d + "px");
-    }
-  } catch(e){}
-  try { var au = S && S.au; if (au && /^#[0-9a-f]{3,8}$/i.test(au[0]) && /^#[0-9a-f]{3,8}$/i.test(au[1])) { L.style.setProperty("--lwl-ca", au[0]); L.style.setProperty("--lwl-cb", au[1]); } } catch(e){}
-  var C = {settings:"255,176,206|226,96,150", water:"110,200,255|40,120,240", move:"150,255,210|30,190,150", scan:"255,228,150|236,176,52",
-    joy:"120,255,190|20,210,130", sleep:"190,170,255|120,100,230", gap:"118,210,238|52,92,188", fuel:"255,214,150|236,150,70"};
-  function z(v, w){ return "calc(var(--lwl-d) * " + (+v / w).toFixed(4) + ")"; }
-  function item(q, w){
-    var e = null, t = q && q.t;
-    if (t === "t") {
-      e = document.createElement("span"); e.textContent = String(q.s).slice(0, 24);
-      e.style.fontSize = z(q.fs, w); e.style.lineHeight = z(q.h, w); e.style.fontWeight = q.fw || ""; e.style.color = q.c || "#fff";
-      if (q.ls) e.style.letterSpacing = z(q.ls, w); if (q.sh) e.style.textShadow = q.sh; if (q.ff) e.style.fontFamily = q.ff;
-    } else if (t === "s") {
-      if (!/^<svg[\s>]/.test(q.g || "") || /<script|<foreignObject|\son[a-z]+\s*=|javascript:/i.test(q.g)) return null;
-      e = document.createElement("span"); e.innerHTML = q.g; e.style.color = q.c || "#fff"; if (q.fl) e.style.filter = q.fl;
-    } else if (t === "m") {
-      if (!/^url\(/.test(q.u || "")) return null;
-      e = document.createElement("i"); e.className = "lwl-mk"; e.style.webkitMaskImage = q.u; e.style.maskImage = q.u; e.style.background = q.c || "#fff";
-    } else if (t === "d") {
-      e = document.createElement("i"); e.style.background = q.bg || ""; e.style.borderRadius = q.br || "50%";
-      if (q.bd) e.style.border = q.bd; if (q.bs) e.style.boxShadow = q.bs;
-    } else return null;
-    e.style.left = z(q.x + w * .02, w); e.style.top = z(q.y + w * .02, w); e.style.width = z(q.w, w); e.style.height = z(q.h, w);
-    if (q.o != null && q.o < 1) e.style.opacity = q.o;
-    return e;
-  }
-  var bs = L.querySelectorAll(".lwl-b");
-  for (var i = 0; i !== bs.length; i++) try {
-    var b = bs[i], k = b.getAttribute("data-k"), s = S && S.b[k], d = D && D[k], c = (C[k] || "200,225,255|120,170,255").split("|");
-    if (s && s.f > .015 && s.c && s.c.length === 4) { b.style.setProperty("--l", Math.min(1, +s.f)); b.style.setProperty("--t", s.c[0]); b.style.setProperty("--u", s.c[1]); b.style.setProperty("--a1", s.c[2]); b.style.setProperty("--a2", s.c[3]); }
-    else { b.className += " lwl-dry"; b.style.setProperty("--t", c[0]); b.style.setProperty("--u", c[1]); }
-    var src = (s && s.it && s.it.length) ? s : d, it = (src && src.it) || [], w = (src && src.w) || 88, ct = document.createElement("span");
-    ct.className = "lwl-ct";
-    for (var j = 0; j !== it.length && j !== 12; j++) { var e = item(it[j], w); if (e) ct.appendChild(e); }
-    b.firstChild.appendChild(ct);
-  } catch(e){}
-  /* the motion is set going now, before the first frame: an animation's clock starts with the first frame it is drawn in, so the
-     first frame on screen is its first frame (the same picture as the startup image), and from there the phone's compositor
-     plays it (only transform and opacity, constant keyframes), even while the page underneath is still busy loading. Waiting
-     for animation frames instead would hold the scene still for as long as the page keeps the main thread busy. */
-  if (!/(^|\s)lwl-go(\s|$)/.test(L.className)) L.className += " lwl-go";
-  try { window.__LOWI_LAUNCH_GO = Math.round(performance.now()); } catch(e){}
-})();
-document.getElementById("lwLaunch").offsetWidth</script>
-<script id="lwShellJs">/* 12 Dec 2026 (rd-launch, owner: "it feels slow and weird"): the cover shows the screen the app opens on from the first frame
-   (#lwShellCss): the companion's world as a still picture, the person's own (lowi.launch.poster, taken from the 3D world on Home) when
-   one was taken on a screen of this size. (Until 13 Dec also Community's feed shell, until 15 Dec a copy of the Talk bar.) Then the real
-   screen loads underneath and replaces the cover in one frame. */
+<div id="lwLaunch" aria-hidden="true"><svg class="lwl-gl" width="48" height="48" viewBox="0 0 48 48"><path d="M24 0v48M0 24h48" stroke="#0b0b0d" stroke-width="2"/></svg></div><script id="lwShellJs">/* What the cover shows from its first frame (12 Dec 2026, "it feels slow and weird"; 30 Dec 2026, "you click and it's opened"):
+   the app opens on the chat -> the chat as it was last seen on this phone (lowi.launch.shot, launch-shot.js: plain boxes, lines of text,
+   icons and picture addresses, no markup of the app). It is drawn in a shadow root, so none of the app's own style sheets, which arrive
+   while it is up, can touch it. Only for the person signed in and this size of screen; anything else is thrown away.
+   the app opens on the companion -> her world as a still picture, the person's own (lowi.launch.poster). */
 (function(){
   var D = document, H = D.documentElement, L = D.getElementById("lwLaunch"), A = window.LowiLaunch;
+  function shot(){
+    try {
+      var S = JSON.parse(localStorage.getItem("lowi.launch.shot") || "null"); if (!S) return;
+      var a = JSON.parse(localStorage.getItem("lowi.auth") || "null"), u = (a && a.user && a.user.id) || "";
+      if (S.v !== 1 || !S.html || !u || S.u !== u) { localStorage.removeItem("lowi.launch.shot"); return; }
+      if (Math.abs(S.w - innerWidth) > 1 || Math.abs(S.h - innerHeight) > 1 || /<script|<iframe|javascript:|\son[a-z]+\s*=/i.test(S.html)) return;
+      var r = L.attachShadow({mode:"open"});
+      r.innerHTML = '<style>*{box-sizing:border-box}i,b,img{position:absolute;display:block;margin:0;padding:0;border:0;font-style:normal}b{white-space:pre;font-weight:400}</style>' + S.html + '<slot></slot>';
+      H.classList.add("lw-shot"); window.__LOWI_SHELL_T = Math.round(performance.now());
+    } catch(e){}
+  }
   function poster(){
     try { var P = JSON.parse(localStorage.getItem("lowi.launch.poster") || "null");
       /* 16 Dec 2026 (owner: "when I open my app, the camera opens and shows something completely different"): only a picture taken of the
@@ -859,7 +535,8 @@ document.getElementById("lwLaunch").offsetWidth</script>
   /* 13 Dec 2026 (owner: "opening the app now shows the companion in its earlier stage"): the stock picture shows an egg, not their
      companion, so the world cover is drawn only from the person's own picture; without one the plain cover stays */
   var pu = poster(); if (pu) { H.style.setProperty("--lw-poster", 'url("' + pu + '")'); H.classList.add("lw-poster"); }
-  if (!L || !A || !A.known || !/(^|\s)lw-boot(\s|$)/.test(H.className)) return;
+  if (!L || !A || (!A.known && A.tab !== "foryou") || !/(^|\s)lw-boot(\s|$)/.test(H.className)) return;
+  if (A.tab === "foryou" && L.attachShadow) shot();
   if (A.tab !== "home" || !pu) return;   /* 13 Dec 2026: only the person's own world; never a Community skeleton */
   /* 15 Dec 2026: the picture of her world and the grab handle Home has, nothing else: no copy of the bar (see #lwShellCss), the real bar
      comes with the app in the same cut */
@@ -938,12 +615,14 @@ document.getElementById("lwLaunch").offsetWidth</script>
   window.addEventListener("pagehide", save);
   setInterval(function(){ if (D.visibilityState === "visible") save(); }, 45000);
   window.LowiLaunchSave = save; save.asOpens = asOpens;
-})();</script>
+})();
+document.getElementById("lwLaunch").offsetWidth</script>
 <link rel="stylesheet" href="store-page.css?v=20261230-042919"><script src="store-page.js?v=20261230-042919"></script><!-- Nov 23 2026: app-store-style first page for new visitors in a browser -->
 <link rel="stylesheet" href="install-replay.css?v=20261230-042919"><script src="install-replay.js?v=20261230-042919"></script><!-- Nov 23 2026: Get on a phone plays Safari's own Add to Home Screen steps as a replay -->
 <script src="account-ask.js?v=20261230-042919"></script>
 <script src="play-first.js?v=20261230-042919"></script><!-- Dec 13 2026: a new visitor plays the game first; the store page with Register comes after --><!-- Dec 13 2026: try first; the free account and the Home Screen are asked after the wow -->
 
+<script src="launch-shot.js?v=20261230-042919"></script><!-- 30 Dec 2026: keeps the chat as last seen, the picture the next opening starts with -->
 <script src="power-saver.js?v=20261230-042919"></script>
 <script id="igFresh">/* install-guide.js: was storage empty before anything ran? (a first start from the iPhone Home Screen = just added) */try{if(window.__lowiFresh==null)window.__lowiFresh=localStorage.length===0}catch(e){}</script>
 <!-- Oct 28 2026 item 29: light crash log (JS errors + a page that died in front), shown in Profil > Über & Hinweise -->
@@ -12333,14 +12012,11 @@ async function checkUpdate(force){ if (!validBuild(BUILD) || location.protocol =
     if (v.build <= BUILD || failedRecently(v.build)) { clearUpd(); return; }
     /* Oct 26 2026 (Emmanuel, 5:30 AM: "you're supposed to push out the update silently. It's annoying when people get notified of
        every update. So, no more notification updates."): a newer build NEVER asks. No "New version" banner, no "I've got something
-       new for you!" card on the orb, no "Update loaded". It loads by itself: the next time the app opens (the page is fetched
-       network-first), or quietly right here when the app comes back after at least 10 minutes away (updAway / quietLoad). */
-    coldLoad(v.build); clearUpd(); quietLoad(v.build); } catch(e){} finally { checking = false; } }
-/* 13 Dec 2026 (owner: "I opened my app and nothing has been changed"): a waiting build loads as soon as the app is opened again
-   (back after 20 s away), not only after 10 minutes. Still never under the fingers (quietBusy). */
-const QUIET_AWAY = 20 * 1000;
-let hiddenAt = 0, backAt = 0, awayMs = 0;
-function updAway(ms){ awayMs = ms; backAt = Date.now(); }
+       new for you!" card on the orb, no "Update loaded". It comes onto the phone by itself (fetchAhead) and is there the next time
+       the app is opened. 30 Dec 2026: the page never loads itself again while somebody looks at it (awayLoad). */
+    clearUpd(); fetchAhead(v.build); } catch(e){} finally { checking = false; } }
+let hiddenAt = 0, awayMs = 0;
+function updAway(ms){ awayMs = ms; }
 function quietBusy(){ /* never under the user's fingers: a focused field, a written draft, setup or a tutorial on screen */
   try { const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || "") ) return true; if (a && a.isContentEditable) return true;
     const f = document.querySelectorAll("textarea, input[type=text], input[type=search], input:not([type])"); for (let k = 0; k < f.length; k++) if (String(f[k].value || "").trim()) return true;
@@ -12367,38 +12043,23 @@ async function buildOnPhone(b){
   const r = await (await caches.open(name)).match(new URL(reg.scope).pathname); if (!r) return "";
   const m = /name="lowi-build"\s+content="(\d{8}-\d{6})"/.exec((await r.text()).slice(0, 16384));
   return m && m[1] === b ? "cached" : ""; }
-/* 21 Dec 2026 (the owner kept sending screenshots of bugs that were already fixed: "This is incorrect. I have updated ..."): the page
-   opens from the phone first (sw.js, cache-first), so a release only showed on the launch AFTER the next one. A fresh launch that
-   finds a newer build live now waits for it to be on the phone (at most COLD_MAX) and opens it by itself, but only while nobody has
-   touched the screen since the app opened and nothing is being typed or played (quietBusy). Once per build, like quietLoad. */
-const COLD_MAX = 40000; let coldOn = false, coldTouched = false;
-let lastTouchAt = 0;
-try { ["pointerdown", "keydown", "touchstart"].forEach(ev => window.addEventListener(ev, () => { coldTouched = true; lastTouchAt = Date.now(); }, {capture:true, passive:true})); } catch(e){}
-function coldLoad(b){ if (typeof performance !== "object" || !performance.now || typeof setTimeout !== "function") return; if (coldOn || coldTouched || !validBuild(b) || updating || performance.now() > COLD_MAX) return;
-  try { if (localStorage.getItem("lowi.upd.quiet") === b) return; } catch(e){ return; }
-  coldOn = true;
-  const step = () => { if (coldTouched || updating || performance.now() > COLD_MAX + 5000) return;
-    buildOnPhone(b).catch(() => "").then(how => {
-      if (how !== "cached") { setTimeout(step, 1500); return; }
-      if (coldTouched || updating || document.visibilityState !== "visible" || navigator.onLine === false || quietBusy()) return;
-      try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; }
-      updating = true; location.reload(); }); };
-  step(); }
-let quietAsk = false;
-function quietLoad(b){ if (!validBuild(b) || updating || quietAsk || navigator.onLine === false) return;
-  if (awayMs < QUIET_AWAY || !backAt || Date.now() - backAt > 15000) return; /* only right after coming back from a long time away */
-  if (quietBusy()) return;
-  try { if (localStorage.getItem("lowi.upd.quiet") === b) return; } catch(e){ return; }
-  quietAsk = true;
-  buildOnPhone(b).catch(() => "").then(how => { quietAsk = false;
-    /* 21 Dec 2026: not on the phone yet (the worker is still fetching it): look again for the rest of the 15 s, while nobody touches the screen */
-    if (!how && !updating && typeof setTimeout === "function" && Date.now() - backAt < 13000 && lastTouchAt < backAt) { setTimeout(() => quietLoad(b), 1500); return; }
-    if (!how || updating || document.visibilityState !== "visible" || Date.now() - backAt > 15000 || quietBusy()) return;
-    try { if (localStorage.getItem("lowi.upd.quiet") === b) return; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return; } /* once per build: never a reload loop */
-    awayMs = 0; updating = true;
-    if (how === "cached") { location.reload(); return; }   /* the worker opens the saved page of the new build: nothing is downloaded */
-    const u = new URL(location.href); u.searchParams.set("v", b); u.searchParams.set("r", String(Date.now())); u.searchParams.set("q", "1");
-    location.replace(u.pathname + u.search + u.hash); }); }
+/* 30 Dec 2026 (owner: "it flashes, it opens, but then it flashes black, and then it flashes"): that was this file. An opening that found
+   a newer build live waited until it was on the phone and then loaded the page again by itself, a few seconds after the app had
+   opened (coldLoad, 21 Dec), and so did coming back after 20 s away (quietLoad, 13 Dec). On a day with ten releases nearly every
+   opening went: the app, black, the app. NOW nothing loads again while somebody looks. A newer build is fetched onto the phone in the
+   background as soon as the app sees it (fetchAhead; the app asks at every opening, every return and every minute it is open), and the
+   change of page happens when the app is left: closed, the next opening is the new build; only put away, the page loads itself anew
+   while it is out of sight (awayLoad), and only when the chat lies there exactly as the app opens (LowiShot.asOpens), so coming back
+   shows what you left. Never in the middle of something (quietBusy), never while a picture is being picked, once per build. */
+let readyBuild = "", aheadT = 0, pickAt = 0;
+try { document.addEventListener("click", e => { const t = e.target; if (t && t.closest && t.closest('input[type="file"],label')) pickAt = Date.now(); }, true); } catch(e){}
+function fetchAhead(b, n){ if (!validBuild(b) || b <= BUILD || readyBuild === b || updating) return; clearTimeout(aheadT);
+  buildOnPhone(b).catch(() => "").then(how => { if (how === "cached") { readyBuild = b; return; }
+    if (!how && (n || 0) < 40) aheadT = setTimeout(() => fetchAhead(b, (n || 0) + 1), 3000); }); }
+function awayLoad(){ const b = readyBuild; if (!b || updating || document.visibilityState !== "hidden" || Date.now() - pickAt < 5 * 60000 || quietBusy()) return false;
+  try { if (!(window.LowiShot && LowiShot.asOpens())) return false; if ([].some.call(document.querySelectorAll("audio,video"), m => !m.paused && !m.ended && !m.muted)) return false;
+    if (localStorage.getItem("lowi.upd.quiet") === b) return false; localStorage.setItem("lowi.upd.quiet", b); sessionStorage.setItem("lowi.upd.q", b); } catch(e){ return false; } /* once per build: never a reload loop */
+  updating = true; location.reload(); return true; }
 /* tap: everything is already saved on the phone, so load the new build past every cache right away.
    Oct 15 (frozen update fix): the tap no longer waits on the service worker. On some iPhones its promises never settle,
    which left "Update" greyed out forever. Now the tap shows progress at once and navigates; if this page is still here
@@ -12438,7 +12099,7 @@ function afterUpdate(){ let want = ""; try { want = sessionStorage.getItem("lowi
   try { if (BUILD) localStorage.setItem("lowi.build", BUILD); } catch(e){} }
 function sw(){ if (!("serviceWorker" in navigator) || location.protocol !== "https:") return;
   navigator.serviceWorker.register("sw.js", {scope:"./", updateViaCache:"none"}).then(reg => { try { reg.update(); } catch(e){} }).catch(() => {}); }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { hiddenAt = Date.now(); setTimeout(awayLoad, 1500); setTimeout(awayLoad, 20000); return; }
   if (document.visibilityState === "visible") { if (hiddenAt) { updAway(Date.now() - hiddenAt); hiddenAt = 0; } checkUpdate(true); if (!live && !booting) boot(); } });
 window.addEventListener("pageshow", () => checkUpdate(true));
 window.addEventListener("focus", () => checkUpdate());
@@ -22125,8 +21786,8 @@ window.LowiF3 = {paint, state, next, go, w, claim, skip:id => { const r = skip(i
 #tab-home #r3aMorn.f3b-fold.f3b-open .r3a-mhd{margin-bottom:10px}
 #tab-home #r3aMorn.f3b-fold:not(.f3b-open) .r3a-mgrid{display:none}
 #tab-home #r3aMorn.f3b-fold:not(.f3b-open){padding-top:12px;padding-bottom:12px}
-html:has(#g1Tour) #tab-home #r3aMorn.f3b-fold .r3a-mgrid{display:grid!important}
-html:has(#g1Tour) #tab-home #r3aMorn.f3b-fold .r3a-mhd{margin-bottom:10px}
+html.on-tour1:not(#_) #tab-home #r3aMorn.f3b-fold .r3a-mgrid{display:grid!important}
+html.on-tour1:not(#_) #tab-home #r3aMorn.f3b-fold .r3a-mhd{margin-bottom:10px}
 #tab-home #r3aMorn.f3b-fold .r3a-mhd{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:3px}
 #tab-home #r3aMorn.f3b-fold .r3a-mhd > div:first-child{grid-column:1;grid-row:1}
 #tab-home #r3aMorn.f3b-fold .r3a-msum{grid-column:1;grid-row:2;min-width:0;text-align:left}

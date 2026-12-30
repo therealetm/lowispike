@@ -932,3 +932,16 @@ On the phone: `lowi.me.place` = the question about the place was asked once.
 - `job_create` (studio-mcp) for `talk_video` also takes `format: "text"`, `burn` (false = no text in the video), `clothes: "video"`, `placePic: true` (then an upload address for `place.jpg` comes back) and `where` (the id of one of the person's own saved places; anything else counts for nothing). The stored payload has `format`, `burn`, `clothes`; the photo of the place is only its name in `inputs`.
 - The done address and `upload_complete` take `words` (the finished text, line breaks kept) into the report; it is what "Put my text on it" uses.
 - On the phone: `lowi.studio.remix.comp.v1` has `format`, `burn`, `clothes`, `placePic`, `where`; the photos are `wear:comp` and `place:comp` in the room's file store, as base64 text. `lowi.studio.ho.text.v1` = job id -> the clip it became, so the same video is never added twice.
+
+## 30 Dec 2026: opening and rooms
+- `localStorage["lowi.launch.shot"]` = `{ v: 1, t, u: user id, w, h, l: language, html }`, the chat as it was last on screen: plain boxes, lines of text, icons and picture addresses; every word escaped; no names, classes or buttons. Written by `launch-shot.js` only while the chat lies there as the app opens (`LowiShot.asOpens()`), drawn by `index.html` `#lwShellJs` in a shadow root of `#lwLaunch`. Shown only for the same person and the same screen size; another person or signed out: deleted. The public chat only, never health data. At most 260,000 characters.
+- `window.LowiShot` = `{ key, draw(), save(force), asOpens(), clear() }`. `window.LowiFlags.read()` reads the marks again.
+- Marks on `<html>` (`page-flags.js`): `on-back`, `on-secx`, `on-sheet`, `on-sheetpage`, `on-comm`, `on-list`, `on-r2page`, `on-capture`, `on-upd`, `on-tour1`; `hc-live` (`living-bubbles.js`); while opening `lw-boot`, `lw-lean`, `lw-shot`.
+- The silent update: `fetchAhead(build)` asks the service worker for a newer build, `awayLoad()` loads it once per build (`lowi.upd.quiet`) while the app is hidden. `coldLoad` and `quietLoad` are gone; `lowi.launch.look` and `lowi.launchSound` are not read any more.
+
+## 30 Dec 2026: the finished video
+- A job's `progress` = `{ stage, at, by: open|say, was, why }`; stage `stuck` needs `why`.
+- `reports.redo` = `{ n, why: [look|phone|sound|other], note, at, before }`; `reports.stuck` = notes sent (at most 3); `reports` at most 16000 bytes.
+- `job_redo { id, why[], note }` -> `{ ok, state, n, watching }` | 400 | 409 `not_there` | 429 `limit`; `jobs_pull` says `can.redo`.
+- `/go/<pass>/file/<name>` gives one approved file; `/put` with one name also returns `upload_to`.
+- `page_reserved` (SQL) and `profile-page.js` `RESERVED` hold `voices` (the folder with the lines to record).

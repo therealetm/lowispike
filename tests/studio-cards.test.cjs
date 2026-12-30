@@ -58,8 +58,10 @@ test('For You opens at the top (circles showing) and uses the app blue, not gold
 
 test('New post: one way out, and the circles open only on a real tap', () => {
   const h = R('index.html'), css = R('foryou-ig.css');
-  assert.ok(css.includes('html:has(#lwBX.on:not(.bx-aside)) #sheet.r3f-sheet .xbtn[data-act=close-sheet]{opacity:0'), 'sheet X hidden only while the round X is on screen');
-  assert.ok(css.includes('html:has(#sheetwrap.open) .nm-back{opacity:0'), 'page back hidden behind an open sheet');
+  /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+  assert.ok(css.includes('html.on-back:not(#_) #sheet.r3f-sheet .xbtn[data-act=close-sheet]{opacity:0'), 'sheet X hidden only while the round X is on screen');
+  assert.ok(css.includes('html.on-sheet:not(#_) .nm-back{opacity:0'), 'page back hidden behind an open sheet');
+  assert.match(R('page-flags.js'), /flag\('on-back', has\(back, 'on'\) && !has\(back, 'bx-aside'\)\)/);
   assert.match(h, /function fyTapIntent\(\)/);
   assert.ok(h.includes('e.detail === 0) return;'), 'keyboard activation always works');
 });
@@ -90,7 +92,7 @@ test('My posts and New post open as their own page with a Back button; profile h
   assert.match(h, /data-tr="list-tab" data-k="links"/);
   assert.match(h, /const isLink = p => !!p\.url && !p\.photo && !p\.vid;/);
   assert.match(css, /#sheet\.lw-page\{top:0!important/);
-  assert.match(css, /html:has\(#sheetwrap\.open #sheet\.lw-page\) #lwBX\{display:none!important\}/, 'one way out: the Back button');
+  assert.match(css, /html\.on-sheetpage:not\(#_\):not\(#_\) #lwBX\{display:none!important\}/, 'one way out: the Back button');
 });
 
 test('the meal post beats the chat room styles and fills the chat list', () => {

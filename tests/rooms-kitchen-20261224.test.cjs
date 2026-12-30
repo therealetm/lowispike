@@ -181,7 +181,7 @@ test('Add food: the foods scroll between the field and the Done bar, nothing sho
   assert.match(short[1], /\.kg-addtop > \.kg-big \{ display: none; \}/, 'the big receipt card gives its room to the foods'); assert.match(short[1], /\.kg-addbar \.kg-addrc \{ display: inline-flex;/, 'and is the small button beside Done');
   assert.match(short[1], /\.kg-addf \{ display: grid;[^}]*min-height: 58px;/, 'each food is one row there'); assert.match(short[1], /\.kg-addf \.kg-fr \{[^}]*display: block;[^}]*font-size: 14px/, 'that says its rating in words');
   assert.match(add, /class="kg-btn kg-addrc" data-kg="receipt">' \+ esc\(t\('rcShort'\)\)/);
-  assert.match(lay, /:has\(\.kg-s-add:not\(\[hidden\]\)\) \.kg-toast \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 92px\); \}/, 'the saved note sits above the Done bar');
+  /* 30 Dec 2026: asked of its own child only (>), which is cheap */ assert.match(lay, /:has\(>\.kg-s-add:not\(\[hidden\]\)\) \.kg-toast \{ bottom: calc\(env\(safe-area-inset-bottom, 0px\) \+ 92px\); \}/, 'the saved note sits above the Done bar');
 });
 test('Add food: a rating mark never looks like a chosen tick; the tick with a number shows only on a food you have', () => {
   const src = R('fridge-kitchen.js'), lay = LAY2(), TICK = 'M2.5 6.3l2.3 2.3L9.5 3.8';

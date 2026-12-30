@@ -130,8 +130,8 @@ html[data-wx-temp=hot] .wx-heat { opacity: 1; animation: wxGlow 7s ease-in-out i
 .wx-toggle[aria-pressed=true] i::after { transform: translateX(16px) }
 
 /* camera open, app in background, or reduced motion: hold still */
-html:has(#spWorld.sp-capture) #wxSky > i { animation-play-state: paused }
-html:has(#spWorld.sp-capture) #wxSky { visibility: hidden }
+html.on-capture:not(#_) #wxSky > i { animation-play-state: paused }
+html.on-capture:not(#_) #wxSky { visibility: hidden }
 @media (prefers-reduced-motion: reduce) {
     #wxSky > i { animation: none !important; transition: none }
     html[data-wx-wet="1"] .wx-f2 { opacity: 0 }

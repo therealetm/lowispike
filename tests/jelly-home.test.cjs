@@ -50,7 +50,7 @@ test('wiring: loaded after the companion files, cached offline, no XP, one compa
     assert.ok(src.includes(":not(.bw3-stage)"), 'hiding the menu never hides the 3D picture itself');
     assert.ok(src.includes("LowiTutorial") && src.includes("'focusin'") && src.includes('aqMenuBtn'), 'tour, keyboard and screen readers still reach the menu');
     /* 10 Dec 2026: her home's touches are taught by the tour's last card now (GESTURES home-water-tap, home-water-hold, home-menu), no longer excused in GESTURE_EXEMPT */
-    { const TS = require('../tutorial-steps.js'); for (const id of ['home-water-tap', 'home-water-hold', 'home-menu']) assert.ok(TS.GESTURES.some(g => g.id === id && g.src.includes('jelly-home.js')), id); assert.ok(TS.STEPS.find(x => x.id === 'home').teaches.includes('home-menu')); }
+    { const TS = require('../tutorial-steps.js'); for (const id of ['home-water-tap', 'home-water-hold', 'home-menu']) assert.ok(TS.GESTURES.some(g => g.id === id && g.src.includes('jelly-home.js')), id); /* changed 30 Dec 2026: the short tour does not teach them (nothing on her Home needs them), they stay listed with a reason */ for (const id of ['home-water-tap', 'home-water-hold', 'home-menu']) assert.ok(TS.SHORT_SKIPS[id], id); assert.ok(TS.STEPS.find(x => x.id === 'hello').covers.includes('aquarium')); }
     for (const l of ['en', 'de', 'es']) assert.ok(new RegExp(l + ": '").test(src.slice(src.indexOf('const TX'), src.indexOf('const tx'))), l);
 });
 test('9 Dec: two quick taps close together are the menu too; slow or far-apart taps are not', () => {

@@ -135,7 +135,8 @@ test('Sips is ten sips: half a cup, honest XP, and the undo names it "10 sips"',
     assert.ok(wh.includes("a === 0.5 ? T('10 sips', '10 Sips', '10 sorbos')"), 'undo toast says 10 sips');
     assert.ok(wh.includes("a === 0.25 ? T('a few sips', 'ein paar Schlucke', 'unos sorbos')"), 'old entries still undo by name');
     const steps = fs.readFileSync(path.join(ROOT, 'tutorial-steps.js'), 'utf8');
-    assert.ok(steps.includes('10 sips, a glass') && steps.includes('10 Sips, ein Glas') && steps.includes('10 sorbos, un vaso'), 'the tutorial says ten sips too');
+    /* changed 30 Dec 2026: water is not logged any more (27 Dec), so the new tour has no water card; it is written down why */
+    assert.ok(/water: 'water is not logged in the app any more/.test(steps) && !/\bsips\b|\bSips\b|\bsorbos\b/.test(require('../tutorial-steps.js').base().map(x => x.text.en + x.text.de + x.text.es).join(' ')), 'the tour does not ask anyone to log water');
 });
 
 test('German says "Sips" where it names the water bubble (Emmanuel, Oct 24: "Sips", not "Schlucke")', () => {

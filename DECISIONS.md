@@ -5571,3 +5571,16 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The card on the Download tab has Delete (second tap confirms). It is gone on every device of the account; the words and the recipes stay.
 
 **Consequences:** The recipes live in their own closed table `video_recipes`, so deleting a job or a list does not remove them. The page only ever calls `video_recipes_list(lang)`. The video itself is never copied: we link to it, with the creator's name. A new list of links in the queue with 20 or more videos becomes recipes the same way.
+
+## 2026-12-30: The tutorial walks through today's app, in eight cards
+
+**Status:** Accepted (owner: "the tutorial is still the old one. It needs to be updated, number one, and I want it in the voice of Muse in all languages, you know, all our main languages").
+
+**Decision:**
+- Eight cards in the order of the bar at the bottom: hello, Scan product, Today, Kitchen, Workout, Community, Studio, all set. One or two short sentences each, about a minute in all.
+- Each card opens the real room and the room stays open under it. The card sits above the bar and never covers the companion.
+- It speaks from the first card. The words live in `voices/tour.json`; until the new recordings are in, the app's own recorded voices read them in EN, DE and ES.
+- The pretend Scan shows a drawn product with a barcode, because Scan at Home is for products.
+- One Skip that ends the tour; no card claims a companion any more.
+
+**Consequences:** `tutorial-steps.js` VERSION 60, `MAX_BASE` 8, `TUTORIAL.md`. The app itself has EN, DE and ES; Japanese recordings wait until the app speaks Japanese.

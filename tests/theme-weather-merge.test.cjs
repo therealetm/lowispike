@@ -84,8 +84,9 @@ test('the sheet from Settings is grouped Look / Time of day / World, the look fi
 
 test('the tour names the new place: the Settings card and a What\'s New card that points at the look row', () => {
     const S = require('../tutorial-steps.js');
-    const st = S.STEPS.find(s => s.id === 'settings');
-    assert.ok(/look and weather/.test(st.text.en) && /Design und Wetter/.test(st.text.de) && /aspecto y (el )?tiempo/.test(st.text.es));
+    /* changed 30 Dec 2026: the new short tour has no Settings card; its last card says where the settings are and covers the look */
+    const st = S.STEPS.find(s => s.id === 'done');
+    assert.ok(/settings/.test(st.text.en) && /Einstellungen/.test(st.text.de) && /ajustes/.test(st.text.es) && st.covers.includes('theme') && st.covers.includes('look'));
     const n = S.STEPS.find(s => s.id === 'new-look-weather');
     assert.ok(n && n.area === 'new' && n.open === 'settings-sheet');
     assert.deepEqual(n.target, ['.cme-ov [data-cme="sky"]']);

@@ -54,8 +54,9 @@ test('a card that was tried, or read to the end hands-free, resumes on the next 
     const moved = R.onEvent(heard, { on: true, step: at(6), how: 'auto' }, IDS, 3);
     assert.strictEqual(R.resumeAt(moved), at(6));
     /* in-card practice gestures (tutorial: make instructions doable) report `tried` the same way */
-    const pad = replay([{ on: true, step: at(7), how: 'next' }, { on: true, step: at(7), tried: at(7), gesture: 'swipe' }]);
-    assert.strictEqual(R.resumeAt(pad), at(8));
+    /* changed 30 Dec 2026: the tour has eight cards, so the seventh is the last one with a next */
+    const pad = replay([{ on: true, step: at(6), how: 'next' }, { on: true, step: at(6), tried: at(6), gesture: 'swipe' }]);
+    assert.strictEqual(R.resumeAt(pad), at(7)); assert.ok(at(7) && !at(8));
 });
 
 test('Try it now (item 41) saves the place in this shape; the button then opens the next card', () => {

@@ -57,14 +57,15 @@ test('five bubbles still fan apart and on screen on a small phone (iPhone SE siz
 test('tutorial: Mirror mode has its own card (tap Move, the Workout Lab opens), never a "tap Move, then Mirror" path', () => {
     /* Nov 5 2026 (owner: the tour never said that holding Move opens Mirror mode): Mirror mode is its own card again, right after
        Water/Move/Sleep; its finger holds Move and the real Move page opens. The companion card no longer claims to cover it. */
-    const m = S.STEPS.find(x => x.id === 'mirror');
-    assert.ok(m && m.demo.g === 'tap' && m.demo.open === 'move-page' && m.covers.includes('mirror-mode') && m.teaches.includes('move-tap') && !m.teaches.includes('move-hold'), 'tap Move, the Move page opens');
-    assert.deepStrictEqual(S.plan({}).map(x => x.id).slice(3, 5), ['day', 'mirror']);
-    for (const l of ['en', 'de', 'es']) assert.ok(m.text[l].length <= 200 && /Mirror|Spiegel|Espejo/.test(m.text[l]) && /^(Tap|Tipp|Toca) /.test(m.text[l]) && !/Hold|Halt|Mantén/.test(m.text[l]), 'mirror/' + l);
-    assert.strictEqual(S.covered()['mirror-mode'], 'mirror');
+    /* changed 30 Dec 2026: Mirror mode ("With my camera") is one of the workouts in the Workout room; that card covers it */
+    const m = S.STEPS.find(x => x.id === 'workout');
+    assert.ok(m && m.demo.g === 'tap' && m.demo.open === 'room-workout' && m.covers.includes('mirror-mode') && !m.teaches.includes('move-hold'), 'the Workout room opens');
+    assert.deepStrictEqual(S.plan({}).map(x => x.id).slice(3, 5), ['kitchen', 'workout']);
+    for (const l of ['en', 'de', 'es']) assert.ok(m.text[l].length <= 130 && !/Hold|Halt|Mantén/.test(m.text[l]), 'workout/' + l);
+    assert.strictEqual(S.covered()['mirror-mode'], 'workout');
     const s = S.STEPS.find(x => x.id === 'hello');
     assert.ok(!s.covers.includes('mirror-mode'), 'the companion card does not mention Mirror mode, so it does not claim it');
-    assert.ok(s.demo && s.demo.g === 'hold' && s.demo.open === 'misty-card', 'its finger holds the companion and her card opens');
+    assert.ok(!s.demo && s.target === null && s.low, 'her first card only says hello: she is in full view above it');
     for (const l of ['en', 'de', 'es']) assert.ok(s.text[l].length < 230 && s.title[l], l);
     assert.ok(S.VERSION >= 26);
     assert.ok(/mirror: \{ g: 'tap', vis: 'mirror' \}/.test(read('tutorial-show.js')), '10 Dec 2026: tap Move (was hold, Oct 23)');

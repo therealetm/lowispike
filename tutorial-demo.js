@@ -6,14 +6,14 @@
    real place read-only, steps aside so the page stays readable, and calls onShown() once the page has been visible for SHOW ms.
    The finger is a picture only: it never dispatches a touch to the app, so nothing is ever logged by the demo.
 
-   scanOpen(root, lang) is the mocked Scan screen: a sample photo inside a camera frame, a shutter, and after shutter() a verdict marked
-   Demo ("Kaum Spike · 9/10"). It never touches getUserMedia, so iOS never asks for the camera during the tour; the real permission
-   prompt comes at the first real scan. */
+   scanOpen(root, lang) is the pretend Scan screen: a drawn product inside a camera frame, a line that reads its barcode, and a verdict
+   marked Demo. It never touches getUserMedia, so iOS never asks for the camera during the tour; the real permission prompt comes at the
+   first real scan. */
 (function (root) {
     'use strict';
     if (!root || !root.document) { if (typeof module !== 'undefined') module.exports = {}; return; }
     const W = root, D = W.document;
-    const T = { MOVE: 650, TAP: 260, HOLD: 950, DRAG: 1300, AFTER: 380, SHOW: 2600, SHUTTER_GAP: 650, VERDICT: 2600 };
+    const T = { MOVE: 650, TAP: 260, HOLD: 950, DRAG: 1300, AFTER: 380, SHOW: 2600, READ: 1500, VERDICT: 2600 };
     /* Emmanuel's chosen brown skin tone lives in one place: --lt-skin (tutorial-demo.css) */
     const HAND = '<svg class="ltd-svg" viewBox="0 0 64 80" aria-hidden="true" focusable="false">' +
         '<path class="ltd-skin" d="M24 6c0-3.3 2.7-6 6-6s6 2.7 6 6v26.5c1.1-1.3 2.8-2.1 4.6-2.1 2.6 0 4.8 1.6 5.6 3.9 1-.7 2.2-1.1 3.5-1.1 2.7 0 5 1.8 5.7 4.3.8-.4 1.7-.6 2.6-.6 3.3 0 6 2.7 6 6V58c0 12.2-9.8 22-22 22h-3.4c-6.4 0-12.4-3-16.3-8.1L4.2 52.3c-1.9-2.5-1.5-6.1 1-8.1 2.4-1.9 5.9-1.6 7.9.7L24 56.6V6z"/>' +
@@ -120,46 +120,43 @@
     const alive = m => m === tok;
 
     /* ---------- the mocked Scan screen ---------- */
+    /* 30 Dec 2026: Scan at Home is for products ("Scan product"), so the pretend one shows a product: a drawn tub of plain yogurt with a
+       made-up barcode, a line that reads it, and the verdict. No shutter: the real one reads a barcode by itself too. */
     const SCAN = {
-        en: { tag: 'Demo · camera stays off', food: 'Scrambled eggs with avocado', verdict: 'Barely a spike', demo: 'Demo', shutter: 'Take photo', note: 'Your real first scan asks for the camera.' },
-        de: { tag: 'Demo · Kamera bleibt aus', food: 'Rührei mit Avocado', verdict: 'Kaum Spike', demo: 'Demo', shutter: 'Foto aufnehmen', note: 'Erst dein echter erster Scan fragt nach der Kamera.' },
-        es: { tag: 'Demo · la cámara sigue apagada', food: 'Huevos revueltos con aguacate', verdict: 'Apenas pico', demo: 'Demo', shutter: 'Hacer foto', note: 'Tu primer escaneo real pedirá la cámara.' }
+        en: { tag: 'Demo \u00b7 camera stays off', food: 'Plain yogurt', verdict: 'Barely a spike', demo: 'Demo', note: 'Your real first scan asks for the camera.' },
+        de: { tag: 'Demo \u00b7 Kamera bleibt aus', food: 'Naturjoghurt', verdict: 'Kaum Spike', demo: 'Demo', note: 'Erst dein echter erster Scan fragt nach der Kamera.' },
+        es: { tag: 'Demo \u00b7 la c\u00e1mara sigue apagada', food: 'Yogur natural', verdict: 'Apenas pico', demo: 'Demo', note: 'Tu primer escaneo real pedir\u00e1 la c\u00e1mara.' }
     };
+    const BARS = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 1, 1, 3, 2, 1, 1, 2, 3, 1, 1, 2, 1, 3, 1, 1, 2, 1, 3];
+    const tub = name => { let x = 0, b = ''; BARS.forEach((w, i) => { if (i % 2 === 0) b += '<rect x="' + (x * 1.9).toFixed(1) + '" width="' + (w * 1.9).toFixed(1) + '" height="44"/>'; x += w; });
+        return '<svg class="lts-tub" viewBox="0 0 240 250" role="img" aria-label="' + esc(name) + '"><ellipse cx="120" cy="238" rx="82" ry="9" fill="#000" opacity=".35"/>' +
+            '<path d="M34 52h172l-15 172c-1 9-8 15-17 15H66c-9 0-16-6-17-15z" fill="#f4f7f6"/><path d="M170 52h36l-15 172c-1 9-8 15-17 15h-24z" fill="#cfd9d7"/><path d="M38 98h164l-3 34H41z" fill="#2fb6a2"/>' +
+            '<rect x="24" y="30" width="192" height="26" rx="13" fill="#e4ebe9"/><rect x="24" y="30" width="192" height="12" rx="6" fill="#fff"/>' +
+            '<text x="120" y="121" text-anchor="middle" font-size="19" font-weight="700" fill="#03201c" font-family="inherit">' + esc(name) + '</text>' +
+            '<g><rect x="68" y="148" width="104" height="66" rx="6" fill="#fff"/><g transform="translate(79 156)" fill="#111">' + b + '</g><rect class="lts-line" x="64" y="177" width="112" height="3" rx="1.5" fill="#ff4d6d"/></g></svg>'; };
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function scanOpen(host, lang) {
-        scanClose();
+        scanClose(); if (hand) hand.classList.add('ltd-hide');   /* the finger stood on the button that is behind the Scan now */
         const L = SCAN[lang] || SCAN.en;
         scan = D.createElement('div'); scan.className = 'lt-scan'; scan.setAttribute('data-demo', 'scan');
-        scan.innerHTML = '<div class="lts-frame"><img class="lts-photo" src="tutorial-img/scan-sample.webp" alt="' + esc(L.food) + '" draggable="false">' +
+        scan.innerHTML = '<div class="lts-frame">' + tub(L.food) +
             '<span class="lts-corner lts-tl"></span><span class="lts-corner lts-tr"></span><span class="lts-corner lts-bl"></span><span class="lts-corner lts-br"></span>' +
-            '<span class="lts-tag">' + esc(L.tag) + '</span><span class="lts-flash"></span></div>' +
-            '<div class="lts-bar"><span class="lts-shutter" role="img" aria-label="' + esc(L.shutter) + '"></span></div>' +
+            '<span class="lts-tag">' + esc(L.tag) + '</span>' +
             '<div class="lts-verdict" role="status" aria-live="polite"><span class="lts-demo">' + esc(L.demo) + '</span>' +
-            '<b class="lts-score">' + esc(L.verdict) + ' \u00b7 9/10</b><span class="lts-food">' + esc(L.food) + '</span><small class="lts-note">' + esc(L.note) + '</small></div>';
+            '<b class="lts-score">' + esc(L.verdict) + ' \u00b7 9/10</b><span class="lts-food">' + esc(L.food) + '</span><small class="lts-note">' + esc(L.note) + '</small></div></div>';
         (host || D.body).appendChild(scan);
         return scan;
     }
-    function scanShutter() {
-        if (!scan) return;
-        scan.classList.add('lts-shot');
-        setTimeout(() => { if (scan) scan.classList.add('lts-done'); }, 420);
-    }
+    function scanRead() { if (scan) scan.classList.add('lts-done'); }
     function scanClose() { if (scan) { try { scan.remove(); } catch (e) { } } scan = null; }
-    /* the Scan step's second phase: the finger presses the mocked shutter, the verdict appears */
+    /* the Scan step's second phase: the finger steps aside, the line reads the barcode, the verdict appears */
     function scanThen(done, mine) {
-        const sh = scan && scan.querySelector('.lts-shutter');
-        if (!sh) { done(); return; }
-        later(() => {
-            if (!alive(mine)) return;
-            gesture(sh, 'tap', mine, ok => {
-                if (!ok || !alive(mine)) return;
-                scanShutter();
-                later(() => { if (alive(mine)) aside(center(sh)); }, T.AFTER);
-                later(() => { if (alive(mine)) done(); }, 420);
-            });
-        }, T.SHUTTER_GAP);
+        if (!scan) { done(); return; }
+        if (hand) hand.classList.add('ltd-hide');
+        later(() => { if (alive(mine)) scanRead(); }, T.READ);
+        later(() => { if (alive(mine)) done(); }, T.READ + 300);
     }
     if (!D.getElementById('ltdCss')) { const mb = D.querySelector('meta[name="lowi-build"]'), k = D.createElement('link'); k.id = 'ltdCss'; k.rel = 'stylesheet'; k.href = 'tutorial-demo.css?v=' + encodeURIComponent((mb && mb.content) || '1'); D.head.appendChild(k); }
-    W.LowiTutorialDemo = { T, run, stop, alive, scanOpen, scanShutter, scanClose, scanThen, isScanOpen: () => !!(scan && scan.isConnected), SCAN };
+    W.LowiTutorialDemo = { T, run, stop, alive, scanOpen, scanRead, scanClose, scanThen, isScanOpen: () => !!(scan && scan.isConnected), SCAN };
     if (typeof module !== 'undefined') module.exports = W.LowiTutorialDemo;
 })(typeof window !== 'undefined' ? window : null);

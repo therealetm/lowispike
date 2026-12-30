@@ -27,7 +27,7 @@ export function prompt(text: string): string {
     "Otherwise write the recipe down in YOUR OWN plain words, three times: English (en), German (de, informal du) and Spanish (es, informal tú). The three say exactly the same.",
     "Make it insulin friendly: where the video uses sugar, honey, syrup, white or wheat flour, rice, pasta, bread, wraps, potatoes, oats, breadcrumbs, dates, bananas or juice, put the closest low-carb food in its place (for example cauliflower rice, almond flour, zucchini noodles, a lettuce or egg wrap, erythritol, berries) and change the steps to match. Keep everything else as in the video, so the dish stays recognisable. If the dish makes no sense without those foods, answer with food false.",
     "title: the dish in at most 6 words. ingredients: 2 to 14, each with a rough everyday amount (\"150 g\", \"1 handful\", \"2 tbsp\", \"1/2\"); take the amounts from the video when it has them. steps: 3 to 8 short sentences, one action each, with the time and the heat when the video says them.",
-    "swap: when you replaced something, one short sentence in each language that says what is used instead of what (\"Almond flour instead of wheat flour.\"); else empty.",
+    "swap: when you replaced something, one short sentence in each language that says what is used instead of what (\"Almond flour instead of wheat flour.\"); when nothing was replaced, an empty string, never a sentence that says so. Every food the steps name, spices and herbs too, stands in the ingredients.",
     "Rules: no calories, no nutrition numbers of any kind. Nothing about health, blood sugar, insulin, weight, diets or medicine. No brand names, no names of people, no \"link in bio\", no hashtags.",
     "Return JSON.",
     "VIDEO:\n" + text.replace(/#[\p{L}\p{N}_]+/gu, " ").slice(0, 9000),
@@ -36,6 +36,8 @@ export function prompt(text: string): string {
 const ONE = { type: "OBJECT", properties: { title: { type: "STRING" }, ingredients: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, amount: { type: "STRING" } }, required: ["name"] } }, steps: { type: "ARRAY", items: { type: "STRING" } }, swap: { type: "STRING" } }, required: ["title", "ingredients", "steps"] };
 export const SCHEMA = { type: "OBJECT", properties: { food: { type: "BOOLEAN" }, en: ONE, de: ONE, es: ONE }, required: ["food"] };
 
+/* "No replacement needed ...": says nothing, so it is not shown (30 Dec 2026, seen in the first live recipes) */
+export const NOSWAP = /^\s*(no|not|nothing|none|kein|keine|nichts|nicht|ning\S*|nada)\b.*(need|necessary|replac|swap|nötig|notwendig|ersatz|ersetz|austausch|necesit|necesari|reemplaz|cambi)/i;
 export type One = { n: string; ing: { n: string; q: string }[]; steps: string[]; swap: string };
 export function one(j: unknown): One | null {
   const o = (j && typeof j === "object" ? j : {}) as { title?: unknown; ingredients?: unknown; steps?: unknown; swap?: unknown };
@@ -45,7 +47,7 @@ export function one(j: unknown): One | null {
     .filter((x) => x.n && !BANNED.test(x.n)).map((x) => (BANNED.test(x.q) ? { n: x.n, q: "" } : x));
   const steps = (Array.isArray(o.steps) ? o.steps : []).map((s) => clip(s, 260)).filter((s) => s && !BANNED.test(s)).slice(0, 8);
   const swap = clip(o.swap, 160);
-  return ing.length < 2 || steps.length < 2 ? null : { n, ing, steps, swap: BANNED.test(swap) ? "" : swap };
+  return ing.length < 2 || steps.length < 2 ? null : { n, ing, steps, swap: BANNED.test(swap) || NOSWAP.test(swap) ? "" : swap };
 }
 /* what the AI answered -> {state:"ok", rec} or {state:"no", why}. All three languages must be whole and equally long. */
 export function judge(j: unknown): { state: "ok" | "no"; why: string; rec: Record<string, One> | null } {

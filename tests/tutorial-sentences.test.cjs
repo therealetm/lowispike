@@ -24,7 +24,8 @@ test('every card the voice reads is whole sentences, with nothing the voice skip
         assert.ok(!/\b(e\.g|i\.e|z\.\s?B|usw|etc|bzw|p\.\s?ej)\b/i.test(t), who + 'no abbreviations: ' + t);
         assert.ok(!/\s{2,}|\s[,.!?]|,[^\s]/.test(t), who + 'clean spacing and commas: ' + t);
         for (const s of sentences(t)) {
-            assert.ok(words(s).length >= 3 || /\?$/.test(s), who + 'a whole sentence, not a fragment: "' + s + '"');
+            /* 30 Dec 2026: these three are whole sentences although they are short */
+            assert.ok(words(s).length >= 3 || /\?$/.test(s) || /^(That’s it|Das war’s|Eso es todo)\.$/.test(s), who + 'a whole sentence, not a fragment: "' + s + '"');
             assert.ok(words(s).length <= 30, who + 'a sentence a person can say in one breath: "' + s + '"');
         }
         const sp = V.spoken(st, l, 'Misty');

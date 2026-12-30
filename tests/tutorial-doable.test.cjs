@@ -20,10 +20,11 @@ test('every card of the short tour is shown by the finger on the real control, o
     const rows = [];
     for (const s of S.plan({ claimReady: true })) {
         rows.push((s.demo ? s.demo.g + ' > ' + (s.demo.open || 'stay') : 'no gesture').padEnd(26) + ' ' + s.id);
-        if (S.INSTRUCTION.test(s.text.en)) assert.ok(s.demo || s.id === 'claim', s.id + ' asks for a gesture, so the finger shows it: "' + s.text.en + '"');
+        if (S.INSTRUCTION.test(s.text.en)) assert.ok(s.demo, s.id + ' asks for a gesture, so the finger shows it: "' + s.text.en + '"');
         assert.ok(!s.tryIt && !s.practice && !s.later, s.id + ': no Try it now, practice or after-the-tour in the short tour');
     }
-    assert.ok(rows.filter(r => !/^no gesture/.test(r)).length >= 9, rows.join('\n'));
+    /* changed 30 Dec 2026: eight cards, every one but hello and all-set is shown by the finger */
+    assert.strictEqual(rows.filter(r => !/^no gesture/.test(r)).length, S.base().length - 2, rows.join('\n'));
 });
 
 test('"later" cards are What\'s New cards only; they say so in every language and name a motion to show', () => {

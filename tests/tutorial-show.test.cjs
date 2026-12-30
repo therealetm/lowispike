@@ -19,10 +19,12 @@ test('every plan belongs to a real tutorial step, or to a long-tour card retired
     /* Nov 5 2026: 'mirror' came back as a card (owner: the tour must show that holding Move opens Mirror mode) */
     const RETIRED = new Set(['touch', 'misty-hold', 'misty-turn', 'energy', 'mood', 'energy-peak', 'bubbles', 'ring-still', 'gap-tap', 'fuel-hold', 'log-meal', 'water-hold', 'move-hold',
         /* Nov 5 2026 (new tutorial): Water, Move and Sleep are one card, day; their own cards are gone (tutorial-steps.js MOVED) */
-        'water', 'move', 'sleep']);
+        'water', 'move', 'sleep',
+        /* 30 Dec 2026 (the new tour, eight cards): the old Home bubbles have no card any more */
+        'gap', 'fuel', 'mirror']);
     for (const id of X.ids()) assert.ok(ids.has(id) || RETIRED.has(id), id + ' is not a step in tutorial-steps.js');
     for (const id of RETIRED) assert.ok(!ids.has(id), id + ' is retired and must not come back as a step');
-    for (const s of require('../tutorial-steps.js').base()) if (X.ids().includes(s.id)) assert.ok(s.demo, s.id + ': a base card with a plan is shown by the demo finger');
+    for (const s of require('../tutorial-steps.js').base()) if (X.ids().includes(s.id)) assert.ok(s.demo || s.id === 'hello', s.id + ': a base card with a plan is shown by the demo finger');
 });
 test('the photo card (bubbles, a centred text card) lights the real bubbles one after another and shows the ring', () => {
     const p = X.plan('bubbles');

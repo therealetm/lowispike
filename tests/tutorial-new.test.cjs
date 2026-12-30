@@ -5,58 +5,67 @@ const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(R
 const S = require('../tutorial-steps.js');
 const card = id => S.STEPS.find(s => s.id === id);
 
-test('the new tour follows a day: Misty, Scan, Gap, Water/Move/Sleep, Shopping, Supermarket, Community, Settings, flying', () => {
-    /* changed 25 Nov 2026: the Studio card after Community (Emmanuel: "update the tutorial ... understand the full app now") */
-    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'gap', 'day', 'mirror', 'fuel', 'shop-week', 'community', 'studio', 'settings', 'done']);
-    assert.ok(S.VERSION >= 38, 'the tour version moved on, so What\'s new knows the tour changed');
+test('the new tour follows the bar at the bottom: her, Scan product, Today, Kitchen, Workout, Community, Studio, all set', () => {
+    /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
+    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']);
+    assert.ok(S.VERSION >= 60, 'the tour version moved on, so What\'s new knows the tour changed');
+    const words = JSON.parse(read('voices/tour.json')).cards;
     for (const s of S.plan({})) for (const l of ['en', 'de', 'es']) {
         assert.ok(s.text[l] && s.title[l], s.id + ' has ' + l);
-        assert.ok(s.text[l].length <= 200, s.id + '.' + l + ' stays short (' + s.text[l].length + ')');   /* Nov 5 2026: whole spoken sentences */
+        assert.ok(s.text[l].length <= 130, s.id + '.' + l + ' is one or two short sentences (' + s.text[l].length + ')');
+        assert.strictEqual(s.text[l], words[s.id][l].replace(/'/g, '\u2019'), s.id + '.' + l + ': the card says exactly what the voice is asked to record');
     }
 });
 
-test('Scan covers a meal photo and a packaged product, and what comes after the verdict', () => {
-    const s = card('scan');
-    assert.match(s.text.en, /meal or at a product/); assert.match(s.text.en, /log it as eaten/); assert.match(s.text.en, /cart/);
-    assert.match(s.text.de, /Essen oder auf ein Produkt/); assert.match(s.text.de, /als gegessen ein/); assert.match(s.text.de, /Korb/);
-    assert.match(s.text.es, /comida o a un producto/); assert.match(s.text.es, /anotas/); assert.match(s.text.es, /carrito/);
+test('Scan is for a packaged product, a food photo is posted from Today, and both cards say so', () => {
+    /* changed 30 Dec 2026: "Scan product" at Home reads a barcode; food photos are posted from Today, and the Today card says so */
+    const s = card('scan'), t = card('today');
+    assert.match(s.text.en, /Scan product/); assert.match(s.text.en, /barcode/); assert.match(s.text.en, /spike/);
+    assert.match(s.text.de, /Produkt scannen/); assert.match(s.text.de, /Barcode/); assert.match(s.text.es, /Escanear producto/); assert.match(s.text.es, /código de barras/);
+    assert.match(t.text.en, /photo of your food/); assert.match(t.text.en, /XP/); assert.match(t.text.de, /Foto von deinem Essen/); assert.match(t.text.es, /foto de tu comida/);
     assert.ok(s.covers.includes('barcode') && s.covers.includes('log-meal'));
     assert.strictEqual(s.demo.open, 'scan-demo', 'the tour never opens the real camera');
-    const sc = read('shop-scan.js'); assert.match(sc, /Log as eaten|Als gegessen|Eintragen/i); assert.match(sc, /cart|Korb/i);
 });
 
 /* changed 24 Nov 2026 (Emmanuel: "Nuke [the supermarket] completely ... a game"): Shopping is the Grocery Run game now (grocery-run.js) */
-test('Shopping names its three doors by their purpose, and Supermarket names Plan my week and the cart', () => {
-    const f = card('fuel'), w = card('shop-week');
-    /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
-    /* changed 28 Nov 2026, later: the kitchen reads receipts and shows spending */
-    assert.match(f.text.en, /Tap Shopping to open your kitchen\. Add a photo of your receipt/);
-    assert.match(f.text.de, /dann öffnet sich deine Küche\. Füg ein Foto vom Kassenbon hinzu/);
-    assert.match(f.text.es, /se abre tu cocina\. Añade una foto del ticket/);
-    /* changed 9 Dec 2026: Cook opens the cooking game (cook-game.js), so the card names the finger gestures and the short video */
-    assert.match(w.text.en, /Throw it in the bin and it goes on your shopping list\. Tap Cook to slice, stir and flip with your finger, then share a short video of your dish/);
-    assert.match(w.text.de, /Tipp auf Kochen, schneide, rühre und wende mit dem Finger, und teil dann ein kurzes Video/);
-    assert.match(w.text.es, /Toca Cocinar para cortar, remover y dar la vuelta con el dedo, y luego comparte un vídeo corto/);
-    /* changed 28 Nov 2026: both cards open the kitchen game read-only */
-    assert.strictEqual(f.demo.open, 'kitchen'); assert.strictEqual(w.demo.open, 'kitchen', 'both cards open the game read-only');
-    assert.match(read('tutorial.js'), /'kitchen': \{ stage: '\.kg', go: \(\) => \{ if \(W\.LowiKitchen && !W\.LowiKitchen\.isOpen\(\)\) W\.LowiKitchen\.open\(\); \}/);
+test('Kitchen and Workout say what you do there, and the tour opens the real rooms', () => {
+    /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
+    const k = card('kitchen'), w = card('workout'), js = read('tutorial.js');
+    assert.match(k.text.en, /photo of your shopping/); assert.match(k.text.en, /tap Cook/); assert.match(k.text.de, /Foto von deinem Einkauf/); assert.match(k.text.de, /tipp auf Kochen/); assert.match(k.text.es, /toca Cocinar/);
+    assert.match(w.text.en, /chair/); assert.match(w.text.en, /in bed/); assert.match(w.text.de, /Auf dem Stuhl/); assert.match(w.text.es, /silla/);
+    /* the real rooms open and stay open from card to card: never through Home, never closed in between */
+    for (const [id, r, room] of [['today', 'room-today', 'today'], ['kitchen', 'room-kitchen', 'kitchen'], ['workout', 'room-workout', 'gym']]) {
+        assert.deepStrictEqual(card(id).demo, { g: 'tap', open: r }, id);
+        assert.ok(js.includes("'" + r + "': { room: true, stage: '#rdWard3', go: () => ward('" + room + "'), back: herTab }"), r);
+    }
+    assert.match(js, /if \(opened && opened !== r && !\(isRoom\(opened\) && isRoom\(r\)\)\) leave\(\);/, 'one room to the next without closing');
+    const wd = read('redesign-ward.js'); assert.match(wd, /ALIAS = \{ today: 'days'[^}]*gym: 'move'/, 'the names the tour uses are rooms');
+    for (const s of S.base()) for (const t of s.target || []) { const m = /w3-tab\[data-k="(\w+)"\]/.exec(t); if (m) assert.match(wd, new RegExp("const ROOMS = \\[[^\\]]*'" + m[1] + "'"), s.id + ': its ring points at a tab that exists'); }
 });
 
 test('a tour left on an old card continues on the card that took it over, never from the start', () => {
-    assert.deepStrictEqual(S.MOVED, { water: 'day', move: 'day', sleep: 'day' });
-    assert.strictEqual(S.moved('water'), 'day'); assert.strictEqual(S.moved('scan'), 'scan'); assert.strictEqual(S.moved(''), '');
+    /* changed 30 Dec 2026: every card of the old tour goes on where its subject lives now */
+    assert.deepStrictEqual(S.MOVED, { claim: 'hello', gap: 'today', day: 'today', water: 'today', move: 'workout', sleep: 'today', mirror: 'workout', fuel: 'kitchen', 'shop-week': 'kitchen', settings: 'done', home: 'done' });
+    assert.strictEqual(S.moved('water'), 'today'); assert.strictEqual(S.moved('scan'), 'scan'); assert.strictEqual(S.moved(''), '');
     for (const [o, n] of Object.entries(S.MOVED)) { assert.ok(!card(o), o + ' is gone'); assert.ok(card(n), n + ' exists'); }
     assert.match(read('tutorial.js'), /const want = S\.moved \? S\.moved\(o\.at\) : o\.at;/, 'start({ at }) maps old ids');
 });
 
 /* 10 Dec 2026: was "the Settings card holds the Community bubble": the hold is gone since 1 Dec, the finger taps (tutorial-gestures.test.cjs) */
-test('the Settings card taps the Community bubble; leaving Shop does not hide the next card', () => {
-    const js = read('tutorial.js'), st = card('settings');
-    assert.deepStrictEqual(st.demo, { g: 'tap', open: 'settings-sheet' });
-    assert.match(js, /'settings-sheet': \{ stage: '\.cme-ov'/);
+test('Community and the Studio open through the bar at the bottom; leaving Shop does not hide the next card', () => {
+    /* changed 30 Dec 2026: the Settings card is gone with the old Home bubbles; the last card names the settings, and Community and the
+       Studio open through the bar's own buttons */
+    const js = read('tutorial.js');
+    assert.match(js, /'settings-sheet': \{ stage: '\.cme-ov'/, 'What\'s New cards still open Settings');
     assert.match(js, /el\.closest\('\.stp-ov\.out'\)/, 'Shop closing does not hide the next card');
-    /* changed 25 Nov 2026: the Studio card's For You page (foryou-feed) keeps the card at the bottom too */
-    assert.ok(js.includes("if (opened === 'community-tab' || opened === 'foryou-feed' || opened === 'supermarket' || opened === 'move-page') where = 'bottom';"), 'the Supermarket card leaves Shop\'s header and tabs readable, the Mirror card the Mirror mode card (Nov 5 2026)');
+    assert.deepStrictEqual(card('community').demo, { g: 'tap', open: 'community-tab' }); assert.deepStrictEqual(card('community').target, ['#rdDock [data-rd="foryou"]']);
+    assert.deepStrictEqual(card('studio').demo, { g: 'tap', open: 'room-studio' }); assert.deepStrictEqual(card('studio').target, ['#rdDock [data-rd="studio"]']);
+    assert.match(js, /function barTap\(k\) \{ const b = \$\('#rdDock \.rd-t\[data-rd="' \+ k \+ '"\]'\); if \(!b\) return false; b\.click\(\); return true; \}/);
+    assert.match(js, /'community-tab': \{ room: true[^\n]*barTap\('foryou'\)/); assert.match(js, /'room-studio': \{ room: true[^\n]*barTap\('studio'\)/);
+    const dock = read('redesign-p1.js'); for (const k of ['foryou', 'home', 'widgets', 'studio']) assert.ok(dock.includes("'" + k + "'"), 'the bar has ' + k);
+    /* the card sits low, above the bar, and the room is not dimmed */
+    for (const s of S.base()) assert.strictEqual(s.low, true, s.id); assert.match(js, /root\.classList\.toggle\('lt-low', low\)/);
+    assert.match(read('tutorial.css'), /\.lt-tour\.lt-low \.lt-hole \{[^}]*0 0 0 2px #5eead4/);
 });
 
 test('every user can start the tour from Settings; the tour changes no entries', () => {

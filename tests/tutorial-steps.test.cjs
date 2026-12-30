@@ -35,21 +35,19 @@ test('steps: unique ids, known areas, every text in English, German and Spanish'
     for (const s of S.STEPS) assert.notStrictEqual(s.text.de, s.text.en, s.id + ' de'), assert.notStrictEqual(s.text.es, s.text.en, s.id + ' es');
 });
 
-test('the first step claims your own companion, only for accounts that still have the standard Misty', () => {
+test('the first step is your own companion saying hello under its own name; there is nothing to claim', () => {
+    /* changed 30 Dec 2026 (was "the first step claims your own companion"): since 25 Nov everyone's companion comes from their star sign,
+       so nobody has a standard one to replace; the card and its hook are gone */
     const first = S.STEPS[0];
-    assert.strictEqual(first.id, 'claim');
-    assert.strictEqual(first.action, 'claim');
-    assert.strictEqual(first.when, 'claimReady'); assert.ok(first.hook, 'claim step is a marked hook');
-    for (const l of LANGS) assert.match(first.text[l], /\p{L}/u);
-    assert.strictEqual(S.plan({ claimReady: true })[0].id, 'claim');
-    assert.ok(!S.plan({ claimReady: false }).some(s => s.id === 'claim'), 'no claim step once you have your own');
-    assert.strictEqual(S.plan({ claimReady: false })[0].id, 'hello');
+    assert.strictEqual(first.id, 'hello'); assert.ok(!first.action && !first.when && !first.hook);
+    for (const l of LANGS) { assert.strictEqual(first.title[l], '{name}'); assert.strictEqual(S.text(first, 'title', l, { name: 'Kreb' }), 'Kreb'); assert.match(first.text[l], /\p{L}/u); }
+    assert.ok(!/B\.claim|afterClaim|claimReady/.test(read('tutorial.js')), 'the player has no claim step');
     assert.strictEqual(S.STEPS[S.STEPS.length - 1].id, 'done');
 });
 
 test('the tour walks every main feature the brief names', () => {
     const c = S.covered();
-    for (const f of ['gap', 'move', 'water', 'fuel', 'scan', 'snap-food', 'log-meal', 'forms', 'worlds', 'autopilot', 'energy', 'community', 'community-chat', 'settings', 'tutorial'])
+    for (const f of ['widgets', 'kitchen', 'cook', 'move', 'workouts', 'scan', 'snap-food', 'log-meal', 'forms', 'worlds', 'energy', 'community', 'community-chat', 'foryou', 'studio', 'settings', 'tutorial']  /* 30 Dec 2026: today's rooms */)
         assert.ok(c[f] && c[f] !== 'none', f + ' has a step');
 });
 
@@ -63,15 +61,14 @@ test('KEEP CURRENT: every Home ring control and every Settings row has a tutoria
     assert.ok(rows.includes('tutorial'), 'Settings lists Tutorial');
 });
 
-test('Skip jumps past the rest of the part; text fills the companion name', () => {
-    const list = S.plan({ claimReady: true });
-    const home = list.findIndex(s => s.area === 'home');
-    const j = S.skipIndex(list, home);
-    assert.ok(j > home + 1, 'Skip leaves the whole Home part');
-    assert.notStrictEqual(list[j].area, 'home');
-    assert.strictEqual(S.skipIndex(list, list.length - 1), list.length);
-    assert.strictEqual(S.text(S.STEPS.find(s => s.id === 'hello'), 'title', 'de', { name: 'Kreb' }), 'Hi, ich bin Kreb');
-    assert.strictEqual(S.text(S.STEPS[0], 'title', 'xx'), S.STEPS[0].title.en, 'unknown language falls back to English');
+test('one Skip ends the tour and brings you back to her; text fills the companion name', () => {
+    /* changed 30 Dec 2026 (was "Skip jumps past the rest of the part"): eight cards need one Skip only, and it ends the tour */
+    const js = read('tutorial.js');
+    assert.match(js, /a === 'skipall'\) stop\('skipped'\)/); assert.doesNotMatch(js, /data-lt="skip"/); assert.strictEqual(S.skipIndex, undefined);
+    assert.deepStrictEqual(LANGS.map(l => S.UI[l].skipAll), ['Skip', 'Überspringen', 'Saltar'], 'one short word');
+    assert.match(js, /if \(opened\) \{ leave\(\); herTab\(\); \} else if \(mode === 'news'\) goHome\(\);/, 'and it brings you back to her');
+    assert.strictEqual(S.text(S.STEPS.find(s => s.id === 'hello'), 'title', 'de', { name: 'Kreb' }), 'Kreb');
+    assert.strictEqual(S.text(S.STEPS[1], 'title', 'xx'), S.STEPS[1].title.en, 'unknown language falls back to English');
 });
 
 test('KEEP CURRENT: bump-build refuses a What\'s New without a tutorial note and carries it into version.json', () => {
@@ -143,7 +140,7 @@ test('the tour never covers setup or other panels: it hides while they are up an
     /* the player reads and writes no app data: one key of its own */
     assert.deepStrictEqual([...new Set((js.match(/localStorage\.(setItem|removeItem)\([^,)]+/g) || []))], ['localStorage.setItem(KEY']);
     assert.ok(!/LowiR2\.save|R2\.save|removeItem|clear\(\)/.test(js), 'no app data written or wiped');
-    assert.match(js, /B\.claim\(\{ from: 'tutorial' \}\)/, 'claim step: the own-companion task\'s API');
-    assert.doesNotMatch(js, /B\.openCreator\(\)/, 'no dependency on the unbuilt claim step'); assert.match(js, /typeof B\.claim === 'function'/, 'claim hook gated');
-    for (const k of ["'skipall'", "'skip'", "'back'", "'next'", "'Escape'"]) assert.ok(js.includes(k), k);
+    /* changed 30 Dec 2026: no claim step, and one Skip that ends the tour (eight cards need no "skip this part") */
+    assert.doesNotMatch(js, /B\.claim|B\.openCreator\(\)|a === 'skip'\)/);
+    for (const k of ["'skipall'", "'back'", "'next'", "'Escape'"]) assert.ok(js.includes(k), k);
 });

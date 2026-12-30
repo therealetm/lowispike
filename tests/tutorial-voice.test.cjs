@@ -50,14 +50,14 @@ test('what is said: title then text; a renamed companion is not called Misty', (
     const hello = S.STEPS.find(s => /\{name\}/.test(s.title.en));
     if (hello) {
         const a = V.spoken(hello, 'en', 'Misty'), b = V.spoken(hello, 'en', 'Nova');
-        assert.ok(a.s.startsWith(a.s.slice(0, a.t)) && a.s.includes('Misty'));
-        assert.strictEqual(b.key, hello.id + '~'); assert.ok(!/Misty|Nova/.test(b.s.slice(0, 20)) || b.t === -1);
+        /* changed 30 Dec 2026: her name stands on the card, the voice says "I'm your companion": one recording for every name */
+        assert.strictEqual(a.t, -1); assert.strictEqual(a.key, b.key, 'the same clip whatever she is called'); assert.ok(!/Misty|Nova/.test(a.s + b.s));
         assert.strictEqual(b.s, S.fill(hello.text.en, { name: 'Nova' }));
     }
     /* Oct 22 2026: the title is only said when it adds something (tests/tutorial-handsfree.test.cjs); "hello" does in every language */
     const st = S.STEPS.find(x => x.id === 'hello'), sp = V.spoken(st, 'de', 'Misty');
     assert.strictEqual(sp.s.slice(sp.b), S.fill(st.text.de, { name: 'Misty' }));
-    assert.strictEqual(sp.s.slice(0, sp.t), S.fill(st.title.de, { name: 'Misty' }).trim());
+    assert.strictEqual(sp.s, st.text.de); assert.match(st.text.de, /^Hi, ich bin dein Begleiter/);
 });
 
 test('tutorial.js hands every card to the voice and silences it when the tour stops or hides', () => {

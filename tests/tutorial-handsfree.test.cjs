@@ -34,24 +34,24 @@ test('a title is only said when none of its words is in the text', () => {
     assert.ok(left > said * 2, 'most titles repeat their text and are left out (' + left + ' left out, ' + said + ' said)');
     /* Oct 25 2026 short tour: in the base tour only the cards whose title adds something are said with their title; every
        "Tap X ..." card (the bubbles, Scan, Community) says its name once, in the text */
-    const ADDS = new Set(['claim', 'hello', 'settings', 'done']);
+    const ADDS = new Set();   /* changed 30 Dec 2026: the recorded words are the text alone, on every card */
     for (const l of LANGS) for (const st of S.plan({ claimReady: true })) if (V.spoken(st, l, 'Misty').t >= 0) assert.ok(ADDS.has(st.id), st.id + '/' + l + ': title said although the text repeats it');
-    for (const l of LANGS) for (const id of ['gap', 'fuel', 'day', 'shop-week', 'scan', 'community'])   /* Nov 5 2026: water / move / sleep are one card, day */ assert.strictEqual(V.spoken(S.STEPS.find(x => x.id === id), l, 'Misty').t, -1, id + '/' + l + ': said once');
+    for (const l of LANGS) for (const id of ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']) assert.strictEqual(V.spoken(S.STEPS.find(x => x.id === id), l, 'Misty').t, -1, id + '/' + l + ': said once');
 });
 
 test('Emmanuel\'s examples: repeated titles are gone, titles that add something stay', () => {
     const sp = (id, l) => V.spoken(S.STEPS.find(s => s.id === id), l || 'en', 'Misty');
     /* Oct 25 2026 short tour: the long tour's "Tap me" / "Hold me" cards are gone; the same rule on the short cards */
-    assert.strictEqual(sp('gap').t, -1, '"Gap" + "Tap Gap to see..." says it once');
+    /* changed 30 Dec 2026: the eight new cards */
+    assert.strictEqual(sp('kitchen').t, -1, '"Kitchen" + "This is your kitchen..." says it once');
     assert.strictEqual(sp('scan').t, -1, '"Scan" + "Tap Scan and point..." says it once');
-    assert.strictEqual(sp('day', 'de').t, -1, '"Wasser, Bewegung, Schlaf" + "Wasser, Bewegung und Schlaf gehen gleich..." says it once');
-    assert.strictEqual(sp('shop-week').t, -1, '"Grocery Run" + "In Grocery Run, tap..." says it once (24 Nov 2026: was Supermarket)');
-    for (const l of LANGS) assert.ok(sp('hello', l).t > 0, 'hello/' + l + ': "Hi, I\'m Misty" adds the greeting and the name');
+    assert.strictEqual(sp('community', 'de').t, -1, '"Community" + "Das ist die Community..." says it once');
+    assert.strictEqual(sp('studio').t, -1, '"Studio" + "In the Studio, you..." says it once');
+    for (const l of LANGS) assert.strictEqual(sp('hello', l).t, -1, 'hello/' + l + ': the name is on the card, the voice says "I am your companion"');
     /* Nov 5 2026: the Settings card's text now says "In Settings, ..." itself, so its title is not said; the end card's title adds something */
-    assert.strictEqual(sp('settings').t, -1, '"Settings" + "... In Settings, you change ..." says it once');
-    assert.ok(sp('done').s.startsWith('You\u2019re all set. ') && sp('done').s.endsWith(S.STEPS.find(x => x.id === 'done').text.en), 'a title that adds something is said once, then the text');
+    assert.strictEqual(sp('done').s, S.STEPS.find(x => x.id === 'done').text.en, 'the last card is read as it stands');
     const ren = V.spoken(S.STEPS.find(s => s.id === 'hello'), 'en', 'Nova');
-    assert.strictEqual(ren.key, 'hello~', 'a renamed companion: the recorded title with Misty in it is left out');
+    assert.strictEqual(ren.key, 'hello', 'a renamed companion: the same clip, no name in it'); assert.ok(!/Misty|Nova/.test(ren.s));
 });
 
 test('sayTitle: false (all languages or per language) is respected', () => {
@@ -76,7 +76,7 @@ test('the tour never opens Scan or asks for the camera', () => {
     assert.match(js, /b3-camon[^\n]*return 'camera'/, 'a camera the user opens holds the tour behind it');
 });
 
-test('the Scan card shows a pretend Scan in every language: a sample photo, a shutter and a verdict marked Demo, never the camera (Oct 25 2026)', () => {
+test('the Scan card shows a pretend Scan in every language: a drawn product, a line that reads its barcode and a verdict marked Demo, never the camera', () => {
     assert.ok(!S.STEPS.some(s => s.peek), 'the long tour\'s Scan look-alike cards are gone');
     const scan = S.STEPS.find(s => s.id === 'scan');
     assert.deepStrictEqual(scan.demo, { g: 'tap', open: 'scan-demo' });
@@ -84,14 +84,16 @@ test('the Scan card shows a pretend Scan in every language: a sample photo, a sh
     const d = read('tutorial-demo.js'), code = d.replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/getUserMedia|mediaDevices|openScan|goTab/.test(code), 'tutorial-demo.js never starts the camera or the real Scan');
     for (const [l, verdict] of [['en', 'Barely a spike'], ['de', 'Kaum Spike'], ['es', 'Apenas pico']]) {
-        const m = d.match(new RegExp('\\n\\s+' + l + ": \\{ tag: '([^']+)', food: '([^']+)', verdict: '([^']+)', demo: 'Demo'"));
+        const m = d.match(new RegExp('\\n\\s+' + l + ": \\{ tag: '([^']+)', food: '([^']+)', verdict: '([^']+)', demo: 'Demo'"));   /* a drawn product since 30 Dec 2026 */
         assert.ok(m && m[3] === verdict && /Demo/.test(m[1]) && m[2].length > 5, l + ': demo words');
     }
     assert.ok(d.includes("esc(L.verdict) + ' \\u00b7 9/10</b>"), 'the verdict reads "… · 9/10"');
-    assert.ok(fs.existsSync(path.join(ROOT, 'tutorial-img/scan-sample.webp')), 'the sample photo ships');
-    assert.match(read('sw.js'), /"tutorial-img\/scan-sample\.webp"/, 'and is cached offline');
+    /* changed 30 Dec 2026: Scan at Home reads products, so the pretend one shows a drawn product with a barcode instead of a plate; it is
+       drawn in code, nothing extra to load. The verdict has its own place under the product and never covers it. */
+    assert.match(d, /class="lts-tub"/); assert.match(d, /class="lts-line"/); assert.ok(!/scan-sample|<img/.test(code) && !read('sw.js').includes('scan-sample.webp'), 'no picture to load');
+    assert.doesNotMatch(read('tutorial-demo.css').match(/\.lts-verdict \{[^}]*\}/)[0], /position:\s*absolute/);
     assert.match(read('tutorial.js'), /'scan-demo': \{ stage: '\.lt-scan', go: \(\) => \{ if \(W\.LowiTutorialDemo && root\) W\.LowiTutorialDemo\.scanOpen\(root, lang\(\)\)/);
-    for (const l of LANGS) assert.ok(!/Barcode|Strichcode|código de barras/i.test(scan.text[l]), 'scan/' + l + ': one sentence, no Scan menu');
+    for (const l of LANGS) assert.ok(/barcode|código de barras/i.test(scan.text[l]), 'scan/' + l + ': the words fit the picture (30 Dec 2026: Scan product reads a barcode)');
 });
 
 /* ---------- 2. hands-free ---------- */
@@ -100,7 +102,7 @@ test('tutorial.js moves on by itself after a card was read, and can be paused', 
     assert.match(js, /voiceCard = \{ card, s, o: \{[^\n]*onEnd: said, quiet: paused \} \}/, 'every card hands the voice its onEnd and the pause');
     assert.match(js, /render\(card, s, Object\.assign\(\{\}, v\.o, \{ quiet: paused \}\)\)/, 'the late painter uses the pause as it is now (Oct 26)');
     const said = js.slice(js.indexOf('function said()'), js.indexOf('function cancelAuto()'));
-    assert.match(said, /if \(!on \|\| held \|\| paused \|\| !s \|\| !voiceOn\(\) \|\| at >= list\.length - 1 \|\| s\.action === 'claim'\) return;/, 'only with the speaker on, never on the last or the claim card');
+    assert.match(said, /if \(!on \|\| held \|\| paused \|\| !s \|\| !voiceOn\(\) \|\| at >= list\.length - 1\) return;/, 'only with the speaker on, never on the last card');
     assert.match(said, /go\(at \+ 1, 'auto'\)/);
     assert.match(said, /i === at/, 'only when still on that card');
     assert.match(js, /const AUTO = \{ GAP: 1200 \}/, 'a short natural pause (the try-it wait went with Try it now, Oct 25 2026)');
@@ -138,7 +140,7 @@ function voicePage(opts) {
         dispatchEvent(e) { events.push(e); }, addEventListener() { }
     };
     W.window = W; W.LowiTutorialVoiceData = { clips: {} };
-    if (o.on !== false) L['lowi.tutorial.voice.v1'] = '1';
+    L['lowi.tutorial.voice.v1'] = o.on !== false ? '1' : '0';   /* 30 Dec 2026: never chosen = on, so off is said */
     const ctx = vm.createContext(W);
     vm.runInContext(read('tutorial-voice.js').replace(/const SILENT = '[^']*'/, "const SILENT = 'silent'"), ctx);
     const api = W.LowiTutorialVoice;

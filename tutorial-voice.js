@@ -4,7 +4,7 @@
      microphone looks weird and to big fix it. Move the speaker to the right where it's empty."; it used to be a badge on the companion
      picture, and tutorial.css's 56 px .lt-guide svg rule blew its glyph up). One tap turns sound on and reads the card;
      from then on every card reads itself as the tour moves, until the same button turns it off. The choice is remembered
-     (localStorage 'lowi.tutorial.voice.v1' = '1' on, '0' off; unset = never tried, the badge breathes so it gets noticed).
+     (localStorage 'lowi.tutorial.voice.v1' = '1' on, '0' off; unset = never chosen = on since 30 Dec 2026).
    - The voice: natural neural voices recorded ahead of time, one clip per card and language (tutorial-voice/<lang>/<key>.mp3, made by
      tools/tutorial-voice/build.py; English Ava, German Seraphina, Spanish Ximena), with each word's timing in tutorial-voice-data.js,
      so the word being said lights up on the card. A clip only plays when its words are exactly the card's words.
@@ -112,7 +112,9 @@
     const pref = { get() { try { return localStorage.getItem(api.KEY); } catch (e) { return null; } }, set(v) { try { localStorage.setItem(api.KEY, v ? '1' : '0'); } catch (e) { } } };
     const build = () => { const m = D.querySelector('meta[name="lowi-build"]'); return (m && m.content) || '1'; };
     let saidKey = '';   /* the card that was already read to the end: a repaint of it (try-it done, Pause) does not read it again */
-    let on = pref.get() === '1', unlocked = false, seq = 0, cur = null, words = [], raf = 0, blobUrl = '', blocked = false, card = null, lastKey = '';
+    /* 30 Dec 2026 (the tour "in the voice of ... all our main languages"): never chosen = on. The tour only ever starts from a person's own
+       tap, so the sound comes from that tap; the speaker on the card turns it off, and that stays. */
+    let on = pref.get() !== '0', unlocked = false, seq = 0, cur = null, words = [], raf = 0, blobUrl = '', blocked = false, card = null, lastKey = '';
     let audio = null;
     /* the chosen speed is kept for the rest of the tour and for next time (localStorage RATE_KEY: '1', '1.5' or '2'; anything else = 1x) */
     const ratePref = {
@@ -224,7 +226,6 @@
         b.setAttribute('aria-pressed', on ? 'true' : 'false');
         b.setAttribute('aria-label', on ? U.off : U.on); b.title = on ? U.off : U.on;
         b.classList.toggle('lt-spk-on', on);
-        b.classList.toggle('lt-spk-new', !on && pref.get() == null);
         b.classList.toggle('lt-spk-tap', on && blocked);
         card.classList.toggle('lt-speaking', !!(on && cur && cur.playing));
     }

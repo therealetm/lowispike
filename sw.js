@@ -27,7 +27,7 @@ STATIC.push("meal-detail-core.js", "meal-detail.js", "meal-detail.css"); /* Oct 
 STATIC.push("nibblo-idea-core.js", "nibblo-idea.js", "nibblo-idea.css"); /* Nov 11 Nibblo idea card (the bot left For You) */
 STATIC.push("bot-recipe-core.js", "bot-recipe.js", "bot-recipe.css"); /* Oct 26 Community recipe cards: Open / Cook / Save / Add to kitchen (MAYA-HANDOFF 0.18) */
 STATIC.push("community-remove-core.js", "community-remove.js", "community-remove.css"); /* Oct 25 admin Remove from community: own line */
-STATIC.push("tutorial-demo.js", "tutorial-demo.css", "tutorial-flight.js", "tutorial-img/scan-sample.webp"); /* Oct 25 short tour: the demo finger, the mocked Scan photo and her first flight */
+STATIC.push("tutorial-demo.js", "tutorial-demo.css", "tutorial-flight.js"); /* Oct 25 short tour: the demo finger, the mocked Scan photo and her first flight */
 STATIC.push("fresh-scrim.js"); /* Oct 25 bug hunt BH-025: a fresh backdrop ignores the 2nd tap of a double tap, own line */
 STATIC.push("tutorial-voice.js", "tutorial-voice.css", "tutorial-voice-data.js", "tutorial-show.js", "tutorial-auto.js", "tutorial-resume.js"); /* Oct 26: the speaker on every tutorial card ships with the build, so a slow connection right after an update cannot leave a card without it */
 STATIC.push("cook-tab-order.js"); /* Oct 26 Cook opens on its first tab, tabs held and moved like Community's (MAYA-HANDOFF 0.29): own line */

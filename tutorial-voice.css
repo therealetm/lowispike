@@ -27,7 +27,7 @@
 #ltTour .lt-spk-on .lt-spk .lt-wave1, #ltTour .lt-spk-on .lt-spk .lt-wave2 { display: inline; }
 #ltTour .lt-spk-on .lt-spk .lt-slash { display: none; }
 /* never tried yet, or the browser wants one more tap: a soft breathing glow (no growing, so nothing moves) */
-#ltTour .lt-spk-new .lt-spk, #ltTour .lt-spk-tap .lt-spk { animation: ltv-breathe 1.6s ease-in-out infinite; }
+#ltTour .lt-spk-tap .lt-spk { animation: ltv-breathe 1.6s ease-in-out infinite; }
 /* talking: moving waves and a slightly stronger glow */
 #ltTour.lt-tour .lt-speaking .lt-spk { box-shadow: 0 0 14px rgba(120, 240, 210, .6); }
 #ltTour .lt-speaking .lt-spk .lt-wave1 { animation: ltv-wave 1s ease-in-out infinite; }

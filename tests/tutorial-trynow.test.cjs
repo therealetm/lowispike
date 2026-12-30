@@ -112,7 +112,7 @@ test('the short tour moves on by itself: a reading timer per card that waits whi
 
 test('GUARD: no card carries a cue word, a practice field, a peek or a pad: there is nothing to wiggle at in the short tour', () => {
     for (const s of S.STEPS) for (const f of ['cue', 'practice', 'peek', 'pad', 'tryIt']) assert.ok(!(f in s), s.id + ': ' + f + ' came back');
-    for (const s of S.base()) assert.ok(s.demo || ['claim', 'done'].includes(s.id), s.id + ': the finger shows it instead');
+    for (const s of S.base()) assert.ok(s.demo || ['hello', 'done'].includes(s.id)  /* changed 30 Dec 2026: her first and last card ask for nothing */, s.id + ': the finger shows it instead');
 });
 
 test('every card of the short tour has its recorded clip in English, German and Spanish (the tutorial voice); none needs a cue', () => {

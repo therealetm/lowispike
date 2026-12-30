@@ -154,5 +154,7 @@ test('the static Home layout (no ring) asks the same map first', () => {
 /* changed 24 Nov 2026 (Emmanuel: the supermarket is a game now): the tour's Einkaufen card opens Grocery Run, not the old bloom or panel */
 test('the tour\'s Einkaufen card shows the bloom (fuel-bloom), not the panel', () => {
     /* changed 28 Nov 2026 (Emmanuel: "I actually want a game in there ... in an actual fridge"): the cart bubble opens the kitchen game (fridge-kitchen.js) first */
-    assert.match(read('tutorial-steps.js'), /id: 'fuel', area: '(?:home|shop)', target: \['#whHud \.wh-meals'\], demo: \{ g: 'tap', open: 'kitchen' \}/);
+    /* changed 30 Dec 2026: the cart bubble is not at Home any more; the tour's Kitchen card opens the Kitchen room in Widgets */
+    const k = require('../tutorial-steps.js').STEPS.find(s => s.id === 'kitchen');
+    assert.deepStrictEqual(k.target, ['#rdWard3 .w3-tab[data-k="kitchen"]', '#rdDock [data-rd="widgets"]']);   /* the second one when the card is reached with Back from another tab */ assert.deepStrictEqual(k.demo, { g: 'tap', open: 'room-kitchen' }); assert.ok(k.covers.includes('shop') && k.covers.includes('cart'));
 });

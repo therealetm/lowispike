@@ -4,8 +4,8 @@
    walks them through the steps in tutorial-steps.js: a spotlight on the real Home control plus one glass card.
    - Plays as if new, but reads and writes NO app data. Its only key is localStorage 'lowi.tutorial.v1' {v, at, done, skipped}.
    - Every step: Back, Skip (the rest of this part), Next; Skip all on every step; Esc = Skip all, arrow keys move.
-   - First step for accounts with the standard Misty: opens the claim-your-own-companion step, which the own-companion task owns
-     (only once LowiBirthCompanion.claim(opts) exists: a marked HOOK, off until then). See COORD-tutorial.md.
+   - 30 Dec 2026: eight cards, one walk. The finger taps the real button in the bar, the real room opens under the card (OPEN, room:
+     true) and stays open until a card belongs somewhere else; the card sits low, just above the bar (step.low).
    - Never covers or blocks anything else (bug hunt round 8 lesson): while setup / the sign-in gate, any other dialog or sheet
      (any visible [aria-modal=true], the Day card's BUSY list) or Misty's flight is up, the tour hides itself completely and comes
      back where it was once things are quiet. It never opens panels itself, so it can't get stuck behind one.
@@ -21,9 +21,6 @@
     const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const vis = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05; };
     const BC = () => W.LowiBirthCompanion || null;
-    const ownCompanion = () => { try { const B = BC(); return !!(B && B.has && B.has()); } catch (e) { return true; } };
-    /* HOOK: the claim step is only offered once the own-companion task ships LowiBirthCompanion.claim(opts) */
-    const claimReady = () => { try { const B = BC(); return !!(B && typeof B.claim === 'function'); } catch (e) { return false; } };
     const companionName = () => { try { const B = BC(), c = B && B.get && B.get(); return (c && c.name) || (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty'); } catch (e) { return (typeof window !== 'undefined' && window.LowiDefaultName ? window.LowiDefaultName() : 'Misty'); } };
     const companionArt = () => { try { const B = BC(); if (B && B.svg) return B.svg(null, { size: 64 }); } catch (e) { } return ''; };
     const store = { get() { try { return (o => o && typeof o === "object" ? o : {})(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return {}; } }, set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { } } };
@@ -67,7 +64,7 @@
         cook: { go() { if (W.lowiKitchen && W.lowiKitchen()) return; if (typeof W.goTab === 'function') W.goTab('shelf'); }, stage: '', back() { goHome(); } },
     };
     function stage() {
-        const s = step(), r = s && (s.open || (s.demo && mode !== 'news' && s.demo.open));   /* a demo card's page is its stage too */
+        const s = step(), r = isRoom(opened) ? opened : s && (s.open || (s.demo && mode !== 'news' && s.demo.open));   /* a demo card's page is its stage too; a room stays the stage for the next card */
         return (on && r && opened === r && OPEN[r] && OPEN[r].stage) || '';
     }
     /* the short base tour's demo routes (Oct 25 2026): the finger taps or holds the real bubble, then the tour opens the real place
@@ -89,31 +86,42 @@
         'kitchen': { stage: '.kg', go: () => { if (W.LowiKitchen && !W.LowiKitchen.isOpen()) W.LowiKitchen.open(); }, back: () => { if (W.LowiKitchen) W.LowiKitchen.close(); } },
         'grocery-run': { stage: '.gr', go: () => { if (W.LowiGroceryRun && !W.LowiGroceryRun.isOpen()) W.LowiGroceryRun.open(); }, back: () => { if (W.LowiGroceryRun) W.LowiGroceryRun.close(); } },
         'fuel-bloom': bloom('fuel'), 'gap-bloom': bloom('gap') /* Oct 28 2026, 22:54: Gap blooms Letzte / Erste Mahlzeit */, 'water-bloom': bloom('water'), 'move-bloom': bloom('move'), 'sleep-bloom': bloom('sleep'),
-        'community-tab': { stage: '', go: () => { if (typeof W.goTab === 'function') W.goTab('foryou'); }, back: goHome },
+        'community-tab': { room: true, stage: '', go: () => { if (!barTap('foryou') && typeof W.goTab === 'function') W.goTab('foryou'); }, back: herTab },
         /* Nov 25 2026: the Studio card's demo shows For You's feed, where the Create circle sits (index.html fyToolsHTML) */
         'foryou-feed': { stage: '', go: () => { if (typeof W.goTab === 'function') W.goTab('foryou'); setTimeout(() => { try { if (typeof W.cmSeg === 'function') W.cmSeg('feed'); } catch (e) { } }, 120); }, back: goHome },
         /* Nov 5 2026: the Mirror card's demo opens the real Move page (what holding Move does), then back Home */
         'move-page': { stage: '', go: () => { if (W.LowiMoveBubble && W.LowiMoveBubble.page) W.LowiMoveBubble.page(); }, back: goHome },
         'settings-sheet': { stage: '.cme-ov', go: () => { if (W.LowiCommunityMe) W.LowiCommunityMe.open(); }, back: () => { if (W.LowiCommunityMe) W.LowiCommunityMe.close(); } },
+        /* 30 Dec 2026, the rooms of today's app: the same bar and the same tabs a finger taps. room: the next card may stay in here, so
+           leaving one room for another never goes through Home (leave()). back = her tab, which closes whatever is open. */
+        'room-today': { room: true, stage: '#rdWard3', go: () => ward('today'), back: herTab },
+        'room-kitchen': { room: true, stage: '#rdWard3', go: () => ward('kitchen'), back: herTab },
+        'room-workout': { room: true, stage: '#rdWard3', go: () => ward('gym'), back: herTab },
+        'room-studio': { room: true, stage: '#rdStudio', go: () => { if (!H.classList.contains('rd-studon')) barTap('studio'); }, back: herTab },
         /* never the camera: the mocked Scan screen inside the tour's own layer (tutorial-demo.js) */
         'scan-demo': { stage: '.lt-scan', go: () => { if (W.LowiTutorialDemo && root) W.LowiTutorialDemo.scanOpen(root, lang()); }, back: () => { if (W.LowiTutorialDemo) W.LowiTutorialDemo.scanClose(); } }
     });
     /* 29 Nov 2026 ("remove every old design. So nobody can access it from the app."): every old shop route opens the kitchen */
     ['shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN.kitchen; });
+    /* the bar at the bottom: its own button, so everything it does for a finger happens here too */
+    function barTap(k) { const b = $('#rdDock .rd-t[data-rd="' + k + '"]'); if (!b) return false; b.click(); return true; }
+    function herTab() { if (!barTap('home')) goHome(); }
+    function ward(k) { const R = W.LowiWardV3; if (!R) return; if (H.classList.contains('rd-studon')) barTap('widgets'); if (!R.isOpen()) barTap('widgets'); if (!R.isOpen()) R.show(true); R.focus(k); }
+    const isRoom = r => !!(r && OPEN[r] && OPEN[r].room);
     function leave() { const o = opened; opened = ''; if (o && OPEN[o]) { try { OPEN[o].back(); } catch (e) { } } }
     function openFor(s) {
-        if (opened && (!s || s.open !== opened)) leave();
+        if (opened && (!s || s.open !== opened) && !(isRoom(opened) && s && s.demo && isRoom(s.demo.open))) leave();
         if (s && s.open && OPEN[s.open] && opened !== s.open) { opened = s.open; try { OPEN[s.open].go(); } catch (e) { } }
-        if (root) root.classList.toggle('lt-staged', !!(s && (s.open || (s.demo && opened && opened === s.demo.open))));
+        if (root) root.classList.toggle('lt-staged', !!(s && (s.open || (s.demo && opened && opened === s.demo.open && !s.low))));
         if (!(s && s.open) && !(s && s.demo && opened)) room('');
     }
-    let on = false, list = [], i = 0, root = null, timer = 0, held = false, afterClaim = false, lastFocus = null, startedAt = 0;
+    let on = false, list = [], i = 0, root = null, timer = 0, held = false, lastFocus = null, startedAt = 0;
     let secUntil = 0;
     /* hands-free (Oct 22 2026, Emmanuel: "would be nice if I don't have to press the next button every time. If I did turn on the
        mic, I should be able to just place my phone somewhere and just listen as it goes, by itself"): with the speaker on, each card
        moves on by itself a short pause after it was read to the end. Next / Back still work. Pause on the card stops the voice and
        the moving on until Play (or the speaker) is tapped. Narration still only ever starts from a tap (iOS); a card the browser
-       would not play (no tap yet) never moves on by itself. The last card and the claim card wait for the user. */
+       would not play (no tap yet) never moves on by itself. The last card waits for the user. */
     const AUTO = { GAP: 1200 };
     let paused = false, autoT = 0, wake = null;
     const voiceOn = () => { try { return !!(W.LowiTutorialVoice && W.LowiTutorialVoice.isOn()); } catch (e) { return false; } };
@@ -142,6 +150,7 @@
         if (root && root.isConnected) return root;
         root = D.createElement('div'); root.id = 'ltTour'; root.className = 'lt-tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
         root.setAttribute('aria-labelledby', 'ltTitle'); root.setAttribute('aria-describedby', 'ltText'); root.setAttribute('data-noi18n', '');
+        root.setAttribute('data-rda', 'skip');   /* the card has its own Back and Skip all: no round Back on top of the room's tabs (30 Dec 2026) */
         root.innerHTML = '<div class="lt-hole" aria-hidden="true"></div><div class="lt-card" tabindex="-1"></div>';
         root.classList.toggle('lt-voice', voiceOn());
         D.body.appendChild(root);
@@ -164,11 +173,11 @@
             '<div class="lt-btns"><span class="lt-left">' +
             (i > 0 ? '<button type="button" class="lt-btn lt-ghost" data-lt="back">' + esc(U.back) + '</button>' : '') +
             '<button type="button" class="lt-btn lt-ghost lt-pause" data-lt="pause" aria-pressed="' + paused + '" aria-label="' + esc(paused ? (U.play || 'Play') : (U.pause || 'Pause')) + '">' + (paused ? PLAY_SVG : PAUSE_SVG) + '</button></span>' +
-            '<span class="lt-right">' + (last || news ? '' : '<button type="button" class="lt-btn lt-ghost" data-lt="skip">' + esc(U.skip) + '</button>') +
+            '<span class="lt-right">' +
             /* Nov 25 2026 (Emmanuel: "send out a new notification so everyone can choose to go thru the new tutorial"): the update card
                offers the whole tour from the start; Got it just closes */
             (news && last && U.newsFull ? '<button type="button" class="lt-btn lt-ghost lt-full" data-lt="full">' + esc(U.newsFull) + '</button>' : '') +
-            '<button type="button" class="lt-btn lt-go" data-lt="' + (s.action === 'claim' ? 'claim' : 'next') + '">' + esc(cta) + '</button></span></div>';
+            '<button type="button" class="lt-btn lt-go" data-lt="next">' + esc(cta) + '</button></span></div>';
         /* Bug hunt 56 (P-VIEW-SWAP): the card is swapped in place, so fresh-scrim saw no new overlay. A double tap on Next moved
            two steps (live WebKit iPhone 13: hello -> fuel, 169 ms apart), and a double tap on Back went back two. mark() gives the new
            card the same-spot rule. */
@@ -183,7 +192,7 @@
         /* tutorial-voice.js: the companion picture is the speaker; reads the card aloud when sound is on (Oct 21 2026); onEnd = hands-free */
         voiceCard = { card, s, o: { lang: l, name: vars.name, next: list.slice(i + 1, i + 3), onEnd: said, quiet: paused } };
         voicePaint();
-        try { (card.querySelector(focusSel || '[data-lt="claim"],[data-lt="next"]') || card).focus({ preventScroll: true }); } catch (e) { }
+        try { (card.querySelector(focusSel || '[data-lt="next"]') || card).focus({ preventScroll: true }); } catch (e) { }
         focusSel = '';
         keepAwake();
     }
@@ -229,10 +238,10 @@
     function readMs(s) { const t = S.text(s, 'text', lang(), { name: companionName() }) || ''; return Math.max(DEMO.READ_MIN, t.length * DEMO.READ_PER_CHAR); }
     function demoOpen(s) {
         const r = s && s.demo && s.demo.open; if (!r || !OPEN[r]) return;
-        if (opened && opened !== r) leave();
+        if (opened && opened !== r && !(isRoom(opened) && isRoom(r))) leave();
         if (opened !== r) { opened = r; try { OPEN[r].go(); } catch (e) { } }
         demoOpened = i;
-        if (root) root.classList.add('lt-staged');
+        if (root && !isRoom(r) && !s.low) root.classList.add('lt-staged');
         roomWaitAt = 0; stageSeenAt = 0; place(); for (const ms of [60, 160, 380, 800, 1300, 2000]) setTimeout(place, ms);   /* the page animates in: settle the card on its real pieces */
     }
     function demoStart(s) {
@@ -251,8 +260,6 @@
             if (!D2) { demoOpen(s); demoDone = at; demoGo(); return; }
             D2.run({
                 root, el, g: s.demo.g,
-                /* the last card in her aquarium: the finger drags across her home and the view really turns with it (a look only) */
-                onMove: s.demo.look ? (dx, dy, end) => { try { const hs = W.LowiHomeStream; if (!hs || !hs.drag) return; if (end) hs.release(0, 0); else hs.drag(dx, dy); } catch (e) { } } : null,
                 onGesture: () => { if (on && i === at && !paused) demoOpen(s); },
                 then: s.demo.open === 'scan-demo' ? (done, m) => D2.scanThen(done, m) : null,
                 /* a slow phone can take seconds to draw the page it opened (WebKit iPad, Oct 25 2026: the You sheet showed 2.4 s late and
@@ -260,7 +267,7 @@
                 onShown: function fin(t0) {
                     if (!on || i !== at || paused) return;
                     t0 = typeof t0 === 'number' ? t0 : Date.now();
-                    const r = s.demo.open, slow = r && r !== 'community-tab' && opened === r && Date.now() - t0 < 6000;
+                    const r = s.demo.open, slow = r && !isRoom(r) && opened === r && Date.now() - t0 < 6000;
                     if (slow && (!stageSeenAt || Date.now() - stageSeenAt < 1800)) { setTimeout(() => fin(t0), 250); return; }
                     demoDone = at; demoGo();
                 }
@@ -314,7 +321,7 @@
         const r = opened && OPEN[opened]; if (!r || !r.stage) return [];
         let el = null; try { el = $(r.stage); } catch (e) { } if (!el || !vis(el)) return [];
         const vw = H.clientWidth || innerWidth, vh = innerHeight, out = [];
-        for (const c of el.querySelectorAll('.r2-sh, .gv-card, button, .lts-frame, .lts-verdict, .lts-shutter')) {
+        for (const c of el.querySelectorAll('.r2-sh, .gv-card, button, .lts-frame, .lts-verdict')) {
             if (!vis(c) || closing(c)) continue; const q = c.getBoundingClientRect();
             if (q.width < 4 || q.height < 4 || q.width * q.height > 0.6 * vw * vh) continue;
             out.push(q);
@@ -331,7 +338,7 @@
         clearT(autoT); autoT = 0;
         const s = step(), at = i;
         if (s && s.demo && mode !== 'news') { voiceDone = at; demoGo(); return; }
-        if (!on || held || paused || !s || !voiceOn() || at >= list.length - 1 || s.action === 'claim') return;
+        if (!on || held || paused || !s || !voiceOn() || at >= list.length - 1) return;
         const wait = AUTO.GAP;
         const card = root && root.querySelector('.lt-card');
         if (card && !reduced()) { card.style.setProperty('--lt-auto', wait + 'ms'); card.classList.remove('lt-autogo'); void card.offsetWidth; card.classList.add('lt-autogo'); }
@@ -364,7 +371,25 @@
         const vw = H.clientWidth || innerWidth, vh = innerHeight, m = 12;
         const cw = Math.min(360, vw - 2 * m); card.style.width = cw + 'px';
         const ch = card.offsetHeight || 200;
-        const sd = s && s.demo && mode !== 'news' && opened && opened === s.demo.open;
+        const sd = s && s.demo && mode !== 'news' && opened && opened === s.demo.open && !isRoom(opened);
+        /* 30 Dec 2026: the card sits low, just above the bar; the room above it stays in plain sight (no dim), a ring marks the button */
+        const low = !!(s && s.low && mode !== 'news'); root.classList.toggle('lt-low', low);
+        const mine = (k, v) => { if (root.style && root.style.setProperty) root.style.setProperty(k, v); };   /* on the tour itself: gone with it */
+        if (low) {
+            const hs = getComputedStyle(H), sab = parseFloat(hs.getPropertyValue ? hs.getPropertyValue('--sab') : 0) || 0, dk = $('#rdDock'), q = dk && vis(dk) ? [...dk.children].filter(vis).map(c => c.getBoundingClientRect()).filter(r => r.height > 8) : [];
+            /* the pretend Scan stands in front of her talk bar, so only the row of tabs counts there; it stays in sight below the card */
+            /* a card with no button to show (hello, all set) also goes down onto her talk bar: on a small phone she needs that room above it */
+            const over = opened === 'scan-demo' || !(s.target && s.target.length), row = over && dk && dk.querySelector('.rd-t'), rt = row && vis(row) ? row.getBoundingClientRect().top - 5 : 0;
+            const floor = rt || (q.length ? Math.min(...q.map(r => r.top)) : vh - sab);
+            if (rt) mine('--lt-bar', Math.round(vh - rt) + 'px');
+            root.classList.remove('lt-center'); card.classList.remove('lt-roomwait'); room('');
+            card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round(Math.max(m, floor - ch - 10)) + 'px'; card.setAttribute('data-room', 'bottom');
+            if (el) { const r = el.getBoundingClientRect(), g = 4; hole.style.cssText = 'left:' + Math.round(r.left - g) + 'px;top:' + Math.round(r.top - g) + 'px;width:' + Math.round(r.width + 2 * g) + 'px;height:' + Math.round(r.height + 2 * g) + 'px'; }
+            else hole.style.cssText = 'display:none';
+            if (sd) hole.style.cssText = 'display:none';
+            mine('--lt-low', Math.round((rt || vh) - Math.max(m, floor - ch - 10)) + 'px');   /* the pretend Scan keeps clear of the card */
+            return;
+        }
         if (sd) {
             /* a page is open: the card slides to the free edge (top unless the page's content sits in the upper half) */
             const sat = parseFloat(getComputedStyle(H).getPropertyValue('--sat')) || 0, sab = parseFloat(getComputedStyle(H).getPropertyValue('--sab')) || 0;
@@ -374,7 +399,7 @@
             /* nothing of the page is visible yet (a bloom still at opacity 0 in its bubble, a slow phone): the card stays hidden instead
                of fading in at the top and sitting on bubbles that then fan up under it (WebKit, Oct 25 2026: Fuel covered 100% for 2.6 s).
                tick() and the settle timers place again; after 2.5 s it shows at the top anyway */
-            const waiting = opened !== 'community-tab' && opened !== 'foryou-feed' && opened !== 'move-page' && !sheet && !boxes.length && Date.now() - (roomWaitAt || (roomWaitAt = Date.now())) < 2500;
+            const waiting = opened !== 'foryou-feed' && opened !== 'move-page' && !sheet && !boxes.length && Date.now() - (roomWaitAt || (roomWaitAt = Date.now())) < 2500;
             card.classList.toggle('lt-roomwait', waiting);
             if ((sheet || boxes.length) && !stageSeenAt) stageSeenAt = Date.now();
             if (!waiting && (sheet || boxes.length)) roomWaitAt = 0;
@@ -382,7 +407,7 @@
                Supermarkt / Meine Woche planen tabs in DE / ES (98 %); like Community, the card goes to the bottom and the top stays readable */
             /* Nov 5 2026 (tutorial sentences): the Move page's Mirror mode card sits at the top (measured 50 to 289 px on a 390 x 844 phone),
                and the tour card at the top covered 88 % of it while saying "Mirror mode is the first card there": the card goes to the bottom */
-            if (opened === 'community-tab' || opened === 'foryou-feed' || opened === 'supermarket' || opened === 'move-page') where = 'bottom';
+            if (opened === 'foryou-feed' || opened === 'supermarket' || opened === 'move-page') where = 'bottom';
             else if (sheet) {
                 /* the sheet shrinks until it starts below the card: measured, not guessed (the You sheet is centred, Misty's card sits
                    24 px above the bottom), so each placement takes off what still overlaps; a centred sheet loses it twice */
@@ -427,7 +452,6 @@
     function hold(why) { if (held || !root) return; cancelAuto(); try { if (W.LowiTutorialVoice) W.LowiTutorialVoice.stop(); } catch (e) { } held = true; root.classList.add('lt-held'); root.setAttribute('aria-hidden', 'true'); root.setAttribute('data-held', why || ''); }
     function unhold() {
         if (!held || !root) return; held = false; root.classList.remove('lt-held'); root.removeAttribute('aria-hidden'); root.removeAttribute('data-held');
-        if (afterClaim) { afterClaim = false; go(i + 1, 'claim-closed'); return; }
         render();
     }
 
@@ -465,25 +489,15 @@
     }
     function go(n, how) {
         if (n >= list.length) { stop('finished'); return; }
-        endFix(Math.max(0, n)); cancelAuto();
+        cancelAuto();
         i = Math.max(0, n); held = false; if (root) { root.classList.remove('lt-held'); root.removeAttribute('aria-hidden'); }
         if (mode !== 'news') { const st = store.get(); st.last = step().id; store.set(st); }
         secUntil = Date.now() + 2500;
-        const wasOpen = !!opened; demoReset(); demoWait = wasOpen ? DEMO.CLOSE_PAUSE : 0;
+        const wasOpen = !!opened && !isRoom(opened); demoReset(); demoWait = wasOpen ? DEMO.CLOSE_PAUSE : 0;
         openFor(step()); if (!step().open) goSection(step());
         emit({ how });
         if (busyBy()) { hold(busyBy()); return; }
         render();
-    }
-    function claim() {
-        const B = BC(); afterClaim = true;
-        try {
-            if (B && typeof B.claim === 'function') B.claim({ from: 'tutorial' });
-            else { afterClaim = false; go(i + 1, 'no-claim'); return; }
-        } catch (e) { afterClaim = false; go(i + 1, 'claim-error'); return; }
-        hold('claim');
-        /* the claim step paints a moment later; if nothing opened at all, carry on instead of waiting forever */
-        setTimeout(() => { if (on && afterClaim && !busyBy()) unhold(); }, 900);
     }
     function onClick(e) {
         const b = e.target.closest('[data-lt]');
@@ -492,17 +506,15 @@
         const a = b.getAttribute('data-lt');
         if (a === 'next') go(i + 1, 'next');
         else if (a === 'back') go(i - 1, 'back');
-        else if (a === 'skip') go(S.skipIndex(list, i), 'skip');
         else if (a === 'skipall') stop('skipped');
         else if (a === 'full') { stop('news-full'); setTimeout(() => { try { start({ from: 'news' }); } catch (x) { } }, 250); }
-        else if (a === 'claim') claim();
         else if (a === 'pause') setPaused(!paused);
     }
     function onKey(e) {
         if (held) return;
         /* Escape / back-swipe leaves the card, it does not end the tour: the "Continue tutorial" button (tutorial-resume.js) brings it back. Skip all ends it. */
         if (e.key === 'Escape') { e.preventDefault(); stop('left'); }
-        else if (e.key === 'ArrowRight' && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) { e.preventDefault(); if (step() && step().action === 'claim') claim(); else go(i + 1, 'key'); }
+        else if (e.key === 'ArrowRight' && !/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) { e.preventDefault(); go(i + 1, 'key'); }
         else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); go(i - 1, 'key'); }
         else if (e.key === 'Tab') {
             const f = Array.from(root.querySelectorAll('.lt-card button')); if (!f.length) return;
@@ -516,25 +528,16 @@
             if (home && !home.classList.contains('active') && typeof window.goTab === 'function') window.goTab('home');
         } catch (e) { }
     }
-    /* 10 Dec 2026: Home is her aquarium where the 3D world runs (jelly-home.js); elsewhere (reduced motion, no WebGL, Save-Data,
-       Calm) it is the still picture with the bubbles. The tour has a true last card for each ('home' / 'done'). The world often
-       comes up after the tour has started (first run), so the last card is chosen again when the tour reaches it (endFix). */
-    function aquarium() { try { const J = W.LowiJellyHome, st = J && J.state && J.state(); return !!(st && (st.on || st.body)); } catch (e) { return false; } }
-    function endFix(n) {
-        if (mode === 'news' || n !== list.length - 1) return;
-        const cur = list[n], want = aquarium() ? 'home' : 'done'; if (!cur || (cur.id !== 'home' && cur.id !== 'done') || cur.id === want) return;
-        const alt = S.plan({ aquarium: want === 'home' }).find(x => x.id === want); if (alt) list[n] = alt;
-    }
     function start(opts) {
         if (S.OFF) return false;   /* Oct 29 2026: tutorial removed for now (tutorial-steps.js OFF) */
         const o = opts || {};
         if (on) stop('restart');
         mode = 'tour'; opened = '';
-        list = S.plan({ noOwnCompanion: !ownCompanion(), claimReady: !ownCompanion() && claimReady(), aquarium: aquarium() });
+        list = S.plan({});
         if (!list.length) return false;
-        on = true; i = 0; held = false; afterClaim = false; startedAt = Date.now(); paused = false;
+        on = true; i = 0; held = false; startedAt = Date.now(); paused = false;
         lastFocus = D.activeElement;
-        goHome();
+        herTab();
         ensureRoot();
         H.classList.add('lt-on'); if (reduced()) root.classList.add('lt-rm');
         store.set(Object.assign(store.get(), { v: S.VERSION, at: new Date().toISOString(), done: false, from: o.from || '' }));
@@ -559,7 +562,7 @@
         if (!l.length && ids.length) { const intro = byId('new-intro'); if (intro) l = [intro]; }
         if (!l.length) return false;
         mode = 'news'; opened = ''; list = l;
-        on = true; i = 0; held = false; afterClaim = false; startedAt = Date.now(); paused = false;
+        on = true; i = 0; held = false; startedAt = Date.now(); paused = false;
         lastFocus = D.activeElement;
         goHome();
         ensureRoot();
@@ -570,11 +573,11 @@
     }
     function stop(reason) {
         if (!on) return;
-        on = false; clearInterval(timer); timer = 0; afterClaim = false; cancelAuto(); paused = false; keepAwake();
+        on = false; clearInterval(timer); timer = 0; cancelAuto(); paused = false; keepAwake();
         demoReset(); room('');
         if (mode !== 'news') { const st = store.get(); st.done = reason === 'finished'; st.skipped = reason === 'skipped' ? (step() && step().id) || '' : ''; st.v = S.VERSION; st.end = new Date().toISOString(); store.set(st); }
         emit({ reason, news: mode === 'news' });
-        if (opened) { leave(); goHome(); } else if (mode === 'news') goHome();
+        if (opened) { leave(); herTab(); } else if (mode === 'news') goHome();
         mode = 'tour';
         const r = root; root = null; H.classList.remove('lt-on');
         if (r) { r.classList.add('lt-out'); setTimeout(() => r.remove(), reduced() ? 0 : 220); }

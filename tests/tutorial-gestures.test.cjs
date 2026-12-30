@@ -29,7 +29,8 @@ test('every gesture is listed once, every taught id is a real gesture, and each 
     for (const g of T.GESTURES) { assert.ok(!ids.has(g.id), 'duplicate gesture id ' + g.id); ids.add(g.id); byId[g.id] = g; }
     for (const s of T.STEPS) for (const g of (s.teaches || [])) assert.ok(ids.has(g), 'step ' + s.id + ' teaches unknown gesture ' + g);
     const demos = T.base().filter(s => s.demo);
-    assert.ok(demos.length >= 9, 'nearly every base card shows its gesture with the finger (' + demos.length + ')');
+    /* changed 30 Dec 2026: eight cards; all but hello and all-set show a tap */
+    assert.strictEqual(demos.length, T.base().length - 2, 'every base card but hello and all-set shows its gesture with the finger (' + demos.length + ')');
     for (const s of demos) assert.ok((s.teaches || []).some(g => byId[g].how === s.demo.g), s.id + ': the finger shows a gesture the card teaches');
     const t = T.taught(); for (const s of demos) for (const g of s.teaches) assert.ok(t[g], g + ' counts as taught');
 });
@@ -61,28 +62,28 @@ test('CODE SCAN: every file with a gesture handler is taught or exempt with a re
 
 test('the short tour shows tap, hold and drag with the finger, and every kind of gesture stays listed for the app', () => {
     const shown = new Set(T.base().filter(s => s.demo).map(s => s.demo.g));
-    for (const k of ['tap', 'hold', 'drag']) assert.ok(shown.has(k), 'the finger shows a ' + k);
+    /* changed 30 Dec 2026: today's app is used with taps, so the tour asks for nothing else; the finger can still show the others */
+    assert.deepStrictEqual([...shown], ['tap']); for (const k of ['tap', 'hold', 'drag']) assert.ok(read('tutorial-demo.js').includes("'" + k + "'"), k);
     const kinds = new Set(T.GESTURES.map(g => g.how));
     for (const k of ['tap', 'hold', 'drag', 'pinch', 'double', 'triple', 'swipe', 'push', 'tilt']) assert.ok(kinds.has(k), 'a ' + k + ' gesture is listed');
 });
 
 test('every section of the app has a card in the short tour, and the tour opens it for real (never the camera)', () => {
     const S = T.base(), where = s => s.where || 'home';
-    for (const a of ['you', 'home', 'food', 'together', 'settings', 'end']) assert.ok(S.some(s => s.area === a), 'area ' + a + ' has a base card');
+    for (const a of ['you', 'food', 'home', 'together', 'end']) assert.ok(S.some(s => s.area === a), 'area ' + a + ' has a base card');
     /* Oct 28 2026 (slim structure, batch 10): the joystick card ('fly') is merged into the last card, which shows the drag */
     /* 10 Dec 2026: the joystick is hidden since 4 Dec (home-orbit-v2.css), so the last card no longer shows it. plan({}) ends on the
        plain card ('done': tap her to play, hold for her card); where Home is her aquarium the last card is 'home' and its finger
        drags across her home (a look around). */
     assert.ok(!T.STEPS.some(s => (s.target || []).includes('#whPad')), 'no card points at the hidden joystick');
-    const endPlain = T.plan({}).slice(-1)[0], endAq = T.plan({ aquarium: true }).slice(-1)[0];
-    assert.ok(endPlain.id === 'done' && endPlain.area === 'end' && endPlain.demo.g === 'tap', 'the plain last card taps her');
-    assert.ok(endAq.id === 'home' && endAq.area === 'end' && endAq.demo.g === 'drag' && endAq.demo.look === true, 'in her aquarium the last card looks around her home');
-    assert.ok(!T.plan({}).some(s => s.id === 'home') && !T.plan({ aquarium: true }).some(s => s.id === 'done'), 'one ending each, never both');
-    for (const a of T.AREAS) assert.ok(T.STEPS.some(s => s.area === a) || ['companion', 'extras', 'play'].includes(a), 'area ' + a + ' has a step');
+    /* changed 30 Dec 2026: one ending for every Home: back at her, nothing to do */
+    for (const o of [{}, { aquarium: true }]) { const end = T.plan(o).slice(-1)[0]; assert.ok(end.id === 'done' && end.area === 'end' && !end.demo && end.target === null, 'the last card is back at her'); }
+    for (const a of T.AREAS) assert.ok(T.STEPS.some(s => s.area === a), 'area ' + a + ' has a step');
     /* Oct 25 2026: Scan opens a pretend Scan (sample photo + Demo verdict); the camera question waits for the first real scan */
     assert.ok(S.some(s => s.demo && s.demo.open === 'scan-demo'), 'a card shows what is inside Scan');
     assert.ok(S.some(s => s.demo && s.demo.open === 'community-tab'), 'a card opens Community');
-    assert.ok(S.some(s => s.demo && s.demo.open === 'settings-sheet'), 'a card opens Settings');
+    for (const r of ['room-today', 'room-kitchen', 'room-workout', 'room-studio']) assert.ok(S.some(s => s.demo && s.demo.open === r), 'a card opens ' + r);
+    assert.match(S.find(s => s.id === 'done').text.en, /settings/, 'the last card names the settings');
     for (const s of T.STEPS) assert.ok(['home', 'community', 'move'].includes(where(s)), s.id + ': where is home, community or move (never scan: it opens the camera)');
     const gw = new Set(T.GESTURES.map(g => g.where));
     for (const w of ['home', 'world', 'scan', 'community', 'any']) assert.ok(gw.has(w), 'gestures of section ' + w + ' are listed');
@@ -97,18 +98,13 @@ test('every section of the app has a card in the short tour, and the tour opens 
    card still taught it: the finger held Community and nothing happened. Settings open from the round profile button at the top
    right of Community; the card says that and its finger taps. */
 test('Settings opens from the round profile button in Community; the card no longer teaches a hold that is gone', () => {
-    const s = T.STEPS.find(x => x.id === 'settings');
-    assert.ok(s, 'there is a Settings step');
+    /* changed 30 Dec 2026: the tour has no Settings card any more; the settings are the gear in Widgets and the last card names them */
+    const s = T.STEPS.find(x => x.id === 'community');
+    assert.ok(!T.STEPS.some(x => x.id === 'settings')); assert.match(read('redesign-ward.js'), /data-k="settings"/, 'the gear is in Widgets');
     assert.ok((s.teaches || []).includes('community-tap') && !(s.teaches || []).includes('community-hold'), 'it teaches tapping Community, not holding it');
-    assert.deepStrictEqual(s.demo, { g: 'tap', open: 'settings-sheet' }, 'its finger taps Community and the tour shows Settings');
-    /* 9 Dec 2026: the round profile button became the word Profile, the last of Community's top row (LS-TOUR-PROFILE-WORD) */
-    assert.match(s.text.en, /^Tap Community, then Profile, the last word in the row at the top/);
-    assert.match(s.text.de, /^Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil/);
-    assert.match(s.text.es, /^Toca Comunidad y luego Perfil, la última palabra de la fila de arriba/);
     for (const x of T.STEPS) for (const l of ['en', 'de', 'es']) assert.doesNotMatch(x.text[l], /(Hold|Halt|Mantén)[^.]*(Community|Comunidad)/, x.id + '.' + l + ': no card asks for a hold on Community');
-    for (const l of ['en', 'de', 'es']) assert.doesNotMatch(s.text[l], /^(Tap|Tipp|Toca) (Settings|Einstellungen|Ajustes)/i, 'no step says tap Settings (' + l + ')');
     const tap = T.GESTURES.find(g => g.id === 'community-tap'); assert.strictEqual(tap.how, 'tap'); assert.ok(!T.GESTURES.some(g => g.id === 'community-hold'), 'the hold is not listed as a gesture any more');
-    assert.ok(s.teaches.includes('cm-name') && T.GESTURES.some(g => g.id === 'cm-name' && g.how === 'tap'), 'the profile button is the way in');
+    assert.ok(T.GESTURES.some(g => g.id === 'cm-name' && g.how === 'tap') && T.SHORT_SKIPS['cm-name'], 'the profile button is listed');
     assert.match(read('community-rooms-ui.js'), /rm-menu-btn/, 'the Community name is a real button');
     /* changed 1 Dec 2026 (Emmanuel): the hold is gone, Settings is a bubble in the Chat bloom; the tour card is re-recorded later (voice tool needed) */
     assert.match(read('home-settings-sleep-v2.js'), /function holdIntent\(bubble\) \{ void bubble; return null; \}/, 'no hold any more');

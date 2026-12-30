@@ -113,6 +113,34 @@
     "say": "Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad."
    }
   },
+  "limits": {
+   "en": {
+    "title": "Your video time",
+    "say": "Muse is free, but it has limits. Plan with 3 videos of 15 seconds a week, that is 45 seconds. The preview uses none of it. This box counts for you."
+   },
+   "de": {
+    "title": "Deine Videozeit",
+    "say": "Muse ist kostenlos, hat aber Grenzen. Plane mit 3 Videos zu 15 Sekunden pro Woche, das sind 45 Sekunden. Die Vorschau verbraucht nichts davon. Dieses Feld zählt für dich mit."
+   },
+   "es": {
+    "title": "Tu tiempo de vídeo",
+    "say": "Muse es gratis, pero tiene límites. Cuenta con 3 vídeos de 15 segundos por semana: son 45 segundos. La vista previa no gasta nada. Este cuadro lleva la cuenta por ti."
+   }
+  },
+  "posts": {
+   "en": {
+    "title": "18 posts a week",
+    "say": "That is enough. Each video is cut 3 ways: main video, trial video, short text. That makes 3 posts a day, and in 6 days 18 posts. No extra video time."
+   },
+   "de": {
+    "title": "18 Posts in der Woche",
+    "say": "Das reicht. Jedes Video wird auf 3 Arten geschnitten: Hauptvideo, Testvideo, kurzer Text. Das sind 3 Posts am Tag und in 6 Tagen 18 Posts. Ohne mehr Videozeit."
+   },
+   "es": {
+    "title": "18 publicaciones por semana",
+    "say": "Es suficiente. Cada vídeo se corta de 3 formas: vídeo principal, vídeo de prueba y texto corto. Son 3 publicaciones al día y 18 en 6 días. Sin gastar más vídeo."
+   }
+  },
   "text": {
    "en": {
     "title": "Text video",

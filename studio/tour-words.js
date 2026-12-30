@@ -50,6 +50,18 @@
       s: ['Then tap this button. Your AI app makes a free preview, and you look at it here. If you like it, tap Approve. Only then the real video is made.',
         'Dann tipp auf diesen Knopf. Deine KI-App macht eine kostenlose Vorschau, und du siehst sie hier an. Gefällt sie dir, tipp auf Freigeben. Erst dann entsteht das echte Video.',
         'Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad.']},
+    /* 30 Dec 2026 (Emmanuel: "Muse limits + the maths must be clear everywhere ... Same numbers everywhere"): the numbers are PLAN in
+       studio/connect-core.js (a test compares), {n} is the one name in its HELPER */
+    {id: 'limits', tab: 'me', at: ['.wk-tile'],
+      t: ['Your video time', 'Deine Videozeit', 'Tu tiempo de vídeo'],
+      s: ['{n} is free, but it has limits. Plan with 3 videos of 15 seconds a week, that is 45 seconds. The preview uses none of it. This box counts for you.',
+        '{n} ist kostenlos, hat aber Grenzen. Plane mit 3 Videos zu 15 Sekunden pro Woche, das sind 45 Sekunden. Die Vorschau verbraucht nichts davon. Dieses Feld zählt für dich mit.',
+        '{n} es gratis, pero tiene límites. Cuenta con 3 vídeos de 15 segundos por semana: son 45 segundos. La vista previa no gasta nada. Este cuadro lleva la cuenta por ti.']},
+    {id: 'posts', tab: 'me', page: 'plan', at: ['#pg-plan .wk-how'], instead: ['.wk-tile'],
+      t: ['18 posts a week', '18 Posts in der Woche', '18 publicaciones por semana'],
+      s: ['That is enough. Each video is cut 3 ways: main video, trial video, short text. That makes 3 posts a day, and in 6 days 18 posts. No extra video time.',
+        'Das reicht. Jedes Video wird auf 3 Arten geschnitten: Hauptvideo, Testvideo, kurzer Text. Das sind 3 Posts am Tag und in 6 Tagen 18 Posts. Ohne mehr Videozeit.',
+        'Es suficiente. Cada vídeo se corta de 3 formas: vídeo principal, vídeo de prueba y texto corto. Son 3 publicaciones al día y 18 en 6 días. Sin gastar más vídeo.']},
     {id: 'text', tab: 'me', at: ['[data-h="remixt"]'],
       t: ['Text video', 'Text-Video', 'Vídeo con texto'],
       s: ['You don’t like to talk? In a text video nobody speaks. Your words simply stand on the picture.',

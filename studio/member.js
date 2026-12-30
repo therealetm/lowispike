@@ -119,12 +119,14 @@
   var OPEN = false;   /* the owner's payment lock is off: everyone with a real account is in */
   var HAS = false;    /* the server knows the switch (its status answers "open"); before its update is live the card says "not ready yet" */
 
+  /* 30 Dec 2026 (Emmanuel): under every price what it is for, and that the AI is the person's own (the words: studio/connect-core.js lmPrice) */
+  function sepHTML() { var c = W.StudioConnectCore; return c ? '<p class="ld-note ml-sep">' + esc(c.t('lmPrice', L, {n: c.HELPER.name})) + '</p>' : ''; }
   /* the gate inside a video page (index.html open() calls this for non-members) */
   function gate(shared) {
     var price = CENTS ? money(CENTS, CUR) : '', h, body, btns;
     if (!SIGNED) { h = t('sTitle'); body = t(OPEN ? 'oBody' : 'sBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go2 ld-btn ld-btn--glass ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
-    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
+    else { h = t('title'); body = t('full'); btns = (price ? '<p class="ml-price">' + esc(t('per', price)) + '</p>' : '') + sepHTML() + '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
     return '<div class="pv-gate" id="mgate" role="region" aria-labelledby="mgh"><div class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></div>' +
       '<h2 id="mgh">' + esc(h) + '</h2><p class="ml-body">' + esc(body) + '</p>' + btns + (MSG ? '<p class="ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }
@@ -135,7 +137,7 @@
     if (!SIGNED) { h = t(ai ? 'aTitle' : 'vTitle'); body = t(OPEN ? 'oBody' : ai ? 'aBody' : 'vBody'); btns = '<a class="ml-go ld-btn ld-btn--primary ld-btn--block" href="../?door=studio">' + esc(t('sGo')) + '</a>'; }
     else if (shared) { h = t('pTitle'); body = t('pBody'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : price ? t('orBuy', price) : t('go')) + '</button>'; }
     else { h = t('title'); body = t(ai ? 'aBody' : 'full'); btns = '<button class="ml-go ld-btn ld-btn--primary ld-btn--block" data-mg="buy"' + (BUSY || !DONE ? ' disabled' : '') + '>' + esc(BUSY ? t('opening') : DONE ? t('go') : t('checking')) + '</button>'; }
-    if (price && SIGNED && !shared) btns += '<p class="ld-note ml-price">' + esc(t('per', price)) + '</p>';
+    if (price && SIGNED && !shared) btns += '<p class="ld-note ml-price">' + esc(t('per', price)) + '</p>' + sepHTML();
     return '<div class="ml-pg" role="region" aria-labelledby="mlh"><div class="ld-card ld-card--hero ml-hero"><span class="ml-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></span>' +
       '<h1 id="mlh" class="ml-h">' + esc(h) + '</h1><p class="ml-body">' + esc(body) + '</p></div>' + btns + (MSG ? '<p class="ld-note ml-note">' + esc(MSG) + '</p>' : '') + '</div>';
   }

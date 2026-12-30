@@ -4,10 +4,10 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const K = require('../studio/tour-words.js'), T = R('studio/tour.js'), CSS = R('studio/tour.css'), PG = R('studio/pages.js'), HOME = R('studio/home.js'), SP = R('studio/space.js'), PAGE = R('studio/index.html');
-const step = id => K.STEPS.find(s => s.id === id);
+const step = id => K.STEPS.find(s => s.id === id), said = s => s.replace(/\{n\}/g, require('../studio/connect-core.js').HELPER.name);      /* 30 Dec, later: the one name stands in HELPER only */
 
-test('fifteen cards, in the order of a first video, short, in three languages', () => {
-  assert.deepStrictEqual(K.STEPS.map(s => s.id), ['hello', 'you', 'photos', 'save', 'remake', 'talk', 'make', 'send', 'text', 'cook', 'film', 'ready', 'words', 'school', 'done']);
+test('seventeen cards (30 Dec, later: the limits and the 18 posts came in), in the order of a first video, short, in three languages', () => {
+  assert.deepStrictEqual(K.STEPS.map(s => s.id), ['hello', 'you', 'photos', 'save', 'remake', 'talk', 'make', 'send', 'limits', 'posts', 'text', 'cook', 'film', 'ready', 'words', 'school', 'done']);
   for (const s of K.STEPS) for (const i of [0, 1, 2]) {
     assert.ok(s.t[i] && s.t[i].length <= 28, s.id + ' title: ' + s.t[i]); assert.ok(s.s[i].length >= 60 && s.s[i].length <= 215, s.id + ' ' + K.LANGS[i] + ': ' + s.s[i].length);
     for (const one of s.s[i].split(/(?<=[.?!])\s/)) assert.ok(one.split(/\s+/).length <= 26, s.id + ': ' + one);
@@ -24,7 +24,7 @@ test('a button is called what the screen calls it, in every language', () => {
 });
 
 test('what a card points at exists', () => {
-  const all = HOME + SP + R('studio/remix.js') + R('studio/me.js') + R('studio/ai-shelf.js') + R('studio/school.js') + PAGE + R('studio/swipe-share.js');
+  const all = HOME + SP + R('studio/remix.js') + R('studio/me.js') + R('studio/ai-shelf.js') + R('studio/school.js') + PAGE + R('studio/swipe-share.js') + R('studio/plan.js');
   for (const s of K.STEPS) for (const q of [...s.at, ...(s.instead || [])]) { const m = q.match(/\[data-(\w+)="(\w+)"\]$/), c = q.match(/\.([\w-]+)$/);
     if (m && m[1] === 't') assert.match(HOME, new RegExp("tabB\\('" + m[2] + "'")); else if (m) assert.ok(all.includes('data-' + m[1] + '="' + m[2] + '"') || new RegExp("(mkCard|row|one|tile)\\('" + m[2] + "'").test(all), q); else assert.ok(all.includes(c[1]), q); }
 });
@@ -50,7 +50,7 @@ test('one Back is one step, and the tour is never a page', () => {
 test('every card is recorded, and says what it shows', () => {
   const n = JSON.parse(R('voices/studio-tour-notes.json')), v = JSON.parse(R('voices/studio-tour.json')).cards;
   for (const s of K.STEPS) K.LANGS.forEach((l, i) => { const f = path.join(ROOT, 'studio/tour-voice', l, s.id + '.mp3'); assert.ok(fs.statSync(f).size > 15000, f);
-    assert.strictEqual(n[l + '/' + s.id], crypto.createHash('sha256').update(s.s[i]).digest('hex').slice(0, 12), 'run tools/studio-tour-voice/build.py: ' + l + '/' + s.id); assert.strictEqual(v[s.id][l].say, s.s[i]); });
+    assert.strictEqual(n[l + '/' + s.id], crypto.createHash('sha256').update(said(s.s[i])).digest('hex').slice(0, 12), 'run tools/studio-tour-voice/build.py: ' + l + '/' + s.id); assert.strictEqual(v[s.id][l].say, said(s.s[i])); });
   for (const l of K.LANGS) assert.strictEqual(fs.readdirSync(path.join(ROOT, 'studio/tour-voice', l)).length, K.STEPS.length, 'no leftovers');
   assert.match(R('sw.js'), /\/tour-voice\\\/\[\^\/\]\+\\\/\[\^\/\]\+\\\.mp3\$\/\.test\(url\.pathname\)\) return;/);
   assert.match(R('voices/README.md'), /studio-tour\.json/);

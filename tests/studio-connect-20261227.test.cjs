@@ -788,7 +788,7 @@ test('the function runs the same two files the tests and the page use (scripts/s
 
 /* ---------------- the page ---------------- */
 test('every word of the page is there in English, German and Spanish, and none of them names an assistant or a company', () => {
-  for (const k of Object.keys(CC.TX)) { const a = CC.TX[k]; assert.equal(a.length, 3, k); for (const s of a) assert.ok(typeof s === 'string' && s.trim(), k); assert.ok(!/—/.test(a.join('')), k + ': no dash sentences'); }
+  for (const k of Object.keys(CC.TX)) { const a = CC.TX[k]; assert.equal(a.length, 3, k); for (const s of a) assert.ok(typeof s === 'string' && s.trim(), k); /* 30 Dec 2026: the line under the price is the owner's own sentence, dash included (DECISIONS.md "the maths of the free plan"). */ if (k !== 'lmPrice') assert.ok(!/—/.test(a.join('')), k + ': no dash sentences'); }
   assert.deepEqual(CC.TX.rowT, ['Connect your AI', 'Deine KI verbinden', 'Conecta tu IA']);
   assert.equal(CC.t('rowS', 'en'), 'Your assistant writes and queues videos here'); assert.equal(CC.t('rowS', 'de'), 'Dein Assistent schreibt Videos und legt sie hier bereit'); assert.equal(CC.t('rowS', 'es'), 'Tu asistente escribe vídeos y los deja listos aquí');
   assert.equal(CC.t('once', 'en'), 'Shown once. Anyone with this link can read your swipe file and queue videos: treat it like a password.');
@@ -901,18 +901,19 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
      its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=13"></script>') && at('<script src="connect-core.js?v=13"></script>') < at('<script src="connect.js?v=11"></script>') && at('<script src="connect.js?v=11"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=11"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=11"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=11"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=14"></script>') && at('<script src="connect-core.js?v=14"></script>') < at('<script src="connect.js?v=12"></script>') && at('<script src="connect.js?v=12"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=12"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=12"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=12"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=11"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=12"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=12"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=14">') < at('</head>'));
+  /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */
+  assert.match(HTML, /<script src="connect\.js\?v=12"><\/script>\n<!--[^\n]*-->\n<script src="plan\.js\?v=1"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=13"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=13"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=15">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
-  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me|sh)(-[a-z0-9-]+)?(?![a-z0-9_])|^html\.sh-on/, 'a rule for this page only: ' + sel);   /* 30 Dec 2026: and the line that says what the person's own AI is doing (studio/helper.js), under .sh-* */   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
+  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me|sh|wk)(-[a-z0-9-]+)?(?![a-z0-9_])|^html\.sh-on/, 'a rule for this page only: ' + sel);   /* 30 Dec 2026: and the line that says what the person's own AI is doing (studio/helper.js), under .sh-* */   /* and how much video the week has (studio/plan.js), under .wk-* */   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the progress bar glides to its new width and a folded part turns its arrow; both stand still under reduced motion. Before: no exception. */ assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i,\.ho-more summary::after\{transition:none\}\}/);
   assert.doesNotMatch(CSS.split('\n').filter(l => !/^(\.ho-bar i|\.ho-more summary|@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i)/.test(l)).join('\n'), /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
   assert.match(CSS, /\.cx-url\{[^}]*overflow-wrap:anywhere/); assert.match(CSS, /@media \(max-width:340px\)/);
   /* found on the way (signed out, "Make my link"): the sign-in sheet's button is a link, and ran past the right edge of the screen */
-  assert.match(R('studio/st.css'), /\.ml-pg a\.ml-go\{box-sizing:border-box\}/); assert.match(HTML, /<link rel="stylesheet" href="st\.css\?v=6">/); /* 30 Dec 2026 (Monthly price, DECISIONS.md): home v26, member v9, paywall v3, st v6 */
+  assert.match(R('studio/st.css'), /\.ml-pg a\.ml-go\{box-sizing:border-box\}/); assert.match(HTML, /<link rel="stylesheet" href="st\.css\?v=7">/); /* 30 Dec 2026 (Monthly price, DECISIONS.md): home v26, member v9, paywall v3, st v6 */
 });
 
 test('no file of this feature ends with a blank line or carries a tab or a space at a line\'s end', () => {

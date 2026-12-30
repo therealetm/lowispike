@@ -489,6 +489,7 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .ml-ic svg{width:30px;height:30px}
 .ml-body{margin:0 0 10px;color:var(--muted);font-size:16px}
 .ml-price{margin:0 0 16px;font-weight:700;color:var(--acc2)}
+.ml-sep{margin:0 0 14px;font-size:14px;line-height:1.4;color:rgba(255,255,255,.78)}
 .ml-go{width:100%;min-height:52px}
 .ml-go:disabled{opacity:.6}
 .ml-note{margin:12px 0 0;color:var(--muted);font-size:14px}

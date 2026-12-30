@@ -32,7 +32,9 @@ async def record(lang, text, path):
 
 
 async def main():
-    w = json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./studio/tour-words.js')))"], cwd=ROOT))
+    # {n} is the one name in studio/connect-core.js HELPER (the page fills it in the same way, studio/tour.js)
+    js = "process.stdout.write(JSON.stringify(require('./studio/tour-words.js')).replace(/\\{n\\}/g, require('./studio/connect-core.js').HELPER.name))"
+    w = json.loads(subprocess.check_output(['node', '-e', js], cwd=ROOT))
     notes = json.load(open(NOTES, encoding='utf-8')) if os.path.exists(NOTES) else {'own': []}
     jobs, keep, cards = [], set(), {}
     for s in w['STEPS']:

@@ -5667,3 +5667,23 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - In the free Food video the person types what is on the plate; labels from the photo are a Studio action.
 
 **Consequences:** `supabase/functions/_shared/helper.ts` (copied by `scripts/sync-helper.cjs`), `studio/helper.js`, `studio_work` / `studio_answer` in `studio-mcp`, `supabase/tx/studio_ai_asks_20261230.sql`, `supabase/tx/ai_take_members_20261230.sql`, `tools/e2e/` (the real server code with a pretend assistant). How fast a real assistant takes a job depends on how it holds its line; that cannot be measured from here.
+
+## 30 Dec 2026 (night, later): the maths of the free plan, one list of numbers
+
+**Emmanuel:** "Muse limits + the maths must be clear everywhere, so nobody has to ask me ... Before any generation, show the cost in seconds and the estimate left ... Track used seconds per user in the app, warn before, block or require explicit confirm when it would overuse, and offer the maths-friendly alternative (15s loop) in one tap ... Same numbers everywhere, no contradictions."
+
+**Decided:**
+- One list, `PLAN` in `studio/connect-core.js`: 3 loops x 15 s = 45 s a week, cut 3 ways, 6 days, 18 posts, the code within 48 hours. Every word that says a number is filled from it; the database holds the 45 once more (`studio_video_week()`), a test keeps both equal; the two cards of the Studio tour are compared with it too.
+- **The 45 seconds are what the app plans with.** The maker publishes no number for its free plan, so the page says so ("gives no exact number, so the app plans with 45 s") and every day is called an estimate. Only what is made here is counted. Tokens are for the work and add no video time.
+- **Counted:** one row for each finished video a person said yes to (`studio_video_seconds`), booked with the yes, corrected to what the film really took, gone from the sum after seven days. A preview is 0 s. A deleted video still counts.
+- **How long a film is, is measured** (from the MP4 itself), never what the assistant says.
+- **Before the yes** the card on the preview says what this one uses, what is left and what is left after it. It fits: Approve. It does not: the big button is the way that fits (a talking video "Make it 15 seconds", a food video "Move only the best 15 s"), and "Make it anyway: 60 s" is a quiet button that asks a second time. The server refuses the first try too (409 `over`), whatever a page sends.
+- **A food video moves 15 of its seconds** by itself (the best shots; the other pictures stay the approved ones), so three fit a week. "Move every picture" is one tap.
+- **"Always approve" stays inside the week**: what does not fit waits for the person and says why.
+- "I have an upgrade" (one switch on the page "How it adds up"): then nothing is stopped, only counted.
+- **"Change something" on a preview** is done in the app, for 0 s, eight times at most: the assistant that waits for the OK reads it and makes the preview again. Before, that was a trip to its chat. Nobody pastes anything for it; only after seven minutes without an answer is there a button to tell it.
+- Under both prices: "You pay for the Creator tools and system. Your AI agent is separate ..." (his words). The price page says "Your AI writes the text", not "The AI".
+- The length beside Send is the same number as in the line under it (the words decide how long an assistant's video is; then it is no button).
+- The app's own first tour keeps its eight cards: its words are recorded. The limits are in the Creator Studio's tour (`limits`, `posts`), which is where somebody makes a video.
+
+**Consequences:** `studio/plan.js`, `supabase/tx/studio_video_seconds_20261230.sql` (before the function `studio-mcp`), DATA_CONTRACTS.md "Video seconds", `tests/studio-seconds-20261230.test.cjs`, `tools/sqltest/studio_seconds.mjs`, `tools/e2e/studio-video.mjs`.

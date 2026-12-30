@@ -1,0 +1,88 @@
+/* studio/plan.js (30 Dec 2026): how much video a week has, what one video uses of it, and what is left.
+   Emmanuel: "Muse limits + the maths must be clear everywhere, so nobody has to ask me ... Before any generation, show the cost in seconds
+   and the estimate left ... warn before, block or require explicit confirm when it would overuse, and offer the maths-friendly
+   alternative (15s loop) in one tap."
+   The numbers and the sums are studio/connect-core.js (PLAN, planOf, fitOf, okOf), the words are its lm.. words, what was used the
+   server knows (studio-mcp "plan" and "jobs_pull"). Here are only the parts that show it:
+     tileHTML()   the Studio's front page: "Video this week, 30 of 45 s left"
+     open()       the page behind it: "How it adds up"
+     lineHTML(x)  one line above Send in the two rooms: what the finished video will use
+     cardHTML(j)  the confirm step on the preview, with the button that fits and the other way
+   A number is never made up: until the server answered, only the plan itself is said. Every date is called an estimate. */
+(function () {
+  'use strict';
+  var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages; if (!S || !C || !P || W.StudioPlan) return;
+  var L = C.langOf(S.L), H = C.HELPER, esc = S.esc, PID = 'plan', KEY = 'lowi.studio.plan.v1';
+  var X = null, SKEW = 0, busy = false, msg = '', coded = false, asked = 0, codeT = 0;
+  function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o).replace(/(\d) s\b/g, '$1\u00a0s').replace(/(\d) × (\d+\u00a0s)/g, '$1\u00a0×\u00a0$2'); }      /* "15 s" stays on one line */
+  function lead(s) { var i = s.indexOf('. ') + 1; return i ? '<b>' + esc(s.slice(0, i)) + '</b>' + esc(s.slice(i)) : esc(s); }
+  function who() { try { var u = JSON.parse(localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
+  /* the last answer stays on the phone, so the page does not start empty; another person's is never shown */
+  (function () { try { var o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.who && o.who === who() && o.x) X = o.x; } catch (e) { } })();
+  function now() { return Date.now() + SKEW; }
+  function known() { return !!X; }
+  function get() { return C.planOf(X || {}, now()); }
+  /* the server's answer; at: its clock. An older server sends none: then nothing here pretends to know */
+  function took(x, at) {
+    if (!x || typeof x !== 'object' || !Array.isArray(x.used)) return; var ms = Date.parse(at || ''); if (ms) SKEW = ms - Date.now();
+    var was = JSON.stringify(X); X = {more: x.more === true, used: x.used}; try { localStorage.setItem(KEY, JSON.stringify({who: who(), x: X})); } catch (e) { } if (JSON.stringify(X) !== was) tell();
+  }
+  function tell() { paint(); var e = D.querySelector('.wk-tile'), w; if (e) { w = D.createElement('div'); w.innerHTML = tileHTML(); if (w.firstChild) e.replaceWith(w.firstChild); } }
+  function load(more) {
+    var CN = W.StudioConnect; if (!CN || !who()) return Promise.resolve(false); asked = Date.now();
+    return CN.call(typeof more === 'boolean' ? {action: 'plan', more: more} : {action: 'plan'}).then(function (r) { took(r.plan, r.now); return true; }, function () { return false; });
+  }
+  function day(ms) { try { return new Date(ms - SKEW).toLocaleDateString(L, {weekday: 'short', day: 'numeric', month: 'short'}); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
+
+  /* ---------- the bar: one compartment for each 15 seconds; used, what this one takes, what stays ---------- */
+  function barHTML(need) {
+    var p = get(), out = '', i, a, b, n = need > 0 ? need : 0, pct = function (v) { return Math.max(0, Math.min(100, v / C.PLAN.sec * 100)); };
+    for (i = 0; i < C.PLAN.loops; i++) { a = p.used - i * C.PLAN.sec; b = a + n; out += '<span class="wk-s"><i class="is-new" style="width:' + pct(b).toFixed(1) + '%"></i><i class="is-old" style="width:' + pct(a).toFixed(1) + '%"></i></span>'; }
+    return '<span class="wk-bar' + (p.used + n > p.week ? ' is-over' : '') + '" aria-hidden="true">' + out + '</span>';
+  }
+  function leftText() { var p = get(); return p.more ? t('lmMore', {u: p.used}) : t('lmLeft', {l: p.left, w: p.week}); }
+  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><path d="M4.500 9A8 8 0 1 1 4 13"/><path d="M4 4.500V9h4.500"/></svg>';
+  function tileHTML() { var p = get(); return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile" data-h="plan" aria-label="' + esc(t('lmT') + ': ' + (p.more ? leftText() : t('lmLeftA', {l: p.left, w: p.week}))) + '"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t('lmWeek')) + '</b><small>' + esc(leftText()) + '</small>' + barHTML(0) + '</span></button>'; }
+
+  /* ---------- the page ---------- */
+  function pageHTML() {
+    var p = get(), o = '', site = H.get.replace(/^https:\/\//, '');
+    o += '<section class="ho-al wk-top"><h2>' + esc(t('lmWeek')) + '</h2><p class="wk-big">' + esc(leftText()) + '</p>' + barHTML(0) + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<p>' + esc(t('lmLim')) + '</p></section>';
+    o += '<section class="ho-al wk-how"><ul class="wk-sum">' + ['lm1', 'lm2', 'lm3'].map(function (k) { return '<li><strong>' + esc(t(k)) + '</strong><small>' + esc(t(k + 's')) + '</small></li>'; }).join('') + '</ul></section>';
+    o += '<section class="ho-al"><h2>' + esc(t('lmPrevT')) + '</h2><p>' + esc(t('lmPrevS')) + '</p></section>';
+    if (H.code) o += '<section class="ho-al"><h2>' + esc(t('lmTokT')) + '</h2><p>' + esc(t('lmTokS', {c: H.code, g: site})) + '</p><p>' + esc(t('lmTokN')) + '</p><a class="ld-btn ld-btn--block ld-btn--glass" data-pl="get" href="' + esc(H.get) + '" target="_blank" rel="noopener"><span>' + esc(t('hoGet')) + '</span></a><button type="button" class="wk-go" data-pl="code">' + esc(t(coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code})) + '</button></section>';
+    o += '<section class="ho-al"><h2>' + esc(t('lmUpT')) + '</h2><p>' + esc(t('lmUpS')) + '</p><div class="ho-alr"><span><b id="plT">' + esc(t('lmSw')) + '</b><small id="plS">' + esc(t('lmSwS')) + '</small></span><button type="button" class="ml-sw" data-pl="more" role="switch" aria-labelledby="plT" aria-describedby="plS" aria-checked="' + p.more + '"' + (busy ? ' disabled' : '') + '><i aria-hidden="true"></i></button></div>' + (msg ? '<p class="cx-msg is-on" role="status">' + esc(msg) + '</p>' : '') + '</section>';
+    return '<div class="cx ho wk">' + o + '<p class="ho-fine">' + esc(t('lmFine')) + '</p></div>';
+  }
+  function body() { var e = P.get(PID); return e ? e.querySelector('.st-pg-b') : null; }
+  function paint() { var b = body(), a = b && b.contains(D.activeElement) ? D.activeElement.getAttribute('data-pl') : '', f; if (!b) return; b.innerHTML = pageHTML(); if (a && (f = b.querySelector('[data-pl="' + a + '"]'))) try { f.focus({preventScroll: true}); } catch (e) { } }
+  function copyCode() { S.copy(H.code).then(function (ok) { coded = !!ok; paint(); clearTimeout(codeT); if (ok) codeT = setTimeout(function () { coded = false; paint(); }, 3000); }); }
+  function tap(e) {
+    var b = e.target.closest ? e.target.closest('[data-pl]') : null; if (!b) return; var k = b.getAttribute('data-pl');
+    if (k === 'get' || k === 'code') return copyCode();      /* the code is on the clipboard with the tap that opens the sign-up page */
+    if (k !== 'more' || busy) return; busy = true; msg = ''; paint(); load(!get().more).then(function (ok) { busy = false; msg = ok ? '' : t('hoFail'); paint(); });
+  }
+  function open() { msg = ''; P.push(PID, {title: t('lmT'), html: '', cls: 'cx-page ho-page', render: function (b) { b.addEventListener('click', tap); }}); paint(); load(); return true; }
+
+  /* ---------- above Send ---------- need: the seconds of the finished video, 0: not known yet */
+  function goHTML() { return ' <button type="button" class="wk-go" data-h="plan">' + esc(t('lmT')) + ' ›</button>'; }
+  function lineHTML(need) {
+    var p = get(), f = C.fitOf(p, need); if (!asked) load();
+    return '<p class="rx-fine wk-line' + (known() && need && f.over ? ' is-over' : '') + '">' + esc(!known() || !need ? t('lmSend0') : p.more ? t('lmUse', {x: need}) + ' ' + t('lmUsed', {u: p.used}) : t(f.over ? 'lmSendO' : 'lmSend', {x: need, l: p.left})) + goHTML() + '</p>';
+  }
+
+  /* ---------- the confirm step ---------- o: {sec (the server's secOf), busy, sure, held} -> {html, main, alt}; the taps are handoff.js */
+  function cardHTML(o) {
+    var p = get(), k = C.okOf(o.sec, p), f = k.fit, over = !f.ok, x = o.sec, b = function (a, label, cls, small) { return '<button type="button" class="ld-btn ld-btn--block ' + cls + (small ? ' wk-two' : '') + '" data-ho="' + a + '"' + (o.busy ? ' disabled' : '') + '><span>' + esc(label) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></button>'; };
+    var h = '<section class="ho-al wk-ask' + (over ? ' is-over' : '') + '"' + (over ? ' role="alert"' : '') + '>' + (over && o.held ? '<p><b>' + esc(t('lmHeld')) + '</b></p>' : '') +
+      '<p class="wk-say">' + (over ? lead(t(f.big ? 'lmBig' : 'lmOver', {x: k.need, l: p.left})) : '<b>' + esc(t('lmUse', {x: k.need})) + '</b> ' + esc(p.more ? t('lmUsed', {u: p.used}) : t('lmAfter', {l: p.left, a: f.after}))) + '</p>' + (p.more ? '' : barHTML(k.need)) +
+      (x.loop && x.all > x.loop ? '<p class="wk-note">' + esc(t('lmLoopS', {x: x.loop})) + '</p>' : '') + (k.main === 'wait' && f.when ? '<p class="wk-note">' + esc(t('lmWhen', {d: day(f.when)})) + '</p>' : '') +
+      '<p class="wk-note">' + esc(t('lmPrev0')) + goHTML() + '</p></section>';
+    if (k.main === 'yes') h += b('yes', t('pvYes'), 'ld-btn--primary'); else if (k.main === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--primary'); else if (k.main === 'short') h += b('short', t('lmShort'), 'ld-btn--primary', t('lmShortS'));
+    if (k.alt === 'all') h += b(C.fitOf(p, x.all).ok ? 'all' : 'sureall', o.sure === 'sureall' ? t('lmSure2') : t('lmAll', {x: x.all}), 'ld-btn--glass'); else if (k.alt === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--glass'); else if (k.alt === 'short') h += b('short', t('lmShort'), 'ld-btn--glass', t('lmShortS'));
+    else if (k.alt === 'sure') h += b('sure', o.sure === 'sure' ? t('lmSure2') : t('lmSure', {x: k.need}), 'ld-btn--glass');
+    return h;
+  }
+  D.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-h="plan"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
+  W.StudioPlan = {took: took, get: get, known: known, load: load, open: open, tileHTML: tileHTML, lineHTML: lineHTML, cardHTML: cardHTML, key: function () { return JSON.stringify(X); }, word: t};
+})();

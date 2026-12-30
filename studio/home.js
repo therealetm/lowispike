@@ -90,7 +90,7 @@
     tYou: ['You and your work', 'Du und deine Arbeit', 'Tú y tu trabajo'], tBar: ['Studio', 'Studio', 'Studio'],
     /* 20 Dec 2026: the fourth tab, and the Swipe file's short name on its tab (Spanish "Archivo de swipe" does not fit four tabs at 320 px;
        the tab's spoken label and the page keep the full name) */
-    tSchool: ['School', 'Schule', 'Escuela'], tSwipeT: ['Swipe file', 'Swipe-Datei', 'Swipe'],
+    tSchool: ['SKL', 'SKL', 'SKL'], tSwipeT: ['Swipe file', 'Swipe-Datei', 'Swipe'],
     yWork: ['Your work', 'Deine Arbeit', 'Tu trabajo'], yOwner: ['Only you', 'Nur du', 'Solo tú'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
     dlL2: ['Paste a video link', 'Videolink einfügen', 'Pega el enlace de un vídeo'],

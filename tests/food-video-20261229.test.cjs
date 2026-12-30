@@ -323,5 +323,5 @@ test('food-video: a name too long for its place is written by its first part, ne
   assert.match(UI, /text = \(sn\.names \|\| sn\.steps\)\[i\]/); assert.match(UI, /fit\(x, sn\.names\[i\], sn\.lay\[i\]\.max, 40, 26\)/);
   assert.match(UI, /if \(big && small && big > Math\.round\(small \* 1\.5\)\) big = Math\.round\(small \* 1\.5\);/, 'the two sizes stay close');
   /* 29 Dec 2026, later: food-video-core.js?v=7 (the hand-off's words: withHelper, board, fromHelper, jobReady, jobWait). Before: v=6. */
-  assert.match(R('studio/index.html'), /food-video-core\.js\?v=9/); assert.match(R('studio/index.html'), /food-video\.js\?v=6/);
+  assert.match(R('studio/index.html'), /food-video-core\.js\?v=10/); assert.match(R('studio/index.html'), /food-video\.js\?v=6/);
 });

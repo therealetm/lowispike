@@ -5726,3 +5726,15 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The server's English error sentence is never shown to a person; the page says it in their language.
 
 **Consequences:** `tests/notice-20261230.test.cjs`; `tests/read-time.test.cjs`, `tests/misty-pop.test.cjs`, `tests/xp-visible-20261227.test.cjs` and others follow with dated notes.
+
+## 30 Dec 2026 (night): a tip fits the plate it is about; the Food video page starts with the meals you already posted
+
+**Emmanuel:** "[somebody] posts their food and it's not 100% actually recommended sensibler things that they can eat for that specific meal they posted", and about the Food video page: "It looks empty in there. People have already uploaded their food ... they can click on the food, and that then is basically them selecting a food image to turn into AI video, or they can upload, obviously."
+
+**Decided:**
+- **The tip reads the whole plate** (`meal-detail-core.js` `fitFor`), not one food at a time. What is already there is built on ("More spinach and scrambled eggs, without the bread"), never offered as something new. Two foods never get the same line. Where nothing on the plate helps, the ready-made line of that food stays (`altFor`, unchanged).
+- **Foods and amounts in the reader's language** on the meal page and the public page (`food-names-core.js` `say`, `portion`). One unknown word in a name and the whole name stays as it was written: no half translations.
+- **Food video page:** the question "Which meal becomes a video?", New photo first, then the person's own posted meals as pictures, three in a row, six and "Show more", the name under the picture. A tap takes the photo, its name and the foods the photo check already saw, so the next thing is the button that makes the video. Nobody without a posted meal sees an empty wall: they keep the one big photo button.
+- **Back is one step:** from the chosen meal to the meals, then out. What the Creator Studio adds stands under the button that makes the video, not above it.
+
+**Consequences:** `tests/meal-tips-20261230.test.cjs`, `tests/food-video-meals-20261230.test.cjs`. No new storage and no new server call: the page reads the person's own messages.

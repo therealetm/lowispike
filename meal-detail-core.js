@@ -131,7 +131,7 @@
     /* 28 Oct 2026 (owner: calories are not blood sugar): a big portion of nuts or cheese is its own energy line */
     function energyText(d, l) {
         const e = d && d.energy; if (!e || !e.name) return '';
-        return t(e.rule === 'policy.cheese_large' ? 'enCheese' : 'enNuts', l, { what: e.portion ? e.name + ' (' + e.portion + ')' : e.name });
+        return t(e.rule === 'policy.cheese_large' ? 'enCheese' : 'enNuts', l, { what: e.portion ? sayName(e.name, l) + ' (' + sayPortion(e.portion, l) + ')' : sayName(e.name, l) });
     }
     function foodLines(d, l) {
         const K = req('food-knowledge-core.js', 'LowiFoodKnowledge'); if (!d || !d.verdict || !K) return null;
@@ -169,7 +169,7 @@
         }
         if (d.items) {
             h += '<section class="md-sec"><h4>' + esc(t('ing', l)) + '</h4><ul class="md-ing">' + d.items.map(x =>
-                '<li' + (x.v ? ' class="md-i-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(x.name) + (x.portion ? ' <small>' + esc(x.portion) + '</small>' : '') + '</span></li>').join('') + '</ul></section>';
+                '<li' + (x.v ? ' class="md-i-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(sayName(x.name, l)) + (x.portion ? ' <small>' + esc(sayPortion(x.portion, l)) + '</small>' : '') + '</span></li>').join('') + '</ul></section>';
         }
         if (d.total) {
             const cells = KEYS.filter(k => d.total[k] > 0).map(k => '<span class="md-n"><b>' + (k === 'kcal' ? Math.round(d.total[k]) : Math.round(d.total[k]) + ' g') + '</b>' + esc(t(k, l)) + '</span>').join('');
@@ -262,15 +262,76 @@
     }
     /* a food this phone's rules do not know (or rate as fine) still gets a line that is true for any food */
     function portionLine(l) { const FA = req('food-assess-core.js', 'LowiFoodAssess'), a = FA && FA.ALT && FA.ALT.legumes_portion; return a ? a[lang(l)] || a.en : ''; }
+    /* ---------- 30 Dec 2026 (the owner, with a plate of eggs whose tip said "eggs instead of bread": "sensible things that they can eat for that
+       specific meal they posted"). fitFor(name, items, l, used) looks at the whole plate first: a tip never offers a food that is already on it,
+       builds on what is good there ("more spinach and scrambled eggs, without the bread"), and two foods on one plate never get the same tip.
+       altFor (one food, no plate) stays the first choice wherever it fits. ---------- */
+    const FIT = {
+        more2: ['More {v} and {p}, without the {x}', 'Mehr {v} und {p}, dafür ohne {x}', 'Más {v} y {p}, sin {x}'],
+        more: ['More {v} instead of the {x}', 'Mehr {v} statt {x}', 'Más {v} en vez de {x}'],
+        moreP: ['More {p} instead', 'Mehr {p} stattdessen', 'Más {p} en su lugar'],
+        fresh: ['The {p} with cucumber, tomato or avocado, without the {x}', '{p} mit Gurke, Tomate oder Avocado, dafür ohne {x}', '{p} con pepino, tomate o aguacate, sin {x}'],
+        leaf: ['Wrapped in big lettuce leaves instead of bread', 'In großen Salatblättern statt in Brot', 'En hojas grandes de lechuga en vez de pan'],
+        fries: ['Oven vegetables or a green salad instead of fries', 'Ofengemüse oder ein grüner Salat statt Pommes', 'Verduras al horno o ensalada verde en vez de patatas fritas'],
+        half: ['Half of it, with a big salad', 'Die Hälfte davon, mit einem großen Salat', 'La mitad, con una ensalada grande'],
+        halfV: ['Half of it, and more {v}', 'Die Hälfte davon, dafür mehr {v}', 'La mitad, y más {v}'],
+        halfOnly: ['Half of it is enough', 'Die Hälfte davon reicht', 'Con la mitad basta'],
+        oil: ['Olive oil, lemon and herbs', 'Olivenöl, Zitrone und Kräuter', 'Aceite de oliva, limón y hierbas'],
+        spice: ['Cinnamon or vanilla instead of sugar, honey or jam', 'Zimt oder Vanille statt Zucker, Honig oder Marmelade', 'Canela o vainilla en vez de azúcar, miel o mermelada'],
+        yo: ['The {p} with nuts or seeds, without the {x}', '{p} mit Nüssen oder Samen, dafür ohne {x}', '{p} con frutos secos o semillas, sin {x}'],
+        berries: ['Just the berries', 'Nur die Beeren', 'Solo los frutos rojos'],
+        yoB: ['Just the yoghurt with the berries', 'Nur der Joghurt mit den Beeren', 'Solo el yogur con los frutos rojos'],
+        plusYo: ['Plain yoghurt with the berries', 'Naturjoghurt mit den Beeren', 'Yogur natural con los frutos rojos'],
+        water: ['Just the water with it', 'Einfach nur das Wasser dazu', 'Solo el agua para acompañar'],
+        x: { bread: ['bread', 'Brot', 'pan'], rice: ['rice', 'Reis', 'arroz'], pasta: ['pasta', 'Nudeln', 'pasta'], potato: ['potatoes', 'Kartoffeln', 'patatas'], cereal: ['cereal', 'Flocken', 'cereales'], grain: ['grains', 'Getreide', 'cereal'] },
+        v: ['vegetables', 'Gemüse', 'verduras'], p: ['protein', 'Eiweiß', 'proteína']
+    };
+    /* the foods a ready-made line brings along: it is left out when one of them is on the plate already */
+    const BRINGS = { cauli_rice: /cauliflower|blumenkohl|coliflor/i, veg_noodles: /zucchini|courgette|calabac/i, cauli_mash: /cauliflower|blumenkohl|coliflor|sellerie|celeriac|apionabo/i, protein_breakfast: /\begg|\beier?\b|r(?:ü|ue)hrei|spiegelei|omelet|huevo|quark/i, yoghurt_nuts: /yog|jogh|skyr/i,
+        yoghurt_berries: /yog|jogh|quark|berr|beere|frutos rojos|ar[aá]ndano|fresa|frambuesa/i, herb_dip: /mustard|senf|mostaza|yog|jogh/i, fresh_meat: /chicken|h(?:ä|ae)hnchen|pollo|turkey|\bpute|pavo/i, poultry_beef: /chicken|h(?:ä|ae)hnchen|pollo|turkey|\bpute|pavo|beef|rind|ternera/i, sparkling_water: /water|wasser|\bagua/i, whole_fruit: /$^/, crunchy_veg: /cucumber|gurke|pepino/i, sweet_nut_snack: /almond|mandel|almendra/i };
+    const HOLDS = /\bbun\b|burger|hamburg|\bwraps?\b|tortilla(?! (?:francesa|chip))|taco|pita|d(?:ö|oe)ner|kebab|sandwich|burrito/i;
+    const BERRY = /berr(?:y|ies)|beere|frutos rojos|ar[aá]ndano|fresa|frambuesa/i;
+    const FN = () => req('food-names-core.js', 'LowiFoodNames');
+    /* a food's name and its amount in the reader's language (food-names-core.js); a name it does not know stays as written */
+    const sayName = (n, l) => { const F = FN(); return F && F.say ? F.say(n, lang(l)) : str(n, 60); };
+    const sayPortion = (p, l) => { const F = FN(); return F && F.portion ? F.portion(p, lang(l)) : str(p, 40); };
+    const rated = (n) => { const P = req('food-policy-core.js', 'LowiFoodPolicy'); let r = null; try { r = P && P.rateName ? P.rateName(n) : null; } catch (e) { r = null; } return r || {}; };
+    const RP = /^ja\.(eggs|poultry|lean_beef|fish|plain_yoghurt_quark|plant_protein|fresh_cheese|cheese_moderate)$/;
+    function fitFor(name, items, l, used) {
+        l = lang(l); used = used || []; const li = { en: 0, de: 1, es: 2 }[l], F = FN();
+        const others = (Array.isArray(items) ? items : []).filter(x => x && x.name && x.name !== name), all = others.map(x => x.name).join(' | ');
+        const good = (re) => others.filter(x => x.v !== 'NEIN' && x.v !== 'SELTEN' && (rated(x.name).rules || []).some(id => re.test(id)));
+        /* the good food's own name when it is short and known in the reader's language, else the plain word */
+        const word = (list, plain) => { for (const x of list) { let s = F && F.read ? F.read(x.name, l) : ''; if (!s && l === 'en') s = str(x.name, 60); s = s.replace(/\s*\(.*$/, '').split(/,| (?:with|mit|con|and|und|y) /)[0].trim(); if (s && s.length <= 22) return /^Greek/.test(s) || (l === 'de' && !/^\p{Lu}\p{Ll}+(?:e|er|es|en) \p{Lu}/u.test(s)) ? s : s.charAt(0).toLowerCase() + s.slice(1); } return plain; };
+        const prot = good(RP), veg = good(/^ja\.nonstarchy_veg$/).filter(x => !/sauce|so(?:ß|ss)e|salsa|passata|paste|juice|saft|soup|suppe|sopa|garlic|knoblauch|\bajo|onion|zwiebel|cebolla|pickle|gurkerl|pepinillo/i.test(x.name)), v = word(veg, FIT.v[li]), p = word(prot, FIT.p[li]);
+        const r = rated(name), c = r.cats || {}, first = altFor(name, l) || portionLine(l);
+        const kind = FRIES.test(name) ? 'fries' : OATS.test(name) || c.breakfast_cereal ? 'cereal' : c.candy_dessert ? 'sweet' : c.starch_rice ? 'rice' : c.starch_pasta ? 'pasta' : c.starch_potato ? 'potato' : c.starch_bread && BREADISH.test(name) ? 'bread' : c.starch_grain ? 'grain' : '';
+        const X = FIT.x[kind] ? FIT.x[kind][li] : '', say = (k) => { let s = FIT[k][li].split('{v}').join(v).split('{p}').join(p).split('{x}').join(X); return s.charAt(0).toUpperCase() + s.slice(1); };
+        const FA = req('food-assess-core.js', 'LowiFoodAssess'), key = FA && FA.ALT ? Object.keys(FA.ALT).find(k => FA.ALT[k][l] === first) : '', yo = prot.filter(x => /yog|jogh|quark|skyr/i.test(x.name));
+        const ready = first && !(key && BRINGS[key] && BRINGS[key].test(all)) && !(key === 'legumes_portion' && veg.length && prot.length) ? first : '';
+        const out = [];
+        if (kind === 'bread') { if (HOLDS.test(name)) out.push(say('leaf')); if (veg.length && prot.length) out.push(say('more2')); else if (prot.length && !/cucumber|gurke|pepino|tomat|avocado|aguacate/i.test(all)) out.push(say('fresh')); if (!prot.length) out.push(ready); if (veg.length) out.push(say('more')); }
+        else if (kind === 'fries') { if (!/salad|salat|ensalada/i.test(all)) out.push(say('fries')); if (veg.length) out.push(say('more').replace(/ (instead of the|statt|en vez de) $/, '')); out.push(ready); }
+        else if (kind === 'cereal' && yo.length) { const y = word(yo, FIT.p[li]); out.push(FIT.yo[li].split('{p}').join(y).split('{x}').join(FIT.x.cereal[li])); }
+        else if (/^(rice|pasta|potato|grain)$/.test(kind)) { out.push(ready); if (veg.length) out.push(say('more')); }
+        else if (kind === 'sweet' && BERRY.test(all)) out.push(say(yo.length ? 'yoB' : 'plusYo'));
+        else if ((c.sweet_fruit || c.fruit_whole) && BERRY.test(all)) out.push(say('berries'));
+        else out.push(ready);
+        if (key === 'fresh_meat' || key === 'poultry_beef') { if (prot.length) out.push(say('moreP')); }
+        if (key === 'herb_dip') out.push(say('oil')); if (key === 'plain_version' && SWEETENER.test(name)) out.unshift(say('spice')); if (key === 'sparkling_water') out.push(say('water'));
+        if (key === 'yoghurt_berries' && FA && !BRINGS.sweet_nut_snack.test(all)) out.push(FA.ALT.sweet_nut_snack[l]);
+        if (veg.length) out.push(say('halfV')); else out.push(say('half')); out.push(say('halfOnly'));
+        return out.map(s => String(s || '').trim()).map(s => s && s.charAt(0).toUpperCase() + s.slice(1)).find(s => s && used.indexOf(s) < 0) || '';
+    }
     function flags(d, l) {
         const items = d && Array.isArray(d.items) ? d.items : [];
         return items.filter(x => x && x.v === 'NEIN').concat(items.filter(x => x && x.v === 'SELTEN')).slice(0, 2)
-            .map(x => ({ name: x.name, portion: x.portion || '', v: x.v, alt: altFor(x.name, l) || portionLine(l) }));
+            .reduce((a, x) => a.concat({ name: x.name, portion: x.portion || '', v: x.v, alt: fitFor(x.name, items, l, a.map(y => y.alt)) }), []);
     }
     function flagsHTML(d, l) {
         const f = flags(d, l); if (!f.length) return '';
         return '<p class="lm-downk">' + esc(pt('down', l)) + '</p><ul class="lm-flags">' + f.map(x =>
-            '<li class="lm-flag">' + ICON.swap + '<b>' + esc(x.name) + (x.portion ? '<small>' + esc(x.portion) + '</small>' : '') + '</b>' +
+            '<li class="lm-flag">' + ICON.swap + '<b>' + esc(sayName(x.name, l)) + (x.portion ? '<small>' + esc(sayPortion(x.portion, l)) + '</small>' : '') + '</b>' +
             (x.alt ? '<span><em>' + esc(pt('swap', l)) + '</em> ' + esc(x.alt) + '</span>' : '') + '</li>').join('') + '</ul>';
     }
     /* the meal page's why line: the net carbs with their sum, in plain words at every level (no verdict on the whole meal) */
@@ -331,7 +392,7 @@
             (src ? '<button type="button" class="lm-act" data-lm="share" aria-label="' + esc(pt('shareA', l)) + '">' + ICON.share + '<span>' + esc(pt('share', l)) + '</span></button>' : '') + '</div>';
         const nums = numsOf(d, l);
         if (nums.length) h += '<h2 class="lm-h">' + esc(pt('nums', l)) + '</h2><div class="lm-nums" style="--n:' + nums.length + '">' + nums.map(n => '<span class="lm-num lm-num-' + n.k + '"><b>' + esc(n.v) + '</b><small>' + esc(n.u) + '</small></span>').join('') + '</div><p class="lm-note">' + esc(t(d && d.low ? 'lowConf' : 'est', l)) + '</p>';
-        if (d && d.items) h += '<h2 class="lm-h">' + esc(pt('plate', l)) + '</h2><ul class="lm-plate">' + d.items.map(x => '<li' + (x.v ? ' class="lm-v-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(x.name) + '</span>' + (x.portion ? '<small>' + esc(x.portion) + '</small>' : '') + '</li>').join('') + '</ul>';
+        if (d && d.items) h += '<h2 class="lm-h">' + esc(pt('plate', l)) + '</h2><ul class="lm-plate">' + d.items.map(x => '<li' + (x.v ? ' class="lm-v-' + x.v.toLowerCase() + '"' : '') + '><i aria-hidden="true"></i><span>' + esc(sayName(x.name, l)) + '</span>' + (x.portion ? '<small>' + esc(sayPortion(x.portion, l)) + '</small>' : '') + '</li>').join('') + '</ul>';
         h += '<h2 class="lm-h" id="lmRecH">' + esc(pt('recipe', l)) + '</h2><section class="lm-rec" data-lm-rec aria-live="polite">' + recipeHTML(null, { l, state: 'idle' }) + '</section>';
         /* one tip: an everyday plate says so; any other plate gets the "eating it anyway" line (the swap is in the score block) */
         const fl = hasDetail(d) ? foodLines(d, l) : null, tip = fl ? (d.verdict === 'JA' ? fl.sub : fl.anyway) : '';

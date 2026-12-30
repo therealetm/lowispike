@@ -301,6 +301,8 @@ const module = { exports: {} };
         recErr: ['Couldn’t load the recipes.', 'Rezepte konnten nicht laden.', 'No se pudieron cargar las recetas.'],
         retry: ['Try again', 'Nochmal', 'Reintentar'],
         channels: ['{n} channels', '{n} Kanäle', '{n} canales'],
+        /* 25 Dec 2026: an account whose link carries no name (youtube.com/channel/UC...) said "youtube.com" under "YouTube" */
+        chan1: ['Channel', 'Kanal', 'Canal'], prof1: ['Profile', 'Profil', 'Perfil'],
         netOpenA: ['{s}: opens {n} channels', '{s}: öffnet {n} Kanäle', '{s}: abre {n} canales'],
         /* 25 Dec 2026, "a link can open like a box": a link with things inside says what a tap does; N = the link itself + its things */
         inOpenA: ['{s}: opens {n} links', '{s}: öffnet {n} Links', '{s}: abre {n} enlaces'],
@@ -515,7 +517,7 @@ const module = { exports: {} };
            order; the others follow as they always did. `nets` (all of them, in page order) is for the editor's Move. */
         if (k.no && k.no.length) { const at = n => { const i = k.no.indexOf(n); return i < 0 ? k.no.length + order.indexOf(n) : i; }; order.sort((a, b) => at(a) - at(b)); }
         const nets = order.slice(0, 3).map(net => ({ net, name: socialName(net, l), icon: net, list: by[net], n: by[net].length, pic: (by[net].find(x => x.pic) || {}).pic || '' }));
-        for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || hostOf(c.u), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
+        for (const net of order.slice(3)) for (const c of by[net]) plain.push(mark({ kind: 'link', t: socialName(net, l), s: c.h || c.s || noName(net, l), u: c.u, icon: net, pic: '', ad: false, play: false }, c.ref, true));
         if (k.contact && k.contact.email) plain.push(mark({ kind: 'mail', t: t('contact', l), s: k.contact.show ? k.contact.email : '', u: 'mailto:' + k.contact.email, icon: 'mail', pic: '', ad: false, play: false }, 'x:mail', true));
         const codes = k.codes || [], special = codes.length ? [mark({ kind: 'codes', t: t('codes', l), s: codes.length === 1 ? codes[0].brand : t('codesN', l, { n: codes.length }), icon: 'tag', n: codes.length }, 'x:codes', true)] : [];
         let tiles, more = [];
@@ -546,7 +548,9 @@ const module = { exports: {} };
     /* every row's smallest, ideal and largest height. big: the larger type of a big screen needs larger smallest sizes. */
     function rowSizes(S, shape, o, u, big, gap) {
         const R = Math.round, rows = [], only = o.only;
-        if (only !== 'links') rows.push(big ? { k: 'head', min: 156, ideal: 196, max: 196 } : { k: 'head', min: 124, ideal: 146, max: 146 });
+        const act = o.acts ? (big ? 56 : 54) : 0;   /* 28 Dec 2026: the row of buttons under the name (another member's page) */
+        const lk = o.link ? 20 : 0;   /* 30 Dec 2026: the link under the name is a button (30 px and its air) and no longer a line (16 px) */
+        if (only !== 'links') rows.push(big ? { k: 'head', min: 156 + act + lk, ideal: 196 + act + lk, max: 196 + act + lk } : { k: 'head', min: 124 + act + lk, ideal: 146 + act + lk, max: 146 + act + lk });
         if (only === 'head') { /* the header alone */ }
         else if (shape === 'add') rows.push(big ? { k: 'rec', min: 64, ideal: 64, max: 64 } : { k: 'rec', min: 56, ideal: 56, max: 56 });
         else if (shape === 'err') rows.push(big ? { k: 'rec', min: 96, ideal: 108, max: 120 } : { k: 'rec', min: 84, ideal: 96, max: 104 });
@@ -584,6 +588,7 @@ const module = { exports: {} };
         const only = o.only === 'head' || o.only === 'links' ? o.only : '';
         if (only === 'links') o = Object.assign({}, o, { noRecipes: true });
         const S = o.slots || slots(raw, o), n = typeof recipes === 'number' ? Math.max(0, recipes | 0) : (recipes || []).length, shape = recipeShape(n, o);
+        if (o.wall && !only && !o.edit && n > 0 && !S.soc.length) return wallPage(S, n, box, o);
         const mode = modeOf(box, o, S);
         if (mode === 'two') { const B = twoPanes(S, n, shape, box, o); if (B) return B; }
         const big = mode !== '', G = big ? SIZE.lg : SIZE, gap = G.gap, pad = G.pad;
@@ -610,6 +615,25 @@ const module = { exports: {} };
         return { slots: S, shape: only === 'head' ? '' : shape, only, n, rows: rows.map(x => ({ k: x.k, h: x.h, n: x.n || 0 })), w, inner: W, side, h, total, foot, fits: !scroll, scroll, tight, mode, lift, gap,
             template: rows.map(x => (scroll ? 'minmax(' + x.h + 'px,auto)' : x.h + 'px')).join(' ') };
     }
+    /* 28 Dec 2026 (the owner: "people who I haven't added their social media, their page just looks weird because there's so much empty
+       space at the bottom ... you can expand the images of their food more ... we don't have to do the see all"): without a channel
+       (o.wall, no S.soc) the page is not one screen with five small pictures: the header, the link rows there are, then EVERY
+       recipe, big, in the box itself ('gal', as tall as it gets); the page scrolls. With channels nothing changes. */
+    function wallPage(S, n, box, o) {
+        const L = SIZE.lg, big = !o.natural && +box.w >= L.minW && +box.h >= L.minH, G = big ? L : SIZE, gap = G.gap, pad = G.pad;
+        const bw = Math.max(240, +box.w || 390), side = big ? G.side : box.side != null ? Math.max(0, +box.side || 0) : bw < 360 ? 6 : 8, w = Math.min(bw - 2 * side, G.maxW), W = w - 2 * pad;
+        const u = Math.max(.85, Math.min(big ? G.u : 1.2, W / 374)), rows = rowSizes(S, '', Object.assign({}, o, { quiet: true }), u, big, gap);
+        for (const x of rows) x.h = x.ideal;
+        const top0 = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, top = big ? Math.max(top0, G.top, cornerTop(o, bw, w)) : top0, foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0);
+        const h = rows.reduce((a, x) => a + x.h, 0) + 2 * pad + gap * rows.length;
+        return { slots: S, shape: 'wall', only: '', n, rows: rows.map(x => ({ k: x.k, h: x.h, n: x.n || 0 })).concat({ k: 'gal', h: 0, n }), w, inner: W, side, h, total: top + h + foot, foot, fits: true, scroll: false, tight: false, mode: big ? 'lg' : '', lift: big ? top - top0 : 0, gap,
+            template: rows.map(x => x.h + 'px').concat('auto').join(' ') };
+    }
+    /* the rhythm of that wall: few pictures are big ones, so the page is full with three recipes too; from seven on the See-all mosaic */
+    function wall(n) {
+        const W = { 1: ['one'], 2: ['tall', 'tall'], 3: ['wide', 'half', 'half'], 4: ['big-l', 'sm', 'sm', 'wide'], 5: ['big-l', 'sm', 'sm', 'half', 'half'], 6: ['big-l', 'sm', 'sm', 'half', 'half', 'wide'] };
+        return (W[n] || mosaic(n)).slice();
+    }
     /* 25 Dec 2026, a wide and low screen: ONE box with two panes. Left = the person (the header, the recipes), right = the
        link rows. Both panes end on the same line: the box is as high as the link pane wants (never under minTray, never
        over the screen), the header takes what is left on the left, the big link (else the first row) on the right.
@@ -623,7 +647,7 @@ const module = { exports: {} };
         const left = rowSizes(S, shape, Object.assign({}, o, { quiet: true }), Math.max(.85, Math.min(T.uL, wl / 374)), true, gap).filter(x => x.k === 'head' || x.k === 'rec');
         const right = rowSizes(S, '', Object.assign({}, o, { only: 'links' }), Math.max(.85, Math.min(T.uR, wr / 374)), true, gap);
         if (!right.length) return null;
-        const head = left[0], rec = left[1] || null; head.min = 180; head.ideal = 240;
+        const head = left[0], rec = left[1] || null, act = o.acts ? 56 : 0; head.min = 180 + act; head.ideal = 240 + act;
         const top0 = box.top != null ? Math.max(0, +box.top || 0) : SIZE.top, top = Math.max(top0, G.top, cornerTop(o, bw, w)), foot = (o.foot ? SIZE.foot : 8) + Math.max(0, +box.bottom || 0) + G.under;
         const gaps = r => gap * Math.max(0, r.length - 1), tot = (r, f) => r.reduce((a, x) => a + f(x), 0) + gaps(r);
         const A = box.h - top - foot - 2 * pad, least = Math.max(tot(right, x => x.min), tot(left, x => x.min));
@@ -768,10 +792,12 @@ const module = { exports: {} };
        network's symbol on a lit badge in the network's colours (profile-page.css .pb-soc .pb-big), its name, and the handle or
        "2 channels". A picture the person gave a network link stays in the kit and is drawn where it tells something apart:
        on that channel's tile inside the network's opened box (boxHTML). */
+    /* the second line of a network's account that has neither a name in its link nor words of its own */
+    function noName(net, l) { return t(net === 'youtube' || net === 'twitch' ? 'chan1' : 'prof1', l); }
     function socHTML(g, l, name, extra) {
         const one = g.n === 1, c = g.list[0], cls = 'pb-t pb-soc' + kc(g.icon) + (one ? '' : ' pb-stack') + (extra || '');
         const inner = '<i class="pb-big" aria-hidden="true">' + IC[g.icon] + '</i>' +
-            '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || hostOf(c.u) : t('channels', l, { n: g.n })) + '</span></small></span>';
+            '<span class="pb-tx"><b>' + esc(g.name) + '</b><small><span>' + esc(one ? c.s || c.h || noName(g.net, l) : t('channels', l, { n: g.n })) + '</span></small></span>';
         return one ? '<a class="' + cls + '" href="' + esc(c.u) + '"' + EXT + ' aria-label="' + esc(t('socialA', l, { n: name || c.h || '', s: g.name }) + (c.h ? ', ' + c.h : '') + (c.s ? '. ' + c.s : '') + ' (' + t('newTab', l) + ')') + '">' + inner + '</a>' :
             '<button type="button" class="' + cls + '" data-pb="open" data-k="net:' + g.net + '" aria-expanded="false" aria-label="' + esc(t('netOpenA', l, { s: g.name, n: g.n })) + '">' + inner + '</button>';
     }
@@ -790,13 +816,21 @@ const module = { exports: {} };
         }).join('') + '</div>';
     }
     /* the header compartment. m: { name, link (shown as text), avatar (markup of the round picture), corners (markup of the small
-       controls), about: true when a tap opens About, loading } */
+       controls), about: true when a tap opens About, loading, photo, acts }.
+       28 Dec 2026 (the owner: "when I click on someone's profile picture, I should be able to open it", "the world button there, so
+       random. Even the follow button is so random"): with photo (its spoken name) the picture is a button of its own that opens it
+       big, and the name with the lines under it opens About; acts is ONE row of buttons under them, nothing hangs in the corners. */
     function headHTML(m, bio, o) {
         const l = o.l, name = m.name || '';
-        const inner = '<span class="pb-av">' + (m.avatar || '') + '</span><span class="pb-n"><b>' + esc(name) + '</b>' + (m.about ? '<i aria-hidden="true">' + IC.chev + '</i>' : '') + '</span>' +
-            (m.link ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
-        return '<div class="pb-c pb-head' + (m.corners && m.cornersLow ? ' pb-low' : '') + '">' + (m.about ? '<button type="button" class="pb-me" data-pb="open" data-k="about" aria-expanded="false" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="pb-me">' + inner + '</div>') +
-            '<h1 class="pb-sr">' + esc(name) + '</h1>' + (m.corners || '') + '</div>';
+        /* 30 Dec 2026 (the owner: the link "below the profile so that when you click on it, it's automatically copied ... we don't have to
+           have it twice"): with copy (its spoken name) the link is a button of its own under the name; a tap copies it. It stands nowhere else. */
+        const cp = m.photo && m.link && m.copy;
+        const words = '<span class="pb-n"><b>' + esc(name) + '</b>' + (m.about ? '<i aria-hidden="true">' + IC.chev + '</i>' : '') + '</span>' +
+            (m.link && !cp ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
+        const about = (cls, inner) => (m.about ? '<button type="button" class="' + cls + '" data-pb="open" data-k="about" aria-expanded="false" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>');
+        const me = m.photo ? '<div class="pb-me pb-me2"><button type="button" class="pb-av pb-avb" data-pp="photo" aria-haspopup="dialog" aria-label="' + esc(m.photo) + '">' + (m.avatar || '') + '</button>' + about('pb-abt', words) + (cp ? '<button type="button" class="pb-lk" data-pp="copy" aria-label="' + esc(m.copy) + '"><span>' + esc(m.link) + '</span>' + IC.copy + '</button>' : '') + (m.acts || '') + '</div>'
+            : about('pb-me', '<span class="pb-av">' + (m.avatar || '') + '</span>' + words);
+        return '<div class="pb-c pb-head' + (m.photo && m.acts ? ' pb-has-do' : '') + '">' + me + '<h1 class="pb-sr">' + esc(name) + '</h1>' + (m.corners || '') + '</div>';
     }
     /* the whole first screen: the tray and the footer line. B = bento(...). m: the person (see headHTML) + recipes: [{src, title, a}].
        o: { l, own, loading, err, count, foot: { made: href of the app for a visitor } } */
@@ -808,7 +842,7 @@ const module = { exports: {} };
         /* the big tile's height, for the size of its picture (profile-page.css .pb-hp): the solver's number, so nothing is measured */
         const hr = B.rows.find(r => r.k === 'high'), hi = hr ? ';--pb-high:' + hr.h + 'px' : '';
         const row = (k, n, html) => '<div class="pb-row pb-r-' + k + ' pb-n' + n + (isLast(k) ? ' pb-last' : '') + '">' + html + '</div>';
-        const P = { head: '', rec: '', none: '', add: '', high: '', mid: '', soc: '', small: '', fadd1: '', fsoc: '', fadd2: '' };
+        const P = { head: '', rec: '', none: '', add: '', high: '', mid: '', soc: '', small: '', fadd1: '', fsoc: '', fadd2: '', gal: '' };
         /* the editor's dashed rows (o.edit.row(k, last) -> markup): "Add a link" where the next link lands, "Your channels" */
         if (o.edit && o.edit.row) { if (has('fadd')) P[o.edit.add === 'mid' ? 'fadd1' : 'fadd2'] = o.edit.row('fadd', isLast('fadd')); if (has('fsoc')) P.fsoc = o.edit.row('fsoc', isLast('fsoc')); }
         if (has('head')) P.head = headHTML(m, S.bio, o).replace('class="pb-c pb-head', 'class="pb-c pb-head' + (isLast('head') ? ' pb-last' : ''));
@@ -819,12 +853,14 @@ const module = { exports: {} };
         if (has('mid')) P.mid = row('mid', S.mid.length, S.mid.map(x => tileHTML(x, 'mid', l)).join(''));
         if (has('soc')) P.soc = row('soc', S.soc.length, S.soc.map(g => socHTML(g, l, m.name)).join(''));
         if (has('small')) P.small = row('small', S.small.length, S.small.map(x => tileHTML(x, 'small', l)).join(''));
-        const cls = 'pb' + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + (B.mode ? ' pb-lg' : '') + (two ? ' pb-two' : '');
+        /* every recipe of a page without channels, with the number and the LOWiSCORE above them (m.all, m.score, m.more) */
+        if (has('gal')) P.gal = '<section class="pb-gal pb-last"><header class="pb-galh"><h2>' + esc(B.n === 1 && !(o.count > 1) ? t('oneRecipe', l) : t('nRecipes', l, { n: (o.count || B.n) + (m.plus ? '+' : '') })) + '</h2>' + (m.score ? '<span>' + esc(m.score) + '</span>' : '') + '</header>' + gridHTML({ recipes: m.all || m.recipes || [], more: m.more, name: m.name }, { l, wall: true }) + '</section>';
+        const cls = 'pb' + (has('gal') ? ' pb-wall' : '') + (B.scroll ? ' pb-scroll' : '') + (B.tight ? ' pb-tight' : '') + (B.inner < 330 ? ' pb-narrow' : '') + (o.natural || B.only ? ' pb-natural' : '') + (B.only ? ' pb-only-' + B.only : '') + (has('head') ? '' : ' pb-nohead') + (B.mode ? ' pb-lg' : '') + (two ? ' pb-two' : '');
         const box = 'padding-left:' + B.side + 'px;padding-right:' + B.side + 'px;max-width:' + (B.w + 2 * B.side) + 'px' + (B.mode ? ';padding-top:' + B.lift + 'px' : '');
         /* 25 Dec 2026, two panes in one box (a wide, low screen): the person on the left, the link rows on the right */
         const tray = two ? '<div class="pb-tray" style="' + hi.slice(1) + '"><div class="pb-pane pb-pl" style="grid-template-rows:' + B.panes.l.template + '">' + P.head + P.rec + '</div>' +
             '<div class="pb-pane pb-pr" style="grid-template-rows:' + B.panes.r.template + '">' + P.add + P.high + P.mid + P.fadd1 + P.fsoc + P.soc + P.small + P.fadd2 + '</div></div>' :
-            '<div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + P.head + P.rec + P.none + P.add + P.high + P.mid + P.fadd1 + P.fsoc + P.soc + P.small + P.fadd2 + '</div>';
+            '<div class="pb-tray" style="grid-template-rows:' + B.template + hi + '">' + P.head + P.rec + P.none + P.add + P.high + P.mid + P.fadd1 + P.fsoc + P.soc + P.small + P.fadd2 + P.gal + '</div>';
         return '<div class="' + cls + '" style="' + box + '">' + tray + (o.footHTML || '') + '</div>';
     }
     /* an opened box: a compartment of the tray that opens under the row of its tile (profile-page.js puts it there and folds
@@ -897,12 +933,14 @@ const module = { exports: {} };
     /* every recipe as a mosaic (the See-all window, and the Recipes tab of my Feed). m: { name, own, recipes: [{src, title, a,
        chip (markup of the score pill)}], more (there are older ones: a sentinel loads them) }. o: { l, loading } */
     function gridHTML(m, o) {
-        o = o || {}; m = m || {}; const l = o.l, list = m.recipes || [], shape = mosaic(list.length);
+        o = o || {}; m = m || {}; const l = o.l, list = m.recipes || [], shape = o.wall ? wall(list.length) : mosaic(list.length);
         if (o.loading && !list.length) return '<div class="pb-allgrid" aria-busy="true">' + mosaic(6).map(k => '<span class="pb-t pb-a pb-a-' + k + ' pb-sk"></span>').join('') + '</div>';
         if (!list.length) return '<div class="pb-allempty"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(m.own ? t('allEmptyMe', l) : t('allEmptyO', l, { n: m.name || '' })) + '</p>' +
             (m.own ? '<button type="button" class="pb-pill pb-pill-on" data-pp="camera">' + esc(t('openCam', l)) + '</button>' : '') + '</div>';
-        return '<div class="pb-allgrid">' + list.map((r, i) => '<button type="button" class="pb-t pb-a pb-a-' + shape[i] + '" data-pp="meal" data-i="' + i + '" aria-label="' + esc(r.a || r.title) + '">' +
-            imgHTML(r.src, 'pb-bg') + (r.chip ? '<span class="pb-chip">' + r.chip + '</span>' : '') + '<span class="pb-atx">' + esc(r.title) + '</span></button>').join('') + '</div>' + (m.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
+        /* 30 Dec 2026 (the owner: "every photo should be in the recipe"): an item may bring its own attributes (act) and picture (html):
+           the person's own photos stand between the recipes on their own page (profile-page.js wallItems); i: the recipe's own number */
+        return '<div class="pb-allgrid' + (o.edit ? ' pb-ed' : '') + '">' + list.map((r, i) => '<button type="button" class="pb-t pb-a pb-a-' + shape[i] + (r.act ? ' pb-own' : '') + '" ' + (r.act || 'data-pp="meal" data-i="' + (r.i != null ? r.i : i) + '"') + ' aria-label="' + esc(r.a || r.title) + '">' +
+            (r.html || imgHTML(r.src, 'pb-bg')) + (r.over || '') + (r.chip ? '<span class="pb-chip">' + r.chip + '</span>' : '') + '<span class="pb-atx">' + esc(r.title) + '</span></button>').join('') + '</div>' + (m.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
     }
     /* "See all": a bar that stays (small round photo, "Lena's recipes", the count) and the mosaic. m as gridHTML + { avatar, count,
        plus (the count is "60+") }. o: { l, back: true draws the window's own Back (the visitor page; in the app the page has the round Back) } */

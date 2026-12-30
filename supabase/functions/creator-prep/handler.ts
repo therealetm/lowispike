@@ -46,14 +46,24 @@ export type IO = {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   pic: (url: string, init?: RequestInit) => Promise<Response>;
   put: (path: string, bytes: Uint8Array, type: string) => Promise<boolean>;
+  // 30 Dec 2026, the page of somebody who ALREADY has an account (supabase/tx/page_fill_20261230.sql, service role only). The database
+  // keeps the rule that nothing the person has on the page may go or change, and never switches a page public.
+  fill: {
+    find: (q: string) => Promise<Found[]>;                                                // members with a real sign-in, by name or link name
+    get: (id: string) => Promise<Filled>;                                                 // the page as it is now
+    set: (owner: string, id: string, was: Record<string, unknown>, kit: Record<string, unknown>) => Promise<Filled>;   // was = the page that was read
+    undo: (id: string) => Promise<Filled>;                                                // only while the page is still what we stored
+  };
 };
+export type Found = { id: string; name: string; handle: string; public: boolean; n: number; at: string | null };
+export type Filled = { ok: boolean; why?: string; kit?: Record<string, unknown>; name?: string; handle?: string; public?: boolean; n?: number; undo?: boolean };
 
 // One place for the address of ours that a prepared account carries until hand-over. It has no mailbox and we never send to it.
 // creator-prep-core.js holds the same two rules for the app (a test compares them).
 export const DOMAIN = "prep.lowispike.com";
 export const USER_RE = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/;
 export const APP = "https://lowispike.com/";
-export const LIM = { open: 20, createDay: 10, ownerHour: 120, peekToken: 30, peekIp: 60, peekAll: 600, claimToken: 10, claimIp: 20, claimAll: 300, lockMs: 120000, label: 60, userMin: 3, userMax: 30, pwMin: 8, pwMax: 72, mail: 254, body: 2000 };
+export const LIM = { open: 20, createDay: 10, ownerHour: 120, peekToken: 30, peekIp: 60, peekAll: 600, claimToken: 10, claimIp: 20, claimAll: 300, lockMs: 120000, label: 60, userMin: 3, userMax: 30, pwMin: 8, pwMax: 72, mail: 254, body: 2000, fillBody: 9000, from: 4000, fillHour: 60 };
 // what the made password is drawn from: 31 signs nobody mixes up when typing (no i, l, o, 0, 1); 20 of them are 99 bits
 export const PW_ABC = "abcdefghjkmnpqrstuvwxyz23456789";
 export const STATUS: Record<string, number> = { method: 405, body: 400, no: 403, limit: 429, fail: 500 };
@@ -133,6 +143,62 @@ export async function bring(io: IO, owner: string, id: string, name: string, tre
   } catch (_e) { return none("fetch"); }
 }
 
+// What the owner pasted for a member's page: one Linktree address, or links one per line with or without a name next to them
+// ("My podcast https://...", "https://... - My podcast"), or both. -> { tree, imp } ; imp has the shape the page readers answer with.
+// Only text is taken apart here: which address is allowed on a page is decided by the page's own rules (guide-core.ts look, page_kit_clean).
+export function pastedFrom(v: unknown): { tree: string; imp: { links: { t: string; u: string }[]; email: string } } {
+  const out = { tree: "", imp: { links: [] as { t: string; u: string }[], email: "" } };
+  if (typeof v !== "string") return out;
+  const whole = v.trim();
+  if (whole.length > LIM.from) return out;
+  for (const line of whole.split(/[\r\n]+/).slice(0, 60)) {
+    const s = line.trim(); if (!s) continue;
+    const mail = /(?:mailto:)?([a-z0-9._%+-]{1,64}@[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?\.[a-z]{2,24})/i.exec(s);
+    const found = s.match(/(?:https?:\/\/|www\.)[^\s<>"']+|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)*\.[a-z]{2,24}\/[^\s<>"']*/gi) || [];
+    if (!found.length) { if (mail) { if (!out.imp.email) out.imp.email = mail[1]; } else if (/^@[a-z0-9._-]{3,60}$/i.test(s) && whole === s && treeOf(s)) out.tree = s; continue; }   // a bare word is no address: it could be a stranger's page
+    // a name belongs to the line's one link; with several links on a line none of them gets it
+    let name = s; for (const f of found) name = name.replace(f, " ");
+    name = found.length === 1 ? name.replace(/^[\s\-–—:|>•*·]+|[\s\-–—:|>•*·]+$/g, "").replace(/\s+/g, " ") : "";
+    for (const f of found) {
+      const u = f.replace(/[),.;]+$/, "");
+      if (/^(?:https?:\/\/)?(?:www\.)?linktr\.ee\//i.test(u)) { if (!out.tree && treeOf(u)) out.tree = u; continue; }
+      out.imp.links.push({ t: name, u });
+    }
+  }
+  return out;
+}
+
+// Put links on a member's page: what was pasted and, with a Linktree address, what stands there, added to what the person already
+// has (never instead of it). Pictures are copied into THAT person's folder like in their own "Bring my links over".
+export async function fill(io: IO, owner: string, id: string, from: unknown, hour: string): Promise<Record<string, unknown>> {
+  const p = pastedFrom(from);
+  if (!p.tree && !p.imp.links.length && !p.imp.email) return { ok: false, why: "nolink" };
+  let r: Record<string, unknown> = p.imp, trouble = "";
+  if (p.tree) {
+    let t: Record<string, unknown>;
+    if (!(await io.rate("page-import:" + hour, owner + ":fill", LIM.fillHour, IMP.allPerHour))) t = { ok: false, why: "limit" };
+    else { try { t = await run(p.tree, "linktree", io.fetch); } catch (_e) { t = { ok: false, why: "fetch" }; } }
+    if (t.ok === true) r = { ...t, email: t.email || p.imp.email, links: (Array.isArray(t.links) ? t.links : []).concat(p.imp.links) };
+    else { trouble = typeof t.why === "string" && /^[a-z]{2,12}$/.test(t.why) ? t.why : "fetch"; if (!p.imp.links.length && !p.imp.email) return { ok: false, why: "tree_" + trouble }; }
+  }
+  for (let round = 0; round < 2; round++) {
+    const now = await io.fill.get(id); if (!now.ok) return { ok: false, why: now.why || "gone" };
+    const was = now.kit || {}, f = G.found(r, was), items = f.items as { as: string; t: string }[];
+    if (!items.length) return { ok: false, why: f.over ? "fullpage" : "same", ...(trouble ? { tree: trouble } : {}) };
+    const ask: string[] = G.picAsk(items, {}, (v: string) => picUrl(v, "linktree"));
+    let map: Record<string, string> = {}, pictures = 0;
+    if (ask.length && (await io.rate("page-import:" + hour, owner + ":fill", LIM.fillHour, IMP.allPerHour))) {
+      try { const m = G.picMap({ ok: true, pics: await pics(ask, id, io) }, ask, id); map = m.map; pictures = m.copied; } catch (_e) { map = {}; pictures = 0; }
+    }
+    let saved = await io.fill.set(owner, id, was, G.absorb(was, items, {}, map));
+    if (!saved.ok && saved.why === "kit" && pictures) { pictures = 0; saved = await io.fill.set(owner, id, was, G.absorb(was, items, {}, {})); }
+    if (!saved.ok && saved.why === "again" && !round) continue;   // the person changed the page in this very moment: read it again, once
+    if (!saved.ok) return { ok: false, why: saved.why || "fail" };
+    return { ok: true, added: items.map((x) => String(x.t || "").slice(0, 80)), n: saved.n || 0, pictures, over: f.over || 0, name: now.name || "", handle: now.handle || "", public: !!now.public, ...(trouble ? { tree: trouble } : {}) };
+  }
+  return { ok: false, why: "again" };
+}
+
 export async function handle(req: Request, io: IO): Promise<Response> {
   const h = cors(req);
   const out = (b: Record<string, unknown>) => new Response(JSON.stringify(b), { status: b.ok ? 200 : STATUS[String(b.why)] || 200, headers: { ...h, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -140,7 +206,7 @@ export async function handle(req: Request, io: IO): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (req.method !== "POST") return out({ ok: false, why: "method" });
   let body: Record<string, unknown> = {};
-  try { const t = await req.text(); if (t.length > LIM.body) return out({ ok: false, why: "body" }); body = JSON.parse(t); } catch (_e) { return out({ ok: false, why: "body" }); }
+  try { const t = await req.text(); if (t.length > LIM.fillBody) return out({ ok: false, why: "body" }); body = JSON.parse(t); if (t.length > LIM.body && !(body && body.action === "fill")) return out({ ok: false, why: "body" }); } catch (_e) { return out({ ok: false, why: "body" }); }
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.action !== "string") return out({ ok: false, why: "body" });
   const action = body.action, now = io.now(), day = iso(now).slice(0, 10), hour = iso(now).slice(0, 13);
 
@@ -221,7 +287,7 @@ export async function handle(req: Request, io: IO): Promise<Response> {
     }
 
     // ---------- the owner ----------
-    if (["list", "create", "newpass", "handover", "cancel", "remove"].indexOf(action) < 0) return no();
+    if (["list", "create", "newpass", "handover", "cancel", "remove", "find", "page", "fill", "unfill"].indexOf(action) < 0) return no();
     if (!(await io.isOwner(req))) return no();
 
     if (action === "create") {
@@ -263,6 +329,20 @@ export async function handle(req: Request, io: IO): Promise<Response> {
       let pages: Record<string, Page> = {};
       try { pages = rows.length ? await io.pages(rows.map((r) => r.user_id)) : {}; } catch (_e) { pages = {}; }
       return out({ ok: true, preps: rows.map((r) => { const p = pages[r.user_id]; return { id: r.user_id, label: r.label, username: r.username, created_at: r.created_at, handle: (p && p.handle) || "", public: !!(p && p.public && p.handle), state: r.handed_at ? "handed" : r.claim_hash ? "link" : "ready", handed_at: r.handed_at || null }; }) });
+    }
+
+    // ---------- 30 Dec 2026: the page of somebody who already has an account. Links only: no sign-in is read, made or changed here ----------
+    if (action === "find") {
+      const q = typeof body.q === "string" ? body.q.replace(/\s+/g, " ").trim().slice(0, 40) : "";
+      return out({ ok: true, people: q.replace(/^@/, "").length < 2 ? [] : await io.fill.find(q) });
+    }
+    if (action === "page" || action === "fill" || action === "unfill") {
+      if (typeof body.id !== "string" || !UID.test(body.id)) return out({ ok: false, why: "gone" });
+      const id = body.id.toLowerCase();
+      if (action === "fill") return out(await fill(io, me.id.toLowerCase(), id, body.from, hour));
+      if (action === "unfill") { const u = await io.fill.undo(id); return out(u.ok ? { ok: true, n: u.n || 0 } : { ok: false, why: u.why || "fail" }); }
+      const p = await io.fill.get(id);
+      return out(p.ok ? { ok: true, id, name: p.name || "", handle: p.handle || "", public: !!p.public, n: p.n || 0, undo: !!p.undo } : { ok: false, why: p.why || "gone" });
     }
 
     // the four that change one prepared account: only a row that exists and is not handed over

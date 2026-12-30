@@ -135,7 +135,7 @@ export async function world(o = {}) {
     call: (name, fn, body) => F0(base + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-' + name, apikey: 'anon' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) })), F0 };
 }
 export const SQL = ['studio_lock_20261208.sql', 'ai_take_members_20261230.sql', 'studio_engine_20261210.sql', 'studio_connect_20261227.sql', 'studio_claude_bridge_20261229.sql', 'studio_connect_yes_20261229.sql', 'studio_connect_pass_20261229.sql', 'studio_job_flow_20261229.sql', 'studio_me_20261229.sql', 'studio_connect_state_many_20261229.sql', 'studio_me_place_20261229.sql', 'studio_pass_one_link_20261229.sql', 'studio_job_official_20261230.sql',
-  'tx_queue_20261204.sql', 'tx_what_20261205.sql', 'tx_skipped_20261205.sql', 'tx_creators_20261219.sql', 'tx_state_20261223.sql', 'knowledge_20261205.sql', 'knowledge_chat_20261205.sql', 'knowledge_index_20261205.sql', 'studio_ai_asks_20261230.sql', 'studio_video_seconds_20261230.sql', 'ai_share_20261230.sql'];
+  'tx_queue_20261204.sql', 'tx_what_20261205.sql', 'tx_skipped_20261205.sql', 'tx_creators_20261219.sql', 'tx_state_20261223.sql', 'knowledge_20261205.sql', 'knowledge_chat_20261205.sql', 'knowledge_index_20261205.sql', 'studio_ai_asks_20261230.sql', 'studio_pack_20261230.sql', 'studio_video_seconds_20261230.sql', 'ai_share_20261230.sql'];
 
 /* ---------- the assistant ----------
    It knows nothing but the address it was handed. `brain(work)` -> {answer} | {why} | {file: {buf, type}, answer}. */

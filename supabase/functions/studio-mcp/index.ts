@@ -695,8 +695,11 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true, old = open.slice(0, 5).reverse(), first = old.find((j) => j.id === arg("job")) || old.find((j) => j.state === "approved") || old.find((j) => j.state !== "preview_ready") || old[0];
       if (first) first.only = !!only;
       const now1 = first ? (await withInputs(uid, [first])).map((j) => CC.jobItem(j) as Row) : [], more = old.filter((j) => j !== first).map((j) => CC.jobItem(j) as Row);
-      const asks = only ? 0 : await rows("studio_ai_asks?uid=eq." + uid + "&state=in.(queued,working)&select=id&limit=20").then((l) => l.length).catch(() => 0);
-      return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: asks ? [] : now1, more: asks ? now1.concat(more) : more, asks }));
+      const asks = only ? [] as Row[] : await rows("studio_ai_asks?uid=eq." + uid + "&state=in.(queued,working)&select=id,kind&limit=20").catch(() => [] as Row[]);
+      /* only a batch of texts waits: the page is that one errand and nothing else. Reading about keys and schedules there, an assistant grew
+         careful and refused the whole link (Emmanuel, 30 Dec 2026) */
+      if (asks.length && asks.every((a) => a.kind === "pack")) return passOut(200, CC.packDoc(URL0, token, asks.length));
+      return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: asks.length ? [] : now1, more: asks.length ? now1.concat(more) : more, asks: asks.length }));
     }
     if (act === "key") {      /* the way for an assistant that cannot sign in the usual way; as often as it asks while its video is open */
       const key = rand(), r = await call("studio_connect_pass_key", { p_hash: await sha256(token), p_token_hash: await sha256(key), p_name: CC.nameOf(arg("name") || CC.HELPER.name) }) as Row | null;

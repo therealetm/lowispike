@@ -50,7 +50,8 @@
   var T = {
     close: ['Close', 'Schließen', 'Cerrar'], done: ['Done', 'Fertig', 'Listo'],
     photo: ['PHOTO', 'FOTO', 'FOTO'], broll: ['B-ROLL', 'B-ROLL', 'B-ROLL'], talk: ['TALK', 'SPRECHEN', 'HABLAR'], modes: ['What you make', 'Was du machst', 'Qué haces'],
-    newT: ['New text', 'Neuer Text', 'Texto nuevo'], edit: ['Edit', 'Bearbeiten', 'Editar'], d3: ['3D', '3D', '3D'], dual: ['Dual', 'Dual', 'Dual'], flip: ['Flip', 'Drehen', 'Girar'],
+    newT: ['New text', 'Neuer Text', 'Texto nuevo'], pack: ['Many texts', 'Viele Texte', 'Muchos textos'], packA: ['Fetch many texts at once', 'Viele Texte auf einmal holen', 'Traer muchos textos de una vez'], packW: ['On their way', 'Unterwegs', 'En camino'],
+    left: ['{n} waiting', '{n} warten', '{n} esperan'], left1: ['1 waiting', '1 wartet', '1 espera'], got: ['{n} new texts are here. Tap ✦', '{n} neue Texte sind da. Tippe ✦', 'Hay {n} textos nuevos. Toca ✦'], got1: ['1 new text is here. Tap ✦', '1 neuer Text ist da. Tippe ✦', 'Hay 1 texto nuevo. Toca ✦'], edit: ['Edit', 'Bearbeiten', 'Editar'], d3: ['3D', '3D', '3D'], dual: ['Dual', 'Dual', 'Dual'], flip: ['Flip', 'Drehen', 'Girar'],
     newTA: ['Write a new hook', 'Neuen Hook schreiben', 'Escribir un gancho nuevo'], editA: ['Change the text', 'Text ändern', 'Cambiar el texto'],
     d3A: ['Put {name} in your video', '{name} ins Video setzen', 'Poner a {name} en tu vídeo'], dualA: ['Record TikTok 9:16 and YouTube 16:9 at once', 'TikTok 9:16 und YouTube 16:9 zugleich aufnehmen', 'Grabar TikTok 9:16 y YouTube 16:9 a la vez'],
     flipA: ['Switch camera', 'Kamera wechseln', 'Cambiar cámara'],
@@ -114,7 +115,7 @@
   function t(k, o) { var a = T[k], s = a ? a[I] : k; if (o) s = s.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }); return s; }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var IC = {
-    x: '<path d="M6 6l12 12M18 6L6 18"/>', spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', stack: '<path d="M12 4l8.5 4.3L12 12.600 3.500 8.300z"/><path d="M4 12.200l8 4 8-4M4 16l8 4 8-4"/>', spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     aa: '<path d="M3 18l4.5-12L12 18M4.6 14h5.8"/><path d="M14.5 11.5a3 3 0 0 1 5.5 1.5V18M20 15.2c-3.4-.6-5.6.2-5.6 1.6 0 1.6 2.6 1.9 5.6-.2"/>',
     cube: '<path d="M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/>',
     dual: '<rect x="3" y="4.5" width="7" height="15" rx="1.8"/><rect x="12.5" y="8" width="8.5" height="8" rx="1.5"/>',
@@ -175,7 +176,7 @@
       '<div class="cm-tools" id="cmTools" hidden><div class="cm-looks" role="radiogroup" aria-label="' + esc(t('styleA')) + '">' + LOOKS.map(function (k) { return '<button type="button" class="cm-look cm-l-' + k + '" data-cm="look" data-v="' + k + '" role="radio">' + esc(t(k === 'type' ? 'type' : k)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-cols" role="radiogroup" aria-label="' + esc(t('colA')) + '">' + COLS.map(function (c) { return '<button type="button" class="cm-col" data-cm="col" data-v="' + c + '" role="radio" aria-label="' + c + '" style="--c:' + c + '"></button>'; }).join('') + '</div></div>' +
       '<div class="cm-rail" id="cmRail">' +
-      rb('new', 'spark', 'newT', 'newTA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
+      rb('new', 'spark', 'newT', 'newTA') + rb('pack', 'stack', 'pack', 'packA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<button type="button" class="cm-zoom" data-cm="zoom" id="cmZoom" hidden></button>' +
       '<div class="cm-tray" id="cmTray" hidden role="group"></div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
@@ -296,7 +297,7 @@
     var liked = !!(ST.text && W.StudioAcc && W.StudioAcc.isLiked && W.StudioAcc.isLiked(ST.text));
     EL.querySelectorAll('[data-cm=like]').forEach(function (b) { b.classList.toggle('is-on', liked); b.setAttribute('aria-pressed', liked); b.disabled = !ST.text; });
     var du = EL.querySelector('.cm-rb-dual'), duOn = dualOn() && m === 'talk'; du.classList.toggle('is-on', duOn); du.setAttribute('aria-pressed', duOn); du.disabled = m !== 'talk';
-    var nw = EL.querySelector('.cm-rb-new'); nw.classList.toggle('is-busy', !!RT.writing); nw.setAttribute('aria-busy', !!RT.writing);
+    var nw = EL.querySelector('.cm-rb-new'); nw.classList.toggle('is-busy', !!RT.writing); nw.setAttribute('aria-busy', !!RT.writing); paintStack();
     $('cmLang').textContent = T.lang[(['en', 'de', 'es'].indexOf(accLang()) + 1) % 3];   /* the chip names the language it writes in next */
     var sy = $('cmStyle'), SY = W.StudioStyle; if (sy) { sy.hidden = !(SY && SY.ok()); sy.textContent = SY ? SY.label() : ''; }   /* 16 Dec 2026 (creator-style): "Like @creator" */
     /* the background: a picked photo or clip, the camera, or the way to turn it on */
@@ -379,6 +380,7 @@
     if (k === 'camon') return startCam(true);
     if (k === 'mode') return setMode(b.dataset.v);
     if (k === 'new') return newText();
+    if (k === 'pack') return PK().open();
     if (k === 'shorter') return newText({shorter: true});
     if (k === 'lang') { var ls = ['en', 'de', 'es'], nx = ls[(ls.indexOf(accLang()) + 1) % 3], a = A(); if (a && W.StudioAcc) { W.StudioAcc.update(a.id, {lang: nx}); } paint(); return newText({lang: nx}); }
     if (k === 'edit') return editOn();
@@ -504,17 +506,13 @@
      away. Now one run asks for six; the first shows at once, the others wait on this phone (localStorage lowi.studio.cam.q.v1, per
      account and language, three days at most), so the next New texts are instant. When one or none is left, the next six are written
      quietly in the background (no waiting text, no member sheet). Shorter always asks for its own. */
-  var QKEY = 'lowi.studio.cam.q.v1', QDAYS = 3 * 864e5, QMAX = 12;
-  function qId(lang) { var a = A() || {}; return (a.id || 'me') + '|' + (lang || accLang()); }
-  function qAll() { try { var o = JSON.parse(W.localStorage.getItem(QKEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
-  function qGet(lang) {
-    var o = qAll()[qId(lang)], a = A() || {}, seen = {}; if (!o || !Array.isArray(o.x) || Date.now() - (o.t || 0) > QDAYS) return [];
-    (a.vmSeen || []).forEach(function (x) { seen[String(x).trim()] = 1; }); if (ST.text) seen[ST.text.trim()] = 1;
-    return o.x.filter(function (x) { return typeof x === 'string' && x.trim() && !seen[x.trim()]; });
-  }
-  function qSet(lang, list) { var all = qAll(), k = qId(lang); if (list.length) all[k] = {t: Date.now(), x: list.slice(0, QMAX)}; else delete all[k]; try { W.localStorage.setItem(QKEY, JSON.stringify(all)); } catch (e) { } }
-  function qPush(lang, texts) { var l = qGet(lang), have = {}; l.forEach(function (x) { have[x.trim()] = 1; }); texts.forEach(function (x) { x = String(x || '').trim(); if (x && !have[x] && x !== String(ST.text || '').trim()) { have[x] = 1; l.push(x); } }); qSet(lang, l); }
-  function qPop(lang) { var l = qGet(lang), x = l.shift() || ''; qSet(lang, l); return x; }
+  /* 30 Dec 2026 (Emmanuel: "you select a number. Then you send it over ... now all you have to do is stay in the app and click on next"):
+     the stack lives in studio/pack.js now (up to 60 texts, a month), where a batch of 10, 20 or 30 from the person's own assistant lands on
+     top. These three only name it for the text on the video. */
+  function PK() { return W.StudioPack || {get: function () { return []; }, push: function () { return 0; }, pop: function () { return ''; }, running: function () { return false; }, open: function () { return false; }}; }
+  function qGet(lang) { return PK().get(lang, ST.text); }
+  function qPush(lang, texts) { return PK().push(lang, texts, ST.text); }
+  function qPop(lang) { return PK().pop(lang, ST.text); }
   function altsOf(d) { return (d && d.alts || []).map(function (x) { return typeof x === 'string' ? x : x && x.text; }).filter(Boolean); }
   /* the run that fills the queue (fg: the creator waits for its first text) */
   function writeRun(lang, o) {
@@ -542,7 +540,14 @@
     var v = RT.edit ? plain(TXT) : ST.text;
     SY.open({text: v, from: 'cam', use: function (s) { if (RT.edit) TXT.textContent = s; useText(s); }});
   }
-  function refill(lang) { if (qGet(lang).length > 1 || RT.qrun) return; if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) return; writeRun(lang, {bg: true}); }
+  /* what lies in the stack shows on the button; the page of the stack is one tap below it */
+  function paintStack() {
+    if (!EL) return; var n = qGet(accLang()).length, b = EL.querySelector('.cm-rb-new'), m = EL.querySelector('.cm-rb-pack'), run = PK().running(); if (!b || !m) return;
+    var g = b.querySelector('.cm-n'); if (!g) { g = D.createElement('em'); g.className = 'cm-n'; g.setAttribute('aria-hidden', 'true'); b.appendChild(g); } g.textContent = n > 99 ? '99' : String(n); g.hidden = !n;
+    b.setAttribute('aria-label', t('newTA') + (n ? '. ' + t(n === 1 ? 'left1' : 'left', {n: n}) : '')); m.classList.toggle('is-wait', run); m.setAttribute('aria-label', t('packA') + (run ? '. ' + t('packW') : ''));
+  }
+  W.addEventListener('lowi:pack', function (e) { paintStack(); var d = e.detail || {}; if (d.what === 'got' && d.n && EL && !EL.hidden && !RT.rec && !(W.StudioPages && W.StudioPages.get('pack'))) hint(t(d.n === 1 ? 'got1' : 'got', {n: d.n}), 4200); });
+  function refill(lang) { if (qGet(lang).length > 1 || RT.qrun || PK().running()) return; if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) return; writeRun(lang, {bg: true}); }
   function newText(o) {
     o = o || {}; var LV = W.StudioLive, C = W.StudioLiveCore; if (!LV || !C || RT.writing) return;
     if (RT.edit) { var v = plain(TXT); if (v) ST.text = v; }
@@ -571,6 +576,8 @@
     var nx = q && !q.shorter ? qPop(q.lang) : '';
     if (nx) return useText(nx);
     var got = RT.writing.got; RT.writing = null; paint();
+    /* today's free quick texts are used up, or the quick AI is full: the way without a limit opens, and says why */
+    if (!got && run && /^(share_used|busy)$/.test(run.why || '') && PK().open({why: run.why})) return;
     if (!got && run && run.state !== 'gate') hint(t('noText'));
   }
   var REDUCED = !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1516,6 +1523,8 @@
       review: RT.review ? RT.review.kind : '', edit: RT.edit, pageScale: pageScale(), framed: !!(EL && EL.classList.contains('is-framed'))};
   };
   API.info = camInfo;   /* 16 Dec 2026: what the camera really gives (size, zoom, what is saved) */
+  /* from the page of the stack: this text, else the next one */
+  API.take = function (s) { if (s) useText(s); else newText(); paintStack(); };
   API.setText = function (s) { ST.text = String(s || ''); keep(); paint(); };
   API._draw = {hook: drawHook, over916: drawOver916, ranges: ranges};
   API._made = function () { var tk = RT.take; if (!tk) return []; return ['tiktok', 'youtube'].map(function (id) { var o = readyOut(tk, id); return o && o.file; }).filter(Boolean); };

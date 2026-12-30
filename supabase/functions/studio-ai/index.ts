@@ -233,6 +233,7 @@ const SEEN_ASK = [
   "`frame`: how the very first picture is set up, in English, in at most three short sentences: how close and from where the camera looks, how the body is placed, what the hands do and hold (a box, a jar, a phone: the kind of thing, never a brand), and the kind of place. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
   "`moves`: what the body, the hands and the head DO over the video, in order: at most 12 entries, each with `t` (the second it starts) and `what` in English in at most 8 words, without a subject and without pronouns (leans toward the lens, points at the lens, raises the thing in one hand, counts on the fingers, shrugs, nods twice). Only movement. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
 ];
+const PACK = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
    real texts. `lang` is a language name, or "" = the language of the text.
@@ -474,6 +475,21 @@ Deno.serve(async (req) => {
       }
       if (!options.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, options, voice: clip(r.voice, 700) });
+    }
+    /* 30 Dec 2026: 10 to 30 texts for the camera in one errand, always by the person's own assistant (studio/pack.js). Never counted in the
+       daily share, never the app's own AI: this is the big batch, and it may wait there until the person has carried the address over. */
+    if (body.action === "pack") {
+      const w = await who(req, "pack"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      const n = Number(body.n), job = String(body.job == null ? "" : body.job).replace(/\u0000/g, "").trim();
+      if (![10, 20, 30].includes(n) || job.length < 40 || job.length > 9000 || !(typeof body.lang === "string" && Object.hasOwn(LANG, body.lang))) return out(req, 400, { error: "bad_request" });
+      const r = await (await mine(req, w, body)).ask("pack", { kind: "pack", quick: false, wait: true, place: "texts for the camera, Creator Studio", lang: LANG[body.lang], schema: PACK,
+        prompt: job + "\n\nANSWER\nGive all " + n + " in `texts`, the best one first, each as one string (line breaks inside a text are fine). Every one in " + LANG[body.lang] + "." });
+      const seen = new Set<string>(), texts: string[] = [];
+      for (const x of Array.isArray(r.texts) ? r.texts : []) {
+        const v = clip(x, 300).replace(/^["“„”]+|["“”]+$/g, "").trim(), k = v.replace(/\s+/g, " ").toLowerCase();
+        if (!k || seen.has(k) || texts.length >= 40) continue; seen.add(k); texts.push(v);
+      }
+      return texts.length ? out(req, 200, { ok: true, texts }) : out(req, 502, { error: "helper_failed" });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

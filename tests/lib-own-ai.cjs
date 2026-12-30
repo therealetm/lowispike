@@ -38,7 +38,8 @@ function ownAi(brain, o = {}) {
       }
       if (u.endsWith('/rpc/studio_ask_state')) { const b = JSON.parse(init.body); return json({ asks: (me.steps[b.p_uid + b.p_ask] || []).map(x => ({ id: x.id, step: x.step, state: x.state, answer: x.answer, keep: x.keep, why: x.why })), line: { on: me.on } }); }
       if (u.endsWith('/rpc/studio_ask_put')) {
-        const b = JSON.parse(init.body); if (!me.on) return json({ error: 'connect' }); if (me.refuse) return json({ error: me.refuse });
+        const b = JSON.parse(init.body); if (!me.on && b.p_body.wait !== true) return json({ error: 'connect' });   /* studio_pack_20261230.sql: a batch may lie waiting */
+        if (me.refuse) return json({ error: me.refuse });
         const ask = { uid: b.p_uid, name: b.p_ask, step: b.p_step, kind: b.p_kind, place: b.p_place, title: b.p_title, prompt: b.p_body.prompt, format: b.p_body.format, files: b.p_body.files || [], links: b.p_body.links || [], out: b.p_body.out || null, lang: b.p_body.lang, keep: b.p_keep };
         me.asks.push(ask); const row = { id: randomUUID(), step: b.p_step, keep: b.p_keep, state: 'queued', answer: null, why: null }; (me.steps[b.p_uid + b.p_ask] = me.steps[b.p_uid + b.p_ask] || []).push(row);
         open.push([row, ask]); if (!me.hold) await me.work();

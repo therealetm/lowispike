@@ -23777,9 +23777,13 @@ window.LowiVitalsBridge = {
      but earns no XP and completes no quest. Never minus points. */
   spiky(l){const r=String(l&&l.r!=null?l.r:"").toLowerCase(),v=String(l&&l.lvl||"").toLowerCase();if(r==="ja"||v==="low"||r==="low"||r==="yes")return false;return r==="nein"||v==="high"||r==="high"||r==="no";},
   mealWhy(data){if(data&&this.mealDup(data))return"dup";if(data&&this.spiky(data))return"spike";return S.logs.filter(l=>l.day===today()).length<this.MEAL_CAP?"":"cap";},
-  mealXp(data){return this.mealWhy(data)?0:this.MEAL_XP;},
+  /* 30 Dec 2026 (Emmanuel: "one apple is not really a meal, you know what I mean?"): one plain food alone (food-points-core.js: the photo
+     check's own word, else its name; never a scanned product) is logged and kept, gives ONE_LOG instead of a meal's 15, does not
+     complete the "eat" quest and is no plate on Today (log.one) */
+  mealOne(data){try{const F=window.LowiFoodPoints;return !!(data&&F&&F.oneName&&!data.code&&data.via!=="barcode"&&(typeof data.single==="boolean"?data.single:F.oneName(data.t)));}catch(e){return false;}},
+  mealXp(data){return this.mealWhy(data)?0:this.mealOne(data)?LowiFoodPoints.ONE_LOG:this.MEAL_XP;},
   /* meal result preview (meal-result.js): the daily "eat" quest XP this log would also complete; logMeal runs questDone("eat") for any meal that is not a spike or a duplicate */
-  mealQuestXp(data){if(!data||this.mealDup(data)||this.spiky(data))return 0;qReset();if(S.quests.done.eat)return 0;const q=curQuests().find(x=>x.id==="eat");return q&&q.xp||0;},
+  mealQuestXp(data){if(!data||this.mealDup(data)||this.spiky(data)||this.mealOne(data))return 0;qReset();if(S.quests.done.eat)return 0;const q=curQuests().find(x=>x.id==="eat");return q&&q.xp||0;},
   /* 27 Dec 2026: what the first good meal of a day gives on top (the "eat" quest), for the Ranking's rules: the number is read, not typed again */
   mealFirstXp(){try{const q=curQuests().find(x=>x.id==="eat");return q&&q.xp||0;}catch(e){return 0;}},
   mealReason(why){const L=((typeof document!=="undefined"&&document.documentElement.lang)||"en").slice(0,2),i=L==="de"?1:L==="es"?2:0;
@@ -23799,11 +23803,11 @@ window.LowiVitalsBridge = {
     /* Oct 22 (Seven): the full estimate a photo meal received (dish, foods, nutrition, spike, note) stays with the meal; its photo lives on this device (meal-journal.js) */
     if(data.ai&&typeof data.ai==="object")log.ai=data.ai;
     if(data.pic&&/^https:\/\/[^\s"'<>]{8,400}$/.test(String(data.pic)))log.pic=String(data.pic);if(data.sc!=null&&+data.sc>=0&&+data.sc<=100)log.sc=Math.round(+data.sc);/* 28 Dec 2026: the address of the picture you posted in the Community, for the plates on Today (my-stats.js) */
-    if(data.code)log.code=String(data.code);if(data.slot)log.slot=data.slot;if(ateSet)log.ateSet=1;
+    if(data.code)log.code=String(data.code);if(data.slot)log.slot=data.slot;if(ateSet)log.ateSet=1;const one=this.mealOne(data);if(one)log.one=1;
     S.logs.push(log);if(!save()){S.logs.pop();return false;}
-    const spike=this.spiky(log),xp=!spike&&n<this.MEAL_CAP?award(15,"Meal logged",null,"meal:spirit",id):0,why=xp?"":spike?"spike":"cap";
+    const spike=this.spiky(log),xp=!spike&&n<this.MEAL_CAP?one?award(LowiFoodPoints.ONE_LOG,"One food logged",null,"meal:spirit",id):award(15,"Meal logged",null,"meal:spirit",id):0,why=xp?"":spike?"spike":"cap";
     if(!xp)window.dispatchEvent(new CustomEvent("lowi:care",{detail:{kind:"water",reaction:"eat",id}}));
-    if(!spike)questDone("eat",true);window.dispatchEvent(new CustomEvent("lowi:meal-logged",{detail:{id,title:log.t,macros:log.macros,xp,via:log.via,photo:!!log.photo,spike,slot:log.slot||"",ts:log.ts,ateSet:!!log.ateSet}}));return{log,xp,why,reason:this.mealReason(why),spike};
+    if(!spike&&!one)questDone("eat",true);window.dispatchEvent(new CustomEvent("lowi:meal-logged",{detail:{id,title:log.t,macros:log.macros,xp,via:log.via,photo:!!log.photo,spike,slot:log.slot||"",ts:log.ts,ateSet:!!log.ateSet}}));return{log,xp,why,reason:this.mealReason(why),spike};
   },
   /* Oct 22 (Seven): delete one meal from the journal. The entry and the XP it earned go together (no log/delete XP loops); meal-journal.js deletes its photo */
   deleteMeal(id){const i=S.logs.findIndex(l=>l&&(l.id===id||l.eventId===id));if(i<0)return false;const log=S.logs[i];S.logs.splice(i,1);if(!save()){S.logs.splice(i,0,log);return false;}if(log.eventId)this.unaward(log.eventId);try{window.dispatchEvent(new CustomEvent("lowi:meal-removed",{detail:{id:log.eventId||log.id,ts:+log.ts||0}}));}catch(x){}/* gapfix: the Gap goes back if this meal started it */try{window.dispatchEvent(new CustomEvent("lowi:state",{detail:{mealDeleted:log.id}}));}catch(x){}return log;},

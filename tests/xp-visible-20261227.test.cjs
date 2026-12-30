@@ -85,8 +85,8 @@ test('the box cannot drift: every number is the code\'s own', () => {
   assert.equal(n.pic, require('../food-points-core.js').MAX, 'and the rule pays at most that'); assert.match(CC, /W\.LowiCommunity\.PHOTO_XP=PHOTO_XP;/);
   const meal = /MEAL_CAP:(\d+), MEAL_XP:(\d+),/.exec(IX);
   assert.equal(n.food, +meal[2]); assert.equal(n.foodDay, +meal[1]);
-  assert.match(IX, /mealXp\(data\)\{return this\.mealWhy\(data\)\?0:this\.MEAL_XP;\}/, 'the 15 a meal pays is that number');
-  const paid = [...IX.matchAll(/n<this\.MEAL_CAP\?award\((\d+),"Meal logged",null,"meal:(spirit|plan)"/g)];
+  assert.match(IX, /mealXp\(data\)\{return this\.mealWhy\(data\)\?0:this\.mealOne\(data\)\?LowiFoodPoints\.ONE_LOG:this\.MEAL_XP;\}/, 'the 15 a meal pays is that number (30 Dec 2026: one ingredient alone pays like a shop photo)');
+  const paid = [...IX.matchAll(/n<this\.MEAL_CAP\?(?:one\?award\(LowiFoodPoints\.ONE_LOG,"One food logged",null,"meal:spirit",id\):)?award\((\d+),"Meal logged",null,"meal:(spirit|plan)"/g)]; /* 30 Dec 2026: one ingredient alone pays ONE_LOG in front of it */
   assert.equal(paid.length, 2); paid.forEach(m => assert.equal(+m[1], +meal[2], 'the ' + m[2] + ' meal award pays the number the box shows'));
   assert.equal(n.workLo, MF.range().min); assert.equal(n.workHi, MF.range().max); assert.equal(n.workDay, MF.PER_DAY);
   assert.equal(n.workBase, MF.BASE); assert.equal(n.workPer, MF.PER_MIN); assert.equal(n.workFrom, MF.MIN_MIN); assert.equal(n.workTo, MF.MAX_MIN);

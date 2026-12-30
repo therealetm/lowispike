@@ -86,7 +86,7 @@ test('the companion lives on each person\'s newest card only (lastOf)', () => {
     assert.deepEqual(L([{ id: '1' }, { uid: 'a' }, null, { id: '5', uid: 'c' }]), { c: '5' }, 'rows without a sender or an id are skipped');
     assert.deepEqual(L([]), {}); assert.deepEqual(L(null), {});
     const src = R('chat-card-companion.js');
-    assert.match(src, /lastIds = new Set\(lastOf\(all\.map\(a => \(\{ id: a\.id, uid: uidOf\(a\) \}\)\)\)\.values\(\)\);/);
+    assert.match(src, /lastIds = new Set\(lastOf\(all\.filter\(inView\)\.map\(a => \(\{ id: a\.id, uid: uidOf\(a\) \}\)\)\)\.values\(\)\);/); // 30 Dec 2026: of a post to swipe through only the picture in view counts
     assert.match(src, /const wants = a => able\(a\) && lastIds\.has\(a\.id\);/);
     assert.match(src, /if \(fade && !pet\.hidden && !reduced\(\) && pet\.isConnected\) \{ pet\.classList\.add\('cc-gone'\); setTimeout\(done, 170\); \}/, 'she leaves the older card softly');
     // changed 20 Dec 2026 (lead, the owner: the photo fills the card again): her room on a photo card was the top strip of the picture.

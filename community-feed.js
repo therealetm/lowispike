@@ -320,7 +320,7 @@
         try {
             if (att) {
                 const a = att; att = null;
-                if (a.meal && c && c.shareMeal) await c.shareMeal({ blob: a.blob, name: a.meal.name, lvl: a.meal.lvl, detail: a.meal.detail || null, caption: t, mark: a.mark });
+                if (a.meal && c && c.shareMeal) await c.shareMeal({ blob: a.blob, name: a.meal.name, lvl: a.meal.lvl, detail: a.meal.detail || null, single: a.meal.single, caption: t, mark: a.mark });
                 else if (c && c.sharePics) await c.sharePics({ blobs: [a.blob], marks: [a.mark || ''], caption: a.pet && !isPet(t) ? '\u{1F43E} ' + t : t });
                 else throw new Error('photo');
                 posting = null; reply = null; paintStrip(); paint(true); list.scrollTop = 0; setTimeout(() => { list.scrollTop = 0; }, 1500); return;
@@ -365,7 +365,7 @@
         if (!blob) return false;
         go();
         const lvl = o.lvl === 'low' ? 'low' : o.lvl === 'high' ? 'high' : 'mid';
-        await attach(blob, o.name ? { name: String(o.name).slice(0, 80), lvl, detail: o.detail || null } : null);
+        await attach(blob, o.name ? { name: String(o.name).slice(0, 80), lvl, detail: o.detail || null, single: o.single } : null);
         return true;
     }
     function go() { try { if (W.LowiHost && W.LowiHost.go) W.LowiHost.go('foryou'); } catch (e) { } setTimeout(() => { const c = D.querySelector('.rm-tabs .rm-tab[data-rm="chat"]'); if (c && c.getAttribute('aria-selected') !== 'true') c.click(); sync(); }, 300); }

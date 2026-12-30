@@ -51,7 +51,7 @@
     function mealsToday() { const d = today(); return (S().logs || []).filter(l => l && (l.day || C.dayKey(+l.ts || 0)) === d).length; }
     function ctx() {
         const b = B();
-        return { why: b && b.mealWhy ? d => b.mealWhy(d) : null, spiky: b && b.spiky ? d => b.spiky(d) : null, mealsToday: mealsToday(), water: waterNow(), waterHave: waterHave(), movePlan };
+        return { why: b && b.mealWhy ? d => b.mealWhy(d) : null, xp: b && b.mealXp ? d => b.mealXp(d) : null, spiky: b && b.spiky ? d => b.spiky(d) : null, mealsToday: mealsToday(), water: waterNow(), waterHave: waterHave(), movePlan };
     }
     function analyse(name) { try { return typeof W.analyseMeal === 'function' ? W.analyseMeal(name) || {} : {}; } catch (e) { return {}; } }
 

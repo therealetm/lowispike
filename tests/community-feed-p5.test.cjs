@@ -75,7 +75,7 @@ test('wiring: loaded after community-me, behind p1 + p5, public pill, start tab,
   assert.match(src, /=== 'community' \? 'community' : 'misty'/, '13 Dec 2026: Misty is the default start tab; "community" opts in');
   assert.match(src, /drafts\.pub|drafts\.priv/, 'private text never turns into a public post when switching tabs');
   const cam = R('cam-sheet.js');
-  assert.match(cam, /LowiCommunityFeed[\s\S]{0,900}CF\.shareMeal\(\{ url: c\.url, file: c\.file, name: c\.name, lvl: c\.lvl, detail \}\)/ /* 29 Dec 2026: the foods and numbers go along */, 'Share in the camera sheet posts into the feed');
+  assert.match(cam, /LowiCommunityFeed[\s\S]{0,900}CF\.shareMeal\(\{ url: c\.url, file: c\.file, name: c\.name, lvl: c\.lvl, detail, single: c\.single \}\)/ /* 29 Dec 2026: the foods and numbers go along */, 'Share in the camera sheet posts into the feed');
   assert.match(R('recipe-book.js'), /window\.LowiBook = \{[^}]*\badd\b/, 'Save recipe goes into the cookbook');
   /* 12 Dec 2026 (lead): the camera sheet kept its own tag (?v=20261211-162804) that no release ever moved, so cached phones kept the
      old Share. It now carries the build id like every other file and moves with each release (scripts/bump-build.cjs). After a

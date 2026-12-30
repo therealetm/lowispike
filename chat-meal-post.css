@@ -270,3 +270,18 @@ html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmLis
 /* 20 Dec 2026, evening (the owner: "The format of the picture is wrong. Remember I wanted ppl to screenshot the chat. That's why we had
    the format for our chat look filling"): the photo is tall again, as tall as the visible chat list (--cml-h, set in index.html), at most
    9:16, so one screenshot is one whole post. Set on the card (.lm-card) in the block above; a caption sits inside that height, so the whole post is one screen. */
+
+/* 30 Dec 2026 (Emmanuel: several photos of one person within an hour become "like a carousel ... it's just one post"): .cm-set, drawn by
+   community-chat.js renderSet. Every picture is the same card as above; the next one peeks in at the right so everybody sees there is
+   more, dots under the post say how many. The post with its dots is as tall as a single one, so one screenshot is still one post. */
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set{flex:none;width:100%;margin:0 0 var(--nm-m,12px)}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-t{position:relative;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-t::-webkit-scrollbar{display:none}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-t>.cm-msg.cm-msg.lm-post{flex:0 0 calc(100% - 30px)!important;width:auto!important;margin:0!important;scroll-snap-align:start;scroll-snap-stop:always}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-t>.cm-msg.cm-msg.lm-post:last-child{scroll-snap-align:end}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-t>.cm-msg.cm-msg.lm-post>.cm-bub.lm-card{height:min(calc((100vw - 70px) * 16 / 9),calc(var(--cml-h,460px) - 34px))!important;min-height:280px!important}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-d{display:flex;justify-content:center;align-items:center;gap:6px;height:20px}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-d i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.34)}
+html:not([data-lm-off]) body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat #cmList .cm-set-d i.on{width:18px;border-radius:4px;background:#5eead4}
+/* the "New messages" button is a box like the others, no longer the old blue pill */
+html body #tab-foryou #cmPaneChat#cmPaneChat#cmPaneChat[data-room] #csJump#csJump .cs-jump{min-height:44px;padding:0 16px!important;border:1px solid #14b8a6!important;border-radius:14px!important;font-size:14px;color:#e6fffa!important;background:#0f3b38!important;background-image:none!important;box-shadow:none!important}

@@ -49,7 +49,8 @@
             };
         }).filter(Boolean).slice(0, 8);
         const conf = ['low', 'medium', 'high'].includes(raw.confidence) ? raw.confidence : 'medium';
-        return { isFood: raw.is_food !== false && dishes.length > 0, dishes, confidence: conf, note: String(raw.note || '').trim().slice(0, 160),
+        /* 30 Dec 2026: single = the check's own word that this is one plain food, no meal (food-points-core.js one()); an older read has none */
+        return { ...(typeof raw.single === 'boolean' ? { single: raw.single } : {}), isFood: raw.is_food !== false && dishes.length > 0, dishes, confidence: conf, note: String(raw.note || '').trim().slice(0, 160),
             /* Oct 27: the dish's everyday name and one menu line (food-photo schema title/desc), for a Community photo card */
             title: String(raw.title || '').replace(/\s+/g, ' ').trim().slice(0, 80), desc: String(raw.desc || '').replace(/\s+/g, ' ').trim().slice(0, 160),
             // Master Knowledge v3 verdict block. Kept raw here; meal-result validates it (LowiFoodKnowledge.parse) and it can

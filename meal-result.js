@@ -38,7 +38,7 @@
             save: 'Update', cancel: 'Cancel', remove: 'Remove', kept: 'I don’t know “{name}” yet, so I kept the photo’s amounts.',
             drinks: 'Drinking anything?', addDrink: 'Add a drink', drinkWhat: 'What are you drinking?', drinkPh: 'e.g. cola, 0.5 l beer', add: 'Add',
             chips: ['Water', 'Coffee', 'Cola', 'Juice', 'Beer', 'Wine'],
-            xpOk: 'for logging this meal', xpQuest: '{base} for the meal + {quest} for today\u2019s eat quest', xpSpike: 'Spiky meals give no XP, and never cost XP.', xpNein: 'Not a LOWiSPIKE meal, so no XP. It never costs XP.', fk: 'LOWiSPIKE', xpDup: 'You already logged this today.', xpCap: 'Only the first {cap} meals of a day give XP.', xpCapQuest: '{quest} for today\u2019s eat quest. Past {cap} meals a day, the meal itself earns nothing.',
+            xpOne: 'one food alone is no whole meal', xpOk: 'for logging this meal', xpQuest: '{base} for the meal + {quest} for today\u2019s eat quest', xpSpike: 'Spiky meals give no XP, and never cost XP.', xpNein: 'Not a LOWiSPIKE meal, so no XP. It never costs XP.', fk: 'LOWiSPIKE', xpDup: 'You already logged this today.', xpCap: 'Only the first {cap} meals of a day give XP.', xpCapQuest: '{quest} for today\u2019s eat quest. Past {cap} meals a day, the meal itself earns nothing.',
             total: 'Total', pcs: 'pcs', pc: 'pc', none: 'Nothing left to check. Type what it is below.', protein: 'protein', carbs: 'carbs', fat: 'fat', kcal: 'kcal'
         },
         de: {
@@ -57,7 +57,7 @@
             save: 'Übernehmen', cancel: 'Abbrechen', remove: 'Entfernen', kept: 'Ich kenne „{name}“ noch nicht, also habe ich die Mengen aus dem Foto behalten.',
             drinks: 'Trinkst du etwas dazu?', addDrink: 'Getränk hinzufügen', drinkWhat: 'Was trinkst du?', drinkPh: 'z. B. Cola, 0,5 l Bier', add: 'Hinzufügen',
             chips: ['Wasser', 'Kaffee', 'Cola', 'Saft', 'Bier', 'Wein'],
-            xpOk: 'für diese Mahlzeit', xpQuest: '{base} für die Mahlzeit + {quest} für die heutige Ess-Quest', xpSpike: 'Spike-Mahlzeiten geben nichts, ziehen aber auch nichts ab.', xpNein: 'Keine LOWiSPIKE-Mahlzeit, daher keine XP. Es zieht aber nichts ab.', fk: 'LOWiSPIKE', xpDup: 'Heute schon eingetragen.', xpCap: 'Nur die ersten {cap} Mahlzeiten am Tag geben XP.', xpCapQuest: '{quest} für die heutige Ess-Quest. Ab {cap} Mahlzeiten am Tag gibt die Mahlzeit selbst nichts.',
+            xpOne: 'ein Lebensmittel allein ist keine ganze Mahlzeit', xpOk: 'für diese Mahlzeit', xpQuest: '{base} für die Mahlzeit + {quest} für die heutige Ess-Quest', xpSpike: 'Spike-Mahlzeiten geben nichts, ziehen aber auch nichts ab.', xpNein: 'Keine LOWiSPIKE-Mahlzeit, daher keine XP. Es zieht aber nichts ab.', fk: 'LOWiSPIKE', xpDup: 'Heute schon eingetragen.', xpCap: 'Nur die ersten {cap} Mahlzeiten am Tag geben XP.', xpCapQuest: '{quest} für die heutige Ess-Quest. Ab {cap} Mahlzeiten am Tag gibt die Mahlzeit selbst nichts.',
             total: 'Gesamt', pcs: 'Stk.', pc: 'Stk.', none: 'Nichts mehr zu prüfen. Schreib unten, was es ist.', protein: 'Eiweiß', carbs: 'KH', fat: 'Fett', kcal: 'kcal'
         },
         es: {
@@ -76,7 +76,7 @@
             save: 'Actualizar', cancel: 'Cancelar', remove: 'Quitar', kept: 'Aún no conozco «{name}», así que mantuve las cantidades de la foto.',
             drinks: '¿Bebes algo?', addDrink: 'Añadir bebida', drinkWhat: '¿Qué bebes?', drinkPh: 'p. ej. cola, 0,5 l de cerveza', add: 'Añadir',
             chips: ['Agua', 'Café', 'Cola', 'Zumo', 'Cerveza', 'Vino'],
-            xpOk: 'por esta comida', xpQuest: '{base} por la comida + {quest} por la misión de hoy', xpSpike: 'Las comidas con pico no dan nada, pero tampoco restan.', xpNein: 'No es una comida LOWiSPIKE, así que no da XP. Nunca resta.', fk: 'LOWiSPIKE', xpDup: 'Ya registrado hoy.', xpCap: 'Solo las primeras {cap} comidas del día dan XP.', xpCapQuest: '{quest} por la misión de hoy. Pasadas {cap} comidas al día, la comida en sí no da nada.',
+            xpOne: 'un solo alimento no es una comida entera', xpOk: 'por esta comida', xpQuest: '{base} por la comida + {quest} por la misión de hoy', xpSpike: 'Las comidas con pico no dan nada, pero tampoco restan.', xpNein: 'No es una comida LOWiSPIKE, así que no da XP. Nunca resta.', fk: 'LOWiSPIKE', xpDup: 'Ya registrado hoy.', xpCap: 'Solo las primeras {cap} comidas del día dan XP.', xpCapQuest: '{quest} por la misión de hoy. Pasadas {cap} comidas al día, la comida en sí no da nada.',
             total: 'Total', pcs: 'uds.', pc: 'ud.', none: 'No queda nada que revisar. Escribe abajo qué es.', protein: 'proteína', carbs: 'carbs', fat: 'grasa', kcal: 'kcal'
         }
     };
@@ -651,7 +651,9 @@
             if (why) base = 0;
             try { quest = why === 'spike' || why === 'dup' ? 0 : typeof bridge.mealQuestXp === 'function' ? +bridge.mealQuestXp(data) || 0 : 0; } catch (e) { quest = 0; }
             if (why === 'spike' && v && v.nein && !v.spike) why = 'nein';
-            return { xp: base + quest, base, quest, why, cap };
+            /* 30 Dec 2026: one plain food alone gives less than a meal, and the line says so */
+            let one = false; try { one = !why && typeof bridge.mealOne === 'function' && !!bridge.mealOne(data); } catch (e) { one = false; }
+            return { xp: base + quest, base, quest, why, cap, ...(one ? { one: true } : {}) };
         }
         const why = v && v.spike ? 'spike' : v && v.nein ? 'nein' : '', base = why ? 0 : 15;
         return { xp: base, base, quest: 0, why, cap };
@@ -660,7 +662,8 @@
     function xpText(x, l) {
         const big = x.xp ? '+' + x.xp + ' XP' : '0 XP';
         let small;
-        if (!x.why) small = x.quest ? t('xpQuest', l, { base: x.base, quest: x.quest }) : t('xpOk', l);
+        if (!x.why && x.one) small = t('xpOne', l);
+        else if (!x.why) small = x.quest ? t('xpQuest', l, { base: x.base, quest: x.quest }) : t('xpOk', l);
         else if (x.why === 'spike') small = t('xpSpike', l);
         else if (x.why === 'nein') small = t('xpNein', l);
         else if (x.why === 'dup') small = t('xpDup', l);

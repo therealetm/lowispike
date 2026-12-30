@@ -280,7 +280,7 @@
     function xpKind(e, log) {
         if (!e) return '';
         const src = String(e.src || ''), id = String(e.eventId || ''), lab = String(e.label || '').trim().toLowerCase();
-        if (src === 'community-photo') return 'pic';
+        if (src === 'community-photo') return e.one ? 'one' : 'pic';
         if (src === 'ride-best') return 'best';
         if (src === 'ride') return 'game';
         if (src === 'grocery') return 'shop';

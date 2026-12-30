@@ -193,7 +193,7 @@
             card('<div class="csh-card"><p class="csh-msg">' + esc(aiT('none') || L('I don’t see food in this photo.', 'Ich sehe kein Essen auf dem Foto.', 'No veo comida en esta foto.')) + '</p><div class="csh-acts"><button type="button" class="csh-b pri" data-csh="again">' + esc(L('Retake', 'Neues Foto', 'Repetir')) + '</button></div></div>');
             return;
         }
-        cur = { url, file, ai: u, res, plate: res.dishes.slice(), fix: '', edit: false, draft: '', busy: '', msg: '', bad: false };
+        cur = { url, file, ai: u, res, single: res.single, plate: res.dishes.slice(), fix: '', edit: false, draft: '', busy: '', msg: '', bad: false };
         apply(cur, res, (A.title ? A.title(res.dishes, l) : '') || String(res.dishes[0].name || ''), l);
         paint(); verdictOut();
     }
@@ -289,7 +289,7 @@
         c.busy = '';
         if (err || !res) { c.msg = whyNot(err && err.code, true); c.bad = true; paint(); return; }
         if (!res.isFood || !res.dishes || !res.dishes.length) { c.msg = aiT('none') || L('I don’t see food in this photo.', 'Ich sehe kein Essen auf dem Foto.', 'No veo comida en esta foto.'); c.bad = true; paint(); return; }   /* the card stays */
-        c.plate = res.dishes.slice(); apply(c, res, (A.title ? A.title(res.dishes, l) : '') || String(res.dishes[0].name || ''), l);
+        c.single = res.single; c.plate = res.dishes.slice(); apply(c, res, (A.title ? A.title(res.dishes, l) : '') || String(res.dishes[0].name || ''), l);
         c.msg = L('Checked again.', 'Nochmal geprüft.', 'Revisado otra vez.'); c.bad = false;
         paint(); verdictOut();
     }
@@ -308,6 +308,7 @@
         const macros = {}; ['kcal', 'protein', 'carbs', 'sugar', 'fiber', 'fat'].forEach(k => { macros[k] = tot && tot[k] != null && isFinite(+tot[k]) ? Math.round(+tot[k]) : null; });
         if (!cur.id) cur.id = 'cam:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); /* one id per scan: a second tap is refused as a dup, the next scan logs */
         const seed = { id: cur.id, t: cur.name, macros, photo: '', via: 'photo' };
+        if (typeof cur.single === 'boolean') seed.single = cur.single;   /* 30 Dec 2026: one plain food is no meal (index.html mealOne) */
         if (/^(low|medium|high)$/.test(cur.lvl)) seed.lvl = cur.lvl;
         let pic = null;
         if (J) {
@@ -331,7 +332,7 @@
         if (CF && CF.on && CF.shareMeal) { const c = cur;
             /* 29 Dec 2026: the foods and numbers go along, so the posted card and its XP have the same percent as everywhere else */
             let detail = null; try { const MD = W.LowiMealDetailCore; detail = MD ? MD.fromLog({ t: c.name, ai: { name: c.name, items: c.dishes, total: (c.v && c.v.total) || (W.LowiFoodAI.totals ? W.LowiFoodAI.totals(c.dishes) : null), bs: c.lvl, note: c.res.note || '', low: c.res.confidence === 'low' } }, c.lvl) : null; } catch (e) { detail = null; }
-            show(false); CF.shareMeal({ url: c.url, file: c.file, name: c.name, lvl: c.lvl, detail }).then(ok => { if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.')); }); return; }
+            show(false); CF.shareMeal({ url: c.url, file: c.file, name: c.name, lvl: c.lvl, detail, single: c.single }).then(ok => { if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.')); }); return; }
         show(false);
         let ok = false; try { ok = MS.share(url, m); } catch (e) { console.error(e); }
         if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.'));

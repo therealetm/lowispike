@@ -41,10 +41,10 @@ test('the last tour card shows her, not the hidden joystick', () => {
     const arr = Array.isArray(list) ? list : (list.base || []);
     const done = (Array.isArray(arr) && arr.length ? arr : (global.LowiTutorialSteps || [])).find(s => s.id === 'done');
     if (done) {
-        assert.deepStrictEqual(done.target, ['[data-home-misty]', '#spBubble']);
-        assert.ok(done.teaches.includes('misty-play') && !done.teaches.includes('pad-drag') && !done.teaches.includes('pad-triple'));
+        /* changed 30 Dec 2026: the last card brings you back to her and points at nothing; one ending for every Home */
+        assert.strictEqual(done.target, null); assert.ok(!done.demo && !(done.teaches || []).length && done.low === true);
         assert.ok(!S.STEPS.some(s => (s.target || []).includes('#whPad')), 'no card points at the hidden joystick');
-        assert.strictEqual(S.plan({ aquarium: true }).slice(-1)[0].id, 'home');
+        assert.strictEqual(S.plan({ aquarium: true }).slice(-1)[0].id, 'done');
     }
     assert.doesNotMatch(read('tutorial-steps.js'), /id: 'fly'/, 'no separate fly card');
 });

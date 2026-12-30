@@ -77,7 +77,7 @@ test('the tutorial card shows only the step number, no progress dots, on every s
         assert.ok(/data-lt="(next|claim)"/.test(h), 'Next is still there on step ' + k);
         if (k > 1) assert.ok(h.includes('data-lt="back"'), 'Back is still there on step ' + k);
         if (k < +n) {
-            assert.ok(h.includes('data-lt="skip"'), 'Skip is still there on step ' + k);
+            assert.ok(h.includes('data-lt="skipall"') && !h.includes('data-lt="skip"'), 'Skip is there on step ' + k + ' (30 Dec 2026: one Skip, it ends the tour)');
             p.tour().ls.click({ stopPropagation() { }, target: { closest: () => ({ getAttribute: () => 'next' }) } });
         }
     }

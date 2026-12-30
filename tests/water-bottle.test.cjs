@@ -132,6 +132,7 @@ test('water words say glass everywhere (no cups), and the Home bubble says what 
   assert.ok(wh.includes("' glasses. Tap to open Water and log a drink'") && !wh.includes('hold to take the last one off'));
   const steps = read('tutorial-steps.js');
   /* Oct 25 2026 short tour: one Water card, one sentence: 10 sips, a glass or a bottle (never cups) */
-  assert.ok(steps.includes('10 sips, a glass or a bottle') && steps.includes('10 Sips, ein Glas oder eine Flasche') && steps.includes('10 sorbos, un vaso o una botella'));
+  /* changed 30 Dec 2026: water is not logged any more (27 Dec), so the tour has no water card; it says why */
+  assert.match(steps, /water: 'water is not logged in the app any more \(27 Dec 2026\)/); assert.ok(!require('../tutorial-steps.js').base().some(s => /water|Wasser|agua/i.test(s.text.en + s.text.de + s.text.es)));
   for (const st of require('../tutorial-steps.js').STEPS) for (const l of ['en', 'de', 'es']) assert.doesNotMatch(st.text[l] + ' ' + st.title[l], /\bcups?\b|Becher|\btazas?\b/i, st.id + '/' + l + ' says cup');
 });

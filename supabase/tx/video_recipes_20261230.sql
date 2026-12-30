@@ -35,7 +35,7 @@ revoke execute on function public.video_recipes_fill() from public, anon, authen
 -- everyone may read the finished ones, in one language, oldest list order first (e: the foods in English, so the Kitchen knows them)
 create or replace function public.video_recipes_list(p_lang text) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', v.item, 'url', v.url, 'by', v.creator, 'img', v.thumb,
-      'n', v.r->>'n', 'ing', v.r->'ing', 'e', (select jsonb_agg(x->>'n') from jsonb_array_elements(v.rec->'en'->'ing') x), 'steps', v.r->'steps', 'swap', coalesce(v.r->>'swap', '')) order by v.item), '[]'::jsonb)
+      'n', v.r->>'n', 'ing', v.r->'ing', 'e', (select jsonb_agg(x->>'n') from jsonb_array_elements(v.rec->'en'->'ing') x), 'steps', v.r->'steps', 'swap', case when v.r->>'swap' ~* '^\s*(no|not|nothing|none|kein|keine|nichts|nicht|nada)\M.*(need|necessary|replac|swap|nötig|notwendig|ersatz|ersetz|austausch|necesit|necesari|reemplaz|cambi)' then '' else coalesce(v.r->>'swap', '') end) order by v.item), '[]'::jsonb)
   from (select *, coalesce(rec->(case when p_lang in ('de', 'es') then p_lang else 'en' end), rec->'en') as r
         from public.video_recipes where state = 'ok' and rec is not null limit 400) v
 $$;

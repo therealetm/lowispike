@@ -146,8 +146,8 @@ test('the step plates (Dec 1 2026: in the gym, not on Home): the picked one mark
 
 test('onboarding copy matches: the Move card tells the step ranges, not Quick / Medium / Long / Epic', () => {
     const steps = read('tutorial-steps.js'), show = read('tutorial-show.js');
-    /* Nov 5 2026 (new tutorial): Move lives on the day card (Water, Move, Sleep) */
-    const card = steps.slice(steps.indexOf("id: 'day', area: 'home'"), steps.indexOf("id: 'fuel', area:"));
-    assert.match(card, /Casual, Steady or Epic/); assert.doesNotMatch(card, /Quick, Medium/);
+    /* changed 30 Dec 2026: the tour's Workout card names what you can pick today (a chair, a walk, in bed), like the room itself */
+    const card = steps.slice(steps.indexOf("id: 'workout', area: 'home'"), steps.indexOf("id: 'community', area:"));
+    assert.match(card, /On a chair, on a walk, or even in bed/); assert.doesNotMatch(card, /Quick, Medium|Casual, Steady/);
     assert.match(show, /moves: \['Casual', 'Steady', 'Epic'\]/);
 });

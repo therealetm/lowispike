@@ -11,14 +11,13 @@ const S = require('../tutorial-steps.js');
 const LANGS = ['en', 'de', 'es'];
 const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('the base tour is the short one: these cards, in this order, never more than MAX_BASE (12)', () => {
-    assert.strictEqual(S.MAX_BASE, 12);
-    /* Nov 5 2026 (the complete new tutorial): a day in the app, in 9 cards: Misty, Scan (meal or pack, then log or cart), Gap, Water /
-       Move / Sleep in one card, Shopping with its three doors, inside Supermarkt (cart + Plan my week), Community, Settings, flying */
-    /* changed 25 Nov 2026: the Studio card after Community (Emmanuel: "update the tutorial ... understand the full app now") */
-    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'gap', 'day', 'mirror', 'fuel', 'shop-week', 'community', 'studio', 'settings', 'done']);
-    assert.deepStrictEqual(S.plan({ claimReady: true }).map(s => s.id)[0], 'claim', 'a standard-Misty account first claims its own companion');
-    assert.ok(S.plan({ claimReady: true }).length <= S.MAX_BASE);
+test('the base tour is the short one: these cards, in this order, never more than MAX_BASE (8)', () => {
+    /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
+    assert.strictEqual(S.MAX_BASE, 8);
+    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']);
+    /* everyone has a companion of their own from the first minute (25 Nov 2026), so there is no card that claims one any more */
+    assert.ok(!S.STEPS.some(s => s.id === 'claim' || s.action)); assert.deepStrictEqual(S.plan({ claimReady: true, aquarium: true }).map(s => s.id), S.plan({}).map(s => s.id), 'the same tour on every Home');
+    assert.ok(S.plan({}).length <= S.MAX_BASE);
 });
 
 test('every base card is a few short, whole sentences with a title, in English, German and Spanish', () => {
@@ -92,7 +91,7 @@ test('the first flight: once per account (a synced key), real autopilot to a cel
 
 test('the short tour ships offline and its voice clips are recorded for every base card', () => {
     const sw = read('sw.js');
-    for (const f of ['tutorial-demo.js', 'tutorial-demo.css', 'tutorial-flight.js', 'tutorial-img/scan-sample.webp']) assert.ok(sw.includes('"' + f + '"'), f + ' cached');
+    for (const f of ['tutorial-demo.js', 'tutorial-demo.css', 'tutorial-flight.js']) assert.ok(sw.includes('"' + f + '"'), f + ' cached');
     for (const s of S.plan({ claimReady: true })) for (const l of LANGS) {
         const dir = fs.readdirSync(path.join(ROOT, 'tutorial-voice', l));
         assert.ok(dir.some(x => x === s.id + '.mp3' || x.startsWith(s.id + '~')), s.id + '/' + l + ' clip');

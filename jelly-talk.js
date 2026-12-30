@@ -374,7 +374,8 @@
         if (hint) { const s = D.createElement('small'); s.textContent = tx('tap'); b.appendChild(s); }
         b.hidden = false; b.classList.remove('jt-late'); S.until = performance.now() + (ms || K.SHOW_MS) + (hint ? 900 : 0); S.last = l.text;
         S.recent.push(l.text); while (S.recent.length > K.RECENT) S.recent.shift();
-        requestAnimationFrame(() => { b.classList.add('on'); if (!S.raf) follow(); });
+        requestAnimationFrame(() => { if (!S.until) return;   /* 30 Dec 2026: taken away again before it was drawn (the tour or another room opened in that moment): it used to come up all the same and then stood there for good, over Community too */
+            b.classList.add('on'); if (!S.raf) follow(); });
         voice(l, j && j.state ? j.state().form : 0); return true;
     }
     /* she may speak: Home's aquarium is showing, she is awake and free, nothing else is up */

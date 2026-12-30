@@ -34,7 +34,7 @@ test('world sound: boot restores it, only the switch writes it, return and first
 });
 
 test('tutorial voice: stays on, reads the card again on return, first tap reads a blocked card', () => {
-    assert.ok(tv.includes("let on = pref.get() === '1'"), 'stored choice');
+    assert.ok(tv.includes("let on = pref.get() !== '0'"), 'stored choice; changed 30 Dec 2026: never chosen = on, a speaker turned off stays off');
     assert.ok(/visibilitychange', \(\) => \{ if \(D\.hidden\) halt\(\); else comeBack\(\); \}/.test(tv));
     assert.ok(tv.includes("W.addEventListener('pageshow', e => { if (e && e.persisted) comeBack(); });"));
     const cb = tv.slice(tv.indexOf('function comeBack('), tv.indexOf("D.addEventListener('visibilitychange'"));

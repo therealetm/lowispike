@@ -40,177 +40,87 @@
      title / text / cta   { en, de, es }; {name} is the companion's name */
 (function (root) {
     'use strict';
-    const VERSION = 59;  /* 59: Dec 11 2026, redesign Phases 2-5 (redesign-p2.js): the home step names the swipe down to the widgets. 58: Dec 11 2026, redesign Phase 1 (redesign-p1.js): the home step names the talk bar and the camera. 57: Dec 9 2026 (d), shop-week describes the rebuilt cooking game (slice, stir, flip with a finger) and its short video (cook-game.js); voice re-recorded. 56: Dec 9 2026 (c), the Settings card names Profile, the last word of Community's top row (the round profile button is gone); 55: Dec 9 2026 (b), Gap is Intermittent fasting (gap, new-meal-curve, new-meal-speaker reworded; voice re-recorded). 54: Dec 9 2026, new-misty-tabs describes her rebuilt page (no tabs; her things, garden, look, today). 53: Dec 10 2026, the tour matches the app again: gap and day open their real pages (the tour stopped on card 3), mirror is the Workout Lab on one tap, community names the tabs, studio points at its Home bubble, settings open from Community's profile button, and the last card is her home ('home', where the aquarium is live) or the plain ending ('done'); voice re-recorded. 52: Dec 6 2026, hello names the stream ride (a tap on the companion on the stream Home). 51: Nov 30 2026, new-tree-of-life names the Friends tree and the companion reading the last words; community: a tap opens its bubbles. 50: Nov 29 2026, new-tree-of-life (family tree and last words). 49: Nov 28 2026, fuel names the receipt and the spending. 48: Nov 28 2026, fuel + shop-week describe the kitchen game. 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
+    const VERSION = 60;  /* 60: Dec 30 2026, the new tour for today's app: eight cards in the order of the bar at the bottom, words from voices/tour.json; the cards for the old Home bubbles are gone. */  /* before: 59 */  /* 59: Dec 11 2026, redesign Phases 2-5 (redesign-p2.js): the home step names the swipe down to the widgets. 58: Dec 11 2026, redesign Phase 1 (redesign-p1.js): the home step names the talk bar and the camera. 57: Dec 9 2026 (d), shop-week describes the rebuilt cooking game (slice, stir, flip with a finger) and its short video (cook-game.js); voice re-recorded. 56: Dec 9 2026 (c), the Settings card names Profile, the last word of Community's top row (the round profile button is gone); 55: Dec 9 2026 (b), Gap is Intermittent fasting (gap, new-meal-curve, new-meal-speaker reworded; voice re-recorded). 54: Dec 9 2026, new-misty-tabs describes her rebuilt page (no tabs; her things, garden, look, today). 53: Dec 10 2026, the tour matches the app again: gap and day open their real pages (the tour stopped on card 3), mirror is the Workout Lab on one tap, community names the tabs, studio points at its Home bubble, settings open from Community's profile button, and the last card is her home ('home', where the aquarium is live) or the plain ending ('done'); voice re-recorded. 52: Dec 6 2026, hello names the stream ride (a tap on the companion on the stream Home). 51: Nov 30 2026, new-tree-of-life names the Friends tree and the companion reading the last words; community: a tap opens its bubbles. 50: Nov 29 2026, new-tree-of-life (family tree and last words). 49: Nov 28 2026, fuel names the receipt and the spending. 48: Nov 28 2026, fuel + shop-week describe the kitchen game. 47: Nov 25 2026, hello names the talk button, community names the billiards and the cross-platform For You, new base card studio, new-humans updated. 46: Nov 24 2026, fuel + shop-week describe the Grocery Run game. 45: Nov 5 2026, new-misty-tabs (Misty's card: Today / History / {name}) and the hello card names the card's new content. 44: Nov 5 2026, every card's words rewritten as whole spoken sentences in EN/DE/ES (owner: the voice read fragments and
        sounded broken, as if words were missing), voice re-recorded; plus the Mirror mode card from the Move lane */
     /* 43: Nov 5 2026, new-people points at Ranking (Members, the round button there, opens People; the Community heading is gone, the round profile button at the end of the tabs opens Settings); 42: Nov 5 2026, new-look-weather in part 'new' (App theme lives inside Look, time of day & weather; Dark for everyone) and the settings card names the look row; 41: Nov 5 2026, new-cart-total in part 'new' (Cart: real quantities and the whole total, I'll buy it / Someone else pays, Give a hand asks for the cart total, never €5; Plan my week says plainly when the budget is too small); 40: Nov 5 2026, new-my-day in part 'new' (My day: a Today card and short lists; a photo with no food offers Retake photo); 39: Nov 5 2026, new-still-galaxy in part 'new' (Settings > Still galaxy); 38: Nov 5 2026, the complete new tutorial (Emmanuel: "a complete new one that is up to date with our version"): Scan with photo, barcode, Log as eaten and Add to cart; Water / Move / Sleep in one card; Shopping with its three doors and Supermarkt with Plan my week; Settings from the Community name (the hold on the bubble does nothing since Oct 29); flying out into the galaxy on the last card. Old step ids water / move / sleep land on day (MOVED). 37: Oct 28 2026, 22:54, Gap blooms Letzte / Erste Mahlzeit (the old Essenspause window is not what a tap opens); 36: Oct 28 2026, new-humans now says the chat is people only too (bot posts live in For You); 35: Oct 27 2026, new-day-recap in part 'new' (Day recap from the companion card and My day: the day read back, care sent, one journal line; shows after the evening catch-up Save); 34: Oct 26 2026, new-evening-catchup in part 'new' (Catch up on today: the evening bubble checklist, first row in Settings); 33: Oct 26 2026, new-quick-tour in part 'new' (the 45-second video tour, Settings row after Tutorial); 32: Oct 26 2026, new-cart-ask in part 'new' (Someone else pays: the whole Cart as a Give a hand basket); 31: Oct 26 2026, new-mic-dictation in part 'new' (a small mic in text fields: speak instead of typing; Home Screen app on iPhone uses the keyboard's mic); 30: Oct 26 2026, new-cook-tabs (Cook opens on Kitchen, the first tab; hold a Cook tab to move it) and new-kitchen no longer says next to Swipe; 29: Oct 26 2026, new-scan-why in part 'new' (the scanner card's curve, How often and Why?); 28: Oct 26 2026, new-kitchen rewritten (Kitchen is a game in Cook next to Shuffle and Swipe) and new-give-hand opens Shop on Seller Zone (Kitchen left Shop); 27: Oct 25 2026, new-give-hand in part 'new' (Give a hand is its own Shop tab next to Kitchen); 26: Oct 25 2026, the short base tour (11 cards, auto demo, What's New never in the base tour); 25: Oct 24 2026, new-meal-curve in part 'new' (Gap: After your meal, five phases and how to lower the spike); 24: Oct 24 2026, Circles removed (new-rooms step gone, cm-name says People; Emmanuel: "nuke Circle ... we just have one chat"); 23: Oct 24 2026, Water card names Size (the bottle size picker), cup is a glass in English; 22: Oct 24 2026, new-kitchen in part 'new' (Shop > Kitchen: at home + shopping cart); 21: Oct 24 2026, new-voice-speed in part 'new' (the 1× / 1.5× / 2× speed pill next to Pause); 20: Oct 24 2026, Hold Scan card (every bubble at once) replaces the Two fingers card, plus new-scan-hold in part 'new'; 19: Oct 23 2026, part 'new' (the newest features, the What's New mini tour plays these); 18: Oct 23 2026, Gap reads h:mm and Log meal is Meal or Snack with a Today list; 17: Oct 23 2026, Water by sips / cup / bottle, hold = take the last one back; 16: Oct 23 2026, the pinch-into-the-galaxy card is gone (no pinch shortcut between Home and Community); 15: Oct 23 2026, Inside Scan says you can type a food name; 14: Oct 22 2026, Mirror mode card right after the basic gestures */
-    const AREAS = ['you', 'home', 'food', 'shop', 'play', 'companion', 'together', 'settings', 'extras', 'new', 'end'];
+    const AREAS = ['you', 'food', 'home', 'together', 'new', 'end'];
     const STEPS = [
-        /* ---------- the base tour (Oct 25 2026, Emmanuel: "far too long ... only the essentials, at most 12 steps"). One card per
-           place, one short sentence each. demo: the brown finger (tutorial-demo.js) taps or holds the REAL bubble (g), then the tour
-           opens the real place read-only (open: a route in tutorial.js OPEN, or 'scan-demo' = the mocked Scan screen, never the
-           camera) and moves on by itself when the voice and the demo are done. No Try it now, no practice, no "After the tour".
-           New features never go here: they go into part 'new' (What's New), which the base tour does NOT play.
-           tests/tutorial-short.test.cjs fails when the base tour grows past MAX_BASE. ---------- */
+        /* ---------- the base tour (30 Dec 2026, Emmanuel: "the tutorial is still the old one. It needs to be updated"). Eight cards,
+           one or two spoken sentences each, in the order of the bar at the bottom: her Home, Scan product, Widgets (Today, Kitchen,
+           Workout), Community, Studio, and back to her. The finger taps the real button, the real room opens under the card and stays
+           open for the next card, so it is one walk through the app. The words are voices/tour.json, word for word: the recorded voice
+           reads exactly these. low: the card sits just above the bar, the room stays in view above it.
+           New features never go here: they go into part 'new'. tests/tutorial-short.test.cjs fails when the tour grows past MAX_BASE. */
         {
-            /* HOOK (claim-your-own-companion): OFF until the own-companion task ships LowiBirthCompanion.claim(opts).
-               tutorial.js only plans this step when that function exists (ctx.claimReady), so the tour never depends on it. */
-            id: 'claim', area: 'you', when: 'claimReady', hook: 'own-companion-claim', action: 'claim', target: null, covers: ['companion-claim'], info: 'the claim form opens right on this card; ‘type’ is the personality type',
-            title: { en: 'Make me yours', de: 'Mach mich zu deinem Begleiter', es: 'Hazme tuyo' },
+            /* her Home, nothing on it but her: the card sits low so she is in full view */
+            id: 'hello', area: 'you', low: true, target: null, sayTitle: false,
+            covers: ['companion', 'misty', 'companion-card', 'energy', 'mood', 'forms', 'evolution', 'care-room', 'rename', 'aura', 'aquarium', 'home-menu', 'zoom', 'worlds', 'galaxy', 'spirit-world', 'worldSound', 'stream-ride'],
+            title: { en: '{name}', de: '{name}', es: '{name}' },
             text: {
-                en: 'Tell me your birthday, and I become your very own companion.',
-                de: 'Sag mir deinen Geburtstag, dann werde ich dein ganz eigener Begleiter.',
-                es: 'Dime tu cumpleaños y me convierto en tu propio compañero.'
-            },
-            cta: { en: 'Let’s do it', de: 'Los geht’s', es: '¡Vamos!' }
-        },
-        {
-            /* Nov 5 2026 (new tutorial, Emmanuel: "a complete new one that is up to date with our version"): the base tour follows a
-               day: who Misty is, scanning food, meal times, the small daily bubbles, shopping, Community, Settings, then flying. */
-            id: 'hello', area: 'you', target: ['[data-home-misty]', '#spBubble'], demo: { g: 'hold', open: 'misty-card' },
-            covers: ['companion', 'misty', 'companion-card', 'energy', 'mood', 'energy-peak', 'welcome-energy', 'forms', 'evolution', 'care-room', 'cell-room', 'rename', 'aura'],
-            teaches: ['misty-hold'],
-            title: { en: 'Hi, I’m {name}', de: 'Hi, ich bin {name}', es: 'Hola, soy {name}' },
-            text: {
-                /* Nov 25 2026: the card's top button opens the chat with the companion (lowi-ask.js); no {name} in the words, so the
-                   recorded voice never says another person's companion name */
-                /* 10 Dec 2026: "Tap me, and we ride the stream" left this card. In her aquarium a tap on her is a pet and the ride
-                   starts with a hold on the water (jelly-home.js); the last card ('home') says so where it is true, and the plain
-                   last card ('done') keeps the tap for Homes without the 3D world. The hold on her bubble still opens her card. */
-                en: 'I’m your companion. Hold me, and my card opens. It has a talk button to ask me about food, and it shows your day, my level and the world.',
-                de: 'Ich bin dein Begleiter. Halt mich gedrückt, dann öffnet sich meine Karte. Dort fragst du mich übers Essen und siehst deinen Tag, mein Level und die Welt.',
-                es: 'Soy tu compañero. Mantenme pulsado y se abre mi tarjeta. Ahí me preguntas lo que quieras sobre comida y ves tu día, mi nivel y el mundo.'
+                en: 'Hi, I’m your companion. I live in this app. When you do something good for yourself, I grow.',
+                de: 'Hi, ich bin dein Begleiter. Ich wohne in dieser App. Wenn du dir etwas Gutes tust, wachse ich.',
+                es: 'Hola, soy tu compañero. Vivo en esta app. Cuando haces algo bueno por ti, yo crezco.'
             }
         },
         {
-            /* Scan in the tour NEVER calls the camera (no iOS permission prompt): 'scan-demo' is a mocked Scan screen with a sample
-               photo; the finger presses its shutter and a verdict marked Demo appears. The camera is asked at the first REAL scan.
-               Nov 5 2026: food photo AND packaged product (barcode) in one card, and what comes after the verdict: the verdict card
-               has "Log as eaten" and "Add to cart" (shop-scan.js T.ate / T.add). */
-            id: 'scan', area: 'food', target: ['#whHud .o8-scan'], demo: { g: 'tap', open: 'scan-demo' }, sayTitle: { es: false },
+            /* Scan in the tour NEVER calls the camera (no iOS permission prompt): 'scan-demo' is a drawn product with a sample barcode */
+            id: 'scan', area: 'food', low: true, target: ['#rdDock .rd-cam', '#whHud .o8-scan'], demo: { g: 'tap', open: 'scan-demo' }, sayTitle: false,
             covers: ['scan', 'barcode', 'deep-analyze', 'fix-food', 'snap-food', 'photo-checks', 'log-meal'], teaches: ['scan-tap', 'scan-buttons'],
-            title: { en: 'Scan', de: 'Scannen', es: 'Escanear' },
+            title: { en: 'Scan product', de: 'Produkt scannen', es: 'Escanear producto' },
             text: {
-                en: 'Tap Scan and point the camera at your meal or at a product. I show you how big the spike is. Then you log it as eaten or put it in your cart.',
-                de: 'Tipp auf Scannen und richte die Kamera auf dein Essen oder auf ein Produkt. Ich zeige dir, wie groß der Spike ist. Dann trägst du es als gegessen ein oder legst es in den Korb.',
-                es: 'Toca Escanear y apunta la cámara a tu comida o a un producto. Te digo cuánto te sube el azúcar. Luego lo anotas como comido o lo pones en el carrito.'
+                en: 'Not sure about a product? Tap Scan product and point at the barcode. I tell you how big the spike is.',
+                de: 'Unsicher bei einem Produkt? Tipp auf Produkt scannen und halte die Kamera auf den Barcode. Ich sag dir, wie groß der Spike ist.',
+                es: '¿Dudas con un producto? Toca Escanear producto y apunta al código de barras. Te digo lo grande que es el pico.'
             }
         },
         {
-            /* Oct 28 2026, 22:54 (Emmanuel: "They're supposed to be bubbles ... nuke that window"): a tap blooms Letzte / Erste Mahlzeit */
-            /* 10 Dec 2026: since 4 Dec a tap opens the Meal gap page (no bloom). The demo still asked for the bloom, the page opened
-               instead, the tour took it for someone else's window, hid, and never moved on: the first-time tour stopped here, on
-               card 3 (seen in Chromium). The demo now opens that page as its own stage ('gap-view') and closes it again. */
-            id: 'gap', area: 'home', target: ['#spFast'], demo: { g: 'tap', open: 'gap-view' }, covers: ['home-ring', 'gap', 'fasting'], teaches: ['gap-tap'],
-            /* 9 Dec 2026: Gap is Intermittent fasting (fast-door.js): start, timer, goal, end, history on one page */
-            title: { en: 'Intermittent fasting', de: 'Intervallfasten', es: 'Ayuno intermitente' },
+            id: 'today', area: 'home', low: true, target: ['#rdDock [data-rd="widgets"]'], demo: { g: 'tap', open: 'room-today' }, sayTitle: false,
+            covers: ['widgets', 'myday', 'day-card', 'xp', 'care'], teaches: ['rd-widgets'],
+            title: { en: 'Today', de: 'Heute', es: 'Hoy' },
             text: {
-                en: 'Tap the timer when you finish eating and pick when you last ate. Your fast starts. When you eat again, pick that time.',
-                de: 'Tipp auf den Timer, wenn du fertig gegessen hast, und wähl, wann du zuletzt gegessen hast. Dein Fasten startet. Wenn du wieder isst, wähl diese Zeit.',
-                es: 'Toca el temporizador al terminar de comer y elige cuándo comiste. Tu ayuno empieza. Cuando vuelvas a comer, elige esa hora.'
+                en: 'This is your day. Post a photo of your food and move a little. Both give you XP.',
+                de: 'Das ist dein Tag. Poste ein Foto von deinem Essen und beweg dich ein bisschen. Für beides gibt es XP.',
+                es: 'Este es tu día. Publica una foto de tu comida y muévete un poco. Las dos cosas te dan XP.'
             }
         },
         {
-            /* Nov 5 2026 (new tutorial): Water, Move and Sleep are one card. All three are a tap and a pick (home-blooms-v2.js,
-               home-settings-sleep-v2.js); the finger shows it on Water. The old ids water / move / sleep land here (MOVED). */
-            /* 10 Dec 2026: each of the three opens its own page since 4 Dec (water-door.js, the gym, sleep-door.js); the demo opens the
-               real Water page ('water-page'), not the old bloom, and the words name what each page asks for */
-            id: 'day', area: 'home', target: ['#whHud .wh-water'], demo: { g: 'tap', open: 'water-page' },
-            covers: ['water', 'hydration', 'move', 'move-page', 'workouts-page', 'sleep'], teaches: ['water-tap', 'move-tap', 'sleep-tap'],
-            title: { en: 'Water, Move and Sleep', de: 'Wasser, Bewegung und Schlaf', es: 'Agua, Movimiento y Sueño' },
+            id: 'kitchen', area: 'home', low: true, target: ['#rdWard3 .w3-tab[data-k="kitchen"]', '#rdDock [data-rd="widgets"]'], demo: { g: 'tap', open: 'room-kitchen' }, sayTitle: false,
+            covers: ['kitchen', 'fuel', 'shop', 'cook', 'cart', 'quick-add', 'week-shop', 'seller-zone', 'give-hand'], teaches: ['rd-room-tab'],
+            title: { en: 'Kitchen', de: 'Küche', es: 'Cocina' },
             text: {
-                en: 'Tap Water to log 10 sips, a glass or a bottle. Tap Move to pick Casual, Steady or Epic steps. Tap Sleep before bed to start sleep mode.',
-                de: 'Tipp auf Wasser für 10 Sips, ein Glas oder eine Flasche. Tipp auf Bewegung und wähl deine Schritte, von Locker bis Episch. Vor dem Schlafen tippst du auf Schlaf und startest den Schlafmodus.',
-                es: 'Toca Agua para anotar 10 sorbos, un vaso o una botella. Toca Movimiento y elige Tranquilo, Constante o Épico para tus pasos. Antes de dormir, toca Sueño e inicia el modo de sueño.'
+                en: 'This is your kitchen. Take one photo of your shopping, and I know what you have at home. Then tap Cook.',
+                de: 'Das ist deine Küche. Mach ein Foto von deinem Einkauf, und ich weiß, was du zu Hause hast. Dann tipp auf Kochen.',
+                es: 'Esta es tu cocina. Haz una foto de tu compra y sabré lo que tienes en casa. Luego toca Cocinar.'
             }
         },
         {
-            /* Nov 5 2026 (owner: the tour never said that holding Move opens Mirror mode, the camera workout, "the most impressive part").
-               The real way in, checked in the code: hold Move on Home (home-blooms-v2.js hold -> LowiMoveBubble.page) = the Move page,
-               Mirror mode is its first card (mirror-move.js hero), workouts below it. The finger holds the real Move bubble, then the
-               tour opens the real Move page read-only and goes back Home. */
-            /* 10 Dec 2026: one tap opens the gym since 1 Dec (the hold is gone, a slow press is a tap); the page is the Workout Lab
-               (door-live.js), its machines start a workout and Mirror is the first (gym-room.js). The finger taps. */
-            id: 'mirror', area: 'home', target: ['#whHud .wh-move'], demo: { g: 'tap', open: 'move-page' },
-            covers: ['mirror-mode', 'workout-lab'], teaches: ['move-tap'],
-            title: { en: 'Workout Lab', de: 'Workout Lab', es: 'Workout Lab' },
+            id: 'workout', area: 'home', low: true, target: ['#rdWard3 .w3-tab[data-k="move"]', '#rdDock [data-rd="widgets"]'], demo: { g: 'tap', open: 'room-workout' }, sayTitle: false,
+            covers: ['move', 'move-page', 'workouts-page', 'workouts', 'mirror-mode', 'workout-lab'], teaches: ['rd-room-tab'],
+            title: { en: 'Workout', de: 'Training', es: 'Ejercicio' },
             text: {
-                en: 'Tap Move to open your Workout Lab. Tap a machine to start a workout. Mirror is the first one. You copy the moves with your camera, and your coach counts with you.',
-                de: 'Tipp auf Bewegung, dann öffnet sich dein Workout Lab. Tipp auf ein Gerät und dein Training startet. Der Spiegel ist das erste. Du machst die Bewegungen vor der Kamera nach, und dein Coach zählt mit.',
-                es: 'Toca Movimiento y se abre tu Workout Lab. Toca una máquina para empezar un entreno. El Espejo es la primera. Copias los movimientos con la cámara y tu coach cuenta contigo.'
+                en: 'Pick a workout that fits today. On a chair, on a walk, or even in bed.',
+                de: 'Such dir ein Workout, das heute passt. Auf dem Stuhl, beim Gehen oder sogar im Bett.',
+                es: 'Elige un entrenamiento que encaje hoy. En una silla, caminando o incluso en la cama.'
             }
         },
         {
-            /* Oct 28 2026 food plan: this bubble is Einkaufen. Nov 5 2026 (Phase B item 3): a tap blooms three doors with their purpose
-               lines (store-picks.js doors()): Supermarkt (Einkauf & Wochenplan), Seller Zone (Fertige Snacks), Hilf mit (Mitbezahlen). */
-            id: 'fuel', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'kitchen' }, covers: ['fuel', 'shop', 'seller-zone', 'give-hand'], teaches: ['fuel-tap'],
-            title: { en: 'Shopping', de: 'Einkaufen', es: 'Compras' },
-            text: {
-                /* 24 Nov 2026: the cart bubble opens the Grocery Run game (grocery-run.js); the old Supermarket, Seller Zone and Baskets are gone */
-                /* 28 Nov 2026: the cart bubble opens the kitchen game (fridge-kitchen.js) */
-                en: 'Tap Shopping to open your kitchen. Add a photo of your receipt, and your food goes onto the shelves with its price. You see what you spend each week, month and year.',
-                de: 'Tipp auf Einkaufen, dann öffnet sich deine Küche. Füg ein Foto vom Kassenbon hinzu, dann kommt dein Essen mit Preis in die Regale. Du siehst, was du pro Woche, Monat und Jahr ausgibst.',
-                es: 'Toca Compras y se abre tu cocina. Añade una foto del ticket y tu comida va a los estantes con su precio. Ves lo que gastas cada semana, mes y año.'
-            }
-        },
-        {
-            /* Nov 5 2026 (new tutorial): inside Supermarkt. + on a product row puts it in the Cart (quick-add-core.js); Meine Woche
-               planen (Phase B: the old Zu Hause tab) plans dinners, a budget and a shopping list. Opens Shop read-only on that tab. */
-            id: 'shop-week', area: 'shop', target: ['#whHud .wh-meals'], demo: { g: 'tap', open: 'kitchen' }, covers: ['quick-add', 'week-shop', 'cart'], teaches: ['fuel-tap'],
-            /* 9 Dec 2026 (d): Cook opens the cooking game (cook-game.js): one gesture per step, then a short video of the dish */
-            title: { en: 'Used up and cooking', de: 'Aufgebraucht und kochen', es: 'Se acabó y a cocinar' },
-            text: {
-                en: 'Something used up? Throw it in the bin and it goes on your shopping list. Tap Cook to slice, stir and flip with your finger, then share a short video of your dish.',
-                de: 'Etwas aufgebraucht? Wirf es in den Müll, dann kommt es auf deine Einkaufsliste. Tipp auf Kochen, schneide, rühre und wende mit dem Finger, und teil dann ein kurzes Video von deinem Gericht.',
-                es: '¿Se acabó algo? Tíralo a la basura y pasa a tu lista de la compra. Toca Cocinar para cortar, remover y dar la vuelta con el dedo, y luego comparte un vídeo corto de tu plato.'
-            }
-        },
-        {
-            id: 'community', area: 'together', target: ['#whHud .o8-settings'], demo: { g: 'tap', open: 'community-tab' },
-            covers: ['community', 'community-tabs', 'person-card', 'community-post', 'community-chat', 'voice-message', 'photo-message', 'community-tab-order', 'community-energy'],
-            teaches: ['community-tap', 'cm-tabs'],
+            id: 'community', area: 'together', low: true, target: ['#rdDock [data-rd="foryou"]'], demo: { g: 'tap', open: 'community-tab' }, sayTitle: false,
+            covers: ['community', 'community-tabs', 'person-card', 'community-post', 'community-chat', 'voice-message', 'photo-message', 'community-tab-order', 'community-energy', 'foryou'], teaches: ['community-tap', 'cm-tabs'],
             title: { en: 'Community', de: 'Community', es: 'Comunidad' },
             text: {
-                /* Nov 25 2026: the billiards table (Circle tab; the word stays off cards, tests/one-chat-no-circles.test.cjs) and the cross-platform For You */
-                /* 10 Dec 2026: since 1 Dec Community's places are one row of tabs at its top (no bubbles to pick from) */
-                en: 'Tap Community and pick a tab at the top. Chat with everyone, play billiards with their companions, or watch food videos from TikTok, YouTube and Instagram in For You.',
-                de: 'Tipp auf Community und wähl oben einen Tab. Chatte mit allen, spiel Billard mit ihren Begleitern, oder schau in Für dich Essensvideos von TikTok, YouTube und Instagram.',
-                es: 'Toca Comunidad y elige una pestaña arriba. Chatea con todos, juega al billar con sus compañeros, o mira en Para ti vídeos de comida de TikTok, YouTube e Instagram.'
+                en: 'This is the Community. Chat with everyone, show your food, and watch food videos in For You.',
+                de: 'Das ist die Community. Chatte mit allen, zeig dein Essen und schau dir Food-Videos in Für dich an.',
+                es: 'Esta es la Comunidad. Chatea con todos, enseña tu comida y mira vídeos de cocina en Para ti.'
             }
         },
         {
-            /* Nov 25 2026 (Emmanuel: "update the tutorial ... so everyone can ... understand the full app now"): the Studio, opened from
-               For You's Create circle (index.html fyToolsHTML, studio/); its video machine cuts a clip into short videos and writes their
-               text on screen (studio-ai captions, every signed-in person since Nov 25 2026). The finger shows the tap on For You's Create
-               circle (the demo never clicks); the tour never opens the Studio itself. */
-            /* 10 Dec 2026: the Studio opens from its own Home bubble, the clapperboard in the old joystick slot (4 Dec,
-               home-orbit-v2.js .o8-studio); For You has no Create circle any more, so the old card pointed at nothing. The finger
-               taps the bubble; the tour never leaves the app for the Studio page. Its chat is the interface (studio/chat.js, 10 Dec). */
-            id: 'studio', area: 'together', target: ['#whHud .o8-studio'], demo: { g: 'tap', open: null },
+            id: 'studio', area: 'together', low: true, target: ['#rdDock [data-rd="studio"]'], demo: { g: 'tap', open: 'room-studio' }, sayTitle: false,
             covers: ['studio', 'video-machine', 'video-words', 'joy', 'studio-chat'], teaches: ['studio-tap'],
             title: { en: 'Studio', de: 'Studio', es: 'Studio' },
             text: {
-                en: 'Tap the clapperboard to open the Studio. Add a video and tell the chat what to write on it. You get short videos with text on screen, ready to save and post.',
-                de: 'Tipp auf die Filmklappe, dann öffnet sich das Studio. Lad ein Video hoch und sag dem Chat, was draufstehen soll. Du bekommst kurze Videos mit Text, fertig zum Speichern und Posten.',
-                es: 'Toca la claqueta para abrir el Studio. Sube un vídeo y dile al chat qué texto ponerle. Recibes vídeos cortos con texto, listos para guardar y publicar.'
-            }
-        },
-        {
-            /* Nov 5 2026 (new tutorial): the hold on the Community bubble opens the one Settings page again (home-settings-sleep-v2.js
-               holdIntent, owner Nov 5: "Add a long-press gesture on the Community section that opens Settings"); the same page also
-               opens from the round profile button at the end of Community's tabs (community-rooms-ui.js .rm-pf / .rm-menu-btn). The finger holds the bubble.
-               Settings rows (community-me.js): Look, time of day & weather (Day / Dark / Night / Auto inside it since Nov 5 2026; the
-               separate App theme row is gone), Still galaxy, language, Body sound (Körperklang), VR, Tutorial. */
-            /* 10 Dec 2026: the hold on Community is gone since 1 Dec (holdIntent answers null) and Community has no name to tap; Settings
-               open from the round profile button at the top right of Community (community-rooms-ui.js .rm-menu-btn, "Profile &
-               settings"). The finger taps Community, the tour then shows the Settings page. */
-            id: 'settings', area: 'settings', target: ['#whHud .o8-settings'], demo: { g: 'tap', open: 'settings-sheet' },
-            covers: ['settings', 'cook', 'theme', 'language', 'day-night', 'me', 'look', 'account', 'deleteAccount', 'body', 'weight', 'bmi', 'care', 'workouts', 'foryou', 'hunt', 'tutorial', 'quickTour', 'back-x', 'home-visit', 'day-card', 'whats-new', 'update', 'true-black', 'koerperklang', 'vr'],
-            teaches: ['community-tap', 'cm-name'],
-            title: { en: 'Settings', de: 'Einstellungen', es: 'Ajustes' },
-            text: {
-                en: 'Tap Community, then Profile, the last word in the row at the top. In Settings, you change the look and weather, your aura, the language, Body sound and VR. You can also send feedback there.',
-                de: 'Tipp auf Community und dann oben in der Leiste ganz rechts auf Profil. In den Einstellungen änderst du Design und Wetter, Aura, Sprache, Körperklang und VR. Dort kannst du auch Feedback senden.',
-                es: 'Toca Comunidad y luego Perfil, la última palabra de la fila de arriba. En Ajustes cambias aspecto y tiempo, tu aura, el idioma, Sonido del cuerpo y RV. Ahí también envías comentarios.'
+                en: 'In the Studio, you make your own food videos. Pick one you like, and your AI helps you make yours.',
+                de: 'Im Studio machst du deine eigenen Food-Videos. Such dir eins aus, das dir gefällt, und deine KI hilft dir bei deinem.',
+                es: 'En el Studio haces tus propios vídeos de cocina. Elige uno que te guste y tu IA te ayuda a hacer el tuyo.'
             }
         },
         /* ---------- part: new (Oct 23 2026, Emmanuel: "every time I do an update it's not in the tutorial style ... take them to the
@@ -501,42 +411,23 @@
             }
         },
         {
-            /* 10 Dec 2026: the last card, where Home is her aquarium (jelly-home.js, the 3D world live). The joystick this slot used
-               to show is hidden since 4 Dec, so the old card pointed at nothing and described a flight that no longer exists. This
-               card shows what Home is today: the menu steps aside for it (jelly-home.js lets it fade on this card), the finger
-               drags across his home and the view really turns with it (home-stream.js drag, a look only, nothing is logged), and
-               the words name the three touches a person cannot guess: a tap on the water, a hold on the water, two taps for the
-               bubbles. when: 'aquarium' = only where that Home is live (tutorial.js passes it). */
-            id: 'home', area: 'end', when: 'aquarium', target: ['#bw3Stage', '#tab-home'], demo: { g: 'drag', open: null, look: true },
-            covers: ['aquarium', 'stream-ride', 'home-menu', 'zoom', 'fly-out', 'worlds', 'galaxy', 'spirit-world', 'worldSound'],
-            teaches: ['world-drag', 'home-water-tap', 'home-water-hold', 'home-menu', 'rd-wardrobe'],
-            title: { en: 'My home', de: 'Mein Zuhause', es: 'Mi casa' },
-            text: {
-                en: 'Drag to look around my home, tap the water to send me there, or hold it for a ride. Talk to me in the bar below or tap the camera to scan food. Swipe down from the top for your widgets.',
-                de: 'Zieh, um dich in meinem Zuhause umzusehen, tipp aufs Wasser, dann schwimme ich hin, oder halt es für eine Fahrt. Red mit mir unten in der Leiste oder scann Essen mit der Kamera. Wisch von oben nach unten für deine Widgets.',
-                es: 'Arrastra para mirar mi casa, toca el agua para mandarme ahí o mantenla para un viaje. Háblame en la barra de abajo o toca la cámara para escanear comida. Desliza desde arriba para ver tus widgets.'
-            },
-            cta: { en: 'Done', de: 'Fertig', es: 'Listo' }
-        },
-        {
-            /* Oct 28 2026 (slim structure, batch 10): the old 'fly' card is merged in here.
-               10 Dec 2026: the joystick is hidden since 4 Dec (home-orbit-v2.css), so this card no longer shows it. It is the last
-               card where Home has no aquarium (reduced motion, no WebGL, Save-Data, Calm: the still picture, the bubbles always
-               there, her painted in her bubble): a tap on her plays (the stream ride where it can run, else a pet), a hold opens
-               her card. when: '!aquarium' = every Home without the live 3D world, and plan({}) in the tests. */
-            id: 'done', area: 'end', when: '!aquarium', target: ['[data-home-misty]', '#spBubble'], demo: { g: 'tap', open: null },
-            covers: ['joy-hold', 'autopilot', 'half-energy', 'tour-again'], teaches: ['misty-play'],
+            /* back at her Home, where it began. Settings: Widgets, the gear at the end of the row */
+            id: 'done', area: 'end', low: true, target: null, sayTitle: false,
+            covers: ['settings', 'tour-again', 'theme', 'language', 'day-night', 'me', 'look', 'account', 'deleteAccount', 'body', 'weight', 'bmi', 'hunt', 'tutorial', 'quickTour', 'back-x', 'home-visit', 'whats-new', 'update', 'true-black', 'koerperklang', 'vr'],
             title: { en: 'You’re all set', de: 'Du bist startklar', es: 'Todo listo' },
             text: {
-                en: 'That’s the tour. Tap me to play, and hold me for my card. You find this tour again in Settings, under Tutorial.',
-                de: 'Das war die Tour. Tipp mich an zum Spielen, und halt mich gedrückt für meine Karte. Du findest die Tour jederzeit in den Einstellungen unter Tutorial.',
-                es: 'Ese es el recorrido. Tócame para jugar y mantenme pulsado para ver mi tarjeta. Lo encuentras otra vez en Ajustes, en Tutorial.'
+                en: 'That’s it. You can play this tour again in the settings. Now go and eat something good.',
+                de: 'Das war’s. In den Einstellungen kannst du die Tour noch einmal abspielen. Und jetzt iss etwas Gutes.',
+                es: 'Eso es todo. Puedes repetir el recorrido en los ajustes. Y ahora, come algo rico.'
             },
             cta: { en: 'Done', de: 'Fertig', es: 'Listo' }
         }
     ];
     /* features that exist but need no step of their own (say why) */
     const NO_TUTORIAL = {
+        water: 'water is not logged in the app any more (27 Dec 2026); its old Home bubble is hidden',
+        sleep: 'sleep is not on Today any more (29 Dec 2026); its old Home bubble is hidden',
+        gap: 'fasting is not logged for points any more (27 Dec 2026); its old Home bubble is hidden',
         gift: 'Gift of the day announces itself on Home when there is one; nothing to learn',
         weather: 'Weather is a read-only extra in Settings; self-explanatory',
         notifications: 'Mitteilungen in Settings opens the notification sheet with its own labels (slim batch 9); nothing to learn',
@@ -573,6 +464,9 @@
         G('home-water-tap', 'home', 'tap', ['jelly-home.js'], 'tap the water in her home: a crumb lands there and she swims to it; a tap on her pets her; a tap on the open sky sends her flying out'),
         G('home-water-hold', 'home', 'hold', ['jelly-home.js', 'stream-ride.js'], 'hold the water in her home: she is pulled there and the stream ride starts from where she is'),
         G('rd-wardrobe', 'home', 'swipe', ['redesign-p2.js', 'redesign-ward.js'], 'redesign Phase 4 (11 Dec 2026): swipe down from the grab handle at the top of Home: the widget wardrobe drops in and works in place (feelings, water, fasting, sleep, move, shopping list, cookbook, videos); swipe up at its end closes it; a two-finger tap during the ride takes Misty home'),
+        /* 30 Dec 2026: the bar at the bottom and the row of rooms at the top of Widgets */
+        G('rd-widgets', 'home', 'tap', ['redesign-p1.js'], 'tap Widgets in the bar at the bottom: your rooms open (Today, Kitchen, Workout, Cycle, the gear for Settings)'),
+        G('rd-room-tab', 'home', 'tap', ['redesign-ward.js'], 'tap a name at the top of Widgets: that room opens'),
         G('home-menu', 'home', 'double', ['jelly-home.js'], 'tap twice on her home (or with two fingers at once): the bubbles show or hide; they show for 10 s when Home opens'),
         G('theme-tap', 'home', 'tap', ['top-bar.js'], 'tap the moon/sun: day or night'),
         G('theme-triple', 'home', 'triple', ['top-bar.js', 'atmosphere.js'], 'tap the moon/sun three times: Day & night adjuster'),
@@ -616,7 +510,9 @@
        either taught by a base card or listed here, so nothing is forgotten silently (tests/tutorial-gestures.test.cjs). */
     const SHORT_SKIP_WHY = 'not in the short base tour (Oct 25 2026, max 12 cards): found in place or shown by What\u2019s New';
     const SHORT_SKIPS = {};
-    ['mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
+    /* 30 Dec 2026: the new tour has eight cards; the gestures of the old Home bubbles are not taught any more */
+    ['misty-hold', 'misty-play', 'water-tap', 'fuel-tap', 'move-tap', 'gap-tap', 'sleep-tap', 'home-water-tap', 'home-water-hold', 'rd-wardrobe', 'home-menu', 'world-drag', 'cm-name',
+        'mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
     'meal-detail.js': 'the meal page: a sideways swipe goes to the next meal, and the two arrows under the photo with "3 / 17" between them do the same in plain sight; nothing to learn first',
         'her-needs.js': 'the return after a death names each gesture on the screen itself (touch her, wipe the cave, sign); the tour does not teach a death',
@@ -667,15 +563,15 @@
     }
 
     const UI = {
-        en: { next: 'Next', back: 'Back', skip: 'Skip', skipAll: 'Skip all', of: '{i} of {n}', label: 'Tutorial', newsLabel: 'New', newsSkip: 'Skip', newsDone: 'Got it', newsFull: 'Take the full tour', newsTitle: 'New in this update', guide: 'Your companion', tryIt: 'Try it now', nice: 'Nice, that’s it.', pause: 'Pause', play: 'Play',
+        en: { next: 'Next', back: 'Back', skip: 'Skip', skipAll: 'Skip', of: '{i} of {n}', label: 'Tutorial', newsLabel: 'New', newsSkip: 'Skip', newsDone: 'Got it', newsFull: 'Take the full tour', newsTitle: 'New in this update', guide: 'Your companion', tryIt: 'Try it now', nice: 'Nice, that’s it.', pause: 'Pause', play: 'Play',
             practice: 'Practise here. Nothing in your app changes.', laterTag: 'After the tour', how: { tap: 'Tap', hold: 'Hold', touch: 'Touch', double: 'Tap twice', drag: 'Drag', swipe: 'Swipe', pinch: 'Pinch' }, looks: { ring: 'Bubbles', water: 'Water · 3', world: 'World', fade: 'Buttons', companion: 'Companion', mic: 'Mic', joystick: 'Joystick', galaxy: 'Galaxy', sun: 'Day', sheet: 'Window', edge: 'Page', cards: 'Cards' }, done: { water: 'Water · 0', sun: 'Night', fade: 'Back again', mic: 'Sent', sheet: 'Closed', edge: 'Home', ring: 'Stopped' },
             peek: { title: 'Scan a barcode', aim: 'Hold the barcode inside the frame', field: 'Barcode number', barcode: 'Barcode', deep: 'Deep analyze', deepS: 'Opens the LOWiSPIKE GPT in ChatGPT', note: 'A look inside. The camera stays off.' },
             areas: { you: 'Me', home: 'Your day', food: 'Scan', shop: 'Shopping', play: 'Flying', companion: 'My card', together: 'Community', settings: 'Settings', extras: 'Good to know', new: 'New', end: 'Done' } },
-        de: { next: 'Weiter', back: 'Zurück', skip: 'Überspringen', skipAll: 'Alles überspringen', of: '{i} von {n}', label: 'Tutorial', newsLabel: 'Neu', newsSkip: 'Überspringen', newsDone: 'Alles klar', newsFull: 'Ganze Tour ansehen', newsTitle: 'Neu in diesem Update', guide: 'Dein Begleiter', tryIt: 'Probier’s jetzt', nice: 'Super, genau so.', pause: 'Pause', play: 'Abspielen',
+        de: { next: 'Weiter', back: 'Zurück', skip: 'Überspringen', skipAll: 'Überspringen', of: '{i} von {n}', label: 'Tutorial', newsLabel: 'Neu', newsSkip: 'Überspringen', newsDone: 'Alles klar', newsFull: 'Ganze Tour ansehen', newsTitle: 'Neu in diesem Update', guide: 'Dein Begleiter', tryIt: 'Probier’s jetzt', nice: 'Super, genau so.', pause: 'Pause', play: 'Abspielen',
             practice: 'Hier üben. In deiner App ändert sich nichts.', laterTag: 'Nach der Tour', how: { tap: 'Tippen', hold: 'Halten', touch: 'Berühren', double: 'Zweimal tippen', drag: 'Ziehen', swipe: 'Wischen', pinch: 'Zwei Finger' }, looks: { ring: 'Blasen', water: 'Wasser · 3', world: 'Welt', fade: 'Knöpfe', companion: 'Begleiter', mic: 'Mikro', joystick: 'Joystick', galaxy: 'Galaxie', sun: 'Tag', sheet: 'Fenster', edge: 'Seite', cards: 'Karten' }, done: { water: 'Wasser · 0', sun: 'Nacht', fade: 'Wieder da', mic: 'Gesendet', sheet: 'Zu', edge: 'Home', ring: 'Steht' },
             peek: { title: 'Barcode scannen', aim: 'Halte den Barcode in den Rahmen', field: 'Barcode-Nummer', barcode: 'Barcode', deep: 'Deep analyze', deepS: 'Öffnet den LOWiSPIKE GPT in ChatGPT', note: 'Ein Blick hinein. Die Kamera bleibt aus.' },
             areas: { you: 'Ich', home: 'Dein Tag', food: 'Scan', shop: 'Einkaufen', play: 'Fliegen', companion: 'Meine Karte', together: 'Community', settings: 'Einstellungen', extras: 'Gut zu wissen', new: 'Neu', end: 'Fertig' } },
-        es: { next: 'Siguiente', back: 'Atrás', skip: 'Saltar', skipAll: 'Saltar todo', of: '{i} de {n}', label: 'Tutorial', newsLabel: 'Nuevo', newsSkip: 'Saltar', newsDone: 'Entendido', newsFull: 'Ver el tour completo', newsTitle: 'Novedades de esta versión', guide: 'Tu compañero', tryIt: 'Pruébalo ahora', nice: 'Bien, así es.', pause: 'Pausa', play: 'Reproducir',
+        es: { next: 'Siguiente', back: 'Atrás', skip: 'Saltar', skipAll: 'Saltar', of: '{i} de {n}', label: 'Tutorial', newsLabel: 'Nuevo', newsSkip: 'Saltar', newsDone: 'Entendido', newsFull: 'Ver el tour completo', newsTitle: 'Novedades de esta versión', guide: 'Tu compañero', tryIt: 'Pruébalo ahora', nice: 'Bien, así es.', pause: 'Pausa', play: 'Reproducir',
             practice: 'Practica aquí. En tu app no cambia nada.', laterTag: 'Después del recorrido', how: { tap: 'Toca', hold: 'Mantén', touch: 'Toca', double: 'Toca dos veces', drag: 'Arrastra', swipe: 'Desliza', pinch: 'Pellizca' }, looks: { ring: 'Burbujas', water: 'Agua · 3', world: 'Mundo', fade: 'Botones', companion: 'Compañero', mic: 'Micro', joystick: 'Joystick', galaxy: 'Galaxia', sun: 'Día', sheet: 'Ventana', edge: 'Página', cards: 'Tarjetas' }, done: { water: 'Agua · 0', sun: 'Noche', fade: 'Ya están', mic: 'Enviado', sheet: 'Cerrada', edge: 'Inicio', ring: 'Parado' },
             peek: { title: 'Escanear código', aim: 'Pon el código dentro del marco', field: 'Número del código', barcode: 'Código', deep: 'Deep analyze', deepS: 'Abre el GPT de LOWiSPIKE en ChatGPT', note: 'Un vistazo dentro. La cámara sigue apagada.' },
             areas: { you: 'Yo', home: 'Tu día', food: 'Scan', shop: 'Compras', play: 'Volar', companion: 'Mi tarjeta', together: 'Comunidad', settings: 'Ajustes', extras: 'Bueno saber', new: 'Nuevo', end: 'Listo' } }
@@ -688,14 +584,13 @@
     /* the steps this person gets: condition names are resolved by ctx (e.g. { claimReady: true }) */
     /* the base tour: never the What's New part (Oct 25 2026: new features go into What's New, never into the base tour) and never
        more than MAX_BASE cards (tests/tutorial-short.test.cjs) */
-    const MAX_BASE = 12;
+    const MAX_BASE = 8;
     function base() { return STEPS.filter(s => s.area !== 'new'); }
     /* 10 Dec 2026: when: '!name' = only when that condition is NOT true (the plain last card where Home has no aquarium), so a
        context without the name (plan({})) keeps the card */
     const whenOk = (w, c) => !w || (w.charAt(0) === '!' ? !c[w.slice(1)] : !!c[w]);
     function plan(ctx) { const c = ctx || {}; return base().filter(s => whenOk(s.when, c)); }
     /* Skip: jump past the rest of this step's area */
-    function skipIndex(list, i) { const a = list[i] && list[i].area; let j = i + 1; while (j < list.length && list[j].area === a) j++; return j; }
     function covered() { const m = {}; STEPS.forEach(s => (s.covers || []).forEach(f => { m[f] = s.id; })); Object.keys(NO_TUTORIAL).forEach(f => { if (!m[f]) m[f] = 'none'; }); return m; }
     /* a news.json / version.json news entry's tutorial field: a step id that exists, or {none: 'reason'} */
     function newsOk(tut) {
@@ -761,13 +656,9 @@
     const OFF = false;
     /* Nov 5 2026 (new tutorial): step ids that were merged or renamed. A tour left halfway on an old card (tutorial-auto.js / the
        Continue tutorial pill keep the step id in the account) continues on the card that took it over, not from the start. */
-    const MOVED = { water: 'day', move: 'day', sleep: 'day' };
+    const MOVED = { claim: 'hello', gap: 'today', day: 'today', water: 'today', move: 'workout', sleep: 'today', mirror: 'workout', fuel: 'kitchen', 'shop-week': 'kitchen', settings: 'done', home: 'done' };
     function moved(id) { return (id && MOVED[id]) || id || ''; }
-    /* 10 Dec 2026: the tour's last card is 'home' or 'done' depending on the Home it runs on; a tour left on the one continues on the
-       other when the Home changed in between (reduced motion switched, another phone) */
-    const LAST = ['home', 'done'];
-    function lastIn(list, id) { if (LAST.indexOf(id) < 0) return -1; for (let k = (list || []).length - 1; k >= 0; k--) if (LAST.indexOf(list[k].id) >= 0) return k; return -1; }
-    const api = { OFF, VERSION, MOVED, moved, LAST, lastIn, AREAS, STEPS, MAX_BASE, base, SHORT_SKIPS, NO_TUTORIAL, GESTURES, GESTURE_EXEMPT, UI, text, fill, plan, skipIndex, covered, newsOk, tourOf, newsCard, unseenNews, tryMatch, taught, TRY_CUE, tryResume, kind, PRACTICE_HOW, LATER_MARK, INSTRUCTION };
+    const api = { OFF, VERSION, MOVED, moved, AREAS, STEPS, MAX_BASE, base, SHORT_SKIPS, NO_TUTORIAL, GESTURES, GESTURE_EXEMPT, UI, text, fill, plan, covered, newsOk, tourOf, newsCard, unseenNews, tryMatch, taught, TRY_CUE, tryResume, kind, PRACTICE_HOW, LATER_MARK, INSTRUCTION };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (root) root.LowiTutorialSteps = api;
 })(typeof window !== 'undefined' ? window : null);

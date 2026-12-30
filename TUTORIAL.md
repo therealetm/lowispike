@@ -2,36 +2,34 @@
 
 **ON again since Phase A (4 Nov 2026), `OFF = false`.** (It was off from 29 Oct 2026 to 4 Nov 2026: "remove the current tutorial for now".)
 
-**The complete new tutorial (5 Nov 2026, VERSION 38; Emmanuel: "a complete new one that is up to date with our version").** The base
-tour is 9 cards that follow a day in the app, each one short sentence in EN / DE / ES with a recorded voice clip:
+**The tour of today's app (30 Dec 2026, VERSION 60; Emmanuel: "the tutorial is still the old one. It needs to be updated").** Ten of
+the old tour's eleven cards pointed at Home bubbles that are gone. The new one is eight cards, about a minute, and walks along the bar
+at the bottom. The finger taps the real button, the real room opens and stays open under the card until the next one:
 
-1. `hello`: Misty, hold her for her card (energy, level, what she needs)
-2. `scan`: Scan a meal or a pack (barcode); after the verdict, Log as eaten or Add to cart. Demo only, never the real camera
-3. `gap`: Gap, Last meal starts the timer, First meal stops it
-4. `day`: Water (10 sips / a glass / a bottle), Move (Casual / Steady / Epic), Sleep, one card (old ids water / move / sleep -> `MOVED`)
-5. `fuel`: Shopping and its three doors: Supermarkt (shop and plan), Seller Zone (ready snacks), Hilf mit (help pay)
-6. `shop-week`: used up food goes in the bin and onto the shopping list; Cook opens the cooking game (slice, stir, flip with a finger) and its short video (9 Dec 2026)
-7. `community`: Community (play, chat, For You, Ranking)
-8. `settings`: hold Community (back since 5 Nov 2026, `holdIntent`) or tap the Community name inside Community: the one Settings
-   page (App theme Day / Dark / Night / Auto, language, Körperklang, VR, Tutorial). The finger holds the bubble
-9. `done`: fly with the joystick, autopilot, or past the edge into the galaxy
+1. `hello`: she says who she is, at her Home, in full view above the card
+2. `scan`: Scan product. A drawn product with a barcode and a verdict marked Demo, never the real camera
+3. `today`: Widgets > Today (a photo of your food, move a little, both give XP)
+4. `kitchen`: Widgets > Kitchen (a photo of your shopping, then Cook)
+5. `workout`: Widgets > Workout (on a chair, on a walk, in bed)
+6. `community`: Community (chat, show your food, For You)
+7. `studio`: Studio (your own food videos)
+8. `done`: back at her Home; where the tour can be played again
 
-Everyone can start it again from Settings > Tutorial; new accounts get it by themselves after setup; existing accounts are never
-pushed into it and no entry, language or theme changes. A tour left halfway on an old card continues on the card that took it over
-(`tutorial-steps.js` `MOVED` / `moved()`). Checks: `tests/tutorial-new.test.cjs`, `node tools/tutorial-new/check.cjs` (Settings row,
-resume, the Settings card, auto start, no data changes) and `node tools/tutorial-short/check.cjs` (the hands-free walk).
-When the galaxy settings or the feedback page land on main, add them to an existing card's text (one sentence) or as an optional
-deep-dive card; do not mention them before their code is on main.
+- The words are `voices/tour.json`, word for word (a test compares them): the same file the voice recordings are made from. Change them there
+  and in `tutorial-steps.js` together, then record.
+- `low: true`: the card sits just above the bar, the room is not dimmed, a teal ring marks the button (`tutorial.js` `place()`, `tutorial.css`
+  `.lt-low`). One row of buttons: Back, Pause, Next; one Skip at the top ends the tour and brings you back to her.
+- Room routes are marked `room: true` in `OPEN` (`room-today`, `room-kitchen`, `room-workout`, `community-tab`, `room-studio`). They press the
+  bar's own buttons (`barTap`, `ward`), and one room follows the other without going through Home.
+- The voice is on from the first card (the tour only ever starts from a person's own tap); the speaker on the card turns it off for good.
+- While the tour is up, her own speech bubble stays away.
+- Gone: the claim card (everyone has a companion of their own since 25 Nov 2026), the aquarium ending, "Skip this part", the sample photo.
+- `MOVED` sends a tour left on an old card to the card that has its subject now.
+Checks: `tests/tutorial-new.test.cjs`, `tests/tutorial-short.test.cjs`, `tests/tutorial-steps.test.cjs`.
 
 Emmanuel, 19 Oct 2026: "There should be a tutorial button where you can click on it and then basically our companion takes you
 through everything from the beginning, as if you were new. Obviously, you can skip if you already know this. So, with every new
 update, the tutorial also needs to be updated."
-
-**9 Dec 2026, VERSION 53 (the tour matches the app again):** the tour stopped on its third card and still showed controls that are gone. Every card now opens a screen that exists (gap opens the Gap view, the day card opens the Water page, Settings opens from the profile button, Studio from its Home button), every demo is a tap or a drag that the app really answers, and the tour plays to its end by itself. At Home in the aquarium the last card is `home`: the menu hides, she swims into view and the finger drags to look around (`LowiHomeStream.drag`); anywhere else, and with reduced motion, the last card is `done`. `tutorial.js` picks the ending when it is reached (`endFix`). The old first flight no longer starts after the tour on the stream Home (`tutorial-flight.js`). Labels fixed on the way: Community no longer says "Hold for settings", Water says "Tap to open Water and log a drink". German water wording is "Sips".
-
-**25 Nov 2026, VERSION 47 (Emmanuel: "understand the full app now"):** hello names the talk button, community names the billiards and the
-cross-platform For You, a new `studio` card follows Community (finger on For You's Create, route `foryou-feed`), and What's New's card
-has a "Take the full tour" button (`data-lt="full"`) that starts this tour from the beginning.
 
 ## Files
 - `tutorial-steps.js`: the ONE data file. Steps in order, each with `id`, `area`, `target` (CSS selectors of the real Home control to
@@ -46,16 +44,11 @@ has a "Take the full tour" button (`data-lt="full"`) that starts this tour from 
 
 ## How it behaves
 - Plays as if new, never wipes or writes app data. Only key: `localStorage['lowi.tutorial.v1']` `{v, at, done, skipped, last}`.
-- First step for accounts that still have the standard Misty (`!LowiBirthCompanion.has()`): opens the claim-your-own-companion step
-  (birthday, optional personality type, optional birth time). That step is owned by the own-companion work, not by the tutorial:
-  the tour calls `LowiBirthCompanion.claim({from:'tutorial'})` only once it exists (marked HOOK in tutorial-steps.js, off until the own-companion task ships it; there is no fallback), hides while it is open and goes
-  on to the next step when it closes.
-- Every step: Back, Skip (skips the rest of this part, e.g. all Home bubbles), Next, and Skip all. Esc = Skip all, arrows move.
-- Short auto-demo tour (Oct 25 2026, branch tutorial-short-20261025): the base tour is at most 12 one-sentence cards (11, plus the
-  "claim your companion" card only for accounts that still have the standard Misty). Every card plays by itself: a demo finger
+- Every step: Back, Next and Skip (ends the tour). Esc = Skip, arrows move.
+- Short auto-demo tour (Oct 25 2026, branch tutorial-short-20261025): the base tour is at most `MAX_BASE` (8) cards. Every card plays by itself: a demo finger
   (`tutorial-demo.js`) does the gesture on the real control, the page opens read-only, the card jumps to the free edge and fades in
   (it stays hidden, `.lt-roomwait`, until a piece of the page is visible, so it never sits on bubbles that are still flying out), and
-  with the speaker off the reading time moves it on. Scan is a mocked screen ("Kaum Spike · 9/10", marked Demo): the camera is never
+  with the speaker off the reading time moves it on. Scan is a drawn screen ("Kaum Spike · 9/10", marked Demo): the camera is never
   asked for. After the very first finished tour Misty flies once by herself (`tutorial-flight.js`, `lowispike.first-flight.v1`, once
   per account, any touch hands control back, no tracking entries).
 - The old "Try it now" button, the practice pads and the tour's own touch watchers were REMOVED from tutorial.js/css on Oct 25 2026
@@ -131,7 +124,7 @@ Emmanuel: "I just clicked on tutorial but I have to read through it, that's not 
 - The companion picture on every card is the speaker button (`.lt-speak`, badge `.lt-spk`: speaker with an x = off, with waves = on,
   waves move while it talks, the badge breathes until it was tried once). One tap = sound on and the card is read; every next card
   (Next, Back, Skip) reads itself until the same button turns it off. Remembered in `localStorage['lowi.tutorial.voice.v1']`
-  (`'1'` on, `'0'` off, unset = never tried). aria-pressed + label "Read aloud" / "Vorlesen" / "Leer en voz alta".
+  (`'1'` on, `'0'` off, unset = never chosen = on since 30 Dec 2026). aria-pressed + label "Read aloud" / "Vorlesen" / "Leer en voz alta".
 - What is said (Oct 22 2026, Emmanuel: "It reads the title, so it sounds very repetitive ... If the title and the text aren't
   repetitive, then I guess it can"): the text, with the title in front only when it adds something (`titleAdds()` / `spoken()` in
   tutorial-voice.js, shared with the generator and the tests). The title is left out when any of its words, or a form of it (same

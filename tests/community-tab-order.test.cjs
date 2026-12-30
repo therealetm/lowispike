@@ -104,9 +104,10 @@ test('a tap on Move on Home opens the Move page (Dec 1 2026: no bloom, no hold)'
   const tut = R('tutorial-steps.js');
   /* Oct 25 2026 short tour (max 12 cards): one Move card; its demo finger taps Move and only the bloom opens, the page is part of it */
   /* Nov 5 2026 (new tutorial): Water, Move and Sleep are one card (day); its finger taps Water, and Move is taught on it (move-tap) */
-  const TS = require('../tutorial-steps.js'), mv = TS.STEPS.find(s => s.id === 'day');
-  assert.ok(mv && mv.demo && mv.demo.g === 'tap' && mv.teaches.includes('move-tap') && mv.covers.includes('move-page') && /\bMove\b/.test(mv.text.en), 'the day card teaches the Move tap');
+  /* changed 30 Dec 2026: Move is the Workout room in Widgets, and the tour opens that room */
+  const TS = require('../tutorial-steps.js'), mv = TS.STEPS.find(s => s.id === 'workout');
+  assert.ok(mv && mv.demo && mv.demo.g === 'tap' && mv.teaches.includes('rd-room-tab') && mv.covers.includes('move-page') && /workout/i.test(mv.text.en), 'the Workout card opens the Workout room');
   assert.ok(TS.GESTURES.find(g => g.id === 'move-tap'), 'the Move tap is still a gesture');
-  assert.strictEqual(TS.covered()['move-page'], 'day'); assert.strictEqual(TS.covered()['community-tab-order'], 'community');
-  assert.match(tut, /id: 'day',/);   /* Nov 5 2026: Move is on the day card */
+  assert.strictEqual(TS.covered()['move-page'], 'workout'); assert.strictEqual(TS.covered()['community-tab-order'], 'community');
+  assert.match(tut, /id: 'workout',/);
 });

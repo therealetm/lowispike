@@ -167,3 +167,7 @@ test('30 Dec: Privacy, People, Look, About, Body sound and the Community rules l
 test('30 Dec: a tapped message is lit as a whole box and its heart stays clear of the Back button', () => {
   const C = R('community-chat.js'); assert.match(C, /const cardEl=\(bub\.closest&&bub\.closest\('\.cm-msg\.cm-tpost,\.cm-msg\.lm-post'\)\)\|\|bub/); assert.match(C, /bar\.style\.left=Math\.max\(hx\(bw\),offBack\(bt\)\)/);
 });
+test('30 Dec: the Kitchen as its own page, the running workout and the evening catch-up stand on the same ground; the points stay clear of Back', () => {
+  const B = R('bento-app.css'), W = R('ward-box.css'); assert.ok(W.includes(':is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg.kg')); assert.doesNotMatch(W, /#rdWard3#rdWard3#rdWard3 #kgOv/);
+  assert.match(B, /#kgOv#kgOv\.kg\{--ld-bg:#050505/); assert.match(B, /@layer wkfull\{#mv-player#mv-player\{background-color:#050505!important/); assert.match(B, /\.ec-top>\.ec-pts\{order:3;justify-self:end!important\}/);
+});

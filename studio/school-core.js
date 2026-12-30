@@ -48,9 +48,9 @@
     s = s || {}; var l = Array.isArray(s.lessons) ? s.lessons : [], p = progress(l, s.done);
     if (!l.length && s.owner) return {main: 'add', second: ''};
     if (s.member || s.owner) return {main: !l.length ? '' : p.next ? (p.done ? 'continue' : 'start') : 'again', second: ''};
-    var get = s.selling ? (s.signed ? 'buy' : 'signin') : (s.wished ? 'wished' : 'wish');
-    if (l.length && l[0].open && !(s.done || {})[l[0].id]) return {main: 'free', second: get};
-    return {main: get, second: ''};
+    if (!l.length) return {main: '', second: ''};
+    if (l[0].open && !(s.done || {})[l[0].id]) return {main: 'free', second: 'join'};
+    return {main: 'join', second: ''};   /* 30 Dec 2026: the School is part of the Creator Studio's monthly subscription, never sold on its own */
   }
   function price(cents, currency, lang) {
     var c = str(currency).toLowerCase(), n = (Number(cents) || 0) / 100; if (!(n > 0) || CUR.indexOf(c) < 0) return '';

@@ -51,7 +51,6 @@
     rTexts: ['Your texts', 'Deine Texte', 'Tus textos'], rTextsS: ['{l} liked · {s} saved', '{l} gemocht · {s} gesichert', '{l} te gustan · {s} guardados'],
     rPics: ['AI pictures', 'KI-Bilder', 'Imágenes IA'], rPicsS: ['A photo of you, food videos', 'Ein Foto von dir, Food-Videos', 'Una foto tuya, vídeos de comida'],
     rAgent: ['Agent file', 'Agent-Datei', 'Archivo de agente'], rAgentS: ['Your prompts for other AIs', 'Deine Prompts für andere KIs', 'Tus prompts para otras IA'],
-    rMembers: ['Members', 'Mitglieder', 'Miembros'], rMembersS: ['Who may use the Studio', 'Wer das Studio nutzen darf', 'Quién puede usar el Studio'], rMembersL: ['Payment lock on: only members use the AI', 'Bezahlsperre an: nur Mitglieder nutzen die KI', 'Bloqueo de pago: solo los miembros usan la IA'], rMembersO: ['Open: everyone uses the AI', 'Offen: alle nutzen die KI', 'Abierto: todos usan la IA'],
     rAiUse: ['AI use', 'KI-Nutzung', 'Uso de IA'], rAiUseS: ['Today’s AI runs', 'KI-Läufe heute', 'Usos de IA de hoy'],
     rRec: ['Your recordings · {n}', 'Deine Aufnahmen · {n}', 'Tus grabaciones · {n}'], rRecS: ['Videos you filmed with a text', 'Videos, die du mit Text gefilmt hast', 'Vídeos que grabaste con texto'],
     rFilm: ['Film with {name}', 'Mit {name} filmen', 'Grabar con {name}'], rFilmS: ['{name} sits on your shoulder and brings you things', '{name} sitzt auf deiner Schulter und bringt dir Sachen', '{name} se sienta en tu hombro y te trae cosas'],
@@ -123,7 +122,7 @@
     texts: '<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/>',
     pics: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     agent: '<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4.5M9.5 13v1.5M14.5 13v1.5"/>',
-    members: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 6M17.5 14a5 5 0 0 1 3 5"/>',
+    price: '<rect x="3" y="6" width="18" height="12.5" rx="2.5"/><path d="M3 10.5h18M7 15h4"/>',
     aiuse: '<path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/>',
     rec: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3z"/>',
     film: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
@@ -351,8 +350,7 @@
       '<section class="bx-k-pink"><div class="bx-h"><h3>' + esc(t('yWork')) + '</h3></div><div class="bx-g bx-rows">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
-    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + row('agent', 'agent', t('rAgent'), t('rAgentS')) +
-      row('members', 'members', t('rMembers'), t(open ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
+    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
     return o + '</div>';
   }
   /* 14 Dec 2026: the three tab names fit their capsule in every language. Like an iPhone segmented control the text gets a little
@@ -437,13 +435,15 @@
       '<span class="st-sp1"></span><button type="button" class="st-rec" data-h="rec" data-i="' + i + '" aria-label="' + esc(t('record') + ': ' + x.text.slice(0, 60)) + '"><i aria-hidden="true"></i></button></div></article>';
   }
   function outlineOf(x) { var o = x && x.outline; if (!o) return []; if (typeof o === 'string') return o.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 6); return (Array.isArray(o) ? o : []).map(function (b) { return typeof b === 'string' ? b : b && (b.text || b.line || '') ; }).filter(Boolean).slice(0, 6); }
+  /* 30 Dec 2026: the monthly price of the Creator Studio, the owner's first tile (studio/member.js) */
+  function priceRow() { var M = W.StudioMember; return M && M.priceLine ? row('members', 'price', M.priceTitle(), M.priceLine()) : ''; }
   function rowsHTML() {
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
     /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
     h += schoolRow() + aiRows(false) + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
-    if (owner()) h += row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('members', 'members', t('rMembers'), t(W.StudioMember && W.StudioMember.isOpen && W.StudioMember.isOpen() ? 'rMembersO' : 'rMembersL')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
+    if (owner()) h += priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
   }
   function paint() {

@@ -22,13 +22,18 @@
    20 Dec 2026 (the owner: "only have them swim around everyone's last message, because it looks weird or doesn't make sense when
    there are multiple. For example, someone texted twice and now they have two. Only on their last message. Ideally, even the
    picture."): in the list on screen each person's companion lives only on their NEWEST card (lastOf()); when they send another she
-   leaves the old card (a 160 ms fade) and appears on the new one. Photo cards take part too: there her room is the head row beside
-   the name, never the photo or its label (everything from the photo down is one thing she must not touch).
+   leaves the old card (a 160 ms fade) and appears on the new one. Photo cards take part too (tests/meal-label-20261220.test.cjs).
+   30 Dec 2026 (the owner, with two photos where she hung at the top of the picture: "it's floating somewhere up there. Make it so it's
+   floating to the right side of their name. So it's like around their name ... And you can make them a bit bigger"): on a photo her
+   room is the space to the right of the person's name, at the bottom of the picture, and she is up to BIG[0] px tall there: beside():
+   never over the name, the dish line, the score, the heart or the caption, and never up on the food in the middle.
    Tested in tests/meal-label-20261220.test.cjs. */
 (function (root) {
     'use strict';
     const D = root && root.document;
     const SIZES = [34, 28, 22];   /* her height in px, the first that fits; she is 4:5 like every portrait */
+    const BIG = [58, 50, 42, 34, 28];   /* on a photo: beside the name she is bigger */
+    const REACH = 150;            /* and stays this near to it (px to the right of the name) */
     const STRIP = 26;             /* the strip a card with no room at all gets */
     const PAD = 5;                /* air round the things she must not touch */
     const EDGE = 5;               /* and to the card's own edge */
@@ -66,8 +71,8 @@
     const overlap = (a, b) => { const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y; return w > 0 && h > 0 ? { x, y, w, h } : null; };
     /* plan(W, H, obs): how big she is on this card and where she may be. -> {size, rooms: [{x, y, w, h}] (where her CENTRE may
        be), links} or null when the card has no room for her at all. At most three rooms, each reachable from the biggest. */
-    function plan(W, H, obs) {
-        for (const size of SIZES) {
+    function plan(W, H, obs, sizes) {
+        for (const size of sizes || SIZES) {
             const n = need(size), all = rooms(W, H, obs, n.w, n.h);
             if (!all.length) continue;
             const keep = [all[0]];
@@ -78,10 +83,19 @@
         }
         return null;
     }
+    /* beside(W, H, obs, n): her room on a photo card, the space to the right of the name. n = {x: the name's right edge, y: its middle}.
+       First at the height of the name (LOW px up from its middle); where the heart takes that corner (a long name on a photo without a
+       dish line) a little higher, still beside or just above the end of the name. */
+    const LOW = 46, HIGH = 104, UNDER = 40;
+    function beside(W, H, obs, n) {
+        const all = (up, x1, x2) => (obs || []).concat(edges(W, H), [{ x: -9, y: -9, w: x1 + 9, h: H + 18 }, { x: x2, y: -9, w: W + 18, h: H + 18 }, { x: -9, y: -9, w: W + 18, h: n.y - up + 9 }, { x: -9, y: n.y + UNDER, w: W + 18, h: H + 18 }]);
+        const low = plan(W, H, all(LOW, Math.min(n.x + 4, W), n.x + REACH), BIG); if (low && low.size >= 42) return low;
+        const high = plan(W, H, all(HIGH, Math.min(n.x + 4, W - 78), Math.max(n.x + REACH, W)), BIG); return high && (!low || high.size > low.size) ? high : low;
+    }
     const inside = (r, x, y) => x >= r.x - 0.01 && y >= r.y - 0.01 && x <= r.x + r.w + 0.01 && y <= r.y + r.h + 0.01;
     const clampTo = (r, p) => { p.x = Math.min(r.x + r.w, Math.max(r.x, p.x)); p.y = Math.min(r.y + r.h, Math.max(r.y, p.y)); return p; };
     /* where she rests (Reduce Motion, and before her first swim): the bottom corner of her biggest room, on the far side of the text */
-    function rest(pl) { const r = pl.rooms[0]; return { x: r.x + r.w, y: r.y + r.h }; }
+    function rest(pl, n) { const r = pl.rooms[0]; return n ? clampTo(r, { x: n.x, y: n.y }) : { x: r.x + r.w, y: r.y + r.h }; }   /* n: beside a name she rests next to it */
     /* a fresh her on a card: st = {x, y, vx, vy, room, tx, ty, wait, ph, tilt, k} */
     function start(pl, seed) {
         const rnd = dice(seed), r = pl.rooms[0];
@@ -180,10 +194,16 @@
         if (W < 40 || H < 20) return null;
         const add = (r, pad) => { if (r && r.width > 1 && r.height > 1) obs.push({ x: r.left - ox - pad, y: r.top - oy - pad, w: r.width + 2 * pad, h: r.height + 2 * pad }); };
         let text = null;
-        /* a photo card: from the top of the photo to the bottom of the card is all hers to keep clear; her room is the head row */
-        const ph = bub.classList.contains('lm-card') ? bub.querySelector(':scope > .cs-photo') : null;
-        /* 20 Dec 2026, later: the photo fills the card again, so her room is the top strip of the picture (TOPROOM px), above the dish */
-        if (ph) { const r = ph.getBoundingClientRect(), t = r.top - oy + 64; obs.push({ x: -9, y: t, w: W + 18, h: H - t + 9 }); }
+        /* a photo card: her room is to the right of the name (beside()); the words count by their letters, not by the boxes they stand in */
+        const ph = bub.classList.contains('lm-card') ? bub.querySelector(':scope > .cs-photo') : null; let name = null;
+        /* the letters of an element, as far as they show (a long name is cut with …) */
+        const words = el => { const b = el.getBoundingClientRect(); try { const g = D.createRange(); g.selectNodeContents(el); const r = g.getBoundingClientRect(), left = Math.max(r.left, b.left), right = Math.min(r.right, b.right), top = Math.max(r.top, b.top), bottom = Math.min(r.bottom, b.bottom); return { left, right, top, bottom, width: right - left, height: bottom - top }; } catch (e) { return b; } };
+        if (ph) {
+            for (const el of bub.querySelectorAll('.cs-by > *')) { const r = words(el); if (!(r.width > 1)) continue; if (!name) name = { x: r.right - ox, y: r.top + r.height / 2 - oy }; else if (Math.abs(r.top + r.height / 2 - oy - name.y) < 16) name.x = Math.max(name.x, r.right - ox); }
+            for (const el of bub.querySelectorAll('.lm-bt, .lm-brow > *, .cm-t, .cm-quote, .cs-delivery')) add(words(el), PAD);
+            for (const el of bub.querySelectorAll('.cm-rx > *')) add(el.getBoundingClientRect(), PAD);
+            return name ? { W, H, obs, text: name, name, sig: W + '|' + (bub.textContent || '').length } : null;
+        }
         for (const el of bub.querySelectorAll('.cs-by > *, .cm-quote, .cs-voice, .cm-t, .cm-rx > *, .cs-delivery')) { const r = el.getBoundingClientRect(); add(r, PAD); if (!text && (el.classList.contains('cm-t') || el.classList.contains('cs-voice'))) text = { x: r.left - ox + r.width / 2, y: r.top - oy + r.height / 2 }; }
         const meta = bub.querySelector('.cm-meta');   /* the details line: its words, not the whole row */
         if (meta && meta.firstChild) { try { const g = D.createRange(); g.selectNodeContents(meta); add(g.getBoundingClientRect(), PAD); } catch (e) { add(meta.getBoundingClientRect(), PAD); } }
@@ -200,17 +220,17 @@
             /* the strip is decided once per content: it stays until the words or the width change */
             if (s.strip && s.csig !== m.sig) { s.strip = false; a.classList.remove('cc-strip'); s.stale = true; again = true; continue; }
             s.csig = m.sig; s.box = m.W + 'x' + m.H;
-            const pl = plan(m.W, m.H, m.obs.concat(edges(m.W, m.H)));
+            const pl = m.name ? beside(m.W, m.H, m.obs, m.name) : plan(m.W, m.H, m.obs.concat(edges(m.W, m.H)));
             if (!pl) {
                 s.pet.hidden = true; s.plan = null; live.delete(a);
-                /* a photo card never grows a strip: without room in its head row she waits for the next card */
+                /* a photo card never grows a strip: without room beside the name she waits for the next card */
                 if (!s.strip && !a.querySelector('.cm-bub.lm-card')) { s.strip = true; a.classList.add('cc-strip'); s.stale = true; again = true; }
                 continue;
             }
             s.plan = pl; s.text = m.text;
             const id = a.id;
             let st = seen.get(id); if (!st) { st = start(pl, hash(s.uid + '|' + id)); seen.set(id, st); if (seen.size > 400) seen.delete(seen.keys().next().value); } else settle(st, pl);
-            if (reduced()) { const p = rest(pl); st.x = p.x; st.y = p.y; st.tilt = 0; st.vx = st.vy = 0; }
+            if (reduced()) { const p = rest(pl, m.name); st.x = p.x; st.y = p.y; st.tilt = 0; st.vx = st.vy = 0; }
             s.st = st; s.pet.style.width = (pl.size * 0.8).toFixed(1) + 'px'; s.pet.style.height = pl.size + 'px'; s.pet.hidden = false;
             s.pet.style.transform = pose(st, pl.size, reduced());
             if (reduced()) live.delete(a); else live.add(a);
@@ -287,7 +307,7 @@
         sync(list); return true;
     }
     function boot() { if (!D) return; attach(); setInterval(attach, 1500); }
-    const api = { SIZES, STRIP, PAD, hash, dice, need, rooms, plan, rest, start, settle, aim, step, pose, lookFor, inside, lastOf, sync, attach, _live: () => live.size, _cards: () => cards.size, _running: () => !!raf };
+    const api = { SIZES, BIG, REACH, STRIP, PAD, beside, hash, dice, need, rooms, plan, rest, start, settle, aim, step, pose, lookFor, inside, lastOf, sync, attach, _live: () => live.size, _cards: () => cards.size, _running: () => !!raf };
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
     if (root) {
         root.LowiCardCompanion = api;

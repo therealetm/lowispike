@@ -111,7 +111,8 @@ test('Reduce Motion: she rests in the corner of her space, upright, with no puls
     const st = Object.assign(C.start(pl, 3), p, { tilt: 9, ph: 1.2 });
     assert.match(C.pose(st, pl.size, true), /rotate\(0\.0deg\) scale\(1\.000,1\.000\)$/);
     assert.match(SRC, /function tick\(t\) \{\s*raf = 0; if \(!live\.size \|\| D\.hidden \|\| reduced\(\)\)/, 'no frame runs with Reduce Motion');
-    assert.match(SRC, /if \(reduced\(\)\) \{ const p = rest\(pl\);/);
+    /* 30 Dec 2026: on a photo she rests next to the name, not in the far corner */
+    assert.match(SRC, /if \(reduced\(\)\) \{ const p = rest\(pl, m\.name\);/); const q = C.rest(pl, { x: r.x - 50, y: r.y }); assert.strictEqual(q.x, r.x, 'the spot of her space nearest to the name');
     assert.match(SRC, /mq\.addEventListener\('change'/, 'switching Reduce Motion while the chat is open is followed');
 });
 

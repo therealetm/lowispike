@@ -5536,3 +5536,23 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - A finished video can be sent back 5 times with what is wrong (look, phone, sound, other).
 
 **Consequences:** `studio_job_redo`, stage `stuck`, `/go/<pass>/file/<name>`. The database part goes live before the function, the function before the page. Tests: `tests/video-official-20261230.test.cjs`. Not tested: a real helper making a real video.
+
+## 30 Dec 2026: on a photo the companion is beside the name, and bigger
+
+**Status:** Accepted. The owner, with two photos from the chat: "it's floating somewhere up there. Make it so it's floating to the right side of their name. So it's like around their name ... And you can make them a bit bigger so it's more like visible."
+
+**Decision:** on a photo card her room is the space to the right of the sender's name (`chat-card-companion.js` `beside()`), 28 to 58 px tall (22 to 34 on a text card). She never covers the name, the dish, the score, the heart or the caption, and never swims up onto the food. A long name now ends with "…" instead of being cut in the middle of a letter.
+
+**Consequences:** this replaces "her room is the top strip of the picture" (20 Dec). Tests: `tests/meal-label-20261220.test.cjs`.
+
+## 30 Dec 2026: one monthly price for the Creator Studio, the School included
+
+**Status:** Accepted. The owner: "the only payment that I set up is monthly subscription for the Creator Studio and everything in the Creator Studio interface. So when I click on my profile ... I should be able to set a monthly subscription ... make it easy for me so I can set it."
+
+**Decision:**
+- The first tile under "Only you" is "Monthly price" (before: Members). It says the price and whether people pay it.
+- The page: the price on top, then one switch "People have to pay", then who gets in free. Saving a price while the Studio is free asks at once whether people should pay it from now on. Charging needs a price; making it free for everyone asks once.
+- The School follows the same switch: free for everyone while the Studio is free; while people pay, lesson 1 is free and the rest is for members. Its own one-time price, "Tell me when it opens" and Give access are gone.
+- Everything else in the app stays free.
+
+**Consequences:** `studio/member.js`, `studio/home.js` `priceRow()`, `studio/school.js`, `supabase/functions/school` (`lessonsFor`, asks `studio_open` and `is_studio_member`). The checkout, settings, give and people actions of the School function stay on the server unused, for keys given earlier. This replaces "you buy it once" (20 Dec). Tests: `tests/studio-lock.test.cjs`, `tests/creator-school-20261220.test.cjs`. Not tested: a real payment.

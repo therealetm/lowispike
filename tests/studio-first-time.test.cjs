@@ -58,7 +58,7 @@ test('one line under the tabs says what the open tab is for (Swipe file, Agent f
 test('the Agent tab is the owner\'s: hidden for everyone else, who is never left on it; the server still decides', () => {
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): the Agent file is a row only the owner gets */
   const HM = R('studio/home.js');
-  assert.match(HM, /if \(owner\(\)\) h \+= row\('agent', 'agent', t\('rAgent'\), t\('rAgentS'\)\)/);
+  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(HM, /if \(owner\(\)\) h \+= priceRow\(\) \+ row\('agent', 'agent', t\('rAgent'\), t\('rAgentS'\)\)/);
   assert.match(PAGE, /function ownerTab\(on\) \{ D\.body\.classList\.toggle\('is-owner', !!on\);/);
   assert.match(PAGE, /OWNER = !!\(r && r\.data === true\); ownerTab\(OWNER\); if \(window\.StudioHome\) StudioHome\.repaint\('owner'\);/);
   assert.match(PAGE, /if \(!has\) \{ AGS = 'locked'; ownerTab\(false\); return render\(\); \}/, 'signed out: no Agent file');

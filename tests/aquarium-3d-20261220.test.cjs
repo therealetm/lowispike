@@ -283,7 +283,7 @@ test('round 2, the ride and the menu: they swim to the sides and stay, smaller a
     assert.match(js, /FADE = 0\.42\b/); assert.match(js, /F\.k = calm \? \(gone \? 0 : 1\) : clamp\(F\.k \+ \(gone \? -1 : 1\) \* real \/ FADE, 0, 1\);/);
     assert.match(js, /function idle\(now\) \{[\s\S]*?if \(!any\) return;\s*idleRaf = W\.requestAnimationFrame\(idle\);/, 'their own clock sleeps when nobody is to be seen');
     /* who says so: Home's middle is needed -> aside; Home is not what you look at -> they fade */
-    assert.match(UI, /const ASIDE = \['lr-on', 'lr-wait', 'aq-holo', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'\];/);
+    assert.match(UI, /const ASIDE = \['lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'\];/);
     assert.match(UI, /const OFF = \['hn-unborn', 'rd-typing', 'rd-recing', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'gate-up', 'gate-boot'\];/);
     assert.doesNotMatch(UI, /if \(night\(\)\) return '';/, 'night: they stay (owner, 21 Dec 2026)');
     assert.match(UI, /for \(const k of RIDE\) if \(c\.contains\(k\)\) return 'aside';/);

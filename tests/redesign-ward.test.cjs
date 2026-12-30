@@ -4,7 +4,8 @@ const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const JS = rd('redesign-ward.js'), CSS = rd('redesign-ward.css'), HTML = rd('index.html'), P2 = rd('redesign-p2.js');
 const t = (n, f) => { try { f(); console.log('ok - ' + n); } catch (e) { console.error('not ok - ' + n); throw e; } };
 t('loaded once, after Phase 2', () => { const a = HTML.indexOf('redesign-p2.js'), b = HTML.indexOf('<script src="redesign-ward.js'); assert(a > 0 && b > a); assert.strictEqual(HTML.split('<script src="redesign-ward.js').length, 2); assert.strictEqual(HTML.split('href="redesign-ward.css').length, 2); });
-t('Phase 2 hands the wardrobe over, keeps its own as fallback', () => { assert(/LowiWardV3 && W\.LowiWardV3\.on\(\)\) \{ if \(v\) show\(false\); return W\.LowiWardV3\.show\(v\)/.test(P2)); assert(!P2.includes('W.LowiWardV3.isOpen())) wardShow(false)') /* 13 Dec 2026: the widget room is the fourth tab and opens from every tab, so leaving Home no longer closes it */); assert(/lowi\.redesign\.ward/.test(JS) && /rdward/.test(JS)); });
+/* changed 30 Dec 2026: the fallback list of cards and its "Classic buttons" (the old Home with its bubbles) are gone */
+t('Phase 2 hands the wardrobe over; there is no second one and no way back to the old Home', () => { assert(/function wardShow\(v\) \{ if \(!W\.LowiWardV3\) return false; if \(v\) show\(false\); return W\.LowiWardV3\.show\(v\); \}/.test(P2)); assert(!/Classic buttons'|Klassische Kn|rd-p1-plus|data-wa=/.test(P2)); assert(!P2.includes('W.LowiWardV3.isOpen())) wardShow(false)') /* 13 Dec 2026: the widget room is the fourth tab and opens from every tab, so leaving Home no longer closes it */); assert(!/lowi\.redesign\.ward|rdward/.test(JS)); });
 /* changed 24 Dec 2026 (frame; the owner: "We need to redesign widget completely ... It's difficult to use on an iPad and on a phone. Maybe we
    should just make it an interface ... a little menu bar where you can switch ... An 80-year-old person would know how to use it, and an
    8-year-old"): the fourth tab is a menu bar and ONE room at a time. The blocks below that pinned the long page of widgets (ORDER,
@@ -26,7 +27,7 @@ t('13 Dec 2026, third pass: each real room is moved into its widget and given ba
   assert(/#rdWard3 \[data-w3emb\]\{position:relative!important/.test(CSSW));
   assert(/#rdWard3 \.ld-shell\[data-w3emb\]>\.ld-head\{display:none\}/.test(CSSW));
 });
-t('nothing new is stored here', () => { assert(!/localStorage\.setItem\((?!'lowi\.redesign\.ward')/.test(JS)); assert(/const ORDER = 'lowispike\.bar\.rooms';/.test(JS)); /* 24 Dec 2026: the app remembered the room you were in; 29 Dec 2026: it opens on the first room of your own order */ });
+t('nothing new is stored here', () => { assert(!/localStorage\.setItem\(/.test(JS)); assert(/const ORDER = 'lowispike\.bar\.rooms';/.test(JS)); /* 24 Dec 2026: the app remembered the room you were in; 29 Dec 2026: it opens on the first room of your own order */ });
 t('glass look, safe areas, 48 px targets in the bar', () => { assert(/backdrop-filter/.test(CSS) && /safe-area-inset-top/.test(CSS)); assert(/#rdWard3 \.w3-tab\{[^}]*min-width:48px;height:48px/.test(CSS) && /#rdWard3 \.w3-gear\{[^}]*width:48px;height:48px/.test(CSS)); /* changed 24 Dec 2026: the room has no input of its own any more; the clearance above the tab bar is norm.css .w3-body */ assert(/safe-area-inset-bottom/.test(rd('norm.css'))); });
 t('loads in node without a DOM', () => { require('../redesign-ward.js'); });
 /* 13 Dec 2026 mockup 1: the six everyday widgets stand open with their own controls, and keep their teal glass in Dark (true black) */

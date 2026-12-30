@@ -103,15 +103,14 @@
         label();
         dock.addEventListener('click', e => {
             const b = e.target.closest('[data-rd]'); if (!b) return; const k = b.dataset.rd;
-            if (k === 'plus') H.classList.toggle('rd-p1-plus');
-            else if (k === 'cam') camera();
+            if (k === 'cam') camera();
             else if (k === 'mic') chat('', true);
             else if (k === 'voice') voice();
-            else if (k === 'home' || k === 'foryou') { const over = H.classList.contains('rd-studon') || H.classList.contains('rd-wardon'); H.classList.remove('rd-p1-plus'); stud(false); ward(false); if (curTab() !== k) goTab(k); else if (over && k === 'foryou') { try { W.LowiCommunityTabs.openFirst(); } catch (x) { } } sync(); }
+            else if (k === 'home' || k === 'foryou') { const over = H.classList.contains('rd-studon') || H.classList.contains('rd-wardon'); stud(false); ward(false); if (curTab() !== k) goTab(k); else if (over && k === 'foryou') { try { W.LowiCommunityTabs.openFirst(); } catch (x) { } } sync(); }
             /* 13 Dec 2026 (Emmanuel: four things in the bar, like ChatGPT): 3 = the creator room, 4 = the widget room */
             else if (k === 'widgets') { stud(false); ward(!H.classList.contains('rd-wardon')); sync(); }
             /* 13 Dec 2026 ("the menu bar disappears when you go into the camera room"): the Studio opens inside the app, under the bar */
-            else if (k === 'studio') { if (W.LowiStudioFrame && W.LowiStudioFrame.open()) { H.classList.remove('rd-p1-plus'); ward(false); sync(); return; } try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
+            else if (k === 'studio') { if (W.LowiStudioFrame && W.LowiStudioFrame.open()) { ward(false); sync(); return; } try { sessionStorage.setItem('lowi.quick', String(Date.now())); } catch (e) { } location.href = 'studio/'; }
         });
         dock.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const i = field(), t = i.value.trim(); if (!t) { try { i.focus(); } catch (x) { } return; } i.value = ''; i.blur(); if (bar.send && bar.mode !== 'misty') { try { bar.send(t); } catch (x) { console.error(x); } return; } chat(t, false); });
         field().addEventListener('focus', e => { if (!W.LowiAsk && bar.mode === 'misty') e.target.blur(); });
@@ -158,7 +157,7 @@
         const t = curTab(), main = D.getElementById('main'), shown = !!main && !main.classList.contains('hidden');
         H.classList.toggle('rd-home', shown && t === 'home');
         H.classList.toggle('rd-com', shown && t === 'foryou');
-        if (t !== 'home') H.classList.remove('rd-p1-plus');
+        if (t !== 'home')
         /* on her tab the shared pill is always the private companion chat (Community may set its public mode while it is shown) */
         if (t === 'home' && bar.mode !== 'misty') W.LowiTalkBar.setMode('misty');
         const sel = H.classList.contains('rd-studon') ? 'studio' : H.classList.contains('rd-wardon') ? 'widgets' : t;
@@ -186,13 +185,6 @@
         } catch (e) { }
     }
     gapFix(); W.addEventListener('resize', () => setTimeout(gapFix, 120)); W.addEventListener('orientationchange', () => setTimeout(gapFix, 300));
-    /* 12 Dec 2026 (Mockup 1: Misty free in her world): Home has no menu any more, so her menu pose (jelly-home.js "holo", docked in the
-       glass bubble for 10 s every time Home opens) only hid her. While the redesign's Home is clean she stays free; with the classic
-       buttons ("+", rd-p1-plus) or a tour on, the menu pose works as before. */
-    W.addEventListener('lowi:aq-holo', e => {
-        if (!(e.detail && e.detail.on)) return;
-        setTimeout(() => { if (!H.classList.contains('rd-p1') || H.classList.contains('rd-p1-plus') || (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn())) return; try { W.LowiJellyHome && W.LowiJellyHome.holo && W.LowiJellyHome.holo(false); } catch (x) { } }, 0);
-    });
     function start() {
         build(); sync();
         const main = D.getElementById('main');

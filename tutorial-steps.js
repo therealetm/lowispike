@@ -54,7 +54,7 @@
         {
             /* her Home, nothing on it but her: the card sits low so she is in full view */
             id: 'hello', area: 'you', low: true, target: null, sayTitle: false,
-            covers: ['companion', 'misty', 'companion-card', 'energy', 'mood', 'forms', 'evolution', 'care-room', 'rename', 'aura', 'aquarium', 'home-menu', 'zoom', 'worlds', 'galaxy', 'spirit-world', 'worldSound', 'stream-ride'],
+            covers: ['companion', 'misty', 'companion-card', 'energy', 'mood', 'forms', 'evolution', 'care-room', 'rename', 'aura', 'aquarium', 'zoom', 'worlds', 'galaxy', 'spirit-world', 'worldSound', 'stream-ride'],
             title: { en: '{name}', de: '{name}', es: '{name}' },
             text: {
                 en: 'Hi, I’m your companion. I live in this app. When you do something good for yourself, I grow.',
@@ -64,7 +64,7 @@
         },
         {
             /* Scan in the tour NEVER calls the camera (no iOS permission prompt): 'scan-demo' is a drawn product with a sample barcode */
-            id: 'scan', area: 'food', low: true, target: ['#rdDock .rd-cam', '#whHud .o8-scan'], demo: { g: 'tap', open: 'scan-demo' }, sayTitle: false,
+            id: 'scan', area: 'food', low: true, target: ['#rdDock .rd-cam'], demo: { g: 'tap', open: 'scan-demo' }, sayTitle: false,
             covers: ['scan', 'barcode', 'deep-analyze', 'fix-food', 'snap-food', 'photo-checks', 'log-meal'], teaches: ['scan-tap', 'scan-buttons'],
             title: { en: 'Scan product', de: 'Produkt scannen', es: 'Escanear producto' },
             text: {
@@ -467,7 +467,6 @@
         /* 30 Dec 2026: the bar at the bottom and the row of rooms at the top of Widgets */
         G('rd-widgets', 'home', 'tap', ['redesign-p1.js'], 'tap Widgets in the bar at the bottom: your rooms open (Today, Kitchen, Workout, Cycle, the gear for Settings)'),
         G('rd-room-tab', 'home', 'tap', ['redesign-ward.js'], 'tap a name at the top of Widgets: that room opens'),
-        G('home-menu', 'home', 'double', ['jelly-home.js'], 'tap twice on her home (or with two fingers at once): the bubbles show or hide; they show for 10 s when Home opens'),
         G('theme-tap', 'home', 'tap', ['top-bar.js'], 'tap the moon/sun: day or night'),
         G('theme-triple', 'home', 'triple', ['top-bar.js', 'atmosphere.js'], 'tap the moon/sun three times: Day & night adjuster'),
         G('world-drag', 'home', 'drag', ['body-world-3d.js', 'home-stream.js', 'world-home.js', 'body-world-3d-scene.js'], 'drag the world: look around (on Home, Dec 7 2026: his home in 3D, all the way round and up and down)'),
@@ -511,7 +510,7 @@
     const SHORT_SKIP_WHY = 'not in the short base tour (Oct 25 2026, max 12 cards): found in place or shown by What\u2019s New';
     const SHORT_SKIPS = {};
     /* 30 Dec 2026: the new tour has eight cards; the gestures of the old Home bubbles are not taught any more */
-    ['misty-hold', 'misty-play', 'water-tap', 'fuel-tap', 'move-tap', 'gap-tap', 'sleep-tap', 'home-water-tap', 'home-water-hold', 'rd-wardrobe', 'home-menu', 'world-drag', 'cm-name',
+    ['misty-hold', 'misty-play', 'water-tap', 'fuel-tap', 'move-tap', 'gap-tap', 'sleep-tap', 'home-water-tap', 'home-water-hold', 'rd-wardrobe', 'world-drag', 'cm-name',
         'mic-dictate', 'give-hand-swipe', 'ck-tab-order', 'misty-tap', 'misty-squish', 'misty-turn', 'ring-still', 'theme-tap', 'theme-triple', 'world-pinch', 'clean-tap', 'edge-push', 'galaxy-bubble', 'place-tap', 'world-inside', 'region-pal', 'arrival-x', 'tilt', 'sound-strings', 'scan-deep', 'fix-field', 'page-swipe', 'back-swipe', 'sheet-drag', 'cm-tab-order', 'cm-pan', 'cm-zoom', 'cm-hold', 'cm-room', 'cm-mic', 'cm-photo', 'cm-energy', 'aff-card', 'cook-swipe', 'foryou-swipe', 'visit-reply'].forEach(id => { SHORT_SKIPS[id] = SHORT_SKIP_WHY; });
     const GESTURE_EXEMPT = {
     'meal-detail.js': 'the meal page: a sideways swipe goes to the next meal, and the two arrows under the photo with "3 / 17" between them do the same in plain sight; nothing to learn first',

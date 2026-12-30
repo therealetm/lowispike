@@ -8,14 +8,13 @@ const root = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const jh = read('jelly-home.js');
 
-test('her menu pose never comes up on opening where Home has no menu (the glass bubble flashed)', () => {
-    assert.match(jh, /const menuHome = \(\) => !H\.classList\.contains\('rd-p1'\) \|\| H\.classList\.contains\('rd-p1-plus'\) \|\| tourOn\(\);/);
-    assert.match(jh, /function setHolo\(on, why\) \{[\s\S]{0,700}if \(on && why === 'open' && !menuHome\(\)\) return;\s*if \(S\.holo === on\) return;/, 'before anything changes: no class, no event, no glass');
-    /* the three ways it was opened: Home shows, the app comes back, the ride ends; a tap, a key and the tour still bring the menu */
-    assert.match(jh, /fromPoster\(\); S\.hintT = performance\.now\(\) \+ 2500; setHolo\(true, 'open'\);/);
-    assert.match(jh, /if \(S\.on && !D\.hidden\) \{ setHolo\(true, 'open'\);/);
-    assert.match(jh, /setHolo\(!S\.holo, 'tap'\)/); assert.match(jh, /setHolo\(true, 'tour'\)/);
-    assert.match(read('redesign-p1.js'), /W\.addEventListener\('lowi:aq-holo'/, 'redesign-p1.js still takes it away should anything else bring it');
+test('her menu pose is gone, so the glass bubble can never flash on opening', () => {
+    /* changed 30 Dec 2026: the menu around her (and her glass bubble) is gone (owner: "the bubble stuff ... shouldn't even be in the code anymore") */
+    assert.ok(!/setHolo|menuHome|aq-holo|'dock'/.test(jh), 'she has no menu pose at all: nothing can flash');
+    assert.match(jh, /else \{ layer\(\); fromPoster\(\); \}/, 'Home opens: her layer and her place, nothing else');
+    assert.match(jh, /if \(S\.riding && !riding\) S\.hv = null; S\.riding = riding;/, 'back from the ride: only the view starts fresh');
+    assert.ok(!/lowi:aq-holo/.test(read('redesign-p1.js')) && !/lowi:aq-holo/.test(read('jelly-talk.js')));
+    assert.match(jh, /if \(glass && glass\.visible\) glass\.visible = false;/);
 });
 
 function poseRun(store, cls, size) {
@@ -41,7 +40,7 @@ test('she starts where the opening picture showed her, only when that picture is
     assert.deepStrictEqual(S.p, [0, 0, 0], 'only numbers');
     S = poseRun({ 'lowi.launch.her': '{bad' }, ['lw-poster']);
     assert.deepStrictEqual(S.p, [0, 0, 0]);
-    assert.match(jh, /pose: \(\) => \(S\.on && !S\.holo && S\.jelly && S\.jelly\.group\.visible \? \{ p: S\.p\.slice\(\), hd: S\.h\.slice\(\), f: S\.face \} : null\)/, 'her spot, only while she swims free on Home');
+    assert.match(jh, /pose: \(\) => \(S\.on && S\.jelly && S\.jelly\.group\.visible \? \{ p: S\.p\.slice\(\), hd: S\.h\.slice\(\), f: S\.face \} : null\)/, 'her spot, only while she swims free on Home');
 });
 
 test('the world shows from its first drawn frame with her in it, at once (no fade); until then the picture waits under it', () => {

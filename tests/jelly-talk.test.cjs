@@ -52,7 +52,7 @@ test('rules: only while she is free at Home, never at night, in the menu, the ri
        too long for them to appear ... naturally, in a rhythm of 2 seconds with some breaks here and there"): no cap, short runs,
        breaths that grow while she is left alone. tests/jelly-chatter.test.cjs holds the rhythm itself. */
     assert.ok(T.K.CAP === undefined && T.R.QUIET[0] >= 2 && T.R.REST[0] >= 5 && T.R.CALM_MAX >= 3 && T.R.GAP[1] <= 1 && T.R.READ[0] >= 1200);
-    for (const k of ['st.holo', "'sleep'", "'pull'", 'lr-on', 'LowiTutorial', 'D.hidden', '.r2-ov']) assert.ok(src.includes(k), k);
+    for (const k of ['st.out', "'sleep'", "'pull'", 'lr-on', 'LowiTutorial', 'D.hidden', '.r2-ov']) assert.ok(src.includes(k), k);
     assert.ok(!/fetch\(|XMLHttpRequest|supabase|award\(|\bxp\b/i.test(src.replace(/\/\*[\s\S]*?\*\//g, '')), 'never uploaded, never rewarded');
     assert.match(src, /textContent = l\.text/, 'shown as text, never as markup');
     assert.ok(read('sw.js').includes('"jelly-talk.js"'));

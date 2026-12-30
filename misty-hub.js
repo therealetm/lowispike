@@ -420,7 +420,7 @@
        still going), it is tried again a few times */
     function playThing(id, n) {
         n = n | 0; const Th = W.LowiJellyThings, J = W.LowiJellyHome; if (!Th || !Th.scene) return;
-        try { J && J.holo && J.holo(false); J && J.awake && J.awake(40); } catch (x) { }
+        try { J && J.awake && J.awake(40); } catch (x) { }
         try { const hs = W.LowiHomeStream; hs && hs.center && hs.center(); } catch (x) { }
         let ok = false; try { ok = !!Th.scene(id === 'shell' ? 'shell:tune' : 'chase'); } catch (x) { }
         if (!ok && n < 6) setTimeout(() => playThing(id, n + 1), 400);
@@ -428,7 +428,6 @@
     /* through her eyes (stream-ride.js): once her page has stepped aside and Home is back, tried again a few times until it can */
     function povGo(n) {
         const SR = W.LowiStreamRide; if (!SR || !SR.pov) return;
-        try { const J = W.LowiJellyHome; J && J.holo && J.holo(false); } catch (x) { }
         let ok = false; try { ok = !!SR.pov(); } catch (x) { ok = false; }
         if (!ok && n < 8) setTimeout(() => povGo(n + 1), 400);
     }

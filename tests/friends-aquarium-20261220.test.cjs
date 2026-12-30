@@ -209,7 +209,7 @@ test('copy: EN, DE and ES for every line, short, warm, no guilt, no numbers in t
 test('the page: pictures only (no live 3D body), hidden where Home is not plainly shown, a temporary bubble, no XP', () => {
     assert.match(UI, /P\.svg\(g, 'aqf'/, 'companion-portrait pictures');
     assert.ok(!/LowiCellJelly|THREE|WebGLRenderer|\.make\(/.test(UI), 'no 3D body of its own');
-    for (const k of ['aq-holo', 'lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'rd-typing', 'jt-asking']) assert.ok(UI.includes("'" + k + "'"), 'hidden during ' + k);
+    for (const k of ['lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'rd-typing', 'jt-asking']) assert.ok(UI.includes("'" + k + "'"), 'hidden during ' + k);
     /* changed 20 Dec 2026, round 2 (aquarium-3d): the flat pictures are still hidden in all of these (homeUp() is only the plain Home);
        the real companions wait at the sides in the tour and fade at night */
     assert.doesNotMatch(UI, /if \(night\(\)\) return '';/, 'at night too (owner, 21 Dec 2026)'); assert.match(UI, /return tourOn\(\) \? 'aside' : 'up';/, 'not in the tour');

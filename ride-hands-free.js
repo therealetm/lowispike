@@ -303,7 +303,7 @@
         if (riding() && tread(mode())) { S.goT = 0; S.mine = false; try { if (r && r.steer) { r.steer(o.seen ? { x: o.x, go: false, slow: false } : null); if (r.pace) r.pace(o.pace != null ? { v: o.pace } : null); if (r.shield) r.shield(!!o.shield); } } catch (e) { } return; }
         if (riding()) { S.goT = 0; if (S.mine) { S.mine = false; } try { if (r && r.steer) r.steer(o.seen ? { x: o.x, go: o.go, slow: o.slow } : null); } catch (e) { } return; }
         const j = JH(); let st = null; try { st = j && j.state ? j.state() : null; } catch (e) { st = null; }
-        if (!st || !st.on || st.holo || !o.seen) { S.goT = 0; if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } } return; }
+        if (!st || !st.on || !o.seen) { S.goT = 0; if (S.mine) { S.mine = false; try { j.play(null); } catch (e) { } } return; }
         /* at Home she swims to the side you steer; with the eyes, to the spot you look at (never against a scene with one of her things) */
         if (o.sx != null && (!st.play || S.mine)) {
             const asp = Math.max(0.3, (W.innerWidth || 390) / Math.max(1, W.innerHeight || 844));

@@ -2525,7 +2525,7 @@ function prepare() { return Promise.all([loadImgs(), jellyArt()]).then(r => { je
 /* where Home's bubbles are right now: each bursts into sparkles there when the ride takes over */
 function spots() {
   const out = [], vw = innerWidth, vh = innerHeight;
-  if (H.classList.contains('aq-on') && !H.classList.contains('aq-holo')) return out;   /* her aquarium: no bubbles are showing, so none burst */
+  if (H.classList.contains('aq-on')) return out;   /* her aquarium: no bubbles are showing, so none burst */
   D.querySelectorAll('#spHome button, #spHome [role="button"], #tabbar .tb').forEach(e => {
     if (out.length >= 16 || e.closest('#spBubble')) return;
     const r = e.getBoundingClientRect(); if (r.width < 24 || r.width > 170 || r.height < 24 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return;

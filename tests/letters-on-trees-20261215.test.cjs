@@ -30,7 +30,7 @@ function world(o) {
         addEventListener() { }, matchMedia: () => ({ matches: !!o.still }), location: { hash: '', pathname: '/', search: '' }, history: { replaceState() { } }, navigator: {},
         localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
         LOWI_CLOUD_X: { state: () => ({ live: !o.out, uid: o.out ? '' : 'me-1' }), client: async () => ({ rpc: async (fn, args) => { rpcs.push([fn, args]); return { data: true }; } }) },
-        LowiJellyHome: { props: { add: p => { W._prop = p; } }, holo() { } },
+        LowiJellyHome: { props: { add: p => { W._prop = p; } } },
         LowiJellyGarden: { project },
         LowiJellyVoice: { play: k => sounds.push(k) },
         LowiWorld3D: { THREE: { Vector2: function (x, y) { this.x = x; this.y = y; } }, renderer: { properties: { get: t => (t === tex ? gpu : null) }, copyTextureToTexture: (pos, src, dst) => calls.push({ x: pos.x, y: pos.y, w: src.image.width, h: src.image.height, dst }) } },
@@ -45,7 +45,7 @@ function world(o) {
     KC.readBase = () => ({ data: [] });
     KC.drawPage = (doc, p, items, op) => { const b = KC.pageBox(p); drawn.push(JSON.parse(JSON.stringify({ page: p.id, items: items.map(i => i.id), reveal: items.map(i => +op.reveal(i).toFixed(2)) }))); return { cv: { width: b.pw, height: b.ph }, fit: KC.layout(p, items.map(i => i.kind)) }; };
     vm.runInContext(R('stone-letters.js'), W, { filename: 'stone-letters.js' });
-    const env = { vw: { r: { left: 0, top: 0, width: 390, height: 844 } }, holo: false };
+    const env = { vw: { r: { left: 0, top: 0, width: 390, height: 844 } } };
     const tick = (dt, e) => W._prop.tick(dt, Object.assign({}, env, e || {}));
     return { W, D, tex, gpu, calls, drawn, sounds, rpcs, tick, L: W.LowiStoneLetters, ls };
 }
@@ -113,7 +113,7 @@ test('a tap on the carved script opens Letters, on a letter opens it; while you 
     assert.ok(mail.x > 195 && mail.x < 390 && mail.y > 0 && mail.y < 422, 'on the right leg of the arch, upper right');
     assert.ok(n1.y > mail.y, 'the letter under the script');
     assert.ok(w.W._prop.hit(mail.x, mail.y) && w.W._prop.hit(n1.x, n1.y) && !w.W._prop.hit(20, 800));
-    w.tick(0.016, { holo: true }); assert.equal(w.L.state().boxes.length, 0, 'the menu is up: nothing to tap in the world');
+
     /* keep it: pick the tree; it is carved into that tree's bark and the server keeps that tree (x, z) */
     w.L._set({ place: 'n1' }); w.tick(0.016);
     const rings = w.L.trees(); assert.ok(rings.some(r => r.id === 'door') && rings.some(r => r.id === 'arch'), 'both legs of the arch are in view');

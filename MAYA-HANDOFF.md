@@ -2970,3 +2970,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): one notice for app and Studio (`notice.js`), failures are a red box with a red button, the Download tab shows its go buttons as soon as a link is in.
 - 30 Dec 2026 (night): the tip on a meal page fits the whole plate and speaks the reader's language; the Food video page shows your posted meals as tiles to tap.
 - 30 Dec 2026 (night): one readable look in every mode; Day, Night and the hours only change the ground colour (`--gr`) and the world; the old light rules and `appearance.js` are deleted.
+- 30 Dec 2026 (night): the companion's old glass bubble, the menu pose, "Classic buttons" and the old card list are out of the code; in the tour the companion swims above the card.

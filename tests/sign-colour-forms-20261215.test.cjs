@@ -217,7 +217,7 @@ test('all of her stays on the screen at 390x844 and 320x568, head to tentacle ti
        inside that room (tests/her-world-20261216.test.cjs) */
     assert.ok(jh.includes("if (S.mode === 'rest' || S.mode === 'sleep') { const q = into(q0, full, 0), D = K.BACK.drift;") && jh.includes("else if (S.mode === 'rest') S.target = into(S.target, full, 0.06);"), 'at rest the water carries her to where all of her is in view');
     assert.ok(jh.includes("if (S.mode === 'play') { if (S.play) { const f = swimRoom(vw); S.target = [clamp(S.play.p[0], -f.x, f.x), clamp(S.play.p[1], f.y0, f.y1), S.play.p[2]];"), 'a scene with her things leads her only as far as her head stays in view');
-    assert.ok(jh.includes('const rf = room(vw), lean = rf.lean, xy') && jh.includes('> rf.tip) { tipped = true;') && jh.includes(': room(vw).s * S.jelly.height;'), 'she leans, tips and is drawn as fit() says');
+    assert.ok(jh.includes('const rf = room(vw), lean = rf.lean, xy') && jh.includes('> rf.tip) { tipped = true;') && jh.includes('const tall = room(vw).s * S.jelly.height;') /* 30 Dec 2026: one size, there is no menu pose */, 'she leans, tips and is drawn as fit() says');
     assert.ok(jh.includes('const body = S.jelly ? { ext: S.jelly.ext, height: S.jelly.height, tan } : null; roomFit = fit(S.jelly ? S.jelly.form : 0, v.asp, roomTB[0], roomTB[1], body); roomFit.swim = swim(S.jelly ? S.jelly.form : 0, v.asp, roomTB[1], roomFit, body);'), 'with her real drawn body and Home\'s camera');
     assert.ok(JH.K.LEAN.every((v, i) => i === 0 || v < JH.K.LEAN[i - 1]), 'the bigger she is, the less she leans');
 });
@@ -388,10 +388,10 @@ test('reduced motion: Home shows her painted portrait (no empty river), with her
     const jh = fs.readFileSync(path.join(ROOT, 'jelly-home.js'), 'utf8'), rd = fs.readFileSync(path.join(ROOT, 'redesign-p1.css'), 'utf8');
     const rule = 'html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble{opacity:1!important;visibility:visible!important}';
     assert.ok(jh.includes(rule), 'without the 3D world her portrait shows on Home');
-    assert.ok(jh.includes('html.bw3-off:not(.aq-on) #tab-home #spBubble .sp-bubble-name{display:none!important}'), 'no words in her bubble');
-    assert.ok(rd.includes('html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage),'), 'the clean Home rule it out-weighs');
+    assert.ok(jh.includes('html.bw3-off:not(.aq-on) #tab-home #spBubble .sp-bubble-name,') && jh.includes('#spBubble .cw-env,') && jh.includes('#spBubble .sp-bubble-water,') && jh.includes('#spBubble::after{display:none!important}'), 'no words, and since 30 Dec 2026 no glass ball around her');
+    assert.ok(rd.includes('html.rd-p1 #tab-home .sp-heroes>*:not(.bw3-stage),') /* 30 Dec 2026: the Classic buttons switch is gone */, 'the clean Home rule it out-weighs');
     const spec = sel => [(sel.match(/#[\w-]+/g) || []).length, (sel.match(/\.[\w-]+/g) || []).length];
-    const mine = spec('html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble'), theirs = spec('html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage)');
+    const mine = spec('html.bw3-off:not(.aq-on) #tab-home .sp-heroes>#spBubble#spBubble'), theirs = spec('html.rd-p1 #tab-home .sp-heroes>*:not(.bw3-stage)');
     assert.ok(mine[0] > theirs[0], 'more ids: it wins over the clean Home hide rule');
     for (let f = 0; f < 6; f++) {
         const b = { x: 10, y: 20, w: 120, h: 150 }, s = M.face(b, f, 'leo', 'id' + f);

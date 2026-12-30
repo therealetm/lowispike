@@ -15,7 +15,6 @@
    nothing open you leave the fourth tab.
    This replaces the long page of cards of 11 to 20 Dec 2026 (the in-place widgets, the Settings row with its chips, pages "adopted"
    under a widget): all of that is gone from this file.
-   Switch: lowi.redesign.ward (default on), ?rdward=0 turns it off and the Phase 2 wardrobe (redesign-p2.js) comes back.
    API: window.LowiWardV3 = { on, show(v), isOpen, close, paint, dock, hosts(), focus(k) (switch to the room k: 'days' | 'kitchen' |
    'move' | 'cycle' | 'settings'), focused() and room() (the room on screen), rooms() (the rooms in the bar) } */
 (function () {
@@ -23,9 +22,6 @@
     const W = typeof window !== 'undefined' ? window : null, D = typeof document !== 'undefined' ? document : null;
     if (!W || !D || W.LowiWardV3) return;
     const H = D.documentElement;
-    const flag = (() => {
-        try { const q = new URLSearchParams(location.search).get('rdward'); if (q === '0' || q === '1') { localStorage.setItem('lowi.redesign.ward', q); } return localStorage.getItem('lowi.redesign.ward') !== '0'; } catch (e) { return true; }
-    })();
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const li = () => { try { const l = String((W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || H.lang || 'en').slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; } catch (e) { return 0; } };
     const L = (en, de, es) => [en, de, es][li()];
@@ -73,7 +69,7 @@
     NAME.screen = ['Screen time', 'Bildschirmzeit', 'Tiempo de pantalla'];
     const SCREEN_ROOM = false;   /* 16 Dec 2026 (the owner: "hide the whole thing"): the room is not listed until it fills itself */
     if (SCREEN_ROOM) ROOMS.push('screen');
-    const embOn = k => flag && !!EMB[k] && !emb.off[k];
+    const embOn = k => !!EMB[k] && !emb.off[k];
     const emb = { asked: {}, had: {}, off: {}, mvHome: null, mvMade: false, pHome: null, iv: 0 };
     function moveOpen() {
         let s = D.getElementById('mv-screen');
@@ -383,7 +379,7 @@
         if (v) {
             if (isOpen()) { paint(); return true; }   /* already open (a workout ended, a tab tapped again): the room stays where you were */
             room = want && known(want) ? want : firstRoom(); want = '';
-            H.classList.remove('rd-p1-plus'); el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; bar.dataset.sig = ''; paint();
+            el.classList.add('on'); H.classList.add('rd-wardon'); body.innerHTML = ''; bar.dataset.sig = ''; paint();
             body.scrollTop = scrollOf[room] || 0;
             clearInterval(emb.iv); emb.iv = setInterval(dock, 700); sheetSync();
             clearInterval(tick); tick = setInterval(() => { if (!D.hidden) paint(); }, 30000);
@@ -399,5 +395,5 @@
     ['lowi:state', 'lowi:kitchen'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     D.addEventListener('lowi:lang', () => { if (isOpen()) setTimeout(paint, 50); });
     try { new MutationObserver(() => { if (isOpen()) setTimeout(paint, 50); }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
-    W.LowiWardV3 = { on: () => flag, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || firstRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || firstRoom(), rooms, _html: k => roomHTML(k || room || 'days'), _bar: () => barHTML(rooms()), _emb: EMB };
+    W.LowiWardV3 = { on: () => true, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || firstRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || firstRoom(), rooms, _html: k => roomHTML(k || room || 'days'), _bar: () => barHTML(rooms()), _emb: EMB };
 })();

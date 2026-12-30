@@ -38,8 +38,8 @@ function herCtx(over) {
     const i = jh.indexOf('    function tickle() {'), j = jh.indexOf('    /* the third tap can land on her page', i);
     assert.ok(i > 0 && j > i);
     const timers = [];
-    const ctx = vm.createContext(Object.assign({ K: J.K, herTaps: J.herTaps, pageWait: J.pageWait, her: null, pageT: 0, pageBy: -1e9, swallowAt: -1e9, menuT: 0, crumbT: 0, bubT: 7, triAt: -1e9, lastTap: { x: 1, y: 1, t: 1 },
-        S: { holo: false, on: true, woke: 0, greet: 0 }, said: [], pets: 0, say(ch) { ctx.said.push(ch); }, pet() { ctx.pets++; }, setHolo(v) { ctx.S.holo = v; }, navigator: {}, performance: { now: () => ctx.now }, now: 0,
+    const ctx = vm.createContext(Object.assign({ K: J.K, herTaps: J.herTaps, pageWait: J.pageWait, her: null, pageT: 0, pageBy: -1e9, swallowAt: -1e9, crumbT: 0,
+        S: { on: true, woke: 0, greet: 0 }, said: [], pets: 0, say(ch) { ctx.said.push(ch); }, pet() { ctx.pets++; }, navigator: {}, performance: { now: () => ctx.now }, now: 0,
         timers, clearTimeout(id) { const t = timers.find(x => x.id === id); if (t) t.off = true; }, setTimeout(f, ms) { const t = { id: 100 + timers.length, f, ms }; timers.push(t); return t.id; },
         page: { open: 0, close: 0, isOpen: false }, quick: 0,
         W: { LowiHandsFree: { quick: () => { ctx.quick++; return true; } }, LowiCompanion: { open() { ctx.page.open++; ctx.page.isOpen = true; }, close() { ctx.page.close++; ctx.page.isOpen = false; }, isOpen: () => ctx.page.isOpen } } }, over || {}));
@@ -52,11 +52,11 @@ test('one tap on her: tickled at once (heart, wiggle), no timer, no page', () =>
     const c = herCtx();
     assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1000 }, 'water'), 1);
     assert.deepStrictEqual(Array.from(c.said), ['♥']); assert.strictEqual(c.pets, 1); assert.strictEqual(c.S.woke, 25);
-    assert.strictEqual(c.timers.length, 0, 'nothing waits for a second tap'); assert.strictEqual(c.page.open, 0); assert.strictEqual(c.lastTap, null, 'a tap on her is never half of a menu double tap');
+    assert.strictEqual(c.timers.length, 0, 'nothing waits for a second tap'); assert.strictEqual(c.page.open, 0);
     /* in the pointerup handler a tap on her goes to herTap and nowhere else (no crumb, no menu) */
     assert.ok(jh.includes("if (herAt(tap.x, tap.y)) { herTap(tap, 'water'); return; }"));
     const up = jh.slice(jh.lastIndexOf("D.addEventListener('pointerup', e => {\n        noHold();"));
-    assert.ok(up.indexOf("herTap(tap, 'water'); return; }") < up.indexOf('if (dblTap(lastTap, tap))'), 'before the water double tap');
+    assert.ok(up.indexOf("herTap(tap, 'water'); return; }") < up.indexOf('crumbT = setTimeout('), 'before the water gets the tap');
 });
 
 test('two taps on her: her page opens after the wait (once), and she was tickled once, not twice', () => {
@@ -87,12 +87,11 @@ test('a third tap that comes after her page opened: the page closes again, Play 
     d.herTap({ x: 1, y: 1, t: 5000 }, 'water'); d.herTap({ x: 1, y: 1, t: 5200 }, 'water'); d.herTap({ x: 1, y: 1, t: 5400 }, 'water'); assert.strictEqual(d.page.close, 0);
 });
 
-test('on her bubble (menu up): one tap is the ride as before, two are her page, three Play without hands; no tickle there', () => {
-    const c = herCtx(); c.S.holo = true;
-    assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1000 }, 'bubble'), 1); assert.strictEqual(c.pets, 0); assert.strictEqual(c.bubT, 7, 'the ride click is left alone');
-    assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1200 }, 'bubble'), 2); assert.strictEqual(c.bubT, 0, 'two taps: no ride'); assert.strictEqual(c.triAt, 1200, 'and the second tap\'s own click starts none either');
-    assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1400 }, 'bubble'), 3); assert.strictEqual(c.quick, 1); assert.strictEqual(c.S.holo, false, 'the menu steps aside');
-    assert.ok(jh.includes("}, K.DBL_MS + 40);\n    }, true);"), 'the first tap on her bubble waits K.DBL_MS for a second');
+test('she has no bubble of her own any more: nothing listens for taps on it, and her taps count only on her', () => {
+    /* changed 30 Dec 2026: the menu around her (and her glass bubble) is gone (owner: "the bubble stuff ... shouldn't even be in the code anymore") */
+    assert.ok(!/bubT|bubDn|bubPass|triAt|closest\('#spBubble'\)/.test(jh));
+    const c = herCtx(); assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1000 }, 'page'), 1); assert.strictEqual(c.pets, 0, 'a tap on her page is no tickle');
+    assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1200 }, 'water'), 2); assert.strictEqual(c.herTap({ x: 100, y: 300, t: 1400 }, 'water'), 3); assert.strictEqual(c.quick, 1);
 });
 
 /* ---------- 2. she takes the profile's birthday ---------- */

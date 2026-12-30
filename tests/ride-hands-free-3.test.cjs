@@ -19,7 +19,7 @@ test('three quick taps on her, close together, turn it on; two open her page (a 
     const i = jh.indexOf('    function herTap(tap, src) {'), j = jh.indexOf('\n    }\n', i) + 6;
     assert.ok(i > 0 && j > i);
     const J = require('../jelly-home.js'), timers = [];
-    const ctx = vm.createContext({ K: J.K, herTaps: J.herTaps, pageWait: J.pageWait, her: null, pageT: 0, pageBy: -1e9, swallowAt: -1e9, menuT: 0, crumbT: 0, bubT: 0, triAt: -1e9, S: { holo: true, on: true }, setHolo(v) { ctx.S.holo = v; }, lastTap: null, opened: 0, tickled: 0, tickle() { ctx.tickled++; },
+    const ctx = vm.createContext({ K: J.K, herTaps: J.herTaps, pageWait: J.pageWait, her: null, pageT: 0, pageBy: -1e9, swallowAt: -1e9, crumbT: 0, S: { on: true }, opened: 0, tickled: 0, tickle() { ctx.tickled++; },
         clearTimeout(id) { const t = timers.find(x => x.id === id); if (t) t.off = true; }, setTimeout(f, ms) { const t = { id: timers.length + 1, f, ms }; timers.push(t); return t.id; }, herPage() { ctx.paged = (ctx.paged || 0) + 1; },
         W: { LowiHandsFree: { quick: () => { ctx.opened++; return true; } }, LowiCompanion: { isOpen: () => false, close() { } } } });
     vm.runInContext(jh.slice(i, j), ctx);
@@ -27,25 +27,18 @@ test('three quick taps on her, close together, turn it on; two open her page (a 
     assert.deepStrictEqual([tap(100, 0), tap(102, 300), tap(101, 600)], [1, 2, 3]); assert.strictEqual(ctx.opened, 1);
     assert.strictEqual(timers.length, 1, 'the second tap asked for her page'); assert.strictEqual(timers[0].off, true, 'and the third took that back: her page never opens under Play without hands');
     assert.strictEqual(timers[0].ms, 380, 'her page waits your own rhythm (300 ms) plus 80 ms');
-    assert.strictEqual(ctx.S.holo, false, 'the menu steps aside'); assert.strictEqual(ctx.triAt, 600, 'the third tap is remembered, so its click does not start the ride');
     assert.deepStrictEqual([tap(100, 2000), tap(100, 2300), tap(100, 2800)], [1, 2, 1], 'a pause over 420 ms starts counting again');
     assert.deepStrictEqual([tap(100, 5000), tap(100, 5200), tap(260, 5400)], [1, 2, 1], 'a tap far away is not the third');
     assert.strictEqual(ctx.opened, 1);
-    assert.ok(!jh.includes("menuT = setTimeout(() => { menuT = 0; setHolo(!S.holo, 'tap'); }, K.DBL_MS + 40)"), 'two taps on her are no longer the menu');
+    assert.ok(!/menuT|setHolo/.test(jh), 'two taps on her are no longer the menu (30 Dec 2026: there is no menu)');
     assert.ok(!jh.includes('function tri3('), 'one counter for her taps');
 });
 
-test('with the menu up, a tap on her bubble starts the ride a moment later, so three taps there turn hands-free on instead', () => {
-    const i = jh.indexOf("    W.addEventListener('click', e => {"), j = jh.indexOf('    }, true);', i) + 13;
-    assert.ok(i > 0 && j > i);
-    const later = [], b = { isConnected: true, clicked: 0, click() { this.clicked++; ctx.lis({ target: { closest: () => b }, timeStamp: 9999, preventDefault() { }, stopImmediatePropagation() { } }); } };
-    const ctx = vm.createContext({ K: { TRI_GAP: 420, DBL_MS: 380, HOLD_MS: 520 }, S: { on: true }, bubT: 0, bubDn: 0, bubPass: false, triAt: -1e9, clearTimeout() { }, setTimeout: f => { later.push(f); return 1; },
-        W: { addEventListener: (n, f) => { ctx.lis = f; } } });
-    vm.runInContext(jh.slice(i, j), ctx);
-    let stopped = 0; const click = t => ctx.lis({ target: { closest: () => b }, timeStamp: t, preventDefault() { }, stopImmediatePropagation() { stopped++; } });
-    click(100); assert.strictEqual(stopped, 1, 'held back'); assert.strictEqual(later.length, 1); later.shift()(); assert.strictEqual(b.clicked, 1, 'then it goes on as before (the ride)');
-    ctx.triAt = 1000; click(1100); assert.strictEqual(later.length, 0, 'the click of the third tap: nothing more');
-    ctx.bubDn = 0; click(900); assert.strictEqual(later.length, 0, 'a long press: left to world-home');
+test('no click is held back on Home any more: the ride starts by a long press on the water or a tap on the open sky', () => {
+    /* changed 30 Dec 2026: the menu around her (and her glass bubble) is gone (owner: "the bubble stuff ... shouldn't even be in the code anymore") */
+    assert.ok(!jh.includes("W.addEventListener('click', e => {"), 'only the guard for a late third tap listens to clicks');
+    assert.match(jh, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\)/);
+    assert.match(jh, /S\.pull = \{ p: fromPx\(d\.x, d\.y, view\(\)\), t: 0 \}; snd\('pull'\);/);
 });
 
 test('the lock-in has a timer: the seconds left count down while it sees you, and it is long enough to watch', () => {

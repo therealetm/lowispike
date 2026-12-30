@@ -10,7 +10,8 @@ test('loaded once, right after the bar', () => {
 });
 test('the third tab opens the frame, the others close it, the bar marks the creator room', () => {
   assert.match(P1, /k === 'studio'\) \{ if \(W\.LowiStudioFrame && W\.LowiStudioFrame\.open\(\)\)/);
-  assert.match(P1, /k === 'home' \|\| k === 'foryou'\) \{ const over = [^;]+; H\.classList\.remove\('rd-p1-plus'\); stud\(false\);/);
+  assert.match(P1, /k === 'home' \|\| k === 'foryou'\) \{ const over = [^;]+; stud\(false\);/);   /* 30 Dec 2026: no Classic buttons to put away */
+  assert.ok(!/rd-p1-plus/.test(P1));
   assert.match(P1, /k === 'widgets'\) \{ stud\(false\);/);
   assert.match(P1, /rd-studon'\) \? 'studio'/);
 });

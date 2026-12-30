@@ -2,21 +2,15 @@
    redesign-p1.js (flag lowi.redesign.p1). Hides, never deletes: drop the class and the old Home, orbit, tabs and Circle are back.
    Current look only: navy glass, big radius, one accent. */
 
-/* Home top: no buttons, only a grab handle. The top bar, the eight orbit bubbles (home-orbit-v2.js, inside #whHud), the hero buttons
-   and the floating profile button step aside; "+" in the Talk to Misty bar (html.rd-p1-plus) brings them back until the wardrobe
-   (Phase 3) exists. Same hide rule as Misty's hologram mode (jelly-home.js). */
-html.rd-p1:not(.rd-p1-plus) #tab-home .sp-top,
-html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage),
-html.rd-p1:not(.rd-p1-plus) #tab-home #whHud,
-html.rd-p1:not(.rd-p1-plus) #tab-home #whToday,
-html.rd-p1:not(.rd-p1-plus) #tab-home .o8-cell{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
-html.rd-p1:not(.rd-p1-plus) #tab-home #whHud *,
-html.rd-p1:not(.rd-p1-plus) #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}
-html.rd-p1.rd-p1-plus.aq-on #tab-home .sp-top,
-html.rd-p1.rd-p1-plus.aq-on #tab-home #whHud,
-html.rd-p1.rd-p1-plus.aq-on #tab-home #whToday,
-html.rd-p1.rd-p1-plus.aq-on #tab-home .sp-heroes>*:not(.bw3-stage){opacity:1!important;pointer-events:auto!important}
-html.rd-p1.rd-p1-plus.aq-on #tab-home #whHud *{pointer-events:auto!important}
+/* Home top: no buttons, only a grab handle. The old top bar and bubbles are never shown (30 Dec 2026: "Classic buttons", the one way back to
+   them, is gone too). */
+html.rd-p1 #tab-home .sp-top,
+html.rd-p1 #tab-home .sp-heroes>*:not(.bw3-stage),
+html.rd-p1 #tab-home #whHud,
+html.rd-p1 #tab-home #whToday,
+html.rd-p1 #tab-home .o8-cell{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
+html.rd-p1 #tab-home #whHud *,
+html.rd-p1 #tab-home .sp-heroes>*:not(.bw3-stage) *{pointer-events:none!important}
 
 /* the profile button floats only in Community (it is "your own avatar" there); on Home it is gone */
 html.rd-p1:not(.rd-com) #pfBtn{opacity:0!important;pointer-events:none!important}
@@ -53,8 +47,6 @@ html.rd-p1.rd-home.lr-on #rdDock{display:none}
 .rd-i svg{width:22px;height:22px}
 .rd-i:active{transform:scale(.92)}
 .rd-i.rd-cam{background:linear-gradient(160deg,#3fd6e8,#1a8fb3);box-shadow:0 0 14px rgba(63,214,232,.45)}
-html.rd-p1-plus .rd-i.rd-plus{background:rgba(63,214,232,.28)}
-html.rd-p1-plus .rd-i.rd-plus svg{transform:rotate(45deg)}
 .rd-f{flex:1;min-width:0;display:flex}
 .rd-f input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:16px;padding:0 6px}
 .rd-f input::placeholder{color:rgba(255,255,255,.62)}

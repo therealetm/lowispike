@@ -105,7 +105,7 @@ test('at Home: flying off into the picture she turns her back, coming closer or 
     const live = jh.slice(jh.indexOf('function live(dt) {'), jh.indexOf('/* ---------- out in the world'));
     assert.ok(live.includes('const p0 = S.p.slice();'), 'her own way this frame (not the view turning)');
     assert.ok(live.includes('own = [(S.p[0] - p0[0]) / dd, (S.p[1] - p0[1]) / dd, -(S.p[2] - p0[2]) * 0.75 / dd];'), 'as you see it: into the picture is away from you');
-    assert.ok(live.includes("const going = !S.holo && S.mode !== 'dock' && S.mode !== 'sleep' && !(S.greet > 0) && Math.hypot(own[0], own[1], own[2]) > K.BODY * 0.35;"), 'in the menu, asleep, greeting or still she looks at you');
+    assert.ok(live.includes("const going = S.mode !== 'sleep' && !(S.greet > 0) && Math.hypot(own[0], own[1], own[2]) > K.BODY * 0.35;"), 'asleep, greeting or still she looks at you');
     /* round 2, 15 Dec 2026: across, her face turns at most K.FACE.side towards where she goes (faceCap); on the ask screen she looks at you */
     /* round 2, second pass (changed on purpose): after a touch on her (petT) she turns her face to you fast (K.PET.turn), and a scene that
        shows you something (the pearl on her crown, play.face) keeps her face yours */

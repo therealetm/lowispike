@@ -559,87 +559,9 @@
     }
 
     /* =================== Phase 4: the widget wardrobe =================== */
-    let ward = null;
-    const dayKey = t => { const d = new Date(t == null ? Date.now() : t), p = n => (n < 10 ? '0' : '') + n; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
-    const fastStore = () => { try { const o = JSON.parse(ls.get('lowi_fast_v1') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-    const orbit = k => { const b = D.querySelector('.o8-cell.o8-' + k); if (b) { b.click(); return true; } return false; };
-    const call = (o, f, ...a) => { try { const x = W[o]; if (x && typeof x[f] === 'function') { x[f](...a); return true; } } catch (e) { console.error(e); } return false; };
-    const hm = ms => { const m = Math.max(0, Math.floor(ms / 60000)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
-    const LANGS = ['en', 'de', 'es'];
-    function widgets() {
-        const w = fastStore(), cups = (() => { const n = +((w.water || {})[dayKey()]); return n > 0 ? Math.round(n * 4) / 4 : 0; })();
-        let fm = null; try { fm = W.LowiFastDoor && W.LowiFastDoor._model ? W.LowiFastDoor._model() : null; } catch (e) { }
-        let kit = null; try { kit = W.LowiKitchen && W.LowiKitchen.state ? W.LowiKitchen.state() : null; } catch (e) { }
-        let book = []; try { book = W.LowiBook && W.LowiBook.list ? W.LowiBook.list() : []; } catch (e) { }
-        const sl = (() => { const v = D.querySelector('#whHud .o8-sleep .o8-val'); return v ? v.textContent.trim() : ''; })();
-        const nm = x => String((x && (x.name || x.n2 || x.label || x.k)) || '').replace(/[-_]/g, ' ');
-        const shop = kit && Array.isArray(kit.list) ? kit.list : [], fr = kit && Array.isArray(kit.fridge) ? kit.fridge : [];
-        const pct = fm && fm.running ? Math.round(fm.pct) : 0;
-        const card = (k, cls, ttl, body, ex) => '<section class="rd-wg ' + cls + '" data-wg="' + k + '"><header><b>' + esc(ttl) + '</b>' + (ex === false ? '' : '<button type="button" class="rd-ex" data-wa="open" data-k="' + k + '" aria-label="' + esc(L('Open ', 'Öffnen: ', 'Abrir ') + ttl) + '">↗</button>') + '</header>' + body + '</section>';
-        return '<div class="rd-set">' +
-            '<button type="button" data-wa="lang">🌐 ' + LANGS[li()].toUpperCase() + '</button>' +
-            '<button type="button" data-wa="open" data-k="settings">🔔 ' + esc(L('Notifications', 'Mitteilungen', 'Avisos')) + '</button>' +
-            '<button type="button" data-wa="open" data-k="settings">👤 ' + esc(L('Account', 'Konto', 'Cuenta')) + '</button>' +
-            (W.LowiTutorial && W.LowiTutorial.start ? '<button type="button" data-wa="tut">🎓 ' + esc(L('Tutorial', 'Tutorial', 'Tutorial')) + '</button>' : '') + '</div>' +
-            '<div class="rd-wgs">' +
-            card('feel', 'wide', L('How do you feel?', 'Wie fühlst du dich?', '¿Cómo te sientes?'), '<div class="rd-faces">' + ['😫', '😕', '😐', '🙂', '😄'].map((f, i) => '<button type="button" data-wa="open" data-k="feel" aria-label="' + (i + 1) + '/5">' + f + '</button>').join('') + '</div>') +
-            card('water', '', L('Water', 'Wasser', 'Agua'), '<p class="rd-big">' + esc(String(cups)) + '<small> / 6 ' + esc(L('glasses', 'Gläser', 'vasos')) + '</small></p><div class="rd-row"><button type="button" data-wa="water" data-v="sips">' + esc(L('10 sips', '10 Schlucke', '10 sorbos')) + '</button><button type="button" data-wa="water" data-v="cup">' + esc(L('Glass', 'Glas', 'Vaso')) + '</button><button type="button" data-wa="water" data-v="bottle">' + esc(L('Bottle', 'Flasche', 'Botella')) + '</button><button type="button" data-wa="undo" aria-label="' + esc(L('Undo', 'Rückgängig', 'Deshacer')) + '">↶</button></div>') +
-            card('fast', '', L('Fasting', 'Fasten', 'Ayuno'), '<button type="button" class="rd-ring" data-wa="open" data-k="fast" style="--p:' + pct + '"><b>' + (fm && fm.running ? hm(fm.elapsed) : '▶') + '</b><small>' + esc(fm && fm.running ? fm.goal + ' h' : L('Start', 'Starten', 'Empezar')) + '</small></button>') +
-            card('sleep', '', L('Sleep', 'Schlaf', 'Sueño'), '<button type="button" class="rd-tile" data-wa="open" data-k="sleep">🌙 <b>' + esc(sl || L('Log', 'Eintragen', 'Anotar')) + '</b></button>') +
-            card('move', '', L('Move', 'Bewegung', 'Moverse'), '<div class="rd-row">' + [10, 20, 30].map(m => '<button type="button" data-wa="open" data-k="move">' + m + ' min</button>').join('') + '</div>') +
-            card('shop', 'wide', L('Shopping list', 'Einkaufsliste', 'Lista de compra'), '<ul class="rd-list">' + (shop.length ? shop.slice(0, 4).map(x => '<li>▢ ' + esc(nm(x)) + (x.n > 1 ? ' ×' + esc(x.n) : '') + '</li>').join('') : '<li class="rd-mute">' + esc(L('Nothing yet', 'Noch nichts', 'Nada aún')) + '</li>') + '</ul><button type="button" class="rd-add" data-wa="open" data-k="shop">+ ' + esc(L('Add item', 'Artikel hinzufügen', 'Añadir')) + '</button>') +
-            card('book', '', L('Cookbook', 'Kochbuch', 'Recetario'), '<p class="rd-big">' + book.length + '<small> ' + esc(L('saved', 'gespeichert', 'guardadas')) + '</small></p>' + (book[0] ? '<p class="rd-mute">' + esc(String(book[0].n).slice(0, 40)) + '</p>' : '')) +
-            card('lib', '', L('Library', 'Mediathek', 'Biblioteca'), '<button type="button" class="rd-tile" data-wa="open" data-k="lib">▶ <b>' + esc(L('For You', 'Für dich', 'Para ti')) + '</b></button>') +
-            card('kitchen', '', L('Kitchen', 'Küche', 'Cocina'), '<p class="rd-big">' + fr.length + '<small> ' + esc(L('in the fridge', 'im Kühlschrank', 'en la nevera')) + '</small></p>') +
-            card('creator', '', L('Creator', 'Creator', 'Creador'), '<button type="button" class="rd-tile" data-wa="open" data-k="creator">🎬 <b>' + esc(L('Share to story', 'In Story teilen', 'Compartir en historia')) + '</b></button>') +
-            '</div><button type="button" class="rd-old" data-wa="old">' + esc(L('Classic buttons', 'Klassische Knöpfe', 'Botones clásicos')) + '</button>';
-    }
-    function wardPaint() { if (!ward) return; const b = ward.querySelector('.rd-wb'); const y = b.scrollTop; b.innerHTML = widgets(); b.scrollTop = y; ward.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets')); ward.querySelector('[data-wa="close"]').setAttribute('aria-label', L('Close', 'Schließen', 'Cerrar')); }
-    function openDoor(k) {
-        wardShow(false);
-        const ok = {
-            settings: () => call('LowiCommunityMe', 'open') || orbit('settings'),
-            feel: () => call('LowiCycleDoor', 'open') || orbit('gap'),
-            water: () => call('LowiWaterDoor', 'open') || orbit('water'),
-            fast: () => call('LowiFastDoor', 'open') || orbit('gap'),
-            sleep: () => call('LowiSleepDoor', 'open') || orbit('sleep'),
-            move: () => orbit('move'),
-            shop: () => call('LowiKitchen', 'open'),
-            kitchen: () => call('LowiKitchen', 'open'),
-            book: () => call('LowiBook', 'open'),
-            lib: () => { libOpen = Date.now(); goTab('foryou'); setTimeout(() => { const t = D.querySelector('.rm-tabs .rm-tab[data-rm="fy"]'); if (t) t.click(); }, 350); return true; },
-            creator: () => orbit('joy') || (location.href = 'studio/', true)
-        }[k];
-        try { if (ok) ok(); } catch (e) { console.error(e); }
-    }
-    function wardBuild() {
-        if (ward) return ward;
-        ward = D.createElement('div'); ward.id = 'rdWard'; ward.setAttribute('role', 'dialog'); ward.setAttribute('aria-modal', 'true');
-        ward.innerHTML = '<div class="rd-wh"><button type="button" class="rd-pb" data-wa="close">' + IC.x + '</button></div><div class="rd-wb"></div><div class="rd-wgrip" aria-hidden="true"></div>';
-        D.body.appendChild(ward);
-        ward.addEventListener('click', e => {
-            const b = e.target.closest('[data-wa]'); if (!b) return; const a = b.dataset.wa;
-            if (a === 'close') wardShow(false);
-            else if (a === 'open') openDoor(b.dataset.k);
-            else if (a === 'water') { if (call('LowiSpirit', 'water', b.dataset.v)) { cheer(SIP); setTimeout(wardPaint, 300); } else openDoor('water'); }
-            else if (a === 'undo') { call('LowiHomeBloomsV2', 'undoWater'); setTimeout(wardPaint, 300); }
-            else if (a === 'lang') { try { const n = LANGS[(li() + 1) % 3]; if (W.LowiLang && W.LowiLang.set) W.LowiLang.set(n); } catch (x) { } setTimeout(wardPaint, 300); }
-            else if (a === 'tut') { wardShow(false); call('LowiTutorial', 'start', {}); }
-            else if (a === 'old') { wardShow(false); H.classList.add('rd-p1-plus'); }
-        });
-        /* swipe up on the wardrobe's bottom edge, or anywhere when it is scrolled to the top, closes it */
-        let sy = 0, st = 0;
-        ward.addEventListener('touchstart', e => { sy = e.touches[0].clientY; st = ward.querySelector('.rd-wb').scrollTop; }, { passive: true });
-        ward.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - sy; const wb = ward.querySelector('.rd-wb'); if (dy < -80 && wb.scrollTop + wb.clientHeight >= wb.scrollHeight - 4 && st === wb.scrollTop) wardShow(false); }, { passive: true });
-        return ward;
-    }
-    function wardShow(v) {
-        /* 11 Dec: the in-place wardrobe (redesign-ward.js) takes over when it is on; this one stays as the fallback (?rdward=0) */
-        if (W.LowiWardV3 && W.LowiWardV3.on()) { if (v) show(false); return W.LowiWardV3.show(v); }
-        /* 11 Dec (completion): the in-place widget wardrobe is redesign-p3.js; this older list stays as its fallback */
-        if (W.LowiRd3 && W.LowiRd3.ward) { if (v) { show(false); H.classList.remove('rd-p1-plus'); } return W.LowiRd3.ward(v); }
-        wardBuild(); if (v) { show(false); H.classList.remove('rd-p1-plus'); wardPaint(); ward.classList.add('on'); H.classList.add('rd-wardon'); } else { ward.classList.remove('on'); H.classList.remove('rd-wardon'); }
-    }
+    /* 30 Dec 2026: the rooms are redesign-ward.js alone. The older list of cards that stood in for it, and its "Classic buttons" (the old
+       Home with its ring of bubbles), are gone (owner: the bubble stuff "shouldn't even be in the code anymore") */
+    function wardShow(v) { if (!W.LowiWardV3) return false; if (v) show(false); return W.LowiWardV3.show(v); }
     function initWard() {
         /* a touch strip under the grab handle: pull down to open */
         const pull = D.createElement('div'); pull.id = 'rdPull'; pull.setAttribute('role', 'button'); pull.setAttribute('aria-label', L('Widgets', 'Widgets', 'Widgets')); D.body.appendChild(pull);
@@ -648,13 +570,6 @@
         pull.addEventListener('touchmove', e => { if (down && e.touches[0].clientY - sy > 40) { down = false; wardShow(true); } }, { passive: true });
         pull.addEventListener('touchend', () => { down = false; }, { passive: true });
         pull.addEventListener('click', () => wardShow(true));
-        /* "+" opens the wardrobe now (the old buttons stay one tap away inside it: Classic buttons) */
-        D.addEventListener('click', e => {
-            const b = e.target.closest && e.target.closest('#rdDock [data-rd="plus"]'); if (!b) return;
-            e.preventDefault(); e.stopImmediatePropagation();
-            if (H.classList.contains('rd-p1-plus')) H.classList.remove('rd-p1-plus'); else wardShow(true);
-        }, true);
-        ['lowi:water', 'lowi:state', 'lowi:meal-logged'].forEach(n => W.addEventListener(n, () => { if (ward && ward.classList.contains('on')) wardPaint(); }));
     }
 
     /* =================== Phase 5: Community =================== */
@@ -679,10 +594,10 @@
         if (FL.p3) initCam();
         if (FL.p4) initWard();
         if (FL.p5) community();
-        W.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (ward && ward.classList.contains('on')) wardShow(false); else if (cam && cam.classList.contains('on')) camShow(false); else if (rec) micStop(true); else if (H.classList.contains('rd-typing')) cancelField(); else if (open) show(false); });
+        W.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (H.classList.contains('rd-wardon')) wardShow(false); else if (cam && cam.classList.contains('on')) camShow(false); else if (rec) micStop(true); else if (H.classList.contains('rd-typing')) cancelField(); else if (open) show(false); });
         new MutationObserver(sync).observe(H, { attributes: true, attributeFilter: ['class'] });
         sync();
     }
-    W.LowiRedesign2._t = { msgs: () => msgs, send, show, isOpen: () => open, cheer: () => cheer(CHEER), camShow, wardShow, widgets, setMode, pushUp, readMs, typing, micStart, micStop, setHist, release, upLeft: () => upLeft };
+    W.LowiRedesign2._t = { msgs: () => msgs, send, show, isOpen: () => open, cheer: () => cheer(CHEER), camShow, wardShow, setMode, pushUp, readMs, typing, micStart, micStop, setHist, release, upLeft: () => upLeft };
     if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();

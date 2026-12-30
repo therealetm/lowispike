@@ -372,12 +372,14 @@
   function hubPaint() {
     if (DOCK) DOCK.style.display = 'none';
     D.documentElement.classList.add('st-menu');
-    if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="st-pane" role="tabpanel"></div>'; }
+    if (!HUBEL) { HUBEL = D.createElement('div'); HUBEL.className = 'st-hubw'; HUBEL.innerHTML = '<div class="st-top" role="tablist" aria-label="' + esc(t('tBar')) + '"></div><div class="stt-host"></div><div class="st-pane" role="tabpanel"></div>'; }
     if (HUBEL.parentNode !== MAIN || MAIN.childNodes.length !== 1) { MAIN.innerHTML = ''; MAIN.appendChild(HUBEL); }
     var top = HUBEL.querySelector('.st-top'), pane = HUBEL.querySelector('.st-pane'), rh = railHTML();
     if (top.__k !== rh && W.LowiCommunityTabs && W.LowiCommunityTabs.busy && W.LowiCommunityTabs.busy()) setTimeout(soon, 600);   /* a tab in the air is not drawn away under the finger (29 Dec 2026) */
     else if (top.__k !== rh) { top.__k = rh; top.innerHTML = rh; top.__fw = 0; }
     if (top.__fw !== W.innerWidth && fitTabs(top)) top.__fw = W.innerWidth;
+    /* 30 Dec 2026: "How the Studio works" (studio/tour.js): the first thing a new person sees here, on whatever tab; gone once started or put away */
+    var th = HUBEL.querySelector('.stt-host'), tt = W.StudioTour ? W.StudioTour.topHTML() : ''; if (th.__k !== tt) { th.__k = tt; th.innerHTML = tt; }
     if (HT === 'school' && !school()) HT = firstTab();
     HUBEL.setAttribute('data-tab', HT);
     pane.setAttribute('aria-label', HT === 'you' ? t('tYou') : HT === 'dl' ? t('tDl') : HT === 'me' ? t('tCam') : HT === 'school' ? W.StudioSchool.title() : t('tSwipe'));

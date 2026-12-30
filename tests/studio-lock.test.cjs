@@ -233,7 +233,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
   /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v7, reading a meal photo is let through for everyone signed in. Before: v=6 */
-  assert.match(css, /<script src="member\.js\?v=9"><\/script>/); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
+  assert.match(css, /<script src="member\.js\?v=10"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

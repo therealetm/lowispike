@@ -91,7 +91,7 @@ test('the bottom is never under the floating navigation, and only one blur layer
   assert.match(HUB, /html\.st-hub\.st-menu #st\.ld-shell\{padding-bottom:calc\(var\(--nav-b,72px\) \+ 16px\)!important\}/);
   assert.match(HUB, /html\.st-hub\.st-menu:not\(\.st-paged\) #selbar\{bottom:var\(--nav-b,72px\)/, 'the Edit bar sits above the navigation too');
   assert.match(R('studio-frame.js'), /d\.documentElement\.style\.setProperty\('--nav-b'/);
-  assert.match(R('studio-frame.js'), /e\.closest\('\.st-hubw,\.st-set'\)/, 'the frame runs under the navigation while a tab is shown');
+  assert.match(R('studio-frame.js'), /e\.closest\('\.st-hubw,\.st-set,#stTourUI'\) && !d\.documentElement\.classList\.contains\('stt-page'\)/, 'the frame runs under the navigation while a tab is shown'); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): also while its card stands over a tab */
   assert.doesNotMatch(HUB.replace(/\/\*[\s\S]*?\*\//g, ''), /:has\(/, 'no :has()');
   const blurs = HUB.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter(l => /backdrop-filter/.test(l));
   for (const l of blurs) assert.match(l, /^\.st-tabs|^\s+-webkit-backdrop-filter:blur\(24px\)|^html\.st-hub \.ld-page,html\.st-hub \.st-page/, 'blur only on the rail and the page ground: ' + l.slice(0, 80));

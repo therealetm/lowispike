@@ -146,7 +146,8 @@
   function doorSheet(kind) { SK = kind === 'ai' ? 'ai' : 'view'; MSG = ''; var m = D.getElementById('mlock'); if (!m) { m = D.createElement('section'); m.id = 'mlock'; D.body.appendChild(m); } m.className = 'st-page'; m.setAttribute('data-ld-door', 'studio');
     m.hidden = false; m.innerHTML = sheetHTML(); var g = m.querySelector('.ml-go'); if (g) try { g.focus(); } catch (e) {} }
   /* 20 Dec 2026: only right after a tap (studio/paywall.js tapped); a background request the server refuses opens nothing */
-  function gateNow() { return !W.StudioPaywall || W.StudioPaywall.tapped(); }
+  /* 30 Dec 2026: never over the guided tour (studio/tour.js shows "Make a video" to everybody; its own taps are no wish to pay) */
+  function gateNow() { if (W.StudioTour && W.StudioTour.isOn()) return false; return !W.StudioPaywall || W.StudioPaywall.tapped(); }
   /* the page closes with the Studio's round Back (studio/pages.js), the phone's Back or Escape: one step */
   /* the AI (studio-ai, ai-media) answers members and the owner only; the server checks too. Non-members get the sheet, no call. */
   var F0 = W.fetch && W.fetch.bind(W);

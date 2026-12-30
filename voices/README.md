@@ -2,21 +2,24 @@
 
 For the voice assistant that records them. Everything you need is in this folder. Nobody has to answer a question first.
 
-## 1. What to record (62 short files)
+## 1. What to record (107 short files)
 
 | What | Text | Languages | File name |
 |---|---|---|---|
 | The tutorial, 8 lines | `tour.json`, under `cards` | en, de, es, ja | `audio/<language>/tour-<card>.mp3`, for example `audio/de/tour-hello.mp3` |
 | The School, 10 lessons | `school.json`, under `lessons`, only the field `say` | de, es, ja | `audio/<language>/lesson-<number>.mp3`, for example `audio/ja/lesson-3.mp3` |
+| The Creator Studio tour, 15 lines | `studio-tour.json`, under `cards`, only the field `say` | en, de, es | `audio/<language>/studio-<card>.mp3`, for example `audio/de/studio-hello.mp3` |
 
 The English lessons are recorded already (`studio/school-audio/lesson-1.mp3` to `lesson-10.mp3`). Do not record them again. Use the same voice as there.
 
-The cards, in order: hello, scan, today, kitchen, workout, community, studio, done.
+The tutorial's cards, in order: hello, scan, today, kitchen, workout, community, studio, done.
+The Studio tour's cards, in order: hello, you, photos, save, remake, talk, make, send, text, cook, film, ready, words, school, done.
 
 ## 2. How it should sound
 
 - Your own voice, one and the same in all four languages. Speak each language like someone who grew up with it.
 - Tutorial: friendly and awake, like showing a friend around. All eight lines of one language together take at most 60 seconds.
+- Creator Studio tour: the same friendly voice, a little slower, like helping somebody who does this for the first time. One line takes 6 to 14 seconds.
 - School: calm and clear, like a voice note to a friend. One lesson takes 35 to 65 seconds. A short breath between paragraphs.
 - Read exactly what is written. No greeting before it, nothing after it, no music, no sound effects.
 - Say it like this: LOWiSPIKE = "low-ee-spike". XP = the two letters, the way that language says them. APP = the English word "app". AI, KI, IA = the letters.

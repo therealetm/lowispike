@@ -435,6 +435,12 @@ All full pages above everything else, header with Back top-left, no pop-up and n
 - **A shared weekly shop** (`.fm-shoplist`): the names and amounts, **Add all to my list**.
 - Back: recipe or shop -> Following page -> Feed (one step each, `LowiR2`). A notification tap (`?n1go=follow`) opens the Following page.
 
+### Studio: the guided tour (30 Dec 2026, `studio/tour.js`, DECISIONS.md "The Creator Studio has its own guided tour")
+
+- The way in: one tile "How the Studio works" over the open tab for whoever has not seen it (X puts it away), afterwards the last tile of the Studio tab. Nothing starts by itself.
+- Fifteen cards above the app's bar; the real tab, and for two cards the real page "Make a video", stay visible above them with a ring around what the card talks about. Taps on the screen do nothing, except the ringed thing (= Next).
+- Buttons: Back, Pause, Next, the speaker, Skip; the last card: Make my first video (opens the cooking video) and Look around first. The phone's Back: one card back while the page is open, otherwise the tour ends. Leaving the Studio ends it.
+
 ### Studio: the Creator School (20 Dec 2026, `studio/school.js`, DECISIONS.md "the Creator School")
 - **Since 30 Dec 2026 it has no price of its own** (DECISIONS.md "one monthly price for the Creator Studio"): free for everyone while the Studio is free; while people pay, lesson 1 is free, a tap on another lesson or on "Get all lessons" opens the Studio's paywall. The owner has one tile, Lessons. Where the lines below speak of buying, "Tell me when it opens", Price or Give access, this line holds.
 - **Since 29 Dec 2026 it is a bento box** (`bento.css`, DECISIONS.md "the bento box is the app's design"; where the lines below differ, this one holds): head compartment (teacher's picture, "Creator School", one line, bar and "2/10"), ONE big tile that opens the next lesson, each chapter as a row of tiles in its own colour (number or check, title), "Only you" with three tiles for the owner. Without the keys the button for them stands in its own compartment under the big tile. A lesson: chapter and title, the voice note (big play button, a slider, the time), the words, "Now do this" with boxes to tick, "Do it in the Studio", the filled button "Done · next lesson".

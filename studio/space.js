@@ -194,8 +194,8 @@
       (h ? '<p class="cs-handle">' + esc(h) + (f ? ' · ' + esc(t('followers', {n: S.fmtViews(f)})) : '') + '</p>' : '<button type="button" class="cs-handle cs-add" data-h="accounts">' + esc(t('noHandle')) + '</button>') +
       (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>' +
       doing() + (W.StudioShelf ? W.StudioShelf.html() : '') +
-      '<section class="cs-folds" aria-label="' + esc(t('work')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('work')) + '</h2></div><div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], !help); }).join('') + '</div></section>' +
-      help + '</section>';
+      '<section class="cs-folds" aria-label="' + esc(t('work')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('work')) + '</h2></div><div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], !help && !(W.StudioTour && W.StudioTour.endHTML())); }).join('') + '</div></section>' +
+      help + (W.StudioTour ? W.StudioTour.endHTML() : '') + '</section>';
   }
   /* a folder opened: its own page with every tile, each with its X; it stays true while something is deleted or arrives */
   var FOLD = '';

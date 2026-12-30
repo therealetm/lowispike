@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Records the Creator Studio tour (30 Dec 2026): studio/tour-voice/<lang>/<card>.mp3, one per card of studio/tour-words.js.
+
+The same voices as the app's own tour (tools/tutorial-voice/build.py): en Ava, de Seraphina, es Ximena, until recorded ones are in.
+Also writes voices/studio-tour.json, the words for whoever records them (voices/README.md), and voices/studio-tour-notes.json: what
+each file on disk says ({"de/hello": sha}); "own" lists the files somebody recorded, which are never recorded over.
+
+Usage:  python3 tools/studio-tour-voice/build.py     records only the cards whose words changed, removes files no card uses
+Needs:  pip install --user edge-tts, node
+"""
+import asyncio, hashlib, json, os, subprocess
+
+ROOT = os.environ.get('LOWI_ROOT') or os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+VOICES = {'en': 'en-US-AvaNeural', 'de': 'de-DE-SeraphinaMultilingualNeural', 'es': 'es-ES-XimenaNeural'}
+PROXY = os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy') or None
+OUT = os.path.join(ROOT, 'studio', 'tour-voice')
+NOTES = os.path.join(ROOT, 'voices', 'studio-tour-notes.json')
+
+
+async def record(lang, text, path):
+    import edge_tts
+    for attempt in range(4):
+        try:
+            com = edge_tts.Communicate(text, VOICES[lang])
+            if PROXY:
+                com.proxy = PROXY
+            return await com.save(path)
+        except Exception:
+            if attempt == 3:
+                raise
+            await asyncio.sleep(2 + 3 * attempt)
+
+
+async def main():
+    w = json.loads(subprocess.check_output(['node', '-e', "process.stdout.write(JSON.stringify(require('./studio/tour-words.js')))"], cwd=ROOT))
+    notes = json.load(open(NOTES, encoding='utf-8')) if os.path.exists(NOTES) else {'own': []}
+    jobs, keep, cards = [], set(), {}
+    for s in w['STEPS']:
+        cards[s['id']] = {l: {'title': s['t'][i], 'say': s['s'][i]} for i, l in enumerate(w['LANGS'])}
+        for i, lang in enumerate(w['LANGS']):
+            k, t = lang + '/' + s['id'], s['s'][i]
+            p, sha = os.path.join(OUT, k + '.mp3'), hashlib.sha256(t.encode()).hexdigest()[:12]
+            keep.add(k)
+            if os.path.exists(p) and notes.get(k) == sha:
+                continue
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            notes['own'] = [x for x in notes['own'] if x != k]   # its words changed: the old recording is no longer true
+            jobs.append((k, lang, t, p, sha))
+    gate = asyncio.Semaphore(4)
+
+    async def one(k, lang, t, p, sha):
+        async with gate:
+            await record(lang, t, p)
+            notes[k] = sha
+    await asyncio.gather(*[one(*j) for j in jobs])
+    for lang in w['LANGS']:
+        d = os.path.join(OUT, lang)
+        for f in os.listdir(d) if os.path.isdir(d) else []:
+            if lang + '/' + f[:-4] not in keep:
+                os.remove(os.path.join(d, f))
+    notes = {k: v for k, v in notes.items() if k == 'own' or k in keep}
+    json.dump(notes, open(NOTES, 'w', encoding='utf-8'), indent=1, sort_keys=True)
+    open(NOTES, 'a').write('\n')
+    about = "The guided tour of the Creator Studio. Only 'say' is spoken; the title is shown on the card. File name of a recording: audio/<language>/studio-<card>.mp3"
+    json.dump({'about': about, 'cards': cards}, open(os.path.join(ROOT, 'voices', 'studio-tour.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    print('cards', len(w['STEPS']), 'recorded', len(jobs))
+
+asyncio.run(main())

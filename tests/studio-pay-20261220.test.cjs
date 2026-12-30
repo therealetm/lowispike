@@ -53,7 +53,7 @@ test('nothing opens by itself: a refused background request is not a tap (the ol
   const m = R('studio/member.js'), pw = R('studio/paywall.js');
   assert.match(m, /if \(MEM === false\) \{ if \(gateNow\(\)\) sheet\('ai'\); return Promise\.resolve\(denied\(SIGNED \? 403 : 401\)\); \}/);
   assert.match(m, /MEM = false; if \(gateNow\(\)\) sheet\('ai'\); \} \}/);
-  assert.match(m, /function gateNow\(\) \{ return !W\.StudioPaywall \|\| W\.StudioPaywall\.tapped\(\); \}/);
+  assert.match(m, /function gateNow\(\) \{ if \(W\.StudioTour && W\.StudioTour\.isOn\(\)\) return false; return !W\.StudioPaywall \|\| W\.StudioPaywall\.tapped\(\); \}/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): never over the tour */
   /* a tap on the app's tab around the frame gives the frame the browser's "user activation" too: only taps inside the Studio count */
   assert.match(pw, /function tapped\(\) \{ return now\(\) - LAST_TAP < 8000; \}/);
   assert.doesNotMatch(pw, /userActivation/);
@@ -101,7 +101,7 @@ test('members, the owner and an open Studio: the old gates stay as a second line
   assert.match(m, /function sheet\(kind\) \{ SK = kind === 'ai' \? 'ai' : 'view'; MSG = ''; if \(W\.StudioPaywall\) return W\.StudioPaywall\.show\(SK, \{force: true\}\);/);
   for (const f of ['studio/home.js', 'studio/cam.js', 'studio/creator-style.js']) assert.match(R(f), /function gateOk\(\) \{ if \(W\.StudioMember && W\.StudioMember\.ok && W\.StudioMember\.ok\(\) === false\)/, f);
   assert.match(m, /state: function \(\) \{ return \{signed: SIGNED, member: MEM === true \? true : MEM === false \? false : null, owner: OWN, open: OPEN,/);
-  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=3"></script>') > 0 && h.indexOf('<script src="paywall.js?v=3"></script>') < h.indexOf('<script src="member.js?v=9"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=3"></script>') > 0 && h.indexOf('<script src="paywall.js?v=3"></script>') < h.indexOf('<script src="member.js?v=10"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
   assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=1">/);
 });
 test('the owner\'s price: one field and the currency in Members, a look at the paywall, euros for an older server', () => {

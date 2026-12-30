@@ -5956,3 +5956,22 @@ then when they go into [it], there's not even anything in there ... And then you
 - It opens the Studio's own Food video page OVER the page the person is on, with the picture, the name and up to six foods already in it. There is one place that makes food videos, not two. Back (its button, the phone's, Escape) is one step: the same dish again. "Turn into AI cooking video" in the chat's stats popup now works the same way (before, it switched to the Studio tab and Back ended there).
 - The button makes nothing and costs nothing. What follows is the person's own tap: the real video by their own assistant, or the free quick one on the phone.
 - `cook-film.js`, `studio-frame.js` `food(o, {from})`, `studio/ai-media.js` `openFood({src|photo, title, steps, back})`; `tests/cook-film-20261230.test.cjs`.
+## 2026-12-30 (night) — Pictures are checked by swiping before Approve, and what is kept becomes a style
+
+**Status:** Accepted (Emmanuel, voice call)
+
+**Context:** The official video is image-to-video from the approved stills; the video step does not fix a wrong still. Wrong pictures were only visible by leaving the job screen, and nothing remembered what a person keeps or sends back.
+
+**Decision:** Before Approve, the preview screen offers a picture check inside the same job page: swipe right = keep, swipe down = wrong (buttons say the same), a grid for all at once. "Retry the wrong ones" keeps exactly the rejected slots on the job (`reports.retry`, `studio_job_retry`); the assistant judges each rejected picture itself against the brief, the source card, the locked references and the kept pictures, regenerates only those slots under the same file names, and sends the whole preview again; the page then says "Retried and finished". Approve is blocked while a marked-wrong picture stands; approving with no marks is the skip, beside an explicit "Skip the picture check". Kept and rejected counts per picture slot are saved on the phone as the person's content signature, shown as "Using your saved style" (viewable, forgettable), and sent with every new job into its payload and rules.
+
+**Consequences:** No video generation in the retry loop, images only. The heartbeat states are the only waiting copy. Tests: `tests/studio-review-20261230.test.cjs`.
+
+## 2026-12-30 (night) — The text is seen and chosen in the app before a preview is made from it
+
+**Status:** Accepted (Emmanuel, side chat)
+
+**Context:** The assistant picked the viral text, but the person never saw which text or creator was copied until the preview existed; the only repair was "Text or voice is wrong → Make a new preview", too late and blind.
+
+**Decision:** Every video job carries a text section (one line: creator — hook, seconds) opening a text picker inside the same job screen: creator, source video, the whole text in numbered segments, the voice and its seconds, and bento tiles — copy one by one, copy all, translate, remix, a different text from the swipe file, more videos from this creator (the assistant looks them up and answers through the text-back address, `reports.textask`/`reports.textback`), and "Use this text", which locks the words on the job (`payload.pick`, `studio_job_pick`) as the only text a preview may use. A lock after a preview sends the job back to queued and marks the old preview old. "Text or voice is wrong" opens this picker instead of making a new preview. Translate uses the bridge (the honest heartbeat states), not a fake instant promise.
+
+**Consequences:** The owner page now also receives the preview's words (`j.words` in jobs_pull) so the person can read their own text; the assistant still gets them through the approved-files answer. Tests: `tests/studio-text-20261230-picker.test.cjs`.

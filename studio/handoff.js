@@ -29,7 +29,13 @@
   'use strict';
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
-  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
+  var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
+  var RV = W.StudioReviewCore || null, MKEY = 'lowi.studio.review.v1';
+  var XC = W.StudioTextCore || null, TID = 'handoff-text';
+  /* the picture marks of one job, kept on this phone: {job id: {file name: 'keep' | 'wrong'}} */
+  function marksAll() { try { return JSON.parse(localStorage.getItem(MKEY) || '{}') || {}; } catch (e) { return {}; } }
+  function marksOf(j) { return j && marksAll()[j.id] || {}; }
+  function marksSet(j, m) { try { var a = marksAll(); if (m && Object.keys(m).length) a[j.id] = m; else delete a[j.id]; localStorage.setItem(MKEY, JSON.stringify(a)); } catch (e) { } }
   var ST = null, pollT = 0, copyT = 0, sureT = 0, sure2T = 0, tockT = 0;
   function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o); }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -92,14 +98,126 @@
       (v && clean(j) ? btn('text', TX('txtOn'), 'ld-btn--primary', '', {off: ST.busy === 'text'}) : '') + btn('save', t(v ? 'hoSave' : 'hoSavePic'), v && clean(j) ? 'ld-btn--glass' : 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') + (canRedo(j) ? '<button type="button" class="st-quiet ho-wrong" data-ho="wrong">' + esc(t('rdGo')) + '</button>' : '') + fromHTML(j) + billHTML(j) +
       (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
+  /* 30 Dec 2026 (night): the picture check was retried and the new preview is here: say so plainly, once it really is newer */
+  function retried(j) { var r = C.retryOf(j); return !!(r && j.preview_at && Date.parse(j.preview_at) > (Date.parse(r.at || '') || 0)); }
+  /* the saved-style line: one honest line, and the way to see it and forget it */
+  function sigHTML() {
+    if (!RV || !RV.sigTextStored()) return '';
+    return '<p class="ho-fine ho-near">' + TICK + '<span>' + esc(t('rvSig')) + '</span> <button type="button" class="wk-go" data-ho="style">' + esc(t('rvSigSee')) + ' ›</button></p>';
+  }
   function prevHTML(j) {
     var v = film(j, 'preview') || film(j); if (!v) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     /* 30 Dec 2026: what the finished one uses of the week stands beside the OK, always; an older server sends no numbers: as before */
     var ask = PL() && j.sec && ST.can.plan ? PL().cardHTML({sec: j.sec, busy: !!ST.busy, sure: ST.sure2, held: ((j.reports || {}).preview || {}).held === true}) : '';
-    return lead('pvLead') + video(v) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (ask ? '' : '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>') +
+    /* 30 Dec 2026 (night, Emmanuel): the pictures are checked BEFORE the OK, inside this page: the video is made from them
+       exactly as they are. Review is the way in; the plain Approve above it is the skip, for whoever does not want to look. */
+    var check = RV && ST.can.retry && shots(j).length ? btn('review', t('rvGo'), 'ld-btn--glass') + btn('skiprev', t('rvSkip'), 'ld-btn--glass') : '';
+    return lead('pvLead') + (retried(j) ? '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('rvDone')) + '</span></p>' : '') + video(v) + textLine(j) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (ask ? '' : '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>') + check + textBtn(j) + sigHTML() +
       CN.alHTML() + (canChange(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') + btn('save', t('pvSave'), 'ld-btn--glass') + (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
   }
   function PL() { return W.StudioPlan || null; }
+  /* ---------- the text (30 Dec 2026, night, Emmanuel): who is copied, and the whole words, before anything is made ----------
+     One line on the job page (txLine) and the picker behind it: bento tiles, no typing. The words the person confirms
+     there are the only ones a preview may use (job_pick); translate, remix and the creator's other videos are asked
+     of the assistant through the bridge and land back here (reports.textback), honestly waited for, never promised. */
+  function textBtn(j) { return XC && ST.can.pick && j && (C.pickOf(j) || (j.payload && (j.payload.scripts || []).length) || j.words) ? btn('text2', t('txGo'), 'ld-btn--glass') : ''; }
+  function textLine(j) {
+    if (!XC || !ST.can.pick) return ''; var c = XC.current(j); if (!c.text && !c.source) return '';
+    var stale = (j.reports || {}).pick && (j.reports || {}).pick.stale && j.state !== 'preview_ready';
+    return '<p class="ho-fine ho-near">' + esc(t('txLine', {c: c.source ? XC.who(c.source) : t('txGo'), h: c.source ? (c.source.hook || XC.segments(c.text)[0] || '') : XC.segments(c.text)[0] || '', s: t('txSec', {s: XC.seconds(c.text)})})) + ' <button type="button" class="wk-go" data-ho="text2">' + esc(t('txGo')) + ' ›</button></p>' + (stale ? '<p class="ho-fine ho-near">' + esc(t('txOld')) + '</p>' : '');
+  }
+  function tbody2() { var el = P.get(TID); return el ? el.querySelector('.st-pg-b') : null; }
+  /* what the picker shows right now: a chosen card, the assistant's answer, or the job's current text */
+  function shownText(j) {
+    var x = ST.text, c = XC.current(j), reps = j.reports || {}, back = C.textbackOf(j);
+    if (x.srcId) { var sc = ((j.payload && j.payload.scripts) || []).filter(function (y) { return y.id === x.srcId; })[0] || (back && (back.candidates || []).filter(function (y) { return y.id === x.srcId; })[0]);
+      if (sc) return {text: s2(sc.script), source: sc, id: sc.id, fresh: true}; }
+    if (back && back.words && !x.showOrig) return {text: back.words, source: c.source, id: back.script_id || c.script_id, fresh: true};
+    return {text: c.text, source: c.source, id: c.script_id, fresh: false};
+  }
+  function s2(v) { return String(v == null ? '' : v); }
+  var LANGS = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['ar', 'العربية'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['zh', '中文']];
+  function textHTML() {
+    var j = job(), x = ST.text; if (!j || !x) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
+    var sh = shownText(j), segs = XC.segments(sh.text), src = sh.source, ask = C.textaskOf(j), back = C.textbackOf(j);
+    var head = '<p class="cx-lead ho-lead">' + esc(t('txT')) + '</p>' +
+      (src ? '<section class="ho-al"><p><b>' + esc(t('txFrom')) + ': ' + esc(XC.who(src)) + '</b>' + (XC.platform(src.link) ? ' · ' + esc(XC.platform(src.link)) : '') + '<br><small>' + esc(src.hook || segs[0] || '') + (src.views ? ' · ' + esc(t('txViews', {v: S.fmtViews ? S.fmtViews(src.views) : String(src.views)})) : '') + '</small>' + (/^https:\/\//.test(src.link || '') ? '<br><a href="' + esc(src.link) + '" target="_blank" rel="noopener">' + esc(t('txWatch')) + ' ›</a>' : '') + '</p></section>' : '') +
+      (ask ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('txAsk')) + '</span></p>' : '') +
+      (back && back.words ? '<p class="ho-fine ho-near"><button type="button" class="wk-go" data-tx="orig">' + esc(t(x.showOrig ? 'txNew' : 'txOrig')) + '</button></p>' : '');
+    var body2 = segs.length ? '<ol class="ho-tx-segs">' + segs.map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('') + '</ol>' +
+      '<p class="ho-fine ho-near">' + esc(t('txSec', {s: XC.seconds(sh.text)})) + (XC.current(j).voice ? ' · ' + esc(t('txVoice', {v: XC.current(j).voice})) : '') + '</p>' : '<p class="ho-then">' + esc(t('txNone')) + '</p>';
+    var tiles = '<div class="ho-tx-tiles">' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="copy1"><span>' + esc(x.copyI > 0 ? (x.copyI >= segs.length ? t('txCopiedAll') : t('txCopyN', {a: x.copyI + 1, i: segs.length})) : t('txCopy1', {i: segs.length})) + '</span></button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="copyall"><span>' + esc(t('txCopyAll')) + '</span></button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="lang"><span>' + esc(t('txTranslate')) + '</span></button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="remix"><span>' + esc(t('txRemix')) + '</span></button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="swipe"><span>' + esc(t('txOther')) + '</span></button>' +
+      '<button type="button" class="ld-btn ld-btn--glass" data-tx="creator"><span>' + esc(t('txCreator')) + '</span></button></div>' +
+      '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="tuse"><span>' + esc(t('txUse')) + '</span></button>' + (x.msg ? '<p class="cx-msg is-on" role="status">' + esc(x.msg) + '</p>' : '');
+    if (x.mode === 'lang') return '<div class="cx ho ho--text">' + head + '<div class="ho-tx-tiles">' + LANGS.map(function (lg) { return '<button type="button" class="ld-btn ld-btn--glass" data-tx="langgo" data-v="' + lg[0] + '"><span>' + esc(lg[1]) + '</span></button>'; }).join('') + '</div><button type="button" class="st-quiet ho-del" data-tx="back">' + esc(t('rvSkip')) + '</button></div>';
+    if (x.mode === 'swipe') {
+      var l = ((j.payload && j.payload.scripts) || []).filter(function (y) { return y.id !== sh.id; });
+      return '<div class="cx ho ho--text">' + head + (l.length ? l.map(function (y) {
+        return '<button type="button" class="ld-row ho-pick ho-tx-card" data-tx="pick" data-v="' + esc(y.id) + '"><span><b>' + esc(XC.who(y)) + '</b><br><small>' + esc(y.hook || XC.segments(y.script)[0] || '') + (y.views ? ' · ' + esc(t('txViews', {v: S.fmtViews ? S.fmtViews(y.views) : String(y.views)})) : '') + ' · ' + esc(t('txSec', {s: y.spoken_seconds || XC.seconds(y.script)})) + '</small></span></button>';
+      }).join('') : '<p class="ho-then">' + esc(t('txNone')) + '</p>') + '<button type="button" class="st-quiet ho-del" data-tx="back">' + esc(t('rvSkip')) + '</button></div>';
+    }
+    if (x.mode === 'creator') {
+      var cs = back && back.candidates ? back.candidates : [];
+      return '<div class="cx ho ho--text">' + head + (cs.length ? cs.map(function (y) {
+        return '<button type="button" class="ld-row ho-pick ho-tx-card" data-tx="pick" data-v="' + esc(y.id) + '"><span><b>' + esc(XC.who(y)) + '</b><br><small>' + esc(y.hook || XC.segments(y.script)[0] || '') + (y.views ? ' · ' + esc(t('txViews', {v: S.fmtViews ? S.fmtViews(y.views) : String(y.views)})) : '') + '</small></span></button>';
+      }).join('') : '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('txAsk')) + '</span></p>') + '<button type="button" class="st-quiet ho-del" data-tx="back">' + esc(t('rvSkip')) + '</button></div>';
+    }
+    return '<div class="cx ho ho--text">' + head + body2 + tiles + '</div>';
+  }
+  function tpaint() { var b = tbody2(); if (b && ST && ST.text) b.innerHTML = textHTML(); }
+  function textPoll() {
+    clearTimeout(ST.textT); var me = ST; if (!me || !me.text) return;
+    ST.textT = setTimeout(function () {
+      if (ST !== me || !me.text) return;
+      CN.jobList().then(function (r) { if (ST !== me || !me.text || !r.ok) return; took(r); tpaint(); textPoll(); }, function () { textPoll(); });
+    }, EVERY);
+  }
+  function openText() {
+    var j = job(), me = ST; if (!j || !XC) return;
+    me.text = {srcId: '', showOrig: false, copyI: 0, mode: 'main', msg: ''};
+    P.push(TID, {title: t('txT'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { clearTimeout(me.textT); me.text = null; paint(true); } }, render: function (b) { b.addEventListener('click', ttap); }});
+    tpaint(); textPoll();
+  }
+  function askText(body2) {
+    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; x.busy = true; x.msg = ''; tpaint();
+    CN.call(Object.assign({action: 'job_textask', id: j.id}, body2)).then(function (r) {
+      if (ST !== me || !me.text) return; x.busy = false; var reps = Object.assign({}, j.reports || {}); reps.textask = {n: r.n || 1, at: new Date(now()).toISOString(), kind: body2.kind, lang: body2.lang || ''}; delete reps.textback; j.reports = reps; me.watching = r.watching === true; tpaint(); textPoll();
+    }, function (e) { if (ST !== me || !me.text) return; x.busy = false; if (!gate(e)) x.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); tpaint(); });
+  }
+  function useText() {
+    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; var sh = shownText(j); if (!sh.text) { x.msg = t('txNone'); return tpaint(); }
+    x.busy = true; x.msg = ''; tpaint();
+    CN.call({action: 'job_pick', id: j.id, script_id: sh.id || '', words: sh.text, lang: L}).then(function (r) {
+      if (ST !== me) return; x.busy = false;
+      var was = j.state; j.payload = Object.assign({}, j.payload || {}, {pick: {script_id: sh.id || '', words: sh.text, lang: L, via: 'picker'}});
+      var reps = Object.assign({}, j.reports || {}); reps.pick = {n: r.n || 1, at: new Date(now()).toISOString(), stale: was === 'preview_ready', script_id: sh.id || ''}; delete reps.textask; delete reps.textback;
+      if (was === 'preview_ready') { delete reps.preview; delete reps.stuck; j.state = r.state || 'queued'; j.progress = null; j.started_at = null; j.preview_at = null; }
+      j.reports = reps; me.watching = r.watching === true; me.text = null; clearTimeout(me.textT); P.close(TID); me.msg = t('txUsed'); me.since = Date.now(); paint(); address(); tick();
+    }, function (e) { if (ST !== me || !me.text) return; x.busy = false; if (!gate(e)) x.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); tpaint(); });
+  }
+  function ttap(e) {
+    var b = e.target.closest ? e.target.closest('[data-tx]') : null, x = ST && ST.text, j = job(); if (!b || !x || !j) return; var k = b.getAttribute('data-tx'), v = b.getAttribute('data-v');
+    if (k === 'back') { x.mode = 'main'; return tpaint(); }
+    if (k === 'orig') { x.showOrig = !x.showOrig; return tpaint(); }
+    if (k === 'copy1' || k === 'copyall') {
+      var sh = shownText(j), segs = XC.segments(sh.text); if (!segs.length) return;
+      if (k === 'copyall') return S.copy(sh.text).then(function () { x.msg = t('txCopiedAll'); tpaint(); });
+      var stp = XC.copyStep(x.copyI, segs.length); if (stp.done) { x.copyI = 0; return tpaint(); }
+      return S.copy(segs[stp.i]).then(function () { if (ST && ST.text === x) { x.copyI = stp.next; tpaint(); } });
+    }
+    if (k === 'lang') { x.mode = 'lang'; return tpaint(); }
+    if (k === 'langgo') { x.mode = 'main'; return askText({kind: 'translate', lang: v}); }
+    if (k === 'remix') return askText({kind: 'remix'});
+    if (k === 'swipe') { x.mode = 'swipe'; return tpaint(); }
+    if (k === 'creator') { x.mode = 'creator'; var bk = C.textbackOf(j); if (!(bk && bk.candidates)) askText({kind: 'creator'}); return tpaint(); }
+    if (k === 'pick') { x.srcId = v; x.mode = 'main'; x.showOrig = false; x.copyI = 0; return tpaint(); }
+    if (k === 'tuse') return useText();
+  }
   /* the preview is not right: said here, made again for no video time (30 Dec 2026: before, that was a trip to the assistant's chat) */
   function canChange(j) { return !!(ST && ST.can.again && j && j.state === 'preview_ready'); }
   function stepsHTML(b) {
@@ -130,7 +248,7 @@
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : pics(j);
     return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
-      '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
+      '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j) + textBtn(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
   function slow(j) { var b = bar(j) || {sec: 0}; return b.sec >= SLOW || !!b.opened; }
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
@@ -208,7 +326,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', autoHTML(j) ? 1 : 0, ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(C.bornOf(j)) : ''].join('|');
+    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', autoHTML(j) ? 1 : 0, ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(C.bornOf(j)) : '', v === 'prev' && j ? JSON.stringify(marksOf(j)) + (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -358,10 +476,16 @@
   /* the person's Yes to the preview: the last thing they have to do. The answer says whether the assistant is looking right now */
   /* how: yes (as it stands), loop (only the best 15 s move), all (every picture moves); sure: they were told that it goes over the week */
   function yes(how, sure) {
-    var me = ST, j = job(), b; if (!j || me.busy) return; clearTimeout(sure2T); me.sure2 = ''; me.busy = 'yes'; me.msg = ''; paint(true);
+    var me = ST, j = job(), b; if (!j || me.busy) return;
+    /* a picture the person marked wrong is never approved over: retry it first, or keep it after all in the check */
+    if (RV && RV.state(files(j), marksOf(j)).approveBlocked) { me.msg = t('rvBlock'); paint(true); var rb = body() && body().querySelector('[data-ho="review"]'); if (rb) try { rb.focus({preventScroll: false}); } catch (e) { } return; }
+    clearTimeout(sure2T); me.sure2 = ''; me.busy = 'yes'; me.msg = ''; paint(true);
     b = {action: 'job_approve', id: j.id}; if (PL() && me.can.plan) { b.sure = sure === true; if (how === 'loop') b.loop = C.PLAN.sec; if (how === 'all') b.loop = 0; }
     CN.call(b).then(function (r) {
-      if (ST !== me) return; me.busy = ''; me.watching = r.watching === true; me.copied = false; j.state = r.state || 'approved'; if (!j.approved_at) j.approved_at = new Date(now()).toISOString(); me.since = Date.now(); paint(); address(); tick();
+      if (ST !== me) return; me.busy = ''; me.watching = r.watching === true; me.copied = false; j.state = r.state || 'approved'; if (!j.approved_at) j.approved_at = new Date(now()).toISOString();
+      /* the approved set flows into the saved style: these pictures, as they stand, are the ones that were kept */
+      if (RV) { RV.sigSave(RV.sigAdd(RV.sigLoad(), shots(j).map(function (f) { return f.name; }), [])); marksSet(j, null); }
+      me.since = Date.now(); paint(); address(); tick();
     }, function (e) { if (ST !== me) return; me.busy = ''; if (e && e.body && e.body.plan && PL()) PL().took(e.body.plan, e.body.now); if (!over(e) && !gate(e)) me.msg = t('hoFail'); paint(true); tick(); });
   }
   /* the server counted more than this page knew (another video was approved meanwhile): the card shows the new numbers, nothing was started */
@@ -411,6 +535,9 @@
     var b = e.target.closest ? e.target.closest('[data-ho]') : null, w = ST && ST.wrong; if (!b || !w || w.busy) return; var k = b.getAttribute('data-ho'), v = b.getAttribute('data-v'), i;
     if (k === 'why') { i = w.why.indexOf(v); if (i >= 0) w.why.splice(i, 1); else w.why.push(v); w.msg = ''; w.sure = false; wpaint(); if (v === 'other' && i < 0) { var x = wbody().querySelector('.ho-note'); if (x) try { x.focus(); } catch (e2) { } } return; }
     if (k !== 'redo') return; var me = ST, j = job(), note = w.why.indexOf('other') >= 0 ? w.note : '', rb; if (!j) return;
+    /* 30 Dec 2026 (night): "Text or voice is wrong" on a preview no longer goes straight to a new preview: it opens the
+       text picker, where the person sees the text, changes it, and confirms it. Only a confirmed text is made again. */
+    if (w.prev && w.why.indexOf('sound') >= 0 && XC && ST.can.pick) { me.wrong = null; P.close(WID); return openText(); }
     if (w.prev) { w.busy = true; w.msg = ''; wpaint(); return again({why: w.why, note: note}).catch(function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (!gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'chMax' : 'hoFail'); wpaint(); }); }
     rb = {action: 'job_redo', id: j.id, why: w.why, note: note};
     if (PL() && me.can.plan && j.sec) { if (C.fitOf(PL().get(), needOf(j, w)).over > 0 && !w.sure) { w.sure = true; return wpaint(); } rb.sure = w.sure === true; }
@@ -422,6 +549,92 @@
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':official']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e3) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
     }, function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (er && er.body && er.body.plan && PL()) PL().took(er.body.plan, er.body.now); if (!over(er) && !gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'rdMax' : 'hoFail'); wpaint(); });
+  }
+  /* ---------- the picture check (30 Dec 2026, night, Emmanuel): swipe through the preview's pictures, inside this page ----------
+     Right = keep, down = wrong (buttons say the same, for hands that cannot swipe). A grid shows all at once; a tap there
+     opens that picture in the swipe view. Retry sends exactly the wrong slots to the assistant, which remakes only those
+     and sends the whole preview again; then this page says "Retried and finished" and the check can be run once more. */
+  function rbody() { var el = P.get(VID); return el ? el.querySelector('.st-pg-b') : null; }
+  function rstate() { var j = job(); return j && ST.review ? RV.state(files(j), ST.review.marks) : null; }
+  function reviewHTML() {
+    var j = job(), r = ST.review, l = RV.slots(files(j)), st = rstate(); if (!j || !l.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
+    var head = '<p class="cx-lead ho-lead">' + esc(t('rvT')) + '</p><p class="ho-fine ho-near">' + esc(t('rvSub')) + '</p>';
+    var foot = (st.canRetry ? btn('rretry', t('rvRetry', {i: st.wrong.length}), 'ld-btn--primary') + '<p class="ho-fine ho-near">' + esc(t('rvRetryS')) + '</p>' : '') +
+      (st.approveBlocked ? '<p class="ho-fine ho-near">' + esc(t('rvBlock')) + '</p>' : btn('rapprove', t('rvApprove'), st.canRetry ? 'ld-btn--glass' : 'ld-btn--primary')) +
+      '<button type="button" class="st-quiet ho-del" data-rv="skip">' + esc(t('rvSkip')) + '</button>' + (r.msg ? '<p class="cx-msg is-on" role="status">' + esc(r.msg) + '</p>' : '');
+    if (r.mode === 'grid') {
+      return '<div class="cx ho ho--review">' + head + '<div class="ho-pics ho-rv-grid">' + l.map(function (f, i) {
+        var m = r.marks[f.name]; return '<a href="#" data-rv="open" data-i="' + i + '" class="' + (m === 'wrong' ? 'ho-rv-is-wrong' : m === 'keep' ? 'ho-rv-is-keep' : '') + '"><img alt="" loading="lazy" src="' + esc(f.url) + '"><b aria-hidden="true">' + (m === 'wrong' ? '✕' : m === 'keep' ? '✓' : '') + '</b></a>';
+      }).join('') + '</div>' + btn('rmode', t('rvOne'), 'ld-btn--glass') + foot + '</div>';
+    }
+    var i = Math.min(r.i, l.length - 1), f = l[i], m = r.marks[f.name];
+    return '<div class="cx ho ho--review">' + head +
+      '<div class="ho-rv-card' + (m === 'wrong' ? ' ho-rv-is-wrong' : m === 'keep' ? ' ho-rv-is-keep' : '') + '"><img alt="" src="' + esc(f.url) + '"><span class="ho-rv-pos">' + esc(t('rvPos', {a: i + 1, b: l.length})) + (m ? ' · ' + esc(t(m === 'wrong' ? 'rvWrong' : 'rvKeep')) : '') + '</span></div>' +
+      '<div class="ho-rv-two"><button type="button" class="ld-btn ld-btn--glass" data-rv="wrong"><span>↓ ' + esc(t('rvWrong')) + '</span></button><button type="button" class="ld-btn ld-btn--primary" data-rv="keep"><span>' + esc(t('rvKeep')) + ' →</span></button></div>' +
+      btn('rmode', t('rvGrid'), 'ld-btn--glass') + foot + '</div>';
+  }
+  function rpaint() { var b = rbody(); if (b && ST && ST.review) b.innerHTML = reviewHTML(); }
+  function review() {
+    var j = job(), me = ST; if (!j || !RV || !shots(j).length) return;
+    me.review = {i: 0, mode: 'swipe', marks: marksOf(j), msg: ''};
+    P.push(VID, {title: t('rvT'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.review = null; paint(true); } }, render: function (b) {
+      b.addEventListener('click', rtap);
+      var sx = 0, sy = 0;
+      b.addEventListener('touchstart', function (e) { var x = e.changedTouches && e.changedTouches[0]; if (x) { sx = x.clientX; sy = x.clientY; } }, {passive: true});
+      b.addEventListener('touchend', function (e) {
+        if (!ST || !ST.review || ST.review.mode !== 'swipe') return; var x = e.changedTouches && e.changedTouches[0]; if (!x) return;
+        var dx = x.clientX - sx, dy = x.clientY - sy; if (Math.abs(dx) < 60 && Math.abs(dy) < 60) return;
+        rmark(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'keep' : null) : (dy > 0 ? 'wrong' : null));
+      }, {passive: true});
+    }});
+    rpaint();
+  }
+  function rmark(what) {
+    var r = ST && ST.review, j = job(); if (!r || !j || !what) return; var l = RV.slots(files(j)); if (!l.length) return;
+    var i = Math.min(r.i, l.length - 1); r.marks = RV.mark(r.marks, l[i].name, what); marksSet(j, r.marks);
+    var st = rstate(), nx = l.findIndex(function (f, k) { return k > i && !r.marks[f.name]; }); r.i = nx >= 0 ? nx : st.open.length ? l.findIndex(function (f) { return !r.marks[f.name]; }) : Math.min(i + 1, l.length - 1);
+    r.msg = ''; rpaint();
+  }
+  function doRetry() {
+    var me = ST, j = job(), r = me.review; if (!j || !r || r.busy) return; var slots = RV.retrySlots(files(j), r.marks); if (!slots.length) return;
+    r.busy = true; r.msg = ''; rpaint();
+    CN.call({action: 'job_retry', id: j.id, slots: slots}).then(function (x) {
+      if (ST !== me) return;
+      /* the wrong ones flow into the saved style now; their marks go, the kept ones stay for the new round */
+      RV.sigSave(RV.sigAdd(RV.sigLoad(), [], slots)); slots.forEach(function (n) { delete r.marks[n]; }); marksSet(j, r.marks);
+      var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q];
+      reps.retry = {n: x.n || ((reps.retry || {}).n || 0) + 1, at: new Date(now()).toISOString(), slots: C.retryFrom({slots: slots}, j) ? C.retryFrom({slots: slots}, j).slots : []};
+      j.state = x.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null; me.watching = x.watching === true;
+      me.review = null; P.close(VID); me.since = Date.now(); paint(); address(); tick();
+    }, function (e) { if (ST !== me || !me.review) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); rpaint(); });
+  }
+  function rtap(e) {
+    var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.review; if (!b || !r || r.busy) return; var k = b.getAttribute('data-rv');
+    if (k === 'keep' || k === 'wrong') return rmark(k);
+    if (k === 'open') { e.preventDefault(); r.i = +b.getAttribute('data-i') || 0; r.mode = 'swipe'; return rpaint(); }
+    if (k === 'rmode') { r.mode = r.mode === 'grid' ? 'swipe' : 'grid'; return rpaint(); }
+    if (k === 'skip') { P.close(VID); return; }
+    if (k === 'rretry') return doRetry();
+    if (k === 'rapprove') { var j = job(); P.close(VID); if (j) return yes('yes'); }
+  }
+  /* ---------- the saved style: what it holds, and forgetting it ---------- */
+  function gbody() { var el = P.get(GID); return el ? el.querySelector('.st-pg-b') : null; }
+  function styleHTML() {
+    var sig = RV.sigLoad(), k = RV.sigCount(sig, 'kept'), w = RV.sigCount(sig, 'wrong');
+    return '<div class="cx ho ho--style">' + lead('rvSigT') + '<p class="ho-then">' + esc(sig.jobs ? t('rvSigBody', {k: k, w: w}) : t('rvSigNone')) + '</p>' +
+      (RV.sigText(sig) ? '<p class="ho-text">' + esc(RV.sigText(sig)) + '</p>' : '') +
+      (sig.jobs ? btn('sigreset', t(ST.sigSure ? 'rvSigSure' : 'rvSigReset'), 'ld-btn--glass') : '') + '</div>';
+  }
+  function style() {
+    var me = ST; if (!RV) return; me.sigSure = false;
+    P.push(GID, {title: t('rvSigSee'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.sigSure = false; paint(true); } }, render: function (b) {
+      b.addEventListener('click', function (e) {
+        var x = e.target.closest ? e.target.closest('[data-ho="sigreset"]') : null; if (!x || !ST) return;
+        if (!me.sigSure) { me.sigSure = true; var g = gbody(); if (g) g.innerHTML = styleHTML(); return; }
+        RV.sigSave(RV.sigNew()); me.sigSure = false; P.close(GID);
+      });
+    }});
+    var g = gbody(); if (g) g.innerHTML = styleHTML();
   }
   function del() {
     var me = ST; clearTimeout(sureT);
@@ -441,6 +654,10 @@
     if (k === 'open') { ST.went = true; if (!ST.copied) copy(); return openApp(e); }      /* the sentence is on the clipboard either way */
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
     if (k === 'wrong') return wrong();
+    if (k === 'review') return review();
+    if (k === 'text2') return openText();
+    if (k === 'skiprev') return yes('yes');
+    if (k === 'style') return style();
     if (k === 'text') return text(job());
     if (k === 'save') return save();
     if (k === 'pics') return savePics();
@@ -465,5 +682,7 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
     var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('pvOkT') : '';
   }
-  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
+  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
+    /* the saved content signature, for whoever sends a job (connect.js reads the same store through review-core) */
+    sig: function () { return RV ? RV.sigTextStored() : ''; }};
 })();

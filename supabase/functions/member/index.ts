@@ -3,6 +3,10 @@
 //   {action:"status"}            signed in: {member, owner, cents, refresh}. Paid members are found in Stripe (active subscription
 //                                 with metadata uid) and cached in the person's app_metadata.lowi_member_until (read by RLS).
 //   {action:"checkout"}          signed in: a Stripe Checkout page for the monthly membership at the current price.
+//   {action:"mine"}              signed in (30 Dec 2026): the person's own running membership from Stripe: {running, cents, currency,
+//                                 until, ending}. running false = nothing is being charged.
+//   {action:"cancel", on}        signed in (30 Dec 2026): on = true ends it at the end of the paid month (no further payment), on = false
+//                                 keeps it after all. Only ever the caller's own; the same answer as "mine", read back from Stripe.
 //   {action:"users"}             owner only: everyone with email, name and member state.
 //   {action:"grant", uid, on}    owner only: let someone in for free (app_metadata.lowi_member_grant), or take it back.
 //   {action:"price", euros}      owner only: new monthly price; new checkouts use it at once (Stripe product default price).
@@ -54,6 +58,32 @@ async function subscription(uid: string) {
   }
   return null;
 }
+/* 30 Dec 2026: everything of this person that can still take money (also when the last payment failed); null = Stripe did not answer.
+   Stripe's list leaves ended ones out by itself. */
+const LIVE = ["active", "trialing", "past_due", "unpaid"];
+async function running(uid: string): Promise<any[] | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(uid)) return [];
+  const mine = (d: any) => (Array.isArray(d) ? d : []).filter((x: any) => x?.metadata?.uid === uid && LIVE.includes(String(x.status)));
+  try {
+    const s = await stripe("subscriptions/search?limit=100&query=" + encodeURIComponent("metadata['uid']:'" + uid + "'")), hit = mine(s?.data);
+    if (hit.length) return hit;
+    const pages = Array.isArray(s?.data) ? 1 : 30; let after = "";
+    for (let page = 0; page < pages; page++) {
+      const l = await stripe("subscriptions?limit=100" + (after ? "&starting_after=" + encodeURIComponent(after) : "")); if (!Array.isArray(l?.data)) return null;
+      const m = mine(l.data); if (m.length) return m;
+      if (!l.has_more || !l.data.length) break;
+      after = l.data[l.data.length - 1].id;
+    }
+    return [];
+  } catch (_e) { return null; }
+}
+/* what the person reads about it. The same shape after "cancel", so the page always shows what Stripe says, never what was hoped for. */
+function card(subs: any[]) {
+  if (!subs.length) return { running: false, cents: 0, currency: "eur", until: "", ending: false };
+  const it = (x: any) => x.items?.data?.[0] || {}, end = (x: any) => Number(x.cancel_at || x.current_period_end || it(x).current_period_end || 0);
+  const pr = it(subs[0]).price || subs[0].plan || {}, u = Math.max(...subs.map(end));
+  return { running: true, cents: subs.reduce((n: number, x: any) => n + (Number(it(x).price?.unit_amount) || 0), 0), currency: String(pr.currency || "eur"), until: u ? new Date(u * 1000).toISOString() : "", ending: subs.every((x: any) => x.cancel_at_period_end === true || !!x.cancel_at) };
+}
 const CURS = ["eur", "usd", "gbp", "chf"];
 /* the owner's price, read with the service role: {cents, currency, stripe_price} or null (no price set, or the SQL not live yet) */
 async function setting(): Promise<{ cents: number; currency: string; stripe_price: string } | null> {
@@ -85,11 +115,24 @@ Deno.serve(async (req) => {
     const r = await rpc(auth, "studio_open_set", { p_open: b.open === true }); if (typeof r !== "boolean") return out(req, 502, { error: "failed" });
     return out(req, 200, { ok: true, open: r });
   }
+  if (a === "mine" || a === "cancel") {   /* before the product and the price: ending it must work whatever else is not there */
+    if (anon) return out(req, 401, { error: "sign_in" });
+    const subs = await running(user.id); if (!subs) return out(req, 502, { error: "stripe" });
+    if (a === "mine") return out(req, 200, card(subs));
+    const now: any[] = [];
+    for (const x of subs) {
+      let r: any = null; try { r = await stripe("subscriptions/" + x.id, { cancel_at_period_end: b.on === false ? "false" : "true" }); } catch (_e) { /* told below */ }
+      if (!r?.id || r.cancel_at_period_end !== (b.on !== false)) { console.error("cancel", String(r?.error?.code || r?.error?.type || "no answer")); return out(req, 502, { error: "stripe" }); }
+      now.push(r);
+    }
+    return out(req, 200, card(now));
+  }
+  const paid = !anon && !!am.lowi_member_until;   /* has paid before: only they get the row "Your membership" */
   const open = (await rpc(auth, "studio_open")) === true;
   const known = owner || am.lowi_member_grant === true || Date.parse(am.lowi_member_until || "") > Date.now();
   /* in already (a member, or the lock is off and this is a real account): no need to ask Stripe, and Stripe being slow or down
      never keeps a member out. Only the gate (the price) and the owner's panel need Stripe. */
-  if (a === "status" && !owner && (known || (open && !anon))) return out(req, 200, { member: true, owner: false, cents: 0, refresh: false, open, anon });
+  if (a === "status" && !owner && (known || (open && !anon))) return out(req, 200, { member: true, owner: false, cents: 0, refresh: false, open, anon, paid });
   const p = await product(); if (!p?.id) { if (a === "status" && owner) return out(req, 200, { member: true, owner, cents: 0, refresh: false, open, anon }); return out(req, 502, { error: "stripe" }); }
   const set = await setting();
   const cents = set ? set.cents : Number(p.default_price?.unit_amount) || 0, currency = set ? set.currency : CURS.includes(String(p.default_price?.currency)) ? String(p.default_price.currency) : "eur";
@@ -100,7 +143,7 @@ Deno.serve(async (req) => {
       const end = mine ? Number(mine.current_period_end || mine.items?.data?.[0]?.current_period_end || 0) : 0;
       if (mine) { member = true; refresh = await setMeta(user.id, { lowi_member_until: new Date(((end || Date.now() / 1000 + 2678400) + 86400) * 1000).toISOString() }); }
     }
-    return out(req, 200, { member, owner, cents, currency, refresh, open, anon });
+    return out(req, 200, { member, owner, cents, currency, refresh, open, anon, paid: paid || (member && !known) });
   }
   if (a === "checkout") {
     if (anon) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold a membership: register first */

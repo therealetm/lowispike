@@ -5797,3 +5797,18 @@ there ... fast and efficient and simplistic."
 - **The icon carries the sign-in** (`LowiHandoff.carry`): while the Home Screen page is up, the manifest's start address holds a one-time code. If the
   phone does not pass it on, the app shows "Paste sign-in" and the log-in fields. Not tried on a real iPhone yet.
 - **The language is known before the first word is drawn** (`<html lang>` in the head): a German phone no longer sees English for a moment.
+
+## 30 Dec 2026 (night): who can start paying can stop
+
+Emmanuel sent a video of a founder who lets AI customers sue his own terms and asked "do you think we need it?". Read that way, our own rules
+had one real hole, and it was not in a text: the Creator Studio had a button to start the monthly payment and none to stop it, and deleting
+the account left the payment running with nobody able to sign in and end it.
+
+- **Your membership** (`studio/member.js` `mine`): on the person's own page in the Studio, only for someone who has ever paid: the price, the
+  next payment, **End membership**, one question, and then the date until which everything still works. "Keep it after all" takes it back.
+- What it shows is what Stripe answers. "Ended" is never said before it is; no answer is a red box with "Try again".
+- It always ends with the month that is paid. **No refund is made by the app**; money back is Emmanuel's decision.
+- **Deleting the account stops the payment first** (`delete-my-account`, `owner-delete-account`). If that cannot be done, nothing is deleted.
+- The paywall says before paying that it is month by month and where to end it.
+- Not done here, because a lawyer has to say how: terms of use, the 14-day withdrawal with its own button, ending without signing in, and the
+  confirmation by email.

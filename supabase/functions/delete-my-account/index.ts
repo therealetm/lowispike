@@ -75,6 +75,32 @@ async function removeStudio(uid: string): Promise<number> {
   return left;
 }
 
+// 30 Dec 2026: a monthly membership of the Creator Studio ends with the account. Before, the account went and the payment went on, with
+// nobody left who could sign in and stop it. It is set to end with the month that is paid already (no further payment), BEFORE anything
+// is deleted; when Stripe does not answer and this person has ever paid, nothing is deleted and they are told to try again.
+// Someone who never paid is never held up by Stripe. The same lines are in delete-my-account and owner-delete-account.
+async function stopPaying(uid: string, everPaid: boolean): Promise<boolean> {
+  const key = Deno.env.get("STRIPE_SECRET_KEY") || ""; if (!key || !/^[0-9a-f-]{36}$/i.test(uid)) return !everPaid;
+  const ask = async (path: string, form?: Record<string, string>) => {
+    const r = await fetch("https://api.stripe.com/v1/" + path, form ? { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) } : { headers: { Authorization: "Bearer " + key } });
+    return await r.json();
+  };
+  const mine = (d: unknown) => (Array.isArray(d) ? d : []).filter((x) => x?.metadata?.uid === uid && ["active", "trialing", "past_due", "unpaid"].includes(String(x.status)));
+  try {
+    const s = await ask("subscriptions/search?limit=100&query=" + encodeURIComponent("metadata['uid']:'" + uid + "'"));
+    let subs = mine(s?.data);
+    if (!subs.length) {   // search runs a minute behind a new payment and is not offered everywhere: the list too
+      const pages = Array.isArray(s?.data) ? 1 : 30; let after = "";
+      for (let page = 0; page < pages && !subs.length; page++) {
+        const l = await ask("subscriptions?limit=100" + (after ? "&starting_after=" + encodeURIComponent(after) : "")); if (!Array.isArray(l?.data)) return !everPaid;
+        subs = mine(l.data); if (!l.has_more || !l.data.length) break; after = l.data[l.data.length - 1].id;
+      }
+    }
+    for (const x of subs) { if (x.cancel_at_period_end === true) continue; const r = await ask("subscriptions/" + x.id, { cancel_at_period_end: "true" }); if (r?.cancel_at_period_end !== true) return false; }
+    return true;
+  } catch { return !everPaid; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (req.method !== "POST") return out(req, 405, { ok: false, error: "method" });
@@ -87,6 +113,8 @@ Deno.serve(async (req) => {
   let body: { confirm?: unknown; endpoint?: unknown } = {};
   try { body = await req.json(); } catch { /* empty body */ }
   if (body.confirm !== "DELETE") return out(req, 400, { ok: false, error: "confirm" });
+
+  if (!(await stopPaying(me.id, !!me.app_metadata?.lowi_member_until))) return out(req, 503, { ok: false, error: "payment" });
 
   // the whole account in one transaction: on any error Postgres rolls back and nothing was deleted
   const { data, error } = await admin.rpc("lowi_delete_account", { uid: me.id });

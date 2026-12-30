@@ -35,7 +35,7 @@ test('a locked lesson comes without its text: its title is translated, nothing i
 test('the page: words before the rules, the form edits the original, no "in English" any more', () => {
   const S = R('studio/school.js'), H = R('studio/index.html'), at = s => H.indexOf(s);
   assert.ok(at('school-words.js?v=') > 0 && at('school-words.js?v=') < at('school-core.js?v='));
-  assert.match(S, /C\.local\(x, W\.StudioSchoolWords, L\)/); assert.match(S, /if \(x && x\.own\) x = x\.own;/);
+  assert.match(S, /C\.local\(x, W\.StudioSchoolWords, LL\)/, 'LL = the language, or Japanese on a Japanese phone (30 Dec 2026, evening)'); assert.match(S, /if \(x && x\.own\) x = x\.own;/);
   assert.ok(!/auf Englisch|en inglés/.test(S));
   const fn = new Function('return ' + /function voiceSrc\(u\) \{.*\}/.exec(S)[0])();
   assert.strictEqual(fn('https://lowispike.com/studio/school-audio/de/lesson-7.mp3'), 'school-audio/de/lesson-7.mp3');

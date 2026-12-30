@@ -23,7 +23,7 @@
     const VOICES = { en: 'en-US-AvaNeural', de: 'de-DE-SeraphinaMultilingualNeural', es: 'es-ES-XimenaNeural' };
     const BCP = { en: 'en-US', de: 'de-DE', es: 'es-ES' };
     const NAME = 'Misty';   // clips are recorded with the standard name; a title that says another name is left out of the speech
-    const L = l => (l === 'de' || l === 'es') ? l : 'en';
+    const L = l => (l === 'de' || l === 'es' || l === 'ja') ? l : 'en';   /* ja (30 Dec 2026): only recordings made for us */
     const fill = (s, v) => String(s || '').replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m));
     /* Is the title worth saying? Only when it adds something the text does not already say (Emmanuel, 22 Oct 2026: "it reads the
        title, so it sounds very repetitive ... if the title and the text aren't repetitive, then I guess it can"). Rule: the title is
@@ -76,6 +76,8 @@
             const alt = spoken(st, l, 'Someone');
             if (alt.key !== st.id) out.push(Object.assign({ lang: l }, alt));
         }
+        /* the cards that are also in Japanese (30 Dec 2026): never a voice of ours, only a recording */
+        for (const st of steps) if (st.text && st.text.ja) out.push(Object.assign({ lang: 'ja' }, spoken(st, 'ja', NAME)));
         return out;
     }
     /* where in the spoken string one of the cue phrases starts (Try it now wiggle); -1 when none is said. ’ and ' count the same. */
@@ -91,7 +93,7 @@
     const RATES = [1, 1.5, 2];
     const okRate = r => RATES.indexOf(Number(r)) >= 0;
     const nextRate = r => { const k = RATES.indexOf(Number(r)); return RATES[(k + 1) % RATES.length]; };   /* unknown -> 1x */
-    const rateLabel = (r, lang) => { const v = okRate(r) ? Number(r) : 1, l = L(lang); return (l === 'en' ? String(v) : String(v).replace('.', ',')) + '\u00d7'; };
+    const rateLabel = (r, lang) => { const v = okRate(r) ? Number(r) : 1, l = L(lang); return (l === 'en' || l === 'ja' ? String(v) : String(v).replace('.', ',')) + '\u00d7'; };
     const api = { VOICES, BCP, NAME, ONLY_CLIPS: true, spoken, cards, plan, titleAdds, cueIndex, RATES, nextRate, rateLabel, KEY: 'lowi.tutorial.voice.v1', RATE_KEY: 'lowi.tutorial.voice.rate.v1', CACHE: 'lowi-voice-v1', DIR: 'tutorial-voice/' };
     if (typeof module === 'object' && module.exports) module.exports = api;
     if (!root || !root.document || root.LowiTutorialVoice) return;
@@ -101,9 +103,10 @@
     const UI = {
         en: { on: 'Read aloud', off: 'Stop reading aloud' },
         de: { on: 'Vorlesen', off: 'Vorlesen ausschalten' },
-        es: { on: 'Leer en voz alta', off: 'Dejar de leer en voz alta' }
+        es: { on: 'Leer en voz alta', off: 'Dejar de leer en voz alta' },
+        ja: { on: '読み上げる', off: '読み上げを止める' }
     };
-    const RATE_UI = { en: 'Voice speed {r}', de: 'Sprechtempo {r}', es: 'Velocidad de voz {r}' };   /* the speed pill's label */
+    const RATE_UI = { en: 'Voice speed {r}', de: 'Sprechtempo {r}', es: 'Velocidad de voz {r}', ja: '読み上げの速さ {r}' };   /* the speed pill's label */
     const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD/83DAAAAAAAAAAAAASW5mbwAAAA8AAAAIAAAD+gBHR0dHR0dHR0dHR0diYmJiYmJiYmJiYmJ8fHx8fHx8fHx8fHx8lpaWlpaWlpaWlpaWsbGxsbGxsbGxsbGxscvLy8vLy8vLy8vLy+Xl5eXl5eXl5eXl5eX///////////////8AAAAATGF2YzYyLjExAAAAAAAAAAAAAAAAJALUAAAAAAAAA/qOiXBeAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FMy4xMDEgKGJldGEgMylVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxFsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDEgKGJldGEgMylVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDEgKGJldGEgMylVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMSAoYmV0YSAzKVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMSAoYmV0YSAzKVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
     const SPK = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor"/>' +
         '<path class="lt-wave1" d="M15.2 9.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
@@ -209,7 +212,8 @@
         if (!el || offset < 0) return;
         if (el.textContent !== text) return;
         el.textContent = '';
-        const re = /\S+/g; let m, last = 0;
+        /* Japanese has no spaces: what lights up is a piece of the sentence, up to the next comma or full stop */
+        const re = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text) ? /[^\s、。！？]+[、。！？]*/g : /\S+/g; let m, last = 0;
         while ((m = re.exec(text))) {
             if (m.index > last) el.appendChild(D.createTextNode(text.slice(last, m.index)));
             const sp = D.createElement('span'); sp.className = 'lt-w'; sp.textContent = m[0]; el.appendChild(sp);

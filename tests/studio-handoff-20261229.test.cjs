@@ -58,12 +58,14 @@ test('the page an assistant reads: plain steps, the job with ready addresses, th
   /* evening: the signed addresses made the page so long that readers cut it off. They are asked for by name now (/put), the files and the rules are small pages of their own (read_first). Before: put_to and inputs with their links stood here. */
   assert.equal(back.put_to, undefined); assert.ok(back.names.includes('preview.mp4')); assert.match(back.if_you_hold_the_files_yourself, /&uploaded=<file name>, once for each/); assert.match(back.if_you_hold_the_files_yourself, /\/put\?job=j-1&name=/); assert.deepEqual(d.jobs[0].inputs, ['food.jpg']); assert.deepEqual(d.jobs[0].read_first.map(x => x.open), ['rules', 'inputs'].map(n => at + '/part?job=j-1&name=' + n)); assert.equal(d.jobs[0].payload.rules, undefined);
   assert.equal(d.jobs[0].tell_progress, at + '/progress?job=j-1&stage='); assert.equal(d.jobs[0].wait_for_ok, at + '/status?job=j-1&wait=' + CC.PASS.hold); assert.match(d.jobs[0].now, /FREE preview now/); assert.match(d.more_scripts, /\/search\?q=/); assert.match(d.more_scripts, /never for the dish/);
-  assert.match(d.stay_connected.best, /remote MCP servers that sign in with OAuth/); assert.ok(d.stay_connected.best.includes(F)); assert.match(d.stay_connected.best, /no key to copy/); assert.match(d.stay_connected.only_if_you_cannot, new RegExp('/go/' + TK + '/key\\?name=')); assert.match(d.stay_connected.only_if_you_cannot, /Never ask your person to copy a key/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the key comes first, it needs nobody's Yes on another page; the sign-in is still named. Before: `best` was the sign-in, `only_if_you_cannot` the key. */
+  assert.match(d.stay_connected.or, /remote MCP servers that sign in with OAuth/); assert.ok(d.stay_connected.or.includes(F)); assert.match(d.stay_connected.or, /no key to keep/); assert.match(d.stay_connected.key, new RegExp('/go/' + TK + '/key\\?name=')); assert.match(d.stay_connected.key, /does not expire/); assert.match(d.stay_connected.key, /Never ask your person to copy a key/); assert.match(d.stay_connected.then, /every minute/);
   assert.match(d.link_works, /as long as this video is open/); assert.equal(d.never.length, 4); assert.match(d.never[2], /Never make the official video before it is approved/);
   const photo = CC.passDoc(BASE, TK, { minutes: 180, jobs: [{ id: 'j-2', kind: 'talk_video', state: 'queued', payload: { make: 'photo' }, inputs: [] }] }).jobs[0]; assert.equal(photo.send_back.done, at + '/done?job=j-2&video_url=', 'a single photo has no preview: one address'); assert.equal(photo.wait_for_ok, '');
   assert.ok(!/uid|user_id|service|secret/i.test(all), 'no account id and no inner word on the page');
   const none = CC.passDoc(BASE, TK, { minutes: 5, keyed: true, jobs: [] });
-  assert.equal(none.steps.length, 0); assert.match(none.hello, /Nothing is waiting/); assert.match(none.link_works, /for 5 minutes/); assert.equal(none.more_scripts, '');
+  /* 30 Dec 2026: a link without a video is the way to connect: four steps, the key, the work, the schedule, one sentence. Before: "Nothing is waiting". */
+  assert.equal(none.steps.length, 0); assert.match(none.hello, /do connect_now, step by step/); assert.equal(none.connect_now.length, 4); assert.match(none.connect_now[0], new RegExp('/go/' + TK + '/key\\?name=')); assert.match(none.connect_now[1], /\/work\?wait=\d+ with the header Authorization: Bearer/); assert.match(none.connect_now[2], /every minute/); assert.equal(d.connect_now, undefined, 'a link for a video is about the video'); assert.match(none.link_works, /for 5 minutes/); assert.equal(none.more_scripts, '');
 });
 
 test('what the person pastes: one sentence and the address, in three languages, with no code and no step to come back for', () => {
@@ -154,7 +156,7 @@ test('the function: the pass is traded for a key that stays, as often as needed,
   const db = world();
   await withWorld(db, async ({ app, get, raw }) => {
     const P = (await app('session.lena.x', { action: 'pass_open' })).j.url;
-    let r = await get(P + '/key?name=Muse'); assert.equal(r.status, 200); assert.match(r.j.access_token, /^[A-Za-z0-9_-]{43,}$/); assert.match(r.j.keep, /remote MCP server with OAuth/); assert.equal(r.j.mcp, F);
+    let r = await get(P + '/key?name=Muse'); assert.equal(r.status, 200); assert.match(r.j.access_token, /^[A-Za-z0-9_-]{43,}$/); assert.match(r.j.keep, /Never ask your person to copy one/); assert.ok(r.j.next.includes(F + '/work?wait='), 'and what to do with it at once (30 Dec 2026)'); assert.equal(r.j.mcp, F);
     const key = r.j.access_token; assert.equal(db.links[0].hash, sha(key)); assert.equal(db.links[0].name, 'Muse'); for (const l of db.log) assert.ok(!l.path.includes(key) && !l.body.includes(key), 'only the hash of the key reaches the database');
     r = await app('session.lena.x', { action: 'link_state' }); assert.equal(r.j.on, true); assert.equal(r.j.links[0].name, 'Muse');
     const m = await raw(new Request(F, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: 'Bearer ' + key }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) }));
@@ -236,10 +238,14 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
 });
 
 /* ---------------- the pages ---------------- */
-test('the hand-off page: two taps, then the finished video in the same place; no code, no Yes, nothing by itself', () => {
+test('the hand-off page: one button, then the finished video in the same place; no code, no Yes, nothing by itself', () => {
   /* night: the page follows the whole way of a video; the two taps are one part of it (taps()), and connecting needs no pass any more: the
      sentence holds the one address everybody may know, the sign-in does the rest. Before: a pass for connecting too. */
-  assert.match(HO, /W\.StudioHandoff = \{_go: go, line: line, open: open/); assert.match(HO, /action: 'pass_open'/); assert.match(HO, /ST\.join \? C\.passSay\(L, C\.fnUrl\(S\.SBURL\), false\)/); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
+  /* 30 Dec 2026 (Emmanuel: "One tap inside LOWiSPIKE to connect ... No copying links"): connecting has an address of its own again, so no
+     page asks for a Yes; one button copies the sentence and opens the assistant, the rest are three short lines. Before: the public address, two buttons, a grey text box. */
+  assert.match(HO, /W\.StudioHandoff = \{_go: go, app: openApp, line: line, open: open/); assert.match(HO, /me\.join \? CN\.call\(\{action: 'pass_open'\}\)/); assert.match(HO, /ST\.join \? \(ST\.url \? C\.passSay\(L, ST\.url, false\) : ''\)/); assert.doesNotMatch(HO, /fnUrl\(S\.SBURL\)/);
+  assert.match(HO, /handHTML\(null, 'hoAdd', 'hoJ3'\)/); assert.match(HO, /if \(H\.open\) return h \+ .*handHTML\(j, 'hoT', 'hoJ3v'\)/); assert.match(HO, /btn\('open', t\(label\), 'ld-btn--primary', '', \{off: true\}\)/, 'the button waits until its address is there');
+  assert.match(HO, /function autoHTML\(j\)/, 'and with the assistant on the line there is nothing to tap at all'); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
   assert.match(HO, /btn\('copy', t\(ST\.copied \? 'hoCopied' : label \|\| 'hoCopy'\), 'ld-btn--primary', H\.open \? '1' : ''/, 'tap 1: copy; numbered only when there is a second button to count to');
   assert.match(HO, /data-ho="open" href="' \+ esc\(H\.open\)/, 'tap 2: open the assistant (once its address is set)');
   assert.match(HO, /shr = !H\.open && canShare\(\)/, 'without that address the phone\'s own Send sheet is tap 1');
@@ -250,7 +256,7 @@ test('the hand-off page: two taps, then the finished video in the same place; no
   assert.match(HO, /onClose: function \(\) \{ clearTimeout\(pollT\)/); /* night: one interval, the running clock, only while something is being made, and it asks nobody. Before: none. */ assert.equal((HO.match(/setInterval\(/g) || []).length, 1); assert.match(HO, /clearInterval\(tockT\); if \(state === 'make'\) tockT = setInterval\(tock, 1000\);/);
   assert.match(HO, /action: 'job_posted'/); assert.ok(HO.indexOf("navigator.share({files: [fl]") < HO.indexOf("action: 'job_posted'"), 'posted is only said after the person\'s own share');
   assert.match(HO, /if \(!me\.sure\) \{ me\.sure = true;/, 'Delete asks for a second tap'); assert.match(HO, /action: 'job_approve'/);
-  for (const k of (HO.match(/t\('(ho\w+)'/g) || []).map(s => s.slice(3, -1)).concat(['hoWork', 'hoWait', 'hoLeadJob', 'hoLeadJoin', 'hoThen', 'hoThenJoin', 'hoFine', 'hoFineJoin', 'hoSub', 'hoSubJoin', 'hoSave', 'hoSavePic', 'hoFull', 'hoLimit', 'hoFail', 'hoDoneT', 'hoT', 'hoAdd', 'passSayJob', 'passSayJoin'])) {
+  for (const k of (HO.match(/t\('(ho\w+)'/g) || []).map(s => s.slice(3, -1)).concat(['hoWork', 'hoWait', 'hoLeadJob', 'hoLeadJoin', 'hoThen', 'hoJ1', 'hoJ2', 'hoJ3', 'hoJ3v', 'hoOtherGo', 'hoAutoOn', 'hoAutoS', 'hoFine', 'hoFineJoin', 'hoSub', 'hoSubJoin', 'hoSave', 'hoSavePic', 'hoFull', 'hoLimit', 'hoFail', 'hoDoneT', 'hoT', 'hoAdd', 'passSayJob', 'passSayJoin'])) {
     const w = CC.TX[k]; assert.ok(Array.isArray(w) && w.length === 3 && w.every(x => typeof x === 'string' && x.length > 1), 'three languages: ' + k); assert.equal(new Set(w).size >= 2, true, k);
   }
   for (const w of Object.keys(CC.TX).filter(k => /^ho[A-Z]/.test(k)).map(k => CC.TX[k].join(' '))) assert.ok(!/\b(MCP|OAuth|token|API|queue|billing|server)\b/i.test(w), 'plain words: ' + w.slice(0, 40));
@@ -281,8 +287,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=10"></script>') < at('<script src="handoff.js?v=11"></script>'));
-  for (const tag of ['connect.css?v=13', 'connect-core.js?v=12', 'home.js?v=28', 'ai-media.js?v=19', 'food-video-core.js?v=8', 'remix.js?v=16', 'remix-core.js?v=13']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
+  assert.ok(at('<script src="connect.js?v=11"></script>') < at('<script src="handoff.js?v=12"></script>'));
+  for (const tag of ['connect.css?v=14', 'connect-core.js?v=13', 'home.js?v=29', 'ai-media.js?v=20', 'food-video-core.js?v=9', 'remix.js?v=17', 'remix-core.js?v=14']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
 });
 
 test('the decision is written down, with its limits', () => {
@@ -294,8 +300,8 @@ test('the decision is written down, with its limits', () => {
 
 test('"Open Muse" opens the installed app: an address the app takes over, and its own address in the iPhone\'s Home Screen app', () => {
   assert.equal(CC.HELPER.open, 'https://muse.ai/chat', 'the front page "/" is not one the app takes over'); assert.match(CC.HELPER.app, /^[a-z]+:\/\/[a-z]+$/); assert.equal(CC.HELPER.get, 'https://muse.ai/join');
-  assert.match(HO, /if \(k === 'open'\) \{ if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
-  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
+  assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
+  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; if \(!me\) return S\.toast\(t\('hoNoApp'\)\); me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
 });
 test('the invite code is copied with the tap on "Get it free" and with its own button', () => {
   assert.match(HO, /data-ho="get" target="_blank"/); assert.match(HO, /if \(k === 'get' \|\| k === 'code'\) \{ if \(H\.code\) copyCode\(\); return; \}/);

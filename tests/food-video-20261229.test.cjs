@@ -102,25 +102,25 @@ test('food-video: one door in the Studio menu; nobody reads a provider\'s billin
 });
 test('food-video: the server\'s meal reader says where each part is only when asked, and only places that fit the parts', () => {
   const FN = R('supabase/functions/ai-media/index.ts');
-  assert.match(FN, /responseSchema: withPlaces \? PLAN_SPOTS : PLAN/);
+  assert.match(FN, /schema: withPlaces \? PLAN_SPOTS : PLAN/);
   /* updated 29 Dec 2026, afternoon (DECISIONS.md "Food video", "asked a second time"). Before: one reading with places, then at once without them. */
-  assert.match(FN, /try \{ p = await read\(true\); \} catch \(_e\) \{ p = \{\}; \}\n\s+if \(!whole\(p\)\) \{ let p2: Record<string, any> = \{\}; try \{ p2 = await read\(true, true\); \}/, 'a reading without usable places is asked a second time');
-  assert.match(FN, /if \(!Array\.isArray\(p\.steps\) \|\| !p\.steps\.length\) p = await read\(false\);\n\s+\} else p = await read\(false\);/, 'and only then once more without them');
-  assert.match(FN, /const whole = \(q: Record<string, any>\) => Array\.isArray\(q\.steps\) && q\.steps\.length > 0 && !!planSpots\(q\.places, q\.steps\.length\);/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant looks. A person waits for it, so places that cannot be used are left out instead of asked for a second time; only a reading that names no part is asked once more. Before: up to three readings. */
+  assert.match(FN, /if \(b\.spots === true\) p = await read\(true\);\n\s+if \(!Array\.isArray\(p\.steps\) \|\| !p\.steps\.length\) p = await read\(false\);/, 'asked once more without places when it named no part');
+  assert.match(FN, /const spots = b\.spots === true && steps\.length === rawSteps\.length \? planSpots\(p\.places, steps\.length\) : null;/);
   assert.match(FN, /one to three words and at most 24 letters each, one food per part/);
-  assert.match(FN, /b\.lang === "de" \? " Write the title and the parts in German\."/); assert.match(FN, /x: Math\.round\(Number\(p\?\.x\)\) \/ 1000/);
+  assert.match(FN, /b\.lang === "de" \? " Write the title and the parts in German\."/); /* 30 Dec 2026: places counted from 0 to 1 or 0 to 100 are understood too (upTo). Before: 0 to 1000 only. */ assert.match(FN, /x: Math\.round\(Number\(p\?\.x\) \/ of \* 1000\) \/ 1000/);
   assert.match(FN, /if \(!Array\.isArray\(places\) \|\| places\.length !== n \|\| !n\) return null;/);
   assert.match(FN, /p\.x >= 0 && p\.x <= 1 && p\.y >= 0 && p\.y <= 1\) \? out : null/);
-  assert.match(R('studio/ai-media.js'), /return ensure\(\)\.then\(function \(ok\) \{ if \(FD\) FD\.guest = !ok; return call\(\{action: 'plan', food: d, spots: true, lang: L\}\); \}\)/);
-  assert.match(R('studio/ai-media.js'), /\(FD\.unread && FD\.food && !busy && FD\.busy !== 'plan' \? '<p class="note">' \+ esc\(ft\('unread'\)\)/);
+  assert.match(R('studio/ai-media.js'), /return ensure\(\)\.then\(function \(ok\) \{ if \(FD\) FD\.guest = !ok; if \(free\(\)\) throw new Error\('members_only'\); return call\(\{action: 'plan', room: 'studio', food: d, spots: true, lang: L\}, FD\.ac \? FD\.ac\.signal : undefined\); \}\)/);
+  assert.match(R('studio/ai-media.js'), /\(FD\.unread && FD\.busy !== 'plan' \? '<p class="note">' \+ esc\(ft\('unread'\)\) \+ '<\/p>' : ''\) \+ plateBox\(\)/, 'and the plate can always be written by hand');
 });
-test('food-video: the voice is for everyone signed in, not only members: a few a day each, a stop for the whole app, an off switch', () => {
-  const FN = R('supabase/functions/knowledge-voice/index.ts'), a = FN.indexOf('if (body.action === "plate")'), b = FN.indexOf('if (w.level === "none")');
-  assert.ok(a > 0 && a < b && FN.indexOf('if (w.level === "out")') < a, 'after the sign-in check, before the members check');
-  assert.match(FN, /const PLATE_DAY = 4, PLATE_ALL = 300, PLATE_MAX = 700;/);
-  assert.match(FN, /if \(Deno\.env\.get\("FOOD_VOICE_OFF"\) === "1"\) return out\(req, 503, \{ error: "off" \}\);/);
-  assert.match(FN, /take\(w\.level === "owner" \? "owner" : w\.uid, "food-voice", PLATE_DAY, PLATE_ALL\)/);
-  assert.match(R('studio/food-video.js'), /body: JSON\.stringify\(\{action: 'plate', text:/);
+test('food-video: the voice is spoken by the member\'s own assistant; nobody else\'s voice, no app-wide counter, the video is made without one too', () => {
+  const FN = R('supabase/functions/knowledge-voice/index.ts'), a = FN.indexOf('if (body.action === "voice")'), b = FN.indexOf('if (w.level === "none")');
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"). Before: the app's own computer voice for everyone signed in, 4 a day (PLATE_DAY), 300 for the whole app, FOOD_VOICE_OFF. Now the words are spoken by the person's own assistant, so it is a members' tool; everyone else gets the video with a label and no sound. */
+  assert.ok(a > 0 && b > 0 && b < a && FN.indexOf('if (w.level === "out")') < b, 'after the sign-in check and after the members check');
+  assert.match(FN, /if \(\["plate", "note", "hear"\]\.includes\(String\(body\.action\)\)\) return out\(req, 409, \{ error: "app_old" \}\);/, 'an app from before that day is told so, and no other voice steps in');
+  assert.match(FN, /kind: "voice"/); assert.doesNotMatch(FN, /PLATE_DAY|ai_take|generativelanguage/);
+  assert.match(R('studio/food-video.js'), /body: JSON\.stringify\(\{action: 'voice', text:/);
 });
 test('food-video: no members\' door in front of it: not in the paywall\'s list, and the page opens without asking', () => {
   const PW = R('studio/paywall.js'), UI = R('studio/ai-media.js'), a = PW.indexOf('var USE = ['), use = PW.slice(a, PW.indexOf('];', a)).replace(/\/\*[^]*?\*\//g, '');
@@ -130,9 +130,10 @@ test('food-video: no members\' door in front of it: not in the paywall\'s list, 
 test('food-video: not signed in: the page says what signing in adds and offers it; the video can still be made', () => {
   const UI = R('studio/ai-media.js');
   assert.match(UI, /signed\(\)\.then\(function \(ok\) \{ if \(FD === fd && !ok\) \{ fd\.guest = true; paintFood\(\); \} \}\);/);
-  assert.match(UI, /\(FD\.guest && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
-  assert.match(UI, /if \(k === 'vin'\) return door\(\);/); assert.match(R('studio/food-video.js'), /if \(!sb\) \{ noIn = true; return Promise\.resolve\(null\); \}/);
-  assert.match(C.t('guest', 'en'), /Without it you get the photo with one label and no sound\./);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the note is for everyone who is not in the Creator Studio, and its button shows what the Creator Studio is. Before: "Sign in (free)", the sign-in page. */
+  assert.match(UI, /\(free\(\) && FD\.food && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
+  assert.match(UI, /if \(k === 'vin'\) return W\.StudioMember && W\.StudioMember\.sheet \? W\.StudioMember\.sheet\('ai'\) : door\(\);/); assert.match(R('studio/food-video.js'), /if \(!sb\) \{ noIn = true; return Promise\.resolve\(null\); \}/);
+  assert.match(C.t('guest', 'en', { n: 'Ana' }), /^In the Creator Studio, Ana reads the photo and speaks the words for you\.$/); for (const l of C.LANGS) assert.ok(C.t('plateQ', l).endsWith('?'), 'without it the question is asked: ' + l);
 });
 test('food-video: nothing to set up: the Studio opened on its own signs a new person in as a guest when a meal photo is chosen, as the app does', () => {
   const UI = R('studio/ai-media.js'), a = UI.indexOf('  function ensure() {'), fn = UI.slice(a, UI.indexOf('  function door() {', a));
@@ -148,7 +149,8 @@ test('food-video: a guest\'s meal photo is read: the Studio\'s request guard let
   assert.match(UI, /got = sb \? Promise\.resolve\(sb\) : S\.sbMake \? S\.sbMake\(\) : Promise\.resolve\(null\);/);
   /* the server's own rule for "plan": signed in (a guest is), counted per person and per day; no members check */
   const FN = R('supabase/functions/ai-media/index.ts'), a = FN.indexOf('if (b.action === "plan") {'), blk = FN.slice(a, FN.indexOf('return out(req, 200', a));
-  assert.ok(blk.length > 200); assert.match(blk, /take\(me\.uid, "media-plan", PLAN_DAY\)/); assert.doesNotMatch(blk, /member\(/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the photo is read by the member's own assistant, so this is a members' tool now; a free person writes what is on the plate. Before: everyone signed in, counted with ai_take (media-plan). */
+  assert.ok(blk.length > 200); assert.match(blk, /if \(!me\.owner && !\(await member\(me\.uid\)\)\) return out\(req, 403, \{ error: "members_only" \}\);/); assert.match(blk, /if \(b\.room !== "studio"\) return out\(req, 409, \{ error: "app_old" \}\);/); assert.doesNotMatch(blk, /take\(/);
 });
 
 /* ---- 29 Dec 2026, the same evening. Emmanuel made one from a tall phone screenshot of a kitchen: the picture sat small in the middle
@@ -264,7 +266,9 @@ test('food-video: the server\'s reader also says which box holds the food, and o
   assert.match(FN, /const box = b\.spots === true \? planBox\(p\.box\) : null;/); assert.match(FN, /\.\.\.\(spots \? \{ spots \} : \{\}\), \.\.\.\(box \? \{ box \} : \{\}\) \}\);/);
   /* the check itself, run as written (its type notes taken off) */
   const a = FN.indexOf('function planBox('), src = FN.slice(a, FN.indexOf('\n}\n', a) + 2).replace('(v: unknown)', '(v)').replace(' as Record<string, unknown>', '').replace('(k: string)', '(k)');
-  const planBox = new Function(src + '; return planBox;')();
+  const up = /const upTo = \(l: number\[\]\) => (\{[^\n]*\});/.exec(FN); assert.ok(up, 'the scale is read off the numbers (30 Dec 2026)');
+  const planBox = new Function('const upTo = (l) => ' + up[1] + ';' + src + '; return planBox;')();
+  assert.deepEqual(planBox({ left: 0, top: 41, right: 100, bottom: 87 }), { x0: 0, y0: 0.41, x1: 1, y1: 0.87 }, 'counted in percent'); assert.deepEqual(planBox({ left: 0, top: 0.41, right: 1, bottom: 0.87 }), { x0: 0, y0: 0.41, x1: 1, y1: 0.87 }, 'counted as parts of one');
   assert.deepEqual(planBox({ left: 0, top: 410, right: 1000, bottom: 870 }), { x0: 0, y0: 0.41, x1: 1, y1: 0.87 });
   assert.equal(planBox({ left: 400, top: 100, right: 600, bottom: 900 }), null, 'less than a quarter of the width');
   assert.equal(planBox({ left: 0, top: 500, right: 1000, bottom: 700 }), null, 'less than a quarter of the height');
@@ -279,31 +283,32 @@ test('food-video: the server\'s reader also says which box holds the food, and o
 });
 
 test('food-video: it says what it cost and who made it, before the tap and on the ready page, in three languages and plain words', () => {
-  for (const k of ['cost', 'costMore', 'who', 'whoWords', 'whoVoice']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 20 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the voice is the person's own assistant's ({n}), and says so. Before: the app's computer voice. */
+  for (const k of ['cost', 'costMore', 'who', 'whoWords', 'whoVoice']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 14 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
   [/^Free, no credits used\./, /^Kostenlos, keine Credits verbraucht\./, /^Gratis, sin gastar créditos\./].forEach((re, i) => { assert.match(C.T.cost[i], re); assert.match(C.T.who[i], re); });
   [/on this phone from your photo/, /auf diesem Handy aus deinem Foto/, /en este móvil con tu foto/].forEach((re, i) => { assert.match(C.T.cost[i], re); assert.match(C.T.who[i], re); });
-  [/computer voice/, /Computerstimme/, /voz de ordenador/].forEach((re, i) => { assert.match(C.T.costMore[i], re); assert.match(C.T.whoVoice[i], re); });
-  [/saw on your plate/, /auf deinem Teller gesehen/, /vio en tu plato/].forEach((re, i) => assert.match(C.T.whoWords[i], re));
+  for (const k of ['costMore', 'whoVoice']) C.T[k].forEach(s => assert.ok(s.includes('{n}') && !/computer|ordenador/i.test(s), k + ': ' + s));
+  [/is on your plate/, /auf deinem Teller ist/, /hay en tu plato/].forEach((re, i) => assert.match(C.T.whoWords[i], re));
   const UI = R('studio/ai-media.js'), FV = R('studio/food-video.js');
   /* before the tap: one quiet line under the button (a guest's video has one label and no sound, so it does not promise a voice) */
   /* 29 Dec 2026, later: the on-phone video is the SECOND button now (the storyboard, word 'board'; 'boardOnly' = the old
      "Make the video" when the hand-off is not there); its cost line stays right under it. Before: data-am="vmake">' + esc(t('makeV')). */
-  assert.match(UI, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">' \+ esc\(ft\(HO\(\) \? 'board' : 'boardOnly'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: FD\.guest \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
+  assert.match(UI, /'<button class="btn' \+ \(HO\(\) \? '' : ' pri'\) \+ '" data-am="vmake">' \+ esc\(ft\(HO\(\) \? 'board' : 'boardOnly'\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('cost', \{more: free\(\) \? '' : ft\('costMore'\)\}\)\) \+ '<\/p>'/);
   /* and the first button hands the plate to the person's own assistant, with its own honest line: no credits here */
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): it rests while the page looks for the person's photo, and the row "You in the video" stands under its line. */
   assert.match(UI, /\(HO\(\) \? '<button class="btn pri" data-am="vmuse"' \+ \(FD\.asking \? ' disabled' : ''\) \+ '>' \+ esc\(ft\('withHelper', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/button><p class="note am-who">' \+ esc\(ft\('withHelperS', \{n: HO\(\)\.name\(\)\}\)\) \+ '<\/p>' \+ \(W\.StudioMe \? W\.StudioMe\.card\(\) : ''\) : ''\)/);
   for (const k of ['withHelper', 'withHelperS', 'board', 'boardOnly']) { assert.equal(C.T[k].length, 3, k); C.T[k].forEach(s => assert.ok(s.length > 8 && s.length < 100 && !/Google|Gemini|server|API|token|model|Modell|modelo/i.test(s), k + ': ' + s)); }
   [/costs no credits here/, /kostet es keine Credits/, /no cuesta créditos/].forEach((re, i) => assert.match(C.T.withHelperS[i], re));
   assert.deepEqual(C.T.boardOnly, ['Make the video', 'Video machen', 'Hacer el vídeo']);
-  for (const l of C.LANGS) { const full = C.t('cost', l, { more: C.t('costMore', l) }), bare = C.t('cost', l, { more: '' }); assert.ok(!/[{}]/.test(full + bare) && /\.$/.test(full) && /\.$/.test(bare) && full.length <= 135, full); }
+  for (const l of C.LANGS) { const full = C.t('cost', l, { more: C.t('costMore', l, { n: 'Ana' }) }), bare = C.t('cost', l, { more: '' }); assert.ok(!/[{}]/.test(full + bare) && /\.$/.test(full) && /\.$/.test(bare) && full.length <= 135, full); }
   /* ready: one quiet line under the video; the words only when the plate was read, the voice only when there is one */
   assert.match(UI, /'<p class="note am-who">' \+ esc\(ft\('who'\) \+ \(j\.read !== false \? ' ' \+ ft\('whoWords'\) : ''\) \+ \(j\.voiced \? ' ' \+ ft\('whoVoice'\) : ''\)\) \+ '<\/p>'/);
   assert.ok(UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') > UI.indexOf('<video class="am-vid"') && UI.indexOf('class="note am-who">\' + esc(ft(\'who\')') < UI.indexOf('data-am="vsave"'));
-  assert.match(UI, /FD\.unread = !FD\.guest; FD\.read = false;/); assert.match(FV, /j\.read = meal\.read !== false;/, 'kept with the video, so a reopened one says the same');
+  /* 30 Dec 2026: unread is for members (their own assistant did not read it); the plate is then written by hand (typed(''): read is false). Before: FD.unread = !FD.guest. */ assert.match(UI, /FD\.unread = !free\(\); FD\.hand = true; if \(!FD\.plate\) typed\(''\);/); assert.match(UI, /fd\.read = l\.length > 0;/); assert.match(FV, /j\.read = meal\.read !== false;/, 'kept with the video, so a reopened one says the same');
   /* 29 Dec 2026, later: three places now (under the hand-off button, under the storyboard button, under the ready video). Before: 2. */
   assert.equal(UI.split('am-who').length - 1, 3, 'one line each place, not a paragraph');
   /* and the picture shown before the tap is the cut that will be filmed, not the screenshot with its bars */
-  assert.match(UI, /'<img class="am-src" alt="" src="' \+ \(FD\.cut \|\| asUrl\(FD\.food\)\) \+ '">'/); assert.match(UI, /\}\)\.then\(cutFood\)\.then\(function \(\) \{ if \(FD\) \{ FD\.busy = ''; paintFood\(\); \} \}\);/);
+  assert.match(UI, /'<img class="am-src" alt="" src="' \+ \(FD\.cut \|\| asUrl\(FD\.food\)\) \+ '">'/); assert.match(UI, /\}\)\.then\(cutFood\)\.then\(function \(\) \{ if \(!FD\) return; FD\.busy = '';[^\n]*paintFood\(\);/);
   assert.match(UI, /var cr = C\.crop\(im\.naturalWidth, im\.naturalHeight, fd\.box, C\.spots\(fd\.spots, fd\.steps\.length\)\)/, 'the same cut as the film');
 });
 
@@ -317,5 +322,5 @@ test('food-video: a name too long for its place is written by its first part, ne
   assert.match(UI, /text = \(sn\.names \|\| sn\.steps\)\[i\]/); assert.match(UI, /fit\(x, sn\.names\[i\], sn\.lay\[i\]\.max, 40, 26\)/);
   assert.match(UI, /if \(big && small && big > Math\.round\(small \* 1\.5\)\) big = Math\.round\(small \* 1\.5\);/, 'the two sizes stay close');
   /* 29 Dec 2026, later: food-video-core.js?v=7 (the hand-off's words: withHelper, board, fromHelper, jobReady, jobWait). Before: v=6. */
-  assert.match(R('studio/index.html'), /food-video-core\.js\?v=8/); assert.match(R('studio/index.html'), /food-video\.js\?v=5/);
+  assert.match(R('studio/index.html'), /food-video-core\.js\?v=9/); assert.match(R('studio/index.html'), /food-video\.js\?v=6/);
 });

@@ -28,5 +28,5 @@ test('the phone sends a member\'s one YouTube video to "words"; the owner\'s sti
   for (const k of ['ytWait', 'ytNo', 'oneOnly', 'chOwner', 'bad']) { const m = new RegExp('\\b' + k + ": \\['([^']|\\\\')+', '([^']|\\\\')+', '([^']|\\\\')+'\\]").exec(VW); assert.ok(m, k + ' in EN, DE and ES'); }
   assert.doesNotMatch(HOME, /YouTube works only for the owner/);
   assert.match(HOME, /txS2: \['TikTok, Instagram or YouTube: everything that is said, as text\. YouTube: 5 videos a day, the first 15 minutes\.'/, 'the limit is said before the tap');
-  assert.match(R('studio/index.html'), /video-words\.js\?v=7/);
+  assert.match(R('studio/index.html'), /video-words\.js\?v=8/);
 });

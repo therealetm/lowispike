@@ -121,20 +121,21 @@ test('no AI chat: the one field; a pasted text is a remix and a question is aske
 });
 
 /* ---------- the server's side of it (not deployed: TICKETS.md LS-STUDIO-REMIX-SERVER) ---------- */
-const strip = require('node:module').stripTypeScriptTypes;
+const strip = require('node:module').stripTypeScriptTypes, { ownAi } = require('./lib-own-ai.cjs');
 const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
 function server(answer) {
   const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key', GEMINI_API_KEY: 'g-key' };
   let handler = null; const prompts = [];
-  const c = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { handler = f; } }, fetch: async (u, init) => { u = String(u);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant writes. Before: Gemini. */
+  const own = ownAi((a) => { prompts.push(a.prompt); return { texts: answer || ['nobody warned me about sunday meal prep', 'i stopped skipping breakfast\nand my evenings got calmer'] }; });
+  const c = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { handler = f; } }, fetch: async (u, init) => { u = String(u); const mine = await own.route(u, init); if (mine) return mine; assert.ok(!u.includes('googleapis'), 'no other AI is asked');
     if (u.endsWith('/auth/v1/user')) return json({ id: '00000000-0000-4000-8000-000000000001', email: 'o@example.invalid', app_metadata: {} });
     if (u.endsWith('/rpc/is_app_owner')) return json(true); if (u.endsWith('/rpc/ai_take')) return json('ok');
-    if (u.includes('generativelanguage.googleapis.com')) { const b = JSON.parse(init.body); prompts.push(b.contents[0].parts.map(p => p.text || '').join('')); return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ texts: answer || ['nobody warned me about sunday meal prep', 'i stopped skipping breakfast\nand my evenings got calmer'] }) }] } }] }); }
     return json({}, 404); },
     Response, Request, Headers, URLSearchParams, URL, TextEncoder, TextDecoder, AbortController, setTimeout, clearTimeout, atob, btoa, console: { error() { }, log() { }, warn() { } } });
   /* changed 9 Dec 2026: studio-ai imports its writer (./write.ts); edgeSource puts local imports in place */
   vm.runInContext(require('./lib-edge-source.cjs').edgeSource('supabase/functions/studio-ai/index.ts'), c);
-  return { prompts, call: async body => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; } };
+  return { prompts, call: async body => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify(Object.assign(own.name(), body)) })); return { status: r.status, body: await r.json() }; } };
 }
 const EX = [{ screen: 'nobody tells you this\nabout breakfast', hook: '', text: '' }, { screen: 'i stopped counting\ni started cooking\neverything changed', hook: '', text: '' }];
 

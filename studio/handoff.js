@@ -161,8 +161,9 @@
   /* 30 Dec 2026 (Emmanuel: "The user never opens another app"): their AI is on the line or looks in again soon: it finds the video by
      itself (supabase/functions/studio-mcp workFor). '' = it is not there, or it has had three minutes and did not take it. */
   function autoHTML(j) {
-    var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : j.created_at || '') || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon') || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
-    return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : t('hpSoon', {t: C.timeOf(Math.max(10, l.sec || 60), L, true)}).replace(/\.\.$/, '.')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
+    var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : j.created_at || '') || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon' && !(ST.auto && l.state === 'away')) || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
+    ST.auto = true;      /* a little late once does not bring the paste page back */
+    return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : l.state === 'away' ? t('hoWait') : t('hpSoon', {t: C.timeOf(Math.max(10, l.sec || 60), L, true)}).replace(/\.\.$/, '.')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
   }
   /* one button that copies the sentence and opens the assistant, then what is left to do, in three short lines */
   function handHTML(j, label, last) {

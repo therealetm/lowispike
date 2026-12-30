@@ -342,12 +342,11 @@ test('over the camera the pages bring their own way back', async () => {
 test('studio-ai "style": an empty text is refused before anyone is counted, so the phone can ask whether the action exists', () => {
   const a = AI.slice(AI.indexOf('if (body.action === "style") {'), AI.indexOf('if (body.action === "fill") {'));
   assert.ok(a.length > 400);
-  const iEmpty = a.indexOf('if (!text) return out(req, 400, { error: "bad_request" });'), iEx = a.indexOf('if (!examples.length) return out(req, 400, { error: "no_examples" });'), iWho = a.indexOf('const w = await who(req, "words");'), iTake = a.indexOf('(await take(w.sub, "style", w.max)) !== "ok"');
-  assert.ok(iEmpty > 0 && iEx > iEmpty && iWho > iEx && iTake > iWho, 'empty text, then no examples, then who it is, then the day\'s count');
+  const iEmpty = a.indexOf('if (!text) return out(req, 400, { error: "bad_request" });'), iEx = a.indexOf('if (!examples.length) return out(req, 400, { error: "no_examples" });'), iWho = a.indexOf('const w = await who(req, "words");'), iTake = a.indexOf('(await mine(req, w, body)).ask("style"');
+  assert.ok(iEmpty > 0 && iEx > iEmpty && iWho > iEx && iTake > iWho, 'empty text, then no examples, then who it is, then the person\'s own assistant');   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"). Before: the day's count, take(w.sub, "style"), and 429 limit */
   assert.match(a, /if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/, 'members, like the other actions');
-  assert.match(a, /return out\(req, 429, \{ error: "limit" \}\);/);
   assert.match(a, /const text = clip\(body\.text, 2000\)/); assert.match(a, /\.slice\(0, 25\)\.map\(\(e\) => clip\(e, 400\)\)\.filter\(Boolean\)/, 'at most 25 examples, each trimmed');
-  assert.match(a, /geminiWrite\(stylePrompt\(text, examples, notes, whoIs, to, near\), WRITE_MODELS, 0\.8, STYLE\)/, 'the write models, three options as JSON (style-2, 16 Dec 2026: the playlist texts go along as `near`)');
+  assert.match(a, /ask\("style", \{ kind: "style"[^\n]*schema: STYLE, prompt: stylePrompt\(text, examples, notes, whoIs, to, near\)/, 'one task, three options as JSON (style-2, 16 Dec 2026: the playlist texts go along as `near`)');
   assert.match(a, /if \(!k \|\| used\.has\(k\) \|\| options\.length >= 3\) continue;/, 'a copied example, the text itself or a double is dropped in code');
   assert.match(a, /if \(!options\.length\) return out\(req, 502, \{ error: "ai_failed" \}\);/); assert.match(a, /return out\(req, 200, \{ ok: true, options, voice: clip\(r\.voice, 700\) \}\);/);
   assert.match(AI, /const STYLE = \{ type: "OBJECT", properties: \{ voice: \{ type: "STRING" \}, options: \{ type: "ARRAY", items: \{ type: "STRING" \} \} \}, required: \["voice", "options"\], propertyOrdering: \["voice", "options"\] \};/, 'style-2: how the creator writes is written down first');
@@ -367,8 +366,7 @@ test('studio-ai "style": the prompt gives real examples and says what to learn f
 
 test('the older actions still work as they did: "remix" for In my words, and the write runs keep their own answer shape', () => {
   assert.match(AI, /if \(body\.action === "remix"\) \{\n      const text = clip\(body\.text, 3000\); if \(!text\) return out\(req, 400, \{ error: "bad_request" \}\);/);
-  assert.match(AI, /async function geminiWrite\(prompt: string, models = WRITE_MODELS, temperature = 0\.9, schema: unknown = CAPS\)/);
-  assert.match(AI, /responseSchema: schema \} \}\),/);
+  assert.match(AI, /\.ask\("text", \{ kind: "remix"/); assert.doesNotMatch(AI, /geminiWrite|generativelanguage/);   /* 30 Dec 2026: the person's own assistant. Before: geminiWrite(). */
   assert.match(R('studio/swipe-share.js'), /call\(\{action: 'remix', text: ''\}\)/);
   assert.match(AI, /POST \{action:"style", text, examples:\[up to 25 real texts by ONE creator/, 'the action is in the file\'s own list');
 });

@@ -3,7 +3,7 @@
    viral swipe file ... The knowledge chat is also kind of stupid: it goes 'I didn't find this in the PDFs'"). The writer
    (supabase/functions/studio-ai/write.ts) and Misty's custom-GPT prompt (supabase/functions/knowledge/index.ts). */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const { edgeSource } = require('./lib-edge-source.cjs');
+const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs');
 const W = {}; vm.runInNewContext(edgeSource('supabase/functions/studio-ai/write.ts') + '\nOUT.clean=clean;OUT.problems=problems;OUT.buildPrompt=buildPrompt;OUT.parseTexts=parseTexts;OUT.finish=finish;OUT.shapeOf=shapeOf;OUT.stripRules=stripRules;', { OUT: W, Set });
 
 test('clean: no dashes, slashes, hashtags, labels, quotes or list marks; words with a hyphen and 24/7 stay', () => {
@@ -52,26 +52,28 @@ const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, heade
 function server(answers) {
   const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'g' };
   let handler = null; const calls = []; let k = 0;
-  const c = vm.createContext({ Deno: { env: { get: (x) => env[x] }, serve: (f) => { handler = f; } }, fetch: async (u, init) => { u = String(u);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the answers come from the person's own assistant, one task each (null: it could not do it). Before: Gemini; calls[] held its requests. */
+  const own = ownAi((ask) => { calls.push(ask); const a = answers[Math.min(k++, answers.length - 1)]; return a && { texts: a }; });
+  const c = vm.createContext({ Deno: { env: { get: (x) => env[x] }, serve: (f) => { handler = f; } }, fetch: async (u, init) => { u = String(u); const mine = await own.route(u, init); if (mine) return mine; assert.ok(!u.includes('googleapis'), 'no other AI is asked');
+    if (u.endsWith('/auth/v1/user')) return json({ id: '00000000-0000-4000-8000-000000000001' });
     if (u.endsWith('/rpc/is_app_owner')) return json(true); if (u.endsWith('/rpc/ai_take')) return json('ok');
-    if (u.includes('generativelanguage.googleapis.com')) { calls.push({ u, body: JSON.parse(init.body) }); const a = answers[Math.min(k++, answers.length - 1)];
-      if (typeof a === 'number') return json({ error: { message: 'x' } }, a);
-      return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ texts: a }) }] } }] }); }
     if (u.includes('/rest/v1/')) return json([]);
     return json({}, 404); }, Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, setTimeout, clearTimeout, atob, btoa, console: { error() { }, log() { }, warn() { } } });
   vm.runInContext(edgeSource('supabase/functions/studio-ai/index.ts'), c);
-  return { calls, call: async (body) => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; } };
+  return { calls, call: async (body) => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify(Object.assign(own.name(), body)) })); return { status: r.status, body: await r.json() }; } };
 }
 const EX = [{ screen: 'nobody tells you this\nabout breakfast' }, { screen: 'i stopped counting\ni started cooking' }];
 
-test('server: a busy model hands over to the next; texts that are not good are asked for once more; the strong model comes first', async () => {
-  const s = server([429, ['my kids finally eat vegetables — i hid them in the sauce', 'and then i', 'nobody tells you this about breakfast'], ['dinner at six changed how i sleep at night']]);
+test('server: texts that are not good are asked for once more; an assistant that cannot do it is said so', async () => {
+  const s = server([['my kids finally eat vegetables — i hid them in the sauce', 'and then i', 'nobody tells you this about breakfast'], ['dinner at six changed how i sleep at night']]);
   const r = await s.call({ action: 'captions', mode: 'write', brief: 'I cook for busy parents.', examples: EX, clips: [{ sec: 6 }, { sec: 6 }], lang: 'en' });
   assert.strictEqual(r.status, 200);
   assert.deepStrictEqual(r.body.texts, ['my kids finally eat vegetables, i hid them in the sauce', 'dinner at six changed how i sleep at night']);
-  assert.match(s.calls[0].u, /models\/gemini-3\.5-flash:generateContent/); assert.match(s.calls[1].u, /models\/gemini-3-flash:generateContent/);
-  assert.strictEqual(s.calls[1].body.generationConfig.temperature, 0.9);
-  const again = s.calls[2].body.contents[0].parts[0].text;
+  /* 30 Dec 2026: two tasks for one tap, never a third; which model writes is the assistant's own business. Before: gemini-3.5-flash, then 3-flash when busy. */
+  assert.deepStrictEqual(s.calls.map(c => [c.kind, c.step]), [['write', 'write'], ['write', 'fix']]); assert.match(s.calls[0].place, /Creator Studio/); assert.strictEqual(s.calls[0].format.properties.texts.type, 'array');
+  const no = server([null]), T = { ask_id: '00000000-0000-4000-8000-0000000000aa', action: 'captions', mode: 'write', brief: 'x', clips: [{ sec: 6 }], lang: 'en' }; assert.strictEqual((await no.call(T)).status, 202, 'first it waits');
+  const z = await no.call(T); assert.strictEqual(z.status, 502); assert.strictEqual(z.body.error, 'helper_failed'); assert.strictEqual(no.calls.length, 1, 'the same tap never asks twice');
+  const again = s.calls[1].prompt;
   assert.match(again, /Write 1 new texts/); assert.match(again, /ALREADY USED[\s\S]*my kids finally eat vegetables/);
 });
 
@@ -79,9 +81,10 @@ test('server: Spoken goes through the same writer; the self-test needs the queue
   const s = server([['nobody warned me that cooking at home would fix my evenings', 'the day i stopped skipping breakfast was the day i stopped snacking']]);
   const r = await s.call({ action: 'spoken', brief: 'x', examples: EX, n: 2, lang: 'de' });
   assert.strictEqual(r.status, 200); assert.strictEqual(r.body.texts.length, 2);
-  assert.match(s.calls[0].body.contents[0].parts[0].text, /TALKING videos[\s\S]*in German\./);
-  assert.strictEqual((await s.call({ action: 'selftest' })).status, 403);
-  const L = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai/legacy.ts'), 'utf8');
+  assert.match(s.calls[0].prompt, /TALKING videos[\s\S]*in German\./); assert.strictEqual(s.calls[0].lang, 'German');
+  /* 30 Dec 2026: the self-test called the app's own AI, so it is gone with it (400: no such action); its texts are kept beside the tests. Before: 403 without the queue's tick, supabase/functions/studio-ai/legacy.ts. */
+  assert.strictEqual((await s.call({ action: 'selftest' })).status, 400); assert.ok(!fs.existsSync(path.join(__dirname, '../supabase/functions/studio-ai/legacy.ts')));
+  const L = fs.readFileSync(path.join(__dirname, 'studio-legacy-writer.ts'), 'utf8');
   assert.match(L, /Used ONLY by the deploy self-test/); assert.match(L, /no real person, no real account/);
 });
 
@@ -93,8 +96,8 @@ test('Misty: "all" or "alle" in a normal question goes to her, only "list ..." t
   assert.strictEqual(X.kRoute('Kannst du mir alle Tipps zum Abnehmen erklären?').type, 'ask');
   assert.strictEqual(X.kRoute('List all founders').type, 'list');
   assert.match(fn, /if \(!allowed\.length\) return plainAnswer\(q, history, lang\);/);
-  assert.match(fn, /gemini2\(kPrompt\(q, picked, history, lang, cat\), 8192, false, ANSWER_MODELS, 0\.6\)/);
-  assert.match(fn, /general: \{ answered: [^\n]*refused: NOPE\.test\(g2\.answer \|\| ""\) \}/, 'the deploy check proves she answers a general question');
+  /* 30 Dec 2026: the question goes to the person's own assistant with everything found; the deploy check that asked Gemini is gone. Before: gemini2(kPrompt(...), ANSWER_MODELS). */
+  assert.match(fn, /function plainAnswer\(q, history, lang\) \{ return \{ job: true, path: "plain"[^\n]*ask: kPrompt\(q, \[\], history, lang\)/); assert.match(fn, /h\.ask\("answer", \{ kind: "question"/); assert.doesNotMatch(fn, /generativelanguage|gemini2\(/);
   const p = X.kPrompt('hi', [], [], 'en'); assert.match(p, /like a custom GPT/); assert.match(p, /Never reply only that the files do not contain it/);
 });
 

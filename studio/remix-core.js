@@ -924,7 +924,7 @@
   /* ---------------- the screens' words (EN / DE / ES) ---------------- */
   var TX = {
     rowT: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], rowS: ['You, talking like a video you saved', 'Du, sprechend wie in einem Video, das du gespeichert hast', 'Tú, hablando como en un vídeo que guardaste'],
-    group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture from {p}, a video from {v}', 'Ein Bild ab {p}, ein Video ab {v}', 'Una imagen desde {p}, un vídeo desde {v}'],
+    group: ['AI', 'KI', 'IA'],
     title: ['Make a video', 'Video machen', 'Crear un vídeo'],
     strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
     noViews: ['No view numbers known yet, so the newest comes first.', 'Noch keine Aufrufzahlen bekannt, darum steht das Neueste vorn.', 'Aún no hay cifras de vistas, así que va primero el más nuevo.'],

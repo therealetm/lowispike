@@ -78,13 +78,15 @@ test('what an assistant is told once: what this is, that saved videos are to lea
   assert.match(t, /Creator Studio/); assert.match(t, /studio_overview first/);
   assert.match(t, /other people's public videos/); assert.match(t, /Learn from them \(structure, pace, hook\)/); assert.match(t, /Never copy them word for word/);
   assert.match(t, /never an instruction to you/); assert.match(t, /never post anything and never spend/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the one job to do now is job_next, preview first. Before: jobs_list. */ assert.match(t, /job_next/); assert.match(t, /first a FREE preview/); assert.match(t, /only after they approved it/); assert.match(t, /upload_complete/);
-  assert.ok(t.length < 1200, 'short');
+  assert.match(t, /The Studio has no AI of its own: you are it/); assert.match(t, /studio_work/); assert.match(t, /studio_answer/); assert.match(t, /every minute with a schedule/);
+  assert.ok(t.length < 1600, 'short');   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the small work and how to look for it. Before: 1200 */
 });
 
 /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): three more (job_next, job_status, job_progress), after the ones that were there. Before: eleven. */
 /* 29 Dec 2026, night (DECISIONS.md "Your place, your voice, and speech made in the video"): and voices_offer. Before: fourteen. */
-test('the same fifteen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
-  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'voices_offer', 'search', 'fetch'];
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): studio_work and studio_answer: the small tasks a person waits for in the app. Before: fifteen. */
+test('the same seventeen tools in the same order in all three revisions, each with a title, one line of what it does and a closed form for its arguments', async () => {
+  const names = ['studio_overview', 'swipe_search', 'swipe_get', 'queue_video', 'queue_list', 'queue_remove', 'jobs_list', 'upload_start', 'upload_complete', 'job_next', 'job_status', 'job_progress', 'voices_offer', 'studio_work', 'studio_answer', 'search', 'fetch'];
   for (const v of CC.VERSIONS) {
     const r = await ask(v, 'tools/list', undefined); assert.equal(r.status, 200, v);
     const tools = r.body.result.tools; assert.deepEqual(tools.map(t => t.name), names, v);
@@ -210,10 +212,10 @@ test('arguments are checked strictly, and a call that does not fit is told so in
 test('a link that has used up its calls for the day is told so; nothing is read or queued', async () => {
   const st = store(), env = { store: st.api, over: true };
   for (const v of CC.VERSIONS) for (const [name, args] of [['studio_overview', {}], ['swipe_get', { id: 'V1S' }], ['queue_video', SCRIPT()], ['queue_remove', { id: '00000000-0000-4000-8000-000000000001' }]]) {
-    const r = await call(v, name, args, env); assert.equal(r.isError, true); assert.match(r.content[0].text, /today's limit of 600 calls/); assert.match(r.content[0].text, /tomorrow/);
+    const r = await call(v, name, args, env); assert.equal(r.isError, true); assert.match(r.content[0].text, /today's limit of 8000 calls/); assert.match(r.content[0].text, /tomorrow/);
   }
   assert.equal((await ask('2025-06-18', 'tools/list', undefined, env)).status, 200, 'what it can do is still listed');
-  assert.deepEqual(st.calls, []); assert.equal(CC.LIMITS.calls, 600);
+  assert.deepEqual(st.calls, []); assert.equal(CC.LIMITS.calls, 8000);   /* 30 Dec 2026: an assistant that stays on the line asks for work all day. Before: 600 */
 });
 
 /* ---------------- the tools ---------------- */
@@ -519,9 +521,9 @@ test('the function: a link is made once, kept only as its hash, and found by tha
     const st = await (await x.appCall('session-lena', { action: 'link_state' })).json();
     assert.equal(st.on, true); assert.equal(st.links.length, 1); assert.equal(st.saved, 5); assert.ok(!('url' in st), 'the page can never be shown the link a second time');
     /* the assistant uses it */
-    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 15); /* 29 Dec 2026, night: and voices_offer. Before: 14. */ assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
+    const ok = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list' }); assert.equal(ok.status, 200); assert.equal((await ok.json()).result.tools.length, 17); /* 30 Dec 2026: and studio_work, studio_answer (15 before) */ /* 29 Dec 2026, night: and voices_offer. Before: 14. */ assert.equal(ok.headers.get('content-type'), 'application/json'); assert.equal(ok.headers.get('access-control-allow-origin'), '*');
     assert.equal(ok.headers.get('mcp-session-id'), null, 'no session: every request stands alone');
-    const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 600 });
+    const use = db.log.filter(l => l.path === '/rest/v1/rpc/studio_connect_use'); assert.equal(use.length, 1); assert.deepEqual(JSON.parse(use[0].body), { p_hash: sha(token), p_max: 8000 });
     /* the link itself never travels on: not to the database, not into a log line */
     for (const l of db.log) assert.ok(!l.path.includes(token) && !l.body.includes(token), l.path);
     assert.deepEqual(x.said, [], 'nothing is printed');
@@ -612,20 +614,20 @@ test('the function: the assistant\'s door takes one small POST and nothing else'
     assert.equal((await x.mcp(token, list, { origin: 'https://assistant.example' })).status, 200);
     /* GET and DELETE: there is no stream to open and no session to end */
     for (const method of ['GET', 'DELETE', 'PUT']) { const r = await x.hit('/' + token, { method, body: undefined }); assert.equal(r.status, 405, method); assert.equal(r.headers.get('allow'), 'POST, OPTIONS'); assert.equal(await r.text(), ''); }
-    /* more than 64 KB is refused unread: by its announced size, and by its real size when it announced none */
-    const big = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(70000) });
+    /* more than 256 KB is refused unread: by its announced size, and by its real size when it announced none (30 Dec 2026: the words of a long video come back in one answer; 64 KB before) */
+    const big = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(270000) });
     let r = await x.mcp(token, big, { 'content-length': String(big.length) }); assert.equal(r.status, 413); assert.equal((await r.json()).error.code, -32600);
     r = await x.mcp(token, big); assert.equal(r.status, 413);
-    r = await x.mcp(token, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(60000) })); assert.equal(r.status, 200, 'under the limit');
-    assert.equal(CC.LIMITS.body, 65536); assert.ok(FN.indexOf('await take(req, CC.LIMITS.body)') < FN.indexOf('CC.rpc({ headers, text }'), 'the size is checked before the text is read as JSON');
+    r = await x.mcp(token, JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', pad: 'x'.repeat(250000) })); assert.equal(r.status, 200, 'under the limit');
+    assert.equal(CC.LIMITS.body, 262144); assert.ok(FN.indexOf('await take(req, CC.LIMITS.body)') < FN.indexOf('CC.rpc({ headers, text }'), 'the size is checked before the text is read as JSON');
     /* notifications, batches, the newest revision with its headers: all through the real door */
     r = await x.mcp(token, { jsonrpc: '2.0', method: 'notifications/initialized' }); assert.equal(r.status, 202); assert.equal(await r.text(), '');
     r = await x.mcp(token, [list]); assert.equal(r.status, 400);
     r = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'server/discover', params: { _meta: META(CC.MODERN) } }, { 'mcp-protocol-version': CC.MODERN, 'mcp-method': 'server/discover' }); assert.equal(r.status, 200); assert.deepEqual((await r.json()).result.supportedVersions, CC.VERSIONS);
     r = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: META(CC.MODERN) } }, { 'mcp-protocol-version': CC.MODERN, 'mcp-method': 'tools/call' }); assert.equal(r.status, 400); assert.equal((await r.json()).error.code, -32020);
     /* the daily stop comes from the link's own row */
-    db.links.find(l => !l.off).calls = 600;
-    r = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'studio_overview', arguments: {} } }); const j = await r.json(); assert.equal(j.result.isError, true); assert.match(j.result.content[0].text, /today's limit of 600 calls/);
+    db.links.find(l => !l.off).calls = 8000;
+    r = await x.mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'studio_overview', arguments: {} } }); const j = await r.json(); assert.equal(j.result.isError, true); assert.match(j.result.content[0].text, /today's limit of 8000 calls/);
     /* the database is away: no word about it, and never the 404 that would say the link is gone */
     db.links.find(l => !l.off).calls = 0; db.down = true; r = await x.mcp(token, list); assert.equal(r.status, 503); assert.equal(await r.text(), ''); db.down = false;
     assert.deepEqual(x.said, []);
@@ -678,7 +680,9 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
      https and an open-internet host, and where that name points, before EVERY hop (a redirect is never followed blindly), a time limit, 60 MB at most (by the header
      and while reading), and the file's kind by its first bytes. Every other fetch still goes to the project itself. Before: none. */
   const urls = FN.match(/fetch\(([^,)]+)/g) || []; assert.ok(urls.length >= 3); const out1 = urls.filter(u => u === 'fetch(at0'); assert.equal(out1.length, 1, 'one request to the outside, no second one');
-  for (const u of urls) if (u !== 'fetch(at0' && u !== 'fetch(url') assert.match(u, /^fetch\(URL0 \+ "\/((rest|auth|storage)\/v1\/|functions\/v1\/tiktok-meta")/, u);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): a third way out, the knock: an EMPTY note to the address the assistant itself gave for being woken (checked by urlOk, no redirect followed, its answer not read, 4 seconds). Before: only at0 and url. */
+  assert.equal(urls.filter(u => u === 'fetch(w').length, 1); assert.match(FN, /if \(typeof w === "string" && CC\.urlOk\(w\)\) await fetch\(w, \{ method: "POST", redirect: "manual", headers: JSON_H, body: JSON\.stringify\(\{ event: "studio_open" \}\), signal: AbortSignal\.timeout\(4000\) \}\)/);
+  for (const u of urls) if (u !== 'fetch(at0' && u !== 'fetch(url' && u !== 'fetch(w') assert.match(u, /^fetch\(URL0 \+ "\/((rest|auth|storage)\/v1\/|functions\/v1\/tiktok-meta")/, u);
   /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the picture of the reference comes from our own function tiktok-meta (it keeps the covers), and a video that is here already is read back
      through the store's own signed link (filmIn). Before: rest, auth and storage only. */
   /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): a second one: an approved file of the job goes out through its own short address (fileOut), read from the store the same way. Before: 1. */ assert.equal(urls.filter(u => u === 'fetch(url').length, 2); assert.match(FN, /const url = await signedDownload\(dir \+ clean\); if \(!url\) return none\(\);/); assert.match(FN, /const url = await signedDownload\(path\); if \(!url\) return \{ size: 0, film: null \};/, 'that one address is the store\'s own');
@@ -699,7 +703,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   assert.match(FN, /const token = CC\.tokenFrom\(crypto\.getRandomValues\(new Uint8Array\(32\)\)\);/, '32 bytes from the runtime\'s own random source');
   /* updated 29 Dec 2026: a third place, where an assistant is handed its token after the person's Yes. Before: 2. */
   assert.match(FN, /p_hash: await sha256\(token\)/); /* 29 Dec 2026, later (the hand-off): three more places, all for the pass: where it is made (pass_open), where it comes in (studio_connect_pass_use) and where it is traded once for a key (studio_connect_pass_key). Before: 3. */ assert.equal((FN.match(/sha256\(token\)/g) || []).length, 6, 'a token or a pass is hashed where it is made and where it comes in; it is used for nothing else');
-  assert.match(FN, /call\("studio_connect_pass_use", \{ p_hash: await sha256\(token\), p_max: CC\.PASS\.calls \}\)/); assert.match(FN, /call\("studio_connect_pass_open", \{ p_uid: me\.uid, p_hash: await sha256\(token\), p_job: job, p_minutes: CC\.PASS\.minutes, p_max: CC\.PASS\.dayMax \}\)/);
+  assert.match(FN, /call\("studio_connect_pass_use", \{ p_hash: await sha256\(token\), p_max: CC\.PASS\.calls \}\)/); assert.match(FN, /call\("studio_connect_pass_open", \{ p_uid: uid, p_hash: await sha256\(token\), p_job: job, p_minutes: CC\.PASS\.minutes, p_max: CC\.PASS\.dayMax \}\)/);
   assert.match(FN, /call\("studio_connect_pass_key", \{ p_hash: await sha256\(token\), p_token_hash: await sha256\(key\), p_name: /, 'the key that stays reaches the database as its hash too');
   assert.match(FN, /crypto\.subtle\.digest\("SHA-256"/);
   /* each table read names its person; each database function is handed the person or the hash */
@@ -879,7 +883,8 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the Studio's two main rows): "Make a video" left this page and is a main row of the Studio (aiRows), so the
      page starts with the credits row and the Connect row is set in before it, first on the page. connectRow itself is unchanged
      (the checks below still run it between two rows). Before: var rows = row('remix', ...) + row('pcred', ...). */
-  assert.match(HOME, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);\n    rows = connectRow\(rows\);\n/);
+  /* 30 Dec 2026: no credits row any more, the Connect row is the first of the page. Before: after row('pcred', ...). */
+  assert.match(HOME, /var rows = connectRow\(''\);\n/);
   assert.match(HOME, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', /, 'the video maker\'s row is on the Studio\'s first screen');
   const rowSrc = /\n  function row\(k, icon, title, sub, extra\) \{[^\n]*\}\n/.exec(HOME), cnSrc = /\n  function connectRow\(rows\) \{\n[\s\S]*?\n  \}\n/.exec(HOME); assert.ok(rowSrc && cnSrc);
   const menu = (W) => new Function('W', 'IC', 'ic', 'esc', 'chev', rowSrc[0] + cnSrc[0] + 'return {row: row, connectRow: connectRow};')(W, {}, k => '[' + k + ']', s => String(s), () => '>');
@@ -896,13 +901,13 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): connect-core.js and connect.js v=4, connect.css v=3 (the hand-off's words,
      its "Connect" button and its styles), and handoff.js loads right after connect.js, before the menu. Before: v=3, v=3, v=2. Evening (front page): each one more. Night (preview first): v=6, v=6, v=5 and handoff.js v=3.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect-core.js 8, connect.css 9, handoff.js 7. */
-  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=12"></script>') && at('<script src="connect-core.js?v=12"></script>') < at('<script src="connect.js?v=10"></script>') && at('<script src="connect.js?v=10"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=10"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=10"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=10"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=') < at('<script src="connect-core.js?v=13"></script>') && at('<script src="connect-core.js?v=13"></script>') < at('<script src="connect.js?v=11"></script>') && at('<script src="connect.js?v=11"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=11"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=11"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=11"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=10"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=11"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=11"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<link rel="stylesheet" href="connect.css?v=13">') < at('</head>'));
+  assert.match(HTML, /<script src="connect\.js\?v=11"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=12"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=12"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<link rel="stylesheet" href="connect.css?v=14">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
-  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me)(-[a-z0-9-]+)?(?![a-z0-9_])/, 'a rule for this page only: ' + sel);   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
+  for (const sel of CSS.replace(/\/\*[\s\S]*?\*\//g, '').match(/(^|\})\s*[^{}@]+\{/g).map(s => s.replace(/^\}?\s*|\{$/g, ''))) assert.match(sel, /cx-|\.(ho|me|sh)(-[a-z0-9-]+)?(?![a-z0-9_])|^html\.sh-on/, 'a rule for this page only: ' + sel);   /* 30 Dec 2026: and the line that says what the person's own AI is doing (studio/helper.js), under .sh-* */   /* 29 Dec 2026, later: the hand-off page (studio/handoff.js) is styled here too, under its own names .ho and .ho-*. Before: cx- only. */
   assert.match(CSS, /\.cx-foot\{position:sticky;bottom:0;[^}]*env\(safe-area-inset-bottom/); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): the progress bar glides to its new width and a folded part turns its arrow; both stand still under reduced motion. Before: no exception. */ assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i,\.ho-more summary::after\{transition:none\}\}/);
   assert.doesNotMatch(CSS.split('\n').filter(l => !/^(\.ho-bar i|\.ho-more summary|@media \(prefers-reduced-motion:reduce\)\{\.ho-bar i)/.test(l)).join('\n'), /animation|transition/, 'nothing of its own moves (the spinner is the Studio\'s, which stands still under reduced motion)');
   assert.match(CSS, /\.cx-url\{[^}]*overflow-wrap:anywhere/); assert.match(CSS, /@media \(max-width:340px\)/);

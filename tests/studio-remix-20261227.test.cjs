@@ -232,7 +232,8 @@ test('prices: clips × (1 picture + 20 video) credits, beside the send button be
   assert.deepEqual(C.genCost(plan(2), { picture: 2, video: 30 }, false), { pictures: 4, videos: 60, total: 64 }, 'the server\'s prices win');
   assert.deepEqual(C.genCost(plan(3), null, true), { pictures: 0, videos: 0, total: 0 }); assert.deepEqual(C.price({ picture: -1, video: 'x' }), C.PRICE); assert.equal(C.cost, undefined);
   assert.deepEqual(C.genCost(C.genPlan({ text: 'Me at the beach at sunset', mode: 'photo', faces: 1 }), null, false), { pictures: 1, videos: 0, total: 1 }, 'a photo is one credit');
-  assert.match(FN, /const VIDEO_PRICE = 20;/); assert.match(FN, /picture: 1, video: VIDEO_PRICE/, 'the phone shows what the server answers');
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): pictures and videos are made by the person's own assistant, or with their own key: nothing here costs credits, and the server says 0. Before: VIDEO_PRICE = 20, picture: 1. */
+  assert.match(FN, /picture: 0, video: 0/, 'the phone shows what the server answers'); assert.doesNotMatch(FN, /VIDEO_PRICE|\bpay\(/, 'nothing takes a credit');
   /* every button that spends says how much */
   const bar = fnBody(UI, 'barHTML'); assert.match(bar, /cost = C\.genCost\(plan, CR, owner\(\)\)/); assert.match(bar, /IC\.coin \+ '<b>' \+ cost\.total \+ '<\/b><\/button>'/); assert.match(bar, /esc\(t\('gFree'\)\)/, 'the owner sees that it is free');
   const acts = fnBody(UI, 'actsHTML'); assert.match(acts, /chip\('move', t\('gMove'\) \+ credLabel\(C\.price\(CR\)\.video\)/); assert.match(acts, /chip\('again', t\('again'\) \+ credLabel\(C\.genCost\(againPlan\(d\), CR, false\)\.total\)/);
@@ -357,33 +358,35 @@ test('the server judges with the same rules: its copy of the core is the phone\'
   assert.match(FN, /import RC from "\.\/remix-core\.ts";/); assert.ok(out['remix-core.ts'].includes(R('studio/remix-core.js')));
 });
 
-test('server: the two text requests need a session and a membership, are counted before the AI is asked, and take no credits', () => {
+test('server: the two text requests need a session and a membership, are written by the person\'s own assistant, and take no credits', () => {
   const a = FN.indexOf('if (b.action === "remix_read" || b.action === "remix_script" || b.action === "remix_hook")'), z = FN.indexOf('if (b.action === "image")'); assert.ok(a > 0 && z > a);
   const blk = FN.slice(a, z);
   assert.ok(FN.indexOf('const me = await who(req)') < a || /who\(req\)/.test(FN.slice(0, a)), 'the session is checked before any action');
-  assert.match(blk, /const read = b\.action === "remix_read", hook = b\.action === "remix_hook", v = read \? RC\.inRead\(b\) : hook \? RC\.inHook\(b\) : RC\.inScript\(b\), feature = read \? "remix-read" : "remix-script";/);
+  assert.match(blk, /const read = b\.action === "remix_read", hook = b\.action === "remix_hook", v = read \? RC\.inRead\(b\) : hook \? RC\.inHook\(b\) : RC\.inScript\(b\);/);
   assert.match(blk, /if \(!v\) return out\(req, 400, \{ error: read \? "too_few_words" : "bad_request" \}\);/);
-  assert.match(blk, /if \(me\.owner\) await count\("owner", feature\);\s+else \{ if \(!\(await member\(me\.uid\)\)\) return out\(req, 403, \{ error: "members_only" \}\); if \(!\(await take\(me\.uid, feature, REMIX_DAY\)\)\) return out\(req, 429, \{ error: "limit" \}\); \}/);
-  assert.ok(blk.indexOf('RC.inRead(b)') < blk.indexOf('take(me.uid') && blk.indexOf('take(me.uid') < blk.indexOf('gemini('), 'checked, then counted, then asked');
-  assert.ok(!/pay\(|refund\(/.test(blk), 'texts take no credits'); assert.match(FN, /const REMIX_DAY = 40;/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"). Before: counted with ai_take (40 a day, REMIX_DAY), then asked of Gemini. */
+  assert.match(blk, /if \(!me\.owner && !\(await member\(me\.uid\)\)\) return out\(req, 403, \{ error: "members_only" \}\);/);
+  assert.ok(blk.indexOf('RC.inRead(b)') < blk.indexOf('await member(') && blk.indexOf('await member(') < blk.indexOf('await helper(me.uid, b.ask_id') && blk.indexOf('await helper(') < blk.indexOf('h.ask('), 'checked, then a member, then their own assistant');
+  assert.ok(!/pay\(|refund\(|take\(/.test(blk), 'texts take no credits and nothing of the app\'s AI');
   assert.match(FN, /async function member\(uid: string\): Promise<boolean> \{\s+try \{ const r = await fetch\(URL0 \+ "\/rest\/v1\/rpc\/studio_member_uid"/);
-  assert.match(blk, /responseSchema: RC\.READ_SCHEMA/); assert.match(blk, /responseSchema: RC\.SCRIPT_SCHEMA/);
-  assert.match(blk, /RC\.cleanRead\(answer\(await gemini\(TEXT_MODELS, \[\{ text: RC\.readPrompt\(v\) \}\]/); assert.match(blk, /\), v\.words, v\.seen\);/, 'the hook is checked against the words');
+  assert.match(blk, /schema: RC\.READ_SCHEMA/); assert.match(blk, /schema: RC\.SCRIPT_SCHEMA/);
+  assert.match(blk, /RC\.cleanRead\(await h\.ask\("read", \{[^\n]*prompt: RC\.readPrompt\(v\) \}\), v\.words, v\.seen\);/, 'the hook is checked against the words');
   /* the writer gets the shape, the thing and the style: never the analysed video's words, which are only compared in code */
   assert.match(blk, /RC\.scriptPrompt\(\{ read: v\.read, thing: v\.thing, me: v\.me, lang: v\.lang, n: v\.n, idea: v\.idea \}\)/); assert.match(blk, /\{ src: v\.src, own: v\.own, min: v\.min, none: v\.thing\.none === true \}\);/);
   assert.ok(!/scriptPrompt\([^)]*src/.test(FN)); assert.match(blk, /for \(let i = 0; i < 2; i\+\+\)/, 'one more try, then it says so'); assert.match(blk, /throw new Error\("ai_failed"\);/);
 });
 
-test('server: a scene\'s picture and video are checked before a credit is taken; prices are the server\'s own', () => {
+test('server: a scene\'s picture and video are checked before anything is made, only on the person\'s own key, and never a price from the phone', () => {
   const img = FN.slice(FN.indexOf('if (b.action === "image")'), FN.indexOf('if (b.action === "video")')), vid = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_status")'));
   assert.match(img, /if \(!\/\^\(me\|food\|bite\|scene\)\$\/\.test\(kind\) \|\| !refs\.length\)/); assert.match(img, /const frame = kind === "scene" \? RC\.inFrame\(b, refs\.length\) : null; if \(kind === "scene" && !frame\) return out\(req, 400, \{ error: "bad_request" \}\);/);
   /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `pay(me.uid, 1)` and
      `pay(me.uid, VIDEO_PRICE)`. What is taken is now the chosen model's price from the list both sides share (1 and 20 on the
      app's own road, as before; nothing on the person's own key); it is still taken only after the request was checked. */
-  assert.ok(img.indexOf('RC.inFrame(') > 0 && img.indexOf('RC.inFrame(') < img.indexOf('pay(me.uid, cost)'), 'checked before paid'); assert.match(img, /const cost = way\.own \|\| me\.owner \? 0 : RC\.picCredits\(way\.provider\);/); assert.match(img, /const text = frame \? \[RC\.framePrompt\(frame\)\] : /);
-  assert.match(img, /if \(!part\) \{ await refund\(me\.uid, paid\); paid = 0;/, 'no picture, credit back'); assert.match(img, /\.slice\(0, 3\)/, 'at most three photos');
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): only the person's own key makes a picture or a video here, on their own bill; without one the answer is a plain no and the assistant is the way. Before: pay(me.uid, cost) on the app's own road. */
+  assert.ok(img.indexOf('RC.inFrame(') > 0 && img.indexOf('RC.inFrame(') < img.indexOf('await wayFor('), 'checked before anything is asked of a provider'); assert.match(FN, /async function wayFor\(/); assert.match(img, /const text = frame \? \[RC\.framePrompt\(frame\)\] : /);
+  assert.match(img, /\.slice\(0, 3\)/, 'at most three photos');
   assert.match(vid, /if \(!\/\^\(broll\|talk\|food\|scene\)\$\/\.test\(kind\) \|\| !b64ok\(b\.image\)\)/); assert.match(vid, /const scene = kind === "scene" \? RC\.inClip\(b\) : null; if \(scene && !scene\.ok\) return out\(req, 400, \{ error: scene\.error \}\);/);
-  assert.ok(vid.indexOf('RC.inClip(') > 0 && vid.indexOf('RC.inClip(') < vid.indexOf('pay(me.uid, price)'), 'the words are checked before the credits are taken'); assert.match(vid, /const price = way\.own \|\| me\.owner \? 0 : m\.credits;/);
+  assert.ok(vid.indexOf('RC.inClip(') > 0 && vid.indexOf('RC.inClip(') < vid.indexOf('await wayFor('), 'the words are checked before anything is made'); assert.match(vid, /paid: 0, provider: m\.provider, model: m\.id, own: true/);
   assert.equal(C.modelOf('').credits, 20); assert.equal(C.picCredits('google'), 1); assert.match(vid, /const prompt = scene \? RC\.clipPrompt\(scene\.ok\) : /);
   assert.ok(!/b\.price|b\.credits|b\.cost/.test(FN), 'never a price from the phone');
   /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `if (job.state === "running")
@@ -405,16 +408,16 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=13"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=19"></script>') < at('<script src="remix.js?v=16"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=13"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=16"></script>') && at('<script src="remix.js?v=16"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=11"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=16"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=14"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=20"></script>') < at('<script src="remix.js?v=17"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=14"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=17"></script>') && at('<script src="remix.js?v=17"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=12"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=17"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=10">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=16"></script>'));
+  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=17"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=16"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=17"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -432,7 +435,7 @@ test('the entry: an AI group on the You tab and among the Studio\'s rows, Remix 
   assert.match(door, /var R = W\.StudioRemix, rows = \(R && RC \? row\('remix', 'remix', R\.title\(\), R\.sub\(\)\) : ''\) \+ row\('pfood', 'food', FC\.t\('rowT', L\), FC\.t\('rowS', L\)\) \+ \(more \? row\('aimore', 'credits', FC\.t\('moreT', L\), FC\.t\('moreS', L\)\) : ''\);/);
   assert.ok(door.indexOf("row('remix'") < door.indexOf("row('pfood'") && door.indexOf("row('pfood'") < door.indexOf("row('aimore'"), 'Remix first');
   assert.match(HOME, /if \(k === 'aimore'\) return aiMorePage\(\);/);
-  assert.match(ai, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\), RC\.t\('credS', L, \{p: RC\.PRICE\.picture, v: RC\.PRICE\.video\}\)\);/); assert.doesNotMatch(ai, /row\('remix'/, 'one door to it, not two');
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): nothing here costs credits any more, so there is no row that sells them. Before: row('pcred', 'credits', ...). */ assert.match(ai, /var rows = connectRow\(''\);/); assert.doesNotMatch(ai, /pcred/); assert.doesNotMatch(ai, /row\('remix'/, 'one door to it, not two');
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): a group is a heading and tiles (aiBox). Before: a label and a list. */ assert.match(door, /aiBox\(RC \? RC\.t\('group', L\) : 'AI', rows\)/); assert.deepEqual(C.TX.group, ['AI', 'KI', 'IA']);
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): "You in your videos" stands right under "About me". */ assert.match(fnBody(HOME, 'youHTML'), /row\('about', 'about', t\('rAbout'\), t\('rAboutS'\)\) \+ \(W\.StudioMe \? \(IC\.meVid = IC\.meVid \|\| W\.StudioMe\.icon\(\), row\('meVid', 'meVid', W\.StudioMe\.title\(\), W\.StudioMe\.sub\(\)\)\) : ''\) \+ '<\/div>' \+ aiRows\(true\) \+/); assert.match(HOME, /if \(k === 'meVid'\) return W\.StudioMe && W\.StudioMe\.open\(\);/); assert.match(fnBody(HOME, 'rowsHTML'), /schoolRow\(\) \+ aiRows\(false\) \+ row\('about'/);
   assert.match(HOME, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\{format: 'talk'\}\);/ /* 30 Dec 2026: the door says which sort. Before: open() */); assert.match(HOME, /remix: '<path d="/, 'its own icon');
@@ -701,7 +704,7 @@ test('another hook: only the first scene\'s words change; never a copied line, a
   /* 27 Dec 2026 (evening), one line rewritten: "Another hook" is on "Change the words", opened from a video that is there, so the new
      first line waits with the other changes (d.next) until "Make the video · price"; the video itself is not touched by asking */
   const nh = fnBody(UI, 'newHook'); assert.match(nh, /call\(\{action: 'remix_hook'/); assert.match(nh, /var th = subj\(d\), nx = nextOf\(d\), x = nx\.scenes\[0\];/); assert.match(nh, /nx\.hooks = not; x\.say = sy;/); assert.ok(!/resetScenes|d\.scenes = |\.pic\s*=|\.vid\s*=/.test(nh), 'the other scenes and the pictures stay');
-  assert.match(FN, /const say = RC\.cleanHook\(answer\(await gemini\(TEXT_MODELS, \[\{ text: RC\.hookPrompt\(/); assert.match(FN, /responseSchema: RC\.HOOK_SCHEMA/);
+  assert.match(FN, /const say = RC\.cleanHook\(await h\.ask\("hook" \+ \(i \|\| ""\), \{ kind: "hook", place, schema: RC\.HOOK_SCHEMA, prompt: RC\.hookPrompt\(/);   /* 30 Dec 2026: the person's own assistant. Before: Gemini */
 });
 
 test('stricter words: no promised results, no body that changes, nobody else noticing (EN, DE, ES); a kilo of flour stays a kilo of flour', () => {
@@ -1020,8 +1023,9 @@ test('a paid video is found again after a reload in the moment between asking an
   /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the row was written AFTER
      Google had named the job, as `rid ? { op, uid, paid, rid } : { op, uid, paid }`. Now the row is written BEFORE the provider is
      asked, under a short name of ours, with who makes it (never a key); a request without a name of its own still has no `rid`. */
-  assert.match(FN, /JSON\.stringify\(Object\.assign\(\{ op, uid: me\.uid, paid, provider: m\.provider, model: m\.id, own: way\.own \}, rid \? \{ rid \} : \{\}\)\)/, 'a request without a name is written without one');
-  { const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")')); assert.ok(v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') > 0 && v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') < v.indexOf('await falStart(') && v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') < v.indexOf('await veoStart('), 'written down first, asked second'); }
+  /* 30 Dec 2026: on the person's own key only, so paid is 0 and own is true. Before: paid, own: way.own; veoStart was the app's road. */
+  assert.match(FN, /JSON\.stringify\(Object\.assign\(\{ op, uid: me\.uid, paid: 0, provider: m\.provider, model: m\.id, own: true \}, rid \? \{ rid \} : \{\}\)\)/, 'a request without a name is written without one');
+  { const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")')); assert.ok(v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') > 0 && v.indexOf('await sr("/rest/v1/ai_jobs", { method: "POST"') < v.indexOf('await falStart(') && !/veoStart/.test(FN), 'written down first, asked second'); }
   const vf = FN.slice(FN.indexOf('if (b.action === "video_find")'), FN.indexOf('if (b.action === "video_status")'));
   assert.match(vf, /if \(!\/\^\[a-z0-9\]\{16,40\}\$\/\.test\(rid\)\) return out\(req, 400, \{ error: "bad_request" \}\);/);
   assert.match(vf, /ai_jobs\?select=op&uid=eq\." \+ encodeURIComponent\(me\.uid\) \+ "&rid=eq\." \+ rid \+ "&limit=1"/); assert.doesNotMatch(vf, /pay\(|refund\(/, 'finding costs nothing and gives nothing back');

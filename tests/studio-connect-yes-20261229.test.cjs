@@ -181,7 +181,7 @@ test('the waiting way, started in the Studio: a code to hand over, the assistant
     /* once: the same asking never yields a second key */
     assert.deepEqual((await x.open('/token', DEV(pair.j.device_code))).j, { error: 'expired_token' }); assert.equal(db.links.length, 1);
     /* the key works at the bare address as a header, and the code is worth nothing a second time */
-    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 15);      /* night, later: and voices_offer. Before: 14. */      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and job_next, job_status, job_progress. Before: 11. */
+    let r = await x.mcp(tok.j.access_token, 'tools/list'); assert.equal(r.status, 200); assert.equal((await r.json()).result.tools.length, 17);      /* 30 Dec 2026: and studio_work, studio_answer. Before: 15. */      /* night, later: and voices_offer. Before: 14. */      /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): and job_next, job_status, job_progress. Before: 11. */
     assert.equal((await x.open('/pair', { name: 'Someone else', code: made.j.code })).status, 400);
     /* the page lists it by name; Switch off ends it at once */
     const list = (await x.app('session.lena.x', { action: 'link_state' })).j; assert.deepEqual(list.links.map(l => l.name), ['Kitchen helper']); assert.equal(list.on, true);
@@ -337,9 +337,9 @@ test('the way in: every row of the More AI page reacts to a tap (it was dead: th
   assert.match(HOME, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   /* 29 Dec 2026, later (the Studio's two main rows): home.js?v=19. The talking video (remix) left the More AI page and is a main row
      (its tap is the same line, pinned above); More AI now holds credits, the assistant and the own key. Before: v=18, remix in More AI. */
-  assert.match(R('studio/index.html'), /<script src="home\.js\?v=28"><\/script>/); /* 30 Dec 2026, afternoon (the tab SKL): home v27. (Monthly price, DECISIONS.md): home v26, member v9, paywall v3, st v6 */   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): v=20, the folder pages and the AI videos page. Before: v=19. */ /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.match(R('studio/index.html'), /<script src="home\.js\?v=29"><\/script>/); /* 30 Dec 2026, afternoon (the tab SKL): home v27. (Monthly price, DECISIONS.md): home v26, member v9, paywall v3, st v6 */   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): v=20, the folder pages and the AI videos page. Before: v=19. */ /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
   const more = HOME.slice(HOME.indexOf('  function aiMoreRows() {'), HOME.indexOf('  function aiMoreRows() {') + 700);
-  assert.match(more, /var rows = row\('pcred', 'credits', RC\.t\('credT', L\)/); assert.match(more, /rows = connectRow\(rows\);/); assert.doesNotMatch(more.split('\n  }')[0], /row\('remix'/);
+  assert.match(more, /var rows = connectRow\(''\);/); /* 30 Dec 2026: no credits row (nothing costs credits any more). Before: row('pcred', ...) */ assert.doesNotMatch(more.split('\n  }')[0], /row\('remix'/);
 });
 
 test('nobody is named: no assistant product and no company, in the new files either', () => {

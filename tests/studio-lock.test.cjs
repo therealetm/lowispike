@@ -6,7 +6,7 @@
    (see TESTING.md); here its rules are pinned as text. */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const strip = require('node:module').stripTypeScriptTypes;
+const strip = require('node:module').stripTypeScriptTypes, { ownAi } = require('./lib-own-ai.cjs');
 const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
 const U = { owner: '00000000-0000-4000-8000-000000000001', paid: '00000000-0000-4000-8000-000000000002', grant: '00000000-0000-4000-8000-000000000003', plain: '00000000-0000-4000-8000-000000000004', guest: '00000000-0000-4000-8000-000000000005', fresh: '00000000-0000-4000-8000-000000000006' };
 const soon = new Date(Date.now() + 20 * 86400e3).toISOString();
@@ -113,33 +113,38 @@ test('Stripe being down never keeps a member out, and members are let in without
 /* ---------- the Studio AI asks about membership itself ---------- */
 function aiWorld(o) {
   const st = Object.assign({ members: [U.paid, U.grant], byId: true, takes: [], gemini: 0 }, o || {});
-  const f = edge('supabase/functions/studio-ai/index.ts', (u, init) => {
-    const tok = tokenOf(init);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant answers (tests/lib-own-ai.cjs). Before: Gemini, counted with ai_take. Any request to Google still counts in st.gemini, and must stay 0. */
+  const own = ownAi(() => ({ texts: ['I swapped my morning toast for eggs and spinach and my energy stayed steady until lunch today.'] }), { on: !(o && o.alone) });
+  const f = edge('supabase/functions/studio-ai/index.ts', async (u, init) => {
+    const tok = tokenOf(init), mine = await own.route(u, init); if (mine) return mine;
     if (u.endsWith('/auth/v1/user')) return PEOPLE[tok] ? json(PEOPLE[tok]) : json({}, 401);
     if (u.endsWith('/rpc/is_app_owner')) return json(tok === 'owner');
     if (u.endsWith('/rpc/studio_member_uid')) { if (!st.byId) return json({ message: 'not found' }, 404); assert.strictEqual(tok, 'service-key', 'asked with the service role, never with the person\'s token'); return json(st.members.includes(JSON.parse(init.body).p)); }
     if (u.endsWith('/rpc/is_studio_member')) return json(!!PEOPLE[tok] && st.members.includes(PEOPLE[tok].id));
     if (u.endsWith('/rpc/ai_take')) { st.takes.push(JSON.parse(init.body)); return json('ok'); }
-    if (u.includes('generativelanguage.googleapis.com')) { st.gemini++; return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ texts: ['I swapped my morning toast for eggs and spinach and my energy stayed steady until lunch today.'] }) /* 9 Dec 2026: the new writer rejects a three-word fragment for an 8 s clip, so the recorded answer is a real sentence */ }] } }] }); }
+    if (u.includes('generativelanguage.googleapis.com')) { st.gemini++; return json({}, 500); }      /* 9 Dec 2026: the writer rejects a three-word fragment for an 8 s clip, so the recorded answer above is a real sentence */
     return json({}, 404);
   });
-  return Object.assign(f, { st });
+  const plain = f.call; return Object.assign(f, { st, own, call: (who, body) => plain(who, Object.assign(own.name(), body)) });
 }
 const CAP = { action: 'captions', clips: [{ sec: 8, style: 'I' }], bio: 'I cook simple food.', lang: 'en' };
 test('Studio AI: not a member gets "members_only" (the member sheet), not "limit reached", and nothing is counted or sent to Google', async () => {
   const w = aiWorld();
   const r = await w.call('plain', CAP);
   assert.strictEqual(r.status, 403); assert.strictEqual(r.body.error, 'members_only');
-  assert.strictEqual(w.st.takes.length, 0, 'no unit taken'); assert.strictEqual(w.st.gemini, 0, 'no AI request made');
+  assert.strictEqual(w.st.takes.length, 0, 'no unit taken'); assert.strictEqual(w.st.gemini, 0, 'no AI request made'); assert.strictEqual(w.own.asks.length, 0, 'and nothing is written down for an assistant');
   const out = await w.call(null, CAP); assert.strictEqual(out.status, 401); assert.strictEqual(out.body.error, 'sign_in');
   for (const a of ['captions', 'spoken', 'transcribe', 'edit', 'words']) { const x = await w.call('plain', Object.assign({}, CAP, { action: a })); assert.strictEqual(x.body.error, 'members_only', a); }
   assert.strictEqual(w.st.gemini, 0);
 });
-test('Studio AI: a member is counted by their id and answered; the owner is never stopped; opening the lock lets a real account in', async () => {
+test('Studio AI: a member is answered by their OWN assistant, the owner by theirs; nothing is taken from the app\'s AI; opening the lock lets a real account in', async () => {
   const w = aiWorld();
   const r = await w.call('paid', CAP); assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-  assert.deepStrictEqual([w.st.takes[0].p_subject, w.st.takes[0].p_feature, w.st.takes[0].p_user_max, w.st.takes[0].p_global_max], [U.paid, 'captions', 20, 400]);
-  await w.call('owner', CAP); assert.strictEqual(w.st.takes[1].p_subject, 'owner'); assert.ok(w.st.takes[1].p_user_max >= 1e9 && w.st.takes[1].p_global_max >= 1e9);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the ask is written down under the person's own id and the app's counters are not touched. Before: ai_take with 20 a day, the owner without an end. */
+  assert.deepStrictEqual([w.own.asks[0].uid, w.own.asks[0].kind], [U.paid, 'write']); assert.strictEqual(w.st.takes.length, 0);
+  await w.call('owner', CAP); assert.strictEqual(w.own.asks[1].uid, U.owner); assert.strictEqual(w.st.takes.length, 0); assert.strictEqual(w.st.gemini, 0, 'not one request to Google, for a member or for the owner');
+  /* nobody connected: the page opens the connect screen, no other AI steps in */
+  const alone = aiWorld({ alone: true }), z = await alone.call('paid', CAP); assert.strictEqual(z.status, 428); assert.deepStrictEqual(z.body, { error: 'connect_first' }); assert.strictEqual(alone.st.gemini, 0);
   /* the owner switched the payment lock off: the database now answers true for every real account (studio_member_uid) */
   w.st.members.push(U.plain);
   assert.strictEqual((await w.call('plain', CAP)).status, 200);
@@ -233,7 +238,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
   /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v7, reading a meal photo is let through for everyone signed in. Before: v=6 */
-  assert.match(css, /<script src="member\.js\?v=10"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
+  assert.match(css, /<script src="member\.js\?v=11"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

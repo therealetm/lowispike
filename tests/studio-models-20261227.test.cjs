@@ -122,7 +122,7 @@ test('one list of models: five, the app\'s own first; credits are worked out fro
   /* credits = ceil(usd x 1.35 / 0.077), at least 20; Google's stays 20 (the price everyone has been paying) */
   for (const m of C.MODELS) assert.equal(m.credits, m.keep ? 20 : Math.max(20, Math.ceil(m.usd * 1.35 / 0.077 - 1e-9)), m.id);
   assert.deepEqual([C.creditsOf(1.2), C.creditsOf(1.256), C.creditsOf(1.12), C.creditsOf(0.4), C.creditsOf(0.077 * 20 / 1.35), C.creditsOf(3)], [22, 23, 20, 20, 20, 53]);
-  assert.equal(C.modelOf('').credits, C.PRICE.video); assert.match(FN, /const VIDEO_PRICE = 20;/); assert.equal(C.PRICE.video, 20);
+  assert.equal(C.modelOf('').credits, C.PRICE.video); assert.equal(C.PRICE.video, 20); /* 30 Dec 2026: the server takes no credits any more, so it holds no price of its own (was: VIDEO_PRICE = 20) */ assert.doesNotMatch(FN, /VIDEO_PRICE|\bpay\(/);
   /* the first picture: 1 on the app's own road as before; the marketplace's picture model by the same rule, at least 1 */
   assert.equal(C.picCredits('google'), 1); assert.equal(C.picCredits('fal'), Math.max(1, Math.ceil(C.FAL_IMAGE.usd * 1.35 / 0.077 - 1e-9))); assert.equal(C.picCredits('fal'), 2);
   const src = R('studio/remix-core.js'), blk = src.slice(src.indexOf('  var MODELS = ['), src.indexOf('  function picCredits('));
@@ -168,89 +168,79 @@ test('which models are on: by the keys there are, in the list\'s order; the choi
 });
 
 test('a key of the person\'s own: looked at loosely, and taken out of anything a provider says', () => {
-  assert.equal(C.ownKey('fal', '  fal-test-key-not-real:secretpart12345 '), 'fal-test-key-not-real:secretpart12345'); assert.equal(C.ownKey('google', 'google-test-key-not-real-1234'), 'google-test-key-not-real-1234');
+  assert.equal(C.ownKey('fal', '  fal-test-key-not-real:secretpart12345 '), 'fal-test-key-not-real:secretpart12345'); /* 30 Dec 2026: a Google key is no longer a key the Studio takes ("Zero Gemini in Creator"). Before: it was. */ assert.equal(C.ownKey('google', 'google-test-key-not-real-1234'), '');
   for (const v of ['short', 'has spaces in it and is long enough', 'x'.repeat(201), 12345678901234567890, null, { a: 1 }, 'line\nbreak-line-break-line-break']) assert.equal(C.ownKey('fal', v), '');
-  assert.equal(C.ownKey('other', 'fal-test-key-not-real:secretpart12345'), ''); assert.deepEqual(C.OWN, ['fal', 'google']);
+  assert.equal(C.ownKey('other', 'fal-test-key-not-real:secretpart12345'), ''); assert.deepEqual(C.OWN, ['fal']);
   const said = C.noKey('Invalid key fal-test-key-not-real:secretpart12345, id fal-test-key-not-real, secret secretpart12345.', 'fal-test-key-not-real:secretpart12345');
   assert.equal(said, 'Invalid key [key], id [key], secret [key].'); assert.equal(C.noKey('fine', ''), 'fine');
 });
 
 /* ---------------- the server, running ---------------- */
-test('server `models`: what is on for this person, by the keys; members and the owner only; it asks nobody and takes nothing', async () => {
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the app has no maker of its own and no key of its own, so everything below runs on the person's own marketplace key or not at
+   all. The app's keys are still set in the stand-in (world().env), to prove that nothing ever uses them. Before: five tests about the app's
+   road (Google, 20 credits a video), the app's marketplace key, its refusals and giving credits back. */
+const OWN = { fal: KEYS.own };
+const appUntouched = (w, why) => { assert.deepEqual(sentTo(w, KEYS.app), [], 'the app\'s marketplace key: ' + (why || '')); assert.deepEqual(sentTo(w, KEYS.appG), [], 'the app\'s Google key: ' + (why || '')); assert.ok(!w.log.some(e => /googleapis/.test(e.host)), 'Google is never asked'); assert.deepEqual([w.credits[LENA], w.credits[TOM], w.credits[ANA]], [100, 0, 100], 'no credits taken'); };
+test('server `models`: what is on for this person, by their own key only; members and the owner only; it asks nobody and takes nothing', async () => {
   let w = world();
   await withWorld(w, async call => {
-    assert.deepEqual(ids(await call('session-lena', { action: 'models' })), ['veo:20', 'veo-fast:22', 'veo-lite:20', 'kling-4:23', 'happy-horse:20']);
-    assert.deepEqual(ids(await call('session-tom', { action: 'models' })).length, 5);
-    assert.deepEqual(ids(await call('session-lena', { action: 'models', own: { fal: KEYS.own } })), ['veo:20', 'veo-fast:22:own', 'veo-lite:20:own', 'kling-4:23:own', 'happy-horse:20:own']);
+    assert.deepEqual((await call('session-lena', { action: 'models' })).j, { ok: true, models: [], off: [] }, 'without a key of their own there is nothing to offer'); assert.deepEqual(ids(await call('session-tom', { action: 'models' })), []);
+    assert.deepEqual(ids(await call('session-lena', { action: 'models', own: OWN })), ['veo-fast:22:own', 'veo-lite:20:own', 'kling-4:23:own', 'happy-horse:20:own']);
+    assert.deepEqual(ids(await call('session-lena', { action: 'models', own: { google: KEYS.ownG } })), [], 'a Google key opens nothing');
     const a = await call('session-ana', { action: 'models' }); assert.deepEqual([a.status, a.j], [403, { error: 'members_only' }]); assert.equal((await call('', { action: 'models' })).status, 401);
-    assert.equal(w.log.filter(e => e.host !== 'db.example').length, 0, 'no provider is asked'); assert.equal(w.credits[LENA], 100); assert.equal(w.out.length, 0);
-  });
-  w = world({ env: { FAL_KEY: '' } });
-  await withWorld(w, async call => { assert.deepEqual(ids(await call('session-lena', { action: 'models' })), ['veo:20']); assert.deepEqual(ids(await call('session-lena', { action: 'models', own: { fal: KEYS.own } })).length, 5); });
-  w = world({ env: { FAL_KEY: '', GEMINI_API_KEY: '' } });
-  await withWorld(w, async call => assert.deepEqual((await call('session-lena', { action: 'models' })).j, { ok: true, models: [], off: [] }));   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: { ok: true, models: [] }; `off` is what the server last saw refused on the app's key (none here) */
-  w = world({ env: { AI_MODELS_OFF: 'kling-4, veo-lite' } });
-  await withWorld(w, async call => { assert.deepEqual(ids(await call('session-lena', { action: 'models' })), ['veo:20', 'veo-fast:22', 'happy-horse:20']);
-    const r = await call('session-lena', video({ model: 'kling-4' })); assert.deepEqual([r.status, r.j.error, w.credits[LENA], w.jobs.length], [503, 'not_configured', 100, 0], 'a switched-off model takes nothing and asks nobody'); });
-});
-
-test('server: a request that names no model and sends no key is what it always was', async () => {
-  const w = world();
-  await withWorld(w, async call => {
-    const r = await call('session-lena', video({})); assert.equal(r.status, 200); assert.match(r.j.op, /^veo\/[0-9a-f]{32}$/); assert.match(r.j.op, /^[A-Za-z0-9/_.-]{3,300}$/); assert.equal(w.credits[LENA], 80);
-    assert.deepEqual([w.jobs[0].provider, w.jobs[0].model, w.jobs[0].own, w.jobs[0].paid, w.jobs[0].rid], ['google', 'veo', false, 20, 'abcdefghij0123456789']);
-    assert.deepEqual((await call('session-lena', { action: 'video_status', op: r.j.op })).j, { ok: true, done: false });
-    const s = await call('session-lena', { action: 'video_status', op: r.j.op }); assert.ok(Buffer.from(s.j.video, 'base64').equals(MP4)); assert.equal(w.jobs[0].state, 'done');
-    const p = await call('session-lena', pic({})); assert.equal(p.j.mime, 'image/png'); assert.equal(w.credits[LENA], 79);
-    assert.deepEqual([...new Set(w.log.filter(e => e.host !== 'db.example').map(e => e.host))], ['generativelanguage.googleapis.com'], 'only Google, only with the app\'s key'); assert.deepEqual(sentTo(w, KEYS.app), []);
-    /* a job from before that night (named after Google's own job, no provider written) is still fetched */
-    w.veo['models/veo-3.1-fast-generate-preview/operations/old1'] = { key: KEYS.appG, at: 1 }; w.jobs.push({ op: 'models/veo-3.1-fast-generate-preview/operations/old1', uid: LENA, paid: 20, state: 'running', created_at: w.now, rid: null });
-    const o = await call('session-lena', { action: 'video_status', op: 'models/veo-3.1-fast-generate-preview/operations/old1' }); assert.ok(o.j.done && o.j.video);
-    const c = await call('session-lena', { action: 'credits' }); assert.deepEqual([c.j.picture, c.j.video], [1, 20]);
+    assert.equal(w.log.filter(e => e.host !== 'db.example').length, 0, 'no provider is asked'); appUntouched(w); assert.equal(w.out.length, 0);
   });
 });
 
-test('server, second provider: the row is written before the provider is asked; queue, progress, done; the file comes through the server', async () => {
+test('server: a request that names no model, or sends no key, makes nothing: no provider, no credit, no row, for a member and for the owner', async () => {
   const w = world();
   await withWorld(w, async call => {
-    const r = await call('session-lena', video({ model: 'kling-4' })); assert.equal(r.status, 200); assert.match(r.j.op, /^fal\/[0-9a-f]{32}$/); assert.equal(w.credits[LENA], 77, 'that model\'s price');
+    for (const who of ['session-lena', 'session-tom']) for (const body of [video({}), video({ model: 'veo-fast' }), video({ model: 'kling-4' }), video({ own: { google: KEYS.ownG } }), video({ own: OWN }), pic({}), pic({ model: 'veo-fast' }), pic({ kind: 'me' }), pic({ kind: 'food', title: 'Soup', steps: ['Soup'] })]) {
+      const r = await call(who, body); assert.deepEqual([r.status, r.j], [503, { error: 'not_configured' }], who + ' ' + body.action + ' ' + (body.model || ''));
+    }
+    assert.equal(w.jobs.length, 0); assert.equal(w.log.filter(e => e.host !== 'db.example').length, 0); appUntouched(w);
+    /* a job from before that day, on the app's road: it cannot be fetched any more, so it is closed and what it held goes back, once */
+    w.jobs.push({ op: 'models/veo-3.1-fast-generate-preview/operations/old1', uid: LENA, paid: 20, state: 'running', created_at: w.now, rid: null });
+    for (let i = 0; i < 2; i++) assert.deepEqual((await call('session-lena', { action: 'video_status', op: 'models/veo-3.1-fast-generate-preview/operations/old1' })).j, { ok: true, done: true, failed: true });
+    assert.equal(w.credits[LENA], 120, 'given back once'); assert.equal(w.log.filter(e => e.host !== 'db.example').length, 0);
+    const c = await call('session-lena', { action: 'credits' }); assert.deepEqual([c.j.picture, c.j.video], [0, 0], 'nothing costs credits');
+  });
+});
+
+test('server, on the person\'s own key: the row is written before the provider is asked; queue, progress, done; the file comes through the server', async () => {
+  const w = world();
+  await withWorld(w, async call => {
+    const r = await call('session-lena', video({ model: 'kling-4', own: OWN })); assert.equal(r.status, 200); assert.match(r.j.op, /^fal\/[0-9a-f]{32}$/);
     const iRow = w.log.findIndex(e => e.host === 'db.example' && e.method === 'POST' && /ai_jobs/.test(e.path)), iAsk = w.log.findIndex(e => e.host === 'queue.fal.run'); assert.ok(iRow > 0 && iRow < iAsk);
-    const sub = w.log[iAsk]; assert.equal(sub.path, '/kling/v4/image-to-video'); assert.deepEqual(Object.keys(JSON.parse(sub.body)), ['prompt', 'start_image_url', 'duration', 'resolution']); assert.equal(sub.auth, 'Key ' + KEYS.app);
-    assert.deepEqual([w.jobs[0].provider, w.jobs[0].model, w.jobs[0].own, w.jobs[0].paid], ['fal', 'kling-4', false, 23]);
+    const sub = w.log[iAsk]; assert.equal(sub.path, '/kling/v4/image-to-video'); assert.deepEqual(Object.keys(JSON.parse(sub.body)), ['prompt', 'start_image_url', 'duration', 'resolution']); assert.equal(sub.auth, 'Key ' + KEYS.own);
+    assert.deepEqual([w.jobs[0].provider, w.jobs[0].model, w.jobs[0].own, w.jobs[0].paid, w.jobs[0].rid], ['fal', 'kling-4', true, 0, 'abcdefghij0123456789']);
     assert.equal(w.jobs[0].ref, 'https://queue.fal.run/kling/v4/requests/req0001/status'); assert.equal(w.jobs[0].result, 'https://queue.fal.run/kling/v4/requests/req0001', 'the addresses the marketplace answered with');
     assert.deepEqual((await call('session-lena', { action: 'video_find', rid: 'abcdefghij0123456789' })).j, { ok: true, op: r.j.op });
-    for (let i = 0; i < 2; i++) assert.deepEqual((await call('session-lena', { action: 'video_status', op: r.j.op })).j, { ok: true, done: false });
-    const s = await call('session-lena', { action: 'video_status', op: r.j.op }); assert.deepEqual([s.j.done, s.j.mime], [true, 'video/mp4']); assert.ok(Buffer.from(s.j.video, 'base64').equals(MP4));
-    assert.doesNotMatch(s.text, /fal\.media|fal\.run/, 'the phone is never handed a provider address'); assert.equal(w.jobs[0].state, 'done'); assert.equal(w.credits[LENA], 77);
+    for (let i = 0; i < 2; i++) assert.deepEqual((await call('session-lena', { action: 'video_status', op: r.j.op, own: OWN })).j, { ok: true, done: false });
+    const s = await call('session-lena', { action: 'video_status', op: r.j.op, own: OWN }); assert.deepEqual([s.j.done, s.j.mime], [true, 'video/mp4']); assert.ok(Buffer.from(s.j.video, 'base64').equals(MP4));
+    assert.doesNotMatch(s.text, /fal\.media|fal\.run/, 'the phone is never handed a provider address'); assert.equal(w.jobs[0].state, 'done');
     assert.equal((await call('session-ana', { action: 'video_status', op: r.j.op })).status, 404, 'only the person whose job it is');
-    assert.deepEqual(sentTo(w, KEYS.app), ['queue.fal.run']); assert.equal(w.out.length, 0);
-    const t = await call('session-tom', video({ model: 'kling-4', rid: 'tttttttttt0123456789' })); assert.equal(t.status, 200); assert.equal(w.jobs[1].paid, 0, 'the owner is free');
+    assert.deepEqual(sentTo(w, KEYS.own), ['queue.fal.run']); appUntouched(w); assert.equal(w.out.length, 0);
   });
 });
 
-test('server, second provider: finished but failed, refused key, no money, no key, no credits: the credits come back once, or were never taken', async () => {
+test('server, on the person\'s own key: finished but failed, a dead network, a model that is not there: said once, and nothing of the app\'s was ever taken', async () => {
   for (const result of ['policy', 'error', 'gone', 'nofile']) {
     const w = world({ result, steps: ['COMPLETED'] });
     await withWorld(w, async call => {
-      const r = await call('session-lena', video({ model: 'happy-horse' })); assert.equal(w.credits[LENA], 80);
-      const s = await call('session-lena', { action: 'video_status', op: r.j.op }); assert.deepEqual([s.status, s.j.done, s.j.failed], [200, true, true], result); assert.equal(w.credits[LENA], 100, result);
-      const s2 = await call('session-lena', { action: 'video_status', op: r.j.op }); assert.deepEqual(s2.j, { ok: true, done: true, failed: true }); assert.equal(w.credits[LENA], 100, 'given back once');
-      assert.ok(!s.text.includes(KEYS.app), 'the key is cleaned out of what the provider said'); if (result === 'policy') assert.match(s.j.why, /key=\[key\]/);
+      const r = await call('session-lena', video({ model: 'happy-horse', own: OWN }));
+      const s = await call('session-lena', { action: 'video_status', op: r.j.op, own: OWN }); assert.deepEqual([s.status, s.j.done, s.j.failed], [200, true, true], result);
+      const s2 = await call('session-lena', { action: 'video_status', op: r.j.op, own: OWN }); assert.deepEqual(s2.j, { ok: true, done: true, failed: true });
+      assert.ok(!s.text.includes(KEYS.own), 'the key is cleaned out of what the provider said'); if (result === 'policy') assert.match(s.j.why, /key=\[key\]/); appUntouched(w, result);
     });
   }
-  for (const key of [KEYS.bad, KEYS.broke]) for (const who of ['session-lena', 'session-tom']) {
-    const w = world({ env: { FAL_KEY: key } });
-    await withWorld(w, async call => { const r = await call(who, video({ model: 'veo-lite' })); assert.deepEqual([r.status, r.j.error], [503, 'no_quota']); assert.equal(w.credits[LENA], 100); assert.equal(w.jobs[0].state, 'failed');
-      assert.equal('detail' in r.j, who === 'session-tom', 'only the owner reads the provider\'s words'); assert.ok(!r.text.includes(key)); assert.ok(!everything(w).includes(key)); });
-  }
-  let w = world({ env: { FAL_KEY: '' } });
-  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'veo-fast' })); assert.deepEqual([r.status, r.j.error, w.credits[LENA], w.jobs.length, w.log.filter(e => e.host !== 'db.example').length], [503, 'not_configured', 100, 0, 0]); });
-  w = world(); w.credits[LENA] = 10;
-  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'kling-4' })); assert.deepEqual([r.status, r.j.error, w.credits[LENA], w.jobs.length], [402, 'credits', 10, 0]); });
-  w = world({ submit: () => { throw new TypeError('fetch failed'); } });
-  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'veo-fast' })); assert.equal(r.status, 502); assert.equal(w.credits[LENA], 100); assert.equal(w.jobs[0].state, 'failed'); });
+  let w = world({ submit: () => { throw new TypeError('fetch failed'); } });
+  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'veo-fast', own: OWN })); assert.deepEqual([r.status, r.j.error], [502, 'ai_failed']); assert.equal(w.jobs[0].state, 'failed'); appUntouched(w); });
   w = world();
-  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'nope' })); assert.deepEqual([r.status, r.j.error, w.credits[LENA]], [400, 'bad_request', 100]); });
+  await withWorld(w, async call => { const r = await call('session-lena', video({ model: 'nope', own: OWN })); assert.deepEqual([r.status, r.j.error, w.jobs.length], [400, 'bad_request', 0]); appUntouched(w); });
+  /* an old row whose provider never answered: closed after three minutes */
+  w = world(); w.jobs.push({ op: 'fal/' + 'a'.repeat(32), uid: LENA, paid: 0, own: true, provider: 'fal', model: 'kling-4', ref: null, result: null, state: 'running', rid: null, created_at: new Date(Date.now() - 200000).toISOString() });
+  await withWorld(w, async call => { assert.deepEqual((await call('session-lena', { action: 'video_status', op: 'fal/' + 'a'.repeat(32), own: OWN })).j, { ok: true, done: true, failed: true }); appUntouched(w); });
 });
 
 test('server, your own key: nothing is taken, the key is in no row, no log line and no answer, and only the provider gets it', async () => {
@@ -265,7 +255,8 @@ test('server, your own key: nothing is taken, the key is in no row, no log line 
     assert.deepEqual(sentTo(w, KEYS.own), ['queue.fal.run', 'fal.run']); assert.ok(!everything(w).includes(KEYS.own) && !everything(w).includes('secretpart12345'));
     assert.ok(!w.log.some(e => e.host === 'db.example' && (e.body + e.path + e.auth).includes('secretpart12345')), 'it never reaches the database');
     assert.ok(![r, no, s, p].some(x => x.text.includes('secretpart12345')), 'and never comes back');
-    const g = await call('session-lena', video({ own: { google: KEYS.ownG }, rid: 'yyyyyyyyyy0123456789' })); assert.equal(g.status, 200); assert.equal(w.credits[LENA], 100); assert.equal(w.jobs[1].own, true); assert.ok(!everything(w).includes(KEYS.ownG)); assert.deepEqual(sentTo(w, KEYS.appG), [], 'Google\'s own key of the app is not touched either');
+    /* 30 Dec 2026: a Google key is not taken any more, and nothing steps in for it. Before: it made the video at Google. */
+    const g = await call('session-lena', video({ own: { google: KEYS.ownG }, rid: 'yyyyyyyyyy0123456789' })); assert.deepEqual([g.status, g.j.error, w.jobs.length], [503, 'not_configured', 1]); assert.deepEqual(sentTo(w, KEYS.ownG), [], 'and it is sent nowhere'); assert.ok(!everything(w).includes(KEYS.ownG)); assert.deepEqual(sentTo(w, KEYS.appG), [], 'Google\'s own key of the app is not touched either');
   });
 });
 
@@ -274,12 +265,11 @@ test('server: the person\'s key and the app\'s key never mix, in either directio
   await withWorld(w, async call => {
     const r = await call('session-lena', video({ model: 'veo-fast', own: { fal: KEYS.own } })); assert.deepEqual(sentTo(w, KEYS.app), [], 'the app has a key and it is not used'); assert.equal(w.credits[LENA], 100);
     const s = await call('session-lena', { action: 'video_status', op: r.j.op }); assert.equal(s.status, 401); assert.deepEqual(sentTo(w, KEYS.app), [], 'never a quiet fall back to the app\'s key');
-    const r2 = await call('session-lena', video({ model: 'veo-fast', rid: 'zzzzzzzzzz0123456789' })); assert.equal(w.credits[LENA], 78);
-    const s2 = await call('session-lena', { action: 'video_status', op: r2.j.op, own: { fal: KEYS.own } }); assert.deepEqual(s2.j, { ok: true, done: false });
-    assert.equal(w.log.filter(e => e.host === 'queue.fal.run' && e.auth.includes(KEYS.own) && /req0002/.test(e.path)).length, 0, 'a job on the app\'s key is asked about with the app\'s key, whatever the request carries');
+    /* 30 Dec 2026: without the person's key there is no video at all. Before: made on the app's key for 22 credits. */
+    const r2 = await call('session-lena', video({ model: 'veo-fast', rid: 'zzzzzzzzzz0123456789' })); assert.deepEqual([r2.status, r2.j.error, w.credits[LENA]], [503, 'not_configured', 100]);
     const rows = w.jobs.length;
     for (const bad of ['short', 'has spaces in it and is long enough', 12345, { a: 1 }, 'x'.repeat(300)]) { const b = await call('session-lena', video({ model: 'veo-fast', own: { fal: bad } })); assert.deepEqual([b.status, b.j.error], [401, 'own_key']); }
-    assert.equal(w.credits[LENA], 78); assert.equal(w.jobs.length, rows, 'something that is no key never becomes "use the app\'s"');
+    assert.equal(w.credits[LENA], 100); assert.equal(w.jobs.length, rows, 'something that is no key never becomes "use the app\'s"');
     const a = await call('session-ana', video({ model: 'veo-fast', own: { fal: KEYS.own } })); assert.deepEqual([a.status, a.j.error, w.credits[ANA]], [403, 'members_only', 100]);
   });
   for (const [key, status, error] of [[KEYS.bad, 401, 'own_key'], [KEYS.broke, 402, 'own_money']]) {
@@ -288,23 +278,22 @@ test('server: the person\'s key and the app\'s key never mix, in either directio
       assert.equal(w.credits[LENA], 100); assert.equal(w.jobs[0].state, 'failed'); assert.deepEqual(sentTo(w, KEYS.app), []); assert.equal(w.out.length, 0); assert.ok(!everything(w).includes(key)); });
   }
   w = world();
-  await withWorld(w, async call => { const r = await call('session-lena', pic({ own: { google: 'google-refused-key-not-real-000' } })); assert.deepEqual([r.status, r.j], [401, { error: 'own_key' }]); assert.equal(w.credits[LENA], 100); assert.equal(w.out.length, 0); });
+  await withWorld(w, async call => { const r = await call('session-lena', pic({ model: 'veo-fast', own: { fal: KEYS.bad } })); assert.deepEqual([r.status, r.j], [401, { error: 'own_key' }]); assert.equal(w.credits[LENA], 100); assert.equal(w.out.length, 0); });
 });
 
 test('server, by its text: the key is read in one place, never written or logged; the picture follows the video\'s model', () => {
   assert.equal((FN.match(/b\.own\b/g) || []).length <= 6, true, 'few places look at what the phone sent');
   const way = FN.slice(FN.indexOf('const sentKey = '), FN.indexOf('function off('));
   assert.match(way, /RC\.ownKey\(provider, /); assert.match(way, /return \{ stop: "own_key", status: 401 \};/); assert.match(way, /return \{ stop: "members_only", status: 403 \};/);
-  /* four log lines in the whole function: none on a person's own key, and the marketplace's words are cleaned of the app's key first */
-  const logs = FN.split('\n').filter(l => /console\.[a-z]+\(/.test(l)); assert.equal(logs.length, 4);
-  for (const l of logs) assert.ok(/way\.own\) \{[^\n]*break; \}|way && way\.own && !r\.ok/.test(FN.split('\n')[FN.split('\n').indexOf(l) - 1] + FN.split('\n')[FN.split('\n').indexOf(l) - 2]) || /if \(!no && !way\.own\) console\.error|if \(!way\.own\) console\.error/.test(l), l.trim().slice(0, 80));
-  for (const l of logs.filter(l => /"fal"/.test(l))) assert.match(l, /RC\.noKey\(t, way\.key\)/);
+  /* 30 Dec 2026: every request runs on somebody's own key now, so the function logs nothing at all. Before: four lines for the app's own keys. */
+  assert.doesNotMatch(FN, /console\./);
   assert.doesNotMatch(FN, /JSON\.stringify\([^\n]*(way\.key|b\.own)/, 'nothing that is written down holds the key');
   assert.match(FN, /if \(b\.own && !\/\^\[a-z_\]\{2,24\}\$\/\.test\(msg\)\) return out\(req, 502, \{ error: "ai_failed" \}\);/, 'with an own key in the request, no sentence something threw goes back');
   const img = FN.slice(FN.indexOf('if (b.action === "image")'), FN.indexOf('if (b.action === "video")'));
-  assert.match(img, /const vm: Model \| null = kind === "scene" \? RC\.modelOf\(b\.model\) : RC\.modelOf\(""\);/); assert.match(img, /falImage\(/);
-  assert.match(FN, /const appKey = \(provider: string\) => Deno\.env\.get\(provider === "fal" \? "FAL_KEY" : "GEMINI_API_KEY"\) \|\| "";/); assert.match(FN, /Deno\.env\.get\("AI_MODELS_OFF"\)/);
-  assert.match(FN, /const JOB_GRACE = 180_000;/); assert.match(FN, /const JOB_OLD = 2 \* 3_600_000;/);
+  assert.match(img, /const vm: Model \| null = RC\.modelOf\(kind === "scene" \? b\.model : ""\);/); assert.match(img, /falImage\(/);
+  /* 30 Dec 2026: no key of the app's is read here at all. Before: appKey() read FAL_KEY and GEMINI_API_KEY. */
+  assert.doesNotMatch(FN, /env\.get\("(FAL_KEY|GEMINI_API_KEY)"\)|appKey/); /* and AI_MODELS_OFF, the switch for the app's own models, went with them */ assert.doesNotMatch(FN, /AI_MODELS_OFF/);
+  assert.match(FN, /const JOB_GRACE = 180_000;/);
 });
 
 test('the database: five more columns for a job, none of them a key; row security stays on with no policy; safe to run twice', () => {
@@ -357,7 +346,7 @@ test('the screen: a chip only with more than one model; the number beside send i
 test('the page "Your own key": one row under AI credits, the words in three languages, Save above the keyboard, nothing by itself', () => {
   assert.match(HOME, /var OK = W\.StudioOwnKey; if \(OK && OK\.open\) rows \+= row\('pkey', 'pkey', OK\.title\(\), OK\.sub\(\)\);/); assert.match(HOME, /if \(k === 'pkey'\) return W\.StudioOwnKey && W\.StudioOwnKey\.open\(\);/);
   assert.deepEqual(C.TX.keyT, ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave']);
-  assert.deepEqual(C.TX.keyS, ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos']);
+  assert.deepEqual(C.TX.keyS, ['Make videos on your own account', 'Videos über dein eigenes Konto machen', 'Crea vídeos con tu propia cuenta'], 'nothing costs credits any more (30 Dec 2026), so it says nothing about them');
   assert.equal(C.TX.keySafe[0], 'Kept on this phone only. Anyone with your key can spend your money there: treat it like a password.');
   assert.deepEqual([C.TX.keyOn[0], C.TX.keyOff[0], C.TX.keyBad[0]], ['On', 'Not set', 'Refused by the provider']);
   for (const k of Object.keys(C.TX).filter(k => /^(key[A-Z]|m[A-Z]|fOwn|gPriceOwn)/.test(k))) { const v = C.TX[k]; assert.equal(v.length, 3, k); for (const s of v) assert.ok(typeof s === 'string' && s.trim(), k); if (!/^(mRow|mRowA|keyFal|mFree)$/.test(k)) assert.ok(new Set(v).size >= 2, k + ' is translated'); }

@@ -123,7 +123,8 @@
         r.done++; d.put(q.id, e, j || {}); if (d.step) d.step(r.done, r.n);
       }, function (er) {
         var m = s(er && er.message);
-        if (m === 'limit') r.stop = 'limit'; else if (m === 'members_only' || m === 'sign_in') r.stop = 'gate';
+        if (m === 'connect_first') r.stop = 'connect'; else if (m === 'stopped') r.stop = 'stopped';   /* 30 Dec 2026: the person's own assistant (studio/helper.js) */
+        else if (m === 'limit') r.stop = 'limit'; else if (m === 'members_only' || m === 'sign_in') r.stop = 'gate';
         else { r.fail++; r.done++; if (d.step) d.step(r.done, r.n); }
       }).then(next);
     }
@@ -263,7 +264,7 @@
     if (kind === 'saved') { it.s = 1; if (o.id) it.id = o.id; job.netN = 0; job.why = ''; }
     else if (kind === 'dup') { it.s = 2; }
     else if (kind === 'limit') { job.wait = nextDay(now); job.why = 'limit'; }
-    else if (kind === 'gate' || kind === 'save') { job.stop = 1; job.why = kind; }
+    else if (kind === 'gate' || kind === 'save' || kind === 'connect' || kind === 'pause') { job.stop = 1; job.why = kind; }
     else if (kind === 'net') { job.netN = (job.netN || 0) + 1; if (job.netN > 5) { job.stop = 1; job.why = 'net'; job.netN = 0; } else { job.wait = now + 60000; job.why = 'net'; } }
     else { it.f = (it.f || 0) + 1; if (o.bad || it.f >= 2) it.s = 3; }
     return job;

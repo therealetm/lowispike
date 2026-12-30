@@ -5648,3 +5648,22 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - When a card's words change later, its recording no longer fits and the app's own recorded voice reads that card until a new recording comes.
 
 **Consequences:** `voices/tour-notes.json`, `voices/school-notes.json` ("own"), `tools/own-voice/take.py`, `tests/own-voice-20261230.test.cjs`, `tutorial-steps.js` VERSION 61.
+
+## 30 Dec 2026 (night): the Creator Studio has no AI of its own
+
+**Status:** Accepted (owner: "replace Gemini with Muse completely. Make it feel native, inside the app. No app switching." · "Zero Gemini in Creator. No silent Gemini fallback, ever. Legacy members and €99 members must not spend my Gemini quota." · "Creator users pay for knowledge, skills and tools in the interface, not for the AI.").
+
+**Decision:**
+- Every AI action of the Creator Studio (texts, spoken lines, words of a video, translate, "in your words", "write like", the smart cut, food photo to labels, scripts and first lines, the voice of a video, questions to the Knowledge, the owner's transcripts) is done by the person's OWN connected assistant. The Studio's server functions hold no provider address and no key any more (`tests/studio-own-ai-20261230.test.cjs` guards it). There is nothing to fall back to.
+- One tap is one ask. The phone names it (`ask_id`), the server writes the job down and answers 202 at once, the assistant takes it over its open line, and the phone sends the same request again when the answer is in. The result lands where the tap was. The person never leaves the page and may close the app: the answer waits two days under the same tap.
+- Nobody connected: the connect page (one button), and the tap goes on by itself after it. Never another AI.
+- One slim line at the bottom says how it stands: taking it, working (with a clock and Stop), back in about a minute, not looked in yet (one button that copies one sentence and opens the assistant), failed with the reason.
+- Connecting is one paste, once. The assistant opens one address, collects a lasting key and is told to stay on the line: `studio_work` holds its request open (long polling) and hands a job over the moment it is there. While the person is in the Studio it is asked to stay, otherwise to look in every minute.
+- **Why this way:** the maker offers no official way for another app to call a person's own assistant (its developer API is a separate, paid product by developer key), no incoming address we could verify, and no address that opens its chat with a text filled in. Bridges that sign in with somebody's password are out of the question. So the assistant has to come to us; an open line is the fastest way it can.
+- What was a chain of model calls is one job plus checks in code: the assistant writes two versions per part and judges each like a stranger; the length, the marks, half sentences, repeats and copied readings are still checked in code; only the parts that got nothing are asked for once more.
+- An answer in the wrong shape is refused with one plain sentence and can be sent again. A job taken and left silent for five minutes goes back in line, three times at most, then it is failed "silent"; after a day it is "old". Limits per person: 12 open, 400 a day. The app's own daily AI counter is not touched.
+- The credit shop, the monthly allowance and the field for a Google key are out of the Studio. Somebody may still put in a key of the one marketplace and pay it themselves.
+- **The free app is separate:** food photos, the companion's chat, shared links, feedback and the recipes of saved videos stay on the app's AI with its daily stop. Members no longer add 60 requests a day to that stop (`ai_take`): they count like everybody else.
+- In the free Food video the person types what is on the plate; labels from the photo are a Studio action.
+
+**Consequences:** `supabase/functions/_shared/helper.ts` (copied by `scripts/sync-helper.cjs`), `studio/helper.js`, `studio_work` / `studio_answer` in `studio-mcp`, `supabase/tx/studio_ai_asks_20261230.sql`, `supabase/tx/ai_take_members_20261230.sql`, `tools/e2e/` (the real server code with a pretend assistant). How fast a real assistant takes a job depends on how it holds its line; that cannot be measured from here.

@@ -14,7 +14,8 @@ test('studio-ai: the owner subject has no cap; everyone else keeps theirs', () =
   assert.match(f, /const free = subject === "owner", NO_CAP = 1_000_000_000;/);
   assert.match(f, /p_user_max: free \? NO_CAP : max, p_global_max: free \? NO_CAP : 400/);
   /* changed 30 Nov 2026: Studio > Spoken (spoken / transcribe / edit limits, the Spoken tab) */
-  assert.match(f, /const PER = \{ captions: \[0, 20\], words: \[0, 30\], spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\] \}/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): there is no number per action left that could cap anybody. Before: PER, with 0 = no cap for the owner. */
+  assert.doesNotMatch(f, /const PER = /); assert.match(f, /if \(await isOwner\(req\)\) return \{ sub: "owner" \};/);
 });
 test('food-photo: the owner skips the daily count and the bursts', () => {
   const f = R('food-photo');

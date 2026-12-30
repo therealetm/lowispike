@@ -21,14 +21,12 @@
     use: ['Use for Spoken', 'Für Gesprochen nutzen', 'Usar en Hablado'], save: ['Save', 'Speichern', 'Guardar'], close: ['Close', 'Schließen', 'Cerrar'],
     car: ['In my car', 'In meinem Auto', 'En mi coche'], desk: ['At my desk', 'Am Schreibtisch', 'En mi escritorio'], kitchen: ['In my kitchen', 'In meiner Küche', 'En mi cocina'], out: ['Outside, golden hour', 'Draußen, goldene Stunde', 'Fuera, hora dorada'], gym: ['At the gym', 'Im Gym', 'En el gimnasio'],
     needFace: ['Add at least one photo of yourself first.', 'Füg zuerst mindestens ein Foto von dir hinzu.', 'Primero añade al menos una foto tuya.'],
-    foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your assistant makes this video and sends it back here. No credits, no Google billing.', 'Dein Assistent macht dieses Video und sendet es hierher zurück. Keine Credits, keine Google-Abrechnung.', 'Tu asistente crea este vídeo y lo devuelve aquí. Sin créditos ni facturación de Google.'],
+    foodT: ['Food video', 'Essens-Video', 'Vídeo de comida'], foodS: ['Your assistant makes this video and sends it back here. No credits.', 'Dein Assistent macht dieses Video und sendet es hierher zurück. Keine Credits.', 'Tu asistente crea este vídeo y lo devuelve aquí. Sin créditos.'],
     pickFood: ['Choose the meal photo', 'Essensfoto wählen', 'Elegir foto de la comida'], otherFood: ['Another photo', 'Anderes Foto', 'Otra foto'], reading: ['Looking at your meal…', 'Schaue mir dein Essen an…', 'Mirando tu comida…'],
     order: ['The plate fills up in this order (tap ✕ to leave one out):', 'Der Teller füllt sich in dieser Reihenfolge (✕ lässt eins weg):', 'El plato se llena en este orden (✕ quita uno):'],
     bite: ['End with me taking a bite', 'Am Ende beiße ich ab', 'Al final doy un bocado'], makeV: ['Make the video', 'Video machen', 'Hacer el vídeo'],
     step: ['Picture {a} of {b}…', 'Bild {a} von {b}…', 'Imagen {a} de {b}…'], cutting: ['Putting it together…', 'Setze es zusammen…', 'Montándolo…'], saveV: ['Save video', 'Video speichern', 'Guardar vídeo'],
-    noQuota: ['AI pictures are not switched on yet: Google needs billing turned on for the Gemini key (Google AI Studio > Billing).', 'KI-Bilder sind noch nicht eingeschaltet: Google braucht dafür Abrechnung für den Gemini-Schlüssel (Google AI Studio > Billing).', 'Las imágenes IA aún no están activas: Google necesita facturación para la clave de Gemini.'],
     offAll: ['AI pictures are not switched on yet. Nothing was taken.', 'KI-Bilder sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Las imágenes con IA aún no están activadas. No se cobró nada.'],
-    noKey: ['The app has no Google AI key on the server yet.', 'Die App hat auf dem Server noch keinen Google-KI-Schlüssel.', 'La app aún no tiene una clave de IA de Google en el servidor.'],
     noCredits: ['You have no AI credits yet.', 'Du hast noch keine KI-Credits.', 'Aún no tienes créditos de IA.'], fail: ['The AI could not make it. Try again.', 'Die KI konnte es nicht machen. Nochmal versuchen.', 'La IA no pudo hacerlo. Inténtalo de nuevo.'],
     credits: ['AI credits: {n}', 'KI-Credits: {n}', 'Créditos IA: {n}'], free: ['AI: free for you (admin)', 'KI: für dich kostenlos (Admin)', 'IA: gratis para ti (admin)'],
     buy: ['Buy credits', 'Credits kaufen', 'Comprar créditos'], buyT: ['AI credits', 'KI-Credits', 'Créditos IA'], buySub: ['A picture costs 1 or 2 credits, an 8-second video from 20, depending on the model. You pay safely with Stripe (card, Apple Pay, Google Pay).', 'Ein Bild kostet 1 oder 2 Credits, ein 8-Sekunden-Video ab 20, je nach Modell. Du zahlst sicher mit Stripe (Karte, Apple Pay, Google Pay).', 'Una imagen cuesta 1 o 2 créditos, un vídeo de 8 segundos desde 20, según el modelo. Pagas seguro con Stripe.'],
@@ -41,12 +39,12 @@
 
   /* ---------- the server ---------- */
   var SBURL = 'https://vnfwmifmsfecascwaody.supabase.co', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';   /* the app's public client key (studio/index.html), never a secret */
-  function call(body) {
+  function call(body, signal) {
     var sb = S.sb && S.sb(); if (!sb) return Promise.reject(new Error('sign_in'));
     var sent, prov; try { sent = withOwn(body); } catch (e) { return Promise.reject(e); }   /* the tap said "your key" and the key is not on this phone any more: nothing is sent */
     prov = sent.own && sent.action !== 'models' ? Object.keys(sent.own)[0] : '';
     return sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) throw new Error('sign_in');
-      return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(sent)}); })
+      return fetch(SBURL + '/functions/v1/ai-media', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify(sent), signal: signal}); })
       .then(function (r) { return r.json().then(function (j) { if (prov && j && (j.ok || j.error === 'own_key')) ownMark(prov, !j.ok); if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = String(j && j.detail || '').slice(0, 240); throw er; }   /* 27 Dec 2026 (evening): the owner's answers carry what Google said (studio/remix.js) */ return j; }); });
   }
   /* ---------- your own key (27 Dec 2026, night; DECISIONS.md "which model makes it, and your own key"; the page: studio/own-key.js) ----------
@@ -100,8 +98,8 @@
     if ((m === 'own_key' || m === 'own_money') && core()) { S.toast(core().t(m === 'own_key' ? 'fOwnKey' : 'fOwnMoney', L)); if (m === 'own_key' && W.StudioOwnKey) W.StudioOwnKey.open(); return; }
     /* 27 Dec 2026 (evening): Google refusing the app's key (no billing, no model, no key) is the owner's to switch on; everyone else
        reads that it is not on yet and that nothing was taken (the server gave the credit back), not a word about keys */
-    var offKey = m === 'no_quota' || m === 'no_model', own = CR ? !!CR.owner : !!(S.owner && S.owner());
-    S.toast(m === 'not_configured' ? t(own ? 'noKey' : 'offAll') : offKey ? t(own ? 'noQuota' : 'offAll') : m === 'sign_in' ? t('signIn') : t('fail')); }
+    /* 30 Dec 2026: the app has no maker of its own (DECISIONS.md "the Creator Studio has no AI of its own"): one sentence for everybody */
+    S.toast(/^(not_configured|no_quota|no_model)$/.test(m) ? t('offAll') : m === 'sign_in' ? t('signIn') : t('fail')); }
   /* ---------- credits (Stripe) ---------- */
   var CR = null;   /* {owner, credits} */
   function credits() { return call({action: 'credits'}).then(function (j) { CR = j; if (ME) paintMe(); if (FD) paintFood(); return j; }, function () { return null; }); }
@@ -195,7 +193,7 @@
      person's own photo (studio/food-video.js; the words and rules: studio/food-video-core.js). No link, no credits, no key, no
      second app. The road through the person's own assistant stays as one quiet line under the button. */
   function FC() { return W.StudioFoodCore; }
-  function ft(k, v) { return FC().t(k, L, v); }
+  function ft(k, v) { var c = W.StudioConnectCore; v = v || {}; if (v.n == null) v.n = c && c.HELPER ? c.HELPER.name : ''; return FC().t(k, L, v); }   /* {n}: the assistant's one name (connect-core HELPER) */
   function freeUrls(fd) { if (fd.urls) { [fd.urls.video].concat(fd.urls.stills).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } }); fd.urls = null; } }
   function urlsOf(fd) { if (!fd.urls && fd.out) fd.urls = {video: URL.createObjectURL(fd.out.video), stills: (fd.out.stills || []).map(function (b) { return URL.createObjectURL(b); })}; return fd.urls; }
   function loadMade() {
@@ -228,8 +226,18 @@
     signed().then(function (ok) { if (FD === fd && !ok) { fd.guest = true; paintFood(); } });
     if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
   }
+  function free() { var m = W.StudioMember; return !!(m && m.ok && m.ok() === false); }   /* known to be no member of the Creator Studio */
+  /* what is on the plate, written by hand: while the photo is being read, when it could not be read, and for everyone without the Creator Studio */
+  function plateBox() {
+    return '<section class="am-parts bx-t bx-k-green"><label class="am-pq" for="amPlate">' + esc(ft(FD.busy === 'plan' ? 'plateOr' : 'plateQ')) + '</label><input id="amPlate" class="am-pin" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="' + esc(ft('plateP')) + '" value="' + esc(FD.plate || '') + '"></section>';
+  }
+  function typed(v) {
+    var fd = FD; if (!fd) return; fd.plate = v; if (fd.ac) { fd.ac.abort(); fd.ac = null; }
+    var l = v.split(/[,;\n]+/).map(function (x) { return x.replace(/\s+/g, ' ').trim().slice(0, 40); }).filter(Boolean).slice(0, 6);
+    fd.title = ''; fd.steps = l.length ? l : [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; fd.read = l.length > 0; fd.spots = null; fd.box = null;
+  }
   function jobCard(j) {
-    var C = FC(); return '<div class="am-job" role="status"><b>' + esc(ft(j.stage)) + '</b><div class="am-bar"><i style="width:' + Math.round(C.progress(j) * 100) + '%"></i></div><small>' + esc(ft('keep')) + '</small></div>';
+    var C = FC(); return '<div class="am-job" role="status"><b>' + esc(ft(j.stage)) + '</b><div class="am-bar"><i style="width:' + Math.round(C.progress(j) * 100) + '%"></i></div><small>' + esc(ft('keep')) + '</small>' + (j.stage === 'voice' && !free() ? '<button type="button" class="btn" data-am="vhush">' + esc(ft('noVoiceGo')) + '</button>' : '') + '</div>';
   }
   function paintBar() { var i = FD && FD.el.querySelector('.am-bar i'); if (i && FD.job) i.style.width = Math.round(FC().progress(FD.job) * 100) + '%'; }
   /* 30 Dec 2026 (the bento box; Emmanuel, with a screenshot of this page: "apply this bento box style also inside here"): the meal photo,
@@ -256,15 +264,14 @@
       h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(t('otherFood')) + '</button>') + '</div>'
           : busy ? '' : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
         (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
-        (FD.steps.length && !busy ? '<section class="am-parts bx-t bx-k-green"><h2>' + esc(FD.title) + '</h2><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + '\u00a0✕</button>'; }).join('') + '</div></section>' : '') +
+        (FD.food && !busy && (FD.busy === 'plan' || FD.hand) ? (FD.unread && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') + plateBox() : FD.steps.length && !busy ? '<section class="am-parts bx-t bx-k-green"><h2>' + esc(FD.title) + '</h2><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + '\u00a0✕</button>'; }).join('') + '</div></section>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
-        (FD.unread && FD.food && !busy && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') +
-        (FD.guest && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
+        (free() && FD.food && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
            the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
         (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioMe ? W.StudioMe.card() : '') : '') +
-          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: FD.guest ? '' : ft('costMore')})) + '</p>' : '');
+          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>' : '');
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
@@ -277,9 +284,9 @@
     el.innerHTML = h + '</div>';
   }
   function pickFood() {
-    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.steps = []; FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.busy = 'plan'; paintFood();
+    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.steps = []; FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.plate = ''; FD.hand = false; FD.unread = false; FD.busy = free() ? '' : 'plan'; FD.ac = W.AbortController ? new AbortController() : null; paintFood();
       b64(f, 2048).then(function (g) { if (FD && FD.food === d) FD.big = g; }).catch(function () { });   /* a sharper copy for the film: the food is cut out of the photo and shown large */
-      return ensure().then(function (ok) { if (FD) FD.guest = !ok; return call({action: 'plan', food: d, spots: true, lang: L}); }).then(function (j) { FD.unread = false; FD.read = true; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; FD.box = j.box && typeof j.box === 'object' ? j.box : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { FD.unread = !FD.guest; FD.read = false; FD.title = ''; FD.steps = [[ 'My meal', 'Mein Essen', 'Mi comida' ][li]]; FD.spots = null; FD.box = null; }); }); }).then(cutFood).then(function () { if (FD) { FD.busy = ''; paintFood(); } });
+      return ensure().then(function (ok) { if (FD) FD.guest = !ok; if (free()) throw new Error('members_only'); return call({action: 'plan', room: 'studio', food: d, spots: true, lang: L}, FD.ac ? FD.ac.signal : undefined); }).then(function (j) { FD.ac = null; FD.hand = false; FD.unread = false; FD.read = true; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; FD.box = j.box && typeof j.box === 'object' ? j.box : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { if (!FD || FD.food !== d) return; FD.ac = null; FD.unread = !free(); FD.hand = true; if (!FD.plate) typed(''); }); }); }).then(cutFood).then(function () { if (!FD) return; FD.busy = ''; var f = D.activeElement, on = f && f.id === 'amPlate', at = on ? f.selectionStart : 0; paintFood(); if (on && (f = D.getElementById('amPlate'))) { f.focus({preventScroll: true}); try { f.setSelectionRange(at, at); } catch (e) { } } });
   }
   /* the picture shown before the tap is the cut that will be filmed (the food, without a screenshot's bars), so nothing surprises in the video */
   function cutFood() {
@@ -372,7 +379,8 @@
     if (k === 'ffood') return pickFood();
     if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); paintFood(); var was = FD.cut, fdc = FD; return cutFood().then(function () { if (FD === fdc && fdc.cut !== was) paintFood(); }); }
     if (k === 'vmake') return makeFood();
-    if (k === 'vin') return door();
+    if (k === 'vin') return W.StudioMember && W.StudioMember.sheet ? W.StudioMember.sheet('ai') : door();
+    if (k === 'vhush') return W.StudioFoodVideo && W.StudioFoodVideo.hush && W.StudioFoodVideo.hush();
     if (k === 'vmuse') return askFood();
     if (k === 'vjob') return openJob(b.dataset.id);
     if (k === 'vopen') return openMade(b.dataset.id);
@@ -383,8 +391,11 @@
     if (k === 'vsheet') return FD.out && FD.out.sheet ? share(FD.out.sheet, 'lowispike-food-all.jpg') : null;
   });
 
+  D.addEventListener('input', function (e) { if (e.target && e.target.id === 'amPlate') typed(e.target.value); });
+
   var css = D.createElement('style');
-  css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
+  css.textContent = '.am-pq{display:block;margin:0 0 8px;font-size:17px;font-weight:700}.am-pin{box-sizing:border-box;width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:16px}.am-pin::placeholder{color:rgba(255,255,255,.62)}.am-pin:focus-visible{outline:2px solid #5eead4;outline-offset:1px}' +
+    '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
     '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:6px}.am-food>.note{margin:4px 4px 8px}.am-src{width:38%;max-height:132px;object-fit:cover;align-self:center;border-radius:14px}.am-plate{display:flex;align-items:center;gap:12px;padding:8px}.am-plate .btn{flex:1;min-width:0}.am-plate .am-src:only-child{margin:0 auto}.am-parts .f-pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}.am-parts .f-pls .pl-chip[aria-pressed=true]{min-height:44px;padding:6px 10px;border-radius:11px;border:1px solid rgba(155,227,138,.5);background:#10180f;color:#fff;font-size:15px;line-height:1.2;text-align:left;overflow-wrap:anywhere}.am-parts h2{margin:2px 4px 2px;font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.am-parts .note{margin:0 4px 8px}' +
     '.am-pickf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:20px 16px;text-align:center}.am-pickf .bx-i{width:72px;height:72px;border-radius:20px;margin-bottom:6px}.am-pickf b{font-size:21px;line-height:1.2;font-weight:800}.am-pickf small{font-size:15px;line-height:1.35;color:rgba(255,255,255,.86)}' +
     '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +

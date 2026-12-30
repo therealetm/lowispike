@@ -108,7 +108,7 @@
     }).catch(function (e) {
       BUSY = false; var m = String(e && e.message || '');
       if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) { if (ORIG) try { history.replaceState(null, '', ORIG); } catch (x) { } say(''); W.StudioMember.sheet('ai'); return null; }   /* after signing in the app comes back to the shared link */
-      say(m === 'limit' ? t('limit') : m === 'bad_link' ? t('noLink') : t('fail')); return null;
+      say((W.StudioHelper && W.StudioHelper.why(e)) || (m === 'limit' ? t('limit') : m === 'bad_link' ? t('noLink') : t('fail'))); return null;
     });
   }
 

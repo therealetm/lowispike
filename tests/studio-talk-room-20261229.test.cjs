@@ -236,43 +236,34 @@ async function withWorld(name, w, work) {
 }
 const pic = o => Object.assign({ action: 'image', kind: 'scene', refs: [IMG], nMe: 1, look: 'own', act: 'sits in the car', thing: '', show: false, frame: '' }, o);
 
-test('the picture server remembers a refused key, says so in `models`, and forgets it when a picture works or the owner checks again', async () => {
-  let w = world({ quota: true });
-  await withWorld('ai-media', w, async call => {
-    assert.deepEqual((await call('session-lena', { action: 'models' })).j.off, []);
-    const r = await call('session-lena', pic()); assert.equal(r.status, 503); assert.deepEqual(r.j, { error: 'no_quota' }, 'a member reads the plain reason only');
-    assert.equal(w.off.length, 1); assert.equal(w.off[0].provider, 'google'); assert.equal(w.off[0].what, 'all'); assert.ok(Date.parse(w.off[0].at) > Date.now() - 5000);
-    const m = (await call('session-lena', { action: 'models' })).j; assert.equal(m.off.length, 1); assert.deepEqual(Object.keys(m.off[0]).sort(), ['at', 'provider', 'what']);
-    assert.equal(C.offOf(m.off, C.modelsIn(m.models)[0] || null), true, 'the room reads it as "off" before any tap');
-    assert.equal((await call('session-lena', { action: 'models', recheck: true })).j.off.length, 1, 'only the owner makes the server forget');
-    assert.deepEqual((await call('session-tom', { action: 'models', recheck: true })).j.off, []); assert.equal(w.off.length, 0);
-  });
-  /* a picture that works takes the note away; an old note is not answered at all */
-  w = world({ off: [{ provider: 'google', what: 'all', at: new Date().toISOString() }] });
-  await withWorld('ai-media', w, async call => { assert.equal((await call('session-lena', pic())).status, 200); assert.equal(w.off.length, 0); });
-  w = world({ off: [{ provider: 'google', what: 'video', at: new Date().toISOString() }, { provider: 'fal', what: 'all', at: new Date(Date.now() - 3 * 3600000).toISOString() }] });
-  await withWorld('ai-media', w, async call => {
-    const m = (await call('session-lena', { action: 'models' })).j; assert.deepEqual(m.off.map(x => x.provider + ':' + x.what), ['google:video'], 'older than two hours is not believed');
-    assert.equal((await call('session-lena', pic())).status, 200); assert.equal(w.off.filter(r => r.provider === 'google').length, 1, 'a picture that worked does not say the videos work');
-  });
-  /* the table is not there yet: everything is what it was */
-  w = world({ quota: true, noTable: true });
-  await withWorld('ai-media', w, async call => { assert.equal((await call('session-lena', pic())).status, 503); assert.deepEqual((await call('session-lena', { action: 'models' })).j.off, []); });
-  assert.deepEqual(w.out, [], 'nothing is written to the log');
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the app makes no picture and no video of its own any more, so there is no key of its own that can be refused, and no note
+   about it. Before (29 Dec 2026): "the picture server remembers a refused key, says so in `models`, and forgets it when a picture works". */
+test('the picture server has no maker of its own: without the person\'s key it says so, asks nobody, and offers no model', async () => {
+  for (const o of [{ quota: true }, { off: [{ provider: 'google', what: 'all', at: new Date().toISOString() }] }, { noTable: true }]) {
+    const w = world(o);
+    await withWorld('ai-media', w, async call => {
+      for (const who of ['session-lena', 'session-tom']) {      /* a member and the owner: the same answer */
+        const r = await call(who, pic()); assert.equal(r.status, 503); assert.deepEqual(r.j, { error: 'not_configured' });
+        const m = (await call(who, { action: 'models' })).j; assert.deepEqual(m.off, []); assert.equal(C.modelsIn(m.models).length, 0, 'nothing the room could offer');
+      }
+      assert.ok(!w.log.some(l => /googleapis|ai_credit|ai_take|ai_maker_off/.test(l)), 'no provider, no credit, no counter');
+    });
+    assert.deepEqual(w.out, [], 'nothing is written to the log');
+  }
 });
 
-test('the picture server writes the same words in the person\'s language: the words go to the writer once, the look goes into the picture', async () => {
+test('the picture server writes the same words in the person\'s language: the words go to the person\'s own assistant once', async () => {
   const text = { scenes: [{ beat: 'hook', act: 'You look into the camera.', say: 'Hör auf zu scrollen, wenn dein Morgen Chaos ist.' }, { beat: 'ask', act: 'You point at the camera.', say: 'Probier es einmal aus.' }], look: 'kitchen', lookWhy: 'Es geht um Frühstück' };
-  const w = world({ text });
-  await withWorld('ai-media', w, async call => {
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): their own assistant writes (tests/lib-own-ai.cjs). Before: Gemini. */
+  const w = world({ text }), own1 = require('./lib-own-ai.cjs').ownAi(a => { w.prompts.push(a.prompt); return text; }), was = w.fetch; w.fetch = async (u, i) => (await own1.route(u, i)) || was(u, i);
+  await withWorld('ai-media', w, async call0 => { const call = (who, b) => call0(who, Object.assign(own1.name(), b));
     const base = { action: 'remix_script', read: C.freeRead(), thing: { name: 'breakfast', none: true }, lang: 'de', n: 2 };
     const r = await call('session-lena', Object.assign({ mode: 'same', said: SAID }, base)); assert.equal(r.status, 200); assert.equal(r.j.same, true); assert.equal(r.j.scenes.length, 2);
     assert.equal(w.prompts.length, 1); assert.ok(w.prompts[0].includes(SAID)); assert.match(w.prompts[0], /Translate it faithfully into natural spoken German/);
     assert.equal((await call('session-lena', Object.assign({ mode: 'same', said: 'short' }, base))).status, 400, 'nothing to translate is refused before the AI is asked'); assert.equal(w.prompts.length, 1);
     const own = await call('session-lena', Object.assign({ src: SAID }, base)); assert.equal(own.status, 200); assert.equal(own.j.same, undefined); assert.ok(!w.prompts[1].includes('skip breakfast'), '"my own version": the video\'s words never reach the writer');
-    /* the look in the picture request */
-    const before = w.log.length, ok = await call('session-lena', pic({ refs: [IMG, IMG], wear: 'black hoodie, in my kitchen', wearPic: true })); assert.equal(ok.status, 200);
-    assert.ok(w.log.slice(before).some(l => /generateContent/.test(l)));
+    /* the look in the picture request: a picture is only made on the person's own key now (30 Dec 2026) */
+    const ok = await call('session-lena', pic({ refs: [IMG, IMG], wear: 'black hoodie, in my kitchen', wearPic: true })); assert.equal(ok.status, 503); assert.deepEqual(ok.j, { error: 'not_configured' }); assert.ok(!w.log.some(l => /generateContent/.test(l)));
     assert.equal((await call('session-lena', pic({ wearPic: true }))).status, 400, 'an announced clothes photo that is not there is refused before anything is taken');
   });
 });
@@ -308,8 +299,8 @@ test('the SQL: one small table only the service role can touch; no user, no key 
   assert.match(SQL, /check \(provider in \('google', 'fal'\)\)/); assert.match(SQL, /check \(what in \('all', 'video'\)\)/);
   assert.match(SQL, /alter table public\.ai_maker_off enable row level security;/); assert.match(SQL, /revoke all on public\.ai_maker_off from public, anon, authenticated;/); assert.match(SQL, /grant select, insert, update, delete on public\.ai_maker_off to service_role;/);
   assert.doesNotMatch(SQL, /create policy|uid|user_id|security definer/i); assert.match(SQL, /Safe to run twice/);
-  assert.match(FNM, /if \(\(msg === "no_quota" \|\| msg === "no_model"\) && !b\.own && \(b\.action === "image" \|\| b\.action === "video"\)\)/, 'only the app\'s own key, only for what it makes');
-  assert.match(FNM, /if \(b\.recheck === true && me\.owner\)/); assert.doesNotMatch(fnBody(FNM.replace(/\nasync function /g, '\n  function '), 'noteOff'), /uid|detail|key/i);
+  /* 30 Dec 2026: the server has no maker of its own whose "no" it could note, so it neither writes nor reads the table. Before: noteOff() after no_quota / no_model on the app's own key. */
+  assert.doesNotMatch(FNM, /ai_maker_off|noteOff|recheck/);
 });
 
 /* ---------------- the room ---------------- */
@@ -401,5 +392,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, connect-core.js 8, handoff.js 7. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=10">', '<script src="remix-core.js?v=13"></script>', '<script src="remix.js?v=16"></script>', '<script src="connect-core.js?v=12"></script>', '<script src="connect.js?v=10"></script>', '<script src="handoff.js?v=11"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=10">', '<script src="remix-core.js?v=14"></script>', '<script src="remix.js?v=17"></script>', '<script src="connect-core.js?v=13"></script>', '<script src="connect.js?v=11"></script>', '<script src="handoff.js?v=12"></script>']) assert.ok(HTML.includes(tag), tag);
 });

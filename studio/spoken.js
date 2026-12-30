@@ -178,7 +178,7 @@
   }
   function texts() { A.spoken = A.spoken || []; return A.spoken; }
   function save() { try { W.StudioAcc.save(); } catch (e) { } }
-  function aiErr(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ S.toast(m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail')); }
+  function aiErr(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) return StudioMember.sheet('ai');   /* 3 Dec 2026: the full sheet, not a toast */ S.toast((W.StudioHelper && W.StudioHelper.why(e)) || (m === 'sign_in' ? t('signIn') : m === 'limit' ? t('limit') : t('aiFail'))); }
   /* the grid holds up to nine videos; which ones ✨ New texts rewrites: the ticked ones; with nothing ticked by hand, the ones not filmed
      yet (all nine once all are filmed), like Clip's parts not saved yet */
   var CAP = 9;
@@ -1291,7 +1291,7 @@
       P.forEach(function (p, k) { if (p.e - st0 > 58 && k) { parts.push([st0, P[k - 1].e]); st0 = p.s; } });
       parts.push([st0, buf.duration]);
       var done = 0, ok = 0, segs = [];
-      var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { ok++; (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (ED) { ED.st = t('tx', {p: Math.round(done / parts.length * 100)}); stLine(); } }); };
+      var one = function (pt) { return S.ai({action: 'transcribe', audio: wavB64(buf, pt[0], pt[1])}).then(function (j) { ok++; (j.segs || []).forEach(function (g) { segs.push({s: g.s + pt[0], e: g.e + pt[0], t: g.t, f: g.f}); }); }).catch(function (e) { if (/limit|sign_in|connect_first/.test(String(e && e.message))) aiErr(e); }).then(function () { done++; if (ED) { ED.st = t('tx', {p: Math.round(done / parts.length * 100)}); stLine(); } }); };
       var q = parts.slice(), run = function () { var p = q.shift(); return p ? one(p).then(run) : Promise.resolve(); };
       return Promise.all([run(), run()]).then(function () { if (!ED) return; ED.words = wordsOf(segs); edAnalyze(); ED.st = ED.words.length ? t('edHelp') : ok ? t('edHelp') : t('aiHand'); edPaint(); });
     });

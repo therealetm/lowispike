@@ -90,7 +90,7 @@ test('the server keeps the same list and only looks `to` up in it; nothing a cli
   const at = AI.indexOf('if (body.action === "translate") {'), end = AI.indexOf('if (body.action === "profile") {'), blk = AI.slice(at, end);
   assert.ok(at > 0 && end > at);
   assert.match(blk, /const picked = body\.to == null \|\| body\.to === "" \? \{ code: LANG\[lang\] \? lang : "en", name: LANG\[lang\] \|\| LANG\.en \} : pickLang\(body\.to\);\n\s+if \(!picked\) return out\(req, 400, \{ error: "bad_lang" \}\);\n\s+const toName = LANG\[picked\.code\] \|\| picked\.name;/);
-  assert.ok(blk.indexOf('bad_lang') < blk.indexOf('take(sub, "translate", 20)'), 'a language that is not in the list is refused before anything is counted');
+  assert.ok(blk.indexOf('bad_lang') > 0 && blk.indexOf('bad_lang') < blk.indexOf('await who(req, "words")') && blk.indexOf('await who(') < blk.indexOf('.ask("text"'), 'a language that is not in the list is refused before anybody is asked');   /* 30 Dec 2026: the person's assistant instead of the counter take(sub, "translate", 20) */
   assert.doesNotMatch(blk, /anyLang/, 'no free text in the translate prompt any more');
   assert.match(blk, /"Translate the following text into " \+ toName \+ "\. Keep line breaks, keep names, handles and numbers as they are\. Return JSON \{text\}\.\\n\\n" \+ text/, 'the prompt itself is as it was');
   assert.match(blk, /return out\(req, 200, \{ ok: true, text: clip\(r\.text, 8000\), lang: picked\.code \}\);/);
@@ -209,18 +209,18 @@ test('every place in the Studio that puts a text into another language uses the 
 });
 
 /* ---------- the real server code (types stripped, tests/lib-edge-source.cjs) against a pretend model ---------- */
-const { edgeSource } = require('./lib-edge-source.cjs');
+const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs');
 function edge() {
   const json = (b, s) => new Response(JSON.stringify(b), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
   const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service', GEMINI_API_KEY: 'g' };
-  let handler = null; const prompts = [], takes = [];
-  const c = vm.createContext({ Deno: { env: { get: (x) => env[x] }, serve: (f) => { handler = f; } }, fetch: async (u, init) => { u = String(u);
+  let handler = null; const prompts = [], takes = [], own = ownAi((a) => { prompts.push(a.prompt); return { text: 'done' }; });   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant translates. Before: Gemini */
+  const c = vm.createContext({ Deno: { env: { get: (x) => env[x] }, serve: (f) => { handler = f; } }, fetch: async (u, init) => { u = String(u); const mine = await own.route(u, init); if (mine) return mine; assert.ok(!u.includes('googleapis'), 'no other AI is asked');
+    if (u.endsWith('/auth/v1/user')) return json({ id: '00000000-0000-4000-8000-000000000001' }); if (u.endsWith('/rpc/studio_member_uid')) return json(true);
     if (u.endsWith('/rpc/ai_take')) { takes.push(JSON.parse(init.body)); return json('ok'); }
-    if (u.includes('generativelanguage.googleapis.com')) { const p = JSON.parse(init.body).contents[0].parts[0].text; prompts.push(p); return json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ text: 'done' }) }] } }] }); }
     if (u.includes('/rest/v1/')) return json([]);
     return json({}, 404); }, Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, setTimeout, clearTimeout, atob, btoa, console: { error() { }, log() { }, warn() { } } });
   vm.runInContext(edgeSource('supabase/functions/studio-ai/index.ts'), c);
-  return { prompts, takes, call: async (body) => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer anon' }, body: JSON.stringify(body) })); return { status: r.status, body: await r.json() }; } };
+  return { prompts, takes, call: async (body) => { const r = await handler(new Request('https://fn.test/x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer anon' }, body: JSON.stringify(Object.assign(own.name(), body)) })); return { status: r.status, body: await r.json() }; } };
 }
 const into = (p) => /^Translate the following text into (.*?)\. Keep line breaks/.exec(p)[1];
 

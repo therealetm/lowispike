@@ -35,11 +35,12 @@ test('the hardening of 9 Dec 2026: read-only check, safe twice, no data deleted,
   assert.match(s, /create index if not exists/); assert.match(s, /drop trigger if exists world_notes_stamp/);
   assert.match(R('tools/sqltest/hardening.mjs'), /a changed transcript waits for approval again/);
 });
-test('ai-media "plan" is counted against the daily AI stop (it was free and unlimited)', () => {
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): "plan" (which parts are on the plate) is read by the member's own
+   assistant, so it does not touch the app's daily stop at all. Before: counted against it before Gemini was asked (media-plan, PLAN_DAY). */
+test('ai-media "plan" never touches the app\'s AI: a member\'s own assistant reads the plate, an old app is told that it is old', () => {
   const s = R('supabase/functions/ai-media/index.ts');
-  assert.match(s, /take\(me\.uid, "media-plan", PLAN_DAY\)/);
   const plan = s.slice(s.indexOf('b.action === "plan"'), s.indexOf('b.action === "image"'));
-  assert.ok(plan.indexOf('take(me.uid') < plan.indexOf('gemini('), 'counted before Gemini is asked');
+  assert.doesNotMatch(s, /take\(|ai_take|gemini\(/); assert.match(plan, /app_old/); assert.match(plan, /members_only/); assert.match(plan, /helper\(me\.uid, b\.ask_id, /);
 });
 test('the race push lives in n1-push, runs from the cron before the automatic-nudge switch, and the deploy sends every file', () => {
   const idx = R('supabase/functions/n1-push/index.ts'), r = R('supabase/functions/n1-push/races.ts');

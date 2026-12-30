@@ -7,7 +7,7 @@
    the real server code of knowledge and tx in a pretend world (a small in-memory database, a pretend AI, a pretend download function).
    No network. Every name here is invented. */
 const test = require('node:test'), assert = require('node:assert'), vm = require('vm'), fs = require('fs'), path = require('path');
-const { edgeSource } = require('./lib-edge-source.cjs');
+const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const C = require('../studio/creators-core.js');
 const KN = R('supabase/functions/knowledge/index.ts'), TX = R('supabase/functions/tx/index.ts'), DL = R('supabase/functions/dl/index.ts');
@@ -163,6 +163,8 @@ test('the chat prompt: the earlier turns are conversation context, the transcrip
 function pretend(tables, o) {
   o = o || {};
   const SB = 'https://fixture.supabase.test', log = { gem: [], dl: [], db: [], bg: [] };
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant answers; log.gem holds the tasks it got. o.gem: {text} or {why} (it could not do it). Before: Gemini's requests. */
+  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem(ask, log.gem.length); return a.why ? a : ask.kind === 'question' ? { answer: a.text } : { text: a.text }; }, { on: !o.alone, later: !!o.later });
   const rowsOf = (t) => tables[t] || (tables[t] = []);
   const PK = { knowledge_chats: ['owner', 'scope'], tx_creators: ['key'], knowledge_hidden: ['job'] };
   function cond(col, expr) {
@@ -202,7 +204,7 @@ function pretend(tables, o) {
   }
   const res = (status, body, headers) => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { status, headers: headers || { 'content-type': 'application/json' } });
   async function fetchX(url, init) {
-    init = init || {}; const u = String(url), h = init.headers || {}, auth = h.Authorization || h.authorization || '';
+    init = init || {}; const mine = await own.route(url, init); if (mine) return mine; const u = String(url), h = init.headers || {}, auth = h.Authorization || h.authorization || '';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     if (u.startsWith(SB + '/auth/v1/user')) { const who = o.users[auth.replace('Bearer ', '')]; return who ? res(200, { id: who.id }) : res(401, {}); }
     if (u.startsWith(SB + '/rest/v1/rpc/')) {
@@ -214,7 +216,6 @@ function pretend(tables, o) {
     if (u.startsWith(SB + '/rest/v1/')) { const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
     if (u.startsWith(SB + '/functions/v1/dl')) { log.dl.push(Object.assign({ auth }, body)); return o.dl(body); }
     if (u.startsWith(SB + '/functions/v1/tx')) return res(200, { ok: true });
-    if (u.startsWith('https://generativelanguage.googleapis.com/')) { log.gem.push({ url: u, body }); const a = o.gem(body, log.gem.length); return res(a.status || 200, a.status ? a.body : { candidates: [{ content: { parts: [{ text: a.text }] }, finishReason: 'STOP' }], usageMetadata: {} }); }
     if (/^https:\/\/www\.youtube\.com\/oembed/.test(u)) return res(200, { title: 'Looked up', author_name: 'Looked Up' });
     if (/^https:\/\/www\.youtube\.com\//.test(u)) return res(200, o.channelPage || '<html></html>', { 'content-type': 'text/html' });
     throw new Error('pretend world: no network for ' + u);
@@ -227,12 +228,12 @@ function pretend(tables, o) {
     ctx.globalThis = ctx;
     vm.runInNewContext(edgeSource(file), ctx);
     return async (token, body, headers) => {
-      const r = await handler(new Request(SB + '/functions/v1/x', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', origin: 'https://lowispike.com' }, token ? { authorization: 'Bearer ' + token } : {}, headers || {}), body: JSON.stringify(body) }));
+      const r = await handler(new Request(SB + '/functions/v1/x', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json', origin: 'https://lowispike.com' }, token ? { authorization: 'Bearer ' + token } : {}, headers || {}), body: JSON.stringify(Object.assign(own.name(), body)) }));
       const bg = log.bg.splice(0); await Promise.all(bg);
       return { status: r.status, j: await r.json() };
     };
   }
-  return { load, log, tables };
+  return { load, log, tables, own };
 }
 const USERS = { own: { id: uid(7001), level: 'owner' }, mem: { id: uid(7002), level: 'member' }, non: { id: uid(7003), level: 'none' } };
 function knWorld(extra) {
@@ -267,18 +268,20 @@ test('server: the creators of the saved transcripts (members and the owner), one
   assert.strictEqual((await call('own', { action: 'creators' })).j.creators.some((c) => c.key === 'yt:@tobibrandtkocht'), true);
 });
 
+/* what the task says after the question: the form of the answer */
+const QA_END = /\n\nReturn JSON[\s\S]*$/;
 test('server: the chat with one creator reads only that creator\'s videos, sends the earlier turns as context, and keeps the chat per creator', async () => {
   const P = knWorld(), call = P.load('supabase/functions/knowledge/index.ts');
   const a = await call('own', { action: 'ask', q: 'How do I start my videos?', only: 'cr:yt:@maralindqvist', lang: 'en' });
   assert.strictEqual(a.status, 200); assert.strictEqual(a.j.path, 'creator'); assert.strictEqual(a.j.saved, true);
-  const p1 = P.log.gem[0].body.contents[0].parts[0].text;
+  const p1 = P.log.gem[0].prompt.replace(QA_END, '');
   assert.match(p1, /You are the knowledge of the creator "Mara Lindqvist"/); assert.match(p1, /Mara says: the hook has to land in two seconds/); assert.match(p1, /post one hundred videos/);
   assert.doesNotMatch(p1, /Tobi says|Kiko says|Nina says|Lesson one|Somebody says/, 'no other creator\'s words');
   assert.doesNotMatch(p1, /THE CONVERSATION SO FAR:\n/, 'a first question has no earlier turns');
   assert.ok(a.j.cites.length >= 1 && a.j.cites.every((c) => /^https:\/\/www\.youtube\.com\/watch\?v=(mara|aaaa)/.test(c.url) && c.title === 'Mara Lindqvist' && c.sub));
   /* the second question builds on the first: the saved turns go in as conversation, the sources are still Mara's only */
   await call('own', { action: 'ask', q: 'And for my breakfast video?', only: 'cr:yt:@maralindqvist', lang: 'en', history: [{ role: 'me', text: 'a made-up turn from the phone' }] });
-  const p2 = P.log.gem[1].body.contents[0].parts[0].text;
+  const p2 = P.log.gem[1].prompt.replace(QA_END, '');
   assert.match(p2, /THE CONVERSATION SO FAR:\nPerson: How do I start my videos\?\nYou: Say the result first \[1\]\. Cut the intro \[2\]\.\n\nSOURCES:/);
   assert.doesNotMatch(p2, /a made-up turn from the phone/, 'the account\'s own saved chat is the context, not what a client sends');
   assert.match(p2, /NEW QUESTION:\nAnd for my breakfast video\?$/);
@@ -296,17 +299,17 @@ test('server: the chat with one creator reads only that creator\'s videos, sends
   /* with no saved chat (the table missing or new), the turns the phone sends are the context, at most 8, trimmed */
   const turns = []; for (let i = 0; i < 12; i++) turns.push({ role: i % 2 ? 'misty' : 'me', text: 'phone turn ' + i + ' ' + 'z'.repeat(3000) });
   await call('own', { action: 'ask', q: 'Snack?', only: 'cr:tt:@kiko.snacks', history: turns });
-  const p3 = P.log.gem[2].body.contents[0].parts[0].text;
+  const p3 = P.log.gem[2].prompt;
   assert.match(p3, /Kiko says: yoghurt and nuts/); assert.doesNotMatch(p3, /Mara says/);
   assert.doesNotMatch(p3, /phone turn 3 /); assert.match(p3, /Person: phone turn 4 z{1100,1200}\n/); assert.match(p3, /You: phone turn 11 /);
   /* clearing one chat */
   assert.strictEqual((await call('own', { action: 'clear', only: 'cr:yt:@maralindqvist' })).status, 200);
   assert.deepStrictEqual((await call('own', { action: 'history', only: 'cr:yt:@maralindqvist' })).j.msgs, []);
   assert.strictEqual(P.tables.knowledge_chats.some((r) => r.scope === 'cr:tt:@kiko.snacks'), true);
-  /* the daily cap and the membership gate are the Knowledge chat's own */
+  /* the membership gate is the Knowledge chat's own; 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): nobody connected is told to connect, no other AI answers. Before: the daily cap of the app's AI (429 daily). */
   assert.strictEqual((await call('non', { action: 'ask', q: 'x', only: 'cr:yt:@maralindqvist' })).status, 403);
-  const P2 = knWorld({ take: 'user_limit' }), call2 = P2.load('supabase/functions/knowledge/index.ts');
-  const lim = await call2('mem', { action: 'ask', q: 'x', only: 'cr:yt:@maralindqvist' }); assert.strictEqual(lim.status, 429); assert.strictEqual(lim.j.error, 'daily'); assert.strictEqual(P2.log.gem.length, 0);
+  const P2 = knWorld({ alone: true }), call2 = P2.load('supabase/functions/knowledge/index.ts');
+  const lim = await call2('mem', { action: 'ask', q: 'x', only: 'cr:yt:@maralindqvist' }); assert.strictEqual(lim.status, 428); assert.strictEqual(lim.j.error, 'connect_first'); assert.strictEqual(P2.log.gem.length, 0);
   assert.strictEqual((await call('own', { action: 'ask', q: 'x', only: 'cr:yt:@nobody' })).status, 404);
 });
 
@@ -360,9 +363,9 @@ test('server: "Get the words from the video" fetches the file through the downlo
   assert.deepStrictEqual(P.log.dl.map((d) => [d.action, d.q, d.k, d.from]), [['info', 'voice', undefined, undefined], ['get', 'voice', 'a', 0], ['get', 'voice', 'a', 8192], ['get', 'voice', 'a', 16384]]);
   assert.ok(P.log.dl.every((d) => d.auth === 'Bearer service-role-fixture' && d.u === 'https://www.youtube.com/watch?v=mara0000003'));
   assert.strictEqual(P.log.gem.length, 1);
-  const part = P.log.gem[0].body.contents[0].parts[0].inlineData, bytes = Buffer.from(part.data, 'base64');
-  assert.strictEqual(part.mimeType, 'audio/mp4'); assert.strictEqual(bytes.length, 20 * 1024); assert.ok(bytes.every((b, i) => b === i % 251));
-  assert.match(P.log.gem[0].body.contents[0].parts[1].text, /Write down every word that is spoken/);
+  const part = P.log.gem[0].files[0], bytes = Buffer.from(P.own.files[part.path]);
+  assert.strictEqual(part.mime, 'audio/mp4'); assert.ok(part.path.startsWith(USERS.own.id + '/asks/'), 'kept in the person\'s own folder until it is answered'); assert.strictEqual(P.log.gem[0].kind, 'listen'); assert.strictEqual(bytes.length, 20 * 1024); assert.ok(bytes.every((b, i) => b === i % 251));
+  assert.match(P.log.gem[0].prompt, /Write down every word that is spoken/);
   /* the job is finished and counted again; the video sits in the same job (its creator) */
   assert.deepStrictEqual([P.tables.tx_jobs[0].status, P.tables.tx_jobs[0].done, P.tables.tx_jobs[0].failed], ['done', 3, 0]); assert.strictEqual(it.job, uid(1));
   /* only the owner; a video that is not failed is left alone */
@@ -371,23 +374,24 @@ test('server: "Get the words from the video" fetches the file through the downlo
   assert.strictEqual(P.tables.tx_items.find((i) => i.url.endsWith('mara0000001') && i.job === uid(1)).text.slice(0, 9), 'Mara says');
 });
 
-test('server: the limits of the video route are said plainly (too big for one AI request; the site refuses; the AI does not take the sound as audio)', async () => {
+test('server: the limits of the video route are said plainly (too big to send; the site refuses; the assistant could not do it; nobody is connected)', async () => {
   const src = edgeSource('supabase/functions/tx/index.ts');
-  assert.match(src, /MAX_VIDEO = 18 \* 1024 \* 1024/); assert.match(src, /if \(p\.size > MAX_VIDEO\) \{ await fail\("The sound of this video is " \+ Math\.ceil\(p\.size \/ 1048576\) \+ " MB\. At most 18 MB can go to the AI at once/);
+  assert.match(src, /MAX_VIDEO = 18 \* 1024 \* 1024/); assert.match(src, /if \(p\.size > MAX_VIDEO\) \{ hard\.on = true; return "The sound of this video is " \+ Math\.ceil\(p\.size \/ 1048576\) \+ " MB\. At most 18 MB can be sent at once/);
   /* the site refuses: the reason the download function gives is kept, nothing is sent to the AI */
   const P = txWorld({ say: 'YouTube: Sign in to confirm your age' }), call = P.load('supabase/functions/tx/index.ts');
   await call('own', { action: 'fromvideo', id: uid(1) }); await call('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
   const it = P.tables.tx_items.find((i) => i.url.endsWith('mara0000003'));
   assert.deepStrictEqual([it.status, it.how, it.error], ['failed', 'fetch', 'YouTube: Sign in to confirm your age']); assert.strictEqual(P.log.gem.length, 0);
-  /* the AI answers "cannot read this" for audio/mp4: the same bytes are offered once as an MP4 file */
-  const P2 = txWorld({ gem: (b, n) => (n === 1 ? { status: 400, body: { error: { message: 'Unsupported MIME type' } } } : { text: 'Second try worked.' }) }), call2 = P2.load('supabase/functions/tx/index.ts');
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the assistant says why it could not: the reason is kept, the video is tried again later. Before: Gemini refused audio/mp4 and got the same bytes as video/mp4. */
+  const P2 = txWorld({ gem: () => ({ why: 'The file has no sound' }) }), call2 = P2.load('supabase/functions/tx/index.ts');
   await call2('own', { action: 'fromvideo', id: uid(1) }); await call2('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
-  assert.deepStrictEqual(P2.log.gem.map((g) => g.body.contents[0].parts[0].inlineData.mimeType), ['audio/mp4', 'video/mp4']);
-  assert.strictEqual(P2.tables.tx_items.find((i) => i.url.endsWith('mara0000003')).text, 'Second try worked.');
-  /* Google's free limit: everything waits, the video stays in the queue on the same route */
-  const P3 = txWorld({ gem: () => ({ status: 429, body: { error: { message: 'quota', details: [{ retryDelay: '30s' }] } } }) }), call3 = P3.load('supabase/functions/tx/index.ts');
-  await call3('own', { action: 'fromvideo', id: uid(1) }); await call3('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
-  const it3 = P3.tables.tx_items.find((i) => i.url.endsWith('mara0000003')); assert.deepStrictEqual([it3.status, it3.how], ['pending', 'fetch']); assert.ok(P3.tables.tx_cfg[0].wait_until);
+  const it2 = P2.tables.tx_items.find((i) => i.url.endsWith('mara0000003')); assert.strictEqual(P2.log.gem.length, 1); assert.strictEqual(it2.how, 'fetch'); assert.notStrictEqual(it2.status, 'done');
+  /* the assistant is still at it, or nobody is connected: the video stays in the queue on the same route, no try is lost. Before: Google's free limit, everything waits. */
+  for (const how of [{ later: true }, { alone: true }]) {
+    const P3 = txWorld(how), call3 = P3.load('supabase/functions/tx/index.ts');
+    await call3('own', { action: 'fromvideo', id: uid(1) }); await call3('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
+    const it3 = P3.tables.tx_items.find((i) => i.url.endsWith('mara0000003')); assert.deepStrictEqual([it3.status, it3.how, it3.tries], ['pending', 'fetch', 0], JSON.stringify(how));
+  }
 });
 
 test('server: a video sent in with how:"video" starts on the video route; the download function offers the smallest sound track for it', async () => {

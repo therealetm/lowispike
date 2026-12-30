@@ -132,5 +132,13 @@ ok((await q(`select public.ai_credit_take('${U.plain}', 1) r`))[0].r === true, '
 { let err = ''; try { await as('plain', `select public.ai_take('x','ask',1,1)`); } catch (e) { err = e.message; } ok(/permission denied/.test(err), 'people cannot call the limiter'); }
 { let err = ''; try { await as('plain', `select public.studio_paid_count()`); } catch (e) { err = e.message; } ok(/permission denied/.test(err), 'people cannot read how many pay'); }
 { let err = ''; try { await as('plain', `select public.ai_tier('${U.paid}')`); } catch (e) { err = e.message; } ok(/permission denied/.test(err), 'people cannot ask who pays'); }
+console.log('--- 30 Dec 2026: the Studio has no AI of the app, so members count like everybody (ai_take_members_20261230.sql), twice');
+for (let i = 0; i < 2; i++) await x(file('tx/ai_take_members_20261230.sql'));
+await x(`delete from public.ai_usage; insert into public.ai_usage (subject, feature, n) values ('bulk', 'ask', 399)`);
+ok(await take(U.paid, 'ask', 20) === 'ok' && await take(U.paid, 'ask', 20) === 'global', 'a paying member stops at 400 like every account');
+ok(await take(U.grant, 'ask', 20) === 'global' && await take(U.plain, 'ask', 20) === 'global', 'so does someone the owner let in, and everybody else');
+ok(await take('owner', 'ask', 1000000000, 1000000000) === 'ok', 'the owner goes on'); ok(await take(U.guest, 'profile', 30) === 'ok', 'profile autofill (not AI) is never part of it');
+await x(`update public.ai_usage set n = 300 where subject = 'bulk'; delete from public.ai_usage where subject <> 'bulk'`); ok(await take(U.guest, 'ask', 15) === 'global' && await take(U.plain, 'ask', 15) === 'ok', 'guests still stop at three quarters');
+{ let err = ''; try { await as('plain', `select public.ai_take('x','ask',1,1)`); } catch (e) { err = e.message; } ok(/permission denied/.test(err), 'people still cannot call the limiter'); }
 console.log(fails ? 'FAILED ' + fails : 'ALL OK');
 process.exit(fails ? 1 : 0);

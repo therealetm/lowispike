@@ -33,7 +33,7 @@
     think: ['Misty is reading your sources…', 'Misty liest deine Quellen…', 'Misty está leyendo tus fuentes…'],
     from: ['Sources', 'Quellen', 'Fuentes'], part: ['part {n}', 'Teil {n}', 'parte {n}'], copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied', 'Kopiert', 'Copiado'],
     noCite: ['No source numbers in this answer: it isn’t from your Knowledge.', 'Keine Quellennummern in dieser Antwort: sie stammt nicht aus deinem Wissen.', 'Sin números de fuente en esta respuesta: no viene de tu Knowledge.'],
-    limit: ['Google’s free AI limit is reached. Try again {w}.', 'Googles kostenloses KI-Limit ist erreicht. Versuch es {w} nochmal.', 'Se alcanzó el límite gratuito de IA de Google. Inténtalo {w}.'],
+    limit: ['That is enough for now. Try again {w}.', 'Das reicht für jetzt. Versuch es {w} nochmal.', 'Es suficiente por ahora. Inténtalo {w}.'],
     daily: ['That’s today’s 30 questions. More tomorrow.', 'Das waren die 30 Fragen für heute. Morgen geht’s weiter.', 'Esas fueron las 30 preguntas de hoy. Más mañana.'],
     aFail: ['Misty couldn’t answer. Try again.', 'Misty konnte nicht antworten. Versuch es nochmal.', 'Misty no pudo responder. Inténtalo de nuevo.'],
     newChat: ['New chat', 'Neuer Chat', 'Nuevo chat'],

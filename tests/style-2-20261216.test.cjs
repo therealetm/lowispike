@@ -98,12 +98,13 @@ test('`near`: the playlist\'s texts are a weaker signal than the creator\'s own,
 test('the server: `near` is capped, a copied playlist text is dropped too, `voice` goes back, every old error code is still there', () => {
   const a = AI.slice(AI.indexOf('if (body.action === "style") {'), AI.indexOf('if (body.action === "fill") {'));
   assert.match(a, /const near = \(Array\.isArray\(body\.near\) \? body\.near : \[\]\)\.slice\(0, 10\)\.map\(\(e\) => clip\(e, 300\)\)\.filter\(Boolean\);/);
-  assert.match(a, /stylePrompt\(text, examples, notes, whoIs, to, near\), WRITE_MODELS, 0\.8, STYLE\)/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the member's own assistant writes them. Before: the app's writing models. */
+  assert.match(a, /\.ask\("style", \{ kind: "style", [^\n]*schema: STYLE, prompt: stylePrompt\(text, examples, notes, whoIs, to, near\) \}\);/);
   assert.match(a, /used = new Set\(examples\.concat\(near\)\.map\(flat\)\.concat\(\[flat\(text\)\]\)\);/);
   assert.match(a, /return out\(req, 200, \{ ok: true, options, voice: clip\(r\.voice, 700\) \}\);/);
-  const order = ['if (!text) return out(req, 400, { error: "bad_request" });', 'if (!examples.length) return out(req, 400, { error: "no_examples" });', 'const w = await who(req, "words");', '(await take(w.sub, "style", w.max)) !== "ok"'].map((s) => a.indexOf(s));
-  assert.ok(order.every((i) => i > 0) && order.join() === order.slice().sort((x, y) => x - y).join(), 'the empty-text probe answers before anyone is counted');
-  for (const s of ['{ error: w.why || "sign_in" }', '{ error: "limit" }', '{ error: "ai_failed" }']) assert.ok(a.includes(s), s);
+  const order = ['if (!text) return out(req, 400, { error: "bad_request" });', 'if (!examples.length) return out(req, 400, { error: "no_examples" });', 'const w = await who(req, "words");', '(await mine(req, w, body)).ask("style"'].map((s) => a.indexOf(s));
+  assert.ok(order.every((i) => i > 0) && order.join() === order.slice().sort((x, y) => x - y).join(), 'the empty-text probe answers before anyone is asked');
+  for (const s of ['{ error: w.why || "sign_in" }', '{ error: "ai_failed" }']) assert.ok(a.includes(s), s);
   assert.ok(!/itemList|item_list/.test(AI), 'still no server code that lists a channel\'s videos');
 });
 

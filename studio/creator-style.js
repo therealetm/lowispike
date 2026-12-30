@@ -269,7 +269,7 @@
       ST.busy = false; var m = String(e && e.message || '');
       if (m === 'bad_action') return off();
       if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) { paintPage(); W.StudioMember.sheet('ai'); return; }
-      ST.err = m === 'limit' ? t('limit') : t('fail'); paintPage();
+      ST.err = (W.StudioHelper && W.StudioHelper.why(e)) || (m === 'limit' ? t('limit') : t('fail')); paintPage();
     });
   }
   function useOpt(i) {
@@ -320,6 +320,7 @@
       var none = r.done - r.got - r.fail, left = C.missing(C.cardsOf(C.selOf(g), sw(), pls()), store()).length, m = [];
       if (r.stop === 'limit') m.push(t('capMsg', {n: left})); else if (r.stop !== 'gate' && r.stop !== 'stopped' && !left) m.push(t('allRead'));
       if (none > 0) m.push(t('someNone', {k: none})); if (r.fail > 0) m.push(t('someFail', {k: r.fail}));
+      if (r.stop === 'connect' && W.StudioHelper) m.push(W.StudioHelper.why('connect_first'));
       MSG[key] = m.join(' ');
       /* the cards the person may change get their words too (the owner's Swipe file, a member's own saved videos): one save for all */
       var done = function () { repaintSrc(); tell(); if (r.stop === 'gate' && W.StudioMember) W.StudioMember.sheet('ai'); return r; };
@@ -369,6 +370,7 @@
   function jobMsg(job) {
     var c = C.fillCount(job), m = [];
     if (!c.left) { m.push(t('jDone', {s: c.saved})); }
+    else if (job.stop && job.why === 'connect' && W.StudioHelper) m.push(W.StudioHelper.why('connect_first'));
     else if (job.stop) m.push(t(job.why === 'gate' ? 'jGate' : job.why === 'save' ? 'jSave' : 'jPause', {n: c.left}));
     else if (job.why === 'limit' && job.wait > Date.now()) m.push(t('jLimit', {n: c.left}));
     else if (job.why === 'net' && job.wait > Date.now()) m.push(t('jNet'));
@@ -432,6 +434,9 @@
     }, function (e) {
       var m = String(e && e.message || '');
       /* STUDIO.ai has tried a failing video three times already: it is not read a fourth time (each try counts for the day) */
+      /* 30 Dec 2026: nobody reads it because no assistant is connected, or the person tapped Stop: the queue pauses, nothing is counted as failed */
+      if (m === 'connect_first' || m === 'stopped') return fin(m === 'stopped' ? 'pause' : 'connect');
+      if (m === 'helper_full' || m === 'helper_day') return fin(m === 'helper_day' ? 'limit' : 'net');
       fin(m === 'limit' ? 'limit' : m === 'members_only' || m === 'sign_in' ? 'gate' : m === 'bad_link' || (e && e.status) ? 'fail' : 'net', {bad: true});
     });
   }
@@ -490,6 +495,9 @@
     return r;
   }
   function jobOf(b) { var x = b.closest && b.closest('.sty-fjob'); return x ? C.fillJob(fst(), x.getAttribute('data-fkey')) : null; }
+  /* 30 Dec 2026: connected in the meantime: what waited only for that goes on by itself. A queue the person paused stays paused. */
+  function fillJoined() { var H = W.StudioHelper, l = H && H.line; if (!l || l.state === 'off') return; var l1 = fst().jobs.filter(function (j) { return j.stop && j.why === 'connect'; }); if (l1.length && gateOk()) { l1.forEach(function (j) { j.stop = 0; j.wait = 0; j.why = ''; }); fKeep(); l1.forEach(fillTouched); pump(); } }
+  if (W.addEventListener) W.addEventListener('studio-line', fillJoined);
   function fillStop(job) { if (!job) return; job.stop = 1; job.why = 'pause'; fKeep(); fillTouched(job); }
   function fillOn(job) { if (!job) return; if (!gateOk()) return; job.stop = 0; job.wait = 0; job.why = ''; job.netN = 0; fKeep(); fillTouched(job); pump(); }
   function fillDrop(job) { if (!job) return; job.items = job.items.filter(function (it) { return it.s !== 0; }); job.stop = 0; job.wait = 0; job.why = ''; job.seen = 1; if (!job.items.length) FST.jobs = FST.jobs.filter(function (j) { return j !== job; }); fKeep(); fillTouched(job); }

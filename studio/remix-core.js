@@ -698,7 +698,8 @@
   function fileUrl(u) { try { var x = new URL(s(u)), h = x.hostname; return x.protocol === 'https:' && !x.username && !x.password && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h) && !/^[0-9.]+$/.test(h) && !/(^|\.)(localhost|local|internal|lan)$/i.test(h) ? x.href : ''; } catch (e) { return ''; } }
   /* a person's own key, looked at loosely before it is used or kept: one line of letters, digits and - _ . : , 20 to 200 of them
      -> the key, or '' (not a key). Whether it is a real one only its provider can say. */
-  var OWN = ['fal', 'google'];
+  /* 30 Dec 2026 ("Zero Gemini in Creator"): only the model marketplace; a Google key can no longer be put in, and the server takes none */
+  var OWN = ['fal'];
   function ownKey(provider, v) { v = typeof v === 'string' ? v.trim() : ''; return OWN.indexOf(provider) >= 0 && /^[A-Za-z0-9_.:-]{20,200}$/.test(v) ? v : ''; }
   /* a provider's words with the key taken out, before they go anywhere: the whole key and each of its parts */
   function noKey(t, key) {
@@ -779,7 +780,7 @@
        done
      run: a tap asked for it and it is not finished (it goes on when the screen is opened again); fail: why it stopped ('' = it did not). */
   var KEY = 'lowi.studio.remix.v1', STAGES = ['watch', 'write', 'pics', 'clips', 'join', 'done'];
-  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai', 'ownKey', 'ownMoney'];
+  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai', 'ownKey', 'ownMoney', 'join', 'mate', 'halt'];
   function srcOf(x) { x = x || {}; return {id: s(x.id).slice(0, 80), link: linkOf(x.link), creator: line(x.creator, 80), views: Math.max(0, Math.round(+x.views || 0))}; }
   /* pic, vid: 'none' | 'busy' | 'ok' | 'fail'; op: the video job's name while it is being made; err: 'start' when a video never
      started (nothing was charged) */
@@ -898,6 +899,9 @@
     if (FAILS.indexOf(m) >= 0) return m;
     if (m === 'too_few_words') return 'few';
     if (m === 'not_configured') return 'nokey';
+    if (m === 'connect_first') return 'join';     /* 30 Dec 2026: the person's own assistant writes the words: none is connected, */
+    if (m === 'helper_failed' || m === 'helper_full' || m === 'helper_day') return 'mate';   /* it could not do it, */
+    if (m === 'stopped') return 'halt';           /* or the person tapped Stop */
     if (m === 'own_key') return 'ownKey';        /* 27 Dec 2026 (night): the person's own key was refused, or is not on this phone any more */
     if (m === 'own_money') return 'ownMoney';    /* their account at the model company has no money on it */
     /* Google refuses the app's key (no billing, no model), at whatever step: said as what it is, never as "busy" or "try again later".
@@ -906,7 +910,7 @@
     return stage === 'pics' ? 'pic' : stage === 'clips' ? 'vid' : 'ai';
   }
   /* the line for it. The owner reads what to switch on; everyone else only that nothing was taken. */
-  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney'};
+  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney', join: 'fJoin', mate: 'fMate', halt: 'fHalt'};
   /* prov 'fal' (27 Dec 2026, night): the owner reads what to switch on at the model marketplace, not at Google */
   function failLine(code, lang, owner, prov) {
     /* 29 Dec 2026: nobody is told about a provider's billing or key on this screen any more, the owner included ("No user ever sees a
@@ -920,7 +924,7 @@
   /* ---------------- the screens' words (EN / DE / ES) ---------------- */
   var TX = {
     rowT: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], rowS: ['You, talking like a video you saved', 'Du, sprechend wie in einem Video, das du gespeichert hast', 'Tú, hablando como en un vídeo que guardaste'],
-    group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture from {p}, a video from {v}', 'Ein Bild ab {p}, ein Video ab {v}', 'Una imagen desde {p}, un vídeo desde {v}'],
+    group: ['AI', 'KI', 'IA'],
     title: ['Make a video', 'Video machen', 'Crear un vídeo'],
     strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
     noViews: ['No view numbers known yet, so the newest comes first.', 'Noch keine Aufrufzahlen bekannt, darum steht das Neueste vorn.', 'Aún no hay cifras de vistas, así que va primero el más nuevo.'],
@@ -1060,6 +1064,9 @@
     gShort: ['That costs {n} credits. You have {c}.', 'Das kostet {n} Credits. Du hast {c}.', 'Cuesta {n} créditos. Tienes {c}.'],
     seeCont: ['Goes on where the clip before ends.', 'Geht dort weiter, wo der Clip davor endet.', 'Sigue donde termina el clip anterior.'],
     lookOwn: ['As written', 'Wie geschrieben', 'Como está escrito'], lookLike: ['Like the video', 'Wie im Video', 'Como en el vídeo'],
+    fJoin: ['Your assistant writes the words for this. Connect it once, then tap Go on.', 'Den Text dafür schreibt dein Assistent. Verbinde ihn einmal und tippe dann auf Weiter.', 'Tu asistente escribe el texto. Conéctalo una vez y toca Seguir.'],
+    fMate: ['Your assistant could not do this. Tap Go on to try once more.', 'Dein Assistent konnte das nicht machen. Tippe auf Weiter, um es nochmal zu versuchen.', 'Tu asistente no pudo hacerlo. Toca Seguir para intentarlo otra vez.'],
+    fHalt: ['Stopped. Tap Go on when you want to continue.', 'Gestoppt. Tippe auf Weiter, wenn es weitergehen soll.', 'Parado. Toca Seguir cuando quieras continuar.'],
     fOff: ['AI videos are not switched on yet. Nothing was taken.', 'KI-Videos sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada.'],
     fBusy: ['The AI is busy right now. Nothing was taken. Try again in a minute.', 'Die KI ist gerade ausgelastet. Es wurde nichts abgezogen. Versuch es in einer Minute nochmal.', 'La IA está ocupada ahora mismo. No se cobró nada. Inténtalo en un minuto.'],
     fPicLost: ['The picture was cut off while it was being made. Making it again costs one more picture.', 'Das Bild wurde beim Entstehen unterbrochen. Es nochmal zu machen kostet ein weiteres Bild.', 'La imagen se cortó mientras se creaba. Crearla otra vez cuesta una imagen más.'],
@@ -1076,12 +1083,12 @@
     gPriceOwn: ['This runs on your own key. Nothing is taken from your credits. Tap to see your key.', 'Das läuft über deinen eigenen Schlüssel. Von deinen Credits wird nichts abgezogen. Tippen zeigt deinen Schlüssel.', 'Esto usa tu propia clave. No se cobra nada de tus créditos. Toca para ver tu clave.'],
     fOwnKey: ['Your own key did not work. Nothing was taken. Check it under “Your own key”.', 'Dein eigener Schlüssel hat nicht funktioniert. Es wurde nichts abgezogen. Prüf ihn unter „Dein eigener Schlüssel“.', 'Tu propia clave no funcionó. No se cobró nada. Revísala en «Tu propia clave».'],
     fOwnMoney: ['Your account at the model company has no money on it. Add money there, then try again.', 'Auf deinem Konto bei der Modellfirma ist kein Guthaben. Lade dort auf und versuch es dann nochmal.', 'Tu cuenta en la empresa del modelo no tiene saldo. Añade saldo allí e inténtalo otra vez.'],
-    keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos'],
+    keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account', 'Videos über dein eigenes Konto machen', 'Crea vídeos con tu propia cuenta'],
     keyTop: ['Your own key', 'Eigener Schlüssel', 'Tu propia clave'],   /* the page's own heading: short enough for the narrowest phone */
     keyLead: ['With a key of your own, your videos are made on your own account at a model company.', 'Mit einem eigenen Schlüssel entstehen deine Videos über dein eigenes Konto bei einer Modellfirma.', 'Con una clave propia, tus vídeos se crean con tu propia cuenta en una empresa de modelos.'],
-    keyMoney: ['You pay the model company directly. Nothing is taken from your credits here.', 'Du zahlst direkt an die Modellfirma. Hier wird nichts von deinen Credits abgezogen.', 'Pagas directamente a la empresa del modelo. Aquí no se cobra nada de tus créditos.'],
+    keyMoney: ['You pay the model company directly. LOWiSPIKE takes nothing for it.', 'Du zahlst direkt an die Modellfirma. LOWiSPIKE nimmt dafür nichts.', 'Pagas directamente a la empresa del modelo. LOWiSPIKE no cobra nada por ello.'],
     keyHow: ['How to get a key', 'So bekommst du einen Schlüssel', 'Cómo conseguir una clave'],
-    keyStep1: ['Open an account at fal.ai or Google AI Studio.', 'Eröffne ein Konto bei fal.ai oder Google AI Studio.', 'Abre una cuenta en fal.ai o en Google AI Studio.'],
+    keyStep1: ['Open an account at fal.ai.', 'Eröffne ein Konto bei fal.ai.', 'Abre una cuenta en fal.ai.'],
     keyStep2: ['Add money there.', 'Lade dort Guthaben auf.', 'Añade saldo allí.'],
     keyStep3: ['Make a key there and paste it below.', 'Erstelle dort einen Schlüssel und füg ihn unten ein.', 'Crea allí una clave y pégala abajo.'],
     keyFal: ['Model marketplace (fal)', 'Modell-Marktplatz (fal)', 'Mercado de modelos (fal)'], keyGoogle: ['Google AI key', 'Google-KI-Schlüssel', 'Clave de IA de Google'],

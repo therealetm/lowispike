@@ -13,8 +13,9 @@ test('Speak, voice notes and the call are gone from the Studio; the dock mic typ
   assert.doesNotMatch(k, /SpeechSynthesisUtterance|functions\/v1\/knowledge-voice|data-kn="call"|MediaRecorder/);
   assert.match(home, /var SR = W\.SpeechRecognition \|\| W\.webkitSpeechRecognition/); assert.match(home, /REC\.interimResults = false/);
 });
-test('knowledge-voice: members only, free Gemini only, daily caps', () => {
-  assert.match(f, /error: "sign_in"/); assert.match(f, /error: "members_only"/); assert.match(f, /GEMINI_API_KEY/); assert.match(f, /NOTE_DAY = 15/);
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): before, the app's free Gemini voice, 15 notes a day */
+test('knowledge-voice: members only, no AI of the app: the person\'s own assistant speaks', () => {
+  assert.match(f, /error: "sign_in"/); assert.match(f, /error: "members_only"/); assert.doesNotMatch(f, /GEMINI_API_KEY|generativelanguage/); assert.match(f, /await h\.ask\("voice", \{ kind: "voice"/);
   assert.doesNotMatch(f, /openai|elevenlabs|texttospeech\.googleapis/i);
 });
 test('Words from a video is mounted inside Knowledge for the owner', () => {
@@ -28,10 +29,12 @@ test('nothing in Knowledge plays sound any more; the dock mic stops on a second 
   assert.doesNotMatch(k, /navigator\.audioSession|function audioOn|SAYU = u/);
   assert.match(home, /if \(REC\) \{ try \{ REC\.stop\(\); \} catch \(e\) \{ \} REC = null;/); assert.doesNotMatch(home, /MediaRecorder|getUserMedia/);
 });
-test('voice note: the speech model gets only the answer, voiced in pieces so nothing is cut', () => {
-  assert.doesNotMatch(f, /Read this warmly|Lies das freundlich/); assert.match(f, /function pieces/);
-  const src = f.slice(f.indexOf('function pieces'), f.indexOf('async function voicePiece'));
-  const pieces = new Function(src + '; return pieces;')();
-  const t = 'One. ' + 'A longer sentence about hooks and scripts that keeps going. '.repeat(50);
-  const p = pieces(t, 650); assert.ok(p.length > 1 && p.every((x) => x.length <= 1040)); assert.equal(p.join(' ').replace(/\s+/g, ' '), t.replace(/\s+/g, ' ').trim());
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): before, the text was cut into pieces for the app's speech model
+   (function pieces). One assistant now speaks one short text (at most 700 letters) into one sound file. */
+test('the voice of a food video: exactly the words, one sound file in the person\'s own folder, an address that works for an hour', () => {
+  const src = f.slice(f.indexOf('export const voicePrompt'), f.indexOf('Deno.serve(')).replace('export const voicePrompt = (text: string, lang: string) =>', 'return (text, lang) =>');
+  const say = new Function('LANG', src)({ en: 'English', de: 'German', es: 'Spanish' })('Erst der Reis, dann der Lachs.', 'de');
+  assert.match(say, /in German/); assert.match(say, /Say exactly these words, nothing before or after them, no music/); assert.ok(say.endsWith('THE WORDS:\nErst der Reis, dann der Lachs.')); assert.match(say, /make_file\.put_it_at/);
+  assert.match(f, /const VOICE_MAX = 700/); assert.match(f, /clip\(body\.text, VOICE_MAX\)/); assert.match(f, /expiresIn: 3600/); assert.match(f, /mime: \["audio\/mpeg", "audio\/mp4", "audio\/wav"\]/);
+  assert.match(f, /if \(\["plate", "note", "hear"\]\.includes\(String\(body\.action\)\)\) return out\(req, 409, \{ error: "app_old" \}\);/, 'what the old app still asks for is told that it is old');
 });

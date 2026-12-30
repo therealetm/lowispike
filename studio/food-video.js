@@ -38,18 +38,23 @@
   }
 
   /* ---------- the voice ---------- */
-  var noIn = false;   /* the last voice was not asked for because nobody is signed in */
+  var noIn = false, HUSH = null;   /* the last voice was not asked for (nobody signed in, no member, no assistant connected); HUSH ends the wait */
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant speaks the words and the finished
+     sound file is fetched here (studio/helper.js waits for it and shows how it stands). The video never waits for good: after four
+     minutes, or with the button "Go on without a voice", it is made without sound and says so. */
   function voice(text, lang) {
-    noIn = false;
+    noIn = false; HUSH = null;
+    var M = W.StudioMember; if (M && M.ok && M.ok() === false) { noIn = true; return Promise.resolve(null); }
     var sb = S.sb && S.sb(); if (!sb) { noIn = true; return Promise.resolve(null); }
-    var stop = new Promise(function (ok) { setTimeout(function () { ok(null); }, 45000); });
+    var ac2 = W.AbortController ? new AbortController() : null, quit, stop = new Promise(function (ok) { quit = function () { ok(null); if (ac2) ac2.abort(); }; }), late = setTimeout(function () { quit(); }, 240000);
+    HUSH = quit;
     var ask = sb.auth.getSession().then(function (r) {
       var s = r && r.data && r.data.session; if (!s) { noIn = true; return null; }
-      return fetch(SBURL + '/functions/v1/knowledge-voice', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({action: 'plate', text: text, lang: lang})})
-        .then(function (r2) { return r2.ok ? r2.json() : null; })
-        .then(function (j) { if (!j || !j.ok || !j.audio) return null; var bin = atob(j.audio), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; });
+      return fetch(SBURL + '/functions/v1/knowledge-voice', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + s.access_token, apikey: PUBKEY}, body: JSON.stringify({action: 'voice', text: text, lang: lang}), signal: ac2 ? ac2.signal : undefined, quiet: true})
+        .then(function (r2) { if (r2.status === 428 || r2.status === 403) noIn = true; return r2.ok ? r2.json() : null; })
+        .then(function (j) { return j && j.ok && j.url ? fetch(j.url).then(function (r3) { return r3.ok ? r3.arrayBuffer() : null; }) : null; });
     }).catch(function () { return null; });
-    return Promise.race([ask, stop]);
+    return Promise.race([ask, stop]).then(function (b) { clearTimeout(late); HUSH = null; return b; });
   }
   function decode(ac, buf) { return new Promise(function (ok) { if (!ac || !buf) return ok(null); try { var p = ac.decodeAudioData(buf, function (b) { ok(b); }, function () { ok(null); }); if (p && p.catch) p.catch(function () { ok(null); }); } catch (e) { ok(null); } }); }
 
@@ -192,5 +197,5 @@
     }).catch(function () { tell({fail: 'device'}); putMeta(j); return end(); });
   }
 
-  W.StudioFoodVideo = {make: make, list: list, files: files, drop: drop, can: function () { return !!recMime(); }, draw: draw, scene: scene};
+  W.StudioFoodVideo = {hush: function () { if (HUSH) HUSH(); }, make: make, list: list, files: files, drop: drop, can: function () { return !!recMime(); }, draw: draw, scene: scene};
 })();

@@ -4,15 +4,17 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const fn = R('supabase/functions/studio-ai/index.ts');
-test('captions and words: any signed-in person, each with their own limit', () => {
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): each member's own assistant does the work, so the app counts nothing per
+   action any more (before: PER, 20 texts and 30 videos a day each, taken from the app's own AI). Who may ask is as it was. */
+test('captions and words: every member, each through their own assistant', () => {
   /* changed 25 Nov 2026, later (Emmanuel: "you are capping me, the admin. Don't do that"): the owner's slot is 0 = no cap (see take) */
   /* changed 30 Nov 2026: Studio > Spoken (spoken / transcribe / edit limits, the Spoken tab) */
-  assert.match(fn, /const PER = \{ captions: \[0, 20\], words: \[0, 30\], spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\] \}/);
-  assert.match(fn, /if \(await isOwner\(req\)\) return \{ sub: "owner", max: PER\[feature\]\[0\] \};/);
+  assert.doesNotMatch(fn, /const PER = /);
+  assert.match(fn, /if \(await isOwner\(req\)\) return \{ sub: "owner" \};/);
   /* changed 10 Dec 2026 (the owner's payment lock): the Studio's members-only rule moved out of the shared limiter into this function, so a
      signed-in person who is not a member is told "members_only" (403) here, and the app's own AI is counted for everyone again */
-  assert.match(fn, /const uid = await userId\(req\); if \(!uid\) return \{ sub: "", max: 0 \};\n  return \(await isMember\(uid, req\)\) \? \{ sub: uid, max: PER\[feature\]\[1\] \} : \{ sub: "", max: 0, why: "members_only" \};/);
-  assert.match(fn, /take\(w\.sub, "captions", w\.max\)/); assert.match(fn, /take\(w\.sub, "words", w\.max\)/);
+  assert.match(fn, /const uid = await userId\(req\); if \(!uid\) return \{ sub: "" \};\n  return \(await isMember\(uid, req\)\) \? \{ sub: uid \} : \{ sub: "", why: "members_only" \};/);
+  assert.match(fn, /return await helper\(w\.sub === "owner" \? await userId\(req\) : w\.sub, body\.ask_id, body\.ui \|\| body\.lang\);/); assert.deepEqual(fn.match(/take\(\w[^)]*\)/g).filter(x => !/^take\(subject: /.test(x)), ['take(sub, "profile", 30)'], 'only the profile autofill is counted, and it is no AI');
   assert.match(fn, /fetch\(url \+ "\/auth\/v1\/user"/, 'the person is the one the session token belongs to');
 });
 test('fill (the shared Swipe file) stays the owner\'s', () => {

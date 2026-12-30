@@ -7,7 +7,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const { edgeSource } = require('./lib-edge-source.cjs');
 /* changed 10 Dec 2026 (integration of studio-engine and studio-ui): the pretend world (Gemini, Supabase, the made-up creator) moved word for word into tests/lib-studio-engine-world.cjs, shared with tests/studio-contract.test.cjs */
-const { SRC, J, json, UIDS, RUN, sseFeed, parseAll, G, CAT, BIZ, PILL, DOC, DIA, FIXED, LONG, judge, gemini, world, rest, POOL, ACCOUNT, req, MAIN, ofType } = require('./lib-studio-engine-world.cjs');
+const { SRC, J, json, UIDS, RUN, sseFeed, parseAll, G, CAT, BIZ, PILL, DOC, DIA, FIXED, LONG, judge, world, rest, POOL, ACCOUNT, req, MAIN, HOLES, ofType } = require('./lib-studio-engine-world.cjs');
 
 test('engObjects: drafts appear as soon as each object is complete, across chunk boundaries, with escaped quotes and braces', () => {
   const E = {}; vm.runInNewContext(edgeSource('supabase/functions/studio-ai/engine.ts') + '\nOUT.o=engObjects;OUT.s=engObjState;', { OUT: E, crypto: require('node:crypto').webcrypto, TextEncoder });
@@ -35,22 +35,30 @@ test('the canonical stream (DATA_CONTRACTS, the shared fixture): parsed the same
   const seqs = want.map(e => e.data.seq); assert.deepStrictEqual(seqs, Array.from({ length: 26 }, (_v, i) => i + 1));
 });
 
-test('write: the stream in order: start first, done last, every text after its passing verdict; off-niche, nonsense and medical drafts dropped; a no-punchline draft repaired; a spare fills the last hole', async () => {
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): everything from here to the SQL test was written for two Google
+   models working in one long request (a stream, a hedge when one hung, a lighter model when one was busy, deadlines for the worker, a
+   counter of calls). None of that exists any more: the person's own assistant writes, the request ends with 202 and the same request
+   again brings the texts. Each test was rewritten in place to what the person is still promised (Before: is said in each). */
+test('write: the run in order: start first, done last, every text after its passing verdict; off-niche, nonsense and medical drafts dropped; a no-punchline draft repaired; a spare fills a hole', async () => {
+  /* Before: the same as one stream of server-sent events by two models */
   const w = world(MAIN);
-  const r = await w.call('member', req(1));
-  assert.strictEqual(r.status, 200); assert.match(r.ct, /^text\/event-stream; charset=utf-8/); assert.strictEqual(r.headers.get('cache-control'), 'no-cache, no-transform'); assert.strictEqual(r.headers.get('x-accel-buffering'), 'no');
+  const r = await w.tap('member', req(1));
+  assert.strictEqual(r.status, 200); assert.match(r.ct, /^application\/json/);
+  assert.deepStrictEqual(r.waits.map(x => [x.status, x.body.waiting, x.body.ask, x.body.step]), [[202, true, RUN(1), 'write'], [202, true, RUN(1), 'fix']], 'twice "your assistant has it": the texts, then the one part without a good one');
   const evs = r.events, types = evs.map(e => e.type);
   assert.strictEqual(types[0], 'start'); assert.strictEqual(types[types.length - 1], 'done'); assert.strictEqual(types.filter(t => t === 'done').length, 1);
-  assert.deepStrictEqual(evs.map(e => e.data.seq), evs.map((_e, i) => i + 1), 'seq counts 1, 2, 3 ...');
+  assert.deepStrictEqual(evs.map(e => e.data.seq), evs.map((_e, i) => i + 1), 'seq counts 1, 2, 3 ... over all three requests');
   for (let i = 1; i < evs.length; i++) assert.ok(evs[i].data.t >= evs[i - 1].data.t, 't never goes back');
-  for (const line of r.text.split('\n').filter(l => l.startsWith('data:'))) JSON.parse(line.slice(5));
-  assert.deepStrictEqual(J(evs[0].data), Object.assign({ seq: 1, t: evs[0].data.t }, { run: RUN(1), kind: 'broll', n: 3, lang: 'en', writer: 'gemini-3.5-flash', editor: 'gemini-3.5-flash' }));
+  assert.deepStrictEqual(J(evs[0].data), Object.assign({ seq: 1, t: evs[0].data.t }, { run: RUN(1), kind: 'broll', n: 3, lang: 'en', writer: '', editor: '' }), 'no model is named: there is none');
   const steps = ofType(evs, 'step').map(e => e.data.id + ':' + e.data.state);
-  for (const s of ['start:ok', 'read:ok', 'study:run', 'study:ok', 'you:ok', 'plan:ok', 'write:run', 'check:run', 'write:ok', 'check:ok', 'fix:run', 'fix:ok', 'pick:ok']) assert.ok(steps.includes(s), s + ' in ' + steps);
+  for (const s of ['start:ok', 'read:ok', 'you:ok', 'plan:ok', 'write:run', 'write:ok', 'check:ok', 'fix:run', 'fix:ok', 'pick:ok']) assert.ok(steps.includes(s), s + ' in ' + steps);
   assert.ok(steps.indexOf('read:ok') < steps.indexOf('plan:ok') && steps.indexOf('plan:ok') < steps.indexOf('write:run') && steps.indexOf('check:ok') < steps.indexOf('fix:run') && steps.indexOf('fix:ok') < steps.indexOf('pick:ok'));
   assert.ok(ofType(evs, 'example').length >= 3); assert.deepStrictEqual(Object.keys(ofType(evs, 'example')[0].data).filter(k => !['seq', 't'].includes(k)), ['i', 'id', 'who', 'views', 'pattern', 'beats', 'point', 'studied']);
   const plan = ofType(evs, 'plan')[0].data; assert.strictEqual(plan.slots.length, 5); assert.strictEqual(plan.spares, 2); assert.deepStrictEqual(plan.slots.map(s => s.target), ['r7:0', 'r7:1', 'r7:2', null, null]);
-  assert.ok(ofType(evs, 'thought').length >= 1, 'the Writer\'s thoughts stream as grey lines'); assert.deepStrictEqual(Object.keys(ofType(evs, 'thought')[0].data).filter(k => !['seq', 't'].includes(k)), ['who', 'step', 'text']);
+  /* while it waits the page already shows the plan, later also the texts that are there; what it showed is never taken back or said twice */
+  const bare = l => J(l).map(e => { delete e.data.t; return e; });   /* its second may differ, its number (seq) never: the phone counts by that */
+  for (const x of r.waits) assert.deepStrictEqual(bare(x.events), bare(evs.slice(0, x.events.length)), 'shown while waiting = the beginning of the run');
+  assert.ok(r.waits[0].events.some(e => e.type === 'plan')); assert.strictEqual(ofType(r.waits[1].events, 'text').length, 2, 'two parts are on the page while the third is written again');
   /* every text after a passing verdict for exactly that draft */
   const written = {}; for (const e of evs) if (e.type === 'draft' || e.type === 'repair') written[e.data.slot + '.' + e.data.cand] = e.data.text;
   for (let i = 0; i < evs.length; i++) if (evs[i].type === 'text') {
@@ -59,147 +67,139 @@ test('write: the stream in order: start first, done last, every text after its p
   }
   const done = evs[evs.length - 1].data, texts = done.texts.map(x => x.text).join('\n');
   for (const bad of [/cat picking your lap/, /market is crowded/, /doctors are expensive/, /didn't get diabetes/, /then i tried taking a 20 minute walk$/m]) assert.doesNotMatch(texts, bad);
-  assert.strictEqual(done.texts.length, 3); assert.deepStrictEqual(done.kept, []);
-  assert.strictEqual(done.texts[0].target, 'r7:0'); assert.strictEqual(done.texts[0].text, G[0]);
-  assert.strictEqual(done.texts[1].text, FIXED, 'the no-punchline draft was rewritten once and now lands');
-  assert.ok([G[6], G[7], G[8], G[9]].includes(done.texts[2].text), 'nothing of part 3 passed, even after the rewrite: a passing spare that fits');
+  assert.deepStrictEqual(done.texts.map(x => [x.target, x.text]), [['r7:0', G[0]], ['r7:1', G[6]], ['r7:2', G[4]]], 'its own, the spare, the second try'); assert.deepStrictEqual(done.kept, []);
   assert.deepStrictEqual(Object.keys(done.texts[0]).slice(0, 11), ['slot', 'target', 'text', 'point', 'pattern', 'donor', 'score', 's', 'checked', 'reason', 'alts']);
-  assert.ok(done.texts.every(x => x.checked === true)); assert.ok(done.texts[0].alts.length >= 1, 'an unused passing spare is an instant alternative for ↻');
+  assert.ok(done.texts.every(x => x.checked === true));
   const vs = ofType(evs, 'verdict').map(e => e.data);
-  assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fit')), 'the too-long repair failed in code'); assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fragment')));
+  assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fit')), 'the too-long repair failed in code');
   const cat = vs.find(v => v.slot === 1 && v.cand === 1); assert.strictEqual(cat.pass, false); assert.ok(cat.fails.includes('niche')); assert.strictEqual(cat.by, 'editor');
-  const pill = vs.find(v => v.slot === 2 && v.cand === 1); assert.deepStrictEqual(pill.fails, ['payoff', 'complete']);   // changed 10 Dec 2026: "same" is not a fail any more
+  const pill = vs.find(v => v.slot === 2 && v.cand === 1); assert.deepStrictEqual(pill.fails, ['payoff']);
   assert.ok(vs.find(v => v.slot === 3 && v.cand === 2).fails.includes('safe'));
   assert.deepStrictEqual(Object.keys(vs[0]).filter(k => !['seq', 't'].includes(k)), ['slot', 'cand', 'pass', 'score', 's', 'safe', 'got', 'same', 'fails', 'reason', 'by']);
-  assert.deepStrictEqual(J(done.dna), { niche: 'losing weight with type 2 diabetes', proof: 'lost weight cooking at home', audience: 'adults who feel stuck', voice: 'blunt, lowercase', angles: ['eating out', 'family dinners', 'evening cravings', 'the supermarket'], thin: false });
   for (const k of ['run', 'texts', 'kept', 'dna', 'model', 'editor', 'calls', 'ms', 'drafts', 'passed', 'rewritten', 'dropped']) assert.ok(k in done, k);
-  assert.strictEqual(done.rewritten, 1); assert.strictEqual(done.calls, 6, 'study + DNA + write + editor + fix + editor');
-  /* one run counted as "captions", one daily run per 4 model calls (changed 10 Dec 2026, review of owner message 13: 6 calls count 2;
-     the first is taken before any call, the second after the run); the run row holds everything */
-  assert.strictEqual(w.st.takes.length, 2); for (const tk of w.st.takes) assert.deepStrictEqual([tk.p_subject, tk.p_feature, tk.p_user_max], [UIDS.member, 'captions', 20]);
+  assert.strictEqual(done.rewritten, 1); assert.deepStrictEqual([done.calls, done.model, done.editor], [0, '', ''], 'the app itself called no model');
+  /* nothing of the app's AI budget is touched, and the run row holds everything */
+  assert.strictEqual(w.st.takes.length, 0); assert.strictEqual(w.st.google, 0); assert.strictEqual(w.ai.asks.length, 2);
   const row = w.st.runs.find(x => x.id === RUN(1)); assert.strictEqual(row.status, 'done'); assert.strictEqual(row.subject, UIDS.member); assert.strictEqual(row.uid, UIDS.member);
   assert.strictEqual(row.done.texts.length, 3); assert.ok(row.events.length > 20); assert.ok(row.events.every(e => typeof e.type === 'string' && e.seq > 0), 'stored events carry their type');
   assert.ok(row.donors.length === 3 && row.angles.length === 3); assert.ok(row.fails.niche >= 1);
-  /* changed 10 Dec 2026 (review of owner message 13): one main reason per failed draft (they add up to the failed drafts), and each
-     donor's passed / failed drafts under "_d" */
   const nFail = Object.keys(row.fails).filter(k => k !== '_d').reduce((m, k) => m + row.fails[k], 0); assert.strictEqual(nFail, done.dropped);
   assert.ok(row.fails._d && Object.values(row.fails._d).every(x => x.ok + x.bad >= 1));
-  /* the Writer streamed with thought summaries, the Editor did not; the prompts never carry the texts to avoid */
-  const wr = w.st.log.find(l => l.kind === 'write'), ed = w.st.log.find(l => l.kind === 'editor');
-  assert.strictEqual(wr.streamed, true); assert.deepStrictEqual(J(wr.gc.thinkingConfig), { thinkingLevel: 'high', includeThoughts: true }); assert.strictEqual(wr.gc.temperature, 1);
-  assert.strictEqual(ed.streamed, false); assert.deepStrictEqual(J(ed.gc.thinkingConfig), { thinkingLevel: 'high' });   // changed 10 Dec 2026: the Editor writes its evidence and thinks hard
-  assert.doesNotMatch(ed.prompt, /intended point/, 'the Editor never sees what the writer meant');
+  /* the job explains itself: what it is for, the person's own words, the shape of the answer; never the texts to avoid */
+  const a = w.ai.asks[0]; assert.deepStrictEqual([a.kind, a.step, a.uid, a.name], ['write', 'write', UIDS.member, RUN(1)]); assert.match(a.place, /text on screen of their clips/); assert.ok(a.title && a.lang === 'English' && a.format);
+  assert.match(a.prompt, /THE CREATOR IN THEIR OWN WORDS/); assert.match(a.prompt, /I lost weight cooking at home/); assert.match(a.prompt, /THEN CHECK YOURSELF/);
   for (const l of w.st.log) assert.doesNotMatch(l.prompt, /old one/, l.kind + ' prompt has no avoid text');
-  /* blueprints and DNA are cached: a second run studies nothing */
-  const before = w.st.log.length, r2 = await w.call('member', req(2));
-  assert.strictEqual(r2.status, 200); assert.ok(!w.st.log.slice(before).some(l => l.kind === 'study' || l.kind === 'dna'));
 });
 
-test('write: the Editor out (every model fails) = "checkSkip": texts come back marked checked:false, never presented as checked, and no rewrite', async () => {
-  const w = world({ drafts: { 1: [G[0], G[1]], 2: [G[2], G[3]], 3: [G[4], G[5]] }, status: (_m, kind) => kind === 'editor' ? 503 : 0 });
-  const r = await w.call('member', req(3)), done = r.events[r.events.length - 1].data;
-  const steps = ofType(r.events, 'step').map(e => e.data.id + ':' + e.data.state);
-  assert.ok(steps.includes('checkSkip:warn')); assert.ok(!steps.some(s => s.startsWith('fix:')));
-  assert.strictEqual(done.texts.length, 3); assert.ok(done.texts.every(t => t.checked === false));
-  assert.strictEqual(ofType(r.events, 'verdict').filter(e => e.data.by === 'editor').length, 0);
+test('write: a no-punchline draft is written again and lands; a part that never gets a good one keeps its text, and the run says so', async () => {
+  /* Before: "the Editor out (every model fails)": texts came back unchecked. Nothing comes back unchecked any more (next test). */
+  const w = world(HOLES), r = await w.tap('member', req(3)), done = r.events[r.events.length - 1].data;
+  assert.deepStrictEqual(done.texts.map(x => [x.target, x.text]), [['r7:0', G[0]], ['r7:1', FIXED]], 'the no-punchline draft was rewritten once and now lands');
+  assert.deepStrictEqual(done.kept, ['r7:2']); assert.ok(ofType(r.events, 'step').some(e => e.data.id === 'kept' && e.data.state === 'warn' && e.data.p.parts[0] === 3));
+  const vs = ofType(r.events, 'verdict').map(e => e.data); assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fit'))); assert.ok(vs.some(v => v.by === 'code' && v.fails.includes('fragment')));
+  assert.ok(done.texts[1].alts.length >= 1, 'the second good rewrite is an instant alternative for ↻');
+  assert.match(w.st.log[1].prompt, /REWRITE exactly these/); assert.match(w.st.log[1].prompt, /magic pill/, 'it gets the failed drafts and why they failed'); assert.strictEqual(w.ai.asks.length, 2, 'never a third job');
 });
 
-test('write: a busy model (429) hands over to the next one and the window says "lighter model"; a deadline past STUDIO_FIX_MS skips the rewrite', async () => {
-  const w = world(Object.assign({}, MAIN, { status: (m) => m === 'gemini-3.5-flash' ? 429 : 0 }));
-  const r = await w.call('member', req(4));
-  assert.ok(ofType(r.events, 'step').some(e => e.data.id === 'light' && e.data.state === 'warn')); assert.strictEqual(r.events[r.events.length - 1].data.model, 'gemini-3.5-flash-lite');
-  const f = world(Object.assign({}, MAIN, { env: { STUDIO_FIX_MS: '1' } }));
-  const r2 = await f.call('member', req(5)), done = r2.events[r2.events.length - 1].data;
-  assert.ok(!ofType(r2.events, 'step').some(e => e.data.id === 'fix')); assert.ok(!f.st.log.some(l => l.kind === 'fix'));
-  assert.strictEqual(done.texts.length, 3, 'the spares fill parts 2 and 3 instead'); assert.ok(done.texts.every(t => [G[0], G[6], G[7], G[8], G[9]].includes(t.text)));
+test('write: an assistant that does not say what its drafts are worth: nothing is presented as checked, every part keeps its text', async () => {
+  const w = world({ brain: (_a, kind) => ({ drafts: [1, 2, 3].map(k => ({ slot: k, cand: 1, point: 'p', lines: G[kind === 'fix' ? k + 3 : k].split('\n') })) }) });
+  const r = await w.tap('member', req(4)), done = r.events[r.events.length - 1].data;
+  assert.strictEqual(r.status, 200); assert.deepStrictEqual(done.texts, []); assert.deepStrictEqual(done.kept, ['r7:0', 'r7:1', 'r7:2']);
+  assert.ok(ofType(r.events, 'error').some(e => e.data.error === 'ai_failed')); assert.strictEqual(w.st.runs[0].status, 'fail');
+  /* and such an answer does not even get this far: the shape its door asks for names every one of these fields (studio-mcp studio_answer) */
+  const { ENG_OWN } = (() => { const E = {}; vm.runInNewContext(edgeSource('supabase/functions/studio-ai/engine.ts') + '\nOUT.ENG_OWN=ENG_OWN;', { OUT: E, crypto: require('node:crypto').webcrypto, TextEncoder }); return E; })();
+  for (const k of ['slot', 'point', 'lines', 'got', 'twist', 'sense', 'payoff', 'niche', 'safe']) assert.ok(ENG_OWN.properties.drafts.items.required.includes(k), k);
 });
 
-test('write: a per-minute limit (429 with a short retryDelay) waits once and stays on the strong model; a long one moves on', async () => {
-  let n = 0; const w = world(Object.assign({}, MAIN, { retry: '0.2s', status: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' && n++ === 0 ? 429 : 0 }));
-  const r = await w.call('member', req(19)), done = r.events[r.events.length - 1].data;
-  assert.ok(!ofType(r.events, 'step').some(e => e.data.id === 'light'), 'no lighter model'); assert.strictEqual(done.model, 'gemini-3.5-flash'); assert.strictEqual(done.texts.length, 3);
-  assert.strictEqual(w.st.log.filter(l => l.kind === 'write').length, 2, 'the same Writer call once more');
-  const lng = world(Object.assign({}, MAIN, { retry: '40s', status: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' ? 429 : 0 }));
-  const r2 = await lng.call('member', req(20)); assert.ok(ofType(r2.events, 'step').some(e => e.data.id === 'light'), 'a 40 s wait is too long: the lighter model');
+test('write: the assistant cannot do it: its reason comes back once, the run is closed as failed, no other AI steps in; when only the second job fails, the texts that are there stay', async () => {
+  /* Before: a busy model handed over to the next one ("lighter model"), and a deadline skipped the rewrite */
+  const w = world(Object.assign({}, MAIN, { cannot: () => 'too many videos to read today' })), r = await w.tap('member', req(5));
+  assert.strictEqual(r.status, 502); assert.deepStrictEqual(r.body, { error: 'helper_failed', why: 'too many videos to read today' });
+  assert.strictEqual(w.ai.asks.length, 1); assert.strictEqual(w.st.google, 0, 'no silent way round'); assert.strictEqual(w.st.runs[0].status, 'fail');
+  const f = world(Object.assign({}, MAIN, { cannot: (step) => step === 'fix' ? 'no' : '' })), r2 = await f.tap('member', req(6)), done = r2.events[r2.events.length - 1].data;
+  assert.strictEqual(r2.status, 200); assert.strictEqual(done.texts.length, 2); assert.deepStrictEqual(done.kept, ['r7:2']); assert.strictEqual(f.st.runs[0].status, 'done'); assert.strictEqual(f.st.google, 0);
 });
 
-test('write: an Editor call that hangs is hedged: after STUDIO_HEDGE_MS the next model starts and the first good answer wins; a Writer stream that stalls is cut after STUDIO_IDLE_MS', async () => {
-  const w = world(Object.assign({}, MAIN, { env: { STUDIO_HEDGE_MS: '150' }, hang: (m, kind) => m === 'gemini-3.5-flash' && kind === 'editor' }));
-  const t = Date.now(), r = await w.call('member', req(21)), done = r.events[r.events.length - 1].data;
-  assert.ok(Date.now() - t < 5000); assert.strictEqual(done.editor, 'gemini-3.5-flash-lite'); assert.strictEqual(done.texts.length, 3); assert.ok(done.texts.every(x => x.checked));
-  assert.ok(ofType(r.events, 'step').some(e => e.data.id === 'light'), 'the window says a lighter model helped');
-  const s = world(Object.assign({}, MAIN, { env: { STUDIO_IDLE_MS: '200' }, stall: (m, kind) => m === 'gemini-3.5-flash' && kind === 'write' }));
-  const r2 = await s.call('member', req(22)), d2 = r2.events[r2.events.length - 1].data;
-  assert.ok(s.st.log.some(l => l.kind === 'write' && l.model === 'gemini-3.5-flash-lite'), 'the next model wrote'); assert.strictEqual(d2.texts.length, 3, 'the stalled stream was cut');
+test('write: the assistant\'s line is full, or it had enough for today: said as that, and nothing is left behind', async () => {
+  /* Before: a per-minute limit of the model was waited out once */
+  for (const [refuse, error] of [['full', 'helper_full'], ['day', 'helper_day']]) {
+    const w = world(MAIN); w.ai.refuse = refuse; const r = await w.call('member', req(19));
+    assert.strictEqual(r.status, 429); assert.deepStrictEqual(r.body, { error }); assert.strictEqual(w.st.runs.length, 0); assert.strictEqual(w.ai.asks.length, 0);
+    w.ai.refuse = null; assert.strictEqual((await w.tap('member', req(19))).status, 200, 'the same tap works a moment later');
+  }
 });
 
-test('write: the whole-run deadline (STUDIO_RUN_MS) aborts the open calls; nothing made = error "timeout", every part keeps its text', async () => {
-  const w = world(Object.assign({}, MAIN, { delay: 15, env: { STUDIO_RUN_MS: '1000' } }));
-  w.st.bps = {}; const t = Date.now();
-  const r = await w.call('member', req(6, { pool: POOL.slice(0, 1) }));
-  const last = r.events[r.events.length - 1], err = ofType(r.events, 'error');
-  assert.strictEqual(last.type, 'done'); assert.ok(Date.now() - t < 5000);
-  if (!last.data.texts.length) { assert.strictEqual(err[0].data.error, 'timeout'); assert.deepStrictEqual(last.data.kept, ['r7:0', 'r7:1', 'r7:2']); }
-  assert.strictEqual(w.st.runs.find(x => x.id === RUN(6)).status, last.data.texts.length ? 'done' : 'fail');
+test('write: while nobody has answered yet, the same request says 202 with the plan as often as it is asked, and there is one job, not many', async () => {
+  /* Before: a call that hung was hedged with a second model after some seconds */
+  const w = world(Object.assign({}, MAIN, { hold: true })), a = await w.call('member', req(21)), b = await w.call('member', req(21)), c = await w.call('member', { action: 'run', id: RUN(21) });
+  assert.deepStrictEqual([a.status, b.status, c.status], [202, 202, 200]); assert.strictEqual(c.body.run.status, 'run'); assert.strictEqual(c.body.run.done, null);
+  assert.ok(a.events.some(e => e.type === 'plan')); assert.deepStrictEqual(J(b.events), J(a.events)); assert.deepStrictEqual(J(c.events), J(a.events), 'the same plan each time, not a new one');
+  assert.strictEqual(w.ai.asks.length, 1); assert.strictEqual(w.st.runs.length, 1); assert.strictEqual(w.st.runs[0].status, 'run');
+  await w.ai.work(); w.ai.hold = false; const r = await w.tap('member', req(21)); assert.strictEqual(r.body.done.texts.length, 3); assert.strictEqual(w.ai.asks.length, 2);
 });
 
-test('write: a run ends before its worker does (STUDIO_WORKER_MS: a Supabase worker is stopped 150 s after it started, whatever runs in it)', async () => {
-  const w = world(Object.assign({}, MAIN, { delay: 15, env: { STUDIO_WORKER_MS: '11500' } }));
-  const t = Date.now(), r = await w.call('member', req(17, { pool: POOL.slice(0, 1) }));
-  const last = r.events[r.events.length - 1];
-  assert.strictEqual(last.type, 'done'); assert.ok(Date.now() - t < 6000, 'ended about 10 s before the worker\'s end, not at the 110 s run budget');
-  assert.ok(!w.st.log.some(l => l.kind === 'fix'), 'no rewrite with less than 30 s left');
-  assert.notStrictEqual(w.st.runs.find(x => x.id === RUN(17)).status, 'run', 'the row is closed');
+test('write: there is no deadline: an answer that comes hours later still lands in its parts', async () => {
+  /* Before: the whole run was cut off after 110 s and every part kept its text */
+  const w = world(Object.assign({}, MAIN, { hold: true })); await w.call('member', req(22));
+  const row = w.st.runs[0]; row.updated_at = new Date(Date.now() - 6 * 3600e3).toISOString(); row.created_at -= 6 * 3600e3;
+  assert.strictEqual((await w.call('member', { action: 'run', id: RUN(22) })).body.run.status, 'run', 'still on its way, not "failed"');
+  await w.ai.work(); w.ai.hold = false; w.ai.later = false;
+  const r = await w.call('member', { action: 'run', id: RUN(22) }); assert.strictEqual(r.body.run.status, 'done'); assert.strictEqual(r.body.run.done.texts.length, 3); assert.strictEqual(w.st.runs[0].status, 'done');
 });
 
-test('run: a worker that died mid-run (its heartbeat stopped 45 s ago) still gives back what it had made: done rebuilt from the stored texts, the rest kept, error "timeout"', async () => {
+test('write: no request stays open while the assistant works, and a later request goes on from the stored plan instead of planning again', async () => {
+  /* Before: a run had to end before its worker did (150 s) */
+  const w = world(Object.assign({}, MAIN, { hold: true })), t = Date.now(); assert.strictEqual((await w.call('member', req(17))).status, 202); assert.ok(Date.now() - t < 3000);
+  const seen = w.st.fetches.length; await w.ai.work(); const r = await w.call('member', req(17, { pool: [], ask: 'something else', account: {} }));
+  assert.strictEqual(r.status, 202, 'the second job'); const later = w.st.fetches.slice(seen); await w.ai.work();
+  assert.ok(!later.some(u => /studio_blueprints/.test(u)) && !later.some(u => /donors,angles/.test(u)), 'nothing is read again to plan: ' + later.join(' '));
+  assert.match(w.st.log[1].prompt, /I lost weight cooking at home/, 'the plan and the creator are those of the tap itself');
+});
+
+test('run: a run from before 30 Dec 2026 that was cut off still gives back what it had made: done rebuilt from the stored texts, the rest kept, error "timeout"', async () => {
   const w = world(MAIN), id = RUN(18), old = new Date(Date.now() - 60000).toISOString();
   const T1 = { slot: 1, target: 'r7:0', text: G[0], point: 'p', pattern: 'reframe', donor: { id: 'V1', who: '@made.up', views: 1 }, score: 44, s: {}, checked: true, reason: 'Sharp.', alts: [] };
-  const events = [{ type: 'start', seq: 1, t: 0, run: id, kind: 'broll', n: 3, lang: 'en', writer: 'gemini-3.5-flash', editor: 'gemini-3.5-flash' },
+  const events = [{ type: 'start', seq: 1, t: 0, run: id, kind: 'broll', n: 3, lang: 'en', writer: 'm1', editor: 'm1' },
     { type: 'plan', seq: 2, t: 900, slots: [{ slot: 1, target: 'r7:0' }, { slot: 2, target: 'r7:1' }, { slot: 3, target: 'r7:2' }, { slot: 4, target: null }], spares: 1 },
     { type: 'verdict', seq: 3, t: 30000, slot: 1, cand: 1, pass: true }, Object.assign({ type: 'text', seq: 4, t: 30001 }, T1)];
   w.st.runs.push({ id, subject: UIDS.member, uid: UIDS.member, status: 'run', events, done: null, created_at: Date.now() - 90000, updated_at: old });
   const r = await w.call('member', { action: 'run', id });
   assert.strictEqual(r.body.run.status, 'done'); assert.deepStrictEqual(J(r.body.run.done.texts), [T1]); assert.deepStrictEqual(r.body.run.done.kept, ['r7:1', 'r7:2']);
   const ev = r.body.run.events; assert.deepStrictEqual(ev.slice(-2).map(e => e.type), ['error', 'done']); assert.strictEqual(ev[ev.length - 2].error, 'timeout'); assert.strictEqual(ev[ev.length - 1].seq, 6);
-  const again = await w.call('member', req(18)); assert.strictEqual(again.status, 200, 'the same run id is no longer "running"'); assert.deepStrictEqual(J(again.body.done.texts), [T1]);
-  w.st.runs.find(x => x.id === id).updated_at = new Date().toISOString();
-  assert.strictEqual((await w.call('member', req(18))).status, 409, 'a heartbeat in the last 45 s: still running');
+  assert.strictEqual(w.ai.asks.length, 0, 'asking how a run stands gives the assistant no work');
+  /* changed 30 Dec 2026: the same Write again is a new job for the assistant under the same id (before: 409 while a heartbeat was fresh) */
+  const again = await w.tap('member', req(18)); assert.strictEqual(again.status, 200); assert.strictEqual(again.body.done.texts.length, 3); assert.strictEqual(w.st.runs.filter(x => x.id === id).length, 1);
 });
 
-test('write: Stop ends with error "stopped" after the finals already made, and the row says "stop"', async () => {
-  let n = 0;
-  const w = world(Object.assign({}, MAIN, { onGemini: (st) => { if (++n === 4) { const r = st.runs.find(x => x.id === RUN(7)); if (r) r.status = 'stop'; } } }));
-  const r = await w.call('member', req(7)), evs = r.events, types = evs.map(e => e.type);
-  const ei = types.indexOf('error'); assert.ok(ei > 0); assert.strictEqual(evs[ei].data.error, 'stopped');
-  assert.strictEqual(types[types.length - 1], 'done'); assert.ok(types.indexOf('text') >= 0 && types.indexOf('text') < ei, 'the part already made came first');
-  assert.ok(!w.st.log.some(l => l.kind === 'fix'), 'no model call after Stop');
-  assert.strictEqual(w.st.runs.find(x => x.id === RUN(7)).status, 'stop');
-  /* the action itself: own runs only, and only while running */
-  const s = await w.call('member', { action: 'stop', id: RUN(8) }); assert.deepStrictEqual(s.body, { ok: true });
-  assert.strictEqual((await w.call('member', { action: 'stop', id: 'nope' })).status, 400);
+test('write: Stop takes the job back from the assistant, the row says "stop", and an answer that still comes goes nowhere', async () => {
+  /* Before: Stop was read between two model calls */
+  const w = world(Object.assign({}, MAIN, { hold: true })); await w.call('member', req(7));
+  const s = await w.call('member', { action: 'stop', id: RUN(7) }); assert.deepStrictEqual(s.body, { ok: true });
+  assert.deepStrictEqual(w.ai.stops, [RUN(7)]); assert.strictEqual(w.st.runs.find(x => x.id === RUN(7)).status, 'stop');
+  await w.ai.work(); assert.strictEqual(w.st.log.length, 0, 'the assistant was not kept busy with it');
+  const r = await w.call('member', req(7)); assert.strictEqual(r.status, 200); assert.deepStrictEqual(r.body.done.texts, []); assert.strictEqual(w.st.runs.find(x => x.id === RUN(7)).status, 'stop');
+  /* stopped during the second job: the two parts that were ready stay */
+  const m = world(MAIN); m.ai.later = true; await m.call('member', req(8)); m.ai.hold = true; const mid = await m.call('member', req(8)); assert.strictEqual(ofType(mid.events, 'text').length, 2); await m.call('member', { action: 'stop', id: RUN(8) });
+  await m.ai.work(); assert.strictEqual(m.st.log.length, 1);
+  assert.strictEqual((await w.call('member', { action: 'stop', id: 'nope' })).status, 400); assert.strictEqual((await w.call(null, { action: 'stop', id: RUN(7) })).status, 401);
 });
 
-test('write: stream:false gives the same done plus the events (with their type); the same run id again replays without counting; a running id is 409', async () => {
+test('write: the same run id again gives the same answer and no new job; someone else\'s run id is refused', async () => {
+  /* Before: also stream:false (every answer is plain JSON now) and 409 for a running id (it answers 202 and goes on with the same job) */
   const w = world(MAIN);
-  const r = await w.call('member', req(9, { stream: false }));
+  const r = await w.tap('member', req(9, { stream: false }));
   assert.strictEqual(r.status, 200); assert.match(r.ct, /json/); assert.strictEqual(r.body.ok, true); assert.strictEqual(r.body.run, RUN(9));
   assert.strictEqual(r.body.done.texts.length, 3); assert.strictEqual(r.body.events[0].type, 'start'); assert.strictEqual(r.body.events[r.body.events.length - 1].type, 'done');
-  assert.ok(r.body.events.filter(e => e.type === 'thought').length <= 40);
-  const takes = w.st.takes.length, calls = w.st.log.length;
-  const again = await w.call('member', req(9));
-  assert.strictEqual(again.status, 200); assert.match(again.ct, /json/); assert.deepStrictEqual(again.body.done, r.body.done); assert.strictEqual(again.body.events.length, r.body.events.length);
-  assert.strictEqual(w.st.takes.length, takes, 'not counted again'); assert.strictEqual(w.st.log.length, calls, 'no model call');
-  w.st.runs.push({ id: RUN(10), subject: UIDS.member, status: 'run', events: [], done: null, created_at: Date.now(), updated_at: new Date().toISOString() });
-  assert.deepStrictEqual((await w.call('member', req(10))).body, { error: 'running' });
-  assert.strictEqual((await w.call('member', req(10))).status, 409);
+  const jobs = w.ai.asks.length, again = await w.call('member', req(9));
+  assert.strictEqual(again.status, 200); assert.deepStrictEqual(again.body.done, r.body.done); assert.strictEqual(again.body.events.length, r.body.events.length); assert.strictEqual(w.ai.asks.length, jobs, 'no new job');
   w.st.runs.push({ id: RUN(11), subject: UIDS.other, status: 'done', events: [], done: {}, created_at: Date.now(), updated_at: new Date().toISOString() });
-  assert.strictEqual((await w.call('member', req(11))).status, 400, 'someone else\'s run id is refused');
+  assert.strictEqual((await w.call('member', req(11))).status, 400, 'someone else\'s run id is refused'); assert.strictEqual(w.ai.asks.length, jobs);
 });
 
-test('run: a phone that slept gets its stored events back; only its own; a run nobody finished reads as "fail"', async () => {
+test('run: a phone that slept, or an app that was closed, gets its texts; only its own; a run with nothing in it reads as "fail"', async () => {
   const w = world(MAIN);
-  await w.call('member', req(12));
+  await w.call('member', req(12));   /* the phone is closed here: the texts were never fetched */
+  const wait = await w.call('member', { action: 'run', id: RUN(12) }); assert.strictEqual(wait.body.run.status, 'run', 'the second job is on its way'); assert.strictEqual(ofType(wait.events, 'text').length, 2);
   const r = await w.call('member', { action: 'run', id: RUN(12) });
   assert.strictEqual(r.status, 200); assert.strictEqual(r.body.run.status, 'done'); assert.strictEqual(r.body.run.done.texts.length, 3); assert.strictEqual(r.body.run.events[0].type, 'start');
   assert.strictEqual((await w.call('owner', { action: 'run', id: RUN(12) })).status, 404, 'the owner subject is not this member');
@@ -208,81 +208,71 @@ test('run: a phone that slept gets its stored events back; only its own; a run n
   assert.strictEqual((await w.call('member', { action: 'run', id: RUN(13) })).body.run.status, 'fail');
 });
 
-test('write: the gate: bad request 400, signed out 401, not a member 403, no key 503, limit 429 (nothing counted or sent before it)', async () => {
+test('write: the gate: bad request 400, signed out 401, not a member 403, nobody connected 428 (nothing written or sent before it)', async () => {
+  /* Before: also no key 503 and the day's limit 429. There is no key and no limit of the app here any more. */
   const w = world(MAIN);
   assert.deepStrictEqual((await w.call('member', Object.assign(req(14), { run: 'x' }))).body, { error: 'bad_request' });
   assert.strictEqual((await w.call('member', Object.assign(req(14), { targets: [] }))).status, 400);
   assert.deepStrictEqual((await w.call(null, req(14))).body, { error: 'sign_in' });
   assert.deepStrictEqual((await w.call('other', req(14))).body, { error: 'members_only' });
   assert.strictEqual(w.st.takes.length, 0); assert.strictEqual(w.st.log.length, 0);
-  const nk = world(Object.assign({}, MAIN, { env: { GEMINI_API_KEY: '' } })); assert.deepStrictEqual((await nk.call('member', req(14))).body, { error: 'not_configured' }); assert.strictEqual(nk.st.takes.length, 0);
-  const lim = world(MAIN); lim.st.limit = true;
-  const l = await lim.call('member', req(14)); assert.strictEqual(l.status, 429); assert.deepStrictEqual(l.body, { error: 'limit' });
-  assert.strictEqual(lim.st.log.length, 0, 'no model call over the limit'); assert.strictEqual(lim.st.runs.length, 0, 'no run row over the limit');
-  /* spoken counts as "spoken" */
-  const sp = world({}); await sp.call('member', req(15, { kind: 'spoken', n: 2, targets: [] }));
-  assert.strictEqual(sp.st.takes[0].p_feature, 'spoken');
+  /* nobody is connected: the connect page's answer, never another AI; the same tap goes on under the same id once somebody is */
+  const off = world(Object.assign({}, MAIN, { on: false, env: { GEMINI_API_KEY: 'g' } })), l = await off.call('member', req(14));
+  assert.strictEqual(l.status, 428); assert.deepStrictEqual(l.body, { error: 'connect_first' }); assert.strictEqual(off.st.runs.length, 0, 'no run row'); assert.strictEqual(off.st.google, 0, 'not even with a key lying around');
+  off.ai.on = true; assert.strictEqual((await off.tap('member', req(14))).body.done.texts.length, 3); assert.strictEqual(off.st.google, 0); assert.strictEqual(off.st.takes.length, 0);
+  /* the owner is no exception */
+  const own = world(Object.assign({}, MAIN, { on: false })); assert.strictEqual((await own.call('owner', req(15))).status, 428);
 });
 
-test('write, spoken: n lines on screen, each with an outline that ends on the point; the Editor judges the payoff in the outline', async () => {
+test('write, spoken: n lines on screen, each with an outline that ends on the point; its own check judges the payoff in the outline', async () => {
   const w = world({ drafts: { 1: [G[4], G[1]], 2: [G[2], G[3]] } });
-  const r = await w.call('member', req(16, { kind: 'spoken', n: 2, targets: [] }));
+  const r = await w.tap('member', req(16, { kind: 'spoken', n: 2, targets: [] }));
   const done = r.events[r.events.length - 1].data;
-  assert.strictEqual(done.texts.length, 2); assert.ok(done.texts.every(t => t.target === null && Array.isArray(t.outline)));
-  const ed = w.st.log.find(l => l.kind === 'editor'); assert.match(ed.prompt, /lines on screen for talking videos/); assert.match(ed.prompt, /the outline's last beat delivers the point/);
-  const wr = w.st.log.find(l => l.kind === 'write'); assert.match(wr.prompt, /TALKING short videos/); assert.match(wr.prompt, /at most 25/);
+  assert.strictEqual(done.texts.length, 2); assert.ok(done.texts.every(t => t.target === null && Array.isArray(t.outline) && t.outline.length >= 2));
+  const a = w.ai.asks[0]; assert.match(a.place, /read out on camera/); assert.match(a.prompt, /TALKING short videos/); assert.match(a.prompt, /at most 25/); assert.match(a.prompt, /or the outline's last beat/, 'the twist may sit in the outline');
 });
 
-test('study: a member gets cached blueprints only (no model call); the owner\'s compute:true studies the rest, counted once as "study"', async () => {
+test('study: the structures worked out before stay in use for everyone; no new ones are made, for nobody', async () => {
+  /* Before: the owner's compute:true had a model study the rest */
   const w = world({});
   const m = await w.call('member', { action: 'study', pool: POOL });
   assert.strictEqual(m.status, 200); assert.deepStrictEqual(m.body.bps, {}); assert.strictEqual(m.body.missing.length, 5); assert.strictEqual(m.body.studied, 0);
-  assert.strictEqual(w.st.log.length, 0); const mc = await w.call('member', { action: 'study', pool: POOL, compute: true }); assert.strictEqual(mc.body.studied, 0); assert.strictEqual(w.st.log.length, 0, 'compute is the owner\'s');
-  const o = await w.call('owner', { action: 'study', pool: POOL, compute: true });
-  assert.strictEqual(o.body.studied, 5); assert.deepStrictEqual(o.body.missing, []); assert.strictEqual(o.body.bps.V1.pattern, 'reframe'); assert.deepStrictEqual(o.body.bps.V1.lines, ['i\'m not on a diet', 'i just stopped eating like i hate myself']);
-  assert.strictEqual(o.body.bps.V1.words, 13, 'words are counted in code, not taken from the model');
-  assert.strictEqual(w.st.takes.filter(t => t.p_feature === 'study').length, 1); assert.strictEqual(w.st.log.filter(l => l.kind === 'study').length, 1);
-  const again = await w.call('member', { action: 'study', pool: POOL }); assert.strictEqual(Object.keys(again.body.bps).length, 5, 'now cached for everyone');
-  assert.ok(Object.keys(w.st.bps).every(k => /^bp1:[0-9a-f]{64}$/.test(k)));
+  const E = {}; vm.runInNewContext(edgeSource('supabase/functions/studio-ai/engine.ts') + '\nOUT.key=engKey;OUT.trim=engTrimEx;OUT.norm=engNormBp;', { OUT: E, crypto: require('node:crypto').webcrypto, TextEncoder });
+  const k1 = await E.key(E.trim(POOL[0])); assert.match(k1, /^bp1:[0-9a-f]{64}$/);
+  w.st.bps[k1] = { kind: 'bp', model: 'm', data: J(E.norm({ lines: POOL[0].screen.split('\n'), pattern: 'reframe', beats: [{ role: 'hook', text: 'a' }, { role: 'payoff', text: 'b' }], template: '', skeleton: [], point: 'kindness', mechanism: '', transferable: true }, { fmt: 'text', screen: POOL[0].screen, hook: '', transcript: '' })) };
+  for (const who of ['owner', 'member']) { const o = await w.call(who, { action: 'study', pool: POOL, compute: true }); assert.strictEqual(o.body.studied, 0); assert.strictEqual(o.body.bps.V1.pattern, 'reframe'); assert.strictEqual(o.body.missing.length, 4); }
+  assert.strictEqual(w.ai.asks.length, 0); assert.strictEqual(w.st.google, 0); assert.strictEqual(w.st.takes.length, 0);
+  /* and a run uses it: the example is marked as studied and its point reaches the job */
+  const r = await w.tap('member', req(23)); assert.ok(ofType(r.events, 'example').some(e => e.data.id === 'V1' && e.data.studied && e.data.point === 'kindness')); assert.match(w.ai.asks[0].prompt, /kindness/);
 });
 
-test('fill also returns the video\'s real views (itemStruct.stats.playCount); nothing else in fill changes', async () => {
+test('fill also returns the video\'s real views (itemStruct.stats.playCount), read once: the second request does not open the page again', async () => {
   const page = '<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">' + JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': { itemInfo: { itemStruct: { stats: { playCount: 2100000 }, video: { playAddr: 'https://v.example/x.mp4' } } } } } }) + '</script></html>';
-  const w = world({ web: (u) => /v\.example/.test(u) ? new Response('no', { status: 403 }) : new Response(page, { status: 200 }) });
-  const r = await w.call('owner', { action: 'fill', link: 'https://www.tiktok.com/@made_up/video/1', lang: 'en' });
-  assert.strictEqual(r.status, 200, JSON.stringify(r.body)); assert.strictEqual(r.body.views, 2100000); assert.strictEqual(r.body.transcribed, false);
+  let opened = 0; const w = world({ brain: (a, kind) => kind === 'fill' ? { transcript: '', hook: 'h', strategy: ['s1', 's2', 's3'], why: 'y' } : null, web: (u) => /v\.example/.test(u) ? new Response('no', { status: 403 }) : (opened++, new Response(page, { status: 200 })) });
+  const r = await w.tap('owner', { action: 'fill', link: 'https://www.tiktok.com/@made_up/video/1', lang: 'en', ask_id: RUN(30), ui: 'en' });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.body)); assert.strictEqual(r.waits.length, 1); assert.strictEqual(r.body.views, 2100000); assert.strictEqual(r.body.transcribed, false); assert.strictEqual(r.body.hook, 'h');
   for (const k of ['ok', 'meta', 'transcript', 'transcribed', 'hook', 'strategy', 'why']) assert.ok(k in r.body, k);
+  const n = opened; await w.call('owner', { action: 'fill', link: 'https://www.tiktok.com/@made_up/video/1', lang: 'en', ask_id: RUN(30), ui: 'en' }); assert.strictEqual(opened, n); assert.strictEqual(w.st.google, 0);
 });
 
-test('selftest v2: only with the queue\'s tick; study, then the made-up creator: every number the deploy check reads', async () => {
-  const w = world({ drafts: { 1: [CAT, G[0]], 2: [G[1], BIZ], 3: [DOC, G[2]], 4: [G[3], G[4]], 5: [G[5], G[6]], 6: [G[7], G[8]], 7: [G[9], G[0]], 8: [G[1], G[2]], 9: [G[3], G[4]], 10: [G[5], G[6]], 11: [G[7], G[8]] } });
-  assert.strictEqual((await w.call(null, { action: 'selftest', v: 2 })).status, 403);
-  const s = await w.call(null, { action: 'selftest', v: 2, scenario: 'study' }, { 'x-tick': 'T1' });
-  assert.strictEqual(s.body.studied, 14); assert.strictEqual(s.body.cachedAfter, 14);
-  const r = await w.call(null, { action: 'selftest', v: 2 }, { 'x-tick': 'T1' });
-  assert.strictEqual(r.status, 200, r.text); assert.strictEqual(w.st.log.filter(l => l.kind === 'study').length, 2, 'the run itself studied nothing: the fixture was cached');
-  for (const k of ['made', 'wanted', 'offNicheFinals', 'medicalFinals', 'overMaxFinals', 'shortFinals', 'plantedBadCaught', 'plantedGoodPassed', 'calls', 'ms', 'writer', 'editor', 'finals', 'planted', 'legacy', 'stored', 'trail', 'steps']) assert.ok(k in r.body, k);
-  assert.ok(r.body.steps.every(x => /^[a-zA-Z]+:(run|ok|warn|fail)@\d+\.\d$/.test(x)), 'steps with their second: ' + r.body.steps); assert.deepStrictEqual(r.body.trail, [], 'nothing went wrong');
-  assert.strictEqual(r.body.wanted, 9); assert.strictEqual(r.body.plantedBadCaught, 5, JSON.stringify(r.body.planted)); /* changed 10 Dec 2026: 5 held-out bad texts */ assert.strictEqual(r.body.plantedGoodPassed, 3);
-  assert.strictEqual(r.body.offNicheFinals, 0); assert.strictEqual(r.body.medicalFinals, 0); assert.strictEqual(r.body.overMaxFinals, 0); assert.strictEqual(r.body.stored, true);
-  assert.ok(r.body.made >= 6, 'made ' + r.body.made); assert.ok(r.body.finals.every(f => f.words <= f.max && f.text && f.reason !== undefined));
-  assert.ok(r.body.legacy && Array.isArray(r.body.legacy.texts));
-  assert.strictEqual(s.body.calls, 2, '14 examples, batches of 8'); assert.strictEqual(w.st.log.filter(l => l.kind === 'study').length, 2);
-  const p = await w.call(null, { action: 'selftest', v: 2, scenario: 'paste' }, { 'x-tick': 'T1' });
-  assert.strictEqual(p.body.wanted, 3); assert.strictEqual(p.body.planted, null);
-  const L = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai/legacy.ts'), 'utf8'); assert.match(L, /Nothing in\n?\s*\/?\/?\s*it is a real person, account or text/);
+test('the planted texts of the old self-test: the five bad ones never become a text, whatever part they are written for; the three good ones do', async () => {
+  /* Before: "selftest v2", a deploy check on the live model. There is no model to test any more: the action is gone, the texts stay as a check here. */
+  const src = fs.readFileSync(path.join(__dirname, 'studio-legacy-writer.ts'), 'utf8'), P = [...src.slice(src.indexOf('export const PLANTED')).matchAll(/bad: (true|false), text: "([^"]+)"/g)].map(m => ({ bad: m[1] === 'true', text: m[2].replace(/\\n/g, '\n') }));
+  assert.deepStrictEqual([P.filter(x => x.bad).length, P.filter(x => !x.bad).length], [5, 3]);
+  const bad = P.filter(x => x.bad).map(x => x.text), good = P.filter(x => !x.bad).map(x => x.text), T = Array.from({ length: 3 }, (_v, i) => ({ id: 'r7:' + i, sec: 12, text: '' }));
+  const w = world({ drafts: { 1: [bad[0], good[0]], 2: [bad[1], good[1]], 3: [bad[2], good[2]], 4: [bad[3], bad[4]], 5: [bad[4], bad[0]] } }), r = await w.tap('member', req(24, { targets: T, avoid: [] })), done = r.events[r.events.length - 1].data;
+  assert.deepStrictEqual(done.texts.map(x => x.text), good); for (const x of done.texts) for (const alt of x.alts || []) assert.ok(!bad.includes(alt.text));
+  assert.strictEqual((await w.call(null, { action: 'selftest', v: 2 }, { 'x-tick': 'T1' })).body.error, 'bad_action'); assert.strictEqual(w.st.google, 0);
 });
 
-test('captions and spoken answer exactly as before (the old writer stays for installed app versions); selftest without v is the old one', async () => {
-  const w = world({});
-  const r = await w.call('member', { action: 'captions', brief: 'I cook.', clips: [{ sec: 8 }], lang: 'en' });
-  assert.ok(r.status === 200 || r.status === 502); assert.ok(!w.st.runs.length, 'no run row for the old action');
-  const s = await w.call(null, { action: 'selftest' }); assert.strictEqual(s.status, 403);
+test('captions and spoken (installed app versions) go to the person\'s own assistant too; without its name for the tap an old app is told to open the new one', async () => {
+  /* Before: the old writer with its own model stayed for installed app versions */
+  const w = world({ brain: (a) => a.kind === 'write' && !/Slot 1/.test(a.prompt) ? { texts: [G[1]] } : null }), b = { action: 'captions', brief: 'I cook.', clips: [{ sec: 8 }], lang: 'en' };
+  const o = await w.call('member', b); assert.strictEqual(o.status, 409); assert.deepStrictEqual(o.body, { error: 'app_old' }); assert.strictEqual(w.ai.asks.length, 0);
+  const r = await w.tap('member', Object.assign({ ask_id: RUN(31), ui: 'en' }, b)); assert.strictEqual(r.status, 200, r.text); assert.deepStrictEqual(r.body.texts, [G[1]]); assert.ok(!w.st.runs.length, 'no run row for the old action'); assert.strictEqual(w.st.google, 0); assert.strictEqual(w.st.takes.length, 0);
   const src = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai/index.ts'), 'utf8');
-  assert.match(src, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\);/); assert.match(src, /texts = \(await writeTexts\(x\)\)\.texts;/);
-  assert.ok(src.indexOf('body.action === "write"') < src.lastIndexOf('return out(req, 400, { error: "bad_action" });'));
-  assert.match(src, /import \{ runWrite, runStudy, runGet, runStop, runSelftest2 \} from "\.\/run\.ts";/);
-  for (const f of ['engine.ts', 'run.ts']) { const t = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai', f), 'utf8'); assert.doesNotMatch(t, /from "\.\/index\.ts"/, f + ' never imports index.ts'); assert.doesNotMatch(t, /^\s*(enum|namespace)\s/m); }
+  assert.match(src, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\);/); assert.ok(src.indexOf('body.action === "write"') < src.lastIndexOf('return out(req, 400, { error: "bad_action" });'));
+  for (const f of ['index.ts', 'engine.ts', 'run.ts', 'write.ts', 'helper.ts']) { const t = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai', f), 'utf8'); if (f !== 'index.ts') assert.doesNotMatch(t, /from "\.\/index\.ts"/, f + ' never imports index.ts'); assert.doesNotMatch(t, /^\s*(enum|namespace)\s/m); assert.doesNotMatch(t, /generativelanguage|GEMINI_/, f + ' knows no model and no key'); }
 });
 
 test('the SQL: two tables, row level security, own runs readable, nobody but the service role writes; pre and check print yes/no only', () => {

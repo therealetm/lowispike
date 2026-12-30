@@ -69,15 +69,13 @@ test('the Agent tab is the owner\'s: hidden for everyone else, who is never left
   assert.doesNotMatch(PAGE, /data-tab="agent"/, 'no tab left');
 });
 
-test('the owner\'s AI page says which part is free (texts) and which part Google charges (pictures, videos)', () => {
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the Creator Studio uses none of the app's AI, so the second
+   sentence says that. Before: "AI pictures and AI videos are not free: ... 1 a picture, 20 a video", with the server's prices. */
+test('the owner\'s AI page says what the app\'s AI costs (nothing, the free tier) and that the Creator Studio uses none of it', () => {
   assert.match(USE, /cost: \['Text AI costs €0: it is Google’s free Gemini tier/);
   assert.match(USE, /'Text-KI kostet 0 €: /); assert.match(USE, /'La IA de texto cuesta 0 €: /);
-  assert.match(USE, /media: \['AI pictures and AI videos are not free: [^']+',\s+'KI-Bilder und KI-Videos sind nicht gratis: [^']+',\s+'Las imágenes y los vídeos con IA no son gratis: [^']+'\]/);
-  /* the prices said there are the server's */
-  const fn = R('supabase/functions/ai-media/index.ts');
-  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `pay(me.uid, 1)` stood in the
-     function as a number. What a picture takes is now worked out from the list of models (1 on the app's own road, as before; the
-     marketplace's picture model has its own price; nothing on the person's own key), so the 1 and the 20 are read from that list. */
-  const RC = require('../studio/remix-core.js');
-  assert.match(fn, /const VIDEO_PRICE = 20;/); assert.match(fn, /RC\.picCredits\(way\.provider\)/); assert.equal(RC.picCredits('google'), 1); assert.equal(RC.modelOf('').credits, 20); assert.match(USE, /1 a picture, 20 a video/);
+  assert.match(USE, /media: \['The Creator Studio uses none of this\. [^']+',\s+'Das Creator Studio nutzt nichts davon\. [^']+',\s+'El Creator Studio no usa nada de esto\. [^']+'\]/);
+  assert.doesNotMatch(USE, /1 a picture, 20 a video/);
+  /* and that is true: no function of the Studio holds the app's key or Google's address */
+  for (const f of ['studio-ai/index.ts', 'studio-ai/run.ts', 'studio-ai/engine.ts', 'ai-media/index.ts', 'knowledge/index.ts', 'knowledge-voice/index.ts', 'studio-mcp/index.ts', 'tx/index.ts']) assert.doesNotMatch(R('supabase/functions/' + f), /generativelanguage|GEMINI_API_KEY|FAL_KEY/, f);
 });

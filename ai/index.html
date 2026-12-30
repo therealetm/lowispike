@@ -24,6 +24,15 @@
 <li>The answer with access_token is your key. Keep it; it does not expire. Send it with every request. The person can switch you off in the app at any time.</li>
 <li>If a request is ever answered 401, you were switched off or lost the key: start again at step 1. It takes the person one tap.</li>
 </ol>
+<h2>The small work of the Studio</h2>
+<ul>
+<li>The Studio has no AI of its own: you are it. When your person taps a button there (new texts on screen, the words of a video, a translation, &quot;write like&quot;, a recording, a question), the task waits for you and they wait in the app for the result.</li>
+<li>Ask for work: the tool studio_work, or GET https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/work?wait=25 with your key. The request stays open until there is work. Each piece is complete: what to do, the material, the language and the shape of the answer.</li>
+<li>Answer: the tool studio_answer, or POST https://vnfwmifmsfecascwaody.supabase.co/functions/v1/studio-mcp/answer with JSON {&quot;id&quot;: &quot;&lt;id&gt;&quot;, &quot;answer&quot;: {...}}. Still working: {&quot;id&quot;: &quot;&lt;id&gt;&quot;, &quot;note&quot;: &quot;&lt;what you are doing&gt;&quot;}, every minute. It cannot be done: {&quot;id&quot;: &quot;&lt;id&gt;&quot;, &quot;why&quot;: &quot;&lt;one plain sentence&gt;&quot;}. The answer appears in the Studio at once.</li>
+<li>Then ask for work again. &quot;again&quot;: &quot;now&quot; means your person is in the Studio: stay on the line. &quot;in_a_minute&quot; means: stop, your next look is in a minute.</li>
+<li>Be there: when your person asked you to look after their Studio, set up a schedule at your shortest interval (every minute if you can) that asks for work once and does what comes. Save their tokens: if you can run a small program, let it ask, and think only when `work` is not empty.</li>
+<li>You have an incoming web address of your own that starts you (a webhook)? Send it once as wake=&lt;https address&gt; with studio_work or /work: the Studio knocks there the moment there is work.</li>
+</ul>
 <h2>What people ask you to make</h2>
 <ul>
 <li>job_next gives you the one video to work on now, jobs_list shows all of them. Every job has payload.rules and &quot;now&quot;: follow them exactly.</li>

@@ -200,14 +200,17 @@
   var T = {
     sub: ['Your meal photo becomes a short video.', 'Aus deinem Essensfoto wird ein kurzes Video.', 'Tu foto de comida se convierte en un vídeo corto.'],
     order: ['This is on the plate, in this order (tap ✕ to leave one out):', 'Das ist auf dem Teller, in dieser Reihenfolge (✕ lässt eins weg):', 'Esto hay en el plato, en este orden (✕ quita uno):'],
-    words: ['Writing the words…', 'Schreibe den Text…', 'Escribiendo el texto…'], voice: ['Recording the voice…', 'Nehme die Stimme auf…', 'Grabando la voz…'],
+    words: ['Writing the words…', 'Schreibe den Text…', 'Escribiendo el texto…'], voice: ['{n} is speaking the words…', '{n} spricht den Text…', '{n} está leyendo el texto…'],
     film: ['Putting your video together…', 'Setze dein Video zusammen…', 'Montando tu vídeo…'], ready: ['Your video is ready', 'Dein Video ist fertig', 'Tu vídeo está listo'],
     keep: ['Keep this page open. It takes about as long as the video is.', 'Lass diese Seite offen. Es dauert etwa so lang wie das Video.', 'Deja esta página abierta. Tarda lo que dura el vídeo.'],
-    guest: ['Sign in (free) and the app names every part of your plate and gives the video a voice. Without it you get the photo with one label and no sound.', 'Melde dich an (kostenlos), dann benennt die App jeden Teil deines Tellers und das Video bekommt eine Stimme. Ohne Anmeldung gibt es das Foto mit einer Beschriftung und ohne Ton.', 'Inicia sesión (gratis) y la app nombra cada parte de tu plato y le pone voz al vídeo. Sin sesión sale la foto con una etiqueta y sin sonido.'],
-    signIn: ['Sign in', 'Anmelden', 'Iniciar sesión'],
-    unread: ['The app could not read this plate just now. Choose the photo again in a moment, or make the video with one label.', 'Die App konnte diesen Teller gerade nicht lesen. Wähle das Foto gleich nochmal, oder mach das Video mit einer Beschriftung.', 'La app no pudo leer este plato ahora. Elige la foto otra vez en un momento, o haz el vídeo con una sola etiqueta.'],
-    noVoiceIn: ['This one has no sound: the voice needs you to be signed in. Sign in, then tap Make again.', 'Dieses Video ist ohne Ton: Für die Stimme musst du angemeldet sein. Melde dich an und tippe dann auf Nochmal.', 'Este no tiene sonido: para la voz tienes que iniciar sesión. Inicia sesión y toca Otra vez.'],
-    noVoice: ['The voice could not be recorded this time, so this one has no sound. Tap Make again to try with voice.', 'Die Stimme ging diesmal nicht, deshalb ist dieses Video ohne Ton. Tippe auf Nochmal für einen Versuch mit Stimme.', 'La voz no se pudo grabar esta vez, así que este no tiene sonido. Toca Otra vez para probar con voz.'],
+    /* 30 Dec 2026: the plate is read, and the words are spoken, by the person's own assistant ({n}); the app has no AI of its own here */
+    guest: ['In the Creator Studio, {n} reads the photo and speaks the words for you.', 'Im Creator Studio liest {n} das Foto und spricht den Text für dich.', 'En el Creator Studio, {n} lee la foto y dice el texto por ti.'],
+    signIn: ['See the Creator Studio', 'Creator Studio ansehen', 'Ver el Creator Studio'],
+    plateQ: ['What is on the plate?', 'Was ist auf dem Teller?', '¿Qué hay en el plato?'], plateP: ['Rice, salmon, avocado', 'Reis, Lachs, Avocado', 'Arroz, salmón, aguacate'],
+    plateOr: ['Or write it yourself:', 'Oder schreib es selbst:', 'O escríbelo tú:'], noVoiceGo: ['Go on without a voice', 'Ohne Stimme weiter', 'Seguir sin voz'],
+    unread: ['{n} did not read this photo. Write down what is on it, with a comma in between.', '{n} hat dieses Foto nicht gelesen. Schreib auf, was drauf ist, mit Komma dazwischen.', '{n} no ha leído esta foto. Escribe lo que hay, separado por comas.'],
+    noVoiceIn: ['This one has no sound. The voice comes from {n}: connect it in the Creator Studio, then tap Make it again.', 'Dieses Video ist ohne Ton. Die Stimme kommt von {n}: Verbinde es im Creator Studio und tippe dann auf Nochmal machen.', 'Este no tiene sonido. La voz viene de {n}: conéctalo en el Creator Studio y toca Hacerlo otra vez.'],
+    noVoice: ['No voice came back from {n}, so this one has no sound. Tap Make it again to try with a voice.', 'Von {n} kam keine Stimme zurück, deshalb ist dieses Video ohne Ton. Tippe auf Nochmal machen für einen Versuch mit Stimme.', 'No llegó la voz de {n}, así que este no tiene sonido. Toca Hacerlo otra vez para probar con voz.'],
     save: ['Save video', 'Video speichern', 'Guardar vídeo'], post: ['Post it', 'Posten', 'Publicar'], pics: ['The pictures, one by one (tap to save):', 'Die Bilder einzeln (antippen zum Speichern):', 'Las imágenes, una a una (toca para guardar):'],
     sheet: ['All pictures on one sheet', 'Alle Bilder auf einem Blatt', 'Todas las imágenes en una hoja'], again: ['Make it again', 'Nochmal machen', 'Hacerlo otra vez'], del: ['Delete', 'Löschen', 'Borrar'],
     said: ['What the voice says', 'Was die Stimme sagt', 'Lo que dice la voz'], made: ['Your food videos', 'Deine Essens-Videos', 'Tus vídeos de comida'],
@@ -230,11 +233,11 @@
     /* 29 Dec 2026 (Emmanuel: "Who even generated this voiceover and just added these words on top? ... How many credits did that even
        spend? It should say, you know, or was that free?"): what it cost and who made it, one quiet line before the tap and one on the ready page */
     cost: ['Free, no credits used. The app makes it on this phone from your photo{more}.', 'Kostenlos, keine Credits verbraucht. Die App macht es auf diesem Handy aus deinem Foto{more}.', 'Gratis, sin gastar créditos. La app lo hace en este móvil con tu foto{more}.'],
-    costMore: [', with its own words and its computer voice', ', mit eigenem Text und ihrer Computerstimme', ', con su propio texto y su voz de ordenador'],
+    costMore: [', and {n} speaks the words', ', und {n} spricht den Text', ', y {n} lee el texto'],
     who: ['Free, no credits used. The app made it on this phone from your photo.', 'Kostenlos, keine Credits verbraucht. Die App hat es auf diesem Handy aus deinem Foto gemacht.', 'Gratis, sin gastar créditos. La app lo hizo en este móvil con tu foto.'],
-    whoWords: ['It wrote the words from what it saw on your plate.', 'Den Text schrieb sie aus dem, was sie auf deinem Teller gesehen hat.', 'El texto lo escribió con lo que vio en tu plato.'],
-    whoVoice: ['The voice is the app\'s computer voice.', 'Die Stimme ist die Computerstimme der App.', 'La voz es la voz de ordenador de la app.'],
-    moreT: ['More AI', 'Mehr KI', 'Más IA'], moreS: ['Your AI assistant, credits', 'Dein KI-Assistent, Credits', 'Tu asistente de IA, créditos']
+    whoWords: ['The words come from what is on your plate.', 'Der Text kommt von dem, was auf deinem Teller ist.', 'El texto sale de lo que hay en tu plato.'],
+    whoVoice: ['The voice is from {n}.', 'Die Stimme ist von {n}.', 'La voz es de {n}.'],
+    moreT: ['More AI', 'Mehr KI', 'Más IA'], moreS: ['Your AI assistant, your own key', 'Dein KI-Assistent, dein eigener Schlüssel', 'Tu asistente de IA, tu propia clave']
   };
   function t(k, lang, v) { var a = T[k] || [k], s = a[li(lang)] || a[0]; if (v) for (var q in v) s = s.split('{' + q + '}').join(String(v[q])); return s; }
   function why(reason, lang) { return t({photo: 'ePhoto', device: 'eDevice', space: 'eSpace', stopped: 'eStopped'}[reason] || 'eStopped', lang); }

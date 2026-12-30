@@ -104,7 +104,7 @@
     chGo: ['Download the channel', 'Kanal herunterladen', 'Descargar el canal'], chTalk: ['Ask your channels', 'Frag deine Kanäle', 'Pregunta a tus canales'],
     txT: ['Transcript of any video', 'Transkript von jedem Video', 'Transcripción de cualquier vídeo'],
     txS: ['YouTube, TikTok or Instagram: everything that is said, as text.', 'YouTube, TikTok oder Instagram: alles, was gesagt wird, als Text.', 'YouTube, TikTok o Instagram: todo lo que se dice, en texto.'],
-    txS2: ['TikTok, Instagram or YouTube: everything that is said, as text. YouTube: 5 videos a day, the first 15 minutes.', 'TikTok, Instagram oder YouTube: alles, was gesagt wird, als Text. YouTube: 5 Videos am Tag, die ersten 15 Minuten.', 'TikTok, Instagram o YouTube: todo lo que se dice, en texto. YouTube: 5 vídeos al día, los primeros 15 minutos.'],
+    txS2: ['TikTok, Instagram or YouTube: everything that is said, as text. YouTube: the first 15 minutes.', 'TikTok, Instagram oder YouTube: alles, was gesagt wird, als Text. YouTube: die ersten 15 Minuten.', 'TikTok, Instagram o YouTube: todo lo que se dice, en texto. YouTube: los primeros 15 minutos.'],
     txGo: ['Get the words', 'Text holen', 'Sacar el texto'],
     vT: ['Download any video', 'Jedes Video herunterladen', 'Descargar cualquier vídeo'],
     vS: ['YouTube, TikTok or Instagram: saved to your phone.', 'YouTube, TikTok oder Instagram: auf dein Handy gespeichert.', 'YouTube, TikTok o Instagram: guardado en tu móvil.'],
@@ -252,7 +252,7 @@
     if (!DLH) return;
     var own = owner(), v = dlLink(), d = dlDet(v), any = !!v;
     /* A whole YouTube channel runs on the owner's queue only (supabase/functions/tx); everyone else gets the words of one TikTok,
-       Instagram or YouTube video (studio-ai "words"; YouTube 5 a day, the first 15 minutes) */
+       Instagram or YouTube video (studio-ai "words"; YouTube the first 15 minutes) */
     var yt = !own && d.lists.length > 0;   /* 27 Dec 2026 (night): one YouTube video is for everyone now; a whole channel stays the owner's */
     if (!own) d = {videos: d.videos.slice(0, 1), lists: [], profiles: d.profiles};
     var ch = d.lists.length > 0, vid = d.videos.length > 0;
@@ -286,9 +286,9 @@
   }
   /* each card opens its own page with the link already in (studio/video-words.js does the work, as on the owner's Knowledge page):
      the transcript and the video start by themselves; a channel first asks Long videos or Shorts and how many */
-  function dlPage(kind) {
+  function dlPage(kind, at) {
     var SWd = W.StudioWords; if (!SWd || !SWd.mount) return;
-    var link = dlLink(), host = null, title = t(kind === 'ch' ? 'chT' : kind === 'tx' ? 'txT' : 'vT');
+    var link = at || dlLink(), host = null, title = t(kind === 'ch' ? 'chT' : kind === 'tx' ? 'txT' : 'vT');
     P.push('dl' + kind, {title: title, cls: 'st-dlpg', onClose: function () { if (host && SWd.host() === host) SWd.unmount(); }, render: function (body) {
       host = D.createElement('div'); host.className = 'st-dlw'; body.appendChild(host);
       /* 19 Dec 2026: no flat job list on these pages; what was started goes to its creator, and the creators open so its progress shows there */
@@ -327,8 +327,8 @@
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
     /* 29 Dec 2026, later (Emmanuel: the talking video and the cooking video are "the essential things that should go into the Creator
        Studio"): the video of you is a main row now (aiRows), no longer behind "More AI" */
-    var rows = row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
-    rows = connectRow(rows);
+    /* 30 Dec 2026: no credits row any more: the app makes no picture and no video of its own, so there is nothing credits could buy */
+    var rows = connectRow('');
     /* 27 Dec 2026 (night), "Your own key" (studio/own-key.js): its one row, under the credits it replaces for a member who has one */
     var OK = W.StudioOwnKey; if (OK && OK.open) rows += row('pkey', 'pkey', OK.title(), OK.sub());
     return rows;
@@ -847,7 +847,7 @@
     }});
   }
   function picsPage() {
-    var html = '<div class="ld-list">' + row('pme', 'about', t('pMe'), t('pMeS')) + row('pfood', 'food', t('pFood'), t('pFoodS')) + row('pcred', 'credits', t('pCred'), t('pCredS')) + '</div>';
+    var html = '<div class="ld-list">' + row('pfood', 'food', t('pFood'), t('pFoodS')) + '</div>';
     P.push('pics', {title: t('picsT'), html: html});
   }
   function knowPage() { P.push('know', {title: t('rKnow'), render: function (body) { if (W.StudioKnowledge) W.StudioKnowledge.render(body); }}); }
@@ -971,7 +971,7 @@
   }
   /* changed 13 Dec 2026, fourth pass: the Swipe file draws itself into the tab (swipeHost, studio/index.html listEl), so a new list
      repaints nothing here */
-  W.StudioHome = {mount: mount, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
+  W.StudioHome = {mount: mount, words: function (link) { dlPage('tx', String(link || '')); }, repaint: function (why) { if (why === 'swipe') return; soon(); }, talkNext: talkNext, part: partPage, write: write, t: t, _T: T,
     swipeHost: function () { return SWH && SWH.isConnected ? SWH : null; }, space: function () { if (HT === 'me') soon(); }, tab: function () { return hub() && HV === 'menu' ? HT : ''; },
     /* 29 Dec 2026: the Studio's own tab in the bottom bar was tapped (../studio-frame.js): the first tab of your order, unless a page
        or an editor is open here (it stays as you left it) */

@@ -131,7 +131,7 @@
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
   function againHTML(j) {
     var old = film(j, 'official'), r = redo(j);
-    return lead('rdLead') + '<p class="ho-sub">' + esc(r.why.filter(function (k) { return k !== 'other' || !r.note; }).map(function (k) { return t('rd_' + k); }).concat(r.note ? [r.note] : []).join(' · ')) + '</p>' + goPart(j) + '<p class="ho-fine">' + esc(t('rdKeep')) + '</p>' +
+    return lead('rdLead') + '<p class="ho-sub">' + esc(r.why.filter(function (k) { return k !== 'other' || !r.note; }).map(function (k) { return t('rd_' + k); }).concat(r.note ? [r.note] : []).join(' · ')) + '</p>' + (autoHTML(j) || goPart(j)) + '<p class="ho-fine">' + esc(t('rdKeep')) + '</p>' +
       (old ? '<details class="ho-more"><summary>' + esc(t('rdOld')) + '</summary>' + video(old).replace('class="ho-vid"', 'class="ho-vid ho-old"') + btn('save', t('hoSave'), 'ld-btn--glass') + '</details>' : '') + delBtn();
   }
   function goHTML(j) {
@@ -140,17 +140,44 @@
     var now1 = ST.watching || j.approved_by === 'always';
     return lead('pvOkT') + '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t(now1 ? 'pvOkOn' : 'pvOkSoon')) + '</span></p>' + msg() + picsHTML(pics(j)) + delBtn();
   }
-  function textOf(j) { return ST.join ? C.passSay(L, C.fnUrl(S.SBURL), false) : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
+  function textOf(j) { return ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   function sendHTML(j) {
     var b = j ? bar(j) : null;
-    var h = lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="ho-sub">' + esc(t(ST.join ? 'hoSubJoin' : 'hoSub')) + '</p>';
-    if (ST.join && ST.joined) return h + '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('hoJoined')) + '</span></p>' + CN.alHTML();
-    return h + (ST.join || !W.StudioMe ? '' : W.StudioMe.placeNote(j)) + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t(ST.join ? 'hoThenJoin' : 'hoThen')) + '</p>' +
+    if (ST.join) return joinHTML();
+    var h = lead('hoLeadJob') + '<p class="ho-sub">' + esc(t('hoSub')) + '</p>', au = autoHTML(j);
+    if (au) return h + (!W.StudioMe ? '' : W.StudioMe.placeNote(j)) + au + (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') + delBtn();
+    if (H.open) return h + (!W.StudioMe ? '' : W.StudioMe.placeNote(j)) + handHTML(j, 'hoT', 'hoJ3v') + (ST.went && b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
+      (ST.line && ST.line.state !== 'off' ? '' : getHTML()) + '<p class="ho-fine">' + esc(t('hoFine')) + '</p>' + otherBtn(textOf(j)) + delBtn();
+    return h + (!W.StudioMe ? '' : W.StudioMe.placeNote(j)) + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t('hoThen')) + '</p>' +
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
       '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' +
       (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
-      (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" data-ho="get" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' + btn('code', t(ST.coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code}), 'ld-btn--glass ho-code', '', {tick: ST.coded}) : '') +
-      '<p class="ho-fine">' + esc(t(ST.join ? 'hoFineJoin' : 'hoFine')) + ' ' + esc(t('hoOther')) + '</p>' + (ST.join ? '' : delBtn());
+      getHTML() + '<p class="ho-fine">' + esc(t('hoFine')) + ' ' + esc(t('hoOther')) + '</p>' + delBtn();
+  }
+  /* nobody has it yet: where to get it, and the owner's invite code */
+  function getHTML() {
+    return (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" data-ho="get" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' + btn('code', t(ST.coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code}), 'ld-btn--glass ho-code', '', {tick: ST.coded}) : '');
+  }
+  /* 30 Dec 2026 (Emmanuel: "The user never opens another app"): their AI is on the line or looks in again soon: it finds the video by
+     itself (supabase/functions/studio-mcp workFor). '' = it is not there, or it has had three minutes and did not take it. */
+  function autoHTML(j) {
+    var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : j.created_at || '') || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon' && !(ST.auto && l.state === 'away')) || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
+    ST.auto = true;      /* a little late once does not bring the paste page back */
+    return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : l.state === 'away' ? t('hoWait') : t('hpSoon', {t: C.timeOf(Math.max(10, l.sec || 60), L, true)}).replace(/\.\.$/, '.')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
+  }
+  /* one button that copies the sentence and opens the assistant, then what is left to do, in three short lines */
+  function handHTML(j, label, last) {
+    var x = textOf(j);
+    return (x ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-ho="open" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(t(label)) + '</span></a>' : btn('open', t(label), 'ld-btn--primary', '', {off: true})) + msg() +
+      '<ol class="ho-3">' + ['hoJ1', 'hoJ2', last].map(function (k, i) { var ok = ST.went && !i; return '<li' + (ok ? ' class="is-ok"' : '') + '><b class="ho-n" aria-hidden="true">' + (ok ? TICK : i + 1) + '</b><span>' + esc(t(k)) + '</span></li>'; }).join('') + '</ol>' +
+      (ST.went ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' : '');
+  }
+  function otherBtn(x) { return '<button type="button" class="st-quiet ho-other" data-ho="copy"' + (x ? '' : ' disabled') + '>' + esc(t(ST.copied ? 'hoCopied' : 'hoOtherGo')) + '</button>'; }
+  /* connect: one button, then what is left to do over there, in three short lines. Nothing moves before the tap. */
+  function joinHTML() {
+    var h = lead('hoLeadJoin') + '<p class="ho-sub">' + esc(t(ST.why ? 'hpWhy' : 'hoSubJoin')) + '</p>', x = textOf();
+    if (ST.joined) return h + '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('hoJoined')) + '</span></p>' + (ST.why ? '' : CN.alHTML());
+    return h + (H.open ? handHTML(null, 'hoAdd', 'hoJ3') : taps(x) + msg()) + getHTML() + '<p class="ho-fine">' + esc(t('hoFineJoin')) + '</p>' + (H.open ? otherBtn(x) : '');
   }
   function html() {
     /* a finished video (studio/ai-shelf.js): its picture stands there while the video comes */
@@ -163,7 +190,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
+    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', autoHTML(j) ? 1 : 0, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -188,13 +215,15 @@
   function gate(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && W.StudioMember) { W.StudioMember.sheet('ai'); return true; } return false; }
   function start() {
     var me = ST; me.step = 'busy'; me.err = ''; paint();
-    if (me.join) { me.step = 'ready'; me.since = Date.now(); paint(); return tick(); }      /* connecting needs no address of its own: the assistant signs in by itself, the person says Yes once */
-    (me.job ? Promise.resolve(me.job) : me.make())
-      .then(function (id) { if (!id) throw new Error('fail'); me.job = String(id); return CN.call({action: 'pass_open', job: me.job}); })
+    /* 30 Dec 2026 (Emmanuel: "One tap inside LOWiSPIKE to connect ... No copying links"): the address in the sentence is this person's own,
+       good for one connection, and giving it away is the Yes. The page is there at once; the button waits for the address (a moment). */
+    if (me.join) { me.step = 'ready'; me.since = Date.now(); paint(); tick(); }
+    (me.join ? CN.call({action: 'pass_open'}) : (me.job ? Promise.resolve(me.job) : me.make())
+      .then(function (id) { if (!id) throw new Error('fail'); me.job = String(id); return CN.call({action: 'pass_open', job: me.job}); }))
       .then(function (j) {
         if (ST !== me) return;
         if (!j || !j.url) throw new Error('fail');
-        me.url = j.url; me.step = 'ready'; me.since = Date.now(); paint(); tick();
+        me.url = j.url; if (me.join) return paint(true); me.step = 'ready'; me.since = Date.now(); paint(); tick();
       }).catch(function (e) {
         if (ST !== me) return; var m = String(e && e.message || '');
         if (gate(e)) return P.close(PID);
@@ -207,12 +236,12 @@
     var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!((v === 'go' && (slow(j) || redo(j))) || (v === 'make' && b && (b.stopped || b.opened)))) return;
     me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
   }
-  function took(r) { ST.jobs = r.jobs; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
+  function took(r) { ST.jobs = r.jobs; ST.line = r.line || null; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
   /* look again while the page is open and on screen; after half an hour only when the person comes back to it. A preview is looked at
      more calmly: the next one can only come after a talk in the chat. */
   function tick() {
     clearTimeout(pollT); var me = ST; if (!me || me.step !== 'ready') return;
-    var look = me.join ? CN.links(true).then(function (n) { if (ST !== me) return; if (me.had == null) me.had = n; else if (n > me.had) me.joined = true; })
+    var look = me.join ? CN.links(true).then(function (n) { if (ST !== me) return; if (me.had == null) me.had = n; else if (n > me.had && !me.joined) { me.joined = true; if (me.onJoin) try { me.onJoin(); } catch (e) { } } })
       : CN.jobList().then(function (r) { if (ST !== me || !r.ok) return; took(r); me.asked = true; });
     look.then(function () {
       if (ST !== me) return; var j = job(), v = j ? view(j) : '';
@@ -259,7 +288,7 @@
     if (Date.now() < webUntil) { webUntil = 0; return; }
     e.preventDefault(); var me = ST, left = D.visibilityState === 'hidden', off = function () { if (D.visibilityState === 'hidden') left = true; };
     D.addEventListener('visibilitychange', off); api._go(H.app);
-    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; me.msg = t('hoNoApp'); paint(true); }, 2500);
+    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; if (!me) return S.toast(t('hoNoApp')); me.msg = t('hoNoApp'); paint(true); }, 2500);
   }
   function copyCode() {
     var me = ST; S.copy(H.code).then(function (ok) { if (ST !== me) return; me.coded = !!ok; if (ok) me.copied = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); });
@@ -360,7 +389,7 @@
     if (k === 'share') return share();
     /* 29 Dec 2026: the invite code goes to the clipboard with the tap that opens the sign-up page, and with its own button */
     if (k === 'get' || k === 'code') { if (H.code) copyCode(); return; }
-    if (k === 'open') { if (!ST.copied) copy(); return openApp(e); }      /* the sentence is on the clipboard either way */
+    if (k === 'open') { ST.went = true; if (!ST.copied) copy(); return openApp(e); }      /* the sentence is on the clipboard either way */
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
     if (k === 'wrong') return wrong();
     if (k === 'text') return text(job());
@@ -374,7 +403,7 @@
      onClose() runs when the page closes; onGone(id) after its job was deleted here. */
   function open(o) {
     o = o || {};
-    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
+    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onJoin: o.onJoin || null, why: o.why === true, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
     P.push(PID, {title: t(ST.job ? 'hoDoneT' : ST.join ? 'hoAdd' : 'hoT'), html: '', cls: 'cx-page ho-page', onClose: function () { clearTimeout(pollT); clearTimeout(copyT); clearTimeout(sureT); clearInterval(tockT); var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { } ST = null; if (o.onClose) try { o.onClose(); } catch (e) { } },
       render: function (b) { b.addEventListener('click', tap); }});
     /* opened straight from the app (the note, a phone notification) the Studio is still starting: signed in or not, member or not, is only
@@ -387,5 +416,5 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
     var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) : j.state === 'approved' ? t('pvOkT') : '';
   }
-  var api = W.StudioHandoff = {_go: go, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
+  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
 })();

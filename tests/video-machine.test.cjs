@@ -80,7 +80,9 @@ test('each clip: its own AI text, a text from the Swipe file library (with the c
   const f = R('supabase/functions/studio-ai/index.ts');
   /* changed 9 Dec 2026: the second try is a second JSON call for the missing texts only (the plain-text "---" split made fragments) */
   assert.match(f, /if \(good\.length < want\) \{/, 'a second try for the missing ones');
-  assert.match(f, /return out\(req, why === "busy" \? 429 : 502, \{ error: why === "busy" \? "busy" : "ai_failed", detail: clip\(why, 300\) \}\);/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the assistant's own words why it could not do it come back as `why`
+     (helper.ts, 502 helper_failed); anything else is one plain word, never what something threw. Before: Google's text as `detail`. */
+  assert.match(f, /const z = helperStop\(e\); if \(z\) return out\(req, z\.status, z\.body\);/); assert.match(f, /return out\(req, 502, \{ error: "ai_failed" \}\);/); assert.match(R('supabase/functions/_shared/helper.ts'), /"helper_failed", why: String\(had\.why \|\| ""\)/);
   assert.match(R('studio/index.html'), /er\.detail = j && j\.detail \|\| '';/);
 });
 /* 24 Nov 2026, evening (Emmanuel: "switch from inspo to storage ... B-rolls at the top ... below that, I see the cut version. So it
@@ -297,7 +299,7 @@ test('the AI learns from the account\'s Inspo by default (⭐ Inspo first in the
 });
 test('a failed AI call in Studio tries again by itself twice, except for answers that cannot change', () => {
   const h = R('studio/index.html');
-  assert.match(h, /function ai\(payload, n\) \{/); assert.match(h, /again = n < 2 && !\/\^\(limit\|bad_link\|bad_request\|owner_only\|too_long\|members_only\|sign_in\)\$\/\.test\(m\);/);
+  assert.match(h, /function ai\(payload, n\) \{/); assert.match(h, /again = n < 2 && !\/\^\(limit\|bad_link\|bad_request\|owner_only\|too_long\|members_only\|sign_in\|connect_first\|stopped\|app_old\|yt_unreadable\|bad_lang\|no_examples\|helper_failed\|helper_full\|helper_day\)\$\/\.test\(m\);/);   /* 30 Dec 2026: what the person's own assistant said is an answer too */
   assert.match(h, /setTimeout\(r, n \? 4000 : 1500\)/);
 });
 /* 25 Nov 2026 (Emmanuel: "it said saved ... But now it tells me there's no place where I could click save all videos ... Now I had to click

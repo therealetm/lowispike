@@ -169,7 +169,7 @@
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
     var film = '<button type="button" class="bx-t bx-high cs-film bx-k-red' + (mk ? ' bx-3' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
+    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + (W.StudioPlan ? W.StudioPlan.tileHTML() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';

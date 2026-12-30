@@ -8,7 +8,7 @@ For the voice assistant that records them. Everything you need is in this folder
 |---|---|---|---|
 | The tutorial, 8 lines | `tour.json`, under `cards` | en, de, es, ja | `audio/<language>/tour-<card>.mp3`, for example `audio/de/tour-hello.mp3` |
 | The School, 10 lessons | `school.json`, under `lessons`, only the field `say` | de, es, ja | `audio/<language>/lesson-<number>.mp3`, for example `audio/ja/lesson-3.mp3` |
-| The Creator Studio tour, 15 lines | `studio-tour.json`, under `cards`, only the field `say` | en, de, es | `audio/<language>/studio-<card>.mp3`, for example `audio/de/studio-hello.mp3` |
+| The Creator Studio tour, 17 lines | `studio-tour.json`, under `cards`, only the field `say` | en, de, es | `audio/<language>/studio-<card>.mp3`, for example `audio/de/studio-hello.mp3` |
 
 The English lessons are recorded already (`studio/school-audio/lesson-1.mp3` to `lesson-10.mp3`). Do not record them again. Use the same voice as there.
 

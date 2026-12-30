@@ -30,7 +30,7 @@
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
   var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
-  var ST = null, pollT = 0, copyT = 0, sureT = 0, tockT = 0;
+  var ST = null, pollT = 0, copyT = 0, sureT = 0, sure2T = 0, tockT = 0;
   function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o); }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var TICK = '<svg class="ho-ic" ' + SVG + '><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', SPIN = '<span class="st-spin ho-spin" aria-hidden="true"></span>';
@@ -52,7 +52,7 @@
   /* which page this is: send | make | prev | go | done | gone */
   function view(j) {
     if (!j) return 'send'; if (C.DONE_STATES.indexOf(j.state) >= 0) return 'done'; if (j.state === 'preview_ready') return 'prev';
-    var b = bar(j); return j.state === 'approved' ? (b && b.on ? 'make' : 'go') : j.state === 'working' ? 'make' : 'send';
+    var b = bar(j); return j.state === 'approved' ? (b && b.on ? 'make' : 'go') : j.state === 'working' ? 'make' : C.changeOf(j) ? 'again' : 'send';
   }
   function clock(sec) { var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60, two = function (n) { return (n < 10 ? '0' : '') + n; }; return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x); }
 
@@ -94,9 +94,14 @@
   }
   function prevHTML(j) {
     var v = film(j, 'preview') || film(j); if (!v) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
-    return lead('pvLead') + video(v) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'}) + msg() + '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>' +
-      CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
+    /* 30 Dec 2026: what the finished one uses of the week stands beside the OK, always; an older server sends no numbers: as before */
+    var ask = PL() && j.sec && ST.can.plan ? PL().cardHTML({sec: j.sec, busy: !!ST.busy, sure: ST.sure2, held: ((j.reports || {}).preview || {}).held === true}) : '';
+    return lead('pvLead') + video(v) + '<p class="ho-then">' + esc(t('pvAsk')) + '</p>' + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (ask ? '' : '<p class="ho-fine ho-near">' + esc(t('pvYesS')) + '</p>') +
+      CN.alHTML() + (canChange(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') + btn('save', t('pvSave'), 'ld-btn--glass') + (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
   }
+  function PL() { return W.StudioPlan || null; }
+  /* the preview is not right: said here, made again for no video time (30 Dec 2026: before, that was a trip to the assistant's chat) */
+  function canChange(j) { return !!(ST && ST.can.again && j && j.state === 'preview_ready'); }
   function stepsHTML(b) {
     var l = (b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading']).filter(function (k) { return k !== 'voiceover' || !b.mute; }), W0 = C.WORK, at = W0.indexOf(b.stage);      /* 30 Dec 2026: nobody speaks in a silent video */
     if (l.indexOf(b.stage) < 0) l = l.concat([b.stage]).sort(function (x, y) { return W0.indexOf(x) - W0.indexOf(y); });
@@ -140,6 +145,13 @@
     var now1 = ST.watching || j.approved_by === 'always';
     return lead('pvOkT') + '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t(now1 ? 'pvOkOn' : 'pvOkSoon')) + '</span></p>' + msg() + picsHTML(pics(j)) + delBtn();
   }
+  /* 30 Dec 2026: a preview that is made once more ("Make it 15 seconds", "Change something"). The assistant has this video already and looks
+     in by itself, so nobody has to paste anything; only when it does not come for seven minutes is there a button to tell it. */
+  function changedHTML(j) {
+    var x = C.changeOf(j), l = (x.short ? [t('chShort', {s: x.short})] : []).concat((x.why || []).filter(function (k) { return k !== 'other' || !x.note; }).map(function (k) { return why(k, true); }), x.note ? [x.note] : []);
+    return lead('chLead') + '<p class="ho-sub">' + esc(l.join(' · ')) + '</p>' + (autoHTML(j) || (slow(j) ? goPart(j) : '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t(ST.watching ? 'pvOkOn' : 'pvOkSoon')) + '</span></p>' + msg())) + '<p class="ho-fine">' + esc(t('chFree')) + '</p>' + delBtn();
+  }
+  function why(k, prev) { return t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
   function textOf(j) { return ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   function sendHTML(j) {
     var b = j ? bar(j) : null;
@@ -150,7 +162,7 @@
       (ST.line && ST.line.state !== 'off' ? '' : getHTML()) + '<p class="ho-fine">' + esc(t('hoFine')) + '</p>' + otherBtn(textOf(j)) + delBtn();
     return h + (!W.StudioMe ? '' : W.StudioMe.placeNote(j)) + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t('hoThen')) + '</p>' +
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
-      '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' +
+      '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(C.bornOf(j))) : '') + '</span></p>' +
       (b ? '<p class="ho-fine">' + esc(t('hoTakes', {t: C.timeOf(b.expect, L, true)}).replace(/\.\.$/, '.')) + '</p>' : '') +
       getHTML() + '<p class="ho-fine">' + esc(t('hoFine')) + ' ' + esc(t('hoOther')) + '</p>' + delBtn();
   }
@@ -161,7 +173,7 @@
   /* 30 Dec 2026 (Emmanuel: "The user never opens another app"): their AI is on the line or looks in again soon: it finds the video by
      itself (supabase/functions/studio-mcp workFor). '' = it is not there, or it has had three minutes and did not take it. */
   function autoHTML(j) {
-    var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : j.created_at || '') || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon' && !(ST.auto && l.state === 'away')) || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
+    var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : C.bornOf(j)) || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon' && !(ST.auto && l.state === 'away')) || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
     ST.auto = true;      /* a little late once does not bring the paste page back */
     return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : l.state === 'away' ? t('hoWait') : t('hpSoon', {t: C.timeOf(Math.max(10, l.sec || 60), L, true)}).replace(/\.\.$/, '.')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
   }
@@ -170,14 +182,14 @@
     var x = textOf(j);
     return (x ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-ho="open" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(t(label)) + '</span></a>' : btn('open', t(label), 'ld-btn--primary', '', {off: true})) + msg() +
       '<ol class="ho-3">' + ['hoJ1', 'hoJ2', last].map(function (k, i) { var ok = ST.went && !i; return '<li' + (ok ? ' class="is-ok"' : '') + '><b class="ho-n" aria-hidden="true">' + (ok ? TICK : i + 1) + '</b><span>' + esc(t(k)) + '</span></li>'; }).join('') + '</ol>' +
-      (ST.went ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(j.created_at)) : '') + '</span></p>' : '');
+      (ST.went ? '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoWait')) + (j ? esc(mins(C.bornOf(j))) : '') + '</span></p>' : '');
   }
   function otherBtn(x) { return '<button type="button" class="st-quiet ho-other" data-ho="copy"' + (x ? '' : ' disabled') + '>' + esc(t(ST.copied ? 'hoCopied' : 'hoOtherGo')) + '</button>'; }
   /* connect: one button, then what is left to do over there, in three short lines. Nothing moves before the tap. */
   function joinHTML() {
     var h = lead('hoLeadJoin') + '<p class="ho-sub">' + esc(t(ST.why ? 'hpWhy' : 'hoSubJoin')) + '</p>', x = textOf();
     if (ST.joined) return h + '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('hoJoined')) + '</span></p>' + (ST.why ? '' : CN.alHTML());
-    return h + (H.open ? handHTML(null, 'hoAdd', 'hoJ3') : taps(x) + msg()) + getHTML() + '<p class="ho-fine">' + esc(t('hoFineJoin')) + '</p>' + (H.open ? otherBtn(x) : '');
+    return h + (H.open ? handHTML(null, 'hoAdd', 'hoJ3') : taps(x) + msg()) + getHTML() + '<p class="ho-fine">' + esc(t('hoFineJoin')) + '</p>' + (PL() ? '<p class="ho-fine">' + esc(t('lmJoin')) + ' <button type="button" class="wk-go" data-h="plan">' + esc(t('lmT')) + ' ›</button></p>' : '') + (H.open ? otherBtn(x) : '');
   }
   function html() {
     /* a finished video (studio/ai-shelf.js): its picture stands there while the video comes */
@@ -185,12 +197,12 @@
     if (ST.step === 'busy') return (ST.had0 ? '' : lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob')) + '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(t('hoBusy')) + '</span></p>';
     if (ST.step === 'fail' && ST.gone) return '<p class="cx-lead ho-lead" role="status">' + esc(ST.err) + '</p>';      /* only that: nobody is making it any more */
     if (ST.step === 'fail') return lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="cx-msg is-on" role="status">' + esc(ST.err) + '</p>' + btn('again', t('hoAgain'), 'ld-btn--primary');
-    var j = job(); return {send: sendHTML, make: makeHTML, prev: prevHTML, go: goHTML, done: doneHTML}[view(j)](j);
+    var j = job(); return {send: sendHTML, make: makeHTML, prev: prevHTML, go: goHTML, again: changedHTML, done: doneHTML}[view(j)](j);
   }
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', autoHTML(j) ? 1 : 0, ST.sure, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(j.created_at) : ''].join('|');
+    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', autoHTML(j) ? 1 : 0, ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [slow(j), ST.watching, !!redo(j)].join() : '', ST.can.redo ? 'r' : '', v === 'send' && j ? mins(C.bornOf(j)) : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -233,7 +245,7 @@
   /* the address for the button "copy again" where the page came without one (a video opened later): fetched before the tap, so Copy works at
      once. It is the same address the assistant has already (the server gives every job one for its whole life). */
   function address() {
-    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!((v === 'go' && (slow(j) || redo(j))) || (v === 'make' && b && (b.stopped || b.opened)))) return;
+    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!((v === 'go' && (slow(j) || redo(j))) || (v === 'again' && slow(j)) || (v === 'make' && b && (b.stopped || b.opened)))) return;
     me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
   }
   function took(r) { ST.jobs = r.jobs; ST.line = r.line || null; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
@@ -338,43 +350,72 @@
     }).then(function () { if (ST === me) CN.call({action: 'job_posted', id: j.id}).then(function () { }, function () { }); }, function (e) { if (ST === me && e && e.name !== 'AbortError') say(t(e.name === 'NotAllowedError' ? 'hoTapAgain' : 'hoFail')); });
   }
   /* the person's Yes to the preview: the last thing they have to do. The answer says whether the assistant is looking right now */
-  function yes() {
-    var me = ST, j = job(); if (!j || me.busy) return; me.busy = 'yes'; me.msg = ''; paint(true);
-    CN.call({action: 'job_approve', id: j.id}).then(function (r) {
+  /* how: yes (as it stands), loop (only the best 15 s move), all (every picture moves); sure: they were told that it goes over the week */
+  function yes(how, sure) {
+    var me = ST, j = job(), b; if (!j || me.busy) return; clearTimeout(sure2T); me.sure2 = ''; me.busy = 'yes'; me.msg = ''; paint(true);
+    b = {action: 'job_approve', id: j.id}; if (PL() && me.can.plan) { b.sure = sure === true; if (how === 'loop') b.loop = C.PLAN.sec; if (how === 'all') b.loop = 0; }
+    CN.call(b).then(function (r) {
       if (ST !== me) return; me.busy = ''; me.watching = r.watching === true; me.copied = false; j.state = r.state || 'approved'; if (!j.approved_at) j.approved_at = new Date(now()).toISOString(); me.since = Date.now(); paint(); address(); tick();
-    }, function (e) { if (ST !== me) return; me.busy = ''; if (!gate(e)) me.msg = t('hoFail'); paint(true); });
+    }, function (e) { if (ST !== me) return; me.busy = ''; if (e && e.body && e.body.plan && PL()) PL().took(e.body.plan, e.body.now); if (!over(e) && !gate(e)) me.msg = t('hoFail'); paint(true); tick(); });
   }
+  /* the server counted more than this page knew (another video was approved meanwhile): the card shows the new numbers, nothing was started */
+  function over(e) { return String(e && e.message) === 'over'; }
+  /* over the week: only with a second tap */
+  function sure(k) {
+    var me = ST; clearTimeout(sure2T); if (me.sure2 === k) return yes(k === 'sureall' ? 'all' : 'yes', true);
+    me.sure2 = k; paint(true); sure2T = setTimeout(function () { if (ST === me && me.sure2) { me.sure2 = ''; paint(true); } }, 6000);
+  }
+  /* a shorter preview, or one with something changed: free, and made by itself like the first one */
+  function again(b) {
+    var me = ST, j = job(); return CN.call(Object.assign({action: 'job_again', id: j.id}, b)).then(function (r) {
+      if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q]; reps.change = Object.assign({n: r.n || 1, at: new Date(now()).toISOString()}, b.short ? {short: C.PLAN.sec} : {why: b.why || [], note: b.note || ''}); me.watching = r.watching === true;
+      j.state = r.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null;
+      try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':preview']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
+      me.busy = ''; me.copied = false; me.went = false; me.auto = false; me.msg = ''; me.since = Date.now(); if (P.get(WID)) P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
+    });
+  }
+  function shorter() { var me = ST; if (!me || me.busy || !job()) return; me.busy = 'yes'; me.msg = ''; paint(true); again({short: true}).catch(function (e) { if (ST !== me) return; me.busy = ''; if (!gate(e)) me.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); paint(true); }); }
   /* ---------- "Something is wrong": the finished video goes back once more (30 Dec 2026) ----------
      A page of its own: what is wrong (one tap or two), a line of words if it is something else, one button. The server keeps it with the
      job, and the address the assistant has already says what to change. An older server does not know it (can.redo): then no button. */
   function canRedo(j) { return !!(ST && ST.can.redo && j && j.state === 'official_ready' && film(j, 'official')); }
   function wbody() { var el = P.get(WID); return el ? el.querySelector('.st-pg-b') : null; }
+  /* what sending it back uses of the week (the server says it with the job: secOf) */
+  function needOf(j, w) { var x = j.sec; return !x ? 0 : w.why.length === 1 && w.why[0] === 'sound' ? x.sound : w.why.length === 1 && w.why[0] === 'phone' ? x.phone : x.need; }
+  function costHTML(j, w) {
+    if (w.prev) return '<p class="ho-fine ho-near">' + esc(t('chFree')) + '</p>'; if (!PL() || !ST.can.plan || !j.sec || !w.why.length) return ''; var p = PL().get(), x = needOf(j, w), f = C.fitOf(p, x);
+    return '<p class="ho-fine ho-near' + (f.over ? ' wk-line is-over' : '') + '">' + esc(!x ? t('lmAgain0') : p.more ? t('lmUse', {x: x}) + ' ' + t('lmUsed', {u: p.used}) : t(f.over ? 'lmOver' : 'lmAgain', {x: x, l: p.left})) + '</p>';
+  }
   function wrongHTML(j) {
-    var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim());
-    return '<div class="cx ho ho--wrong">' + lead('rdQ') + '<div class="ho-picks" role="group" aria-label="' + esc(t('rdQ')) + '">' + l.map(function (k) {
-      var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(t('rd_' + k)) + '</span></button>'; }).join('') + '</div>' +
+    var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
+    return '<div class="cx ho ho--wrong">' + lead(w.prev ? 'chQ' : 'rdQ') + '<div class="ho-picks" role="group" aria-label="' + esc(t(w.prev ? 'chQ' : 'rdQ')) + '">' + l.map(function (k) {
+      var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(why(k, w.prev)) + '</span></button>'; }).join('') + '</div>' +
       (other ? '<textarea class="cx-in ho-note" rows="3" maxlength="' + C.REDO.note + '" aria-label="' + esc(t('rdNote')) + '" placeholder="' + esc(t('rdNote')) + '">' + esc(w.note) + '</textarea>' : '') +
-      btn('redo', t('rdAgain'), 'ld-btn--primary', '', {off: !ok || w.busy}) + '<p class="cx-msg' + (w.msg ? ' is-on' : '') + '" role="status">' + esc(w.msg) + '</p><p class="ho-fine ho-near">' + esc(t('rdKeep')) + '</p></div>';
+      btn('redo', w.prev ? t('chAgain') : ok && out ? (w.sure ? t('lmSure2') : t('lmSure', {x: x})) : t('rdAgain'), 'ld-btn--primary', '', {off: !ok || w.busy}) + costHTML(j, w) + '<p class="cx-msg' + (w.msg ? ' is-on' : '') + '" role="status">' + esc(w.msg) + '</p>' + (w.prev ? '' : '<p class="ho-fine ho-near">' + esc(t('rdKeep')) + '</p>') + '</div>';
   }
   function wpaint() { var b = wbody(), j = job(), f; if (!b || !ST || !ST.wrong || !j) return; var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-v'); b.innerHTML = wrongHTML(j); if (a && (f = b.querySelector('[data-v="' + a + '"]'))) try { f.focus({preventScroll: true}); } catch (e) { } }
   function wrong() {
-    var j = job(), me = ST; if (!canRedo(j)) return; if (((j.reports || {}).redo || {}).n >= C.REDO.max) return say(t('rdMax'));
+    var j = job(), me = ST, prev = canChange(j); if (!prev && !canRedo(j)) return; if (((j.reports || {})[prev ? 'change' : 'redo'] || {}).n >= (prev ? C.REDO.again : C.REDO.max)) return say(t(prev ? 'chMax' : 'rdMax'));
     var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { }
-    me.wrong = {why: [], note: '', busy: false, msg: ''};
-    P.push(WID, {title: t('rdGo'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) me.wrong = null; }, render: function (b) {
+    me.wrong = {why: [], note: '', busy: false, msg: '', prev: prev, sure: false};
+    P.push(WID, {title: t(prev ? 'chGo' : 'rdGo'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) me.wrong = null; }, render: function (b) {
       b.addEventListener('click', wtap); b.addEventListener('input', function (e) { if (!me.wrong || !e.target.classList.contains('ho-note')) return; me.wrong.note = e.target.value; var g = b.querySelector('[data-ho="redo"]'); if (g) g.disabled = me.wrong.busy || (me.wrong.why.length === 1 && !me.wrong.note.trim()); }); }}); wpaint();
   }
   function wtap(e) {
     var b = e.target.closest ? e.target.closest('[data-ho]') : null, w = ST && ST.wrong; if (!b || !w || w.busy) return; var k = b.getAttribute('data-ho'), v = b.getAttribute('data-v'), i;
-    if (k === 'why') { i = w.why.indexOf(v); if (i >= 0) w.why.splice(i, 1); else w.why.push(v); w.msg = ''; wpaint(); if (v === 'other' && i < 0) { var x = wbody().querySelector('.ho-note'); if (x) try { x.focus(); } catch (e2) { } } return; }
-    if (k !== 'redo') return; var me = ST, j = job(); if (!j) return; w.busy = true; w.msg = ''; wpaint();
-    CN.call({action: 'job_redo', id: j.id, why: w.why, note: w.why.indexOf('other') >= 0 ? w.note : ''}).then(function (r) {
+    if (k === 'why') { i = w.why.indexOf(v); if (i >= 0) w.why.splice(i, 1); else w.why.push(v); w.msg = ''; w.sure = false; wpaint(); if (v === 'other' && i < 0) { var x = wbody().querySelector('.ho-note'); if (x) try { x.focus(); } catch (e2) { } } return; }
+    if (k !== 'redo') return; var me = ST, j = job(), note = w.why.indexOf('other') >= 0 ? w.note : '', rb; if (!j) return;
+    if (w.prev) { w.busy = true; w.msg = ''; wpaint(); return again({why: w.why, note: note}).catch(function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (!gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'chMax' : 'hoFail'); wpaint(); }); }
+    rb = {action: 'job_redo', id: j.id, why: w.why, note: note};
+    if (PL() && me.can.plan && j.sec) { if (C.fitOf(PL().get(), needOf(j, w)).over > 0 && !w.sure) { w.sure = true; return wpaint(); } rb.sure = w.sure === true; }
+    w.busy = true; w.msg = ''; wpaint();
+    CN.call(rb).then(function (r) {
       if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'official') reps[q] = j.reports[q]; reps.redo = {n: r.n || 1, why: w.why, note: w.why.indexOf('other') >= 0 ? w.note.trim() : ''};
       j.state = r.state || 'approved'; j.reports = reps; j.progress = null; j.official_started_at = null; j.official_at = null; j.approved_at = new Date(now()).toISOString(); j.approved_by = 'person';
       /* the note "your video is ready" may come once more, and the tile says New again */
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':official']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e3) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
-    }, function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (!gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'rdMax' : 'hoFail'); wpaint(); });
+    }, function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (er && er.body && er.body.plan && PL()) PL().took(er.body.plan, er.body.now); if (!over(er) && !gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'rdMax' : 'hoFail'); wpaint(); });
   }
   function del() {
     var me = ST; clearTimeout(sureT);
@@ -384,7 +425,9 @@
   function tap(e) {
     var a = e.target.closest ? e.target.closest('[data-al]') : null; if (a && ST) return CN.alTap(a.getAttribute('data-al'), function () { paint(true); }, function () { P.close(PID); open({}); });
     var b = e.target.closest ? e.target.closest('[data-ho]') : null; if (!b || !ST) return; var k = b.getAttribute('data-ho');
-    if (k === 'yes') return yes();
+    if (k === 'yes' || k === 'loop' || k === 'all') return yes(k);
+    if (k === 'sure' || k === 'sureall') return sure(k);
+    if (k === 'short') return shorter();
     if (k === 'copy') return copy();
     if (k === 'share') return share();
     /* 29 Dec 2026: the invite code goes to the clipboard with the tap that opens the sign-up page, and with its own button */
@@ -403,8 +446,8 @@
      onClose() runs when the page closes; onGone(id) after its job was deleted here. */
   function open(o) {
     o = o || {};
-    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onJoin: o.onJoin || null, why: o.why === true, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
-    P.push(PID, {title: t(ST.job ? 'hoDoneT' : ST.join ? 'hoAdd' : 'hoT'), html: '', cls: 'cx-page ho-page', onClose: function () { clearTimeout(pollT); clearTimeout(copyT); clearTimeout(sureT); clearInterval(tockT); var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { } ST = null; if (o.onClose) try { o.onClose(); } catch (e) { } },
+    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, sure2: '', msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onJoin: o.onJoin || null, why: o.why === true, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
+    P.push(PID, {title: t(ST.job ? 'hoDoneT' : ST.join ? 'hoAdd' : 'hoT'), html: '', cls: 'cx-page ho-page', onClose: function () { clearTimeout(pollT); clearTimeout(copyT); clearTimeout(sureT); clearTimeout(sure2T); clearInterval(tockT); var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { } ST = null; if (o.onClose) try { o.onClose(); } catch (e) { } },
       render: function (b) { b.addEventListener('click', tap); }});
     /* opened straight from the app (the note, a phone notification) the Studio is still starting: signed in or not, member or not, is only
        known a moment later. So it asks again after 0.7, 1.5 and 3 s before it says that it did not work. */

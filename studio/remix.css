@@ -101,6 +101,7 @@ html.kb-open .rx-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 .rx-seg button{min-width:56px;min-height:44px;padding:0 14px;border:0;border-radius:11px;background:none;color:var(--ld-ink-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .rx-seg button[aria-pressed="true"]{background:rgba(255,255,255,.17);color:var(--ld-ink,#fff)}
 .rx-len{flex:none;min-width:64px;min-height:44px;height:52px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#151515;color:var(--ld-ink,#fff);font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.rx-len.is-fix{display:inline-flex;align-items:center;justify-content:center;border-color:transparent;background:none;cursor:default}html.st-hub .rx-page .rx-len.is-fix{border-color:transparent;background:none;box-shadow:none}
 .rx-gap{flex:1 1 auto;min-width:0}
 .rx-price{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ld-ink,#fff);font:inherit;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 button.rx-price{cursor:pointer}

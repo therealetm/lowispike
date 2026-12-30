@@ -270,13 +270,13 @@
         (free() && FD.food && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
            the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
-        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioMe ? W.StudioMe.card() : '') : '') +
+        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioPlan ? W.StudioPlan.lineHTML(W.StudioPlan.get().more ? W.StudioConnectCore.PLAN.food : W.StudioConnectCore.PLAN.sec) : '') + (W.StudioMe ? W.StudioMe.card() : '') : '') +
           '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>' : '');
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
     if (asked.length && !busy && HO()) h += '<div class="bx-h"><h2>' + esc(ft('fromHelper', {n: HO().name()})) + '</h2></div><div class="am-made">' + asked.map(function (x) {
-      var m = Math.max(0, Math.round((Date.now() - new Date(x.created_at).getTime()) / 60000));
+      var m = Math.max(0, Math.round((Date.now() - new Date(W.StudioConnectCore ? W.StudioConnectCore.bornOf(x) : x.created_at).getTime()) / 60000));
       var on = x.state === 'ready' || x.state === 'preview_ready' || x.state === 'official_ready';
       return row('data-am="vjob"', x.id, x.title || t('foodT'), HO().line(x) || (x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m})), on, on ? 'teal' : 'violet'); }).join('') + '</div>';
     var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });

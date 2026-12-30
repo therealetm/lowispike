@@ -28,7 +28,7 @@
     subAi: ['Looking around is free. To make videos with it, become a member.', 'Umschauen ist gratis. Um damit Videos zu machen, werde Mitglied.', 'Mirar es gratis. Para crear vídeos con él, hazte miembro.'],
     subView: ['Members see the full strategy and the transcript of every video.', 'Mitglieder sehen die ganze Strategie und das Transkript jedes Videos.', 'Los miembros ven la estrategia completa y la transcripción de cada vídeo.'],
     gets: ['What you get', 'Das bekommst du', 'Lo que obtienes'],
-    g1: ['The AI writes the text for every video', 'Die KI schreibt den Text für jedes Video', 'La IA escribe el texto de cada vídeo'],
+    g1: ['Your AI writes the text for every video', 'Deine KI schreibt den Text für jedes Video', 'Tu IA escribe el texto de cada vídeo'],
     g2: ['Film with the camera and your companion', 'Filme mit der Kamera und deinem Begleiter', 'Graba con la cámara y tu compañero'],
     g3: ['The full strategy of every viral video', 'Die ganze Strategie jedes viralen Videos', 'La estrategia completa de cada vídeo viral'],
     g4: ['Ask your channels and PDFs anything', 'Frag deine Kanäle und PDFs alles', 'Pregunta lo que quieras a tus canales y PDFs'],
@@ -97,7 +97,7 @@
       '<h2 id="pwh" class="pw-h">' + esc(tx('title', L)) + '</h2><p id="pws" class="pw-sub">' + esc(sub) + '</p>' +
       '<p class="pw-lab">' + esc(tx('gets', L)) + '</p><ul class="pw-gets">' +
       [['pen', 'g1'], ['cam', 'g2'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5']].map(function (g) { return '<li>' + ic(g[0]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
-      (p ? '<p class="pw-price"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') +
+      (p ? '<p class="pw-price"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') + (W.StudioConnectCore ? '<p class="pw-sep">' + esc(W.StudioConnectCore.t('lmPrice', L, {n: W.StudioConnectCore.HELPER.name})) + '</p>' : '') +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pw-no" data-pw="x">' + esc(no) + '</button>' +
       (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') + '</div>';

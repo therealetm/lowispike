@@ -26,6 +26,7 @@
 .pw-gets svg{flex:none;width:22px;height:22px;color:#5eead4}
 .pw-price{margin:0 0 12px;font-size:15px;color:rgba(255,255,255,.8)}
 .pw-price b{font-size:28px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.pw-sep{margin:0 0 12px;font-size:14px;line-height:1.4;color:rgba(255,255,255,.78)}
 .pw-card .ld-btn{min-height:50px}
 .pw-card .pw-go{margin-bottom:10px}
 .pw-note{margin:10px 0 0;color:#fecaca;font-size:14px}

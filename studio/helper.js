@@ -76,7 +76,8 @@
           });
           /* quiet: a voice the video can do without never opens the connect page (studio/food-video.js) */
           if (r.status === 428 && init.quiet) { forget(j); return j.end(r); }
-          if (r.status === 428) return connect(j).then(function (on) { if (j.off) return; if (on) return send(again); forget(j); if (j.shown) gone(j); note('off'); j.end(r); });
+          if (r.status === 428) return connect(j).then(function (on) { if (j.off) return; if (on) return send(again); forget(j); if (j.shown) gone(j); if (b.action !== 'plan') note('off');      /* the Food video's page says it itself and has a box to type in: the bar lay on that box */
+            j.end(r); });
           forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
           j.end(r);
         }).catch(function (e) {

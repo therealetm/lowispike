@@ -293,9 +293,11 @@
      tap opens "Which model makes it?"), and the price and send go to a second row where the first is full. On the person's own
      key the number is 0 with a key beside it, and a tap on it shows the key. */
   function barHTML() {
-    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m);
+    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m), own = !cont && !photo && route() === 'assistant' ? needNow() : 0, fix = own > 0 && own === needNow(plan.n % LIM.scenesMax + 1);
+    /* 30 Dec 2026: one number. The assistant's video is as long as its words take: the same seconds as in the line under Send. Then there is nothing to choose, so it is no button */
+    if (own) secs = own;
     var seg = cont || mute() ? '' : '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>';
-    var len = cont || photo ? '' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
+    var len = cont || photo ? '' : fix ? '<span class="rx-len is-fix">' + esc(t('gLen', {s: secs})) + '</span>' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
     var pick = many && m ? '<button type="button" class="rx-model" data-rx="model" aria-label="' + esc(t('mChipA', {m: m.name})) + '"><span>' + esc(m.name) + '</span></button>' : '';
     var price = owner() ? '<span class="rx-price is-free" role="img" aria-label="' + esc(t('costFree')) + '">' + esc(t('gFree')) + '</span>'
       : CR && CR.own ? '<button type="button" class="rx-price is-own" data-rx="key" aria-label="' + esc(t('gPriceOwn')) + '">' + IC.key + '<b>' + cost.total + '</b></button>'
@@ -353,7 +355,14 @@
   function route(mode) { if (contOf()) return 'app'; if (!mode && onlyHelper()) return 'assistant'; return C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS, first: HO() ? 'assistant' : ''}); }
   function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
   function recheckHTML() { return owner() && !HO() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
-  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : '') + recheckHTML(); }
+  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + (r === 'assistant' && W.StudioPlan && (mute() || comp().mode === 'video') ? W.StudioPlan.lineHTML(needNow()) : '') + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : '') + recheckHTML(); }
+  /* 30 Dec 2026: about how many seconds the finished video will have (studio/plan.js says what that is of the week): the same sum the server does */
+  function needNow(n) { var X = W.StudioConnectCore; try { return X && X.talkSec ? X.talkSec(bodyNow(n)) : 0; } catch (e) { return 0; } }
+  /* what goes to the assistant, from what stands on the page now */
+  function bodyNow(n) {
+    var c = comp(), card = likeCard();
+    return C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: n || planNow().n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
+  }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   /* 29 Dec 2026, night: a preview that came back is something to look at, like a finished video; the OK is given on the hand-off page */
   function jobDone(j) { return j.state === 'ready' || j.state === 'official_ready' || j.state === 'preview_ready'; }
@@ -462,7 +471,7 @@
     if (SENDING || !gate()) return;
     if (!faces().length) return say(t('needFace'), 'you');
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
-    var body = C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
+    var body = bodyNow();
     if (!body.like && C.words(body.text) < 2) { say(t(mute() ? 'needTs' : 'needIdea')); if (f) f.focus(); return; }
     SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
     var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };

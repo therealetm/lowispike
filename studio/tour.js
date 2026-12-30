@@ -18,6 +18,7 @@
   function put(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   function u(k, o) { var s = K.UI[k][I]; for (var x in o) s = s.replace('{' + x + '}', o[x]); return s; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  function name(s) { var c = W.StudioConnectCore; return s.replace(/\{n\}/g, c ? c.HELPER.name : ''); }
   var SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var IC = {play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>', pause: '<path d="M8 5.5v13M16 5.5v13" stroke-width="4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
     on: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'};
@@ -74,11 +75,11 @@
     var s = K.STEPS[at], c = ui.querySelector('.stt-card'), first = !at;
     if (opened && opened !== s.page) shutPage();
     if (W.StudioHome && W.StudioHome.showTab) W.StudioHome.showTab(s.tab);
-    if (s.page && !opened && W.StudioRemix) { W.StudioRemix.open({format: 'talk'}); opened = s.page; seen = Date.now(); }
+    if (s.page && !opened && (s.page === 'plan' ? W.StudioPlan : W.StudioRemix)) { if (s.page === 'plan') W.StudioPlan.open(); else W.StudioRemix.open({format: 'talk'}); opened = s.page; seen = Date.now(); }
     H.classList.toggle('stt-page', !!opened);
     c.setAttribute('aria-label', s.t[I]);
     c.innerHTML = '<header><span class="stt-n">' + esc(u('count', {k: at + 1, n: N})) + '</span>' + (s.last ? '' : '<button type="button" class="stt-skip" data-tour="skip">' + esc(u('skip')) + '</button>') + '</header>' +
-      '<div class="stt-h"><h2>' + esc(s.t[I]) + '</h2><button type="button" class="stt-snd" data-tour="sound"></button></div><p>' + esc(s.s[I]) + '</p>' +
+      '<div class="stt-h"><h2>' + esc(s.t[I]) + '</h2><button type="button" class="stt-snd" data-tour="sound"></button></div><p>' + esc(name(s.s[I])) + '</p>' +
       '<div class="stt-b' + (s.last ? ' is-last' : '') + '">' + (s.last ? '<button type="button" class="stt-btn is-go" data-tour="first">' + esc(u('first')) + '</button><button type="button" class="stt-btn" data-tour="skip">' + esc(u('close')) + '</button>'
         : (first ? '' : '<button type="button" class="stt-btn" data-tour="back">' + esc(u('back')) + '</button>') + '<button type="button" class="stt-btn is-sq" data-tour="pause"></button><button type="button" class="stt-btn is-go" data-tour="next">' + esc(u('next')) + '</button>') + '</div>';
     faces(); W.scrollTo(0, 0); shown = Date.now(); watch(); say();

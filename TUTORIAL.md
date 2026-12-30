@@ -30,7 +30,7 @@ at the bottom. The finger taps the real button, the real room opens and stays op
 - `MOVED` sends a tour left on an old card to the card that has its subject now.
 Checks: `tests/tutorial-new.test.cjs`, `tests/tutorial-short.test.cjs`, `tests/tutorial-steps.test.cjs`.
 
-**The Creator Studio has a tour of its own (30 Dec 2026):** `studio/tour.js`, words in `studio/tour-words.js`, fifteen cards, checked by `tests/studio-tour-20261230.test.cjs`. Both tours share one speaker switch.
+**The Creator Studio has a tour of its own (30 Dec 2026):** `studio/tour.js`, words in `studio/tour-words.js`, seventeen cards (30 Dec, later: `limits` and `posts` say what a free week of video is; their numbers are `PLAN` in `studio/connect-core.js`), checked by `tests/studio-tour-20261230.test.cjs`. Both tours share one speaker switch.
 
 Emmanuel, 19 Oct 2026: "There should be a tutorial button where you can click on it and then basically our companion takes you
 through everything from the beginning, as if you were new. Obviously, you can skip if you already know this. So, with every new

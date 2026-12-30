@@ -163,6 +163,9 @@ html.rd-p1:not(.rd-typing) #rdDock .rd-bar>.rd-f .rd-in{padding-left:16px}
 html.rd-p1 #main>.tab{transition:none!important}
 html.rd-p1.cfd-on #cfFeed{animation:none!important}
 #rdStudio.rdsf-pre{visibility:hidden!important;pointer-events:none!important}
+/* 30 Dec 2026: the Studio over a dish's page (studio-frame.js food(o, {from})): the whole screen, on its own solid ground */
+html.rd-p1.rd-studon #rdStudio.rdsf-over{background:#07111d!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.rd-p1.rd-studon #rdStudio.rdsf-over iframe{height:calc(100% - env(safe-area-inset-bottom,0px))!important}
 #rdStudio iframe.rdsf-wait{visibility:hidden}
 /* 19 Dec 2026: with the Spending pill back the Kitchen's title keeps its whole name, and the table head does not run together at 320 px */
 html.rd-p1 #kgOv .kg-hud .kg-title{font-size:17px}

@@ -98,12 +98,14 @@
         '.vr-go{display:grid;gap:8px;margin-top:8px}.vr-go .bx-btn{text-decoration:none}';
       D.head.appendChild(s);
     }
+    /* 30 Dec 2026 (cook-film.js): this dish as a video with you in it, under the page's own two buttons */
+    function film(x) { return x.img && W.LowiCookFilm ? W.LowiCookFilm.button({ src: sized(x.img), title: x.n, steps: x.ing.map(function (i) { return i.n; }) }) : ''; }
     function html(x, cook) {
       return '<div class="vr" data-noi18n><div class="bx">' + (x.img ? '<div class="bx-t bx-top bx-k-amber vr-pic"><img alt="" src="' + esc(sized(x.img)) + '" data-full="' + esc(x.img) + '" onerror="if(this.src!==this.dataset.full)this.src=this.dataset.full;else this.parentNode.hidden=true"></div>' : '') +
         '<div class="bx-t bx-high bx-k-green' + (x.img ? '' : ' bx-top') + '"><h2>' + esc(x.n) + '</h2><div class="vr-l"><span class="vr-low">' + esc(t('low')) + '</span><span>' + esc(byLine(x)) + '</span></div>' + (x.swap ? '<p>' + esc(x.swap) + '</p>' : '') + '</div>' +
         '<div class="bx-t bx-mid bx-k-yellow"><h3>' + esc(t('need')) + '</h3><ul>' + x.ing.map(function (i) { return '<li><b>' + esc(i.n) + '</b>' + (i.q ? '<span>' + esc(i.q) + '</span>' : '') + '</li>'; }).join('') + '</ul></div>' +
         '<div class="bx-t bx-mid bx-end bx-k-teal"><h3>' + esc(t('how')) + '</h3><ol>' + x.steps.map(function (s, i) { return '<li><i class="bx-i" aria-hidden="true">' + (i + 1) + '</i><span>' + esc(s) + '</span></li>'; }).join('') + '</ol></div></div>' +
-        '<div class="vr-go">' + (cook ? '<button type="button" class="bx-btn" data-vr="cook">' + esc(t('cook')) + '</button>' : '') + '<button type="button" class="bx-btn' + (cook ? ' is-ghost' : '') + '" data-vr="watch">' + esc(t('watch')) + '</button></div></div>';
+        '<div class="vr-go">' + (cook ? '<button type="button" class="bx-btn" data-vr="cook">' + esc(t('cook')) + '</button>' : '') + '<button type="button" class="bx-btn' + (cook ? ' is-ghost' : '') + '" data-vr="watch">' + esc(t('watch')) + '</button></div>' + film(x) + '</div>';
     }
     /* the recipe's page. cook: what "Cook it" does (the Kitchen gives it); without it the video is the main button */
     function open(id, cook) {

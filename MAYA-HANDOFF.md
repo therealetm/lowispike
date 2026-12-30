@@ -2975,3 +2975,5 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): someone who pays for the Studio can end it themselves; deleting an account stops its monthly payment first.
 - 30 Dec 2026 (late evening): what a person waits for in the Studio is answered at once by the app's own AI again; the assistant does the big things and takes over when the day's share is used up. A bar shows how many photo checks and AI taps are left today (`ai-share.js`); the camera is called Dual camera; the waiting line explains itself in three steps and stays off the camera.
 - 30 Dec 2026 (night): the Studio camera fetches 10, 20 or 30 texts in one errand from the person's own assistant; New text then takes the next one at once.
+- 30 Dec 2026 (night): the companion speaks calm, logical and dry like a proud cat, without emojis; food names from a photo are real menu words only.
+- 30 Dec 2026 (night): every meal page and every recipe page has the button "Video: you cook this"; the Studio opens over the page and Back returns to the dish (`cook-film.js`).

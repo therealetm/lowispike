@@ -147,7 +147,7 @@ test('a touch on her: a wiggle, a heart, happy for a moment and now and then a s
     for (const l of ['en', 'de', 'es']) { assert.strictEqual(TK.PET[l].length, 4); for (const t of TK.PET[l]) assert.ok(t.length <= 16); }
     assert.ok(/^[A-Z][a-z]+!$/.test(TK.petLine({ skill: 0, rnd: () => 0.3 })), 'small, she answers in her own sounds');
     assert.ok(TK.PET.de.includes(TK.petLine({ skill: 3, lang: 'de', rnd: () => 0 })));
-    assert.strictEqual(TK.petLine({ skill: 3, lang: 'en', recent: ['Hehe!', 'That tickles!', 'Hi, you!'], rnd: () => 0 }), 'Again!', 'not the same line again');
+    assert.strictEqual(TK.petLine({ skill: 3, lang: 'en', recent: ['I allowed that.', 'Again. Slower.', 'Noted.'], rnd: () => 0 }), 'Continue.', 'not the same line again');   /* 30 Dec 2026: her new lines (DECISIONS "who the companion is") */
     assert.ok(tk.includes('const now = performance.now(); if (now - petAt < PET_GAP || S.until || S.pin || S.form) return false;'));
 });
 

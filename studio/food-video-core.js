@@ -200,6 +200,7 @@
   var T = {
     pickQ: ['Which meal becomes a video?', 'Welches Essen wird ein Video?', '¿Qué comida se convierte en vídeo?'], upT: ['New photo', 'Neues Foto', 'Foto nueva'], upS: ['Take one or pick one from your phone', 'Aufnehmen oder vom Handy wählen', 'Hazla o elígela del móvil'],
     otherM: ['Another meal', 'Anderes Essen', 'Otra comida'],
+    taking: ['One moment, the dish is coming.', 'Moment, das Gericht kommt.', 'Un momento, el plato ya viene.'],
     moreM: ['Show more', 'Mehr zeigen', 'Ver más'], mealA: ['Make a video of: {d}', 'Video machen aus: {d}', 'Hacer un vídeo de: {d}'], mealNo: ['This photo did not open. Try another one.', 'Dieses Foto ging nicht auf. Nimm ein anderes.', 'Esta foto no se abrió. Prueba con otra.'],
     sub: ['Your meal photo becomes a short video.', 'Aus deinem Essensfoto wird ein kurzes Video.', 'Tu foto de comida se convierte en un vídeo corto.'],
     order: ['This is on the plate, in this order (tap ✕ to leave one out):', 'Das ist auf dem Teller, in dieser Reihenfolge (✕ lässt eins weg):', 'Esto hay en el plato, en este orden (✕ quita uno):'],

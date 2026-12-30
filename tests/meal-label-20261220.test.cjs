@@ -89,8 +89,24 @@ test('the companion lives on each person\'s newest card only (lastOf)', () => {
     assert.match(src, /lastIds = new Set\(lastOf\(all\.map\(a => \(\{ id: a\.id, uid: uidOf\(a\) \}\)\)\)\.values\(\)\);/);
     assert.match(src, /const wants = a => able\(a\) && lastIds\.has\(a\.id\);/);
     assert.match(src, /if \(fade && !pet\.hidden && !reduced\(\) && pet\.isConnected\) \{ pet\.classList\.add\('cc-gone'\); setTimeout\(done, 170\); \}/, 'she leaves the older card softly');
-    // changed 20 Dec 2026 (lead, the owner: the photo fills the card again): her room on a photo card is the top strip of the picture
-    assert.match(src, /t = r\.top - oy \+ 64; obs\.push\(\{ x: -9, y: t, w: W \+ 18, h: H - t \+ 9 \}\)/, 'on a photo card everything below the top strip of the photo is kept clear');
+    // changed 20 Dec 2026 (lead, the owner: the photo fills the card again): her room on a photo card was the top strip of the picture.
+    // changed 30 Dec 2026 (the owner: "it's floating somewhere up there. Make it so it's floating to the right side of their name ... a bit bigger"):
+    // her room is the space to the right of the name (beside), and she is bigger there
+    assert.doesNotMatch(src, /r\.top - oy \+ 64/, 'no strip at the top of the photo any more');
+    assert.match(src, /const pl = m\.name \? beside\(m\.W, m\.H, m\.obs, m\.name\) : plan\(/);
+    const C = require(path.join(__dirname, '..', 'chat-card-companion.js'));
+    assert.ok(C.BIG[0] >= 1.5 * C.SIZES[0] && C.BIG[2] > C.SIZES[0], 'clearly bigger than on a text card');
+    /* a phone (358 wide), a meal card: name to x 60, dish line, score, heart */
+    const W = 358, H = 478, heart = { x: 296, y: 415, w: 56, h: 56 }, dish = { x: 10, y: 392, w: 172, h: 30 }, score = { x: 10, y: 430, w: 70, h: 30 };
+    const name = (r, y) => ({ x: 10, y: y - 14, w: r - 10 + 6, h: 28 }), apart = (a, b) => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+    for (const [w, h, right, y, more, what] of [[W, H, 60, 372, [heart, dish, score], 'short name, meal'], [W, H, 258, 372, [heart, dish, score], 'long name, meal'], [W, H, 57, 440, [heart], 'short name, photo'], [W, H, 285, 440, [heart], 'very long name, photo'], [288, 394, 215, 356, [{ x: 226, y: 331, w: 56, h: 56 }], 'very long name, small phone'], [760, 1000, 60, 894, [{ x: 698, y: 937, w: 56, h: 56 }], 'iPad']]) {
+        const pl = C.beside(w, h, more.concat([name(right, y)]), { x: right, y }); assert.ok(pl, what + ': she has room');
+        assert.ok(pl.size >= 42, what + ': bigger than on a text card (' + pl.size + ')');
+        for (const r of pl.rooms) { const n = C.need(pl.size), box = { x: r.x - n.w / 2, y: r.y - n.h / 2, w: r.w + n.w, h: r.h + n.h };
+            for (const o of more.concat([name(right, y)])) assert.ok(apart(box, o), what + ': never over the name, the dish, the score or the heart');
+            assert.ok(box.y >= y - 106, what + ': beside the name, not up on the food'); assert.ok(box.x + box.w <= Math.max(right + C.REACH, w) + 1, what + ': near the name'); }
+    }
+    assert.match(R('chat-meal-post.css'), /\.cs-by \.cs-name\{display:block!important;[^}]*font:700 20px\/44px/, 'a long name ends with …, never in the middle of a letter');
     assert.match(R('chat-card-companion.css'), /\.cc-gone/);
 });
 

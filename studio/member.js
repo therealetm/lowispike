@@ -22,7 +22,12 @@
    - Members > price: one field and the currency (EUR, USD, GBP, CHF), saved on the server (public.studio_settings, written by the
      member function after Stripe made the price; supabase/tx/studio_price_20261220.sql). The paywall shows that price.
    - The checkout leaves the app's frame (Stripe does not open inside a frame) and the paywall keeps the wish, so the person continues
-     where they were. */
+     where they were.
+   changed 30 Dec 2026 (the owner: "the only payment that I set up is monthly subscription for the Creator Studio and everything in the
+   Creator Studio interface ... when I click on my profile ... I should be able to set a monthly subscription ... make it easy for me"):
+   - The page is "Monthly price", the first tile under "Only you": the price on top, then one switch "People have to pay". Saving a
+     price while the Studio is free asks at once whether people should pay it from now on.
+   - The School belongs to the same subscription (studio/school.js, functions/school); its own one-time price page is gone. */
 (function () {
   'use strict';
   /* ---- what a member can cost, and the lowest monthly price that still covers it ---- */
@@ -62,23 +67,23 @@
     signin: ['Sign in to the app first, then come back here.', 'Melde dich zuerst in der App an und komm dann hierher zurück.', 'Inicia sesión en la app primero y vuelve aquí.'],
     fail: ['That didn’t work. Please try again.', 'Das hat nicht geklappt. Bitte versuch es noch einmal.', 'No ha funcionado. Inténtalo de nuevo.'],
     opening: ['Opening checkout…', 'Kasse wird geöffnet…', 'Abriendo el pago…'],
-    members: ['Members', 'Mitglieder', 'Miembros'],
+    members: ['Monthly price', 'Monatspreis', 'Precio mensual'],
     mLocked: ['Members · locked', 'Mitglieder · gesperrt', 'Miembros · bloqueado'], mOpen: ['Members · open', 'Mitglieder · offen', 'Miembros · abierto'],
-    lock: ['Payment lock', 'Bezahlschranke', 'Bloqueo de pago'],
-    lockOn: ['On: only members open videos and use the AI.', 'An: Nur Mitglieder öffnen Videos und nutzen die KI.', 'Activado: solo los miembros abren vídeos y usan la IA.'],
-    lockOff: ['Off: everyone with an account uses the Studio free. Their AI use is on you; the app stops it at 400 requests a day.', 'Aus: Alle mit Konto nutzen das Studio gratis. Ihre KI-Nutzung zahlst du; die App stoppt sie bei 400 Anfragen am Tag.', 'Desactivado: cualquiera con cuenta usa el Studio gratis. Su uso de IA corre de tu cuenta; la app lo para en 400 solicitudes al día.'],
-    openQ: ['Open the Studio for everyone, free?', 'Das Studio für alle gratis öffnen?', '¿Abrir el Studio gratis para todos?'],
-    openYes: ['Yes, open it', 'Ja, öffnen', 'Sí, abrir'], openNo: ['Keep it locked', 'Gesperrt lassen', 'Dejarlo bloqueado'],
-    lockSaved: ['Locked. Only members get in now.', 'Gesperrt. Jetzt kommen nur Mitglieder rein.', 'Bloqueado. Ahora solo entran los miembros.'],
+    lock: ['People have to pay', 'Die Leute müssen zahlen', 'Hay que pagar'],
+    lockOn: ['On: the Creator Studio and its School are for people who pay. Looking around stays free.', 'An: Das Creator Studio und seine School sind für Leute, die zahlen. Umschauen bleibt gratis.', 'Activado: el Creator Studio y su School son para quien paga. Mirar sigue siendo gratis.'],
+    lockOff: ['Off: everyone with an account uses it free, and their AI use is on you.', 'Aus: Alle mit Konto nutzen es gratis, und ihre KI-Nutzung zahlst du.', 'Desactivado: cualquiera con cuenta lo usa gratis y su uso de IA lo pagas tú.'],
+    openQ: ['Make the Creator Studio free for everyone?', 'Das Creator Studio für alle gratis machen?', '¿Hacer gratis el Creator Studio para todos?'],
+    openYes: ['Yes, free for everyone', 'Ja, gratis für alle', 'Sí, gratis para todos'], openNo: ['No, keep the price', 'Nein, Preis behalten', 'No, mantener el precio'],
+    lockSaved: ['Done. From now on people pay {p} a month.', 'Fertig. Ab jetzt zahlen die Leute {p} im Monat.', 'Listo. Desde ahora se paga {p} al mes.'],
     /* the pages can be live before the server knows the switch: then the card says so and the switch rests */
     lockWait: ['Not ready yet: the server update is waiting for your OK.', 'Noch nicht bereit: Das Server-Update wartet auf dein OK.', 'Aún no está listo: la actualización del servidor espera tu OK.'],
-    openSaved: ['Open. Everyone with an account gets in free.', 'Offen. Alle mit Konto kommen gratis rein.', 'Abierto. Cualquiera con cuenta entra gratis.'],
+    openSaved: ['Done. The Creator Studio is free for everyone with an account.', 'Fertig. Das Creator Studio ist gratis für alle mit Konto.', 'Listo. El Creator Studio es gratis para cualquiera con cuenta.'],
     minTag: ['min. {p}', 'mind. {p}', 'mín. {p}'],
-    minWhy: ['Lowest sensible price: {p} a month. A member who uses the AI every day can cost you about {a} a month on Google’s paid plan; Stripe’s fee and VAT come off too.', 'Niedrigster sinnvoller Preis: {p} im Monat. Ein Mitglied, das die KI täglich nutzt, kann dich im bezahlten Google-Tarif etwa {a} im Monat kosten; Stripe-Gebühr und Mehrwertsteuer gehen auch noch ab.', 'Precio mínimo razonable: {p} al mes. Un miembro que usa la IA a diario puede costarte unos {a} al mes en el plan de pago de Google; además se descuentan la comisión de Stripe y el IVA.'],
+    minWhy: ['From {p} a month you never lose money, even if someone uses the AI all day, every day (up to {a} a month).', 'Ab {p} im Monat machst du nie Verlust, auch wenn jemand die KI jeden Tag voll nutzt (bis {a} im Monat).', 'Desde {p} al mes nunca pierdes dinero, aunque alguien use la IA a tope cada día (hasta {a} al mes).'],
     low: ['Below {p} a heavy user costs you more than they pay.', 'Unter {p} kostet dich ein Vielnutzer mehr, als er zahlt.', 'Por debajo de {p}, un usuario intensivo te cuesta más de lo que paga.'],
     price: ['Monthly price in €', 'Monatspreis in €', 'Precio mensual en €'],
     save: ['Save price', 'Preis speichern', 'Guardar precio'],
-    saved: ['Saved. New checkouts cost {p} per month.', 'Gespeichert. Neue Käufe kosten {p} pro Monat.', 'Guardado. Los nuevos pagos cuestan {p} al mes.'],
+    saved: ['Saved: {p} a month.', 'Gespeichert: {p} im Monat.', 'Guardado: {p} al mes.'],
     find: ['Search name or email', 'Name oder E-Mail suchen', 'Buscar nombre o correo'],
     letIn: ['Let in free', 'Gratis freischalten', 'Dar acceso gratis'],
     remove: ['Free access on · remove', 'Gratis frei · entfernen', 'Acceso gratis · quitar'],
@@ -94,7 +99,16 @@
     /* 20 Dec 2026: the price with its currency, and a look at the paywall as people see it */
     priceC: ['Monthly price', 'Monatspreis', 'Precio mensual'], curL: ['Currency', 'Währung', 'Moneda'],
     curWait: ['Saved in euros: the other currencies wait for the server update.', 'In Euro gespeichert: Die anderen Währungen warten auf das Server-Update.', 'Guardado en euros: las otras monedas esperan la actualización del servidor.'],
-    pvBtn: ['See what people see', 'Ansehen, was die Leute sehen', 'Ver lo que ve la gente']
+    pvBtn: ['See what people see', 'Ansehen, was die Leute sehen', 'Ver lo que ve la gente'],
+    /* 30 Dec 2026 (the owner: "I should be able to set a monthly subscription, you know, that they then pay ... make it easy for me so I can set it"):
+       the page asks for the price first; after saving it one tap makes people pay it */
+    startQ: ['Should people pay it from now on?', 'Sollen die Leute das ab jetzt zahlen?', '¿Quieres que se pague desde ahora?'],
+    startYes: ['Yes, start now', 'Ja, jetzt starten', 'Sí, empezar ya'], startNo: ['Not yet', 'Noch nicht', 'Todavía no'],
+    needPrice: ['Type a price first.', 'Schreib zuerst einen Preis.', 'Escribe primero un precio.'],
+    money: ['Stripe pays the money straight to you. Everything else in the app stays free.', 'Stripe zahlt das Geld direkt an dich. Alles andere in der App bleibt gratis.', 'Stripe te paga el dinero directamente. Todo lo demás en la app sigue gratis.'],
+    freeH: ['Let someone in free', 'Jemanden gratis reinlassen', 'Dejar entrar gratis a alguien'],
+    pUnset: ['Not set yet', 'Noch nicht festgelegt', 'Aún sin fijar'], pFree: ['{p} · still free for everyone', '{p} · noch gratis für alle', '{p} · aún gratis para todos'],
+    pOn: ['People pay {p} a month', 'Die Leute zahlen {p} im Monat', 'Se paga {p} al mes'], pNone: ['On, but no price yet', 'An, aber noch kein Preis', 'Activado, pero sin precio']
   };
   function t(k, p, a2) { var a = TX[k]; return String(a[L === 'de' ? 1 : L === 'es' ? 2 : 0]).replace('{p}', p || '').replace('{a}', a2 || ''); }
   var CURS = ['eur', 'usd', 'gbp', 'chf'], CUR = 'eur';
@@ -191,27 +205,31 @@
     var s = D.createElement('section'), F = floor(), minP = eur(F.cents); s.className = 'ml-admin st-page'; s.setAttribute('data-ld-door', 'studio'); s.setAttribute('role', 'region'); s.setAttribute('aria-label', t('members'));
     /* 9 Dec 2026 (LS-NO-POPUPS-2): the members sheet is a page: Back top left and Escape close it; 10 Dec 2026: the round Back, the phone's Back and Escape go through studio/pages.js */
     s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('members')) + '</h1><span class="st-pg-sp"></span></header><div class="ml-b bx-pgb">' +
+      '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select>' +
+      '<span class="ml-in"><input id="mlpr" type="number" min="1" step="0.5" inputmode="decimal" placeholder="' + F.min + '" value="' + (CENTS ? CENTS / 100 : '') + '"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button type="button" class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
+      '<p class="ml-msg ml-say" id="mlpm" role="status"></p><p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
-      '<div class="ml-ask" id="mlka" hidden><b>' + esc(t('openQ')) + '</b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky">' + esc(t('openYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" id="mlkn">' + esc(t('openNo')) + '</button></span></div><p class="ml-msg" id="mlkm" role="status"></p>' +
-      '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select><span class="ml-in"><input id="mlpr" type="number" inputmode="decimal" min="1" max="1000" step="0.01" value="' + (CENTS ? CENTS / 100 : '') + '" placeholder="' + F.min + '" aria-describedby="mlmin"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
-      '<p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p><p class="ml-msg" id="mlpm" role="status"></p>' +
+      '<div class="ml-ask" id="mlka" hidden><b id="mlkq"></b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky"></button><button type="button" class="ld-btn ld-btn--glass" id="mlkn"></button></span></div><p class="ml-msg ml-say" id="mlkm" role="status"></p>' +
+      '<p class="ml-msg">' + esc(t('money')) + '</p>' +
       (W.StudioPaywall ? '<button type="button" class="ld-btn ld-btn--glass ld-btn--block ml-pv" id="mlpv">' + esc(t('pvBtn')) + '</button>' : '') +
-      '<input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div></div>';
+      '<h2 class="ml-lab ml-fh">' + esc(t('freeH')) + '</h2><input class="ml-find" id="mlf" type="search" placeholder="' + esc(t('find')) + '" aria-label="' + esc(t('find')) + '"><div class="ml-list" id="mll"><p class="ml-msg">' + esc(t('checking')) + '</p></div></div></div>';
     D.body.appendChild(s); var US = []; try { D.getElementById('mlk').focus({preventScroll: true}); } catch (e) {}
-    /* the payment lock: locking is one tap; opening the Studio for everyone asks once, because their AI use is then the owner's */
-    var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm');
+    /* the switch: on = people pay. Making people pay is one tap (it needs a price); making it free for everyone asks once, because their
+       AI use is then the owner's. The same small card asks after a new price whether people should pay it from now on. */
+    var sw = D.getElementById('mlk'), ask = D.getElementById('mlka'), km = D.getElementById('mlkm'), want = false;
     function lockPaint() { sw.setAttribute('aria-checked', OPEN ? 'false' : 'true'); D.getElementById('mlks').textContent = t(OPEN ? 'lockOff' : 'lockOn') + (HAS ? '' : ' ' + t('lockWait')); if (!HAS) sw.disabled = true; pillText(); }
     function lockSet(open) { sw.disabled = true; ask.hidden = true; km.textContent = '';
-      call({action: 'lock', open: open}).then(function (j) { OPEN = !!j.open; km.textContent = t(OPEN ? 'openSaved' : 'lockSaved'); })
+      call({action: 'lock', open: open}).then(function (j) { OPEN = !!j.open; km.textContent = t(OPEN ? 'openSaved' : 'lockSaved', money(CENTS, CUR)); })
         .catch(function () { km.textContent = t('fail'); }).then(function () { sw.disabled = false; lockPaint(); }); }
-    sw.onclick = function () { if (!HAS) return; if (OPEN) return lockSet(false); ask.hidden = false; try { D.getElementById('mlkn').focus(); } catch (e) {} };
-    D.getElementById('mlky').onclick = function () { lockSet(true); };
+    function question(open) { want = open; D.getElementById('mlkq').textContent = t(open ? 'openQ' : 'startQ'); D.getElementById('mlky').textContent = t(open ? 'openYes' : 'startYes'); D.getElementById('mlkn').textContent = t(open ? 'openNo' : 'startNo'); km.textContent = ''; ask.hidden = false; try { D.getElementById(open ? 'mlkn' : 'mlky').focus({preventScroll: true}); ask.scrollIntoView({block: 'nearest'}); } catch (e) {} }
+    sw.onclick = function () { if (!HAS) return; if (!OPEN) return question(true); if (!CENTS) { km.textContent = t('needPrice'); try { D.getElementById('mlpr').focus(); } catch (e) {} return; } lockSet(false); };
+    D.getElementById('mlky').onclick = function () { lockSet(want); };
     D.getElementById('mlkn').onclick = function () { ask.hidden = true; try { sw.focus(); } catch (e) {} };
     lockPaint();
     /* 20 Dec 2026: the amount and its currency; an older server reads only "euros" and answers without a currency: then it is euros */
-    D.getElementById('mlps').onclick = function () { var v = Number(String(D.getElementById('mlpr').value).replace(',', '.')), cur = D.getElementById('mlcur').value, m = D.getElementById('mlpm'); this.disabled = true; var me = this;
+    D.getElementById('mlps').onclick = function () { var v = Number(String(D.getElementById('mlpr').value).replace(',', '.')), cur = D.getElementById('mlcur').value, m = D.getElementById('mlpm'); if (!(v >= 1)) { m.textContent = t('needPrice'); try { D.getElementById('mlpr').focus(); } catch (e) {} return; } this.disabled = true; var me = this;
       call({action: 'price', euros: v, amount: v, currency: cur}).then(function (j) { CENTS = j.cents; var old = typeof j.currency !== 'string'; CUR = old ? 'eur' : String(j.currency).toLowerCase(); if (old) D.getElementById('mlcur').value = 'eur';
-        m.textContent = t('saved', money(j.cents, CUR)) + (j.cents < F.cents ? ' ' + t('low', minP) : '') + (old && cur !== 'eur' ? ' ' + t('curWait') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
+        m.textContent = t('saved', money(j.cents, CUR)) + (j.cents < F.cents ? ' ' + t('low', minP) : '') + (old && cur !== 'eur' ? ' ' + t('curWait') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); pillText(); if (OPEN && HAS) question(false); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
     var pv = D.getElementById('mlpv'); if (pv) pv.onclick = function () { W.StudioPaywall.show('ai', {preview: true}); };
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
@@ -223,7 +241,9 @@
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
-  W.StudioMember = {check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
+  /* the owner's row under "Only you": the price and whether people pay it */
+  function priceLine() { if (!DONE) return t('checking'); var p = CENTS ? money(CENTS, CUR) : ''; return p ? t(OPEN ? 'pFree' : 'pOn', p) : t(OPEN ? 'pUnset' : 'pNone'); }
+  W.StudioMember = {priceTitle: function () { return t('members'); }, priceLine: priceLine, check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
     state: function () { return {signed: SIGNED, member: MEM === true ? true : MEM === false ? false : null, owner: OWN, open: OPEN, done: DONE, busy: BUSY, msg: MSG, cents: CENTS, currency: CUR}; }, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

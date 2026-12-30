@@ -41,6 +41,8 @@ html.st-hub :is(.st-page,.view,#st) :is(.ld-chip,.st-cp,.st-n,.st-nums button){b
 /* Members (member.js): the sheet is the tray, the switch and every person a compartment */
 html.st-hub .ml-admin .ml-sheet{padding:0 0 calc(24px + env(safe-area-inset-bottom,0px))}html.st-hub .ml-admin .st-pg-h{margin:0}
 html.st-hub .ml-admin .ml-lab{font-size:16px;font-weight:800;color:#fff}
+/* 30 Dec 2026, Monthly price: the price is the big thing on top, then the switch, then who gets in free */
+html.st-hub .ml-admin :is(#mlpr,#mlcur){font-size:22px;font-weight:700}html.st-hub .ml-admin .ml-fh{margin:22px 0 0}html.st-hub .ml-admin .ml-lock{margin-top:16px}html.st-hub .ml-admin .ml-say:empty{display:none}html.st-hub .ml-admin .ml-u{padding:8px 10px 8px 12px;margin-bottom:8px}html.st-hub .ml-admin .ml-say{color:#fff;font-weight:600}
 html.st-hub .ml-admin :is(.ml-lock,.ml-ask,.ml-u){border:1px solid rgba(255,255,255,.26);border-radius:14px;background:linear-gradient(180deg,#1d2023,#121314);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 html.st-hub .ml-admin :is(.ml-pr input,.ml-find,.ml-pr .ml-cur){min-height:50px;border-color:rgba(255,255,255,.26);background:#060606}
 /* AI use and Food video: the page's middle is the tray */

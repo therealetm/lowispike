@@ -190,13 +190,18 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   const m = R('studio/member.js'), css = R('studio/index.html');
   assert.match(m, /role="switch" aria-labelledby="mlkh" aria-describedby="mlks"/);
   assert.match(m, /sw\.setAttribute\('aria-checked', OPEN \? 'false' : 'true'\)/, 'on = locked');
-  assert.match(m, /sw\.onclick = function \(\) \{ if \(!HAS\) return; if \(OPEN\) return lockSet\(false\); ask\.hidden = false;/, 'locking is one tap, opening asks first');
+  /* changed 30 Dec 2026 (the owner: "I should be able to set a monthly subscription ... make it easy for me so I can set it"): the page is
+     "Monthly price", the price on top; charging is one tap once there is a price, free for everyone asks first, and a new price asks
+     at once whether people should pay it from now on */
+  assert.match(m, /sw\.onclick = function \(\) \{ if \(!HAS\) return; if \(!OPEN\) return question\(true\); if \(!CENTS\) \{ km\.textContent = t\('needPrice'\);[^\n]*lockSet\(false\); \};/, 'charging is one tap, free for everyone asks first');
+  assert.match(m, /if \(OPEN && HAS\) question\(false\); \}\)/, 'a saved price asks whether to start');
+  assert.ok(m.indexOf("id=\"mlpr\"") < m.indexOf("id=\"mlk\"") && m.indexOf("id=\"mlk\"") < m.indexOf("id=\"mlf\""), 'price, then the switch, then who gets in free');
   /* the pages can be live before the server knows the switch: the card then says "not ready yet" and the switch rests, never a
      button that fails. It wakes by itself the moment the server answers "open". */
   assert.match(m, /HAS = typeof j\.open === 'boolean';/);
   assert.match(m, /t\(OPEN \? 'lockOff' : 'lockOn'\) \+ \(HAS \? '' : ' ' \+ t\('lockWait'\)\); if \(!HAS\) sw\.disabled = true;/);
   assert.match(R('studio/ai-use.js'), /StudioMember\.server\(\) \? ' ' \+ esc\(t\('steps'\)\) : ''/, 'the AI page speaks of the three steps only when the server has them');
-  assert.match(m, /D\.getElementById\('mlky'\)\.onclick = function \(\) \{ lockSet\(true\); \};/);
+  assert.match(m, /D\.getElementById\('mlky'\)\.onclick = function \(\) \{ lockSet\(want\); \};/);
   assert.match(m, /call\(\{action: 'lock', open: open\}\)/);
   assert.match(m, /placeholder="' \+ F\.min \+ '"/); assert.match(m, /<i class="ml-min" aria-hidden="true">' \+ esc\(t\('minTag', String\(F\.min\)\)\)/);
   assert.match(m, /j\.cents < F\.cents \? ' ' \+ t\('low', minP\) : ''/, 'a price under the minimum is saved, with a plain warning');
@@ -204,15 +209,18 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no pill button; the
      owner's Members row on the one screen says in words whether the lock is on or open, and repaints when it changes */
   const hm = R('studio/home.js');
-  assert.match(hm, /row\('members', 'members', t\('rMembers'\), t\(W\.StudioMember && W\.StudioMember\.isOpen && W\.StudioMember\.isOpen\(\) \? 'rMembersO' : 'rMembersL'\)\)/, 'the row itself says locked or open');
+/* changed 30 Dec 2026: the tile is "Monthly price", the first one under "Only you", and says the price and whether people pay it */
+  assert.match(hm, /function priceRow\(\) \{ var M = W\.StudioMember; return M && M\.priceLine \? row\('members', 'price', M\.priceTitle\(\), M\.priceLine\(\)\) : ''; \}/);
+  assert.strictEqual((hm.match(/priceRow\(\) \+ row\('agent'/g) || []).length, 2, 'first, on both screens');
+  assert.match(m, /function priceLine\(\) \{ if \(!DONE\) return t\('checking'\); var p = CENTS \? money\(CENTS, CUR\) : ''; return p \? t\(OPEN \? 'pFree' : 'pOn', p\) : t\(OPEN \? 'pUnset' : 'pNone'\); \}/);
   assert.match(m, /function pillText\(\) \{ if \(W\.StudioHome && W\.StudioHome\.repaint\) W\.StudioHome\.repaint\('lock'\); \}/);
-  assert.match(hm, /rMembersL: \['Payment lock on: only members use the AI', 'Bezahlsperre an: nur Mitglieder nutzen die KI', 'Bloqueo de pago: solo los miembros usan la IA'\]/);
+  assert.doesNotMatch(hm, /rMembers/);
   /* someone without an account, while the lock is off: "it is open, a free account is all you need", never "for members" */
   assert.match(m, /if \(!SIGNED\) \{ h = t\('sTitle'\); body = t\(OPEN \? 'oBody' : 'sBody'\);/);
   assert.match(m, /if \(!SIGNED\) \{ h = t\(ai \? 'aTitle' : 'vTitle'\); body = t\(OPEN \? 'oBody' : ai \? 'aBody' : 'vBody'\);/);
   assert.match(m, /\/rest\/v1\/rpc\/studio_open'\)/, 'without a session the page reads the switch\'s public yes/no');
   assert.match(m, /if \(String\(e && e\.message\) === 'sign_in'\) \{ SIGNED = false; MEM = false; openAsk\(\); \}/);
-  for (const k of ['lock', 'lockOn', 'lockOff', 'openQ', 'openYes', 'openNo', 'lockSaved', 'openSaved', 'minTag', 'minWhy', 'low', 'mLocked', 'mOpen', 'oBody', 'lockWait']) {
+  for (const k of ['lock', 'lockOn', 'lockOff', 'openQ', 'openYes', 'openNo', 'lockSaved', 'openSaved', 'minTag', 'minWhy', 'low', 'mLocked', 'mOpen', 'oBody', 'lockWait', 'members', 'startQ', 'startYes', 'startNo', 'needPrice', 'money', 'freeH', 'pUnset', 'pFree', 'pOn', 'pNone']) {
     const hit = m.match(new RegExp('(?:\\n    |, )' + k + ": \\[('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*')\\]")); assert.ok(hit, k + ' in EN, DE and ES');
     assert.ok(new Set([hit[1], hit[2], hit[3]]).size === 3, k + ': three different texts');
   }
@@ -225,7 +233,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
   /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v7, reading a meal photo is let through for everyone signed in. Before: v=6 */
-  assert.match(css, /<script src="member\.js\?v=8"><\/script>/); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.match(css, /<script src="member\.js\?v=9"><\/script>/); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

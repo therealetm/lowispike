@@ -48,23 +48,22 @@ test('progress lives on the phone: how many are done, and the next one the perso
   assert.deepStrictEqual(C.prune({ [uid(1)]: 5, gone: 9 }, l), { [uid(1)]: 5 }, 'a deleted lesson leaves the count');
 });
 
-test('the ONE main button: the free lesson first, then buying (or "Tell me when it opens" while the sale is closed); members continue', () => {
+/* changed 30 Dec 2026 (the owner: "the only payment that I set up is monthly subscription for the Creator Studio and everything in the Creator
+   Studio interface"): the School is no longer sold on its own, so buying, "Tell me when it opens" and "Sign in" became one button, "Get
+   all lessons", which opens the Studio's paywall sheet. Before: free+wish, free+buy, free+signin, buy, wish, wished */
+test('the ONE main button: the free lesson first, then "Get all lessons" (the Studio\'s monthly subscription); members continue', () => {
   const l = L4().map((x, i) => Object.assign(x, { open: i === 0 })), all = L4().map((x) => Object.assign(x, { open: true }));
   const B = (s) => { const b = C.button(s); return b.main + (b.second ? '+' + b.second : ''); };
   assert.strictEqual(B({ lessons: [], owner: true, member: true }), 'add', 'the owner of an empty School: Add your first lesson');
   assert.strictEqual(B({ lessons: [], member: true }), '');
-  assert.strictEqual(B({ lessons: [] }), 'wish', 'an empty, closed School: Tell me when it opens');
-  assert.strictEqual(B({ lessons: [], wished: true }), 'wished');
-  assert.strictEqual(B({ lessons: l, done: {} }), 'free+wish');
-  assert.strictEqual(B({ lessons: l, done: {}, selling: true, signed: true }), 'free+buy');
-  assert.strictEqual(B({ lessons: l, done: {}, selling: true, signed: false }), 'free+signin', 'buying needs a real account first');
-  assert.strictEqual(B({ lessons: l, done: { [uid(1)]: 1 }, selling: true, signed: true }), 'buy', 'after the free lesson the one button is the purchase');
-  assert.strictEqual(B({ lessons: l, done: { [uid(1)]: 1 } }), 'wish');
+  assert.strictEqual(B({ lessons: [] }), '', 'an empty School sells nothing');
+  assert.strictEqual(B({ lessons: l, done: {} }), 'free+join');
+  assert.strictEqual(B({ lessons: l, done: {}, selling: true, signed: true }), 'free+join', 'an old answer about a sale changes nothing');
+  assert.strictEqual(B({ lessons: l, done: { [uid(1)]: 1 } }), 'join', 'after the free lesson the one button is the subscription');
   assert.strictEqual(B({ lessons: all, done: {}, member: true }), 'start');
-  assert.strictEqual(B({ lessons: all, done: { [uid(1)]: 1 }, member: true, selling: true }), 'continue', 'someone with the keys is never offered the purchase');
+  assert.strictEqual(B({ lessons: all, done: { [uid(1)]: 1 }, member: true }), 'continue', 'a member is never offered the subscription');
   assert.strictEqual(B({ lessons: all, done: { [uid(1)]: 1, [uid(2)]: 1, [uid(3)]: 1, [uid(4)]: 1 }, member: true }), 'again');
 });
-
 test('the price is written the way the language writes money, from the owner\'s number and currency only', () => {
   assert.match(C.price(49900, 'eur', 'en'), /^€499$/); assert.match(C.price(49900, 'eur', 'de'), /^499\s€$/); assert.match(C.price(49950, 'usd', 'en'), /499\.50/);
   assert.match(C.price(99900, 'GBP', 'es'), /999/);
@@ -106,6 +105,8 @@ function world(o) {
     }
     if (u.pathname === '/auth/v1/user') { const usr = USERS[tok]; return usr ? json(usr) : json({ msg: 'bad token' }, 401); }
     if (u.pathname === '/rest/v1/rpc/is_app_owner') return json(tok === 'own');
+    if (u.pathname === '/rest/v1/rpc/studio_open') return json(!o.pay);   /* o.pay: the owner's switch "People have to pay" is on */
+    if (u.pathname === '/rest/v1/rpc/is_studio_member') return json(tok === 'own' || tok === o.member || (!o.pay && !!USERS[tok] && !USERS[tok].is_anonymous));
     const sr = tok === SRK; if (!sr) return json({ message: 'permission denied' }, 401);   /* everything else is the service role's */
     if (u.pathname === '/rest/v1/rpc/school_paid_apply') {   /* as in supabase/tx/school_20261220.sql */
       if (!body.p_session || !body.p_uid) return json(false);
@@ -141,18 +142,31 @@ function world(o) {
   return { T, log, call, webhook };
 }
 
-test('server: the School is free and open (Emmanuel, 29 Dec 2026): every lesson whole for everyone, no school paywall', async () => {
+/* changed 30 Dec 2026: the School follows the Creator Studio's one switch (before: always open, 29 Dec; the price rows are not sent any more) */
+test('server: while the Studio is free, every lesson leaves the server whole for everyone', async () => {
   const W = world();
   for (const who of ['', 'ann', 'guest']) {
     const r = await W.call(who, { action: 'home' });
     assert.strictEqual(r.status, 200); assert.deepStrictEqual([r.j.member, r.j.owner, r.j.signed, r.j.selling], [true, false, who === 'ann', false], who || 'visitor');
     assert.deepStrictEqual(r.j.lessons.map((l) => l.open), [true, true, true, true]); assert.ok(r.j.lessons.every((l) => l.free === true && typeof l.body === 'string' && typeof l.video === 'string' && Array.isArray(l.steps)), 'every lesson open and whole');
     assert.deepStrictEqual([r.j.lessons[0].video, r.j.lessons[0].body, r.j.lessons[0].steps], ['https://youtu.be/abcdefghijk', 'Find one small problem.', ['Write down three things.']]);
-    assert.deepStrictEqual([r.j.cents, r.j.currency, r.j.later], [49900, 'eur', 99900], 'the price comes from the settings row');
-    assert.strictEqual(r.j.stripe, undefined); assert.strictEqual(r.j.open, undefined);
+    for (const k of ['cents', 'currency', 'later', 'stripe', 'open']) assert.strictEqual(r.j[k], undefined, 'the School has no price of its own: ' + k);
   }
   const o = await W.call('own', { action: 'home' });
-  assert.deepStrictEqual([o.j.member, o.j.owner, o.j.lessons.every((l) => l.open && typeof l.video === 'string'), o.j.stripe, o.j.open], [true, true, true, true, false]);
+  assert.deepStrictEqual([o.j.member, o.j.owner, o.j.lessons.every((l) => l.open && typeof l.video === 'string')], [true, true, true]);
+});
+
+test('server: while people pay for the Studio, the first lesson is free and the rest reaches only members, the owner and old keys', async () => {
+  const W = world({ pay: true, member: 'bob' });
+  for (const who of ['', 'ann', 'guest']) {
+    const r = await W.call(who, { action: 'home' });
+    assert.deepStrictEqual([r.status, r.j.member, r.j.lessons.map((l) => l.open), r.j.lessons.map((l) => l.free)], [200, false, [true, false, false, false], [true, false, false, false]], who || 'visitor');
+    assert.ok(r.j.lessons[0].video && r.j.lessons[0].body, 'the free one is whole');
+    for (const l of r.j.lessons.slice(1)) { assert.deepStrictEqual(Object.keys(l).sort(), ['free', 'id', 'module', 'open', 'secs', 'title'], 'no text, no link and no steps of a locked lesson leave the server'); assert.ok(l.title); }
+  }
+  for (const who of ['bob', 'own']) { const r = await W.call(who, { action: 'home' }); assert.deepStrictEqual([r.j.member, r.j.lessons.every((l) => l.open && typeof l.video === 'string')], [true, true], who); }
+  W.T.school_access.push({ user_id: USERS.ann.id, how: 'gift' });
+  assert.strictEqual((await W.call('ann', { action: 'home' })).j.lessons.every((l) => l.open), true, 'keys given earlier keep working');
 });
 
 test('server: nothing can be bought while the sale is closed, without a real account, or twice', async () => {
@@ -313,24 +327,24 @@ test('the School is a page inside the Creator Studio: one door, loaded before th
   assert.strictEqual((HOME.match(/schoolRow\(\)/g) || []).length, 2, 'one door per screen (the function, the rows; in the tab it is a tab)');
   const rail = HOME.slice(HOME.indexOf('function railHTML()'), HOME.indexOf('function swipeHost()')); assert.match(rail, /tabB\('school'/, 'the top bar has the School as its fourth tab');
   for (const f of ['index.html', 'apple-ui.js', 'home-orbit-v2.js', 'world-home-core.js']) assert.doesNotMatch(R(f), /StudioSchool|school\.js|Creator School/, f + ': nothing on Home');
-  for (const id of ['school', 'sclesson', 'scman', 'scedit', 'scprice', 'scgive']) assert.ok(UI.includes("page('" + id + "'"), id + ' is a page of the Studio\'s stack (Back goes one step)');
+  for (const id of ['school', 'sclesson', 'scman', 'scedit']) assert.ok(UI.includes("page('" + id + "'"), id + ' is a page of the Studio\'s stack (Back goes one step)');
+  for (const id of ['scprice', 'scgive', 'oPrice', 'oGive']) assert.ok(!UI.includes("'" + id + "'"), id + ': no price page and no free access of its own (30 Dec 2026)');
   assert.match(UI, /function page\(id, o\) \{ var el = P\.push\(id, o\); backFix\(\); return el; \}/);
 });
 
-test('the page never unlocks by itself: the keys, the price and the lessons come from the server; the phone keeps only progress and the wish', () => {
+test('the page never unlocks by itself: the keys, the price and the lessons come from the server; the phone keeps only progress', () => {
   assert.doesNotMatch(UI, /ST\.member = true|member: true|ST\.owner = true/, 'nothing here says "you are a member"');
   assert.match(UI, /ST\.member = !!j\.member; ST\.owner = !!j\.owner;/);
   const keys = [...new Set(UI.match(/'lowi\.school\.[a-z.0-9]+'/g))].sort();
   assert.deepStrictEqual(keys, ["'lowi.school.cache.v1'", "'lowi.school.done.v1'", "'lowi.school.steps.v1'", "'lowi.school.wish'"]);
+  assert.match(UI, /localStorage\.removeItem\('lowi\.school\.wish'\)/, 'the old wish is only cleared away');
   assert.match(UI, /if \(c && c\.uid === uid\(\) && c\.a && Array\.isArray\(c\.a\.lessons\)\) take\(c\.a, true\);/, 'the copy from the last visit belongs to one account');
-  /* "Tell me when it opens" stores the wish on the phone and calls nobody */
-  const wish = UI.slice(UI.indexOf("if (k === 'wish' || k === 'wished')"), UI.indexOf("if (k === 'play')"));
-  assert.match(wish, /lsSet\(K_WISH, Date\.now\(\)\)/); assert.doesNotMatch(wish, /call\(|post\(|fetch\(/);
-  /* buying: only the server's checkout address, an https one */
-  assert.match(UI, /call\(\{action: 'checkout'\}\)\.then\(function \(j\) \{ if \(!j \|\| !\/\^https:\\\/\\\/\/\.test\(j\.url \|\| ''\)\) throw new Error\('http'\);/);
-  assert.match(UI, /call\(\{action: 'confirm', cs: m\[1\]\}\)/);
+  /* changed 30 Dec 2026: the School sells nothing itself; every way to the lessons is the Studio's one paywall sheet with the owner's monthly price */
+  assert.doesNotMatch(UI, /action: '(checkout|confirm|settings|give|people)'|K_WISH|data-sc="(buy|wish|signin)/);
+  assert.match(UI, /function join\(\) \{ return !!\(W\.StudioPaywall && W\.StudioPaywall\.show\('ai'\)\); \}/);
+  assert.match(UI, /function priceNow\(\) \{ var s = W\.StudioMember && W\.StudioMember\.state \? W\.StudioMember\.state\(\) : \{\}; return C\.price\(s\.cents, s\.currency, L\); \}/);
   /* a locked lesson cannot be opened, and the video loads only when Play is tapped */
-  assert.match(UI, /if \(!x\.open\) \{ say\(t\('lockMsg'\)\);/);
+  assert.match(UI, /if \(!x\.open\) \{ if \(!join\(\)\) say\(t\('lockMsg'\)\); return; \}/);
   const les = UI.slice(UI.indexOf('function lessonHTML(x)'), UI.indexOf('function openLesson(id)')); assert.doesNotMatch(les, /<iframe|<video/, 'no player in the page until Play');
   assert.match(UI, /f\.setAttribute\('referrerpolicy', 'strict-origin-when-cross-origin'\)/);
   /* an older server: the School shows itself empty and closed */
@@ -342,7 +356,7 @@ test('the page never unlocks by itself: the keys, the price and the lessons come
 
 test('copy: English, German and Spanish for every line; the four levels; no promise of income; no model names', () => {
   const T = UI.slice(UI.indexOf('var T = {'), UI.indexOf('function t(k, o)'));
-  const rows = T.match(/\b[A-Za-z0-9]+: \[[^\]]*\]/g) || []; assert.ok(rows.length > 95, 'the strings were found: ' + rows.length);
+  const rows = T.match(/\b[A-Za-z0-9]+: \[[^\]]*\]/g) || []; assert.ok(rows.length > 70, 'the strings were found: ' + rows.length);
   for (const r of rows) { const n = (r.match(/'(?:[^'\\]|\\.)*'/g) || []).length; assert.strictEqual(n, 3, r.slice(0, 60)); }
   const used = [...new Set([...UI.matchAll(/\bt\('([A-Za-z0-9]+)'[,)]/g)].map((m) => m[1]))];
   for (const k of used) assert.match(T, new RegExp('\\b' + k + ': \\['), 'string ' + k);
@@ -350,10 +364,10 @@ test('copy: English, German and Spanish for every line; the four levels; no prom
   assert.match(T, /l1: \['Free', 'Kostenlos', 'Gratis'\], l1s: \['Your companion and the game'/);
   assert.match(T, /l2: \['Pay what you want'[^\]]*\], l2s: \['The food community'/);
   assert.match(T, /l3: \['Creator Studio'[^\]]*\], l3s: \['Small monthly price: make your content'/);
-  assert.match(T, /l4: \['Creator School'[^\]]*\], l4s: \['Pay once: learn to sell your own app'/);
-  assert.match(T, /bWish: \['Tell me when it opens', 'Sag mir, wenn es öffnet', 'Avísame cuando abra'\]/);
+  assert.match(T, /l4: \['Creator School'[^\]]*\], l4s: \['Part of the Studio: learn to sell your own app'/);
+  assert.match(T, /bJoin: \['Get all lessons', 'Alle Lektionen holen', 'Consigue todas las lecciones'\]/);
   assert.match(T, /bAdd: \['Add your first lesson'/);
-  assert.match(T, /buyNote: \['One payment\. No subscription\./);
+  assert.match(T, /joinNote: \['Part of the Creator Studio: \{p\} a month for everything in it\.'/);
   assert.match(T, /honest: \['You learn the steps\. What you earn depends on you; nothing is promised\.'/);
   assert.doesNotMatch(T, /guarante|garantier|garantiz|get rich|reich werden|hazte rico|passive income|passives Einkommen|ingresos pasivos|\d+\s?[k€$]\s?(a|per|pro|al)\s?(month|Monat|mes)|you will earn|du wirst verdienen|ganarás/i);
   for (const s of [UI, CSS, R('studio/school-core.js'), FN, SQL]) assert.doesNotMatch(s, /gemini|gpt-|claude|openai/i);
@@ -363,11 +377,11 @@ test('copy: English, German and Spanish for every line; the four levels; no prom
 test('look and feel: touch targets, focus rings, reduced motion, the round Back on the camera page', () => {
   assert.match(CSS, /\.sc-mini\{[^}]*width:44px;height:44px/); assert.match(CSS, /\.sc-hbtn\{[^}]*width:44px;height:44px/); assert.match(CSS, /\.sc-step\{[^}]*min-height:52px/);
   /* changed 29 Dec 2026 (the bento box): the buttons are ../bento.css .bx-btn. Before: .sc-cta .ld-btn */
-  assert.match(CSS, /\.sc-cta \.bx-btn\{min-height:52px/); assert.match(CSS, /\.sc-page \.ml-u \.ld-chip\{min-height:44px\}/);
+  assert.match(CSS, /\.sc-cta \.bx-btn\{min-height:52px/);
   assert.match(CSS, /\.sc-l:focus-visible,[^{]*\{outline:2px solid var\(--sc-acc\);outline-offset:2px\}/);
   assert.match(CSS, /@media \(prefers-reduced-motion:reduce\)\{\.sc-bar i\{transition:none\}[^@]*transform:none\}\}/);
   assert.doesNotMatch(CSS, /animation:|@keyframes/, 'nothing moves by itself');
-  assert.match(UI, /role="progressbar"/); assert.match(UI, /role="checkbox" aria-checked="/); assert.match(UI, /role="switch"/);
+  assert.match(UI, /role="progressbar"/); assert.match(UI, /role="checkbox" aria-checked="/);
   assert.match(UI, /class="sc-hbtn sc-back" data-sc="back" aria-label="/);
   assert.match(UI, /if \(!C \|\| !P \|\| W\.StudioSchool\) return;/, 'loading it twice does nothing');
 });

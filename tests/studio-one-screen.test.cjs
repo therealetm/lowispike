@@ -33,7 +33,7 @@ test('the parts of the screen: the seg, the seconds 5 / 7 / 10 / 15, the parts, 
      pictures need Google billing, off since 30 Nov 2026); its page (picsPage) stays for when billing is on */
   for (const k of ['about', 'swipe', 'know', 'texts']) assert.match(HOME, new RegExp("row\\('" + k + "', '" + k + "'"), k + ' row');
   assert.doesNotMatch(HOME, /row\('pics', 'pics'/, 'no AI pictures row');
-  assert.match(HOME, /if \(owner\(\)\) h \+= row\('agent'/, 'the owner\'s rows only for the owner');
+  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(HOME, /if \(owner\(\)\) h \+= priceRow\(\) \+ row\('agent'/, 'the owner\'s rows only for the owner');
 });
 test('gone, not hidden: the tabs, the pill row, the ☰ menu, the strip, the old views, the AI chat, Texts and style, 📚', () => {
   const html = nocom(HTML);

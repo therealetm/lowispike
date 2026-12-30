@@ -2,7 +2,9 @@
 // One function for the Creator School. Deploy WITHOUT the JWT check (it checks the person itself). Tables and rules:
 // supabase/tx/school_20261220.sql. The checkout needs STRIPE_SECRET_KEY (the same key the Studio membership and the AI credits
 // use); stripe-webhook gives the keys when Stripe says the session is paid, and "confirm" does the same when the person comes back.
-//   {action:"home"}                 everyone, signed in or not: {member, owner, signed, selling, cents, currency, later, lessons}.
+//   changed 30 Dec 2026: the School is part of the Creator Studio's monthly subscription, see lessonsFor(). Nothing is sold here any more:
+//   the app no longer calls checkout, confirm, settings, give and people; they stay for keys given or paid earlier.
+//   {action:"home"}                 everyone, signed in or not: {member, owner, signed, selling: false, lessons}.
 //                                    Every lesson carries id, module, title, secs and open. The text, the video link and the steps
 //                                    are only in the first lesson (free for everyone) and, for people with the keys and the owner,
 //                                    in all of them. A locked lesson never leaves the server.
@@ -31,8 +33,10 @@ async function db(path: string, init?: { method?: string; body?: unknown; prefer
   let j: any = null; try { j = await r.json(); } catch (_e) { /* no body */ }
   return { ok: r.ok, status: r.status, j };
 }
-async function isOwner(auth: string) {
-  try { const r = await fetch(URL0 + "/rest/v1/rpc/is_app_owner", { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: "{}" }); return r.ok && (await r.json()) === true; } catch (_e) { return false; }
+const isOwner = (auth: string) => yes(auth, "is_app_owner");
+/* a yes or no question to the database with the caller's own token; no answer is a no */
+async function yes(auth: string, fn: string) {
+  try { const r = await fetch(URL0 + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: ANON, Authorization: auth, "Content-Type": "application/json" }, body: "{}" }); return r.ok && (await r.json()) === true; } catch (_e) { return false; }
 }
 // SCHOOLCORE START (plain functions, also run by tests/creator-school-20261220.test.cjs)
 function txt(v: any, max: number) { return String(v == null ? "" : v).replace(/\r\n?/g, "\n").trim().slice(0, max); }
@@ -45,15 +49,15 @@ function cleanLesson(l: any) {
   const steps = (Array.isArray(l.steps) ? l.steps : []).map((s: any) => txt(s, 200).replace(/\n+/g, " ")).filter(Boolean).slice(0, 12);
   return { module: txt(l.module, 80).replace(/\n+/g, " "), title, body: txt(l.body, 4000), video, secs, steps };
 }
-/* Emmanuel, 29 Dec 2026: the School is free and open, the whole thing. Pricing lives at the
-   Creator door (monthly); paying there opens everything. No lesson is locked here, so every
-   lesson leaves the server whole for everyone. To re-lock later, gate here at Creator-door level. */
-function lessonsFor(rows: any[], _member: boolean) {
-  return (Array.isArray(rows) ? rows : []).map((r: any) => ({
-    id: String(r.id), module: String(r.module || ""), title: String(r.title || ""), secs: Number(r.secs) || 0,
-    free: true, open: true, body: String(r.body || ""), video: String(r.video || ""),
-    steps: Array.isArray(r.steps) ? r.steps.map(String) : [],
-  }));
+/* 30 Dec 2026 (the owner: "the only payment that I set up is monthly subscription for the Creator Studio and everything in the Creator
+   Studio interface"): the School belongs to the Studio's subscription. While the Studio is free for everyone (public.studio_open)
+   every lesson leaves the server whole for everyone, as since 29 Dec; while people pay for the Studio, the first lesson stays free
+   and the others leave the server whole only for its members (public.is_studio_member), the owner and people with old School keys. */
+function lessonsFor(rows: any[], all: boolean) {
+  return (Array.isArray(rows) ? rows : []).map((r: any, i: number) => {
+    const l = { id: String(r.id), module: String(r.module || ""), title: String(r.title || ""), secs: Number(r.secs) || 0, free: all || i === 0, open: all || i === 0 };
+    return l.open ? { ...l, body: String(r.body || ""), video: String(r.video || ""), steps: Array.isArray(r.steps) ? r.steps.map(String) : [] } : l;
+  });
 }
 /* the price the owner set; null = not a price */
 function cleanSettings(b: any) {
@@ -85,8 +89,8 @@ Deno.serve(async (req) => {
 
   if (a === "home") {
     const r = await db("school_lessons?select=id,module,title,body,video,secs,steps&order=pos.asc,created_at.asc&limit=500"); if (!r.ok) return out(req, 503, { error: "not_ready" });
-    return out(req, 200, { ok: true, member: true, owner, signed: real, selling: false, stripe: owner ? key : undefined, cents: set ? set.price_cents : 0, currency: set ? set.currency : "", later: set && set.later_cents || 0,
-      open: owner ? !!set && set.selling === true : undefined, lessons: lessonsFor(r.j, true) });
+    const all = member || await yes("Bearer " + ANON, "studio_open") || (real && await yes(auth, "is_studio_member"));
+    return out(req, 200, { ok: true, member: all, owner, signed: real, selling: false, lessons: lessonsFor(r.j, all) });
   }
   if (a === "checkout") {
     if (!real) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold the keys: register first */

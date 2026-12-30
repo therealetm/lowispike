@@ -171,3 +171,6 @@ test('30 Dec: the Kitchen as its own page, the running workout and the evening c
   const B = R('bento-app.css'), W = R('ward-box.css'); assert.ok(W.includes(':is(#rdWard3#rdWard3#rdWard3,body) #kgOv.kg.kg')); assert.doesNotMatch(W, /#rdWard3#rdWard3#rdWard3 #kgOv/);
   assert.match(B, /#kgOv#kgOv\.kg\{--ld-bg:#050505/); assert.match(B, /@layer wkfull\{#mv-player#mv-player\{background-color:#050505!important/); assert.match(B, /\.ec-top>\.ec-pts\{order:3;justify-self:end!important\}/);
 });
+test('30 Dec: Settings and the posting pages: every group is a lit box on the black ground', () => {
+  const B = R('bento-app.css'); for (const c of ['#cmePage#cmePage{', '#ydOv#ydOv.yd-ov{', '.cme-sec:nth-of-type(4) .cme-list', '.r3f-post .si-row', '.si-card.si-card', '.pg-head.pg-head']) assert.ok(B.replace(/,html[^{]*(?=\{)/g, '').includes(c) || B.includes(c), c);
+});

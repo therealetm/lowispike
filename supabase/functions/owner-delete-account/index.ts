@@ -77,6 +77,32 @@ async function removeStudio(uid: string): Promise<number> {
   return left;
 }
 
+// 30 Dec 2026: a monthly membership of the Creator Studio ends with the account. Before, the account went and the payment went on, with
+// nobody left who could sign in and stop it. It is set to end with the month that is paid already (no further payment), BEFORE anything
+// is deleted; when Stripe does not answer and this person has ever paid, nothing is deleted and they are told to try again.
+// Someone who never paid is never held up by Stripe. The same lines are in delete-my-account and owner-delete-account.
+async function stopPaying(uid: string, everPaid: boolean): Promise<boolean> {
+  const key = Deno.env.get("STRIPE_SECRET_KEY") || ""; if (!key || !/^[0-9a-f-]{36}$/i.test(uid)) return !everPaid;
+  const ask = async (path: string, form?: Record<string, string>) => {
+    const r = await fetch("https://api.stripe.com/v1/" + path, form ? { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) } : { headers: { Authorization: "Bearer " + key } });
+    return await r.json();
+  };
+  const mine = (d: unknown) => (Array.isArray(d) ? d : []).filter((x) => x?.metadata?.uid === uid && ["active", "trialing", "past_due", "unpaid"].includes(String(x.status)));
+  try {
+    const s = await ask("subscriptions/search?limit=100&query=" + encodeURIComponent("metadata['uid']:'" + uid + "'"));
+    let subs = mine(s?.data);
+    if (!subs.length) {   // search runs a minute behind a new payment and is not offered everywhere: the list too
+      const pages = Array.isArray(s?.data) ? 1 : 30; let after = "";
+      for (let page = 0; page < pages && !subs.length; page++) {
+        const l = await ask("subscriptions?limit=100" + (after ? "&starting_after=" + encodeURIComponent(after) : "")); if (!Array.isArray(l?.data)) return !everPaid;
+        subs = mine(l.data); if (!l.has_more || !l.data.length) break; after = l.data[l.data.length - 1].id;
+      }
+    }
+    for (const x of subs) { if (x.cancel_at_period_end === true) continue; const r = await ask("subscriptions/" + x.id, { cancel_at_period_end: "true" }); if (r?.cancel_at_period_end !== true) return false; }
+    return true;
+  } catch { return !everPaid; }
+}
+
 function reasonOf(msg: string): string {
   for (const r of ["not_admin", "not_yourself", "target_is_admin", "rate_limited", "owner"]) if (msg.includes(r)) return r;
   return "db";
@@ -114,6 +140,8 @@ Deno.serve(async (req) => {
   for (const id of ids) {
     if (id === me.id) { failed.push({ id, reason: "not_yourself" }); continue; }
     if (ownerIds.has(id)) { failed.push({ id, reason: "target_is_admin" }); continue; }
+    const { data: them } = await admin.auth.admin.getUserById(id);
+    if (!(await stopPaying(id, !!them?.user?.app_metadata?.lowi_member_until))) { failed.push({ id, reason: "payment" }); continue; }
     const { data, error } = await asCaller.rpc("community_delete_account", { target: id });
     if (error) { failed.push({ id, reason: reasonOf(error.message || "") }); continue; }
     deleted.push(id); // deleted now, or already gone (data.gone): either way the account no longer exists

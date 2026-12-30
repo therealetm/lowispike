@@ -107,6 +107,14 @@
     needPrice: ['Type a price first.', 'Schreib zuerst einen Preis.', 'Escribe primero un precio.'],
     money: ['Stripe pays the money straight to you. Everything else in the app stays free.', 'Stripe zahlt das Geld direkt an dich. Alles andere in der App bleibt gratis.', 'Stripe te paga el dinero directamente. Todo lo demás en la app sigue gratis.'],
     freeH: ['Let someone in free', 'Jemanden gratis reinlassen', 'Dejar entrar gratis a alguien'],
+    /* 30 Dec 2026: what someone who pays sees and does about it themselves (row "Your membership" under You) */
+    mineT: ['Your membership', 'Deine Mitgliedschaft', 'Tu membresía'], mineS: ['See it or end it', 'Ansehen oder kündigen', 'Verla o cancelarla'],
+    mineNext: ['Next payment: {p}', 'Nächste Zahlung: {p}', 'Próximo pago: {p}'], mineEnd: ['End membership', 'Mitgliedschaft kündigen', 'Cancelar membresía'],
+    mineAsk: ['End it? You can use everything until {p}. After that you pay nothing.', 'Wirklich kündigen? Du kannst alles noch bis zum {p} nutzen. Danach zahlst du nichts mehr.', '¿Cancelarla? Puedes usarlo todo hasta el {p}. Después no pagas nada.'],
+    mineYes: ['Yes, end it', 'Ja, kündigen', 'Sí, cancelar'], mineNo: ['Keep it', 'Behalten', 'Mantenerla'],
+    mineGoneH: ['Ended', 'Gekündigt', 'Cancelada'], mineGone: ['You can use everything until {p}. Nothing more is charged.', 'Du kannst alles noch bis zum {p} nutzen. Es wird nichts mehr abgebucht.', 'Puedes usarlo todo hasta el {p}. No se cobra nada más.'],
+    mineBack: ['Keep it after all', 'Doch behalten', 'Mantenerla después de todo'], mineNone: ['No membership is running. Nothing is charged.', 'Es läuft keine Mitgliedschaft. Es wird nichts abgebucht.', 'No hay ninguna membresía activa. No se cobra nada.'],
+    mineFail: ['That did not work', 'Das hat nicht geklappt', 'No ha funcionado'], mineFailS: ['Your membership is as it was.', 'Deine Mitgliedschaft ist noch wie vorher.', 'Tu membresía sigue como antes.'], again: ['Try again', 'Noch mal versuchen', 'Reintentar'],
     pUnset: ['Not set yet', 'Noch nicht festgelegt', 'Aún sin fijar'], pFree: ['{p} · still free for everyone', '{p} · noch gratis für alle', '{p} · aún gratis para todos'],
     pOn: ['People pay {p} a month', 'Die Leute zahlen {p} im Monat', 'Se paga {p} al mes'], pNone: ['On, but no price yet', 'An, aber noch kein Preis', 'Activado, pero sin precio']
   };
@@ -117,6 +125,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
   var CENTS = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
   var OPEN = false;   /* the owner's payment lock is off: everyone with a real account is in */
+  var PAID = false;   /* has paid before: gets the row "Your membership" (30 Dec 2026) */
   var HAS = false;    /* the server knows the switch (its status answers "open"); before its update is live the card says "not ready yet" */
 
   /* 30 Dec 2026 (Emmanuel): under every price what it is for, and that the AI is the person's own (the words: studio/connect-core.js lmPrice) */
@@ -184,6 +193,7 @@
       if (j.anon && !MEM) SIGNED = false;   /* a guest session is not an account: the sheets say "Sign in or register", never "Become a member" */
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+      PAID = !!j.paid && !j.owner; if (PAID && W.StudioHome && W.StudioHome.repaint) W.StudioHome.repaint('member');
       if (j.owner) adminButton(); redraw(); settle(); })
       .catch(function (e) { DONE = true; if (String(e && e.message) === 'sign_in') { SIGNED = false; MEM = false; openAsk(); } redraw(); settle(); });
   }
@@ -244,9 +254,35 @@
     call({action: 'users'}).then(function (j) { US = (j.users || []).sort(function (a, b) { return (b.grant - a.grant) || String(a.name || a.email).localeCompare(String(b.name || b.email)); }); list(); })
       .catch(function () { D.getElementById('mll').innerHTML = '<p class="ml-msg">' + esc(t('fail')) + '</p>'; });
   }
+  /* ---- 30 Dec 2026: the person's own membership. Before, someone could start paying here but not stop. What it shows is what Stripe
+     answers (functions/v1/member "mine" / "cancel"), so "Ended" is only ever said once it is. */
+  function day(iso) { var d = new Date(iso || ''); if (isNaN(d)) return ''; try { return d.toLocaleDateString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-GB', {day: 'numeric', month: 'long', year: 'numeric'}); } catch (e) { return String(iso).slice(0, 10); } }
+  /* j: the server's answer, null while it is asked, false when it did not answer. st: '' | 'ask' | 'busy' | 'bad' */
+  function mineHTML(j, st) {
+    var red = function (title, text, act) { return W.LowiNotice ? W.LowiNotice.box({title: title, text: text, button: t('again'), attr: 'data-mm="' + act + '"'}) : '<p class="ml-msg" role="alert">' + esc(title) + '</p><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-mm="' + act + '">' + esc(t('again')) + '</button>'; };
+    if (j === null) return '<p class="ml-msg" role="status">' + esc(t('checking')) + '</p>';
+    if (j === false) return red(t('mineFail'), '', 'load');
+    if (!j.running) return '<p class="mm-line" role="status">' + esc(t('mineNone')) + '</p>';
+    var u = day(j.until), head = '<div class="ld-card mm-card"><b class="mm-p">' + esc(j.ending ? t('mineGoneH') : t('per', money(j.cents, j.currency))) + '</b><span class="mm-line" role="status">' + esc(t(j.ending ? 'mineGone' : 'mineNext', u)) + '</span></div>';
+    var bad = st === 'bad' ? red(t('mineFail'), t('mineFailS'), j.ending ? 'keep' : 'end') : '', off = st === 'busy' ? ' disabled aria-busy="true"' : '';
+    if (j.ending) return head + bad + (bad ? '' : '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-mm="keep"' + off + '>' + esc(t('mineBack')) + '</button>');
+    if (st === 'ask' || st === 'busy') return head + '<div class="ml-ask"><b>' + esc(t('mineAsk', u)) + '</b><span><button type="button" class="ld-btn ld-btn--danger" data-mm="end"' + off + '>' + esc(t('mineYes')) + '</button><button type="button" class="ld-btn ld-btn--glass" data-mm="no"' + off + '>' + esc(t('mineNo')) + '</button></span></div>';
+    return head + bad + (bad ? '' : '<button type="button" class="ld-btn ld-btn--glass ld-btn--block" data-mm="ask">' + esc(t('mineEnd')) + '</button>');
+  }
+  function mine() {
+    var old = D.querySelector('.ml-admin'); if (old) old.remove();
+    var s = D.createElement('section'), J = null; s.className = 'ml-admin ml-mine st-page'; s.setAttribute('data-ld-door', 'studio'); s.setAttribute('role', 'region'); s.setAttribute('aria-label', t('mineT'));
+    s.innerHTML = '<div class="ml-sheet"><header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(t('mineT')) + '</h1><span class="st-pg-sp"></span></header><div class="ml-b bx-pgb" id="mmb"></div></div>';
+    D.body.appendChild(s); var box = s.querySelector('#mmb');
+    function draw(st) { box.innerHTML = mineHTML(J, st || ''); var f = st === 'ask' && box.querySelector('[data-mm="no"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } }
+    function load() { J = null; draw(); call({action: 'mine'}).then(function (j) { J = j && typeof j.running === 'boolean' ? j : false; draw(); }).catch(function () { J = false; draw(); }); }
+    function set(on) { draw('busy'); call({action: 'cancel', on: on}).then(function (j) { if (!j || typeof j.running !== 'boolean') throw new Error('http'); J = j; draw(); }).catch(function () { draw('bad'); }); }
+    box.onclick = function (e) { var b = e.target.closest('[data-mm]'), k = b && b.getAttribute('data-mm'); if (!b || b.disabled) return; if (k === 'load') load(); else if (k === 'ask') draw('ask'); else if (k === 'no') draw(); else set(k === 'end'); };
+    load();
+  }
   /* the owner's row under "Only you": the price and whether people pay it */
   function priceLine() { if (!DONE) return t('checking'); var p = CENTS ? money(CENTS, CUR) : ''; return p ? t(OPEN ? 'pFree' : 'pOn', p) : t(OPEN ? 'pUnset' : 'pNone'); }
-  W.StudioMember = {priceTitle: function () { return t('members'); }, priceLine: priceLine, check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
+  W.StudioMember = {mine: mine, paid: function () { return PAID; }, mineHTML: mineHTML, priceTitle: function () { return t('members'); }, priceLine: priceLine, check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
     state: function () { return {signed: SIGNED, member: MEM === true ? true : MEM === false ? false : null, owner: OWN, open: OPEN, done: DONE, busy: BUSY, msg: MSG, cents: CENTS, currency: CUR}; }, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

@@ -34,6 +34,7 @@
     g4: ['Ask your channels and PDFs anything', 'Frag deine Kanäle und PDFs alles', 'Pregunta lo que quieras a tus canales y PDFs'],
     g5: ['Every lesson of the Creator School', 'Alle Lektionen der Creator School', 'Todas las lecciones de la Creator School'],   /* 30 Dec 2026: one subscription for everything in here */
     month: ['a month', 'im Monat', 'al mes'],
+    end: ['Pay month by month. End it any time, right here in the Studio.', 'Du zahlst Monat für Monat. Kündigen geht jederzeit, direkt hier im Studio.', 'Pagas mes a mes. Puedes cancelar cuando quieras, aquí mismo en el Studio.'],   /* 30 Dec 2026: true since member.js mine() */
     welcome: ['You’re a member. Go ahead.', 'Du bist Mitglied. Leg los.', 'Ya eres miembro. Adelante.'],
     preview: ['Preview: this is what people see', 'Vorschau: Das sehen die Leute', 'Vista previa: esto es lo que ve la gente']
   };
@@ -97,7 +98,7 @@
       '<h2 id="pwh" class="pw-h">' + esc(tx('title', L)) + '</h2><p id="pws" class="pw-sub">' + esc(sub) + '</p>' +
       '<p class="pw-lab">' + esc(tx('gets', L)) + '</p><ul class="pw-gets">' +
       [['pen', 'g1'], ['cam', 'g2'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5']].map(function (g) { return '<li>' + ic(g[0]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
-      (p ? '<p class="pw-price"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') + (W.StudioConnectCore ? '<p class="pw-sep">' + esc(W.StudioConnectCore.t('lmPrice', L, {n: W.StudioConnectCore.HELPER.name})) + '</p>' : '') +
+      (p ? '<p class="pw-price"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p><p class="pw-sep pw-end">' + esc(tx('end', L)) + '</p>' : '') + (W.StudioConnectCore ? '<p class="pw-sep">' + esc(W.StudioConnectCore.t('lmPrice', L, {n: W.StudioConnectCore.HELPER.name})) + '</p>' : '') +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pw-no" data-pw="x">' + esc(no) + '</button>' +
       (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') + '</div>';

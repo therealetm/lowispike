@@ -361,6 +361,7 @@
       '<section class="bx-k-pink"><div class="bx-h"><h3>' + esc(t('yWork')) + '</h3></div><div class="bx-g bx-rows">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
+    if (mineRow()) o += '<section class="bx-k-grey"><div class="bx-g bx-rows">' + mineRow() + '</div></section>';
     if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
     return o + '</div>';
   }
@@ -450,12 +451,15 @@
   function outlineOf(x) { var o = x && x.outline; if (!o) return []; if (typeof o === 'string') return o.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 6); return (Array.isArray(o) ? o : []).map(function (b) { return typeof b === 'string' ? b : b && (b.text || b.line || '') ; }).filter(Boolean).slice(0, 6); }
   /* 30 Dec 2026: the monthly price of the Creator Studio, the owner's first tile (studio/member.js) */
   function priceRow() { var M = W.StudioMember; return M && M.priceLine ? row('members', 'price', M.priceTitle(), M.priceLine()) : ''; }
+  /* 30 Dec 2026: someone who pays sees it and ends it themselves (studio/member.js mine) */
+  function mineRow() { var M = W.StudioMember; return M && M.paid && M.paid() ? row('mine', 'price', M.text('mineT'), M.text('mineS')) : ''; }
   function rowsHTML() {
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
     /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
     h += schoolRow() + aiRows(false) + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
+    h += mineRow();
     if (owner()) h += priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
   }
@@ -918,6 +922,7 @@
     if (k === 'pics') return picsPage();
     if (k === 'agent') return S.openAgent && S.openAgent();
     if (k === 'school') return W.StudioSchool && W.StudioSchool.open();
+    if (k === 'mine') return W.StudioMember && W.StudioMember.mine && W.StudioMember.mine();
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
     if (k === 'aimore') return aiMorePage();

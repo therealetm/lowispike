@@ -2972,3 +2972,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): one readable look in every mode; Day, Night and the hours only change the ground colour (`--gr`) and the world; the old light rules and `appearance.js` are deleted.
 - 30 Dec 2026 (night): the companion's old glass bubble, the menu pose, "Classic buttons" and the old card list are out of the code; in the tour the companion swims above the card.
 - 30 Dec 2026 (night): signing in and signing up are one page from the first tap to the Home Screen (name, birthday, email, password, companion, wishes, icon); the old setup sheet and the phone / browser questions are gone.
+- 30 Dec 2026 (night): someone who pays for the Studio can end it themselves; deleting an account stops its monthly payment first.

@@ -1,2 +1,1 @@
-supabase/tx/courses_20261230.sql
-supabase/tx/courses_check_20261230.sql
+supabase/tx/video_recipes_again_20261230.sql

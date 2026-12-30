@@ -6,7 +6,7 @@
 // One video = one text call to the app's own Google key; it waits when the transcription queue has to wait for Google's free limit,
 // stops by itself when every video is done, tries a video at most 3 times and never makes more than DAY calls a day.
 // Nothing here is logged beyond a row's number and a short reason.
-import { judge, prompt, SCHEMA } from "./rules.ts";
+import { again, judge, prompt, SCHEMA, SCHEMA2, short } from "./rules.ts";
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const TRIES = 3, DAY = 200;
@@ -20,11 +20,11 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 const patch = (item: number, b: Record<string, unknown>) => db("video_recipes?item=eq." + item, { method: "PATCH", body: b, prefer: "return=minimal" });
 
 type Ans = { ok: true; j: unknown } | { ok: false; wait: number };
-async function ask(text: string): Promise<Ans> {
+async function ask(text: string, schema: unknown): Promise<Ans> {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, wait: 0 };
   for (const model of MODELS) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(90_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt(text) }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 6000, responseMimeType: "application/json", responseSchema: SCHEMA } }) });
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 6000, responseMimeType: "application/json", responseSchema: schema } }) });
     if (r.status === 404) { await r.body?.cancel(); continue; }
     if (r.status === 429) { await r.body?.cancel(); return { ok: false, wait: 30 * 60_000 }; }
     if (!r.ok) { await r.body?.cancel(); return { ok: false, wait: 0 }; }
@@ -50,13 +50,14 @@ async function run() {
   await patch(row.item, { tries: row.tries + 1, asked_at: now, next_at: new Date(Date.now() + 5 * 60_000).toISOString() });   /* counted first: a run that dies has used one try, and the next run takes another video */
   const it = (await db("tx_items?id=eq." + row.item + "&select=text"))?.[0];
   if (!it || !it.text) return void await patch(row.item, { state: "no", why: "no words" });
-  const a = await ask(it.text);
+  const a = await ask(prompt(it.text), SCHEMA);
   if (!a.ok) {
     if (a.wait) await patch(row.item, { tries: row.tries, next_at: new Date(Date.now() + a.wait).toISOString() });   /* Google's limit is not the video's fault */
     else if (row.tries + 1 >= TRIES) await patch(row.item, { state: "no", why: "no answer" });
     return;
   }
-  const v = judge(a.j);
+  let v = judge(a.j);
+  if (v.state === "no" && short(v.why)) { const en = (a.j as { en?: unknown }).en, f = await ask(again(en), SCHEMA2); if (f.ok) v = judge({ ...(f.j as Record<string, unknown>), food: true, en }); }
   if (v.state === "no") return void await patch(row.item, { state: "no", why: v.why });
   const c = await cover(row.url);
   await patch(row.item, { state: "ok", why: "", rec: v.rec, thumb: c.thumb, creator: row.creator || c.handle, made_at: new Date().toISOString() });

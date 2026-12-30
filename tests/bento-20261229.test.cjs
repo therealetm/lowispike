@@ -129,3 +129,17 @@ test('the Kitchen is as tall as its food; a sheet takes the fixed frame and clos
   assert.match(C, /#kgOv\.kg-kitchen:not\(:has\(\.kg-sheet:not\(\[hidden\]\)\)\)\{height:auto!important;overflow:visible!important\}/);
   assert.match(K, /if \(sh\.hidden && !ov\.__re\) \{ const b = roomBody\(\); ov\.__top = b \? b\.scrollTop : 0; \}/); assert.match(K, /if \(b && ov\.__top\) b\.scrollTop = ov\.__top;/);
 });
+
+/* 30 Dec 2026: the pages behind Settings */
+test('the pages behind Settings are bento boxes: loaded with the widget room, a compartment per subject, no blur, no motion, no pills', () => {
+  const C = R('settings-box.css'), IX = R('index.html'), body = C.replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(IX.indexOf('href="settings-box.css') > IX.indexOf('href="ward-box.css'), 'after the widget room'); assert.match(C, /html:root:root:root:root:root:root:root body /, 'stronger than the sheets that come later'); assert.match(IX, /id="sbCss" data-tb-keep href="settings-box\.css/); assert.ok(R('sw.js').includes('"settings-box.css"'), 'offline too');
+  for (const c of ['.cme-sub .sb-s', '.atm-grouped .atm-sec', '.pd-row.pd-row', '.n1-sheet .n1-row', '#waPanel .wa-group', '.fbk-ov .fbk-text', '.rm-ob-rules']) assert.ok(C.includes(c), c);
+  assert.ok(!/blur\(|animation:|transition:|border-radius:(?:50%|999px)/.test(body)); assert.equal((body.match(/\{/g) || []).length, (body.match(/\}/g) || []).length, 'every rule is closed');
+});
+test('About, Privacy and Feedback write their compartments; every one that opens is closed', () => {
+  const n = (s, x) => s.split(x).length - 1, about = R('home-settings-sleep-v2.js'), chat = R('community-chat.js'), i = chat.indexOf('function settings(){const m=own()'), priv = chat.slice(i, chat.indexOf('\n', i)), fb = R('feedback.js');
+  assert.equal(n(about, '<section class="sb-s'), 4); assert.equal(n(about, '</section>'), n(about, '<section '));
+  assert.equal(n(priv, '<section class="sb-s'), 4); assert.equal(n(priv, '</section>'), 4); assert.ok(chat.includes("seenT:['What others see','Was andere sehen','Lo que ven los demás']"));
+  assert.equal(n(fb, '<section class="sb-s'), 1); assert.match(fb, /fbk-limits">' \+ esc\(t\.limits\) \+ '<\/p><\/section>'/);
+});

@@ -154,7 +154,6 @@
         editProfile: ['Edit profile', 'Profil bearbeiten', 'Editar perfil'],
         shareProfile: ['Share profile', 'Profil teilen', 'Compartir perfil'],
         tabMeals: ['Recipes', 'Rezepte', 'Recetas'],
-        tabPhotos: ['Photos', 'Fotos', 'Fotos'],
         tabLinks: ['Links', 'Links', 'Enlaces'],
         tabSaved: ['Saved', 'Gemerkt', 'Guardado'],
         tabsA: ['Your page: what to show', 'Deine Seite: was gezeigt wird', 'Tu página: qué mostrar'],
@@ -193,6 +192,16 @@
         privacy: ['Privacy & quiet hours', 'Privatsphäre & Ruhezeiten', 'Privacidad y horas de silencio'],
         copied: ['Link copied', 'Link kopiert', 'Enlace copiado'],
         copyA: ['Copy my link', 'Meinen Link kopieren', 'Copiar mi enlace'],
+        copyO: ['Copy the link to {n}', 'Link zu {n} kopieren', 'Copiar el enlace de {n}'],
+        copiedB: ['Copied', 'Kopiert', 'Copiado'],
+        /* 30 Dec 2026: my own page, tab Recipes: recipes and photos in one wall */
+        editAll: ['Edit posts', 'Beiträge bearbeiten', 'Editar publicaciones'],
+        editDone: ['Done', 'Fertig', 'Listo'],
+        delA: ['Delete: {n}', 'Löschen: {n}', 'Eliminar: {n}'],
+        delQ: ['Delete?', 'Löschen?', '¿Eliminar?'],
+        delOk: ['Deleted', 'Gelöscht', 'Eliminado'],
+        delNo: ['Not deleted. Check your connection and tap again.', 'Nicht gelöscht. Prüfe deine Verbindung und tippe noch einmal.', 'No se ha eliminado. Comprueba tu conexión y toca otra vez.'],
+        photoN: ['Photo', 'Foto', 'Foto'],
         nowOff: ['Your page is private now', 'Deine Seite ist jetzt privat', 'Tu página ahora es privada'],
         nowOn: ['Your page is public: {l}', 'Deine Seite ist öffentlich: {l}', 'Tu página es pública: {l}'],
         notSaved: ['Not saved. Try again in a moment.', 'Nicht gespeichert. Versuch es gleich noch einmal.', 'No se guardó. Inténtalo de nuevo en un momento.'],
@@ -281,7 +290,6 @@
         letter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="6" width="17" height="12.5" rx="2.4"/><path d="M4.5 7.5l7.5 6 7.5-6"/></svg>',
         lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
         meals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>',
-        photos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M4.5 15.5l4-4 4.5 4.5 2.5-2.5 4 4"/></svg>',
         links: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>',
         saved: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"/></svg>',
         chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>',
@@ -401,7 +409,7 @@
     /* "8 recipes · 86 % LOWiSCORE": the two numbers that are about the food. Never a follower number. */
     function statsHTML(st) {
         const k = KC(), l = lang(); if (!k || (st.phase === 'loading' && !st.list.length)) return '';
-        const c = whole(st.count), n = c != null ? c : st.list.length, many = c == null && n >= 60 && st.more;
+        const c = whole(st.count), n = (c != null ? c : st.list.length) + (st.feed ? (st.photos || []).length : 0), many = c == null && n >= 60 && st.more;   /* 30 Dec 2026: the same number as above the wall */
         const pc = hasPct() ? avgPct(st.list.map(pctOf)) : null;
         return '<p class="pb-stats"><span>' + esc(n === 1 ? k.t('oneRecipe', l) : k.t('nRecipes', l, { n: many ? '60+' : n })) + '</span>' +
             (pc != null ? '<i aria-hidden="true">·</i><span aria-label="' + esc(tr('pctA', { x: pc })) + '">' + esc(tr('pctLine', { x: pc })) + '</span>' : '') + '</p>';
@@ -429,10 +437,10 @@
        contact e-mail when the person shows it, and the page's link to copy or share. Nothing here is on the first screen twice. */
     function aboutHTML(st) {
         const k = KC(), p = st.p, l = lang(), own = ownView(st); if (!k) return '';
-        const kit = st.kit ? k.view(st.kit) : {}, c = kit.contact, lk = st.link ? st.link.replace(/^https:\/\//, '') : '';
+        const kit = st.kit ? k.view(st.kit) : {}, c = kit.contact;
         const F = W.LowiFollow, off = !own && !st.visitor && st.allowed === false && !(F && F.isFollowing && F.isFollowing(p.uid));
-        const acts = (own && lk ? '<button type="button" class="pb-pill" data-pp="copy" aria-label="' + esc(tr('copyA')) + '">' + IC.copy + '<span>' + esc(lk) + '</span></button>' : '') +
-            (!own && st.link ? '<button type="button" class="pb-pill" data-pp="share">' + IC.share + '<span>' + esc(tr('sharePageO')) + '</span></button>' : '') +
+        /* 30 Dec 2026 (the owner: "we don't have to have it twice"): the link stands under the name, a tap copies it there (page-kit-core.js headHTML) */
+        const acts = (!own && st.link ? '<button type="button" class="pb-pill" data-pp="share">' + IC.share + '<span>' + esc(tr('sharePageO')) + '</span></button>' : '') +
             (st.visitor ? '<button type="button" class="pb-pill pb-pill-on" data-pp="v-follow">' + IC.plus + '<span>' + esc(tr('visitorFollow')) + '</span></button>' : '');
         const body = '<div class="pb-ab">' + (kit.bio ? '<p class="pb-abio">' + esc(kit.bio) + '</p>' : '') + factsHTML(st) + statsHTML(st) + weightHTML(st) +
             (c && c.email && c.show ? '<a class="pb-pill pb-mail" href="mailto:' + esc(c.email) + '" aria-label="' + esc(tr('mailA', { n: p.n })) + '">' + k.IC.mail + '<span>' + esc(c.email) + '</span></a>' : '') +
@@ -459,7 +467,7 @@
     function footHTML(st) { const k = KC(); return k ? k.footHTML(st.kit || null, { l: lang(), made: st.visitor ? appUrl(st.gone ? '' : st.handle) : '' }) : ''; }
     function personHTML(st, o) {
         const p = st.p, lk = st.link ? st.link.replace(/^https:\/\//, '') : '';
-        return Object.assign({ name: p.n, link: lk, avatar: avatarHTML(st), corners: cornersHTML(st), acts: actsHTML(st), about: !st.blocked, photo: st.blocked || st.gone || !p.n ? '' : tr('photoA', { n: p.n }) }, o || {});
+        return Object.assign({ name: p.n, link: lk, copy: lk && !st.blocked && !st.gone && p.n ? tr(ownView(st) ? 'copyA' : 'copyO', { n: p.n }) + ': ' + lk : '', avatar: avatarHTML(st), corners: cornersHTML(st), acts: actsHTML(st), about: !st.blocked, photo: st.blocked || st.gone || !p.n ? '' : tr('photoA', { n: p.n }) }, o || {});
     }
     function pageHTML(st) {
         const k = KC(), l = lang(); if (!k || !k.bento) return '';
@@ -471,7 +479,7 @@
            until then the pictures' places are drawn, not one page that turns into the other */
         const own = ownView(st), wait = !st.visitor && !own && !st.kitDone, loading = (st.phase === 'loading' && !st.list.length) || (wait && st.list.length > 0), err = st.phase === 'error' && !st.list.length;
         /* quiet: my own empty page says what to add (the two dashed tiles), never "No recipes yet" */
-        const o = { l, own, loading, err, quiet: own, wall: !wait && !loading, acts: !!actsHTML(st), foot: !!foot, footHTML: foot, corner: st.ov ? 62 : 0, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
+        const o = { l, own, loading, err, quiet: own, wall: !wait && !loading, acts: !!actsHTML(st), link: !!personHTML(st).copy, foot: !!foot, footHTML: foot, corner: st.ov ? 62 : 0, addLinks: own && st.kitServer === 'yes', count: whole(st.count) != null ? Math.max(whole(st.count), st.list.length) : st.list.length };
         const B = st.B = k.bento(st.kit || null, wait ? 0 : st.list.length, boxOf(st), o), full = B.shape === 'wall', pc = full && hasPct() ? avgPct(st.list.map(pctOf)) : null;
         let h = k.bentoHTML(B, personHTML(st, wait ? { recipes: [] } : full ? { all: recipeItems(st, null, true), more: st.more && !st.visitor, plus: whole(st.count) == null && st.list.length >= PAGE && !!st.more, score: pc != null ? tr('pctLine', { x: pc }) : '' } : { recipes: recipeItems(st, 5) }), o);
         if (st.visitor && st.phase === 'loading' && !st.p.n) h = h.replace('class="pb', 'class="pb pb-loading');
@@ -532,9 +540,9 @@
         if (st.feed) {
             /* the Feed tab: the header compartment here (Edit and Share in its corner, About on a tap), the Feed's own tabs under it,
                and on its Recipes tab every recipe as the See-all mosaic */
-            const B = st.B = k && k.bento ? k.bento(st.kit || null, st.list.length, { w: el.clientWidth || W.innerWidth || 390 }, { l, only: 'head' }) : null;
+            const B = st.B = k && k.bento ? k.bento(st.kit || null, st.list.length, { w: el.clientWidth || W.innerWidth || 390 }, { l, only: 'head', link: !!personHTML(st).copy }) : null;
             el.innerHTML = B ? k.bentoHTML(B, personHTML(st), { l }) : '';
-            if (st.gridEl && st.gridEl.isConnected && k) st.gridEl.innerHTML = (st.phase === 'error' && !st.list.length ? k.recipesHTML({ shape: 'err' }, [], { l, err: true }) : k.gridHTML(allModel(st), { l, loading: st.phase === 'loading' && !st.list.length })) + footHTML(st);
+            if (st.gridEl && st.gridEl.isConnected && k) st.gridEl.innerHTML = (st.phase === 'error' && !st.list.length ? k.recipesHTML({ shape: 'err' }, [], { l, err: true }) : wallHead(st) + k.gridHTML(Object.assign(allModel(st), { recipes: wallItems(st) }), { l, edit: !!st.edit, loading: st.phase === 'loading' && !st.list.length && !(st.photos || []).length })) + footHTML(st);
             el.setAttribute('aria-label', tr('meA'));
         } else {
             el.innerHTML = pageHTML(st);
@@ -743,6 +751,34 @@
        In the app a page of its own (LowiR2: the round Back, one step); on the visitor page a full layer with its own Back and one
        history entry. A bar that stays (small round photo, "Lena's recipes", the count), then the mosaic (page-kit-core.js mosaic():
        big left + two, three, two + big right, three). A tap opens the recipe exactly as on the page. It grows from the tile. */
+    /* 30 Dec 2026 (the owner: "we don't need photos, that's extra ... every photo should be in the recipe"): on my own page the Recipes tab is
+       one wall: the meals from the chat and the photos and videos I posted (index.html hands them in as st.photos: { id, i, ts, html,
+       title, tag, armed }), newest first. While older recipes are still to load, a photo older than the last one waits for them. With st.edit every
+       tile has a minus: the first tap asks, the second deletes. A photo's taps stay index.html's (data-tr), a recipe's are here (del-meal). */
+    function wallItems(st) {
+        const l = lang(), ed = !!st.edit, over = on => (ed ? '<span class="pb-min" aria-hidden="true">−</span>' + (on ? '<span class="pb-delq">' + esc(tr('delQ')) + '</span>' : '') : '');
+        const rec = recipeItems(st, null, true).map((r, i) => Object.assign(r, { i, ts: +st.list[i].ts || 0 }, ed ? { act: 'data-pp="del-meal" data-id="' + esc(st.list[i].id) + '"', a: tr('delA', { n: r.title }), over: over(st.armed === String(st.list[i].id)) } : {}));
+        const last = st.more && rec.length ? rec[rec.length - 1].ts : 0;
+        const own = (st.photos || []).filter(p => !last || p.ts >= last).map(p => ({ ts: p.ts, title: p.title || '', a: ed ? tr('delA', { n: p.title || tr('photoN') }) : (p.title || tr('photoN')) + (p.tag ? ' · ' + p.tag : ''), html: p.html, over: over(p.armed),
+            act: ed ? 'data-tr="prof-x" data-k="mine" data-id="' + esc(p.id) + '"' : 'data-tr="pv-open" data-k="mine" data-i="' + p.i + '" data-id="' + esc(p.id) + '"' }));
+        return own.length ? rec.concat(own).sort((a, b) => b.ts - a.ts) : rec;
+    }
+    function wallHead(st) {
+        const n = st.list.length + (st.photos || []).length; if (!n) return '';
+        const c = whole(st.count), all = (c != null ? Math.max(c, st.list.length) : st.list.length) + (st.photos || []).length;
+        return '<div class="pp-gh pp-own-gh"><h2>' + all + (c == null && st.more ? '+' : '') + ' ' + esc(tr('tabMeals')) + '</h2><button type="button" class="fy-pedit' + (st.edit ? ' on' : '') + '" data-tr="prof-edit" data-k="mine">' + esc(tr(st.edit ? 'editDone' : 'editAll')) + '</button></div>';
+    }
+    async function delMeal(st, id) {
+        if (st.armed !== id) { st.armed = id; clearTimeout(st.armT); st.armT = setTimeout(() => { if (st.armed === id) { st.armed = ''; paint(st); } }, 4000); paint(st); return; }
+        clearTimeout(st.armT); st.armed = '';
+        try {
+            const R2 = W.LowiR2, x = R2 && R2.X && R2.X(); if (!x || !x.delMsg) throw new Error('offline');
+            await x.delMsg(id);
+            st.list = st.list.filter(m => String(m.id) !== id); if (whole(st.count) != null) st.count = Math.max(0, st.count - 1);
+            toast(tr('delOk'));
+        } catch (e) { toast(tr('delNo')); }
+        paint(st);
+    }
     function allModel(st) { const c = whole(st.count); return { name: st.p.n, avatar: avatarHTML(st), own: ownView(st), recipes: recipeItems(st, null, true), count: c != null ? Math.max(c, st.list.length) : st.list.length, plus: c == null && !!st.more, more: !!st.more && !st.visitor }; }
     function paintAll(st) {
         const el = st.allEl, k = KC(); if (!el || !el.isConnected || !k) return;
@@ -846,7 +882,7 @@
         try { const d = await rpc('meal_follow_state', { target: uid }); if (d && typeof d === 'object') { st.followers = +d.followers || 0; st.allowed = d.allowed !== false; paint(st); } } catch (e) { }
     }
     async function loadMine(force) {
-        if (!meId()) { my = { server: 'no', handle: '', on: false, at: Date.now() }; return my; }
+        if (!meId()) { my = { server: 'no', handle: '', on: false, at: 0 }; return my; }   /* 30 Dec 2026: not signed in YET is no answer to keep for a minute (the link stayed away after a quick start) */
         if (!force && my.at && Date.now() - my.at < 60000 && my.server !== 'unknown') return my;
         try { const d = await rpc('page_me'); if (!d || typeof d !== 'object') throw new Error('old'); my = { server: 'yes', handle: d.handle || '', on: !!d.on, ok: d.ok !== false, at: Date.now() }; }
         catch (e) { my = { server: missingFn(e) || /old/.test(String(e && e.message)) ? 'no' : (my.server === 'yes' ? 'yes' : 'no'), handle: my.handle, on: my.on, at: Date.now() }; }
@@ -1079,8 +1115,9 @@
         const title = t('pageOf', lang(), { n: st.p.n });
         return shareUrl({ title, url: l });
     }
-    function copy(s) {
-        const done = () => toast(tr('copied'));
+    function copy(s, b) {
+        /* the button itself says it (nothing pops up over the page); anywhere else it is a notice */
+        const done = () => { const x = b && b.isConnected && b.querySelector('span'); if (!x) { toast(tr('copied')); return; } if (b.classList.contains('is-ok')) return; const was = x.textContent; x.textContent = tr('copiedB') + ' ✓'; b.classList.add('is-ok'); setTimeout(() => { x.textContent = was; b.classList.remove('is-ok'); }, 2600); };
         try { if (W.navigator.clipboard && W.navigator.clipboard.writeText) { W.navigator.clipboard.writeText(s).then(done, () => fallbackCopy(s, done)); return; } } catch (e) { }
         fallbackCopy(s, done);
     }
@@ -1177,7 +1214,8 @@
         else if (a === 'photo') openPhoto(st, b);
         else if (a === 'share') sharePage(st);
         else if (a === 'share-me') shareMe(st);
-        else if (a === 'copy') { if (st.link) copy(st.link); }
+        else if (a === 'copy') { if (st.link) copy(st.link, b); }
+        else if (a === 'del-meal') delMeal(st, String(b.getAttribute('data-id') || ''));
         else if (a === 'get-link') { if (my.server === 'yes') openSwitchSheet(st); }
         else if (a === 'edit') edit();
         else if (a === 'edit-bday') edit('bday');
@@ -1221,7 +1259,7 @@
        into root's [data-pp-feed="head"] and, on the Recipes tab, the recipe mosaic into [data-pp-feed="grid"]. The two nodes are kept between redraws, so loading and taps go on while the tab is redrawn. */
     function feedTabs(kind) {
         const tab = (k, ic, key) => '<button type="button" role="tab" data-tr="list-tab" data-k="' + k + '" aria-selected="' + (kind === k) + '">' + ic + '<span>' + esc(tr(key)) + '</span></button>';
-        return '<div class="fy-ptabs pp-tabs" role="tablist" data-noi18n aria-label="' + esc(tr('tabsA')) + '">' + tab('meals', IC.meals, 'tabMeals') + tab('mine', IC.photos, 'tabPhotos') + tab('links', IC.links, 'tabLinks') + tab('saved', IC.saved, 'tabSaved') + '</div>';
+        return '<div class="fy-ptabs pp-tabs" role="tablist" data-noi18n aria-label="' + esc(tr('tabsA')) + '">' + tab('meals', IC.meals, 'tabMeals') + tab('links', IC.links, 'tabLinks') + tab('saved', IC.saved, 'tabSaved') + '</div>';
     }
     function feed(host, o) {
         o = o || {}; if (!host || !host.querySelector) return false;
@@ -1232,7 +1270,7 @@
             feedSt = { id: ++stN, uid, feed: true, el, gridEl: g, p: null, list: [], phase: 'loading', count: null, followers: null, allowed: null, link: myLink(), at: 0 };
         }
         const st = feedSt;
-        st.p = personOf(uid, ''); st.kind = o.kind || 'meals'; st.scroller = (host.closest && host.closest('.rm-feed')) || null; st.link = myLink();
+        st.p = personOf(uid, ''); st.kind = o.kind || 'meals'; st.photos = Array.isArray(o.photos) ? o.photos : []; if (st.edit !== !!o.edit) { st.edit = !!o.edit; st.armed = ''; } st.scroller = (host.closest && host.closest('.rm-feed')) || null; st.link = myLink();
         const a = host.querySelector('[data-pp-feed="head"]'), b = host.querySelector('[data-pp-feed="grid"]');
         if (a) a.replaceWith(st.el);
         if (b) b.replaceWith(st.gridEl); else if (st.gridEl.parentNode) st.gridEl.remove();

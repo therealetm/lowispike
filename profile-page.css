@@ -119,6 +119,16 @@ button.pb-me { cursor: pointer; }
 .pb-abt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; min-width: 120px; max-width: 100%; margin: 0; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: center; -webkit-tap-highlight-color: transparent; }
 button.pb-abt { cursor: pointer; }
 .pb-avb:focus-visible, .pb-abt:focus-visible { outline: 3px solid var(--pb-teal); outline-offset: 2px; }
+/* 30 Dec 2026: the link stands once, under the name, and a tap copies it (page-kit-core.js headHTML m.copy) */
+.pb-lk { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; min-height: 30px; margin: 4px 0 0; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(94,234,212,.42); background: rgba(94,234,212,.08);
+    color: var(--pb-teal) !important; font: inherit; font-size: 13px !important; font-weight: 650; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pb-lk span { font-size: inherit !important; color: inherit !important; }
+.pb-lk::after { content: ""; position: absolute; inset: -4px -8px -10px; }   /* 44 px to touch */
+.pb-lk span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-lk svg { flex: none; width: 15px; height: 15px; }
+.pb-lk.is-ok { color: #04222a !important; background: var(--pb-teal); border-color: transparent; } .pb-lk.is-ok svg { display: none; }
+.pb-lk:focus-visible { outline: 3px solid var(--pb-teal); outline-offset: 2px; }
+.pb-lg .pb-lk { font-size: 15px !important; min-height: 32px; }
 .pb-do { display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 400px; margin-top: 8px; }
 .pb-do .pb-pill { flex: 1 1 0; min-width: 0; padding: 0 10px; border-color: rgba(255,255,255,.28); border-radius: 14px; font-size: 15px; }
 .pb-do .pb-pill-on { border-color: transparent; }
@@ -397,6 +407,14 @@ html.pb-all-open, html.pb-all-open body { overflow: hidden; }
 @media (max-width: 359px) { .pb-atx { left: 6px; right: 5px; bottom: 6px; } }
 .pb-a-big-l .pb-atx, .pb-a-big-r .pb-atx, .pb-a-wide .pb-atx, .pb-a-half .pb-atx { left: 12px; right: 12px; bottom: 11px; font-size: 16px; font-weight: 800; }
 .pb-chip { position: absolute; z-index: 2; top: 7px; left: 7px; display: flex; }
+/* 30 Dec 2026: my own photos and videos between my recipes (profile-page.js wallItems), and the minus on every tile while editing */
+.pb-own > .fy-bg, .pb-own > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pb-own > .fy-gti { z-index: 2; } .pb-own > .pb-vis { position: absolute; z-index: 2; left: 7px; top: 7px; max-width: calc(100% - 14px); padding: 4px 8px; border-radius: 8px; background: rgba(8,12,14,.82); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.2; }
+.pb-min { position: absolute; z-index: 3; top: 6px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #e5262b; color: #fff; font-size: 22px; font-weight: 800; line-height: 1; box-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.pb-delq { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 6px; background: rgba(200,24,30,.86); color: #fff; font-size: 16px; font-weight: 800; text-align: center; }
+.pb-ed .fy-gti { display: none; }
+/* a post opened from the wall is full screen: the menu bar never covers its name and words */
+html.pv-open #rdDock { display: none !important; }
 .pb-allgrid > :first-child { border-top-left-radius: 22px; }
 /* 28 Dec 2026: the page of somebody without a channel (page-kit-core.js wallPage): every recipe in the box itself, few ones big */
 .pb-gal { min-width: 0; }

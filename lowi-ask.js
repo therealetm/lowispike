@@ -247,8 +247,8 @@
         if (x.img) { const host = ext ? (/youtu/i.test(ext) ? 'youtube.com' : /instagram/i.test(ext) ? 'instagram.com' : 'tiktok.com') : 'LOWiSPIKE';
             return '<button type="button" class="ak-card pv' + (ext ? ' vid' : '') + '" data-ak="go" data-i="' + i + '" aria-label="' + esc(title + ', ' + sub) + '"><span class="ak-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(x.img) + '">' + (ext ? '<i class="ak-play" aria-hidden="true"></i>' : '') + '</span><span class="ak-pt"><b>' + esc(title) + '</b><small><em>' + esc(host) + '</em> · ' + esc(sub) + '</small></span></button>'; }
         return '<button type="button" class="ak-card" data-ak="go" data-i="' + i + '"><span class="ak-ci" aria-hidden="true">' + (ext ? '▶' : x.kind === 'chat' ? '💬' : '✨') + '</span><span class="ak-ct"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span><span class="ak-cg" aria-hidden="true">›</span></button>'; }).join(''); }
-    function goLink(x) { if (!x) return;
-        if (x.url) { try { W.open(x.url, '_blank', 'noopener'); } catch (e) { location.href = x.url; } return; }
+    function goLink(x, b) { if (!x) return;
+        if (x.url) { if (W.LowiTikTok && W.LowiTikTok.open({ url: x.url }, b)) return; try { W.open(x.url, '_blank', 'noopener'); } catch (e) { location.href = x.url; } return; }
         if (GUEST) return guestSend('');
         close(); setTimeout(() => { try { if (x.kind === 'chat') { if (W.LowiOpenChat) W.LowiOpenChat(); } else if (W.LowiOpenPost) W.LowiOpenPost(x.id); } catch (e) {} }, 300); }
     function shareData() { let n = 0; return { v: 2, m: msgs.filter(x => !x.wait).slice(-12).map(x => { const o = [x.role === 'user' ? 'u' : 'a', String(x.text || '').slice(0, 1200), 0]; if (x.img && n < 4 && String(x.img).length < 60000) { o[2] = 1; o[3] = x.img; n++; } if (x.links && x.links.length) { while (o.length < 4) o.push(''); o[4] = x.links; } return o; }) }; }
@@ -329,7 +329,7 @@
                 else if (k === 'mic') { try { if (W.LowiMic && W.LowiMic.dictate) W.LowiMic.dictate(ta, st => { b.classList.toggle('on', st === 'listen'); }); } catch (x) { } }
                 else if (k === 'unpend') pend(null);
                 else if (k === 'share') shareChat();
-                else if (k === 'go') { const box = b.closest('[data-mi]'), mm = box && msgs[+box.dataset.mi]; goLink(mm && mm.links && mm.links[+b.dataset.i]); }
+                else if (k === 'go') { const box = b.closest('[data-mi]'), mm = box && msgs[+box.dataset.mi]; goLink(mm && mm.links && mm.links[+b.dataset.i], b); }
                 else if (k === 'send') { const v = ta.value; ta.value = ''; if (el.__grow) el.__grow(); sendNow(v); } else if (k === 'chip') { if (GUEST) guestSend(t(b.dataset.c)); else send(t(b.dataset.c)); } });
             /* the box grows with the text (up to about 6 lines); Send lights up when there is something to send */
             const grow = () => { const ta = el && el.querySelector('textarea'); if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 168) + 'px'; el.classList.toggle('ak-has', !!ta.value.trim() || !!PEND); };

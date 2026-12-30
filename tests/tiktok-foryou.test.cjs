@@ -56,15 +56,16 @@ test('the video id comes from the server (short links too) or the link; the app 
 });
 
 /* a tiny Home Screen page: records navigations and timers */
-function page({ ua = IPHONE, standalone = true } = {}) {
+function page({ ua = IPHONE, standalone = true, found = '' } = {}) {
   const L = {}, timers = [], log = { nav: [] };
   const document = { visibilityState: 'visible', documentElement: { lang: 'de' }, addEventListener: (t, f) => { (L[t] = L[t] || []).push(f); }, querySelectorAll: () => [] };
   const loc = { _h: 'https://therealetm.github.io/lowispike/', get href() { return this._h; }, set href(u) { log.nav.push(String(u)); } };
   const win = { document, location: loc, navigator: { userAgent: ua, standalone, platform: 'iPhone', maxTouchPoints: 5 },
     matchMedia: q => ({ matches: standalone && /standalone/.test(q) }), setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() {},
+    localStorage: { _: {}, getItem(k) { return k in this._ ? this._[k] : null; }, setItem(k, v) { this._[k] = String(v); }, removeItem(k) { delete this._[k]; } }, LOWI_CFG: { url: 'https://x.supabase.co' },
     sessionStorage: { getItem: () => null, setItem() {} }, toast: m => { log.toast = m; } };
-  win.window = win;
-  vm.runInNewContext(read('tiktok-open.js'), { window: win, document, navigator: win.navigator, URL, JSON, Date, Array, String, Number });
+  win.window = win; log.asked = 0;
+  vm.runInNewContext(read('tiktok-open.js'), { window: win, document, navigator: win.navigator, URL, JSON, Date, Array, String, Number, Object, fetch: async () => { log.asked++; if (!found) throw new Error('offline'); return { json: async () => ({ ok: true, meta: { vid: found, thumb: '' } }) }; } });
   return { win, document, log, timers, L };
 }
 const POST = { id: 'tmvnlfx69jobzd', url: 'https://vm.tiktok.com/ZGdCv8Hje/', meta: { vid: '7696524020799327520' } };
@@ -107,7 +108,7 @@ test('the app took it (page went to the background): no hint, the next tap goes 
 test('Safari tab, Android or desktop: the plain https link (the system hands it to the app); no id: the link too', () => {
   assert.equal(page({ standalone: false }).win.LowiTikTok.open(POST, null), false);
   assert.equal(page({ ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8)' }).win.LowiTikTok.open(POST, null), false);
-  assert.equal(page().win.LowiTikTok.open({ url: 'https://vm.tiktok.com/ZGdCv8Hje/' }, null), false);
+  assert.equal(page().win.LowiTikTok.open({ url: 'https://youtu.be/dQw4w9WgXcQ' }, null), false, 'only TikTok');   /* 30 Dec 2026: a short TikTok link without its number is looked up first (test below); before, it went to the in-app sheet and left a white page */
   const html = read('index.html');
   assert.ok(html.includes('if (ex && ex.plat === "tiktok" && window.LowiTikTok && LowiTikTok.open(p, b)) break;\n      window.open(u, "_blank", "noopener");'));
   assert.ok(html.includes('<script src="tiktok-open.js?v='));
@@ -156,4 +157,54 @@ test('server: oEmbed with a page fallback, the picture copied into our storage, 
   const html = read('index.html');
   assert.ok(html.includes('function fyHealThumbs(){') && /fyHealThumbs\(\); load\(\); retryShares\(\); const list = feed\(\);/.test(html));
   assert.ok(html.includes('if (TT && was && was.meta && TT.stable(was.meta.thumb)'), 'a re-send keeps the stored picture');
+});
+
+/* 30 Dec 2026 (Emmanuel: "when coming back we're on this white page where you can barely see the back button") */
+const SHORT = { url: 'https://vm.tiktok.com/ZGdCv8Hje/' }, wait = () => new Promise(r => setTimeout(r, 5));
+const button = () => ({ a: {}, setAttribute(k, v) { this.a[k] = v; }, removeAttribute(k) { delete this.a[k]; }, getAttribute(k) { return this.a[k] || null; }, closest: () => null });
+
+test('a short link: the video\'s number is looked up, then the TikTok app opens; the next time without asking', async () => {
+  const { win, log } = page({ found: '7696524020799327520' }), b = button();
+  assert.equal(win.LowiTikTok.open(SHORT, b), true); assert.equal(b.a['aria-busy'], 'true', 'the button shows that it works');
+  assert.equal(win.LowiTikTok.open(SHORT, b), true); await wait(); assert.equal(log.asked, 1, 'a second tap does not ask again');
+  assert.deepEqual(log.nav, ['snssdk1233://aweme/detail/7696524020799327520']); assert.equal(b.a['aria-busy'], undefined);
+  win.LowiTikTok.open(SHORT, b); assert.equal(log.asked, 1); assert.equal(log.nav.length, 2);
+});
+
+test('the number cannot be found: the page says how to go on, and the next tap opens the browser', async () => {
+  const { win, log } = page(), b = button();
+  assert.equal(win.LowiTikTok.open(SHORT, b), true); await wait();
+  assert.deepEqual(log.nav, []); assert.match(log.toast, /Nochmal tippen/); assert.equal(win.LowiTikTok.open(SHORT, b), false);
+});
+
+test('a slow opening is not "no TikTok app": the next video goes to the app again, never to the white sheet', () => {
+  const { win, document, log, timers, L } = page();
+  win.LowiTikTok.open(POST, button()); timers.find(t => t[1] === 2500)[0]();   /* the phone still asks "Open in TikTok?" */
+  document.visibilityState = 'hidden'; L.visibilitychange.forEach(f => f()); document.visibilityState = 'visible';
+  assert.equal(win.LowiTikTok.open(POST, button()), true); assert.equal(log.nav.length, 2);
+  log.toast = ''; timers.filter(t => t[1] === 2500)[1][0](); assert.equal(log.toast, '', 'the app was seen to open: no word about a missing app');
+});
+
+test('the app is gone after all: the second time in a row the way to the browser is there', () => {
+  const { win, log, timers } = page(); win.localStorage.setItem('lowi.tt.app', '1');
+  win.LowiTikTok.open(POST, button()); timers.filter(t => t[1] === 2500)[0][0](); assert.equal(log.toast, undefined);
+  win.LowiTikTok.open(POST, button()); timers.filter(t => t[1] === 2500)[1][0](); assert.match(log.toast, /Keine TikTok-App/);
+  assert.equal(win.LowiTikTok.open(POST, button()), false);
+});
+
+test('a post with our picture but no number: the number is in the picture\'s name', () => {
+  assert.equal(TT.vidOf({ url: SHORT.url, meta: { thumb: 'https://abc.supabase.co/storage/v1/object/public/media/tiktok/7696524020799327520.jpg' } }), '7696524020799327520');
+  assert.equal(TT.vidOf({ url: SHORT.url, meta: { thumb: 'https://p16.tiktokcdn.com/7696524020799327520.jpg' } }), '');
+});
+
+test('plain links to a TikTok video take the same way; a creator\'s page, other sites and a handled tap do not', () => {
+  const { log, L } = page(), click = (href, done) => { const e = { defaultPrevented: !!done, target: { closest: () => ({ href, closest: () => null }) }, preventDefault() { this.stopped = true; } }; L.click.forEach(f => f(e)); return !!e.stopped; };
+  assert.equal(click('https://www.tiktok.com/@lena/video/7696524020799327520'), true); assert.equal(log.nav.length, 1);
+  assert.equal(click('https://www.tiktok.com/@lena'), false); assert.equal(click('https://youtu.be/dQw4w9WgXcQ'), false); assert.equal(click('https://www.tiktok.com/@lena/video/7696524020799327520', true), false);
+  assert.equal(log.nav.length, 1);
+});
+
+test('every place that opens a TikTok video goes this way: the companion\'s links, the answer panel, recipes, the course, the Studio', () => {
+  for (const f of ['lowi-ask.js', 'redesign-p2.js', 'video-recipes.js', 'course.js', 'fy-embed.js']) assert.match(read(f), /LowiTikTok\.open\(/, f);
+  assert.match(read('lowi-ask.js'), /goLink\([^)]*, b\)/); assert.match(read('studio/index.html'), /<script src="\.\.\/tiktok-open\.js\?v=\d+"><\/script>/);
 });

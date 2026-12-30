@@ -339,7 +339,9 @@ test('"+N more", Codes and About are boxes too: the rest of the links, codes tha
     assert.match(read('page-kit.js'), /closest\('\[data-pk\]'\)/, 'the copy tap is the one page-kit.js already handles');
     /* About: the whole sentence, the chips, "N recipes · NN % LOWiSCORE", the weight (mine), the page's link */
     const a = pp.indexOf('    function aboutHTML(st) {'), about = pp.slice(a, pp.indexOf('\n    }\n', a));
-    assert.match(about, /factsHTML\(st\) \+ statsHTML\(st\) \+ weightHTML\(st\) \+/); assert.match(about, /data-pp="copy"/); assert.match(about, /data-pp="v-follow"/);
+    assert.match(about, /factsHTML\(st\) \+ statsHTML\(st\) \+ weightHTML\(st\) \+/); assert.match(about, /data-pp="v-follow"/);
+    /* changed 30 Dec 2026 (the owner: "we don't need photos, that's extra ... every photo should be in the recipe"; the link "twice ... below the profile ... automatically copies"): the link is no longer here, it is the button under the name */
+    assert.ok(!/data-pp="copy"/.test(about) && !about.includes('st.link.replace'), 'the link stands once on a page'); assert.match(K.headHTML({ name: 'Lena', about: true, photo: 'See the photo', avatar: '', link: 'lowispike.com/@lena', copy: 'Copy my link: lowispike.com/@lena' }, '', { l: 'en' }), /<button type="button" class="pb-lk" data-pp="copy" aria-label="Copy my link: lowispike\.com\/@lena"><span>lowispike\.com\/@lena<\/span><svg/);
     assert.match(about, /return k\.boxWrap\(own \? tr\('aboutMe'\) : tr\('aboutT', \{ n: p\.n \}\), '', body, \{ l \}, ' pb-about'\);/);
     assert.match(K.headHTML({ name: 'Lena', about: true }, '', { l: 'es' }), /data-pb="open" data-k="about" aria-expanded="false" aria-label="Sobre Lena: abre los detalles"/);
     assert.match(K.headHTML({ name: 'Lena' }, '', { l: 'en' }), /<div class="pb-me">/, 'without About the header is not a button');

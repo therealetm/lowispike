@@ -546,7 +546,8 @@
     function rowSizes(S, shape, o, u, big, gap) {
         const R = Math.round, rows = [], only = o.only;
         const act = o.acts ? (big ? 56 : 54) : 0;   /* 28 Dec 2026: the row of buttons under the name (another member's page) */
-        if (only !== 'links') rows.push(big ? { k: 'head', min: 156 + act, ideal: 196 + act, max: 196 + act } : { k: 'head', min: 124 + act, ideal: 146 + act, max: 146 + act });
+        const lk = o.link ? 20 : 0;   /* 30 Dec 2026: the link under the name is a button (30 px and its air) and no longer a line (16 px) */
+        if (only !== 'links') rows.push(big ? { k: 'head', min: 156 + act + lk, ideal: 196 + act + lk, max: 196 + act + lk } : { k: 'head', min: 124 + act + lk, ideal: 146 + act + lk, max: 146 + act + lk });
         if (only === 'head') { /* the header alone */ }
         else if (shape === 'add') rows.push(big ? { k: 'rec', min: 64, ideal: 64, max: 64 } : { k: 'rec', min: 56, ideal: 56, max: 56 });
         else if (shape === 'err') rows.push(big ? { k: 'rec', min: 96, ideal: 108, max: 120 } : { k: 'rec', min: 84, ideal: 96, max: 104 });
@@ -818,10 +819,13 @@
        big, and the name with the lines under it opens About; acts is ONE row of buttons under them, nothing hangs in the corners. */
     function headHTML(m, bio, o) {
         const l = o.l, name = m.name || '';
+        /* 30 Dec 2026 (the owner: the link "below the profile so that when you click on it, it's automatically copied ... we don't have to
+           have it twice"): with copy (its spoken name) the link is a button of its own under the name; a tap copies it. It stands nowhere else. */
+        const cp = m.photo && m.link && m.copy;
         const words = '<span class="pb-n"><b>' + esc(name) + '</b>' + (m.about ? '<i aria-hidden="true">' + IC.chev + '</i>' : '') + '</span>' +
-            (m.link ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
+            (m.link && !cp ? '<span class="pb-l">' + esc(m.link) + '</span>' : '') + (bio ? '<span class="pb-bio">' + esc(bio) + '</span>' : '');
         const about = (cls, inner) => (m.about ? '<button type="button" class="' + cls + '" data-pb="open" data-k="about" aria-expanded="false" aria-label="' + esc(t('aboutA', l, { n: name })) + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>');
-        const me = m.photo ? '<div class="pb-me pb-me2"><button type="button" class="pb-av pb-avb" data-pp="photo" aria-haspopup="dialog" aria-label="' + esc(m.photo) + '">' + (m.avatar || '') + '</button>' + about('pb-abt', words) + (m.acts || '') + '</div>'
+        const me = m.photo ? '<div class="pb-me pb-me2"><button type="button" class="pb-av pb-avb" data-pp="photo" aria-haspopup="dialog" aria-label="' + esc(m.photo) + '">' + (m.avatar || '') + '</button>' + about('pb-abt', words) + (cp ? '<button type="button" class="pb-lk" data-pp="copy" aria-label="' + esc(m.copy) + '"><span>' + esc(m.link) + '</span>' + IC.copy + '</button>' : '') + (m.acts || '') + '</div>'
             : about('pb-me', '<span class="pb-av">' + (m.avatar || '') + '</span>' + words);
         return '<div class="pb-c pb-head' + (m.photo && m.acts ? ' pb-has-do' : '') + '">' + me + '<h1 class="pb-sr">' + esc(name) + '</h1>' + (m.corners || '') + '</div>';
     }
@@ -930,8 +934,10 @@
         if (o.loading && !list.length) return '<div class="pb-allgrid" aria-busy="true">' + mosaic(6).map(k => '<span class="pb-t pb-a pb-a-' + k + ' pb-sk"></span>').join('') + '</div>';
         if (!list.length) return '<div class="pb-allempty"><b>' + esc(t('allEmptyT', l)) + '</b><p>' + esc(m.own ? t('allEmptyMe', l) : t('allEmptyO', l, { n: m.name || '' })) + '</p>' +
             (m.own ? '<button type="button" class="pb-pill pb-pill-on" data-pp="camera">' + esc(t('openCam', l)) + '</button>' : '') + '</div>';
-        return '<div class="pb-allgrid">' + list.map((r, i) => '<button type="button" class="pb-t pb-a pb-a-' + shape[i] + '" data-pp="meal" data-i="' + i + '" aria-label="' + esc(r.a || r.title) + '">' +
-            imgHTML(r.src, 'pb-bg') + (r.chip ? '<span class="pb-chip">' + r.chip + '</span>' : '') + '<span class="pb-atx">' + esc(r.title) + '</span></button>').join('') + '</div>' + (m.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
+        /* 30 Dec 2026 (the owner: "every photo should be in the recipe"): an item may bring its own attributes (act) and picture (html):
+           the person's own photos stand between the recipes on their own page (profile-page.js wallItems); i: the recipe's own number */
+        return '<div class="pb-allgrid' + (o.edit ? ' pb-ed' : '') + '">' + list.map((r, i) => '<button type="button" class="pb-t pb-a pb-a-' + shape[i] + (r.act ? ' pb-own' : '') + '" ' + (r.act || 'data-pp="meal" data-i="' + (r.i != null ? r.i : i) + '"') + ' aria-label="' + esc(r.a || r.title) + '">' +
+            (r.html || imgHTML(r.src, 'pb-bg')) + (r.over || '') + (r.chip ? '<span class="pb-chip">' + r.chip + '</span>' : '') + '<span class="pb-atx">' + esc(r.title) + '</span></button>').join('') + '</div>' + (m.more ? '<div class="pp-more-sent" aria-hidden="true"></div>' : '');
     }
     /* "See all": a bar that stays (small round photo, "Lena's recipes", the count) and the mosaic. m as gridHTML + { avatar, count,
        plus (the count is "60+") }. o: { l, back: true draws the window's own Back (the visitor page; in the app the page has the round Back) } */

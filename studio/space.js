@@ -28,7 +28,8 @@
     vid: ['My clips', 'Meine Clips', 'Mis clips'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
     mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Film yourself', 'Selbst filmen', 'Grábate'], filmS: ['With the camera', 'Mit der Kamera', 'Con la cámara'],
-    mkTalk: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI, from a meal photo', 'KI, aus einem Essensfoto', 'IA, con una foto de comida'],
+    mkText: ['Text video', 'Text-Video', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
+    mkTalk: ['Talking video', 'Sprech-Video', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI voice over your meal', 'KI-Stimme über deinem Essen', 'Voz de IA sobre tu plato'],
     switchA: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'],
     eVidT: ['No clips yet', 'Noch keine Clips', 'Aún no hay clips'],
     eVidS: ['Film your first one. Videos you save show up here.', 'Film dein erstes. Gespeicherte Videos erscheinen hier.', 'Graba el primero. Los vídeos que guardes aparecen aquí.'],
@@ -158,14 +159,15 @@
   var SV = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   var MKI = {
     talk: '<svg ' + SV + '><circle cx="9" cy="8" r="4"/><path d="M2.5 20c.6-3.800 3.200-5.800 6.500-5.800s5.900 2 6.500 5.800"/><path d="M17 6.500a4 4 0 0 1 0 4M19.600 4.500a7 7 0 0 1 0 8"/></svg>',
+    text: '<svg ' + SV + '><rect x="5" y="2.500" width="14" height="19" rx="3"/><path d="M8.500 13h7M8.500 16.500h4.500M12 6v4M10 6h4"/></svg>',
     food: '<svg ' + SV + '><path d="M3 11h18a9 9 0 0 1-5.500 8.300V21h-7v-1.700A9 9 0 0 1 3 11z"/><path d="M8.500 7.500c-1-1.200 1-2.300 0-3.500M12.500 7.500c-1-1.200 1-2.300 0-3.500M16.500 7.500c-1-1.200 1-2.300 0-3.500"/></svg>'
   };
   /* 29 Dec 2026, night: the page is a bento box (../bento.css; Emmanuel: "you actually want the bento box design everywhere"). The three
-     ways to make a video are one group: on the left the camera, a tall red compartment with the big round record button in it (it lay
+     ways to make a video are one group (30 Dec 2026: four, the silent one with a text on it too): on the left the camera, a tall red compartment with the big round record button in it (it lay
      over the tiles at the foot of the page before and covered their names), on the right the two AI ones. */
   function mkCard(act, ico, a, b, hue) { return '<button type="button" class="bx-t bx-3 cs-mk bx-k-' + hue + '" data-h="' + act + '"><span class="bx-i cs-mk-i" aria-hidden="true">' + MKI[ico] + '</span><span class="cs-mk-tx"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; }
   function doing() {
-    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
+    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
     var film = '<button type="button" class="bx-t bx-high cs-film bx-k-red' + (mk ? ' bx-3' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
     return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
   }

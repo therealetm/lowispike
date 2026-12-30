@@ -5485,3 +5485,19 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - **A row is always full:** with one or two AI videos the last place is "New video"; "Everything" among the creators is as wide as the places that would stay empty; an odd last menu tile takes the whole row.
 
 **Consequences:** `profile-page.css` keeps its own `.pb` classes (the creator page also runs on `u/` alone). The lessons exist in English only; the German and Spanish School say so.
+
+## 2026-12-30 — Copy a video in which nobody talks: "Text video" is its own sort
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026: "some of the creators don't even talk ... what the user wants to copy is their environment. The text on screen", "Muse could put the text on screen in it itself ... Or ... no text on screen, so that we can then do it manually ourselves within our app", "if no clothes has been added ... the outfit and the selfie is then picked. But I can also upload an outfit, or just pick the outfit from the video", "highlighted in the bento box")
+
+**Context:** Make a video knew one sort of video: somebody talks. Many videos people save are silent: a person, a place, a text. The page asked "What do you say?" for them, wanted a voice, and hid place and clothes behind one word, "Look". The photo of clothes could show as an empty square.
+
+**Decision:**
+- Two sorts on top of Make a video: **You talk** and **Text video** (nobody talks). Picking a saved video with a text on it and hardly a word spoken (`silent`) switches by itself. The Studio front shows four ways beside each other: film yourself, Talking video, Text video, Cooking video (a voice over your meal).
+- Place and clothes are a compartment each and say in words what they are set to. Place: like in the video (the default with a video) / a photo of my place / one of the saved places. Clothes: as in my photo (the default) / like in the video / a photo of an outfit / in words.
+- The text: the same in my language, my own version, or typed. The text of the saved video stands there.
+- Who puts it on: the helper (it is laid on in the cut, never drawn by a generator, because those misspell), or the person: the video comes without a letter, with the finished text beside it, and "Put my text on it" opens it in the Studio's own text page with the text already on it.
+- A text video always goes to the person's helper; it asks for no voice, needs no sound, and its cost list has no voice row. Same rules as before: a free preview first, the paid video only after the person's yes.
+- Photos of clothes and place are kept as text (base64) like the selfie, because an iPhone can lose a stored file. One that cannot be shown is taken out and said.
+
+**Consequences:** The job has `format: "text"`, `burn`, `clothes: "video"` and a fourth input name, `place.jpg`. A talking video is told exactly what it was told before. The server has to be live before the page. Tests: `tests/studio-text-20261230.test.cjs`.

@@ -84,7 +84,7 @@ test('the jobs: a food job carries the person\'s own photo; both kinds say how t
   const t = CC.talkJobOf({ text: 'I talk about my granola today', say: 'typed' });
   for (const j of [f, t]) assert.match(j.rules[j.rules.length - 1], /back the way you were told/);
   for (const j of [f, t]) assert.match(j.rules[j.rules.length - 1], /Never post/);
-  assert.deepEqual(CC.JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg']);
+  assert.deepEqual(CC.JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg', 'place.jpg']);   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): a photo of the place. Before: three */
 });
 
 /* ---------------- the real function file against a stand-in database and file store (tests/studio-world.cjs since the night of 29 Dec) ---------------- */
@@ -281,8 +281,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=9"></script>'));
-  for (const tag of ['connect.css?v=12', 'connect-core.js?v=10', 'home.js?v=24', 'ai-media.js?v=19', 'food-video-core.js?v=8', 'remix.js?v=15', 'remix-core.js?v=12']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=10"></script>'));
+  for (const tag of ['connect.css?v=12', 'connect-core.js?v=11', 'home.js?v=25', 'ai-media.js?v=19', 'food-video-core.js?v=8', 'remix.js?v=16', 'remix-core.js?v=13']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
 });
 
 test('the decision is written down, with its limits', () => {

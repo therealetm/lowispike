@@ -381,15 +381,21 @@
      o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic,
      thumb (29 Dec 2026, evening: the video's picture), seen (what was noted while it was watched: its real length, its first picture)} */
   function talkJob(o) {
-    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), said = text(w.transcript || w.onscreen, LIMITS.jobWords), sn = seenOf(o.seen || (card && card.seen));
+    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), mute = o.format === 'text' && o.make !== 'photo', said = text((mute ? w.onscreen || w.transcript : w.transcript || w.onscreen), LIMITS.jobWords), sn = seenOf(o.seen || (card && card.seen));
     var mode = typed ? 'typed' : card ? sayMode(o.say) : 'own';
     var link = card ? linkOf(card.link) : '';
-    if (mode === 'same' && words(said) < LIMITS.minWords && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
-    var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || 'Talking video';
-    return {kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
+    if (mode === 'same' && words(said) < (mute ? 2 : LIMITS.minWords) && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
+    var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || (mute ? 'Text video' : 'Talking video');
+    var more = {};      /* 30 Dec 2026: nobody speaks, the text says it (format, burn: who puts it on); the place and the clothes the person chose */
+    if (mute) { more.format = 'text'; more.burn = o.burn !== false; }
+    if (o.placePic === true) more.placePic = true; else if (/^p-[0-9a-f]{8}$/.test(s(o.where))) more.where = s(o.where);
+    if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
+    return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
       say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
-      wear: wearOf(o.wear), wearPic: o.wearPic === true};
+      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more);
   }
+  /* 30 Dec 2026 (Emmanuel: "some of the creators don't even talk"): a saved video with a text on its screen and hardly a word spoken */
+  function silent(w) { return !!w && words(w.onscreen) >= 3 && words(w.transcript) < LIMITS.minWords; }
 
   /* the scenes as the app keeps them, or null when fewer than two are left. o: {src (the analysed video's words, for the copy check),
      own (the person's own words about their thing, for the numbers check)}. A scene that copies or breaks a limit is dropped. */
@@ -992,13 +998,24 @@
     sayTyped: ['You typed your own words. I use exactly those.', 'Du hast eigene Worte getippt. Ich nehme genau die.', 'Escribiste tus propias palabras. Uso exactamente esas.'],
     sayNoWords: ['The words of this video are not saved yet, so they cannot be translated. Open it in your Swipe file once, or take “My own version”.', 'Die Worte dieses Videos sind noch nicht gespeichert, deshalb lassen sie sich nicht übersetzen. Öffne es einmal in deiner Swipe-Datei oder nimm „Meine eigene Version“.', 'Las palabras de este vídeo aún no están guardadas, así que no se pueden traducir. Ábrelo una vez en tu archivo de swipe o elige «Mi propia versión».'],
     phOr: ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.'],
-    gLook: ['Look', 'Look', 'Look'], gLookA: ['Change the look: your clothes and the place', 'Den Look ändern: deine Kleidung und der Ort', 'Cambiar el look: tu ropa y el lugar'], gLookA2: ['The look you chose. Tap to change it.', 'Der gewählte Look. Tippen zum Ändern.', 'El look que elegiste. Toca para cambiarlo.'],
+    /* 30 Dec 2026: the silent sort, the place and the clothes (DECISIONS.md "Copy a video in which nobody talks") */
+    fA: ['What kind of video?', 'Was für ein Video?', '¿Qué tipo de vídeo?'], fTalk: ['You talk', 'Du sprichst', 'Tú hablas'], fText: ['Text video', 'Text-Video', 'Vídeo con texto'],
+    fTalkS: ['Into the camera', 'In die Kamera', 'A la cámara'], fTextS: ['Nobody talks', 'Niemand spricht', 'Nadie habla'],
+    tsQ: ['What does the text say?', 'Was steht im Text?', '¿Qué dice el texto?'], tsSame: ['The same text, in my language', 'Derselbe Text, in meiner Sprache', 'El mismo texto, en mi idioma'],
+    tsTyped: ['This is what stands in your video.', 'Genau das steht in deinem Video.', 'Esto es lo que aparece en tu vídeo.'],
+    tsHas: ['It says: “{t}”', 'Da steht: „{t}“', 'Pone: «{t}»'], tsRead: ['{n} reads the text in the video.', '{n} liest den Text im Video.', '{n} lee el texto en el vídeo.'], phTs: ['Or type your own text here.', 'Oder tippe hier deinen eigenen Text.', 'O escribe aquí tu propio texto.'], phTsIdea: ['Type the text for your video.', 'Tippe den Text für dein Video.', 'Escribe el texto para tu vídeo.'],
+    bQ: ['Who puts the text on it?', 'Wer setzt den Text ein?', '¿Quién pone el texto?'], bHelp: ['{n}', '{n}', '{n}'], bMe: ['I do it here', 'Ich, hier in der App', 'Yo, aquí en la app'],
+    bHelpS: ['The text is already on the finished video.', 'Der Text ist im fertigen Video schon drin.', 'El texto ya viene en el vídeo terminado.'], bMeS: ['The video comes without text. You move it, make it bigger and change it here.', 'Das Video kommt ohne Text. Du verschiebst, vergrößerst und änderst ihn hier.', 'El vídeo llega sin texto. Aquí lo mueves, lo agrandas y lo cambias.'],
+    pSlot: ['Place', 'Ort', 'Lugar'], pQ: ['Where are you in it?', 'Wo bist du darin?', '¿Dónde estás?'], pS: ['You do the same as in the video, in the place you tap.', 'Du machst dasselbe wie im Video, an dem Ort, den du antippst.', 'Haces lo mismo que en el vídeo, en el lugar que toques.'],
+    asVid: ['Like in the video', 'Wie im Video', 'Como en el vídeo'], pMine: ['A photo of my place', 'Ein Foto von meinem Ort', 'Una foto de mi lugar'], pMineS: ['Your room, your car, a café', 'Dein Zimmer, dein Auto, ein Café', 'Tu cuarto, tu coche, un café'], yPic: ['Your photo', 'Dein Foto', 'Tu foto'],
+    pNone: ['Add your place', 'Ort hinzufügen', 'Añade tu lugar'], pSaved: ['Your saved place', 'Dein gespeicherter Ort', 'Tu lugar guardado'],
+    cSlot: ['Clothes', 'Kleidung', 'Ropa'], cQ: ['What do you wear?', 'Was trägst du?', '¿Qué llevas puesto?'], cSelf: ['As in my photo', 'Wie auf meinem Foto', 'Como en mi foto'], cMine: ['A photo of an outfit', 'Ein Foto von einem Outfit', 'Una foto de un conjunto'], cSay: ['Or say it in words', 'Oder sag es in Worten', 'O dilo con palabras'], cPh: ['Black hoodie', 'Schwarzer Hoodie', 'Sudadera negra'],
+    picOut: ['Remove', 'Entfernen', 'Quitar'], picNew: ['Another photo', 'Anderes Foto', 'Otra foto'], picLost: ['Your phone lost that photo. Please add it again.', 'Dein Handy hat das Foto verloren. Bitte füge es noch einmal hinzu.', 'Tu móvil perdió esa foto. Añádela otra vez, por favor.'],
+    camSelf: ['Film it myself instead', 'Lieber selbst filmen', 'Mejor lo grabo yo'], txtOn: ['Put my text on it', 'Meinen Text einsetzen', 'Poner mi texto'], needTs: ['Pick a video to copy, or type the text.', 'Wähl ein Video zum Nachmachen oder tippe den Text.', 'Elige un vídeo para copiar o escribe el texto.'],
     lookQ: ['What should look different?', 'Was soll anders aussehen?', '¿Qué debe verse distinto?'],
     lookS: ['Leave it empty and you sit the way the video you picked is set up, as you are in your photo.', 'Lass es leer, dann sitzt du so, wie das gewählte Video aufgebaut ist, und siehst aus wie auf deinem Foto.', 'Déjalo vacío y apareces como está montado el vídeo que elegiste, tal como sales en tu foto.'],
-    lookL: ['Your clothes and the place', 'Deine Kleidung und der Ort', 'Tu ropa y el lugar'], lookPh: ['Black hoodie, in my kitchen', 'Schwarzer Hoodie, in meiner Küche', 'Sudadera negra, en mi cocina'],
-    lookPic: ['Clothes like this', 'Kleidung wie hier', 'Ropa como esta'], lookPicS: ['Add a photo of the clothes you want to wear.', 'Füge ein Foto der Kleidung hinzu, die du tragen willst.', 'Añade una foto de la ropa que quieres llevar.'],
-    lookPicOut: ['Remove the clothes photo', 'Kleidungsfoto entfernen', 'Quitar la foto de la ropa'], lookPicA: ['The photo of the clothes you chose', 'Das Foto der gewählten Kleidung', 'La foto de la ropa que elegiste'],
-    lookDone: ['Done', 'Fertig', 'Listo'], lookClear: ['Same as the video', 'Wie im Video', 'Como en el vídeo'], lookBad: ['Write only clothes and place here.', 'Schreib hier nur Kleidung und Ort.', 'Escribe aquí solo ropa y lugar.'],
+    lookPicS: ['Add a photo of the clothes you want to wear.', 'Füge ein Foto der Kleidung hinzu, die du tragen willst.', 'Añade una foto de la ropa que quieres llevar.'],
+    lookDone: ['Done', 'Fertig', 'Listo'], lookBad: ['Write only clothes and place here.', 'Schreib hier nur Kleidung und Ort.', 'Escribe aquí solo ropa y lugar.'],
     rAsst: ['Your assistant makes this one. It costs no credits here.', 'Das macht dein Assistent. Es kostet hier keine Credits.', 'Esto lo hace tu asistente. Aquí no cuesta créditos.'],
     rNone: ['The app cannot make AI videos yet. Your own assistant can, or you film it yourself.', 'Die App kann noch keine KI-Videos machen. Dein eigener Assistent kann es, oder du filmst selbst.', 'La app aún no puede crear vídeos con IA. Tu propio asistente sí, o lo grabas tú.'],
     rConnect: ['Connect my assistant', 'Meinen Assistenten verbinden', 'Conectar mi asistente'], rSendA: ['Send to my assistant', 'An meinen Assistenten senden', 'Enviar a mi asistente'],
@@ -1105,6 +1122,6 @@
     RATE: RATE, MODELS: MODELS, FAL_IMAGE: FAL_IMAGE, OWN: OWN, creditsOf: creditsOf, picCredits: picCredits, modelOf: modelOf, modelsOn: modelsOn, modelsIn: modelsIn, modelPick: modelPick, modelLine: modelLine, priceOf: priceOf, secsOf: secsOf,
     falInput: falInput, falImageInput: falImageInput, falUrl: falUrl, fileUrl: fileUrl, ownKey: ownKey, noKey: noKey,
     /* 29 Dec 2026: the room that always has a way */
-    SAY_MODES: SAY_MODES, sayMode: sayMode, samePrompt: samePrompt, wearOf: wearOf, OFFS: OFFS, isOff: isOff, routeOf: routeOf, offMemo: offMemo, offOf: offOf, talkJob: talkJob};
+    SAY_MODES: SAY_MODES, sayMode: sayMode, samePrompt: samePrompt, wearOf: wearOf, OFFS: OFFS, isOff: isOff, routeOf: routeOf, offMemo: offMemo, offOf: offOf, talkJob: talkJob, silent: silent};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioRemixCore = api;
 })(this);

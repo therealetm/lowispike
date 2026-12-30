@@ -50,6 +50,9 @@
     x: SVG.replace('1.8', '2.2') + '<path d="M7 7l10 10M17 7L7 17"/></svg>',
     send: SVG.replace('1.8', '2.4') + '<path d="M12 19V6M6.5 11.2L12 5.5l5.5 5.7"/></svg>',
     key: SVG + '<circle cx="8" cy="15" r="3.6"/><path d="M10.7 12.3L18.5 4.5M15 8l2.6 2.6M17.6 5.4l2 2"/></svg>',
+    pin: SVG + '<path d="M12 21s6.500-5.600 6.500-10.800a6.500 6.500 0 0 0-13 0C5.500 15.400 12 21 12 21z"/><circle cx="12" cy="10" r="2.300"/></svg>',
+    talk: SVG + '<circle cx="9" cy="8" r="4"/><path d="M2.500 20c.6-3.800 3.200-5.800 6.500-5.800s5.900 2 6.500 5.800M17 6.500a4 4 0 0 1 0 4M19.600 4.500a7 7 0 0 1 0 8"/></svg>',
+    aa: SVG + '<path d="M4 8V5.500h10V8M9 5.500V18M7 18h4M14.500 12.500V11h6v1.500M17.500 11v7M16.200 18h2.600"/></svg>',
     shirt: SVG + '<path d="M8.5 4l3.5 1.8L15.5 4l5 3.6-2.6 3.4-1.9-1.2V20h-9V9.8L5.1 11 2.5 7.6z"/></svg>',
     coin: SVG + '<ellipse cx="12" cy="12" rx="8" ry="8"/><path d="M12 8.2v7.6M9.6 10.2h3.3a1.4 1.4 0 0 1 0 2.8h-1.8a1.4 1.4 0 0 0 0 2.8h3.3" stroke-width="1.5"/></svg>'
   };
@@ -231,7 +234,12 @@
   function q(h, sub) { return '<h2 class="rx-q">' + esc(h) + '</h2>' + (sub ? '<p class="rx-sub">' + esc(sub) + '</p>' : ''); }
   function foot(html) { return '<div class="rx-foot">' + html + '</div>'; }
   function primary(k, label, o) { o = o || {}; return '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-rx="' + k + '"' + (o.off ? ' disabled' : '') + '>' + (o.busy ? SPIN : '') + '<span>' + esc(label) + '</span></button>'; }
-  function fill(el, key) { if (!el) return; url(key).then(function (u) { if (!u || !el.isConnected) return; if (el.tagName === 'IMG' || el.tagName === 'VIDEO') el.src = u; else el.style.backgroundImage = 'url("' + u + '")'; el.classList.add('has'); }); }
+  function fill(el, key) { if (!el) return; url(key).then(function (u) { if (!u || !el.isConnected) return; if (KEPT.test(key)) { var im = new Image(); im.onerror = function () { lost(key); }; im.src = u; } if (el.tagName === 'IMG' || el.tagName === 'VIDEO') el.src = u; else el.style.backgroundImage = 'url("' + u + '")'; el.classList.add('has'); }); }
+  /* 30 Dec 2026 (Emmanuel's screenshot: the photo of his clothes was an empty square): an iPhone can lose a picture kept as a file. The
+     photos of clothes and place are kept as text now, like the ones of the face. One that cannot be shown any more is taken out and said. */
+  var KEPT = /^(wear|place):comp$/;
+  function lost(key) { var c = comp(), k = key === 'place:comp' ? 'placePic' : 'wearPic'; if (!c[k]) return; c[k] = false; saveComp(); del(key); paintWear(); paintSpot(); say(t('picLost')); }
+  function asFile(v) { return typeof v === 'string' ? toBlob(v, 'image/jpeg') : v || null; }
   /* a file that was shown before is there at once; a new one is filled in when it has been read */
   function fileAttr(key) { return URLS[key] ? ' src="' + URLS[key] + '" class="has"' : ' data-file="' + key + '"'; }
   function fillAll(b) { if (b) b.querySelectorAll('[data-file]').forEach(function (el) { fill(el, el.getAttribute('data-file')); }); }
@@ -246,7 +254,9 @@
         /* 27 Dec 2026 (night): the video model the person chose ('' = none chosen: the first one that is on) */
         model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : '',
         /* 29 Dec 2026: which words a "Like this" video gets ('own' | 'same'), and the look the person asked for (a line, a clothes photo) */
-        say: C.sayMode(o.say), wear: C.line(o.wear, LIM.wear), wearPic: o.wearPic === true}; }
+        say: C.sayMode(o.say), wear: C.line(o.wear, LIM.wear), wearPic: o.wearPic === true,
+        /* 30 Dec 2026: 'talk' or 'text' (nobody speaks), who puts the text on, the clothes of the video, and the place: a photo or a saved one */
+        format: o.format === 'text' ? 'text' : 'talk', burn: o.burn !== false, clothes: o.clothes === 'video' ? 'video' : '', placePic: o.placePic === true, where: /^p-[0-9a-f]{8}$/.test(String(o.where)) ? String(o.where) : ''}; }
     return COMP;
   }
   function saveComp(soon) { clearTimeout(compT); var w = function () { try { localStorage.setItem(CKEY, JSON.stringify(comp())); } catch (e) { } }; if (soon) compT = setTimeout(w, 400); else w(); }
@@ -257,16 +267,26 @@
   function running() { return drafts().filter(function (d) { return d.run; })[0] || null; }
   function problemText(p) { return p === 'long' ? t('eLong') : p === 'empty' ? t('eEmpty') : p === 'health' ? t('eHealth') : p === 'result' ? t('eResult') : p === 'review' ? t('eReview') : ''; }
   function errText(e) { return e === 'face' ? t('needFace') : e === 'idea' ? t('needIdea') : e === 'next' ? t('eNext') : e === 'long' && !contOf() ? t('eLongAll', {n: LIM.sayWords * LIM.scenesMax}) : problemText(e); }
-  function placeholder() { var like = !!likeCard(); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phOr' : 'phIdea'); }   /* 29 Dec 2026: with a "Like this" video the question stands above the box (sayHTML); before: phWords */
+  /* 30 Dec 2026: a video in which nobody talks. Only a new video of the person's own, never the "+8 s" one */
+  function mute() { return comp().format === 'text' && !contOf(); }
+  function helper() { var c = W.StudioConnectCore; return c && c.HELPER && c.HELPER.name || ''; }
+  function placeholder() { var like = !!likeCard(); if (mute()) return t(like ? 'phTs' : 'phTsIdea'); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phOr' : 'phIdea'); }   /* 29 Dec 2026: with a "Like this" video the question stands above the box (sayHTML); before: phWords */
   function slotsHTML() {
     var f = faces(), card = likeCard(), cont = contOf(), plus = '<span class="rx-sq">' + IC.plus + '</span>';
     var you = '<button type="button" class="rx-slot bx-t bx-2 bx-k-teal' + (f.length ? ' has' : '') + (NEED === 'you' ? ' is-need' : '') + '" data-rx="you" aria-label="' + esc(t(f.length ? 'gYouA2' : 'gYouA')) + '">' +
       (f.length ? '<span class="rx-sq" style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"></span>' : plus) + '<b>' + esc(t(f.length ? 'gYou' : 'gSelfie')) + '</b></button>';
     if (cont) return you + '<div class="rx-slotw bx-2"><span class="rx-slot bx-t bx-k-violet has" role="img" aria-label="' + esc(t('gContBar')) + '"><span class="rx-sq" data-file="pic:' + cont.id + ':0"></span><b>+8 s</b></span>' +
       '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div><p class="rx-slotsay bx-2">' + esc(t('gContBar')) + '</p>';
-    return you + (card ? '<div class="rx-slotw bx-2"><button type="button" class="rx-slot bx-t bx-k-violet has" data-rx="like" aria-label="' + esc(t('gLikeA2')) + '"><span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span><b>' + esc(t('gLike')) + '</b></button>' +
+    you = you.replace('bx-2', 'bx-3');
+    return you + (card ? '<div class="rx-slotw bx-3"><button type="button" class="rx-slot bx-t bx-k-violet has" data-rx="like" aria-label="' + esc(t('gLikeA2')) + '"><span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span><b>' + esc(t('gLike')) + '</b></button>' +
       '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button></div>'
-      : '<button type="button" class="rx-slot bx-t bx-2 bx-k-violet" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>') + wearSlot();
+      : '<button type="button" class="rx-slot bx-t bx-3 bx-k-violet" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>') + spotSlot() + wearSlot();
+  }
+  /* two sorts, side by side: you talk, or nobody talks and the text says it */
+  function sortHTML() {
+    if (contOf()) return ''; var on = mute() ? 'text' : 'talk';
+    var one = function (k, ic, a, b, hue) { return '<button type="button" class="rx-sort bx-t bx-3 bx-low bx-k-' + hue + '" role="radio" data-rx="sort" data-k="' + k + '" aria-checked="' + (on === k) + '"><span class="bx-i" aria-hidden="true">' + ic + '</span><span class="rx-sotx"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; };
+    return '<div class="bx-g rx-sorts" role="radiogroup" aria-label="' + esc(t('fA')) + '">' + one('talk', IC.talk, 'fTalk', 'fTalkS', 'teal') + one('text', IC.aa, 'fText', 'fTextS', 'yellow') + '</div>';
   }
   /* the row under the text box: Video | Photo, the length, what the tap spends, send. The number is exactly what one tap takes.
      27 Dec 2026 (night): with more than one video model on, the chosen model's name stands beside the length as one more chip (a
@@ -274,7 +294,7 @@
      key the number is 0 with a key beside it, and a tap on it shows the key. */
   function barHTML() {
     var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m);
-    var seg = cont ? '' : '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>';
+    var seg = cont || mute() ? '' : '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>';
     var len = cont || photo ? '' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
     var pick = many && m ? '<button type="button" class="rx-model" data-rx="model" aria-label="' + esc(t('mChipA', {m: m.name})) + '"><span>' + esc(m.name) + '</span></button>' : '';
     var price = owner() ? '<span class="rx-price is-free" role="img" aria-label="' + esc(t('costFree')) + '">' + esc(t('gFree')) + '</span>'
@@ -284,7 +304,7 @@
        it to them, and the price says what that takes here: nothing. */
     var rt = route();
     if (rt === 'none') return '<button type="button" class="ld-btn ld-btn--primary rx-way" data-rx="connect">' + esc(t('rConnect')) + '</button><button type="button" class="ld-btn ld-btn--glass rx-way" data-rx="filmSelf">' + esc(t('gFilm')) + '</button>';
-    if (rt === 'assistant') return seg + len + '<span class="rx-gap"></span><span class="rx-price is-free" role="img" aria-label="' + esc(t('rAsst')) + '">' + IC.coin + '<b>0</b></span>' +
+    if (rt === 'assistant') return (mute() ? '' : seg + len + '<span class="rx-gap"></span><span class="rx-price is-free" role="img" aria-label="' + esc(t('rAsst')) + '">' + IC.coin + '<b>0</b></span>') +
       '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(hw('hoT', 'rSendA')) + '</span>') + '</button>';
     var send = '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
     return seg + len + pick + (pick ? '<span class="rx-go">' + price + send + '</span>' : '<span class="rx-gap"></span>' + price + send);
@@ -294,15 +314,15 @@
        like that"): three equal compartments (who, like which video, which look), one for the words, then the row and ONE big button.
        Nothing is pinned and nothing lies on anything: the page is one tray that scrolls. "New video" stands above it only while
        another video stands on top. */
-    return '<div class="bx-h rx-new"><h2>' + esc(sw2('more', 'title')) + '</h2></div><div class="rx-slots bx-g" id="rxSlots">' + slotsHTML() + '</div><div class="rx-words bx-t bx-k-blue"><div class="rx-say" id="rxSay">' + sayHTML() + '</div>' +
+    return '<div class="bx-h rx-new"><h2>' + esc(sw2('more', 'title')) + '</h2></div><div id="rxSort">' + sortHTML() + '</div><div class="rx-slots bx-g" id="rxSlots">' + slotsHTML() + '</div><div class="rx-words bx-t bx-k-blue"><div class="rx-say" id="rxSay">' + sayHTML() + '</div>' +
       '<textarea class="rx-text" id="rxText" rows="2" maxlength="' + LIM.prompt + '" aria-label="' + esc(t('gTextA')) + '" placeholder="' + esc(placeholder()) + '">' + esc(comp().text) + '</textarea>' +
-      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p></div><div class="rx-bar' + barCls() + '">' + barHTML() + '</div><div class="rx-route" id="rxRoute">' + routeHTML() + '</div>';
+      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p></div><div id="rxBurn">' + burnHTML() + '</div><div class="rx-bar' + barCls() + '">' + barHTML() + '</div><div class="rx-route" id="rxRoute">' + routeHTML() + '</div>';
   }
   /* two words the AI videos row has already (studio/ai-shelf.js): "New video", "See all" */
   function sw2(k, fb) { var h = W.StudioShelf; return h && h.t ? h.t(k) : t(fb); }
   function grow() { var f = D.getElementById('rxText'); if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(Math.max(f.scrollHeight, 52), 116) + 'px'; }
   /* the text box itself is never drawn again while the screen is open (the keyboard and what is being typed stay); the rest is */
-  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(); if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
+  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(), bu = b.querySelector('#rxBurn'), bh = burnHTML(), so = b.querySelector('#rxSort'), oh = sortHTML(); if (bu && bu.__h !== bh) { bu.innerHTML = bh; bu.__h = bh; } if (so && so.__h !== oh) { so.innerHTML = oh; so.__h = oh; } if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
   function paintComp() { var b = body('gen'), sl = b && b.querySelector('#rxSlots'); if (!sl) return; sl.innerHTML = slotsHTML(); fillAll(sl); paintBar(); }
   function setText(v) { comp().text = v; var f = D.getElementById('rxText'); if (f) f.value = v; saveComp(); grow(); paintBar(); }
   function say(msg, need) { MSG = msg || ''; NEED = need || ''; paintComp(); }
@@ -328,10 +348,12 @@
      page is two taps to the person's assistant. So the maker being off always leads to the assistant, never to "connect first". */
   function HO() { return W.StudioHandoff || null; }
   function hw(k, fb) { var h = HO(); return h ? h.word(k) : t(fb); }
-  function route(mode) { if (contOf()) return 'app'; return C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS, first: HO() ? 'assistant' : ''}); }
+  /* the app's own maker knows neither the silent sort nor a photo of the place: those always go to the person's helper */
+  function onlyHelper() { var c = comp(); return !!HO() && (mute() || c.placePic || !!c.where || (c.clothes === 'video' && !!likeCard())); }
+  function route(mode) { if (contOf()) return 'app'; if (!mode && onlyHelper()) return 'assistant'; return C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS, first: HO() ? 'assistant' : ''}); }
   function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
   function recheckHTML() { return owner() && !HO() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
-  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + recheckHTML(); }
+  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : '') + recheckHTML(); }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   /* 29 Dec 2026, night: a preview that came back is something to look at, like a finished video; the OK is given on the hand-off page */
   function jobDone(j) { return j.state === 'ready' || j.state === 'official_ready' || j.state === 'preview_ready'; }
@@ -345,46 +367,77 @@
     });
   }
   /* the question above the text box when a "Like this" video is chosen: the same words in my language, or my own version. Typing wins. */
-  function sayOn() { return !!likeCard() && !contOf() && comp().mode === 'video'; }
-  function sayCan() { var card = likeCard(); return !!card && (C.enough(C.wordsOf(card)) || !!C.linkOf(card.link)); }
+  function sayOn() { return !!likeCard() && !contOf() && (mute() || comp().mode === 'video'); }
+  function sayCan() { var card = likeCard(); return !!card && (C.enough(C.wordsOf(card)) || (mute() && C.words(C.wordsOf(card).onscreen) > 1) || !!C.linkOf(card.link)); }
   function sayNow() { var c = comp(); return C.words(c.text) > 0 ? 'typed' : sayOn() && c.say === 'same' && sayCan() ? 'same' : 'own'; }
   function sayHTML() {
-    if (!sayOn()) return '';
+    if (!sayOn()) return mute() ? '<p class="rx-sayq">' + esc(t('tsQ')) + '</p>' : '';
     var m = sayNow(), can = sayCan();
     var opt = function (k, label) { return '<button type="button" class="rx-opt" role="radio" data-rx="sayMode" data-k="' + k + '" aria-checked="' + (m === k) + '"' + (k === 'same' && !can ? ' aria-disabled="true"' : '') + '>' + esc(label) + '</button>'; };
+    /* the silent sort: the text of the video itself stands there, so everyone sees what is copied */
+    var mt = mute(), w = C.wordsOf(likeCard()), on = C.line(w.onscreen || w.transcript, 170), has = mt && on ? '<p class="rx-fine rx-has">' + esc(t('tsHas', {t: on + ((w.onscreen || w.transcript).length > on.length + 4 ? ' …' : '')})) + '</p>' : '';
+    if (mt) return '<p class="rx-sayq" id="rxSayQ">' + esc(t('tsQ')) + '</p>' + has + '<div class="rx-opts" role="radiogroup" aria-labelledby="rxSayQ">' + opt('same', t('tsSame')) + opt('own', t('sayOwn')) + '</div>' +
+      (m === 'typed' || (SAYNO && !can) || (m === 'same' && !on) ? '<p class="rx-fine rx-sayn is-plain" role="status">' + esc(m === 'typed' ? t('tsTyped') : m === 'same' ? t('tsRead', {n: helper()}) : t('sayNoWords')) + '</p>' : '');
     return '<p class="rx-sayq" id="rxSayQ">' + esc(t('sayQ')) + '</p><div class="rx-opts" role="radiogroup" aria-labelledby="rxSayQ">' + opt('same', t('saySame')) + opt('own', t('sayOwn')) + '</div>' +
       '<p class="rx-fine rx-sayn' + (m === 'typed' || (SAYNO && !can) ? '' : ' is-plain') + '" role="status">' + esc(m === 'typed' ? t('sayTyped') : SAYNO && !can ? t('sayNoWords') : t(m === 'same' ? 'saySameS' : 'sayOwnS')) + '</p>';
   }
-  /* "Change the look": one line about clothes and place, and a photo of clothes. Empty: as the video is set up, as the photo shows them. */
-  function wearSlot() {
-    var c = comp(), has = !!(C.wearOf(c.wear) || c.wearPic);
-    return '<button type="button" class="rx-slot bx-t bx-2 bx-k-amber' + (has ? ' has' : '') + '" data-rx="wear" aria-label="' + esc(t(has ? 'gLookA2' : 'gLookA')) + '">' +
-      (c.wearPic ? '<span class="rx-sq" data-file="wear:comp"></span>' : '<span class="rx-sq">' + IC.shirt + '</span>') + '<b>' + esc(t('gLook')) + '</b></button>';
+  /* who puts the text on the silent video: the helper, or the person with the Studio's own text tool (studio/video-machine.js) */
+  function burnHTML() {
+    if (!mute()) return ''; var c = comp();
+    var opt = function (k, label) { return '<button type="button" class="rx-opt" role="radio" data-rx="burn" data-k="' + k + '" aria-checked="' + (c.burn === (k === 'help')) + '">' + esc(label) + '</button>'; };
+    return '<div class="rx-words bx-t bx-low bx-k-yellow"><p class="rx-sayq" id="rxBurnQ">' + esc(t('bQ')) + '</p><div class="rx-opts" role="radiogroup" aria-labelledby="rxBurnQ">' + opt('help', t('bHelp', {n: helper()})) + opt('me', t('bMe')) + '</div><p class="rx-fine rx-sayn is-plain">' + esc(t(c.burn ? 'bHelpS' : 'bMeS')) + '</p></div>';
+  }
+  /* 30 Dec 2026: place and clothes are a compartment each and say in words what they are set to (before: one, "Look", with a line and a
+     photo of clothes). Nothing chosen: the place of the video, the clothes of the selfie. */
+  function MEP() { var m = W.StudioMe; return m && m.places ? m.places() : {list: [], on: ''}; }
+  function spotSay() {
+    var c = comp(), l = MEP(), w = l.list.filter(function (x) { return x.id === c.where; })[0], on = l.list.filter(function (x) { return x.id === l.on; })[0];
+    return c.placePic ? t('yPic') : w ? w.name : likeCard() ? t('asVid') : on ? on.name : t(c.where ? 'pSaved' : 'pNone');
+  }
+  function dressSay() { var c = comp(), w = C.wearOf(c.wear); return c.wearPic ? t('yPic') : w ? w : c.clothes === 'video' && likeCard() ? t('asVid') : t('cSelf'); }
+  function mini(k, hue, pic, icon, name, val) {
+    return '<button type="button" class="rx-mini bx-t bx-low bx-3 bx-k-' + hue + '" data-rx="' + k + '" aria-label="' + esc(name + ': ' + val) + '"><span class="' + (pic ? 'rx-mp" data-file="' + pic : 'bx-i') + '" aria-hidden="true">' + (pic ? '' : icon) + '</span><span class="rx-sotx"><b>' + esc(name) + '</b><small>' + esc(val) + '</small></span></button>';
+  }
+  function spotSlot() { return mini('spot', 'amber', comp().placePic ? 'place:comp' : '', IC.pin, t('pSlot'), spotSay()); }
+  function wearSlot() { return mini('wear', 'pink', comp().wearPic ? 'wear:comp' : '', IC.shirt, t('cSlot'), dressSay()); }
+  /* one choice: its picture, its name, a tick on the one that counts */
+  function choice(k, on, pic, name, sub, id) {
+    return '<button type="button" class="rx-choice bx-t bx-low' + (on ? ' is-on' : '') + '" data-rx="' + k + '"' + (id ? ' data-id="' + esc(id) + '"' : '') + ' aria-pressed="' + !!on + '"><span class="rx-cp" aria-hidden="true"' + (pic.at || '') + '>' + (pic.html || '') + '</span><span class="rx-sotx"><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (on ? '<span class="rx-ctick" aria-hidden="true">' + IC.ok + '</span>' : '') + '</button>';
+  }
+  function likePic() { var card = likeCard(); return {html: card && S.cover ? S.cover(card) : ''}; }
+  function ownPic(key, on, k, out, name, sub, icon) {
+    return choice(k, on, on ? {at: ' data-file="' + key + '"'} : {html: icon}, name, on ? '' : sub) + (on ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--glass" data-rx="' + k + '">' + esc(t('picNew')) + '</button><button type="button" class="ld-btn ld-btn--glass" data-rx="' + out + '">' + esc(t('picOut')) + '</button></div>' : '');
+  }
+  function spotHTML() {
+    var c = comp(), like = !!likeCard(), l = MEP(), def = !c.placePic && !c.where;
+    return q(t('pQ'), like ? t('pS') : '') + '<div class="rx-choices bx-k-amber">' + (like ? choice('spotLike', def, likePic(), t('asVid')) : '') + ownPic('place:comp', c.placePic, 'spotPic', 'spotOut', t('pMine'), t('pMineS'), IC.plus) +
+      l.list.map(function (x) { return choice('spotMe', c.where ? c.where === x.id : !like && !c.placePic && l.on === x.id, x.pic ? {at: ' style="background-image:url(&quot;' + esc(x.pic) + '&quot;)"'} : {html: IC.pin}, x.name, '', x.id); }).join('') + '</div><p class="rx-fine rx-err" id="rxSpotErr" role="status"></p>' + foot(primary('spotOk', t('lookDone')));
   }
   function wearHTML() {
-    var c = comp();
-    return q(t('lookQ'), t('lookS')) + '<section class="rx-part bx-t bx-k-amber"><label class="rx-lab" for="rxWear">' + esc(t('lookL')) + '</label>' +
-      '<input class="rx-in" id="rxWear" type="text" maxlength="' + LIM.wear + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('lookPh')) + '" value="' + esc(c.wear) + '">' +
-      '<p class="rx-fine rx-err" id="rxWearErr" role="status"></p></section><section class="rx-part bx-t bx-k-pink">' +
-      (c.wearPic ? '<div class="rx-wearpic"><img alt="' + esc(t('lookPicA')) + '"' + fileAttr('wear:comp') + '><button type="button" class="ld-btn ld-btn--glass" data-rx="wearPicOut">' + esc(t('lookPicOut')) + '</button></div>'
-        : '<button type="button" class="ld-btn ld-btn--glass ld-btn--block rx-wearadd" data-rx="wearPic">' + IC.shirt + '<span>' + esc(t('lookPic')) + '</span></button><p class="rx-fine">' + esc(t('lookPicS')) + '</p>') + '</section>' +
-      foot(primary('wearOk', t('lookDone')) + '<button type="button" class="st-quiet rx-wearclear" data-rx="wearClear">' + esc(t('lookClear')) + '</button>');
+    var c = comp(), like = !!likeCard(), f = faces(), typed = !!C.wearOf(c.wear), vid = like && c.clothes === 'video' && !c.wearPic && !typed;
+    return q(t('cQ')) + '<div class="rx-choices bx-k-pink">' + choice('wearSelf', !c.wearPic && !typed && !vid, f.length ? {at: ' style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"'} : {html: IC.shirt}, t('cSelf')) +
+      (like ? choice('wearLike', vid, likePic(), t('asVid')) : '') + ownPic('wear:comp', c.wearPic, 'wearPic', 'wearPicOut', t('cMine'), t('lookPicS'), IC.plus) + '</div>' +
+      '<section class="rx-part bx-t bx-low bx-k-pink"><label class="rx-lab" for="rxWear">' + esc(t('cSay')) + '</label><input class="rx-in" id="rxWear" type="text" maxlength="' + LIM.wear + '" autocomplete="off" enterkeyhint="done" placeholder="' + esc(t('cPh')) + '" value="' + esc(c.wear) + '"><p class="rx-fine rx-err" id="rxWearErr" role="status"></p></section>' + foot(primary('wearOk', t('lookDone')));
   }
   function paintWear() { var b = body('wear'); if (b) { b.innerHTML = wearHTML(); fillAll(b); } }
+  function paintSpot() { var b = body('spot'); if (b) { b.innerHTML = spotHTML(); fillAll(b); } }
   function pageWear() { page('wear', null, wearHTML(), {after: fillAll, onClose: function () { var c = comp(); c.wear = C.wearOf(c.wear); saveComp(); paintComp(); }}); }
-  function wearPic() {
-    var a = AM(), err = function () { var e = D.getElementById('rxWearErr'); if (e) e.textContent = t('faceFail'); }; if (!a.b64 || !a.pick) return;
-    a.pick('image/*', '').then(function (fl) { return fl ? a.b64(fl, 900) : ''; }).then(function (p) { if (!p) return; return put('wear:comp', toBlob(p, 'image/jpeg')).then(function () { comp().wearPic = true; saveComp(); paintWear(); paintComp(); }); }, err);
+  function pageSpot() { page('spot', null, spotHTML(), {after: fillAll, onClose: paintComp}); var m = W.StudioMe; if (m && m.known) m.known().then(paintSpot, function () { }); }
+  /* a photo of clothes or of a place, kept on this phone as text until the video is sent */
+  function keepPic(key, max, err, then) {
+    var a = AM(), no = function () { var e = D.getElementById(err); if (e) e.textContent = t('faceFail'); }; if (!a.b64 || !a.pick) return;
+    a.pick('image/*', '').then(function (fl) { return fl ? a.b64(fl, max) : ''; }).then(function (p) { if (!p) return; return put(key, p).then(function () { then(comp()); saveComp(); paintWear(); paintSpot(); paintComp(); }); }).catch(no);
   }
+  function wearPic() { keepPic('wear:comp', 900, 'rxWearErr', function (c) { c.wearPic = true; c.wear = ''; c.clothes = ''; }); }
+  function spotPic() { keepPic('place:comp', 1280, 'rxSpotErr', function (c) { c.placePic = true; c.where = ''; }); }
   function wearOk() { var c = comp(), v = C.line(c.wear, LIM.wear), e = D.getElementById('rxWearErr'); if (v && !C.wearOf(v)) { if (e) e.textContent = t('lookBad'); return; } P.close('rx-wear'); }
-  function wearClear() { var c = comp(); c.wear = ''; c.wearPic = false; saveComp(); del('wear:comp'); P.close('rx-wear'); }
   /* the job a connected assistant gets (studio/connect.js jobSend does the sending: this file asks no server itself): the words of
      it in the body, the person's photo and the clothes photo beside it. A photo that did not arrive takes the job back. */
   function sendJob(body, wearKey) {
     var c = CN(), f = faces()[0]; if (!c.jobSend || !f) return Promise.reject(new Error('fail'));
-    return (wearKey && body.wearPic ? get(wearKey) : Promise.resolve(null)).then(function (look) {
-      if (!look) body.wearPic = false;
-      return c.jobSend(body, {'you.jpg': toBlob(f, 'image/jpeg'), 'look.jpg': look || null});
+    return Promise.all([wearKey && body.wearPic ? get(wearKey) : null, body.placePic ? get('place:comp') : null]).then(function (g) {
+      var look = asFile(g[0]), spot = asFile(g[1]); if (!look) body.wearPic = false; if (!spot) delete body.placePic;
+      return c.jobSend(body, {'you.jpg': toBlob(f, 'image/jpeg'), 'look.jpg': look, 'place.jpg': spot});
     }).then(function (id) { return {id: id, title: body.title}; });
   }
   function jobErr(e) {
@@ -409,12 +462,17 @@
     if (SENDING || !gate()) return;
     if (!faces().length) return say(t('needFace'), 'you');
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
-    var body = C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: c.mode});
-    if (!body.like && C.words(body.text) < 2) { say(t('needIdea')); if (f) f.focus(); return; }
+    var body = C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: plan.n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
+    if (!body.like && C.words(body.text) < 2) { say(t(mute() ? 'needTs' : 'needIdea')); if (f) f.focus(); return; }
     SENDING = true; MSG = ''; NEED = ''; paintComp(); if (f) f.blur();
     var mk = function () { return sendJob(body, c.wearPic ? 'wear:comp' : '').then(function (r) { SENDING = false; c.text = ''; saveComp(); if (f) f.value = ''; grow(); jobSent(r); return r.id; }, function (e) { SENDING = false; paintComp(); throw e; }); };
-    voiced(c.mode, function () { SENDING = false; paintComp(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
-      mk().catch(function (e) { say(jobErr(e)); }); }, !card && !c.wear);      /* where it is filmed: like in the video, or as typed; else it is asked once */
+    voiced(mute() ? 'photo' : c.mode, function () { SENDING = false; paintComp(); }, function () { if (HO()) return HO().open({make: mk, onClose: handBack, onGone: handBack});
+      mk().catch(function (e) { say(jobErr(e)); }); }, !card && !c.wear && !c.placePic && !c.where);      /* where it is filmed: like in the video, or as typed; else it is asked once */
+  }
+  /* the same video with the person's own camera: it opens with the text in place */
+  function camSelf() {
+    var c = comp(), card = likeCard(), w = card ? C.wordsOf(card) : null, x = c.text || (w ? w.onscreen || w.transcript : ''); if (C.words(x) < 2) return say(t('needTs'));
+    try { W.StudioCam.setText(C.text(x, LIM.prompt)); W.location.href = W.location.pathname; } catch (e) { }
   }
   /* an entry the app's own maker could not make goes to the assistant as it stands: its words where it has some, its video, its look */
   function toAsst(d) {
@@ -540,7 +598,7 @@
     var o = '<article class="rx-card rx-job' + (ready ? '' : ' is-bare') + '" data-job="' + esc(j.id) + '">';
     if (ready) o += '<div class="rx-box">' + (f0.kind === 'video' ? '<video class="rx-jvid" playsinline controls preload="metadata" src="' + esc(f0.url) + '" aria-label="' + esc(t('jReady')) + '"></video>' : '<img class="has" alt="' + esc(t('jReady')) + '" src="' + esc(f0.url) + '">') + '</div>';
     o += '<div class="rx-side"><p class="rx-now" role="status">' + esc(line || t(ready ? 'jReady' : j.state === 'working' ? 'jWorking' : 'jSent')) + '</p>' + (j.title ? '<p class="rx-qt">' + esc(j.title) + '</p>' : '') +
-      ((j.state === 'preview_ready' || j.state === 'approved' || j.state === 'working') && HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(HO().word(j.state === 'preview_ready' ? 'pvLook' : 'pgLook')) + '</button></div>' : ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
+      ((j.state === 'preview_ready' || j.state === 'approved' || j.state === 'working') && HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(HO().word(j.state === 'preview_ready' ? 'pvLook' : 'pgLook')) + '</button></div>' : ready && f0.kind === 'video' && HO() && HO().clean && HO().clean(j) ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobText">' + esc(t('txtOn')) + '</button><button type="button" class="ld-btn ld-btn--glass" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
     return o + '<div class="rx-acts" role="group">' + chip('jobDrop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p></article>';
   }
   /* nothing made yet: in words, what it needs */
@@ -580,7 +638,9 @@
   function toTop() { var el = P.get('rx'); if (el) el.scrollTop = 0; }
 
   /* the door: ONE page. Nothing is asked and nothing starts; what was being made when the page went away goes on (resumeAll). */
-  function open() {
+  function open(o) {
+    if (o && (o.format === 'text' || o.format === 'talk')) { comp().format = o.format; if (o.format === 'text') comp().cont = ''; saveComp(); }
+    if (W.StudioMe && W.StudioMe.known) W.StudioMe.known().then(paintComp, function () { });   /* the saved place has a name */
     LAST = ''; MSG = ''; NEED = ''; SURE = ''; CUR = ''; CURJ = ''; ALL = false;
     page('gen', null, '<div class="rx-stage" id="rxStage"></div><div class="rx-comp" id="rxComp">' + compHTML() + '</div><div class="rx-early" id="rxEarly"></div>', {after: fillAll});
     paintStage(); grow(); sweep();
@@ -1155,7 +1215,7 @@
     if (k === 'send') return send();
     if (k === 'you') return pageYou();
     if (k === 'like') return pageLike();
-    if (k === 'likePick') { c.like = id; c.cont = ''; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); return paintComp(); }
+    if (k === 'likePick') { c.like = id; c.cont = ''; if (likeCard() && C.silent(C.wordsOf(likeCard()))) c.format = 'text'; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); return paintComp(); }
     if (k === 'likeOut') { c.like = ''; saveComp(); MSG = ''; SAYNO = false; return paintComp(); }
     /* 29 Dec 2026: the words question, the look, and the ways that work when the app's own maker is off */
     if (k === 'sayMode') { var sk = b.getAttribute('data-k') === 'same' ? 'same' : 'own'; SAYNO = sk === 'same' && !sayCan(); if (!SAYNO) { c.say = sk; saveComp(); } MSG = ''; return paintBar(); }
@@ -1163,13 +1223,20 @@
     if (k === 'wearPic') return wearPic();
     if (k === 'wearPicOut') { c.wearPic = false; saveComp(); del('wear:comp'); paintWear(); return paintComp(); }
     if (k === 'wearOk') return wearOk();
-    if (k === 'wearClear') return wearClear();
+    if (k === 'wearSelf' || k === 'wearLike') { c.wear = ''; c.wearPic = false; c.clothes = k === 'wearLike' ? 'video' : ''; del('wear:comp'); saveComp(); paintWear(); return paintComp(); }
+    if (k === 'spot') return pageSpot();
+    if (k === 'spotPic') return spotPic();
+    if (k === 'spotOut' || k === 'spotLike' || k === 'spotMe') { c.placePic = false; c.where = k === 'spotMe' ? id : ''; del('place:comp'); saveComp(); paintSpot(); return paintComp(); }
+    if (k === 'spotOk') return P.close('rx-spot');
+    if (k === 'sort') { c.format = b.getAttribute('data-k') === 'text' ? 'text' : 'talk'; SAYNO = false; MSG = ''; saveComp(); return paintComp(); }
+    if (k === 'burn') { c.burn = b.getAttribute('data-k') !== 'me'; saveComp(); return paintBar(); }
+    if (k === 'camSelf') return camSelf();
     if (k === 'connect') return connect();
     if (k === 'filmSelf') return filmSelf();
     if (k === 'recheck') return recheck();
     if (k === 'allEarly') { ALL = true; return paintEarly(); }
     if (k === 'showJob') { CURJ = id; CUR = ''; SURE = ''; paintStage(); return toTop(); }
-    if (k === 'jobSave' || k === 'jobDrop' || k === 'jobHand') { var jc = b.closest('[data-job]'), jb = jc ? jobBy(jc.getAttribute('data-job')) : null; if (!jb) return; return k === 'jobSave' ? jobSave(jb) : k === 'jobHand' ? jobHand(jb) : jobDrop(jb); }
+    if (k === 'jobSave' || k === 'jobText' || k === 'jobDrop' || k === 'jobHand') { var jc = b.closest('[data-job]'), jb = jc ? jobBy(jc.getAttribute('data-job')) : null; if (!jb) return; return k === 'jobSave' ? jobSave(jb) : k === 'jobText' ? HO().text(jb) : k === 'jobHand' ? jobHand(jb) : jobDrop(jb); }
     if (k === 'contOut') { c.cont = ''; saveComp(); MSG = ''; return paintComp(); }
     if (k === 'mode') { c.mode = b.getAttribute('data-k') === 'photo' ? 'photo' : 'video'; saveComp(); MSG = ''; return paintBar(); }
     if (k === 'len') { c.n = planNow().n % LIM.scenesMax + 1; saveComp(); MSG = ''; return paintBar(); }

@@ -219,8 +219,8 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-av .av{width:68px!important;height:68px!important;font-size:28px!important;box-shadow:none}
 .bx-h.cs-sec{align-items:center;min-height:44px;padding:6px 8px 0}
 .cs-all{color:var(--bx-k,var(--nm-acc))}
-.cs-mks{grid-template-rows:repeat(2,minmax(78px,auto))}
-.bx-t.cs-film{grid-row:span 2;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px 10px;text-align:center}
+.cs-mks{grid-template-rows:repeat(3,minmax(74px,auto))}
+.bx-t.cs-film{grid-row:span 3;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px 10px;text-align:center}
 .bx-t.cs-film.is-wide{grid-row:auto;flex-direction:row;justify-content:flex-start;text-align:left}
 /* the record button: a white ring around a red disc, like the phone's own camera (16 Dec 2026); part of its compartment since today */
 .cs-rec{flex:none;box-sizing:border-box;width:84px;height:84px;padding:5px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 30px -4px rgba(255,90,90,.75)}

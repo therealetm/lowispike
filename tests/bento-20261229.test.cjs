@@ -100,13 +100,13 @@ test('headings behind the Studio tabs are plain words, no capitals, and no word 
 
 /* 30 Dec 2026, 01:16. Emmanuel, with four pictures: "Make sure you apply this bento box style also inside here ... it's even covering
    something, that's not even supposed to be like that. But yeah, I like the bento box style and image 2. Apply it in more places." */
-test('Make a video is one box: three lit compartments, one for the words, one big button; the earlier ones under it, three across', () => {
+test('Make a video is one box: lit compartments for who, place and clothes, one for the words, one big button; the earlier ones under it, three across', () => {
   const X = R('studio/remix.js'), C = R('studio/remix.css'), B = R('studio/box-pages.css'), P = R('studio/pages.js');
   const cp = X.slice(X.indexOf('  function compHTML()'), X.indexOf('  function sw2(')); assert.ok(cp.indexOf('id="rxSlots"') < cp.indexOf('class="rx-words bx-t bx-k-blue"') && cp.indexOf('id="rxText"') < cp.indexOf('class="rx-bar') && cp.indexOf('class="rx-bar') < cp.indexOf('id="rxRoute"'), 'who, words, button, what it costs');
-  for (const k of ['rx-slot bx-t bx-2 bx-k-teal', 'bx-t bx-k-violet has', 'rx-slot bx-t bx-2 bx-k-amber']) assert.ok(X.includes(k), k);
+  for (const k of [/* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): two big ones, you and the video, and under them place and clothes in words. Before: three side by side, bx-2, the look in amber */ "you.replace('bx-2', 'bx-3')", 'rx-slotw bx-3', "mini('spot', 'amber'", "mini('wear', 'pink'", 'rx-sort bx-t bx-3 bx-low']) assert.ok(X.includes(k), k);
   assert.match(C, /\.rx-stage:not\(:empty\)\+\.rx-comp \.rx-way\.ld-btn--primary\{background:rgba\(255,255,255,\.08\)/, 'never two filled buttons'); assert.match(X, /end = ALL \|\| n <= 6 \? n : 6/); assert.match(X, /if \(k === 'allEarly'\) \{ ALL = true; return paintEarly\(\); \}/);
   assert.match(X, /bad && route\(d\.mode\) !== 'app' \? ' is-calm'/, 'no red sign for a known state'); assert.match(R('studio/ai-shelf.js'), /W\.StudioShelf = \{pic: pic,/);
-  assert.doesNotMatch(P, /rx-s-/, 'its pages are trays too'); assert.match(B, /\.bx-pgb \.rx-foot\{/); assert.equal((X.match(/<section class="rx-part bx-t/g) || []).length, 4, 'your photos, your Studio pictures, the look, the clothes');
+  assert.doesNotMatch(P, /rx-s-/, 'its pages are trays too'); assert.match(B, /\.bx-pgb \.rx-foot\{/); assert.equal((X.match(/<section class="rx-part bx-t/g) || []).length, 3, 'your photos, your Studio pictures, the clothes in words');   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): the photo of clothes is one of the choices now. Before: 4 */
 });
 test('You in your videos: photos, places and voice are a compartment each; the Food video: a lit door for the photo, the plate, a row per video', () => {
   const M = R('studio/me.js'), A = R('studio/ai-media.js'), B = R('studio/box-pages.css');

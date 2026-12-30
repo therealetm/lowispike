@@ -926,3 +926,9 @@ Table `studio_assistant_me` has three more columns: `places [{id: p-xxxxxxxx, ki
 Job payload: `place` = an id, `like` (as in the reference) or `''` (none when it was ordered); no key at all in jobs from before. Written when somebody reads the job, never stored: `location {set, photos, places, rule}`, `voice {describe, chosen, choose, offered, wants_others, rule}`, `check_official`. Files in a job: `location-1.jpg` and so on, numbered through. `like.behaviour` (at most 900 characters) comes from `remix-core.js` `actsOf`.
 Function `studio-mcp`: `me_add {what: 'place'}`; `me_set {places, place, pick: <voice name>, others: true}`; `jobs_pull` answers `offer`; the pass has `/voices?job=&name=&id=&about=&url=` (or `uploaded=`, or `picked=`); connected assistants have the tool `voices_offer`. `studio_job_place(p_uid, p_kind, p_place)` gives a place to waiting jobs that were ordered without one. Service role only.
 On the phone: `lowi.me.place` = the question about the place was asked once.
+
+### Text video (30 Dec 2026)
+
+- `job_create` (studio-mcp) for `talk_video` also takes `format: "text"`, `burn` (false = no text in the video), `clothes: "video"`, `placePic: true` (then an upload address for `place.jpg` comes back) and `where` (the id of one of the person's own saved places; anything else counts for nothing). The stored payload has `format`, `burn`, `clothes`; the photo of the place is only its name in `inputs`.
+- The done address and `upload_complete` take `words` (the finished text, line breaks kept) into the report; it is what "Put my text on it" uses.
+- On the phone: `lowi.studio.remix.comp.v1` has `format`, `burn`, `clothes`, `placePic`, `where`; the photos are `wear:comp` and `place:comp` in the room's file store, as base64 text. `lowi.studio.ho.text.v1` = job id -> the clip it became, so the same video is never added twice.

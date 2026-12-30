@@ -222,7 +222,7 @@ test('only your face: no picture, frame or cover of the other video is ever sent
   assert.ok(!/cover|thumb|src\.|sw\(\)|card/.test(mp), 'nothing of the Swipe file is in a picture request');
   /* the Swipe file's cover is only DRAWN (in the slot and in the grid), never read into a request */
   for (const fn of ['watch', 'script', 'write', 'makePic', 'makeClip', 'pics', 'clips', 'contGo', 'move', 'again']) assert.ok(!/S\.cover/.test(fnBody(UI, fn)), fn);
-  assert.equal((UI.match(/S\.cover\(/g) || []).length, 2, 'the slot and the grid');
+  assert.equal((UI.match(/S\.cover\(/g) || []).length, 3, 'the slot, the grid and the choice "like in the video"');   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"). Before: 2 */
   /* watching the video is the Studio's own "words" request with the link: the answer is text */
   assert.match(fnBody(UI, 'watch'), /S\.ai\(\{action: 'words', link: d\.src\.link, watch: true\}\)/); assert.ok(!/refs|image|b64/.test(fnBody(UI, 'watch')));
   /* the server counts the photos: the person's, plus this video's own first picture when it is named as that, and no more */
@@ -342,7 +342,7 @@ test('leaving, coming back and a reload at every step: what a tap asked for goes
 
 /* ---------------- the door and the composer ---------------- */
 test('the door: Studio > You > AI > "Make a video (AI)" opens the screen itself; the Swipe file\'s "Remake this video" opens it with that video in the slot', () => {
-  assert.match(HOME, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\);/); assert.match(HOME, /row\('remix', 'remix', R\.title\(\), R\.sub\(\)\)/);
+  assert.match(HOME, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\{format: 'talk'\}\);/ /* 30 Dec 2026: the door says which sort. Before: open() */); assert.match(HOME, /row\('remix', 'remix', R\.title\(\), R\.sub\(\)\)/);
   assert.match(UI, /W\.StudioRemix = \{open: open, from: from, count: function \(\) \{ return drafts\(\)\.length; \}, title: function \(\) \{ return t\('rowT'\); \}, sub: function \(\) \{ return t\('rowS'\); \},/);
   const op = fnBody(UI, 'open');
   assert.ok(!/P\.push\(|page\('(?!gen')/.test(op), 'one page, no page before it'); assert.ok(!/call\(|S\.ai\(|go\(|start\(|makePic|makeClip/.test(op), 'opening asks for nothing and starts nothing new');

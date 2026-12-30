@@ -302,3 +302,17 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 /* 30 Dec 2026: the parts of the pages behind it (your photos, the look) are compartments */
 .rx-part{margin-top:6px}.rx-part .rx-lab,.rx-part .rx-h3{margin:0 2px 8px;font-size:17px}.rx-part :is(.rx-wearadd,.rx-wearpic){margin-top:0}
 .rx-part .rx-takes .ld-btn{gap:6px;font-size:15px;letter-spacing:-.01em}.rx-part .rx-takes svg{width:18px;height:18px}.rx-faces:empty{display:none}.rx-faces:empty+.rx-takes{margin-top:0}
+/* 30 Dec 2026: two sorts of video, place and clothes in words, and the pages where they are chosen */
+.rx-sorts{margin-bottom:6px}.rx-comp #rxSort:empty,.rx-comp #rxBurn:empty{display:none}.rx-comp #rxSort .rx-sorts{margin:0}
+.rx-sort,.rx-mini,.rx-choice{display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 10px;text-align:left;color:#fff;font:inherit;cursor:pointer}
+.rx-sort[aria-checked="false"]{filter:saturate(.35);opacity:.8}.rx-sort[aria-checked="true"]{box-shadow:inset 0 0 0 1.5px var(--bx-k),0 0 18px -6px var(--bx-k)}
+.rx-sotx{min-width:0;flex:1 1 auto}.rx-sotx b{display:block;font-size:15.5px;font-weight:750;line-height:1.18;overflow-wrap:anywhere}.rx-sotx small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:13px;line-height:1.25;color:rgba(255,255,255,.82)}
+.rx-mp,.rx-cp{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.35) center/cover no-repeat;color:var(--bx-k);overflow:hidden;box-sizing:border-box}
+.rx-cp{width:56px;height:64px;border-radius:12px}.rx-cp svg{width:26px;height:26px}.rx-cp .cv q{display:none}
+.rx-choices{display:grid;gap:6px;margin-top:6px}.rx-choice{min-height:82px}.rx-choice b{font-size:17px}.rx-choice.is-on{box-shadow:inset 0 0 0 1.5px var(--bx-k),0 0 18px -6px var(--bx-k)}
+.rx-ctick{flex:none;width:28px;height:28px;color:var(--bx-k)}.rx-ctick svg{width:28px;height:28px}
+.rx-has{margin:0 2px 8px;color:#fff;font-size:15px;line-height:1.35}
+.rx-sort:focus-visible,.rx-mini:focus-visible,.rx-choice:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.rx-camself{display:block;min-height:44px;margin:0 auto}
+@media (max-width:359px){.rx-sort,.rx-mini{gap:7px;padding:7px}.rx-sort .bx-i,.rx-mini .bx-i,.rx-mp{width:32px;height:32px}.rx-sotx b{font-size:14.5px}.rx-sotx small{font-size:12.5px}}
+.rx-words .rx-say{min-height:0}.rx-words .rx-say:not(:empty){margin-bottom:8px}

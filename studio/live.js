@@ -79,12 +79,12 @@
     if (VM && VM.state === 'run') VM.state = R.errored ? 'fail' : 'ok';
     if (VM && R.oldSrv) VM.note = C.w('oldSrv', lang());
     store(); paint();
-    var fin = VM && VM.final, run = {id: R.id, kind: R.kind, rollId: R.rollId, account: R.account, state: VM ? VM.state : 'fail', runOf: R.runOf};
+    var fin = VM && VM.final, run = {id: R.id, kind: R.kind, rollId: R.rollId, account: R.account, state: VM ? VM.state : 'fail', runOf: R.runOf, why: R.why || ''};
     if (HOOK.done) HOOK.done(fin, run);
     emit('done', run);
   }
   function fail(code) {
-    if (!R) return;
+    if (!R) return; R.why = code || 'ai_failed';
     feed({type: 'error', data: {error: code || 'ai_failed'}});
     R.errored = true; finish();
   }

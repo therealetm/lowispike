@@ -114,6 +114,14 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-rb.is-on .cm-rbi{background:var(--st-gold,#e8bf5e);color:#111}
 .cm-rb.is-busy .cm-rbi svg{animation:cm-spin 1.1s linear infinite}
 .cm-rb:disabled{opacity:.35}
+/* 30 Dec 2026: the stack of texts: how many wait (on New text), and a slow pulse while a batch is on its way (on Many texts) */
+.cm-rb-new{position:relative}
+.cm-n{position:absolute;top:-4px;right:0;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:6px;background:#fff;color:#111;font-size:12px;line-height:18px;font-weight:750;font-style:normal;text-align:center}
+.cm-n[hidden]{display:none}
+.cm-rb-pack.is-wait .cm-rbi{background:var(--st-gold,#e8bf5e);color:#111}
+.cm-rb-pack.is-wait .cm-rbi svg{animation:cm-wait 1.8s ease-in-out infinite}
+@keyframes cm-wait{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.cm-rb-pack.is-wait .cm-rbi svg{animation:none}}
 @keyframes cm-spin{to{transform:rotate(360deg)}}
 /* 13 Dec 2026: the trays (PHOTO: the pictures, B-ROLL: the clips picked from the phone, kept on it): small 9:16 pictures in a row
    above the seconds strip, + to add, the one in use framed in gold with a small x to take it out; clear of the right rail */
@@ -196,7 +204,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-review .cm-btn:not(.is-gold){background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .cm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:8;margin:0;max-width:calc(100vw - 40px);padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;text-align:center}
 @media (max-height:620px){
-  .cm-rail{gap:6px;transform:translateY(-46%)}.cm-rbi{width:36px;height:36px}.cm-rb small{font-size:10px}
+  .cm-rail{gap:4px;padding:7px 4px;transform:translateY(-52%)}.cm-rbi{width:32px;height:32px}.cm-rb svg{width:19px;height:19px}.cm-rb{gap:2px}.cm-rb small{font-size:10px}
   .cm-shutter{width:66px;height:66px}.cm-side{width:42px;height:42px}.cm-row{gap:34px}.cm-bottom{gap:8px}
   .cm-pick{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}
   .cm-after{max-height:72dvh}
@@ -228,3 +236,5 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 /* 16 Dec 2026 ("I have no button that can zoom out again"): the page itself can never be pinched larger (touch-action above, and
    cam.js). Should a phone enlarge it anyway, this chip shows in the middle of what is visible; one tap makes it 1x again. */
 .cm-fit{position:fixed;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);min-width:64px;height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--st-gold,#e8bf5e);color:#111!important;font-size:17px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+/* 30 Dec 2026: the whole name of the camera fits on the smallest phone */
+@media (max-width:350px){.cm-top .cm-pill{height:36px;padding:0 10px;font-size:12px;line-height:14px;white-space:normal;text-align:center}}

@@ -24,7 +24,7 @@
   var W = window, D = document; if (W.StudioHelper || !W.fetch) return;
   var F0 = W.fetch.bind(W), KEY = 'lowi.studio.asks.v1', DAY = 36 * 3600e3, RX = /\/functions\/v1\/(studio-ai|ai-media|knowledge|knowledge-voice)(?:\?|$)/;
   var NEEDS = {
-    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill'],
+    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill', 'pack'],
     'ai-media': ['plan', 'remix_read', 'remix_script', 'remix_hook'],
     'knowledge': ['ask'], 'knowledge-voice': ['voice']
   };
@@ -46,7 +46,7 @@
   /* where this tap was made, so that a result that came while the app was closed opens there again with one tap ("Show it") */
   function placeOf(b) {
     var P = W.StudioPages, t = P && P.top ? P.top() : null, id = t ? t.id : '';
-    return /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;
+    return b.action === 'pack' ? {k: 'pack'} : /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;
   }
   function show(g) {
     if (g.k === 'words' && W.StudioHome && W.StudioHome.words) return W.StudioHome.words(g.v);
@@ -87,7 +87,7 @@
           /* the app's own AI: today's share is used up, or it is full right now */
           if (r.status === 429) { forget(j); return r.clone().json().then(function (e) { if (e && e.error === 'share_used') { if (AS()) AS().took({of: e.of, left: 0, until: e.until, member: e.member}); if (!init.quiet) note('used'); } else if (e && e.error === 'busy' && !init.quiet) note('busy'); }, function () { }).then(function () { j.end(r); }); }
           if (r.ok) share();
-          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
+          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (b.action !== 'pack' && e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
           j.end(r);
         }).catch(function (e) {
           if (j.off) return;
@@ -154,7 +154,9 @@
        picked up yet is said as it is; after QUIET seconds of that the line offers the three steps. */
     return waits >= q || l.state === 'off' ? {say: t('hpNotYet'), sub: '', stuck: true} : {say: t(l.state === 'soon' ? 'hpNotYet' : 'hpWait'), sub: '', stuck: false};
   }
-  function lead() { return JOBS.filter(function (j) { return j.s && j.s.state === 'working'; })[0] || JOBS[0] || null; }
+  /* many texts for the camera have their own page and the camera's own button (studio/pack.js): no second line about the same thing */
+  function open1() { return JOBS.filter(function (j) { return j.kind !== 'pack'; }); }
+  function lead() { var l = open1(); return l.filter(function (j) { return j.s && j.s.state === 'working'; })[0] || l[0] || null; }
   function bar() { var b = D.getElementById('shBar'); if (!b) { b = D.createElement('section'); b.id = 'shBar'; b.className = 'sh-bar'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); b.hidden = true; b.addEventListener('click', tap); D.body.appendChild(b); } return b; }
   var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   var DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>', BIG = false;
@@ -169,7 +171,7 @@
   function html() {
     var j = lead();
     if (j) {
-      var x = sayOf(j.s, j.at ? Math.round((Date.now() - j.at) / 1000) : 0, j.lost), more = JOBS.length > 1 ? ' · ' + t('hpMore', {i: JOBS.length - 1}) : '';
+      var x = sayOf(j.s, j.at ? Math.round((Date.now() - j.at) / 1000) : 0, j.lost), all = open1().length, more = all > 1 ? ' · ' + t('hpMore', {i: all - 1}) : '';
       if (x.stuck) wakeUrl(); var did = COPIED && Date.now() - COPIED < 600000, big = x.stuck && BIG;
       /* it needs a nudge: one slim line with a button first, the three steps when it is tapped, and it can be made small again. Before, the
          whole card came up by itself and lay over the page the person was on (Emmanuel, 30 Dec 2026) */
@@ -198,8 +200,8 @@
   function tock() { var c = bar().querySelector('.sh-c'), j = lead(); if (place(bar()) !== !!bar().hidden) paint(); if (c && j) c.textContent = clock(Math.round((Date.now() - j.t0) / 1000)); if (Date.now() % 5000 < 1000 || (j && j.s && j.s.state === 'queued')) { var h = html(); if (h && h.h !== bar().__h) paint(); } }
   /* the sentence that wakes it needs an address: fetched before the tap, so Copy works inside the tap */
   function wakeUrl() {
-    var CN = W.StudioConnect; if (!CN || WAKE.ask || (WAKE.url && Date.now() - WAKE.at < 3600e3)) return;
-    WAKE.ask = CN.call({action: 'pass_open'}).then(function (r) { WAKE.ask = null; if (r && r.url) { WAKE.url = r.url; WAKE.at = Date.now(); paint(); } }, function () { setTimeout(function () { WAKE.ask = null; }, 15000); });
+    var CN = W.StudioConnect; if (!CN || WAKE.ask || (WAKE.url && Date.now() - WAKE.at < 3600e3)) return WAKE.ask;
+    return WAKE.ask = CN.call({action: 'pass_open'}).then(function (r) { WAKE.ask = null; if (r && r.url) { WAKE.url = r.url; WAKE.at = Date.now(); paint(); } }, function () { setTimeout(function () { WAKE.ask = null; }, 15000); });
   }
   function tap(e) {
     var b = e.target.closest ? e.target.closest('[data-sh]') : null; if (!b) return; var k = b.getAttribute('data-sh'), j = lead();
@@ -227,7 +229,7 @@
   function resume() {
     var o = kept(), CN = W.StudioConnect; if (!CN || !mine()) { if (Object.keys(o).length) setTimeout(resume, 1500); return; }
     Object.keys(o).slice(-5).forEach(function (k) {
-      if (JOBS.some(function (j) { return j.id === o[k].id; })) return;
+      if (JOBS.some(function (j) { return j.id === o[k].id; }) || (o[k].go && o[k].go.k === 'pack')) return;   /* studio/pack.js asks for its own */
       CN.call({action: 'ask_state', ask: o[k].id, seen: '', wait: 0}).then(function (s) {
         if (s.state === 'none' || s.state === 'stopped' || s.state === 'failed') return forget({key: k});
         if (JOBS.some(function (j) { return j.id === o[k].id; })) return;
@@ -252,6 +254,9 @@
     drop: function (id) { JOBS.filter(function (x) { return x.id === id; }).forEach(function (j) { j.off = true; gone(j); }); },
     /* the queue of a creator's videos rests until the app's own AI has room again (tx: wait {kind: reset|retry, until}) */
     pause: function (w) { var ms = w && w.until ? Date.parse(w.until) : 0; if (!ms || ms < Date.now() || !/^(reset|retry)$/.test(w.kind)) return ''; var d = new Date(ms); return t('hpPause', {t: ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)}); },
+    /* the address where this person's jobs wait, '' when there is none (studio/pack.js copies it with the job) */
+    calm: function () { NOTE = null; paint(); },   /* a page that says it itself */
+    pass: function () { return Promise.resolve(wakeUrl()).then(function () { return WAKE.url || ''; }); },
     why: whyOf, word: function (k, o) { return t(k, o); },
     /* the line at the bottom says what happened: the caller's own "that did not work" right after it would say it twice (studio/index.html toast) */
     hushed: function () { return Date.now() - HUSH < 600; },

@@ -262,3 +262,22 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .wk-go:focus-visible,.wk-tile:focus-visible,.wk-ait:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
 /* 30 Dec 2026, evening: today's share of the app's own AI (../ai-share.js) in the same tile and on the same page as the week's video */
 .wk-ait .ais-t{font-size:15px;line-height:20px}.wk-ait .ais-b{height:8px;border-radius:4px}.wk-top .ais-t{font-size:17px;line-height:23px}.wk-top .ais-b{height:12px;margin:8px 0 12px;border-radius:5px}
+
+/* 30 Dec 2026: many texts for the camera (studio/pack.js) */
+.pk{display:grid;gap:12px}
+.pk-lead{margin:0 2px;font-size:16px;line-height:1.4;color:var(--ld-ink,#fff)}
+.pk h2{margin:0;font-size:17px;line-height:1.25}.pk label{font-size:17px;font-weight:700;color:var(--ld-ink,#fff)}
+.pk .ld-field{box-sizing:border-box;width:100%;margin:0}
+.pk-n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pk-n button{min-height:56px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+.pk-n button[aria-checked="true"]{border-color:var(--ld-accent,#7fe7d2);background:var(--ld-accent,#7fe7d2);color:#04211c}
+.pk-note{margin:0;font-size:14.5px;line-height:1.4;color:var(--ld-ink-2)}.pk-c{text-align:center}
+.pk-msg{margin:0 2px;padding:12px 14px;border-radius:14px;background:rgba(232,191,94,.14);font-size:15px}
+.pk .sh-st{margin:0;gap:10px}.pk .sh-st li{font-size:16px;line-height:22px}
+.pk-two{display:grid;grid-template-columns:2fr 1fr;gap:8px}.pk-two .ld-btn{margin:0;width:100%;box-sizing:border-box}
+.pk-got,.pk-paste,.pk-st{gap:10px}.pk-got b{font-size:20px}
+.pk-st ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pk-st li{display:grid;grid-template-columns:minmax(0,1fr) 44px;border-radius:14px;background:rgba(255,255,255,.06)}
+.pk-t{min-height:48px;padding:11px 4px 11px 14px;border:0;background:none;color:#fff;font:inherit;font-size:16px;line-height:1.35;text-align:left;white-space:pre-line;overflow-wrap:anywhere}
+.pk-x{border:0;background:none;color:var(--ld-ink-2);font:inherit;font-size:22px;line-height:1}
+.pk button:focus-visible,.pk a:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}

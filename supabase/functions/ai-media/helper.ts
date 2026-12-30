@@ -18,7 +18,8 @@
 // folder only). tests/studio-own-ai-20261230.test.cjs keeps the copies the same.
 type HRow = Record<string, unknown>;
 type HFile = { b64?: string; bytes?: Uint8Array; mime: string; name: string; what: string };
-type HSpec = { kind: string; place: string; prompt: string; schema: unknown; lang?: string; files?: HFile[]; links?: { url: string; what: string }[]; out?: { name: string; mime: string[] }; keep?: HRow; quick?: boolean | HFast };
+type HSpec = { kind: string; place: string; prompt: string; schema: unknown; lang?: string; files?: HFile[]; links?: { url: string; what: string }[]; out?: { name: string; mime: string[] }; keep?: HRow; quick?: boolean | HFast; wait?: boolean };
+/* `wait`: the job may lie there although nobody is connected; the person takes its address to their assistant themselves (studio/pack.js) */
 /* how the app's own AI is asked: its own words for it (it gets the video itself, not a link to open), the seconds of a video, room for the
    answer, how free it may write, `smart`: the bigger models first (texts), `ms`: how long one model may take, `all`: how long all of
    them together */
@@ -41,6 +42,7 @@ const H_NAME: Record<string, [string, string, string]> = {
   remix: ["Your text, in your words", "Dein Text, in deinen Worten", "Tu texto, con tus palabras"], style: ["Your text in their style", "Dein Text in diesem Stil", "Tu texto en ese estilo"], transcribe: ["The words of your recording", "Die Worte deiner Aufnahme", "Las palabras de tu grabación"],
   edit: ["Your cut", "Dein Schnitt", "Tu corte"], fill: ["How the video is built", "Wie das Video gebaut ist", "Cómo está hecho el vídeo"], food: ["What is on your photo", "Was auf deinem Foto ist", "Lo que hay en tu foto"],
   script: ["Your script", "Dein Skript", "Tu guion"], hook: ["Your first line", "Deine erste Zeile", "Tu primera frase"], voice: ["The voice of your video", "Die Stimme deines Videos", "La voz de tu vídeo"], question: ["The answer to your question", "Die Antwort auf deine Frage", "La respuesta a tu pregunta"], listen: ["The words of a saved video", "Die Worte eines gespeicherten Videos", "Las palabras de un vídeo guardado"],
+  pack: ["Your texts for the camera", "Deine Texte für die Kamera", "Tus textos para la cámara"],
 };
 export const hName = (kind: string, ui: unknown): string => (H_NAME[kind] || H_NAME.write)[ui === "de" ? 1 : ui === "es" ? 2 : 0];
 /* the request ends here with this answer: helperStop() finds it in a catch, whatever threw it */
@@ -175,7 +177,7 @@ export async function helper(uid: string, ask: unknown, ui: unknown = "en"): Pro
         if (line.on !== true || !name) throw a;   /* else the person's own assistant takes over */
       }
       if (!name) throw new HelperStop(409, { error: "app_old" });   /* it loads the new version when it is opened again */
-      if (line.on !== true) throw new HelperStop(428, { error: "connect_first" });
+      if (line.on !== true && o.wait !== true) throw new HelperStop(428, { error: "connect_first" });
       const files: HRow[] = [];
       for (const [i, f] of (o.files || []).entries()) {
         const path = uid + "/asks/" + name + "/" + step + "-" + i + "-" + f.name;
@@ -183,7 +185,7 @@ export async function helper(uid: string, ask: unknown, ui: unknown = "en"): Pro
         files.push({ path, mime: f.mime, name: f.name, what: f.what });
       }
       const r = await hRpc("studio_ask_put", { p_uid: uid, p_ask: name, p_step: step, p_kind: o.kind, p_place: o.place, p_title: hName(o.kind, ui), p_open: H_OPEN, p_day: H_DAY, p_keep: o.keep || null,
-        p_body: { prompt: o.prompt, format: hFormat(o.schema), ...(o.lang ? { lang: o.lang } : {}), ...(files.length ? { files } : {}), ...(o.out ? { out: { path: uid + "/asks/" + name + "/" + step + "-out-" + o.out.name, mime: o.out.mime } } : {}), ...(o.links && o.links.length ? { links: o.links } : {}) } });
+        p_body: { prompt: o.prompt, format: hFormat(o.schema), ...(o.wait === true ? { wait: true } : {}), ...(o.lang ? { lang: o.lang } : {}), ...(files.length ? { files } : {}), ...(o.out ? { out: { path: uid + "/asks/" + name + "/" + step + "-out-" + o.out.name, mime: o.out.mime } } : {}), ...(o.links && o.links.length ? { links: o.links } : {}) } });
       await hDrop(r.old);
       if (r.error) {
         await hDrop(files.map((f) => f.path));

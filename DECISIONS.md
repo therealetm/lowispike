@@ -5917,3 +5917,22 @@ again in about 1 min / You do not have to do anything" — and no Muse had recei
   the one **Copy to Muse** button — not sent yet, said honestly, with the job link and the one-line instruction in the
   copied sentence.
 - **Consequences:** exhibit-A test in `tests/food-photo-gemini-20261230.test.cjs`.
+
+## 30 Dec 2026 (night): many texts at once, one errand
+
+Emmanuel: "[the assistant] can generate, like, 30, or you select amount of text you need, you select a number. Then you send it over ... [it]
+generates everything, sends it back to the app, and now all you have to do is stay in the app and click on next ... the connection with our
+swipe file ... one-time work, but you get like unlimited". And why it matters: "the person has to always go into [it] for every action. And
+then when they go into [it], there's not even anything in there ... And then you don't even make it clear that they have to copy this".
+
+- **One number, one tap.** Camera > "Many texts": 10, 20 or 30, a line for the topic if they want one. The tap copies the WHOLE job (who they
+  are, their best hooks with views, what they liked and had, the rules) and opens the assistant. The copied words never depend on a link.
+- **Two ways back, both said.** The address in the copied words (the texts land in the camera by themselves, also when the app was closed),
+  and for an assistant that opens no links: its list copied, **Paste** in the app. Paste needs no server and no connection.
+- **The camera is where they are used.** New text takes the next one at once; the number on it says how many wait. A batch lies on top of the
+  few texts the camera writes by itself. The stack holds 60 texts for a month.
+- **Never from the daily share, never by the app's own AI.** This is the big batch of the split "instant: the app; big: the assistant". When
+  today's quick texts are used up, a tap on New text opens this page and says so: a way on instead of a wall.
+- **While only texts wait, the address is one plain errand** (`packDoc`): no key, no schedule, no connection to set up. Reading about those
+  beside a small job made an assistant refuse the link.
+- `studio_ask_put` keeps such a job although nobody is connected (`body.wait`); every other ask still needs a connected assistant.

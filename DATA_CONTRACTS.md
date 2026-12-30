@@ -1010,3 +1010,15 @@ One number per person and day for everything the app's own AI does at once: a fo
 - The assistant: `status` and the job page carry `change {what, in_their_words, keep}` while a preview is made again, `video_seconds {at_most, why}` for the finished video, and take `video_seconds=` with `done`.
 - On the phone: `lowi.studio.plan.v1` = the last answer, with whose it is.
 - Studio membership, the person's own (30 Dec 2026, function `member`): `{action:"mine"}` -> `{running, cents, currency, until, ending}`; `{action:"cancel", on}` -> the same, read back from Stripe (`cancel_at_period_end`), only ever the caller's own, 401 for a guest, 502 `stripe` when Stripe does not answer. `status` also answers `paid` (has ever paid: `app_metadata.lowi_member_until`). `delete-my-account` answers 503 `payment` and `owner-delete-account` lists `payment` as the reason when a running payment could not be stopped; nothing is deleted then. No new table.
+
+## Many texts for the camera (30 Dec 2026)
+
+- `POST studio-ai {action: 'pack', n: 10|20|30, lang: en|de|es, job, ask_id, ui}`, members only. `job` is the text of the errand (40 to 9000
+  characters, `studio/pack-core.js` `job()`), which the phone also copies for the person. -> 202 while the person's own assistant has it, then
+  `{ok, texts: [string]}` (at most 40, 300 characters each, none twice). 400 `bad_request`, 403 `members_only`, 502 `helper_failed`. Never the
+  app's own AI, never counted in the daily share.
+- `studio_ask_put` (`supabase/tx/studio_pack_20261230.sql`): `p_body.wait = true` lets the row wait although nobody is connected. Kind `pack`,
+  one day like every ask. While only such rows wait, `studio-mcp/go/<token>` answers `packDoc` instead of `passDoc`.
+- Phone: `lowi.studio.cam.q.v1` `{"<account>|<lang>": {t, x: [texts]}}`, now 60 texts for 30 days, read and written only by `studio/pack.js`
+  (`W.StudioPack`: `open({why})`, `get`, `push(lang, texts, now, front)`, `pop`, `running`); `lowi.studio.pack.v1` `{at, body}`: the errand under
+  way (36 h); `lowi.studio.pack.n.v1`: the number chosen last. Event `lowi:pack` `{what: 'stack'|'go'|'got'|'end', n}`.

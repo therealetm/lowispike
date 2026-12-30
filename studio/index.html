@@ -26,7 +26,7 @@
 try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e){if(e.key===K)g(e.newValue);});})();</script>
 <link rel="stylesheet" href="../lowi-design.css?v=20261209-223620">
 <link rel="stylesheet" href="st.css?v=9">
-<link rel="stylesheet" href="cam.css?v=7">
+<link rel="stylesheet" href="cam.css?v=8">
 <!-- 13 Dec 2026: inside the app's third tab (studio/?hub=1) the Studio wears the app's teal glass over Misty's world and opens on a top bar (Swipe file, Camera, Download, You; fourth pass) -->
 <script>(function(){try{if(/[?&]hub=1/.test(location.search))document.documentElement.classList.add('st-hub');if(window.parent!==window&&window.frameElement)document.documentElement.classList.add('st-framed');}catch(e){}})();</script>
 <link rel="stylesheet" href="hub.css?v=20">
@@ -36,7 +36,7 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
 <link rel="stylesheet" href="school.css?v=6">
 <link rel="stylesheet" href="paywall.css?v=2">
 <link rel="stylesheet" href="remix.css?v=11">
-<link rel="stylesheet" href="connect.css?v=16">
+<link rel="stylesheet" href="connect.css?v=17">
 <link rel="stylesheet" href="box-pages.css?v=7">
 <link rel="stylesheet" href="tour.css?v=1">
 </head>
@@ -452,9 +452,9 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
       return new Promise(function (r) { setTimeout(r, n ? 4000 : 1500); }).then(function () { return ai(payload, n + 1); });
     });
   }
-  function ai1(payload) {
+  function ai1(payload, more) {
     var h = {'Content-Type': 'application/json', apikey: PUBKEY}, p = SB ? SB.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; h.Authorization = 'Bearer ' + (s ? s.access_token : PUBKEY); }) : Promise.resolve(h.Authorization = 'Bearer ' + PUBKEY);
-    return p.then(function () { return fetch(SBURL + '/functions/v1/studio-ai', {method: 'POST', headers: h, body: JSON.stringify(payload)}); }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = j && j.detail || ''; er.status = r.status; throw er; } return j; }); });
+    return p.then(function () { return fetch(SBURL + '/functions/v1/studio-ai', Object.assign({method: 'POST', headers: h, body: JSON.stringify(payload)}, more)); }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) { var er = new Error(j && j.error || 'ai'); er.detail = j && j.detail || ''; er.status = r.status; throw er; } return j; }); });
   }
   function translate(x, btn) {
     if (TR[x.id]) { delete TR[x.id]; return open(x.id, true); }
@@ -733,7 +733,7 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
   window.STUDIO = {lists: lists, t: t, L: L, esc: esc, $: $, cover: cover, thumb: thumbOf, fmtViews: fmtViews, hue: hue, EYE: EYE, toast: toast, dlg: dlg, dlgClose: dlgClose, ai: ai, tx: tx, render: render, sw: function () { return SW; }, tab: function () { return TAB; }, tok: tok, SBURL: SBURL, PUBKEY: PUBKEY, setTab: function (k) { TAB = k; render(); }, sb: function () { return SB; }, sbMake: sbMake, reloadAgents: function () { return loadPriv(); },
     owner: function () { return OWNER; }, openSwipe: openSwipe, openAgent: openAgent, closeView: close, bps: function () { return BPS; },
     /* 16 Dec 2026 (studio/swipe-share.js) */
-    ai1: ai1, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, shareDel: shareDel, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy,
+    ai1: ai1, pack: function (b, sig) { return ai1(b, sig ? {signal: sig} : null); }, rebuild: rebuild, shareAdd: shareAdd, sharePatch: sharePatch, shareDel: shareDel, byLink: byLink, openCard: openCard, setQ: setQ, ready: function () { return READY; }, full: function () { return FULL; }, copy: copy,
     /* 16 Dec 2026 (studio/creator-style.js) */
     q: function () { return Q; }, pl: function () { return PL; }, cardWords: cardWords};
   /* a shared video link (#id) opens the Swipe file and that video once, at start; Back then goes to the Swipe file, then the Studio */
@@ -749,7 +749,7 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
 <script src="pages.js?v=5"></script>
 <script src="paywall.js?v=6"></script>
 <script src="member.js?v=13"></script>
-<script src="helper.js?v=3"></script>
+<script src="helper.js?v=4"></script>
 <script src="accounts.js?v=19"></script>
 <script src="spoken-edit.js?v=2"></script>
 <script src="spoken.js?v=33"></script>
@@ -777,7 +777,10 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
 <script src="../companion-cam.js?v=5"></script>
 <script src="video-machine.js?v=33"></script>
 <script src="live-core.js?v=5"></script>
-<script src="live.js?v=3"></script>
+<script src="live.js?v=4"></script>
+<!-- 30 Dec 2026: many texts for the camera in one errand to the person's own assistant: its words and rules, its page and the stack -->
+<script src="pack-core.js?v=1"></script>
+<script src="pack.js?v=1"></script>
 <script src="../keyboard-fit.js?v=1"></script>
 <script src="../read-time-core.js?v=1"></script>
 <script src="../notice.js?v=1"></script>
@@ -788,7 +791,7 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
 <!-- 10 Dec 2026 (redesign phase 6): the camera-first Studio; it decides before home.js whether the old screen (owner page) draws -->
 <script src="cam-layers.js?v=1"></script>
 <script src="cam-core.js?v=3"></script>
-<script src="cam.js?v=14"></script>
+<script src="cam.js?v=15"></script>
 <script src="space.js?v=11"></script>
 <!-- 27 Dec 2026: Remix (a video that worked, remade with you and your thing): its rules, the joiner of its scenes, its screens -->
 <script src="remix-core.js?v=15"></script>
@@ -797,7 +800,7 @@ try{g(localStorage.getItem(K));}catch(e){}addEventListener('storage',function(e)
 <!-- 27 Dec 2026 (night): which model makes it, and your own key: the page where a member keeps their own key (on this phone only) -->
 <script src="own-key.js?v=1"></script>
 <!-- 27 Dec 2026 (evening): Connect your AI (a private link for the person's own AI assistant): its rules and words, its page -->
-<script src="connect-core.js?v=15"></script>
+<script src="connect-core.js?v=16"></script>
 <script src="connect.js?v=12"></script>
 <!-- 30 Dec 2026: how much video a week has, what one video uses, what is left -->
 <script src="plan.js?v=2"></script>

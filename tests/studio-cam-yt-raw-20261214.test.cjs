@@ -110,10 +110,12 @@ test('the live window: dragged anywhere, two fingers or two taps change its size
 });
 
 test('New text: six per run, the first at once, the rest wait on the phone; the next are instant, refilled quietly', () => {
-  assert.match(CAM, /var QKEY = 'lowi\.studio\.cam\.q\.v1', QDAYS = 3 \* 864e5, QMAX = 12;/);
+  /* 30 Dec 2026: the stack moved to studio/pack.js (up to 60 texts, a month), so a batch from the person's own assistant fits in it */
+  const PK = fs.readFileSync(path.join(__dirname, '..', 'studio', 'pack.js'), 'utf8'), PC = fs.readFileSync(path.join(__dirname, '..', 'studio', 'pack-core.js'), 'utf8');
+  assert.match(PK, /var QKEY = 'lowi\.studio\.cam\.q\.v1'/); assert.match(PC, /KEEP = 60, DAYS = 30 \* 864e5/); assert.match(CAM, /function qPop\(lang\) \{ return PK\(\)\.pop\(lang, ST\.text\); \}/);
   assert.match(CAM, /var run = \{kind: 'spoken', n: o\.ask \? 1 : 6,/);
   assert.match(CAM, /if \(!o\.shorter\) \{ var nx = qPop\(lang\); if \(nx\) \{ leave\(\); useText\(nx\); refill\(lang\); return; \} \}/, 'a waiting text shows at once');
-  assert.match(CAM, /function refill\(lang\) \{ if \(qGet\(lang\)\.length > 1 \|\| RT\.qrun\) return;/, 'refilled only when one or none is left');
+  assert.match(CAM, /function refill\(lang\) \{ if \(qGet\(lang\)\.length > 1 \|\| RT\.qrun \|\| PK\(\)\.running\(\)\) return;/, 'refilled only when one or none is left, and not while a batch is on its way (30 Dec 2026)');
   assert.match(CAM, /gate: function \(\) \{ if \(RT\.bg && !RT\.writing\) return;/, 'a quiet refill never opens the member sheet');
   assert.match(CAM, /if \(!q\.shorter\) qPush\(q\.lang, \[s\]\.concat\(alts\)\);/, 'every other text of the run waits, its spares too');
   assert.match(CAM, /alts: onAlts/);

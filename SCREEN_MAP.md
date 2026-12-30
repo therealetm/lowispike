@@ -697,3 +697,11 @@ A Studio page like every other (its X is Back, one step). Doors: the row "You in
 - **Notices and failures (30 Dec 2026, `notice.js`)**: one card for every short message, bottom, above the bars; teal edge = done or note, red with a red button = did not work and stays until tapped. Studio > Download: link in the field → big buttons right under it; wrong link → red box "Another link". Transcript, saving a video, the creators' list and the list of videos show their failures as the same red box with a button.
 - **Colour modes (30 Dec 2026)**: Settings > Look, time of day & weather. Every page has the same dark boxes with white words; Day, Dark, Night, Auto and the slider change the ground behind the boxes and the companion's world.
 - **Your membership** (30 Dec 2026, `studio/member.js` `mine`, `.ml-mine`): Studio > the person's picture > last tile, only for someone who has ever paid. One card (price, next payment; or "Ended" and until when), one button under it (End membership / Keep it after all), the question in the same place, a red box when it fails. Back = one step.
+
+### Studio camera: Many texts (30 Dec 2026)
+
+Rail: **New text** (a small number: how many wait), **Many texts** (gold and pulsing while a batch is on its way), Edit, Dual, Flip. Many texts
+opens the page "Texts from [the assistant]" over the camera (`studio/pack.js`, the X goes back to the camera): how many (10 / 20 / 30), what
+about, one gold button that copies the job and opens the assistant. Then: three steps, the first ticked, "You can close this page", Copy again /
+Stop, and below it the second way: "wrote them in the chat?" > **Paste**. When they are there: "20 new texts are waiting" > To the camera. Under it
+always the stack: tap a text to put it on the video, × removes it. The same page opens from New text when today's quick texts are used up.

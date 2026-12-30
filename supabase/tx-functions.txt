@@ -1,2 +1,3 @@
-studio-ai
-studio-mcp
+lowi-ai
+knowledge
+food-photo

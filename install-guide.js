@@ -284,7 +284,7 @@
   }
   function paintInstall() { D.querySelectorAll('#igOv [data-ig="install"]').forEach(b => { b.hidden = !bip; }); }
   function url() { return location.origin + location.pathname; }
-  function toast(box, msg) { const t = box && box.querySelector('.ig-toast'); if (!t) return; t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+  function toast(box, msg) { if (box && W.LowiNotice) W.LowiNotice.show(msg); }
   async function copyLink(box) {
     const u = url(); let ok = false;
     try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(u); ok = true; } } catch (e) {}
@@ -314,7 +314,7 @@
     const o = D.createElement('div'); o.id = 'igOv'; o.className = 'ig-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'igOvH'); o.setAttribute('data-noi18n', '');
     o.innerHTML = '<div class="ig-ovcard"><button type="button" class="ig-ovx" data-ig="close" aria-label="' + T('o_back') + '">' + I.back + '</button>' +
       '<h3 id="igOvH">' + T('o_h') + '</h3><p class="ig-why">' + T(opts.signed ? 'o_whys' : 'o_why') + '</p>' + player({ dev, cls: 'ig-inov' }) +
-      '<div class="ig-acts">' + pri + fin + '<button type="button" class="ig-link" data-ig="later">' + T('o_later') + '</button></div><div class="ig-toast" role="status"></div></div>';
+      '<div class="ig-acts">' + pri + fin + '<button type="button" class="ig-link" data-ig="later">' + T('o_later') + '</button></div></div>';
     host().appendChild(o);
     if (!reduced()) requestAnimationFrame(() => o.classList.add('in')); else o.classList.add('in');
     return true;

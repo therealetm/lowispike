@@ -5711,3 +5711,18 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - **TikTok opens in TikTok.** In the Home Screen app a TikTok link goes straight to the TikTok app (its own address for apps), so coming back lands where one was. The white sheet appeared when the app did not know the video's number (it is looked up now, at most 5 s, the button dims meanwhile) and after a slow "Open in TikTok?" that was taken for "no TikTok on this phone". Not checked on an iPhone.
 
 **Consequences:** `tiktok-open.js`, `profile-page.js`, `page-kit-core.js`, `index.html` listSheet, `tests/profile-wall-20261230.test.cjs`, `tests/tiktok-foryou.test.cjs`. `supabase/functions/creator-prep/kit-core.ts` only follows the file; its function draws nothing, so it was not sent again.
+
+## 30 Dec 2026 (night): one notice, a red box when something does not work, a button for every pasted link
+
+**Emmanuel:** "when something doesn't work, it needs to be a red disclaimer, red button ... it's just written there in words, just tiny. Nobody reads it, nobody sees it", "even the notifications are too fast, or you don't even notice them, and from the design it doesn't even fit. Every pop-up should have a similar design. And with this distinguished glowing color and a universal design shape", "I added a link and there was no press button".
+
+**Decided:**
+- **One notice for the app and the Studio** (`notice.js` `LowiNotice`, `notice.css`): a near-black card, 20 px corners, one glowing teal edge, a symbol and 16 px words. Fourteen separate little messages (Kitchen, shopping, camera, fridge, profile, companion's page, install, Fakeaway, ...) were deleted and use it. A new screen never draws its own.
+- **How long:** as long as the words take to read, never under 4.5 seconds. A failure stays a minute or until it is tapped, and good news waits behind it.
+- **Red means "this did not work"**, and only that. `kindOf` tells it from the words in EN/DE/ES, so an old call needs no change; a new one may say `kind: 'err'`. In a page the failure is a red box with a red button that does the next sensible thing (again, another link, ...). Error lines under fields wear the same red.
+- **It never lies on what is tapped next:** above the bars and buttons at the bottom; at the top beside Back on the Kitchen's food pages and while the keyboard is up; under the camera's top row while scanning.
+- The bigger moments that come after a tap (gift, praise, XP, level, Fast done) have the same box. The glass bubble look is gone from all of them.
+- **Download tab:** a usable link puts its own big buttons right under the field (Get the text, Save the video, or Download the channel). "Paste" and the cards that say the same thing step aside. A link that cannot be used gets the red box with "Another link".
+- The server's English error sentence is never shown to a person; the page says it in their language.
+
+**Consequences:** `tests/notice-20261230.test.cjs`; `tests/read-time.test.cjs`, `tests/misty-pop.test.cjs`, `tests/xp-visible-20261227.test.cjs` and others follow with dated notes.

@@ -245,9 +245,6 @@
 .kg-pop { position: fixed; z-index: 8; display: flex; flex-direction: column; gap: 6px; min-width: 210px; padding: 12px; border-radius: 18px; background: #221d15; border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 14px 34px rgba(0, 0, 0, .5); }
 .kg-pop b { font-size: 17px; } .kg-pop small { color: #f0d79f; margin-bottom: 2px; }
 .kg-pop button { min-height: 50px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .08); font-weight: 800 !important; font-size: 16px !important; }
-.kg-toast { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 72px); z-index: 9; max-width: 88vw; padding: 12px 18px; border-radius: 16px; background: #f7efe0; color: #1a1206; font-size: 16px; font-weight: 700;
-  transform: translate(-50%, -10px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; text-align: center; }
-.kg-toast.on { opacity: 1; transform: translate(-50%, 0); }
 .kg-sheet { overflow-x: hidden; }
 .kg-buy label { min-width: 0; } .kg-price { width: 100%; box-sizing: border-box; min-width: 0; }
 .kg-prod img { background: #fff; }
@@ -651,7 +648,6 @@ button.kg-tr:active { background: rgba(217, 178, 106, .12); }
 button.kg-tr:active { background: var(--ld-glass-press); }
 .kg-pop { background: #0d1c41; border: 1px solid var(--ld-rim-strong); box-shadow: 0 14px 34px rgba(0, 6, 26, .55); }
 .kg-pop small { color: var(--ld-ink-2); }
-.kg-toast { background: rgba(255, 255, 255, .95); color: #04101f; }
 /* the weekly challenge inside the kitchen: the same glass */
 .kg-chal .cwk-pic { background: #f4f8fc; border-color: var(--ld-rim-strong); }
 .kg-chal .cwk-sheet { background: rgba(2, 8, 28, .5); }
@@ -854,8 +850,6 @@ html:not([data-tb-keep]) #kgOv.kg .kg-rc { border-radius: 18px; border: 1px soli
 html:not([data-tb-keep]) #kgOv.kg .kg-rl { min-height: 56px; border-top-color: rgba(255, 255, 255, .14); } html:not([data-tb-keep]) #kgOv.kg .kg-rln { font-size: 16px; } html:not([data-tb-keep]) #kgOv.kg .kg-rle { width: 30px; font-size: 28px; display: grid; place-items: center; color: rgba(255, 255, 255, .74); } html:not([data-tb-keep]) #kgOv.kg .kg-rp { min-height: 48px; width: 84px; border-radius: 14px; }
 html:not([data-tb-keep]) #kgOv.kg .kg-rl input[type=checkbox] { width: 26px; height: 26px; accent-color: #5eead4; }
 /* the little message */
-html:not([data-tb-keep]) #kgOv.kg .kg-toast { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); max-width: min(88%, 440px); padding: 14px 18px; border-radius: 20px; border: 1px solid rgba(94, 234, 212, .38); background: #0d3b46; color: #fff; font-size: 16px; font-weight: 600; line-height: 1.3; text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
-html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-toast { bottom: 22px; }
 /* ---- Cook: choosing a dish ---- */
 html:not([data-tb-keep]) #kgOv.kg.kg-cook, html:not([data-tb-keep]) #kgOv.kg.kg-market { background: var(--ld-frost); background-color: var(--ld-bg); }
 html:not([data-tb-keep]) #kgOv.kg.kg-cook[data-w3emb], html:not([data-tb-keep]) #kgOv.kg.kg-market[data-w3emb] { background: transparent !important; }
@@ -941,7 +935,6 @@ html:not([data-tb-keep]) #kgOv.kg .kg-addf { min-height: 100px; padding-top: 28p
 html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-n.kg-added { top: 5px; right: 5px; } html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-dot { left: 5px; top: 5px; }
 html:not([data-tb-keep]) #kgOv.kg .kg-addf .kg-fr { display: none; }
 /* while Add food is open the saved note sits above the Done bar, not on it */
-html:not([data-tb-keep]) #kgOv.kg:has(>.kg-s-add:not([hidden])) .kg-toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); } html:not([data-tb-keep]) #kgOv.kg[data-w3emb]:has(>.kg-s-add:not([hidden])) .kg-toast { bottom: 92px; }
 /* short screens (a small phone, or a keyboard that takes half the page): the foods get the room. The receipt photo is the small button
    beside Done, and each food is one row that says its rating in words (so the legend is not needed there). */
 @media (max-height: 620px) {
@@ -950,7 +943,6 @@ html:not([data-tb-keep]) #kgOv.kg:has(>.kg-s-add:not([hidden])) .kg-toast { bott
   html:not([data-tb-keep]) #kgOv.kg .kg-addtop .kg-sub { margin: 6px 0 6px !important; }
   html:not([data-tb-keep]) #kgOv.kg .kg-addbar .kg-addrc { display: inline-flex; flex: 0 1 auto; padding-left: 14px; padding-right: 14px; font-size: 15px; white-space: nowrap; }
   html:not([data-tb-keep]) #kgOv.kg .kg-addbar { padding-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); } html:not([data-tb-keep]) #kgOv.kg[data-w3emb] .kg-addbar { padding-bottom: 8px; }
-  html:not([data-tb-keep]) #kgOv.kg:has(>.kg-s-add:not([hidden])) .kg-toast, html:not([data-tb-keep]) #kgOv.kg[data-w3emb]:has(>.kg-s-add:not([hidden])) .kg-toast { bottom: 80px; }
   html:not([data-tb-keep]) #kgOv.kg .kg-addscroll { margin-top: 6px; padding-bottom: 10px; }
   html:not([data-tb-keep]) #kgOv.kg .kg-legend.kg-addleg { display: none; }
   html:not([data-tb-keep]) #kgOv.kg .kg-addscroll .kg-aisle h3 { margin: 4px 0 6px !important; } html:not([data-tb-keep]) #kgOv.kg .kg-addscroll .kg-aisle + .kg-aisle h3 { margin-top: 14px !important; }

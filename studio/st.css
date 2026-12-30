@@ -376,8 +376,6 @@ html.st-cam #back.st-back,#back.st-back.is-cam{display:none}
 .st-dlg .btns .btn{flex:1;justify-content:center}
 .st-dlg .in>.btns:last-child,.st-dlg .in>.btns.pin{position:sticky;bottom:0;z-index:2;margin:16px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(12,12,12,.85),#000 30%);border-top:1px solid var(--line2)}
 .st-dlg.on ~ #selbar{display:none!important}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483500;max-width:calc(100% - 32px);padding:12px 16px;border-radius:14px;background:rgba(28,28,30,.96);border:1px solid rgba(211,211,211,.3);font-size:15px;display:none}
-.toast.on{display:block}
 .vm-spin{position:static!important;width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--acc);animation:vmSpin .8s linear infinite}
 @keyframes vmSpin{to{transform:rotate(360deg)}}
 .lk-tabs{margin:4px 0 10px}

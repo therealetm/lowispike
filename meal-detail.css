@@ -210,10 +210,6 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 .lm-page .lm-cta-b{flex:none;display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:14px;font-weight:750;text-decoration:none;color:var(--lm-on);background:linear-gradient(135deg,var(--lm-acc),var(--lm-acc2))}
 
 /* the quiet confirmation inside the page */
-.lm-page .lm-toast{position:absolute;z-index:5;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);max-width:calc(100% - 32px);transform:translate(-50%,12px);opacity:0;pointer-events:none;
-  padding:11px 16px;border-radius:16px;background:rgba(14,26,44,.94);border:1px solid var(--lm-rim2);font-size:14px;font-weight:600;text-align:center;transition:opacity .2s ease,transform .2s ease}
-.lm-page .lm-toast.on{opacity:1;transform:translate(-50%,0)}
-.lm-page.lm-public .lm-toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 
 @media (max-width:359px){
   .lm-page .lm-col{padding-left:12px;padding-right:12px}
@@ -226,7 +222,6 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 @media (prefers-reduced-motion:reduce){
   .lm-page,.lm-page.lm-out{transform:none!important;transition:opacity .16s linear}
   .lm-page .lm-skel i{animation:none}
-  .lm-page .lm-toast{transition:opacity .16s linear;transform:translate(-50%,0)}
 }
 .lm-page .lm-face .cp-form{display:block;width:100%;height:100%}
 .lm-page .lm-face svg{display:block;width:100%;height:100%}

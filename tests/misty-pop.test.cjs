@@ -15,20 +15,21 @@ test('misty-pop.css loads at the end, versioned like everything else, and cached
   assert.ok(/const STATIC = \[[^\]]*"misty-pop\.css"/.test(sw), 'offline cache');
 });
 
-test('every popup surface wears the same Misty membrane', () => {
-  for (const sel of ['#toast', '#r2gate .a1-toast', '#n1B', '.hs-giftpop', '.lp-praise', '.xtp-banner', '#lcUpd.lc-upd', '#lcUpdOk', '.fst-rwc']) {
+/* 30 Dec 2026 (Emmanuel: "every pop-up should have a similar design. And with this distinguished glowing color and a universal design
+   shape"): the glass bubble membrane is gone; the cards look like the one notice (notice.css): dark box, 20 px corners, glowing teal edge */
+test('every popup surface wears the same glowing box', () => {
+  for (const sel of ['#n1B', '.hs-giftpop', '.lp-praise', '.xtp-banner', '#lcUpd.lc-upd', '#lcUpdOk', '.fst-rwc']) {
     assert.ok(css.includes('html body ' + sel + ',') || css.includes('html body ' + sel + ' {'), sel);
   }
-  /* Misty's real colours (living-bubbles): blue core, violet rim, cyan edge */
-  assert.ok(/155, 135, 210/.test(css) && /143, 231, 255/.test(css) && /58, 159, 224/.test(css));
-  assert.ok(/\.fst-medal \{[\s\S]*var\(--mp-rim\)/.test(css), 'the Fast done medal is a small Misty bubble');
+  assert.ok(/--mp-core: #0f1716;/.test(css) && /--mp-rim: #5eead4;/.test(css) && !/155, 135, 210|143, 231, 255|blur\(|999px|--mp-glint/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')));
+  assert.ok(/html body \.fst-rwc \{ border-radius: 20px !important; \}/.test(css), 'one shape'); assert.ok(/\.fst-medal \{[\s\S]*var\(--mp-rim\)/.test(css), 'the Fast done medal is the lit badge');
 });
 
 test('paint only: no layout, no positions, no endless animation, contrast and reduced settings handled', () => {
   const body = css.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/(^|[;{\s])(position|top|left|right|bottom|width|height|display|margin)\s*:/m.test(body), 'no layout properties');
   assert.ok(!/animation\s*:/.test(body) && !/@keyframes/.test(body), 'nothing runs on its own');
-  assert.ok(/prefers-contrast: more/.test(css) && /prefers-reduced-transparency/.test(css) && /prefers-reduced-motion/.test(css));
+  assert.ok(/prefers-contrast: more/.test(css) && !/backdrop-filter: blur/.test(css) && /prefers-reduced-motion/.test(css));
   assert.ok(/min-height: 44px/.test(css), '44 px buttons');
 });
 

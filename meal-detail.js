@@ -133,12 +133,7 @@
         });
         return z;
     }
-    function lmToast(pg, m) {
-        if (!pg || !m) return; let t = pg.querySelector('.lm-toast');
-        if (!t) { t = D.createElement('p'); t.className = 'lm-toast'; t.setAttribute('role', 'status'); pg.appendChild(t); }
-        t.textContent = m; t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
-        clearTimeout(t.__t); t.__t = setTimeout(() => t.classList.remove('on'), 2400);
-    }
+    function lmToast(pg, m) { if (pg && m && root.LowiNotice) root.LowiNotice.show(m); }
     function savedOf(id) { try { const S = root.LowiChatPost; if (S && S.isSaved && S.isSaved(String(id))) return true; } catch (e) { } try { const B = root.LowiBook; return !!(B && B.has && B.has('post:' + id)); } catch (e) { return false; } }
     function shareCard(post) { return { id: String(post.id || ''), src: post.src, by: post.by || '', caption: post.caption || '', label: '', nums: '', ts: +post.ts || Date.now(), lvl: post.lvl || '' }; }
     function pageOf(id) { return P.pages.find(x => x.id === String(id)) || null; }
@@ -220,10 +215,9 @@
         const canFollow = !pub && !post.mine && !post.bot && !!(F && F.follow) && isUid(post.uid);
         try { if (e.io) e.io.disconnect(); } catch (x) { } e.io = null; e.blob = null;
         e.id = id; e.st = { post, opts, l, rec: null, recState: 'idle', onList: false };
-        const live = pg.querySelector(':scope > .lm-live'), toast = pg.querySelector(':scope > .lm-toast');
+        const live = pg.querySelector(':scope > .lm-live');
         pg.innerHTML = C.pageHTML(post, { l, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
         pg.setAttribute('aria-label', C.pt('pageA', l, { d: post.title || '' }));
-        if (toast) pg.appendChild(toast);
         if (many) {   /* said once per meal for a screen reader: "Meal 3 of 17: Garlic chicken" */
             const lv = live || D.createElement('p'); if (!live) { lv.className = 'lm-live lm-sr'; lv.setAttribute('role', 'status'); }
             pg.appendChild(lv); lv.textContent = live ? C.pt('count', l, { i: e.idx + 1, n: e.list.length }) + (post.title ? ': ' + post.title : '') : '';

@@ -99,7 +99,7 @@
     }
 
     /* ---------- the result card over the camera ---------- */
-    let cur = null, last = null, undoT = 0;
+    let cur = null, last = null;
     function card(el) {
         let c = el.querySelector('.ss-card');
         if (!c) { c = D.createElement('div'); c.className = 'ss-card'; c.setAttribute('role', 'region'); c.setAttribute('aria-live', 'polite'); c.setAttribute('aria-label', T('title')); el.appendChild(c); }
@@ -357,7 +357,7 @@
         try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
         const text = r.action === 'again' ? T('again', r.q) : r.action === 'ticked' ? T('ticked') : T('added');
         closeCard(el);
-        toast(el, text, r.n);
+        note(el, text, r.n, true);
         count(el);
         if (X() && X().shopResume) X().shopResume();
     }
@@ -372,22 +372,13 @@
         last = r.had ? null : { undo: r.undo };
         try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
         closeCard(el);
-        toast(el, kitT(r.had ? 2 : 1), r.n + (r.shelf ? ' · ' + r.shelf : ''));
-        if (r.had) { const b = el.querySelector('.ss-toast [data-ss="undo"]'); if (b) b.hidden = true; }
+        note(el, kitT(r.had ? 2 : 1), r.n + (r.shelf ? ' · ' + r.shelf : ''), !r.had);
         if (X() && X().shopResume) X().shopResume();
     }
-    function toast(el, text, name) {
-        let t = el.querySelector('.ss-toast');
-        if (!t) { t = D.createElement('div'); t.className = 'ss-toast'; t.setAttribute('role', 'status'); el.appendChild(t); }
-        t.innerHTML = '<span class="ss-tic">' + IC.ok + '</span><span class="ss-tt"><b>' + esc(text) + '</b><small>' + esc(name || '') + '</small></span><button type="button" data-ss="undo">' + esc(T('undo')) + '</button>';
-        /* just under the top bar (its height changes with the keyboard and the safe area) */
-        try { const top = el.querySelector('.b3-ctop'), r = top && top.getBoundingClientRect(), o = el.getBoundingClientRect(); if (r && r.height) t.style.top = Math.round(r.bottom - o.top + 8) + 'px'; } catch (e) {}
-        t.classList.add('on');
-        clearTimeout(undoT); undoT = setTimeout(() => { t.classList.remove('on'); last = null; }, 4500);
-    }
+    /* 30 Dec 2026: the app's one notice (notice.js) with Undo on it, while the camera already looks for the next product */
+    function note(el, text, name, canUndo) { if (W.LowiNotice) W.LowiNotice.show(name || text, { title: name ? text : '', kind: 'ok', ms: 5200, under: el.querySelector('.b3-ctop'), action: canUndo ? { t: T('undo'), fn: () => undo(el) } : null }); }
     function undo(el) {
         if (last) { try { last.undo(); } catch (e) {} last = null; }
-        const t = el.querySelector('.ss-toast'); if (t) t.classList.remove('on');
         count(el);
     }
     function next(el) { closeCard(el); if (X() && X().shopResume) X().shopResume(); }

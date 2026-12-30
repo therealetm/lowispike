@@ -498,3 +498,7 @@ Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech
 4. `launch-shot.js` writes the next picture in a quiet moment and when the app is left.
 
 `page-flags.js` (first script after `instant.css`) keeps the few "is it open?" states as classes on `<html>`. Do not write `html:has(...)`, `body:has(...)` or `#tab-x:has(...)` rules that change something inside: each one makes every change in the app restyle all of it (`tests/fast-rooms-20261230.test.cjs`). `instant.css` is a cascade layer; an `!important` in a layer wins over every other file, so a new page or sheet only needs its name in that list.
+
+## 30 Dec 2026: the one notice
+
+`notice.js` (`window.LowiNotice`: `show`, `close`, `box`, `inner`, `kindOf`) and `notice.css` are loaded by `index.html`, `studio/index.html`, `u/index.html` and `fakeaway/index.html`, after `read-time-core.js`. The element is `#toast` directly under `<body>`. `toast()`, `R2.toast()` and `STUDIO.toast()` all end there. `box()` returns the markup of the red box inside a page. A page with its own bar at the bottom adds that bar to `BARS` in `notice.js`, or marks it `data-foot`. `page-guide.js` (the page editor) keeps its message inside its own foot, with the same look.

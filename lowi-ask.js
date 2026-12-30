@@ -142,7 +142,6 @@
             /* 25 Nov 2026, later (Emmanuel: "that annoying disclaimer is still there"): the note is not on the chat screen at all any more; it sits
                at the bottom of the Chats list (where your chats are), and the quick questions show only on a fresh chat */
             '#lwAsk .ak-n{display:none}#lwAsk:not(.ak-empty) .ak-c{display:none}#lwAsk .ak-lnote{margin:18px 8px 4px;font-size:11.5px;color:rgba(255,255,255,.4);text-align:center}' +
-            '#lwAsk .ak-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translate(-50%,-8px);padding:10px 16px;border-radius:999px;background:rgba(20,24,36,.92);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:5;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lwAsk .ak-toast.on{opacity:1;transform:translate(-50%,0)}' +
             '#lwAsk .ak-cards{display:flex;flex-direction:column;gap:6px;margin-top:10px}#lwAsk .ak-card{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 10px;border-radius:14px;border:1px solid rgba(159,216,255,.28);background:rgba(120,170,255,.12);color:#fff;font:inherit;text-align:left;cursor:pointer}' +
             '#lwAsk .ak-ci{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-size:14px}#lwAsk .ak-ct{flex:1;min-width:0;display:flex;flex-direction:column}#lwAsk .ak-ct b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lwAsk .ak-ct small{font-size:12.5px;color:#bfe6ff}#lwAsk .ak-cg{font-size:22px;opacity:.6}' +
             '#lwAsk .ak-row,#lwAsk .ak-row .ak-m,#lwAsk .ak-cards,#lwAsk .ak-card{min-width:0;max-width:100%}#lwAsk .ak-row .ak-m{flex:1 1 auto}#lwAsk .ak-row{max-width:min(90%,520px)}' +
@@ -263,7 +262,7 @@
         if (!r || !r.ok) throw Object.assign(new Error('fail'), { code: r && r.status === 401 ? 'sign_in' : 'fail' });
         return id;
     }
-    function toast(msg) { if (!el) return; let x = el.querySelector('.ak-toast'); if (!x) { x = D.createElement('div'); x.className = 'ak-toast'; x.setAttribute('role', 'status'); el.appendChild(x); } x.textContent = msg; x.classList.add('on'); clearTimeout(x.__t); x.__t = setTimeout(() => x.classList.remove('on'), 1800); }
+    function toast(msg) { if (el && W.LowiNotice) W.LowiNotice.show(msg); }
     /* 25 Nov 2026, later (Emmanuel: "I should be able to share the app's AI, not just the chat room ... I don't want to send my chat history or
        my own Tamagotchi ... I want to send this chat, this lowispike chat. That's the whole point"): Share sends the link to the app's AI,
        lowispike.com/?ai=1, from any screen of the chat. Whoever opens it gets a fresh chat: with their own companion when they have an

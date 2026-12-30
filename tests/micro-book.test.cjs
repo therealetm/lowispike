@@ -82,7 +82,7 @@ t('UI: no fake people, honest delivery copy, plug-in points for the friends tree
     assert.ok(/es wartet auf diesem Handy|Es wartet auf diesem Handy/.test(src));
     assert.ok(/Reisetagebuch/.test(src) && /K\u00d6RPER-UNIVERSUM|KÖRPER-UNIVERSUM/.test(src));
     assert.ok(/prefers-reduced-motion/.test(css) && /pointer-events:none/.test(css));
-    assert.ok(/html\[data-ui=light\] \.mb-toast/.test(css));
+    /* 30 Dec 2026: the one notice (notice.js, tests/notice-20261230.test.cjs) */ assert.ok(/function toast\(msg\) \{ if \(msg && W\.LowiNotice\) W\.LowiNotice\.show\(msg\); \}/.test(src)); assert.ok(!/mb-toast/.test(css + src));
 });
 t('loader and service worker list the files', () => {
     assert.ok(/'micro-book-core\.js','micro-book\.js'/.test(ui));

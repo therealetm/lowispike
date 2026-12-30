@@ -124,8 +124,6 @@ html[data-ui=light] .ig-b{background:rgba(20,40,90,.06);box-shadow:inset 0 0 0 1
 .ig-b.pri{color:#06222a;background:radial-gradient(130% 160% at 30% 15%,#ffffff,#5be7d6 45%,#8b7cff);box-shadow:0 0 22px rgba(91,231,214,.45),inset 0 0 0 1px rgba(255,255,255,.5);animation:igBreath 3.2s ease-in-out infinite}
 .ig-b[hidden]{display:none}
 .ig-link{min-height:40px;border:0;background:none;color:inherit;opacity:.7;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
-.ig-toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translate(-50%,10px);max-width:88%;padding:10px 14px;border-radius:16px;background:rgba(10,16,30,.92);color:#fff;font-size:13.5px;text-align:center;opacity:0;pointer-events:none;transition:all .25s}
-.ig-toast.on{opacity:1;transform:translate(-50%,0)}
 /* coach arrow at Safari's real button */
 .ig-coach{position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));z-index:2147483100;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
 .ig-coach.up{top:max(4px,env(safe-area-inset-top));bottom:auto;flex-direction:column-reverse}

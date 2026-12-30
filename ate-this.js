@@ -143,11 +143,11 @@
   /* a right swipe: offer both right away, the card is already gone */
   function offer(id) {
     const it = item(id); if (!it) return;
-    LAST = null; bar('<div class="ate-bt"><span class="ate-ok" aria-hidden="true">♥</span><span class="ate-btx"><b>' + esc(it.t) + '</b><small>' + esc(t('liked')) + '</small></span></div>' + pairHTML(id, '', 'ate-inbar'), 5200);
+    LAST = null; bar('<div class="ate-bt"><span class="ate-ok" aria-hidden="true">♥</span><span class="ate-btx"><b>' + esc(it.t) + '</b><small>' + esc(t('liked')) + '</small></span></div>' + pairHTML(id, '', 'ate-inbar'), 8000);
   }
 
   /* ---------- wiring ---------- */
-  function toast(m) { try { if (typeof W.toast === 'function') return W.toast(m); } catch (e) { } bar('<div class="ate-bt"><span class="ate-btx"><small>' + esc(m) + '</small></span></div>', 2600); }
+  function toast(m) { try { if (typeof W.toast === 'function') W.toast(m); } catch (e) { } }
   function emit(n, d) { try { W.dispatchEvent(new CustomEvent(n, { detail: d })); } catch (e) { } }
   function repaint() { try { if (D.querySelector('#tdPlan') && typeof W.renderHome === 'function') W.renderHome(); } catch (e) { } decorate(); }
   D.addEventListener('click', e => {

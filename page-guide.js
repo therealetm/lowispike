@@ -65,8 +65,10 @@
     function msgBar(m) {
         let bar = g.ov.querySelector(':scope > .pk-msg');
         if (!bar) { bar = D.createElement('div'); bar.className = 'pk-msg'; bar.setAttribute('role', 'status'); bar.setAttribute('data-noi18n', ''); g.ov.appendChild(bar); }
-        bar.textContent = m; bar.classList.add('on'); bars(); clearTimeout(bar.__t);
-        let ms = 2600; try { if (W.LowiReadTime && W.LowiReadTime.atLeast) ms = W.LowiReadTime.atLeast(m, ms, { kind: 'toast' }); } catch (e) { ms = 2600; }
+        const N = W.LowiNotice, x = N ? N.inner(m) : null;   /* 30 Dec 2026: the app's one notice (notice.js), standing in this screen's own bar */
+        if (x) { bar.className = 'pk-msg lwn-in is-' + x.kind; bar.innerHTML = x.html; } else bar.textContent = m;
+        bar.classList.add('on'); bars(); clearTimeout(bar.__t);
+        let ms = 4500; try { if (N) ms = N.stay(m, x.kind === 'err' ? 'info' : x.kind, x.kind === 'err' ? 9000 : 0); } catch (e) { ms = 4500; }
         bar.__t = setTimeout(() => { bar.classList.remove('on'); bars(); }, ms);
     }
     const rpc = (n, a) => io().rpc(n, a), meId = () => (io().meId ? io().meId() : '');

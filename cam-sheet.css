@@ -80,7 +80,6 @@ html.csh-on #rdDock,html.csh-on #rdGrab,html.csh-on #rdPull,html.csh-on #rdCam,h
 .csh-b.csh-again svg{display:block;margin:auto}
 .csh-spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#3fd6e8;animation:cshSpin .8s linear infinite;flex:none}
 @keyframes cshSpin{to{transform:rotate(360deg)}}
-.csh-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);transform:translateX(-50%);z-index:70;background:rgba(10,18,30,.92);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px}
 /* the picked photo, large, with the spinner over it while it is read and checked */
 .csh-wait{flex-direction:column;align-items:stretch}
 .csh-big{position:relative;display:grid;place-items:center;width:100%;height:min(30vh,240px);border-radius:20px;overflow:hidden;background:rgba(255,255,255,.06)}
@@ -113,7 +112,6 @@ html:not([data-tb-keep]) #cshWrap .csh-in:focus{border-color:#5eead4;box-shadow:
 html:not([data-tb-keep]) #cshWrap .csh-b{background:#1A3D4A;border-color:rgba(111,226,210,.3)}
 html:not([data-tb-keep]) #cshWrap .csh-b.pri{background:linear-gradient(180deg,#5eead4,#22b8a6);border-color:transparent;color:#04222a;box-shadow:0 0 14px rgba(94,234,212,.45)}
 html:not([data-tb-keep]) #cshWrap .csh-b.pri:disabled{box-shadow:none}
-html:not([data-tb-keep]) .csh-toast{background:linear-gradient(160deg,#17505a,#0b2a36);box-shadow:0 0 0 1px rgba(111,226,210,.3),0 0 16px rgba(45,212,191,.22)}
 /* ===== end LS-RD-GLASS ===== */
 /* 25 Dec 2026 (a tester in the Today room: "the camera sheet's UPLOAD / PHOTO / BARCODE labels are 12 px and 33 px high"). The
    rooms' rule holds here too: the three mode buttons are 14 px and 48 px tall, the X is 48 px, the hint 14 px. Still one row at

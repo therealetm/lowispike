@@ -38,10 +38,7 @@
 .rt-ball.me .rt-name{color:#bff3e2;font-weight:700}
 .rt-ball.sel .rt-orb{box-shadow:0 3px 6px rgba(0,0,0,.45),0 0 0 2px #fff,0 0 14px rgba(143,231,255,.9)}
 .rt-ball:focus-visible .rt-orb{outline:2px solid #8fe7ff;outline-offset:2px}
-.rt-toast{position:absolute;left:50%;transform:translate(-50%,-6px);max-width:86%;padding:7px 12px;border-radius:14px;opacity:0;transition:opacity .25s,transform .25s;
-  font:600 12.5px/1.3 -apple-system,system-ui,sans-serif;color:#eaf6ff;text-align:center;pointer-events:none;z-index:4;
-  background:rgba(12,32,74,.82);box-shadow:inset 0 .5px 0 rgba(255,255,255,.25),0 0 0 .5px rgba(143,231,255,.3),0 8px 22px -8px rgba(10,132,255,.6);
-  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.rt-toast{position:absolute;left:50%;transform:translate(-50%,-6px);width:max-content;max-width:86%;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:4}   /* the look: notice.css */
 .rt-toast.on{opacity:1;transform:translate(-50%,0)}
 .rt-toast:empty{display:none}
 /* 5 Nov 2026 (Emmanuel: redesign the Billiards room: the table centred, a big reachable aim stick, use the empty space, a scoreboard):

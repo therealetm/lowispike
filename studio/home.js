@@ -94,7 +94,7 @@
     yWork: ['Your work', 'Deine Arbeit', 'Tu trabajo'], yOwner: ['Only you', 'Nur du', 'Solo tú'],
     dlL: ['Paste a link: YouTube, TikTok or Instagram', 'Link einfügen: YouTube, TikTok oder Instagram', 'Pega un enlace: YouTube, TikTok o Instagram'],
     dlL2: ['Paste a video link', 'Videolink einfügen', 'Pega el enlace de un vídeo'],
-    dlPh: ['Paste the link here', 'Link hier einfügen', 'Pega el enlace aquí'], dlPaste: ['Paste', 'Einfügen', 'Pegar'], dlClear: ['Clear the link', 'Link löschen', 'Borrar el enlace'],
+    dlPh: ['Paste the link here', 'Link hier einfügen', 'Pega el enlace aquí'], dlPaste: ['Paste', 'Einfügen', 'Pegar'], dlClear: ['Clear the link', 'Link löschen', 'Borrar el enlace'], dlOther: ['Another link', 'Anderer Link', 'Otro enlace'],
     dChan: ['A YouTube channel or playlist', 'Ein YouTube-Kanal oder eine Playlist', 'Un canal o lista de YouTube'], dOne: ['A {p} video', 'Ein {p}-Video', 'Un vídeo de {p}'],
     dMany: ['{n} videos', '{n} Videos', '{n} vídeos'], dBad: ['That is not a YouTube, TikTok or Instagram link.', 'Das ist kein YouTube-, TikTok- oder Instagram-Link.', 'Eso no es un enlace de YouTube, TikTok o Instagram.'],
     dYt: ['A whole channel is only for the owner. Paste the link of one video.', 'Ein ganzer Kanal geht nur für den Besitzer. Füg den Link eines Videos ein.', 'Un canal entero es solo para el dueño. Pega el enlace de un vídeo.'],
@@ -234,11 +234,11 @@
     var paste = !!(navigator.clipboard && navigator.clipboard.readText);
     DLH.innerHTML = '<div class="bx-t bx-top bx-k-blue st-dl-top"><label class="st-dl-l" for="stDlIn"></label><div class="st-dl-f' + (paste ? '' : ' no-p') + '"><input id="stDlIn" class="st-dl-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="' + esc(t('dlPh')) + '">' +
       '<button type="button" class="st-dl-x" data-h="dlClear" aria-label="' + esc(t('dlClear')) + '" hidden>×</button>' + (paste ? '<button type="button" class="st-dl-p" data-h="dlPaste">' + esc(t('dlPaste')) + '</button>' : '') + '</div>' +
-      '<p class="st-dl-det" role="status"></p></div><div class="bx-g st-dl-c"></div>';
+      '<p class="st-dl-det" role="status"></p><div class="st-dl-go" hidden></div><div class="st-dl-no" hidden></div></div><div class="bx-g st-dl-c"></div>';
     var f = DLH.querySelector('#stDlIn');
-    f.addEventListener('input', dlPaint);
+    f.addEventListener('input', function () { DLSEEN = false; dlPaint(); }); f.addEventListener('change', function () { DLSEEN = true; dlPaint(); });
     f.addEventListener('paste', function (e) { var cd = e.clipboardData, s = cd && cd.getData ? cd.getData('text') : ''; if (!/[\r\n]/.test(s)) return; e.preventDefault(); f.value = oneLine((f.value ? f.value + ' ' : '') + s); dlPaint(); });
-    f.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); var d = dlDet(dlLink()), own = owner(); if (d.lists.length && own) dlPage('ch'); else if (d.videos.some(function (q) { return own || q.pf !== 'YouTube'; })) dlPage('tx'); });
+    f.addEventListener('keydown', function (e) { if (e.key !== 'Enter' || e.isComposing) return; e.preventDefault(); DLSEEN = true; dlPaint(); var d = dlDet(dlLink()), own = owner(); if (d.lists.length && own) dlPage('ch'); else if (d.videos.some(function (q) { return own || q.pf !== 'YouTube'; })) dlPage('tx'); });
     return DLH;
   }
   function dlLink() { var f = DLH && DLH.querySelector('#stDlIn'); return f ? f.value.trim() : ''; }
@@ -248,6 +248,8 @@
     return '<button type="button" class="bx-t bx-low st-dc st-dcb' + (cls || '') + (off ? ' is-off' : '') + '" data-dc="' + k + '" data-h="' + act + '" aria-label="' + esc(title + ': ' + go) + '"><span class="bx-i st-dc-i" aria-hidden="true">' + ic(icon) + '</span>' +
       '<span class="st-dc-tx"><b>' + esc(title) + '</b><small>' + esc(sub) + '</small></span></button>';
   }
+  function dgo(act, icon, label, main) { return '<button type="button" class="st-dl-b' + (main ? ' is-main' : '') + '" data-h="' + act + '">' + ic(icon) + '<span>' + esc(label) + '</span></button>'; }
+  var DLSEEN = false;   /* the person is done typing (Enter, or left the field) */
   function dlPaint() {
     if (!DLH) return;
     var own = owner(), v = dlLink(), d = dlDet(v), any = !!v;
@@ -259,7 +261,16 @@
     DLH.querySelector('.st-dl-l').textContent = t(own ? 'dlL' : 'dlL2');
     var x = DLH.querySelector('.st-dl-x'); if (x) x.hidden = !any;
     var pf = d.videos.length ? d.videos[0].pf : '', det = !any ? '' : ch ? t('dChan') : d.videos.length > 1 ? t('dMany', {n: d.videos.length}) : vid ? t('dOne', {p: pf}) : yt ? t('dYt') : d.profiles.length ? t('dProf') : t('dBad');
-    var dl = DLH.querySelector('.st-dl-det'); dl.textContent = det ? ((ch || vid) ? '✓ ' : '') + det : ''; dl.classList.toggle('is-bad', any && !ch && !vid);
+    /* 30 Dec 2026 (Emmanuel: "I added a link and there was no press button, you know. There was just a paste and then I had to kind of press
+       the button"): once a link is in, Paste goes away and what you can do with it stands right under it as big buttons; the cards that
+       say the same are gone while it is there. A link that cannot be used is a red box with a red button. */
+    var ready = ch || vid, bad = any && !ready && (DLSEEN || /\s|\.[a-z]{2,}\/|^.{24,}/i.test(v));
+    var dl = DLH.querySelector('.st-dl-det'); dl.textContent = ready ? '✓ ' + det : '';
+    DLH.querySelector('.st-dl-f').classList.toggle('has-l', any);
+    var go = DLH.querySelector('.st-dl-go'), g = !ready ? '' : (ch ? dgo('dlCh', 'chan', t('chGo'), true) : '') + (vid ? dgo('dlTx', 'words', t('txGo'), !ch) + (own ? dgo('dlVid', 'phone', t('vGo'), false) : '') : '');
+    if (go.__k !== g) { go.__k = g; go.innerHTML = g; } go.hidden = !g;
+    var no = DLH.querySelector('.st-dl-no'), n = bad && W.LowiNotice ? W.LowiNotice.box({text: det, button: t('dlOther'), attr: 'data-h="dlClear"'}) : '';
+    if (no.__k !== n) { no.__k = n; no.innerHTML = n; } no.hidden = !n;
     /* 19 Dec 2026 (Emmanuel: "organize it way better ... click on the creator's face ... instead of the videos, there's a chat"): the
        first card is the door to the creators (studio/creators.js draws it into its own slot, so its faces keep their place when this
        list repaints); the "Ask your channels" button is gone with it (one door: the Everything face) */
@@ -267,9 +278,9 @@
     /* 23 Dec 2026 (Emmanuel: "put all the videos into my app ... a button that I press, and it turns everything into a PDF"): the
        owner's prepared lists of links come first, one card each with Start, then PDF (studio/inbox.js draws them into its own slot) */
     var INB = W.StudioInbox, inOn = !!(own && INB && INB.mountCard);
-    var h = (own ? dcard('ch', 'chan', t('chT'), t('chS'), 'dlCh', t('chGo'), any && !ch, ' bx-3 bx-k-red') : '') +
-      dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), 'dlTx', t('txGo'), any && !vid, own ? ' bx-3 bx-k-teal' : ' bx-end is-wide bx-k-teal') +
-      (own ? dcard('vid', 'phone', t('vT'), t('vS'), 'dlVid', t('vGo'), any && !vid, ' bx-3 bx-k-violet') + row('know', 'know', t('kRow'), t('kRowS')).replace('bx-low', 'bx-low bx-3 st-dcb bx-k-green') : '');
+    var card = !ready && !bad, h = (own && card ? dcard('ch', 'chan', t('chT'), t('chS'), 'dlCh', t('chGo'), any && !ch, ' bx-3 bx-k-red') : '') +
+      (!card ? '' : dcard('tx', 'words', t('txT'), t(own ? 'txS' : 'txS2'), 'dlTx', t('txGo'), any && !vid, own ? ' bx-3 bx-k-teal' : ' bx-end is-wide bx-k-teal')) +
+      (own ? (!card ? '' : dcard('vid', 'phone', t('vT'), t('vS'), 'dlVid', t('vGo'), any && !vid, ' bx-3 bx-k-violet')) + row('know', 'know', t('kRow'), t('kRowS')).replace('bx-low', 'bx-low ' + (!card ? '' : 'bx-3 ') + 'st-dcb bx-k-green') : '');
     /* 29 Dec 2026, night: what you can do with the link stands right under the link; the prepared lists and the creators come after it */
     if (inOn) h += '<div class="st-dl-inb"></div>'; if (crOn) h += '<div class="st-dl-cr"></div>';
     var c = DLH.querySelector('.st-dl-c'); if (c.__k !== h) { c.__k = h; c.innerHTML = h; }
@@ -282,7 +293,7 @@
   function oneLine(s) { return String(s || '').trim().replace(/\s*[\r\n]+\s*/g, ' '); }
   function dlPaste() {
     var f = DLH && DLH.querySelector('#stDlIn'); if (!f) return;
-    try { navigator.clipboard.readText().then(function (s) { s = oneLine(s); if (s) { f.value = s; dlPaint(); } else f.focus(); }, function () { f.focus(); }); } catch (e) { f.focus(); }
+    try { navigator.clipboard.readText().then(function (s) { s = oneLine(s); if (s) { f.value = s; DLSEEN = true; dlPaint(); } else f.focus(); }, function () { f.focus(); }); } catch (e) { f.focus(); }
   }
   /* each card opens its own page with the link already in (studio/video-words.js does the work, as on the owner's Knowledge page):
      the transcript and the video start by themselves; a channel first asks Long videos or Shorts and how many */

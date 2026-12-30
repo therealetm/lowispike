@@ -48,7 +48,7 @@ test('a list with one link per line, pasted into the Download field: the line br
 });
 
 test('the Paste button and a paste by hand both go through that step', () => {
-  assert.match(HOME, /readText\(\)\.then\(function \(s\) \{ s = oneLine\(s\); if \(s\) \{ f\.value = s; dlPaint\(\); \}/);
+  assert.match(HOME, /readText\(\)\.then\(function \(s\) \{ s = oneLine\(s\); if \(s\) \{ f\.value = s; DLSEEN = true; dlPaint\(\); \}/);
   assert.match(HOME, /f\.addEventListener\('paste', function \(e\) \{ var cd = e\.clipboardData, s = cd && cd\.getData \? cd\.getData\('text'\) : ''; if \(!\/\[\\r\\n\]\/\.test\(s\)\) return; e\.preventDefault\(\); f\.value = oneLine\(/);
 });
 
@@ -67,7 +67,7 @@ function load(o) {
     STUDIO: S, localStorage: ls,
     fetch: (u, init) => { calls.push({ fetch: u.replace(/\?t=\d+$/, ''), cache: init && init.cache }); return o.noFile ? Promise.resolve({ ok: false }) : Promise.resolve({ ok: true, json: () => Promise.resolve(J('lists' in o ? o.lists : LISTS)) }); },
     StudioWords: { pdfData: (p) => p.then((d) => { made.push(['pdf', d]); return true; }), copyData: (p) => p.then((d) => { made.push(['copy', d]); return true; }) },
-    StudioCreators: { reload: () => { calls.push('creators-reload'); } }
+    StudioCreators: { reload: () => { calls.push('creators-reload'); } }, LowiNotice: require('../notice.js')
   };
   const D = { hidden: false, body: { contains: (n) => n === host && !o.gone }, addEventListener: (k, f) => { (docL[k] = docL[k] || []).push(f); } };
   vm.runInNewContext(INB, { window: W, document: D, setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() { }, encodeURIComponent, RegExp, Promise, JSON, Date, Math, Number, String, Array, Object });
@@ -107,8 +107,8 @@ test('finished: "PDF of everything" and "Copy text" hand over exactly this job u
   const P = load({ store: { 'lowi.studio.inbox.v1': JSON.stringify({ 'recipes-20261223': { job: 'job-1' } }) },
     tx: (b) => (b.action === 'text' ? Promise.resolve({ ok: true, job: { title: '91 videos', source: 'x' }, items: [{ title: 'a', url: 'u', text: 'CAPTION:\nc' }] }) : Promise.resolve({ ok: true, jobs: [JOB({ status: 'done', done: 88, failed: 3 })] })) });
   P.IN.mountCard(P.host); await flush();
-  assert.match(P.host.innerHTML, /<small>Finished\. Every video is filed under its creator\.<\/small><small role="status">88 of 91 done · 3 could not be read<\/small>/);
-  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="see"', 'data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="del"']);
+  assert.match(P.host.innerHTML, /<small>Finished\. Every video is filed under its creator\.<\/small><small role="status">88 of 91 done<\/small>/); assert.match(P.host.innerHTML, /<b>3 could not be read<\/b>[\s\S]*data-in="retry" data-id="recipes-20261223">Try the failed again</, '30 Dec 2026: what failed is a red box with a red button');
+  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="see"', 'data-in="retry"', 'data-in="pdf"', 'data-in="copy"', 'data-in="del"']);
   assert.match(P.host.innerHTML, /class="st-wb pri" data-in="pdf" data-id="recipes-20261223">PDF of everything</); assert.strictEqual(P.timers.length, 0);
   P.tap('pdf'); await flush(); P.tap('copy'); await flush();
   assert.deepStrictEqual(P.calls.filter((c) => c.action === 'text'), [{ action: 'text', id: 'job-1' }, { action: 'text', id: 'job-1' }]);

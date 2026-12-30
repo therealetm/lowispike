@@ -15,7 +15,7 @@
     go: ['Get the video', 'Video holen', 'Sacar el vídeo'], none: ['Paste a YouTube, TikTok or Instagram video link above first.', 'Füg oben zuerst einen YouTube-, TikTok- oder Instagram-Videolink ein.', 'Primero pega arriba un enlace de vídeo de YouTube, TikTok o Instagram.'],
     ask: ['Asking the site…', 'Frage die Seite…', 'Preguntando al sitio…'], dl: ['Downloading', 'Lade', 'Descargando'], join: ['Joining picture and sound…', 'Füge Bild und Ton zusammen…', 'Uniendo imagen y sonido…'],
     ready: ['Ready', 'Fertig', 'Listo'], save: ['Save', 'Speichern', 'Guardar'], hint: ['Then tap “Save Video” to put it in Photos.', 'Dann „Video sichern“ tippen, dann ist es in Fotos.', 'Luego toca «Guardar vídeo» para tenerlo en Fotos.'],
-    again: ['Another link', 'Anderer Link', 'Otro enlace'], stop: ['Stop', 'Stopp', 'Parar'],
+    again: ['Another link', 'Anderer Link', 'Otro enlace'], retry: ['Try again', 'Nochmal versuchen', 'Intentar otra vez'], stop: ['Stop', 'Stopp', 'Parar'],
     fail: ['That did not work. Try again in a moment.', 'Das hat nicht geklappt. Versuch es gleich nochmal.', 'No funcionó. Inténtalo de nuevo en un momento.'],
     owner: ['This is only open for the app owner.', 'Das ist nur für den App-Besitzer offen.', 'Solo está abierto para el dueño de la app.'],
     big: ['This video is very long (%s MB). It may be too big for the phone’s memory; Sound only or 720p is safer.', 'Dieses Video ist sehr lang (%s MB). Es kann zu groß für den Speicher des Handys sein; Nur Ton oder 720p ist sicherer.', 'Este vídeo es muy largo (%s MB). Puede ser demasiado para la memoria del móvil; Solo audio o 720p es más seguro.']
@@ -26,7 +26,7 @@
   function firstLink() { var el = D.getElementById('vwLink'), m = RX.exec(el ? el.value : ''); return m ? m[0] : ''; }
   function mb(n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0); }
   function body() {
-    if (ST && ST.err) return '<p class="vs-st vw-warn" role="status">' + esc(ST.err) + '</p><div class="btns"><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>';
+    if (ST && ST.err) return W.LowiNotice.box({text: ST.err, button: t(firstLink() ? 'retry' : 'again'), attr: 'data-vs="' + (firstLink() ? 'go' : 'reset') + '"'}) + (firstLink() ? '<div class="btns"><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>' : '');   /* 30 Dec 2026: the red box and its red button (../notice.js) */
     if (ST && ST.file) return '<p class="vs-st" role="status"><b>' + esc(t('ready')) + '</b> · ' + esc(ST.file.name) + ' · ' + mb(ST.file.size) + ' MB</p><p class="note">' + esc(t('hint')) + '</p>' +
       '<div class="btns"><button type="button" class="btn pri" data-vs="save">' + esc(t('save')) + '</button><button type="button" class="btn" data-vs="reset">' + esc(t('again')) + '</button></div>' + wordsBox();
     if (ST) { var pc = ST.total ? Math.min(100, Math.round(ST.done / ST.total * 100)) : 0;

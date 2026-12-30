@@ -207,7 +207,7 @@ test('the closeness picker (friends-aquarium) is no longer on the person page: o
 test('every primary on the person pages wears the app\'s teal / mint accent (the Studio\'s +, the School\'s main button)', () => {
     const css = read('profile-page.css'), u = read('u/index.html');
     /* changed 24 Dec 2026, night (the page is one bento box): the See-all window and my Links tab joined the list of surfaces */
-    assert.match(css, /\.pp-ov, \.pp-sw-ov, \.pp-more-ov, \.pp-page, \.pp-meal, \.pp-toast, \.pb-all-ov, \.pb-allv, \.pb-feedlinks \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;[^}]*--ld-on-accent: #04222a; \}/);
+    assert.match(css, /\.pp-ov, \.pp-sw-ov, \.pp-more-ov, \.pp-page, \.pp-meal, \.pb-all-ov, \.pb-allv, \.pb-feedlinks \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;[^}]*--ld-on-accent: #04222a; \}/);
     assert.match(u, /:root \{ --ld-accent: #5eead4; --ld-accent-2: #2dd4bf;/);
     assert.match(read('studio/hub.css'), /--ld-accent:#5eead4;--ld-accent-2:#2dd4bf;/, 'the same as the Studio');
 });

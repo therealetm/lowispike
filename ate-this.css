@@ -14,21 +14,21 @@ html[data-theme="light"] .ate-pair .ate-later, html[data-ui=light] .ate-pair .at
 
 /* the confirmation bar: above the bottom nav and above every sheet */
 .ate-bar { position: fixed; left: 50%; bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 92px); transform: translate(-50%, 16px); z-index: 2147482500; /* above the gap-end reward card (.fst-rw), so Undo and the slot stay reachable */
-  width: min(420px, calc(100vw - 20px)); box-sizing: border-box; padding: 10px 12px; border-radius: 22px; color: #fff; opacity: 0; pointer-events: none;
-  background: var(--mb-surface, linear-gradient(180deg, rgba(58, 112, 205, .92), rgba(16, 42, 102, .96))); border: 1px solid var(--mb-rim, rgba(170, 214, 255, .42));
-  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, .65); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); text-shadow: 0 1px 6px rgba(0, 30, 80, .45);
+  width: min(420px, calc(100vw - 20px)); box-sizing: border-box; padding: 12px 14px; border-radius: 20px; color: #fff; opacity: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 12% -20%, rgba(94, 234, 212, .26), transparent 70%), #0f1716; border: 1.5px solid #5eead4; /* 30 Dec 2026: the app's one notice look (notice.css) */
+  box-shadow: 0 0 34px -4px rgba(94, 234, 212, .62), 0 14px 34px rgba(0, 0, 0, .55);
   transition: opacity .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1); }
 .ate-bar.on { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
 .ate-bt { display: flex; align-items: center; gap: 10px; }
-.ate-ok { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: rgba(143, 231, 255, .22); color: #8fe7ff; font-weight: 800; }
+.ate-ok { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: #5eead4; color: #062220; font-weight: 800; }
 .ate-btx { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ate-btx b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ate-btx small { font-size: 12.5px; opacity: .88; line-height: 1.3; }
-.ate-undo { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 211, 110, .55); background: none; color: #ffd36e; font: inherit; font-weight: 700; font-size: 14px; }
+.ate-btx b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ate-btx small { font-size: 15px; opacity: .9; line-height: 1.3; }
+.ate-undo { flex: none; min-height: 40px; padding: 0 14px; border-radius: 14px; border: 0; background: #5eead4; color: #062220; font: inherit; font-weight: 700; font-size: 14px; }
 .ate-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .ate-slot { min-height: 36px; padding: 4px 2px; border-radius: 12px; border: 1px solid rgba(170, 214, 255, .26); background: rgba(255, 255, 255, .08); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ate-slot.on { background: #8fe7ff; color: #06213b; border-color: transparent; text-shadow: none; }
+.ate-slot.on { background: #5eead4; color: #062220; border-color: transparent; text-shadow: none; }
 .ate-bar .ate-inbar { margin-top: 8px; }
 .ate-bar .ate-inbar .ate-later { color: #fff; }
 

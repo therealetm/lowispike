@@ -718,7 +718,7 @@
     const shopId = name => { const n = String(name || '').toLowerCase(); const s = SHOPS.find(x => n.indexOf(x[0]) >= 0); return s ? s[0] : ''; };
     const shopName = id => (SHOPS.find(s => s[0] === id) || [])[1] || '';
 
-    let ov = null, sheet = '', toastT = 0, drag = null, flow = null, scene = 'kitchen', ck = null, fresh = [], dirty = false, rcFrom = '';
+    let ov = null, sheet = '', drag = null, flow = null, scene = 'kitchen', ck = null, fresh = [], dirty = false, rcFrom = '';
 
     /* ---------- spots in the fridge and the pantry ---------- */
     function placeAll() {
@@ -801,7 +801,7 @@
         if (!ov) return;
         const keep = sheet, mk = ov.querySelector('.kg-mk'), mkTop = mk ? mk.scrollTop : 0, sh0 = ov.querySelector('.kg-sheet'), shTop = sh0 ? sh0.scrollTop : 0;
         ov.className = 'kg kg-' + scene; ov.setAttribute('data-emoji', '');
-        ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div><div class="kg-toast" role="status"></div>';
+        ov.innerHTML = (scene === 'market' ? marketHTML() : scene === 'cook' ? cookHTML() : scene === 'challenge' ? challengeHTML() : kitchenHTML()) + '<div class="kg-sheet" hidden></div>';
         proofCall('painted', null, ov, scene);
         sheet = ''; if (keep) { ov.__re = 1; openSheet(keep); ov.__re = 0; const s = ov.querySelector('.kg-sheet'); if (s) s.scrollTop = shTop; }
         if (scene === 'cook' && ck && ck.stage === 'game') mountGame();
@@ -818,7 +818,8 @@
     }
     function chalOff() { try { if (W.LowiChallenge && W.LowiChallenge.unmount && D.getElementById('cwkPane')) W.LowiChallenge.unmount(); } catch (e) { } }
     function go(sc) { if (scene === 'challenge' && sc !== 'challenge') chalOff(); scene = sc; stopHeat(); if (sc === 'cook') ck = ck && ck.stage !== 'pick' ? ck : { stage: 'pick' }; flow = null; shut(); paint(); }
-    function toast(m) { const e = ov && ov.querySelector('.kg-toast'); if (!e) return; e.textContent = m; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+    /* on a page of foods the note stands at the top beside Back: never on the food you tap next */
+    function toast(m) { if (ov && W.LowiNotice) W.LowiNotice.show(m, { cls: ov.querySelector('.kg-sheet:not([hidden])') ? 'is-top' : '' }); }
     /* every sheet has its own Back (29 Nov 2026: "when I click on a product, there's no back button for me to get back on that page where
        the list is. It takes me back to the fridge"): the app's corner button presses the Back of the layer on top, which is this one */
     const head = (title, act) => '<div class="kg-sh-h"><button type="button" class="kg-close kg-bk2" data-kg="' + (act || 'shut') + '" aria-label="' + esc(t('back')) + '">' + IC.back + '</button>' + '<b>' + esc(title) + '</b></div>';

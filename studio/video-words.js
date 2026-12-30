@@ -25,7 +25,9 @@
     go: ['Get the words', 'Text holen', 'Sacar el texto'], wait: ['Watching the video… (up to a minute)', 'Schaue das Video… (bis zu einer Minute)', 'Viendo el vídeo… (hasta un minuto)'],
     said: ['What is said', 'Was gesagt wird', 'Lo que se dice'], screen: ['Text on screen', 'Text im Bild', 'Texto en pantalla'], cap: ['Caption', 'Beschreibung', 'Descripción'],
     none: ['Nothing here', 'Nichts da', 'No hay nada'], copy: ['Copy', 'Kopieren', 'Copiar'], copied: ['Copied', 'Kopiert', 'Copiado'],
-    noVideo: ['Could not open the video itself, so only the caption is here. Spoken words work for TikTok links.', 'Das Video selbst ging nicht auf, darum steht hier nur die Beschreibung. Gesprochenes klappt bei TikTok-Links.', 'No se pudo abrir el vídeo, así que solo está la descripción. Lo hablado funciona con enlaces de TikTok.'],
+    noVideoT: ['The video did not open', 'Das Video ging nicht auf', 'El vídeo no se abrió'],
+    noVideo: ['Only its caption is here, not what is said.', 'Hier steht nur die Beschreibung, nicht was gesagt wird.', 'Aquí solo está la descripción, no lo que se dice.'],
+    again: ['Try again', 'Nochmal versuchen', 'Intentar otra vez'], other: ['Another link', 'Anderer Link', 'Otro enlace'],
     tr: ['Translate into', 'Übersetzen in', 'Traducir a'], any: ['Any language, e.g. Italian', 'Jede Sprache, z. B. Italienisch', 'Cualquier idioma, p. ej. italiano'], trGo: ['Translate', 'Übersetzen', 'Traducir'],
     trWait: ['Translating…', 'Übersetze…', 'Traduciendo…'], orig: ['Show original', 'Original zeigen', 'Ver original'], save: ['Save as idea', 'Als Idee speichern', 'Guardar como idea'], saved: ['Saved in Drafts', 'In Entwürfen gespeichert', 'Guardado en borradores'],
     back: ['Back', 'Zurück', 'Atrás'], bad: ['Paste a TikTok, Instagram or YouTube video link.', 'Füg einen TikTok-, Instagram- oder YouTube-Videolink ein.', 'Pega un enlace de vídeo de TikTok, Instagram o YouTube.'],
@@ -67,25 +69,34 @@
      the field and that box: the "Download any video" card). Knowledge's Add page mounts it as before (no o). */
   var OPT = {};
   function saveBox() { return OPT.save === false ? '' : W.StudioSave ? W.StudioSave.html() : ''; }   /* the save box under the link box, unless the page says no (13 Dec 2026: the Download tab's transcript page) */
-  function hostOn(el) { if (el.__vw) return; el.__vw = 1; el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); el.addEventListener('click', onClick); D.addEventListener('visibilitychange', function () { if (OPEN && HOST && !D.hidden) load(); }); }
+  function hostOn(el) { if (el.__vw) return; el.__vw = 1; el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { NOGO = false; var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); el.addEventListener('click', onClick); D.addEventListener('visibilitychange', function () { if (OPEN && HOST && !D.hidden) load(); }); }
   function page() {
     if (HOST) return HOST;
-    var el = D.getElementById('vwords'); if (!el) { el = D.createElement('section'); el.id = 'vwords'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); D.addEventListener('visibilitychange', function () { if (OPEN && !D.hidden) load(); }); el.addEventListener('click', onClick); }
+    var el = D.getElementById('vwords'); if (!el) { el = D.createElement('section'); el.id = 'vwords'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); el.addEventListener('input', function (e) { if (e.target && e.target.id === 'vwLink') { NOGO = false; var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml(e.target.value); } }); D.addEventListener('visibilitychange', function () { if (OPEN && !D.hidden) load(); }); el.addEventListener('click', onClick); }
     return el;
   }
   /* 19 Dec 2026 (Emmanuel: "sometimes downloading transcript doesn't work, but downloading the video works ... I transcribe the video"):
      when the words did not come, the owner's queue can fetch the video itself and write them down (studio/creators.js fromVideo) */
-  function fromVidBtn() { var CR = W.StudioCreators; return CR && CR.canFetch && CR.canFetch() && R && R.link ? '<div class="btns"><button type="button" class="btn" data-vw="fromvid">' + esc(CR.label('fromVid')) + '</button></div><p class="note">' + esc(CR.label('fromVidS')) + '</p>' : ''; }
+  function noVideoBox() { var CR = W.StudioCreators, own = !!(CR && CR.canFetch && CR.canFetch() && R && R.link);
+    return red({title: t('noVideoT'), text: t('noVideo'), button: own ? CR.label('fromVid') : t('again'), attr: 'data-vw="' + (own ? 'fromvid' : 'go') + '"'}); }
   function block(k, txt) {
     return '<div class="vw-b"><div class="vw-bh"><b>' + esc(t(k)) + '</b>' + (txt ? '<button type="button" class="pill" data-vw="copy" data-k="' + k + '">' + esc(t('copy')) + '</button>' : '') + '</div>' +
       (txt ? '<p class="vw-tx" data-k="' + k + '">' + esc(txt) + '</p>' : '<p class="note">' + esc(t('none')) + '</p>') + '</div>';
   }
-  function paint(status) {
-    var el = page(), link = (D.getElementById('vwLink') || {}).value || (R && R.link) || '';
+  /* 30 Dec 2026 (Emmanuel: "when something doesn't work, it needs to be a red disclaimer, red button"): the app's red box (../notice.js) */
+  function red(o) { return W.LowiNotice ? W.LowiNotice.box(o) : '<p class="note" role="alert">' + esc((o.title ? o.title + '. ' : '') + (o.text || '')) + '</p>'; }
+  var NOGO = false;   /* the red box has the same button: the one above it steps aside until the link is changed */
+  function statusHtml(status, bad) {
+    if (!status) return ''; if (!bad) return '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>';
+    var d = detect((D.getElementById('vwLink') || {}).value || ''), ok = d.videos.length || d.lists.length, end = status === t('limit');
+    return red({text: status, button: end ? '' : t(ok && status !== t('ytNo') && status !== t('chOwner') && status !== t('oneOnly') ? 'again' : 'other'), attr: 'data-vw="' + (ok && status !== t('ytNo') && status !== t('chOwner') && status !== t('oneOnly') ? 'go' : 'clear') + '"'});
+  }
+  function paint(status, bad) {
+    var el = page(), link = (D.getElementById('vwLink') || {}).value || (R && R.link) || ''; NOGO = false; status = statusHtml(status, bad); NOGO = /data-vw="go"/.test(status) || !!(SHOW && !R.transcribed);
     var res = '';
     if (SHOW) {
       res = (R.thumb || R.author ? '<div class="vw-who">' + (R.thumb ? '<img alt="" src="' + esc(R.thumb) + '">' : '') + '<b>' + esc(R.author || '') + '</b></div>' : '') +
-        (R.transcribed ? '' : '<p class="note vw-warn">' + esc(t('noVideo')) + '</p>' + fromVidBtn()) +
+        (R.transcribed ? '' : noVideoBox()) +
         (R.transcribed ? block('said', SHOW.transcript) + block('screen', SHOW.onscreen) : '') + block('cap', SHOW.caption) +
         /* 19 Dec 2026 (any language, studio/langs.js): the same picker as the saved video card: quick chips and "Your language" with
            type-ahead. Without langs.js the three chips and the free field stay as they were. */
@@ -97,10 +108,10 @@
     var saveB = SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '';
     if (HOST && OPT.only === 'save') { el.innerHTML = '<div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '" aria-label="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' + saveBox(); return; }
     if (HOST) { el.innerHTML = '<p class="note">' + esc(OPT.note || t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '" aria-label="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
-      '<div id="vwDet">' + detHtml(link) + '</div>' + saveBox() + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + (saveB ? '<div class="btns">' + saveB + '</div>' : '') + '<div id="vwJobs">' + jobsHtml() + '</div>'; return; }
+      '<div id="vwDet">' + detHtml(link) + '</div>' + saveBox() + status + res + (saveB ? '<div class="btns">' + saveB + '</div>' : '') + '<div id="vwJobs">' + jobsHtml() + '</div>'; return; }
     el.innerHTML = '<div class="vtop"><button class="ib" data-vw="close" aria-label="' + esc(t('back')) + '">‹</button><span class="cnt">' + esc(t('title')) + '</span><span style="width:46px"></span></div>' +
       '<div class="vbody"><p class="note">' + esc(t('sub2')) + '</p><div class="vw-in vw-in2"><textarea id="vwLink" rows="2" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + esc(t('ph2')) + '">' + esc(link) + '</textarea></div>' +
-      '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
+      '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + status + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
       '<div class="vnav"><button class="btn" data-vw="close">' + esc(t('back')) + '</button>' + (SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '') + '</div>';
   }
   function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ var hp = window.StudioHelper && window.StudioHelper.why(e); return hp ? hp : m === 'limit' ? t('limit') : m === 'yt_unreadable' ? t('ytNo') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
@@ -146,8 +157,8 @@
     var h = parts.length ? '<p class="vw-det">' + esc(parts.join(' · ')) + '</p>' : '';
     if (ch) h += '<div class="vw-want"><b>' + esc(t('which')) + '</b><div class="vw-chips">' + ['long', 'shorts'].map(function (w) { return '<button type="button" class="pill" data-vw="what" data-w="' + w + '" aria-pressed="' + (WHAT === w) + '">' + esc(t(w)) + '</button>'; }).join('') + '</div></div>';
     if (d.lists.length) h += '<div class="vw-want"><b>' + esc(t('newest')) + '</b><div class="vw-chips">' + [50, 100, 200, 0].map(function (n) { return '<button type="button" class="pill" data-vw="want" data-n="' + n + '" aria-pressed="' + (WANT === n) + '">' + (n ? n : esc(t('all'))) + '</button>'; }).join('') + '</div></div>';
-    if (d.profiles.length) h += '<p class="note vw-warn">' + esc(t('dProf')) + '</p>';
-    if (d.videos.length || d.lists.length) h += '<button type="button" class="btn pri vw-go" data-vw="go"' + (busy || STARTING ? ' disabled' : '') + '>' + esc(isSingleWords(d) ? t('go') : t('start')) + '</button>';
+    if (d.profiles.length) h += red({text: t('dProf'), button: t('other'), attr: 'data-vw="clear"'});
+    if ((d.videos.length || d.lists.length) && !NOGO) h += '<button type="button" class="btn pri vw-go" data-vw="go"' + (busy || STARTING ? ' disabled' : '') + '>' + esc(isSingleWords(d) ? t('go') : t('start')) + '</button>';
     return h;
   }
   function cd(ms) { var x = Math.max(0, Math.round(ms / 1000)), hh = Math.floor(x / 3600), mm = Math.floor(x % 3600 / 60), ss = x % 60; return hh ? hh + ' h ' + (mm < 10 ? '0' : '') + mm + ' min' : mm ? mm + ' min ' + (ss < 10 ? '0' : '') + ss + ' s' : ss + ' s'; }
@@ -162,18 +173,17 @@
       var on = j.status === 'listing' || j.status === 'working', pct = j.total ? Math.round((j.done + j.failed) / j.total * 100) : 0, name = j.title || j.source;
       var line = j.status === 'listing' ? t('finding') + (j.total ? ' ' + j.total : '') : j.total ? t('doneOf').replace('%d', j.done).replace('%t', j.total) : '';
       var now = '';
-      if (on && w && w.kind === 'connect' && window.StudioHelper) now = '<p class="note vw-warn">' + esc(window.StudioHelper.why('connect_first')) + '</p><button type="button" class="btn pri" data-vw="joinai">' + esc(window.StudioHelper.word('hoAdd')) + '</button>';
+      if (on && w && w.kind === 'connect' && window.StudioHelper) now = red({text: window.StudioHelper.why('connect_first'), button: window.StudioHelper.word('hoAdd'), attr: 'data-vw="joinai"'});
       else if (on && w) now = '<p class="vw-wait" data-until="' + esc(w.until) + '" data-k="' + esc(w.kind) + '">⏳ ' + esc((w.kind === 'reset' ? t('reset') : t('retryIn')).replace('%c', cd(Date.parse(w.until) - nowMs()))) + '</p>';
       else if (on && j.id === first) now = '<p class="vw-now"><span class="vw-spin" aria-hidden="true"></span>' + esc(j.status === 'listing' ? t('finding') : t('working') + (j.note ? ': ' + j.note : '…')) + '</p>';
       else if (on) now = '<p class="vw-now note">' + esc(t('queued')) + '</p>';
       var b = BUSYJOB[j.id];
       var btns = (j.done ? '<button type="button" class="pill acc" data-vw="jcopy" data-id="' + j.id + '"' + (b ? ' disabled' : '') + '>' + (b === 'copy' ? '<span class="vw-spin"></span>' + esc(t('loadingTx')) : esc(t('copyAll'))) + '</button><button type="button" class="pill acc" data-vw="jpdf" data-id="' + j.id + '"' + (b ? ' disabled' : '') + '>' + (b === 'pdf' ? '<span class="vw-spin"></span>' + esc(t('making')) : esc(t('pdf'))) + '</button>' : '') +
-        (j.failed && !on ? '<button type="button" class="pill" data-vw="jretry" data-id="' + j.id + '">' + esc(t('retry')) + '</button>' : '') +
         (j.status === 'stopped' ? '<button type="button" class="pill" data-vw="jretry" data-id="' + j.id + '">' + esc(t('goOn')) + '</button>' : '') +
         (on ? '<button type="button" class="pill" data-vw="jstop" data-id="' + j.id + '">' + esc(t('stop')) + '</button>' : '<button type="button" class="pill" data-vw="jrm" data-id="' + j.id + '">' + esc(t('remove')) + '</button>');
-      var fails = (j.failedItems || []).length ? '<details class="vw-why"><summary>' + esc(t('failedN').replace('%f', j.failed)) + ' · ' + esc(t('why')) + '</summary>' + j.failedItems.map(function (f) { return '<p><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.url) + '</a><br><span class="note">' + esc(f.error) + '</span></p>'; }).join('') + '</details>' : '';
+      var fails = !j.failed ? '' : red({title: t('failedN').replace('%f', j.failed), button: t('retry'), attr: 'data-vw="jretry" data-id="' + j.id + '"'}) + (!(j.failedItems || []).length ? '' : '<details class="vw-why"><summary>' + esc(t('why')) + '</summary>' + j.failedItems.map(function (f) { return '<p><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.title || f.url) + '</a><br><span class="note">' + esc(W.StudioInbox && W.StudioInbox.why ? W.StudioInbox.why({status: 'failed', error: f.error}) : '') + '</span></p>'; }).join('') + '</details>');
       return '<div class="vw-job' + (on ? ' on' : '') + '"><div class="vw-jt"><b>' + esc(name + kindTag) + '</b><span class="note">' + esc(on ? '' : j.status === 'stopped' ? t('stopped') : t('fin')) + '</span></div>' +
-        (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line || j.skipped ? '<p class="note vw-jl">' + esc(line) + (j.failed ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + (j.skipped ? (line ? ' · ' : '') + esc(t('skippedN').replace('%s', j.skipped)) : '') + '</p>' : '') +
+        (j.total || on ? '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + (j.status === 'listing' ? 0 : pct) + '%"></i></div>' : '') + (line || j.skipped ? '<p class="note vw-jl">' + esc(line) + (j.failed && on ? ' · ' + esc(t('failedN').replace('%f', j.failed)) : '') + (j.skipped ? (line ? ' · ' : '') + esc(t('skippedN').replace('%s', j.skipped)) : '') + '</p>' : '') +
         now + '<div class="vw-jb">' + btns + (EXTRA ? EXTRA(j) : '') + '</div>' + (on ? '' : fails) + '</div>';
     }).join('');
   }
@@ -196,7 +206,7 @@
     STARTING = true; busy = true; paint(t('starting'));
     S.tx({action: 'start', text: text, want: WANT, what: WHAT}).then(function (j0) {
       busy = false; STARTING = false; var i = D.getElementById('vwLink'); if (i) i.value = ''; paint(''); load(); if (OPT.onStarted) try { OPT.onStarted(j0); } catch (e) { }
-    }, function (e) { busy = false; STARTING = false; var m = String(e && e.message || ''); paint(m === 'owner_only' ? t('ownerOnly') : m === 'profile' ? t('dProf') : m === 'bad_link' ? t('bad') : t('fail')); });
+    }, function (e) { busy = false; STARTING = false; var m = String(e && e.message || ''); paint(m === 'owner_only' ? t('ownerOnly') : m === 'profile' ? t('dProf') : m === 'bad_link' ? t('bad') : t('fail'), true); });
   }
   function getText(id) { return S.tx({action: 'text', id: id}); }
   function plain(d) {
@@ -254,13 +264,13 @@
   }
   function go() {
     var raw = String((D.getElementById('vwLink') || {}).value || ''), d = detect(raw);
-    if (!d.videos.length && !d.lists.length) return paint(d.profiles.length ? t('dProf') : t('bad'));
-    if (!isSingleWords(d)) return own() ? startQueue(raw) : paint(t(d.lists.length ? 'chOwner' : 'oneOnly'));
+    if (!d.videos.length && !d.lists.length) return paint(d.profiles.length ? '' : t('bad'), true);
+    if (!isSingleWords(d)) return own() ? startQueue(raw) : paint(t(d.lists.length ? 'chOwner' : 'oneOnly'), true);
     var link = d.videos[0].url, isYt = d.videos[0].pf === 'YouTube';
     busy = true; R = null; SHOW = null; paint(t(isYt ? 'ytWait' : 'wait'));
     S.ai({action: 'words', link: link}).then(function (j) {
       busy = false; R = {link: link, transcript: j.transcript || '', onscreen: j.onscreen || '', caption: j.caption || '', author: j.author || '', thumb: j.thumb || '', transcribed: !!j.transcribed}; SHOW = R; paint('');
-    }, function (e) { busy = false; paint(err(e)); });
+    }, function (e) { busy = false; paint(err(e), true); });
   }
   function translate(to) {
     if (!R || busy || !String(to || '').trim()) return;
@@ -273,7 +283,7 @@
     var p = all.length <= 5900 ? one(all).then(function (x) { var o = x.split(/\s*§§§\s*/); return o.length === 3 ? o : Promise.all(parts.map(one)); }) : Promise.all(parts.map(one));
     p.then(function (o) { busy = false; SHOW = {transcript: o[0], onscreen: o[1], caption: o[2]}; SHOWL = code; if (row && LG.remember) LG.remember(code); paint(''); }, function (e) {
       busy = false; var m = String(e && e.message);
-      paint((m === 'bad_lang' || m === 'bad_request') && row && LG.notYet && LG.CORE.indexOf(code) < 0 ? LG.notYet(code) : err(e));
+      paint((m === 'bad_lang' || m === 'bad_request') && row && LG.notYet && LG.CORE.indexOf(code) < 0 ? LG.notYet(code) : err(e), true);
     });
   }
   function copy(k, b) {
@@ -284,6 +294,7 @@
   function onClick(e) {
     var b = e.target.closest && e.target.closest('[data-vw]'); if (!b) return; var k = b.dataset.vw;
     if (k === 'close') return close(); if (k === 'go') return go();
+    if (k === 'clear') { var lf = D.getElementById('vwLink'); if (lf) lf.value = ''; if (R) R.link = ''; paint(''); lf = D.getElementById('vwLink'); if (lf) lf.focus(); return; }
     if (k === 'what') { WHAT = b.dataset.w === 'shorts' ? 'shorts' : 'long'; var dw = D.getElementById('vwDet'); if (dw) dw.innerHTML = detHtml((D.getElementById('vwLink') || {}).value); return; }
     if (k === 'want') { WANT = Number(b.dataset.n) || 0; var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml((D.getElementById('vwLink') || {}).value); return; }
     if (k === 'jcopy') return jobCopy(b.dataset.id); if (k === 'jpdf') return jobPdf(b.dataset.id);

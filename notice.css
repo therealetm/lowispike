@@ -1,0 +1,41 @@
+/* LOWiSPIKE: the one notice (notice.js) and the red box for whatever did not work, in the app and in the Creator Studio.
+   30 Dec 2026, Emmanuel: "a clear red disclaimer that something isn't working", "every pop-up should have a similar design. And with this
+   distinguished glowing color and a universal design shape". The shape is the bento box's (bento.css): a dark compartment, 20 px corners,
+   a glowing edge. Teal: it worked or it is good to know. Red: it did not work. The same card in every colour mode, so it reads everywhere. */
+#toast.lwn{--lw-k:#5eead4;--lw-b:#0f1716;position:fixed;z-index:2147483600;left:50%;right:auto;top:auto;bottom:max(calc(env(safe-area-inset-bottom,0px) + 16px),var(--lw-up,96px));box-sizing:border-box;display:flex;align-items:center;gap:12px;
+  width:max-content;max-width:min(calc(100vw - 24px),460px);min-height:60px;margin:0;padding:11px 14px;border-radius:20px;border:1.5px solid var(--lw-k);
+  background:radial-gradient(120% 90% at 12% -20%,color-mix(in srgb,var(--lw-k) 26%,transparent),transparent 70%),var(--lw-b);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--lw-k) 40%,transparent),0 0 34px -4px color-mix(in srgb,var(--lw-k) 62%,transparent),0 14px 34px rgba(0,0,0,.55);
+  color:#fff;font:600 16px/1.35 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;text-align:left;white-space:normal;letter-spacing:0;
+  opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,16px);transition:opacity .2s ease,transform .28s cubic-bezier(.2,.9,.3,1.1),visibility 0s .24s;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#toast.lwn.on{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0);transition:opacity .2s ease,transform .28s cubic-bezier(.2,.9,.3,1.1),visibility 0s}
+#toast.lwn.is-err{--lw-k:#ff5a55;--lw-b:#2a0c0d;width:min(calc(100vw - 24px),460px)}
+.lwn-i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:var(--lw-k,#5eead4);color:#062220}
+.lwn-i svg{display:block;width:22px;height:22px}
+#toast.lwn.is-err .lwn-i,.lwn-box .lwn-i{background:#ff5a55;color:#fff}
+#toast.lwn.is-work .lwn-i svg{animation:lwnTurn 1s linear infinite}
+@keyframes lwnTurn{to{transform:rotate(360deg)}}
+.lwn-t{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.lwn-t b{display:block;font-size:17px;font-weight:800;line-height:1.25}.lwn-t span{display:block;color:inherit;font-size:inherit;background:none;border:0;padding:0;margin:0}
+.lwn-b{position:relative;flex:none;min-width:64px;min-height:44px;margin:0;padding:0 16px;border:0;border-radius:14px;background:var(--lw-k,#5eead4);color:#062220;font:800 16px/1 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#toast.lwn.is-err .lwn-b,.lwn-box .lwn-b{background:#d92b2b;color:#fff}
+.lwn-b:active{transform:scale(.97)}.lwn-b:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* the keyboard is up: the card stands at the top, never behind it (keyboard-fit.js); .is-top: a page whose bottom is being tapped (the Kitchen's
+   foods). Beside the round Back, never on it. */
+#toast.lwn.is-top,html.kb-open #toast.lwn{left:70px;right:12px;width:auto;max-width:none;transform:translateY(-10px);bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12px)}
+#toast.lwn.is-top.on,html.kb-open #toast.lwn.on{transform:none}
+#toast.lwn.is-top.is-under{left:12px;top:var(--lw-down,72px)}
+/* the red box IN a page: where the thing stands that did not work */
+.lwn-box{--lw-k:#ff5a55;display:flex;flex-wrap:wrap;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:10px 0;padding:14px;border-radius:20px;border:1.5px solid #ff5a55;background:#2a0c0d;
+  box-shadow:inset 0 1px 0 rgba(255,140,135,.4),0 0 30px -6px rgba(255,90,85,.6);color:#fff;font-size:16px;font-weight:600;line-height:1.4;text-align:left}
+.lwn-box .lwn-t{flex:1 1 160px}.lwn-box .lwn-b{flex:1 1 100%;min-height:50px}
+/* one line of a form or a page that says what did not work: the same red, big enough to be seen. Empty lines take no room. Every place of
+   the app that writes such a line has one of these classes; a new one is added here, never coloured on its own. */
+html body :is(.r2-err,.od-err,.pk-err,.bs-err,.hs-err,.f2-err,.kg-err,.wj-err,.wn-err,.st-err,.sc-ferr,.sc-aerr,.lc-err,.lc-ownerr,.rr-err,.r3a-err,.cs-fix-err,.fbk-perr,.dg-form-error,.cm-err,.rx-err,.am-err,.sty-err,.cr-note.is-err,.pk-loaderr,.ld-err):not(:empty):not([hidden]){position:relative!important;display:block!important;box-sizing:border-box!important;width:auto;max-width:100%!important;min-height:44px!important;margin:10px 0!important;padding:11px 14px 11px 52px!important;border:1.5px solid #ff5a55!important;border-radius:16px!important;
+  background:#2a0c0d!important;box-shadow:0 0 22px -6px rgba(255,90,85,.6)!important;color:#fff!important;font-size:16px!important;font-weight:650!important;line-height:1.35!important;text-align:left!important;opacity:1!important;text-shadow:none!important}
+html body :is(.r2-err,.od-err,.pk-err,.bs-err,.hs-err,.f2-err,.kg-err,.wj-err,.wn-err,.st-err,.sc-ferr,.sc-aerr,.lc-err,.lc-ownerr,.rr-err,.r3a-err,.cs-fix-err,.fbk-perr,.dg-form-error,.cm-err,.rx-err,.am-err,.sty-err,.cr-note.is-err,.pk-loaderr,.ld-err):not(:empty):not([hidden])::before{content:"!";position:absolute;left:12px;top:50%;width:28px;height:28px;margin-top:-14px;border-radius:9px;background:#ff5a55;color:#fff;font:900 19px/28px system-ui,sans-serif;text-align:center}
+html body :is(.r2-err,.od-err,.pk-err,.bs-err,.hs-err,.f2-err,.kg-err,.wj-err,.wn-err,.st-err,.sc-ferr,.sc-aerr,.lc-err,.lc-ownerr,.rr-err,.r3a-err,.cs-fix-err,.fbk-perr,.dg-form-error,.cm-err,.rx-err,.am-err,.sty-err,.cr-note.is-err,.pk-loaderr,.ld-err):empty{display:none!important}
+/* the same card for a message that stands in a screen's own place: the profile editor's bar (page-guide.js), the billiards table */
+.lwn-in,.rt-toast{--lw-k:#5eead4;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:11px 14px;border-radius:20px;border:1.5px solid var(--lw-k);background:radial-gradient(120% 90% at 12% -20%,color-mix(in srgb,var(--lw-k) 26%,transparent),transparent 70%),#0f1716;
+  box-shadow:0 0 30px -6px color-mix(in srgb,var(--lw-k) 62%,transparent),0 12px 30px rgba(0,0,0,.5);color:#fff;font-size:16px;font-weight:600;line-height:1.35;text-align:left}
+.lwn-in.is-err{--lw-k:#ff5a55;background:#2a0c0d}.lwn-in.is-err .lwn-i{background:#ff5a55;color:#fff}
+@media (prefers-reduced-motion:reduce){#toast.lwn,#toast.lwn.on{transition:none}#toast.lwn.is-work .lwn-i svg{animation:none}}

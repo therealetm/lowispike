@@ -71,7 +71,6 @@ html.apple-ui[data-theme=dark]{color-scheme:dark only}
 .apple-ui .b3-scan,.apple-ui .p2-scan{gap:0}
 .apple-ui .rs-body,.apple-ui .r2-shb{overflow-wrap:anywhere}
 .apple-ui :is(.r3-lbm,.rs-meta,.b3-pt){min-width:0}
-.apple-ui #toast{background:var(--au-chrome);color:var(--text);border-color:var(--au-border);max-width:calc(100vw - 32px);line-height:1.4}
 
 /* Weather choices visibly restyle the whole app; all layers are static to stay fast on phones. */
 html.apple-ui[data-weather-look=clear] #app{background:radial-gradient(95% 60% at 78% -8%,rgba(244,205,126,.22),transparent 58%),radial-gradient(90% 75% at 5% 18%,rgba(59,203,208,.19),transparent 62%),var(--bg)}

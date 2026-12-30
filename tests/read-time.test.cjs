@@ -63,10 +63,12 @@ test('Misty\'s praise and hint bubble stays up its reading time', () => {
 test('every other text bubble uses the shared reading time', () => {
     assert.ok(/LowiReadTime/.test(read('misty-hub.js')), 'Misty hub nudges');
     assert.ok(/LowiReadTime/.test(read('cell-world.js')), 'cell world speech');
-    assert.ok(/LowiReadTime/.test(read('micro-book.js')), 'micro book toasts');
     const html = read('index.html');
-    assert.ok(/function toast\(msg, ms\)\{[^\n]*LowiReadTime/.test(html), 'the app toast');
-    assert.ok(/function toast\(t\)\{[^\n]*LowiReadTime/.test(html), 'the install gate toast');
+    /* 30 Dec 2026: every short message is the one notice (notice.js), which asks the reading time itself */
+    assert.ok(/R\.ms\(text, \{ min: MIN \}\)/.test(read('notice.js')) && /const MIN = 4500/.test(read('notice.js')), 'the notice: reading time, never under 4.5 s');
+    assert.ok(/LowiNotice\.show\(msg\)/.test(read('micro-book.js')), 'micro book');
+    assert.ok(/function toast\(msg, ms, o\)\{ if \(window\.LowiNotice\) LowiNotice\.show\(/.test(html), 'the app toast');
+    assert.ok(/function toast\(t\)\{ if \(window\.LowiNotice\) LowiNotice\.show\(t\); \}/.test(html), 'the install gate toast');
 });
 
 test('read-time-core.js loads before anything that speaks, and works offline', () => {

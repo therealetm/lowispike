@@ -78,21 +78,15 @@
 html[data-ui=light] .mb-adv{background:rgba(58,166,192,.10);border-color:rgba(58,166,192,.3)}
 html[data-ui=light] .mb-pin{color:#1d7f96}
 /* toast */
-.mb-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);z-index:10050;display:flex;align-items:center;gap:8px;max-width:min(92vw,420px);padding:10px 16px;border-radius:999px;background:rgba(14,20,32,.92);color:#e9fbff;border:1px solid rgba(140,230,255,.3);box-shadow:0 8px 30px rgba(0,0,0,.35);font:600 13.5px/1.3 system-ui,sans-serif;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .25s,transform .25s;box-sizing:border-box}
-.mb-toast.on{opacity:1;transform:translate(-50%,0)}
-.mb-toast .mb-ico{width:18px;height:18px;flex:0 0 auto;color:#8fe6f7}
-html[data-ui=light] .mb-toast{background:rgba(255,255,255,.96);color:#13303a;border-color:rgba(15,76,92,.2);box-shadow:0 8px 30px rgba(40,60,90,.18)}
-html[data-ui=light] .mb-toast .mb-ico{color:#1d7f96}
 html[data-ui=light] .mb-cell .g{fill:hsla(var(--h),80%,55%,.78);stroke:hsla(var(--h),80%,40%,.6)}
 html[data-ui=light] .mb-cell .m{fill:hsla(var(--h),85%,55%,.12);stroke:hsla(var(--h),80%,45%,.6)}
 html[data-ui=light] .mb-cell .l{stroke:hsla(var(--h),80%,42%,.85)}
 html[data-ui=light] .mb-cell .g2{fill:hsla(var(--h),90%,88%,.9)}
-@media (prefers-reduced-motion: reduce){.mb-cell.live,.mb-fly{animation:none}.mb-toast{transition:opacity .2s;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion: reduce){.mb-cell.live,.mb-fly{animation:none}}
 
 /* care sheet + toast above the friends tree overlay (cell-room.css .cr-ov z 99990) */
 .r2-ov.mb-ov-top{z-index:99995}
 .r2-ov.mb-ov-top.off{pointer-events:none}
-.mb-toast.mb-top{z-index:99996}
 .mb-heart.mb-sent{background:radial-gradient(circle at 35% 30%,#ffe3ec,#ff8fb1 65%);box-shadow:0 0 8px rgba(255,143,177,.55)}
 
 /* Oct 23 2026 Send energy sheet as living glass bubbles (Emmanuel: "was ist denn das"). One clear step: who gets it (header +

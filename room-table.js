@@ -336,7 +336,7 @@ function showNote(){if(!pendingNote||!visible()||play)return;const n=pendingNote
   toast(nm&&n.by!==me?tr('pushed',nm):tr('pushedAnon'),4200);
   if(!reduced()){const d=Math.hypot(n.to.x-n.from.x,n.to.y-n.from.y);tween={uid:me,a:n.from,b:n.to,at:{x:n.from.x,y:n.from.y,spin:0},t0:performance.now()+250,ms:Math.max(700,Math.min(1800,d*1.4)),spin:(n.to.x>=n.from.x?1:-1)*d/T.R};kick();}
   seen(n.to.x,n.to.y);}
-let toastT=0;function toast(text,ms){if(!toastEl)return;toastEl.textContent=text;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.classList.remove('on');},ms||3000);}
+let toastT=0;function toast(text,ms){if(!toastEl)return;toastEl.textContent=text;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>{toastEl.classList.remove('on');},Math.max(ms||0,W.LowiReadTime?W.LowiReadTime.ms(text):4500));}
 
 /* ---------- the middle: points for every full hour you hold it ---------- */
 const MID_KEY='lowi:rt-mid';let midShown=null,midInfo={u:'',at:0,next:T.HOUR,cap:false};

@@ -611,7 +611,7 @@ function listText() {
   F.AISLES.forEach(a => { const rs = b.rows.filter(r => F.ITEMS[r.it].aisle === a); if (!rs.length) return; out.push('', t.aisles[a]); rs.forEach(r => out.push('[ ] ' + r.packs + '× ' + F.ITEMS[r.it][L()] + ' (' + pkOf(F.ITEMS[r.it]) + ')')); });
   return out.join('\n');
 }
-function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); }
+function toast(msg) { if (window.LowiNotice) LowiNotice.show(msg); }
 function copy() {
   const txt = listText(), done = () => toast(T().copied);
   const fb = () => { try { const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); } catch (e) {} };

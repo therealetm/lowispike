@@ -151,7 +151,7 @@
 
   /* ---- after the door or the checkout: continue where they were ---- */
   var greeted = false;
-  function toast(m) { try { if (W.STUDIO && W.STUDIO.toast) return W.STUDIO.toast(m); } catch (e) { } var t = D.getElementById('toast'); if (t) { t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2600); } }
+  function toast(m) { if (W.LowiNotice) W.LowiNotice.show(m); }
   var tries = 0;
   function settle() {
     var w = want(), s = state(); if (!w || !s.done) return;

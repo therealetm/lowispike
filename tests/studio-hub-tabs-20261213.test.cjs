@@ -36,10 +36,11 @@ test('the Swipe file draws inside its tab at once: big thumbnails, short names, 
 
 test('Download: one field, big symbols; the owner gets channel, transcript, video and Knowledge; everyone else only TikTok/Instagram words', () => {
   const p = fnBody(HOME, 'dlPaint');
-  assert.match(p, /\(own \? dcard\('ch', 'chan', t\('chT'\)/, 'whole channel: owner only (the tx queue is owner only on the server)');
+  /* changed 30 Dec 2026 ("I added a link and there was no press button"): with a link in, the cards step aside for big buttons under it (tests/notice-20261230.test.cjs) */
+  assert.match(p, /\(own && card \? dcard\('ch', 'chan', t\('chT'\)/, 'whole channel: owner only (the tx queue is owner only on the server)');
   assert.match(p, /dcard\('tx', 'words', t\('txT'\), t\(own \? 'txS' : 'txS2'\)/, 'transcript for everyone, the right promise for each');
-  assert.match(p, /\(own \? dcard\('vid', 'phone', t\('vT'\)/, 'saving a video: owner only (supabase/functions/dl is owner only)');
-  assert.match(p, /\(own \? dcard\('vid'[^\n]* \+ row\('know'/, "the owner's Knowledge never shows to anyone else");
+  assert.match(p, /\(own \? \(!card \? '' : dcard\('vid', 'phone', t\('vT'\)/, 'saving a video: owner only (supabase/functions/dl is owner only)');
+  assert.match(p, /\(own \? \(!card \? '' : dcard\('vid'[^\n]* \+ row\('know'/, "the owner's Knowledge never shows to anyone else");
   /* 27 Dec 2026 (night, Emmanuel: "Open this up so other people can also use it ... daily limits"): one YouTube video is for every
      member; only a whole channel or playlist stays the owner's */
   assert.match(p, /var yt = !own && d\.lists\.length > 0;/, 'one YouTube video is offered to everyone');

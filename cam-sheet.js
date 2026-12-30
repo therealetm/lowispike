@@ -337,10 +337,7 @@
         let ok = false; try { ok = MS.share(url, m); } catch (e) { console.error(e); }
         if (!ok) toast(L('Sharing isn’t available right now.', 'Teilen geht gerade nicht.', 'Compartir no está disponible.'));
     }
-    function toast(t) {
-        try { if (W.LowiR3 && W.LowiR3.toast) { W.LowiR3.toast(t); return; } } catch (e) { }
-        const n = D.createElement('div'); n.className = 'csh-toast'; n.textContent = t; D.body.appendChild(n); setTimeout(() => n.remove(), 2400);
-    }
+    function toast(t) { if (W.LowiNotice) W.LowiNotice.show(t); }
     function init() {
         if (!ON) return;
         H.classList.add('csh-flag');

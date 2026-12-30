@@ -87,6 +87,7 @@ STATIC.push("instant.css"); /* 30 Dec 2026: every page, sheet and tab is there t
 STATIC.push("page-flags.js"); /* 30 Dec 2026: what is open, as marks on html (no html:has rules) */
 STATIC.push("launch-shot.js"); /* 30 Dec 2026: the picture of the chat the next opening starts with */
 STATIC.push("bento-app.css"); /* 30 Dec 2026: Chat, For You and Ranking as boxes */
+STATIC.push("notice.js", "notice.css"); /* 30 Dec 2026: the one notice and the red box, app and Studio */
 STATIC.push("settings-box.css"); /* 30 Dec 2026: the pages behind Settings as bento boxes */
 
 STATIC.push("cycle-food-core.js", "cycle-widget.js"); /* 20 Dec 2026: the cycle widget in the widget room */

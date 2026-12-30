@@ -44,7 +44,8 @@ html.co-open, html.co-open body { overflow: hidden; }
 /* the checks */
 .co-test .co-pg, .co-donev .co-pg { text-align: center; }
 .co-demo { width: 200px; height: 150px; margin: 0 auto; } .co-demo-svg { width: 100%; height: 100%; }
-.co-fig { transform-origin: 60px 84px; animation: coSit 4s ease-in-out infinite; } @keyframes coSit { 0%, 15%, 85%, 100% { transform: translateY(0) scaleY(1); } 45%, 55% { transform: translateY(26px) scaleY(.55); } }
+.co-fig { opacity: 0; animation: coP1 5s step-end infinite; } .co-p2 { animation-name: coP2; } .co-p3 { opacity: 1; animation-name: coP3; } /* one pose at a time; Reduce Motion shows the sitting one */
+@keyframes coP1 { 0%, 92% { opacity: 1; } 30%, 91% { opacity: 0; } } @keyframes coP2 { 0%, 40%, 92% { opacity: 0; } 30%, 82% { opacity: 1; } } @keyframes coP3 { 0%, 82% { opacity: 0; } 40% { opacity: 1; } }
 .co-stp { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 10px 0; } .co-stp span { flex: 1 1 auto; text-align: left; font-size: 16px; font-weight: 700; color: #fff; max-width: 220px; }
 .co-stp button { flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .1); color: #fff; font-size: 26px; font-weight: 700; line-height: 1; cursor: pointer; }
 .co-stp b { min-width: 48px; text-align: center; font-size: 26px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }

@@ -118,7 +118,7 @@ test('You in your videos: photos, places and voice are a compartment each; the F
 /* 30 Dec 2026: the widget room */
 test('the widget room is a bento box: every room a tray, its cards compartments, loaded after the sheets of its rooms', () => {
   const C = R('ward-box.css'), IX = R('index.html');
-  assert.ok(IX.indexOf('href="ward-box.css') > IX.indexOf('href="workout-room.css') && IX.indexOf('href="ward-box.css') > IX.indexOf('href="my-stats.css'), 'last'); assert.match(IX, /id="wbCss" data-tb-keep href="ward-box\.css/); assert.ok(R('sw.js').includes('"ward-box.css"'), 'offline too');
+  assert.ok(IX.indexOf('href="ward-box.css') > IX.indexOf('href="workout-room.css') && IX.indexOf('href="ward-box.css') > IX.indexOf('href="my-stats.css'), 'last'); assert.match(IX, /id="wdCss" data-tb-keep href="ward-box\.css/); assert.ok(R('sw.js').includes('"ward-box.css"'), 'offline too');
   for (const k of ['days', 'kitchen', 'move', 'cycle', 'settings']) assert.ok(C.includes('[data-room=' + k + ']'), k);
   for (const c of ['.ms-t.ms-t', '#kgOv .kg-zone', '.wk .wk-tile', '.cyw-card', '#cmePage .cme-list', '.yd-card']) assert.ok(C.includes(c), c);
   const body = C.replace(/\/\*[\s\S]*?\*\//g, ''); assert.ok(!/blur\(|animation:|border-radius:(?:50%|999px)/.test(body), 'no blur, no motion, no circles'); assert.ok(!/#mv-player|#mmOv|data-wk-full/.test(body), 'a running workout is left alone');
@@ -142,4 +142,14 @@ test('About, Privacy and Feedback write their compartments; every one that opens
   assert.equal(n(about, '<section class="sb-s'), 4); assert.equal(n(about, '</section>'), n(about, '<section '));
   assert.equal(n(priv, '<section class="sb-s'), 4); assert.equal(n(priv, '</section>'), 4); assert.ok(chat.includes("seenT:['What others see','Was andere sehen','Lo que ven los demás']"));
   assert.equal(n(fb, '<section class="sb-s'), 1); assert.match(fb, /fbk-limits">' \+ esc\(t\.limits\) \+ '<\/p><\/section>'/);
+});
+test('the Kitchen\'s inner pages and the pages around a workout are boxes; a note never lies on the food being tapped', () => {
+  const W = R('ward-box.css'), S = R('settings-box.css'), lay = S.slice(S.indexOf('@layer wkfull{'));
+  for (const c of ['.kg-sheet .kg-addf:not(.kg-has)', '.kg-sheet .kg-list', '.kg-sheet .kp-list', '.kg-recs .kg-rec']) assert.ok(W.includes(c), c);
+  assert.match(W, />\.kg-toast\{top:14px!important;bottom:auto!important/); assert.match(W, /@media \(max-width:350px\)\{/);
+  assert.ok(S.includes('@layer wkfull{'), 'workout-room.css writes those pages in this layer'); for (const c of ['.co-ov .co-ch:not(.on)', '#mmOv .mm-sheet:not(.mm-ask) .mm-rt']) assert.ok(lay.includes(c), c);
+  assert.ok(!/#mv-player|mm-stage|mm-cv|mm-video/.test(lay.replace(/\/\*[\s\S]*?\*\//g, '')), 'the running workout is left alone');
+});
+test('sit down on the floor: three poses, one at a time, nobody is squashed', () => {
+  const J = R('coach.js'), C = R('coach.css'); for (const p of ['co-p1', 'co-p2', 'co-p3']) assert.ok(J.includes('class="co-fig ' + p + '"'), p); assert.doesNotMatch(C, /scaleY\(|coSit/); assert.match(C, /\.co-p3 \{ opacity: 1;/, 'Reduce Motion still shows a pose');
 });

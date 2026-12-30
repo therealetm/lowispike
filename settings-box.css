@@ -1,7 +1,7 @@
 /* settings-box.css (30 Dec 2026): the pages behind Settings as bento boxes: Privacy & quiet hours, People, Look, time of day & weather,
    About, Reminders, Body sound, Send feedback, the Community's welcome and rules. Emmanuel: "I like the bento box style ... Apply it in
-   more places." The parts and rules are bento.css's; these pages are drawn by seven modules with their own names, so this one file
-   (after ward-box.css) gives those names the tray and the light. .sb-s is a compartment written into About, Privacy and Feedback. No blur,
+   more places." The parts and rules are bento.css's; these pages are drawn by seven modules with their own names, so this one file,
+   loaded last, gives those names the tray and the light. .sb-s is a compartment written into About, Privacy and Feedback. No blur,
    nothing moves, no circles for controls; what a part does stays with its module. DECISIONS.md "the pages behind Settings". */
 html:root:root:root:root:root:root:root body .r2-ov.r2-page.cs-overlay.cme-sub,
 html:root:root:root:root:root:root:root body .r2-ov.r2-page.atm-ov.cme-sub,
@@ -125,3 +125,51 @@ html:root:root:root:root:root:root:root body .atm-grouped .atm-sec:nth-of-type(2
 html:root:root:root:root:root:root:root body .sb-pink{--bx-k:#ff6aa9}
 html:root:root:root:root:root:root:root body .sb-grey{--bx-k:#b9c4cf}
 @media (min-width:700px){html:root:root:root:root:root:root:root body .fbk-ov.cme-sub .fbk-body>.sb-s{max-width:560px!important}}
+/* 30 Dec 2026: the pages around a workout: "Start my day" with its questions and checks (.co-ov, coach.js) and the camera workouts before
+   and after the camera (#mmOv .mm-sheet). The running camera and the player keep their own look. In the layer "wkfull", because workout-room.css
+   writes these pages there (see its head). */
+@layer wkfull{
+html:root:root:root:root:root:root:root body .co-ov.co-ov,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask){background:#050505 radial-gradient(90% 34% at 50% 0,rgba(94,234,212,.12),transparent 70%)!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-panel{--bx-k:#5eead4;padding:14px 8px 8px!important;border-radius:28px!important;border:1px solid rgba(255,255,255,.18)!important;background:radial-gradient(86% 30% at 50% 0,rgba(94,234,212,.10),rgba(94,234,212,0) 72%),#0c0c0c!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 0 54px -10px rgba(94,234,212,.40)!important}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:not(.on),
+html:root:root:root:root:root:root:root body .co-ov .co-disc,
+html:root:root:root:root:root:root:root body .co-ov .co-avmini,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-rt,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mh-vb:not(.on),
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mh-sets li,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-priv{--bx-w:20%;box-sizing:border-box!important;border:1px solid color-mix(in srgb,var(--bx-k) 44%,rgba(255,255,255,.12))!important;border-radius:14px!important;color:#fff!important;background:radial-gradient(60% 1.5px at 50% 0,color-mix(in srgb,var(--bx-k) 72%,#fff),transparent),radial-gradient(125% 96% at 20% -14%,color-mix(in srgb,var(--bx-k) var(--bx-w),transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 7%,#171717),#121212)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 30%,rgba(255,255,255,.06)),0 0 15px -5px color-mix(in srgb,var(--bx-k) 70%,transparent)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-ph,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-lead,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-note,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mh-vsub{padding-left:8px!important;padding-right:8px!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-note{margin-bottom:8px!important}
+html:root:root:root:root:root:root:root body .co-ov .co-list,
+html:root:root:root:root:root:root:root body .co-ov .co-grid,
+html:root:root:root:root:root:root:root body .co-ov .co-lv,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-routines,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mh-var{gap:6px!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-panel:has(.mm-steps){padding-bottom:0!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-panel:has(.mm-steps)>.mm-acts{margin:0 -8px!important;padding:10px 8px 8px!important;background:#0c0c0c!important;border-radius:0 0 27px 27px!important}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-steps{padding-left:32px!important;padding-right:8px!important}
+html:root:root:root:root:root:root:root body .co-ov .co-ch,
+html:root:root:root:root:root:root:root body .co-ov :is(.co-b1,.co-b2),
+html:root:root:root:root:root:root:root body .co-ov :is(.co-form,.co-form1) input,
+html:root:root:root:root:root:root:root body .co-ov .co-stp button,
+html:root:root:root:root:root:root:root body .co-ov .co-photo img,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mh-vb,
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet:not(.mm-ask) .mm-btn{border-radius:14px!important}
+html:root:root:root:root:root:root:root body .co-ov .co-grid>.co-ch:last-child:nth-child(odd){grid-column:1/-1!important}
+html:root:root:root:root:root:root:root body .co-ov .co-tap{border-radius:40px!important}
+html:root:root:root:root:root:root:root body .co-ov :is(.co-form,.co-form1) input{background:#060606!important;border-color:rgba(255,255,255,.26)!important}
+html:root:root:root:root:root:root:root body .co-ov.co-onb .co-foot{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+1),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+1){--bx-k:#5eead4}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+2),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+2){--bx-k:#8bcbff}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+3),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+3){--bx-k:#c59bff}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+4),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+4){--bx-k:#ffb866}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+5),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+5){--bx-k:#ff6aa9}
+html:root:root:root:root:root:root:root body .co-ov .co-ch:nth-of-type(6n+6),html:root:root:root:root:root:root:root body #mmOv .mm-rt:nth-of-type(6n+6){--bx-k:#9be38a}
+html:root:root:root:root:root:root:root body #mmOv .mm-sheet .mm-rt svg{color:var(--bx-k)!important}
+html:root:root:root:root:root:root:root body #mmOv .mh-sets li,html:root:root:root:root:root:root:root body #mmOv .mh-vb,html:root:root:root:root:root:root:root body .co-ov .co-disc,html:root:root:root:root:root:root:root body .co-ov .co-avmini{--bx-k:#5eead4}
+html:root:root:root:root:root:root:root body #mmOv .mm-priv{--bx-k:#b9c4cf}
+}

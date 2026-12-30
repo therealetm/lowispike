@@ -1,2 +1,0 @@
-supabase/tx/studio_job_official_20261230.sql
-supabase/tx/page_reserved_voices_20261230.sql

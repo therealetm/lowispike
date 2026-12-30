@@ -2949,3 +2949,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). The Kitchen's inner pages, "Start my day" and the camera workouts' pages are bento boxes; the sit-down figure has three real poses. DECISIONS 29 Dec "the bento box is the app's design".
 - 2026-12-30 (Claude, cloud). The bento colours of the whole app live in `bento-app.css` (shared tokens); Community boxes, Ranking and Weight sheets as pages, Studio ground black. DECISIONS 29 Dec.
 - 2026-12-30 (Claude, cloud). Kitchen as its own page, running workout and evening catch-up on the bento ground; the catch-up's points moved to the right, out from under Back.
+- 2026-12-30 (Claude, cloud). Settings (one colour per group), Your details, New post and Share from TikTok on the bento ground.

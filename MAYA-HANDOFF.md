@@ -2964,3 +2964,5 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): the Creator Studio has no AI of its own any more. Every AI tap is done by the person's own connected assistant and lands in place (`supabase/functions/_shared/helper.ts`, `studio/helper.js`); no function the Studio calls holds a provider's key. The free app's food photos, chat, links, feedback and recipe job stay on the app's AI with its daily stop.
 
 - 30 Dec 2026 (night, later): the Studio counts the week's video seconds (`studio/plan.js`, `studio_video_seconds`): 3 x 15 s = 45 s, said before every finished video; too much asks twice, 15 seconds are one tap away; a preview is changed in the app for 0 s; the Studio tour has 17 cards.
+
+- 30 Dec 2026 (night): Christmas is out of Home and the ride, code included (`cave-gifts.js` deleted). The Studio tour is read by one deep voice in EN/DE/ES until the assistant's 51 recordings arrive on `voice-recordings`.

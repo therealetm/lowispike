@@ -171,7 +171,7 @@ test('the card keeps its height: a strip only when there is no room at all, deci
 
 test('wiring: loaded by index.html, kept offline by sw.js, community-chat.js untouched, no words of her own', () => {
     const html = read('index.html');
-    assert.match(html, /<link rel="stylesheet" href="chat-card-companion\.css\?v=[\d-]+"><script src="chat-card-companion\.js\?v=[\d-]+"><\/script>\n<script src="cave-gifts\.js/);
+    assert.match(html, /<link rel="stylesheet" href="chat-card-companion\.css\?v=[\d-]+"><script src="chat-card-companion\.js\?v=[\d-]+"><\/script>\n<script src="birthday\.js/);
     assert.match(read('sw.js'), /STATIC\.push\("chat-card-companion\.js", "chat-card-companion\.css"\)/);
     assert.ok(!read('community-chat.js').includes('LowiCardCompanion'));
     assert.match(SRC, /getElementById\('cmList'\)/);

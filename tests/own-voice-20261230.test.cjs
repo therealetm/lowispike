@@ -52,4 +52,5 @@ test('the tool: other words are refused, and a changed card goes back to the app
   const T = R('tools/own-voice/take.py'), B = R('tools/tutorial-voice/build.py');
   assert.match(T, /if fits\(text, heard\[name\]\['w'\]\) < SAME\.get\(lang, ELSE\)/); assert.match(T, /shutil\.copyfile\(src, dst\)/, 'the files go in as they came');
   assert.match(B, /mine\['s'\]\.replace\('\\u2019', "'"\) == text\.replace\('\\u2019', "'"\)/); assert.match(B, /if not voice:/);
+  assert.match(T, /kind == 'studio' and lang in studio\.get\(key, \{\}\)/); assert.match(T, /'studio', 'tour-voice', lang, key \+ '\.mp3'/); /* 30 Dec 2026, night: the Studio tour's cards too */
 });

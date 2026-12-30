@@ -203,7 +203,7 @@
     /* an SVG path for it (viewBox 0 0 300 90) */
     function sigPath(str) { return sigStrokes(str).map(s => s.length === 1 ? 'M' + s[0][0] + ' ' + s[0][1] + 'l.1 0' : 'M' + s.map(p => p[0] + ' ' + p[1]).join('L')).join(''); }
 
-    /* ---------- where the marker stands in her home (the same ground as her garden and the cave gifts) ---------- */
+    /* ---------- where the marker stands in her home (the same ground as her garden) ---------- */
     const MARK = { x: -0.95, z: -6.2, h: 0.66, EYE: 1.6 };
     function project(x, h, z, v) {
         if (!v || !(v.tanY > 0)) return null;

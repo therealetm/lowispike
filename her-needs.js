@@ -144,7 +144,7 @@
             'html[data-her="dead"]:not(.aq-on) #tab-home,html[data-her="buried"]:not(.aq-on) #tab-home{filter:grayscale(calc(var(--hn-rot,1)*.9)) brightness(calc(1 - var(--hn-rot,1)*.3));transition:filter .9s ease}' +
             '#hnRite{position:fixed;left:0;right:0;top:0;bottom:0;z-index:59;display:none;color:#f1f4fb;font:600 16px/1.35 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overflow:hidden}' +
             'html.hn-rite #hnRite{display:block}' +
-            'html.hn-rite #rdDock .rd-bar,html.hn-rite #herLevel,html.hn-rite #cvgBub,html.hn-rite #jgBub,html.hn-rite #jtBubble,html.hn-rite .aq-hint,html.hn-rite #rdGrab,html.hn-rite #f3Board{visibility:hidden!important;pointer-events:none!important}' +
+            'html.hn-rite #rdDock .rd-bar,html.hn-rite #herLevel,html.hn-rite #jgBub,html.hn-rite #jtBubble,html.hn-rite .aq-hint,html.hn-rite #rdGrab,html.hn-rite #f3Board{visibility:hidden!important;pointer-events:none!important}' +
             '#hnRite .hn-top{position:absolute;left:20px;right:20px;top:calc(env(safe-area-inset-top,0px) + 54px);text-align:center;text-shadow:0 1px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.7);pointer-events:none}' +
             '#hnRite .hn-h{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}#hnRite .hn-s{margin:6px 0 0;font-size:16px;font-weight:500;opacity:.92}' +
             '#hnRite .hn-hint{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);margin:0;text-align:center;font-size:16px;text-shadow:0 1px 12px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.7);pointer-events:none}' +

@@ -24,11 +24,11 @@ test('the birthday month lasts the whole month and ends with it', () => {
     assert.strictEqual(F.isBirthdayMonth('1990-08-05', at('2026-08-31')), true);
     assert.strictEqual(F.isBirthdayMonth('1990-08-05', at('2026-09-01')), false);
 });
-test('Christmas week is 24 to 31 December', () => {
-    assert.strictEqual(F.isChristmasWeek(at('2026-12-23')), false);
-    assert.strictEqual(F.isChristmasWeek(at('2026-12-24')), true);
-    assert.strictEqual(F.isChristmasWeek(at('2026-12-31')), true);
-    assert.strictEqual(F.isChristmasWeek(at('2027-01-01')), false);
+/* 30 Dec 2026 (the owner: "remove the Christmas stuff. Christmas is over ... It looks so annoying"): the app has no Christmas week any
+   more. Before: 24 to 31 December was one. */
+test('there is no Christmas week any more', () => {
+    assert.strictEqual(F.isChristmasWeek, undefined); assert.strictEqual(F.XMAS, undefined);
+    assert.strictEqual(F.isBirthday('1990-12-25', at('2026-12-25')), true, 'a birthday in that week is a birthday like any other');
 });
 test('the present is the next level; half way there or more it is the level after that', () => {
     const steps = [0, 100, 300, 700, 1500, 3000];

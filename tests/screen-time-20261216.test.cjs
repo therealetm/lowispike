@@ -166,8 +166,8 @@ test('the room: one more room of the widget room, never on Home; no XP; no serve
     /* changed 24 Dec 2026 (frame: the fourth tab is a menu bar with one room at a time): the parked room would be one more room of the bar */
     assert.match(ward, /if \(SCREEN_ROOM\) ROOMS\.push\('screen'\);/);
     assert.strictEqual(html.split('<script src="screen-time-core.js').length, 2); assert.strictEqual(html.split('<script src="screen-time.js').length, 2);
-    assert.ok(html.indexOf('screen-time-core.js') < html.indexOf('<script src="screen-time.js') && html.indexOf('<script src="screen-time.js') < html.indexOf('<script src="cave-gifts.js'));
-    const build = /cave-gifts\.js\?v=([\d-]+)/.exec(html)[1];
+    assert.ok(html.indexOf('screen-time-core.js') < html.indexOf('<script src="screen-time.js') && html.indexOf('<script src="screen-time.js') < html.indexOf('<script src="birthday.js'));
+    const build = /birthday\.js\?v=([\d-]+)/.exec(html)[1];
     assert.ok(html.includes('screen-time-core.js?v=' + build) && html.includes('screen-time.js?v=' + build), 'the same build id as its neighbours');
     for (const f of ['screen-time-core.js', 'screen-time.js', 'screen-time.css']) assert.ok(sw.includes('"' + f + '"'), f + ' is cached for offline');
     for (const f of ['jelly-home.js', 'home-orbit-v2.js', 'redesign-p1.js', 'redesign-p2.js', 'tutorial-steps.js']) assert.doesNotMatch(read(f), /LowiScreenTime|screen-time\.|['"#]stDoor/, f + ' does not know the room');

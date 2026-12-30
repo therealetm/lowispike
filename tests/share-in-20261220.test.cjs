@@ -291,15 +291,15 @@ test('the service worker opens share-in/ from the phone and never reads the shar
   assert.ok(at > 0 && at < s.indexOf('if (req.mode === "navigate" && !isShell(url)) return;'), 'before the rule that leaves other pages to the network');
   const blk = s.slice(at, s.indexOf('\n  }\n', at));
   assert.match(blk, /caches\.match\(scopePath \+ "share-in\/index\.html"\)/); assert.doesNotMatch(blk, /searchParams|url\.search|postMessage|console/, 'the link stays in the page');
-  assert.ok(s.indexOf('STATIC.push("share-in.css"') < s.indexOf('STATIC.push("cave-gifts.js");'));
+  assert.ok(s.indexOf('STATIC.push("share-in.css"') < s.indexOf('STATIC.push("stone-letters-core.js"'));
   assert.match(s, /function isShell\(url\)\{ return url\.pathname === scopePath \|\| url\.pathname === scopePath \+ "index\.html"; \}/, 'share-in/ is never saved as the app shell');
 });
 
 /* ---------- in the app ---------- */
 test('loaded once, with the build stamp, before the pinned lines; nothing is added to Home', () => {
   const h = R('index.html');
-  const m = /<link rel="stylesheet" href="share-in\.css\?v=(\d{8}-\d{6})"><script src="share-in-core\.js\?v=\1"><\/script><script src="share-in\.js\?v=\1"><\/script>\n<link rel="stylesheet" href="chat-card-companion\.css\?v=\1"><script src="chat-card-companion\.js\?v=\1"><\/script>\n<script src="cave-gifts\.js\?v=\1"><\/script>/.exec(h);
-  assert.ok(m, 'one line, in the block before cave-gifts.js (above the line another test pins directly before it), same build id');
+  const m = /<link rel="stylesheet" href="share-in\.css\?v=(\d{8}-\d{6})"><script src="share-in-core\.js\?v=\1"><\/script><script src="share-in\.js\?v=\1"><\/script>\n<link rel="stylesheet" href="chat-card-companion\.css\?v=\1"><script src="chat-card-companion\.js\?v=\1"><\/script>\n<script src="birthday\.js\?v=\1"><\/script>/.exec(h);
+  assert.ok(m, 'one line, in the block before birthday.js (above the line another test pins directly before it), same build id');
   assert.equal(h.split('share-in.js?v=').length, 2); assert.equal(h.split('share-in-core.js?v=').length, 2);
   const js = R('share-in.js');
   assert.doesNotMatch(js, /whPad|home-orbit|tab-home|rdDock|LowiHomeOrbit|misty/i, 'no Home bubble, ring or number');

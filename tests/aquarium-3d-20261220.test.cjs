@@ -200,7 +200,7 @@ test('with her living water up nothing flat is drawn; screen readers keep one un
     assert.match(UI, /el\.setAttribute\('aria-label', tr\('who', \{ n: v\.name \}\)\);/, 'whose it is, nothing about how it feels');
 });
 
-test('loaded once, late, with its neighbours\' build id (the lines right before cave-gifts are pinned by other tests); cached by the service worker', () => {
+test('loaded once, late, with its neighbours\' build id (the lines right before birthday are pinned by other tests); cached by the service worker', () => {
     const html = read('index.html'), sw = read('sw.js');
     const m = html.match(/\n<script src="friends-aquarium-3d\.js\?v=([\d-]+)"><\/script>\n<script src="her-needs-core\.js\?v=([\d-]+)"><\/script>/);
     assert.ok(m, 'its own line, right before the her-needs line'); assert.strictEqual(m[1], m[2]);
@@ -208,7 +208,7 @@ test('loaded once, late, with its neighbours\' build id (the lines right before 
     /* it is asked for only when a frame is painted, so it may load before the two files it works with */
     assert.match(UI, /const A3 = \(\) => W\.LowiFriendsAquarium3D \|\| null;/);
     assert.ok(html.indexOf('jelly-home.js') > 0 || /jelly-home\.js/.test(read('apple-ui.js')), 'her water is loaded by the app');
-    assert.ok(html.indexOf('friends-aquarium-3d.js') < html.indexOf('cave-gifts.js'));
+    assert.ok(html.indexOf('friends-aquarium-3d.js') < html.indexOf('<script src="birthday.js'));
     assert.match(sw, /STATIC\.push\("friends-aquarium-3d\.js"\);/);
     assert.match(code(V3), /const rules = \(\) => C \|\| \(C = W\.LowiFriendsAquariumCore \|\| null\);/, 'it loads before the rules and takes them when the first list comes');
     assert.match(code(V3), /function set\(list, tap, opt\) \{\s*if \(!rules\(\)\) return;/);   /* changed 20 Dec 2026, round 2 (aquarium-3d): opt = { aside } */

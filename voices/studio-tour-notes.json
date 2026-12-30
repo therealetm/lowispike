@@ -40,7 +40,7 @@
  "es/limits": "d11b230f6583",
  "es/make": "2837461104b1",
  "es/photos": "ec05c2032b2c",
- "es/posts": "7615a000594c",
+ "es/posts": "c2c67663f919",
  "es/ready": "9b2daf503f7a",
  "es/remake": "00453f1f4cb3",
  "es/save": "604bdac0095f",
@@ -50,5 +50,10 @@
  "es/text": "9c2bf1784049",
  "es/words": "5b9b114cb044",
  "es/you": "eeaf7e4ec7da",
- "own": []
+ "own": [],
+ "voice": [
+  "en-AU-WilliamMultilingualNeural-16Hz",
+  "en-AU-WilliamMultilingualNeural-12Hz",
+  "en-AU-WilliamMultilingualNeural-10Hz"
+ ]
 }

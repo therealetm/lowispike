@@ -1,0 +1,2 @@
+supabase/tx/studio_ai_asks_20261230.sql
+supabase/tx/ai_take_members_20261230.sql

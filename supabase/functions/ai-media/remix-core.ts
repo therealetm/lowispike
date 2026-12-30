@@ -38,7 +38,7 @@ const module = { exports: {} };
   var LIMITS = {scenesMin: 2, scenesMax: 4, sec: 8, sayWords: 20, sayChars: 220, actChars: 220, name: 60, gives: 140, hook: 160, why: 260, what: 110, how: 180, lookSay: 140, frame: 300, lookWhy: 120, timed: 80, cuts: 40, hooks: 6, capWords: 4, capChars: 24, faceMin: 400, clipsMin: 1, idea: 200, topic: 80, moves: 12, move: 90, movesClip: 4, prompt: 600,
     transcript: 6000, onscreen: 2000, caption: 600, minWords: 8, about: 600, bio: 200, niche: 120, sample: 300, samples: 5, drafts: 20, things: 12, faces: 2, sources: 30,
     /* 29 Dec 2026 (the room that always has a way): the look line, the words an assistant's job carries, how long a known "off" is believed */
-    wear: 120, jobWords: 1500, offFor: 2 * 3600000};
+    wear: 120, jobWords: 2600, offFor: 2 * 3600000};
   var PRICE = {picture: 1, video: 20};   /* shown before anything is spent; the server takes its own numbers (ai-media "credits") */
 
   /* ---------------- the lists the AI may answer from ---------------- */
@@ -360,7 +360,10 @@ const module = { exports: {} };
      connected)} -> 'app' | 'assistant' | 'none'. */
   var OFFS = ['off', 'offv', 'nokey'];
   function isOff(code) { return OFFS.indexOf(s(code)) >= 0; }
-  function routeOf(o) { o = o || {}; return o.own === true || o.off !== true ? 'app' : +o.links > 0 ? 'assistant' : 'none'; }
+  /* 29 Dec 2026, evening (Emmanuel: "the spoken creator that can be generated with Muse AI using our app", and a screenshot of the room
+     still saying "AI videos are not switched on yet. Try again"): where the hand-off exists, the person's own assistant is the way, before
+     any try with the app's own maker. Only the person's own key goes first. */
+  function routeOf(o) { o = o || {}; if (o.first === 'assistant' && o.own !== true) return 'assistant'; return o.own === true || o.off !== true ? 'app' : +o.links > 0 ? 'assistant' : 'none'; }
   /* what a phone remembers of an "off" it met: {at, what ('all' | 'video')}; believed for LIMITS.offFor */
   function offMemo(raw, now) {
     var o = null; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { o = null; }
@@ -372,18 +375,30 @@ const module = { exports: {} };
     var m = model || MODELS[0]; now = now || Date.now();
     return (Array.isArray(list) ? list : []).some(function (x) { var at = Date.parse(s(x && x.at)); return x && s(x.provider) === m.provider && at <= now + 60000 && now - at < LIMITS.offFor; });
   }
+  /* 29 Dec 2026, night: how the person in the watched video talks and moves, in one note (nothing about who they are: moveSay sees to that) */
+  function actsOf(sn, w) {
+    var p = paceOf(wpsOf(w, sn.sec)), l = []; if (sn.energy) l.push('energy ' + sn.energy); if (p) l.push('pace ' + p); if (sn.cuts.length) l.push(sn.cuts.length + (sn.cuts.length === 1 ? ' cut' : ' cuts') + ' in ' + Math.round(sn.sec || 0) + ' seconds');
+    sn.moves.forEach(function (m) { l.push('second ' + Math.round(m.t) + ': ' + m.what); }); var o = ''; l.some(function (x) { if (o.length + x.length > 880) return true; o += (o ? '; ' : '') + x; return false; }); return o ? o + '.' : '';
+  }
   /* the job the person's assistant gets for a video of this room (studio/connect-core.js talkJobOf checks it again on the server).
-     o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic} */
+     o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic,
+     thumb (29 Dec 2026, evening: the video's picture), seen (what was noted while it was watched: its real length, its first picture)} */
   function talkJob(o) {
-    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), said = text(w.transcript || w.onscreen, LIMITS.jobWords);
+    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), mute = o.format === 'text' && o.make !== 'photo', said = text((mute ? w.onscreen || w.transcript : w.transcript || w.onscreen), LIMITS.jobWords), sn = seenOf(o.seen || (card && card.seen));
     var mode = typed ? 'typed' : card ? sayMode(o.say) : 'own';
     var link = card ? linkOf(card.link) : '';
-    if (mode === 'same' && words(said) < LIMITS.minWords && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
-    var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || 'Talking video';
-    return {kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
-      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said} : null,
-      wear: wearOf(o.wear), wearPic: o.wearPic === true};
+    if (mode === 'same' && words(said) < (mute ? 2 : LIMITS.minWords) && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
+    var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || (mute ? 'Text video' : 'Talking video');
+    var more = {};      /* 30 Dec 2026: nobody speaks, the text says it (format, burn: who puts it on); the place and the clothes the person chose */
+    if (mute) { more.format = 'text'; more.burn = o.burn !== false; }
+    if (o.placePic === true) more.placePic = true; else if (/^p-[0-9a-f]{8}$/.test(s(o.where))) more.where = s(o.where);
+    if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
+    return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
+      say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
+      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more);
   }
+  /* 30 Dec 2026 (Emmanuel: "some of the creators don't even talk"): a saved video with a text on its screen and hardly a word spoken */
+  function silent(w) { return !!w && words(w.onscreen) >= 3 && words(w.transcript) < LIMITS.minWords; }
 
   /* the scenes as the app keeps them, or null when fewer than two are left. o: {src (the analysed video's words, for the copy check),
      own (the person's own words about their thing, for the numbers check)}. A scene that copies or breaks a limit is dropped. */
@@ -686,7 +701,8 @@ const module = { exports: {} };
   function fileUrl(u) { try { var x = new URL(s(u)), h = x.hostname; return x.protocol === 'https:' && !x.username && !x.password && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h) && !/^[0-9.]+$/.test(h) && !/(^|\.)(localhost|local|internal|lan)$/i.test(h) ? x.href : ''; } catch (e) { return ''; } }
   /* a person's own key, looked at loosely before it is used or kept: one line of letters, digits and - _ . : , 20 to 200 of them
      -> the key, or '' (not a key). Whether it is a real one only its provider can say. */
-  var OWN = ['fal', 'google'];
+  /* 30 Dec 2026 ("Zero Gemini in Creator"): only the model marketplace; a Google key can no longer be put in, and the server takes none */
+  var OWN = ['fal'];
   function ownKey(provider, v) { v = typeof v === 'string' ? v.trim() : ''; return OWN.indexOf(provider) >= 0 && /^[A-Za-z0-9_.:-]{20,200}$/.test(v) ? v : ''; }
   /* a provider's words with the key taken out, before they go anywhere: the whole key and each of its parts */
   function noKey(t, key) {
@@ -767,7 +783,7 @@ const module = { exports: {} };
        done
      run: a tap asked for it and it is not finished (it goes on when the screen is opened again); fail: why it stopped ('' = it did not). */
   var KEY = 'lowi.studio.remix.v1', STAGES = ['watch', 'write', 'pics', 'clips', 'join', 'done'];
-  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai', 'ownKey', 'ownMoney'];
+  var FAILS = ['few', 'limit', 'claim', 'credits', 'off', 'offv', 'nokey', 'busy', 'pic', 'picLost', 'vid', 'vid0', 'gone', 'paused', 'ai', 'ownKey', 'ownMoney', 'join', 'mate', 'halt'];
   function srcOf(x) { x = x || {}; return {id: s(x.id).slice(0, 80), link: linkOf(x.link), creator: line(x.creator, 80), views: Math.max(0, Math.round(+x.views || 0))}; }
   /* pic, vid: 'none' | 'busy' | 'ok' | 'fail'; op: the video job's name while it is being made; err: 'start' when a video never
      started (nothing was charged) */
@@ -886,6 +902,9 @@ const module = { exports: {} };
     if (FAILS.indexOf(m) >= 0) return m;
     if (m === 'too_few_words') return 'few';
     if (m === 'not_configured') return 'nokey';
+    if (m === 'connect_first') return 'join';     /* 30 Dec 2026: the person's own assistant writes the words: none is connected, */
+    if (m === 'helper_failed' || m === 'helper_full' || m === 'helper_day') return 'mate';   /* it could not do it, */
+    if (m === 'stopped') return 'halt';           /* or the person tapped Stop */
     if (m === 'own_key') return 'ownKey';        /* 27 Dec 2026 (night): the person's own key was refused, or is not on this phone any more */
     if (m === 'own_money') return 'ownMoney';    /* their account at the model company has no money on it */
     /* Google refuses the app's key (no billing, no model), at whatever step: said as what it is, never as "busy" or "try again later".
@@ -894,7 +913,7 @@ const module = { exports: {} };
     return stage === 'pics' ? 'pic' : stage === 'clips' ? 'vid' : 'ai';
   }
   /* the line for it. The owner reads what to switch on; everyone else only that nothing was taken. */
-  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney'};
+  var FAIL_K = {few: 'tooFew', limit: 'limit', claim: 'claim', credits: 'fCredits', off: 'fOff', offv: 'fOffV', nokey: 'fOff', busy: 'fBusy', pic: 'picFail', picLost: 'fPicLost', vid: 'vFail', vid0: 'vFail0', gone: 'gone', paused: 'fPaused', ai: 'fail', ownKey: 'fOwnKey', ownMoney: 'fOwnMoney', join: 'fJoin', mate: 'fMate', halt: 'fHalt'};
   /* prov 'fal' (27 Dec 2026, night): the owner reads what to switch on at the model marketplace, not at Google */
   function failLine(code, lang, owner, prov) {
     /* 29 Dec 2026: nobody is told about a provider's billing or key on this screen any more, the owner included ("No user ever sees a
@@ -907,8 +926,8 @@ const module = { exports: {} };
 
   /* ---------------- the screens' words (EN / DE / ES) ---------------- */
   var TX = {
-    rowT: ['Make a video (AI)', 'Video machen (KI)', 'Crear un vídeo (IA)'], rowS: ['A finished video of you, ready to post', 'Ein fertiges Video von dir, bereit zum Posten', 'Un vídeo tuyo terminado, listo para publicar'],
-    group: ['AI', 'KI', 'IA'], credT: ['AI credits', 'KI-Credits', 'Créditos IA'], credS: ['A picture from {p}, a video from {v}', 'Ein Bild ab {p}, ein Video ab {v}', 'Una imagen desde {p}, un vídeo desde {v}'],
+    rowT: ['Talking video', 'Sprechvideo', 'Vídeo hablando'], rowS: ['You, talking like a video you saved', 'Du, sprechend wie in einem Video, das du gespeichert hast', 'Tú, hablando como en un vídeo que guardaste'],
+    group: ['AI', 'KI', 'IA'],
     title: ['Make a video', 'Video machen', 'Crear un vídeo'],
     strong: ['Strongest first', 'Stärkstes zuerst', 'El más fuerte primero'],
     noViews: ['No view numbers known yet, so the newest comes first.', 'Noch keine Aufrufzahlen bekannt, darum steht das Neueste vorn.', 'Aún no hay cifras de vistas, así que va primero el más nuevo.'],
@@ -986,13 +1005,24 @@ const module = { exports: {} };
     sayTyped: ['You typed your own words. I use exactly those.', 'Du hast eigene Worte getippt. Ich nehme genau die.', 'Escribiste tus propias palabras. Uso exactamente esas.'],
     sayNoWords: ['The words of this video are not saved yet, so they cannot be translated. Open it in your Swipe file once, or take “My own version”.', 'Die Worte dieses Videos sind noch nicht gespeichert, deshalb lassen sie sich nicht übersetzen. Öffne es einmal in deiner Swipe-Datei oder nimm „Meine eigene Version“.', 'Las palabras de este vídeo aún no están guardadas, así que no se pueden traducir. Ábrelo una vez en tu archivo de swipe o elige «Mi propia versión».'],
     phOr: ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.'],
-    gLook: ['Look', 'Look', 'Look'], gLookA: ['Change the look: your clothes and the place', 'Den Look ändern: deine Kleidung und der Ort', 'Cambiar el look: tu ropa y el lugar'], gLookA2: ['The look you chose. Tap to change it.', 'Der gewählte Look. Tippen zum Ändern.', 'El look que elegiste. Toca para cambiarlo.'],
+    /* 30 Dec 2026: the silent sort, the place and the clothes (DECISIONS.md "Copy a video in which nobody talks") */
+    fA: ['What kind of video?', 'Was für ein Video?', '¿Qué tipo de vídeo?'], fTalk: ['You talk', 'Du sprichst', 'Tú hablas'], fText: ['Text video', 'Text-Video', 'Vídeo con texto'],
+    fTalkS: ['Into the camera', 'In die Kamera', 'A la cámara'], fTextS: ['Nobody talks', 'Niemand spricht', 'Nadie habla'],
+    tsQ: ['What does the text say?', 'Was steht im Text?', '¿Qué dice el texto?'], tsSame: ['The same text, in my language', 'Derselbe Text, in meiner Sprache', 'El mismo texto, en mi idioma'],
+    tsTyped: ['This is what stands in your video.', 'Genau das steht in deinem Video.', 'Esto es lo que aparece en tu vídeo.'],
+    tsHas: ['It says: “{t}”', 'Da steht: „{t}“', 'Pone: «{t}»'], tsRead: ['{n} reads the text in the video.', '{n} liest den Text im Video.', '{n} lee el texto en el vídeo.'], phTs: ['Or type your own text here.', 'Oder tippe hier deinen eigenen Text.', 'O escribe aquí tu propio texto.'], phTsIdea: ['Type the text for your video.', 'Tippe den Text für dein Video.', 'Escribe el texto para tu vídeo.'],
+    bQ: ['Who puts the text on it?', 'Wer setzt den Text ein?', '¿Quién pone el texto?'], bHelp: ['{n}', '{n}', '{n}'], bMe: ['I do it here', 'Ich, hier in der App', 'Yo, aquí en la app'],
+    bHelpS: ['The text is already on the finished video.', 'Der Text ist im fertigen Video schon drin.', 'El texto ya viene en el vídeo terminado.'], bMeS: ['The video comes without text. You move it, make it bigger and change it here.', 'Das Video kommt ohne Text. Du verschiebst, vergrößerst und änderst ihn hier.', 'El vídeo llega sin texto. Aquí lo mueves, lo agrandas y lo cambias.'],
+    pSlot: ['Place', 'Ort', 'Lugar'], pQ: ['Where are you in it?', 'Wo bist du darin?', '¿Dónde estás?'], pS: ['You do the same as in the video, in the place you tap.', 'Du machst dasselbe wie im Video, an dem Ort, den du antippst.', 'Haces lo mismo que en el vídeo, en el lugar que toques.'],
+    asVid: ['Like in the video', 'Wie im Video', 'Como en el vídeo'], pMine: ['A photo of my place', 'Ein Foto von meinem Ort', 'Una foto de mi lugar'], pMineS: ['Your room, your car, a café', 'Dein Zimmer, dein Auto, ein Café', 'Tu cuarto, tu coche, un café'], yPic: ['Your photo', 'Dein Foto', 'Tu foto'],
+    pNone: ['Add your place', 'Ort hinzufügen', 'Añade tu lugar'], pSaved: ['Your saved place', 'Dein gespeicherter Ort', 'Tu lugar guardado'],
+    cSlot: ['Clothes', 'Kleidung', 'Ropa'], cQ: ['What do you wear?', 'Was trägst du?', '¿Qué llevas puesto?'], cSelf: ['As in my photo', 'Wie auf meinem Foto', 'Como en mi foto'], cMine: ['A photo of an outfit', 'Ein Foto von einem Outfit', 'Una foto de un conjunto'], cSay: ['Or say it in words', 'Oder sag es in Worten', 'O dilo con palabras'], cPh: ['Black hoodie', 'Schwarzer Hoodie', 'Sudadera negra'],
+    picOut: ['Remove', 'Entfernen', 'Quitar'], picNew: ['Another photo', 'Anderes Foto', 'Otra foto'], picLost: ['Your phone lost that photo. Please add it again.', 'Dein Handy hat das Foto verloren. Bitte füge es noch einmal hinzu.', 'Tu móvil perdió esa foto. Añádela otra vez, por favor.'],
+    camSelf: ['Film it myself instead', 'Lieber selbst filmen', 'Mejor lo grabo yo'], txtOn: ['Put my text on it', 'Meinen Text einsetzen', 'Poner mi texto'], needTs: ['Pick a video to copy, or type the text.', 'Wähl ein Video zum Nachmachen oder tippe den Text.', 'Elige un vídeo para copiar o escribe el texto.'],
     lookQ: ['What should look different?', 'Was soll anders aussehen?', '¿Qué debe verse distinto?'],
     lookS: ['Leave it empty and you sit the way the video you picked is set up, as you are in your photo.', 'Lass es leer, dann sitzt du so, wie das gewählte Video aufgebaut ist, und siehst aus wie auf deinem Foto.', 'Déjalo vacío y apareces como está montado el vídeo que elegiste, tal como sales en tu foto.'],
-    lookL: ['Your clothes and the place', 'Deine Kleidung und der Ort', 'Tu ropa y el lugar'], lookPh: ['Black hoodie, in my kitchen', 'Schwarzer Hoodie, in meiner Küche', 'Sudadera negra, en mi cocina'],
-    lookPic: ['Clothes like this', 'Kleidung wie hier', 'Ropa como esta'], lookPicS: ['Add a photo of the clothes you want to wear.', 'Füge ein Foto der Kleidung hinzu, die du tragen willst.', 'Añade una foto de la ropa que quieres llevar.'],
-    lookPicOut: ['Remove the clothes photo', 'Kleidungsfoto entfernen', 'Quitar la foto de la ropa'], lookPicA: ['The photo of the clothes you chose', 'Das Foto der gewählten Kleidung', 'La foto de la ropa que elegiste'],
-    lookDone: ['Done', 'Fertig', 'Listo'], lookClear: ['Same as the video', 'Wie im Video', 'Como en el vídeo'], lookBad: ['Write only clothes and place here.', 'Schreib hier nur Kleidung und Ort.', 'Escribe aquí solo ropa y lugar.'],
+    lookPicS: ['Add a photo of the clothes you want to wear.', 'Füge ein Foto der Kleidung hinzu, die du tragen willst.', 'Añade una foto de la ropa que quieres llevar.'],
+    lookDone: ['Done', 'Fertig', 'Listo'], lookBad: ['Write only clothes and place here.', 'Schreib hier nur Kleidung und Ort.', 'Escribe aquí solo ropa y lugar.'],
     rAsst: ['Your assistant makes this one. It costs no credits here.', 'Das macht dein Assistent. Es kostet hier keine Credits.', 'Esto lo hace tu asistente. Aquí no cuesta créditos.'],
     rNone: ['The app cannot make AI videos yet. Your own assistant can, or you film it yourself.', 'Die App kann noch keine KI-Videos machen. Dein eigener Assistent kann es, oder du filmst selbst.', 'La app aún no puede crear vídeos con IA. Tu propio asistente sí, o lo grabas tú.'],
     rConnect: ['Connect my assistant', 'Meinen Assistenten verbinden', 'Conectar mi asistente'], rSendA: ['Send to my assistant', 'An meinen Assistenten senden', 'Enviar a mi asistente'],
@@ -1037,6 +1067,9 @@ const module = { exports: {} };
     gShort: ['That costs {n} credits. You have {c}.', 'Das kostet {n} Credits. Du hast {c}.', 'Cuesta {n} créditos. Tienes {c}.'],
     seeCont: ['Goes on where the clip before ends.', 'Geht dort weiter, wo der Clip davor endet.', 'Sigue donde termina el clip anterior.'],
     lookOwn: ['As written', 'Wie geschrieben', 'Como está escrito'], lookLike: ['Like the video', 'Wie im Video', 'Como en el vídeo'],
+    fJoin: ['Your assistant writes the words for this. Connect it once, then tap Go on.', 'Den Text dafür schreibt dein Assistent. Verbinde ihn einmal und tippe dann auf Weiter.', 'Tu asistente escribe el texto. Conéctalo una vez y toca Seguir.'],
+    fMate: ['Your assistant could not do this. Tap Go on to try once more.', 'Dein Assistent konnte das nicht machen. Tippe auf Weiter, um es nochmal zu versuchen.', 'Tu asistente no pudo hacerlo. Toca Seguir para intentarlo otra vez.'],
+    fHalt: ['Stopped. Tap Go on when you want to continue.', 'Gestoppt. Tippe auf Weiter, wenn es weitergehen soll.', 'Parado. Toca Seguir cuando quieras continuar.'],
     fOff: ['AI videos are not switched on yet. Nothing was taken.', 'KI-Videos sind noch nicht eingeschaltet. Es wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada.'],
     fBusy: ['The AI is busy right now. Nothing was taken. Try again in a minute.', 'Die KI ist gerade ausgelastet. Es wurde nichts abgezogen. Versuch es in einer Minute nochmal.', 'La IA está ocupada ahora mismo. No se cobró nada. Inténtalo en un minuto.'],
     fPicLost: ['The picture was cut off while it was being made. Making it again costs one more picture.', 'Das Bild wurde beim Entstehen unterbrochen. Es nochmal zu machen kostet ein weiteres Bild.', 'La imagen se cortó mientras se creaba. Crearla otra vez cuesta una imagen más.'],
@@ -1053,12 +1086,12 @@ const module = { exports: {} };
     gPriceOwn: ['This runs on your own key. Nothing is taken from your credits. Tap to see your key.', 'Das läuft über deinen eigenen Schlüssel. Von deinen Credits wird nichts abgezogen. Tippen zeigt deinen Schlüssel.', 'Esto usa tu propia clave. No se cobra nada de tus créditos. Toca para ver tu clave.'],
     fOwnKey: ['Your own key did not work. Nothing was taken. Check it under “Your own key”.', 'Dein eigener Schlüssel hat nicht funktioniert. Es wurde nichts abgezogen. Prüf ihn unter „Dein eigener Schlüssel“.', 'Tu propia clave no funcionó. No se cobró nada. Revísala en «Tu propia clave».'],
     fOwnMoney: ['Your account at the model company has no money on it. Add money there, then try again.', 'Auf deinem Konto bei der Modellfirma ist kein Guthaben. Lade dort auf und versuch es dann nochmal.', 'Tu cuenta en la empresa del modelo no tiene saldo. Añade saldo allí e inténtalo otra vez.'],
-    keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account, without credits', 'Videos über dein eigenes Konto machen, ohne Credits', 'Crea vídeos con tu propia cuenta, sin créditos'],
+    keyT: ['Your own key', 'Dein eigener Schlüssel', 'Tu propia clave'], keyS: ['Make videos on your own account', 'Videos über dein eigenes Konto machen', 'Crea vídeos con tu propia cuenta'],
     keyTop: ['Your own key', 'Eigener Schlüssel', 'Tu propia clave'],   /* the page's own heading: short enough for the narrowest phone */
     keyLead: ['With a key of your own, your videos are made on your own account at a model company.', 'Mit einem eigenen Schlüssel entstehen deine Videos über dein eigenes Konto bei einer Modellfirma.', 'Con una clave propia, tus vídeos se crean con tu propia cuenta en una empresa de modelos.'],
-    keyMoney: ['You pay the model company directly. Nothing is taken from your credits here.', 'Du zahlst direkt an die Modellfirma. Hier wird nichts von deinen Credits abgezogen.', 'Pagas directamente a la empresa del modelo. Aquí no se cobra nada de tus créditos.'],
+    keyMoney: ['You pay the model company directly. LOWiSPIKE takes nothing for it.', 'Du zahlst direkt an die Modellfirma. LOWiSPIKE nimmt dafür nichts.', 'Pagas directamente a la empresa del modelo. LOWiSPIKE no cobra nada por ello.'],
     keyHow: ['How to get a key', 'So bekommst du einen Schlüssel', 'Cómo conseguir una clave'],
-    keyStep1: ['Open an account at fal.ai or Google AI Studio.', 'Eröffne ein Konto bei fal.ai oder Google AI Studio.', 'Abre una cuenta en fal.ai o en Google AI Studio.'],
+    keyStep1: ['Open an account at fal.ai.', 'Eröffne ein Konto bei fal.ai.', 'Abre una cuenta en fal.ai.'],
     keyStep2: ['Add money there.', 'Lade dort Guthaben auf.', 'Añade saldo allí.'],
     keyStep3: ['Make a key there and paste it below.', 'Erstelle dort einen Schlüssel und füg ihn unten ein.', 'Crea allí una clave y pégala abajo.'],
     keyFal: ['Model marketplace (fal)', 'Modell-Marktplatz (fal)', 'Mercado de modelos (fal)'], keyGoogle: ['Google AI key', 'Google-KI-Schlüssel', 'Clave de IA de Google'],
@@ -1099,7 +1132,7 @@ const module = { exports: {} };
     RATE: RATE, MODELS: MODELS, FAL_IMAGE: FAL_IMAGE, OWN: OWN, creditsOf: creditsOf, picCredits: picCredits, modelOf: modelOf, modelsOn: modelsOn, modelsIn: modelsIn, modelPick: modelPick, modelLine: modelLine, priceOf: priceOf, secsOf: secsOf,
     falInput: falInput, falImageInput: falImageInput, falUrl: falUrl, fileUrl: fileUrl, ownKey: ownKey, noKey: noKey,
     /* 29 Dec 2026: the room that always has a way */
-    SAY_MODES: SAY_MODES, sayMode: sayMode, samePrompt: samePrompt, wearOf: wearOf, OFFS: OFFS, isOff: isOff, routeOf: routeOf, offMemo: offMemo, offOf: offOf, talkJob: talkJob};
+    SAY_MODES: SAY_MODES, sayMode: sayMode, samePrompt: samePrompt, wearOf: wearOf, OFFS: OFFS, isOff: isOff, routeOf: routeOf, offMemo: offMemo, offOf: offOf, talkJob: talkJob, silent: silent};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioRemixCore = api;
 })(this);
 

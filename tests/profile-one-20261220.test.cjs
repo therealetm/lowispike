@@ -84,7 +84,9 @@ test('my own page: exactly two buttons, Edit profile and Share profile; no dots,
     assert.deepEqual(P.TX.editProfile, ['Edit profile', 'Profil bearbeiten', 'Editar perfil']);
     assert.deepEqual(P.TX.shareProfile, ['Share profile', 'Profil teilen', 'Compartir perfil']);
     for (const k of ['moreMe', 'editPosts', 'editPostsS', 'aboutYou', 'followers']) assert.equal(P.TX[k], undefined, k + ' is gone with the dots / the count');
-    for (const k of ['tabMeals', 'tabPhotos', 'tabLinks', 'tabSaved', 'tabsA', 'pctA', 'pctNone', 'wStart', 'wNow', 'wAdd', 'wAddS']) { assert.equal(P.TX[k].length, 3, k); P.TX[k].forEach(x => assert.ok(x && x.length <= 40, k + ' short')); }
+    /* changed 30 Dec 2026 (the owner: "we don't need photos, that's extra ... every photo should be in the recipe"; the link "twice ... below the profile ... automatically copies") */
+    assert.equal(P.TX.tabPhotos, undefined, 'no Photos tab any more');
+    for (const k of ['tabMeals', 'editAll', 'editDone', 'delQ', 'delOk', 'copiedB', 'photoN', 'tabLinks', 'tabSaved', 'tabsA', 'pctA', 'pctNone', 'wStart', 'wNow', 'wAdd', 'wAddS']) { assert.equal(P.TX[k].length, 3, k); P.TX[k].forEach(x => assert.ok(x && x.length <= 40, k + ' short')); }
     assert.match(js, /if \(my\.on && my\.handle\) return sharePage\(st\);/, 'Share profile: the public link when the page is public');
     /* changed 20 Dec 2026 (one-door): the old member link (#u=<id>) is not handed out any more; a page that is still private asks once and shares the page link */
     assert.match(js, /openSwitchSheet\(st, \{ share: true \}\)/, 'else one sheet that switches the page on and shares it');
@@ -111,12 +113,13 @@ test('my own More page is gone: what it held lives in the Edit profile list, or 
 test('the Feed tab is the person page seen as yourself: head, tabs (Meals first), grid; the old header only without profile-page.js', () => {
     const idx = read('index.html'), js = read('profile-page.js');
     assert.match(idx, /const PPF = fp && window\.LowiProfilePage && LowiProfilePage\.feed && LowiProfilePage\.feedTabs \? LowiProfilePage : null;/);
-    assert.match(idx, /const k2 = \(wantMeals \|\| \(fresh && kind === "mine"\)\) && !profEdit \? "meals" : kind;/, 'opening Feed shows Meals, what a stranger sees');
+    /* changed 30 Dec 2026 (the owner: "we don't need photos, that's extra ... every photo should be in the recipe"; the link "twice ... below the profile ... automatically copies"): my own posts live in Recipes, editing included */
+    assert.match(idx, /const k2 = kind === "mine" \? "meals" : kind;/, 'opening Feed shows Recipes');
     assert.match(idx, /const wantMeals = kind === "meals"; kind = kind === "saved" \|\| kind === "links" \? kind : "mine";/);
-    assert.match(idx, /host\.dataset\.k = k2; if \(!fresh\) host\.scrollTop = y;\n    PPF\.feed\(host\.querySelector\("#fyProf"\), \{kind: k2\}\);/);
+    assert.match(idx, /host\.dataset\.k = k2; if \(!fresh\) host\.scrollTop = y;\n    PPF\.feed\(host\.querySelector\("#fyProf"\), \{kind: k2, photos: k2 === "meals" \? wallPhotos : \[\], edit: k2 === "meals" && profEdit\}\);/);
     assert.match(js, /W\.LowiProfilePage = \{ open, openHandle, linkOf, myLink, close, feed, feedTabs, core,/);
     const tabs = js.slice(js.indexOf('function feedTabs(kind)'), js.indexOf('function feed(host, o)'));
-    const order = ["tab('meals'", "tab('mine'", "tab('links'", "tab('saved'"].map(k => tabs.indexOf(k));
+    const order = ["tab('meals'", "tab('links'", "tab('saved'"].map(k => tabs.indexOf(k));
     order.forEach((n, k) => assert.ok(n > 0 && (k === 0 || n > order[k - 1]), 'tab ' + k));
     assert.match(tabs, /class="fy-ptabs pp-tabs" role="tablist"/, 'still .fy-ptabs: Following is added to it, the tab taps are index.html\'s');
     assert.match(tabs, /data-tr="list-tab" data-k="' \+ k \+ '"/);
@@ -125,7 +128,7 @@ test('the Feed tab is the person page seen as yourself: head, tabs (Meals first)
     assert.match(f, /if \(a\) a\.replaceWith\(st\.el\);/); assert.match(f, /if \(b\) b\.replaceWith\(st\.gridEl\); else if \(st\.gridEl\.parentNode\) st\.gridEl\.remove\(\);/);
     /* changed 24 Dec 2026, night (the page is one bento box): the Feed tab's head is the same header compartment as every person page
        (the tray with only its first row, Edit and Share in its corner, About on a tap); the numbers are in that About box */
-    assert.match(js, /if \(st\.feed\) \{[^]*?k\.bento\(st\.kit \|\| null, st\.list\.length, \{ w: el\.clientWidth \|\| W\.innerWidth \|\| 390 \}, \{ l, only: 'head' \}\)[^]*?k\.bentoHTML\(B, personHTML\(st\), \{ l \}\)/, 'the same head as every person page');
+    assert.match(js, /if \(st\.feed\) \{[^]*?k\.bento\(st\.kit \|\| null, st\.list\.length, \{ w: el\.clientWidth \|\| W\.innerWidth \|\| 390 \}, \{ l, only: 'head', link: !!personHTML\(st\)\.copy \}\)[^]*?k\.bentoHTML\(B, personHTML\(st\), \{ l \}\)/, 'the same head as every person page');
     assert.match(js, /function pageHTML\(st\) \{[^]*?k\.bentoHTML\(B, personHTML\(st, [^\n]*\{ recipes: recipeItems\(st, 5\) \}\), o\);/);   /* 28 Dec 2026: every recipe instead of five when there is no channel */
     assert.match(js, /feedSt && \(feedSt\.el === pg \|\| feedSt\.gridEl === pg\) \? feedSt : null/, 'taps in the Feed tab reach it');
 });

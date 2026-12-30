@@ -5698,3 +5698,16 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - `voices/README.md` asks only for what is missing (51 short files); `tools/own-voice/take.py` takes `studio-<card>.mp3` too, and a recorded card is never read over while its words stay the same.
 
 **Consequences:** `tests/xmas-ride-20261215.test.cjs`, `tests/festive-core-20261215.test.cjs`, `tests/studio-tour-20261230.test.cjs`, `tests/own-voice-20261230.test.cjs`.
+
+## 30 Dec 2026 (night): one wall of recipes, the link once, TikTok without the white page
+
+**Emmanuel:** "we don't need photos that's extra ... every photo should be in the recipe", "the link ... below the profile so that when you click on it, it's automatically copied. We don't have to have it twice", "when clicking on a video on TikTok ... when coming back we're on this white page where you can barely see the back button".
+
+**Decided:**
+- **No Photos tab on the own page.** My photos and videos stand between my recipes in one wall, newest first, and the number above it counts both. Edit posts puts a minus on every tile, recipes included (before, a shared meal could only be deleted in the chat). Other people still see what they saw before: the recipes; a photo that is "Only you" keeps saying so on its tile.
+- **The link stands once**, as a button under the name, on every page that has one. A tap copies it and the button itself says "Copied". It is gone from About.
+- **The old "My posts" page is not opened any more**; its doors show the Feed tab.
+- An opened photo is really full screen: the menu bar no longer covers its words.
+- **TikTok opens in TikTok.** In the Home Screen app a TikTok link goes straight to the TikTok app (its own address for apps), so coming back lands where one was. The white sheet appeared when the app did not know the video's number (it is looked up now, at most 5 s, the button dims meanwhile) and after a slow "Open in TikTok?" that was taken for "no TikTok on this phone". Not checked on an iPhone.
+
+**Consequences:** `tiktok-open.js`, `profile-page.js`, `page-kit-core.js`, `index.html` listSheet, `tests/profile-wall-20261230.test.cjs`, `tests/tiktok-foryou.test.cjs`. `supabase/functions/creator-prep/kit-core.ts` only follows the file; its function draws nothing, so it was not sent again.

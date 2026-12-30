@@ -21,6 +21,7 @@
     /* open the original; returns true when it did */
     function openOut(p) {
         const ex = p && outFor(p.url); if (!ex) return false;
+        if (W.LowiTikTok && W.LowiTikTok.open(p)) return true;
         try { W.open(ex.url, '_blank', 'noopener'); } catch (e) { return false; }
         return true;
     }

@@ -2966,3 +2966,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night, later): the Studio counts the week's video seconds (`studio/plan.js`, `studio_video_seconds`): 3 x 15 s = 45 s, said before every finished video; too much asks twice, 15 seconds are one tap away; a preview is changed in the app for 0 s; the Studio tour has 17 cards.
 
 - 30 Dec 2026 (night): Christmas is out of Home and the ride, code included (`cave-gifts.js` deleted). The Studio tour is read by one deep voice in EN/DE/ES until the assistant's 51 recordings arrive on `voice-recordings`.
+- 30 Dec 2026 (night): own page has no Photos tab (photos stand between the recipes, Edit posts deletes both), the link stands once under the name and copies on a tap, TikTok links open the TikTok app without the white browser sheet.

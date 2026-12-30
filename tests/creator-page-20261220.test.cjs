@@ -219,7 +219,8 @@ test('counts are a whole number or a dash, never NaN (a count header the server 
     /* changed 24 Dec 2026 (one profile editor; Emmanuel on his profile: "Let's remove followers because our app is not about
        followers"): the follower count is not drawn any more, so the numbers row no longer reads it */
     /* changed 24 Dec 2026, night (the page is one bento box): the same rule, in the About box's line "N recipes · NN % LOWiSCORE" */
-    assert.match(js, /const c = whole\(st\.count\), n = c != null \? c : st\.list\.length,/);
+    /* changed 30 Dec 2026 (the owner: "we don't need photos, that's extra ... every photo should be in the recipe"; the link "twice ... below the profile ... automatically copies"): on my own page my photos count too, the same number as above the wall */
+    assert.match(js, /const c = whole\(st\.count\), n = \(c != null \? c : st\.list\.length\) \+ \(st\.feed \? \(st\.photos \|\| \[\]\)\.length : 0\),/);
     assert.ok(!/tr\('followers'\)|followers: \[/.test(js), 'no follower count on a profile');
     assert.match(js, /whole\(n\.count\) != null \? Math\.max\(whole\(n\.count\), st\.list\.length\) : null/);
     assert.ok(!/typeof n\.count === 'number'/.test(js), 'typeof NaN is number: never the test');

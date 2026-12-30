@@ -8,6 +8,11 @@
  *    problem as Deep Analyze, gpt-open.js). There the tap goes to TikTok's own scheme with the video id; when no app takes it
  *    within 2.5 s, the button says so and the next tap opens the TikTok page. Everywhere else the plain https link opens
  *    (Safari and Android hand it to the app themselves). Never an embed, never TikTok's player with its like/share sidebar.
+ * 3. No white page (30 Dec 2026, Emmanuel: "clicking on a video on TikTok ... when coming back we're on this white page where you can
+ *    barely see the back button"): that page is the in-app sheet, left empty when TikTok's site hands over to the TikTok app. So in the
+ *    Home Screen app a TikTok link goes to the sheet only when there is no TikTok app. A link whose video number is not known is looked
+ *    up first (tiktok-meta), plain links (<a href>) take the same way, in the Studio too, and once the app was seen to open,
+ *    a slow opening (the phone asks "Open in TikTok?") is no longer taken for "no app".
  */
 (function (root) {
   'use strict';
@@ -24,7 +29,7 @@
   function vidOf(p) {
     var m = p && p.meta, v = m && m.vid != null ? String(m.vid) : '';
     if (/^\d{8,25}$/.test(v)) return v;
-    var r = /\/(?:video|v|photo)\/(\d{8,25})/.exec(String((p && p.url) || ''));
+    var r = /\/(?:video|v|photo)\/(\d{8,25})/.exec(String((p && p.url) || '')) || (stable(m && m.thumb) && /\/tiktok\/(\d{8,25})\./.exec(m.thumb));   /* our picture is stored by the video's number */
     return r ? r[1] : '';
   }
   function stable(t) { return typeof t === 'string' && STORE.test(t); }
@@ -48,7 +53,8 @@
     return /iPhone|iPad|iPod/.test(u) || (n.platform === 'MacIntel' && n.maxTouchPoints > 1);
   }
   function standalone() {
-    try { return W.navigator.standalone === true || !!(W.matchMedia && W.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; }
+    var on = function (w) { try { return w.navigator.standalone === true || !!(w.matchMedia && w.matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; } };
+    return on(W) || (W.top && W.top !== W && on(W.top));   /* the Studio is a frame inside the app */
   }
   function lang() {
     var l = '';
@@ -57,39 +63,69 @@
     return HINT[l] ? l : 'en';
   }
   function fnURL() {
-    var c = W.LOWI_CFG || {};
+    var c = W.LOWI_CFG; try { c = c || (W.parent && W.parent !== W && W.parent.LOWI_CFG); } catch (e) {} c = c || (typeof SBURL === 'string' ? { url: SBURL } : {});
     return c.url ? String(c.url).replace(/\/$/, '') + '/functions/v1/tiktok-meta' : '';
   }
 
   /* ---------- open in the TikTok app ---------- */
-  var pending = null, left = false, webUntil = 0, hinted = null, oldText = '', restoreT = 0;
+  var pending = null, left = false, webUntil = 0, hinted = null, oldText = '', restoreT = 0, sentAt = 0, HAS = 'lowi.tt.app';
+  function has() { try { return W.localStorage.getItem(HAS) === '1'; } catch (e) { return false; } }
+  function setHas(on) { try { if (on) W.localStorage.setItem(HAS, '1'); else W.localStorage.removeItem(HAS); } catch (e) {} }
   function restore() {
     if (hinted) { try { if (oldText === null) hinted.remove(); else hinted.textContent = oldText; } catch (e) {} }
     hinted = null; webUntil = 0;
   }
-  function gone() { if (pending) left = true; }
+  /* the page went away within a minute after the tap: the TikTok app took it (also when the phone asked first and that took a while) */
+  function gone() { if (pending) left = true; if (sentAt && Date.now() - sentAt < 60000) { sentAt = 0; setHas(true); restore(); } }
+  function say(b, web) {
+    webUntil = Date.now() + 30000;
+    var slide = b && b.closest && b.closest('.fy-slide'), s = slide && slide.querySelector('.fy-out small'), made = false;
+    if (!s && slide && slide.querySelector('.fy-out-t')) { s = D.createElement('small'); s.className = 'fy-tt-hint'; slide.querySelector('.fy-out-t').appendChild(s); made = true; }
+    if (s) { restore(); webUntil = Date.now() + 30000; hinted = s; oldText = made ? null : s.textContent; s.textContent = HINT[lang()]; }
+    else { var tell = typeof W.toast === 'function' ? W.toast : W.StudioShell && W.StudioShell.toast; if (typeof tell === 'function') { try { tell(HINT[lang()], 3200); } catch (e) {} } }
+    try { W.clearTimeout(restoreT); restoreT = W.setTimeout(restore, 30000); } catch (e) {}
+  }
   function stayed() {
     var b = pending; pending = null;
     if (!b || left || D.visibilityState === 'hidden') return;
-    webUntil = Date.now() + 30000;
-    var slide = b.closest && b.closest('.fy-slide'), s = slide && slide.querySelector('.fy-out small'), made = false;
-    if (!s && slide && slide.querySelector('.fy-out-t')) { s = D.createElement('small'); s.className = 'fy-tt-hint'; slide.querySelector('.fy-out-t').appendChild(s); made = true; }
-    if (s) { restore(); webUntil = Date.now() + 30000; hinted = s; oldText = made ? null : s.textContent; s.textContent = HINT[lang()]; }
-    else if (typeof W.toast === 'function') { try { W.toast(HINT[lang()], 3200); } catch (e) {} }
-    try { W.clearTimeout(restoreT); restoreT = W.setTimeout(restore, 30000); } catch (e) {}
+    if (has()) { setHas(false); return; }   /* the app opened before: the phone may still be asking. Only if it stays like that twice in a row there is the way to the browser */
+    say(b);
   }
-  /* true when the tap went to the TikTok app; false: open the https link as usual */
-  function open(p, btn) {
-    var app = appURL(vidOf(p));
-    if (!app || !ios() || !standalone()) return false;
-    if (webUntil && Date.now() < webUntil) { restore(); return false; }
-    pending = btn || null; left = false;
+  function send(app, btn) {
+    pending = btn || true; left = false; sentAt = Date.now();
     api._go(app);
     try { W.setTimeout(stayed, 2500); } catch (e) {}
+  }
+  /* the number of a video that only has a short link: asked for once, kept on this phone */
+  var KNOWN = 'lowi.tt.vid', asking = {};
+  function book() { try { var o = JSON.parse(W.localStorage.getItem(KNOWN) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function known(url) { return String(book()[url] || ''); }
+  function learn(url, vid) { try { var o = book(), k = Object.keys(o); while (k.length > 199) delete o[k.shift()]; o[url] = vid; W.localStorage.setItem(KNOWN, JSON.stringify(o)); } catch (e) {} }
+  function find(url) {
+    if (asking[url]) return asking[url];
+    return (asking[url] = meta(url).then(function (m) { delete asking[url]; var v = vidOf({ url: '', meta: m }); if (v) learn(url, v); return v; }, function () { delete asking[url]; return ''; }));
+  }
+  /* true when the tap is taken care of (it went to the TikTok app, or the video's number is being looked up); false: open the https link as usual */
+  function open(p, btn) {
+    var url = String((p && p.url) || '');
+    if (!ios() || !standalone() || !(isTikTok(url) || vidOf(p))) return false;
+    if (webUntil && Date.now() < webUntil) { restore(); return false; }
+    var app = appURL(vidOf(p) || known(url));
+    if (app) { send(app, btn); return true; }
+    if (btn && btn.getAttribute && btn.getAttribute('aria-busy') === 'true') return true;
+    try { btn.setAttribute('aria-busy', 'true'); } catch (e) {}
+    var over = false, end = function (v) { if (over) return; over = true; try { btn.removeAttribute('aria-busy'); } catch (e) {} if (v) send(appURL(v), btn); else say(btn); };
+    find(url).then(end); try { W.setTimeout(function () { end(''); }, 5000); } catch (e) {}
     return true;
   }
   D.addEventListener('visibilitychange', function () { if (D.visibilityState === 'hidden') gone(); });
   D.addEventListener('pagehide', gone);
+  /* plain links to a TikTok video, wherever they stand (profile, sources, lists; in the Studio too) */
+  D.addEventListener('click', function (e) {
+    var a = !e.defaultPrevented && e.target && e.target.closest ? e.target.closest('a[href]') : null, u = a && a.href;
+    if (!u || !isTikTok(u) || (!vidOf({ url: u }) && !/^https?:\/\/(vm|vt)\.tiktok\.com\/|\/t\//i.test(u))) return;
+    if (open({ url: u }, a)) e.preventDefault();
+  });
 
   /* ---------- pictures ---------- */
   async function call(body) {
@@ -147,6 +183,6 @@
     });
     pump(onMeta);
   }
-  var api = W.LowiTikTok = { _go: function (u) { W.location.href = u; }, isTikTok: isTikTok, vidOf: vidOf, stable: stable, sized: sized, appURL: appURL, needsHeal: needsHeal,
+  var api = W.LowiTikTok = { _go: function (u) { try { W.top.location.href = u; } catch (e) { W.location.href = u; } }, isTikTok: isTikTok, vidOf: vidOf, stable: stable, sized: sized, appURL: appURL, needsHeal: needsHeal,
     open: open, meta: meta, merge: merge, heal: heal, paint: paint, _stayed: stayed, HINT: HINT };
 })(typeof window !== 'undefined' ? window : this);

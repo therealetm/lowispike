@@ -150,7 +150,7 @@
             else if (k === 'again' && m && !busy) { const u = lastUser(); if (u >= 0 && i > u) { msgs.splice(i, 1); keep(); ask(); } }
             else if (k === 'copy' && m) { try { navigator.clipboard.writeText(m.t).then(() => { b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 1200); }, () => { }); } catch (x) { } }
             else if (k === 'say' && m) readAloud(i);   /* synchronously, inside the tap (iPhone) */
-            else if (k === 'src') { const u = b.dataset.u; if (u) { try { W.open(u, '_blank', 'noopener'); } catch (x) { } } else { show(false); if (b.dataset.k !== 'chat') libOpen = Date.now(); goTab('foryou'); if (b.dataset.k !== 'chat') setTimeout(() => { const t = D.querySelector('.rm-tabs .rm-tab[data-rm="fy"]'); if (t) t.click(); }, 350); } }
+            else if (k === 'src') { const u = b.dataset.u; if (u) { if (!(W.LowiTikTok && W.LowiTikTok.open({ url: u }, b))) try { W.open(u, '_blank', 'noopener'); } catch (x) { } } else { show(false); if (b.dataset.k !== 'chat') libOpen = Date.now(); goTab('foryou'); if (b.dataset.k !== 'chat') setTimeout(() => { const t = D.querySelector('.rm-tabs .rm-tab[data-rm="fy"]'); if (t) t.click(); }, 350); } }
         });
         /* touching or scrolling the answer pauses the press-down timer */
         const hold = v => { upHold = v; if (!v) { clearTimeout(holdT); } };

@@ -99,7 +99,8 @@ test('the companion links what it recommends from the community: the TikTok / Yo
   const a = R('lowi-ask.js'), fn = R('supabase/functions/lowi-ai/index.ts'), h = R('index.html');
   assert.match(fn, /When you recommend one, put its tag right after it, like \[r2\]; at most 2 tags/); /* changed 25 Nov 2026 (wording) */
   assert.match(fn, /return out\(req, 200, \{ ok: true, text, links \}\);/); assert.match(fn, /kind: "chat", img: pic, id: String\(x\.id \|\| ""\) \}\);/); /* changed 25 Nov 2026: chat shares carry their picture */
-  assert.match(a, /function cardsHTML\(l\)/); assert.match(a, /if \(x\.url\) \{ try \{ W\.open\(x\.url, '_blank', 'noopener'\);/);
+  assert.match(a, /function cardsHTML\(l\)/); /* changed 30 Dec 2026: on the iPhone a TikTok link goes to the TikTok app first (tiktok-open.js), every other link as before */
+  assert.match(a, /if \(x\.url\) \{ if \(W\.LowiTikTok && W\.LowiTikTok\.open\(\{ url: x\.url \}, b\)\) return; try \{ W\.open\(x\.url, '_blank', 'noopener'\);/);
   assert.match(a, /else if \(W\.LowiOpenPost\) W\.LowiOpenPost\(x\.id\);/); assert.match(h, /window\.LowiOpenPost = id => openPost\(id\); window\.LowiOpenChat = /);
   assert.match(a, /navigator\.share\(\{ url: u \}\)/); assert.doesNotMatch(a, /navigator\.share\(\{ title: t\('shareT'\)/);
 });

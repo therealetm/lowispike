@@ -38,7 +38,7 @@
     o = o || {};
     return S.tok().then(function (tk) {
       var h = {'Content-Type': 'application/json', apikey: S.PUBKEY, Authorization: 'Bearer ' + tk}; if (o.stream) h.Accept = 'text/event-stream';
-      return fetch(S.SBURL + '/functions/v1/' + (o.fn || 'studio-ai'), {method: 'POST', headers: h, body: JSON.stringify(body), signal: o.signal});
+      return fetch(S.SBURL + '/functions/v1/' + (o.fn || 'studio-ai'), {method: 'POST', headers: h, body: JSON.stringify(body), signal: o.signal, onShow: o.onShow});   /* onShow: what the server can already show while the assistant works (studio/helper.js) */
     });
   }
   function json(r) { return r.json().catch(function () { return {}; }); }
@@ -111,9 +111,11 @@
     return true;
   }
   var OLDSRV = false;
+  /* the plan and what is under way, before the texts are there; each event counts once (its seq) */
+  function shown(l) { (Array.isArray(l) ? l : []).map(C.evOf).filter(Boolean).forEach(function (e) { if (e.type !== 'done') feed(e); }); }
   function send(tries) {
     var my = R;
-    post(my.body, {stream: my.body.stream, signal: my.ac && my.ac.signal}).then(function (r) {
+    post(my.body, {stream: my.body.stream, signal: my.ac && my.ac.signal, onShow: function (l) { if (my === R && !my.ended) shown(l); }}).then(function (r) {
       if (my !== R || my.ended) return;
       var ct = String(r.headers.get('content-type') || '');
       if (!r.ok) return json(r).then(function (j) { pre(r.status, j); });
@@ -132,6 +134,9 @@
   function pre(status, j) {
     var e = (j && j.error) || '';
     if (status === 400 && e === 'bad_action') return legacy();
+    /* 30 Dec 2026: the person's own assistant: stopped by them, nobody connected, or it could not do it */
+    if (e === 'stopped') { feed({type: 'error', data: {error: 'stopped'}}); R.errored = true; return finish(); }
+    if (e === 'connect_first' || e === 'helper_failed' || e === 'helper_full' || e === 'helper_day' || e === 'app_old') return fail(e);
     if (status === 409 || e === 'running') return recover(true);
     /* a refused gate ends the run the normal way too: home.js clears the shimmering parts, the queue and the camera's ↻ (review, 10 Dec 2026) */
     if (status === 401 || status === 403) { if (e !== 'origin' && HOOK.gate) HOOK.gate(); var my = R; my.ended = true; clearInterval(TICK); TICK = 0; VM = null; paint();
@@ -177,7 +182,7 @@
     my.polling = true;
     if (!running) VM = C.liveReduce(VM, {type: 'step', data: {id: 'lost', state: 'warn', p: {}, say: C.w('lost', lang())}}, lang());
     paint();
-    var until = Date.now() + 90000;
+    var until = Date.now() + 90000, HP = W.StudioHelper;
     (function poll() {
       if (my !== R || my.ended) return;
       post({action: 'run', id: my.id}).then(function (r) { return json(r).then(function (j) { return {ok: r.ok, status: r.status, j: j}; }); }).then(function (x) {
@@ -191,6 +196,9 @@
           if (!my.ended) finish();
           return;
         }
+        /* 30 Dec 2026: the assistant has it. What can be shown is shown, the line at the bottom says how it stands, and the run is
+           asked for again when it moved on, however long that takes */
+        if (rn && rn.status === 'run' && HP && HP.follow) { shown(rn.events); return HP.follow(my.id, function (st) { if (my !== R || my.ended) return; if (st === 'stopped') { feed({type: 'error', data: {error: 'stopped'}}); R.errored = true; return finish(); } poll(); }); }
         if (Date.now() > until) return fail('timeout');
         setTimeout(poll, 3000);
       }).catch(function () { if (my !== R || my.ended) return; if (Date.now() > until) return fail('timeout'); setTimeout(poll, 3000); });
@@ -231,6 +239,7 @@
   function stop() {
     var my = R; if (!my || my.ended) return;
     try { if (my.ac) my.ac.abort(); } catch (e) { }
+    if (W.StudioHelper && W.StudioHelper.drop) W.StudioHelper.drop(my.id);
     if (!my.oldSrv && !my.ask) post({action: 'stop', id: my.id}).catch(function () { });
     feed({type: 'error', data: {error: 'stopped'}});
     finish();
@@ -336,7 +345,7 @@
     /* texts of a finished run were applied when they came; only an unfinished one is fetched again */
     if (done) { R.ended = true; if (VM.state === 'run') VM.state = VM.final ? 'ok' : 'warn'; paint(); return; }
     Object.keys(VM.tiles).forEach(function (k) { R.landed[VM.tiles[k].slot + ':' + k] = 1; });
-    recover();
+    recover(true);   /* 30 Dec 2026: nothing broke: it went on while the app was closed */
   }
 
   W.StudioLive = {

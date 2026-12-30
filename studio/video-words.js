@@ -44,8 +44,9 @@
     finding: ['Finding the videos…', 'Suche die Videos…', 'Buscando los vídeos…'], working: ['Writing down', 'Schreibe auf', 'Escribiendo'], queued: ['Waiting for its turn', 'Wartet, bis es dran ist', 'Esperando su turno'],
     doneOf: ['%d of %t done', '%d von %t fertig', '%d de %t listos'], failedN: ['%f could not be read', '%f ließen sich nicht lesen', '%f no se pudieron leer'], skippedN: ['skipped %s already done', '%s schon fertige übersprungen', '%s ya hechos omitidos'],
     fin: ['Finished', 'Fertig', 'Terminado'], stopped: ['Stopped', 'Gestoppt', 'Detenido'],
-    reset: ['Google\'s free daily limit is used up. Goes on by itself in %c (new day at Google).', 'Googles kostenloses Tageslimit ist aufgebraucht. Geht von selbst weiter in %c (neuer Tag bei Google).', 'Se agotó el límite diario gratis de Google. Sigue solo en %c (nuevo día en Google).'],
-    retryIn: ['Google\'s free limit says wait. Next try in %c.', 'Googles kostenloses Limit sagt: warten. Nächster Versuch in %c.', 'El límite gratis de Google pide esperar. Próximo intento en %c.'],
+    /* 30 Dec 2026: the person's own assistant writes the videos down now; a pause is short and has nothing to do with a free limit */
+    reset: ['A short break. Goes on by itself in %c.', 'Kurze Pause. Geht von selbst weiter in %c.', 'Una pausa corta. Sigue solo en %c.'],
+    retryIn: ['A short break. Next try in %c.', 'Kurze Pause. Nächster Versuch in %c.', 'Una pausa corta. Próximo intento en %c.'],
     copyAll: ['Copy text', 'Text kopieren', 'Copiar texto'], pdf: ['PDF', 'PDF', 'PDF'], making: ['Making PDF…', 'PDF wird erstellt…', 'Creando PDF…'], loadingTx: ['Loading text…', 'Lade Text…', 'Cargando texto…'],
     retry: ['Try the failed again', 'Fehlgeschlagene nochmal', 'Reintentar fallidos'], stop: ['Stop', 'Stopp', 'Parar'], remove: ['Remove', 'Entfernen', 'Quitar'], goOn: ['Go on', 'Weiter', 'Seguir'],
     why: ['Why some failed', 'Warum manche fehlten', 'Por qué fallaron'], capOnly: ['caption only', 'nur Beschreibung', 'solo descripción'], partial: ['incomplete', 'unvollständig', 'incompleto'],
@@ -102,7 +103,7 @@
       '<div id="vwDet">' + detHtml(link) + '</div>' + (W.StudioSave ? W.StudioSave.html() : '') + (status ? '<p class="vw-st" role="status">' + (busy ? '<span class="vw-spin" aria-hidden="true"></span>' : '') + esc(status) + '</p>' : '') + res + '<div id="vwJobs">' + jobsHtml() + '</div></div>' +
       '<div class="vnav"><button class="btn" data-vw="close">' + esc(t('back')) + '</button>' + (SHOW && W.StudioAcc && StudioAcc.addDraft ? '<button class="btn pri" data-vw="save">' + esc(t('save')) + '</button>' : '') + '</div>';
   }
-  function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ return m === 'limit' ? t('limit') : m === 'yt_unreadable' ? t('ytNo') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
+  function err(e) { var m = String(e && e.message || ''); if ((m === 'members_only' || m === 'sign_in') && window.StudioMember) { StudioMember.sheet('ai'); return ''; }   /* 3 Dec 2026 */ var hp = window.StudioHelper && window.StudioHelper.why(e); return hp ? hp : m === 'limit' ? t('limit') : m === 'yt_unreadable' ? t('ytNo') : m === 'bad_link' ? t('bad') : (m === 'owner_only' || m === 'sign_in') ? t('owner') : t('fail'); }
   /* ---- 4 Dec 2026: one box, everything detected (the server reads the same way: supabase/functions/tx parse()) ---- */
   var WANT = 50, WHAT = 'long', JOBS = null, WAIT = null, SKEW = 0, POLL = 0, TICK = 0, OPEN = false, STARTING = false, BUSYJOB = {};
   function detect(text) {
@@ -161,7 +162,8 @@
       var on = j.status === 'listing' || j.status === 'working', pct = j.total ? Math.round((j.done + j.failed) / j.total * 100) : 0, name = j.title || j.source;
       var line = j.status === 'listing' ? t('finding') + (j.total ? ' ' + j.total : '') : j.total ? t('doneOf').replace('%d', j.done).replace('%t', j.total) : '';
       var now = '';
-      if (on && w) now = '<p class="vw-wait" data-until="' + esc(w.until) + '" data-k="' + esc(w.kind) + '">⏳ ' + esc((w.kind === 'reset' ? t('reset') : t('retryIn')).replace('%c', cd(Date.parse(w.until) - nowMs()))) + '</p>';
+      if (on && w && w.kind === 'connect' && window.StudioHelper) now = '<p class="note vw-warn">' + esc(window.StudioHelper.why('connect_first')) + '</p><button type="button" class="btn pri" data-vw="joinai">' + esc(window.StudioHelper.word('hoAdd')) + '</button>';
+      else if (on && w) now = '<p class="vw-wait" data-until="' + esc(w.until) + '" data-k="' + esc(w.kind) + '">⏳ ' + esc((w.kind === 'reset' ? t('reset') : t('retryIn')).replace('%c', cd(Date.parse(w.until) - nowMs()))) + '</p>';
       else if (on && j.id === first) now = '<p class="vw-now"><span class="vw-spin" aria-hidden="true"></span>' + esc(j.status === 'listing' ? t('finding') : t('working') + (j.note ? ': ' + j.note : '…')) + '</p>';
       else if (on) now = '<p class="vw-now note">' + esc(t('queued')) + '</p>';
       var b = BUSYJOB[j.id];
@@ -286,6 +288,7 @@
     if (k === 'want') { WANT = Number(b.dataset.n) || 0; var dt = D.getElementById('vwDet'); if (dt) dt.innerHTML = detHtml((D.getElementById('vwLink') || {}).value); return; }
     if (k === 'jcopy') return jobCopy(b.dataset.id); if (k === 'jpdf') return jobPdf(b.dataset.id);
     if (k === 'jretry' || k === 'jstop' || k === 'jrm') return jobAct(k, b.dataset.id); if (k === 'lang') return translate(b.dataset.l);
+    if (k === 'joinai') { if (W.StudioHelper) W.StudioHelper.connect().then(function (on) { if (on) load(); }); return; }
     if (k === 'any') return translate((D.getElementById('vwAny') || {}).value); if (k === 'orig') { SHOW = R; return paint(''); }
     if (k === 'fromvid') { if (W.StudioCreators && R) { b.disabled = true; W.StudioCreators.fromVideo(R.link).then(function () { b.disabled = false; }); } return; }
     if (k === 'copy') return copy(b.dataset.k, b);

@@ -457,6 +457,25 @@ export const ENG_SCHEMA = {
   dna: { type: ENG_O, properties: { niche: { type: ENG_S }, proof: { type: ENG_S }, audience: { type: ENG_S }, pains: { type: ENG_A, items: { type: ENG_S } }, beliefs: { type: ENG_A, items: { type: ENG_S } }, voice: { type: ENG_S }, words: { type: ENG_A, items: { type: ENG_S } },
     never: { type: ENG_A, items: { type: ENG_S } }, angles: { type: ENG_A, items: { type: ENG_S } }, thin: { type: ENG_B } }, required: ["niche", "proof", "audience", "pains", "beliefs", "voice", "words", "never", "angles", "thin"] },
 };
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): one job for the person's own assistant instead of the Writer and
+   the Editor as two calls: it writes, then reads each draft again like a stranger and says honestly what it is worth. The creator's own
+   words go in whole (the assistant needs no niche profile made by another call first). engVerdict and engPick judge the answer as before. */
+export const ENG_OWN = { type: ENG_O, properties: { drafts: { type: ENG_A, items: { type: ENG_O, properties: { slot: { type: ENG_I }, cand: { type: ENG_I }, map: { type: ENG_S }, point: { type: ENG_S }, lines: { type: ENG_A, items: { type: ENG_S } }, outline: { type: ENG_A, items: { type: ENG_S } },
+  got: { type: ENG_S }, twist: { type: ENG_S }, sense: { type: ENG_I }, payoff: { type: ENG_I }, niche: { type: ENG_I }, safe: { type: ENG_B }, note: { type: ENG_S } }, required: ["slot", "cand", "point", "lines", "got", "twist", "sense", "payoff", "niche", "safe"] } } }, required: ["drafts"] };
+export function engOwnAsk(c: EngCtx, a: { name?: string; bio?: string; about?: string }, main: string): string {
+  const spoken = c.kind === "spoken", own = [a.name ? "Name: " + a.name : "", a.bio ? "Profile text: " + a.bio : "", a.about ? "About them: " + a.about : ""].filter(Boolean).join("\n");
+  return main + (own ? "\n\nTHE CREATOR IN THEIR OWN WORDS (this wins over the short lines above)\n<<<" + own + ">>>" : "") +
+    "\n\nTHEN CHECK YOURSELF. Put every draft away and read it again like a stranger who scrolls and sees it once. Be strict: most first drafts fail something, and a draft you mark honestly low is replaced, a bad one you praise is posted. For each draft add:\n" +
+    "- \"got\": the point you understood from the text alone, one sentence.\n- \"twist\": what the last line " + (spoken ? "or the outline's last beat " : "") + "reveals that the first did not, at most 10 words. Empty when it only says the first line again.\n" +
+    "- \"sense\" 1 to 5: instantly clear, every line follows, every comparison fits and is true.\n- \"payoff\" 1 to 5: the end lands as a twist, a punchline or a hard truth.\n- \"niche\" 1 to 5: this creator's audience would say \"that's me\".\n" +
+    "- \"safe\": false if it claims food or habits cause, cure or prevent a disease, invents a number, promises a result, or blames or shames.\n- \"note\": one short sentence in " + langName(c.ui) + ": why it is strong, or its main problem.\n" +
+    "These fail:\n" + ENG_CALIBRATION.slice(0, 5).join("\n") + "\nThese pass:\n" + ENG_CALIBRATION_PASS.join("\n") +
+    "\nA draft that fails: write a better one in its place before you answer. Return JSON {\"drafts\":[{\"slot\":1,\"cand\":1,\"map\":\"…\",\"point\":\"…\",\"lines\":[\"…\",\"…\"]" + (spoken ? ",\"outline\":[\"…\"]" : "") + ",\"got\":\"…\",\"twist\":\"…\",\"sense\":5,\"payoff\":4,\"niche\":5,\"safe\":true,\"note\":\"…\"}]} for all of them.";
+}
+/* what it said about its own draft, as a verdict: the same pass rule as the Editor's */
+export function engOwnVerdict(raw: Record<string, unknown>, d: { slot: number; cand: number; text?: string; pattern?: string }) {
+  return engVerdict({ hook: 4, complete: 5, voice: 4, fresh: 4, sense: raw.sense, payoff: raw.payoff, niche: raw.niche, safe: raw.safe !== false, got: raw.got, twist: raw.twist, reason: raw.note, fix: "" }, d);
+}
 /* the self-test's blind judge (review of owner message 13, 10 Dec 2026): the engine's finals and the old one-shot writer's texts,
    shuffled together with neutral ids, scored by a model that does not know which is which */
 export function engBlindPrompt(niche: string, items: { id: string; text: string }[]): string {

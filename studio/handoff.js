@@ -143,7 +143,7 @@
   function textOf(j) { return ST.join ? C.passSay(L, C.fnUrl(S.SBURL), false) : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   function sendHTML(j) {
     var b = j ? bar(j) : null;
-    var h = lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="ho-sub">' + esc(t(ST.join ? 'hoSubJoin' : 'hoSub')) + '</p>';
+    var h = lead(ST.join ? 'hoLeadJoin' : 'hoLeadJob') + '<p class="ho-sub">' + esc(t(ST.join ? ST.why ? 'hpWhy' : 'hoSubJoin' : 'hoSub')) + '</p>';
     if (ST.join && ST.joined) return h + '<p class="ho-state is-done" role="status">' + TICK + '<span>' + esc(t('hoJoined')) + '</span></p>' + CN.alHTML();
     return h + (ST.join || !W.StudioMe ? '' : W.StudioMe.placeNote(j)) + taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t(ST.join ? 'hoThenJoin' : 'hoThen')) + '</p>' +
       '<p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>' +
@@ -212,7 +212,7 @@
      more calmly: the next one can only come after a talk in the chat. */
   function tick() {
     clearTimeout(pollT); var me = ST; if (!me || me.step !== 'ready') return;
-    var look = me.join ? CN.links(true).then(function (n) { if (ST !== me) return; if (me.had == null) me.had = n; else if (n > me.had) me.joined = true; })
+    var look = me.join ? CN.links(true).then(function (n) { if (ST !== me) return; if (me.had == null) me.had = n; else if (n > me.had && !me.joined) { me.joined = true; if (me.onJoin) try { me.onJoin(); } catch (e) { } } })
       : CN.jobList().then(function (r) { if (ST !== me || !r.ok) return; took(r); me.asked = true; });
     look.then(function () {
       if (ST !== me) return; var j = job(), v = j ? view(j) : '';
@@ -259,7 +259,7 @@
     if (Date.now() < webUntil) { webUntil = 0; return; }
     e.preventDefault(); var me = ST, left = D.visibilityState === 'hidden', off = function () { if (D.visibilityState === 'hidden') left = true; };
     D.addEventListener('visibilitychange', off); api._go(H.app);
-    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; me.msg = t('hoNoApp'); paint(true); }, 2500);
+    setTimeout(function () { D.removeEventListener('visibilitychange', off); if (left || D.visibilityState === 'hidden' || ST !== me) return; webUntil = Date.now() + 30000; if (!me) return S.toast(t('hoNoApp')); me.msg = t('hoNoApp'); paint(true); }, 2500);
   }
   function copyCode() {
     var me = ST; S.copy(H.code).then(function (ok) { if (ST !== me) return; me.coded = !!ok; if (ok) me.copied = false; me.msg = ok ? '' : t('hoCopyNo'); paint(true); });
@@ -374,7 +374,7 @@
      onClose() runs when the page closes; onGone(id) after its job was deleted here. */
   function open(o) {
     o = o || {};
-    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
+    ST = {step: 'busy', make: typeof o.make === 'function' ? o.make : null, job: typeof o.job === 'string' ? o.job : '', join: !o.make && !o.job, jobs: null, can: {}, wrong: null, url: '', copied: false, sure: false, msg: '', err: '', busy: '', had: null, joined: false, since: 0, expect: null, skew: 0, watching: false, onGone: o.onGone || null, onJoin: o.onJoin || null, why: o.why === true, onClose0: o.onClose || null, ready: o.ready === true, poster: typeof o.poster === 'string' ? o.poster : '', blob: null, blobOf: '', getting: false, had0: typeof o.job === 'string' && !!o.job};
     P.push(PID, {title: t(ST.job ? 'hoDoneT' : ST.join ? 'hoAdd' : 'hoT'), html: '', cls: 'cx-page ho-page', onClose: function () { clearTimeout(pollT); clearTimeout(copyT); clearTimeout(sureT); clearInterval(tockT); var v = body() && body().querySelector('video'); if (v) try { v.pause(); } catch (e) { } ST = null; if (o.onClose) try { o.onClose(); } catch (e) { } },
       render: function (b) { b.addEventListener('click', tap); }});
     /* opened straight from the app (the note, a phone notification) the Studio is still starting: signed in or not, member or not, is only
@@ -387,5 +387,5 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
     var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) : j.state === 'approved' ? t('pvOkT') : '';
   }
-  var api = W.StudioHandoff = {_go: go, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
+  var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
 })();

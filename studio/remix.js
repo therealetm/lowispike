@@ -547,7 +547,7 @@
     var done = d.stage === 'done', photo = d.mode === 'photo', busy = !!running(), sure = SURE === 'drop:' + d.id, ed = EDIT && EDIT.id === d.id, l = [];
     if (done && photo) l.push(chip('move', t('gMove') + credLabel(C.price(CR).video), {off: busy}));
     if (done) l.push(chip('again', t('again') + credLabel(C.genCost(againPlan(d), CR, false).total), {off: busy}));
-    if (done && !photo && d.scenes.length < LIM.scenesMax) l.push(chip('cont', t('gCont'), {off: busy}));
+    if (done && !photo && d.scenes.length < LIM.scenesMax && !makerOff('video')) l.push(chip('cont', t('gCont'), {off: busy}));   /* 30 Dec 2026: only where the person's own key can make them */
     if (!photo && d.scenes.length && !d.run) l.push(chip('words', t('gWords')), chip('film', t('gFilm')));
     if (done && !photo) l.push(chip('sound', t('gSound'), {pressed: SOUND === d.id}));
     if (done && !photo && d.joined === 'yes' && d.edit === 'yes') l.push(chip('cap', ed ? t('capBusy', {p: EDIT.p}) : t('capT'), {pressed: d.cap !== false, off: !!EDIT, label: ed ? '' : t(d.cap !== false ? 'capOnA' : 'capOffA')}));
@@ -1108,7 +1108,7 @@
     call({action: 'remix_hook', read: d.read, thing: th, me: C.styleOf(acc(), L), lang: outLang(), src: o.src, scenes: nx.scenes.map(function (s2) { return {say: s2.say}; }), not: not}).then(function (j) {
       var sy = C.cleanHook(j, o); if (!sy) throw new Error('ai');
       nx.hooks = not; x.say = sy; HOOKING = ''; save(d); paintScript(d);
-    }, function (e) { HOOKING = ''; var m = String(e && e.message || ''); HOOKMSG = m === 'limit' ? t('limit') : t('hookFail'); paintScript(d); if ((m === 'members_only' || m === 'sign_in') && AM().why) AM().why(e); });
+    }, function (e) { HOOKING = ''; var m = String(e && e.message || ''); HOOKMSG = (W.StudioHelper && W.StudioHelper.why(e)) || (m === 'limit' ? t('limit') : t('hookFail')); paintScript(d); if ((m === 'members_only' || m === 'sign_in') && AM().why) AM().why(e); });
   }
   function fitHTML(d) { return d.lookAi && d.lookWhy ? t('lookFit0', {look: lookName(d, d.lookAi), why: d.lookWhy}) : ''; }
   function looksHTML(d) {
@@ -1144,7 +1144,7 @@
     nx.scenes.forEach(function (x, i) { var s2 = b.querySelector('[data-see="' + i + '"]'); if (s2) s2.textContent = see(d, x, k, i); });
     scriptFoot(d);
   }
-  function scriptSay(e) { var m = String(e && e.message || ''), el = D.getElementById('rxScriptErr'); if ((m === 'members_only' || m === 'sign_in') && AM().why) return AM().why(e); if (el) el.textContent = m === 'limit' ? t('limit') : m === 'claim' ? t('claim') : t('fail'); }
+  function scriptSay(e) { var m = String(e && e.message || ''), el = D.getElementById('rxScriptErr'); if ((m === 'members_only' || m === 'sign_in') && AM().why) return AM().why(e); if (el) el.textContent = (W.StudioHelper && W.StudioHelper.why(e)) || (m === 'limit' ? t('limit') : m === 'claim' ? t('claim') : t('fail')); }
   /* "Write it again": new words for every scene, in the same length */
   function rewrite(d) {
     if (WRITING || HOOKING) return; WRITING = d.id; scriptFoot(d);

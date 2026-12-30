@@ -27,7 +27,7 @@
     vids: ['%n videos', '%n Videos', '%n vídeos'], vid1: ['1 video', '1 Video', '1 vídeo'], vid0: ['No videos yet', 'Noch keine Videos', 'Aún sin vídeos'],
     of: ['%d of %t', '%d von %t', '%d de %t'], finding: ['Finding the videos…', 'Suche die Videos…', 'Buscando los vídeos…'], stop: ['Stop', 'Stopp', 'Parar'],
     stopL: ['Stop the download of %s', 'Download von %s stoppen', 'Parar la descarga de %s'],
-    wait: ['Google\'s free limit says wait. It goes on by itself.', 'Googles kostenloses Limit sagt: warten. Es geht von selbst weiter.', 'El límite gratis de Google pide esperar. Sigue solo.'],
+    wait: ['A short break. It goes on by itself.', 'Kurze Pause. Es geht von selbst weiter.', 'Una pausa corta. Sigue solo.'],
     add: ['Add', 'Hinzufügen', 'Añadir'], addL: ['Add a channel or a video', 'Kanal oder Video hinzufügen', 'Añadir un canal o un vídeo'],
     empty: ['No creators here yet. Paste a YouTube channel or a video link on Download. It is filed under its creator by itself.', 'Noch keine Creator hier. Füg bei Download einen YouTube-Kanal oder einen Videolink ein. Er wird von selbst beim richtigen Creator abgelegt.', 'Aún no hay creadores. Pega un canal de YouTube o el enlace de un vídeo en Descargar. Se guarda solo con su creador.'],
     loading: ['Loading your creators…', 'Lade deine Creator…', 'Cargando tus creadores…'], again: ['Try again', 'Nochmal versuchen', 'Reintentar'],
@@ -114,7 +114,7 @@
     if (!LIST) return ERR ? '<p class="cr-empty" role="status">' + esc(t(ERR === 'sign' ? 'signIn' : 'loadFail')) + '</p>' + (ERR === 'sign' ? '' : '<button type="button" class="st-wb cr-again" data-cr="reload">' + esc(t('again')) + '</button>')
       : '<p class="cr-empty" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t('loading')) + '</p>';
     var h = '';
-    if (WAIT && LIST.some(function (c) { return c.running; })) h += '<p class="cr-wait" role="status">⏳ ' + esc(t('wait')) + '</p>';
+    if (WAIT && LIST.some(function (c) { return c.running; })) h += '<p class="cr-wait" role="status">⏳ ' + esc(WAIT.kind === 'connect' && W.StudioHelper ? W.StudioHelper.why('connect_first') : t('wait')) + '</p>';
     h += '<div class="bx bx-fill bx-k-pink cr-grid" role="list">' + tile({key: 'all'}, 1 + LIST.length + (owner() ? 1 : 0)) + LIST.map(function (c) { return tile(c); }).join('') +
       (owner() ? '<div class="bx-t bx-low cr-tile" role="listitem"><button type="button" class="cr-open cr-addb" data-cr="add" aria-label="' + esc(t('addL')) + '"><span class="cr-face cr-face-add" style="width:72px;height:72px" aria-hidden="true">+</span><b>' + esc(t('add')) + '</b><small>' + esc(t('addL')) + '</small></button></div>' : '') + '</div>';
     if (!LIST.length) h += '<p class="cr-empty">' + esc(t('empty')) + '</p>';
@@ -218,7 +218,7 @@
       if (SEQ !== my) return;
       var m = String(e && e.message || ''); PENDING = false; MSGS.pop();
       if ((m === 'members_only' || m === 'sign_in') && W.StudioMember && W.StudioMember.sheet) { try { W.StudioMember.sheet('ai'); } catch (er) { } }
-      NOTE = m === 'daily' ? t('daily') : m === 'limit' ? t('limit') : m === 'sign_in' || m === 'members_only' ? t('signIn') : t('fail');
+      NOTE = (W.StudioHelper && W.StudioHelper.why(e)) || (m === 'daily' ? t('daily') : m === 'limit' ? t('limit') : m === 'sign_in' || m === 'members_only' ? t('signIn') : t('fail'));
       if (f && !f.value) { f.value = q; grow(f); }
       paintHead(); paintLog();
     });

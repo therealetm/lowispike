@@ -327,8 +327,8 @@
     var R = W.StudioRemix, RC = W.StudioRemixCore; if (!R || !RC) return '';
     /* 29 Dec 2026, later (Emmanuel: the talking video and the cooking video are "the essential things that should go into the Creator
        Studio"): the video of you is a main row now (aiRows), no longer behind "More AI" */
-    var rows = row('pcred', 'credits', RC.t('credT', L), RC.t('credS', L, {p: RC.PRICE.picture, v: RC.PRICE.video}));
-    rows = connectRow(rows);
+    /* 30 Dec 2026: no credits row any more: the app makes no picture and no video of its own, so there is nothing credits could buy */
+    var rows = connectRow('');
     /* 27 Dec 2026 (night), "Your own key" (studio/own-key.js): its one row, under the credits it replaces for a member who has one */
     var OK = W.StudioOwnKey; if (OK && OK.open) rows += row('pkey', 'pkey', OK.title(), OK.sub());
     return rows;
@@ -847,7 +847,7 @@
     }});
   }
   function picsPage() {
-    var html = '<div class="ld-list">' + row('pme', 'about', t('pMe'), t('pMeS')) + row('pfood', 'food', t('pFood'), t('pFoodS')) + row('pcred', 'credits', t('pCred'), t('pCredS')) + '</div>';
+    var html = '<div class="ld-list">' + row('pfood', 'food', t('pFood'), t('pFoodS')) + '</div>';
     P.push('pics', {title: t('picsT'), html: html});
   }
   function knowPage() { P.push('know', {title: t('rKnow'), render: function (body) { if (W.StudioKnowledge) W.StudioKnowledge.render(body); }}); }

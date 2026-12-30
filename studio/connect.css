@@ -216,3 +216,27 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 @media (prefers-reduced-motion:reduce){.ho-bar i,.ho-more summary::after{transition:none}}
 @media (max-width:340px){.ho .ho-lead{font-size:21px}.ho .ld-btn--block{font-size:16px}.ho-clock b{font-size:34px}.ho-steps{padding:12px;gap:11px}.ho-steps li{font-size:15.5px}}
 @media (min-width:700px){.ho{max-width:520px;margin-inline:auto}}
+
+/* ---------- the line while the assistant works (30 Dec 2026, studio/helper.js) ----------
+   a small lunchbox tray above the app's bar: what it is, what is happening, a clock, Stop. Pages get as much room below as it takes,
+   so nothing lies under it. In the camera it stands at the top: the red button stays free. */
+.sh-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-b,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:90;box-sizing:border-box;width:min(520px,calc(100% - 24px));
+  padding:10px 8px 10px 14px;border-radius:14px;background:#141615;border:1px solid rgba(94,234,212,.45);color:#fff;font-family:inherit;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+html.st-hub .sh-bar{bottom:calc(var(--nav-b,72px) + 8px)}
+.sh-bar[hidden]{display:none}
+.sh-r{display:flex;align-items:center;gap:10px}
+.sh-spin{flex:none;width:18px;height:18px}
+.sh-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sh-t b{font-size:15px;line-height:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-t span{font-size:14px;line-height:18px;color:#d7e3df}
+.sh-t small{font-size:13px;line-height:17px;color:#b4c4bf;overflow-wrap:anywhere}
+.sh-c{flex:none;font-style:normal;font-size:14px;font-variant-numeric:tabular-nums;color:#b4c4bf}
+.sh-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-4px 0;padding:0;border:0;border-radius:12px;background:none;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sh-x svg{width:20px;height:20px}
+.sh-go{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:calc(100% - 6px);min-height:46px;margin-top:10px;padding:8px 14px;border:0;border-radius:12px;background:#5eead4;color:#04222a;font:inherit;font-size:16px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sh-go[aria-disabled=true]{opacity:.55}
+.sh-x:focus-visible,.sh-go:focus-visible{outline:2px solid #99f6e4;outline-offset:2px}
+html.sh-on .st-page .st-pg-b{padding-bottom:calc(56px + var(--sh-h,64px) + env(safe-area-inset-bottom,0px))}
+html.sh-on.st-hub.st-menu #st.ld-shell{padding-bottom:calc(var(--nav-b,72px) + var(--sh-h,64px) + 28px)!important}
+html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
+body:has(>#ccamPage) .sh-bar,body:has(>#spRec) .sh-bar{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px)}

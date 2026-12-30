@@ -1,14 +1,18 @@
 // studio-ai: the small AI helper behind LOWiSPIKE Studio (22 Nov 2026, Emmanuel: "my workflow is going to be simple. I copy the link of
 // their TikTok video and the rest should be done ... it transcribes the video, it can translate the video, and based on the transcript it
 // can fill up the strategy section").
-// Uses the project's existing GEMINI_API_KEY secret (the same key food-photo uses); the browser never sees it.
+// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback, ever"):
+// this function has no AI key and calls no AI provider. Every action that needs an AI is one job for the person's OWN assistant
+// (helper.ts): the request answers 202 {waiting}, the phone (studio/helper.js) sends it again with the same `ask_id` when the answer is
+// in, and only then the lines below that clean and check the answer run. Nobody connected: 428 {error:"connect_first"}. The daily limits
+// of the app's own AI (public.ai_usage) are not touched by any of them; a person may have 12 jobs open and 400 a day.
 //
 //   POST {action:"fill", link, transcript?, lang}  owner only (public.is_app_owner()):
 //        reads the TikTok link (creator, caption, cover, via the tiktok-meta function), tries to fetch the video and have Gemini
 //        transcribe it when no transcript is given, then writes a short strategy. Returns {ok, meta, transcript, transcribed, hook, strategy, why}.
 //        If TikTok refuses the video download, transcribed=false and the owner pastes the transcript (then the strategy is written from it).
 //   POST {action:"profile", link}  anyone (30 a day per connection): a TikTok / Instagram profile -> {name, handle, bio, avatar, followers}
-//   POST {action:"translate", text, to}  anyone on the app's origin: translates text (max 6000 chars) into en / de / es, or (since
+//   POST {action:"translate", text, to}  every signed-in member (30 Dec 2026; was: anyone on the app's origin): translates text (max 6000 chars) into en / de / es, or (since
 //        19 Dec 2026) into any language of langs.ts (the same list as studio/langs.js): `to` is a code ("ja") or a full name of the
 //        list ("Japanese", "Italian", "Türkçe"); anything else answers 400 bad_lang. Returns {text, lang (the code)}.
 //   POST {action:"captions", bio, examples:[{hook,text}], clips:[{sec, style}], lang}  every signed-in person, 20 a day (owner: no cap) (24 Nov 2026, Emmanuel: "upload that
@@ -39,16 +43,11 @@
 //        stored events / stop it. {action:"study", pool, compute?}: cached blueprints (owner: study the rest). DATA_CONTRACTS.md "studio-ai write".
 // Deploy: supabase functions deploy studio-ai --no-verify-jwt  (it checks the session itself for fill)
 import { buildPrompt, finish, langName, parseTexts, stripRules, type WriteIn } from "./write.ts";
-import { engPlan, engPick, engMax, engKey, engParseWish, engPass, engScore, engChecks, engObjects, engPrompts } from "./engine.ts";
-import { runWrite, runStudy, runGet, runStop, runSelftest2 } from "./run.ts";
-import { FIXTURE, legacyRemixPrompt, OLD_MODELS } from "./legacy.ts";
+import { runWrite, runStudy, runGet, runStop } from "./run.ts";
+import { helper, helperStop, type Helper } from "./helper.ts";
 /* 19 Dec 2026: the languages a text can be put into (the allowlist behind "translate") */
 import { pickLang } from "./langs.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
-const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
-/* 9 Dec 2026: the texts on screen are written by the strongest model the key has (a flash model, thinking), falling back to the light ones;
-   a busy model (429) hands over to the next one instead of failing the whole request */
-const WRITE_MODELS = Array.from(new Set((Deno.env.get("GEMINI_WRITE_MODEL") || "gemini-3.5-flash,gemini-3-flash,gemini-2.5-flash").split(",").map((s) => s.trim()).filter(Boolean).concat(MODELS)));
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const MAX_VIDEO = 18 * 1024 * 1024;
 const LANG: Record<string, string> = { en: "English", de: "German", es: "Spanish" };
@@ -96,44 +95,9 @@ async function take(subject: string, feature: string, max: number): Promise<stri
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   try { const r = await fetch(url + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: free ? NO_CAP : max, p_global_max: free ? NO_CAP : 400 }) }); return r.ok ? String(await r.json()) : "error"; } catch (_e) { return "error"; }
 }
-async function gemini(parts: unknown[], schema: unknown, maxTokens = 2048, plain = false) {
-  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
-  for (const model of MODELS) {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: plain ? { temperature: 0.7, maxOutputTokens: maxTokens } : { temperature: 0.2, maxOutputTokens: maxTokens, responseMimeType: "application/json", responseSchema: schema } }),
-    });
-    if (r.status === 404 || r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text())) continue;
-    if (r.status === 429) throw new Error("busy");
-    if (!r.ok) throw new Error("ai_failed " + r.status);
-    const j = await r.json(), text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
-    if (plain) return text;
-    return JSON.parse(text);
-  }
-  throw new Error("no_model");
-}
 const tmo = (ms: number) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
-/* 9 Dec 2026: one call for texts on screen: the write models in order; JSON {texts}; a busy, missing or failing model hands over */
-async function geminiWrite(prompt: string, models = WRITE_MODELS, temperature = 0.9, schema: unknown = CAPS): Promise<{ raw: unknown; model: string }> {
-  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
-  let busy = false, last = "";
-  for (const model of models) {
-    let r: Response;
-    try {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
-        signal: tmo(70_000), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, topP: 0.95, maxOutputTokens: 8192, responseMimeType: "application/json", responseSchema: schema } }),
-      });
-    } catch (e) { last = "timeout"; console.error("write", model, String(e).slice(0, 120)); continue; }
-    if (r.status === 429) { busy = true; continue; }
-    if (!r.ok) { last = "ai_failed " + r.status; if (r.status !== 404) console.error("write", model, r.status, (await r.text()).slice(0, 160)); continue; }
-    const j = await r.json(), c = j?.candidates?.[0];
-    const text = (c?.content?.parts || []).filter((p: { thought?: boolean }) => !p.thought).map((p: { text?: string }) => p.text || "").join("");
-    if (!text.trim()) { last = "empty " + (c?.finishReason || ""); continue; }
-    return { raw: text, model };
-  }
-  throw new Error(busy ? "busy" : last || "no_model");
-}
+/* 30 Dec 2026: the person's own assistant, for this one tap (`ask_id` names it) */
+async function mine(req: Request, w: { sub: string }, body: Record<string, unknown>): Promise<Helper> { return await helper(w.sub === "owner" ? await userId(req) : w.sub, body.ask_id, body.ui || body.lang); }
 /* a few passages from the creator's Knowledge that match today's topic (the same index the Knowledge chat uses); [] when none */
 async function knowledgeFor(q: string): Promise<string[]> {
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -167,21 +131,19 @@ async function knowledgeSearch(tsq: string, lim = 4): Promise<string[]> {
     return ((await r.json()) || []).map((x: { text: string }) => clip(x.text, 700)).filter(Boolean);
   } catch (_e) { return []; }
 }
-/* the whole writing step: one prompt, the answer cleaned and checked, one more call for the ones that were not good enough */
-async function writeTexts(x: WriteIn): Promise<{ texts: string[]; model: string; dropped: number }> {
-  const want = x.n;
-  const a = await geminiWrite(buildPrompt(x));
-  const f = finish(parseTexts(a.raw), x);
-  let good = f.good.slice(0, want), model = a.model, dropped = f.bad.length;
+/* the whole writing step: one job, the answer cleaned and checked, one more job for the ones that were not good enough */
+async function writeTexts(h: Helper, x: WriteIn): Promise<{ texts: string[]; dropped: number }> {
+  const want = x.n, spec = { kind: "write", place: "texts on screen, Creator Studio", schema: CAPS, lang: x.lang };
+  const f = finish(parseTexts(await h.ask("write", { ...spec, prompt: buildPrompt(x) })), x);
+  let good = f.good.slice(0, want), dropped = f.bad.length;
   if (good.length < want) {
     const y: WriteIn = { ...x, n: want - good.length, lens: (x.lens || []).slice(good.length), avoid: (x.avoid || []).concat(good, f.bad.map((b) => b.t)) };
-    try { const b = await geminiWrite(buildPrompt(y)), g = finish(parseTexts(b.raw), y, good); good = good.concat(g.good).slice(0, want); dropped += g.bad.length; model = b.model; }
-    catch (e) { console.error("write again", String(e).slice(0, 120)); }
+    try { const g = finish(parseTexts(await h.ask("fix", { ...spec, prompt: buildPrompt(y) })), y, good); good = good.concat(g.good).slice(0, want); dropped += g.bad.length; }
+    catch (e) { const z = helperStop(e); if (z && z.status === 202) throw e; }
   }
   /* last resort: a text that is only a bit short or long is better than an empty card; dashes and fragments never come back */
   if (good.length < want) for (const b of f.bad) if (good.length < want && b.why.every((w) => w === "short" || w === "long") && !good.includes(b.t)) good.push(b.t);
-  if (f.bad.length) console.log("write dropped", JSON.stringify(f.bad.map((b) => b.why)));
-  return { texts: good, model, dropped };
+  return { texts: good, dropped };
 }
 /* what the phone sends, as the writer's input: new apps send the parts (brief, say, paste, pocket ...), older ones one long bio */
 function writeIn(body: Record<string, unknown>, n: number, lang: string, kind: "broll" | "spoken", lens: number[]): WriteIn {
@@ -320,29 +282,13 @@ Deno.serve(async (req) => {
   const lang = LANG[String(body.lang || body.to || "en")] ? String(body.lang || body.to) : "en";
   const toName = LANG[String(body.to || "")] || anyLang(body.to) || LANG[lang];
   try {
-    /* 10 Dec 2026 (owner message 13): the text engine's actions (run.ts); the old captions / spoken / selftest stay for installed app versions */
-    if (body.action === "write" || body.action === "run" || body.action === "stop" || body.action === "study" || (body.action === "selftest" && body.v === 2)) {
-      const deps = { who, take, userId, cors, clip, knowledgeSearch, legacyWrite: writeTexts };
+    /* 10 Dec 2026 (owner message 13): the text engine's actions (run.ts); the old captions / spoken stay for its short way */
+    if (body.action === "write" || body.action === "run" || body.action === "stop" || body.action === "study") {
+      const deps = { who, userId, cors, clip, knowledgeSearch };
       if (body.action === "write") return await runWrite(req, body, deps);
       if (body.action === "run") return await runGet(req, body, deps);
       if (body.action === "stop") return await runStop(req, body, deps);
-      if (body.action === "study") return await runStudy(req, body, deps);
-      return await runSelftest2(req, body, deps);
-    }
-    /* 9 Dec 2026: the deploy check (supabase/tx-after.sh): the same made-up creator (legacy.ts FIXTURE, no real account, no real data)
-       written by the old prompt and by the new writer, on the live model; only callable with the transcription queue's tick */
-    if (body.action === "selftest") {
-      const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-      const cfg = await fetch(url + "/rest/v1/tx_cfg?id=eq.1&select=tick", { headers: { apikey: key!, Authorization: "Bearer " + key } }).then((r) => r.ok ? r.json() : []).catch(() => []);
-      if (!cfg?.[0]?.tick || req.headers.get("x-tick") !== cfg[0].tick) return out(req, 403, { error: "no" });
-      const n = Math.max(1, Math.min(10, Number(body.n) || 10)), ex = FIXTURE.examples.slice(0, n);
-      let before: string[] = [], beforeModel = "", beforeErr = "";
-      try { const r = await geminiWrite(legacyRemixPrompt(ex, FIXTURE.brief, FIXTURE.taste, "en") + "\n\nReturn JSON {texts}.", OLD_MODELS, 0.2); before = parseTexts(r.raw).map((t) => clip(t, 600)); beforeModel = r.model; } catch (e) { beforeErr = String((e as Error).message || e); }
-      const x: WriteIn = { brief: FIXTURE.brief, examples: FIXTURE.examples.map((t) => ({ screen: t })), taste: FIXTURE.taste, n, lang: "English", kind: "broll", say: clip(body.say, 300) };
-      let after: string[] = [], afterModel = "", dropped = 0, afterErr = "";
-      try { const w = await writeTexts(x); after = w.texts; afterModel = w.model; dropped = w.dropped; } catch (e) { afterErr = String((e as Error).message || e); }
-      const kn = (await knowledgeFor("hook diabetes food weight")).length;
-      return out(req, 200, { ok: true, before, beforeModel, beforeErr, after, afterModel, afterErr, dropped, knowledgePassages: kn, badBefore: before.filter((t) => /[—–]|\s-\s|\s\/\s/.test(t)).length, badAfter: after.filter((t) => /[—–]|\s-\s|\s\/\s/.test(t)).length });
+      return await runStudy(req, body, deps);
     }
     if (body.action === "translate") {
       const text = clip(body.text, 6000); if (!text) return out(req, 400, { error: "bad_request" });
@@ -354,9 +300,8 @@ Deno.serve(async (req) => {
       if (!picked) return out(req, 400, { error: "bad_lang" });
       const toName = LANG[picked.code] || picked.name;
       /* ---- end any language ---- */
-      const sub = "ip:" + clip((req.headers.get("x-forwarded-for") || "").split(",")[0], 60) + ":" + clip((req.headers.get("authorization") || "").slice(-24), 24);
-      if ((await take(sub, "translate", 20)) !== "ok") return out(req, 429, { error: "limit" });
-      const r = await gemini([{ text: "Translate the following text into " + toName + ". Keep line breaks, keep names, handles and numbers as they are. Return JSON {text}.\n\n" + text }], TRANS, 4096);
+      const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      const r = await (await mine(req, w, body)).ask("text", { kind: "translate", place: "beside the text, Creator Studio", lang: toName, schema: TRANS, prompt: "Translate the following text into " + toName + ". Keep line breaks, keep names, handles and numbers as they are. Return JSON {text}.\n\n" + text });
       return out(req, 200, { ok: true, text: clip(r.text, 8000), lang: picked.code });
     }
     if (body.action === "profile") {
@@ -370,7 +315,7 @@ Deno.serve(async (req) => {
       const w = await who(req, "captions"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const clips = (Array.isArray(body.clips) ? body.clips : []).slice(0, 12).map((c: Record<string, unknown>) => ({ sec: Math.max(3, Math.min(60, Math.round(Number(c && c.sec) || 8))), style: clip(c && c.style, 40) || "general", like: Math.max(0, Math.round(Number(c && c.like) || 0)) }));
       if (!clips.length) return out(req, 400, { error: "bad_request" });
-      if ((await take(w.sub, "captions", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const h = await mine(req, w, body);
       /* 9 Dec 2026 (Emmanuel: "the text that it generates is nonsensical ... the texts don't fit the viral swipe file ... reimagine the
          whole thing ... instead of making it so complicated"): every mode now goes through one writer (write.ts): the creator's style, the
          swipe file's texts as real examples, Knowledge passages for today's topic, today's ask; cleaned and checked before they come back.
@@ -379,9 +324,8 @@ Deno.serve(async (req) => {
       const x = writeIn(body, clips.length, lang, "broll", lens);
       const kq = [x.say, x.pocket, x.paste].filter(Boolean).join(" ");
       if (kq) x.knowledge = await knowledgeFor(kq);
-      let texts: string[] = [], why = "";
-      try { texts = (await writeTexts(x)).texts; } catch (e) { why = String((e as Error).message || e); console.error("captions", why); }
-      if (!texts.some(Boolean)) return out(req, why === "busy" ? 429 : 502, { error: why === "busy" ? "busy" : "ai_failed", detail: clip(why, 300) });
+      const texts = (await writeTexts(h, x)).texts;
+      if (!texts.some(Boolean)) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, texts: clips.map((_c, i) => texts[i] || "") });
     }
     /* 30 Nov 2026 (Emmanuel: "for the people who do the spoken videos ... we click on spoken, and we immediately see text on screen ...
@@ -390,12 +334,12 @@ Deno.serve(async (req) => {
        voice and in the exact shape of the viral examples. */
     if (body.action === "spoken") {
       const w = await who(req, "spoken"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      if ((await take(w.sub, "spoken", w.max)) !== "ok") return out(req, 429, { error: "limit" });
+      const h = await mine(req, w, body);
       const n = Math.max(1, Math.min(12, Number(body.n) || 6));
       const x = writeIn(body, n, lang, "spoken", []);
       const kq = [x.say, x.pocket, x.paste].filter(Boolean).join(" ");
       if (kq) x.knowledge = await knowledgeFor(kq);
-      const texts = (await writeTexts(x)).texts;
+      const texts = (await writeTexts(h, x)).texts;
       if (!texts.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, texts });
     }
@@ -404,12 +348,13 @@ Deno.serve(async (req) => {
        their times, fillers and false starts marked. The phone finds the exact pauses itself; these times only say which words are where. */
     if (body.action === "transcribe") {
       const w = await who(req, "transcribe"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const audio = String(body.audio || ""); if (!audio || audio.length > 9_000_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200))) return out(req, 400, { error: "bad_request" });
-      if ((await take(w.sub, "transcribe", w.max)) !== "ok") return out(req, 429, { error: "limit" });
-      const r = await gemini([{ inlineData: { mimeType: "audio/wav", data: audio } }, { text: [
+      const h = await mine(req, w, body);
+      /* 30 Dec 2026: the second time the phone asks (the answer is in) it sends no recording again: the job has it */
+      const audio = String(body.audio || ""); if (!h.known && (!audio || audio.length > 9_000_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200)))) return out(req, 400, { error: "bad_request" });
+      const r = await h.ask("audio", { kind: "transcribe", place: "the text of their recording, Creator Studio", schema: SEGS, files: [{ b64: audio, mime: "audio/wav", name: "recording.wav", what: "the recording" }], prompt: [
         "Transcribe this recording word for word, in the language spoken. Do not translate, do not fix grammar.",
         "Split it into short phrases of 1 to 8 words at the natural pauses. For each phrase give `s` and `e` (start and end in seconds from the start of this recording, one decimal), `t` (the words) and `f` = true when the phrase is only a filler (um, uh, äh, ähm, eh, like, you know, also, halt) or a false start the speaker restarts right after.",
-        "Return JSON {segs}." ].join("\n") }], SEGS, 8192);
+        "Return JSON {segs}." ].join("\n") });
       const segs = (Array.isArray(r?.segs) ? r.segs : []).slice(0, 400).map((g: Record<string, unknown>) => ({ s: Math.max(0, Number(g.s) || 0), e: Math.max(0, Number(g.e) || 0), t: clip(g.t, 200), f: !!g.f })).filter((g) => g.t && g.e >= g.s);
       return out(req, 200, { ok: true, segs });
     }
@@ -418,7 +363,6 @@ Deno.serve(async (req) => {
        picks and orders the spoken phrases (never invents words), so the cut video says only what was really said. */
     if (body.action === "edit") {
       const w = await who(req, "edit"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      if ((await take(w.sub, "edit", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const segs = (Array.isArray(body.segs) ? body.segs : []).slice(0, 400).map((g: Record<string, unknown>, i: number) => ({ i, t: clip(g && g.t, 200), d: Math.max(0, Math.min(60, Number(g && g.d) || 0)) })).filter((g) => g.t);
       if (!segs.length) return out(req, 400, { error: "bad_request" });
       const target = Math.max(15, Math.min(90, Number(body.target) || 61));
@@ -436,7 +380,7 @@ Deno.serve(async (req) => {
         "- end on a punchline, a lesson or a line that makes people comment.",
         "Never invent words: only use the numbers. Return JSON {keep: [numbers in playing order], why: one short sentence}.",
       ].filter(Boolean).join("\n\n");
-      const r = await gemini([{ text: prompt }], KEEP, 2048);
+      const r = await (await mine(req, w, body)).ask("cut", { kind: "edit", place: "the cut of their recording, Creator Studio", schema: KEEP, prompt });
       const keep = (Array.isArray(r?.keep) ? r.keep : []).map((x: unknown) => Number(x)).filter((x: number, k: number, a: number[]) => Number.isInteger(x) && x >= 0 && x < segs.length && a.indexOf(x) === k);
       if (!keep.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, keep, why: clip(r?.why, 300) });
@@ -445,36 +389,35 @@ Deno.serve(async (req) => {
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const link = clip(body.link, 400);
       /* 27 Dec 2026 (night, Emmanuel, with a screenshot of "YouTube works only for the owner here": "Open this up so other people
-         can also use it ... we can give them like daily limits"): one YouTube video for every member. The AI listens to the video
-         itself, which costs the owner's AI budget far more than a short clip, so it has its own small counter (5 a day each; the
-         owner is counted and never stopped) and only the first 15 minutes are heard. A whole channel stays on the owner's queue. */
+         can also use it"): one YouTube video for every member. 30 Dec 2026: their own assistant opens the link itself; only the first
+         15 minutes are asked for. A whole channel stays on the owner's queue. */
       const ytm = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(link);
       if (ytm) {
-        if ((await take(w.sub, "ytwords", 5)) !== "ok") return out(req, 429, { error: "limit" });
-        const url = "https://www.youtube.com/watch?v=" + ytm[1]; let title = "", author = "";
-        try { const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url), { signal: tmo(8_000) }); if (o.ok) { const j = await o.json(); title = clip(j?.title, 300); author = clip(j?.author_name, 80); } } catch (_e) { /* the words matter, the title is extra */ }
+        const h = await mine(req, w, body), url = "https://www.youtube.com/watch?v=" + ytm[1], had = h.keep("words"); let title = clip(had?.title, 300), author = clip(had?.author, 80);
+        if (!had) try { const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url), { signal: tmo(8_000) }); if (o.ok) { const j = await o.json(); title = clip(j?.title, 300); author = clip(j?.author_name, 80); } } catch (_e) { /* the words matter, the title is extra */ }
         let r: { transcript?: string; onscreen?: string };
         try {
-          r = await gemini([{ fileData: { fileUri: url }, videoMetadata: { startOffset: "0s", endOffset: YT_SECS + "s" } }, { text: [
-            "Write down the words of this video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
+          r = await h.ask("words", { kind: "words", place: "the words of a video, Creator Studio", schema: WORDS, links: [{ url, what: "the video" }], keep: { title, author }, prompt: [
+            "Open the video behind the link and write down its words exactly, in the video's own language: the first " + YT_SECS / 60 + " minutes. Its own captions or transcript are fine as the source. Do not translate, do not summarise, do not add anything. You cannot hear or read it? Then send why, never a guess.",
             "`transcript`: every spoken word, in order, as sentences in short paragraphs (empty if nobody speaks).",
             "`onscreen`: the titles and captions shown on screen, one line per piece, in order, without repeating the same line (empty if there is none).",
-            "Return JSON." ].join("\n") }], WORDS, 16384);
-        } catch (e) { if (String((e as Error).message) === "busy") throw e; return out(req, 422, { error: "yt_unreadable" }); }
+            "Return JSON." ].join("\n") });
+        } catch (e) { const z = helperStop(e); if (z && z.body.error === "helper_failed") return out(req, 422, { error: "yt_unreadable", why: z.body.why }); throw e; }
         return out(req, 200, { ok: true, caption: title, author, handle: "", views: 0, thumb: "https://i.ytimg.com/vi/" + ytm[1] + "/hqdefault.jpg", transcript: clip(r.transcript, 24000), onscreen: clip(r.onscreen, 3000), transcribed: true, secs: YT_SECS });
       }
       if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
-      if ((await take(w.sub, "words", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       /* 16 Dec 2026 (swipe-share): the reply also carries `views` (the page's play count, 0 when unknown) and `handle`, so a shared
          video is saved into the Swipe file with its numbers and its creator kept as a reference */
-      const vi = { views: 0 }, m = await meta(link), v = /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null;
-      if (!v) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), handle: clip(m.handle, 80), views: vi.views, thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
-      const r = await gemini([{ inlineData: { mimeType: v.mime, data: v.b64 } }, { text: [
+      /* 30 Dec 2026: the caption, the numbers and the file are fetched once; when the assistant's answer is in, they come out of `keep` */
+      const h = await mine(req, w, body), had = h.keep("words") as { m?: any; views?: number } | null;
+      const vi = { views: Number(had?.views) || 0 }, m = had ? had.m || {} : await meta(link), v = !had && /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null;
+      if (!v && !had) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), handle: clip(m.handle, 80), views: vi.views, thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
+      const r = await h.ask("words", { kind: "words", place: "the words of a video, Creator Studio", schema: body.watch === true ? WORDS_SEEN : WORDS, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views }, prompt: [
         "Write down the words of this short video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
         "`transcript`: every spoken word, in order, as sentences (empty if nobody speaks).",
         "`onscreen`: every piece of text shown on screen (captions burned into the video, titles, stickers), one line per piece, in order, without repeating the same line (empty if there is none).",
         ...(body.watch === true ? SEEN_ASK : []),
-        "Return JSON." ].join("\n") }], body.watch === true ? WORDS_SEEN : WORDS, body.watch === true ? 6144 : 4096);
+        "Return JSON." ].join("\n") }) as any;
       /* what was seen goes back as numbers and short lines; the phone and ai-media clean it again (remix-core seenOf) */
       const seen = body.watch === true ? { sec: Math.max(0, Math.min(600, +r.sec || 0)), timed: (Array.isArray(r.timed) ? r.timed : []).slice(0, 80).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), text: clip(q?.text, 240) })),
         cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600),
@@ -489,15 +432,14 @@ Deno.serve(async (req) => {
       const text = clip(body.text, 3000); if (!text) return out(req, 400, { error: "bad_request" });
       const samples = (Array.isArray(body.samples) ? body.samples : []).slice(0, 5).map((s) => clip(s, 600)).filter(Boolean);
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      if ((await take(w.sub, "remix", w.max)) !== "ok") return out(req, 429, { error: "limit" });
-      const r = await gemini([{ text: [
+      const r = await (await mine(req, w, body)).ask("text", { kind: "remix", place: "beside the text, Creator Studio", schema: TRANS, prompt: [
         "Rewrite the TEXT below so it sounds like the PERSON wrote it themselves.",
         "Keep the meaning, the order of the ideas and roughly the same length (number of lines and words). Keep the TEXT's language.",
         "Take only the voice from the person's own captions: their word choice, sentence length, casing, punctuation, emoji habits, slang.",
         "Do not add facts, numbers, names, claims or hashtags that are not in the TEXT. No dashes as separators. Return JSON {text}.",
         samples.length ? "The person's own captions:\n" + samples.map((s, i) => (i + 1) + ". " + s).join("\n") : "No captions given: write it plain, casual and short, like a text message.",
         "TEXT:\n" + text,
-      ].join("\n\n") }], TRANS, 4096);
+      ].join("\n\n") });
       const t = clip(r?.text, 4000); if (!t) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, text: t });
     }
@@ -514,10 +456,8 @@ Deno.serve(async (req) => {
       const near = (Array.isArray(body.near) ? body.near : []).slice(0, 10).map((e) => clip(e, 300)).filter(Boolean);
       if (!examples.length) return out(req, 400, { error: "no_examples" });
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      if ((await take(w.sub, "style", w.max)) !== "ok") return out(req, 429, { error: "limit" });
       const whoIs = clip(body.who, 60).replace(/[^\p{L}\p{N} @._-]/gu, ""), to = body.to ? (LANG[String(body.to)] || anyLang(body.to)) : "";
-      const g = await geminiWrite(stylePrompt(text, examples, notes, whoIs, to, near), WRITE_MODELS, 0.8, STYLE);
-      let r: { options?: unknown; voice?: unknown } = {}; try { r = JSON.parse(String(g.raw)); } catch (_e) { /* not JSON: no options */ }
+      const r: { options?: unknown; voice?: unknown } = await (await mine(req, w, body)).ask("style", { kind: "style", place: "three texts to choose from, Creator Studio", schema: STYLE, prompt: stylePrompt(text, examples, notes, whoIs, to, near) });
       const flat = (v: unknown) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().toLowerCase(), used = new Set(examples.concat(near).map(flat).concat([flat(text)]));
       const options: string[] = [];
       for (const o of (Array.isArray(r.options) ? r.options : [])) {
@@ -530,24 +470,23 @@ Deno.serve(async (req) => {
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });
-      if ((await take("owner", "fill", 100)) !== "ok") return out(req, 429, { error: "limit" });
       const link = clip(body.link, 400); if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
-      const m = await meta(link); let transcript = clip(body.transcript, 8000), transcribed = false;
-      const parts: unknown[] = [], vi = { views: 0 };
-      if (!transcript && /tiktok\.com/i.test(link)) { const v = await tiktokVideo(link, vi); if (v) { parts.push({ inlineData: { mimeType: v.mime, data: v.b64 } }); transcribed = true; } }
-      parts.push({ text: [
+      const h = await mine(req, { sub: "owner" }, body), had = h.keep("fill") as { m?: any; views?: number; heard?: boolean } | null;
+      const m = had ? had.m || {} : await meta(link), transcript = clip(body.transcript, 8000), vi = { views: Number(had?.views) || 0 };
+      const v = !had && !transcript && /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null, transcribed = had ? had.heard === true : !!v;
+      const r = await h.ask("fill", { kind: "fill", place: "the strategy of a saved video, Creator Studio", schema: FILL, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views, heard: transcribed }, prompt: [
         "You help a content creator study a viral short video so they can make their own version.",
         "Creator: " + clip(m.author || m.handle, 80) + ". Caption: " + clip(m.title, 400) + ".",
         transcript ? "Transcript (given by the user):\n" + transcript : transcribed ? "Transcribe the spoken words of the attached video word for word (and any text on screen in [brackets]) into `transcript`." : "No transcript is available; leave `transcript` empty and work from the caption only.",
         "Then fill: `hook` = the first line that stops the scroll (as said or shown); `strategy` = 3 to 6 short steps describing the structure of the video (what happens in order, one short sentence each, no fluff); `why` = one or two sentences on why it works.",
         "Write `hook`, `strategy` and `why` in " + LANG[lang] + ". Keep `transcript` in the video's own language. Return JSON.",
       ].join("\n") });
-      const r = await gemini(parts, FILL, 4096);
       return out(req, 200, { ok: true, meta: { thumb: m.thumb || "", author: m.author || "", handle: m.handle || "", title: m.title || "" }, transcript: transcript || clip(r.transcript, 8000), transcribed: transcribed && !!clip(r.transcript, 10), hook: clip(r.hook, 300), strategy: (Array.isArray(r.strategy) ? r.strategy : []).map((s: unknown) => clip(s, 200)).filter(Boolean).slice(0, 6), why: clip(r.why, 400), views: vi.views });
     }
     return out(req, 400, { error: "bad_action" });
   } catch (e) {
-    const msg = String((e as Error).message || e);
-    return out(req, msg === "busy" ? 429 : msg === "not_configured" ? 503 : 502, { error: msg.split(" ")[0] });
+    const z = helperStop(e); if (z) return out(req, z.status, z.body);   /* waiting for the assistant, nobody connected, or it could not do it */
+    console.error("studio-ai", String((e as Error).message || e).slice(0, 120));
+    return out(req, 502, { error: "ai_failed" });
   }
 });

@@ -27,7 +27,7 @@
     sub: ['One tap turns every video into text: the caption, what is said, the text on screen and what is shown.', 'Ein Tipp macht aus jedem Video Text: die Beschreibung, was gesagt wird, den Text im Bild und was gezeigt wird.', 'Un toque convierte cada vídeo en texto: la descripción, lo que se dice, el texto en pantalla y lo que se muestra.'],
     go: ['Start', 'Starten', 'Empezar'], starting: ['Starting…', 'Starte…', 'Empezando…'],
     of: ['%d of %t done', '%d von %t fertig', '%d de %t listos'], failed: ['%f could not be read', '%f ließen sich nicht lesen', '%f no se pudieron leer'],
-    wait: ['Google\'s free limit says wait. It goes on by itself.', 'Googles kostenloses Limit sagt: warten. Es geht von selbst weiter.', 'El límite gratis de Google pide esperar. Sigue solo.'],
+    wait: ['A short break. It goes on by itself.', 'Kurze Pause. Es geht von selbst weiter.', 'Una pausa corta. Sigue solo.'],
     bg: ['Keeps going when you close the app.', 'Läuft weiter, auch wenn du die App schließt.', 'Sigue aunque cierres la app.'],
     done: ['Finished. Every video is filed under its creator.', 'Fertig. Jedes Video liegt bei seinem Creator.', 'Terminado. Cada vídeo está con su creador.'],
     stopped: ['Stopped.', 'Gestoppt.', 'Detenido.'], load: ['One moment…', 'Einen Moment…', 'Un momento…'],
@@ -90,7 +90,7 @@
       var tot = Number(j.total) || l.links.length, done = Number(j.done) || 0, bad = Number(j.failed) || 0, on = isOn(j), w = WAIT && Date.parse(WAIT.until) > Date.now();
       line = t('of').replace('%d', done).replace('%t', tot) + (bad ? ' · ' + t('failed').replace('%f', bad) : '');
       bar = '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((done + bad) / tot * 100))) + '%"></i></div>';
-      sub = on ? (w ? t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
+      sub = on ? (w ? w.kind === 'connect' && window.StudioHelper ? window.StudioHelper.why('connect_first') : t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
         (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + del(l, b);
     }

@@ -97,6 +97,12 @@
     limit: ['That was today\'s last run. More tomorrow.', 'Das war der letzte Lauf für heute. Morgen geht\'s weiter.', 'Fue la última de hoy. Mañana hay más.'],
     askDaily: ['That was today\'s last question. More tomorrow.', 'Das war die letzte Frage für heute. Morgen geht\'s weiter.', 'Fue la última pregunta de hoy. Mañana hay más.'],
     offline: ['No connection. Nothing was changed.', 'Keine Verbindung. Nichts wurde geändert.', 'Sin conexión. No cambió nada.'],
+    /* 30 Dec 2026: the texts come from the person's own assistant (studio/helper.js). Its name stands in the line at the bottom, not here. */
+    connect_first: ['Connect your AI once, then your texts come from it. Your texts are unchanged.', 'Verbinde einmal deine KI, dann kommen deine Texte von ihr. Deine Texte bleiben.', 'Conecta tu IA una vez y tus textos vendrán de ella. Tus textos no cambian.'],
+    helper_failed: ['Your AI could not do this one. Your texts are unchanged. Try again.', 'Das hat deine KI nicht geschafft. Deine Texte bleiben. Versuch es nochmal.', 'Tu IA no pudo con esto. Tus textos no cambian. Inténtalo de nuevo.'],
+    helper_full: ['Your AI already has a lot to do. Let it finish first, then tap again.', 'Deine KI hat schon viel zu tun. Lass sie erst fertig werden, dann tipp nochmal.', 'Tu IA ya tiene mucho que hacer. Deja que termine y toca otra vez.'],
+    helper_day: ['That is all your AI takes from here today. More tomorrow.', 'Mehr nimmt deine KI heute von hier nicht an. Morgen geht\'s weiter.', 'Tu IA no acepta más desde aquí por hoy. Mañana hay más.'],
+    app_old: ['Close the app and open it again, then it works.', 'Schließ die App und öffne sie neu, dann geht es.', 'Cierra la app y ábrela de nuevo, así funciona.'],
     stopped: ['Stopped. Finished texts stay.', 'Gestoppt. Fertige Texte bleiben.', 'Detenido. Los textos terminados se quedan.']
   };
   function fill(s, p) { s = String(s == null ? '' : s); p = p || {}; return s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] == null ? '' : String(p[k]); }); }

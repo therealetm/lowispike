@@ -4,18 +4,17 @@
 // channel." Only the app owner (public.is_app_owner()) can use it; tables tx_jobs / tx_items / tx_cfg (supabase/tx/tx_queue_20261204.sql).
 //   POST {action:"start", text, want, how?}  text = one or many links (auto-detected), want = 50 | 100 | 200 | 0 (all) for channel/playlist links;
 //                                      how:"full" (23 Dec 2026) keeps caption, said, on screen and shown for TikTok / Instagram links
-//   POST {action:"list"}               the owner's jobs, counts, Google's wait (if any)
+//   POST {action:"list"}               the owner's jobs, counts, why the queue rests (if it does), what is with the assistant
 //   POST {action:"text", id}           the finished transcripts of a job (for Copy and the PDF)
 //   POST {action:"retry"|"stop"|"remove", id}   ·  {action:"items", id}  ·  {action:"skip"|"retry", id, url} one video
 //   POST {action:"fromvideo", id, url?} (19 Dec 2026)  the words from the video file itself: the failed videos of a job (or the one with
 //                                      this url) go back in the queue on the "fetch" route (see FROMVIDEO below). start takes how:"video" too.
 //   POST {action:"tick"} + x-tick       the one-minute cron (and a kick after start): lists channels, transcribes, saves after each part.
-// Free only: it uses the app's existing Gemini key (no paid service, no fallback). When Google answers with its limit (429), everything
-// waits: until Google's daily reset (midnight Pacific) when the limit is the daily one, else for the delay Google gives (or 60 s).
-// YouTube: Gemini watches the YouTube link itself, 10 minutes per call (5 when the words do not fit), so long videos are written down in
-// full, not summarised. YouTube does not let this server read its captions page (tested 4 Dec 2026), so Tube2Note's caption step
-// cannot run here; its link handling (video / playlist / channel) is what this follows. TikTok: the video file (as studio-ai "words").
-// Instagram: best effort; when Instagram does not share the video, the caption is kept and marked "caption only".
+// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback, ever"):
+// this queue has no AI key and calls no AI provider. The words of a video are one job for the owner's OWN assistant (helper.ts): a
+// YouTube video by its link (up to 90 minutes in one job, longer ones in parts of an hour), a TikTok or Instagram video and a sound file
+// as the file. Up to OUT videos are out at once; every tick looks whether their words are in. While nobody is connected the queue
+// rests (wait_kind "connect") and goes on by itself afterwards. TikTok / Instagram files and captions are read here as before.
 // 23 Dec 2026 (Emmanuel: "the knowledge of the links lives in my app ... a simple click so I can export the whole knowledge"; the recipe
 // videos he collects often have music and text on screen, nobody speaks): start takes how:"full" for short videos (TikTok, Instagram).
 // Such an item keeps the caption, what is said, the text on screen and what is shown (FULL below); without the video file the caption
@@ -25,8 +24,8 @@
 // nothing was counted and the next minute began with the same video. Now: text is repaired before it is saved (sound), an attempt is
 // counted before the work starts, an error costs only its own video, a video that failed goes behind the untried ones, and every
 // download has a time limit that also covers the body. New for the owner: {action:"items", id}, and {action:"skip"|"retry", id, url}.
+import { helper, helperStop } from "./helper.ts";
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
-const MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const YT = { client: { clientName: "WEB", clientVersion: "2.20241126.01.00", hl: "en" } };
@@ -135,40 +134,44 @@ async function ytTitle(url: string) {
   try { const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url)); if (!r.ok) return ""; const j = await r.json(); return clip(j.title, 300) + (j.author_name ? " · " + clip(j.author_name, 80) : ""); } catch (_e) { return ""; }
 }
 
-// ---- Gemini (free key of the app); every failure says what it was, so the queue can wait or mark the video ----
-type Gem = { ok: true; text: string; finish: string } | { ok: false; kind: "quota" | "unreadable" | "fail"; wait?: number; daily?: boolean; msg: string };
-function untilPacificMidnight() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
-  const sec = (Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second);
-  return (86400 - sec + 60) * 1000;
+// ---- the words of one video, by the owner's own assistant; every failure says what it was, so the queue can wait or mark the video ----
+type Heard = { ok: boolean; text: string; kind: "" | "wait" | "connect" | "rest" | "fail"; msg: string; keep: any };
+const miss = (kind: Heard["kind"], msg = ""): Heard => ({ ok: false, text: "", kind, msg, keep: null });
+const OUT = 4 /* videos that are with the assistant at once */, WHOLE = 5400 /* seconds of a YouTube video in one job */, PART = 3600;
+const SAY = "Write down every word that is spoken, exactly as said, in the video's own language: from its own subtitles if it has them (put right what they misheard), else by listening. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. Return JSON {text}; an empty text if nobody speaks.";
+const SEE = "Watch this short video and write down three things. Do not translate, do not summarise and do not add anything that is not in the video. The text has exactly this form, with these three headings in capitals, in plain text, with no other headings and no timestamps:\nSPOKEN:\nevery word that is spoken, exactly as said, in the video's own language. Write - if nobody speaks.\nON SCREEN:\nevery text that is shown in the picture, each one once, in the order it appears. Write - if there is none.\nSHOWN:\nwhat is shown and done, one short plain sentence per scene, in the video's own language.\nReturn JSON {text}.";
+const TEXT = { type: "object", properties: { text: { type: "string" } }, required: ["text"] };
+/* the same video (or hour of it) has always the same name, so a tick that comes back finds its answer and nothing is asked twice */
+async function nameOf(it: any, part: string): Promise<string> {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tx:" + it.id + ":" + part + ":" + (it.how || "")))), h = Array.from(b.slice(0, 16)).map((x) => x.toString(16).padStart(2, "0")).join("");
+  return h.slice(0, 8) + "-" + h.slice(8, 12) + "-4" + h.slice(13, 16) + "-8" + h.slice(17, 20) + "-" + h.slice(20, 32);
 }
-async function gemini(parts: unknown[], maxOut: number, lowRes = false, ms = 110_000): Promise<Gem> {
-  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return { ok: false, kind: "fail", msg: "The app has no AI key set up." };
-  for (const model of MODELS) {
-    let r: Response;
-    try {
-      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { signal: AbortSignal.timeout(ms), method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: maxOut, ...(lowRes ? { mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}) } }) });
-    } catch (e) { return { ok: false, kind: "fail", msg: String((e as Error)?.name) === "TimeoutError" ? "slow" : "No connection to the AI." }; }
-    const t = await r.text(); let j: any = {}; try { j = JSON.parse(t); } catch (_e) { /* not JSON */ }
-    const msg = clip(j?.error?.message || t, 300);
-    if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(msg))) continue;
-    if (r.status === 429) {
-      const det = JSON.stringify(j?.error?.details || []), delay = /"retryDelay":"(\d+(?:\.\d+)?)s"/.exec(det);
-      const daily = /PerDay|per day|daily/i.test(det + " " + msg);
-      return { ok: false, kind: "quota", daily, wait: daily ? untilPacificMidnight() : delay ? Math.ceil(Number(delay[1]) + 2) * 1000 : 60_000, msg };
-    }
-    if (r.status === 400 || r.status === 403) return { ok: false, kind: "unreadable", msg };
-    if (!r.ok) return { ok: false, kind: "fail", wait: 60_000, msg: "AI error " + r.status };
-    const c = j?.candidates?.[0] || {};
-    if (c.finishReason && /SAFETY|RECITATION|PROHIBITED|BLOCKLIST/.test(c.finishReason)) return { ok: false, kind: "unreadable", msg: "The AI refused this part (" + c.finishReason + ")." };
-    return { ok: true, text: (c?.content?.parts || []).map((p: { text?: string }) => p.text || "").join("").trim(), finish: c.finishReason || "" };
+/* `get` brings the material (a link, or a file that has to be fetched first); it is only called when the job is not out yet */
+async function hear(it: any, job: any, part: string, prompt: string, get: () => Promise<{ files?: any[]; links?: any[]; keep?: Record<string, unknown> } | string>): Promise<Heard> {
+  const name = await nameOf(it, part);
+  try {
+    const h = await helper(job.owner, name, "en"), had = h.keep("listen");
+    let m: any = { keep: had };
+    if (!h.known) { m = await get(); if (typeof m === "string") return miss("fail", m); }
+    const r = await h.ask("listen", { kind: "listen", place: "saved videos, Creator Studio", prompt, schema: TEXT, lang: "the video's own language", ...m });
+    return { ok: true, text: sound(String(r.text || "")).trim().slice(0, 400_000), kind: "", msg: "", keep: had };
+  } catch (e) {
+    const z = helperStop(e); if (!z) throw e;
+    if (z.status === 202) return miss("wait");
+    if (z.status === 428) return miss("connect");
+    if (z.status === 429) return miss("rest");
+    const why = clip(z.body.why, 200);
+    await db("studio_ai_asks?uid=eq." + job.owner + "&ask=eq." + name, { method: "DELETE", prefer: "return=minimal" });   /* the next try asks anew */
+    return miss("fail", why === "silent" ? "The words did not come back." : why === "old" ? "Nobody took this video for a day." : why || "The words could not be written down.");
   }
-  return { ok: false, kind: "fail", msg: "No AI model answered." };
 }
-const SAY = "Write down every word that is spoken in this video, exactly as said, in the video's own language. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. If nobody speaks, answer with an empty reply.";
+/* a job was stopped or removed: nobody goes on working on it (videos of another job are asked for again at the next tick) */
+async function unhear(owner: string) {
+  const rows: { ask: string }[] = await db("studio_ai_asks?uid=eq." + owner + "&kind=eq.listen&state=in.(queued,working)&select=ask&limit=20");
+  for (const r of rows) await db("rpc/studio_ask_stop", { method: "POST", body: { p_uid: owner, p_ask: r.ask } });
+  if (rows.length) await db("studio_ai_asks?uid=eq." + owner + "&kind=eq.listen&state=eq.stopped", { method: "DELETE", prefer: "return=minimal" });
+}
 
-const SEE = "Watch this short video and write down three things. Do not translate, do not summarise and do not add anything that is not in the video. Answer in exactly this form, with these three headings in capitals, in plain text, with no other headings and no timestamps:\nSPOKEN:\nevery word that is spoken, exactly as said, in the video's own language. Write - if nobody speaks.\nON SCREEN:\nevery text that is shown on screen (titles, lists, amounts, steps, labels), each one once, in the order it appears, in its own language. Write - if there is none.\nSHOWN:\nwhat is done in the video, step by step, one short line per step, in English, naming the things and the amounts that can be seen. At most 15 lines.";
 /* FULL (23 Dec 2026): the saved text of a how:"full" item: the caption first, then the AI's three parts as it wrote them */
 function fullText(caption: string, seen: string): string {
   return [caption ? "CAPTION:\n" + caption : "", seen].filter(Boolean).join("\n\n");
@@ -208,12 +211,15 @@ async function instagram(link: string): Promise<{ b64: string | null; caption: s
 }
 
 // ---- the queue ----
-async function setWait(g: { wait?: number; daily?: boolean }) {
-  const until = new Date(Date.now() + (g.wait || 60_000)).toISOString();
-  await db("tx_cfg?id=eq.1", { method: "PATCH", body: { wait_until: until, wait_kind: g.daily ? "reset" : "retry", busy_until: now() }, prefer: "return=minimal" });
+/* nobody is connected: look again in two minutes; the assistant has enough work already: in ten */
+async function setWait(kind: "connect" | "retry") {
+  const until = new Date(Date.now() + (kind === "connect" ? 120_000 : 600_000)).toISOString();
+  await db("tx_cfg?id=eq.1", { method: "PATCH", body: { wait_until: until, wait_kind: kind, busy_until: now() }, prefer: "return=minimal" });
 }
-/* one item, one step (a YouTube part, or a whole TikTok/Instagram video). Returns "wait" when Google's limit stops everything. */
-async function step(it: any, job: any): Promise<"ok" | "wait"> {
+/* one item, one step (a YouTube video or an hour of it, or a whole TikTok/Instagram video). "wait": it is with the assistant; "stop": nothing can go out now. */
+type Went = "ok" | "wait" | "stop";
+const rests = async (g: Heard): Promise<Went | ""> => { if (g.ok || g.kind === "fail") return ""; if (g.kind === "wait") return "wait"; await setWait(g.kind === "connect" ? "connect" : "retry"); return "stop"; };
+async function step(it: any, job: any): Promise<Went> {
   const fail = async (msg: string, hard = false) => {
     const tries = it.tries;   /* counted by tick before the work began */
     if (hard || tries >= MAX_TRIES) await patchItem(it.id, { status: it.text ? "done" : "failed", error: clip(msg, 300) + (it.text ? " (the rest is missing)" : ""), tries, how: it.text ? "partial" : it.how });
@@ -222,69 +228,67 @@ async function step(it: any, job: any): Promise<"ok" | "wait"> {
   if (it.how === "fetch") return await fromVideo(it, job, fail);   /* 19 Dec 2026: the words from the video file itself */
   if (it.platform === "youtube") {
     if (!it.title) { const t = await ytTitle(it.url); if (t) { it.title = t; await patchItem(it.id, { title: t }); } }
-    const start = it.next_at, end = it.secs ? Math.min(start + it.step, it.secs) : start + it.step;
-    if (it.secs && start >= it.secs || start >= 6 * 3600) { await patchItem(it.id, { status: "done", how: "spoken", error: start >= 6 * 3600 ? "Only the first 6 hours" : "" }); return "ok"; }
+    const start = it.next_at, whole = !it.secs || it.secs - start <= WHOLE, end = whole ? it.secs || 0 : start + PART;
+    if (it.secs && start >= it.secs) { await patchItem(it.id, { status: "done", how: "spoken", error: "" }); return "ok"; }
+    const min = (n: number) => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"), from = start ? " Start at " + min(start) + (whole ? " and go on to the end." : ".") : "", till = whole ? "" : " Stop at " + min(end) + ": the rest is another job.";
     await patchJob(job.id, { note: clip(it.title || it.url, 200) + (start ? " · from " + Math.floor(start / 60) + " min" : "") });
-    const g = await gemini([{ fileData: { fileUri: it.url }, videoMetadata: { startOffset: start + "s", endOffset: end + "s" } }, { text: SAY }], 16384, true, left());
-    if (!g.ok) {
-      if (g.kind === "quota") { await setWait(g); return "wait"; }
-      if (g.kind === "unreadable") {
-        if (start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", error: "" }); return "ok"; }   /* asked past the end: the video is finished */
-        await fail(start > 0 ? "YouTube stopped at " + Math.floor(start / 60) + " min: " + g.msg : "YouTube did not let the AI watch this video (private, members-only, age-limited or too new): " + g.msg, true); return "ok";
-      }
-      if (g.msg === "slow" && it.step > 120) { await patchItem(it.id, { step: Math.max(120, Math.floor(it.step / 2)), tries: it.tries - 1 }); return "ok"; }   /* the AI took too long: smaller parts */
-      await fail(g.msg === "slow" ? "The AI took too long on this video." : g.msg); return "ok";
-    }
-    if (!g.text && start > 0 && !it.secs) { await patchItem(it.id, { status: "done", how: "spoken", tries: 0, error: "" }); return "ok"; }   /* nothing after the end */
-    if (g.finish === "MAX_TOKENS" && it.step > 150) { await patchItem(it.id, { step: Math.floor(it.step / 2), tries: it.tries - 1 }); return "ok"; }   /* too many words for one answer: smaller parts */
+    const g = await hear(it, job, start + "-" + end, SAY + from + till, () => Promise.resolve({ links: [{ url: it.url, what: "the YouTube video" + (it.title ? ": " + clip(it.title, 200) : "") }] })), z = await rests(g);
+    if (z) return z; if (!g.ok) { await fail(g.msg); return "ok"; }
     const text = it.text + (it.text && g.text ? "\n\n" : "") + g.text;
-    const fin = it.secs ? end >= it.secs : false;
-    await patchItem(it.id, { text, next_at: end, how: "spoken", tries: 0, error: "", ...(fin ? { status: "done" } : {}) });
+    await patchItem(it.id, { text, next_at: whole ? start : end, how: "spoken", tries: 0, error: whole && !text ? "Nobody speaks in this video." : "", ...(whole ? { status: "done" } : {}) });
     return "ok";
   }
   // TikTok / Instagram: the whole short video at once
   await patchJob(job.id, { note: clip(it.title || it.url, 200) });
-  let b64: string | null = null, caption = "", title = it.title;
-  const full = it.how === "full";   /* 23 Dec 2026: caption, said, on screen and shown (FULL above) */
-  if (it.platform === "tiktok") { const v = await tiktok(it.url); b64 = v.b64; title = title || v.title; if (full) caption = v.desc || ""; }
-  else { const v = await instagram(it.url); b64 = v.b64; caption = v.caption; title = title || v.title; }
-  if (title && title !== it.title) await patchItem(it.id, { title });
-  if (b64 === "big" && !(full && caption)) { await fail("The video is bigger than 18 MB, too big to send to the AI.", true); return "ok"; }
-  if (!b64 || b64 === "big") {
-    if (caption) { await patchItem(it.id, { status: "done", how: "caption", text: caption, error: (it.platform === "tiktok" ? "TikTok" : "Instagram") + " did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
-    await fail((it.platform === "tiktok" ? "TikTok" : "Instagram") + " did not share this video (private, removed or blocked)."); return "ok";
-  }
-  const g = await gemini([{ inlineData: { mimeType: "video/mp4", data: b64 } }, { text: full ? SEE : SAY }], 8192, false, left());
-  if (!g.ok) { if (g.kind === "quota") { await setWait(g); return "wait"; } await fail(g.msg, g.kind === "unreadable"); return "ok"; }
-  if (full) { await patchItem(it.id, { status: "done", how: "spoken", text: fullText(caption, g.text), error: g.text || caption ? "" : "The AI wrote nothing down for this video." }); return "ok"; }
-  await patchItem(it.id, { status: "done", how: "spoken", text: g.text || (caption ? "" : ""), error: g.text ? "" : "Nobody speaks in this video." });
+  const full = it.how === "full", site = it.platform === "tiktok" ? "TikTok" : "Instagram";   /* 23 Dec 2026: caption, said, on screen and shown (FULL above) */
+  let only: string | null = null;   /* the site gave the caption and not the video */
+  const g = await hear(it, job, "file", full ? SEE : SAY, async () => {
+    let b: string | null = null, caption = "", title = it.title;
+    if (it.platform === "tiktok") { const v = await tiktok(it.url); b = v.b64; title = title || v.title; if (full) caption = v.desc || ""; }
+    else { const v = await instagram(it.url); b = v.b64; caption = v.caption; title = title || v.title; }
+    if (title && title !== it.title) { it.title = title; await patchItem(it.id, { title }); }
+    if (b && b !== "big") return { files: [{ b64: b, mime: "video/mp4", name: "video.mp4", what: "the video" }], keep: { caption } };
+    if (caption) { only = caption; return "caption"; }
+    return b === "big" ? "The video is bigger than 18 MB, too big to send." : site + " did not share this video (private, removed or blocked).";
+  }), z = await rests(g);
+  if (z) return z;
+  if (only) { await patchItem(it.id, { status: "done", how: "caption", text: only, error: site + " did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
+  if (!g.ok) { await fail(g.msg, /too big/.test(g.msg)); return "ok"; }
+  const caption = clip((g.keep || {}).caption, 4000);
+  if (full) { await patchItem(it.id, { status: "done", how: "spoken", text: fullText(caption, g.text), error: g.text || caption ? "" : "Nothing was written down for this video." }); return "ok"; }
+  await patchItem(it.id, { status: "done", how: "spoken", text: g.text, error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
 }
 // FROMVIDEO START (19 Dec 2026, Emmanuel: "sometimes downloading transcript doesn't work, but downloading the video works. So I would
-// like there to be, after I've downloaded the video, I transcribe the video ... So that Gemini then transcribes based on the video").
-// An item whose `how` is "fetch" does not ask the AI to watch the link: this function asks the download function (supabase/functions/dl,
+// like there to be, after I've downloaded the video, I transcribe the video ... So that [the AI] then transcribes based on the video").
+// An item whose `how` is "fetch" does not ask for the words by the link: this function asks the download function (supabase/functions/dl,
 // the same asks as "Download any video") for the file, takes the sound (YouTube: the smallest sound track; TikTok and Instagram: the
-// video file) through dl in its 8 MB pieces, and hands those bytes to the same speech call as every other transcript. The text lands in
-// the same tx_items row, so it is filed under its creator like any other. Limit: the bytes travel inside the one AI request, so the
-// file may be at most MAX_VIDEO (18 MB): about 45 minutes of YouTube sound at its small track, about 18 minutes at the usual one, a few
+// video file) through dl in its 8 MB pieces, and hands that file to the assistant like every other transcript (30 Dec 2026). The text lands in
+// the same tx_items row, so it is filed under its creator like any other. Limit: the file may be at most MAX_VIDEO (18 MB): about 45 minutes of YouTube sound at its small track, about 18 minutes at the usual one, a few
 // minutes of TikTok or Instagram video. Longer ones are refused with that reason. Owner only, like the whole queue.
 async function dlCall(payload: Record<string, unknown>) {
   return await fetch(SB + "/functions/v1/dl", { signal: AbortSignal.timeout(FILE_MS), method: "POST", headers: { "Content-Type": "application/json", apikey: ANON, Authorization: "Bearer " + SR }, body: JSON.stringify(payload) });
 }
-function b64(b: Uint8Array) { let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); }
-async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<"ok" | "wait"> {
+async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<Went> {
   await patchJob(job.id, { note: clip(it.title || it.url, 200) });
+  const hard = { on: false };   /* a reason that will not change by trying again */
+  const g = await hear(it, job, "sound", SAY, () => soundOf(it, hard)), z = await rests(g); if (z) return z;
+  if (!g.ok) { await fail(g.msg, hard.on); return "ok"; }
+  await patchItem(it.id, { status: "done", how: "video", text: g.text, tries: 0, error: g.text ? "" : "Nobody speaks in this video." });
+  return "ok";
+}
+async function soundOf(it: any, hard: { on: boolean }): Promise<{ files: any[] } | string> {
   let info: any = null;
   try {
     const r = await dlCall({ action: "info", u: it.url, q: "voice" }), j = await r.json().catch(() => ({}));
-    if (!r.ok) { const m = clip(j?.error, 200); await fail(m && m !== "fail" && m !== "bad_link" && m !== "owner_only" ? m : "The video file could not be fetched.", r.status === 422); return "ok"; }
+    if (!r.ok) { const m = clip(j?.error, 200); hard.on = r.status === 422; return m && m !== "fail" && m !== "bad_link" && m !== "owner_only" ? m : "The video file could not be fetched."; }
     info = j;
-  } catch (_e) { await fail("The video file could not be fetched."); return "ok"; }
+  } catch (_e) { return "The video file could not be fetched."; }
   const parts: { k: string; size: number; mime: string }[] = Array.isArray(info?.parts) ? info.parts : [];
   const p = parts.find((x) => x.k === "a") || parts.find((x) => x.k === "f");
-  if (!p || !(p.size > 0)) { await fail("The site did not share a file with sound for this video.", true); return "ok"; }
+  if (!p || !(p.size > 0)) { hard.on = true; return "The site did not share a file with sound for this video."; }
   if (info.title && !it.title) { it.title = clip(info.title, 300); await patchItem(it.id, { title: it.title }); }
-  if (p.size > MAX_VIDEO) { await fail("The sound of this video is " + Math.ceil(p.size / 1048576) + " MB. At most 18 MB can go to the AI at once (about 45 minutes of YouTube sound).", true); return "ok"; }
+  if (p.size > MAX_VIDEO) { hard.on = true; return "The sound of this video is " + Math.ceil(p.size / 1048576) + " MB. At most 18 MB can be sent at once (about 45 minutes of YouTube sound)."; }
   const buf = new Uint8Array(p.size); let at = 0;
   try {
     while (at < p.size) {
@@ -293,14 +297,8 @@ async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) 
       const b = new Uint8Array(await r.arrayBuffer()); if (!b.length || at + b.length > p.size) throw new Error("short");
       buf.set(b, at); at += b.length;
     }
-  } catch (_e) { await fail("The site stopped sending the video file."); return "ok"; }
-  const data = b64(buf);
-  let g = await gemini([{ inlineData: { mimeType: p.k === "a" ? "audio/mp4" : "video/mp4", data } }, { text: SAY }], 16384, false, left());
-  /* a sound-only MP4 the AI does not take as audio is offered once more as an MP4 video file (same bytes) */
-  if (!g.ok && g.kind === "unreadable" && p.k === "a") g = await gemini([{ inlineData: { mimeType: "video/mp4", data } }, { text: SAY }], 16384, false, left());
-  if (!g.ok) { if (g.kind === "quota") { await setWait(g); return "wait"; } await fail(g.msg === "slow" ? "The AI took too long on this video." : g.msg, g.kind === "unreadable"); return "ok"; }
-  await patchItem(it.id, { status: "done", how: "video", text: g.text, tries: 0, error: g.text ? "" : "Nobody speaks in this video." });
-  return "ok";
+  } catch (_e) { return "The site stopped sending the video file."; }
+  return { files: [{ bytes: buf, mime: p.k === "a" ? "audio/mp4" : "video/mp4", name: p.k === "a" ? "sound.m4a" : "video.mp4", what: p.k === "a" ? "the sound of the video" : "the video" }] };
 }
 // FROMVIDEO END
 /* YouTube videos this owner already has written down (or waiting in another job), so a channel asked for again goes on to the next ones */
@@ -343,10 +341,8 @@ async function addItems(job: string, all: { vid: string; title: string; secs: nu
   return have + rows.length;
 }
 const tally = async (job: string) => { const c = await recount(job); await patchJob(job, { total: c.total, done: c.done, failed: c.failed }); };
-let T0 = 0;
-const left = () => Math.max(20_000, WALL - (Date.now() - T0));   /* the server stops a run after about 150 s */
 async function tick() {
-  const t0 = Date.now(); T0 = t0;
+  const t0 = Date.now(), out4: number[] = [];   /* what is with the assistant in this round */
   const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,busy_until"))?.[0];
   if (cfg?.wait_until && Date.parse(cfg.wait_until) > Date.now()) return;
   const got = await db("tx_cfg?id=eq.1&busy_until=lt." + encodeURIComponent(now()), { method: "PATCH", body: { busy_until: new Date(Date.now() + WALL + 15_000).toISOString(), wait_until: null, wait_kind: null } });
@@ -355,19 +351,20 @@ async function tick() {
     while (Date.now() - t0 < BUDGET) {
       const job = (await db("tx_jobs?status=in.(listing,working)&order=created_at.asc,id.asc&limit=1"))?.[0]; if (!job) break;
       if (job.status === "listing") { await list(job, t0); continue; }
-      const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending&order=tries.asc,pos.asc&limit=1"))?.[0];   /* one that failed waits behind the untried ones */
+      const it = (await db("tx_items?job=eq." + job.id + "&status=eq.pending" + (out4.length ? "&id=not.in.(" + out4.join(",") + ")" : "") + "&order=tries.asc,pos.asc&limit=1"))?.[0];   /* one that failed waits behind the untried ones */
+      if (!it && out4.length) return;   /* the rest of this job is with the assistant */
       if (!it) { const c = await recount(job.id); await patchJob(job.id, { status: "done", note: "", total: c.total, done: c.done, failed: c.failed }); continue; }
       if (it.tries >= MAX_TRIES) { await patchItem(it.id, { status: it.text ? "done" : "failed", how: it.text ? "partial" : it.how, error: it.error || "This video stopped the server " + MAX_TRIES + " times, so it was left out." }); await tally(job.id); continue; }
       it.tries++; await patchItem(it.id, { tries: it.tries });   /* counted first: a run that dies here has still used one try */
-      let r: "ok" | "wait" = "ok";
+      let r: Went = "ok";
       try { r = await step(it, job); }
       catch (e) {
         console.error("item", it.pos, e); const msg = clip("Saving this video did not work: " + String((e as Error)?.message || e), 300);
         await patchItem(it.id, it.tries >= MAX_TRIES ? { status: it.text ? "done" : "failed", how: it.text ? "partial" : it.how, error: msg } : { error: msg });
       }
-      if (r === "wait") await patchItem(it.id, { tries: it.tries - 1 });   /* Google's limit is not the video's fault */
+      if (r !== "ok") { await patchItem(it.id, { tries: it.tries - 1 }); out4.push(it.id); }   /* waiting is not a try */
       await tally(job.id);
-      if (r === "wait") return;
+      if (r === "stop" || out4.length >= OUT) return;
     }
   } finally {
     await db("tx_cfg?id=eq.1", { method: "PATCH", body: { busy_until: now() }, prefer: "return=minimal" }).catch(() => {});
@@ -412,7 +409,9 @@ Deno.serve(async (req) => {
       const firstTitle = await Promise.all(jobs.filter((j: any) => j.kind === "links" && !j.title).map(async (j: any) => [j.id, ((await db("tx_items?job=eq." + j.id + "&select=title&limit=1"))?.[0]?.title) || ""]));
       const ft = Object.fromEntries(firstTitle);
       const wait = cfg.wait_until && Date.parse(cfg.wait_until) > Date.now() ? { until: cfg.wait_until, kind: cfg.wait_kind } : null;
-      return out(req, 200, { ok: true, now: now(), wait, running: !!cfg.busy_until && Date.parse(cfg.busy_until) > Date.now(), jobs: jobs.map((j: any) => ({ ...j, title: j.title || ft[j.id] || "", failedItems: failed.filter((f: any) => f.job === j.id).slice(0, 50) })) });
+      /* 30 Dec 2026: how many videos are with the assistant, and how many it is on right now */
+      const asks = jobs.some((j: any) => j.status === "working") ? await db("studio_ai_asks?uid=eq." + owner + "&kind=eq.listen&state=in.(queued,working)&select=state&limit=50").catch(() => []) : [];
+      return out(req, 200, { ok: true, now: now(), wait, hears: { line: asks.length, on: asks.filter((a: any) => a.state === "working").length }, running: !!cfg.busy_until && Date.parse(cfg.busy_until) > Date.now(), jobs: jobs.map((j: any) => ({ ...j, title: j.title || ft[j.id] || "", failedItems: failed.filter((f: any) => f.job === j.id).slice(0, 50) })) });
     }
     const id = clip(body.id, 40); if (!/^[0-9a-f-]{36}$/.test(id)) return out(req, 400, { error: "bad_request" });
     const job = (await db("tx_jobs?id=eq." + id + "&owner=eq." + owner + "&select=*"))?.[0]; if (!job) return out(req, 404, { error: "not_found" });
@@ -455,6 +454,7 @@ Deno.serve(async (req) => {
       later(fetch(SB + "/functions/v1/tx", { method: "POST", headers: { "Content-Type": "application/json", "x-tick": cfg.tick, apikey: ANON, Authorization: "Bearer " + ANON }, body: '{"action":"tick"}' }));
       return out(req, 200, { ok: true, n: rows.length });
     }
+    if (body.action === "stop" || body.action === "remove") await unhear(owner).catch((e) => console.error("unhear", e));
     if (body.action === "stop") { await patchJob(id, { status: "stopped", note: "" }); return out(req, 200, { ok: true }); }
     if (body.action === "remove") { await db("tx_jobs?id=eq." + id, { method: "DELETE", prefer: "return=minimal" }); return out(req, 200, { ok: true }); }
     return out(req, 400, { error: "bad_action" });

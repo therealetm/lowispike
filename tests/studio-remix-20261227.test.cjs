@@ -406,15 +406,15 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
   assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=12"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=18"></script>') < at('<script src="remix.js?v=14"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=12"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=14"></script>') && at('<script src="remix.js?v=14"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="ai-media.js?v=19"></script>') < at('<script src="remix.js?v=15"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=12"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=15"></script>') && at('<script src="remix.js?v=15"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="handoff.js?v=9"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=14"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
-  at('<link rel="stylesheet" href="remix.css?v=8">');
+  assert.ok(at('<script src="remix.js?v=15"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  at('<link rel="stylesheet" href="remix.css?v=9">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=14"></script>'));
+  assert.ok(at('<script src="spoken.js?v=32"></script>') < at('<script src="remix.js?v=15"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=14"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=15"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -446,7 +446,7 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
      yours?", "What do you look like?", the script, the choice of who films it, the pictures, the videos, the done page, the list).
      The owner: "Dude, I'm so confused. What did you even do? I wanted our own image AI video generator. That's all I wanted, to be
      honest. I wanted to be able to take a selfie of mine, prompt it, and then a video is generated." */
-  assert.match(fnBody(UI, 'open'), /page\('gen', null, '<div class="rx-stage" id="rxStage"><\/div><div class="rx-comp" id="rxComp">' \+ compHTML\(\) \+ '<\/div>', \{after: fillAll\}\);/, 'what was made above, the composer below, on one page');
+  assert.match(fnBody(UI, 'open'), /page\('gen', null, '<div class="rx-stage" id="rxStage"><\/div><div class="rx-comp" id="rxComp">' \+ compHTML\(\) \+ '<\/div><div class="rx-early" id="rxEarly"><\/div>', \{after: fillAll\}\);/, 'what is being made, the new video, the earlier ones, on one page');   /* 30 Dec 2026 (DECISIONS.md "the bento box", Emmanuel: "it's even covering something, that's not even supposed to be like that"): the earlier ones have their own place under the new video. Before: without rxEarly */
   assert.match(fnBody(UI, 'pid'), /return step === 'gen' \? 'rx' : 'rx-' \+ step;/); assert.match(fnBody(UI, 'page'), /return P\.push\(pid\(step\), \{title: t\('title'\)/); assert.ok(!/history\.|popstate|#back/.test(UI), 'Back is the page stack\'s (studio/pages.js), not its own');
   /* the pages that are left are opened from this screen and lead back to it: your photos, the Swipe file sheet, "Change the words", "Film it myself" */
   const pages = new Set(); for (const m of UI.matchAll(/\bpage\('([\w-]+)', /g)) pages.add(m[1]); assert.deepEqual([...pages].sort(), ['film', 'gen', 'like', 'model', 'script', 'wear', 'you']);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without 'wear' ("Change the look": one more page behind the screen, opened only by its slot) */   /* changed 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"): "Which model makes it?" is one more page behind the screen, opened only by its chip. Before: without 'model' */
@@ -558,8 +558,11 @@ test('privacy: the pictures and the videos stay on this phone; a photo leaves it
 test('the look of the screen: the composer sits above the safe area and on the keyboard, nothing round to tap, calm without motion', () => {
   /* 27 Dec 2026 (evening), rewritten for the one screen. The lead's brief: "Bottom: the composer card, pinned above the safe area and
      above the keyboard"; "Touch targets 44 px, safe areas, keyboard open must not cover the send button, reduced motion respected." */
-  assert.match(CSS, /\.rx-comp\{position:sticky;bottom:var\(--kb,0px\);[^}]*padding:12px 12px calc\(12px \+ env\(safe-area-inset-bottom,0px\)\);/);
-  assert.match(CSS, /html\.kb-open \.rx-comp\{padding-bottom:10px\}/, 'on the keyboard there is no home bar to keep clear of');
+  /* 30 Dec 2026 (DECISIONS.md "the bento box", Emmanuel: "it's even covering something, that's not even supposed to be like that"): the composer is a part of the page, nothing is pinned over anything; with the
+     keyboard up the page gets as much room below as the keyboard is high, so the words and the button scroll above it. Before: .rx-comp was
+     position:sticky at bottom:var(--kb) and lay on "Earlier". */
+  assert.match(CSS, /\.rx-comp\{display:grid;/); assert.doesNotMatch(CSS, /\.rx-(?:comp|stage|early|bar)[^{,]*\{[^}]*position:(?:sticky|fixed)/);
+  assert.match(CSS, /html\.kb-open \.rx-page \.st-pg-b\{padding-bottom:calc\(16px \+ var\(--kb-h,0px\)\)\}/, 'room above the keyboard');
   const KB = R('keyboard-fit.js'); assert.match(KB, /--kb/); assert.match(KB, /kb-open/); assert.match(KB, /data-kb-send/); assert.match(HTML, /<script src="\.\.\/keyboard-fit\.js\?v=\d+"><\/script>/);
   assert.match(fnBody(UI, 'barHTML'), /data-rx="send" data-kb-send/, 'a tap on send is not eaten by the keyboard going away');
   assert.match(fnBody(UI, 'paintBar'), /if \(bar\.__h !== h\) \{ bar\.innerHTML = h; bar\.__h = h; \}/, 'the row is not drawn again under a finger for nothing');
@@ -570,8 +573,8 @@ test('the look of the screen: the composer sits above the safe area and on the k
   /* 44 px to tap */
   assert.match(CSS, /\.rx-page \.rx-del\{margin:0;min-height:44px;/, 'small words are still easy to hit'); assert.match(CSS, /\.rx-looks \.ld-chip\{flex:none;min-height:44px;/);
   for (const sel of ['.rx-seg button', '.rx-len', '.rx-price', '.rx-acts .ld-chip']) assert.match(CSS, new RegExp(sel.replace(/[.\s]/g, m => m === '.' ? '\\.' : ' ') + '\\{[^}]*min-height:44px'), sel);
-  assert.match(CSS, /\.rx-send\{[^}]*width:54px;height:44px;/); assert.match(CSS, /\.rx-sq\{[^}]*width:64px;height:64px;/); assert.match(CSS, /\.rx-it\{[^}]*width:58px;height:103px;/);
-  assert.match(CSS, /\.rx-x\{[^}]*width:26px;height:26px;/); assert.match(CSS, /\.rx-x::after\{content:"";position:absolute;inset:-9px\}/, 'the small x is 44 px to the finger');
+  /* 30 Dec 2026 (the box): bigger. Before: send 54x44, squares 64x64, earlier ones 58x103, the x 26x26 */ assert.match(CSS, /\.rx-send\{[^}]*width:64px;height:52px;/); assert.match(CSS, /\.rx-sq\{[^}]*width:100%;height:96px;/); assert.match(CSS, /\.rx-strip\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/); assert.match(CSS, /\.rx-th\{[^}]*width:100%;aspect-ratio:1/);
+  assert.match(CSS, /\.rx-x\{[^}]*width:28px;height:28px;/); assert.match(CSS, /\.rx-x::after\{content:"";position:absolute;inset:-9px\}/, 'the small x is 44 px to the finger');
   for (const m of CSS.matchAll(/@media \(max-width:350px\)\{([\s\S]*?)\n\}/g)) for (const w of m[1].matchAll(/(?:min-)?width:(\d+)px/g)) assert.ok(+w[1] >= 44, 'narrow screens keep 44 px: ' + w[0]);
   assert.match(CSS, /\.rx-video\{[^}]*aspect-ratio:9\/16;[^}]*object-fit:contain\}/, 'the video is whole, never cut');
   /* a small or low screen: the picture beside its line and buttons, so they stay in view above the composer */
@@ -756,10 +759,13 @@ test('the one screen: what was made sits above the composer; with nothing made y
      generator; both ways are the same composer, with or without a video in the "Like this" slot. */
   assert.ok(!UI.includes('startRow('));
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: return (d ? cardHTML(d) : emptyHTML()) + (rest.length ? stripHTML(rest) : ''). A video with the person's assistant is a card and an "Earlier" entry too. */
-  assert.match(fnBody(UI, 'stageHTML'), /return \(j \? jobHTML\(j\) : d \? cardHTML\(d\) : emptyHTML\(\)\) \+ \(rest\.length \|\| restJ\.length \? stripHTML\(rest, restJ\) : ''\);/);
+  /* 30 Dec 2026 (DECISIONS.md "the bento box", Emmanuel: "it's even covering something, that's not even supposed to be like that"): the top shows only what is being made, was just made or was tapped; the earlier ones, or the words
+     for "nothing made yet", stand under the new video. Before: one block above the composer, with the newest old one always on top. */
+  assert.match(UI, /function stageHTML\(\) \{ var j = CURJ \? jobBy\(CURJ\) : null, d = j \? null : shown\(\); return j \? jobHTML\(j\) : d \? cardHTML\(d\) : ''; \}/);
+  assert.match(fnBody(UI, 'earlyHTML'), /return rest\.length \|\| restJ\.length \? stripHTML\(rest, restJ\) : j \|\| d \? '' : emptyHTML\(\);/); assert.match(fnBody(UI, 'paintStage'), /if \(!st\) return; paintEarly\(\);/);
   assert.match(fnBody(UI, 'emptyHTML'), /q\(t\('gEmpty'\), t\('gEmptyS'\)\)/);
   /* the one that is shown: the one tapped in the strip of earlier ones, else the one being made, else the newest */
-  assert.match(fnBody(UI, 'shown'), /return byId\(CUR\) \|\| running\(\) \|\| drafts\(\)\[0\] \|\| null;/); assert.match(fnBody(UI, 'stripHTML'), /data-rx="show" data-id="' \+ d\.id \+ '"/); assert.match(UI, /if \(k === 'show'\) \{ CUR = id; CURJ = ''; SURE = ''; paintStage\(\); return toTop\(\); \}/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without `CURJ = ''` (a video with the assistant can be the one shown; a tap on an entry of the phone's own shows that one) */
+  /* 30 Dec 2026: ... and else nothing (before: the newest old one) */ assert.match(UI, /function shown\(\) \{ return byId\(CUR\) \|\| running\(\) \|\| null; \}/); assert.match(fnBody(UI, 'open'), /CUR = ''; CURJ = ''; ALL = false;/, 'the page starts with the new video'); assert.match(fnBody(UI, 'stripHTML'), /data-rx="show" data-id="' \+ d\.id \+ '"/); assert.match(UI, /if \(k === 'show'\) \{ CUR = id; CURJ = ''; SURE = ''; paintStage\(\); return toTop\(\); \}/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without `CURJ = ''` (a video with the assistant can be the one shown; a tap on an entry of the phone's own shows that one) */
   /* while it is made: one line that changes, and the first picture as soon as it is there */
   const card = fnBody(UI, 'cardHTML'); assert.match(card, /'<p class="rx-now" role="status" aria-live="polite">' \+ SPIN \+ '<span>' \+ esc\(nowLine\(d\)\) \+ '<\/span><\/p>'/);
   assert.match(fnBody(UI, 'boxHTML'), /has \? '<img alt="' \+ esc\(t\(d\.mode === 'photo' \? 'gDoneP' : 'gPic1'\)\) \+ '"' \+ fileAttr\('pic:' \+ d\.id \+ ':0'\)/);

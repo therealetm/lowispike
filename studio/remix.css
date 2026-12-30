@@ -1,6 +1,6 @@
-/* studio/remix.css (27 Dec 2026): "Make a video (AI)" (studio/remix.js). One screen, a generator, in the Studio's own look: what
-   was made on top, the composer at the bottom (two square slots, one text box, one row with the price and send), pinned above the
-   safe area and on the keyboard when it is up (--kb, keyboard-fit.js). The pages behind it (your photos, the Swipe file grid, the
+/* studio/remix.css (27 Dec 2026): "Make a video (AI)" (studio/remix.js). One screen, a generator. 30 Dec 2026: one bento box
+   (../bento.css) that scrolls, nothing pinned, nothing on top of anything: three equal compartments (who, like which video, which
+   look), one for the words, one big button, and the earlier ones three across under it. What is being made stands on top. The pages behind it (your photos, the Swipe file grid, the
    words, filming) keep the question large and their one button in view (.rx-foot). The Studio's teal in the tab and gold outside
    it (both come from --ld-accent). No round controls: everything you tap is a square, a chip or a button with words. */
 .rx-page{--rx-bg:#000;--rx-card:#14161a}
@@ -24,7 +24,7 @@ html.st-hub .rx-page{--rx-bg:#04161f;--rx-card:#0b2430}
 .rx-page .rx-del{margin:0;min-height:44px;padding:0 10px;font-size:13px}
 
 /* ---- the one screen: what was made ---- */
-.rx-stage{flex:1 1 auto;display:flex;flex-direction:column;padding-bottom:16px}
+.rx-stage{display:flex;flex-direction:column}
 .rx-card{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:12px}
 /* the picture or the video: whole, never cut, nothing on it */
 .rx-box{position:relative;height:min(40vh,(100vw - 32px)*16/9);aspect-ratio:9/16;border-radius:16px;overflow:hidden;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);box-sizing:border-box}
@@ -51,7 +51,7 @@ html.st-hub .rx-page{--rx-bg:#04161f;--rx-card:#0b2430}
 .rx-acts .ld-chip[disabled]{opacity:.45}
 .rx-acts .rx-del.is-sure{color:#ffb4b4;border-color:currentColor}
 /* nothing made yet */
-.rx-empty{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 8px;text-align:center}
+.rx-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 8px;text-align:center}
 .rx-empty .rx-q{font-size:24px}
 .rx-empty .rx-sub{margin-bottom:0}
 .rx-sum{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:var(--ld-ink-2)}
@@ -60,47 +60,53 @@ html.st-hub .rx-page{--rx-bg:#04161f;--rx-card:#0b2430}
 .rx-sum svg{width:24px;height:24px}
 .rx-aa{letter-spacing:-.02em}
 .rx-sum .rx-out{height:76px;border-color:var(--ld-accent,#5eead4);color:var(--ld-accent,#5eead4)}
-/* earlier ones */
-.rx-page .rx-earlier{margin:20px 2px 8px}
-.rx-strip{display:flex;gap:8px;margin:0 -16px;padding:2px 16px 4px;overflow-x:auto;scrollbar-width:none}
-.rx-it{position:relative;flex:none;width:58px;height:103px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;overflow:hidden;cursor:pointer}
-.rx-th{position:absolute;inset:0;background:center/cover no-repeat}
-.rx-kind{position:absolute;left:4px;bottom:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;background:rgba(0,0,0,.62);color:#fff;font-style:normal;font-size:13px;font-weight:800}
-.rx-kind svg{width:14px;height:14px}
+/* earlier ones: compartments three across, the picture and its name */
+.rx-early:empty,.rx-stage:empty{display:none}
+.rx-page .rx-earlier,.rx-new{padding:16px 6px 8px}
+.rx-all{flex:none;min-height:44px;margin:-12px 0;padding:0 4px 0 12px;border:0;background:none;color:var(--bx-k,#5eead4);font:inherit;font-size:15px;font-weight:700;cursor:pointer}.rx-all span{font-size:15px;color:rgba(255,255,255,.75)}
+.rx-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rx-it{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0;padding:5px 5px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#151515;color:#fff;font:inherit;text-align:left;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rx-it:active{transform:scale(.975)}.rx-it:focus-visible,.rx-slot:focus-visible,.rx-all:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.rx-th svg{width:34px;height:34px;opacity:.55}.rx-th.is-calm+.rx-kind{display:none}   /* not made yet because the app's own maker is off: a known state, no red sign */
+.rx-th{display:grid;place-items:center;color:var(--bx-k,#5eead4);width:100%;aspect-ratio:1;border-radius:10px;background:rgba(255,255,255,.07) center/cover no-repeat}
+.rx-nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;padding:0 3px;font-size:13px;line-height:1.2;font-weight:650;overflow-wrap:anywhere}
+.rx-kind{position:absolute;left:10px;top:10px;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgba(0,0,0,.72);color:#fff;font-style:normal;font-size:15px;font-weight:800}
+.rx-kind svg{width:17px;height:17px}
 .rx-kind.is-bad{background:#8a2a2a}
-.rx-it .rx-spin{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+.rx-it .rx-spin{position:absolute;left:14px;top:14px;width:20px;height:20px;margin:0}
 
-/* ---- the composer: pinned above the safe area, on the keyboard when it is up ---- */
-.rx-comp{position:sticky;bottom:var(--kb,0px);z-index:3;margin:auto -10px 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));border:1px solid rgba(255,255,255,.14);border-bottom:0;border-radius:22px 22px 0 0;background:var(--rx-card);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
-html.kb-open .rx-comp{padding-bottom:10px}
-.rx-slots{display:flex;align-items:flex-start;gap:12px}
-.rx-slot{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:66px;padding:0;border:0;background:none;color:var(--ld-accent,#5eead4);font:inherit;cursor:pointer}
-.rx-sq{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.36);background:rgba(255,255,255,.05) center/cover no-repeat;overflow:hidden;box-sizing:border-box}
-.rx-sq svg{width:24px;height:24px}
+/* ---- the new video: three equal compartments, the words, one button (30 Dec 2026; before: a card pinned over the page) ---- */
+.rx-comp{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.rx-comp>.rx-new{display:none}.rx-stage:not(:empty)+.rx-comp>.rx-new{display:flex}
+html.kb-open .rx-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /* room to bring the words and the button above the keyboard */
+.rx-slot{display:flex;flex-direction:column;align-items:stretch;gap:7px;width:100%;height:100%;padding:5px 5px 9px;cursor:pointer}
+.rx-sq{position:relative;display:grid;place-items:center;width:100%;height:96px;border-radius:10px;border:1.5px dashed rgba(255,255,255,.4);border-color:color-mix(in srgb,var(--bx-k,#5eead4) 60%,rgba(255,255,255,.2));background:rgba(0,0,0,.32) center/cover no-repeat;color:var(--bx-k,#5eead4);overflow:hidden;box-sizing:border-box}
+.rx-sq svg{width:30px;height:30px}
 .rx-sq .cv q{display:none}
-.rx-slot.has .rx-sq{border:1.5px solid var(--ld-accent,#5eead4)}
+.rx-slot.has .rx-sq{border:1px solid rgba(255,255,255,.22)}
 .rx-slot.is-need .rx-sq{border:2px solid #ffb4b4;color:#ffb4b4}
-.rx-slot b{font-size:11.5px;line-height:1.15;font-weight:600;color:var(--ld-ink-2);white-space:nowrap}   /* the whole word, in every language */
-.rx-slotw{position:relative;flex:none}
-.rx-x{position:absolute;top:-7px;right:-9px;display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:#23262b;color:#fff;cursor:pointer}
+.rx-slot b{font-size:14px;line-height:1.2;font-weight:700;text-align:center;color:#fff;white-space:nowrap}   /* the whole word, in every language */
+.rx-slotw{position:relative}
+.rx-words{padding:12px}
+.rx-x{position:absolute;top:9px;right:9px;display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:9px;border:1px solid rgba(255,255,255,.3);background:#23262b;color:#fff;cursor:pointer}
 .rx-x::after{content:"";position:absolute;inset:-9px}
 .rx-x svg{width:14px;height:14px}
-.rx-slotsay{flex:1 1 auto;min-width:0;align-self:center;margin:0 0 14px;font-size:13px;line-height:1.35;color:var(--ld-ink-2)}
-.rx-text{display:block;width:100%;min-height:52px;max-height:116px;margin:10px 0 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ld-ink,#fff);font:inherit;font-size:16px;line-height:1.35;resize:none;box-sizing:border-box}
+.rx-slotsay{align-self:center;padding:0 6px;font-size:14px;line-height:1.35;color:var(--ld-ink-2)}
+.rx-text{display:block;width:100%;min-height:64px;max-height:132px;margin:0;padding:11px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ld-ink,#fff);font:inherit;font-size:16px;line-height:1.35;resize:none;box-sizing:border-box}
 .rx-text::placeholder{color:var(--ld-ink-3,rgba(255,255,255,.45))}
 .rx-text:focus{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}
-.rx-comp .rx-msg{margin:6px 2px 0}
-.rx-bar{display:flex;align-items:center;gap:8px;margin-top:10px}
-.rx-seg{flex:none;display:flex;border-radius:14px;background:rgba(255,255,255,.07)}
-.rx-seg button{min-width:56px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:none;color:var(--ld-ink-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.rx-comp .rx-msg{margin:8px 2px 0}
+.rx-bar{display:flex;align-items:center;gap:6px}
+.rx-seg{flex:none;display:flex;padding:3px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#060606}
+.rx-seg button{min-width:56px;min-height:44px;padding:0 14px;border:0;border-radius:11px;background:none;color:var(--ld-ink-2);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .rx-seg button[aria-pressed="true"]{background:rgba(255,255,255,.17);color:var(--ld-ink,#fff)}
-.rx-len{flex:none;min-width:54px;min-height:44px;padding:0 10px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:none;color:var(--ld-ink,#fff);font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.rx-len{flex:none;min-width:64px;min-height:44px;height:52px;padding:0 14px;border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#151515;color:var(--ld-ink,#fff);font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 .rx-gap{flex:1 1 auto;min-width:0}
-.rx-price{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ld-ink,#fff);font:inherit;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rx-price{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ld-ink,#fff);font:inherit;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 button.rx-price{cursor:pointer}
 .rx-price svg{width:18px;height:18px;color:var(--ld-accent,#5eead4)}
 .rx-price.is-free{color:var(--ld-accent,#5eead4)}
-.rx-send{flex:none;display:grid;place-items:center;width:54px;height:44px;padding:0;border:0;border-radius:14px;background:var(--ld-accent,#5eead4);color:var(--ld-on-accent,#04222a);cursor:pointer}
+.rx-send{flex:none;display:grid;place-items:center;width:64px;height:52px;padding:0;border:0;border-radius:14px;background:var(--ld-accent,#5eead4);color:var(--ld-on-accent,#04222a);cursor:pointer}
 .rx-send svg{width:24px;height:24px}
 .rx-send.is-off{opacity:.45}
 .rx-send:active{transform:scale(.96)}
@@ -153,7 +159,7 @@ button.rx-price{cursor:pointer}
   .rx-card.is-bare{grid-template-columns:minmax(0,1fr)}   /* no picture came: the line and its button take the whole width */
   .rx-card.is-bare>.rx-box{display:none}
   .rx-card.is-bare>.rx-side{grid-column:1}
-  .rx-card>.rx-tick{grid-column:2;grid-row:2;align-self:start;text-align:left}   /* beside the picture, not half under the composer */
+  .rx-card>.rx-tick{grid-column:2;grid-row:2;align-self:start;text-align:left}   /* beside the picture */
   .rx-card>.rx-acts,.rx-card>.rx-said{grid-column:1/-1}
   .rx-card>.rx-said:empty{display:none}
   .rx-now,.rx-side .rx-fine{justify-content:flex-start;text-align:left}
@@ -174,11 +180,12 @@ button.rx-price{cursor:pointer}
   .rx-sub{font-size:14px;margin-bottom:8px}
   .rx-cell,.rx-face{width:84px}
   .rx-face{height:104px}
-  .rx-comp{padding-left:10px;padding-right:10px}
   .rx-bar{gap:6px}
   .rx-seg button{min-width:48px;padding:0 8px;font-size:13px}
   .rx-len{min-width:48px;padding:0 6px;font-size:13px}
-  .rx-send{width:48px}
+  .rx-send{width:52px}
+  .rx-slot b{font-size:13px}
+  .rx-nm{font-size:12.5px}
   .rx-takes{flex-direction:column}
 }
 @media (prefers-reduced-motion:reduce){.rx-box img{transition:none}.rx-box.is-busy .rx-wait{animation:none}.rx-send:active{transform:none}}
@@ -186,7 +193,7 @@ button.rx-price{cursor:pointer}
 .rx-now.rx-from{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ld-accent,#5eead4)}
 .rx-qt{margin:0;font-size:19px;line-height:1.25;font-weight:800;text-align:center;color:var(--ld-ink,#fff);overflow-wrap:anywhere}
 .rx-side .rx-fine.rx-qs{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4}
-.rx-it.is-new{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}
+.rx-it.is-new{outline:2px solid var(--ld-accent,#5eead4);outline-offset:-2px}
 /* 27 Dec 2026: a picture from the person's own Studio as the photo of them */
 .rx-h3{margin:16px 2px 8px;font-size:15px;font-weight:700;line-height:1.3}
 .rx-mine{gap:8px}.rx-pickme{flex:none;appearance:none;padding:0;width:84px;height:112px;cursor:pointer}
@@ -248,26 +255,27 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
    The words question above the text box (two choices, the chosen one teal), the line that says who makes it, the ways that work as
    whole buttons, the look page, and a video that came back from the person's assistant. Nothing here is red: it is a known state. */
 .rx-say:empty,.rx-route:empty{display:none}
-.rx-say{margin:10px 0 0}
-.rx-sayq{margin:0 2px 6px;font-size:14px;line-height:1.3;font-weight:700;color:var(--ld-ink,#fff)}
-.rx-opts{display:flex;gap:8px}
-.rx-opt{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--ld-ink-2);font:inherit;font-size:13.5px;line-height:1.22;font-weight:600;text-align:center;cursor:pointer;overflow-wrap:anywhere}
-.rx-opt[aria-checked="true"]{border-color:var(--ld-accent,#5eead4);background:rgba(var(--ld-accent-rgb,94,234,212),.14);color:var(--ld-ink,#fff)}
+.rx-say{margin:0 0 10px}
+.rx-sayq{margin:0 2px 8px;font-size:17px;line-height:1.3;font-weight:700;color:var(--ld-ink,#fff)}
+.rx-opts{display:flex;gap:6px}
+.rx-opt{flex:1 1 0;min-width:0;min-height:44px;padding:7px 8px;border-radius:11px;border:1px solid rgba(255,255,255,.26);background:#0b0b0b;color:rgba(255,255,255,.86);font:inherit;font-size:14px;line-height:1.22;font-weight:600;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+.rx-opt[aria-checked="true"]{border-color:var(--bx-k,#5eead4);background:#222;background:color-mix(in srgb,var(--bx-k,#5eead4) 30%,#161616);color:#fff}
 .rx-opt[aria-disabled="true"]{opacity:.55}
 .rx-opt:focus-visible,.rx-in:focus{outline:2px solid var(--ld-accent,#5eead4);outline-offset:1px}
-.rx-say .rx-sayn{margin:6px 2px 0}
-.rx-route{margin:8px 2px 0}
-.rx-route .rx-fine{margin:0}
+.rx-say .rx-sayn{margin:8px 2px 0}
+.rx-route{margin:2px 6px 0}
+.rx-route .rx-fine{margin:0;text-align:center}
 .rx-page .rx-recheck{display:inline-block;min-height:44px;margin:0;padding:0 2px;text-align:left}
 .rx-bar.is-way{align-items:stretch}
 .rx-bar.is-way>.rx-seg,.rx-bar.is-way>.rx-len,.rx-bar.is-way>.rx-price{align-self:center}
 .rx-page .rx-way{flex:1 1 0;min-width:0;min-height:48px;margin:0;white-space:normal;line-height:1.2}
-.rx-page .rx-way.rx-wide{flex:1 0 100%}
+.rx-page .rx-way.rx-wide{flex:1 0 100%;min-height:56px;font-size:18px;font-weight:800}
+.rx-stage:not(:empty)+.rx-comp .rx-way.ld-btn--primary{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);color:#fff;box-shadow:none}   /* a video stands on top with its own button: one filled button a screen */
 .rx-way.is-off{opacity:.6}
 .rx-now.rx-calm{font-size:16px;font-weight:600}
 .rx-jvid{display:block;width:100%;height:100%;background:#000;object-fit:contain}
 .rx-card.rx-job.is-bare{padding-top:8px}
-.rx-card.rx-job>.rx-side{order:-1}   /* what it is and "Save" stand above the video, where the composer never covers them */
+.rx-card.rx-job>.rx-side{order:-1}   /* what it is and "Save" stand above the video */
 .rx-lab{display:block;margin:14px 2px 6px;font-size:14px;line-height:1.3;font-weight:700;color:var(--ld-ink,#fff)}
 .rx-in{display:block;width:100%;min-height:48px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:var(--ld-ink,#fff);font:inherit;font-size:16px;line-height:1.35;box-sizing:border-box}
 .rx-in::placeholder{color:var(--ld-ink-3,rgba(255,255,255,.45))}
@@ -282,13 +290,15 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
   .rx-opt{min-height:40px}
   .rx-bar.is-way .rx-way{flex:1 0 100%}
 }
-/* a low screen: the composer stays the smaller part. The squares are smaller, the line that only explains the chosen way of the
-   words is left out (a line that says why something cannot be done stays), and the empty stage is its two lines without the sign. */
+/* a low screen: smaller pictures, and the line that only explains the chosen way of the words is left out (a line that says why
+   something cannot be done stays) */
 @media (max-height:700px){
-  .rx-comp .rx-sq{width:48px;height:48px;border-radius:12px}
-  .rx-comp .rx-slot{min-width:52px}
+  .rx-sq{height:72px}
   .rx-say .rx-sayn.is-plain{display:none}
   .rx-empty .rx-sum{display:none}
   .rx-empty{padding:8px}
   .rx-empty .rx-q{font-size:20px}
 }
+/* 30 Dec 2026: the parts of the pages behind it (your photos, the look) are compartments */
+.rx-part{margin-top:6px}.rx-part .rx-lab,.rx-part .rx-h3{margin:0 2px 8px;font-size:17px}.rx-part :is(.rx-wearadd,.rx-wearpic){margin-top:0}
+.rx-part .rx-takes .ld-btn{gap:6px;font-size:15px;letter-spacing:-.01em}.rx-part .rx-takes svg{width:18px;height:18px}.rx-faces:empty{display:none}.rx-faces:empty+.rx-takes{margin-top:0}

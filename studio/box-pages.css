@@ -51,3 +51,23 @@ html.st-hub #aiuse .au-big,html.st-hub #aiuse .au-l{border:1px solid rgba(197,15
 html.st-hub #aiuse .au-h{margin:18px 4px 8px;font-weight:800;color:#fff}html.st-hub #aiuse .au-bar i{background:linear-gradient(90deg,#8f6be0,#c59bff)}
 html.st-hub #amFood .btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:54px;text-align:center}
 @media (max-width:359px){html.st-hub .st-go-tx b{font-size:17px;white-space:normal;line-height:1.15}}
+/* 30 Dec 2026, later: "Make a video" and the pages behind it, "You in your videos" and the Food video. The tray ends with the page; a
+   page's main button stands in the tray's foot; the rows that scroll sideways reach the tray's edge; the parts wear the light. */
+html.st-hub :is(#pg-rx-you,#pg-rx-like,#pg-rx-wear,#pg-rx-model){--bx-k:#5eead4;--bx-k2:#54b8ff}html.st-hub #pg-rx-like{--bx-k:#c59bff;--bx-k2:#6aa8ff}html.st-hub #pg-rx-wear{--bx-k:#ffb866;--bx-k2:#ff7a8a}
+html.st-hub .rx-page{--rx-bg:#0c0c0c;--rx-card:#151515}
+html.st-hub .rx-page .bx-pgb{min-height:calc(100% - 94px - var(--st-sat,env(safe-area-inset-top,0px)));padding-top:10px}html.st-hub #pg-rx .bx-pgb{min-height:0;padding:8px 8px 14px}
+html.st-hub .bx-pgb .rx-foot{margin:auto -13px -16px;padding:12px 13px 13px;border-radius:0 0 27px 27px}
+html.st-hub .bx-pgb .rx-looks{margin:0 -13px;padding:2px 13px 4px}html.st-hub .bx-pgb .rx-acts{width:100%;margin:0;padding:2px 0}
+html.st-hub.kb-open .rx-page .bx-pgb{padding-bottom:calc(16px + var(--kb-h,0px))}
+html.st-hub .rx-page :is(.rx-card,.rx-it,.rx-len,.rx-empty){border:1px solid rgba(255,255,255,.2);border-color:color-mix(in srgb,var(--bx-k) 42%,rgba(255,255,255,.12));
+  background:var(--bx-face);background:radial-gradient(60% 1.5px at 50% 0,color-mix(in srgb,var(--bx-k) 70%,#fff),transparent),radial-gradient(125% 96% at 20% -14%,color-mix(in srgb,var(--bx-k) 17%,transparent),transparent 68%),linear-gradient(180deg,color-mix(in srgb,var(--bx-k) 7%,#171717),#121212);
+  box-shadow:none;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--bx-k) 28%,rgba(255,255,255,.06)),0 0 13px -5px color-mix(in srgb,var(--bx-k) 66%,transparent)}
+html.st-hub .rx-page .rx-card{padding:14px 12px 12px;border-radius:21px 21px 14px 14px;--bx-k:#c59bff;--bx-k2:#6aa8ff}html.st-hub .rx-early{--bx-k:#c59bff;--bx-k2:#6aa8ff}html.st-hub .rx-early .rx-itj{--bx-k:#5eead4;--bx-k2:#54b8ff}
+html.st-hub .rx-page .rx-empty{margin-top:6px;border-radius:14px 14px 21px 21px}html.st-hub .rx-page .rx-len{--bx-k:#b9c4cf}
+html.st-hub .rx-page .rx-q{font-size:24px}html.st-hub .rx-page .rx-empty .rx-q{font-size:20px}
+html.st-hub .rx-page :is(.rx-k,.rx-see b,.rx-saylab b,.rx-now.rx-from){font-size:14px;letter-spacing:0;text-transform:none}
+@media (min-width:700px){html.st-hub .bx-pgb .rx-foot{margin:auto -18px -18px;padding:14px 18px 18px}}
+/* AI use and Food video scroll as a page: the tray is whole, never cut at its edge */
+html.st-hub :is(#aiuse,#amFood).view.on{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}html.st-hub :is(#aiuse,#amFood) .vbody{overflow:visible}
+html.st-hub :is(#aiuse,#amFood) .vtop{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#030f1b 68%,rgba(3,15,27,0))}
+html.st-hub .rx-grid .tile{border-radius:14px;border:1px solid rgba(197,155,255,.46);box-shadow:0 0 13px -5px rgba(197,155,255,.66)}

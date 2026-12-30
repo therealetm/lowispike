@@ -232,6 +232,12 @@
     var C = FC(); return '<div class="am-job" role="status"><b>' + esc(ft(j.stage)) + '</b><div class="am-bar"><i style="width:' + Math.round(C.progress(j) * 100) + '%"></i></div><small>' + esc(ft('keep')) + '</small></div>';
   }
   function paintBar() { var i = FD && FD.el.querySelector('.am-bar i'); if (i && FD.job) i.style.width = Math.round(FC().progress(FD.job) * 100) + '%'; }
+  /* 30 Dec 2026 (the bento box; Emmanuel, with a screenshot of this page: "apply this bento box style also inside here"): the meal photo,
+     what is on the plate and every video are compartments with their own colour. The words and the order of the page stayed. */
+  var SV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    DISH = SV + '<path d="M3 12h18a9 9 0 0 1-6 7.5V21H9v-1.5A9 9 0 0 1 3 12z"/><path d="M8 8c0-2 1.5-2 1.5-4M12.5 8c0-2 1.5-2 1.5-4"/></svg>', FILM = SV + '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/></svg>',
+    WAIT = SV + '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5.5-8 8.5s8 3.5 8 8.5"/></svg>';
+  function row(am, id, title, sub, on, k) { return '<button type="button" class="am-row bx-t bx-low bx-k-' + k + '" ' + am + ' data-id="' + esc(id) + '"><i class="bx-i" aria-hidden="true">' + (on ? FILM : WAIT) + '</i><span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">›</em></button>'; }
   function paintFood() {
     if (!FD) return; var el = FD.el, j = FD.job, busy = !!(j && !j.err && j.stage !== 'ready'), ready = !!(j && j.stage === 'ready' && FD.out), h = '';
     h += '<div class="vtop"><button class="ib" data-am="fclose" aria-label="' + esc(t('close')) + '">‹</button><span class="cnt">' + esc(t('foodT')) + '</span><span style="width:46px"></span></div><div class="vbody am-food">';
@@ -247,10 +253,10 @@
         (FD.out.text ? '<label>' + esc(ft('said')) + '</label><p class="note">' + esc(FD.out.text) + '</p>' : '') +
         '<div class="am-two"><button class="btn" data-am="vagain">' + esc(ft('again')) + '</button><button class="btn" data-am="vdel">' + esc(ft('del')) + '</button></div>';
     } else {
-      h += '<p class="note">' + esc(ft('sub')) + '</p>' +
-        (FD.food ? '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' : '') + (busy ? '' : '<button class="btn' + (FD.food ? '' : ' pri') + '" data-am="ffood">' + esc(t(FD.food ? 'otherFood' : 'pickFood')) + '</button>') +
+      h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(t('otherFood')) + '</button>') + '</div>'
+          : busy ? '' : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
         (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
-        (FD.steps.length && !busy ? '<label>' + esc(FD.title) + '</label><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + ' ✕</button>'; }).join('') + '</div>' : '') +
+        (FD.steps.length && !busy ? '<section class="am-parts bx-t bx-k-green"><h2>' + esc(FD.title) + '</h2><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + '\u00a0✕</button>'; }).join('') + '</div></section>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
         (FD.unread && FD.food && !busy && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') +
@@ -262,11 +268,12 @@
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
-    if (asked.length && !busy && HO()) h += '<label>' + esc(ft('fromHelper', {n: HO().name()})) + '</label><div class="am-made">' + asked.map(function (x) {
+    if (asked.length && !busy && HO()) h += '<div class="bx-h"><h2>' + esc(ft('fromHelper', {n: HO().name()})) + '</h2></div><div class="am-made">' + asked.map(function (x) {
       var m = Math.max(0, Math.round((Date.now() - new Date(x.created_at).getTime()) / 60000));
-      return '<button type="button" class="btn am-row" data-am="vjob" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + esc(HO().line(x) || (x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m}))) + '</small></button>'; }).join('') + '</div>';
+      var on = x.state === 'ready' || x.state === 'preview_ready' || x.state === 'official_ready';
+      return row('data-am="vjob"', x.id, x.title || t('foodT'), HO().line(x) || (x.state === 'ready' ? ft('jobReady') : ft('jobWait', {m: m})), on, on ? 'teal' : 'violet'); }).join('') + '</div>';
     var others = (FD.made || []).filter(function (x) { return !(ready && j && x.id === j.id); });
-    if (others.length && !busy) h += '<label>' + esc(ft('made')) + '</label><div class="am-made">' + others.map(function (x) { return '<button type="button" class="btn am-row" data-am="vopen" data-id="' + esc(x.id) + '"><span>' + esc(x.title || t('foodT')) + '</span><small>' + (x.secs ? Math.round(x.secs) + ' s' : '') + '</small></button>'; }).join('') + '</div>';
+    if (others.length && !busy) h += '<div class="bx-h"><h2>' + esc(ft('made')) + '</h2></div><div class="am-made">' + others.map(function (x) { return row('data-am="vopen"', x.id, x.title || t('foodT'), x.secs ? Math.round(x.secs) + ' s' : '', true, 'amber'); }).join('') + '</div>';
     el.innerHTML = h + '</div>';
   }
   function pickFood() {
@@ -296,7 +303,7 @@
   }
   function openMade(id) {
     var FV = W.StudioFoodVideo, fd = FD, meta = (fd.made || []).filter(function (x) { return x.id === id; })[0]; if (!FV || !meta) return;
-    FV.files(id).then(function (out) { if (FD !== fd || !out || !out.video) return; freeUrls(fd); fd.job = meta; fd.out = out; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; });
+    FV.files(id).then(function (out) { if (FD !== fd || !out || !out.video) return; freeUrls(fd); fd.job = meta; fd.out = out; paintFood(); fd.el.scrollTop = 0; fd.el.querySelector('.vbody').scrollTop = 0; });
   }
   /* 29 Dec 2026, later: the plate goes to the person's own assistant. The job (title, parts, the photo itself) is made at the tap
      and the hand-off page takes over: copy, open, and the finished video comes back to that page and to the rows below. */
@@ -378,11 +385,12 @@
 
   var css = D.createElement('style');
   css.textContent = '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
-    '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:10px}.am-src{width:46%;max-height:26vh;object-fit:cover;align-self:center;border-radius:14px}' +
+    '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:6px}.am-food>.note{margin:4px 4px 8px}.am-src{width:38%;max-height:132px;object-fit:cover;align-self:center;border-radius:14px}.am-plate{display:flex;align-items:center;gap:12px;padding:8px}.am-plate .btn{flex:1;min-width:0}.am-plate .am-src:only-child{margin:0 auto}.am-parts .f-pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}.am-parts .f-pls .pl-chip[aria-pressed=true]{min-height:44px;padding:6px 10px;border-radius:11px;border:1px solid rgba(155,227,138,.5);background:#10180f;color:#fff;font-size:15px;line-height:1.2;text-align:left;overflow-wrap:anywhere}.am-parts h2{margin:2px 4px 2px;font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.am-parts .note{margin:0 4px 8px}' +
+    '.am-pickf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:20px 16px;text-align:center}.am-pickf .bx-i{width:72px;height:72px;border-radius:20px;margin-bottom:6px}.am-pickf b{font-size:21px;line-height:1.2;font-weight:800}.am-pickf small{font-size:15px;line-height:1.35;color:rgba(255,255,255,.86)}' +
     '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
     '.am-job{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08)}.am-job b{font-size:17px}.am-job small{opacity:.75;font-size:13px}.am-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}.am-bar i{display:block;height:100%;width:0;border-radius:8px;background:#5eead4}' +
     '.am-ok{margin:0;font-size:19px;font-weight:800;text-align:center}.am-err{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,120,150,.12);border:1px solid rgba(255,120,150,.4);font-size:15px;line-height:1.35}.am-link{align-self:center;min-height:44px;padding:8px 10px;border:0;background:none;color:#8fd8e6;font:600 14px system-ui;text-decoration:underline}' +
-    '.am-food>.am-strip,.am-food>.am-vid,.am-food>.am-src{flex:none}.am-pic{flex:none;padding:0;border:0;background:none;width:76px;height:135px}.am-strip .am-pic img{display:block;width:76px;height:135px;aspect-ratio:auto}.am-two{display:flex;gap:10px}.am-two .btn{flex:1}.am-made{display:flex;flex-direction:column;gap:8px}.am-row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}.am-row small{opacity:.7}';
+    '.am-food>*{flex:none}.am-pic{flex:none;padding:0;border:0;background:none;width:76px;height:135px}.am-strip .am-pic img{display:block;width:76px;height:135px;aspect-ratio:auto}.am-two{display:flex;gap:10px}.am-two .btn{flex:1}.am-made{display:flex;flex-direction:column;gap:6px}.am-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 12px}.am-row>span{flex:1;min-width:0;display:grid;gap:2px}.am-row b{font-size:16px;line-height:1.25;font-weight:750;overflow-wrap:anywhere}.am-row small{font-size:14px;line-height:1.3;color:rgba(255,255,255,.82)}.am-row em{flex:none;font-style:normal;font-size:22px;color:rgba(255,255,255,.7)}';
   D.head.appendChild(css);
   /* 27 Dec 2026 (Remix, studio/remix.js): the same server call, the same answers to "no credits" / "not a member", the same credits
      and the same photos of the person, so there is one store of them on the phone and one place that talks to ai-media. */

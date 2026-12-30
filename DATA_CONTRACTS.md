@@ -978,12 +978,27 @@ Every request below that says "ask" needs `ask_id` (a uuid the phone makes, one 
 | 409 `{error:"app_old"}` | no `ask_id`: an app version from before |
 | 429 `helper_full` / `helper_day` | 12 open, or 400 in a day |
 | 502 `helper_failed` (`why`) / `stopped` | it could not do it, or the person stopped it |
+| 429 `share_used` (`of`, `until`) | 30 Dec, evening: today's share of the app's own AI is used up and no assistant is connected |
+| 429 `busy` | every free model is full right now (or everybody's pot is empty) and no assistant is connected; the tap was given back |
+| 422 `unreadable` | the video cannot be opened (private, gone) |
+
+Since the evening of 30 Dec 2026 the instant things of this list are answered with 200 inside the request by the app's own AI; 202 comes only for what a person sends to their assistant on purpose (`by:"own"`), for big things, and when the instant road could not.
 
 - Phone side of the line (`studio-mcp`, signed in): `{action:"ask_state", ask, seen, wait}` → `{state: queued|working|done|failed|stopped|none, step, title, note, why, waits, sec, line: {state: on|soon|away|off, sec}, key}`, held open up to 20 s until `key` changes; `{action:"ask_stop", ask}`; `{action:"line", open:true}` (the person is in the Studio).
 - Assistant side (its key): tool `studio_work {wait, wake?}` or `GET /work?wait=25`; tool `studio_answer {id, answer | note | why}` or `POST /answer`. A job: `{id, kind, title, lands_in, language, do (the plain instruction), files: [{url, type, what}] (addresses for one hour), links: [{url, what}], make_file? {put_it_at, how}, answer_format (JSON Schema)}`. Files it makes go through `make_file` into the private store.
 - Tables (service role only): `studio_ai_asks` (one row per step of a tap; unique `(uid, ask, step)`; `keep` is what the server needs again; forgotten after two days), `studio_ai_line` (when the assistant last asked, how long that request stays open, its usual gap, an own incoming address if it has one). Files: bucket `studio-assistant`, `<uid>/asks/<ask>/…`.
 - Phone storage `lowi.studio.asks.v1`: `{fingerprint: {id, at, go?, told?}}`, 36 h, no words of the person in it.
 - `studio-ai` `write`: JSON only, no stream. Its events are the ones listed under "Studio text engine" without `thought`, `checkSkip`, `light` and `study`; `writer`, `editor`, `model` are empty and `calls` is 0. `run` finishes a run when the answer is in. `study` returns only structures worked out earlier. The self-test is gone.
+
+## The daily share (30 Dec 2026, evening; DECISIONS.md "instant things: the app's own AI again")
+
+One number per person and day for everything the app's own AI does at once: a food photo check, and the Studio's instant taps. `supabase/tx/ai_share_20261230.sql`:
+
+- `ai_share_set` (one row, service role): the pot of the day (700), smallest and largest share (6, 20), how many shares a member gets (4), `on_` (the switch that turns everything off). `ai_share_day(day, uid, cap, used, kinds)`: `cap` is fixed with the first tap of the day.
+- `ai_share_state(p_uid)`, `ai_share_take(p_uid, p_kind)`, `ai_share_give(p_uid, p_kind)` (service role) and `ai_share_me()` (signed in) → `{of, used, left, member, owner, on, until}`; `take` adds `{ok, why: mine|all|off}`. `until` is the next midnight in Berlin.
+- `food-photo` answers with `limit` (= `of`), `left`, `used`, `until`, `member`, `owner?` on GET and on every photo; 429 `limit` = this person's share is used up, 429 `busy` = the AI or the pot. When the database does not answer, the old count in `app_metadata` (10 a day) holds.
+- Phone: `ai-share.js`, storage `lowi.aishare.v1` = the last answer, forgotten at `until`. Events: `lowi:ai-share` (the number changed), `lowi:photo-left` (from `meal-photo.js`). An answer without `until` is never shown as a bar.
+- The queue of creators' videos (`tx`): `wait: {kind: "reset"|"retry", until}` = it rests until then and goes on by itself. It costs nobody's share.
 
 ## Video seconds (30 Dec 2026; DECISIONS.md "the maths of the free plan")
 

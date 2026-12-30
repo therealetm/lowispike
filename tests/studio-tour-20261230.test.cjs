@@ -6,8 +6,9 @@ const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT
 const K = require('../studio/tour-words.js'), T = R('studio/tour.js'), CSS = R('studio/tour.css'), PG = R('studio/pages.js'), HOME = R('studio/home.js'), SP = R('studio/space.js'), PAGE = R('studio/index.html');
 const step = id => K.STEPS.find(s => s.id === id), said = s => s.replace(/\{n\}/g, require('../studio/connect-core.js').HELPER.name);      /* 30 Dec, later: the one name stands in HELPER only */
 
-test('seventeen cards (30 Dec, later: the limits and the 18 posts came in), in the order of a first video, short, in three languages', () => {
-  assert.deepStrictEqual(K.STEPS.map(s => s.id), ['hello', 'you', 'photos', 'save', 'remake', 'talk', 'make', 'send', 'limits', 'posts', 'text', 'cook', 'film', 'ready', 'words', 'school', 'done']);
+/* 30 Dec 2026, evening: "today" came in (what the app's own AI does for free every day, ../ai-share.js). Before: seventeen. */
+test('eighteen cards (30 Dec, later: the limits and the 18 posts came in), in the order of a first video, short, in three languages', () => {
+  assert.deepStrictEqual(K.STEPS.map(s => s.id), ['hello', 'you', 'photos', 'save', 'remake', 'talk', 'make', 'send', 'today', 'limits', 'posts', 'text', 'cook', 'film', 'ready', 'words', 'school', 'done']);
   for (const s of K.STEPS) for (const i of [0, 1, 2]) {
     assert.ok(s.t[i] && s.t[i].length <= 28, s.id + ' title: ' + s.t[i]); assert.ok(s.s[i].length >= 60 && s.s[i].length <= 215, s.id + ' ' + K.LANGS[i] + ': ' + s.s[i].length);
     for (const one of s.s[i].split(/(?<=[.?!])\s/)) assert.ok(one.split(/\s+/).length <= 26, s.id + ': ' + one);
@@ -20,7 +21,7 @@ test('seventeen cards (30 Dec, later: the limits and the 18 posts came in), in t
 test('a button is called what the screen calls it, in every language', () => {
   const says = (id, file, en) => { const src = R(file), i = src.indexOf("['" + en + "', '"); assert.ok(i > 0, file + ' ' + en); const l = new Function('return ' + src.slice(i, src.indexOf(']', i) + 1))(); l.forEach((w, n) => assert.ok(step(id).s[n].includes(w), id + ' ' + K.LANGS[n] + ' says "' + w + '"')); };
   says('you', 'studio/home.js', 'About you'); says('remake', 'studio/remix-core.js', 'Remake this video'); says('send', 'studio/connect-core.js', 'Approve'); says('words', 'studio/home.js', 'Download');
-  for (const [id, en] of [['talk', 'Talking video'], ['text', 'Text video'], ['cook', 'Cooking video'], ['film', 'Film yourself']]) { const i = SP.indexOf("['" + en + "', '"), l = new Function('return ' + SP.slice(i, SP.indexOf(']', i) + 1))(); assert.deepStrictEqual(step(id).t, l, en); }
+  for (const [id, en] of [['talk', 'Talking video'], ['text', 'Text video'], ['cook', 'Cooking video'], ['film', 'Dual camera' /* 30 Dec 2026, evening: named for what it is; before: Film yourself */]]) { const i = SP.indexOf("['" + en + "', '"), l = new Function('return ' + SP.slice(i, SP.indexOf(']', i) + 1))(); assert.deepStrictEqual(step(id).t, l, en); }
 });
 
 test('what a card points at exists', () => {

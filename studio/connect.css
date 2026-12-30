@@ -242,11 +242,14 @@ html.st-hub .sh-bar{bottom:calc(var(--nav-b,72px) + 8px)}
 html.sh-on .st-page .st-pg-b{padding-bottom:calc(56px + var(--sh-h,64px) + env(safe-area-inset-bottom,0px))}
 html.sh-on.st-hub.st-menu #st.ld-shell{padding-bottom:calc(var(--nav-b,72px) + var(--sh-h,64px) + 28px)!important}
 html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
-.sh-bar.is-cam{bottom:auto;top:calc(var(--st-sat,env(safe-area-inset-top,0px)) + 66px)}.sh-bar.is-cam.is-rec{display:none}
+.sh-bar.is-cam{display:none}
+/* the three steps when the assistant needs a nudge */
+.sh-how{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#5eead4;color:#04222a;font:inherit;font-size:15px;font-weight:700;cursor:pointer}.sh-off{display:block;width:100%;min-height:44px;margin:4px 0 -6px;padding:0;border:0;background:none;color:rgba(255,255,255,.78);font:inherit;font-size:14.5px;cursor:pointer}
+.sh-st{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:7px}.sh-st li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;font-size:14px;line-height:19px;color:#fff}.sh-st i{display:grid;place-items:center;width:24px;height:24px;margin-top:-2px;border-radius:8px;background:rgba(94,234,212,.18);color:#8ff3e2;font-style:normal;font-size:13px;font-weight:700}.sh-st .is-ok i{background:#5eead4;color:#04222a}.sh-st .is-ok span{color:#a9bab5}
 /* ---- 30 Dec 2026: the week's video seconds (studio/plan.js): three compartments of 15 s; grey is used, bright is what this one takes ---- */
 .wk-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.wk-s{position:relative;display:block;height:14px;border-radius:5px;overflow:hidden;background:rgba(255,255,255,.13)}
-.wk-s i{position:absolute;inset:0 auto 0 0}.wk-s .is-old{background:#8d96a3}.wk-s .is-new{background:var(--ld-accent,#7fe7d2)}.wk-bar.is-over .is-new{background:#ffb84d}
-.bx-t.wk-tile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;grid-column:1/-1;margin:0;padding:10px 14px 12px 10px;text-align:left}
+.wk-s i{position:absolute;inset:0 auto 0 0}.wk-s .is-left{background:var(--ld-accent,#7fe7d2)}.wk-s .is-take{background:#e8fffa}.wk-bar.is-over .is-take{background:#ffb84d}
+.bx-t:is(.wk-tile,.wk-ait){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;grid-column:1/-1;margin:0;padding:10px 14px 12px 10px;text-align:left}
 .wk-i{width:38px;height:38px;border-radius:12px}.wk-i svg{width:56%;height:56%}.wk-tx{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;min-width:0}.wk-tx b,.wk-tx small{white-space:nowrap}.wk-tx .wk-bar{flex:1 0 100%;margin-top:5px}.wk-tile .wk-s{height:9px}.wk-tx b{font-size:15.5px;line-height:1.2;font-weight:700}.wk-tx small{font-size:14px;line-height:1.25;color:rgba(255,255,255,.78)}
 .wk .ho-al{gap:9px}.wk .ho-al+.ho-al{margin-top:10px}.wk .ho-al h2{margin:0;font-size:18px;line-height:1.25;font-weight:750;color:var(--ld-ink,#fff)}.wk .ho-al p{margin:0;font-size:15.5px;line-height:1.4;color:rgba(255,255,255,.86)}
 .wk .ho-al .wk-big{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.01em;color:var(--ld-ink,#fff);font-variant-numeric:tabular-nums}.wk .ho-al .ld-btn{margin:2px 0 0;box-sizing:border-box;width:100%}
@@ -256,4 +259,6 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .wk-ask{gap:10px}.wk-ask p{margin:0;font-size:16px;line-height:1.4;color:rgba(255,255,255,.88)}.wk-ask.is-over{border-color:rgba(255,206,120,.6)!important}
 .wk-go{display:inline;padding:6px 0;margin:-6px 0;border:0;background:none;font:inherit;font-weight:650;color:var(--ld-accent,#7fe7d2);text-align:left;cursor:pointer}
 .wk-line.is-over{color:#ffce78}.ho .ld-btn.wk-two{padding-top:9px;padding-bottom:9px}.ho .ld-btn small{display:block;margin-top:1px;font-size:13.5px;font-weight:600;opacity:.82}
-.wk-go:focus-visible,.wk-tile:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
+.wk-go:focus-visible,.wk-tile:focus-visible,.wk-ait:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
+/* 30 Dec 2026, evening: today's share of the app's own AI (../ai-share.js) in the same tile and on the same page as the week's video */
+.wk-ait .ais-t{font-size:15px;line-height:20px}.wk-ait .ais-b{height:8px;border-radius:4px}.wk-top .ais-t{font-size:17px;line-height:23px}.wk-top .ais-b{height:12px;margin:8px 0 12px;border-radius:5px}

@@ -116,7 +116,7 @@
     if (!LIST) return ERR ? red({text: t(ERR === 'sign' ? 'signIn' : 'loadFail'), button: ERR === 'sign' ? '' : t('again'), attr: 'data-cr="reload"'})
       : '<p class="cr-empty" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t('loading')) + '</p>';
     var h = '';
-    if (WAIT && LIST.some(function (c) { return c.running; })) h += WAIT.kind === 'connect' && W.StudioHelper ? red({text: W.StudioHelper.why('connect_first'), button: W.StudioHelper.word('hoAdd'), attr: 'data-cr="joinai"'}) : '<p class="cr-wait" role="status">⏳ ' + esc(t('wait')) + '</p>';
+    if (WAIT && LIST.some(function (c) { return c.running; })) h += WAIT.kind === 'connect' && W.StudioHelper ? red({text: W.StudioHelper.why('connect_first'), button: W.StudioHelper.word('hoAdd'), attr: 'data-cr="joinai"'}) : '<p class="cr-wait" role="status">⏳ ' + esc(W.StudioHelper && W.StudioHelper.pause(WAIT) || t('wait')) + '</p>';
     h += '<div class="bx bx-fill bx-k-pink cr-grid" role="list">' + tile({key: 'all'}, 1 + LIST.length + (owner() ? 1 : 0)) + LIST.map(function (c) { return tile(c); }).join('') +
       (owner() ? '<div class="bx-t bx-low cr-tile" role="listitem"><button type="button" class="cr-open cr-addb" data-cr="add" aria-label="' + esc(t('addL')) + '"><span class="cr-face cr-face-add" style="width:72px;height:72px" aria-hidden="true">+</span><b>' + esc(t('add')) + '</b><small>' + esc(t('addL')) + '</small></button></div>' : '') + '</div>';
     if (!LIST.length) h += '<p class="cr-empty">' + esc(t('empty')) + '</p>';

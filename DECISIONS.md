@@ -5844,6 +5844,11 @@ nobody moves these things back a second time.
 - The YouTube seconds are a hard cut on the server, not a wish in the prompt.
 - An app version from before that noon works too: the answers come back in the old shape.
 
+- **What a person sees of it:** a bar with a real number where a photo or a tap is spent, never a guess (nothing is shown while the number is not known);
+  the waiting line never invents a countdown, never lies over the camera, and explains the assistant's part in three steps when it is tapped, not by itself.
+- **The camera is called what it is**: Dual camera, TikTok + YouTube from one take (Emmanuel: "You just call it the camera as if it's nothing special").
+
 **Consequences:** `supabase/functions/_shared/helper.ts` (road 1, `hQuick`; copied by `scripts/sync-helper.cjs`), `supabase/tx/ai_share_20261230.sql`,
-`tools/sqltest/ai_share.mjs`, `tests/instant-ai-20261230.test.cjs`, DATA_CONTRACTS.md "The daily share". The privacy page names the Creator Studio beside
+`tools/sqltest/ai_share.mjs`, `tests/instant-ai-20261230.test.cjs`, DATA_CONTRACTS.md "The daily share", `ai-share.js`, `studio/plan.js`,
+`studio/helper.js`, `tests/daily-share-20261230.test.cjs`. The privacy page names the Creator Studio beside
 Google Gemini again.

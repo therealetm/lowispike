@@ -45,7 +45,7 @@
         el.setAttribute('data-rda', 'skip'); /* it has its own close (and the round stand-in button presses it): no extra Back from rdA */
         el.innerHTML = '<div class="csh-sheet"><div class="csh-grip" aria-hidden="true"></div><button type="button" class="csh-x" data-csh="x">' + X + '</button>' +
             '<div class="csh-cam"><div class="csh-view"><video playsinline webkit-playsinline muted autoplay disablepictureinpicture></video><div class="csh-frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b class="csh-laser"></b></div>' +
-            '<div class="csh-up" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></div><p class="csh-hint"></p></div>' +
+            '<div class="csh-up" aria-hidden="true"><svg viewBox="0 0 24 24" width="44" height="44"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></div><p class="csh-hint"></p></div><div class="csh-share"></div>' +
             '<div class="csh-modes" role="tablist"><button type="button" role="tab" data-csh="m" data-i="0"></button><button type="button" role="tab" data-csh="m" data-i="1"></button><button type="button" role="tab" data-csh="m" data-i="2"></button></div>' +
             '<button type="button" class="csh-shut" data-csh="go"><i></i></button>' +
             '<input type="file" accept="image/*" class="csh-file" tabindex="-1" aria-hidden="true"></div>' +
@@ -125,9 +125,12 @@
         el.setAttribute('aria-label', L('Camera', 'Kamera', 'Cámara'));
         if (v) {
             try { const P = D.getElementById('rdPanel'); if (P && P.classList.contains('on')) { const c = P.querySelector('[data-rp="x"],.rd-px'); if (c) c.click(); } } catch (e) { }
-            el.style.display = ''; back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
+            el.style.display = ''; share(); back(); el.classList.add('on'); H.classList.add('rd-camon', 'csh-on'); camOn();
         } else { el.classList.remove('on', 'csh-done', 'csh-busy'); H.classList.remove('rd-camon', 'csh-on'); camOff(); cur = null; busy = false; kb(); }
     }
+    /* 30 Dec 2026: how many photo checks are left today (ai-share.js), under the picture */
+    function share() { const A = W.LowiAiShare, b = el && el.querySelector('.csh-share'); if (!A || !b) return; A.load(); const h = A.bar('photo'); if (!h) b.innerHTML = ''; else if (!b.firstChild) b.innerHTML = h; }
+    W.addEventListener('lowi:ai-share', () => { if (el && el.classList.contains('on')) share(); });
     function back() { cur = null; busy = false; if (!el) return; el.classList.remove('csh-done', 'csh-busy'); el.querySelector('.csh-res').innerHTML = ''; setMode(mode); if (el.classList.contains('on')) camOn(); }
     /* still inside the tap, so iOS opens the photo picker */
     function shoot() {

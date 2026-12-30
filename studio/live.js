@@ -136,7 +136,7 @@
     if (status === 400 && e === 'bad_action') return legacy();
     /* 30 Dec 2026: the person's own assistant: stopped by them, nobody connected, or it could not do it */
     if (e === 'stopped') { feed({type: 'error', data: {error: 'stopped'}}); R.errored = true; return finish(); }
-    if (e === 'connect_first' || e === 'helper_failed' || e === 'helper_full' || e === 'helper_day' || e === 'app_old') return fail(e);
+    if (e === 'connect_first' || e === 'helper_failed' || e === 'helper_full' || e === 'helper_day' || e === 'app_old' || e === 'share_used') return fail(e);
     if (status === 409 || e === 'running') return recover(true);
     /* a refused gate ends the run the normal way too: home.js clears the shimmering parts, the queue and the camera's ↻ (review, 10 Dec 2026) */
     if (status === 401 || status === 403) { if (e !== 'origin' && HOOK.gate) HOOK.gate(); var my = R; my.ended = true; clearInterval(TICK); TICK = 0; VM = null; paint();
@@ -176,13 +176,13 @@
       setTimeout(next, 50);
     })();
   }
-  /* the stream broke after start (or the run is still going on the server): ask for it every 3 s, at most 90 s */
+  /* the stream broke after start (or the run is still going on the server): ask for it every 3 s, at most 160 s (an instant run is over by then) */
   function recover(running) {
     var my = R; if (!my || my.ended || my.polling) return;
     my.polling = true;
     if (!running) VM = C.liveReduce(VM, {type: 'step', data: {id: 'lost', state: 'warn', p: {}, say: C.w('lost', lang())}}, lang());
     paint();
-    var until = Date.now() + 90000, HP = W.StudioHelper;
+    var until = Date.now() + 160000, HP = W.StudioHelper;
     (function poll() {
       if (my !== R || my.ended) return;
       post({action: 'run', id: my.id}).then(function (r) { return json(r).then(function (j) { return {ok: r.ok, status: r.status, j: j}; }); }).then(function (x) {
@@ -198,7 +198,10 @@
         }
         /* 30 Dec 2026: the assistant has it. What can be shown is shown, the line at the bottom says how it stands, and the run is
            asked for again when it moved on, however long that takes */
-        if (rn && rn.status === 'run' && HP && HP.follow) { shown(rn.events); return HP.follow(my.id, function (st) { if (my !== R || my.ended) return; if (st === 'stopped') { feed({type: 'error', data: {error: 'stopped'}}); R.errored = true; return finish(); } poll(); }); }
+        if (rn && rn.status === 'run' && HP && HP.follow) { shown(rn.events); return HP.follow(my.id, function (st) { if (my !== R || my.ended) return; if (st === 'stopped') { feed({type: 'error', data: {error: 'stopped'}}); R.errored = true; return finish(); }
+          /* none: nobody was asked, the app's own AI is writing right now: look again in a moment, never in circles (30 Dec 2026, evening) */
+          if (st === 'none') { if (Date.now() > until) return fail('timeout'); return setTimeout(poll, 3000); }
+          poll(); }); }
         if (Date.now() > until) return fail('timeout');
         setTimeout(poll, 3000);
       }).catch(function () { if (my !== R || my.ended) return; if (Date.now() > until) return fail('timeout'); setTimeout(poll, 3000); });
@@ -258,7 +261,7 @@
       var j = x.j || {};
       /* 30 Dec 2026: the person's own assistant answers; what stopped it is said as it is (before: only "today's questions are used up"
          and "the AI is full", the app's own limits, which are gone) */
-      var why = {connect_first: 'askOff', helper_failed: 'askFail', stopped: 'askStop', helper_full: 'helper_full', helper_day: 'helper_day', app_old: 'app_old'}[j.error] || (x.r.status === 429 ? 'busy' : 'ai_failed');
+      var why = {connect_first: 'askOff', helper_failed: 'askFail', stopped: 'askStop', helper_full: 'helper_full', helper_day: 'helper_day', app_old: 'app_old', share_used: 'share_used'}[j.error] || (x.r.status === 429 ? 'busy' : 'ai_failed');
       if (!x.r.ok || !j.ok) { VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'fail', p: {}}}, lang()); VM = C.liveReduce(VM, {type: 'error', data: {error: why}}, lang()); ANS = null; }
       else {
         VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'ok', p: {}}}, lang()); VM.state = 'ok';

@@ -27,7 +27,7 @@
     work: ['Folders', 'Ordner', 'Carpetas'],
     vid: ['My clips', 'Meine Clips', 'Mis clips'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
-    mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Film yourself', 'Selbst filmen', 'Grábate'], filmS: ['With the camera', 'Mit der Kamera', 'Con la cámara'],
+    mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Dual camera', 'Dual-Kamera', 'Cámara dual'], filmS: ['Film once: TikTok\u00a0+\u00a0YouTube', 'Einmal filmen: TikTok\u00a0+\u00a0YouTube', 'Graba una vez: TikTok\u00a0+\u00a0YouTube'],   /* 30 Dec 2026 (Emmanuel: "our camera within the studio is special because it is a dual camera, TikTok and YouTube. You just call it the camera as if it's nothing special") */
     mkText: ['Text video', 'Text-Video', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
     mkTalk: ['Talking video', 'Sprech-Video', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI voice over your meal', 'KI-Stimme über deinem Essen', 'Voz de IA sobre tu plato'],
     switchA: ['Switch account', 'Account wechseln', 'Cambiar de cuenta'],
@@ -169,7 +169,7 @@
   function doing() {
     var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
     var film = '<button type="button" class="bx-t bx-high cs-film bx-k-red' + (mk ? ' bx-3' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + (W.StudioPlan ? W.StudioPlan.tileHTML() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
+    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + (W.StudioPlan ? W.StudioPlan.aiHTML() + W.StudioPlan.tileHTML() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';

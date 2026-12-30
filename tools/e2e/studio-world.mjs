@@ -1,7 +1,7 @@
 /* The Creator Studio's real server in one process (30 Dec 2026): the real function files (supabase/functions/<name>/*.ts), the real SQL
    (supabase/tx/*.sql) on a real Postgres in memory, a small store for files, and a stand-in assistant that works the way a person's own
    assistant does: it opens the address it was given, asks for work, and sends answers back. Nothing leaves this machine: every address
-   outside is refused and counted. The AI keys of the app are set to made-up values on purpose: a call to them would be seen here.
+   outside is refused and counted. The app's own AI has no key here unless o.google is given (30 Dec 2026, evening): then a pretend one answers the instant things.
    Not part of `node --test`. By hand (needs @electric-sql/pglite and @electric-sql/pglite-pgvector beside it):
      cp <repo>/tools/e2e/*.mjs /tmp/sqltest/ && cd /tmp/sqltest && REPO=<repo> node studio-e2e.mjs */
 import { PGlite } from '@electric-sql/pglite'; import { vector } from '@electric-sql/pglite-pgvector';
@@ -92,7 +92,7 @@ export async function world(o = {}) {
   }
 
   /* ---------- the functions themselves ---------- */
-  let base = ''; const env = { SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_ANON_KEY: 'anon', GEMINI_API_KEY: 'made-up-key-that-must-never-be-used', FAL_KEY: 'made-up', TX_TICK: 'tick' }, handlers = {}, F0 = globalThis.fetch;
+  let base = ''; const env = { SUPABASE_SERVICE_ROLE_KEY: 'service', SUPABASE_ANON_KEY: 'anon', ...(o.google ? { GEMINI_API_KEY: 'made-up' } : {}), FAL_KEY: 'made-up', TX_TICK: 'tick' }, handlers = {}, F0 = globalThis.fetch;
   const server = http.createServer(async (req, res) => {
     const chunks = []; for await (const c of req) chunks.push(c); const buf = Buffer.concat(chunks), u = new URL(req.url, base), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     const send = (s, b) => { if (b && b.buf) { res.writeHead(s, { ...H, 'content-type': b.type }); return res.end(b.buf); } res.writeHead(s, { ...H, 'content-type': 'application/json' }); res.end(b === null ? '' : JSON.stringify(b)); };
@@ -115,6 +115,11 @@ export async function world(o = {}) {
   await new Promise((r) => server.listen(o.port || 0, '127.0.0.1', r)); base = 'http://127.0.0.1:' + server.address().port; env.SUPABASE_URL = base;
   globalThis.fetch = (u, i) => {
     const h = new URL(typeof u === 'string' ? u : u.url || u); if (h.origin === base) return F0(u, i);
+    /* 30 Dec 2026, evening: the app's own AI for the instant things, a pretend one: o.google({do, answer_format, kind, model}) -> {answer} or {http} */
+    if (o.google && h.hostname === 'generativelanguage.googleapis.com') { const b = JSON.parse(i.body), low = (f) => f && typeof f === 'object' ? Array.isArray(f) ? f.map(low) : Object.fromEntries(Object.entries(f).map(([k, v]) => [k, k === 'type' && typeof v === 'string' ? v.toLowerCase() : low(v)])) : f, f = low((b.generationConfig || {}).responseSchema), ps = Object.keys((f || {}).properties || {}), has = (k) => ps.includes(k);
+      const kind = has('transcript') ? 'words' : has('segs') ? 'transcribe' : has('keep') ? 'edit' : has('places') || has('steps') && has('title') ? 'food' : has('scenes') ? 'script' : has('answer') ? 'question' : has('beats') || has('drafts') ? '' : ps.join() === 'say' ? 'hook' : ps.join() === 'text' ? 'translate' : '';
+      const say = (b.contents[0].parts || []).map((p) => p.text || '').join('\n'), r = o.google({ do: say, answer_format: f, kind, model: h.pathname }) || {}; seen.google = (seen.google || 0) + 1;
+      return new Promise((ok) => setTimeout(() => ok(r.http ? new Response(JSON.stringify({ error: { message: 'quota' } }), { status: r.http }) : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(r.answer) }] }, finishReason: 'STOP' }] }), { headers: { 'Content-Type': 'application/json' } })), o.slow || 120)); }
     seen.outside.push(h.hostname); if (/generativelanguage|googleapis|openai|anthropic|fal\.run|fal\.ai/i.test(h.hostname)) seen.provider++;
     const r = o.outside && o.outside(h, i); return r ? Promise.resolve(r) : Promise.reject(new Error('outside is closed: ' + h.hostname));
   };
@@ -130,7 +135,7 @@ export async function world(o = {}) {
     call: (name, fn, body) => F0(base + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-' + name, apikey: 'anon' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) })), F0 };
 }
 export const SQL = ['studio_lock_20261208.sql', 'ai_take_members_20261230.sql', 'studio_engine_20261210.sql', 'studio_connect_20261227.sql', 'studio_claude_bridge_20261229.sql', 'studio_connect_yes_20261229.sql', 'studio_connect_pass_20261229.sql', 'studio_job_flow_20261229.sql', 'studio_me_20261229.sql', 'studio_connect_state_many_20261229.sql', 'studio_me_place_20261229.sql', 'studio_pass_one_link_20261229.sql', 'studio_job_official_20261230.sql',
-  'tx_queue_20261204.sql', 'tx_what_20261205.sql', 'tx_skipped_20261205.sql', 'tx_creators_20261219.sql', 'tx_state_20261223.sql', 'knowledge_20261205.sql', 'knowledge_chat_20261205.sql', 'knowledge_index_20261205.sql', 'studio_ai_asks_20261230.sql', 'studio_video_seconds_20261230.sql'];
+  'tx_queue_20261204.sql', 'tx_what_20261205.sql', 'tx_skipped_20261205.sql', 'tx_creators_20261219.sql', 'tx_state_20261223.sql', 'knowledge_20261205.sql', 'knowledge_chat_20261205.sql', 'knowledge_index_20261205.sql', 'studio_ai_asks_20261230.sql', 'studio_video_seconds_20261230.sql', 'ai_share_20261230.sql'];
 
 /* ---------- the assistant ----------
    It knows nothing but the address it was handed. `brain(work)` -> {answer} | {why} | {file: {buf, type}, answer}. */

@@ -92,6 +92,7 @@
   var BEATS = {hook: ['hook', 'Hook', 'gancho'], setup: ['setup', 'Aufbau', 'contexto'], tension: ['tension', 'Spannung', 'tensión'], turn: ['twist', 'Wendung', 'giro'], payoff: ['punchline', 'Pointe', 'remate'], cta: ['call to action', 'Aufruf', 'llamada a la acción']};
   var ERRORS = {
     busy: ['The AI is busy. Your texts are unchanged. Try again in a minute.', 'Die KI ist gerade voll. Deine Texte bleiben. Versuch es gleich nochmal.', 'La IA está ocupada. Tus textos no cambian. Prueba en un minuto.'],
+    share_used: ['Today\'s free AI is used up. Your texts are unchanged.', 'Die freie KI für heute ist aufgebraucht. Deine Texte bleiben.', 'La IA gratis de hoy se ha agotado. Tus textos no cambian.'],
     ai_failed: ['Something went wrong. Your texts are unchanged. Try again.', 'Etwas ist schiefgelaufen. Deine Texte bleiben. Versuch es nochmal.', 'Algo salió mal. Tus textos no cambian. Inténtalo de nuevo.'],
     timeout: ['That took too long. Finished texts stay.', 'Das hat zu lange gedauert. Fertige Texte bleiben.', 'Tardó demasiado. Los textos terminados se quedan.'],
     limit: ['That was today\'s last run. More tomorrow.', 'Das war der letzte Lauf für heute. Morgen geht\'s weiter.', 'Fue la última de hoy. Mañana hay más.'],

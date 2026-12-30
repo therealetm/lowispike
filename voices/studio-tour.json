@@ -113,6 +113,20 @@
     "say": "Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad."
    }
   },
+  "today": {
+   "en": {
+    "title": "Free every day",
+    "say": "This bar shows what the AI still does for you today, for free. The words of a video, a translation or new texts take one each. Tomorrow it is full again."
+   },
+   "de": {
+    "title": "Jeden Tag frei",
+    "say": "Dieser Balken zeigt, was die KI heute noch kostenlos für dich macht. Die Worte eines Videos, eine Übersetzung oder neue Texte kosten je eins. Morgen ist er wieder voll."
+   },
+   "es": {
+    "title": "Gratis cada día",
+    "say": "Esta barra muestra lo que la IA aún hace hoy gratis por ti. Las palabras de un vídeo, una traducción o textos nuevos cuestan uno cada vez. Mañana vuelve a estar llena."
+   }
+  },
   "limits": {
    "en": {
     "title": "Your video time",
@@ -171,16 +185,16 @@
   },
   "film": {
    "en": {
-    "title": "Film yourself",
-    "say": "Or you film yourself. Tap the red button, and the camera opens. Your notes can stay on the screen while you talk."
+    "title": "Dual camera",
+    "say": "Or you film yourself with our dual camera. Tap the red button. You film once, and you get two videos: an upright one for TikTok and a wide one for YouTube."
    },
    "de": {
-    "title": "Selbst filmen",
-    "say": "Oder du filmst dich selbst. Tipp auf den roten Knopf, und die Kamera geht auf. Deine Notizen können auf dem Bildschirm stehen, während du redest."
+    "title": "Dual-Kamera",
+    "say": "Oder du filmst dich selbst mit unserer Dual-Kamera. Tipp auf den roten Knopf. Du filmst einmal und bekommst zwei Videos: ein hohes für TikTok und ein breites für YouTube."
    },
    "es": {
-    "title": "Grábate",
-    "say": "O te grabas tú. Toca el botón rojo y se abre la cámara. Tus notas pueden quedarse en la pantalla mientras hablas."
+    "title": "Cámara dual",
+    "say": "O te grabas con nuestra cámara dual. Toca el botón rojo. Grabas una vez y obtienes dos vídeos: uno vertical para TikTok y uno ancho para YouTube."
    }
   },
   "ready": {

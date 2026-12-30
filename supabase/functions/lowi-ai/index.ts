@@ -61,15 +61,17 @@ async function take(subject: string, feature: string, owner = false): Promise<st
 }
 async function gemini(body: Record<string, unknown>) {
   const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) throw new Error("not_configured");
+  let why = "no_model";
   for (const model of MODELS) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: JSON.stringify(body) });
     if (r.status === 404 || r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text())) continue;
-    if (r.status === 429) throw new Error("busy");
+    if (r.status === 429) { why = "busy"; continue; }   /* 30 Dec 2026: every model has a free number of its own: the next one takes over */
+    if (r.status >= 500) { if (why !== "busy") why = "ai_failed"; continue; }
     if (!r.ok) throw new Error("ai_failed");
     const j = await r.json();
     return j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
   }
-  throw new Error("no_model");
+  throw new Error(why);
 }
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
 const MAX_VIDEO = 18 * 1024 * 1024;

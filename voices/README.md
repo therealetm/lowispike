@@ -5,12 +5,12 @@ For the voice assistant that records them. Everything you need is in this folder
 **Done, do not record again:** the app's tutorial (`tour.json`, en, de, es, ja) and the School (`school.json`; the English lessons are
 `studio/school-audio/lesson-1.mp3` to `lesson-10.mp3`). Listen to one of them first: the new files must be the same voice.
 
-## 1. What to record now: the Creator Studio tour, 51 short files
+## 1. What to record now: the Creator Studio tour, 54 short files
 
 Text: `studio-tour.json`, under `cards`, only the field `say`. Languages: de, en, es. File name: `audio/<language>/studio-<card>.mp3`,
 for example `audio/de/studio-hello.mp3`.
 
-The 17 cards, in order: hello, you, photos, save, remake, talk, make, send, limits, posts, text, cook, film, ready, words, school, done.
+The 18 cards, in order: hello, you, photos, save, remake, talk, make, send, today, limits, posts, text, cook, film, ready, words, school, done.
 
 ## 2. How it should sound
 

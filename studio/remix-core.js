@@ -899,6 +899,7 @@
     if (FAILS.indexOf(m) >= 0) return m;
     if (m === 'too_few_words') return 'few';
     if (m === 'not_configured') return 'nokey';
+    if (m === 'share_used') return 'limit';       /* 30 Dec 2026, evening: today's share of the app's own AI is used up (../ai-share.js) */
     if (m === 'connect_first') return 'join';     /* 30 Dec 2026: the person's own assistant writes the words: none is connected, */
     if (m === 'helper_failed' || m === 'helper_full' || m === 'helper_day') return 'mate';   /* it could not do it, */
     if (m === 'stopped') return 'halt';           /* or the person tapped Stop */

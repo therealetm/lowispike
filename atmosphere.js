@@ -287,7 +287,7 @@
             const r = R2(); if (!r || typeof r.sheet !== 'function') return null;
             document.querySelectorAll('.atm-ov.off').forEach(o => o.remove());
             const old = document.querySelector('.atm-ov:not(.off)'); if (old) return old;
-            const ov = r.sheet('<div class="atm-sheet" data-noi18n><div class="r2-look"></div></div>', { cls: 'atm-ov' });
+            const ov = r.sheet('<div class="atm-sheet" data-noi18n><div class="r2-look"></div></div>', { cls: 'atm-ov cme-sub' });
             mountCard(); updateUI();
             const away = e => {
                 if (!ov.isConnected || ov.classList.contains('off')) { document.removeEventListener('pointerdown', away, true); return; }

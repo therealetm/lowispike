@@ -73,14 +73,16 @@ test('You: account, About you, your work and the owner tools as rows; no AI pict
   assert.doesNotMatch(HOME, /function menuHTML|function topHTML|function wid\(/, 'the widget menu is gone');
 });
 
-test('norm: rail 48/24, tabs 40/20, active #1A3D4A with the #6FE2D2 edge, input 48/24, chips 32/16, buttons 44/22, cards 20', () => {
-  assert.match(HUB, /\.st-tabs\{[^}]*height:48px;padding:4px;border-radius:24px;background:var\(--nm-glass\)/);
-  assert.match(HUB, /\.st-tab\{[^}]*height:40px;[^}]*border-radius:20px;/);
+/* 30 Dec 2026 (the bento look of the whole app, bento-app.css): the same heights, box corners instead of pills (rail and fields 24 -> 17,
+   tabs 20 -> 13), active #1A3D4A -> #173b36, edge #6FE2D2 -> #5eead4 */
+test('norm: rail 48/17, tabs 40/13, active #173b36 with the #5eead4 edge, input 48/17, chips 32/16, buttons 44/22, cards 20', () => {
+  assert.match(HUB, /\.st-tabs\{[^}]*height:48px;padding:4px;border-radius:17px;background:var\(--nm-glass\)/);
+  assert.match(HUB, /\.st-tab\{[^}]*height:40px;[^}]*border-radius:13px;/);
   assert.match(HUB, /\.st-tab\.is-on\{background:var\(--nm-act\);color:#fff;box-shadow:inset 0 0 0 1px var\(--nm-acc\)\}/);
-  assert.match(HUB, /--nm-act:#1A3D4A;--nm-acc:#6FE2D2/);
-  assert.match(HUB, /\.st-dl-in\{[^}]*height:48px;[^}]*border-radius:24px;/);
+  assert.match(HUB, /--nm-act:#173b36;--nm-acc:#5eead4/);
+  assert.match(HUB, /\.st-dl-in\{[^}]*height:48px;[^}]*border-radius:17px;/);
   /* changed 20 Dec 2026 (studio-nav): the search and the sort are one pill (.st-qw); the 48/24 input norm is on the pill */
-  assert.match(HUB, /\.st-qw\{[^}]*height:48px;[^}]*border-radius:24px;/);
+  assert.match(HUB, /\.st-qw\{[^}]*height:48px;[^}]*border-radius:17px;/);
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the Download cards are compartments of the box. Before: .st-dc with padding 16, radius 20 and its own glass. */ assert.match(HUB, /\.bx-t\.st-dcb,[^{]*\{[^}]*min-height:146px;padding:12px/);
   assert.match(HUB, /\.st-dc \.st-dc-i,[^{]*\{width:44px;height:44px\}/, 'a lit symbol on each');
 });

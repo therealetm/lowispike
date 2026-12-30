@@ -70,7 +70,7 @@ test('13 Dec 2026, third pass: the Studio menu looks like the widget room (no bi
      downloading ... big symbols so people understand"; the norm: glass #0B2A3A at 60 %, card radius 20, no :has() and no blur on
      repeated items after the iPhone Safari crash): the widgets became the top bar's tabs. The widget glass, the account row
      (.st-setmain) and the :has(.st-hubw) padding are gone; the room under the last card is --nav-b (tests/norm.test.cjs). */
-  assert.match(HUB, /html\.st-hub\{--nm-glass:rgba\(11,42,58,\.6\)/, 'the norm glass');
+  /* 30 Dec 2026: the bento black of bento-app.css; before, teal glass rgba(11,42,58,.6) */ assert.match(HUB, /html\.st-hub\{--nm-glass:rgba\(12,12,12,\.84\)/, 'the norm glass');
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the Download cards are compartments of the box. Before: .st-dc with padding 16, radius 20 and its own glass. */ assert.match(HOME, /class="bx-t bx-low st-dc st-dcb'/); assert.doesNotMatch(HUB, /\.st-dc\{/);
   assert.doesNotMatch(HUB, /:has\(\.st-hubw\)/);
   assert.match(HUB, /@media \(prefers-reduced-motion:reduce\)\{html\.st-hub \.st-wb,html\.st-hub \.st-chip\{transition:none\}/);

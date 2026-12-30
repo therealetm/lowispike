@@ -366,7 +366,7 @@
             (root.LowiStore && fn(root.LowiStore, 'aboutHTML') ? root.LowiStore.aboutHTML() : '') + '</section><section class="sb-s sb-grey">' +
             crashHTML(L3, esc2) + '</section>' +
             '</div>';
-        try { return root.LowiR2.sheet(html, { cls: 'ss2-about-ov' }); } catch (e) { return null; }
+        try { return root.LowiR2.sheet(html, { cls: 'ss2-about-ov cme-sub' }); } catch (e) { return null; }
     }
     const ROUTES = {
         me: { has: () => tabExists('profile'), run: profileHome },

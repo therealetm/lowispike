@@ -173,7 +173,7 @@
         opener = D.activeElement;
         q = ''; lastKey = '';
         ov = D.createElement('div');
-        ov.className = 'pd-ov';
+        ov.className = 'pd-ov cme-sub';   /* 30 Dec 2026: a page wherever it is opened from, not only from Settings */
         ov.setAttribute('role', 'dialog');
         ov.setAttribute('aria-modal', 'true');
         ov.setAttribute('aria-labelledby', 'pdTitle');

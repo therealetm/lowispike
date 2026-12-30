@@ -1578,7 +1578,7 @@
     hpSec: ['{s} seconds', '{s} Sekunden', '{s} segundos'], hpMin1: ['a minute', 'einer Minute', 'un minuto'], hpMins: ['{m} minutes', '{m} Minuten', '{m} minutos'],
     hpWork: ['{n} is working on it.', '{n} arbeitet daran.', '{n} está en ello.'],
     hpStuck: ['{n} has not looked in yet.', '{n} hat noch nicht reingeschaut.', '{n} aún no ha mirado.'],
-    hpStuckS: ['Tap the button: the text is copied and {n} opens. Paste it, send it, come back. The result lands here.', 'Tipp auf den Knopf: Der Text wird kopiert und {n} geht auf. Einfügen, senden, zurückkommen. Das Ergebnis landet hier.', 'Toca el botón: el texto se copia y {n} se abre. Pégalo, envíalo y vuelve. El resultado llega aquí.'],
+    hpStuckS: ['Tap below, paste the sentence in {n}, send it. The result lands here.', 'Unten tippen, den Satz in {n} einfügen, senden. Das Ergebnis landet hier.', 'Toca abajo, pega la frase en {n} y envíala. El resultado llega aquí.'],
     hpWake: ['Wake {n}', '{n} wecken', 'Despertar a {n}'], hpWoken: ['Copied. Open {n} again', 'Kopiert. {n} nochmal öffnen', 'Copiado. Abrir {n} otra vez'],
     hpStop: ['Stop', 'Stopp', 'Parar'], hpShut: ['Close', 'Schließen', 'Cerrar'], hpMore: ['{i} more', '{i} weitere', '{i} más'],
     hpNet: ['No internet. It goes on by itself.', 'Kein Internet. Es geht von selbst weiter.', 'Sin internet. Sigue solo.'],

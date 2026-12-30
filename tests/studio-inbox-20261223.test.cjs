@@ -231,7 +231,8 @@ function world(o) {
     const bg = log.bg.splice(0); await Promise.all(bg);
     return { status: r.status, j: await r.json() };
   };
-  const tick = () => call('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
+  /* 30 Dec 2026: rounds are a minute apart in real life; two within the same millisecond would find the queue still busy (busy_until < now), so the clock moves on first */
+  const tick = async () => { const t = Date.now(); while (Date.now() - t < 2) await new Promise((r) => setTimeout(r, 1)); return call('', { action: 'tick' }, { 'x-tick': 'tick-fixture' }); };
   return { tables, log, call, tick, own };
 }
 

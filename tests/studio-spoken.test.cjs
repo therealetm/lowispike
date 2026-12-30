@@ -37,7 +37,11 @@ test('the texts are written in the creator\'s style and in the exact shape of th
     /* changed 9 Dec 2026 (the text writer, studio-ai/write.ts): the examples' shape is measured there (shapeOf) and told to the model */
     assert.match(WR, /export function shapeOf\(list: string\[\]\)/);
     assert.match(WR, /the examples have " \+ sh\.min \+ " to " \+ sh\.max \+ " words/);
-    assert.match(AI, /spoken: \[0, 20\], transcribe: \[0, 40\], edit: \[0, 20\]/, 'everyone signed in, with a daily limit (the owner has none)');
+    /* changed 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the texts come from the person's own assistant, so the app's daily
+       numbers per action are gone; a member may have 12 jobs open and send 400 a day, counted where the jobs are written down */
+    assert.deepStrictEqual([...AI.matchAll(/await take\(\w+, "(\w+)"/g)].map((m) => m[1]), ['profile'], 'the only thing still counted is reading a public profile page, which is no AI and is left out of the app\'s daily AI stop');
+    const HP = fs.readFileSync(path.join(__dirname, '../supabase/functions/_shared/helper.ts'), 'utf8'); assert.match(HP, /H_OPEN = 12\b/); assert.match(HP, /H_DAY = 400\b/);
+    assert.match(AI, /const w = await who\(req, "spoken"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401/, 'members only');
 });
 
 test('the recorder: own camera, the text stays on top and is drawn into the video, tap to start and pause, hold to record, read aloud, swipe to the next text', () => {

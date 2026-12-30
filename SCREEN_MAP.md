@@ -652,6 +652,14 @@ Replaces the counts, sub-tabs and grid described in the entries of 16 and 27 Dec
 - **Make a video, sorts, place, clothes (30 Dec 2026, later; where older lines differ, this one holds)**: top to bottom: two sorts (You talk | Text video), You | Like this, Place | Clothes, the words, for a text video "Who puts the text on it?", the big button. `rx-spot` = "Where are you in it?", `rx-wear` = "What do you wear?": one row per choice with its picture and a tick. A finished text video without text has "Put my text on it" first; it opens `part` (the Studio's text page) with the text on it.
 - **The menu behind the profile picture:** the account, then groups of tiles two across: About you, You in your videos · AI · Your work · Only you (owner).
 
+## Studio: the status line and connecting by one tap (30 Dec 2026; `studio/helper.js`, `studio/connect.js`; DECISIONS.md "the Creator Studio has no AI of its own")
+
+- Any AI tap in the Studio: the button shows that it works, and one slim line sits above the dock (above the page's own button when a page is open): what is being made, "is taking it" / "is working on it" with a clock, X to stop. It goes when the result is in place. Several at once: the newest, with "n more".
+- The line's other faces: "back in about a minute" (the assistant looks in every minute), "has not looked yet" with one button that copies a sentence and opens the assistant, failed with the reason and Close. It never covers the bottom button and is announced politely to screen readers.
+- Nobody connected: the connect page opens on that tap, once: one button (copies the sentence, opens the assistant), three short steps, the link and the code for people who have none yet. When the assistant is there the page says so, closes by itself and the tap goes on. Back leaves everything as it was.
+- "Send to …" on a video: a connected assistant takes it by itself ("is here and takes it now"); the paste way stays for everybody else.
+- Free Food video: "What is on the plate?" is typed. The label button and the credit shop are gone from the Studio.
+
 ## Studio: a video on its way, preview and Approve (29 Dec 2026, night; DECISIONS.md "Preview first, then your OK")
 
 The page `handoff` (`studio/handoff.js`) now follows one video from sending to finished; opened from its tile on the front page, from the Food video page, from the Make a video room and from the note.

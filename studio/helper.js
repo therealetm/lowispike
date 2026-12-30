@@ -155,7 +155,7 @@
     if (j) {
       var x = sayOf(j.s, j.at ? Math.round((Date.now() - j.at) / 1000) : 0, j.lost), more = JOBS.length > 1 ? ' · ' + t('hpMore', {i: JOBS.length - 1}) : '';
       if (x.stuck) wakeUrl();
-      return {stuck: x.stuck, h: row((j.s && j.s.title || t('hpName')) + more, x.say, x.sub, '<em class="sh-c" aria-hidden="true">' + clock(Math.round((Date.now() - j.t0) / 1000)) + '</em><button type="button" class="sh-x" data-sh="stop" aria-label="' + esc(t('hpStop')) + '">' + X + '</button>', !x.stuck) + (x.stuck ? wakeBtn() : '')};
+      return {stuck: x.stuck, h: row((j.s && j.s.title || t('hpName')) + more, x.say, x.sub, (x.stuck ? '' : '<em class="sh-c" aria-hidden="true">' + clock(Math.round((Date.now() - j.t0) / 1000)) + '</em>') + '<button type="button" class="sh-x" data-sh="stop" aria-label="' + esc(t('hpStop')) + '">' + X + '</button>', !x.stuck) + (x.stuck ? wakeBtn() : '')};
     }
     if (!NOTE) return null;
     var shut = '<button type="button" class="sh-x" data-sh="shut" aria-label="' + esc(t('hpShut')) + '">' + X + '</button>';
@@ -171,7 +171,7 @@
   function paint() {
     if (!D.body) return; var x = core() ? html() : null, b = D.getElementById('shBar'); if (!x && !b) return; b = bar();
     var h = x ? x.h : ''; if (b.__h !== h) { var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-sh'); b.innerHTML = h; b.__h = h; if (a) { var f = b.querySelector('[data-sh="' + a + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } } }
-    b.hidden = !x; if (x) place(b); D.documentElement.classList.toggle('sh-on', !!x);
+    b.hidden = !x; b.classList.toggle('is-stuck', !!(x && x.stuck)); if (x) place(b); D.documentElement.classList.toggle('sh-on', !!x);
     D.documentElement.style.setProperty('--sh-h', x ? b.offsetHeight + 'px' : '0px');
   }
   function tock() { var c = bar().querySelector('.sh-c'), j = lead(); if (!bar().hidden) place(bar()); if (c && j) c.textContent = clock(Math.round((Date.now() - j.t0) / 1000)); if (Date.now() % 5000 < 1000 || (j && j.s && j.s.state === 'queued')) { var h = html(); if (h && h.h !== bar().__h) paint(); } }

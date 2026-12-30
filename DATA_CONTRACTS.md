@@ -282,6 +282,8 @@ Written by lowi-ai `fyfill` (service role) the first time anyone taps ✨ Words 
 
 ## Studio text engine: `studio-ai` write, run, stop, study (10 Dec 2026)
 
+> 30 Dec 2026: the texts are written by the person's own assistant. The request and the events below still hold; what changed (no stream, 202 while it works, no provider) is under "Studio asks" at the end of this file.
+
 The contract between the Studio on the phone (`studio/live-core.js`, `studio/live.js`) and the edge function `studio-ai` (`supabase/functions/studio-ai/index.ts` routes, `engine.ts` pure, `run.ts` I/O). Sections 1 to 9 below are the agreed contract, copied verbatim from the 10 Dec 2026 design (§3.1 to §3.9 are "Engine 1" to "Engine 9" here; other section numbers point into that design: §4.x is the engine, described in ARCHITECTURE.md, §5.x the screen, in SCREEN_MAP.md). "As implemented" after them lists what the server does on top, and the two tables follow.
 
 ### Engine 1 `write`: request
@@ -961,3 +963,22 @@ On the phone: `lowi.me.place` = the question about the place was asked once.
 - `courses_list()` (anon, authenticated) -> the newest five live ones `[{id, at, t, items}]`. `course_save({title, items, tell})` and `course_drop(id)`: the app's owner only (`is_app_owner()`). `v` is an own upload `media/<uid>/course-*.mp4|mov|webm` or a TikTok, Instagram or YouTube link; at most twelve.
 - On the phone: `lowi.course.v1` `{at, list, done: {id: time}, step: {id: n}}`. Done and the place are kept on this phone only.
 - Notification route `course:<id>` (`lis-push.js`).
+
+## Studio asks: the person's own assistant does every AI action (30 Dec 2026)
+
+Every request below that says "ask" needs `ask_id` (a uuid the phone makes, one per tap; for `studio-ai` `write` the run's id) and `ui` (en, de, es). Used by `studio-ai` (`write`, `captions`, `spoken`, `words`, `translate`, `remix`, `style`, `transcribe`, `edit`, `fill`), `ai-media` (`plan` with `room:"studio"`, `remix_read`, `remix_script`, `remix_hook`), `knowledge` (`ask`), `knowledge-voice` (`voice`), and the `tx` queue for the owner's transcripts.
+
+| Answer | Meaning |
+|---|---|
+| 202 `{waiting:true, ask, step, state, show?}` | the assistant has it; `show`: events that can be shown already. Send the SAME request again when `ask_state` says it moved on |
+| 200 | the answer, as before 30 Dec 2026 |
+| 428 `{error:"connect_first"}` | nobody is connected |
+| 409 `{error:"app_old"}` | no `ask_id`: an app version from before |
+| 429 `helper_full` / `helper_day` | 12 open, or 400 in a day |
+| 502 `helper_failed` (`why`) / `stopped` | it could not do it, or the person stopped it |
+
+- Phone side of the line (`studio-mcp`, signed in): `{action:"ask_state", ask, seen, wait}` → `{state: queued|working|done|failed|stopped|none, step, title, note, why, waits, sec, line: {state: on|soon|away|off, sec}, key}`, held open up to 20 s until `key` changes; `{action:"ask_stop", ask}`; `{action:"line", open:true}` (the person is in the Studio).
+- Assistant side (its key): tool `studio_work {wait, wake?}` or `GET /work?wait=25`; tool `studio_answer {id, answer | note | why}` or `POST /answer`. A job: `{id, kind, title, lands_in, language, do (the plain instruction), files: [{url, type, what}] (addresses for one hour), links: [{url, what}], make_file? {put_it_at, how}, answer_format (JSON Schema)}`. Files it makes go through `make_file` into the private store.
+- Tables (service role only): `studio_ai_asks` (one row per step of a tap; unique `(uid, ask, step)`; `keep` is what the server needs again; forgotten after two days), `studio_ai_line` (when the assistant last asked, how long that request stays open, its usual gap, an own incoming address if it has one). Files: bucket `studio-assistant`, `<uid>/asks/<ask>/…`.
+- Phone storage `lowi.studio.asks.v1`: `{fingerprint: {id, at, go?, told?}}`, 36 h, no words of the person in it.
+- `studio-ai` `write`: JSON only, no stream. Its events are the ones listed under "Studio text engine" without `thought`, `checkSkip`, `light` and `study`; `writer`, `editor`, `model` are empty and `calls` is 0. `run` finishes a run when the answer is in. `study` returns only structures worked out earlier. The self-test is gone.

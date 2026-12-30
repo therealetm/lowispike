@@ -249,7 +249,7 @@ Slice 1 (Studio > Profile > Camera, her on your shoulder, record and save), slic
 - **User-visible outcome:** ✨ New texts and Spoken give plain, complete sentences shaped like the swipe file, without dashes, slashes or fragments; Misty answers normal questions from her own knowledge and the files.
 - **Files in scope:** `supabase/functions/studio-ai/{index,write,legacy}.ts`, `supabase/functions/knowledge/index.ts`, `studio/accounts.js`, `studio/video-machine.js`, `studio/spoken.js`, `tests/studio-write.test.cjs`.
 - **Acceptance:** tests pass; the deploy's self-tests show the new texts without dashes or slashes and Misty answering a general question without refusing.
-- **Later:** delete `legacy.ts` and the before/after part of the self-test once the comparison is no longer wanted.
+- **Later:** done 30 Dec 2026: `legacy.ts` and the self-test are gone (the old prompt lives on as `tests/studio-legacy-writer.ts` for one comparison).
 
 ## LS-STUDIO-ENGINE — The Studio's text engine: a Writer and an Editor, built on viral structure (10 Dec 2026)
 

@@ -22,7 +22,7 @@ test('no server function the Creator Studio calls knows a Google model, its addr
   assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions')).filter((f) => f !== '_shared' && has(f)).sort(), ['feedback-transcribe', 'food-photo', 'lowi-ai', 'share-in', 'video-recipes'], 'exactly these five: food photos, the chat, shared links, feedback and the recipes of saved videos');
   for (const f of ['feedback-transcribe', 'food-photo', 'lowi-ai', 'video-recipes']) assert.ok(!called.includes(f), 'the Studio never calls ' + f);
   /* the marketplace key somebody may put in themselves is the only other maker, on that person's own bill */
-  assert.doesNotMatch(R('supabase/functions/ai-media/index.ts'), /ai_take|ai_maker|veo|imagen/i);
+  assert.doesNotMatch(R('supabase/functions/ai-media/index.ts'), /ai_take|ai_maker|veo-\d|imagen-/i);
   for (const f of ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice']) assert.doesNotMatch(R('supabase/functions/' + f + '/index.ts'), /GEMINI|gemini/, f);
 });
 

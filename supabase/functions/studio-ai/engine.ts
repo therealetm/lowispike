@@ -374,7 +374,7 @@ export const ENG_CALIBRATION = [
   "- for a weight-loss creator: \"the love you receive from someone who knows how to be alone is like being chosen by a cat\" → niche 1, sense 2",
   "- for a weight-loss creator: \"in a crowded market the ones who stay consistent win while competitors quit by tuesday\" → niche 1",
   /* 10 Dec 2026 (review of owner message 13): in-niche logic failures, the kind the Editor passed (the self-test's planted texts are
-     different ones, legacy.ts PLANTED, so the self-test does not measure recall of these lines) */
+     different ones, tests/studio-legacy-writer.ts PLANTED) */
   "- \"in my kitchen the ones who prep simple meals win while everyone else gives up by friday\" → sense 2, roles_ok false (a kitchen has no rivals: the frame was moved, its logic was not)",
   "- \"my grandma never bought diet food in her life / she just never bought food that was made for diets\" → payoff 1 (the second line repeats the first: twist is empty)",
   "- \"eating cake at a party is like reading a map in the dark\" → sense 2 (no clear because: the comparison needs explaining)",

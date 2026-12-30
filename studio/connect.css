@@ -227,6 +227,7 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 html.st-hub .sh-bar{bottom:calc(var(--nav-b,72px) + 8px)}
 .sh-bar[hidden]{display:none}
 .sh-r{display:flex;align-items:center;gap:10px}
+.sh-bar.is-stuck .sh-r{align-items:flex-start}
 .sh-spin{flex:none;width:18px;height:18px}
 .sh-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .sh-t b{font-size:15px;line-height:19px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

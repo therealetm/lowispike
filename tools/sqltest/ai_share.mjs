@@ -1,0 +1,41 @@
+/* supabase/tx/ai_share_20261230.sql on a real Postgres in memory. Not part of `node --test`. Run it by hand like studio_lock.mjs:
+     mkdir /tmp/sqltest && cd /tmp/sqltest && npm init -y && npm install @electric-sql/pglite
+     cp <repo>/tools/sqltest/ai_share.mjs . && REPO=<repo> node ai_share.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const R = (process.env.REPO || process.cwd()).replace(/\/$/, '') + '/supabase/tx/', db = new PGlite(), x = (s) => db.exec(s), q = async (s) => (await db.query(s)).rows;
+let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'ok   ' : 'FAIL ') + m); };
+const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0'), O = id(1), P = id(2), M = id(3), G = id(4);
+await x(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+grant usage on schema public to anon, authenticated, service_role; create schema auth; grant usage on schema auth to anon, authenticated;
+create table auth.users (id uuid primary key, is_anonymous boolean default false, raw_app_meta_data jsonb default '{}'); create table public.app_admins (user_id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;`);
+const lock = fs.readFileSync(R + 'studio_lock_20261208.sql', 'utf8'); await x(/create or replace function public\.ai_tier[\s\S]*?\$f\$;/.exec(lock)[0]);
+await x(`insert into auth.users (id, is_anonymous, raw_app_meta_data) values ('${O}', false, '{}'), ('${P}', false, '{}'), ('${M}', false, '{"lowi_member_until":"2099-01-01T00:00:00Z"}'), ('${G}', true, '{}'); insert into public.app_admins values ('${O}');`);
+for (let i = 100; i < 260; i++) await x(`insert into auth.users (id) values ('${id(i)}')`);
+const sql = fs.readFileSync(R + 'ai_share_20261230.sql', 'utf8'); await x(sql); await x(sql);
+const as = async (r, u, s) => { await x(`set t.uid = '${u}'; set role ${r}`); try { return (await q(s))[0]; } catch (e) { return e.message; } finally { await x('reset role'); } };
+const st = async (u) => (await as('service_role', '', `select public.ai_share_state('${u}') as z`)).z, take = async (u, k = 'photo') => (await as('service_role', '', `select public.ai_share_take('${u}', '${k}') as z`)).z, give = async (u, k = 'photo') => (await as('service_role', '', `select public.ai_share_give('${u}', '${k}') as z`)).z;
+const a = await st(P); console.log(JSON.stringify(a));
+ok(a.of === 20 && a.left === 20 && a.used === 0 && a.on === true && !a.member && !a.owner, 'nobody here yet: the biggest share');
+ok(/^\d{4}-\d\d-\d\dT2[23]:00:00Z$/.test(a.until), 'full again at midnight in Berlin, told as a moment');
+ok((await q('select count(*)::int n from public.ai_share_day'))[0].n === 0, 'looking does not start a day');
+ok((await st(G)).of === 6 && (await st(M)).of === 80 && (await st(M)).member, 'a guest gets the smallest, a member four times as much');
+const t = await take(P, 'words'); ok(t.ok && t.left === 19 && t.used === 1, 'one tap is one');
+ok((await give(P, 'words')).left === 20, 'what did not work is given back'); ok((await give(P, 'words')).used === 0, 'never below nothing');
+await take(P, 'words'); await take(P, 'photo'); await take(P, 'PHOTO!'); ok(JSON.stringify((await q(`select kinds from public.ai_share_day where uid = '${P}'`))[0].kinds) === '{"photo":2,"words":1}', 'counted by kind, nothing else is kept');
+for (let i = 0; i < 17; i++) await take(P); const no = await take(P); ok(no.ok === false && no.why === 'mine' && no.left === 0 && (await st(P)).used === 20, 'the share is used up: refused, not counted');
+await x(`update auth.users set raw_app_meta_data = '{"lowi_member_grant":true}' where id = '${P}'`); ok((await take(P)).ok === true && (await st(P)).left === 59, 'who becomes a member goes on at once');
+await x(`insert into public.ai_share_day (day, uid, cap, used) select public.ai_share_today() - 1, id, 10, 3 from auth.users where id::text > '${id(99)}'`);
+ok((await st(G)).of === 4 || (await st(G)).of === 6, 'guest'); const n = await st(id(120)); ok(n.of === 6, '160 people yesterday: the share gets smaller, never below the smallest (700 / 160 = 4 -> 6), is ' + n.of);
+await x(`delete from public.ai_share_day where day < public.ai_share_today() and uid::text > '${id(150)}'`); ok((await st(id(120))).of === 13, '51 people: 13 each');
+const f = await take(id(120)); await x(`insert into public.ai_share_day (day, uid, cap, used) select public.ai_share_today(), id, 6, 1 from auth.users where id::text > '${id(120)}'`);
+ok(f.of === 13 && (await st(id(120))).of === 13, 'more people come: a number that was given stays all day');
+await x(`update public.ai_share_set set pot = 10`); const all = await take(id(121)); ok(all.ok === false && all.why === 'all' && all.left === 0, 'the pot is empty: everybody waits');
+ok((await take(O)).ok === true && (await st(O)).owner === true, 'the owner is never stopped');
+await x(`update public.ai_share_set set pot = 700, on_ = false`); ok((await take(id(122))).why === 'off' && (await st(id(122))).left === 0, 'switched off: stops at once'); await x(`update public.ai_share_set set on_ = true`);
+ok((await as('authenticated', P, 'select public.ai_share_me() as z')).z.member === true && (await as('authenticated', '', 'select public.ai_share_me() as z')).z === null, 'a person reads only their own number');
+for (const [r, s] of [['anon', 'select public.ai_share_me()'], ['authenticated', `select public.ai_share_take('${P}', 'photo')`], ['authenticated', `select public.ai_share_give('${P}', 'photo')`], ['authenticated', `select public.ai_share_state('${O}')`], ['authenticated', 'select * from public.ai_share_day'], ['authenticated', 'select * from public.ai_share_set'], ['anon', 'select * from public.ai_share_day']]) ok(/permission denied/.test(String(await as(r, P, s))), r + ' may not: ' + s.slice(0, 48));
+await x(`delete from auth.users where id = '${P}'`); ok((await q(`select count(*)::int n from public.ai_share_day where uid = '${P}'`))[0].n === 0, 'a deleted account leaves nothing');
+console.log(bad ? bad + ' FAILED' : 'all good'); process.exit(bad ? 1 : 0);

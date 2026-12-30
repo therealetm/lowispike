@@ -5813,6 +5813,46 @@ the account left the payment running with nobody able to sign in and end it.
 - The privacy page names the payment service (it did not).
 - Not done here, because a lawyer has to say how: terms of use, the 14-day withdrawal with its own button, ending without signing in, and the
   confirmation by email.
+
+## 30 Dec 2026, evening: instant things: the app's own AI again
+
+**Emmanuel:** "Your update made a lot of things pretty much unusable. For example, [the assistant] always has to confirm, or the person has to always
+go into [it] for every action." · "the YouTube and everything when it comes to transcription and downloading ... was working perfectly fine with
+Gemini ... some of the things where we need instant and fast things and seamless things are working better with Gemini. Obviously all the heavy stuff
+work better with [the assistant]" · "you should have disclaimed that and made it clear, or even made the decision" · "maybe giving them the free
+things, but then capping it and adding a payment there" · "verteile die KI Sachen schlau ... with all the right caps, making it clear" · "I guess the
+more people use the free credits, the less they get or something. I don't know. You decide, do the smart".
+
+**This replaces "the Creator Studio has no AI of its own" (the same day) for everything a person waits for.** That decision was right about the
+quota and wrong about the wait: a chat assistant looks in every minute or so, asks "are you sure", and cannot open many videos. Said plainly here so
+nobody moves these things back a second time.
+
+**Decision:**
+- **Instant: the app's own AI, inside the request.** The words of a video link (TikTok, Instagram, YouTube up to 15 minutes), a recording written
+  down, the smart cut, translate, "in your words", "write like", labels from a food photo, how a video is built, scripts and first lines, a question to
+  the Knowledge, texts up to 12 at a time, the owner's queue of saved videos (YouTube in parts of five minutes, up to six hours).
+- **Big: the person's own assistant.** Pictures, videos, voices, and a big batch of texts a person sends on purpose (10, 20 or 30 in one go).
+- **It takes over by itself, in one direction only.** When the instant road cannot (the day's share is used up, the AI is busy, it cannot read this
+  video) and an assistant is connected, the same tap goes there. Nobody connected: the page says what is the matter and when it is over. A big thing
+  never falls back to the app's AI.
+- **One daily share for everything free**: food photos in the chat and the Studio's instant things count in one number, so there is one bar. The app has
+  one pot a day (700); a share is the pot divided by the people who are here today (or were yesterday), never under 6 and never over 20. It is fixed for a
+  person with their first tap of the day, so a number never shrinks while somebody looks at it. Guests get 6. Members get four shares and half a pot
+  more when the pot is empty: that is what paying unlocks. The day turns at midnight in Berlin. One tap is one, however many questions it takes; what did
+  not work is given back. All five numbers are one row in the database (`ai_share_set`), with a switch that turns everything off.
+- **Every free model has a number of its own.** One that is used up hands over to the next; the owner's queue asks the people's model last.
+- The YouTube seconds are a hard cut on the server, not a wish in the prompt.
+- An app version from before that noon works too: the answers come back in the old shape.
+
+- **What a person sees of it:** a bar with a real number where a photo or a tap is spent, never a guess (nothing is shown while the number is not known);
+  the waiting line promises no time, never lies over the camera, and explains the assistant's part in three steps when it is tapped, not by itself.
+- **The camera is called what it is**: Dual camera, TikTok + YouTube from one take (Emmanuel: "You just call it the camera as if it's nothing special").
+
+**Consequences:** `supabase/functions/_shared/helper.ts` (road 1, `hQuick`; copied by `scripts/sync-helper.cjs`), `supabase/tx/ai_share_20261230.sql`,
+`tools/sqltest/ai_share.mjs`, `tests/instant-ai-20261230.test.cjs`, DATA_CONTRACTS.md "The daily share", `ai-share.js`, `studio/plan.js`,
+`studio/helper.js`, `tests/daily-share-20261230.test.cjs`. The privacy page names the Creator Studio beside
+Google Gemini again.
+
 ## 30 Dec 2026 (night): small quick lookups run on Gemini in the app; no more "looks in again" promises
 
 Emmanuel, with a screenshot of the Food video page ("What is on your photo — Muse looks in again in about 25 seconds"):
@@ -5834,6 +5874,19 @@ add it in here too." Claude was busy, so Misty built it.
 - **Consequences:** `tests/food-photo-gemini-20261230.test.cjs`; the first test of `tests/studio-own-ai-20261230.test.cjs` now
   allows Gemini in `ai-media` for the plan read only. A fresh person with no Muse connected gets the food list back in
   seconds and corrects it in the plate box; the Creator door (members) still stands in front of the Studio read, unchanged.
+
+## 30 Dec 2026 (night): the two halves joined
+
+The entry above and "instant things: the app's own AI again" were built at the same time by two helpers, for the same complaint. Joined, this holds:
+
+- **One road, one count.** The meal photo of a Food video goes over `helper.ts` like every other instant thing (`ai-media` holds no key and no
+  address of Google's) and costs one of the daily share. `via` stays, and the page still says who read it. The separate counter
+  (`fn_rate_take`, subject `<uid>:photo`) is not used for it.
+- **One sentence while nobody has taken it**: `hpNotYet`. After 75 seconds of that the slim line offers "Show me": three steps, the first is
+  the button "Copy to {n}". No number of seconds is promised anywhere, also not a true one.
+- The heartbeat and the gate on "Send to Muse" (below) stand as they were built.
+- Two helpers can work at the same time. Whoever releases looks at `origin/main` first and joins, never overwrites. The joining is
+  tested by running the function, not by reading it: here a line got lost between the two versions and every photo would have failed.
 
 ## 30 Dec 2026 (night): the heartbeat — a working Muse pings the app, and the app shows the last word
 

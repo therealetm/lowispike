@@ -95,6 +95,9 @@ test('allowance: today\'s checks left, as the server said; a new day forgets it'
     assert.strictEqual(M.left(), null, 'yesterday\'s count does not block today');
     localStorage.setItem('lowi.mealsnap.left', JSON.stringify({ day: M.dayKey(), left: 0, limit: 3 }));
     assert.strictEqual(M.left(), null, 'a count saved today under the old limit of 3 does not block photo 4 to 10');
+    /* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the number is a share now, the same for photos and Studio taps, and can be 6 to 80; it lives until the server's moment, not only the phone's day */
+    M.setLeft(4, 6, { until: new Date(Date.now() + 3600e3).toISOString() }); assert.deepStrictEqual(M.left(), { left: 4, limit: 6 }, 'a share of 6 is a real one');
+    M.setLeft(0, 12, { until: new Date(Date.now() - 1000).toISOString() }); assert.strictEqual(M.left(), null, 'the moment it fills again, nothing blocks any more');
 });
 
 test('LowiFoodAI sends the time zone, keeps the count, and says "limit" with the typed-meal way out', async () => {
@@ -110,7 +113,7 @@ test('LowiFoodAI sends the time zone, keeps the count, and says "limit" with the
     global.fetch = async () => ({ ok: false, status: 429, json: async () => ({ error: 'limit', limit: 10, left: 0 }) });
     await assert.rejects(A.analyse('data:image/jpeg;base64,QUJD', { token: 't' }), e => e.code === 'limit');
     assert.deepStrictEqual(global.LowiMealSnap.left(), { left: 0, limit: 10 });
-    for (const l of ['en', 'de', 'es']) assert.ok(A.strings[l].limit && /\b10\b/.test(A.strings[l].limit) && !/\b3\b/.test(A.strings[l].limit), l + ' limit text says 10');
+    for (const l of ['en', 'de', 'es']) assert.ok(A.strings[l].limit && !/\d/.test(A.strings[l].limit), l + ': no number in the limit text');   /* 30 Dec 2026, evening: the share is not the same every day; the bar shows the real number (ai-share.js). Before: it said 10 */
     assert.match(A.strings.en.limit, /unlimited/);
     delete global.fetch; delete global.LOWI_CFG; delete global.LowiMealSnap;
 });

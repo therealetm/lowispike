@@ -51,8 +51,8 @@ const engTok = (s: unknown) => engNk(s).split(" ").filter(Boolean);
 export const engClip = (s: unknown, n: number) => String(s == null ? "" : s).replace(/\u0000/g, "").replace(/\r/g, "").replace(/<{3,}|>{3,}/g, "").trim().slice(0, n);
 export const engLineCount = (t: string) => String(t || "").split("\n").map((l) => l.trim()).filter(Boolean).length;
 export const engMax = (sec: number) => Math.floor(Number(sec) * 3) + 2;
-/* n target parts -> spare slots, so a run stays at 1 Writer group (n <= 6) or 2 groups (n <= 12) */
-export const engSpares = (n: number) => n <= 6 ? Math.max(0, Math.min(2, 6 - n)) : Math.max(0, Math.min(2, 12 - n));
+/* n target parts -> spare slots, so a run stays at 1 Writer group (n <= 6) or 2 groups (n <= 12); a big batch gets two more */
+export const engSpares = (n: number) => n > 12 ? 2 : n <= 6 ? Math.max(0, Math.min(2, 6 - n)) : Math.max(0, Math.min(2, 12 - n));
 export const engContent = (s: unknown) => engTok(s).filter((w) => w.length > 2 && !ENG_STOP.has(w) && !/^\d+$/.test(w));
 export const engViews = (v: number) => v >= 1e6 ? (Math.round(v / 1e5) / 10) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "K" : String(v || 0);
 
@@ -106,11 +106,12 @@ export function engReq(b: Record<string, unknown>) {
     targets.push({ id, sec: Math.max(3, Math.min(60, Number(t.sec) || 7)), text: engClip(t.text, 600) });
   }
   if (kind === "broll" && !targets.length) return null;
-  const n = kind === "spoken" ? Math.max(1, Math.min(12, Math.round(Number(b.n) || 6))) : targets.length;
+  /* 30 Dec 2026: by:"own" = a big batch for the person's own assistant (the camera's stack, up to 30); everything else is answered at once */
+  const by = kind === "spoken" && b.by === "own" ? "own" : "", n = kind === "spoken" ? Math.max(1, Math.min(by ? 30 : 12, Math.round(Number(b.n) || 6))) : targets.length;
   const a = (b.account || {}) as Record<string, unknown>;
   const account = { id: engClip(a.id, 60), name: engClip(a.name, 80), handle: engClip(a.handle, 60), bio: engClip(a.bio, 400), about: engClip(a.about, 4000),
     angles: engArr(a.angles, 20, 80), followers: Math.max(0, Math.floor(Number(a.followers) || 0)) };
-  return { run: run.toLowerCase(), kind, lang, ui, targets: kind === "broll" ? targets : [], n, account, liked: engArr(b.liked, 20, 300), avoid: engArr(b.avoid, 60, 300),
+  return { run: run.toLowerCase(), kind, by, lang, ui, targets: kind === "broll" ? targets : [], n, account, liked: engArr(b.liked, 20, 300), avoid: engArr(b.avoid, 60, 300),
     ask: engClip(b.ask, 500), paste: engClip(b.paste, 1200), pool: engPool(b.pool, 60), stream: b.stream !== false };
 }
 
@@ -227,7 +228,7 @@ type EngSlot = { slot: number; target: string | null; sec: number; max: number; 
 export function engPlan(x: { kind: string; lang: string; targets: { id: string; sec: number }[]; n: number; pool: EngEx[]; dna: { niche?: string; pains?: string[]; angles?: string[] };
   wish?: { topic: string; only: null | { ok: boolean; ids: string[] } } | null; recentDonors?: string[]; recentAngles?: string[]; run: string; paste?: EngEx | null; stats?: Record<string, { ok: number; bad: number }> }) {
   const spoken = x.kind === "spoken";
-  const slots: EngSlot[] = (spoken ? Array.from({ length: Math.max(1, Math.min(12, x.n)) }, (_v, i) => ({ id: null as string | null, sec: 0, i })) : x.targets.map((t, i) => ({ id: t.id as string | null, sec: t.sec, i })))
+  const slots: EngSlot[] = (spoken ? Array.from({ length: Math.max(1, Math.min(30, x.n)) }, (_v, i) => ({ id: null as string | null, sec: 0, i })) : x.targets.map((t, i) => ({ id: t.id as string | null, sec: t.sec, i })))
     .map((t, i) => ({ slot: i + 1, target: t.id, sec: t.sec, max: spoken ? 25 : engMax(t.sec), spare: false, donor: null, angle: "", moment: "", squeeze: false, want: 0, floor: 4 }));
   const n = slots.length, top = Math.max(...slots.map((s) => s.max)), topSec = Math.max(...slots.map((s) => s.sec));
   for (let k = 0; k < engSpares(n); k++) slots.push({ slot: n + k + 1, target: null, sec: topSec, max: top, spare: true, donor: null, angle: "", moment: "", squeeze: false, want: 0, floor: 4 });
@@ -359,7 +360,7 @@ export const engDraftText = (raw: Record<string, unknown>) => Array.isArray(raw 
   ? (raw.lines as unknown[]).map((l) => String(l == null ? "" : l).replace(/\n+/g, " ").trim()).filter(Boolean).join("\n") : String((raw && raw.text) || "");
 export function engWritePrompt(c: EngCtx, slots: EngSlot[]): string {
   const spoken = c.kind === "spoken";
-  return engPrefix(c) + "\n\nSLOTS\n" + slots.map((s) => engSlotBlock(s, spoken)).join("\n") + "\n\nWrite 2 candidates (cand 1 and 2) for each of the slots " + slots.map((s) => s.slot).join(", ") + ".\n" + engRet(spoken);
+  return engPrefix(c) + "\n\nSLOTS\n" + slots.map((s) => engSlotBlock(s, spoken)).join("\n") + "\n\n" + (slots.length > 14 ? "This is a big batch: ONE candidate (cand 1) for each slot is enough here, your best one, in place of rule 7's two. Every slot from 1 to " + slots.length + " gets its own text; two texts never tell the same thing.\n" : "Write 2 candidates (cand 1 and 2) for each of the slots " + slots.map((s) => s.slot).join(", ") + ".\n") + engRet(spoken);
 }
 export function engFixPrompt(c: EngCtx, items: { slot: EngSlot; failed: { text: string; reason: string; fix: string }[] }[]): string {
   const spoken = c.kind === "spoken";

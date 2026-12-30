@@ -123,3 +123,5 @@ html:not([data-tb-keep]) #cshWrap .csh-b.pri:disabled{box-shadow:none}
 #cshWrap .csh-x{width:48px;height:48px;left:8px;top:6px}
 #cshWrap .csh-hint{font-size:14px}
 @media (max-width:360px){#cshWrap .csh-modes{gap:2px}#cshWrap .csh-modes button{padding:8px 9px;letter-spacing:.03em}}
+/* 30 Dec 2026: the bar of today's photo checks (ai-share.js) */
+#cshWrap .csh-share:not(:empty){align-self:stretch;width:auto;margin:10px 6px 2px}

@@ -4,7 +4,7 @@ const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 export async function phone(o = {}) {
   o = { who: 'lena', lang: 'en', vw: 390, vh: 844, ...o };
-  const w = await world({ log: !!process.env.LOG, extra: async (req, u, buf) => {
+  const w = await world({ log: !!process.env.LOG, google: o.google, slow: o.slow, extra: async (req, u, buf) => {
     if (u.pathname === '/functions/v1/member') return [200, { ok: true, member: o.who === 'lena' || o.who === 'tom', owner: o.who === 'owner', open: false, cents: 9900, currency: 'eur' }];
     return u.pathname.startsWith('/functions/v1/') ? [200, { ok: false }] : null; } });
   const srv = http.createServer((req, res) => { let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(REPO, p); if (!f.startsWith(REPO)) return res.writeHead(403).end();

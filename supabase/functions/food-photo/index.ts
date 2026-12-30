@@ -15,6 +15,10 @@
 // Sharing a photo to Community reuses the read the app already has and never calls this function again.
 // Oct 27 (Emmanuel: "just to be a little bit generous... just give them 10. If they run out, they run out."): DAY_MAX
 // is now 10 photo reads a day per person, same rules (own calendar day, never more than 2 x DAY_MAX in 24 hours).
+// 30 Dec 2026 (DECISIONS.md "instant things: the app's own AI again"; Emmanuel: "They should be able to see how many free credits they
+// still have for that day. And I guess the more people use the free credits, the less they get"): a photo check is one of the person's
+// DAILY SHARE (public.ai_share_take: one number for photos and the Studio's quick buttons, DATA_CONTRACTS.md "The daily share"). limit and
+// left are that share. The count in app_metadata below is only the second road, for when the database does not answer.
 // Typed meals never come here and stay unlimited. All users still share one Google project quota: 10 a day per person
 // lowers the load, it does not guarantee Google never says busy. Max 1.5 MB image. Images and keys are never
 // logged or stored. Deploy: Supabase dashboard > Edge Functions > Deploy a new function > name "food-photo" > paste this file.
@@ -111,6 +115,17 @@ async function store(uid: string, stamps: number[]): Promise<boolean> {
     return r.ok;
   } catch (_e) { console.error("food-photo: count write failed"); return false; }
 }
+
+/* the daily share. null: no answer from the database, the old count holds. */
+type Share = { ok?: boolean; why?: string; of: number; used: number; left: number; until?: string; member?: boolean; owner?: boolean };
+async function share(fn: "take" | "give" | "state", uid: string): Promise<Share | null> {
+  const url = Deno.env.get("SUPABASE_URL"), svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"); if (!url || !svc) return null;
+  try {
+    const r = await fetch(url + "/rest/v1/rpc/ai_share_" + fn, { method: "POST", headers: { apikey: svc, Authorization: "Bearer " + svc, "Content-Type": "application/json" }, body: JSON.stringify(fn === "state" ? { p_uid: uid } : { p_uid: uid, p_kind: "photo" }) });
+    const j = r.ok ? await r.json() : null; return j && typeof j.of === "number" && typeof j.left === "number" ? j as Share : null;
+  } catch (_e) { return null; }
+}
+export const shareOut = (s: Share) => ({ limit: s.of, left: s.left, used: s.used, until: s.until, member: s.member === true, ...(s.owner ? { owner: true } : {}) });
 
 // Per worker: a burst guard, and the fallback count when the durable write is not possible.
 function burst(uid: string, durable: boolean): boolean {
@@ -263,6 +278,7 @@ function trPrompt(names: string[], portions: string[]): string {
     "If a portion is empty, return an empty string for it. Items (name | portion):\n" + rows;
 }
 async function translate(key: string, names: string[], portions: string[]) {
+  let full = false;
   for (const model of MODELS) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
@@ -273,7 +289,7 @@ async function translate(key: string, names: string[], portions: string[]) {
       }),
     });
     if (r.status === 404 || r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text())) continue;
-    if (r.status === 429) return { status: 429, body: { error: "busy", mode: "translate" } };
+    if (r.status === 429) { full = true; continue; }   /* 30 Dec 2026: every model has a free number of its own */
     if (!r.ok) return { status: 502, body: { error: "ai_failed", mode: "translate" } };
     const j = await r.json();
     const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
@@ -296,11 +312,11 @@ async function translate(key: string, names: string[], portions: string[]) {
       return { status: 502, body: { error: "ai_failed", mode: "translate" } };
     }
   }
-  return { status: 502, body: { error: "no_model", mode: "translate" } };
+  return full ? { status: 429, body: { error: "busy", mode: "translate" } } : { status: 502, body: { error: "no_model", mode: "translate" } };
 }
 
 async function gemini(key: string, image: string, mime: string, lang: string, name = "") {
-  let last = 0;
+  let last = 0, full = false;
   for (const model of MODELS) {
     const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
       method: "POST",
@@ -315,7 +331,8 @@ async function gemini(key: string, image: string, mime: string, lang: string, na
       console.error("food-photo: model unavailable", model, r.status);
       continue;
     }
-    if (r.status === 429) return { status: 429, body: { error: "busy" } };
+    if (r.status === 429) { full = true; continue; }   /* 30 Dec 2026: every model has a free number of its own: the next one takes over */
+    if (r.status >= 500) { console.error("food-photo: gemini status", r.status); continue; }
     if (!r.ok) { console.error("food-photo: gemini status", r.status); return { status: 502, body: { error: "ai_failed" } }; }
     const j = await r.json();
     const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
@@ -327,7 +344,7 @@ async function gemini(key: string, image: string, mime: string, lang: string, na
       return { status: 502, body: { error: "ai_failed" } };
     }
   }
-  return { status: 502, body: { error: "no_model", status: last } };
+  return full ? { status: 429, body: { error: "busy" } } : { status: 502, body: { error: last >= 500 ? "ai_failed" : "no_model", status: last } };
 }
 
 /* 9 Dec 2026 (security review, TICKETS.md LS-SECURITY-2026-12 item 4): one app-wide daily stop for everything this function asks
@@ -352,6 +369,7 @@ Deno.serve(async (req) => {
     const base = { ok: true, configured: !!key, limit: DAY_MAX, name: true, translate: true };
     const u = await who(req);
     if (!u) return out(req, 200, base);
+    const sh = await share("state", u.id); if (sh) return out(req, 200, { ...base, ...shareOut(sh) });
     const tz = zone(new URL(req.url).searchParams.get("tz"));
     if (await isOwner(req)) return out(req, 200, { ...base, used: 0, left: DAY_MAX, owner: true });
     const c = tally(u.stamps, Date.now(), tz);
@@ -397,6 +415,17 @@ Deno.serve(async (req) => {
   const lang = ["en", "de", "es"].includes(String(body.lang)) ? String(body.lang) : "en";
   if (!image || image.length > MAX_B64 || !/^[A-Za-z0-9+/=]+$/.test(image)) return out(req, 400, { error: "bad_image" });
   const tz = zone(body.tz), now = Date.now();
+  /* one of the daily share: counted when the read starts, given back when it fails. The owner is counted and never stopped. */
+  const go = boss || burst(u.id, true), s = go ? await share("take", u.id) : null;
+  if (go && !s && !boss) unburst(u.id);   /* the old road counts it itself */
+  if (s) {
+    if (s.ok !== true) { unburst(u.id); return out(req, 429, { error: s.why === "mine" ? "limit" : "busy", why: s.why, ...shareOut(s), left: 0 }); }
+    if (!boss && !(await appOk(u.id, "photo", 200))) { const b = await share("give", u.id); return out(req, 429, { error: "busy", ...shareOut(b || s) }); }
+    let r: { status: number; body: Record<string, unknown> };
+    try { r = await gemini(key, image, mime, lang); } catch (_e) { console.error("food-photo: request failed"); r = { status: 502, body: { error: "ai_failed" } }; }
+    if (r.status !== 200) { if (!boss) unburst(u.id); const b = await share("give", u.id); return out(req, r.status, { ...r.body, ...shareOut(b || s) }); }
+    return out(req, 200, { ...r.body, ...shareOut(s) });
+  }
   /* the owner: no daily count, no burst limit (his photo checks are not stored as stamps) */
   if (boss) {
     try { const r = await gemini(key, image, mime, lang); return out(req, r.status, { ...r.body, limit: DAY_MAX, left: DAY_MAX, owner: true }); }

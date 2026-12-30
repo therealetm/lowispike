@@ -408,10 +408,10 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=14"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=22"></script>') < at('<script src="remix.js?v=18"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=14"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=18"></script>') && at('<script src="remix.js?v=18"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=13"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=15"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=23"></script>') < at('<script src="remix.js?v=18"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=15"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=18"></script>') && at('<script src="remix.js?v=18"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=14"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="remix.js?v=18"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=11">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
@@ -704,7 +704,7 @@ test('another hook: only the first scene\'s words change; never a copied line, a
   /* 27 Dec 2026 (evening), one line rewritten: "Another hook" is on "Change the words", opened from a video that is there, so the new
      first line waits with the other changes (d.next) until "Make the video · price"; the video itself is not touched by asking */
   const nh = fnBody(UI, 'newHook'); assert.match(nh, /call\(\{action: 'remix_hook'/); assert.match(nh, /var th = subj\(d\), nx = nextOf\(d\), x = nx\.scenes\[0\];/); assert.match(nh, /nx\.hooks = not; x\.say = sy;/); assert.ok(!/resetScenes|d\.scenes = |\.pic\s*=|\.vid\s*=/.test(nh), 'the other scenes and the pictures stay');
-  assert.match(FN, /const say = RC\.cleanHook\(await h\.ask\("hook" \+ \(i \|\| ""\), \{ kind: "hook", place, schema: RC\.HOOK_SCHEMA, prompt: RC\.hookPrompt\(/);   /* 30 Dec 2026: the person's own assistant. Before: Gemini */
+  assert.match(FN, /const say = RC\.cleanHook\(await h\.ask\("hook" \+ \(i \|\| ""\), \{ kind: "hook", quick: \{[^}]*\}, place, schema: RC\.HOOK_SCHEMA, prompt: RC\.hookPrompt\(/);   /* 30 Dec 2026: the person's own assistant. Before: Gemini */
 });
 
 test('stricter words: no promised results, no body that changes, nobody else noticing (EN, DE, ES); a kilo of flour stays a kilo of flour', () => {

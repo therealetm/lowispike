@@ -34,19 +34,28 @@
   }
   function day(ms) { try { return new Date(ms - SKEW).toLocaleDateString(L, {weekday: 'short', day: 'numeric', month: 'short'}); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
 
-  /* ---------- the bar: one compartment for each 15 seconds; used, what this one takes, what stays ---------- */
+  /* ---------- the bar: one compartment for each 15 seconds; what is left (30 Dec 2026, evening: like the bar of the day's AI right
+     above it; before, a full bar meant "used up" here and "all left" there), and the lighter end is what this one takes ---------- */
   function barHTML(need) {
     var p = get(), out = '', i, a, b, n = need > 0 ? need : 0, pct = function (v) { return Math.max(0, Math.min(100, v / C.PLAN.sec * 100)); };
-    for (i = 0; i < C.PLAN.loops; i++) { a = p.used - i * C.PLAN.sec; b = a + n; out += '<span class="wk-s"><i class="is-new" style="width:' + pct(b).toFixed(1) + '%"></i><i class="is-old" style="width:' + pct(a).toFixed(1) + '%"></i></span>'; }
+    for (i = 0; i < C.PLAN.loops; i++) { b = (p.more ? p.week : p.left) - i * C.PLAN.sec; a = p.more ? b : b - n; out += '<span class="wk-s"><i class="is-take" style="width:' + pct(b).toFixed(1) + '%"></i><i class="is-left" style="width:' + pct(a).toFixed(1) + '%"></i></span>'; }
     return '<span class="wk-bar' + (p.used + n > p.week ? ' is-over' : '') + '" aria-hidden="true">' + out + '</span>';
   }
   function leftText() { var p = get(); return p.more ? t('lmMore', {u: p.used}) : t('lmLeft', {l: p.left, w: p.week}); }
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 2"/><path d="M4.500 9A8 8 0 1 1 4 13"/><path d="M4 4.500V9h4.500"/></svg>';
   function tileHTML() { var p = get(); return '<button type="button" class="bx-t bx-low bx-k-violet wk-tile" data-h="plan" aria-label="' + esc(t('lmT') + ': ' + (p.more ? leftText() : t('lmLeftA', {l: p.left, w: p.week}))) + '"><span class="bx-i wk-i" aria-hidden="true">' + ICON + '</span><span class="wk-tx"><b>' + esc(t('lmWeek')) + '</b><small>' + esc(leftText()) + '</small>' + barHTML(0) + '</span></button>'; }
 
+  /* ---------- today's share of the app's own AI (30 Dec 2026, evening): ../ai-share.js draws the bar and keeps it true ---------- */
+  var AI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.500h6L10 21l8-10.500h-6z"/></svg>';
+  function AS() { var A = W.LowiAiShare; if (A) A.load(); return A && A.get() ? A : null; }
+  function aiHTML() { var A = AS(); return A ? '<button type="button" class="bx-t bx-low bx-k-teal wk-ait" data-h="plan" aria-label="' + esc(t('lmAi') + ': ' + A.say()) + '"><span class="bx-i wk-i" aria-hidden="true">' + AI + '</span>' + A.bar('ai') + '</button>' : '<span class="wk-ai0" hidden></span>'; }
+  /* the number came after the page was drawn */
+  W.addEventListener('lowi:ai-share', function () { var e = D.querySelector('.wk-ai0'), w; if (e) { w = D.createElement('div'); w.innerHTML = aiHTML(); if (w.firstChild) e.replaceWith(w.firstChild); } if (body()) paint(); });
+
   /* ---------- the page ---------- */
   function pageHTML() {
-    var p = get(), o = '', site = H.get.replace(/^https:\/\//, '');
+    var p = get(), o = '', site = H.get.replace(/^https:\/\//, ''), A = AS(), m = W.StudioMember && W.StudioMember.state ? W.StudioMember.state() : null;
+    if (A) o += '<section class="ho-al wk-top">' + A.bar('ai') + ['lmAi1', 'lmAi2', 'lmAi3'].map(function (k) { return '<p>' + esc(t(k)) + '</p>'; }).join('') + (m && m.open === false && m.member === false && !m.owner ? '<p>' + esc(t('lmAi4')) + '</p><button type="button" class="wk-go" data-pl="join">' + esc(t('lmAiB')) + '</button>' : '') + '</section>';
     o += '<section class="ho-al wk-top"><h2>' + esc(t('lmWeek')) + '</h2><p class="wk-big">' + esc(leftText()) + '</p>' + barHTML(0) + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<p>' + esc(t('lmLim')) + '</p></section>';
     o += '<section class="ho-al wk-how"><ul class="wk-sum">' + ['lm1', 'lm2', 'lm3'].map(function (k) { return '<li><strong>' + esc(t(k)) + '</strong><small>' + esc(t(k + 's')) + '</small></li>'; }).join('') + '</ul></section>';
     o += '<section class="ho-al"><h2>' + esc(t('lmPrevT')) + '</h2><p>' + esc(t('lmPrevS')) + '</p></section>';
@@ -59,6 +68,7 @@
   function copyCode() { S.copy(H.code).then(function (ok) { coded = !!ok; paint(); clearTimeout(codeT); if (ok) codeT = setTimeout(function () { coded = false; paint(); }, 3000); }); }
   function tap(e) {
     var b = e.target.closest ? e.target.closest('[data-pl]') : null; if (!b) return; var k = b.getAttribute('data-pl');
+    if (k === 'join') return W.StudioMember && W.StudioMember.sheet('ai');
     if (k === 'get' || k === 'code') return copyCode();      /* the code is on the clipboard with the tap that opens the sign-up page */
     if (k !== 'more' || busy) return; busy = true; msg = ''; paint(); load(!get().more).then(function (ok) { busy = false; msg = ok ? '' : t('hoFail'); paint(); });
   }
@@ -84,5 +94,5 @@
     return h;
   }
   D.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-h="plan"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
-  W.StudioPlan = {took: took, get: get, known: known, load: load, open: open, tileHTML: tileHTML, lineHTML: lineHTML, cardHTML: cardHTML, key: function () { return JSON.stringify(X); }, word: t};
+  W.StudioPlan = {took: took, get: get, known: known, load: load, open: open, tileHTML: tileHTML, aiHTML: aiHTML, lineHTML: lineHTML, cardHTML: cardHTML, key: function () { return JSON.stringify(X); }, word: t};
 })();

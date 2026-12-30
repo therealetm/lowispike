@@ -15,28 +15,28 @@ const flat = (o) => JSON.parse(JSON.stringify(o));
 /* every server function a file of the Studio calls: by its address, or by its name in a call */
 const CALLED = () => { const out = new Set(); for (const f of fs.readdirSync(path.join(ROOT, 'studio')).filter((x) => /\.(js|html)$/.test(x))) { const s = R('studio/' + f); for (const m of s.matchAll(/functions\/v1\/([a-z][a-z-]+)/g)) out.add(m[1]); for (const m of s.matchAll(/\bfn: ?'([a-z-]+)'/g)) out.add(m[1]); } if (/var FN = 'studio-mcp'/.test(R('studio/connect-core.js'))) out.add('studio-mcp'); return [...out].sort(); };
 
-test('no server function the Creator Studio calls knows a Google model, its address or its key, except ai-media for the one small photo read; the other ones that do belong to the free app', () => {
-  const PROV = /generativelanguage|aiplatform\.googleapis|GEMINI_|GOOGLE_API_KEY|api\.openai|api\.anthropic/, has = (f) => fs.readdirSync(path.join(ROOT, 'supabase/functions', f)).filter((x) => /\.ts$/.test(x)).some((x) => PROV.test(R('supabase/functions/' + f + '/' + x)));
+/* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"). Emmanuel, the same day: "Your update made a lot of things pretty
+   much unusable ... some of the things where we need instant and fast things and seamless things are working better with Gemini. Obviously all
+   the heavy stuff work better with [the assistant]". What was "no function knows a Google model" is now: exactly one file does, helper.ts, and
+   everything else asks through it. Pictures, videos and voices still never touch the app's own AI. */
+test('only helper.ts knows the app\'s own AI, its address and its key; every other line of the Studio\'s functions asks through it; pictures and voices never do', () => {
+  const PROV = /generativelanguage|aiplatform\.googleapis|GEMINI_|GOOGLE_API_KEY|api\.openai|api\.anthropic/, has = (f) => fs.readdirSync(path.join(ROOT, 'supabase/functions', f)).filter((x) => /\.ts$/.test(x) && x !== 'helper.ts').some((x) => PROV.test(R('supabase/functions/' + f + '/' + x)));
   const called = CALLED(); for (const f of ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice', 'tx', 'studio-mcp', 'member']) assert.ok(called.includes(f), f + ' in ' + called);
-  for (const f of called) if (f !== 'ai-media') assert.ok(!has(f), f + ' has a provider in it');
-  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions')).filter((f) => f !== '_shared' && has(f)).sort(), ['ai-media', 'feedback-transcribe', 'food-photo', 'lowi-ai', 'share-in', 'video-recipes'], 'these six: the Studio meal-photo read, food photos, the chat, shared links, feedback and the recipes of saved videos');
+  for (const f of called) assert.ok(!has(f), f + ' has a provider in it');
+  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions')).filter((f) => f !== '_shared' && has(f)).sort(), ['feedback-transcribe', 'food-photo', 'lowi-ai', 'share-in', 'video-recipes'], 'exactly these five have a road of their own: food photos, the chat, shared links, feedback and the recipes of saved videos');
   for (const f of ['feedback-transcribe', 'food-photo', 'lowi-ai', 'video-recipes']) assert.ok(!called.includes(f), 'the Studio never calls ' + f);
   /* the marketplace key somebody may put in themselves is the only other maker, on that person's own bill */
-  assert.doesNotMatch(R('supabase/functions/ai-media/index.ts'), /ai_take|ai_maker|veo-\d|imagen-/i);
-  for (const f of ['studio-ai', 'knowledge', 'knowledge-voice']) assert.doesNotMatch(R('supabase/functions/' + f + '/index.ts'), /GEMINI|gemini/, f);
-  /* ai-media: Gemini appears in the meal-photo read only (geminiRead and its guard), never in a generation, script or video path */
-  const am = R('supabase/functions/ai-media/index.ts'), gi = [...am.matchAll(/GEMINI|gemini|generativelanguage/g)].map((m) => m.index);
-  assert.ok(gi.length > 0, 'ai-media reads the meal photo with Gemini');
-  const planAt = am.indexOf('b.action === "plan"'), imgAt = am.indexOf('b.action === "image"');
-  for (const i of gi) assert.ok(i < imgAt, 'a Gemini mention after the plan action belongs to no other action');
-  assert.ok(am.indexOf('geminiRead') > planAt || am.indexOf('geminiRead') < planAt, 'geminiRead exists');
+  assert.doesNotMatch(R('supabase/functions/ai-media/index.ts'), /ai_take|ai_maker|veo-\d|imagen-/i); assert.doesNotMatch(SYNC.src, /veo-|imagen-|-image|-tts|predictLongRunning/i, 'the instant road writes and reads, it draws and speaks nothing');
+  /* the one word ai-media says is who read the meal photo (`via`, shown on the page; 30 Dec 2026, night) */
+  for (const f of ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice']) assert.doesNotMatch(R('supabase/functions/' + f + '/index.ts').replace(/\("gemini" or "helper"\)|: "gemini",|run on Gemini in the app/g, ''), /GEMINI|gemini/i, f);
+  assert.doesNotMatch(R('supabase/functions/knowledge-voice/index.ts'), /quick:/, 'a voice is the assistant\'s');
 });
 
 test('the one way to an AI is the same file in every function that needs one', () => {
   assert.deepStrictEqual(SYNC.USES, ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice', 'tx']);
   for (const f of SYNC.USES) { assert.strictEqual(R('supabase/functions/' + f + '/helper.ts'), SYNC.note + SYNC.src, f + ': run node scripts/sync-helper.cjs'); assert.match(R('supabase/functions/' + f + '/' + 'index.ts') + (f === 'studio-ai' ? R('supabase/functions/studio-ai/run.ts') : ''), /from "\.\/helper\.ts"/); }
-  /* it speaks with nothing but the database, the private store and the assistant's own knock address */
-  const hosts = [...SYNC.src.matchAll(/fetch\(([^,]+),/g)].map((m) => m[1].trim()); assert.ok(hosts.length >= 4); for (const h of hosts) assert.ok(/^hEnv\("SUPABASE_URL"\)|^url$/.test(h), h);
+  /* it speaks with nothing but the database, the private store, the assistant's own knock address and (30 Dec 2026, evening) the app's own AI */
+  const hosts = [...SYNC.src.matchAll(/fetch\(([^,]+),/g)].map((m) => m[1].trim()); assert.ok(hosts.length >= 4); for (const h of hosts) assert.ok(/^hEnv\("SUPABASE_URL"\)|^url$|^"https:\/\/generativelanguage\.googleapis\.com\/v1beta\/models\/" \+/.test(h), h);
 });
 
 /* ---------- 2. the server's side ---------- */
@@ -47,10 +47,11 @@ function helperOf(db) {
   return { H: ctx.H, calls, stop: async (p) => { try { const v = await p; return { answer: v }; } catch (e) { const z = ctx.H.helperStop(e); if (!z) throw e; return flat({ status: z.status, ...z.body }); } } };
 }
 const SPEC = { kind: 'words', place: 'here', prompt: 'Write down the words.', schema: { type: 'OBJECT', properties: { text: { type: 'STRING' } }, required: ['text'] }, lang: 'English' };
-test('server: a tap without a name is told to open the new app, a broken person id is refused, and nothing is asked before both are right', async () => {
+/* 30 Dec 2026, evening: an app version from before that day gets the instant things too, so only the assistant's road needs the name of the tap */
+test('server: a broken person id is refused before anything is asked; a tap without a name has no road to the assistant and says so', async () => {
   const x = helperOf({ studio_ask_state: { asks: [], line: { on: true } } });
-  for (const bad of [undefined, null, '', 'x', 5, ASK + '1']) assert.deepStrictEqual(await x.stop(x.H.helper(U, bad)), { status: 409, error: 'app_old' });
   for (const bad of ['', 'owner', 'x']) assert.deepStrictEqual(await x.stop(x.H.helper(bad, ASK)), { status: 401, error: 'sign_in' });
+  for (const bad of [undefined, null, '', 'x', 5, ASK + '1']) { const h = await x.H.helper(U, bad); assert.strictEqual(h.known, false); assert.strictEqual(x.calls.length, 0); assert.deepStrictEqual(await x.stop(h.ask('s', SPEC)), { status: 409, error: 'app_old' }); }
   assert.strictEqual(x.calls.length, 0);
 });
 test('server: nobody connected ends with 428 before anything is uploaded or written; a new job ends with 202 and what can be shown', async () => {
@@ -80,7 +81,7 @@ test('server: the answer is used the moment it is there; failed, stopped, full a
 });
 test('server: every kind of job a function hands out has a name of its own for the person', () => {
   const NAMES = [...SYNC.src.slice(SYNC.src.indexOf('H_NAME'), SYNC.src.indexOf('export const hName')).matchAll(/(\w+): \["/g)].map((m) => m[1]), kinds = new Set();
-  for (const f of SYNC.USES) for (const x of fs.readdirSync(path.join(ROOT, 'supabase/functions', f)).filter((n) => /\.ts$/.test(n) && n !== 'helper.ts')) for (const m of R('supabase/functions/' + f + '/' + x).matchAll(/kind: "([a-z]+)",\s*place:/g)) kinds.add(m[1]);
+  for (const f of SYNC.USES) for (const x of fs.readdirSync(path.join(ROOT, 'supabase/functions', f)).filter((n) => /\.ts$/.test(n) && n !== 'helper.ts')) for (const m of R('supabase/functions/' + f + '/' + x).matchAll(/kind: "([a-z]+)",\s*(?:quick: [^\n]*?, )?place\b/g)) kinds.add(m[1]);
   assert.ok(kinds.size >= 10, [...kinds].join()); for (const k of kinds) assert.ok(NAMES.includes(k), k);
 });
 
@@ -145,11 +146,13 @@ test('phone: Stop takes the job back and tells the caller; a caller that leaves 
 
 /* ---------- 4. what the person reads while they wait ---------- */
 test('the line: taken, working, back in a minute, not looked in yet: each in one plain sentence with the assistant\'s name in EN/DE/ES, and only the last one asks for something', () => {
+  /* 30 Dec 2026 (night, DECISIONS.md "small quick lookups ..."): no word any more about when it looks in; "has not picked it up yet" says it for all.
+     The fourth (200 seconds of waiting, expected in a minute) therefore offers the steps now; before, it said "in about a minute" and did not. */
   for (const L of ['en', 'de', 'es']) {
     const say = phone({ L, server: () => json({}) }).H._say, l = (state, sec) => ({ state, sec: sec || 0 }), S = [say(null, 0), say({ state: 'queued', waits: 1, line: l('on') }, 0), say({ state: 'working', note: 'n' }, 0), say({ state: 'queued', waits: 200, line: l('soon', 60) }, 0), say({ state: 'queued', waits: 30, line: l('away') }, 0), say({ state: 'queued', waits: 80, line: l('away') }, 0), say({ state: 'queued', waits: 1, line: l('off') }, 0), say({ state: 'queued', waits: 5, line: l('on') }, 0, true)];
-    assert.deepStrictEqual(flat(S.map((x) => x.stuck)), [false, false, false, false, false, true, true, false], L); assert.strictEqual(S[2].sub, 'n');
+    assert.deepStrictEqual(flat(S.map((x) => x.stuck)), [false, false, false, true, false, true, true, false], L); assert.strictEqual(S[2].sub, 'n');
     for (const x of S.slice(0, 7)) { assert.ok(x.say.includes(C.HELPER.name), L + ': ' + x.say); assert.doesNotMatch(x.say + x.sub, /\{\w+\}|MCP|queue|server|token|API/i); }
-    assert.strictEqual(new Set(S.map((x) => x.say)).size >= 6, true);
+    assert.strictEqual(new Set(S.map((x) => x.say)).size, 5); for (const x of S.slice(0, 7)) assert.doesNotMatch(x.say, /\d/);
     /* a promise that was not kept is not repeated: 9 seconds after "in about a minute" ran out it says that nobody came */
     assert.strictEqual(say({ state: 'queued', waits: 200, line: l('soon', 60) }, 69).stuck, true);
   }

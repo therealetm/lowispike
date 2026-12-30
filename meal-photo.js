@@ -145,14 +145,18 @@
 
     /* ---------- the day's allowance, as the server last told us ---------- */
     const QK = 'lowi.mealsnap.left';
-    function setLeft(left, limit) {
+    /* 30 Dec 2026 (DECISIONS.md "instant things: the app's own AI again"): the number is the person's daily share now (photos and the
+       Studio's quick buttons together, 6 to 20 a day, more for members), so any limit the server names is right. more: its answer
+       (until, member, owner), for the bar (ai-share.js). A share that is full again (until) counts as not known. */
+    function setLeft(left, limit, more) {
         if (typeof left !== 'number' || !isFinite(left)) return;
-        try { root.localStorage.setItem(QK, JSON.stringify({ day: dayKey(), left: Math.max(0, Math.round(left)), limit: limit || DAY_MAX })); } catch (e) {}
-        try { root.dispatchEvent && root.CustomEvent && root.dispatchEvent(new CustomEvent('lowi:photo-left', { detail: { left, limit: limit || DAY_MAX } })); } catch (e) {}
+        const m = more || {}, until = typeof m.until === 'string' ? m.until : '';
+        try { root.localStorage.setItem(QK, JSON.stringify({ day: dayKey(), left: Math.max(0, Math.round(left)), limit: limit || DAY_MAX, until })); } catch (e) {}
+        try { root.dispatchEvent && root.CustomEvent && root.dispatchEvent(new CustomEvent('lowi:photo-left', { detail: { left, limit: limit || DAY_MAX, until, member: m.member === true, owner: m.owner === true, quiet: m.quiet === true } })); } catch (e) {}
     }
-    // Oct 27: 10 a day now. A count saved today under the old limit of 3 is stale (it would block the 4th photo on this
-    // phone before the server is even asked), so it is ignored until the server answers with the new limit.
-    function left() { try { const o = JSON.parse(root.localStorage.getItem(QK) || 'null'); if (o && o.day === dayKey() && (o.limit || DAY_MAX) >= DAY_MAX) return { left: o.left, limit: o.limit || DAY_MAX }; } catch (e) {} return null; }
+    function left() { try { const o = JSON.parse(root.localStorage.getItem(QK) || 'null'); if (o && o.day === dayKey() && !(o.limit < 6) /* the smallest share there is (server: 6); smaller is a leftover of an old rule */ && !(o.until && Date.now() >= Date.parse(o.until))) return { left: o.left, limit: o.limit || DAY_MAX }; } catch (e) {} return null; }
+    /* used up in the Studio is used up here too */
+    if (root.addEventListener) root.addEventListener('lowi:ai-share', e => { const d = e && e.detail, q = left(); if (d && (!q || q.left !== d.left || q.limit !== d.of)) setLeft(d.left, d.of, { until: d.until, member: d.member, owner: d.owner, quiet: true }); });
     const one = (k, l, n) => (n === 1 && (STR[l || lang()] || {})[k + '1']) ? k + '1' : k; /* Spanish: 'Te queda 1', not 'Te quedan 1' */
     // Oct 27 (Emmanuel: show remaining quietly, only when it matters): the count only shows once 3 or fewer are left.
     const SOON = 3;

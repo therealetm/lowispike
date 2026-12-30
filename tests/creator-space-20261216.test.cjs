@@ -59,7 +59,7 @@ test('the record button opens the camera the way the Camera tab did, and the cam
   const { SP } = boot('en', {acc: {id: 'a1', name: 'Mia'}});
   const h = SP.html({id: 'a1', name: 'Mia'}, 'vid');
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the red button stands in its own red compartment, first of the ways to make a video. Before: fixed over the foot of the page, where it covered the names of the videos under it. */
-  assert.match(h, /<button type="button" class="bx-t bx-high cs-film bx-k-red[^"]*" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span><\/span><\/span><span class="cs-mk-tx"><b>Film yourself<\/b>/, 'one record button, the same action as the old Camera tab');
+  assert.match(h, /<button type="button" class="bx-t bx-high cs-film bx-k-red[^"]*" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span><\/span><\/span><span class="cs-mk-tx"><b>Dual camera<\/b>/, 'one record button, the same action as the old Camera tab');
   assert.equal((h.match(/data-h="camgo"/g) || []).length, 1);
   assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'studio/ without hub: the camera, full screen');
   assert.match(HOME, /if \(ht0 === 'swipe' \|\| ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me'( \|\| ht0 === 'school')?\) HT = ht0;/, 'the Studio tab is remembered for the visit (29 Dec 2026: the Swipe file too, because it is no longer always the first)');   /* 20 Dec 2026: the School tab too */
@@ -67,7 +67,7 @@ test('the record button opens the camera the way the Camera tab did, and the cam
   assert.match(CAM, /hub=1\/\.test\(new URL\(D\.referrer\)\.search\) && W\.history\.length > 1\) \{ W\.history\.back\(\); return; \}/, 'X = exactly one step back, to studio/?hub=1');
   assert.match(CAM, /OLD_ROUTE = \/\[\?&\]\(owner\|s=\|hub=1\)\//, 'studio/?hub=1 is never the camera');
   assert.match(FRAME, /const HUB = 'studio\/\?hub=1'/); assert.match(FRAME, /on = isOpen\(\) && !\/\[\?&\]hub=1\/\.test\(q\)/, 'the camera still fills the screen inside the app');
-  for (const [l, w] of [['en', 'Film yourself'], ['de', 'Selbst filmen'], ['es', 'Grábate']]) assert.match(boot(l).SP.html({id: 'a'}, 'vid'), new RegExp('data-h="camgo"><span class="cs-rec"[^]*?<b>' + w + '</b>'));
+  for (const [l, w] of [['en', 'Dual camera'], ['de', 'Dual-Kamera'], ['es', 'Cámara dual']]) assert.match(boot(l).SP.html({id: 'a'}, 'vid'), new RegExp('data-h="camgo"><span class="cs-rec"[^]*?<b>' + w + '</b>'));
 });
 
 test('the profile: picture, name, @name, followers only when the account has them, and four real numbers on the four folders', () => {
@@ -181,7 +181,8 @@ test('loaded once, in order, with fresh versions; no other app\'s name on the pa
   assert.ok(at('space.js?v=') > at('accounts.js?v=') && at('space.js?v=') > at('video-machine.js?v=') && at('space.js?v=') < at('home.js?v='), 'space.js before home.js');
   assert.equal((SH.match(/<script src="space\.js/g) || []).length, 1);
   assert.match(SPACE, /if \(!S \|\| W\.StudioSpace\) return;/, 'idempotent');
-  const strings = Object.values(boot('en').SP._T).flat().join(' ');
-  assert.doesNotMatch(strings, /tiktok|snapchat|instagram/i);
+  /* 30 Dec 2026, evening: but the camera says what it makes (Emmanuel: "our camera within the studio is special because it is a dual camera, TikTok and YouTube. You just call it the camera as if it's nothing special") */
+  const T = boot('en').SP._T, strings = Object.entries(T).filter(e => e[0] !== 'filmS').map(e => e[1]).flat().join(' ');
+  assert.doesNotMatch(strings, /tiktok|snapchat|instagram/i); assert.equal(T.film.join(' | '), 'Dual camera | Dual-Kamera | Cámara dual'); T.filmS.forEach(w => assert.match(w, /TikTok\u00a0\+\u00a0YouTube$/));
   assert.match(HOME, /space: function \(\) \{ if \(HT === 'me'\) soon\(\); \}/); assert.match(HOME, /if \(W\.StudioSpace\) W\.StudioSpace\.on\(soon\);/);
 });

@@ -16,7 +16,7 @@ const PEOPLE = { owner: { id: U.owner, email: 'o@example.invalid', app_metadata:
 const tokenOf = init => String((init.headers || {}).Authorization || (init.headers || {}).authorization || '').replace(/^Bearer\s+/, '');
 /* load one edge function and hand back its request handler */
 function edge(file, routes) {
-  const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key', STRIPE_SECRET_KEY: 'sk_test', GEMINI_API_KEY: 'g-key' };
+  const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon-key', SUPABASE_SERVICE_ROLE_KEY: 'service-key', STRIPE_SECRET_KEY: 'sk_test' };   /* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): no key of the app's AI here, so every ask takes the assistant's road; the instant road is tests/instant-ai-20261230.test.cjs */
   let handler = null; const calls = [];
   const ctx = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { handler = f; } }, fetch: async (u, init) => { calls.push({ u: String(u), init: init || {} }); return routes(String(u), init || {}); },
     Response, Request, Headers, URLSearchParams, URL, TextEncoder, TextDecoder, AbortController, setTimeout, clearTimeout, atob, btoa, console: { error() { }, log() { }, warn() { } } });

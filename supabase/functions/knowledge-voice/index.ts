@@ -1,6 +1,6 @@
 // LOWiSPIKE · knowledge-voice: the spoken voice of a food video (Creator Studio).
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback,
-// ever"): this function has no AI key and calls no AI provider. The person's OWN assistant speaks the words (helper.ts) and puts the
+// 30 Dec 2026 (DECISIONS.md "instant things: the app's own AI again": a voice is a big thing): the app's own AI is never asked here. The
+// person's OWN assistant speaks the words (helper.ts) and puts the
 // sound file into the person's private folder; the page plays it into the video it makes on the phone.
 //   POST {action:"voice", text, lang, ask_id, ui}   member: 202 {waiting} until it is there, then {ok, url} (works for one hour)
 //   POST {action:"line"}                            member: nothing but {ok}: used by nobody but the deploy check

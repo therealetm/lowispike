@@ -88,10 +88,10 @@ test('the server: ONE rule reads the marketplace\'s refusal of the person\'s own
   assert.match(start, /const no = falNo\(r\.status, t\); throw provNo\(way, no \|\| "ai_failed", t\);/); assert.match(pic, /const no = falNo\(r\.status, t\); if \(no\) throw provNo\(way, no, t\);/);
   assert.equal((FN.match(/\/balance\|insufficient/g) || []).length, 1, 'one place decides what "no money" is');
   /* nothing of the app's MAKES anything: no Veo, no picture or video call to Google. 30 Dec 2026 (night): the one Google call is
-     geminiRead, the meal-photo read of the plan action (DECISIONS.md "small quick lookups run on Gemini in the app"). */
+     the meal-photo read of the plan action (DECISIONS.md "small quick lookups run on Gemini in the app"); joined the same night: it goes over
+     helper.ts like every instant thing, so this file knows no address of Google's at all. Before: geminiRead, here. */
   assert.doesNotMatch(FN, /predictLongRunning|veoStart|async function gemini\(/); assert.deepEqual([...new Set(FN.match(/https:\/\/(?:queue\.)?fal\.run/g))].sort(), ['https://fal.run', 'https://queue.fal.run'], 'the marketplace addresses, with the person\'s own key');
-  const gr = FN.slice(FN.indexOf('async function geminiRead('), FN.indexOf('const PLAN_SPOTS')); assert.match(gr, /generativelanguage\.googleapis\.com/);
-  assert.strictEqual((FN.match(/generativelanguage/g) || []).length, (gr.match(/generativelanguage/g) || []).length, 'Google is called in geminiRead and nowhere else');
+  assert.doesNotMatch(FN, /generativelanguage|GEMINI_/); assert.match(FN, /kind: "food", quick: \{/, 'the photo is read at once');
 });
 
 test('the server: without the person\'s own key nothing starts (503), a refused key says so in one word, and nothing is ever taken', () => {

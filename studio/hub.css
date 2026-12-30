@@ -246,7 +246,7 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 /* the folders: up to three newest pictures like cards in a hand, the name, and how much is in it */
 .bx-t.cs-fold{align-items:center;gap:10px;min-height:78px;padding:8px 8px 8px 9px}
 .cs-fold .cs-fi svg,.cs-empty-ic svg,.cs-wl .cs-wl-i svg{width:56%;height:56%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.cs-fold .cs-fi{width:44px;height:44px;margin:9px 7px}.cs-fc{border-color:#0c0c0c}
+.cs-fold .cs-fi{width:44px;height:44px;margin:9px 7px}@media (max-width:430px){.bx-t.cs-fold{gap:6px}.cs-fold .cs-fi{width:40px;height:40px;margin:10px 2px}.cs-fold .cs-ft b{font-size:14px}}.cs-fc{border-color:#0c0c0c}
 .cs-fold .cs-ft small{color:var(--bx-k);font-weight:700}
 .bx-t.cs-wl{align-items:center;gap:10px;min-height:56px;margin:0;padding:8px 10px}
 .cs-do2:not(.is-one) .cs-wl{grid-column:span 3}.cs-do2 .cs-wl:last-child{border-bottom-right-radius:21px}.cs-do2 .cs-wl:first-child{border-bottom-left-radius:21px}

@@ -297,3 +297,5 @@ html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cs-album:not(:
    own height while you scrolled past it; iPhone Safari does not hold the scroll position for that, so the list jumped. Every photo
    now has its box before it loads (4:5, the Instagram photo shape, the picture filled in), so nothing above you changes height */
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cm-bub.cm-pbub .cs-photo img{aspect-ratio:4/5;min-height:0;max-height:none}
+/* 30 Dec 2026: today's photo checks, one line over the text bar (ai-share.js) */
+html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cm-compose #csShare:not(:empty){margin:0 14px 10px!important}

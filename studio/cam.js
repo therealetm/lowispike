@@ -66,7 +66,7 @@
     gallery: ['Pick from your phone', 'Vom Handy wählen', 'Elegir del móvil'], trayP: ['Your pictures', 'Deine Bilder', 'Tus fotos'], trayB: ['Your B-rolls', 'Deine B-Rolls', 'Tus B-rolls'],
     trayN: ['Number {n}', 'Nummer {n}', 'Número {n}'], trayX: ['Take this one out', 'Dieses rausnehmen', 'Quitar este'], trayAdd: ['Add more', 'Mehr hinzufügen', 'Añadir más'],
     shoot: ['Take the photo', 'Foto machen', 'Hacer la foto'], recA: ['Record', 'Aufnehmen', 'Grabar'], stopA: ['Stop', 'Stopp', 'Parar'], makeA: ['Make the video', 'Video machen', 'Hacer el vídeo'],
-    rec: ['REC', 'REC', 'REC'], dualPill: ['Dual 9:16 + 16:9', 'Dual 9:16 + 16:9', 'Dual 9:16 + 16:9'], ytFrame: ['YouTube', 'YouTube', 'YouTube'],
+    rec: ['REC', 'REC', 'REC'], dualPill: ['Dual: TikTok + YouTube', 'Dual: TikTok + YouTube', 'Dual: TikTok + YouTube'], ytFrame: ['YouTube', 'YouTube', 'YouTube'],
     stkPill: ['3D {name} is in your video', '3D {name} ist in deinem Video', '3D {name} está en tu vídeo'], stkHint: ['Drag · pinch · tap 3D to take {name} out', 'Ziehen · zwei Finger · 3D nimmt {name} raus', 'Arrastra · pellizca · 3D quita a {name}'],
     noDual: ['This phone makes the 9:16 video only.', 'Dieses Handy macht nur das 9:16-Video.', 'Este móvil solo hace el vídeo 9:16.'],
     noRec: ['This browser cannot record video here.', 'Dieser Browser kann hier kein Video aufnehmen.', 'Este navegador no puede grabar vídeo aquí.'],

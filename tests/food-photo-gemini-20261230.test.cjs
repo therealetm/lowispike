@@ -29,22 +29,39 @@ test('the helper line and the hand-off page use the honest sentence, never a cou
   assert.doesNotMatch(h + ho, /hpSoon|timeOf\(Math\.max\(10, l\.sec/);
 });
 
-test('the photo step calls the Gemini route in ai-media plan, in the same request', () => {
-  const s = R('supabase/functions/ai-media/index.ts');
-  const plan = s.slice(s.indexOf('b.action === "plan"'), s.indexOf('b.action === "remix_read"'));
-  assert.match(plan, /geminiRead\(String\(b\.food\)/, 'plan reads the photo with Gemini first');
-  assert.match(plan, /via = "gemini"/); assert.match(plan, /via = "helper"/, 'and falls back to the assistant only when Gemini gives nothing');
-  assert.match(s, /generativelanguage\.googleapis\.com\/v1beta\/models\//, 'the same Google address food-photo uses');
-  assert.match(s, /Deno\.env\.get\("GEMINI_API_KEY"\)/, 'the project secret, never a key on the phone');
-  assert.match(s, /fn_rate_take/, 'the read shares the food-photo daily counter');
-  assert.match(s, /p_subject: uid \+ ":photo"/, 'counted as a photo read, like Scan');
-  /* Gemini is for this small lookup only: no Gemini call in the image/video/remix actions */
-  const rest = s.slice(s.indexOf('b.action === "remix_read"'));
-  assert.doesNotMatch(rest, /geminiRead|generativelanguage/, 'no Gemini after the plan action');
-  /* the answer says who read it, and the food page shows it */
-  assert.match(plan, /via,/);
+/* rewritten the same night, when the two halves of this work were joined (DECISIONS.md "the two halves joined"). Before: it read the text of a
+   Google call of ai-media's own, with a counter of its own. The read takes the one road of all instant things now (helper.ts), so the
+   function runs here for real, against a pretend Google and a pretend assistant. */
+const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs'), vm = require('node:vm');
+const PHOTO = Buffer.alloc(300, 7).toString('base64'), PLATE = { title: 'Pasta', steps: ['pasta', 'tomatoes', 'basil'], places: [{ x: 300, y: 400 }, { x: 500, y: 500 }, { x: 700, y: 300 }] };
+function mediaFn(o) {
+  let h = null; const ai = ownAi(() => ({ title: 'Bowl', steps: ['rice', 'egg', 'leek'], places: PLATE.places }), { on: !!o.on, quick: o.quick, later: true }), json = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
+  if (o.share) ai.share = o.share;
+  const env = { SUPABASE_URL: 'https://sb.test', SUPABASE_SERVICE_ROLE_KEY: 'sr', SUPABASE_ANON_KEY: 'an', GEMINI_API_KEY: 'k' };
+  const ctx = vm.createContext({ RC: require('../studio/remix-core.js'), Deno: { env: { get: (k) => env[k] }, serve: (f) => { h = f; } }, Response, Request, Headers, URL, AbortSignal, TextEncoder, TextDecoder, setTimeout, clearTimeout, crypto: require('node:crypto').webcrypto, atob, btoa, console: { error() { }, log() { } },
+    fetch: async (u, i = {}) => { u = String(u); const m = await ai.route(u, i); if (m) return m; if (u.includes('/auth/v1/user')) return json({ id: '11111111-1111-4111-8111-111111111111' }); if (u.includes('is_app_owner')) return json(false); if (u.includes('studio_member_uid')) return json(o.member !== false); return json({}); } });
+  vm.runInContext(edgeSource('supabase/functions/ai-media/index.ts').replace(/^import RC from .*$/m, ''), ctx);
+  const tap = ai.name(); return { ai, ask: async () => { const r = await h(new Request('https://f/x', { method: 'POST', headers: { authorization: 'Bearer t', 'content-type': 'application/json' }, body: JSON.stringify({ ...tap, action: 'plan', room: 'studio', food: PHOTO, spots: true, lang: 'en' }) })); return { status: r.status, j: await r.json() }; } };
+}
+test('the photo step calls the Gemini route in ai-media plan, in the same request', async () => {
+  const f = mediaFn({ quick: () => PLATE }), r = await f.ask();
+  assert.strictEqual(r.status, 200, 'answered in the request itself, nobody connected'); assert.deepStrictEqual([r.j.title, r.j.steps, r.j.via, r.j.spots.length], ['Pasta', PLATE.steps, 'gemini', 3]);
+  assert.strictEqual(f.ai.quick.length, 1); assert.strictEqual(f.ai.quick[0].files[0].b64, PHOTO, 'Google gets the photo'); assert.strictEqual(f.ai.asks.length, 0, 'the assistant is not asked');
+  assert.deepStrictEqual([f.ai.takes.length, f.ai.gives.length], [1, 0], 'one of the daily share, like a photo read in Scan');
+  /* a reading without parts is asked once more, and it is still one tap */
+  let n = 0; const g = mediaFn({ quick: () => (++n === 1 ? { title: 'Pasta', steps: [] } : PLATE) }), r2 = await g.ask(); assert.strictEqual(r2.j.via, 'gemini'); assert.deepStrictEqual([g.ai.quick.length, g.ai.takes.length], [2, 1]);
+  /* Gemini is for this small lookup only, never for a picture or a video, and the function holds no key and no address of its own */
+  const s = R('supabase/functions/ai-media/index.ts'), rest = s.slice(s.indexOf('if (b.action === "image")')); assert.doesNotMatch(rest, /h\.ask\(|quick:/); assert.doesNotMatch(s, /generativelanguage|GEMINI_/);
   const page = R('studio/ai-media.js');
   assert.match(page, /FD\.via = j\.via/); assert.match(page, /via === 'gemini'/); assert.match(page, /viaG:/);
+});
+test('the photo step falls back to the assistant when Gemini gives nothing: busy, or the day\'s share is used up; nobody there: it says which of the two', async () => {
+  for (const o of [{ quick: () => ({ http: 429 }) }, { quick: () => PLATE, share: { ok: false, why: 'mine', of: 9, used: 9, left: 0, until: '2026-12-31T23:00:00Z' } }]) {
+    const f = mediaFn({ ...o, on: true }); let r = await f.ask(); assert.strictEqual(r.status, 202, 'the assistant has it'); r = await f.ask();
+    assert.strictEqual(r.status, 200); assert.deepStrictEqual([r.j.title, r.j.via], ['Bowl', 'helper']); assert.strictEqual(f.ai.asks.length, 1);
+    const alone = await mediaFn(o).ask(); assert.deepStrictEqual([alone.status, alone.j.error], [429, o.share ? 'share_used' : 'busy']);
+  }
+  const m = mediaFn({ quick: () => PLATE, member: false }), r = await m.ask(); assert.deepStrictEqual([r.status, m.ai.takes.length], [403, 0], 'members\' room, and nothing counted at the door');
 });
 
 test('the Copy to Muse button: one button, its label, and the sentence it copies', () => {
@@ -58,10 +75,12 @@ test('the Copy to Muse button: one button, its label, and the sentence it copies
   /* the sentence itself: the Studio link plus one line what to do, in the person's language */
   const say = C.wakeSay('en', 'https://example.test/go/ABC');
   assert.match(say, /https:\/\/example\.test\/go\/ABC/);
-  assert.match(say, /something waits for you there\. Please open this link, do it now and send the answer back/);
+  /* joined the same night: it also says whose Studio it is and that the person agrees, so nobody has to say yes twice. Before: "Please open this link, do it now" */
+  assert.match(say, /Something waits for you there: open the link, do it now and send the answer back there/);
   assert.strictEqual((say.match(/https?:\/\//g) || []).length, 1, 'one link, one line of instruction');
-  /* and the stuck state that carries the button says it has not been picked up yet, in plain words */
-  assert.match(C.t('hpStuck', 'en', { n: 'Muse' }), /has not looked in yet/);
+  /* and the stuck state that carries the button says it has not been picked up yet, in plain words. The same night, joined: ONE sentence
+     (hpNotYet) for both; before, hpStuck was a second one. The button stands under "Show me", as the first of three steps. */
+  assert.match(h, /\{say: t\('hpNotYet'\), sub: '', stuck: true\}/); assert.doesNotMatch(core, /hpStuck|hpSec|hpNow/);
   assert.match(core, /hpCopy:/);
 });
 

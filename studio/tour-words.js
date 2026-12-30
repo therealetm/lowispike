@@ -50,6 +50,12 @@
       s: ['Then tap this button. Your AI app makes a free preview, and you look at it here. If you like it, tap Approve. Only then the real video is made.',
         'Dann tipp auf diesen Knopf. Deine KI-App macht eine kostenlose Vorschau, und du siehst sie hier an. Gefällt sie dir, tipp auf Freigeben. Erst dann entsteht das echte Video.',
         'Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad.']},
+    /* 30 Dec 2026, evening: what is free every day from the app's own AI (../ai-share.js), before the week's video time */
+    {id: 'today', tab: 'me', at: ['.wk-ait'], instead: ['.wk-tile'],
+      t: ['Free every day', 'Jeden Tag frei', 'Gratis cada día'],
+      s: ['This bar shows what the AI still does for you today, for free. The words of a video, a translation or new texts take one each. Tomorrow it is full again.',
+        'Dieser Balken zeigt, was die KI heute noch kostenlos für dich macht. Die Worte eines Videos, eine Übersetzung oder neue Texte kosten je eins. Morgen ist er wieder voll.',
+        'Esta barra muestra lo que la IA aún hace hoy gratis por ti. Las palabras de un vídeo, una traducción o textos nuevos cuestan uno cada vez. Mañana vuelve a estar llena.']},
     /* 30 Dec 2026 (Emmanuel: "Muse limits + the maths must be clear everywhere ... Same numbers everywhere"): the numbers are PLAN in
        studio/connect-core.js (a test compares), {n} is the one name in its HELPER */
     {id: 'limits', tab: 'me', at: ['.wk-tile'],
@@ -73,10 +79,10 @@
         'Am einfachsten ist das Kochvideo. Wähl ein Foto von deinem Essen, und daraus wird ein kurzes Video mit Stimme.',
         'El más fácil es el vídeo de cocina. Elige una foto de tu plato y se convierte en un vídeo corto con voz.']},
     {id: 'film', tab: 'me', at: ['[data-h="camgo"]'],
-      t: ['Film yourself', 'Selbst filmen', 'Grábate'],
-      s: ['Or you film yourself. Tap the red button, and the camera opens. Your notes can stay on the screen while you talk.',
-        'Oder du filmst dich selbst. Tipp auf den roten Knopf, und die Kamera geht auf. Deine Notizen können auf dem Bildschirm stehen, während du redest.',
-        'O te grabas tú. Toca el botón rojo y se abre la cámara. Tus notas pueden quedarse en la pantalla mientras hablas.']},
+      t: ['Dual camera', 'Dual-Kamera', 'Cámara dual'],
+      s: ['Or you film yourself with our dual camera. Tap the red button. You film once, and you get two videos: an upright one for TikTok and a wide one for YouTube.',
+        'Oder du filmst dich selbst mit unserer Dual-Kamera. Tipp auf den roten Knopf. Du filmst einmal und bekommst zwei Videos: ein hohes für TikTok und ein breites für YouTube.',
+        'O te grabas con nuestra cámara dual. Toca el botón rojo. Grabas una vez y obtienes dos vídeos: uno vertical para TikTok y uno ancho para YouTube.']},
     {id: 'ready', tab: 'me', at: ['.cs-ai'],
       t: ['Your finished videos', 'Deine fertigen Videos', 'Tus vídeos terminados'],
       s: ['Every finished AI video waits for you here. You save it to your phone, or you post it. Nothing is ever posted without you.',

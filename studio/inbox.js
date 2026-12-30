@@ -90,7 +90,7 @@
       var tot = Number(j.total) || l.links.length, done = Number(j.done) || 0, bad = Number(j.failed) || 0, on = isOn(j), w = WAIT && Date.parse(WAIT.until) > Date.now();
       line = t('of').replace('%d', done).replace('%t', tot) + (bad && on ? ' · ' + t('failed').replace('%f', bad) : '');
       bar = '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((done + bad) / tot * 100))) + '%"></i></div>';
-      sub = on ? (w ? w.kind === 'connect' && window.StudioHelper ? window.StudioHelper.why('connect_first') : t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
+      sub = on ? (w ? w.kind === 'connect' && window.StudioHelper ? window.StudioHelper.why('connect_first') : W.StudioHelper && W.StudioHelper.pause(w) || t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
         (j.status === 'stopped' ? btn('retry', l.id, t('goOn'), !done, !!b) : '') + del(l, b);
       if (bad && !on && W.LowiNotice) bar += W.LowiNotice.box({title: t('failed').replace('%f', bad), button: b === 'retry' ? t('starting') : t('again'), attr: 'data-in="retry" data-id="' + esc(l.id) + '"'});   /* 30 Dec 2026: red, with a red button */

@@ -171,7 +171,8 @@ function world(o) {
   o = o || {};
   const SB = 'https://fixture.supabase.test', log = { gem: [], web: [], bg: [] };
   /* 30 Dec 2026: the owner's own assistant writes the words down; log.gem holds the tasks it got. o.gem: the words, or {why}. Before: Gemini's requests. */
-  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem ? o.gem(ask) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.'; return a.why ? a : { text: a }; }, { on: !o.alone, later: !!o.later });
+  /* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the app's own AI listens first (ask.quick), the assistant when it cannot. o.noKey: a server without the app's key, only the assistant. */
+  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem ? o.gem(ask) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.'; return a.why || a.http || a.finish || a.cut ? a : { text: a }; }, { on: !o.alone, later: !!o.later });
   const tables = { tx_jobs: [], tx_items: [], tx_cfg: [{ id: 1, tick: 'tick-fixture', busy_until: '2000-01-01T00:00:00.000Z', wait_until: null, wait_kind: null }] };
   const cond = (col, expr) => {
     const i = expr.indexOf('.'), op = expr.slice(0, i), v = expr.slice(i + 1);
@@ -212,7 +213,7 @@ function world(o) {
       const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
     if (u.startsWith(SB + '/functions/v1/tx')) return res(200, { ok: true });
     /* the owner's asks are rows too: the function takes a failed one away so that the next try asks anew */
-    assert.ok(!/generativelanguage/.test(u), 'the app\'s AI is never asked');
+    assert.ok(!/generativelanguage/.test(u), 'the pretend Google answers these');
     log.web.push(u); if (o.web) { const w = await o.web(u, init, { res, page }); if (w) return w; }
     if (/^https:\/\/vm\.tiktok\.com\/full1\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'https://v16.tiktokcdn.test/a.mp4'), { 'content-type': 'text/html', 'set-cookie': 'tt=1; Path=/' });
     if (/^https:\/\/vm\.tiktok\.com\/nofile\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Only the caption can be read here', ''), { 'content-type': 'text/html' });
@@ -221,7 +222,7 @@ function world(o) {
     throw new Error('world: no network for ' + u);
   }
   let handler = null;
-  const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: 'ai-key-fixture' };
+  const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: o.noKey ? '' : 'ai-key-fixture' };
   const ctx = { Deno: { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } }, fetch: fetchX, Response, Request, Headers, URL, URLSearchParams, AbortSignal: o.AbortSignal || AbortSignal, TextEncoder, TextDecoder, Intl, console: { error() { }, log() { } }, setTimeout, clearTimeout,
     crypto: require('node:crypto').webcrypto, btoa, atob, EdgeRuntime: { waitUntil: (p) => { log.bg.push(p); } }, Uint8Array, Date, JSON, Math, Promise, Set, Map, Array, Object, String, Number, RegExp, Error };
   ctx.globalThis = ctx;
@@ -247,9 +248,9 @@ test('server: a how:"full" list keeps the caption, what is said, the text on scr
   assert.strictEqual(a.text, 'CAPTION:\nStuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb\n\nSPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.');
   assert.strictEqual(a.title, '@sunny.kitchen.demo: Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'the name the creators are filed by');
   assert.deepStrictEqual([b.status, b.how, b.text], ['done', 'caption', 'Only the caption can be read here']); assert.match(b.error, /^TikTok did not share the video, so this is the caption only/);
-  /* the assistant was asked once, for the three parts, with the video file */
+  /* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the app's own AI was asked once, for the three parts, with the video file, and the owner's queue costs nobody's share. Before (since that noon): the assistant. */
   assert.strictEqual(P.log.gem.length, 1);
-  const ask = P.log.gem[0]; assert.deepStrictEqual([ask.uid, ask.kind, ask.files.length, ask.files[0].mime], ['00000000-0000-4000-8000-000000000001', 'listen', 1, 'video/mp4']);
+  const ask = P.log.gem[0]; assert.deepStrictEqual([ask.quick, ask.files.length, ask.files[0].mime, Buffer.from(ask.files[0].b64, 'base64').length, ask.key, P.own.takes.length, P.own.asks.length], [true, 1, 'video/mp4', 8, 'ai-key-fixture', 0, 0]);
   assert.match(ask.prompt, /^Watch this short video and write down three things\./); for (const hd of ['SPOKEN:', 'ON SCREEN:', 'SHOWN:']) assert.ok(ask.prompt.includes('\n' + hd + '\n'), hd);
   assert.match(ask.prompt, /Do not translate, do not summarise and do not add anything that is not in the video/);
   const job = P.tables.tx_jobs[0]; assert.deepStrictEqual([job.status, job.done, job.failed, job.total, job.kind, job.source], ['done', 2, 0, 2, 'links', 'https://vm.tiktok.com/full1/']);
@@ -261,7 +262,7 @@ test('server: every other job is written down exactly as before (the spoken word
   assert.deepStrictEqual(P.tables.tx_items.map((i) => i.how), ['']);
   for (let i = 0; i < 4 && P.tables.tx_items.some((x) => x.status === 'pending'); i++) await P.tick();
   assert.deepStrictEqual([P.tables.tx_items[0].status, P.tables.tx_items[0].how, P.tables.tx_items[0].text], ['done', 'spoken', 'Hello and welcome.']);
-  assert.match(P.log.gem[0].prompt, /^Write down every word that is spoken, exactly as said, in the video's own language: from its own subtitles if it has them/);
+  assert.match(P.log.gem[0].prompt, /^Write down every word that is spoken in this video, exactly as said, in the video's own language\. Do not translate/);
   const Q = world();
   const r = await Q.call('own', { action: 'start', text: 'https://vm.tiktok.com/full1/ https://www.youtube.com/watch?v=abcdefghijk', want: 0, how: 'full' });
   assert.strictEqual(r.status, 200, 'the rows of one insert carry the same keys');
@@ -306,14 +307,14 @@ test('server: a TikTok page that never answers is given up by the time limit, th
   await P.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await run(P, 6);
   assert.deepStrictEqual(P.tables.tx_items.map((i) => [i.status, i.tries]), [['failed', 4], ['done', 1]]);
   assert.match(TX, /if \(r !== "ok"\) \{ await patchItem\(it\.id, \{ tries: it\.tries - 1 \}\); out4\.push\(it\.id\); \}/);
-  /* run, 30 Dec 2026: the assistant answers later: the first look hands the videos over and takes no try, the next one brings the words home without
+  /* run, 30 Dec 2026, on a server where only the assistant is there: it answers later: the first look hands the videos over and takes no try, the next one brings the words home without
      fetching the videos again; nobody connected: the queue rests, says so, and nothing is lost */
-  const Q = world({ later: true }); await Q.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await Q.tick();
+  const Q = world({ later: true, noKey: true }); await Q.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await Q.tick();
   assert.deepStrictEqual(Q.tables.tx_items.map((i) => [i.status, i.tries]), [['pending', 0], ['pending', 0]]); assert.strictEqual(Q.log.gem.length, 2, 'both are out at once'); const web = Q.log.web.length;
   await run(Q, 2); assert.deepStrictEqual(Q.tables.tx_items.map((i) => i.status), ['done', 'done']); assert.strictEqual(Q.log.gem.length, 2, 'asked once each'); assert.strictEqual(Q.log.web.length, web, 'and fetched once each');
   assert.match(Q.tables.tx_items[0].text, /^CAPTION:\nStuffed peppers/, 'the caption waited with the job');
-  const N = world({ alone: true }); await N.call('own', { action: 'start', text: V(1), want: 0, how: 'full' }); await N.tick();
-  assert.deepStrictEqual([N.tables.tx_items[0].status, N.tables.tx_items[0].tries, N.tables.tx_cfg[0].wait_kind], ['pending', 0, 'connect']); assert.ok(Date.parse(N.tables.tx_cfg[0].wait_until) - Date.now() < 125000, 'it looks again within two minutes');
+  const N = world({ alone: true, noKey: true }); await N.call('own', { action: 'start', text: V(1), want: 0, how: 'full' }); await N.tick();
+  assert.deepStrictEqual([N.tables.tx_items[0].status, N.tables.tx_items[0].tries, N.tables.tx_cfg[0].wait_kind], ['pending', 0, 'retry'], '30 Dec 2026, evening (DECISIONS.md "instant things: the app\'s own AI again"): it comes back by itself, before: "connect"'); assert.ok(Date.parse(N.tables.tx_cfg[0].wait_until) - Date.now() < 125000, 'it looks again within two minutes');
 });
 
 test('server: the owner sees every video of a list and can leave one out or try it again; nobody else can', async () => {

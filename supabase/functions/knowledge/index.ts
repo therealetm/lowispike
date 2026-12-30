@@ -19,11 +19,10 @@
 //   POST {action:"creators"} / {action:"creator", key} / {action:"creatortext", key}   member (19 Dec 2026): the creators of the saved
 //                                                transcripts, one creator's videos, their words. ask / history / clear take only:"cr:<key>"
 //   POST {action:"build" | "stats"} + x-tick     the index, numbers only, never any source text
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback, ever"):
-// this function has no AI key and calls no AI provider. A question is one job for the person's OWN assistant (helper.ts): what is saved
-// here is searched as before, the passages go into the job, the request answers 202 {waiting} and the phone sends it again when the answer
-// is in. Nobody connected: 428 {error:"connect_first"}. The index is built in code (titles, words, search pieces); count / list / rank
-// questions are still answered from it with no AI at all.
+// 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): a question is instant (helper.ts: the app's own AI inside the
+// request, one of the person's daily share): what is saved here is searched as before and the passages go along. When that road cannot, the
+// person's own assistant gets the same question (202 {waiting}, the phone sends it again when the answer is in). The index is built in code
+// (titles, words, search pieces); count / list / rank questions are still answered from it with no AI at all.
 import { helper, helperStop } from "./helper.ts";
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -800,13 +799,13 @@ Deno.serve(async (req) => {
       const kept = Array.isArray(saved) ? saved : [];
       const src = kept.length ? kept : Array.isArray(body.history) ? body.history : [];
       const history = src.slice(-8).map((h) => ({ role: h && h.role === "me" ? "me" : "misty", text: clip(h && h.text, 1200) }));
-      // 30 Dec 2026: the person's own assistant answers. What was found for this question is kept with its job, so the numbers of the
+      // 30 Dec 2026: the app's own AI answers at once, else the person's own assistant (helper.ts). What was found for this question is kept with its job, so the numbers of the
       // answer lead to the sources it was given, whatever was added in the meantime.
       const lang = ["en", "de", "es"].includes(body.lang) ? body.lang : "", h = await helper(w.uid, body.ask_id, body.ui || lang), had = h.keep("answer");
       let a = had || (crOne ? await creatorAnswer(q, history, crOne, lang) : await answer(q, history, only, lang, { deep: body.deep === true }));
       if (a.job || had) {
         const keep = had || { path: a.path, searched: a.searched, pieces: a.pieces, note: a.note || "", all: a.all };
-        const r = await h.ask("answer", { kind: "question", place: "the Knowledge chat, Creator Studio", schema: QA, lang: { en: "English", de: "German", es: "Spanish" }[lang] || "the language of the question", prompt: (a.ask || "") + QA_SAY, files: a.files || [], keep });
+        const r = await h.ask("answer", { kind: "question", quick: { max: 8192, temp: 0.5, smart: true, ms: 60_000 }, place: "the Knowledge chat, Creator Studio", schema: QA, lang: { en: "English", de: "German", es: "Spanish" }[lang] || "the language of the question", prompt: (a.ask || "") + QA_SAY, files: a.files || [], keep });
         const text = clip(r.answer, 20000), nums = kCites(text, keep.all.length); if (!text) return out(req, 502, { error: "failed" });
         a = { ok: true, path: keep.path, answer: (keep.note ? keep.note + "\n\n" : "") + text, searched: keep.searched, pieces: keep.pieces, cites: nums.map((n) => ({ ...keep.all[n - 1], n })) };
       }

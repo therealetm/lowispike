@@ -7,7 +7,10 @@
 //   Members and the owner only (studio_member_uid).
 //   Every rule (the lists the AI may answer from, the limits, the checks, the instructions) is studio/remix-core.js, copied here as
 //   remix-core.ts (scripts/sync-remix-core.cjs), so the phone and this function judge with one set of rules.
-//   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?}  the order a plate is built. Everybody who is
+//   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?, via}  the order a plate is built.
+//        30 Dec 2026 (night, DECISIONS.md "small quick lookups run on Gemini in the app"): read at once by the app's own AI, over the one
+//        road all instant things take (helper.ts, `quick`); `via` ("gemini" or "helper") says who read it. When it cannot, the person's
+//        own assistant reads it. Everybody who is
 //        no member writes down what is on the plate (studio/ai-media.js). A phone with the old Studio sends no room: 409 app_old.
 //   POST {action:"remix_read", words:{transcript, onscreen, caption}, seen?, lang}  -> {read:{hook, hookKind, why, beats:[{k, what}], voice, look, lookSay, moves}}
 //        why a video works, from its words only (no video is sent). Too few words -> 400 too_few_words.
@@ -218,7 +221,8 @@ Deno.serve(async (req) => {
       if (!steps.length) return out(req, 502, { error: "ai_failed" });
       const spots = b.spots === true && steps.length === rawSteps.length ? planSpots(p.places, steps.length) : null;
       const box = b.spots === true ? planBox(p.box) : null;
-      return out(req, 200, { ok: true, title: clip(p.title, 80), steps, ...(spots ? { spots } : {}), ...(box ? { box } : {}) });
+      /* an answer inside the very request is the app's own AI; the assistant's comes with the second one, which the helper knows already */
+      return out(req, 200, { ok: true, title: clip(p.title, 80), steps, via: h.known ? "helper" : "gemini", ...(spots ? { spots } : {}), ...(box ? { box } : {}) });
     }
     /* 27 Dec 2026 (Remix): why a video works, and new words on its shape. Text only; counted before the AI is asked. */
     if (b.action === "remix_read" || b.action === "remix_script" || b.action === "remix_hook") {

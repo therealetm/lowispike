@@ -143,19 +143,16 @@
   function used() { var w = AS() && AS().when(); return w ? t('hpUsedS', {t: w}) : t('hpUsed0'); }
   function note(kind, why, g) { NOTE = {kind: kind, why: why || '', go: g || null, at: Date.now()}; if (kind !== 'back') HUSH = Date.now(); paint(); }
   function clock(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
-  function span(sec) { return sec < 55 ? t('hpSec', {s: Math.max(5, Math.ceil(sec / 5) * 5)}) : t(sec < 90 ? 'hpMin1' : 'hpMins', {m: Math.max(1, Math.round(sec / 60))}); }
   /* where one tap stands, in one sentence. s: ask_state's answer; ago: seconds since it came. -> {say, sub, stuck} */
   function sayOf(s, ago, lost) {
     var C = core(), q = C ? C.WORKS.quiet : 75; if (lost) return {say: t('hpNet'), sub: '', stuck: false};
     if (!s) return {say: t('hpWait'), sub: '', stuck: false};
     if (s.state === 'working') return {say: t('hpWork'), sub: s.note || '', stuck: false};
-    var l = s.line || {}, waits = (s.waits || 0) + ago, left = (l.sec || 0) - ago;
+    var l = s.line || {}, waits = (s.waits || 0) + ago;
     if (l.state === 'on') return {say: t('hpGo'), sub: '', stuck: waits >= q * 2};
-    /* 30 Dec 2026, evening: it said "in about 5 seconds" for minutes. A number only when there is one; the last seconds and a look that
-       is overdue read "any moment", and after QUIET seconds of that it is stuck like everything else. */
-    if (l.state === 'soon' && left > 8) return {say: t('hpSoon', {t: span(left)}), sub: '', stuck: waits >= q * 3};
-    if (l.state === 'soon' && waits < q) return {say: t('hpNow'), sub: '', stuck: false};
-    return waits >= q || l.state === 'off' ? {say: t('hpStuck'), sub: '', stuck: true} : {say: t('hpWait'), sub: '', stuck: false};
+    /* 30 Dec 2026 (night): the app cannot know when it looks in, so no number is ever promised (DECISIONS.md "small quick lookups ..."). Not
+       picked up yet is said as it is; after QUIET seconds of that the line offers the three steps. */
+    return waits >= q || l.state === 'off' ? {say: t('hpNotYet'), sub: '', stuck: true} : {say: t(l.state === 'soon' ? 'hpNotYet' : 'hpWait'), sub: '', stuck: false};
   }
   function lead() { return JOBS.filter(function (j) { return j.s && j.s.state === 'working'; })[0] || JOBS[0] || null; }
   function bar() { var b = D.getElementById('shBar'); if (!b) { b = D.createElement('section'); b.id = 'shBar'; b.className = 'sh-bar'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); b.hidden = true; b.addEventListener('click', tap); D.body.appendChild(b); } return b; }
@@ -167,7 +164,7 @@
   }
   function wakeBtn() {
     var h = H(), url = WAKE.url, off = !url;
-    return '<a class="sh-go" data-sh="wake"' + (off || !h.open ? ' role="button" aria-disabled="' + off + '"' : ' href="' + esc(h.open) + '" target="_blank" rel="noopener"') + '>' + esc(t(COPIED && Date.now() - COPIED < 600000 ? 'hpWoken' : 'hpWake')) + '</a>';
+    return '<a class="sh-go" data-sh="wake"' + (off || !h.open ? ' role="button" aria-disabled="' + off + '"' : ' href="' + esc(h.open) + '" target="_blank" rel="noopener"') + '>' + esc(t(COPIED && Date.now() - COPIED < 600000 ? 'hpWoken' : 'hpCopy')) + '</a>';
   }
   function html() {
     var j = lead();

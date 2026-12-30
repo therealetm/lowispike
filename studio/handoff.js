@@ -171,11 +171,17 @@
     return (H.get ? '<a class="ho-get" href="' + esc(H.get) + '" data-ho="get" target="_blank" rel="noopener">' + esc(t('hoGet')) + ' ›</a>' : '') + (H.get && H.code ? '<p class="ho-fine">' + esc(t('hoCode', {c: H.code})) + '</p>' + btn('code', t(ST.coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code}), 'ld-btn--glass ho-code', '', {tick: ST.coded}) : '');
   }
   /* 30 Dec 2026 (Emmanuel: "The user never opens another app"): their AI is on the line or looks in again soon: it finds the video by
-     itself (supabase/functions/studio-mcp workFor). '' = it is not there, or it has had three minutes and did not take it. */
+     itself (supabase/functions/studio-mcp workFor). '' = it is not there, or it has had three minutes and did not take it.
+     30 Dec 2026 (night, Emmanuel, with the live "Low-carb vegetable…" card: "Waiting for Muse" while no Muse had received
+     anything): the line's state alone NEVER shows this page. The assistant being "on the line" somewhere is not a pickup.
+     This page may only say "{n} is here and takes it now / You do not have to do anything" once THIS job was really picked
+     up — its own bar is running (barOf on: claimed, with a first progress word). Until then the page falls through to the
+     one Copy-to-Muse button: not sent yet, honestly. */
   function autoHTML(j) {
     var l = ST.line, at = j ? Date.parse(j.state === 'approved' ? j.approved_at || '' : C.bornOf(j)) || 0 : 0; if (!j || !l || (l.state !== 'on' && l.state !== 'soon' && !(ST.auto && l.state === 'away')) || (at && now() - at > 180000 && Date.now() - ST.since > 60000)) return '';
+    var b = bar(j); if (!b || !b.on) return '';
     ST.auto = true;      /* a little late once does not bring the paste page back */
-    return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : l.state === 'away' ? t('hoWait') : t('hpSoon', {t: C.timeOf(Math.max(10, l.sec || 60), L, true)}).replace(/\.\.$/, '.')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
+    return '<p class="ho-state" role="status">' + SPIN + '<span>' + esc(l.state === 'on' ? t('hoAutoOn') : l.state === 'away' ? t('hoWait') : t('hpNotYet')) + '</span></p><p class="ho-then">' + esc(t('hoAutoS')) + '</p><p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg();
   }
   /* one button that copies the sentence and opens the assistant, then what is left to do, in three short lines */
   function handHTML(j, label, last) {
@@ -457,7 +463,7 @@
   /* one short line for a list in another room: what this job is at. '' = nothing special (it waits) */
   function line(j) {
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
-    var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) : j.state === 'approved' ? t('pvOkT') : '';
+    var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('pvOkT') : '';
   }
   var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
 })();

@@ -77,7 +77,7 @@ const serverRule = () => {
   return new Function(js + '\nreturn { falNo, provNo };')();
 };
 
-test('the server: ONE rule reads the marketplace\'s refusal of the person\'s own key, for pictures and videos alike; Google is not asked at all', () => {
+test('the server: ONE rule reads the marketplace\'s refusal of the person\'s own key, for pictures and videos alike; Google makes nothing here (its one job is the meal-photo read)', () => {
   const { falNo, provNo } = serverRule();
   assert.equal(falNo(401, '{"detail":"Invalid API key"}'), 'bad_key'); assert.equal(falNo(403, '{"detail":"Forbidden"}'), 'bad_key');
   assert.equal(falNo(403, '{"detail":"User is locked. Reason: Exhausted balance. Top up your balance."}'), 'no_quota'); assert.equal(falNo(402, ''), 'no_quota'); assert.equal(falNo(429, '{"detail":"Insufficient funds"}'), 'no_quota');
@@ -87,8 +87,11 @@ test('the server: ONE rule reads the marketplace\'s refusal of the person\'s own
   const start = FN.slice(FN.indexOf('async function falStart('), FN.indexOf('function falAway(')), pic = FN.slice(FN.indexOf('async function falImage('), FN.indexOf('const PLAN = '));
   assert.match(start, /const no = falNo\(r\.status, t\); throw provNo\(way, no \|\| "ai_failed", t\);/); assert.match(pic, /const no = falNo\(r\.status, t\); if \(no\) throw provNo\(way, no, t\);/);
   assert.equal((FN.match(/\/balance\|insufficient/g) || []).length, 1, 'one place decides what "no money" is');
-  /* nothing of the app's: no Google address, no Google key, no Veo, no text model of Google's */
-  assert.doesNotMatch(FN, /generativelanguage|GEMINI_API_KEY|predictLongRunning|veoStart|async function gemini/); assert.deepEqual([...new Set(FN.match(/https:\/\/(?:queue\.)?fal\.run/g))].sort(), ['https://fal.run', 'https://queue.fal.run'], 'the only addresses outside, with the person\'s own key');
+  /* nothing of the app's MAKES anything: no Veo, no picture or video call to Google. 30 Dec 2026 (night): the one Google call is
+     the meal-photo read of the plan action (DECISIONS.md "small quick lookups run on Gemini in the app"); joined the same night: it goes over
+     helper.ts like every instant thing, so this file knows no address of Google's at all. Before: geminiRead, here. */
+  assert.doesNotMatch(FN, /predictLongRunning|veoStart|async function gemini\(/); assert.deepEqual([...new Set(FN.match(/https:\/\/(?:queue\.)?fal\.run/g))].sort(), ['https://fal.run', 'https://queue.fal.run'], 'the marketplace addresses, with the person\'s own key');
+  assert.doesNotMatch(FN, /generativelanguage|GEMINI_/); assert.match(FN, /kind: "food", quick: \{/, 'the photo is read at once');
 });
 
 test('the server: without the person\'s own key nothing starts (503), a refused key says so in one word, and nothing is ever taken', () => {

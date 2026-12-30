@@ -5845,10 +5845,75 @@ nobody moves these things back a second time.
 - An app version from before that noon works too: the answers come back in the old shape.
 
 - **What a person sees of it:** a bar with a real number where a photo or a tap is spent, never a guess (nothing is shown while the number is not known);
-  the waiting line never invents a countdown, never lies over the camera, and explains the assistant's part in three steps when it is tapped, not by itself.
+  the waiting line promises no time, never lies over the camera, and explains the assistant's part in three steps when it is tapped, not by itself.
 - **The camera is called what it is**: Dual camera, TikTok + YouTube from one take (Emmanuel: "You just call it the camera as if it's nothing special").
 
 **Consequences:** `supabase/functions/_shared/helper.ts` (road 1, `hQuick`; copied by `scripts/sync-helper.cjs`), `supabase/tx/ai_share_20261230.sql`,
 `tools/sqltest/ai_share.mjs`, `tests/instant-ai-20261230.test.cjs`, DATA_CONTRACTS.md "The daily share", `ai-share.js`, `studio/plan.js`,
 `studio/helper.js`, `tests/daily-share-20261230.test.cjs`. The privacy page names the Creator Studio beside
 Google Gemini again.
+
+## 30 Dec 2026 (night): small quick lookups run on Gemini in the app; no more "looks in again" promises
+
+Emmanuel, with a screenshot of the Food video page ("What is on your photo — Muse looks in again in about 25 seconds"):
+"this is misleading, it tells me to wait but Muse is never getting any message from my app... either copy this to Muse, or
+connect it back with Gemini. Little stuff like this can be connected with Gemini because it's maybe faster... maybe we should
+add it in here too." Claude was busy, so Misty built it.
+
+- **This narrows the same-day rule "Zero Gemini in Creator"**: that rule stands for generation, scripts and video jobs (they stay
+  with the person's own Muse, connected once). **Small, quick lookups** — naming what is on one meal photo, short text
+  clean-ups of that size — run on the app's Gemini, in the request itself, in seconds. The first one is the Food video's
+  meal-photo read (`ai-media` action `plan`): it tries Gemini first (the project secret `GEMINI_API_KEY`, the same models as
+  `food-photo`), counted in food-photo's app-wide daily counter (`fn_rate_take`, subject `<uid>:photo`), and the answer carries
+  `via` — the page shows "Read in the app by Gemini" under the parts. Gemini gives nothing (no key, busy, counter full): the
+  read falls back to the person's own assistant, as before.
+- **No copy may promise when an assistant will look in.** The app never messages the assistant, so "looks in again in about
+  X seconds" (`hpSoon`) is deleted everywhere (Studio, hand-off page, server copy). A real Muse job that is not picked up
+  yet says exactly that (`hpNotYet`: "{n} has not picked it up yet.") and, when it is stuck, shows ONE button **"Copy to {n}"**
+  (`hpCopy`) that copies the ready-made wake sentence (the Studio link + one line what to do) and opens the assistant.
+- **Consequences:** `tests/food-photo-gemini-20261230.test.cjs`; the first test of `tests/studio-own-ai-20261230.test.cjs` now
+  allows Gemini in `ai-media` for the plan read only. A fresh person with no Muse connected gets the food list back in
+  seconds and corrects it in the plate box; the Creator door (members) still stands in front of the Studio read, unchanged.
+
+## 30 Dec 2026 (night): the two halves joined
+
+The entry above and "instant things: the app's own AI again" were built at the same time by two helpers, for the same complaint. Joined, this holds:
+
+- **One road, one count.** The meal photo of a Food video goes over `helper.ts` like every other instant thing (`ai-media` holds no key and no
+  address of Google's) and costs one of the daily share. `via` stays, and the page still says who read it. The separate counter
+  (`fn_rate_take`, subject `<uid>:photo`) is not used for it.
+- **One sentence while nobody has taken it**: `hpNotYet`. After 75 seconds of that the slim line offers "Show me": three steps, the first is
+  the button "Copy to {n}". No number of seconds is promised anywhere, also not a true one.
+- The heartbeat and the gate on "Send to Muse" (below) stand as they were built.
+- Two helpers can work at the same time. Whoever releases looks at `origin/main` first and joins, never overwrites. The joining is
+  tested by running the function, not by reading it: here a line got lost between the two versions and every photo would have failed.
+
+## 30 Dec 2026 (night): the heartbeat — a working Muse pings the app, and the app shows the last word
+
+Emmanuel: "can't we just have Muse ping our app as it's working on things so that the app will always know what's going on?"
+Yes — the progress channel already existed (`job_progress` / the go link's `/progress`, a ping at every step and at least
+every 2 minutes, `FILM.tell`); what was missing around it is now built:
+
+- **Every status answer carries the heartbeat while a job runs**: `statusDoc` now includes `tell_progress`, the `heartbeat`
+  rule text and `working: {stage, last_word_seconds_ago, next_ping_within_minutes}` — before, the progress address only
+  appeared once the job was already stale. Every progress answer (go link and MCP) also answers with the reminder to ping
+  again at every step change and at least every 2 minutes.
+- **The card shows the last word**: `barOf` always returns `since` (seconds since the last progress word); the shelf card
+  and the hand-off line append "· last word {t} ago" (`pgAgo`, EN/DE/ES) from one minute on, next to the live step.
+- **Stopped means stopped**: silence only counts as stopped after the later of the ten quiet minutes and the work the
+  last word announced (`progress.left`, the minutes it said were left) plus two minutes of grace — a Muse that announced
+  a 15-minute encode is shown as working (with the age of its last word) until that time is over, not declared stopped
+  at minute ten. It can still say `stuck` itself at any moment, which stops the card at once, with its sentence.
+- **Consequences:** `tests/studio-heartbeat-20261230.test.cjs`.
+
+## 30 Dec 2026 (night): "Send to Muse" may only claim a pickup that really happened
+
+Emmanuel, live, with his "Low-carb vegetable…" card saying "Waiting for Muse" while its Send screen said "Muse looks in
+again in about 1 min / You do not have to do anything" — and no Muse had received anything: "This is the exact lie, live."
+
+- **The gate:** the hand-off page's automatic state (`autoHTML`: "{n} is here and takes it now" + "You do not have to do
+  anything") was shown from the assistant's general line state alone. Now it additionally requires THIS job's own bar to
+  be running (`barOf(j).on`: the job was claimed and a first progress word arrived). Until then the page falls through to
+  the one **Copy to Muse** button — not sent yet, said honestly, with the job link and the one-line instruction in the
+  copied sentence.
+- **Consequences:** exhibit-A test in `tests/food-photo-gemini-20261230.test.cjs`.

@@ -88,10 +88,11 @@ function line() {
   const ctx = vm.createContext({ window: W, document: D, localStorage: { getItem: () => null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, setTimeout: () => 0, clearTimeout() { }, setInterval: () => 0, clearInterval() { }, Response, Date, Math, JSON, Promise, URL, navigator: {}, location: { search: '', href: '' }, crypto: globalThis.crypto, console });
   vm.runInContext(R('studio/helper.js'), ctx); return W.StudioHelper;
 }
-test('no made-up countdown: seconds only while they are true, then "any moment", then it says that it needs a nudge', () => {
+/* joined with "no copy may promise when an assistant will look in" (DECISIONS.md, 30 Dec 2026, night): no number at all. Before: seconds while they were true. */
+test('no made-up countdown: it says that it was not picked up yet, and after a while it offers the steps', () => {
   const H = line(), q = C.WORKS.quiet, say = (l, waits, ago) => { const x = H._say({ state: 'queued', waits, line: l }, ago || 0, false); return [x.say, x.stuck]; };
-  assert.match(say({ state: 'soon', sec: 40 }, 1)[0], /40/); assert.match(say({ state: 'soon', sec: 5 }, 1)[0], /any moment/); assert.match(say({ state: 'soon', sec: 40 }, 1, 50)[0], /any moment/, 'the look is overdue');
-  const s = say({ state: 'soon', sec: 5 }, q + 1); assert.equal(s[1], true, 'and it does not say that for ever'); assert.match(s[0], /needs a nudge/);
+  for (const [sec, ago] of [[40, 0], [5, 0], [40, 50]]) { const a = say({ state: 'soon', sec }, 1, ago); assert.match(a[0], /has not picked it up yet/); assert.doesNotMatch(a[0], /\d/); assert.equal(a[1], false); }
+  const s = say({ state: 'soon', sec: 5 }, q + 1); assert.equal(s[1], true, 'and it does not say that for ever'); assert.match(s[0], /has not picked it up yet/);
 });
 test('the nudge is one slim line first; three numbered steps and the way to stop only after a tap; never over the camera', () => {
   const H = R('studio/helper.js'), css = R('studio/connect.css'); assert.match(H, /big = x\.stuck && BIG;/); assert.match(H, /data-sh="how"/); assert.match(H, /\['hpS1', 'hpS2', 'hpS3'\]/); assert.match(H, /xBtn\('fold', 'hpFold', DOWN\)/);

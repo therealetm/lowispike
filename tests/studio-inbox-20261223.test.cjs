@@ -83,7 +83,7 @@ test('the card: the list\'s name, what a tap gives, and one Start button; the fi
   assert.deepStrictEqual(P.calls.slice(1), [{ action: 'list' }], 'nothing starts by itself');
   assert.match(P.host.innerHTML, /<b>91 Rezept-Videos<\/b><small>Ein Tipp macht aus jedem Video Text: die Beschreibung, was gesagt wird, den Text im Bild und was gezeigt wird\.<\/small>/);
   assert.match(P.host.innerHTML, /<button type="button" class="st-wb pri" data-in="go" data-id="recipes-20261223">Starten<\/button>/);
-  assert.strictEqual((P.host.innerHTML.match(/<button/g) || []).length, 1); assert.strictEqual(P.host.hidden, false);
+  assert.deepStrictEqual(P.host.innerHTML.match(/data-in="(\w+)"/g), ['data-in="go"', 'data-in="del"'], '30 Dec 2026: the owner asked to be able to delete it, before the start too'); assert.strictEqual(P.host.hidden, false);
   assert.strictEqual(P.timers.length, 0, 'nothing is running, so nothing is asked again');
 });
 
@@ -108,14 +108,19 @@ test('finished: "PDF of everything" and "Copy text" hand over exactly this job u
     tx: (b) => (b.action === 'text' ? Promise.resolve({ ok: true, job: { title: '91 videos', source: 'x' }, items: [{ title: 'a', url: 'u', text: 'CAPTION:\nc' }] }) : Promise.resolve({ ok: true, jobs: [JOB({ status: 'done', done: 88, failed: 3 })] })) });
   P.IN.mountCard(P.host); await flush();
   assert.match(P.host.innerHTML, /<small>Finished\. Every video is filed under its creator\.<\/small><small role="status">88 of 91 done · 3 could not be read<\/small>/);
-  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="see"', 'data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="hide"']);
+  assert.deepStrictEqual((P.host.innerHTML.match(/data-in="(\w+)"/g) || []), ['data-in="see"', 'data-in="pdf"', 'data-in="copy"', 'data-in="retry"', 'data-in="del"']);
   assert.match(P.host.innerHTML, /class="st-wb pri" data-in="pdf" data-id="recipes-20261223">PDF of everything</); assert.strictEqual(P.timers.length, 0);
   P.tap('pdf'); await flush(); P.tap('copy'); await flush();
   assert.deepStrictEqual(P.calls.filter((c) => c.action === 'text'), [{ action: 'text', id: 'job-1' }, { action: 'text', id: 'job-1' }]);
   assert.deepStrictEqual(P.made.map((m) => [m[0], m[1].job.title, m[1].items.length]), [['pdf', '91 recipe videos', 1], ['copy', '91 recipe videos', 1]]);
   P.tap('retry'); await flush(); assert.ok(P.calls.some((c) => c.action === 'retry' && c.id === 'job-1'));
-  P.tap('hide'); assert.strictEqual(P.host.innerHTML, ''); assert.strictEqual(P.host.hidden, true);
-  assert.strictEqual(JSON.parse(P.store['lowi.studio.inbox.v1'])['recipes-20261223'].hidden, true);
+  /* 30 Dec 2026, the owner: "make it so I can delete it". Before this the button said "Hide this card" and only this phone forgot it. */
+  assert.match(P.host.innerHTML, /data-in="del"[^>]*>Delete</); P.tap('del'); assert.match(P.host.innerHTML, /data-in="del"[^>]*>Tap again to delete</, 'one tap deletes nothing'); assert.ok(!('lowispike.studio.gone.v1' in P.store));
+  P.timers[P.timers.length - 1][0](); assert.match(P.host.innerHTML, /data-in="del"[^>]*>Delete</, 'five seconds later it is an ordinary button again');
+  P.tap('del'); P.tap('del'); assert.strictEqual(P.host.innerHTML, ''); assert.strictEqual(P.host.hidden, true);
+  assert.ok(JSON.parse(P.store['lowispike.studio.gone.v1'])['recipes-20261223'] > 0); assert.ok(!P.calls.some((c) => c.action === 'remove'), 'the words and the recipes stay');
+  assert.ok(require('../account-sync-core.js').synced('lowispike.studio.gone.v1'), 'gone on every device of the account');
+  const Q = load({ store: { 'lowispike.studio.gone.v1': P.store['lowispike.studio.gone.v1'] } }); Q.IN.mountCard(Q.host); await flush(); assert.strictEqual(Q.host.innerHTML, '', 'a new phone never sees it again');
 });
 
 test('another phone: the list that is already running is found by its first link and its size, so Start is not offered twice', async () => {

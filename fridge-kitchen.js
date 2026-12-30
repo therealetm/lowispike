@@ -1110,7 +1110,7 @@
     const STEMS = []; C.forEach(r => r[2].toLowerCase().split(/\s+/).forEach(w => { const s = w.replace(/(es|s)$/, ''); if (s.length >= 4 && !/^(and|soft)$/.test(s)) STEMS.push([s, r[0]]); }));
     function ingKey(i) {
         if (i && i.k != null && i.k !== undefined && 'k' in i && (i.k === '' || CAT[i.k])) return i.k;
-        const n = String(i && i.n || '').toLowerCase(), k = keyOf(n); if (k) return k;
+        const n = String(i && (i.en || i.n) || '').toLowerCase(), k = keyOf(n); if (k) return k;
         const g = GM[String(i && i.g || '').toLowerCase()]; if (g) return g;
         let best = '', bl = 0; for (const [s, kk] of STEMS) if (s.length > bl && n.indexOf(s) >= 0) { best = kk; bl = s.length; }
         return best;
@@ -1130,7 +1130,11 @@
                 /* {oil*0.5} (half the oil) names the oil too; {pieces}, {trays}, {leftover} are week-plan amounts the Kitchen leaves out */
                 prep: [], make: (tx.steps || []).map(st2 => String(st2).replace(/\{(\w+)(?:\*[\d.]+)?\}/g, (m, x) => F.ITEMS[x] ? nm(x) : '').replace(/\s*\(\s*\)/g, '').replace(/\s{2,}/g, ' ').trim()).filter(Boolean) }; }).filter(Boolean);
     }
-    function recipes() { let a = []; try { a = typeof W.LowiAllRecipes === 'function' ? W.LowiAllRecipes() : []; } catch (e) { a = []; } return fawRecipes().concat(a); }
+    function recipes() { let a = []; try { a = typeof W.LowiAllRecipes === 'function' ? W.LowiAllRecipes() : []; } catch (e) { a = []; } return fawRecipes().concat(a, vids()); }
+    /* 30 Dec 2026: recipes made from cooking videos (video-recipes.js), in the same list; their foods are known by their English names */
+    function vids() { try { return W.LowiVideoRecipes ? W.LowiVideoRecipes.recipes() : []; } catch (e) { return []; } }
+    /* the video's own picture at the size it is drawn */
+    function vrImg(u, w) { return u && W.LowiTikTok && W.LowiTikTok.sized ? W.LowiTikTok.sized(u, w, w) : u || ''; }
     function photo(id) { try { /* global FOOD_IMG from index.html */ return (typeof FOOD_IMG !== 'undefined' && FOOD_IMG[id]) || ''; } catch (e) { return ''; } }
     const verdictOf = r => r === 'ja' ? 'ok' : r === 'selten' ? 'mid' : r === 'nein' ? 'high' : '';
     function haveK(k) { return k ? (st.fridge.find(x => x.k === k) || st.cab.find(x => x.k === k)) : null; }
@@ -1138,7 +1142,7 @@
     function recList() {
         return recipes().filter(r => r && r.id && r.n && Array.isArray(r.ing) && r.ing.length && verdictOf(r.r) !== 'high').map(r => {
             const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), have: !!h, h }; });
-            return { r, ings, have: ings.filter(i => i.have).length, img: photo(r.id), m: methodOf(r) };
+            return { r, ings, have: ings.filter(i => i.have).length, img: r.vr ? vrImg(r.img, 200) : photo(r.id), m: methodOf(r) };
         }).sort((a, b) => (b.r.faw ? 1 : 0) - (a.r.faw ? 1 : 0) || (verdictOf(a.r.r) === 'ok' ? 0 : 1) - (verdictOf(b.r.r) === 'ok' ? 0 : 1) || (b.have / b.ings.length) - (a.have / a.ings.length) || (b.img ? 1 : 0) - (a.img ? 1 : 0));
     }
     function methodOf(r) {
@@ -1164,7 +1168,7 @@
     function startRecipe(id) {
         const r = recipes().find(x => String(x.id) === String(id)); if (!r) return;
         const ings = ingsOf(r).map(i => { const k = ingKey(i), h = haveK(k); return { k, name: String(i.n || ''), id: h ? h.id : '', have: !!h, act: /gerieben|grated|rallad|gemahlen|ground|molid|passier|passata|tomatenmark|paste|pulver|powder/i.test(String(i.n || '')) ? 'add' : ACT(k), cut: 0, done: false, item: h ? { k: h.k, name: h.name, pname: h.pname, shop: h.shop } : { k, name: '' } }; });
-        ck = { stage: W.LowiCookGame && W.LowiCookGame.mount ? 'game' : 'prep', gid: Date.now().toString(36), rid: String(r.id), title: String(r.n), img: r.faw ? '' : photo(r.id), icon: r.faw ? r.icon : '', v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
+        ck = { stage: W.LowiCookGame && W.LowiCookGame.mount ? 'game' : 'prep', gid: Date.now().toString(36), rid: String(r.id), title: String(r.n), img: r.faw ? '' : r.vr ? vrImg(r.img, 600) : photo(r.id), icon: r.faw ? r.icon : '', v: verdictOf(r.r), method: methodOf(r), prep: [].concat(r.prep || []).map(String), make: [].concat(r.make || r.steps || []).map(String), ings, cur: 0, placed: false, on: false, prog: 0, stirs: 0, shook: false, asked: false, last: 0, tosses: 0, stars: 0, dinged: false };
         SFX.play('pop'); paint();
     }
     const ingArt = g => art(g.item || { k: g.k, name: g.name });
@@ -1241,7 +1245,7 @@
             return back + '<div class="kg-mk kg-recs"><button type="button" class="kg-chalb" data-kg="challenge"><span class="kg-chali">' + IC.medal + '</span><span><b>' + esc(t('chalT')) + '</b><small>' + esc(t('chalSub')) + '</small></span><span class="kg-go2">' + IC.go + '</span></button><p class="kg-mkh kg-q">' + esc(t('whatCook')) + '</p><p class="kg-mkh kg-cookp">' + esc(t('cookP')) + '</p><input class="kg-find kg-rfind" type="search" data-mic placeholder="' + esc(t('findRec')) + '" aria-label="' + esc(t('findRec')) + '">' +
                 (L.length ? L.map(x => '<button type="button" class="kg-rec" data-kg="rec" data-id="' + esc(x.r.id) + '" data-q="' + esc((x.r.n + ' ' + x.ings.map(i => i.name).join(' ')).toLowerCase()) + '">' +
                     '<span class="kg-rph' + (x.r.faw ? ' kg-flatp' : '') + '">' + (x.r.faw ? x.r.icon : x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : base0(x)) + '</span>' +
-                    '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + ' · ' + esc(t(APPL[x.m][1])) + '</small>' + (verdictOf(x.r.r) ? '<em class="kg-rv kg-v-' + verdictOf(x.r.r) + '">' + esc(t(verdictOf(x.r.r))) + '</em>' : '') + '<span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art(i.h || { k: i.k, name: i.k ? '' : i.name }) + '</span>').join('') + '</span></span>' +
+                    '<span class="kg-rtx"><b>' + esc(x.r.n) + '</b><small>' + esc(t('youHave', { a: x.have, b: x.ings.length })) + ' · ' + esc(x.r.vr ? W.LowiVideoRecipes.by(x.r.vr) : t(APPL[x.m][1])) + '</small>' + (verdictOf(x.r.r) ? '<em class="kg-rv kg-v-' + verdictOf(x.r.r) + '">' + esc(t(verdictOf(x.r.r))) + '</em>' : '') + '<span class="kg-ring2">' + x.ings.slice(0, 7).map(i => '<span class="kg-mini' + (i.have ? '' : ' off') + '">' + art(i.h || { k: i.k, name: i.k ? '' : i.name }) + '</span>').join('') + '</span></span>' +
                     '</button>').join('') : '<p class="kg-hint">' + esc(t('noRec')) + '</p>') + '</div>';
         }
         /* 9 Dec 2026: the cooking game (cook-game.js) plays the recipe on its own canvas; paint() mounts it here */
@@ -1643,7 +1647,7 @@
         if (a === 'ansave') { const pr = sh.querySelector('.kg-price'); if (pr) flow.price = money(pr.value); const nm = String(flow.name || '').trim(); if (!nm) { const i = sh.querySelector('.kg-an'); if (i) i.focus(); return; } const k = keyOf(nm), id = idOf(k, canon(k, nm)); delete st.nospend[id]; record([{ k, name: nm, n: flow.n, price: flow.price }], flow.shop, Date.now(), true); save(); SFX.play('till'); flow = null; openSheet('spend'); paintPill(); toast(t('savedT', { f: nm })); return; }
         if (a === 'spdel') { for (const l of buyLines(flow.id).reverse()) dropLine(l.b, l.i); delete st.freq[flow.id]; st.nospend[flow.id] = 1; save(); flow = null; openSheet('spend'); paintPill(); return; }
         /* cooking */
-        if (a === 'rec') { startRecipe(b.dataset.id); return; }
+        if (a === 'rec') { const vr = b.dataset.id; if (/^vr:/.test(vr) && W.LowiVideoRecipes && W.LowiVideoRecipes.open(vr, startRecipe)) return; startRecipe(vr); return; }
         if (a === 'ing') { const i = +b.dataset.i; if (ck && ck.stage === 'prep' && ck.ings[i] && !ck.ings[i].done) { ck.cur = i; SFX.play('pop'); paint(); } return; }
         if (a === 'misslist') { missToList(); return; }
         if (a === 'act') { if (Date.now() - holdEnd > 450) prepAct(); return; }

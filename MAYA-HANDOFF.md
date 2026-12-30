@@ -2953,3 +2953,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). The app opens on the last picture of the chat and never loads itself again in view; rooms change at once (marks on `<html>`, `page-flags.js`, `instant.css`). Finished videos: one clip per approved still, a stop is shown as a stop, "Something is wrong" sends it back. DECISIONS 30 Dec.
 - 2026-12-30 (Claude, cloud). On photos in the chat the companion floats to the right of the name, bigger.
 - 2026-12-30 (Claude, cloud). Studio > profile picture > Monthly price: one subscription for the Studio and its School; the School's one-time price is gone.
+- 2026-12-30 (Claude, cloud). The 91 cooking videos become recipes: Kitchen > Cook, one a day in For You, known to the companion's AI; the card on the Download tab can be deleted.

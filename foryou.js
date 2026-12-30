@@ -36,7 +36,10 @@
   const botPost = id => botPosts().find(p => p.id === id) || null;
   /* 11 Nov 2026 (Emmanuel): For You is people only. The bot's slides and meal posts no longer join the list (they stay findable
      by id for a post someone saved earlier: botPost); crowd/bot accounts are left out too. Ideas arrive as a notification (nibblo-idea.js). */
-  const feed = list => C.merge(list, [], ctx).filter(p => C.human(p, ctx));
+  /* 30 Dec 2026: one cooking video a day with its recipe, posted as LOWiSPIKE, creators spread out (video-recipes.js). The owner: "it needs
+     to be spread out and silently put on the For You page". A video a person already shared here stays theirs. */
+  function videos(have) { try { const V = root.LowiVideoRecipes, a = V ? V.feed() : []; if (!a.length) return a; const vid = p => String(p && p.meta && p.meta.vid || ''), seen = new Set(have.map(vid).filter(Boolean)); return a.filter(p => !seen.has(vid(p))); } catch (e) { return []; } }
+  const feed = list => { const a = C.merge(list, [], ctx).filter(p => C.human(p, ctx)), v = videos(a); return v.length ? a.concat(v).sort((x, y) => (+y.ts || 0) - (+x.ts || 0)) : a; };
   const verdict = p => C.verdict(p, ctx);
   const passes = p => C.passes(p, ctx);
 

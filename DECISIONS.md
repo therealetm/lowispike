@@ -5556,3 +5556,18 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - Everything else in the app stays free.
 
 **Consequences:** `studio/member.js`, `studio/home.js` `priceRow()`, `studio/school.js`, `supabase/functions/school` (`lessonsFor`, asks `studio_open` and `is_studio_member`). The checkout, settings, give and people actions of the School function stay on the server unused, for keys given earlier. This replaces "you buy it once" (20 Dec). Tests: `tests/studio-lock.test.cjs`, `tests/creator-school-20261220.test.cjs`. Not tested: a real payment.
+
+## 2026-12-30 — Cooking videos become recipes you can cook, and one a day in For You
+
+**Status:** Accepted (owner, 30 Dec 2026: "the recipes that we have in there are important to our community", "if we put it on the For You page, it needs to be spread out and silently put on the For You page", "extract it and then put it into like a things to cook, you know, things you can cook that are insulin friendly", "make it so I can delete it")
+
+**Context:** 91 links to cooking videos had been turned into words by the queue (Studio > Download, the card "91 recipe videos"). Many are from the same creators. The words lay in the owner's knowledge and nobody could cook from them.
+
+**Decision:**
+- The server turns the words of each video into a recipe in our own words, in English, German and Spanish (`supabase/functions/video-recipes`, one a minute, at most 200 a day). A video is left out when it is not a dish, when an ingredient spikes (sugar, honey, flour, rice, bread, potatoes and so on), or when one of the three languages is not whole. No nutrition numbers, no health words, no brand names.
+- The recipes stand in Kitchen > Cook with everything else ("Video by @name"). A tap opens the recipe page: picture, what you need, how to make it, "Cook it" (the cooking game) and "Watch the video" (at its creator).
+- For You gets one of them a day, posted as LOWiSPIKE, never the same creator twice in a row while another one is left. No notification, no badge, no percentage (nobody measured one). Six start together on the first day. A video a member already shared is not shown twice. Its only menu entry is "Hide this post".
+- The companion's AI knows them too (`lowi-ai` knowledge), kept apart from what members shared.
+- The card on the Download tab has Delete (second tap confirms). It is gone on every device of the account; the words and the recipes stay.
+
+**Consequences:** The recipes live in their own closed table `video_recipes`, so deleting a job or a list does not remove them. The page only ever calls `video_recipes_list(lang)`. The video itself is never copied: we link to it, with the creator's name. A new list of links in the queue with 20 or more videos becomes recipes the same way.

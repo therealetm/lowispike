@@ -9,17 +9,20 @@
      person who made it, as with a YouTube channel.
    - while it works: "37 of 91 done", Google's wait when the free limit says so;
    - finished: "PDF of everything" and "Copy text" for exactly this list (tx "text", built by studio/video-words.js), "Try the failed
-     again" when some could not be read, and "Hide this card".
+     again" when some could not be read, and Delete (30 Dec 2026, before: "Hide this card").
    - 23 Dec 2026, evening ("Let me be able to click in and see which video it's been stuck at. So maybe I can cancel so it just
      continues the other rest. Or I can retry."): a tap on the card's head opens the list's own page: what it is doing now, what did not
      work and why, what is waiting and what is done, each video with Skip or Try again (tx "items", "skip", "retry" with the url).
+   - 30 Dec 2026 ("make it so I can delete it"): Delete, then the same button once more. The card is gone for good, on every device of the
+     account (lowispike.studio.gone.v1 travels with it). What the app learned from the videos stays: the words under each creator, and
+     the recipes in Kitchen > Cook (video-recipes.js).
    The page never starts anything by itself: the owner's tap does. The phone remembers which job belongs to a list
    (localStorage lowi.studio.inbox.v1 = {<list id>: {job, hidden}}); on another phone the running job is found again by its first link
    and its size, so a second tap never starts the same list twice. */
 (function (W, D) {
   'use strict';
   var S = W.STUDIO; if (!S || W.StudioInbox) return;
-  var I = {en: 0, de: 1, es: 2}[S.L] || 0, esc = S.esc, KEY = 'lowi.studio.inbox.v1', MAX = 500;
+  var I = {en: 0, de: 1, es: 2}[S.L] || 0, esc = S.esc, KEY = 'lowi.studio.inbox.v1', GONE = 'lowispike.studio.gone.v1', MAX = 500;
   var T = {
     sub: ['One tap turns every video into text: the caption, what is said, the text on screen and what is shown.', 'Ein Tipp macht aus jedem Video Text: die Beschreibung, was gesagt wird, den Text im Bild und was gezeigt wird.', 'Un toque convierte cada vídeo en texto: la descripción, lo que se dice, el texto en pantalla y lo que se muestra.'],
     go: ['Start', 'Starten', 'Empezar'], starting: ['Starting…', 'Starte…', 'Empezando…'],
@@ -28,7 +31,7 @@
     bg: ['Keeps going when you close the app.', 'Läuft weiter, auch wenn du die App schließt.', 'Sigue aunque cierres la app.'],
     done: ['Finished. Every video is filed under its creator.', 'Fertig. Jedes Video liegt bei seinem Creator.', 'Terminado. Cada vídeo está con su creador.'],
     stopped: ['Stopped.', 'Gestoppt.', 'Detenido.'], load: ['One moment…', 'Einen Moment…', 'Un momento…'],
-    pdf: ['PDF of everything', 'PDF von allem', 'PDF de todo'], copy: ['Copy text', 'Text kopieren', 'Copiar texto'], hide: ['Hide this card', 'Karte ausblenden', 'Ocultar tarjeta'],
+    pdf: ['PDF of everything', 'PDF von allem', 'PDF de todo'], copy: ['Copy text', 'Text kopieren', 'Copiar texto'], del: ['Delete', 'Löschen', 'Eliminar'], delSure: ['Tap again to delete', 'Nochmal tippen zum Löschen', 'Toca otra vez para eliminar'], delDone: ['Deleted. The recipes stay in Kitchen, under Cook.', 'Gelöscht. Die Rezepte bleiben in der Küche unter Kochen.', 'Eliminado. Las recetas siguen en Cocina, en Cocinar.'],
     again: ['Try the failed again', 'Fehlgeschlagene nochmal', 'Reintentar fallidos'], goOn: ['Go on', 'Weiter', 'Seguir'],
     fail: ['That did not work. Try again in a moment.', 'Das hat nicht geklappt. Versuch es gleich nochmal.', 'No funcionó. Inténtalo de nuevo en un momento.'],
     see: ['See every video', 'Alle Videos ansehen', 'Ver todos los vídeos'],
@@ -42,9 +45,9 @@
   var t = function (k) { return T[k][I]; };
   var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l.9.9L6 5.2M3.5 12l.9.9L6 11.2M3.5 18l.9.9L6 17.2"/></svg>';
   var CHEV = '<svg class="in-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-  var LISTS = null, LOADING = null, JOBS = null, WAIT = null, HOST = null, PAGE = null, POLL = 0, BUSY = {}, ST = read();
+  var LISTS = null, LOADING = null, JOBS = null, WAIT = null, HOST = null, PAGE = null, POLL = 0, BUSY = {}, ASK = {}, ST = read(KEY);
 
-  function read() { try { var o = JSON.parse(W.localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function read(k) { try { var o = JSON.parse(W.localStorage.getItem(k) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
   function save() { try { W.localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { } }
   /* only what a list may hold reaches the page: an id of plain signs, https links, at most 500 */
   function clean(raw) {
@@ -67,7 +70,7 @@
       .then(function (l) { LISTS = l; LOADING = null; return l; });
     return LOADING;
   }
-  function shown() { return (LISTS || []).filter(function (l) { return !(ST[l.id] && ST[l.id].hidden); }); }
+  function shown() { var g = read(GONE); return (LISTS || []).filter(function (l) { return !(ST[l.id] && ST[l.id].hidden) && !g[l.id]; }); }
   function isOn(j) { return !!j && (j.status === 'listing' || j.status === 'working'); }
   /* the job of a list: the one this phone started, else the one on the server with the same first link and the same size */
   function jobOf(l) {
@@ -78,17 +81,18 @@
     return null;
   }
   function btn(k, id, label, pri, off) { return '<button type="button" class="st-wb' + (pri ? ' pri' : '') + '" data-in="' + k + '" data-id="' + esc(id) + '"' + (off ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
+  function del(l, b) { return btn('del', l.id, t(ASK[l.id] ? 'delSure' : 'del'), false, !!b); }
   function card(l) {
     var j = jobOf(l), b = BUSY[l.id], sub = t('sub'), bar = '', btns = '', line = '';
     if (!JOBS && ST[l.id] && ST[l.id].job) { sub = t('load'); }
-    else if (!j) btns = btn('go', l.id, b === 'go' ? t('starting') : t('go'), true, !!b);
+    else if (!j) btns = btn('go', l.id, b === 'go' ? t('starting') : t('go'), true, !!b) + del(l, b);
     else {
       var tot = Number(j.total) || l.links.length, done = Number(j.done) || 0, bad = Number(j.failed) || 0, on = isOn(j), w = WAIT && Date.parse(WAIT.until) > Date.now();
       line = t('of').replace('%d', done).replace('%t', tot) + (bad ? ' · ' + t('failed').replace('%f', bad) : '');
       bar = '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((done + bad) / tot * 100))) + '%"></i></div>';
       sub = on ? (w ? t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
-        (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + btn('hide', l.id, t('hide'), false, !!b);
+        (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + del(l, b);
     }
     return '<section class="bx-t bx-high bx-k-amber st-dc in-card" aria-label="' + esc(l.title) + '">' + (j ? '<button type="button" class="st-dc-h in-open" data-in="see" data-id="' + esc(l.id) + '">' : '<div class="st-dc-h">') + '<span class="bx-i st-dc-i" aria-hidden="true">' + ICON + '</span>' +
       '<span class="st-dc-tx"><b>' + esc(l.title) + '</b><small>' + esc(sub) + '</small>' + (line ? '<small role="status">' + esc(line) + '</small>' : '') + (j ? '<small class="in-see">' + esc(t('see')) + '</small>' : '') + '</span>' + (j ? CHEV + '</button>' : '</div>') + bar +
@@ -179,7 +183,12 @@
     if (k === 'see') return see(l);
     if (k === 'go') return start(l);
     if (k === 'pdf' || k === 'copy') return text(l, k);
-    if (k === 'hide') { ST[l.id] = ST[l.id] || {}; ST[l.id].hidden = true; save(); return paint(); }
+    if (k === 'del') {
+      if (!ASK[l.id]) { ASK[l.id] = setTimeout(function () { delete ASK[l.id]; paint(); }, 5000); return paint(); }
+      clearTimeout(ASK[l.id]); delete ASK[l.id];
+      var g = read(GONE); g[l.id] = Date.now(); try { W.localStorage.setItem(GONE, JSON.stringify(g)); } catch (e2) { ST[l.id] = ST[l.id] || {}; ST[l.id].hidden = true; }
+      if (ST[l.id]) delete ST[l.id].job; save(); S.toast(t('delDone')); return paint();
+    }
     if (k === 'retry') { var j = jobOf(l); if (j) S.tx({action: 'retry', id: j.id}).then(loadJobs, function () { S.toast(t('fail')); }); }
   }
   function mountCard(host) {

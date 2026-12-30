@@ -423,3 +423,5 @@ The text video (30 Dec 2026): `tests/studio-text-20261230.test.cjs` (the order w
 
 Opening and rooms (30 Dec 2026): `tests/fast-rooms-20261230.test.cjs` (no broad `:has()`, the marks, the list in `instant.css`, no load in view), `tests/launch-look.test.cjs` (who sees the kept picture, what is in it, when it is taken), `launch-scene`, `launch-glow`, `open-freeze-20261216`. Walked in Chromium frame by frame at 390x844 (full speed and a quarter), 820x1180 (DE), as a brand-new person, with a newer build live, and on the companion as start screen: one unchanged picture from 0.14 s (0.3 s slow) until the living app stands there. No real iPhone.
 The finished video (30 Dec 2026): `tests/video-official-20261230.test.cjs` (15 tests); the SQL ran twice in a throwaway PostgreSQL 16. No real helper has made a video with it yet.
+
+Recipes from cooking videos (30 Dec 2026): `tests/video-recipes-20261230.test.cjs` (what the server keeps and leaves out, the minute job against a stand-in, one a day with the creators spread out, the wiring), `tools/sqltest/video_recipes.mjs` (the SQL on a local Postgres), the Delete button in `tests/studio-inbox-20261223.test.cjs`.

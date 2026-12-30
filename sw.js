@@ -18,7 +18,7 @@ STATIC.push("meal-day.js"); /* 9 Dec 2026 "My day": a whole day of meals in the 
 STATIC.push("review-ask.js", "review-ask.css", "review-voice/en.mp3", "review-voice/de.mp3", "review-voice/es.mp3"); /* Nov 23 2026 review ask */
 STATIC.push("last-seen.js"); /* Nov 23 2026 when everyone was last online (People list): own line */
 STATIC.push("store-ready.js", "privacy.html", "impressum.html"); /* Nov 3 App Store prep: AI consent, privacy policy + support page */
-STATIC.push("foryou.css", "foryou-core.js", "inspo-core.js", "nibblo-core.js", "foryou.js", "foryou-stay.js"); /* Oct 24 For You: insulin-friendly rule + inspiration bot */
+STATIC.push("foryou.css", "foryou-core.js", "inspo-core.js", "nibblo-core.js", "video-recipes.js", "bento.css", "foryou.js", "foryou-stay.js"); /* Oct 24 For You: insulin-friendly rule + inspiration bot */
 STATIC.push("rubberband.js", "spring.js"); /* Oct 25 iOS feel: shared springs + rubber band, own line */
 STATIC.push("gift-basket-core.js", "gift-basket.js", "gift-basket.css"); /* Oct 25 Give a hand in Shop: own line, like kitchen-core.js */
 STATIC.push("after-meal-checklist-core.js", "after-meal-checklist.js", "after-meal-checklist.css"); /* Oct 25 after-meal checklist: own line */

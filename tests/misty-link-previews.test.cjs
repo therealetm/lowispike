@@ -10,7 +10,9 @@ test('only real people\'s shares get a tag (a link card); Nibblo, bot accounts a
   assert.match(fn, /profiles\?select=id&bot=is\.true/);
   assert.match(fn, /if \(bots\.has\(String\(p\.user_id \|\| ""\)\) \|\| m\.nb\) \{ book\.push\(\{ k: "recipe book", t \}\); continue; \}/);
   assert.match(fn, /if \(\/\\\/meal-nb-\/\.test\(u\)\) continue;/);
-  assert.match(fn, /ks = pick\(K\.share, last\); const bk = pickBook\(K\.book, last\)/);
+  /* 30 Dec 2026: the cooking videos of real creators join behind what members shared, at most three and only when they fit the question (the
+     owner: "so that the AI actually has the knowledge"). They are TikTok videos with a preview, not the recipe book, which stays background. */
+  assert.match(fn, /ks = pick\(K\.share, last\)\.concat\(pickBook\(K\.cook, last, 3\)\); const bk = pickBook\(K\.book, last\)/); assert.match(fn, /k: "a cooking video with its recipe in the app, not shared by a member"/);
   assert.match(fn, /never give these a tag/);
 });
 test('videos come first and every share carries its picture to the card', () => {

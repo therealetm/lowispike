@@ -899,6 +899,17 @@ async function app(req: Request): Promise<Response> {
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
       return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true }, now: new Date().toISOString() });
     }
+    if (b.action === "creator_feed" || b.action === "creator_post" || b.action === "creator_comment" || b.action === "creator_love") {      /* 30 Dec 2026 (night): the Creator Community: members post their own finished videos; the SQL gates it */
+      if (b.action === "creator_feed") {
+        const r = await call("studio_creator_feed", { p_uid: me.uid, p_limit: 30 }) as Row | null;
+        const posts = (r && Array.isArray(r.posts) ? r.posts : []) as Row[], at = await signedAll(posts.map((x) => String(x.video_path || "")).filter(Boolean));
+        for (const x of posts) if (x.video_path) x.video_url = at[String(x.video_path)] || "";
+        return out(req, 200, { ok: true, locked: !!(r && r.locked), posts });
+      }
+      if (b.action === "creator_post") { const r = await call("studio_creator_post", { p_uid: me.uid, p_video_path: typeof b.video_path === "string" ? b.video_path : null, p_body: typeof b.body === "string" ? b.body : "", p_job: typeof b.job === "string" && UUID.test(b.job) ? b.job : null }) as Row | null; if (!r || r.error) return out(req, 403, { error: "members_only" }); return out(req, 200, { ok: true, id: r.id }); }
+      if (b.action === "creator_comment") { const r = await call("studio_creator_comment", { p_uid: me.uid, p_post: String(b.post || ""), p_body: String(b.body || "") }) as Row | null; if (!r || r.error) return out(req, 403, { error: "members_only" }); return out(req, 200, { ok: true }); }
+      const r = await call("studio_creator_love", { p_uid: me.uid, p_post: String(b.post || ""), p_on: b.on === true }) as Row | null; if (!r || r.error) return out(req, 403, { error: "members_only" }); return out(req, 200, { ok: true, loves: r.loves });
+    }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
       const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
       const l = CC.langOf(b.lang), day = Date.now() - 864e5, states: Row = {}, news: Row[] = [], since = (v: unknown) => { const d = Date.parse(String(v || "")); return d > day ? d : 0; };

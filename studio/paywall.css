@@ -51,3 +51,27 @@
 body:has(>#mlock.pw:not([hidden])) #back{opacity:0;pointer-events:none}
 /* narrow phones: currency and amount on one row, Save under them (the amount must stay readable beside "min. 9") */
 @media (max-width:400px){.ml-admin .ml-pr{flex-wrap:wrap}.ml-admin .ml-pr #mlps{flex:1 0 100%;min-height:44px}}
+/* ---- 30 Dec 2026 (night): the price framing and the examples (studio/paywall.js) ---- */
+.pw-was{margin:0 0 2px;font-size:17px;color:rgba(255,255,255,.55)}
+.pw-was s{text-decoration-thickness:2px}
+.pw-pairs{display:grid;gap:14px;margin:0 0 14px}
+.pw-pair{margin:0}
+.pw-dual{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pw-orig{display:grid;gap:6px;align-content:start;padding:12px;border-radius:14px;background:rgba(255,255,255,.06);color:#fff;text-decoration:none;font-size:13.5px;line-height:1.35}
+.pw-orig span{color:rgba(255,255,255,.6);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.pw-remake{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:14px;background:#000}
+.pw-pair figcaption{margin-top:6px;font-size:13.5px;color:rgba(255,255,255,.75)}
+/* ---- 30 Dec 2026 (night): the Creator Community (studio/creator-community.js) ---- */
+.cc{display:grid;gap:12px}
+.cc-lead{margin:2px;font-size:15.5px;line-height:1.45;color:rgba(255,255,255,.9)}
+.cc-new{display:grid;gap:8px;padding:14px}
+.cc-post{padding:14px;display:grid;gap:8px}
+.cc-head{display:flex;gap:10px;align-items:center}
+.cc-av{width:34px;height:34px;border-radius:999px;object-fit:cover;display:grid;place-items:center;background:rgba(94,234,212,.18);color:#8ff3e2;font-style:normal;font-weight:700}
+.cc-vid{width:100%;max-height:60vh;border-radius:12px;background:#000}
+.cc-body{margin:0;font-size:15.5px;line-height:1.45}
+.cc-bar{display:flex;gap:8px;flex-wrap:wrap}
+.cc-comments{display:grid;gap:6px}
+.cc-com{margin:0;font-size:14.5px;line-height:1.4}
+.cc-crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.cc-msg{margin:0;font-size:14.5px}

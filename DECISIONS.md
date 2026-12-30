@@ -5988,3 +5988,12 @@ then when they go into [it], there's not even anything in there ... And then you
 - When Linktree does not answer, the links can be pasted instead.
 - Found on the walk and fixed for every page: the helper that gives a window without a Back button one did not count a Back that the shared button stands in for, so two lay on top of each other and showed while typing.
 - `supabase/tx/page_fill_20261230.sql`, `supabase/functions/creator-prep` (`find`, `page`, `fill`, `unfill`), `creator-prep.js`, `page-guide.js`; `tests/page-fill-20261230.test.cjs`, `tools/sqltest/page_fill.mjs`.
+## 2026-12-30 (night) — The price is framed: list price struck, Muse credit inside, and a Creator Community
+
+**Status:** Accepted (Emmanuel, screenshots + voice note)
+
+**Context:** The member price was EUR 277 with no framing; the euro sign of the price rendered struck/overlapped in his screenshot; the pay page showed no proof; creators had nowhere to share their finished videos.
+
+**Decision:** The pay page shows the list price (owner field, default EUR 299) struck through in its own element, then the member price clean, then the line that EUR 21 of it is the Muse credit paying for Muse Power — the credit is always EUR 21 (the Muse Power price), never a field, whatever the prices are. The list price is display only; Stripe charges the member price. An examples section ("See what you can make") shows real pairs only: a swipe-file original and the owner's finished remake of it, from official_ready jobs whose source link and finished video both exist; nothing is shown when no pair exists. A Creator Community (Studio > You) clones the community shape for creators: members post their own finished videos for accountability, feedback and support, with comments and cheers; posting is never forced; the gate is the Studio's membership, checked again in the studio_creator_* functions.
+
+**Consequences:** Tests: `tests/studio-sales-community-20261230.test.cjs`. The member function also answers "examples" and "list"; tx-deploy carries member + studio-mcp and the two SQL files.

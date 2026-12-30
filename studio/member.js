@@ -115,6 +115,11 @@
     mineGoneH: ['Ended', 'Gekündigt', 'Cancelada'], mineGone: ['You can use everything until {p}. Nothing more is charged.', 'Du kannst alles noch bis zum {p} nutzen. Es wird nichts mehr abgebucht.', 'Puedes usarlo todo hasta el {p}. No se cobra nada más.'],
     mineBack: ['Keep it after all', 'Doch behalten', 'Mantenerla después de todo'], mineNone: ['No membership is running. Nothing is charged.', 'Es läuft keine Mitgliedschaft. Es wird nichts abgebucht.', 'No hay ninguna membresía activa. No se cobra nada.'],
     mineFail: ['That did not work', 'Das hat nicht geklappt', 'No ha funcionado'], mineFailS: ['Your membership is as it was.', 'Deine Mitgliedschaft ist noch wie vorher.', 'Tu membresía sigue como antes.'], again: ['Try again', 'Noch mal versuchen', 'Reintentar'],
+    /* 30 Dec 2026 (night): the list price (struck through on the pay page) and the Muse credit, which is always EUR 21 */
+    listC: ['List price (shown struck through)', 'Listenpreis (wird durchgestrichen gezeigt)', 'Precio de lista (se muestra tachado)'],
+    listSave: ['Save list price', 'Listenpreis speichern', 'Guardar precio de lista'],
+    listWhy: ['People see the list price struck through and pay the monthly price. Nothing is charged at the list price.', 'Die Leute sehen den Listenpreis durchgestrichen und zahlen den Monatspreis. Zum Listenpreis wird nie abgebucht.', 'La gente ve el precio de lista tachado y paga el precio mensual. Nunca se cobra el precio de lista.'],
+    creditL: ['Muse credit inside the price: €21, always. It pays for their Muse Power.', 'Muse-Guthaben im Preis: 21 €, immer. Es zahlt ihr Muse Power.', 'Crédito Muse dentro del precio: 21 €, siempre. Paga su Muse Power.'],
     pUnset: ['Not set yet', 'Noch nicht festgelegt', 'Aún sin fijar'], pFree: ['{p} · still free for everyone', '{p} · noch gratis für alle', '{p} · aún gratis para todos'],
     pOn: ['People pay {p} a month', 'Die Leute zahlen {p} im Monat', 'Se paga {p} al mes'], pNone: ['On, but no price yet', 'An, aber noch kein Preis', 'Activado, pero sin precio']
   };
@@ -123,7 +128,7 @@
   function money(c, cur) { var n = (c || 0) / 100, k = CURS.indexOf(String(cur || '').toLowerCase()) >= 0 ? String(cur).toUpperCase() : 'EUR'; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: k, minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return k + ' ' + n; } }
   function eur(c) { var n = (c || 0) / 100; try { return n.toLocaleString(L === 'de' ? 'de-DE' : L === 'es' ? 'es-ES' : 'en-IE', {style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0}); } catch (e) { return '€' + n; } }
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); };
-  var CENTS = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
+  var CENTS = 0, LIST = 0, SBC = null, SIGNED = (function () { try { return !!localStorage.getItem('lowi.auth'); } catch (e) { return false; } })(), DONE = false, BUSY = false, MSG = '';
   var OPEN = false;   /* the owner's payment lock is off: everyone with a real account is in */
   var PAID = false;   /* has paid before: gets the row "Your membership" (30 Dec 2026) */
   var HAS = false;    /* the server knows the switch (its status answers "open"); before its update is live the card says "not ready yet" */
@@ -189,7 +194,7 @@
     F0(FN.replace('/functions/v1/member', '/rest/v1/rpc/studio_open'), {method: 'POST', headers: {'Content-Type': 'application/json', apikey: PUBKEY, Authorization: 'Bearer ' + PUBKEY}, body: '{}'})
       .then(function (r) { return r.ok ? r.json() : false; }).then(function (j) { if ((j === true) !== OPEN) { OPEN = j === true; redraw(); } }).catch(function () {}); }
   function check() {
-    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; CUR = CURS.indexOf(String(j.currency || '').toLowerCase()) >= 0 ? String(j.currency).toLowerCase() : 'eur'; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open; HAS = typeof j.open === 'boolean';
+    call({action: 'status'}).then(function (j) { CENTS = j.cents || 0; LIST = j.list || 0; CUR = CURS.indexOf(String(j.currency || '').toLowerCase()) >= 0 ? String(j.currency).toLowerCase() : 'eur'; DONE = true; MEM = !!(j.member || j.owner); OPEN = !!j.open; HAS = typeof j.open === 'boolean';
       if (j.anon && !MEM) SIGNED = false;   /* a guest session is not an account: the sheets say "Sign in or register", never "Become a member" */
       if (j.member || j.owner) { var p = j.refresh && SBC ? SBC.auth.refreshSession().catch(function () {}) : Promise.resolve(); p.then(function () { if (W.StudioMemberReady) W.StudioMemberReady(); }); }
       if (/^#member-ok$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
@@ -221,6 +226,8 @@
       '<label class="ml-lab" for="mlpr">' + esc(t('priceC')) + '</label><span class="ml-pr"><select id="mlcur" class="ml-cur" aria-label="' + esc(t('curL')) + '">' + CURS.map(function (c) { return '<option value="' + c + '"' + (c === CUR ? ' selected' : '') + '>' + c.toUpperCase() + '</option>'; }).join('') + '</select>' +
       '<span class="ml-in"><input id="mlpr" type="number" min="1" step="0.5" inputmode="decimal" placeholder="' + F.min + '" value="' + (CENTS ? CENTS / 100 : '') + '"><i class="ml-min" aria-hidden="true">' + esc(t('minTag', String(F.min))) + '</i></span><button type="button" class="ld-btn ld-btn--primary" id="mlps">' + esc(t('save')) + '</button></span>' +
       '<p class="ml-msg ml-say" id="mlpm" role="status"></p><p class="ml-msg" id="mlmin">' + esc(t('minWhy', minP, eur(Math.round(F.ai * 100)))) + '</p>' +
+      '<label class="ml-lab" for="mllp">' + esc(t('listC')) + '</label><span class="ml-pr"><span class="ml-in"><input id="mllp" type="number" min="1" step="1" inputmode="decimal" placeholder="299" value="' + (LIST ? LIST / 100 : '') + '"></span><button type="button" class="ld-btn ld-btn--primary" id="mlls">' + esc(t('listSave')) + '</button></span>' +
+      '<p class="ml-msg ml-say" id="mllm" role="status"></p><p class="ml-msg">' + esc(t('listWhy')) + '</p><p class="ml-msg">' + esc(t('creditL')) + '</p>' +
       '<div class="ml-lock"><span><b id="mlkh">' + esc(t('lock')) + '</b><small id="mlks"></small></span><button type="button" class="ml-sw" id="mlk" role="switch" aria-labelledby="mlkh" aria-describedby="mlks"><i></i></button></div>' +
       '<div class="ml-ask" id="mlka" hidden><b id="mlkq"></b><span><button type="button" class="ld-btn ld-btn--primary" id="mlky"></button><button type="button" class="ld-btn ld-btn--glass" id="mlkn"></button></span></div><p class="ml-msg ml-say" id="mlkm" role="status"></p>' +
       '<p class="ml-msg">' + esc(t('money')) + '</p>' +
@@ -244,6 +251,9 @@
       call({action: 'price', euros: v, amount: v, currency: cur}).then(function (j) { CENTS = j.cents; var old = typeof j.currency !== 'string'; CUR = old ? 'eur' : String(j.currency).toLowerCase(); if (old) D.getElementById('mlcur').value = 'eur';
         m.textContent = t('saved', money(j.cents, CUR)) + (j.cents < F.cents ? ' ' + t('low', minP) : '') + (old && cur !== 'eur' ? ' ' + t('curWait') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); pillText(); if (OPEN && HAS) question(false); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
     var pv = D.getElementById('mlpv'); if (pv) pv.onclick = function () { W.StudioPaywall.show('ai', {preview: true}); };
+    /* the list price: display only, so saving it never touches Stripe; it must stand over the member price to be shown */
+    D.getElementById('mlls').onclick = function () { var v = Number(String(D.getElementById('mllp').value).replace(',', '.')), m = D.getElementById('mllm'); if (!(v >= 1)) { m.textContent = t('needPrice'); return; } this.disabled = true; var me = this;
+      call({action: 'list', amount: v}).then(function (j) { LIST = j.list || 0; m.textContent = t('saved', money(LIST, CUR)) + (CENTS && LIST <= CENTS ? ' ' + t('listWhy') : ''); if (W.StudioPaywall) W.StudioPaywall.redraw(); }).catch(function () { m.textContent = t('fail'); }).then(function () { me.disabled = false; }); };
     function list() { var q = String(D.getElementById('mlf').value || '').toLowerCase();
       D.getElementById('mll').innerHTML = US.filter(function (u) { return !q || (u.name + ' ' + u.email).toLowerCase().indexOf(q) >= 0; }).slice(0, 200).map(function (u) {
         return '<div class="ml-u">' + (u.avatar && /^https:\/\//.test(u.avatar) ? '<img class="ml-av" src="' + esc(u.avatar) + '" alt="" loading="lazy">' : '<i class="ml-av">' + esc(String(u.name || u.email || '?').charAt(0).toUpperCase()) + '</i>') + '<span><b>' + esc(u.name || u.email || t('noName')) + '</b><small>' + esc(u.name ? u.email : '') + (u.paid ? ' · ' + esc(t('paid')) : '') + '</small></span>' +
@@ -283,6 +293,6 @@
   /* the owner's row under "Only you": the price and whether people pay it */
   function priceLine() { if (!DONE) return t('checking'); var p = CENTS ? money(CENTS, CUR) : ''; return p ? t(OPEN ? 'pFree' : 'pOn', p) : t(OPEN ? 'pUnset' : 'pNone'); }
   W.StudioMember = {mine: mine, paid: function () { return PAID; }, mineHTML: mineHTML, priceTitle: function () { return t('members'); }, priceLine: priceLine, check: check, sheet: sheet, admin: admin, doorSheet: doorSheet, text: function (k) { return t(k); },
-    state: function () { return {signed: SIGNED, member: MEM === true ? true : MEM === false ? false : null, owner: OWN, open: OPEN, done: DONE, busy: BUSY, msg: MSG, cents: CENTS, currency: CUR}; }, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
+    state: function () { return {signed: SIGNED, member: MEM === true ? true : MEM === false ? false : null, owner: OWN, open: OPEN, done: DONE, busy: BUSY, msg: MSG, cents: CENTS, currency: CUR, listCents: LIST}; }, owner: function () { return OWN; }, lockText: function () { return t(OPEN ? 'mOpen' : 'mLocked'); }, isOpen: function () { return !!OPEN; }, ok: function () { return MEM; }, server: function () { return HAS; }, gate: function (shared) { return gate(shared).replace('id="mgate"', 'id="mgate" data-shared="' + (shared ? 1 : 0) + '"'); }};
   check();
 })();

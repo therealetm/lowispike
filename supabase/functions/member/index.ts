@@ -86,12 +86,13 @@ function card(subs: any[]) {
 }
 const CURS = ["eur", "usd", "gbp", "chf"];
 /* the owner's price, read with the service role: {cents, currency, stripe_price} or null (no price set, or the SQL not live yet) */
-async function setting(): Promise<{ cents: number; currency: string; stripe_price: string } | null> {
+async function setting(): Promise<{ cents: number; currency: string; stripe_price: string; list: number } | null> {
   try {
-    const r = await fetch(URL0 + "/rest/v1/studio_settings?id=eq.main&select=price_cents,currency,stripe_price", { headers: SA }); if (!r.ok) return null;
+    const r = await fetch(URL0 + "/rest/v1/studio_settings?id=eq.main&select=price_cents,currency,stripe_price,list_cents", { headers: SA }); if (!r.ok) return null;
     const j = await r.json(), x = Array.isArray(j) ? j[0] : null;
     if (!x || !(Number(x.price_cents) >= 100) || !CURS.includes(String(x.currency)) || !/^price_[A-Za-z0-9]{6,64}$/.test(String(x.stripe_price || ""))) return null;
-    return { cents: Number(x.price_cents), currency: String(x.currency), stripe_price: String(x.stripe_price) };
+    /* 30 Dec 2026 (night): the list price over the member price (display only, struck through on the pay page) */
+    return { cents: Number(x.price_cents), currency: String(x.currency), stripe_price: String(x.stripe_price), list: Number(x.list_cents) >= 100 ? Number(x.list_cents) : 0 };
   } catch (_e) { return null; }
 }
 async function rpc(auth: string, fn: string, args: Record<string, unknown> = {}) {
@@ -115,6 +116,29 @@ Deno.serve(async (req) => {
     const r = await rpc(auth, "studio_open_set", { p_open: b.open === true }); if (typeof r !== "boolean") return out(req, 502, { error: "failed" });
     return out(req, 200, { ok: true, open: r });
   }
+  if (a === "examples") {   /* 30 Dec 2026 (night): the pay page's pairs, before Stripe: the owner's finished remakes with the swipe video they copy. Real pairs only: source link AND finished video. */
+    try {
+      const ar = await fetch(URL0 + "/rest/v1/app_admins?select=user_id", { headers: SA }); const aj = ar.ok ? await ar.json() : [];
+      const ids = (Array.isArray(aj) ? aj : []).map((x: any) => String(x.user_id || "")).filter((x: string) => /^[0-9a-f-]{36}$/i.test(x));
+      if (!ids.length) return out(req, 200, { ok: true, pairs: [] });
+      const jr = await fetch(URL0 + "/rest/v1/studio_assistant_jobs?uid=in.(" + ids.join(",") + ")&state=eq.official_ready&select=id,kind,payload,reports,files&order=created_at.desc&limit=24", { headers: SA });
+      const jobs = jr.ok ? await jr.json() : [];
+      const pairs: any[] = [];
+      for (const j of Array.isArray(jobs) ? jobs : []) {
+        const p = j.payload || {}, reps = j.reports || {}, sid = String((reps.official || {}).script || (reps.preview || {}).script || "");
+        const src = (Array.isArray(p.scripts) ? p.scripts : []).find((x: any) => String(x.id) === sid);
+        const file = (Array.isArray(j.files) ? j.files : []).find((f: any) => String(f.path || "").endsWith("/official.mp4"));
+        if (!src || !file || !/^https:\/\//.test(String(src.link || ""))) continue;
+        pairs.push({ kind: String(j.kind || ""), creator: String(src.creator || ""), handle: String(src.handle || ""), link: String(src.link), views: Number(src.views) || 0, hook: String(src.hook || ""), path: String(file.path) });
+        if (pairs.length >= 6) break;
+      }
+      if (!pairs.length) return out(req, 200, { ok: true, pairs: [] });
+      const sr = await fetch(URL0 + "/storage/v1/object/sign/studio-assistant", { method: "POST", headers: SA, body: JSON.stringify({ expiresIn: 3600, paths: pairs.map((x) => x.path) }) });
+      const sj = sr.ok ? await sr.json() : [], at: Record<string, string> = {};
+      for (const x of Array.isArray(sj) ? sj : []) { const rel = String(x?.signedURL || ""); if (rel && !x.error) at[String(x.path || "")] = URL0 + "/storage/v1" + (rel.startsWith("/") ? rel : "/" + rel); }
+      return out(req, 200, { ok: true, pairs: pairs.filter((x) => at[x.path]).map((x) => ({ kind: x.kind, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, url: at[x.path] })) });
+    } catch (_e) { return out(req, 200, { ok: true, pairs: [] }); }
+  }
   if (a === "mine" || a === "cancel") {   /* before the product and the price: ending it must work whatever else is not there */
     if (anon) return out(req, 401, { error: "sign_in" });
     const subs = await running(user.id); if (!subs) return out(req, 502, { error: "stripe" });
@@ -135,7 +159,7 @@ Deno.serve(async (req) => {
   if (a === "status" && !owner && (known || (open && !anon))) return out(req, 200, { member: true, owner: false, cents: 0, refresh: false, open, anon, paid });
   const p = await product(); if (!p?.id) { if (a === "status" && owner) return out(req, 200, { member: true, owner, cents: 0, refresh: false, open, anon }); return out(req, 502, { error: "stripe" }); }
   const set = await setting();
-  const cents = set ? set.cents : Number(p.default_price?.unit_amount) || 0, currency = set ? set.currency : CURS.includes(String(p.default_price?.currency)) ? String(p.default_price.currency) : "eur";
+  const cents = set ? set.cents : Number(p.default_price?.unit_amount) || 0, currency = set ? set.currency : CURS.includes(String(p.default_price?.currency)) ? String(p.default_price.currency) : "eur", list = set ? set.list : 0;
   if (a === "status") {
     let member = known, refresh = false;
     if (!member && !anon) {
@@ -143,7 +167,7 @@ Deno.serve(async (req) => {
       const end = mine ? Number(mine.current_period_end || mine.items?.data?.[0]?.current_period_end || 0) : 0;
       if (mine) { member = true; refresh = await setMeta(user.id, { lowi_member_until: new Date(((end || Date.now() / 1000 + 2678400) + 86400) * 1000).toISOString() }); }
     }
-    return out(req, 200, { member, owner, cents, currency, refresh, open, anon, paid: paid || (member && !known) });
+    return out(req, 200, { member, owner, cents, currency, list, refresh, open, anon, paid: paid || (member && !known) });
   }
   if (a === "checkout") {
     if (anon) return out(req, 401, { error: "sign_in" });   /* a guest session cannot hold a membership: register first */
@@ -163,6 +187,11 @@ Deno.serve(async (req) => {
     return out(req, 200, { users: (j.users || []).filter((x: any) => !x.is_anonymous || P[x.id]?.name || x.app_metadata?.lowi_member_grant === true).map((x: any) => ({ id: x.id, email: x.email || "", name: P[x.id]?.name || x.user_metadata?.name || x.user_metadata?.full_name || "", avatar: /^https:\/\//.test(String(P[x.id]?.avatar || "")) ? String(P[x.id].avatar).slice(0, 600) : "", grant: x.app_metadata?.lowi_member_grant === true, paid: Date.parse(x.app_metadata?.lowi_member_until || "") > Date.now() })) });
   }
   if (a === "grant") { const id = String(b.uid || ""); if (!/^[0-9a-f-]{36}$/i.test(id)) return out(req, 400, { error: "bad_uid" }); return out(req, 200, { ok: await setMeta(id, { lowi_member_grant: b.on === true }) }); }
+  if (a === "list") {   /* 30 Dec 2026 (night): the list price is display only; no Stripe price is made for it */
+    const c = b.clear === true ? null : Math.round(Number(b.amount) * 100); if (c !== null && !(c >= 100 && c <= 100000)) return out(req, 400, { error: "bad_price" });
+    const saved = await rpc(auth, "studio_list_set", { p_list: c });
+    return out(req, 200, { ok: !!(saved && saved.ok), list: c || 0 });
+  }
   if (a === "price") {
     const c = Math.round(Number(b.amount != null ? b.amount : b.euros) * 100); if (!(c >= 100 && c <= 100000)) return out(req, 400, { error: "bad_price" });
     const cur = b.currency == null ? "eur" : String(b.currency).toLowerCase(); if (!CURS.includes(cur)) return out(req, 400, { error: "bad_currency" });

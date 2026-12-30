@@ -88,11 +88,12 @@
     else if (!j) btns = btn('go', l.id, b === 'go' ? t('starting') : t('go'), true, !!b) + del(l, b);
     else {
       var tot = Number(j.total) || l.links.length, done = Number(j.done) || 0, bad = Number(j.failed) || 0, on = isOn(j), w = WAIT && Date.parse(WAIT.until) > Date.now();
-      line = t('of').replace('%d', done).replace('%t', tot) + (bad ? ' · ' + t('failed').replace('%f', bad) : '');
+      line = t('of').replace('%d', done).replace('%t', tot) + (bad && on ? ' · ' + t('failed').replace('%f', bad) : '');
       bar = '<div class="vw-bar' + (on && !w ? ' run' : '') + '"><i style="width:' + Math.max(0, Math.min(100, Math.round((done + bad) / tot * 100))) + '%"></i></div>';
       sub = on ? (w ? w.kind === 'connect' && window.StudioHelper ? window.StudioHelper.why('connect_first') : t('wait') : t('bg')) : j.status === 'stopped' ? t('stopped') : t('done');
       if (!on) btns = (done ? btn('pdf', l.id, b === 'pdf' ? t('load') : t('pdf'), true, !!b) + btn('copy', l.id, b === 'copy' ? t('load') : t('copy'), false, !!b) : '') +
-        (bad || j.status === 'stopped' ? btn('retry', l.id, j.status === 'stopped' ? t('goOn') : t('again'), !done, !!b) : '') + del(l, b);
+        (j.status === 'stopped' ? btn('retry', l.id, t('goOn'), !done, !!b) : '') + del(l, b);
+      if (bad && !on && W.LowiNotice) bar += W.LowiNotice.box({title: t('failed').replace('%f', bad), button: b === 'retry' ? t('starting') : t('again'), attr: 'data-in="retry" data-id="' + esc(l.id) + '"'});   /* 30 Dec 2026: red, with a red button */
     }
     return '<section class="bx-t bx-high bx-k-amber st-dc in-card" aria-label="' + esc(l.title) + '">' + (j ? '<button type="button" class="st-dc-h in-open" data-in="see" data-id="' + esc(l.id) + '">' : '<div class="st-dc-h">') + '<span class="bx-i st-dc-i" aria-hidden="true">' + ICON + '</span>' +
       '<span class="st-dc-tx"><b>' + esc(l.title) + '</b><small>' + esc(sub) + '</small>' + (line ? '<small role="status">' + esc(line) + '</small>' : '') + (j ? '<small class="in-see">' + esc(t('see')) + '</small>' : '') + '</span>' + (j ? CHEV + '</button>' : '</div>') + bar +
@@ -151,7 +152,7 @@
       (act ? '<button type="button" class="st-wb in-act" data-iv="' + act + '" data-u="' + esc(x.url) + '" aria-label="' + esc(t(act) + ': ' + name) + '"' + (busy ? ' disabled' : '') + '>' + esc(t(act)) + '</button>' : '') + '</li>';
   }
   function pageHtml() {
-    var d = PAGE.d; if (!d) return '<p class="note">' + esc(PAGE.err ? t('fail') : t('load')) + '</p>';
+    var d = PAGE.d; if (!d) return PAGE.err && W.LowiNotice ? W.LowiNotice.box({text: t('fail')}) : '<p class="note">' + esc(PAGE.err ? t('fail') : t('load')) + '</p>';
     var g = groups(d);
     return [['now', 'gNow'], ['bad', 'gBad'], ['wait', 'gWait'], ['done', 'gDone']].map(function (k) {
       var a = g[k[0]]; return a.length ? '<section class="in-g"><h2>' + esc(t(k[1])) + (k[0] === 'now' ? '' : ' <i>' + a.length + '</i>') + '</h2><ul>' + a.map(row).join('') + '</ul></section>' : '';
@@ -198,5 +199,5 @@
     if (!LISTS) loadLists().then(function () { paint(); loadJobs(); }); else if (!JOBS) loadJobs(); else schedule();
   }
   D.addEventListener('visibilitychange', function () { if (!D.hidden && live() && LISTS) loadJobs(); if (!D.hidden && PAGE) loadPage(); });
-  W.StudioInbox = {mountCard: mountCard, reload: function () { return loadJobs(); }, _clean: clean, _T: T, _KEY: KEY};
+  W.StudioInbox = {mountCard: mountCard, why: why, reload: function () { return loadJobs(); }, _clean: clean, _T: T, _KEY: KEY};
 })(window, document);

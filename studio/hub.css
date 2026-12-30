@@ -100,7 +100,14 @@ html.st-hub.st-menu:not(.st-paged) #selbar{bottom:var(--nav-b,72px);border-radiu
 .st-dl-f.no-p .st-dl-x{right:6px}
 .st-dl-p{flex:none;box-sizing:border-box;min-width:84px;height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--nm-acc);background:var(--nm-act);color:#fff;font:inherit;font-size:15px;font-weight:650;cursor:pointer}
 .st-dl-det{min-height:20px;margin:8px 4px 4px;color:var(--nm-acc);font-size:14px;font-weight:650;line-height:20px}
-.st-dl-det.is-bad{color:#ffd9a0}
+.st-dl-det:empty{display:none}
+/* 30 Dec 2026: with a link in the field, what you can do with it stands right under it as big buttons (home.js dlPaint) */
+.st-dl-f.has-l .st-dl-p{display:none}.st-dl-f.has-l .st-dl-x{right:2px;top:2px;width:44px;height:44px;border-radius:12px;font-size:26px;color:#fff}.st-dl-f.has-l .st-dl-in{padding-right:50px}
+.st-dl-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.st-dl-go[hidden],.st-dl-no[hidden]{display:none}
+.st-dl-b{flex:1 1 140px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:8px 14px;border-radius:16px;border:1.5px solid var(--nm-acc);background:rgba(94,234,212,.12);color:#fff;font:inherit;font-size:17px;font-weight:750;line-height:1.15;cursor:pointer}
+.st-dl-b.is-main{flex-basis:100%;min-height:60px;font-size:19px;background:var(--nm-acc);color:#06262a;box-shadow:0 0 26px -4px rgba(94,234,212,.7)}
+.st-dl-b svg{flex:none;width:24px;height:24px}.st-dl-b:active{transform:scale(.98)}.st-dl-b:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.st-dl-no .lwn-box{margin:10px 0 0}
 .st-dc-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
 .st-dc-tx b{font-size:18px;line-height:23px;font-weight:700}
 .st-dc-tx small{font-size:14px;line-height:19px;color:rgba(255,255,255,.78)}

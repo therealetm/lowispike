@@ -110,11 +110,13 @@
       '<b>' + esc(n) + '</b><small>' + esc(sub) + '</small>' + run + '</button>' +
       (pr && owner() && !OLD ? '<button type="button" class="cr-stop" data-cr="stop" data-key="' + esc(c.key) + '"' + (STOPPING[c.key] ? ' disabled' : '') + ' aria-label="' + esc(t('stopL', {s: n})) + '">' + esc(t('stop')) + '</button>' : '') + '</div>';
   }
+  /* 30 Dec 2026: what did not work is the app's red box with a red button (../notice.js) */
+  function red(o) { return W.LowiNotice ? W.LowiNotice.box(o) : '<p class="cr-empty" role="alert">' + esc(o.text || o.title || '') + '</p>'; }
   function placeHTML() {
-    if (!LIST) return ERR ? '<p class="cr-empty" role="status">' + esc(t(ERR === 'sign' ? 'signIn' : 'loadFail')) + '</p>' + (ERR === 'sign' ? '' : '<button type="button" class="st-wb cr-again" data-cr="reload">' + esc(t('again')) + '</button>')
+    if (!LIST) return ERR ? red({text: t(ERR === 'sign' ? 'signIn' : 'loadFail'), button: ERR === 'sign' ? '' : t('again'), attr: 'data-cr="reload"'})
       : '<p class="cr-empty" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t('loading')) + '</p>';
     var h = '';
-    if (WAIT && LIST.some(function (c) { return c.running; })) h += '<p class="cr-wait" role="status">⏳ ' + esc(WAIT.kind === 'connect' && W.StudioHelper ? W.StudioHelper.why('connect_first') : t('wait')) + '</p>';
+    if (WAIT && LIST.some(function (c) { return c.running; })) h += WAIT.kind === 'connect' && W.StudioHelper ? red({text: W.StudioHelper.why('connect_first'), button: W.StudioHelper.word('hoAdd'), attr: 'data-cr="joinai"'}) : '<p class="cr-wait" role="status">⏳ ' + esc(t('wait')) + '</p>';
     h += '<div class="bx bx-fill bx-k-pink cr-grid" role="list">' + tile({key: 'all'}, 1 + LIST.length + (owner() ? 1 : 0)) + LIST.map(function (c) { return tile(c); }).join('') +
       (owner() ? '<div class="bx-t bx-low cr-tile" role="listitem"><button type="button" class="cr-open cr-addb" data-cr="add" aria-label="' + esc(t('addL')) + '"><span class="cr-face cr-face-add" style="width:72px;height:72px" aria-hidden="true">+</span><b>' + esc(t('add')) + '</b><small>' + esc(t('addL')) + '</small></button></div>' : '') + '</div>';
     if (!LIST.length) h += '<p class="cr-empty">' + esc(t('empty')) + '</p>';
@@ -166,7 +168,7 @@
   function paintLog(stick) {
     var el = chatEl(); if (!el) return; var lg = el.querySelector('.cr-log'); if (!lg) return;
     lg.innerHTML = logHTML();
-    var nt = el.querySelector('.cr-note'); if (nt) { var tx = NOTE || (ONPHONE && MSGS.length ? t('onPhone') : ''); nt.textContent = tx; nt.hidden = !tx; }
+    var nt = el.querySelector('.cr-note'); if (nt) { var tx = NOTE || (ONPHONE && MSGS.length ? t('onPhone') : ''); nt.textContent = tx; nt.hidden = !tx; nt.classList.toggle('is-err', !!NOTE); }
     var b = el.querySelector('[data-cr="send"]'); if (b) b.disabled = PENDING;
     if (stick !== false) toEnd();
   }
@@ -234,7 +236,7 @@
   function vidsHTML() {
     var c = CUR; if (!c) return '';
     if (!VID) return '<p class="cr-empty" role="status"><span class="vw-spin" aria-hidden="true"></span>' + esc(t('busy')) + '</p>';
-    if (VID === 'fail') return '<p class="cr-empty" role="status">' + esc(t('loadFail')) + '</p><button type="button" class="st-wb cr-again" data-cr="vreload">' + esc(t('again')) + '</button>';
+    if (VID === 'fail') return red({text: t('loadFail'), button: t('again'), attr: 'data-cr="vreload"'});
     var W2 = W.StudioWords, can = W2 && W2.copyData && VID.items.length;
     var h = can ? '<div class="cr-vb"><button type="button" class="cr-pill acc" data-cr="vcopy"' + (VBUSY ? ' disabled' : '') + '>' + esc(VBUSY === 'copy' ? t('busy') : t('copy')) + '</button><button type="button" class="cr-pill acc" data-cr="vpdf"' + (VBUSY ? ' disabled' : '') + '>' + esc(VBUSY === 'pdf' ? t('busy') : t('pdf')) + '</button></div>' : '';
     h += '<p class="ld-label">' + esc(t('known')) + ' · ' + VID.items.length + '</p>';
@@ -246,7 +248,7 @@
     if (VID.failed && VID.failed.length) {
       h += '<p class="ld-label">' + esc(t('failed')) + ' · ' + VID.failed.length + '</p><p class="note cr-fs">' + esc(t('fromVidS')) + '</p><div class="cr-vl">' + VID.failed.map(function (it, i) {
         var u = C.linkOk(it.url);
-        return '<div class="cr-v cr-vf"><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || it.url) + '</a>' : esc(it.title || it.url)) + '<small>' + esc(it.error || '') + '</small>' +
+        return '<div class="cr-v cr-vf"><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.title || it.url) + '</a>' : esc(it.title || it.url)) + '<small>' + esc(W.StudioInbox && W.StudioInbox.why ? W.StudioInbox.why({status: 'failed', error: it.error}) : '') + '</small>' +
           (it.how === 'fetch' ? '<small>' + esc(t('fromVidTried')) + '</small>' : '<button type="button" class="cr-pill acc" data-cr="fromvid" data-i="' + i + '"' + (it.busy ? ' disabled' : '') + '>' + esc(it.busy ? t('busy') : t('fromVid')) + '</button>') + '</span></div>';
       }).join('') + '</div>';
     }
@@ -302,6 +304,7 @@
       if (k === 'openall') return openVia('all');
       if (k === 'place') return open();
       if (k === 'stop') return stop(b.getAttribute('data-key'));
+      if (k === 'joinai') { if (W.StudioHelper) W.StudioHelper.connect().then(function (on) { if (on) load(); }); return; }
       if (k === 'reload') { LOADING = false; ERR = ''; paintPlace(); return load(); }
       if (k === 'add') { P().back(); setTimeout(function () { var f = D.getElementById('stDlIn'); if (f) try { f.focus(); } catch (er) { } }, 80); return; }
       if (k === 'vids') return openVids();

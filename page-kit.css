@@ -305,8 +305,7 @@ html:root:root:root:root body .r2-ov.r2-page.pk-ed-ov.pe-wide.pe-two .r2-sh > .r
 .pe-foot .pe-say.pe-again { animation: peAgain .5s ease 1; }
 @keyframes peAgain { 0% { color: #5eead4; transform: scale(1.03); } 100% { color: #fff; transform: none; } }
 /* a short message on this screen (page-guide.js msgBar): over the foot, above the Undo bar when that is there */
-.pk-msg { position: absolute; z-index: 10; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); max-width: 488px; margin: 0 auto; padding: 14px 16px; border-radius: 16px; background: #10202a; border: 1px solid rgba(190,214,255,.22);
-    box-shadow: 0 12px 34px rgba(0,0,0,.55); font-size: 16px; line-height: 1.35; font-weight: 600; color: #fff; text-align: center; text-wrap: balance; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
+.pk-msg { position: absolute; z-index: 10; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); max-width: 488px; margin: 0 auto; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; }
 .pk-msg.on { opacity: 1; transform: none; }
 /* "Move" beside the round Back, outside the part that scrolls: a worded square button, never a circle */
 .pe-move { position: absolute; z-index: 7; top: calc(env(safe-area-inset-top, 0px) + 9px); right: max(12px, calc(50% - 244px)); display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px;

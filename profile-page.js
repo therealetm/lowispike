@@ -276,7 +276,7 @@
     const lang = () => { let l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || ''; } catch (e) { } return li(l || D.documentElement.lang || (W.navigator && W.navigator.language) || 'en'); };
     const tr = (k, v) => t(k, lang(), v);
     const reduced = () => { try { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
-    const toast = m => { try { if (W.LowiR2 && W.LowiR2.toast) { W.LowiR2.toast(m); return; } } catch (e) { } pageToast(m); };
+    const toast = m => { if (W.LowiNotice) W.LowiNotice.show(m); };
     const IC = {
         share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg>',
         more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -1281,11 +1281,6 @@
 
     /* ---------------- the visitor page (u/index.html) ---------------- */
     let visitorSt = null;
-    function pageToast(m) {
-        let el = D.getElementById('ppToast');
-        if (!el) { el = D.createElement('div'); el.id = 'ppToast'; el.className = 'pp-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); D.body.appendChild(el); }
-        el.textContent = m; el.classList.add('on'); clearTimeout(el.__t); el.__t = setTimeout(() => el.classList.remove('on'), 2200);
-    }
     function portrait(look, sign, lv) {
         try {
             const P = W.LowiPortrait, C = W.LowiCompanionCore; if (!P || !P.svg) return '';

@@ -25,10 +25,10 @@ test('the server takes one YouTube video from a member and hands the link to the
 
 test('the phone sends a member\'s one YouTube video to "words"; the owner\'s still goes to the queue; a channel is refused in words', () => {
   assert.match(VW, /function isSingleWords\(d\) \{ return d\.lists\.length === 0 && d\.videos\.length === 1 && \(d\.videos\[0\]\.pf !== 'YouTube' \|\| !own\(\)\); \}/);
-  assert.match(VW, /if \(!isSingleWords\(d\)\) return own\(\) \? startQueue\(raw\) : paint\(t\(d\.lists\.length \? 'chOwner' : 'oneOnly'\)\);/, 'nobody but the owner is sent to the queue (it would only answer "owner only")');
+  assert.match(VW, /if \(!isSingleWords\(d\)\) return own\(\) \? startQueue\(raw\) : paint\(t\(d\.lists\.length \? 'chOwner' : 'oneOnly'\), true\);/, 'nobody but the owner is sent to the queue (it would only answer "owner only")');
   assert.match(VW, /m === 'yt_unreadable' \? t\('ytNo'\)/);
   for (const k of ['ytWait', 'ytNo', 'oneOnly', 'chOwner', 'bad']) { const m = new RegExp('\\b' + k + ": \\['([^']|\\\\')+', '([^']|\\\\')+', '([^']|\\\\')+'\\]").exec(VW); assert.ok(m, k + ' in EN, DE and ES'); }
   assert.doesNotMatch(HOME, /YouTube works only for the owner/);
   assert.match(HOME, /txS2: \['TikTok, Instagram or YouTube: everything that is said, as text\. YouTube: the first 15 minutes\.'/, 'the limit is said before the tap (30 Dec 2026: the 5 a day are gone)');
-  assert.match(R('studio/index.html'), /video-words\.js\?v=8/);
+  assert.match(R('studio/index.html'), /video-words\.js\?v=9/);
 });

@@ -173,14 +173,7 @@
             else if (W.LowiF3 && LowiF3.go) LowiF3.go(action === 'green' ? 'eat' : action);
         }, 320);
     }
-    let undoTimer = 0;
-    function snack(text, onUndo) {
-        let el = D.getElementById('hqSnack');
-        if (!el) { el = D.createElement('div'); el.id = 'hqSnack'; el.className = 'hq-snack'; el.setAttribute('role', 'status'); D.body.appendChild(el); }
-        el.innerHTML = '<span>' + esc(text) + '</span><button type="button" data-hq="undo">' + esc(t('Undo', 'Rückgängig', 'Deshacer')) + '</button>';
-        el.__undo = onUndo; el.hidden = false; el.classList.add('on');
-        clearTimeout(undoTimer); undoTimer = setTimeout(() => { el.classList.remove('on'); el.hidden = true; el.__undo = null; }, 6000);
-    }
+    function snack(text, onUndo) { if (W.LowiNotice) W.LowiNotice.show(text, { kind: 'ok', ms: 6000, action: { t: t('Undo', 'Rückgängig', 'Deshacer'), fn: onUndo } }); }
     function saveGoal() {
         const s = S(); if (!s || !draft || !draft.action) return;
         const inp = D.getElementById('hqGoalText'), daily = D.getElementById('hqDaily');
@@ -209,7 +202,6 @@
         else if (a === 'chip') { const [gi, ci] = id.split(':').map(Number), c = C.CHIPS[gi].c[ci], inp = D.getElementById('hqGoalText'), dl = D.getElementById('hqDaily'); draft = { key: id, action: c[0], n: c[1], text: c[2][li()], daily: dl ? dl.checked : true }; if (inp && inp.value && draft.key && inp.dataset.own === '1') draft.text = inp.value; }
         else if (a === 'saveGoal') { saveGoal(); return; }
         else if (a === 'delGoal') { const s = S(); if (s) { const old = (s.herbGoals || []).slice(), gl = old.find(x => x.id === id); s.herbGoals = C.removeGoal(s.herbGoals, id); save(); if (gl) snack(t('Goal removed', 'Ziel entfernt', 'Meta quitada'), () => { const x = S(); if (x) { x.herbGoals = old; save(); repaint(); } }); } }
-        else if (a === 'undo') { const el = D.getElementById('hqSnack'); if (el && el.__undo) { const f = el.__undo; el.__undo = null; f(); } if (el) { el.classList.remove('on'); el.hidden = true; } return; }
         repaint();
         if (a === 'add' || a === 'chip') { const inp = D.getElementById('hqGoalText'); if (inp && a === 'chip') inp.addEventListener('input', () => { inp.dataset.own = '1'; if (draft) draft.text = inp.value; }); }
     }, true);

@@ -259,7 +259,7 @@
     return Promise.resolve();
   }
   function byAisle(items) { const byA = {}; items.forEach(k => { (byA[k.aisle] = byA[k.aisle] || []).push(k); }); return AISLE.filter(a => byA[a]).map(a => [aisleInfo(a).ic + ' ' + aisleInfo(a).n, byA[a]]); }
-  function toast(msg) { if (!el) return; const d = D.createElement('div'); d.className = 'gr-toast'; d.textContent = msg; el.appendChild(d); setTimeout(() => d.remove(), 1800); }
+  function toast(msg) { if (el && W.LowiNotice) W.LowiNotice.show(msg); }
   function intoKitchen(items) { items.forEach(p => { const k = st.kitchen.find(x => x.id === p.id); if (k) k.qty += p.qty || 1; else st.kitchen.push(Object.assign({}, p, { qty: p.qty || 1 })); }); }
   function strip() { let h = ''; for (let k = 0; k < 6; k++) REEL.forEach(v => { h += '<div>' + esc(eur(v).replace(/[.,]00$/, '')) + '</div>'; }); return h; }
   function runReel() {

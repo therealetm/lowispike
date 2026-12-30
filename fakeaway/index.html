@@ -158,8 +158,6 @@ details.more[open] summary::after{content:"–"}
 .chk .am{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
 .chk .am b{font:600 20px var(--display)}
 .chk label:has(.am:only-child){cursor:default}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);border-radius:99px;padding:10px 22px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:40}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 .tl>li{list-style:none}
 @media (prefers-reduced-motion:reduce){.sheet,.veil,.bar i{transition:none}}
 @media (max-width:360px){.hero h1{font-size:28px}.bubble{width:76px;height:76px}}
@@ -179,6 +177,7 @@ body{background:radial-gradient(ellipse 90% 60% at 50% 0%,#0d2a5e 0%,#071636 45%
 .btnapp{min-height:56px;border-radius:99px;background:var(--pill);color:var(--pill-ink);font:700 18px var(--display);padding:0 22px;border:1px solid rgba(255,255,255,.6)}
 </style>
 
+<link rel="stylesheet" href="../notice.css">
 </head>
 <body>
 <main class="wrap" id="app"></main>
@@ -187,8 +186,8 @@ body{background:radial-gradient(ellipse 90% 60% at 50% 0%,#0d2a5e 0%,#071636 45%
 <section class="sheet" id="sheet-r" aria-hidden="true" role="dialog" aria-modal="true"><div class="in"></div></section>
 <section class="sheet" id="sheet-l" aria-hidden="true" role="dialog" aria-modal="true"><div class="in"></div></section>
 <section class="sheet" id="sheet-j" aria-hidden="true" role="dialog" aria-modal="true"><div class="in"></div></section>
-<div class="toast" id="toast" role="status"></div>
 <noscript>JavaScript is needed.</noscript>
+<script src="../notice.js"></script>
 <script>
 document.getElementById('sheet-r').inert = true; document.getElementById('sheet-l').inert = true; document.getElementById('sheet-j').inert = true;
 /* Fakeaway week: all data and the pure math, shared by the page and check.cjs. */
@@ -798,7 +797,7 @@ function listText() {
   F.AISLES.forEach(a => { const rs = b.rows.filter(r => F.ITEMS[r.it].aisle === a); if (!rs.length) return; out.push('', t.aisles[a]); rs.forEach(r => out.push('[ ] ' + r.packs + '× ' + F.ITEMS[r.it][L()] + ' (' + pkOf(F.ITEMS[r.it]) + ')')); });
   return out.join('\n');
 }
-function toast(msg) { const e = $('#toast'); e.textContent = msg; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); }
+function toast(msg) { if (window.LowiNotice) LowiNotice.show(msg); }
 function copy() {
   const txt = listText(), done = () => toast(T().copied);
   const fb = () => { try { const a = document.createElement('textarea'); a.value = txt; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); } catch (e) {} };

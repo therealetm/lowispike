@@ -21,12 +21,7 @@
     const lang = () => { let l = ''; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || ''; } catch (e) { } return K.li(l || D.documentElement.lang || (W.navigator && W.navigator.language) || 'en'); };
     const tc = (k, v) => K.t(k, lang(), v);
     const reduced = () => { try { return !!(W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
-    function toast(m) {
-        try { if (W.LowiR2 && W.LowiR2.toast) { W.LowiR2.toast(m); return; } } catch (e) { }
-        let el = D.getElementById('ppToast');
-        if (!el) { el = D.createElement('div'); el.id = 'ppToast'; el.className = 'pp-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); D.body.appendChild(el); }
-        el.textContent = m; el.classList.add('on'); clearTimeout(el.__t); el.__t = setTimeout(() => el.classList.remove('on'), 2200);
-    }
+    function toast(m) { if (W.LowiNotice) W.LowiNotice.show(m); }
     const X = () => W.LOWI_CLOUD_X || null;
     const meId = () => { try { const x = X(); return String((x && x.state && x.state().uid) || ''); } catch (e) { return ''; } };
     const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);

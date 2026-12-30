@@ -26,7 +26,7 @@
     const aisleName = a => { const x = AISLE_T[a]; return x ? T(x[0], x[1], x[2]) : tr(a); };
     const pic = id => { try { return (typeof FOOD_IMG !== 'undefined' && FOOD_IMG[id]) || ''; } catch (e) { return ''; } };  /* eslint-disable-line no-undef */
 
-    let S = null, ov = null, ctx = null, lastFocus = null, toastT = 0;
+    let S = null, ov = null, ctx = null, lastFocus = null;
     /* Oct 27, 2026 (Emmanuel: "Vielleicht möchte 'Von zu Hause einkaufen' seine eigene Sektion haben"): Shop draws this as its own
        tab (store-picks.js homeHTML). inl holds Shop's hooks while it is mounted there: head() = the Cart button in the corner,
        onCart() opens Shop's Cart, cartOn() says whether there is one. open() still shows the sheet for anyone else. */
@@ -289,7 +289,7 @@
                head carries a way back to the Supermarkt list (inl.onBack). */
             '<div class="wb-head"><div>' + (inl && inl.onBack ? '<button type="button" class="wb-backl wb-backsm" data-wb="tosm">\u2039 ' + T('Supermarket', 'Supermarkt', 'Supermercado') + '</button>' : '') + '<h3 id="wbTitle">' + T('Plan my week', 'Meine Woche planen', 'Planear mi semana') + '</h3></div>' +
             (inl ? (inl.head ? inl.head() : '') : '<button type="button" class="wb-x" data-wb="close" aria-label="' + T('Back to Supermarket', 'Zur\u00fcck zum Supermarkt', 'Volver al supermercado') + '">\u00d7</button>') + '</div>' +
-            '<div class="wb-scroll">' + body + '</div><div class="wb-toast" role="status" aria-live="polite"></div></div>';
+            '<div class="wb-scroll">' + body + '</div></div>';
     }
     /* Oct 26 (MAYA-HANDOFF 0.22): the Supermarket Cart (Warenkorb / Carrito) is the same list as the shopping list; when its
        button is on the page, the week goes "in my Cart" and Open my Cart presses that button (store-picks.js owns the pane). */
@@ -301,10 +301,7 @@
         const sc2 = ov.querySelector('.wb-scroll'); if (sc2) sc2.scrollTop = y;
         if (keepFocusSel) { const f = ov.querySelector(keepFocusSel); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
     }
-    function toast(msg) {
-        const t = ov && ov.querySelector('.wb-toast'); if (!t) return;
-        t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
-    }
+    function toast(msg) { if (ov && W.LowiNotice) W.LowiNotice.show(msg); }
     const sel = (a, v) => '[data-wb="' + a + '"]' + (v != null ? '[data-v="' + v + '"]' : '');
     function onClick(e) {
         const b = e.target.closest('[data-wb]'); if (!b || !ov || ov.classList.contains('closing')) return;
@@ -407,7 +404,7 @@
         el.addEventListener('keydown', e => { if (ov === el && e.key === 'Enter' && e.target && e.target.id === 'wbBud') { e.preventDefault(); onChange(e); } });
         paint();
     }
-    function unmount() { if (!inl) return; clearTimeout(toastT); ov = null; inl = null; }
+    function unmount() { if (!inl) return; ov = null; inl = null; }
     function open(opts) {
         if (inl) unmount();
         if (ov) return;

@@ -238,19 +238,7 @@
     }
 
     /* ---------- toasts ---------- */
-    let tq = [], tbusy = false;
-    function toast(msg) { tq.push(msg); if (!tbusy) nextToast(); }
-    function nextToast() {
-        const msg = tq.shift();
-        if (!msg) { tbusy = false; return; }
-        tbusy = true;
-        let el = D.getElementById('mbToast');
-        if (!el) { el = D.createElement('div'); el.id = 'mbToast'; el.className = 'mb-toast'; el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite'); D.body.appendChild(el); }
-        el.innerHTML = cellIco() + '<span>' + esc(msg) + '</span>';
-        el.classList.toggle('mb-top', treeUp());
-        el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-        setTimeout(() => { el.classList.remove('on'); setTimeout(nextToast, 260); }, W.LowiReadTime ? W.LowiReadTime.atLeast(msg, 2600, { kind: 'toast' }) : 2600); /* reading time */
-    }
+    function toast(msg) { if (msg && W.LowiNotice) W.LowiNotice.show(msg); }
 
 
     /* ---------- journeys ---------- */

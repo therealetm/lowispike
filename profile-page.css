@@ -9,7 +9,7 @@
    open downwards; the page on iPad and computer". */
 
 /* the app's own teal / mint accent (the Studio's round + and the School's main button, studio/hub.css), for every primary here */
-.pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pp-toast, .pb-all-ov, .pb-allv, .pb-feedlinks { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
+.pp-ov, .pp-sw-ov, .pp-more-ov, .pp-page, .pp-meal, .pb-all-ov, .pb-allv, .pb-feedlinks { --ld-accent: #5eead4; --ld-accent-2: #2dd4bf; --ld-accent-rgb: 94, 234, 212; --ld-on-accent: #04222a; }
 .pp-page, .pb-allpage, .pb-feedlinks { position: relative; color: var(--ld-ink, #fff); font-family: var(--ld-font, -apple-system, system-ui, sans-serif); text-align: left; box-sizing: border-box; }
 .pp-page *, .pp-page *::before, .pp-page *::after, .pb-allpage *, .pb-allpage *::before, .pb-allpage *::after, .pb-feedlinks *, .pb-feedlinks *::before, .pb-feedlinks *::after { box-sizing: border-box; }
 /* the visitor page: the tray starts under the status bar */
@@ -674,7 +674,7 @@ html:not([data-tb-keep]) .pb-head { background: radial-gradient(56% 1.5px at 50%
     .pb-n i, .pb-inl > i { transition: none !important; }
     .pb-allv { transition: opacity .12s linear !important; }
     .pb-grow .pb-all { animation: none !important; }
-    .pp-sw, .pp-sw::after, .pp-toast { animation: none !important; transition: none !important; }
+    .pp-sw, .pp-sw::after{ animation: none !important; transition: none !important; }
 }
 
 /* ---- a switch and a row that opens something ("Edit my links" on my Feed's Links tab). My own More page is gone since 24 Dec 2026. ---- */
@@ -762,9 +762,6 @@ html:not([data-tb-keep]) .pp-more-ov .pp-morecard .cp-act i { background: rgba(9
 .pp-meal-s { display: flex; align-items: center; gap: 8px; }
 .pp-meal-k { margin: 10px 0 0; font-size: 17px; font-weight: 700; }
 .pp-meal-e { margin: 2px 0 0; font-size: 12px; color: var(--ld-ink-3, rgba(235,235,245,.5)); }
-.pp-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); z-index: 70; transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
-    padding: 10px 16px; border-radius: 999px; background: rgba(20,32,58,.92); color: #fff; font-size: 14px; font-weight: 600; transition: opacity .2s, transform .2s; }
-.pp-toast.on { opacity: 1; transform: translate(-50%, 0); }
 
 /* ---- my own page in the Community Feed tab (20 Dec 2026: one design for everyone; 24 Dec 2026 night: the bento header) ----
    The header compartment and the recipe mosaic are this page's own (.pp-feed); the Feed's tabs stay a glass bar under the header;

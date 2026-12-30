@@ -400,10 +400,11 @@ test('the comparison on the one board shows XP and Level only', () => {
   assert.doesNotMatch(body.replace(/ONE \? \[\] : [^\n]*/g, '').replace(/\(!ONE[^\n]*/g, ''), /\u2600/, 'no sun in what the one board draws');
 });
 test('a toast is in front of the rooms: "+15 XP" was drawn behind the Workout and Kitchen rooms', () => {
-  assert.match(IX, /function toastTop\(t\)\{ try \{ if \(t && t\.parentNode !== document\.body\) \{ t\.classList\.add\("toast-top"\); document\.body\.appendChild\(t\); \} \} catch\(e\)\{\} \}/);
-  assert.match(IX, /function toast\(msg, ms\)\{ const t = \$\("#toast"\); toastTop\(t\); t\.textContent = msg; t\.classList\.add\("show"\);/);
-  assert.match(IX, /\n#toast\.toast-top\{position:fixed;width:max-content\}/);
-  assert.match(IX, /<div id="toast"><\/div>/, 'the same one element, where it always was in the page');
+  /* changed 30 Dec 2026: the toast is the one notice (notice.js); it lives under <body> from its first message on */
+  const NJ = R('notice.js'), NC = R('notice.css');
+  assert.match(IX, /function toast\(msg, ms, o\)\{ if \(window\.LowiNotice\) LowiNotice\.show\(msg, Object\.assign\(\{ms\}, o \|\| \{\}\)\); \}/);
+  assert.match(NJ, /if \(t\.parentNode !== D\.body\) D\.body\.appendChild\(t\);/); assert.match(NJ, /t\.id = 'toast'/);
+  assert.match(NC, /#toast\.lwn\{[^}]*position:fixed;z-index:2147483600;/); assert.ok(!/<div id="toast">/.test(IX) && !/\n#toast\{/.test(IX), 'one element, one style');
 });
 test('XP that arrives while the workout celebration is up is one more line on it (the streak bonus was behind it)', () => {
   const J = R('move-finish.js');

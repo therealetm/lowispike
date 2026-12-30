@@ -81,11 +81,7 @@
 .hq-pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147482000;transform:translate(-50%,-140%);display:flex;flex-direction:column;gap:2px;width:min(340px,calc(100vw - 24px));padding:10px 14px;border-radius:16px;border:1px solid rgba(172,162,237,.35);background:rgba(16,18,40,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#f3f1ff;font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s;opacity:0}
 .hq-pop.on{transform:translate(-50%,0);opacity:1}
 .hq-pop b{font-size:13.5px}
-.hq-pop[hidden],.hq-snack[hidden]{display:none!important}
-.hq-snack{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:2147482001;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:calc(100vw - 24px);padding:8px 8px 8px 14px;border-radius:14px;background:rgba(16,18,40,.95);border:1px solid rgba(255,255,255,.14);color:#f3f1ff;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
-.hq-snack span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.hq-snack button{appearance:none;flex:none;min-height:36px;padding:0 12px;border:0;border-radius:10px;background:rgba(143,220,176,.2);color:#8fdcb0;font:inherit;font-weight:700;cursor:pointer}
-html[data-lay=desktop] .hq-snack{bottom:28px}
+.hq-pop[hidden]{display:none!important}
 /* Daily Quest board: countdown + claim (the board itself lives in index.html) */
 #f3Board .f3-reset{display:block;font-size:10px;opacity:.6;white-space:nowrap;margin-top:1px}
 #f3Board .f3-claim,#f3Board .f3-cl{background:linear-gradient(90deg,#f6d58a,#f2b45d)!important;color:#2a1a05!important;border:0!important;font-weight:800}

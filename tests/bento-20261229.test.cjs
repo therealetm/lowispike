@@ -147,7 +147,7 @@ test('About, Privacy and Feedback write their compartments; every one that opens
 test('the Kitchen\'s inner pages and the pages around a workout are boxes; a note never lies on the food being tapped', () => {
   const W = R('ward-box.css'), S = R('settings-box.css'), lay = S.slice(S.indexOf('@layer wkfull{'));
   for (const c of ['.kg-sheet .kg-addf:not(.kg-has)', '.kg-sheet .kg-list', '.kg-sheet .kp-list', '.kg-recs .kg-rec']) assert.ok(W.includes(c), c);
-  assert.match(W, />\.kg-toast\{top:14px!important;bottom:auto!important/); assert.match(W, /@media \(max-width:350px\)\{/);
+  /* 30 Dec 2026: the one notice (notice.js, tests/notice-20261230.test.cjs) */ assert.match(R('fridge-kitchen.js'), /cls: ov\.querySelector\('\.kg-sheet:not\(\[hidden\]\)'\) \? 'is-top' : ''/); assert.match(R('notice.css'), /#toast\.lwn\.is-top,html\.kb-open #toast\.lwn\{left:70px;/); assert.match(W, /@media \(max-width:350px\)\{/);
   assert.ok(S.includes('@layer wkfull{'), 'workout-room.css writes those pages in this layer'); for (const c of ['.co-ov .co-ch:not(.on)', '#mmOv .mm-sheet:not(.mm-ask) .mm-rt']) assert.ok(lay.includes(c), c);
   assert.ok(!/#mv-player|mm-stage|mm-cv|mm-video/.test(lay.replace(/\/\*[\s\S]*?\*\//g, '')), 'the running workout is left alone');
 });

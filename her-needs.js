@@ -251,7 +251,7 @@
             const hpx = Math.max(34, Math.min(120, C.MARK.h / (q.f * v.tanY) * r.height / 2)), k = hpx / 80;
             const x = r.left + (q.nx + 1) / 2 * r.width, y = r.top + (1 - q.ny) / 2 * r.height;
             const tf = 'translate(' + (x - 32).toFixed(1) + 'px,' + (y - 80).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
-            markEl.style.left = '0'; markEl.style.top = '0'; markEl.style.bottom = 'auto'; markEl.style.transform = tf; markEl.style.setProperty('--hn-mt', tf); markEl.style.opacity = e.holo ? '.3' : '1';
+            markEl.style.left = '0'; markEl.style.top = '0'; markEl.style.bottom = 'auto'; markEl.style.transform = tf; markEl.style.setProperty('--hn-mt', tf); markEl.style.opacity = '1';
         },
         off() { }
     };
@@ -406,7 +406,7 @@
         insideTick(); follow(); nameDead();
         try { syncRite(); paintMark(false); } catch (e) { }
         if (ST.dead || birthing || !homeUp()) return;
-        if (pending.bite) { let ok = false; try { const j = J(), st = j && j.state && j.state(); ok = !st || (st.on && !st.holo) || H.classList.contains('bw3-off'); } catch (e) { ok = true; } if (ok) { const b = pending.bite; pending.bite = null; pending.line = ''; setTimeout(() => feed(b), 500); } }
+        if (pending.bite) { let ok = false; try { const j = J(), st = j && j.state && j.state(); ok = !st || st.on || H.classList.contains('bw3-off'); } catch (e) { ok = true; } if (ok) { const b = pending.bite; pending.bite = null; pending.line = ''; setTimeout(() => feed(b), 500); } }
         else if (pending.line) { if (say(pending.line)) pending.line = ''; }
     }
     setInterval(beat, 700);

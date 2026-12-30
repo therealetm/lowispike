@@ -119,12 +119,12 @@ test('her aquarium: a nap is sleep by day until it is over or you touch the wate
     assert.deepStrictEqual(HOME.decide({ mode: 'rest', food: 0, nap: 12 }), { mode: 'sleep', left: 12 });
     assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, nap: 90 }).left, 30);
     assert.strictEqual(HOME.decide({ mode: 'rest', food: 2, nap: 12 }).mode, 'sleep', 'plankton drifting by does not wake her');
-    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, nap: 12, holo: true }).mode, 'dock', 'the menu first');
+    assert.strictEqual(HOME.decide({ mode: 'rest', food: 0, nap: 12, holo: true }).mode, 'sleep', 'no menu comes before her nap (30 Dec 2026)');
     assert.strictEqual(HOME.decide({ mode: 'sleep', food: 0, nap: 0 }).mode, 'wander', 'the nap is over: she swims on');
     const home = read('jelly-home.js');
-    assert.match(home, /nap: s => \{ if \(!S\.on \|\| S\.holo \|\| S\.pull\) return false; S\.nap = clamp\(\+s \|\| 20, 3, 120\);/, 'a nap has an end');
+    assert.match(home, /nap: s => \{ if \(!S\.on \|\| S\.pull\) return false; S\.nap = clamp\(\+s \|\| 20, 3, 120\);/, 'a nap has an end');
     assert.match(home, /if \(S\.on && S\.nap > 0 && water\(e\.target\)\) wake\(25\);/, 'a touch on the water wakes her');
-    assert.match(home, /ride: \(\) => \{ if \(!S\.on \|\| S\.holo \|\| S\.pull \|\| !S\.jelly\) return false; wake\(25\); S\.pull = \{ p: \[0, -0\.3, 0\], t: 0 \};/);
+    assert.match(home, /ride: \(\) => \{ if \(!S\.on \|\| S\.pull \|\| !S\.jelly\) return false; wake\(25\); S\.pull = \{ p: \[0, -0\.3, 0\], t: 0 \};/);
     assert.match(home, /awake: !\(night && !\(S\.woke > 0\)\) && !\(S\.nap > 0\)/, 'asleep in a nap, her things and her chatter rest too');
-    assert.match(home, /S\.nextFood <= 0 && !night && !S\.holo && !\(S\.nap > 0\)/);
+    assert.match(home, /S\.nextFood <= 0 && !night && !\(S\.nap > 0\)/);
 });

@@ -400,10 +400,10 @@
             const shown = BK.fit[p.id] || [], L = k3.layout(p, shown.map(i => i.kind));
             L.forEach((rc, i) => {
                 const it = shown[i], sp = k3.spotOf(p, rc), q = onScreen(sp.lon, sp.lat, v); const b = q ? px(q, sp) : null, vis = !!b && inside(b, 0);
-                carveOn(p.id, it, vis); if (!vis || e.holo) return;
+                carveOn(p.id, it, vis); if (!vis) return;
                 S.boxes.push({ id: it.id, x: b.x, y: b.y, w: Math.max(44, b.w * 1.15), h: Math.max(44, b.h * 1.1), f: q.f });
             });
-            if (S.place && !e.holo) { const sp = { lon: p.lon, lat: p.lat, w: p.w, h: p.h }, q = onScreen(p.lon, p.lat, v), b = q ? px(q, sp) : null; if (b && inside(b, -10)) S.trees.push({ id: p.id, x: b.x, y: b.y, w: Math.max(48, b.w * 1.2), h: Math.max(64, b.h), lean: p.lean, f: q.f }); }
+            if (S.place) { const sp = { lon: p.lon, lat: p.lat, w: p.w, h: p.h }, q = onScreen(p.lon, p.lat, v), b = q ? px(q, sp) : null; if (b && inside(b, -10)) S.trees.push({ id: p.id, x: b.x, y: b.y, w: Math.max(48, b.w * 1.2), h: Math.max(64, b.h), lean: p.lean, f: q.f }); }
         }
         labels();
     }
@@ -422,7 +422,6 @@
     function carvingUnder(x, y) { let best = null, bd = 1e9; for (const b of S.boxes) { if (Math.abs(x - b.x) > b.w / 2 || Math.abs(y - b.y) > b.h / 2) continue; const d = Math.hypot((x - b.x) / b.w, (y - b.y) / b.h); if (d < bd) { bd = d; best = b; } } return best; }
     function treeUnder(x, y) { let best = null, bd = 1e9; for (const b of S.trees) { const d = Math.hypot((x - b.x) / Math.max(40, b.w * 0.7), (y - b.y) / Math.max(56, b.h * 0.6)); if (d < 1 && d < bd) { bd = d; best = b; } } return best; }
     function placeMode(id) {
-        const j = J(); try { j && j.holo && j.holo(false); } catch (e) { }
         S.place = id; let bar = D.getElementById('slBar');
         if (!bar) { css(); bar = D.createElement('div'); bar.id = 'slBar'; bar.setAttribute('role', 'group'); bar.setAttribute('data-noi18n', ''); D.body.appendChild(bar); bar.addEventListener('click', ev => { if (ev.target.closest('[data-slb]')) placeOff(); }); }
         bar.innerHTML = '<p aria-live="polite">' + esc(t('place')) + '</p><button type="button" data-slb="x">' + esc(t('cancel')) + '</button>'; bar.hidden = false; H.classList.add('sl-place');
@@ -447,7 +446,6 @@
     const prop = {
         tick(dt, e) {
             S.now += dt; S.env = e; S.world = true;
-            if (S.place && e.holo) placeOff();
             draw(dt, e);
         },
         off() { hideAll(); labels(); if (S.place) placeOff(); },

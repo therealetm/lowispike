@@ -477,7 +477,7 @@
     function draw(dt, e) {
         const a = W.LowiWorld3D; if (!a || !a.THREE || !a.scene || !a.camera) return;
         const v = view(); if (!v) { hideAll(); return; }
-        const r = e.vw.r, herD = 9 * (1 + 0.35 * e.her.p[2]), dim = e.holo ? 0.22 : 1, live = {}, tops = [];
+        const r = e.vw.r, herD = 9 * (1 + 0.35 * e.her.p[2]), live = {}, tops = [];
         if (S.leafKey !== (S.st.on.leaf || '') && S.leafKey !== null) texFor('fly', 3);   /* a new leaf drop: every picture is drawn again in its colour */
         S.boxes.length = 0;
         for (const p of S.st.plants) {
@@ -487,7 +487,7 @@
             tops.push({ x: p.x, z: p.z, top: hM * (s === 0 ? 0.12 : s === 1 ? 0.3 : s === 2 ? 0.55 : 0.82) });
             o.pop = Math.max(0, o.pop - dt * 2.2);
             const side = q ? Math.max(hM / G.FRAME / (q.f * v.tanY), s === 0 ? 0.2 : s === 1 ? 0.16 : 0) : 0, inside = !!q && Math.abs(q.nx) < 1 + side / e.vw.asp && q.ny < 1.05 && q.ny + side > -1.05;
-            o.mat.opacity += ((inside ? dim : 0) - o.mat.opacity) * Math.min(1, dt * 7);
+            o.mat.opacity += ((inside ? 1 : 0) - o.mat.opacity) * Math.min(1, dt * 7);
             const show = inside && o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) continue;
             const k = side * (1 + 0.28 * Math.sin(o.pop * Math.PI) * o.pop) * (S.pick === p.id ? 1.08 + 0.04 * Math.sin(S.now * 6) : 1);
             put(o, q.nx, q.ny, k, k);
@@ -505,7 +505,7 @@
         for (let i = 0; i < S.flies.length; i++) {
             const f = S.flies[i]; if (!f.key) { f.mat.map = texFor('fly', 3); f.mat.needsUpdate = true; f.key = 'fly'; }
             const w = flyAt(i, S.now, tops, e.night), q = w && project(w.x, w.y, w.z, v), ok = !!q && Math.abs(q.nx) < 1.1 && Math.abs(q.ny) < 1.1;
-            f.mat.opacity += ((ok ? dim : 0) - f.mat.opacity) * Math.min(1, dt * 5);
+            f.mat.opacity += ((ok ? 1 : 0) - f.mat.opacity) * Math.min(1, dt * 5);
             const show = ok && f.mat.opacity > 0.02; if (f.sp.visible !== show) f.sp.visible = show; if (!show) continue;
             const side = 0.2 / (q.f * v.tanY); put(f, q.nx, q.ny, side * (0.22 + 0.78 * w.flap), side);
             f.mat.rotation = Math.sin(S.now * 1.3 + i * 2.2) * 0.35; f.sp.renderOrder = (q.f < herD ? 72 : 68.9);
@@ -559,7 +559,7 @@
     function plantUnder(x, y) { let best = null; for (const b of S.boxes) { if (Math.abs(x - b.x) <= Math.max(20, b.w / 2) && y <= b.y + 14 && y >= b.y - Math.max(34, b.h)) { if (!best || b.f < best.f) best = b; } } return best; }
     /* she notices a new seed, or one that has grown: one scene for all that is new (her rules of speech: jelly-things.js) */
     function look(e) {
-        if (e.holo || !e.awake || S.now - S.touchT < 1.6) return;
+        if (!e.awake || S.now - S.touchT < 1.6) return;
         const th = TH(); if (!th || !th.garden) return;
         let pick = null, name = '';
         for (const p of S.st.plants) { const s = stage(p); if (p.s < 0) { if (!pick || name !== 'seed') { pick = p; name = 'seed'; } } else if (s > p.s && !pick) { pick = p; name = 'grew'; } }
@@ -666,7 +666,7 @@
         if (S.mode === (on ? 'plant' : '')) return true;
         S.mode = on ? 'plant' : ''; S.pick = ''; say(''); H.classList.toggle('jg-plant', on);
         const b = bar(); if (b) { b.hidden = !on; if (on) paintBar(); } if (S.ring) S.ring.hidden = true;
-        if (on) { try { j.holo(false); j.awake(25); } catch (e) { } S.touchT = S.now; }
+        if (on) { try { j.awake(25); } catch (e) { } S.touchT = S.now; }
         return true;
     }
     /* a tap in her home (jelly-home.js hands it over): in plant mode on the ground or on a plant; otherwise on a plant, which shivers */
@@ -687,7 +687,7 @@
     function freshMark() {
         let el = D.getElementById('jgNew'); const f = S.fresh, b = f && S.now < f.until ? S.boxes.find(x => x.id === f.id) : null;
         if (f && S.now >= f.until) S.fresh = null;
-        if (H.classList.contains('lr-on') || H.classList.contains('lr-wait') || H.classList.contains('aq-holo')) { if (el) el.hidden = true; return; }
+        if (H.classList.contains('lr-on') || H.classList.contains('lr-wait')) { if (el) el.hidden = true; return; }
         if (!b) { if (el && !el.hidden) el.hidden = true; return; }
         if (!el) { css(); el = D.createElement('div'); el.id = 'jgNew'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i>'; D.body.appendChild(el); }
         el.hidden = false; const w = Math.max(56, b.w * 1.4); el.style.width = el.style.height = w + 'px'; el.style.left = b.x + 'px'; el.style.top = (b.y - 6) + 'px';
@@ -696,7 +696,7 @@
         tick(dt, e) {
             S.now += dt; S.env = e;
             if ((S.syncIn -= dt) <= 0) { S.syncIn = S.synced ? 30 : 2; sync(); bubble(); }
-            if (S.mode && (e.holo || tourOn() || e.night)) setMode(false);
+            if (S.mode && (tourOn() || e.night)) setMode(false);
             if (!!e.night !== S.wasNight) { S.wasNight = !!e.night; bubble(); }
             draw(dt, e); tintStep(dt);
             if ((S.lookIn -= dt) <= 0) { S.lookIn = 2; look(e); }
@@ -800,7 +800,7 @@
         mixStart(part);
         setTimeout(() => {
             closePage(); try { W.LowiMistyHub && W.LowiMistyHub.close && W.LowiMistyHub.close(); } catch (e) { }
-            let n = 0; const go = () => { const j = J(); try { j && j.holo && j.holo(false); j && j.awake && j.awake(30); } catch (e) { } const th = TH(); let ok = false; try { ok = !!(th && th.mix && th.mix()); } catch (e) { } if (!ok && ++n < 8 && S.mix && S.mix.phase === 'wait') setTimeout(go, 400); };
+            let n = 0; const go = () => { const j = J(); try { j && j.awake && j.awake(30); } catch (e) { } const th = TH(); let ok = false; try { ok = !!(th && th.mix && th.mix()); } catch (e) { } if (!ok && ++n < 8 && S.mix && S.mix.phase === 'wait') setTimeout(go, 400); };
             setTimeout(go, 420);
         }, 1300);
     }

@@ -163,7 +163,7 @@ test('a finger already on its way to her bubble still gets it for a moment after
     assert.match(src, /if \(!p \|\| !free\(true\)\) \{ hide\(true\); return; \}/, 'she left Home or the ride has her: gone at once');
     assert.match(src, /css\(\); hide\(true\);/, 'the field opened: gone at once');
     const q = page({ seed: 5 }); q.step(3000); for (let i = 0; i < 600; i++) { q.step(50); const x = q.bubble(); if (x && x._c.has('on')) break; }
-    q.home.holo = true; q.step(250); assert.ok(!q.bubble()._c.has('jt-late'), 'the menu came: no late moment');
+    q.home.mode = 'sleep'; q.step(250); assert.ok(!q.bubble()._c.has('jt-late'), 'she fell asleep: no late moment (30 Dec 2026: was the menu)');
 });
 test('a touch stops her chatter; she starts again when it is still', () => {
     const p = page({ seed: 12 }); p.step(20000); const before = p.lines.length; assert.ok(before >= 2);
@@ -178,15 +178,15 @@ test('a touch stops her chatter; she starts again when it is still', () => {
     q.fire('pointerdown', { closest: s => (/jtBubble/.test(s) ? {} : null) }); q.step(100);
     assert.strictEqual(q.talk.state().alone > 6, true, 'a tap on the bubble does not reset her rhythm'); assert.ok(n >= 2);
 });
-test('she is quiet in the menu, asleep, pulled, in the ride, in the tour and with the page hidden, and her bubble goes at once', () => {
-    for (const how of ['holo', 'sleep', 'ride', 'hidden', 'pull', 'tour']) {
+test('she is quiet asleep, pulled, in the ride, in the tour and with the page hidden, and her bubble goes at once', () => {
+    for (const how of ['sleep', 'ride', 'hidden', 'pull', 'tour']) {
         const p = page({ seed: 15 }); p.step(15000); const n = p.lines.length; assert.ok(n >= 1, how);
-        if (how === 'holo') p.home.holo = true; else if (how === 'sleep') p.home.mode = 'sleep'; else if (how === 'pull') p.home.mode = 'pull';
+        if (how === 'sleep') p.home.mode = 'sleep'; else if (how === 'pull') p.home.mode = 'pull';
         else if (how === 'ride') p.doc.documentElement.classList.add('lr-on'); else if (how === 'hidden') p.doc.hidden = true;
         else p.global('LowiTutorial', { isOn: () => true });
         p.step(400); assert.ok(!p.talk.state().showing, how + ': the bubble is gone');
         p.step(30000); assert.strictEqual(p.lines.length, n, how + ': not one line');
-        if (how === 'holo') p.home.holo = false; else if (how === 'ride') p.doc.documentElement.classList.remove('lr-on'); else if (how === 'hidden') p.doc.hidden = false;
+        if (how === 'ride') p.doc.documentElement.classList.remove('lr-on'); else if (how === 'hidden') p.doc.hidden = false;
         else if (how === 'tour') p.global('LowiTutorial', null); else p.home.mode = 'rest';
         const t0 = p.now(); p.step(6000); assert.ok(p.lines.length > n, how + ': free again, she talks');
         assert.ok(p.lines[n].t - t0 >= 2000, how + ': after a moment of stillness, not at once (' + (p.lines[n].t - t0) + ')');

@@ -379,7 +379,7 @@
         let rm = false; try { rm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
         /* 13 Dec 2026 (Emmanuel: "No transitions. It should be smooth, just like ChatGPT or Claude"): the switch is instant everywhere */
         if (NO_FADE || !D.startViewTransition || rm || D.hidden) return false;
-        H.classList.remove('rd-p1-plus'); H.classList.add('cfd-vt');
+        H.classList.add('cfd-vt');
         try {
             const vt = D.startViewTransition(() => { h.go(k); });
             const done = () => H.classList.remove('cfd-vt');

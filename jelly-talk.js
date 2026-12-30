@@ -381,7 +381,7 @@
     /* she may speak: Home's aquarium is showing, she is awake and free, nothing else is up */
     function free(showing) {
         const j = J(); if (!j || !j.state || D.hidden) return false;
-        const st = j.state(); if (!st.on || st.holo || st.out || H.classList.contains('lr-on') || H.classList.contains('lr-wait')) return false;
+        const st = j.state(); if (!st.on || st.out || H.classList.contains('lr-on') || H.classList.contains('lr-wait')) return false;
         if (!showing && (st.mode !== 'rest' && st.mode !== 'wander')) return false;
         if (st.mode === 'sleep' || st.mode === 'pull') return false;
         try { if (W.LowiTutorial && LowiTutorial.isOn && LowiTutorial.isOn()) return false; } catch (e) { }
@@ -539,7 +539,7 @@
     function quiet(now) { S.touchAt = now; S.run = 0; S.nextAt = now + span(R.QUIET) * 1000; }
     function tick() {
         const now = performance.now();
-        if (S.youT && S.you && !S.you.hidden) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || st.holo || D.querySelector('.r2-ov, #sheetwrap.on')) hideYou(); } /* left Home or the menu came: your line goes */
+        if (S.youT && S.you && !S.you.hidden) { const j = J(), st = j && j.state && j.state(); if (!st || !st.on || D.querySelector('.r2-ov, #sheetwrap.on')) hideYou(); } /* left Home: your line goes */
         if (S.form) { const j = J(), st = j && j.state && j.state(), th = D.getElementById('tab-home'); if (!st || !st.on || H.classList.contains('lr-on') || S.form.isConnected === false || (th && !th.classList.contains('active'))) closeForm(); return; } /* left Home (a tab of the bar, or it was taken away): the field goes */
         if (H.classList.contains('jt-asking')) H.classList.remove('jt-asking');   /* never a Home bar left hidden */
         if (S.until) { if (now > S.until) hide(); else return; } /* her beat does not wait for a slow frame to take the bubble away */
@@ -569,7 +569,6 @@
     }, true);
     for (const up of ['pointerup', 'pointercancel']) D.addEventListener(up, () => { if (S.down > 0) { S.down--; quiet(performance.now()); } }, true);
     D.addEventListener('visibilitychange', () => { S.down = 0; if (!D.hidden) quiet(performance.now()); }); /* back on the screen: lively again */
-    W.addEventListener('lowi:aq-holo', e => { if (e.detail && e.detail.on) { hide(true); closeForm(); hideYou(); } });
     /* 15 Dec 2026: Escape (a keyboard, or the phone's Back through back-swipe.js) while the field is open closes the field, one step,
        wherever the focus is (the keyboard may be down), and nothing else hears it: not the shared back list (back-stack.js), not a
        screen under it. First of all listeners (the window, capture) */

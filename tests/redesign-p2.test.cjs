@@ -22,7 +22,9 @@ test('reuses the tested paths instead of new ones', () => {
     assert.match(JS, /W\.LowiAsk\.call\(\{ action: 'ask'/, 'same AI call as the Misty chat');
     assert.match(JS, /W\.LowiMic\.dictate\(/, 'same mic as the bar');
     assert.match(JS, /W\.openScanner\(m\)/, 'same scan flows');
-    for (const d of ['LowiWaterDoor', 'LowiFastDoor', 'LowiSleepDoor', 'LowiCycleDoor', 'LowiKitchen', 'LowiBook']) assert.ok(JS.includes(d), d);
+    /* changed 30 Dec 2026: the doors belonged to the fallback list of cards, which is gone; the rooms are redesign-ward.js alone */
+    for (const d of ['LowiWaterDoor', 'LowiFastDoor', 'LowiSleepDoor']) assert.ok(!JS.includes(d), d);
+    assert.match(JS, /return W\.LowiWardV3\.show\(v\)/);
     assert.ok(!/fetch\(/.test(JS), 'no own network calls');
     /* 13 Dec 2026 (Emmanuel: "we can't send voice note ... it just doesn't even work"): the one recorder is Misty's voice note
        (vnStart ... vnSend); everywhere else the bar keeps the shared dictation */

@@ -390,7 +390,6 @@ html.rd-p1 .rd-bar{gap:2px;padding:3px 4px;border-radius:24px;background:rgba(14
 html.rd-p1 .rd-i,html.rd-p1 .rd-i.rd-cam{width:38px;height:38px;border-radius:19px;background:transparent;box-shadow:none;color:rgba(255,255,255,.78)}
 html.rd-p1 .rd-i svg{width:19px;height:19px}
 html.rd-p1 .rd-i[data-rd="send"]{color:#0e1c30;background:#fff;box-shadow:0 0 14px rgba(143,231,255,.35)}
-html.rd-p1.rd-p1-plus .rd-i.rd-plus{background:rgba(255,255,255,.1)}
 html.rd-p1.rd-recing #rdDock [data-rd="mic"]{background:#ff5a6e;color:#fff}
 html.rd-p1 .rd-f input{height:38px;font-size:16px;padding:0 4px}
 html.rd-p1 .rd-f input::placeholder{color:rgba(255,255,255,.55)}
@@ -495,7 +494,7 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
-<!-- 11 Dec 2026: Phase 4 in place (flag lowi.redesign.ward, ?rdward=0 turns it off): the widget wardrobe works where it is, no old pages (redesign-ward.js) -->
+<!-- 11 Dec 2026: Phase 4 in place: the widget wardrobe works where it is, no old pages (redesign-ward.js) -->
 <link rel="stylesheet" href="redesign-ward.css?v=20261230-203009">
 <link rel="stylesheet" href="norm.css?v=20261230-203009"><!-- 13 Dec 2026: the measures of Emmanuel's technical drawing, one place, loaded last of the redesign sheets -->
 <link rel="stylesheet" href="fy-norm.css?v=20261230-203009"><!-- 13 Dec 2026: For You posts look like the Chat's photo posts (Emmanuel: "just like the chat") -->
@@ -582,7 +581,7 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
   function usePoster(u){ try { H.style.setProperty("--lw-poster", 'url("' + u + '")'); H.classList.add("lw-poster"); } catch(e){} }
   function shoot(){
     var A = window.LowiWorld3D; if (!A || A.state !== "ready" || !A.onDrawn || !H.classList.contains("wh-world-live")) return;
-    if (D.hidden || /(^|\s)(rd-p1-plus|rd-chat|lr-on)(\s|$)/.test(H.className)) return;
+    if (D.hidden || /(^|\s)(rd-chat|lr-on)(\s|$)/.test(H.className)) return;
     var ok = false; try { var HS = window.LowiHomeStream, JH = window.LowiJellyHome; ok = asOpens(HS && HS.look ? HS.look() : null, HS && HS.homeZoom ? HS.homeZoom() : null, JH && JH.state ? JH.state() : null, innerWidth / innerHeight); } catch(e){}
     if (!ok) { dropOld(); return; }
     if (Date.now() - lastPoster < 40000) return;

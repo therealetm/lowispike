@@ -142,7 +142,7 @@
        the stream"): two kinds of "not now". ASIDE: Home is still the picture but its middle is needed (the stream ride, the menu, a
        question, the tour, her rite, her evolving): the real companions swim to the sides and stay. OFF: Home is not what you look at
        (typing, a page over it, the gate) : they fade softly. Other tabs are OFF too (homeState()); night is not (21 Dec 2026) */
-    const ASIDE = ['lr-on', 'lr-wait', 'aq-holo', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'];
+    const ASIDE = ['lr-on', 'lr-wait', 'g1-touring', 'hn-rite', 'jt-asking', 'evc-open', 'herb-evolving'];
     const RIDE = ['lr-on', 'lr-wait'];
     const OFF = ['hn-unborn', 'rd-typing', 'rd-recing', 'rd-wardon', 'rd-com', 'rd-studon', 'rd-camon', 'rd-chat', 'rd-hist', 'gate-up', 'gate-boot'];
     const tourOn = () => { try { return !!(W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()); } catch (e) { return false; } };

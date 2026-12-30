@@ -107,7 +107,7 @@
         const th = D.getElementById('tab-home'); if (th && !th.classList.contains('active')) return false;
         try { if (W.LowiTutorial && W.LowiTutorial.isOn && W.LowiTutorial.isOn()) return false; } catch (e) { }
         try { if (D.querySelector(BUSY)) return false; } catch (e) { }
-        try { const j = J(), st = j && j.state && j.state(); if (st && st.on && (st.holo || st.out)) return false; } catch (e) { }
+        try { const j = J(), st = j && j.state && j.state(); if (st && st.on && st.out) return false; } catch (e) { }
         if (c.contains('lw-boot') || c.contains('lw-launch-out')) return false;   /* the launch cover is still up */
         return true;
     }

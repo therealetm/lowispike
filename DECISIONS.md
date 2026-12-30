@@ -5758,3 +5758,20 @@ even look aesthetically please design".
 - **Deleted**: every `data-ui=light` / `data-theme=light` rule (about 93 KB), `appearance.js` with its styles (a sheet nobody could open),
   the star-sign accent for the light look. The test fails when a light rule comes back. Do not add a light copy of a page.
 - Scenes keep their own dark: the camera, players, the tree of life, the mirror, the drop with the fake-away shelf.
+
+## 30 Dec 2026 (night): the bubble around the companion is gone, for good
+
+Emmanuel, with a picture of Home: "when watching tutorial or sometimes the old design with the bubble appears ... the bubble stuff
+or anything that is [old] shouldn't even be in the code anymore".
+
+- **Where it came from.** The companion still had the pose of the old Home: docked in the middle, inside a glass ball. Home, coming
+  back into the app and the end of a ride asked for it (and took it back a moment later), two quick taps on the water, a two-finger
+  tap, a right click and the M key brought it, and the tour kept it up the whole time.
+- **Now there is no such pose.** `jelly-home.js` has no menu mode, no hint "tap twice for the menu", no hidden menu button; the glass
+  ball in the 3D world is never drawn; without 3D the picture stands without a ball. Every file that asked "is the menu up?" no
+  longer asks. Do not bring back a state where the companion sits in something.
+- **The way back to the old Home is gone too**: "Classic buttons" and the older list of cards behind it (`redesign-p2.js`), the
+  class `rd-p1-plus` and the switch `?rdward=0`.
+- **While the tour runs** over Home the companion is in the upper half, whole, above the tour's card (3D and still picture, 320 x 568 too).
+- Two quick taps on the water are one crumb (or one ride). On the companion nothing changed: one tap tickles, two open its page, three
+  start Play without hands.

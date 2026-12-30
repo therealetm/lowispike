@@ -1,16 +1,18 @@
-/* jelly-home.js + cell-jelly-3d.js (8 Dec 2026): Home is her aquarium; the menu (hologram) is a two-finger tap. */
+/* jelly-home.js + cell-jelly-3d.js (8 Dec 2026): Home is her aquarium. */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const J = require('../jelly-home.js'), C = require('../cell-jelly-3d.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-test('only a quick, still, exactly-two-finger tap is the menu tap', () => {
-    assert.ok(J.twoTap({ max: 2, ms: 180, move: 4 }));
-    assert.ok(!J.twoTap({ max: 1, ms: 100, move: 0 }), 'one finger feeds her, never the menu');
-    assert.ok(!J.twoTap({ max: 3, ms: 100, move: 0 }));
-    assert.ok(!J.twoTap({ max: 2, ms: 900, move: 2 }), 'a hold is not a tap');
-    assert.ok(!J.twoTap({ max: 2, ms: 200, move: 60 }), 'a pinch or two-finger swipe is not a tap');
+test('no tap, key or tour brings the old menu or her glass bubble back', () => {
+    /* changed 30 Dec 2026: the menu around her (and her glass bubble) is gone (owner: "the bubble stuff ... shouldn't even be in the code anymore") */
+    const src = read('jelly-home.js'), files = ['jelly-home.js', 'jelly-talk.js', 'jelly-things.js', 'jelly-garden.js', 'redesign-p1.js', 'stone-letters.js', 'her-needs.js', 'misty-hub.js', 'birthday.js', 'friends-aquarium.js', 'ride-hands-free.js', 'stream-ride.js'];
+    for (const f of files) assert.ok(!/aq-holo|setHolo|\bholo:|\.holo\b/.test(read(f)), f);
+    assert.ok(!J.twoTap && !J.dblTap, 'two fingers or two quick taps mean nothing of their own');
+    assert.ok(!/aqMenuBtn|aq-hint|menuHome|'dock'/.test(src));
+    assert.match(src, /if \(glass && glass\.visible\) glass\.visible = false;/, 'the glass ball of the 3D world is never drawn');
+    assert.ok(!/glass\.visible = (true|show)/.test(src));
 });
-test('what she does: the menu docks her, food comes first, she sleeps at night unless you woke her, else swim and rest in turn', () => {
-    assert.strictEqual(J.decide({ mode: 'wander', food: 2, night: true, holo: true }).mode, 'dock');
+test('what she does: food comes first, she sleeps at night unless you woke her, else swim and rest in turn', () => {
+    assert.strictEqual(J.decide({ mode: 'wander', food: 2, night: true, holo: true }).mode, 'eat', 'there is no menu to wait in (30 Dec 2026)');
     assert.strictEqual(J.decide({ mode: 'sleep', food: 1, night: true }).mode, 'eat');
     assert.strictEqual(J.decide({ mode: 'rest', food: 0, night: true, woke: 0 }).mode, 'sleep');
     assert.strictEqual(J.decide({ mode: 'rest', food: 0, night: true, woke: 12 }).mode, 'wander');
@@ -48,29 +50,27 @@ test('wiring: loaded after the companion files, cached offline, no XP, one compa
     assert.ok(!/addXP|awardXP|S\.xp\b|LowiXP/.test(src), 'touching her never pays XP');
     assert.ok(src.includes("html.aq-on #spBubble .sp-creature,html.aq-on #spBubble svg.tmg-plant{opacity:0!important}"), 'the painted companion is hidden while the 3D one is there');
     assert.ok(src.includes(":not(.bw3-stage)"), 'hiding the menu never hides the 3D picture itself');
-    assert.ok(src.includes("LowiTutorial") && src.includes("'focusin'") && src.includes('aqMenuBtn'), 'tour, keyboard and screen readers still reach the menu');
-    /* 10 Dec 2026: her home's touches are taught by the tour's last card now (GESTURES home-water-tap, home-water-hold, home-menu), no longer excused in GESTURE_EXEMPT */
-    { const TS = require('../tutorial-steps.js'); for (const id of ['home-water-tap', 'home-water-hold', 'home-menu']) assert.ok(TS.GESTURES.some(g => g.id === id && g.src.includes('jelly-home.js')), id); /* changed 30 Dec 2026: the short tour does not teach them (nothing on her Home needs them), they stay listed with a reason */ for (const id of ['home-water-tap', 'home-water-hold', 'home-menu']) assert.ok(TS.SHORT_SKIPS[id], id); assert.ok(TS.STEPS.find(x => x.id === 'hello').covers.includes('aquarium')); }
-    for (const l of ['en', 'de', 'es']) assert.ok(new RegExp(l + ": '").test(src.slice(src.indexOf('const TX'), src.indexOf('const tx'))), l);
+    assert.match(src, /const t = tourOn\(\); if \(t && !S\.play\) \{ S\.play = \{ p: \[0, 0\.36, 0\]/, '30 Dec 2026: while the tour runs she swims in the upper half, clear of its card');
+    /* 10 Dec 2026: her home's touches are taught by the tour's last card now (GESTURES home-water-tap, home-water-hold; home-menu went with the menu, 30 Dec 2026), no longer excused in GESTURE_EXEMPT */
+    { const TS = require('../tutorial-steps.js'); assert.ok(!TS.GESTURES.some(g => g.id === 'home-menu')); for (const id of ['home-water-tap', 'home-water-hold']) assert.ok(TS.GESTURES.some(g => g.id === id && g.src.includes('jelly-home.js')), id); /* changed 30 Dec 2026: the short tour does not teach them (nothing on her Home needs them), they stay listed with a reason */ for (const id of ['home-water-tap', 'home-water-hold']) assert.ok(TS.SHORT_SKIPS[id], id); assert.ok(TS.STEPS.find(x => x.id === 'hello').covers.includes('aquarium')); }
 });
-test('9 Dec: two quick taps close together are the menu too; slow or far-apart taps are not', () => {
-    assert.ok(J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 110, y: 104, t: 1200 }));
-    assert.ok(!J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 100, y: 100, t: 1000 + J.K.DBL_MS + 50 }), 'too slow: two crumbs');
-    assert.ok(!J.dblTap({ x: 100, y: 100, t: 1000 }, { x: 260, y: 100, t: 1150 }), 'too far apart');
-    assert.ok(!J.dblTap(null, { x: 1, y: 1, t: 5 }));
+test('two quick taps on the water: one crumb (or one ride), at the last tap', () => {
+    /* changed 30 Dec 2026: the menu around her (and her glass bubble) is gone (owner: "the bubble stuff ... shouldn't even be in the code anymore") */
+    const src = read('jelly-home.js');
+    assert.match(src, /clearTimeout\(crumbT\);   \/\* two quick taps on the water: one crumb, one ride \*\/\s*crumbT = setTimeout\(/);
+    assert.match(src, /if \(!S\.on \|\| \(g2 && g2\.max > 1\)\) return;/, 'a second finger drops no crumb');
 });
-test('9 Dec: the menu is there on every open for 10 s; a long press pulls her into the ride from where she is', () => {
+test('9 Dec: a long press pulls her into the ride from where she is', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'jelly-home.js'), 'utf8'), ride = require('fs').readFileSync(require('path').join(__dirname, '..', 'stream-ride.js'), 'utf8');
-    assert.strictEqual(J.K.HOLO_MS, 10000);
-    assert.match(src, /setHolo\(true, 'open'\)/); assert.match(src, /visibilitychange/);
+    assert.strictEqual(J.K.HOLO_MS, undefined, '30 Dec 2026: Home opens with her in her water, nothing around her');
+    assert.match(src, /else \{ layer\(\); fromPoster\(\); \}/);
     assert.ok(J.K.HOLD_MS >= 450 && J.K.HOLD_MS <= 700);
     assert.match(src, /took = !!\(W\.LowiStreamRide && LowiStreamRide\.tap\(rideFrom\(vw\)\)\)/, '10 Dec: the stream takes her right where she is');
     assert.match(src, /function rideFrom\(vw\) \{[\s\S]{0,700}?return \{ x: q\[0\], y: q\[1\], h: px \/ \(0\.75 \* Math\.sqrt\(S\.jelly\.height\)\) \}; \}/, 'her place on the screen and the height the ride must draw her');
-    assert.match(src, /if \(S\.holo\) setHolo\(false, 'hold'\);/, '10 Dec: with the menu up too: it steps aside');
+    assert.match(src, /if \(dn !== d \|\| !S\.on \|\| \(g2 && g2\.max > 1\)\) return; S\.petT = 0;/, 'a long press goes straight to the pull (30 Dec 2026: no menu to step aside)');
     /* 27 Dec 2026: the start itself is tapNow(at, fly), unchanged; tap(at) around it waits
        and speaks when a start cannot happen at once (tests/race-live-20261227.test.cjs). Before: function tap(at, fly) */
     assert.match(ride, /function tapNow\(at, fly\)/); assert.match(ride, /\nfunction tap\(at\) \{/);
-    for (const l of ['en', 'de', 'es']) assert.match(src, new RegExp("hint: \\{[^}]*" + l + ": '"));
 });
 test('9 Dec: the stream ride draws the same 3D body as Home, in place of its painted sprite', () => {
     const fs = require('fs'), path = require('path'), src = fs.readFileSync(path.join(__dirname, '..', 'jelly-home.js'), 'utf8'), ride = fs.readFileSync(path.join(__dirname, '..', 'stream-ride.js'), 'utf8');
@@ -100,7 +100,7 @@ test('9 Dec: a touch knows where it points in his home: near water, far water, t
     assert.strictEqual(J.tapDepth(5), J.K.FAR_Z); assert.ok(J.tapDepth(-60) >= J.K.BOUNDS.z0);
     assert.strictEqual(J.farScale(0), 1); assert.ok(J.farScale(J.K.FAR_Z) < 0.5 && J.farScale(J.K.FAR_Z) > 0.25, 'far away she is small, never a dot');
 });
-test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu: neither opens the old galaxy view', () => {
+test('9 Dec: on his home a pinch zooms the home itself and two taps never open the old galaxy view', () => {
     const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const hs = R('home-stream.js'), bw = R('body-world-3d.js'), jh = R('jelly-home.js'), ride = R('stream-ride.js');
     assert.match(hs, /function zoom\(f\) \{ if \(!wants\(\)[^\n]*HZ = clamp\(HZ \/ f, HZ_MIN, HZ_MAX\); return true; \}/);
@@ -121,5 +121,5 @@ test('9 Dec: on his home a pinch zooms the home itself and two taps are the menu
     assert.doesNotMatch(ride, /makeHomeOutside|homeX|HXC/); assert.doesNotMatch(ride, /function portal\(\) \{[^}]*homeG\.visible = false/);
     assert.match(ride, /const inHome = p => Math\.abs\(p\.x\) < 9 && p\.y > -1 && p\.y < 15 && p\.z < -3 && p\.z > -\(PIC\.za - 6\);/);
     assert.match(ride, /if \(G\.out && !G\.leaving && inHome\(G\.fp\)\) \{ hooks\.exit\(\); return; \}/);
-    assert.match(jh, /if \(S\.riding && !riding\)[^\n]*setHolo\(true, 'open'\)/);
+    assert.match(jh, /if \(S\.riding && !riding\) S\.hv = null;/);   /* 30 Dec 2026: back from the ride no menu comes up, only the view starts fresh */
 });

@@ -111,7 +111,7 @@ test('the ride starts in Home\'s own canvas from Home\'s own camera: nothing is 
        happen at once; the start itself moved, unchanged, into tapNow(). Before: body(sr, 'tap') */
     assert.ok(body(sr, 'tapNow').includes("if (R && jelCv && !R.on()) { H.classList.remove('lr-wait'); begin(from, S); return true; }"), 'the world is made already: it begins in the very frame of the touch');
     assert.ok(body(sr, 'tap').includes('if (y0 ? !TAPW[y0] : !tapNow(at)) return false;') && body(sr, 'tap').includes('if (R && R.on()) return true;'), 'and tap() still goes straight to it when nothing is in the way');
-    assert.ok(body(sr, 'spots').includes("if (H.classList.contains('aq-on') && !H.classList.contains('aq-holo')) return out;"), 'no sparkles for bubbles that are not showing');
+    assert.ok(body(sr, 'spots').includes("if (H.classList.contains('aq-on')) return out;"), 'no sparkles for bubbles that are not showing');
 });
 
 test('the way home is a camera flight to Home\'s own view; Home takes over in that frame with her in it and its water\'s clock carried on', () => {
@@ -164,14 +164,14 @@ test('flying free back in through his arch is the way Home; on the way in his st
     assert.ok(sr.includes("tap: at => tap(at), fly: at => tap(at), exit,"));
 });
 
-test('she is one body: the ride takes Home\'s own and gives it back; a long press works with the menu up; the menu waits while she is out', () => {
+test('she is one body: the ride takes Home\'s own and gives it back; a long press pulls her at once', () => {
     assert.ok(jh.includes('if (RD.jelly !== own || own.group.parent !== scene) { RD.jelly = own; RD.made = false; RD.key = key; RD.scene = scene; RD.pos = null; RD.h = seenH(S.h); RD.swim = S.swim; scene.add(own.group); }'), 'her heading and her swim stroke carry on');
     /* 10 Dec, later: her heading is handed over as the viewer sees it (seenH: Home counts depth into the picture, the ride towards you), so her lean in depth is right on both sides */
     assert.ok(jh.includes('if (S.jelly.group.parent !== S.api.scene) { S.api.scene.add(S.jelly.group); S.h = seenH(RD.h); S.scale = S.jelly.group.scale.x; }'));
     assert.ok(jh.includes("if (RD.jelly && RD.jelly !== own && RD.made) { try { RD.jelly.dispose(); } catch (e) { } }"), 'a body the ride made for itself is thrown away, never Home\'s');
-    assert.ok(jh.includes("on = !!on; if (on && H.classList.contains('lr-on')) return;"));
-    assert.ok(jh.includes("if (!S.riding && riding && S.holo) setHolo(false, 'ride');"));
-    assert.ok(jh.includes("if (dn !== d || !S.on || (g2 && g2.max > 1)) return; if (S.holo) setHolo(false, 'hold');"));
+    assert.ok(!jh.includes('setHolo'), '30 Dec 2026: there is no menu that could come up over the ride');
+    assert.ok(jh.includes('if (S.riding && !riding) S.hv = null; S.riding = riding;'));
+    assert.ok(jh.includes("if (dn !== d || !S.on || (g2 && g2.max > 1)) return; S.petT = 0;"));
     assert.ok(/homeSpot, arrive, rideFrom/.test(jh) || (jh.includes('homeSpot') && jh.includes('arrive') && jh.includes('rideFrom')));
 });
 

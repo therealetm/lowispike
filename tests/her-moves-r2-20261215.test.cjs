@@ -40,7 +40,7 @@ test('her pearl only rolls where her head can reach it, for every form on both s
 test('swimming she sinks to it at a real pace, her head leads her scenes, and her crumbs wait while she plays', () => {
     assert.ok(jh.includes("const dw = down && (S.mode === 'play' || S.mode === 'eat') ? 0.3 : 0.12;"));
     assert.ok(jh.includes('S.p[1] += (S.h[1] * sp * (dw > 0.12 ? 0.25 : 1) - sink) * dt;'), 'her calm stroke no longer holds her up while she sinks to it');
-    assert.ok(jh.includes("if (S.nextFood <= 0 && !night && !S.holo && !(S.nap > 0) && !S.play && !S.ask && !(S.t - (S.playT == null ? -1e9 : S.playT) < K.CALM_FOOD)) {"), 'no plankton in the middle of a scene, nor just after one');
+    assert.ok(jh.includes("if (S.nextFood <= 0 && !night && !(S.nap > 0) && !S.play && !S.ask && !(S.t - (S.playT == null ? -1e9 : S.playT) < K.CALM_FOOD)) {"), 'no plankton in the middle of a scene, nor just after one');
     assert.ok(jh.includes('S.nextFood -= dt; if (S.play) S.playT = S.t;') && J.K.CALM_FOOD >= 10, 'her plankton waits a while after a scene (your flick found her eating and her pearl rolled away)');
     assert.ok(jh.includes('S.play = o && o.to ? { p: [+o.to[0] || 0, (+o.to[1] || 0) - hy, +o.to[2] || 0]'), 'play({ head: true }) leads her head there');
     for (const b of ['near: (room, want, max) =>', 'bump: (want, max) =>', 'grab: max =>']) { const i = jt.indexOf(b); assert.ok(i > 0 && jt.slice(i, i + 700).includes('hh = !!h.head') && jt.slice(i, i + 900).includes('head: hh }'), b + ' goes by her head'); }
@@ -94,7 +94,7 @@ test('her level ring stays put: Home keeps her head out of its corner; the ring 
         assert.ok(d[0] >= 0 && d[1] >= 0 && (d[0] > 0 || d[1] > 0), 'pushed right or down');
         assert.deepStrictEqual(J.clearRing(q, z).map(v => Math.round(v * 1e6) / 1e6), [0, 0], 'then clear');
     }
-    assert.ok(jh.includes("if (!S.holo && !lost && !S.pull && S.mode !== 'dock') { const z = ringBox(), d = z ? clearRing(headPx(vw), z) : [0, 0];"));
+    assert.ok(jh.includes("if (!lost && !S.pull) { const z = ringBox(), d = z ? clearRing(headPx(vw), z) : [0, 0];"));
     assert.ok(jh.includes('return ringFree([(Math.random() * 2 - 1) * f.x,') && jh.includes('S.target = ringFree(S.target, vw);'), 'she never picks a place there');
     assert.ok(hl.includes('if (q && q.head) rs.push(headRect(q.head));'), 'her head, not a box round all of her');
     assert.deepStrictEqual(HL.headRect({ x: 100, y: 50, r: 20 }), { left: 80, right: 120, top: 30, bottom: 70 });
@@ -153,7 +153,7 @@ test('a touch on her: a wiggle, a heart, happy for a moment and now and then a s
 
 test('the ask screen: she rests under its example and looks at you; the world fills the screen again when the keyboard goes', () => {
     assert.deepStrictEqual(J.decide({ ask: true, mode: 'rest' }), { mode: 'ask', left: 1e9 });
-    assert.strictEqual(J.decide({ holo: true, ask: true }).mode, 'dock', 'the menu still comes first');
+    assert.strictEqual(J.decide({ holo: true, ask: true }).mode, 'ask', 'no menu comes before it (30 Dec 2026)');
     assert.ok(jh.includes("if (S.mode === 'ask') S.target = askSpot(vw);") && jh.includes("const askOpen = () => H.classList.contains('jt-asking') && !!D.getElementById('jtForm');"));
     /* second pass (changed on purpose): also after a touch (petT) and while a scene shows you something (play.face) */
     assert.ok(jh.includes("S.mode === 'ask' || S.petT > 0 || (S.play && S.play.face) ? 0 : faceCap(fy, own)"), 'her face to you');
@@ -258,7 +258,7 @@ test('second pass: a finger on her wiggles her at once and turns her face to you
     assert.ok(t <= 0.3, 'face to you after ' + t.toFixed(2) + ' s');
     /* the double tap on the water still works: crumbT waits for a second tap as before (15 Dec 2026: a tap ON HER no longer waits:
        she is tickled at once, two taps open her page; see tests/fixes-20261215.test.cjs) */
-    assert.ok(jh.includes('if (dblTap(lastTap, tap)) { lastTap = null; clearTimeout(crumbT); clearTimeout(menuT);'));
+    assert.ok(!jh.includes('dblTap('));
     /* a touch that stops her where she is never loses her (0 / 0 made her heading NaN and she was gone) */
     assert.ok(jh.includes('const desired = still || !(dist > 1e-6) ? [0, 1, 0] : [to[0] / dist, to[1] / dist, to[2] / dist];'));
     assert.ok(jh.includes('if (!S.p.every(n => isFinite(n))) S.p = p0.every(n => isFinite(n)) ? p0.slice() : [0, 0, 0];'));

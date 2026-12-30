@@ -296,7 +296,7 @@
     }
     function draw(dt, e) {
         /* round 2, second pass: let go, it keeps its light while it floats (o.float s), so you see where her pearl went; then it is a quiet glass bubble again */
-        const o = pearl, lit = o.held || o.float > 0, want = o.here && !e.holo ? (lit ? 1 : P.FADE) : 0;   /* round 2: on her crown fully there */ o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
+        const o = pearl, lit = o.held || o.float > 0, want = o.here ? (lit ? 1 : P.FADE) : 0;   /* round 2: on her crown fully there */ o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 4);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const bob = o.held ? 0 : Math.sin(S.now * 1.3) * 0.006, s = e.spot([o.p[0], o.p[1] + bob, o.p[2]], o.sp.position);
         o.sz = (o.sz || 1) + ((o.held ? P.HELD : 1) - (o.sz || 1)) * Math.min(1, dt * 5);   /* it grows onto her crown and shrinks back smoothly (it jumped) */
@@ -351,7 +351,7 @@
         const spot = shellSpot(e.vw.asp); o.p[0] = spot[0]; o.p[2] = spot[2];
         if (o.fall) { o.p[1] = Math.max(SH.Y, o.p[1] - SH.FALL * dt * (0.35 + Math.min(1, (o.p[1] - SH.Y) * 2))); if (o.p[1] <= SH.Y + 0.004) { o.p[1] = SH.Y; o.fall = false; o.pop = 1; snd('bump'); } } else o.p[1] = SH.Y;
         if (o.here && o.listen && !o.fall && touch(o, e.her, S.now)) { o.bumps++; chime(); }
-        const want = o.here && !e.holo ? 1 : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 3);
+        const want = o.here ? 1 : 0; o.mat.opacity += (want - o.mat.opacity) * Math.min(1, dt * 7); o.pop = Math.max(0, o.pop - dt * 3);
         const show = o.mat.opacity > 0.02; if (o.sp.visible !== show) o.sp.visible = show; if (!show) return;
         const s = e.spot(o.p, o.sp.position), k = 2 * SH.R * SH.GLOW * s.hh * e.farScale(o.p[2]) * (1 + 0.2 * o.pop);
         o.sp.scale.set(k, k, 1); o.sp.renderOrder = BEHIND;
@@ -561,9 +561,9 @@
        its own push, 10 Dec). Lying there, the water brings it back within her reach, slowly (P.HOME_IN half screen heights a second).
        Out of sight it stays where it is, as before. -> its new x */
     function homeIn(x, mx, dt) { const a = Math.abs(x); return a > mx ? Math.sign(x) * Math.max(mx, a - P.HOME_IN * dt) : x; }
-    function free(e) { const m = e.her.mode; return !e.holo && e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
+    function free(e) { const m = e.her.mode; return e.awake && !e.food && !e.pulled && (m === 'rest' || m === 'wander' || m === 'play') && !tourOn() && !busy(); }
     function direct(dt, e) {
-        if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (e.holo || !e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
+        if (!free(e)) { if (S.scene) stop(false); S.freeT = 0; if (!e.awake) { S.fetchIn = 0; S.actIn = 0; } return; }
         S.alone += dt; S.freeT += dt;
         /* 16 Dec 2026 (the owner: "it's trying to fly to the corner, then it's like glitching and gets stuck"): you looked round and her
            pearl stayed behind in the world, out of sight (stepPearl counts it: out). She does not start a scene of her own with a pearl
@@ -662,7 +662,7 @@
         else if (!S.scene) S.freeT = Math.min(S.freeT, Math.max(0, S.nextIn - T.TOUCH));
     }, true);
     function keyFlick() {
-        const e = S.env, j = J(), st = j && j.state && j.state(); if (!e || !st || !st.on || st.holo || !pearl.here || busy() || !pearl.mat || pearl.mat.opacity < 0.5) return false;   /* only while the pearl is there to see: not in the ride, not under a sheet */
+        const e = S.env, j = J(), st = j && j.state && j.state(); if (!e || !st || !st.on || !pearl.here || busy() || !pearl.mat || pearl.mat.opacity < 0.5) return false;   /* only while the pearl is there to see: not in the ride, not under a sheet */
         const q = e.toPx(pearl.p, e.vw); tap(q[0], q[1], e.vw, e.fromPx); return true;
     }
     D.addEventListener('keydown', ev => { if (ev.metaKey || ev.ctrlKey || ev.altKey || !(ev.key === 'p' || ev.key === 'P')) return; const t = ev.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return; keyFlick(); });

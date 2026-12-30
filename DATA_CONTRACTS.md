@@ -945,3 +945,11 @@ On the phone: `lowi.me.place` = the question about the place was asked once.
 - `job_redo { id, why[], note }` -> `{ ok, state, n, watching }` | 400 | 409 `not_there` | 429 `limit`; `jobs_pull` says `can.redo`.
 - `/go/<pass>/file/<name>` gives one approved file; `/put` with one name also returns `upload_to`.
 - `page_reserved` (SQL) and `profile-page.js` `RESERVED` hold `voices` (the folder with the lines to record).
+
+## 30 Dec 2026: recipes from cooking videos
+
+- Table `public.video_recipes` (closed; `supabase/tx/video_recipes_20261230.sql`): `item` (the queue's item id, key), `url`, `creator`, `thumb`, `state` (`new` | `ok` | `no`), `why`, `rec` `{en,de,es:{n, ing:[{n,q}], steps, swap}}`, `tries`, `next_at`, `asked_at`, `made_at`.
+- `video_recipes_list(p_lang)` (anon, authenticated) -> `[{id, url, by, img, n, ing:[{n,q}], e:[English food names], steps, swap}]`, only `state = ok`. `video_recipes_fill()` is for the server only.
+- Function `video-recipes`: `POST {action:"tick"}` with header `x-tick` (= `tx_cfg.tick`), called by the cron job `video-recipes` once a minute and only while something waits.
+- Phone: `lowi.vr.v1` = `{at, l, list}` (a cache per device, 6 hours, not backed up). Posts in For You have the id `vr-<item>`, `vr: true` and `meta.vid`.
+- `lowispike.studio.gone.v1` = `{listId: when}`: lists deleted from the Download tab; travels with the account.

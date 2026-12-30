@@ -106,10 +106,10 @@ type KItem = { k: string; t: string; id?: string; url?: string; plat?: string; l
 const NIBBLO = "59bb3615-b344-4c45-ab0f-0a5de5cd8df3";
 const IMG_OK = /^https:\/\/(vnfwmifmsfecascwaody\.supabase\.co\/storage\/v1\/object\/public\/|i\.ytimg\.com\/|[a-z0-9-]+\.(tiktokcdn|tiktokcdn-[a-z]+|cdninstagram)\.com\/)/i;
 const img = (u: unknown) => { const v = String(u || "").split("#")[0]; return IMG_OK.test(v) ? clip(v, 400) : ""; };
-let KN: { at: number; share: KItem[]; book: KItem[] } = { at: 0, share: [], book: [] };
+let KN: { at: number; share: KItem[]; book: KItem[]; cook: KItem[] } = { at: 0, share: [], book: [], cook: [] };
 async function knowledge() {
   if (Date.now() - KN.at < 600_000 && KN.share.length) return KN;
-  const share: KItem[] = [], book: KItem[] = [], bots = new Set<string>([NIBBLO]);
+  const share: KItem[] = [], book: KItem[] = [], cook: KItem[] = [], bots = new Set<string>([NIBBLO]);
   try { const r = await sb("profiles?select=id&bot=is.true&limit=1000"); for (const x of (r.ok ? await r.json() : [])) bots.add(String(x.id)); } catch (_e) { /* no bot list */ }
   try {
     const r = await sb("posts?select=id,user_id,url,cap,meta,plat,photo_url,poster,created_at&order=created_at.desc&limit=300"); const rows = r.ok ? await r.json() : [];
@@ -121,6 +121,16 @@ async function knowledge() {
       share.push({ k: vid ? "video on " + plat : "a member's For You post", t, id: String(p.id || ""), url: vid && /^https:\/\//.test(String(p.url || "")) ? clip(p.url, 400) : "", plat: clip(plat, 20), label: clip(m.title || m.dish || p.cap || (vid ? plat : ""), 90), kind: "fy", img: img(m.thumb || p.photo_url || p.poster), vid });
     }
   } catch (_e) { /* no posts */ }
+  /* 30 Dec 2026: the recipes made from cooking videos (public.video_recipes, function video-recipes); For You shows them one a day. The
+     owner: "so that the AI actually has the knowledge". The tag opens the video at its creator. */
+  try {
+    const r = await sb("video_recipes?select=item,url,thumb,rec&state=eq.ok&order=made_at.desc&limit=200"); const rows = r.ok ? await r.json() : [];
+    for (const x of rows) {
+      const e = x?.rec?.en, d = x?.rec?.de; if (!e || !e.n) continue;
+      const t = ["recipe: " + clip(e.n, 80) + (d?.n ? " / " + clip(d.n, 80) : ""), "ingredients: " + clip((e.ing || []).map((i: { n?: string }) => i?.n || "").join(", "), 300), "in the app: Kitchen > Cook"].join(" | ");
+      cook.push({ k: "a cooking video with its recipe in the app, not shared by a member", t, id: "", url: /^https:\/\//.test(String(x.url || "")) ? clip(x.url, 400) : "", plat: "tiktok", label: clip(e.n, 90), kind: "fy", img: img(x.thumb), vid: true });
+    }
+  } catch (_e) { /* no recipes yet */ }
   try {
     const r = await sb("messages?select=id,user_id,meal,body&room=eq.all&meal=not.is.null&order=created_at.desc&limit=150"); const rows = r.ok ? await r.json() : [];
     for (const x of rows) {
@@ -132,7 +142,7 @@ async function knowledge() {
       if (t) share.push({ k: "a meal a member shared in the community chat", t, label: clip(m.name, 90), kind: "chat", img: pic, id: String(x.id || "") });
     }
   } catch (_e) { /* no chat */ }
-  KN = { at: Date.now(), share, book }; return KN;
+  KN = { at: Date.now(), share, book, cook }; return KN;
 }
 const wordsOf = (q: string) => Array.from(new Set(q.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter((w) => w.length > 3)));
 const hitsOf = (it: KItem, words: string[]) => { const t = it.t.toLowerCase().normalize("NFKD"); let s = 0; for (const w of words) if (t.includes(w)) s += 1; return s; };
@@ -340,8 +350,9 @@ Deno.serve(async (req) => {
        carries those as links (the For You post, its TikTok / YouTube, or the public chat) */
     let notes = "", ks: KItem[] = [];
     /* the last few turns, so "link me" or "the TikTok" finds what was just talked about */
-    try { const last = msgs.slice(-3).map((m: { parts: { text?: string }[] }) => m.parts.map((p) => p.text || "").join(" ")).join(" ") + " " + ctx; const K = await knowledge(); ks = pick(K.share, last); const bk = pickBook(K.book, last);
+    try { const last = msgs.slice(-3).map((m: { parts: { text?: string }[] }) => m.parts.map((p) => p.text || "").join(" ")).join(" ") + " " + ctx; const K = await knowledge(); ks = pick(K.share, last).concat(pickBook(K.cook, last, 3)); const bk = pickBook(K.book, last);
       if (ks.length) notes = "\n\nWhat real LOWiSPIKE members shared (their For You posts, the TikTok / YouTube / Instagram videos they posted, and meals or photos from the community chat; anonymous notes, say \"someone in the community shared ...\", never invent more than a note says, never name anyone). Recommend these first, videos above all. When you recommend one, put its tag right after it, like [r2]; at most 2 tags. The app turns each tag into a card with the video's or photo's picture that opens it, so you CAN link: when the person asks for a link, the video, the TikTok, the post or where to find it, give the matching tag (never say you cannot link; if no note matches, say you have no link for that one and offer the closest note with its tag):\n" + ks.map((x, i) => "- [r" + (i + 1) + "] [" + x.k + "] " + x.t).join("\n");
+      if (ks.some((x) => /^a cooking video/.test(x.k))) notes += "\nThe notes that begin with \"a cooking video\" were not shared by a member: say there is a video with the recipe in the app (Kitchen, Cook), never that somebody here shared or cooked it. They can carry their tag like the others.";
       if (bk.length) notes += "\n\nBackground from the app's recipe book (everyone has seen these, so use them only as knowledge; name one only when nothing members shared fits, and never give these a tag):\n" + bk.map((x) => "- " + x.t).join("\n"); } catch (_e) { notes = ""; }
     const r = await gemini({ systemInstruction: { parts: [{ text: mistyRules(clip(b.name, 40), clip(b.sign, 20), lang) + notes }] }, contents: msgs, generationConfig: { temperature: 0.6, maxOutputTokens: 700 } });
     const used: KItem[] = [], seen = new Set<number>();

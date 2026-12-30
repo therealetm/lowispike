@@ -272,7 +272,7 @@ test('the weekly challenge lives in the kitchen, with the kitchen Back, and its 
   const h = R('fridge-kitchen.js'), c = R('fridge-kitchen.css');
   assert.match(h, /function openChallenge\(\) \{ open\(\); go\('challenge'\); return true; \}/);
   assert.match(h, /if \(a === 'chalback'\) \{ const sh2 = ov\.querySelector\('#cwkPane \.cwk-sheet'\);/, 'Back closes the recipe (and its voice) first');
-  assert.match(h, /function fawRecipes\(\)/); assert.match(h, /return fawRecipes\(\)\.concat\(a\);/);
+  assert.match(h, /function fawRecipes\(\)/); assert.match(h, /return fawRecipes\(\)\.concat\(a, vids\(\)\);/, '30 Dec 2026: the recipes from cooking videos join the list');
   assert.match(c, /\.kg-chal \.cwk-pane \{ position: absolute !important;/);
   assert.match(R('challenge-week.js'), /if \(W\.LowiKitchen && W\.LowiKitchen\.openChallenge\)/, 'a shared challenge link opens the kitchen');
 });

@@ -415,5 +415,5 @@ test('nothing of the stacked page is left: no stats row, no two big buttons, no 
     assert.ok(!/previewHTML|pk-previn/.test(read('page-guide.js'))); assert.match(read('page-guide-core.js'), /function editBento\(kit, recipes, box, o\) \{[\s\S]*?K\.bento\(finish\(kit\), recipes,/); assert.match(read('page-guide-core.js'), /let h = K\.bentoHTML\(B, \{ name: m\.name,/);
     /* no new file was added for the box: the app loads what it loaded */
     const idx = read('index.html'), sw = read('sw.js');
-    assert.equal(count(idx, /profile-page\.(js|css)\?v=/g), 2); assert.ok(!/page-bento|bento\.(js|css)/.test(idx + sw + u), 'no new shipped file');
+    assert.equal(count(idx, /profile-page\.(js|css)\?v=/g), 2); assert.ok(!/page-bento|bento\.(js|css)/.test(idx + sw.replace('"video-recipes.js", "bento.css"', '') + u), 'no new shipped file');   /* 30 Dec 2026: bento.css is the app-wide box file, kept offline for the recipe page (video-recipes.js); not for this page */
 });

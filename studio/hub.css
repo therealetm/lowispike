@@ -10,9 +10,9 @@ html.st-hub [data-ld-door=studio],html.st-hub[data-black] [data-ld-door=studio]{
   --ld-bg:transparent;--ld-glass-flat:rgba(255,255,255,.07);--ld-rim:rgba(255,255,255,.2);--ld-rim-strong:rgba(94,234,212,.5);
   --ld-glass-fill:radial-gradient(125% 96% at 20% -14%,rgba(94,234,212,.12),transparent 68%),#141615;
   --ld-glass-sh:inset 0 1px 0 rgba(255,255,255,.14),0 0 22px -6px rgba(94,234,212,.28),0 12px 32px -14px rgba(0,0,0,.55);
-  --ld-frost:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),linear-gradient(#050505,#050505)} /* 30 Dec 2026: black like every screen (bento-app.css); before, navy glass */
+  --ld-frost:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),linear-gradient(var(--gr,#050505),var(--gr,#050505))} /* 30 Dec 2026: black like every screen (bento-app.css); before, navy glass */
 /* a page opened from a tile lies over the menu: its own calm teal ground, so nothing shows through text */
-html.st-hub .ld-page,html.st-hub .st-page,html.st-hub #view.on{background:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),#050505!important}
+html.st-hub .ld-page,html.st-hub .st-page,html.st-hub #view.on{background:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),var(--gr,#050505)!important}
 /* changed 13 Dec 2026, fourth pass (Emmanuel: "a top bar menu bar ... just like in the community ... the swipe file ... the camera
    button ... downloading ... big symbols so people understand"): the widget menu of the third pass is gone. The Studio in the tab is a
    top bar (Swipe file, Camera, Download and the round picture: You) over one tab at a time (studio/home.js hubPaint). */
@@ -24,7 +24,7 @@ html.st-hub .st-main{padding-top:12px}
 /* the one big button is the app's mint, not gold */
 html.st-hub .st-go{background:linear-gradient(160deg,#5eead4,#2dd4bf);color:#04222a;box-shadow:0 10px 22px rgba(45,212,191,.3),inset 0 1px 0 rgba(255,255,255,.45)}
 html.st-hub .st-go-d{background:#04222a;color:#5eead4}
-html.st-hub #stDock{background:linear-gradient(180deg,rgba(5,5,5,0),rgba(5,5,5,.86) 40%)}
+html.st-hub #stDock{background:linear-gradient(180deg,transparent,var(--gr,#050505) 40%)}
 /* no Back on the Studio menu (the tab bar is the way out); a page opened from a tile has one */
 html.st-hub:not(.st-paged) #back.st-back{display:none}
 
@@ -38,7 +38,7 @@ html.st-hub.st-menu .st-main{max-width:560px;padding:0 16px!important}
 html.st-hub.st-menu #st.ld-shell{padding-bottom:calc(var(--nav-b,72px) + 16px)!important}
 /* the top bar: Community's rail (norm.css .rm-tabs) and the round picture at its end (.rm-pf) */
 html.st-hub .st-top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 -16px 12px;padding:12px 16px 8px}
-html.st-hub .st-top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;background:linear-gradient(180deg,rgba(5,5,5,.96) 58%,rgba(5,5,5,0));pointer-events:none}
+html.st-hub .st-top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;background:linear-gradient(180deg,var(--gr,#050505) 58%,transparent);pointer-events:none}
 .st-tabs{flex:1 1 auto;min-width:0;display:flex;gap:2px;box-sizing:border-box;height:48px;padding:4px;border-radius:17px;background:var(--nm-glass);border:1px solid var(--nm-line);
   -webkit-backdrop-filter:blur(24px) saturate(1.2);backdrop-filter:blur(24px) saturate(1.2);box-shadow:var(--nm-glow)}
 .st-tab{flex:1 1 auto;min-width:0;box-sizing:border-box;height:40px;padding:0 6px;border:0;border-radius:13px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-size:14px;font-weight:650;

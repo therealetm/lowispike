@@ -44,9 +44,6 @@ html #mv-screen .mv-hero { container: mvhero / inline-size; }
 html #mv-screen .mv-hero .mv-go { position: relative; z-index: 1; }
 html #mv-screen .mv-hero .mv-go + .mv-mins.mvd { clear: both; }
 /* light look: same track, darker ink */
-html[data-ui=light] #mv-screen .mv-hero .mv-row.mv-mins.mvd { border-color: rgba(40, 80, 140, .24); background: rgba(255, 255, 255, .42); }
-html[data-ui=light] #mv-screen .mv-hero .mv-row.mv-mins.mvd > .chip { color: #0b1d3f !important; }
-html[data-ui=light] #mv-screen .mv-hero .mv-row.mv-mins.mvd > .chip.on { background: #fff !important; }
 @media (prefers-reduced-motion: reduce) {
     html #mv-screen .mv-hero .mv-row.mv-mins.mvd > .chip { transition: none !important; }
 }

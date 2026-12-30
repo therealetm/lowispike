@@ -65,35 +65,14 @@
         }
         const R2 = window.LowiR2;
         try {
-            if (R2 && R2.theme && R2.theme() === 'sunrise' && R2.applyTheme && H.getAttribute('data-theme') !== R2.themeEffective('sunrise')) R2.applyTheme();
+            if (R2 && R2.theme && R2.theme() === 'sunrise' && R2.applyTheme && (H.hasAttribute('data-day') ? 'light' : 'dark') !== R2.themeEffective('sunrise')) R2.applyTheme();
         } catch (e) {}
         try { D.dispatchEvent(new CustomEvent('lowi:sky', { detail: s })); } catch (e) {}
         return s;
     }
 
-    /* one switch in the Appearance sheet: live weather sky on/off (on by default) */
-    const WORDS = { en: ['Live weather sky', 'The background follows the weather outside.'], de: ['Live-Wetter im Hintergrund', 'Der Hintergrund folgt dem Wetter draußen.'], es: ['Cielo en vivo', 'El fondo sigue el tiempo de afuera.'] };
-    function addToggle(panel) {
-        const sheet = panel && !panel.hidden && panel.querySelector('.ap-sheet');
-        if (!sheet || sheet.querySelector('#wxToggle')) return;
-        const w = WORDS[(H.lang || 'en').slice(0, 2)] || WORDS.en;
-        const b = D.createElement('button');
-        b.type = 'button'; b.id = 'wxToggle'; b.className = 'wx-toggle';
-        const paintBtn = () => { b.setAttribute('aria-pressed', String(enabled())); b.innerHTML = '<span><b>' + w[0] + '</b><small>' + w[1] + '</small></span><i aria-hidden="true"></i>'; };
-        paintBtn();
-        b.addEventListener('click', e => { e.stopPropagation(); window.LowiSky.setEnabled(!enabled()); paintBtn(); });
-        sheet.appendChild(b);
-    }
-    function watchPanel() {
-        const panel = D.getElementById('appearancePanel');
-        if (!panel || panel.__wx || typeof MutationObserver === 'undefined') return;
-        panel.__wx = true;
-        new MutationObserver(() => addToggle(panel)).observe(panel, { attributes: true, attributeFilter: ['hidden'], childList: true });
-    }
-
     function boot() {
         hookTheme();
-        watchPanel();
         apply();
         D.addEventListener('lowi:weather', apply);
         window.addEventListener('storage', e => { if (e.key === KEY || e.key === OFF) apply(); });

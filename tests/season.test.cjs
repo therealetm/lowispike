@@ -84,7 +84,8 @@ test('season.css: no touches, transforms/opacity only, reduced motion holds stil
     for (const sel of ['.cw-env::after', '.bw3-stage::after', '.cr-scene::before', '#ssnSky .ssn-wash']) assert.ok(css.includes(sel), sel);
     for (const id of ['spring', 'summer', 'autumn', 'winter']) {
         assert.ok(css.includes('html[data-season=' + id + '] #ssnSky .ssn-wash'), id + ' wash');
-        assert.ok(css.includes('html[data-theme=light][data-season=' + id + '] #ssnSky .ssn-wash'), id + ' light wash');
+        /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+        assert.ok(!/data-ui="?light|data-theme="?light/.test(css), id + ': one wash per season');
     }
     const kf = css.match(/@keyframes[\s\S]*?\n\}/g) || [];
     assert.ok(kf.length >= 2); for (const k of kf) assert.ok(!/\b(top|left|width|height|margin)\s*:/.test(k), 'keyframes animate transform/opacity only');

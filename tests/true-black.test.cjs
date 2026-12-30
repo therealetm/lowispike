@@ -39,7 +39,9 @@ test('url() contents (SVG data URIs) are left alone, the light theme\'s own rule
 test('Dark is the dark look by default; Night stays one tap away; Day is never black', () => {
     assert.equal(C.kindOf(null), 'black');
     assert.equal(C.kindOf('night'), 'night');
-    assert.ok(C.isOn(null, 'dark') && C.isOn('black', 'dark') && !C.isOn('night', 'dark') && !C.isOn('black', 'light'));
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    /* the pure black space: Dark is picked and it is not day (30 Dec 2026: the second value is the day flag, no longer a theme name) */
+    assert.ok(C.isOn(null, false) && C.isOn('black', false) && !C.isOn('night', false) && !C.isOn('black', true));
     assert.equal(C.KEY, 'lowi.theme.dark');
 });
 
@@ -66,8 +68,8 @@ test('the galaxy and the 3D world: a black palette, black realm tissue, neutral 
     const sc = read('body-world-3d-scene.js'), w = read('body-world-3d.js'), tb = read('true-black.js');
     assert.ok(sc.includes("black: { bg: '#000000'") && sc.includes("black = t === 'black'"));
     assert.ok(sc.includes("cosmos.tissue.set(black ? '#000000' : '#050f2a')"));
-    assert.ok(w.includes("H.hasAttribute('data-black') ? 'black' : 'dark'") && w.includes("attributeFilter: ['data-theme', 'data-black']"));
-    assert.ok(tb.includes('v = deep ? 0'), 'scene background and fog render pure black');
+    assert.ok(w.includes("H.hasAttribute('data-deep') ? 'black' : 'dark'") && w.includes("attributeFilter: ['data-day', 'data-deep']"));
+    assert.ok(tb.includes('v = full ? 0'), 'scene background and fog render pure black');
     assert.ok(tb.includes('finally { for (let i = keep.length - 1; i >= 0; i--) keep[i][0].setHex(keep[i][1]); }'), 'colours are put back after each frame');
 });
 

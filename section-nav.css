@@ -11,7 +11,6 @@
 .sec-x::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .sec-x:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
 html.sec-open .sec-x{display:flex}
-html.lt .sec-x{color:#0d2440;background:rgba(255,255,255,.72);border-color:rgba(40,140,220,.5)}
 /* the same rules that hide your picture while something is open full screen hide the X too */
 /* a bloom left open on Home waits, hidden, under the page */
 html.sec-open .hb2-bloom{visibility:hidden!important}

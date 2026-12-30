@@ -131,7 +131,7 @@
     /* which of the four is on: Auto while the day follows the clock, else Day, or the dark look that was chosen */
     function themeNow() {
         try { const A = root.LowiAtmos, st = A && A.state ? A.state() : null; if (st && st.mode === 'auto') return 'auto'; } catch (e) { }
-        if (H.getAttribute('data-theme') === 'light' || H.getAttribute('data-theme') === 'sunrise') return 'day';
+        if (H.hasAttribute('data-day')) return 'day';
         const TB = root.LowiTrueBlack; return TB && TB.kind() === 'night' ? 'night' : 'black';
     }
     /* VR = Home's motion look-around (body-world-3d.js gyro). Off / On / not allowed / no sensor, said in words next to the switch */

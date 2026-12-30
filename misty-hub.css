@@ -94,8 +94,6 @@ html.spirit-app #spHome .sp-next, html.spirit-app #spHome .sp-next span { color:
    only Home's own glass (Today pill, Today shortcuts) turns light in day theme, and gets dark navy ink then. */
 html .g2h-tile small, html.lg #app #main .tab .g2h-tile small,
 html .wh-todaybtn small, html.lg #app #main .wh-todaybtn small, html.lg.wh-home #app #main .wh-hud .wh-todaybtn small, html.lg #app #main .tab .wh-todaybtn small, html.wh-home .wh-tiles small, html.lg #app #main .tab .wh-tiles small { opacity: 1 !important; color: rgba(235, 235, 245, .86) !important; }
-html[data-theme="light"] .wh-todaybtn small, html[data-theme="light"].lg #app #main .wh-todaybtn small, html[data-theme="light"].lg.wh-home #app #main .wh-hud .wh-todaybtn small, html[data-theme="light"].lg #app #main .tab .wh-todaybtn small,
-html[data-theme="light"].wh-home .wh-tiles .g2h-tile small, html[data-theme="light"].lg.wh-home #app #main .wh-tiles .g2h-tile small { color: rgba(11, 29, 63, .80) !important; }
 /* Community chat (dark glass): the send arrow while the box is empty was grey on grey (still disabled, now readable); small meta line and chips at full secondary ink */
 html.lg #cmSend:disabled, html #cmPaneChat #cmSend:disabled { opacity: 1 !important; color: rgba(235, 235, 245, .80) !important; background: rgba(118, 118, 128, .36) !important; }
 html #cmPaneChat .cs-compose-meta, html #cmPaneChat[data-spirit-chat] .cg-chip:not(.on), html #cmPaneChat :is(.cm-chip, .cm-mini) { color: rgba(235, 235, 245, .82) !important; opacity: 1; }
@@ -253,7 +251,6 @@ div.cme-row.ms-row { cursor: default; }
 .mh.cme-in .mh-head { flex-wrap: wrap; }
 html[data-black="1"] .mh-seg { background: #111; border-color: rgba(255,255,255,.12); }
 html[data-black="1"] .mh-tab.on { background: #2a2a2a; }
-html[data-theme="light"] .mh-tab.on { background: rgba(255,255,255,.22); }
 /* History tab (phase 3): period choice, ‹ range ›, a quiet note */
 .mh-seg.mh-seg2 { position: static; grid-template-columns: repeat(4, 1fr); margin: 0 0 8px; }
 .mh-hnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }

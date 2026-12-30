@@ -75,7 +75,8 @@ test('check-in bubble: side rail gives a card in the content column under the sa
     assert.ok(/Math\.max\(sa\.t \+ 12, tr \? tr \+ 10 : 0\)/.test(src), 'card top under the safe area and the top row');
     assert.ok(/< sa\.t \+ 8\) \{ placeCard\(b, null, sa\); return; \}/.test(src), 'phone: never above the safe area');
     assert.ok(/#n1B\.n1-card \.n1-tail\{display:none\}/.test(html), 'no tail on the card');
-    assert.ok(/html #n1B,html:not\(\[data-ui=light\]\) #n1B\{[^}]*--wh-glass-rim/.test(html), 'blue liquid glass');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(/html #n1B,html\[data-theme\] #n1B\{[^}]*--wh-glass-rim/.test(html), 'blue liquid glass');
     assert.ok(/#n1B \.n1-btn\{[^}]*min-height:44px/.test(html), '44px buttons');
 });
 

@@ -19,7 +19,8 @@ test('one compact card: ~70% wide, 13px, two lines, small tail, Day and Night', 
     assert.ok(/\.lp-tx[^}]*-webkit-line-clamp: 2/.test(css) && /\.rp-tx[^}]*-webkit-line-clamp: 2/.test(css), 'two lines');
     assert.ok(/\.lp-open \.lp-tx/.test(css) && /\.rp-open \.rp-say \.rp-tx/.test(css), 'tap opens the full line');
     assert.ok(/width: 10px !important; height: 10px/.test(css), 'small tail');
-    assert.ok(/html\[data-ui=light\], html\[data-theme="light"\]/.test(css), 'Day variant');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(!/data-ui="?light|data-theme="?light/.test(css), 'one look in every mode');
     assert.ok(/\.lp-praise\.on \{ pointer-events: auto/.test(css), 'tappable only while up');
 });
 

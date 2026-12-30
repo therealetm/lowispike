@@ -99,10 +99,10 @@ function page(opts = {}) {
     const attrs = {}, dataset = {}, listeners = {};
     const app = { id: 'app', firstChild: null, children: [], insertBefore(n) { this.children.unshift(n); this.firstChild = n; n.parentNode = this; } };
     const layer = () => ({ id: '', hidden: false, innerHTML: '', setAttribute() {} });
-    const H = { dataset, getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
+    const H = { dataset, getAttribute: k => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, hasAttribute: k => k in attrs };
     const D = { documentElement: H, readyState: 'complete', hidden: false, getElementById: id => id === 'app' ? app : id === 'wxSky' ? app.children.find(c => c.id === 'wxSky') || null : null, createElement: layer, addEventListener: (t, f) => { (listeners[t] = listeners[t] || []).push(f); }, dispatchEvent: e => (listeners[e.type] || []).forEach(f => f(e)) };
     let applied = 0;
-    const R2 = { theme: () => store.get('lowi.theme') || 'dark', themeEffective(mode) { const m = mode || R2.theme(); return m === 'sunrise' ? 'clock-' + m : m; }, applyTheme() { applied++; attrs['data-theme'] = R2.themeEffective(); } };
+    const R2 = { theme: () => store.get('lowi.theme') || 'dark', themeEffective(mode) { const m = mode || R2.theme(); return m === 'sunrise' ? 'clock-' + m : m; }, applyTheme() { applied++; attrs['data-theme'] = 'dark'; if (R2.themeEffective() === 'light') attrs['data-day'] = ''; else delete attrs['data-day']; } };
     const geo = { calls: 0, getCurrentPosition() { geo.calls++; } };
     const win = { LowiR2: R2, addEventListener() {} };
     const ctx = vm.createContext({ window: win, document: D, localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) }, navigator: { geolocation: geo }, CustomEvent: function (type, init) { this.type = type; this.detail = init && init.detail; }, Date, JSON, setInterval: () => 1, clearInterval() {}, module: undefined, self: undefined });
@@ -142,7 +142,9 @@ test('Night and Cloud stay as chosen; Sunrise mode follows the real sun', () => 
     const light = JSON.stringify({ code: 0, temp: 9, ts: now, sunrise: now - 3600000, sunset: now + 3600000 });
     const q = page({ local: { 'lowi.theme': 'sunrise', 'lowi.weather.v1': light } });
     assert.equal(q.R2.themeEffective('sunrise'), 'light');
-    assert.equal(q.attrs['data-theme'], 'light', 'Sunrise mode re-applied from the real sun');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.notEqual(q.attrs['data-theme'], 'light', 'the interface keeps its one look');
+    assert.ok('data-day' in q.attrs, 'Sunrise mode re-applied from the real sun: the world is by day');
 });
 
 test('the sky can be switched off and back on', () => {

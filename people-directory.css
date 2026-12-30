@@ -41,7 +41,6 @@
 .pd-seen{display:block;margin-top:2px;font-size:13px;font-weight:500;color:var(--pd-ink2,rgba(255,255,255,.6))}
 .pd-tag{flex:none;font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;color:#c9ffe9;background:rgba(124,240,196,.14);border:1px solid rgba(124,240,196,.4)}
 .pd-chev{flex:none;width:18px;height:18px;color:var(--pd-ink2)}
-html[data-theme=light] .pd-ov{background:rgba(10,20,40,.35)}
 /* Oct 25 2026: Online right now at the top of the list (people-directory.js hereNow). Section headings are not rows: no tap,
    no glass. The green dot sits on the picture's lower right with a dark ring so it reads on any picture. The sheet stays dark
    glass in day mode too, so one set of colours (all AA on the card: ink #f2f8ff, heading #c9ffe9, tag #c9ffe9). */

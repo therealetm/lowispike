@@ -53,9 +53,7 @@ html:root.wh-home body #whToday.wh-today,
 html:root body #tbWx .tbw-sheet,
 html:root body #tbWx[data-night] .tbw-sheet,
 html:root body #tbWx[data-k] .tbw-sheet,
-html:root[data-ui=light] body #tbWx .tbw-sheet,
-html:root body .wa-panel,
-html:root[data-ui=light] body .wa-panel {
+html:root body .wa-panel {
   background: var(--mb-surface) !important;
   -webkit-backdrop-filter: var(--mb-blur) !important;
   backdrop-filter: var(--mb-blur) !important;
@@ -65,8 +63,6 @@ html:root[data-ui=light] body .wa-panel {
   color: var(--mb-ink) !important;
   text-shadow: 0 1px 6px rgba(0, 30, 80, .45) !important;
 }
-html:root[data-theme="light"].wh-home body #whToday.wh-today,
-html:root[data-ui=light] body #tbWx .tbw-sheet { color: var(--mb-ink) !important; }
 
 /* floating, lifted off the edges like a bubble, not docked to the bottom like a drawer */
 html:root body .r2-ov.sp-sheet:not(.full) .r2-sh,

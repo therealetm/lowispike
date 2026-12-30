@@ -209,7 +209,7 @@
         x: sv('<path d="M6 6l12 12M18 6L6 18"/>'),
         refresh: sv('<path d="M20 11a8 8 0 10-2.3 5.7M20 4.5V11h-6.5"/>')
     };
-    const effective = () => H.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const effective = () => H.hasAttribute('data-day') ? 'light' : 'dark'; /* 30 Dec 2026: data-theme is always dark, data-day says which side of the day it is */
 
     /* ---------- 1 · sub-page header + scan hint ---------- */
     function syncState() {
@@ -256,7 +256,7 @@
         const darkKind = root.LowiTrueBlack && typeof root.LowiTrueBlack.kind === 'function' ? root.LowiTrueBlack.kind() : 'night';
         if (root.LowiAtmos && root.LowiAtmos.quick) root.LowiAtmos.quick(to === 'light' ? 'day' : darkKind, { toast: false });
         else if (R2 && R2.applyTheme) R2.applyTheme(to);
-        else { try { localStorage.setItem('lowi.theme', to); } catch (e) {} H.setAttribute('data-theme', to); H.setAttribute('data-theme-mode', to); }
+        else { try { localStorage.setItem('lowi.theme', to); } catch (e) {} H.toggleAttribute('data-day', to === 'light'); H.setAttribute('data-theme-mode', to); }
         paintBtn();
         try { if (!quiet && R2 && R2.toast) R2.toast(to === 'light' ? t('cloudOn') : t(root.LowiTrueBlack && root.LowiTrueBlack.kind() === 'black' ? 'blackOn' : 'nightOn')); } catch (e) {}
         try { D.dispatchEvent(new CustomEvent('lowi:theme', { detail: { theme: to } })); } catch (e) {}
@@ -423,7 +423,7 @@
         root.addEventListener('resize', () => { placeBtn(); syncState(); });
         /* 12 Dec 2026 (rd-launch): <html>'s class changes many times a frame while the app is built under the launch cover; each change
            measured the bar again. Under the cover it waits; the moment the cover lifts it catches up (lowi:boot-ready). */
-        new MutationObserver(() => { if (H.classList.contains('lw-boot')) return; paintBtn(); placeBtn(); syncState(); }).observe(H, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-lay', 'lang'] });
+        new MutationObserver(() => { if (H.classList.contains('lw-boot')) return; paintBtn(); placeBtn(); syncState(); }).observe(H, { attributes: true, attributeFilter: ['data-day', 'class', 'data-lay', 'lang'] });
         root.addEventListener('lowi:boot-ready', () => { mountBtn(); paintBtn(); placeBtn(); syncState(); });
         D.addEventListener('click', () => setTimeout(() => { mountBtn(); placeBtn(); syncState(); }, 80), true);
         setInterval(() => { mountBtn(); placeBtn(); paintBtn(); syncState(); }, 1500);

@@ -102,7 +102,8 @@ test('spike lists split, search and "looks healthy" filter', () => {
 });
 test('herb world "How do you feel?" card is blue glass with readable text; files cached', () => {
     const css = fs.readFileSync(path.join(root, 'spike-catch.css'), 'utf8');
-    assert.match(css, /\.cw-panel, html\[data-theme=light\] \.cw-panel \{/);
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.match(css, /\.cw-panel \{/); assert.doesNotMatch(css, /data-ui="?light|data-theme="?light/);
     assert.match(css, /\.cw-panel \.cw-feel small[^{]*\{ color: #d6e7ff/);
     const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
     assert.ok(sw.includes('"spike-core.js", "spike-catch.js", "spike-catch.css"'));

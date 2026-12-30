@@ -58,10 +58,10 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
    One full page, read top to bottom: the photo, the food's name, who made it (+ Follow), the LOWiSCORE, the three actions (Recipe,
    Save, Share), the numbers, what is on the plate, the recipe, one tip. Primary buttons take the app's own teal accent (norm.css
    --nm-accent, lead 20 Dec 2026: not the mocks' blue); the score's three tones (mint, honey, amber, never red) come from lowi-ampel.css. A page above it (profile) stacks one higher (topZ). */
-.lm-page{--lm-ink:#fff;--lm-ink2:rgba(235,235,245,.66);--lm-ink3:rgba(235,235,245,.5);--lm-glass:rgba(190,214,255,.10);--lm-rim:rgba(214,232,255,.22);--lm-rim2:rgba(143,231,255,.5);
+.lm-page{--lm-ink:#fff;--lm-ink2:rgba(235,235,245,.66);--lm-ink3:rgba(235,235,245,.5);--lm-glass:#101413;--lm-rim:rgba(214,232,255,.22);--lm-rim2:rgba(143,231,255,.5);
   --lm-acc:var(--nm-accent,#6fe2d2);--lm-acc2:#2fb3a3;--lm-on:#04201c;--lm-ease:var(--ld-ease,cubic-bezier(.2,.9,.25,1.08));
   position:fixed;inset:0;z-index:245;display:block;overflow:hidden;color:var(--lm-ink);
-  background-color:#040a18;background-image:radial-gradient(120% 50% at 50% -12%,rgba(143,231,255,.16),transparent 70%),radial-gradient(90% 60% at 100% 100%,rgba(58,159,224,.14),transparent 70%);
+  background-color:var(--gr,#040a18);background-image:radial-gradient(120% 50% at 50% -12%,rgba(143,231,255,.16),transparent 70%),radial-gradient(90% 60% at 100% 100%,rgba(58,159,224,.14),transparent 70%);
   font:400 15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
   transform:translateX(100%);transition:transform .32s var(--lm-ease),opacity .2s ease;will-change:transform;touch-action:pan-y}
 .lm-page.lm-in{transform:none}
@@ -76,7 +76,7 @@ button.cs-meal-bs:focus-visible{outline:2px solid currentColor;outline-offset:2p
 /* the top bar: Back and Share float over the photo; once the title has scrolled away the bar turns frosted with the name in it */
 .lm-page .lm-top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;pointer-events:none;
   border-bottom:1px solid transparent;transition:background .2s ease,border-color .2s ease}
-.lm-page .lm-top.lm-solid{background:rgba(6,14,30,.8);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-bottom-color:rgba(214,232,255,.12)}
+.lm-page .lm-top.lm-solid{background:var(--gr,#060e1e);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-bottom-color:rgba(214,232,255,.12)}
 .lm-page .lm-back,.lm-page .lm-tshare{pointer-events:auto;flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;
   background:rgba(4,10,24,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--lm-rim2);color:#fff}
 .lm-page .lm-back svg,.lm-page .lm-tshare svg{width:22px;height:22px}

@@ -131,10 +131,6 @@ html.reduce-motion .hq-btn.hq-claim{animation:none}
 .hq-chip .hq-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: rgba(225, 240, 255, .88); }
 .hq-pop.hq-chip b { color: #fff !important; font-size: 12px; font-weight: 700; }
 .hq-chip .num { font-variant-numeric: tabular-nums; }
-html:is([data-theme="light"], [data-ui="light"]) .hq-pop.hq-chip { color: #14223a; }
-html:is([data-theme="light"], [data-ui="light"]) .hq-chip .hq-tx { color: rgba(20, 34, 58, .82); }
-html:is([data-theme="light"], [data-ui="light"]) .hq-pop.hq-chip b { color: #0e1a30 !important; }
-html:is([data-theme="light"], [data-ui="light"]) .hq-chip .hq-ring { background: conic-gradient(#2a8fd8 calc(var(--hq-p, 0) * 360deg), rgba(20, 40, 80, .16) 0); }
 html.lw-clean .hq-pop.hq-chip { opacity: 0 !important; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .hq-pop.hq-chip, html.lg .hq-pop.hq-chip { transition: opacity .01s; transform: translate(-50%, 0); } }
 /* Oct 19: the Food journal (was the Collection): a list of foods you tried and how those meals went */

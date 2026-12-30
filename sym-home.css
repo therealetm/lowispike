@@ -9,8 +9,7 @@
 #whHud .wh-meals .wh-cell-fill { background: linear-gradient(180deg, rgba(255, 214, 150, .5), rgba(236, 150, 70, .78)); }
 #whHud .wh-meals .wh-cell-tx { z-index: 2; pointer-events: none; }
 #whHud .wh-meals .wh-cell-tx small { max-width: calc(var(--wh-fs) * .8); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html.wh-home:not(.lb3d) #whHud .wh-meals,
-html[data-theme="light"].wh-home:not(.lb3d) #whHud .wh-meals {
+html.wh-home:not(.lb3d) #whHud .wh-meals {
     border: 1px solid rgba(143, 231, 255, .5) !important;
     background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 22%),
                 radial-gradient(circle at 50% 50%, rgba(58, 159, 224, .1) 0%, rgba(58, 159, 224, .14) 54%, rgba(155, 135, 210, .34) 80%, rgba(143, 231, 255, .58) 97%) !important;

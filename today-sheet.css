@@ -114,7 +114,6 @@ html.wh-home #whToday .lv-tile.lv-scan em { color: rgba(255,255,255,.86) !import
 html.wh-home #whToday .lv-liquid { background: linear-gradient(rgba(120,195,255,.30), rgba(60,150,255,.42)) !important; }
 
 /* readable text everywhere in the sheet, also when Day (light) is on: the sheet stays dark glass with white ink */
-html.wh-home[data-theme="light"] #whToday.wh-today { color: #fff !important; }
 
 /* ---------- the round X under the open sheet: the same blue glass ---------- */
 html.wh-home.wh-today-open .wh-x {

@@ -130,8 +130,6 @@ html.lb3d.wh-home body .lb-ctl.lb-live svg { filter: drop-shadow(0 1px 2px rgba(
     html.lb3d.wh-home body #tbTheme#tbTheme.lb-ctl.lb-live,
     html.lb3d.wh-home body #tab-home #spHome .sp-weather.sp-weather.lb-ctl.lb-live,
     html.lb3d.wh-home body #tab-home #f3Board.f3-board.lb-ctl.lb-live { background: rgba(10, 24, 56, .72) !important; }
-    html.lb3d.wh-home:is([data-ui=light], [data-theme="light"]) body :is(#whHud, #tab-home) .lb-ctl.lb-live,
-    html.lb3d.wh-home:is([data-ui=light], [data-theme="light"]) body #tbTheme#tbTheme.lb-ctl.lb-live { background: rgba(236, 243, 255, .85) !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
     html.lb3d.wh-home body #whHud .lb-ctl.lb-live:not([data-state="on"]):not([data-on="1"]):not(.is-out),

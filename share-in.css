@@ -16,7 +16,6 @@ html:not([data-tb-keep]) #cmFeed>.si-paste:active{background:var(--nm-active,#1A
 html:not([data-tb-keep]) #cmFeed>.si-paste:focus-visible{outline:2px solid #fff;outline-offset:2px}
 /* wide screens: as wide as the posts of the centred 560 column (fy-norm.css) */
 @media (min-width:700px){html.rd-p1:not([data-tb-keep]) #cmFeed>.si-paste{left:max(var(--nm-pad,16px),calc(50% - 280px + var(--nm-pad,16px)));right:max(var(--nm-pad,16px),calc(50% - 280px + var(--nm-pad,16px)))}}
-html[data-ui=light]:not(.rd-p1) #cmFeed>.si-paste{background:#fff;color:#0B2A3A;border-color:#0B2A3A}
 
 /* ---------- New post: "posting it for you" and the row that opens the how-to page ---------- */
 #sheet .si-auto{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:rgba(111,226,210,.12);border:1px solid var(--nm-line,rgba(111,226,210,.3));color:var(--nm-accent,#6FE2D2);font-weight:650;font-size:15px}

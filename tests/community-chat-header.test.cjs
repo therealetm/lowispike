@@ -7,9 +7,10 @@ const P = 'html body #tab-foryou #cmPaneChat#cmPaneChat[data-room]';
 const rule = sel => { const i = css.indexOf(sel + '{'); assert(i >= 0, 'missing rule ' + sel); return css.slice(i, css.indexOf('}', i)); };
 const alpha = (r, t) => { const m = r.match(new RegExp(t + ':rgba\\([^)]*,\\s*([\\d.]+)\\)')); assert(m, t); return +m[1]; };
 
-test('the strip behind the top bar and pinned bar is nearly opaque in Night and Day, with no fade at its edge', () => {
+test('the strip behind the top bar and pinned bar is nearly opaque in every mode, with no fade at its edge', () => {
+  /* 30 Dec 2026 (Emmanuel: "check every mode when changing colour ... a lot of things not even readable"; DECISIONS.md "one readable look in every mode"): the light interface is gone, a mode only changes the ground and the world */
   assert(alpha(rule(P), '--cr-strip') >= 0.9, 'night strip');
-  assert(alpha(rule('html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]'), '--cr-strip') >= 0.9, 'day strip');
+  assert.doesNotMatch(css, /data-theme="?light/);
   const strip = rule(P + ' .cr-head::before');
   assert.match(strip, /height:var\(--cr-top\)/);
   assert.doesNotMatch(strip, /mask-image/);

@@ -63,7 +63,8 @@ test('Scan, Sleep and Settings shells cast no shadow below them, also on hover',
 test('the joystick on the ring Home: no bottom glow on the pad (dark and light theme), no black shadow under the knob', () => {
     const pad = O8.filter(r => /html\.o8\.wh-home/.test(r.sel) && /#whPad|\.wh-pad/.test(r.sel) && decl(r.body, '--wh-glass-sh'));
     assert.ok(pad.some(r => !/data-theme/.test(r.sel)), 'dark theme override of --wh-glass-sh on the pad');
-    assert.ok(pad.some(r => /data-theme="light"/.test(r.sel)), 'light theme override of --wh-glass-sh on the pad');
+    /* 30 Dec 2026 (Emmanuel: "check every mode when changing colour ... a lot of things not even readable"; DECISIONS.md "one readable look in every mode"): the light interface is gone, a mode only changes the ground and the world */
+    assert.ok(!pad.some(r => /data-theme="light"/.test(r.sel)), 'no second, light set of rules on the pad');
     for (const r of pad) { const v = decl(r.body, '--wh-glass-sh'); assert.deepStrictEqual(bottomLayers(v).map(l => l.raw), [], r.sel); assert.ok(/inset/.test(v), 'pad keeps its inner glass glow: ' + v); }
     const knob = O8.filter(r => /html\.o8\.wh-home/.test(r.sel) && /\.mp-knob/.test(r.sel) && decl(r.body, 'box-shadow'));
     assert.ok(knob.length, 'knob override');

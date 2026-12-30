@@ -37,7 +37,8 @@ test('For You: "Watch on ..." wears the same blue liquid glass, 44px, readable i
     const b = rule(css, '.fy-meta .fy-out');
     for (const t of ['var(--wh-glass-ink, #fff)', 'var(--wh-glass-rim', 'var(--wh-glass-wide', 'var(--wh-glass-sh', 'blur(10px)', 'min-height: 44px', 'border-radius: 22px'])
         assert.ok(b.includes(t), t);
-    assert.ok(css.includes('html[data-theme="light"] .fy-meta .fy-out {'), 'light mode keeps it readable');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.doesNotMatch(css, /data-ui="?light|data-theme="?light/);
     assert.ok(css.includes('.fy-meta .fy-out:focus-visible'), 'visible keyboard focus');
 });
 

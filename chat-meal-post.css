@@ -37,7 +37,6 @@ html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs
 html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs-meal)>.cm-foot time,html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs-meal)>.cm-foot .cp-more{color:#fff!important;opacity:.95}
 html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs-meal)>.cm-rx{order:5;padding:0 10px}
 html body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs-meal)>.cm-quote{order:0;position:absolute!important;top:34px;left:12px;right:12px;margin:0}
-html[data-ui=light] body #cmPaneChat#cmPaneChat#cmPaneChathtml body #cmPaneChat#cmPaneChat#cmPaneChat#cmPaneChat .cm-bub.cm-pbub:has(> .cs-meal){color:#fff!important}
 
 /* 21 Nov 2026, second pass (Emmanuel: "the image should fill the whole thing ... when someone is swiping ... it fills the whole
    screen, as much as possible"). The chat room's own rules (community-tg.css, three ids) capped the bubble at 76% / 272 px and

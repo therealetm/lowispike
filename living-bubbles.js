@@ -218,7 +218,7 @@
             let st = null; try { st = W.LowiFastBubble && W.LowiFastBubble.state && W.LowiFastBubble.state(); } catch (e) {}
             if (!st || !st.on) { s.lvT = null; return; }
             s.lvT = CORE.liquidLevel(st.target >= 0.999 ? 0.999 : st.target);
-            setCol(s, CORE.liquidColors('fast', H.getAttribute('data-theme') === 'light', !!st.done));
+            setCol(s, CORE.liquidColors('fast', false, !!st.done));
             return;
         }
         if (!s.fillEl || !s.fillEl.isConnected || !el.contains(s.fillEl)) s.fillEl = el.querySelector('.wh-cell-fill, .hb2-fill');

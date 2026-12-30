@@ -35,9 +35,6 @@
 .ltr-compact { width: 44px; padding: 0; justify-content: center; gap: 0; }
 .ltr-compact .ltr-lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 /* day theme: same glass, a darker rim and a softer shadow so it reads on light backgrounds */
-html[data-theme="light"] .ltr-fab { border-color: rgba(40, 170, 150, .85);
-    background: linear-gradient(160deg, rgba(30, 64, 110, .82), rgba(16, 36, 76, .88));
-    box-shadow: 0 6px 16px rgba(20, 40, 80, .25), 0 0 10px rgba(60, 200, 170, .3), inset 0 1px 0 rgba(255, 255, 255, .2); }
 @media (max-width: 340px) { .ltr-fab { font-size: 12px; padding-right: 12px; } }
 @keyframes ltr-in { from { opacity: 0; transform: translateY(-4px) scale(.94); } to { opacity: 1; transform: none; } }
 @keyframes ltr-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }

@@ -52,8 +52,8 @@ test('the two rows have their own selected look and say which one is on', () => 
   assert.equal((r[1].body.match(/aria-pressed="true"/g) || []).length, 1);
   const css = read('seller-zone.css');
   assert.match(css, /\.sz-reg\.on\s*\{[^}]*background:[^}]*#ffd877/i, 'region on: warm gold, not the shelf cyan');
-  assert.match(css, /html\[data-theme="light"\] \.sz-chip\s*\{/, 'day mode chip contrast');
-  assert.match(css, /html\[data-theme="light"\] \.sz-reg\.on\s*\{/);
+  /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+  assert.doesNotMatch(css, /data-ui="?light|data-theme="?light/);
   assert.match(css, /\.sz-flabel\s*\{/);
 });
 

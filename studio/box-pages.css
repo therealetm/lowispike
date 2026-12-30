@@ -20,8 +20,8 @@ html.st-hub :is(.st-page,.view,#st) .ld-row:not(.bx-t) .ld-row-ico{color:var(--b
 /* headings: plain words, white, no small capitals */
 html.st-hub :is(.st-page,#st) .ld-label{margin:18px 4px 8px;font-size:16px;font-weight:800;letter-spacing:-.01em;line-height:1.25;text-transform:none;color:#fff}
 /* fields sit deeper than the compartments */
-html.st-hub :is(.st-page,.view,#st) :is(.ld-field,.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea){border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#060606}
-html.st-hub :is(.st-page,.view,#st) :is(.ld-field,.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea):focus{border-color:#fff;border-color:color-mix(in srgb,var(--bx-k) 80%,#fff);box-shadow:none}
+html.st-hub :is(.st-page,.view,#st) :is(.ld-field:not(.st-q),.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea){border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#060606}
+html.st-hub :is(.st-page,.view,#st) :is(.ld-field:not(.st-q),.cx-in,.rx-text,.rx-in,.ok-field,.vw-in2 textarea):focus{border-color:#fff;border-color:color-mix(in srgb,var(--bx-k) 80%,#fff);box-shadow:none}
 /* buttons and switches: the box's corners */
 html.st-hub :is(.st-page,.view,#st,.st-dock) :is(.ld-btn,.btn,.st-wb,.ld-seg,.ld-seg>button,.me-chips button,.st-go){border-radius:14px}
 html.st-hub :is(.st-page,.view,#st) .ld-btn--glass{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.07);color:#fff}
@@ -30,11 +30,11 @@ html.st-hub :is(.st-page,.view,#st) .ld-seg>button:is(.is-on,[aria-selected="tru
 html.st-hub .me-chips button{border-color:rgba(255,255,255,.24);background:#151515}html.st-hub .me-chips button.is-on{border-color:var(--bx-k);background:#222;background:color-mix(in srgb,var(--bx-k) 26%,#161616)}
 html.st-hub .ho-n,html.st-hub .cx-n,html.st-hub .cx-ol li::before,html.st-hub .cx-page .cx-off{border-radius:9px}
 /* the older full pages (AI use, Food video) stand on the Studio's ground, not on plain black */
-html.st-hub :is(#aiuse,#amFood).view{background:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),#050505}
+html.st-hub :is(#aiuse,#amFood).view{background:radial-gradient(90% 26% at 50% 0,rgba(94,234,212,.13),transparent 72%),var(--gr,#050505)}
 @media (min-width:700px){html.st-hub .bx-pgb{padding:18px}html.st-hub .bx-pgb .cx-foot{margin:auto -18px -18px;padding:14px 18px 18px}}
 @media (prefers-contrast:more){html.st-hub :is(.st-page,.view,#st) :is(.ld-card,.ld-row,.ld-field){border-color:#fff}}
 /* the page's head: the Studio's own dark ground, no black band above the tray */
-html.st-hub .st-page:not(.cr-chatpg) .st-pg-h{background:linear-gradient(180deg,#070c0b 68%,rgba(7,12,11,0))}
+html.st-hub .st-page:not(.cr-chatpg) .st-pg-h{background:linear-gradient(180deg,var(--gr,#070c0b) 68%,transparent)}
 html.st-hub .view .vnav{background:#04141f}
 /* small buttons and number tiles */
 html.st-hub :is(.st-page,.view,#st) :is(.ld-chip,.st-cp,.st-n,.st-nums button){border-radius:12px}
@@ -71,7 +71,7 @@ html.st-hub .rx-page :is(.rx-k,.rx-see b,.rx-saylab b,.rx-now.rx-from){font-size
 @media (min-width:700px){html.st-hub .bx-pgb .rx-foot{margin:auto -18px -18px;padding:14px 18px 18px}}
 /* AI use and Food video scroll as a page: the tray is whole, never cut at its edge */
 html.st-hub :is(#aiuse,#amFood).view.on{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}html.st-hub :is(#aiuse,#amFood) .vbody{overflow:visible}
-html.st-hub :is(#aiuse,#amFood) .vtop{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#070c0b 68%,rgba(7,12,11,0))}
+html.st-hub :is(#aiuse,#amFood) .vtop{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,var(--gr,#070c0b) 68%,transparent)}
 html.st-hub .rx-grid .tile{border-radius:14px;border:1px solid rgba(197,155,255,.46);box-shadow:0 0 13px -5px rgba(197,155,255,.66)}
 /* 30 Dec 2026: one part with its text: no circles for controls, and no arrows where there is only one part */
 html.st-hub .st-partpg .st-pflip{border-radius:14px}html.st-hub .st-partpg .st-pnav.is-one .st-pflip{display:none}

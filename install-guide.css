@@ -1,7 +1,6 @@
 /* LOWiSPIKE install guide (install-guide.js): device chooser, looping mock-phone walkthrough, overlay, coach arrow, success moment */
 .ig{display:flex;flex-direction:column;align-items:center;flex:1 1 auto;min-height:0;width:100%;position:relative;z-index:1;gap:6px;margin:8px 0 2px;--ig-acc:#5be7d6;--ig-acc2:#8b7cff}
 .ig-pick{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 18px rgba(91,231,214,.12);flex:0 0 auto}
-html[data-ui=light] .ig-pick{background:rgba(255,255,255,.7);box-shadow:inset 0 0 0 1px rgba(40,60,110,.12),0 6px 18px rgba(60,80,140,.12)}
 .ig-pb{min-height:36px;min-width:96px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:inherit;font:600 14px/1 inherit;font-family:inherit;opacity:.72;cursor:pointer;transition:background .25s,opacity .25s,box-shadow .25s}
 .ig-pb.on{opacity:1;background:radial-gradient(120% 140% at 30% 20%,rgba(255,255,255,.35),rgba(91,231,214,.28) 45%,rgba(139,124,255,.25));box-shadow:0 0 0 1px rgba(255,255,255,.3),0 0 16px rgba(91,231,214,.45);animation:igBreath 3.2s ease-in-out infinite}
 @keyframes igBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
@@ -9,7 +8,6 @@ html[data-ui=light] .ig-pick{background:rgba(255,255,255,.7);box-shadow:inset 0 
 .ig-stage{flex:1 1 auto;min-height:220px;width:100%;display:flex;align-items:center;justify-content:center}
 /* the phone is the size container: its width drives the text size inside (cqw on .ig-scr itself would fall back to the viewport) */
 .ig-phone{height:100%;max-height:520px;aspect-ratio:9/17.5;container-type:inline-size;border-radius:28px;padding:6px;box-sizing:border-box;background:linear-gradient(160deg,#2a2f3d,#0b0d13);box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 0 0 1.5px rgba(255,255,255,.14),0 0 30px rgba(91,231,214,.12)}
-html[data-ui=light] .ig-phone{background:linear-gradient(160deg,#3a4154,#1b1f2b);box-shadow:0 16px 40px rgba(60,72,110,.25),inset 0 0 0 1.5px rgba(255,255,255,.2)}
 .ig-scr{position:relative;width:100%;height:100%;border-radius:22px;overflow:hidden;background:#f2f2f7;color:#111;font-size:10px;font-size:7cqw;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.2}
 .ig-android .ig-scr{border-radius:18px;font-family:Roboto,system-ui,sans-serif;background:#fff}
 .ig-f{position:absolute;inset:0;opacity:0;transform:scale(1.03);transition:opacity .35s ease,transform .45s ease;pointer-events:none}
@@ -97,7 +95,6 @@ html[data-ui=light] .ig-phone{background:linear-gradient(160deg,#3a4154,#1b1f2b)
 .ig-tab .ig-home{grid-template-columns:repeat(6,minmax(0,1fr));padding:2.4em 1.6em 1em;gap:1.4em 1em}
 /* caption + dots */
 .ig-cap{display:flex;align-items:center;gap:8px;min-height:40px;max-width:100%;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 20px rgba(91,231,214,.14);font-size:14px;font-weight:600;line-height:1.25;flex:0 0 auto;box-sizing:border-box}
-html[data-ui=light] .ig-cap{background:rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(40,60,110,.12),0 6px 18px rgba(60,80,140,.12)}
 .ig-n{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;color:#06222a;background:radial-gradient(circle at 35% 30%,#fff,#5be7d6 55%,#2bb5c9);box-shadow:0 0 12px rgba(91,231,214,.6);animation:igBreath 2.6s ease-in-out infinite}
 .ig-dots{display:flex;gap:2px;flex:0 0 auto}
 .ig-dot{width:24px;height:24px;border:0;padding:0;background:transparent;position:relative;cursor:pointer}
@@ -110,7 +107,6 @@ html .r2-gate > .ig-ov{z-index:2147483500}html .r2-gate > .ig-coach{z-index:2147
 .ig-ov{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,8,18,.55);opacity:0;transition:opacity .25s}
 .ig-ov.in{opacity:1}
 .ig-ovcard{position:relative;width:100%;max-width:460px;max-height:calc(100% - env(safe-area-inset-top) - 10px);display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:18px 18px calc(env(safe-area-inset-bottom) + 14px);border-radius:28px 28px 0 0;background:linear-gradient(170deg,#18213a,#0b1020);color:#eef6ff;box-shadow:0 -10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(24px);transition:transform .35s cubic-bezier(.2,1.1,.4,1)}
-html[data-ui=light] .ig-ovcard{background:linear-gradient(170deg,#ffffff,#eef3ff);color:#14203a}
 .ig-ov.in .ig-ovcard{transform:none}
 @media (min-width:700px){.ig-ov{align-items:center}.ig-ovcard{border-radius:28px}}
 .ig-ovcard h3{margin:2px 40px 2px;font-size:20px;text-align:center}
@@ -119,7 +115,6 @@ html[data-ui=light] .ig-ovcard{background:linear-gradient(170deg,#ffffff,#eef3ff
 .ig-ovx{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .ig-acts{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;margin-top:6px}
 .ig-b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border:0;border-radius:999px;font-weight:700;font-size:16px;line-height:1.1;font-family:inherit;color:inherit;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);cursor:pointer}
-html[data-ui=light] .ig-b{background:rgba(20,40,90,.06);box-shadow:inset 0 0 0 1px rgba(20,40,90,.12)}
 .ig-b svg{width:20px;height:20px;flex:none}
 .ig-b.pri{color:#06222a;background:radial-gradient(130% 160% at 30% 15%,#ffffff,#5be7d6 45%,#8b7cff);box-shadow:0 0 22px rgba(91,231,214,.45),inset 0 0 0 1px rgba(255,255,255,.5);animation:igBreath 3.2s ease-in-out infinite}
 .ig-b[hidden]{display:none}

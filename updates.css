@@ -13,21 +13,7 @@ html[data-lay=phone] .fy-rail,html[data-lay=phone] .fy-meta{bottom:calc(var(--sa
 html[data-lay=phone] .fyv-bar{bottom:calc(var(--sab,0px) + 106px)}
 html[data-lay=phone] #tab-foryou #cmPaneChat.ls-pane{padding-bottom:calc(var(--sab,0px) + 140px)!important}
 /* UI feedback: neutral inactive navigation, readable labels, local atmosphere dial. */
-#appearanceBtn{position:absolute;top:calc(var(--sat,0px) + 12px);right:68px;z-index:13;width:42px;height:42px;padding:0;border-radius:50%;font-size:25px;line-height:1;color:var(--text);background:var(--panel);border:1px solid var(--line2);backdrop-filter:blur(16px);cursor:pointer}
-#main.pf-hide #appearanceBtn{display:none}
-html:not([data-lay=phone]) #appearanceBtn{right:calc(max(18px,(100vw - var(--side) - var(--maxw)) / 2 - 56px) + 52px)}
-html[data-lay=desktop] #appearanceBtn{top:24px}
 #main .mv-head .mv-safety{margin-right:52px}
-#appearancePanel[hidden]{display:none}
-#appearancePanel{position:fixed;inset:0;z-index:30000;display:flex;align-items:flex-end;justify-content:center;background:#0008;padding:16px 16px calc(var(--sab,0px) + 20px);backdrop-filter:blur(10px)}
-.ap-sheet{position:relative;max-width:460px;width:100%;max-height:85dvh;overflow:auto;border-radius:28px;padding:24px;color:var(--text);background:var(--bg);border:1px solid var(--line2);box-shadow:0 24px 80px #0006}
-.ap-sheet h2{margin:0 40px 8px 0}.ap-sheet p{font-size:13px;color:var(--dim);margin-bottom:20px}.ap-sheet h3{font-size:14px;margin:20px 0 10px}
-.ap-close{position:absolute;right:14px;top:12px;width:44px;height:44px;font-size:25px;color:inherit;border:0;background:transparent}
-.ap-wheel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:5px 2px 12px}
-.ap-wheel button{scroll-snap-align:center;white-space:nowrap;flex:0 0 auto;min-height:44px;border-radius:24px;padding:10px 17px;border:1px solid var(--line2);background:var(--panel);color:inherit;font:inherit;cursor:pointer}
-.ap-wheel button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);background:rgba(var(--acc-rgb),.14)}
-.ap-time{display:block;font-size:14px;margin-top:12px}.ap-time output{float:right;font-variant-numeric:tabular-nums}
-.ap-time input{display:block;width:100%;height:44px;accent-color:var(--acc);cursor:ew-resize;margin:8px 0 0}.ap-time>span{display:flex;justify-content:space-between;color:var(--dim);font-size:11px}.ap-time i{font-style:normal}
 #cmPaneChat .cm-list{padding:16px 12px 22px!important;-webkit-mask-image:none!important;mask-image:none!important;gap:18px}
 #cmPaneChat .cm-msg.r3m{max-width:100%;gap:12px;padding:0 3px}
 #cmPaneChat .r3m-av{margin-bottom:5px;overflow:visible;flex-shrink:0}

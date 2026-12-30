@@ -50,7 +50,7 @@ html:root:root body .r2-ov.one-sheet:not(.full) .r2-sh > .pf-hd { margin-left: c
 html:root:root body .r2-ov.one-sheet:not(.full) .r2-shb { padding-left: 0 !important; padding-right: 0 !important; padding-top: 2px !important; }
 
 /* 4. the profile hub inside the shell: the old floating card's own frame, X and backdrop are gone */
-html body .r2-ov.one-sheet .cme.cme-in, html[data-theme="light"] body .r2-ov.one-sheet .cme.cme-in {
+html body .r2-ov.one-sheet .cme.cme-in {
   position: static !important; inset: auto !important; transform: none !important; width: auto !important; max-width: none !important; max-height: none !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; overflow: visible !important; animation: none !important; }

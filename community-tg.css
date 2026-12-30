@@ -10,10 +10,9 @@
    the iPhone home indicator. Messages scroll under the top bar and the composer.
    Colours (item 43, 22 Oct: "Why do we have green in there? My branding color isn't green"): the app's own brand, the same as
    Home, the sheets and Misty: brand blues only, #0a84ff / #5aa9ff / #8fe7ff (Misty ice blue), with #1668dc / #0b5bbf as the deep
-   blues white text needs. No teal, no mint, no violet. Night is a calm charcoal room (#111214-#1a1c20, faint stars), Day a creamy
-   room (#fbf8f1-#f5f0e6). Your own bubble, send, badges: #1668dc -> #0b5bbf (white text, AA). Night keeps the dark
-   room; Day (html[data-theme=light], set by the moon/sun button, the Appearance hour or the local weather) is a light room.
-   Everything is a token on the pane, so a theme change restyles the open room live.
+   blues white text needs. No teal, no mint, no violet. The room is calm charcoal (#111214-#1a1c20, faint stars) in
+   every mode (30 Dec 2026: the light copy is gone, a mode only changes the ground, atmosphere-core.js). Your own bubble, send, badges: #1668dc -> #0b5bbf (white text, AA).
+   Everything is a token on the pane.
    Light on the phone: no bubble has its own blur. The room has two blurred strips in total (behind the top bar and behind the
    composer); the full-screen blur the room used to have is gone, its background is opaque.
    Scope: only the open room (html.cr-room / [data-room] on the pane). Selectors carry #cmPaneChat twice so they outrank the
@@ -42,20 +41,6 @@ html body #tab-foryou #cmPaneChat#cmPaneChat[data-room]{
   --cr-float-sh:0 6px 22px -8px rgba(0,0,0,.65);
   --cr-top:12px}
 /* ---- day: a light room in the same brand colours ---- */
-html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]{
-  --cr-canvas:radial-gradient(120% 55% at 50% -12%,rgba(10,132,255,.09),transparent 60%),radial-gradient(80% 45% at 100% 105%,rgba(90,169,255,.08),transparent 70%),linear-gradient(180deg,#fbf8f1,#f8f4ec 55%,#f5f0e6);
-  --cr-canvas-c:#f8f4ec;
-  --cr-text:#1a1a1f;--cr-sub:#5c5a60;--cr-hair:rgba(40,32,20,.1);
-  --cr-glass:rgba(255,253,248,.76);--cr-glass-solid:#fffdf8;--cr-strip:rgba(250,246,238,.93);
-  --cr-bub:#fffdf8;--cr-bub-sh:0 1px 1.5px rgba(40,32,20,.1);
-  --cr-mine-c:#1668dc;--cr-mine-g:linear-gradient(135deg,#1668dc,#0b5bbf);--cr-mine-text:#ffffff;--cr-mine-time:rgba(255,255,255,.94);
-  --cr-time:#677087;--cr-acc:#0b5bbf;--cr-acc-strong:#0b5bbf;
-  --cr-quote-bg:rgba(22,104,220,.08);--cr-quote-text:#3a465c;
-  --cr-chip:rgba(15,23,42,.07);--cr-chip-on:rgba(22,104,220,.14);
-  --cr-pill:rgba(255,253,248,.88);--cr-pill-text:#3d3b42;
-  --cr-field:rgba(255,253,248,.9);--cr-ph:#706d74;--cr-ic:#25232a;
-  --cr-send-c:#1668dc;--cr-send-g:linear-gradient(135deg,#1668dc,#0b5bbf);--cr-send-ic:#ffffff;
-  --cr-float-sh:0 4px 16px -6px rgba(15,23,42,.2)}
 
 /* 22 Oct (item 41): in a room the app is exactly as tall as what you can see (visual viewport, set by community-chat.js roomVV):
    above Safari's toolbar at rest, and right on top of the keyboard while typing, so the composer is never cut off or hidden. */
@@ -65,7 +50,6 @@ html.cr-room.on-comm:not(#_) #app{top:var(--cr-vv-top,0px)!important;bottom:auto
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cp-room.cg-room#cpRoom{flex:1 1 auto!important;min-height:0!important;margin:0!important;border:1px solid rgba(143,231,255,.3)!important;border-bottom:0!important;border-radius:28px 28px 0 0!important;overflow:hidden!important;width:100%!important;max-width:760px!important;box-shadow:none!important;background:var(--cr-canvas-c)!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cg-thread.cr-room[data-open]{inset:0!important;border:0!important;border-radius:inherit!important;background:var(--cr-canvas)!important;background-color:var(--cr-canvas-c)!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--cr-text)}
-html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-sky{display:none!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-sky{
   background:
     radial-gradient(1.2px 1.2px at 8% 14%,rgba(255,255,255,.7),transparent 70%),radial-gradient(1px 1px at 23% 61%,rgba(255,255,255,.5),transparent 70%),
@@ -172,7 +156,6 @@ html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg.mine:no
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cs-by{display:block!important;margin:0 0 1px!important;padding:0!important;min-height:0!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cs-by:not(:has(.cs-name)){display:contents!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cs-by .cs-name{display:inline;font-size:13.5px!important;font-weight:650;line-height:18px;color:color-mix(in srgb,var(--chat-color,#8fe7ff) 72%,#fff)!important;text-shadow:none!important}
-html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cs-by .cs-name{color:color-mix(in srgb,var(--chat-color,#0b5bbf) 50%,#000)!important}
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cr-bot{margin-left:6px;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:700;color:var(--cr-sub);background:var(--cr-chip)}
 /* Oct 23: confirmed bots read "Name - bot" (community-chat.js botDash): same line as the name, a little quieter, never split from it */
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cr-room .cp-msg .cs-by .cs-botd{display:inline;white-space:nowrap;font-size:13.5px!important;font-weight:600;line-height:18px;color:var(--cr-sub)!important}

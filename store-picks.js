@@ -346,7 +346,7 @@
         const ch = opt && opt.ch > 0 && opt.ch < 54 ? Math.floor(opt.ch) : 0;
         const o = D.createElement('div'); o.id = 'fawOv'; o.className = 'faw-ov'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
         o.setAttribute('aria-label', T('Fakeaway week', 'Fakeaway-Woche', 'Semana fakeaway'));
-        o.innerHTML = '<iframe class="faw-fr" src="fakeaway/index.html?app=1&amp;lang=' + (li() === 1 ? 'de' : 'en') + '&amp;theme=' + (D.documentElement.getAttribute('data-ui') === 'light' ? 'light' : 'dark') + (ch ? '&amp;ch=' + ch : '') + '" title="' + esc(T('Fakeaway week', 'Fakeaway-Woche', 'Semana fakeaway')) + '"></iframe>' +
+        o.innerHTML = '<iframe class="faw-fr" src="fakeaway/index.html?app=1&amp;lang=' + (li() === 1 ? 'de' : 'en') + '&amp;theme=dark' + (ch ? '&amp;ch=' + ch : '') + '" title="' + esc(T('Fakeaway week', 'Fakeaway-Woche', 'Semana fakeaway')) + '"></iframe>' +
             '<button type="button" class="faw-x" aria-label="' + esc(T('Close', 'Schlie\u00dfen', 'Cerrar')) + '">\u00d7</button>';
         const shut = () => { o.remove(); D.removeEventListener('keydown', esc1); };
         const esc1 = e => { if (e.key === 'Escape') shut(); };

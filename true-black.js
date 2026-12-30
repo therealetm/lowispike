@@ -1,14 +1,13 @@
-/* LOWiSPIKE Dark (true black), Nov 5 2026. The fourth look beside Day, Night and Auto: everything that was navy goes black or
-   neutral grey, from the 3D galaxy to every sheet, card and glass panel. Loaded in <head> right after true-black-core.js, before
-   the app's own painters, so the canvas hook is in place before anything draws.
-   - State: localStorage 'lowi.theme.dark' = 'black' (Dark) or 'night' (old Night). lowi.theme stays 'dark' / 'light' / 'sunrise',
-     so every older switch, the Day & night slider and its tests keep working. <html data-black="1"> is set while the dark kind is
-     black and the effective theme is not light (so Auto at night and the slider's night side are black too).
+/* LOWiSPIKE true black, 5 Nov 2026; one look in every mode since 30 Dec 2026 (DECISIONS.md "one readable look in every mode"):
+   everything that was navy is black or neutral grey, from the sheets to every card and glass panel. Loaded in <head> right after
+   true-black-core.js, before the app's own painters, so the canvas hook is in place before anything draws.
+   - The interface: <html data-black="1"> is always set and the rewrite is always on. Day, Night and the hours in between only change
+     the ground behind the boxes (--gr, atmosphere-core.js ground) and the companion's world (<html data-day>).
+   - The space: localStorage 'lowi.theme.dark' = 'black' (Dark) or 'night' (blue Night). <html data-deep> is set while Dark is picked and it
+     is not day; only then the 3D world's background, fog and ground light go pure black, just for each render.
    - Style sheets: every same-origin rule is walked once; blue-dark colours are rewritten in place (the cascade and specificity
-     stay exactly as they were). Leaving Dark restores the original values. New <style> / <link> sheets are picked up as they load.
+     stay exactly as they were). New <style> / <link> sheets are picked up as they load.
    - Canvas: fillStyle / strokeStyle / shadowColor / gradient stops that are blue-dark are drawn neutral (cached per colour).
-   - 3D world: just before each render the scene background, fog and the hemisphere light's ground colour are neutralised and
-     put back right after, so season.js / atmosphere.js keep easing their own colours.
    - true-black.css carries the fixed parts: #000 page, sky gradient off, the glass at its iOS dark values, reduced transparency
      and increased contrast. API: window.LowiTrueBlack = { kind, set, on, refresh }. */
 (function () {
@@ -20,7 +19,7 @@
     let on = false;
 
     /* ---------- style sheets ---------- */
-    let seen = new WeakSet(), edits = [];
+    let seen = new WeakSet(), edits = 0;
     const LIGHT_MEDIA = /prefers-color-scheme\s*:\s*light/i;
     /* 14 Dec 2026 (found profiling the app's opening): only properties that can hold a colour are read. The walk used to read every
        longhand of every rule (widths, margins, display ...), about 0.6 s of the opening in Chromium; the property names repeat, so
@@ -36,7 +35,7 @@
             const n = C.rewrite(v);
             if (n == null || n === v) continue;
             const pr = st.getPropertyPriority(prop);
-            edits.push([st, prop, v, pr]);
+            edits++;
             try { st.setProperty(prop, n, pr); } catch (e) { }
         }
     }
@@ -63,10 +62,6 @@
             seen.add(s);
             walk(rules);
         }
-    }
-    function restore() {
-        for (let i = edits.length - 1; i >= 0; i--) { const [st, prop, v, pr] = edits[i]; try { st.setProperty(prop, v, pr); } catch (e) { } }
-        edits = []; seen = new WeakSet();
     }
     let soon = 0;
     /* 12 Dec 2026 (rd-launch): under the launch cover (html.lw-boot) the page adds a style sheet every few milliseconds and each sweep
@@ -115,11 +110,11 @@
     } catch (e) { }
 
     /* ---------- 3D world ---------- */
-    function neutralColor(c, deep) {
+    function neutralColor(c, full) {
         if (!c || !c.isColor || typeof c.getHex !== 'function') return false;
         const x = c.getHex(), r = x >> 16 & 255, g = x >> 8 & 255, b = x & 255;
         if (!C.isBlueDark(r, g, b)) return false;
-        const l = C.hsl(r, g, b)[2], v = deep ? 0 : Math.round(Math.min(1, l * C.LIFT) * 255); /* the sky and fog: pure black */
+        const l = C.hsl(r, g, b)[2], v = full ? 0 : Math.round(Math.min(1, l * C.LIFT) * 255); /* the sky and fog: pure black */
         c.setHex((v << 16) | (v << 8) | v);
         return true;
     }
@@ -130,7 +125,7 @@
         hooked3d = rd;
         const render = rd.render;
         rd.render = function (scene, cam) {
-            if (!on || !scene) return render.apply(this, arguments);
+            if (!deep || !scene) return render.apply(this, arguments);
             const bg = scene.background, fog = scene.fog, keep = [];
             const save = c => { if (c && c.isColor) keep.push([c, c.getHex()]); };
             save(bg); if (fog) save(fog.color);
@@ -167,19 +162,15 @@
     /* Nov 8 2026 (Emmanuel: "wenn ich die App öffne, dann erscheint das erstmal blau und dann erst Dark Mode"): Dark used to switch on
        only once the boot code set data-theme, so the first frames were the blue Night. When the saved look is Dark and the saved theme
        is not Day, Dark is on from the first paint; sync() below still corrects it either way. */
-    try { const th = ls.get('lowi.theme'); if (kind() === 'black' && th !== 'light' && th !== 'sunrise') { H.setAttribute('data-black', '1'); on = true; meta(); } } catch (e) { }
-    function meta() {
-        if (!on) return;
-        const m = D.querySelector('meta[name="theme-color"]');
-        if (m && m.getAttribute('content') !== '#000000') m.setAttribute('content', '#000000');
-    }
+    /* 30 Dec 2026: one look in every mode, so the rewrite is on from the first paint and is never taken back. What still changes is the
+       world (deep): true black in Dark, blue in Night and by day. The ground behind the boxes is atmosphere.js (--gr). */
+    let deep = false;
     function sync() {
-        const want = C.isOn(kind(), H.getAttribute('data-theme'));
-        if (want === on) { if (on) meta(); return; }
-        on = want;
-        if (on) { H.setAttribute('data-black', '1'); cache.clear(); sweep(); meta(); }
-        else { H.removeAttribute('data-black'); restore(); cache.clear(); }
-        try { D.dispatchEvent(new CustomEvent('lowi:trueblack', { detail: { on } })); } catch (e) { }
+        const want = C.isOn(kind(), H.hasAttribute('data-day'));
+        if (want === deep && on) return;
+        deep = want; H.toggleAttribute('data-deep', deep);
+        if (!on) { on = true; H.setAttribute('data-black', '1'); cache.clear(); sweep(); }
+        try { D.dispatchEvent(new CustomEvent('lowi:trueblack', { detail: { on: deep } })); } catch (e) { }
     }
     function set(k, opts) {
         k = C.kindOf(k);
@@ -187,16 +178,14 @@
         if (opts && opts.byHand) { try { ls.set(PICKED, k); } catch (e) { } }
         sync();
     }
-    try { new MutationObserver(sync).observe(H, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { }
-    try { const m = D.querySelector('meta[name="theme-color"]'); if (m) new MutationObserver(meta).observe(m, { attributes: true, attributeFilter: ['content'] }); } catch (e) { }
+    try { new MutationObserver(sync).observe(H, { attributes: true, attributeFilter: ['data-day'] }); } catch (e) { }
     D.addEventListener('DOMContentLoaded', () => {
-        try { const m = D.querySelector('meta[name="theme-color"]'); if (m && !m.__tb) { m.__tb = true; new MutationObserver(meta).observe(m, { attributes: true, attributeFilter: ['content'] }); } } catch (e) { }
         sync(); sweepSoon();
     });
     window.addEventListener('load', () => { sync(); sweepSoon(); });
     window.addEventListener('storage', e => { if (e.key === C.KEY) sync(); });
     /* the 3D world is built late (and rebuilt after a lost context): look for its renderer now and then, cheaply */
     setInterval(() => { if (on) hook3d(); }, 1500);
-    window.LowiTrueBlack = { kind, set, on: () => on, refresh() { sync(); if (on) { sweep(); hook3d(); } }, _edits: () => edits.length };
+    window.LowiTrueBlack = { kind, set, on: () => deep, refresh() { sync(); if (on) { sweep(); hook3d(); } }, _edits: () => edits };
     sync();
 })();

@@ -56,8 +56,8 @@
 .gb-hist { list-style: none; margin: 0; padding: 0; }
 .gb-hist li { display: flex; flex-direction: column; padding: 8px 4px; border-bottom: 1px solid rgba(170, 214, 255, .14); font-size: 14px; }
 .gb-hist small { opacity: .8; font-size: 12.5px; }
-html[data-theme="light"] .gb-field input, html.light .gb-field input { background: rgba(255, 255, 255, .6); }
-html[data-theme="light"] .gb-state.gb-low, html[data-theme="light"] .gb-linkmsg.gb-low, html.light .gb-state.gb-low, html.light .gb-linkmsg.gb-low { color: #a8461b; }
+html.light .gb-field input { background: rgba(255, 255, 255, .6); }
+html.light .gb-state.gb-low, html.light .gb-linkmsg.gb-low { color: #a8461b; }
 
 /* Oct 26 Give a hand swipe deck (MAYA-HANDOFF 0.22): right = pay for these groceries, left = skip */
 .gb-deck { position: relative; margin: 10px 0 4px; padding-bottom: 14px; }

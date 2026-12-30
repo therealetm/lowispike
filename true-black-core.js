@@ -109,9 +109,9 @@
         const n = neutral(Math.round(clamp(r, 0, 1) * 255), Math.round(clamp(g, 0, 1) * 255), Math.round(clamp(b, 0, 1) * 255));
         return n ? n.map(v => v / 255) : null;
     }
-    /* the page is in Dark when the stored dark kind is black and the effective theme is dark (Night, Auto at night, the
-       Day & night slider on its night side) */
-    const isOn = (kind, effectiveTheme) => kindOf(kind) === 'black' && effectiveTheme !== 'light';
+    /* 30 Dec 2026: the boxes are neutral black in every mode (atmosphere-core.js ground). isOn now only says whether the companion's
+       world is true black as well: the stored dark kind is black and it is not day. */
+    const isOn = (kind, day) => kindOf(kind) === 'black' && !day;
 
     const core = { KEY, SINK, darkL, WASH_A, washNeutral, DARK_L, HUE_MIN, HUE_MAX, LIFT, kindOf, hsl, isBlueDark, neutral, parse, neutralToken, rewrite, skipSelector, neutralFloat, isOn };
     if (typeof module === 'object' && module.exports) module.exports = core;

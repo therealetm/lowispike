@@ -5738,3 +5738,23 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - **Back is one step:** from the chosen meal to the meals, then out. What the Creator Studio adds stands under the button that makes the video, not above it.
 
 **Consequences:** `tests/meal-tips-20261230.test.cjs`, `tests/food-video-meals-20261230.test.cjs`. No new storage and no new server call: the page reads the person's own messages.
+
+## 30 Dec 2026 (night): one readable look in every mode
+
+Emmanuel, with two screenshots of his inbox in Day (dark grey words on black, a white button with white words): "check every mode when
+changing colour cause I change the colour to white or day and all of a sudden a lot of things not even readable or visible or don't
+even look aesthetically please design".
+
+- **What was wrong.** There were two interfaces: the dark one every page is drawn for, and an older light one with 857 rules of its own. New
+  pages never got a light copy, so Day mixed both. Checking each page again after every change cannot work.
+- **Now there is one interface**: dark boxes, white words, in every mode. A mode changes two things only: the **ground** behind the
+  boxes (`atmosphere-core.js` `ground(p, black)`: mist grey-blue, daylight blue, golden brown, dusk plum, night navy, true black in
+  Dark) and the companion's **world** (`data-day`, `data-deep`). The ground is `--gr`; it is kept in `lowi.gr` so the first paint and the Studio
+  have it too. `data-theme` is always `dark`.
+- **The numbers**: white is at least 7:1 on the ground at every half step of the slider, quiet words (70 %) at least 4.5:1
+  (`tests/one-look-20261230.test.cjs`).
+- **What stands straight on the ground is a solid dark box** (profile tabs, small buttons, the meal page, the inbox), never see-through
+  glass and never grey words on blue. Fades and top bars end in the ground, not in black.
+- **Deleted**: every `data-ui=light` / `data-theme=light` rule (about 93 KB), `appearance.js` with its styles (a sheet nobody could open),
+  the star-sign accent for the light look. The test fails when a light rule comes back. Do not add a light copy of a page.
+- Scenes keep their own dark: the camera, players, the tree of life, the mirror, the drop with the fake-away shelf.

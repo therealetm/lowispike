@@ -63,9 +63,6 @@ html.spirit-app #spHome #spFast.fb-on .sp-fast-water {
 }
 
 /* light look: dark text keeps a white halo so it reads on the water */
-html[data-ui=light] #spFast.fb-on .sp-fast-copy {
-    text-shadow: 0 0 2px rgba(255, 255, 255, .95), 0 0 8px rgba(255, 255, 255, .8)
-}
 
 
 
@@ -74,9 +71,6 @@ html[data-ui=light] #spFast.fb-on .sp-fast-copy {
 @media (prefers-contrast: more) {
     #spFast.fb-on .sp-fast-copy {
         text-shadow: 0 0 3px #000, 0 0 3px #000
-    }
-    html[data-ui=light] #spFast.fb-on .sp-fast-copy {
-        text-shadow: 0 0 3px #fff, 0 0 3px #fff
     }
 }
 

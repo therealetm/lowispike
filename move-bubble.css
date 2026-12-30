@@ -8,8 +8,7 @@
 
 /* same shell as Misty's membrane (copied from the water bubble rules in world-home.css) */
 /* fallback only: without the 3D world (living-bubbles.css takes over with html.lb3d) */
-html.wh-home:not(.lb3d) #whHud .wh-move,
-html[data-theme="light"].wh-home:not(.lb3d) #whHud .wh-move {
+html.wh-home:not(.lb3d) #whHud .wh-move {
     border: 1px solid rgba(143, 231, 255, .5) !important;
     background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 22%),
                 radial-gradient(circle at 50% 50%, rgba(58, 159, 224, .1) 0%, rgba(58, 159, 224, .14) 54%, rgba(155, 135, 210, .34) 80%, rgba(143, 231, 255, .58) 97%) !important;

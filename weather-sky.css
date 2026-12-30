@@ -20,13 +20,6 @@
 
 #wxSky[hidden] { display: none }
 
-html[data-theme=light] #wxSky {
-    --wx-drop: rgba(46, 98, 160, .26);
-    --wx-flake: rgba(118, 146, 186, .55);
-    --wx-star: rgba(90, 104, 150, .4);
-    --wx-cloud: rgba(122, 140, 168, .2);
-}
-
 /* zero-specificity base so every weather rule below can override it */
 :where(#wxSky) > i {
     position: absolute;
@@ -40,11 +33,9 @@ html[data-theme=light] #wxSky {
 /* ---------- light: day / dawn / dusk / night ---------- */
 .wx-tint { background: none }
 html[data-wx-phase=day] .wx-tint { opacity: 1; background: linear-gradient(180deg, rgba(92, 160, 230, .2), transparent 55%) }
-html[data-theme=light][data-wx-phase=day] .wx-tint { background: linear-gradient(180deg, rgba(120, 186, 245, .34), transparent 60%) }
 html[data-wx-phase=dawn] .wx-tint { opacity: 1; background: radial-gradient(120% 60% at 10% 0, rgba(255, 170, 140, .26), transparent 65%), linear-gradient(180deg, rgba(150, 140, 220, .16), transparent 55%) }
 html[data-wx-phase=dusk] .wx-tint { opacity: 1; background: radial-gradient(120% 60% at 90% 0, rgba(255, 140, 90, .26), transparent 65%), linear-gradient(180deg, rgba(120, 90, 190, .2), transparent 58%) }
 html[data-wx-phase=night] .wx-tint { opacity: 1; background: linear-gradient(180deg, rgba(20, 30, 74, .55), rgba(6, 8, 20, .25) 60%, transparent) }
-html[data-theme=light][data-wx-phase=night] .wx-tint { background: linear-gradient(180deg, rgba(60, 70, 130, .28), transparent 60%) }
 
 /* sun by day, moon by night, only when the sky is open */
 .wx-orb { inset: -30% -30% auto auto; width: 120%; height: 70% }
@@ -74,13 +65,11 @@ html[data-wx-cond=partly] .wx-c1 { opacity: .8; animation: wxDrift 80s linear in
 html:is([data-wx-cond=cloudy], [data-wx-cond=drizzle], [data-wx-cond=rain], [data-wx-cond=snow], [data-wx-cond=storm]) :is(.wx-c1, .wx-c2) { opacity: 1; animation: wxDrift 90s linear infinite alternate }
 html:is([data-wx-cond=cloudy], [data-wx-cond=drizzle], [data-wx-cond=rain], [data-wx-cond=snow], [data-wx-cond=storm]) .wx-c2 { animation-duration: 120s; animation-direction: alternate-reverse }
 html[data-wx-cond=storm] #wxSky { --wx-cloud: rgba(70, 76, 100, .32) }
-html[data-theme=light][data-wx-cond=storm] #wxSky { --wx-cloud: rgba(80, 90, 116, .28) }
 /* overcast mutes the light */
 html:is([data-wx-cond=cloudy], [data-wx-cond=rain], [data-wx-cond=storm], [data-wx-cond=fog]) .wx-tint { filter: saturate(.45) }
 
 /* ---------- fog ---------- */
 .wx-fog { inset: 0 -50%; background: linear-gradient(180deg, transparent 8%, rgba(190, 198, 210, .14) 26%, transparent 42%, rgba(190, 198, 210, .18) 62%, transparent 80%) }
-html[data-theme=light] .wx-fog { background: linear-gradient(180deg, transparent 8%, rgba(255, 255, 255, .5) 26%, transparent 42%, rgba(255, 255, 255, .55) 62%, transparent 80%) }
 html[data-wx-cond=fog] .wx-fog { opacity: 1; animation: wxDrift 70s ease-in-out infinite alternate }
 
 /* ---------- rain, drizzle, storm, snow: masked tiles that slide one tile per loop ---------- */
@@ -100,7 +89,6 @@ html[data-wx-cond=storm] .wx-flash { transition: none; animation: wxFlash 14s li
 
 /* ---------- temperature: frost when cold, haze when hot ---------- */
 .wx-frost { background: radial-gradient(130% 85% at 50% 45%, transparent 62%, rgba(170, 214, 255, .16) 84%, rgba(214, 236, 255, .3)) }
-html[data-theme=light] .wx-frost { background: radial-gradient(130% 85% at 50% 45%, transparent 62%, rgba(120, 176, 230, .16) 84%, rgba(160, 205, 245, .3)) }
 html[data-wx-temp=cold] .wx-frost { opacity: .55 }
 html[data-wx-temp=freezing] .wx-frost { opacity: 1 }
 .wx-heat { background: linear-gradient(0deg, rgba(255, 150, 70, .16), transparent 45%) }
@@ -143,11 +131,6 @@ html.on-capture:not(#_) #wxSky { visibility: hidden }
     --wx-flake: rgba(246, 249, 255, .9);
     --wx-cloud: rgba(166, 180, 210, .36);
 }
-html[data-theme=light] #wxSky {
-    --wx-drop: rgba(40, 92, 156, .5);
-    --wx-flake: rgba(104, 136, 182, .8);
-    --wx-cloud: rgba(108, 126, 158, .34);
-}
 html[data-wx-cond=storm] #wxSky { --wx-cloud: rgba(84, 92, 120, .5) }
 /* clouds also drift lower down the screen, not only along the top */
 .wx-c2 { top: 34%; height: 62% }
@@ -156,9 +139,6 @@ html:is([data-wx-cond=cloudy], [data-wx-cond=drizzle], [data-wx-cond=rain], [dat
     opacity: 1;
     background: linear-gradient(180deg, rgba(150, 160, 182, .2), rgba(110, 120, 140, .1) 55%, rgba(110, 120, 140, .14));
     animation: none;
-}
-html[data-theme=light]:is([data-wx-cond=cloudy], [data-wx-cond=drizzle], [data-wx-cond=rain], [data-wx-cond=storm], [data-wx-cond=snow]) .wx-fog {
-    background: linear-gradient(180deg, rgba(120, 130, 150, .24), rgba(140, 150, 168, .12) 55%, rgba(140, 150, 168, .16));
 }
 /* sun: a warmer, larger glow; night: a deeper sky */
 html[data-wx-day=day]:is([data-wx-cond=clear], [data-wx-cond=partly]) .wx-orb {
@@ -177,4 +157,3 @@ html[data-wx-src=weather] #tab-home .f3-board {
     backdrop-filter: blur(1.5px) saturate(1.1);
 }
 html[data-wx-src=weather] #tab-home .f3-board { background: linear-gradient(160deg, rgba(14, 32, 62, .66), rgba(6, 14, 32, .7)) }
-html[data-ui=light][data-wx-src=weather] #tab-home .f3-board { background: linear-gradient(160deg, rgba(243, 249, 255, .74), rgba(227, 240, 255, .74)) }

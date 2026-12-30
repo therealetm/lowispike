@@ -20,7 +20,7 @@
         D.head.appendChild(l);
     }
     const mqReduce = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    const themeNow = () => (H.dataset.theme === 'light' ? 'light' : 'dark');
+    const themeNow = () => (H.hasAttribute('data-day') ? 'light' : 'dark');
     function forced() {
         try { const m = /[?&]season=(spring|summer|autumn|winter)(?:[-:](early|peak|late))?/.exec(location.search); return m ? { force: m[1], phase: m[2] } : {}; } catch (e) { return {}; }
     }
@@ -105,7 +105,7 @@
     function boot() {
         apply();
         W.addEventListener('lowi:world3d-ready', () => { world3d = W.LowiWorld3D; hook3d(); buildMotes(); });
-        new MutationObserver(() => { if (cur && themeSig !== themeNow()) paintVars(); }).observe(H, { attributes: true, attributeFilter: ['data-theme'] });
+        new MutationObserver(() => { if (cur && themeSig !== themeNow()) paintVars(); }).observe(H, { attributes: true, attributeFilter: ['data-day'] });
         const app = D.getElementById('app');
         if (app) new MutationObserver(() => { if (!layer || layer.parentNode !== app) { layerSig = ''; build(); } }).observe(app, { childList: true });
         if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { layerSig = ''; build(); });

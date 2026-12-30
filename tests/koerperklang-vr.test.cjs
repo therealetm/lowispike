@@ -44,7 +44,8 @@ test('the sheet: bottom edge, safe areas, not taller than the screen, 44 pt targ
     assert.ok(/\.wa-x \{ width: 44px !important; height: 44px !important;/.test(sheet));
     assert.ok(/\.wa-row \{[^}]*min-height: 48px !important;/.test(sheet));
     assert.ok(/html:root\[data-black\] body \.wa-panel\.wa-sheet\.wa-sheet \{ --kk-bg: #0e0e10;/.test(sheet), 'true black: neutral, no blue');
-    assert.ok(/html:root\[data-theme="light"\] body \.wa-panel\.wa-sheet\.wa-sheet[^{]*\{ --kk-bg: #f2f2f7;/.test(sheet), 'Day');
+    /* 30 Dec 2026 (DECISIONS.md "one readable look in every mode"): no light copy of the interface any more */
+    assert.ok(!/data-ui="?light|data-theme="?light/.test(sheet), 'one look in every mode');
     assert.ok(/\.ss-pad \{ height: clamp\(104px, 14dvh, 150px\) !important; \}/.test(sheet), 'the pad is smaller');
     assert.ok(/html:root body \.wa-panel\.wa-sheet\.wa-sheet \.wa-x\.lw-bx-src \{ opacity: 0 !important;/.test(sheet), 'one close: the app\'s bottom one');
     assert.ok(/\.wa-more:not\(\[open\]\) > p \{ display: none !important; \}/.test(sheet), 'folded text does not push the bottom close up');

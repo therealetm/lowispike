@@ -27,7 +27,6 @@ html.nm-open-fy #tab-shelf > .nm-pill, html.nm-open-lb #tab-move > .nm-pill { di
     background: var(--wh-glass-wide, linear-gradient(160deg, rgba(80,170,255,.14), rgba(28,74,150,.34))), rgba(8,20,48,.42);
     box-shadow: var(--wh-glass-sh, inset 0 0 18px rgba(140,210,255,.32), 0 8px 26px -12px rgba(40,120,255,.5));
     backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); text-shadow: 0 1px 4px rgba(0,20,60,.45); }
-html[data-theme="light"] .nm-layer-fy .nm-back { background: var(--wh-glass-wide), rgba(235,243,255,.66); text-shadow: none; }
 .nm-layer-lb .nm-body > .ls-pane { padding-top: 4px; }
 /* Community: the spirit galaxy alone. No For You / Leaderboard tabs, no big title, no Privacy & quiet button. */
 #tab-foryou.nm-solo .ls-phd { display: none !important; }
@@ -50,14 +49,12 @@ html.nm-on #cmPaneChat .cp-bar, html.nm-on #cmPaneChat #csControls { display: no
 @media (min-width: 700px) and (min-height: 700px) { #cpRoom > .nm-ctree { left: 16px; bottom: 16px; } }
 /* short phones (SE size): a little lower and slimmer, below You in the middle of the galaxy */
 @media (max-height: 720px) { #cpRoom > .nm-ctree { bottom: 6px; height: 36px; padding: 0 11px 0 9px; font-size: 12.5px; } }
-html[data-theme="light"] #cmPaneChat > .rm-bar .rm-head > .nm-cpriv, html[data-theme="light"] #cpRoom > .nm-ctree { background: rgba(255,255,255,.78); color: #141836; border-color: rgba(20,24,54,.14); }
 #cmPaneChat[data-room] #cpRoom > .nm-ctree, html.rm-room-open #cpRoom > .nm-ctree { display: none; }
 html.cs-chat-map-typing #cpRoom > .nm-ctree, html.cr-room:not(#_) #cpRoom > .nm-ctree { opacity: 0; pointer-events: none; }
 /* Move: Milestones as a slim row under the Care board */
 .nm-milescard { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 10px 14px; min-height: 48px; text-align: left; color: var(--text, #fff); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .nm-milescard:active { transform: scale(.98); }
 .nm-milescard .nm-msic { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none; background: rgba(var(--gold-rgb, 232,196,120), .16); color: var(--gold2, #e8c478); }
-html[data-theme="light"] .nm-milescard .nm-msic { color: #a8792e; }
 .nm-milescard b { font-size: 15px; }
 .nm-milescard small { flex: 1; min-width: 0; font-size: 12.5px; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html:not([data-lay=phone]) #mv-screen.tabmode > .stack > .nm-milescard, html:not([data-lay=phone]) #mv-screen.tabmode > .stack > .nm-milescard + .card { grid-column: 1/-1; }
@@ -102,7 +99,6 @@ html:not([data-lay=phone]) .nm-layer-fy .fy-slide { border-radius: 28px; outline
     background: var(--wh-glass-wide, linear-gradient(160deg, rgba(80,170,255,.14), rgba(28,74,150,.34))), rgba(8,20,48,.5);
     box-shadow: var(--wh-glass-sh, inset 0 0 18px rgba(140,210,255,.32), 0 8px 26px -12px rgba(40,120,255,.5));
     backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); animation: nmFywIn .28s cubic-bezier(.2,.9,.3,1); }
-html[data-theme="light"] #tab-shelf .nm-layer-fy.fyw { background: var(--wh-glass-wide), rgba(8,20,48,.62); }
 #tab-shelf .nm-layer-fy.fyw[hidden] { display: none; }
 @keyframes nmFywIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateZ(0); } }
 @media (prefers-reduced-motion: reduce) { #tab-shelf .nm-layer-fy.fyw { animation: none; } }

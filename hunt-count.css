@@ -32,10 +32,6 @@ html:not(.wh-home) .hc-line { display: none !important; }
 /* clean autopilot view (clean-view.js, html.lw-clean) hides the Daily Quest: the line goes too */
 html.lw-clean .hc-line { opacity: 0 !important; visibility: hidden; }
 /* light look */
-html[data-theme="light"] .hc-line, html[data-ui=light] .hc-line { color: #12345a; text-shadow: none; }
-html[data-theme="light"] .hc-w, html[data-ui=light] .hc-w { color: #2b6aa8; }
-html[data-theme="light"] .hc-sub, html[data-ui=light] .hc-sub { color: rgba(18,52,90,.8); }
-html[data-theme="light"] .hc-dots i, html[data-ui=light] .hc-dots i { border-color: rgba(18,52,90,.45); }
 /* narrow phones: smaller name, the dots step aside before the numbers ever get cut */
 @media (max-width: 380px) { .hc-line { gap: 6px; padding-left: 12px; padding-right: 12px; font-size: 12px; } .hc-dots i { width: 6px; height: 6px; } }
 /* short screens (phone sideways): a thinner line so it ends above Misty's controller */

@@ -61,7 +61,6 @@
 #cmPaneFeed .fy-slide .fy-meta>:last-child{padding-bottom:14px!important}
 /* the end card is a short line, not a screen */
 #cmPaneFeed .fy-slide.fy-end{height:auto!important;min-height:0!important;padding:28px 16px 120px!important;background:transparent!important;scroll-snap-align:none!important}
-html[data-ui=light] #cmPaneFeed .fy-slide .fy-by,html[data-ui=light] #cmPaneFeed .fy-slide .fy-meta>:not(.fy-by),html[data-ui=light] #cmPaneFeed .fy-slide .fy-rail .fy-act{color:#f3efe6}
 @media (prefers-reduced-motion:reduce){#cmPaneFeed .fy-tools{scroll-behavior:auto}}
 /* fixes from the first look: older rules letterbox the picture and pad the pane; buttons carry ring pseudo-elements */
 #cmPaneChat[data-spirit-chat][data-rm-view=fy]{padding-left:0!important;padding-right:0!important}

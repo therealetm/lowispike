@@ -5,7 +5,6 @@
   line-height: 1.15; white-space: normal; text-wrap: balance; cursor: pointer; }
 .ate-pair .ate-now { flex-grow: 1.25; background: var(--one-acc, #8fe7ff); color: #06213b; border: 0; box-shadow: 0 6px 18px -8px rgba(143, 231, 255, .8); }
 .ate-pair .ate-later { background: var(--one-cell, rgba(255, 255, 255, .08)); color: inherit; border: 1px solid var(--one-cell-line, rgba(170, 214, 255, .26)); }
-html[data-theme="light"] .ate-pair .ate-later, html[data-ui=light] .ate-pair .ate-later { background: rgba(10, 40, 90, .06); border-color: rgba(10, 40, 90, .2); }
 
 /* cook-along DONE: the big button is "I just ate this", the small ghost beside it plans it */
 .p2-cknav:has(.ate-done) { flex-wrap: wrap; }

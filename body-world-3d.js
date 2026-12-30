@@ -103,7 +103,7 @@
     function hasWebGL() { try { const c = D.createElement('canvas'), g = W.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')); try { const x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { } return !!g; } catch (e) { return false; } }
     const mqReduce = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     function env() { return { webgl: hasWebGL(), reduced: mqReduce.matches, saveData: !!(navigator.connection && navigator.connection.saveData), disabled: /[?&]no3d\b/.test(location.search), mem: +(navigator.deviceMemory || 0), w: W.innerWidth || 400, android: /Android/i.test(navigator.userAgent || '') }; }
-    const themeNow = () => (H.dataset.theme === 'light' ? 'light' : H.hasAttribute('data-black') ? 'black' : 'dark'); /* Nov 5: Dark = true black (true-black.js) */
+    const themeNow = () => (H.hasAttribute('data-day') ? 'light' : H.hasAttribute('data-deep') ? 'black' : 'dark'); /* Nov 5: Dark = true black (true-black.js) */
     const isTouch = () => ('ontouchstart' in W) || (navigator.maxTouchPoints || 0) > 0;
 
     if (!D.getElementById('bw3Css')) {
@@ -762,7 +762,7 @@
         W.addEventListener('orientationchange', turned);
         try { if (W.screen && W.screen.orientation && W.screen.orientation.addEventListener) W.screen.orientation.addEventListener('change', turned); } catch (e) { }
         try { if (W.visualViewport) W.visualViewport.addEventListener('resize', () => setTimeout(reflow, 60)); } catch (e) { }
-        new MutationObserver(() => { if (world) world.setTheme(themeNow()); }).observe(H, { attributes: true, attributeFilter: ['data-theme', 'data-black'] });
+        new MutationObserver(() => { if (world) world.setTheme(themeNow()); }).observe(H, { attributes: true, attributeFilter: ['data-day', 'data-deep'] });
         D.addEventListener('visibilitychange', () => { if (D.hidden && world) world.stop(); else if (world && !api.lost) world.start(); });
         if (mqReduce.addEventListener) mqReduce.addEventListener('change', () => { if (mqReduce.matches) fail('reduced-motion'); });
         ['lowi:award', 'lowi:meal-logged'].forEach(n => W.addEventListener(n, () => setTimeout(syncGlow, 300)));

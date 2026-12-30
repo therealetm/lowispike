@@ -7,12 +7,13 @@ const css = read('community-tg.css').replace(/\/\*[\s\S]*?\*\//g, ''), js = read
 const P = 'html body #tab-foryou #cmPaneChat#cmPaneChat[data-room]';
 const rule = sel => { const i = css.indexOf(sel + '{'); assert(i >= 0, 'missing rule ' + sel); return css.slice(i, css.indexOf('}', i)); };
 
-test('night and day are token sets on the room; Day follows html[data-theme=light] so a theme change restyles the open room live', () => {
-  const night = rule(P), day = rule('html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]');
-  for (const t of ['--cr-canvas', '--cr-text', '--cr-bub', '--cr-mine-c', '--cr-mine-g', '--cr-time', '--cr-acc', '--cr-glass', '--cr-field', '--cr-strip']) { assert.match(night, new RegExp(t + ':'), 'night ' + t); assert.match(day, new RegExp(t + ':'), 'day ' + t); }
-  assert.match(night, /--cr-bub:#25272c/, "charcoal Night bubble"); assert.match(day, /--cr-bub:#fffdf8/, "creamy Day bubble");
-  assert.match(night, /--cr-mine-g:linear-gradient\(135deg,#1668dc,#0b5bbf\)/, 'own bubble in the brand blues (item 43, no mint, no violet)'); assert.match(day, /--cr-text:#1a1a1f/);
-  assert.match(css, /html\[data-theme=light\] body #tab-foryou #cmPaneChat#cmPaneChat\[data-room\] \.cr-sky\{display:none!important\}/, 'no stars by day');
+test('the room is one token set that every mode shares; no light copy of it', () => {
+  /* 30 Dec 2026 (Emmanuel: "check every mode when changing colour ... a lot of things not even readable"; DECISIONS.md "one readable look in every mode"): the light interface is gone, a mode only changes the ground and the world */
+  const night = rule(P);
+  for (const t of ['--cr-canvas', '--cr-text', '--cr-bub', '--cr-mine-c', '--cr-mine-g', '--cr-time', '--cr-acc', '--cr-glass', '--cr-field', '--cr-strip']) { assert.match(night, new RegExp(t + ':'), 'night ' + t); }
+  assert.match(night, /--cr-bub:#25272c/, "charcoal Night bubble");
+  assert.match(night, /--cr-mine-g:linear-gradient\(135deg,#1668dc,#0b5bbf\)/, 'own bubble in the brand blues (item 43, no mint, no violet)');
+  assert.doesNotMatch(css, /data-(?:theme|ui)="?light/);
 });
 
 test('bubbles: filled, no outline, no blur of their own; own bubbles without avatar; avatar gap only inside a group', () => {

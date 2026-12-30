@@ -35,7 +35,7 @@
     --ld-blue: #3a9fe0;                      /* the membrane's core */
 
     /* ---------- colour: background ---------- */
-    --ld-bg: #040a18;                        /* door background (every door's theme-color) */
+    --ld-bg: var(--gr, #040a18);                        /* door background (every door's theme-color) */
     --ld-bg-deep: #000;
     --ld-space: radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.75), transparent 60%),
         radial-gradient(1px 1px at 72% 9%, rgba(255,255,255,.55), transparent 60%),

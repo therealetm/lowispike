@@ -48,7 +48,6 @@
 .fbk-add svg { width: 22px; height: 22px; }
 /* 24 Dec 2026: the way to the public review (review-ask.js), under Send */
 .fbk-rvlink { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .12); }
-html[data-theme="light"] .fbk-rvlink { border-top-color: rgba(0, 0, 0, .12); }
 .fbk-add:disabled, .fbk-th-add:disabled { opacity: .4; cursor: default; }
 .fbk-view { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; border-radius: 16px;
     background: #000; border: 1px solid rgba(255, 255, 255, .1); scrollbar-width: none; touch-action: pan-x pan-y; }
@@ -61,7 +60,6 @@ html[data-theme="light"] .fbk-rvlink { border-top-color: rgba(0, 0, 0, .12); }
 .fbk-send.has-shots .fbk-lead { display: none; }
 .fbk-send.has-shots .fbk-voice { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 2; margin: 0 -18px; padding: 8px 18px calc(10px + env(safe-area-inset-bottom, 0px)); background: #071a40; max-width: none; }
 html[data-black] .fbk-send.has-shots .fbk-voice { background: #000; }
-html[data-theme="light"] .fbk-send.has-shots .fbk-voice { background: rgb(250, 249, 246); }
 .fbk-ctl { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .fbk-ctl button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: rgba(255, 255, 255, .08); color: inherit; display: grid; place-items: center; cursor: pointer; }
 .fbk-ctl button:disabled { opacity: .3; cursor: default; }
@@ -103,7 +101,7 @@ html[data-black] .fbk-inbox .fbk-ibar, html[data-black] .fbk-send.has-shots .fbk
 .fbk-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); color: inherit; cursor: pointer; font-weight: 600; }
 .fbk-chip svg { width: 18px; height: 18px; }
 .fbk-chip.sm { min-height: 44px; padding: 0 12px; font-size: 13px; }
-.fbk-chip:disabled { opacity: .4; cursor: default; }
+.fbk-chip:disabled { opacity: .72; cursor: default; }
 /* Nov 5 2026: Delete / Delete (n) are red (they remove for good); the first tap arms it, filled red: "Tap again to delete" */
 .fbk-chip.fbk-del { color: #ff6961; border-color: rgba(255, 105, 97, .45); }
 .fbk-chip.fbk-del.armed { color: #fff; background: #ff3b30; border-color: #ff3b30; }
@@ -135,24 +133,8 @@ html.lowi-saver .fbk-head { -webkit-backdrop-filter: none; backdrop-filter: none
 @media (prefers-contrast: more) { .fbk-card, .fbk-rv, .fbk-chip, .fbk-text { border-color: rgba(255, 255, 255, .4); } .fbk-hint, .fbk-limits, .fbk-anon-info { color: rgba(242, 242, 244, .85); } }
 
 /* Day look */
-html[data-theme="light"] .fbk-ov { background: #faf9f6; color: #1c1c1e; }
-html[data-theme="light"] .fbk-head { background: rgba(250, 249, 246, .96); border-color: rgba(0, 0, 0, .1); }
-html[data-theme="light"] .fbk-x { border-color: rgba(0, 0, 0, .35); }
 html[data-black] .fbk-ov { background: #000; }
 html[data-black] .fbk-head { background: rgba(0, 0, 0, .92); }
-html[data-theme="light"] .fbk-lead { color: rgba(28, 28, 30, .78); }
-html[data-theme="light"] .fbk-hint, html[data-theme="light"] .fbk-limits, html[data-theme="light"] .fbk-anon-info, html[data-theme="light"] .fbk-lbl { color: rgba(28, 28, 30, .7); }
-html[data-theme="light"] .fbk-x, html[data-theme="light"] .fbk-ctl button, html[data-theme="light"] .fbk-seg { background: rgba(0, 0, 0, .06); }
-html[data-theme="light"] .fbk-add, html[data-theme="light"] .fbk-th-add { background: rgba(0, 0, 0, .03); border-color: rgba(0, 0, 0, .3); }
-html[data-theme="light"] .fbk-text, html[data-theme="light"] .fbk-voicebox, html[data-theme="light"] .fbk-card, html[data-theme="light"] .fbk-chip { background: #fff; border-color: rgba(0, 0, 0, .14); }
-html[data-theme="light"] .fbk-status { color: rgba(28, 28, 30, .85); }
-html[data-theme="light"] .fbk-status.warn { color: #b3261e; }
-html[data-theme="light"] .fbk-send-btn { background: #1c1c1e; color: #fff; }
-html[data-theme="light"] .fbk-seg button[aria-pressed="true"] { background: #fff; }
-html[data-theme="light"] .fbk-inbox .fbk-ibar { background: rgba(250, 249, 246, .98); border-color: rgba(0, 0, 0, .08); }
-html[data-theme="light"] .fbk-tr { background: rgba(160, 120, 20, .08); border-color: rgba(160, 120, 20, .3); }
-html[data-theme="light"] .fbk-thanks p { color: rgba(28, 28, 30, .7); }
-html[data-theme="light"] .fbk-recbox { background: rgba(255, 59, 48, .08); }
 /* Nov 5 (mic fix testing): the floating bottom-centre close button sat on top of "Send feedback" on an iPhone-sized screen.
    Like the other sheets, the feedback sheet ends with room for it, so Send (and the inbox list end) can scroll above it. */
 /* 29 Nov 2026: Feedback | Reviews tabs in the owner's inbox, review cards with Approve / Hide */
@@ -164,12 +146,12 @@ html[data-theme="light"] .fbk-recbox { background: rgba(255, 59, 48, .08); }
 .fbk-rvh { display: flex; align-items: center; gap: 10px; } .fbk-rvh img, .fbk-rva { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: rgba(255, 255, 255, .12); font-weight: 800; }
 .fbk-rvh > span { flex: 1; min-width: 0; } .fbk-rvh b { display: block; } .fbk-rvh small { color: #f3c64a; } .fbk-rvh small em { color: rgba(255, 255, 255, .25); font-style: normal; }
 .fbk-rvs { font-style: normal; font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
-.fbk-rvs.wait { background: #d98e12; color: #fff; } .fbk-rvs.live { background: #1fa95e; color: #fff; } .fbk-rvs.hiddenL { background: rgba(255, 255, 255, .15); }
+.fbk-rvs.wait { background: #ffc35c; color: #221400; } .fbk-rvs.live { background: #5eead4; color: #04222a; } .fbk-rvs.hiddenL { background: rgba(255, 255, 255, .15); }
 .fbk-rv p { margin: 8px 0 0; line-height: 1.4; } .fbk-rvt { opacity: .8; font-style: italic; } .fbk-rv audio { width: 100%; margin-top: 8px; }
 .fbk-rvb { display: flex; gap: 8px; margin-top: 10px; } .fbk-rvb .fbk-btn { flex: 1; min-height: 46px; }
 .fbk-rvh img, .fbk-rva { flex: none; }
 .fbk-rvb .fbk-btn { border-radius: 999px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-weight: 800; }
-.fbk-rvb .fbk-btn.fbk-pri { background: #1fa95e; border-color: transparent; color: #fff; }
+.fbk-rvb .fbk-btn.fbk-pri { background: #5eead4; border-color: transparent; color: #04222a; }
 .fbk-rvh > .fbk-rva { flex: 0 0 40px; width: 40px; }
 
 /* 9 Dec 2026: the app's own voice-note player (feedback.js playerHTML): one big Play, the time that has played, the length when known */
@@ -194,9 +176,3 @@ html[data-theme="light"] .fbk-recbox { background: rgba(255, 59, 48, .08); }
 .fbk-rvb .fbk-btn.fbk-rvdel.armed { background: #ff3b30; border-color: #ff3b30; color: #fff; }
 .fbk-rvt .fbk-lbl { margin: 0 0 2px; font-style: normal; }
 .fbk-revs .fbk-status:empty { display: none; }
-html[data-theme="light"] .fbk-play { background: rgba(10, 110, 170, .08); border-color: rgba(10, 110, 170, .3); }
-html[data-theme="light"] .fbk-pbtn { background: #0a6eaa; color: #fff; } html[data-theme="light"] .fbk-pbar { background: rgba(0, 0, 0, .14); } html[data-theme="light"] .fbk-pbar i { background: #0a6eaa; }
-html[data-theme="light"] .fbk-rv { background: #fff; border-color: rgba(0, 0, 0, .14); } html[data-theme="light"] .fbk-rvh small em { color: rgba(0, 0, 0, .2); }
-html[data-theme="light"] .fbk-rvb .fbk-btn { border-color: rgba(0, 0, 0, .2); background: rgba(0, 0, 0, .04); } html[data-theme="light"] .fbk-tabs { background: rgba(0, 0, 0, .06); }
-html[data-theme="light"] .fbk-rvb .fbk-btn.fbk-rvdel { color: #b3261e; background: transparent; }
-html[data-theme="light"] .fbk-inbox .fbk-ibar { background: #faf9f6; }

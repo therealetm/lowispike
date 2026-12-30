@@ -33,11 +33,12 @@ test('in a room the placeholder takes the theme placeholder colour, also as the 
   assert.match(r, /-webkit-text-fill-color:var\(--cr-ph\)!important/);
 });
 
-test('day and night tokens give readable text on the field (4.5:1) and placeholder (3:1)', () => {
+test('the room has one set of tokens and gives readable text on the field (4.5:1) and placeholder (3:1)', () => {
+  /* 30 Dec 2026 (Emmanuel: "check every mode when changing colour ... a lot of things not even readable"; DECISIONS.md "one readable look in every mode"): the light interface is gone, a mode only changes the ground and the world */
   const night = tokens(tg.match(/\/\* ---- theme tokens: night[\s\S]*?\{([\s\S]*?)\}/)[1]);
-  const day = tokens(tg.match(/html\[data-theme=light\] body #tab-foryou #cmPaneChat#cmPaneChat\[data-room\]\{([\s\S]*?)\}/)[1]);
+  assert.doesNotMatch(tg, /data-theme="?light/);
   const field = (t, canvas) => { const m = t['cr-field'].match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/); const c = hex(t[canvas]); const a = +m[4]; return [1, 2, 3].map((i, k) => +m[i] * a + c[k] * (1 - a)); };
-  for (const [name, t] of [['day', day], ['night', night]]) {
+  for (const [name, t] of [['room', night]]) {
     const f = field(t, 'cr-canvas-c');
     assert.ok(ratio(hex(t['cr-text']), f) >= 4.5, name + ' text contrast ' + ratio(hex(t['cr-text']), f).toFixed(2));
     assert.ok(ratio(hex(t['cr-ph']), f) >= 3, name + ' placeholder contrast ' + ratio(hex(t['cr-ph']), f).toFixed(2));

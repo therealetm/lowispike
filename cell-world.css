@@ -21,7 +21,6 @@ html[data-cell=tired] { --cw-plasma1: #0b102a; --cw-plasma2: #141a3a; --cw-glow:
 html[data-cell=unwell] { --cw-plasma1: #0b102a; --cw-plasma2: #1d0b4f; --cw-glow: #9e5e73; --cw-a: #7d5a68; }
 .cw-cell .cw-wall { stroke: var(--cw-glow); }
 .cw-cell .cw-cilia { stroke: var(--cw-glow); }
-html[data-theme=light] .cw-cell .cw-wall { stroke: #2e71a9; }
 
 /* ---------- the world layer behind the cell ---------- */
 .cw-env {
@@ -232,7 +231,6 @@ html.cw-on .sp-home[data-sun-away] .cw-pill { display: none; }
     .cw-whys { display: none; }
     .cw-mood { min-height: 34px; }
 }
-html[data-theme=light] .cw-panel { background: color-mix(in srgb, var(--cw-glow) 14%, #fff); }
 
 @keyframes cwFlow { from { transform: translateX(0) scale(var(--s, 1)); } to { transform: translateX(var(--cw-run, 900%)) scale(var(--s, 1)); } }
 .cw-env-home .cw-rbc { --cw-run: 1150%; }

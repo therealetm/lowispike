@@ -19,7 +19,7 @@
 .gb-dot.v-spike{background:var(--hi,#ff6b6b)}.gb-dot.v-better{background:var(--mid,#ffc14d)}.gb-dot.v-ok{background:var(--lo,#5AA9FF)}
 .gb-rm{width:44px;height:44px;flex:none;border:0;background:transparent;color:inherit;font-size:22px;opacity:.6}
 .gb-empty{margin:6px 0 0;opacity:.7;font-size:13px}
-html.light .gb-row,[data-theme=light] .gb-row{background:rgba(10,132,255,.06)}
+html.light .gb-row{background:rgba(10,132,255,.06)}
 /* grocery-2: shop picker, price + spike points per item, shop total + total points (16px fields so iOS does not zoom) */
 .gb-shop{display:flex;flex-direction:column;gap:4px;margin:8px 0 4px;font-size:12px;opacity:.95}
 .gb-shop select{min-height:44px;font:inherit;font-size:16px;padding:0 12px;border-radius:14px;border:1px solid rgba(90,169,255,.45);background:rgba(10,132,255,.08);color:inherit}
@@ -33,10 +33,10 @@ html.light .gb-row,[data-theme=light] .gb-row{background:rgba(10,132,255,.06)}
 .gb-tot>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .gb-tot b{font-size:17px;color:#0A84FF}
 .gb-tot small{opacity:.7;font-size:12px}
-html.light .gb-tot b,[data-theme=light] .gb-tot b{color:#0b5bbf}
+html.light .gb-tot b{color:#0b5bbf}
 /* grocery-3: Today's groceries sheet + cook suggestions (brand blues, 44px+ targets) */
 .gb-today{width:100%;min-height:48px;margin-top:10px;border-radius:14px;border:1px solid rgba(90,169,255,.45);background:rgba(10,132,255,.12);color:#0A84FF;font:inherit;font-weight:650;display:flex;align-items:center;justify-content:center;gap:6px}
-html.light .gb-today,[data-theme=light] .gb-today{color:#0b5bbf}
+html.light .gb-today{color:#0b5bbf}
 .gt-sheet .h2{margin-bottom:6px}
 .gt-lab{margin:14px 0 4px;font-weight:650;display:flex;align-items:center;gap:6px}
 .gt-lab b{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(10,132,255,.16);display:inline-grid;place-items:center;font-size:12px}
@@ -51,7 +51,7 @@ html.light .gb-today,[data-theme=light] .gb-today{color:#0b5bbf}
 .gt-go{color:#0A84FF;font-size:22px;flex:none}
 /* grocery-4: log what you cooked from today's groceries (text or Snap photo), brand blues, 44px+ targets */
 .gt-did{min-height:44px;margin:6px 0 0 auto;padding:0 14px;display:flex;align-items:center;border-radius:22px;border:1px solid rgba(90,169,255,.45);background:transparent;color:#0A84FF;font:inherit;font-size:14px;font-weight:600}
-html.light .gt-did,[data-theme=light] .gt-did{color:#0b5bbf}
+html.light .gt-did{color:#0b5bbf}
 .gt-done{list-style:none;margin:0 0 6px;padding:0}
 .gt-done li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(90,169,255,.18)}
 .gt-done .gb-nm small{opacity:.75;font-size:12px}
@@ -70,5 +70,5 @@ html.light .gt-did,[data-theme=light] .gt-did{color:#0b5bbf}
 .gt-acts{display:flex;gap:8px}
 .gt-acts .r2-btn{flex:1;min-height:48px}
 .gt-msg{margin:0;font-size:13px;color:#5AA9FF;min-height:1em}
-html.light .gt-msg,[data-theme=light] .gt-msg{color:#0b5bbf}
+html.light .gt-msg{color:#0b5bbf}
 .gt-cook li{display:flex;flex-direction:column}

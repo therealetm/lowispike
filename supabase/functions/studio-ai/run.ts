@@ -3,13 +3,14 @@
 // (public.studio_blueprints), one row per run (public.studio_runs: its events, so a phone that slept gets its texts back) and the actions
 // write / run / stop / study. index.ts hands in what it owns as `deps` (who, userId, cors, clip, knowledgeSearch); this file never imports
 // index.ts. Every top-level name starts with run / RUN_.
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): there is no model and no key in this file any more. A run is
-//   1. READ, YOU, WISH, PLAN in code (as before),
-//   2. one job for the person's OWN assistant (helper.ts): two candidates per part and its own strict check of each,
-//   3. the code checks, the verdicts and the PICK in code (as before),
-//   4. at most one more job for the parts that got nothing.
-// Between 1 and 3 the request is over: it answered 202 with the events so far, and the phone sends it again when the answer is in
-// (or asks for the run by its id). Everything a later request needs lies in the ask's `keep`, so nothing is worked out twice.
+// 30 Dec 2026 (DECISIONS.md "instant things: the app's own AI again"): there is no model and no key in this file. A run is
+//   1. READ, YOU, WISH, PLAN in code,
+//   2. one question (helper.ts): two candidates per part and a strict check of each. A few texts (up to 12) are answered at once by the
+//      app's own AI; a big batch the person sends on purpose (by:"own", up to 30) is one job for their OWN assistant,
+//   3. the code checks, the verdicts and the PICK in code,
+//   4. at most one more question for the parts that got nothing.
+// With the assistant the request is over between 1 and 3: it answered 202 with the events so far, and the phone sends it again when the
+// answer is in (or asks for the run by its id). Everything a later request needs lies in the ask's `keep`, so nothing is worked out twice.
 import { ENG_UUID, ENG_OWN, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaFallback, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engPrompts, engOwnAsk, engOwnVerdict, engEchoes, engEchoFail, engChecks, engPick, engSay, engClip, engDraftText, engAltOf, engMain } from "./engine.ts";
 import { helper, helperStop, type Helper } from "./helper.ts";
 import { clean, langName } from "./write.ts";
@@ -50,6 +51,7 @@ async function runCacheGet(keys: string[]): Promise<Record<string, RunAny>> {
 /* ---------- one run ---------- */
 type RunC = { slot: number; cand: number; text: string; point: string; outline?: string[]; words: number; pass: boolean; score: number; s: Record<string, number>; checked: boolean; code: string[]; reason: string; got: string; fix: string; repair: boolean; fails?: string[] };
 type RunKeep = { show: RunAny[]; plan: RunAny; ectx: RunAny; R: RunAny; t0: number };
+const RUN_FRESH = 140_000;   /* a server request lives at most 150 s: an instant run older than this is not being written any more */
 type RunLog = { t0: number; seq: number; events: RunAny[] };
 function runEmit(log: RunLog, type: string, data: Record<string, unknown>) {
   log.seq++; if (log.events.length < 600) log.events.push({ type, seq: log.seq, t: Date.now() - log.t0, ...data });
@@ -94,9 +96,9 @@ async function runPlan(R: RunAny, sub: string, deps: RunDeps): Promise<RunKeep> 
   runStep(log, "write", "run", { n: plan.slots.length * 2 });
   const ectx = { kind: R.kind, lang, ui: R.ui, dna, liked: R.liked.slice(0, 12), ask: R.ask, paste: R.paste, knowledge };
   return { show: log.events, plan: { slots: plan.slots, mix: plan.mix }, ectx, t0: log.t0,
-    R: { run: R.run, kind: R.kind, n, ui: R.ui, paste: R.paste, avoid: R.avoid, account: { name: R.account.name, bio: R.account.bio, about: R.account.about } } };
+    R: { run: R.run, kind: R.kind, n, ui: R.ui, by: R.by, paste: R.paste, avoid: R.avoid, account: { name: R.account.name, bio: R.account.bio, about: R.account.about } } };
 }
-const runAsk = (k: RunKeep) => ({ kind: "write", place: RUN_PLACE[k.R.kind], lang: langName(k.ectx.lang), schema: ENG_OWN });
+const runAsk = (k: RunKeep) => ({ kind: "write", place: RUN_PLACE[k.R.kind], lang: langName(k.ectx.lang), schema: ENG_OWN, quick: k.R.by === "own" ? false : { max: 16384, temp: 0.9, smart: true, ms: 45_000 } });
 
 /* from the assistant's answer to the finished texts. Every request of a run walks the same way again (code only, the same answers), and
    ends early (helper.ts throws) when the next answer is not there yet. */
@@ -132,10 +134,11 @@ async function runFinish(h: Helper, k: RunKeep): Promise<{ done: RunAny; events:
   const why: Record<string, number> = {}; for (const c of cands) if (!c.pass) { const f = runMainFail(c); why[f] = (why[f] || 0) + 1; }
   runStep(log, "check", "ok", { ok: cands.filter((c) => c.pass).length, bad: cands.filter((c) => !c.pass).length, why });
   pick(false); let kept = pick(true);
-  /* one more job for the parts that got nothing (at most 6). The texts that are there are on the page already; when this one fails,
+  /* one more question for the parts that got nothing (at most 6). The texts that are there are on the page already; when this one fails,
      the run ends with them. */
   const holes = plan.slots.filter((s: RunAny) => open().includes(s.slot)).slice(0, 6);
-  if (holes.length && cands.length) {
+  /* a big batch that is at least half full is a full stack already: nobody waits for the assistant a second time */
+  if (holes.length && cands.length && !(R.by === "own" && finals.length * 2 >= R.n)) {
     runStep(log, "fix", "run", { n: holes.length, d: 0 });
     const items = holes.map((s: RunAny) => ({ slot: s, failed: cands.filter((c) => c.slot === s.slot).sort((a, b) => b.score - a.score).slice(0, 2).map((c) => ({ text: c.text, reason: c.reason, fix: c.fix })) }));
     try {
@@ -193,7 +196,7 @@ function runSynth(id: string, evs: RunAny[]) {
 export async function runWrite(req: Request, body: Record<string, unknown>, deps: RunDeps): Promise<Response> {
   const R = engReq(body); if (!R) return runOut(req, deps, 400, { error: "bad_request" });
   const w = await deps.who(req, R.kind === "spoken" ? "spoken" : "captions"); if (!w.sub) return runOut(req, deps, w.why ? 403 : 401, { error: w.why || "sign_in" });
-  const prev = await runRows("studio_runs?select=subject,status,events,done&id=eq." + R.run), p = prev && prev[0];
+  const prev = await runRows("studio_runs?select=subject,status,events,done,created_at&id=eq." + R.run), p = prev && prev[0];
   if (p) {
     if (p.subject !== w.sub) return runOut(req, deps, 400, { error: "bad_request" });
     if (p.done || p.status !== "run") { const z = p.done ? { done: p.done, events: p.events || [] } : runSynth(R.run, p.events); return runOut(req, deps, 200, { ok: true, run: R.run, done: z.done, events: z.events }); }
@@ -201,15 +204,23 @@ export async function runWrite(req: Request, body: Record<string, unknown>, deps
   /* the run's own id is the name of its ask: the same Write again goes on with the same job */
   const uid = await runUid(req, w, deps), h = await helper(uid, R.run, R.ui), had = h.keep("write") as unknown as RunKeep | null;
   /* the run's row is written when its job is on its way: a tap that ends at the connect screen leaves nothing, and goes on under the same id */
+  let begun = !!p;
   const begin = async () => {
-    if (p) return;
+    if (begun) return; begun = true;
     await runRest("studio_runs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ id: R.run, subject: w.sub, uid: uid || null, kind: R.kind, status: "run", ask: R.ask || R.paste.slice(0, 300) || null, events: [] }) });
     const old = await runRows("studio_runs?select=id&subject=eq." + encodeURIComponent(w.sub) + "&order=created_at.desc&offset=20&limit=100");
     if (old && old.length) await runRest("studio_runs?id=in.(" + old.map((x: RunAny) => x.id).join(",") + ")", { method: "DELETE", headers: { Prefer: "return=minimal" } });
   };
+  /* instant: the row is there before the AI is asked, so a phone that locked in the middle finds the texts under the run's id; the same
+     request a second time (the phone lost the first one's answer) waits for that one instead of asking and counting twice */
+  if (R.by !== "own" && !h.known) {
+    if (p && Date.now() - Date.parse(p.created_at) < RUN_FRESH) return runOut(req, deps, 409, { error: "running" });
+    await begin();
+  }
   let z: { done: RunAny; events: RunAny[]; row: RunAny };
   try { z = await runFinish(h, had || await runPlan(R, w.sub, deps)); }
-  catch (e) { const x = helperStop(e); if (x && x.status === 202) await begin(); else if (x && x.status === 502) await runPatch(R.run, { status: "fail", updated_at: new Date().toISOString() }); throw e; }
+  catch (e) { const x = helperStop(e); if (x && x.status === 202) await begin(); else if (R.by !== "own" && !h.known) await runRest("studio_runs?id=eq." + R.run + "&status=neq.stop", { method: "DELETE", headers: { Prefer: "return=minimal" } });   /* nothing was made: the same Write may start again */
+    else if (x && x.status === 502) await runPatch(R.run, { status: "fail", updated_at: new Date().toISOString() }); throw e; }
   await begin();
   await runPatch(R.run, z.row);
   return runOut(req, deps, 200, { ok: true, run: R.run, done: z.done, events: z.events });
@@ -218,14 +229,19 @@ export async function runWrite(req: Request, body: Record<string, unknown>, deps
 export async function runGet(req: Request, body: Record<string, unknown>, deps: RunDeps): Promise<Response> {
   const id = String(body.id || "").toLowerCase(); if (!ENG_UUID.test(id)) return runOut(req, deps, 400, { error: "bad_request" });
   const w = await deps.who(req, "captions"); if (!w.sub) return runOut(req, deps, w.why ? 403 : 401, { error: w.why || "sign_in" });
-  const rows = await runRows("studio_runs?select=status,events,done&id=eq." + id + "&subject=eq." + encodeURIComponent(w.sub));
-  if (!rows || !rows[0]) return runOut(req, deps, 404, { error: "not_found" });
-  const row = rows[0], say = (status: string, events: RunAny[], done: RunAny) => runOut(req, deps, 200, { ok: true, run: { status, events, done } });
+  const look = async () => { const rows = await runRows("studio_runs?select=status,events,done,created_at&id=eq." + id + "&subject=eq." + encodeURIComponent(w.sub)); return rows && rows[0] || null; };
+  let row = await look(); if (!row) return runOut(req, deps, 404, { error: "not_found" });
+  const say = (status: string, events: RunAny[], done: RunAny) => runOut(req, deps, 200, { ok: true, run: { status, events, done } });
   if (row.done) return say(row.status, row.events || [], row.done);
   if (row.status === "run") {
     try {
       const h = await helper(await runUid(req, w, deps), id), k = h.keep("write") as unknown as RunKeep | null;
       if (k) { const z = await runFinish(h, k); await runPatch(id, z.row); return say(z.row.status, z.events, z.done); }
+      /* the app's AI is still writing: the question is held open for a few seconds, so the texts land the moment they are there and nobody asks in circles */
+      for (let i = 0; i < 6 && row && !row.done && row.status === "run" && Date.now() - Date.parse(row.created_at) < RUN_FRESH; i++) { await new Promise((r) => setTimeout(r, 1500)); row = await look(); }
+      if (!row) return runOut(req, deps, 404, { error: "not_found" });   /* nothing came of it: the row is gone, the same Write may start again */
+      if (row.done) return say(row.status, row.events || [], row.done);
+      if (row.status === "run" && Date.now() - Date.parse(row.created_at) < RUN_FRESH) return say("run", row.events || [], null);
     } catch (e) { const x = helperStop(e); if (!x) throw e; if (x.status === 202) return say("run", (Array.isArray(x.body.show) ? x.body.show : []) as RunAny[], null); await runPatch(id, { status: "fail", updated_at: new Date().toISOString() }); }
   }
   const z = runSynth(id, row.events); return say(z.done.texts.length ? "done" : "fail", z.events, z.done);

@@ -7,13 +7,15 @@ const AI = R('supabase/functions/studio-ai/index.ts'), VW = R('studio/video-word
 
 /* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant opens the link itself, so there is no
    daily counter for it any more (before: 5 a day each, counted before the app's AI was asked). The 15 minutes stay. */
-test('the server takes one YouTube video from a member and hands the link to their own assistant, with a 15 minute ceiling', () => {
+/* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the app's own AI watches the video again, at once and with the 15 minutes as a hard cut; the tap costs one of the
+   daily share like every instant thing. The assistant opens the link when the share is used up. */
+test('the server takes one YouTube video from a member and watches the first 15 minutes itself; their own assistant is the second road', () => {
   const w = AI.slice(AI.indexOf('if (body.action === "words") {'), AI.indexOf('if (body.action === "remix") {'));
   assert.match(w, /const w = await who\(req, "words"\); if \(!w\.sub\) return out\(/, 'members only, as before');
-  assert.match(w, /if \(ytm\) \{\n\s*const h = await mine\(req, w, body\)/, 'the person\'s own assistant'); assert.match(w, /links: \[\{ url, what: "the video" \}\]/); assert.doesNotMatch(AI, /"ytwords"/, 'nothing is counted against the app\'s AI');
+  assert.match(w, /if \(ytm\) \{\n\s*const h = await mine\(req, w, body\)/); assert.match(w, /quick: \{ prompt: YT_ASK, from: 0, to: YT_SECS,/, 'no second past the 15 minutes is looked at'); assert.match(w, /links: \[\{ url, what: "the video" \}\]/); assert.doesNotMatch(AI, /"ytwords"/, 'nothing is counted against the app\'s AI');
   assert.match(AI, /const YT_SECS = 900;/);
   assert.match(w, /the first " \+ YT_SECS \/ 60 \+ " minutes\./, 'only the first 15 minutes are asked for'); assert.match(w, /You cannot hear or read it\? Then send why, never a guess\./);
-  assert.match(w, /return out\(req, 422, \{ error: "yt_unreadable", why: z\.body\.why \}\)/, 'a video YouTube will not show is said, not a crash');
+  assert.match(w, /return out\(req, 422, \{ error: "yt_unreadable", why: z\.body\.why \|\| "" \}\)/, 'a video YouTube will not show is said, not a crash');
   assert.ok(w.indexOf('if (ytm) {') < w.indexOf('(tiktok\\.com|instagram\\.com)'), 'YouTube is looked at before the TikTok and Instagram check');
   const re = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i;
   assert.ok(w.includes(String(re).slice(1, -2)), 'the pattern tested here is the one in the function');

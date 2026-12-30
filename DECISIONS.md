@@ -5813,3 +5813,37 @@ the account left the payment running with nobody able to sign in and end it.
 - The privacy page names the payment service (it did not).
 - Not done here, because a lawyer has to say how: terms of use, the 14-day withdrawal with its own button, ending without signing in, and the
   confirmation by email.
+
+## 30 Dec 2026, evening: instant things: the app's own AI again
+
+**Emmanuel:** "Your update made a lot of things pretty much unusable. For example, [the assistant] always has to confirm, or the person has to always
+go into [it] for every action." · "the YouTube and everything when it comes to transcription and downloading ... was working perfectly fine with
+Gemini ... some of the things where we need instant and fast things and seamless things are working better with Gemini. Obviously all the heavy stuff
+work better with [the assistant]" · "you should have disclaimed that and made it clear, or even made the decision" · "maybe giving them the free
+things, but then capping it and adding a payment there" · "verteile die KI Sachen schlau ... with all the right caps, making it clear" · "I guess the
+more people use the free credits, the less they get or something. I don't know. You decide, do the smart".
+
+**This replaces "the Creator Studio has no AI of its own" (the same day) for everything a person waits for.** That decision was right about the
+quota and wrong about the wait: a chat assistant looks in every minute or so, asks "are you sure", and cannot open many videos. Said plainly here so
+nobody moves these things back a second time.
+
+**Decision:**
+- **Instant: the app's own AI, inside the request.** The words of a video link (TikTok, Instagram, YouTube up to 15 minutes), a recording written
+  down, the smart cut, translate, "in your words", "write like", labels from a food photo, how a video is built, scripts and first lines, a question to
+  the Knowledge, texts up to 12 at a time, the owner's queue of saved videos (YouTube in parts of five minutes, up to six hours).
+- **Big: the person's own assistant.** Pictures, videos, voices, and a big batch of texts a person sends on purpose (10, 20 or 30 in one go).
+- **It takes over by itself, in one direction only.** When the instant road cannot (the day's share is used up, the AI is busy, it cannot read this
+  video) and an assistant is connected, the same tap goes there. Nobody connected: the page says what is the matter and when it is over. A big thing
+  never falls back to the app's AI.
+- **One daily share for everything free**: food photos in the chat and the Studio's instant things count in one number, so there is one bar. The app has
+  one pot a day (700); a share is the pot divided by the people who are here today (or were yesterday), never under 6 and never over 20. It is fixed for a
+  person with their first tap of the day, so a number never shrinks while somebody looks at it. Guests get 6. Members get four shares and half a pot
+  more when the pot is empty: that is what paying unlocks. The day turns at midnight in Berlin. One tap is one, however many questions it takes; what did
+  not work is given back. All five numbers are one row in the database (`ai_share_set`), with a switch that turns everything off.
+- **Every free model has a number of its own.** One that is used up hands over to the next; the owner's queue asks the people's model last.
+- The YouTube seconds are a hard cut on the server, not a wish in the prompt.
+- An app version from before that noon works too: the answers come back in the old shape.
+
+**Consequences:** `supabase/functions/_shared/helper.ts` (road 1, `hQuick`; copied by `scripts/sync-helper.cjs`), `supabase/tx/ai_share_20261230.sql`,
+`tools/sqltest/ai_share.mjs`, `tests/instant-ai-20261230.test.cjs`, DATA_CONTRACTS.md "The daily share". The privacy page names the Creator Studio beside
+Google Gemini again.

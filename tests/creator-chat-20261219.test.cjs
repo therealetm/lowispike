@@ -164,7 +164,7 @@ function pretend(tables, o) {
   o = o || {};
   const SB = 'https://fixture.supabase.test', log = { gem: [], dl: [], db: [], bg: [] };
   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant answers; log.gem holds the tasks it got. o.gem: {text} or {why} (it could not do it). Before: Gemini's requests. */
-  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem(ask, log.gem.length); return a.why ? a : ask.kind === 'question' ? { answer: a.text } : { text: a.text }; }, { on: !o.alone, later: !!o.later });
+  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem(ask, log.gem.length); return a.why || a.http || a.finish || a.cut ? a : ask.kind === 'question' || (ask.format && ask.format.properties.answer) ? { answer: a.text } : { text: a.text }; }, { on: !o.alone, later: !!o.later });
   const rowsOf = (t) => tables[t] || (tables[t] = []);
   const PK = { knowledge_chats: ['owner', 'scope'], tx_creators: ['key'], knowledge_hidden: ['job'] };
   function cond(col, expr) {
@@ -222,7 +222,7 @@ function pretend(tables, o) {
   }
   function load(file) {
     let handler = null;
-    const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: 'ai-key-fixture' };
+    const env = { SUPABASE_URL: SB, SUPABASE_SERVICE_ROLE_KEY: 'service-role-fixture', SUPABASE_ANON_KEY: 'anon-fixture', GEMINI_API_KEY: o.noKey ? '' : 'ai-key-fixture' };
     const ctx = { Deno: { env: { get: (k) => env[k] }, serve: (fn) => { handler = fn; } }, fetch: fetchX, Response, Request, Headers, URL, URLSearchParams, AbortSignal, TextEncoder, TextDecoder, Intl, console: { error() { }, log() { } }, setTimeout, clearTimeout,
       crypto: require('node:crypto').webcrypto, btoa, atob, EdgeRuntime: { waitUntil: (p) => { log.bg.push(p); } }, Uint8Array, Date, JSON, Math, Promise, Set, Map, Array, Object, String, Number, RegExp, Error };
     ctx.globalThis = ctx;
@@ -308,7 +308,7 @@ test('server: the chat with one creator reads only that creator\'s videos, sends
   assert.strictEqual(P.tables.knowledge_chats.some((r) => r.scope === 'cr:tt:@kiko.snacks'), true);
   /* the membership gate is the Knowledge chat's own; 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): nobody connected is told to connect, no other AI answers. Before: the daily cap of the app's AI (429 daily). */
   assert.strictEqual((await call('non', { action: 'ask', q: 'x', only: 'cr:yt:@maralindqvist' })).status, 403);
-  const P2 = knWorld({ alone: true }), call2 = P2.load('supabase/functions/knowledge/index.ts');
+  const P2 = knWorld({ alone: true, noKey: true }), call2 = P2.load('supabase/functions/knowledge/index.ts');
   const lim = await call2('mem', { action: 'ask', q: 'x', only: 'cr:yt:@maralindqvist' }); assert.strictEqual(lim.status, 428); assert.strictEqual(lim.j.error, 'connect_first'); assert.strictEqual(P2.log.gem.length, 0);
   assert.strictEqual((await call('own', { action: 'ask', q: 'x', only: 'cr:yt:@nobody' })).status, 404);
 });
@@ -363,8 +363,9 @@ test('server: "Get the words from the video" fetches the file through the downlo
   assert.deepStrictEqual(P.log.dl.map((d) => [d.action, d.q, d.k, d.from]), [['info', 'voice', undefined, undefined], ['get', 'voice', 'a', 0], ['get', 'voice', 'a', 8192], ['get', 'voice', 'a', 16384]]);
   assert.ok(P.log.dl.every((d) => d.auth === 'Bearer service-role-fixture' && d.u === 'https://www.youtube.com/watch?v=mara0000003'));
   assert.strictEqual(P.log.gem.length, 1);
-  const part = P.log.gem[0].files[0], bytes = Buffer.from(P.own.files[part.path]);
-  assert.strictEqual(part.mime, 'audio/mp4'); assert.ok(part.path.startsWith(USERS.own.id + '/asks/'), 'kept in the person\'s own folder until it is answered'); assert.strictEqual(P.log.gem[0].kind, 'listen'); assert.strictEqual(bytes.length, 20 * 1024); assert.ok(bytes.every((b, i) => b === i % 251));
+  /* 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the app's own AI listens, at once; nothing is laid into the person's folder. Before (that noon): the owner's assistant got the file as a job. */
+  const part = P.log.gem[0].files[0], bytes = Buffer.from(part.b64, 'base64');
+  assert.strictEqual(part.mime, 'audio/mp4'); assert.strictEqual(P.log.gem[0].quick, true); assert.deepStrictEqual([P.own.takes.length, P.own.asks.length, Object.keys(P.own.files).length], [0, 0, 0], 'the queue costs nobody\'s daily share, no job, no file'); assert.strictEqual(bytes.length, 20 * 1024); assert.ok(bytes.every((b, i) => b === i % 251));
   assert.match(P.log.gem[0].prompt, /Write down every word that is spoken/);
   /* the job is finished and counted again; the video sits in the same job (its creator) */
   assert.deepStrictEqual([P.tables.tx_jobs[0].status, P.tables.tx_jobs[0].done, P.tables.tx_jobs[0].failed], ['done', 3, 0]); assert.strictEqual(it.job, uid(1));
@@ -383,11 +384,11 @@ test('server: the limits of the video route are said plainly (too big to send; t
   const it = P.tables.tx_items.find((i) => i.url.endsWith('mara0000003'));
   assert.deepStrictEqual([it.status, it.how, it.error], ['failed', 'fetch', 'YouTube: Sign in to confirm your age']); assert.strictEqual(P.log.gem.length, 0);
   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the assistant says why it could not: the reason is kept, the video is tried again later. Before: Gemini refused audio/mp4 and got the same bytes as video/mp4. */
-  const P2 = txWorld({ gem: () => ({ why: 'The file has no sound' }) }), call2 = P2.load('supabase/functions/tx/index.ts');
+  const P2 = txWorld({ noKey: true, gem: () => ({ why: 'The file has no sound' }) }), call2 = P2.load('supabase/functions/tx/index.ts');
   await call2('own', { action: 'fromvideo', id: uid(1) }); await call2('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
   const it2 = P2.tables.tx_items.find((i) => i.url.endsWith('mara0000003')); assert.strictEqual(P2.log.gem.length, 1); assert.strictEqual(it2.how, 'fetch'); assert.notStrictEqual(it2.status, 'done');
   /* the assistant is still at it, or nobody is connected: the video stays in the queue on the same route, no try is lost. Before: Google's free limit, everything waits. */
-  for (const how of [{ later: true }, { alone: true }]) {
+  for (const how of [{ later: true, noKey: true }, { alone: true, noKey: true }]) {
     const P3 = txWorld(how), call3 = P3.load('supabase/functions/tx/index.ts');
     await call3('own', { action: 'fromvideo', id: uid(1) }); await call3('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
     const it3 = P3.tables.tx_items.find((i) => i.url.endsWith('mara0000003')); assert.deepStrictEqual([it3.status, it3.how, it3.tries], ['pending', 'fetch', 0], JSON.stringify(how));

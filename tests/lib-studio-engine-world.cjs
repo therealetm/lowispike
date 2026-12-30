@@ -61,7 +61,8 @@ function judge(t) {
    o.echo: it gives the second draft of a part the reading of the first */
 function assistant(o) {
   return (ask) => {
-    const kind = ask.kind === 'write' ? ask.step : ask.kind, prompt = ask.prompt; o.log.push({ kind, prompt, ask });
+    /* 30 Dec 2026, evening: the app's own AI writes the instant runs (ask.quick; it knows no job name: the first question is the write, the second the fix) */
+    const kind = ask.quick ? (o.log.some(x => x.ask.quick) ? 'fix' : 'write') : ask.kind === 'write' ? ask.step : ask.kind, prompt = ask.prompt; o.log.push({ kind, prompt, ask });
     const no = o.cannot && o.cannot(kind); if (no) return { why: no };
     if (o.brain) { const a = o.brain(ask, kind); if (a) return a; }
     if (kind !== 'write' && kind !== 'fix') return { why: 'not in this world' };
@@ -77,11 +78,11 @@ function assistant(o) {
 function world(o = {}) {
   const env = Object.assign({ SUPABASE_URL: 'https://sb.test', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service' }, o.env || {});
   const st = { runs: [], bps: {}, takes: [], log: [], google: 0, members: [UIDS.member], tick: 'T1', drafts: o.drafts || {}, repairs: o.repairs || {}, cannot: o.cannot, brain: o.brain, echo: o.echo, fetches: [] };
-  const ai = st.ai = ownAi(assistant(st), { on: o.on, later: o.later !== false, hold: o.hold });
+  const ai = st.ai = ownAi(assistant(st), { on: o.on, later: o.later !== false, hold: o.hold, quick: o.quick });
   const fetch = async (u, init = {}) => {
     u = String(u); st.fetches.push(u);
     const tok = String((init.headers || {}).Authorization || (init.headers || {}).authorization || '').replace(/^Bearer\s+/, '');
-    if (/generativelanguage|aiplatform/.test(u)) { st.google++; throw new Error('the Studio has no AI of its own'); }
+    if (/generativelanguage|aiplatform/.test(u)) { st.google++; if (!env.GEMINI_API_KEY) throw new Error('no key, so nobody may ask there'); }
     const mine = await ai.route(u, init); if (mine) return mine;
     if (u.endsWith('/auth/v1/user')) return UIDS[tok] ? json({ id: UIDS[tok] }) : json({}, 401);
     if (u.endsWith('/rpc/is_app_owner')) return json(tok === 'owner');
@@ -94,7 +95,7 @@ function world(o = {}) {
     if (u.includes('/rest/v1/')) return rest(st, u, init);
     return json({}, 404);
   };
-  const ctx = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { ctx.handler = f; } }, fetch, Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, setTimeout, clearTimeout, atob, btoa,
+  const ctx = vm.createContext({ Deno: { env: { get: k => env[k] }, serve: f => { ctx.handler = f; } }, fetch, Response, Request, Headers, URL, URLSearchParams, TextEncoder, TextDecoder, setTimeout: o.fast ? (f) => setTimeout(f, 0) : setTimeout, clearTimeout, atob, btoa,
     ReadableStream, AbortController, AbortSignal, crypto: require('node:crypto').webcrypto, console: { error() { }, log() { }, warn() { } } });
   vm.runInContext(SRC, ctx);
   const call = async (who, body, headers = {}) => {
@@ -126,7 +127,7 @@ function rest(st, u, init) {
     let out = rows.filter(match);
     if (q.get('order') === 'created_at.desc') out = out.slice().sort((a, b) => b.created_at - a.created_at);
     out = out.slice(Number(q.get('offset') || 0), Number(q.get('offset') || 0) + Number(q.get('limit') || 1000));
-    return json(J(out));
+    return json(J(out).map(r => (typeof r.created_at === 'number' ? Object.assign(r, { created_at: new Date(r.created_at).toISOString() }) : r)));   /* 30 Dec 2026, evening: a time as the real database writes it */
   }
   if (method === 'POST') {
     const b = JSON.parse(init.body), list = Array.isArray(b) ? b : [b];

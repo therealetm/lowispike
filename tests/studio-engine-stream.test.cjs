@@ -162,7 +162,7 @@ test('run: a run from before 30 Dec 2026 that was cut off still gives back what 
   const events = [{ type: 'start', seq: 1, t: 0, run: id, kind: 'broll', n: 3, lang: 'en', writer: 'm1', editor: 'm1' },
     { type: 'plan', seq: 2, t: 900, slots: [{ slot: 1, target: 'r7:0' }, { slot: 2, target: 'r7:1' }, { slot: 3, target: 'r7:2' }, { slot: 4, target: null }], spares: 1 },
     { type: 'verdict', seq: 3, t: 30000, slot: 1, cand: 1, pass: true }, Object.assign({ type: 'text', seq: 4, t: 30001 }, T1)];
-  w.st.runs.push({ id, subject: UIDS.member, uid: UIDS.member, status: 'run', events, done: null, created_at: Date.now() - 90000, updated_at: old });
+  w.st.runs.push({ id, subject: UIDS.member, uid: UIDS.member, status: 'run', events, done: null, created_at: Date.now() - 190000, updated_at: old });   /* 30 Dec 2026, evening: older than an instant run can last */
   const r = await w.call('member', { action: 'run', id });
   assert.strictEqual(r.body.run.status, 'done'); assert.deepStrictEqual(J(r.body.run.done.texts), [T1]); assert.deepStrictEqual(r.body.run.done.kept, ['r7:1', 'r7:2']);
   const ev = r.body.run.events; assert.deepStrictEqual(ev.slice(-2).map(e => e.type), ['error', 'done']); assert.strictEqual(ev[ev.length - 2].error, 'timeout'); assert.strictEqual(ev[ev.length - 1].seq, 6);
@@ -204,12 +204,12 @@ test('run: a phone that slept, or an app that was closed, gets its texts; only i
   assert.strictEqual(r.status, 200); assert.strictEqual(r.body.run.status, 'done'); assert.strictEqual(r.body.run.done.texts.length, 3); assert.strictEqual(r.body.run.events[0].type, 'start');
   assert.strictEqual((await w.call('owner', { action: 'run', id: RUN(12) })).status, 404, 'the owner subject is not this member');
   assert.strictEqual((await w.call(null, { action: 'run', id: RUN(12) })).status, 401);
-  w.st.runs.push({ id: RUN(13), subject: UIDS.member, status: 'run', events: [], done: null, created_at: Date.now(), updated_at: new Date(Date.now() - 600000).toISOString() });
+  w.st.runs.push({ id: RUN(13), subject: UIDS.member, status: 'run', events: [], done: null, created_at: Date.now() - 600000, updated_at: new Date(Date.now() - 600000).toISOString() });
   assert.strictEqual((await w.call('member', { action: 'run', id: RUN(13) })).body.run.status, 'fail');
 });
 
 test('write: the gate: bad request 400, signed out 401, not a member 403, nobody connected 428 (nothing written or sent before it)', async () => {
-  /* Before: also no key 503 and the day's limit 429. There is no key and no limit of the app here any more. */
+  /* Before: also no key 503 and the day's limit 429. 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): this world has no key, so a run goes to the person's assistant; with a key the instant road is tests/instant-ai-20261230.test.cjs. */
   const w = world(MAIN);
   assert.deepStrictEqual((await w.call('member', Object.assign(req(14), { run: 'x' }))).body, { error: 'bad_request' });
   assert.strictEqual((await w.call('member', Object.assign(req(14), { targets: [] }))).status, 400);
@@ -217,8 +217,8 @@ test('write: the gate: bad request 400, signed out 401, not a member 403, nobody
   assert.deepStrictEqual((await w.call('other', req(14))).body, { error: 'members_only' });
   assert.strictEqual(w.st.takes.length, 0); assert.strictEqual(w.st.log.length, 0);
   /* nobody is connected: the connect page's answer, never another AI; the same tap goes on under the same id once somebody is */
-  const off = world(Object.assign({}, MAIN, { on: false, env: { GEMINI_API_KEY: 'g' } })), l = await off.call('member', req(14));
-  assert.strictEqual(l.status, 428); assert.deepStrictEqual(l.body, { error: 'connect_first' }); assert.strictEqual(off.st.runs.length, 0, 'no run row'); assert.strictEqual(off.st.google, 0, 'not even with a key lying around');
+  const off = world(Object.assign({}, MAIN, { on: false, env: {} })), l = await off.call('member', req(14));
+  assert.strictEqual(l.status, 428); assert.deepStrictEqual(l.body, { error: 'connect_first' }); assert.strictEqual(off.st.runs.length, 0, 'no run row'); assert.strictEqual(off.st.google, 0, 'no key, no other AI');
   off.ai.on = true; assert.strictEqual((await off.tap('member', req(14))).body.done.texts.length, 3); assert.strictEqual(off.st.google, 0); assert.strictEqual(off.st.takes.length, 0);
   /* the owner is no exception */
   const own = world(Object.assign({}, MAIN, { on: false })); assert.strictEqual((await own.call('owner', req(15))).status, 428);
@@ -265,14 +265,14 @@ test('the planted texts of the old self-test: the five bad ones never become a t
   assert.strictEqual((await w.call(null, { action: 'selftest', v: 2 }, { 'x-tick': 'T1' })).body.error, 'bad_action'); assert.strictEqual(w.st.google, 0);
 });
 
-test('captions and spoken (installed app versions) go to the person\'s own assistant too; without its name for the tap an old app is told to open the new one', async () => {
+test('captions and spoken (installed app versions): without a key they go to the person\'s own assistant too, and then need the name of the tap; the key and the models are known in helper.ts alone', async () => {
   /* Before: the old writer with its own model stayed for installed app versions */
   const w = world({ brain: (a) => a.kind === 'write' && !/Slot 1/.test(a.prompt) ? { texts: [G[1]] } : null }), b = { action: 'captions', brief: 'I cook.', clips: [{ sec: 8 }], lang: 'en' };
   const o = await w.call('member', b); assert.strictEqual(o.status, 409); assert.deepStrictEqual(o.body, { error: 'app_old' }); assert.strictEqual(w.ai.asks.length, 0);
   const r = await w.tap('member', Object.assign({ ask_id: RUN(31), ui: 'en' }, b)); assert.strictEqual(r.status, 200, r.text); assert.deepStrictEqual(r.body.texts, [G[1]]); assert.ok(!w.st.runs.length, 'no run row for the old action'); assert.strictEqual(w.st.google, 0); assert.strictEqual(w.st.takes.length, 0);
   const src = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai/index.ts'), 'utf8');
   assert.match(src, /if \(body\.action === "captions"\) \{\n\s+const w = await who\(req, "captions"\);/); assert.ok(src.indexOf('body.action === "write"') < src.lastIndexOf('return out(req, 400, { error: "bad_action" });'));
-  for (const f of ['index.ts', 'engine.ts', 'run.ts', 'write.ts', 'helper.ts']) { const t = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai', f), 'utf8'); if (f !== 'index.ts') assert.doesNotMatch(t, /from "\.\/index\.ts"/, f + ' never imports index.ts'); assert.doesNotMatch(t, /^\s*(enum|namespace)\s/m); assert.doesNotMatch(t, /generativelanguage|GEMINI_/, f + ' knows no model and no key'); }
+  for (const f of ['index.ts', 'engine.ts', 'run.ts', 'write.ts', 'helper.ts']) { const t = fs.readFileSync(path.join(__dirname, '../supabase/functions/studio-ai', f), 'utf8'); if (f !== 'index.ts') assert.doesNotMatch(t, /from "\.\/index\.ts"/, f + ' never imports index.ts'); assert.doesNotMatch(t, /^\s*(enum|namespace)\s/m); if (f !== 'helper.ts') assert.doesNotMatch(t, /generativelanguage|GEMINI_/, f + ' knows no model and no key (30 Dec 2026, evening: helper.ts does)'); }
 });
 
 test('the SQL: two tables, row level security, own runs readable, nobody but the service role writes; pre and check print yes/no only', () => {

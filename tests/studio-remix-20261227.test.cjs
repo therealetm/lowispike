@@ -704,7 +704,7 @@ test('another hook: only the first scene\'s words change; never a copied line, a
   /* 27 Dec 2026 (evening), one line rewritten: "Another hook" is on "Change the words", opened from a video that is there, so the new
      first line waits with the other changes (d.next) until "Make the video · price"; the video itself is not touched by asking */
   const nh = fnBody(UI, 'newHook'); assert.match(nh, /call\(\{action: 'remix_hook'/); assert.match(nh, /var th = subj\(d\), nx = nextOf\(d\), x = nx\.scenes\[0\];/); assert.match(nh, /nx\.hooks = not; x\.say = sy;/); assert.ok(!/resetScenes|d\.scenes = |\.pic\s*=|\.vid\s*=/.test(nh), 'the other scenes and the pictures stay');
-  assert.match(FN, /const say = RC\.cleanHook\(await h\.ask\("hook" \+ \(i \|\| ""\), \{ kind: "hook", place, schema: RC\.HOOK_SCHEMA, prompt: RC\.hookPrompt\(/);   /* 30 Dec 2026: the person's own assistant. Before: Gemini */
+  assert.match(FN, /const say = RC\.cleanHook\(await h\.ask\("hook" \+ \(i \|\| ""\), \{ kind: "hook", quick: \{[^}]*\}, place, schema: RC\.HOOK_SCHEMA, prompt: RC\.hookPrompt\(/);   /* 30 Dec 2026: the person's own assistant. Before: Gemini */
 });
 
 test('stricter words: no promised results, no body that changes, nobody else noticing (EN, DE, ES); a kilo of flour stays a kilo of flour', () => {

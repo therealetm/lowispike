@@ -10,11 +10,12 @@
 //   POST {action:"fromvideo", id, url?} (19 Dec 2026)  the words from the video file itself: the failed videos of a job (or the one with
 //                                      this url) go back in the queue on the "fetch" route (see FROMVIDEO below). start takes how:"video" too.
 //   POST {action:"tick"} + x-tick       the one-minute cron (and a kick after start): lists channels, transcribes, saves after each part.
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback, ever"):
-// this queue has no AI key and calls no AI provider. The words of a video are one job for the owner's OWN assistant (helper.ts): a
-// YouTube video by its link (up to 90 minutes in one job, longer ones in parts of an hour), a TikTok or Instagram video and a sound file
-// as the file. Up to OUT videos are out at once; every tick looks whether their words are in. While nobody is connected the queue
-// rests (wait_kind "connect") and goes on by itself afterwards. TikTok / Instagram files and captions are read here as before.
+// 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the words of a video come from the app's own AI, at once
+// (helper.ts hQuick): it watches the YouTube link itself, 5 minutes per call (fewer when the words do not fit), so long videos are
+// written down in full; a TikTok or Instagram video and a sound file go to it as the file. Its free models take turns; the one the
+// people in the app use comes last, so this queue does not eat their share. When the free quota is used up for now, or it may not watch
+// a video, the owner's OWN assistant takes over (one job, up to 90 minutes of a video, OUT at once), and with nobody connected the queue
+// waits: until Google's daily reset (midnight Pacific, wait_kind "reset") or for the delay Google gives ("retry").
 // 23 Dec 2026 (Emmanuel: "the knowledge of the links lives in my app ... a simple click so I can export the whole knowledge"; the recipe
 // videos he collects often have music and text on screen, nobody speaks): start takes how:"full" for short videos (TikTok, Instagram).
 // Such an item keeps the caption, what is said, the text on screen and what is shown (FULL below); without the video file the caption
@@ -24,7 +25,7 @@
 // nothing was counted and the next minute began with the same video. Now: text is repaired before it is saved (sound), an attempt is
 // counted before the work starts, an error costs only its own video, a video that failed goes behind the untried ones, and every
 // download has a time limit that also covers the body. New for the owner: {action:"items", id}, and {action:"skip"|"retry", id, url}.
-import { helper, helperStop } from "./helper.ts";
+import { helper, helperStop, hKey, hLite, hQuick } from "./helper.ts";
 const SB = Deno.env.get("SUPABASE_URL")!, SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
@@ -134,8 +135,31 @@ async function ytTitle(url: string) {
   try { const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url)); if (!r.ok) return ""; const j = await r.json(); return clip(j.title, 300) + (j.author_name ? " · " + clip(j.author_name, 80) : ""); } catch (_e) { return ""; }
 }
 
-// ---- the words of one video, by the owner's own assistant; every failure says what it was, so the queue can wait or mark the video ----
+// ---- the words of one video; every failure says what it was, so the queue can wait or mark the video ----
 type Heard = { ok: boolean; text: string; kind: "" | "wait" | "connect" | "rest" | "fail"; msg: string; keep: any };
+/* what the app's own AI said. `off` = it cannot now (quota) or may not (unreadable): the assistant may try */
+type Quick = { ok: boolean; text: string; cut: boolean; kind: "" | "quota" | "unreadable" | "slow" | "fail"; daily: boolean; wait: number; msg: string };
+const Q_SAY = "Write down every word that is spoken in this video, exactly as said, in the video's own language. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. If nobody speaks, answer with an empty reply.";
+const Q_SEE = "Watch this short video and write down three things. Do not translate, do not summarise and do not add anything that is not in the video. Answer in exactly this form, with these three headings in capitals, in plain text, with no other headings and no timestamps:\nSPOKEN:\nevery word that is spoken, exactly as said, in the video's own language. Write - if nobody speaks.\nON SCREEN:\nevery text that is shown on screen (titles, lists, amounts, steps, labels), each one once, in the order it appears, in its own language. Write - if there is none.\nSHOWN:\nwhat is done in the video, step by step, one short line per step, in English, naming the things and the amounts that can be seen. At most 15 lines.";
+let QUOTA = { till: 0, daily: false };   /* this worker's memory of an empty quota: looked at again every half an hour */
+const NOQ: Quick = { ok: false, text: "", cut: false, kind: "", daily: false, wait: 0, msg: "" };
+const rested = (): Quick | null => !hKey() ? { ...NOQ, kind: "quota", wait: 60_000 } : Date.now() < QUOTA.till ? { ...NOQ, kind: "quota", daily: QUOTA.daily, wait: QUOTA.till - Date.now() } : null;
+/* a file is only fetched when somebody can read it now; what the site said instead of a file comes back as `why` */
+async function quickFile(it: any, prompt: string, get: () => Promise<{ files?: any[]; links?: any[]; keep?: Record<string, unknown> } | string>): Promise<{ q: Quick; why: string; keep: any }> {
+  const z = rested(); if (z) return { q: z, why: "", keep: null };
+  const m = await get(); return typeof m === "string" ? { q: NOQ, why: m || "The words could not be written down.", keep: null } : { q: await quick(it, prompt, m), why: "", keep: m.keep || null };
+}
+async function quick(it: any, prompt: string, m: { files?: any[]; links?: any[] }, from = 0, to = 0): Promise<Quick> {
+  const z = rested(); if (z) return z;
+  const no = (kind: Quick["kind"], msg: string, daily = false, wait = 0): Quick => ({ ...NOQ, kind, daily, wait, msg });
+  const ms = left(), models = hLite(), q = { max: 16384, temp: 0, ms, all: ms, models: models.slice(1).concat(models.slice(0, 1)), ...(to ? { from, to } : {}) };
+  let g: any = await hQuick({ prompt, files: m.files, links: m.links, q });
+  /* a sound-only MP4 the AI does not take as audio is offered once more as an MP4 video file (same bytes) */
+  const f = (m.files || [])[0]; if (!g.ok && g.kind === "unreadable" && f && f.mime === "audio/mp4") g = await hQuick({ prompt, files: [{ ...f, mime: "video/mp4" }], q });
+  if (g.ok) return { ok: true, text: sound(String(g.text || "")).trim().slice(0, 400_000), cut: g.cut, kind: "", daily: false, wait: 0, msg: "" };
+  if (g.kind === "quota") QUOTA = { till: Date.now() + Math.min(g.daily ? 1800_000 : g.wait, 1800_000), daily: g.daily };
+  return no(g.kind, g.kind === "slow" ? "The AI took too long on this video." : g.kind === "unreadable" ? (it.platform === "youtube" ? "YouTube did not let the AI watch this video (private, members-only, age-limited or too new)." : "The AI could not read this video.") : "The words could not be written down.", g.daily, g.wait);
+}
 const miss = (kind: Heard["kind"], msg = ""): Heard => ({ ok: false, text: "", kind, msg, keep: null });
 const OUT = 4 /* videos that are with the assistant at once */, WHOLE = 5400 /* seconds of a YouTube video in one job */, PART = 3600;
 const SAY = "Write down every word that is spoken, exactly as said, in the video's own language: from its own subtitles if it has them (put right what they misheard), else by listening. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. Return JSON {text}; an empty text if nobody speaks.";
@@ -153,7 +177,7 @@ async function hear(it: any, job: any, part: string, prompt: string, get: () => 
     const h = await helper(job.owner, name, "en"), had = h.keep("listen");
     let m: any = { keep: had };
     if (!h.known) { m = await get(); if (typeof m === "string") return miss("fail", m); }
-    const r = await h.ask("listen", { kind: "listen", place: "saved videos, Creator Studio", prompt, schema: TEXT, lang: "the video's own language", ...m });
+    const r = await h.ask("listen", { kind: "listen", quick: false /* the app's own AI was asked already */, place: "saved videos, Creator Studio", prompt, schema: TEXT, lang: "the video's own language", ...m });
     return { ok: true, text: sound(String(r.text || "")).trim().slice(0, 400_000), kind: "", msg: "", keep: had || m.keep || null };
   } catch (e) {
     const z = helperStop(e); if (!z) throw e;
@@ -211,14 +235,31 @@ async function instagram(link: string): Promise<{ b64: string | null; caption: s
 }
 
 // ---- the queue ----
-/* nobody is connected: look again in two minutes; the assistant has enough work already: in ten */
-async function setWait(kind: "connect" | "retry") {
-  const until = new Date(Date.now() + (kind === "connect" ? 120_000 : 600_000)).toISOString();
+function untilPacificMidnight() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+  return (86400 - (Number(p.hour) % 24) * 3600 - Number(p.minute) * 60 - Number(p.second) + 60) * 1000;
+}
+/* the free quota is empty: until Google fills it up again, or for the delay it gives; the assistant has enough work already: ten minutes */
+async function setWait(kind: "reset" | "retry", ms = 600_000) {
+  const until = new Date(Date.now() + (kind === "reset" ? untilPacificMidnight() : Math.max(30_000, ms))).toISOString();
   await db("tx_cfg?id=eq.1", { method: "PATCH", body: { wait_until: until, wait_kind: kind, busy_until: now() }, prefer: "return=minimal" });
 }
-/* one item, one step (a YouTube video or an hour of it, or a whole TikTok/Instagram video). "wait": it is with the assistant; "stop": nothing can go out now. */
+/* a file is fetched once, whoever reads it */
+function once<T>(f: () => Promise<T>): () => Promise<T> { let p: Promise<T> | null = null; return () => p || (p = f()); }
+/* one item, one step (some minutes of a YouTube video, or a whole TikTok/Instagram video). "wait": it is with the assistant; "stop": nothing can go out now. */
 type Went = "ok" | "wait" | "stop";
-const rests = async (g: Heard): Promise<Went | ""> => { if (g.ok || g.kind === "fail") return ""; if (g.kind === "wait") return "wait"; await setWait(g.kind === "connect" ? "connect" : "retry"); return "stop"; };
+/* `q`: why the app's own AI did not do it. Nobody connected: the queue waits for the quota, or this video is marked with what was the matter. */
+const rests = async (g: Heard, q: Quick, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<Went | ""> => {
+  if (g.ok || g.kind === "fail") return ""; if (g.kind === "wait") return "wait";
+  if (g.kind === "connect" && q.kind === "unreadable") { await fail(q.msg, true); return "ok"; }
+  if (g.kind === "connect") await setWait(q.daily ? "reset" : "retry", q.wait || 60_000); else await setWait("retry");
+  return "stop";
+};
+/* the app's own AI was quicker than the assistant: that job is taken back */
+async function takeBack(it: any, job: any, part: string) {
+  const name = await nameOf(it, part), had = await db("studio_ai_asks?uid=eq." + job.owner + "&ask=eq." + name + "&select=ask&limit=1").catch(() => []);
+  if (had && had.length) { await db("rpc/studio_ask_stop", { method: "POST", body: { p_uid: job.owner, p_ask: name } }); await db("studio_ai_asks?uid=eq." + job.owner + "&ask=eq." + name, { method: "DELETE", prefer: "return=minimal" }); }
+}
 async function step(it: any, job: any): Promise<Went> {
   const fail = async (msg: string, hard = false) => {
     const tries = it.tries;   /* counted by tick before the work began */
@@ -230,9 +271,22 @@ async function step(it: any, job: any): Promise<Went> {
     if (!it.title) { const t = await ytTitle(it.url); if (t) { it.title = t; await patchItem(it.id, { title: t }); } }
     const start = it.next_at, whole = !it.secs || it.secs - start <= WHOLE, end = whole ? it.secs || 0 : start + PART;
     if (it.secs && start >= it.secs) { await patchItem(it.id, { status: "done", how: "spoken", error: "" }); return "ok"; }
-    const min = (n: number) => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"), from = start ? " Start at " + min(start) + (whole ? " and go on to the end." : ".") : "", till = whole ? "" : " Stop at " + min(end) + ": the rest is another job.";
+    /* the app's own AI: the next minutes of the video, at once */
+    const to = it.secs ? Math.min(start + it.step, it.secs) : start + it.step;
     await patchJob(job.id, { note: clip(it.title || it.url, 200) + (start ? " · from " + Math.floor(start / 60) + " min" : "") });
-    const g = await hear(it, job, start + "-" + end, SAY + from + till, () => Promise.resolve({ links: [{ url: it.url, what: "the YouTube video" + (it.title ? ": " + clip(it.title, 200) : "") }] })), z = await rests(g);
+    if (start >= 6 * 3600) { await patchItem(it.id, { status: "done", how: "spoken", error: "Only the first 6 hours" }); return "ok"; }
+    const q = await quick(it, Q_SAY, { links: [{ url: it.url }] }, start, to), over = start > 0 && !it.secs;   /* over: asked past the end of a video whose length is not known */
+    if ((q.ok && !q.text && over) || (q.kind === "unreadable" && over)) { await patchItem(it.id, { status: "done", how: "spoken", tries: 0, error: "" }); return "ok"; }
+    if ((q.ok && q.cut || q.kind === "slow") && it.step > 120) { await patchItem(it.id, { step: Math.max(120, Math.floor(it.step / 2)), tries: it.tries - 1 }); return "ok"; }   /* too many words for one answer, or too slow: smaller parts */
+    if (q.ok) {
+      const text = it.text + (it.text && q.text ? "\n\n" : "") + q.text, fin = !!it.secs && to >= it.secs;
+      await patchItem(it.id, { text, next_at: to, how: "spoken", tries: 0, error: fin && !text ? "Nobody speaks in this video." : "", ...(fin ? { status: "done" } : {}) });
+      await takeBack(it, job, start + "-" + end).catch((e) => console.error("take back", e));
+      return "ok";
+    }
+    if (q.kind !== "quota" && q.kind !== "unreadable") { await fail(q.msg); return "ok"; }
+    const min = (n: number) => Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0"), from = start ? " Start at " + min(start) + (whole ? " and go on to the end." : ".") : "", till = whole ? "" : " Stop at " + min(end) + ": the rest is another job.";
+    const g = await hear(it, job, start + "-" + end, SAY + from + till, () => Promise.resolve({ links: [{ url: it.url, what: "the YouTube video" + (it.title ? ": " + clip(it.title, 200) : "") }] })), z = await rests(g, q, fail);
     if (z) return z; if (!g.ok) { await fail(g.msg); return "ok"; }
     const text = it.text + (it.text && g.text ? "\n\n" : "") + g.text;
     await patchItem(it.id, { text, next_at: whole ? start : end, how: "spoken", tries: 0, error: whole && !text ? "Nobody speaks in this video." : "", ...(whole ? { status: "done" } : {}) });
@@ -242,7 +296,7 @@ async function step(it: any, job: any): Promise<Went> {
   await patchJob(job.id, { note: clip(it.title || it.url, 200) });
   const full = it.how === "full", site = it.platform === "tiktok" ? "TikTok" : "Instagram";   /* 23 Dec 2026: caption, said, on screen and shown (FULL above) */
   let only: string | null = null;   /* the site gave the caption and not the video */
-  const g = await hear(it, job, "file", full ? SEE : SAY, async () => {
+  const get = once(async () => {
     let b: string | null = null, caption = "", title = it.title;
     if (it.platform === "tiktok") { const v = await tiktok(it.url); b = v.b64; title = title || v.title; if (full) caption = v.desc || ""; }
     else { const v = await instagram(it.url); b = v.b64; caption = v.caption; title = title || v.title; }
@@ -250,8 +304,12 @@ async function step(it: any, job: any): Promise<Went> {
     if (b && b !== "big") return { files: [{ b64: b, mime: "video/mp4", name: "video.mp4", what: "the video" }], keep: { caption } };
     if (caption) { only = caption; return "caption"; }
     return b === "big" ? "The video is bigger than 18 MB, too big to send." : site + " did not share this video (private, removed or blocked).";
-  }), z = await rests(g);
+  });
+  const { q, why, keep } = await quickFile(it, full ? Q_SEE : Q_SAY, get);
+  if (q.kind === "slow" || q.kind === "fail") { await fail(q.msg); return "ok"; }
+  const g: Heard = why ? miss("fail", why) : q.ok ? { ok: true, text: q.text, kind: "", msg: "", keep } : await hear(it, job, "file", full ? SEE : SAY, get), z = await rests(g, q, fail);
   if (z) return z;
+  if (q.ok) await takeBack(it, job, "file").catch((e) => console.error("take back", e));
   if (only) { await patchItem(it.id, { status: "done", how: "caption", text: only, error: site + " did not share the video, so this is the caption only, not the spoken words." }); return "ok"; }
   if (!g.ok) { await fail(g.msg, /too big/.test(g.msg)); return "ok"; }
   const caption = clip((g.keep || {}).caption, 4000);
@@ -263,7 +321,7 @@ async function step(it: any, job: any): Promise<Went> {
 // like there to be, after I've downloaded the video, I transcribe the video ... So that [the AI] then transcribes based on the video").
 // An item whose `how` is "fetch" does not ask for the words by the link: this function asks the download function (supabase/functions/dl,
 // the same asks as "Download any video") for the file, takes the sound (YouTube: the smallest sound track; TikTok and Instagram: the
-// video file) through dl in its 8 MB pieces, and hands that file to the assistant like every other transcript (30 Dec 2026). The text lands in
+// video file) through dl in its 8 MB pieces, and has that file written down like every other one. The text lands in
 // the same tx_items row, so it is filed under its creator like any other. Limit: the file may be at most MAX_VIDEO (18 MB): about 45 minutes of YouTube sound at its small track, about 18 minutes at the usual one, a few
 // minutes of TikTok or Instagram video. Longer ones are refused with that reason. Owner only, like the whole queue.
 async function dlCall(payload: Record<string, unknown>) {
@@ -272,7 +330,10 @@ async function dlCall(payload: Record<string, unknown>) {
 async function fromVideo(it: any, job: any, fail: (msg: string, hard?: boolean) => Promise<void>): Promise<Went> {
   await patchJob(job.id, { note: clip(it.title || it.url, 200) });
   const hard = { on: false };   /* a reason that will not change by trying again */
-  const g = await hear(it, job, "sound", SAY, () => soundOf(it, hard)), z = await rests(g); if (z) return z;
+  const get = once(() => soundOf(it, hard)), { q, why } = await quickFile(it, Q_SAY, get);
+  if (q.kind === "slow" || q.kind === "fail") { await fail(q.msg); return "ok"; }
+  const g: Heard = why ? miss("fail", why) : q.ok ? { ok: true, text: q.text, kind: "", msg: "", keep: null } : await hear(it, job, "sound", SAY, get), z = await rests(g, q, fail); if (z) return z;
+  if (q.ok) await takeBack(it, job, "sound").catch((e) => console.error("take back", e));
   if (!g.ok) { await fail(g.msg, hard.on); return "ok"; }
   await patchItem(it.id, { status: "done", how: "video", text: g.text, tries: 0, error: g.text ? "" : "Nobody speaks in this video." });
   return "ok";
@@ -341,8 +402,10 @@ async function addItems(job: string, all: { vid: string; title: string; secs: nu
   return have + rows.length;
 }
 const tally = async (job: string) => { const c = await recount(job); await patchJob(job, { total: c.total, done: c.done, failed: c.failed }); };
+let T0 = 0;
+const left = () => Math.max(20_000, WALL - (Date.now() - T0));   /* the server stops a run after about 150 s */
 async function tick() {
-  const t0 = Date.now(), out4: number[] = [];   /* what is with the assistant in this round */
+  const t0 = T0 = Date.now(), out4: number[] = [];   /* what is with the assistant in this round */
   const cfg = (await db("tx_cfg?id=eq.1&select=wait_until,busy_until"))?.[0];
   if (cfg?.wait_until && Date.parse(cfg.wait_until) > Date.now()) return;
   const got = await db("tx_cfg?id=eq.1&busy_until=lt." + encodeURIComponent(now()), { method: "PATCH", body: { busy_until: new Date(Date.now() + WALL + 15_000).toISOString(), wait_until: null, wait_kind: null } });

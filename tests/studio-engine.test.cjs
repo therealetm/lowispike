@@ -19,7 +19,7 @@ const T = secs => secs.map((sec, i) => ({ id: 't' + (i + 1), sec }));
 
 test('engMax: the reading ceiling is floor(seconds x 3) + 2', () => {
   assert.deepStrictEqual([5, 7, 10, 15].map(E.engMax), [17, 23, 32, 47]);
-  assert.deepStrictEqual([1, 3, 6, 7, 9, 10, 12, 13].map(E.engSpares), [2, 2, 0, 2, 2, 2, 0, 0], 'spares keep a run at one Writer group (n <= 6) or two (n <= 12)');
+  assert.deepStrictEqual([1, 3, 6, 7, 9, 10, 12, 13].map(E.engSpares), [2, 2, 0, 2, 2, 2, 0, 2], '30 Dec 2026, evening: a big batch (13 to 30, one job for the assistant) gets two; before: none. Spares keep a run at one Writer group (n <= 6) or two (n <= 12)');
   assert.deepStrictEqual(J(E.engGroups(Array.from({ length: 11 }, (_v, i) => ({ slot: i + 1 }))).map(g => g.length)), [6, 5]);
 });
 

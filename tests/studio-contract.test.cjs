@@ -123,7 +123,8 @@ test('the app was closed while the assistant worked: opened again, the run goes 
 test('a run from before 30 Dec 2026 that was cut off: the server rebuilds done from the stored texts (error "timeout", then done); the phone keeps them as a warning', async () => {
   const w = W.world(W.MAIN), id = W.RUN(77), done = (await w.tap('member', W.req(77))).body; assert.ok(done.done.texts.length);
   const row = w.st.runs.find((r) => r.id === id), firstText = row.events.findIndex((e) => e.type === 'text');
-  row.events = row.events.slice(0, firstText + 1); row.done = null; row.status = 'run'; row.updated_at = new Date(Date.now() - 60000).toISOString(); w.ai.steps = {};   /* its job is long forgotten */
+  row.events = row.events.slice(0, firstText + 1); row.done = null; row.status = 'run'; row.updated_at = new Date(Date.now() - 60000).toISOString(); row.created_at = Date.now() - 600000;   /* ten minutes old (30 Dec 2026, evening: one that is younger than 140 s may still be being written by the app's own AI) */
+  w.ai.steps = {};   /* its job is long forgotten */
   const h = pair(w, { store: { 'lowi.studio.run.v1': JSON.stringify({ id, kind: 'broll', cutSig: 'S1', t0: Date.now() - 60000, done: false, events: [{ type: 'start', data: { seq: 1, t: 0, run: id, kind: 'broll', n: 3, lang: 'en' } }] }) } });
   h.LV.init();
   assert.ok(await h.wait(() => h.ends.length, 20000));

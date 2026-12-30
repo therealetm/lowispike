@@ -67,57 +67,42 @@ test('Google has AI pictures and videos switched off for the app\'s key: one pla
   d.why = 'x'.repeat(900); assert.equal(back(d).why.length, 240); d.fail = ''; assert.equal('why' in back(d), false, 'nothing failed: nothing to quote');
 });
 
-/* the server's own rule, run here: its three small functions are plain JavaScript once their type notes are taken off */
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the app has no maker, so there is no refusal of
+   Google's to read any more. What is left is the person's own marketplace key: one rule (falNo) reads that marketplace's "no", and
+   provNo turns it into one of two plain reasons. Before: off() / said() / refused() for Google's answers, used by gemini() and veoStart().
+   The server's own rule, run here: plain JavaScript once its type notes are taken off. */
 const serverRule = () => {
-  const a = FN.indexOf('function off('), z = FN.indexOf('async function gemini('); assert.ok(a > 0 && z > a);
-  const js = FN.slice(a, z).replace(/(\w+): (?:number|string|unknown)/g, '$1').replace(/\): (?:string|Error) \{/g, ') {');
-  return new Function('const clip = (s, n) => String(s == null ? "" : s).replace(/\\u0000/g, "").trim().slice(0, n);\n' + js + '\nreturn { off, said, refused };')();
+  const a = FN.indexOf('function provNo('), z = FN.indexOf('/* the marketplace\'s own sentence', a); assert.ok(a > 0 && z > a);
+  const js = FN.slice(a, z).replace(/(\w+): (?:number|string|Way)/g, '$1').replace(/\): (?:string|Error) \{/g, ') {');
+  return new Function(js + '\nreturn { falNo, provNo };')();
 };
 
-test('the server: ONE rule reads Google\'s refusal, for pictures and videos alike (run here on answers shaped like Google\'s)', () => {
-  const { off, said, refused } = serverRule();
-  const quota = JSON.stringify({ error: { code: 429, message: 'You exceeded your current quota, please check your plan and billing details. Quota exceeded for metric: free_tier_requests, limit: 0', status: 'RESOURCE_EXHAUSTED' } });
-  const pre = JSON.stringify({ error: { code: 400, message: 'This model is only available on a paid plan. Enable billing for the project.', status: 'FAILED_PRECONDITION' } });
-  assert.equal(off(429, quota), 'no_quota'); assert.equal(off(400, pre), 'no_quota'); assert.equal(off(403, pre), 'no_quota', 'not only as 429');
-  assert.equal(off(403, '{"error":{"message":"Not available on the free tier."}}'), 'no_quota'); assert.equal(off(400, '{"error":{"status":"FAILED_PRECONDITION"}}'), 'no_quota');
-  assert.equal(off(429, '{"error":{"message":"The model is overloaded. Please try again later."}}'), 'busy', 'a busy minute is not "switched off"');
-  assert.equal(off(400, '{"error":{"message":"Invalid argument: image too small"}}'), '', 'an ordinary mistake is neither'); assert.equal(off(500, quota), ''); assert.equal(off(403, '{"error":{"message":"API key not valid."}}'), '');
-  /* Google's own sentence, short, for the owner's screen; never more than that */
-  assert.equal(said(quota), 'You exceeded your current quota, please check your plan and billing details. Quota exceeded for metric: free_tier_requests, limit: 0');
-  assert.equal(said('plain text, not JSON'), 'plain text, not JSON'); assert.equal(said(JSON.stringify({ error: { message: 'm'.repeat(900) } })).length, 240);
-  const e = refused('no_quota', quota); assert.equal(e.message, 'no_quota'); assert.match(e.detail, /^You exceeded your current quota/); assert.equal(refused('busy', quota).detail, '', 'only a refusal of the key is quoted'); assert.equal(refused('ai_failed', '').detail, '');
-  /* both paths use it: the picture (and every text) request ... */
-  const g = FN.slice(FN.indexOf('async function gemini('), FN.indexOf('\n}', FN.indexOf('async function gemini(')));
-  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the key was always the app's,
-     `const key = Deno.env.get("GEMINI_API_KEY") || ""; ...`. A picture can now run on a member's own Google key, so the request
-     says which key it runs on (way); without one it is the app's, as for every text request. */
-  assert.match(g, /const key = way \? way\.key : Deno\.env\.get\("GEMINI_API_KEY"\) \|\| ""; if \(!key\) throw new Error\("not_configured"\);/);
-  assert.match(g, /const no = r\.ok \? "" : off\(r\.status, await r\.clone\(\)\.text\(\)\); if \(no\) throw refused\(no, await r\.text\(\)\);/); assert.match(g, /throw new Error\("no_model"\);/);
-  /* ... and the video request, which had its own copy of the old rule */
-  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: these two lines stood inside
-     the `video` action. A video can now be started at a second provider, so asking Google is its own function (veoStart); the rule
-     it reads Google's refusal with is the same one. */
-  const v = FN.slice(FN.indexOf('async function veoStart('), FN.indexOf('async function veoEnd('));
-  assert.match(v, /const no = r\.ok \? "" : off\(r\.status, t\); if \(no\) \{ lastErr = no; lastWhy = t; break; \}/); assert.match(v, /if \(!op\) throw refused\(lastErr \|\| "ai_failed", lastWhy\);/);
-  assert.match(FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")')), /await veoStart\(prompt, String\(b\.image\), way\)/);
-  assert.equal((FN.match(/\/quota\|billing/g) || []).length, 1, 'one place decides what "switched off" is');
+test('the server: ONE rule reads the marketplace\'s refusal of the person\'s own key, for pictures and videos alike; Google is not asked at all', () => {
+  const { falNo, provNo } = serverRule();
+  assert.equal(falNo(401, '{"detail":"Invalid API key"}'), 'bad_key'); assert.equal(falNo(403, '{"detail":"Forbidden"}'), 'bad_key');
+  assert.equal(falNo(403, '{"detail":"User is locked. Reason: Exhausted balance. Top up your balance."}'), 'no_quota'); assert.equal(falNo(402, ''), 'no_quota'); assert.equal(falNo(429, '{"detail":"Insufficient funds"}'), 'no_quota');
+  assert.equal(falNo(429, '{"detail":"Too many requests"}'), 'busy', 'a busy minute is not "refused"'); assert.equal(falNo(422, '{"detail":"image too small"}'), '', 'an ordinary mistake is neither'); assert.equal(falNo(500, 'balance'), '');
+  /* what the person reads: their key, their money, a busy minute, or it did not work; not one word of the marketplace's */
+  assert.deepEqual(['bad_key', 'no_quota', 'no_model', 'busy', ''].map(k => provNo({}, k, 'secret words').message), ['own_key', 'own_money', 'own_money', 'busy', 'ai_failed']);
+  const start = FN.slice(FN.indexOf('async function falStart('), FN.indexOf('function falAway(')), pic = FN.slice(FN.indexOf('async function falImage('), FN.indexOf('const PLAN = '));
+  assert.match(start, /const no = falNo\(r\.status, t\); throw provNo\(way, no \|\| "ai_failed", t\);/); assert.match(pic, /const no = falNo\(r\.status, t\); if \(no\) throw provNo\(way, no, t\);/);
+  assert.equal((FN.match(/\/balance\|insufficient/g) || []).length, 1, 'one place decides what "no money" is');
+  /* nothing of the app's: no Google address, no Google key, no Veo, no text model of Google's */
+  assert.doesNotMatch(FN, /generativelanguage|GEMINI_API_KEY|predictLongRunning|veoStart|async function gemini/); assert.deepEqual([...new Set(FN.match(/https:\/\/(?:queue\.)?fal\.run/g))].sort(), ['https://fal.run', 'https://queue.fal.run'], 'the only addresses outside, with the person\'s own key');
 });
 
-test('the server: when Google refuses, nothing is taken, the answer is 503 with the reason, and only the owner reads Google\'s words', () => {
+test('the server: without the person\'s own key nothing starts (503), a refused key says so in one word, and nothing is ever taken', () => {
+  /* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"). Before: a credit was taken first and given back when Google refused,
+     and the owner also read Google's own words. Now nothing is taken, and nobody reads a provider's words. */
   const c = FN.slice(FN.lastIndexOf('} catch (e) {'));
-  assert.match(c, /await refund\(me\.uid, paid\);\s+const msg = String\(\(e as Error\)\.message \|\| e\), offKey = msg === "not_configured" \|\| msg === "no_quota" \|\| msg === "no_model";/, 'what was taken for this request is given back first');
-  assert.match(c, /const detail = me\.owner && offKey \? String\(\(e as \{ detail\?: string \}\)\.detail \|\| ""\) : "";/, 'Google\'s words are for the owner only');
-  assert.match(c, /return out\(req, msg === "busy" \? 429 : offKey \? 503 : 502, detail \? \{ error: msg, detail \} : \{ error: msg \}\);/);
-  /* a video without a key on the server is refused before a credit is taken */
-  const v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")'));
-  /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: the action looked for the
-     app's Google key itself and then took VIDEO_PRICE. Which key the request runs on is now decided in one place (wayFor: the
-     person's own, or the app's for that model's provider; none: 503 not_configured), still before anything is taken, and what is
-     taken is that model's price. */
-  const way = 'const way = await wayFor(b, m.provider, me, m.id); if ("stop" in way) return out(req, way.status, { error: way.stop });';
-  assert.ok(v.indexOf(way) > 0 && v.indexOf(way) < v.indexOf('await pay(me.uid, price)'), 'no key: said before paying');
-  assert.match(FN.slice(FN.indexOf('async function wayFor('), FN.indexOf('function off(')), /const key = appKey\(provider\); if \(!key \|\| \(modelId && modelsOff\(\)\.includes\(modelId\)\)\) return \{ stop: "not_configured", status: 503 \};/);
-  /* the phone's one caller keeps the reason and Google's words on the error it throws */
+  assert.match(c, /const z = helperStop\(e\); if \(z\) return out\(req, z\.status, z\.body\);/, 'waiting for the assistant, nobody connected');
+  assert.match(c, /if \(msg === "own_key" \|\| msg === "own_money"\) return out\(req, msg === "own_key" \? 401 : 402, \{ error: msg \}\);/);
+  assert.match(c, /return out\(req, msg === "busy" \? 429 : msg === "not_configured" \|\| msg === "no_model" \? 503 : 502, \{ error: msg \}\);/); assert.doesNotMatch(c, /detail/, 'no provider\'s words, not for the owner either');
+  assert.doesNotMatch(FN, /ai_credit_take|\bpay\(/, 'no credit is taken anywhere'); assert.match(FN, /async function failJob\(op: string\) \{ const job = await closeJob\(op, "failed"\); if \(job\) await refund\(job\.uid, job\.paid\); \}/, 'an old job gives back what it held');
+  const way = 'const way = await wayFor(b, m.provider, me); if ("stop" in way) return out(req, way.status, { error: way.stop });', v = FN.slice(FN.indexOf('if (b.action === "video")'), FN.indexOf('if (b.action === "video_find")'));
+  assert.ok(v.indexOf(way) > 0 && v.indexOf(way) < v.indexOf('await sr("/rest/v1/ai_jobs"'), 'no key: said before anything is written');
+  assert.match(FN.slice(FN.indexOf('async function wayFor('), FN.indexOf('/* ---------- a provider\'s "no"')), /if \(sent === undefined \|\| sent === null \|\| sent === ""\) return \{ stop: "not_configured", status: 503 \};/);
+  /* the phone's one caller keeps the reason on the error it throws */
   assert.match(AM, /var er = new Error\(j && j\.error \|\| 'ai'\); er\.detail = String\(j && j\.detail \|\| ''\)\.slice\(0, 240\); throw er;/);
 });
 
@@ -155,7 +140,8 @@ test('the phone: the card stops with that line and "Try again"; nothing more is 
   /* who the owner is: the server's answer to "credits", else the Studio's own knowledge */
   assert.match(fnBody(UI, 'owner'), /return CR \? !!CR\.owner : !!\(S\.owner && S\.owner\(\)\);/);
   /* the older picture tools of the Studio (studio/ai-media.js) say it the same way instead of a line about keys for everyone */
-  assert.match(AM, /S\.toast\(m === 'not_configured' \? t\(own \? 'noKey' : 'offAll'\) : offKey \? t\(own \? 'noQuota' : 'offAll'\) :/);
+  /* 30 Dec 2026: one sentence for everybody, the owner too: there is no key of the app's to switch on. Before: the owner read about the key and its billing. */
+  assert.match(AM, /S\.toast\(\/\^\(not_configured\|no_quota\|no_model\)\$\/\.test\(m\) \? t\('offAll'\) :/); assert.doesNotMatch(AM, /noQuota|noKey: \[/);
 });
 
 /* ---------------- "the way he talks, the way his gestures" ---------------- */

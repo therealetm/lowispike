@@ -10,11 +10,11 @@
 //   4. at most one more job for the parts that got nothing.
 // Between 1 and 3 the request is over: it answered 202 with the events so far, and the phone sends it again when the answer is in
 // (or asks for the run by its id). Everything a later request needs lies in the ask's `keep`, so nothing is worked out twice.
-import { ENG_UUID, ENG_OWN, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaFallback, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engPrompts, engOwnAsk, engOwnVerdict, engChecks, engPick, engSay, engClip, engDraftText, engAltOf, engMain } from "./engine.ts";
+import { ENG_UUID, ENG_OWN, engReq, engPool, engKey, engMemberKey, engDnaKey, engDnaFallback, engParseWish, engKnowledge, engPlan, engPlanEvent, engExampleEvent, engPrompts, engOwnAsk, engOwnVerdict, engEchoes, engEchoFail, engChecks, engPick, engSay, engClip, engDraftText, engAltOf, engMain } from "./engine.ts";
 import { helper, helperStop, type Helper } from "./helper.ts";
 import { clean, langName } from "./write.ts";
 
-type RunWho = { sub: string; max: number; why?: string };
+type RunWho = { sub: string; why?: string };
 type RunDeps = {
   who: (req: Request, f: string) => Promise<RunWho>; userId: (req: Request) => Promise<string>;
   cors: (req: Request) => Record<string, string>; clip: (s: unknown, n: number) => string; knowledgeSearch: (tsq: string, lim: number) => Promise<string[]>;
@@ -106,7 +106,7 @@ async function runFinish(h: Helper, k: RunKeep): Promise<{ done: RunAny; events:
   const have = () => R.avoid.concat(finals.map((f) => f.text));
   /* one draft: cleaned and code-checked at once (a code fail is a verdict "by code"), then what the assistant said about it */
   const take = (drafts: unknown, step: string, base: number, group: RunAny[]) => {
-    const counts: Record<number, number> = {}, seen = new Set<string>();
+    const counts: Record<number, number> = {}, seen = new Set<string>(), gots: string[] = [], read: string[] = [];
     for (const raw of (Array.isArray(drafts) ? drafts : []).slice(0, 80) as RunAny[]) {
       const slot = Number(raw && raw.slot), s = group.find((x) => x.slot === slot), key = slot + "|" + engDraftText(raw || {}); if (!s || seen.has(key) || (counts[slot] || 0) >= 2) continue;
       seen.add(key); counts[slot] = (counts[slot] || 0) + 1;
@@ -114,10 +114,12 @@ async function runFinish(h: Helper, k: RunKeep): Promise<{ done: RunAny; events:
       const outline = spoken ? (Array.isArray(raw.outline) ? raw.outline : []).slice(0, 5).map((b: unknown) => clean(b).replace(/\n+/g, " ").split(/\s+/).slice(0, 30).join(" ")).filter(Boolean) : undefined;
       const cand = base + counts[slot], chk = engChecks(engDraftText(raw), s, { have: have(), paste: R.paste, ui: R.ui, outline });
       const c: RunC = { slot, cand, text: chk.text, point: engClip(raw.point, 240), outline, words: chk.words, pass: false, score: 0, s: {}, checked: true, code: chk.fails, reason: chk.reason, got: "", fix: chk.fix, repair: step === "fix" };
-      cands.push(c);
+      cands.push(c); gots.push(engClip(raw.got, 240)); read.push(c.text);
       runEmit(log, step === "fix" ? "repair" : "draft", { slot, cand, text: c.text, point: c.point, ...(spoken ? { outline } : {}) });
       if (c.code.length) { runEmit(log, "verdict", { slot, cand, pass: false, score: 0, s: {}, safe: true, got: "", same: true, fails: c.code, reason: c.reason, by: "code" }); continue; }
-      const v = engOwnVerdict(raw, { slot, cand, text: c.text, pattern: s.donor ? s.donor.pattern : "other" });
+      /* the same reading given to two different drafts: the second was never read, so it does not pass (LS-STUDIO-EDITOR-ECHO) */
+      const v0 = engOwnVerdict(raw, { slot, cand, text: c.text, pattern: s.donor ? s.donor.pattern : "other" });
+      const v = engEchoes(gots, read).includes(gots.length - 1) ? engEchoFail(v0) : v0;
       Object.assign(c, { pass: v.pass, score: v.score, s: v.s, reason: v.reason, got: v.got, fix: v.fix, fails: v.fails });
       runEmit(log, "verdict", { slot, cand, pass: v.pass, score: v.score, s: v.s, safe: v.safe, got: v.got, same: v.same, fails: v.fails, reason: v.reason, by: "editor" });
     }

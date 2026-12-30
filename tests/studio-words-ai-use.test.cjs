@@ -10,8 +10,10 @@ test('studio-ai "words": owner only, TikTok video -> spoken words + text on scre
      signed-in person, with their own daily limit */
   /* changed 10 Dec 2026 (the owner's payment lock): not signed in is still 401 "sign_in"; signed in without a membership is 403 "members_only" */
   assert.match(f, /if \(body\.action === "words"\) \{\n\s+const w = await who\(req, "words"\); if \(!w\.sub\) return out\(req, w\.why \? 403 : 401, \{ error: w\.why \|\| "sign_in" \}\);/);
-  assert.match(f, /if \(!v\) return out\(req, 200, \{ ok: true, caption: [^\n]*transcribed: false \}\);/);
+  assert.match(f, /if \(!v && !had\) return out\(req, 200, \{ ok: true, caption: [^\n]*transcribed: false \}\);/);
   assert.match(f, /`onscreen`: every piece of text shown on screen/);
+  /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the words are written down by the person's own assistant, which gets the video itself. Before: the app's AI. */
+  assert.match(f, /const r = await h\.ask\("words", \{ kind: "words", [^\n]*files: v \? \[\{ b64: v\.b64, mime: v\.mime, name: "video\.mp4", what: "the video" \}\] : \[\]/); assert.doesNotMatch(f, /generativelanguage|GEMINI/);
 });
 test('translate takes any language by name, kept to letters so it cannot carry an instruction', () => {
   const f = R('supabase/functions/studio-ai/index.ts');
@@ -40,7 +42,7 @@ test('AI use: owner only on the server and in Studio; photo checks kept apart fr
   assert.match(u, /sb\.rpc\('ai_overview'\)/);
   /* changed 10 Dec 2026: "Cost: €0." was true for the texts only; the page now says which part is free and which part Google charges */
   assert.match(u, /Text AI costs €0: /); assert.doesNotMatch(u, /Cost: €0\./);
-  assert.match(u, /media: \['AI pictures and AI videos are not free: /); assert.match(u, /'<\/p><p class="note au-cost">' \+ esc\(t\('media'\)\) \+ '<\/p><\/details>'\);/);
+  /* 30 Dec 2026: the Studio uses none of the app's AI, so the second sentence says that. Before: "AI pictures and AI videos are not free: ..." */ assert.match(u, /media: \['The Creator Studio uses none of this\. Each member’s own AI assistant does the work there, so it costs you nothing/); assert.match(u, /'<\/p><p class="note au-cost">' \+ esc\(t\('media'\)\) \+ '<\/p><\/details>'\);/);
   /* 10 Dec 2026 (review of owner message 13): the cost words fold away under "How the costs work"; the numbers come first */
   assert.match(u, /'<details class="au-more"><summary>' \+ esc\(t\('more'\)\) \+ '<\/summary>/); assert.match(u, /more: \['How the costs work', 'So entstehen die Kosten', 'Cómo funcionan los costes'\]/);
   /* 10 Dec 2026: the AI use row is on the main screen for the owner only (no #aib button) */

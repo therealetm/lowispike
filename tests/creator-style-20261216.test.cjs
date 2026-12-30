@@ -350,7 +350,7 @@ test('studio-ai "style": an empty text is refused before anyone is counted, so t
   assert.match(a, /if \(!k \|\| used\.has\(k\) \|\| options\.length >= 3\) continue;/, 'a copied example, the text itself or a double is dropped in code');
   assert.match(a, /if \(!options\.length\) return out\(req, 502, \{ error: "ai_failed" \}\);/); assert.match(a, /return out\(req, 200, \{ ok: true, options, voice: clip\(r\.voice, 700\) \}\);/);
   assert.match(AI, /const STYLE = \{ type: "OBJECT", properties: \{ voice: \{ type: "STRING" \}, options: \{ type: "ARRAY", items: \{ type: "STRING" \} \} \}, required: \["voice", "options"\], propertyOrdering: \["voice", "options"\] \};/, 'style-2: how the creator writes is written down first');
-  assert.match(AI, /const PER = \{ captions: \[0, 20\], words: \[0, 30\]/, 'the member cap it shares its size with: 30 a day, the owner none');
+  assert.doesNotMatch(AI, /const PER = /, '30 Dec 2026: the numbers per action are gone with the app\'s AI (before: 30 a day, the owner none)');
 });
 
 test('studio-ai "style": the prompt gives real examples and says what to learn from them, what to keep and what never to copy', () => {

@@ -41,12 +41,14 @@ test('access: list is open (no text), text / download / chat members only, add /
   assert.match(sql, /'knowledge', 'knowledge', false/);
   assert.match(fn, /expiresIn: 300/);
 });
-test('free only: the app\'s own Gemini key, no paid model or fallback; members counted 30 a day, the owner never stopped', () => {
-  assert.match(fn, /gemini-3\.5-flash-lite,gemini-3\.1-flash-lite,gemini-2\.5-flash-lite/);
-  assert.doesNotMatch(fn, /openai|anthropic|elevenlabs|deepgram|assemblyai|-pro\b/i);
-  assert.match(fn, /MEMBER_DAY = 30/); assert.match(fn, /feature = "knowledge"/);
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): no AI of the app's at all: the member's own assistant answers from the
+   pieces this function finds. Before: the free Gemini models, 30 questions a day for members (MEMBER_DAY). */
+test('no AI of the app: the person\'s own assistant answers; no key, no model, no paid service', () => {
+  assert.doesNotMatch(fn, /generativelanguage|GEMINI_API_KEY|gemini-\d/); assert.doesNotMatch(fn, /openai|anthropic|elevenlabs|deepgram|assemblyai|-pro\b/i);
+  assert.match(fn, /import \{ helper, helperStop \} from "\.\/helper\.ts";/); assert.doesNotMatch(fn, /MEMBER_DAY|rpc\/ai_take/, 'nothing is counted against the app\'s AI');
+  assert.match(fn, /kind: "question"/);
   // the deploy check prints numbers only
-  const st = fn.slice(fn.indexOf('["selftest", "build", "stats"].includes(body.action)'), fn.indexOf('const w = await who(req);\n    if (body.action === "list")'));
+  const st = fn.slice(fn.indexOf('["build", "stats"].includes(body.action)'), fn.indexOf('const w = await who(req);\n    if (body.action === "list")'));
   (st.match(/return out\(req, 200, \{[^\n]*/g) || []).forEach((m) => assert.doesNotMatch(m, /answer: |text: |title/)); assert.ok(st.length > 100);
 });
 test('chunks keep where they came from and stay near the size', () => {
@@ -130,7 +132,7 @@ test('knowledge index: router and answers from the index, no AI', () => {
   assert.match(X.kLine(rows[2]), /^\[3\] Soup \| bob \| Lentil soup \(dish\) \| ingredients: lentils/);
 });
 test('knowledge index: server wiring (owner-only delete clears the index, deep cap, background build)', () => {
-  assert.match(fn, /knowledge_items\?key=like\./); assert.match(fn, /DEEP_MEMBER_DAY = 3/); assert.match(fn, /knowledge_deep/);
+  assert.match(fn, /knowledge_items\?key=like\./); /* 30 Dec 2026: no cap on long questions any more, they cost the app nothing (before: DEEP_MEMBER_DAY = 3) */ assert.doesNotMatch(fn, /DEEP_MEMBER_DAY|knowledge_deep/);
   assert.match(fn, /buildSoon\(\)/); assert.match(fn, /Supabase\.ai\.Session\("gte-small"\)/); assert.match(fn, /rpc\/knowledge_search/);
   const sql = fs.readFileSync(path.join(__dirname, '../supabase/tx/knowledge_index_20261205.sql'), 'utf8');
   assert.match(sql, /enable row level security/); assert.match(sql, /revoke all on public.knowledge_items/); assert.match(sql, /on delete cascade/);

@@ -5,13 +5,15 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const AI = R('supabase/functions/studio-ai/index.ts'), VW = R('studio/video-words.js'), HOME = R('studio/home.js');
 
-test('the server takes one YouTube video from a member, with its own small daily counter and a 15 minute ceiling', () => {
+/* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the person's own assistant opens the link itself, so there is no
+   daily counter for it any more (before: 5 a day each, counted before the app's AI was asked). The 15 minutes stay. */
+test('the server takes one YouTube video from a member and hands the link to their own assistant, with a 15 minute ceiling', () => {
   const w = AI.slice(AI.indexOf('if (body.action === "words") {'), AI.indexOf('if (body.action === "remix") {'));
   assert.match(w, /const w = await who\(req, "words"\); if \(!w\.sub\) return out\(/, 'members only, as before');
-  assert.match(w, /if \(ytm\) \{\n\s*if \(\(await take\(w\.sub, "ytwords", 5\)\) !== "ok"\) return out\(req, 429, \{ error: "limit" \}\);/, '5 a day each, counted before the AI is asked');
+  assert.match(w, /if \(ytm\) \{\n\s*const h = await mine\(req, w, body\)/, 'the person\'s own assistant'); assert.match(w, /links: \[\{ url, what: "the video" \}\]/); assert.doesNotMatch(AI, /"ytwords"/, 'nothing is counted against the app\'s AI');
   assert.match(AI, /const YT_SECS = 900;/);
-  assert.match(w, /videoMetadata: \{ startOffset: "0s", endOffset: YT_SECS \+ "s" \}/, 'only the first 15 minutes are heard');
-  assert.match(w, /return out\(req, 422, \{ error: "yt_unreadable" \}\)/, 'a video YouTube will not show is said, not a crash');
+  assert.match(w, /the first " \+ YT_SECS \/ 60 \+ " minutes\./, 'only the first 15 minutes are asked for'); assert.match(w, /You cannot hear or read it\? Then send why, never a guess\./);
+  assert.match(w, /return out\(req, 422, \{ error: "yt_unreadable", why: z\.body\.why \}\)/, 'a video YouTube will not show is said, not a crash');
   assert.ok(w.indexOf('if (ytm) {') < w.indexOf('(tiktok\\.com|instagram\\.com)'), 'YouTube is looked at before the TikTok and Instagram check');
   const re = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i;
   assert.ok(w.includes(String(re).slice(1, -2)), 'the pattern tested here is the one in the function');
@@ -27,6 +29,6 @@ test('the phone sends a member\'s one YouTube video to "words"; the owner\'s sti
   assert.match(VW, /m === 'yt_unreadable' \? t\('ytNo'\)/);
   for (const k of ['ytWait', 'ytNo', 'oneOnly', 'chOwner', 'bad']) { const m = new RegExp('\\b' + k + ": \\['([^']|\\\\')+', '([^']|\\\\')+', '([^']|\\\\')+'\\]").exec(VW); assert.ok(m, k + ' in EN, DE and ES'); }
   assert.doesNotMatch(HOME, /YouTube works only for the owner/);
-  assert.match(HOME, /txS2: \['TikTok, Instagram or YouTube: everything that is said, as text\. YouTube: 5 videos a day, the first 15 minutes\.'/, 'the limit is said before the tap');
+  assert.match(HOME, /txS2: \['TikTok, Instagram or YouTube: everything that is said, as text\. YouTube: the first 15 minutes\.'/, 'the limit is said before the tap (30 Dec 2026: the 5 a day are gone)');
   assert.match(R('studio/index.html'), /video-words\.js\?v=8/);
 });

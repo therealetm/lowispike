@@ -43,29 +43,26 @@ test('engEchoes: a reading repeated for another text is an echo; the same text t
   assert.strictEqual(E.engEchoFail(f).fails.filter((x) => x === 'sense').length, 1);
 });
 
-test('server: an Editor that copies one reading onto two drafts is asked again for the second, on its own; a distinct reading counts', async () => {
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the reading of each draft comes from the person's own assistant, in
+   the same answer as the draft. There is no lone re-ask any more: a copied reading simply does not count. Before: it was asked again. */
+test('server: a reading that is copied onto a second draft does not count for it; a distinct reading does', async () => {
   const w = W.world(Object.assign({}, W.MAIN, { echo: {} }));
-  const r = await w.call('member', W.req(1)); assert.strictEqual(r.status, 200);
-  const eds = w.st.log.filter((l) => l.kind === 'editor'), lone = eds.filter((l) => (l.prompt.match(/^Draft \d+\.\d+ · /gm) || []).length === 1);
-  const ks = w.st.echoed || []; assert.ok(ks.length >= 1); assert.strictEqual(lone.length, ks.length, 'one lone re-ask per copied reading');
+  const r = await w.tap('member', W.req(1)); assert.strictEqual(r.status, 200);
+  const ks = w.st.echoed || []; assert.ok(ks.length >= 5);
   for (const k of ks) {
-    assert.ok(lone.some((l) => new RegExp('^Draft ' + k.slot + '\\.' + k.cand + ' · ', 'm').test(l.prompt)), 'the copied draft is the one asked again');
-    const vs = W.ofType(r.events, 'verdict').filter((e) => e.data.by === 'editor' && e.data.slot === k.slot && e.data.cand === k.cand);
-    assert.strictEqual(vs.length, 1, 'one verdict per draft'); assert.notStrictEqual(vs[0].data.got, k.got, 'its own reading');
+    const vs = W.ofType(r.events, 'verdict').filter((e) => e.data.slot === k.slot && e.data.cand === k.cand);
+    assert.strictEqual(vs.length, 1, 'one verdict per draft'); assert.strictEqual(vs[0].data.pass, false, 'draft ' + k.slot + '.' + k.cand);
   }
-  /* every final has a reading of its own */
-  const done = W.ofType(r.events, 'done')[0].data, gots = done.texts.filter((x) => x.checked !== false).map((x) => x.point);
-  assert.strictEqual(new Set(gots).size, gots.length);
+  /* the first draft of a part has a reading of its own and counts as before; every text that comes back has its own */
+  assert.ok(W.ofType(r.events, 'verdict').some((e) => e.data.slot === 4 && e.data.cand === 1 && e.data.pass));
+  const done = W.ofType(r.events, 'done')[0].data, gots = done.texts.map((x) => x.point); assert.strictEqual(new Set(gots).size, gots.length);
 });
 
-test('server: when the lone re-ask echoes again, that draft fails as "sense" and never becomes a text', async () => {
-  const w = W.world(Object.assign({}, W.MAIN, { echo: { again: true } }));
-  const r = await w.call('member', W.req(1)); assert.strictEqual(r.status, 200);
-  const ks = w.st.echoed || []; assert.ok(ks.length >= 1);
-  const written = {}; for (const e of r.events) if (e.type === 'draft' || e.type === 'repair') written[e.data.slot + '.' + e.data.cand] = e.data.text;
-  for (const k of ks) {
-    const v = W.ofType(r.events, 'verdict').find((e) => e.data.by === 'editor' && e.data.slot === k.slot && e.data.cand === k.cand);
-    assert.strictEqual(v.data.pass, false); assert.ok(v.data.fails.includes('sense')); assert.match(v.data.reason, /another draft's reading/);
-    assert.ok(!W.ofType(r.events, 'done')[0].data.texts.some((x) => x.slot === k.slot && x.text === written[k.slot + '.' + k.cand]));
-  }
+test('server: a draft with a copied reading fails as "sense" and never becomes a text, also when it would have been good', async () => {
+  const w = W.world(Object.assign({}, W.MAIN, { echo: {} })), good = W.MAIN.drafts[1][1], plain = await W.world(W.MAIN).tap('member', W.req(1));
+  assert.ok(W.ofType(plain.events, 'done')[0].data.texts.some((x) => x.text === good), 'without the copied reading it is the first part\'s text');
+  const r = await w.tap('member', W.req(1)); assert.strictEqual(r.status, 200);
+  const v = W.ofType(r.events, 'verdict').find((e) => e.data.slot === 1 && e.data.cand === 2);
+  assert.strictEqual(v.data.pass, false); assert.ok(v.data.fails.includes('sense')); assert.match(v.data.reason, /another draft's reading/);
+  assert.ok(!W.ofType(r.events, 'done')[0].data.texts.some((x) => x.text === good || (x.alts || []).some((y) => y.text === good)));
 });

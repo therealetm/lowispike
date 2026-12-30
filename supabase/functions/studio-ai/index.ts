@@ -8,22 +8,22 @@
 // of the app's own AI (public.ai_usage) are not touched by any of them; a person may have 12 jobs open and 400 a day.
 //
 //   POST {action:"fill", link, transcript?, lang}  owner only (public.is_app_owner()):
-//        reads the TikTok link (creator, caption, cover, via the tiktok-meta function), tries to fetch the video and have Gemini
-//        transcribe it when no transcript is given, then writes a short strategy. Returns {ok, meta, transcript, transcribed, hook, strategy, why}.
+//        reads the TikTok link (creator, caption, cover, via the tiktok-meta function), tries to fetch the video and has it
+//        written down when no transcript is given, then a short strategy. Returns {ok, meta, transcript, transcribed, hook, strategy, why}.
 //        If TikTok refuses the video download, transcribed=false and the owner pastes the transcript (then the strategy is written from it).
 //   POST {action:"profile", link}  anyone (30 a day per connection): a TikTok / Instagram profile -> {name, handle, bio, avatar, followers}
 //   POST {action:"translate", text, to}  every signed-in member (30 Dec 2026; was: anyone on the app's origin): translates text (max 6000 chars) into en / de / es, or (since
 //        19 Dec 2026) into any language of langs.ts (the same list as studio/langs.js): `to` is a code ("ja") or a full name of the
 //        list ("Japanese", "Italian", "Türkçe"); anything else answers 400 bad_lang. Returns {text, lang (the code)}.
-//   POST {action:"captions", bio, examples:[{hook,text}], clips:[{sec, style}], lang}  every signed-in person, 20 a day (owner: no cap) (24 Nov 2026, Emmanuel: "upload that
+//   POST {action:"captions", bio, examples:[{hook,text}], clips:[{sec, style}], lang}  every member (24 Nov 2026, Emmanuel: "upload that
 //        60-second video and it will automatically be cut ... every chopped up version has a text on screen that's been generated
 //        automatically ... based on the text on screen details that I want ... one is in I form, one is in U form ... one is teaching"):
 //        one text-on-screen line per clip, in the creator's own voice (bio), learning the style from the playlist examples, sized so it
 //        can be read in the clip's seconds. Returns {texts:[...]} in the same order.
-//   POST {action:"spoken", bio, examples, n, avoid, lang} / {action:"transcribe", audio (wav base64, one part of at most ~70 s; 40 parts a day)} / {action:"edit", segs:[{t,d}],
+//   POST {action:"spoken", bio, examples, n, avoid, lang} / {action:"transcribe", audio (wav base64, one part of at most ~70 s)} / {action:"edit", segs:[{t,d}],
 //        target, hook, bio, examples}  every signed-in person (30 Nov 2026, the Spoken videos): texts on screen for talking videos in the
 //        shape of the viral examples; a recording's phrases with times; the phrases to keep for a ~61 s cut (never new words).
-//   POST {action:"words", link}  every signed-in person, 10 a day (owner: no cap) (23 Nov 2026, Emmanuel: "I send a link of a video that I'm about to copy, and it then gives
+//   POST {action:"words", link}  every member (23 Nov 2026, Emmanuel: "I send a link of a video that I'm about to copy, and it then gives
 //        me the transcript, if there is a transcript, or the text on the screen ... and the bio. And then I can translate it"):
 //        a TikTok video -> {caption, author, transcript (spoken words), onscreen (text shown on screen), transcribed}. When the video
 //        file cannot be fetched (Instagram, or TikTok refuses), only the caption comes back and transcribed=false.
@@ -31,7 +31,7 @@
 //   POST {action:"remix", text, samples:[up to 5 of the person's own captions]}  every signed-in member, counted like "words" (16 Dec 2026):
 //        the text in the person's own voice, same meaning, length and language -> {text}. An empty text -> 400 bad_request (nothing counted).
 //   POST {action:"style", text, examples:[up to 25 real texts by ONE creator from the person's Swipe file], notes?, who?, to?, near?:[up to 10 texts of the same playlist]}  every signed-in member,
-//        30 a day (owner: no cap) (16 Dec 2026, Emmanuel: "There's one creator in the swipe file. I want to be able to select him so that now
+//        (16 Dec 2026, Emmanuel: "There's one creator in the swipe file. I want to be able to select him so that now
 //        when I paste in my text, doesn't matter what it is, it will convert it into something he would write"): the text rewritten as that
 //        creator would put it on screen -> {options:[3 strings], voice (how the creator writes, 5 lines)}. An empty text -> 400 bad_request (nothing counted, the phone asks that
 //        way whether this action exists); no examples -> 400 no_examples (nothing counted).
@@ -82,13 +82,14 @@ async function isMember(uid: string, req: Request): Promise<boolean> {
   try { const r = await fetch(url + "/rest/v1/rpc/studio_member_uid", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p: uid }) }); if (r.ok) return (await r.json()) === true; } catch (_e) { /* ask the session instead */ }
   try { const r = await fetch(url + "/rest/v1/rpc/is_studio_member", { method: "POST", headers: { apikey: anon!, Authorization: req.headers.get("authorization") || "", "Content-Type": "application/json" }, body: "{}" }); return r.ok && (await r.json()) === true; } catch (_e) { return false; }
 }
-async function who(req: Request, feature: string): Promise<{ sub: string; max: number; why?: string }> {
-  const PER = { captions: [0, 20], words: [0, 30], spoken: [0, 20], transcribe: [0, 40], edit: [0, 20] } as Record<string, number[]>;   /* [owner (no cap, see take), everyone else] */
-  if (await isOwner(req)) return { sub: "owner", max: PER[feature][0] };
-  const uid = await userId(req); if (!uid) return { sub: "", max: 0 };
-  return (await isMember(uid, req)) ? { sub: uid, max: PER[feature][1] } : { sub: "", max: 0, why: "members_only" };
+/* 30 Dec 2026: no daily number per action any more: they were there for the app's AI, and the person's own assistant does the work now
+   (helper.ts has the one limit: 12 jobs open, 400 a day). `_what` only names the action where it is read. */
+async function who(req: Request, _what: string): Promise<{ sub: string; why?: string }> {
+  if (await isOwner(req)) return { sub: "owner" };
+  const uid = await userId(req); if (!uid) return { sub: "" };
+  return (await isMember(uid, req)) ? { sub: uid } : { sub: "", why: "members_only" };
 }
-/* 22 Nov 2026: Studio shares the app's AI limits (public.ai_usage): translate 20 a day per person, fill 100 a day for the owner */
+/* only the profile autofill is counted here (public.ai_usage): it reads a public page, no AI */
 /* the owner (subject "owner") is counted but never stopped (25 Nov 2026, Emmanuel: "you are capping me, the admin. Don't do that") */
 async function take(subject: string, feature: string, max: number): Promise<string> {
   const free = subject === "owner", NO_CAP = 1_000_000_000;

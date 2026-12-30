@@ -1,85 +1,39 @@
-// ai-media (30 Nov 2026): AI pictures for LOWiSPIKE creators, the first part of Emmanuel's "own Higgsfield":
-//   "it would be cool if they have the option to turn that photo into a generated video of themselves cooking their food ... we know
-//   how they look like ... There are people who just stand there or sit somewhere with the food in front of them, and then it cuts to a
-//   plate ... you see the sweet potato on it, then you see the cheddar on it ... and then it ends with the person taking a bite" and
-//   "generate the image of me sitting in the car, looking into the camera, always slightly different clothes".
-// The project's Gemini key has image models (no video model), so: still pictures here; the phone turns the food pictures into the
-// picture-to-picture video itself. Uses the existing GEMINI_API_KEY secret; the browser never sees it.
+// ai-media: pictures and videos for LOWiSPIKE creators, and the texts of "A video that worked, remade with you" (Remix).
+// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback,
+// ever"): this function holds NO AI key of the app and calls no AI of the app. What it was before that day (Google pictures and Veo videos
+// on the app's key, 1 credit a picture and 20 a video) is in the git history; no credit is taken any more.
 //
-//   POST {action:"plan", food}                      -> {title, steps:[ingredient, ...]} the order a plate is built (no credit)
-//   POST {action:"image", kind:"me"|"food"|"bite", refs:[jpeg base64...], place?, step?, of?, title?, steps?}  -> {image (jpeg base64)}
-//        kind "me":   a new 9:16 photo of the person in the references (their own photos) in `place`
-//        kind "food": the plate with only the first `step` of `steps` on it (refs: the food photo, then the previous step)
-//        kind "bite": the person (refs: their photo, then the finished plate) taking a bite of that food
-// Who pays: the owner (public.is_app_owner) is free; everyone else spends 1 credit per picture (public.ai_credits, server-side only).
+//   TEXTS are one job each for the person's OWN assistant (helper.ts): the request answers 202 {waiting} until the answer is in, 428
+//   {error:"connect_first"} when nobody is connected, 409 app_old without an `ask_id`. Members and the owner only (studio_member_uid).
+//   Every rule (the lists the AI may answer from, the limits, the checks, the instructions) is studio/remix-core.js, copied here as
+//   remix-core.ts (scripts/sync-remix-core.cjs), so the phone and this function judge with one set of rules.
+//   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?}  the order a plate is built. Everybody who is
+//        no member writes down what is on the plate (studio/ai-media.js). A phone with the old Studio sends no room: 409 app_old.
+//   POST {action:"remix_read", words:{transcript, onscreen, caption}, seen?, lang}  -> {read:{hook, hookKind, why, beats:[{k, what}], voice, look, lookSay, moves}}
+//        why a video works, from its words only (no video is sent). Too few words -> 400 too_few_words.
+//   POST {action:"remix_script", read, thing:{name, gives} | {none:true, name}, me:{about, bio, niche, samples[]}, idea?, n?, same?, lang, src}
+//        -> {scenes:[{beat, act, say}], look, lookWhy}  new words on the old shape. `src` (the video's words) is used in code alone, to drop a
+//        scene that repeats five of them in a row; a health claim, a rating or an invented number is dropped too.
+//   POST {action:"remix_hook", read, thing, me, lang, src, scenes, not}  -> {say}  other words for the first scene only.
 //
-// 27 Dec 2026, Remix ("a video that worked, remade with you and your thing"; DECISIONS.md "27 Dec 2026: Remix"). Every rule (the lists
-// the AI may answer from, the limits, the checks, the instructions) is studio/remix-core.js, copied here as remix-core.ts
-// (scripts/sync-remix-core.cjs), so the phone and this function judge with one set of rules:
-//   POST {action:"remix_read", words:{transcript, onscreen, caption}, lang}  -> {read:{hook, hookKind, why, beats:[{k, what}], voice:{pace, tone[], how}, look, lookSay}}
-//        why a video works, from its words only (no video is sent). Too few words -> 400 too_few_words, nothing counted.
-//   POST {action:"remix_script", read, thing:{name, gives}, me:{about, bio, niche, samples[]}, lang, src}  -> {scenes:[{beat, act, say}]}  2 to 4 scenes
-//        new words on the old shape. The writer is given the shape only, never the video's words; `src` (those words) is used
-//        in code alone, to drop a scene that repeats five of them in a row. A scene with a health claim, a rating or an invented
-//        number is dropped too; fewer than two good scenes after a second try -> 502 ai_failed.
-//        Both: members and the owner only (studio_member_uid), no credits, 40 a day each per person, inside the app's daily stop.
-//   Second pass, 27 Dec 2026: remix_read also takes `seen` {sec, timed:[{t, text}], cuts[], energy, frame} (what studio-ai "words" with
-//        `watch` noted while it wrote the words down) and answers with seconds per beat, words per second (counted here), cuts, energy
-//        and the first picture's set-up in words. remix_script takes `n` (2, 3 or 4 scenes; 2 = about 15 seconds) and also answers
-//        {look, lookWhy}: the setting that fits the person's thing. New: {action:"remix_hook", read, thing, me, lang, src, scenes, not}
-//        -> {say}: other words for the first scene only (counted as remix-script). image kind "scene" takes `frame` (that set-up, in
-//        words; a picture of the other video is never sent or accepted) and, for the look "drama", show:false (no thing, no photo of it).
-//   Third pass, 27 Dec 2026 ("Start from a photo", the thing is optional): remix_script and remix_hook take thing:{none:true, name}
-//        (only what the video is about; nothing is shown or sold) and `idea` (one sentence of what happens). A read with free:true
-//        (no analysed video) may ask for 1 to 4 scenes. image kind "scene" takes show:false for any look: then refs are only the
-//        person's own photos. "Continue this clip" is the video action with the earlier clip's last picture; no new action.
-//   POST {action:"image", kind:"scene", refs:[the person's own photo(s)..., their thing], nMe, look, act, thing}  -> {image}   1 credit
-//        a scene's first picture: an ordinary phone photo of that person with that thing in the chosen look.
-//   POST {action:"video", kind:"scene", image, say, act, pace, tone[], lang}  -> {op}   20 credits, as every video
-//        the scene from its first picture: the person says `say` (at most 20 words; a health claim or a rating -> 400 claim, nothing taken).
-//   27 Dec 2026 (lead's review): every video request may carry `rid` (16 to 40 of a-z0-9, made by the phone and saved before it asks);
-//        POST {action:"video_find", rid} -> {op} the person's own job with that name ("" when there is none), so a reloaded page
-//        fetches a video that was already paid for (public.ai_jobs.rid, supabase/tx/ai_jobs_rid_20261227.sql).
-//   27 Dec 2026 (evening, "one screen, a generator"; DECISIONS.md): the phone asks with one tap now, the actions are the same ones.
-//        New in what they take: remix_read's `seen` carries `moves` [{t, what}] (what the body does, in words; nothing about who),
-//        kept in the read and given to the script writer scene by scene; remix_script may ask for 1 scene for any video (8 seconds);
-//        image kind "scene" takes same:true (the set-up's kind of place is kept: a car stays a car) and prev:true (the last photo is
-//        this video's own first picture, so its clips keep their clothes, place and light); video kind "scene" takes `energy`,
-//        `moves` [the body's moves for that clip, in words] and silent:true (nobody speaks: `act` says what happens; with neither
-//        `act` nor `moves` the picture only comes alive). No picture or frame of another video is sent or accepted, as before.
-//        Google refusing the app's key (no billing, no model) answers 503 no_quota or no_model for pictures AND videos alike, with
-//        nothing taken; the owner (and only the owner) also gets `detail`, Google's own words, so the screen can say what to switch on.
-//   27 Dec 2026 (night, "which model makes it, and your own key"; DECISIONS.md). The list of video models is remix-core (MODELS).
-//   POST {action:"models", own?}  -> {models:[{id, provider, name, secs, credits, picture, own}]}   the models that are ON for this
-//        person, in the list's order. A model is on when its provider's key is on the server (GEMINI_API_KEY for the app's own road,
-//        FAL_KEY for the model marketplace) and the owner has not switched it off (AI_MODELS_OFF: ids with commas between them), or
-//        when the person sent their own key for that provider. No key anywhere: not listed. Members and the owner only, like the
-//        other Studio texts; it costs nothing and nobody outside is asked.
-//   video takes `model` (none: "veo", the app's own road, so nothing changes for anyone who never chooses) and takes THAT model's
-//        credits. image kind "scene" takes `model` too: with a marketplace model the first picture is made by the marketplace's
-//        picture model (RC.FAL_IMAGE), from the person's own photos only, as before.
-//   `own`: {fal: "..."} or {google: "..."}, the person's OWN key for that provider, sent by the phone inside the one request that
-//        needs it (models, image, video, video_status). Members and the owner only. With it the request runs on THEIR account and
-//        takes 0 credits; the app's key and the app's credits are not touched. The key is used for that one request and nothing
-//        else: never stored, never logged, never echoed, never in the job row, and what a provider answers is cleaned of it
-//        (RC.noKey) before it goes anywhere. Not shaped like a key, or refused by the provider: 401 own_key. Their account there has
-//        no money: 402 own_money. Nothing is taken either way. Never the app's key in place of theirs and never theirs in place of
-//        the app's: a job is fetched with the key it was started with (ai_jobs.own), whatever else the request carries.
-//   Every video is a row in ai_jobs BEFORE its provider is asked: {op: a short name of ours ("veo/..." or "fal/..."), uid, paid,
-//        rid, provider, model, own}. What the provider calls the job (ref) and where its result is (result) are written into the row
-//        when the provider has answered (supabase/tx/ai_jobs_provider_20261227.sql). A provider that says no closes the row, and
-//        what it held is given back ONCE (only the request that finds the row still running gets it). A row whose provider never
-//        answered within JOB_GRACE is closed and given back the same way when the phone asks for it (video_find, video_status).
-//        Rows from before that night are named after Google's own job and are fetched as they always were.
-//   30 Dec 2026 ("Zero Gemini in Creator. No silent Gemini fallback, ever"; DECISIONS.md "the Creator Studio has no AI of its own"):
-//        the texts (remix_read, remix_script, remix_hook, and "plan" from the Studio, room:"studio") are jobs for the person's OWN assistant
-//        (helper.ts: 202 {waiting} until its answer is in, 428 connect_first when nobody is connected). Pictures and videos are made by
-//        that assistant too (studio-mcp jobs); here only the person's own marketplace key (own.fal) still makes them, on their own
-//        account. The app's keys make no picture and no video any more, no credit is taken, and Google is asked for neither.
-//        This function holds no AI key of the app and calls no AI of the app. "plan" is for members (their assistant reads the photo);
-//        everybody else writes down what is on the plate (studio/ai-media.js). A phone that still has the old Studio sends "plan"
-//        without room and is told that its app is old.
-// Deploy: the SQL first (ai_jobs_provider_20261227.sql), then functions deploy ai-media (it checks the session itself).
+//   PICTURES AND VIDEOS are made by that assistant too (studio-mcp jobs). Here only the person's OWN marketplace key still makes them:
+//   `own`: {fal:"..."}, sent by the phone inside the one request that needs it (models, image, video, video_status). The request runs on THEIR
+//        account. The key is used for that one request and nothing else: never stored, never logged, never echoed, never in the job row,
+//        and what the marketplace answers is cleaned of it (RC.noKey). No key: 503 not_configured, never a key of the app's in its place.
+//        Not shaped like a key, or refused: 401 own_key. No money on their account there: 402 own_money.
+//   POST {action:"models", own}  -> {models:[{id, provider, name, secs, credits, picture, own}]}  what their key opens; nobody outside is asked.
+//   POST {action:"image", kind:"me"|"food"|"bite"|"scene", refs:[jpeg base64...], own, ...}  -> {image, mime}
+//        "me": a new 9:16 photo of the person in the references in `place`; "food": the plate with only the first `step` of `steps`; "bite": the
+//        person taking a bite; "scene": a scene's first picture (`model`, nMe, look, act, thing, show, frame, same, prev), from the person's own photos only.
+//   POST {action:"video", kind:"broll"|"talk"|"food"|"scene", image, model, own, rid?, ...}  -> {op}   8 seconds from a picture. "scene" says `say` (at most
+//        20 words; a health claim or a rating -> 400 claim). `rid` is the name the phone gave the request before it asked, so a reloaded page
+//        finds its job again: {action:"video_find", rid} -> {op}.
+//   POST {action:"video_status", op, own}  -> {done:false} | {done:true, video (base64), mime} | {done:true, failed:true, why?}
+//        Every video is a row in ai_jobs BEFORE the marketplace is asked; what it calls the job and where its result is are written into the
+//        row afterwards (supabase/tx/ai_jobs_provider_20261227.sql). A row nobody answered within JOB_GRACE is closed. A job from before 30 Dec
+//        2026 cannot be fetched any more: it is closed and the credits it held go back, once.
+//   POST {action:"credits"}  -> {owner, credits, picture:0, video:0}
+// Deploy: supabase/tx-functions.txt (it checks the session itself).
 import RC from "./remix-core.ts";
 import { helper, helperStop } from "./helper.ts";
 const ORIGINS = [/^https:\/\/therealetm\.github\.io$/, /^https:\/\/(www\.)?lowispike\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, /^capacitor:\/\/localhost$/];
@@ -118,7 +72,6 @@ type Me = { uid: string; owner: boolean };
 type Way = { provider: string; key: string; own: boolean };
 type Stop = { stop: string; status: number };
 type Model = { id: string; provider: string; credits: number; fal?: { app: string } };
-const modelsOff = () => (Deno.env.get("AI_MODELS_OFF") || "").split(",").map((x) => x.trim()).filter(Boolean);
 const sentKey = (b: Record<string, unknown>, provider: string) => b.own && typeof b.own === "object" ? (b.own as Record<string, unknown>)[provider] : undefined;
 /* 30 Dec 2026: the person's own marketplace key, theirs and only theirs (members and the owner), or nothing. There is no key of the
    app's behind it: without one the answer is 503 not_configured, and the page's other way is the person's own assistant. */
@@ -168,7 +121,7 @@ type End = { wait?: boolean; failed?: boolean; why?: string; file?: string; auth
 async function falStart(m: Model, prompt: string, image: string, way: Way): Promise<Started> {
   const r = await fetch("https://queue.fal.run/" + m.fal!.app, { method: "POST", headers: { Authorization: "Key " + way.key, "Content-Type": "application/json" }, body: JSON.stringify(RC.falInput(m, prompt, image)) });
   const t = await r.text();
-  if (!r.ok) { const no = falNo(r.status, t); if (!no && !way.own) console.error("fal", m.id, r.status, RC.noKey(t, way.key).slice(0, 300)); throw provNo(way, no || "ai_failed", t); }
+  if (!r.ok) { const no = falNo(r.status, t); throw provNo(way, no || "ai_failed", t); }
   let j: Record<string, unknown> = {}; try { j = JSON.parse(t) || {}; } catch (_e) { j = {}; }
   const ref = RC.falUrl(j.status_url), result = RC.falUrl(j.response_url);
   if (!ref || !result) throw new Error("ai_failed");
@@ -207,7 +160,7 @@ async function falEnd(job: { result?: string }, ref: string, way: Way): Promise<
 async function falImage(prompt: string, refs: string[], way: Way): Promise<{ data: string; mime: string } | null> {
   const r = await fetch("https://fal.run/" + RC.FAL_IMAGE.app, { method: "POST", headers: { Authorization: "Key " + way.key, "Content-Type": "application/json" }, body: JSON.stringify(RC.falImageInput(prompt, refs)) });
   const t = await r.text();
-  if (!r.ok) { const no = falNo(r.status, t); if (no) throw provNo(way, no, t); if (!way.own) console.error("fal", "image", r.status, RC.noKey(t, way.key).slice(0, 300)); return null; }
+  if (!r.ok) { const no = falNo(r.status, t); if (no) throw provNo(way, no, t); return null; }
   let j: Record<string, any> = {}; try { j = JSON.parse(t) || {}; } catch (_e) { j = {}; }
   const u = String(j?.images?.[0]?.url || ""), m = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(u);
   if (m) return { data: m[2], mime: m[1] };
@@ -388,7 +341,7 @@ Deno.serve(async (req) => {
     /* 27 Dec 2026 (night): which models are on for this person; nothing is asked outside and nothing is taken */
     if (b.action === "models") {
       if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
-      return out(req, 200, { ok: true, models: RC.modelsOn({ google: "", fal: RC.ownKey("fal", sentKey(b, "fal")) ? "own" : "" }, modelsOff()), off: [] });
+      return out(req, 200, { ok: true, models: RC.modelsOn({ google: "", fal: RC.ownKey("fal", sentKey(b, "fal")) ? "own" : "" }), off: [] });
     }
     if (b.action === "credits") {
       const r = await sr("/rest/v1/ai_credits?select=credits&uid=eq." + me.uid);

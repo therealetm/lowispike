@@ -4,7 +4,7 @@
    studio/inbox.js, studio/home.js), many links pasted at once into the one-line field, and the queue's how:"full" for short videos
    (supabase/functions/tx: caption, said, on screen, shown). */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const { edgeSource } = require('./lib-edge-source.cjs');
+const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const INB = R('studio/inbox.js'), HOME = R('studio/home.js'), VW = R('studio/video-words.js'), SH = R('studio/index.html'), TX = R('supabase/functions/tx/index.ts');
 const LISTS = JSON.parse(R('studio/inbox.json'));
@@ -130,11 +130,13 @@ test('another phone: the list that is already running is found by its first link
   P.tap('go'); await flush(); assert.strictEqual(P.calls.filter((c) => c.action === 'start').length, 0);
 });
 
-test('Google\'s wait is said; a refused start says why and leaves the button; a missing or broken file shows nothing at all', async () => {
+/* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the words come from the person's own assistant, so the queue rests while nobody is
+   connected (it says that) or while the assistant has enough to do ("A short break"). Before: "Google's free limit says wait". */
+test('the queue\'s break is said; a refused start says why and leaves the button; a missing or broken file shows nothing at all', async () => {
   const soon = new Date(Date.now() + 600000).toISOString();
   const A = load({ tx: () => Promise.resolve({ ok: true, jobs: [JOB({ done: 5 })], wait: { until: soon, kind: 'reset' } }) });
   A.IN.mountCard(A.host); await flush();
-  assert.match(A.host.innerHTML, /<small>Google&#39;s free limit says wait\. It goes on by itself\.<\/small>|<small>Google's free limit says wait\. It goes on by itself\.<\/small>/); assert.match(A.host.innerHTML, /<div class="vw-bar">/);
+  assert.match(A.host.innerHTML, /<small>A short break\. It goes on by itself\.<\/small>/); assert.doesNotMatch(INB, /Google's free limit/); assert.match(INB, /w\.kind === 'connect' && window\.StudioHelper \? window\.StudioHelper\.why\('connect_first'\)/, 'nobody connected: said as that'); assert.match(A.host.innerHTML, /<div class="vw-bar">/);
   const B = load({ tx: (b) => (b.action === 'start' ? Promise.reject(new Error('owner_only')) : Promise.resolve({ ok: true, jobs: [] })) });
   B.IN.mountCard(B.host); await flush(); B.tap('go'); await flush();
   assert.deepStrictEqual(B.toasts, ['This is only open for the app owner for now.']); assert.match(B.host.innerHTML, /data-in="go"[^>]*>Start</); assert.ok(!('lowi.studio.inbox.v1' in B.store));
@@ -168,11 +170,14 @@ test('the Download tab gives the card its place, for the owner only, and the scr
 function world(o) {
   o = o || {};
   const SB = 'https://fixture.supabase.test', log = { gem: [], web: [], bg: [] };
+  /* 30 Dec 2026: the owner's own assistant writes the words down; log.gem holds the tasks it got. o.gem: the words, or {why}. Before: Gemini's requests. */
+  const own = ownAi((ask) => { log.gem.push(ask); const a = o.gem ? o.gem(ask) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.'; return a.why ? a : { text: a }; }, { on: !o.alone, later: !!o.later });
   const tables = { tx_jobs: [], tx_items: [], tx_cfg: [{ id: 1, tick: 'tick-fixture', busy_until: '2000-01-01T00:00:00.000Z', wait_until: null, wait_kind: null }] };
   const cond = (col, expr) => {
     const i = expr.indexOf('.'), op = expr.slice(0, i), v = expr.slice(i + 1);
     if (op === 'eq') return (r) => String(r[col]) === v; if (op === 'neq') return (r) => String(r[col]) !== v;
     if (op === 'gt') return (r) => Number(r[col]) > Number(v); if (op === 'lt') return (r) => String(r[col]) < v;
+    if (op === 'not') { const f = cond(col, v); return (r) => !f(r); }
     if (op === 'in') { const set = new Set(v.replace(/^\(|\)$/g, '').split(',').map((x) => x.replace(/^"|"$/g, ''))); return (r) => set.has(String(r[col])); }
     throw new Error('world db: ' + op);
   };
@@ -197,16 +202,17 @@ function world(o) {
   const res = (status, body, headers) => new Response(typeof body === 'string' || body instanceof Uint8Array ? body : JSON.stringify(body), { status, headers: headers || { 'content-type': 'application/json' } });
   const page = (h, desc, src) => '<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">' + JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': { itemInfo: { itemStruct: { author: { uniqueId: h }, desc, video: { playAddr: src } } } } } }) + '</script></html>';
   async function fetchX(url, init) {
-    init = init || {}; const u = String(url), h = init.headers || {}, auth = h.Authorization || h.authorization || '';
+    init = init || {}; const mine = await own.route(url, init); if (mine) return mine; const u = String(url), h = init.headers || {}, auth = h.Authorization || h.authorization || '';
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
-    if (u.startsWith(SB + '/auth/v1/user')) return auth === 'Bearer own' ? res(200, { id: 'owner-1' }) : res(401, {});
+    if (u.startsWith(SB + '/auth/v1/user')) return auth === 'Bearer own' ? res(200, { id: '00000000-0000-4000-8000-000000000001' }) : res(401, {});
     if (u.startsWith(SB + '/rest/v1/rpc/is_app_owner')) return res(200, auth === 'Bearer own');
     if (u.startsWith(SB + '/rest/v1/')) {
       /* the real database refuses half an emoji (tools: checked on Postgres 23 Dec 2026, "invalid input syntax for type json") */
       if (/\\ud[89ab][0-9a-f]{2}(?!\\ud[c-f])/.test(String(init.body || ''))) return res(400, { message: 'invalid input syntax for type json' });
       const r = rest(init.method || 'GET', u.slice((SB + '/rest/v1/').length), body); return res(r.status, r.body); }
     if (u.startsWith(SB + '/functions/v1/tx')) return res(200, { ok: true });
-    if (u.startsWith('https://generativelanguage.googleapis.com/')) { log.gem.push(body); return res(200, { candidates: [{ content: { parts: [{ text: o.gem ? o.gem(body) : 'SPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.' }] }, finishReason: 'STOP' }], usageMetadata: {} }); }
+    /* the owner's asks are rows too: the function takes a failed one away so that the next try asks anew */
+    assert.ok(!/generativelanguage/.test(u), 'the app\'s AI is never asked');
     log.web.push(u); if (o.web) { const w = await o.web(u, init, { res, page }); if (w) return w; }
     if (/^https:\/\/vm\.tiktok\.com\/full1\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'https://v16.tiktokcdn.test/a.mp4'), { 'content-type': 'text/html', 'set-cookie': 'tt=1; Path=/' });
     if (/^https:\/\/vm\.tiktok\.com\/nofile\//.test(u)) return res(200, page('sunny.kitchen.demo', 'Only the caption can be read here', ''), { 'content-type': 'text/html' });
@@ -226,7 +232,7 @@ function world(o) {
     return { status: r.status, j: await r.json() };
   };
   const tick = () => call('', { action: 'tick' }, { 'x-tick': 'tick-fixture' });
-  return { tables, log, call, tick };
+  return { tables, log, call, tick, own };
 }
 
 test('server: a how:"full" list keeps the caption, what is said, the text on screen and what is shown; without the file the caption alone', async () => {
@@ -240,11 +246,11 @@ test('server: a how:"full" list keeps the caption, what is said, the text on scr
   assert.strictEqual(a.text, 'CAPTION:\nStuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb\n\nSPOKEN:\n-\nON SCREEN:\n4 pointed peppers\n300 g turkey mince\nSHOWN:\n1. Peppers are halved.\n2. Mince is browned.');
   assert.strictEqual(a.title, '@sunny.kitchen.demo: Stuffed peppers 🌶️ Recipe: 4 peppers, 300 g mince, bake 25 min #lowcarb', 'the name the creators are filed by');
   assert.deepStrictEqual([b.status, b.how, b.text], ['done', 'caption', 'Only the caption can be read here']); assert.match(b.error, /^TikTok did not share the video, so this is the caption only/);
-  /* the AI was asked once, for the three parts, with the video file */
+  /* the assistant was asked once, for the three parts, with the video file */
   assert.strictEqual(P.log.gem.length, 1);
-  const parts = P.log.gem[0].contents[0].parts; assert.strictEqual(parts[0].inlineData.mimeType, 'video/mp4');
-  assert.match(parts[1].text, /^Watch this short video and write down three things\./); for (const hd of ['SPOKEN:', 'ON SCREEN:', 'SHOWN:']) assert.ok(parts[1].text.includes('\n' + hd + '\n'), hd);
-  assert.match(parts[1].text, /Do not translate, do not summarise and do not add anything that is not in the video/);
+  const ask = P.log.gem[0]; assert.deepStrictEqual([ask.uid, ask.kind, ask.files.length, ask.files[0].mime], ['00000000-0000-4000-8000-000000000001', 'listen', 1, 'video/mp4']);
+  assert.match(ask.prompt, /^Watch this short video and write down three things\./); for (const hd of ['SPOKEN:', 'ON SCREEN:', 'SHOWN:']) assert.ok(ask.prompt.includes('\n' + hd + '\n'), hd);
+  assert.match(ask.prompt, /Do not translate, do not summarise and do not add anything that is not in the video/);
   const job = P.tables.tx_jobs[0]; assert.deepStrictEqual([job.status, job.done, job.failed, job.total, job.kind, job.source], ['done', 2, 0, 2, 'links', 'https://vm.tiktok.com/full1/']);
 });
 
@@ -254,7 +260,7 @@ test('server: every other job is written down exactly as before (the spoken word
   assert.deepStrictEqual(P.tables.tx_items.map((i) => i.how), ['']);
   for (let i = 0; i < 4 && P.tables.tx_items.some((x) => x.status === 'pending'); i++) await P.tick();
   assert.deepStrictEqual([P.tables.tx_items[0].status, P.tables.tx_items[0].how, P.tables.tx_items[0].text], ['done', 'spoken', 'Hello and welcome.']);
-  assert.match(P.log.gem[0].contents[0].parts[1].text, /^Write down every word that is spoken in this video/);
+  assert.match(P.log.gem[0].prompt, /^Write down every word that is spoken, exactly as said, in the video's own language: from its own subtitles if it has them/);
   const Q = world();
   const r = await Q.call('own', { action: 'start', text: 'https://vm.tiktok.com/full1/ https://www.youtube.com/watch?v=abcdefghijk', want: 0, how: 'full' });
   assert.strictEqual(r.status, 200, 'the rows of one insert carry the same keys');
@@ -294,11 +300,19 @@ test('server: a video that breaks the run costs only itself: it goes behind the 
   assert.ok(TX.indexOf('it.tries++; await patchItem') < TX.indexOf('r = await step(it, job)'), 'counted first');
 });
 
-test('server: a TikTok page that never answers is given up by the time limit, the others are done first, and Google\'s wait costs no try', async () => {
+test('server: a TikTok page that never answers is given up by the time limit, the others are done first, and waiting for the assistant costs no try', async () => {
   const P = world({ AbortSignal: { timeout: () => { const c = new AbortController(); setTimeout(() => c.abort(), 25); return c.signal; } }, web: (u, i) => (u === V(1) ? new Promise((_r, no) => i.signal.addEventListener('abort', () => no(new Error('timeout')))) : null) });
   await P.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await run(P, 6);
   assert.deepStrictEqual(P.tables.tx_items.map((i) => [i.status, i.tries]), [['failed', 4], ['done', 1]]);
-  assert.match(TX, /if \(r === "wait"\) await patchItem\(it\.id, \{ tries: it\.tries - 1 \}\);/);
+  assert.match(TX, /if \(r !== "ok"\) \{ await patchItem\(it\.id, \{ tries: it\.tries - 1 \}\); out4\.push\(it\.id\); \}/);
+  /* run, 30 Dec 2026: the assistant answers later: the first look hands the videos over and takes no try, the next one brings the words home without
+     fetching the videos again; nobody connected: the queue rests, says so, and nothing is lost */
+  const Q = world({ later: true }); await Q.call('own', { action: 'start', text: V(1) + ' ' + V(2), want: 0, how: 'full' }); await Q.tick();
+  assert.deepStrictEqual(Q.tables.tx_items.map((i) => [i.status, i.tries]), [['pending', 0], ['pending', 0]]); assert.strictEqual(Q.log.gem.length, 2, 'both are out at once'); const web = Q.log.web.length;
+  await run(Q, 2); assert.deepStrictEqual(Q.tables.tx_items.map((i) => i.status), ['done', 'done']); assert.strictEqual(Q.log.gem.length, 2, 'asked once each'); assert.strictEqual(Q.log.web.length, web, 'and fetched once each');
+  assert.match(Q.tables.tx_items[0].text, /^CAPTION:\nStuffed peppers/, 'the caption waited with the job');
+  const N = world({ alone: true }); await N.call('own', { action: 'start', text: V(1), want: 0, how: 'full' }); await N.tick();
+  assert.deepStrictEqual([N.tables.tx_items[0].status, N.tables.tx_items[0].tries, N.tables.tx_cfg[0].wait_kind], ['pending', 0, 'connect']); assert.ok(Date.parse(N.tables.tx_cfg[0].wait_until) - Date.now() < 125000, 'it looks again within two minutes');
 });
 
 test('server: the owner sees every video of a list and can leave one out or try it again; nobody else can', async () => {

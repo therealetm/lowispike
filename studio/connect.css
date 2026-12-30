@@ -241,4 +241,4 @@ html.st-hub .sh-bar{bottom:calc(var(--nav-b,72px) + 8px)}
 html.sh-on .st-page .st-pg-b{padding-bottom:calc(56px + var(--sh-h,64px) + env(safe-area-inset-bottom,0px))}
 html.sh-on.st-hub.st-menu #st.ld-shell{padding-bottom:calc(var(--nav-b,72px) + var(--sh-h,64px) + 28px)!important}
 html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
-.sh-bar.is-cam{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 66px)}.sh-bar.is-cam.is-rec{display:none}
+.sh-bar.is-cam{bottom:auto;top:calc(var(--st-sat,env(safe-area-inset-top,0px)) + 66px)}.sh-bar.is-cam.is-rec{display:none}

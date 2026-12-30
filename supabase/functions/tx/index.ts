@@ -154,7 +154,7 @@ async function hear(it: any, job: any, part: string, prompt: string, get: () => 
     let m: any = { keep: had };
     if (!h.known) { m = await get(); if (typeof m === "string") return miss("fail", m); }
     const r = await h.ask("listen", { kind: "listen", place: "saved videos, Creator Studio", prompt, schema: TEXT, lang: "the video's own language", ...m });
-    return { ok: true, text: sound(String(r.text || "")).trim().slice(0, 400_000), kind: "", msg: "", keep: had };
+    return { ok: true, text: sound(String(r.text || "")).trim().slice(0, 400_000), kind: "", msg: "", keep: had || m.keep || null };
   } catch (e) {
     const z = helperStop(e); if (!z) throw e;
     if (z.status === 202) return miss("wait");

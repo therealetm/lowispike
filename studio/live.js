@@ -256,8 +256,9 @@
       if (my !== R) return;
       if (x.r.status === 401 || x.r.status === 403) { my.ended = true; clearInterval(TICK); VM = null; ANS = null; paint(); if (HOOK.gate) HOOK.gate(); emit('done', {id: my.id, state: 'gate'}); return; }
       var j = x.j || {};
-      /* knowledge's 429: {error:'daily'} = today's questions are used up, {error:'limit'} = the AI is full (integration, 10 Dec 2026) */
-      var why = x.r.status === 429 ? (j.error === 'daily' ? 'askDaily' : 'busy') : 'ai_failed';
+      /* 30 Dec 2026: the person's own assistant answers; what stopped it is said as it is (before: only "today's questions are used up"
+         and "the AI is full", the app's own limits, which are gone) */
+      var why = {connect_first: 'askOff', helper_failed: 'askFail', stopped: 'askStop', helper_full: 'helper_full', helper_day: 'helper_day', app_old: 'app_old'}[j.error] || (x.r.status === 429 ? 'busy' : 'ai_failed');
       if (!x.r.ok || !j.ok) { VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'fail', p: {}}}, lang()); VM = C.liveReduce(VM, {type: 'error', data: {error: why}}, lang()); ANS = null; }
       else {
         VM = C.liveReduce(VM, {type: 'step', data: {id: 'misty', state: 'ok', p: {}}}, lang()); VM.state = 'ok';

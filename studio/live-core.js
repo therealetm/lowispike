@@ -103,6 +103,10 @@
     helper_full: ['Your AI already has a lot to do. Let it finish first, then tap again.', 'Deine KI hat schon viel zu tun. Lass sie erst fertig werden, dann tipp nochmal.', 'Tu IA ya tiene mucho que hacer. Deja que termine y toca otra vez.'],
     helper_day: ['That is all your AI takes from here today. More tomorrow.', 'Mehr nimmt deine KI heute von hier nicht an. Morgen geht\'s weiter.', 'Tu IA no acepta más desde aquí por hoy. Mañana hay más.'],
     app_old: ['Close the app and open it again, then it works.', 'Schließ die App und öffne sie neu, dann geht es.', 'Cierra la app y ábrela de nuevo, así funciona.'],
+    /* the same for a question (Ask): there are no texts to speak of */
+    askOff: ['Connect your AI once, then it answers here.', 'Verbinde einmal deine KI, dann antwortet sie hier.', 'Conecta tu IA una vez y te responde aquí.'],
+    askFail: ['Your AI could not answer this one. Ask again.', 'Darauf konnte deine KI nicht antworten. Frag nochmal.', 'Tu IA no pudo responder a esto. Pregunta otra vez.'],
+    askStop: ['Stopped. Ask again whenever you like.', 'Gestoppt. Frag einfach nochmal, wann du willst.', 'Detenido. Pregunta otra vez cuando quieras.'],
     stopped: ['Stopped. Finished texts stay.', 'Gestoppt. Fertige Texte bleiben.', 'Detenido. Los textos terminados se quedan.']
   };
   function fill(s, p) { s = String(s == null ? '' : s); p = p || {}; return s.replace(/\{(\w+)\}/g, function (m, k) { return p[k] == null ? '' : String(p[k]); }); }

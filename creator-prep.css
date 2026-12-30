@@ -44,3 +44,9 @@
 .cpg-form .r2-fl { margin-top: 10px; }
 .cpg-made { margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .08); font-weight: 650; }
 .cpg-made.ok { background: rgba(94, 234, 212, .16); }
+/* 30 Dec 2026: the page of somebody who already has an account */
+.cpg-form textarea { width: 100%; min-height: 96px; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; font: inherit; font-size: 17px; line-height: 1.4; color: inherit; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .2); resize: vertical; }
+.cpg-form textarea:focus-visible { outline: 3px solid #5eead4; outline-offset: 2px; }
+.cpg-added { margin: 8px 0 0; padding: 0 0 0 18px; font-weight: 500; font-size: 15px; line-height: 1.5; }
+.cpg-added li { overflow-wrap: anywhere; }
+.cpg-made small { display: block; margin-top: 8px; font-weight: 500; opacity: .85; }

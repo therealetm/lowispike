@@ -508,7 +508,7 @@ test('no new network call, no new stored state, no build id touched', () => {
     /* the page's drawing and the rule: pure */
     assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sessionStorage|navigator\.sendBeacon/.test(code(core)));
     /* the editor: the same four functions of the database, the one import call, the one upload */
-    assert.deepEqual([...new Set([...code(guide).matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]))].sort(), ['page_kit_me', 'page_kit_set', 'page_me', 'page_set']);
+    assert.deepEqual([...new Set([...code(guide).matchAll(/rpc\('([a-z_]+)'/g)].map(m => m[1]))].sort(), ['page_fill_answer', 'page_fill_me', 'page_kit_me', 'page_kit_set', 'page_me', 'page_set']);   /* 30 Dec 2026: + the note about links the team brought over (tests/page-fill-20261230.test.cjs) */
     assert.equal(count(code(guide), /\bfetch\(/g), 1); assert.equal(count(code(guide), /io\(\)\.upload\(/g), 1); assert.equal(count(code(guide), /localStorage\.(setItem|getItem|removeItem)\(/g), 3, 'only the guide\'s draft, as before');
     /* the page: opening a box asks nobody */
     const box = between(pp, '    function dropBox(st) {', '    const boxed = '); assert.ok(!/fetch\(|rpc\(|\.from\(|localStorage/.test(box));

@@ -114,7 +114,9 @@
     /* ---------- member sheet row (owner only) ---------- */
     function memberRow(uid) {
         const t = L(), k = C.isKicked(ST.kicks, uid);
-        return '<div class="oa-mem" data-uid="' + esc(uid) + '"><small>' + esc(t.ownerRow) + '</small>' + (k
+        /* 30 Dec 2026: "Fill their link page" (creator-prep.js), for somebody the owner has a yes from */
+        const page = !k && window.LowiCreatorPrep && LowiCreatorPrep.rowHTML ? LowiCreatorPrep.rowHTML(uid) : '';
+        return '<div class="oa-mem" data-uid="' + esc(uid) + '"><small>' + esc(t.ownerRow) + '</small>' + page + (k
             ? '<span>' + esc(t.kickedOne) + '</span><button class="r2-btn ghost" data-oa="unkick" data-ids="' + esc(uid) + '">' + esc(t.unkick) + '</button>'
             : '<button class="r2-btn ghost" data-oa="kick" data-ids="' + esc(uid) + '">' + esc(t.kickOne) + '</button>') +
             '<button class="r2-btn ghost oa-danger" data-oa="del" data-ids="' + esc(uid) + '">' + esc(t.delOne) + '</button></div>';

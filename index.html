@@ -438,7 +438,9 @@ html.rd-p1.rd-home #tab-home{padding-bottom:calc(env(safe-area-inset-bottom,0px)
       var b = c[i]; if (b.classList.contains('rdA-back')) continue;
       var t = txt(b), cls = String(b.className || '');
       var hit = CLOSE_RE.test(t) || /(^|[-_\s])(back|close|x)([-_\s]|$)/i.test(cls) || b.hasAttribute('data-close') || /^(x|close|back)$/i.test(b.getAttribute('data-x') || '');
-      if (hit && shown(b) && b.getBoundingClientRect().top < top) return b;
+      /* 30 Dec 2026: a page's own Back that the shared one stands in for (bottom-close.js .lw-bx-src, invisible on purpose) is still its Back:
+         without this a second button lay on top of it and showed for a moment whenever a text field was tapped */
+      if (hit && (b.classList.contains('lw-bx-src') ? b.getClientRects().length > 0 : shown(b)) && b.getBoundingClientRect().top < top) return b;
     }
     return null;
   }

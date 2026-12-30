@@ -376,7 +376,9 @@ test('wiring: one way in, the long form is gone, one filled button, 48 px target
        list's only filled button, "Add your links", which a member sees while the page is still empty */
     /* 25 Dec 2026 ("the editor is the box"): a fourth place, "Done" while two boxes change places; it stands in the foot INSTEAD of
        the screen's own filled button (d.foot), so a screen still has one */
-    assert.equal((g.match(/ld-btn--primary/g) || []).length, 4); assert.ok(g.includes("(d.foot || '') + (!d.foot && d.go ? '<button type=\"button\" class=\"ld-btn ld-btn--primary ld-btn--block pk-next\" data-g=\"next\"'"));
+    assert.equal((g.match(/ld-btn--primary/g) || []).length, 5);   /* 30 Dec 2026: + the note about links the team brought over; it never stands on the screen together with the list's own one */
+    assert.match(g, /const fl = g\.page === 'ok' && !g\.unsaved \? g\.filled : null/); assert.match(g, /else if \(g\.page === 'ok'\) cta = /);
+    assert.ok(g.includes("(d.foot || '') + (!d.foot && d.go ? '<button type=\"button\" class=\"ld-btn ld-btn--primary ld-btn--block pk-next\" data-g=\"next\"'"));
     assert.ok(g.includes('<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="row" data-a="guide">\' + esc(tc(\'addLinks\')) + \'</button>'));
     assert.ok(g.includes('guard: () => (g === me ? back() : true)'), 'the app\'s round Back goes one screen back');
     assert.ok(g.includes('data-g="back"') && g.includes("tr('back')") && /tr\('step', \{ n: step( - off)?, m: C\.STEPS( - off)? \}\)/.test(g));

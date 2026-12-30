@@ -162,6 +162,13 @@
         rType: ['Personality type', 'Persönlichkeitstyp', 'Tipo de personalidad'],
         rHealth: ['Health notes', 'Gesundheitsnotizen', 'Notas de salud'],
         rHealthS: ['Only on this phone', 'Nur auf diesem Handy', 'Solo en este móvil'],
+        /* 30 Dec 2026: links somebody from the team put here for the person, with a yes (supabase/tx/page_fill_20261230.sql) */
+        fillN: ['The LOWiSPIKE team put {n} of your links here for you. Change what you like.', 'Das LOWiSPIKE-Team hat {n} deiner Links für dich hierher geholt. Ändere, was du willst.', 'El equipo de LOWiSPIKE trajo aquí {n} de tus enlaces. Cambia lo que quieras.'],
+        fill1: ['The LOWiSPIKE team put something of yours here for you. Change what you like.', 'Das LOWiSPIKE-Team hat etwas von dir für dich hierher geholt. Ändere, was du willst.', 'El equipo de LOWiSPIKE trajo aquí algo tuyo. Cambia lo que quieras.'],
+        fillPub: ['Make my page public', 'Meine Seite öffentlich machen', 'Hacer pública mi página'],
+        fillOk: ['Looks good', 'Passt so', 'Está bien'],
+        fillOut: ['Take them out again', 'Wieder rausnehmen', 'Quitarlos otra vez'],
+        fillGone: ['Taken out. Your page is as it was.', 'Rausgenommen. Deine Seite ist wie vorher.', 'Quitados. Tu página está como antes.'],
         rPub: ['Who can see my page', 'Wer meine Seite sieht', 'Quién ve mi página'],
         rPubOn: ['Everyone', 'Alle', 'Todos'],
         rPubOff: ['Only members', 'Nur Mitglieder', 'Solo miembros'],

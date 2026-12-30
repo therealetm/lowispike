@@ -638,7 +638,7 @@ test('the owner\'s screen and the prepared account\'s line: every word in Englis
     assert.ok(!/localStorage\.setItem|sessionStorage\.setItem/.test(ui), 'a password or a link is kept only in the page\'s memory');
     assert.ok(!/console\s*\./.test(ui));
     const form = ui.slice(ui.indexOf('function newHTML()'), ui.indexOf('const kv ='));
-    assert.deepEqual([...form.matchAll(/<input name="([a-z]+)"/g)].map(m => m[1]), ['label', 'linktree'], 'two fields: the name and the Linktree');
+    assert.deepEqual([...form.split('const FILL = ')[0].matchAll(/<input name="([a-z]+)"/g)].map(m => m[1]), ['label', 'linktree'], 'two fields: the name and the Linktree');   /* 30 Dec 2026: the search for somebody who is already in the app is a form of its own (tests/page-fill-20261230.test.cjs) */
     assert.match(ui, /username: C\.nth\(C\.suggest\(label\), n\) \}, linktree \? \{ linktree \} : \{\}\)/); assert.match(ui, /if \(res\.ok \|\| res\.why !== 'taken'\) break;/);
     for (const a of ['list', 'create', 'newpass', 'handover', 'cancel', 'remove', 'claim_self']) assert.ok(ui.includes("'" + a + "'"), a);
     const css = read('creator-prep.css'); assert.match(css, /focus-visible|min-height/); assert.match(css, /\.cpg-made/);

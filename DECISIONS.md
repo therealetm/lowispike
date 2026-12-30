@@ -5956,3 +5956,16 @@ then when they go into [it], there's not even anything in there ... And then you
 - It opens the Studio's own Food video page OVER the page the person is on, with the picture, the name and up to six foods already in it. There is one place that makes food videos, not two. Back (its button, the phone's, Escape) is one step: the same dish again. "Turn into AI cooking video" in the chat's stats popup now works the same way (before, it switched to the Studio tab and Back ended there).
 - The button makes nothing and costs nothing. What follows is the person's own tap: the real video by their own assistant, or the free quick one on the phone.
 - `cook-film.js`, `studio-frame.js` `food(o, {from})`, `studio/ai-media.js` `openFood({src|photo, title, steps, back})`; `tests/cook-film-20261230.test.cjs`.
+
+## 30 Dec 2026 (night): the owner fills a member's link page
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026, about a creator who already has an account: "she already has a login, so we don't have to create an email password. But I need to be able to send you stuff so you can fill up the Linktree. I want to do this manually for everyone that I know has a Linktree, either already existing inside of the app or new people ... I do have their consent.")
+
+- Creator pages (owner only) has a second way in, "Someone already in the app": type the name, tap the person, paste their Linktree address or links (one per line, the name in front), one button. The same row, "Fill their link page", stands with the owner's things on a member's profile. New people: "New creator page" as before.
+- **It only adds.** What the person has on the page stays exactly as it is; the database refuses anything else (`page_fill_keeps`). It never touches a sign-in, a name, a photo, a meal, and never makes a page public or gives it a link name: that stays the person's own tap.
+- **The person knows.** "My page" says once, on top, that the LOWiSPIKE team put the links there, with "Make my page public" (or "Looks good") and "Take them out again". The owner can take it back too, but only while the person has not changed the page since.
+- The owner sends one link, `lowispike.com/?mypage=1`: it opens the person's own "My page" once they are signed in. Nothing opens without that tap.
+- A bare word is not taken for a Linktree name here (it could be a stranger's page); `linktr.ee/name` or `@name` is.
+- When Linktree does not answer, the links can be pasted instead.
+- Found on the walk and fixed for every page: the helper that gives a window without a Back button one did not count a Back that the shared button stands in for, so two lay on top of each other and showed while typing.
+- `supabase/tx/page_fill_20261230.sql`, `supabase/functions/creator-prep` (`find`, `page`, `fill`, `unfill`), `creator-prep.js`, `page-guide.js`; `tests/page-fill-20261230.test.cjs`, `tools/sqltest/page_fill.mjs`.

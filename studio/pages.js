@@ -13,7 +13,9 @@
   var OWN = [], SEQ = 0, pushed = 0, skip = 0, late = 0;
   /* changed 10 Dec 2026 (review): spoken.js never puts "on" on the Talking camera; #spRec exists only while it is open, and so does its
      For You feed (.sp-feed). Watched, the phone's Back closes them one step at a time instead of leaving the Studio. */
-  var FOREIGN = '#view.on, #fb.on, #mlock:not([hidden]), .ml-admin, #aiuse.on, #amFood.on, #vwords.on, #kxpage:not([hidden]), #ccamPage, #spRec, .sp-feed';
+  var FOREIGN = '#view.on, #fb.on, #mlock:not([hidden]), .ml-admin, #aiuse.on, #amFood.on, #vwords.on, #kxpage:not([hidden]), #ccamPage, #spRec, .sp-feed, #stTour';
+  /* 30 Dec 2026: #stTour is the guided tour's one Back step (studio/tour.js). It is no page: nothing is covered, no round Back for it */
+  function tour() { return D.getElementById('stTour') ? 1 : 0; }
   var L = (function () { var l = ''; try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) { } l = String(l || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; })();
   var BACK = {en: 'Back', de: 'Zurück', es: 'Atrás'}[L];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
@@ -34,7 +36,7 @@
   }
   function sync() {
     var n = count();
-    D.documentElement.classList.toggle('st-paged', n > 0);
+    D.documentElement.classList.toggle('st-paged', n > tour());
     /* 29 Dec 2026: a step back that is still under way comes first. A page opened in the same breath as another one closed used to
        lose its step, and the next Back left the Studio. The step is added when the phone has arrived (popstate), at the latest after 1.5 s. */
     if (pushed < n && skip > 0) return;
@@ -49,6 +51,7 @@
     if (el.id === 'view') { if (W.STUDIO && W.STUDIO.closeView) W.STUDIO.closeView(true); else el.classList.remove('on'); return; }
     if (el.id === 'fb') { el.classList.remove('on'); return; }
     if (el.id === 'mlock') { el.hidden = true; return; }
+    if (el.id === 'stTour') { if (W.StudioTour) W.StudioTour.close(); if (el.isConnected) el.remove(); return; }
     if (el.id === 'ccamPage') { if (W.LowiCompanionCam && W.LowiCompanionCam.close) W.LowiCompanionCam.close(); else el.remove(); return; }
     if (el.id === 'aiuse' && W.StudioAiUse) { W.StudioAiUse.close(); return; }
     if (el.id === 'vwords' && W.StudioWords) { W.StudioWords.close(); return; }
@@ -92,7 +95,7 @@
   /* the one Back: a page open -> one step back; none -> the Studio's own way out (index.html, home-back.js) */
   function paintBack() {
     var b = D.getElementById('back'); if (!b) return;
-    var t = top(), cam = t && (t.id === 'ccamPage' || t.id === 'spRec');
+    var t = top(); if (t && t.id === 'stTour') t = null; var cam = t && (t.id === 'ccamPage' || t.id === 'spRec');
     b.classList.toggle('is-page', !!t); b.classList.toggle('is-cam', !!cam);
   }
   function wire() {
@@ -109,7 +112,7 @@
   try { new MutationObserver(function () { sync(); paintBack(); stack(); }).observe(D.body || D.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden']}); } catch (e) { }
   W.addEventListener('popstate', function (e) {
     if (skip > 0) { skip--; e.stopImmediatePropagation(); if (!skip) sync(); return; }
-    if (pushed > 0) { e.stopImmediatePropagation(); pushed--; var l = open(), el = l[l.length - 1]; if (el) shut(el); D.documentElement.classList.toggle('st-paged', count() > 0); paintBack(); }
+    if (pushed > 0) { e.stopImmediatePropagation(); pushed--; var l = open(), el = l[l.length - 1]; if (el) shut(el); D.documentElement.classList.toggle('st-paged', count() > tour()); paintBack(); }
   });
   D.addEventListener('keydown', function (e) { if (e.key !== 'Escape' || !count()) return; var t = top(); if (t && (t.id === 'ccamPage' || t.id === 'spRec')) return; e.preventDefault(); e.stopImmediatePropagation(); back(); }, true);
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', wire); else wire();

@@ -88,7 +88,7 @@ test('an account switch reads that account\'s recordings before a Talking Write 
   assert.ok((HOME.match(/W\.StudioSpoken\.load\(/g) || []).length >= 2, 'both ways of switching load the recordings');
 });
 test('the phone\'s Back on the Talking camera or its feed closes that, not the Studio', () => {
-  assert.match(PG, /#ccamPage, #spRec, \.sp-feed';/);
+  assert.match(PG, /#ccamPage, #spRec, \.sp-feed, #stTour';/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): its Back step joined the list */
   assert.match(PG, /if \(el\.classList\.contains\('sp-feed'\)\) \{ var fx = el\.querySelector\('\.sf-x'\);/);
 });
 test('Add viral videos: a new video from a creator already in the Swipe file is added; only the same link is skipped, and the page says how many', () => {

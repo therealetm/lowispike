@@ -5596,3 +5596,16 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - Until the new recordings are in, a male neural voice reads the German and Spanish notes; the recordings replace the files one by one.
 
 **Consequences:** `studio/school-words.js`, `tools/school-voice/build.py`, `tests/school-languages-20261230.test.cjs`. Japanese waits until the app speaks Japanese.
+
+## 2026-12-30: The Creator Studio has its own guided tour
+
+**Status:** Accepted (owner: "Another thing needs a more detailed tutorial, which is the Creator Studio. After the people have entered, that needs like an extra tutorial, so that they understand exactly what to do and how to use it").
+
+**Decision:**
+- Fifteen short cards in the order of somebody's first video: who you are, your photos, saving a good example, making it yours, the talking video step by step on its real page, the text video, the cooking video, filming yourself, where finished videos wait, the words of any video, the School.
+- It is offered, never started by itself: one tile at the top of the Studio for everybody who has not seen it, with an X. Afterwards it stands at the bottom of the Studio tab for good.
+- It reads itself aloud in EN, DE and ES and goes on by itself; Pause, the speaker and Back are on every card. The last card has one button that opens the easiest video.
+- A card always says a button's real name, in every language.
+- The price sheet never opens over the tour, so people who are no members see the whole way too.
+
+**Consequences:** `studio/tour.js`, `studio/tour-words.js`, `tests/studio-tour-20261230.test.cjs`. When a Studio screen or a button's name changes, change the card and run `tools/studio-tour-voice/build.py` in the same release.

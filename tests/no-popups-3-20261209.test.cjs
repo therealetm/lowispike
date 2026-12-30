@@ -73,7 +73,7 @@ test('the Studio: the phone\'s Back closes the copy fallback, the Swipe file lib
   const st = read('studio/index.html'), pg = read('studio/pages.js');
   assert.doesNotMatch(st, /addEventListener\('popstate', fromHash\)/, 'Back never opens a video page');
   /* changed 10 Dec 2026 (review of owner message 13): the Talking camera (#spRec, never "on") and its feed (.sp-feed) are watched too */
-  assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed';/);
+  assert.match(pg, /var FOREIGN = '#view\.on, #fb\.on, #mlock:not\(\[hidden\]\), \.ml-admin, #aiuse\.on, #amFood\.on, #vwords\.on, #kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed, #stTour';/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): its Back step joined the list */
   assert.match(pg, /if \(el\.id === 'spRec'\) \{ var rc = el\.querySelector\('\[data-sp="rclose"\]'\);/, 'Back on the camera closes the camera, not the Studio');
   assert.match(pg, /history\.pushState\(\{studioPg: pushed \+ 1\}, '', location\.href\)/, 'one history step per page, the URL unchanged');
   /* 29 Dec 2026: still quiet; and a page that opened meanwhile gets its own step now (tests/studio-one-screen.test.cjs runs it). Before: without the sync(). */

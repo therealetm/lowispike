@@ -110,7 +110,7 @@ test('wiring: Studio profile opens the camera in one tap; the page is a full pag
     assert.match(home, /rFilm: \['Film with \{name\}', 'Mit \{name\} filmen', 'Grabar con \{name\}'\]/);
     assert.ok(ix.indexOf('../companion-cam-core.js') > 0 && ix.indexOf('../companion-cam-core.js') < ix.indexOf('../companion-cam.js') && ix.indexOf('../companion-cam.js') < ix.indexOf('home.js?'));
     /* changed 10 Dec 2026 (review of owner message 13): spoken.js never adds "on" to #spRec, so the selector is the bare #spRec and its feed */
-    assert.match(pg, /#kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed';/, 'the phone\'s Back closes it');
+    assert.match(pg, /#kxpage:not\(\[hidden\]\), #ccamPage, #spRec, \.sp-feed, #stTour';/, 'the phone\'s Back closes it'); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): its Back step joined the list */
     assert.match(pg, /if \(el\.id === 'ccamPage'\) \{ if \(W\.LowiCompanionCam && W\.LowiCompanionCam\.close\) W\.LowiCompanionCam\.close\(\); else el\.remove\(\); return; \}/);
     assert.match(js, /class="ccam-round ccam-back"/); assert.doesNotMatch(js, /role', 'dialog'/);
     assert.match(js, /delegate: 'CPU'/, 'the pose model needs no second graphics context');

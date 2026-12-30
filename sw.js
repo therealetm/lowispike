@@ -170,6 +170,7 @@ self.addEventListener("fetch", e => {
      or re-wrapped 200 answer breaks playback on iPhone; the Quick tour mp4 is also too big to cache. */
   if (/\.(mp4|m4v|webm|mov)$/i.test(url.pathname)) return;
   if (/\/school-audio\/(?:[^/]+\/)?[^/]+\.mp3$/.test(url.pathname)) return;   /* 29 Dec 2026: the School's voice notes, for the same reason */
+  if (/\/tour-voice\/[^/]+\/[^/]+\.mp3$/.test(url.pathname)) return;   /* 30 Dec 2026: the Studio tour's voice, fetched whole by the page */
   if (url.searchParams.get("v") === SHELL_BUILD && /\.(js|css)$/.test(url.pathname)) {
     e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => { if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => caches.match(url.origin + url.pathname).then(r => r || Response.error())))));
     return;

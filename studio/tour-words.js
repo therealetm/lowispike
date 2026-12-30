@@ -1,0 +1,101 @@
+/* studio/tour-words.js (30 Dec 2026): the words of the Creator Studio's own guided tour, and nothing else, so the page (studio/tour.js),
+   the voice tool (tools/studio-tour-voice/build.py) and the tests read the same list.
+   Emmanuel, 30 Dec 2026: "Another thing needs a more detailed tutorial, which is the Creator Studio. After the people have entered ...
+   so that they understand exactly what to do and how to use it ... Because the Creator Studio can be complicated for people that don't
+   understand it."
+   In the order somebody makes a first video: who you are, your photos, a good example, the ways to make a video, where it lands.
+   tab  the Studio tab the card stands on; at  what gets the ring (first one that is there); page  a page the card opens for the moment.
+   A button is called what it says on the screen, in every language (tests/studio-tour-20261230.test.cjs compares). At most two or
+   three short sentences a card. Change words here, then run the voice tool. */
+(function (R) {
+  'use strict';
+  var STEPS = [
+    {id: 'hello', tab: 'me', at: [],
+      t: ['Your Studio', 'Dein Studio', 'Tu Studio'],
+      s: ['Welcome to your Studio. Here you make food videos, even if you have never made one. I will show you every part, step by step.',
+        'Willkommen in deinem Studio. Hier machst du Essensvideos, auch wenn du noch nie eins gemacht hast. Ich zeige dir alles, Schritt für Schritt.',
+        'Te doy la bienvenida a tu Studio. Aquí haces vídeos de comida, aunque nunca hayas hecho uno. Te enseño cada parte, paso a paso.']},
+    {id: 'you', tab: 'you', at: ['[data-h="about"]'],
+      t: ['First: who are you?', 'Zuerst: Wer bist du?', 'Primero: ¿quién eres?'],
+      s: ['Start with your picture at the top right, then tap About you. Write who you are and how you talk. From then on, the AI writes like you.',
+        'Fang mit deinem Bild oben rechts an und tipp auf Über dich. Schreib, wer du bist und wie du redest. Ab dann schreibt die KI so wie du.',
+        'Empieza por tu foto, arriba a la derecha, y toca Sobre ti. Escribe quién eres y cómo hablas. Desde entonces, la IA escribe como tú.']},
+    {id: 'photos', tab: 'me', at: ['.me-front'],
+      t: ['Your photos', 'Deine Fotos', 'Tus fotos'],
+      s: ['Add a few photos of yourself and your kitchen. That way the person in the video looks like you, and the place looks like your home.',
+        'Füg ein paar Fotos von dir und deiner Küche hinzu. So sieht die Person im Video aus wie du, und der Ort wie dein Zuhause.',
+        'Añade unas fotos tuyas y de tu cocina. Así la persona del vídeo se parece a ti, y el lugar a tu casa.']},
+    {id: 'save', tab: 'swipe', at: ['[data-sw="plus"]'],
+      t: ['Collect good videos', 'Gute Videos sammeln', 'Guarda buenos vídeos'],
+      s: ['You see a great video on TikTok or Instagram? Copy its link, tap the plus and paste it. Now it is saved here, with every word that is said.',
+        'Du siehst ein tolles Video auf TikTok oder Instagram? Kopier den Link, tipp auf das Plus und füg ihn ein. Jetzt ist es hier gespeichert, mit jedem Wort.',
+        '¿Ves un vídeo genial en TikTok o Instagram? Copia su enlace, toca el signo más y pégalo. Queda guardado aquí, con cada palabra que se dice.']},
+    {id: 'remake', tab: 'swipe', at: ['.st-hubsw .tile'],
+      t: ['Make it yours', 'Mach es zu deinem', 'Hazlo tuyo'],
+      s: ['Tap a video, then tap Remake this video. You get the same idea, but with your words and with you in it.',
+        'Tipp auf ein Video und dann auf Dieses Video nachbauen. Du bekommst die gleiche Idee, aber mit deinen Worten und mit dir.',
+        'Toca un vídeo y luego Rehacer este vídeo. Obtienes la misma idea, pero con tus palabras y contigo.']},
+    {id: 'talk', tab: 'me', at: ['[data-h="remix"]'],
+      t: ['Talking video', 'Sprech-Video', 'Vídeo hablando'],
+      s: ['In a talking video, the AI lets you speak to the camera without filming. All it needs is a selfie and one sentence from you.',
+        'Im Sprech-Video lässt dich die KI in die Kamera sprechen, ohne dass du filmst. Sie braucht nur ein Selfie und einen Satz von dir.',
+        'En un vídeo hablando, la IA te hace hablar a la cámara sin grabar. Solo necesita un selfi y una frase tuya.']},
+    {id: 'make', tab: 'me', page: 'rx', at: ['#pg-rx [data-rx="you"]'], instead: ['[data-h="remix"]'],
+      t: ['Selfie and sentence', 'Selfie und Satz', 'Selfi y frase'],
+      s: ['This is where you make it. Add your selfie at the top. Below, write what happens, and put what you want to say in quotation marks.',
+        'Hier machst du es. Füg oben dein Selfie ein. Darunter schreibst du, was passiert, und was du sagen willst, setzt du in Anführungszeichen.',
+        'Aquí lo haces. Añade arriba tu selfi. Debajo escribes qué pasa, y lo que quieres decir lo pones entre comillas.']},
+    {id: 'send', tab: 'me', page: 'rx', at: ['#pg-rx .rx-way', '#pg-rx [data-rx="send"]'], instead: ['[data-h="remix"]'],
+      t: ['You always look first', 'Du schaust immer zuerst', 'Tú siempre miras antes'],
+      s: ['Then tap this button. Your AI app makes a free preview, and you look at it here. If you like it, tap Approve. Only then the real video is made.',
+        'Dann tipp auf diesen Knopf. Deine KI-App macht eine kostenlose Vorschau, und du siehst sie hier an. Gefällt sie dir, tipp auf Freigeben. Erst dann entsteht das echte Video.',
+        'Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad.']},
+    {id: 'text', tab: 'me', at: ['[data-h="remixt"]'],
+      t: ['Text video', 'Text-Video', 'Vídeo con texto'],
+      s: ['You don’t like to talk? In a text video nobody speaks. Your words simply stand on the picture.',
+        'Du redest nicht gern? Im Text-Video spricht niemand. Deine Worte stehen einfach auf dem Bild.',
+        '¿No te gusta hablar? En un vídeo con texto no habla nadie. Tus palabras aparecen sobre la imagen.']},
+    {id: 'cook', tab: 'me', at: ['[data-h="pfood"]'],
+      t: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'],
+      s: ['The easiest one is the cooking video. Choose a photo of your meal, and it becomes a short video with a voice.',
+        'Am einfachsten ist das Kochvideo. Wähl ein Foto von deinem Essen, und daraus wird ein kurzes Video mit Stimme.',
+        'El más fácil es el vídeo de cocina. Elige una foto de tu plato y se convierte en un vídeo corto con voz.']},
+    {id: 'film', tab: 'me', at: ['[data-h="camgo"]'],
+      t: ['Film yourself', 'Selbst filmen', 'Grábate'],
+      s: ['Or you film yourself. Tap the red button, and the camera opens. Your notes can stay on the screen while you talk.',
+        'Oder du filmst dich selbst. Tipp auf den roten Knopf, und die Kamera geht auf. Deine Notizen können auf dem Bildschirm stehen, während du redest.',
+        'O te grabas tú. Toca el botón rojo y se abre la cámara. Tus notas pueden quedarse en la pantalla mientras hablas.']},
+    {id: 'ready', tab: 'me', at: ['.cs-ai'],
+      t: ['Your finished videos', 'Deine fertigen Videos', 'Tus vídeos terminados'],
+      s: ['Every finished AI video waits for you here. You save it to your phone, or you post it. Nothing is ever posted without you.',
+        'Jedes fertige KI-Video wartet hier auf dich. Du speicherst es auf dein Handy, oder du postest es. Ohne dich wird nie etwas gepostet.',
+        'Cada vídeo de IA terminado te espera aquí. Lo guardas en tu móvil o lo publicas. Nunca se publica nada sin ti.']},
+    {id: 'words', tab: 'dl', at: ['.st-dl-top'],
+      t: ['Every word of a video', 'Jedes Wort aus einem Video', 'Cada palabra de un vídeo'],
+      s: ['Under Download you paste the link of a video. You get everything that is said in it, as text.',
+        'Unter Download fügst du den Link von einem Video ein. Du bekommst alles, was darin gesagt wird, als Text.',
+        'En Descargar pegas el enlace de un vídeo. Recibes en texto todo lo que se dice en él.']},
+    {id: 'school', tab: 'school', at: ['.sc-big', '.st-tab[data-t="school"]'],
+      t: ['Your school', 'Deine Schule', 'Tu escuela'],
+      s: ['And this is your school. Short lessons show you how to reach more people. Listen for a minute, then do one small step.',
+        'Und das ist deine Schule. Kurze Lektionen zeigen dir, wie du mehr Leute erreichst. Hör eine Minute zu, dann mach einen kleinen Schritt.',
+        'Y esta es tu escuela. Lecciones cortas te enseñan a llegar a más gente. Escucha un minuto y luego da un pequeño paso.']},
+    {id: 'done', tab: 'me', at: [], last: true,
+      t: ['You are ready', 'Du kannst loslegen', 'Ya puedes empezar'],
+      s: ['That was everything. My tip: start with a cooking video today. You can play this tour again any time, at the very bottom of this page.',
+        'Das war alles. Mein Tipp: Fang heute mit einem Kochvideo an. Du kannst diese Tour jederzeit noch einmal abspielen, ganz unten auf dieser Seite.',
+        'Eso es todo. Mi consejo: empieza hoy con un vídeo de cocina. Puedes repetir este recorrido cuando quieras, al final de esta página.']}
+  ];
+  var UI = {
+    tile: ['How the Studio works', 'So funktioniert das Studio', 'Cómo funciona el Studio'],
+    tileS: ['I show you everything, step by step', 'Ich zeige dir alles, Schritt für Schritt', 'Te lo enseño todo, paso a paso'],
+    later: ['Not now', 'Jetzt nicht', 'Ahora no'], where: ['You find it at the bottom of the Studio tab.', 'Du findest es ganz unten im Tab Studio.', 'Lo encuentras al final de la pestaña Studio.'],
+    count: ['{k} of {n}', '{k} von {n}', '{k} de {n}'],
+    skip: ['Skip', 'Überspringen', 'Saltar'], back: ['Back', 'Zurück', 'Atrás'], next: ['Next', 'Weiter', 'Siguiente'],
+    pause: ['Pause', 'Pause', 'Pausa'], go: ['Go on', 'Weiter vorlesen', 'Continuar'],
+    sound: ['Sound off', 'Ton aus', 'Quitar el sonido'], mute: ['Sound on', 'Ton an', 'Activar el sonido'],
+    first: ['Make my first video', 'Mein erstes Video machen', 'Hacer mi primer vídeo'], close: ['Look around first', 'Erst mal umsehen', 'Primero miro']
+  };
+  var A = {STEPS: STEPS, UI: UI, LANGS: ['en', 'de', 'es']};
+  R.StudioTourWords = A; if (typeof module === 'object' && module.exports) module.exports = A;
+})(typeof window !== 'undefined' ? window : {});

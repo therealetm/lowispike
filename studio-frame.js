@@ -36,7 +36,7 @@
             const d = fr.contentDocument, w = fr.contentWindow;
             if (d && isOpen() && d.documentElement.classList.contains('st-hub') && d.querySelector('.st-hubw')) {
                 const e = d.elementFromPoint(w.innerWidth / 2, Math.min(w.innerHeight - 4, innerHeight * .45));
-                menu = !!(e && e.closest && (e.closest('.st-hubw,.st-set') || (e.closest('#st') && !e.closest('.ld-page,.st-page,#view'))));
+                menu = !!(e && e.closest && (e.closest('.st-hubw,.st-set,#stTourUI') && !d.documentElement.classList.contains('stt-page') || (e.closest('#st') && !e.closest('.ld-page,.st-page,#view'))));
                 d.documentElement.style.setProperty('--nav-b', (gap || 72) + 'px');
             }
         } catch (e) { menu = false; }

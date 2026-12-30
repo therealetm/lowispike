@@ -393,6 +393,8 @@
   });
   D.addEventListener('submit', function (e) { var f = e.target; if (!f || !f.closest || !f.closest('.sc-page')) return; e.preventDefault(); editSave(f); });
 
+  /* 30 Dec 2026: another room of the app: the note pauses (before, it talked on over the rest of the app); its button goes on from there */
+  try { if (W.parent !== W) W.parent.addEventListener('lowi:studio-frame', function (e) { if (AU && e.detail && e.detail.open === false) AU.pause(); }); } catch (e) { }
   W.StudioSchool = {open: open, load: load, mount: mount, title: function () { return t('name'); }, sub: function () { return t('sub'); }, icon: function () { return IC.cap; },
     state: function () { return {loaded: ST.loaded, member: ST.member, owner: ST.owner, lessons: ST.lessons.length, done: C.progress(ST.lessons, DONE).done}; }};
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', comeBack); else comeBack();

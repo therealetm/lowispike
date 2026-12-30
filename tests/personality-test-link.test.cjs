@@ -35,15 +35,15 @@ test('profile editor: the type picker links the test only while no type is set (
  assert.match(body,/R5\.mbti \? "" : .*LowiProfileShare.*testHTML\(/,'test link when no type is set');
 });
 
-test('setup: the birthday step asks the type (optional, the 16 types, "Not sure yet"), links the test while none is picked, and saves the pick everywhere',()=>{
- const s0=HTML.indexOf('if (ob.step === 0) {'),step0=HTML.slice(s0,HTML.indexOf('} else if (ob.step === 1)',s0));
- assert.match(step0,/id="r2obType"/);assert.match(step0,/PS\.TYPES\.map/);assert.match(step0,/id="r2obTest"/);assert.match(step0,/ob\.mbti \? "" : PS\.testHTML\(/);
- const paint=HTML.slice(HTML.indexOf('function paintOb(){'),HTML.indexOf('function saveOb(final){'));
- assert.match(paint,/\$\("#r2obType"\)/);assert.match(paint,/ob\.mbti = /);
+/* rewritten 30 Dec 2026 (DECISIONS.md "one page to get in"): the setup asks one thing per page, and the 16 types are not one of them any
+   more. They stay in Profile, with the test beside them; a type set before is kept when setup runs again. */
+test('setup: the type is not asked, one set before is kept and saved everywhere; Profile is where it is picked',()=>{
+ const paint=HTML.slice(HTML.indexOf('function bdayPage(root, o){'),HTML.indexOf('function saveOb(final){'));
+ assert.ok(paint.length>1000);assert.doesNotMatch(paint,/r2obType|r2obTest|PS\.TYPES/);
  const save=HTML.slice(HTML.indexOf('function saveOb(final){'),HTML.indexOf('function finishOb(){'));
  assert.match(save,/LowiHerbIdentity\.setType\(ob\.mbti\)/);
  assert.ok(save.indexOf('setType(ob.mbti)')<save.indexOf('R2.save()'),'type saved before the profile is pushed');
- const init=HTML.slice(HTML.indexOf('R2.onboard = function(opts){'),HTML.indexOf('const ov = R2.sheet(\'<div class="r2-ob" id="r2ob">'));
+ const init=HTML.slice(HTML.indexOf('R2.onboard = function(opts){'),HTML.indexOf('/* One thing per page: the birthday'));
  assert.match(init,/ob\.mbti = /,'an existing type is kept when setup resumes');
 });
 

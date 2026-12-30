@@ -11,8 +11,9 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 function onboardWith(state, bc) {
     const m = html.match(/R2\.onboard = function\(opts\)\{[\s\S]*?\n\};/);
     assert.ok(m, 'index.html has R2.onboard');
-    const ctx = vm.createContext({ state, window: bc === undefined ? {} : { LowiBirthCompanion: bc } });
-    vm.runInContext('let ob = null; const paintOb = () => {}; const R2 = { S: () => state, sheet: () => ({}) };', ctx);
+    /* changed 30 Dec 2026: setup is drawn into the one page (LowiOneDoor.room), and "what you want" is step 2 (there is no photo step 1) */
+    const ctx = vm.createContext({ state, window: Object.assign({ LowiOneDoor: { room: () => ({}) } }, bc === undefined ? {} : { LowiBirthCompanion: bc }) });
+    vm.runInContext('let ob = null, bdayTyped = ""; const paintOb = () => {}, obBorn = () => {}; const R2 = { S: () => state };', ctx);
     vm.runInContext(m[0], ctx);
     vm.runInContext('R2.onboard()', ctx);
     return vm.runInContext('ob', ctx);
@@ -33,12 +34,12 @@ test('the birthday is already filled in when setup comes back for the reveal', (
 
 test('once the companion exists, setup still resumes after the birthday step (BH-009 unchanged)', () => {
     const ob = onboardWith(mid(), comp(true));
-    assert.strictEqual(ob.step, 1);
+    assert.strictEqual(ob.step, 2);
 });
 
 test('without the companion module, resume behaves as before', () => {
     const ob = onboardWith(mid(), undefined);
-    assert.strictEqual(ob.step, 1);
+    assert.strictEqual(ob.step, 2);
 });
 
 test('a fresh setup with no birthday still starts at the birthday step', () => {

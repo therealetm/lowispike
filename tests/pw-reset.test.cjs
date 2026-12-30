@@ -11,9 +11,10 @@ const src = read('pw-reset.js'), html = read('index.html');
 test('the sign-in screen has a Forgot password? button and no "Ask Emmanuel" line', () => {
     /* changed 20 Dec 2026 (one-door): the sign-in page is gone; the same button (same data-r2a, same handler) sits in the one sheet */
     { const od = read('one-door.js');
-      assert.match(od, /<button type="button" class="od-link" data-r2a="forgot">' \+ esc\(t\('forgot', null, l\)\) \+ '<\/button>/);
+      /* changed 30 Dec 2026 (one page to get in): it is a step of the page: the email that is typed already comes along, one button sends the link */
+      assert.match(od, /data-od="forgot"[^>]*>' \+ esc\(t\('forgot', null, l\)\) \+ '<\/button>/);
       assert.match(od, /forgot: \['Forgot password\?', 'Passwort vergessen\?', '¿Olvidaste la contraseña\?'\]/);
-      assert.match(src, /b\.closest\('\.r2-start, \.od-sheet'\)/, 'the reset reads the email from the sheet'); }
+      assert.match(od, /const r = await W\.LowiPwReset\.send\(em\);/, 'the page asks the one reset'); }
     assert.doesNotMatch(html, /'<div class="r2-fine">Forgot your password\? Ask Emmanuel/);
     assert.match(html, /<script src="pw-reset\.js\?v=/);
     assert.match(read('sw.js'), /"pw-reset\.js"/);
@@ -22,7 +23,11 @@ test('it sends a Supabase reset link back to this app', () => {
     assert.match(src, /sb\.auth\.resetPasswordForEmail\(em, \{ redirectTo: appUrl\(\) \}\)/);
 });
 test('the answer is the same whether or not the email has an account', () => {
-    assert.match(src, /If this address has an account, a link to set a new password is on its way/);
+    /* changed 30 Dec 2026: the answer is a page of its own (one-door.js "sent"); send() has no word for "no such account" */
+    const D = require('../one-door.js');
+    assert.match(D.TX.sentS[0], /^If \{e\} has an account, the link is on its way\./); assert.match(D.TX.sentS[1], /^Wenn es zu \{e\} ein Konto gibt/); assert.match(D.TX.sentS[2], /^Si \{e\} tiene cuenta/);
+    const fn = src.slice(src.indexOf('async function send(typed)'), src.indexOf('async function send(typed)') + 1200);
+    assert.deepEqual([...new Set([...fn.slice(0, fn.indexOf('\n    }\n')).matchAll(/return '(\w+)'/g)].map(m => m[1]))].sort(), ['bad', 'offline', 'ok', 'rate', 'user']);
 });
 test('the link signs in once, clears the address bar and opens set a new password', () => {
     assert.match(src, /history\.replaceState\(null, '', appUrl\(\)\)/);
@@ -95,11 +100,14 @@ test('the question on screen: the email, the warning, No has the focus, both but
 });
 test('every sentence of the reset flow exists in English, German and Spanish', () => {
     const keys = [...src.matchAll(/\b(?:t|say)\((?:form, )?'((?:[^'\\]|\\.)+)'/g)].map(m => m[1].replace(/\\'/g, "'"));
-    assert.ok(keys.length >= 13, 'found ' + keys.length);
+    /* changed 30 Dec 2026: the sentences before the email is sent stand on the one page (one-door.js); both places are checked */
+    const D = require('../one-door.js');
+    for (const k of ['forgotS', 'send', 'sending', 'sentT', 'sentS', 'sentGo', 'userReset', 'badMail', 'rate', 'offline']) { assert.equal(D.TX[k].length, 3, k); assert.equal(new Set(D.TX[k]).size, 3, k); keys.push(''); }
+    assert.ok(keys.length >= 13, 'found ' + keys.length); while (keys[keys.length - 1] === '') keys.pop();
     for (const k of new Set(keys)) {
         const row = html.split('\n').find(l => l.trimStart().startsWith('[' + JSON.stringify(k) + ','));
         assert.ok(row, 'no translation row for: ' + k);
         const r = JSON.parse(row.trim().replace(/,$/, '')); assert.equal(r.length, 3, k); assert.ok(r[1] && r[2] && r[1] !== r[0], k);
     }
-    assert.match(src, /W\.LowiPwReset = \{ finish, who, ask: askFirst \};/);
+    assert.match(src, /W\.LowiPwReset = \{[^}]*\bsend\b[^}]*\};/); assert.match(src, /W\.LowiPwReset = \{[^}]*finish[^}]*who[^}]*ask: askFirst[^}]*\};/);
 });

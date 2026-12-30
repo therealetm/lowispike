@@ -93,7 +93,9 @@ test('wired in: A1 screen, Today hint, Profile, service worker cache', () => {
   assert.match(html, /<script src="install-guide\.js\?v=[0-9-]+"><\/script>\s*<script id="a1js">/, 'loaded before A1 renders');
   assert.match(html, /<link rel="stylesheet" href="install-guide\.css\?v=/);
   assert.match(html, /window\.LowiIG \? LowiIG\.player\(\) : '<div class="a1-stage">'/, 'A1 shows the animated walkthrough');
-  assert.match(html, /function installSheet\(\)\{ if \(window\.LowiIG && LowiIG\.open && LowiIG\.open\(\)\) return;/, 'Profile opens it');
+  /* changed 30 Dec 2026 (one page to get in): Profile opens the same Home Screen page a new person gets; the walkthrough plays on it */
+  assert.match(html, /function installSheet\(\)\{ try \{ if \(LowiOneDoor\.install\(\)\) return; \} catch\(e\)\{\}/, 'Profile opens it');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'one-door.js'), 'utf8'), /LowiIG/, 'the page shows the animated walkthrough');
   assert.match(dr, /LowiIG\.open\(Object\.assign\(\{ signed: signedHandoff\(\) \}, named && named\.dev \? \{ dev: named\.dev, browser: named\.browser \} : \{\}\)\)/, 'the Today hint opens it, sign-in handoff kept (and the phone and browser the person named, 13 Dec 2026)');
   assert.ok(dr.includes("'#igOv'"), 'the daily card waits while the guide is open');
   assert.match(sw, /"install-guide\.css", "install-guide\.js"/);

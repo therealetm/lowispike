@@ -44,18 +44,21 @@
     }
     /* it stands just above whatever holds the bottom of this screen (menu bar, composer, a page's own buttons), never on it */
     const BARS = '#rdDock,.cm-compose,.ak-bar,.pk-foot,.pk-undo,.gr-foot,.kg-s-add,.rvp-foot,.sh-bar,.stt-card,#selbar,.b3-cbot,.ate-bar.on,[data-foot]';
-    function lift(t, under) {
+    function lift(t, under, up) {
         const D = W.document, vh = W.innerHeight || 0; let top = vh;
         try {
             D.querySelectorAll(BARS).forEach(b => {
                 const r = b.getBoundingClientRect(); if (!r.height || !r.width || r.height > vh * .45 || r.bottom < vh - 150 || r.top > vh - 16) return;
                 const c = W.getComputedStyle(b); if (c.visibility === 'hidden' || +c.opacity === 0) return; top = Math.min(top, r.top);
             });
+            /* the app is still opening: the bar and the tabs are not there yet, but they come exactly here */
+            if (top === vh && D.documentElement.classList.contains('rd-p1') && !D.getElementById('rdDock')) top = vh - 128;
             const nav = parseFloat(W.getComputedStyle(D.documentElement).getPropertyValue('--nav-b')) || 0; top = Math.min(top, vh - nav);
         } catch (e) { }
         /* under: right below this element (the camera's top bar), so the camera's own buttons stay free */
         if (under) { const r = under.getBoundingClientRect(); t.classList.add('is-top', 'is-under'); t.style.setProperty('--lw-down', Math.round(r.bottom + 8) + 'px'); }
-        t.style.setProperty('--lw-up', Math.round(Math.max(0, Math.min(vh * .5, vh - top)) + 12) + 'px');
+        const px = Math.round(Math.max(0, Math.min(vh * .5, vh - top)) + 12); if (up && px <= parseFloat(t.style.getPropertyValue('--lw-up'))) return;   /* once it stands it only steps up, never back down onto a bar that is still fading in */
+        t.style.setProperty('--lw-up', px + 'px');
     }
     let tm = 0, cur = null, next = null;
     function node() {
@@ -78,6 +81,8 @@
         t.setAttribute('role', c.kind === 'err' ? 'alert' : 'status'); t.setAttribute('aria-live', c.kind === 'err' ? 'assertive' : 'polite');
         t.innerHTML = ico(c.kind) + '<span class="lwn-t">' + (c.title ? '<b>' + esc(c.title) + '</b>' : '') + '<span>' + esc(c.text) + '</span></span>' + (btn ? '<button type="button" class="lwn-b">' + esc(btn) + '</button>' : '');
         lift(t, c.under); void t.offsetWidth; t.classList.add('show', 'on');
+        /* a room still building itself (right after the app opened) gets its bars a moment later: the notice steps up onto them */
+        [250, 700, 1500, 2600].forEach(ms => setTimeout(() => { if (cur === c) lift(t, c.under, true); }, ms));
         cur = c; c.at = Date.now(); clearTimeout(tm); tm = setTimeout(close, stay((c.title ? c.title + ' ' : '') + c.text, c.kind, c.ms));
         return t;
     }

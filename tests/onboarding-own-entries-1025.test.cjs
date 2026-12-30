@@ -54,8 +54,10 @@ test('Add row and chips in English, German and Spanish; typed words are never ma
     assert.match(chip, /data-r2own-rm="conds" data-own="Hashimoto"/);
   }
   assert.match(OE.chipHTML('goals', '"><img src=x>', 'en'), /data-own="&quot; img src=x"/, 'quotes escaped, brackets stripped');
-  assert.ok(OE.rowHTML('goals', 'de', 'x').includes('placeholder="Eigenes, z. B. besser schlafen"'));
-  assert.ok(OE.rowHTML('conds', 'es', 'x').includes('placeholder="Lo tuyo, p. ej., Hashimoto"'));
+  /* changed 30 Dec 2026: the long example was cut off beside its button on a small phone; the word "own" says nothing the box does not */
+  assert.ok(OE.rowHTML('goals', 'de', 'x').includes('placeholder="z. B. besser schlafen"'));
+  assert.ok(OE.rowHTML('conds', 'es', 'x').includes('placeholder="p. ej., Hashimoto"'));
+  for (const l of ['en', 'de', 'es']) for (const k of ['goals', 'conds']) assert.ok(/placeholder="([^"]+)"/.exec(OE.rowHTML(k, l, 'x'))[1].length <= 22, l + ' ' + k);
 });
 
 function grab(re, what) { const m = html.match(re); assert.ok(m, 'index.html has ' + what); return m[0]; }

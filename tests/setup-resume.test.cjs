@@ -15,10 +15,10 @@ function world(state) {
     const ctx = vm.createContext({
         state, calls, sessionStorage: { getItem: () => null, removeItem() {} },
         document: { addEventListener() {} }, setTimeout: f => { calls.timers.push(f); },
-        window: {}, $: () => null
+        window: { LowiOneDoor: { room: () => ({}) } }, $: () => null   /* changed 30 Dec 2026: setup is drawn into the one page */
     });
     vm.runInContext('const R2 = { S: () => state, save() {}, applyTheme() {}, X: () => null, refreshMe() {}, toast() { calls.toast++; }, onboard() { calls.onboard++; },' +
-        ' sheet: () => ({}) }; let ob = null; const isAccount = () => true; const needsGate = () => false; const hookProfile = () => {}; let gateEl = null; const showGate = () => {}; const doorBoot = () => {}; /* changed 20 Dec 2026 (one-door): authBoot calls doorBoot (the pill and the one sheet) where it called showGate */ const paintOb = () => {}; const isCond = () => false;', ctx);
+        ' sheet: () => ({}) }; let ob = null, bdayTyped = ""; const obBorn = () => {}; const isAccount = () => true; const needsGate = () => false; const hookProfile = () => {}; let gateEl = null; const showGate = () => {}; const doorBoot = () => {}; /* changed 20 Dec 2026 (one-door): authBoot calls doorBoot (the pill and the one sheet) where it called showGate */ const paintOb = () => {}; const isCond = () => false;', ctx);
     const helper = html.match(/function setupPending\(s\)\{[^\n]*\}/);
     if (helper) vm.runInContext(helper[0], ctx);
     vm.runInContext(grab(/function saveOb\(final\)\{[\s\S]*?\n\}/, 'saveOb'), ctx);
@@ -45,7 +45,7 @@ test('it resumes at the step after the birthday (the companion is already reveal
     const w = world(s);
     w.saveStep0();
     const ob = w.realOnboard();
-    assert.strictEqual(ob.step, 1);
+    assert.strictEqual(ob.step, 2, 'changed 30 Dec 2026: "what you want" is step 2, there is no photo step between');
 });
 
 test('a finished setup does not come back and clears the marker', () => {

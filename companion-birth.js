@@ -98,6 +98,9 @@ function displayName(){const pick=v=>{v=v==null?'':String(v).trim();return v?v.s
 function withName(str){const n=displayName();return n==='Misty'?String(str):String(str).replace(/\bMisty(s?)\b/g,(m,s)=>n+(s?(/[sxz\u00df]$/i.test(n)?'\u2019':'s'):''));}
 function personality(c,l){return C.personality(c||getCompanion(),l||lang());}
 function svg(c,o){return C.svg(c||getCompanion(),o);}
+/* 30 Dec 2026: the picture of her on this file's own screens is the one the whole app shows (companion-portrait.js takes over
+   LowiBirthCompanion.svg), not the one-eyed drawing in a glass ball of October. */
+function face(c,o){const B=window.LowiBirthCompanion;return (B&&B.svg?B.svg:svg)(c,o);}
 
 /* ---------- the reveal: mystery spark -> burst -> the companion comes alive ---------- */
 function reveal(host,o,onDone){o=o||{};if(!host)return;if(!C.validDate(o.bday)){if(onDone)onDone(null);return;}
@@ -106,7 +109,7 @@ function reveal(host,o,onDone){o=o||{};if(!host)return;if(!C.validDate(o.bday)){
  const prev=stored(),same=prev&&prev.bday===C.validDate(o.bday)&&(prev.btime||'')===C.validTime(o.btime);
  let c=same?C.generate({bday:prev.bday,btime:prev.btime,n:prev.n,name:prev.name,salt:prev.salt}):C.generate({bday:o.bday,btime:o.btime,n:0,salt:accountSalt()});
  if(!c){if(onDone)onDone(null);return;}
- host.innerHTML='<div class="lc-rev" data-noi18n><div class="lc-stage"><i class="lc-flash" aria-hidden="true"></i><div class="lc-art">'+C.mysterySVG({size:200})+'</div></div>'+
+ host.innerHTML='<div class="lc-rev" data-noi18n><div class="lc-stage"><i class="lc-flash" aria-hidden="true"></i><div class="lc-art"></div></div>'+
   '<p class="lc-over" aria-live="polite">'+esc(t('waking'))+'</p><h2 class="lc-name"></h2><p class="lc-sign"></p><p class="lc-pers"></p><p class="lc-myth"></p>'+
   '<div class="lc-btns lc-namebtns"><button type="button" class="lc-glass" data-lc="shuffle" disabled>'+esc(t('shuffle'))+'</button><button type="button" class="lc-glass" data-lc="own" aria-expanded="false" disabled>'+esc(t('own'))+'</button></div>'+
   /* Oct 23 (Emmanuel): many people will want to name it themselves. The field types straight into the big name; New name clears it. */
@@ -116,7 +119,7 @@ function reveal(host,o,onDone){o=o||{};if(!host)return;if(!C.validDate(o.bday)){
  const paintText=()=>{const p=C.personality(c,L);q('.lc-name').textContent=c.name;q('.lc-sign').innerHTML='<span class="lc-glyph" style="color:'+c.palette.a+'">'+c.glyph+'</span> '+esc(t('sign',{sign:C.signLabel(c.sign,L),colour:C.colourName(c.sign,L)}));
   q('.lc-pers').innerHTML='<b>'+esc(p.title)+'</b> '+esc(p.line);q('.lc-myth').textContent=t('myth',{myth:C.myth(c.sign,L)}).replace(/\bde el /g,'del ');
   q('.lc-art svg')&&q('.lc-art svg').setAttribute('aria-label',t('ally',{name:c.name}));};
- const alive=()=>{R.style.setProperty('--lc-a',c.palette.a);R.style.setProperty('--lc-b',c.palette.b);q('.lc-art').innerHTML=C.svg(c,{size:200,cls:'lc-born',label:t('ally',{name:c.name})});
+ const alive=()=>{R.style.setProperty('--lc-a',c.palette.a);R.style.setProperty('--lc-b',c.palette.b);q('.lc-art').innerHTML=face(c,{size:200,cls:'lc-born',label:t('ally',{name:c.name})});
   q('.lc-over').textContent=t('over');paintText();R.classList.add('lc-alive');R.querySelectorAll('button').forEach(b=>b.disabled=false);};
  if(RM()||o.instant){alive();}else{R.classList.add('lc-waking');setTimeout(()=>{R.classList.add('lc-burst');},1100);setTimeout(alive,1500);}
  R.addEventListener('click',e=>{const b=e.target.closest('[data-lc]');if(!b||b.disabled)return;
@@ -138,7 +141,7 @@ function closeOv(){const ov=D.getElementById('lcOv');if(ov){ov.classList.remove(
 function openCreator(){closeOv();const p=stored(),bday=userBday();
  const ov=D.createElement('div');ov.id='lcOv';ov.className='lc-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('data-noi18n','');
  ov.innerHTML='<div class="lc-card"><button type="button" class="lc-x" data-lcx aria-label="'+esc(t('close'))+'">\u00d7</button><div class="lc-body">'+
-  '<div class="lc-form"><div class="lc-art lc-small">'+(p?C.svg(getCompanion(),{size:150}):C.mysterySVG({size:150}))+'</div>'+
+  '<div class="lc-form"><div class="lc-art lc-small">'+(p?face(getCompanion(),{size:150}):'')+'</div>'+
   '<label class="lc-l">'+esc(t('bdayL'))+'<input type="date" id="lcB" value="'+esc(bday)+'" max="'+new Date().toISOString().slice(0,10)+'"></label>'+
   '<label class="lc-l">'+esc(t('timeL'))+'<input type="time" id="lcT" value="'+esc(p?p.btime:'')+'"></label><small class="lc-hint">'+esc(t('timeHint'))+'</small>'+
   '<p class="lc-err" hidden>'+esc(t('need'))+'</p><button type="button" class="lc-cta" data-lcgo>'+esc(t('create'))+'</button></div></div></div>';
@@ -152,7 +155,7 @@ function openCreator(){closeOv();const p=stored(),bday=userBday();
 /* ---------- Profile card ---------- */
 function mountProfile(){const prof=D.getElementById('tab-profile');if(!prof)return;const pf=prof.querySelector('.r3a-pf');if(!pf)return;
  const c=getCompanion(),own=has(),L=lang();
- const html='<button type="button" class="card lc-pcard" id="lcProf" data-noi18n data-lcopen>'+(own?C.svg(c,{size:56}):C.mysterySVG({size:56}))+
+ const html='<button type="button" class="card lc-pcard" id="lcProf" data-noi18n data-lcopen>'+face(c,{size:56})+
   '<span class="lc-pt"><small>'+esc(t('profT'))+'</small><b>'+esc(own?c.name:t('profBtn'))+'</b><em>'+esc(own?t('profHas',{sign:C.signLabel(c.sign,L),type:C.personality(c,L).title}):t('profNone'))+'</em></span><span class="lc-chev" aria-hidden="true">\u203a</span></button>';
  const sig=(own?JSON.stringify(stored()):'none')+L;let ex=D.getElementById('lcProf');
  if(ex&&ex.getAttribute('data-sig')===sig&&ex.isConnected)return;

@@ -595,16 +595,19 @@ test('the sign-in sheet: "Email or username" in three languages, and a username 
     assert.equal(D.TX.userWrong.length, 3); assert.match(D.TX.userWrong[0], /username/i); assert.match(D.TX.userWrong[1], /Benutzername/); assert.match(D.TX.userWrong[2], /usuario/);
     assert.equal(D.idOk('lena.kocht'), true); assert.equal(D.idOk('lena@lena-kocht.example'), true); assert.equal(D.idOk('le'), false); assert.equal(D.idOk('lena kocht'), false);
     assert.equal(D.mailOk('lena.kocht'), false, 'the e-mail rule itself is unchanged');
-    const wrong = js.indexOf("say(s, t('userWrong'"), fresh = js.indexOf("setStep(s, 'new')", wrong);
-    assert.ok(wrong > 0 && /userOk\(/.test(js.slice(wrong - 200, wrong)), 'a wrong username gets its own sentence'); assert.ok(fresh > wrong, 'and stops before the "new here" step');
+    /* changed 30 Dec 2026 (one page to get in): new or not is the first question, so nothing leads from a wrong log-in to a new account by
+       itself; a wrong username gets its own sentence and no "Forgot password?" button (there is no mailbox to send to) */
+    const wrong = js.indexOf("'userWrong'", js.indexOf("step === 'login'"));
+    assert.ok(wrong > 0 && /userOk\(/.test(js.slice(wrong - 260, wrong)), 'a wrong username gets its own sentence');
+    assert.doesNotMatch(js.slice(wrong, wrong + 400), /setStep\(s, '(new|name)'/, 'and never leads to "create an account"');
     /* "Forgot password?" for a username: who can help, and nothing is sent */
     const pr = read('pw-reset.js'), at = pr.search(/isUsername\(em\) \|\| [A-Za-z.]*isPrepEmail\(em\)/);
     assert.ok(at > 0 && at < pr.indexOf('resetPasswordForEmail'), 'checked before any reset is asked for');
-    const line = 'A username has no email for a reset. Ask the person who made this page for you for a new password.';
-    assert.ok(pr.includes(line));
-    const row = new RegExp('\\["' + line.replace(/[.?]/g, '\\$&') + '", ?"([^"]+)", ?"([^"]+)"\\]').exec(read('index.html'));
-    assert.ok(row && /Benutzername/.test(row[1]) && /usuario/.test(row[2]), 'German and Spanish for it');
-    assert.equal(C.TXT.en.userForgot, line);
+    /* changed 30 Dec 2026: the sentence stands on the page itself (one-door.js userReset) */
+    const row = D.TX.userReset; assert.equal(row.length, 3);
+    assert.match(row[0], /^A username has no email for a link\. Ask the person who made this page for you for a new password\.$/);
+    assert.ok(/Benutzername/.test(row[1]) && /usuario/.test(row[2]), 'German and Spanish for it');
+    assert.match(js, /r === 'user' \? 'userReset'/); assert.ok(C.TXT.en.userForgot, 'the page kit still has its own line');
 });
 
 test('the owner\'s screen and the prepared account\'s line: every word in English, German and Spanish', () => {

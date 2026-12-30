@@ -8,7 +8,7 @@
    2. leaving the ride, finishing it (Again or Back on its score card), or a tap on the bar opens the store page
       (store-page.js) with Register; the mark becomes "played", so a later visit opens on that page;
    3. Register opens the account form; Back on the form returns to the store page. After the account, setup runs as always, and
-      when it is done the Home Screen question comes (account-ask.js afterSignup: which phone, which browser, then the guide).
+      when it is done the Home Screen question comes (the last step of the one sign-in page, one-door.js).
    Where the ride cannot run (reduced motion, no 3D, Calm mode) the store page opens after a short wait instead.
    Never in the installed app, never with an account, never on a deep link. Off: localStorage lowi.playfirst = "0".
    20 Dec 2026 (one-door; Emmanuel: "You need to check every door that leads to signing up and registering, you know when they see
@@ -99,7 +99,7 @@
         if (!active() || shown) return;
         if (e.isTrusted === false) return;   /* 20 Dec 2026: only a real tap asks; the app's own clicks (the chat opening its tab at start) pass */
         const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-        if (t.closest('#jtBubble') || t.closest('#odSheet, .od-scrim, [data-od-door]')) return;   /* her bubble with the invite; the sheet and a room's own account buttons (27 Dec 2026, one-door.js accountHTML) */
+        if (t.closest('#jtBubble') || t.closest('#odSheet, [data-od-door]')) return;   /* her bubble with the invite; the sign-in page and the two buttons that lead to it (one-door.js barHTML) */
         if (t.closest('.pp-ov, .lm-page')) { if (t.closest('[data-pp="follow"], [data-pp="more"], [data-lm="save"], [data-lm="recipe"], .lm-follow, [data-fm]')) block(e); return; }   /* a person's page and a meal are free to look at */
         if (t.closest('#rdDock')) { if (!t.closest('.rd-t')) block(e); return; }
         if (t.closest('.lr-again') || t.closest('#tab-foryou') || t.closest('#rdWard3')) { block(e); return; }
@@ -125,7 +125,7 @@
         if (!d || d.__pf) return; d.__pf = 1;
         d.addEventListener('click', e => { if (active() && !shown) { e.preventDefault(); e.stopPropagation(); store('studio'); } }, true);
     }, 500);
-    /* the account exists: this phone is done with play first. When its setup is done, the Home Screen question (account-ask.js) */
+    /* the account exists: this phone is done with play first. When its setup is done, the Home Screen step (one-door.js) */
     W.addEventListener('lowi:setup-done', () => {
         if (!account()) return; const f = get();
         if (f === '1' || f === 'played') set('done');

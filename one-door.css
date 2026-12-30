@@ -1,82 +1,119 @@
-/* one-door.css · 20 Dec 2026 (Emmanuel: "You need to check every door that leads to signing up and registering ... and we need to make
-   a universal because it's getting too much and annoying ... I like how higgsfield does it"). ONE sheet for every sign-up / sign-in
-   door of LOWiSPIKE (one-door.js, window.LowiOneDoor); since 27 Dec 2026 no pill, a room shows its own entry (.od-entry). Teal look: accent #2dd4bf, ink #04222a.
-   Self-contained: it runs inside the app and on the visitor page (u/index.html) without any other stylesheet. */
-.od-scrim { position: fixed; inset: 0; z-index: 2147483200; background: rgba(2, 8, 22, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-  opacity: 0; transition: opacity .24s ease; -webkit-tap-highlight-color: transparent; }
-.od-scrim.on { opacity: 1; }
-.od-sheet { position: fixed; left: 50%; bottom: 0; z-index: 2147483201; box-sizing: border-box; width: min(520px, 100vw); max-height: min(92vh, 92dvh); overflow-y: auto; overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch; padding: 10px 22px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius: 28px 28px 0 0; color: #fff; text-align: center;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", sans-serif; font-size: 16px; line-height: 1.35; -webkit-font-smoothing: antialiased;
-  background: radial-gradient(120% 60% at 50% -12%, rgba(45, 212, 191, .20), transparent 68%), linear-gradient(180deg, #0c1a33, #060d1f);
-  border: 1px solid rgba(94, 234, 212, .28); border-bottom: 0; box-shadow: 0 -18px 50px -18px rgba(0, 0, 0, .8);
-  transform: translate(-50%, 104%); transition: transform .34s cubic-bezier(.2, .9, .25, 1); }
-.od-sheet.on { transform: translate(-50%, 0); }
-.od-sheet *, .od-sheet *::before, .od-sheet *::after { box-sizing: border-box; }
-.od-grab { width: 38px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: rgba(255, 255, 255, .26); }
-.od-x, .od-bk { position: absolute; top: 10px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(190, 214, 255, .10); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.od-x { right: 12px; } .od-bk { left: 12px; }
-.od-x svg, .od-bk svg { width: 20px; height: 20px; }
-.od-bk[hidden] { display: none; }
-.od-logo { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; margin: 4px 56px 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
-.od-logo img { width: 30px; height: 30px; border-radius: 9px; }
-.od-logo i { font-style: normal; color: #2dd4bf; }
-.od-why { margin: 14px 0 0; font-size: 26px; line-height: 1.14; font-weight: 750; letter-spacing: -.02em; text-wrap: balance; }
-.od-sub { margin: 8px auto 0; max-width: 30ch; font-size: 15px; color: rgba(235, 235, 245, .68); text-wrap: balance; }
-.od-sub b { color: #fff; font-weight: 650; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.od-body { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
-.od-prov { display: flex; flex-direction: column; gap: 10px; }
-.od-prov:empty, .od-or[hidden] { display: none; }
-.od-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 18px; border-radius: 999px; border: 1px solid transparent; font: inherit; font-size: 17px; font-weight: 700;
-  letter-spacing: -.01em; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, filter .12s ease; }
-.od-btn:active { transform: scale(.98); }
-.od-btn[disabled] { opacity: .55; pointer-events: none; }
-.od-btn svg { width: 20px; height: 20px; flex: none; }
-.od-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); box-shadow: 0 10px 26px -12px rgba(45, 212, 191, .8); }
-.od-btn.apple { color: #000; background: #fff; }
-.od-btn.google { color: #fff; background: rgba(190, 214, 255, .10); border-color: rgba(214, 232, 255, .30); }
-.od-or { display: flex; align-items: center; gap: 12px; margin: 4px 0; font-size: 13px; color: rgba(235, 235, 245, .5); }
-.od-or::before, .od-or::after { content: ""; flex: 1; height: 1px; background: rgba(214, 232, 255, .16); }
-.od-sheet form.od-form { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; }
-.od-fl { position: relative; display: block; margin: 0; }
-.od-fl > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.od-sheet .od-in { display: block; width: 100%; height: 54px; margin: 0; padding: 0 20px; border-radius: 999px; border: 1px solid rgba(214, 232, 255, .30); outline: 0; background: rgba(4, 10, 24, .55); color: #fff;
-  font: inherit; font-size: 17px; text-align: left; -webkit-appearance: none; appearance: none; box-shadow: none; }
-.od-sheet .od-in::placeholder { color: rgba(235, 235, 245, .42); }
-.od-sheet .od-in:focus { border-color: #2dd4bf; box-shadow: 0 0 0 3px rgba(45, 212, 191, .22); }
-.od-fl.pw .od-in { padding-right: 56px; }
-.od-eye { position: absolute; right: 5px; top: 5px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: rgba(235, 235, 245, .7); cursor: pointer; }
-.od-eye svg { width: 21px; height: 21px; }
-.od-sheet .od-err, .od-sheet .r2-err.od-err { min-height: 0; margin: 0; padding: 0 6px; font-size: 14px; line-height: 1.35; font-weight: 600; color: #ffb4b4; text-align: center; animation: none; }
-.od-sheet .od-err:empty { display: none; }
-.od-hint { margin: 0; padding: 0 6px; font-size: 14px; color: rgba(235, 235, 245, .62); text-wrap: balance; }
-.od-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin-top: 2px; }
-.od-link { min-height: 44px; padding: 0 6px; border: 0; background: none; color: #5eead4; font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-.od-fine { margin: 10px auto 0; max-width: 34ch; font-size: 12.5px; line-height: 1.4; color: rgba(235, 235, 245, .46); }
-.od-fine a { color: rgba(235, 235, 245, .7); text-decoration: underline; text-underline-offset: 2px; }
-.od-sheet :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.od-step[hidden] { display: none; }
-@media (max-width: 359px) { .od-sheet { padding-left: 16px; padding-right: 16px; } .od-why { font-size: 23px; } .od-btn, .od-sheet .od-in { min-height: 50px; height: 50px; font-size: 16px; } .od-eye { top: 3px; } }
-@media (max-height: 600px) { .od-why { margin-top: 8px; font-size: 22px; } .od-body { margin-top: 14px; gap: 8px; } .od-fine { margin-top: 6px; } }
+/* one-door.css · the look of the ONE way in (one-door.js, window.LowiOneDoor).
+   30 Dec 2026, Emmanuel: someone who is 80 and someone who is 8 must get through it, "the keyboard just blocks where you have to write the
+   password", "one continuous thing". So it is a full page: big question, big field, one big button right under it, everything from the top
+   down. While the keyboard is up the page is exactly as high as what is left of the screen (one-door.js fit()), so it can cover nothing.
+   The same dark page with white words in every colour mode (30 Dec, "one readable look in every mode"). Self-contained: it runs in the app
+   and on the visitor page (u/index.html) without any other stylesheet. */
+.od-page { --od-k: #5eead4; position: fixed; inset: 0; z-index: 2147483201; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  background: radial-gradient(90% 46% at 50% -8%, rgba(45, 212, 191, .24), transparent 70%), #06100f; color: #fff; color-scheme: dark; text-align: left;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Helvetica Neue", sans-serif; font-size: 17px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+html.od-open, html.od-open body { overflow: hidden; }
+html.od-open #lwBX { display: none !important; }   /* the page has its own Back, and shows none where there is nothing to go back to */
+.od-page *, .od-page *::before, .od-page *::after { box-sizing: border-box; }
+.od-page [hidden] { display: none !important; }
+.od-col { width: 100%; max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 10px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 28px) max(20px, env(safe-area-inset-left, 0px)); }
+.od-top { display: flex; align-items: center; gap: 14px; min-height: 48px; }
+.od-bk { flex: none; display: grid; place-items: center; width: 48px; height: 48px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #1b2b29; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-bk svg { width: 24px; height: 24px; }
+.od-bk.off, .od-prog.off { visibility: hidden; }
+.od-prog { flex: 1; height: 8px; border-radius: 4px; background: #1b2b29; overflow: hidden; }
+.od-prog i { display: block; height: 100%; width: calc(100% * var(--i, 0) / var(--n, 1)); border-radius: 4px; background: var(--od-k); }
+.od-logo { flex: none; width: 36px; height: 36px; border-radius: 10px; }
+.od-page .od-main .od-why { margin: 22px 0 0; font-size: 30px; line-height: 1.14; font-weight: 800; letter-spacing: -.02em; color: #fff; outline: 0 !important; overflow-wrap: anywhere; }
+.od-sub { margin: 8px 0 0; font-size: 17px; line-height: 1.4; color: #c5d6d3; }
+.od-sub b { color: #fff; overflow-wrap: anywhere; }
+.od-start, .od-form, .od-room, .od-home, .od-on[data-on="out"], .od-on[data-on="sent"] { margin-top: 20px; }
+.od-page form.od-form { display: flex; flex-direction: column; gap: 12px; padding: 0; background: none; border: 0; }
 
-/* 27 Dec 2026 (door-fit; Emmanuel: "there's this weird button ... that just doesn't fit in my app. Don't just throw ugly stuff at
-   the wall."): the floating "Get started" pill is gone, with everything that made room for it (the Community row that ended before
-   it, the fourth tab's bar that started under it, the places it had to hide). The way to the account is part of a room's own
-   content now (one-door.js accountHTML): the room's card says what the room is, then ONE main button in the sheet's own mint, and
-   one quiet line for someone who has an account. Nothing floats, nothing covers or squeezes a bar. */
-.od-entry { display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; max-width: 300px; margin: 12px auto 0; }
-/* !important: the rooms style their own buttons by id (#cmPaneChat button ...), and this entry must look the same in every room */
-.od-entry .od-entry-go, .od-entry .od-entry-have { -webkit-appearance: none; appearance: none; box-sizing: border-box; display: block; width: 100%; margin: 0 !important; border: 0 !important; cursor: pointer; text-align: center; white-space: normal; text-decoration: none !important;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; }
-.od-entry .od-entry-go { min-height: 48px !important; padding: 6px 18px !important; border-radius: 999px !important; color: #04222a !important; background: linear-gradient(135deg, #5eead4, #2dd4bf) !important; font-size: 16px !important; line-height: 1.2; font-weight: 700 !important;
-  box-shadow: 0 10px 26px -14px rgba(45, 212, 191, .8) !important; transition: transform .12s ease; }
-.od-entry .od-entry-go:active { transform: scale(.98); }
-.od-entry .od-entry-have { min-height: 44px !important; padding: 4px 10px !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; color: #7ff0dd !important; font-size: 15px !important; line-height: 1.2; font-weight: 650 !important; }
-.od-entry .od-entry-go:focus-visible, .od-entry .od-entry-have:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (max-width: 359px) { .od-entry .od-entry-go { font-size: 15px !important; padding: 6px 12px !important; } .od-entry .od-entry-have { font-size: 14px !important; } }
-@media (prefers-reduced-motion: reduce) { .od-entry .od-entry-go { transition: none; } .od-entry .od-entry-go:active { transform: none; } }
-.od-extra:empty { display: none; }
-.od-extra { margin-top: 4px; }
-.od-extra .hof-in { max-width: none; margin: 0 auto; }
-.od-extra .r2-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); border-color: transparent; box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .od-scrim, .od-sheet, .od-btn { transition: none !important; } }
+/* the two ways in */
+.od-start { display: flex; flex-direction: column; gap: 14px; }
+.od-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 92px; margin: 0; padding: 14px 18px 14px 22px; border-radius: 24px; border: 2px solid var(--od-k); background: #0f1d1b; color: #fff; font: inherit; text-align: left; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(94, 234, 212, .3), 0 0 30px -12px rgba(94, 234, 212, .7); -webkit-tap-highlight-color: transparent; }
+.od-pick span { flex: 1; min-width: 0; } .od-pick b { display: block; font-size: 22px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; } .od-pick small { display: block; margin-top: 3px; font-size: 16px; line-height: 1.3; color: #c5d6d3; }
+.od-pick svg { flex: none; width: 28px; height: 28px; color: var(--od-k); }
+.od-pick.pri { background: linear-gradient(135deg, #5eead4, #2dd4bf); color: #04222a; } .od-pick.pri small, .od-pick.pri svg { color: #04363a; }
+.od-prov { display: flex; flex-direction: column; gap: 12px; } .od-prov:empty, .od-extra:empty { display: none; }
+
+/* buttons and fields */
+.od-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; margin: 0; padding: 8px 18px; border-radius: 20px; border: 0; font: inherit; font-size: 20px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; text-align: center; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.od-btn svg { width: 22px; height: 22px; flex: none; }
+.od-btn.pri { color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); }
+.od-btn.quiet { margin-top: 10px; color: #fff; background: #1b2b29; font-weight: 700; font-size: 18px; min-height: 54px; }
+.od-btn.bad { color: #fff; background: #d92b2b; min-height: 54px; font-size: 18px; }
+.od-btn.apple { color: #000; background: #fff; } .od-btn.google { color: #fff; background: #1b2b29; }
+.od-btn[disabled] { opacity: 1; cursor: default; } .od-btn.pri[disabled] { background: #245a53; color: #d8fff8; }
+.od-btn:active:not([disabled]), .od-pick:active { filter: brightness(.92); }
+.od-fl { display: block; margin: 0; }
+.od-lab { display: block; margin: 0 0 6px 2px; font-size: 16px; font-weight: 700; color: #fff; }
+/* one question on the page: the question is the label. The spoken label stays. */
+.od-page:not([data-step="login"]) .od-form .od-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.od-page .od-in { display: block; width: 100%; height: 60px; margin: 0; padding: 0 18px; border-radius: 18px; border: 2px solid #4d726d; outline: 0; background: #0f1d1b; color: #fff; font: inherit; font-size: 20px; font-weight: 600; text-align: left; -webkit-appearance: none; appearance: none; box-shadow: none; }
+.od-page .od-in:focus-visible { outline: 0 !important; } .od-page .od-in:focus { border-color: var(--od-k); box-shadow: 0 0 0 3px rgba(94, 234, 212, .28); }
+.od-page .od-in::placeholder { color: #8fa5a1; font-weight: 500; }
+.od-pwr { position: relative; display: block; } .od-page .od-pwr .od-in { padding-right: 116px; }
+.od-eye { position: absolute; right: 8px; top: 8px; min-width: 44px; height: 44px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: #1b2b29; color: var(--od-k); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-count { margin: -4px 0 0 2px; font-size: 16px; font-weight: 700; color: #c5d6d3; } .od-count.ok { color: var(--od-k); }
+.od-fix { display: flex; flex-direction: column; gap: 10px; } .od-fix:empty { display: none; }
+/* the red box itself is the app's (notice.css); this is its look where notice.css does not run */
+.od-err:empty { display: none; } .od-err { color: #fff; font-weight: 650; }
+.od-page .od-form .od-err:not(:empty) { margin: 0 !important; }
+.od-links { display: flex; flex-direction: column; align-items: center; } .od-fix:not(:empty) ~ .od-links .od-lf { display: none; }
+.od-link { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; padding: 0 12px; border: 0; background: none; color: var(--od-k); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.od-fine { margin: 18px 0 0; font-size: 14px; line-height: 1.45; color: #a9bdb9; } .od-fine a { color: #dcecea; text-decoration: underline; text-underline-offset: 2px; }
+.od-page :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.od-wait { display: grid; place-items: center; min-height: 160px; } .od-spin { width: 48px; height: 48px; border-radius: 50%; border: 5px solid #1b2b29; border-top-color: var(--od-k); animation: odSpin 1s linear infinite; } @keyframes odSpin { to { transform: rotate(360deg); } }
+
+/* the app's setup inside the page: birthday, companion, what you want */
+.od-bd { display: grid; grid-template-columns: 1fr 1fr 1.45fr; gap: 10px; } .od-bd label { display: block; min-width: 0; } .od-page .od-bd .od-in { padding: 0 6px; text-align: center; font-size: 24px; font-weight: 750; }
+.od-bdl { min-height: 26px; margin: 10px 0 12px 2px; font-size: 18px; font-weight: 700; color: var(--od-k); }
+.od-room .od-fl { margin-bottom: 14px; }
+.od-room .r2-err { margin: 0; } .od-room .r2-err:not(:empty) { margin: 0 0 12px !important; }
+.od-room .r2-obsub { margin: 18px 0 8px; font-size: 17px; font-weight: 700; color: #fff; text-align: left; } .od-room .r2-obsub span { font-weight: 500; color: #c5d6d3; }
+.od-room .r2-obhint { margin: 4px 0 8px; font-size: 15px; line-height: 1.4; color: #c5d6d3; text-align: left; }
+.od-room .r2-chips { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-start; margin: 0; }
+.od-page .od-room .r2-chip { min-height: 52px; margin: 0; padding: 8px 18px; border-radius: 16px; border: 2px solid #4d726d; background: #0f1d1b; color: #fff; font: inherit; font-size: 17px; font-weight: 700; line-height: 1.2; box-shadow: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-page .od-room .r2-chip.on { border-color: var(--od-k); background: var(--od-k); color: #04222a; }
+.od-page .od-room .r2-more { margin: 16px 0 0; border: 2px solid #2c4642; border-radius: 18px; background: #0b1816; } .od-page .od-room .r2-more > summary { display: flex; align-items: center; min-height: 54px; padding: 8px 16px; font-size: 17px; font-weight: 700; color: #fff; cursor: pointer; list-style: none; } .od-room .r2-more > summary::-webkit-details-marker { display: none; }
+.od-room .r2-more > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: 0 4px 0 auto; border-right: 3px solid var(--od-k); border-bottom: 3px solid var(--od-k); transform: rotate(45deg); } .od-room .r2-more[open] > summary::after { transform: rotate(-135deg); } .od-room .r2-more-in { padding: 0 16px 18px; } .od-room .r2-more-in > .r2-obsub:first-child { margin-top: 4px; }
+.od-page .od-room .r2-ownadd { display: flex; gap: 8px; margin: 12px 0 0; } .od-page .od-room .r2-ownadd input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border-radius: 16px; border: 2px solid #4d726d; background: #0f1d1b; color: #fff; font: inherit; font-size: 17px; } .od-page .od-room .r2-ownadd button { flex: none; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: #1b2b29; color: var(--od-k); font: inherit; font-size: 16px; font-weight: 700; }
+.od-room .r2-ownmsg:empty { display: none; } .od-room .r2-ownmsg { font-size: 15px; color: #fff; }
+.od-room .od-btn.pri { margin-top: 18px; } .od-room .od-bdgo.od-btn.pri { margin-top: 0; }
+
+/* the companion is born (companion-birth.js reveal) */
+.od-page .lc-rev { min-height: 0; padding: 0; gap: 4px; } .od-page .lc-over { font-size: 17px; letter-spacing: 0; text-transform: none; color: #c5d6d3; } .od-page h2.lc-name { font-size: 36px; } .od-page .lc-sign { font-size: 17px; } .od-page .lc-pers { font-size: 17px; } .od-page .lc-pers b { font-size: 18px; } .od-page .lc-myth { font-size: 15px; color: #a9bdb9; }
+.od-page .lc-btns { max-width: none; } .od-page .lc-glass { min-height: 54px; border: 0; border-radius: 18px; background: #1b2b29; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 17px; }
+.od-page .lc-cta { min-height: 60px; border: 0; border-radius: 20px; background: linear-gradient(135deg, #5eead4, #2dd4bf); color: #04222a; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 20px; font-weight: 800; }
+.od-page .lc-own:not([hidden]) { max-width: none; } .od-page .lc-in { min-height: 56px; border-radius: 18px; border: 2px solid #4d726d; background: #0f1d1b; box-shadow: none; font-size: 20px; } .od-page .lc-ownl { font-size: 16px; letter-spacing: 0; text-transform: none; color: #fff; }
+
+/* the companion and the wishes can be longer than a small phone: the button that goes on stays in sight at the bottom */
+.od-page .lc-rev > .lc-btns:last-child, .od-page[data-step="goal"] .od-room .od-btn.pri { position: sticky; z-index: 3; bottom: max(14px, env(safe-area-inset-bottom)); margin-top: 18px; border-radius: 20px; box-shadow: 0 0 0 8px #000, 0 16px 0 8px #000, 0 -4px 6px 6px #000; }
+@media (max-height: 700px) { .od-page .lc-myth { display: none; } }
+
+/* on the Home Screen: a picture of the phone's own screen with LOWiSPIKE on it, then the moving guide (install-guide.css) */
+.od-screen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 14px; justify-items: center; align-items: start; margin: 0 auto 22px; padding: 24px 18px 20px; max-width: 340px; border-radius: 34px; border: 6px solid #2c4642; background: linear-gradient(160deg, #274e63, #1d3357 55%, #3a2b5a); }
+.od-screen i { width: 100%; max-width: 54px; aspect-ratio: 1; border-radius: 14px; background: rgba(255, 255, 255, .2); } .od-screen span { display: block; width: 100%; max-width: 74px; margin: -6px -10px 0; text-align: center; } .od-screen img { display: block; width: 66px; height: 66px; margin: 0 auto; border-radius: 17px; box-shadow: 0 0 0 4px var(--od-k), 0 0 26px 2px rgba(94, 234, 212, .7); } .od-screen b { display: block; margin-top: 8px; font-size: 12px; font-weight: 700; color: #fff; }
+.od-home .od-btn.pri { margin-top: 14px; }
+.od-page .od-home .ig { gap: 10px; margin: 0; } .od-page .od-home .ig-stage { flex: none; height: clamp(230px, 44vh, 430px); }
+.od-page .od-home .ig-pick, .od-page .od-home .ig-sel { display: none; }   /* the page knows which phone this is: nothing to choose */
+
+/* the Home Screen app: "Already signed in in Safari?" (index.html LowiHandoff.startHTML), first thing on the page */
+.od-extra .hof-in { max-width: none; margin: 0; padding: 16px; border-radius: 24px; border: 2px solid #2c4642; background: #0b1816; }
+.od-page .od-extra .hof-in .hof-q { margin: 0 0 10px; font-size: 18px; font-weight: 750; color: #fff; text-align: left; }
+.od-page .od-extra .r2-btn { width: 100%; min-height: 56px; margin: 0; border: 0; border-radius: 18px; background: #1b2b29; color: #fff; font: inherit; font-size: 18px; font-weight: 750; box-shadow: none; } .od-page .od-extra .r2-btn.pri { margin-top: 10px; color: #04222a; background: linear-gradient(135deg, #5eead4, #2dd4bf); }
+.od-page .od-extra input { width: 100%; height: 56px; margin-top: 10px; padding: 0 14px; border-radius: 16px; border: 2px solid #4d726d; background: #0f1d1b; color: #fff; font: inherit; font-size: 17px; text-align: left; }
+
+/* small phones, and what is left of the screen above the keyboard on them */
+@media (max-width: 359px) { .od-col { padding-left: 16px; padding-right: 16px; } .od-page .od-main .od-why { font-size: 26px; } .od-page .od-in, .od-btn { font-size: 18px; } }
+@media (max-height: 620px) { .od-page .od-main .od-why { margin-top: 12px; font-size: 25px; } .od-sub { font-size: 16px; } .od-start, .od-form, .od-room, .od-home { margin-top: 14px; } .od-pick { min-height: 78px; } .od-screen { gap: 12px; padding: 16px 16px 14px; margin-bottom: 14px; } .od-screen i:nth-last-child(-n+2) { display: none; } .od-page .od-home .ig-stage { height: 200px; } }
+.od-page.od-tight .od-main .od-why { margin-top: 6px; font-size: 22px; } .od-tight .od-sub { display: none; } .od-tight .od-form, .od-tight .od-room { margin-top: 10px; } .od-page.od-tight form.od-form { gap: 8px; } .od-page.od-tight .od-in { height: 50px; } .od-tight .od-eye { top: 5px; height: 40px; } .od-tight .od-go, .od-tight .od-bdgo { min-height: 50px; } .od-tight .od-lab { margin-bottom: 2px; font-size: 14px; } .od-tight .od-bdl { margin: 4px 0 6px 2px; font-size: 16px; } .od-tight .od-top { min-height: 44px; } .od-tight .od-bk { width: 44px; height: 44px; }
+
+/* a person without an account: the chat's box and the bar on Home are the two ways in, at the same place (one-door.js bars()) */
+.od-bar { display: flex; gap: 10px; width: 100%; box-sizing: border-box; }
+html.od-visitor.od-visitor.od-visitor .cm-compose:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h):not(#i) > :not(.od-bar), html.od-visitor #rdDock#rdDock#rdDock .rd-bar > :not(.od-bar) { display: none !important; }
+html.od-visitor #rdDock#rdDock#rdDock .rd-bar { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+/* !important: the rooms style their own buttons by id (#rdDock button ...), and these two must look the same in every room */
+.od-bar button { -webkit-appearance: none; appearance: none; box-sizing: border-box; flex: 1 1 0; width: auto !important; min-width: 0 !important; height: auto !important; min-height: 48px !important; margin: 0 !important; padding: 6px 10px !important; border-radius: 18px !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif !important; font-size: 17px !important; line-height: 1.15 !important; font-weight: 800 !important; letter-spacing: -.01em; text-align: center; white-space: normal; cursor: pointer; box-shadow: none !important; -webkit-tap-highlight-color: transparent; }
+.od-bar .od-bar-go { flex-grow: 1.5; border: 0 !important; background: linear-gradient(135deg, #5eead4, #2dd4bf) !important; color: #04222a !important; }
+.od-bar .od-bar-in { border: 2px solid #5eead4 !important; background: #0f1d1b !important; color: #fff !important; }
+.od-bar button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .od-spin { animation-duration: 3s; } }

@@ -2,7 +2,7 @@
 /* Bug hunt Oct 23 2026 (onboarding + tutorial):
    1. The last setup screen ("You're all set, <name>" / "<sign> · Saved to your account.") stayed English in German and Spanish:
       the whole thing was one text node with the name and sign glued in, so the dictionary never matched, and "You're all set"
-      had no row at all.
+      had no row at all. (30 Dec 2026: that screen is gone.)
    2. The one-time "New: drag here to fly Misty" hint fired 2.5 s after Home came up even while a new user's setup sheet covered
       Home, and was marked seen right away, so no new user ever saw it. It now waits until Home is clear. */
 const test = require('node:test');
@@ -19,13 +19,13 @@ function finishObSrc() {
     return html.slice(i, html.indexOf('\nfunction ', i + 10));
 }
 
-test('the done screen keeps each phrase in its own text node', () => {
+/* rewritten 30 Dec 2026 (Emmanuel: "one continuous thing that is fast"): there is no "You're all set" page to tap away; the last answer
+   leads straight to the Home Screen step or into the app, so no glued sentence can stay English there */
+test('no done screen: setup saves, tells the app, and the page goes on by itself', () => {
     const f = finishObSrc();
-    assert.ok(f.includes("<span>You\\'re all set</span>"), 'own node for You\'re all set');
-    assert.ok(f.includes("<span data-noi18n>, ' + esc(s.user.name) + '</span>"), 'the name is its own node and never translated');
-    assert.ok(f.includes("'<span>' + z.g + \" \" + esc(z.n) + '</span> \u00b7 '"), 'the sign is its own node (the sign pattern turns Leo into Löwe)');
-    assert.ok(f.includes("'<span>Saved to your account.</span>"), 'own node for Saved to your account.');
-    assert.ok(!/You\\'re all set' \+ \(s\.user\.name/.test(f), 'not glued to the name any more');
+    assert.doesNotMatch(f, /innerHTML|You\\?'re all set|<span/, 'no page of its own');
+    const save = f.indexOf('saveOb(true)'), tell = f.indexOf('"lowi:setup-done"'), on = f.indexOf('LowiOneDoor.after()');
+    assert.ok(save > 0 && tell > save && on > tell, 'saved first, then the app hears it, then the page goes on');
 });
 
 test('German and Spanish rows exist for both phrases', () => {

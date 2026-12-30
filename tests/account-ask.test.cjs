@@ -47,31 +47,35 @@ test('it listens for real things only: meals, care, scans, water, moves, a fast;
   for (const n of ['lowi:meal-logged', 'lowi:care', 'lowi:scan-verdict', 'lowi:water', 'lowi:mirror-done', 'lowi:fast-start']) assert.ok(listeners[n] && listeners[n].length, n);
   assert.ok(!listeners.click && !listeners.hashchange && !listeners.popstate, 'nothing on taps or navigation');
 });
+/* rewritten 30 Dec 2026: this file has no words of its own any more (its two sheets "What phone do you have?" are gone); the question is
+   the one sign-in page with the line "Save your progress" (one-door.js), so the words checked are that page's */
 test('three languages with the same words, short and plain', () => {
-  const { A } = load(); const T = A._TX;
-  const keys = Object.keys(T.en).sort();
-  for (const l of ['de', 'es']) assert.deepStrictEqual(Object.keys(T[l]).sort(), keys, l);
-  for (const l of ['en', 'de', 'es']) { assert.ok(T[l].h.length <= 34, l + ' title'); assert.ok(T[l].go.length <= 30, l + ' button'); assert.ok(/\{c\}/.test(T[l].p), l + ' names the companion'); }
-  assert.strictEqual(T.de.go, 'Kostenloses Konto erstellen'); assert.strictEqual(T.es.later, 'Más tarde');
+  const D = require('../one-door.js');
+  assert.match(js, /Dr\.open\(\{ why: 'keep', focus: false \}\)/, 'the question is the one page');
+  assert.doesNotMatch(js, /What phone do you have\?'|createElement|innerHTML/, 'no sheet of its own');
+  for (const k of ['keep']) { assert.strictEqual(D.WHY[k].length, 3); D.WHY[k].forEach(x => assert.ok(x.length <= 34, x)); }
+  assert.strictEqual(D.WHY.keep[1], 'Fortschritt sichern');
+  assert.deepStrictEqual(D.TX.subKeep, ['Free. Everything you did so far moves into your account.', 'Kostenlos. Alles, was du bisher gemacht hast, kommt in dein Konto.', 'Gratis. Todo lo que has hecho pasa a tu cuenta.']);
 });
 test('it waits for a quiet screen: never over setup, the sign-in screen, the store page, the tour or another sheet', () => {
   for (const c of ['gate-up', 'gate-boot', 'lsp-open', 'g1-touring', 'rd-chat']) assert.ok(js.includes("'" + c + "'"), c);
   assert.match(js, /T\.busyBy && T\.busyBy\(\)/, 'the tour\'s own busy check');
   assert.match(js, /\[aria-modal="true"\], \.r2-ov, #sheetwrap\.open/);
-  assert.match(js, /e\.key === 'Escape'/, 'Escape is Later');
-  assert.match(js, /@media \(prefers-reduced-motion: reduce\)\{\.aa-ov\.in \.aa-sh\{animation:none\}\}/);
+  /* changed 30 Dec 2026: the page is one-door.js's; Escape there is one step back, and off the first step it closes = Later */
+  const od = R('one-door.js');
+  assert.match(od, /e\.key === 'Escape'/); assert.match(od, /aria-modal/, 'it counts as a sheet itself, so nothing else opens over it');
 });
 test('the Home Screen comes right after the account exists, never before, and carries the sign-in (13 Dec 2026)', () => {
   /* changed 20 Dec 2026 (one-door): still right after the account, now through R2.installOnce: once per phone (lowi.install.asked), the
-     only install offer that comes by itself */
-  assert.match(html, /R2\.toast\("Account created\. Everything you had is saved\."\); try \{ R2\.installOnce\(\); \} catch\(e\)\{\}/);
-  assert.match(html, /R2\.installOnce = function\(\)\{[^\n]*lowi\.install\.asked[^\n]*\n  try \{ if \(window\.LowiAccountAsk && LowiAccountAsk\.afterSignup\) \{ LowiAccountAsk\.afterSignup\(\); return true; \}/);
-  assert.match(js, /if \(standalone\(\) \|\| !\(ios\(\) \|\| android\(\)\) \|\| !account\(\)\) return false;/);
-  /* changed 13 Dec 2026, later (owner: "what phone do you have? what browser do you use? and then the tutorial"): two questions, then the guide for that phone and browser */
-  assert.match(js, /LowiRitual\.openA2\(\{ dev, browser: v \}\)/, 'the guide that copies the sign-in over (LowiHandoff), for the phone and browser they named');
-  assert.match(js, /qp: 'What phone do you have\?'/); assert.match(js, /qb: 'Which browser are you using right now\?'/);
-  assert.match(js, /qp: 'Welches Handy hast du\?'/); assert.match(js, /qp: '¿Qué móvil tienes\?'/);
-  assert.match(js, /ios: \[\['safari', 'bSafari'\], \['crios', 'bChrome'\], \['inapp', 'bIn'\]\]/, 'in an app\'s browser is one of the answers');
+     only install offer that comes by itself.
+     changed 30 Dec 2026 (Emmanuel: "one continuous thing"): it is the last step of the same page; which phone and which browser it is,
+     the page sees by itself, so the two questions are gone. A small picture shows the way for exactly that phone. */
+  const od = R('one-door.js');
+  assert.match(od, /if \(canHome\(\) && signed\(\) && !wasAsked\(\) && !s\.homeSeen\)/);
+  assert.match(html, /R2\.installOnce = function\(\)\{ try \{ return !!\(isAccount\(\) && window\.LowiOneDoor\.install\(true\)\); \}/);
+  assert.doesNotMatch(js, /afterSignup\s*[:(]|What phone do you have\?'|Welches Handy/, 'nobody is asked what the phone knows');
+  assert.match(R('install-guide.js'), /inapp|android|ios/i, 'one guide per kind of phone');
+  assert.match(html, /LowiHandoff\.carry/, 'the sign-in is put on the icon');
   /* changed 20 Dec 2026 (one-door; Emmanuel: "it's getting too much and annoying"): the Today note is off altogether, for everyone */
   assert.match(html, /function a2hsHint\(\)\{ \{ const w = \$\("#lcA2hs"\); if \(w\) w\.remove\(\); return; \}/, 'the Today note is off');
 });
@@ -92,8 +96,10 @@ test('try first: the name step goes into the app; the sign-in screen is not for 
 });
 test('a guest stays private: no Community card until they have an account; setup does not claim an account', () => {
   assert.match(html, /function pushProfile\(\)\{ clearTimeout\(profT\); profT = setTimeout\(async \(\) => \{ if \(!live \|\| !email\) return;/);
-  assert.match(html, /\(isAccount\(\) \? '<span>Saved to your account\.<\/span>' : '<span>Saved on this phone\.<\/span>'\)/);
-  assert.match(html, /\["Saved on this phone\.", "Auf diesem Handy gespeichert\.", "Guardado en este móvil\."\]/);
+  /* changed 30 Dec 2026: the "You're all set" page that said where things are saved is gone, setup ends in the app; Profile still says it */
+  const a = html.indexOf('function finishOb(){'), fin = html.slice(a, html.indexOf('\n}', a));
+  assert.match(fin, /saveOb\(true\);[\s\S]*LowiOneDoor\.after\(\)/); assert.doesNotMatch(fin, /innerHTML|Saved to your account/);
+  assert.match(html, /<b>Not saved yet<\/b><small>Create an account so nothing gets lost and you can sign in on any phone\.<\/small>/);
 });
 test('signing up later keeps everything: the guest session is upgraded, same id (unchanged)', () => {
   /* 25 Dec 2026: the upgrade also clears the guest's test mark (data: { name, lowi_test: false }), DECISIONS.md "signing up makes a

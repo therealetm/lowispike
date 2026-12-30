@@ -57,13 +57,12 @@ test('shopping rhythm: summary in English, German and Spanish', () => {
     assert.strictEqual(C.summary({ every: 1 }, 'de'), '\u00d6fter als dreimal pro Woche'); /* Oct 25: an old daily rhythm migrates to the More bubble */
 });
 
-test('setup has a 4th step where the person types their shopping rhythm, with Later to skip', () => {
+/* rewritten 30 Dec 2026 (DECISIONS.md "one page to get in"): the shopping rhythm was a 4th page of the setup and has not been asked there
+   since 9 Nov 2026 (the calm setup); now its code is out of the setup too. It is asked where it is used, in the Shop. */
+test('the shopping rhythm is asked in the Shop, not in the setup', () => {
     const h = read('index.html');
-    assert.match(h, /obShop\(\) \? \[0,1,2,3\]/);
-    assert.match(h, /LowiShopPlan\.formHTML\(null, \{ prefix: "r2obSp", first: true \}\)/);
-    assert.match(h, /data-r2o="shopdone"/);
-    assert.match(h, /data-r2o="shoplater"/);
-    assert.match(h, /v === "shopdone"\) \{[^\n]*if \(!r\.ok\) return LowiShopPlan\.showErr/);
+    assert.doesNotMatch(h, /data-r2o="shopdone"|data-r2o="shoplater"|prefix: "r2obSp"/, 'not a page of the setup');
+    assert.match(read('shop-plan.js'), /formHTML/, 'the form itself is still there');
     const core = h.indexOf('src="shop-plan-core.js'), ui = h.indexOf('src="shop-plan.js');
     assert.ok(core > 0 && ui > core, 'core loads before the page layer');
     const sw = read('sw.js');

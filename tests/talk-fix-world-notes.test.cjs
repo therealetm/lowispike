@@ -36,7 +36,10 @@ test('a shared meal can be corrected by its author by talking; the server only l
 test('birthday is mandatory: a finished account without one gets a sheet that cannot be closed; Edit profile cannot clear it', () => {
   const h = R('index.html');
   assert.match(h, /function needBday\(s\)\{ return !!s && !!s\.setupDone && !bdayOk\(s\.user && s\.user\.bday\); \}/);
-  assert.match(h, /\{ full: true, noClose: true, cls: "r2-obov" \}\);\n  const go = document\.getElementById\("r2bdayGo"\)/);
+  /* changed 30 Dec 2026 (one page to get in): the same birthday page as in setup, on the one sign-in page; there is no way round it */
+  const ask = h.slice(h.indexOf('R2.askBday = function(){'), h.indexOf('R2.onboard = function(opts){'));
+  assert.match(ask, /bdayPage\(el, \{ bday: bdayTyped, anyAge: true/); assert.match(ask, /Dr\.head\("bday", bdayTx\("h"\), bdayTx\("p"\)\);/);
+  assert.match(R('one-door.js'), /const stuck = s => /);
   assert.match(h, /if \(needBday\(s2\) && !setupPending\(s2\) && !document\.getElementById\("r2ob"\)\) R2\.askBday\(\);/);
   /* changed 24 Dec 2026 (one profile editor; Emmanuel: "This whole thing is still messy ... We need to unify everything"): the birthday has its own small
      screen; it still cannot be saved empty or wrong */

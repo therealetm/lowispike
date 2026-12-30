@@ -43,6 +43,7 @@ test('onboarding world stylesheet is linked before the app markup and cached by 
   const sw = read('sw.js');
   assert.ok((sw.match(/"onboarding-world\.css"/g) || []).length >= 2);
   const css = read('onboarding-world.css');
-  assert.ok(css.includes('.r2-gate') && css.includes('r2-obov') && css.includes('--r2-pri-ink: #0b1d3f'));
+  /* changed 30 Dec 2026: the setup sheet (.r2-obov) is gone, setup stands on the one sign-in page (one-door.css); its rules are out */
+  assert.ok(css.includes('.hs-ivov') && !css.includes('r2-obov') && css.includes('--r2-pri-ink: #0b1d3f'));
   assert.ok(css.includes('prefers-reduced-motion'));
 });

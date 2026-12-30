@@ -1,5 +1,5 @@
 /* pw-reset.js: Nov 19 2026 (Emmanuel: "it says they should message me ... everyone thinks I can see their password").
-   Forgot password? on the sign-in screen sends a Supabase reset link to that email. Nobody, not Emmanuel either, sees or
+   Forgot password? on the sign-in page (one-door.js) sends a Supabase reset link to that email. Nobody, not Emmanuel either, sees or
    sets anyone's password. The link opens the app signed in for that one account; the app then asks for a new password
    (the existing "Forgot your password?" sheet, data-r2p="pwforgot"). The answer never says whether an email has an account.
    Supabase setup it needs: Auth > URL Configuration > Redirect URLs contains the app URL; Auth > SMTP set (the built-in
@@ -23,29 +23,21 @@
     } catch (e) { }
 
     async function client() { const x = W.LowiR2 && W.LowiR2.X && W.LowiR2.X(); if (!x) throw new Error('offline'); return x.client(); }
-    function say(form, msg, ok) { const el = form && form.querySelector('.r2-err'); if (!el) return; el.textContent = t(msg); el.style.color = ok ? '#8FE6C8' : ''; }
 
-    /* 2. the button on the sign-in screen */
-    D.addEventListener('click', async e => {
-        const b = e.target && e.target.closest && e.target.closest('[data-r2a="forgot"]'); if (!b) return;
-        e.preventDefault(); e.stopImmediatePropagation();
-        const root = b.closest('.r2-start, .od-sheet') || D,   /* 20 Dec 2026: the button lives in the one sheet (one-door.js) */
-        form = root.querySelector('form.r2-form'), inp = form && form.querySelector('input[name="email"]');
-        const em = String(inp && inp.value || '').trim().toLowerCase();
-        /* 25 Dec 2026 (Creator pages): a username (a prepared account) has no mailbox, so no reset link can reach anyone. Say who
-           can help: the person who made the page makes a new password in their Creator pages tool. Nothing is sent. */
-        const PC = W.LowiPrepCore;
-        if (PC && (PC.isUsername(em) || PC.isPrepEmail(em))) { say(form, 'A username has no email for a reset. Ask the person who made this page for you for a new password.'); return; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { say(form, 'Type your email above, then tap Forgot password? again.'); if (inp) inp.focus(); return; }
-        if (b.disabled) return; b.disabled = true;
+    /* 2. "Forgot password?" is a step of the one sign-in page (one-door.js; 30 Dec 2026). It asks for the email and calls this.
+       'ok' | 'user' (a username has no mailbox) | 'bad' (no email) | 'rate' | 'offline'. The answer never says whether an email has an account. */
+    async function send(typed) {
+        const em = String(typed || '').trim().toLowerCase(), PC = W.LowiPrepCore;
+        /* 25 Dec 2026 (Creator pages): a username (a prepared account) has no mailbox, so no reset link can reach anyone; nothing is sent */
+        if (PC && (PC.isUsername(em) || PC.isPrepEmail(em))) return 'user';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return 'bad';
         try {
-            const sb = await client();
-            const r = await sb.auth.resetPasswordForEmail(em, { redirectTo: appUrl() });
-            if (r && r.error && /rate|too many/i.test(r.error.message || '')) { say(form, 'Too many tries. Wait a minute and try again.'); b.disabled = false; return; }
-            say(form, 'Check your email. If this address has an account, a link to set a new password is on its way (look in spam too).', true);
-        } catch (err) { say(form, 'No connection. Check your internet and try again.'); }
-        setTimeout(() => { b.disabled = false; }, 30000);
-    }, true);
+            const sb = await client(), r = await sb.auth.resetPasswordForEmail(em, { redirectTo: appUrl() });
+            if (r && r.error && /rate|too many/i.test(r.error.message || '')) return 'rate';
+            if (r && r.error && /fetch|network|load failed|timed out/i.test(r.error.message || '')) return 'offline';
+            return 'ok';
+        } catch (err) { return 'offline'; }
+    }
 
     /* 8 Dec 2026 (security, Emmanuel: "make it secure"): a reset link carries a sign-in for ONE account, and anyone can send
        someone such a link for the SENDER's own account. Opened without a question, the phone was silently signed in there, and
@@ -63,12 +55,12 @@
             const mk = (tag, css, txt) => { const el = D.createElement(tag); el.style.cssText = css; if (txt != null) el.textContent = txt; return el; };
             const o = mk('div', 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,6,14,.8);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)');
             o.id = 'pwrAsk'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-labelledby', 'pwrAskH');
-            const c = mk('div', 'width:100%;max-width:360px;box-sizing:border-box;border-radius:24px;padding:22px 20px 16px;background:#141a26;border:1px solid rgba(255,255,255,.14);color:#F4F7FB;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)');
+            const c = mk('div', 'width:100%;max-width:360px;box-sizing:border-box;border-radius:24px;padding:22px 20px 16px;background:#0f1d1b;border:2px solid #5eead4;color:#F4F7FB;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5)');
             const h = mk('h2', 'margin:0 0 8px;font-size:20px;line-height:1.25', t('Set a new password?')); h.id = 'pwrAskH';
             const mail = mk('p', 'margin:0 0 6px;color:#C9D3E0;overflow-wrap:anywhere', info && info.email ? t('This link signs this phone in as {email}.').replace('{email}', info.email) : t('This link signs this phone in to an account.'));
             const own = mk('p', 'margin:0 0 6px;color:#C9D3E0', t('Only go on if that is your own email and you asked for the link yourself.'));
-            const btn = 'display:block;width:100%;min-height:50px;margin-top:10px;border-radius:16px;font:inherit;font-weight:700;cursor:pointer;';
-            const yes = mk('button', btn + 'border:0;background:#7CC4FF;color:#06131f', t('Yes, that is me')), no = mk('button', btn + 'border:1px solid rgba(255,255,255,.22);background:transparent;color:#F4F7FB', t('No, stop'));
+            const btn = 'display:block;width:100%;min-height:56px;margin-top:10px;border-radius:18px;font:inherit;font-size:18px;font-weight:800;cursor:pointer;';
+            const yes = mk('button', btn + 'border:0;background:#5eead4;color:#04222a', t('Yes, that is me')), no = mk('button', btn + 'border:1px solid rgba(255,255,255,.22);background:transparent;color:#F4F7FB', t('No, stop'));
             yes.type = no.type = 'button';
             c.appendChild(h); c.appendChild(mail); if (other) c.appendChild(mk('p', 'margin:0 0 6px;color:#FFD18A', t('Right now this phone is signed in to a different account.'))); c.appendChild(own); c.appendChild(yes); c.appendChild(no); o.appendChild(c);
             const end = v => { try { o.remove(); } catch (e) { } done(v); };
@@ -120,5 +112,5 @@
         }
     }
     if (D.readyState === 'complete') setTimeout(finish, 1200); else W.addEventListener('load', () => setTimeout(finish, 1200));
-    W.LowiPwReset = { finish, who, ask: askFirst };
+    W.LowiPwReset = { send, finish, who, ask: askFirst };
 })(typeof window !== 'undefined' ? window : null, typeof document !== 'undefined' ? document : null);

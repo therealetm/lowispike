@@ -10,12 +10,14 @@ const fs = require('fs');
 const path = require('path');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('setup step about the person is titled About you, with a short why, in en/de/es', () => {
-  const h = read('index.html');
-  assert.match(h, /'<div class="r2-obt">About you<\/div><div class="r2-obs">So your tips fit you\. Change it any time in Profile\.<\/div>'/);
-  assert.ok(!/r2-obt">What do you want most\?/.test(h), 'old title gone from the step');
-  assert.ok(h.includes('["So your tips fit you. Change it any time in Profile.", "Damit deine Tipps zu dir passen. Ändern kannst du alles im Profil.", "Así tus consejos se adaptan a ti. Puedes cambiarlo en Perfil."]'));
-  assert.ok(h.includes('["About you", "Über dich", "Sobre ti"]'));
+/* rewritten 30 Dec 2026 (DECISIONS.md "one page to get in"): the page asks its question in its title ("What do you want?") and says at once
+   that it can be changed, instead of the label "About you" with a line under it */
+test('setup step about the person asks one plain question and says it can be changed, in en/de/es', () => {
+  const h = read('index.html'), D = require('../one-door.js');
+  assert.match(h, /if \(!was\) obHead\("goal"\);/);
+  assert.deepStrictEqual(D.TX.goalT, ['What do you want?', 'Was möchtest du?', '¿Qué quieres?']);
+  assert.deepStrictEqual(D.TX.goalS, ['Tap what fits. You can change it any time.', 'Tippe an, was passt. Ändern geht jederzeit.', 'Toca lo que encaje. Puedes cambiarlo cuando quieras.']);
+  assert.ok(!/r2-obt">What do you want most\?|r2-obt">About you</.test(h), 'old titles gone from the step');
 });
 
 function shopForm(lang, opts) {

@@ -96,9 +96,9 @@ test('wiring: shared API, onboarding reveal after the birthday, optional birth t
   assert.ok(/Object\.assign\(\{\},C\.MISTY,\{name:\(typeof window !== 'undefined' && window\.LowiDefaultName \? window\.LowiDefaultName\(\) : 'Misty'\)\}\)/.test(page), 'the stand-in companion keeps Misty\'s look with the person\'s own name');
   assert.ok(page.includes('LowiHerbIdentity.setCustomName(rec.name)'), 'the name reaches every place that shows the companion name');
   const html = read('index.html');
-  assert.ok(html.includes('<input id="r2obT" type="time"'));
-  assert.ok(/if \(ob\.step === 0 && window\.LowiBirthCompanion && LowiBirthCompanion\.reveal\)/.test(html));
-  assert.ok(html.includes('["Birth time (optional)", "Geburtszeit (optional)", "Hora de nacimiento (opcional)"]'));
+  /* changed 30 Dec 2026 (DECISIONS.md "one page to get in"): the time of birth is not asked in setup any more; one typed before still counts */
+  assert.ok(!/id="r2obT"/.test(html));
+  assert.ok(html.includes('LowiBirthCompanion.reveal($("#r2obRev"), { bday: ob.bday, btime: ob.btime || "" }, next);'), 'born from the birthday, before the next step');
   const ui = read('apple-ui.js');
   assert.ok(ui.indexOf("'companion-birth-core.js','companion-birth.js','herb-start.js'") > 0);
   const sw = read('sw.js');

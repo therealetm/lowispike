@@ -1368,7 +1368,8 @@
         let n = 0; const tick = () => { const st = pages.find(x => x.uid === uid); if (!st) return; if (st.phase === 'ready') { const i = st.list.findIndex(m => String(m.id) === id); if (i >= 0) openMeal(st, i); return; } if (++n < 40) setTimeout(tick, 250); };
         setTimeout(tick, 300);
     }
-    function ready() { const c = D.documentElement.classList; return !c.contains('gate-up') && !c.contains('gate-boot') && !c.contains('g1-touring') && !!W.LowiR2 && !!W.LowiR2.sheet && !!meId() && !!X(); }
+    /* 30 Dec 2026: and never while the sign-in page is up: the person's page opened behind it took the field away from someone typing their name */
+    function ready() { const c = D.documentElement.classList; if (W.LowiOneDoor && W.LowiOneDoor.isOpen()) return false; return !c.contains('gate-up') && !c.contains('gate-boot') && !c.contains('g1-touring') && !!W.LowiR2 && !!W.LowiR2.sheet && !!meId() && !!X(); }
     function boot() {
         if (D.querySelector('script[data-pp-visitor]') || !D.getElementById('community-chat-bridge')) return;   /* only inside the app shell */
         let h = '';
@@ -1379,9 +1380,10 @@
         let n = 0;
         const go = async () => {
             if (!ready()) { if (++n < 600) setTimeout(go, 1000); return; }
+            const acct = !!(W.LowiR2.isAccount && W.LowiR2.isAccount());   /* they left the sign-in page without an account: they see the page, nobody is followed */
             let d = null; const hh = (want && want.h) || h;
             try { d = await rpc('public_page', { p_handle: hh }); } catch (e) { d = null; }
-            if (want) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } if (want.f !== false && d && d.uid && W.LowiFollow && W.LowiFollow.follow && String(d.uid) !== meId()) { try { await W.LowiFollow.follow(String(d.uid), d.name || ''); } catch (e) { } } }
+            if (want) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } if (want.f !== false && acct && d && d.uid && W.LowiFollow && W.LowiFollow.follow && String(d.uid) !== meId()) { try { await W.LowiFollow.follow(String(d.uid), d.name || ''); } catch (e) { } } }
             if (d && d.uid) { open(String(d.uid), d.name || '', { from: 'link' }); if (want && want.m) mealWhenReady(String(d.uid), String(want.m)); }
             else if (h) toast(tr(d && d.private ? 'privT' : 'missT'));
         };

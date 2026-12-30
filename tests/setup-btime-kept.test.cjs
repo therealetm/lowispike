@@ -3,7 +3,9 @@
    a reload during the sign reveal resumes setup at the birthday step (BH-011), with the birthday filled in,
    but the optional birth time typed before was gone: saveOb() never kept ob.btime and R2.onboard() never read it.
    Now saveOb() keeps it as s.user.btime (removed again when cleared) and R2.onboard() fills it back in.
-   Runs the real saveOb() and R2.onboard() code in a tiny sandbox. */
+   Runs the real saveOb() and R2.onboard() code in a tiny sandbox.
+   Changed 30 Dec 2026 (DECISIONS.md "one page to get in"): the time of birth is no longer asked in setup; one that is stored already must
+   still survive setup, a reload and the reveal, because the companion was born from it. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -29,8 +31,8 @@ function sandbox(state) {
         R2, window: { LowiBirthCompanion: { has: () => false, reveal() {} } }, isCond: () => false,
         paintOb: () => { calls.painted++; }, calls
     };
-    ctx.window.R2 = R2;
-    const code = 'let ob = null;\n' + slice('R2.onboard = function(opts){', '\n/* Oct 17:') + '\n' +
+    ctx.window.R2 = R2; ctx.window.LowiOneDoor = { room: () => ({}) };
+    const code = 'let ob = null, bdayTyped = ""; const obBorn = () => {};\n' + slice('R2.onboard = function(opts){', '\n/* One thing per page:') + '\n' +
         slice('function saveOb(final){', '\nfunction finishOb(') +
         '\nthis.getOb = () => ob; this.setOb = v => { ob = v; }; this.saveOb = saveOb;';
     vm.runInNewContext(code, ctx);

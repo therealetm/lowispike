@@ -27,15 +27,19 @@ test('Create account keeps its own back button (the round bottom button never ta
   assert.match(read('bottom-close.js'), /const NEVER = '#r2gate \*,/);
 });
 
+/* rewritten 30 Dec 2026 (DECISIONS.md "one page to get in"): the switch between the long and the calm setup is gone, only the calm one is
+   left and it stands on the page the person is on already. Time of birth and personality type are not asked at all any more. */
 test('setup after the account: birthday, the companion, what you want; extras fold; photo and shopping rhythm are not asked', () => {
-  assert.match(html, /const OB_CALM = true;\nconst obShop = \(\) => !OB_CALM && /);
-  assert.match(html, /\(OB_CALM \? \[0,2\] : obShop\(\) \? \[0,1,2,3\] : \[0,1,2\]\)/, 'two dots');
-  assert.match(html, /\(OB_CALM \? '<details class="r2-more"><summary>More \(optional\)<\/summary><div class="r2-more-in">' : ''\) \+\n\s+'<label class="r2-fl date r2ob-btime">/, 'birth time and type fold away');
-  assert.match(html, /\} else if \(ob\.step === 1 && OB_CALM\) \{\n\s+ob\.step = 2; return paintOb\(\);/, 'no photo step');
-  assert.match(html, /\(OB_CALM \? obW \+ '<details class="r2-more"' \+ \(ob\.moreOpen \? ' open' : ''\) \+ '><summary>More about you \(optional\)<\/summary>/);
-  assert.ok(html.includes('["More (optional)", "Mehr (optional)", "Más (opcional)"]') && html.includes('["More about you (optional)", "Mehr über dich (optional)", "Más sobre ti (opcional)"]'));
-  const i = html.indexOf("'<div id=\"r2obSign\">' + signReveal() + '</div>' +"), j = html.indexOf("r2ob-share", i), k = html.indexOf('<details class="r2-more">', i);
-  assert.ok(i > 0 && j > i && j < k, 'what is shared on the Community card is said outside the fold');
+  assert.doesNotMatch(html, /OB_CALM|obShop\(|data-r2o="shop|data-r2o="photo|r2ob-btime/, 'no second setup hides in the code');
+  const a = html.indexOf('function paintOb(){'), paint = html.slice(a, html.indexOf('function saveOb(final){', a));
+  assert.ok(a > 0);
+  assert.match(paint, /if \(!ob\.step\) \{ bdayPage\(el, /, 'first the birthday');
+  assert.match(paint, /if \(n\) ob\.name = n; obBorn\(\); \} \}\); obHead\("bday"\); return; \}/, 'then the companion is born');
+  assert.match(paint, /\+ obW \+ '<details class="r2-more"' \+ \(ob\.moreOpen \? ' open' : ''\) \+ '><summary>More about you \(optional\)<\/summary>/, 'then what you want, the rest folded');
+  assert.equal((paint.match(/data-r2o="/g) || []).length, 1, 'one button: Next');
+  assert.ok(html.includes('["More about you (optional)", "Mehr über dich (optional)", "Más sobre ti (opcional)"]'));
+  assert.match(html, /'<button type="button" class="od-btn pri od-bdgo" id="r2obGo">' \+ esc\(bdx\("go"\)\) \+ '<\/button><p class="od-fine">' \+ esc\(o\.note \|\| bdx\("card"\) \+ " " \+ bdx\("med"\)\)/, 'what is shared on the Community card is said on the birthday page, outside any fold');
+  assert.match(html, /card: "Auf deiner Karte stehen nur Tag und Monat, nie das Jahr\."/);
   assert.match(css, /\.r2-ob \.r2-sign\.empty \{ display: none; \}/);
 });
 

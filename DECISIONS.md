@@ -5579,11 +5579,11 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 **Decision:**
 - Eight cards in the order of the bar at the bottom: hello, Scan product, Today, Kitchen, Workout, Community, Studio, all set. One or two short sentences each, about a minute in all.
 - Each card opens the real room and the room stays open under it. The card sits above the bar and never covers the companion.
-- It speaks from the first card. The words live in `voices/tour.json`; until the new recordings are in, the app's own recorded voices read them in EN, DE and ES.
+- It speaks from the first card. The words live in `voices/tour.json`; until the new recordings are in, the app's own recorded voices read them in EN, DE and ES. (They are in since the evening: see "the recordings are in the app".)
 - The pretend Scan shows a drawn product with a barcode, because Scan at Home is for products.
 - One Skip that ends the tour; no card claims a companion any more.
 
-**Consequences:** `tutorial-steps.js` VERSION 60, `MAX_BASE` 8, `TUTORIAL.md`. The app itself has EN, DE and ES; Japanese recordings wait until the app speaks Japanese.
+**Consequences:** `tutorial-steps.js` VERSION 60, `MAX_BASE` 8, `TUTORIAL.md`. The app itself has EN, DE and ES; Japanese: see "the recordings are in the app" (30 Dec, evening).
 
 ## 2026-12-30: The School speaks the language of the app, and its tab says SKL
 
@@ -5595,7 +5595,7 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The tab says SKL, its spoken label and the page say Creator School.
 - Until the new recordings are in, a male neural voice reads the German and Spanish notes; the recordings replace the files one by one.
 
-**Consequences:** `studio/school-words.js`, `tools/school-voice/build.py`, `tests/school-languages-20261230.test.cjs`. Japanese waits until the app speaks Japanese.
+**Consequences:** `studio/school-words.js`, `tools/school-voice/build.py`, `tests/school-languages-20261230.test.cjs`. Japanese: see "the recordings are in the app" (30 Dec, evening).
 
 ## 2026-12-30: The Creator Studio has its own guided tour
 
@@ -5637,3 +5637,14 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - XP already paid stays.
 
 **Consequences:** `food-points-core.js` `one()`, `oneName()`, `ONE`, `ONE_LOG`; `community-chat-core.js` `sets()`; the photo check answers `single`; `tests/one-ingredient-20261230.test.cjs`, `tests/photo-sets-20261230.test.cjs`.
+
+## 30 Dec 2026 (evening): the recordings are in the app, Japanese too
+
+**Status:** Accepted (owner: "Put them into the app from that branch, wire tutorial + lessons to the right language, verify playback in the app. Do not re-record or re-sort.").
+
+- The 32 tour lines (EN, DE, ES, JA) and the 30 lesson notes (DE, ES, JA) of the branch `voice-recordings` are what the tour and the School play. The English lesson notes are the ones that were there before. Nothing was re-recorded and no file was changed: the mark inside that says it was made by an AI stays.
+- Every file was listened to by a speech recogniser first and compared with the words it should say (`tools/own-voice/take.py` refuses a file with other words). The same listening gives the moment of every word, so the word being said still lights up on the card.
+- **Japanese:** the app speaks English, German and Spanish. On a phone that is set to Japanese the tour (words and voice) and the lessons (title, words, steps, voice note) are Japanese; the buttons of the app they point at stay English.
+- When a card's words change later, its recording no longer fits and the app's own recorded voice reads that card until a new recording comes.
+
+**Consequences:** `voices/tour-notes.json`, `voices/school-notes.json` ("own"), `tools/own-voice/take.py`, `tests/own-voice-20261230.test.cjs`, `tutorial-steps.js` VERSION 61.

@@ -17,6 +17,9 @@ at the bottom. The finger taps the real button, the real room opens and stays op
 
 - The words are `voices/tour.json`, word for word (a test compares them): the same file the voice recordings are made from. Change them there
   and in `tutorial-steps.js` together, then record.
+- **The voice (30 Dec 2026, evening): recordings made for us** in EN, DE, ES and JA, marked `own: 1` in `tutorial-voice-data.js`; words and word timings in
+  `voices/tour-notes.json`. New recordings go in with `tools/own-voice/take.py`, then `tools/tutorial-voice/build.py`. A card whose words changed since is
+  read by the approved neural voice again. What's New cards always are. A phone set to Japanese gets the tour in Japanese (`ja` in the steps).
 - `low: true`: the card sits just above the bar, the room is not dimmed, a teal ring marks the button (`tutorial.js` `place()`, `tutorial.css`
   `.lt-low`). One row of buttons: Back, Pause, Next; one Skip at the top ends the tour and brings you back to her.
 - Room routes are marked `room: true` in `OPEN` (`room-today`, `room-kitchen`, `room-workout`, `community-tab`, `room-studio`). They press the

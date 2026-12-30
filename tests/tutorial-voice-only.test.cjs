@@ -37,6 +37,9 @@ test('every tour card in every language, and the current What\'s New card, has a
         const c = DATA.clips[p.lang] && DATA.clips[p.lang][p.key];
         assert.ok(c, `no recorded clip for ${p.lang} "${p.key}": ${FIX}`);
         assert.strictEqual(c.s, p.s, `the clip for ${p.lang} "${p.key}" says other words than the card: ${FIX}`);
+        /* 30 Dec 2026: the tour's own cards are recordings the owner had made ("I want it in the voice of ... all our main languages"). They are
+           marked own; tests/own-voice-20261230.test.cjs checks them. Every other card is still one of the three approved voices. */
+        if (c.own) { n++; continue; }
         const h = crypto.createHash('sha1').update(APPROVED[p.lang] + '\n' + p.s, 'utf8').digest('hex').slice(0, 10);
         assert.strictEqual(c.h, h, `the clip for ${p.lang} "${p.key}" was not recorded with ${APPROVED[p.lang]}: ${FIX}`);
         const f = path.join(ROOT, V.DIR, p.lang, c.f);

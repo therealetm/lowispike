@@ -2960,3 +2960,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). Mini courses: the owner posts a few videos in order, the card stays on top of For You until Done, one notification if wanted.
 - 2026-12-30 (Claude, cloud). The last light-blue buttons are bento boxes (people's profiles, Message sheet, the companion's page); Back in the Message sheet closes only that sheet.
 - 2026-12-30 (Claude, cloud). One ingredient alone pays like shopping (10 XP once a day, no meal); one person's photos of an hour are one post to swipe through.
+- 30 Dec 2026 (evening): the voice recordings from the branch `voice-recordings` are in the app: the tour in EN, DE, ES and JA, the School in DE, ES and JA (a phone set to Japanese gets both in Japanese). `tools/own-voice/take.py` puts recordings in and refuses one that says other words. The 15 lines of the Creator Studio tour are not recorded yet.

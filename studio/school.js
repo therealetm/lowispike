@@ -16,7 +16,7 @@
    (supabase/functions/school) decides who sees what: everything while the Studio is free for everyone; while people pay, the first
    lesson is free and the rest is for members. A tap on a locked lesson or on "Get all lessons" opens the Studio's paywall sheet.
    Lessons done and ticked steps stay on this phone.
-   30 Dec 2026: the lessons and their voice notes also in German and Spanish (school-words.js, C.local; school-audio/<lang>/).
+   30 Dec 2026: the lessons and their voice notes also in German, Spanish and Japanese (school-words.js, C.local; school-audio/<lang>/).
    With an older server (no "school" function yet) the School is shown empty and closed, and explains itself. */
 (function (W, D) {
   'use strict';
@@ -24,6 +24,8 @@
   var FN = 'https://vnfwmifmsfecascwaody.supabase.co/functions/v1/school', PUBKEY = 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd';
   var L = (function () { var l = ''; try { l = localStorage.getItem('lowispike.lang') || ''; } catch (e) { } l = String(l || navigator.language || 'en').slice(0, 2).toLowerCase(); return l === 'de' || l === 'es' ? l : 'en'; })();
   var I = {en: 0, de: 1, es: 2}[L];
+  /* 30 Dec 2026: on a phone set to Japanese the lessons (title, words, steps, voice note) are Japanese; the page around them stays English */
+  var LL = (function () { try { return L === 'en' && /^ja\b/i.test(navigator.language || '') ? 'ja' : L; } catch (e) { return L; } })();
   var HUB = /[?&]hub=1/.test(W.location.search);
   var T = {
     name: ['Creator School', 'Creator School', 'Creator School'],
@@ -108,7 +110,7 @@
   (function () { var c = lsGet(K_CACHE, null); if (c && c.uid === uid() && c.a && Array.isArray(c.a.lessons)) take(c.a, true); })();
   function take(j, cached) {
     ST.loaded = true; ST.live = !cached; ST.old = false; ST.fail = false;
-    ST.member = !!j.member; ST.owner = !!j.owner; ST.signed = !!j.signed; ST.lessons = (Array.isArray(j.lessons) ? j.lessons : []).map(function (x) { return I ? C.local(x, W.StudioSchoolWords, L) : x; });
+    ST.member = !!j.member; ST.owner = !!j.owner; ST.signed = !!j.signed; ST.lessons = (Array.isArray(j.lessons) ? j.lessons : []).map(function (x) { return LL !== 'en' ? C.local(x, W.StudioSchoolWords, LL) : x; });
     if (!cached) { lsSet(K_CACHE, {uid: uid(), a: j}); var d = C.prune(DONE, ST.lessons); if (Object.keys(d).length !== Object.keys(DONE).length && ST.lessons.length) { DONE = d; lsSet(K_DONE, DONE); } }
   }
   var MSG = '';
@@ -293,7 +295,7 @@
     k.p.catch(function () { delete NOTES[src]; });
     return k;
   }
-  function voiceSrc(u) { var m = /\/studio\/(school-audio\/(?:(?:de|es)\/)?lesson-\d+\.mp3)$/.exec(String(u || '')); return m ? m[1] : u; }
+  function voiceSrc(u) { var m = /\/studio\/(school-audio\/(?:(?:de|es|ja)\/)?lesson-\d+\.mp3)$/.exec(String(u || '')); return m ? m[1] : u; }
   function listen(btn) {
     var box = btn.closest('.sc-audio'), pg = btn.closest('.sc-lesson'), x = pg && lessonById(pg.getAttribute('data-id')); if (!box || !x) return;
     if (AU && AU.__box === box) { if (AU.paused) AU.__tap(); else AU.pause(); return; }

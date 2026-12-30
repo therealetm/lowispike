@@ -17,7 +17,9 @@
     const KEY = 'lowi.tutorial.v1';
     const $ = s => D.querySelector(s);
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const lang = () => { let l = 'en'; try { l = (W.LowiLang && LowiLang.get && LowiLang.get()) || H.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : 'en'; };
+    const lang = () => { let l = 'en'; try { l = (W.LowiLang && LowiLang.get && LowiLang.get()) || H.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' || l === 'es' ? l : jaPhone() ? 'ja' : 'en'; };
+    /* 30 Dec 2026: a phone that is set to Japanese gets the tour in Japanese (the app itself speaks EN, DE, ES) */
+    const jaPhone = () => { try { return /^ja\b/i.test(navigator.language || ''); } catch (e) { return false; } };
     const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const vis = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.05; };
     const BC = () => W.LowiBirthCompanion || null;
@@ -160,7 +162,7 @@
     }
     function render() {
         const s = step(); if (!s || !root) return;
-        const l = lang(), U = S.UI[l] || S.UI.en, vars = { name: companionName() }, last = i === list.length - 1;
+        const l = lang() === 'ja' && !(s.text && s.text.ja) ? 'en' : lang(), U = S.UI[l] || S.UI.en, vars = { name: companionName() }, last = i === list.length - 1;
         const news = mode === 'news';
         const cta = s.cta ? S.text(s, 'cta', l, vars) : (last && news ? (U.newsDone || U.next) : U.next);
         const card = root.querySelector('.lt-card');

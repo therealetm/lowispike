@@ -730,6 +730,12 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const i = fit("id"), a = fit("about"), l = fit("url"), up = fit("uploaded");
       const r = await voicesIn(uid, job, { list: n.map((name, k) => ({ name, id: i[k] || "", about: a[k] || "", url: l[k] || "", uploaded: up[k] || "" })), picked: arg("picked") }); return passOut(r.error ? 400 : 200, r);
     }
+    if (act === "text") {      /* 30 Dec 2026 (night): the text picker's answer: a translate/remix (words) or the creator's other videos (candidates) */
+      const back = CC.textbackFrom(b) as Row | null; if (!back) return passOut(400, { error: "bad_text", note: "Send JSON {\"words\": \"<the whole new text>\"} or {\"candidates\": [{\"id\",\"creator\",\"handle\",\"link\",\"views\",\"hook\",\"script\"}]}." });
+      const r = await call("studio_job_textback", { p_uid: uid, p_id: job.id, p_back: back }) as Row | null;
+      if (!r || r.error) return passOut(409, { error: r?.error || "not_there", note: r?.error === "no_ask" ? "No text was asked for on this job: your person sees it in the app only after they ask." : "That job is not open for a text any more." });
+      return passOut(200, { ok: true, state: r.state, shown: "Your person sees it in the text picker now. They confirm it there; do not make a preview from it before they do." });
+    }
     if (act === "part") {      /* one part of the job, small and fresh */
       const o = CC.partOf(CC.jobItem((await withInputs(uid, [job]))[0]), arg("name") || arg("part")) as Row; return passOut(o.error ? 400 : 200, o);
     }
@@ -882,15 +888,16 @@ async function app(req: Request): Promise<Response> {
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         j.sec = CC.secOf(j);      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
-        /* the spoken text of a preview is for the assistant that finishes the video, not for this page */
-        const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x && x.words) { const y = { ...x }; delete y.words; reps[k] = y; } }
-        /* the page needs who said it first, not the whole scripts */
-        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
+        /* the spoken text of a preview is for the assistant that finishes the video; since the text picker (30 Dec 2026,
+           night) the person sees their own words on their own page too: as j.words, not inside the reports */
+        const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
+        /* the page needs who said it first, and the whole text of each script: the picker shows it before anything is made */
+        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
-      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true }, now: new Date().toISOString() });
+      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true }, now: new Date().toISOString() });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
       const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
@@ -921,6 +928,24 @@ async function app(req: Request): Promise<Response> {
     if (b.action === "job_again") {      /* 30 Dec 2026: the preview is not right, or it shall be shorter: the free preview once more, no trip to a chat */
       const j = typeof b.id === "string" ? await jobOf(me.uid, b.id) : null, ch = j ? CC.changeFrom(b, j) as Row | null : null; if (!j || !ch) return out(req, j ? 400 : 409, { error: j ? "bad_request" : "not_there" });
       const r = await call("studio_job_again", { p_uid: me.uid, p_id: j.id, p_change: ch, p_max: CC.REDO.again }) as Row | null;
+      if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
+      return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
+    }
+    if (b.action === "job_retry") {      /* 30 Dec 2026 (night): the picture check: the person marked stills wrong (swipe down); only those are made again, under the same names */
+      const j = typeof b.id === "string" ? await jobOf(me.uid, b.id) : null, rt = j ? CC.retryFrom(b, j) as Row | null : null; if (!j || !rt) return out(req, j ? 400 : 409, { error: j ? "bad_request" : "not_there" });
+      const r = await call("studio_job_retry", { p_uid: me.uid, p_id: j.id, p_retry: rt, p_max: CC.RETRY.max }) as Row | null;
+      if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
+      return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
+    }
+    if (b.action === "job_pick") {      /* 30 Dec 2026 (night): the text picker: the person confirmed this text; only it may be spoken */
+      const j = typeof b.id === "string" ? await jobOf(me.uid, b.id) : null, pk = j ? CC.pickFrom(b, j) as Row | null : null; if (!j || !pk) return out(req, j ? 400 : 409, { error: j ? "bad_request" : "not_there" });
+      const r = await call("studio_job_pick", { p_uid: me.uid, p_id: j.id, p_pick: pk, p_max: 30 }) as Row | null;
+      if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
+      return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
+    }
+    if (b.action === "job_textask") {      /* 30 Dec 2026 (night): translate / remix / the creator's other videos: the assistant does it, the picker shows its answer */
+      const j = typeof b.id === "string" ? await jobOf(me.uid, b.id) : null, ta = j ? CC.textaskFrom(b) as Row | null : null; if (!j || !ta) return out(req, j ? 400 : 409, { error: j ? "bad_request" : "not_there" });
+      const r = await call("studio_job_textask", { p_uid: me.uid, p_id: j.id, p_ask: ta, p_max: CC.TEXTASK.max }) as Row | null;
       if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
       return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
     }

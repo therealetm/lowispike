@@ -62,7 +62,7 @@
      `get` where somebody without it can join (its own public addresses; with `open` empty the page offers the phone's own Send
      sheet instead). `code` is the owner's invite code (he gave it on 29 Dec 2026): shown under the join link and copied by it, because it
      is typed in there after signing up and has only so many uses. */
-  var PASS = {minutes: 180, days: 7, dayMax: 60, calls: 4000, maxBytes: 60 * 1024 * 1024, files: 20, hold: 25, acts: ['done', 'key', 'progress', 'status', 'put', 'part', 'search', 'script', 'voices', 'file', 'work', 'answer']};
+  var PASS = {minutes: 180, days: 7, dayMax: 60, calls: 4000, maxBytes: 60 * 1024 * 1024, files: 20, hold: 25, acts: ['done', 'key', 'progress', 'status', 'put', 'part', 'search', 'script', 'voices', 'file', 'work', 'answer', 'text']};
   /* 29 Dec 2026 (Emmanuel: "it doesn't actually open the app"): `open` must be an address the installed app takes over (its public
      .well-known/apple-app-site-association lists /chat and /join, never the front page "/"). `app` is the app's own address: the
      iPhone's Home Screen app opens a web link in a sheet of its own, where the app never gets it. */
@@ -220,6 +220,9 @@
     if (j.state === 'approved' && redoOf(j)) return 'APPROVED, and the finished video came back for a correction: "fix" says what is wrong. Put exactly that right now, in this chat, keep everything else as it is, and send the whole video back as official.';
     if (j.state === 'approved') { var ap = 'APPROVED. Make the official video now, here in this chat, with your real video generation, and send it back as official. Use the approved pictures' + (isMute(j.payload) ? '' : ', words and voice') + ', nothing new.'; return ap + (isMute(j.payload) ? ' Nobody speaks in it and no voice is laid over it; ' + (j.payload.burn === false ? 'no text in it either.' : 'the same text stands on it as in the preview.') : isTalk(j.payload) ? ' The speech is made inside the video, mouth and voice in one go: no lip-sync and no sound laid over it.' : ''); }
     if (j.state === 'official_ready' || j.state === 'posted') return 'Finished. Nothing to do.';
+    if (textaskOf(j)) return 'YOUR PERSON ASKED FOR A TEXT IN THE APP: "text_request" says what (translate, remix, or other videos of the creator). Do that first and send the answer to the text-back address. Do not make a preview from a new text before they confirm it in the app.';
+    if (pickOf(j) && (j.state === 'queued' || j.state === 'working')) return 'THE PERSON CHOSE THE TEXT THEMSELVES in the app: "chosen_text" holds it. Make the FREE preview with exactly those words, no other script, no re-wording. Then wait for their OK as before.';
+    if (retryOf(j) && (j.state === 'queued' || j.state === 'working')) return 'YOUR PERSON SWIPED THROUGH THE PREVIEW PICTURES AND MARKED SOME WRONG: "retry_images" names the slots. Look at each rejected picture yourself, work out what is wrong (the brief, the source card, the locked references, the kept pictures), regenerate ONLY those slots under the same file names, and send the whole preview again as preview. No video generation. They wrote no prompt: do not ask them anything.';
     if (againOf(j)) return 'YOUR PERSON LOOKED AT THE PREVIEW AND WANTS IT DIFFERENT: "change" says what. Make the free preview once more, again without any video generation, and send it back as preview. Then wait for their OK as before.';
     if (isTalk(j.payload)) return 'Make the FREE preview now, no video generation. ' + (obj(j.payload.like) ? 'First watch the reference (payload.like) and write the source card: the place, the framing, the camera, the hands, the light and how the person there behaves. Then one' : 'One') + ' still picture of the person, exactly as the video will begin: ' + (isMute(j.payload) ? (j.payload.burn === false ? 'without any text in it, ' : 'with the text on it, ') : '') + 'check it (payload.check) and send it back at once. ' + (isMute(j.payload) ? 'Then the same picture as a silent MP4 of payload.seconds, encoded as payload.encode says, sent back as preview.' : 'Then the whole text spoken over it, encoded as payload.encode says, sent back as preview.' + voiceNow(j.payload));
     return 'Make the FREE preview now: the pictures of payload.shots and the voice, no video generation. Check every picture (payload.check) and send it back at once, then encode as payload.encode says and send the video back as preview.' + voiceNow(j.payload);
@@ -246,6 +249,9 @@
     if (j.state === 'preview_ready' && flowOf({payload: p})) o.ask_again = u + '/status?job=' + id + '&wait=' + PASS.hold;
     if (obj(p.voice) && !ok) o.voice = voiceSays(p);
     var ag = againOf({state: j.state, payload: p, reports: j.reports}); if (ag) o.change = ag;
+    var rt = retrySay({state: j.state, payload: p, reports: j.reports}); if (rt) o.retry_images = rt;
+    var pk = pickOf({payload: p}); if (pk && (j.state === 'queued' || j.state === 'working')) o.chosen_text = {script_id: pk.script_id, words: pk.words, rule: 'THE PERSON CHOSE THIS TEXT THEMSELVES in the app. The preview is spoken with exactly these words, word for word, in this language. Do not pick another script and do not re-word it.'};
+    var ta = textaskSay({payload: p, reports: j.reports}); if (ta) o.text_request = ta;
     /* 30 Dec 2026: everything the finished video needs, in the very answer that says "approved". Before: file names without an address */
     if (isApproved(j)) put1(o, officialPart(u, jobItem(j)));
     return o;
@@ -320,6 +326,76 @@
     if (w.indexOf('phone') >= 0) l.push('The phone in the picture looks wrong: make that one picture anew, hand, phone and screen in one go.');
     if (w.indexOf('sound') >= 0) l.push(isMute(p) ? 'The text is not right: write it anew.' : 'The words or the voice are not right: make them anew.');
     o.what = l; if (x.note) o.in_their_words = s(x.note); o.keep = 'Everything else stays as it was in the preview before. Send the changed pictures and the whole new preview back the same way.'; return o;
+  }
+  /* ---------------- 30 Dec 2026 (night, Emmanuel, voice call): the Tinder-style picture check ----------------
+     The official video is image-to-video from the approved stills, so a wrong still is a wrong video: the video step does
+     not fix picture mistakes. Before approving, the person swipes through the preview's pictures inside the job screen:
+     right = keep, down = wrong. "Retry the wrong ones" keeps exactly the rejected slots with the job (reports.retry);
+     the assistant works out by itself what is wrong with each one and remakes only those. No user prompt, no video. */
+  var RETRY = {max: 8 /* picture retries cost no video seconds */, slots: 24};
+  /* what the page sends when the person marks pictures wrong -> what is kept with the job, or null. Only stills that are
+     really on this job, each once, in the order of the video; position is the place in that order (1-based). */
+  function retryFrom(b, j) {
+    b = obj(b) ? b : {}; var names = (Array.isArray(j && j.files) ? j.files : []).map(function (f) { return s(f && f.name); }).filter(isStill)
+      .map(function (n, i) { return [picRank(n), i, n]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
+    var want = (Array.isArray(b.slots) ? b.slots : []).map(s).filter(function (n, i, l) { return names.indexOf(n) >= 0 && l.indexOf(n) === i; }).slice(0, RETRY.slots);
+    if (!want.length) return null;
+    return {slots: want.map(function (n) { return {slot: n, position: names.indexOf(n) + 1}; })};
+  }
+  function retryOf(j) { var x = obj(j) && obj(j.reports) && obj(j.reports.retry) ? j.reports.retry : null; return x && Array.isArray(x.slots) && x.slots.length ? x : null; }
+  /* what the assistant is told when a job comes back with marked pictures: the protocol, in the job's own answer. The shot
+     of a slot (its place in payload.shots) is named from the full payload, so it knows which moment each slot is. */
+  /* ---------------- 30 Dec 2026 (night, Emmanuel, side chat): the text picker ----------------
+     The person sees and chooses the spoken text BEFORE a preview is made from it: which creator is copied, the whole
+     text, and the tiles to copy it, translate it, remix it, take another from the swipe file, or take another video of
+     the same creator. What they confirm is kept on the job (payload.pick) and is the only text a preview may use.
+     Translate / remix / other-videos-of-this-creator are work for the assistant: kept as reports.textask, answered
+     through the text-back address (reports.textback), and shown in the picker as a suggestion until the person taps
+     "Use this text". Nothing is generated from a text the person sent back as wrong. */
+  var TEXTASK = {kinds: ['translate', 'remix', 'creator'], max: 12};
+  function pickOf(j) { var x = obj(j) && obj(j.payload) && obj(j.payload.pick) ? j.payload.pick : null; return x && s(x.words) ? {script_id: s(x.script_id), words: s(x.words), lang: s(x.lang), via: s(x.via)} : null; }
+  /* what the page sends when the person confirms a text -> what is kept in the payload, or null. The script id must be
+     one of the job's own scripts (or the one already picked), the words are the whole text, capped like a preview's. */
+  function pickFrom(b, j) {
+    b = obj(b) ? b : {}; var p = obj(j) && obj(j.payload) ? j.payload : {}, words = s(b.words).replace(/\r/g, '').trim().slice(0, LIMITS.words);
+    if (!words) return null;
+    var ids = (Array.isArray(p.scripts) ? p.scripts : []).map(function (x) { return s(x && x.id); }).filter(Boolean), id = s(b.script_id);
+    if (id && ids.indexOf(id) < 0 && id !== s(p.pick && p.pick.script_id) && id !== 'own') return null;
+    return {script_id: id, words: words, lang: /^(en|de|es)$/.test(s(b.lang)) ? s(b.lang) : s(p.lang) || 'en', via: s(b.via).slice(0, 20)};
+  }
+  function textaskOf(j) { var x = obj(j) && obj(j.reports) && obj(j.reports.textask) ? j.reports.textask : null; return x && TEXTASK.kinds.indexOf(s(x.kind)) >= 0 ? x : null; }
+  function textaskFrom(b) {
+    b = obj(b) ? b : {}; var k = s(b.kind); if (TEXTASK.kinds.indexOf(k) < 0) return null;
+    var o = {kind: k}; if (k === 'translate') { if (!/^(en|de|es|fr|it|pt|nl|pl|tr|ar|hi|ja|ko|zh)$/.test(s(b.lang))) return null; o.lang = s(b.lang); }
+    return o;
+  }
+  function textbackOf(j) { var x = obj(j) && obj(j.reports) && obj(j.reports.textback) ? j.reports.textback : null; return x && (s(x.words) || (Array.isArray(x.candidates) && x.candidates.length)) ? x : null; }
+  /* what the assistant sends back for a text ask -> what is kept, or null: the new words (translate/remix), or the other
+     videos of the creator, each with its whole text, its hook, its views and its address */
+  function textbackFrom(b) {
+    b = obj(b) ? b : {}; var words = s(b.words).replace(/\r/g, '').trim().slice(0, LIMITS.words);
+    if (words) return {words: words, lang: /^(en|de|es|fr|it|pt|nl|pl|tr|ar|hi|ja|ko|zh)$/.test(s(b.lang)) ? s(b.lang) : '', script_id: s(b.script_id).slice(0, LIMITS.id)};
+    var l = (Array.isArray(b.candidates) ? b.candidates : []).map(function (x) {
+      x = obj(x) ? x : {}; var w = s(x.script).replace(/\r/g, '').trim().slice(0, LIMITS.words), link = s(x.link).slice(0, 300);
+      if (!w || !/^https:\/\//.test(link)) return null;
+      return {id: s(x.id).slice(0, LIMITS.id) || link, creator: s(x.creator).slice(0, 80), handle: s(x.handle).slice(0, 40), link: link, views: Math.max(0, Math.round(+x.views) || 0), hook: s(x.hook).slice(0, LIMITS.hook), script: w};
+    }).filter(Boolean).slice(0, 10);
+    return l.length ? {candidates: l} : null;
+  }
+  /* what the assistant is told about a text ask, in the job's own answer */
+  function textaskSay(j) {
+    var x = textaskOf(j); if (!x) return null;
+    var base = 'Your person asked for this in the text picker of LOWiSPIKE and waits for it there. Do it now, then send the answer to the text-back address (send_back.text) and keep telling your progress. They confirm the text in the app; do not make a preview from a new text before they do.';
+    if (x.kind === 'translate') return {kind: 'translate', to: s(x.lang), do: base + ' Translate the whole spoken text of this job (payload.pick.words when there is one, else the words of the script you would have used) into ' + s(x.lang) + ', sentence by sentence, the same order and length, in natural spoken words. Answer with the translated words only.'};
+    if (x.kind === 'remix') return {kind: 'remix', do: base + ' Re-word the spoken text of this job in the person\u2019s own words: same source, same hook, same order, same ending, about the same length. Never word for word. Answer with the new words only.'};
+    return {kind: 'creator', do: base + ' Find OTHER videos of the creator this job copies (payload.scripts: the one that was picked, else the first). Look them up where they post (Instagram, TikTok: your own connectors and search), take the strongest few by views that fit this person, read each one\u2019s words, and answer with candidates: for each its id, creator, handle, link, views, hook and its whole text as script. Feelings and situations only, never the dish.'};
+  }
+  function retrySay(j) {
+    var x = retryOf(j); if (!x || (j.state !== 'queued' && j.state !== 'working')) return null;
+    var p = obj(j.payload) ? j.payload : {}, shots = Array.isArray(p.shots) ? p.shots : [];
+    return {slots: x.slots.map(function (sl) { var sh = shots.filter(function (y) { return y && y.file === sl.slot; })[0]; return {slot: sl.slot, position: sl.position, section: sh ? sh.view : '', picture: sh ? sh.picture : ''}; }),
+      do: 'Your person swiped through the pictures of the preview, one by one, and marked exactly these slots WRONG (swipe down). They wrote no prompt and will not explain: look at each rejected picture yourself, compare it with the job brief, the source card, the locked references (the person, the place, the dish) and the pictures they KEPT, and work out what is wrong with it. Then regenerate ONLY these slots and send each replacement back under the SAME file name (still-3.png stays still-3.png: the new file takes the place of the old one, in the same place in the order). Then send the whole preview again as preview, exactly as before. NO video generation in this loop, and never regenerate a picture they kept.',
+      keep: 'Every picture that is not listed here was swiped right (kept): it stays exactly as it is, same file, same place.'};
   }
   /* ---------------- 30 Dec 2026: the finished video is the approved one, moving (DECISIONS.md) ----------------
      The first official video took eight hours and came back with another kitchen, other clothes and a pasted phone. After "Approve" the page
@@ -465,6 +541,7 @@
         var back = {how: 'GET or POST. Put the https address of the finished MP4 after video_url= (URL-encoded, the file up to ' + FILM.maxMb + ' MB). Stills: &image_url=<address>, once for each picture, and in the same order &name=still-1.png and so on (a picture sent again under its name takes the place of the old one). ' + REPORT_ASK,
           if_you_hold_the_files_yourself: 'Open ' + u + '/put?job=' + id + '&name=still-1.png&name=still-2.png (up to ' + PASS.files + ' names at once, also names you used before: the new file takes the place of the old one). It answers one address for each name: PUT the bytes there (headers Content-Type: video/mp4, image/png, image/jpeg or image/webp, and x-upsert: true). Then open the done address with &uploaded=<file name>, once for each.',
           names: slotsOf(j.payload)};
+        if (!isTalk(j.payload)) back.text = u + '/text?job=' + id + ' (when "text_request" asks: POST JSON {"words":"<new text>"} or {"candidates":[{"id","creator","handle","link","views","hook","script"}]})';
         if (fl) { back.stills = q + '&image_url='; back.preview = q + '&kind=preview&video_url='; back.preview_needs = '&checked=<the keys of payload.check, with commas>: it says that you looked at every single picture and can answer each of these questions with yes. Without it the preview is not taken.' + (wordsWanted(j.payload) ? ' And &words=<the whole spoken text, word for word, URL-encoded>&voice=<the name of the voice>. Too long for an address? POST it as JSON.' : ''); back.official = q + '&kind=official&video_url='; } else back.done = q + '&video_url=';
         if (isMute(j.payload) && j.payload.burn === false) back.words = 'The person puts the text on the video themselves: add &words=<the finished text, URL-encoded> to the done address, with the preview and with the official video.';
         if (obj(j.payload.voice) && j.payload.voice.choose === true) back.voices = {offer: u + '/voices?job=' + id + '&name=<name>&id=<its id>&about=<a few words in their language, for example calm and deep>&url=<https address of the short MP3>, all four once for each voice, in the same order', no_address: 'Open /put with name=voice-1.mp3 and so on, PUT the sound there, then &uploaded=voice-1.mp3 instead of &url=', picked_in_your_chat: u + '/voices?job=' + id + '&picked=<its name>'};
@@ -1300,6 +1377,11 @@
     out = {v: 3, workflow: 'viral-words-over-food', flow: 'preview_first', title: title, lang: lang, steps: steps, inputs: inputs, scripts: sc, source_card: CARD, app: more.app ? {picture: s(more.app)} : null};
     if (alone) out.me = false; if (a.place != null) out.place = at.place; if (+a.loop > 0) out.loop = Math.max(PLAN.least, Math.min(PLAN.week, Math.round(+a.loop)));
     out.person = who; out.location = loc; out.voice = voice; out.look = lookOf(me, alone, loc); out.shots = shots; out.encode = encodeOf(out); out.check = checksOf(out, me);
+    /* 30 Dec 2026 (night): the person's saved content signature: what they kept and what they sent back in earlier videos,
+       summed up on their phone and sent with the job. It starts every job from their style, not from zero. */
+    var sig = s(a.sig).replace(/\s+/g, ' ').trim().slice(0, 600); if (sig) out.signature = sig;
+    /* 30 Dec 2026 (night): a text the person confirmed in the picker: the preview is spoken with exactly these words */
+    var pk = a.pick ? pickFrom(a.pick, {payload: {scripts: more.scripts || a.scripts || [], pick: a.pick, lang: lang}}) : null; if (pk) out.pick = pk;
     if (!food) out.look = out.look.replace(' The same plate and the same dish as in food.jpg.', ' One plate and one dish (' + title + ') in all of them.');
     out.rules = ['THE WORDS ARE A VIRAL TEXT, NOT THE DISH. ' + (sc.length ? 'Pick the one of payload.scripts that suits this person best' : 'Find a relatable viral script with the search') + ' and remix it: translate it into natural spoken ' + LN + ' in the person\u2019s own words, and keep its hook, its order and its ending. About as long as the original, 60 seconds at most.',
         'The spoken words never name the dish, an ingredient, a cooking step or a recipe. Nobody explains the food: it is simply there while the text is spoken. Never make up a script from a formula instead.',
@@ -1316,6 +1398,8 @@
         'NO PRICES, no calories, no protein, no scores and no other numbers about the food, spoken or in the picture: this job holds none, so none are known.',
         'BEFORE YOU SEND ANYTHING look at every single picture at full size and answer payload.check. One "no" means: make that picture again. Every picture must be good enough to post on its own in a carousel; a preview with a wrong person, wrong hands, wrong food or a cartoon look is not done. Then send it with checked=' + out.check.map(function (c) { return c.key; }).join(',') + '. Without that, or with fewer than ' + SHOTS.min + ' single pictures, LOWiSPIKE does not take the preview.'].filter(Boolean),
         FLOW, ['Send everything back the way you were told: the preview and every still, then, once approved, the official video. Never post, never spend the person\u2019s credits here.']);
+    if (sig) out.rules.push('THE PERSON\u2019S SAVED STYLE, from the pictures they kept and the ones they marked wrong in earlier videos: ' + sig + ' Follow it: make the new pictures the way the kept ones are, and do not repeat what they marked wrong.');
+    if (pk) out.rules.push('THE PERSON CHOSE THE TEXT THEMSELVES in the app (payload.pick): the preview is spoken with exactly payload.pick.words, word for word. Do not pick another script and do not re-word it.');
     return out;
   }
   /* what is stored of a job: the facts. The rules, the shots and the person are put in when somebody reads it, so an open job always
@@ -1323,7 +1407,7 @@
   function leanOf(p) { if (!obj(p) || (p.workflow !== 'viral-words-over-food' && !(isTalk(p) && p.flow === 'preview_first'))) return p; var o = {}, k; for (k in p) if (has(p, k) && ['rules', 'shots', 'look', 'check', 'person', 'location', 'voice', 'source_card', 'encode', 'check_official'].indexOf(k) < 0) o[k] = p[k]; return o; }
   function fullOf(p, me) {
     if (!obj(p)) return {}; var o, k;
-    if (p.workflow === 'viral-words-over-food') return foodJobOf({title: p.title, steps: p.steps, photo: (p.inputs || []).indexOf('food.jpg') >= 0, me: p.me, place: p.place, loop: p.loop}, {scripts: p.scripts, lang: p.lang, app: obj(p.app) ? p.app.picture : '', me: me}) || p;
+    if (p.workflow === 'viral-words-over-food') return foodJobOf({title: p.title, steps: p.steps, photo: (p.inputs || []).indexOf('food.jpg') >= 0, me: p.me, place: p.place, loop: p.loop, sig: p.signature, pick: p.pick}, {scripts: p.scripts, lang: p.lang, app: obj(p.app) ? p.app.picture : '', me: me}) || p;
     if (p.workflow !== 'talk-like-this' || p.make === 'photo') return p;
     /* 29 Dec 2026 (evening): built anew from its facts too, so an open job of yesterday has today's rules, length and reference */
     var f0 = {}; for (k in p) if (has(p, k)) f0[k] = p[k]; f0.wearPic = (p.inputs || []).indexOf('look.jpg') >= 0; f0.placePic = (p.inputs || []).indexOf('place.jpg') >= 0;
@@ -1401,6 +1485,7 @@
         'No health or medical claims, no promised results, no invented numbers, ' + (mute ? '' : 'no captions burned in unless the reference has them, ') + 'no watermark.',
         photo ? '' : mute ? 'For the preview: one still picture of the person, exactly as the video will begin' + (burn ? ', with the text on it' : ', without the text') + ', held for ' + secs + ' seconds as a silent MP4. Send that picture first (still-1.png).' : 'For the preview: one still picture of the person, exactly as the video will begin, with the whole text spoken over it, as an MP4. Send that picture first (still-1.png).'].concat(photo ? [] : mute ? muteFlow(burn) : TALKFLOW,
         ['Send the finished ' + (photo ? 'JPG or PNG' : 'MP4s') + ' back the way you were told. Never post it and never spend the person\'s credits here.']).filter(Boolean)};
+    var tsig = one(a.sig, 600); if (tsig) { job.signature = tsig; job.rules.push('THE PERSON\u2019S SAVED STYLE, from the pictures they kept and the ones they marked wrong in earlier videos: ' + tsig + ' Follow it, and do not repeat what they marked wrong.'); }
     if (cut) job.short = cut; if (mute) { job.format = 'text'; job.burn = burn; } if (dress) job.clothes = 'video';
     if (place != null) job.place = place; return job;
   }
@@ -1806,6 +1891,32 @@
     lmPrice: ['You pay for the Creator tools and system. Your AI agent is separate \u2014 {n} recommended, free to start, any agent works.', 'Du zahlst für die Creator-Werkzeuge und das System. Dein KI-Agent ist extra \u2014 {n} empfohlen, Start gratis, jeder Agent geht.', 'Pagas por las herramientas y el sistema Creator. Tu agente de IA va aparte \u2014 recomendamos {n}, gratis para empezar, sirve cualquier agente.'],
     chLead: ['A new preview is coming', 'Eine neue Vorschau kommt', 'Llega otra vista previa'], chShort: ['Shorter: {s} seconds', 'Kürzer: {s} Sekunden', 'Más corto: {s} segundos'], chLook: ['Person or place is wrong', 'Person oder Ort stimmt nicht', 'La persona o el lugar no está bien'],
     chGo: ['Change something', 'Etwas ändern', 'Cambiar algo'], chQ: ['What should be different?', 'Was soll anders sein?', '¿Qué quieres cambiar?'], chAgain: ['Make a new preview', 'Neue Vorschau machen', 'Hacer otra vista previa'], chFree: ['A new preview is free too: 0 s of video.', 'Auch die neue Vorschau ist gratis: 0 s Video.', 'Otra vista previa también es gratis: 0 s de vídeo.'], chMax: ['That was the last change for this one. Start a new video.', 'Das war die letzte Änderung für dieses. Mach ein neues Video.', 'Ese fue el último cambio para este. Empieza un vídeo nuevo.'],
+    rvGo: ['Check the pictures', 'Bilder ansehen', 'Revisar las imágenes'], rvT: ['Are the pictures right?', 'Stimmen die Bilder?', '¿Están bien las imágenes?'],
+    rvSub: ['The video is made from these pictures, exactly as they are. Swipe right: good. Swipe down: wrong.', 'Das Video entsteht aus genau diesen Bildern. Nach rechts wischen: gut. Nach unten: falsch.', 'El vídeo se hace con estas imágenes, tal como están. A la derecha: bien. Abajo: mal.'],
+    rvPos: ['Picture {a} of {b}', 'Bild {a} von {b}', 'Imagen {a} de {b}'], rvKeep: ['Keep', 'Behalten', 'Quedarse'], rvWrong: ['Wrong', 'Falsch', 'Mal'],
+    rvGrid: ['See all at once', 'Alle auf einmal', 'Ver todas a la vez'], rvOne: ['One by one', 'Einzeln ansehen', 'Una por una'],
+    rvRetry: ['Retry the wrong ones ({i})', 'Die falschen neu machen ({i})', 'Rehacer las malas ({i})'], rvRetryS: ['{n} remakes only these pictures. The good ones stay as they are.', '{n} macht nur diese Bilder neu. Die guten bleiben, wie sie sind.', '{n} rehace solo estas imágenes. Las buenas se quedan como están.'],
+    rvAllOk: ['All pictures kept', 'Alle Bilder behalten', 'Todas las imágenes se quedan'], rvApprove: ['Approve', 'Freigeben', 'Aprobar'],
+    rvBlock: ['Pictures marked wrong are not approved yet: retry them first, or tap one to keep it after all.', 'Als falsch markierte Bilder sind noch nicht freigegeben: Mach sie erst neu, oder tippe eins an, um es doch zu behalten.', 'Las imágenes marcadas como malas aún no se aprueban: rehácelas primero o toca una para quedártela al final.'],
+    rvSkip: ['Skip the picture check', 'Bilderprüfung überspringen', 'Saltar la revisión'], rvDone: ['Retried and finished: the new pictures are here. Have a look.', 'Neu gemacht und fertig: Die neuen Bilder sind da. Schau sie dir an.', 'Rehecho y listo: las nuevas imágenes están aquí. Míralas.'],
+    rvSig: ['Using your saved style', 'Dein gespeicherter Stil wird genutzt', 'Usando tu estilo guardado'], rvSigSee: ['Your style', 'Dein Stil', 'Tu estilo'],
+    rvSigT: ['What your videos look like', 'So sehen deine Videos aus', 'Así se ven tus vídeos'],
+    rvSigBody: ['Kept pictures: {k}. Pictures you marked wrong: {w}. New videos start from this, and {n} gets it with every job.', 'Behaltene Bilder: {k}. Als falsch markierte Bilder: {w}. Neue Videos starten damit, und {n} bekommt es bei jedem Auftrag dazu.', 'Imágenes que te quedaste: {k}. Imágenes marcadas como malas: {w}. Los vídeos nuevos empiezan desde aquí, y {n} lo recibe con cada encargo.'],
+    rvSigNone: ['Nothing saved yet. The pictures you keep and the ones you mark wrong build your style.', 'Noch nichts gespeichert. Die Bilder, die du behältst, und die, die du als falsch markierst, bauen deinen Stil.', 'Aún no hay nada guardado. Las imágenes que te quedas y las que marcas como malas forman tu estilo.'],
+    rvSigReset: ['Forget my style', 'Meinen Stil vergessen', 'Olvidar mi estilo'], rvSigSure: ['Really forget it? Tap again.', 'Wirklich vergessen? Nochmal tippen.', '¿Olvidarlo de verdad? Toca otra vez.'],
+    txGo: ['Text', 'Text', 'Texto'], txT: ['Which text is spoken?', 'Welcher Text wird gesprochen?', '¿Qué texto se dice?'],
+    txFrom: ['Copied from', 'Übernommen von', 'Copiado de'], txViews: ['{v} views', '{v} Aufrufe', '{v} visualizaciones'], txWatch: ['Watch it', 'Ansehen', 'Verlo'],
+    txVoice: ['Voice: {v}', 'Stimme: {v}', 'Voz: {v}'], txSec: ['about {s} seconds', 'etwa {s} Sekunden', 'unos {s} segundos'],
+    txCopy1: ['Copy 1/{i}', '1/{i} kopieren', 'Copiar 1/{i}'], txCopyN: ['Copy {a}/{i}', '{a}/{i} kopieren', 'Copiar {a}/{i}'], txCopiedAll: ['All copied', 'Alles kopiert', 'Todo copiado'],
+    txCopyAll: ['Copy all', 'Alles kopieren', 'Copiar todo'], txTranslate: ['Translate', 'Übersetzen', 'Traducir'], txRemix: ['Remix: my own words', 'Remix: meine Worte', 'Remix: mis palabras'],
+    txOther: ['Different text', 'Anderer Text', 'Otro texto'], txCreator: ['More from this creator', 'Mehr von diesem Creator', 'Más de este creador'],
+    txUse: ['Use this text', 'Diesen Text nehmen', 'Usar este texto'], txUsed: ['This text is locked in. The preview is made with exactly these words.', 'Dieser Text ist fest. Die Vorschau entsteht mit genau diesen Worten.', 'Este texto está fijado. La vista previa se hace con estas palabras exactas.'],
+    txOrig: ['Show the original', 'Original zeigen', 'Ver el original'], txNew: ['Show the new text', 'Neuen Text zeigen', 'Ver el texto nuevo'],
+    txAsk: ['{n} is on it. This page shows it the moment it lands.', '{n} ist dran. Diese Seite zeigt es, sobald es da ist.', '{n} está en ello. Esta página lo muestra en cuanto llegue.'],
+    txOld: ['The preview above was made with the old text.', 'Die Vorschau oben entstand mit dem alten Text.', 'La vista previa de arriba se hizo con el texto viejo.'],
+    txLine: ['Text: {c}: {h}, {s}', 'Text: {c}: {h}, {s}', 'Texto: {c}: {h}, {s}'], txPickFirst: ['Pick a text first: nothing is made before you see it.', 'Wähle zuerst einen Text: Vorher wird nichts gemacht.', 'Elige primero un texto: antes no se hace nada.'],
+    txNone: ['No text yet. {n} brings one with the preview, and it stands here first.', 'Noch kein Text. {n} bringt einen mit der Vorschau, und er steht zuerst hier.', 'Aún no hay texto. {n} trae uno con la vista previa, y aparece aquí primero.'],
+    txSeg: ['The words, line by line', 'Die Worte, Zeile für Zeile', 'Las palabras, línea por línea'],
     alCopy: ['Copy it for {n}', 'Für {n} kopieren', 'Copiar para {n}'], alJoin: ['First connect {n} for good', 'Zuerst {n} fest verbinden', 'Primero conecta {n} para siempre'],
     ofLead: ['Your finished video is here.', 'Dein fertiges Video ist da.', 'Tu vídeo definitivo está aquí.'], pvSeen: ['The preview and pictures', 'Vorschau und Bilder', 'Vista previa e imágenes'],
     wdFrom: ['The words follow a viral video by {c} ({v} views).', 'Der Text folgt einem viralen Video von {c} ({v} Aufrufe).', 'El texto sigue un vídeo viral de {c} ({v} visualizaciones).'], wdLink: ['See the original', 'Original ansehen', 'Ver el original'],
@@ -1893,6 +2004,6 @@
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     WORKS: WORKS, askItem: askItem, workDoc: workDoc, answerOf: answerOf, lineOf: lineOf, WORK_SAY: WORK_SAY, tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
-    find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, PLAN: PLAN, needOf: needOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);

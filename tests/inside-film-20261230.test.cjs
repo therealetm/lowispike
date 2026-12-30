@@ -13,11 +13,11 @@ function mp4(f) { const b = fs.readFileSync(path.join(root, f)), mo = box(b, 'mo
 
 test('the four films are there: upright, about seconds, light enough for a phone, no sound, start before they are all loaded', () => {
   for (const n of NAMES) {
-    const m = mp4('inside/' + n + '.mp4'); assert.ok(m.avc, n + ': every phone can play it'); assert.equal(m.sound, false, n); assert.deepEqual([m.w, m.h], [720, 900], n);
+    const m = mp4('media/inside/' + n + '.mp4'); assert.ok(m.avc, n + ': every phone can play it'); assert.equal(m.sound, false, n); assert.deepEqual([m.w, m.h], [720, 900], n);
     assert.ok(m.secs >= 5 && m.secs <= 9, n + ' ' + m.secs); assert.ok(m.bytes > 60000 && m.bytes < 950000, n + ' ' + m.bytes); assert.ok(m.fast, n + ': moov before mdat');
-    for (const s of ['', '-s']) { const j = fs.readFileSync(path.join(root, 'inside/' + n + s + '.jpg')); assert.ok(j[0] === 0xFF && j[1] === 0xD8 && j.length < 120000, n + s + '.jpg'); }
+    for (const s of ['', '-s']) { const j = fs.readFileSync(path.join(root, 'media/inside/' + n + s + '.jpg')); assert.ok(j[0] === 0xFF && j[1] === 0xD8 && j.length < 120000, n + s + '.jpg'); }
   }
-  const all = NAMES.map(n => fs.readFileSync(path.join(root, 'inside/' + n + '.mp4')).toString('base64').slice(2000, 6000)); assert.equal(new Set(all).size, 4, 'four different films');
+  const all = NAMES.map(n => fs.readFileSync(path.join(root, 'media/inside/' + n + '.mp4')).toString('base64').slice(2000, 6000)); assert.equal(new Set(all).size, 4, 'four different films');
 });
 test('the story fits the plate: a friendly one starts with the net, every other one with the rush; each film once', () => {
   assert.deepEqual(F.plan('calm'), ['slow', 'door', 'move']); assert.deepEqual(F.plan('rush'), ['rush', 'door', 'slow', 'move']);
@@ -51,13 +51,13 @@ const click = (el, a) => el.fire('click', { target: { closest: q => (q === '[dat
 
 test('a tap opens one page; Next goes on, the last button and Back close it in one step; the film is let go', () => {
   const w = world(), el = w.F.open('rush'), v = el.querySelector('video'); assert.equal(w.F.open('calm'), el, 'never two pages'); assert.deepEqual(w.stack(), ['inside']);
-  assert.equal(v.getAttribute('src'), 'inside/rush.mp4?v=1'); assert.equal(v.played, 1); assert.equal(el.querySelector('.ifm-b h2').textContent, F.TX.rush[0]); assert.equal(el.querySelector('.ifm-h small').textContent, '1 / 4');
-  click(el, 'next'); click(el, 'next'); assert.equal(v.getAttribute('src'), 'inside/slow.mp4?v=1'); assert.equal(el.querySelector('.ifm-n').textContent, 'Next'); click(el, 'next'); assert.equal(el.querySelector('.ifm-n').textContent, 'Done');
+  assert.equal(v.getAttribute('src'), 'media/inside/rush.mp4?v=1'); assert.equal(v.played, 1); assert.equal(el.querySelector('.ifm-b h2').textContent, F.TX.rush[0]); assert.equal(el.querySelector('.ifm-h small').textContent, '1 / 4');
+  click(el, 'next'); click(el, 'next'); assert.equal(v.getAttribute('src'), 'media/inside/slow.mp4?v=1'); assert.equal(el.querySelector('.ifm-n').textContent, 'Next'); click(el, 'next'); assert.equal(el.querySelector('.ifm-n').textContent, 'Done');
   click(el, 'next'); assert.equal(w.F.isOpen(), false); assert.deepEqual(w.stack(), []); assert.equal(v.getAttribute('src'), null);
   const b = w.F.open('calm'); b.fire('keydown', { key: 'Escape' }); assert.equal(w.F.isOpen(), false); assert.deepEqual(w.stack(), []);
 });
 test('nothing plays by itself: Reduce Motion and "save data" show the picture and a Play button; a refusal is no error; no internet is said', async () => {
-  for (const o of [{ calm: true }, { save: true }]) { const w = world(o), el = w.F.open('rush'), v = el.querySelector('video'); assert.equal(v.played, undefined); assert.equal(el.querySelector('.ifm-f img').src, 'inside/rush-s.jpg?v=1', 'the picture that tells the story'); click(el, 'play'); assert.equal(v.played, 1); }
+  for (const o of [{ calm: true }, { save: true }]) { const w = world(o), el = w.F.open('rush'), v = el.querySelector('video'); assert.equal(v.played, undefined); assert.equal(el.querySelector('.ifm-f img').src, 'media/inside/rush-s.jpg?v=1', 'the picture that tells the story'); click(el, 'play'); assert.equal(v.played, 1); }
   const r = world({ refuse: true }), a = r.F.open('rush'); await new Promise(x => setImmediate(x)); assert.ok(!a.classList.contains('wait') && !a.classList.contains('run'), 'the Play button shows'); assert.ok(a.querySelector('[role=alert]').hidden);
   const n = world({ lang: 'de' }), e = n.F.open('rush'), v = e.querySelector('video'); v.fire('error'); assert.equal(e.querySelector('[role=alert]').textContent, F.TX.miss[1]); assert.equal(e.querySelector('[role=alert]').hidden, false);
   assert.ok(!/localStorage|sessionStorage|fetch\(|addXP|awardWith|LowiNotice/.test(src), 'it keeps nothing, asks nobody, pays nothing'); assert.match(src, /muted loop playsinline/); assert.ok(!/\bautoplay\b/.test(src.slice(src.indexOf("'use strict'"))));

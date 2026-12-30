@@ -5999,4 +5999,4 @@ then when they go into [it], there's not even anything in there ... And then you
 - **One film at a time, one short sentence, one button.** Nothing plays before the person's tap; Reduce Motion and "save data" show the picture with a Play button. A film that does not load says so and offers Play again.
 - **What is said is general** ("a lot of it reaches your blood at once"): no number, no promise, nothing about this person's body, no blame.
 - Bloodshot is early software and cannot run inside the app: it makes films ahead of time on a computer. The living 3D world (Home, the ride) stays our own code.
-- `inside-film.js`, `inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.
+- `inside-film.js`, `media/inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.

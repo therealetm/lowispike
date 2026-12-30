@@ -6,7 +6,7 @@
    - open(kind): one page, one film at a time, one short sentence under it, one button. The person's own tap started it, so the film runs;
      Reduce Motion, "save data" and a phone that refuses show the picture with a Play button instead. No sound, no countdown.
    What is said is general and true for everybody: no number, no promise, nothing about this person's body.
-   Films: inside/<name>.mp4 + .jpg + -s.jpg, 720 x 900, 6 or 7 seconds, made to loop (tools/inside-film/README.md). window.LowiInsideFilm = { tile, open, close, isOpen, plan, TX } */
+   Films: media/inside/<name>.mp4 + .jpg + -s.jpg, 720 x 900, 6 or 7 seconds, made to loop (tools/inside-film/README.md). window.LowiInsideFilm = { tile, open, close, isOpen, plan, TX } */
 (function (root) {
     'use strict';
     const TX = {
@@ -18,7 +18,7 @@
         door: ['Insulin is the key', 'Insulin ist der Schlüssel', 'La insulina es la llave'], doorS: ['It opens the door of a cell. The sugar goes in and becomes energy.', 'Es öffnet die Tür einer Zelle. Der Zucker geht hinein und wird zu Energie.', 'Abre la puerta de una célula. El azúcar entra y se convierte en energía.'],
         move: ['Moving helps', 'Bewegung hilft', 'Moverte ayuda'], moveS: ['Muscles that work take in sugar too. A short walk after eating is a good start.', 'Muskeln, die arbeiten, holen sich auch Zucker. Ein kurzer Spaziergang nach dem Essen ist ein guter Anfang.', 'Los músculos que trabajan también toman azúcar. Un paseo corto después de comer es un buen comienzo.']
     };
-    const DIR = 'inside/', V = '1';
+    const DIR = 'media/inside/', V = '1';
     /* the story of this plate: a friendly one starts with the net, every other one with the rush */
     const calm = (pct, lvl) => (pct != null && isFinite(pct) ? +pct >= 80 : lvl === 'low');
     const plan = kind => (kind === 'calm' ? ['slow', 'door', 'move'] : ['rush', 'door', 'slow', 'move']);

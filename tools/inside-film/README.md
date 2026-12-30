@@ -1,6 +1,6 @@
 # The films of the world inside you: how they are made
 
-The four films in `inside/` are drawn by a program, not by a video service: [Bloodshot](https://github.com/anomalyco/bloodshot) (MIT,
+The four films in `media/inside/` are drawn by a program, not by a video service: [Bloodshot](https://github.com/anomalyco/bloodshot) (MIT,
 Copyright (c) 2026 Anomaly), version 0.1.0, commit `b5e6d4b28e773123d965c2938b0b653e05031fe1`. Nothing of Bloodshot itself is in this
 repository or in the app: only our own scene files (`scene/*.blood`) and the finished films.
 

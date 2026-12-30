@@ -2978,4 +2978,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): the companion speaks calm, logical and dry like a proud cat, without emojis; food names from a photo are real menu words only.
 - 30 Dec 2026 (night): every meal page and every recipe page has the button "Video: you cook this"; the Studio opens over the page and Back returns to the dish (`cook-film.js`).
 - 30 Dec 2026 (night): the owner can fill the link page of somebody who already has an account (Creator pages > "Someone already in the app"); it only adds, the person sees a note and can take it out (`page_fill_20261230.sql`).
-- 30 Dec 2026 (night): four films of the body's inside, made with code (`inside/`, `inside-film.js`), open from the score on the meal page.
+- 30 Dec 2026 (night): four films of the body's inside, made with code (`media/inside/`, `inside-film.js`), open from the score on the meal page.

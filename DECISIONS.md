@@ -5810,5 +5810,6 @@ the account left the payment running with nobody able to sign in and end it.
 - It always ends with the month that is paid. **No refund is made by the app**; money back is Emmanuel's decision.
 - **Deleting the account stops the payment first** (`delete-my-account`, `owner-delete-account`). If that cannot be done, nothing is deleted.
 - The paywall says before paying that it is month by month and where to end it.
+- The privacy page names the payment service (it did not).
 - Not done here, because a lawyer has to say how: terms of use, the 14-day withdrawal with its own button, ending without signing in, and the
   confirmation by email.

@@ -91,3 +91,9 @@ test('deleting the account stops the payment first; when that cannot be done not
     f = load(file, { subs: [sub('sub_a', LENA, { cancel_at_period_end: true })], meta: paid }, client); await go(f); assert.deepEqual(f.st.order, ['delete ' + LENA], 'ended already');
   }
 });
+test('the privacy page names the payment service and says how to end it, in three languages', () => {
+  const p = R('privacy.html'); assert.equal((p.match(/<li><b>Stripe<\/b>/g) || []).length, 3);
+  for (const w of ['Your membership', 'Deine Mitgliedschaft', 'Tu membresía']) { assert.ok(p.includes(w), w); assert.ok(R('studio/member.js').includes("'" + w + "'"), 'the same words as the tile'); }
+  const at = ['<li><b>Your account:</b>', '<li><b>Dein Konto:</b>', '<li><b>Tu cuenta:</b>'].map(x => p.indexOf(x)), st = [...p.matchAll(/<li><b>Stripe<\/b>/g)].map(m => m.index);
+  st.forEach((x, i) => { assert.ok(x > at[i]); if (at[i + 1]) assert.ok(x < at[i + 1], 'each in its own language'); });
+});

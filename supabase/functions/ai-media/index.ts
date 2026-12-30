@@ -1,10 +1,10 @@
 // ai-media: pictures and videos for LOWiSPIKE creators, and the texts of "A video that worked, remade with you" (Remix).
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback,
-// ever"): this function holds NO AI key of the app and calls no AI of the app. What it was before that day (Google pictures and Veo videos
-// on the app's key, 1 credit a picture and 20 a video) is in the git history; no credit is taken any more.
+// 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): the texts and the look at a photo are instant (helper.ts: the
+// app's own AI inside the request, one of the person's daily share; their own assistant takes over when it cannot). No picture and no video is
+// made here on the app's key: what this function was before that day (Google pictures and Veo videos, 1 credit and 20) is in the git history.
 //
-//   TEXTS are one job each for the person's OWN assistant (helper.ts): the request answers 202 {waiting} until the answer is in, 428
-//   {error:"connect_first"} when nobody is connected, 409 app_old without an `ask_id`. Members and the owner only (studio_member_uid).
+//   TEXTS: the answer at once; 202 {waiting} when the person's own assistant has it, 429 share_used / busy when nobody is connected.
+//   Members and the owner only (studio_member_uid).
 //   Every rule (the lists the AI may answer from, the limits, the checks, the instructions) is studio/remix-core.js, copied here as
 //   remix-core.ts (scripts/sync-remix-core.cjs), so the phone and this function judge with one set of rules.
 //   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?}  the order a plate is built. Everybody who is
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
   try {
     if (b.action === "plan") {
       if (!b64ok(b.food)) return out(req, 400, { error: "bad_request" });
-      /* 30 Dec 2026: the person's own assistant reads the photo (members); an app from before that day asks without `room` */
+      /* 30 Dec 2026: helper.ts reads the photo (members): the app's own AI at once, else the person's own assistant; an app from before that day asks without `room` */
       if (b.room !== "studio") return out(req, 409, { error: "app_old" });
       if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
       const h = await helper(me.uid, b.ask_id, b.ui || b.lang);
@@ -208,7 +208,7 @@ Deno.serve(async (req) => {
       const tongue = b.lang === "de" ? " Write the title and the parts in German." : b.lang === "es" ? " Write the title and the parts in Spanish." : " Write the title and the parts in English.";
       const read = async (withPlaces: boolean) => {
         const say = "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, one to three words and at most 24 letters each, one food per part (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers. Also give the box that holds all the food and its dishes (`box`: left, top, right, bottom, on the same 0 to 1000 scale); leave out phone bars, app buttons, borders, walls and empty counter." : "") + " Return JSON.";
-        return await h.ask("food" + (withPlaces ? "" : "-plain"), { kind: "food", place: "the labels of their food video, Creator Studio", schema: withPlaces ? PLAN_SPOTS : PLAN, prompt: say, files: [{ b64: String(b.food), mime: "image/jpeg", name: "food.jpg", what: "the photo of the meal" }] }) as Record<string, any>;
+        return await h.ask("food" + (withPlaces ? "" : "-plain"), { kind: "food", quick: { max: withPlaces ? 2500 : 1000 }, place: "the labels of their food video, Creator Studio", schema: withPlaces ? PLAN_SPOTS : PLAN, prompt: say, files: [{ b64: String(b.food), mime: "image/jpeg", name: "food.jpg", what: "the photo of the meal" }] }) as Record<string, any>;
       };
       let p: Record<string, any> = {};
       /* a reading with places that names no part is asked once more without them: labels without arrows are still a video */
@@ -225,16 +225,16 @@ Deno.serve(async (req) => {
       const read = b.action === "remix_read", hook = b.action === "remix_hook", v = read ? RC.inRead(b) : hook ? RC.inHook(b) : RC.inScript(b);
       if (!v) return out(req, 400, { error: read ? "too_few_words" : "bad_request" });
       if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
-      /* 30 Dec 2026: the person's own assistant writes; the checks below are the same. An answer that does not pass is asked for once more. */
+      /* 30 Dec 2026: helper.ts writes (the app's own AI at once, else the person's own assistant); the checks below are the same. An answer that does not pass is asked for once more. */
       const h = await helper(me.uid, b.ask_id, b.ui || b.lang), place = "the video they are making, Creator Studio";
       if (read) {
-        const got = RC.cleanRead(await h.ask("read", { kind: "fill", place, schema: RC.READ_SCHEMA, prompt: RC.readPrompt(v) }), v.words, v.seen);
+        const got = RC.cleanRead(await h.ask("read", { kind: "fill", quick: { max: 2500, temp: 0.3 }, place, schema: RC.READ_SCHEMA, prompt: RC.readPrompt(v) }), v.words, v.seen);
         if (!got) throw new Error("ai_failed");
         return out(req, 200, { ok: true, read: got });
       }
       if (hook) {   /* another hook: the first scene's words only; two tries, then it says so */
         for (let i = 0; i < 2; i++) {
-          const say = RC.cleanHook(await h.ask("hook" + (i || ""), { kind: "hook", place, schema: RC.HOOK_SCHEMA, prompt: RC.hookPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, scenes: v.scenes, not: v.not, idea: v.idea }) + (i ? AGAIN : "") }), { src: v.src, own: v.own, not: v.not });
+          const say = RC.cleanHook(await h.ask("hook" + (i || ""), { kind: "hook", quick: { max: 1500, temp: 1, smart: true, ms: 25_000 }, place, schema: RC.HOOK_SCHEMA, prompt: RC.hookPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, scenes: v.scenes, not: v.not, idea: v.idea }) + (i ? AGAIN : "") }), { src: v.src, own: v.own, not: v.not });
           if (say) return out(req, 200, { ok: true, say });
         }
         throw new Error("ai_failed");
@@ -243,14 +243,14 @@ Deno.serve(async (req) => {
          into scenes. Their own choice, so the copy check is not run; the health and claims checks are (RC.cleanScenes). */
       if ((v as { mode?: string }).mode === "same") {
         for (let i = 0; i < 2; i++) {
-          const got = RC.cleanScenes(await h.ask("same" + (i || ""), { kind: "script", place, schema: RC.SCRIPT_SCHEMA, prompt: RC.samePrompt({ said: (v as { said?: string }).said, lang: v.lang, n: v.n, read: v.read }) + (i ? AGAIN : "") }), { own: v.thing.name, min: v.min, none: true });
+          const got = RC.cleanScenes(await h.ask("same" + (i || ""), { kind: "script", quick: { max: 4000, temp: i ? 0.5 : 0.2 }, place, schema: RC.SCRIPT_SCHEMA, prompt: RC.samePrompt({ said: (v as { said?: string }).said, lang: v.lang, n: v.n, read: v.read }) + (i ? AGAIN : "") }), { own: v.thing.name, min: v.min, none: true });
           if (got) return out(req, 200, { ok: true, scenes: got.scenes, look: got.look, lookWhy: got.lookWhy, same: true });
         }
         throw new Error("ai_failed");
       }
       /* the writer gets the shape, the person's thing and their style. v.src (the analysed video's words) and v.own are for the checks in code only. */
       for (let i = 0; i < 2; i++) {
-        const got = RC.cleanScenes(await h.ask("script" + (i || ""), { kind: "script", place, schema: RC.SCRIPT_SCHEMA, prompt: RC.scriptPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, n: v.n, idea: v.idea }) + (i ? AGAIN : "") }), { src: v.src, own: v.own, min: v.min, none: v.thing.none === true });
+        const got = RC.cleanScenes(await h.ask("script" + (i || ""), { kind: "script", quick: { max: 6000, temp: i ? 1 : 0.8, smart: true, ms: 40_000 }, place, schema: RC.SCRIPT_SCHEMA, prompt: RC.scriptPrompt({ read: v.read, thing: v.thing, me: v.me, lang: v.lang, n: v.n, idea: v.idea }) + (i ? AGAIN : "") }), { src: v.src, own: v.own, min: v.min, none: v.thing.none === true });
         if (got) return out(req, 200, { ok: true, scenes: got.scenes, look: got.look, lookWhy: got.lookWhy });
       }
       throw new Error("ai_failed");

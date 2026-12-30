@@ -1,11 +1,11 @@
 // studio-ai: the small AI helper behind LOWiSPIKE Studio (22 Nov 2026, Emmanuel: "my workflow is going to be simple. I copy the link of
 // their TikTok video and the rest should be done ... it transcribes the video, it can translate the video, and based on the transcript it
 // can fill up the strategy section").
-// 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"; Emmanuel: "Zero Gemini in Creator. No silent Gemini fallback, ever"):
-// this function has no AI key and calls no AI provider. Every action that needs an AI is one job for the person's OWN assistant
-// (helper.ts): the request answers 202 {waiting}, the phone (studio/helper.js) sends it again with the same `ask_id` when the answer is
-// in, and only then the lines below that clean and check the answer run. Nobody connected: 428 {error:"connect_first"}. The daily limits
-// of the app's own AI (public.ai_usage) are not touched by any of them; a person may have 12 jobs open and 400 a day.
+// 30 Dec 2026, evening (DECISIONS.md "instant things: the app's own AI again"): every action here is something a person waits for on the
+// screen, so the app's own AI answers it in this very request (helper.ts, road 1; one tap costs one of the daily free share). When the
+// share is used up or the AI is busy and the person has their OWN assistant connected, that one takes over by itself: 202 {waiting}, and
+// the phone (studio/helper.js) sends the request again with the same `ask_id` when the answer is in. Nobody connected: 429 share_used /
+// busy, said in plain words. Only a big batch of texts (action "write" with by:"own") goes to the assistant from the start.
 //
 //   POST {action:"fill", link, transcript?, lang}  owner only (public.is_app_owner()):
 //        reads the TikTok link (creator, caption, cover, via the tiktok-meta function), tries to fetch the video and has it
@@ -82,8 +82,8 @@ async function isMember(uid: string, req: Request): Promise<boolean> {
   try { const r = await fetch(url + "/rest/v1/rpc/studio_member_uid", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p: uid }) }); if (r.ok) return (await r.json()) === true; } catch (_e) { /* ask the session instead */ }
   try { const r = await fetch(url + "/rest/v1/rpc/is_studio_member", { method: "POST", headers: { apikey: anon!, Authorization: req.headers.get("authorization") || "", "Content-Type": "application/json" }, body: "{}" }); return r.ok && (await r.json()) === true; } catch (_e) { return false; }
 }
-/* 30 Dec 2026: no daily number per action any more: they were there for the app's AI, and the person's own assistant does the work now
-   (helper.ts has the one limit: 12 jobs open, 400 a day). `_what` only names the action where it is read. */
+/* 30 Dec 2026: no daily number per action any more: one daily share for everything (helper.ts, public.ai_share_take), and for the
+   person's own assistant 12 jobs open, 400 a day. `_what` only names the action where it is read. */
 async function who(req: Request, _what: string): Promise<{ sub: string; why?: string }> {
   if (await isOwner(req)) return { sub: "owner" };
   const uid = await userId(req); if (!uid) return { sub: "" };
@@ -97,7 +97,7 @@ async function take(subject: string, feature: string, max: number): Promise<stri
   try { const r = await fetch(url + "/rest/v1/rpc/ai_take", { method: "POST", headers: { apikey: key!, Authorization: "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ p_subject: subject, p_feature: feature, p_user_max: free ? NO_CAP : max, p_global_max: free ? NO_CAP : 400 }) }); return r.ok ? String(await r.json()) : "error"; } catch (_e) { return "error"; }
 }
 const tmo = (ms: number) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined);
-/* 30 Dec 2026: the person's own assistant, for this one tap (`ask_id` names it) */
+/* 30 Dec 2026: who answers this one tap (`ask_id` names it): the app's own AI, else the person's own assistant */
 async function mine(req: Request, w: { sub: string }, body: Record<string, unknown>): Promise<Helper> { return await helper(w.sub === "owner" ? await userId(req) : w.sub, body.ask_id, body.ui || body.lang); }
 /* a few passages from the creator's Knowledge that match today's topic (the same index the Knowledge chat uses); [] when none */
 async function knowledgeFor(q: string): Promise<string[]> {
@@ -132,9 +132,9 @@ async function knowledgeSearch(tsq: string, lim = 4): Promise<string[]> {
     return ((await r.json()) || []).map((x: { text: string }) => clip(x.text, 700)).filter(Boolean);
   } catch (_e) { return []; }
 }
-/* the whole writing step: one job, the answer cleaned and checked, one more job for the ones that were not good enough */
+/* the whole writing step: one question, the answer cleaned and checked, one more question for the ones that were not good enough */
 async function writeTexts(h: Helper, x: WriteIn): Promise<{ texts: string[]; dropped: number }> {
-  const want = x.n, spec = { kind: "write", place: "texts on screen, Creator Studio", schema: CAPS, lang: x.lang };
+  const want = x.n, spec = { kind: "write", place: "texts on screen, Creator Studio", schema: CAPS, lang: x.lang, quick: { max: 8192, temp: 0.9, smart: true, ms: 40_000 } };
   const f = finish(parseTexts(await h.ask("write", { ...spec, prompt: buildPrompt(x) })), x);
   let good = f.good.slice(0, want), dropped = f.bad.length;
   if (good.length < want) {
@@ -210,6 +210,12 @@ const CAPS = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { ty
 const SEGS = { type: "OBJECT", properties: { segs: { type: "ARRAY", items: { type: "OBJECT", properties: { s: { type: "NUMBER" }, e: { type: "NUMBER" }, t: { type: "STRING" }, f: { type: "BOOLEAN" } }, required: ["s", "e", "t"] } } }, required: ["segs"] };
 const KEEP = { type: "OBJECT", properties: { keep: { type: "ARRAY", items: { type: "INTEGER" } }, why: { type: "STRING" } }, required: ["keep"] };
 const YT_SECS = 900;   /* how much of one YouTube video a member's "words" hears */
+/* for the app's own AI, which gets the video itself (the person's assistant opens the link: its words are further down) */
+const YT_ASK = [
+  "Write down the words of this video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
+  "`transcript`: every spoken word, in order, as sentences in short paragraphs (empty if nobody speaks).",
+  "`onscreen`: the titles and captions shown on screen, one line per piece, in order, without repeating the same line (empty if there is none).",
+  "Return JSON." ].join("\n");
 const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" } }, required: ["transcript", "onscreen"] };
 /* 27 Dec 2026 (Remix, second pass): with `watch` the same look at the video also notes when each line starts, where the picture cuts,
    how lively it is and how its first picture is set up, in words and without a word about who is in it. Nothing else is fetched.
@@ -302,7 +308,7 @@ Deno.serve(async (req) => {
       const toName = LANG[picked.code] || picked.name;
       /* ---- end any language ---- */
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const r = await (await mine(req, w, body)).ask("text", { kind: "translate", place: "beside the text, Creator Studio", lang: toName, schema: TRANS, prompt: "Translate the following text into " + toName + ". Keep line breaks, keep names, handles and numbers as they are. Return JSON {text}.\n\n" + text });
+      const r = await (await mine(req, w, body)).ask("text", { kind: "translate", quick: { max: 8192 }, place: "beside the text, Creator Studio", lang: toName, schema: TRANS, prompt: "Translate the following text into " + toName + ". Keep line breaks, keep names, handles and numbers as they are. Return JSON {text}.\n\n" + text });
       return out(req, 200, { ok: true, text: clip(r.text, 8000), lang: picked.code });
     }
     if (body.action === "profile") {
@@ -352,7 +358,7 @@ Deno.serve(async (req) => {
       const h = await mine(req, w, body);
       /* 30 Dec 2026: the second time the phone asks (the answer is in) it sends no recording again: the job has it */
       const audio = String(body.audio || ""); if (!h.known && (!audio || audio.length > 9_000_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200)))) return out(req, 400, { error: "bad_request" });
-      const r = await h.ask("audio", { kind: "transcribe", place: "the text of their recording, Creator Studio", schema: SEGS, files: [{ b64: audio, mime: "audio/wav", name: "recording.wav", what: "the recording" }], prompt: [
+      const r = await h.ask("audio", { kind: "transcribe", quick: { max: 8192, temp: 0 }, place: "the text of their recording, Creator Studio", schema: SEGS, files: [{ b64: audio, mime: "audio/wav", name: "recording.wav", what: "the recording" }], prompt: [
         "Transcribe this recording word for word, in the language spoken. Do not translate, do not fix grammar.",
         "Split it into short phrases of 1 to 8 words at the natural pauses. For each phrase give `s` and `e` (start and end in seconds from the start of this recording, one decimal), `t` (the words) and `f` = true when the phrase is only a filler (um, uh, äh, ähm, eh, like, you know, also, halt) or a false start the speaker restarts right after.",
         "Return JSON {segs}." ].join("\n") });
@@ -381,7 +387,7 @@ Deno.serve(async (req) => {
         "- end on a punchline, a lesson or a line that makes people comment.",
         "Never invent words: only use the numbers. Return JSON {keep: [numbers in playing order], why: one short sentence}.",
       ].filter(Boolean).join("\n\n");
-      const r = await (await mine(req, w, body)).ask("cut", { kind: "edit", place: "the cut of their recording, Creator Studio", schema: KEEP, prompt });
+      const r = await (await mine(req, w, body)).ask("cut", { kind: "edit", quick: { max: 4096 }, place: "the cut of their recording, Creator Studio", schema: KEEP, prompt });
       const keep = (Array.isArray(r?.keep) ? r.keep : []).map((x: unknown) => Number(x)).filter((x: number, k: number, a: number[]) => Number.isInteger(x) && x >= 0 && x < segs.length && a.indexOf(x) === k);
       if (!keep.length) return out(req, 502, { error: "ai_failed" });
       return out(req, 200, { ok: true, keep, why: clip(r?.why, 300) });
@@ -390,20 +396,20 @@ Deno.serve(async (req) => {
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const link = clip(body.link, 400);
       /* 27 Dec 2026 (night, Emmanuel, with a screenshot of "YouTube works only for the owner here": "Open this up so other people
-         can also use it"): one YouTube video for every member. 30 Dec 2026: their own assistant opens the link itself; only the first
-         15 minutes are asked for. A whole channel stays on the owner's queue. */
+         can also use it"): one YouTube video for every member. 30 Dec 2026, evening: the app's own AI watches it, only the first
+         15 minutes; their own assistant opens the link when the day's share is used up. A whole channel stays on the owner's queue. */
       const ytm = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(link);
       if (ytm) {
         const h = await mine(req, w, body), url = "https://www.youtube.com/watch?v=" + ytm[1], had = h.keep("words"); let title = clip(had?.title, 300), author = clip(had?.author, 80);
         if (!had) try { const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url), { signal: tmo(8_000) }); if (o.ok) { const j = await o.json(); title = clip(j?.title, 300); author = clip(j?.author_name, 80); } } catch (_e) { /* the words matter, the title is extra */ }
         let r: { transcript?: string; onscreen?: string };
         try {
-          r = await h.ask("words", { kind: "words", place: "the words of a video, Creator Studio", schema: WORDS, links: [{ url, what: "the video" }], keep: { title, author }, prompt: [
+          r = await h.ask("words", { kind: "words", quick: { prompt: YT_ASK, from: 0, to: YT_SECS, max: 16384, temp: 0, ms: 115_000 }, place: "the words of a video, Creator Studio", schema: WORDS, links: [{ url, what: "the video" }], keep: { title, author }, prompt: [
             "Open the video behind the link and write down its words exactly, in the video's own language: the first " + YT_SECS / 60 + " minutes. Its own captions or transcript are fine as the source. Do not translate, do not summarise, do not add anything. You cannot hear or read it? Then send why, never a guess.",
             "`transcript`: every spoken word, in order, as sentences in short paragraphs (empty if nobody speaks).",
             "`onscreen`: the titles and captions shown on screen, one line per piece, in order, without repeating the same line (empty if there is none).",
             "Return JSON." ].join("\n") });
-        } catch (e) { const z = helperStop(e); if (z && z.body.error === "helper_failed") return out(req, 422, { error: "yt_unreadable", why: z.body.why }); throw e; }
+        } catch (e) { const z = helperStop(e); if (z && (z.body.error === "helper_failed" || z.body.error === "unreadable")) return out(req, 422, { error: "yt_unreadable", why: z.body.why || "" }); throw e; }
         return out(req, 200, { ok: true, caption: title, author, handle: "", views: 0, thumb: "https://i.ytimg.com/vi/" + ytm[1] + "/hqdefault.jpg", transcript: clip(r.transcript, 24000), onscreen: clip(r.onscreen, 3000), transcribed: true, secs: YT_SECS });
       }
       if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
@@ -413,7 +419,7 @@ Deno.serve(async (req) => {
       const h = await mine(req, w, body), had = h.keep("words") as { m?: any; views?: number } | null;
       const vi = { views: Number(had?.views) || 0 }, m = had ? had.m || {} : await meta(link), v = !had && /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null;
       if (!v && !had) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), handle: clip(m.handle, 80), views: vi.views, thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
-      const r = await h.ask("words", { kind: "words", place: "the words of a video, Creator Studio", schema: body.watch === true ? WORDS_SEEN : WORDS, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views }, prompt: [
+      const r = await h.ask("words", { kind: "words", quick: { max: 8192, temp: 0, ms: 90_000 }, place: "the words of a video, Creator Studio", schema: body.watch === true ? WORDS_SEEN : WORDS, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views }, prompt: [
         "Write down the words of this short video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
         "`transcript`: every spoken word, in order, as sentences (empty if nobody speaks).",
         "`onscreen`: every piece of text shown on screen (captions burned into the video, titles, stickers), one line per piece, in order, without repeating the same line (empty if there is none).",
@@ -433,7 +439,7 @@ Deno.serve(async (req) => {
       const text = clip(body.text, 3000); if (!text) return out(req, 400, { error: "bad_request" });
       const samples = (Array.isArray(body.samples) ? body.samples : []).slice(0, 5).map((s) => clip(s, 600)).filter(Boolean);
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const r = await (await mine(req, w, body)).ask("text", { kind: "remix", place: "beside the text, Creator Studio", schema: TRANS, prompt: [
+      const r = await (await mine(req, w, body)).ask("text", { kind: "remix", quick: { max: 4096, temp: 0.7 }, place: "beside the text, Creator Studio", schema: TRANS, prompt: [
         "Rewrite the TEXT below so it sounds like the PERSON wrote it themselves.",
         "Keep the meaning, the order of the ideas and roughly the same length (number of lines and words). Keep the TEXT's language.",
         "Take only the voice from the person's own captions: their word choice, sentence length, casing, punctuation, emoji habits, slang.",
@@ -458,7 +464,7 @@ Deno.serve(async (req) => {
       if (!examples.length) return out(req, 400, { error: "no_examples" });
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
       const whoIs = clip(body.who, 60).replace(/[^\p{L}\p{N} @._-]/gu, ""), to = body.to ? (LANG[String(body.to)] || anyLang(body.to)) : "";
-      const r: { options?: unknown; voice?: unknown } = await (await mine(req, w, body)).ask("style", { kind: "style", place: "three texts to choose from, Creator Studio", schema: STYLE, prompt: stylePrompt(text, examples, notes, whoIs, to, near) });
+      const r: { options?: unknown; voice?: unknown } = await (await mine(req, w, body)).ask("style", { kind: "style", quick: { max: 4096, temp: 0.8, smart: true, ms: 25_000 }, place: "three texts to choose from, Creator Studio", schema: STYLE, prompt: stylePrompt(text, examples, notes, whoIs, to, near) });
       const flat = (v: unknown) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().toLowerCase(), used = new Set(examples.concat(near).map(flat).concat([flat(text)]));
       const options: string[] = [];
       for (const o of (Array.isArray(r.options) ? r.options : [])) {
@@ -475,7 +481,7 @@ Deno.serve(async (req) => {
       const h = await mine(req, { sub: "owner" }, body), had = h.keep("fill") as { m?: any; views?: number; heard?: boolean } | null;
       const m = had ? had.m || {} : await meta(link), transcript = clip(body.transcript, 8000), vi = { views: Number(had?.views) || 0 };
       const v = !had && !transcript && /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null, transcribed = had ? had.heard === true : !!v;
-      const r = await h.ask("fill", { kind: "fill", place: "the strategy of a saved video, Creator Studio", schema: FILL, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views, heard: transcribed }, prompt: [
+      const r = await h.ask("fill", { kind: "fill", quick: { max: 8192 }, place: "the strategy of a saved video, Creator Studio", schema: FILL, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views, heard: transcribed }, prompt: [
         "You help a content creator study a viral short video so they can make their own version.",
         "Creator: " + clip(m.author || m.handle, 80) + ". Caption: " + clip(m.title, 400) + ".",
         transcript ? "Transcript (given by the user):\n" + transcript : transcribed ? "Transcribe the spoken words of the attached video word for word (and any text on screen in [brackets]) into `transcript`." : "No transcript is available; leave `transcript` empty and work from the caption only.",

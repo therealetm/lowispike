@@ -1,3 +1,5 @@
-member
-delete-my-account
-owner-delete-account
+studio-ai
+ai-media
+knowledge
+knowledge-voice
+tx

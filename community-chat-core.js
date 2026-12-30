@@ -127,6 +127,19 @@ function afterCaption(sent, cur){
  let text=ct;if(st.trim()){if(ct===st||ct.trim()===st.trim())text='';else if(ct.startsWith(st))text=ct.slice(st.length).replace(/^\s+/,'');}
  return {text,reply:cr&&cr!==sr?cr:null};
 }
-const api={EMOJI,SHOW,glyph,SIGNS,type,esc,image,photo,photoBody,album,albumBody,voice,voiceBody,meal,mealBody,pinOf,pinBody,unpinBody,pinned,identity,quiet,message,visible,read,write,session,afterCaption,whole,files,mediaUrl,auto,delivery};
+/* 30 Dec 2026 (Emmanuel, about one person's photos filling the room: "if you post ... 3 stuff in the span of 1 hour ... it then turns into like
+ a carousel ... So they don't fill up the community with just one picture"): the photo posts one person sends within SET_MS of the first
+ one are ONE post to swipe through, at most SET_MAX pictures. list = the room's messages in time order, isPhoto(m) says which ones count.
+ -> [{m}] in the same order; a set stands where its newest photo stands: {m: the newest, set: [newest ... oldest], key: the first one's id}.
+ Nothing is changed or sent: every photo stays its own message with its own heart, menu and percent, also those posted before this. */
+const SET_MS=36e5,SET_MAX=10;
+function sets(list, isPhoto){
+ const open=new Map(),at=new Map(),out=[];
+ for(const m of (list||[])){ if(!m||!m.uid||!isPhoto(m))continue; let g=open.get(m.uid);
+  if(!g||(+m.ts||0)-g.t>SET_MS||g.l.length>=SET_MAX){g={t:+m.ts||0,l:[]};open.set(m.uid,g);} g.l.push(m);at.set(m,g); }
+ for(const m of (list||[])){ const g=at.get(m); if(!g||g.l.length<2)out.push({m}); else if(g.l[g.l.length-1]===m)out.push({m,set:g.l.slice().reverse(),key:g.l[0].id}); }
+ return out;
+}
+const api={sets,SET_MS,SET_MAX,EMOJI,SHOW,glyph,SIGNS,type,esc,image,photo,photoBody,album,albumBody,voice,voiceBody,meal,mealBody,pinOf,pinBody,unpinBody,pinned,identity,quiet,message,visible,read,write,session,afterCaption,whole,files,mediaUrl,auto,delivery};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.LowiChatCore=api;
 })(typeof window==='object'?window:globalThis);

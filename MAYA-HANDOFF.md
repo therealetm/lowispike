@@ -2959,3 +2959,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). The Creator Studio has its own guided tour: fifteen spoken cards, offered as one tile at the top, later at the bottom of the Studio tab.
 - 2026-12-30 (Claude, cloud). Mini courses: the owner posts a few videos in order, the card stays on top of For You until Done, one notification if wanted.
 - 2026-12-30 (Claude, cloud). The last light-blue buttons are bento boxes (people's profiles, Message sheet, the companion's page); Back in the Message sheet closes only that sheet.
+- 2026-12-30 (Claude, cloud). One ingredient alone pays like shopping (10 XP once a day, no meal); one person's photos of an hour are one post to swipe through.

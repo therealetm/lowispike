@@ -50,7 +50,7 @@ test('a private chat shows and pays nothing', () => {
   const js = R('community-chat.js'); assert.match(js, /function pinXp\(pin\)\{const F=FP\(\);if\(!F\|\|sel\|\|/);
 });
 test('a meal shared from the camera sheet pays by the same rule; its percent is kept with the meal for Today', () => {
-  const js = R('community-chat.js'); assert.match(js, /store\.tag\(id,\{pay:mk\?\{ai:1\}:\{p\}\}\);/); assert.match(js, /const sc=foodScore\(food\)\.p;if\(sc!=null\)seed\.sc=sc;/);
+  const js = R('community-chat.js'); assert.match(js, /store\.tag\(id,\{pay:mk\?\{ai:1\}:one\?\{p,o:1\}:\{p\}\}\);/ /* 30 Dec 2026: + one ingredient alone */); assert.match(js, /const sc=foodScore\(food\)\.p;if\(sc!=null\)seed\.sc=sc;/);
   assert.match(R('index.html'), /if\(data\.sc!=null&&\+data\.sc>=0&&\+data\.sc<=100\)log\.sc=Math\.round\(\+data\.sc\);/);
 });
 test('the popup draws the XP beside the percent, in words when there is none', () => {

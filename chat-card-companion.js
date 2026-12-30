@@ -270,7 +270,10 @@
         if (!D || !el) return; wire();
         for (const a of [...cards]) if (!a.isConnected) leave(a);
         const all = [...el.querySelectorAll(CARD)].filter(able);
-        lastIds = new Set(lastOf(all.map(a => ({ id: a.id, uid: uidOf(a) }))).values());
+        /* 30 Dec 2026: several photos of one hour are one post to swipe through (community-chat.js renderSet, newest first): she is on
+           the picture that is in view, so of such a post only that one counts */
+        const inView = a => { const s = a.closest ? a.closest('.cm-set') : null; return !s || s.querySelectorAll('.cm-set-t > .cm-msg')[+s.getAttribute('data-on') || 0] === a; };
+        lastIds = new Set(lastOf(all.filter(inView).map(a => ({ id: a.id, uid: uidOf(a) }))).values());
         for (const a of el.querySelectorAll(CARD)) { if (wants(a)) adopt(a); else if (a.__cc) leave(a, true); }
         queue();
     }
@@ -279,6 +282,8 @@
         try { mq = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { mq = null; }
         try { if (mq && mq.addEventListener) mq.addEventListener('change', () => { for (const a of cards) if (a.__cc) a.__cc.stale = true; queue(); }); } catch (e) { }
         D.addEventListener('visibilitychange', () => { if (!D.hidden) run(); });
+        /* 30 Dec 2026: a post to swipe through: once the swipe rests she is on the picture you look at */
+        let swipe = 0; D.addEventListener('scroll', e => { const t = e.target; if (!t || !t.classList || !t.classList.contains('cm-set-t')) return; clearTimeout(swipe); swipe = setTimeout(() => { if (list && list.isConnected) sync(list); }, 140); }, true);
         if (root.IntersectionObserver) io = new root.IntersectionObserver(es => {
             let q = false;
             for (const e of es) { const a = e.target, s = a.__cc; if (!s) continue; s.vis = e.isIntersecting; if (!s.vis) live.delete(a); else if (s.stale || !s.plan) { s.stale = true; q = true; } else if (!reduced()) live.add(a); }

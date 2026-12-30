@@ -57,8 +57,8 @@
     const monthStart = t => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
     const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / DAY);
 
-    /* a plate counts when it was photographed */
-    function photographed(l) { return !!(l && (l.photo || (l.ai && typeof l.ai === 'object') || l.via === 'photo' || l.via === 'chat')); }
+    /* a plate counts when it was photographed; one plain food alone (log.one, 30 Dec 2026) is no plate */
+    function photographed(l) { return !!(l && !l.one && (l.photo || (l.ai && typeof l.ai === 'object') || l.via === 'photo' || l.via === 'chat')); }
     /* the LOWiSCORE of a plate without the app's full rule: what lowi-ampel.js says for a label alone (low 90, mid 65, high 30) */
     function pctByLabel(l) {
         const v = String((l && (l.lvl || (l.ai && l.ai.bs))) || '').toLowerCase();
@@ -114,6 +114,7 @@
             if (!e || !(+e.amt > 0)) continue;
             seen(e.ts);
             const k = isKey(e.day) ? e.day : (+e.ts > 0 ? dayKey(+e.ts) : ''); if (!k) continue;
+            if (e.src === 'community-photo' && e.one) { at(k).shop = true; continue; }   /* 30 Dec 2026: a photo of one ingredient counts like shopping */
             if (e.src === 'community-photo' && !(days[k] && days[k].meals)) { const d = at(k); d.meals = 1; d.plates.push({ ts: +e.ts || 0, t: '', pic: '' }); }
             if (e.src === 'grocery') at(k).shop = true;
         }

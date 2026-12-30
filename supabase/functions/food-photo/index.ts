@@ -171,6 +171,12 @@ function prompt(lang: string): string {
     "estimate for that portion of kcal, protein, carbohydrates, sugar, fiber and fat in grams. Use typical recipes and " +
     "plate sizes. confidence is low, medium or high for the whole photo. note is one short sentence in the same language, " +
     "for example what was hard to see or count, or an empty string. " +
+    // 30 Dec 2026 (Emmanuel, about photos of single ingredients: "one apple is not really a meal"): the app pays such a photo like
+    // shopping (food-points-core.js one()). When in doubt it is a meal.
+    "single is true only when the photo shows just one plain food or drink that is not a meal by itself: a fruit or vegetable (one or " +
+    "several of the same kind, whole, cut or in its bag), nuts, a piece or pack of cheese, bread, a raw or still packed ingredient, " +
+    "or a plain drink such as water or coffee. single is false for anything cooked or prepared to be eaten as a meal (also when it " +
+    "is only one food, like eggs, a steak, fish or a soup), for two or more different foods, and whenever you are not sure. " +
     // Oct 27 (Emmanuel: a Community photo post fills itself in like the food bot's cards): a dish title and a menu line
     "title is the everyday name of the whole meal as a menu would say it, at most 5 words, in " + (LANGS[lang] || "English") +
     ", no brand names (for example 'Lettuce wraps with chicken'). desc is one short friendly sentence in the same language " +
@@ -195,6 +201,7 @@ const SCHEMA = {
   type: "OBJECT",
   properties: {
     is_food: { type: "BOOLEAN" },
+    single: { type: "BOOLEAN" },
     dishes: {
       type: "ARRAY",
       items: {
@@ -220,7 +227,7 @@ const SCHEMA = {
       required: ["verdict", "light", "score", "spike", "counted", "confidence"],
     },
   },
-  required: ["is_food", "dishes", "confidence", "note", "title", "desc", "lowispike"],
+  required: ["is_food", "single", "dishes", "confidence", "note", "title", "desc", "lowispike"],
 };
 
 // Oct 24 (Emmanuel: a meal shared in Community showed English foods in a German chat): when someone shares a scanned meal,

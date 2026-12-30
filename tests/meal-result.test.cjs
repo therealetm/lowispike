@@ -159,7 +159,7 @@ test('wiring: photo result mounts it, the log keeps its verdict, edits never sen
     assert.match(sp, /if \(\/\^\(low\|medium\|high\)\$\/\.test\(lvl\)\) seed\.lvl = lvl;/);
     assert.match(html, /<script src="meal-result\.js\?v=/);
     assert.match(sw, /"meal-result\.js"/);
-    assert.match(html, /mealQuestXp\(data\)\{if\(!data\|\|this\.mealDup\(data\)\|\|this\.spiky\(data\)\)return 0;/);
+    assert.match(html, /mealQuestXp\(data\)\{if\(!data\|\|this\.mealDup\(data\)\|\|this\.spiky\(data\)\|\|this\.mealOne\(data\)\)return 0;/); /* 30 Dec 2026: one ingredient alone is no meal, so it does not finish the meal quest either */
     assert.match(html, /if \(!spike\) questDone\("eat"\)/, 'the eat quest rule the preview mirrors');
     assert.doesNotMatch(mr, /fetch\(|XMLHttpRequest|\.analyse\(|LowiFoodAI/, 'fixing a food or adding a drink must not use a photo check');
 });

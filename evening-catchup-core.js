@@ -212,7 +212,8 @@
                 let why = ''; try { why = ctx.why ? ctx.why(p.data || {}) || '' : ''; } catch (e) { why = ''; }
                 if (!why && spiky(p.data, ctx.spiky)) why = 'spike';
                 if (!why && meals >= MEAL_CAP) why = 'cap';
-                out[p.slot] = why ? 0 : MEAL_XP; meals++;
+                let x = MEAL_XP; try { if (ctx.xp && !why) x = +ctx.xp(p.data || {}) || x; } catch (e) { x = MEAL_XP; }   /* 30 Dec 2026: one plain food gives less than a meal */
+                out[p.slot] = why ? 0 : x; meals++;
             } else if (p.slot === 'water') {
                 const cur = +ctx.water || 0, have = Math.max(0, +ctx.waterHave || 0);
                 out.water = Math.max(0, Math.min(WATER_CAP, Math.floor(cur + (+p.cups || 0) + 1e-9)) - have) * WATER_XP;

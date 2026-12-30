@@ -5623,3 +5623,17 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - No XP for watching.
 
 **Consequences:** This is the one exception to "For You shows only link posts" (22 Nov 2026). Deleting a course takes it away for everybody and removes its videos from our storage. A course is public like every post: no people in it who did not agree.
+
+## 30 Dec 2026: one ingredient is no meal, and an hour of photos is one post
+
+**Status:** Accepted (owner: "one apple is not really a meal ... so they just get the point as if they went grocery shopping ... It shouldn't be equivalent of a whole actual meal" and "if you post ... 3 stuff in the span of 1 hour ... it then turns into like a carousel ... They don't fill up the community with just one picture").
+
+**Decision:**
+- A photo of one plain food alone (a fruit, a vegetable, nuts, cheese, bread, a plain drink, one bag of it) may be posted. It pays 10 XP, the shopping bonus, and at most once a day, whatever its LOWiSCORE. It still shows its percent. The popup and the ranking's "How it works" say why in one line.
+- It is not logged as a meal: no 15 XP, no meal quest, no plate in Today (it lights the shopping mark). Logged outside the Community it gives 3 XP, like a photo in the shop.
+- A real meal later the same day still reaches its full percent of 500. When the photo check is not sure, it is a meal. Eggs, fish, meat and anything cooked are always a meal.
+- Photos one person posts within 60 minutes of the first one are one post to swipe through: newest first, at most ten, also when others wrote in between. Every photo stays its own message with its own heart, menu, name and percent; the next one peeks in at the right and dots show how many. This is only how the chat draws them, so older posts are grouped as well.
+- An answer with a photo, an album, a voice note and a photo that is still being sent stay on their own.
+- XP already paid stays.
+
+**Consequences:** `food-points-core.js` `one()`, `oneName()`, `ONE`, `ONE_LOG`; `community-chat-core.js` `sets()`; the photo check answers `single`; `tests/one-ingredient-20261230.test.cjs`, `tests/photo-sets-20261230.test.cjs`.

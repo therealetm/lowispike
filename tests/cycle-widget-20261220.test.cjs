@@ -174,10 +174,10 @@ test('the widget room lists it first and draws it from cycle-widget.js; it is lo
     const html = R('index.html');
     const line = html.split('\n').find(l => l.includes('cycle-widget.js'));
     assert.ok(line && /cycle-food-core\.js\?v=([\w-]+)".*cycle-widget\.js\?v=\1"/.test(line));
-    const i = html.indexOf(line), j = html.indexOf('<script src="cave-gifts.js');
-    /* in the block before cave-gifts.js, above the chain of lines other tests pin right before it (friends-aquarium-3d, her-needs,
+    const i = html.indexOf(line), j = html.indexOf('<script src="birthday.js');
+    /* in the block before birthday.js, above the chain of lines other tests pin right before it (friends-aquarium-3d, her-needs,
        kitchen-proof, friends-aquarium, share-in, chat-card-companion) */
-    assert.ok(i > 0 && j > i && html.slice(i, j).split('\n').length <= 9, 'in the block before cave-gifts.js');
+    assert.ok(i > 0 && j > i && html.slice(i, j).split('\n').length <= 9, 'in the block before birthday.js');
     assert.ok(html.slice(i).split('\n')[1].startsWith('<script src="friends-aquarium-3d.js'));
     assert.ok(R('sw.js').includes('STATIC.push("cycle-food-core.js", "cycle-widget.js");'));
 });

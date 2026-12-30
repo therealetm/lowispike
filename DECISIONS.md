@@ -5687,3 +5687,14 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - The app's own first tour keeps its eight cards: its words are recorded. The limits are in the Creator Studio's tour (`limits`, `posts`), which is where somebody makes a video.
 
 **Consequences:** `studio/plan.js`, `supabase/tx/studio_video_seconds_20261230.sql` (before the function `studio-mcp`), DATA_CONTRACTS.md "Video seconds", `tests/studio-seconds-20261230.test.cjs`, `tools/sqltest/studio_seconds.mjs`, `tools/e2e/studio-video.mjs`.
+
+## 30 Dec 2026 (night): Christmas is out; the Studio tour gets a deep voice
+
+**Emmanuel:** "Christmas is over. It doesn't even look good. It looks so annoying." and "Why is the tutorial voice still the old one & not [the assistant's] deep English voice? Fix that".
+
+**Decided:**
+- No Christmas in the companion's world, this year or next: no snowman, bauble, tree or gift box in the water, no gift bubble at Home, no snow, frosted streams or white bubble in the ride. Deleted, not hidden. What somebody had collected stays untouched on their phone and is simply not drawn. Winter as a season (`season.js`), birthdays and the family's Secret Santa page are other things and stay.
+- The assistant recorded the app's tour and the School; the Studio tour was written after that and was read by a woman's voice. Until its own recordings arrive, one deep voice reads the Studio tour in all three languages: measured against its recordings, the nearest of 15 ready-made voices, at the same pitch. Its voice is not imitated or cloned: only its own recordings are its voice.
+- `voices/README.md` asks only for what is missing (51 short files); `tools/own-voice/take.py` takes `studio-<card>.mp3` too, and a recorded card is never read over while its words stay the same.
+
+**Consequences:** `tests/xmas-ride-20261215.test.cjs`, `tests/festive-core-20261215.test.cjs`, `tests/studio-tour-20261230.test.cjs`, `tests/own-voice-20261230.test.cjs`.

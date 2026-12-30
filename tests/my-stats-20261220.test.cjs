@@ -191,7 +191,7 @@ test('it lives at the top of the widget room, never on Home; the files are loade
     assert.match(ward, /const ROOMS = \['days', /);
     const ix = R('index.html'), line = ix.split('\n').find(l => l.includes('my-stats.js'));
     assert.ok(line && line.includes('my-stats-core.js') && line.includes('my-stats.css'));
-    const v = (ix.match(/cave-gifts\.js\?v=([\w-]+)/) || [])[1]; assert.ok(v && line.includes('?v=' + v), 'same build id as its neighbours');
+    const v = (ix.match(/birthday\.js\?v=([\w-]+)/) || [])[1]; assert.ok(v && line.includes('?v=' + v), 'same build id as its neighbours');
     assert.ok(ix.indexOf('my-stats-core.js') < ix.indexOf('my-stats.js?'), 'core first');
     assert.match(R('sw.js'), /STATIC\.push\("my-stats-core\.js", "my-stats\.js", "my-stats\.css"\)/);
     const js = R('my-stats.js'), css = R('my-stats.css');

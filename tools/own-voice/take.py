@@ -2,15 +2,15 @@
 """Takes recordings made by a person or another AI (branch voice-recordings, voices/README.md) into the app (30 Dec 2026).
 
 Usage:  python3 tools/own-voice/take.py RECORDINGS HEARD
-          RECORDINGS  a folder with <lang>/tour-<card>.mp3 and <lang>/lesson-<n>.mp3 (a copy of the branch's voices/audio)
+          RECORDINGS  a folder with <lang>/tour-<card>.mp3, <lang>/lesson-<n>.mp3 and <lang>/studio-<card>.mp3 (a copy of the branch's voices/audio)
           HEARD       a folder with tr-<lang>.json: what a speech recogniser heard, {"tour-hello": {"d": ms, "w": [[start ms, end ms, word], ...]}}
-Then:   python3 tools/tutorial-voice/build.py && python3 tools/school-voice/build.py
+Then:   python3 tools/tutorial-voice/build.py && python3 tools/school-voice/build.py && python3 tools/studio-tour-voice/build.py
 
 A file is taken only when nearly every word that should be said was heard. The tutorial lights up the word being said, so its cards also get
 their word timings here (voices/tour-notes.json); a word the recogniser spelled differently gets the time between its neighbours. When a card's words change later, its recording
 no longer fits and tools/tutorial-voice/build.py goes back to the app's own recorded voice for that card.
 """
-import difflib, json, os, re, shutil, subprocess, sys, unicodedata
+import difflib, hashlib, json, os, re, shutil, subprocess, sys, unicodedata
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LANGS = ['en', 'de', 'es', 'ja']   # the languages the app speaks, and Japanese for the tour and the lessons on a Japanese phone
@@ -72,16 +72,19 @@ def main():
     tp, sp = os.path.join(ROOT, 'voices', 'tour-notes.json'), os.path.join(ROOT, 'voices', 'school-notes.json')
     tnotes = json.load(open(tp, encoding='utf-8')) if os.path.exists(tp) else {}
     snotes = json.load(open(sp, encoding='utf-8'))
+    studio = json.load(open(os.path.join(ROOT, 'voices', 'studio-tour.json'), encoding='utf-8'))['cards']
+    up = os.path.join(ROOT, 'voices', 'studio-tour-notes.json')
+    unotes = json.load(open(up, encoding='utf-8'))
     took, left = 0, []
     for lang in LANGS:
         heard = json.load(open(os.path.join(ears, 'tr-%s.json' % lang), encoding='utf-8'))
         for name in sorted(heard):
             f = os.path.join(src, lang, name + '.mp3')
             kind, key = name.split('-', 1)
-            if not os.path.exists(f) or not ((kind == 'tour' and key in tour) or (kind == 'lesson' and key in school and lang != 'en')):
+            if not os.path.exists(f) or not ((kind == 'tour' and key in tour) or (kind == 'lesson' and key in school and lang != 'en') or (kind == 'studio' and lang in studio.get(key, {}))):
                 left.append(lang + '/' + name)
                 continue
-            text = tour[key][lang] if kind == 'tour' else school[key][lang]['say']
+            text = tour[key][lang] if kind == 'tour' else (school if kind == 'lesson' else studio)[key][lang]['say']
             if fits(text, heard[name]['w']) < SAME.get(lang, ELSE):
                 left.append('%s/%s (other words)' % (lang, name))
                 continue
@@ -89,6 +92,11 @@ def main():
                 os.makedirs(os.path.join(ROOT, 'tutorial-voice', lang), exist_ok=True)
                 d = put(f, os.path.join(ROOT, 'tutorial-voice', lang, key + '.mp3'))
                 tnotes[lang + '/' + key] = {'s': text, 'd': d, 'w': (pieces if lang == 'ja' else timings)(text, heard[name]['w'], d)}
+            elif kind == 'studio':
+                os.makedirs(os.path.join(ROOT, 'studio', 'tour-voice', lang), exist_ok=True)
+                put(f, os.path.join(ROOT, 'studio', 'tour-voice', lang, key + '.mp3'))
+                unotes['own'] = sorted(set(unotes['own']) | {lang + '/' + key})
+                unotes[lang + '/' + key] = hashlib.sha256(text.encode()).hexdigest()[:12]
             else:
                 os.makedirs(os.path.join(ROOT, 'studio', 'school-audio', lang), exist_ok=True)
                 put(f, os.path.join(ROOT, 'studio', 'school-audio', lang, 'lesson-%s.mp3' % key))
@@ -98,6 +106,9 @@ def main():
         o.write('{\n' + ',\n'.join(' %s: %s' % (json.dumps(k), json.dumps(tnotes[k], ensure_ascii=False)) for k in sorted(tnotes)) + '\n}\n')
     with open(sp, 'w', encoding='utf-8') as o:
         json.dump(snotes, o, indent=1, sort_keys=True)
+        o.write('\n')
+    with open(up, 'w', encoding='utf-8') as o:
+        json.dump(unotes, o, indent=1, sort_keys=True)
         o.write('\n')
     print('taken', took, 'left out', left)
 

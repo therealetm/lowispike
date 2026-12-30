@@ -227,15 +227,15 @@ test('the share picture: 1080 x 1920, name, photo, food name, LOWiSCORE, one num
     assert.ok(!/bday|getHours/.test(share), 'no birthday, no time on the picture');
 });
 
-test('loaded once, cached offline, in the block before cave-gifts.js', () => {
+test('loaded once, cached offline, in the block before birthday.js', () => {
     const html = R('index.html');
     // 20 Dec 2026 (lead): order, not exact neighbours, so later features can load in the same block.
     assert.ok(html.indexOf('<link rel="stylesheet" href="lowi-ampel.css?v=') > 0, 'lowi-ampel.css is loaded');
-    assert.ok(html.indexOf('<script src="lowi-ampel.js?v=') > 0 && html.indexOf('<script src="lowi-ampel.js?v=') < html.indexOf('<script src="cave-gifts.js'), 'lowi-ampel.js loads before cave-gifts.js');
+    assert.ok(html.indexOf('<script src="lowi-ampel.js?v=') > 0 && html.indexOf('<script src="lowi-ampel.js?v=') < html.indexOf('<script src="birthday.js'), 'lowi-ampel.js loads before birthday.js');
     assert.equal((html.match(/lowi-ampel\.js\?v=/g) || []).length, 1);
     assert.match(R('meal-detail-core.js'), /const amp = \(\) => \{ try \{ if \(root\.LowiAmpel\) return root\.LowiAmpel;/, 'looked up when drawn, so the load order does not matter');
     const sw = R('sw.js');
-    assert.ok(sw.indexOf('STATIC.push("lowi-ampel.js", "lowi-ampel.css");') > 0 && sw.indexOf('STATIC.push("lowi-ampel.js", "lowi-ampel.css");') < sw.indexOf('STATIC.push("cave-gifts.js");'), 'cached offline before cave-gifts.js');
+    assert.ok(sw.indexOf('STATIC.push("lowi-ampel.js", "lowi-ampel.css");') > 0 && sw.indexOf('STATIC.push("lowi-ampel.js", "lowi-ampel.css");') < sw.indexOf('STATIC.push("stone-letters-core.js"'), 'cached offline before birthday.js');
 });
 
 test('a name tap on the meal page brings the person page up above the meal page, even one that was parked under it', () => {

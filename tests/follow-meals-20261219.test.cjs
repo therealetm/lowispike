@@ -199,11 +199,11 @@ test('the push function: a bounded block, once per post, its own book, never the
     assert.match(f, /const AUTO_OFF = true;/, 'the automatic nudges stay off: this one is person to person, asked for by following');
 });
 
-test('the app: loaded once, before cave-gifts, cached by the service worker, chat files untouched', () => {
-    const idx = R('index.html'), sw = R('sw.js'), build = /cave-gifts\.js\?v=([0-9-]+)/.exec(idx)[1];
+test('the app: loaded once, before birthday, cached by the service worker, chat files untouched', () => {
+    const idx = R('index.html'), sw = R('sw.js'), build = /birthday\.js\?v=([0-9-]+)/.exec(idx)[1];
     const line = '<link rel="stylesheet" href="follow-meals.css?v=' + build + '"><script src="follow-meals-core.js?v=' + build + '"></script><script src="follow-meals.js?v=' + build + '"></script>\n';
     assert.ok(idx.includes(line)); assert.equal(idx.split('follow-meals.js').length, 2);
-    assert.ok(idx.indexOf(line) < idx.indexOf('<script src="cave-gifts.js'), 'before cave-gifts'); assert.ok(idx.indexOf(line) > idx.indexOf('community-chat-core.js'), 'after the chat rules it reads');
+    assert.ok(idx.indexOf(line) < idx.indexOf('<script src="birthday.js'), 'before birthday'); assert.ok(idx.indexOf(line) > idx.indexOf('community-chat-core.js'), 'after the chat rules it reads');
     assert.ok(sw.includes('STATIC.push("follow-meals-core.js", "follow-meals.js", "follow-meals.css");'));
     const js = R('follow-meals.js');
     assert.match(js, /if \(!D \|\| !C \|\| W\.LowiFollow\) return;/, 'idempotent');

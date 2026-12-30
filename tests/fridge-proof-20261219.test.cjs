@@ -286,7 +286,7 @@ test('loaded once, cached offline, and only inside the Kitchen: nothing on Home,
   const line = html.split('\n').find(l => l.indexOf('kitchen-proof.js') >= 0);
   assert.match(line, /^<link rel="stylesheet" href="kitchen-proof\.css\?v=([\d-]+)"><script src="kitchen-proof-core\.js\?v=\1"><\/script><script src="kitchen-proof\.js\?v=\1"><\/script>$/);
   assert.strictEqual(html.split('kitchen-proof').length - 1, 3);
-  assert.ok(html.indexOf('kitchen-proof-core.js') < html.indexOf('kitchen-proof.js?') && html.indexOf('kitchen-proof.js?') < html.indexOf('<script src="cave-gifts.js') && html.indexOf('kitchen-proof.js?') < html.indexOf('fridge-kitchen.js?'));
+  assert.ok(html.indexOf('kitchen-proof-core.js') < html.indexOf('kitchen-proof.js?') && html.indexOf('kitchen-proof.js?') < html.indexOf('<script src="birthday.js') && html.indexOf('kitchen-proof.js?') < html.indexOf('fridge-kitchen.js?'));
   assert.match(sw, /STATIC\.push\("kitchen-proof\.css", "kitchen-proof-core\.js", "kitchen-proof\.js"\);/);
   for (const f of ['redesign-ward.js', 'home-orbit-v2.js', 'home-blooms-v2.js', 'redesign-p1.js', 'apple-ui.js']) if (fs.existsSync(path.join(__dirname, '..', f))) assert.doesNotMatch(R(f), /LowiKitchenProof|kitchen-proof/, f);
   const css = R('kitchen-proof.css');

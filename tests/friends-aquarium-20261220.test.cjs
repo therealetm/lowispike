@@ -229,7 +229,7 @@ test('the page: pictures only (no live 3D body), hidden where Home is not plainl
     assert.match(UI, /hidden\(uid\) && \(isFollowing\(uid\) \|\| known\[uid\]\)/, 'the closeness question only for people you are connected to');
 });
 
-test('loaded once, late (before cave-gifts), with the build id of its neighbours; cached by the service worker', () => {
+test('loaded once, late (before birthday), with the build id of its neighbours; cached by the service worker', () => {
     const html = read('index.html'), sw = read('sw.js');
     const m = html.match(/<script src="friends-aquarium-core\.js\?v=([\d-]+)"><\/script><script src="friends-aquarium\.js\?v=([\d-]+)"><\/script>\n<link rel="stylesheet" href="share-in\.css\?v=([\d-]+)">/);
     assert.ok(m, 'its own line, right before the share-in line (the lines after it are pinned by their own tests)'); assert.strictEqual(m[1], m[2]); assert.strictEqual(m[2], m[3]);

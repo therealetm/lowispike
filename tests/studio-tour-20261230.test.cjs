@@ -54,6 +54,21 @@ test('every card is recorded, and says what it shows', () => {
   for (const l of K.LANGS) assert.strictEqual(fs.readdirSync(path.join(ROOT, 'studio/tour-voice', l)).length, K.STEPS.length, 'no leftovers');
   assert.match(R('sw.js'), /\/tour-voice\\\/\[\^\/\]\+\\\/\[\^\/\]\+\\\.mp3\$\/\.test\(url\.pathname\)\) return;/);
   assert.match(R('voices/README.md'), /studio-tour\.json/);
+  /* 30 Dec 2026, night (the owner: "Why is the tutorial voice still the old one & not [the assistant's] deep English voice"): one deep voice in
+     every language until the recordings are in; before, three women's voices */
+  const B = R('tools/studio-tour-voice/build.py'); assert.ok(!/Ava|Seraphina|Ximena/.test(B)); assert.match(B, /VOICES = \{l: '[\w-]+' for l in \('en', 'de', 'es'\)\}/); assert.strictEqual(new Set(n.voice.map(x => x.split('Neural')[0])).size, 1);
+  assert.match(B, /\(same or k in notes\['own'\]\)/, 'a card somebody recorded is never read over'); for (const s of K.STEPS) assert.ok(R('voices/README.md').includes(s.id), 'asked for: ' + s.id);
+});
+
+/* 30 Dec 2026, night: the deep voice. An mp3 at 48 kbit/s has 6000 bytes a second. */
+for (const l of ['en', 'de', 'es']) test('the deep voice in ' + l + ': every card is a whole sentence long and none drags', () => {
+  const own = JSON.parse(R('voices/studio-tour-notes.json')).own || [], k = K.LANGS.indexOf(l);
+  for (const s of K.STEPS) { if (own.includes(l + '/' + s.id)) continue; const sec = fs.statSync(path.join(ROOT, 'studio/tour-voice', l, s.id + '.mp3')).size / 6000, n = said(s.s[k]).length;
+    assert.ok(sec > n / 22 && sec < n / 8, l + '/' + s.id + ': ' + sec.toFixed(1) + ' s for ' + n + ' letters'); }
+});
+
+test('Spanish: no "18 en 6" (it is read out as a date), the numbers stand in their own sentence', () => {
+  for (const s of K.STEPS) assert.doesNotMatch(s.s[K.LANGS.indexOf('es')], /\d+ en \d/, s.id);
 });
 
 test('the look: no blur, nothing moves, no circles, 44 px', () => {

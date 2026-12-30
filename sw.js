@@ -57,7 +57,7 @@ STATIC.push("quick-tour.js", "quick-tour.css"); /* Oct 26 Quick tour video sheet
 STATIC.push("evo-card.js", "evo-card.css"); /* Nov 5 collectible evolution cards (opened from the Evolution path): own line */
 STATIC.push("her-level.js"); /* 15 Dec 2026 her level on Home, one tap to her page and card: own line */
 STATIC.push("cell-medusa.js", "cell-jelly-3d.js", "jelly-home.js", "room-frost.css", "jelly-voice.js", "jelly-talk.js", "jelly-things.js", "jelly-film.js", "jelly-garden.js", "companion-portrait.js"); /* Dec 8 his Cell Jellyfish forms (the companion art): own line */
-STATIC.push("festive-core.js"); /* 15 Dec 2026: birthdays and Christmas week */
+STATIC.push("festive-core.js"); /* 15 Dec 2026: birthdays */
 STATIC.push("chat-birthday.js", "chat-birthday.css"); /* 15 Dec 2026: birthdays in the Community room */
 
 STATIC.push("birthday.js"); /* 15 Dec 2026: your own birthday at Home (the star-sign moment, the present, the garden) */
@@ -91,7 +91,6 @@ STATIC.push("settings-box.css"); /* 30 Dec 2026: the pages behind Settings as be
 
 STATIC.push("cycle-food-core.js", "cycle-widget.js"); /* 20 Dec 2026: the cycle widget in the widget room */
 STATIC.push("cycle-room.css"); /* 24 Dec 2026: the Cycle room's look (the rules moved out of cycle-widget.js) */
-STATIC.push("cave-gifts.js"); /* 15 Dec 2026: the gifts of the white bubble, in your cave */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js", "ride-board.js", "ride-lobby.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */
 STATIC.push("misty-sheet-core.js", "misty-sheet.js", "misty-history.js"); /* Nov 5 Misty sheet Today/History tabs: own line */

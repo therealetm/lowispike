@@ -61,7 +61,7 @@
       t: ['18 posts a week', '18 Posts in der Woche', '18 publicaciones por semana'],
       s: ['That is enough. Each video is cut 3 ways: main video, trial video, short text. That makes 3 posts a day, and in 6 days 18 posts. No extra video time.',
         'Das reicht. Jedes Video wird auf 3 Arten geschnitten: Hauptvideo, Testvideo, kurzer Text. Das sind 3 Posts am Tag und in 6 Tagen 18 Posts. Ohne mehr Videozeit.',
-        'Es suficiente. Cada vídeo se corta de 3 formas: vídeo principal, vídeo de prueba y texto corto. Son 3 publicaciones al día y 18 en 6 días. Sin gastar más vídeo.']},
+        'Es suficiente. Cada vídeo se corta de 3 formas: vídeo principal, vídeo de prueba y texto corto. Son 3 publicaciones al día. En 6 días son 18 publicaciones. Sin gastar más vídeo.']},
     {id: 'text', tab: 'me', at: ['[data-h="remixt"]'],
       t: ['Text video', 'Text-Video', 'Vídeo con texto'],
       s: ['You don’t like to talk? In a text video nobody speaks. Your words simply stand on the picture.',

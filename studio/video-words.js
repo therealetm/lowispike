@@ -131,7 +131,7 @@
     });
     return r;
   }
-  /* 27 Dec 2026 (night): one YouTube video is for every member now (studio-ai "words", 5 a day, the first 15 minutes); the owner's
+  /* 27 Dec 2026 (night): one YouTube video is for every member now (studio-ai "words", the first 15 minutes); the owner's
      YouTube keeps going to the queue, which reads the whole video */
   function own() { return !!(S.owner && S.owner()) || !!(W.StudioMember && W.StudioMember.owner && W.StudioMember.owner()); }
   function isSingleWords(d) { return d.lists.length === 0 && d.videos.length === 1 && (d.videos[0].pf !== 'YouTube' || !own()); }

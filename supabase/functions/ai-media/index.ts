@@ -219,17 +219,19 @@ const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: {
 /* 29 Dec 2026 (Food video made on the phone, studio/food-video.js): with spots:true the reader also says where each part is in the
    picture, so the chalk arrow's tip sits on it. Places that do not fit the parts one to one are left out (the phone then draws no arrows). */
 const PLAN_SPOTS = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } }, places: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "INTEGER" }, y: { type: "INTEGER" } }, required: ["x", "y"] } }, box: { type: "OBJECT", properties: { left: { type: "INTEGER" }, top: { type: "INTEGER" }, right: { type: "INTEGER" }, bottom: { type: "INTEGER" } }, required: ["left", "top", "right", "bottom"] } }, required: ["steps", "places"] };
+/* 30 Dec 2026: another assistant reads now; one that counts to 1 or to 100 instead is understood too (no meal lies in the first tenth of a photo) */
+const upTo = (l: number[]) => { const m = Math.max(...l); return m <= 1 ? 1 : m <= 100 ? 100 : 1000; };
 function planSpots(places: unknown, n: number) {
   if (!Array.isArray(places) || places.length !== n || !n) return null;
   /* the reader counts a picture from 0 to 1000 (its own habit, so it is asked that way); the phone gets 0 to 1 */
-  const out = places.map((p) => ({ x: Math.round(Number(p?.x)) / 1000, y: Math.round(Number(p?.y)) / 1000 }));
+  const of = upTo(places.flatMap((p) => [Number(p?.x), Number(p?.y)])), out = places.map((p) => ({ x: Math.round(Number(p?.x) / of * 1000) / 1000, y: Math.round(Number(p?.y) / of * 1000) / 1000 }));
   return out.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) ? out : null;
 }
 /* 29 Dec 2026 (the food fills the frame): the reader also says which box holds the food and its dishes, so a screenshot's phone bars,
    a wall or an empty counter are cut away on the phone. A box that is not inside the picture, or that keeps less than a quarter of
    a side, is left out: the phone then shows the whole picture as before. */
 function planBox(v: unknown) {
-  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, n = (k: string) => Math.round(Number(o[k])) / 1000;
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, of = upTo([Number(o.right), Number(o.bottom)]), n = (k: string) => Math.round(Number(o[k]) / of * 1000) / 1000;
   const x0 = n("left"), y0 = n("top"), x1 = n("right"), y1 = n("bottom");
   if (![x0, y0, x1, y1].every((q) => Number.isFinite(q) && q >= 0 && q <= 1)) return null;
   return x1 - x0 >= 0.25 && y1 - y0 >= 0.25 ? { x0, y0, x1, y1 } : null;

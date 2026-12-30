@@ -317,11 +317,16 @@ async function workFor(uid: string, wait: number, wake = "", o: { send?: string;
   /* its own incoming address: a real https name that does not point inside, as for every address the server opens */
   if (wake && CC.urlOk(wake) && (await nameOutside(wake))) await call("studio_ask_wake", { p_uid: uid, p_wake: wake }).catch(() => false);
   const until = Date.now() + Math.max(0, Math.min(CC.WORKS.holdMax, Math.round(wait) || 0)) * 1000; let first = true;
-  const video = await rows("studio_assistant_jobs?uid=eq." + uid + "&state=in.(queued,approved)&select=state,approved_at,official_started_at&limit=10").then((l) => l.some((j) => j.state === "queued" || !j.official_started_at)).catch(() => false);
+  /* a whole video that waits: told here too, with its own address, so nobody has to paste anything for it. One that was there already
+     when this request came is told a little later (the assistant knows it from its last look), a new one at once. */
+  const waits = () => rows("studio_assistant_jobs?uid=eq." + uid + "&state=in.(queued,approved)&select=id,title,state,official_started_at&order=created_at&limit=10").then((l) => l.find((j) => j.state === "approved" && !j.official_started_at) || l.find((j) => j.state === "queued") || null).catch(() => null);
+  const came = Date.now(); let video = await waits(), had = !!video, turn = 0;
   for (;;) {
+    if (!first && !video && ++turn % 3 === 0) { video = await waits(); had = false; }
     const left = Math.max(0, until - Date.now()), r = await call("studio_ask_next", { p_uid: uid, p_n: CC.WORKS.take, p_hold: Math.ceil(left / 1000), p_first: first }) as Row, l = Array.isArray(r.asks) ? r.asks as Row[] : [];
     first = false;
-    if (l.length || left <= 0 || (video && r.busy !== true)) {
+    if (l.length || left <= 0 || (video && (r.busy !== true || !had || Date.now() - came > 8000))) {
+      if (video) { const p = await passFor(uid, String(video.id)).catch(() => null); video = { title: video.title, state: video.state, open: p?.made && !p.made.error ? CC.passUrl(URL0, p.token) : "" }; }
       const paths = l.flatMap((a) => { const f = ((a.body || {}) as Row).files; return Array.isArray(f) ? (f as Row[]).map((x) => String(x.path || "")).filter((x) => x.startsWith(uid + "/asks/") && !x.includes("..")) : []; });
       const at = paths.length ? await signedAll(paths) : {};
       for (const a of l) { const p = str((((a.body || {}) as Row).out as Row | undefined)?.path); if (p.startsWith(uid + "/asks/") && !p.includes("..")) at[p] = await signedUpload(p); }      /* a file it makes: where it puts it */
@@ -450,6 +455,18 @@ async function sha256(text: string): Promise<string> {
 async function jobToken(uid: string, job: string, n: number): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(SRK), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return CC.tokenFrom(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("studio pass:" + uid.toLowerCase() + ":" + job.toLowerCase() + ":" + n))));
+}
+/* 29 Dec 2026 (evening): the same job has the same address, every time it is asked for: the assistant that has it once needs no other.
+   It is worked out from the job with the server's own secret, never stored. Only an address that ended (switched off, or older than
+   its seven days) is followed by the next one. Without a job: a fresh address that connects. */
+async function passFor(uid: string, job: string | null): Promise<{ token: string; made: Row | null }> {
+  let token = "", made: Row | null = null;
+  for (let n = 0; n < 6; n++) {
+    token = job ? await jobToken(uid, job, n) : rand();
+    made = await call("studio_connect_pass_open", { p_uid: uid, p_hash: await sha256(token), p_job: job, p_minutes: CC.PASS.minutes, p_max: CC.PASS.dayMax }) as Row | null;
+    if (made?.error !== "ended") break;
+  }
+  return { token, made };
 }
 async function sha256Of(bytes: Uint8Array): Promise<string> { const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource)); return Array.from(d).map((b) => b.toString(16).padStart(2, "0")).join(""); }
 /* the request's text, read only up to `max` bytes: null when it is larger (said by its header, or found while reading) */
@@ -675,7 +692,9 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     if (act === "key") {      /* the way for an assistant that cannot sign in the usual way; as often as it asks while its video is open */
       const key = rand(), r = await call("studio_connect_pass_key", { p_hash: await sha256(token), p_token_hash: await sha256(key), p_name: CC.nameOf(arg("name") || CC.HELPER.name) }) as Row | null;
       const state = str(r?.state);
-      if (state === "ok") return passOut(200, { access_token: key, token_type: "Bearer", mcp: CC.fnUrl(URL0), how: CC.fnUrl(URL0) + "/connect", keep: "Send it as Authorization: Bearer with every request. " + (r?.again === true ? "The key you had before from this link has ended. " : "") + "Lost it? Open this address again while the video is open. Better: add " + CC.fnUrl(URL0) + " as a remote MCP server with OAuth, then there is no key to keep. Never ask your person to copy one." });
+      /* 30 Dec 2026: they are in their assistant's app right now: a note on their phone brings them back with one tap */
+      if (state === "ok" && !only && r?.again !== true) await toPhones(uid, (l) => ({ t: CC.t("ntJoin", l, { n: CC.HELPER.name }), b: CC.t("ntJoinB", l) })).catch(() => 0);
+      if (state === "ok") return passOut(200, { access_token: key, token_type: "Bearer", mcp: CC.fnUrl(URL0), how: CC.fnUrl(URL0) + "/connect", keep: "Send it as Authorization: Bearer with every request. " + (r?.again === true ? "The key you had before from this link has ended. " : "") + "Lost it? Open this address again while this link works. Never ask your person to copy one.", next: "Ask for work now: GET " + CC.fnUrl(URL0) + "/work?wait=" + CC.WORKS.hold + " with that header. Your person waits in the Studio." });
       return passOut(state === "off" ? 403 : 400, { error: state === "off" ? "switched_off" : state === "limit" || state === "many" ? "too_many_today" : state === "members" ? "membership_ended" : "link_too_old", note: state === "off" ? "The person switched you off in the app." : "" });
     }
     if (act === "search" || act === "script") {      /* more viral scripts, as often as needed: the same as swipe_search and swipe_get */
@@ -839,15 +858,7 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: true, id: made.id, waiting: made.waiting, uploads });
     }
     if (b.action === "pass_open") {      /* the person tapped Send: one address to paste to their assistant */
-      const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : null; let token = "", made: Row | null = null;
-      /* 29 Dec 2026 (evening): the same job has the same address, every time it is asked for: the assistant that has it once needs no other.
-         It is worked out from the job with the server's own secret, never stored. Only an address that ended (switched off, or older than
-         its seven days) is followed by the next one. */
-      for (let n = 0; n < 6; n++) {
-        token = job ? await jobToken(me.uid, job, n) : rand();
-        made = await call("studio_connect_pass_open", { p_uid: me.uid, p_hash: await sha256(token), p_job: job, p_minutes: CC.PASS.minutes, p_max: CC.PASS.dayMax }) as Row | null;
-        if (made?.error !== "ended") break;
-      }
+      const job = typeof b.job === "string" && UUID.test(b.job) ? b.job : null, { token, made } = await passFor(me.uid, job);
       if (!made || made.error) return out(req, made?.error === "limit" ? 429 : made?.error === "members" ? 403 : 400, { error: made?.error === "members" ? "members_only" : String(made?.error || "fail") });
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
@@ -862,7 +873,9 @@ async function app(req: Request): Promise<Response> {
         j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
-      return out(req, 200, { jobs, offer, always: always === true, expect: expect || {}, can: { redo: true }, now: new Date().toISOString() });
+      /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
+      const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
+      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, can: { redo: true }, now: new Date().toISOString() });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
       const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);

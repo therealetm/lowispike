@@ -56,7 +56,7 @@ export async function world(o = {}) {
     if (p.startsWith('rpc/')) {
       const n = p.slice(4), f = await one(() => fnOf(n)); if (!f) return [404, { code: 'PGRST202', message: 'no function ' + n }];
       const args = Object.entries(json || Object.fromEntries(u.searchParams)).map(([k, v]) => { const i = (f.a || []).indexOf(k), ty = i >= 0 ? f.ty[i] : ''; if (i < 0) throw Object.assign(new Error('no argument ' + k + ' in ' + n), { http: 404 }); return id(k) + ' => ' + (ty.startsWith('_') ? arr(v) : lit(v) + '::' + ty); }).join(', ');
-      const r = await asRole(who, () => q(f.s || f.tt === 'c' ? `select * from public.${id(n)}(${args})` : `select public.${id(n)}(${args}) r`)); return [200, f.s || f.tt === 'c' ? r : r[0].r];
+      const r = await asRole(who, () => q(f.s || f.tt === 'c' ? `select * from public.${id(n)}(${args})` : `select public.${id(n)}(${args}) r`)); const v = f.s || f.tt === 'c' ? r : r[0].r; return [200, v === null ? { buf: Buffer.from('null'), type: 'application/json' } : v];
     }
     const t = p.split('/')[0], cs = await one(() => cols(t)); if (!Object.keys(cs).length) return [404, { code: '42P01', message: 'no table ' + t }];
     const val = (c, v) => { const ty = cs[c]; return ty && ty.startsWith('_') ? arr(v) : (v !== null && /^json/.test(ty) ? "'" + JSON.stringify(v).replace(/'/g, "''") + "'" : lit(v)) + (ty ? '::' + ty : ''); };
@@ -135,11 +135,11 @@ export const SQL = ['studio_lock_20261208.sql', 'ai_take_members_20261230.sql', 
 /* ---------- the assistant ----------
    It knows nothing but the address it was handed. `brain(work)` -> {answer} | {why} | {file: {buf, type}, answer}. */
 export function assistant(url, brain, o = {}) {
-  const me = { on: true, done: [], key: '', says: [] }, get = (u, h) => fetch(u, { headers: h || {} }).then((r) => r.json());
+  const me = { on: true, done: [], key: '', says: [], videos: {} }, get = (u, h) => fetch(u, { headers: h || {} }).then((r) => r.json());
   const F = globalThis.fetch;
   async function loop() {
     const page = await get(url); me.says.push(page.hello || JSON.stringify(page).slice(0, 200));
-    if (o.stay !== false) { const k = await get((page.stay_connected.only_if_you_cannot.match(/https?:\/\/\S+\/key\?name=/) || [''])[0] + 'Muse'); if (!k.access_token) throw new Error('no key: ' + JSON.stringify(k)); me.key = k.access_token; me.mcp = k.mcp; }
+    if (o.stay !== false) { const k = await get((page.stay_connected.key.match(/https?:\/\/\S+\/key\?name=/) || [''])[0] + 'Muse'); if (!k.access_token) throw new Error('no key: ' + JSON.stringify(k)); me.key = k.access_token; me.mcp = k.mcp; }
     while (me.on) {
       const w = await F(me.mcp + '/work?wait=' + (o.wait || 20), { headers: { Authorization: 'Bearer ' + me.key } }).then((r) => r.json()).catch((e) => ({ error: e.message })); if (!me.on) break;
       const l = w.work || w.asks || w.list || []; if (w.error) { me.says.push(w.error); await new Promise((r) => setTimeout(r, 300)); }
@@ -150,8 +150,10 @@ export function assistant(url, brain, o = {}) {
         const back = await F(me.mcp + '/answer', { method: 'POST', headers: { Authorization: 'Bearer ' + me.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, answer: r.answer, why: r.why }) }).then((z) => z.json());
         me.done.push({ kind: a.kind || a.what, back }); if (back.ok === false) { me.says.push(back.note); console.log('   [the assistant is told]', back.note); }
       }
+      const v = w.video_waiting;      /* a whole video: it opens the address and says that it has it (it makes nothing here) */
+      if (v && v.open && !me.videos[v.open + v.step]) { me.videos[v.open + v.step] = v; const pg = await get(v.open); me.says.push('video: ' + (pg.steps || []).length + ' steps'); await get(v.open + '/progress?stage=picked_up').catch((e) => me.says.push(e.message)); }
       if (!l.length && w.again !== 'now') await new Promise((r) => setTimeout(r, o.idle || 400));
     }
   }
-  me.run = loop().catch((e) => { me.dead = e; }); return me;
+  me.run = loop().catch((e) => { me.dead = e; console.log('the assistant stopped:', e.message); }); return me;
 }

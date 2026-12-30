@@ -38,7 +38,17 @@
   function print(x) { var a = 0x811c9dc5, b = 0x1b873593, i, step = Math.max(1, Math.floor(x.length / 400000)), c; for (i = 0; i < x.length; i += step) { c = x.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2654435761) + i | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + '.' + x.length.toString(36); }
   function kept() { var o; try { o = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { } o = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; Object.keys(o).forEach(function (k) { if (!o[k] || !o[k].id || Date.now() - o[k].at > DAY) delete o[k]; }); return o; }
   function keep(o) { try { if (Object.keys(o).length) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) { } }
-  function nameFor(key, b) { if (b.action === 'write') return b.run; var o = kept(); if (!o[key]) { o[key] = {id: uuid(), at: Date.now()}; keep(o); } return o[key].id; }
+  function nameFor(key, b) { if (b.action === 'write') return b.run; var o = kept(); if (!o[key]) { o[key] = {id: uuid(), at: Date.now()}; var g = placeOf(b); if (g) o[key].go = g; keep(o); } return o[key].id; }
+  /* where this tap was made, so that a result that came while the app was closed opens there again with one tap ("Show it") */
+  function placeOf(b) {
+    var P = W.StudioPages, t = P && P.top ? P.top() : null, id = t ? t.id : '';
+    return /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;
+  }
+  function show(g) {
+    if (g.k === 'words' && W.StudioHome && W.StudioHome.words) return W.StudioHome.words(g.v);
+    if (g.k === 'style' && W.StudioStyle) { if (W.StudioStyle.open({text: g.v}) !== false) W.StudioStyle.write(); return; }
+    if (g.k === 'remix' && W.StudioRemix) W.StudioRemix.open();
+  }
   function forget(j) { var o = kept(); if (o[j.key]) { delete o[j.key]; keep(o); } }
 
   /* ---------- one tap ---------- */
@@ -117,7 +127,7 @@
     var m = String(e && e.message || e || '');
     return m === 'connect_first' ? t('hpOff') + '. ' + t('hpOffS') : m === 'helper_failed' ? t('hpFail') + '. ' + t('hpAgain') : m === 'helper_full' || m === 'helper_day' ? t('hpFull') : m === 'app_old' ? t('hpOld') : m === 'stopped' ? t('hpDid') : '';
   }
-  function note(kind, why) { NOTE = {kind: kind, why: why || '', at: Date.now()}; if (kind !== 'back') HUSH = Date.now(); paint(); }
+  function note(kind, why, g) { NOTE = {kind: kind, why: why || '', go: g || null, at: Date.now()}; if (kind !== 'back') HUSH = Date.now(); paint(); }
   function clock(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   function span(sec) { return sec < 55 ? t('hpSec', {s: Math.max(5, Math.ceil(sec / 5) * 5)}) : t(sec < 90 ? 'hpMin1' : 'hpMins', {m: Math.max(1, Math.round(sec / 60))}); }
   /* where one tap stands, in one sentence. s: ask_state's answer; ago: seconds since it came. -> {say, sub, stuck} */
@@ -150,16 +160,21 @@
     if (!NOTE) return null;
     var shut = '<button type="button" class="sh-x" data-sh="shut" aria-label="' + esc(t('hpShut')) + '">' + X + '</button>';
     if (NOTE.kind === 'off') return {h: row(t('hpOff'), t('hpOffS'), '', shut) + '<button type="button" class="sh-go" data-sh="join">' + esc(t('hoAdd')) + '</button>'};
-    if (NOTE.kind === 'back') return {h: row(NOTE.why || t('hpName'), t('hpBack'), '', shut)};
+    if (NOTE.kind === 'back') return {h: row(NOTE.why || t('hpName'), t(NOTE.go ? 'hpReady' : 'hpBack'), '', shut) + (NOTE.go ? '<button type="button" class="sh-go" data-sh="show">' + esc(t('hpShow')) + '</button>' : '')};
     var w = NOTE.why; return {h: row(t('hpFail'), !w || w === 'silent' || w === 'old' ? t('hpSilent') : w, t('hpAgain'), shut)};
+  }
+  /* over the camera the line stands under the top row (the record button stays free) and is gone while it records; a page over the camera has it at the bottom again */
+  function place(b) {
+    var P = W.StudioPages, t = P && P.top ? P.top() : null, c = t ? (t.id === 'ccamPage' || t.id === 'spRec' ? t : null) : D.documentElement.classList.contains('st-camone') ? D.getElementById('cam') : null, on = !!c;
+    b.classList.toggle('is-cam', on); b.classList.toggle('is-rec', on && c.classList.contains('is-rec'));
   }
   function paint() {
     if (!D.body) return; var x = core() ? html() : null, b = D.getElementById('shBar'); if (!x && !b) return; b = bar();
     var h = x ? x.h : ''; if (b.__h !== h) { var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-sh'); b.innerHTML = h; b.__h = h; if (a) { var f = b.querySelector('[data-sh="' + a + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } } }
-    b.hidden = !x; D.documentElement.classList.toggle('sh-on', !!x);
+    b.hidden = !x; if (x) place(b); D.documentElement.classList.toggle('sh-on', !!x);
     D.documentElement.style.setProperty('--sh-h', x ? b.offsetHeight + 'px' : '0px');
   }
-  function tock() { var c = bar().querySelector('.sh-c'), j = lead(); if (c && j) c.textContent = clock(Math.round((Date.now() - j.t0) / 1000)); if (Date.now() % 5000 < 1000 || (j && j.s && j.s.state === 'queued')) { var h = html(); if (h && h.h !== bar().__h) paint(); } }
+  function tock() { var c = bar().querySelector('.sh-c'), j = lead(); if (!bar().hidden) place(bar()); if (c && j) c.textContent = clock(Math.round((Date.now() - j.t0) / 1000)); if (Date.now() % 5000 < 1000 || (j && j.s && j.s.state === 'queued')) { var h = html(); if (h && h.h !== bar().__h) paint(); } }
   /* the sentence that wakes it needs an address: fetched before the tap, so Copy works inside the tap */
   function wakeUrl() {
     var CN = W.StudioConnect; if (!CN || WAKE.ask || (WAKE.url && Date.now() - WAKE.at < 3600e3)) return;
@@ -169,6 +184,7 @@
     var b = e.target.closest ? e.target.closest('[data-sh]') : null; if (!b) return; var k = b.getAttribute('data-sh'), j = lead();
     if (k === 'stop') return j && j.stop ? j.stop() : j && gone(j);
     if (k === 'shut') { NOTE = null; return paint(); }
+    if (k === 'show') { var g = NOTE && NOTE.go; NOTE = null; paint(); return g && show(g); }
     if (k === 'join') { NOTE = null; paint(); return connect(null, true); }
     if (k === 'wake') {
       if (!WAKE.url) return e.preventDefault(); COPIED = Date.now();
@@ -193,9 +209,10 @@
       CN.call({action: 'ask_state', ask: o[k].id, seen: '', wait: 0}).then(function (s) {
         if (s.state === 'none' || s.state === 'stopped' || s.state === 'failed') return forget({key: k});
         if (JOBS.some(function (j) { return j.id === o[k].id; })) return;
-        if (s.state === 'done') return note('back', s.title);
+        /* said once: the next time the app opens it does not come again (the result stays there for the same button) */
+        if (s.state === 'done') { var q = kept(); if (!q[k] || q[k].told) return; q[k].told = 1; keep(q); return note('back', s.title, q[k].go); }
         var j = {key: k, id: o[k].id, t0: o[k].at, s: s, at: Date.now(), off: false, shown: true}; j.stop = function () { j.off = true; cancel(j); gone(j); }; add(j);
-        watch(j, function () { j.off = true; gone(j); if (j.s && j.s.state === 'done') note('back', j.s.title); else if (j.s && j.s.state === 'failed') { forget(j); note('fail', j.s.why); } });
+        watch(j, function () { j.off = true; gone(j); if (j.s && j.s.state === 'done') { var q = kept(), g = (q[k] || {}).go; if (q[k]) { q[k].told = 1; keep(q); } note('back', j.s.title, g); } else if (j.s && j.s.state === 'failed') { forget(j); note('fail', j.s.why); } });
       }, function () { });
     });
   }

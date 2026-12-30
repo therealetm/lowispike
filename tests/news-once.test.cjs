@@ -100,7 +100,7 @@ test('one gate in the code: no separate toured path that can open a second card,
   assert(!html.includes('newsGo() === "steps" && !toured(NEWS.id)) { offerTour(); return; }'));
   assert(!html.includes('(TOUR.kind === "news" ? \'<div class="g1-tag">\''));
   /* Oct 26 (Emmanuel: "no more notification updates"): the 3-hour "Later" snooze is gone with the ask itself: no build ever asks */
-  assert(html.includes('clearUpd(); quietLoad(v.build); }') && !/newBuild = v\.build; showUpd\(\)/.test(html), 'a newer build never asks');
+  assert(html.includes('clearUpd(); fetchAhead(v.build); }') && !/newBuild = v\.build; showUpd\(\)/.test(html), 'a newer build never asks');
   assert(/k === "lowi\.news\.build"/.test(html) && /k === "lowi\.news\.toured"/.test(html), 'sign-out keeps the seen state');
 });
 

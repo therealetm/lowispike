@@ -1,0 +1,53 @@
+{
+ "about": "The new tutorial, one spoken line per card. File name of a recording: audio/<language>/tour-<card>.mp3",
+ "cards": {
+  "hello": {
+   "en": "Hi, I'm your companion. I live in this app. When you do something good for yourself, I grow.",
+   "de": "Hi, ich bin dein Begleiter. Ich wohne in dieser App. Wenn du dir etwas Gutes tust, wachse ich.",
+   "es": "Hola, soy tu compañero. Vivo en esta app. Cuando haces algo bueno por ti, yo crezco.",
+   "ja": "こんにちは。わたしはあなたの相棒です。このアプリに住んでいます。あなたが体にいいことをすると、わたしも育ちます。"
+  },
+  "scan": {
+   "en": "Not sure about a product? Tap Scan product and point at the barcode. I tell you how big the spike is.",
+   "de": "Unsicher bei einem Produkt? Tipp auf Produkt scannen und halte die Kamera auf den Barcode. Ich sag dir, wie groß der Spike ist.",
+   "es": "¿Dudas con un producto? Toca Escanear producto y apunta al código de barras. Te digo lo grande que es el pico.",
+   "ja": "商品選びに迷ったら、商品スキャンをタップして、バーコードにカメラを向けてください。血糖値がどれくらい上がりやすいか、お伝えします。"
+  },
+  "today": {
+   "en": "This is your day. Post a photo of your food and move a little. Both give you XP.",
+   "de": "Das ist dein Tag. Poste ein Foto von deinem Essen und beweg dich ein bisschen. Für beides gibt es XP.",
+   "es": "Este es tu día. Publica una foto de tu comida y muévete un poco. Las dos cosas te dan XP.",
+   "ja": "ここは、あなたの今日です。食事の写真を投稿して、少し体を動かしましょう。どちらもXPがもらえます。"
+  },
+  "kitchen": {
+   "en": "This is your kitchen. Take one photo of your shopping, and I know what you have at home. Then tap Cook.",
+   "de": "Das ist deine Küche. Mach ein Foto von deinem Einkauf, und ich weiß, was du zu Hause hast. Dann tipp auf Kochen.",
+   "es": "Esta es tu cocina. Haz una foto de tu compra y sabré lo que tienes en casa. Luego toca Cocinar.",
+   "ja": "ここは、あなたのキッチンです。買ったものを写真に撮ると、家に何があるかがわかります。そのあと、料理をタップしてください。"
+  },
+  "workout": {
+   "en": "Pick a workout that fits today. On a chair, on a walk, or even in bed.",
+   "de": "Such dir ein Workout, das heute passt. Auf dem Stuhl, beim Gehen oder sogar im Bett.",
+   "es": "Elige un entrenamiento que encaje hoy. En una silla, caminando o incluso en la cama.",
+   "ja": "今日に合うワークアウトを選びましょう。いすに座ったまま、歩きながら、ベッドの上でもできます。"
+  },
+  "community": {
+   "en": "This is the Community. Chat with everyone, show your food, and watch food videos in For You.",
+   "de": "Das ist die Community. Chatte mit allen, zeig dein Essen und schau dir Food-Videos in Für dich an.",
+   "es": "Esta es la Comunidad. Chatea con todos, enseña tu comida y mira vídeos de cocina en Para ti.",
+   "ja": "ここはコミュニティです。みんなとチャットしたり、食事を見せたり、「おすすめ」で料理の動画を見たりできます。"
+  },
+  "studio": {
+   "en": "In the Studio, you make your own food videos. Pick one you like, and your AI helps you make yours.",
+   "de": "Im Studio machst du deine eigenen Food-Videos. Such dir eins aus, das dir gefällt, und deine KI hilft dir bei deinem.",
+   "es": "En el Studio haces tus propios vídeos de cocina. Elige uno que te guste y tu IA te ayuda a hacer el tuyo.",
+   "ja": "スタジオでは、自分の料理動画を作れます。気に入った動画を選ぶと、AIがあなたの動画作りを手伝います。"
+  },
+  "done": {
+   "en": "That's it. You can play this tour again in the settings. Now go and eat something good.",
+   "de": "Das war's. In den Einstellungen kannst du die Tour noch einmal abspielen. Und jetzt iss etwas Gutes.",
+   "es": "Eso es todo. Puedes repetir el recorrido en los ajustes. Y ahora, come algo rico.",
+   "ja": "これで終わりです。このツアーは、設定からもう一度見られます。さあ、おいしいものを食べてくださいね。"
+  }
+ }
+}

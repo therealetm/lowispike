@@ -1,0 +1,26 @@
+/* Every page, sheet and tab is there the moment you tap (30 Dec 2026).
+   The owner: "remove that weird animation transition from the app completely, anywhere, you know, so that opening the app is smooth and
+   extremely fast. You know, you click and it's opened, you close and open."
+   This one file switches off the way in and the way out of every screen: tabs, pages, sheets, overlays, the dark behind them, and the
+   little pops of what stands on them. What moves on purpose INSIDE a screen stays: the companion and her world, games, videos, the
+   shuffle in Cook, progress, the red record button.
+   HOW: a cascade layer. An !important rule in a layer wins over every !important rule outside one, whatever its weight, so no other
+   file has to be edited and a new sheet only needs its name added here. The time is 0.01 ms and not "none" on purpose: several modules
+   tidy up on "transitionend" / "animationend", and those events still come; an animation that ends in its shown state still ends there.
+   tests/fast-rooms-20261230.test.cjs keeps the list. */
+@layer lw-instant {
+    :is(#app, .tab, .tab.p2-tabin > *, #tab-shelf,
+        #sheetwrap, #sheet, .r2-ov, .r2-scrim, .r2-sh, .r2-ov > .r2-x, .lw-bx,
+        .b-scrim, .bs-ov, .bs-sheet, .csh-sheet, .cr-ov, .cwk-pane, .cwk-sheet, .co-ov, .cf-ov, .cf-panel, .lc-ov, .ec-ov, .evc-ov, .fe-ov,
+        .fbk-ov, .gv-ov, .hs-ov, .stp-ov, .wb-ov, .yd-ov, .pd-ov, .qt-ov, .sz-ov, .tol-ov, .kg-sheet, .lm-page, .ap-sheet, .ld-scrim, .ld-sheet,
+        .ig-ov, .ig-page, .ig-sheet, .od-scrim, .od-sheet, .ss2-panel, .ss2-page, .k1-acc > .k1-panel, #lcShop, #lsCart,
+        .wa-panel, .wa-scrim, .wh-scrim, .wm-scrim, .hb2-scrim, #whToday, #tbWx .tbw-sheet, #rdWard, #rdWard3 .ms-view, .nm-layer,
+        .cg-thread, .rm-view, .rm-frame, .rm-menu-card, .rm-tabs .rm-tab, .rm-sw > .rm-swb, .st-page),
+    :is(.rm-tabs, .rm-sw)::before,
+    :is(.r2-sh, .wa-panel, #sheet, #tbWx .tbw-sheet, #whToday).mb-on :is(button, .sp-quick-item, .tbw-hr, .tbw-facts > div, .wa-row, .wm-row, .g2h-tile) {
+        animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important; transition-delay: 0s !important;
+    }
+    /* a closed sheet stays in the page a moment for its own tidying up; it is gone for the eye and for the finger at once */
+    .r2-ov.off { visibility: hidden !important; pointer-events: none !important; }
+}

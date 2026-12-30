@@ -36,7 +36,7 @@ returns boolean language sql immutable set search_path = '' as $$
     'affiliates', 'app-voice', 'behealthy', 'camera', 'chat', 'claim', 'companion', 'create', 'dac', 'data', 'docs', 'doors', 'fakeaway', 'fhp',
     'fonts', 'fy-img', 'gap', 'handoff', 'home-stream', 'ios', 'kitchen', 'last-words-voice', 'launch', 'list', 'mail', 'media', 'move',
     'mystore', 'playtest', 'pmos', 'post', 'review-voice', 'santa', 'scripts', 'seller-zone-img', 'share-in', 'sleep', 'startup',
-    'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'water'])
+    'steps', 'store', 'stream-ride', 'studio', 'supabase', 'tests', 'tools', 'tutorial-img', 'tutorial-voice', 'vendor', 'voices', 'water'])
 $$;
 revoke all on function public.page_reserved(text) from public;
 grant execute on function public.page_reserved(text) to anon, authenticated;

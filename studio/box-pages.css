@@ -3,7 +3,7 @@
    this one file gives those parts the compartment's light, so a page does not have to be written again. Loaded last, only for the
    Studio inside the app (html.st-hub). A page is a tray of its own (.bx-pgb, set by pages.js) unless it brings its own box. */
 html.st-hub .st-page,html.st-hub .view,html.st-hub #st{--bx-k:#5eead4;--bx-k2:#54b8ff;--bx-face:linear-gradient(180deg,#1d1d1d,#131313);--cx-bg:#0c0c0c}
-html.st-hub :is(#pg-aimore,#pg-connect,#pg-me,#pg-handoff,#pg-remix,#aiuse){--bx-k:#c59bff;--bx-k2:#6aa8ff}
+html.st-hub :is(#pg-aimore,#pg-connect,#pg-me,#pg-handoff,#pg-handoff-wrong,#pg-remix,#aiuse){--bx-k:#c59bff;--bx-k2:#6aa8ff}
 html.st-hub :is(#pg-texts,#pg-recs,#pg-part,#pg-broll,#pg-sty,#pg-crvids){--bx-k:#ff6aa9;--bx-k2:#ffb04d}
 html.st-hub :is(.st-dlpg:not(.cr-pg),#amFood){--bx-k:#ffb866;--bx-k2:#ff7a8a}html.st-hub #pg-know{--bx-k:#9be38a;--bx-k2:#5eead4}html.st-hub .ml-admin{--bx-k:#b9c4cf;--bx-k2:#8bcbff}
 /* the tray */

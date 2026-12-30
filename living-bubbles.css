@@ -111,7 +111,7 @@ html.lb3d.wh-home body #whHud .lb-ctl.lb-live:not([data-state="on"]):not([data-o
 html.lb3d.wh-home body #tbTheme#tbTheme.lb-ctl.lb-live,
 html.lb3d.wh-home body #tab-home #spHome .sp-weather.sp-weather.lb-ctl.lb-live,
 html.lb3d.wh-home body #tab-home #f3Board.f3-board.lb-ctl.lb-live,
-html.lb3d.wh-home.hc-on body #tab-home:has(#f3Board.hc-joined.lb-live) #hcLine.hc-line {
+html.lb3d.wh-home.hc-on.hc-live:not(#_) body #tab-home #hcLine.hc-line {
     background: transparent !important;
     border-color: transparent !important;
     box-shadow: none !important;
@@ -122,7 +122,7 @@ html.lb3d.wh-home.hc-on body #tab-home:has(#f3Board.hc-joined.lb-live) #hcLine.h
 html.lb3d.wh-home body #tbTheme#tbTheme.lb-ctl.lb-live::before,
 html.lb3d.wh-home body #tab-home #spHome .sp-weather.sp-weather.lb-ctl.lb-live::before { display: none !important; }
 /* labels stay readable on the clear shell (they are white in day and night): a soft shadow under text and icons */
-html.lb3d.wh-home body :is(.lb-ctl.lb-live, #tab-home:has(#f3Board.hc-joined.lb-live) #hcLine) { text-shadow: 0 1px 3px rgba(0, 8, 30, .6); }
+html.lb3d.wh-home body .lb-ctl.lb-live, html.lb3d.wh-home.hc-on.hc-live:not(#_) body #tab-home #hcLine { text-shadow: 0 1px 3px rgba(0, 8, 30, .6); }
 html.lb3d.wh-home body .lb-ctl.lb-live svg { filter: drop-shadow(0 1px 2px rgba(0, 8, 30, .55)); }
 /* Increase Contrast / Reduce Transparency: keep a quiet solid base under the membrane, so labels never depend on the world behind */
 @media (prefers-contrast: more) {

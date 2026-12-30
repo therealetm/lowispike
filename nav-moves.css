@@ -52,7 +52,7 @@ html.nm-on #cmPaneChat .cp-bar, html.nm-on #cmPaneChat #csControls { display: no
 @media (max-height: 720px) { #cpRoom > .nm-ctree { bottom: 6px; height: 36px; padding: 0 11px 0 9px; font-size: 12.5px; } }
 html[data-theme="light"] #cmPaneChat > .rm-bar .rm-head > .nm-cpriv, html[data-theme="light"] #cpRoom > .nm-ctree { background: rgba(255,255,255,.78); color: #141836; border-color: rgba(20,24,54,.14); }
 #cmPaneChat[data-room] #cpRoom > .nm-ctree, html.rm-room-open #cpRoom > .nm-ctree { display: none; }
-html.cs-chat-map-typing #cpRoom > .nm-ctree, #cpRoom:has(#cgThread[data-open]) > .nm-ctree { opacity: 0; pointer-events: none; }
+html.cs-chat-map-typing #cpRoom > .nm-ctree, html.cr-room:not(#_) #cpRoom > .nm-ctree { opacity: 0; pointer-events: none; }
 /* Move: Milestones as a slim row under the Care board */
 .nm-milescard { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 10px; padding: 10px 14px; min-height: 48px; text-align: left; color: var(--text, #fff); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .nm-milescard:active { transform: scale(.98); }

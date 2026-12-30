@@ -24,7 +24,8 @@ function fakeDom(opts) {
     const sheets = opts.sheets || [];
     let clock = 0, n = 0;
     const body = null;
-    const document = { documentElement: H, body, readyState: opts.readyState || 'loading', createElement: mk,
+    /* 30 Dec 2026: the gate takes the cover (#lwLaunch) out itself, looks for a drawn message and hands on a tap made meanwhile */
+    const document = { documentElement: H, body, readyState: opts.readyState || 'loading', createElement: mk, getElementById: () => null, querySelector: () => null, removeEventListener() {}, elementFromPoint: () => null,
         querySelectorAll: (q) => q.indexOf('tab-') >= 0 ? (opts.restless ? [{ scrollHeight: ++n, children: [], getBoundingClientRect: () => ({ width: 1, height: 1, right: 1, left: 0, bottom: 1, top: 0 }) }] : []) : sheets, addEventListener: (t, f) => { (docListeners[t] = docListeners[t] || []).push(f); } };
     const events = [];
     const win = { document, location: { search: opts.search || '' }, Date: { now: () => clock },
@@ -53,7 +54,8 @@ test('the boot gate sits in <head>, before any app markup can paint', () => {
     assert.ok(css > 0 && js > css && js < headEnd && js < body, 'gate must be in head, before <body>');
     /* Oct 28 launch scene: the gate now runs before the theme script (which moved into the body). It does not need the theme:
        the scene and the html background while starting are dark in both themes. */
-    assert.match(bootCss, /html\.lw-boot,html\.lw-launch-out\{background:#03050a!important;color-scheme:dark\}/, 'dark while starting, whatever the theme');
+    /* 30 Dec 2026: the fading state is gone; the colour is the iPhone's start picture's */
+    assert.match(bootCss, /html\.lw-boot\{background:#050506!important;color-scheme:dark\}/, 'dark while starting, whatever the theme');
     assert.ok(js < html.indexOf('id="lwLaunch"') && js < html.indexOf('<div id="app"'), 'gate runs before the scene and the app markup');
     assert.strictEqual(html.split('id="lwBootJs"').length, 2, 'exactly one boot-gate script');
 });

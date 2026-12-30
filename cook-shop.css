@@ -45,7 +45,7 @@ html body #lsCart {
   color: #fff;
 }
 /* the Today / sheet close X (#whX) never floats over the cart or the in-store list: they have their own glass close */
-html:has(#lsCart.open) #whX, html:has(#lcShop.open) #whX { display: none !important; }
+html.on-list:not(#_) #whX { display: none !important; }
 html body #lsCart .cs-hd, html body #lcShop .cs-shd { display: flex; align-items: center; gap: 12px; padding: calc(var(--sat, 0px) + 12px) 16px 8px; }
 html body :is(#lsCart, #lcShop) .cs-x {
   flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer;

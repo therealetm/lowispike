@@ -65,5 +65,7 @@ test('shell turns clear only while the membrane is drawn, on Home; on-states and
 test('inside a world the Daily Quest membrane also wraps the hunt count line it carries', () => {
     assert.ok(js.includes("el.classList.contains('hc-joined') ? D.getElementById('hcLine') : null"));
     assert.ok(js.includes('height: j.bottom - r.top'), 'one box from the top of the quest to the bottom of the line');
-    assert.ok(css.includes('#tab-home:has(#f3Board.hc-joined.lb-live) #hcLine.hc-line'), 'the line turns clear together with the box');
+    /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+    assert.ok(css.includes('html.lb3d.wh-home.hc-on.hc-live:not(#_) body #tab-home #hcLine.hc-line'), 'the line turns clear together with the box');
+    assert.ok(js.includes("if (el.id === 'f3Board') D.documentElement.classList.toggle('hc-live', !!on);"));
 });

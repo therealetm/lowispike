@@ -10,7 +10,8 @@ const fs = require('fs'), path = require('path'), cp = require('child_process');
 
 /* Left out of the published site. Folders end with '/'. */
 /* Nov 3: ios/ (the Xcode project of the App Store app) and capacitor.config.json are build files, never served */
-const EXCLUDE_DIRS = ['.agents/', '.github/', 'playtest/', 'scripts/', 'supabase/', 'tests/', 'tools/', 'ios/'];
+const EXCLUDE_DIRS = ['.agents/', '.github/', 'playtest/', 'scripts/', 'supabase/', 'tests/', 'tools/', 'ios/',
+  'voices/'];   /* 30 Dec 2026: the texts and raw recordings for the tutorial and the School; the app has its own copies */
 const EXCLUDE_FILES = [/\.md$/i, /^skills-lock\.json$/, /^\.gitignore$/, /^package(-lock)?\.json$/, /^capacitor\.config\.json$/];
 
 function published(f) {

@@ -8,7 +8,9 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const css = read('community-tg.css').replace(/\/\*[\s\S]*?\*\//g, ''), js = read('community-chat.js');
 
 test('in a room the app follows the visual viewport (top and height), only while Community is the open tab', () => {
-  assert.match(css, /html\.cr-room:has\(#tab-foryou\.active\) #app\{top:var\(--cr-vv-top,0px\)!important;bottom:auto!important;height:var\(--cr-vv-h,100%\)!important\}/);
+  /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+  assert.match(read('page-flags.js'), /flag\('on-comm', has\(id\('tab-foryou'\), 'active'\)\)/);
+  assert.match(css, /html\.cr-room\.on-comm:not\(#_\) #app\{top:var\(--cr-vv-top,0px\)!important;bottom:auto!important;height:var\(--cr-vv-h,100%\)!important\}/);
 });
 
 test('roomVV writes the visual viewport into --cr-vv-top / --cr-vv-h on every viewport change and undoes iOS scrolling the page to the field', () => {

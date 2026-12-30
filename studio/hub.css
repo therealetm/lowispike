@@ -197,7 +197,7 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-ain.is-ask{background:#ffd27a;color:#2a1a00}
 /* being made (29 Dec 2026, night): the step, the bar and the running time, over the preview's picture once there is one */
 .cs-ait.is-making .cs-im{opacity:.42}
-.cs-ait.is-slow .cs-aim small{color:#ffd58a}
+.cs-ait.is-slow :is(.cs-aim,.cs-aiw) small{color:#ffd58a}
 .cs-aim{position:absolute;left:10px;right:10px;top:50%;transform:translateY(-58%);z-index:2;display:grid;gap:7px;text-align:center}.cs-aim small{font-size:13px;font-weight:650;line-height:1.25;color:#fff}.cs-aim em{font-style:normal;font-size:19px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .cs-aib{position:relative;height:9px;border-radius:5px;background:rgba(255,255,255,.2);overflow:hidden}.cs-aib i{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--nm-acc);transition:width .9s linear}
 @media (prefers-reduced-motion:reduce){.cs-aib i{transition:none}}

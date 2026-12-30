@@ -41,19 +41,19 @@ test('a talking video is told exactly what it was told before', () => {
   const j = CC.talkJobOf(ask({ format: '' })); assert.equal(j.format, undefined); assert.equal(CC.isMute(j), false); assert.match(JSON.stringify(j.encode), /voice\.mp3/); assert.ok(!j.source_card.fields.some(x => /text’s look/.test(x)));
 });
 test('the server: the saved place, no "voice is missing" for a silent video, the text kept with the report', () => {
-  const F = R('supabase/functions/studio-mcp/index.ts'); assert.match(F, /typeof b\.where === "string" \? b\.where : ""/); assert.match(F, /report\.voice \|\| CC\.isMute\(job\.payload\) \? \[\] : \["voice"\]/); assert.match(F, /"voice_id", "words"\]/); assert.match(F, /CC\.isMute\(p\) \? \{ format: "text", burn: p\.burn !== false/);
+  const F = R('supabase/functions/studio-mcp/index.ts'); assert.match(F, /typeof b\.where === "string" \? b\.where : ""/); assert.match(F, /report\.voice \|\| CC\.isMute\(job\.payload\) \? \[\] : \["voice"\]/); assert.match(F, /"voice_id", "words", "stills_used"\]/); assert.match(F, /CC\.isMute\(p\) \? \{ format: "text", burn: p\.burn !== false/);
 });
 test('the photos of clothes and place are kept as text and one that is lost is said, never an empty square', () => {
   const UI = R('studio/remix.js'); assert.match(fnBody(UI, 'keepPic'), /a\.b64\(fl, max\)/); assert.match(fnBody(UI, 'fill'), /KEPT\.test\(key\)[^\n]*lost\(key\)/); assert.match(fnBody(UI, 'lost'), /say\(t\('picLost'\)\)/); assert.match(fnBody(UI, 'sendJob'), /asFile\(g\[0\]\)/);
 });
 test('"Put my text on it": the finished video as one part with its text, never twice; the front page has the third sort', () => {
   const H = R('studio/handoff.js'), V = R('studio/video-machine.js'), P = R('studio/space.js');
-  assert.match(fnBody(H, 'clean'), /j\.payload\.burn === false/); assert.match(fnBody(H, 'text'), /V\.whole\(new File/); assert.match(fnBody(H, 'text'), /if \(had\[j\.id\] && V\.roll\(had\[j\.id\]\)\) return V\.pick/); assert.match(fnBody(V, 'whole'), /recut\(o\.id, \{whole: true\}\); setText\(o\.id, 0,/);
+  assert.match(fnBody(H, 'clean'), /j\.payload\.burn === false/); assert.match(fnBody(H, 'text'), /V\.whole\(new File/); assert.match(fnBody(H, 'text'), /if \(had\[k\] && V\.roll\(had\[k\]\)\) return V\.pick/); /* 30 Dec 2026, later: a video that was made again is another video (k: the job and how often it was sent back). Before: had[j.id]. */ assert.match(fnBody(V, 'whole'), /recut\(o\.id, \{whole: true\}\); setText\(o\.id, 0,/);
   assert.match(P, /mkCard\('remixt', 'text', 'mkText', 'mkTextS', 'yellow'\)/); assert.match(R('studio/home.js'), /if \(k === 'remixt'\) return W\.StudioRemix && W\.StudioRemix\.open\(\{format: 'text'\}\);/);
   for (const k of ['mkText', 'mkTextS']) assert.match(P, new RegExp(k + ": \\['[^']+', '[^']+', '[^']+'\\]"), k);
 });
 test('both ways back take the new answers: every check a text video asks for is one the tool knows, and the finished text too', () => {
-  const src = R('studio/connect-core.js'), en = /checked: \{type: 'array', maxItems: 12, items: \{type: 'string', enum: \[([^\]]+)\]/.exec(src)[1];
+  /* 30 Dec 2026, later: the whole spoken text of a preview comes the same way, so there is room for it (LIMITS.words). Before: LIMITS.jobText. */ const src = R('studio/connect-core.js'), en = /checked: \{type: 'array', maxItems: 12, items: \{type: 'string', enum: \[([^\]]+)\]/.exec(src)[1];
   for (const j of [job({}), job({ burn: false, placePic: true })]) for (const c of CC.checksOf(j, null).concat(CC.officialChecksOf(j))) assert.ok(en.includes("'" + c.key + "'"), c.key);
-  assert.match(src, /words: \{type: 'string', maxLength: LIMITS\.jobText/);
+  assert.match(src, /words: \{type: 'string', maxLength: LIMITS\.words/);
 });

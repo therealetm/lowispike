@@ -126,7 +126,8 @@ test('the widget room is a bento box: every room a tray, its cards compartments,
 });
 test('the Kitchen is as tall as its food; a sheet takes the fixed frame and closing it gives the place back', () => {
   const C = R('ward-box.css'), K = R('fridge-kitchen.js');
-  assert.match(C, /#kgOv\.kg-kitchen:not\(:has\(\.kg-sheet:not\(\[hidden\]\)\)\)\{height:auto!important;overflow:visible!important\}/);
+  /* 30 Dec 2026: asked of its own child only (>), which is cheap */
+  assert.match(C, /#kgOv\.kg-kitchen:not\(:has\(>\.kg-sheet:not\(\[hidden\]\)\)\)\{height:auto!important;overflow:visible!important\}/);
   assert.match(K, /if \(sh\.hidden && !ov\.__re\) \{ const b = roomBody\(\); ov\.__top = b \? b\.scrollTop : 0; \}/); assert.match(K, /if \(b && ov\.__top\) b\.scrollTop = ov\.__top;/);
 });
 

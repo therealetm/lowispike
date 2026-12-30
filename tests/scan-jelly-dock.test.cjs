@@ -100,7 +100,8 @@ test('the look: one glass dock, tiles that are static in the row (never placed n
     assert.match(sj, /\.b3-cam\.sj\.b3-livebc \.b3-cbot \{[^}]*border-radius: 30px[^}]*backdrop-filter: blur\(28px\)/);
     assert.match(sj, /\.b3-cam\.sj\.b3-livebc \.b3-ctitle \{[^}]*border-radius: 999px/);
     assert.match(sj, /html\.lw-bx-on\.lw-bx-on \.b3-cam\.b3-cam\.b3-cam\.sj\.b3-livebc \.b3-cbot\.b3-cbot \{ padding-bottom: 12px !important; \}/, 'no empty band where the bottom X used to be');
-    assert.match(sj, /html:has\(#lwBX\.on\) [^{]*\.sg-xrow[^{]*\{ display: none !important; \}/, 'the old X row is only dropped while the universal Back is up');
+    /* 30 Dec 2026 (owner: "going from room to room ... takes too long, like 1 second"): the rule reads a mark on <html> (page-flags.js) instead of asking the whole page */
+    assert.match(sj, /html\.on-back:not\(#_\) [^{]*\.sg-xrow[^{]*\{ display: none !important; \}/, 'the old X row is only dropped while the universal Back is up');
     assert.match(sj, /\.sj\.live:not\(\.typing\):not\(\.held\):not\(\.snapped\) \.sj-row > \.b3-sbtn:not\(\[hidden\]\) \{ display: flex; \}/, 'Snap and Focus only while the camera runs');
     assert.match(sj, /@media \(prefers-reduced-motion:reduce\) \{[^}]*transition: none/);
     assert.match(sj, /\.sj-untype \{[^}]*min-height: 44px/);

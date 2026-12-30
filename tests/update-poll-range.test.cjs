@@ -21,8 +21,9 @@ function fixture(build, respond) {
     $: s => nodes.get(s.slice(1)) || null, getComputedStyle: () => ({ fontFamily: 'system-ui' }), setTimeout: () => 0,
     fetch: async (url, opts) => { calls.push({ url, opts: opts || {} }); return respond(url, opts || {}); } });
   vm.runInContext(source, ctx);
-  vm.runInContext('updAway(11 * 60000)', ctx); /* Oct 26: no ask any more; a found build shows as the quiet load after a long time away */
-  return { nodes, calls, run: e => vm.runInContext(e, ctx), found: () => (replaces.length ? new URL(replaces[0], 'https://example.com').searchParams.get('v') : null) };
+  /* Oct 26: no ask any more. 30 Dec 2026: and no load in view; a found build is fetched onto the phone (fetchAhead) */
+  vm.runInContext('var ahead = []; fetchAhead = b => ahead.push(b);', ctx);
+  return { nodes, calls, run: e => vm.runInContext(e, ctx), found: () => { assert.equal(replaces.length, 0, 'nothing loads in view'); return vm.runInContext('ahead[0] || null', ctx); } };
 }
 const range = c => c.opts.headers && (c.opts.headers.Range || c.opts.headers.range);
 const partial = text => ({ ok: true, status: 206, text: async () => text, json: async () => { throw Error('partial body is not JSON'); } });

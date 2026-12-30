@@ -29,8 +29,9 @@ test('Later (button or Esc) hides it for that build only, and the build check ne
   assert(l.includes('markSeen(upNews.id)'));
   assert(cut('const LATER', ';') === 'const LATER = "lowi.upd.later"');
   /* Oct 26: the build check never asks at all any more (every release is silent), so Later has nothing left to hold back */
-  const q = cut('if (v.build <= BUILD || failedRecently(v.build)) { clearUpd(); return; }', 'const QUIET_AWAY');
-  assert(q.includes('clearUpd(); quietLoad(v.build);') && !q.includes('showUpd()'));
+  /* 30 Dec 2026: it only fetches the newer build in the background (fetchAhead); nothing loads again in front of anybody */
+  const q = cut('if (v.build <= BUILD || failedRecently(v.build)) { clearUpd(); return; }', 'function quietBusy()');
+  assert(q.includes('clearUpd(); fetchAhead(v.build);') && !q.includes('showUpd()'));
   assert(html.includes('e.key === "Escape" && OB && !TOUR'));
 });
 

@@ -164,7 +164,7 @@ html.cw-away .cw-env .cw-rbc { animation-duration: calc(var(--cw-speed) * .6); }
     border: 1px solid color-mix(in srgb, var(--cw-glow) 45%, transparent);
     pointer-events: none;
 }
-html.cw-on .sp-home[data-sun-away] .cw-pill, #spBubble:has(.ls-away) .cw-pill { display: none; }
+html.cw-on .sp-home[data-sun-away] .cw-pill { display: none; }
 .cw-panel {
     display: grid;
     gap: 6px;

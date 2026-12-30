@@ -5504,3 +5504,35 @@ Files: `ai-photo-core.js`, `ai-photo.css` (new), `community-chat.js`, `community
 - Photos of clothes and place are kept as text (base64) like the selfie, because an iPhone can lose a stored file. One that cannot be shown is taken out and said.
 
 **Consequences:** The job has `format: "text"`, `burn`, `clothes: "video"` and a fourth input name, `place.jpg`. A talking video is told exactly what it was told before. The server has to be live before the page. Tests: `tests/studio-text-20261230.test.cjs`.
+
+## 30 Dec 2026 — you click and it is open (nothing moves on the way in, nothing loads again in view)
+
+**Status:** Accepted. The owner, on his iPhone: "when opening the app, it takes too long for the app to open, and then it flashes, it opens, but then it flashes black, and then it flashes ... So remove that weird animation transition from the app completely, anywhere, you know, so that opening the app is smooth and extremely fast. You know, you click and it's opened, you close and open ... Sometimes going from room to room, from interface to interface, also takes too long, like 1 second. That's unacceptable. Fix that."
+
+**What it was:**
+- The first two or three seconds were a scene: near-black with falling stars, then a fade.
+- The black flash was the app loading itself again a few seconds after it had opened, to take a build that had just been released (`coldLoad`, 21 Dec; `quietLoad`, 13 and 16 Dec). On a day with ten releases nearly every opening did it.
+- A change of room was slow because of about 26 style rules that asked the whole page a question (`html:has(#sheetwrap.open) .x`). The browser worked out the look of the whole app again after every small change: 55 ms for one empty box, 0.1 ms without them.
+- On top of that, tabs, pages and sheets faded or slid for 0.12 to 0.4 s.
+
+**Decision:**
+- The cover shows the chat as it was last seen on this phone, from the first frame (`launch-shot.js`), and leaves in one cut when the living chat lies there on the same spots. No scene, no fade, no launch sound. A tap made while the cover is up is given to the button under it.
+- The app never loads itself again in view. A newer build is fetched in the background (`fetchAhead`); it is there at the next opening, or the page loads itself while the app is out of sight and the chat lies there as it opens (`awayLoad`).
+- No style rule may ask `html`, `body`, `#app`, `#main` or a tab a `:has()` question to change something inside it. The states are marks on `<html>` kept by `page-flags.js`.
+- Tabs, pages, sheets and what lies behind them have no way in and no way out (`instant.css`). What moves on purpose inside a screen stays: the companion, her world, games, videos, the shuffle in Cook.
+
+**Consequences:** Supersedes the launch scenes (28 Oct, 24 Nov), `coldLoad` (21 Dec) and `quietLoad` (13 and 16 Dec). A release is seen one opening later at the latest. Measured in Chromium at a quarter of the speed, before and after: Community to Widgets 1027 -> 124 ms, Widgets to Community 650 -> 45, Community to Studio 422 -> 83, companion to Widgets 2362 -> 332, Community to the companion 1112 -> 794 (her 3D world wakes up). Tests: `tests/fast-rooms-20261230.test.cjs`, `launch-look`, `launch-scene`, `open-freeze-20261216`. Not measured on a real iPhone.
+
+## 30 Dec 2026 — the finished video is the approved one, moving
+
+**Status:** Accepted. The owner's own run: the finished video took more than eight hours, stood still over night while the app said it was being made, and was not the video he had approved. "This workflow needs to be better so that when giving it to clients, they don't run into these mistakes here."
+
+**Decision:**
+- An approved job has its own page with every approved still, the words and the voice. Each still is the first frame of one short clip; no new sheets of pictures are made.
+- "Busy" repeats only that clip; after 4 failures the still gets a slow push-in, so the video is always finished.
+- It is made in the open chat, never scheduled for later.
+- The phone with the app is one picture, never a screen pasted on.
+- Ten quiet minutes, or the helper saying it is stuck, is a stop: no clock runs, one button, and the phone is told once.
+- A finished video can be sent back 5 times with what is wrong (look, phone, sound, other).
+
+**Consequences:** `studio_job_redo`, stage `stuck`, `/go/<pass>/file/<name>`. The database part goes live before the function, the function before the page. Tests: `tests/video-official-20261230.test.cjs`. Not tested: a real helper making a real video.

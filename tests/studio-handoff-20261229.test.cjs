@@ -51,7 +51,7 @@ test('the page an assistant reads: plain steps, the job with ready addresses, th
   const job = { id: 'j-1', kind: 'food_video', title: 'Eggs and potatoes', state: 'queued', payload: { flow: 'preview_first', rules: ['r1'] }, inputs: [{ name: 'food.jpg', url: 'https://files.example/x' }], put: { 'preview.mp4': 'https://files.example/put' } };
   const d = CC.passDoc(BASE, TK, { minutes: 180, keyed: false, jobs: [job] }), all = JSON.stringify(d);
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): a step of its own to look at every picture and answer payload.check. Before: 7. */
-  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the pictures go back before the encode, the encode is a step of its own, and the last one is still "never post it". Before: 8, the check in step 5. */ assert.equal(d.steps.length, 9); assert.match(d.hello, /no sign-in, no code, nothing to ask them first/); assert.match(d.hello, /This one link is good for the whole job/); assert.match(d.steps[8], /Never post it/); assert.match(d.steps[3], /payload\.check, make the wrong ones again/);
+  /* 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): the pictures go back before the encode, the encode is a step of its own, and the last one is still "never post it". Before: 8, the check in step 5. */ assert.equal(d.steps.length, 9); /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): plain facts, no "you are allowed in": a page that says so sounds like the opposite. Before: "no sign-in, no code, nothing to ask them first". */ assert.match(d.hello, /made this job in their own account and gave you this link/); assert.doesNotMatch(d.hello, /allowed in|nothing to ask/); assert.match(d.hello, /This one link is good for the whole job/); assert.match(d.steps[8], /Never post it/); assert.match(d.steps[3], /payload\.check, make the wrong ones again/);
   for (const [i, re] of [[0, /read_first/], [1, /source card first/], [2, /tell_progress/], [2, /at least every 2 minutes/], [3, /FREE preview/], [4, /BEFORE you encode anything/], [5, /payload\.encode/], [6, /wait_for_ok/], [6, /no new link and no message/], [7, /When it says approved/]]) assert.match(d.steps[i], re);
   const back = d.jobs[0].send_back, at = F + '/go/' + TK;
   assert.equal(back.preview, at + '/done?job=j-1&kind=preview&video_url='); assert.equal(back.official, at + '/done?job=j-1&kind=official&video_url='); assert.equal(back.stills, at + '/done?job=j-1&image_url='); assert.equal(back.done, undefined);
@@ -126,7 +126,7 @@ test('the function: the video comes back by its address with one GET; a page, ht
     r = await get(P + '/done?job=' + job); assert.equal(r.status, 400); assert.equal(r.j.error, 'nothing_sent');
     assert.equal(db.jobs[0].files.length, 10, 'nothing was kept from the refused tries, only the ten pictures from before');
     r = await get(D + enc(WEB + '/final.mp4') + '&image_url=' + enc(WEB + '/still.jpg'));
-    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); assert.deepEqual(r.j.still_missing, ['images', 'videos', 'credits', 'money', 'voice'], 'it is asked for what it did not say');
+    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): nobody is pressed for credits or money they do not know: "0" came back for everything. Before: 'credits' and 'money' too. */ assert.deepEqual(r.j.still_missing, ['images', 'videos', 'voice'], 'it is asked for what it did not say');
     assert.equal(db.jobs[0].state, 'preview_ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind).sort(), Array(11).fill('image').concat(['video'])); assert.equal(db.files[LENA + '/' + job + '/preview.mp4'].type, 'video/mp4');
     r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'preview_ready'); assert.ok(r.j.jobs[0].files.every(f => /^https:\/\/db\.example\/storage\//.test(f.url)));      /* the Studio page shows it */
     r = await get(P); assert.equal(r.j.jobs.length, 1, 'the job stays on its page until the official video is there'); assert.match(r.j.jobs[0].now, /WAIT for your person/);
@@ -229,7 +229,7 @@ test('the function file: the pass door logs nothing, fetches only a checked addr
   assert.match(door, /studio_connect_pass_use/); assert.match(door, /who\.over === true/); assert.match(door, /!only \|\| j\.id === only/);
   /* night: a pass may also search the saved viral scripts, exactly as the connected tools do (swipe_search, swipe_get), so nobody falls back to a made-up formula. The account itself stays out. Before: never the swipe file. */
   assert.ok(!/studioOf\(|studio_accounts/.test(door), 'a pass never reads the account itself'); assert.match(door, /CC\.run\(act === "search" \? "swipe_search" : "swipe_get"/); assert.equal((door.match(/swipe_/g) || []).length, 2 + (door.match(/same as swipe_search and swipe_get/) ? 2 : 0));
-  assert.match(FN, /if \(d\.door === "pass"\) return pass\(req, d\.token, d\.act \|\| ""\);/);
+  /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): and the name of a file, for /file/<name>. Before: two arguments. */ assert.match(FN, /if \(d\.door === "pass"\) return pass\(req, d\.token, d\.act \|\| "", d\.name \|\| ""\);/);
   assert.match(FN, /b\.action === "pass_open"/); assert.ok(!/error: "no_link"/.test(FN), 'no "connect first" any more');
   assert.match(FN, /studio_connect_pass_end/);
   assert.equal(R('supabase/functions/studio-mcp/connect-core.ts').includes('function passDoc('), true, 'the server\'s copy of the core has the pass');
@@ -281,8 +281,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=9"></script>') < at('<script src="handoff.js?v=10"></script>'));
-  for (const tag of ['connect.css?v=12', 'connect-core.js?v=11', 'home.js?v=25', 'ai-media.js?v=19', 'food-video-core.js?v=8', 'remix.js?v=16', 'remix-core.js?v=13']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.ok(at('<script src="connect.js?v=10"></script>') < at('<script src="handoff.js?v=11"></script>'));
+  for (const tag of ['connect.css?v=13', 'connect-core.js?v=12', 'home.js?v=25', 'ai-media.js?v=19', 'food-video-core.js?v=8', 'remix.js?v=16', 'remix-core.js?v=13']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
 });
 
 test('the decision is written down, with its limits', () => {
@@ -294,7 +294,7 @@ test('the decision is written down, with its limits', () => {
 
 test('"Open Muse" opens the installed app: an address the app takes over, and its own address in the iPhone\'s Home Screen app', () => {
   assert.equal(CC.HELPER.open, 'https://muse.ai/chat', 'the front page "/" is not one the app takes over'); assert.match(CC.HELPER.app, /^[a-z]+:\/\/[a-z]+$/); assert.equal(CC.HELPER.get, 'https://muse.ai/join');
-  assert.match(HO, /if \(k === 'open'\) \{ if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); assert.match(HO, /if \(k === 'chat'\) return openApp\(e\);/);
+  assert.match(HO, /if \(k === 'open'\) \{ if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
   assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
 });
 test('the invite code is copied with the tap on "Get it free" and with its own button', () => {

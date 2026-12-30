@@ -130,7 +130,7 @@ html[data-season=spring] .cr-scene::before { background: radial-gradient(80% 50%
 html[data-season=summer] .cr-scene::before { background: radial-gradient(80% 50% at 70% 0%, rgba(255, 211, 107, .2), transparent 70%) }
 
 /* camera open, or reduced motion: hold still (the washes stay, they do not move) */
-html:has(#spWorld.sp-capture) #ssnSky { visibility: hidden }
+html.on-capture:not(#_) #ssnSky { visibility: hidden }
 @media (prefers-reduced-motion: reduce) {
     #ssnSky .ssn-p { display: none }
     .cw-env::after { transition: none }

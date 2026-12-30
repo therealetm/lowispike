@@ -665,3 +665,5 @@ A Studio page like every other (its X is Back, one step). Doors: the row "You in
 - **Delete everything here** at the end.
 - **Asked on the way**: the same page opens by itself only after the tap "Make it with {name}" (or Send in the Make a video room), and only when something is missing: a face, or how the voice should sound (the Make a video room has the photo already, so there it asks for the voice only). "Go on" says what is missing; "Without me: just the food" goes on without a person. Then the hand-off page opens; Back from there is the food page.
 - The preview page (`handoff`) shows the pictures in the order of the video (the shots, then collage and source card) with "Save all N pictures", and the bill names the voice.
+- **30 Dec 2026, opening:** the cover is the chat as it was last seen (same person, same screen), else plain near-black; a cut to the living chat. A phone that opens on the companion sees her world's last still picture.
+- **30 Dec 2026, hand-off page (`studio/handoff.js`):** new states: stopped, has not started yet, "Something is wrong" (page `handoff-wrong`), sent back. The AI video tile says "has stopped" or "has not started yet".

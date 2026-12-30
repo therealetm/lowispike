@@ -36,7 +36,7 @@ html:root:root:root:root body .r2-ov.r2-page .r2-sh > .r2-x.r2-pgback svg { widt
 html:root:root:root:root body .r2-ov.r2-page .r2-sh > .r2-x.r2-pgback:active { transform: scale(.92) !important; }
 html:root:root:root:root body .r2-ov.r2-page .r2-sh > .r2-x.r2-pgback:focus-visible { outline: 2px solid #8fe7ff; outline-offset: 3px; }
 /* the round X that used to sit at the bottom centre under Home's sheets (world-home.css #whX) is not needed under a page */
-html:has(body > .r2-ov.r2-page.on:not(.off):not(.r2-parked)) #whX { display: none !important; }
+html.on-r2page:not(#_) #whX { display: none !important; }
 /* leaving: a short fade, never a slide */
 html:root:root:root:root body .r2-ov.r2-page.off { opacity: 0 !important; transition: opacity .12s ease !important; }
 html:root:root:root:root body .r2-ov.r2-page.off .r2-sh { transform: none !important; }
@@ -74,7 +74,7 @@ html:root:root:root:root body .wa-panel.wa-sheet.wa-sheet { top: 0 !important; b
   --kk-bg: #040a18; background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; }
 html:root:root:root:root body .wa-panel.wa-sheet.wa-sheet.mb-ghost { opacity: 0 !important; }
 html:root:root:root:root body .wa-panel.wa-sheet .wa-grab { display: none !important; }
-html:has(.wa-panel.wa-sheet) .wa-scrim { display: none !important; }
+html .wa-scrim { display: none !important; }
 html:root:root body .rm-ob:has(> .rm-ob-card-wrap) { align-items: stretch; padding: 0; background: var(--ld-bg, #040a18) radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%); }
 html:root:root body .rm-ob > .rm-ob-card-wrap { width: 100%; max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none;
   background: transparent; padding-top: calc(env(safe-area-inset-top, 0px) + 56px); }

@@ -137,6 +137,16 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 .ho-sofar h2{margin:16px 2px 8px;font-size:17px;line-height:1.25;font-weight:750;color:var(--ld-ink,#fff)}
 .ho-quiet{display:grid;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(255,206,120,.45);background:rgba(255,206,120,.08)}
 .ho-near{margin-top:-4px;text-align:center;text-wrap:balance}
+/* 30 Dec 2026: it stopped (what it said, one button), and "Something is wrong": what is wrong as big rows, a square that ticks */
+.ho-stop small{font-size:inherit;color:var(--ld-ink-2)}.ho-stop .ho-then{margin:0;overflow-wrap:anywhere}
+.ho-paste{display:flex;align-items:center;justify-content:center;gap:8px}.ho-paste svg{flex:none;width:18px;height:18px;color:var(--ld-accent,#7fe7d2)}
+.ho .ho-wrong{justify-self:center;min-height:44px}
+.ho-picks{display:grid;gap:8px}
+.ho .ho-pick{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin:0;padding:10px 14px;color:var(--ld-ink,#fff);font:inherit;font-size:17px;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}
+.ho-pick i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;border:2px solid rgba(255,255,255,.4)}.ho-pick i svg{width:18px;height:18px}
+.ho-pick.is-on i{border-color:var(--ld-accent,#7fe7d2);background:var(--ld-accent,#7fe7d2);color:#06231f}
+.ho-pick:focus-visible,.ho-wrong:focus-visible{outline:2px solid var(--ld-accent);outline-offset:2px}
+.ho .ho-note{box-sizing:border-box;width:100%;min-height:88px;font:inherit;font-size:17px;line-height:1.4;letter-spacing:normal;text-transform:none;resize:none}.ho .ho-note::placeholder{color:rgba(255,255,255,.62)}
 /* the preview leaves room for its question and Approve on the first look, whatever the phone */
 .ho--prev .ho-vid{max-height:max(220px,calc(100dvh - 340px))}
 .ho-from{margin:2px;font-size:15px;line-height:1.4;color:var(--ld-ink-2)}.ho-from a{color:var(--ld-accent,#7fe7d2);font-weight:600;text-decoration:none;white-space:nowrap}

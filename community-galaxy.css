@@ -71,7 +71,7 @@ html[data-ui=light] #cmPaneChat{--cg-s1:#f5f2ff;--cg-s2:#e8eaff;--cg-s3:#fdebf3;
 
 /* full history over the galaxy */
 #cmPaneChat[data-spirit-chat] .cg-thread{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;background:var(--cg-thread);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#cmPaneChat[data-spirit-chat] .cg-thread[data-open]{display:flex;animation:cgAppear .2s ease-out}
+#cmPaneChat[data-spirit-chat] .cg-thread[data-open]{display:flex} /* 30 Dec 2026: the room is there in the frame you open it, no fade */
 #cmPaneChat[data-spirit-chat] .cg-thead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:6px 6px 6px 16px;border-bottom:1px solid var(--chat-edge)}
 #cmPaneChat[data-spirit-chat] .cg-thead b{font-size:15px;color:var(--text)}
 #cmPaneChat[data-spirit-chat] .cg-x{width:44px;height:44px;border-radius:50%;border:0;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text);font-size:22px;line-height:1;cursor:pointer;padding:0}

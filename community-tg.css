@@ -59,7 +59,7 @@ html[data-theme=light] body #tab-foryou #cmPaneChat#cmPaneChat[data-room]{
 
 /* 22 Oct (item 41): in a room the app is exactly as tall as what you can see (visual viewport, set by community-chat.js roomVV):
    above Safari's toolbar at rest, and right on top of the keyboard while typing, so the composer is never cut off or hidden. */
-html.cr-room:has(#tab-foryou.active) #app{top:var(--cr-vv-top,0px)!important;bottom:auto!important;height:var(--cr-vv-h,100%)!important}
+html.cr-room.on-comm:not(#_) #app{top:var(--cr-vv-top,0px)!important;bottom:auto!important;height:var(--cr-vv-h,100%)!important}
 /* ---- shell (item 38): the pane keeps the padding it has on the other tabs; the room is the rounded box under the tab bar and the
    composer is the bottom of that same box (in the flow, so the keyboard only shortens the box) ---- */
 html body #tab-foryou #cmPaneChat#cmPaneChat[data-room] .cp-room.cg-room#cpRoom{flex:1 1 auto!important;min-height:0!important;margin:0!important;border:1px solid rgba(143,231,255,.3)!important;border-bottom:0!important;border-radius:28px 28px 0 0!important;overflow:hidden!important;width:100%!important;max-width:760px!important;box-shadow:none!important;background:var(--cr-canvas-c)!important}

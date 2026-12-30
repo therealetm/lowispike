@@ -281,8 +281,9 @@ test('the video shows on its tile in the grid: a picture from the take, and a ta
 });
 
 test('dialogs and toasts opened from the camera or For You show above them (1 Dec 2026: "How to allow" opened behind the camera)', () => {
-    assert.match(SP, /body:has\(\.sp-rec\) #dlg,body:has\(\.sp-feed\) #dlg\{z-index:2147483200\}/);
-    assert.match(SP, /body:has\(\.sp-rec\) \.toast,body:has\(\.sp-feed\) \.toast\{z-index:2147483300\}/);
+    /* 30 Dec 2026: asked of the body's own children only (>), which is cheap */
+    assert.match(SP, /body:has\(>\.sp-rec\) #dlg,body:has\(>\.sp-feed\) #dlg\{z-index:2147483200\}/);
+    assert.match(SP, /body:has\(>\.sp-rec\) \.toast,body:has\(>\.sp-feed\) \.toast\{z-index:2147483300\}/);
 });
 
 /* 1 Dec 2026, Emmanuel: "just duplicate the one from clips and put it into spoken": the Spoken remote has what the Clip remote has */

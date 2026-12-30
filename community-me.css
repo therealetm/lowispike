@@ -164,7 +164,7 @@ html:root:root:root body .wa-panel.wa-sheet.wa-sheet.cme-sub { top: 0 !important
     --kk-bg: #040a18; background: #040a18 radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%) !important; }
 html:root:root:root body .wa-panel.wa-sheet.wa-sheet.cme-sub.mb-ghost { opacity: 0 !important; transition: opacity .12s !important; }
 html:root:root:root body .wa-panel.wa-sheet.cme-sub .wa-grab { display: none !important; }
-html:has(.wa-panel.cme-sub) .wa-scrim { display: none !important; }
+.wa-scrim { display: none !important; }
 /* the Community rules card */
 html:root body .rm-ob:has(> .rm-ob-card-wrap.cme-sub) { align-items: stretch; padding: 0; background: #040a18 radial-gradient(120% 50% at 50% -12%, rgba(143, 231, 255, .18), transparent 70%); }
 html:root body .rm-ob .rm-ob-card-wrap.cme-sub { width: 100%; max-width: none; max-height: none; height: 100%; border: 0; border-radius: 0; box-shadow: none; animation: none;

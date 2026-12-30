@@ -2950,3 +2950,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 (Claude, cloud). The bento colours of the whole app live in `bento-app.css` (shared tokens); Community boxes, Ranking and Weight sheets as pages, Studio ground black. DECISIONS 29 Dec.
 - 2026-12-30 (Claude, cloud). Kitchen as its own page, running workout and evening catch-up on the bento ground; the catch-up's points moved to the right, out from under Back.
 - 2026-12-30 (Claude, cloud). Settings (one colour per group), Your details, New post and Share from TikTok on the bento ground.
+- 2026-12-30 (Claude, cloud). The app opens on the last picture of the chat and never loads itself again in view; rooms change at once (marks on `<html>`, `page-flags.js`, `instant.css`). Finished videos: one clip per approved still, a stop is shown as a stop, "Something is wrong" sends it back. DECISIONS 30 Dec.

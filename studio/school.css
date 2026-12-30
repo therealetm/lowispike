@@ -113,4 +113,4 @@
 @media (prefers-reduced-motion:reduce){.sc-bar i{transition:none}.sc-mini:not(:disabled):active,.sc-hbtn:active,.sc-ap:active{transform:none}}
 /* on the Studio's own page the camera hides the round Back (cam.css); a School page on top of it (back from the checkout, back from
    sign-in) brings it back, so there is always one visible way out */
-html.st-camone:has(.sc-page) #back.st-back{display:grid!important}
+html.st-camone body:has(>.sc-page) #back.st-back{display:grid!important}

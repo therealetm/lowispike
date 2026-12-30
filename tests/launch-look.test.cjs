@@ -1,171 +1,120 @@
 'use strict';
-/* The launch scene shows Home's own bubbles (28 Oct 2026, evening). Emmanuel: "the bubbles are not the same bubbles as on
-   my Home, and the colours don't match Home's ... where a bubble has no colour you can put colour in ... and a sound like
-   when you open Netflix, vibrating, as if under water in a bubble".
-   - lwBootJs keeps what Home's ring bubbles show (icon, number, liquid level and colours) in lowi.launch.look;
-   - the script right after #lwLaunch fills the scene's eight bubbles from it (else from LWL_DEF: Home's icons);
-   - a bubble dry on Home glows in its own colour;
-   - an original launch sound, made with Web Audio, that never holds the app back and stays quiet where it may not play. */
+/* What the cover shows while the app opens.
+   28 Oct 2026: Home's own bubbles, kept in lowi.launch.look, and a launch sound.
+   REWRITTEN 30 Dec 2026 (owner: "it takes too long for the app to open, and then it flashes, it opens, but then it flashes black ...
+   remove that weird animation transition from the app completely, anywhere ... you click and it's opened, you close and open"): the
+   bubbles, what was kept for them and the sound are gone. The cover shows the chat as it was last seen on this phone (launch-shot.js
+   writes it down as plain boxes, #lwShellJs draws it in a shadow root), and the living chat takes its place on the same spots. */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const boot = html.match(/<script id="lwBootJs">([\s\S]*?)<\/script>/)[1];
-const scene = html.match(/<div id="lwLaunch"[\s\S]*?<\/div>(?=<script>)/)[0];
-const reader = html.slice(html.indexOf(scene) + scene.length).match(/^<script>([\s\S]*?)<\/script>/)[1];
-const css = html.match(/<style id="lwBootCss">([\s\S]*?)<\/style>/)[1];
-const KEYS = ['settings', 'water', 'move', 'scan', 'joy', 'sleep', 'gap', 'fuel'];
+const shellJs = html.match(/<script id="lwShellJs">([\s\S]*?)<\/script>/)[1];
+const shot = fs.readFileSync(path.join(root, 'launch-shot.js'), 'utf8');
+const ME = 'a0000000-0000-4000-8000-000000000001', OTHER = 'a0000000-0000-4000-8000-000000000002';
 
-function el(tag) {
-    const e = { tagName: tag.toUpperCase(), className: '', children: [], attrs: {}, _html: '', textContent: '',
-        style: { _p: {}, setProperty(k, v) { this._p[k] = String(v); } },
-        appendChild(c) { this.children.push(c); return c; },
-        getAttribute(k) { return this.attrs[k] == null ? null : this.attrs[k]; },
-        get firstChild() { return this.children[0] || null; } };
-    Object.defineProperty(e, 'innerHTML', { set(v) { e._html = v; }, get() { return e._html; } });
-    return e;
+/* the reader: #lwShellJs with a cover, a screen and what is kept on the phone */
+function read(kept, o) {
+    o = Object.assign({ uid: ME, w: 390, h: 844, tab: 'foryou' }, o);
+    const m = new Map(); if (kept != null) m.set('lowi.launch.shot', typeof kept === 'string' ? kept : JSON.stringify(kept));
+    if (o.uid) m.set('lowi.auth', JSON.stringify({ user: { id: o.uid } }));
+    const classes = new Set(['lw-boot']), H = { style: { setProperty() {} }, classList: { add: c => classes.add(c), contains: c => classes.has(c) }, get className() { return [...classes].join(' '); } };
+    const L = { shadow: null, attachShadow(q) { assert.equal(q.mode, 'open'); return (this.shadow = { innerHTML: '' }); }, appendChild() {}, offsetWidth: o.w };
+    const D = { documentElement: H, getElementById: id => (id === 'lwLaunch' ? L : null), querySelector: () => null, addEventListener() {}, createElement: () => ({}) };
+    const W = { document: D, innerWidth: o.w, innerHeight: o.h, localStorage: { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }, performance: { now: () => 1 }, addEventListener() {}, setInterval() {}, setTimeout() {}, MutationObserver: function () { this.observe = () => {}; }, LowiLaunch: { tab: o.tab, known: true }, JSON, Math };
+    W.window = W; vm.runInNewContext(shellJs, W);
+    return { html: L.shadow && L.shadow.innerHTML, on: classes.has('lw-shot'), kept: m.has('lowi.launch.shot') };
 }
-function runReader(look, win) {
-    const bubbles = KEYS.map(k => { const b = el('b'); b.className = 'lwl-b'; b.attrs['data-k'] = k; const i = b.appendChild(el('i')); i.appendChild(el('i')); return b; });
-    const L = el('div'); L.querySelectorAll = () => bubbles; L.offsetWidth = 390;
-    const store = { 'lowi.launch.look': look == null ? null : (typeof look === 'string' ? look : JSON.stringify(look)) };
-    const rafs = [];
-    const window = Object.assign({ innerWidth: 390, innerHeight: 844, requestAnimationFrame: f => rafs.push(f) }, win || {});
-    const ctx = { window, performance: { now: () => 0 }, document: { getElementById: () => L, createElement: el }, localStorage: { getItem: k => store[k] == null ? null : store[k] }, JSON, Math, String };
-    vm.runInNewContext(reader, ctx);
-    const out = {};
-    Object.defineProperty(out, '_L', { value: L }); Object.defineProperty(out, '_rafs', { value: rafs });
-    bubbles.forEach(b => { out[b.attrs['data-k']] = { cls: b.className, p: b.style._p, items: (b.firstChild.children[1] || { children: [] }).children }; });
-    return out;
-}
+const good = (x) => Object.assign({ v: 1, u: ME, w: 390, h: 844, l: 'en', html: '<div style="position:absolute"><b style="left:1px">Hello</b></div>' }, x);
 
-test('the scene\'s eight bubbles are Home\'s ring, one per Home bubble, each with its liquid layer', () => {
-    for (const k of KEYS) assert.match(scene, new RegExp('<b class="lwl-b" data-k="' + k + '" style="--a:-?\\d+deg;--i:\\d"><i><i class="lwl-lq"></i></i></b>'), k);
-    assert.doesNotMatch(scene, /--c:/, 'no more planet colours');
+test('the last chat is on the cover from the first frame, in a shadow root no style sheet of the app can reach', () => {
+    const r = read(good());
+    assert.ok(r.on, 'marked, so the gate knows a picture is up');
+    assert.match(r.html, /<b style="left:1px">Hello<\/b>/);
+    assert.match(r.html, /^<style>\*\{box-sizing:border-box\}i,b,img\{position:absolute;/, 'its few styles travel with it');
+    assert.match(r.html, /<slot><\/slot>$/, 'the small svg that makes WebKit draw stays');
 });
 
-test('first open (nothing saved yet): Home\'s icons from LWL_DEF in every bubble, each glowing in its own colour', () => {
-    const D = JSON.parse(reader.match(/\/\*LWL_DEF\*\/([\s\S]*?)\/\*LWL_DEF_END\*\//)[1]);
-    for (const k of KEYS) { assert.ok(D[k] && D[k].it.length, 'icon for ' + k); assert.ok(D[k].it.every(q => q.t !== 't'), 'no numbers in the default ' + k); }
-    const r = runReader(null);
-    for (const k of KEYS) {
-        assert.match(r[k].cls, /lwl-dry/, k + ' glows');
-        assert.match(r[k].p['--t'], /^\d+,\d+,\d+$/, k + ' colour');
-        assert.ok(r[k].items.length >= 1, k + ' has its icon');
+test('first open ever, or the app opens on the companion: no chat picture, the plain cover', () => {
+    assert.equal(read(null).html, null);
+    assert.equal(read(good(), { tab: 'home' }).html, null);
+});
+
+test('only for the person signed in: somebody else\'s picture, or a signed-out phone, shows nothing and the picture goes', () => {
+    for (const r of [read(good(), { uid: OTHER }), read(good(), { uid: '' }), read(good({ v: 2 })), read(good({ html: '' }))]) { assert.equal(r.html, null); assert.equal(r.on, false); assert.equal(r.kept, false); }
+});
+
+test('only for this size of screen: a turned iPad or another window gets the plain cover, never a stretched picture', () => {
+    for (const s of [{ w: 844, h: 390 }, { w: 390, h: 760 }]) { const r = read(good(), s); assert.equal(r.html, null); assert.equal(r.kept, true, 'kept: the screen may turn back'); }
+    assert.ok(read(good(), { w: 391, h: 843 }).on, 'one pixel is rounding');
+});
+
+test('only drawing comes back: no script, no frame, no handler, no javascript address', () => {
+    for (const bad of ['<script>1</script>', '<iframe src=x>', '<img src=x onerror=1>', '<svg onload ="1"></svg>', '<b style="background:url(javascript:1)">x</b>']) {
+        const r = read(good({ html: '<div>' + bad + '</div>' })); assert.equal(r.html, null, bad); assert.equal(r.on, false);
     }
-    // Home's own colours where Home has one
-    assert.equal(r.water.p['--t'], '110,200,255'); assert.equal(r.move.p['--u'], '30,190,150'); assert.equal(r.sleep.p['--t'], '190,170,255'); assert.equal(r.gap.p['--u'], '52,92,188');
+    assert.equal(read('{').html, null, 'broken data: the plain cover');
 });
 
-test('after Home was shown: each bubble shows Home\'s own liquid level and colours, icon and number, scaled to the scene', () => {
-    const look = { v: 1, t: 1, b: {
-        water: { w: 88, f: 1, c: ['110,200,255', '40,120,240', 0.69, 0.92], it: [
-            { t: 'm', u: 'url("data:image/svg+xml,x")', c: 'rgb(255, 255, 255)', x: 33, y: 20, w: 22, h: 22 },
-            { t: 't', s: '6/6', fs: 13, fw: '800', c: 'rgb(255, 255, 255)', x: 32, y: 45, w: 24, h: 16 }] },
-        move: { w: 88, f: 0.45, c: ['150,255,210', '30,190,150', 0.7, 0.9], it: [] },
-        scan: { w: 88, f: 0, it: [{ t: 's', g: '<svg viewBox="0 0 24 24"><path d="M1 1" stroke="rgb(255, 255, 255)"></path></svg>', c: '#fff', x: 29, y: 28, w: 30, h: 30 }] } } };
-    const r = runReader(look);
-    assert.equal(r.water.p['--l'], '1'); assert.equal(r.water.p['--t'], '110,200,255'); assert.equal(r.water.p['--a2'], '0.92');
-    assert.doesNotMatch(r.water.cls, /lwl-dry/);
-    assert.equal(r.move.p['--l'], '0.45');
-    assert.match(r.scan.cls, /lwl-dry/, 'dry on Home: glows in its colour'); assert.equal(r.scan.p['--t'], '255,228,150');
-    const [ic, num] = r.water.items;
-    assert.equal(num.textContent, '6/6');
-    assert.equal(num.style.fontSize, 'calc(var(--lwl-d) * 0.1477)');
-    assert.equal(ic.className, 'lwl-mk'); assert.match(ic.style.maskImage, /^url\(/);
-    // positions are Home's, inside the membrane box that is 4% wider than the button
-    assert.equal(ic.style.left, 'calc(var(--lwl-d) * ' + ((33 + 88 * .02) / 88).toFixed(4) + ')');
-    assert.match(r.scan.items[0].innerHTML, /^<svg/);
-    // a bubble Home did not save keeps the default icon
-    assert.ok(r.sleep.items.length >= 1);
-});
-
-test('only drawing comes from the saved look: no scripts, no handlers, no foreign content, at most 12 items a bubble', () => {
-    const bad = [{ t: 's', g: '<svg onload="alert(1)"></svg>', x: 0, y: 0, w: 9, h: 9 }, { t: 's', g: '<img src=x onerror=1>', x: 0, y: 0, w: 9, h: 9 },
-        { t: 's', g: '<svg><script>1</script></svg>', x: 0, y: 0, w: 9, h: 9 }, { t: 'm', u: 'javascript:1', x: 0, y: 0, w: 9, h: 9 }, { t: 'x', x: 0, y: 0, w: 9, h: 9 }];
-    const many = Array.from({ length: 20 }, () => ({ t: 't', s: '1', fs: 10, x: 0, y: 0, w: 5, h: 5 }));
-    const r = runReader({ v: 1, b: { water: { w: 88, f: 0, it: bad }, move: { w: 88, f: 0, it: many } } });
-    assert.equal(r.water.items.length, 0);
-    assert.equal(r.move.items.length, 12);
-    // broken or old data: the defaults
-    for (const junk of ['{', JSON.stringify({ v: 2, b: {} })]) { const q = runReader(junk); assert.ok(q.water.items.length >= 1); }
-});
-
-test('Home\'s look is read only while Home is on screen, never from the launch scene, and saved when you leave the app', () => {
-    assert.match(boot, /function lookSave\(\)/);
-    assert.match(boot, /if \(!done \|\| document\.getElementById\("lwLaunch"\)\) return;/);
-    assert.match(boot, /elementFromPoint/, 'a bubble covered by another page is not read');
-    assert.match(boot, /if \(n < 6\) return;/, 'nothing half-read is saved');
-    /* changed 24 Nov 2026: the world's aura colours are saved with the look too (between the ring and the save) */
-    assert.match(boot, /var look = \{v:1, t:Date\.now\(\), b:out\}; if \(g\.x > 0 && g\.y > 0 && g\.r > 40 && g\.d > 30\) look\.g = g;[\s\S]{0,400}if \(\/\^#\[0-9a-f\]\{3,8\}\$\/i\.test\(aa\) && \/\^#\[0-9a-f\]\{3,8\}\$\/i\.test\(ab\)\) look\.au = \[aa, ab\];\s*localStorage\.setItem\("lowi\.launch\.look", JSON\.stringify\(look\)\)/);
-    for (const v of ['--o8-cx', '--o8-cy', '--o8-r', '--o8-d']) assert.ok(boot.includes('hs.getPropertyValue("' + v + '")'), 'Home\'s ring kept: ' + v);
-    assert.match(boot, /visibilitychange[\s\S]{0,80}hidden[\s\S]{0,20}lookSave/);
-    assert.match(boot, /"lowi:boot-ready", function\(\)\{ setTimeout\(lookSave, 2500\); \}/);
-    assert.match(boot, /look: lookSave,/);
-    assert.match(boot, /LowiBubbles\.core/, 'liquid colours exactly as Home\'s 3D bubbles compute them');
-});
-
-test('the bubbles look like Home\'s glass: a rim over the liquid, 4% wider than the button, and they land without swelling', () => {
-    assert.match(css, /#lwLaunch \.lwl-b>i\{top:-2%;left:-2%;width:104%;height:104%;border-radius:50%;overflow:hidden;/);
-    assert.match(css, /#lwLaunch \.lwl-b>i::after\{content:"";[^}]*background:radial-gradient\(closest-side,/);
-    assert.match(css, /#lwLaunch \.lwl-lq\{[^}]*height:calc\(var\(--l,0\) \* 100%\)/);
-    assert.doesNotMatch(css, /lwlBob/, 'the bubbles sit still on Home\'s spots: nothing to snap at the hand-over');
-});
-
-function soundCtx(state, prefs) {
-    const log = { created: 0, osc: 0, resumed: 0, closed: 0 };
-    const node = () => ({ connect() {}, start() {}, stop() {}, gain: { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} },
-        frequency: { value: 1, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} }, Q: {}, threshold: {}, ratio: {}, delayTime: {} });
-    function AC() { log.created++; this.state = state; this.currentTime = 0; this.sampleRate = 8000; }
-    AC.prototype.createGain = node; AC.prototype.createBiquadFilter = node; AC.prototype.createDynamicsCompressor = node; AC.prototype.createDelay = node; AC.prototype.createBufferSource = node;
-    AC.prototype.createOscillator = function () { log.osc++; return node(); };
-    AC.prototype.createBuffer = function (c, n) { const d = new Float32Array(n); return { getChannelData: () => d }; };
-    AC.prototype.resume = function () { log.resumed++; const me = this; return { then(ok) { if (log.gesture) me.state = 'running'; if (me.state === 'running') ok(); } }; };
-    AC.prototype.close = function () { log.closed++; };
-    const L = {}, timers = [];
-    const doc = { documentElement: { classList: { add() {}, remove() {}, contains() { return false; } }, getAttribute() { return null; } },
-        addEventListener(t, f) { (L[t] = L[t] || []).push(f); }, removeEventListener(t, f) { L[t] = (L[t] || []).filter(g => g !== f); },
-        getElementById() { return null; }, querySelectorAll() { return []; }, readyState: 'loading', styleSheets: [], fonts: null };
-    const store = Object.assign({}, prefs);
-    const win = { AudioContext: AC, navigator: { audioSession: { type: 'auto' } }, location: { search: '' }, addEventListener(t, f) { (L[t] = L[t] || []).push(f); } };
-    win.window = win;
-    const ctx = Object.assign(win, { document: doc, localStorage: { getItem: k => store[k] == null ? null : store[k], setItem() {} },
-        setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout() {}, performance: { now: () => 0 }, Math, JSON, Float32Array, getComputedStyle: () => ({}) });
-    return { ctx, log, L, timers, win };
-}
-function runSound(state, prefs) {
-    const S = soundCtx(state, prefs);
-    const a = boot.indexOf('  function chime(c){'), b = boot.indexOf('  launchSound();');
-    vm.runInNewContext('var done = false, H = document.documentElement; function now(){ return 0; }\n' + boot.slice(a, b) + 'launchSound();', S.ctx);
-    S.timers.splice(0).forEach(([f]) => { try { f(); } catch (e) { } });
-    return S;
+/* the writer: launch-shot.js on a small fake page */
+function page(o) {
+    o = Object.assign({ cls: ['rd-com'], text: 'Good evening', scrollTop: 100, value: '', over: false, pending: false, seg: 'true', ready: true }, o);
+    const base = { display: 'block', visibility: 'visible', opacity: '1', position: 'relative', zIndex: 'auto', overflowX: 'visible', overflowY: 'visible', backgroundClip: 'border-box', backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', backgroundSize: 'auto', backgroundPosition: '0% 0%', backgroundRepeat: 'repeat', backgroundOrigin: 'padding-box', boxShadow: 'none', filter: 'none', mixBlendMode: 'normal', clipPath: 'none', transform: 'none', isolation: 'auto', willChange: 'auto', contain: 'none', containerType: 'normal', borderTopLeftRadius: '0px', borderTopRightRadius: '0px', borderBottomRightRadius: '0px', borderBottomLeftRadius: '0px', fontStyle: 'normal', fontWeight: '400', fontSize: '15px', fontFamily: 'system-ui', letterSpacing: 'normal', textShadow: 'none', textTransform: 'none', textDecorationLine: 'none', color: 'rgb(255, 255, 255)', textOverflow: 'clip', content: 'none', getPropertyValue: () => '' };
+    const css = new Map(), rect = (l, t, w, h) => ({ left: l, top: t, right: l + w, bottom: t + h, width: w, height: h });
+    const el = (tag, r, st, kids) => { const e = { nodeType: 1, tagName: tag, childNodes: kids || [], children: (kids || []).filter(k => k.nodeType === 1), scrollWidth: 0, clientWidth: 0, matches: s => !!e.pet && s.includes('.cc-pet'), getBoundingClientRect: () => r, closest: s => (s === '#tab-foryou' && !o.over ? e : null), contains: () => true, r }; css.set(e, Object.assign({}, base, st)); return e; };
+    const txt = (s, r) => ({ nodeType: 3, nodeValue: s, r });
+    const pet = el('DIV', rect(5, 5, 50, 50), { backgroundColor: 'rgb(9, 9, 9)' }); pet.pet = 1;
+    const bubbles = Array.from({ length: 14 }, (_, k) => el('DIV', rect(10, 100 + k * 40, 200, 30), { backgroundColor: 'rgb(20, 20, 20)', borderTopLeftRadius: '12px' }, [txt(k ? 'line ' + k : o.text, rect(20, 105 + k * 40, 90, 18))]));
+    const hidden = el('DIV', rect(0, 0, 100, 100), { display: 'none', backgroundColor: 'rgb(1, 2, 3)' }, [txt('not to be seen', rect(0, 0, 90, 18))]);
+    const off = el('DIV', rect(1200, 0, 100, 100), { backgroundColor: 'rgb(4, 5, 6)' }, [txt('far away', rect(1200, 0, 90, 18))]);
+    const list = { querySelector: s => (s === '.cm-msg' ? {} : s === '.is-pending' && o.pending ? {} : null), querySelectorAll: () => [{ id: 'm1' }], clientHeight: 700, scrollHeight: 800, scrollTop: o.scrollTop };
+    const inp = { value: o.value }, classes = new Set(o.cls), store = new Map([['lowi.auth', JSON.stringify({ user: { id: ME } })]]);
+    const body = el('BODY', rect(0, 0, 390, 844), {}, [pet, hidden, off, ...bubbles]);
+    const H = { classList: { contains: c => classes.has(c) }, lang: 'en', getAttribute: () => '' }; css.set(H, base);
+    const D = { documentElement: H, body, hidden: false, visibilityState: 'visible', activeElement: null, addEventListener() {}, getElementById: id => (id === 'cmList' ? list : id === 'cmInput' ? inp : null),
+        querySelector: s => (s.includes('rm-tab') ? { getAttribute: () => o.seg } : null), elementFromPoint: () => body, createRange: () => ({ selectNodeContents(n) { this.n = n; }, getClientRects() { return [this.n.r]; } }) };
+    const W = { document: D, innerWidth: 390, innerHeight: 844, getComputedStyle: (e, p) => (p ? base : css.get(e) || base), localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) }, addEventListener() {}, setTimeout() {}, clearTimeout() {}, setInterval() {}, LowiBoot: { done: () => o.ready }, JSON, Math, Object, String, Set, Date, RegExp, parseFloat };
+    W.window = W; vm.runInNewContext(shot, W);
+    return { W, store, kept: () => JSON.parse(store.get('lowi.launch.shot') || 'null') };
 }
 
-test('the launch sound plays with the scene where the browser lets it, mixes with music and follows the silent switch', () => {
-    const S = runSound('running');
-    assert.ok(S.log.osc >= 10, 'hum voices, thump and bubbles were made');
-    assert.equal(S.win.navigator.audioSession.type, 'ambient');
-    assert.ok(S.win.__LOWI_LAUNCH_SOUND != null);
+test('what is kept: boxes, lines of text and places; no names, no classes, no buttons; and every word is escaped', () => {
+    const p = page({ text: '<img src=x onerror=1> & "you"' });
+    assert.equal(p.W.LowiShot.save(), 'saved');
+    const k = p.kept();
+    assert.deepEqual([k.v, k.u, k.w, k.h, k.l], [1, ME, 390, 844, 'en']);
+    assert.ok(k.html.includes('&lt;img src=x onerror=1&gt; &amp; &quot;you&quot;'), 'written as words, never as markup');
+    assert.doesNotMatch(k.html, /<(?!\/?(?:div|i|b|img|svg|path)\b)/, 'plain boxes only');
+    assert.doesNotMatch(k.html, /\s(?:id|class|data-\w+|aria-\w+|role|href)=/, 'nothing in the app can find it or act on it');
+    assert.match(k.html, /background-color:rgb\(20, 20, 20\)/); assert.match(k.html, /border-radius:12px 0px 0px 0px/);
+    /* and such a message does not make the reader refuse the picture of an ordinary chat for ever: it is drawn again after the next message */
+    assert.equal(p.W.LowiShot.save(), 'same', 'nothing new: nothing is written again');
 });
 
-test('iPhone: no sound without a tap; a tap while the scene is up plays it; otherwise it stays quiet and lets go', () => {
-    const S = runSound('suspended');
-    assert.equal(S.log.osc, 0, 'nothing plays on its own');
-    S.log.gesture = true; (S.L.touchend || [])[0]();
-    assert.ok(S.log.osc >= 10, 'the tap played it');
-    const Q = runSound('suspended');
-    (Q.L['lowi:boot-ready'] || []).forEach(f => f());
-    Q.timers.splice(0).forEach(([f]) => f());
-    assert.equal(Q.log.osc, 0); assert.equal(Q.log.closed, 1, 'audio released after the scene');
+test('what does not belong on the picture is left out: hidden parts, parts off the screen, and the little companions (they swim on)', () => {
+    const p = page(); p.W.LowiShot.save(); const h = p.kept().html;
+    assert.doesNotMatch(h, /not to be seen|far away|rgb\(9, 9, 9\)|rgb\(1, 2, 3\)|rgb\(4, 5, 6\)/);
 });
 
-test('quiet when Sound\'s volume is 0 or the launch sound is turned off; never a file, never waited for', () => {
-    assert.equal(runSound('running', { 'lowi.worldAudio': JSON.stringify({ on: true, vol: 0 }) }).log.created, 0);
-    assert.equal(runSound('running', { 'lowi.launchSound': '0' }).log.created, 0);
-    const snd = boot.slice(boot.indexOf('  function chime(c){'), boot.indexOf('  launchSound();'));
-    assert.doesNotMatch(snd, /new Audio\(|fetch\(|\.mp3|\.wav|await /);
-    assert.match(boot, /  launchSound\(\);\n/);
+test('it is taken only while the chat lies there as the app opens it: newest message, nothing open, nothing typed, nothing still sending', () => {
+    assert.equal(page().W.LowiShot.asOpens(), true);
+    for (const [why, o] of [['scrolled up', { scrollTop: 40 }], ['a word is typed', { value: 'half a mess' }], ['a page lies over it', { over: true }], ['still sending', { pending: true }], ['another page of the tab', { seg: 'false' }], ['the Studio', { cls: ['rd-com', 'rd-studon'] }], ['the keyboard is up', { cls: ['rd-com', 'rd-typing'] }], ['the companion\'s tab', { cls: ['rd-p1'] }], ['still opening', { ready: false }]]) {
+        const p = page(o); assert.equal(p.W.LowiShot.asOpens(), false, why); assert.equal(p.W.LowiShot.save(), ''); assert.equal(p.kept(), null, why + ': the last good picture is not touched');
+    }
+});
+
+test('the launch sound and the kept bubbles are gone from the gate; the picture of the chat never holds more than a small page', () => {
+    assert.doesNotMatch(boot, /AudioContext|chime|launchSound|lookSave|lowi\.launch\.look/);
+    assert.doesNotMatch(html, /LWL_DEF|lowi\.launchSound/);
+    assert.match(shot, /MAX = 260000/); assert.match(shot, /o\.html\.length > MAX\) return ''/);
+    const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'); assert.match(sw, /launch-shot\.js/, 'offline too');
+});
+
+test('with the picture up, the living chat has its messages before it takes over (at most 2.5 s): never an empty room in between', () => {
+    assert.match(boot, /H\.classList\.contains\("lw-shot"\) && Date\.now\(\) - q < 2500 && !document\.querySelector\("#cmList \.cm-msg"\)/);
 });

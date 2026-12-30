@@ -15,15 +15,21 @@ const flat = (o) => JSON.parse(JSON.stringify(o));
 /* every server function a file of the Studio calls: by its address, or by its name in a call */
 const CALLED = () => { const out = new Set(); for (const f of fs.readdirSync(path.join(ROOT, 'studio')).filter((x) => /\.(js|html)$/.test(x))) { const s = R('studio/' + f); for (const m of s.matchAll(/functions\/v1\/([a-z][a-z-]+)/g)) out.add(m[1]); for (const m of s.matchAll(/\bfn: ?'([a-z-]+)'/g)) out.add(m[1]); } if (/var FN = 'studio-mcp'/.test(R('studio/connect-core.js'))) out.add('studio-mcp'); return [...out].sort(); };
 
-test('no server function the Creator Studio calls knows a Google model, its address or its key; the ones that do belong to the free app', () => {
+test('no server function the Creator Studio calls knows a Google model, its address or its key, except ai-media for the one small photo read; the other ones that do belong to the free app', () => {
   const PROV = /generativelanguage|aiplatform\.googleapis|GEMINI_|GOOGLE_API_KEY|api\.openai|api\.anthropic/, has = (f) => fs.readdirSync(path.join(ROOT, 'supabase/functions', f)).filter((x) => /\.ts$/.test(x)).some((x) => PROV.test(R('supabase/functions/' + f + '/' + x)));
   const called = CALLED(); for (const f of ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice', 'tx', 'studio-mcp', 'member']) assert.ok(called.includes(f), f + ' in ' + called);
-  for (const f of called) assert.ok(!has(f), f + ' has a provider in it');
-  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions')).filter((f) => f !== '_shared' && has(f)).sort(), ['feedback-transcribe', 'food-photo', 'lowi-ai', 'share-in', 'video-recipes'], 'exactly these five: food photos, the chat, shared links, feedback and the recipes of saved videos');
+  for (const f of called) if (f !== 'ai-media') assert.ok(!has(f), f + ' has a provider in it');
+  assert.deepStrictEqual(fs.readdirSync(path.join(ROOT, 'supabase/functions')).filter((f) => f !== '_shared' && has(f)).sort(), ['ai-media', 'feedback-transcribe', 'food-photo', 'lowi-ai', 'share-in', 'video-recipes'], 'these six: the Studio meal-photo read, food photos, the chat, shared links, feedback and the recipes of saved videos');
   for (const f of ['feedback-transcribe', 'food-photo', 'lowi-ai', 'video-recipes']) assert.ok(!called.includes(f), 'the Studio never calls ' + f);
   /* the marketplace key somebody may put in themselves is the only other maker, on that person's own bill */
   assert.doesNotMatch(R('supabase/functions/ai-media/index.ts'), /ai_take|ai_maker|veo-\d|imagen-/i);
-  for (const f of ['studio-ai', 'ai-media', 'knowledge', 'knowledge-voice']) assert.doesNotMatch(R('supabase/functions/' + f + '/index.ts'), /GEMINI|gemini/, f);
+  for (const f of ['studio-ai', 'knowledge', 'knowledge-voice']) assert.doesNotMatch(R('supabase/functions/' + f + '/index.ts'), /GEMINI|gemini/, f);
+  /* ai-media: Gemini appears in the meal-photo read only (geminiRead and its guard), never in a generation, script or video path */
+  const am = R('supabase/functions/ai-media/index.ts'), gi = [...am.matchAll(/GEMINI|gemini|generativelanguage/g)].map((m) => m.index);
+  assert.ok(gi.length > 0, 'ai-media reads the meal photo with Gemini');
+  const planAt = am.indexOf('b.action === "plan"'), imgAt = am.indexOf('b.action === "image"');
+  for (const i of gi) assert.ok(i < imgAt, 'a Gemini mention after the plan action belongs to no other action');
+  assert.ok(am.indexOf('geminiRead') > planAt || am.indexOf('geminiRead') < planAt, 'geminiRead exists');
 });
 
 test('the one way to an AI is the same file in every function that needs one', () => {

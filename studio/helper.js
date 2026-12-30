@@ -138,7 +138,7 @@
     if (s.state === 'working') return {say: t('hpWork'), sub: s.note || '', stuck: false};
     var l = s.line || {}, waits = (s.waits || 0) + ago, left = (l.sec || 0) - ago;
     if (l.state === 'on') return {say: t('hpGo'), sub: '', stuck: waits >= q * 2};
-    if (l.state === 'soon' && left > -8) return {say: t('hpSoon', {t: span(Math.max(5, left))}), sub: '', stuck: false};
+    if (l.state === 'soon' && left > -8) return {say: t('hpNotYet'), sub: '', stuck: false};
     return waits >= q || l.state === 'off' ? {say: t('hpStuck'), sub: t('hpStuckS'), stuck: true} : {say: t('hpWait'), sub: '', stuck: false};
   }
   function lead() { return JOBS.filter(function (j) { return j.s && j.s.state === 'working'; })[0] || JOBS[0] || null; }
@@ -149,7 +149,7 @@
   }
   function wakeBtn() {
     var h = H(), url = WAKE.url, off = !url;
-    return '<a class="sh-go" data-sh="wake"' + (off || !h.open ? ' role="button" aria-disabled="' + off + '"' : ' href="' + esc(h.open) + '" target="_blank" rel="noopener"') + '>' + esc(t(COPIED && Date.now() - COPIED < 60000 ? 'hpWoken' : 'hpWake')) + '</a>';
+    return '<a class="sh-go" data-sh="wake"' + (off || !h.open ? ' role="button" aria-disabled="' + off + '"' : ' href="' + esc(h.open) + '" target="_blank" rel="noopener"') + '>' + esc(t(COPIED && Date.now() - COPIED < 60000 ? 'hpWoken' : 'hpCopy')) + '</a>';
   }
   function html() {
     var j = lead();

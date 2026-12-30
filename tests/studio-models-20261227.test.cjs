@@ -291,8 +291,10 @@ test('server, by its text: the key is read in one place, never written or logged
   assert.match(FN, /if \(b\.own && !\/\^\[a-z_\]\{2,24\}\$\/\.test\(msg\)\) return out\(req, 502, \{ error: "ai_failed" \}\);/, 'with an own key in the request, no sentence something threw goes back');
   const img = FN.slice(FN.indexOf('if (b.action === "image")'), FN.indexOf('if (b.action === "video")'));
   assert.match(img, /const vm: Model \| null = RC\.modelOf\(kind === "scene" \? b\.model : ""\);/); assert.match(img, /falImage\(/);
-  /* 30 Dec 2026: no key of the app's is read here at all. Before: appKey() read FAL_KEY and GEMINI_API_KEY. */
-  assert.doesNotMatch(FN, /env\.get\("(FAL_KEY|GEMINI_API_KEY)"\)|appKey/); /* and AI_MODELS_OFF, the switch for the app's own models, went with them */ assert.doesNotMatch(FN, /AI_MODELS_OFF/);
+  /* 30 Dec 2026: no key of the app's makes a picture or a video here (before, appKey() read FAL_KEY and GEMINI_API_KEY for that).
+     30 Dec 2026 (night, DECISIONS.md "small quick lookups run on Gemini in the app"): GEMINI_API_KEY is read for ONE thing, the
+     meal-photo read of the plan action; FAL_KEY is never read and there is still no appKey(). */
+  assert.doesNotMatch(FN, /env\.get\("FAL_KEY"\)|appKey/); assert.match(FN, /Deno\.env\.get\("GEMINI_API_KEY"\)/, 'the Gemini key, for the photo read only'); /* and AI_MODELS_OFF, the switch for the app's own models, went with them */ assert.doesNotMatch(FN, /AI_MODELS_OFF/);
   assert.match(FN, /const JOB_GRACE = 180_000;/);
 });
 

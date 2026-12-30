@@ -7,7 +7,10 @@
 //   {error:"connect_first"} when nobody is connected, 409 app_old without an `ask_id`. Members and the owner only (studio_member_uid).
 //   Every rule (the lists the AI may answer from, the limits, the checks, the instructions) is studio/remix-core.js, copied here as
 //   remix-core.ts (scripts/sync-remix-core.cjs), so the phone and this function judge with one set of rules.
-//   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?}  the order a plate is built. Everybody who is
+//   POST {action:"plan", room:"studio", food, spots?, lang}  -> {title, steps:[ingredient, ...], spots?, via}  the order a plate is built.
+//        30 Dec 2026 (night): this one small quick lookup runs on the app's Gemini in the request itself (see geminiRead below;
+//        DECISIONS.md "small quick lookups run on Gemini in the app"); `via` says who read it. When Gemini gives nothing, the
+//        person's own assistant reads it as before. Everybody who is
 //        no member writes down what is on the plate (studio/ai-media.js). A phone with the old Studio sends no room: 409 app_old.
 //   POST {action:"remix_read", words:{transcript, onscreen, caption}, seen?, lang}  -> {read:{hook, hookKind, why, beats:[{k, what}], voice, look, lookSay, moves}}
 //        why a video works, from its words only (no video is sent). Too few words -> 400 too_few_words.
@@ -169,6 +172,40 @@ async function falImage(prompt: string, refs: string[], way: Way): Promise<{ dat
   return { data: b64of(new Uint8Array(await v.arrayBuffer())), mime: clip(v.headers.get("content-type") || j?.images?.[0]?.content_type, 40) || "image/jpeg" };
 }
 const PLAN = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } } }, required: ["steps"] };
+/* 30 Dec 2026 (night, Emmanuel, DECISIONS.md "small quick lookups run on Gemini in the app"): the meal-photo read of the Food video
+   is a small, quick lookup, so it runs HERE, in the request, on the app's Gemini (the same key and models as supabase/functions/
+   food-photo; the key is a project secret and never reaches the phone). It is the ONLY Gemini use in this function: generation,
+   scripts and video jobs still go to the person's own assistant, never to Gemini. The read shares food-photo's app-wide daily
+   counter (fn_rate_take, bucket food-photo:<day>, subject <uid>:photo, 20 a day, 3000 app-wide; the owner is not counted), so a
+   Studio read and a Scan read draw on the same pot. No key, Google busy, or the counter says no: the read falls back to the
+   person's own assistant (helper), exactly as before — the page then says plainly that the assistant has not picked it up yet. */
+const G_MODELS = (Deno.env.get("GEMINI_MODEL") || "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
+async function gOk(uid: string): Promise<boolean> {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    const r = await fetch(URL0 + "/rest/v1/rpc/fn_rate_take", { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, "Content-Type": "application/json" }, body: JSON.stringify({ p_bucket: "food-photo:" + day, p_subject: uid + ":photo", p_max: 20, p_global: 3000 }) });
+    return r.ok ? (await r.json()) !== false : true;
+  } catch (_e) { return true; }
+}
+async function geminiRead(food: string, say: string, withPlaces: boolean): Promise<Record<string, any> | null> {
+  const key = Deno.env.get("GEMINI_API_KEY") || ""; if (!key) return null;
+  for (const model of G_MODELS) {
+    let r: Response;
+    try {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ inline_data: { mime_type: "image/jpeg", data: food } }, { text: say }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 2048, responseMimeType: "application/json", responseSchema: withPlaces ? PLAN_SPOTS : PLAN } }) });
+    } catch (_e) { return null; }
+    if (r.status === 404 || (r.status === 400 && /not found|not supported|unknown model/i.test(await r.clone().text()))) continue;
+    if (!r.ok) return null;
+    try {
+      const j = await r.json();
+      const text = j?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || "").join("") || "";
+      const p = JSON.parse(text);
+      return p && typeof p === "object" ? p : null;
+    } catch (_e) { return null; }
+  }
+  return null;
+}
 /* 29 Dec 2026 (Food video made on the phone, studio/food-video.js): with spots:true the reader also says where each part is in the
    picture, so the chalk arrow's tip sits on it. Places that do not fit the parts one to one are left out (the phone then draws no arrows). */
 const PLAN_SPOTS = { type: "OBJECT", properties: { title: { type: "STRING" }, steps: { type: "ARRAY", items: { type: "STRING" } }, places: { type: "ARRAY", items: { type: "OBJECT", properties: { x: { type: "INTEGER" }, y: { type: "INTEGER" } }, required: ["x", "y"] } }, box: { type: "OBJECT", properties: { left: { type: "INTEGER" }, top: { type: "INTEGER" }, right: { type: "INTEGER" }, bottom: { type: "INTEGER" } }, required: ["left", "top", "right", "bottom"] } }, required: ["steps", "places"] };
@@ -202,23 +239,30 @@ Deno.serve(async (req) => {
       /* 30 Dec 2026: the person's own assistant reads the photo (members); an app from before that day asks without `room` */
       if (b.room !== "studio") return out(req, 409, { error: "app_old" });
       if (!me.owner && !(await member(me.uid))) return out(req, 403, { error: "members_only" });
-      const h = await helper(me.uid, b.ask_id, b.ui || b.lang);
       /* 29 Dec 2026: the names in the person's language (they are written on the video and spoken); and a reading with places that
          comes back broken is asked once more without them, so the video still gets its labels. */
       const tongue = b.lang === "de" ? " Write the title and the parts in German." : b.lang === "es" ? " Write the title and the parts in Spanish." : " Write the title and the parts in English.";
-      const read = async (withPlaces: boolean) => {
-        const say = "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, one to three words and at most 24 letters each, one food per part (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers. Also give the box that holds all the food and its dishes (`box`: left, top, right, bottom, on the same 0 to 1000 scale); leave out phone bars, app buttons, borders, walls and empty counter." : "") + " Return JSON.";
-        return await h.ask("food" + (withPlaces ? "" : "-plain"), { kind: "food", place: "the labels of their food video, Creator Studio", schema: withPlaces ? PLAN_SPOTS : PLAN, prompt: say, files: [{ b64: String(b.food), mime: "image/jpeg", name: "food.jpg", what: "the photo of the meal" }] }) as Record<string, any>;
-      };
-      let p: Record<string, any> = {};
-      /* a reading with places that names no part is asked once more without them: labels without arrows are still a video */
-      if (b.spots === true) p = await read(true);
-      if (!Array.isArray(p.steps) || !p.steps.length) p = await read(false);
+      const sayOf = (withPlaces: boolean) => "Look at this meal. Name it in a few words (`title`) and list its visible parts in the order a cook would put them on the plate, bottom layer first, 3 to 6 parts, one to three words and at most 24 letters each, one food per part (`steps`). Only food you can see." + tongue + (withPlaces ? " For each part also give the point in the middle of it in the picture (`places`, one per part, in the same order): x from 0 (left edge) to 1000 (right edge), y from 0 (top edge) to 1000 (bottom edge), whole numbers. Also give the box that holds all the food and its dishes (`box`: left, top, right, bottom, on the same 0 to 1000 scale); leave out phone bars, app buttons, borders, walls and empty counter." : "") + " Return JSON.";
+      /* first: Gemini in this request (small quick lookup, see geminiRead). Only when that gives nothing does the person's own
+         assistant read it, as before. `via` says which one it was, and the page shows it. */
+      let p: Record<string, any> = {}, via = "";
+      if (me.owner || await gOk(me.uid)) {
+        if (b.spots === true) { const g = await geminiRead(String(b.food), sayOf(true), true); if (g) { p = g; via = "gemini"; } }
+        if (!Array.isArray(p.steps) || !p.steps.length) { const g = await geminiRead(String(b.food), sayOf(false), false); if (g && Array.isArray(g.steps) && g.steps.length) { p = g; via = "gemini"; } else if (!via) p = {}; }
+      }
+      if (!Array.isArray(p.steps) || !p.steps.length) {
+        const h = await helper(me.uid, b.ask_id, b.ui || b.lang);
+        const read = async (withPlaces: boolean) => await h.ask("food" + (withPlaces ? "" : "-plain"), { kind: "food", place: "the labels of their food video, Creator Studio", schema: withPlaces ? PLAN_SPOTS : PLAN, prompt: sayOf(withPlaces), files: [{ b64: String(b.food), mime: "image/jpeg", name: "food.jpg", what: "the photo of the meal" }] }) as Record<string, any>;
+        /* a reading with places that names no part is asked once more without them: labels without arrows are still a video */
+        if (b.spots === true) p = await read(true);
+        if (!Array.isArray(p.steps) || !p.steps.length) p = await read(false);
+        via = "helper";
+      }
       const rawSteps = Array.isArray(p.steps) ? p.steps : [], steps = rawSteps.map((x: unknown) => clip(x, 40)).filter(Boolean).slice(0, 6);
       if (!steps.length) return out(req, 502, { error: "ai_failed" });
       const spots = b.spots === true && steps.length === rawSteps.length ? planSpots(p.places, steps.length) : null;
       const box = b.spots === true ? planBox(p.box) : null;
-      return out(req, 200, { ok: true, title: clip(p.title, 80), steps, ...(spots ? { spots } : {}), ...(box ? { box } : {}) });
+      return out(req, 200, { ok: true, title: clip(p.title, 80), steps, via, ...(spots ? { spots } : {}), ...(box ? { box } : {}) });
     }
     /* 27 Dec 2026 (Remix): why a video works, and new words on its shape. Text only; counted before the AI is asked. */
     if (b.action === "remix_read" || b.action === "remix_script" || b.action === "remix_hook") {

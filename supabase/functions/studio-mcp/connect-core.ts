@@ -243,6 +243,9 @@ const module = { exports: {} };
     if (j.state === 'queued' || j.state === 'working') o.still_to_come = slotsOf(p).filter(function (n) { return n !== 'official.mp4' && n !== 'collage.png' && names.indexOf(n) < 0 && !(isTalk(p) && /^still-[2-9]/.test(n)); });
     if (names.some(function (n) { return !kept[n]; })) o.show_them = 'A file that is here but not shown: open ' + u + '/done?job=' + id + '&uploaded=<its name>.';
     if (b && (b.quiet || b.stopped)) { o.stale = true; o.quiet_minutes = Math.round(b.quiet / 60); if (b.why) o.you_said = b.why; o.go_on = 'The app tells your person that you have stopped. Going on? Say your step again.'; o.tell_progress = u + '/progress?job=' + id + '&stage='; }
+    /* 30 Dec 2026 (night): while it works, every status answer carries the heartbeat too — the progress address, when the last
+       word came, and the rule itself — so an assistant that only ever opens this page still sees that it must keep pinging. */
+    if (b && b.on && !b.stopped) { o.working = {stage: b.stage, last_word_seconds_ago: b.since, next_ping_within_minutes: FILM.tell}; o.tell_progress = u + '/progress?job=' + id + '&stage='; o.heartbeat = HEART; }
     if (j.state === 'preview_ready' && flowOf({payload: p})) o.ask_again = u + '/status?job=' + id + '&wait=' + PASS.hold;
     if (obj(p.voice) && !ok) o.voice = voiceSays(p);
     var ag = againOf({state: j.state, payload: p, reports: j.reports}); if (ag) o.change = ag;
@@ -1447,7 +1450,7 @@ const module = { exports: {} };
     if (name === 'studio_answer') return st.answer(s(a.id), {answer: a.answer, note: s(a.note), why: s(a.why)}).then(function (r) { return r.error ? {error: r.error} : {data: r}; });
     if (name === 'job_next') return st.jobNext().then(function (r) { r = r || {}; return {data: {job: r.job ? toolItem(r.job) : null, always_approve: r.always === true, note: r.job ? nowOf(r.job) : 'Nothing to make right now.'}}; });
     if (name === 'job_status') return st.jobStatus(s(a.job_id), a.wait || 0).then(function (j) { return j ? {data: jobSays(s(a.job_id), j)} : {error: 'No job has this id. jobs_list shows the jobs.'}; });
-    if (name === 'job_progress') return st.jobProgress(s(a.job_id), {stage: a.stage, why: a.stage === STUCK ? plainOf(a.why, LIMITS.why) : '', left: a.minutes_left ? a.minutes_left * 60 : null, done: a.done == null ? null : a.done, of: a.of || null}).then(function (r) { return r ? {data: a.stage === STUCK ? {ok: true, state: s(r.state), note: 'The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Call job_progress with your step.'} : {ok: true, state: s(r.state)}} : {error: 'No open job has this id. jobs_list shows the jobs.'}; });
+    if (name === 'job_progress') return st.jobProgress(s(a.job_id), {stage: a.stage, why: a.stage === STUCK ? plainOf(a.why, LIMITS.why) : '', left: a.minutes_left ? a.minutes_left * 60 : null, done: a.done == null ? null : a.done, of: a.of || null}).then(function (r) { return r ? {data: a.stage === STUCK ? {ok: true, state: s(r.state), note: 'The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Call job_progress with your step.'} : {ok: true, state: s(r.state), heartbeat: 'Ping again at every step change and at least every ' + FILM.tell + ' minutes, with fresh minutes left; the app shows your person this step and when it came.'}} : {error: 'No open job has this id. jobs_list shows the jobs.'}; });
     if (name === 'queue_video') return st.studio().then(function (r) {
       var src = null;
       if (a.from_id != null) {
@@ -1645,7 +1648,9 @@ const module = { exports: {} };
     hpName: ['Your Studio', 'Dein Studio', 'Tu Studio'],
     hpGo: ['{n} is taking it…', '{n} übernimmt gerade…', '{n} lo está cogiendo…'],
     hpWait: ['Waiting for {n}…', 'Warte auf {n}…', 'Esperando a {n}…'],
-    hpSoon: ['{n} looks in again in about {t}.', '{n} schaut in etwa {t} wieder rein.', '{n} vuelve a mirar en unos {t}.'],
+    /* 30 Dec 2026 (night, Emmanuel): never promise when {n} will look in: it is not notified. Plainly: not picked up yet. */
+    hpNotYet: ['{n} has not picked it up yet.', '{n} hat es noch nicht abgeholt.', '{n} aún no lo ha recogido.'],
+    hpCopy: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'],
     hpSec: ['{s} seconds', '{s} Sekunden', '{s} segundos'], hpMin1: ['a minute', 'einer Minute', 'un minuto'], hpMins: ['{m} minutes', '{m} Minuten', '{m} minutos'],
     hpWork: ['{n} is working on it.', '{n} arbeitet daran.', '{n} está en ello.'],
     hpStuck: ['{n} has not looked in yet.', '{n} hat noch nicht reingeschaut.', '{n} aún no ha mirado.'],
@@ -1725,6 +1730,8 @@ const module = { exports: {} };
     pgOf: ['{a} of {b}', '{a} von {b}', '{a} de {b}'], pgAway: ['You can leave this page. It goes on without you.', 'Du kannst die Seite verlassen. Es geht ohne dich weiter.', 'Puedes salir de esta página. Sigue sin ti.'],
     /* 30 Dec 2026: it stopped (it said so, or ten minutes without a word): no clock that runs, no "a little longer than usual" */
     pgStop: ['{n} has stopped', '{n} ist stehen geblieben', '{n} se ha parado'], pgWhy: ['It says:', 'Es sagt:', 'Dice:'], pgNoWhy: ['It cannot go on without you.', 'Es kommt ohne dich nicht weiter.', 'No puede seguir sin ti.'], pgSilent: ['Nothing has come from it for {t}.', 'Seit {t} kommt nichts mehr.', 'No llega nada desde hace {t}.'],
+    /* 30 Dec 2026 (night): the working card says when the last word came, so a person sees it is alive, not just a bar */
+    pgAgo: ['last word {t} ago', 'letzte Nachricht vor {t}', 'último mensaje hace {t}'],
     pgGo: ['Go on in {n}', 'In {n} weitermachen', 'Seguir en {n}'], pgGoS: ['The tap copies the text for it. Paste it there and send it.', 'Der Tipp kopiert den Text dafür. Füge ihn dort ein und sende ihn ab.', 'El toque copia el texto. Pégalo allí y envíalo.'],
     pgHere: ['Already here', 'Schon da', 'Ya está aquí'], pgOpened: ['{n} has not started yet', '{n} hat noch nicht angefangen', '{n} aún no ha empezado'],
     /* the same day: a finished video that is not right goes back with one tap */
@@ -1831,13 +1838,18 @@ const module = { exports: {} };
   function barOf(j, now, expect) {
     if (!j || OPEN_STATES.indexOf(j.state) < 0 || j.state === 'preview_ready') return null;
     var ph = j.state === 'approved' ? 'official' : 'preview', from = ph === 'official' ? j.official_started_at : j.state === 'working' ? j.started_at || bornOf(j) : null, n = (+now || Date.now()) / 1000;
-    if (!from) return {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: (expect && +expect[ph]) || EXPECT[ph], late: false, quiet: 0, done: 0, of: 0, stopped: false, why: '', opened: false};
+    if (!from) return {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: (expect && +expect[ph]) || EXPECT[ph], late: false, quiet: 0, since: 0, done: 0, of: 0, stopped: false, why: '', opened: false};
     var p = obj(j.progress) ? j.progress : {}, stuck = p.stage === STUCK, st = WORK.indexOf(stuck ? p.was : p.stage) >= 0 ? (stuck ? p.was : p.stage) : 'picked_up', el = Math.max(0, Math.round(n - sec(from))), sh = SHARE[ph][st], ex = (expect && +expect[ph]) || EXPECT[ph];
     /* picked up by opening the page only: the database says so (by), an older row shows it: both times are the same moment */
-    if (p.stage === 'picked_up' && (p.by ? p.by === 'open' : sec(p.at) > 0 && sec(p.at) === sec(from)) && el > OPENED) return {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: ex, late: false, quiet: 0, done: 0, of: 0, stopped: false, why: '', opened: true};
+    if (p.stage === 'picked_up' && (p.by ? p.by === 'open' : sec(p.at) > 0 && sec(p.at) === sec(from)) && el > OPENED) return {phase: ph, on: false, stage: '', pct: 0, sec: Math.max(0, Math.round(n - sec(ph === 'official' ? j.approved_at : bornOf(j)))), expect: ex, late: false, quiet: 0, since: 0, done: 0, of: 0, stopped: false, why: '', opened: true};
     if (+p.left > 0 && sec(p.at)) ex = Math.max(60, Math.round(sec(p.at) - sec(from) + +p.left));
-    var part = +p.of > 0 ? Math.min(1, (+p.done || 0) / +p.of) : 0, lo = sh[0] + (sh[1] - sh[0]) * part, last = Math.max(sec(p.at), sec(from)), q = Math.round(n - last), quiet = q >= QUIET ? q : 0;
-    return {phase: ph, on: true, stage: st, pct: Math.round(Math.max(lo, Math.min(sh[1], el / ex * 100))), sec: el, expect: ex, late: el > ex * 1.15, quiet: quiet, done: +p.done || 0, of: +p.of || 0, stopped: stuck || quiet > 0, why: stuck ? s(p.why) : '', opened: false};
+    var part = +p.of > 0 ? Math.min(1, (+p.done || 0) / +p.of) : 0, lo = sh[0] + (sh[1] - sh[0]) * part, last = Math.max(sec(p.at), sec(from)), q = Math.round(n - last);
+    /* 30 Dec 2026 (night, Emmanuel: "have the assistant ping our app as it works, so the app always knows what is going on"): `since` is
+       the age of the last word, always, so the card can say "working: <step>, 2 min ago". And silence only means stopped once
+       the work the last word announced is over too: a word that said "15 minutes left" (p.left) holds the stopped line back
+       until then, plus two minutes of grace — never less than the ten quiet minutes. */
+    var horizon = Math.max(QUIET, +p.left > 0 ? +p.left + 120 : 0), quiet = q >= horizon ? q : 0;
+    return {phase: ph, on: true, stage: st, pct: Math.round(Math.max(lo, Math.min(sh[1], el / ex * 100))), sec: el, expect: ex, late: el > ex * 1.15, quiet: quiet, since: Math.max(0, q), done: +p.done || 0, of: +p.of || 0, stopped: stuck || quiet > 0, why: stuck ? s(p.why) : '', opened: false};
   }
   /* seconds as people say them. round: nothing smaller than a minute (for "about") */
   function timeOf(v, lang, round) {

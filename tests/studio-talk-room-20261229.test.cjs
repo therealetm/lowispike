@@ -23,7 +23,8 @@ const C = require('../studio/remix-core.js'), CC = require('../studio/connect-co
 const UI = R('studio/remix.js'), CSS = R('studio/remix.css'), CX = R('studio/connect.js'), HTML = R('studio/index.html'), AI = R('ai/index.html');
 const FNM = R('supabase/functions/ai-media/index.ts'), FNC = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/ai_maker_off_20261229.sql');
 const fnBody = (src, name) => { const a = src.indexOf('function ' + name + '('); assert.ok(a >= 0, name); const b = src.indexOf('\n  function ', a + 10); return src.slice(a, b < 0 ? undefined : b); };
-const NEW = ['sayQ', 'saySame', 'sayOwn', 'saySameS', 'sayOwnS', 'sayTyped', 'sayNoWords', 'phOr', 'gLook', 'gLookA', 'gLookA2', 'lookQ', 'lookS', 'lookL', 'lookPh', 'lookPic', 'lookPicS', 'lookPicOut', 'lookPicA', 'lookDone', 'lookClear', 'lookBad',
+const NEW = ['sayQ', 'saySame', 'sayOwn', 'saySameS', 'sayOwnS', 'sayTyped', 'sayNoWords', 'phOr', 'lookQ', 'lookS', 'lookPicS', 'lookDone', 'lookBad',
+  /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): the one "Look" became place and clothes. Before: gLook, gLookA, gLookA2, lookL, lookPh, lookPic, lookPicOut, lookPicA, lookClear */ 'fA', 'fTalk', 'fText', 'fTalkS', 'fTextS', 'tsQ', 'tsSame', 'tsTyped', 'tsHas', 'tsRead', 'phTs', 'phTsIdea', 'bQ', 'bHelp', 'bMe', 'bHelpS', 'bMeS', 'pSlot', 'pQ', 'pS', 'asVid', 'pMine', 'pMineS', 'yPic', 'pNone', 'pSaved', 'cSlot', 'cQ', 'cSelf', 'cMine', 'cSay', 'cPh', 'picOut', 'picNew', 'picLost', 'camSelf', 'txtOn', 'needTs',
   'rAsst', 'rNone', 'rConnect', 'rSendA', 'rOff', 'rRecheck', 'filmNeed', 'jSent', 'jWait', 'jWorking', 'jReady', 'jFail', 'jFull', 'jNoLink', 'jItem', 'jSending'];
 const CARD = { id: 'V1', link: 'https://www.tiktok.com/@tom.bakes.example/video/7000000000000000001', creator: 'Tom', hook: 'Stop scrolling if your mornings are chaos.' };
 const SAID = 'Stop scrolling if your mornings are chaos. I used to skip breakfast every single day. Then I made this. Try it once.';
@@ -296,7 +297,7 @@ test('the bridge: a talking-video job waits without a connected assistant, answe
   assert.deepEqual(w.out, [], 'nothing is written to the log');
   /* in the source: the assistant's list gets the photos as links made new each time, and only the two known names */
   assert.match(FNC, /jobsList: async \(\) => withInputs\(uid, await jobsOf\(uid\)\),/); assert.match(FNC, /const url = await signedDownload\(uid \+ "\/" \+ j\.id \+ "\/in\/" \+ name\);/);
-  /* 29 Dec 2026, later: three known names now (CC.JOB_INPUTS: the two of a talking video and food.jpg). Before: CC.TALK_INPUTS. */ assert.match(FNC, /filter\(\(n\) => CC\.JOB_INPUTS\.indexOf\(n\) >= 0\)\.slice\(0, CC\.JOB_INPUTS\.length\)/); assert.deepEqual(require('../studio/connect-core.js').JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg']); assert.match(FNC, /const kind = b\.kind === "talk_video" \? "talk_video" : "food_video";/);
+  /* 29 Dec 2026, later: three known names now (CC.JOB_INPUTS: the two of a talking video and food.jpg). Before: CC.TALK_INPUTS. */ assert.match(FNC, /filter\(\(n\) => CC\.JOB_INPUTS\.indexOf\(n\) >= 0\)\.slice\(0, CC\.JOB_INPUTS\.length\)/); assert.deepEqual(require('../studio/connect-core.js').JOB_INPUTS, ['you.jpg', 'look.jpg', 'food.jpg', 'place.jpg']); assert.match(FNC, /const kind = b\.kind === "talk_video" \? "talk_video" : "food_video";/);
   { const jc = FNC.slice(FNC.indexOf('if (b.action === "job_create") {'), FNC.indexOf('if (b.action === "pass_open") {')); assert.ok(jc.length > 300 && jc.length < 1900);      /* night: and one line for the place it is filmed in. Before: 1600. */
     assert.doesNotMatch(jc, /studio_connect_state|no_link|st\?\.on/, 'no "connect first" in front of a job'); assert.match(jc, /if \(!payload\) return out\(req, 400, \{ error: "bad_request" \}\);\n[^\n]*\n\s+const made = await call\("studio_job_create", \{ p_uid: me\.uid, p_kind: kind, p_title: payload\.title, p_payload: CC\.leanOf\(payload\) \}\)/);
     assert.match(jc, /for \(const name of inputsOf\(\{ payload \}\)\) \{ const url = await signedUpload\(me\.uid \+ "\/" \+ made\.id \+ "\/in\/" \+ name\); if \(url\) uploads\.push\(\{ name, url \}\); \}/, 'either kind is answered where its photos go'); }
@@ -318,7 +319,7 @@ test('no dead end: one tap on send goes to the way that works, and the bar shows
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js): with the hand-off there, "nobody connected" is no longer a dead end: the way
      is the assistant (the job waits and the person sends it). 'none' is only left when the hand-off file is missing. Before:
      return contOf() ? 'app' : C.routeOf({...}); */
-  assert.match(fnBody(UI, 'route'), /if \(contOf\(\)\) return 'app'; return C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS, first: HO\(\) \? 'assistant' : ''\}\);/);
+  assert.match(fnBody(UI, 'route'), /if \(contOf\(\)\) return 'app'; if \(!mode && onlyHelper\(\)\) return 'assistant'; return C\.routeOf\(\{off: makerOff\(mode\), own: !!\(CR && CR\.own\), links: LINKS, first: HO\(\) \? 'assistant' : ''\}\);/);
   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the assistant goes first; only the person's own key goes before it. */
   assert.equal(C.routeOf({first: 'assistant', off: false, own: false, links: 0}), 'assistant'); assert.equal(C.routeOf({first: 'assistant', own: true}), 'app'); assert.equal(C.routeOf({off: false}), 'app');
   assert.match(UI, /function HO\(\) \{ return W\.StudioHandoff \|\| null; \}/); assert.match(UI, /function hw\(k, fb\) \{ var h = HO\(\); return h \? h\.word\(k\) : t\(fb\); \}/);
@@ -352,13 +353,13 @@ test('a run the maker refused ends calm: no red line, no "Try again" that cannot
 
 test('sending to the assistant: the person\'s photo and the clothes photo go beside the job, and a photo that did not arrive takes the job back', () => {
   const sj = fnBody(UI, 'sendJob'), cs = fnBody(CX, 'jobSend');
-  assert.match(sj, /c\.jobSend\(body, \{'you\.jpg': toBlob\(f, 'image\/jpeg'\), 'look\.jpg': look \|\| null\}\)/); assert.match(sj, /if \(!look\) body\.wearPic = false;/);
+  assert.match(sj, /c\.jobSend\(body, \{'you\.jpg': toBlob\(f, 'image\/jpeg'\), 'look\.jpg': look, 'place\.jpg': spot\}\)/); assert.match(sj, /if \(!look\) body\.wearPic = false; if \(!spot\) delete body\.placePic;/);   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): the photo of the place goes the same way. Before: without it */
   assert.ok(!/fetch\(/.test(UI), 'the room asks no server itself: the Connect file does');
   assert.match(cs, /return jobCreate\(body\)\.then/); assert.match(cs, /fetch\(u\.url, \{method: 'PUT', headers: \{'Content-Type': 'image\/jpeg', 'x-upsert': 'true'\}, body: files\[n\]\}\)/); assert.match(cs, /function \(\) \{ jobDelete\(j\.id\); throw new Error\('fail'\); \}/);
   assert.doesNotMatch(cs, /Authorization|apikey/, 'the address the server answered is the whole permission: no session goes to the file store');
   const sa = fnBody(UI, 'sendAsst');
-  assert.match(sa, /if \(SENDING \|\| !gate\(\)\) return;\n\s+if \(!faces\(\)\.length\) return say\(t\('needFace'\), 'you'\);/); assert.match(sa, /C\.talkJob\(\{text: c\.text, say: sayNow\(\), card: card,/); assert.match(sa, /make: c\.mode\}\)/);
-  assert.match(sa, /if \(!body\.like && C\.words\(body\.text\) < 2\) \{ say\(t\('needIdea'\)\);/);
+  assert.match(sa, /if \(SENDING \|\| !gate\(\)\) return;\n\s+if \(!faces\(\)\.length\) return say\(t\('needFace'\), 'you'\);/); assert.match(sa, /C\.talkJob\(\{text: c\.text, say: sayNow\(\), card: card,/); assert.match(sa, /make: mute\(\) \? 'video' : c\.mode, format: mute\(\) \? 'text' : ''/);
+  assert.match(sa, /if \(!body\.like && C\.words\(body\.text\) < 2\) \{ say\(t\(mute\(\) \? 'needTs' : 'needIdea'\)\);/);
   const je = fnBody(UI, 'jobErr'); assert.match(je, /if \(m === 'no_link'\) \{ LINKS = 0; loadLinks\(true\); return t\('jNoLink'\); \}/); assert.match(je, /return t\(m === 'full' \? 'jFull' : 'jFail'\);/);
   assert.match(fnBody(UI, 'toAsst'), /if \(!made\(d\)\) dropDraft\(d\); jobSent\(r\);/); assert.match(fnBody(UI, 'loadJobs'), /j\.kind === 'talk_video'/);
   assert.match(fnBody(UI, 'loadJobs'), /if \(P\.get\('rx'\) && JOBS\.some\(function \(j\) \{ return !jobDone\(j\); \}\)\) jobT = setTimeout\(loadJobs, 30000\);/, 'asked again only while the page is open and something is still out');
@@ -371,12 +372,12 @@ test('sending to the assistant: the person\'s photo and the clothes photo go bes
 
 test('the words question and the look in the composer: two choices and the box, a third slot, and what travels with a picture request', () => {
   const say = fnBody(UI, 'sayHTML');
-  assert.match(say, /if \(!sayOn\(\)\) return '';/); assert.match(say, /role="radiogroup" aria-labelledby="rxSayQ"/); assert.match(say, /opt\('same', t\('saySame'\)\) \+ opt\('own', t\('sayOwn'\)\)/); assert.match(say, /role="radio" data-rx="sayMode"/);
-  assert.match(fnBody(UI, 'sayOn'), /return !!likeCard\(\) && !contOf\(\) && comp\(\)\.mode === 'video';/); assert.match(fnBody(UI, 'sayNow'), /return C\.words\(c\.text\) > 0 \? 'typed' : sayOn\(\) && c\.say === 'same' && sayCan\(\) \? 'same' : 'own';/);
+  assert.match(say, /if \(!sayOn\(\)\) return mute\(\) \? /); assert.match(say, /role="radiogroup" aria-labelledby="rxSayQ"/); assert.match(say, /opt\('same', t\('saySame'\)\) \+ opt\('own', t\('sayOwn'\)\)/); assert.match(say, /role="radio" data-rx="sayMode"/);
+  assert.match(fnBody(UI, 'sayOn'), /return !!likeCard\(\) && !contOf\(\) && \(mute\(\) \|\| comp\(\)\.mode === 'video'\);/); assert.match(fnBody(UI, 'sayNow'), /return C\.words\(c\.text\) > 0 \? 'typed' : sayOn\(\) && c\.say === 'same' && sayCan\(\) \? 'same' : 'own';/);
   assert.deepEqual(C.TX.saySame, ['The same words, in my language', 'Dieselben Worte, in meiner Sprache', 'Las mismas palabras, en mi idioma']); assert.deepEqual(C.TX.sayOwn, ['My own version', 'Meine eigene Version', 'Mi propia versión']);
-  assert.match(fnBody(UI, 'comp'), /say: C\.sayMode\(o\.say\), wear: C\.line\(o\.wear, LIM\.wear\), wearPic: o\.wearPic === true\}/);
-  assert.match(fnBody(UI, 'slotsHTML'), /\+ wearSlot\(\);/); assert.match(fnBody(UI, 'wearSlot'), /data-rx="wear"/);
-  const wh = fnBody(UI, 'wearHTML'); assert.match(wh, /<label class="rx-lab" for="rxWear">/); assert.match(wh, /maxlength="' \+ LIM\.wear \+ '"/); assert.match(wh, /data-rx="wearPic"/); assert.match(wh, /data-rx="wearClear"/); assert.match(wh, /primary\('wearOk', t\('lookDone'\)\)/);
+  assert.match(fnBody(UI, 'comp'), /say: C\.sayMode\(o\.say\), wear: C\.line\(o\.wear, LIM\.wear\), wearPic: o\.wearPic === true,/);
+  assert.match(fnBody(UI, 'slotsHTML'), /\+ spotSlot\(\) \+ wearSlot\(\);/); assert.match(fnBody(UI, 'wearSlot'), /mini\('wear', /);
+  const wh = fnBody(UI, 'wearHTML'); assert.match(wh, /<label class="rx-lab" for="rxWear">/); assert.match(wh, /maxlength="' \+ LIM\.wear \+ '"/); assert.match(wh, /ownPic\('wear:comp', c\.wearPic, 'wearPic', 'wearPicOut'/); assert.match(wh, /choice\('wearSelf', /); assert.match(wh, /choice\('wearLike', /); assert.match(wh, /primary\('wearOk', t\('lookDone'\)\)/);
   assert.match(fnBody(UI, 'wearOk'), /if \(v && !C\.wearOf\(v\)\) \{ if \(e\) e\.textContent = t\('lookBad'\); return; \}/); assert.match(fnBody(UI, 'wipe'), /del\('wear:' \+ id\);/);
   const mp = fnBody(UI, 'makePic'); assert.match(mp, /wear: d\.wear \|\| undefined, wearPic: clothes \? true : undefined\}\);/, 'sent only where there is one');
   const sc = fnBody(UI, 'script'); assert.match(sc, /var same = C\.words\(said\) >= LIM\.minWords;/); assert.match(sc, /src: same \? undefined : src, mode: same \? 'same' : undefined, said: same \? said : undefined\}/);
@@ -400,5 +401,5 @@ test('every new word is there in English, German and Spanish, in plain words, an
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, connect-core.js 8, handoff.js 7. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=9">', '<script src="remix-core.js?v=12"></script>', '<script src="remix.js?v=15"></script>', '<script src="connect-core.js?v=10"></script>', '<script src="connect.js?v=9"></script>', '<script src="handoff.js?v=9"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=10">', '<script src="remix-core.js?v=13"></script>', '<script src="remix.js?v=16"></script>', '<script src="connect-core.js?v=11"></script>', '<script src="connect.js?v=9"></script>', '<script src="handoff.js?v=10"></script>']) assert.ok(HTML.includes(tag), tag);
 });

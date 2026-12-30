@@ -30,7 +30,7 @@ test('when a part did not load, the page stands without its door', () => {
 });
 test('the taps open the screens, the button is big enough, and it is written down', () => {
   const H = R('studio/home.js'), css = R('studio/hub.css');
-  assert.match(H, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\);/); assert.match(H, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
+  assert.match(H, /if \(k === 'remix'\) return W\.StudioRemix && W\.StudioRemix\.open\(\{format: 'talk'\}\);/ /* 30 Dec 2026: the door says which sort. Before: open() */); assert.match(H, /if \(k === 'connect'\) return W\.StudioConnect && W\.StudioConnect\.open\(\);/);
   assert.match(css, /\.bx-t\.cs-mk\{[^}]*min-height:78px/); assert.match(css, /\.cs-all\{[^}]*min-height:44px/);
   assert.match(R('DECISIONS.md'), /what the Studio can make stands on the Studio page/);
 });

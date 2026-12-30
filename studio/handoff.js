@@ -67,7 +67,7 @@
   function billHTML(j) {
     var reps = j.reports || {}, l = ['official', 'final', 'preview'].filter(function (k) { return reps[k]; }); if (!l.length) return '';
     return '<section class="ho-bill" aria-label="' + esc(t('rcT')) + '"><h2>' + esc(t('rcT')) + '</h2>' + l.map(function (k) {
-      var c = C.costOf(reps[k], k, L);
+      var c = C.costOf(reps[k], k, L, mute(j));
       return (l.length > 1 ? '<h3>' + esc(t(k === 'preview' ? 'pgPrev' : 'pgOff')) + '</h3>' : '') + '<p class="ho-line">' + esc(c.line) + '</p><dl>' + c.rows.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>'; }).join('') + '</section>';
   }
   /* the words follow somebody's viral video: that is said, with the way to it */
@@ -82,7 +82,7 @@
     var v = film(j, 'official') || film(j, 'preview') || film(j), all = pics(j), old = v && film(j, 'official') ? film(j, 'preview') : null, off = !!film(j, 'official');
     if (!v && !all.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>' + delBtn();
     return lead(off ? 'ofLead' : 'hoReady') + (v ? video(v) : picsHTML(all)) + msg() +
-      btn('save', t(v ? 'hoSave' : 'hoSavePic'), 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') + fromHTML(j) + billHTML(j) +
+      (v && clean(j) ? btn('text', TX('txtOn'), 'ld-btn--primary', '', {off: ST.busy === 'text'}) : '') + btn('save', t(v ? 'hoSave' : 'hoSavePic'), v && clean(j) ? 'ld-btn--glass' : 'ld-btn--primary') + btn('post', t('hoPost'), 'ld-btn--glass') + fromHTML(j) + billHTML(j) +
       (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
   function prevHTML(j) {
@@ -91,7 +91,7 @@
       CN.alHTML() + '<p class="ho-fine">' + esc(t('pvNo')) + '</p>' + btn('save', t('pvSave'), 'ld-btn--glass') + (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + delBtn();
   }
   function stepsHTML(b) {
-    var l = b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading'], W0 = C.WORK, at = W0.indexOf(b.stage);
+    var l = (b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading']).filter(function (k) { return k !== 'voiceover' || !b.mute; }), W0 = C.WORK, at = W0.indexOf(b.stage);      /* 30 Dec 2026: nobody speaks in a silent video */
     if (l.indexOf(b.stage) < 0) l = l.concat([b.stage]).sort(function (x, y) { return W0.indexOf(x) - W0.indexOf(y); });
     return '<ol class="ho-steps">' + l.map(function (k) {
       var i = W0.indexOf(k), was = i < at, is = i === at;
@@ -103,7 +103,7 @@
       '<p class="ho-clock"><b id="hoClock">' + (still ? '0:00' : clock(b.sec)) + '</b><span id="hoAbout">' + esc(aboutOf(b)) + '</span></p>';
   }
   function makeHTML(j) {
-    var b = bar(j) || {}, q = b.quiet;
+    var b = bar(j) || {}, q = b.quiet; b.mute = mute(j);
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : pics(j);
     return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
@@ -249,6 +249,22 @@
       var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || (f.kind === 'video' ? 'lowispike.mp4' : 'lowispike.jpg'); D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     }, function () { say(t('hoGone')); });
   }
+  /* 30 Dec 2026: a silent video that came without text. Its text goes on with the Studio's own tool: the video lies there as one piece,
+     the text is on it already and can be moved, made bigger, changed. The same video is never put there twice. */
+  function mute(j) { return !!(j && j.payload && j.payload.format === 'text'); }
+  function clean(j) { return mute(j) && j.payload.burn === false && !!(W.StudioVM && W.StudioVM.whole && W.StudioHome && W.StudioHome.part) && !!film(j, 'official'); }
+  function TX(k) { var R = W.StudioRemixCore; return R ? R.t(k, L) : t('hoSave'); }
+  var TKEY = 'lowi.studio.ho.text.v1';
+  function text(j) {
+    var f = j && film(j, 'official'), me = ST, V = W.StudioVM, had = {}, r; if (!f || !clean(j) || text.on) return; text.on = true;
+    try { had = JSON.parse(localStorage.getItem(TKEY) || '{}') || {}; } catch (e) { }
+    if (me) { me.busy = 'text'; me.msg = ''; paint(true); } r = j.reports || {}; var say0 = (r.official || {}).words || (r.preview || {}).words || j.payload.words || '';
+    var end = function (ok) { text.on = false; if (ST === me && me) { me.busy = ''; me.msg = ok ? '' : t('hoGone'); paint(true); } else if (!ok && S.toast) S.toast(t('hoGone')); };
+    return V.ready().then(function () {
+      if (had[j.id] && V.roll(had[j.id])) return V.pick(had[j.id]);
+      return CN.fileBlob(f.url).then(function (b) { return V.whole(new File([b], tidy(j.title || 'video').slice(0, 40) + '.mp4', {type: 'video/mp4'}), say0); }).then(function (id) { had[j.id] = id; try { localStorage.setItem(TKEY, JSON.stringify(had)); } catch (e) { } });
+    }).then(function () { end(true); W.StudioHome.part(0); }, function () { end(false); });
+  }
   function drop(b, f) { var a = D.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = f.name || 'lowispike.jpg'; D.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); }
   function savePics() {
     var me = ST, l = shots(job()); if (!l.length || me.busy) return; var k = l.map(function (f) { return f.path || f.name; }).join(); me.busy = 'pics'; me.msg = ''; paint(true);
@@ -290,6 +306,7 @@
     if (k === 'open') { if (!ST.copied) copy(); return openApp(e); }      /* the sentence is on the clipboard either way */
     if (k === 'chat') return openApp(e);
     if (k === 'again') { if (ST.had0) { var id = ST.job, gone = ST.onGone, close = ST.onClose0; P.close(PID); return open({job: id, onGone: gone, onClose: close}); } return start(); }
+    if (k === 'text') return text(job());
     if (k === 'save') return save();
     if (k === 'pics') return savePics();
     if (k === 'post') return post();
@@ -313,5 +330,5 @@
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
     var b = C.barOf(j, Date.now()); return b && b.on ? t('st_' + b.stage) : j.state === 'approved' ? t('pvOkT') : '';
   }
-  var api = W.StudioHandoff = {_go: go, line: line, open: open, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
+  var api = W.StudioHandoff = {_go: go, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t};
 })();

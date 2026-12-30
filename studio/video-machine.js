@@ -193,6 +193,16 @@
       .then(function () { keep(); refresh('add'); }, function () { ADDING = 0; S.toast('✕'); refresh('add'); });
   }
 
+  /* 30 Dec 2026: one finished video as ONE part with its text on it (a silent AI video that came without text, studio/handoff.js).
+     -> its id; it lies in "My clips" like every other one */
+  function whole(file, text) {
+    return (LOADED ? Promise.resolve() : loadRolls()).then(function () { return meta(file); }).then(function (m) {
+      if (!(m.dur >= 2)) throw new Error('video');
+      var o = {id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: file.name, blob: file, dur: m.dur, thumb: m.thumb, ts: Date.now()}; rolls.unshift(o); st.sel = o.id;
+      return bPut(o).then(function () { useRoll(o.id); recut(o.id, {whole: true}); setText(o.id, 0, String(text || '').slice(0, 600)); refresh('add'); return o.id; });
+    });
+  }
+
   function acc() { return W.StudioAcc && StudioAcc.cur ? StudioAcc.cur() : null; }
   function accSave() { try { if (W.StudioAcc && StudioAcc.save) StudioAcc.save(); } catch (e) { } }
   function cover(ctx, v, w, h) { var vw = v.videoWidth || w, vh = v.videoHeight || h, k = Math.max(w / vw, h / vh), dw = vw * k, dh = vh * k; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); ctx.drawImage(v, (w - dw) / 2, (h - dh) / 2, dw, dh); }
@@ -467,7 +477,7 @@
   W.StudioVM = {
     ready: function () { return loadRolls().then(function () { refresh('load'); }); }, loaded: function () { return LOADED; },
     rolls: function () { return rolls; }, blob: function (id) { return bGet(id); },   /* 27 Dec 2026: the clip itself, for a sharp picture of the person (studio/remix.js useMine) */
-    adding: function () { return ADDING; }, add: addFiles, del: del,
+    adding: function () { return ADDING; }, add: addFiles, whole: whole, del: del,
     sel: function () { var ss = sess(); return ss ? ss.id : ''; }, pick: function (id) { var ok = useRoll(id); refresh('pick'); return ok; },
     parts: function () { var ss = sess(); return ss ? ss.clips : []; }, partsOf: function (rid) { return st.cuts[rid] || []; },
     secOf: function (rid) { return lenOf(rid || st.sel); }, cut: function (n) { var ss = sess(); if (!ss) return null; var nx = cutTo(ss.id, n); FR = []; refresh('cut'); return nx; },

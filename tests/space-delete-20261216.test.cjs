@@ -166,7 +166,7 @@ test('roll: the B-roll\'s own delete (file, cut parts, shelf); only gone when th
   assert.equal(await broken.SP.remove(a, 'roll', 'b2'), false);
   const VM = R('studio/video-machine.js');
   assert.match(VM, /var bDel = function \(id\) \{ return tx\('readwrite', function \(s\) \{ s\.delete\(id\); \}\)\.then\(function \(\) \{ return mDelRoll\(id\); \}\); \};/, 'the stored video and its cut parts');
-  assert.match(VM, /add: addFiles, del: del,/);
+  assert.match(VM, /add: addFiles, whole: whole, del: del,/ /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): whole = one finished video as one part. Before: without it */);
 });
 
 /* studio/accounts.js for real, on a small fake phone */

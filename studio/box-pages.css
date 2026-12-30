@@ -71,3 +71,6 @@ html.st-hub .rx-page :is(.rx-k,.rx-see b,.rx-saylab b,.rx-now.rx-from){font-size
 html.st-hub :is(#aiuse,#amFood).view.on{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch}html.st-hub :is(#aiuse,#amFood) .vbody{overflow:visible}
 html.st-hub :is(#aiuse,#amFood) .vtop{position:sticky;top:0;z-index:3;background:linear-gradient(180deg,#030f1b 68%,rgba(3,15,27,0))}
 html.st-hub .rx-grid .tile{border-radius:14px;border:1px solid rgba(197,155,255,.46);box-shadow:0 0 13px -5px rgba(197,155,255,.66)}
+/* 30 Dec 2026: one part with its text: no circles for controls, and no arrows where there is only one part */
+html.st-hub .st-partpg .st-pflip{border-radius:14px}html.st-hub .st-partpg .st-pnav.is-one .st-pflip{display:none}
+html.st-hub .st-partpg .st-pa i{border-radius:16px}

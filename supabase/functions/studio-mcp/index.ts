@@ -599,7 +599,7 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
     }
     /* done: the preview, the official video or stills come back */
     const files: Row[] = [], vids = list("video_url"), pics = list("image_url"), sent = list("uploaded"), said = arg("kind") || arg("phase");
-    const rep: Row = {}; for (const k of ["images", "videos", "credits", "money", "currency", "account", "script", "voice", "voice_kind", "voice_id"]) rep[k] = arg(k); const report = CC.reportOf(rep) as Row;
+    const rep: Row = {}; for (const k of ["images", "videos", "credits", "money", "currency", "account", "script", "voice", "voice_kind", "voice_id", "words"]) rep[k] = arg(k); const report = CC.reportOf(rep) as Row;
     if (!vids.length && !pics.length && !sent.length) {
       if (Object.keys(report).length && (await call("studio_job_report", { p_uid: uid, p_id: job.id, p_phase: CC.phaseOf(job.state === "approved" && !said ? { ...job, state: "preview_ready" } : job, said), p_report: report })) === true) return passOut(200, { ok: true, report });
       return passOut(400, { error: "nothing_sent", note: "Add video_url=<https address of the finished MP4> (or image_url=, or uploaded=<file name>) to this address." });
@@ -614,7 +614,7 @@ async function pass(req: Request, token: string, act: string): Promise<Response>
     if (r.error === "not_checked") { const g = (r.gate || {}) as Row; return passOut(409, { error: "not_checked_yet", note: r.why, questions: g.missing, pictures_here: g.stills, pictures_needed: g.needs, ...(r.kept ? { kept: r.kept } : {}), now: CC.nowOf(job) }); }
     if (r.bad) return passOut(422, { ...(r.bad as Row), state: job.state, now: CC.nowOf(job) });      /* too large, not whole, wrong length: the numbers are in the answer and the job stays as it was */
     if (r.error) return passOut(r.why ? 400 : 500, { error: r.error, note: r.why || "Open the address once more." });
-    const miss = ["images", "videos", "credits", "money"].filter((k) => typeof report[k] !== "number").concat(report.voice ? [] : ["voice"]), film = vids.length > 0 || files.some((f) => f.kind === "video");
+    const miss = ["images", "videos", "credits", "money"].filter((k) => typeof report[k] !== "number").concat(report.voice || CC.isMute(job.payload) ? [] : ["voice"]), film = vids.length > 0 || files.some((f) => f.kind === "video");
     return passOut(200, { ok: true, state: r.state, kept: r.kept, now: r.now, say_to_your_person: r.say, ...(film && miss.length ? { still_missing: miss, add_it: CC.passUrl(URL0, token) + "/done?job=" + job.id + "&kind=" + CC.phaseOf(job, said) + "&images=&videos=&credits=&money=&account=&script=&voice=&voice_kind=" } : {}) });
   } catch (_e) { return passOut(503, { error: "temporarily_unavailable", try: "Open the address again in a minute." }); }
 }
@@ -697,7 +697,7 @@ async function app(req: Request): Promise<Response> {
       /* 29 Dec 2026 (night): a food video carries the 3 best viral scripts of the swipe file, in full, in the person's language */
       const w = kind === "food_video" ? await wordsFor(me.uid, me.owner) : null;
       /* night: where it is filmed is decided when the video is ordered, so a later change of the place never touches it */
-      b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like);
+      b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like, typeof b.where === "string" ? b.where : "");
       const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
@@ -727,7 +727,7 @@ async function app(req: Request): Promise<Response> {
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         /* the page needs who said it first, not the whole scripts */
-        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
+        j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, link: x.link, views: x.views, hook: x.hook })) };
       });
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       return out(req, 200, { jobs, offer, always: always === true, expect: expect || {}, now: new Date().toISOString() });

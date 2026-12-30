@@ -168,7 +168,7 @@ test('the look: 3 tiles across at 9:16, the big red button in its own compartmen
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the folder is a tray of six columns, a tile takes two; the button is 84 px and no longer lies over the page. Before: .cs-grid of three, .cs-recw fixed with 108 px kept free under it, 76 px. */
   assert.match(HUB, /\.cs-grid>\.cs-cell\{grid-column:span 2\}/);
   assert.match(HUB, /\.cs-tile\{[^}]*aspect-ratio:9\/16/);
-  assert.doesNotMatch(HUB, /cs-recw/); assert.match(HUB, /\.bx-t\.cs-film\{grid-row:span 2;/);
+  assert.doesNotMatch(HUB, /cs-recw/); assert.match(HUB, /\.bx-t\.cs-film\{grid-row:span 3;/ /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"): three AI videos beside it. Before: span 2 */);
   assert.match(HUB, /\.cs-rec\{[^}]*width:84px;height:84px;[^}]*border:4px solid #fff/); assert.match(HUB, /\.cs-rec span\{[^}]*background:linear-gradient\(160deg,#ff5b5b,#e5143c\)/);
   assert.match(HUB, /\.bx-t\.cs-fold\{[^}]*min-height:78px/); assert.doesNotMatch(HUB, /\.cs-stat\b/); assert.match(HUB, /\.cs-name\{[^}]*min-height:44px/); assert.match(HUB, /\.bx-btn\.cs-eb\{[^}]*min-height:48px/); assert.match(HUB, /button\.cs-handle\{[^}]*min-height:44px/);
   assert.doesNotMatch(HUB, /\.cs-rec span\{[^}]*transition/, 'nothing on the button moves by itself; the press is the compartment\'s, bento.css, which answers Reduce Motion');

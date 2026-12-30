@@ -660,7 +660,7 @@
   function partPage(i) {
     var cs = parts(), c = cs[i]; if (!c) return; PARTI = i; var r = rid(), v = VM(), sec = c.sec || Math.round(c.end - c.start);
     var pf = v.pref(), ttl = v.title(), txt = String(c.text || ''), on = W.StudioAcc.isLiked(txt), why = whyText(c);
-    var html = '<div class="st-pp"><div class="st-pnav"><button type="button" class="ld-icon-btn st-pflip" data-p="prev" aria-label="' + esc(t('prevP')) + '"' + (i ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('back') : '‹') + '</button>' +
+    var html = '<div class="st-pp"><div class="st-pnav' + (cs.length < 2 ? ' is-one' : '') + '"><button type="button" class="ld-icon-btn st-pflip" data-p="prev" aria-label="' + esc(t('prevP')) + '"' + (i ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('back') : '‹') + '</button>' +
       '<div class="st-prev"><canvas id="stPcv" width="472" height="840" aria-label="' + esc(t('partA', {k: i + 1})) + '"></canvas></div>' +
       '<button type="button" class="ld-icon-btn st-pflip" data-p="next" aria-label="' + esc(t('nextP')) + '"' + (i < cs.length - 1 ? '' : ' disabled') + '>' + (W.LowiDesign ? W.LowiDesign.icon('chev') : '›') + '</button></div>' +
       '<p class="st-pline" aria-live="polite" hidden></p>' +
@@ -677,6 +677,7 @@
       '<p class="ld-note">' + esc(t('lookNote')) + '</p>' +
       '<div class="ld-list"><button type="button" class="ld-row st-row" data-p="rec"' + (txt.trim() ? '' : ' disabled') + '><span class="ld-row-ico">' + ic('rec') + '</span><span class="ld-row-tx"><b>' + esc(t('recSay')) + '</b></span>' + chev() + '</button></div></div>';
     P.push('part', {title: t('partT', {k: i + 1, s: sec}), html: html, cls: 'st-partpg', onClose: function () { PARTI = -1; soon(); }, render: function (body) { wirePart(body, r, i); }});
+    if (v.frames) v.frames();      /* 30 Dec 2026: opened from a finished AI video the grid was never drawn, so the part had no picture */
     partLine();
   }
   /* "Why this text" from the part's own why: built again whenever its text changes (review, 10 Dec 2026: it kept the old text's donor
@@ -907,7 +908,8 @@
     if (k === 'members') return W.StudioMember && W.StudioMember.admin && W.StudioMember.admin();
     if (k === 'aiuse') return W.StudioAiUse && W.StudioAiUse.open();
     if (k === 'aimore') return aiMorePage();
-    if (k === 'remix') return W.StudioRemix && W.StudioRemix.open();
+    if (k === 'remix') return W.StudioRemix && W.StudioRemix.open({format: 'talk'});
+    if (k === 'remixt') return W.StudioRemix && W.StudioRemix.open({format: 'text'});   /* 30 Dec 2026: nobody talks, the text says it */
     if (k === 'connect') return W.StudioConnect && W.StudioConnect.open();
     if (k === 'pme') return W.StudioAiMedia && W.StudioAiMedia.openMe();
     if (k === 'pfood') return W.StudioAiMedia && W.StudioAiMedia.openFood();

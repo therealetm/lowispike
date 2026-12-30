@@ -502,3 +502,9 @@ Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech
 ## 30 Dec 2026: the one notice
 
 `notice.js` (`window.LowiNotice`: `show`, `close`, `box`, `inner`, `kindOf`) and `notice.css` are loaded by `index.html`, `studio/index.html`, `u/index.html` and `fakeaway/index.html`, after `read-time-core.js`. The element is `#toast` directly under `<body>`. `toast()`, `R2.toast()` and `STUDIO.toast()` all end there. `box()` returns the markup of the red box inside a page. A page with its own bar at the bottom adds that bar to `BARS` in `notice.js`, or marks it `data-foot`. `page-guide.js` (the page editor) keeps its message inside its own foot, with the same look.
+
+## 30 Dec 2026 (night): tips and food names
+
+- `food-names-core.js` (`LowiFoodNames`): `name` / `english` for the shopping list as before; `say(name, lang)` and `portion(text, lang)` for what the photo check wrote. Loaded by the app, `u/index.html` (before `meal-detail-core.js`) and the Studio.
+- `meal-detail-core.js` `fitFor(name, items, l, used)`: the tip for one food seen next to the others; `flags()` calls it with the lines already used.
+- `studio/food-video-core.js` `mealOf` / `meals`: a posted meal out of a `messages` row (same format as `community-chat-core.js` `meal()`, kept equal by a test); `studio/ai-media.js` `loadMeals`, `mealsBox`, `takeMeal`, `chooser`.

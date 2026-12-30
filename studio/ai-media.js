@@ -222,7 +222,7 @@
     /* 29 Dec 2026: no members' door in front of it any more: the food video is made on the phone and is for everyone */
     var el = D.getElementById('amFood'); if (!el) { el = D.createElement('section'); el.id = 'amFood'; el.className = 'view'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); D.body.appendChild(el); }
     FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
-    el.classList.add('on'); paintFood(); loadMade(); loadJobs(); var fd = FD;
+    el.classList.add('on'); SHOW = 6; paintFood(); loadMade(); loadJobs(); loadMeals(); var fd = FD;
     signed().then(function (ok) { if (FD === fd && !ok) { fd.guest = true; paintFood(); } });
     if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
   }
@@ -244,6 +244,7 @@
      what is on the plate and every video are compartments with their own colour. The words and the order of the page stayed. */
   var SV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
     DISH = SV + '<path d="M3 12h18a9 9 0 0 1-6 7.5V21H9v-1.5A9 9 0 0 1 3 12z"/><path d="M8 8c0-2 1.5-2 1.5-4M12.5 8c0-2 1.5-2 1.5-4"/></svg>', FILM = SV + '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M10 9.2v5.6l5-2.8z" fill="currentColor"/></svg>',
+    CAM = SV + '<path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.4" r="3.4"/></svg>',
     WAIT = SV + '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 5 8 5.5 8 8.5s-8 3.5-8 8.5M16 3.5c0 5-8 5.5-8 8.5s8 3.5 8 8.5"/></svg>';
   function row(am, id, title, sub, on, k) { return '<button type="button" class="am-row bx-t bx-low bx-k-' + k + '" ' + am + ' data-id="' + esc(id) + '"><i class="bx-i" aria-hidden="true">' + (on ? FILM : WAIT) + '</i><span><b>' + esc(title) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><em aria-hidden="true">›</em></button>'; }
   function paintFood() {
@@ -261,17 +262,18 @@
         (FD.out.text ? '<label>' + esc(ft('said')) + '</label><p class="note">' + esc(FD.out.text) + '</p>' : '') +
         '<div class="am-two"><button class="btn" data-am="vagain">' + esc(ft('again')) + '</button><button class="btn" data-am="vdel">' + esc(ft('del')) + '</button></div>';
     } else {
-      h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(t('otherFood')) + '</button>') + '</div>'
-          : busy ? '' : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
+      h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(MEALS && MEALS.length ? ft('otherM') : t('otherFood')) + '</button>') + '</div>'
+          : busy ? '' : MEALS && MEALS.length ? mealsBox() : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
         (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
         (FD.food && !busy && (FD.busy === 'plan' || FD.hand) ? (FD.unread && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') + plateBox() : FD.steps.length && !busy ? '<section class="am-parts bx-t bx-k-green"><h2>' + esc(FD.title) + '</h2><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + '\u00a0✕</button>'; }).join('') + '</div></section>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
-        (free() && FD.food && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '') +
         /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
            the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
         (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioPlan ? W.StudioPlan.lineHTML(W.StudioPlan.get().more ? W.StudioConnectCore.PLAN.food : W.StudioConnectCore.PLAN.sec) : '') + (W.StudioMe ? W.StudioMe.card() : '') : '') +
-          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>' : '');
+          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>' : '') +
+        /* 30 Dec 2026: the button that makes the video comes first, what the Creator Studio adds stands under it */
+        (free() && FD.food && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '');
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
@@ -283,10 +285,35 @@
     if (others.length && !busy) h += '<div class="bx-h"><h2>' + esc(ft('made')) + '</h2></div><div class="am-made">' + others.map(function (x) { return row('data-am="vopen"', x.id, x.title || t('foodT'), x.secs ? Math.round(x.secs) + ' s' : '', true, 'amber'); }).join('') + '</div>';
     el.innerHTML = h + '</div>';
   }
-  function pickFood() {
-    pick().then(function (f) { if (!f) return; return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.steps = []; FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.plate = ''; FD.hand = false; FD.unread = false; FD.busy = free() ? '' : 'plan'; FD.ac = W.AbortController ? new AbortController() : null; paintFood();
+  /* 30 Dec 2026: the meals the person already posted, as pictures to tap (three in a row, six first). A tap takes the photo, its name and what
+     the photo check saw on the plate, so the next thing on the screen is the button that makes the video. */
+  var MEALS = null, SHOW = 6;
+  function loadMeals() {
+    var fd = FD, C = FC(), sb = S.sb && S.sb(); if (!sb || !C || !C.meals) return;
+    sb.auth.getSession().then(function (r) { var u = r && r.data && r.data.session && r.data.session.user; if (!u) return null;
+      return sb.from('messages').select('id,user_id,body,meal,created_at').eq('room', 'all').eq('user_id', u.id).like('body', '\u{1F37D} %').order('created_at', {ascending: false}).limit(60); })
+      .then(function (r) { if (!r || r.error) return; MEALS = C.meals(r.data, L, W.LowiFoodNames); if (FD === fd && !fd.food && !fd.out) paintFood(); }).catch(function () { });
+  }
+  function mealsBox() {
+    var l = MEALS || [], up = '<button type="button" class="am-up" data-am="ffood"><i class="bx-i" aria-hidden="true">' + CAM + '</i><span><b>' + esc(ft('upT')) + '</b><small>' + esc(ft('upS')) + '</small></span></button>';
+    return '<section class="am-meals bx-t bx-top bx-k-amber"><h2>' + esc(ft('pickQ')) + '</h2>' + up + '<div class="am-grid">' + l.slice(0, SHOW).map(function (m, i) {
+      return '<button type="button" class="am-meal" data-am="fmeal" data-i="' + i + '" aria-label="' + esc(ft('mealA', {d: m.name})) + '"' + (FD.taking ? ' disabled' : '') + '><span class="am-mp' + (FD.taking === m.src ? ' is-on' : '') + '"><img alt="" loading="lazy" decoding="async" src="' + esc(m.src) + '"></span><b>' + esc(m.name) + '</b></button>'; }).join('') + '</div>' +
+      (l.length > SHOW ? '<button type="button" class="btn" data-am="fmore">' + esc(ft('moreM')) + '</button>' : '') + '</section>';
+  }
+  function takeMeal(i) {
+    var fd = FD, m = (MEALS || [])[i]; if (!fd || !m || fd.taking) return; fd.taking = m.src; paintFood();
+    fetch(m.src).then(function (r) { if (!r.ok) throw new Error('photo'); return r.blob(); }).then(function (bl) { if (FD !== fd) return; fd.taking = ''; return takeFood(bl, m); })
+      .catch(function () { if (FD !== fd) return; fd.taking = ''; paintFood(); S.toast(ft('mealNo'), {kind: 'err'}); });
+  }
+  function chooser() { var fd = FD; if (fd.ac) { fd.ac.abort(); fd.ac = null; } freeUrls(fd); fd.food = ''; fd.big = ''; fd.cut = ''; fd.title = ''; fd.steps = []; fd.spots = null; fd.box = null; fd.job = null; fd.out = null; fd.busy = ''; fd.plate = ''; fd.hand = false; fd.unread = false; fd.stopped = false; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; }
+  function pickFood() { pick().then(function (f) { if (f) return takeFood(f); }); }
+  /* m: a posted meal. With its foods known there is nothing left to read; with only its name, the name stands in the field */
+  function takeFood(f, m) {
+    if (m && m.steps.length) return b64(f, 1024).then(function (d) { if (!FD) return; freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.title = m.name; FD.steps = m.steps.slice(); FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.plate = ''; FD.hand = false; FD.unread = false; FD.read = true; FD.busy = ''; paintFood(); FD.el.querySelector('.vbody').scrollTop = 0;
+      return b64(f, 2048).then(function (g) { if (FD && FD.food === d) FD.big = g; }).catch(function () { }); });
+    return b64(f, 1024).then(function (d) { freeUrls(FD); FD.food = d; FD.big = ''; FD.cut = ''; FD.steps = []; FD.spots = null; FD.box = null; FD.out = null; FD.job = null; FD.stopped = false; FD.plate = m ? m.name : ''; FD.hand = false; FD.unread = false; FD.busy = free() ? '' : 'plan'; FD.ac = W.AbortController ? new AbortController() : null; paintFood();
       b64(f, 2048).then(function (g) { if (FD && FD.food === d) FD.big = g; }).catch(function () { });   /* a sharper copy for the film: the food is cut out of the photo and shown large */
-      return ensure().then(function (ok) { if (FD) FD.guest = !ok; if (free()) throw new Error('members_only'); return call({action: 'plan', room: 'studio', food: d, spots: true, lang: L}, FD.ac ? FD.ac.signal : undefined); }).then(function (j) { FD.ac = null; FD.hand = false; FD.unread = false; FD.read = true; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; FD.box = j.box && typeof j.box === 'object' ? j.box : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { if (!FD || FD.food !== d) return; FD.ac = null; FD.unread = !free(); FD.hand = true; if (!FD.plate) typed(''); }); }); }).then(cutFood).then(function () { if (!FD) return; FD.busy = ''; var f = D.activeElement, on = f && f.id === 'amPlate', at = on ? f.selectionStart : 0; paintFood(); if (on && (f = D.getElementById('amPlate'))) { f.focus({preventScroll: true}); try { f.setSelectionRange(at, at); } catch (e) { } } });
+      return ensure().then(function (ok) { if (FD) FD.guest = !ok; if (free()) throw new Error('members_only'); return call({action: 'plan', room: 'studio', food: d, spots: true, lang: L}, FD.ac ? FD.ac.signal : undefined); }).then(function (j) { FD.ac = null; FD.hand = false; FD.unread = false; FD.read = true; FD.title = j.title || ''; FD.steps = (j.steps || []).slice(0, 6); FD.spots = Array.isArray(j.spots) ? j.spots : null; FD.box = j.box && typeof j.box === 'object' ? j.box : null; if (!FD.steps.length) throw new Error('empty'); }).catch(function () { if (!FD || FD.food !== d) return; FD.ac = null; FD.unread = !free(); FD.hand = true; if (!FD.plate) typed(''); else if (m && FD.plate === m.name) { typed(m.name); FD.title = m.name; } }); }).then(cutFood).then(function () { if (!FD) return; FD.busy = ''; var f = D.activeElement, on = f && f.id === 'amPlate', at = on ? f.selectionStart : 0; paintFood(); if (on && (f = D.getElementById('amPlate'))) { f.focus({preventScroll: true}); try { f.setSelectionRange(at, at); } catch (e) { } } });
   }
   /* the picture shown before the tap is the cut that will be filmed (the food, without a screenshot's bars), so nothing surprises in the video */
   function cutFood() {
@@ -375,8 +402,11 @@
     if (k === 'vsave2') return share(ME.vid.blob, 'lowispike-ai-video.mp4');
     if (k === 'use') { var u = ME.img, cb = ME.o.onUse; ME = null; S.dlgClose(); return toBlob(u).then(function (bl) { cb(bl); }); }
     if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
-    if (k === 'fclose') { if (FD) { freeUrls(FD); FD.el.classList.remove('on'); FD = null; } return; }
-    if (k === 'ffood') return pickFood();
+    if (k === 'fclose') { var jb = FD && FD.job; if (FD && FD.food && MEALS && MEALS.length && !(jb && !jb.err)) return chooser();   /* Back is one step: to the meals */
+      if (FD) { freeUrls(FD); FD.el.classList.remove('on'); FD = null; } return; }
+    if (k === 'ffood') return FD.food && MEALS && MEALS.length ? chooser() : pickFood();
+    if (k === 'fmeal') return takeMeal(+b.dataset.i);
+    if (k === 'fmore') { SHOW += 12; return paintFood(); }
     if (k === 'sdel') { var di = +b.dataset.i; FD.steps.splice(di, 1); if (FD.spots) FD.spots.splice(di, 1); paintFood(); var was = FD.cut, fdc = FD; return cutFood().then(function () { if (FD === fdc && fdc.cut !== was) paintFood(); }); }
     if (k === 'vmake') return makeFood();
     if (k === 'vin') return W.StudioMember && W.StudioMember.sheet ? W.StudioMember.sheet('ai') : door();
@@ -391,6 +421,8 @@
     if (k === 'vsheet') return FD.out && FD.out.sheet ? share(FD.out.sheet, 'lowispike-food-all.jpg') : null;
   });
 
+  /* a photo that was deleted since: its tile goes, never an empty box */
+  D.addEventListener('error', function (e) { var b = e.target && e.target.closest && e.target.closest('.am-meal'); if (b) b.hidden = true; }, true);
   D.addEventListener('input', function (e) { if (e.target && e.target.id === 'amPlate') typed(e.target.value); });
 
   var css = D.createElement('style');
@@ -398,6 +430,8 @@
     '.am-faces{display:flex;gap:8px;margin:6px 0 10px}.am-face{position:relative;width:74px;height:98px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#1b2233 center/cover;color:#fff;font:600 13px system-ui}.am-face b{position:absolute;top:3px;right:5px;text-shadow:0 1px 3px #000}.am-add{display:grid;place-items:center;padding:6px;border-style:dashed}' +
     '.am-out{display:block;width:62%;margin:12px auto 0;aspect-ratio:9/16;object-fit:cover;border-radius:16px}.am-food{display:flex;flex-direction:column;gap:6px}.am-food>.note{margin:4px 4px 8px}.am-src{width:38%;max-height:132px;object-fit:cover;align-self:center;border-radius:14px}.am-plate{display:flex;align-items:center;gap:12px;padding:8px}.am-plate .btn{flex:1;min-width:0}.am-plate .am-src:only-child{margin:0 auto}.am-parts .f-pls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}.am-parts .f-pls .pl-chip[aria-pressed=true]{min-height:44px;padding:6px 10px;border-radius:11px;border:1px solid rgba(155,227,138,.5);background:#10180f;color:#fff;font-size:15px;line-height:1.2;text-align:left;overflow-wrap:anywhere}.am-parts h2{margin:2px 4px 2px;font-size:18px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.am-parts .note{margin:0 4px 8px}' +
     '.am-pickf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;padding:20px 16px;text-align:center}.am-pickf .bx-i{width:72px;height:72px;border-radius:20px;margin-bottom:6px}.am-pickf b{font-size:21px;line-height:1.2;font-weight:800}.am-pickf small{font-size:15px;line-height:1.35;color:rgba(255,255,255,.86)}' +
+    '.am-meals{padding:14px 12px 12px}.am-meals h2{margin:0 2px 12px;font-size:20px;line-height:1.2;font-weight:800}.am-up{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:10px 12px;margin:0 0 12px;border-radius:14px;border:1.5px dashed rgba(255,190,110,.7);background:rgba(255,190,110,.1);color:#fff;font:inherit;text-align:left}.am-up .bx-i{flex:none;width:46px;height:46px}.am-up span{display:grid;gap:2px}.am-up b{font-size:17px;font-weight:800}.am-up small{font-size:14px;color:rgba(255,255,255,.84)}' +
+    '.am-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.am-meal{display:grid;gap:6px;align-content:start;min-width:0;padding:0;border:0;background:none;color:#fff;font:inherit;text-align:left}.am-meal[hidden]{display:none}.am-mp{display:block;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1.5px solid rgba(255,190,110,.5);background:#1a1510}.am-mp img{display:block;width:100%;height:100%;object-fit:cover}.am-mp.is-on{border-color:#5eead4;box-shadow:0 0 0 2px #5eead4,0 0 18px rgba(94,234,212,.6)}.am-meal:disabled .am-mp:not(.is-on){opacity:.45}.am-meal b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:0 2px;font-size:14px;line-height:1.25;font-weight:650;overflow-wrap:break-word;hyphens:auto}.am-meals>.btn{width:100%;margin-top:12px}' +
     '.am-strip{display:flex;gap:6px;overflow-x:auto}.am-strip img{flex:none;width:70px;aspect-ratio:9/16;object-fit:cover;border-radius:8px}.am-vid{width:62%;align-self:center;aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000}.am-bite{display:flex;gap:8px;align-items:center;font-size:16px}.am-packs{display:flex;flex-direction:column;gap:8px;margin:10px 0}.am-cr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
     '.am-job{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08)}.am-job b{font-size:17px}.am-job small{opacity:.75;font-size:13px}.am-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.14);overflow:hidden}.am-bar i{display:block;height:100%;width:0;border-radius:8px;background:#5eead4}' +
     '.am-ok{margin:0;font-size:19px;font-weight:800;text-align:center}.am-err{margin:0;padding:12px 14px;border-radius:14px;background:rgba(255,120,150,.12);border:1px solid rgba(255,120,150,.4);font-size:15px;line-height:1.35}.am-link{align-self:center;min-height:44px;padding:8px 10px;border:0;background:none;color:#8fd8e6;font:600 14px system-ui;text-decoration:underline}' +

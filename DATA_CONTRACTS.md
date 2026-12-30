@@ -1022,3 +1022,4 @@ One number per person and day for everything the app's own AI does at once: a fo
 - Phone: `lowi.studio.cam.q.v1` `{"<account>|<lang>": {t, x: [texts]}}`, now 60 texts for 30 days, read and written only by `studio/pack.js`
   (`W.StudioPack`: `open({why})`, `get`, `push(lang, texts, now, front)`, `pop`, `running`); `lowi.studio.pack.v1` `{at, body}`: the errand under
   way (36 h); `lowi.studio.pack.n.v1`: the number chosen last. Event `lowi:pack` `{what: 'stack'|'go'|'got'|'end', n}`.
+- 30 Dec 2026 (night): no new storage and no new server call. `LowiCookFilm.button(get)` (`get()` -> `{src, title, steps: [food, ...]}`), `LowiCookFilm.open(o, from)`; `LowiStudioFrame.food(o, {from: element})` lays the Studio over the page of that element; `StudioAiMedia.openFood({photo: Blob} | {src: address}, title, steps, back)`: with foods nothing is read, without them the photo is read like one of your own.

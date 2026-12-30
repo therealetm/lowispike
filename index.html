@@ -380,7 +380,7 @@ html.lw-poster.rd-p1 #tab-home .bw3-stage{background:#0b1020 var(--lw-poster,url
 <link rel="stylesheet" href="redesign-p1.css?v=20261230-230653">
 <script src="redesign-p1.js?v=20261230-230653"></script>
 <!-- 13 Dec 2026: the creator room opens inside the app, under the four-tab bar -->
-<script src="studio-frame.js?v=20261230-230653"></script><script defer src="video-ready.js?v=20261230-230653"></script>
+<script src="studio-frame.js?v=20261230-230653"></script><script defer src="cook-film.js?v=20261230-230653"></script><script defer src="video-ready.js?v=20261230-230653"></script>
 <!-- 11 Dec 2026: redesign Phases 2-5 (flags lowi.redesign.p2..p5, ?rdp2=0 etc.): chat panel, camera sheet, widget wardrobe, For You out of Community (redesign-p2.js) -->
 <link rel="stylesheet" href="redesign-p2.css?v=20261230-230653">
 <script src="redesign-p2.js?v=20261230-230653"></script>
@@ -13785,6 +13785,7 @@ function recipeHTML(r){ const b = basket(r), e = ease(r), cur = storeId(), pick 
     (window.LowiCS ? LowiCS.pair(r.id, {cls:"p2-start p2-up p2-cs", cook:'data-p2="cook"', cookId:"p2Start", shopId:"p2Shop", close:true, noCook:!r.steps.length}).replace('class="cs-pair', 'style="--d:2" class="cs-pair')
       : (r.steps.length ? '<button class="r2-btn pri big p2-start p2-up" style="--d:2" data-p2="cook" id="p2Start">' + IC.play + '<span>Start cooking</span></button>' : "")) +
     (window.LowiBook ? LowiBook.button(r).replace('class="btn ghost mybook-save"', 'class="btn ghost mybook-save p2-save"') : "") +
+    (window.LowiCookFilm ? LowiCookFilm.button({src: r.img || "", title: r.swapName || r.n, steps: (r.ing || []).map(i => i.n)}) : "") + /* 30 Dec 2026: this dish as a video with you in it */
     '<div class="p2-sec p2-up" style="--d:3"><div class="p2-lab"><span>Probably at home</span><span class="p2-cnt">' + b.home.length + '</span></div>' +
       '<div class="p2-ings" id="p2Home">' + (b.home.length ? b.home.map(i => ingChip(i, true)).join("") : '<span class="small muted">Nothing yet. Tap what you have below.</span>') + '</div></div>' +
     '<div class="p2-sec p2-up" style="--d:4"><div class="p2-lab"><span>To buy</span><span class="p2-cnt">' + b.buy.length + '</span></div>' +

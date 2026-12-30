@@ -61,7 +61,8 @@ test('grown she answers with a short sentence in EN, DE and ES; never one of her
         assert.ok(T.ANSWER[lang].me.length >= 2);
         assert.deepStrictEqual(Object.keys(T.ANSWER[lang]).sort(), Object.keys(T.ANSWER.en).sort());
     }
-    assert.strictEqual(T.answer('name', { skill: 3, lang: 'en', name: 'Miso', rnd: () => 0 }), 'I am Miso!');
+    /* 30 Dec 2026 (who the companion is: calm, firm, no exclamation marks). Before: 'I am Miso!' */
+    assert.strictEqual(T.answer('name', { skill: 3, lang: 'en', name: 'Miso', rnd: () => 0 }), 'I am Miso.');
     assert.ok(T.ANSWER.de.me.includes(T.answer('name', { skill: 3, lang: 'de', name: '', rnd: rng(3) })), 'without a name she says it is her');
     const r = rng(5); let recent = [];
     for (let i = 0; i < 40; i++) { const t = T.answer('dance', { skill: 2, lang: 'en', rnd: r, recent }); assert.ok(recent.indexOf(t) < 0 || recent.length >= T.ANSWER.en.dance.length, t); recent.push(t); if (recent.length > 2) recent.shift(); }

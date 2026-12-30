@@ -94,7 +94,8 @@ test('Saved on the own page opens a kept meal as a meal', () => {
 test('AI Video opens the Studio\'s own Food video with this meal in it; it is for everyone', () => {
     const f = src('studio-frame.js'), a = src('studio/ai-media.js');
     assert.match(chat, /F\.food\(\{photo:pin\.blob,title:/); assert.match(f, /M\.openFood\(o\)/); assert.match(f, /function close\(\) \{\s+clearInterval\(askT\);/, 'leaving before it is loaded opens nothing later');
-    assert.match(a, /function openFood\(o\) \{\s+\/\* 29 Dec 2026: no members' door in front of it any more/); assert.match(a, /if \(o && o\.photo\) b64\(o\.photo, 1024\)/);
+    assert.match(a, /function openFood\(o\) \{\s+\/\* 29 Dec 2026: no members' door in front of it any more/); /* 30 Dec 2026: it takes the same way as one of your own meals (before: if (o && o.photo) b64(o.photo, 1024)) */
+    assert.match(a, /if \(o && \(o\.photo \|\| o\.src\)\) \{ fd\.back = !!o\.back; bring\(o\); \}/); assert.match(a, /return takeFood\(bl, m\)/);
 });
 test('the recipe before sharing: from the picture itself, signed in, the same daily number, nothing kept; the old request is unchanged', () => {
     const f = src('supabase/functions/lowi-ai/index.ts'), i = f.indexOf('if (action === "photorecipe" && !b.id && b.image)'), blk = f.slice(i, f.indexOf('if (action === "photorecipe") {', i));

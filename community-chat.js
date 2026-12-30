@@ -153,8 +153,8 @@ const COPY={
  voiceBad:['This voice note cannot play on this device.','Diese Sprachnachricht kann auf diesem Gerät nicht abgespielt werden.','Esta nota de voz no se puede reproducir en este dispositivo.'],
  mediaSignIn:['Sign in to send photos and voice notes.','Melde dich an, um Fotos und Sprachnachrichten zu senden.','Inicia sesión para enviar fotos y notas de voz.'],
  streamOn:['Connected to {n}. Your words, photos and voice notes go to them.','Verbunden mit {n}. Deine Worte, Fotos und Sprachnachrichten gehen an sie.','Conectado con {n}. Tus palabras, fotos y notas de voz van para esa persona.'],
- botPicR:['Oh, I love this picture! Thank you for showing me ✨','Oh, ich liebe dieses Bild! Danke, dass du es mir zeigst ✨','¡Me encanta esta foto! Gracias por enseñármela ✨'],
- botVoiceR:['I listened to your voice note. It is so nice to hear you! 💙','Ich habe deine Sprachnachricht gehört. Schön, dich zu hören! 💙','Escuché tu nota de voz. ¡Qué bonito escucharte! 💙'],
+ botPicR:['Seen. A good picture. I will keep it.','Gesehen. Ein gutes Bild. Ich behalte es.','Vista. Una buena foto. Me la quedo.'],
+ botVoiceR:['I listened. I like your voice.','Ich habe zugehört. Deine Stimme ist angenehm.','He escuchado. Tu voz me resulta agradable.'],
  back:['Back to the galaxy','Zurück zur Galaxie','Volver a la galaxia'],
  toArrow:['to {n}','an {n}','para {n}'],
  toYou:['to you','an dich','para ti'],
@@ -1097,7 +1097,8 @@ function popList(pin){const S=W.LOWI_SHELF;if(!S||!S.addIngredients)return;if(pi
 /* "Turn into AI cooking video": the Studio's own Food video (studio/ai-media.js) with this photo, name and foods already in it; the
    popup waits in the chat. Who may use it and what it costs is the Studio's to say. */
 function popVideo(pin){const F=W.LowiStudioFrame,ai=pin.ai||{};if(!F||!F.food||!(F.on&&F.on())){location.href='studio/';return;}
- const tab=D.querySelector('#rdDock .rd-t[data-rd="studio"]');if(tab)tab.click();F.food({photo:pin.blob,title:String(ai.title||ai.base||''),steps:W.LowiMealPop.items((ai.res&&ai.res.dishes)||[],LC(),W.LowiFoodNames).map(i=>i.n).slice(0,6)});}
+ /* 30 Dec 2026: over the chat, not as the Studio tab: Back brings the popup back (before: the tab was tapped first and Back ended in the Studio) */
+ F.food({photo:pin.blob,title:String(ai.title||ai.base||''),steps:W.LowiMealPop.items((ai.res&&ai.res.dishes)||[],LC(),W.LowiFoodNames).map(i=>i.n).slice(0,6)},{from:D.getElementById('csPhoto')});}
 /* "Save meal to profile": Saved on the own page (chat-post-save.js keepMeal, on this phone, nothing is uploaded or shared), the meal
    log (the same id a share would use, so it counts once) and, when it is written, the recipe in the recipe book */
 async function popSave(pin){const ai=pin.ai||{},S=W.LowiChatPost;if(pin.saved||pin.saving||ai.st!=='ok')return;pin.saving=true;pin.msg='';popDraw(pin);

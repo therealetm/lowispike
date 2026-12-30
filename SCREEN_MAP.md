@@ -705,3 +705,4 @@ opens the page "Texts from [the assistant]" over the camera (`studio/pack.js`, t
 about, one gold button that copies the job and opens the assistant. Then: three steps, the first ticked, "You can close this page", Copy again /
 Stop, and below it the second way: "wrote them in the chat?" > **Paste**. When they are there: "20 new texts are waiting" > To the camera. Under it
 always the stack: tap a text to put it on the video, × removes it. The same page opens from New text when today's quick texts are used up.
+- 30 Dec 2026 (night), any dish -> Food video: the button `.ckf` (`cook-film.js`) on the meal page (`LowiMeal`), the recipe from a saved video (`LowiVideoRecipes.open`) and the recipe page (`LowiP2`) opens the Studio frame over that page (`#rdStudio.rdsf-over`, full height, one above the page's z-index, back list entry `studio:over`). Back returns to the dish.

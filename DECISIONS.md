@@ -5936,3 +5936,23 @@ then when they go into [it], there's not even anything in there ... And then you
 - **While only texts wait, the address is one plain errand** (`packDoc`): no key, no schedule, no connection to set up. Reading about those
   beside a small job made an assistant refuse the link.
 - `studio_ask_put` keeps such a job although nobody is connected (`body.wait`); every other ask still needs a connected assistant.
+
+## 30 Dec 2026 (night): who the companion is: logical, proud, no emojis
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026: "I don't like how our AI is talking ... very annoying. It's using emojis that ... doesn't even make sense. Our [the assistant's] AI is ... a Spock alien, very logical, very firm ... highly intelligent, out of world, logical being ... Behaves almost like a cat ... they don't really care about humans, just care about themselves ... But ourself is the human")
+
+- The companion is a calm, strictly logical mind from another world that carries itself like a cat: composed, a little above it all, never needy, never excited. A cat looks after itself; this one counts its human as part of itself. It shows this in how it speaks and never explains it.
+- How it speaks: the answer first, the reason in a few words, everyday words an eight-year-old and an eighty-year-old understand, one dry remark at most and never at the person's expense. No emojis, no exclamation marks, no cheering, no small talk, never "what do you fancy today".
+- When somebody is sad, ashamed or hurting the dryness goes: quiet, kind, direct. The health rules stay as they were.
+- Where: the chat (`lowi-ai` `mistyRules`, and `plainWords` takes out any emoji the model still writes), the Studio's own chat (`knowledge`), its short lines at Home (`jelly-talk.js` `SAY`, `ANSWER`, `PET`; the small forms still speak alien), the greeting in the chat and its answers to a photo or a voice note. The old "warm, playful" wording in AGENTS.md is about labels and buttons, not about how the companion talks.
+- Food names (`food-photo` `WORDS`): only words people really use on a menu; a dish known by its own name keeps it; unsure means the plain general word, never an invented one.
+- `tests/companion-character-20261230.test.cjs` runs the rules and the filter for real and reads every line in three languages.
+
+## 30 Dec 2026 (night): any dish becomes a video with you in it
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026, with a screenshot of somebody's meal: "there should be a button here that turns it into AI ... everyone should be able to ... from everyone ... it already has my selfie in there ... you can decide if it takes me to the studio or if it does it all there ... Same with what's on the For You page, anyone can click on the recipe, read it, and then decide to generate the cooking thingy")
+
+- One button, "Video: you cook this", on every page that shows a dish: a meal (anyone's, from the chat, a profile, For You), the recipe from a saved video, the recipe page. On the meal page it stands right under the name, seen without scrolling. A signed-out visitor of a public page does not get it.
+- It opens the Studio's own Food video page OVER the page the person is on, with the picture, the name and up to six foods already in it. There is one place that makes food videos, not two. Back (its button, the phone's, Escape) is one step: the same dish again. "Turn into AI cooking video" in the chat's stats popup now works the same way (before, it switched to the Studio tab and Back ended there).
+- The button makes nothing and costs nothing. What follows is the person's own tap: the real video by their own assistant, or the free quick one on the phone.
+- `cook-film.js`, `studio-frame.js` `food(o, {from})`, `studio/ai-media.js` `openFood({src|photo, title, steps, back})`; `tests/cook-film-20261230.test.cjs`.

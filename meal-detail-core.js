@@ -373,6 +373,9 @@
             h += '</div>';
             if (!o.public && post.mine && o.fix) h += '<section class="lm-fixbox" hidden></section>';
         }
+        /* 30 Dec 2026 (cook-film.js): this dish as a video with you in it, seen without scrolling; the button comes ready made from meal-detail.js,
+           never for a visitor */
+        if (o.film && !o.public) h += o.film;
         /* the LOWiSCORE block: the percent, one line that says what it is, the food that pulls it down with a safer one, the carbs */
         if (sc != null) {
             h += '<section class="lm-score" data-lm-score><p class="lm-k">' + esc(pt('score', l)) + '</p>' + A.html(sc, { size: 'm', l }) + '<p class="lm-mean" aria-hidden="true">' + esc(pt('mean', l)) + '</p>';
@@ -427,5 +430,5 @@
     }
     /* the visible tap hint next to a spike label: a small "Details" word + chevron */
     const hintHTML = (l) => '<span class="md-hint" aria-hidden="true">' + esc(t('hint', l)) + '<svg viewBox="0 0 10 16" width="7" height="11"><path d="M2 2l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-    return { WHITE, KEYS, STR, PAGE, ICON, t, pt, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf, numsOf, pageHTML, followHTML, recipeHTML, altFor, flags, flagsHTML, pageWhy, navHTML };
+    return { WHITE, KEYS, STR, PAGE, ICON, t, pt, lang, esc, clean, hasDetail, fromLog, whyText, energyText, foodLines, chipHTML, hintHTML, sheetHTML, lvlOf, numsOf, pageHTML, followHTML, recipeHTML, altFor, sayName, flags, flagsHTML, pageWhy, navHTML };
 });

@@ -216,7 +216,9 @@
         try { if (e.io) e.io.disconnect(); } catch (x) { } e.io = null; e.blob = null;
         e.id = id; e.st = { post, opts, l, rec: null, recState: 'idle', onList: false };
         const live = pg.querySelector(':scope > .lm-live');
-        pg.innerHTML = C.pageHTML(post, { l, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
+        /* 30 Dec 2026: the foods the photo check saw; without them what the recipe says, when it is written by then */
+        const film = pub || !root.LowiCookFilm ? '' : root.LowiCookFilm.button(() => { const d = C.clean(post.md), r = e.st && e.st.post === post ? e.st.rec : null; return { src: post.src, title: post.title || (d && d.name) || '', steps: d && d.items && d.items.length ? d.items.map(x => C.sayName(x.name, l)) : r && r.ing ? r.ing.map(x => x.n) : [] }; });
+        pg.innerHTML = C.pageHTML(post, { l, film, public: pub, canFollow, following: canFollow && F.isFollowing ? F.isFollowing(post.uid) : false, saved: !pub && savedOf(id), fix: !!opts.fix, getUrl: opts.getUrl, pos: many ? e.idx + 1 : 0, total: many ? e.list.length : 0 });
         pg.setAttribute('aria-label', C.pt('pageA', l, { d: post.title || '' }));
         if (many) {   /* said once per meal for a screen reader: "Meal 3 of 17: Garlic chicken" */
             const lv = live || D.createElement('p'); if (!live) { lv.className = 'lm-live lm-sr'; lv.setAttribute('role', 'status'); }

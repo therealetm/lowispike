@@ -96,8 +96,24 @@
     /* 28 Dec 2026, "Turn into AI cooking video" in the chat's stats popup: the Studio's Food video with the meal already in it.
        o = {photo: Blob, title, steps: [food, ...]}. The frame may still be loading; it is asked until its tool is there (20 s). */
     let askT = 0;
-    function food(o) {
-        if (!open()) return false; clearInterval(askT); let n = 0;
+    /* 30 Dec 2026 (cook-film.js, "any dish becomes a video with you in it"): how = {from: element}: the Studio opens over the page that
+       element is on, full height and above it, instead of as the Studio tab. The page underneath stays exactly as it was, and Back (the
+       page's own, the phone's, Escape) closes only this. */
+    let over = false;
+    function lay(from) {
+        let z = 245; try { for (let e = from; e && e !== D.body; e = e.parentElement) { const v = parseInt(W.getComputedStyle(e).zIndex, 10); if (v >= z && v < 100000) z = v; } } catch (e) { }
+        try { if (W.LowiMeal && W.LowiMeal.topZ) z = Math.max(z, W.LowiMeal.topZ() - 1); } catch (e) { }
+        over = true; wrap.classList.add('rdsf-over'); wrap.style.zIndex = String(z + 1); wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
+        try { if (W.LowiBackStack) W.LowiBackStack.push('studio:over', () => close()); } catch (e) { }
+    }
+    function lift() {
+        if (!over) return; over = false; try { if (W.LowiBackStack) W.LowiBackStack.drop('studio:over'); } catch (e) { }
+        if (wrap) { wrap.classList.remove('rdsf-over'); wrap.style.zIndex = ''; wrap.removeAttribute('role'); wrap.removeAttribute('aria-modal'); }
+    }
+    D.addEventListener('keydown', e => { if (over && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); } }, true);
+    function food(o, how) {
+        if (!open()) return false; if (how && wrap) { lay(how.from); o = Object.assign({ back: true }, o); }
+        clearInterval(askT); let n = 0;
         const go = () => { if (!isOpen() || ++n > 80) { clearInterval(askT); return; } try { const M = fr && fr.contentWindow && fr.contentWindow.StudioAiMedia; if (M && M.openFood && !fr.classList.contains('rdsf-wait')) { clearInterval(askT); M.openFood(o); } } catch (e) { clearInterval(askT); } };
         askT = setInterval(go, 250); go(); return true;
     }
@@ -115,7 +131,7 @@
     }
     function close() {
         clearInterval(askT);
-        H.classList.remove('rd-studon', 'rd-studcam'); clearInterval(fullT); fullT = 0;
+        H.classList.remove('rd-studon', 'rd-studcam'); clearInterval(fullT); fullT = 0; lift();
         if (!wrap) return true;
         wrap.classList.add('rdsf-pre');
         /* the camera (or any page opened from a tile) stops at once: the frame goes back to the Studio screen */
@@ -124,7 +140,7 @@
         return true;
     }
     function destroy() {
-        H.classList.remove('rd-studon', 'rd-studcam');
+        H.classList.remove('rd-studon', 'rd-studcam'); lift();
         if (!wrap) return true;
         const w = wrap; wrap = null; fr = null;
         try { const f = w.querySelector('iframe'); if (f) f.src = 'about:blank'; } catch (e) { }   /* stops the camera at once */

@@ -225,7 +225,10 @@
     FD = {el: el, food: '', title: '', steps: [], spots: null, busy: '', job: null, out: null, urls: null, made: [], stopped: false};
     el.classList.add('on'); SHOW = 6; paintFood(); loadMade(); loadJobs(); loadMeals(); var fd = FD;
     signed().then(function (ok) { if (FD === fd && !ok) { fd.guest = true; paintFood(); } });
-    if (o && o.photo) b64(o.photo, 1024).then(function (d) { if (FD !== fd) return; fd.food = d; fd.title = String(o.title || '').slice(0, 80); fd.steps = (o.steps || []).slice(0, 6).map(String); fd.spots = null; paintFood(); }, function () { });
+    /* 30 Dec 2026 (cook-film.js in the app): a dish from anywhere, o = {photo: Blob} or {src: its address}, title, steps, back: true when this
+       page lies over the dish's own page (its Back then closes the Studio and the dish is there again). It takes the same way as one of
+       your own meals: with its foods known nothing is read, without them the photo is read */
+    if (o && (o.photo || o.src)) { fd.back = !!o.back; bring(o); }
   }
   function free() { var m = W.StudioMember; return !!(m && m.ok && m.ok() === false); }   /* known to be no member of the Creator Studio */
   /* what is on the plate, written by hand: while the photo is being read, when it could not be read, and for everyone without the Creator Studio */
@@ -262,6 +265,8 @@
         (FD.out.sheet ? '<button class="btn" data-am="vsheet">' + esc(ft('sheet')) + '</button>' : '') +
         (FD.out.text ? '<label>' + esc(ft('said')) + '</label><p class="note">' + esc(FD.out.text) + '</p>' : '') +
         '<div class="am-two"><button class="btn" data-am="vagain">' + esc(ft('again')) + '</button><button class="btn" data-am="vdel">' + esc(ft('del')) + '</button></div>';
+    } else if (FD.bring && !FD.food) {
+      h += '<div class="am-plate bx-t bx-top bx-k-amber">' + (FD.wait ? '<img class="am-src" alt="" src="' + esc(FD.wait) + '">' : '') + '</div><p class="note" role="status">' + esc(ft('taking')) + '</p>';
     } else {
       h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(MEALS && MEALS.length ? ft('otherM') : t('otherFood')) + '</button>') + '</div>'
           : busy ? '' : MEALS && MEALS.length ? mealsBox() : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
@@ -305,6 +310,11 @@
     var fd = FD, m = (MEALS || [])[i]; if (!fd || !m || fd.taking) return; fd.taking = m.src; paintFood();
     fetch(m.src).then(function (r) { if (!r.ok) throw new Error('photo'); return r.blob(); }).then(function (bl) { if (FD !== fd) return; fd.taking = ''; return takeFood(bl, m); })
       .catch(function () { if (FD !== fd) return; fd.taking = ''; paintFood(); S.toast(ft('mealNo'), {kind: 'err'}); });
+  }
+  function bring(o) {
+    var fd = FD, m = {name: String(o.title || '').slice(0, 80), steps: (o.steps || []).slice(0, 6).map(String)}; fd.wait = o.photo ? '' : String(o.src || ''); fd.bring = true; paintFood();
+    (o.photo ? Promise.resolve(o.photo) : fetch(o.src).then(function (r) { if (!r.ok) throw new Error('photo'); return r.blob(); })).then(function (bl) { if (FD !== fd) return; return takeFood(bl, m).then(function () { fd.bring = false; fd.wait = ''; if (FD === fd) paintFood(); }); })
+      .catch(function () { if (FD !== fd) return; fd.bring = false; fd.wait = ''; paintFood(); S.toast(ft('mealNo'), {kind: 'err'}); });
   }
   function chooser() { var fd = FD; if (fd.ac) { fd.ac.abort(); fd.ac = null; } freeUrls(fd); fd.food = ''; fd.big = ''; fd.cut = ''; fd.title = ''; fd.steps = []; fd.spots = null; fd.box = null; fd.job = null; fd.out = null; fd.busy = ''; fd.plate = ''; fd.hand = false; fd.unread = false; fd.stopped = false; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; }
   function pickFood() { pick().then(function (f) { if (f) return takeFood(f); }); }
@@ -403,6 +413,8 @@
     if (k === 'vsave2') return share(ME.vid.blob, 'lowispike-ai-video.mp4');
     if (k === 'use') { var u = ME.img, cb = ME.o.onUse; ME = null; S.dlgClose(); return toBlob(u).then(function (bl) { cb(bl); }); }
     if (k === 'msave') return toBlob(ME.img).then(function (bl) { share(bl, 'lowispike-me.' + (/png/.test(bl.type) ? 'png' : 'jpg')); });
+    if (k === 'fclose' && FD && FD.back) {   /* opened over a dish in the app: one step back is that dish */
+      freeUrls(FD); FD.el.classList.remove('on'); FD = null; try { if (W.parent !== W) W.parent.postMessage({lowiStudio: 'close'}, W.location.origin); } catch (x) { } return; }
     if (k === 'fclose') { var jb = FD && FD.job; if (FD && FD.food && MEALS && MEALS.length && !(jb && !jb.err)) return chooser();   /* Back is one step: to the meals */
       if (FD) { freeUrls(FD); FD.el.classList.remove('on'); FD = null; } return; }
     if (k === 'ffood') return FD.food && MEALS && MEALS.length ? chooser() : pickFood();

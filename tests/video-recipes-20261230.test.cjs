@@ -40,6 +40,7 @@ function world(o) {
     if (/video_recipes\?asked_at/.test(u)) return res(200, Array.from({ length: o.today || 0 }, () => ({ item: 1 })));
     if (/video_recipes/.test(u)) return res(200, rows.filter(r => r.state === 'new' && r.tries < 3).slice(0, 1));
     if (/tx_items/.test(u)) return res(200, [{ text: 'CAPTION: x SHOWN: y' }]);
+    if (/generativelanguage/.test(u) && o.say) { const x = o.say(u, i); return typeof x === 'number' ? res(x, {}) : res(200, { candidates: [{ content: { parts: [{ text: x }] } }] }); }   /* 30 Dec 2026, later: one answer per model */
     if (/generativelanguage/.test(u)) return o.quota ? res(429, {}) : res(200, { candidates: [{ content: { parts: [{ text: JSON.stringify(o.answer) }] } }] });
     if (/tiktok-meta/.test(u)) return res(200, { ok: true, meta: { thumb: 'https://x.supabase.co/storage/v1/object/public/media/tiktok/70000000000000001.jpg', handle: '@Lena.Kocht' } });
     return res(404, {}); };
@@ -77,4 +78,19 @@ test('the wiring: Kitchen, For You, the post menu and the offline list', () => {
   assert.match(K, /fawRecipes\(\)\.concat\(a, vids\(\)\)/); assert.match(K, /LowiVideoRecipes\.open\(vr, startRecipe\)/); assert.match(F, /filter\(p => !seen\.has\(vid\(p\)\)\)/);
   assert.match(R('supabase/functions/lowi-ai/index.ts'), /pick\(K\.share, last\)\.concat\(pickBook\(K\.cook, last, 3\)\)/, 'the companion knows them, and never says a member shared them');
   assert.ok(!/new Notification|showNotification|n1-push|setAppBadge/.test(V), 'silent: no notification'); for (const k of Object.keys(C.T)) assert.equal(C.T[k].filter(Boolean).length, 3, k);
+});
+/* 30 Dec 2026, later: 24 of the first 46 videos were thrown out as "not whole (de)", because the AI may leave out what the schema does not require */
+test('a recipe is not lost because one language is missing: all three are asked for, and a short one is translated once', async () => {
+  const M = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'supabase/functions/video-recipes/rules.ts')).href).catch(() => null), I = R('supabase/functions/video-recipes/index.ts');
+  assert.match(I, /if \(v\.state === "no" && short\(v\.why\)\) \{ const en = [^\n]*await ask\(again\(en\), SCHEMA2\); if \(f\.ok\) v = judge\(/); assert.match(R('supabase/tx/video_recipes_again_20261230.sql'), /why like 'not whole%'/);
+  if (!M) return;
+  assert.deepEqual(M.SCHEMA.required, ['food', 'en', 'de', 'es']); assert.deepEqual(M.SCHEMA.propertyOrdering, M.SCHEMA.required);
+  const o = { title: 'Egg pan', ingredients: [{ name: 'eggs', amount: '2' }, { name: 'spinach', amount: '1 handful' }], steps: ['Heat the pan.', 'Fry it.'] };
+  assert.equal(M.short(M.judge({ food: true, en: o }).why), true); assert.equal(M.judge({ food: true, en: o, de: o, es: o }).state, 'ok'); for (const w of ['not a recipe', 'spikes: rice', 'not whole (en)', '']) assert.equal(M.short(w), false, w); assert.match(M.again(o), /"spinach"/);
+});
+test('a model that is busy, gone, at its limit or cut off hands over to the next; a short answer is translated once', async () => {
+  const good = { food: true, en: one('a'), de: one('b'), es: one('c') }, r = () => [{ item: 1, url: 'https://vm.tiktok.com/1/', creator: '', state: 'new', tries: 0, why: '' }], ai = w => w.calls.filter(c => /generate/.test(c)).length;
+  for (const first of [503, 404, 429, '{"food": tr', '']) { let n = 0; const w = world({ rows: r(), say: () => n++ ? JSON.stringify(good) : first }); await w.tick('key'); assert.equal(w.rows[0].state, 'ok', String(first)); assert.equal(ai(w), 2); }
+  const all = world({ rows: r(), say: () => 503 }); await all.tick('key'); assert.equal(all.rows[0].state, 'new'); assert.equal(all.rows[0].tries, 1); assert.equal(all.rows[0].why, '503 503 503'); await all.tick('key'); await all.tick('key'); assert.deepEqual([all.rows[0].state, all.rows[0].why], ['no', 'no answer']);
+  let k = 0; const sh = world({ rows: r(), say: () => JSON.stringify(k++ ? { de: one('b'), es: one('c') } : { food: true, en: one('a') }) }); await sh.tick('key'); assert.equal(sh.rows[0].state, 'ok'); assert.deepEqual([sh.rows[0].rec.en.n, sh.rows[0].rec.de.n, sh.rows[0].rec.es.n], ['a', 'b', 'c']); assert.equal(ai(sh), 2);
 });

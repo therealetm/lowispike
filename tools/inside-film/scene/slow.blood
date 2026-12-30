@@ -1,0 +1,117 @@
+/// The slow way: a soft net of fibres holds the sugar back and lets it through one by one.
+namespace bloodshot.inside
+
+priv const LANES: u64 = 3
+priv const PER_LANE: u64 = 2
+priv const STACK: u64 = 8
+
+/// The net is a soft hammock: u runs left to right, w from the back to the front.
+priv fn net_at(u: f32, w: f32) -> bloodshot.V3 {
+    let sag = -0.16 * (1.0 - 0.25 * u * u) * std.f32.cos(0.9 * w)
+    v(u, 0.06 - 0.44 * w + sag, 0.80 * w)
+}
+
+/// Middle of the hole a lane drips through.
+priv fn hole(lane: u64) -> bloodshot.V3 {
+    let us: [f32; 3] = [-1.24, 0.0, 1.24]
+    let ws: [f32; 3] = [0.31, 0.31, 0.31]
+    net_at(us[lane], ws[lane])
+}
+
+pub fn net_mesh(r: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    // Strands left to right.
+    for i in 0..6 {
+        let w0 = -1.55 + 0.62 * i.to_f32()
+        let path: Vec<bloodshot.V3> = []
+        for j in 0..97 {
+            let u = -3.3 + 6.6 * j.to_f32() / 96.0
+            let wave = 0.055 * std.f32.sin(TAU * u / 1.24 + 0.5 * TAU * (i % 2u64).to_f32()) + 0.05 * std.f32.sin(1.3 * u + 2.0 * i.to_f32())
+            path.push(net_at(u, w0 + wave).add(v(0.0, 0.035 * std.f32.cos(TAU * u / 1.24 + 0.5 * TAU * (i % 2u64).to_f32()), 0.0)))
+        }
+        push_string(mut m, path, r * (0.9 + 0.25 * rnd(i, 80u64)), 14)
+    }
+    // Strands from back to front.
+    for i in 0..11 {
+        let u0 = -3.1 + 0.62 * i.to_f32()
+        let path: Vec<bloodshot.V3> = []
+        for j in 0..61 {
+            let w = -2.0 + 4.0 * j.to_f32() / 60.0
+            let wave = 0.05 * std.f32.sin(TAU * w / 1.24 + 0.5 * TAU * (i % 2u64).to_f32()) + 0.04 * std.f32.sin(1.7 * w + 1.4 * i.to_f32())
+            path.push(net_at(u0 + wave, w).add(v(0.0, -0.035 * std.f32.cos(TAU * w / 1.24 + 0.5 * TAU * (i % 2u64).to_f32()), 0.0)))
+        }
+        push_string(mut m, path, r * (0.9 + 0.25 * rnd(i, 81u64)), 14)
+    }
+    m
+}
+
+priv fn slow_cam(t: f32) -> bloodshot.Camera3D {
+    let sway = std.f32.sin(TAU * t)
+    bloodshot.Camera3D {
+        eye: v(0.42 * sway, 1.9 + 0.12 * std.f32.cos(TAU * t), 11.6), target: v(0.03 * sway, 0.05, 0.0), fov_y_deg: 27.6
+        focus_distance: 10.8, lens_radius: 0.0
+    }
+}
+
+/// Place in the crowd above the net. Zero lies in the hole.
+priv fn crowd(lane: u64, place: f32) -> bloodshot.V3 {
+    let h = hole(lane)
+    let f = lane.to_f32()
+    let wide = 0.47 * seg(place, 0.0, 1.0)
+    let a = 2.45 * place + 2.1 * f
+    h.add(v(wide * std.f32.sin(a), 0.13 + 0.42 * place, 0.10 + 0.8 * wide * std.f32.cos(a)))
+}
+
+pub fn draw_slow(k: Kit, t: f32, mut s: bloodshot.Scene3D, spp: u32) {
+    let cam = slow_cam(t)
+    s.begin(cam, bloodshot.Trace3D {
+        spp, bounces: 16u32, sample_key: .Some(11u64), firefly_limit: 4.0, split_glass: true
+        environment: v(0.0016, 0.0048, 0.0062), zenith: v(0.002, 0.014, 0.019), dome_power: 1.4, exposure: 1.0
+    })
+    lamps(mut s, k, 1.0)
+    cards(mut s, k, 1.0)
+    s.point_light(k.panel, bloodshot.PointLight3D { position: v(0.0, -1.9, 1.2), intensity: v(0.6, 6.0, 5.0), softening2: 0.1, radius: 0.4 })
+
+    let hang = bloodshot.Transform3D.at(v(0.0, 0.025 * std.f32.sin(TAU * 2.0 * t), 0.0))
+    s.instance(k.net, hang, bloodshot.Material3D { albedo: teal(0.85), roughness: 0.36, clearcoat: 1.0, coat_roughness: 0.12 })
+    s.instance(k.net_soft, hang, glow(mint(0.55), 3u8))
+    for lane in 0..LANES {
+        let f = lane.to_f32()
+        // Each lane lets two through per loop, in turn with the others.
+        let clock = PER_LANE.to_f32() * t + f / 3.0 + 1.0
+        let step = std.f32.floor(clock)
+        let flow = step + seg(clock - step, 0.22, 0.85)
+        for j in 0..(STACK + 3) {
+            let n = step - 2.0 + j.to_f32()
+            let age = clock - n
+            let m = (n + 8.0).to_u64() % PER_LANE + lane * 7u64
+            let spin = 0.3 * std.f32.sin(TAU * (t + rnd(m, 23u64)))
+            if age < 0.0 {
+                let place = n - flow
+                let bob = v(0.03 * std.f32.sin(TAU * (t + rnd(m, 21u64))), 0.03 * std.f32.sin(TAU * (t + rnd(m, 22u64))), 0.0)
+                sugar(mut s, k, crowd(lane, place).add(bob.mul(seg(place, 0.0, 1.0))), 0.33, spin, m, 1.0)
+            } else {
+                // Slipped through: it sinks slowly out of the picture.
+                let u = age / 2.1
+                if u < 1.0 {
+                    let drop = 3.7 * std.f32.exp(1.35 * std.f32.ln(u + 0.00001))
+                    let p = crowd(lane, 0.0).add(v(0.20 * std.f32.sin(4.0 * u + f) - 0.20 * std.f32.sin(f), -drop, 0.3 * u))
+                    sugar(mut s, k, p, 0.33, spin + 0.6 * u, m, 1.0 + 0.4 * u)
+                }
+            }
+        }
+    }
+    for i in 0..44 {
+        let size = 0.010 + 0.022 * rnd(i, 31u64)
+        let p = v((rnd(i, 32u64) - 0.5) * 5.4, (rnd(i, 33u64) - 0.5) * 6.4, -3.0 + 5.5 * rnd(i, 34u64))
+        let drift = v(0.16 * std.f32.sin(TAU * (t + rnd(i, 35u64))), 0.13 * std.f32.cos(TAU * (t + rnd(i, 36u64))), 0.0)
+        s.instance(k.dot, ball_at(p.add(drift), size), glow(if i % 4u64 == 1 { violet(5.0) } else { mint(4.0) }, 8u8))
+    }
+}
+
+pub fn slow_veil(l: Light, mut stage: bloodshot.Stage, t: f32) {
+    let cam = slow_cam(t)
+    halos(l, mut stage, Halo { at: on_screen(cam, v(0.0, 1.7, 0.0)), r: 0.24, gain: 0.20, tint: 0.0 }
+          Halo { at: on_screen(cam, v(0.0, -0.1, 0.3)), r: 0.27, gain: 0.20, tint: 1.0 }
+          Halo { at: (0.5, 0.5), r: 0.1, gain: 0.0, tint: 0.0 })
+}

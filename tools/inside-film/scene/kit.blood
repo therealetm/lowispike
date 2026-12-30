@@ -1,0 +1,197 @@
+/// Shared shapes, colours and timing helpers for the "inside the body" loops.
+namespace bloodshot.inside
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+pub fn rgb(r: u8, g: u8, b: u8, k: f32) -> bloodshot.V3 { bloodshot.V3.srgb(r, g, b).mul(k) }
+pub fn teal(k: f32) -> bloodshot.V3 { rgb(45u8, 212u8, 191u8, k) }
+pub fn mint(k: f32) -> bloodshot.V3 { rgb(94u8, 234u8, 212u8, k) }
+pub fn amber(k: f32) -> bloodshot.V3 { rgb(251u8, 176u8, 36u8, k) }
+pub fn coral(k: f32) -> bloodshot.V3 { rgb(248u8, 98u8, 92u8, k) }
+pub fn violet(k: f32) -> bloodshot.V3 { rgb(150u8, 118u8, 250u8, k) }
+
+pub const TAU: f32 = 6.2831853
+
+/// Smooth 0..1 ramp of `t` between `a` and `b`.
+pub fn seg(t: f32, a: f32, b: f32) -> f32 {
+    let u = std.f32.clamp((t - a) / (b - a), 0.0, 1.0)
+    u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
+}
+pub fn fract(x: f32) -> f32 { x - std.f32.floor(x) }
+/// Repeatable pseudo-random number in 0..1 for item `i`, channel `k`.
+pub fn rnd(i: u64, k: u64) -> f32 {
+    let h: u64 = (i * 7919u64 + k * 104729u64 + 12345u64) % 1000003u64
+    let h2: u64 = (h * h + 31u64 * h + 977u64) % 999983u64
+    h2.to_f32() / 999983.0
+}
+pub fn lerp(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+
+pub fn torus(big: f32, small: f32, nu: u64, nv: u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for i in 0..(nu + 1) {
+        let a = TAU * i.to_f32() / nu.to_f32()
+        for j in 0..(nv + 1) {
+            let b = TAU * j.to_f32() / nv.to_f32()
+            let rr = big + small * std.f32.cos(b)
+            let n = v(std.f32.cos(a) * std.f32.cos(b), std.f32.sin(b), std.f32.sin(a) * std.f32.cos(b))
+            m.vertex(v(rr * std.f32.cos(a), small * std.f32.sin(b), rr * std.f32.sin(a)), n
+                     i.to_f32() / nu.to_f32(), j.to_f32() / nv.to_f32())
+        }
+    }
+    let w = nv + 1
+    for i in 0..nu {
+        for j in 0..nv {
+            let p = i * w + j
+            m.triangle(p, p + 1, p + w)
+            m.triangle(p + 1, p + w + 1, p + w)
+        }
+    }
+    m
+}
+
+/// Half of a unit ball, pole up the y axis.
+pub fn dome_mesh() -> bloodshot.Mesh3D {
+    let path: Vec<bloodshot.Profile3D> = []
+    for i in 0..49 {
+        let a = 0.25 * TAU * i.to_f32() / 48.0
+        path.push(bloodshot.profile3d(if i == 48 { 0.0 } else { std.f32.cos(a) }, std.f32.sin(a)))
+    }
+    bloodshot.Mesh3D.lathe(path, 160)
+}
+
+/// Unit ball surface around the +z half, with a round hole of angle `hole` (cosine) towards `d`.
+pub fn holed_dome(d: bloodshot.V3, hole: f32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let nu: u64 = 220
+    let nv: u64 = 110
+    for i in 0..(nv + 1) {
+        let a = 0.27 * TAU * i.to_f32() / nv.to_f32()
+        for j in 0..(nu + 1) {
+            let b = TAU * j.to_f32() / nu.to_f32()
+            let p = v(std.f32.sin(a) * std.f32.cos(b), std.f32.sin(a) * std.f32.sin(b), std.f32.cos(a))
+            m.vertex(p, p, i.to_f32() / nv.to_f32(), j.to_f32() / nu.to_f32())
+        }
+    }
+    let w = nu + 1
+    for i in 0..nv {
+        for j in 0..nu {
+            let p = i * w + j
+            let q = m.positions[p]
+            if q.dot(d) < hole {
+                m.triangle(p, p + w, p + 1)
+                m.triangle(p + 1, p + w, p + w + 1)
+            }
+        }
+    }
+    m
+}
+
+/// Capsule along y with total height `h`.
+pub fn capsule(r: f32, h: f32, segs: u64) -> bloodshot.Mesh3D {
+    let path: Vec<bloodshot.Profile3D> = []
+    let half = h * 0.5 - r
+    for i in 0..13 {
+        let a = -0.25 * TAU + 0.25 * TAU * i.to_f32() / 12.0
+        path.push(bloodshot.profile3d(r * std.f32.max(0.0, std.f32.cos(a)), -half + r * std.f32.sin(a)))
+    }
+    for i in 0..13 {
+        let a = 0.25 * TAU * i.to_f32() / 12.0
+        path.push(bloodshot.profile3d(r * std.f32.max(0.0, std.f32.cos(a)), half + r * std.f32.sin(a)))
+    }
+    bloodshot.Mesh3D.lathe(path, segs)
+}
+
+/// A rounded key: ring, shaft along -y and two teeth. The tip is at the origin.
+pub fn key_mesh() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let up = bloodshot.Transform3D {}
+    m.push_mesh(capsule(0.085, 0.86, 28), bloodshot.Transform3D.at(v(0.0, 0.43, 0.0)))
+    m.push_mesh(torus(0.215, 0.09, 40, 18), bloodshot.Transform3D { origin: v(0.0, 1.0, 0.0), ..up }.pitch(0.25 * TAU))
+    m
+}
+pub fn tooth_mesh() -> bloodshot.Mesh3D { capsule(0.062, 0.30, 20) }
+
+/// A soft round string through `path`.
+pub fn push_string(mut m: bloodshot.Mesh3D, path: Vec<bloodshot.V3>, r: f32, sides: u64) {
+    let n = path.len()
+    let base = m.positions.len()
+    for i in 0..n {
+        let a = path[if i == 0 { 0 } else { i - 1 }]
+        let b = path[if i + 1 == n { i } else { i + 1 }]
+        let d = b.sub(a).unit()
+        let x = d.cross(v(0.12, 0.31, 0.94).unit()).unit()
+        let y = d.cross(x)
+        let e = std.f32.min(i.to_f32(), (n - 1 - i).to_f32()) / (n - 1).to_f32()
+        let thin = 0.002 + std.f32.sqrt(std.f32.clamp(e / 0.03, 0.0, 1.0)) * (0.80 + 0.20 * seg(e, 0.0, 0.25))
+        for j in 0..(sides + 1) {
+            let w = TAU * j.to_f32() / sides.to_f32()
+            let q = x.mul(std.f32.cos(w)).add(y.mul(std.f32.sin(w)))
+            m.vertex(path[i].add(q.mul(r * thin)), q, i.to_f32() / n.to_f32(), j.to_f32() / sides.to_f32())
+        }
+    }
+    let w = sides + 1
+    for i in 0..(n - 1) {
+        for j in 0..sides {
+            let p = base + i * w + j
+            m.triangle(p, p + 1, p + w)
+            m.triangle(p + 1, p + w + 1, p + w)
+        }
+    }
+}
+
+/// Red blood cell: a round cushion with a dent on both sides. Radius 1, axis y.
+pub fn blood_cell() -> bloodshot.Mesh3D {
+    let path: Vec<bloodshot.Profile3D> = []
+    for i in 0..61 {
+        let a = -0.25 * TAU + 0.5 * TAU * i.to_f32() / 60.0
+        let s = std.f32.sin(a)
+        let r = if i == 0 || i == 60 { 0.0 } else { std.f32.cos(a) }
+        let q = r * r
+        path.push(bloodshot.profile3d(r, 0.62 * s * (0.30 + 1.75 * q - 1.05 * q * q)))
+    }
+    bloodshot.Mesh3D.lathe(path, 64)
+}
+
+@derive(Copy)
+pub struct Kit {
+    pub red: bloodshot.MeshId
+    pub fibre: bloodshot.MeshId
+    pub fibre_skin: bloodshot.MeshId
+    pub fibre_deep: bloodshot.MeshId
+    pub vessel: bloodshot.MeshId
+    pub net: bloodshot.MeshId
+    pub net_soft: bloodshot.MeshId
+    pub ball: bloodshot.MeshId
+    pub dot: bloodshot.MeshId
+    pub dome: bloodshot.MeshId
+    pub cell_skin: bloodshot.MeshId
+    pub cube: bloodshot.MeshId
+    pub ring: bloodshot.MeshId
+    pub thin_ring: bloodshot.MeshId
+    pub tube: bloodshot.MeshId
+    pub pill: bloodshot.MeshId
+    pub key: bloodshot.MeshId
+    pub tooth: bloodshot.MeshId
+    pub panel: bloodshot.MeshId
+}
+
+pub fn build_kit(mut g: bloodshot.Geometry3D) -> Kit {
+    let cube = bloodshot.Mesh3D {}
+    cube.push_beveled_box(v(1.0, 1.0, 1.0), 0.17, 3, bloodshot.Transform3D {})
+    Kit {
+        fibre: g.add(fibre_mesh(1.0, 0.014, false)), fibre_skin: g.add(fibre_mesh(0.18, 0.0, true)), fibre_deep: g.add(fibre_mesh(1.0, 0.028, false))
+        red: g.add(blood_cell()), vessel: g.add(vessel_mesh()), net: g.add(net_mesh(0.052)), net_soft: g.add(net_mesh(0.115))
+        ball: g.add(bloodshot.Mesh3D.sphere(1.0, 4)), dot: g.add(bloodshot.Mesh3D.sphere(1.0, 2))
+        cell_skin: g.add(holed_dome(gate_dir(), 0.951)), dome: g.add(dome_mesh()), cube: g.add(move cube)
+        ring: g.add(torus(1.0, 0.30, 72, 24)), thin_ring: g.add(torus(1.0, 0.12, 72, 16))
+        tube: g.add(bloodshot.Mesh3D.cylinder(1.0, 1.0, 48, true)), pill: g.add(capsule(0.5, 2.0, 28))
+        key: g.add(key_mesh()), tooth: g.add(tooth_mesh()), panel: g.add(bloodshot.Mesh3D.panel())
+    }
+}
+
+/// A solid that only glows from inside: no reflection, soft round falloff.
+pub fn glow(e: bloodshot.V3, prio: u8) -> bloodshot.Material3D {
+    bloodshot.Material3D { ior: 1.00005, albedo: v(1.0, 1.0, 1.0), emission: e, dielectric_priority: prio, transparent_shadows: true }
+}
+pub fn ball_at(p: bloodshot.V3, r: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D { origin: p, ..bloodshot.Transform3D {} }.scaled(r, r, r)
+}

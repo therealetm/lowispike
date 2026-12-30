@@ -6,7 +6,7 @@
    - open(kind): one page, one film at a time, one short sentence under it, one button. The person's own tap started it, so the film runs;
      Reduce Motion, "save data" and a phone that refuses show the picture with a Play button instead. No sound, no countdown.
    What is said is general and true for everybody: no number, no promise, nothing about this person's body.
-   Films: inside/<name>.mp4 + .jpg, 720 x 900, about 7 seconds, made to loop. window.LowiInsideFilm = { tile, open, close, isOpen, plan, TX } */
+   Films: inside/<name>.mp4 + .jpg + -s.jpg, 720 x 900, 6 or 7 seconds, made to loop (tools/inside-film/README.md). window.LowiInsideFilm = { tile, open, close, isOpen, plan, TX } */
 (function (root) {
     'use strict';
     const TX = {
@@ -27,7 +27,8 @@
     const li = () => { let l = ''; try { l = (root.LowiLang && root.LowiLang.get && root.LowiLang.get()) || D.documentElement.lang || 'en'; } catch (e) { l = 'en'; } l = String(l).slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
     const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const t = (k, v) => String(TX[k][li()]).replace(/\{(\w)\}/g, (m, x) => (v && v[x] != null ? v[x] : m));
-    const file = (n, e) => DIR + n + '.' + e + '?v=' + V;
+    /* <name>.jpg = the film's first picture (no jump when it starts), <name>-s.jpg = the one that tells the story by itself */
+    const file = (n, e) => DIR + n + '.' + e + '?v=' + V, tells = n => file(n + '-s', 'jpg');
     const still = () => { try { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches) || !!(root.navigator.connection && root.navigator.connection.saveData); } catch (e) { return false; } };
     const PLAY = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10.6-6.8c.6-.4.6-1.4 0-1.8L9.6 4.3C8.9 3.9 8 4.4 8 5.2z"/></svg>';
     const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
@@ -46,7 +47,7 @@
     }
     function tile(pct, lvl) {
         css(); const k = calm(pct, lvl) ? 'calm' : 'rush';
-        return '<button type="button" class="ifm-t" data-ifm="' + k + '" data-noi18n><i aria-hidden="true"><img alt="" loading="lazy" decoding="async" src="' + file(plan(k)[0], 'jpg') + '">' + PLAY + '</i><span><b>' + esc(t('tile')) + '</b><small>' + esc(t('tileS')) + '</small></span><em aria-hidden="true">›</em></button>';
+        return '<button type="button" class="ifm-t" data-ifm="' + k + '" data-noi18n><i aria-hidden="true"><img alt="" loading="lazy" decoding="async" src="' + tells(plan(k)[0]) + '">' + PLAY + '</i><span><b>' + esc(t('tile')) + '</b><small>' + esc(t('tileS')) + '</small></span><em aria-hidden="true">›</em></button>';
     }
     let P = null;
     function topZ() { let z = 260; D.querySelectorAll('[data-lowi-page],.lm-page,.r2-ov.on').forEach(e => { const v = parseInt(e.style.zIndex || root.getComputedStyle(e).zIndex, 10); if (v >= z && v < 100000) z = v + 1; }); return z; }
@@ -64,7 +65,7 @@
     function show(i) {
         const p = P; if (!p) return; p.i = i; const k = p.list[i], q = s => p.el.querySelector(s); clearTimeout(p.late);
         p.el.classList.remove('run', 'wait'); try { p.v.pause(); p.v.removeAttribute('src'); p.v.load(); } catch (e) { }
-        q('.ifm-f img').src = file(k, 'jpg'); q('.ifm-h small').textContent = (i + 1) + ' / ' + p.list.length; q('.ifm-h small').setAttribute('aria-label', t('of', { i: i + 1, n: p.list.length }));
+        q('.ifm-f img').src = still() ? tells(k) : file(k, 'jpg'); q('.ifm-h small').textContent = (i + 1) + ' / ' + p.list.length; q('.ifm-h small').setAttribute('aria-label', t('of', { i: i + 1, n: p.list.length }));
         q('.ifm-b h2').textContent = t(k); q('.ifm-b p').textContent = t(k + 'S'); q('.ifm-n').textContent = t(i < p.list.length - 1 ? 'next' : 'done'); say('');
         if (p.list[i + 1] && root.Image) new root.Image().src = file(p.list[i + 1], 'jpg');
         run(false);

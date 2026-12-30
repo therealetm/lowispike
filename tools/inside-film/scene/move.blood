@@ -1,0 +1,174 @@
+/// Moving: muscle strands squeeze, their gates open by themselves (no key) and sugar streams in to feed them.
+namespace bloodshot.inside
+
+priv const GATES: u64 = 3
+priv const SIZE: f32 = 0.62
+priv const LONG: f32 = 4.6
+priv const PLATES: u64 = 25
+
+/// Where the gates sit on a strand of radius 1: along it, and round it.
+priv fn port_x(i: u64) -> f32 { -1.52 + 1.52 * i.to_f32() }
+priv fn port_dir() -> bloodshot.V3 { v(0.0, 0.80, 0.60) }
+
+/// A long strand along x with soft pads. `part` is how much of the turn is built, centred on the side that faces the
+/// viewer; `pad` is the height of the ripples; `front` turns the part down, below the gates.
+pub fn fibre_mesh(part: f32, pad: f32, front: bool) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let nu: u64 = 480
+    let nv: u64 = 96
+    for i in 0..(nu + 1) {
+        let x = -LONG + 2.0 * LONG * i.to_f32() / nu.to_f32()
+        let r = 1.0 + pad * std.f32.cos(TAU * x / 0.36)
+        let slope = -pad * TAU / 0.36 * std.f32.sin(TAU * x / 0.36)
+        for j in 0..(nv + 1) {
+            let b = TAU * part * (j.to_f32() / nv.to_f32() - 0.5) - if front { 0.52 } else { 0.0 }
+            let y = std.f32.sin(b)
+            let z = std.f32.cos(b)
+            m.vertex(v(x, r * y, r * z), v(-slope, y, z).unit(), i.to_f32() / nu.to_f32(), j.to_f32() / nv.to_f32())
+        }
+    }
+    let w = nv + 1
+    for i in 0..nu {
+        for j in 0..nv {
+            let p = i * w + j
+            m.triangle(p, p + w, p + 1)
+            m.triangle(p + 1, p + w, p + w + 1)
+        }
+    }
+    m
+}
+
+/// One squeeze per beat, `p` in 0..1.
+priv fn squeeze(p: f32) -> f32 { seg(p, 0.10, 0.34) * (1.0 - seg(p, 0.54, 0.92)) }
+priv fn fed(p: f32) -> f32 {
+    if p < 0.5 { seg(p, 0.36, 0.5) * 0.5 + 0.35 * (1.0 - seg(p, 0.0, 0.40)) } else { 0.5 + 0.5 * seg(p, 0.5, 0.72) - 0.65 * seg(p, 0.76, 1.0) }
+}
+
+priv struct Strand { at: bloodshot.V3, r: f32, tilt: f32 }
+
+/// Pose of a strand during a squeeze: shorter and thicker.
+priv fn strand_pose(q: Strand, c: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(q.at).rotated_about(v(0.0, 0.0, 1.0), q.tilt).scaled(1.0 - 0.17 * c, q.r * (1.0 + 0.15 * c), q.r * (1.0 + 0.15 * c))
+}
+
+priv fn hero() -> Strand { Strand { at: v(0.0, -0.62, 0.0), r: 0.98, tilt: 0.10 } }
+
+priv fn port_frame(i: u64, c: f32) -> bloodshot.Transform3D {
+    let q = hero()
+    let pose = strand_pose(q, c)
+    let up = bloodshot.Transform3D {}.rotated_about(v(0.0, 0.0, 1.0), q.tilt)
+    let d = port_dir()
+    let y = up.x.mul(d.x).add(up.y.mul(d.y)).add(up.z.mul(d.z)).unit()
+    let x = up.x
+    bloodshot.Transform3D { x, y, z: x.cross(y).unit(), origin: pose.point(v(port_x(i), 0.0, 0.0).add(d)) }
+}
+
+priv fn move_cam(t: f32) -> bloodshot.Camera3D {
+    let sway = std.f32.sin(TAU * t)
+    bloodshot.Camera3D {
+        eye: v(0.40 * sway, 1.9 + 0.12 * std.f32.cos(TAU * t), 11.6), target: v(0.03 * sway, 0.02, 0.0), fov_y_deg: 27.6
+        focus_distance: 10.6, lens_radius: 0.0
+    }
+}
+
+/// A glass strand with a stack of soft plates inside. Plates bunch up in a squeeze and light up when fed.
+priv fn draw_strand(mut s: bloodshot.Scene3D, k: Kit, q: Strand, c: f32, warm: f32, dim: f32) {
+    let pose = strand_pose(q, c)
+    let fat = q.r * (1.0 + 0.15 * c)
+    s.instance(k.fibre, pose, glow(v(0.26, 0.17, 0.62).lerp(v(0.92, 0.36, 0.13), warm).mul(0.60 * dim), 1u8))
+    let inner = bloodshot.Transform3D { x: pose.x, y: pose.y.mul(0.935), z: pose.z.mul(0.935), origin: pose.origin }
+    s.instance(k.fibre, inner, glow(v(0.0030, 0.0018, 0.0070).lerp(v(0.016, 0.005, 0.0006), warm).mul(dim), 2u8))
+    let coat = bloodshot.Transform3D { x: pose.x, y: pose.y.mul(1.025), z: pose.z.mul(1.025), origin: pose.origin }
+    s.instance(k.fibre_skin, coat, skin(1.0))
+    for i in 0..PLATES {
+        let px = 0.36 * (i.to_f32() - 0.5 * (PLATES - 1).to_f32())
+        let o = pose.point(v(px, -0.10, -0.08))
+        let turn = bloodshot.Transform3D { x: pose.x.unit(), y: pose.y.unit(), z: pose.z.unit(), origin: o }
+        s.instance(k.dot, turn.scaled(0.075, 0.62 * fat, 0.62 * fat), clay(v(0.62, 0.30, 0.78).lerp(v(1.0, 0.47, 0.07), warm).mul(dim)))
+    }
+}
+
+/// A neighbour in the bundle: a plain soft strand, darker, so the middle one stays the star.
+priv fn draw_neighbour(mut s: bloodshot.Scene3D, k: Kit, q: Strand, c: f32, warm: f32, dim: f32) {
+    s.instance(k.fibre_deep, strand_pose(q, c), bloodshot.Material3D { albedo: v(0.30, 0.16, 0.52).lerp(v(0.95, 0.38, 0.12), warm).mul(dim), roughness: 0.6 })
+}
+
+pub fn draw_move(k: Kit, t: f32, mut s: bloodshot.Scene3D, spp: u32) {
+    let cam = move_cam(t)
+    s.begin(cam, bloodshot.Trace3D {
+        spp, bounces: 10u32, sample_key: .Some(11u64), firefly_limit: 4.0, split_glass: true
+        environment: v(0.0016, 0.0048, 0.0062), zenith: v(0.002, 0.014, 0.019), dome_power: 1.4, exposure: 1.0
+    })
+    lamps(mut s, k, 0.9)
+    cards(mut s, k, 1.0)
+    // One long lamp low in front: it draws the soft line that makes the strands look like glass.
+    s.diffuser(k.panel, v(0.5, -5.0, 5.6), v(9.0, 0.9, 0.0), v(0.0, 1.8, 1.8), v(1.5, 1.5, 2.1))
+    let clock = 2.0 * t + 2.0
+    let beat = std.f32.floor(clock)
+    let p = clock - beat
+    let c = squeeze(p)
+    let warm = fed(p)
+    let q = hero()
+
+    draw_strand(mut s, k, q, c, warm, 1.0)
+    draw_strand(mut s, k, Strand { at: v(0.1, -2.52, -0.25), r: 0.86, tilt: 0.07 }, c, 0.5 * warm, 0.5)
+    draw_neighbour(mut s, k, Strand { at: v(0.0, 0.40, -2.2), r: 0.72, tilt: 0.13 }, c, 0.25 * warm, 0.17)
+
+    let open = seg(p, 0.17, 0.33) * (1.0 - seg(p, 0.64, 0.82))
+    let lit = seg(p, 0.12, 0.26) * (1.0 - seg(p, 0.70, 0.88))
+    let flow = 2.0 * beat + 2.0 * std.f32.clamp((p - 0.30) / 0.32, 0.0, 1.0)
+    for i in 0..GATES {
+        let g = port_frame(i, c)
+        let f = i.to_f32()
+        s.instance(k.tube, g.scaled(0.47 * SIZE, 0.34, 0.47 * SIZE), glow(v(0.0, 0.0, 0.0), 5u8))
+        iris(mut s, k, g, SIZE, open, lit)
+        for j in 0..14 {
+            let n = 2.0 * beat - 2.0 + j.to_f32()
+            let m = (n + 8.0).to_u64() % 4u64 + 5u64 * i
+            let pair = std.f32.floor(n / 2.0)
+            let enter = pair + 0.30 + 0.16 * (n - 2.0 * pair)
+            let spin = 0.3 * std.f32.sin(TAU * (t + rnd(m, 23u64)))
+            let gate_top = g.origin.add(g.y.mul(0.34))
+            if clock < enter {
+                let place = std.f32.max(0.0, n - flow)
+                let far = seg(place, 0.0, 1.2)
+                let a = 2.4 * place + 2.0 * f
+                let bob = v(0.03 * std.f32.sin(TAU * (t + rnd(m, 21u64))), 0.03 * std.f32.sin(TAU * (t + rnd(m, 22u64))), 0.0)
+                let o = gate_top.add(bob.mul(far)).add(v(0.34 * far * std.f32.sin(a) + 0.10 * (f - 1.0) * place * 0.4, 0.40 * place, 0.25 * far * std.f32.cos(a)))
+                sugar(mut s, k, o, 0.27, spin, m, 1.0)
+            } else {
+                let u = (clock - enter) / 0.46
+                if u < 1.0 {
+                    let in_pt = g.origin.sub(g.y.mul(0.40))
+                    let side = if m % 2u64 == 0 { 1.0 } else { -1.0 }
+                    let end = in_pt.add(v(side * 0.45, -0.22, 0.22))
+                    let o = if u < 0.45 { gate_top.lerp(in_pt, u / 0.45) } else { in_pt.lerp(end, 1.0 - (1.0 - (u - 0.45) / 0.55) * (1.0 - (u - 0.45) / 0.55)) }
+                    sugar(mut s, k, o, 0.27 * (1.0 - seg(u, 0.5, 1.0)), spin + 0.8 * u, m, 1.0 + 2.0 * u)
+                }
+            }
+        }
+    }
+    if warm > 0.003 {
+        for i in 0..2 {
+            s.point_light(k.panel, bloodshot.PointLight3D {
+                position: q.at.add(v(-1.0 + 2.0 * i.to_f32(), 0.55, 0.72)), intensity: v(1.9, 0.95, 0.16).mul(warm), softening2: 0.05, radius: 0.12
+            })
+        }
+    }
+    for i in 0..44 {
+        let size = 0.010 + 0.022 * rnd(i, 31u64)
+        let o = v((rnd(i, 32u64) - 0.5) * 5.4, (rnd(i, 33u64) - 0.5) * 6.4, -3.0 + 5.5 * rnd(i, 34u64))
+        let drift = v(0.16 * std.f32.sin(TAU * (t + rnd(i, 35u64))), 0.13 * std.f32.cos(TAU * (t + rnd(i, 36u64))), 0.0)
+        s.instance(k.dot, ball_at(o.add(drift), size), glow(if i % 4u64 == 1 { violet(5.0) } else { mint(4.0) }, 8u8))
+    }
+}
+
+pub fn move_veil(l: Light, mut stage: bloodshot.Stage, t: f32) {
+    let cam = move_cam(t)
+    let p = fract(2.0 * t)
+    let warm = fed(p)
+    let a = on_screen(cam, hero().at.add(v(-0.95, -0.05, 0.6)))
+    let b = on_screen(cam, hero().at.add(v(0.95, 0.05, 0.6)))
+    halos(l, mut stage, Halo { at: a, r: 0.17, gain: 0.50 * warm, tint: 0.0 }, Halo { at: b, r: 0.17, gain: 0.50 * warm, tint: 0.0 }
+          Halo { at: on_screen(cam, v(0.0, 1.9, 0.0)), r: 0.22, gain: 0.12, tint: 0.0 })
+}

@@ -5994,9 +5994,9 @@ then when they go into [it], there's not even anything in there ... And then you
 
 **Status:** Accepted (Emmanuel, 30 Dec 2026: "We could be using ai videos within our app ui design & better clips for our tutorials or animations ... Really showcasing the metabolic world inside ur body cellular. I do not want to use Higgs field ... you can generate videos with just code")
 
-- Four short films (7 seconds, upright, no sound, made to loop): sugar rushes in; fiber slows it like a net; insulin is the key to a cell; a working muscle takes sugar. They are drawn by a program (Bloodshot, free and open), so they cost nothing, show no person and belong to the app. Pictures of real things keep coming from the person's assistant.
+- Four short films (6 or 7 seconds, upright, no sound, made to loop): sugar rushes in; fiber slows it like a net; insulin is the key to a cell; a working muscle takes sugar. They are drawn by a program (Bloodshot, free and open), so they cost nothing, show no person and belong to the app. Pictures of real things keep coming from the person's assistant.
 - **Where:** in the score block of the meal page, because that is where the question "why?" comes up: one row, "See what happens inside you". A plate with 80 % or more starts with the net, every other one with the rush.
 - **One film at a time, one short sentence, one button.** Nothing plays before the person's tap; Reduce Motion and "save data" show the picture with a Play button. A film that does not load says so and offers Play again.
 - **What is said is general** ("a lot of it reaches your blood at once"): no number, no promise, nothing about this person's body, no blame.
 - Bloodshot is early software and cannot run inside the app: it makes films ahead of time on a computer. The living 3D world (Home, the ride) stays our own code.
-- `inside-film.js`, `inside/*.mp4|jpg`; `tests/inside-film-20261230.test.cjs`.
+- `inside-film.js`, `inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.

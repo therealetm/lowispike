@@ -86,21 +86,21 @@
             try { await send(uid, text); close(); toast(t('sent', n)); }
             catch (x) { const m = x && x.message; er.textContent = t(m === 'signin' ? 'signin' : m === 'refused' ? 'blocked' : 'fail'); go.disabled = false; go.textContent = t('go'); }
         });
-        ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+        ov.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });   /* 30 Dec 2026: Back (it sends Escape) closed this sheet and the person's page under it */
     }
 
     /* 28 Dec 2026 (the owner's screenshot: a black sheet, a bright blue ring round the box, a light blue button): the app's own glass
-       and teal (norm.css: --nm-glass, the mint line, 44 px buttons with radius 22). data-tb-keep: the dark look leaves it alone. */
+       and teal. 30 Dec 2026: a bento box like everywhere (bento.css: near-black, teal rim, radius 14 buttons), no blur. data-tb-keep: the dark look leaves it alone. */
     const st = D.createElement('style'); if (st.setAttribute) st.setAttribute('data-tb-keep', '');
-    st.textContent = '#wnOv{position:fixed;inset:0;overflow:auto;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(2,12,18,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
-        '#wnOv .wn-card{box-sizing:border-box;width:100%;max-width:520px;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:26px 26px 0 0;background:linear-gradient(180deg,#0f3a44,#0a2029);color:#fff;border:1px solid rgba(111,226,210,.3);border-bottom:0;font:16px/1.45 -apple-system,system-ui,sans-serif}' +
+    st.textContent = '#wnOv{position:fixed;inset:0;overflow:auto;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.78)}' +
+        '#wnOv .wn-card{box-sizing:border-box;width:100%;max-width:520px;padding:20px 16px calc(env(safe-area-inset-bottom,0px) + 16px);border-radius:18px 18px 0 0;background:radial-gradient(125% 96% at 20% -14%,rgba(94,234,212,.14),transparent 62%),#0c0d0d;color:#fff;border:1px solid rgba(94,234,212,.5);border-bottom:0;font:16px/1.45 -apple-system,system-ui,sans-serif}' +
         '#wnOv .wn-h{display:block;font-size:21px;font-weight:700;margin-bottom:4px}#wnOv .wn-p{margin:0 0 14px;color:rgba(255,255,255,.78);font-size:16px}' +
-        '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:116px;padding:12px 14px;border-radius:20px;border:1px solid rgba(111,226,210,.3)!important;background:rgba(3,18,25,.55)!important;color:#fff;font:inherit;font-size:17px;resize:none;box-shadow:none!important}' +
+        '#wnOv .wn-ta{display:block;width:100%;box-sizing:border-box;min-height:116px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.28)!important;background:#050505!important;color:#fff;font:inherit;font-size:17px;resize:none;box-shadow:none!important}' +
         '#wnOv .wn-ta::placeholder{color:rgba(255,255,255,.6)}#wnOv .wn-ta:focus,#wnOv .wn-ta:focus-visible{outline:2px solid #5eead4!important;outline-offset:0!important;border-color:#5eead4!important}' +
         '#wnOv .wn-err{min-height:1.2em;margin:6px 2px 0;color:#ffb0a8;font-size:15px}#wnOv .wn-row{display:flex;gap:10px;margin-top:6px}' +
-        '#wnOv .wn-row button{min-height:52px;border-radius:22px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:1px solid rgba(111,226,210,.3)}#wnOv .wn-row button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
-        '#wnOv .wn-x{flex:0 0 auto;padding:0 20px;background:rgba(26,61,74,.8);color:#fff}#wnOv .wn-go{flex:1;background:#5eead4;color:#06262b;border-color:transparent}#wnOv .wn-go:disabled{opacity:.6}' +
-        '@media (min-width:700px){#wnOv{align-items:center}#wnOv .wn-card{padding:24px;border-radius:26px;border-bottom:1px solid rgba(111,226,210,.3)}}';
+        '#wnOv .wn-row button{min-height:54px;border-radius:14px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;border:1px solid rgba(255,255,255,.28)}#wnOv .wn-row button:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+        '#wnOv .wn-x{flex:0 0 auto;padding:0 20px;background:rgba(255,255,255,.08);color:#fff}#wnOv .wn-go{flex:1;background:linear-gradient(135deg,#7ff5e2,#2dd4bf);color:#04211f;font-weight:800;border-color:transparent}#wnOv .wn-go:disabled{opacity:.6}' +
+        '@media (min-width:700px){#wnOv{align-items:center}#wnOv .wn-card{padding:24px;border-radius:18px;border-bottom:1px solid rgba(94,234,212,.5)}}';
     (D.head || D.documentElement).appendChild(st);
 
     let timer = 0;

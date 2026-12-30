@@ -5975,3 +5975,16 @@ then when they go into [it], there's not even anything in there ... And then you
 **Decision:** Every video job carries a text section (one line: creator — hook, seconds) opening a text picker inside the same job screen: creator, source video, the whole text in numbered segments, the voice and its seconds, and bento tiles — copy one by one, copy all, translate, remix, a different text from the swipe file, more videos from this creator (the assistant looks them up and answers through the text-back address, `reports.textask`/`reports.textback`), and "Use this text", which locks the words on the job (`payload.pick`, `studio_job_pick`) as the only text a preview may use. A lock after a preview sends the job back to queued and marks the old preview old. "Text or voice is wrong" opens this picker instead of making a new preview. Translate uses the bridge (the honest heartbeat states), not a fake instant promise.
 
 **Consequences:** The owner page now also receives the preview's words (`j.words` in jobs_pull) so the person can read their own text; the assistant still gets them through the approved-files answer. Tests: `tests/studio-text-20261230-picker.test.cjs`.
+
+## 30 Dec 2026 (night): the owner fills a member's link page
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026, about a creator who already has an account: "she already has a login, so we don't have to create an email password. But I need to be able to send you stuff so you can fill up the Linktree. I want to do this manually for everyone that I know has a Linktree, either already existing inside of the app or new people ... I do have their consent.")
+
+- Creator pages (owner only) has a second way in, "Someone already in the app": type the name, tap the person, paste their Linktree address or links (one per line, the name in front), one button. The same row, "Fill their link page", stands with the owner's things on a member's profile. New people: "New creator page" as before.
+- **It only adds.** What the person has on the page stays exactly as it is; the database refuses anything else (`page_fill_keeps`). It never touches a sign-in, a name, a photo, a meal, and never makes a page public or gives it a link name: that stays the person's own tap.
+- **The person knows.** "My page" says once, on top, that the LOWiSPIKE team put the links there, with "Make my page public" (or "Looks good") and "Take them out again". The owner can take it back too, but only while the person has not changed the page since.
+- The owner sends one link, `lowispike.com/?mypage=1`: it opens the person's own "My page" once they are signed in. Nothing opens without that tap.
+- A bare word is not taken for a Linktree name here (it could be a stranger's page); `linktr.ee/name` or `@name` is.
+- When Linktree does not answer, the links can be pasted instead.
+- Found on the walk and fixed for every page: the helper that gives a window without a Back button one did not count a Back that the shared button stands in for, so two lay on top of each other and showed while typing.
+- `supabase/tx/page_fill_20261230.sql`, `supabase/functions/creator-prep` (`find`, `page`, `fill`, `unfill`), `creator-prep.js`, `page-guide.js`; `tests/page-fill-20261230.test.cjs`, `tools/sqltest/page_fill.mjs`.

@@ -55,7 +55,10 @@ test('the list: three groups, eleven rows at most, each opening one screen; no S
     assert.deepEqual(order, ['me', 'bio', 'links', 'extras', 'retry', 'bday', 'goals', 'mbti', 'health', 'pub', 'weight', 'settings']);
     assert.deepEqual([...list.matchAll(/group\('([a-z]+)', tr\('([a-zA-Z]+)'\)/g)].map(m => m[1] + ':' + m[2]), ['see:gSee', 'about:gAbout', 'who:gWho']);
     assert.match(list, /return \{ q: tr\('listQ'\), s: tr\('homeS'\), body: [^\n]*, go: null, skip: false \};/, 'no Save on the list');
-    assert.equal(count(list, /ld-btn--primary/g), 1, 'the only filled button');
+    /* 30 Dec 2026 (DECISIONS.md "the owner fills a member's link page"): the note about links the team put there has one too; it is an either/or
+       with the empty page's button, so the screen still never shows two */
+    assert.equal(count(list, /ld-btn--primary/g), 2, 'one filled button on the screen: the note or the empty page, never both');
+    assert.match(list, /const fl = g\.page === 'ok' && !g\.unsaved \? g\.filled : null/); assert.match(list, /if \(g\.page === 'ok' && !g\.unsaved\) see \+= [^\n]*\n\s+else if \(g\.page === 'ok'\) cta = /);
     assert.match(list, /else if \(g\.page === 'ok'\) cta = '<div class="pk-cta">[^\n]*data-g="row" data-a="guide">' \+ esc\(tc\('addLinks'\)\)/, 'and only for a page that is still empty');
     assert.deepEqual(C.TX.listQ, ['Your profile', 'Dein Profil', 'Tu perfil']);
     assert.deepEqual(C.TX.homeS, ['Tap what you want to change.', 'Tippe auf das, was du ändern willst.', 'Toca lo que quieras cambiar.']);

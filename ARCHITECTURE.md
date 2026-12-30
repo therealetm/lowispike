@@ -512,3 +512,4 @@ Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech
 - `meal-detail-core.js` `fitFor(name, items, l, used)`: the tip for one food seen next to the others; `flags()` calls it with the lines already used.
 - `studio/food-video-core.js` `mealOf` / `meals`: a posted meal out of a `messages` row (same format as `community-chat-core.js` `meal()`, kept equal by a test); `studio/ai-media.js` `loadMeals`, `mealsBox`, `takeMeal`, `chooser`.
 - `cook-film.js` (30 Dec 2026): the one button that hands a dish to the Studio's Food video page; loaded after `studio-frame.js`, used by `meal-detail.js`, `video-recipes.js` and the recipe page in `index.html`.
+- `inside-film.js` (30 Dec 2026): the row and the page for the four films in `inside/` (made ahead with code, never cached by the service worker: `.mp4` goes straight to the network); `meal-detail.js` hands its row to `meal-detail-core.js` `pageHTML({inside})`.

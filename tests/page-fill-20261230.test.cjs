@@ -73,3 +73,10 @@ test('the screens: every word in three languages, who then what, the note with t
   /* a page's own Back that the shared one stands in for is still its Back: no second button over it */
   assert.match(read('index.html'), /b\.classList\.contains\('lw-bx-src'\) \? b\.getClientRects\(\)\.length > 0 : shown\(b\)/);
 });
+test('the owner\'s buttons stand on the "…" page of somebody\'s profile (they went missing with the old member sheet)', () => {
+  const o = read('owner-admin.js'), p = read('profile-page.js'), more = p.slice(p.indexOf('    function openMore(st) {'), p.indexOf('    /* 24 Dec 2026: my own More page'));
+  assert.match(more, /pp-morecard" data-person="' \+ esc\(p\.uid\)/, 'the page says whose it is'); assert.match(more, /R\.sheet\('<div class="cs-sheet"/, 'opened through the sheet the owner\'s module listens to'); assert.match(more, /<div class="cp-blk">/);
+  const d = o.slice(o.indexOf('    function decorate(ov) {'), o.indexOf('    function wrapSheet() {'));
+  assert.match(d, /if \(!ST\.owner \|\| !ov/); assert.match(d, /ov\.querySelector\('\.pp-morecard\[data-person\]'\)/); assert.match(d, /pc\.querySelector\('\.oa-mem'\) \|\| !C\.canAct\(ST\.owner, myId\(\), /, 'once, never for oneself or the owner'); assert.match(d, /pc\.insertBefore\(m\.firstChild, at\)/);
+  assert.match(o, /r\.sheet = w;/);
+});

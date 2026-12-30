@@ -437,3 +437,4 @@ The week's video seconds (30 Dec 2026): `tests/studio-seconds-20261230.test.cjs`
 - `tests/companion-character-20261230.test.cjs`: how the companion speaks (the server rules and the emoji filter run, every own line in EN/DE/ES is read) and that a food name is a real word.
 - `tests/cook-film-20261230.test.cjs`: the button in three languages, the Studio laid over a page and its three ways back (Escape, the phone, its own Back), where the button stands.
 - `tests/page-fill-20261230.test.cjs` + `tools/sqltest/page_fill.mjs` (by hand, real Postgres in memory): the owner fills a member's link page; it only adds, only the owner, the person can take it out.
+- `tests/inside-film-20261230.test.cjs`: the four films (size, length, no sound), the order by score, the words, the row on the meal page, one page and one step back, nothing plays by itself.

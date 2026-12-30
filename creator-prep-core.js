@@ -79,6 +79,15 @@
             e_taken: 'That username is taken. Try another one.', e_full: '20 pages are waiting to be handed over. Hand one over or remove one first.',
             e_limit: 'Too many tries. Wait a bit and try again.', e_fail: 'That didn’t work. Try again.', e_offline: 'No connection. Try again.',
             e_no: 'Only the app owner can do that.', e_missing: 'This tool isn’t set up on the server yet.', e_state: 'This page was already handed over or removed.',
+            /* 30 Dec 2026: the page of somebody who already has an account */
+            fillMake: 'Someone already in the app', fillT: 'Fill someone’s page', fillS: 'For people who have an account here and said yes.', whoL: 'Who?', whoPh: 'Their name in the app', whoNone: 'Nobody with that name. Check how they spell it in the app.', whoWait: 'Looking…',
+            onPage: n => (n === 0 ? 'The page is still empty' : n === 1 ? '1 link on the page' : n + ' links on the page'), fromL: 'Their Linktree, or links', fromPh: 'linktr.ee/name', fromHint: 'Paste the Linktree address. Or links, one per line, with the name in front: My podcast https://…',
+            fillGo: 'Put it on the page', fillBusy: 'Bringing it over…', added: n => (n === 1 ? '1 thing is on the page now' : n + ' things are on the page now'), fillKeep: 'What they already had stays as it is.', unfill: 'Take it back', unfilled: 'Taken back. The page is as it was.',
+            tellT: 'Tell them', tellPriv: 'Their page is not public yet. They open this link, look at it and make it public with one tap.', tellPub: 'Their page is public, so everybody can see it now.', tellGo: 'Send them the link', fillRow: 'Fill their link page',
+            tellText: 'Your links are on your LOWiSPIKE page now. Have a look and change what you like:',
+            e_nolink: 'There is no link in there. It looks like linktr.ee/name or https://…', e_same: 'All of that is on the page already.', e_none: 'All of that is on the page already.', e_fullpage: 'The page is full. They have to remove a link first.', e_gone: 'This person has no page that can be filled.',
+            e_again: 'They changed their page this very moment. Tap again.', e_keep: 'That would change something they made themselves, so nothing was saved.', e_kit: 'One of these links can’t be used. Paste them one by one to see which.', e_changed: 'They have changed the page since, so it stays as it is.',
+            e_tree_notfound: 'There is no Linktree page with that name.', e_tree_empty: 'That Linktree page has no links.', e_tree_link: 'That is not a Linktree address. It looks like linktr.ee/name.', e_tree: 'Linktree did not answer. Paste the links here instead, one per line.', treePart: 'Linktree did not answer. Only the links you pasted came over.',
             prepLine: n => 'Prepared page: ' + n, prepLineNo: 'Prepared page',
             mine: 'Make this account yours', mineSub: 'Set your own e-mail and password. After that only you can sign in.',
             mineP: 'This page signs in with a username that was made for you. Put in your own e-mail and a new password. After that only you can sign in.',
@@ -117,6 +126,15 @@
             e_taken: 'Diesen Benutzernamen gibt es schon. Nimm einen anderen.', e_full: '20 Seiten warten auf die Übergabe. Gib zuerst eine ab oder entferne eine.',
             e_limit: 'Zu viele Versuche. Warte kurz und versuch es nochmal.', e_fail: 'Das hat nicht geklappt. Versuch es nochmal.', e_offline: 'Keine Verbindung. Versuch es nochmal.',
             e_no: 'Das kann nur der Besitzer der App.', e_missing: 'Dieses Werkzeug ist auf dem Server noch nicht eingerichtet.', e_state: 'Diese Seite wurde schon abgegeben oder entfernt.',
+            /* 30 Dec 2026: the page of somebody who already has an account */
+            fillMake: 'Jemand, der schon in der App ist', fillT: 'Seite von jemandem füllen', fillS: 'Für Leute, die hier ein Konto haben und Ja gesagt haben.', whoL: 'Wer?', whoPh: 'Name in der App', whoNone: 'Niemand mit dem Namen. Schau, wie die Person sich in der App schreibt.', whoWait: 'Suche…',
+            onPage: n => (n === 0 ? 'Die Seite ist noch leer' : n === 1 ? '1 Link auf der Seite' : n + ' Links auf der Seite'), fromL: 'Linktree oder Links', fromPh: 'linktr.ee/name', fromHint: 'Füg die Linktree-Adresse ein. Oder Links, einer pro Zeile, der Name davor: Mein Podcast https://…',
+            fillGo: 'Auf die Seite setzen', fillBusy: 'Wird rübergeholt…', added: n => (n === 1 ? '1 Sache ist jetzt auf der Seite' : n + ' Sachen sind jetzt auf der Seite'), fillKeep: 'Was schon da war, bleibt, wie es ist.', unfill: 'Zurücknehmen', unfilled: 'Zurückgenommen. Die Seite ist wie vorher.',
+            tellT: 'Sag Bescheid', tellPriv: 'Die Seite ist noch nicht öffentlich. Die Person öffnet diesen Link, schaut sie sich an und macht sie mit einem Tipp öffentlich.', tellPub: 'Die Seite ist öffentlich, also sehen es jetzt alle.', tellGo: 'Link schicken', fillRow: 'Link-Seite füllen',
+            tellText: 'Deine Links sind jetzt auf deiner LOWiSPIKE-Seite. Schau sie dir an und ändere, was du willst:',
+            e_nolink: 'Da ist kein Link drin. Er sieht so aus: linktr.ee/name oder https://…', e_same: 'Das ist alles schon auf der Seite.', e_none: 'Das ist alles schon auf der Seite.', e_fullpage: 'Die Seite ist voll. Die Person muss erst einen Link entfernen.', e_gone: 'Diese Person hat keine Seite, die man füllen kann.',
+            e_again: 'Die Person hat ihre Seite genau jetzt geändert. Tipp nochmal.', e_keep: 'Das würde etwas ändern, das die Person selbst gemacht hat. Darum wurde nichts gespeichert.', e_kit: 'Einer dieser Links geht nicht. Füg sie einzeln ein, dann siehst du welcher.', e_changed: 'Die Person hat die Seite seitdem geändert, darum bleibt sie so.',
+            e_tree_notfound: 'Unter dem Namen gibt es keine Linktree-Seite.', e_tree_empty: 'Auf der Linktree-Seite sind keine Links.', e_tree_link: 'Das ist keine Linktree-Adresse. Sie sieht so aus: linktr.ee/name.', e_tree: 'Linktree hat nicht geantwortet. Füg die Links hier ein, einer pro Zeile.', treePart: 'Linktree hat nicht geantwortet. Nur die Links, die du eingefügt hast, sind drauf.',
             prepLine: n => 'Vorbereitete Seite: ' + n, prepLineNo: 'Vorbereitete Seite',
             mine: 'Mach dieses Konto zu deinem', mineSub: 'Leg deine eigene E-Mail und dein Passwort fest. Danach kannst nur noch du dich anmelden.',
             mineP: 'Diese Seite meldet sich mit einem Benutzernamen an, der für dich gemacht wurde. Gib deine eigene E-Mail und ein neues Passwort ein. Danach kannst nur noch du dich anmelden.',
@@ -155,6 +173,15 @@
             e_taken: 'Ese usuario ya existe. Prueba otro.', e_full: 'Hay 20 páginas esperando la entrega. Entrega una o quita una primero.',
             e_limit: 'Demasiados intentos. Espera un poco e inténtalo de nuevo.', e_fail: 'No funcionó. Inténtalo de nuevo.', e_offline: 'Sin conexión. Inténtalo de nuevo.',
             e_no: 'Solo el dueño de la app puede hacer eso.', e_missing: 'Esta herramienta aún no está preparada en el servidor.', e_state: 'Esta página ya se entregó o se quitó.',
+            /* 30 Dec 2026: the page of somebody who already has an account */
+            fillMake: 'Alguien que ya está en la app', fillT: 'Llenar la página de alguien', fillS: 'Para personas que tienen cuenta aquí y dijeron que sí.', whoL: '¿Quién?', whoPh: 'Su nombre en la app', whoNone: 'Nadie con ese nombre. Mira cómo se escribe en la app.', whoWait: 'Buscando…',
+            onPage: n => (n === 0 ? 'La página aún está vacía' : n === 1 ? '1 enlace en la página' : n + ' enlaces en la página'), fromL: 'Su Linktree, o enlaces', fromPh: 'linktr.ee/nombre', fromHint: 'Pega la dirección de Linktree. O enlaces, uno por línea, con el nombre delante: Mi pódcast https://…',
+            fillGo: 'Ponerlo en la página', fillBusy: 'Trayéndolo…', added: n => (n === 1 ? '1 cosa ya está en la página' : n + ' cosas ya están en la página'), fillKeep: 'Lo que ya tenía se queda como está.', unfill: 'Deshacer', unfilled: 'Deshecho. La página está como antes.',
+            tellT: 'Avísale', tellPriv: 'Su página aún no es pública. Abre este enlace, la mira y la hace pública con un toque.', tellPub: 'Su página es pública, así que ya la ve todo el mundo.', tellGo: 'Enviarle el enlace', fillRow: 'Llenar su página de enlaces',
+            tellText: 'Tus enlaces ya están en tu página de LOWiSPIKE. Mírala y cambia lo que quieras:',
+            e_nolink: 'Ahí no hay ningún enlace. Es así: linktr.ee/nombre o https://…', e_same: 'Todo eso ya está en la página.', e_none: 'Todo eso ya está en la página.', e_fullpage: 'La página está llena. Primero tiene que quitar un enlace.', e_gone: 'Esta persona no tiene una página que se pueda llenar.',
+            e_again: 'Acaba de cambiar su página. Toca otra vez.', e_keep: 'Eso cambiaría algo que hizo la persona, así que no se guardó nada.', e_kit: 'Uno de estos enlaces no se puede usar. Pégalos uno a uno para ver cuál.', e_changed: 'La persona ha cambiado la página, así que se queda como está.',
+            e_tree_notfound: 'No hay ninguna página de Linktree con ese nombre.', e_tree_empty: 'Esa página de Linktree no tiene enlaces.', e_tree_link: 'Eso no es una dirección de Linktree. Es así: linktr.ee/nombre.', e_tree: 'Linktree no respondió. Pega aquí los enlaces, uno por línea.', treePart: 'Linktree no respondió. Solo llegaron los enlaces que pegaste.',
             prepLine: n => 'Página preparada: ' + n, prepLineNo: 'Página preparada',
             mine: 'Haz tuya esta cuenta', mineSub: 'Pon tu propio correo y contraseña. Después solo tú puedes entrar.',
             mineP: 'Esta página entra con un usuario que se creó para ti. Pon tu propio correo y una contraseña nueva. Después solo tú puedes entrar.',
@@ -173,7 +200,7 @@
     function nth(base, n) { const b = usernameOk(base) ? base : 'page'; return n <= 1 ? b : b.slice(0, 30 - String(n).length - 1).replace(/[._-]+$/, '') + '.' + n; }
     /* what the owner reads after a page was made: "Page ready: 10 links", or why the links did not come */
     function madeText(l, res) { const t = words(l), n = res && typeof res.links === 'number' ? res.links : 0; if (n > 0) return t.pageReady(n); if (res && res.why) return res.why === 'notfound' ? t.treeNone : t.treeNo; return res && res.asked ? t.treeNo : ''; }
-    function why(l, code, mine) { const t = words(l), c = String(code || 'fail'); return (mine && t['m_' + c]) || t['e_' + c] || t.e_fail; }
+    function why(l, code, mine) { const t = words(l), c = String(code || 'fail'); return (mine && t['m_' + c]) || t['e_' + c] || (/^tree_/.test(c) ? t.e_tree : t.e_fail); }
     /* the state of one row, in words */
     function stateText(l, p, day) { const t = words(l); return p && p.state === 'handed' ? t.handed(day || '') : p && p.state === 'link' ? t.link : t.ready; }
 

@@ -1374,6 +1374,10 @@
         if (D.querySelector('script[data-pp-visitor]') || !D.getElementById('community-chat-bridge')) return;   /* only inside the app shell */
         let h = '';
         try { const u = new URL(W.location.href); h = norm(u.searchParams.get('u') || ''); if (h) { u.searchParams.delete('u'); W.history.replaceState(W.history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { h = ''; }
+        /* 30 Dec 2026: ?mypage=1, the link the owner sends to somebody whose page was filled (creator-prep.js): their own "My page" opens, once
+           they are signed in. Opened by their tap on that link and by nothing else. */
+        let own = false; try { const u = new URL(W.location.href); own = u.searchParams.has('mypage'); if (own) { u.searchParams.delete('mypage'); W.history.replaceState(W.history.state, '', u.pathname + (u.search || '') + u.hash); } } catch (e) { own = false; }
+        if (own) { let k = 0; const mine = () => { if (!ready() || !(W.LowiR2.isAccount && W.LowiR2.isAccount()) || !W.LowiPageGuide) { if (++k < 900) setTimeout(mine, 1000); return; } W.LowiPageGuide.open(); }; setTimeout(mine, 1200); return; }
         let want = null; try { want = JSON.parse(localStorage.getItem('lowi.follow.after') || 'null'); } catch (e) { want = null; }
         if (want && !(want.h && Date.now() - (+want.at || 0) < 7 * 864e5)) { try { localStorage.removeItem('lowi.follow.after'); } catch (e) { } want = null; }
         if (!h && !want) return;

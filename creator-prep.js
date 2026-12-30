@@ -94,7 +94,7 @@
     function listHTML() {
         const t = L();
         let h = '<div class="cpg-page" data-noi18n><h2>' + esc(t.title) + '</h2><p class="r2-p">' + esc(t.intro) + '</p>' +
-            '<button class="r2-btn pri big" data-cp="new">' + esc(t.make) + '</button><div class="cpg-msg r2-err" role="alert"></div>';
+            '<button class="r2-btn pri big" data-cp="new">' + esc(t.make) + '</button><button class="r2-btn ghost big" data-cp="fill">' + esc(t.fillMake) + '</button><div class="cpg-msg r2-err" role="alert"></div>';
         if (!ST.rows) return h + '<p class="r2-p cpg-wait">' + esc(t.loading) + '</p></div>';
         if (!ST.rows.length) return h + '<p class="r2-p cpg-empty">' + esc(t.empty) + '</p></div>';
         h += '<div class="cpg-list">' + ST.rows.map(r => '<button type="button" class="cpg-row' + (r.state === 'handed' ? ' handed' : '') + '" data-cp="one" data-id="' + esc(r.id) + '"><span><b>' + esc(r.label) + '</b>' +
@@ -108,6 +108,75 @@
             '<label class="r2-fl"><span>' + esc(t.treeL) + '</span><input name="linktree" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="url" placeholder="' + esc(t.treePh) + '"></label><p class="cpg-hint">' + esc(t.treeHint) + '</p>' +
             '<div class="r2-err" role="alert"></div><button class="r2-btn pri big" type="submit">' + esc(t.go) + '</button></form></div>';
     }
+    /* 30 Dec 2026 (DECISIONS.md "the owner fills a member's link page"): the owner, about a creator who already has an account: "I need to be
+       able to send you stuff so you can fill up the Linktree. I want to do this manually for everyone that I know has a Linktree." Two
+       steps: who (typed, found by name), then their Linktree address or links. The server adds, it never replaces; Back is one step. */
+    const FILL = { q: '', people: null, seq: 0, timer: 0, one: null, done: null, link: 'https://lowispike.com/?mypage=1' };
+    function whoRows() {
+        const t = L(); if (FILL.people === 'wait') return '<p class="r2-p cpg-wait" role="status">' + esc(t.whoWait) + '</p>';
+        if (!FILL.people) return ''; if (!FILL.people.length) return '<p class="r2-p" role="status">' + esc(t.whoNone) + '</p>';
+        return '<div class="cpg-list">' + FILL.people.map(p => '<button type="button" class="cpg-row" data-cp="person" data-id="' + esc(p.id) + '"><span><b>' + esc(p.name || p.handle) + '</b><small>' + esc((p.handle ? '@' + p.handle + ' · ' : '') + t.onPage(+p.n || 0)) + '</small></span><i aria-hidden="true">›</i></button>').join('') + '</div>';
+    }
+    function whoHTML() {
+        const t = L();
+        return '<div class="cpg-page cpg-who" data-noi18n><h2>' + esc(t.fillT) + '</h2><p class="r2-p">' + esc(t.fillS) + '</p><form class="r2-form cpg-form" data-cpform="who" novalidate autocomplete="off"><label class="r2-fl"><span>' + esc(t.whoL) + '</span><input name="who" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="' + esc(t.whoPh) + '" value="' + esc(FILL.q) + '"></label></form>' +
+            '<div class="cpg-msg r2-err" role="alert"></div><div class="cpg-found">' + whoRows() + '</div></div>';
+    }
+    function fillHTML() {
+        const t = L(), p = FILL.one || {}, d = FILL.done;
+        let h = '<div class="cpg-page cpg-fill" data-noi18n data-id="' + esc(p.id) + '"><h2>' + esc(p.name || p.handle || '') + '</h2><p class="cpg-state">' + esc(t.onPage(+p.n || 0)) + '</p>';
+        if (d) h += '<div class="cpg-made ok" role="status">' + esc(t.added(d.added.length)) + '<ul class="cpg-added">' + d.added.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (d.tree ? '<small>' + esc(t.treePart) + '</small>' : '') + '</div>' +
+            '<section class="cpg-box"><h3>' + esc(t.tellT) + '</h3><p class="r2-p">' + esc(p.public ? t.tellPub : t.tellPriv) + '</p><button type="button" class="r2-btn pri" data-cp="tell">' + esc(t.tellGo) + '</button></section>';
+        h += '<form class="r2-form cpg-form" data-cpform="fill" novalidate autocomplete="off"><label class="r2-fl"><span>' + esc(t.fromL) + '</span><textarea name="from" rows="3" maxlength="4000" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' + esc(t.fromPh) + '"></textarea></label><p class="cpg-hint">' + esc(t.fromHint) + ' ' + esc(p.n ? t.fillKeep : '') + '</p>' +
+            '<div class="r2-err" role="alert"></div><button class="r2-btn ' + (d ? 'ghost' : 'pri big') + '" type="submit">' + esc(t.fillGo) + '</button></form>';
+        return h + (p.undo ? '<button type="button" class="r2-btn ghost" data-cp="unfill">' + esc(t.unfill) + '</button>' : '') + '</div>';
+    }
+    function paintWho() { const b = body('cpg-ovw'), f = b && b.querySelector('.cpg-found'); if (f) f.innerHTML = whoRows(); }
+    function paintFill() { const b = body('cpg-ovf'); if (b) b.innerHTML = fillHTML(); }
+    function openWho() { const r = R2(); if (!r || !ST.owner) return; const ov = r.sheet(whoHTML(), { cls: 'cpg-ovw' }), i = ov.querySelector('input[name="who"]'); setTimeout(() => { try { i.focus({ preventScroll: true }); } catch (e) { } }, 380); }
+    function look(q, now) {
+        FILL.q = q; clearTimeout(FILL.timer); const n = ++FILL.seq, s = q.replace(/\s+/g, ' ').trim().replace(/^@/, '');
+        if (s.length < 2) { FILL.people = null; paintWho(); return; }
+        FILL.timer = setTimeout(async () => {
+            if (!Array.isArray(FILL.people) || !FILL.people.length) { FILL.people = 'wait'; paintWho(); }
+            const res = await call({ action: 'find', q: s }); if (n !== FILL.seq) return;
+            FILL.people = res.ok && Array.isArray(res.people) ? res.people : null; paintWho(); say(body('cpg-ovw'), res.ok ? '' : C.why(lang(), res.why));
+        }, now ? 0 : 350);
+    }
+    async function openFill(id, name) {
+        const r = R2(); if (!r || !ST.owner || !id) return;
+        FILL.done = null; FILL.one = (Array.isArray(FILL.people) ? FILL.people : []).find(p => p.id === id) || { id, name: name || '', n: 0 }; r.sheet(fillHTML(), { cls: 'cpg-ovf' });
+        const res = await call({ action: 'page', id }); if (!FILL.one || FILL.one.id !== id || FILL.done) return;
+        if (!res.ok) { say(body('cpg-ovf'), C.why(lang(), res.why)); return; }
+        const typed = (body('cpg-ovf') || document).querySelector('textarea[name="from"]'), v = typed ? typed.value : '', had = !!typed && document.activeElement === typed; FILL.one = res; paintFill();
+        const f = (body('cpg-ovf') || document).querySelector('textarea[name="from"]'); if (f) { f.value = v; if (had) f.focus({ preventScroll: true }); }
+    }
+    async function submitFill(f) {
+        if (ST.busy || !FILL.one) return; const t = L(), id = FILL.one.id, from = String(f.from.value || '').trim(), b = f.querySelector('button[type="submit"]');
+        if (!from) { say(f, t.e_nolink); f.from.focus(); return; }
+        ST.busy = true; b.disabled = true; b.textContent = t.fillBusy; say(f, '');
+        const res = await call({ action: 'fill', id, from }); ST.busy = false; b.disabled = false; b.textContent = t.fillGo;
+        if (!FILL.one || FILL.one.id !== id) return;
+        if (!res.ok) { say(f, C.why(lang(), res.why)); return; }
+        FILL.done = { added: Array.isArray(res.added) ? res.added : [], tree: res.tree || '' }; FILL.one = Object.assign({}, FILL.one, { n: res.n, name: res.name, handle: res.handle, public: res.public, undo: true }); seenIn(FILL.one); paintFill();
+        const o = body('cpg-ovf'); if (o) o.scrollTop = 0;
+    }
+    /* the list behind it says the same number */
+    function seenIn(p) { if (Array.isArray(FILL.people)) { FILL.people = FILL.people.map(x => (x.id === p.id ? Object.assign({}, x, { n: p.n }) : x)); paintWho(); } }
+    async function unfill(btn) {
+        if (ST.busy || !FILL.one) return; const id = FILL.one.id; ST.busy = true; btn.disabled = true;
+        const res = await call({ action: 'unfill', id }); ST.busy = false; if (btn.isConnected) btn.disabled = false; if (!FILL.one || FILL.one.id !== id) return;
+        if (!res.ok) { say(body('cpg-ovf'), C.why(lang(), res.why)); return; }
+        FILL.done = null; FILL.one = Object.assign({}, FILL.one, { n: res.n, undo: false }); seenIn(FILL.one); paintFill(); toast(L().unfilled);
+    }
+    async function tell(btn) {
+        const t = L(), text = t.tellText;
+        if (navigator.share) { try { await navigator.share({ text, url: FILL.link }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+        copy(text + ' ' + FILL.link, null); btn.textContent = t.copied; setTimeout(() => { if (btn.isConnected) btn.textContent = t.tellGo; }, 1600);
+    }
+    /* the owner's row on somebody's profile (owner-admin.js draws it among its own) */
+    const rowHTML = (uid, name) => (ST.owner && uid ? '<button class="r2-btn ghost" data-cp="person" data-id="' + esc(uid) + '" data-name="' + esc(name || '') + '">' + esc(L().fillRow) + '</button>' : '');
+
     const kv = (name, value, mono) => '<div class="cpg-kv"><span>' + esc(name) + '</span><b class="cpg-val' + (mono ? ' cpg-mono' : '') + '">' + esc(value) + '</b><button type="button" class="chip" data-cp="copy" data-v="' + esc(value) + '">' + esc(L().copy) + '</button></div>';
     function oneHTML(id) {
         const t = L(), r = rowOf(id);
@@ -242,6 +311,10 @@
         if (a === 'back') { try { R2().back(b.closest('.r2-ov')); } catch (x) { } return; }
         if (!ST.owner) return;
         if (a === 'list') openList();
+        else if (a === 'fill') openWho();
+        else if (a === 'person') openFill(id, b.getAttribute('data-name') || '');
+        else if (a === 'unfill') unfill(b);
+        else if (a === 'tell') tell(b);
         else if (a === 'new') openNew();
         else if (a === 'one') openOne(id);
         else if (a === 'newpass' || a === 'handover' || a === 'cancel') act(a, id, b);
@@ -252,15 +325,16 @@
     document.addEventListener('submit', e => {
         const f = e.target && e.target.closest && e.target.closest('form[data-cpform]'); if (!f) return;
         e.preventDefault(); e.stopPropagation();
-        if (f.getAttribute('data-cpform') === 'new') submitNew(f); else submitMine(f);
+        const k = f.getAttribute('data-cpform'); if (k === 'new') submitNew(f); else if (k === 'who') look(f.who.value, true); else if (k === 'fill') submitFill(f); else submitMine(f);
     }, true);
     /* an error under a form belongs to what was typed: it goes as soon as the person types again (seen on the walk: the Linktree
        error stayed under a corrected address) */
     document.addEventListener('input', e => { const f = e.target && e.target.closest && e.target.closest('form[data-cpform]'); if (f && !ST.busy) say(f, ''); });
+    document.addEventListener('input', e => { if (e.target && e.target.name === 'who' && e.target.closest && e.target.closest('form[data-cpform="who"]')) look(e.target.value); });
     let tries = 0;
     function tick() { check(); if (++tries < 60) setTimeout(tick, tries < 10 ? 2000 : 8000); }
     document.addEventListener('lowi:chat', check);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    window.LowiCreatorPrep = { open: openList, check, _st: ST, _html: { list: listHTML, one: oneHTML, make: newHTML, mine: mineHTML, remove: removeHTML } };
+    window.LowiCreatorPrep = { open: openList, check, rowHTML, _fill: FILL, _st: ST, _html: { list: listHTML, one: oneHTML, make: newHTML, mine: mineHTML, remove: removeHTML } };
     tick();
 })();

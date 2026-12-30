@@ -26,6 +26,12 @@
 //   handover {id}             -> {ok, link}    https://lowispike.com/claim/#t=<token>; a new call replaces the old link
 //   cancel {id}               -> {ok}          the open link stops working
 //   remove {id}               -> {ok}          the prepared account and everything in it is deleted
+//   find {q}                  -> {ok, people:[{id, name, handle, public, n, at}]}   members with a real sign-in, by name or link name (from 2 letters, at most 12)
+//   page {id}                 -> {ok, id, name, handle, public, n, undo}             one of them as the page is now; n = links and networks on it
+//   fill {id, from}           -> {ok, added:[names], n, pictures, over, name, handle, public, tree?}   links onto that person's page
+//                                from: a Linktree address or links, one per line, with or without a name. {ok:false} why: nolink ·
+//                                same (all of it is there already) · fullpage · tree_<why> (Linktree did not answer) · gone · keep · again · kit · fail
+//   unfill {id}               -> {ok, n}       the page before the filling, only while the person has not changed it (why "changed")
 //                                newpass, handover, cancel, remove: why "state" when the id is no prepared account or it was handed over
 // ANYONE WHO HOLDS THE HAND-OVER LINK (no sign-in):
 //   peek {t}                  -> {ok:true, name, handle, public}  or {ok:false}
@@ -56,6 +62,11 @@
 //      address, 300 for everyone. A caller address is only ever kept as part of a hash.
 //   6. What a claim tells: that an e-mail already has an account ("taken"). Sign-up tells anyone the same, and here it needs a
 //      valid link or a prepared account's session and is limited to 10 tries an hour.
+// 30 Dec 2026: WHAT "fill" MAY DO TO A MEMBER'S PAGE, AND WHAT IT CANNOT. It adds links, networks and a contact address to the link page
+//   of a member, with that person's consent (the owner's word, 30 Dec 2026). It never reads, makes or changes a sign-in (points 1 to 4
+//   stay as they are: the admin API is not asked for a member). The database refuses a page on which anything the person had is gone or
+//   different (page_fill_keeps), never makes a page public and never gives it a link name: that stays the person's own tap. The person
+//   finds a note on "My page" that says who put the links there, with "Take them out again" next to it.
 //   What it cannot stop: a phone that was signed in before the hand-over keeps reading and writing that account's rows until its
 //   access token runs out (the project's JWT lifetime); it can never renew, because its sign-in is ended here.
 //
@@ -63,7 +74,7 @@
 // SQL first: supabase/tx/creator_prep_20261225.sql (the table and the session helper), supabase/tx/rate_media_20261209.sql (the counter).
 // Deploy: supabase functions deploy creator-prep --no-verify-jwt   (it checks the caller itself; list it in supabase/tx-functions.txt)
 import { handle } from "./handler.ts";
-import type { Account, IO, Page, Row } from "./handler.ts";
+import type { Account, Filled, IO, Page, Row } from "./handler.ts";
 
 const URL0 = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, ""), SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const UID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -218,7 +229,20 @@ const io: IO = {
       return r.ok;
     } catch (_e) { return false; }
   },
+  // 30 Dec 2026, links on the page of somebody who already has an account: our own SQL helpers (supabase/tx/page_fill_20261230.sql)
+  fill: {
+    async find(q) { const a = await rpc("page_fill_find", { p_q: q }); return Array.isArray(a) ? a : []; },
+    async get(uid) { return filled(await rpc("page_fill_get", { p_user: id(uid) })); },
+    async set(owner, uid, was, kit) { return filled(await rpc("page_fill_set", { p_by: id(owner), p_user: id(uid), p_was: was, p_kit: kit })); },
+    async undo(uid) { return filled(await rpc("page_fill_undo", { p_user: id(uid) })); },
+  },
 };
+async function rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+  const r = await fetch(URL0 + "/rest/v1/rpc/" + fn, { method: "POST", signal: T(), headers: svc(), body: JSON.stringify(args) });
+  if (!r.ok) { await done(r); return null; }
+  return await r.json();
+}
+const filled = (a: unknown): Filled => (a && typeof a === "object" && typeof (a as Filled).ok === "boolean" ? a as Filled : { ok: false, why: "fail" });
 
 Deno.serve(async (req) => {
   try { return await handle(req, io); }

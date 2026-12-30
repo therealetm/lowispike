@@ -470,6 +470,10 @@
             const names = (k.links || []).map(x => x.t + (x.c && x.c.length ? ' (' + tr('inN', { n: x.c.length }) + ')' : '')).concat(Object.keys(k.social || {}).map(x => K.socialName(x, lang()))).join(', ');
             const extras = [(k.codes || []).map(c => c.code).join(', '), (k.contact && k.contact.email) || '', K.hasLegal(k) ? tr('hLegal') : ''].filter(Boolean).join(' · ');
             let see = '', cta = '';
+            /* 30 Dec 2026: the team brought links over for this person: said once, on top, with the way on and the way back */
+            const fl = g.page === 'ok' && !g.unsaved ? g.filled : null, open = !!(my.server === 'yes' && !(my.on && my.handle));
+            const told = fl ? '<div class="pk-cta pk-filled" role="note"><p>' + esc(fl.n > 1 ? tr('fillN', { n: fl.n }) : tr('fill1')) + '</p><button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-g="filled" data-a="' + (open ? 'pub' : 'ok') + '">' + esc(tr(open ? 'fillPub' : 'fillOk')) + '</button>' +
+                (fl.undo ? '<div class="pk-quietrow"><button type="button" class="pk-rm" data-g="filled" data-a="out">' + esc(tr('fillOut')) + '</button></div>' : '') + '</div>' : '';
             /* what people see */
             if (d) see += row('me', pic, tr('rMe'), d.name || tr('rNoName'), { cls: d.avatar ? 'has-pic' : '' });
             if (g.page === 'ok' && !g.unsaved) see += row('bio', IC.pen, tr('hBio'), k.bio || tr('hNone')) + row('links', IC.link, tr('hLinks', { n }), names || tr('hNone')) + row('extras', ICX.tag, tr('rExtras'), extras || tr('hNone'));
@@ -488,7 +492,7 @@
             if (g.page === 'ok' && my.server === 'yes') who += row('pub', ICX.eye, tr('rPub'), my.on && my.handle ? tr('rPubOn') : tr('rPubOff'));
             if (d) who += row('weight', ICX.scale, tr('rWeight'), !d.hasWeight ? tr('rWeightNone') : d.showWeight ? tr('rOn') : tr('rOff'));
             if (W.LowiCommunityMe && W.LowiCommunityMe.open) who += row('settings', ICX.gear, tr('rSettings'), tr('rSettingsS'));
-            return { q: tr('listQ'), s: tr('homeS'), body: group('see', tr('gSee'), see) + cta + group('about', tr('gAbout'), about) + group('who', tr('gWho'), who), go: null, skip: false };
+            return { q: tr('listQ'), s: tr('homeS'), body: told + group('see', tr('gSee'), see) + cta + group('about', tr('gAbout'), about) + group('who', tr('gWho'), who), go: null, skip: false };
         },
         /* codes, contact e-mail, Impressum: the three things only someone who earns with the page needs, one row on the list */
         extras: () => {
@@ -1038,6 +1042,7 @@
         const a = b.getAttribute('data-g'), arg = b.getAttribute('data-a'), i = +b.getAttribute('data-i'), d = g.cur || {};
         if (a === 'next') { if (d.go && !d.go.busy) d.go.fn(); }
         else if (a === 'skip') { if (d.skip) d.skip.fn(); }
+        else if (a === 'filled') filledAnswer(arg, b);
         else if (a === 'back') { if (back() === true) shut(); }
         else if (a === 'pick') { if (d.pick) d.pick(arg); }
         else if (a === 'tick') { const im = g.imp; if (!im || g.busy) return;
@@ -1116,9 +1121,22 @@
         if (d) { g.kit = d.kit; g.ans = d.ans; st = (IMPORT_ON ? d.stack : d.stack.filter(v => v !== 'have' && v !== 'paste' && v !== 'found')); if (!st.length) st = [FIRST()]; g.resumed = st.length > 1; }
         g.stack = base.concat(st); g.err = {}; g.val = {}; paint();
     }
+    /* the note about links the team brought over: "Looks good" / "Make my page public" (the note goes, the switch opens) / "Take them out again" */
+    async function filledAnswer(arg, b) {
+        const me = g; if (!me.filled || me.filled.busy) return; me.filled.busy = true; b.disabled = true; let r = null;
+        try { r = await rpc('page_fill_answer', { p_keep: arg !== 'out' }); } catch (e) { r = null; }
+        if (g !== me) return;
+        if (!r || (r.ok !== true && !r.why)) { me.filled.busy = false; b.disabled = false; toast(tr('notSaved')); return; }
+        me.filled = null;
+        if (arg === 'out') { if (r.ok) { toast(tr('fillGone')); try { PP().kitSaved && PP().kitSaved(r.kit || {}); } catch (e) { } } me.page = 'wait'; me.want = 'list'; me.stack = ['list']; paint(); load(); return; }
+        if (arg === 'pub') { push('pub'); return; }
+        paint(true);
+    }
     /* the page's own things: my kit, and whether the page is public. The list does not wait for it. */
     async function load() {
         const me = g; let r = null, err = null;
+        /* did the team put links here for this person? Asked at the same time; no answer (an older server, no network) = no note */
+        const filled = (async () => { try { const f = await within(rpc('page_fill_me'), 4000); return f && typeof f === 'object' && !Array.isArray(f) ? { n: +f.n || 0, undo: !!f.undo } : null; } catch (e) { return null; } })();
         try { r = await rpc('page_kit_me'); if (!r || typeof r !== 'object') throw new Error('old'); } catch (e) { err = e; }
         if (g !== me) return;
         const local = !!LOCAL[g.want];
@@ -1138,6 +1156,8 @@
         const kit = C.tidy(K.clean(r.kit).kit); g.on = !!r.on;
         try { const m = await within(rpc('page_me'), 6000); if (g !== me) return; if (m && typeof m === 'object') { g.handle = m.handle || ''; g.on = !!m.on; } } catch (e) { }
         try { const pp = PP(); if (pp && pp.loadMine) await within(pp.loadMine(), 6000); } catch (e) { }
+        if (g !== me) return;
+        me.filled = await filled;
         if (g !== me) return;
         g.page = 'ok';
         if (!K.empty(kit)) { g.server = kit; g.kit = clone(kit); g.unsaved = false; dropDraft(); } else { g.server = null; g.kit = {}; g.unsaved = true; }

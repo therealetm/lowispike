@@ -2946,3 +2946,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 2026-12-30 night, 04:30 (Claude, cloud). Make a video, its pages, Food video and You in your videos are bento boxes; the composer of Make a video no longer lies over "Earlier". DECISIONS 29 Dec "the bento box is the app's design".
 - 2026-12-30 night, 05:30 (Claude, cloud). Text video: copy a video in which nobody talks (text on screen, own place, clothes, "Put my text on it"). DECISIONS 30 Dec "Copy a video in which nobody talks".
 - 2026-12-30 (Claude, cloud). The pages behind Settings are bento boxes (`settings-box.css`): Privacy, People, Look, About, Reminders, Body sound, Send feedback, Community rules. DECISIONS 29 Dec "the bento box is the app's design".
+- 2026-12-30 (Claude, cloud). The Kitchen's inner pages, "Start my day" and the camera workouts' pages are bento boxes; the sit-down figure has three real poses. DECISIONS 29 Dec "the bento box is the app's design".

@@ -90,12 +90,29 @@ test('every page behind the Studio tabs is a tray, and its cards, rows and field
   assert.ok(IX.indexOf('box-pages.css') > IX.indexOf('connect.css'), 'after the sheets it dresses');
   for (const c of ['.bx-pgb{', '.ld-card:not(.bx-t)', '.ld-row:not(.bx-t)', '.ld-field', '.ml-admin', '#aiuse', '#amFood']) assert.ok(CSS.includes(c), c);
   assert.ok(!/backdrop-filter:blur|animation:|border-radius:(?:50%|999px)/.test(CSS), 'no blur, no motion, no circles');
-  CSS.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => /\{/.test(l) && !/^@media/.test(l) && !/^\s/.test(l)).forEach((l) => assert.match(l, /^html\.st-hub /, 'only inside the app: ' + l.slice(0, 60)));
+  CSS.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => /\{/.test(l) && !/^@media/.test(l) && !/^\s/.test(l)).forEach((l) => assert.match(l, /^html\.st-hub[ .]/, 'only inside the app: ' + l.slice(0, 60)));   /* 30 Dec 2026: also html.st-hub.kb-open (the keyboard is up). Before: a space only */
 });
 test('headings behind the Studio tabs are plain words, no capitals, and no word names a colour the button does not have', () => {
   const bare = (f) => R(f).replace(/\/\*[\s\S]*?\*\//g, ''), H = bare('studio/home.js'), M = bare('studio/member.js');
   for (const k of ['whichV', 'lenQ', 'howMany', 'readTalk', 'look', 'howWrite', 'best', 'textsIn', 'lineTop', 'knows']) { const m = H.match(new RegExp('\\b' + k + ": \\['([^']+)', '([^']+)', '([^']+)'\\]")); assert.ok(m, k); m.slice(1, 4).forEach((w) => assert.notStrictEqual(w, w.toUpperCase(), w)); }
   assert.ok(!/'[^']*\b(gold button|gold Record|goldenen Knopf|botón dorado)[^']*'/.test(H)); assert.ok(!/'[^']*(gold Write|goldene Schreiben|dorado Escribir)[^']*'/.test(M));
+});
+
+/* 30 Dec 2026, 01:16. Emmanuel, with four pictures: "Make sure you apply this bento box style also inside here ... it's even covering
+   something, that's not even supposed to be like that. But yeah, I like the bento box style and image 2. Apply it in more places." */
+test('Make a video is one box: three lit compartments, one for the words, one big button; the earlier ones under it, three across', () => {
+  const X = R('studio/remix.js'), C = R('studio/remix.css'), B = R('studio/box-pages.css'), P = R('studio/pages.js');
+  const cp = X.slice(X.indexOf('  function compHTML()'), X.indexOf('  function sw2(')); assert.ok(cp.indexOf('id="rxSlots"') < cp.indexOf('class="rx-words bx-t bx-k-blue"') && cp.indexOf('id="rxText"') < cp.indexOf('class="rx-bar') && cp.indexOf('class="rx-bar') < cp.indexOf('id="rxRoute"'), 'who, words, button, what it costs');
+  for (const k of ['rx-slot bx-t bx-2 bx-k-teal', 'bx-t bx-k-violet has', 'rx-slot bx-t bx-2 bx-k-amber']) assert.ok(X.includes(k), k);
+  assert.match(C, /\.rx-stage:not\(:empty\)\+\.rx-comp \.rx-way\.ld-btn--primary\{background:rgba\(255,255,255,\.08\)/, 'never two filled buttons'); assert.match(X, /end = ALL \|\| n <= 6 \? n : 6/); assert.match(X, /if \(k === 'allEarly'\) \{ ALL = true; return paintEarly\(\); \}/);
+  assert.match(X, /bad && route\(d\.mode\) !== 'app' \? ' is-calm'/, 'no red sign for a known state'); assert.match(R('studio/ai-shelf.js'), /W\.StudioShelf = \{pic: pic,/);
+  assert.doesNotMatch(P, /rx-s-/, 'its pages are trays too'); assert.match(B, /\.bx-pgb \.rx-foot\{/); assert.equal((X.match(/<section class="rx-part bx-t/g) || []).length, 4, 'your photos, your Studio pictures, the look, the clothes');
+});
+test('You in your videos: photos, places and voice are a compartment each; the Food video: a lit door for the photo, the plate, a row per video', () => {
+  const M = R('studio/me.js'), A = R('studio/ai-media.js'), B = R('studio/box-pages.css');
+  for (const k of ['me-s bx-t bx-top bx-k-violet', 'me-s me-where bx-t bx-k-amber', 'me-s bx-t bx-k-teal']) assert.ok(M.includes('<section class="' + k + '"><h2 class="me-h"><i class="bx-i"'), k);
+  for (const k of ['am-pickf bx-t bx-top bx-high bx-k-amber', 'am-plate bx-t', 'am-parts bx-t bx-k-green', 'am-row bx-t bx-low']) assert.ok(A.includes(k), k); assert.doesNotMatch(A, /class="btn am-row"/);
+  assert.match(A, /\.am-food>\*\{flex:none\}/, 'nothing is squeezed'); assert.match(B, /:is\(#aiuse,#amFood\)\.view\.on\{display:block;overflow-y:auto/, 'the page scrolls, the tray is whole');
 });
 
 /* 30 Dec 2026: the widget room */

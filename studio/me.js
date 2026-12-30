@@ -219,9 +219,12 @@
   function body() { var el = P.get(PID); return el ? el.querySelector('.st-pg-b') : null; }
   function btn(k, label, cls, off, extra) { return '<button type="button" class="ld-btn ' + cls + '" data-me="' + k + '"' + (off ? ' disabled' : '') + (extra || '') + '><span>' + esc(label) + '</span></button>'; }
   function msg(id) { var x = ST.msg && ST.at === id ? ST.msg : ''; return '<p class="cx-msg' + (x ? ' is-on' : '') + '" role="status">' + esc(x) + '</p>'; }
+  /* 30 Dec 2026 (the bento box): the photos, the places and the voice are three compartments of the tray, each with its colour and sign */
+  var ICS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+    ICF = ICS + '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg>', ICV = ICS + '<path d="M5 10v4M9 6.5v11M13 4v16M17 8v8M21 10.5v3"/></svg>';
   function facesHTML() {
     var full = ME.photos.length >= PERS.photos, hv = full ? [] : ST.have;
-    return '<section class="me-s"><h2 class="ld-label">' + esc(t(ST.ask && !ME.photos.length ? 'askFace' : 'face')) + '</h2>' +
+    return '<section class="me-s bx-t bx-top bx-k-violet"><h2 class="me-h"><i class="bx-i" aria-hidden="true">' + ICF + '</i><span>' + esc(t(ST.ask && !ME.photos.length ? 'askFace' : 'face')) + '</span></h2>' +
       (ME.photos.length ? '<div class="me-row">' + ME.photos.map(function (p, i) { var s = ST.sure === 'p' + i; return '<figure class="me-pic"><img alt="' + esc(t('photoN', {i: i + 1})) + '" src="' + esc(p.url) + '"><button type="button" class="me-del' + (s ? ' is-sure' : '') + '" data-me="pdel" data-i="' + i + '" aria-label="' + esc(t('photoN', {i: i + 1}) + ': ' + t(s ? 'sure' : 'del1')) + '">' + esc(t(s ? 'sure' : 'del1')) + '</button></figure>'; }).join('') + '</div>' : '') +
       (ST.busy === 'photo' ? '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>' + esc(t('looking')) + '</span></p>' : msg('photo')) +
       (hv.length && ST.busy !== 'photo' ? '<p class="cx-note">' + esc(t('have')) + '</p><div class="me-row me-have">' + hv.map(function (x, i) { return '<button type="button" class="me-pick" data-me="have" data-i="' + i + '" aria-label="' + esc(x.label) + '"><img alt="" loading="lazy" src="' + esc(x.img) + '"></button>'; }).join('') + '</div>' : '') +
@@ -237,7 +240,7 @@
   function plPic(x) { return '<span class="me-plp"' + (x.photos.length ? ' style="background-image:url(&quot;' + esc(x.photos[0].url) + '&quot;)"' : '') + ' aria-hidden="true">' + (x.photos.length ? '' : PIN) + '</span>'; }
   function placeHTML() {
     var l = ME.places, add = !l.length || ST.add, room = l.length < PERS.places, busy = !!ST.busy, k = ST.pk || 'kitchen', off = busy ? ' disabled' : '';
-    var h = '<section class="me-s me-where"><h2 class="ld-label">' + esc(t(ST.askP && !l.length ? 'askPlace' : 'place')) + '</h2>' + (l.length ? '' : '<p class="cx-note me-plnone">' + esc(t('plNone')) + '</p>');
+    var h = '<section class="me-s me-where bx-t bx-k-amber"><h2 class="me-h"><i class="bx-i" aria-hidden="true">' + PIN + '</i><span>' + esc(t(ST.askP && !l.length ? 'askPlace' : 'place')) + '</span></h2>' + (l.length ? '' : '<p class="cx-note me-plnone">' + esc(t('plNone')) + '</p>');
     if (l.length) h += '<div class="me-pls" role="group" aria-label="' + esc(t('plNext')) + '">' + l.map(function (x, i) {
       var on = x.id === ME.place && !ST.add;
       return '<div class="me-pl' + (on ? ' is-on' : '') + '"><button type="button" class="me-plb" data-me="pl" data-i="' + i + '" aria-pressed="' + on + '"' + off + '>' + plPic(x) + '<span class="me-tx"><b>' + esc(plName(x)) + '</b><small>' + esc(plSub(x) + (on && (x.kind === 'car' || x.kind === 'gym') ? ' · ' + t('plTalk') : on && l.length > 1 ? ' · ' + t('plNext') : '')) + '</small></span>' + (on ? TICK : '') + '</button>' +
@@ -248,7 +251,7 @@
     if (add) {
       var st = Object.keys(C.PLACES[k].styles);
       h += '<div class="me-chips" role="group" aria-label="' + esc(t('askPlace')) + '">' + Object.keys(C.PLACES).map(function (x) { return '<button type="button" data-me="pk" data-k="' + x + '" class="' + (x === k ? 'is-on' : '') + '" aria-pressed="' + (x === k) + '"' + off + '>' + esc(t('k_' + x)) + '</button>'; }).join('') + '</div>' +
-        '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), 'ld-btn--primary', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div><p class="cx-note">' + esc(t(k === 'kitchen' ? 'plTipK' : 'plTip')) + '</p>' +
+        '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), ME.photos.length || ST.only ? 'ld-btn--primary' : 'ld-btn--glass', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div><p class="cx-note">' + esc(t(k === 'kitchen' ? 'plTipK' : 'plTip')) + '</p>' +
         (st.length ? '<p class="cx-note">' + esc(t('plOr')) + '</p><div class="me-chips me-styles">' + st.map(function (x) { return '<button type="button" data-me="plst" data-k="' + x + '"' + off + '>' + esc(t('s_' + x)) + '</button>'; }).join('') + '</div>' : '') +
         (l.length ? '<button type="button" class="st-quiet" data-me="plstop">' + esc(t('plStop')) + '</button>' : '');
     } else if (room) h += btn('plnew', t('plMore'), 'ld-btn--glass ld-btn--block', busy);
@@ -283,7 +286,7 @@
     set(k === 'take' && x ? {pick: x.name} : {others: true}).then(function () { if (k === 'take') TOOK = x.name; offers(); if (ST) paint(); }, function () { offers(); D.querySelectorAll('.me-offer .cx-msg').forEach(function (m) { m.textContent = t('fail'); m.classList.add('is-on'); }); });
   });
   function voiceHTML() {
-    var o = '<section class="me-s"><h2 class="ld-label">' + esc(t('askVoice')) + '</h2><div class="ld-seg me-seg" role="group" aria-label="' + esc(t('askVoice')) + '">' + PERS.who.map(function (k) { return '<button type="button" data-me="who" data-k="' + k + '" class="' + (ME.who === k ? 'is-on' : '') + '" aria-pressed="' + (ME.who === k) + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' + msg('who');
+    var o = '<section class="me-s bx-t bx-k-teal"><h2 class="me-h"><i class="bx-i" aria-hidden="true">' + ICV + '</i><span>' + esc(t('askVoice')) + '</span></h2><div class="ld-seg me-seg" role="group" aria-label="' + esc(t('askVoice')) + '">' + PERS.who.map(function (k) { return '<button type="button" data-me="who" data-k="' + k + '" class="' + (ME.who === k ? 'is-on' : '') + '" aria-pressed="' + (ME.who === k) + '">' + esc(t(k)) + '</button>'; }).join('') + '</div>' + msg('who');
     if (OFFER && !ME.sample) o += offerHTML();
     else if (ME.used) o += '<div class="me-used"><p class="cx-note">' + esc(t(ME.used.chosen || ME.used.kind === 'own' ? 'vMine' : 'used', {v: ME.used.name})) + '</p>' + (ME.used.url ? '<audio controls preload="none" src="' + esc(ME.used.url) + '"></audio>' : '') + (ME.used.chosen || ME.used.kind === 'own' ? btn('other', t('other'), 'ld-btn--glass ld-btn--block', !!ST.busy) : '') + '</div>';
     else if (!ME.sample) o += '<p class="cx-note">' + esc(t('vSoon')) + '</p>';

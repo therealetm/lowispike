@@ -160,8 +160,8 @@ html.st-hub .cx-page{--cx-bg:#04161f}
 .ho-more[open]{padding-bottom:14px}.ho-more .ho-vid{margin-bottom:8px}
 /* you in your videos (studio/me.js): photos as upright cards, never circles; the row that says who is in the video */
 .me .cx-lead{margin-bottom:0}.me{display:flex;flex-direction:column;flex:1 0 auto}
-.me-s{margin-top:22px}.me-s .ld-label{margin:0 2px 10px}
-.me-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.me-s{margin-top:6px;padding:12px}.me .cx-lead+.me-s{margin-top:12px}.me-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:18px;line-height:1.2;font-weight:800;letter-spacing:-.01em;color:#fff}.me-h span{min-width:0}
+.me-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .me-pic{position:relative;margin:0}
 .me-pic img,.me-pick img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;background:rgba(255,255,255,.06)}
 .me-del{position:absolute;left:6px;right:6px;bottom:6px;min-height:44px;padding:0 6px;border:0;border-radius:10px;background:rgba(0,0,0,.66);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}

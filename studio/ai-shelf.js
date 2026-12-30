@@ -184,5 +184,7 @@
   /* the bars move between two answers of the server */
   setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'), m = e.querySelector('em'); if (i) i.style.width = b.pct + '%'; if (m) m.textContent = clock(b.sec); }); }); }, 1000);
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
-  W.StudioShelf = {sent: sent, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
+  function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
+  W.StudioShelf = {pic: pic, sent: sent, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

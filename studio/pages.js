@@ -78,8 +78,9 @@
     p.el.setAttribute('aria-label', title || BACK);
     p.el.innerHTML = '<header class="st-pg-h"><span class="st-pg-sp" aria-hidden="true"></span><h1 class="ld-head-title st-pg-t">' + esc(title) + '</h1><span class="st-pg-sp">' + (o.end || '') + '</span></header><div class="st-pg-b">' + (o.html || '') + '</div>';
     var body = p.el.querySelector('.st-pg-b');
-    /* 30 Dec 2026 (the bento box, box-pages.css): a page is a tray, unless it draws its own box or fills the screen (the chat, the video room) */
-    if (body.classList && !BARE.test(id) && !/class="bx[ "]/.test(o.html || '') && !/\brx-s-/.test(o.cls || '')) body.classList.add('bx-pgb');
+    /* 30 Dec 2026 (the bento box, box-pages.css): a page is a tray, unless it draws its own box or fills the screen (the chat).
+       Later the same day "Make a video" and its pages are trays too (Emmanuel: "make sure you apply this bento box style also inside here") */
+    if (body.classList && !BARE.test(id) && !/class="bx[ "]/.test(o.html || '')) body.classList.add('bx-pgb');
     if (o.render) o.render(body, p.el);
     p.el.scrollTop = 0;
     sync(); paintBack(); stack();

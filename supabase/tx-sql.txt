@@ -1,1 +1,0 @@
-supabase/tx/school_open_seed_20261229.sql

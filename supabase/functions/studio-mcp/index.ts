@@ -275,7 +275,12 @@ async function waitFor(uid: string, id: string, wait: number): Promise<Row | nul
   for (;;) {
     const seen = await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: false }) as Row | null; if (!seen) return null;
     if (seen.state === "approved") await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: true });
-    if (seen.state !== "preview_ready" || Date.now() + 2500 > until) return await jobOf(uid, id);
+    if (seen.state !== "preview_ready" || Date.now() + 2500 > until) {
+      const j = await jobOf(uid, id);
+      /* 30 Dec 2026: they looked at the preview and want it different: this answer says what, so the work on it starts here */
+      if (j && j.state === "queued" && CC.changeOf(j)) { await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: true }); j.state = "working"; }
+      return j;
+    }
     await new Promise((r) => setTimeout(r, 2500));
   }
 }
@@ -296,13 +301,15 @@ async function wordsFor(uid: string, owner: boolean): Promise<{ scripts: Row[]; 
   let scripts = CC.scriptsFor(st, RC, { lang, used, shown }) as Row[]; if (scripts.length < CC.PICK.n) scripts = CC.scriptsFor(st, RC, { lang, shown }) as Row[];
   return { scripts, lang, jobs };
 }
+/* the week's video seconds of one person (studio_video_seconds_20261230.sql); more: they say that they have an upgrade, or not */
+async function planRow(uid: string, more: boolean | null = null): Promise<Row> { return (await call("studio_video_plan", { p_uid: uid, p_more: more }).catch(() => null) || {}) as Row; }
 /* what to work on now: an approved one first, then the oldest that waits. "Always approve" on and nothing open: today's video. */
 async function nextOf(uid: string, owner: boolean): Promise<Row> {
   let jobs = await jobsOf(uid); const always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true;
   const pick = () => { const old = jobs.slice().reverse(); return old.find((j) => j.state === "approved") || old.find((j) => j.state === "queued" || j.state === "working") || null; };
   let job = pick();
   if (!job && always && !jobs.some((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0)) {
-    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps, place: CC.placeFor(await meRow(uid), "food_video") }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
+    const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps, place: CC.placeFor(await meRow(uid), "food_video"), loop: (await planRow(uid)).more === true ? 0 : CC.PLAN.sec }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
     if (payload && w.scripts.length) { const made = await call("studio_job_create_daily", { p_uid: uid, p_title: payload.title, p_payload: CC.leanOf(payload) }) as Row | null; if (made?.id) { jobs = await jobsOf(uid); job = pick(); } }
   }
   if (job) { await call("studio_job_seen", { p_uid: uid, p_id: job.id, p_pick: true }); job = (await withInputs(uid, [job]))[0]; }
@@ -394,7 +401,7 @@ async function askState(uid: string, ask: string, seen: string, wait: number): P
 async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[]; videos: string[]; images: string[]; names?: string[]; checked?: unknown; report: Row }): Promise<Row> {
   const dir = uid + "/" + job.id + "/", ph = CC.phaseOf(job, o.said) as string, files = o.files.slice();
   if (!files.length && !o.videos.length && !o.images.length) return { error: "nothing" };
-  const film = o.videos.length > 0 || files.some((f) => f.kind === "video");
+  const film = o.videos.length > 0 || files.some((f) => f.kind === "video"); let long = 0;      /* long: how many seconds the video really has */
   if (film && ph === "official" && job.state !== "approved" && job.state !== "official_ready") return { error: "not_approved" };
   /* 29 Dec 2026 (late): a preview nobody looked at does not come in. The single pictures that came with it are kept, so nothing has
      to be sent twice; the answer says what is missing (connect-core.js gateOf). */
@@ -406,10 +413,10 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   }
   if (film && ph === "official") gate = CC.gateOf(job.payload, null, [], o.checked, "official") as Row | null;      /* night: a finished talking video whose speech was made in it; 30 Dec 2026: a food video that is the approved one */
   if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
-  if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)), bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
+  if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)); long = Number(x.film?.sec) || long; const bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
   if (film && !gate) await call("studio_job_progress", { p_uid: uid, p_id: job.id, p_stage: "uploading", p_left: null, p_done: null, p_of: null });
   if (!gate) for (const u of o.videos.slice(0, 1)) {
-    const r = await pullIn(u, dir, ph === "final" ? "video" : ph, "video", "", async (all) => CC.filmGate(job.payload, ph, all.length, await CC.filmOf(all.length, (at: number, n: number) => Promise.resolve(all.subarray(at, at + n))) as Row) as Row | null);
+    const r = await pullIn(u, dir, ph === "final" ? "video" : ph, "video", "", async (all) => { const m = await CC.filmOf(all.length, (at: number, n: number) => Promise.resolve(all.subarray(at, at + n))) as Row; long = Number(m?.sec) || long; return CC.filmGate(job.payload, ph, all.length, m) as Row | null; });
     if (r.bad) return { error: r.bad.error, why: r.bad.note, bad: r.bad }; if (!r.file) return { error: "video_not_taken", why: r.why }; files.push(r.file);
   }
   for (const [i, u] of o.images.entries()) { const r = await pullIn(u, dir, "still", "image", named(i)); if (!r.file) return { error: "picture_not_taken", why: r.why }; files.push(r.file); }
@@ -420,7 +427,9 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   if (film) for (const f of files) if (f.kind === "video") f.of = ph;
   /* a single photo is the finished thing itself; for a video, pictures alone move nothing on */
   const phase = film || (ph === "final" && ((job.payload || {}) as Row).make === "photo") ? ph : "still";
-  const r = await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: phase, p_files: files, p_report: o.report || {} }) as Row | null;
+  /* 30 Dec 2026: the length is measured here, never taken from the assistant; need: the video seconds the finished one will use */
+  const meas: Row = phase === "still" || !long ? {} : { film: long }; if (phase === "preview") meas.need = (CC.needOf({ payload: job.payload, reports: { preview: meas } }) as Row).need;
+  const r = await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: phase, p_files: files, p_report: { ...(o.report || {}), ...meas } }) as Row | null;
   if (!r || r.error) return { error: String(r?.error || "gone") };
   /* the voice of this video is the voice of the next one */
   const rep = (o.report || {}) as Row;
@@ -847,6 +856,8 @@ async function app(req: Request): Promise<Response> {
       const w = kind === "food_video" ? await wordsFor(me.uid, me.owner) : null;
       /* night: where it is filmed is decided when the video is ordered, so a later change of the place never touches it */
       b.place = CC.placeFor(await meRow(me.uid), kind, kind === "talk_video" && !!b.like, typeof b.where === "string" ? b.where : "");
+      /* 30 Dec 2026: on the free plan only the best 15 seconds of a food video move, so it fits the week; the person can choose otherwise at the preview */
+      if (kind === "food_video") b.loop = (await planRow(me.uid)).more === true ? 0 : CC.PLAN.sec;
       const payload = kind === "talk_video" ? CC.talkJobOf(b) : CC.foodJobOf(b, { scripts: w?.scripts, lang: w?.lang, app: appPicture(w?.lang) });
       if (!payload) return out(req, 400, { error: "bad_request" });
       /* 29 Dec 2026, later: no "connect first". The job waits; the pass the person sends (pass_open) is how an assistant reaches it. */
@@ -863,10 +874,11 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
     if (b.action === "jobs_pull") {
-      const [jobs, always, expect] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({}))]);
+      const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]);
       const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || ""))));
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
+        j.sec = CC.secOf(j);      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
         /* the spoken text of a preview is for the assistant that finishes the video, not for this page */
         const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x && x.words) { const y = { ...x }; delete y.words; reps[k] = y; } }
         /* the page needs who said it first, not the whole scripts */
@@ -875,7 +887,7 @@ async function app(req: Request): Promise<Response> {
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
-      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, can: { redo: true }, now: new Date().toISOString() });
+      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true }, now: new Date().toISOString() });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
       const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
@@ -888,15 +900,28 @@ async function app(req: Request): Promise<Response> {
     }
     if (b.action === "job_approve") {      /* the person's tap: from here on the official video may come in */
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
-      const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id }) as Row | null;
+      /* 30 Dec 2026: loop: only so many seconds of it move (0: all of it). sure: false = say it first when it goes over the week */
+      const j = await jobOf(me.uid, b.id); if (!j) return out(req, 409, { error: "not_there" });
+      const lp = b.loop === undefined ? null : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
+      const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id, p_need: (CC.needOf({ ...j, payload: p }) as Row).need, p_loop: lp, p_sure: typeof b.sure === "boolean" ? b.sure : null }) as Row | null;
+      if (r?.error === "over") return out(req, 409, { error: "over", need: r.need, plan: await planRow(me.uid) });
       return r ? out(req, 200, { ok: true, state: r.state, watching: r.watching === true }) : out(req, 409, { error: "not_there" });
     }
     if (b.action === "job_redo") {      /* 30 Dec 2026: the finished video is not right: back to "approved" with what is wrong, the same address goes on */
       const fix = CC.redoFrom(b) as Row | null; if (typeof b.id !== "string" || !UUID.test(b.id) || !fix) return out(req, 400, { error: "bad_request" });
-      const r = await call("studio_job_redo", { p_uid: me.uid, p_id: b.id, p_redo: fix, p_max: CC.REDO.max }) as Row | null;
+      const j = await jobOf(me.uid, b.id), need = j ? CC.redoNeed(j, fix.why) : 0;
+      const r = await call("studio_job_redo", { p_uid: me.uid, p_id: b.id, p_redo: { ...fix, need, ...(typeof b.sure === "boolean" ? { sure: b.sure } : {}) }, p_max: CC.REDO.max }) as Row | null;
+      if (r?.error === "over") return out(req, 409, { error: "over", need, plan: await planRow(me.uid) });
       if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
       return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
     }
+    if (b.action === "job_again") {      /* 30 Dec 2026: the preview is not right, or it shall be shorter: the free preview once more, no trip to a chat */
+      const j = typeof b.id === "string" ? await jobOf(me.uid, b.id) : null, ch = j ? CC.changeFrom(b, j) as Row | null : null; if (!j || !ch) return out(req, j ? 400 : 409, { error: j ? "bad_request" : "not_there" });
+      const r = await call("studio_job_again", { p_uid: me.uid, p_id: j.id, p_change: ch, p_max: CC.REDO.again }) as Row | null;
+      if (!r || r.error) return out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
+      return out(req, 200, { ok: true, state: r.state, n: r.n, watching: r.watching === true });
+    }
+    if (b.action === "plan") return out(req, 200, { ok: true, plan: await planRow(me.uid, typeof b.more === "boolean" ? b.more : null), now: new Date().toISOString() });
     /* 29 Dec 2026 (late): "You in your videos" (studio/me.js): the photos, the voice, and everything gone again at any time */
     if (b.action === "me_get") return out(req, 200, { me: await meState(me.uid) });
     if (b.action === "me_add") {      /* where one photo or the voice sample goes; it counts only once me_set names it */

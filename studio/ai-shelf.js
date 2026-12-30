@@ -152,6 +152,8 @@
     /* 29 Dec 2026 (evening): nothing heard for ten minutes: it says so instead of the step, so nobody waits an hour for something that hangs */
     /* 30 Dec 2026: it stopped, by its own word or without one: it says so and no clock runs. Before: "Takes longer than usual" beside a running clock. */
     var says = b && b.on ? C.t(stop ? 'pgStop' : 'st_' + b.stage, C.langOf(S.L), {n: NAME}) : '';
+    /* 30 Dec 2026 (night): while it works, the card also says when its last word came ("…, last word 2 min ago") */
+    if (b && b.on && !stop && b.since >= 60) says += ' · ' + C.t('pgAgo', C.langOf(S.L), {t: C.timeOf(b.since, C.langOf(S.L), true)});
     if (b && b.on) return '<button type="button" class="cs-ait is-making' + (stop ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
       '<span class="cs-aim"><small>' + esc(says) + '</small>' + (stop ? '' : '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em>') + '</span><b>' + esc(nm) + '</b></button>';
     /* opened four minutes ago and nothing since: nobody is on it */

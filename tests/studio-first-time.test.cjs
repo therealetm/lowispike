@@ -71,11 +71,12 @@ test('the Agent tab is the owner\'s: hidden for everyone else, who is never left
 
 /* rewritten 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the Creator Studio uses none of the app's AI, so the second
    sentence says that. Before: "AI pictures and AI videos are not free: ... 1 a picture, 20 a video", with the server's prices. */
-test('the owner\'s AI page says what the app\'s AI costs (nothing, the free tier) and that the Creator Studio uses none of it', () => {
+test('the owner\'s AI page says what the app\'s AI costs (nothing, the free tier) and that the Creator Studio uses almost none of it (the meal-photo read is the one exception)', () => {
   assert.match(USE, /cost: \['Text AI costs €0: it is Google’s free Gemini tier/);
   assert.match(USE, /'Text-KI kostet 0 €: /); assert.match(USE, /'La IA de texto cuesta 0 €: /);
-  assert.match(USE, /media: \['The Creator Studio uses none of this\. [^']+',\s+'Das Creator Studio nutzt nichts davon\. [^']+',\s+'El Creator Studio no usa nada de esto\. [^']+'\]/);
+  assert.match(USE, /media: \['The Creator Studio uses almost none of this\. [^']*meal photo[^']*Gemini[^']+',\s+'Das Creator Studio nutzt fast nichts davon\. [^']+',\s+'El Creator Studio casi no usa nada de esto\. [^']+'\]/);
   assert.doesNotMatch(USE, /1 a picture, 20 a video/);
-  /* and that is true: no function of the Studio holds the app's key or Google's address */
-  for (const f of ['studio-ai/index.ts', 'studio-ai/run.ts', 'studio-ai/engine.ts', 'ai-media/index.ts', 'knowledge/index.ts', 'knowledge-voice/index.ts', 'studio-mcp/index.ts', 'tx/index.ts']) assert.doesNotMatch(R('supabase/functions/' + f), /generativelanguage|GEMINI_API_KEY|FAL_KEY/, f);
+  /* and that is true: no function of the Studio holds the app's key or Google's address, except ai-media for the meal-photo read */
+  for (const f of ['studio-ai/index.ts', 'studio-ai/run.ts', 'studio-ai/engine.ts', 'knowledge/index.ts', 'knowledge-voice/index.ts', 'studio-mcp/index.ts', 'tx/index.ts']) assert.doesNotMatch(R('supabase/functions/' + f), /generativelanguage|GEMINI_API_KEY|FAL_KEY/, f);
+  assert.match(R('supabase/functions/ai-media/index.ts'), /GEMINI_API_KEY/, 'ai-media holds the key for the photo read only');
 });

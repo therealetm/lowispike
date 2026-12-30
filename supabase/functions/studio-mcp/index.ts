@@ -735,7 +735,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
       const r = await stepOf(uid, str(job.id), { stage, why: CC.plainOf(arg("why") || arg("reason") || arg("note"), CC.LIMITS.why) as string, left: left == null ? null : left * 60, done: whole("done"), of: whole("of") });
       if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
-      return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app." }) : passOut(409, { error: "finished", note: "This video is finished already." });
+      return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app.", heartbeat: "Ping again at every step change and at least every " + CC.FILM.tell + " minutes, with fresh minutes left. After 10 silent minutes (or past the minutes you announced) the app says you have stopped." }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
     if (act === "put") {
       const names = list("name").map((n) => CC.fileNameOf(n, /\.mp4$/i.test(n) ? "video" : /\.(mp3|wav|m4a)$/i.test(n) ? "audio" : "image") as string).filter(Boolean), put: Row = {};

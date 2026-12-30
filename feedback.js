@@ -299,9 +299,9 @@
             '<div class="fbk-voice"></div>' +
             '<label class="fbk-lbl" for="fbkText">' + esc(t.typeLabel) + '</label>' +
             '<textarea id="fbkText" class="fbk-text" maxlength="' + C.MAX_TEXT + '" rows="3" placeholder="' + esc(t.typePh) + '"></textarea>' +
-            '<label class="fbk-anon"><input type="checkbox" id="fbkAnon"><span>' + esc(t.anon) + '</span></label>' +
+            '<section class="sb-s sb-grey"><label class="fbk-anon"><input type="checkbox" id="fbkAnon"><span>' + esc(t.anon) + '</span></label>' +
             '<p class="fbk-anon-info" id="fbkAnonInfo">' + esc(t.anonInfo) + '</p>' +
-            '<p class="fbk-limits">' + esc(t.limits) + '</p>' +
+            '<p class="fbk-limits">' + esc(t.limits) + '</p></section>' +
             '<p class="fbk-status" role="status" aria-live="polite"></p>' +
             '<button type="button" class="fbk-send-btn" data-fbk="send" disabled>' + esc(t.send) + '</button>' +
             reviewLinkHTML() +

@@ -355,15 +355,16 @@
         const html = '<div class="ss2-about">' +
             '<h2>' + esc2(L3('About & info', '\u00dcber & Hinweise', 'Acerca de')) + '</h2>' +
             (ver ? '<p class="ss2-ab-v">LOWiSPIKE \u00b7 ' + esc2(ver) + '</p>' : '') +
-            '<h3>' + esc2(L3('Health', 'Gesundheit', 'Salud')) + '</h3>' +
-            '<p>' + esc2(L3('General information, not medical advice. If you use insulin, follow your care team.', 'Allgemeine Infos, keine medizinische Beratung. Wenn du Insulin nutzt, folge deinem Behandlungsteam.', 'Informaci\u00f3n general, no consejo m\u00e9dico. Si usas insulina, sigue a tu equipo de salud.')) + '</p>' +
+            /* 30 Dec 2026: a compartment per subject (settings-box.css, DECISIONS.md "the bento box is the app's design") */
+            '<section class="sb-s sb-pink"><h3>' + esc2(L3('Health', 'Gesundheit', 'Salud')) + '</h3>' +
+            '<p>' + esc2(L3('General information, not medical advice. If you use insulin, follow your care team.', 'Allgemeine Infos, keine medizinische Beratung. Wenn du Insulin nutzt, folge deinem Behandlungsteam.', 'Informaci\u00f3n general, no consejo m\u00e9dico. Si usas insulina, sigue a tu equipo de salud.')) + '</p></section><section class="sb-s sb-blue">' +
             '<h3>' + esc2(L3('Where the data comes from', 'Woher die Daten kommen', 'De d\u00f3nde vienen los datos')) + '</h3>' +
             '<ul>' + li(L3('Products: the label you scan, or Open Food Facts', 'Produkte: das Etikett, das du scannst, oder Open Food Facts', 'Productos: la etiqueta que escaneas, o Open Food Facts')) +
-            li(L3('Steps: your own pick, LOWiSPIKE does not count steps', 'Schritte: deine eigene Wahl, LOWiSPIKE z\u00e4hlt keine Schritte', 'Pasos: tu propia elecci\u00f3n, LOWiSPIKE no cuenta pasos')) + '</ul>' +
+            li(L3('Steps: your own pick, LOWiSPIKE does not count steps', 'Schritte: deine eigene Wahl, LOWiSPIKE z\u00e4hlt keine Schritte', 'Pasos: tu propia elecci\u00f3n, LOWiSPIKE no cuenta pasos')) + '</ul></section><section class="sb-s sb-teal">' +
             /* Nov 3 (App Store prep): privacy policy, support contact, the Google Gemini AI switch and "not medical advice" (store-ready.js) */
             '<h3>' + esc2(L3('Privacy & help', 'Datenschutz & Hilfe', 'Privacidad y ayuda')) + '</h3>' +
-            (root.LowiStore && fn(root.LowiStore, 'aboutHTML') ? root.LowiStore.aboutHTML() : '') +
-            crashHTML(L3, esc2) +
+            (root.LowiStore && fn(root.LowiStore, 'aboutHTML') ? root.LowiStore.aboutHTML() : '') + '</section><section class="sb-s sb-grey">' +
+            crashHTML(L3, esc2) + '</section>' +
             '</div>';
         try { return root.LowiR2.sheet(html, { cls: 'ss2-about-ov' }); } catch (e) { return null; }
     }

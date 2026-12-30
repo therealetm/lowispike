@@ -172,6 +172,9 @@
         lastTab = shown ? t : '';
     }
     W.addEventListener('lowi:studio-frame', () => { try { sync(); } catch (e) { } });
+    /* 30 Dec 2026: the companion got its name (born in the sign-up page) or a new one: the bar says it at once, not the name from before */
+    for (const ev of ['lowi:companion', 'lowi:companion-name']) W.addEventListener(ev, () => { try { last = ''; label(); } catch (e) { } });   /* last: fitted again when the bar is next on the screen */
+    D.addEventListener('lowi:visitor', () => { try { label(); } catch (e) { } });   /* the two sign-in buttons made room for the field: now it has a width */
     /* 13 Dec 2026 (owner's iPhone and iPad screenshots: a black band at the bottom of every screen): in the home-screen app the page can
        end above the bottom of the screen by about the status bar's height. Measure that gap (only in the home-screen app, only a small
        one: a split-view window is left alone) so the bar and the rooms reach the real bottom (redesign-p1.css html.rd-gap). */

@@ -76,15 +76,16 @@ test('no setup and no sign-in wall before the game; Back on the account form ret
   assert.doesNotMatch(js, /#r2gate \[data-r2a="home"\]/);
   assert.match(R('one-door.js'), /od-bk/);
 });
-test('after the account and its setup: the Home Screen question, for the phone and browser they name', () => {
+/* rewritten 30 Dec 2026 (Emmanuel: "one continuous thing"): the phone knows which phone and browser it is; the two questions are gone and
+   the Home Screen is the last page of the sign-in itself (one-door.js) */
+test('after the account and its setup: the Home Screen step, without asking what the phone already knows', () => {
   assert.match(js, /W\.addEventListener\('lowi:setup-done'/);
   /* changed 20 Dec 2026 (one-door): through R2.installOnce, so the question comes once per phone and only with an account */
   assert.match(js, /if \(!account\(\)\) return; const f = get\(\);\n\s*if \(f === '1' \|\| f === 'played'\) set\('done'\);\n\s*H\.classList\.remove\('pf-on'\);/);
   assert.match(js, /try \{ if \(W\.LowiR2 && W\.LowiR2\.installOnce\) W\.LowiR2\.installOnce\(\); \}/);
-  assert.match(html, /if \(window\.LowiAccountAsk && LowiAccountAsk\.afterSignup\) \{ LowiAccountAsk\.afterSignup\(\); return true; \}/);
-  assert.match(aa, /function askBrowser\(dev\)/);
-  assert.match(ig, /ASK = opts\.dev && opts\.browser && \(opts\.dev === 'ios' \|\| opts\.dev === 'android'\) \? \{ dev: opts\.dev, browser: String\(opts\.browser\) \} : null;/);
-  assert.match(ig, /function brOf\(dev\) \{ const a = askOf\(dev\); return a \? a\.browser :/);
+  assert.match(html, /R2\.installOnce = function\(\)\{ try \{ return !!\(isAccount\(\) && window\.LowiOneDoor\.install\(true\)\); \}/);
+  assert.doesNotMatch(aa, /function askBrowser|function askPhone/);
+  assert.match(ig, /function brOf\(dev\) \{ const a = askOf\(dev\); return a \? a\.browser : dev === ENV\.device \? ENV\.browser :/, 'the guide reads it from the phone');
 });
 test('loaded after the store page and the account ask, and kept for offline use', () => {
   assert.ok(html.indexOf('<script src="play-first.js?v=') > html.indexOf('<script src="account-ask.js?v='));

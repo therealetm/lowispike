@@ -35,7 +35,7 @@
     var F = W.LowiStudioFrame; return !(F && F.isOpen && F.isOpen());
   }
   /* the setup pages (birthday, consent) come first too */
-  function free() { return front() && !D.querySelector('.r2-obov.on') && !HIDE.some(function (c) { return H.classList.contains(c); }) && !(D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)); }
+  function free() { return front() && !D.getElementById('r2ob') && !HIDE.some(function (c) { return H.classList.contains(c); }) && !(D.activeElement && /^(INPUT|TEXTAREA)$/.test(D.activeElement.tagName)); }
   function told(id, phase) { var o = read(TOLD), k = id + ':' + phase; if (o[k]) return; o[k] = 1; var ks = Object.keys(o); if (ks.length > 80) ks.slice(0, ks.length - 80).forEach(function (x) { delete o[x]; }); write(TOLD, o); if (el && el.__k === k) away(); }
 
   function ask() {

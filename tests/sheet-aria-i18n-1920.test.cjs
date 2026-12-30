@@ -19,9 +19,10 @@ test('the sheets that had them now build the label in the user\'s language', () 
   /* changed 20 Dec 2026 (one-door): the account form page with its Back (r2-back, data-r2a="home") is removed; the one sign-up sheet
      that replaces it builds Back and Close in the user's language itself */
   { const od = require('fs').readFileSync(require('path').join(__dirname, '..', 'one-door.js'), 'utf8');
-    assert.ok(od.includes("class=\"od-bk\" data-od=\"back\" hidden aria-label=\"' + esc(t('back', null, l)) + '\""), 'the sheet\'s Back');
-    assert.ok(od.includes("class=\"od-x\" data-od=\"close\" aria-label=\"' + esc(t('close', null, l)) + '\""), 'the sheet\'s Close');
-    assert.ok(od.includes("close: ['Close', 'Schließen', 'Cerrar']") && od.includes("back: ['Back', 'Zurück', 'Atrás']")); }
+    assert.ok(od.includes("class=\"od-bk\" data-no-bx data-od=\"back\" aria-label=\"' + esc(t('back', null, l)) + '\""), 'the sheet\'s Back');
+    /* changed 30 Dec 2026: a page with one Back and no X beside it (one step back; off the first step it closes) */
+    assert.ok(!od.includes('data-od="close"'), 'no second way out beside Back');
+    assert.ok(od.includes("back: ['Back', 'Zurück', 'Atrás']")); }
   for (const pre of ['<button class="r2-x" data-r2="close" ', '<button class="r5-sback" data-r5="pback" ',
     '<button class="r2-btn ghost p2-ckb" data-p2="prev" ']) {
     const w = /back|prev/.test(pre) ? 'Back' : 'Close';

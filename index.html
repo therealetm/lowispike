@@ -122,6 +122,8 @@ document.title=d[0]+" \u00b7 LOWiSPIKE";})();</script>
 <script src="home-doors.js?v=20261230-204431"></script>
 <!-- 29 Nov 2026: Android lite mode, see #lwLite above -->
 <script>try{if(/Android/i.test(navigator.userAgent))document.documentElement.classList.add("lw-lite")}catch(e){}</script>
+<!-- 30 Dec 2026: the page knows its language before anything is drawn. Before, <html lang> said "en" until the dictionary ran, so a German phone saw "Scan product" for a moment at every start. -->
+<script>try{const l=(localStorage.getItem("lowispike.lang")||(navigator.languages&&navigator.languages[0])||navigator.language||"").toLowerCase().slice(0,2);if(l==="de"||l==="es")document.documentElement.lang=l}catch(e){}</script>
 <!-- Nov 5 2026 (Emmanuel: "I finally want a dark mode, for the whole entire app, from the galaxy to the app interface"): Dark, the
      true black look beside Day and Night. Loaded first so the canvas painters and style sheets below are drawn black from the start. -->
 <link rel="stylesheet" href="true-black.css?v=20261029-210022">
@@ -2375,8 +2377,6 @@ window.LowiFE = {OPTS, target, at, atTxt, chooser, goalLine, short, w, _st: st};
 .r2-gate{z-index:2147483000!important}
 .r2-gate.on{pointer-events:auto}
 html.gate-up,html.gate-up body{overflow:hidden!important}
-#r2ob .r2-err{min-height:20px;margin:6px 0 0;text-align:center}
-#r2ob .r2-obacts .r2-btn.ghost{margin-top:10px}
 html.gate-boot body > :not(#r2gate):not(script):not(style):not(.lis-scrim):not(.lis-full):not(#lwAsk){visibility:hidden!important}  /* 25 Nov 2026: a shared Misty chat shows above the sign-in screen (lowi-ask.js) */
 html.gate-boot .r2-gate{opacity:1!important;transition:none!important}
 </style>
@@ -8134,7 +8134,8 @@ const A2T = {
     android:["Toca el menú <b>⋮</b> de Chrome.", "Toca <b>Añadir a pantalla de inicio</b> o <b>Instalar app</b>.", "Abre LOWiSPIKE desde tu pantalla de inicio."],
     inapp:["Toca <b>⋯</b> y elige <b>Abrir en el navegador</b> (Safari o Chrome).", "Allí toca <b>Compartir</b> (iPhone) o <b>⋮</b> (Android).", "Toca <b>Añadir a pantalla de inicio</b> y ábrela desde allí."],
     desktop:["Abre esta página en tu móvil.", "iPhone: Compartir y luego <b>Añadir a pantalla de inicio</b>.", "Android: menú ⋮ y luego <b>Añadir a pantalla de inicio</b>."]}};
-function installSheet(){ if (window.LowiIG && LowiIG.open && LowiIG.open()) return;   /* ig-hook */
+function installSheet(){ try { if (LowiOneDoor.install()) return; } catch(e){}   /* 30 Dec 2026: on a phone the same page as after signing in */
+  if (window.LowiIG && LowiIG.open && LowiIG.open()) return;   /* ig-hook */
   const t = A2T[a2Lang()], steps = t[a2Kind()] || t.ios;
   sheet('<div data-noi18n><div class="h2">' + t.h + '</div><p class="small muted" style="margin:6px 0 10px;line-height:1.45">' + t.why + '</p><ol class="steps">' + steps.map(x => '<li>' + x + '</li>').join("") + '</ol><button class="btn primary" style="margin-top:16px" data-act="closesheet">' + t.ok + '</button></div>'); }
 
@@ -12178,7 +12179,7 @@ html{--r2-sheet:#0e111a;--r2-sheet2:#151926;--r2-ink:#f8f5ed;--r2-mut:#a19c90;--
 
 /* onboarding */
 .r2-ob{min-height:100%;display:flex;flex-direction:column}
-.r2-obpane{flex:1;display:flex;flex-direction:column;gap:14px;max-width:440px;width:100%;margin:0 auto;animation:r2Swap .4s cubic-bezier(.2,.8,.2,1)}
+.r2-obpane{flex:1;display:flex;flex-direction:column;gap:14px;max-width:440px;width:100%;margin:0 auto}
 .r2-dots{display:flex;gap:6px;justify-content:center;margin:6px 0 18px}
 .r2-dots i{width:8px;height:8px;border-radius:4px;background:var(--r2-line);transition:width .3s,background .3s}
 .r2-dots i.on{width:24px;background:rgba(var(--acc-rgb,159,216,255),1)}
@@ -12254,7 +12255,7 @@ html{--r2-sheet:#0e111a;--r2-sheet2:#151926;--r2-ink:#f8f5ed;--r2-mut:#a19c90;--
 /* motion */
 .r2-rise{animation:r2Rise .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--r2d,0ms)}
 @keyframes r2Rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.r2-rise,.r2-swap,.r2-obpane,.r2-sg.pop,.pop,.r2-donecheck{animation:none!important}.r2-sh{transition:none!important}.r2-orbs i{animation:none}}
+@media (prefers-reduced-motion:reduce){.r2-rise,.r2-swap,.r2-sg.pop,.pop,.r2-donecheck{animation:none!important}.r2-sh{transition:none!important}.r2-orbs i{animation:none}}
 
 /* Cloud mode: page base */
 </style>
@@ -12551,7 +12552,7 @@ let gateEl = null;   /* never set since 20 Dec 2026: the full-screen sign-in gat
    Add-to-Home-Screen guide before sign-up. view "signin" only changes the line on top; the sheet itself works out who is new. */
 function showGate(view, o){
   const Dr = window.LowiOneDoor; if (!Dr || !Dr.open || isAccount()) return null;
-  const why = o && o.why ? o.why : view === "signin" ? "signin" : fromStudio() ? "studio" : "start";
+  const why = o && o.why ? o.why : view === "signin" ? "signin" : fromStudio() ? "studio" : "start";   /* o.way "new" / "have": the choice is made already, the page starts at its first question */
   return Dr.open(Object.assign({}, o || {}, {why}));
 }
 function lockApp(on){ Array.prototype.forEach.call(document.body.children, el => { if (el.id === "r2gate" || el.id === "lspStore" || el.id === "lwAsk" /* 25 Nov 2026: a shared Misty chat stays usable before sign-in */ /* 23 Nov 2026: the store page (store-page.js) sits above the sign-in screen and must stay tappable */ || el.tagName === "SCRIPT" || el.tagName === "STYLE" || (el.classList && (el.classList.contains("lis-scrim") || el.classList.contains("lis-full")))) return; /* Nov 3: the AI consent sheet + privacy policy (store-ready.js) stay usable above the sign-in screen */ if (on) { if (!el.inert) { el.inert = true; el.setAttribute("data-gate-inert", ""); } } else if (el.hasAttribute("data-gate-inert")) { el.inert = false; el.removeAttribute("data-gate-inert"); } }); document.documentElement.classList.toggle("gate-up", !!on); if (!on) document.documentElement.classList.remove("gate-boot");
@@ -12612,10 +12613,9 @@ async function doSignup(form){
     if (!x.state().live) await x.boot(); else { x.pushProfile(); x.backupNow(); }
     x.paint();
     hideGate(true);
-    if (s.setupDone && s.user.bday) { try { R2.close(); } catch(e){} R2.refreshMe(); R2.toast("Account created. Everything you had is saved."); try { R2.installOnce(); } catch(e){} }   /* 13 Dec 2026: then the Home Screen, once, calmly */
-    else setTimeout(() => R2.onboard(), 260);
-    form.__r2ok = true;   /* one-door.js closes its sheet on this */
-  } catch(e){ form.__r2err = e; busy(form, false); showErr(form, errMsg(e)); }
+    if (s.setupDone && s.user.bday) R2.refreshMe();
+    form.__r2ok = true;   /* 30 Dec 2026: the page stays and goes on by itself: setup (LowiOneDoorHost.setup), then the Home Screen (one-door.js made) */
+  } catch(e){ form.__r2err = e; busy(form, false); if (!form.__door) showErr(form, errMsg(e)); }
 }
 
 async function doSignin(form){
@@ -12638,10 +12638,11 @@ async function doSignin(form){
     try { const st = localStorage.getItem("lowi.health." + r.data.user.id); if (st) { const v = JSON.parse(localStorage.getItem("lowispike.v2") || "{}"); if (!v.health) { v.health = JSON.parse(st); localStorage.setItem("lowispike.v2", JSON.stringify(v)); } } } catch(e){}
     if (!got && guestId) { /* nothing saved on the account yet: keep this phone's stuff and back it up */ }
     localStorage.setItem(GATE, "done");
+    if (bdayTyped) sessionStorage.setItem("lowi.door.bday", bdayTyped);   /* typed a moment ago ("I'm new"), then the email had an account: not asked twice */
     sessionStorage.setItem("r2.welcome", got ? "back" : "in");
     form.__r2ok = true;
     location.reload();
-  } catch(e){ form.__r2err = e; busy(form, false); if (form.__door && /invalid login|invalid credentials|invalid_grant/i.test(String(e && e.message || ""))) return; showErr(form, errMsg(e)); }   /* the one sheet asks "new here?" itself when nothing matches */
+  } catch(e){ form.__r2err = e; busy(form, false); if (form.__door) return; showErr(form, errMsg(e)); }   /* 30 Dec 2026: the page says itself what did not work, with the button that helps (one-door.js bad) */
 }
 
 /* ---------- first-run setup: birthday (star sign), photo, goals ---------- */
@@ -12725,18 +12726,60 @@ const BDAY_TX = { en: { h: "One thing is missing: your birthday", p: "Your birth
 const bdayTx = k => (BDAY_TX[String(ownLang()).slice(0, 2)] || BDAY_TX.en)[k];
 function bdayOk(b){ if (!b || !signOf(b)) return false; const a = age(b); return a != null && a >= 1 && a <= 119; }
 function needBday(s){ return !!s && !!s.setupDone && !bdayOk(s.user && s.user.bday); }
+/* 30 Dec 2026 (Emmanuel: someone who is 80 and someone who is 8 must get through it): the birthday is three boxes with their names above
+   them and the number keys, one jumps to the next, and under them the date stands in words with the star sign. Not the phone's date wheel
+   that starts today and is turned back through 60 years. One page for setup, for the way in (before the account: LowiOneDoorHost.bday)
+   and for an account that has none (askBday). opts: {bday, name (a string: the name is asked too), note, go(iso, name)}. */
+const BDX = { en: { d: "Day", m: "Month", y: "Year", n: "First name", go: "Continue", no: "Fill in day, month and year.", bad: "This date does not exist. Check day, month and year.", chk: "Check the year.", nm: "Type your first name.", age: "Sorry, LOWiSPIKE is for people aged {a} and over.",
+    card: "Your card shows only day and month, never the year.", med: "LOWiSPIKE gives food guidance, not medical advice. Talk to your doctor about your health." },
+  de: { d: "Tag", m: "Monat", y: "Jahr", n: "Vorname", go: "Weiter", no: "Trag Tag, Monat und Jahr ein.", bad: "Dieses Datum gibt es nicht. Prüf Tag, Monat und Jahr.", chk: "Prüf das Jahr.", nm: "Tipp deinen Vornamen ein.", age: "LOWiSPIKE ist leider erst ab {a} Jahren.",
+    card: "Auf deiner Karte stehen nur Tag und Monat, nie das Jahr.", med: "LOWiSPIKE gibt Tipps zum Essen, keinen ärztlichen Rat. Sprich mit deinem Arzt über deine Gesundheit." },
+  es: { d: "Día", m: "Mes", y: "Año", n: "Nombre", go: "Continuar", no: "Escribe día, mes y año.", bad: "Esa fecha no existe. Revisa día, mes y año.", chk: "Revisa el año.", nm: "Escribe tu nombre.", age: "Lo sentimos, LOWiSPIKE es para personas de {a} años o más.",
+    card: "Tu tarjeta muestra solo el día y el mes, nunca el año.", med: "LOWiSPIKE da consejos de comida, no consejo médico. Habla con tu médico sobre tu salud." } };
+const bdx = k => (BDX[String(ownLang()).slice(0, 2)] || BDX.en)[k];
+function bdayISO(d, m, y){ d = +d; m = +m; y = String(y).trim(); if (/^\d{2}$/.test(y)) { const n = new Date().getFullYear() % 100; y = (+y > n ? 1900 : 2000) + +y; } y = +y; if (!d || !m || !(y > 999)) return ""; const x = new Date(y, m - 1, d, 12); return x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : ""; }
+R2.bdayISO = bdayISO;
+function bdayWords(iso){ if (!bdayOk(iso)) return ""; const l = String(ownLang()).slice(0, 2), z = signOf(iso), C = window.LowiBirthCompanion && LowiBirthCompanion.core; let w = iso; try { w = new Date(iso + "T12:00:00").toLocaleDateString(l === "en" ? "en-GB" : l, {day:"numeric", month:"long", year:"numeric"}); } catch(e){} let n = z ? z.n : ""; try { if (C && C.signLabel && C.signOf) n = C.signLabel(C.signOf(iso), l) || n; } catch(e){} return w + (z ? " · " + z.g + " " + n : ""); }
+function bdayPage(root, o){
+  if (!root) return; const p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(o.bday || "") || [], order = String(ownLang()).slice(0, 2) === "en" && /^en-(US|CA|PH)/i.test(navigator.language || "") ? ["m", "d", "y"] : ["d", "m", "y"], val = { d: p[3] ? String(+p[3]) : "", m: p[2] ? String(+p[2]) : "", y: p[1] || "" };
+  root.innerHTML = '<div data-noi18n>' + (o.name != null ? '<label class="od-fl"><span class="od-lab">' + esc(bdx("n")) + '</span><input class="od-in" id="r2obName" data-mic="off" maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" value="' + esc(o.name) + '"></label>' : "") +
+    '<div class="od-bd" role="group" aria-labelledby="odWhy">' + order.map(k => '<label><span class="od-lab">' + esc(bdx(k)) + '</span><input class="od-in" data-bd="' + k + '" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="' + (k === "y" ? 4 : 2) + '" autocomplete="bday-' + ({d:"day", m:"month", y:"year"})[k] + '" enterkeyhint="' + (k === "y" ? "go" : "next") + '" value="' + val[k] + '"></label>').join("") + '</div>' +
+    '<div class="od-bdl" id="r2obSign" aria-live="polite">' + esc(bdayWords(o.bday)) + '</div><div class="r2-err" id="r2obErr" role="alert"></div>' +
+    '<button type="button" class="od-btn pri od-bdgo" id="r2obGo">' + esc(bdx("go")) + '</button><p class="od-fine">' + esc(o.note || bdx("card") + " " + bdx("med")) + '</p></div>';
+  const q = k => root.querySelector('[data-bd="' + k + '"]'), er = root.querySelector("#r2obErr"), line = root.querySelector("#r2obSign"), nm = root.querySelector("#r2obName");
+  const iso = () => bdayISO(q("d").value, q("m").value, q("y").value), bad = (m, el) => { er.textContent = m; if (el) try { el.focus(); } catch(e){} };
+  const go = () => {
+    if (nm && !nm.value.trim()) return bad(bdx("nm"), nm);
+    const miss = order.map(q).find(i => !i.value.trim()); if (miss) return bad(bdx("no"), miss);
+    if (!/^(\d{2}|\d{4})$/.test(q("y").value.trim())) return bad(bdx("chk"), q("y"));
+    const b = iso(); if (!b || !signOf(b)) return bad(bdx("bad"), q("d"));
+    const a = age(b); if (a == null || a < 1 || a > 119) return bad(bdx("chk"), q("y"));
+    /* Nov 3 (App Store prep): a minimum age (LowiStore.MIN_AGE in store-ready.js, 16 for now); the App Store age rating must match */
+    const minAge = (window.LowiStore && LowiStore.MIN_AGE) || 16; if (!o.anyAge && a < minAge) return bad(bdx("age").replace("{a}", minAge), null);
+    o.go(b, nm ? nm.value.trim() : "");
+  };
+  order.map(q).forEach((i, n, all) => {
+    i.addEventListener("input", () => { const k = i.getAttribute("data-bd"); let v = i.value.replace(/\D/g, ""); er.textContent = "";
+      /* "1" and "9" typed one after the other for January 1990: there is no month 19, so the 9 belongs to the next box */
+      if (all[n + 1] && v.length === 2 && +v > (k === "d" ? 31 : 12) && !all[n + 1].value) { all[n + 1].value = v[1]; v = v[0]; i.value = v; all[n + 1].focus(); line.textContent = bdayWords(iso()); return; }
+      if (v !== i.value) i.value = v; line.textContent = bdayWords(iso());
+      /* the box is full (or no second number can follow): on to the next one, the keys stay where they are */
+      if (all[n + 1] && (v.length >= i.maxLength || (k === "d" && +v > 3) || (k === "m" && +v > 1))) { all[n + 1].focus(); try { all[n + 1].select(); } catch(e){} } });
+    i.addEventListener("keydown", e => { if (e.key === "Backspace" && !i.value && all[n - 1]) { e.preventDefault(); all[n - 1].focus(); } else if (e.key === "Enter") { e.preventDefault(); if (all[n + 1] && !all[n + 1].value) all[n + 1].focus(); else go(); } });
+  });
+  if (nm) nm.addEventListener("input", () => { er.textContent = ""; });
+  root.querySelector("#r2obGo").addEventListener("click", go);
+}
+let bdayTyped = "";   /* typed on the way in, before the account existed: setup does not ask again (R2.onboard) */
 R2.askBday = function(){
-  if (document.getElementById("r2bday")) return null;
-  const ov = R2.sheet('<div class="r2-ob" id="r2bday" data-noi18n><div class="r2-obpane"><div class="r2-obt"><span>' + esc(bdayTx("h")) + '</span></div><p class="r2-obs">' + esc(bdayTx("p")) + '</p>' +
-    '<label class="r2-fl date"><span>' + esc(bdayTx("l")) + '</span><input id="r2bdayIn" type="date" required max="' + todayISO() + '" min="1920-01-01"></label><p class="r2-err" id="r2bdayErr" role="alert"></p>' +
-    '<button type="button" class="r2-btn pri" id="r2bdayGo">' + esc(bdayTx("go")) + '</button></div></div>', { full: true, noClose: true, cls: "r2-obov" });
-  const go = document.getElementById("r2bdayGo"), inp = document.getElementById("r2bdayIn"), er = document.getElementById("r2bdayErr");
-  if (go) go.addEventListener("click", () => { const b = inp ? inp.value : "";
-    if (!b || !signOf(b)) { if (er) er.textContent = bdayTx("bad"); return; } if (!bdayOk(b)) { if (er) er.textContent = bdayTx("chk"); return; }
+  const Dr = window.LowiOneDoor; if (!Dr || !Dr.room || Dr.isOpen() || document.getElementById("r2bday")) return null;
+  const room = Dr.room(); room.innerHTML = '<div class="r2-ob" id="r2bday"></div>'; const el = document.getElementById("r2bday");
+  bdayPage(el, { bday: bdayTyped, anyAge: true, note: bdx("card"), go: b => {
     const st = R2.S(); st.user = st.user || {}; st.user.bday = b; R2.save(); R2.applyTheme();
     const x = R2.X(); if (x) { try { x.pushProfile(); x.backupNow(); } catch(e){} }
-    R2.refreshMe(); R2.close(ov); const z = signOf(b); if (z) R2.toast(z.g + " " + z.n); });
-  return ov;
+    R2.refreshMe(); Dr.after(); } });
+  Dr.head("bday", bdayTx("h"), bdayTx("p"));
+  return el;
 };
 R2.onboard = function(opts){
   opts = opts || {};
@@ -12744,78 +12787,41 @@ R2.onboard = function(opts){
   /* BH-011 (Oct 19): the companion is saved only when Continue is tapped on the reveal. A reload during the reveal left setupMid set but no companion, so resuming at step 1 skipped the reveal for good and the account stayed on the standard Misty. Resume at the birthday step (filled in) until the companion exists. */
   const bc = window.LowiBirthCompanion, needReveal = !!(bc && bc.has && bc.reveal && !bc.has());
   ob = { step: (s.setupMid && !s.setupDone && s.user.bday && !needReveal) ? 1 : 0, bday: s.user.bday || "", btime: s.user.btime || "", avatar: s.user.avatar || "", tags: (s.user.tags || []).slice(), noCond: !!s.user.noCond, name: s.user.name || "", gender: s.user.gender || "", pcos: !!(s.health && s.health.pcos), condNote: (s.health && typeof s.health.condNote === "string") ? s.health.condNote : "", cycle: (s.health && s.health.cyc && typeof s.health.cyc.show === "boolean") ? s.health.cyc.show : null, askName: !s.user.name || opts.askName };
+  ob.step = ob.step ? 2 : 0;
   if (ob.pcos && ob.gender !== "m" && !ob.tags.includes("PCOS")) ob.tags.push("PCOS");
   ob.mbti = (() => { try { const P = window.LowiProfileShare, r5 = window.LowiFood && LowiFood.state && LowiFood.state(); return P ? P.type((r5 && r5.mbti) || s.user.mbti || "") : ""; } catch(e){ return ""; } })();   /* Oct 25: a type set before is kept */   /* old PCOS checkbox -> PCOS condition */
   { const OE = window.LowiOwnEntries, o = OE ? OE.fold(s.health) : { goals: [], conds: [], left: ob.condNote }; ob.ownGoals = o.goals; ob.ownConds = o.conds; ob.condNote = o.left; }   /* Oct 25: own entries; the old note line folded into own chips, ob.condNote keeps only what did not fit */
-  const ov = R2.sheet('<div class="r2-ob" id="r2ob"></div>', { full: true, noClose: true, cls: "r2-obov" });
-  paintOb();
-  return ov;
+  /* 30 Dec 2026 (Emmanuel: "it needs to be like one continuous thing ... not separate thing where you go from here to there"): setup is
+     drawn into the page the person is on already (one-door.js room()), or opens that page. */
+  const room = window.LowiOneDoor.room(); room.innerHTML = '<div class="r2-ob" id="r2ob"></div>';
+  if (bdayTyped && !ob.step) { ob.bday = bdayTyped; bdayTyped = ""; obBorn(); } else paintOb();
+  return room;
 };
-/* Oct 17: a 4th setup step, the person's own grocery shopping rhythm (shop-plan.js), when that module is loaded.
-   Nov 9 2026 (Emmanuel, from people who tried it: "wenn man das öffnet, ist man direkt overwhelmed ... a bit confused"): the calm
-   setup (OB_CALM) asks one thing per screen: the birthday (the companion is born from it), then what you want. The photo and the
-   shopping rhythm are not asked here any more; both stay in Profile (photo: your card; rhythm: Profile > About you). */
-const OB_CALM = true;
-const obShop = () => !OB_CALM && !!(window.LowiShopPlan && LowiShopPlan.formHTML);
-function dots(){ return '<div class="r2-dots">' + (OB_CALM ? [0,2] : obShop() ? [0,1,2,3] : [0,1,2]).map(i => '<i class="' + (i === ob.step ? "on" : i < ob.step ? "done" : "") + '"></i>').join("") + '</div>'; }
-function signReveal(){
-  const z = signOf(ob.bday);
-  if (!z) return '<div class="r2-sign empty"><div class="r2-sg">✦</div><div class="r2-sn">Your star sign shows up here</div><div class="r2-sc">It shapes your companion and the colour of your app.</div></div>';
-  const a = age(ob.bday);
-  return '<div class="r2-sign"><div class="r2-sg pop">' + z.g + '</div><div class="r2-sn">' + esc(z.n) + (a != null && a > 0 && a < 120 ? ' · ' + a : "") + '</div><div class="r2-sc">Your companion and your app take on your sign\'s colour.</div></div>';
+/* One thing per page: the birthday, the companion that is born from it, then what the person wants. The photo, the shopping rhythm, the
+   time of birth and the personality test are not asked here; they stay in Profile (Nov 9, Dec 30 2026). */
+const obHead = (step, a, b) => { try { window.LowiOneDoor.head(step, a, b); } catch(e){} };
+function obBorn(){
+  /* Oct 16 birth companion: the birthday brings the person's own companion to life before the next step */
+  saveOb(false); const host = $("#r2ob"), next = () => { ob.step = 2; paintOb(); };
+  if (!(host && window.LowiBirthCompanion && LowiBirthCompanion.reveal)) return next();
+  host.innerHTML = '<div class="r2-obpane r2-obrev"><div id="r2obRev"></div></div>'; obHead("meet");
+  LowiBirthCompanion.reveal($("#r2obRev"), { bday: ob.bday, btime: ob.btime || "" }, next);
 }
 function paintOb(){
   const el = $("#r2ob"); if (!el) return;
-  let h = "";
-  if (ob.step === 0) {
-    const PS = window.LowiProfileShare, obL = ownLang();
-    h = dots() + '<div class="r2-obt">' + (ob.askName ? "Nice to meet you" : "Hi " + esc(ob.name) + "!") + '</div><div class="r2-obs">When\'s your birthday?</div>' +
-      (ob.askName ? '<label class="r2-fl"><span>Name</span><input id="r2obName" maxlength="40" placeholder="Your first name" value="' + esc(ob.name) + '"></label>' : "") +
-      '<label class="r2-fl date"><span>Birthday</span><input id="r2obB" type="date" max="' + todayISO() + '" min="1920-01-01" value="' + esc(ob.bday) + '"></label>' +
-      '<div id="r2obSign">' + signReveal() + '</div>' +
-      '<p class="r2-obs r2ob-share" style="font-size:13px;opacity:.8;margin:8px 2px 0">Your day and month (never the year) show on your Community card with a birthday countdown and your star sign.</p>' + /* 24 Oct 2026: birthday + sign are shared on the Community card; said here, before Next */
-      (OB_CALM ? '<details class="r2-more"><summary>More (optional)</summary><div class="r2-more-in">' : '') +
-      '<label class="r2-fl date r2ob-btime"><span>Birth time (optional)</span><input id="r2obT" type="time" value="' + esc(ob.btime || "") + '"></label>' +
-      /* 25 Oct 2026 (Emmanuel: a link to the personality test for people who don't know their type): the type is optional, next to the sign it sits beside on the card;
-         "Not sure yet" shows the free test link (app language, about 10 minutes); the pick is saved in saveOb. Text comes in the app language from profile-share-core.js. */
-      (PS && PS.TYPES ? '<label class="r2-fl r2ob-type"><span data-noi18n>' + esc(PS.testUI(obL).pick) + '</span><select id="r2obType" data-noi18n><option value="">' + esc(PS.testUI(obL).none) + '</option>' +
-        PS.TYPES.map(t => '<option value="' + t + '"' + (ob.mbti === t ? " selected" : "") + '>' + t + ' · ' + esc(PS.typeName(t, obL)) + '</option>').join("") + '</select></label>' +
-        '<div id="r2obTest" class="r2ob-test">' + (ob.mbti ? "" : PS.testHTML(obL)) + '</div>' : "") +
-      (OB_CALM ? '</div></details>' : '') +
-      /* Nov 3 (App Store 1.4.1): "not medical advice" is said before the app gives its first food verdict */
-      '<p class="r2-obs r2ob-med" style="font-size:12.5px;opacity:.72;margin:10px 2px 0">LOWiSPIKE gives food guidance, not medical advice. Talk to your doctor about your health.</p>' +
-      '<div class="r2-err" id="r2obErr" role="alert"></div><div class="r2-obacts"><button class="r2-btn pri big" data-r2o="next">Next</button></div>';
-  } else if (ob.step === 1 && OB_CALM) {
-    ob.step = 2; return paintOb();
-  } else if (ob.step === 1) {
-    h = dots() + '<div class="r2-obt">Add a photo</div><div class="r2-obs">People in Community see it next to your messages.</div>' +
-      '<button class="r2-bigav" data-r2o="photo" aria-label="Add photo">' + (ob.avatar ? '<img src="' + ob.avatar + '" alt="">' : '<span>' + esc((ob.name || "?").charAt(0).toUpperCase()) + '</span>') + '<b>' + R2.ico.cam + '</b></button>' +
-      '<div class="r2-obacts"><button class="r2-btn pri big" data-r2o="' + (ob.avatar ? "next" : "photo") + '">' + (ob.avatar ? "Looks good" : "Choose a photo") + '</button><button class="r2-btn ghost big" data-r2o="' + (ob.avatar ? "photo" : "initial") + '">' + (ob.avatar ? "Choose another" : "Use my initial") + '</button></div>';
-  } else if (ob.step === 2 || !obShop()) {
-    /* Oct 23 (Emmanuel): this step is about the person, not "what do you want most": title About you, subtitle says why we ask */
-    /* Nov 9 2026 calm setup: what you want comes first; gender, cycle and conditions fold into "More about you (optional)" */
-    const obG = '<div class="r2-obsub">Gender</div><div class="r2-chips r2-gender">' + GENDERS.map(g => '<button type="button" class="r2-chip' + (ob.gender === g[0] ? " on" : "") + '" aria-pressed="' + (ob.gender === g[0]) + '" data-r2g="' + g[0] + '">' + g[1] + '</button>').join("") + '</div>';
-    /* Oct 23 2026, cycle tracking stage 1: only women are asked, and only a yes turns it on (off for everyone else) */
-    const obC = (ob.gender === "f" ? '<div class="r2-obsub r2-cyq">Track your cycle? <span>(optional)</span></div><div class="r2-obhint">See your phase as a little cell world. Private on this phone.</div><div class="r2-chips r2-cycle">' + [["1", "Yes, track it", true], ["0", "No thanks", false]].map(c => '<button type="button" class="r2-chip' + (ob.cycle === c[2] ? " on" : "") + '" aria-pressed="' + (ob.cycle === c[2]) + '" data-r2cy="' + c[0] + '">' + c[1] + '</button>').join("") + '</div>' : "");
-    const obW = '<div class="r2-obsub">I want</div>' + '<div class="r2-chips r2-goals">' + goalList().map(t => '<button type="button" class="r2-chip' + (ob.tags.includes(t[0]) ? " on" : "") + '" aria-pressed="' + ob.tags.includes(t[0]) + '" data-r2tag="' + esc(t[0]) + '">' + esc(t[1]) + '</button>').join("") + ownChips("goals", ob.ownGoals) + '</div>' + ownRow("goals", "r2obOwnG");
-    const obK = condBlock("data-r2tag", "data-r2none", ob.tags, ob.noCond, ob.gender, ob.condNote, "r2obCondNote");
-    h = dots() + '<div class="r2-obt">About you</div><div class="r2-obs">So your tips fit you. Change it any time in Profile.</div>' +
-      /* round 3A: gender (Oct 23: woman, man, non-binary, prefer not to say) and conditions (tailor tips; private) */
-      (OB_CALM ? obW + '<details class="r2-more"' + (ob.moreOpen ? ' open' : '') + '><summary>More about you (optional)</summary><div class="r2-more-in">' + obG + obC + obK + '</div></details>' : obG + obC + obW + obK) +
-      '<div class="r2-obacts"><button class="r2-btn pri big" data-r2o="' + (obShop() ? "next" : "finish") + '">' + (obShop() ? "Next" : "Let\'s go") + '</button></div>';
-  } else {
-    /* step 3 (Oct 17): grocery shopping rhythm. Oct 25: times-per-week bubbles (or It varies); weekdays and shop are optional; Later skips */
-    h = dots() + LowiShopPlan.formHTML(null, { prefix: "r2obSp", first: true }) +
-      '<div class="r2-obacts"><button class="r2-btn pri big" data-r2o="shopdone">Let\'s go</button><button class="r2-btn ghost big spl-later" data-r2o="shoplater">Later</button></div>';
-  }
-  el.innerHTML = '<div class="r2-obpane">' + h + '</div>';
-  { const mo = $("#r2ob .r2-more"); if (mo && ob.step === 2) mo.addEventListener("toggle", () => { ob.moreOpen = mo.open; }); }
-  /* sweep Oct 23 (BQ-1): an old error under the form ('Check your birthday.') goes as soon as the person edits the name or birthday */
-  const obErrClear = () => { const er = $("#r2obErr"); if (er && er.textContent) { er.textContent = ""; er.classList.remove("shake"); } };
-  const b = $("#r2obB"); if (b) { const onB = () => { ob.bday = b.value; $("#r2obSign").innerHTML = signReveal(); obErrClear(); }; b.addEventListener("input", onB); b.addEventListener("change", onB); }
-  const n = $("#r2obName"); if (n) n.addEventListener("input", () => { ob.name = n.value.trim(); obErrClear(); });
-  const bt = $("#r2obT"); if (bt) bt.addEventListener("input", () => { ob.btime = bt.value; });
-  const ty = $("#r2obType"); if (ty) ty.addEventListener("change", () => { ob.mbti = ty.value; const tb = $("#r2obTest"), PS = window.LowiProfileShare; if (tb) tb.innerHTML = ob.mbti || !PS ? "" : PS.testHTML(ownLang()); });
+  if (!ob.step) { bdayPage(el, { bday: ob.bday, name: ob.askName ? ob.name : null, go: (b, n) => { ob.bday = b; if (n) ob.name = n; obBorn(); } }); obHead("bday"); return; }
+  /* round 3A: gender (Oct 23: woman, man, non-binary, prefer not to say) and conditions (tailor tips; private), folded since Nov 9 2026 */
+  const obG = '<div class="r2-obsub">Gender</div><div class="r2-chips r2-gender">' + GENDERS.map(g => '<button type="button" class="r2-chip' + (ob.gender === g[0] ? " on" : "") + '" aria-pressed="' + (ob.gender === g[0]) + '" data-r2g="' + g[0] + '">' + g[1] + '</button>').join("") + '</div>';
+  /* Oct 23 2026, cycle tracking stage 1: only women are asked, and only a yes turns it on (off for everyone else) */
+  const obC = (ob.gender === "f" ? '<div class="r2-obsub r2-cyq">Track your cycle? <span>(optional)</span></div><div class="r2-obhint">See your phase as a little cell world. Private on this phone.</div><div class="r2-chips r2-cycle">' + [["1", "Yes, track it", true], ["0", "No thanks", false]].map(c => '<button type="button" class="r2-chip' + (ob.cycle === c[2] ? " on" : "") + '" aria-pressed="' + (ob.cycle === c[2]) + '" data-r2cy="' + c[0] + '">' + c[1] + '</button>').join("") + '</div>' : "");
+  const obW = '<div class="r2-chips r2-goals">' + goalList().map(t => '<button type="button" class="r2-chip' + (ob.tags.includes(t[0]) ? " on" : "") + '" aria-pressed="' + ob.tags.includes(t[0]) + '" data-r2tag="' + esc(t[0]) + '">' + esc(t[1]) + '</button>').join("") + ownChips("goals", ob.ownGoals) + '</div>' + ownRow("goals", "r2obOwnG");
+  const obK = condBlock("data-r2tag", "data-r2none", ob.tags, ob.noCond, ob.gender, ob.condNote, "r2obCondNote");
+  const was = !!$("#r2ob .r2-more");
+  el.innerHTML = '<div class="r2-obpane">' + obW + '<details class="r2-more"' + (ob.moreOpen ? ' open' : '') + '><summary>More about you (optional)</summary><div class="r2-more-in">' + obG + obC + obK + '</div></details>' +
+    '<button type="button" class="od-btn pri" data-r2o="finish">Next</button></div>';
+  $$("#r2ob input").forEach(i => i.setAttribute("data-mic", "off"));   /* no microphone on this page: one thing to type into, nothing on it */
+  { const mo = $("#r2ob .r2-more"); if (mo) mo.addEventListener("toggle", () => { ob.moreOpen = mo.open; }); }
+  if (!was) obHead("goal");   /* the same page drawn again after a tap on a choice: it stays where it was scrolled to */
 }
 function saveOb(final){
   const s = R2.S(); s.user = s.user || {};
@@ -12823,7 +12829,6 @@ function saveOb(final){
   s.user.bday = ob.bday || s.user.bday || "";
   /* BQ-2 (sweep Oct 23): keep the optional birth time with the birthday, so a reload during the sign reveal (BH-011 resumes at the birthday step) still has it */
   if (typeof ob.btime === "string") { if (ob.btime) s.user.btime = ob.btime.slice(0, 5); else delete s.user.btime; }
-  if (ob.avatar && ob.avatar !== s.user.avatar) { s.user.avatar = ob.avatar; delete s.user.avatarUrl; }
   s.user.tags = ob.tags.slice();
   s.user.noCond = !!ob.noCond && !ob.tags.some(isCond) && !(ob.ownConds || []).length;
   if (ob.gender) s.user.gender = ob.gender;
@@ -12841,15 +12846,13 @@ function saveOb(final){
   const x = R2.X(); if (x) { if (final && R2.S().user.avatar && !R2.S().user.avatarUrl) R2.syncAvatar(); else { x.pushProfile(); if (final) x.backupNow(); } }
   R2.refreshMe();
 }
+/* 30 Dec 2026: no "You're all set" page. The page goes on by itself: the Home Screen, then the app (one-door.js after). */
 function finishOb(){
   saveOb(true);
-  const el = $("#r2ob"), s = R2.S(), z = signOf(s.user.bday);
-  el.innerHTML = '<div class="r2-obpane done"><div class="r2-burst" aria-hidden="true">' + Array.from({length: 14}, (_, i) => '<i style="--i:' + i + '"></i>').join("") + '</div>' +
-    /* bug hunt Oct 23 2026: each phrase in its own text node, so German and Spanish get translated (it was one English line) */
-    '<div class="r2-donecheck">' + R2.ico.check + '</div><div class="r2-obt"><span>You\'re all set</span>' + (s.user.name ? '<span data-noi18n>, ' + esc(s.user.name) + '</span>' : "") + '</div>' +
-    '<div class="r2-obs">' + (z ? '<span>' + z.g + " " + esc(z.n) + '</span> · ' : "") + (isAccount() ? '<span>Saved to your account.</span>' : '<span>Saved on this phone.</span>') + '</div></div>';   /* 13 Dec 2026: a guest has no account yet */
+  try { goTab("home"); } catch(e){}
   try { window.dispatchEvent(new CustomEvent("lowi:setup-done")); } catch(e){}   /* tutorial-auto.js: a NEW account gets the tour once */
-  setTimeout(() => { const ov = el.closest(".r2-ov"); R2.close(ov); try { goTab("home"); } catch(e){} try { window.LowiHerbStart && LowiHerbStart.afterSetup(); } catch(e){} }, 1500);   /* hs-hook: starter plan */
+  try { window.LowiHerbStart && LowiHerbStart.afterSetup(); } catch(e){}   /* hs-hook: starter plan */
+  try { window.LowiOneDoor.after(); } catch(e){}
 }
 function pickPhoto(cb){
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
@@ -13065,26 +13068,10 @@ document.addEventListener("click", e => {
   const orm = e.target.closest("[data-r2own-rm]"); if (orm) { const w = orm.parentNode && orm.parentNode.nextElementSibling, i = w && w.querySelector && w.querySelector("[data-r2own-in]"); orm.remove(); if (i) ownSync(i.id); return; }
   const o = e.target.closest("[data-r2o]");
   if (o && ob) { const v = o.getAttribute("data-r2o"); ownFlush(["r2obOwnG", "r2obOwnC"]);
-    if (v === "photo") return pickPhoto(url => { ob.avatar = url; saveOb(false); paintOb(); });
-    if (v === "next" || v === "initial") { if (ob.step === 0) { const n = $("#r2obName"), b = $("#r2obB"), er = $("#r2obErr"); if (n) ob.name = n.value.trim(); if (b) ob.bday = b.value;
-        const bad = (m, el) => { if (er) { er.textContent = m; er.classList.remove("shake"); void er.offsetWidth; er.classList.add("shake"); } if (el) el.focus(); };
-        if (ob.askName && !ob.name) return bad("Add your name.", n);
-        if (!ob.bday || !signOf(ob.bday)) return bad("Add your birthday to go on.", b);
-        const ag = age(ob.bday); if (ag == null || ag < 1 || ag > 119) return bad("Check your birthday.", b);
-        /* Nov 3 (App Store prep): a minimum age (LowiStore.MIN_AGE in store-ready.js, 16 for now); the App Store age rating must match */
-        const minAge = (window.LowiStore && LowiStore.MIN_AGE) || 16; if (ag < minAge) return bad(minAge === 16 ? "Sorry, LOWiSPIKE is for people aged 16 and over." : "Sorry, you are too young for LOWiSPIKE.", b);
-        const bt = $("#r2obT"); if (bt) ob.btime = bt.value; }
-      saveOb(false);
-      /* Oct 16 birth companion: the birthday (+ optional birth time) brings the user's own companion to life before the next step */
-      if (ob.step === 0 && window.LowiBirthCompanion && LowiBirthCompanion.reveal) { const host = $("#r2ob"); host.innerHTML = '<div class="r2-obpane r2-obrev">' + dots() + '<div id="r2obRev"></div></div>';
-        LowiBirthCompanion.reveal($("#r2obRev"), { bday: ob.bday, btime: ob.btime || "" }, () => { ob.step = 1; paintOb(); }); return; }
-      ob.step++; paintOb(); return; }
     if (v === "finish") return finishOb();
-    if (v === "shopdone") { const pane = $("#r2ob"); const r = LowiShopPlan.readForm(pane); if (!r.ok) return LowiShopPlan.showErr(pane); LowiShopPlan.saveForm(pane); return finishOb(); }
-    if (v === "shoplater") { try { const r = LowiShopPlan.readForm($("#r2ob")); if (r.ok) LowiShopPlan.saveForm($("#r2ob")); else if (!LowiShopPlan.isSet()) LowiShopPlan.set({ skipped: true }); } catch(x){} return finishOb(); }
   }
   const gg = e.target.closest("[data-r2g]");
-  if (gg && ob) { ownFlush(["r2obOwnG", "r2obOwnC"]); ob.gender = gg.getAttribute("data-r2g"); if (ob.gender !== "f") { ob.pcos = false; ob.cycle = null; } const sc = ($("#r2ob .r2-obpane") || {}).scrollTop || 0; paintOb(); const pn = $("#r2ob .r2-obpane"); if (pn) { pn.style.animation = "none"; pn.scrollTop = sc; } return; } /* hunt Oct 23: same step, no fade-in again */
+  if (gg && ob) { ownFlush(["r2obOwnG", "r2obOwnC"]); ob.gender = gg.getAttribute("data-r2g"); if (ob.gender !== "f") { ob.pcos = false; ob.cycle = null; } paintOb(); return; }
   const cyq = e.target.closest("[data-r2cy]");
   if (cyq && ob) { ob.cycle = cyq.getAttribute("data-r2cy") === "1"; $$("#r2ob [data-r2cy]").forEach(b => { const on = (b.getAttribute("data-r2cy") === "1") === ob.cycle; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); return; }
   const pc = e.target.closest("[data-r2pcos]");
@@ -13107,8 +13094,8 @@ document.addEventListener("click", e => {
     if (v === "dosignout") return void signOut();
     if (v === "fresh") return void R2.sheet(confirmHTML("fresh"));
     if (v === "dofresh") return void startFresh();
-    if (v === "create") { R2.closeAll(); showGate("signup"); return; }
-    if (v === "signin") { R2.closeAll(); showGate("signin"); return; }
+    if (v === "create") { R2.closeAll(); showGate("signup", {way:"new"}); return; }
+    if (v === "signin") { R2.closeAll(); showGate("signin", {way:"have"}); return; }
   }
 });
 
@@ -13118,12 +13105,16 @@ document.addEventListener("click", e => {
 function visitor(){ if (isAccount()) return false; let f = ""; try { f = localStorage.getItem("lowi.playfirst") || ""; } catch(e){} return f !== "0" && (f === "1" || f === "played" || !trying()); }
 R2.visitor = visitor;
 const standaloneApp = () => { try { return !!(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)); } catch(e){ return false; } };
-/* the Home Screen question, the one automatic install offer: after sign-up, once per phone, never before an account, never again */
-R2.installOnce = function(){ try { if (localStorage.getItem("lowi.install.asked")) return false; localStorage.setItem("lowi.install.asked", String(Date.now())); } catch(e){ return false; }
-  try { if (window.LowiAccountAsk && LowiAccountAsk.afterSignup) { LowiAccountAsk.afterSignup(); return true; } } catch(e){} return false; };
+/* the Home Screen, the one automatic install offer: after signing up (one-door.js after) or signing in on this phone, once per phone
+   (lowi.install.asked), never before an account, never again */
+R2.installOnce = function(){ try { return !!(isAccount() && window.LowiOneDoor.install(true)); } catch(e){ return false; } };
 window.LowiOneDoorHost = {
   signin: doSignin, signup: doSignup,
   signedIn: () => isAccount(),
+  /* the new account's setup on the same page; false when it was done already (a guest who signs up) */
+  setup: () => { if (!setupPending(R2.S())) return false; R2.onboard(); return true; },
+  /* the birthday before the account; false when the phone knows it already */
+  bday: (root, next) => { const s = R2.S(); if (s && s.setupDone && bdayOk(s.user && s.user.bday)) return false; const known = bdayTyped || (s && s.user && s.user.bday) || ""; bdayPage(root, { bday: bdayOk(known) ? known : "", go: b => { bdayTyped = b; next(); } }); return true; },
   online: () => R2.online(),
   name: () => { const s = R2.S(); return s && s.user && s.user.name ? s.user.name : ""; },
   /* the Home Screen app: "Already signed in in Safari? Paste sign-in" (LowiHandoff) sits in the same sheet */
@@ -13144,8 +13135,21 @@ async function oauthFinish(){
     localStorage.setItem(GATE, "done"); sessionStorage.setItem("r2.welcome", got ? "back" : "in"); location.reload();
   } catch(e){ R2.toast(errMsg(e)); }
 }
+/* 30 Dec 2026: the icon on an iPhone carries the sign-in made in Safari (LowiHandoff.carry): its start address ends in #h=<one-time code>.
+   #join: someone came out of TikTok's or Instagram's browser (one-door.js out). Both are taken out of the address at once. A code counts
+   only in the Home Screen app, without an account, and once: afterwards the icon still carries it, and it is ignored. */
+let carried = "", joining = false;
+try { const h = String(location.hash || ""), m = /^#h=([2-9A-HJKMNP-Z]{12})$/.exec(h); if (m) carried = m[1]; joining = h === "#join"; if (m || joining) history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+function carriedIn(){
+  const Dr = window.LowiOneDoor; if (!carried || !standaloneApp() || navigator.onLine === false) return false;
+  try { if (localStorage.getItem("lowi.h.used") === carried) return false; localStorage.setItem("lowi.h.used", carried); } catch(e){ return false; }
+  Dr.open({why:"signin", wait:true}); let n = 0;
+  const go = () => { const H = window.LowiHandoff; if (!H || !R2.X()) { if (++n < 40) setTimeout(go, 250); else Dr.arrived(); return; } H.redeem(carried, true).then(ok => { if (!ok) Dr.arrived(); }, () => Dr.arrived()); };
+  go(); return true;
+}
 function doorBoot(){
   const Dr = window.LowiOneDoor; if (!Dr) return;
+  try { const b = sessionStorage.getItem("lowi.door.bday"); sessionStorage.removeItem("lowi.door.bday"); const u = R2.S().user; if (bdayOk(b) && !bdayOk(u && u.bday)) bdayTyped = b; } catch(e){}   /* the account's own birthday always wins */
   /* what a person wanted before they had the account: after the sign-in reload, or when setup is done */
   Dr.handle("tab", th => { try { if (typeof goTab === "function" && /^[a-z]{2,12}$/.test(String(th.t || ""))) goTab(th.t); } catch(e){} });
   Dr.handle("person", () => {});   /* profile-page.js opens the person (and the meal) itself: lowi.follow.after */
@@ -13153,12 +13157,14 @@ function doorBoot(){
   if (oauthBack) { oauthFinish(); return; }
   if (isAccount()) { Dr.visitor(false); setTimeout(later, 1800); return; }
   if (!visitor()) return;                    /* a guest who is using the app: as before, account-ask.js asks at a good moment */
-  Dr.visitor(true);   /* 27 Dec 2026 (door-fit): no pill; the rooms show their own way to the account (one-door.js accountHTML) */
+  Dr.visitor(true);   /* 27 Dec 2026 (door-fit): no pill; 30 Dec: the chat's box and the bar on Home are the two ways in (one-door.js barHTML) */
+  if (carriedIn()) return;
   let auto = null; const P = Dr.pending();
-  if (P) auto = {why:P.why, n:P.n, then:P.then, email:P.email, step:P.email ? "pw" : ""};      /* they came from a person's page with a wish */
+  if (P) auto = {why:P.why, n:P.n, then:P.then, email:P.email, way:P.way};                      /* they came from a person's page with a wish */
+  else if (joining) auto = {why:"start"};                                                       /* out of an app's own browser */
   else if (fromStudio()) auto = {why:"studio"};                                                 /* the Studio sent them to sign in */
   else if (standaloneApp()) auto = {why:"signin"};                                              /* the Home Screen app without its account */
-  else { try { if (localStorage.getItem(GATE) === "done" && !sessionStorage.getItem("lowi.door.auto")) auto = {why:"signin"}; } catch(e){} }   /* this phone had an account */
+  else { try { if (localStorage.getItem(GATE) === "done" && !sessionStorage.getItem("lowi.door.auto")) auto = {why:"signin", way:"have"}; } catch(e){} }   /* this phone had an account */
   if (auto) { try { sessionStorage.setItem("lowi.door.auto", "1"); } catch(e){} setTimeout(() => { if (!isAccount() && !Dr.isOpen()) Dr.open(Object.assign({focus:false}, auto)); }, 700); }
 }
 R2.authBoot = function(){
@@ -13166,7 +13172,7 @@ R2.authBoot = function(){
   doorBoot();   /* 20 Dec 2026 (one-door): no gate; a visitor is inside (27 Dec 2026: without the pill), and the sheet opens by itself only when they came for it */
   const w = sessionStorage.getItem("r2.welcome");
   if (w) { sessionStorage.removeItem("r2.welcome"); const s = R2.S();
-    setTimeout(() => { if (setupPending(s)) R2.onboard(); else R2.toast(w === "back" ? "Welcome back" + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
+    setTimeout(() => { if (setupPending(s)) R2.onboard(); else if (!R2.installOnce()) R2.toast(w === "back" ? ({de:"Willkommen zurück", es:"Bienvenido de nuevo"}[String(ownLang()).slice(0, 2)] || "Welcome back") + (s.user && s.user.name ? ", " + s.user.name : "") : "Signed in"); }, 600); }
   else if (isAccount()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }
   else if (trying() && !playFirst()) { const s = R2.S(); if (setupPending(s)) setTimeout(() => R2.onboard(), 900); }   /* 13 Dec 2026: a guest's unfinished setup comes back too */
   /* 25 Nov 2026: a finished account with no birthday must add one; asked a few seconds after start, so a backup that is still being
@@ -13174,7 +13180,7 @@ R2.authBoot = function(){
   if (isAccount()) setTimeout(() => { try { const s2 = R2.S(); if (needBday(s2) && !setupPending(s2) && !document.getElementById("r2ob")) R2.askBday(); } catch(e){} }, 5000);
   /* an open app whose account went away (signed out elsewhere, session gone) goes back to the gate */
   let hadAccount = isAccount();
-  const recheck = () => { const a = isAccount(); if (hadAccount && !a) { hadAccount = false; try { R2.closeAll(); } catch(e){} try { window.LowiOneDoor.visitor(true); } catch(e){} showGate("signin"); } else if (a) hadAccount = true; };
+  const recheck = () => { const a = isAccount(); if (hadAccount && !a) { hadAccount = false; try { R2.closeAll(); } catch(e){} try { window.LowiOneDoor.visitor(true); } catch(e){} showGate("signin", {way:"have"}); } else if (a) hadAccount = true; };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
   window.addEventListener("storage", e => { if (e.key === "lowi.auth") recheck(); });
   setInterval(recheck, 20000);
@@ -14230,7 +14236,6 @@ const ROWS = [
   ["Your app takes on your sign's colour.", "Deine App nimmt die Farbe deines Zeichens an.", "Tu app se tiñe del color de tu signo."],
   ["It shapes your companion and the colour of your app.", "Es formt deinen Begleiter und die Farbe deiner App.", "Con él nacen tu compañero y el color de tu app."],
   ["Your companion and your app take on your sign's colour.", "Dein Begleiter und deine App nehmen die Farbe deines Zeichens an.", "Tu compañero y tu app se tiñen del color de tu signo."],
-  ["Birth time (optional)", "Geburtszeit (optional)", "Hora de nacimiento (opcional)"],
   ["Next", "Weiter", "Siguiente"],
   ["Later", "Später", "Más tarde"],
   ["Back", "Zurück", "Atrás"],
@@ -23418,8 +23423,26 @@ function sheet(r){
     '<button class="hof-done" data-hof="done">' + T("Got it", "Alles klar", "Entendido") + '</button></div>';
   document.body.appendChild(d);
 }
+/* 30 Dec 2026 (Emmanuel signed in on a second phone: "it was so complicated"): the icon carries the sign-in. While the page "This is how"
+   is open (one-door.js), the page's manifest is a copy of the real one whose start address ends in #h=<the one-time code>, so the app that
+   lands on the Home Screen opens signed in without pasting anything. The code stands in no address bar, in no request (a # is never sent)
+   and in no log; it works once, for 30 minutes, and only inside a Home Screen app that has no account (index.html carriedIn). If a phone
+   ignores such a manifest, the app opens as before and "Paste sign-in" is the way. carry(false) puts the real manifest back. */
+let man = null;
+async function carry(on){
+  const l = document.querySelector('link[rel="manifest"]'); if (!l) return false;
+  if (!on) { if (man) { l.setAttribute("href", man.href); try { URL.revokeObjectURL(man.blob); } catch(e){} man = null; } return true; }
+  if (man || !want()) return false; const m = man = { href: l.getAttribute("href"), blob: "" };
+  try {
+    const abs = l.href, r = await fetch(abs); if (!r.ok) throw 0; const j = await r.json(), c = await issue(); if (!c || man !== m) throw 0;
+    pinned = cur.exp; const full = u => new URL(u, abs).href;
+    j.id = full(j.id || "./"); j.scope = full(j.scope || "./"); j.start_url = full(j.start_url || "./") + "#h=" + c;
+    (j.icons || []).forEach(i => { i.src = full(i.src); }); delete j.share_target;
+    m.blob = URL.createObjectURL(new Blob([JSON.stringify(j)], { type: "application/manifest+json" })); l.setAttribute("href", m.blob); return true;
+  } catch(e){ if (man === m) man = null; return false; }
+}
 async function revoke(){
-  cur = null; pinned = 0; try { await putP; } catch(e){} await cacheDrop();
+  carry(false); cur = null; pinned = 0; try { await putP; } catch(e){} await cacheDrop();
   try { const tok = await token(); if (tok) await Promise.race([call({ action: "revoke" }, tok), new Promise(r => setTimeout(r, 2500))]); } catch(e){}
 }
 
@@ -23514,7 +23537,7 @@ window.addEventListener("storage", e => { if (e.key === "lowi.auth") tick(); });
 try { inject(); } catch(e){}
 setTimeout(tick, 1800); setInterval(tick, 1500);
 
-window.LowiHandoff = { want, copy, issue, revoke, startHTML, parse, redeem, _state: () => ({ has: !!cur, exp: cur ? cur.exp : 0, pinned }) };
+window.LowiHandoff = { want, copy, carry, issue, revoke, startHTML, parse, redeem, _state: () => ({ has: !!cur, exp: cur ? cur.exp : 0, pinned }) };
 })();
 </script>
 <link rel="stylesheet" href="community-chat.css?v=20261230-204431">

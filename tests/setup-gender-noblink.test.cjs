@@ -6,15 +6,16 @@
 const {test} = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-test('gender chip repaint switches the pane entrance animation off', () => {
-    const line = (html.match(/const gg = e\.target\.closest\("\[data-r2g\]"\);\s*\n\s*if \(gg && ob\) \{[^\n]*/) || [])[0];
-    assert.ok(line, 'gender handler found');
-    const after = line.slice(line.indexOf('paintOb();'));
-    assert.match(after, /pn\.style\.animation = "none"/, 'animation turned off right after the repaint');
-    assert.match(after, /pn\.scrollTop = sc/, 'scroll position still kept');
+/* rewritten 30 Dec 2026: the entrance animation itself is gone (Emmanuel, 30 Dec: "remove that weird animation transition from the app
+   completely"), so no repaint can blink; the page keeps its scroll place because the page, not the pane, scrolls */
+test('gender chip repaint: nothing to blink, the pane has no entrance animation', () => {
+    assert.match(html, /const gg = e\.target\.closest\("\[data-r2g\]"\);\s*\n\s*if \(gg && ob\) \{[^\n]*paintOb\(\); return; \}/, 'gender handler found');
+    assert.doesNotMatch(html, /\.r2-obpane\{[^}]*animation:/);
+    assert.match(html, /if \(!was\) obHead\("goal"\);/, 'the same page drawn again is not a new page: no jump to the top');
 });
 
-test('stepping to the next setup step still slides the pane in', () => {
-    assert.match(html, /\.r2-obpane\{[^}]*animation:r2Swap \.4s/);
-    assert.match(html, /@keyframes r2Swap\{from\{opacity:0;transform:translateY\(14px\)\}/);
+test('stepping to the next setup step is instant, like every other page', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'one-door.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.doesNotMatch(css, /transition:|animation-name|od-slide/);
+    assert.deepEqual([...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]), ['odSpin'], 'only the waiting ring turns');
 });

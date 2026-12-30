@@ -5775,3 +5775,25 @@ or anything that is [old] shouldn't even be in the code anymore".
 - **While the tour runs** over Home the companion is in the upper half, whole, above the tour's card (3D and still picture, 320 x 568 too).
 - Two quick taps on the water are one crumb (or one ride). On the companion nothing changed: one tap tickles, two open its page, three
   start Play without hands.
+
+## 30 Dec 2026 (night): one page to get in
+
+Emmanuel: "I just signed in on a different phone. It was so complicated ... someone who's 80 or someone who's 8 ... Die Tastatur blockiert
+einfach, where you have to write the password ... It needs to be like one continuous thing, not separate things where you go from here to
+there ... fast and efficient and simplistic."
+
+- **What was wrong.** A sheet, then a page reload, then a setup sheet of its own, then "You're all set", then "What phone do you have?", "Which
+  browser?", then the guide. The keyboard covered the button. The birthday was the phone's date wheel, turned back through 60 years.
+- **Now it is ONE page** (`one-door.js`, `one-door.css`): name, birthday, email, password, the companion, what you want, the Home Screen. One question at
+  a time, large type, the field and its button at the top so the keyboard never covers them, one Back that goes one step (the phone's own
+  Back too, `data-back-step`). The setup is drawn into the same page (`LowiOneDoor.room()` / `head()`), it is no sheet of its own any more.
+- **Not asked any more**: photo, shopping rhythm, time of birth, personality type, which phone, which browser. They live where they are used
+  (Profile, Shop), or the phone knows it. Do not add a question here; a new one must replace one.
+- **The way in stands where a member types**: "Join free" and "Log in" in the chat's box and in the bar on Home (`barHTML`, `visitor()`). For
+  someone without an account that bar is the way in; nothing is added to Home and nothing floats.
+- **Nothing typed is asked twice**: an email that has an account goes over to logging in, the birthday typed before comes along; someone from a
+  person's page goes on in the app where they were, and the recipe they tapped opens at the end. A page never opens behind this one.
+- **What fails is red**: a red box with what to do and, where there is something to tap, one red button (wrong password -> "Forgot password?").
+- **The icon carries the sign-in** (`LowiHandoff.carry`): while the Home Screen page is up, the manifest's start address holds a one-time code. If the
+  phone does not pass it on, the app shows "Paste sign-in" and the log-in fields. Not tried on a real iPhone yet.
+- **The language is known before the first word is drawn** (`<html lang>` in the head): a German phone no longer sees English for a moment.

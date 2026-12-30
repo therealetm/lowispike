@@ -28,7 +28,7 @@ const COPY={
  signIn:['Sign in to join the conversation','Melde dich an, um mitzuschreiben','Inicia sesión para conversar'],
  /* 27 Dec 2026 (door-fit; Emmanuel: "this weird button ... just doesn't fit in my app"): someone without an account sees what this
     room is and the way to the account right where the conversation would be (doorCard), instead of a pill in the corner, a grey
-    "Sign in" line and a card that waited for a conversation that never loads for them. The two buttons are one-door.js accountHTML. */
+    "Sign in" line and a card that waited for a conversation that never loads for them. The two buttons stand where the box is (one-door.js barHTML). */
  doorTitle:['People talk here','Hier reden Menschen','Aquí habla la gente'],
  doorBody:['With a free account you read along and write too. It also keeps your things.','Mit einem kostenlosen Konto liest und schreibst du mit. Es sichert auch deine Sachen.','Con una cuenta gratis lees y escribes aquí. También guarda tus cosas.'],
  doorWrite:['Sign up to write','Mit Konto schreiben','Regístrate y escribe'],
@@ -236,7 +236,7 @@ function sendRow(m){const st=howSent(m);if(st!=='failed')return '<div class="cs-
 /* sent now, or in the outbox and on its way by itself: for the screens that share into the chat, so nobody shares the same thing twice */
 const boxed=id=>draftState().outbox.find(m=>m.id===id);
 const later=id=>e=>{const m=boxed(id);if(m&&!m.refused)return {id,uid:scope,waiting:true};throw e;};
-function doorCard(cls){const Dr=W.LowiOneDoor;return '<div class="'+cls+' cs-door"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('doorTitle')+'</b><p>'+tr('doorBody')+'</p>'+(Dr&&Dr.accountHTML?Dr.accountHTML({why:'chat'}):'')+'</div>';}
+function doorCard(cls){return '<div class="'+cls+' cs-door"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('doorTitle')+'</b><p>'+tr('doorBody')+'</p>'+'</div>';}
 function ensureScope(){const id=H.state().uid||'';if(id===scope&&(store||!id))return;
  scope=id;bdayAt=0;bdayRows=[];sel='';/* 21 Dec 2026 (the owner's 01:40 screenshot: Chat open, an empty blurred list, no box to type in): the sign-in coming back after the chat was drawn reset this to closed while the page still showed the chat open (#cgThread[data-open]), so the list was never filled. The page decides. */{const t0=D.getElementById('cgThread');threadOpen=!!(t0&&t0.hasAttribute&&t0.hasAttribute('data-open'));}dmLive=new Set();transport.reset();identities=new Map();looks=new Map();openId='';speak='';lastNewest='';cache=[];cacheJSON='';extrasAttempt='';extrasFlight=null;notice='';pick='';lastCount=0;newCount=0;
  prefs=scope?K.read(deviceStorage,prefsKey(),{}):{};prefs.blocks=prefs.blocks||{};
@@ -907,7 +907,7 @@ function paint(el){
  const tw=q('#cgTo');if(tw&&tw.innerHTML!==toRow)tw.innerHTML=toRow;
  const room=q('#cpRoom'),gw=(room&&room.clientWidth)||(el.clientWidth||0)||360,gh=(room&&room.clientHeight)||420,quietRoom=!ms.some(x=>!x.demo&&!x.bot&&!blocked(x.uid));el.dataset.planet=W.innerWidth>=700&&W.innerHeight>=700?'tall':W.innerHeight<700?'compact':'normal';
  const gx=galaxy(ms,gw,gh,quietRoom),field=q('#cgField'),gal=q('#cgGalaxy');
- const emptyHTML=(quietRoom?!scope?doorCard('cg-empty'):'<div class="cg-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+(st.phase==='ready'?(Object.values(prefs.blocks).some(x=>x.blocked)?tr('filtered'):tr('empty')):tr('waiting'))+'</p>'+(st.phase==='ready'?button('hello',tr('hi'),'','cs-action cg-hello'):'')+'</div>':''),fieldHTML=gx.html+emptyHTML;
+ const emptyHTML=(quietRoom?!scope||D.documentElement.classList.contains('od-visitor')?doorCard('cg-empty'):'<div class="cg-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+(st.phase==='ready'?(Object.values(prefs.blocks).some(x=>x.blocked)?tr('filtered'):tr('empty')):tr('waiting'))+'</p>'+(st.phase==='ready'?button('hello',tr('hi'),'','cs-action cg-hello'):'')+'</div>':''),fieldHTML=gx.html+emptyHTML;
  if(field&&field.__html!==fieldHTML){patchKids(field,(gx.parts||[gx.html]).concat(emptyHTML?[emptyHTML]:[]));field.__html=fieldHTML;}
  if(gal){gal.setAttribute('aria-label',tr('onPlanet')+': '+gx.names.join(', '));gal.setAttribute('data-streams',String(gx.lineDefs.length));}
  W.__lgGx=gx;place();watch();if(active()&&!D.hidden){if(!wasOn)onShow();else{if(gal&&!gal.__intro&&Date.now()-enterAt<600)intro();skyStart();}}
@@ -921,7 +921,7 @@ function paint(el){
  if(!pinned&&threadOpen&&lastCount&&ms.length>lastCount)roomRows+=ms.length-lastCount;/* reading older messages: a new one must not push the top row out */
  const posts=K.sets?K.sets(shown,setPhoto):shown.map(m=>({m})),mAt=i=>posts[i]&&posts[i].m;
  let from=Math.max(0,posts.length-roomRows);if(roomFocus){const fi=posts.findIndex(x=>x.set?x.set.some(m=>m.id===roomFocus):x.m.id===roomFocus);if(fi>=0&&fi<from)from=fi;}
- const rows=posts.slice(from).map((x,j)=>{const i=from+j;return dayLine(x.m,mAt(i-1))+(x.set?renderSet(x,ms):renderMessage(x.m,ms,mAt(i-1),mAt(i+1)));});if(from>0)rows.unshift('<div class="cm-more">'+button('earlier',tr('earlier'),'','cs-action cm-morebtn')+'</div>');const html=shown.length?rows.join(''):!scope?doorCard('cs-empty'):'<div class="cs-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+empty+'</p>'+(st.phase==='ready'?button('hello',tr('hi')):'')+'</div>';
+ const rows=posts.slice(from).map((x,j)=>{const i=from+j;return dayLine(x.m,mAt(i-1))+(x.set?renderSet(x,ms):renderMessage(x.m,ms,mAt(i-1),mAt(i+1)));});if(from>0)rows.unshift('<div class="cm-more">'+button('earlier',tr('earlier'),'','cs-action cm-morebtn')+'</div>');const html=shown.length?rows.join(''):(!scope||D.documentElement.classList.contains('od-visitor'))?doorCard('cs-empty'):'<div class="cs-empty"><span class="cs-lantern" aria-hidden="true">✧</span><b>'+tr('emptyTitle')+'</b><p>'+empty+'</p>'+(st.phase==='ready'?button('hello',tr('hi')):'')+'</div>';
  if(!threadOpen&&W.LowiRooms){if(list.__html!==''){list.textContent='';list.__html='';if(stickCtl){stickCtl.pin();stickCtl.rendered();}}}else if(list.__html!==html){patchKids(list,shown.length?rows:[html]);list.__html=html;setKeep(list);if(stickCtl){if(ownNew)stickCtl.pin();stickCtl.rendered();}else if(near||ownNew)list.scrollTop=list.scrollHeight;else if(list.scrollTop!==y)list.scrollTop=y;if(fk&&!list.contains(D.activeElement)){const b=[...list.querySelectorAll('[data-chat]')].find(b=>b.dataset.chat===fk.a&&b.dataset.id===fk.id&&b.dataset.uid===fk.uid&&b.dataset.emoji===fk.em);if(b)b.focus({preventScroll:true});}}
  if(threadOpen||!W.LowiRooms)fillRx(list);if(menuFor)placeMenu();bdaySync(el,shown);
  if(ownNew)newCount=0;if(ms.length>lastCount&&!pinned&&!ownNew){newCount+=ms.length-lastCount;if(!isQuiet())q('#csAnnounce').textContent=tr('newMessages');}lastCount=ms.length;
@@ -1610,6 +1610,7 @@ D.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest(
   if(armed!==id){armed=id;clearTimeout(armTimer);armTimer=setTimeout(()=>{armed='';renderMenu();},3500);renderMenu();return;}closeMenu();try{await transport.remove(id);}catch(x){notice=tr('deleteFailed');}refresh();}
 });
 D.addEventListener('focusin',fit);D.addEventListener('focusout',()=>requestAnimationFrame(fit));W.addEventListener('resize',()=>{fit();clearTimeout(W.__cpResize);W.__cpResize=setTimeout(()=>{if(active()){refresh();if(sk)sk.resize();}},120);});if(W.visualViewport){W.visualViewport.addEventListener('resize',fit);W.visualViewport.addEventListener('scroll',fit);}roomVV();
+D.addEventListener('lowi:visitor',()=>{try{refresh();}catch(e){}}); /* 30 Dec 2026: one-door.js says when nobody is signed in; the quiet room then says what the chat is, not "say hello" */
 D.addEventListener('lowi:chat',e=>{ensureScope();transport.notify(e.detail);if(e.detail&&['ready','reconnect','room'].includes(e.detail.type)){transport.reload();loadExtras(true);}refresh();});
 W.addEventListener('online',()=>{if(notice===tr('sendOffline')||notice===tr('offline'))notice='';ensureScope();pump(true);refresh();transport.reload();loadExtras(true);});W.addEventListener('offline',refresh);W.addEventListener('storage',e=>{if(e.key===prefsKey()){prefs=K.read(deviceStorage,prefsKey(),{});prefs.blocks=prefs.blocks||{};refresh();}});
 D.addEventListener('visibilitychange',()=>{onShow();if(!D.hidden){pump(true);transport.reload();loadExtras(true);refresh();}});

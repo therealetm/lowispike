@@ -70,9 +70,10 @@ test('Community never asks for consent and has no opt-out: no ask sheet on open,
 });
 test('onboarding says what shows on the card at the birthday step; pushProfile publishes through the always-on rule for every returning account',()=>{
  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- const ob=html.slice(html.indexOf('if (ob.step === 0) {'),html.indexOf('} else if (ob.step === 1) {'));
- assert.match(ob,/never the year\) show on your Community card with a birthday countdown and your star sign/);
- assert.match(html,/Tag und Monat \(nie das Jahr\) erscheinen auf deiner Community-Karte/);
+ /* changed 30 Dec 2026 (one page to get in): one short sentence under the button of the birthday page, in the person's language */
+ const ob=html.slice(html.indexOf('const BDX = {'),html.indexOf('let bdayTyped'));
+ assert.match(ob,/card: "Your card shows only day and month, never the year\."/);assert.match(ob,/card: "Auf deiner Karte stehen nur Tag und Monat, nie das Jahr\."/);assert.match(ob,/card: "Tu tarjeta muestra solo el día y el mes, nunca el año\."/);
+ assert.match(ob,/<p class="od-fine">' \+ esc\(o\.note \|\| bdx\("card"\)/,'on the page itself');
  const push=html.slice(html.indexOf('function pushProfile()'),html.indexOf('function snapshot()'));
  assert.match(push,/row\.bday = ""; row\.mbti = ""; row\.sign = "";[\s\S]*LowiProfileShare\.publicRow\(S\.user, /);
  assert.doesNotMatch(push,/shareProfile/,'no consent record gates publishing');

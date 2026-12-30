@@ -44,7 +44,7 @@ test('the long form is gone: its markup, its Save, its handlers, its second swit
     for (const old of ['openOwnMore', 'ownRowsHTML', 'pp-ownmore', 'pp-pubrow', 'edit-posts', "tr('followers')", "tr('moreMe')"]) assert.ok(!pp.includes(old), 'profile-page.js still has ' + old);
     assert.ok(!/function editAt|r2eName|r2-edit/.test(yd), 'Your details no longer scrolls into the form');
     /* the onboarding kept everything it shared with the form */
-    for (const keep of ['function condBlock(', 'function ownAdd(inp)', 'e.target.closest("[data-r2tag]")', 'e.target.closest("[data-r2none]")', 'if (v === "shopdone")', 'e.target.closest("[data-r2cy]")', 'return bad("Check your birthday.", b);'])
+    for (const keep of ['function condBlock(', 'function ownAdd(inp)', 'e.target.closest("[data-r2tag]")', 'e.target.closest("[data-r2none]")', 'e.target.closest("[data-r2cy]")', 'return bad(bdx("chk"), q("y"));'])   /* 30 Dec 2026: the shopping step is out of the setup; the birthday page checks in three languages */
         assert.ok(idx.includes(keep), 'setup still has ' + keep);
 });
 

@@ -194,7 +194,7 @@
 
   /* ---------- player ---------- */
   /* 13 Dec 2026 (Emmanuel: "what phone do you have? what browser do you use? and then, based on that, the tutorial"): what the person
-     answered (account-ask.js) wins over what the phone reports; ASK = { dev: 'ios'|'android', browser } or null */
+     named (daily-ritual.js openA2) wins over what the phone reports; ASK = { dev: 'ios'|'android', browser } or null */
   let ASK = null;
   function askOf(dev) { return ASK && ASK.dev === dev ? ASK : null; }
   function brOf(dev) { const a = askOf(dev); return a ? a.browser : dev === ENV.device ? ENV.browser : (dev === 'ios' ? 'safari' : 'chrome'); }
@@ -334,10 +334,10 @@
     if (!mini) coachT = setTimeout(() => coach(false), 45000);
     return true;
   }
-  /* the small arrow also shows while the A1 guide is up in iPhone Safari */
+  /* the small arrow shows while the page "This is how" (one-door.js) is up in iPhone Safari */
   setInterval(() => {
     if (D.hidden) return;
-    const a1 = D.querySelector('#r2gate .a1:not(.a1-done) .ig'), c = D.getElementById('igCoach');
+    const a1 = D.querySelector('#odHome:not([hidden]) .ig'), c = D.getElementById('igCoach');
     if (a1 && !c) coach(true, true); else if (!a1 && c && c.classList.contains('mini')) coach(false);
   }, 600);
 

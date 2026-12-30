@@ -17,9 +17,9 @@
     'use strict';
     const MAX = 6, LEN = 40;
     const TX = {
-        en: { add: 'Add', goalsPh: 'Your own, e.g. sleep better', condsPh: 'Your own, e.g. Hashimoto\'s', goalsLb: 'Add your own goal', condsLb: 'Add something of your own to look out for', rm: 'Remove {x}', full: 'That\'s six already. Remove one to add another.' },
-        de: { add: 'Hinzufügen', goalsPh: 'Eigenes, z. B. besser schlafen', condsPh: 'Eigenes, z. B. Hashimoto', goalsLb: 'Eigenes Ziel hinzufügen', condsLb: 'Eigenen Punkt hinzufügen, auf den wir achten sollen', rm: '{x} entfernen', full: 'Das sind schon sechs. Entferne einen, um einen neuen hinzuzufügen.' },
-        es: { add: 'Añadir', goalsPh: 'Lo tuyo, p. ej., dormir mejor', condsPh: 'Lo tuyo, p. ej., Hashimoto', goalsLb: 'Añadir tu propio objetivo', condsLb: 'Añadir algo tuyo que debamos tener en cuenta', rm: 'Quitar {x}', full: 'Ya hay seis. Quita uno para añadir otro.' }
+        en: { add: 'Add', goalsPh: 'e.g. sleep better', condsPh: 'e.g. Hashimoto\'s', goalsLb: 'Add your own goal', condsLb: 'Add something of your own to look out for', rm: 'Remove {x}', full: 'That\'s six already. Remove one to add another.' },
+        de: { add: 'Hinzufügen', goalsPh: 'z. B. besser schlafen', condsPh: 'z. B. Hashimoto', goalsLb: 'Eigenes Ziel hinzufügen', condsLb: 'Eigenen Punkt hinzufügen, auf den wir achten sollen', rm: '{x} entfernen', full: 'Das sind schon sechs. Entferne einen, um einen neuen hinzuzufügen.' },
+        es: { add: 'Añadir', goalsPh: 'p. ej., dormir mejor', condsPh: 'p. ej., Hashimoto', goalsLb: 'Añadir tu propio objetivo', condsLb: 'Añadir algo tuyo que debamos tener en cuenta', rm: 'Quitar {x}', full: 'Ya hay seis. Quita uno para añadir otro.' }
     };
     const L = l => (TX[l] ? l : 'en');
     const tx = (k, l, v) => String(TX[L(l)][k] || TX.en[k] || k).replace('{x}', v == null ? '' : v);

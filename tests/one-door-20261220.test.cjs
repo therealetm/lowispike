@@ -120,7 +120,7 @@ test('A: the visitor page is free to look at; a meal, Follow and the pill open t
     assert.match(js, /door\(st, 'recipe', \{ f: false, m: String\(m\.id\) \}, \{ k: 'person', h: st\.handle, meal: String\(m\.id\) \}\)/);
     assert.match(js, /function visitorFollow\(st\) \{ door\(st, 'follow', \{ f: true \}, \{ k: 'person', h: st\.handle, follow: true \}\); \}/);
     assert.match(js, /Dr\.open\(\{ why, n: st\.p\.n, then, app: appUrl\(st\.handle\), onClose: \(\) => wish\(st, null\) \}\);/, 'closing drops the wish and leaves them where they were');
-    assert.match(js, /if \(want\.f !== false && d && d\.uid && W\.LowiFollow/, 'a recipe wish does not follow anyone');
+    assert.match(js, /if \(want\.f !== false && acct && d && d\.uid && W\.LowiFollow/, 'a recipe wish does not follow anyone (30 Dec 2026: and nobody follows without an account)');
     assert.match(js, /if \(want && want\.m\) mealWhenReady\(String\(d\.uid\), String\(want\.m\)\);/, 'after signing up the meal they tapped opens');
     /* one pill, top right; no second bar */
     /* changed 24 Dec 2026, night (the page is one bento box; Emmanuel: "if I took a screenshot, I should be able to see everything"):
@@ -140,10 +140,12 @@ test('A: the visitor page is free to look at; a meal, Follow and the pill open t
     assert.equal(D.whyText('recipe', '', 'de'), 'Rezept lesen');
     assert.equal(D.whyText('follow', 'Lena', 'es'), 'Seguir a Lena');
     assert.equal(D.whyText('follow', '', 'en'), 'Join LOWiSPIKE', 'no name: the plain line');
-    /* changed 27 Dec 2026 (door-fit): "Get started" said nothing and its pill is gone; a room shows these two buttons instead */
+    /* changed 27 Dec 2026 (door-fit): "Get started" said nothing and its pill is gone; a room shows these two buttons instead.
+       changed 30 Dec 2026 (Emmanuel: "one continuous thing that is fast and efficient and simplistic"): the page itself asks the one
+       question first, new here or an account already */
     assert.equal(D.TX.pill, undefined); assert.equal(D.TX.pillA, undefined);
-    assert.deepEqual(D.TX.make, ['Create free account', 'Kostenloses Konto anlegen', 'Crear cuenta gratis']);
-    assert.deepEqual(D.TX.haveAcc, ['I have an account', 'Ich habe schon ein Konto', 'Ya tengo cuenta']);
+    assert.deepEqual(D.TX.isNew, ['I’m new here', 'Ich bin neu hier', 'Es mi primera vez']);
+    assert.deepEqual(D.TX.have, ['I have an account', 'Ich habe ein Konto', 'Ya tengo cuenta']);
 });
 
 test('A: the sheet module: three languages everywhere, a safe wish, served offline', () => {
@@ -155,7 +157,9 @@ test('A: the sheet module: three languages everywhere, a safe wish, served offli
     const js = read('one-door.js'), css = read('one-door.css');
     assert.match(js, /W\.LowiOneDoor = \{ open, close,/);
     assert.ok(!/W\.LowiDoor\s*=/.test(js), 'window.LowiDoor belongs to the focused doors (door-mode.js)');
-    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.od-scrim, \.od-sheet, \.od-btn \{ transition: none !important; \} \}/);
+    /* changed 30 Dec 2026: a page that is simply there (no scrim, no slide); the only motion is the waiting ring, slow when asked */
+    assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.od-spin \{ animation-duration: 3s; \} \}/);
+    assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /transition:|\.od-scrim/);
     assert.match(css, /\.od-btn\.pri \{ color: #04222a; background: linear-gradient\(135deg, #5eead4, #2dd4bf\)/, 'the teal look');
     assert.match(read('sw.js'), /STATIC\.push\("one-door\.js", "one-door\.css"\);/);
 });
@@ -210,7 +214,7 @@ test('B: a visitor\'s tap on something that needs an account opens the sheet wit
     assert.match(src, /const Dr = W\.LowiOneDoor; if \(Dr && Dr\.open\) \{ if \(!Dr\.isOpen\(\)\) Dr\.open\(\{ why: typeof why === 'string' \? why : 'start' \}\); return true; \}/);
     assert.ok(!/LowiStorePage\.open\(/.test(code), 'no store page from here');
     /* changed 27 Dec 2026 (door-fit): no pill; a room's own account buttons (data-od-door) pass the guard and open the sheet themselves */
-    assert.match(src, /#odSheet, \.od-scrim, \[data-od-door\]/, 'the sheet and a room\'s account buttons are never caught by the guard');
+    assert.match(src, /#odSheet, \[data-od-door\]/, 'the page and a room\'s account buttons are never caught by the guard');
     for (const k of ['chat', 'studio', 'scan', 'cook', 'move', 'shop', 'profile', 'post', 'companion', 'heart', 'save', 'recipe', 'follow', 'signin', 'start', 'keep']) {
         assert.ok(D.WHY[k], k);
         for (const l of ['en', 'de', 'es']) assert.ok(D.whyText(k, 'Lena', l).length > 3);
@@ -238,11 +242,17 @@ test('B: one flow for new and returning people, through the app\'s own sign-in a
     assert.equal(D.kind({ message: 'Invalid login credentials' }), 'nomatch');
     assert.equal(D.kind({ message: 'User already registered' }), 'exists');
     assert.equal(D.kind({ code: 'email_exists', message: 'A user with this email address has already been registered' }), 'exists');
-    assert.equal(D.kind(new Error('Failed to fetch')), 'other');
+    assert.equal(D.kind(new Error('Failed to fetch')), 'offline', 'changed 30 Dec 2026: no internet has its own red box');
+    assert.equal(D.kind({ message: 'Unable to validate email address: invalid format' }), 'badMail');
     assert.ok(!/signInWithPassword|signUp\(|updateUser\(|supabase\.co/.test(strip(js)), 'the sheet itself never talks to the auth server');
-    assert.match(js, /data-r2a="forgot"/, 'Forgot password is the existing reset (pw-reset.js)');
-    assert.match(read('pw-reset.js'), /b\.closest\('\.r2-start, \.od-sheet'\)/);
-    for (const k of ['email', 'go', 'pwH', 'newH', 'create', 'wrong', 'forgot']) if (D.TX[k]) assert.equal(D.TX[k].length, 3, k);
+    assert.match(js, /const r = await W\.LowiPwReset\.send\(em\);/, 'Forgot password is the existing reset (pw-reset.js), asked on this page');
+    assert.match(js, /setStep\(s, 'sent', \{ push: false \}\)/, 'and the answer is a page of its own, not a line that disappears');
+    /* 30 Dec 2026: someone types the email of an account they have into "I'm new here": the typed password is tried first; when it does
+       not fit they are on the log-in page with the email filled in, never a dead end */
+    const ex = js.slice(js.indexOf("if (step === 'pw') {"), js.indexOf('} else after = () => bad(s, step'));
+    assert.match(ex, /kind\(f\.__r2err\) === 'exists'/); assert.match(ex, /await h\.signin\(f\);/);
+    assert.match(ex, /setStep\(s, 'login', \{ push: false, focus: false \}\); say\(s, t\('hasAcc', null, l\), \['forgot'\]\);/);
+    for (const k of ['email', 'go', 'nameT', 'mailT', 'pwT', 'loginT', 'create', 'wrong', 'forgot', 'hasAcc', 'offline']) assert.equal(D.TX[k].length, 3, k);
 });
 
 test('B: Apple and Google show only when the server says they are on', () => {
@@ -264,19 +274,24 @@ test('B: the sheet opens by itself only for someone who came for it', () => {
     assert.match(fn, /if \(!visitor\(\)\) return;/, 'a guest using the app: nothing');
     assert.match(fn, /Dr\.visitor\(true\);/);
     const autos = fn.match(/auto = \{/g) || [];
-    assert.equal(autos.length, 4, 'a wish from a person\'s page, the Studio, the Home Screen app, a phone that had an account');
+    /* changed 30 Dec 2026: and someone who came out of TikTok's or Instagram's own browser (#join) */
+    assert.equal(autos.length, 5, 'a wish from a person\'s page, out of an app\'s browser, the Studio, the Home Screen app, a phone that had an account');
     assert.match(fn, /localStorage\.getItem\(GATE\) === "done" && !sessionStorage\.getItem\("lowi\.door\.auto"\)/, 'and that last one once per visit');
     assert.match(src, /R2\.authBoot = function\(\)\{\n  hookProfile\(\);\n  doorBoot\(\);/);
 });
 
 test('B: install is offered by itself once, after the account, never before', () => {
-    const src = r2(), h = read('index.html');
-    assert.match(src, /R2\.installOnce = function\(\)\{ try \{ if \(localStorage\.getItem\("lowi\.install\.asked"\)\) return false; localStorage\.setItem\("lowi\.install\.asked", String\(Date\.now\(\)\)\); \}/);
+    /* changed 30 Dec 2026: the Home Screen is the last page of the same flow (one-door.js after), and once after signing in on a new phone */
+    const src = r2(), h = read('index.html'), js = read('one-door.js');
+    assert.match(src, /R2\.installOnce = function\(\)\{ try \{ return !!\(isAccount\(\) && window\.LowiOneDoor\.install\(true\)\); \} catch\(e\)\{ return false; \} \};/);
+    assert.match(js, /ASKED = 'lowi\.install\.asked'/);
+    assert.match(js, /if \(canHome\(\) && signed\(\) && !wasAsked\(\) && !s\.homeSeen\) \{ s\.homeSeen = true; setAsked\(\); setStep\(s, 'home', \{ push: false \}\); return; \}/, 'only with an account, only once per phone');
+    assert.match(js, /if \(!host\(\) \|\| standalone\(\) \|\| !phone\(\) \|\| \(once && \(wasAsked\(\) \|\| env\(\)\.inapp\)\)\) return false;/, 'never in the installed app, never on a computer');
     const calls = (strip(h).match(/R2\.installOnce\(\)/g) || []).length;
-    assert.equal(calls, 1, 'in the app: only when the account was just created');
+    assert.equal(calls, 1, 'in the app: only after a sign-in');
     const pf = read('play-first.js'), a = pf.indexOf("W.addEventListener('lowi:setup-done'");
     assert.match(pf.slice(a, a + 500), /if \(!account\(\)\) return;[\s\S]*installOnce\(\)/, 'after setup only with an account');
-    assert.ok(!/LowiAccountAsk\.afterSignup\(\)/.test(strip(h).replace(/R2\.installOnce = function[^\n]*\n[^\n]*/, '')), 'nothing else asks');
+    assert.ok(!/afterSignup/.test(strip(h) + strip(read('account-ask.js'))), 'nothing else asks');
     const u = read('u/index.html');
     assert.ok(!/a2hs|beforeinstallprompt|Home Screen/i.test(u), 'nothing about installing on a person\'s page');
 });
@@ -289,18 +304,24 @@ test('B: there is no pill: nothing floats over the app, no bar makes room for on
     assert.doesNotMatch(css, /#odPill|\.od-pill|--od-pill-w/);
     assert.doesNotMatch(css, /\.rm-top|#rdWard3/, 'the Community row and the fourth tab\'s bar are no longer moved for a visitor');
     assert.doesNotMatch(js, /mountPill|unmountPill/);
-    assert.match(js, /handle, resume, pending, accountHTML, visitor,/);
-    assert.match(css, /\.od-sub b \{[^}]*white-space: nowrap;[^}]*\}/, 'an email address is never broken in the middle');
+    /* changed 30 Dec 2026: the two ways in stand in the box a person would type into (barHTML), not in a card of their own */
+    assert.match(js, /handle, resume, pending, barHTML, visitor,/);
+    assert.match(css, /\.od-sub b \{[^}]*overflow-wrap: anywhere;[^}]*\}/, 'a long email address stays on the page');
 });
 
 /* 20 Dec 2026 (lead): no pill on the companion Home. Rewritten 27 Dec 2026 (door-fit): no pill anywhere, and the entry that replaced
    it is drawn only inside the Community chat, never on Home. */
 {
   const t2 = require('node:test'), a2 = require('node:assert'), f2 = require('node:fs'), p2 = require('node:path');
-  t2('one-door: nothing about the account ever shows on the companion Home', () => {
+  /* changed 30 Dec 2026: Home has one bar and nothing else. For someone without an account that one bar IS the way in ("Join free" and
+     "Log in" at the place where a member types); still no pill, no card and no button of its own on Home. */
+  t2('one-door: on the companion Home the way in is the bar itself, nothing is added', () => {
     const root = p2.join(__dirname, '..'), css = f2.readFileSync(p2.join(root, 'one-door.css'), 'utf8');
     a2.doesNotMatch(css, /#odPill/);
-    const users = f2.readdirSync(root).filter(f => /\.js$/.test(f) && f !== 'one-door.js' && /\.accountHTML\(/.test(f2.readFileSync(p2.join(root, f), 'utf8')));
-    a2.deepStrictEqual(users, ['community-chat.js'], 'only the chat room draws the entry');
+    const js = f2.readFileSync(p2.join(root, 'one-door.js'), 'utf8');
+    const users = f2.readdirSync(root).filter(f => /\.js$/.test(f) && f !== 'one-door.js' && /\.accountHTML\(|\.barHTML\(/.test(f2.readFileSync(p2.join(root, f), 'utf8')));
+    a2.deepStrictEqual(users, [], 'nobody else draws the way in');
+    a2.match(js, /const BARS = \[\['\.cm-compose'[^\]]*\], \['#rdDock \.rd-bar'[^\]]*\]\];/, 'the chat\'s box and the bar on Home, no third place');
+    a2.match(css, /html\.od-visitor #rdDock#rdDock#rdDock \.rd-bar > :not\(\.od-bar\) \{ display: none !important; \}/, 'the two buttons take the place of the field');
   });
 }

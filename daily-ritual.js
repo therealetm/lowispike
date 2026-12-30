@@ -227,6 +227,7 @@
     }
     function a2Open(named) {
         if (standalone()) return false;
+        try { if (!named && W.LowiOneDoor && LowiOneDoor.install && LowiOneDoor.install()) return true; } catch (e) { }   /* 30 Dec 2026: on a phone the same page as after signing up */
         if (W.LowiIG && LowiIG.open && LowiIG.open(Object.assign({ signed: signedHandoff() }, named && named.dev ? { dev: named.dev, browser: named.browser } : {}))) return true;   /* 13 Dec 2026: the phone and browser the person named (account-ask.js) */   /* ig-hook: the animated iPhone / Android guide (install-guide.js) */
         a2Close();
         A2 = { i: 0, kind: a2Kind(), signed: signedHandoff(), focus: true };

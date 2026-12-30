@@ -120,7 +120,7 @@ html .r2-gate > .ig-ov{z-index:2147483500}html .r2-gate > .ig-coach{z-index:2147
 .ig-b[hidden]{display:none}
 .ig-link{min-height:40px;border:0;background:none;color:inherit;opacity:.7;font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
 /* coach arrow at Safari's real button */
-.ig-coach{position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));z-index:2147483100;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+.ig-coach{position:fixed;right:max(6px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));z-index:2147483210;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
 .ig-coach.up{top:max(4px,env(safe-area-inset-top));bottom:auto;flex-direction:column-reverse}
 .ig-cb{pointer-events:auto;position:relative;max-width:min(300px,78vw);padding:10px 44px 10px 14px;border-radius:20px;background:radial-gradient(130% 160% at 20% 10%,rgba(255,255,255,.96),rgba(220,255,250,.95));color:#0b1a2a;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 24px rgba(91,231,214,.55);animation:igPop .4s cubic-bezier(.2,1.3,.4,1)}
 .ig-cb b{display:block;font-size:15px}.ig-cb small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}

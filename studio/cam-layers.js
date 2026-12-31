@@ -56,6 +56,11 @@
     var a = tw / th, cw = w, ch = w / a; if (ch > h) { ch = h; cw = h * a; }
     return {x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch};
   }
+  /* 31 Dec 2026: the whole camera picture inside the target: the same kind of crop, larger than the picture, so map() works as it is */
+  function whole(w, h, tw, th) {
+    var a = tw / th, cw = w, ch = w / a; if (ch < h) { ch = h; cw = h * a; }
+    return {x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch};
+  }
   /* camera pixels -> target pixels. crop: the part of the camera picture the target shows (camera pixels, the target's shape) */
   function map(camW, camH, crop, outW, outH, mir) {
     var k = outW / crop.w;
@@ -136,5 +141,5 @@
 
   return {add: add, get: get, list: function () { return LIST.slice(); }, mount: mount, live: live, recStart: recStart, recStop: recStop, prepare: prepare,
     draw: draw, seek: seek, done: done, picks: picks, chosen: chosen, choose: choose, hasTrack: hasTrack,
-    box: box, crops: crops, cover: cover, map: map, timeline: timeline, at: at, _reset: function () { LIST = []; ENV = null; WARNED = {}; }};
+    box: box, crops: crops, cover: cover, whole: whole, map: map, timeline: timeline, at: at, _reset: function () { LIST = []; ENV = null; WARNED = {}; }};
 });

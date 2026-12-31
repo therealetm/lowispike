@@ -896,6 +896,17 @@
   }
   function boxBytes(box) { var s = new W.DataStream(undefined, 0, W.DataStream.BIG_ENDIAN); box.write(s); return new Uint8Array(s.buffer, 8); }
   /* 13 Dec 2026: only H.264 / HEVC need their box as the decoder's description; a VP9 one (what Chrome records into an mp4) is refused with it */
+  /* 31 Dec 2026: the colours the file says it was recorded in (its colr box, ISO/IEC 23091-2 numbers). Without it a browser guesses
+     bt709 and a take recorded in bt601 (Chrome's own recorder) came out darker and greener than it was filmed. Nothing known: no guess here. */
+  var CP = {1: 'bt709', 5: 'bt470bg', 6: 'smpte170m', 9: 'bt2020', 12: 'smpte432'}, CT = {1: 'bt709', 6: 'smpte170m', 13: 'iec61966-2-1', 16: 'pq', 18: 'hlg'}, CM = {1: 'bt709', 5: 'bt470bg', 6: 'smpte170m', 9: 'bt2020-ncl'};
+  function vColor(f, tr) {
+    try {
+      var es = f.getTrackById(tr.id).mdia.minf.stbl.stsd.entries, c = null;
+      es.forEach(function (e) { (e.boxes || []).forEach(function (b) { if (!c && b.type === 'colr' && (b.colour_type === 'nclx' || b.colour_type === 'nclc')) c = b; }); });
+      if (!c || !CP[c.colour_primaries] || !CT[c.transfer_characteristics] || !CM[c.matrix_coefficients]) return null;
+      return {primaries: CP[c.colour_primaries], transfer: CT[c.transfer_characteristics], matrix: CM[c.matrix_coefficients], fullRange: c.full_range_flag === 1};
+    } catch (e) { return null; }
+  }
   function vDesc(f, tr) { var trak = f.getTrackById(tr.id), es = trak.mdia.minf.stbl.stsd.entries; for (var i = 0; i < es.length; i++) { var b = es[i].avcC || es[i].hvcC; if (b) return boxBytes(b); } return undefined; }
   function aDesc(f, tr) { try { var e = f.getTrackById(tr.id).mdia.minf.stbl.stsd.entries[0]; if (e.esds) return e.esds.esd.descs[0].descs[0].data; } catch (x) { } return undefined; }
   function rotOf(tr) { var m = tr.matrix; if (!m) return 0; var r = Math.round(Math.atan2(m[1], m[0]) * 180 / Math.PI); return ((r % 360) + 360) % 360; }
@@ -965,10 +976,10 @@
       var D0 = x[1], f = D0.f, vt = D0.vt, at = D0.at, tsV = vt.timescale;
       /* 13 Dec 2026: a VP9 track that names level 0 (Chrome's recorder) is refused by the decoder: any real level reads it */
       var vcodec = String(vt.codec || '').replace(/^(vp09\.\d\d)\.00\./, '$1.61.');
-      var dcfg = {codec: vcodec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)};
+      var dcfg = {codec: vcodec, codedWidth: vt.video.width, codedHeight: vt.video.height, description: vDesc(f, vt)}, vcs = vColor(f, vt); if (vcs) dcfg.colorSpace = vcs;
       var OWx = outW(R), OHx = outH(R), ecfg = {codec: avcFor(OWx, OHx), width: OWx, height: OHx, bitrate: R.bits || 10e6, framerate: 30, avc: {format: 'avc'}};
       var acodec = at ? (/^mp4a/.test(at.codec) ? 'aac' : /^opus/i.test(at.codec) ? 'opus' : '') : '';
-      return W.VideoDecoder.isConfigSupported(dcfg).then(function (s) { if (!s || !s.supported) throw new Error('nodec'); return W.VideoEncoder.isConfigSupported(ecfg); })
+      return W.VideoDecoder.isConfigSupported(dcfg).then(function (s) { if (s && s.supported || !vcs) return s; delete dcfg.colorSpace; return W.VideoDecoder.isConfigSupported(dcfg); }).then(function (s) { if (!s || !s.supported) throw new Error('nodec'); return W.VideoEncoder.isConfigSupported(ecfg); })
         .then(function (s) { if (s && s.supported) return s; ecfg.codec = OWx * OHx > 2.1e6 ? 'avc1.4d0033' : 'avc1.42002a'; return W.VideoEncoder.isConfigSupported(ecfg); })
         /* 14 Dec 2026: a phone that cannot make the big frame makes full HD (1080 x 1920 / 1920 x 1080) before anything smaller */
         .then(function (s) { if (s && s.supported) return s; if (OWx * OHx <= 2.1e6) return s; var wide = OWx > OHx; OWx = ecfg.width = wide ? 1920 : 1080; OHx = ecfg.height = wide ? 1080 : 1920; ecfg.codec = 'avc1.640028'; ecfg.bitrate = Math.min(ecfg.bitrate, 16e6); return W.VideoEncoder.isConfigSupported(ecfg); })

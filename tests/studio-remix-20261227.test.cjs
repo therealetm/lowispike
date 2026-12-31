@@ -415,7 +415,7 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   assert.ok(at('<script src="remix.js?v=20"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=12">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=20"></script>'));
+  assert.ok(at('<script src="spoken.js?v=34"></script>') < at('<script src="remix.js?v=20"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
   assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=20"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');

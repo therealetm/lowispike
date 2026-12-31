@@ -6038,3 +6038,13 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 **Decision:** "The text" is a box that can be typed in, a few lines until "See more"; below the one button stand all saved videos, by playlist, nine at a time, and a tap puts a video's whole text into the box (its words are read from the link when they are not there yet). `studio/pick-video.js` is the one picker; "Like which video?" uses it too, without a limit. A picked text carries its own source (`payload.pick.source`), any saved video of the person. "Copied from" and "Watch it" stand there only when the words are really from that video, and only for the address of a video. "The pictures" shows all of them at once: a tap marks one wrong, one button copies the message, opens the assistant and sends the marked ones back to be made again.
 
 **Consequences:** The page "Another text" and the ask for "more from this creator" are gone. A new button on a page is tested against the handler of that page (`tests/studio-pick-20261231.test.cjs`). A new rule in `supabase/tx/` that the Studio calls goes into the list in `tools/e2e/studio-world.mjs` in the same change.
+
+## 2026-12-31 — The Studio camera never comes closer by itself, and Zoom out is always there
+
+**Status:** Accepted (narrows 16 Dec 2026 "the Studio camera is the 9:16 frame")
+
+**Context:** Emmanuel: "the dual camera is still weird ... There are black bars somewhere, and also, where is my zooming out? The thing is zoomed into my face too much. There should be a button so I can always zoom out ... it shouldn't be zooming into my face either way."
+
+**Decision:** Dual keeps a square camera frame only when the pictures prove that it shows more; "not sure" keeps the normal picture. The side bar has "Zoom out" for both cameras: the camera's whole picture in the 9:16 frame, the room above and below it the same picture, soft; the choice stays. Photo, clip and both videos are made the way the screen showed them (YouTube is the whole width already). The part of a tall phone's screen outside the frame shows the soft picture too, never black. The YouTube window stays below the buttons at the top.
+
+**Consequences:** `cam-core.keepSquare`, `cam-layers.whole`, `cam.js` `ST.out` / `drawBack`. A finished video is read in the colours its file names (`spoken.js` `vColor`); before, takes recorded in bt601 came out darker.

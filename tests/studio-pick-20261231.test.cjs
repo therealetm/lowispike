@@ -31,11 +31,12 @@ test('any saved video can be the source of a picked text, and its address is che
   assert.match(R('tools/e2e/studio-world.mjs'), /studio_job_retry_20261230\.sql', 'studio_job_text_20261230\.sql', 'studio_job_pick_source_20261231\.sql/, 'the test world has them too');
 });
 
+/* 31 Dec 2026, 13:30: 'rolls', the number of B-rolls. */
 /* 31 Dec 2026, later (Emmanuel: "let's remove that manual check, and let ... check if the images are all correct"): no marks any more, one button. Before: big, go, good, mark, retry. */
 test('every button of the picture page is one its handler listens for', () => {
   const h = R('studio/handoff.js'), page = h.slice(h.indexOf('function reviewHTML(r)'), h.indexOf('function askPaint(')), tap = h.slice(h.indexOf('function askTap(e)'), h.indexOf('/* ---------- the saved style: what it holds'));
   const made = [...new Set([...page.matchAll(/data-rv="(\w+)"/g)].map((m) => m[1]))].sort();
-  assert.deepStrictEqual(made, ['big', 'tune', 'words']);
+  assert.deepStrictEqual(made, ['big', 'rolls', 'tune', 'words']);
   made.forEach((k) => assert.ok(tap.includes("k === '" + k + "'"), k + ' answers'));
   assert.doesNotMatch(page, /\bbtn\(|data-ho=/, 'buttons of the other handler were dead here');
 });

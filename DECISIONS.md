@@ -6186,3 +6186,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - The app counts what arrived here. The hour's ten are measured, not official, and the page says so. The assistant's own account cannot be read.
 - When an announced break is over, the box says since when it is free, one note comes up in the app and one message goes to the phone (not in the quiet hours, only where notifications are on). Once per break. This is the second note that may come up without a tap (beside "Your video is ready").
 - `supabase/tx/studio_hour_20261231.sql`: `studio_ai_hour`, one row per person; the cron job `studio-hour` wakes the function only when a break has just ended.
+
+## 31 Dec 2026: How many B-rolls
+
+**Status:** Accepted (owner, 31 Dec 2026: "I should be able to select how many B-rolls I want to have in this video ... it should recommend me how many B-rolls based on how many seconds the video is ... and then you can just pick.")
+
+- Before anything is made, every talking video asks "How many B-rolls?": None, 1, 2 and so on. The number that fits the length is chosen already (about one in nine seconds, never closer than one in four, eight at most), so nobody has to tap. A choice belongs to the video it was made for.
+- The person picks the number, the assistant does the editing: the strongest moments of the words, spread over the whole video, 2 to 4 seconds each, the person between them and at the end (`payload.broll_plan`).
+- The preview is taken only with exactly that many pictures, each with its subject.
+- "Change something" has "The B-rolls": another number and, if they want, a line about what they want to see. The person, the words and the voice stay.
+- B-rolls are pictures: they use no video seconds.

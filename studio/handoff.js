@@ -33,7 +33,7 @@
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
   var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
-  var RV = W.StudioReviewCore || null, VO = 'handoff-voice';
+  var RV = W.StudioReviewCore || null, VO = 'handoff-voice', RO = 'handoff-rolls';
   var XC = W.StudioTextCore || null, TID = 'handoff-text', TSID = 'handoff-texts', BIG = 'handoff-picture';
   var ST = null, pollT = 0, copyT = 0, sureT = 0, sure2T = 0, tockT = 0;
   function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o); }
@@ -127,6 +127,10 @@
   /* what the assistant said about its own look at the pictures: a preview is not taken without it (connect-core.js gateOf) */
   function sawHTML(j) { var r = (j.reports || {}).preview, n = shots(j).length; return r && n > 1 ? '<p class="ho-fine ho-near">' + TICK + '<span>' + esc(t(r.fixed > 0 ? 'rvSawF' : 'rvSaw', {i: n, f: r.fixed})) + '</span></p>' : ''; }
   function canVoice(j) { return canChange(j) && !mute(j) && !!film(j); }
+  function canRoll(j) { return canChange(j) && ST.can.rolls === true && j.kind === 'talk_video' && !mute(j) && !!film(j) && !(j.payload && j.payload.make === 'photo'); }
+  function rollSec(j) { return (j.sec && j.sec.all) || 0; }
+  /* how many it has now: the ones the assistant said it made, else the number of the job */
+  function rollsOf(j) { var l = C.brollPlan(j), p = j.payload || {}; return l.length || +p.broll_n || (p.broll || []).length; }
   function canLook(j) { return !!(RV && ST.can.retry && shots(j).length); }
   function canWords(j) { return !!(XC && ST.can.pick && (C.pickOf(j) || (j.payload && (j.payload.scripts || []).length) || j.words)); }
   function PL() { return W.StudioPlan || null; }
@@ -303,7 +307,7 @@
     var x = C.changeOf(j), l = (x.short ? [t('chShort', {s: x.short})] : []).concat((x.why || []).filter(function (k) { return k !== 'other' || !x.note; }).map(function (k) { return why(k, true); }), x.note ? [x.note] : []);
     return lead('chLead') + '<p class="ho-sub">' + esc(l.join(' · ')) + '</p>' + hand(j, 'hoJ3v') + '<p class="ho-fine">' + esc(t('chFree')) + '</p>' + delBtn();
   }
-  function why(k, prev) { return k === 'pics' ? t('chPics') : k === 'voice' ? t('chVoice') : C.AGAIN.tune.indexOf(k) >= 0 ? t('vo_' + k) : t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
+  function why(k, prev) { return k === 'pics' ? t('chPics') : k === 'voice' ? t('chVoice') : k === 'broll' ? t('chRoll') : C.AGAIN.tune.indexOf(k) >= 0 ? t('vo_' + k) : t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
   function textOf(j) { return ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   /* the one thing to do whenever the assistant has to hear something: one button, three short lines */
   function hand(j, last) { return H.open ? handHTML(j, 'hoCO', last) : taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t('hoThen')) + '</p><p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>'; }
@@ -513,9 +517,10 @@
   function again(b, went) {
     var me = ST, j = job(); return CN.call(Object.assign({action: 'job_again', id: j.id}, b)).then(function (r) {
       if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q]; reps.change = Object.assign({n: r.n || 1, at: new Date(now()).toISOString()}, b.short ? {short: C.PLAN.sec} : {why: b.why || [], note: b.note || ''}); me.watching = r.watching === true;
+      if (b.rolls != null) { j.payload = Object.assign({}, j.payload, {broll_n: b.rolls}); j.files = (j.files || []).filter(function (f) { var m = /^still-(\d{1,2})\./.exec((f && f.name) || ''); return !m || +m[1] <= b.rolls + 1; }); }
       j.state = r.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null;
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':preview']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
-      me.busy = ''; me.copied = false; me.went = !!went; me.auto = false; me.msg = ''; me.since = Date.now(); me.ask = null; [BIG, VID, VO, WID].forEach(function (x) { if (P.get(x)) P.close(x); }); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
+      me.busy = ''; me.copied = false; me.went = !!went; me.auto = false; me.msg = ''; me.since = Date.now(); me.ask = null; [BIG, VID, VO, RO, WID].forEach(function (x) { if (P.get(x)) P.close(x); }); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
     });
   }
   function shorter() { var me = ST; if (!me || me.busy || !job()) return; me.busy = 'yes'; me.msg = ''; paint(true); again({short: true}).catch(function (e) { if (ST !== me) return; me.busy = ''; if (!gate(e)) me.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); paint(true); }); }
@@ -532,7 +537,7 @@
   }
   function wrongHTML(j) {
     var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
-    var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
+    var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canRoll(j) ? [['rolls', 'chRoll']] : [], canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
     if (w.prev && !canChange(j)) l = [];
     return '<div class="cx ho ho--wrong">' + lead(w.prev ? 'chQ' : 'rdQ') + doors.map(function (d) { return '<button type="button" class="ld-row ho-pick ho-door" data-ho="' + d[0] + '"><span>' + esc(t(d[1])) + '</span><b aria-hidden="true">›</b></button>'; }).join('') + '<div class="ho-picks" role="group" aria-label="' + esc(t(w.prev ? 'chQ' : 'rdQ')) + '">' + l.map(function (k) {
       var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(why(k, w.prev)) + '</span></button>'; }).join('') + '</div>' +
@@ -550,7 +555,7 @@
   function wtap(e) {
     var b = e.target.closest ? e.target.closest('[data-ho]') : null, w = ST && ST.wrong; if (!b || !w || w.busy) return; var k = b.getAttribute('data-ho'), v = b.getAttribute('data-v'), i;
     if (k === 'why') { i = w.why.indexOf(v); if (i >= 0) w.why.splice(i, 1); else w.why.push(v); w.msg = ''; w.sure = false; wpaint(); if (v === 'other' && i < 0) { var x = wbody().querySelector('.ho-note'); if (x) try { x.focus(); } catch (e2) { } } return; }
-    if (k === 'review') return review(); if (k === 'voice') return voice(); if (k === 'text2') return openText();
+    if (k === 'review') return review(); if (k === 'rolls') return askOpen(RO, 'chRoll'); if (k === 'voice') return voice(); if (k === 'text2') return openText();
     if (k !== 'redo') return; var me = ST, j = job(), note = w.why.indexOf('other') >= 0 ? w.note : '', rb; if (!j) return;
     /* 30 Dec 2026 (night): "Text or voice is wrong" on a preview no longer goes straight to a new preview: it opens the
        text picker, where the person sees the text, changes it, and confirms it. Only a confirmed text is made again. */
@@ -592,17 +597,24 @@
       noteBox('voNote', r.note) + askMsg(r) + sendBtn(t('voGo'), !r.why.length && !r.note.trim(), r.busy) + '<p class="ho-fine ho-near">' + esc(t('voKeep')) + '</p>' +
       (canWords(j) ? '<button type="button" class="ld-row ho-pick ho-door" data-rv="words"><span>' + esc(t('voText')) + '</span><b aria-hidden="true">›</b></button>' : '') + '</div>';
   }
+  /* ---------- the B-rolls (31 Dec 2026, 13:30) ---------- another number of them: the assistant places them anew, the rest stays */
+  function rollsOff(r) { return r.n === rollsOf(job()) && !r.note.trim(); }
+  function rollsHTML(r) {
+    var j = job(), sec = rollSec(j), l = '', i; for (i = 0; i <= Math.max(C.rollMax(sec), 1); i++) l += '<button type="button" class="ho-voc" role="radio" data-rv="rolls" data-v="' + i + '" aria-checked="' + (i === r.n) + '">' + (i || esc(t('roNone'))) + '</button>';
+    return '<div class="cx ho ho--voice">' + rollHTML(j) + '<h2 class="ho-tx-h" id="hoRolls">' + esc(t('roQ')) + '</h2><div class="ho-vo" role="radiogroup" aria-labelledby="hoRolls">' + l + '</div><p class="ho-fine ho-near">' + esc(t('roNow', {a: rollsOf(j) || t('roNone')}) + (sec ? ' ' + t('roTip', {s: sec, a: C.rollTip(sec)}) : '')) + '</p>' +
+      noteBox('roNote', r.note) + askMsg(r) + sendBtn(t('chAgain'), rollsOff(r), r.busy) + '<p class="ho-fine ho-near">' + esc(t('roKeep')) + '</p></div>';
+  }
   /* the sound goes on playing while words are tapped: only the parts that change are painted */
   function askPaint(only) {
     var r = ST && ST.ask, b = r && pbody(r.id); if (!b) return;
-    if (!only) { b.innerHTML = r.id === VO ? voiceHTML(r) : reviewHTML(r); return; }
+    if (!only) { b.innerHTML = r.id === VO ? voiceHTML(r) : r.id === RO ? rollsHTML(r) : reviewHTML(r); return; }
     r.why.concat(C.AGAIN.tune).forEach(function (k) { var c = b.querySelector('[data-rv="tune"][data-v="' + k + '"]'); if (c) c.setAttribute('aria-pressed', String(r.why.indexOf(k) >= 0)); });
-    var g = b.querySelector('[data-rv="go"]'), m = b.querySelector('.cx-msg'); if (g) g.outerHTML = r.id === VO ? sendBtn(t('voGo'), !r.why.length && !r.note.trim(), r.busy) : sendBtn(t('rvGo'), false, r.busy); if (m) m.outerHTML = askMsg(r);
+    var g = b.querySelector('[data-rv="go"]'), m = b.querySelector('.cx-msg'); if (g) g.outerHTML = r.id === VO ? sendBtn(t('voGo'), !r.why.length && !r.note.trim(), r.busy) : r.id === RO ? sendBtn(t('chAgain'), rollsOff(r), r.busy) : sendBtn(t('rvGo'), false, r.busy); if (m) m.outerHTML = askMsg(r);
   }
   function askOpen(id, title) {
     var j = job(), me = ST, v = body() && body().querySelector('video'); if (!j) return; if (v) try { v.pause(); } catch (e) { }
     if (((j.reports || {}).change || {}).n >= C.REDO.again) return say(t('chMax'));
-    me.ask = {id: id, why: [], note: '', msg: '', busy: false};
+    me.ask = {id: id, n: id === RO ? C.rollTip(rollSec(j)) : 0, why: [], note: '', msg: '', busy: false};
     P.push(id, {title: t(title), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me && me.ask && me.ask.id === id) { me.ask = null; paint(true); } }, render: function (b) {
       b.addEventListener('click', askTap); b.addEventListener('input', function (e) { var r = ST && ST.ask; if (!r || !e.target.classList.contains('ho-note')) return; var had = !!r.note.trim(); r.note = e.target.value; if (had !== !!r.note.trim()) askPaint(true); });
     }}); askPaint(); address();
@@ -616,7 +628,7 @@
   }
   function askSend(went) {
     var me = ST, r = me && me.ask; if (!r || r.busy) return; r.busy = true; r.msg = ''; askPaint(true);
-    again({why: r.id === VO ? ['voice'].concat(r.why) : ['pics'], note: r.note}, went).catch(function (e) { if (ST !== me || me.ask !== r) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); askPaint(true); });
+    again(r.id === RO ? {why: ['broll'], rolls: r.n, note: r.note} : {why: r.id === VO ? ['voice'].concat(r.why) : ['pics'], note: r.note}, went).catch(function (e) { if (ST !== me || me.ask !== r) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); askPaint(true); });
   }
   function askTap(e) {
     var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.ask; if (!b || !r || r.busy) return; var k = b.getAttribute('data-rv'), v = b.getAttribute('data-v'), i;
@@ -624,6 +636,7 @@
     if (k === 'words') return openText();
     /* slower and faster, livelier and calmer: the last one tapped counts */
     if (k === 'tune') { i = r.why.indexOf(v); if (i >= 0) r.why.splice(i, 1); else { [['slow', 'fast'], ['lively', 'calm'], ['me', 'new']].forEach(function (p) { var x = p[0] === v ? p[1] : p[1] === v ? p[0] : ''; if (x && r.why.indexOf(x) >= 0) r.why.splice(r.why.indexOf(x), 1); }); r.why.push(v); } r.msg = ''; return askPaint(true); }
+    if (k === 'rolls') { r.n = +v; r.msg = ''; i = pbody(RO); if (i) i.querySelectorAll('[data-rv="rolls"]').forEach(function (x) { x.setAttribute('aria-checked', String(+x.getAttribute('data-v') === r.n)); }); return askPaint(true); }
     if (k !== 'go') return; if (b.tagName !== 'A') return askSend(false);
     /* the message is on the clipboard before the assistant opens; the job itself is changed while the person is on the way there */
     ST.went = true; S.copy(C.passSay(L, ST.url, true)); openApp(e); setTimeout(function () { askSend(true); }, 0);

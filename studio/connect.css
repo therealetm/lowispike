@@ -333,7 +333,7 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .ho-voice{display:block;width:100%;margin:6px 0 16px}
 .ho-vo{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
 .ho-voc{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
-.ho-voc[aria-pressed="true"]{border-color:var(--ld-accent,#7fe7d2);background:var(--ld-accent,#7fe7d2);color:#06231f}.ho-voc:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
+.ho-voc[aria-pressed="true"],.ho-voc[aria-checked="true"]{border-color:var(--ld-accent,#7fe7d2);background:var(--ld-accent,#7fe7d2);color:#06231f}.ho-voc:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
 .ho .ho-lv{margin:8px 0 12px}
 /* 31 Dec 2026: a clip of the finished video among the pictures: the small play mark says that it moves */
 .ho-clips a{position:relative}

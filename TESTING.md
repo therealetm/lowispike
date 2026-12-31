@@ -453,3 +453,5 @@ The shop (31 Dec 2026): `tests/shop-20261231.test.cjs` runs the function `shop` 
 For You links as recipes and missing texts (31 Dec 2026): `tests/fy-recipes-20261231.test.cjs`, `tests/find-texts-20261231.test.cjs`; the database part on a real Postgres in memory: `tools/sqltest/fy_recipes.mjs`.
 - `tests/cam-hide-text-20261231.test.cjs`: Hide text, Save both, both videos from one reading of the take.
 - `tests/scan-talk-20261231.test.cjs`: also the scan by hand (one picture replaces only itself, the right cheek, a real smile, no whole picture under the name of a part).
+
+Retry in the assistant's chat (31 Dec 2026, night): `tests/retry-chat-20261231.test.cjs` (the real function against `tests/studio-world.cjs`); on a real Postgres by hand `tools/sqltest/studio_look.mjs`.

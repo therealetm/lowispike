@@ -36,13 +36,15 @@
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
   function slim(j) {
     var fs = (j.files || []).filter(function (f) { return f && f.kind; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0];
-    return {pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
+    return {lk: C.reviewOf && C.reviewOf(j) || null /* Retry was tapped */, pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
   }
   function keep() { put('list', {u: WHO, l: JOBS.slice(0, 60), al: AL}); }
   /* just sent to the assistant: the tile is there before the server is asked again */
   function sent(j) { mine(); if (!WHO || !j || !j.id) return; JOBS = [slim({id: j.id, kind: j.kind, state: 'queued', title: j.title, created_at: new Date().toISOString()})].concat(JOBS.filter(function (x) { return x.id !== j.id; })); keep(); tell(); }
   /* sent back to be made again: it is new once more when it comes */
   function again(id) { var o = get('seen'); if (o[id]) { delete o[id]; put('seen', o); } }
+  /* sent back in the assistant's chat (31 Dec 2026, night): the note "your video is ready" may come once more too */
+  function fresh(was, is) { is.forEach(function (j) { if (j.state !== 'approved' || !j.r || !was.some(function (x) { return x.id === j.id && x.state === 'official_ready'; })) return; again(j.id); try { var k = 'lowi.studio.ai.told.v1', o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o[j.id + ':official']) { delete o[j.id + ':official']; localStorage.setItem(k, JSON.stringify(o)); } } catch (e) { } }); }
   function age(j) { var a = Date.now() - new Date(j.at).getTime(); return isFinite(a) ? a : FRESH; }
   function done(j) { return (C.DONE_STATES || ['ready', 'posted']).indexOf(j.state) >= 0 && (j.video || j.still); }
   function asks(j) { return j.state === 'preview_ready' && j.video; }
@@ -75,7 +77,7 @@
       if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
     var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true; LINE = r.line || null; if (C.usedOf && 'hour' in r) USED = {jobs: (r.jobs || []).map(function (j) { var p = (j.reports || {}).preview || {}; return {id: j.id, preview_at: j.preview_at, official_at: j.official_at, reports: {preview: {images: +p.images || (j.files || []).filter(function (f) { return f && f.kind === 'image' && /^still-\d/.test(f.name || ''); }).length}, clips: (j.reports || {}).clips}}; }), hour: r.hour || null}; else USED = null;
-    JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim); keep();
+    fresh(JOBS || [], JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim)); keep();
     tell(); if (JOBS.some(function (j) { return waits(j) && age(j) < FRESH || (j.o && waits(j)); })) later(JOBS.some(function (j) { var b = barOf(j); return b && b.on; }) ? 10000 : 20000);
   }
   function load(force) {
@@ -188,10 +190,10 @@
   function nextOf() { return liveOf()[0] || null; }
   /* everything that is going on, what needs the person first */
   function liveOf() {
-    var old = get('seen'), out = [], rank = {look: 0, stop: 1, tell: 2, give: 3, done: 4, make: 5};
+    var old = get('seen'), out = [], rank = {look: 0, stop: 1, retry: 2, tell: 2, give: 3, done: 4, make: 5};
     mine(); JOBS.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).forEach(function (j) {
-      var s = C.stepOf ? C.stepOf({sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
-      if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && age(j) > 96 * HOUR) return;
+      var s = C.stepOf ? C.stepOf({look: j.lk, sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
+      if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && s.k !== 'retry' && age(j) > 96 * HOUR) return;
       out.push({j: j, s: s});
     });
     return out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return rank[a[0].s.k] - rank[b[0].s.k] || a[1] - b[1]; }).map(function (x) { return x[0]; });

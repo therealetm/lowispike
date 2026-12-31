@@ -6215,3 +6215,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - "What you used" has two buttons, Free and Pro, also before the first video. The page behind it has the same two; the old switch "I have an upgrade" is gone. Free is where everybody starts.
 - Free shows the week (45 s) first with its bar, and the plan's sums. The clips of an hour are only counted: about ten an hour was measured with Pro.
 - Pro shows the hour (about ten) first with its bar, and the seconds of the week without a limit. The free plan's sums are not shown there.
+
+## 31 Dec 2026: The same meal twice costs 100 XP
+
+**Status:** Accepted (owner, 31 Dec 2026: "he gets a penalty. Send him a notification ... 100 points deducted, and he has to remove the image to get his points back" and "do it in a way where I can report it ... Just the admin can do that.")
+
+- Where: hold a meal photo in the chat, Report message. For the owner alone the first thing there is "Same meal again?" with one red button. One tap gives the penalty, one tap takes it back. Everybody else sees the page as before; the server asks who is tapping every time.
+- The person gets one phone notification (if allowed, not in their quiet hours) and one red card in the app; both open a page with the photo and "Remove photo". This is the fourth note that may come up without a tap.
+- The photo gone, by whichever way, the 100 XP are back by themselves. Never below 0 XP, once per photo, levels never go down.
+- The words say what happened, what it costs and how to get it back. Nobody is called a cheat, and nobody else is told: the person may be a child.
+- Only the owner decides. The app does not judge by itself whether two photos show the same meal.

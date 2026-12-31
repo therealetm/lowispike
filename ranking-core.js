@@ -245,14 +245,20 @@
     const XP_LIST_MAX = 60;
     const xpDay = ts => { const d = new Date(+ts || 0); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
     const xpPaid = ledger => (Array.isArray(ledger) ? ledger : []).filter(e => e && +e.amt > 0 && Number.isFinite(+e.ts));
+    /* 31 Dec 2026, the same meal twice (photo-penalty.js): an entry that took XP. It pays nothing (amt 0), so it is no xpPaid; it is listed
+       all the same, and counts against its day until it was given back */
+    const xpPen = e => (e && e.src === 'penalty' && +e.pen > 0 ? +e.pen : 0), xpOff = e => (e && !e.back ? xpPen(e) : 0);
+    const xpSeen = ledger => (Array.isArray(ledger) ? ledger : []).filter(e => e && (+e.amt > 0 || xpPen(e) > 0) && Number.isFinite(+e.ts));
     /* today's sum (local day of `now`) */
-    function xpToday(ledger, now) { const k = xpDay(+now || Date.now()); return xpPaid(ledger).reduce((a, e) => a + (xpDay(e.ts) === k ? +e.amt : 0), 0); }
+    function xpToday(ledger, now) { const k = xpDay(+now || Date.now()); return xpSeen(ledger).reduce((a, e) => a + (xpDay(e.ts) === k ? (+e.amt || 0) - xpOff(e) : 0), 0); }
     /* what you just got: the newest entry together with what the same action paid in the same moment (a meal and the day's first-meal
        bonus, a game and its new best), so the line never shows less than the screen that paid it. { ts, amt (their sum), n, e (the
        first of them: the action itself) } or null. */
     const XP_BURST_MS = 4000;
     function xpLast(ledger) {
-        const all = xpPaid(ledger).map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)); if (!all.length) return null;
+        const all = xpPaid(ledger).map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)), off = xpSeen(ledger).filter(e => xpOff(e)).pop();
+        if (off && (!all.length || +off.ts > +all[0].e.ts)) return { ts: +off.ts, amt: -xpOff(off), n: 1, e: off };
+        if (!all.length) return null;
         const top = +all[0].e.ts, same = all.filter(x => top - +x.e.ts <= XP_BURST_MS), first = same[same.length - 1].e;
         return { ts: top, amt: same.reduce((a, x) => a + +x.e.amt, 0), n: same.length, e: first };
     }
@@ -260,10 +266,10 @@
        day's XP, also when the list ends inside it), rows:[entry] }]; .total = how many entries there are, .shown = how many are listed */
     function xpList(ledger, now, max) {
         now = +now || Date.now(); max = Math.max(1, Math.floor(+max || XP_LIST_MAX));
-        const paid = xpPaid(ledger), all = paid.map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)).slice(0, max);
+        const paid = xpSeen(ledger), all = paid.map((e, i) => ({ e, i })).sort((a, b) => (+b.e.ts - +a.e.ts) || (b.i - a.i)).slice(0, max);
         const y = new Date(now); y.setDate(y.getDate() - 1);
         const tk = xpDay(now), yk = xpDay(y.getTime()), out = [], sums = {};
-        paid.forEach(e => { const k = xpDay(e.ts); sums[k] = (sums[k] || 0) + +e.amt; });
+        paid.forEach(e => { const k = xpDay(e.ts); sums[k] = (sums[k] || 0) + (+e.amt || 0) - xpOff(e); });
         all.forEach(x => {
             const k = xpDay(x.e.ts); let g = out[out.length - 1];
             if (!g || g.key !== k) { g = { key: k, when: k === tk ? 'today' : k === yk ? 'yesterday' : 'day', ts: +x.e.ts, sum: sums[k] || 0, rows: [] }; out.push(g); }
@@ -280,6 +286,7 @@
     function xpKind(e, log) {
         if (!e) return '';
         const src = String(e.src || ''), id = String(e.eventId || ''), lab = String(e.label || '').trim().toLowerCase();
+        if (src === 'penalty') return e.back ? 'penback' : 'pen';
         if (src === 'community-photo') return e.one ? 'one' : 'pic';
         if (src === 'ride-best') return 'best';
         if (src === 'ride') return 'game';

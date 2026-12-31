@@ -98,6 +98,8 @@ function route(q){
   /* 30 Dec 2026: a new mini course (n1-push course.ts): For You, with that course open; Back is For You (course.js) */
   const cs = /^course:([0-9a-f-]{36})$/.exec(String(q || ""));
   if (cs) { setTimeout(() => { try { LowiCourse.show(cs[1]); } catch(e){ tab("foryou"); } }, 600); return true; }
+  /* 31 Dec 2026: the same meal was posted twice (n1-push penalty.ts): the page with the photo and Remove photo (photo-penalty.js) */
+  if (q === "penalty") { let k = 0; const at = () => { if (window.LowiPhotoPenalty) LowiPhotoPenalty.push(); else if (k++ < 40) setTimeout(at, 500); }; at(); return true; }
   return false; }
 /* the meal page of one Community meal post, by its message id: from the chat already on the phone, else one row from the server
    (the same public post every member can read). Waits for the start gate and the tour, and for the sign-in. Gone: a short note and

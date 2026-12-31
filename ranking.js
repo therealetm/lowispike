@@ -109,6 +109,7 @@
         xpFoot: ['These are your newest {n}', 'Das sind deine neuesten {n}', 'Estos son tus {n} más recientes'],
         minN: ['{n} min', '{n} Min', '{n} min'],
         /* what an entry was, in plain words (K.xpKind names the kind). Old things that pay nothing now keep their words. */
+        xw_pen: ['Same meal posted twice', 'Zweimal dasselbe Essen', 'La misma comida dos veces'], xw_penback: ['Same meal twice, given back', 'Zweimal dasselbe Essen, zurückbekommen', 'Misma comida dos veces, devueltos'],
         xw_pic: ['Posted a picture', 'Bild gepostet', 'Publicaste una foto'],
         xw_picfood: ['Food photo', 'Essensfoto', 'Foto de comida'],
         xw_one: ['One ingredient', 'Eine Zutat', 'Un ingrediente'],
@@ -414,13 +415,14 @@
     function tm(ts) { try { return new Date(+ts).toLocaleTimeString(LOC[lang()], { hour: lang() ? '2-digit' : 'numeric', minute: '2-digit' }); } catch (e) { const d = new Date(+ts); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); } }
     /* the line under your place: what you just got (amount, plain words, time) and today's sum; nothing yet today says so and what
        to do. A tap opens Your XP. */
+    const sgn = n => (+n < 0 ? '\u2212' + fmt(-n) : '+' + fmt(n));
     function lastHTML() {
-        const L = ledger(), now = Date.now(), sum = K.xpToday(L, now), last = sum > 0 ? K.xpLast(L) : null, n = xpNums();
+        const L = ledger(), now = Date.now(), sum = K.xpToday(L, now), top = K.xpLast(L), last = top && (sum > 0 || (top.amt < 0 && K.xpDay(top.ts) === K.xpDay(now))) ? top : null, n = xpNums();
         const words = last ? xpWords(last.e) : '', todo = tr('lastDo', { x: fmt(n.pic) });
-        const label = tr('xpT') + ': ' + (last ? '+' + fmt(last.amt) + ' XP, ' + words + ', ' + tm(last.ts) + '. ' + tr('todayX') + ' +' + fmt(sum) + ' XP' : tr('lastNone') + '. ' + todo);
+        const label = tr('xpT') + ': ' + (last ? sgn(last.amt) + ' XP, ' + words + ', ' + tm(last.ts) + '. ' + tr('todayX') + ' ' + sgn(sum) + ' XP' : tr('lastNone') + '. ' + todo);
         return '<button type="button" class="rk-last' + (last ? '' : ' none') + '" data-rk="xp" aria-haspopup="dialog" aria-label="' + esc(label) + '">' +
-            '<span class="rk-last-a">' + (last ? '<b class="num">+' + fmt(last.amt) + ' XP</b> <span>' + esc(words) + '</span>' : '<b>' + esc(tr('lastNone')) + '</b>') + '</span>' +
-            '<span class="rk-last-b">' + (last ? '<time class="num">' + esc(tm(last.ts)) + '</time><span class="rk-last-t"><small>' + esc(tr('todayX')) + '</small><b class="num">+' + fmt(sum) + '</b>' + uIco('all') + '</span>' : '<span>' + esc(todo) + '</span>') + '</span>' +
+            '<span class="rk-last-a">' + (last ? '<b class="num">' + sgn(last.amt) + ' XP</b> <span>' + esc(words) + '</span>' : '<b>' + esc(tr('lastNone')) + '</b>') + '</span>' +
+            '<span class="rk-last-b">' + (last ? '<time class="num">' + esc(tm(last.ts)) + '</time><span class="rk-last-t"><small>' + esc(tr('todayX')) + '</small><b class="num">' + sgn(sum) + '</b>' + uIco('all') + '</span>' : '<span>' + esc(todo) + '</span>') + '</span>' +
             '<span class="rk-last-go" aria-hidden="true">' + ico('chevron', '', 'rk-chev', '\u203a') + '</span></button>';
     }
     function html() {
@@ -593,11 +595,11 @@
     function xpHTML() {
         const L = ledger(), now = Date.now(), groups = K.xpList(L, now, K.XP_LIST_MAX), sum = K.xpToday(L, now);
         let h = '<div class="rk-lad-h rk-xps-h"><span class="rk-inf-hi" aria-hidden="true">' + ico('star', '', 'rk-star', '\u2605') + '</span>' +
-            '<div class="rk-xps-hw"><h3 class="rk-cmp-t">' + esc(tr('xpT')) + '</h3><p class="rk-xps-sum">' + (sum > 0 ? '<span>' + esc(tr('todayX')) + '</span> <b class="num">+' + fmt(sum) + '</b>' + uIco('all') : '<span>' + esc(tr('lastNone')) + '</span>') + '</p></div>' +
+            '<div class="rk-xps-hw"><h3 class="rk-cmp-t">' + esc(tr('xpT')) + '</h3><p class="rk-xps-sum">' + (sum ? '<span>' + esc(tr('todayX')) + '</span> <b class="num">' + sgn(sum) + '</b>' + uIco('all') : '<span>' + esc(tr('lastNone')) + '</span>') + '</p></div>' +
             '<button type="button" class="rk-lad-x" data-xp="close" aria-label="' + esc(tr('close')) + '">\u00d7</button></div><div class="rk-xps-b">';
         if (!groups.length) h += '<p class="rk-xps-none">' + esc(tr('xpNone')) + '</p><div class="rk-xps-gx">' + gxHTML() + '</div>';
-        h += groups.map(g => '<section class="rk-xps-g"><h4><span>' + esc(g.when === 'today' ? tr('todayX') : g.when === 'yesterday' ? tr('yest') : dDay(new Date(g.ts))) + '</span><b class="num">+' + fmt(g.sum) + ' XP</b></h4><ul>' +
-            g.rows.map(e => '<li><time class="num">' + esc(tm(e.ts)) + '</time><span>' + esc(xpWords(e)) + '</span><b class="num">+' + fmt(e.amt) + '</b></li>').join('') + '</ul></section>').join('');
+        h += groups.map(g => '<section class="rk-xps-g"><h4><span>' + esc(g.when === 'today' ? tr('todayX') : g.when === 'yesterday' ? tr('yest') : dDay(new Date(g.ts))) + '</span><b class="num">' + sgn(g.sum) + ' XP</b></h4><ul>' +
+            g.rows.map(e => '<li' + (+e.pen > 0 ? ' class="rk-xps-pen"' : '') + '><time class="num">' + esc(tm(e.ts)) + '</time><span>' + (+e.pen > 0 && !e.back ? '<button type="button" class="rk-xps-go" data-lpp="open" data-lpp-id="' + esc(String(e.eventId || '').replace(/^penalty:|:\d+$/g, '')) + '">' + esc(xpWords(e)) + ' ' + ico('chevron', '', 'rk-chev', '\u203a') + '</button>' : esc(xpWords(e))) + '</span><b class="num">' + (+e.pen > 0 ? (e.back ? '0' : sgn(-e.pen)) : sgn(e.amt)) + '</b></li>').join('') + '</ul></section>').join('');
         if (groups.shown < groups.total) h += '<p class="rk-lad-foot">' + esc(tr('xpFoot', { n: groups.shown })) + '</p>';
         return h + '</div>';
     }

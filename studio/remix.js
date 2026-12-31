@@ -1309,6 +1309,6 @@
   /* a keyboard with keys: Ctrl or Cmd and Enter sends */
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'rxText') { e.preventDefault(); send(); } });
 
-  W.StudioRemix = {open: open, from: from, count: function () { return drafts().length; }, paste: {pick: likePasted, paint: pastePaint}, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); },
+  W.StudioRemix = {open: open, from: from, count: function () { return drafts().length; }, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); }, paste: {pick: likePasted, paint: pastePaint},
     _poll: function (ms) { POLL = ms; }, _find: function (ms) { FIND = ms; }, _fresh: function (ms) { FRESH = ms; }, _noStore: function () { return noStore; }};
 })(window, document);

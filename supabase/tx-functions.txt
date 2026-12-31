@@ -1,4 +1,3 @@
-member
+tx
+studio-ai
 studio-mcp
-shop
-stripe-webhook

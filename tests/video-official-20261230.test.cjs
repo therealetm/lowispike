@@ -106,8 +106,8 @@ test('E: "stuck" at the function: kept with why, the phone is told once for a st
   const db = world(), wait = () => new Promise(r => setTimeout(r, 60)); db.phones = [{ endpoint: 'https://web.push.apple.com/abc', p256dh: b64(await C.subtle.exportKey('raw', dh.publicKey)), auth: b64(C.getRandomValues(new Uint8Array(16))), lang: 'en', tz: 'UTC', tzo: 0, qs: 0, qe: 0 }];
   try {
     await withWorld(db, async ({ app, get }) => {
-      const { job, P } = await begin(db, app, get, true); await wait(); const n0 = db.pushed.length, say = (st, x) => get(P + '/progress?job=' + job + '&stage=' + st + (x || ''));
-      await say('video', '&done=3&of=14'); let r = await say('stuck', '&why=' + enc('The clips do not come.')); assert.equal(r.status, 200); await wait(); assert.equal(db.pushed.length, n0 + 1, 'told once');
+      const { job, P } = await begin(db, app, get, true); await wait(); let n0 = db.pushed.length; const say = (st, x) => get(P + '/progress?job=' + job + '&stage=' + st + (x || ''));
+      await say('video', '&done=3&of=14'); await wait(); /* 31 Dec 2026, 13:38: the first word after the OK says "it has your yes", once */ assert.ok(db.pushed.length <= n0 + 1); n0 = db.pushed.length; let r = await say('stuck', '&why=' + enc('The clips do not come.')); assert.equal(r.status, 200); await wait(); assert.equal(db.pushed.length, n0 + 1, 'told once');
       const me = (await app('session.lena.x', { action: 'jobs_pull' })).j.jobs[0], x = CC.barOf(me, Date.now()); assert.deepEqual([x.stopped, x.why, x.stage], [true, 'The clips do not come.', 'video']);
       await say('stuck', '&why=' + enc('Still nothing.')); await wait(); assert.equal(db.pushed.length, n0 + 1, 'the same stop rings nobody twice'); await say('video', '&done=4&of=14'); assert.equal(CC.barOf(db.jobs[0], Date.now()).stopped, false);
     });
@@ -116,7 +116,7 @@ test('E: "stuck" at the function: kept with why, the phone is told once for a st
 });
 test('E: the page and the tile of a video that stopped: no spinner, no clock, no "a little longer"; what it said, one button, what is there', () => {
   const st = body(HO, 'stopHTML'); assert.doesNotMatch(st, /SPIN|hoClock|ho-bar|ho-steps|pgLate/); assert.match(st, /lead\(C\.headOf\(b\)\)/); assert.equal(CC.headOf({ stopped: true, why: 'x', quiet: 0 }), 'pgStop'); assert.match(st, /esc\(b\.why\)/); assert.match(st, /t\('pgHere'\)/); assert.match(st, /goPart\(j\)/); assert.match(st, /if \(!b\.stopped\) return lead\('pgOpened'\)/);
-  assert.match(body(HO, 'makeHTML'), /if \(b\.stopped \|\| b\.opened\) return stopHTML\(j, b\);/); assert.match(body(HO, 'goBtn'), /data-ho="open" href="' \+ esc\(H\.open\)/); assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/, 'the tap copies the text and opens (30 Dec 2026: and the page remembers that the person went)');
+  assert.match(body(HO, 'makeHTML'), /if \(b\.stopped \|\| b\.opened\) return stopHTML\(j, b\);/); assert.match(body(HO, 'goBtn'), /data-ho="open" href="' \+ esc\(H\.open\)/); assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); openApp\(e\); setTimeout\(function \(\) \{ if \(ST\) \{ toldIt\(true\);/, 'the tap copies the text and opens (30 Dec 2026: and the page remembers that the person went)');
   assert.match(body(HO, 'tock'), /x\.stopped \|\| x\.opened \|\| x\.wait \|\| x\.silent\) \{ paint\(\); return address\(\); \}/); assert.match(body(HO, 'line'), /C\.newsOf\(b, L\)/); /* late: newsOf says a break, a stop and silence in the same words (tests/studio-report-20261231). Before: headOf here. */
   assert.match(SH, /\(stop \? '' : '<span class="cs-aib">/, 'no bar and no clock on the tile'); assert.doesNotMatch(SH.slice(SH.indexOf('function tile'), SH.indexOf('function nextOf')), /cs-aiw"><span class="st-spin/, 'and no spinner where nobody began'); assert.doesNotMatch(SH, /age\(j\) < FRESH && !idle/);
 });

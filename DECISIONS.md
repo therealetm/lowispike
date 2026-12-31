@@ -6196,3 +6196,22 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - The preview is taken only with exactly that many pictures, each with its subject.
 - "Change something" has "The B-rolls": another number and, if they want, a line about what they want to see. The person, the words and the voice stay.
 - B-rolls are pictures: they use no video seconds.
+
+## 31 Dec 2026: The app notices that the assistant was told
+
+**Status:** Accepted (owner, 31 Dec 2026: "I clearly approved ... approved should have sent the app a notification at least, with minutes and a progress bar everywhere.")
+
+- The bug: the assistant looks at the page while it waits for the OK. That look counted as the start; when it was opened again after the message, nothing changed, and after four minutes the app asked for the message once more.
+- The tap that copies the message and opens the assistant is written down (`reports.sent`). From then on every page shows "You told ...", a clock, a bar by the usual time and when the video usually is here. Under it "Not sent yet?" with the button.
+- The address opened after that tap starts the clock again. A word of the assistant always wins over the estimate.
+- Ten minutes without a word: "No news", nothing moves, the button is there. Longer than half as much again as usual: the old question is back.
+- One message per OK, on the phone and in the app: the assistant has your yes, and how long it usually takes. Not with "Always approve". This is the third note that may come up without a tap.
+- The message to the assistant asks it to open the link first.
+
+## 31 Dec 2026: Free or Pro, chosen on the front page
+
+**Status:** Accepted (owner, 31 Dec 2026: "We shouldn't confuse both, and it should be easily selected ... even in the main page, I have Pro or I don't have Pro.")
+
+- "What you used" has two buttons, Free and Pro, also before the first video. The page behind it has the same two; the old switch "I have an upgrade" is gone. Free is where everybody starts.
+- Free shows the week (45 s) first with its bar, and the plan's sums. The clips of an hour are only counted: about ten an hour was measured with Pro.
+- Pro shows the hour (about ten) first with its bar, and the seconds of the week without a limit. The free plan's sums are not shown there.

@@ -2993,3 +2993,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: the Studio's front page is a status report: every video and text on its way with its real state, one source for the words (`newsOf`).
 - 31 Dec 2026: the Studio's front page has bars (this video, clips this hour, video this week, last 24 hours), and one message when the hour's break is over.
 - 31 Dec 2026: the number of B-rolls is chosen before a talking video is made (the one that fits the length is preselected) and can be changed on the preview.
+- 31 Dec 2026: after the message to the assistant the app shows a clock, a bar and one notification instead of asking again; Free or Pro is chosen on the Studio's front page.

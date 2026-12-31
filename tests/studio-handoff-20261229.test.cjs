@@ -287,8 +287,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=14"></script>') < at('<script src="handoff.js?v=24"></script>'));
-  for (const tag of ['connect.css?v=24', 'connect-core.js?v=27', 'home.js?v=34', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=24', 'remix-core.js?v=22']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
+  assert.ok(at('<script src="connect.js?v=14"></script>') < at('<script src="handoff.js?v=25"></script>'));
+  for (const tag of ['connect.css?v=24', 'connect-core.js?v=28', 'home.js?v=34', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=24', 'remix-core.js?v=22']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
 });
 
 test('the decision is written down, with its limits', () => {
@@ -300,8 +300,8 @@ test('the decision is written down, with its limits', () => {
 
 test('"Open Muse" opens the installed app: an address the app takes over, and its own address in the iPhone\'s Home Screen app', () => {
   assert.equal(CC.HELPER.open, 'https://muse.ai/chat', 'the front page "/" is not one the app takes over'); assert.match(CC.HELPER.app, /^[a-z]+:\/\/[a-z]+$/); assert.equal(CC.HELPER.get, 'https://muse.ai/join');
-  assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
-  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; if \(!me\) return S\.toast\(t\('hoNoApp'\)\); me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
+  assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); openApp\(e\); setTimeout\(function \(\) \{ if \(ST\) \{ toldIt\(true\);/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
+  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; if \(!me\) return S\.toast\(t\('hoNoApp'\)\); if \(me\.sentAt\) toldIt\(false\); me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
 });
 test('the invite code is copied with the tap on "Get it free" and with its own button', () => {
   assert.match(HO, /data-ho="get" target="_blank"/); assert.match(HO, /if \(k === 'get' \|\| k === 'code'\) \{ if \(H\.code\) copyCode\(\); return; \}/);

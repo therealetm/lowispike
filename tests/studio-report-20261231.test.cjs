@@ -26,7 +26,8 @@ test('one box asks, the report under it names every other video with what is rea
 });
 test('the texts that are written, the last word of the assistant and the seconds of the week stand in it too', async () => {
   const plan = { known: () => true, get: () => ({ more: false, left: 31, week: 45 }) }, s = shelf([MAKE], { plan, asks: [{ id: 'a', title: '10 texts for the camera', say: 'Muse is working on it' }] }); await s.load(true); const h = s.nowHTML();
-  assert.match(h, /10 texts for the camera/); assert.match(h, /Last heard from Muse at \d\d:\d\d/); assert.match(h, /31 of 45 seconds/); const on = shelf([MAKE], { line: { state: 'on' } }); await on.load(true); assert.match(on.nowHTML(), /Muse is here right now/);
+  assert.match(h, /10 texts for the camera/); assert.match(h, /Last heard from Muse at \d\d:\d\d/); assert.match(h, /31 of 45 s left/);      /* 31 Dec 2026 (late): a bar now, not a sentence */
+  const on = shelf([MAKE], { line: { state: 'on' } }); await on.load(true); assert.match(on.nowHTML(), /Muse is here right now/);
   const none = shelf([], { plan }); await none.load(true); assert.equal(none.nowHTML(), '', 'nothing going on: no box'); assert.match(R('studio/space.js'), /SH\.nextHTML\(\) \+ \(SH\.nowHTML/);
 });
 test('a video stands once: the row below shows what can be watched, "See all" has every one', async () => {

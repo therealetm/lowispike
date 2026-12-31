@@ -24,7 +24,7 @@
   };
   function t(k, o) { var s = T[k][I].replace('{n}', NAME); if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
   var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 3, PICS = 16, PK = 'pics3';   /* pics3 (31 Dec 2026): never a dark frame (a video that fades in had a black picture); the old ones are not used any more */
-  var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, LINE = null, WAITS = 0, FAILS = 0, timer = 0, taking = {};
+  var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, LINE = null, USED = null, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
   function get(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
@@ -74,7 +74,7 @@
       var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = firstPic(fs), o = URLS[j.id], k = v ? (v.path || v.name || '') + (j.official_at ? '|' + j.official_at : '') : '';
       if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
-    var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true; LINE = r.line || null;
+    var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true; LINE = r.line || null; if (C.usedOf && 'hour' in r) USED = {jobs: (r.jobs || []).map(function (j) { var p = (j.reports || {}).preview || {}; return {id: j.id, preview_at: j.preview_at, official_at: j.official_at, reports: {preview: {images: +p.images || (j.files || []).filter(function (f) { return f && f.kind === 'image' && /^still-\d/.test(f.name || ''); }).length}, clips: (j.reports || {}).clips}}; }), hour: r.hour || null}; else USED = null;
     JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim); keep();
     tell(); if (JOBS.some(function (j) { return waits(j) && age(j) < FRESH || (j.o && waits(j)); })) later(JOBS.some(function (j) { var b = barOf(j); return b && b.on; }) ? 10000 : 20000);
   }
@@ -199,9 +199,9 @@
   function nextHTML() {
     var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' || s.k === 'stop' ? barOf(j) : null, off = !!b && (b.wait || b.silent || b.stopped), bar = '', i;
     for (i = 1; i <= 4; i++) bar += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
-    return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<div><h2>' + esc(off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('st_' + b.stage) : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
-      '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
+    return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" data-v="' + esc(j.id) + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
+      '<div><h2>' + esc(b && s.k === 'make' ? w(C.headOf(b), {m: C.GEN}) : off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('nx_make') : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
+      (b && !off ? '<div class="cs-nxb"><span class="cs-aib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + b.pct + '"><i style="width:' + b.pct + '%"></i></span><b>' + b.pct + ' %</b></div>' : '') + '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b && s.k === 'make' ? w('paM' + s.n) : b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
       '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
   }
   /* ---------- the report under it (31 Dec 2026, late, Emmanuel: "There should be an overview of everything that's happening in the backend,
@@ -214,19 +214,31 @@
     return '<button type="button" class="cs-nwr" data-h="aiJob" data-id="' + esc(j.id) + '"><span class="cs-nwp"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)">' : '>' + FILM) + '</span><span class="cs-nwx"><small class="cs-nwn"><span>' + esc(nm) + '</span>' + (s.mine ? '<em>' + esc(w('nwYou')) + '</em>' : '') + '</small><b>' + esc(ns.head) + '</b>' + (ns.sub ? '<small>' + esc(ns.sub) + '</small>' : '') + (on && !off ? '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span>' : '') + '</span>' + '<i class="cs-nwg" aria-hidden="true">›</i></button>';
   }
   function asksOf() { var H = W.StudioHelper; return H && H.list ? H.list() : []; }
+  /* ---------- what was used (31 Dec 2026, late, Emmanuel: "my hourly thingy got reset, but I'm not ... seeing that it got a reset ... I want
+     everything to be tracked, like a status bar") ---------- the clips of this hour, the seconds of the week, the last 24 hours. A tap: how it adds up. */
+  function usedHTML(w, L0, f, page) {
+    var P = W.StudioPlan, u = USED ? C.usedOf(USED.jobs, USED.hour, Date.now() + SKEW) : null, o = '', h, p, hm = function (at) { return C.hmOf(at, L0, Date.now() + SKEW); };
+    var line = function (name, val, pct, note, cls) { return '<span class="cs-usr' + (cls ? ' ' + cls : '') + '"><span><b>' + esc(name) + '</b><b>' + esc(val) + '</b></span>' + (pct == null ? '' : '<span class="cs-aib"><i style="width:' + Math.min(100, Math.round(pct)) + '%"></i></span>') + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>'; };
+    if (u) { h = u.hour; o += line(w('usH'), w('usHn', {d: h.n, a: h.max}), h.n / h.max * 100, h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
+    if (!page && P && P.known && P.known()) { p = P.get(); o += line(w('lmWeek'), p.more ? '' : p.used + ' / ' + p.week + ' s', p.more ? null : p.used / p.week * 100, p.more ? w('lmMore', {u: p.used}) : w('lmLeft', {l: p.left, w: p.week}), !p.more && p.left <= 0 ? 'is-full' : ''); }
+    if (u) o += '<span class="cs-usd"><small>' + esc(w('usD')) + '</small><span>' + [['prev', 'usPrev'], ['done', 'usDone'], ['pics', 'usPics'], ['clips', 'usClips']].map(function (k) { return '<span><b>' + u.day[k[0]] + '</b><small>' + esc(w(k[1])) + '</small></span>'; }).join('') + '</span></span>';
+    if (page) return o ? '<section class="ho-al cs-used"><h2>' + esc(w('usT')) + '</h2>' + o + '<small>' + esc(w('usHow', {a: C.HOUR})) + '</small></section>' : '';
+    if (!o && !f.length) return '';
+    return '<button type="button" class="bx-t bx-low cs-used" data-h="plan"><strong>' + esc(w('usT')) + '</strong>' + o + (f.length ? '<small>' + esc(f.join(' · ')) + '</small>' : '') + '</button>';
+  }
   function nowHTML() {
-    var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, P = W.StudioPlan; if (!l.length && !q.length) return '';
+    var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, us; if (!l.length && !q.length && !(WHO && JOBS.length)) return '';
     rest = [0, 1, 2].reduce(function (a, k) { return a.concat(rest.filter(function (x) { return run(x) === k; })); }, []);      /* the box above asks; the report begins with what is being made */
     var pics = get(PK), last = 0, f = []; l.forEach(function (x) { var b = barOf(x.j); if (b && b.on && b.last > last) last = b.last; });
     if (LINE && LINE.state === 'on') f.push(w('nwHere')); else if (last) f.push(w('pgLast', {t: C.hmOf(last, L0)}).replace(/\.$/, ''));
-    if (P && P.known && P.known() && !P.get().more) f.push(w('lmLeftA', {l: P.get().left, w: P.get().week}));
-    if (!rest.length && !q.length && !f.length) return '';
-    return '<section class="bx-t bx-low cs-now" aria-label="' + esc(w('nwT')) + '">' + (rest.length || q.length ? '<h2>' + esc(w('nwT')) + '</h2>' : '') + rest.slice(0, RLIM).map(function (x) { return rowHTML(x, pics, w, L0); }).join('') +
+    us = usedHTML(w, L0, f); var sec1 = rest.length || q.length; if (!sec1) return us;
+    return '<section class="bx-t bx-low cs-now" aria-label="' + esc(w('nwT')) + '">' + '<h2>' + esc(w('nwT')) + '</h2>' + rest.slice(0, RLIM).map(function (x) { return rowHTML(x, pics, w, L0); }).join('') +
       q.map(function (x) { return '<div class="cs-nwr is-text"><span class="cs-nwp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h8"/></svg></span><span class="cs-nwx"><small class="cs-nwn">' + esc(x.title) + '</small><b>' + esc(x.say) + '</b></span></div>'; }).join('') +
-      (rest.length > RLIM ? '<button type="button" class="cs-nwm" data-h="aiAll">' + esc(w('nwAll', {a: rest.length - RLIM})) + ' ›</button>' : '') + (f.length ? '<p class="cs-nwf">' + f.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' : '') + '</section>';
+      (rest.length > RLIM ? '<button type="button" class="cs-nwm" data-h="aiAll">' + esc(w('nwAll', {a: rest.length - RLIM})) + ' ›</button>' : '') + '</section>' + us;
   }
   /* is this video named in the two boxes on top, with nothing over them? (video-ready.js) */
-  function shows(id) { return !D.documentElement.classList.contains('st-paged') && seen() && [].some.call(D.querySelectorAll('.cs-next [data-id],.cs-now [data-id]'), function (e) { return e.getAttribute('data-id') === String(id); }); }
+  /* 'hour': the message that the break is over (video-ready.js): the box "What you used" says it */
+  function shows(id) { return id === 'hour' ? !D.documentElement.classList.contains('st-paged') && seen() && !!D.querySelector('.cs-used .is-free') : !D.documentElement.classList.contains('st-paged') && seen() && [].some.call(D.querySelectorAll('.cs-next [data-id],.cs-now [data-id]'), function (e) { return e.getAttribute('data-id') === String(id); }); }
   /* every AI video on one page, three across like the clips */
   function pageHTML() { var l = list(), k = l.length % 3; return tiles(l) + (k ? plus(k === 1 ? 2 : 1) : ''); }
   function page() {
@@ -236,10 +248,10 @@
   function repage() { var P = W.StudioPages, el = P && P.get('aivids'), g = el && el.querySelector('.cs-aig'); if (!g) return; var h = pageHTML(); if (g.__k !== h) { g.__k = h; g.innerHTML = h || '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>'; } }
   LIS.push(repage);
   /* the bars move between two answers of the server */
-  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"],.cs-nwr[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'); if (!i) return; if (b.stopped || b.wait || b.silent) return tell(); i.style.width = b.pct + '%'; }); }); }, 1000);
+  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"],.cs-nwr[data-id="' + j.id + '"],.cs-next[data-v="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'); if (!i) return; if (b.stopped || b.wait || b.silent) return tell(); i.style.width = b.pct + '%'; if ((i = e.querySelector('.cs-nxb>b'))) i.textContent = b.pct + ' %'; }); }); }, 1000);
   if (W.addEventListener) W.addEventListener('studio-asks', tell);   /* studio/helper.js: a text started, moved on or came back */
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
   /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
   function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
-  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, nowHTML: nowHTML, shows: shows, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, nowHTML: nowHTML, shows: shows, usedPage: function () { var l = C.langOf(S.L); return usedHTML(function (k, o) { o = o || {}; o.n = C.HELPER.name; return C.t(k, l, o); }, l, [], true); }, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

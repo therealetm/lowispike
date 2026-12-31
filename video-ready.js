@@ -8,6 +8,7 @@
    - It stays away from the game, the camera, the start gate, the tour, typing, and from the page that shows this very video.
    - After 20 seconds it goes by itself; the video keeps its "New" on the Studio's front page.
    The words come from the server (supabase/functions/studio-mcp "jobs_news"), so the cost is said the same way everywhere.
+   31 Dec 2026: the same note says once that the video tool's break is over (id "hour"); a tap opens "What you have left".
    A tapped phone notification (?n1go=studio) opens the same video. */
 (function (W, D) {
   'use strict';
@@ -78,10 +79,11 @@
     if (STUDIO && W.StudioHandoff && W.StudioHandoff.shows && W.StudioHandoff.shows(n.id)) return told(n.id, n.phase);
     /* 31 Dec 2026: the report on the Studio's front page says it already: no second message on top of it */
     if (STUDIO && W.StudioShelf && W.StudioShelf.shows && W.StudioShelf.shows(n.id)) return told(n.id, n.phase);
+    if (STUDIO && n.id === 'hour' && W.StudioPages && W.StudioPages.get('plan')) return told(n.id, n.phase);
     css(); el = D.createElement('div'); el.id = 'lvr'; el.__k = n.id + ':' + n.phase; el.setAttribute('role', 'status');
     var pics = read('lowi.studio.ai.pics3.v1'), pic = pics[Object.keys(pics).filter(function (k) { return k.indexOf(n.id + '-o') === 0; }).pop()] || pics[n.id], go = D.createElement('button'), x = D.createElement('button'), p = D.createElement('span'), tx = D.createElement('span');
     go.type = x.type = 'button'; go.className = 'lvr-go'; x.className = 'lvr-x'; p.className = 'lvr-p'; tx.className = 'lvr-t'; p.setAttribute('aria-hidden', 'true');
-    if (/^data:image\/jpeg/.test(pic || '')) p.style.backgroundImage = 'url("' + pic + '")'; p.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
+    if (/^data:image\/jpeg/.test(pic || '')) p.style.backgroundImage = 'url("' + pic + '")'; p.innerHTML = n.id === 'hour' ? '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="#fff"/></svg>';
     [['b', n.t], ['small', n.b], ['em', n.w]].forEach(function (a) { var e = D.createElement(a[0]); e.textContent = String(a[1] || ''); tx.appendChild(e); });
     x.setAttribute('data-no-bx', '1');      /* its own X: the app's round Back stays what it was (bottom-close.js) */
     x.setAttribute('aria-label', String(n.x || 'Close')); x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -91,8 +93,8 @@
     void el.offsetWidth; el.classList.add('is-on'); goT = setTimeout(away, STAY);
   }
   function open(id) {
-    if (STUDIO) { if (W.StudioShelf) W.StudioShelf.open(id); return; }
-    var F = W.LowiStudioFrame; if (F && F.video && F.video(id)) return;
+    if (STUDIO) { if (id === 'hour') { if (W.StudioPlan) W.StudioPlan.open(); } else if (W.StudioShelf) W.StudioShelf.open(id); return; }
+    var F = W.LowiStudioFrame; if (id === 'hour' ? F && F.open && F.open() !== false : F && F.video && F.video(id)) return;
     try { W.sessionStorage.setItem('lowi.studio.ai.go', id); } catch (e) { } W.location.href = 'studio/?hub=1';
   }
   /* a tapped phone notification: the newest video there is news about; without one, the Studio itself */

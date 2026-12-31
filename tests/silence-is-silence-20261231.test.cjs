@@ -24,7 +24,7 @@ test('silence: ten minutes without a word and nothing on the page moves; the las
 });
 test('a counted step does not move the bar by time, and "longer" names the step and never stands beside a known break', () => {
   const at = m => CC.barOf(job({ stage: 'video', done: 6, of: 14 }), T0 + m * M).pct; assert.equal(at(1), at(8));
-  for (const l of LANGS) assert.match(CC.t('pgLate', l, { w: 'XY' }), /XY/); assert.match(part('aboutOf', 'barHTML'), /x\.moves > C\.HOUR \|\| j && j\.reports && j\.reports\.caps\) \? ''/); assert.match(part('aboutOf', 'barHTML'), /t\('pgSince'\)/, 'the time is named');
+  for (const l of LANGS) assert.match(CC.t('pgLate', l, { w: 'XY' }), /XY/); assert.match(part('aboutOf', 'barHTML'), /x\.moves > C\.HOUR \|\| j && j\.reports && j\.reports\.caps\) \? ''/); assert.match(part('aboutOf', 'barHTML'), /t\(b\.told \? 'toldSince' : 'pgSince'\)/, 'the time is named'); /* 31 Dec 2026, 13:38: since the message, or since the start */
 });
 test('the line of the four steps says what is going on, not a fixed name', () => {
   assert.match(part('pathHTML', 'lead('), /b && b\.on \? t\(C\.headOf\(b\)/); assert.match(SH, /b \? w\(C\.headOf\(b\), \{m: C\.GEN\}\) : w\('pa' \+ s\.n\)/);

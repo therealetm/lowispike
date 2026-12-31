@@ -36,7 +36,7 @@
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
   function slim(j) {
     var fs = (j.files || []).filter(function (f) { return f && f.kind; }), v = film(fs), p = fs.filter(function (f) { return f.kind === 'image'; })[0];
-    return {pv: j.preview_at || '', c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
+    return {pv: j.preview_at || '', sn: j.reports && j.reports.sent || '' /* told by the person */, c: C.bornOf ? C.bornOf(j) : j.created_at /* a preview that is made again starts its own clock */, s: j.started_at || null, a: j.approved_at || null, o: j.official_started_at || null, n: j.seen_at || null, p: j.progress && j.progress.stage ? j.progress : null, r: j.reports && j.reports.redo && +j.reports.redo.n || 0 /* 30 Dec 2026: sent back this many times */, id: String(j.id), kind: String(j.kind || ''), state: String(j.state || ''), title: String(j.title || '').slice(0, 120), at: String(j.created_at || ''), video: !!v, still: !!p, off: !!(v && v.of === 'official')};
   }
   function keep() { put('list', {u: WHO, l: JOBS.slice(0, 60), al: AL}); }
   /* just sent to the assistant: the tile is there before the server is asked again */
@@ -47,7 +47,7 @@
   function done(j) { return (C.DONE_STATES || ['ready', 'posted']).indexOf(j.state) >= 0 && (j.video || j.still); }
   function asks(j) { return j.state === 'preview_ready' && j.video; }
   function waits(j) { return j.state === 'queued' || j.state === 'working' || j.state === 'approved'; }
-  function barOf(j) { return C.barOf ? C.barOf({state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null; }
+  function barOf(j) { return C.barOf ? C.barOf({sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null; }
   /* what needs the person's OK first, then what is being made right now, then the finished ones, then what waits */
   function list() {
     mine(); var by = function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; };
@@ -190,7 +190,7 @@
   function liveOf() {
     var old = get('seen'), out = [], rank = {look: 0, stop: 1, tell: 2, give: 3, done: 4, make: 5};
     mine(); JOBS.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).forEach(function (j) {
-      var s = C.stepOf ? C.stepOf({state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
+      var s = C.stepOf ? C.stepOf({sent: j.sn, state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
       if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && age(j) > 96 * HOUR) return;
       out.push({j: j, s: s});
     });
@@ -200,8 +200,8 @@
     var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' || s.k === 'stop' ? barOf(j) : null, off = !!b && (b.wait || b.silent || b.stopped), bar = '', i;
     for (i = 1; i <= 4; i++) bar += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
     return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" data-v="' + esc(j.id) + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<div><h2>' + esc(b && s.k === 'make' ? w(C.headOf(b), {m: C.GEN}) : off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('nx_make') : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
-      (b && !off ? '<div class="cs-nxb"><span class="cs-aib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + b.pct + '"><i style="width:' + b.pct + '%"></i></span><b>' + b.pct + ' %</b></div>' : '') + '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b && s.k === 'make' ? w('paM' + s.n) : b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
+      '<div><h2>' + esc(b && s.k === 'make' ? w(C.headOf(b), {m: C.GEN}) : off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('nx_make') : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : b.told ? C.toldSay(b, L0, Date.now() + SKEW) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
+      (b && !off ? '<div class="cs-nxb"><span class="cs-aib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + b.pct + '"><i style="width:' + b.pct + '%"></i></span><b>' + b.pct + ' %</b></div>' : '') + '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b && b.told ? w('st_told') : b && s.k === 'make' ? w('paM' + s.n) : b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
       '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
   }
   /* ---------- the report under it (31 Dec 2026, late, Emmanuel: "There should be an overview of everything that's happening in the backend,
@@ -219,17 +219,19 @@
   function usedHTML(w, L0, f, page) {
     var P = W.StudioPlan, u = USED ? C.usedOf(USED.jobs, USED.hour, Date.now() + SKEW) : null, o = '', h, p, hm = function (at) { return C.hmOf(at, L0, Date.now() + SKEW); };
     var line = function (name, val, pct, note, cls) { return '<span class="cs-usr' + (cls ? ' ' + cls : '') + '"><span><b>' + esc(name) + '</b><b>' + esc(val) + '</b></span>' + (pct == null ? '' : '<span class="cs-aib"><i style="width:' + Math.min(100, Math.round(pct)) + '%"></i></span>') + (note ? '<small>' + esc(note) + '</small>' : '') + '</span>'; };
-    if (u) { h = u.hour; o += line(w('usH'), w('usHn', {d: h.n, a: h.max}), h.n / h.max * 100, h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
-    if (!page && P && P.known && P.known()) { p = P.get(); o += line(w('lmWeek'), p.more ? '' : p.used + ' / ' + p.week + ' s', p.more ? null : p.used / p.week * 100, p.more ? w('lmMore', {u: p.used}) : w('lmLeft', {l: p.left, w: p.week}), !p.more && p.left <= 0 ? 'is-full' : ''); }
+    var pro = !!(P && P.known && P.known() && P.get().more), wk = '', hr = '';      /* 31 Dec 2026: Pro and Free have their own numbers: about ten an hour was measured with Pro, 45 s a week is the free plan */
+    if (u) { h = u.hour; hr = line(w('usH'), pro || h.wait ? w('usHn', {d: h.n, a: h.max}) : String(h.n), pro || h.wait ? h.n / h.max * 100 : null, !pro && !h.wait && !h.free ? '' : h.wait ? w('usWait', {t: hm(h.back)}) : h.free ? w('usFree', {t: hm(h.free)}) : h.back ? w('usNext', {t: hm(h.back)}) : w('usAll'), h.wait ? 'is-full' : h.free ? 'is-free' : ''); }
+    if (!page && P && P.known && P.known()) { p = P.get(); wk = line(w('lmWeek'), p.more ? '' : p.used + ' / ' + p.week + ' s', p.more ? null : p.used / p.week * 100, p.more ? w('lmMore', {u: p.used}) : w('lmLeft', {l: p.left, w: p.week}), !p.more && p.left <= 0 ? 'is-full' : ''); }
+    o = pro ? hr + wk : wk + hr;
     if (u) o += '<span class="cs-usd"><small>' + esc(w('usD')) + '</small><span>' + [['prev', 'usPrev'], ['done', 'usDone'], ['pics', 'usPics'], ['clips', 'usClips']].map(function (k) { return '<span><b>' + u.day[k[0]] + '</b><small>' + esc(w(k[1])) + '</small></span>'; }).join('') + '</span></span>';
-    if (page) return o ? '<section class="ho-al cs-used"><h2>' + esc(w('usT')) + '</h2>' + o + '<small>' + esc(w('usHow', {a: C.HOUR})) + '</small></section>' : '';
+    if (page) return o ? '<section class="ho-al cs-used"><h2>' + esc(w('usT')) + '</h2>' + o + '<small>' + esc(pro ? w('usHow', {a: C.HOUR}) : w('usHowF')) + '</small></section>' : '';
     if (!o && !f.length) return '';
-    return '<button type="button" class="bx-t bx-low cs-used" data-h="plan"><strong>' + esc(w('usT')) + '</strong>' + o + (f.length ? '<small>' + esc(f.join(' · ')) + '</small>' : '') + '</button>';
+    return '<section class="bx-t bx-low cs-used"><strong>' + esc(w('usT')) + '</strong>' + (P && P.pickHTML ? P.pickHTML() : '') + '<button type="button" class="cs-usb" data-h="plan">' + o + (f.length ? '<small>' + esc(f.join(' · ')) + '</small>' : '') + '</button></section>';
   }
   function nowHTML() {
-    var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, us; if (!l.length && !q.length && !(WHO && JOBS.length)) return '';
+    var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, us; if (!l.length && !q.length && !(WHO && (JOBS.length || W.StudioPlan && W.StudioPlan.known()))) return '';
     rest = [0, 1, 2].reduce(function (a, k) { return a.concat(rest.filter(function (x) { return run(x) === k; })); }, []);      /* the box above asks; the report begins with what is being made */
-    var pics = get(PK), last = 0, f = []; l.forEach(function (x) { var b = barOf(x.j); if (b && b.on && b.last > last) last = b.last; });
+    var pics = get(PK), last = 0, f = []; l.forEach(function (x) { var b = barOf(x.j); if (b && b.on && !b.told && b.last > last) last = b.last; });
     if (LINE && LINE.state === 'on') f.push(w('nwHere')); else if (last) f.push(w('pgLast', {t: C.hmOf(last, L0)}).replace(/\.$/, ''));
     us = usedHTML(w, L0, f); var sec1 = rest.length || q.length; if (!sec1) return us;
     return '<section class="bx-t bx-low cs-now" aria-label="' + esc(w('nwT')) + '">' + '<h2>' + esc(w('nwT')) + '</h2>' + rest.slice(0, RLIM).map(function (x) { return rowHTML(x, pics, w, L0); }).join('') +
@@ -253,5 +255,5 @@
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
   /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
   function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
-  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, nowHTML: nowHTML, shows: shows, usedPage: function () { var l = C.langOf(S.L); return usedHTML(function (k, o) { o = o || {}; o.n = C.HELPER.name; return C.t(k, l, o); }, l, [], true); }, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  W.StudioShelf = {redraw: tell, pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, nowHTML: nowHTML, shows: shows, usedPage: function () { var l = C.langOf(S.L); return usedHTML(function (k, o) { o = o || {}; o.n = C.HELPER.name; return C.t(k, l, o); }, l, [], true); }, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

@@ -27,10 +27,17 @@
     if (!x || typeof x !== 'object' || !Array.isArray(x.used)) return; var ms = Date.parse(at || ''); if (ms) SKEW = ms - Date.now();
     var was = JSON.stringify(X); X = {more: x.more === true, used: x.used}; try { localStorage.setItem(KEY, JSON.stringify({who: who(), x: X})); } catch (e) { } if (JSON.stringify(X) !== was) tell();
   }
-  function tell() { paint(); var e = D.querySelector('.wk-tile'), w; if (e) { w = D.createElement('div'); w.innerHTML = tileHTML(); if (w.firstChild) e.replaceWith(w.firstChild); } }
+  function tell() { paint(); if (W.StudioShelf && W.StudioShelf.redraw) W.StudioShelf.redraw(); var e = D.querySelector('.wk-tile'), w; if (e) { w = D.createElement('div'); w.innerHTML = tileHTML(); if (w.firstChild) e.replaceWith(w.firstChild); } }
   function load(more) {
     var CN = W.StudioConnect; if (!CN || !who()) return Promise.resolve(false); asked = Date.now();
     return CN.call(typeof more === 'boolean' ? {action: 'plan', more: more} : {action: 'plan'}).then(function (r) { took(r.plan, r.now); return true; }, function () { return false; });
+  }
+  /* Free or Pro (31 Dec 2026, Emmanuel: "We shouldn't confuse both, and it should be easily selected. Even in the main page"): two buttons, the
+     same everywhere. The choice counts at once, the server keeps it. */
+  function pickHTML() { var m = get().more; return '<div class="cs-plq"><span id="plQ">' + esc(t('plQ')) + '</span><span class="cs-pls" role="radiogroup" aria-labelledby="plQ">' + [[false, 'plFree'], [true, 'plPro']].map(function (x) { return '<button type="button" role="radio" data-h="planIs" data-k="' + (x[0] ? 1 : 0) + '" aria-checked="' + (m === x[0]) + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</span></div>'; }
+  function choose(more) {
+    if (busy || get().more === more) return; var was = X; busy = true; msg = ''; X = {more: more, used: X ? X.used : []}; tell();
+    load(more).then(function (ok) { busy = false; if (!ok) { X = was; msg = t('hoFail'); if (!body() && S.toast) S.toast(msg); } tell(); });
   }
   function day(ms) { try { return new Date(ms - SKEW).toLocaleDateString(L, {weekday: 'short', day: 'numeric', month: 'short'}); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
 
@@ -56,13 +63,13 @@
   function pageHTML() {
     var p = get(), o = '', site = H.get.replace(/^https:\/\//, ''), A = AS(), m = W.StudioMember && W.StudioMember.state ? W.StudioMember.state() : null;
     if (A) o += '<section class="ho-al wk-top">' + A.bar('ai') + ['lmAi1', 'lmAi2', 'lmAi3'].map(function (k) { return '<p>' + esc(t(k)) + '</p>'; }).join('') + (m && m.open === false && m.member === false && !m.owner ? '<p>' + esc(t('lmAi4')) + '</p><button type="button" class="wk-go" data-pl="join">' + esc(t('lmAiB')) + '</button>' : '') + '</section>';
-    o += '<section class="ho-al wk-top"><h2>' + esc(t('lmWeek')) + '</h2><p class="wk-big">' + esc(leftText()) + '</p>' + barHTML(0) + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<p>' + esc(t('lmLim')) + '</p></section>';
+    o += '<section class="ho-al wk-top">' + pickHTML() + (msg ? '<p class="cx-msg is-on" role="status">' + esc(msg) + '</p>' : '') + '<h2>' + esc(t('lmWeek')) + '</h2><p class="wk-big">' + esc(leftText()) + '</p>' + (p.more ? '' : barHTML(0)) + (p.more ? '' : p.back.slice(0, 3).map(function (b) { return '<p class="wk-note">' + esc(t('lmBack', {x: b.sec, d: day(b.at)})) + '</p>'; }).join('')) + '<p>' + esc(t(p.more ? 'plLimP' : 'lmLim')) + '</p></section>';
     if (W.StudioShelf && W.StudioShelf.usedPage) o += W.StudioShelf.usedPage();      /* 31 Dec 2026: the clips of this hour, the last 24 hours */
-    o += '<section class="ho-al wk-how"><ul class="wk-sum">' + ['lm1', 'lm2', 'lm3'].map(function (k) { return '<li><strong>' + esc(t(k)) + '</strong><small>' + esc(t(k + 's')) + '</small></li>'; }).join('') + '</ul></section>';
+    if (!p.more) o += '<section class="ho-al wk-how"><ul class="wk-sum">' + ['lm1', 'lm2', 'lm3'].map(function (k) { return '<li><strong>' + esc(t(k)) + '</strong><small>' + esc(t(k + 's')) + '</small></li>'; }).join('') + '</ul></section>';
     o += '<section class="ho-al"><h2>' + esc(t('lmPrevT')) + '</h2><p>' + esc(t('lmPrevS')) + '</p></section>';
     if (H.code) o += '<section class="ho-al"><h2>' + esc(t('lmTokT')) + '</h2><p>' + esc(t('lmTokS', {c: H.code, g: site})) + '</p><p>' + esc(t('lmTokN')) + '</p><a class="ld-btn ld-btn--block ld-btn--glass" data-pl="get" href="' + esc(H.get) + '" target="_blank" rel="noopener"><span>' + esc(t('hoGet')) + '</span></a><button type="button" class="wk-go" data-pl="code">' + esc(t(coded ? 'hoCodeOk' : 'hoCodeGo', {c: H.code})) + '</button></section>';
-    o += '<section class="ho-al"><h2>' + esc(t('lmUpT')) + '</h2><p>' + esc(t('lmUpS')) + '</p><div class="ho-alr"><span><b id="plT">' + esc(t('lmSw')) + '</b><small id="plS">' + esc(t('lmSwS')) + '</small></span><button type="button" class="ml-sw" data-pl="more" role="switch" aria-labelledby="plT" aria-describedby="plS" aria-checked="' + p.more + '"' + (busy ? ' disabled' : '') + '><i aria-hidden="true"></i></button></div>' + (msg ? '<p class="cx-msg is-on" role="status">' + esc(msg) + '</p>' : '') + '</section>';
-    return '<div class="cx ho wk">' + o + '<p class="ho-fine">' + esc(t('lmFine')) + '</p></div>';
+    if (!p.more) o += '<section class="ho-al"><h2>' + esc(t('lmUpT')) + '</h2><p>' + esc(t('lmUpS')) + '</p></section>';
+    return '<div class="cx ho wk">' + o + '<p class="ho-fine">' + esc(t(p.more ? 'plFineP' : 'lmFine')) + '</p></div>';
   }
   function body() { var e = P.get(PID); return e ? e.querySelector('.st-pg-b') : null; }
   function paint() { var b = body(), a = b && b.contains(D.activeElement) ? D.activeElement.getAttribute('data-pl') : '', f; if (!b) return; b.innerHTML = pageHTML(); if (a && (f = b.querySelector('[data-pl="' + a + '"]'))) try { f.focus({preventScroll: true}); } catch (e) { } }
@@ -71,7 +78,6 @@
     var b = e.target.closest ? e.target.closest('[data-pl]') : null; if (!b) return; var k = b.getAttribute('data-pl');
     if (k === 'join') return W.StudioMember && W.StudioMember.sheet('ai');
     if (k === 'get' || k === 'code') return copyCode();      /* the code is on the clipboard with the tap that opens the sign-up page */
-    if (k !== 'more' || busy) return; busy = true; msg = ''; paint(); load(!get().more).then(function (ok) { busy = false; msg = ok ? '' : t('hoFail'); paint(); });
   }
   function open() { msg = ''; P.push(PID, {title: t('lmT'), html: '', cls: 'cx-page ho-page', render: function (b) { b.addEventListener('click', tap); }}); paint(); load(); return true; }
 
@@ -94,6 +100,6 @@
     else if (k.alt === 'sure') h += b('sure', o.sure === 'sure' ? t('lmSure2') : t('lmSure', {x: k.need}), 'ld-btn--glass');
     return h;
   }
-  D.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-h="plan"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
-  W.StudioPlan = {took: took, get: get, known: known, load: load, open: open, tileHTML: tileHTML, aiHTML: aiHTML, lineHTML: lineHTML, cardHTML: cardHTML, key: function () { return JSON.stringify(X); }, word: t};
+  D.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('[data-h="planIs"]'); if (c) { e.preventDefault(); e.stopPropagation(); return choose(c.getAttribute('data-k') === '1'); } var b = e.target.closest && e.target.closest('[data-h="plan"]'); if (b) { e.preventDefault(); e.stopPropagation(); open(); } }, true);
+  W.StudioPlan = {took: took, get: get, known: known, pickHTML: pickHTML, load: load, open: open, tileHTML: tileHTML, aiHTML: aiHTML, lineHTML: lineHTML, cardHTML: cardHTML, key: function () { return JSON.stringify(X); }, word: t};
 })();

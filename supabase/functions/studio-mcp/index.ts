@@ -290,7 +290,7 @@ async function waitFor(uid: string, id: string, wait: number): Promise<Row | nul
   if (!UUID.test(id)) return null; const until = Date.now() + Math.max(0, Math.min(CC.PASS.hold, Math.round(wait) || 0)) * 1000;
   for (;;) {
     const seen = await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: false }) as Row | null; if (!seen) return null;
-    if (seen.state === "approved") await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: true });
+    if (seen.state === "approved") { await call("studio_job_seen", { p_uid: uid, p_id: id, p_pick: true }); await begun(uid, id); }
     if (seen.state !== "preview_ready" || Date.now() + 2500 > until) {
       const j = await jobOf(uid, id);
       /* 30 Dec 2026: they looked at the preview and want it different: this answer says what, so the work on it starts here */
@@ -301,8 +301,18 @@ async function waitFor(uid: string, id: string, wait: number): Promise<Row | nul
   }
 }
 /* "I am at this step", or "I cannot go on" with one sentence why (30 Dec 2026): then the person's phones are told, once for every stop */
+/* 31 Dec 2026 (Emmanuel: "approved should have sent the app a notification at least, with minutes"): the first moment the assistant has the
+   OK, one message to the person's phones, once for every OK. In the app the same words come up (jobs_news). */
+async function begun(uid: string, id: string): Promise<void> {
+  try {
+    if (await call("studio_job_begun", { p_uid: uid, p_id: id }) !== true) return; const s = await usual();
+    await toPhones(uid, (l) => ({ t: CC.t("ntBeg", l, { n: CC.HELPER.name }), b: CC.t("ntBegB", l, { t: CC.timeOf(s, l, true) }) }));
+  } catch (_e) { /* the work goes on without a message */ }
+}
+const usual = async (): Promise<number> => Number(((await call("studio_job_expect", {}).catch(() => null)) as Row | null)?.official) || 900;
 async function stepOf(uid: string, id: string, o: { stage: string; why: string; left: unknown; done: unknown; of: unknown }): Promise<Row | null> {
   const r = await call("studio_job_progress", { p_uid: uid, p_id: id, p_stage: o.stage, p_left: o.left, p_done: o.done, p_of: o.of, ...(o.stage === CC.STUCK ? { p_why: o.why || null } : {}) }) as Row | null;
+  if (r?.state === "approved") await begun(uid, id);
   const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null); if (cap === "hour" && r) await call("studio_hour_cap", { p_uid: uid, p_left: Number(o.left) > 0 ? Math.round(Number(o.left)) : null }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
   if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
   return r;
@@ -338,7 +348,7 @@ async function nextOf(uid: string, owner: boolean): Promise<Row> {
     const w = await wordsFor(uid, owner), dish = CC.dailyDish(w.jobs, w.lang) as Row, payload = CC.foodJobOf({ title: dish.title, steps: dish.steps, place: CC.placeFor(await meRow(uid), "food_video"), loop: (await planRow(uid)).more === true ? 0 : CC.PLAN.sec }, { scripts: w.scripts, lang: w.lang, app: appPicture(w.lang) }) as Row | null;
     if (payload && w.scripts.length) { const made = await call("studio_job_create_daily", { p_uid: uid, p_title: payload.title, p_payload: CC.leanOf(payload) }) as Row | null; if (made?.id) { jobs = await jobsOf(uid); job = pick(); } }
   }
-  if (job) { await call("studio_job_seen", { p_uid: uid, p_id: job.id, p_pick: true }); job = (await withInputs(uid, [job]))[0]; }
+  if (job) { await call("studio_job_seen", { p_uid: uid, p_id: job.id, p_pick: true }); if (job.state === "approved") await begun(uid, String(job.id)); job = (await withInputs(uid, [job]))[0]; }
   return { job, always };
 }
 /* ---------------- 30 Dec 2026: the Studio's own small work ----------------
@@ -745,7 +755,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     if (!act) {
       /* opening the page is the start of the work; a chat program that only draws a preview of the link is not an assistant */
       if (!/slackbot|twitterbot|whatsapp|telegrambot|discordbot|linkedinbot|skypeuripreview/i.test(req.headers.get("user-agent") || ""))
-        for (const j of open.slice(0, 5)) if (j.state === "queued" || j.state === "approved") { const r = await call("studio_job_seen", { p_uid: uid, p_id: j.id, p_pick: only === j.id }) as Row | null; if (r) j.state = r.state; }
+        for (const j of open.slice(0, 5)) if (j.state === "queued" || j.state === "approved") { const r = await call("studio_job_seen", { p_uid: uid, p_id: j.id, p_pick: only === j.id }) as Row | null; if (r) j.state = r.state; if (only === j.id && j.state === "approved") await begun(uid, only); }
       /* one job at a time stands here in full: the one that was asked for, else an approved one, else the one that waits longest */
       const always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true, old = open.slice(0, 5).reverse(), first = old.find((j) => j.id === arg("job")) || old.find((j) => j.state === "approved") || old.find((j) => j.state !== "preview_ready") || old[0];
       if (first) first.only = !!only;
@@ -973,12 +983,13 @@ async function app(req: Request): Promise<Response> {
       const r = await call("studio_creator_love", { p_uid: me.uid, p_post: String(b.post || ""), p_on: b.on === true }) as Row | null; if (!r || r.error) return out(req, 403, { error: "members_only" }); return out(req, 200, { ok: true, loves: r.loves });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
-      const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]), hour = await call("studio_hour_get", { p_uid: me.uid }).catch(() => null) as Row | null;
+      const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,approved_at,approved_by,official_started_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]), hour = await call("studio_hour_get", { p_uid: me.uid }).catch(() => null) as Row | null;
       const l = CC.langOf(b.lang), day = Date.now() - 864e5, states: Row = {}, news: Row[] = [], since = (v: unknown) => { const d = Date.parse(String(v || "")); return d > day ? d : 0; };
       for (const j of jobs) {
         states[String(j.id)] = j.state; const rep = (j.reports || {}) as Row, prev = j.state === "preview_ready", ph = prev ? "preview" : j.state === "official_ready" ? "official" : j.state === "ready" ? "final" : "", when = ph ? since(prev || ph === "final" ? j.preview_at : j.official_at) : 0;
         if (when) news.push({ id: j.id, phase: prev ? "preview" : "official", at: when, t: CC.t(prev ? "ntPrev" : "ntOff", l), b: CC.t("ntTook", l, { t: CC.timeOf(Number((rep[ph] as Row | undefined)?.sec) || 0, l) }) + " · " + (CC.costOf(rep[ph], ph, l) as { line: string }).line, w: CC.t("ntSee", l), x: CC.t("ntX", l) });
       }
+      for (const j of jobs) { const at = j.state === "approved" && j.approved_by !== "always" ? since(j.official_started_at) : 0; if (at > Date.now() - 12e5) news.push({ id: j.id, phase: "begun" + since(j.approved_at), at, t: CC.t("ntBeg", l, { n: CC.HELPER.name }), b: CC.t("ntBegB", l, { t: CC.timeOf(await usual(), l, true) }), w: CC.t("pgLook", l), x: CC.t("ntX", l) }); }
       const free = hour ? Date.parse(String(hour.back || "")) : 0;      /* 31 Dec 2026 (late): the hour of a break is over: said once, for two hours */
       if (free && free <= Date.now() && free > Date.now() - 72e5) news.push({ id: "hour", phase: String(free), at: free, t: CC.t("ntHour", l), b: CC.t("ntHourB", l, { n: CC.HELPER.name, h: CC.HOUR }), w: CC.t("ntState", l), x: CC.t("ntX", l) });
       return out(req, 200, { states, always: always === true, news: news.sort((x, y) => Number(y.at) - Number(x.at)).slice(0, 3) });
@@ -991,6 +1002,10 @@ async function app(req: Request): Promise<Response> {
       const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id, p_need: (CC.needOf({ ...j, payload: p }) as Row).need, p_loop: lp, p_sure: typeof b.sure === "boolean" ? b.sure : null }) as Row | null;
       if (r?.error === "over") return out(req, 409, { error: "over", need: r.need, plan: await planRow(me.uid) });
       return r ? out(req, 200, { ok: true, state: r.state, watching: r.watching === true }) : out(req, 409, { error: "not_there" });
+    }
+    if (b.action === "job_sent") {      /* 31 Dec 2026: the person tapped the button that opens the assistant with the message (on: false = it did not open) */
+      if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
+      const r = await call("studio_job_sent", { p_uid: me.uid, p_id: b.id, p_on: b.on !== false }) as Row | null; return r ? out(req, 200, { ok: true, state: r.state }) : out(req, 409, { error: "not_there" });
     }
     if (b.action === "job_redo") {      /* 30 Dec 2026: the finished video is not right: back to "approved" with what is wrong, the same address goes on */
       const fix = CC.redoFrom(b) as Row | null; if (typeof b.id !== "string" || !UUID.test(b.id) || !fix) return out(req, 400, { error: "bad_request" });

@@ -711,7 +711,7 @@ test('the function file: nothing is logged, nothing leaves the project, and the 
   const calls = FN.match(/call\("studio_(connect|job)_[a-z_]+", \{[^}]*\}/g) || []; assert.ok(calls.length >= 10);
   /* updated 29 Dec 2026: the asks are found by the hash of their code or of the asker's secret, and made with their kind first. Before: uid or hash only. */
   /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): one call names nobody and is handed nothing: studio_job_expect answers two numbers, how long a preview and a finished video usually take. Before: no exception. */
-  assert.equal(calls.filter(c => c === 'call("studio_job_expect", {}').length, 1);
+  assert.equal(calls.filter(c => c === 'call("studio_job_expect", {}').length, 2); /* 31 Dec 2026, 13:38: and once for the message "it has your yes", which names the usual time. Before: 1 */
   for (const c of calls) if (c !== 'call("studio_job_expect", {}') assert.match(c, /\{ p_(uid|hash|code_hash|poll_hash|kind): /, c);
   assert.match(FN, /if \(!UUID\.test\(uid\)\) throw new Error\("uid"\);/, 'an id that is not an id never becomes part of an address');
   assert.match(FN, /const SHARED_FOR_MEMBERS = true;/);

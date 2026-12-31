@@ -300,8 +300,8 @@ test('the decision is written down, with its limits', () => {
 
 test('"Open Muse" opens the installed app: an address the app takes over, and its own address in the iPhone\'s Home Screen app', () => {
   assert.equal(CC.HELPER.open, 'https://muse.ai/chat', 'the front page "/" is not one the app takes over'); assert.match(CC.HELPER.app, /^[a-z]+:\/\/[a-z]+$/); assert.equal(CC.HELPER.get, 'https://muse.ai/join');
-  assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
-  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; if \(!me\) return S\.toast\(t\('hoNoApp'\)\); me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
+  assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); openApp\(e\); setTimeout\(function \(\) \{ if \(ST\) \{ toldIt\(true\);/); /* 30 Dec 2026: one button that copies and opens instead of one that only opened the chat. */ assert.doesNotMatch(HO, /'chat'/);
+  assert.match(HO, /if \(!H\.app \|\| !homeApp\(\)\) return;/, 'a browser tab and Android keep the plain link'); assert.match(HO, /webUntil = Date\.now\(\) \+ 30000; if \(!me\) return S\.toast\(t\('hoNoApp'\)\); if \(me\.sentAt\) toldIt\(false\); me\.msg = t\('hoNoApp'\)/, 'no dead end without the app');
 });
 test('the invite code is copied with the tap on "Get it free" and with its own button', () => {
   assert.match(HO, /data-ho="get" target="_blank"/); assert.match(HO, /if \(k === 'get' \|\| k === 'code'\) \{ if \(H\.code\) copyCode\(\); return; \}/);

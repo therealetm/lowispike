@@ -211,7 +211,7 @@ test('only your face: no picture, frame or cover of the other video is ever sent
   assert.ok(!/cover|thumb|src\.|sw\(\)|card/.test(mp), 'nothing of the Swipe file is in a picture request');
   /* the Swipe file's cover is only DRAWN (in the slot and in the grid), never read into a request */
   for (const fn of ['watch', 'script', 'write', 'makePic', 'makeClip', 'pics', 'clips', 'contGo', 'move', 'again']) assert.ok(!/S\.cover/.test(fnBody(UI, fn)), fn);
-  assert.equal((UI.match(/S\.cover\(/g) || []).length, 3, 'the slot, the grid and the choice "like in the video"');   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"). Before: 2 */
+  assert.equal(((UI + fs.readFileSync(path.join(__dirname, '..', 'studio', 'pick-video.js'), 'utf8')).match(/S\.cover\(/g) || []).length, 3, 'the slot, the grid and the choice "like in the video"');   /* 31 Dec 2026: the grid is studio/pick-video.js */   /* 30 Dec 2026 (DECISIONS.md "Copy a video in which nobody talks"). Before: 2 */
   /* watching the video is the Studio's own "words" request with the link: the answer is text */
   assert.match(fnBody(UI, 'watch'), /S\.ai\(\{action: 'words', link: d\.src\.link, watch: true\}\)/); assert.ok(!/refs|image|b64/.test(fnBody(UI, 'watch')));
   /* the server counts the photos: the person's, plus this video's own first picture when it is named as that, and no more */

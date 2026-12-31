@@ -1083,14 +1083,15 @@
   }
 
   /* ---------------- Like this: the saved Swipe file videos as pictures, the strongest first ---------------- */
+  /* 31 Dec 2026 (Emmanuel: "I'm not seeing my whole playlist. I'm just seeing a few of them"): every saved video, by playlist (studio/pick-video.js) */
+  var LIKE = {pl: '', n: 0};
   function likeHTML() {
-    var l = C.picks(sw()), cards = {}, on = comp().like; sw().forEach(function (x) { if (x && x.id) cards[String(x.id)] = x; });
-    if (!l.length) return q(t('likeT'), t('likeNone'));
-    return q(t('likeT'), t('likeS')) + '<p class="rx-fine">' + esc(t(C.anyViews(l) ? 'strong' : 'noViews')) + '</p><div class="grid rx-grid">' + l.map(function (x) {
-      return '<button type="button" class="tile' + (on === x.id ? ' is-on' : '') + '" data-rx="likePick" data-id="' + esc(x.id) + '" aria-pressed="' + (on === x.id) + '" aria-label="' + esc(t('likeA', {who: x.creator || x.hook})) + '">' +
-        (S.cover && cards[x.id] ? S.cover(cards[x.id]) : '') + (x.views ? '<span class="vw">' + esc(S.fmtViews ? S.fmtViews(x.views) : String(x.views)) + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    var ids = {}, l = C.picks(sw()); l.forEach(function (x) { ids[x.id] = 1; });
+    if (!l.length || !W.StudioPickVideo) return q(t('likeT'), t('likeNone'));
+    return q(t('likeT'), t('likeS')) + '<p class="rx-fine">' + esc(t(C.anyViews(l) ? 'strong' : 'noViews')) + '</p>' + W.StudioPickVideo.html({pl: LIKE.pl, n: LIKE.n, on: comp().like, only: function (x) { return ids[String(x.id)]; }});
   }
-  function pageLike() { page('like', null, likeHTML()); }
+  function likePick(id) { var c = comp(); c.like = id; c.cont = ''; if (likeCard() && C.silent(C.wordsOf(likeCard()))) c.format = 'text'; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); paintComp(); }
+  function pageLike() { LIKE = {pl: '', n: 0}; page('like', null, likeHTML()); }
 
   /* ---------------- Change the words: the scenes' words, the look, another hook ----------------
      What is changed here waits in the entry (d.next) and nothing of the video changes until "Make the video": its button says what
@@ -1228,12 +1229,16 @@
   /* a second tap within a few seconds does what the first one asked about */
   function twice(key, repaint) { if (SURE === key) { SURE = ''; return true; } SURE = key; repaint(); setTimeout(function () { if (SURE === key) { SURE = ''; repaint(); } }, 4000); return false; }
   D.addEventListener('click', function (e) {
+    var pv = e.target.closest && e.target.closest('[data-pv]');
+    if (pv && pv.closest('.rx-page')) {
+      var a = pv.getAttribute('data-pv'), z = pv.getAttribute('data-v'), pg = body('like', null); if (a === 'pick') return likePick(z); if (a === 'pl') LIKE = {pl: z, n: 0}; else LIKE.n = +z;
+      if (pg) { var row = pg.querySelector('.pv-chips'), at = row ? row.scrollLeft : 0; pg.innerHTML = likeHTML(); if ((row = pg.querySelector('.pv-chips'))) row.scrollLeft = at; } return;
+    }
     var b = e.target.closest && e.target.closest('[data-rx]'); if (!b || !b.closest('.rx-page')) return;
     var k = b.getAttribute('data-rx'), d = cur(b), i = +b.getAttribute('data-i'), id = b.getAttribute('data-id') || '', c = comp();
     if (k === 'send') return send();
     if (k === 'you') return pageYou();
     if (k === 'like') return pageLike();
-    if (k === 'likePick') { c.like = id; c.cont = ''; if (likeCard() && C.silent(C.wordsOf(likeCard()))) c.format = 'text'; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); return paintComp(); }
     if (k === 'likeOut') { c.like = ''; saveComp(); MSG = ''; SAYNO = false; return paintComp(); }
     /* 29 Dec 2026: the words question, the look, and the ways that work when the app's own maker is off */
     if (k === 'sayMode') { var sk = b.getAttribute('data-k') === 'same' ? 'same' : 'own'; SAYNO = sk === 'same' && !sayCan(); if (!SAYNO) { c.say = sk; saveComp(); } MSG = ''; return paintBar(); }

@@ -6028,3 +6028,13 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 - The Studio tour has eleven cards (before: eighteen).
 - A tile without a picture yet is a plain colour, never the video itself (an iPhone drew it black); nearly black frames are not taken as a picture.
 - Tests: `tests/studio-simple-20261231.test.cjs` and the notes dated 31 Dec 2026 in the older Studio tests.
+
+## 2026-12-31 — A text is changed where it is read, every saved video can be picked, and the wrong pictures are marked in one view
+
+**Status:** Accepted
+
+**Context:** Emmanuel, with nine screenshots: "Why don't you just allow me to edit the text in there myself ... There should be a see more ... And below that, I should be seeing the playlists. Why can't I just go through the playlist to go pick someone else?" "The video that it wants me to watch is not even from the script." "I'm not seeing my whole playlist. I'm just seeing a few of them." "The pictures. Nothing there works ... Let me just see all the pictures in one view. Click on the one that looks wrong." The cause of the last one was a plain fault: the buttons of the picture page carried the mark of another page's handler, so Retry, See all and Approve did nothing. The test world had no retry and no text rules in its database, so nobody saw it.
+
+**Decision:** "The text" is a box that can be typed in, a few lines until "See more"; below the one button stand all saved videos, by playlist, nine at a time, and a tap puts a video's whole text into the box (its words are read from the link when they are not there yet). `studio/pick-video.js` is the one picker; "Like which video?" uses it too, without a limit. A picked text carries its own source (`payload.pick.source`), any saved video of the person. "Copied from" and "Watch it" stand there only when the words are really from that video, and only for the address of a video. "The pictures" shows all of them at once: a tap marks one wrong, one button copies the message, opens the assistant and sends the marked ones back to be made again.
+
+**Consequences:** The page "Another text" and the ask for "more from this creator" are gone. A new button on a page is tested against the handler of that page (`tests/studio-pick-20261231.test.cjs`). A new rule in `supabase/tx/` that the Studio calls goes into the list in `tools/e2e/studio-world.mjs` in the same change.

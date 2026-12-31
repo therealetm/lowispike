@@ -34,7 +34,7 @@
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
   var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
   var RV = W.StudioReviewCore || null, MKEY = 'lowi.studio.review.v1';
-  var XC = W.StudioTextCore || null, TID = 'handoff-text', TSID = 'handoff-texts';
+  var XC = W.StudioTextCore || null, TID = 'handoff-text', TSID = 'handoff-texts', BIG = 'handoff-picture';
   /* the picture marks of one job, kept on this phone: {job id: {file name: 'keep' | 'wrong'}} */
   function marksAll() { try { return JSON.parse(localStorage.getItem(MKEY) || '{}') || {}; } catch (e) { return {}; } }
   function marksOf(j) { return j && marksAll()[j.id] || {}; }
@@ -94,8 +94,7 @@
   }
   /* the words follow somebody's viral video: that is said, with the way to it */
   function fromHTML(j) {
-    var l = j.payload && Array.isArray(j.payload.scripts) ? j.payload.scripts : [], reps = j.reports || {}, id = (reps.official || {}).script || (reps.preview || {}).script, x = l.filter(function (c) { return c.id === id; })[0];
-    if (!x) return ''; var v = S.fmtViews ? S.fmtViews(x.views) : String(x.views || ''), link = /^https:\/\//.test(x.link || '') ? x.link : '';
+    var x = XC ? XC.current(j).source : null; if (!x || !x.creator) return ''; var v = S.fmtViews ? S.fmtViews(x.views) : String(x.views || ''), link = /^https:\/\//.test(x.link || '') ? x.link : '';
     return '<p class="ho-from">' + esc(t('wdFrom', {c: x.creator, v: v})) + (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(t('wdLink')) + ' ›</a>' : '') + '</p>';
   }
 
@@ -138,94 +137,102 @@
     return '<p class="ho-fine ho-near">' + esc(t('txLine', {c: c.source ? XC.who(c.source) : t('txGo'), h: c.source ? (c.source.hook || XC.segments(c.text)[0] || '') : XC.segments(c.text)[0] || '', s: t('txSec', {s: XC.seconds(c.text)})})) + ' <button type="button" class="wk-go" data-ho="text2">' + esc(t('txGo')) + ' ›</button></p>' + (stale ? '<p class="ho-fine ho-near">' + esc(t('txOld')) + '</p>' : '');
   }
   function tbody2() { var el = P.get(TID); return el ? el.querySelector('.st-pg-b') : null; }
-  /* what the picker shows right now: a chosen card, the assistant's answer, or the job's current text */
+  /* what the box shows right now: what the person typed, took or had translated, else the job's own text */
   function shownText(j) {
-    var x = ST.text, c = XC.current(j), reps = j.reports || {}, back = C.textbackOf(j);
-    if (x.srcId) { var sc = ((j.payload && j.payload.scripts) || []).filter(function (y) { return y.id === x.srcId; })[0] || (back && (back.candidates || []).filter(function (y) { return y.id === x.srcId; })[0]);
-      if (sc) return {text: s2(sc.script), source: sc, id: sc.id, fresh: true}; }
-    if (x.inst && !x.showOrig) return {text: x.inst, source: c.source, id: c.script_id, fresh: true};
-    if (back && back.words && !x.showOrig) return {text: back.words, source: c.source, id: back.script_id || c.script_id, fresh: true};
-    return {text: c.text, source: c.source, id: c.script_id, fresh: false};
+    var x = ST.text, c = XC.current(j), src = x.src || c.source;
+    return {text: x.words == null ? c.text : x.words, source: src, id: src ? s2(src.id) : c.script_id};
   }
   function s2(v) { return String(v == null ? '' : v); }
   var LANGS = [['en', 'English'], ['de', 'Deutsch'], ['es', 'Español'], ['fr', 'Français'], ['it', 'Italiano'], ['pt', 'Português'], ['nl', 'Nederlands'], ['pl', 'Polski'], ['tr', 'Türkçe'], ['ar', 'العربية'], ['hi', 'हिन्दी'], ['ja', '日本語'], ['ko', '한국어'], ['zh', '中文']];
-  /* 31 Dec 2026: one text, one button "Use this text"; the ways to another one below it. The app's own AI translates and rewrites at once. */
+  /* 31 Dec 2026 (night: one text, one button; morning, Emmanuel: "Why don't you just allow me to edit the text in there myself ... there should
+     be a see more ... and below that, I should be seeing the playlists"): the words stand in a box that can be typed in, a few lines of it
+     until "See more"; below it every saved video, by playlist (studio/pick-video.js). A tap on one puts its whole text into the box. */
   function row1(k, label, o) { o = o || {}; return '<button type="button" class="ld-btn ld-btn--glass' + (o.wide ? ' ld-btn--block' : '') + '" data-tx="' + k + '"' + (o.v ? ' data-v="' + o.v + '"' : '') + (o.off ? ' disabled' : '') + '><span>' + esc(label) + '</span></button>'; }
-  function cardRow(y) {
-    return '<button type="button" class="ld-row ho-pick ho-tx-card" data-tx="pick" data-v="' + esc(y.id) + '"><span><b>' + esc(XC.who(y)) + '</b><br><small>' + esc(y.hook || XC.segments(y.script)[0] || '') + (y.views ? ' · ' + esc(t('txViews', {v: S.fmtViews ? S.fmtViews(y.views) : String(y.views)})) : '') + ' · ' + esc(t('txSec', {s: y.spoken_seconds || XC.seconds(y.script)})) + '</small></span></button>';
-  }
+  function isVideo(l) { return /^https:\/\/([a-z0-9-]+\.)*(tiktok\.com\/(@[^/]+\/(video|photo)\/|t\/|v\/)|(vm|vt)\.tiktok\.com\/\w|instagram\.com\/([^/]+\/)?(reel|reels|p|tv)\/|youtube\.com\/(watch|shorts)|youtu\.be\/)/i.test(s2(l)); }
+  function secLine(j, text) { var n = XC.seconds(text), long = j.sec && n > j.sec * 1.25; return '<p class="ho-tx-sec' + (long ? ' is-long' : '') + '">' + esc(n ? t('txSec', {s: n}) + (long ? '. ' + t('txLong', {s: j.sec}) : '') : '') + '</p>'; }
+  function extras(j) { var b = C.textbackOf(j); return ((j.payload && j.payload.scripts) || []).concat(b && b.candidates || []).filter(function (y) { return y && y.id && s2(y.script); }); }
   function textHTML(mode) {
     var j = job(), x = ST.text; if (!j || !x) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
-    var sh = shownText(j), segs = XC.segments(sh.text), src = sh.source, back = C.textbackOf(j), say = x.msg ? '<p class="cx-msg is-on" role="status">' + esc(x.msg) + '</p>' : '', wrap = function (h) { return '<div class="cx ho ho--text">' + h + '</div>'; };
+    var sh = shownText(j), segs = XC.segments(sh.text), src = sh.source, off = {off: x.busy}, wrap = function (h) { return '<div class="cx ho ho--text">' + h + '</div>'; };
     if (mode === 'lang') return wrap('<div class="ho-tx-tiles">' + LANGS.map(function (lg) { return row1('langgo', lg[1], {v: lg[0]}); }).join('') + '</div>');
-    if (mode === 'swipe') {
-      var l = ((j.payload && j.payload.scripts) || []).concat(back && back.candidates || []).filter(function (y) { return y.id !== sh.id; }), ask = C.textaskOf(j);
-      /* more from this creator: only the assistant can look that up, and it only knows once the person told it */
-      return wrap((l.length ? l.map(cardRow).join('') : '') + (ask ? '<section class="ho-al"><p>' + esc(t('txAsk')) + '</p></section>' + handHTML(j, 'hoCO', 'hoJ3') : src && src.creator ? row1('creator', t('txCreator'), {wide: 1, off: x.busy}) : l.length ? '' : '<p class="ho-then">' + esc(t('txNone')) + '</p>') + say);
-    }
-    var from = src ? '<p class="ho-from">' + esc(t('txFrom') + ' ' + XC.who(src)) + (/^https:\/\//.test(src.link || '') ? ' <a href="' + esc(src.link) + '" target="_blank" rel="noopener">' + esc(t('txWatch')) + ' ›</a>' : '') + '</p>' : '';
-    if (!segs.length) return wrap('<p class="ho-then">' + esc(t('txNone')) + '</p>' + from + '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="swipe"><span>' + esc(t('txOther')) + '</span></button>' + say);
-    return wrap('<div class="ho-tx-box">' + segs.map(function (g) { return '<p>' + esc(g) + '</p>'; }).join('') + '<small>' + esc(t('txSec', {s: XC.seconds(sh.text)})) + '</small></div>' + say +
-      '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="tuse"' + (x.busy ? ' disabled' : '') + '><span>' + esc(t(x.busy ? 'txBusy' : 'txUse')) + '</span></button>' +
-      '<div class="ho-tx-tiles">' + row1('lang', t('txTranslate'), {off: x.busy}) + row1('remix', t('txRemix'), {off: x.busy}) + row1('swipe', t('txOther'), {off: x.busy}) + (sh.fresh && (x.inst || back && back.words) ? row1('orig', t('txOrig')) : x.showOrig ? row1('orig', t('txNew')) : '') + '</div>' + from +
-      '<details class="ho-more"' + (x.copyI > 0 ? ' open' : '') + '><summary>' + esc(t('txCopyT')) + '</summary><div class="ho-tx-tiles">' + row1('copy1', x.copyI > 0 ? (x.copyI >= segs.length ? t('txCopiedAll') : t('txCopyN', {a: x.copyI + 1, i: segs.length})) : t('txCopy1', {i: segs.length})) + row1('copyall', t('txCopyAll')) + '</div></details>');
+    var card = src && PV() ? PV().find(src.id) : null;
+    return wrap('<textarea class="ho-tx-box' + (x.open ? ' is-open' : '') + '" id="hoWords" rows="7" maxlength="' + C.LIMITS.words + '" aria-label="' + esc(t('txEdit')) + '" placeholder="' + esc(t('txPh')) + '"' + (x.busy ? ' readonly' : '') + '>' + esc(sh.text) + '</textarea>' +
+      '<div class="ho-tx-under">' + secLine(j, sh.text) + '<button type="button" class="wk-go" data-tx="open" hidden>' + esc(t(x.open ? 'txLess' : 'txMore')) + '</button></div>' +
+      (src ? '<p class="ho-from">' + esc(t('txFrom') + ' ' + XC.who(src)) + (isVideo(src.link) ? ' <a href="' + esc(src.link) + '" target="_blank" rel="noopener">' + esc(t('txWatch')) + ' ›</a>' : '') + '</p>' : '') + (x.msg ? '<p class="cx-msg is-on" role="status">' + esc(x.msg) + '</p>' : '') +
+      '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="tuse"' + (x.busy || !segs.length ? ' disabled' : '') + '><span>' + esc(t(x.busy ? 'txBusy' : 'txUse')) + '</span></button>' +
+      '<div class="ho-tx-tiles">' + row1('lang', t('txTranslate'), {off: x.busy || !segs.length}) + row1('remix', t('txRemix'), {off: x.busy || !segs.length}) + (x.was != null ? row1('orig', t('txOrig'), off) : '') + '</div>' +
+      '<details class="ho-more"' + (x.copyI > 0 ? ' open' : '') + '><summary>' + esc(t('hoMore')) + '</summary><div class="ho-tx-tiles">' + row1('copy1', x.copyI > 0 ? (x.copyI >= segs.length ? t('txCopiedAll') : t('txCopyN', {a: x.copyI + 1, i: segs.length})) : t('txCopy1', {i: segs.length}), {off: !segs.length}) + row1('copyall', t('txCopyAll'), {off: !segs.length}) + '</div>' + (card && isVideo(src.link) ? row1('reread', t('txAgainR'), {wide: 1, off: x.busy}) : '') + '</details>' +
+      (PV() ? '<h2 class="ho-tx-h">' + esc(t('txPick')) + '</h2>' + PV().html({pl: x.pl, n: x.n, on: sh.id, extra: extras(j), badge: true}) : ''));
   }
-  function tpaint() { var b = tbody2(), s = P.get(TSID), q = s && s.querySelector('.st-pg-b'); if (!ST || !ST.text) return; if (b) b.innerHTML = textHTML(); if (q) q.innerHTML = textHTML(ST.text.mode); }
-  /* the languages and the other texts are a page of their own, so that Back goes one step: to the text */
-  function sub(m) { var x = ST.text; x.mode = m; P.push(TSID, {title: t(m === 'lang' ? 'txTranslate' : 'txOther'), html: '', cls: 'cx-page ho-page', onClose: function () { x.mode = 'main'; }, render: wire}); tpaint(); }
-  function wire(b) { b.addEventListener('click', ttap); b.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-ho]')) { tap(e); setTimeout(tpaint, 60); } }); }
-  function textPoll() {
-    clearTimeout(ST.textT); var me = ST; if (!me || !me.text) return;
-    ST.textT = setTimeout(function () {
-      if (ST !== me || !me.text) return;
-      CN.jobList().then(function (r) { if (ST !== me || !me.text || !r.ok) return; took(r); tpaint(); textPoll(); }, function () { textPoll(); });
-    }, EVERY);
+  function PV() { return W.StudioPickVideo || null; }
+  /* the box is never painted over while somebody types in it; the chips and the page stay where they were scrolled to */
+  function tpaint() {
+    var b = tbody2(), s = P.get(TSID), q = s && s.querySelector('.st-pg-b'); if (!ST || !ST.text) return; if (q) q.innerHTML = textHTML(ST.text.mode); if (!b) return;
+    var c = b.querySelector('.pv-chips'), at = c ? c.scrollLeft : 0; b.innerHTML = textHTML(); if ((c = b.querySelector('.pv-chips'))) c.scrollLeft = at; fit();
   }
+  function fit() {
+    var f = D.getElementById('hoWords'), x = ST && ST.text, g = tbody2() && tbody2().querySelector('[data-tx="open"]'); if (!f || !x) return;
+    f.style.height = ''; var more = f.scrollHeight > f.clientHeight + 4; if (g) g.hidden = !more && !x.open; if (x.open && more) f.style.height = f.scrollHeight + 4 + 'px';
+  }
+  function typed(e) {
+    var x = ST && ST.text, j = job(); if (!x || !j || e.target.id !== 'hoWords') return; x.words = e.target.value; x.copyI = 0; var b = tbody2(), l = b.querySelector('.ho-tx-sec'), has = !!x.words.trim();
+    if (l) l.outerHTML = secLine(j, x.words); ['tuse', 'lang', 'remix', 'copy1', 'copyall'].forEach(function (k) { var g = b.querySelector('[data-tx="' + k + '"]'); if (g) g.disabled = !has; }); fit();
+  }
+  /* the languages are a page of their own, so that Back goes one step: to the text */
+  function sub(m) { var x = ST.text; x.mode = m; P.push(TSID, {title: t('txTranslate'), html: '', cls: 'cx-page ho-page', onClose: function () { x.mode = 'main'; }, render: wire}); tpaint(); }
+  function wire(b) { b.addEventListener('click', ttap); b.addEventListener('input', typed); }
   function openText() {
-    var j = job(), me = ST; if (!j || !XC) return;
-    me.text = {srcId: '', showOrig: false, copyI: 0, mode: 'main', msg: ''};
-    P.push(TID, {title: t('txEdit'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { clearTimeout(me.textT); me.text = null; paint(true); } }, render: wire});
-    tpaint(); textPoll();
+    var j = job(), me = ST, back; if (!j || !XC) return; back = C.textbackOf(j);
+    me.text = {words: back && back.words || null, src: null, was: null, open: false, pl: '', n: 0, copyI: 0, mode: 'main', msg: '', busy: false};
+    P.push(TID, {title: t('txEdit'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.text = null; paint(true); } }, render: wire});
+    tpaint();
+  }
+  /* another video's text goes into the box; when its words are not known yet the app reads them from the link now */
+  function take(v, again) {
+    var me = ST, j = job(), x = me.text, y = extras(j).filter(function (q) { return s2(q.id) === v; })[0], card = PV() && PV().find(v), up = function () { var e = P.get(TID); if (e) e.scrollTop = 0; };
+    if (x.busy || (!y && !card)) return; var src = card ? PV().srcOf(card) : y, text = again ? '' : card && PV().textOf(card) || y && s2(y.script) || '';
+    var put = function (w) { x.words = w.slice(0, C.LIMITS.words); x.src = src; x.was = null; x.open = false; x.copyI = 0; x.msg = ''; };
+    if (text) { put(text); tpaint(); return up(); }
+    x.busy = true; x.msg = t('txRead'); tpaint(); up();
+    PV().read(card).then(function (w) { if (ST !== me || me.text !== x) return; x.busy = false; if (w) put(w); else x.msg = t('txNoRead'); tpaint(); },
+      function (e) { if (ST !== me || me.text !== x) return; x.busy = false; x.msg = ''; if (!gate(e)) x.msg = String(e && e.message) === 'share_used' && W.StudioHelper && W.StudioHelper.why(e) || t('txNoRead'); tpaint(); });
   }
   /* translate and rewrite: the app's own AI, at once (DECISIONS.md "instant things"). Nothing is kept before "Use this text" */
   function quick(b2) {
-    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; var src = shownText(j); if (!src.text) return; x.busy = true; x.msg = ''; tpaint();
+    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; var src = shownText(j); if (!src.text.trim()) return; x.busy = true; x.msg = ''; tpaint();
     S.ai(b2.kind === 'translate' ? {action: 'translate', text: src.text.slice(0, 6000), to: b2.lang} : {action: 'remix', text: src.text.slice(0, 3000), samples: samples()}).then(function (r) {
-      if (ST !== me || me.text !== x) return; x.busy = false; var v = String(r && r.text || '').trim(); if (v) { x.inst = v; x.showOrig = false; x.copyI = 0; } else x.msg = t('hoFail'); tpaint();
+      if (ST !== me || me.text !== x) return; x.busy = false; var v = String(r && r.text || '').trim(); if (v) { if (x.was == null) x.was = src.text; x.words = v; x.copyI = 0; } else x.msg = t('hoFail'); tpaint();
     }, function (e) { if (ST !== me || me.text !== x) return; x.busy = false; if (!gate(e)) x.msg = W.StudioHelper && W.StudioHelper.why(e) || t('hoFail'); tpaint(); });
   }
   function samples() { var a = W.StudioAcc && W.StudioAcc.cur ? W.StudioAcc.cur() || {} : {}; return [].concat(a.liked || [], a.wins || [], a.spoken || []).map(function (y) { return String(y && (y.t || y.text) || '').trim(); }).filter(function (y) { return y.length > 12; }).slice(0, 6); }
-  function askText(body2) {
-    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; x.busy = true; x.msg = ''; tpaint();
-    CN.call(Object.assign({action: 'job_textask', id: j.id}, body2)).then(function (r) {
-      if (ST !== me || !me.text) return; x.busy = false; var reps = Object.assign({}, j.reports || {}); reps.textask = {n: r.n || 1, at: new Date(now()).toISOString(), kind: body2.kind, lang: body2.lang || ''}; delete reps.textback; j.reports = reps; me.went = false; tpaint(); address(); textPoll();
-    }, function (e) { if (ST !== me || !me.text) return; x.busy = false; if (!gate(e)) x.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); tpaint(); });
-  }
   function useText() {
-    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; var sh = shownText(j); if (!sh.text) { x.msg = t('txNone'); return tpaint(); }
+    var me = ST, j = job(), x = me.text; if (!j || !x || x.busy) return; var sh = shownText(j); if (!sh.text.trim()) return;
     x.busy = true; x.msg = ''; tpaint();
-    CN.call({action: 'job_pick', id: j.id, script_id: sh.id || '', words: sh.text, lang: L}).then(function (r) {
+    var src = sh.source ? {id: s2(sh.source.id), creator: s2(sh.source.creator), handle: s2(sh.source.handle), link: s2(sh.source.link), views: +sh.source.views || 0, hook: s2(sh.source.hook)} : null, body2 = {action: 'job_pick', id: j.id, script_id: sh.id || '', words: sh.text, lang: L, via: 'picker'};
+    if (src) body2.source = src;
+    CN.call(body2).then(function (r) {
       if (ST !== me) return; x.busy = false;
-      var was = j.state; j.payload = Object.assign({}, j.payload || {}, {pick: {script_id: sh.id || '', words: sh.text, lang: L, via: 'picker'}});
+      var was = j.state; j.payload = Object.assign({}, j.payload || {}, {pick: {script_id: sh.id || '', words: sh.text, lang: L, via: 'picker', source: src}});
       var reps = Object.assign({}, j.reports || {}); reps.pick = {n: r.n || 1, at: new Date(now()).toISOString(), stale: was === 'preview_ready', script_id: sh.id || ''}; delete reps.textask; delete reps.textback;
       if (was === 'preview_ready') { delete reps.preview; delete reps.stuck; j.state = r.state || 'queued'; j.progress = null; j.started_at = null; j.preview_at = null; }
-      j.reports = reps; me.went = false; me.copied = false; me.text = null; clearTimeout(me.textT); P.close(TID); if (P.get(WID)) P.close(WID); me.msg = t('txUsed'); me.since = Date.now(); paint(); address(); tick();
+      j.reports = reps; me.went = false; me.copied = false; me.text = null; P.close(TID); if (P.get(WID)) P.close(WID); me.msg = t('txUsed'); me.since = Date.now(); paint(); address(); tick();
     }, function (e) { if (ST !== me || !me.text) return; x.busy = false; if (!gate(e)) x.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); tpaint(); });
   }
   function ttap(e) {
+    var pv = e.target.closest ? e.target.closest('[data-pv]') : null, x0 = ST && ST.text; if (pv && x0) { var a = pv.getAttribute('data-pv'), z = pv.getAttribute('data-v'); if (a === 'pick') return take(z); if (a === 'pl') { x0.pl = z; x0.n = 0; } else x0.n = +z; return tpaint(); }
     var b = e.target.closest ? e.target.closest('[data-tx]') : null, x = ST && ST.text, j = job(); if (!b || !x || !j) return; var k = b.getAttribute('data-tx'), v = b.getAttribute('data-v');
-    if (k === 'orig') { x.showOrig = !x.showOrig; return tpaint(); }
+    if (k === 'orig') { x.words = x.was; x.was = null; x.copyI = 0; return tpaint(); }
+    if (k === 'open') { x.open = !x.open; b.textContent = t(x.open ? 'txLess' : 'txMore'); return fit(); }
+    if (k === 'reread') return take(shownText(j).id, true);
     if (k === 'copy1' || k === 'copyall') {
       var sh = shownText(j), segs = XC.segments(sh.text); if (!segs.length) return;
       if (k === 'copyall') return S.copy(sh.text).then(function () { x.msg = t('txCopiedAll'); tpaint(); });
       var stp = XC.copyStep(x.copyI, segs.length); if (stp.done) { x.copyI = 0; return tpaint(); }
       return S.copy(segs[stp.i]).then(function () { if (ST && ST.text === x) { x.copyI = stp.next; tpaint(); } });
     }
-    if (k === 'lang' || k === 'swipe') return sub(k);
+    if (k === 'lang') return sub(k);
     if (k === 'langgo') { P.close(TSID); return quick({kind: 'translate', lang: v}); }
     if (k === 'remix') return quick({kind: 'remix'});
-    if (k === 'creator') return askText({kind: 'creator'});
-    if (k === 'pick') { x.inst = ''; x.srcId = v; P.close(TSID); x.showOrig = false; x.copyI = 0; return tpaint(); }
     if (k === 'tuse') return useText();
   }
   /* the preview is not right: said here, made again for no video time (30 Dec 2026: before, that was a trip to the assistant's chat) */
@@ -359,8 +366,8 @@
   /* the address for the button "copy again" where the page came without one (a video opened later): fetched before the tap, so Copy works at
      once. It is the same address the assistant has already (the server gives every job one for its whole life). */
   function address() {
-    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!(v === 'go' || v === 'again' || C.textaskOf(j) || (v === 'make' && b && (b.stopped || b.opened)))) return;
-    me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
+    var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!(v === 'go' || v === 'again' || me.review || (v === 'make' && b && (b.stopped || b.opened)))) return;
+    me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); rpaint(); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
   }
   function took(r) { ST.jobs = r.jobs; ST.line = r.line || null; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
   /* look again while the page is open and on screen; after half an hour only when the person comes back to it. A preview is looked at
@@ -543,52 +550,37 @@
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
     }, function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (er && er.body && er.body.plan && PL()) PL().took(er.body.plan, er.body.now); if (!over(er) && !gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'rdMax' : 'hoFail'); wpaint(); });
   }
-  /* ---------- the picture check (30 Dec 2026, night, Emmanuel): swipe through the preview's pictures, inside this page ----------
-     Right = keep, down = wrong (buttons say the same, for hands that cannot swipe). A grid shows all at once; a tap there
-     opens that picture in the swipe view. Retry sends exactly the wrong slots to the assistant, which remakes only those
-     and sends the whole preview again; then this page says "Retried and finished" and the check can be run once more. */
+  /* ---------- the pictures (31 Dec 2026, Emmanuel: "Nothing there works ... Let me just see all the pictures in one view. Click on the one
+     that looks wrong, and then give me whatever link") ----------
+     All pictures at once; a tap marks one as wrong, a second tap takes that back; the small corner button shows one large. One button copies
+     the message, opens the assistant and lays the marked pictures down on the job, in the same tap. (Before: one by one; and its buttons
+     never answered, because the page listened for other ones.) */
   function rbody() { var el = P.get(VID); return el ? el.querySelector('.st-pg-b') : null; }
   function rstate() { var j = job(); return j && ST.review ? RV.state(files(j), ST.review.marks) : null; }
   function reviewHTML() {
-    var j = job(), r = ST.review, l = RV.slots(files(j)), st = rstate(); if (!j || !l.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
-    var head = '<p class="cx-lead ho-lead">' + esc(t('rvT')) + '</p><p class="ho-fine ho-near">' + esc(t('rvSub')) + '</p>';
-    var foot = (st.canRetry ? btn('rretry', t('rvRetry', {i: st.wrong.length}), 'ld-btn--primary') + '<p class="ho-fine ho-near">' + esc(t('rvRetryS')) + '</p>' : '') +
-      (st.approveBlocked ? '<p class="ho-fine ho-near">' + esc(t('rvBlock')) + '</p>' : btn('rapprove', t('rvApprove'), st.canRetry ? 'ld-btn--glass' : 'ld-btn--primary')) +
-      (r.msg ? '<p class="cx-msg is-on" role="status">' + esc(r.msg) + '</p>' : '');
-    if (r.mode === 'grid') {
-      return '<div class="cx ho ho--review">' + head + '<div class="ho-pics ho-rv-grid">' + l.map(function (f, i) {
-        var m = r.marks[f.name]; return '<a href="#" data-rv="open" data-i="' + i + '" class="' + (m === 'wrong' ? 'ho-rv-is-wrong' : m === 'keep' ? 'ho-rv-is-keep' : '') + '"><img alt="" loading="lazy" src="' + esc(f.url) + '"><b aria-hidden="true">' + (m === 'wrong' ? '✕' : m === 'keep' ? '✓' : '') + '</b></a>';
-      }).join('') + '</div>' + btn('rmode', t('rvOne'), 'ld-btn--glass') + foot + '</div>';
-    }
-    var i = Math.min(r.i, l.length - 1), f = l[i], m = r.marks[f.name];
-    return '<div class="cx ho ho--review">' + head +
-      '<div class="ho-rv-card' + (m === 'wrong' ? ' ho-rv-is-wrong' : m === 'keep' ? ' ho-rv-is-keep' : '') + '"><img alt="" src="' + esc(f.url) + '"><span class="ho-rv-pos">' + esc(t('rvPos', {a: i + 1, b: l.length})) + (m ? ' · ' + esc(t(m === 'wrong' ? 'rvWrong' : 'rvKeep')) : '') + '</span></div>' +
-      '<div class="ho-rv-two"><button type="button" class="ld-btn ld-btn--glass" data-rv="wrong"><span>↓ ' + esc(t('rvWrong')) + '</span></button><button type="button" class="ld-btn ld-btn--primary" data-rv="keep"><span>' + esc(t('rvKeep')) + ' →</span></button></div>' +
-      btn('rmode', t('rvGrid'), 'ld-btn--glass') + foot + '</div>';
+    var j = job(), r = ST.review, l = RV.slots(files(j)), st = rstate(), n = st ? st.wrong.length : 0; if (!j || !l.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
+    var go = t(n === 1 ? 'rvRetry1' : 'rvRetry', {i: n});
+    return '<div class="cx ho ho--review">' + lead('rvSub') + '<div class="ho-rv-grid">' + l.map(function (f, i) {
+      var w = r.marks[f.name] === 'wrong', pos = t('rvPos', {a: i + 1, b: l.length});
+      return '<div class="ho-rv-p' + (w ? ' is-wrong' : '') + '"><button type="button" class="ho-rv-t" data-rv="mark" data-v="' + esc(f.name) + '" aria-pressed="' + w + '" aria-label="' + esc(pos + (w ? ', ' + t('rvWrong') : '')) + '"><img alt="" src="' + esc(f.url) + '"><b aria-hidden="true">' + (w ? '✕ ' + esc(t('rvWrong')) : i + 1) + '</b></button>' +
+        '<button type="button" class="ho-rv-big" data-rv="big" data-v="' + i + '" aria-label="' + esc(t('rvBig', {a: i + 1})) + '"><svg ' + SVG + '><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>'; }).join('') + '</div>' +
+      '<div class="ho-rv-foot">' + (r.msg ? '<p class="cx-msg is-on" role="status">' + esc(r.msg) + '</p>' : '') + (!n ? '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-rv="good"><span>' + esc(t('rvGood')) + '</span></button>'
+        : ST.url && H.open && !r.busy ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-rv="go" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(go) + '</span></a>'
+          : '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-rv="retry"' + (r.busy ? ' disabled' : '') + '><span>' + esc(r.busy ? t('txBusy') : go) + '</span></button>') + '</div>' + (n ? '<p class="ho-fine ho-near">' + esc(t('rvRetryS')) + '</p>' : '') + '</div>';
   }
   function rpaint() { var b = rbody(); if (b && ST && ST.review) b.innerHTML = reviewHTML(); }
   function review() {
     var j = job(), me = ST; if (!j || !RV || !shots(j).length) return;
-    me.review = {i: 0, mode: 'swipe', marks: marksOf(j), msg: ''};
-    P.push(VID, {title: t('rvT'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.review = null; paint(true); } }, render: function (b) {
-      b.addEventListener('click', rtap);
-      var sx = 0, sy = 0;
-      b.addEventListener('touchstart', function (e) { var x = e.changedTouches && e.changedTouches[0]; if (x) { sx = x.clientX; sy = x.clientY; } }, {passive: true});
-      b.addEventListener('touchend', function (e) {
-        if (!ST || !ST.review || ST.review.mode !== 'swipe') return; var x = e.changedTouches && e.changedTouches[0]; if (!x) return;
-        var dx = x.clientX - sx, dy = x.clientY - sy; if (Math.abs(dx) < 60 && Math.abs(dy) < 60) return;
-        rmark(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'keep' : null) : (dy > 0 ? 'wrong' : null));
-      }, {passive: true});
-    }});
-    rpaint();
+    me.review = {marks: marksOf(j), msg: '', busy: false};
+    P.push(VID, {title: t('chPics'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.review = null; paint(true); } }, render: function (b) { b.addEventListener('click', rtap); }});
+    rpaint(); address();
   }
-  function rmark(what) {
-    var r = ST && ST.review, j = job(); if (!r || !j || !what) return; var l = RV.slots(files(j)); if (!l.length) return;
-    var i = Math.min(r.i, l.length - 1); r.marks = RV.mark(r.marks, l[i].name, what); marksSet(j, r.marks);
-    var st = rstate(), nx = l.findIndex(function (f, k) { return k > i && !r.marks[f.name]; }); r.i = nx >= 0 ? nx : st.open.length ? l.findIndex(function (f) { return !r.marks[f.name]; }) : Math.min(i + 1, l.length - 1);
-    r.msg = ''; rpaint();
+  /* one picture as large as the screen lets it be; Back goes to all of them */
+  function rbig(i) {
+    var j = job(), f = j && RV.slots(files(j))[i]; if (!f) return;
+    P.push(BIG, {title: t('rvPos', {a: i + 1, b: RV.slots(files(j)).length}), html: '<div class="cx ho"><img class="ho-rv-one" alt="" src="' + esc(f.url) + '"></div>', cls: 'cx-page ho-page'});
   }
-  function doRetry() {
+  function doRetry(went) {
     var me = ST, j = job(), r = me.review; if (!j || !r || r.busy) return; var slots = RV.retrySlots(files(j), r.marks); if (!slots.length) return;
     r.busy = true; r.msg = ''; rpaint();
     CN.call({action: 'job_retry', id: j.id, slots: slots}).then(function (x) {
@@ -597,17 +589,18 @@
       RV.sigSave(RV.sigAdd(RV.sigLoad(), [], slots)); slots.forEach(function (n) { delete r.marks[n]; }); marksSet(j, r.marks);
       var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q];
       reps.retry = {n: x.n || ((reps.retry || {}).n || 0) + 1, at: new Date(now()).toISOString(), slots: C.retryFrom({slots: slots}, j) ? C.retryFrom({slots: slots}, j).slots : []};
-      j.state = x.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null; me.went = false; me.copied = false;
+      j.state = x.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null; me.went = !!went; me.copied = false;
       me.review = null; P.close(VID); if (P.get(WID)) P.close(WID); me.since = Date.now(); paint(); address(); tick();
     }, function (e) { if (ST !== me || !me.review) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); rpaint(); });
   }
   function rtap(e) {
-    var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.review; if (!b || !r || r.busy) return; var k = b.getAttribute('data-rv');
-    if (k === 'keep' || k === 'wrong') return rmark(k);
-    if (k === 'open') { e.preventDefault(); r.i = +b.getAttribute('data-i') || 0; r.mode = 'swipe'; return rpaint(); }
-    if (k === 'rmode') { r.mode = r.mode === 'grid' ? 'swipe' : 'grid'; return rpaint(); }
-    if (k === 'rretry') return doRetry();
-    if (k === 'rapprove') { var j = job(); P.close(VID); if (P.get(WID)) P.close(WID); if (j) return yes('yes'); }
+    var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.review, j = job(); if (!b || !r || r.busy || !j) return; var k = b.getAttribute('data-rv'), v = b.getAttribute('data-v');
+    if (k === 'mark') { if (r.marks[v] === 'wrong') delete r.marks[v]; else r.marks = RV.mark(r.marks, v, 'wrong'); r.msg = ''; marksSet(j, r.marks); rpaint(); var f = rbody().querySelector('[data-rv="mark"][data-v="' + v + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (x) { } return address(); }
+    if (k === 'big') return rbig(+v || 0);
+    if (k === 'good') { P.close(VID); if (P.get(WID)) P.close(WID); return; }
+    if (k === 'retry') return doRetry();
+    /* the message is on the clipboard before the assistant opens; the job itself is changed while the person is on the way there */
+    if (k === 'go') { ST.went = true; S.copy(C.passSay(L, ST.url, true)); openApp(e); setTimeout(function () { doRetry(true); }, 0); }
   }
   /* ---------- the saved style: what it holds, and forgetting it ---------- */
   function gbody() { var el = P.get(GID); return el ? el.querySelector('.st-pg-b') : null; }

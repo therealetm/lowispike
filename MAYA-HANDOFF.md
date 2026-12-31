@@ -2981,3 +2981,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 30 Dec 2026 (night): four films of the body's inside, made with code (`media/inside/`, `inside-film.js`), open from the score on the meal page.
 - 31 Dec 2026: the ride's planets hold a live place from inside the body now (`inside-worlds.js`): cell and key, fiber net, muscle, blood vessel; the look of the films, flown through.
 - 31 Dec 2026: the Creator Studio asks one thing at a time (next step card, four ways, two doors; three steps in Make a video; a preview has two answers) and never says that it told the assistant something.
+- 31 Dec 2026: The text page is editable with every playlist below it, "Watch it" names only the real source, and the picture page marks the wrong ones in one view (its buttons were dead before).

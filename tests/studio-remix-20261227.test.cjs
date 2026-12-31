@@ -408,16 +408,16 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=17"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=19"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=17"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=19"></script>') && at('<script src="remix.js?v=19"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=17"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=19"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=18"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=20"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=18"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=20"></script>') && at('<script src="remix.js?v=20"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=18"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=20"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=12">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=19"></script>'));
+  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=20"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=19"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=20"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -947,9 +947,9 @@ test('Remake on every saved video opens the one screen with that video in the "L
   assert.match(fnBody(UI, 'from'), /var c = comp\(\); c\.like = String\(id\)\.slice\(0, 80\); c\.cont = ''; c\.mode = 'video'; saveComp\(\); open\(\);/, 'nothing is read, written or spent by opening it');
   assert.match(UI, /W\.StudioRemix = \{open: open, from: from, count: function/); assert.ok(!/pageList/.test(UI), 'the earlier ones are a strip on the one screen');
   /* the same slot from the screen itself: a sheet with the saved videos as a picture grid, strongest first; one tap picks */
-  const lk = fnBody(UI, 'likeHTML'); assert.match(lk, /var l = C\.picks\(sw\(\)\)/); assert.match(lk, /S\.cover && cards\[x\.id\] \? S\.cover\(cards\[x\.id\]\) : ''/, 'the Swipe file\'s own cover'); assert.match(lk, /data-rx="likePick" data-id="' \+ esc\(x\.id\) \+ '"/); assert.match(lk, /if \(!l\.length\) return q\(t\('likeT'\), t\('likeNone'\)\);/);
+  const lk = fnBody(UI, 'likeHTML'); /* 31 Dec 2026: every video, by playlist (studio/pick-video.js). Before: a grid of thirty here */ const pv = fs.readFileSync(path.join(__dirname, '..', 'studio', 'pick-video.js'), 'utf8'); assert.match(lk, /l = C\.picks\(sw\(\)\)/); assert.match(pv, /S\.cover \? S\.cover\(x\) : ''/, 'the Swipe file\'s own cover'); assert.match(pv, /data-pv="pick" data-v="' \+ esc\(x\.id\) \+ '"/); assert.match(lk, /if \(!l\.length \|\| !W\.StudioPickVideo\) return q\(t\('likeT'\), t\('likeNone'\)\);/);
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same two lines without `SAYNO = false` (a new video starts with no "cannot be translated" line) */
-  assert.match(UI, /if \(k === 'likePick'\) \{ c\.like = id; c\.cont = ''; if \(likeCard\(\) && C\.silent\(C\.wordsOf\(likeCard\(\)\)\)\) c\.format = 'text'; saveComp\(\); MSG = ''; NEED = ''; SAYNO = false; P\.close\('rx-like'\); return paintComp\(\); \}/); assert.match(UI, /if \(k === 'likeOut'\) \{ c\.like = ''; saveComp\(\); MSG = ''; SAYNO = false; return paintComp\(\); \}/);
+  assert.match(UI, /function likePick\(id\) \{ var c = comp\(\); c\.like = id; c\.cont = ''; if \(likeCard\(\) && C\.silent\(C\.wordsOf\(likeCard\(\)\)\)\) c\.format = 'text'; saveComp\(\); MSG = ''; NEED = ''; SAYNO = false; P\.close\('rx-like'\); paintComp\(\); \}/); assert.match(UI, /if \(k === 'likeOut'\) \{ c\.like = ''; saveComp\(\); MSG = ''; SAYNO = false; return paintComp\(\); \}/);
   assert.match(fnBody(UI, 'likeCard'), /String\(x\.id\) === id && !x\.hide && !x\.gone/, 'a video that was deleted from the Swipe file is not gone by');
   /* what the Studio already knows about the video is what is read: its saved words first, its numbers, and the account's own style for the script */
   assert.match(fnBody(UI, 'send'), /src: srcOf\(card\), words: card \? C\.wordsOf\(card\) : null/); assert.match(fnBody(UI, 'script'), /me: C\.styleOf\(acc\(\), L\)/);

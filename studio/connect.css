@@ -282,30 +282,41 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .pk-x{border:0;background:none;color:var(--ld-ink-2);font:inherit;font-size:22px;line-height:1}
 .pk button:focus-visible,.pk a:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
 /* ---- 30 Dec 2026 (night): the picture check (studio/handoff.js, review-core.js): one picture big, swipe or tap; the grid ---- */
-.ho-rv-card{position:relative;border-radius:14px;overflow:hidden;margin:6px 0}
-.ho-rv-card img{display:block;width:100%;max-height:62vh;object-fit:cover}
-.ho-rv-card.ho-rv-is-wrong{outline:3px solid #ff8a7a;outline-offset:-3px}
-.ho-rv-card.ho-rv-is-keep{outline:3px solid var(--ld-accent,#7fe7d2);outline-offset:-3px}
-.ho-rv-pos{position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-size:13.5px;font-weight:650}
-.ho-rv-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
-.ho-rv-grid a{position:relative}
-.ho-rv-grid a b{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;font-size:14px}
-.ho-rv-grid a.ho-rv-is-wrong img{outline:3px solid #ff8a7a;outline-offset:-3px}
-.ho-rv-grid a.ho-rv-is-keep img{outline:3px solid var(--ld-accent,#7fe7d2);outline-offset:-3px}
+.ho-rv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 12px}
+.ho-rv-p{position:relative;border-radius:14px;overflow:hidden;background:#111;border:1px solid rgba(255,255,255,.16)}
+.ho-rv-t{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ho-rv-t img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
+.ho-rv-t b{position:absolute;top:6px;left:6px;min-width:26px;padding:0 8px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:700 14px/26px inherit;font-size:14px;line-height:26px;text-align:center}
+.ho-rv-p.is-wrong{border-color:#ff6b5a;box-shadow:0 0 0 3px #ff6b5a}.ho-rv-p.is-wrong img{opacity:.5}.ho-rv-p.is-wrong .ho-rv-t b{background:#ff6b5a;color:#1a0503}
+.ho-rv-big{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px 0 0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}.ho-rv-big svg{width:20px;height:20px}
+.ho-rv-t:focus-visible{outline:3px solid #99f6e4;outline-offset:-3px;border-radius:14px}.ho-rv-big:focus-visible{outline:2px solid #99f6e4;outline-offset:-3px}
+.ho-rv-foot{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:3;margin:0 0 8px}.ho-rv-foot .cx-msg{margin:0;padding:10px 4px;background:var(--gr,#000)}.ho-rv-foot .ld-btn{margin:0;box-shadow:0 0 0 8px var(--gr,#000)}
+.ho-rv-one{display:block;max-width:100%;max-height:calc(100dvh - 130px);margin:0 auto;border-radius:16px}
+@media (min-width:700px){.ho-rv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* 31 Dec 2026: pick one of the saved videos (studio/pick-video.js): the playlists as chips, the videos as pictures */
+.pv-chips{display:flex;gap:8px;overflow-x:auto;margin:8px -16px 10px;padding:2px 16px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.pv-chips::-webkit-scrollbar{display:none}
+.pv-c{flex:0 0 auto;max-width:220px;min-height:44px;padding:0 16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:#141414;color:#fff;font:inherit;font-size:15.5px;font-weight:650;cursor:pointer}
+.pv-c[aria-pressed=true]{background:var(--ld-accent,#5eead4);border-color:transparent;color:#04222a}.pv-c:focus-visible{outline:2px solid #99f6e4;outline-offset:2px}
+.pv-grid{margin:0 0 12px}.pv-grid .tile.is-on{outline:3px solid var(--ld-accent,#5eead4);outline-offset:-3px}.pv-grid .tile::after{height:56%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.86))}
+.pv-w{position:absolute;left:8px;right:8px;bottom:7px;z-index:2;display:grid;gap:1px;font-size:13px;line-height:17px;color:#fff}.pv-w b,.pv-w small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pv-w small{font-size:13px;font-weight:650}
+.pv-w i{justify-self:start;margin-bottom:3px;padding:2px 7px;border-radius:7px;background:#ffce78;color:#241500;font-style:normal;font-size:12px;font-weight:700}
+.pv-none{margin:10px 0;font-size:15.5px;line-height:1.4;color:rgba(255,255,255,.8)}
+@media (min-width:700px){.pv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 /* ---- 30 Dec 2026 (night): the text picker (studio/handoff.js, text-core.js): numbered lines and big tiles ---- */
 .ho-tx-segs{list-style:none;counter-reset:txs;margin:8px 0;padding:0;display:grid;gap:6px}
 .ho-tx-segs li{counter-increment:txs;display:grid;grid-template-columns:26px minmax(0,1fr);gap:8px;font-size:15.5px;line-height:1.35;color:rgba(255,255,255,.92)}
 .ho-tx-segs li::before{content:counter(txs);display:grid;place-items:center;width:24px;height:24px;border-radius:8px;background:rgba(94,234,212,.16);color:#8ff3e2;font-size:12.5px;font-weight:700}
 .ho-tx-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
 .ho-tx-tiles .ld-btn{margin:0}
-.ho-tx-card{width:100%;text-align:left;margin:0 0 8px}
-.ho-tx-card small{color:rgba(255,255,255,.75)}
 /* 31 Dec 2026: one path, one button (studio/handoff.js pathHTML, studio/ai-shelf.js nextHTML) */
 .ho-path{display:grid;gap:6px;margin:0 2px 4px}.ho-path>span{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .ho-path i{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.ho-path i.is-was{background:var(--ld-accent,#5eead4)}.ho-path i.is-now{background:#fff}
 .ho-path small{font-size:14.5px;line-height:1.3;font-weight:600;color:rgba(255,255,255,.86)}
 .ho-went{padding:12px 14px;border-radius:14px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.4);font-size:15.5px}
 .ho-door b{margin-left:auto;font-size:22px;line-height:1;opacity:.7}.ho-door+.ho-picks,.ho-door+.ho-door{margin-top:8px}
-.ho-tx-box{display:grid;gap:8px;padding:16px;border-radius:18px;background:#141414;border:1px solid rgba(255,255,255,.16)}
-.ho-tx-box p{margin:0;font-size:17px;line-height:1.45;color:#fff}.ho-tx-box small{font-size:14px;color:rgba(255,255,255,.74)}
+.ho .ho-tx-box{display:block;box-sizing:border-box;width:100%;height:206px;margin:0;padding:14px 16px;border-radius:18px;background:#141414;border:1px solid rgba(255,255,255,.28);color:#fff;font:inherit;font-size:17px;line-height:1.45;resize:none;overflow-y:auto}
+.ho .ho-tx-box:focus{outline:none;border-color:var(--ld-accent,#5eead4)}.ho .ho-tx-box.is-open{overflow:hidden}
+.ho-tx-under{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 2px 2px}.ho-tx-under .wk-go{flex:0 0 auto;min-height:44px;font-size:16px}.ho-tx-under .wk-go[hidden]{display:none}
+.ho-tx-sec{margin:0;font-size:14.5px;line-height:1.35;color:rgba(255,255,255,.78)}.ho-tx-sec.is-long{color:#ffce78}
+.ho-tx-h{margin:22px 0 4px;font-size:18px;line-height:1.25;font-weight:750;color:#fff}
 .ho-more>*+*{margin-top:8px}.ho-more>summary{margin:0}

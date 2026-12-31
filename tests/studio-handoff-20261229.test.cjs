@@ -287,8 +287,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=13"></script>') < at('<script src="handoff.js?v=17"></script>'));
-  for (const tag of ['connect.css?v=18', 'connect-core.js?v=17', 'home.js?v=33', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=19', 'remix-core.js?v=17']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
+  assert.ok(at('<script src="connect.js?v=13"></script>') < at('<script src="handoff.js?v=18"></script>'));
+  for (const tag of ['connect.css?v=19', 'connect-core.js?v=18', 'home.js?v=33', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=20', 'remix-core.js?v=18']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
 });
 
 test('the decision is written down, with its limits', () => {

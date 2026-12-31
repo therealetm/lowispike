@@ -23,7 +23,7 @@ test('the picker shows the full text first, one button, and who it is copied fro
   const c2 = X.current(j2);
   assert.strictEqual(c2.text, 'The remixed words. Spoken here.'); assert.strictEqual(c2.source.id, 's2'); assert.strictEqual(c2.voice, 'Boomy Mountain');
   const hand = R('studio/handoff.js');
-  assert.match(hand, /class="ho-tx-box"/, 'the whole text in one box'); assert.match(hand, /ld-btn--primary" data-tx="tuse"/, 'the one filled button uses it');
+  assert.match(hand, /<textarea class="ho-tx-box/, 'the whole text in one box (31 Dec 2026: one that can be typed in)'); assert.match(hand, /ld-btn--primary" data-tx="tuse"/, 'the one filled button uses it');
   assert.match(hand, /txFrom/, 'and who it is copied from');
   assert.match(hand, /function textLine\(j\)/, 'the preview screen carries the one line: Text: creator — hook, seconds');
 });
@@ -43,10 +43,10 @@ test('translate replaces the current text and keeps the original one tap away', 
   const back = C.textbackFrom({ words: 'Meine Eltern haben einen Meckerer großgezogen, keinen Aufgeber.', lang: 'de' });
   assert.strictEqual(back.words.indexOf('Meine Eltern'), 0);
   const hand = R('studio/handoff.js');
-  /* 31 Dec 2026: at once, by the app's own AI. Before: an ask the assistant never heard of. */ assert.match(hand, /quick\(\{kind: 'translate', lang: v\}\)/); assert.match(hand, /S\.ai\(b2\.kind === 'translate' \? \{action: 'translate', text: src\.text\.slice\(0, 6000\), to: b2\.lang\} : \{action: 'remix'/); assert.match(hand, /if \(x\.inst && !x\.showOrig\) return \{text: x\.inst/);
-  assert.match(hand, /back && back\.words && !x\.showOrig/, 'the answer becomes the shown text');
+  /* 31 Dec 2026: at once, by the app's own AI. Before: an ask the assistant never heard of. */ assert.match(hand, /quick\(\{kind: 'translate', lang: v\}\)/); assert.match(hand, /S\.ai\(b2\.kind === 'translate' \? \{action: 'translate', text: src\.text\.slice\(0, 6000\), to: b2\.lang\} : \{action: 'remix'/); assert.match(hand, /if \(x\.was == null\) x\.was = src\.text; x\.words = v;/, 'the answer goes into the box');
+  assert.match(hand, /words: back && back\.words \|\| null/, 'an answer of the assistant from before 31 Dec 2026 is the shown text');
   assert.match(hand, /row1\('orig'/, 'the original stays one tap away');
-  assert.match(hand, /txAsk/, 'what only the assistant can look up says that the person has to tell it'); assert.match(C.t('txAsk', 'en', { n: 'Muse' }), /does not know yet: send it one message/);
+  assert.match(hand, /x\.words = x\.was; x\.was = null/, 'and that tap puts it back');
 });
 
 test('switching in the swipe file changes the job script id, through the one lock', () => {
@@ -64,8 +64,9 @@ test("the creator's other videos land as cards, each with its whole text", () =>
   assert.strictEqual(back.candidates.length, 1, 'a candidate without an https link and words is refused');
   assert.strictEqual(back.candidates[0].script, 'I was late again. Traffic, honestly.');
   const hand = R('studio/handoff.js');
-  assert.match(hand, /if \(k === 'creator'\) return askText\(\{kind: 'creator'\}\)/, 'the one ask that stays with the assistant'); assert.match(hand, /function sub\(m\)[^\n]*P\.push\(TSID/, 'other texts are a page of their own: Back is one step');
-  assert.match(hand, /data-tx="pick" data-v=/, 'a card tap chooses that video\u2019s text');
+  /* 31 Dec 2026 (Emmanuel: "why can't I just go through the playlist ... to go pick a different script?"): they stand below the box with every saved video. Before: a page with two cards and a message for the assistant. */
+  assert.match(hand, /extra: extras\(j\), badge: true/, 'they come first in the list below the box'); assert.match(hand, /function sub\(m\)[^\n]*P\.push\(TSID/, 'the languages are a page of their own: Back is one step');
+  assert.match(hand, /if \(a === 'pick'\) return take\(z\)/, 'a tap on a picture takes that video\u2019s text');
   assert.match(C.textaskSay(job({ reports: { textask: { kind: 'creator' } } })).do, /Look them up where they post \(Instagram, TikTok/, 'the assistant is told to look the creator up');
 });
 

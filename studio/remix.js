@@ -256,7 +256,7 @@
         model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : '',
         /* 29 Dec 2026: which words a "Like this" video gets ('own' | 'same'), and the look the person asked for (a line, a clothes photo) */
         /* 31 Dec 2026: the language of the video ('' = the account's), and whether it is worded their way (needs the sheet of studio/talk.js) */
-        tongue: LG() && LG().get(o.tongue) ? LG().get(o.tongue).c : '', asMe: o.asMe !== false,
+        tongue: LG() && LG().get(o.tongue) ? LG().get(o.tongue).c : '', asMe: o.asMe !== false, scene: o.scene === true /* 31 Dec 2026: B-rolls inside the person's own scene, only when ticked */,
         say: C.sayMode(o.say), wear: C.line(o.wear, LIM.wear), wearPic: o.wearPic === true,
         /* 30 Dec 2026: 'talk' or 'text' (nobody speaks), who puts the text on, the clothes of the video, and the place: a photo or a saved one */
         format: o.format === 'text' ? 'text' : 'talk', burn: o.burn !== false, clothes: o.clothes === 'video' ? 'video' : '', placePic: o.placePic === true, where: /^p-[0-9a-f]{8}$/.test(String(o.where)) ? String(o.where) : ''}; }
@@ -377,7 +377,7 @@
   /* what goes to the assistant, from what stands on the page now */
   function bodyNow(n) {
     var c = comp(), card = likeCard();
-    return C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: tongueNow().lang, language: tongueNow().language, turn: !!c.tongue, asMe: c.asMe, n: n || planNow().n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
+    return C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: tongueNow().lang, language: tongueNow().language, turn: !!c.tongue, asMe: c.asMe, scene: c.scene, n: n || planNow().n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
   }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   /* 29 Dec 2026, night: a preview that came back is something to look at, like a finished video; the OK is given on the hand-off page */
@@ -412,7 +412,14 @@
   var LGOPEN = false;
   function tongue() { return comp().tongue || outLang(); }
   function tongueNow() { var w = LG() && LG().wire ? LG().wire(tongue()) : outLang(), core = /^(en|de|es)$/.test(w); return {lang: core ? w : outLang(), language: core ? '' : w}; }
-  function moreSay() { return (route() === 'assistant' && !contOf() && (mute() || comp().mode === 'video')) ? tongueHTML() + asMeHTML() : ''; }
+  function moreSay() { return (route() === 'assistant' && !contOf() && (mute() || comp().mode === 'video')) ? tongueHTML() + asMeHTML() + rollHTML() : ''; }
+  /* 31 Dec 2026 (late, Emmanuel: "a user choice, made with tick boxes before anything is generated"): how the B-rolls of the chosen video are
+     made. One of the two is always ticked; a video that is known to have none asks nothing */
+  function rollHTML() {
+    var card = likeCard(), sn = card && card.seen; if (!card || mute() || sn && sn.sec > 0 && !(sn.broll || []).length) return ''; var on = comp().scene;
+    var row = function (k, is, a, b) { return '<button type="button" class="rx-opt rx-amb" role="radio" data-rx="roll" data-k="' + k + '" aria-checked="' + is + '"><i aria-hidden="true">' + (is ? '✓' : '') + '</i><span><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; };
+    return '<p class="rx-sayq rx-lgq" id="rxRollQ">' + esc(t('rlQ')) + '</p><div class="rx-rolls" role="radiogroup" aria-labelledby="rxRollQ">' + row('classic', !on, 'rlC', 'rlCS') + row('scene', on, 'rlI', 'rlIS') + '</div>';
+  }
   function tongueHTML() {
     var G = LG(); if (!G || !G.html) return ''; var on = tongue(), l = [outLang(), 'de', 'es', 'ja', 'en'].filter(function (c, i, a) { return a.indexOf(c) === i; }); if (l.indexOf(on) < 0) l.unshift(on);
     var chip = function (c) { var o = G.get(c); return '<button type="button" class="rx-opt rx-lg" role="radio" data-rx="tongue" data-l="' + esc(c) + '" aria-checked="' + (c === on) + '"><span lang="' + esc(c) + '">' + esc(G.name(c, L)) + '</span></button>'; };
@@ -1269,6 +1276,7 @@
     /* 29 Dec 2026: the words question, the look, and the ways that work when the app's own maker is off */
     if (k === 'tongue') { c.tongue = b.getAttribute('data-l') || ''; if (LG()) LG().remember(c.tongue); LGOPEN = false; saveComp(); return paintBar(); }
     if (k === 'tongueMore') { LGOPEN = !LGOPEN; paintBar(); if (LGOPEN) { var li = D.getElementById('rxLang'); if (li) li.focus(); } return; }
+    if (k === 'roll') { c.scene = b.getAttribute('data-k') === 'scene'; saveComp(); return paintBar(); }
     if (k === 'talkSee') return W.StudioTalk.open(); if (k === 'asMe') { if (!W.StudioTalk.has()) return W.StudioTalk.open(); c.asMe = !c.asMe; saveComp(); return paintBar(); }
     if (k === 'sayMode') { var sk = b.getAttribute('data-k') === 'same' ? 'same' : 'own'; SAYNO = sk === 'same' && !sayCan(); if (!SAYNO) { c.say = sk; saveComp(); } MSG = ''; return paintBar(); }
     if (k === 'wear') return pageWear();

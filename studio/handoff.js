@@ -116,9 +116,13 @@
     var ask = PL() && j.sec && ST.can.plan ? PL().cardHTML({sec: j.sec, busy: !!ST.busy, sure: ST.sure2, held: ((j.reports || {}).preview || {}).held === true}) : '';
     /* 31 Dec 2026 (Emmanuel, a screenshot of eight buttons in a column): two answers, yes or change something. The pictures and the words are
        behind "Change something", everything else behind "More". */
-    return lead(retried(j) ? 'rvDone' : 'pvLead') + video(v) + sawHTML(j) + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (canChange(j) || canLook(j) || canWords(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') +
+    return lead(retried(j) ? 'rvDone' : 'pvLead') + video(v) + sawHTML(j) + rollHTML(j) + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (canChange(j) || canLook(j) || canWords(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') +
       (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') +
       '<details class="ho-more"><summary>' + esc(t('hoMore')) + '</summary>' + btn('save', t('pvSave'), 'ld-btn--glass') + CN.alHTML() + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + sigHTML() + delBtn() + '</details>';
+  }
+  /* 31 Dec 2026 (late): what will lie over the voice, and when, to read before the yes: never a surprise in the finished video */
+  function rollHTML(j) {
+    var l = C.brollPlan(j); return !l.length ? '' : '<div class="ho-roll"><b>' + esc(t(l.some(function (x) { return x.scene; }) ? 'brTs' : 'brT')) + '</b><ul>' + l.map(function (x) { return '<li>' + esc((x.t == null ? x.subject : t('brAt', {t: clock(Math.floor(x.t)), w: x.subject})) + (x.full ? ' (' + t('brFull') + ')' : '')) + '</li>'; }).join('') + '</ul></div>';
   }
   /* what the assistant said about its own look at the pictures: a preview is not taken without it (connect-core.js gateOf) */
   function sawHTML(j) { var r = (j.reports || {}).preview, n = shots(j).length; return r && n > 1 ? '<p class="ho-fine ho-near">' + TICK + '<span>' + esc(t(r.fixed > 0 ? 'rvSawF' : 'rvSaw', {i: n, f: r.fixed})) + '</span></p>' : ''; }

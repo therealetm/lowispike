@@ -109,7 +109,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-col{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:var(--c);padding:0}
 .cm-col.is-on{box-shadow:0 0 0 3px #000,0 0 0 5px var(--st-gold,#e8bf5e)}
 /* the right rail */
-.cm-rail{position:absolute;right:calc(env(safe-area-inset-right,0px) + 8px);top:50%;transform:translateY(-38%);z-index:4;display:flex;flex-direction:column;gap:12px;padding:10px 4px;border-radius:30px;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cm-rail{position:absolute;right:calc(env(safe-area-inset-right,0px) + 8px);top:50%;transform:translateY(-38%);z-index:4;display:flex;flex-direction:column;gap:8px;padding:10px 4px;border-radius:30px;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .cm-rb{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:0;border:0;background:none}
 .cm-rbi{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.12)}
 .cm-rb svg{width:22px;height:22px}
@@ -172,6 +172,8 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-chip.is-gold,.cm-chip.is-on{background:var(--st-gold,#e8bf5e);color:#111!important;border-color:transparent}
 .cm-ichip{width:36px;padding:0;justify-content:center}
 .cm-ichip.is-on{color:#ff6b81!important;background:rgba(28,28,30,.86)}.cm-ichip.is-on svg{fill:currentColor}
+/* 31 Dec 2026: the text is off: its own buttons go with it, the way back stays */
+.cm.is-textoff .cm-rb-new,.cm.is-textoff .cm-rb-pack,.cm.is-textoff .cm-rb-edit{display:none}
 .cm.is-edit .cm-rail,.cm.is-edit .cm-bottom,.cm.is-edit .cm-pick,.cm.is-edit .cm-zoom{display:none}
 .cm.is-rec .cm-rail,.cm.is-rec .cm-modes,.cm.is-rec .cm-side{visibility:hidden}
 /* after recording: the take's sheet (how long, TikTok / YouTube, Save, Post) */
@@ -208,6 +210,7 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-review .cm-btn:not(.is-gold){background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .cm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:8;margin:0;max-width:calc(100vw - 40px);padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;text-align:center}
 @media (max-height:620px){
+  .cm-rb-edit{display:none}   /* 31 Dec 2026: seven buttons do not fit here; a tap on the text itself opens it as well */
   .cm-rail{gap:4px;padding:7px 4px;transform:translateY(-52%)}.cm-rbi{width:32px;height:32px}.cm-rb svg{width:19px;height:19px}.cm-rb{gap:2px}.cm-rb small{font-size:10px}
   .cm-shutter{width:66px;height:66px}.cm-side{width:42px;height:42px}.cm-row{gap:34px}.cm-bottom{gap:8px}
   .cm-pick{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}

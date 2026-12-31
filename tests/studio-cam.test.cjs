@@ -219,8 +219,8 @@ test('after a take: only what is needed, the whole take kept, the original can a
 
 test('one progress line while a video is made, and Save keeps its name', () => {
   assert.match(CAM, /id="cmJob" role="status"/);
-  /* changed 14 Dec 2026: per video (the page that shows) */
-  assert.match(CAM, /s\.textContent = t\(j\.pre && tk\.want !== j\.id \? 'getting' : 'making', \{p: Math\.round\(j\.p\)\}\); b\.style\.width = Math\.round\(j\.p\) \+ '%';/);
-  assert.match(CAM, /var lab = function \(post\) \{ return ready && tk\.want === id \? t\(post \? 'postNow' : 'ready'\) : t\(post \? 'post' : 'save'\); \};/);
+  /* changed 14 Dec 2026: per video (the page that shows); 31 Dec 2026: a Dual take has one Save for both */
+  assert.match(CAM, /s\.textContent = t\(j\.pre && tk\.want !== idOf\(tk\.page\) && tk\.want !== 'both' \? 'getting' : 'making', \{p: Math\.round\(j\.p\)\}\); b\.style\.width = Math\.round\(j\.p\) \+ '%';/);
+  assert.match(CAM, /var lab = function \(post\) \{ if \(tk\.dual && !post\) return t\(all && allReady\(tk\) \? 'ready' : 'both'\); return ready && tk\.want === id \? t\(post \? 'postNow' : 'ready'\) : t\(post \? 'post' : 'save'\); \};/);
   assert.match(CAM, /var tk = RT\.take; if \(!tk\) return; var id = idOf\(tk\.page\), o = readyOut\(tk, id\);\n    if \(o\) \{/, 'made already: the share sheet opens with the tap');
 });

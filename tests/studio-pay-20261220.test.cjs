@@ -101,8 +101,8 @@ test('members, the owner and an open Studio: the old gates stay as a second line
   assert.match(m, /function sheet\(kind\) \{ SK = kind === 'ai' \? 'ai' : 'view'; MSG = ''; if \(W\.StudioPaywall\) return W\.StudioPaywall\.show\(SK, \{force: true\}\);/);
   for (const f of ['studio/home.js', 'studio/cam.js', 'studio/creator-style.js']) assert.match(R(f), /function gateOk\(\) \{ if \(W\.StudioMember && W\.StudioMember\.ok && W\.StudioMember\.ok\(\) === false\)/, f);
   assert.match(m, /state: function \(\) \{ return \{signed: SIGNED, member: MEM === true \? true : MEM === false \? false : null, owner: OWN, open: OPEN,/);
-  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=6"></script>') > 0 && h.indexOf('<script src="paywall.js?v=6"></script>') < h.indexOf('<script src="member.js?v=13"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
-  assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=2">/);
+  const h = R('studio/index.html'); /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v2, the food video is no longer a members' tool. Before: v=1 */ assert.ok(h.indexOf('<script src="paywall.js?v=7"></script>') > 0 && h.indexOf('<script src="paywall.js?v=7"></script>') < h.indexOf('<script src="member.js?v=14"></script>') /* member.js v7 the same day: a meal photo is read for everyone signed in. Before: v=6 */, 'paywall.js before member.js'); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.match(h, /<link rel="stylesheet" href="paywall\.css\?v=3">/);
 });
 test('the owner\'s price: one field and the currency in Members, a look at the paywall, euros for an older server', () => {
   const m = R('studio/member.js');
@@ -189,7 +189,7 @@ test('member function: a member opening the Studio still costs no Stripe request
   const src = R('supabase/functions/member/index.ts');
   assert.match(src, /if \(a === "status" && !owner && \(known \|\| \(open && !anon\)\)\) return out\(req, 200, \{ member: true,/);
   assert.ok(src.indexOf('if (a === "lock")') < src.indexOf('await product()'), 'the switch works while Stripe is down');
-  assert.match(src, /setting\(\): Promise<[^>]+> \{\n  try \{\n    const r = await fetch\(URL0 \+ "\/rest\/v1\/studio_settings\?id=eq\.main&select=price_cents,currency,stripe_price", \{ headers: SA \}\);/);
+  assert.match(src, /setting\(\): Promise<[^>]+> \{\n  try \{\n    const r = await fetch\(URL0 \+ "\/rest\/v1\/studio_settings\?id=eq\.main&select=price_cents,currency,stripe_price,list_cents", \{ headers: SA \}\);/);
 });
 test('the SQL: a price row only the owner writes, readable by everyone without the Stripe id; a read-only check', () => {
   const q = R('supabase/tx/studio_price_20261220.sql'), flat = q.replace(/\s+/g, ' ');

@@ -45,9 +45,11 @@ test('the card and the short line show the live step and when the last word came
   for (const L of ['en', 'de', 'es']) assert.match(C.t('pgAgo', L, { t: '2 min' }), /2 min/, L);
   assert.strictEqual(C.t('pgAgo', 'en', { t: '2 min' }), 'last word 2 min ago');
   const shelf = R('studio/ai-shelf.js'), hand = R('studio/handoff.js');
-  assert.match(shelf, /pgAgo/, 'the shelf card appends the age of the last word');
-  assert.match(shelf, /b\.since >= 60/, 'only from a minute on, not for a word that just came');
-  assert.match(hand, /pgAgo/, 'the short line in other rooms does the same');
+  /* 31 Dec 2026: the words come from one place, connect-core.js newsOf. Before: each file wrote its own. */
+  const b = since => ({ on: true, stage: 'video', phase: 'official', of: 0, done: 0, since, back: 0, last: 0 });
+  assert.match(C.newsOf(b(120), 'en').sub, /last word 2 min ago/, 'the card appends the age of the last word');
+  assert.strictEqual(C.newsOf(b(30), 'en').sub, '', 'only from a minute on, not for a word that just came');
+  assert.match(shelf, /newsOf/); assert.match(hand, /newsOf/, 'the short line in other rooms does the same');
 });
 
 test('the heartbeat rule stands in the job protocol a Muse is handed', () => {

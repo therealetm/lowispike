@@ -6166,3 +6166,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - Job: `broll_mode` (`classic` | `in_scene`), `broll[]` = `{t, sec, words, subject, reference_showed}`. `reference_showed` is for information only. The talker or something to wear is no subject and is dropped. With new words the reference's subjects do not count: the assistant names them from the new words.
 - The look of the talker is locked by the first picture. The check `no_magic_props` has to be answered with yes for the preview and for the finished video, and the preview has to say what each B-roll shows (`brolls`). The app cannot see pictures itself: the answer is the assistant's.
 - The page lists every B-roll (moment, subject, way) above the yes.
+
+## 31 Dec 2026: The Studio's front page is a status report
+
+**Status:** Accepted (owner, 31 Dec 2026: "when you update something, you always have to update everything that's connected to it ... There should be an overview of everything that's happening in the backend, like a status report.")
+
+- On top: one box with the one thing to do ("Your next step"). Right under it "Also going on": every other video with its real step, how many clips are done, the time left or the last word, a break with the time it goes on; then texts that are being written; at the end the assistant's last word and the seconds left this week. What moves comes first, then breaks and silence, then "Your turn".
+- Only what is known is said. A bar only where something really moves. Nothing going on: no box.
+- A video stands once: the row "AI videos" shows what can be watched; "See all" has every one.
+- One source for the words: `newsOf()` in `studio/connect-core.js`, used by the report, the tiles, the video room and the page of the video. A new state is added there, never on one screen only.
+- "Your preview is ready" does not come up over a page whose report names that video already.

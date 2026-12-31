@@ -190,8 +190,11 @@
     var P = W.StudioPages, t = P && P.top ? P.top() : null, c = t ? (t.id === 'ccamPage' || t.id === 'spRec' ? t : null) : D.documentElement.classList.contains('st-camone') ? D.getElementById('cam') : null, on = !!c;
     b.classList.toggle('is-cam', on); return on;
   }
+  /* what is on its way, for the report on the front page: {title, say} (the words of the line below) */
+  function listed() { return JOBS.map(function (j) { return {id: j.id, title: j.s && j.s.title || t('hpName'), say: sayOf(j.s, 0, j.lost).say}; }); }
+  var TOLD = '[]'; function told() { var k = JSON.stringify(listed()); if (k !== TOLD) { TOLD = k; try { W.dispatchEvent(new Event('studio-asks')); } catch (e) { } } }
   function paint() {
-    beat(); if (!D.body) return; var x = core() ? html() : null, b = D.getElementById('shBar'); if (!x && !b) return; b = bar();
+    told(); beat(); if (!D.body) return; var x = core() ? html() : null, b = D.getElementById('shBar'); if (!x && !b) return; b = bar();
     var h = x ? x.h : ''; if (b.__h !== h) { var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-sh'); b.innerHTML = h; b.__h = h; if (a) { var f = b.querySelector('[data-sh="' + a + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (e) { } } }
     var cam = !!x && place(b); b.hidden = !x || cam; b.classList.toggle('is-stuck', !!(x && x.stuck)); D.documentElement.classList.toggle('sh-on', !!x && !cam);
     D.documentElement.style.setProperty('--sh-h', x && !cam ? b.offsetHeight + 'px' : '0px');
@@ -259,7 +262,7 @@
     why: whyOf, word: function (k, o) { return t(k, o); },
     /* the line at the bottom says what happened: the caller's own "that did not work" right after it would say it twice (studio/index.html toast) */
     hushed: function () { return Date.now() - HUSH < 600; },
-    running: function () { return JOBS.length; }, wants: wants, _say: sayOf, _print: print
+    running: function () { return JOBS.length; }, list: listed, wants: wants, _say: sayOf, _print: print
   };
   setTimeout(function () { hello(); resume(); }, 1500);
 })();

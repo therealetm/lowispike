@@ -68,5 +68,5 @@ test('the picture of a video never shows half words: a frame without words, else
   assert.deepEqual(S.freeBand(S.wordRows(px(plate), w, h)), {y: 0, h}, 'a white plate is not a word');
   const b = S.clear(S.freeBand(S.wordRows(px(words), w, h)), h); assert.equal(b.y, 0); assert.ok(b.h > 190 && b.h <= 214, String(b.h));
   const q = S.cutOf({y: b.y * 2, h: b.h * 2}, 360, 640); assert.ok(q.y + q.h <= 430); assert.ok(Math.abs(q.w / q.h - 9 / 16) < .01); assert.ok(Math.abs(q.x * 2 + q.w - 360) < 1);
-  assert.deepEqual(S.cutOf({y: 0, h: 200}, 360, 640), {x: 0, y: 0, w: 360, h: 640}, 'too little left: the whole picture'); assert.match(R('video-ready.js'), /lowi\.studio\.ai\.pics2\.v1/);
+  assert.deepEqual(S.cutOf({y: 0, h: 200}, 360, 640), {x: 0, y: 0, w: 360, h: 640}, 'too little left: the whole picture'); assert.match(R('video-ready.js'), /lowi\.studio\.ai\.pics3\.v1/); /* 31 Dec 2026 (late): the shelf keeps pics3 since that morning; the message still read the old ones and had no picture. Before: pics2. */
 });

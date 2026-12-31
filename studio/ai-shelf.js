@@ -24,7 +24,7 @@
   };
   function t(k, o) { var s = T[k][I].replace('{n}', NAME); if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
   var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 3, PICS = 16, PK = 'pics3';   /* pics3 (31 Dec 2026): never a dark frame (a video that fades in had a black picture); the old ones are not used any more */
-  var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, WAITS = 0, FAILS = 0, timer = 0, taking = {};
+  var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, LINE = null, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
   function get(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
@@ -74,7 +74,7 @@
       var fs = (j.files || []).filter(function (f) { return f && f.url; }), v = film(fs), p = firstPic(fs), o = URLS[j.id], k = v ? (v.path || v.name || '') + (j.official_at ? '|' + j.official_at : '') : '';
       if ((v || p) && (!o || o.k !== k || !!p !== !!o.p || now - o.at > URL_OK)) URLS[j.id] = {k: k, v: v ? v.url : '', p: p ? p.url : '', at: now};
     });
-    var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true;
+    var d = Date.parse(r.now || '') - now; SKEW = isFinite(d) && Math.abs(d) > 3000 ? d : 0; EXP = r.expect || EXP; AL = r.always === true; LINE = r.line || null;
     JOBS = (r.jobs || []).filter(function (j) { return j && j.id; }).map(slim); keep();
     tell(); if (JOBS.some(function (j) { return waits(j) && age(j) < FRESH || (j.o && waits(j)); })) later(JOBS.some(function (j) { var b = barOf(j); return b && b.on; }) ? 10000 : 20000);
   }
@@ -153,9 +153,8 @@
     /* being made: the picture of the preview if there is one, the bar, the step and the running time */
     /* 29 Dec 2026 (evening): nothing heard for ten minutes: it says so instead of the step, so nobody waits an hour for something that hangs */
     /* 30 Dec 2026: it stopped, by its own word or without one: it says so and no clock runs. Before: "Takes longer than usual" beside a running clock. */
-    var says = b && b.on ? C.t(C.headOf(b), C.langOf(S.L), {n: NAME, m: C.GEN}) : '';
+    var ns = b && b.on ? C.newsOf(b, C.langOf(S.L), Date.now() + SKEW) : null, says = ns ? ns.head + (ns.sub ? ' · ' + ns.sub : '') : '';
     /* 30 Dec 2026 (night): while it works, the card also says when its last word came ("…, last word 2 min ago") */
-    if (b && b.on && !stop && b.since >= 60) says += ' · ' + C.t('pgAgo', C.langOf(S.L), {t: C.timeOf(b.since, C.langOf(S.L), true)});
     if (b && b.on) return '<button type="button" class="cs-ait is-making' + (stop && !b.wait ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
       '<span class="cs-aim"><small>' + esc(says) + '</small>' + (stop ? '' : '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span>') + '</span><b>' + esc(nm) + '</b></button>';
     /* opened four minutes ago and nothing since: nobody is on it */
@@ -171,9 +170,10 @@
      door to the next one. The rest is one tap away under "See all" (before: eight in a strip that ran out of the box) */
   function plus(wide) { return W.StudioRemix && W.StudioRemix.open ? '<button type="button" class="cs-ait cs-aiplus' + (wide ? ' w' + wide : '') + '" data-h="remix"><span class="bx-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>' + esc(t('more')) + '</b></button>' : ''; }
   function html() {
-    var l = list(), n = Math.min(l.length, ROW); if (!n) return '<section class="cs-ai is-0" hidden></section>';   /* 31 Dec 2026: an empty box says nothing */
-    return '<section class="cs-ai bx-k-violet" aria-label="' + esc(t('title')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > ROW ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
-      '<div class="bx-g cs-aish n' + n + '">' + tiles(l.slice(0, ROW)) + '</div></section>';
+    /* 31 Dec 2026 (late): what is being made or needs the person stands in the report on top, once; this row is what can be watched, and what the report no longer names */
+    var l = list(), up = {}; liveOf().forEach(function (x) { if (x.s.k !== 'done') up[x.j.id] = 1; }); var fr = l.filter(function (j) { return !up[j.id]; }), n = Math.min(fr.length, ROW); if (!n) return '<section class="cs-ai is-0" hidden></section>';   /* 31 Dec 2026: an empty box says nothing */
+    return '<section class="cs-ai bx-k-violet" aria-label="' + esc(t('title')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > n ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
+      '<div class="bx-g cs-aish n' + n + '">' + tiles(fr.slice(0, ROW)) + '</div></section>';
   }
   function open(id) {
     var H = W.StudioHandoff, j = list().filter(function (x) { return x.id === id; })[0]; if (!H || !id) return false;
@@ -185,23 +185,48 @@
   /* ---------- "Your next step" (31 Dec 2026, Emmanuel: "There isn't a clear list of things that you should be doing and going through") ----------
      The one thing to do now, on top of the Studio, with the four steps of every video. One card, never a list: what needs the person first.
      Something nobody touched for four days is not nagged about any more; it stays in the row below. */
-  function nextOf() {
-    var old = get('seen'), best = null, rank = {look: 0, stop: 1, tell: 2, give: 3, done: 4, make: 5};
+  function nextOf() { return liveOf()[0] || null; }
+  /* everything that is going on, what needs the person first */
+  function liveOf() {
+    var old = get('seen'), out = [], rank = {look: 0, stop: 1, tell: 2, give: 3, done: 4, make: 5};
     mine(); JOBS.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).forEach(function (j) {
       var s = C.stepOf ? C.stepOf({state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
       if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && age(j) > 96 * HOUR) return;
-      if (!best || rank[s.k] < rank[best.s.k]) best = {j: j, s: s};
+      out.push({j: j, s: s});
     });
-    return best;
+    return out.map(function (x, i) { return [x, i]; }).sort(function (a, b) { return rank[a[0].s.k] - rank[b[0].s.k] || a[1] - b[1]; }).map(function (x) { return x[0]; });
   }
   function nextHTML() {
     var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' || s.k === 'stop' ? barOf(j) : null, off = !!b && (b.wait || b.silent || b.stopped), bar = '', i;
     for (i = 1; i <= 4; i++) bar += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
     return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
-      '<div><h2>' + esc(off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? w('st_' + b.stage) : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
+      '<div><h2>' + esc(off ? w(C.headOf(b), {m: C.GEN}) : w('nx_' + s.k)) + '</h2><p>' + esc(!b || s.k === 'stop' ? w('nxS_' + s.k) : !off ? C.newsOf(b, L0, Date.now() + SKEW).sub || w('st_' + b.stage) : b.wait && b.back ? w('gnHB', {t: C.hmOf(b.back, L0)}) : w('pgLast', {t: C.hmOf(b.last, L0)})) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
       '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + (b ? w(C.headOf(b), {m: C.GEN}) : w('pa' + s.n))) + '</small></div>' +
       '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
   }
+  /* ---------- the report under it (31 Dec 2026, late, Emmanuel: "There should be an overview of everything that's happening in the backend,
+     like a status report") ---------- every other video with its step, how much is done, the time left or the last word; the texts that are
+     being written; then the assistant's last word and the seconds of the week. One line each, a tap opens it. Only what is known. */
+  var RLIM = 5, FILM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3.500" width="12" height="17" rx="3"/><path d="M10.500 9.500v5l4-2.500z"/></svg>';
+  function rowHTML(x, pics, w, L0) {
+    var j = x.j, s = x.s, b = barOf(j), on = !!(b && b.on), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', off = on && (b.wait || b.silent || b.stopped), ns = on ? C.newsOf(b, L0, Date.now() + SKEW) : {head: w('nx_' + s.k), sub: w(s.k === 'done' ? 'nxS_done' : 'pa' + s.n)}, nm = nameOf(j);
+    if (!on && s.k !== 'done') ns.sub = w('paN', {a: s.n});
+    return '<button type="button" class="cs-nwr" data-h="aiJob" data-id="' + esc(j.id) + '"><span class="cs-nwp"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)">' : '>' + FILM) + '</span><span class="cs-nwx"><small class="cs-nwn"><span>' + esc(nm) + '</span>' + (s.mine ? '<em>' + esc(w('nwYou')) + '</em>' : '') + '</small><b>' + esc(ns.head) + '</b>' + (ns.sub ? '<small>' + esc(ns.sub) + '</small>' : '') + (on && !off ? '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span>' : '') + '</span>' + '<i class="cs-nwg" aria-hidden="true">›</i></button>';
+  }
+  function asksOf() { var H = W.StudioHelper; return H && H.list ? H.list() : []; }
+  function nowHTML() {
+    var l = liveOf(), L0 = C.langOf ? C.langOf(S.L) : 'en', w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, q = WHO ? asksOf() : [], rest = l.slice(1), run = function (x) { var b = barOf(x.j); return !b || !b.on ? 2 : b.wait || b.silent || b.stopped ? 1 : 0; }, P = W.StudioPlan; if (!l.length && !q.length) return '';
+    rest = [0, 1, 2].reduce(function (a, k) { return a.concat(rest.filter(function (x) { return run(x) === k; })); }, []);      /* the box above asks; the report begins with what is being made */
+    var pics = get(PK), last = 0, f = []; l.forEach(function (x) { var b = barOf(x.j); if (b && b.on && b.last > last) last = b.last; });
+    if (LINE && LINE.state === 'on') f.push(w('nwHere')); else if (last) f.push(w('pgLast', {t: C.hmOf(last, L0)}).replace(/\.$/, ''));
+    if (P && P.known && P.known() && !P.get().more) f.push(w('lmLeftA', {l: P.get().left, w: P.get().week}));
+    if (!rest.length && !q.length && !f.length) return '';
+    return '<section class="bx-t bx-low cs-now" aria-label="' + esc(w('nwT')) + '">' + (rest.length || q.length ? '<h2>' + esc(w('nwT')) + '</h2>' : '') + rest.slice(0, RLIM).map(function (x) { return rowHTML(x, pics, w, L0); }).join('') +
+      q.map(function (x) { return '<div class="cs-nwr is-text"><span class="cs-nwp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h8"/></svg></span><span class="cs-nwx"><small class="cs-nwn">' + esc(x.title) + '</small><b>' + esc(x.say) + '</b></span></div>'; }).join('') +
+      (rest.length > RLIM ? '<button type="button" class="cs-nwm" data-h="aiAll">' + esc(w('nwAll', {a: rest.length - RLIM})) + ' ›</button>' : '') + (f.length ? '<p class="cs-nwf">' + f.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</p>' : '') + '</section>';
+  }
+  /* is this video named in the two boxes on top, with nothing over them? (video-ready.js) */
+  function shows(id) { return !D.documentElement.classList.contains('st-paged') && seen() && [].some.call(D.querySelectorAll('.cs-next [data-id],.cs-now [data-id]'), function (e) { return e.getAttribute('data-id') === String(id); }); }
   /* every AI video on one page, three across like the clips */
   function pageHTML() { var l = list(), k = l.length % 3; return tiles(l) + (k ? plus(k === 1 ? 2 : 1) : ''); }
   function page() {
@@ -211,9 +236,10 @@
   function repage() { var P = W.StudioPages, el = P && P.get('aivids'), g = el && el.querySelector('.cs-aig'); if (!g) return; var h = pageHTML(); if (g.__k !== h) { g.__k = h; g.innerHTML = h || '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>'; } }
   LIS.push(repage);
   /* the bars move between two answers of the server */
-  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'); if (!i) return; if (b.stopped || b.wait || b.silent) return tell(); i.style.width = b.pct + '%'; }); }); }, 1000);
+  setInterval(function () { if (JOBS && JOBS.some(function (j) { var b = waits(j) && barOf(j); return b && b.on; }) && (seen() || D.querySelector('.cs-aig'))) JOBS.forEach(function (j) { var b = waits(j) && barOf(j); if (b && b.on) [].forEach.call(D.querySelectorAll('.cs-ait.is-making[data-id="' + j.id + '"],.cs-nwr[data-id="' + j.id + '"]'), function (e) { var i = e.querySelector('.cs-aib i'); if (!i) return; if (b.stopped || b.wait || b.silent) return tell(); i.style.width = b.pct + '%'; }); }); }, 1000);
+  if (W.addEventListener) W.addEventListener('studio-asks', tell);   /* studio/helper.js: a text started, moved on or came back */
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
   /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
   function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
-  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, nowHTML: nowHTML, shows: shows, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

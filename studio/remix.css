@@ -288,7 +288,7 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 .rx-foot .rx-wearclear{display:block;min-height:44px;margin:4px auto 0}
 @media (max-width:380px){
   .rx-opts{flex-direction:column;gap:6px}
-  .rx-opt{min-height:40px}
+  .rx-opt{flex:0 0 auto;min-height:40px}
   .rx-bar.is-way .rx-way{flex:1 0 100%}
 }
 /* a low screen: smaller pictures, and the line that only explains the chosen way of the words is left out (a line that says why
@@ -328,3 +328,6 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 .rx-more{margin-top:14px}.rx-more>div+div{margin-top:8px}.rx-more .rx-set{margin-top:8px}.rx-more .rx-words{display:block}
 .rx-slotw .rx-x{top:8px;right:8px}
 @media (max-width:359px){.rx-page .rx-slot.rx-step,.rx-page .rx-words{padding:10px;gap:9px}.rx-step .rx-sotx b,.rx-w3 .rx-sayq{font-size:16.5px}.rx-page .rx-step .rx-sq{width:46px;height:52px}}
+/* 31 Dec 2026: paste a link (studio/paste-video.js) */
+.rx-lv:empty{display:none}.rx-page .rx-lv-go{background:#6a45d8;color:#fff;box-shadow:none}.rx-lv-s,.rx-lv-now,.rx-lv-ok{margin:8px 4px 0;font-size:15px;line-height:1.4;color:#fff}.rx-lv-now,.rx-lv-ok{margin-top:0;padding:12px 14px;border-radius:14px;background:#1c1f24}
+.rx-lv-in{display:grid;gap:8px;margin-top:8px}.rx-lv-in .ld-field{width:100%;font-size:16px}

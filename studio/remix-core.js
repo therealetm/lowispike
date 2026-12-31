@@ -35,7 +35,7 @@
   var LIMITS = {scenesMin: 2, scenesMax: 4, sec: 8, sayWords: 20, sayChars: 220, actChars: 220, name: 60, gives: 140, hook: 160, why: 260, what: 110, how: 180, lookSay: 140, frame: 300, lookWhy: 120, timed: 80, cuts: 40, hooks: 6, capWords: 4, capChars: 24, faceMin: 400, clipsMin: 1, idea: 200, topic: 80, moves: 12, move: 90, movesClip: 4, prompt: 600,
     transcript: 6000, onscreen: 2000, caption: 600, minWords: 8, about: 600, bio: 200, niche: 120, sample: 300, samples: 5, drafts: 20, things: 12, faces: 2, sources: 30,
     /* 29 Dec 2026 (the room that always has a way): the look line, the words an assistant's job carries, how long a known "off" is believed */
-    wear: 120, jobWords: 2600, offFor: 2 * 3600000};
+    wear: 120, broll: 6 /* 31 Dec 2026 */, jobWords: 2600, offFor: 2 * 3600000};
   var PRICE = {picture: 1, video: 20};   /* shown before anything is spent; the server takes its own numbers (ai-media "credits") */
 
   /* ---------------- the lists the AI may answer from ---------------- */
@@ -157,7 +157,34 @@
   }
 
   /* ---------------- a saved video and its words ---------------- */
-  function linkOf(v) { var m = /https?:\/\/(?:[a-z0-9-]+\.)*(?:tiktok\.com|instagram\.com)\/[^\s<>"']+/i.exec(s(v)); return m ? m[0].replace(/[),.;!?]+$/, '') : ''; }
+  /* 31 Dec 2026 (Emmanuel: "a video that I just saw on TikTok, or even YouTube, or even Instagram, and I want to copy it"): YouTube too */
+  function linkOf(v) { var m = /https?:\/\/(?:[a-z0-9-]+\.)*(?:tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/[^\s<>"']+/i.exec(s(v)); return m ? m[0].replace(/[),.;!?]+$/, '') : ''; }
+  /* a pasted text -> {link} when there is one video in it, {why: 'profile'} for a page that is no single video, {why: 'none'} otherwise */
+  function pasted(v) {
+    var m = /(?:https?:\/\/)?((?:[a-z0-9-]+\.)*)(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)(\/[^\s<>"']*)?/i.exec(s(v)); if (!m) return {why: 'none'};
+    var sub = m[1].toLowerCase(), h = m[2].toLowerCase(), p = s(m[3]).replace(/[),.;!?]+$/, ''), id;
+    if (h === 'youtu.be' || h === 'youtube.com') {
+      id = (h === 'youtu.be' ? /^\/([\w-]{11})(?![\w-])/ : /^\/(?:watch\?(?:[^#]*&)?v=|shorts\/|live\/|embed\/)([\w-]{11})(?![\w-])/i).exec(p);
+      return id ? {link: 'https://www.youtube.com/watch?v=' + id[1]} : {why: 'profile'};
+    }
+    var ok = h === 'tiktok.com' ? /^\/@[^\/]+\/(?:video|photo)\/\d+/i.test(p) || /^\/t\/\w+/i.test(p) || (/^(vm|vt)\.$/.test(sub) && /^\/\w+/.test(p)) : /^\/(?:[\w.]+\/)?(?:reels?|p|tv)\/[\w-]+/i.test(p) || /^\/share\/(?:reel\/|p\/)?[\w-]+/i.test(p);
+    return ok ? {link: 'https://' + sub + h + p} : {why: 'profile'};
+  }
+  /* what the server read of a pasted link -> the card of the Swipe file. j null: it could not be read here, the card keeps the link */
+  function linkCard(j, link, now) {
+    j = j && typeof j === 'object' ? j : {}; var m = /tiktok\.com\/(@[\w.]+)/i.exec(s(link)), h = line(j.handle, 60) || (m ? m[1].replace(/\.$/, '') : ''), au = line(j.author, 80), yt = /[?&]v=([\w-]{11})/.exec(s(link)), sn = seenOf(j.seen), first = function (x) { return s(x).split('\n').map(function (y) { return y.trim(); }).filter(Boolean)[0] || ''; };
+    if (h && h.charAt(0) !== '@') h = '@' + h; var same = au.replace(/^@/, '').toLowerCase() === h.replace(/^@/, '').toLowerCase();
+    var o = {id: 'V' + now.toString(36).toUpperCase() + 'S', ts: now, src: 'share', link: link, creator: [au, h && !same ? h : ''].filter(Boolean).join(' ') || h, handle: h, views: Math.max(0, Math.round(+j.views || 0)),
+      caption: s(j.caption).slice(0, 2200), transcript: s(j.transcript).slice(0, LIMITS.transcript), onscreen: s(j.onscreen).slice(0, LIMITS.onscreen), transcribed: !!j.transcribed, thumb: s(j.thumb) || (yt ? 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg' : ''), strategy: [], why: ''};
+    o.hook = line(first(o.onscreen) || first(o.caption) || first(o.transcript), LIMITS.hook); var k = keepSeen(sn); if (k) o.seen = k; return o;
+  }
+  /* what a card keeps of what was seen: everything but the timed lines (they are its words once more) */
+  function keepSeen(sn) { if (!sn.sec && !sn.frame && !sn.moves.length && !sn.broll) return null; var o = {sec: sn.sec, cuts: sn.cuts, energy: sn.energy, frame: sn.frame, moves: sn.moves}; if (sn.broll) o.broll = sn.broll; return o; }
+  /* what is said about it under the box: 'read' | 'silent' | 'none' (could not be heard here), how many B-rolls, and whether it is long */
+  function tookOf(card) {
+    var w = wordsOf(card), sn = seenOf(card && card.seen), n = words(card && card.transcript);
+    return {k: silent(w) ? 'silent' : enough(w) ? 'read' : 'none', b: silent(w) || !sn.broll ? 0 : sn.broll.length, long: sn.sec > 95 || n / 2.5 > 95};
+  }
   function wordsOf(x) { x = x || {}; return {transcript: text(x.transcript, LIMITS.transcript), onscreen: text(x.onscreen, LIMITS.onscreen), caption: text(x.caption, LIMITS.caption)}; }
   function enough(w) { return !!w && words(w.transcript) + words(w.onscreen) >= LIMITS.minWords; }
   function allWords(w) { return [w.transcript, w.onscreen, w.caption].filter(Boolean).join('\n'); }
@@ -202,6 +229,18 @@
   /* 27 Dec 2026 (evening): how lively a video is, as an instruction for the body; and one move of the body in a few words, or ''
      when it says anything about WHO moved (or anything the app would not say) */
   var ENERGY_P = {calm: 'a calm body, few gestures', even: 'a steady body with a few easy gestures', lively: 'lively, the hands often in the picture', high: 'high energy: big quick gestures, a moving head'};
+  /* 31 Dec 2026 (Emmanuel: "if the video has B-rolls ... then those B-rolls are also extracted"): what is seen while the talking goes on
+     and the talker is not in the picture. Only the idea of it goes on, in words: which thing, what happens. Never who. */
+  var WHO_B = WHO_W.filter(function (w) { return ['black', 'white', 'old', 'thin', 'fat', 'slim'].indexOf(w) < 0; });
+  function brollSay(v) {
+    var x = line(v, LIMITS.move + 60).replace(/\b(?:her|his)\b/gi, 'the').replace(/\b(?:young |old |black |white )*(?:woman|man|girl|boy|lady|guy)\b/gi, 'person').slice(0, 120).trim(), tk = toks(x);
+    return tk.length && !tk.some(function (w) { return WHO_B.indexOf(w) >= 0; }) && !issues(x).length ? x : '';
+  }
+  function brollOf(l, sec) {
+    var out = [], last = -1;
+    (Array.isArray(l) ? l : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), d = num(q && q.sec, 0.3, 60) || 2, w = brollSay(q && q.what); if (t0 == null || t0 <= last || !w || (sec && t0 >= sec) || out.length >= LIMITS.broll) return; last = t0; out.push({t: t0, sec: d, what: w}); });
+    return out;
+  }
   function moveSay(v) { var x = line(v, LIMITS.move), tk = toks(x); return tk.length && !tk.some(function (w) { return WHO_W.indexOf(w) >= 0; }) && !issues(x).length ? x : ''; }
   function seenOf(x) {
     x = x && typeof x === 'object' ? x : {}; var sec = num(x.sec, 1, 600) || 0, last = -1, timed = [], cuts = [];
@@ -213,7 +252,8 @@
     /* what the body, the hands and the head do over the video, in order: [{t, what}] */
     var moves = [], lastM = -1;
     (Array.isArray(x.moves) ? x.moves : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), w = moveSay(q && q.what); if (t0 == null || t0 < lastM || !w || moves.length >= LIMITS.moves || (sec && t0 > sec)) return; lastM = t0; moves.push({t: t0, what: w}); });
-    return {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame), moves: moves};
+    var o = {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame), moves: moves}, br = brollOf(x.broll, sec);
+    if (br.length) o.broll = br; return o;
   }
   /* words per second, and the pace that is: counted, not guessed */
   function wpsOf(w, sec) { var n = words(w && w.transcript); return n >= 4 && sec >= 2 ? Math.round(n / sec * 10) / 10 : 0; }
@@ -269,10 +309,10 @@
     var hook = line(raw.hook, LIMITS.hook), fl = src ? firstLine(src) : '';
     if (src && (!hook || (' ' + toks(all).join(' ') + ' ').indexOf(' ' + toks(hook).join(' ') + ' ') < 0)) hook = fl;
     var look = s(raw.look).toLowerCase();
-    return {hook: hook, hookKind: HOOKS.indexOf(s(raw.hookKind).toLowerCase()) >= 0 ? s(raw.hookKind).toLowerCase() : 'other', why: line(raw.why, LIMITS.why), beats: beats,
+    return Object.assign({hook: hook, hookKind: HOOKS.indexOf(s(raw.hookKind).toLowerCase()) >= 0 ? s(raw.hookKind).toLowerCase() : 'other', why: line(raw.why, LIMITS.why), beats: beats,
       voice: {pace: paceOf(wps) || (PACES.indexOf(s(v.pace).toLowerCase()) >= 0 ? s(v.pace).toLowerCase() : 'medium'), tone: tone.length ? tone : ['direct'], how: line(v.how, LIMITS.how)},
       look: LOOKS.indexOf(look) >= 0 ? look : '', lookSay: line(raw.lookSay, LIMITS.lookSay), sec: sn.sec, wps: wps, cuts: sn.cuts, energy: sn.energy, frame: sn.frame, moves: sn.moves,
-      frameSay: sn.frame && !issues(raw.frameSay).length && !(all && copied(raw.frameSay, all)) ? line(raw.frameSay, LIMITS.frame) : '', free: raw.free === true};
+      frameSay: sn.frame && !issues(raw.frameSay).length && !(all && copied(raw.frameSay, all)) ? line(raw.frameSay, LIMITS.frame) : '', free: raw.free === true}, sn.broll ? {broll: sn.broll} : {});
   }
 
   /* ---------------- the script: new words on the old shape ---------------- */
@@ -381,8 +421,10 @@
   /* the job the person's assistant gets for a video of this room (studio/connect-core.js talkJobOf checks it again on the server).
      o: {text (typed), say ('own' | 'same'), card (the "Like this" video), words, wear, wearPic, lang, n, topic,
      thumb (29 Dec 2026, evening: the video's picture), seen (what was noted while it was watched: its real length, its first picture)} */
+  /* the words a job carries: all of them, or of a long video its beginning and its ending (the middle is what gets left out) */
+  function jobSay(v) { v = text(v, LIMITS.transcript); if (v.length <= LIMITS.jobWords) return v; var a = v.slice(0, 1700), b = v.slice(-860); return a.replace(/[^.!?\u2026]*$/, '').trim().length > 900 ? a.replace(/[^.!?\u2026]*$/, '').trim() + ' \u2026 ' + b.replace(/^[^.!?\u2026]*[.!?\u2026]\s*/, '').trim() : a.trim() + ' \u2026 ' + b.trim(); }
   function talkJob(o) {
-    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), mute = o.format === 'text' && o.make !== 'photo', said = text((mute ? w.onscreen || w.transcript : w.transcript || w.onscreen), LIMITS.jobWords), sn = seenOf(o.seen || (card && card.seen));
+    o = o || {}; var card = o.card || null, typed = text(o.text, LIMITS.prompt), w = wordsOf(o.words), mute = o.format === 'text' && o.make !== 'photo', said = jobSay(mute ? w.onscreen || w.transcript : w.transcript || w.onscreen), sn = seenOf(o.seen || (card && card.seen));
     var mode = typed ? 'typed' : card ? sayMode(o.say) : 'own';
     var link = card ? linkOf(card.link) : '';
     if (mode === 'same' && words(said) < (mute ? 2 : LIMITS.minWords) && !link) mode = 'own';   /* nothing to translate and nothing to listen to */
@@ -393,7 +435,7 @@
     if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
     return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
       say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
-      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more);
+      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more, card && sn.broll && !mute && o.make !== 'photo' ? {broll: sn.broll} : {});
   }
   /* 30 Dec 2026 (Emmanuel: "some of the creators don't even talk"): a saved video with a text on its screen and hardly a word spoken */
   function silent(w) { return !!w && words(w.onscreen) >= 3 && words(w.transcript) < LIMITS.minWords; }
@@ -984,7 +1026,7 @@
     /* 27 Dec 2026 (evening): one screen, a generator */
     /* 31 Dec 2026: the page in three numbered steps and one button that always says what comes next (studio/remix.js) */
     w1T: ['Your selfie', 'Dein Selfie', 'Tu selfi'], w1S: ['A photo of your face', 'Ein Foto von deinem Gesicht', 'Una foto de tu cara'], w1D: ['Done. Tap to change it.', 'Fertig. Zum Ändern tippen.', 'Listo. Toca para cambiarlo.'],
-    w2T: ['Like which video?', 'Wie welches Video?', '¿Como qué vídeo?'], w2S: ['Pick one you saved, or skip this', 'Nimm ein gespeichertes oder lass es weg', 'Elige uno guardado o sáltate esto'],
+    w2T: ['Like which video?', 'Wie welches Video?', '¿Como qué vídeo?'], w2S: ['Pick a saved one, or paste a link', 'Nimm ein gespeichertes oder füg einen Link ein', 'Elige uno guardado o pega un enlace'],
     bSelf: ['Add your selfie', 'Selfie hinzufügen', 'Añadir tu selfi'], bWrite: ['Write what you say', 'Schreib, was du sagst', 'Escribe lo que dices'], bWriteT: ['Write the text', 'Schreib den Text', 'Escribe el texto'], bNext: ['Next: give it to {n}', 'Weiter: an {n} geben', 'Siguiente: dárselo a {n}'], oMore: ['More options', 'Mehr Optionen', 'Más opciones'],
     gYou: ['You', 'Du', 'Tú'], gYouA: ['You: add a selfie', 'Du: ein Selfie hinzufügen', 'Tú: añadir un selfi'], gYouA2: ['You: change your photo', 'Du: dein Foto ändern', 'Tú: cambiar tu foto'],
     gLike: ['Like this', 'Wie dieses', 'Como este'],
@@ -1062,7 +1104,7 @@
     youS: ['One or two photos of your face. A selfie by a window works best.', 'Ein oder zwei Fotos von deinem Gesicht. Ein Selfie am Fenster klappt am besten.', 'Una o dos fotos de tu cara. Un selfi junto a una ventana funciona mejor.'],
     gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
     likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],
-    likeNone: ['You have no saved videos yet. Save one in the Swipe file first.', 'Du hast noch keine gespeicherten Videos. Speichere zuerst eins in der Swipe-Datei.', 'Aún no tienes vídeos guardados. Guarda uno primero en el archivo de swipe.'],
+    likeNone: ['You have no saved videos yet. Paste the link of one you like.', 'Du hast noch keine gespeicherten Videos. Füg den Link von einem ein, das dir gefällt.', 'Aún no tienes vídeos guardados. Pega el enlace de uno que te guste.'],
     fCredits: ['Not enough credits for the rest. Nothing more was taken.', 'Nicht genug Credits für den Rest. Mehr wurde nicht abgezogen.', 'No hay créditos suficientes para el resto. No se cobró nada más.'],
     fOffV: ['AI videos are not switched on yet. Nothing was taken for the video.', 'KI-Videos sind noch nicht eingeschaltet. Für das Video wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada por el vídeo.'],
     gShort: ['That costs {n} credits. You have {c}.', 'Das kostet {n} Credits. Du hast {c}.', 'Cuesta {n} créditos. Tienes {c}.'],
@@ -1120,7 +1162,7 @@
 
   var api = {LANGS: LANGS, LIMITS: LIMITS, PRICE: PRICE, BEATS: BEATS, BEAT: BEAT, HOOKS: HOOKS, PACES: PACES, PACE: PACE, TONES: TONES, TONE: TONE, LOOKS: LOOKS, LOOK: LOOK, KEY: KEY, STAGES: STAGES, FAILS: FAILS, TX: TX,
     READ_SCHEMA: READ_SCHEMA, SCRIPT_SCHEMA: SCRIPT_SCHEMA, line: line, text: text, words: words, capWords: capWords, langOf: langOf, issues: issues, copied: copied,
-    linkOf: linkOf, wordsOf: wordsOf, enough: enough, allWords: allWords, firstLine: firstLine, sources: sources, anyViews: anyViews, picks: picks,
+    linkOf: linkOf, pasted: pasted, linkCard: linkCard, tookOf: tookOf, wordsOf: wordsOf, enough: enough, allWords: allWords, firstLine: firstLine, sources: sources, anyViews: anyViews, picks: picks,
     readPrompt: readPrompt, cleanRead: cleanRead, sceneCount: sceneCount, styleOf: styleOf, scriptPrompt: scriptPrompt, cleanScenes: cleanScenes, sayProblem: sayProblem, seeOf: seeOf,
     framePrompt: framePrompt, clipPrompt: clipPrompt, inRead: inRead, inThing: inThing, inScript: inScript, inFrame: inFrame, inClip: inClip, price: price,
     sceneNew: sceneNew, revive: revive, draftsLoad: draftsLoad, progress: progress, fileName: fileName, t: t, beatName: beatName, lookName: lookName, voiceLine: voiceLine, freeRead: freeRead, NOTHING: NOTHING, looksFor: looksFor,

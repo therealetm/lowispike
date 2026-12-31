@@ -76,7 +76,7 @@ test('every word of the screens is there in English, German and Spanish; the ent
   const CORE = R('studio/remix-core.js'), a = CORE.indexOf('  var TX = {'), all = CORE.slice(0, a) + CORE.slice(CORE.indexOf('\n  };', a)) + UI + HOME + HTML + R('studio/own-key.js');
   for (const k of Object.keys(C.TX)) assert.ok(all.includes('\'' + k + '\''), 'a word nothing shows: ' + k);
   /* empty states say in words what is missing */
-  assert.match(C.t('w2S', 'en'), /Pick one you saved, or skip this/); assert.match(C.t('likeNone', 'en'), /You have no saved videos yet\. Save one in the Swipe file first\./); assert.match(C.t('noViews', 'en'), /No view numbers known yet/);
+  assert.match(C.t('w2S', 'en'), /Pick a saved one, or paste a link/); assert.match(C.t('likeNone', 'en'), /You have no saved videos yet\. Paste the link of one you like\./) /* 31 Dec 2026 */; assert.match(C.t('noViews', 'en'), /No view numbers known yet/);
 });
 
 test('limits: 1 to 4 clips (8, 15, 23, 30 seconds), at most 20 spoken words (8 seconds) a clip', () => {
@@ -649,7 +649,7 @@ test('the first picture follows the winner\'s first frame in WORDS only: never i
   assert.equal(C.inFrame({ look: 'car', nMe: 1 }, 3), null, 'one photo more than the person\'s and the thing\'s is refused');
   assert.equal(C.inFrame({ look: 'own', nMe: 1, show: false }, 3), null, 'one photo more than the person\'s and this video\'s own first picture is refused');
   /* the same request that writes the words down also looks: nothing else is fetched (supabase/functions/studio-ai) */
-  assert.match(SAI, /\.\.\.\(body\.watch === true \? SEEN_ASK : \[\]\),/); assert.match(SAI, /body\.watch === true \? WORDS_SEEN : WORDS/); assert.match(SAI, /const seen = body\.watch === true \? \{ sec:/);
+  assert.match(SAI, /\.\.\.\(body\.watch === true \? SEEN_ASK : \[\]\),/); assert.match(SAI, /body\.watch === true \? WORDS_SEEN : WORDS/); assert.match(SAI, /const seen = body\.watch === true \? seenIn\(r\) : undefined;/); /* 31 Dec 2026: one place for TikTok, Instagram and YouTube. Before: written out here. */
   assert.match(fnBody(UI, 'watch'), /S\.ai\(\{action: 'words', link: d\.src\.link, watch: true\}\)/); assert.match(fnBody(UI, 'watch'), /function \(e\) \{ if \(C\.enough\(w\)\) return w; throw e; \}/, 'if looking fails, the saved words are enough');
   /* said where the video is picked (before: on the page "Why it works") */
   assert.equal(C.t('likeS', 'en'), 'It keeps the place, the way of talking and the moves. The face and the words are yours.'); assert.match(fnBody(UI, 'likeHTML'), /t\('likeS'\)/);
@@ -947,7 +947,7 @@ test('Remake on every saved video opens the one screen with that video in the "L
   assert.match(fnBody(UI, 'from'), /var c = comp\(\); c\.like = String\(id\)\.slice\(0, 80\); c\.cont = ''; c\.mode = 'video'; saveComp\(\); open\(\);/, 'nothing is read, written or spent by opening it');
   assert.match(UI, /W\.StudioRemix = \{open: open, from: from, count: function/); assert.ok(!/pageList/.test(UI), 'the earlier ones are a strip on the one screen');
   /* the same slot from the screen itself: a sheet with the saved videos as a picture grid, strongest first; one tap picks */
-  const lk = fnBody(UI, 'likeHTML'); /* 31 Dec 2026: every video, by playlist (studio/pick-video.js). Before: a grid of thirty here */ const pv = fs.readFileSync(path.join(__dirname, '..', 'studio', 'pick-video.js'), 'utf8'); assert.match(lk, /l = C\.picks\(sw\(\)\)/); assert.match(pv, /S\.cover \? S\.cover\(x\) : ''/, 'the Swipe file\'s own cover'); assert.match(pv, /data-pv="pick" data-v="' \+ esc\(x\.id\) \+ '"/); assert.match(lk, /if \(!l\.length \|\| !W\.StudioPickVideo\) return q\(t\('likeT'\), t\('likeNone'\)\);/);
+  const lk = fnBody(UI, 'likeHTML'); /* 31 Dec 2026: every video, by playlist (studio/pick-video.js). Before: a grid of thirty here */ const pv = fs.readFileSync(path.join(__dirname, '..', 'studio', 'pick-video.js'), 'utf8'); assert.match(lk, /l = C\.picks\(sw\(\)\)/); assert.match(pv, /S\.cover \? S\.cover\(x\) : ''/, 'the Swipe file\'s own cover'); assert.match(pv, /data-pv="pick" data-v="' \+ esc\(x\.id\) \+ '"/); assert.match(lk, /if \(!l\.length \|\| !W\.StudioPickVideo\) return q\(t\('likeT'\), t\('likeNone'\)\) \+ lv;/); /* 31 Dec 2026: with Paste a link (studio/paste-video.js). Before: only the sentence */
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: the same two lines without `SAYNO = false` (a new video starts with no "cannot be translated" line) */
   assert.match(UI, /function likePick\(id\) \{ var c = comp\(\); c\.like = id; c\.cont = ''; if \(likeCard\(\) && C\.silent\(C\.wordsOf\(likeCard\(\)\)\)\) c\.format = 'text'; saveComp\(\); MSG = ''; NEED = ''; SAYNO = false; P\.close\('rx-like'\); paintComp\(\); \}/); assert.match(UI, /if \(k === 'likeOut'\) \{ c\.like = ''; saveComp\(\); MSG = ''; SAYNO = false; return paintComp\(\); \}/);
   assert.match(fnBody(UI, 'likeCard'), /String\(x\.id\) === id && !x\.hide && !x\.gone/, 'a video that was deleted from the Swipe file is not gone by');
@@ -980,7 +980,8 @@ test('what a video remembers across a reload: the request, the length asked for,
 
 test('the public repo: fixture people only, no assistant names, no other site read from here', () => {
   const all = R('studio/remix-core.js') + UI + CSS + R('scripts/sync-remix-core.cjs') + R('studio/mp4-join-core.js');
-  assert.ok(!/youtube|youtu\.be/i.test(all), 'TikTok and Instagram links only, as the Swipe file takes them');
+  /* 31 Dec 2026 (Emmanuel: "or even YouTube, or even Instagram, and I want to copy it"): a YouTube link may be pasted too. Before: TikTok and Instagram only. Nothing is read from there by the page: the link goes to the Studio's own server. */
+  assert.ok(!/fetch\([^)]*youtu/i.test(all), 'no other site is read from here');
   /* 27 Dec 2026 (evening): the stylesheet of the one screen has one @keyframes (the waiting picture); it joins the CSS words that are no names */
   for (const m of all.matchAll(/@[a-z0-9_.]{3,}/gi)) assert.ok(/\.example$/.test(m[0]) || /^@(media|ts-nocheck|supports|keyframes)/.test(m[0]), m[0]);
   /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: no model name anywhere in the

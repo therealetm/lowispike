@@ -284,8 +284,10 @@
     if (cont) return you + '<div class="rx-slotw"><span class="rx-slot rx-step bx-t bx-low bx-k-violet has" role="img" aria-label="' + esc(t('gContBar')) + '">' + no(2, true) + '<span class="rx-sotx"><b>+8 s</b><small>' + esc(t('gContBar')) + '</small></span><span class="rx-sq" data-file="pic:' + cont.id + ':0"></span></span>' +
       '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div>';
     return you + '<div class="rx-slotw">' + step(2, 'data-rx="like"', !!card, !!f.length && !hasSay(), t('w2T'), card ? C.line(card.hook || card.creator || t('gLike'), 60) : t('w2S'), card ? '<span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span>' : plus, t(card ? 'gLikeA2' : 'gLikeA')) +
-      (card ? '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button>' : '') + '</div>';
+      (card ? '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button>' : '') + '</div><div class="rx-lv">' + (LV() ? LV().html(card) : '') + '</div>';
   }
+  /* 31 Dec 2026 (studio/paste-video.js): a link pasted here is read by itself, and its video is chosen */
+  function LV() { return W.StudioPasteVideo; }
   /* what most people never need: another sort of video, place, clothes, photo or length. Folded away; everything has a sensible answer already */
   function optsHTML() { return contOf() ? '' : '<div class="bx-g">' + spotSlot() + wearSlot() + '</div>' + (route() === 'assistant' && !mute() ? '<div class="rx-bar rx-set">' + segLen() + '</div>' : '') + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : ''); }
   /* two sorts, side by side: you talk, or nobody talks and the text says it */
@@ -481,6 +483,7 @@
     var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
     if (SENDING || !gate()) return;
     if (!faces().length) { say('', 'you'); return pageYou(); }      /* 31 Dec 2026: the button says "Add your selfie", so it opens that */
+    if (LV() && LV().busy()) return say(LV().wait());
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
     var body = bodyNow();
     if (!body.like && C.words(body.text) < 2) { say(t(mute() ? 'needTs' : 'needIdea')); if (f) f.focus(); return; }
@@ -1087,10 +1090,14 @@
   var LIKE = {pl: '', n: 0};
   function likeHTML() {
     var ids = {}, l = C.picks(sw()); l.forEach(function (x) { ids[x.id] = 1; });
-    if (!l.length || !W.StudioPickVideo) return q(t('likeT'), t('likeNone'));
-    return q(t('likeT'), t('likeS')) + '<p class="rx-fine">' + esc(t(C.anyViews(l) ? 'strong' : 'noViews')) + '</p>' + W.StudioPickVideo.html({pl: LIKE.pl, n: LIKE.n, on: comp().like, only: function (x) { return ids[String(x.id)]; }});
+    var lv = LV() ? '<div class="rx-lv">' + LV().html(null) + '</div>' : '';
+    if (!l.length || !W.StudioPickVideo) return q(t('likeT'), t('likeNone')) + lv;
+    return q(t('likeT'), t('likeS')) + lv + '<p class="rx-fine">' + esc(t(C.anyViews(l) ? 'strong' : 'noViews')) + '</p>' + W.StudioPickVideo.html({pl: LIKE.pl, n: LIKE.n, on: comp().like, only: function (x) { return ids[String(x.id)]; }});
   }
   function likePick(id) { var c = comp(); c.like = id; c.cont = ''; if (likeCard() && C.silent(C.wordsOf(likeCard()))) c.format = 'text'; saveComp(); MSG = ''; NEED = ''; SAYNO = false; P.close('rx-like'); paintComp(); }
+  /* a pasted video: it says the same words, in the person's language, and somebody talks in it unless nobody does in the original */
+  function likePasted(id) { var c = comp(); c.say = 'same'; c.mode = 'video'; c.format = 'talk'; c.n = 0; likePick(id); }
+  function pastePaint() { paintComp(); var pg = body('like', null); if (pg) pg.innerHTML = likeHTML(); }
   function pageLike() { LIKE = {pl: '', n: 0}; page('like', null, likeHTML()); }
 
   /* ---------------- Change the words: the scenes' words, the look, another hook ----------------
@@ -1302,6 +1309,6 @@
   /* a keyboard with keys: Ctrl or Cmd and Enter sends */
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target && e.target.id === 'rxText') { e.preventDefault(); send(); } });
 
-  W.StudioRemix = {open: open, from: from, count: function () { return drafts().length; }, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); },
+  W.StudioRemix = {open: open, from: from, count: function () { return drafts().length; }, paste: {pick: likePasted, paint: pastePaint}, title: function () { return t('rowT'); }, sub: function () { return t('rowS'); },
     _poll: function (ms) { POLL = ms; }, _find: function (ms) { FIND = ms; }, _fresh: function (ms) { FRESH = ms; }, _noStore: function () { return noStore; }};
 })(window, document);

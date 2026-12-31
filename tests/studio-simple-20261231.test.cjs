@@ -49,3 +49,13 @@ test('a preview has two answers; translate and rewrite are done at once', () => 
   const p = HO.slice(HO.indexOf('function prevHTML('), HO.indexOf('function canLook(')); assert.ok(p.indexOf("btn('yes'") < p.indexOf("btn('wrong'") && p.indexOf("btn('wrong'") < p.indexOf('<details')); assert.equal((p.slice(0, p.indexOf('<details')).match(/btn\('/g) || []).length, 2);
   assert.match(HO, /if \(k === 'remix'\) return quick\(\{kind: 'remix'\}\);/); assert.match(HO, /esc\(t\('txBack'\)\)|P\.push\(TSID/, 'Back is Back');
 });
+
+test('right before a video only what it needs is asked, and a tapped place counts without a second tap', () => {
+  const ME = R('studio/me.js');
+  assert.match(ME, /pk: o\.place === true \? '' : 'kitchen'/, 'no place looks chosen before it is tapped');
+  assert.match(ME, /if \(ST\.ask && !ME\.sample\) return o \+ '<\/section>';/, 'the own voice is not asked for here');
+  assert.match(ME, /return keepPlace\(\)\.then\(function \(ok\) \{ if \(ok && ST\) finish\(\{alone: false\}\); \}\);/, 'Go on keeps the tapped place first');
+  const src = ME.match(/function keepPlace\(\) \{[\s\S]*?\n  \}/)[0], C = require('../studio/connect-core.js'), run = (ST, ME2) => { const sent = []; new Function('ST', 'ME', 'C', 'newId', 'work', 'set', 'return (' + src + ')()')(ST, ME2, C, () => 'p-0a1b2c3d', (a, p) => p, o => { sent.push(o); return Promise.resolve(true); }); return sent; };
+  for (const k of ['kitchen', 'car', 'living', 'gym', 'outside']) { const s = run({ askP: true, pk: k }, { places: [] }); assert.equal(s.length, 1); assert.equal(C.placesOf(s[0].places).length, 1, k + ' is a place the server takes'); assert.equal(s[0].place, 'p-0a1b2c3d'); }
+  assert.equal(run({ askP: true, pk: '' }, { places: [] }).length, 0, 'nothing tapped, nothing stored'); assert.equal(run({ askP: true, pk: 'other' }, { places: [] }).length, 0); assert.equal(run({ askP: true, pk: 'car' }, { places: [{ id: 'x' }] }).length, 0, 'a saved place stays');
+});

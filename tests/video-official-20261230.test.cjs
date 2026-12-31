@@ -117,7 +117,7 @@ test('E: "stuck" at the function: kept with why, the phone is told once for a st
 test('E: the page and the tile of a video that stopped: no spinner, no clock, no "a little longer"; what it said, one button, what is there', () => {
   const st = body(HO, 'stopHTML'); assert.doesNotMatch(st, /SPIN|hoClock|ho-bar|ho-steps|pgLate/); assert.match(st, /lead\('pgStop'\)/); assert.match(st, /esc\(b\.why\)/); assert.match(st, /t\('pgHere'\)/); assert.match(st, /goPart\(j\)/); assert.match(st, /if \(!b\.stopped\) return lead\('pgOpened'\)/);
   assert.match(body(HO, 'makeHTML'), /if \(b\.stopped \|\| b\.opened\) return stopHTML\(j, b\);/); assert.match(body(HO, 'goBtn'), /data-ho="open" href="' \+ esc\(H\.open\)/); assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/, 'the tap copies the text and opens (30 Dec 2026: and the page remembers that the person went)');
-  assert.match(body(HO, 'tock'), /if \(x\.stopped \|\| x\.opened \|\| x\.wait\) \{ paint\(\); return address\(\); \}/); assert.match(body(HO, 'line'), /b\.stopped \? t\('pgStop'\)/);
+  assert.match(body(HO, 'tock'), /if \(x\.stopped \|\| x\.opened \|\| x\.wait\) \{ paint\(\); return address\(\); \}/); assert.match(body(HO, 'line'), /b\.stopped \? t\(C\.capOf\(b\.why\) === 'six' \? 'gnT' : 'pgStop'/);
   assert.match(SH, /\(stop \? '' : '<span class="cs-aib">/, 'no bar and no clock on the tile'); assert.doesNotMatch(SH.slice(SH.indexOf('function tile'), SH.indexOf('function nextOf')), /cs-aiw"><span class="st-spin/, 'and no spinner where nobody began'); assert.doesNotMatch(SH, /age\(j\) < FRESH && !idle/);
 });
 

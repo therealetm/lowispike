@@ -264,7 +264,7 @@ function storeOf(uid: string, owner: boolean) {
     answer: (id: string, o: Row) => answerFor(uid, id, o),
     jobStatus: async (id: string, wait: number) => { const j = await waitFor(uid, id, wait); if (j && !j.me) j.me = await meRow(uid); if (j && CC.isApproved(j)) j.approved = await approvedIn(uid, j); return j; },
     voices: async (id: string, o: { list: Row[]; picked: string }) => { const j = await jobOf(uid, id); return j && CC.OPEN_STATES.indexOf(String(j.state)) >= 0 ? voicesIn(uid, j, o) : null; },
-    jobProgress: (id: string, o: Row) => UUID.test(id) ? stepOf(uid, id, { stage: String(o.stage), why: String(o.why || ""), left: o.left ?? null, done: o.done ?? null, of: o.of ?? null }) : Promise.resolve(null),
+    jobProgress: async (id: string, o: Row) => o.route && UUID.test(id) ? await jobOf(uid, id).then(async (j) => j ? { state: j.state, route: await routeIn(uid, j, "", o.route as Row) } : null) : UUID.test(id) ? stepOf(uid, id, { stage: String(o.stage), why: String(o.why || ""), left: o.left ?? null, done: o.done ?? null, of: o.of ?? null }) : Promise.resolve(null),
     deliver: async (jobId: string, o: Row) => {
       const job = await jobOf(uid, jobId); if (!job || job.state === "posted") return { error: "gone" };
       const prefix = uid + "/" + jobId + "/", files: Row[] = [];
@@ -310,6 +310,19 @@ async function begun(uid: string, id: string): Promise<void> {
   } catch (_e) { /* the work goes on without a message */ }
 }
 const usual = async (): Promise<number> => Number(((await call("studio_job_expect", {}).catch(() => null)) as Row | null)?.official) || 900;
+/* 31 Dec 2026, evening (DECISIONS.md "As few and as long clips as the tool can make"): what the assistant's video tool can do, told before the
+   first clip. The app cuts the words by it; a tool that cannot let the words drive the picture stops the job before a second is used. */
+const talkOf = async (uid: string): Promise<Row> => (await call("studio_talk_route", { p_uid: uid, p_set: null }).catch(() => null) || {}) as Row;
+async function routeIn(uid: string, job: Row, u: string, said: Row): Promise<Row> {
+  const ps = CC.partsNow(job) as Row | null; if (!ps || job.state !== "approved") return { error: "no_parts", note: "This is only for an approved talking video." };
+  const talk = await talkOf(uid), x = CC.routeFrom({ ...job, talk }, said, talk) as Row;
+  if (x.missing) return { error: "route_not_told", note: CC.routeAsk(x.missing) };
+  if (x.error) return { error: String(x.error), note: "A part of this cut has passed already, so the length works. Keep the parts as they are." };
+  if (x.silent) { await stepOf(uid, String(job.id), { stage: CC.STUCK, why: CC.ROUTELESS, left: null, done: null, of: null }); return { stopped: true, shown: "The app tells your person that your video tool cannot do this. Generate nothing and send nothing put together. Say it in this chat too, in one sentence. You find a way that can? Open the same address again with it." }; }
+  if (x.route) { const r = await call("studio_job_route", { p_uid: uid, p_id: job.id, p_route: x.route }) as Row | null; if (!r || r.error) return { error: String(r?.error || "gone"), note: "Open the job once more." }; job.reports = { ...((job.reports || {}) as Row), route: r.route }; }
+  const now = CC.partsNow(job) as Row; await stepOf(uid, String(job.id), { stage: "video", why: "", left: null, done: now.ok, of: now.of });
+  return { note: CC.routeSay(CC.routeOf(job) || {}, now), parts: (CC.officialPart(u, CC.jobItem(job)) as Row).parts };
+}
 async function stepOf(uid: string, id: string, o: { stage: string; why: string; left: unknown; done: unknown; of: unknown }): Promise<Row | null> {
   const r = await call("studio_job_progress", { p_uid: uid, p_id: id, p_stage: o.stage, p_left: o.left, p_done: o.done, p_of: o.of, ...(o.stage === CC.STUCK ? { p_why: o.why || null } : {}) }) as Row | null;
   if (r?.state === "approved") await begun(uid, id);
@@ -458,13 +471,15 @@ async function clipsIn(uid: string, job: Row, dir: string, ph: string, files: Ro
   const ps = CC.partsNow(job) as Row | null;
   if (ps) {
     const all = ps.list as Row[], f = got[0], k = Number((CC.CLIP.exec(String(f.name)) as RegExpExecArray)[1]), mine = all.find((x) => x.n === k);
+    if (ps.told !== true) return { error: "route_not_told", why: CC.routeAsk(["tool", "longest", "speaks"]), bad: { error: "route_not_told", note: CC.routeAsk(["tool", "longest", "speaks"]) } };
     if (got.length > 1) return { error: "one_part", why: "One part at a time, each with its own check." };
     if (!mine) return { error: "which_clip", why: "This video has " + ps.of + " parts: clip-1.mp4 to clip-" + ps.of + ".mp4. Open the job: \"parts\" says which words belong to which." };
     const x = await filmIn(String(f.path)), bad = CC.filmGate(job.payload, "video", x.size, x.film) as Row | null; if (bad) return { error: bad.error, why: bad.note, bad };
     const c = CC.partCheckOf(part, x.film) as Row; if (c.missing) return { error: "part_not_checked", why: CC.partAsk(c.missing), bad: { error: "part_not_checked", note: CC.partAsk(c.missing), missing: c.missing } };
     if (c.ok === true) { const r = await call("studio_job_clip", { p_uid: uid, p_id: job.id, p_n: k, p_name: f.name, p_sec: Number(x.film?.sec) || 0, p_of: ps.of }) as Row | null; if (!r || r.error) return { error: String(r?.error || "gone"), why: "Open the job once more." }; }
     const w = await call("studio_job_check", { p_uid: uid, p_id: job.id, p_n: k, p_check: c, p_of: ps.of }) as Row | null; if (!w || w.error) return { error: String(w?.error || "gone"), why: "Open the job once more." };
-    const say = CC.partSay(c, { n: k, tries: w.tries }, ps.of) as string;
+    const rt = CC.routeOf(job) as Row | null, say = CC.partSay(c, { n: k, tries: w.tries, long: !!rt && rt.test === true && ps.ok === 0 && Number(rt.max) > CC.PART.proven }, ps.of) as string;
+    if (c.ok === true && rt) { const l = CC.learnt({ ...job, talk: await talkOf(uid) }, k, x.film?.sec) as Row | null; if (l) await call("studio_talk_route", { p_uid: uid, p_set: l }).catch(() => null); }      /* how long one clip can really be, for the next video */
     if (c.ok !== true) return { error: "part_does_not_fit", why: say, bad: { error: "part_does_not_fit", part: k, tries: w.tries, tries_at_most: CC.PART.tries, note: say } };
     const open1 = all.filter((y) => y.n !== k && y.ok !== true);
     return { state: job.state, now: CC.nowOf(job), kept: [f.name], clips_here: ps.of as number - open1.length, clips_needed: ps.of, say: say + (open1.length ? " Next: part " + open1[0].n + "." : " Every part has passed: join them whole and send official.mp4."), ...(open1.length ? { next_part: { part: open1[0].n, say: open1[0].say } } : {}) };
@@ -495,6 +510,7 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
     gate = CC.gateOf(job.payload, await meRow(uid), here.concat(o.images.map((u, i) => named(i) || "still-" + u)), o.checked, "preview", o.report || {}) as Row | null;      /* 30 Dec 2026: and its spoken words */
   }
   if (film && ph === "official") gate = CC.gateOf(job.payload, null, [], o.checked, "official") as Row | null;      /* night: a finished talking video whose speech was made in it; 30 Dec 2026: a food video that is the approved one */
+  let looked: Row = {}; if (sum && !gate) { const w = CC.wholeCheckOf(o.part, whole) as Row; if (w.ok !== true) return { error: "official_not_in_sync", why: w.note, bad: { error: w.missing ? "official_not_looked_at" : "official_not_in_sync", note: w.note } }; looked = { sync: w.sync }; }      /* 31 Dec 2026: the joined one too: start, middle and end */
   if (gate) { const pics = files.filter((f) => f.kind !== "video"); if (!pics.length && !o.images.length) return { error: "not_checked", why: gate.say, gate }; files.splice(0, files.length, ...pics); }
   if (film && !gate) for (const f of files) if (f.kind === "video") { const x = await filmIn(String(f.path)); long = Number(x.film?.sec) || long; const bad = x.size ? CC.filmGate(job.payload, ph, x.size, x.film, whole) as Row | null : null; if (bad) return { error: bad.error, why: bad.note, bad }; }
   if (film && !gate) await call("studio_job_progress", { p_uid: uid, p_id: job.id, p_stage: "uploading", p_left: null, p_done: null, p_of: null });
@@ -513,7 +529,7 @@ async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[];
   /* 30 Dec 2026: the length is measured here, never taken from the assistant; need: the video seconds the finished one will use */
   const meas: Row = phase === "still" || !long ? {} : { film: long }; if (phase === "preview") meas.need = (CC.needOf({ payload: job.payload, reports: { preview: meas } }) as Row).need;
   const was = ((job.reports || {}) as Row).preview as Row | undefined, same: Row = phase === "official" && was?.voice && !(o.report || {}).voice && !CC.isMute(job.payload) ? { voice: was.voice, voice_kind: was.voice_kind || "fitting" } : {};      /* 31 Dec 2026: the approved voice needs no second telling */
-  const r = await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: phase, p_files: files, p_report: { ...same, ...(o.report || {}), ...meas } }) as Row | null;
+  const r = await call("studio_job_deliver", { p_uid: uid, p_id: job.id, p_phase: phase, p_files: files, p_report: { ...same, ...(o.report || {}), ...meas, ...looked } }) as Row | null;
   if (!r || r.error) return { error: String(r?.error || "gone") };
   /* the voice of this video is the voice of the next one */
   const rep = (o.report || {}) as Row;
@@ -828,6 +844,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     }
     if (act === "progress") {
       const stage = CC.stageOf(arg("stage")) as string; if (!stage) return passOut(400, { error: "which_step", note: "stage is one of: " + CC.WORK.concat([CC.STUCK]).join(", ") + ". " + CC.STUCK + " needs why=<one plain sentence>." });
+      if (arg("longest") || arg("speaks")) { const r = await routeIn(uid, job, CC.passUrl(URL0, token) as string, { tool: arg("tool"), longest: arg("longest"), speaks: arg("speaks") }); return passOut(r.error ? 422 : 200, r.error ? r : { ok: true, stage, state: job.state, ...r }); }
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
       const r = await stepOf(uid, str(job.id), { stage, why: CC.plainOf(arg("why") || arg("reason") || arg("note"), CC.LIMITS.why) as string, left: left == null ? null : left * 60, done: whole("done"), of: whole("of") });
       if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: CC.capOf(arg("why")) === "hour" ? "The app shows a break and rings nobody. Say when you go on with left_minutes=<minutes>. Come back by yourself then, open this job's address and make what is missing." : "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
@@ -973,16 +990,16 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
     if (b.action === "jobs_pull") {
-      const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]), hour = await call("studio_hour_get", { p_uid: me.uid }).catch(() => null);
+      const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]), [hour, talk] = await Promise.all([call("studio_hour_get", { p_uid: me.uid }).catch(() => null), talkOf(me.uid)]);
       const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || "")).concat(CC.clipsOf(j).map((c: Row) => me.uid + "/" + j.id + "/" + c.name))));
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
         j.clips = CC.clipsOf(j).map((c: Row) => ({ ...c, url: at[me.uid + "/" + j.id + "/" + c.name] || "" }));
-        const pt = CC.partsShort(j) as Row | null; if (pt) j.parts = pt; if (j.reports) delete (j.reports as Row).checks;      /* 31 Dec 2026: which parts of a talking video have passed */
-        j.sec = CC.secOf(j);      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
+        j.talk = talk; const pt = CC.partsShort(j) as Row | null; if (pt) j.parts = pt; if (j.reports) delete (j.reports as Row).checks;      /* 31 Dec 2026: which parts of a talking video have passed */
+        j.sec = CC.secOf(j); delete j.talk;      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
         /* the spoken text of a preview is for the assistant that finishes the video; since the text picker (30 Dec 2026,
            night) the person sees their own words on their own page too: as j.words, not inside the reports */
-        const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
+        const reps = (j.reports || {}) as Row; if (!CC.isMute(p)) delete reps.route; for (const k of ["preview", "official"]) { const x = reps[k] as Row | undefined; if (x) delete x.sync; if (x && x.words) { if (!j.words) j.words = String(x.words); const y = { ...x }; delete y.words; reps[k] = y; } }
         /* the page needs who said it first, and the whole text of each script: the picker shows it before anything is made */
         j.payload = { flow: p.flow, make: p.make, lang: p.lang, place: p.place, app: !!p.app, pick: CC.pickOf(j), ...(typeof p.broll_n === "number" ? { broll_n: CC.rollN(p) } : {}), ...(p.broll_mode ? { say: p.say, broll_mode: p.broll_mode, broll: p.broll || [] } : {}) /* 31 Dec 2026: its B-rolls stand on the page before the yes */, ...(CC.isMute(p) ? { format: "text", burn: p.burn !== false, words: String(p.text || (p.say === "same" ? (p.like as Row | null)?.said : "") || "").slice(0, 700) } : {}), scripts: (Array.isArray(p.scripts) ? p.scripts as Row[] : []).map((x) => ({ id: x.id, creator: x.creator, handle: x.handle, link: x.link, views: x.views, hook: x.hook, spoken_seconds: x.spoken_seconds, script: String(x.script || "").slice(0, 2600) })) };
       });

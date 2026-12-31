@@ -433,7 +433,7 @@ Mini courses (30 Dec 2026): `tests/mini-course-20261230.test.cjs`, `tools/sqltes
 
 The same meal twice (31 Dec 2026): `tests/photo-penalty-20261231.test.cjs`, `tools/sqltest/photo_penalty.mjs` (the SQL on a real Postgres in memory, with the live rule on `profiles`); walked in Chromium as the owner and as the person at 390x844 (EN) and 320x568 (DE), with a first delete that fails.
 
-Parts of a talking video (31 Dec 2026): `tests/talk-parts-20261231.test.cjs`, `tools/sqltest/studio_parts.mjs` (real Postgres in memory); the join command tried with real files of 24 pictures a second; walked in Chromium at 390x844 (EN) and 320x568 (DE).
+Parts of a talking video (31 Dec 2026): `tests/talk-parts-20261231.test.cjs`, `tools/sqltest/studio_parts.mjs` (real Postgres in memory), with the acceptance run of a 60-second text (evening); the join command tried with real files of 24 pictures a second; walked in Chromium at 390x844 (EN) and 320x568 (DE).
 
 Instant things and the daily share (30 Dec 2026, evening): `tests/instant-ai-20261230.test.cjs` (the instant road of `helper.ts`, texts, the queue, against a pretend Google), `tests/daily-share-20261230.test.cjs` (the photo check on the server, `ai-share.js` on a pretend page, the words of the waiting line), `tools/sqltest/ai_share.mjs` (the SQL). In the browser: `tools/e2e/studio-phone.mjs` takes `google: (ask) => answer | {http: 429}` as the pretend instant AI; without it the server has no key and everything goes to the pretend assistant.
 

@@ -6238,3 +6238,15 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - Before the yes the page says that a part that does not fit uses its seconds again.
 - The limit of it: the app cannot see lips. The moments are the assistant's own word; the person's eye stays the last check.
 - An answer never calls a file that is here "missing": `not_told_yet` asks only for numbers and names.
+
+## 31 Dec 2026 (evening): As few and as long clips as the tool can make
+
+**Status:** Accepted (owner's fix order, 31 Dec 2026: "the FEWEST, LONGEST talking generations the route allows", split by a measured maximum, "never an assumed one")
+
+- Replaces the parts of about 12 seconds. One clip for the whole text if it fits; else the fewest parts, cut at the ends of sentences, about equally long.
+- Before the first clip the assistant tells which tool speaks, the longest speaking clip it offers, and whether the words drive the picture. No part is taken before that.
+- The test costs nothing extra: nobody made a clip of that length yet, so part 1 is made that long and is test and first part in one. What it really had is measured by the server and kept for the person's next videos. Refused or cut short: the assistant tells the length that works and the words are cut anew. Twice out of step at an untried length: back to 19 seconds.
+- 19 seconds is the longest that was really made so far (31 Dec 2026). It is only used for the plan before the yes while nothing is measured; the page says that it may be fewer clips.
+- A tool that only makes a voice beside a moving picture stops the job before a second is used, and the person reads that in their language.
+- A longer clip needs more moments in its check (one for every 4 seconds). The joined video is looked at once more: start, middle, end.
+- A video whose parts were already under way keeps the cut it began with.

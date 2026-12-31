@@ -729,3 +729,4 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 
 - Studio, "Scan yourself" (31 Dec 2026, `studio/scan.js`): from step 1 of "Make a video" and from "You in your videos". Page `scan` (start, your pictures, character sheet, more), page `scancam` (the camera).
 - Studio, "How you talk" (31 Dec 2026, `studio/talk.js`): from "Sound like me" in "Make a video" and from "You in your videos". Page `talk`.
+- **`handoff-review` The pictures** and **`handoff-voice` The voice** (31 Dec 2026), both behind "Change something" on "From the assistant": all pictures with one button that lets the assistant check them all; the preview's sound, how it should sound, own words, and the door to The text (which also takes a pasted link). While the finished video is made its clips stand under the steps, a tap plays one.

@@ -51,20 +51,19 @@ test('replacements land in the same slots: a file sent again under its name take
   const doc = C.passDoc('https://x.test/fn/studio-mcp', 'tok', { minutes: 60, jobs: [C.jobItem(job({ state: 'queued' }))] });
   assert.match(JSON.stringify(doc), /takes the place of the old one/);
   const hand = R('studio/handoff.js');
-  assert.match(hand, /reps\.retry = \{n:/, 'the page keeps the retry with the job after sending it');
+  /* 31 Dec 2026: the assistant looks at them itself; the page keeps the wish with the job. Before: reps.retry with the marked ones. */ assert.match(hand, /reps\.change = Object\.assign\(\{n:/, 'the page keeps the wish with the job after sending it');
   assert.match(hand, /function retried\(j\)/, 'the page can tell the retried preview from the first one');
   assert.match(hand, /rvDone/, 'and says "Retried and finished"');
 });
 
 /* 31 Dec 2026: the check is behind "Change something"; nobody has to skip it any more. Before: a button for it and one to skip it beside Approve. */
-test('approve is blocked while a picture is marked wrong; without marks one tap on Approve is enough', () => {
+test('nobody marks pictures any more: one tap on Approve is enough, and one button lets the assistant check them all', () => {
   const hand = R('studio/handoff.js');
-  assert.match(hand, /approveBlocked\) \{ me\.msg = t\('rvBlock'\)/, 'yes() refuses while a wrong mark stands');
+  /* 31 Dec 2026, later (Emmanuel: having to do it manually is tedious). Before: a wrong mark blocked Approve. */ assert.doesNotMatch(hand, /approveBlocked|rvBlock|data-rv=\"mark\"/); assert.match(hand, /\['pics'\], note: r\.note/, 'one wish: look at all of them');
   assert.match(hand, /\['review', 'chPics'\]/, 'the review opens from Change something'); assert.match(hand, /if \(k === 'review'\) return review\(\)/);
   assert.doesNotMatch(hand, /rvSkip|skiprev/); assert.strictEqual(C ? C.TX.rvSkip : undefined, undefined);
   /* 31 Dec 2026 (Emmanuel: "Nothing there works ... Let me just see all the pictures in one view. Click on the one that looks wrong"). Before: one by one with a swipe. */
-  assert.match(hand, /data-rv="mark" data-v="' \+ esc\(f\.name\)/, 'a tap on a picture marks it'); assert.match(hand, /if \(r\.marks\[v\] === 'wrong'\) delete r\.marks\[v\]/, 'a second tap takes it back');
-  assert.match(hand, /data-rv="big"/, 'the corner button shows one large');
+  assert.match(hand, /data-rv="big"/, 'a tap shows one large');
 });
 
 test('the signature is saved from kept and wrong, and included in the next job payload', () => {

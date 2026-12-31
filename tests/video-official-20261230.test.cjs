@@ -99,6 +99,7 @@ test('E: the clock counts words, not visits: ten quiet minutes and "stuck" are a
   x = b({ official_started_at: a(5), progress: { stage: 'picked_up', at: a(5), by: 'open' } }); assert.deepEqual([x.on, x.opened, x.stopped], [false, true, false]); x = b({ official_started_at: a(3), progress: { stage: 'picked_up', at: a(3), by: 'open' } }); assert.equal(x.on, true, 'four minutes are given');
   x = b({ official_started_at: a(5), progress: { stage: 'picked_up', at: a(5) } }); assert.equal(x.opened, true, 'a row of the older database: both times are the same'); x = b({ official_started_at: a(5), progress: { stage: 'picked_up', at: a(4.5), by: 'say' } }); assert.equal(x.opened, false, 'it said so itself');
 });
+/* 31 Dec 2026: the limit of an hour is a break: it rings nobody and has its own page (six-clips-20261231). Before: every stop rang once. */
 test('E: "stuck" at the function: kept with why, the phone is told once for a stop, and the next word clears it', async () => {
   const { webcrypto: C } = require('crypto'), kp = await C.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), dh = await C.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const b64 = b => Buffer.from(b).toString('base64url'); KEYS.N1_VAPID_JWK = JSON.stringify(await C.subtle.exportKey('jwk', kp.privateKey)); KEYS.N1_VAPID_PUB = b64(await C.subtle.exportKey('raw', kp.publicKey));
@@ -111,12 +112,12 @@ test('E: "stuck" at the function: kept with why, the phone is told once for a st
       await say('stuck', '&why=' + enc('Still nothing.')); await wait(); assert.equal(db.pushed.length, n0 + 1, 'the same stop rings nobody twice'); await say('video', '&done=4&of=14'); assert.equal(CC.barOf(db.jobs[0], Date.now()).stopped, false);
     });
   } finally { delete KEYS.N1_VAPID_JWK; delete KEYS.N1_VAPID_PUB; }
-  for (const w of ['blocked', 'cannot continue', 'waiting for user']) assert.ok(typeof CC.stageOf(w) === 'string', w); assert.equal(CC.stageOf('blocked'), 'stuck'); assert.match(SQL, /told < 3/); assert.match(FN, /if \(r\?\.tell === true\) await toPhones\(uid,/); assert.match(FN, /async function toPhones\([\s\S]{0,900}quiet\(local\(now, p\.tz, p\.tzo\)\.h/, 'never at night');
+  for (const w of ['blocked', 'cannot continue', 'waiting for user']) assert.ok(typeof CC.stageOf(w) === 'string', w); assert.equal(CC.stageOf('blocked'), 'stuck'); assert.match(SQL, /told < 3/); assert.match(FN, /if \(r\?\.tell === true && cap !== "hour"\) await toPhones\(uid,/); assert.match(FN, /async function toPhones\([\s\S]{0,900}quiet\(local\(now, p\.tz, p\.tzo\)\.h/, 'never at night');
 });
 test('E: the page and the tile of a video that stopped: no spinner, no clock, no "a little longer"; what it said, one button, what is there', () => {
   const st = body(HO, 'stopHTML'); assert.doesNotMatch(st, /SPIN|hoClock|ho-bar|ho-steps|pgLate/); assert.match(st, /lead\('pgStop'\)/); assert.match(st, /esc\(b\.why\)/); assert.match(st, /t\('pgHere'\)/); assert.match(st, /goPart\(j\)/); assert.match(st, /if \(!b\.stopped\) return lead\('pgOpened'\)/);
   assert.match(body(HO, 'makeHTML'), /if \(b\.stopped \|\| b\.opened\) return stopHTML\(j, b\);/); assert.match(body(HO, 'goBtn'), /data-ho="open" href="' \+ esc\(H\.open\)/); assert.match(HO, /if \(k === 'open'\) \{ ST\.went = true; if \(!ST\.copied\) copy\(\); return openApp\(e\); \}/, 'the tap copies the text and opens (30 Dec 2026: and the page remembers that the person went)');
-  assert.match(body(HO, 'tock'), /if \(x\.stopped \|\| x\.opened\) \{ paint\(\); return address\(\); \}/); assert.match(body(HO, 'line'), /b\.stopped \? t\('pgStop'\)/);
+  assert.match(body(HO, 'tock'), /if \(x\.stopped \|\| x\.opened \|\| x\.wait\) \{ paint\(\); return address\(\); \}/); assert.match(body(HO, 'line'), /b\.stopped \? t\('pgStop'\)/);
   assert.match(SH, /\(stop \? '' : '<span class="cs-aib">/, 'no bar and no clock on the tile'); assert.doesNotMatch(SH.slice(SH.indexOf('function tile'), SH.indexOf('function nextOf')), /cs-aiw"><span class="st-spin/, 'and no spinner where nobody began'); assert.doesNotMatch(SH, /age\(j\) < FRESH && !idle/);
 });
 

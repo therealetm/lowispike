@@ -33,12 +33,8 @@
   var W = window, D = document, S = W.STUDIO, C = W.StudioConnectCore, P = W.StudioPages, CN = W.StudioConnect;
   if (!S || !C || !P || !CN || W.StudioHandoff) return;
   var L = C.langOf(S.L), esc = S.esc, PID = 'handoff', WID = 'handoff-wrong', VID = 'handoff-review', GID = 'handoff-style', H = C.HELPER, EVERY = 6000, LONG = 30 * 60000, SLOW = 7 * 60;
-  var RV = W.StudioReviewCore || null, MKEY = 'lowi.studio.review.v1';
+  var RV = W.StudioReviewCore || null, VO = 'handoff-voice';
   var XC = W.StudioTextCore || null, TID = 'handoff-text', TSID = 'handoff-texts', BIG = 'handoff-picture';
-  /* the picture marks of one job, kept on this phone: {job id: {file name: 'keep' | 'wrong'}} */
-  function marksAll() { try { return JSON.parse(localStorage.getItem(MKEY) || '{}') || {}; } catch (e) { return {}; } }
-  function marksOf(j) { return j && marksAll()[j.id] || {}; }
-  function marksSet(j, m) { try { var a = marksAll(); if (m && Object.keys(m).length) a[j.id] = m; else delete a[j.id]; localStorage.setItem(MKEY, JSON.stringify(a)); } catch (e) { } }
   var ST = null, pollT = 0, copyT = 0, sureT = 0, sure2T = 0, tockT = 0;
   function t(k, o) { o = o || {}; o.n = H.name; return C.t(k, L, o); }
   var SVG = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -107,7 +103,7 @@
       (off && (old || all.length) ? '<details class="ho-more"><summary>' + esc(t('pvSeen')) + '</summary>' + (old ? '<video class="ho-vid ho-old" src="' + esc(old.url) + '#t=0.5" playsinline controls preload="metadata"></video>' : '') + picsHTML(all) + allBtn(j) + '</details>' : v ? picsHTML(all) + allBtn(j) : '') + delBtn();
   }
   /* 30 Dec 2026 (night): the picture check was retried and the new preview is here: say so plainly, once it really is newer */
-  function retried(j) { var r = C.retryOf(j); return !!(r && j.preview_at && Date.parse(j.preview_at) > (Date.parse(r.at || '') || 0)); }
+  function retried(j) { var r = C.changeOf(j) || C.retryOf(j); return !!(r && j.preview_at && Date.parse(j.preview_at) > (Date.parse(r.at || '') || 0)); }
   /* the saved-style line: one honest line, and the way to see it and forget it */
   function sigHTML() {
     if (!RV || !RV.sigTextStored()) return '';
@@ -119,10 +115,13 @@
     var ask = PL() && j.sec && ST.can.plan ? PL().cardHTML({sec: j.sec, busy: !!ST.busy, sure: ST.sure2, held: ((j.reports || {}).preview || {}).held === true}) : '';
     /* 31 Dec 2026 (Emmanuel, a screenshot of eight buttons in a column): two answers, yes or change something. The pictures and the words are
        behind "Change something", everything else behind "More". */
-    return lead(retried(j) ? 'rvDone' : 'pvLead') + video(v) + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (canChange(j) || canLook(j) || canWords(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') +
+    return lead(retried(j) ? 'rvDone' : 'pvLead') + video(v) + sawHTML(j) + (ask || btn('yes', t('pvYes'), 'ld-btn--primary', '', {off: ST.busy === 'yes'})) + msg() + (canChange(j) || canLook(j) || canWords(j) ? btn('wrong', t('chGo'), 'ld-btn--glass') : '<p class="ho-fine">' + esc(t('pvNo')) + '</p>') +
       (W.StudioMe ? W.StudioMe.placeNote(j, true) : '') +
       '<details class="ho-more"><summary>' + esc(t('hoMore')) + '</summary>' + btn('save', t('pvSave'), 'ld-btn--glass') + CN.alHTML() + picsHTML(pics(j)) + allBtn(j) + fromHTML(j) + billHTML(j) + sigHTML() + delBtn() + '</details>';
   }
+  /* what the assistant said about its own look at the pictures: a preview is not taken without it (connect-core.js gateOf) */
+  function sawHTML(j) { var r = (j.reports || {}).preview, n = shots(j).length; return r && n > 1 ? '<p class="ho-fine ho-near">' + TICK + '<span>' + esc(t(r.fixed > 0 ? 'rvSawF' : 'rvSaw', {i: n, f: r.fixed})) + '</span></p>' : ''; }
+  function canVoice(j) { return canChange(j) && !mute(j) && !!film(j); }
   function canLook(j) { return !!(RV && ST.can.retry && shots(j).length); }
   function canWords(j) { return !!(XC && ST.can.pick && (C.pickOf(j) || (j.payload && (j.payload.scripts || []).length) || j.words)); }
   function PL() { return W.StudioPlan || null; }
@@ -162,9 +161,10 @@
       '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="tuse"' + (x.busy || !segs.length ? ' disabled' : '') + '><span>' + esc(t(x.busy ? 'txBusy' : 'txUse')) + '</span></button>' +
       '<div class="ho-tx-tiles">' + row1('lang', t('txTranslate'), {off: x.busy || !segs.length}) + row1('remix', t('txRemix'), {off: x.busy || !segs.length}) + (x.was != null ? row1('orig', t('txOrig'), off) : '') + '</div>' +
       '<details class="ho-more"' + (x.copyI > 0 ? ' open' : '') + '><summary>' + esc(t('hoMore')) + '</summary><div class="ho-tx-tiles">' + row1('copy1', x.copyI > 0 ? (x.copyI >= segs.length ? t('txCopiedAll') : t('txCopyN', {a: x.copyI + 1, i: segs.length})) : t('txCopy1', {i: segs.length}), {off: !segs.length}) + row1('copyall', t('txCopyAll'), {off: !segs.length}) + '</div>' + (card && isVideo(src.link) ? row1('reread', t('txAgainR'), {wide: 1, off: x.busy}) : '') + '</details>' +
-      (PV() ? '<h2 class="ho-tx-h">' + esc(t('txPick')) + '</h2>' + PV().html({pl: x.pl, n: x.n, on: sh.id, extra: extras(j), badge: true}) : ''));
+      (PV() ? '<h2 class="ho-tx-h">' + esc(t('txPick')) + '</h2>' + (LV() ? '<div class="rx-lv ho-lv">' + LV().html(null) + '</div>' : '') + PV().html({pl: x.pl, n: x.n, on: sh.id, extra: extras(j), badge: true}) : ''));
   }
   function PV() { return W.StudioPickVideo || null; }
+  function LV() { return W.StudioPasteVideo || null; }      /* 31 Dec 2026: a link pasted here gives its words */
   /* the box is never painted over while somebody types in it; the chips and the page stay where they were scrolled to */
   function tpaint() {
     var b = tbody2(), s = P.get(TSID), q = s && s.querySelector('.st-pg-b'); if (!ST || !ST.text) return; if (q) q.innerHTML = textHTML(ST.text.mode); if (!b) return;
@@ -184,8 +184,8 @@
   function openText() {
     var j = job(), me = ST, back; if (!j || !XC) return; back = C.textbackOf(j);
     me.text = {words: back && back.words || null, src: null, was: null, open: false, pl: '', n: 0, copyI: 0, mode: 'main', msg: '', busy: false};
-    P.push(TID, {title: t('txEdit'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.text = null; paint(true); } }, render: wire});
-    tpaint();
+    P.push(TID, {title: t('txEdit'), html: '', cls: 'cx-page ho-page', onClose: function () { if (LV()) LV().at(null); if (ST === me) { me.text = null; paint(true); } }, render: wire});
+    if (LV()) LV().at({pick: function (id) { if (ST === me && me.text) { take(id); if (!me.text.busy) tpaint(); } }, paint: tpaint}); tpaint();
   }
   /* another video's text goes into the box; when its words are not known yet the app reads them from the link now */
   function take(v, again) {
@@ -217,7 +217,7 @@
       var was = j.state; j.payload = Object.assign({}, j.payload || {}, {pick: {script_id: sh.id || '', words: sh.text, lang: L, via: 'picker', source: src}});
       var reps = Object.assign({}, j.reports || {}); reps.pick = {n: r.n || 1, at: new Date(now()).toISOString(), stale: was === 'preview_ready', script_id: sh.id || ''}; delete reps.textask; delete reps.textback;
       if (was === 'preview_ready') { delete reps.preview; delete reps.stuck; j.state = r.state || 'queued'; j.progress = null; j.started_at = null; j.preview_at = null; }
-      j.reports = reps; me.went = false; me.copied = false; me.text = null; P.close(TID); if (P.get(WID)) P.close(WID); me.msg = t('txUsed'); me.since = Date.now(); paint(); address(); tick();
+      j.reports = reps; me.went = false; me.copied = false; me.text = null; P.close(TID); me.ask = null; if (P.get(VO)) P.close(VO); if (P.get(WID)) P.close(WID); me.msg = t('txUsed'); me.since = Date.now(); paint(); address(); tick();
     }, function (e) { if (ST !== me || !me.text) return; x.busy = false; if (!gate(e)) x.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); tpaint(); });
   }
   function ttap(e) {
@@ -258,16 +258,25 @@
   /* 30 Dec 2026: nothing goes on until the person does something. So nothing here moves: no clock, no spinner, no "a little longer" */
   function stopHTML(j, b) {
     if (!b.stopped) return lead('pgOpened') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + goPart(j) + picsHTML(pics(j)) + delBtn();
+    if (b.phase === 'official' && C.capOf(b.why)) return capHTML(j, b);
     var l = b.phase === 'official' && shots(j).length ? shots(j) : pics(j), q = C.timeOf(b.quiet, L, true);
     return lead('pgStop') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + '</div>' + goPart(j) +
       (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
+  /* 31 Dec 2026: the clips that are here. A tap plays one */
+  function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j); return l.length ? '<section class="ho-sofar"><h2>' + esc(t('gnClips')) + '</h2><div class="ho-pics ho-clips">' + l.map(function (c) { var f = st.filter(function (x) { return x.name.replace(/\.\w+$/, '') === 'still-' + c.n; })[0]; return '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t('gnClip', {i: c.n})) + '">' + (f ? '<img alt="" loading="lazy" src="' + esc(f.url) + '">' : '<b class="ho-n" aria-hidden="true">' + c.n + '</b>') + '</a>'; }).join('') + '</div></section>' : ''; }
+  /* the limit of six in one request is no "has stopped": what it is, what is safe, and the one next step */
+  function capHTML(j, b) {
+    var hr = C.capOf(b.why) === 'hour', x = j.sec && j.sec.six, d = (j.clips || []).length, a = x ? x.moves : 0;
+    return lead(hr ? b.wait ? 'gnHT' : 'gnHL' : 'gnT', {m: C.GEN}) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p><div class="ho-quiet ho-stop" role="status"><p class="ho-then">' + esc(t(hr ? 'gnHS' : 'gnPlan')) + '</p>' + (d ? '<p class="ho-then">' + esc(t('gnHere', {d: d, a: Math.max(a, d)})) + '</p>' : '') + '</div>' +
+      (b.wait ? '<p class="ho-then">' + esc(t('gnHN')) + '</p>' : '<p class="ho-then">' + esc(t(hr ? 'gnHG' : 'gnNext')) + '</p>' + goPart(j)) + clipsHTML(j) + delBtn();
+  }
   function makeHTML(j) {
-    var b = bar(j) || {}; b.mute = mute(j); if (b.stopped || b.opened) return stopHTML(j, b);
+    var b = bar(j) || {}; b.mute = mute(j); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
-    var l = b.phase === 'official' ? [] : pics(j);
+    var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
     return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
-      '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
+      '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
   }
 
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
@@ -286,7 +295,7 @@
     var x = C.changeOf(j), l = (x.short ? [t('chShort', {s: x.short})] : []).concat((x.why || []).filter(function (k) { return k !== 'other' || !x.note; }).map(function (k) { return why(k, true); }), x.note ? [x.note] : []);
     return lead('chLead') + '<p class="ho-sub">' + esc(l.join(' · ')) + '</p>' + hand(j, 'hoJ3v') + '<p class="ho-fine">' + esc(t('chFree')) + '</p>' + delBtn();
   }
-  function why(k, prev) { return t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
+  function why(k, prev) { return k === 'pics' ? t('chPics') : k === 'voice' ? t('chVoice') : C.AGAIN.tune.indexOf(k) >= 0 ? t('vo_' + k) : t(prev && k === 'look' ? 'chLook' : 'rd_' + k); }
   function textOf(j) { return ST.join ? (ST.url ? C.passSay(L, ST.url, false) : '') : j && j.state === 'approved' ? C.goSay(L, ST.url, !!redo(j)) : j && j.state === 'working' && !(bar(j) || {}).opened ? C.onSay(L, ST.url) : C.passSay(L, ST.url, true); }
   /* the one thing to do whenever the assistant has to hear something: one button, three short lines */
   function hand(j, last) { return H.open ? handHTML(j, 'hoCO', last) : taps(textOf(j)) + msg() + '<p class="ho-then">' + esc(t('hoThen')) + '</p><p class="ho-text" aria-label="' + esc(t('hoCopy')) + '">' + esc(textOf(j)) + '</p>'; }
@@ -325,7 +334,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', '', v === 'prev' && j ? JSON.stringify(marksOf(j)) + (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
+    return [v, j ? (j.clips || []).length : 0, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', '', v === 'prev' && j ? (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -341,7 +350,7 @@
   }
   /* once a second: the clock and the bar move, nothing else is drawn */
   function tock() {
-    var b = body(), j = job(), x = ST && ST.step === 'ready' && j ? bar(j) : null, c = D.getElementById('hoClock'); if (!b || !x || !c) return; if (x.stopped || x.opened) { paint(); return address(); } if (!x.on) return;
+    var b = body(), j = job(), x = ST && ST.step === 'ready' && j ? bar(j) : null, c = D.getElementById('hoClock'); if (!b || !x || !c) return; if (x.stopped || x.opened || x.wait) { paint(); return address(); } if (!x.on) return;
     c.textContent = clock(x.sec); D.getElementById('hoAbout').textContent = aboutOf(x); var g = b.querySelector('.ho-bar'); g.firstChild.style.width = x.pct + '%'; g.setAttribute('aria-valuenow', x.pct);
   }
 
@@ -369,7 +378,7 @@
      once. It is the same address the assistant has already (the server gives every job one for its whole life). */
   function address() {
     var me = ST, j = job(); if (!me || me.url || me.asking || !j) return; var v = view(j), b = bar(j); if (!(v === 'go' || v === 'again' || me.review || (v === 'make' && b && (b.stopped || b.opened)))) return;
-    me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); rpaint(); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
+    me.asking = true; CN.call({action: 'pass_open', job: me.job}).then(function (r) { me.asking = false; if (ST !== me || !r || !r.url) return; me.url = r.url; paint(true); askPaint(true); }, function (e) { me.asking = false; if (ST === me) { me.msg = t(String(e && e.message) === 'limit' ? 'hoLimit' : 'hoFail'); paint(true); } });
   }
   function took(r) { ST.jobs = r.jobs; ST.line = r.line || null; if (r.can) ST.can = r.can; if (r.expect) ST.expect = r.expect; if (r.now) { var d = Date.parse(r.now) - Date.now(); ST.skew = isFinite(d) && Math.abs(d) > 3000 ? d : 0; } }
   /* look again while the page is open and on screen; after half an hour only when the person comes back to it. A preview is looked at
@@ -476,14 +485,12 @@
   /* how: yes (as it stands), loop (only the best 15 s move), all (every picture moves); sure: they were told that it goes over the week */
   function yes(how, sure) {
     var me = ST, j = job(), b; if (!j || me.busy) return;
-    /* a picture the person marked wrong is never approved over: retry it first, or keep it after all in the check */
-    if (RV && RV.state(files(j), marksOf(j)).approveBlocked) { me.msg = t('rvBlock'); paint(true); var rb = body() && body().querySelector('[data-ho="wrong"]'); if (rb) try { rb.focus({preventScroll: false}); } catch (e) { } return; }
     clearTimeout(sure2T); me.sure2 = ''; me.busy = 'yes'; me.msg = ''; paint(true);
-    b = {action: 'job_approve', id: j.id}; if (PL() && me.can.plan) { b.sure = sure === true; if (how === 'loop') b.loop = C.PLAN.sec; if (how === 'all') b.loop = 0; }
+    b = {action: 'job_approve', id: j.id}; if (PL() && me.can.plan) { b.sure = sure === true; if (how === 'loop') b.loop = C.PLAN.sec; if (how === 'six') b.loop = j.sec.six.one; if (how === 'all') b.loop = 0; }
     CN.call(b).then(function (r) {
       if (ST !== me) return; me.busy = ''; me.went = false; me.copied = false; j.state = r.state || 'approved'; if (!j.approved_at) j.approved_at = new Date(now()).toISOString();
       /* the approved set flows into the saved style: these pictures, as they stand, are the ones that were kept */
-      if (RV) { RV.sigSave(RV.sigAdd(RV.sigLoad(), shots(j).map(function (f) { return f.name; }), [])); marksSet(j, null); }
+      if (RV) { RV.sigSave(RV.sigAdd(RV.sigLoad(), shots(j).map(function (f) { return f.name; }), [])); }
       me.since = Date.now(); paint(); address(); tick();
     }, function (e) { if (ST !== me) return; me.busy = ''; if (e && e.body && e.body.plan && PL()) PL().took(e.body.plan, e.body.now); if (!over(e) && !gate(e)) me.msg = t('hoFail'); paint(true); tick(); });
   }
@@ -495,12 +502,12 @@
     me.sure2 = k; paint(true); sure2T = setTimeout(function () { if (ST === me && me.sure2) { me.sure2 = ''; paint(true); } }, 6000);
   }
   /* a shorter preview, or one with something changed: free, and made by itself like the first one */
-  function again(b) {
+  function again(b, went) {
     var me = ST, j = job(); return CN.call(Object.assign({action: 'job_again', id: j.id}, b)).then(function (r) {
       if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q]; reps.change = Object.assign({n: r.n || 1, at: new Date(now()).toISOString()}, b.short ? {short: C.PLAN.sec} : {why: b.why || [], note: b.note || ''}); me.watching = r.watching === true;
       j.state = r.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null;
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':preview']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
-      me.busy = ''; me.copied = false; me.went = false; me.auto = false; me.msg = ''; me.since = Date.now(); if (P.get(WID)) P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
+      me.busy = ''; me.copied = false; me.went = !!went; me.auto = false; me.msg = ''; me.since = Date.now(); me.ask = null; [BIG, VID, VO, WID].forEach(function (x) { if (P.get(x)) P.close(x); }); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
     });
   }
   function shorter() { var me = ST; if (!me || me.busy || !job()) return; me.busy = 'yes'; me.msg = ''; paint(true); again({short: true}).catch(function (e) { if (ST !== me) return; me.busy = ''; if (!gate(e)) me.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); paint(true); }); }
@@ -517,7 +524,7 @@
   }
   function wrongHTML(j) {
     var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
-    var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
+    var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
     if (w.prev && !canChange(j)) l = [];
     return '<div class="cx ho ho--wrong">' + lead(w.prev ? 'chQ' : 'rdQ') + doors.map(function (d) { return '<button type="button" class="ld-row ho-pick ho-door" data-ho="' + d[0] + '"><span>' + esc(t(d[1])) + '</span><b aria-hidden="true">›</b></button>'; }).join('') + '<div class="ho-picks" role="group" aria-label="' + esc(t(w.prev ? 'chQ' : 'rdQ')) + '">' + l.map(function (k) {
       var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(why(k, w.prev)) + '</span></button>'; }).join('') + '</div>' +
@@ -535,7 +542,7 @@
   function wtap(e) {
     var b = e.target.closest ? e.target.closest('[data-ho]') : null, w = ST && ST.wrong; if (!b || !w || w.busy) return; var k = b.getAttribute('data-ho'), v = b.getAttribute('data-v'), i;
     if (k === 'why') { i = w.why.indexOf(v); if (i >= 0) w.why.splice(i, 1); else w.why.push(v); w.msg = ''; w.sure = false; wpaint(); if (v === 'other' && i < 0) { var x = wbody().querySelector('.ho-note'); if (x) try { x.focus(); } catch (e2) { } } return; }
-    if (k === 'review') return review(); if (k === 'text2') return openText();
+    if (k === 'review') return review(); if (k === 'voice') return voice(); if (k === 'text2') return openText();
     if (k !== 'redo') return; var me = ST, j = job(), note = w.why.indexOf('other') >= 0 ? w.note : '', rb; if (!j) return;
     /* 30 Dec 2026 (night): "Text or voice is wrong" on a preview no longer goes straight to a new preview: it opens the
        text picker, where the person sees the text, changes it, and confirms it. Only a confirmed text is made again. */
@@ -552,57 +559,66 @@
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;
     }, function (er) { if (ST !== me || !me.wrong) return; w.busy = false; if (er && er.body && er.body.plan && PL()) PL().took(er.body.plan, er.body.now); if (!over(er) && !gate(er)) w.msg = t(String(er && er.message) === 'limit' ? 'rdMax' : 'hoFail'); wpaint(); });
   }
-  /* ---------- the pictures (31 Dec 2026, Emmanuel: "Nothing there works ... Let me just see all the pictures in one view. Click on the one
-     that looks wrong, and then give me whatever link") ----------
-     All pictures at once; a tap marks one as wrong, a second tap takes that back; the small corner button shows one large. One button copies
-     the message, opens the assistant and lays the marked pictures down on the job, in the same tap. (Before: one by one; and its buttons
-     never answered, because the page listened for other ones.) */
-  function rbody() { var el = P.get(VID); return el ? el.querySelector('.st-pg-b') : null; }
-  function rstate() { var j = job(); return j && ST.review ? RV.state(files(j), ST.review.marks) : null; }
-  function reviewHTML() {
-    var j = job(), r = ST.review, l = RV.slots(files(j)), st = rstate(), n = st ? st.wrong.length : 0; if (!j || !l.length) return '<p class="cx-msg is-on" role="status">' + esc(t('hoGone')) + '</p>';
-    var go = t(n === 1 ? 'rvRetry1' : 'rvRetry', {i: n});
-    return '<div class="cx ho ho--review">' + lead('rvSub') + '<div class="ho-rv-grid">' + l.map(function (f, i) {
-      var w = r.marks[f.name] === 'wrong', pos = t('rvPos', {a: i + 1, b: l.length});
-      return '<div class="ho-rv-p' + (w ? ' is-wrong' : '') + '"><button type="button" class="ho-rv-t" data-rv="mark" data-v="' + esc(f.name) + '" aria-pressed="' + w + '" aria-label="' + esc(pos + (w ? ', ' + t('rvWrong') : '')) + '"><img alt="" src="' + esc(f.url) + '"><b aria-hidden="true">' + (w ? '✕ ' + esc(t('rvWrong')) : i + 1) + '</b></button>' +
-        '<button type="button" class="ho-rv-big" data-rv="big" data-v="' + i + '" aria-label="' + esc(t('rvBig', {a: i + 1})) + '"><svg ' + SVG + '><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button></div>'; }).join('') + '</div>' +
-      '<div class="ho-rv-foot">' + (r.msg ? '<p class="cx-msg is-on" role="status">' + esc(r.msg) + '</p>' : '') + (!n ? '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-rv="good"><span>' + esc(t('rvGood')) + '</span></button>'
-        : ST.url && H.open && !r.busy ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-rv="go" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(go) + '</span></a>'
-          : '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-rv="retry"' + (r.busy ? ' disabled' : '') + '><span>' + esc(r.busy ? t('txBusy') : go) + '</span></button>') + '</div>' + (n ? '<p class="ho-fine ho-near">' + esc(t('rvRetryS')) + '</p>' : '') + '</div>';
+  /* ---------- the pictures (31 Dec 2026, midday, Emmanuel: "it's actually tedious having to do it manually. So let's remove that manual check,
+     and let's just have a let [the assistant] check if the images are all correct and logical") ----------
+     The assistant looks at all of them before a preview may come at all (connect-core.js ROW). This page shows them, a tap makes one large, and
+     one button has them checked once more: the message is copied and the assistant opens in the same tap. Nobody marks anything.
+     ---------- the voice (same message: "they don't like how it sounds ... add like a little prompt") ----------
+     The sound of the preview to listen to, a few words to tap, a line of one's own. Only the voice is made again; the pictures stay. */
+  function pbody(id) { var el = P.get(id); return el ? el.querySelector('.st-pg-b') : null; }
+  function sendBtn(label, off, busy) {
+    return ST.url && H.open && !busy && !off ? '<a class="ld-btn ld-btn--block ld-btn--primary" data-rv="go" href="' + esc(H.open) + '" target="_blank" rel="noopener"><span>' + esc(label) + '</span></a>'
+      : '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-rv="go"' + (busy || off ? ' disabled' : '') + '><span>' + esc(busy ? t('txBusy') : label) + '</span></button>';
   }
-  function rpaint() { var b = rbody(); if (b && ST && ST.review) b.innerHTML = reviewHTML(); }
-  function review() {
-    var j = job(), me = ST; if (!j || !RV || !shots(j).length) return;
-    me.review = {marks: marksOf(j), msg: '', busy: false};
-    P.push(VID, {title: t('chPics'), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me) { me.review = null; paint(true); } }, render: function (b) { b.addEventListener('click', rtap); }});
-    rpaint(); address();
+  function noteBox(k, v) { return '<textarea class="cx-in ho-note" rows="2" maxlength="' + C.REDO.note + '" aria-label="' + esc(t(k)) + '" placeholder="' + esc(t(k)) + '">' + esc(v) + '</textarea>'; }
+  function askMsg(r) { return '<p class="cx-msg' + (r.msg ? ' is-on' : '') + '" role="status">' + esc(r.msg) + '</p>'; }
+  function reviewHTML(r) {
+    var l = shots(job());
+    return '<div class="cx ho ho--review">' + lead('rvSub') + '<div class="ho-rv-grid">' + l.map(function (f, i) { return '<div class="ho-rv-p"><button type="button" class="ho-rv-t" data-rv="big" data-v="' + i + '" aria-label="' + esc(t('rvBig', {a: i + 1})) + '"><img alt="" src="' + esc(f.url) + '"><b aria-hidden="true">' + (i + 1) + '</b></button></div>'; }).join('') + '</div>' +
+      noteBox('rvNote', r.note) + askMsg(r) + '<div class="ho-rv-foot">' + sendBtn(t('rvGo'), false, r.busy) + '</div><p class="ho-fine ho-near">' + esc(t('rvRetryS')) + '</p></div>';
   }
+  function voiceHTML(r) {
+    var j = job(), v = film(j, 'preview') || film(j), l = C.AGAIN.tune.filter(function (k) { return k !== 'me' || W.StudioTalk && W.StudioTalk.has(); });
+    return '<div class="cx ho ho--voice"><h2 class="ho-tx-h">' + esc(t('voHear')) + '</h2>' + (v ? '<audio class="ho-voice" controls preload="metadata" src="' + esc(v.url) + '" aria-label="' + esc(t('chVoice')) + '"></audio>' : '') +
+      '<h2 class="ho-tx-h">' + esc(t('voQ')) + '</h2><div class="ho-vo" role="group" aria-label="' + esc(t('voQ')) + '">' + l.map(function (k) { var on = r.why.indexOf(k) >= 0; return '<button type="button" class="ho-voc" data-rv="tune" data-v="' + k + '" aria-pressed="' + on + '">' + esc(t('vo_' + k)) + '</button>'; }).join('') + '</div>' +
+      noteBox('voNote', r.note) + askMsg(r) + sendBtn(t('voGo'), !r.why.length && !r.note.trim(), r.busy) + '<p class="ho-fine ho-near">' + esc(t('voKeep')) + '</p>' +
+      (canWords(j) ? '<button type="button" class="ld-row ho-pick ho-door" data-rv="words"><span>' + esc(t('voText')) + '</span><b aria-hidden="true">›</b></button>' : '') + '</div>';
+  }
+  /* the sound goes on playing while words are tapped: only the parts that change are painted */
+  function askPaint(only) {
+    var r = ST && ST.ask, b = r && pbody(r.id); if (!b) return;
+    if (!only) { b.innerHTML = r.id === VO ? voiceHTML(r) : reviewHTML(r); return; }
+    r.why.concat(C.AGAIN.tune).forEach(function (k) { var c = b.querySelector('[data-rv="tune"][data-v="' + k + '"]'); if (c) c.setAttribute('aria-pressed', String(r.why.indexOf(k) >= 0)); });
+    var g = b.querySelector('[data-rv="go"]'), m = b.querySelector('.cx-msg'); if (g) g.outerHTML = r.id === VO ? sendBtn(t('voGo'), !r.why.length && !r.note.trim(), r.busy) : sendBtn(t('rvGo'), false, r.busy); if (m) m.outerHTML = askMsg(r);
+  }
+  function askOpen(id, title) {
+    var j = job(), me = ST, v = body() && body().querySelector('video'); if (!j) return; if (v) try { v.pause(); } catch (e) { }
+    if (((j.reports || {}).change || {}).n >= C.REDO.again) return say(t('chMax'));
+    me.ask = {id: id, why: [], note: '', msg: '', busy: false};
+    P.push(id, {title: t(title), html: '', cls: 'cx-page ho-page', onClose: function () { if (ST === me && me.ask && me.ask.id === id) { me.ask = null; paint(true); } }, render: function (b) {
+      b.addEventListener('click', askTap); b.addEventListener('input', function (e) { var r = ST && ST.ask; if (!r || !e.target.classList.contains('ho-note')) return; var had = !!r.note.trim(); r.note = e.target.value; if (had !== !!r.note.trim()) askPaint(true); });
+    }}); askPaint(); address();
+  }
+  function review() { if (RV && canLook(job())) askOpen(VID, 'chPics'); }
+  function voice() { askOpen(VO, 'chVoice'); }
   /* one picture as large as the screen lets it be; Back goes to all of them */
   function rbig(i) {
-    var j = job(), f = j && RV.slots(files(j))[i]; if (!f) return;
-    P.push(BIG, {title: t('rvPos', {a: i + 1, b: RV.slots(files(j)).length}), html: '<div class="cx ho"><img class="ho-rv-one" alt="" src="' + esc(f.url) + '"></div>', cls: 'cx-page ho-page'});
+    var l = shots(job()), f = l[i]; if (!f) return;
+    P.push(BIG, {title: t('rvPos', {a: i + 1, b: l.length}), html: '<div class="cx ho"><img class="ho-rv-one" alt="" src="' + esc(f.url) + '"></div>', cls: 'cx-page ho-page'});
   }
-  function doRetry(went) {
-    var me = ST, j = job(), r = me.review; if (!j || !r || r.busy) return; var slots = RV.retrySlots(files(j), r.marks); if (!slots.length) return;
-    r.busy = true; r.msg = ''; rpaint();
-    CN.call({action: 'job_retry', id: j.id, slots: slots}).then(function (x) {
-      if (ST !== me) return;
-      /* the wrong ones flow into the saved style now; their marks go, the kept ones stay for the new round */
-      RV.sigSave(RV.sigAdd(RV.sigLoad(), [], slots)); slots.forEach(function (n) { delete r.marks[n]; }); marksSet(j, r.marks);
-      var reps = {}, q; for (q in j.reports || {}) if (q !== 'preview' && q !== 'stuck') reps[q] = j.reports[q];
-      reps.retry = {n: x.n || ((reps.retry || {}).n || 0) + 1, at: new Date(now()).toISOString(), slots: C.retryFrom({slots: slots}, j) ? C.retryFrom({slots: slots}, j).slots : []};
-      j.state = x.state || 'queued'; j.reports = reps; j.progress = null; j.started_at = null; j.preview_at = null; me.went = !!went; me.copied = false;
-      me.review = null; P.close(VID); if (P.get(WID)) P.close(WID); me.since = Date.now(); paint(); address(); tick();
-    }, function (e) { if (ST !== me || !me.review) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); rpaint(); });
+  function askSend(went) {
+    var me = ST, r = me && me.ask; if (!r || r.busy) return; r.busy = true; r.msg = ''; askPaint(true);
+    again({why: r.id === VO ? ['voice'].concat(r.why) : ['pics'], note: r.note}, went).catch(function (e) { if (ST !== me || me.ask !== r) return; r.busy = false; if (!gate(e)) r.msg = t(String(e && e.message) === 'limit' ? 'chMax' : 'hoFail'); askPaint(true); });
   }
-  function rtap(e) {
-    var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.review, j = job(); if (!b || !r || r.busy || !j) return; var k = b.getAttribute('data-rv'), v = b.getAttribute('data-v');
-    if (k === 'mark') { if (r.marks[v] === 'wrong') delete r.marks[v]; else r.marks = RV.mark(r.marks, v, 'wrong'); r.msg = ''; marksSet(j, r.marks); rpaint(); var f = rbody().querySelector('[data-rv="mark"][data-v="' + v + '"]'); if (f) try { f.focus({preventScroll: true}); } catch (x) { } return address(); }
+  function askTap(e) {
+    var b = e.target.closest ? e.target.closest('[data-rv]') : null, r = ST && ST.ask; if (!b || !r || r.busy) return; var k = b.getAttribute('data-rv'), v = b.getAttribute('data-v'), i;
     if (k === 'big') return rbig(+v || 0);
-    if (k === 'good') { P.close(VID); if (P.get(WID)) P.close(WID); return; }
-    if (k === 'retry') return doRetry();
+    if (k === 'words') return openText();
+    /* slower and faster, livelier and calmer: the last one tapped counts */
+    if (k === 'tune') { i = r.why.indexOf(v); if (i >= 0) r.why.splice(i, 1); else { [['slow', 'fast'], ['lively', 'calm'], ['me', 'new']].forEach(function (p) { var x = p[0] === v ? p[1] : p[1] === v ? p[0] : ''; if (x && r.why.indexOf(x) >= 0) r.why.splice(r.why.indexOf(x), 1); }); r.why.push(v); } r.msg = ''; return askPaint(true); }
+    if (k !== 'go') return; if (b.tagName !== 'A') return askSend(false);
     /* the message is on the clipboard before the assistant opens; the job itself is changed while the person is on the way there */
-    if (k === 'go') { ST.went = true; S.copy(C.passSay(L, ST.url, true)); openApp(e); setTimeout(function () { doRetry(true); }, 0); }
+    ST.went = true; S.copy(C.passSay(L, ST.url, true)); openApp(e); setTimeout(function () { askSend(true); }, 0);
   }
   /* ---------- the saved style: what it holds, and forgetting it ---------- */
   function gbody() { var el = P.get(GID); return el ? el.querySelector('.st-pg-b') : null; }
@@ -631,7 +647,7 @@
   function tap(e) {
     var a = e.target.closest ? e.target.closest('[data-al]') : null; if (a && ST) return CN.alTap(a.getAttribute('data-al'), function () { paint(true); }, function () { P.close(PID); open({}); });
     var b = e.target.closest ? e.target.closest('[data-ho]') : null; if (!b || !ST) return; var k = b.getAttribute('data-ho');
-    if (k === 'yes' || k === 'loop' || k === 'all') return yes(k);
+    if (k === 'yes' || k === 'loop' || k === 'six' || k === 'all') return yes(k);
     if (k === 'sure' || k === 'sureall') return sure(k);
     if (k === 'short') return shorter();
     if (k === 'copy') return copy();
@@ -666,7 +682,7 @@
   /* one short line for a list in another room: what this job is at. '' = nothing special (it waits) */
   function line(j) {
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
-    var b = C.barOf(j, Date.now()); return b && b.stopped ? t('pgStop') : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
+    var b = C.barOf(j, Date.now()); return b && b.wait ? t('gnHT') : b && b.stopped ? t(C.capOf(b.why) === 'six' ? 'gnT' : 'pgStop', {m: C.GEN}) : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
   }
   var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
     /* the saved content signature, for whoever sends a job (connect.js reads the same store through review-core) */

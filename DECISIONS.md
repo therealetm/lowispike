@@ -6176,3 +6176,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - A video stands once: the row "AI videos" shows what can be watched; "See all" has every one.
 - One source for the words: `newsOf()` in `studio/connect-core.js`, used by the report, the tiles, the video room and the page of the video. A new state is added there, never on one screen only.
 - "Your preview is ready" does not come up over a page whose report names that video already.
+
+## 31 Dec 2026: What you used, and when it is free again
+
+**Status:** Accepted (owner, 31 Dec 2026: "my hourly thingy got reset, but I'm not even getting a notification that it got a reset or seeing that it got a reset ... I want everything to be tracked ... this amount of this, like a status bar.")
+
+- The front page's box for a video being made has a bar with its percent, and the time so far when nothing better is known. While on a break or silent it has no bar.
+- Under it "What you used", also when nothing else is going on: clips this hour (of about ten), video this week, and previews, videos, pictures and clips of the last 24 hours. A tap opens "What you have left", which shows the same.
+- The app counts what arrived here. The hour's ten are measured, not official, and the page says so. The assistant's own account cannot be read.
+- When an announced break is over, the box says since when it is free, one note comes up in the app and one message goes to the phone (not in the quiet hours, only where notifications are on). Once per break. This is the second note that may come up without a tap (beside "Your video is ready").
+- `supabase/tx/studio_hour_20261231.sql`: `studio_ai_hour`, one row per person; the cron job `studio-hour` wakes the function only when a break has just ended.

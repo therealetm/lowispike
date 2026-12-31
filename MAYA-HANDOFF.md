@@ -2991,3 +2991,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: a break of the video tool is shown as a break with its time, ten silent minutes as "No news", the step line follows the real stage; no made-up activity.
 - 31 Dec 2026: a B-roll shows what the words are about, never the talker with something new on; two tick boxes (full screen, or next to me), the list above the yes, the check `no_magic_props`.
 - 31 Dec 2026: the Studio's front page is a status report: every video and text on its way with its real state, one source for the words (`newsOf`).
+- 31 Dec 2026: the Studio's front page has bars (this video, clips this hour, video this week, last 24 hours), and one message when the hour's break is over.

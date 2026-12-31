@@ -296,7 +296,12 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .cs-nwx .cs-nwn{display:flex;align-items:center;gap:8px;min-width:0;color:rgba(255,255,255,.7)}.cs-nwn>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cs-nwx .cs-aib{width:100%;margin-top:5px}
 .cs-nwr em{flex:none;padding:3px 8px;border-radius:9px;background:#ffd166;color:#1b1400;font-size:13px;font-style:normal;font-weight:800}.cs-nwr .cs-nwg{flex:none;font-size:22px;font-style:normal;color:rgba(255,255,255,.6)}
 .cs-nwm{min-height:44px;border:0;background:none;color:var(--nm-acc,#5eead4);font:inherit;font-size:16px;font-weight:700;text-align:left}
-.cs-nwf{display:grid;gap:2px;margin:0;padding:8px 0 0;border-top:1px solid rgba(255,255,255,.12);font-size:14.5px;line-height:1.35;color:rgba(255,255,255,.82)}.cs-nwf:first-child{border-top:0;padding-top:0}
+.cs-nxb{display:flex;align-items:center;gap:10px}.cs-nxb .cs-aib{flex:1}.cs-nxb>b{min-width:3em;text-align:right;font-size:16px;font-variant-numeric:tabular-nums;color:#fff}
+.bx-t.cs-used{display:grid;gap:14px;width:100%;padding:14px;text-align:left;color:#fff;font:inherit}
+.cs-used{display:grid;gap:14px}.cs-used h2{margin:0}.cs-used strong{font-size:18px;line-height:1.2;font-weight:800}.cs-used small{font-size:14.5px;line-height:1.3;font-weight:400;color:rgba(255,255,255,.82)}
+.cs-usr{display:grid;gap:6px;min-width:0}.cs-usr>span:first-child{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:16px;line-height:1.25}.cs-usr .cs-aib{width:100%}
+.cs-usr.is-full .cs-aib i{background:#ffd166}.cs-usr.is-full small{color:#ffd98a}.cs-usr.is-free small{color:var(--nm-acc,#5eead4);font-weight:700}
+.cs-usd{display:grid;gap:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.cs-usd>span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 10px}.cs-usd>span>span{display:grid;gap:1px;min-width:0}.cs-usd b{font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}.cs-usd span span small{font-size:13px}
 .bx-t.cs-next{display:grid;gap:12px;padding:16px;text-align:left}
 .cs-nx0{font-size:14px;font-weight:700;color:var(--nm-acc,#5eead4)}.cs-next.is-calm .cs-nx0{color:rgba(255,255,255,.78)}
 .cs-nx1{display:flex;gap:14px;align-items:center;min-width:0}.cs-nx1>div{min-width:0}

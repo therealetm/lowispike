@@ -2996,3 +2996,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: after the message to the assistant the app shows a clock, a bar and one notification instead of asking again; Free or Pro is chosen on the Studio's front page.
 - 31 Dec 2026: the owner can give a penalty of 100 XP for the same meal posted twice (Report message on the photo); one notification, and the XP come back when the photo is removed.
 - 31 Dec 2026: a talking video is made and checked part by part; the finished one is taken only when every part has passed and nothing was re-timed.
+- 31 Dec 2026 (evening): talking videos are cut into the fewest, longest clips; how long one can be is measured with the first one.

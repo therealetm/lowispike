@@ -272,13 +272,13 @@
     if (!b.stopped) return lead('pgOpened') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + goPart(j) + picsHTML(pics(j)) + delBtn();
     if (b.phase === 'official' && C.capOf(b.why)) return capHTML(j, b);
     var l = b.phase === 'official' && shots(j).length ? shots(j) : pics(j), q = C.timeOf(b.quiet, L, true);
-    return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + lastLine(b) + '</div>' + goPart(j) +
+    return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(C.whySay(b.why, L)) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + lastLine(b) + '</div>' + goPart(j) +
       (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
   /* 31 Dec 2026: the clips that are here. A tap plays one */
   function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j), ps = j.parts;
     if (ps) l = l.filter(function (c) { return ps.passed.indexOf(c.n) >= 0; });      /* a talking video: only the parts that passed their check; every one begins with the person, still-1 */
-    var say = !ps ? '' : (ps.ok ? '<p class="ho-fine">' + esc(t('ptOk', {d: ps.ok, a: ps.of})) + '</p>' : '') + ps.bad.map(function (i) { return '<p class="ho-fine">' + esc(t('ptBad', {i: i})) + '</p>'; }).join('');
+    var say = !ps ? '' : (ps.told && ps.secs ? '<p class="ho-fine">' + esc(t(ps.of > 1 ? 'ptPlan' : 'ptPlan1', {a: ps.of, s: ps.secs.join(' + ')})) + '</p>' : '') + (ps.ok ? '<p class="ho-fine">' + esc(t('ptOk', {d: ps.ok, a: ps.of})) + '</p>' : '') + ps.bad.map(function (i) { return '<p class="ho-fine">' + esc(t('ptBad', {i: i})) + '</p>'; }).join('');
     return l.length || say ? '<section class="ho-sofar"><h2>' + esc(t(ps ? 'ptT' : 'gnClips')) + '</h2>' + say + '<div class="ho-pics ho-clips">' + l.map(function (c) { var f = st.filter(function (x) { return x.name.replace(/\.\w+$/, '') === 'still-' + (ps ? 1 : c.n); })[0]; return '<a' + (f ? '' : ' class="ho-clip0"') + ' href="' + esc(c.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t(ps ? 'ptPlay' : 'gnClip', {i: c.n})) + '">' + (f ? '<img alt="" loading="lazy" src="' + esc(f.url) + '">' : '<b class="ho-n" aria-hidden="true">' + c.n + '</b>') + '</a>'; }).join('') + '</div></section>' : ''; }
   /* the limit of six in one request is no "has stopped": what it is, what is safe, and the one next step */
   function capHTML(j, b) {
@@ -578,7 +578,7 @@
     w.busy = true; w.msg = ''; wpaint();
     CN.call(rb).then(function (r) {
       if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'official') reps[q] = j.reports[q]; reps.redo = {n: r.n || 1, at: new Date(now()).toISOString(), why: w.why, note: w.why.indexOf('other') >= 0 ? w.note.trim() : ''};
-      j.state = r.state || 'approved'; if (j.parts) j.parts = {of: j.parts.of, ok: 0, bad: [], passed: []}; j.reports = reps; j.progress = null; j.official_started_at = null; j.official_at = null; j.approved_at = new Date(now()).toISOString(); j.approved_by = 'person';
+      j.state = r.state || 'approved'; if (j.parts) j.parts = {of: j.parts.of, told: j.parts.told, secs: j.parts.secs, ok: 0, bad: [], passed: []}; j.reports = reps; j.progress = null; j.official_started_at = null; j.official_at = null; j.approved_at = new Date(now()).toISOString(); j.approved_by = 'person';
       /* the note "your video is ready" may come once more, and the tile says New again */
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':official']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e3) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;

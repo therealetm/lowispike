@@ -408,9 +408,9 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=16"></script>'));
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=17"></script>'));
   assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=19"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=16"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=19"></script>') && at('<script src="remix.js?v=19"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix-core.js?v=17"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=19"></script>') && at('<script src="remix.js?v=19"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="handoff.js?v=17"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="remix.js?v=19"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=12">');

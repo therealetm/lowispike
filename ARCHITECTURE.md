@@ -514,3 +514,14 @@ Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech
 - `cook-film.js` (30 Dec 2026): the one button that hands a dish to the Studio's Food video page; loaded after `studio-frame.js`, used by `meal-detail.js`, `video-recipes.js` and the recipe page in `index.html`.
 - `inside-film.js` (30 Dec 2026): the row and the page for the four films in `media/inside/` (made ahead with code, never cached by the service worker: `.mp4` goes straight to the network); `meal-detail.js` hands its row to `meal-detail-core.js` `pageHTML({inside})`.
 - `inside-worlds.js` (31 Dec 2026): the four places live in three.js, `make(THREE, kind, { low })` gives `{ group, begin, tick, dispose }`, about one unit big, +Z towards the visitor, the middle line free. Two small shaders of its own, no textures. `stream-ride.js` owns the only one there is (`PLC`): `placeIn` on a pull or a free flight into a world, `placeTick` in `world3`, `placeDrop` when far, on a new ride and on dispose. The names come from `LowiInsideFilm.TX`.
+
+## The shop (31 Dec 2026)
+
+| Part | What it does |
+|---|---|
+| `store/index.html`, `store/store.js`, `store/store.css` | The product page, on its own (no app shell). Session: the app's `lowi.auth`. |
+| `store/shop-core.js` | Words (EN/DE/ES), shares, link. Shared with the Studio and the tests. |
+| `store/seller.js` | The seller's page and the owner's page, drawn into any box. `studio/shop.js` opens them in the Studio (`tray: true`: the page brings its own box). |
+| `supabase/functions/shop/index.ts` | page, paid (asks Stripe itself), buy, mine; owner: sellers, people, start, payout, undo, upload, uploaded. |
+| `supabase/functions/stripe-webhook/index.ts` | `lowi_kind: "shop"` goes to the shop function; `charge.refunded` in full takes the sale out. |
+| `studio/creator-community.js` | The members' room (studio-mcp `creator_*`). |

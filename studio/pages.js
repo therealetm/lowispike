@@ -83,7 +83,7 @@
     var body = p.el.querySelector('.st-pg-b');
     /* 30 Dec 2026 (the bento box, box-pages.css): a page is a tray, unless it draws its own box or fills the screen (the chat).
        Later the same day "Make a video" and its pages are trays too (Emmanuel: "make sure you apply this bento box style also inside here") */
-    if (body.classList && !BARE.test(id) && !/class="bx[ "]/.test(o.html || '')) body.classList.add('bx-pgb');
+    if (body.classList && !o.tray && !BARE.test(id) && !/class="bx[ "]/.test(o.html || '')) body.classList.add('bx-pgb');
     if (o.render) o.render(body, p.el);
     p.el.scrollTop = 0;
     sync(); paintBack(); stack();

@@ -360,9 +360,10 @@
       row('about', 'about', t('rAbout'), t('rAboutS')) + (W.StudioMe ? (IC.meVid = IC.meVid || W.StudioMe.icon(), row('meVid', 'meVid', W.StudioMe.title(), W.StudioMe.sub())) : '') + '</div>' + aiRows(true) +
       '<section class="bx-k-pink"><div class="bx-h"><h3>' + esc(t('yWork')) + '</h3></div><div class="bx-g bx-rows">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
+      (W.StudioCreatorCommunity ? (IC.ccom = IC.ccom || W.StudioCreatorCommunity.icon(), row('ccom', 'ccom', W.StudioCreatorCommunity.title(), W.StudioCreatorCommunity.sub())) : '') + sellRow() +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
     if (mineRow()) o += '<section class="bx-k-grey"><div class="bx-g bx-rows">' + mineRow() + '</div></section>';
-    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
+    if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
     return o + '</div>';
   }
   /* 14 Dec 2026: the three tab names fit their capsule in every language. Like an iPhone segmented control the text gets a little
@@ -453,14 +454,17 @@
   function priceRow() { var M = W.StudioMember; return M && M.priceLine ? row('members', 'price', M.priceTitle(), M.priceLine()) : ''; }
   /* 30 Dec 2026: someone who pays sees it and ends it themselves (studio/member.js mine) */
   function mineRow() { var M = W.StudioMember; return M && M.paid && M.paid() ? row('mine', 'price', M.text('mineT'), M.text('mineS')) : ''; }
+  /* 31 Dec 2026: the shop (studio/shop.js): selling is for everyone, the files and the sellers are the owner's */
+  function sellRow() { var X = W.StudioShop; if (!X) return ''; IC.shop = IC.shop || X.icon(); return row('sell', 'shop', X.title(), X.sub()); }
+  function shopRow() { var X = W.StudioShop; if (!X) return ''; IC.shop = IC.shop || X.icon(); return row('sellers', 'shop', X.ownTitle(), X.ownSub()); }
   function rowsHTML() {
     var a = A() || {}, h = '', sp = W.StudioSpoken, n = sp && sp.recorded ? sp.recorded(a) : 0, nm = herName();
     if (mode() === 'talk') h += row('recs', 'rec', t('rRec', {n: n}), t('rRecS')) + row('film', 'film', t('rFilm', {name: nm}), t('rFilmS', {name: nm}));
     /* changed 13 Dec 2026, fourth pass (Emmanuel: "all that stuff that don't work ... remove it"): no AI pictures row (Google billing is off) */
     h += schoolRow() + aiRows(false) + row('about', 'about', t('rAbout'), t('rAboutS')) + row('swipe', 'swipe', t('rSwipe'), t('rSwipeS')) + row('know', 'know', t('rKnow'), t('rKnowS')) +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length}));
-    h += mineRow();
-    if (owner()) h += priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
+    h += sellRow() + mineRow();
+    if (owner()) h += priceRow() + shopRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS'));
     return '<div class="ld-list st-rows">' + h + '</div>';
   }
   function paint() {
@@ -876,6 +880,9 @@
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'meVid') return W.StudioMe && W.StudioMe.open();
+    if (k === 'sell') return W.StudioShop && W.StudioShop.open();
+    if (k === 'sellers') return W.StudioShop && owner() && W.StudioShop.owner();
+    if (k === 'ccom') return W.StudioCreatorCommunity && W.StudioCreatorCommunity.open();
     if (k === 'accounts') return accountsPage();
     if (k === 'mode') { if (!a || a.mode === b.dataset.m) return; W.StudioAcc.update(a.id, {mode: b.dataset.m}); W.scrollTo(0, 0); return paint(); }
     if (k === 'add') return pickFiles();

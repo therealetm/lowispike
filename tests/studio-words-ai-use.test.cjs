@@ -47,7 +47,7 @@ test('AI use: owner only on the server and in Studio; photo checks kept apart fr
   /* 10 Dec 2026 (review of owner message 13): the cost words fold away under "How the costs work"; the numbers come first */
   assert.match(u, /'<details class="au-more"><summary>' \+ esc\(t\('more'\)\) \+ '<\/summary>/); assert.match(u, /more: \['How the costs work', 'So entstehen die Kosten', 'Cómo funcionan los costes'\]/);
   /* 10 Dec 2026: the AI use row is on the main screen for the owner only (no #aib button) */
-  assert.doesNotMatch(h, /id="aib"/); assert.match(R('studio/home.js'), /if \(owner\(\)\) h \+= priceRow\(\) \+ row\('agent'[^\n]*row\('aiuse', 'aiuse', t\('rAiUse'\), t\('rAiUseS'\)\);/);
+  assert.doesNotMatch(h, /id="aib"/); /* 31 Dec 2026 (the shop, DECISIONS.md "the app is the shop"): "Shop and sellers" stands after the price. Before: priceRow() + row('agent' */ assert.match(R('studio/home.js'), /if \(owner\(\)\) h \+= priceRow\(\) \+ shopRow\(\) \+ row\('agent'[^\n]*row\('aiuse', 'aiuse', t\('rAiUse'\), t\('rAiUseS'\)\);/);
 });
 test('every AI function accepts lowispike.com as well as the GitHub address', () => {
   for (const fn of ['lowi-ai', 'food-photo', 'studio-ai', 'feedback-transcribe', 'auth-handoff', 'delete-my-account', 'owner-delete-account'])

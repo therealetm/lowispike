@@ -29,11 +29,21 @@
     subView: ['Members see the full strategy and the transcript of every video.', 'Mitglieder sehen die ganze Strategie und das Transkript jedes Videos.', 'Los miembros ven la estrategia completa y la transcripción de cada vídeo.'],
     gets: ['What you get', 'Das bekommst du', 'Lo que obtienes'],
     g1: ['Your AI writes the text for every video', 'Deine KI schreibt den Text für jedes Video', 'Tu IA escribe el texto de cada vídeo'],
-    g2: ['Film with the camera and your companion', 'Filme mit der Kamera und deinem Begleiter', 'Graba con la cámara y tu compañero'],
+    g2: ['Film once for TikTok and YouTube', 'Einmal filmen für TikTok und YouTube', 'Graba una vez para TikTok y YouTube'],   /* 31 Dec 2026: the companion left the camera on 13 Dec */
+    g6: ['Your own AI makes videos with your face', 'Deine eigene KI macht Videos mit deinem Gesicht', 'Tu propia IA hace vídeos con tu cara'],
+    g7: ['The Creator Community', 'Die Creator Community', 'La comunidad Creator'],
     g3: ['The full strategy of every viral video', 'Die ganze Strategie jedes viralen Videos', 'La estrategia completa de cada vídeo viral'],
     g4: ['Ask your channels and PDFs anything', 'Frag deine Kanäle und PDFs alles', 'Pregunta lo que quieras a tus canales y PDFs'],
     g5: ['Every lesson of the Creator School', 'Alle Lektionen der Creator School', 'Todas las lecciones de la Creator School'],   /* 30 Dec 2026: one subscription for everything in here */
     month: ['a month', 'im Monat', 'al mes'],
+    /* 30 Dec 2026 (night, Emmanuel): the price framing. The Muse credit is always EUR 21 (the Muse Power price), whatever the prices are. */
+    credit: ['€21 Muse credit is inside this price.', '21 € Muse-Guthaben sind in diesem Preis drin.', 'Este precio incluye 21 € de crédito Muse.'],
+    see: ['See what you can make', 'Sieh, was du machen kannst', 'Mira lo que puedes crear'],
+    orig: ['The original', 'Das Original', 'El original'],
+    remake: ['Made with the Studio', 'Mit dem Studio gemacht', 'Hecho con el Studio'],
+    talkLine: ['Talk video, copied from {c}', 'Talkvideo, kopiert von {c}', 'Vídeo hablado, copiado de {c}'],
+    foodLine: ['Food video, copied from {c}', 'Essensvideo, kopiert von {c}', 'Vídeo de comida, copiado de {c}'],
+    views: ['{v} views', '{v} Aufrufe', '{v} visualizaciones'],
     end: ['Pay month by month. End it any time, right here in the Studio.', 'Du zahlst Monat für Monat. Kündigen geht jederzeit, direkt hier im Studio.', 'Pagas mes a mes. Puedes cancelar cuando quieras, aquí mismo en el Studio.'],   /* 30 Dec 2026: true since member.js mine() */
     welcome: ['You’re a member. Go ahead.', 'Du bist Mitglied. Leg los.', 'Ya eres miembro. Adelante.'],
     preview: ['Preview: this is what people see', 'Vorschau: Das sehen die Leute', 'Vista previa: esto es lo que ve la gente']
@@ -58,7 +68,13 @@
   function fresh(j, now) { return j && typeof j === 'object' && (j.step === 'door' || j.step === 'pay') && (now - (+j.at || 0)) >= 0 && (now - (+j.at || 0)) < WANT_MS ? j : null; }
   /* is this element (or one of its parents) a tool? */
   function tool(el) { return !!(el && el.closest && el.closest(USE.join(','))); }
-  var core = {CUR: CUR, USE: USE, TX: TX, WANT: WANT, REOPEN: REOPEN, WANT_MS: WANT_MS, price: price, decide: decide, fresh: fresh, tx: tx};
+  /* the framing: a list price only counts above the member price; with no list set, the opening pair (299 over 277) shows */
+  function framing(cents, listCents) {
+    var c = Number(cents) || 0, l = Number(listCents) || 0;
+    if (!l && c === 27700) l = 29900;
+    return {member: c, list: l > c ? l : 0, credit: 21};
+  }
+  var core = {CUR: CUR, USE: USE, TX: TX, WANT: WANT, REOPEN: REOPEN, WANT_MS: WANT_MS, price: price, decide: decide, fresh: fresh, tx: tx, framing: framing};
   if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 
   var W = window, D = document, H = D.documentElement;
@@ -85,6 +101,33 @@
   function ic(n) { return '<svg ' + SVG + '>' + IC[n] + '</svg>'; }
   var KIND = 'ai', PREVIEW = false, LAST_TAP = 0;
 
+  /* the examples: real pairs from the member function's "examples" answer, asked for once per sheet opening */
+  var PAIRS = null, PAIRS_ASKED = false;
+  function pairsHTML() {
+    if (!PAIRS || !PAIRS.length) return '';
+    return '<p class="pw-lab">' + esc(tx('see', L)) + '</p><div class="pw-pairs">' + PAIRS.map(function (x) {
+      var who = (x.creator || '') + (x.handle && x.handle !== x.creator ? ' ' + x.handle : ''), line = tx(x.kind === 'talk_video' ? 'talkLine' : 'foodLine', L).replace('{c}', who || x.handle || '') + (x.views ? ' · ' + tx('views', L).replace('{v}', Number(x.views).toLocaleString(L === 'de' ? 'de-DE' : 'en-US')) : '');
+      return '<figure class="pw-pair"><div class="pw-dual"><a class="pw-orig" href="' + esc(x.link) + '" target="_blank" rel="noopener"><span>' + esc(tx('orig', L)) + '</span><b>' + esc(x.hook || who) + '</b></a>' +
+        '<video class="pw-remake" src="' + esc(x.url) + '" playsinline preload="metadata" aria-label="' + esc(tx('remake', L)) + '"></video></div>' +
+        '<figcaption>' + esc(line) + '</figcaption></figure>';
+    }).join('') + '</div>';
+  }
+  function askPairs() {
+    if (PAIRS_ASKED) return; PAIRS_ASKED = true;
+    var sb = W.__studioSB; if (!sb || !sb.auth || !sb.auth.getSession) return;
+    sb.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; if (!s) return null;
+      return fetch('https://vnfwmifmsfecascwaody.supabase.co/functions/v1/member', {method: 'POST', headers: {'Content-Type': 'application/json', apikey: 'sb_publishable_iVA3wCYxzfWu2q8SSgieWw_adXbx4Qd', Authorization: 'Bearer ' + s.access_token}, body: JSON.stringify({action: 'examples'})});
+    }).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) { if (j && Array.isArray(j.pairs)) { PAIRS = j.pairs; paint(); } }).catch(function () {});
+  }
+  /* the price, clean: the struck list price stands in its own element, the member price's sign in its own span (30 Dec 2026:
+     in Emmanuel's screenshot the euro sign of the member price rendered struck/overlapped) */
+  function priceHTML(s) {
+    var f = framing(s.cents, s.listCents), cur = s.currency, mp = price(f.member, cur, L); if (!mp) return '';
+    var lp = f.list ? price(f.list, cur, L) : '';
+    return (lp ? '<p class="pw-was"><s>' + esc(lp) + '</s></p>' : '') +
+      '<p class="pw-price"><b>' + esc(mp) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' +   /* the old line "your AI agent is separate" is gone: the credit is inside */
+      '<p class="pw-sep">' + esc(tx('credit', L)) + '</p>';
+  }
   function html() {
     var s = state(), p = price(s.cents, s.currency, L), m = M(), shared = !PREVIEW && KIND !== 'ai' && W.StudioShared && W.StudioShared();
     var sub = shared && m && m.text ? m.text('pBody') : tx(KIND === 'view' ? 'subView' : 'subAi', L);
@@ -96,12 +139,15 @@
       (PREVIEW ? '<p class="pw-pv">' + esc(tx('preview', L)) + '</p>' : '') +
       '<span class="pw-ic" aria-hidden="true">' + ic('star') + '</span>' +
       '<h2 id="pwh" class="pw-h">' + esc(tx('title', L)) + '</h2><p id="pws" class="pw-sub">' + esc(sub) + '</p>' +
-      '<p class="pw-lab">' + esc(tx('gets', L)) + '</p><ul class="pw-gets">' +
-      [['pen', 'g1'], ['cam', 'g2'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5']].map(function (g) { return '<li>' + ic(g[0]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
-      (p ? '<p class="pw-price"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p><p class="pw-sep pw-end">' + esc(tx('end', L)) + '</p>' : '') + (W.StudioConnectCore ? '<p class="pw-sep">' + esc(W.StudioConnectCore.t('lmPrice', L, {n: W.StudioConnectCore.HELPER.name})) + '</p>' : '') +
+      /* 31 Dec 2026: the price and the button first, what is in it below: nobody scrolls to decide, and the tab bar covers no button */
+      priceHTML(s) +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button>' +
       '<button type="button" class="ld-btn ld-btn--glass ld-btn--block pw-no" data-pw="x">' + esc(no) + '</button>' +
-      (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') + '</div>';
+      (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') +
+      (p ? '<p class="pw-sep pw-end">' + esc(tx('end', L)) + '</p>' : '') +
+      '<p class="pw-lab">' + esc(tx('gets', L)) + '</p><ul class="pw-gets">' +
+      [['pen', 'g1'], ['cam', 'g2'], ['ask', 'g6'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5'], ['ask', 'g7']].map(function (g) { return '<li>' + ic(g[0]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
+      pairsHTML() + '</div>';
   }
   function el() {
     var m = D.getElementById('mlock');
@@ -112,7 +158,7 @@
   function paint() { var m = D.getElementById('mlock'); if (!m || m.hidden || !m.classList.contains('pw')) return false; var f = D.activeElement && m.contains(D.activeElement) ? (D.activeElement.classList.contains('pw-no') ? '.pw-no' : '.pw-go') : ''; m.innerHTML = html(); if (f) { var b = m.querySelector(f); if (b) try { b.focus({preventScroll: true}); } catch (e) { } } return true; }
   function open(kind, preview) {
     KIND = kind === 'view' ? 'view' : 'ai'; PREVIEW = !!preview;
-    var m = el(); m.innerHTML = html(); m.hidden = false;
+    var m = el(); m.innerHTML = html(); m.hidden = false; askPairs();
     var b = m.querySelector(PREVIEW ? '.pw-no' : '.pw-go'); if (b && b.disabled) b = m.querySelector('.pw-no');
     if (b) try { b.focus({preventScroll: true}); } catch (e) { }
     return true;
@@ -146,6 +192,8 @@
   D.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') LAST_TAP = now(); }, true);
   /* "Not now", the dark area around the card */
   D.addEventListener('click', function (e) { var x = e.target.closest && e.target.closest('#mlock.pw [data-pw="x"]'); if (!x) return; e.preventDefault(); close(); }, false);
+  /* a tap on a remake in the examples plays it here; a second tap pauses */
+  D.addEventListener('click', function (e) { var v = e.target.closest && e.target.closest('#mlock.pw video.pw-remake'); if (!v) return; e.preventDefault(); if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }, false);
   /* did a person just tap inside the Studio? (a server "members_only" answer opens the sheet only then). Not the browser's own
      "user activation": a tap on the app's tab around the frame counts for the frame too, and the Studio's background checks run then. */
   function tapped() { return now() - LAST_TAP < 8000; }

@@ -5989,6 +5989,15 @@ then when they go into [it], there's not even anything in there ... And then you
 - When Linktree does not answer, the links can be pasted instead.
 - Found on the walk and fixed for every page: the helper that gives a window without a Back button one did not count a Back that the shared button stands in for, so two lay on top of each other and showed while typing.
 - `supabase/tx/page_fill_20261230.sql`, `supabase/functions/creator-prep` (`find`, `page`, `fill`, `unfill`), `creator-prep.js`, `page-guide.js`; `tests/page-fill-20261230.test.cjs`, `tools/sqltest/page_fill.mjs`.
+## 2026-12-30 (night) — The price is framed: list price struck, Muse credit inside, and a Creator Community
+
+**Status:** Accepted (Emmanuel, screenshots + voice note)
+
+**Context:** The member price was EUR 277 with no framing; the euro sign of the price rendered struck/overlapped in his screenshot; the pay page showed no proof; creators had nowhere to share their finished videos.
+
+**Decision:** The pay page shows the list price (owner field, default EUR 299) struck through in its own element, then the member price clean, then the line that EUR 21 of it is the Muse credit — the credit is always EUR 21, never a field, whatever the prices are. The list price is display only; Stripe charges the member price. An examples section ("See what you can make") shows real pairs only: a swipe-file original and the owner's finished remake of it, from official_ready jobs whose source link and finished video both exist; nothing is shown when no pair exists. A Creator Community (Studio > You) clones the community shape for creators: members post their own finished videos for accountability, feedback and support, with comments and cheers; posting is never forced; the gate is the Studio's membership, checked again in the studio_creator_* functions.
+
+**Consequences:** Tests: `tests/studio-sales-community-20261230.test.cjs`. The member function also answers "examples" and "list"; tx-deploy carries member + studio-mcp and the two SQL files.
 
 ## 30 Dec 2026 (night): films of the world inside you, made with code
 
@@ -6048,3 +6057,21 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 **Decision:** Dual keeps a square camera frame only when the pictures prove that it shows more; "not sure" keeps the normal picture. The side bar has "Zoom out" for both cameras: the camera's whole picture in the 9:16 frame, the room above and below it the same picture, soft; the choice stays. Photo, clip and both videos are made the way the screen showed them (YouTube is the whole width already). The part of a tall phone's screen outside the frame shows the soft picture too, never black. The YouTube window stays below the buttons at the top.
 
 **Consequences:** `cam-core.keepSquare`, `cam-layers.whole`, `cam.js` `ST.out` / `drawBack`. A finished video is read in the colours its file names (`spoken.js` `vColor`); before, takes recorded in bt601 came out darker.
+
+## 2026-12-31 — The app is the shop, the sellers' system and the payout tracker
+
+**Status:** Accepted (Emmanuel, written brief).
+
+**Context:** The PDF "Mach Videos wie meine" was sold on another shop, so the traffic its sellers make never reached the app. The €277 / €299 / €21 framing stood in an open pull request only and was not live; it was taken over with corrections (its database part did not run, and any file of one's own could be posted).
+
+**Decision:**
+- The page is https://lowispike.com/store/ . Everyone can look; the account is made in the same step as the purchase (the app's own accounts, a guest becomes the account). Order: hook, what you get, Muse with the code, purchase, the Creator Studio, selling. The referral block always stands before the purchase.
+- Prices: PDF US$49 once; Studio €277 a month, €299 struck, €21 Muse credit inside. The server's price counts, never the page's.
+- A seller's link is `/store/?s=CODE`; the phone keeps the newest code for 30 days. One's own link never counts. A sale is counted once (its Stripe checkout is the key).
+- Shares: 10%, from 10 sales 15%, 50 sales 25%, 150 sales 45%. A new share starts with the sale after the milestone. Two sales in one month (Berlin time) take that month's Studio fee away: a credit of one month at Stripe, once a month, only for someone with a running membership. The owner's starting number sets the level, never the fee.
+- Payouts are by hand: the owner pays, then taps "I paid". `shop_payouts.method` is 'hand' so Stripe Connect can be added beside it. Never more than what is owed.
+- The files live in a closed store, uploaded by the owner in the app, never in this repository. Nothing is for sale until both files are there.
+- Honest words: "10 Verkäufe = PDF bezahlt" (10 × US$4.90 = US$49). The old line said two sales, which was true at the old share only. No claim that the PDF passed a test, no earnings promise.
+- Two prices (€39 / €399) were drafted the same morning and not switched on: this brief fixes €277.
+
+**Consequences:** `tests/shop-20261231.test.cjs` (the function for real), `tools/sqltest/shop.mjs` (the database for real). Selling and the shop are rows in the Studio's "You". Still open for the owner: terms and the withdrawal text for digital goods.

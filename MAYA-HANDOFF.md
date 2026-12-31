@@ -2983,3 +2983,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: the Creator Studio asks one thing at a time (next step card, four ways, two doors; three steps in Make a video; a preview has two answers) and never says that it told the assistant something.
 - 31 Dec 2026: The text page is editable with every playlist below it, "Watch it" names only the real source, and the picture page marks the wrong ones in one view (its buttons were dead before).
 - 31 Dec 2026: Studio camera: "Zoom out" in the side bar, no square frame unless it is proven wider, no black room around the frame, finished videos keep the filmed colours.
+- 31 Dec 2026: The shop: `/store/` sells the PDF, everyone gets a seller link, sales and payouts are counted in the app; €299 struck over €277 with €21 Muse credit; Creator Community for members.

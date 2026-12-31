@@ -216,7 +216,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   const hm = R('studio/home.js');
 /* changed 30 Dec 2026: the tile is "Monthly price", the first one under "Only you", and says the price and whether people pay it */
   assert.match(hm, /function priceRow\(\) \{ var M = W\.StudioMember; return M && M\.priceLine \? row\('members', 'price', M\.priceTitle\(\), M\.priceLine\(\)\) : ''; \}/);
-  assert.strictEqual((hm.match(/priceRow\(\) \+ row\('agent'/g) || []).length, 2, 'first, on both screens');
+  assert.strictEqual((hm.match(/priceRow\(\) \+ shopRow\(\) \+ row\('agent'/g) || []).length, 2, 'first, on both screens; the shop comes second since 31 Dec 2026');
   assert.match(m, /function priceLine\(\) \{ if \(!DONE\) return t\('checking'\); var p = CENTS \? money\(CENTS, CUR\) : ''; return p \? t\(OPEN \? 'pFree' : 'pOn', p\) : t\(OPEN \? 'pUnset' : 'pNone'\); \}/);
   assert.match(m, /function pillText\(\) \{ if \(W\.StudioHome && W\.StudioHome\.repaint\) W\.StudioHome\.repaint\('lock'\); \}/);
   assert.doesNotMatch(hm, /rMembers/);
@@ -238,7 +238,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
   /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v7, reading a meal photo is let through for everyone signed in. Before: v=6 */
-  assert.match(css, /<script src="member\.js\?v=13"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
+  assert.match(css, /<script src="member\.js\?v=14"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

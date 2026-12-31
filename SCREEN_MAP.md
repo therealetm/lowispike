@@ -717,3 +717,8 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 - 30 Dec 2026 (night), Creator pages > "Someone already in the app" (`creator-prep.js` `.cpg-ovw` who, `.cpg-ovf` their page); also from the owner's row on a member's profile. For the person: the note `.pk-filled` on top of "Your profile" (`page-guide.js` list), and `?mypage=1` opens that list after sign-in (`profile-page.js` boot).
 - 30 Dec 2026 (night), meal page > LOWiSCORE > "See what happens inside you" (`inside-film.js` `.ifm-t`): the page "Inside you" (`.ifm-p`), one film at a time (1 / 4), one sentence, Next, then Done. Back, Escape and the phone's Back close it in one step.
 - 31 Dec 2026, the ride (tap your companion) > tap a planet: inside stands a place from the body (`inside-worlds.js`): "Insulin is the key", "Fiber slows the sugar", "Moving helps" or "Sugar rushes in". She arrives in front of it, flies through it slowly and on; drag steers, a tap on a stream rides again, as before.
+
+## The shop (31 Dec 2026)
+
+- `/store/`: hook, what you get, Muse and code, purchase with account, the Studio, selling. After paying: the files on top, then the seller's page.
+- Studio > You > "Sell and earn" (everyone), "Creator Community" (members), "Shop and sellers" (owner: files, what is owed, sellers, starting number, "I paid", refunded).

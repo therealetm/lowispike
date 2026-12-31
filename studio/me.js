@@ -239,8 +239,8 @@
   function newId() { var a = new Uint8Array(4), o = 'p-'; W.crypto.getRandomValues(a); a.forEach(function (x) { o += ('0' + x.toString(16)).slice(-2); }); return o; }
   function plPic(x) { return '<span class="me-plp"' + (x.photos.length ? ' style="background-image:url(&quot;' + esc(x.photos[0].url) + '&quot;)"' : '') + ' aria-hidden="true">' + (x.photos.length ? '' : PIN) + '</span>'; }
   function placeHTML() {
-    var l = ME.places, add = !l.length || ST.add, room = l.length < PERS.places, busy = !!ST.busy, k = ST.pk || 'kitchen', off = busy ? ' disabled' : '';
-    var h = '<section class="me-s me-where bx-t bx-k-amber"><h2 class="me-h"><i class="bx-i" aria-hidden="true">' + PIN + '</i><span>' + esc(t(ST.askP && !l.length ? 'askPlace' : 'place')) + '</span></h2>' + (l.length ? '' : '<p class="cx-note me-plnone">' + esc(t('plNone')) + '</p>');
+    var l = ME.places, add = !l.length || ST.add, room = l.length < PERS.places, busy = !!ST.busy, tapped = !ST.askP || !!ST.pk, k = ST.pk || (tapped ? 'kitchen' : ''), off = busy ? ' disabled' : '';
+    var h = '<section class="me-s me-where bx-t bx-k-amber"><h2 class="me-h"><i class="bx-i" aria-hidden="true">' + PIN + '</i><span>' + esc(t(ST.askP && !l.length ? 'askPlace' : 'place')) + '</span></h2>' + (l.length || (ST.askP && ST.pk && ST.pk !== 'other') ? '' : '<p class="cx-note me-plnone">' + esc(t('plNone')) + '</p>');
     if (l.length) h += '<div class="me-pls" role="group" aria-label="' + esc(t('plNext')) + '">' + l.map(function (x, i) {
       var on = x.id === ME.place && !ST.add;
       return '<div class="me-pl' + (on ? ' is-on' : '') + '"><button type="button" class="me-plb" data-me="pl" data-i="' + i + '" aria-pressed="' + on + '"' + off + '>' + plPic(x) + '<span class="me-tx"><b>' + esc(plName(x)) + '</b><small>' + esc(plSub(x) + (on && (x.kind === 'car' || x.kind === 'gym') ? ' · ' + t('plTalk') : on && l.length > 1 ? ' · ' + t('plNext') : '')) + '</small></span>' + (on ? TICK : '') + '</button>' +
@@ -249,9 +249,9 @@
           '<button type="button" class="st-quiet' + (ST.sure === 'pl' ? ' is-sure' : '') + '" data-me="plgone"' + off + '>' + esc(t(ST.sure === 'pl' ? 'sure' : 'plDel')) + '</button>' : '') + '</div>'; }).join('') + '</div>';
     if (ST.busy === 'place') h += '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>' + esc(t('plBusy')) + '</span></p>'; else h += msg('place');
     if (add) {
-      var st = Object.keys(C.PLACES[k].styles);
+      var st = k ? Object.keys(C.PLACES[k].styles) : [];      /* 31 Dec 2026: asked before a video, no place looks chosen until it is tapped, and one tap is enough (keepPlace) */
       h += '<div class="me-chips" role="group" aria-label="' + esc(t('askPlace')) + '">' + Object.keys(C.PLACES).map(function (x) { return '<button type="button" data-me="pk" data-k="' + x + '" class="' + (x === k ? 'is-on' : '') + '" aria-pressed="' + (x === k) + '"' + off + '>' + esc(t('k_' + x)) + '</button>'; }).join('') + '</div>' +
-        '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), ME.photos.length || ST.only ? 'ld-btn--primary' : 'ld-btn--glass', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div><p class="cx-note">' + esc(t(k === 'kitchen' ? 'plTipK' : 'plTip')) + '</p>' +
+        (tapped ? '<div class="cx-acts me-two">' + btn('plpics', t('plPics'), ST.askP ? 'ld-btn--glass' : ME.photos.length || ST.only ? 'ld-btn--primary' : 'ld-btn--glass', busy) + btn('plcam', t('plCam'), 'ld-btn--glass', busy) + '</div><p class="cx-note">' + esc(t(k === 'kitchen' ? 'plTipK' : 'plTip')) + '</p>' : '') +
         (st.length ? '<p class="cx-note">' + esc(t('plOr')) + '</p><div class="me-chips me-styles">' + st.map(function (x) { return '<button type="button" data-me="plst" data-k="' + x + '"' + off + '>' + esc(t('s_' + x)) + '</button>'; }).join('') + '</div>' : '') +
         (l.length ? '<button type="button" class="st-quiet" data-me="plstop">' + esc(t('plStop')) + '</button>' : '');
     } else if (room) h += btn('plnew', t('plMore'), 'ld-btn--glass ld-btn--block', busy);
@@ -290,6 +290,7 @@
     if (OFFER && !ME.sample) o += offerHTML();
     else if (ME.used) o += '<div class="me-used"><p class="cx-note">' + esc(t(ME.used.chosen || ME.used.kind === 'own' ? 'vMine' : 'used', {v: ME.used.name})) + '</p>' + (ME.used.url ? '<audio controls preload="none" src="' + esc(ME.used.url) + '"></audio>' : '') + (ME.used.chosen || ME.used.kind === 'own' ? btn('other', t('other'), 'ld-btn--glass ld-btn--block', !!ST.busy) : '') + '</div>';
     else if (!ME.sample) o += '<p class="cx-note">' + esc(t('vSoon')) + '</p>';
+    if (ST.ask && !ME.sample) return o + '</section>';      /* 31 Dec 2026 ("so overwhelming"): before a video only what it needs; the own voice is on the page itself, behind More */
     o += '<div class="ld-card me-own"><b>' + esc(t('own')) + '</b>';
     if (ME.sample) return o + '<p class="cx-note">' + esc(t('have1', {s: ME.sample.sec})) + '</p>' + (ME.sample.url ? '<audio controls preload="none" src="' + esc(ME.sample.url) + '"></audio>' : '') + msg('voice') + btn('vdel', t(ST.sure === 'v' ? 'sure' : 'delV'), 'ld-btn--glass ld-btn--block' + (ST.sure === 'v' ? ' is-sure' : ''), !!ST.busy) + '</div></section>';
     if (minor()) return o + '<p class="cx-note">' + esc(t('from18')) + '</p></div></section>';
@@ -342,7 +343,7 @@
     var b = e.target.closest ? e.target.closest('[data-me]') : null; if (!b || !ST) return; var k = b.getAttribute('data-me'), i = +b.getAttribute('data-i');
     if (k === 'yes') { ST.yes = b.checked === true; if (ST.yes && ST.msg) say('voice', ''); return; }
     if (k === 'alone') return finish({alone: true});
-    if (k === 'next') { var mP = ST.needFace !== false && !ME.photos.length, mV = !ME.who; if (!mP && !mV) return finish({alone: false}); say(mP ? 'photo' : 'who', t(mP ? 'needP' : 'needV')); var s = body().querySelectorAll('.me-s')[(mP ? 0 : 1) ^ (ST.voice1 ? 1 : 0)]; if (s) s.scrollIntoView({block: 'center'}); return; }
+    if (k === 'next') { var mP = ST.needFace !== false && !ME.photos.length, mV = !ME.who; if (!mP && !mV) { if (ST.busy) return; return keepPlace().then(function (ok) { if (ok && ST) finish({alone: false}); }); } say(mP ? 'photo' : 'who', t(mP ? 'needP' : 'needV')); var s = body().querySelectorAll('.me-s')[(mP ? 0 : 1) ^ (ST.voice1 ? 1 : 0)]; if (s) s.scrollIntoView({block: 'center'}); return; }
     if (k === 'sign') return W.StudioMember && W.StudioMember.sheet('ai');
     if (k === 'again') return fill();
     if (k === 'rec') return rec();
@@ -366,6 +367,10 @@
     if (k === 'wipe') { if (!sure('all')) return; ST.own = false; ST.yes = false; ls(NO, '1'); return work('all', CN.call({action: 'me_clear'}).then(took).then(function () { var AM = W.StudioAiMedia; if (AM && AM.setFaces) AM.setFaces([]); if (ST) ST.have = haves(); })).then(function (ok) { if (ok) say('all', t('wiped')); }); }
   }
   /* the next page opens first, then this one goes from under it: no flash of the room in between, and the phone's Back keeps its count */
+  function keepPlace() {
+    var st = ST.askP && !ME.places.length && ST.pk ? Object.keys(C.PLACES[ST.pk].styles)[0] : '', id = newId();
+    return st ? work('pl', set({places: [{id: id, kind: ST.pk, style: st, photos: []}], place: id})) : Promise.resolve(true);
+  }
   function finish(r) { var f = ST && ST.done; if (ST) ST.done = null; if (f) f(r); setTimeout(function () { P.close(PID); }, 0); }
   function fill() {
     var me = ST; me.step = 'busy'; paint();
@@ -376,7 +381,7 @@
   /* o: {ask: true, face: false} from ready(); nothing: just the page */
   function open(o) {
     o = o || {}; if (ST) P.close(PID);
-    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null, askP: o.place === true, only: o.only === true, add: false, pk: 'kitchen', go: o.at || ''};
+    ST = {step: 'busy', ask: o.ask === true, needFace: o.face !== false, have: [], busy: '', msg: o.msg || '', at: o.msg ? 'photo' : '', sure: '', own: false, yes: false, done: o.done || null, askP: o.place === true, only: o.only === true, add: false, pk: o.place === true ? '' : 'kitchen', go: o.at || ''};
     P.push(PID, {title: t('title'), html: '', cls: 'cx-page me-page', onClose: function () { hush(); stopRec(true); clearTimeout(sureT); var f = ST && ST.done; ST = null; if (f) f(null); }, render: function (b) { b.addEventListener('click', tap); }});
     fill();
   }

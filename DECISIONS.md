@@ -6024,6 +6024,7 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 - **Make a video** is three numbered steps and one button that names the next missing one. Place, clothes, photo or video, length and the sort stand under "More options".
 - **A preview has two answers:** Approve or Change something. The pictures and the words are behind Change something, the rest behind More. "Skip the picture check" is gone: nobody has to check.
 - **The text page** shows the text once and one button. Translate and "In my words" are done at once by the app's own AI (one of the daily share); only "More from this creator" needs the assistant, and says so.
+- **The page between Make a video and the hand-over** asks only for the voice and the place. No place looks chosen before it is tapped; one tap on a kind is enough. The own voice is under More > Photos of you.
 - The Studio tour has eleven cards (before: eighteen).
 - A tile without a picture yet is a plain colour, never the video itself (an iPhone drew it black); nearly black frames are not taken as a picture.
 - Tests: `tests/studio-simple-20261231.test.cjs` and the notes dated 31 Dec 2026 in the older Studio tests.

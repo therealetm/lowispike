@@ -909,7 +909,7 @@ test('the row sits in Studio > You > AI right after "Make a video (AI)", and the
   assert.ok(at('<script src="pages.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="member.js?v=') < at('<script src="connect.js?v=13"></script>') && at('<script src="accounts.js?v=') < at('<script src="connect.js?v=13"></script>'));
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): the page of the person's own photos and voice (me.js) loads between the two. Before: handoff.js right after connect.js. */
   /* 30 Dec 2026, later: plan.js (the week's video seconds) between the two. Before: me.js right after connect.js. */
-  assert.match(HTML, /<script src="connect\.js\?v=13"><\/script>\n<!--[^\n]*-->\n<script src="plan\.js\?v=3"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=7"><\/script>\n<script src="handoff\.js\?v=17"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=17"></script>') < at('<script src="home.js?v='));
+  assert.match(HTML, /<script src="connect\.js\?v=13"><\/script>\n<!--[^\n]*-->\n<script src="plan\.js\?v=3"><\/script>\n<!--[^\n]*-->\n<script src="me\.js\?v=8"><\/script>\n<script src="handoff\.js\?v=17"><\/script>\n/); assert.ok(at('<script src="handoff.js?v=17"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<link rel="stylesheet" href="connect.css?v=18">') < at('</head>'));
   /* the style: its own names only, the main button in view above the safe area, calm when motion is reduced */
   /* 30 Dec 2026 (night): .pk, the page of the many texts (studio/pack.js) */

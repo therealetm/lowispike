@@ -945,7 +945,7 @@ const module = { exports: {} };
     eHealth: ['No health promises. Say what it is and how you use it.', 'Keine Gesundheitsversprechen. Sag, was es ist und wie du es nutzt.', 'Sin promesas de salud. Di qué es y cómo lo usas.'],
     eReview: ['No ratings or customer voices. Show it instead.', 'Keine Bewertungen oder Kundenstimmen. Zeig es lieber.', 'Sin valoraciones ni opiniones de clientes. Mejor enséñalo.'],
     micA: ['Say it instead of typing', 'Sprechen statt tippen', 'Decirlo en vez de escribir'],
-    needIdea: ['Say in one sentence what happens.', 'Sag in einem Satz, was passiert.', 'Di en una frase qué pasa.'],
+    needIdea: ['Write here what you say in the video.', 'Schreib hier rein, was du im Video sagst.', 'Escribe aquí lo que dices en el vídeo.'],
     qFilm: ['Film it scene by scene', 'Film es Szene für Szene', 'Grábalo escena a escena'], qFilmS: ['Your words are on the screen while you record.', 'Deine Worte stehen beim Aufnehmen auf dem Bildschirm.', 'Tus palabras están en pantalla mientras grabas.'],
     filmGo: ['Film scene {k}', 'Szene {k} filmen', 'Grabar la escena {k}'], filmAgain: ['Film scene {k} again', 'Szene {k} nochmal filmen', 'Grabar otra vez la escena {k}'], filmed: ['Filmed', 'Gefilmt', 'Grabada'], filmedOld: ['Filmed with earlier words', 'Mit früheren Worten gefilmt', 'Grabada con palabras anteriores'],
     filmEdit: ['Watch and edit your takes', 'Aufnahmen ansehen und schneiden', 'Ver y editar tus tomas'],

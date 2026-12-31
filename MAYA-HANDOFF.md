@@ -2998,3 +2998,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: a talking video is made and checked part by part; the finished one is taken only when every part has passed and nothing was re-timed.
 - 31 Dec 2026 (evening): talking videos are cut into the fewest, longest clips; how long one can be is measured with the first one.
 - 31 Dec 2026 (night): Studio camera: Hide text, and one Save for the TikTok and the YouTube video.
+- 31 Dec 2026 (night): "Scan yourself": every picture can be taken by hand or chosen from the phone; cheeks, smile and black pictures fixed.

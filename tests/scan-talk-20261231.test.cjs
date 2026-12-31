@@ -53,3 +53,15 @@ test('the pages: loaded after what they need, three languages, 18 for the scan, 
   assert.match(R('studio/scan.js'), /if \(KIT\.minor\(\)\) return/); const srv = R('supabase/functions/studio-mcp/index.ts'); assert.match(srv, /a\.kind === "talk"\) \{/); assert.match(srv, /sheetIn\(uid/);
   const sql = R('supabase/tx/studio_me_scan_20261231.sql'); assert.match(sql, /revoke all on function public\.studio_me/); assert.match(sql, /'talk', r\.talk/);
 });
+/* 31 Dec 2026, night (Emmanuel: "it's not getting right. So let the person also be able to do it manually"): DECISIONS.md "Every picture of the scan by hand" */
+test('the cheek is the one the camera sees, a smile is wider than the front face, a turned-away face is called back', () => {
+  assert.deepEqual(N.KEEP['half-left'], ['half-left', 'skin-right']); assert.deepEqual(N.KEEP['half-right'], ['half-right', 'skin-left']);
+  assert.equal(N.judge(S('smile'), M({ gap: 0.2, wide: 0.36 }), { wide: 0.36 }).say, 'smile'); assert.equal(N.judge(S('smile'), M({ gap: 0.2, wide: 0.42 }), { wide: 0.36 }).take, 'smile'); assert.equal(N.judge(S('smile'), M({ gap: 0.07 }), {}).say, 'smile');
+  assert.equal(N.judge(S('ring'), null, { had: ['front'] }).say, 'lost');
+});
+test('by hand: one picture replaces only itself, the missing ones are known, time to turn where the screen is out of sight', () => {
+  const old = [{ k: 'front', name: 'a' }, { k: 'teeth', name: 'b' }]; assert.deepEqual(N.merge(old, [{ k: 'front', name: 'c' }], true).map(x => x.name), ['c', 'b']);
+  assert.deepEqual(N.missing(old), N.FACE.filter(k => k !== 'front' && k !== 'teeth')); assert.equal(N.waitOf('side-left'), 3); assert.equal(N.waitOf('skin-right'), 3); assert.equal(N.waitOf('teeth'), 0); assert.equal(N.waitOf('body-back'), 10);
+  const s = R('studio/scan.js'); assert.match(s, /if \(!l && C\.CUT\.indexOf\(k\) >= 0\) return;/, 'never the whole picture under the name of a part'); assert.match(s, /if \(black\(o\)\) \{ free\(o\); return null; \}/); assert.match(s, /if \(me\.f\) loop\(\); else byHand\(C\.FACE\);/);
+  for (const k of N.FACE.filter(k => k !== 'front' && k !== 'smile')) assert.ok(s.includes("'x-" + k + "': ["), k);
+});

@@ -12,9 +12,13 @@
 .ys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .ys-pic{display:block;margin:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:14px;overflow:hidden;background:#101416;color:#fff;font:inherit;text-align:center}
 .ys-pic img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ys-pic img.is-cut,.ys-one img{object-fit:contain}
+.ys-pic i{display:none}
+.ys-pic.is-none img{display:none}
+.ys-pic.is-none{border-style:dashed;border-color:rgba(255,255,255,.4)}
+.ys-pic.is-none i{display:grid;place-items:center;width:100%;aspect-ratio:1;font-style:normal;font-size:32px;color:var(--ld-accent,#5eead4)}
+.ys-one img{display:block;width:100%;max-height:46vh;border-radius:14px;background:#101416}
 .ys-pic span{display:block;padding:6px 4px 7px;font-size:13px;line-height:1.2}
-.ys-pic.is-sure{border-color:#ff6b7a}
-.ys-pic.is-sure span{background:#8f1d2c}
 .ys-sheet{display:block;width:100%;border-radius:14px;background:#101416}
 .ys-chips{display:flex;flex-wrap:wrap;gap:8px}
 .ys-chips button{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#101416;color:#fff;font:600 16px/1 inherit;font-family:inherit}
@@ -36,7 +40,8 @@
 .ys-cam .st-pg-b{padding:0 12px;display:flex;flex-direction:column;align-items:center;gap:10px;height:calc(100% - 66px - var(--st-sat,env(safe-area-inset-top,0px)) - var(--ys-bar,96px));box-sizing:border-box}
 .ys-view{position:relative;flex:1 1 auto;min-height:0;max-width:100%;display:flex;border-radius:22px;overflow:hidden;background:#0b0e10}
 .ys-view video{display:block;max-width:100%;height:100%;min-height:0;object-fit:contain}
-.ys-view.is-me video{transform:scaleX(-1)}
+.ys-view.is-me video,.ys-view.is-me .ys-prev{transform:scaleX(-1)}
+.ys-prev{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b0e10}
 .ys-view.is-shot{animation:ys-shot .35s ease-out}
 @keyframes ys-shot{0%{box-shadow:inset 0 0 0 200px rgba(255,255,255,.75)}100%{box-shadow:0 0 0 4px var(--ld-accent,#5eead4)}}
 .ys-n{position:absolute;right:14px;bottom:10px;font-size:72px;line-height:1;font-weight:800;color:#fff;text-shadow:0 2px 10px #000}
@@ -49,9 +54,12 @@
 .ys-say{flex:none;width:100%;min-height:118px;text-align:center}
 .ys-do{margin:0;font-size:24px;line-height:1.2;font-weight:750;color:#fff;text-wrap:balance}
 .ys-sub{margin:6px 0 0;font-size:15px;line-height:1.35;color:#c9d1d6}
-.ys-acts{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.ys-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px}
 .ys-acts .ld-btn{min-width:0;padding:0 18px}
 .ys-acts:empty{display:none}
+/* by hand: the picture button has its own row, the small ones share one */
+.ys-acts [data-ys=snap]{flex:1 0 100%;max-width:360px}
+.ys-acts [data-ys=flip],.ys-acts [data-ys=flip]~.ld-btn{padding:0 12px;font-size:15px}
 @media (prefers-reduced-motion:reduce){.ys-view.is-shot{animation:none;box-shadow:0 0 0 4px var(--ld-accent,#5eead4)}}
 /* how you talk (studio/talk.js) */
 .ys-q::before{content:"\201c"}

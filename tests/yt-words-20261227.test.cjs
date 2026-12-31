@@ -12,7 +12,7 @@ const AI = R('supabase/functions/studio-ai/index.ts'), VW = R('studio/video-word
 test('the server takes one YouTube video from a member and watches the first 15 minutes itself; their own assistant is the second road', () => {
   const w = AI.slice(AI.indexOf('if (body.action === "words") {'), AI.indexOf('if (body.action === "remix") {'));
   assert.match(w, /const w = await who\(req, "words"\); if \(!w\.sub\) return out\(/, 'members only, as before');
-  assert.match(w, /if \(ytm\) \{\n\s*const h = await mine\(req, w, body\)/); assert.match(w, /quick: \{ prompt: YT_ASK, from: 0, to: YT_SECS,/, 'no second past the 15 minutes is looked at'); assert.match(w, /links: \[\{ url, what: "the video" \}\]/); assert.doesNotMatch(AI, /"ytwords"/, 'nothing is counted against the app\'s AI');
+  assert.match(w, /if \(ytm\) \{\n\s*const watch = body\.watch === true, h = await mine\(req, w, ask\)/); /* 31 Dec 2026: `watch` for YouTube too, and `now` (ask) */ assert.match(w, /quick: \{ prompt: watch \? YT_ASK\.replace\([^\n]*: YT_ASK, from: 0, to: YT_SECS,/, 'no second past the 15 minutes is looked at'); assert.match(w, /links: \[\{ url, what: "the video" \}\]/); assert.doesNotMatch(AI, /"ytwords"/, 'nothing is counted against the app\'s AI');
   assert.match(AI, /const YT_SECS = 900;/);
   assert.match(w, /the first " \+ YT_SECS \/ 60 \+ " minutes\./, 'only the first 15 minutes are asked for'); assert.match(w, /You cannot hear or read it\? Then send why, never a guess\./);
   assert.match(w, /return out\(req, 422, \{ error: "yt_unreadable", why: z\.body\.why \|\| "" \}\)/, 'a video YouTube will not show is said, not a crash');

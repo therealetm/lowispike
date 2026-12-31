@@ -167,10 +167,10 @@ test('the moves of the "Like this" video: what the body does, in words, in order
   assert.deepEqual([0, 1].map(i => C.movesFor(Object.assign({}, r, { sec: 0 }), i, 2)), [['leans toward the lens', 'points at the lens', 'counts on the fingers'], ['shrugs and smiles', 'nods twice']]);
   assert.deepEqual(C.movesFor(null, 0, 2), []); assert.deepEqual(C.movesFor(C.cleanRead(RAW, WORDS), 0, 2), []);
   /* the same look at the video that writes its words down notes them: nothing else is fetched (supabase/functions/studio-ai) */
-  assert.match(SAI, /moves: \{ type: "ARRAY", items: \{ type: "OBJECT", properties: \{ t: \{ type: "NUMBER" \}, what: \{ type: "STRING" \} \}, required: \["t", "what"\] \} \} \}, required: \["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame", "moves"\]/);
+  assert.match(SAI, /moves: \{ type: "ARRAY", items: \{ type: "OBJECT", properties: \{ t: \{ type: "NUMBER" \}, what: \{ type: "STRING" \} \}, required: \["t", "what"\] \} \},\s+broll: [^\n]+required: \["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame", "moves", "broll"\]/)/* 31 Dec 2026: and the B-rolls */;
   assert.match(SAI, /"`moves`: what the body, the hands and the head DO over the video, in order: at most 12 entries, each with `t` \(the second it starts\) and `what` in English in at most 8 words, without a subject and without pronouns/);
   assert.match(SAI, /Only movement\. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name\./);
-  assert.match(SAI, /moves: \(Array\.isArray\(r\.moves\) \? r\.moves : \[\]\)\.slice\(0, 12\)\.map\(\(q: any\) => \(\{ t: Math\.max\(0, Math\.min\(600, \+q\?\.t \|\| 0\)\), what: clip\(q\?\.what, 90\) \}\)\)/);
+  assert.match(SAI, /moves: \(Array\.isArray\(r\.moves\) \? r\.moves : \[\]\)\.slice\(0, 12\)\.map\(\(q: any\) => \(\{ t: secs\(q\?\.t\), what: clip\(q\?\.what, 90\) \}\)\)/);
 });
 
 test('the moves reach the script and every clip, with the pace, the tone and the energy; the video model gets a first picture and words, never another video', () => {

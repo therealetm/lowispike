@@ -6098,3 +6098,16 @@ to [the assistant] ... maybe it can guess ... But it has to say it").
 - Three answers only: found (kept like any text), only a guess (kept apart, always called a guess, never used as somebody's real words),
   needs the link (a field for it right there; the app reads the video at once).
 - The app never says that it told the assistant anything: the person carries the job.
+## 31 Dec 2026: paste a link, and its B-rolls become your own
+
+**Status:** Accepted (owner, 31 Dec 2026: "copy the link, paste it in there, and then, the rest is taken care of"; and "if the video has
+B-rolls ... those B-rolls are also extracted so that our AI video also has these B-rolls, but even better ... more unique, brand style").
+
+- "Make a video" has one button, Paste a link, in step 2 and above the saved videos: TikTok, YouTube, Instagram. The video is read, saved
+  in the Swipe file and chosen, and the person's video says the same words in their language. Typed words still win.
+- No dead end: a video the app cannot read is chosen by its link, and the page says that the assistant listens to it with the job. The
+  person never waits for a second answer (`now`).
+- B-rolls go on as an idea in words (when, how long, what is seen), never as a picture of the other video and never who is in it. The
+  assistant makes a new picture for each, in the look of the person's own first picture. A preview without them is not taken.
+- B-rolls are pictures with a slow push, laid over the voice: they use none of the week's video seconds. A text video has none.
+- A long video goes along with its beginning and its ending; the finished one has 90 seconds at most.

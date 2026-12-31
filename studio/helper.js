@@ -88,7 +88,7 @@
           /* the app's own AI: today's share is used up, or it is full right now */
           if (r.status === 429) { forget(j); return r.clone().json().then(function (e) { if (e && e.error === 'share_used') { if (AS()) AS().took({of: e.of, left: 0, until: e.until, member: e.member}); if (!init.quiet) note('used'); } else if (e && e.error === 'busy' && !init.quiet) note('busy'); }, function () { }).then(function () { j.end(r); }); }
           if (r.ok) share();
-          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (!own1(b.action) && e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
+          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (!own1(b.action) && !init.quiet && e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
           j.end(r);
         }).catch(function (e) {
           if (j.off) return;

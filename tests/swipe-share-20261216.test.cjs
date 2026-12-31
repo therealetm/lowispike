@@ -179,7 +179,7 @@ test('accounts.js: own cards merge by id across phones, a removed card stays rem
 test('server (written, not deployed): "words" also answers views and handle; "remix" for signed-in members, counted like words', () => {
   const s = R('supabase/functions/studio-ai/index.ts');
   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): fetched once; when the assistant's answer is in, they come out of what was kept */
-  assert.match(s, /const vi = \{ views: Number\(had\?\.views\) \|\| 0 \}, m = had \? had\.m \|\| \{\} : await meta\(link\), v = !had && \/tiktok\\\.com\/i\.test\(link\) \? await tiktokVideo\(link, vi\) : null;/);
+  assert.match(s, /const vi = \{ views: Number\(had\?\.views\) \|\| 0 \}, m = had \? had\.m \|\| \{\} : await meta\(link\), v = had \? null : \/tiktok\\\.com\/i\.test\(link\) \? await tiktokVideo\(link, vi\) : await instagramVideo\(link\);/);
   /* 27 Dec 2026 (Make a video (AI)): with `watch` the same answer also carries what was seen (seconds, cuts, energy, the first picture's set-up); without it the answer is as before */
   assert.match(s, /transcribed: true, handle: clip\(m\.handle, 80\), views: vi\.views, \.\.\.\(seen \? \{ seen \} : \{\}\) \}\);/);
   assert.match(s, /if \(body\.action === "remix"\) \{/);

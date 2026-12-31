@@ -19,6 +19,7 @@ import { afterPillar, decidePillar, energyNow, energyNudge, energyOpen, on, safe
 import { decideNibblo, nbNudge, nbSlot, NB_FRESH_MIN, type NbPost } from "./nibblo.ts";
 import { races } from "./races.ts";
 import { followAllowed, followNudge, followOpen, FOLLOW_FRESH_MIN, isMealBody } from "./follow.ts";
+import { penaltyNudge, penaltyOpen, PENALTY_FRESH_H } from "./penalty.ts";
 import { courseNudge, courseOpen, COURSE_FRESH_H, type Course } from "./course.ts";
 import { cand, ideaNudge, ideaOpen, pickIdea, IDEA_FRESH_H, type Cand, type Post } from "./idea.ts";
 
@@ -387,6 +388,29 @@ async function courses() {
   }
 }
 
+/* 31 Dec 2026, the same meal posted twice (penalty.ts): right after the owner's tap (penalty_give) and from the cron. No secret needed: it
+   only sends what the database already holds, once each (pushed_at is claimed before anything goes out). */
+async function penalties() {
+  const now = Date.now(), P = "/rest/v1/photo_penalties?";
+  const open: { message_id: string; user_id: string; amt: number }[] = await db(P + "select=message_id,user_id,amt&pushed_at=is.null&lifted_at=is.null&created_at=gte." +
+    new Date(now - PENALTY_FRESH_H * 36e5).toISOString() + "&limit=50") || [];
+  let sent = 0;
+  for (const x of open) {
+    if (!UUID.test(x.user_id)) continue;
+    const rows: PRow[] = (await db(T + "?select=*&enabled=eq.true&uid=eq." + x.user_id + "&limit=10") || []).filter((r: PRow) => penaltyOpen(r, now)); if (!rows.length) continue;
+    const got = await db(P + "message_id=eq." + encodeURIComponent(x.message_id) + "&pushed_at=is.null&lifted_at=is.null", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ pushed_at: new Date(now).toISOString() }) });
+    if (!Array.isArray(got) || !got.length) continue;   /* another run took it */
+    for (const r of rows) {
+      const n = penaltyNudge(r, x.amt);
+      try {
+        const st = await push(r, { t: n.title, b: n.body, q: n.q, tag: "lowi-penalty" }, n.ttl, JWK, PUB, SUBJ, "high");
+        if (st === 404 || st === 410) await db(T + "?" + eq(r.endpoint), { method: "DELETE" }); else if (st >= 200 && st < 300) sent++;
+      } catch (_e) { /* next phone */ }
+    }
+  }
+  return { ok: true, open: open.length, sent };
+}
+
 async function announce(b: Record<string, unknown>, key: string) {
   const K = Deno.env.get("N1_ANNOUNCE_KEY") || "";
   if (!K || K.length < 24 || key !== K) return J({ ok: false }, 401);
@@ -419,6 +443,7 @@ Deno.serve(async req => {
       if (!b.dry) { try { await races(db, send, T); } catch (_e) { /* the ride_races table may be missing; nothing else depends on it */ } }
       if (!b.dry && IDEAS_ON) { try { await ideas(false); } catch (_e) { /* the idea tables may be missing (supabase/tx/idea_push_20261220.sql) */ } }
       if (!b.dry) { try { await courses(); } catch (_e) { /* the tables may be missing (supabase/tx/courses_20261230.sql) */ } }
+      if (!b.dry) { try { await penalties(); } catch (_e) { /* the table may be missing (supabase/tx/photo_penalty_20261231.sql) */ } }
       if (AUTO_OFF && !b.dry) return J({ ok: true, off: true });
       if (!b.dry) { try { await nibblo(); } catch (_e) { /* fallback only; the database trigger is the main path */ } }
       return await cron(!!b.dry, typeof b.at === "number" ? b.at : undefined);
@@ -431,6 +456,7 @@ Deno.serve(async req => {
     if (b.a === "announce") return await announce(b, req.headers.get("x-n1-announce") || "");
     if (b.a === "gifts") return await gifts();
     if (b.a === "follow") return await follow(b);
+    if (b.a === "penalty") return J(await penalties());
     /* 20 Dec 2026: who would get which meal idea now (or at b.at), nothing claimed or sent (dry unless {dry:false}); cron key only */
     if (b.a === "ideas") {
       if (!CRON || req.headers.get("x-n1-key") !== CRON) return J({ ok: false }, 401);

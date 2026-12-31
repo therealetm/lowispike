@@ -872,7 +872,7 @@
   /* ---------- taps ---------- */
   function onTap(e) {
     var b = e.target.closest('[data-h]'); if (!b || !ROOT) return;
-    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore, #pg-folder, #pg-aivids'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
+    var inMain = ROOT.contains(b), inPics = b.closest('#pg-pics, #pg-talk, #pg-aimore, #pg-folder, #pg-aivids, #pg-mine, #pg-more'); if (!inMain && !inPics) return;   /* 29 Dec 2026: the More AI page too; its rows sat outside the menu and a tap did nothing */
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'meVid') return W.StudioMe && W.StudioMe.open();
@@ -890,6 +890,7 @@
     if (k === 'tfeed') return W.StudioSpoken && W.StudioSpoken.feed(a, +b.dataset.i);
     if (k === 'camgo') { try { W.location.href = W.location.pathname; } catch (er) { } return; }
     /* 16 Dec 2026: the creator space (studio/space.js). Each tile opens the thing with the screen that already shows or edits it */
+    if (k === 'csMine' || k === 'csMore') return W.StudioSpace && W.StudioSpace.door(a, k === 'csMine' ? 'mine' : 'more');
     if (k === 'csFold') return W.StudioSpace && W.StudioSpace.fold(a, b.dataset.s);
     if (k === 'aiJob') return W.StudioShelf && W.StudioShelf.open(b.dataset.id);
     if (k === 'aiAll') return W.StudioShelf && W.StudioShelf.page();

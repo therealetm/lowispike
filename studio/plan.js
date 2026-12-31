@@ -85,9 +85,9 @@
   function cardHTML(o) {
     var p = get(), k = C.okOf(o.sec, p), f = k.fit, over = !f.ok, x = o.sec, b = function (a, label, cls, small) { return '<button type="button" class="ld-btn ld-btn--block ' + cls + (small ? ' wk-two' : '') + '" data-ho="' + a + '"' + (o.busy ? ' disabled' : '') + '><span>' + esc(label) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span></button>'; };
     var h = '<section class="ho-al wk-ask' + (over ? ' is-over' : '') + '"' + (over ? ' role="alert"' : '') + '>' + (over && o.held ? '<p><b>' + esc(t('lmHeld')) + '</b></p>' : '') +
-      '<p class="wk-say">' + (over ? lead(t(f.big ? 'lmBig' : 'lmOver', {x: k.need, l: p.left})) : '<b>' + esc(t('lmUse', {x: k.need})) + '</b> ' + esc(p.more ? t('lmUsed', {u: p.used}) : t('lmAfter', {l: p.left, a: f.after}))) + '</p>' + (p.more ? '' : barHTML(k.need)) +
+      '<p class="wk-say">' + (over ? lead(t(f.big ? 'lmBig' : 'lmOver', {x: k.need, l: p.left})) : '<b>' + esc(t('lmUse', {x: k.need})) + '</b> ' + esc(p.more ? t('lmUsed', {u: p.used}) : t('lmAfter', {l: p.left, a: f.after}))) + '</p>' + (over && !p.more ? barHTML(k.need) : '') +
       (x.loop && x.all > x.loop ? '<p class="wk-note">' + esc(t('lmLoopS', {x: x.loop})) + '</p>' : '') + (k.main === 'wait' && f.when ? '<p class="wk-note">' + esc(t('lmWhen', {d: day(f.when)})) + '</p>' : '') +
-      '<p class="wk-note">' + esc(t('lmPrev0')) + goHTML() + '</p></section>';
+      (over ? '<p class="wk-note">' + goHTML() + '</p>' : '') + '</section>';
     if (k.main === 'yes') h += b('yes', t('pvYes'), 'ld-btn--primary'); else if (k.main === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--primary'); else if (k.main === 'short') h += b('short', t('lmShort'), 'ld-btn--primary', t('lmShortS'));
     if (k.alt === 'all') h += b(C.fitOf(p, x.all).ok ? 'all' : 'sureall', o.sure === 'sureall' ? t('lmSure2') : t('lmAll', {x: x.all}), 'ld-btn--glass'); else if (k.alt === 'loop') h += b('loop', t('lmLoop'), 'ld-btn--glass'); else if (k.alt === 'short') h += b('short', t('lmShort'), 'ld-btn--glass', t('lmShortS'));
     else if (k.alt === 'sure') h += b('sure', o.sure === 'sure' ? t('lmSure2') : t('lmSure', {x: k.need}), 'ld-btn--glass');

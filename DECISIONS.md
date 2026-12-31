@@ -6013,3 +6013,17 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 - The ride's hint line stands on a dark box (white words over golden cubes could not be read).
 - Not decided: what happens to the seven old cell worlds nobody can reach (their code still loads; TICKETS.md LS-INSIDE-NEXT).
 - `inside-worlds.js`, `stream-ride.js` (`placeIn`, `placeTick`); `tests/inside-worlds-20261231.test.cjs`.
+
+## 31 Dec 2026: The Studio asks one thing at a time, and never says that it told the assistant
+
+**Status:** Accepted (Emmanuel, 31 Dec 2026, with seven screenshots of the Studio: "everything about this is so overwhelming and confusing ... an 8-year-old would not know what to do here ... There isn't a workflow. There isn't a clear list of things that you should be doing ... every time it says it's going to tell something to [the assistant], it doesn't ... At least it say copy this")
+
+- **The app cannot send anything to the assistant.** Only the person can, by pasting one message. No page, tile or line may say or suggest otherwise: no "is on it", no "waiting for", no spinner before the assistant itself said that it began. Until then the page says that it does not know yet and has one button, "Copy and open", with three short steps. The assistant cannot be opened with words already in it (checked in its public web files), so copy and paste is the shortest true way. This replaces "takes it by itself" of 30 Dec.
+- **Four steps, the same everywhere** (`stepOf` in `studio/connect-core.js`): give it to the assistant, look at the preview, tell the assistant yes, save and post. Every page of a video shows "Step 2 of 4".
+- **The front page asks two things:** "Your next step" (one card, one button, only when there is one; nothing older than four days) and "What do you want to make?" (cooking, talking, text, dual camera). Then the AI videos, if there are any, and two doors: My things (name, clips, photos, ideas, saved) and More (photos of you, AI today, video this week, text for a video, connect, how the Studio works).
+- **Make a video** is three numbered steps and one button that names the next missing one. Place, clothes, photo or video, length and the sort stand under "More options".
+- **A preview has two answers:** Approve or Change something. The pictures and the words are behind Change something, the rest behind More. "Skip the picture check" is gone: nobody has to check.
+- **The text page** shows the text once and one button. Translate and "In my words" are done at once by the app's own AI (one of the daily share); only "More from this creator" needs the assistant, and says so.
+- The Studio tour has eleven cards (before: eighteen).
+- A tile without a picture yet is a plain colour, never the video itself (an iPhone drew it black); nearly black frames are not taken as a picture.
+- Tests: `tests/studio-simple-20261231.test.cjs` and the notes dated 31 Dec 2026 in the older Studio tests.

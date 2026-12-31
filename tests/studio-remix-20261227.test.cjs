@@ -62,7 +62,7 @@ test('every word of the screens is there in English, German and Spanish; the ent
      generator. That's all I wanted, to be honest." The question pages are gone and their words with them ("Which video worked?", the
      cost sentence, "Prepare my 3 strongest", the step lines); what is pinned instead are the words of the one screen. */
   for (const k of ['q1', 'cost', 'cost1', 'auto', 'lWhy', 'lThing', 'lYou', 'lScript', 'lFrames', 'lClips', 'lDone', 'noSaved', 'listNone']) assert.equal(C.TX[k], undefined, k + ' went with its page');
-  assert.deepEqual(C.TX.gEmpty, ['A selfie and one sentence. That is all it needs.', 'Ein Selfie und ein Satz. Mehr braucht es nicht.', 'Un selfi y una frase. No hace falta más.']);
+  /* 31 Dec 2026: the page itself says it now, in three numbered steps. Before: gEmpty, an example under the button. */ assert.equal(C.TX.gEmpty, undefined); assert.deepEqual(C.TX.w1T, ['Your selfie', 'Dein Selfie', 'Tu selfi']); assert.deepEqual(C.TX.bSelf, ['Add your selfie', 'Selfie hinzufügen', 'Añadir tu selfi']); assert.deepEqual(C.TX.phSay.length, 3);
   assert.deepEqual(C.TX.phIdea, ['What happens? Put what you say in "quotes".', 'Was passiert? Was du sagst, kommt in „Anführungszeichen“.', '¿Qué pasa? Lo que dices va entre «comillas».']);
   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: C.TX.phWords ('What do you say? Leave it empty and I write it.') stood in the box. The question now stands above the box with its two answers, and the box says it is the third way. */
   assert.deepEqual(C.TX.phOr, ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.']); assert.deepEqual(C.TX.sayQ, ['What do you say?', 'Was sagst du?', '¿Qué dices?']); assert.equal(C.TX.phWords, undefined);
@@ -76,7 +76,7 @@ test('every word of the screens is there in English, German and Spanish; the ent
   const CORE = R('studio/remix-core.js'), a = CORE.indexOf('  var TX = {'), all = CORE.slice(0, a) + CORE.slice(CORE.indexOf('\n  };', a)) + UI + HOME + HTML + R('studio/own-key.js');
   for (const k of Object.keys(C.TX)) assert.ok(all.includes('\'' + k + '\''), 'a word nothing shows: ' + k);
   /* empty states say in words what is missing */
-  assert.match(C.t('gEmptyS', 'en'), /Or pick a video from your Swipe file and I put you in it\./); assert.match(C.t('likeNone', 'en'), /You have no saved videos yet\. Save one in the Swipe file first\./); assert.match(C.t('noViews', 'en'), /No view numbers known yet/);
+  assert.match(C.t('w2S', 'en'), /Pick one you saved, or skip this/); assert.match(C.t('likeNone', 'en'), /You have no saved videos yet\. Save one in the Swipe file first\./); assert.match(C.t('noViews', 'en'), /No view numbers known yet/);
 });
 
 test('limits: 1 to 4 clips (8, 15, 23, 30 seconds), at most 20 spoken words (8 seconds) a clip', () => {
@@ -408,16 +408,16 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   /* 29 Dec 2026, later (the hand-off, studio/handoff.js; the Studio's two main rows): remix-core.js and remix.js 8 -> 9, ai-media 15 -> 16,
      and the hand-off's file loads before the Studio's home, which opens it from the rows. Before: v=8, v=8, v=15, no handoff.js. Evening (front page): 9 -> 10.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, handoff.js 7. */
-  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=15"></script>'));
-  assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=18"></script>'));
-  assert.ok(at('<script src="remix-core.js?v=15"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=18"></script>') && at('<script src="remix.js?v=18"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=16"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="remix.js?v=18"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
-  at('<link rel="stylesheet" href="remix.css?v=11">');
+  assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=16"></script>'));
+  assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=19"></script>'));
+  assert.ok(at('<script src="remix-core.js?v=16"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=19"></script>') && at('<script src="remix.js?v=19"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=17"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="remix.js?v=19"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
+  at('<link rel="stylesheet" href="remix.css?v=12">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */
-  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=18"></script>'));
+  assert.ok(at('<script src="spoken.js?v=33"></script>') < at('<script src="remix.js?v=19"></script>'));
   /* the composer sits on the keyboard with the Studio's own helper, which loads before it */
-  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=18"></script>'));
+  assert.ok(at('<script src="../keyboard-fit.js?v=') < at('<script src="remix.js?v=19"></script>'));
   assert.match(UI, /var S = W\.STUDIO, C = W\.StudioRemixCore, P = W\.StudioPages; if \(!S \|\| !C \|\| !P \|\| W\.StudioRemix\) return;/, 'loaded twice, it does nothing twice');
   /* one place talks to the server, one store of the person's photos */
   /* 27 Dec 2026 (night): the store also tells when the kept photos arrive (onFaces) */
@@ -463,7 +463,7 @@ test('ONE screen: the door opens the generator itself; no start page and no ques
   assert.match(cp, /<textarea class="rx-text" id="rxText" rows="2"/); assert.equal((cp.match(/<textarea/g) || []).length, 1, 'one text box'); assert.match(cp, /id="rxMsg" role="status"/, 'why a tap did nothing stands under the box');
   assert.match(bar, /\[\['video', 'gVideo'\], \['photo', 'gPhotoM'\]\]/); assert.match(bar, /class="rx-len" data-rx="len"/); assert.match(bar, /class="rx-send' \+ \(busy \? ' is-off' : ''\) \+ '" data-rx="send" data-kb-send/);
   assert.match(UI, /if \(k === 'len'\) \{ c\.n = planNow\(\)\.n % LIM\.scenesMax \+ 1; saveComp\(\); MSG = ''; return paintBar\(\); \}/, '8 s, 15 s, 23 s, 30 s, and round again');
-  assert.match(fnBody(UI, 'placeholder'), /if \(mute\(\)\) return t\(like \? 'phTs' : 'phTsIdea'\); return contOf\(\) \? t\('phCont'\) : comp\(\)\.mode === 'photo' \? t\(like \? 'phPhotoLike' : 'phPhoto'\) : t\(like \? 'phOr' : 'phIdea'\);/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: 'phWords' in the place of 'phOr' */
+  assert.match(fnBody(UI, 'placeholder'), /if \(mute\(\)\) return t\(like \? 'phTs' : 'phTsIdea'\); return contOf\(\) \? t\('phCont'\) : comp\(\)\.mode === 'photo' \? t\(like \? 'phPhotoLike' : 'phPhoto'\) : t\(like \? 'phOr' : route\(\) === 'assistant' \? 'phSay' : 'phIdea'\);/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: 'phWords' in the place of 'phOr' */
   /* what is in the composer survives leaving and a reload */
   assert.match(UI, /CKEY = 'lowi\.studio\.remix\.comp\.v1'/); assert.match(fnBody(UI, 'comp'), /JSON\.parse\(localStorage\.getItem\(CKEY\) \|\| '\{\}'\)/); assert.match(fnBody(UI, 'saveComp'), /localStorage\.setItem\(CKEY, JSON\.stringify\(comp\(\)\)\)/);
   /* every control has a handler, and every handler a control */
@@ -766,8 +766,8 @@ test('the one screen: what was made sits above the composer; with nothing made y
   /* 30 Dec 2026 (DECISIONS.md "the bento box", Emmanuel: "it's even covering something, that's not even supposed to be like that"): the top shows only what is being made, was just made or was tapped; the earlier ones, or the words
      for "nothing made yet", stand under the new video. Before: one block above the composer, with the newest old one always on top. */
   assert.match(UI, /function stageHTML\(\) \{ var j = CURJ \? jobBy\(CURJ\) : null, d = j \? null : shown\(\); return j \? jobHTML\(j\) : d \? cardHTML\(d\) : ''; \}/);
-  assert.match(fnBody(UI, 'earlyHTML'), /return rest\.length \|\| restJ\.length \? stripHTML\(rest, restJ\) : j \|\| d \? '' : emptyHTML\(\);/); assert.match(fnBody(UI, 'paintStage'), /if \(!st\) return; paintEarly\(\);/);
-  assert.match(fnBody(UI, 'emptyHTML'), /q\(t\('gEmpty'\), t\('gEmptyS'\)\)/);
+  assert.match(fnBody(UI, 'earlyHTML'), /return rest\.length \|\| restJ\.length \? stripHTML\(rest, restJ\) : '';/); assert.match(fnBody(UI, 'paintStage'), /if \(!st\) return; paintEarly\(\);/);
+  assert.ok(!UI.includes('emptyHTML'), '31 Dec 2026: no example under the button; the three steps say what it needs'); assert.match(fnBody(UI, 'slotsHTML'), /t\('w1T'\)/);
   /* the one that is shown: the one tapped in the strip of earlier ones, else the one being made, else the newest */
   /* 30 Dec 2026: ... and else nothing (before: the newest old one) */ assert.match(UI, /function shown\(\) \{ return byId\(CUR\) \|\| running\(\) \|\| null; \}/); assert.match(fnBody(UI, 'open'), /CUR = ''; CURJ = ''; ALL = false;/, 'the page starts with the new video'); assert.match(fnBody(UI, 'stripHTML'), /data-rx="show" data-id="' \+ d\.id \+ '"/); assert.match(UI, /if \(k === 'show'\) \{ CUR = id; CURJ = ''; SURE = ''; paintStage\(\); return toTop\(\); \}/);   /* updated 29 Dec 2026 (DECISIONS.md "29 Dec 2026: Make a video: always a way that works"). Before: without `CURJ = ''` (a video with the assistant can be the one shown; a tap on an entry of the phone's own shows that one) */
   /* while it is made: one line that changes, and the first picture as soon as it is there */

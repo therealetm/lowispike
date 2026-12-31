@@ -18,14 +18,14 @@ test('no misleading polling copy remains anywhere in the Studio or its server co
     assert.doesNotMatch(s, /hpSoon/, f);
   }
   /* the honest sentence exists in all three languages */
-  for (const L of ['en', 'de', 'es']) assert.match(C.t('hpNotYet', L, { n: 'Muse' }), /Muse/, L);
-  assert.match(C.t('hpNotYet', 'en', { n: 'Muse' }), /has not picked it up yet/);
-  assert.match(C.t('hpNotYet', 'de', { n: 'Muse' }), /noch nicht abgeholt/);
+  for (const L of ['en', 'de', 'es']) assert.match(C.t('hpNo', L, { n: 'Muse' }), /Muse/, L);   /* 31 Dec 2026: said plainer, and the assistant is not blamed for what nobody sent. Before: hpNotYet, "has not picked it up yet" */
+  assert.strictEqual(C.t('hpNo', 'en', { n: 'Muse' }), 'Muse does not know about it yet.');
+  assert.match(C.t('hpNo', 'de', { n: 'Muse' }), /noch nicht/);
 });
 
 test('the helper line and the hand-off page use the honest sentence, never a countdown promise', () => {
   const h = R('studio/helper.js'), ho = R('studio/handoff.js');
-  assert.match(h, /t\('hpNotYet'\)/); assert.match(ho, /t\('hpNotYet'\)/);
+  assert.match(h, /'hpNo'/); assert.match(ho, /t\('hoSub'\)/); assert.match(C.t('hoSub', 'en', { n: 'Muse' }), /knows nothing about this video yet\. You send it there yourself/);
   assert.doesNotMatch(h + ho, /hpSoon|timeOf\(Math\.max\(10, l\.sec/);
 });
 
@@ -67,7 +67,7 @@ test('the photo step falls back to the assistant when Gemini gives nothing: busy
 test('the Copy to Muse button: one button, its label, and the sentence it copies', () => {
   const core = R('studio/connect-core.js');
   for (const L of ['en', 'de', 'es']) assert.match(C.t('hpCopy', L, { n: 'Muse' }), /Muse/, L);
-  assert.strictEqual(C.t('hpCopy', 'en', { n: 'Muse' }), 'Copy to Muse');
+  assert.strictEqual(C.t('hpCopy', 'en', { n: 'Muse' }), 'Copy and open Muse');   /* 31 Dec 2026: what the tap does. Before: Copy to Muse */
   const h = R('studio/helper.js');
   assert.match(h, /data-sh="wake"/, 'the one button in the helper line');
   assert.match(h, /'hpCopy'/, 'labelled Copy to Muse');
@@ -80,7 +80,7 @@ test('the Copy to Muse button: one button, its label, and the sentence it copies
   assert.strictEqual((say.match(/https?:\/\//g) || []).length, 1, 'one link, one line of instruction');
   /* and the stuck state that carries the button says it has not been picked up yet, in plain words. The same night, joined: ONE sentence
      (hpNotYet) for both; before, hpStuck was a second one. The button stands under "Show me", as the first of three steps. */
-  assert.match(h, /\{say: t\('hpNotYet'\), sub: '', stuck: true\}/); assert.doesNotMatch(core, /hpStuck|hpSec|hpNow/);
+  assert.match(h, /\{say: t\(COPIED && Date\.now\(\) - COPIED < 600000 \? 'hpSent' : 'hpNo'\), sub: '', stuck: true\}/, '31 Dec 2026: the steps are there at once'); assert.doesNotMatch(core, /hpStuck|hpSec|hpNow/);
   assert.match(core, /hpCopy:/);
 });
 
@@ -89,12 +89,13 @@ test('the food page still gives the editable plate box, so a read can be correct
   assert.match(page, /id="amPlate"/); assert.match(page, /function typed\(/);
 });
 
-test('exhibit A: the Send-to-Muse page may only claim an automatic pickup once THIS job was really picked up', () => {
+/* 31 Dec 2026 (Emmanuel: "every time it says it's going to tell something to Muse, it doesn't"): the claim is gone altogether. Before: allowed once the job was running. */
+test('exhibit A: no page claims that the app told Muse anything', () => {
   const h = R('studio/handoff.js');
-  const auto = h.slice(h.indexOf('function autoHTML('), h.indexOf('/* one button that copies'));
-  assert.match(auto, /var b = bar\(j\); if \(!b \|\| !b\.on\) return '';/, 'no running bar of this job, no auto page');
-  assert.match(auto, /hoAutoOn/, 'the claim itself stays for a job that was picked up');
-  /* the claim and its "you do not have to do anything" stand behind that gate, nowhere else on the page */
-  assert.strictEqual((h.match(/hoAutoOn/g) || []).length, 1);
-  assert.strictEqual((h.match(/hoAutoS/g) || []).length, 1);
+  assert.doesNotMatch(h, /autoHTML|hoAutoOn|hoAutoS|pvOkOn|pvOkSoon/);
+  for (const k of ['hoAutoOn', 'hoAutoS', 'pvOkOn', 'pvOkSoon', 'hpWait', 'hpGo']) assert.strictEqual(C.TX[k], undefined, k);
+  /* the word "is on it" only where its own progress says so */
+  for (const k in C.TX) if (/^(ho|pvOk|hpNo|hpSent|nx|tx|ch)/.test(k)) assert.doesNotMatch(C.TX[k][0], /\{n\} is on it|by itself|takes it now/, k);
+  /* and where somebody has to be told, nothing turns */
+  for (const f of ['goHTML', 'sendHTML', 'changedHTML', 'hand', 'handHTML', 'textHTML']) { const at = h.indexOf('function ' + f + '('); assert.ok(at > 0, f); assert.doesNotMatch(h.slice(at, h.indexOf('\n  }', at) > 0 ? h.indexOf('\n  }', at) : at + 900), /SPIN/, f); }
 });

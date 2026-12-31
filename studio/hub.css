@@ -286,3 +286,20 @@ html.st-hub .st-wb.in-act{flex:none;width:auto;padding:8px 14px;font-size:14px}
 .st-hubsw .pl{margin:6px 0 0}.st-hubsw .pl-h{padding:0 8px}.st-hubsw .pl-row{gap:6px;padding:0;scroll-padding:0;border-radius:14px;grid-auto-columns:calc((100% - 12px) / 2.4)}
 @media (max-width:359px){.bx-t.cs-mk{flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 9px;gap:6px}.cs-mk-tx b{font-size:15.5px}.cs-mk-tx small{font-size:12.5px}.cs-mk .bx-i{width:32px;height:32px}.cs-film .cs-mk-tx b{font-size:16px}.cs-rec{width:74px;height:74px}.bx-t.cs-fold{flex-direction:column;align-items:flex-start;gap:0;padding:4px 9px 9px}.cs-fold .cs-fi{margin:9px 0}.cr-mini small{font-size:12px}.st-dl-in{padding-left:12px}.cs-ait>b,.cs-ait2 b,.cs-aim small{font-size:12px}.cs-av{width:66px;height:66px}.cs-av .av{width:58px!important;height:58px!important}.st-dcb .st-dc-tx b,.st-dcb.ld-row .ld-row-tx b{font-size:15px;line-height:19px}}
 @media (min-width:700px){.cs-ait,.cs-aish .cs-ait{aspect-ratio:3/4}.cs-ait>b{font-size:15px}.cs-fg>.cs-fold{grid-column:span 3}.cs-aig .cs-ait{aspect-ratio:9/16}.st-hubsw .pl{margin:6px 0 0}.st-hubsw .pl-row{padding:0;grid-auto-columns:calc((100% - 24px) / 4.4)}}
+/* 31 Dec 2026: the Studio's front page asks two things: what do I do now, what do I want to make */
+.bx-t.cs-next{display:grid;gap:12px;padding:16px;text-align:left}
+.cs-nx0{font-size:14px;font-weight:700;color:var(--nm-acc,#5eead4)}.cs-next.is-calm .cs-nx0{color:rgba(255,255,255,.78)}
+.cs-nx1{display:flex;gap:14px;align-items:center;min-width:0}.cs-nx1>div{min-width:0}
+.cs-nxp{flex:none;width:72px;height:96px;border-radius:12px;background:#222 center/cover;border:1px solid rgba(255,255,255,.2)}
+.cs-next h2{margin:0;font-size:22px;line-height:1.15;font-weight:800;color:#fff}.cs-next p{margin:4px 0 0;font-size:16px;line-height:1.35;color:rgba(255,255,255,.9)}
+.cs-next .cs-nxn{font-size:14px;color:rgba(255,255,255,.72);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cs-ai[hidden]{display:none}
+.bx-t.cs-mk.cs-mk,.bx-t.cs-film.cs-film{grid-row:auto;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;min-height:142px;padding:14px;text-align:left}
+.cs-mks{grid-template-rows:none}
+.cs-film.cs-film .cs-rec{width:46px;height:46px;padding:3px;border-width:3px}.cs-mk.cs-mk .bx-i{width:46px;height:46px;border-radius:14px}
+.cs-film.cs-film .cs-mk-tx b,.cs-mk .cs-mk-tx b{font-size:17.5px}.cs-mk .cs-mk-tx small{font-size:14px;line-height:1.3}
+.cs-im.is-none{background:linear-gradient(160deg,#3d2f7a,#14102b)}
+.cs-aish.n1 .cs-ait{grid-column:1/-1;aspect-ratio:16/10}
+.bx-t.cs-door{display:flex;align-items:center;gap:10px;min-height:68px;padding:10px 12px;text-align:left}.cs-door .bx-i{width:38px;height:38px;border-radius:12px;color:#fff}.cs-door .bx-i svg{width:58%;height:58%}.cs-door .cs-mk-tx b{font-size:16px}.cs-doors{margin-top:12px}
+@media (max-width:359px){.bx-t.cs-door{gap:8px;padding:9px}.cs-door .bx-i{width:32px;height:32px}.bx-t.cs-mk.cs-mk{padding:11px;min-height:132px}.cs-next h2{font-size:20px}}
+@media (min-width:700px){.cs-mks>.cs-mk.cs-mk.cs-mk{min-height:170px}}

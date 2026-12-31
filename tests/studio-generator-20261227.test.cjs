@@ -341,12 +341,12 @@ test('the door: Studio > You > AI > "Make a video (AI)" opens the screen itself;
 });
 
 test('the composer in three languages: two slots, one text box whose hint follows the slots, Video | Photo, the length, the price, send', () => {
-  assert.deepEqual(C.TX.gYou, ['You', 'Du', 'Tú']); assert.deepEqual(C.TX.gSelfie, ['Selfie', 'Selfie', 'Selfi']); assert.deepEqual(C.TX.gLike, ['Like this', 'Wie dieses', 'Como este']); assert.deepEqual(C.TX.gSwipe, ['Swipe file', 'Swipe-Datei', 'Archivo de swipe']);
+  assert.deepEqual(C.TX.gYou, ['You', 'Du', 'Tú']); assert.deepEqual(C.TX.w1T, ['Your selfie', 'Dein Selfie', 'Tu selfi']); assert.deepEqual(C.TX.w2T, ['Like which video?', 'Wie welches Video?', '¿Como qué vídeo?']);   /* 31 Dec 2026: three numbered steps. Before: gSelfie */ assert.deepEqual(C.TX.gLike, ['Like this', 'Wie dieses', 'Como este']); assert.equal(C.TX.gSwipe, undefined);
   assert.deepEqual(C.TX.gVideo, ['Video', 'Video', 'Vídeo']); assert.deepEqual(C.TX.gPhotoM, ['Photo', 'Foto', 'Foto']); assert.deepEqual(C.TX.phCont, ['What do you say next?', 'Was sagst du als Nächstes?', '¿Qué dices después?']);
   assert.deepEqual(C.TX.gSendV, ['Make the video', 'Video machen', 'Crear el vídeo']); assert.deepEqual(C.TX.gSendP, ['Make the photo', 'Foto machen', 'Crear la foto']); assert.deepEqual(C.TX.gSendC, ['Make the next 8 seconds', 'Die nächsten 8 Sekunden machen', 'Crear los 8 segundos siguientes']);
   /* symbols and numbers on the controls, their meaning in the spoken label (the grandma test) */
   const sl = fnBody(UI, 'slotsHTML'), bar = fnBody(UI, 'barHTML');
-  assert.match(sl, /aria-label="' \+ esc\(t\(f\.length \? 'gYouA2' : 'gYouA'\)\) \+ '"/); assert.match(sl, /aria-label="' \+ esc\(t\('gLikeA'\)\) \+ '"/); assert.match(sl, /aria-label="' \+ esc\(t\('gLikeOut'\)\) \+ '"/);
+  assert.match(sl, /t\(f\.length \? 'gYouA2' : 'gYouA'\)/); assert.match(sl, /t\(card \? 'gLikeA2' : 'gLikeA'\)/); assert.match(fnBody(UI, 'step'), /aria-label="' \+ esc\(label\) \+ '"/); assert.match(sl, /aria-label="' \+ esc\(t\('gLikeOut'\)\) \+ '"/);
   /* rewritten 27 Dec 2026 (night; DECISIONS.md "27 Dec 2026 (night): which model makes it, and your own key"). Before: `{s: C.secOf(plan.n)}`. The
      length is what the chosen model makes (C.secsOf: every model on the list makes 8 seconds a clip, so the numbers are the same). */
   assert.match(bar, /secs = C\.secsOf\(plan\.n, m\)/); assert.match(bar, /aria-label="' \+ esc\(t\('gLenA', \{s: secs\}\)\) \+ '"/); for (const n of [1, 2, 3, 4]) assert.equal(C.secsOf(n, null), C.secOf(n)); assert.match(bar, /aria-label="' \+ esc\(t\(cont \? 'gSendC' : photo \? 'gSendP' : 'gSendV'\)\) \+ '"/);
@@ -356,7 +356,7 @@ test('the composer in three languages: two slots, one text box whose hint follow
   /* the price is a button to the page where credits are bought; the owner's "Free" is no button */
   assert.match(bar, /'<button type="button" class="rx-price" data-am="buy"/); assert.match(bar, /owner\(\) \? '<span class="rx-price is-free" role="img"/);
   /* a selfie that is missing: said under the box, and the slot it means is marked */
-  assert.match(sl, /\(NEED === 'you' \? ' is-need' : ''\)/); assert.match(CSS, /\.rx-slot\.is-need \.rx-sq\{/); assert.deepEqual(C.TX.needFace, ['Add a selfie first.', 'Füg zuerst ein Selfie hinzu.', 'Primero añade un selfi.']);
+  assert.match(fnBody(UI, 'step'), /' is-need' : ''/); assert.match(CSS, /\.rx-slot\.is-need \.rx-sq\{/); assert.deepEqual(C.TX.needFace, ['Add a selfie first.', 'Füg zuerst ein Selfie hinzu.', 'Primero añade un selfi.']);
   /* the text box is never drawn again while the screen is open: the keyboard and what is being typed stay */
   assert.match(fnBody(UI, 'paintComp'), /sl\.innerHTML = slotsHTML\(\); fillAll\(sl\); paintBar\(\);/); assert.ok(!/rxText[^;]*innerHTML|compHTML\(\)/.test(fnBody(UI, 'paintComp') + fnBody(UI, 'paintBar')));
   assert.match(fnBody(UI, 'grow'), /f\.style\.height = Math\.min\(Math\.max\(f\.scrollHeight, 52\), 116\) \+ 'px';/, 'it grows with the text, and stops before it pushes the row off the screen');

@@ -49,8 +49,9 @@ test('the AI you is made from the whole photo', () => {
   const src = /function profile\(\) \{([\s\S]*?)\n  \}/.exec(me)[1], f = u => new Function('user', src)(() => u), b = 'https://lena-kocht.example/u1/avatar-1766900000000';
   assert.deepEqual(f({avatarUrl: b + '-hd-1536x2048.jpg', avatar: 'data:image/jpeg;base64,AA'}), [b + '-hd-big.jpg', b + '-hd-1536x2048.jpg', 'data:image/jpeg;base64,AA']); assert.deepEqual(f({avatarUrl: b + '-hd.jpg'}), [b + '-hd-big.jpg', b + '-hd.jpg']); assert.deepEqual(f({avatarUrl: b + '.jpg'}), [b + '.jpg']);
 });
-test('"More photos of you" stands on the Studio\'s front page, right under the two videos', () => {
-  assert.match(space, /<div class="bx-g cs-mks">' \+ film \+ mk \+ \(W\.StudioMe && W\.StudioMe\.front \? W\.StudioMe\.front\(\) : ''\)/); assert.match(me, /fT: \['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'\]/);
+/* 31 Dec 2026 (DECISIONS.md "The Studio asks one thing at a time"): the first thing behind the door More, which names it. Before: on the front page itself. */
+test('"More photos of you" is one tap from the Studio\'s front page: first behind More, and the door says so', () => {
+  assert.match(space, /function moreHTML\(\) \{ return '<div class="bx cs"><div class="bx-g">' \+ \(W\.StudioMe && W\.StudioMe\.front \? W\.StudioMe\.front\(\) : ''\)/); assert.match(space, /moreS: \['Photos of you/); assert.match(me, /fT: \['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'\]/);
   assert.match(me, /onScreen\(\) && Date\.now\(\) - ASKAT > 60000/, 'nothing is asked for a page nobody looks at, and not at every paint');
 });
 function shelf() {

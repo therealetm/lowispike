@@ -56,11 +56,12 @@ test('replacements land in the same slots: a file sent again under its name take
   assert.match(hand, /rvDone/, 'and says "Retried and finished"');
 });
 
-test('approve is blocked while a picture is marked wrong; the skip path approves with no marks at all', () => {
+/* 31 Dec 2026: the check is behind "Change something"; nobody has to skip it any more. Before: a button for it and one to skip it beside Approve. */
+test('approve is blocked while a picture is marked wrong; without marks one tap on Approve is enough', () => {
   const hand = R('studio/handoff.js');
   assert.match(hand, /approveBlocked\) \{ me\.msg = t\('rvBlock'\)/, 'yes() refuses while a wrong mark stands');
-  assert.match(hand, /data-ho="review"|btn\('review'/, 'the review opens from the preview screen');
-  assert.match(hand, /btn\('skiprev', t\('rvSkip'\)/, 'skipping the check is one clear tap beside it');
+  assert.match(hand, /\['review', 'chPics'\]/, 'the review opens from Change something'); assert.match(hand, /if \(k === 'review'\) return review\(\)/);
+  assert.doesNotMatch(hand, /rvSkip|skiprev/); assert.strictEqual(C ? C.TX.rvSkip : undefined, undefined);
   assert.match(hand, /data-rv="keep"|rmark\('keep'\)|data-rv="wrong"/, 'swipe and buttons mark keep and wrong');
   assert.match(hand, /touchend/, 'the swipe itself is wired (touch), not only buttons');
   assert.match(hand, /data-rv="open"/, 'the grid opens a picture in the swipe view');

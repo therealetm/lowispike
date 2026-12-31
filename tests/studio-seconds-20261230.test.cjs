@@ -24,8 +24,8 @@ test('the same numbers in every place and every language', () => {
   for (const k of ['lm1', 'lmJoin', 'lmSend0', 'lmOver', 'lmBig']) for (const s of TX[k]) { assert.ok(s.includes(P.loops + ' × ' + P.sec + ' s'), k + ': ' + s); assert.ok(s.includes(P.week + ' s'), k + ': ' + s); }
   for (const s of TX.lm3) assert.ok(s.includes(String(P.posts)) && s.includes(String(P.postDays)), s);
   const card = id => K.STEPS.find(s => s.id === id).s;
-  for (const s of card('limits')) assert.deepStrictEqual(s.match(/\d+/g), [String(P.loops), String(P.sec), String(P.week)], s);
-  card('posts').forEach(s => { const n = s.match(/\d+/g).map(Number).sort((a, b) => a - b); assert.deepStrictEqual(n, [P.cuts, P.cuts, P.postDays, P.posts], s); });
+  /* 31 Dec 2026: the tour has no numbers any more, it points at the page that has them. Before: two cards full of them. */
+  for (const s of K.STEPS) for (const x of s.s) assert.ok(!/\d/.test(x), s.id + ': ' + x); card('more').forEach((s, i) => assert.match(s, [/video time you have left this week/, /Videozeit du diese Woche/, /tiempo de vídeo te queda esta semana/][i]));
   assert.ok(TX.hoCode.every(s => s.includes(String(P.hours)))); assert.ok(TX.lmTokS.every(s => s.includes(P.hours + ' ')));
 });
 
@@ -71,7 +71,7 @@ test('a preview is changed in the app, for nothing, and nobody pastes anything f
   const j = { ...talk(60), reports: { change: { n: 1, at: '2026-12-30T10:00:00Z', short: 15 } }, state: 'queued', created_at: '2026-12-29T10:00:00Z' };
   assert.strictEqual(C.bornOf(j), '2026-12-30T10:00:00Z', 'its clock starts with the change'); assert.match(JSON.stringify(C.jobItem(j, {})), /shorter: about 15 seconds/, 'the assistant reads it with the job'); assert.ok(!/shorter: about 15 seconds/.test(JSON.stringify(C.jobItem({ ...j, state: 'approved' }, {}))), 'and only until the new preview is there');
   assert.deepStrictEqual(C.changeFrom({ short: true }, talk(60)), { short: 15 }); assert.strictEqual(C.changeFrom({ short: true }, food()), null, 'a food video gets shorter by its loop'); assert.strictEqual(C.changeFrom({}, talk(60)), null);
-  assert.match(HO, /j\.state === 'working' \? 'make' : C\.changeOf\(j\) \? 'again' : 'send'/); const h = HO.slice(HO.indexOf('function changedHTML'), HO.indexOf('function why(')); assert.ok(!/handHTML|hoT'/.test(h)); assert.match(h, /slow\(j\) \? goPart\(j\)/, 'only when nothing comes is there a button to tell it');
+  assert.match(HO, /j\.state === 'working' \? 'make' : C\.changeOf\(j\) \? 'again' : 'send'/); const h = HO.slice(HO.indexOf('function changedHTML'), HO.indexOf('function why(')); assert.match(h, /hand\(j, 'hoJ3v'\)/, '31 Dec 2026: the app cannot tell the assistant, so the button is there at once. Before: only after minutes');
   assert.match(HO, /k === 'look' \? 'chLook'/, 'about the preview, not "different from the preview"'); assert.ok(C.REDO.again >= 5);
   assert.ok(!/created_at/.test(HO)); assert.match(R('studio/ai-shelf.js'), /C\.bornOf\(j\)/);
 });
@@ -80,7 +80,7 @@ test('in every place that leads to a finished video, and under the price', () =>
   assert.match(R('studio/space.js'), /W\.StudioPlan\.tileHTML\(\)/); assert.match(R('studio/remix.js'), /W\.StudioPlan\.lineHTML\(needNow\(\)\)/); assert.match(R('studio/ai-media.js'), /W\.StudioPlan\.lineHTML\(/);
   assert.match(HO, /cardHTML\(/); assert.match(HO, /t\('lmJoin'\)/); assert.match(R('studio/member.js'), /lmPrice/); assert.match(R('studio/paywall.js'), /lmPrice/);
   assert.strictEqual(C.t('lmPrice', 'en', { n: C.HELPER.name }), 'You pay for the Creator tools and system. Your AI agent is separate — Muse recommended, free to start, any agent works.', 'his words');
-  assert.ok(!/'The AI writes the text/.test(R('studio/paywall.js')), 'the AI is their own'); assert.match(R('studio/remix.js'), /if \(own\) secs = own;/, 'the length beside Send is the number in the line under it');
+  assert.ok(!/'The AI writes the text/.test(R('studio/paywall.js')), 'the AI is their own'); assert.match(R('studio/remix.js'), /function segLen\(\)[^]{0,400}secs = own \|\| C\.secsOf/, 'the length (31 Dec 2026: under More options) is the number in the line under Send');
   const page = R('studio/index.html'); assert.ok(page.indexOf('src="connect.js?v=') < page.indexOf('src="plan.js?v=') && page.indexOf('src="plan.js?v=') < page.indexOf('src="handoff.js?v='));
 });
 

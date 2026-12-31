@@ -19,18 +19,18 @@
   var T = {
     title: ['AI videos', 'KI-Videos', 'Vídeos con IA'], all: ['See all', 'Alle ansehen', 'Ver todos'],
     none: ['Your finished AI videos show up here.', 'Deine fertigen KI-Videos erscheinen hier.', 'Tus vídeos con IA terminados aparecen aquí.'],
-    isNew: ['New', 'Neu', 'Nuevo'], more: ['New video', 'Neues Video', 'Nuevo vídeo'], ok: ['Preview', 'Vorschau', 'Vista previa'], okA: ['Watch and approve', 'Ansehen und freigeben', 'Mirar y aprobar'], wait: ['Waiting for {n}', 'Wartet auf {n}', 'Esperando a {n}'], work: ['{n} is on it', '{n} ist dran', '{n} está en ello'],
+    isNew: ['New', 'Neu', 'Nuevo'], more: ['New video', 'Neues Video', 'Nuevo vídeo'], ok: ['Preview', 'Vorschau', 'Vista previa'], okA: ['Watch and approve', 'Ansehen und freigeben', 'Mirar y aprobar'], wait: ['Not sent to {n} yet', 'Noch nicht bei {n}', 'Aún sin enviar a {n}'], tell: ['Tell {n} yes', 'Sag {n} Ja', 'Dile que sí a {n}'],
     play: ['Play: {t}', 'Abspielen: {t}', 'Reproducir: {t}'], open: ['Open: {t}', 'Öffnen: {t}', 'Abrir: {t}'], food: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], talk: ['Talking video', 'Sprechvideo', 'Vídeo hablando']
   };
   function t(k, o) { var s = T[k][I].replace('{n}', NAME); if (o) for (var q in o) s = s.replace('{' + q + '}', o[q]); return s; }
-  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 3, PICS = 16, PK = 'pics2';   /* pics2 (29 Dec 2026, night): pictures without half words; the old ones are not used any more */
+  var HOUR = 3600000, FRESH = 3 * HOUR, URL_OK = 50 * 60000, ROW = 3, PICS = 16, PK = 'pics3';   /* pics3 (31 Dec 2026): never a dark frame (a video that fades in had a black picture); the old ones are not used any more */
   var JOBS = null, WHO = '', URLS = {}, LIS = [], AT = 0, BUSY = false, OFF = 0, EXP = null, SKEW = 0, AL = false, WAITS = 0, FAILS = 0, timer = 0, taking = {};
   var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   function who() { try { var u = JSON.parse(W.localStorage.getItem('lowi.auth') || 'null'); u = u && u.user; return u && u.id && !u.is_anonymous ? String(u.id) : ''; } catch (e) { return ''; } }
   function get(k) { var o = null; try { o = JSON.parse(W.localStorage.getItem('lowi.studio.ai.' + k + '.v1') || 'null'); } catch (e) { } return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
   function put(k, v) { try { W.localStorage.setItem('lowi.studio.ai.' + k + '.v1', JSON.stringify(v)); } catch (e) { } }
   /* another person on this phone never sees the row of the one before */
-  try { W.localStorage.removeItem('lowi.studio.ai.pics.v1'); } catch (e) { }
+  try { ['pics', 'pics2'].forEach(function (k) { W.localStorage.removeItem('lowi.studio.ai.' + k + '.v1'); }); } catch (e) { }
   function mine() { var u = who(); if (u === WHO && JOBS) return; WHO = u; URLS = {}; AT = 0; WAITS = 0; FAILS = 0; OFF = 0; var l = u ? get('list') : {}; JOBS = u && l.u === u && Array.isArray(l.l) ? l.l : []; }
   /* the finished video before its preview */
   function film(fs) { var l = fs.filter(function (f) { return f.kind === 'video'; }); return l.filter(function (f) { return f.of === 'official'; })[0] || l[0]; }
@@ -111,6 +111,8 @@
   function clear(b, h) { var m = Math.round(h * .03), top = b.y > 0 ? m : 0, end = b.y + b.h < h ? m : 0; return {y: b.y + top, h: Math.max(0, b.h - top - end)}; }
   /* the cut in a w x h picture: the whole picture without words, an upright part of 9:16 beside them, or the whole one if too little is left */
   function cutOf(band, w, h) { if (band.h >= h * .97 || band.h < h * .42) return {x: 0, y: 0, w: w, h: h}; var cw = Math.min(w, band.h * 9 / 16); return {x: (w - cw) / 2, y: band.y, w: cw, h: band.h}; }
+  /* a frame that is nearly black: a fade-in, or the phone drew nothing yet */
+  function dark(d) { var s = 0, n = 0, i; for (i = 0; i < d.length; i += 1600) { s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; n++; } return s / n < 20; }
   function take(j) {
     var id = pk(j), u = URLS[j.id]; if (!u || !u.v || taking[id] || get(PK)[id]) return; taking[id] = 1;
     var v = D.createElement('video'), over = false, best = null, n = 0, end = setTimeout(stop, 25000);
@@ -128,7 +130,8 @@
       try {
         var c = D.createElement('canvas'), w = 360, h = 640, r = Math.max(w / v.videoWidth, h / v.videoHeight), x = v.videoWidth * r, y = v.videoHeight * r, s = D.createElement('canvas'); c.width = w; c.height = h; s.width = 180; s.height = 320;
         c.getContext('2d').drawImage(v, (w - x) / 2, (h - y) / 2, x, y); var g = s.getContext('2d'); g.drawImage(c, 0, 0, 180, 320);
-        var b = freeBand(wordRows(g.getImageData(0, 0, 180, 320).data, 180, 320)); b = clear({y: b.y * 2, h: b.h * 2}, 640);
+        var px = g.getImageData(0, 0, 180, 320).data; if (dark(px)) { if (++n < AT5.length) v.currentTime = Math.max(.1, (v.duration || 2) * AT5[n]); else stop(); return; }
+        var b = freeBand(wordRows(px, 180, 320)); b = clear({y: b.y * 2, h: b.h * 2}, 640);
         if (!best || b.h > best.band.h) best = {c: c, band: b};
         if (b.h < h * .97 && ++n < AT5.length) { v.currentTime = Math.max(.1, (v.duration || 2) * AT5[n]); return; }
       } catch (e) { }
@@ -138,7 +141,7 @@
     v.style.cssText = 'position:fixed;left:-9px;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
     v.addEventListener('loadeddata', function () { if (v.__go) return; v.__go = 1; try { v.currentTime = Math.max(.1, (v.duration || 2) * AT5[0]); } catch (e) { snap(); } });
     v.addEventListener('seeked', function () { setTimeout(snap, 60); }); v.addEventListener('error', stop);
-    D.body.appendChild(v); v.src = u.v; try { v.load(); } catch (e) { }
+    D.body.appendChild(v); v.src = u.v; try { v.load(); var pl = v.play(); if (pl && pl.then) pl.then(function () { v.pause(); }, function () { }); } catch (e) { }   /* an iPhone loads nothing before it plays: silent, out of sight, stopped at once */
   }
   /* a title as a person would write it: no "[", no "Hook:", no quotes left open ("[My parents raised a" -> "My parents raised a") */
   function tidy(s) {
@@ -157,10 +160,10 @@
     if (b && b.on) return '<button type="button" class="cs-ait is-making' + (stop ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + says) + '">' + (img ? '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
       '<span class="cs-aim"><small>' + esc(says) + '</small>' + (stop ? '' : '<span class="cs-aib"><i style="width:' + b.pct + '%"></i></span><em>' + esc(clock(b.sec)) + '</em>') + '</span><b>' + esc(nm) + '</b></button>';
     /* opened four minutes ago and nothing since: nobody is on it */
-    var idle = !!(b && b.opened), wt = idle ? C.t('pgOpened', C.langOf(S.L), {n: NAME}) : t(j.state === 'working' ? 'work' : 'wait');
-    if (!ok) return '<button type="button" class="cs-ait is-wait' + (idle ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + wt) + '"><span class="cs-aiw">' + (age(j) < FRESH && !idle ? '<span class="st-spin" aria-hidden="true"></span>' : '') + '<small>' + esc(wt) + '</small></span><b>' + esc(nm) + '</b></button>';
+    var idle = !!(b && b.opened), wt = t(j.state === 'approved' ? 'tell' : 'wait');   /* 31 Dec 2026: nothing is "waited for" here: the person has not told it yet */
+    if (!ok) return '<button type="button" class="cs-ait is-wait' + (idle ? ' is-slow' : '') + '" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t('open', {t: nm}) + ', ' + wt) + '"><span class="cs-aiw">' + '<small>' + esc(wt) + '</small></span><b>' + esc(nm) + '</b></button>';
     if (img) inner = '<span class="cs-im" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>';
-    else inner = u.v ? '<video class="cs-aiv" src="' + esc(u.v) + '#t=0.5" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>' : '';
+    else inner = '<span class="cs-im is-none"></span>';      /* 31 Dec 2026: no picture yet: a plain coloured tile, never the video itself (an iPhone draws it black) */
     if (!pics[pk(j)] && u.v) setTimeout(function () { take(j); }, 0);
     return '<button type="button" class="cs-ait" data-h="aiJob" data-id="' + esc(j.id) + '" aria-label="' + esc(t(j.video ? 'play' : 'open', {t: nm}) + (ask ? ', ' + t('okA') : old[j.id] ? '' : ', ' + t('isNew'))) + '">' + inner + (j.video ? '<span class="cs-aip">' + PLAY + '</span>' : '') + (ask ? '<i class="cs-ain is-ask">' + esc(t('ok')) + '</i>' : old[j.id] ? '' : '<i class="cs-ain">' + esc(t('isNew')) + '</i>') + (ask ? '<span class="cs-ait2"><b>' + esc(nm) + '</b><small>' + esc(t('okA')) + '</small></span>' : '<b>' + esc(nm) + '</b>') + '</button>';
   }
@@ -169,9 +172,9 @@
      door to the next one. The rest is one tap away under "See all" (before: eight in a strip that ran out of the box) */
   function plus(wide) { return W.StudioRemix && W.StudioRemix.open ? '<button type="button" class="cs-ait cs-aiplus' + (wide ? ' w' + wide : '') + '" data-h="remix"><span class="bx-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><b>' + esc(t('more')) + '</b></button>' : ''; }
   function html() {
-    var l = list(), n = Math.min(l.length, ROW), add = n && n < ROW ? plus() : '';
+    var l = list(), n = Math.min(l.length, ROW); if (!n) return '<section class="cs-ai is-0" hidden></section>';   /* 31 Dec 2026: an empty box says nothing */
     return '<section class="cs-ai bx-k-violet" aria-label="' + esc(t('title')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('title')) + '</h2>' + (l.length > ROW ? '<button type="button" class="cs-all" data-h="aiAll">' + esc(t('all')) + ' <span>' + l.length + '</span> ›</button>' : '') + '</div>' +
-      (l.length ? '<div class="bx-g cs-aish n' + (n + (add ? 1 : 0)) + '">' + tiles(l.slice(0, ROW)) + add + '</div>' : '<p class="bx-t bx-low cs-ai0">' + esc(t('none')) + '</p>') + '</section>';
+      '<div class="bx-g cs-aish n' + n + '">' + tiles(l.slice(0, ROW)) + '</div></section>';
   }
   function open(id) {
     var H = W.StudioHandoff, j = list().filter(function (x) { return x.id === id; })[0]; if (!H || !id) return false;
@@ -179,6 +182,26 @@
     if (done(j)) { var o = get('seen'); if (!o[id]) { o[id] = 1; put('seen', o); } }
     var back = function () { tell(); load(true); };
     H.open({job: id, ready: done(j) || !!asks(j), poster: get(PK)[pk(j)] || '', onClose: back, onGone: function () { JOBS = JOBS.filter(function (x) { return x.id !== id; }); back(); }}); return true;
+  }
+  /* ---------- "Your next step" (31 Dec 2026, Emmanuel: "There isn't a clear list of things that you should be doing and going through") ----------
+     The one thing to do now, on top of the Studio, with the four steps of every video. One card, never a list: what needs the person first.
+     Something nobody touched for four days is not nagged about any more; it stays in the row below. */
+  function nextOf() {
+    var old = get('seen'), best = null, rank = {look: 0, stop: 1, tell: 2, give: 3, done: 4, make: 5};
+    mine(); JOBS.slice().sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; }).forEach(function (j) {
+      var s = C.stepOf ? C.stepOf({state: j.state, created_at: j.c || j.at, started_at: j.s, approved_at: j.a, official_started_at: j.o, seen_at: j.n, progress: j.p}, Date.now() + SKEW, EXP) : null;
+      if (!s || s.k === 'done' && (old[j.id] || !done(j)) || s.k === 'look' && !j.video) return; if (s.k !== 'make' && age(j) > 96 * HOUR) return;
+      if (!best || rank[s.k] < rank[best.s.k]) best = {j: j, s: s};
+    });
+    return best;
+  }
+  function nextHTML() {
+    var x = nextOf(); if (!x) return ''; var j = x.j, s = x.s, L0 = C.langOf(S.L), w = function (k, o) { o = o || {}; o.n = NAME; return C.t(k, L0, o); }, pics = get(PK), img = pics[pk(j)] || pics[j.id] || (URLS[j.id] || {}).p || '', b = s.k === 'make' ? barOf(j) : null, bar = '', i;
+    for (i = 1; i <= 4; i++) bar += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
+    return '<section class="bx-t cs-next bx-k-teal' + (s.mine ? '' : ' is-calm') + '" aria-label="' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '"><small class="cs-nx0">' + esc(w(s.mine ? 'nxT' : 'nxOff')) + '</small><div class="cs-nx1">' + (img ? '<span class="cs-nxp" style="background-image:url(&quot;' + esc(img) + '&quot;)"></span>' : '') +
+      '<div><h2>' + esc(w('nx_' + s.k)) + '</h2><p>' + esc(b ? w('st_' + b.stage) : w('nxS_' + s.k)) + '</p><p class="cs-nxn">' + esc(nameOf(j)) + '</p></div></div>' +
+      '<div class="ho-path"><span aria-hidden="true">' + bar + '</span><small>' + esc(w('paN', {a: s.n}) + ': ' + w('pa' + s.n)) + '</small></div>' +
+      '<button type="button" class="bx-btn" data-h="aiJob" data-id="' + esc(j.id) + '">' + esc(w(s.k === 'make' ? 'pgLook' : s.k === 'look' || s.k === 'done' ? 'nxB_look' : 'nxB_do')) + '</button></section>';
   }
   /* every AI video on one page, three across like the clips */
   function pageHTML() { var l = list(), k = l.length % 3; return tiles(l) + (k ? plus(k === 1 ? 2 : 1) : ''); }
@@ -193,5 +216,5 @@
   if (D.addEventListener) D.addEventListener('visibilitychange', function () { if (!D.hidden && AT) load(); });
   /* the picture of one video, for the page that makes them (studio/remix.js "Earlier"): the one kept on this phone, else its first picture */
   function pic(id) { mine(); var p = get(PK), j = JOBS.filter(function (x) { return x.id === id; })[0]; return (j && p[pk(j)]) || p[id] || (URLS[id] || {}).p || ''; }
-  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
+  W.StudioShelf = {pic: pic, sent: sent, again: again, took: took, tidy: tidy, html: html, nextHTML: nextHTML, load: load, list: list, open: open, page: page, on: function (f) { if (typeof f === 'function') LIS.push(f); }, t: t, _T: T, _pic: {wordRows: wordRows, freeBand: freeBand, clear: clear, cutOf: cutOf}};
 })(window, document);

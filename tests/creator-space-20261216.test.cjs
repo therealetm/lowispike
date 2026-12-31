@@ -59,7 +59,7 @@ test('the record button opens the camera the way the Camera tab did, and the cam
   const { SP } = boot('en', {acc: {id: 'a1', name: 'Mia'}});
   const h = SP.html({id: 'a1', name: 'Mia'}, 'vid');
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the red button stands in its own red compartment, first of the ways to make a video. Before: fixed over the foot of the page, where it covered the names of the videos under it. */
-  assert.match(h, /<button type="button" class="bx-t bx-high cs-film bx-k-red[^"]*" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span><\/span><\/span><span class="cs-mk-tx"><b>Dual camera<\/b>/, 'one record button, the same action as the old Camera tab');
+  assert.match(h, /<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red[^"]*" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span><\/span><\/span><span class="cs-mk-tx"><b>Dual camera<\/b>/, 'one record button, the same action as the old Camera tab');
   assert.equal((h.match(/data-h="camgo"/g) || []).length, 1);
   assert.match(HOME, /if \(k === 'camgo'\) \{ try \{ W\.location\.href = W\.location\.pathname; \}/, 'studio/ without hub: the camera, full screen');
   assert.match(HOME, /if \(ht0 === 'swipe' \|\| ht0 === 'dl' \|\| ht0 === 'you' \|\| ht0 === 'me'( \|\| ht0 === 'school')?\) HT = ht0;/, 'the Studio tab is remembered for the visit (29 Dec 2026: the Swipe file too, because it is no longer always the first)');   /* 20 Dec 2026: the School tab too */
@@ -71,7 +71,8 @@ test('the record button opens the camera the way the Camera tab did, and the cam
 });
 
 test('the profile: picture, name, @name, followers only when the account has them, and four real numbers on the four folders', () => {
-  const f = FULL(), { SP } = boot('en', f), h = SP.html(f.acc, 'vid');
+  /* 31 Dec 2026: behind the door My things (DECISIONS.md "The Studio asks one thing at a time"). Before: on the front page. */
+  const f = FULL(), { SP } = boot('en', f), h = SP.mineHTML(f.acc); assert.match(SP.html(f.acc, 'vid'), /data-h="csMine"/);
   assert.match(h, /class="cs-av" data-h="accounts" aria-label="Switch account: Sunny Kitchen"><span class="av" data-size="84">/);
   assert.match(h, /class="cs-name" data-h="accounts"[^>]*><b>Sunny Kitchen<\/b>/);
   assert.match(h, /<p class="cs-handle">@sunny\.kitchen · 12\.4K followers<\/p>/);
@@ -80,9 +81,9 @@ test('the profile: picture, name, @name, followers only when the account has the
   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the four numbers were tabs over one wall of tiles; now each is a folder that opens as its own page. */
   const folds = [...h.matchAll(/class="bx-t bx-low bx-3 cs-fold [^"]*" data-h="csFold" data-s="(\w+)" aria-label="([^"]+)">[\s\S]*?<span class="cs-ft"><b>([^<]+)<\/b><small>(\d+)<\/small>/g)].map(m => [m[1], m[2], m[3], m[4]]);
   assert.deepEqual(folds, [['vid', 'My clips: 4', 'My clips', '4'], ['pho', 'Photos: 2', 'Photos', '2'], ['idea', 'Ideas: 5', 'Ideas', '5'], ['sav', 'Saved: 2', 'Saved', '2']]);
-  assert.match(h, /class="cs-folds" aria-label="Folders"/); assert.doesNotMatch(h, /role="tab|class="cs-tile |cs-grid"/, 'no wall of tiles on the front page');
+  assert.doesNotMatch(h, /role="tab|class="cs-tile |cs-grid"/, 'no wall of tiles on the front page');
   /* an account without @name or followers: no made-up number, a way to add the name instead */
-  const e = boot('en').SP.html({id: 'x', name: 'Mia'}, 'vid');
+  const e = boot('en').SP.mineHTML({id: 'x', name: 'Mia'});
   assert.doesNotMatch(e, /followers/); assert.match(e, /<button type="button" class="cs-handle cs-add" data-h="accounts">Add your @name<\/button>/);
   assert.doesNotMatch(Object.values(boot('en').SP._T).flat().join(' '), /\blikes\b|views|Aufrufe|vistas/i, 'no likes or views counter is invented');
   assert.match(HOME, /if \(k === 'csFold'\) return W\.StudioSpace && W\.StudioSpace\.fold\(a, b\.dataset\.s\);/);

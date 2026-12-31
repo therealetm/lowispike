@@ -270,18 +270,24 @@
   /* 30 Dec 2026: a video in which nobody talks. Only a new video of the person's own, never the "+8 s" one */
   function mute() { return comp().format === 'text' && !contOf(); }
   function helper() { var c = W.StudioConnectCore; return c && c.HELPER && c.HELPER.name || ''; }
-  function placeholder() { var like = !!likeCard(); if (mute()) return t(like ? 'phTs' : 'phTsIdea'); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phOr' : 'phIdea'); }   /* 29 Dec 2026: with a "Like this" video the question stands above the box (sayHTML); before: phWords */
+  function placeholder() { var like = !!likeCard(); if (mute()) return t(like ? 'phTs' : 'phTsIdea'); return contOf() ? t('phCont') : comp().mode === 'photo' ? t(like ? 'phPhotoLike' : 'phPhoto') : t(like ? 'phOr' : route() === 'assistant' ? 'phSay' : 'phIdea'); }   /* 29 Dec 2026: with a "Like this" video the question stands above the box (sayHTML); before: phWords */
+  /* 31 Dec 2026 (Emmanuel, with nine boxes on this page at once: "an 8-year-old would not know what to do here ... the bento box style is there to
+     simplify things"): three numbered steps, one under the other. A step that is done has a tick, the next one is lit up. */
+  function no(n, ok) { return '<span class="rx-no' + (ok ? ' is-ok' : '') + '" aria-hidden="true">' + (ok ? '✓' : n) + '</span>'; }
+  function step(n, k, ok, on, a, b, pic, label) {
+    return '<button type="button" class="rx-slot rx-step bx-t bx-low bx-k-' + (n === 1 ? 'teal' : 'violet') + (ok ? ' has' : '') + (on ? ' is-next' : '') + (NEED && k.indexOf('"' + NEED + '"') > 0 ? ' is-need' : '') + '" ' + k + ' aria-label="' + esc(label) + '">' + no(n, ok) + '<span class="rx-sotx"><b>' + esc(a) + '</b><small>' + esc(b) + '</small></span>' + pic + '</button>';
+  }
+  function hasSay() { return C.words(comp().text) > 1 || (!!likeCard() && !contOf()); }
   function slotsHTML() {
     var f = faces(), card = likeCard(), cont = contOf(), plus = '<span class="rx-sq">' + IC.plus + '</span>';
-    var you = '<button type="button" class="rx-slot bx-t bx-2 bx-k-teal' + (f.length ? ' has' : '') + (NEED === 'you' ? ' is-need' : '') + '" data-rx="you" aria-label="' + esc(t(f.length ? 'gYouA2' : 'gYouA')) + '">' +
-      (f.length ? '<span class="rx-sq" style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"></span>' : plus) + '<b>' + esc(t(f.length ? 'gYou' : 'gSelfie')) + '</b></button>';
-    if (cont) return you + '<div class="rx-slotw bx-2"><span class="rx-slot bx-t bx-k-violet has" role="img" aria-label="' + esc(t('gContBar')) + '"><span class="rx-sq" data-file="pic:' + cont.id + ':0"></span><b>+8 s</b></span>' +
-      '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div><p class="rx-slotsay bx-2">' + esc(t('gContBar')) + '</p>';
-    you = you.replace('bx-2', 'bx-3');
-    return you + (card ? '<div class="rx-slotw bx-3"><button type="button" class="rx-slot bx-t bx-k-violet has" data-rx="like" aria-label="' + esc(t('gLikeA2')) + '"><span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span><b>' + esc(t('gLike')) + '</b></button>' +
-      '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button></div>'
-      : '<button type="button" class="rx-slot bx-t bx-3 bx-k-violet" data-rx="like" aria-label="' + esc(t('gLikeA')) + '">' + plus + '<b>' + esc(t('gSwipe')) + '</b></button>') + spotSlot() + wearSlot();
+    var you = step(1, 'data-rx="you"', !!f.length, !f.length, t('w1T'), t(f.length ? 'w1D' : 'w1S'), f.length ? '<span class="rx-sq" style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"></span>' : plus, t(f.length ? 'gYouA2' : 'gYouA'));
+    if (cont) return you + '<div class="rx-slotw"><span class="rx-slot rx-step bx-t bx-low bx-k-violet has" role="img" aria-label="' + esc(t('gContBar')) + '">' + no(2, true) + '<span class="rx-sotx"><b>+8 s</b><small>' + esc(t('gContBar')) + '</small></span><span class="rx-sq" data-file="pic:' + cont.id + ':0"></span></span>' +
+      '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div>';
+    return you + '<div class="rx-slotw">' + step(2, 'data-rx="like"', !!card, !!f.length && !hasSay(), t('w2T'), card ? C.line(card.hook || card.creator || t('gLike'), 60) : t('w2S'), card ? '<span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span>' : plus, t(card ? 'gLikeA2' : 'gLikeA')) +
+      (card ? '<button type="button" class="rx-x" data-rx="likeOut" aria-label="' + esc(t('gLikeOut')) + '">' + IC.x + '</button>' : '') + '</div>';
   }
+  /* what most people never need: another sort of video, place, clothes, photo or length. Folded away; everything has a sensible answer already */
+  function optsHTML() { return contOf() ? '' : '<div class="bx-g">' + spotSlot() + wearSlot() + '</div>' + (route() === 'assistant' && !mute() ? '<div class="rx-bar rx-set">' + segLen() + '</div>' : '') + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : ''); }
   /* two sorts, side by side: you talk, or nobody talks and the text says it */
   function sortHTML() {
     if (contOf()) return ''; var on = mute() ? 'text' : 'talk';
@@ -292,12 +298,16 @@
      27 Dec 2026 (night): with more than one video model on, the chosen model's name stands beside the length as one more chip (a
      tap opens "Which model makes it?"), and the price and send go to a second row where the first is full. On the person's own
      key the number is 0 with a key beside it, and a tap on it shows the key. */
+  /* Video | Photo and the length. The assistant's video is as long as its words take: then there is nothing to choose, so it is no button */
+  function segLen() {
+    var c = comp(), plan = planNow(), photo = plan.mode === 'photo', own = photo ? 0 : needNow(), fix = own > 0 && own === needNow(plan.n % LIM.scenesMax + 1), secs = own || C.secsOf(plan.n, chosen());
+    return '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>' +
+      (photo ? '' : fix ? '<span class="rx-len is-fix">' + esc(t('gLen', {s: secs})) + '</span>' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>');
+  }
   function barHTML() {
-    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m), own = !cont && !photo && route() === 'assistant' ? needNow() : 0, fix = own > 0 && own === needNow(plan.n % LIM.scenesMax + 1);
-    /* 30 Dec 2026: one number. The assistant's video is as long as its words take: the same seconds as in the line under Send. Then there is nothing to choose, so it is no button */
-    if (own) secs = own;
+    var c = comp(), cont = contOf(), plan = planNow(), cost = C.genCost(plan, CR, owner()), busy = !!running(), photo = plan.mode === 'photo', m = chosen(), many = models().length > 1, secs = C.secsOf(plan.n, m);
     var seg = cont || mute() ? '' : '<div class="rx-seg" role="group" aria-label="' + esc(t('gModeA')) + '">' + [['video', 'gVideo'], ['photo', 'gPhotoM']].map(function (m) { return '<button type="button" data-rx="mode" data-k="' + m[0] + '" aria-pressed="' + (c.mode === m[0]) + '">' + esc(t(m[1])) + '</button>'; }).join('') + '</div>';
-    var len = cont || photo ? '' : fix ? '<span class="rx-len is-fix">' + esc(t('gLen', {s: secs})) + '</span>' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
+    var len = cont || photo ? '' : '<button type="button" class="rx-len" data-rx="len" aria-label="' + esc(t('gLenA', {s: secs})) + '">' + esc(t('gLen', {s: secs})) + '</button>';
     var pick = many && m ? '<button type="button" class="rx-model" data-rx="model" aria-label="' + esc(t('mChipA', {m: m.name})) + '"><span>' + esc(m.name) + '</span></button>' : '';
     var price = owner() ? '<span class="rx-price is-free" role="img" aria-label="' + esc(t('costFree')) + '">' + esc(t('gFree')) + '</span>'
       : CR && CR.own ? '<button type="button" class="rx-price is-own" data-rx="key" aria-label="' + esc(t('gPriceOwn')) + '">' + IC.key + '<b>' + cost.total + '</b></button>'
@@ -306,8 +316,8 @@
        it to them, and the price says what that takes here: nothing. */
     var rt = route();
     if (rt === 'none') return '<button type="button" class="ld-btn ld-btn--primary rx-way" data-rx="connect">' + esc(t('rConnect')) + '</button><button type="button" class="ld-btn ld-btn--glass rx-way" data-rx="filmSelf">' + esc(t('gFilm')) + '</button>';
-    if (rt === 'assistant') return (mute() ? '' : seg + len + '<span class="rx-gap"></span><span class="rx-price is-free" role="img" aria-label="' + esc(t('rAsst')) + '">' + IC.coin + '<b>0</b></span>') +
-      '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(hw('hoT', 'rSendA')) + '</span>') + '</button>';
+    /* 31 Dec 2026: one button, and it says what comes next */
+    if (rt === 'assistant') return '<button type="button" class="ld-btn ld-btn--primary rx-way rx-wide' + (SENDING ? ' is-off' : '') + '" data-rx="send" data-kb-send' + (SENDING ? ' aria-disabled="true"' : '') + '>' + (SENDING ? SPIN + '<span>' + esc(t('jSending')) + '</span>' : '<span>' + esc(!faces().length ? t('bSelf') : !hasSay() ? t(mute() ? 'bWriteT' : 'bWrite') : t('bNext', {n: helper()})) + '</span>') + '</button>';
     var send = '<button type="button" class="rx-send' + (busy ? ' is-off' : '') + '" data-rx="send" data-kb-send aria-label="' + esc(t(cont ? 'gSendC' : photo ? 'gSendP' : 'gSendV')) + '"' + (busy ? ' aria-disabled="true"' : '') + '>' + IC.send + '</button>';
     return seg + len + pick + (pick ? '<span class="rx-go">' + price + send + '</span>' : '<span class="rx-gap"></span>' + price + send);
   }
@@ -316,15 +326,16 @@
        like that"): three equal compartments (who, like which video, which look), one for the words, then the row and ONE big button.
        Nothing is pinned and nothing lies on anything: the page is one tray that scrolls. "New video" stands above it only while
        another video stands on top. */
-    return '<div class="bx-h rx-new"><h2>' + esc(sw2('more', 'title')) + '</h2></div><div id="rxSort">' + sortHTML() + '</div><div class="rx-slots bx-g" id="rxSlots">' + slotsHTML() + '</div><div class="rx-words bx-t bx-k-blue"><div class="rx-say" id="rxSay">' + sayHTML() + '</div>' +
+    return '<div class="bx-h rx-new"><h2>' + esc(sw2('more', 'title')) + '</h2></div><div class="rx-slots" id="rxSlots">' + slotsHTML() + '</div><div class="rx-words bx-t bx-low bx-k-blue"><span id="rxNo3">' + no(3, hasSay()) + '</span><div class="rx-w3"><div class="rx-say" id="rxSay">' + sayHTML() + '</div>' +
       '<textarea class="rx-text" id="rxText" rows="2" maxlength="' + LIM.prompt + '" aria-label="' + esc(t('gTextA')) + '" placeholder="' + esc(placeholder()) + '">' + esc(comp().text) + '</textarea>' +
-      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p></div><div id="rxBurn">' + burnHTML() + '</div><div class="rx-bar' + barCls() + '">' + barHTML() + '</div><div class="rx-route" id="rxRoute">' + routeHTML() + '</div>';
+      '<p class="rx-fine rx-err rx-msg" id="rxMsg" role="status">' + esc(MSG) + '</p></div></div><div class="rx-bar' + barCls() + '">' + barHTML() + '</div><div class="rx-route" id="rxRoute">' + routeHTML() + '</div>' +
+      '<details class="ho-more rx-more"><summary>' + esc(t('oMore')) + '</summary><div id="rxSort">' + sortHTML() + '</div><div id="rxOpts">' + optsHTML() + '</div><div id="rxBurn">' + burnHTML() + '</div></details>';
   }
   /* two words the AI videos row has already (studio/ai-shelf.js): "New video", "See all" */
   function sw2(k, fb) { var h = W.StudioShelf; return h && h.t ? h.t(k) : t(fb); }
   function grow() { var f = D.getElementById('rxText'); if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(Math.max(f.scrollHeight, 52), 116) + 'px'; }
   /* the text box itself is never drawn again while the screen is open (the keyboard and what is being typed stay); the rest is */
-  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(), bu = b.querySelector('#rxBurn'), bh = burnHTML(), so = b.querySelector('#rxSort'), oh = sortHTML(); if (bu && bu.__h !== bh) { bu.innerHTML = bh; bu.__h = bh; } if (so && so.__h !== oh) { so.innerHTML = oh; so.__h = oh; } if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
+  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(), bu = b.querySelector('#rxBurn'), bh = burnHTML(), so = b.querySelector('#rxSort'), oh = sortHTML(), op = b.querySelector('#rxOpts'), ph = optsHTML(), n3 = b.querySelector('#rxNo3'); if (op && op.__h !== ph) { op.innerHTML = ph; op.__h = ph; fillAll(op); } if (n3) n3.innerHTML = no(3, hasSay()); if (bu && bu.__h !== bh) { bu.innerHTML = bh; bu.__h = bh; } if (so && so.__h !== oh) { so.innerHTML = oh; so.__h = oh; } if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
   function paintComp() { var b = body('gen'), sl = b && b.querySelector('#rxSlots'); if (!sl) return; sl.innerHTML = slotsHTML(); fillAll(sl); paintBar(); }
   function setText(v) { comp().text = v; var f = D.getElementById('rxText'); if (f) f.value = v; saveComp(); grow(); paintBar(); }
   function say(msg, need) { MSG = msg || ''; NEED = need || ''; paintComp(); }
@@ -355,7 +366,7 @@
   function route(mode) { if (contOf()) return 'app'; if (!mode && onlyHelper()) return 'assistant'; return C.routeOf({off: makerOff(mode), own: !!(CR && CR.own), links: LINKS, first: HO() ? 'assistant' : ''}); }
   function barCls() { return route() !== 'app' ? ' is-two is-way' : models().length > 1 ? ' is-two' : ''; }
   function recheckHTML() { return owner() && !HO() ? '<button type="button" class="st-quiet rx-recheck" data-rx="recheck">' + esc(t('rRecheck')) + '</button>' : ''; }
-  function routeHTML() { var r = route(); return r === 'app' ? '' : '<p class="rx-fine">' + esc(r === 'assistant' ? hw('hoSub', 'rAsst') : t('rNone')) + '</p>' + (r === 'assistant' && W.StudioPlan && (mute() || comp().mode === 'video') ? W.StudioPlan.lineHTML(needNow()) : '') + (mute() && W.StudioCam && W.StudioCam.setText ? '<button type="button" class="st-quiet rx-camself" data-rx="camSelf">' + esc(t('camSelf')) + '</button>' : '') + recheckHTML(); }
+  function routeHTML() { var r = route(); return r === 'app' ? '' : (r === 'assistant' ? '' : '<p class="rx-fine">' + esc(t('rNone')) + '</p>') + (r === 'assistant' && W.StudioPlan && (mute() || comp().mode === 'video') ? W.StudioPlan.lineHTML(needNow()) : '') + recheckHTML(); }
   /* 30 Dec 2026: about how many seconds the finished video will have (studio/plan.js says what that is of the week): the same sum the server does */
   function needNow(n) { var X = W.StudioConnectCore; try { return X && X.talkSec ? X.talkSec(bodyNow(n)) : 0; } catch (e) { return 0; } }
   /* what goes to the assistant, from what stands on the page now */
@@ -380,7 +391,7 @@
   function sayCan() { var card = likeCard(); return !!card && (C.enough(C.wordsOf(card)) || (mute() && C.words(C.wordsOf(card).onscreen) > 1) || !!C.linkOf(card.link)); }
   function sayNow() { var c = comp(); return C.words(c.text) > 0 ? 'typed' : sayOn() && c.say === 'same' && sayCan() ? 'same' : 'own'; }
   function sayHTML() {
-    if (!sayOn()) return mute() ? '<p class="rx-sayq">' + esc(t('tsQ')) + '</p>' : '';
+    if (!sayOn()) return contOf() || (!mute() && comp().mode === 'photo') ? '' : '<p class="rx-sayq">' + esc(t(mute() ? 'tsQ' : 'sayQ')) + '</p>';
     var m = sayNow(), can = sayCan();
     var opt = function (k, label) { return '<button type="button" class="rx-opt" role="radio" data-rx="sayMode" data-k="' + k + '" aria-checked="' + (m === k) + '"' + (k === 'same' && !can ? ' aria-disabled="true"' : '') + '>' + esc(label) + '</button>'; };
     /* the silent sort: the text of the video itself stands there, so everyone sees what is copied */
@@ -469,7 +480,7 @@
   function sendAsst() {
     var c = comp(), f = D.getElementById('rxText'), card = likeCard(), plan = planNow();
     if (SENDING || !gate()) return;
-    if (!faces().length) return say(t('needFace'), 'you');
+    if (!faces().length) { say('', 'you'); return pageYou(); }      /* 31 Dec 2026: the button says "Add your selfie", so it opens that */
     if (plan.err && ['face', 'long', 'next'].indexOf(plan.err) < 0) { say(errText(plan.err)); if (f) f.focus(); return; }
     var body = bodyNow();
     if (!body.like && C.words(body.text) < 2) { say(t(mute() ? 'needTs' : 'needIdea')); if (f) f.focus(); return; }
@@ -610,13 +621,11 @@
       ((j.state === 'preview_ready' || j.state === 'approved' || j.state === 'working') && HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(HO().word(j.state === 'preview_ready' ? 'pvLook' : 'pgLook')) + '</button></div>' : ready && f0.kind === 'video' && HO() && HO().clean && HO().clean(j) ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobText">' + esc(t('txtOn')) + '</button><button type="button" class="ld-btn ld-btn--glass" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : ready ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobSave">' + esc(t('save')) + '</button></div>' : j.state === 'working' ? '' : HO() ? '<div class="rx-two"><button type="button" class="ld-btn ld-btn--primary" data-rx="jobHand">' + esc(hw('hoT', 'rSendA')) + '</button></div>' : '<p class="rx-fine">' + esc(t('jWait')) + '</p>') + '</div>';
     return o + '<div class="rx-acts" role="group">' + chip('jobDrop', sure ? t('delQ') : t('del'), {cls: 'rx-del' + (sure ? ' is-sure' : '')}) + '</div><p class="rx-fine rx-said" id="rxSaid" role="status"></p></article>';
   }
-  /* nothing made yet: in words, what it needs */
-  function emptyHTML() { return '<div class="rx-empty"><div class="rx-sum" aria-hidden="true"><i>' + IC.cam + '</i><b>+</b><i class="rx-aa">Aa</i><b>=</b><i class="rx-out">' + IC.play + '</i></div>' + q(t('gEmpty'), t('gEmptyS')) + '</div>'; }
   function stageHTML() { var j = CURJ ? jobBy(CURJ) : null, d = j ? null : shown(); return j ? jobHTML(j) : d ? cardHTML(d) : ''; }
-  /* under the composer: the earlier ones, or, with nothing made yet, in words what it needs */
+  /* under the composer: the earlier ones */
   function earlyHTML() {
     var j = CURJ ? jobBy(CURJ) : null, d = j ? null : shown(), rest = drafts().filter(function (x) { return x !== d; }), restJ = JOBS.filter(function (x) { return x !== j; });
-    return rest.length || restJ.length ? stripHTML(rest, restJ) : j || d ? '' : emptyHTML();
+    return rest.length || restJ.length ? stripHTML(rest, restJ) : '';
   }
   function calm() { try { return W.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function tryPlay(v) { var p = v.play(); if (p && p.catch) p.catch(function () { }); }

@@ -27,6 +27,7 @@
     work: ['Folders', 'Ordner', 'Carpetas'],
     vid: ['My clips', 'Meine Clips', 'Mis clips'], pho: ['Photos', 'Fotos', 'Fotos'], idea: ['Ideas', 'Ideen', 'Ideas'], sav: ['Saved', 'Gespeichert', 'Guardados'],
     noHandle: ['Add your @name', 'Füg dein @name hinzu', 'Añade tu @nombre'], followers: ['{n} followers', '{n} Follower', '{n} seguidores'],
+    mkQ: ['What do you want to make?', 'Was willst du machen?', '¿Qué quieres hacer?'], mine: ['My things', 'Meine Sachen', 'Mis cosas'], mineS: ['Clips, photos, ideas', 'Clips, Fotos, Ideen', 'Clips, fotos, ideas'], more: ['More', 'Mehr', 'Más'], moreS: ['Photos of you, your AI', 'Fotos von dir, deine KI', 'Fotos tuyas, tu IA'],   /* 31 Dec 2026 */
     mkT: ['Make a video', 'Video machen', 'Crear un vídeo'], film: ['Dual camera', 'Dual-Kamera', 'Cámara dual'], filmS: ['Film once: TikTok\u00a0+\u00a0YouTube', 'Einmal filmen: TikTok\u00a0+\u00a0YouTube', 'Graba una vez: TikTok\u00a0+\u00a0YouTube'],   /* 30 Dec 2026 (Emmanuel: "our camera within the studio is special because it is a dual camera, TikTok and YouTube. You just call it the camera as if it's nothing special") */
     mkText: ['Text video', 'Text-Video', 'Vídeo con texto'], mkTextS: ['AI, nobody talks', 'KI, niemand spricht', 'IA, nadie habla'],
     mkTalk: ['Talking video', 'Sprech-Video', 'Vídeo hablando'], mkTalkS: ['AI, from your selfie', 'KI, aus deinem Selfie', 'IA, con tu selfi'], mkFood: ['Cooking video', 'Kochvideo', 'Vídeo de cocina'], mkFoodS: ['AI voice over your meal', 'KI-Stimme über deinem Essen', 'Voz de IA sobre tu plato'],
@@ -166,16 +167,22 @@
      ways to make a video are one group (30 Dec 2026: four, the silent one with a text on it too): on the left the camera, a tall red compartment with the big round record button in it (it lay
      over the tiles at the foot of the page before and covered their names), on the right the two AI ones. */
   function mkCard(act, ico, a, b, hue) { return '<button type="button" class="bx-t bx-3 cs-mk bx-k-' + hue + '" data-h="' + act + '"><span class="bx-i cs-mk-i" aria-hidden="true">' + MKI[ico] + '</span><span class="cs-mk-tx"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; }
+  /* 31 Dec 2026 (Emmanuel, with this page: "everything about this is so overwhelming ... an 8-year-old would not know what to do here"): the page
+     answers two questions and nothing else. What do I do now? (the card "Your next step", studio/ai-shelf.js) What do you want to make? (four equal
+     boxes.) Under them the finished videos and two doors: My things (who you are, the four folders) and More (your photos, what is left this
+     week, the text helper, your AI, how the Studio works). */
   function doing() {
-    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '') + (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '');
-    var film = '<button type="button" class="bx-t bx-high cs-film bx-k-red' + (mk ? ' bx-3' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
-    return '<section class="cs-do" aria-label="' + esc(t('mkT')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkT')) + '</h2></div><div class="bx-g cs-mks">' + film + mk + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + (W.StudioPlan ? W.StudioPlan.aiHTML() + W.StudioPlan.tileHTML() : '') + '</div></section>';   /* 29 Dec 2026: more photos of you, right where the videos are made */
+    var R = W.StudioRemix, A = W.StudioAiMedia, mk = (A && A.openFood ? mkCard('pfood', 'food', 'mkFood', 'mkFoodS', 'amber') : '') + (R && R.open ? mkCard('remix', 'talk', 'mkTalk', 'mkTalkS', 'teal') + mkCard('remixt', 'text', 'mkText', 'mkTextS', 'yellow') : '');
+    var film = '<button type="button" class="bx-t bx-3 bx-high cs-film cs-mk bx-k-red' + (mk ? '' : ' is-wide') + '" data-h="camgo"><span class="cs-rec" aria-hidden="true"><span></span></span><span class="cs-mk-tx"><b>' + esc(t('film')) + '</b><small>' + esc(t('filmS')) + '</small></span></button>';
+    return '<section class="cs-do" aria-label="' + esc(t('mkQ')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('mkQ')) + '</h2></div><div class="bx-g cs-mks">' + mk + film + '</div></section>';
   }
   function helpers() {
     var CN = W.StudioConnect, tx = W.StudioStyle && W.StudioStyle.rowHTML ? W.StudioStyle.rowHTML() : '';
     var cn = CN && CN.open ? '<button type="button" class="bx-t bx-low bx-k-grey cs-wl cs-cn" data-h="connect"><span class="bx-i cs-wl-i"><svg ' + SV + '>' + CN.icon() + '</svg></span><span class="cs-wl-tx"><span class="cs-wl-1">' + esc(CN.title()) + '</span></span></button>' : '';
     return tx || cn ? '<div class="bx-g cs-do2' + (tx && cn ? '' : ' is-one') + '">' + tx + cn + '</div>' : '';
   }
+  function door(k, ico, a, b) { return '<button type="button" class="bx-t bx-low bx-3 bx-k-grey cs-door" data-h="' + k + '"><span class="bx-i" aria-hidden="true">' + ico + '</span><span class="cs-mk-tx"><b>' + esc(t(a)) + '</b><small>' + esc(t(b)) + '</small></span></button>'; }
+  var DOTS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="10" width="4" height="4" rx="1.300"/><rect x="10" y="10" width="4" height="4" rx="1.300"/><rect x="16" y="10" width="4" height="4" rx="1.300"/></svg>', BOXI = '<svg ' + SV + '><path d="M3.500 7.500A2 2 0 0 1 5.500 5.500h4l2 2.500h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>';
   /* one folder: up to three of its newest pictures like cards in a hand, its name and how much is in it */
   var FHUE = {vid: 'blue', pho: 'green', idea: 'yellow', sav: 'pink'};
   function folder(k, l, foot) {
@@ -183,20 +190,21 @@
     var art = pics.length ? pics.map(function (x) { return x.card ? '<span class="cs-fc">' + S.cover(x.card) + '</span>' : '<span class="cs-fc" style="background-image:url(&quot;' + esc(x.img) + '&quot;)"></span>'; }).reverse().join('') : '<span class="bx-i cs-fi">' + ICO[k === 'sav' ? 'mark' : k === 'idea' ? 'heart' : k === 'pho' ? 'pic' : 'film'] + '</span>';
     return '<button type="button" class="bx-t bx-low bx-3 cs-fold bx-k-' + FHUE[k] + (foot && k === 'idea' ? ' bx-el' : foot && k === 'sav' ? ' bx-er' : '') + '" data-h="csFold" data-s="' + k + '" aria-label="' + esc(t(k) + ': ' + n) + '"><span class="cs-fa n' + pics.length + '" aria-hidden="true">' + art + '</span><span class="cs-ft"><b>' + esc(t(k)) + '</b><small>' + n + '</small></span></button>';
   }
-  function html(a) {
-    a = a || {};
-    var l = lists(a), h = a.handle || '', f = +a.followers || 0, nm = a.name || h || '';
-    var acc = W.StudioAcc && W.StudioAcc.list ? W.StudioAcc.list().length : 1;
-    var help = helpers();
-    return '<section class="bx cs">' +
-      '<header class="bx-t bx-top cs-head"><button type="button" class="cs-av" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 84) : '') + '</button>' +
+  function headHTML(a) {
+    var h = a.handle || '', f = +a.followers || 0, nm = a.name || h || '', acc = W.StudioAcc && W.StudioAcc.list ? W.StudioAcc.list().length : 1;
+    return '<header class="bx-t bx-top cs-head"><button type="button" class="cs-av" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '">' + (W.StudioAcc ? W.StudioAcc.avatar(a, 84) : '') + '</button>' +
       '<div class="cs-who"><button type="button" class="cs-name" data-h="accounts" aria-label="' + esc(t('switchA') + (nm ? ': ' + nm : '')) + '"><b>' + esc(nm) + '</b>' + (acc ? '<span aria-hidden="true">▾</span>' : '') + '</button>' +
       (h ? '<p class="cs-handle">' + esc(h) + (f ? ' · ' + esc(t('followers', {n: S.fmtViews(f)})) : '') + '</p>' : '<button type="button" class="cs-handle cs-add" data-h="accounts">' + esc(t('noHandle')) + '</button>') +
-      (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>' +
-      doing() + (W.StudioShelf ? W.StudioShelf.html() : '') +
-      '<section class="cs-folds" aria-label="' + esc(t('work')) + '"><div class="bx-h cs-sec"><h2>' + esc(t('work')) + '</h2></div><div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], !help && !(W.StudioTour && W.StudioTour.endHTML())); }).join('') + '</div></section>' +
-      help + (W.StudioTour ? W.StudioTour.endHTML() : '') + '</section>';
+      (a.bio ? '<p class="cs-bio">' + esc(a.bio) + '</p>' : '') + '</div></header>';
   }
+  function html() {
+    var SH = W.StudioShelf;
+    return '<section class="bx cs">' + (SH && SH.nextHTML ? SH.nextHTML() : '') + doing() + (SH ? SH.html() : '') + '<div class="bx-g cs-doors">' + door('csMine', BOXI, 'mine', 'mineS') + door('csMore', DOTS, 'more', 'moreS') + '</div></section>';
+  }
+  /* the two doors */
+  function mineHTML(a) { a = a || {}; var l = lists(a); return '<div class="bx cs">' + headHTML(a) + '<div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], true); }).join('') + '</div></div>'; }
+  function moreHTML() { return '<div class="bx cs"><div class="bx-g">' + (W.StudioMe && W.StudioMe.front ? W.StudioMe.front() : '') + (W.StudioPlan ? W.StudioPlan.aiHTML() + W.StudioPlan.tileHTML() : '') + '</div>' + helpers() + (W.StudioTour ? W.StudioTour.endHTML() : '') + '</div>'; }
+  function doorPage(a, k) { var P = W.StudioPages; if (!P) return false; P.push(k, {title: t(k), cls: 'cs-fpg', html: k === 'mine' ? mineHTML(a) : moreHTML()}); return true; }
   /* a folder opened: its own page with every tile, each with its X; it stays true while something is deleted or arrives */
   var FOLD = '';
   function foldHTML(a, sub) { if (SUBS.indexOf(sub) < 0) sub = 'vid'; var l = lists(a || {})[sub]; return '<div class="bx cs" data-sub="' + sub + '">' + (l.length ? '<div class="bx-g cs-grid">' + l.map(tile).join('') + '</div>' : empty(sub)) + '</div>'; }
@@ -209,6 +217,7 @@
     var h = foldHTML(W.StudioAcc && W.StudioAcc.cur ? W.StudioAcc.cur() : null, FOLD); if (b.__k !== h) { b.__k = h; b.innerHTML = h; }
   }
   LIS.push(refold);
+  LIS.push(function () { var P = W.StudioPages, el = P && P.get && P.get('mine'), b = el && el.querySelector('.st-pg-b'); if (b) b.innerHTML = mineHTML(W.StudioAcc && W.StudioAcc.cur ? W.StudioAcc.cur() : null); });
 
   /* ---------- a video or photo made with the camera: its picture, its text, and the way to film it again ---------- */
   var SKEY = 'lowi.studio.cam.v1';
@@ -313,7 +322,7 @@
     D.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('.cs-x') : null; if (!b) { if (ARM) disarm(); return; } e.preventDefault(); e.stopPropagation(); tapX(b); }, true);
     D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ARM) disarm(); });
   }
-  W.StudioSpace = {html: html, fold: openFold, foldHTML: foldHTML, folded: function () { return FOLD; }, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX, subs: SUBS, t: t, _T: T,
+  W.StudioSpace = {html: html, fold: openFold, foldHTML: foldHTML, folded: function () { return FOLD; }, load: load, counts: counts, lists: lists, openMade: openMade, useTray: useTray, remove: remove, _tapX: tapX, door: doorPage, mineHTML: mineHTML, moreHTML: moreHTML, subs: SUBS, t: t, _T: T,
     on: function (f) { if (typeof f === 'function') LIS.push(f); }, data: function () { return DATA; },
     /* 16 Dec 2026 (creator-style): the camera opens with this text on the video */
     film: function (text) { toCam({text: text}); go(); }};

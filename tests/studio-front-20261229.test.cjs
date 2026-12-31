@@ -26,20 +26,22 @@ function boot(o) {
 }
 
 /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): the record button is the first way to make a video. Before: last, fixed over the page. */
-test('the front page from top to bottom: the person, the camera, the two makers, the AI videos, the folders, the helpers', () => {
-  const w = {document: {}, localStorage: {getItem: () => null, setItem() { }}, STUDIO: {L: 'en', esc: String, sw: () => [], fmtViews: String, cover: () => ''}, location: {}, setTimeout, clearTimeout, StudioRemix: {open() { }}, StudioAiMedia: {openFood() { }}, StudioShelf: {html: () => '<section class="cs-ai"></section>'}, StudioConnect: {open() { }, title: () => 'C', icon: () => ''}};
+/* 31 Dec 2026 (DECISIONS.md "The Studio asks one thing at a time"): the next step, the four ways, the videos, two doors. Before: person, camera, makers, videos, folders, helpers, all on one page. */
+test('the front page from top to bottom: the next step, the four ways to make something, the AI videos, two doors; the person, the folders and the helpers behind the doors', () => {
+  const w = {document: {}, localStorage: {getItem: () => null, setItem() { }}, STUDIO: {L: 'en', esc: String, sw: () => [], fmtViews: String, cover: () => ''}, location: {}, setTimeout, clearTimeout, StudioRemix: {open() { }}, StudioAiMedia: {openFood() { }}, StudioShelf: {nextHTML: () => '<section class="cs-next"></section>', html: () => '<section class="cs-ai"></section>'}, StudioConnect: {open() { }, title: () => 'C', icon: () => ''}};
   w.window = w; vm.runInNewContext(SPACE, w); const h = w.StudioSpace.html({name: 'Lena'});
-  const at = ['cs-head"', 'class="cs-rec"', 'data-h="remix"', 'data-h="pfood"', 'class="cs-ai"', 'class="cs-folds"', 'data-h="connect"'].map(x => h.indexOf(x));
+  const at = ['cs-next"', 'data-h="pfood"', 'data-h="remix"', 'data-h="remixt"', 'class="cs-rec"', 'class="cs-ai"', 'data-h="csMine"', 'data-h="csMore"'].map(x => h.indexOf(x)); assert.doesNotMatch(h, /cs-head|cs-fold"|data-h="connect"/);
+  const mine = w.StudioSpace.mineHTML({name: 'Lena'}); assert.ok(mine.indexOf('cs-head"') > 0 && mine.indexOf('data-h="csFold"') > mine.indexOf('cs-head"')); assert.match(w.StudioSpace.moreHTML(), /data-h="connect"/); assert.match(HOME, /if \(k === 'csMine' \|\| k === 'csMore'\) return W\.StudioSpace && W\.StudioSpace\.door\(/);
   assert.ok(at.every((x, i) => x > 0 && (!i || x > at[i - 1])), at.join());
 });
 
 test('the row: finished videos first and newest first, then what waits; one tap opens it, and "New" stays until then', async () => {
-  const b = boot(); assert.match(b.SH.html(), /Your finished AI videos show up here\./);
+  const b = boot(); assert.equal(b.SH.html(), '<section class="cs-ai is-0" hidden></section>', '31 Dec 2026: no box that says nothing (before: a sentence)'); assert.equal(b.SH.nextHTML(), '');
   assert.equal(await b.SH.load(), true); /* 29 Dec 2026, night (DECISIONS.md "Preview first, then your OK"): what is being made right now stands before the finished ones, with its bar. Before: ['b', 'a', 'w']. */ assert.deepEqual(plain(b.SH.list().map(j => j.id)), ['w', 'b', 'a']);
   let h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 2); assert.match(h, /aria-label="Play: Talking video, New"/, 'without a title its kind is the name'); assert.match(h, /class="cs-ait is-making"[^>]*data-id="w"/); assert.match(h, /<span class="cs-aib"><i style="width:\d+%"><\/i><\/span><em>\d+:\d\d<\/em>/, 'its bar and its running time');
   /* 29 Dec 2026, night (the bento box, tests/bento-20261229.test.cjs): three across and no strip: See all from the fourth on; with one or two the last place is the door to a new video. Before: from three on. */
   assert.doesNotMatch(h, /aiAll/); const four = boot({jobs: JOBS().concat([{id: 'd', kind: 'food_video', state: 'posted', title: 'Soup', created_at: ago(9), files: vid('https://x.example/d1')}])}); await four.SH.load(); assert.match(four.SH.html(), /data-h="aiAll">See all <span>4<\/span>/); assert.equal((four.SH.html().match(/class="cs-ait/g) || []).length, 3);
-  const two = boot({jobs: JOBS().slice(1)}); two.W.StudioRemix = {open() { }}; await two.SH.load(); assert.match(two.SH.html(), /n3">[^]*class="cs-ait cs-aiplus" data-h="remix"/); assert.doesNotMatch(two.SH.html(), /aiAll/);
+  const two = boot({jobs: JOBS().slice(1)}); two.W.StudioRemix = {open() { }}; await two.SH.load(); /* 31 Dec 2026: the four ways stand right above it, so no fifth door. Before: a plus tile */ assert.match(two.SH.html(), /n2">/); assert.doesNotMatch(two.SH.html(), /cs-aiplus/); assert.doesNotMatch(two.SH.html(), /aiAll/);
   b.SH.open('a'); assert.equal(b.opened[0].job, 'a'); assert.equal(b.opened[0].ready, true);
   h = b.SH.html(); assert.equal((h.match(/class="cs-ain"/g) || []).length, 1); assert.match(h, /aria-label="Play: Meal prep bowls"/);
   b.SH.open('w'); assert.equal(b.opened[1].ready, false, 'what waits opens the hand-off page');
@@ -47,7 +49,7 @@ test('the row: finished videos first and newest first, then what waits; one tap 
 });
 
 test('one picture source per video: a new address on every answer never reloads a tile', async () => {
-  const b = boot(); await b.SH.load(); const one = b.SH.html(); assert.match(one, /x\.example\/a1#t=0\.5" muted playsinline preload="metadata"/, 'an iPhone draws a frame only when it is told where');
+  const b = boot(); await b.SH.load(); const one = b.SH.html(); assert.match(one, /<span class="cs-im is-none"><\/span>/, '31 Dec 2026 (a black tile on an iPhone): a plain colour until its picture is taken. Before: the video itself'); assert.doesNotMatch(one, /<video/);
   b.o.jobs = JOBS().map(j => ({...j, files: j.files.map(f => ({...f, url: f.url + '-next'}))})); await b.SH.load(true); assert.equal(b.SH.html(), one);
 });
 
@@ -59,7 +61,7 @@ test('asked too early it asks again: not allowed yet, then no answer yet, then t
 });
 
 test('nothing is asked for a guest or for a page nobody looks at; it asks again only while something fresh waits', async () => {
-  for (const user of [null, {id: 'g', is_anonymous: true}]) { const g = boot({user}); await g.SH.load(true); assert.equal(g.calls.length, 0); assert.match(g.SH.html(), /cs-ai0/); }
+  for (const user of [null, {id: 'g', is_anonymous: true}]) { const g = boot({user}); await g.SH.load(true); assert.equal(g.calls.length, 0); assert.match(g.SH.html(), /is-0" hidden/); }
   const n = boot({seen: false}); await n.SH.load(true); assert.equal(n.calls.length, 0);
   const f = boot(); await f.SH.load(); assert.equal(f.timers.at(-1)[1], 10000, 'night: every 10 seconds while one is being made (before: 20 s)');
   const w = boot({jobs: [{id: 'q', kind: 'food_video', state: 'queued', title: 'x', created_at: ago(.1), files: []}]}); await w.SH.load(); assert.equal(w.timers.at(-1)[1], 20000, 'every 20 seconds while one only waits');
@@ -74,7 +76,7 @@ test('the row is there at once on the next visit, and only for the same person',
 
 test('words in three languages, plain, and the assistant only by its one name', () => {
   const T = boot().SH._T; for (const k of Object.keys(T)) { assert.equal(T[k].length, 3, k); for (const s of T[k]) { assert.ok(s && s.length < 60, k); assert.doesNotMatch(s, /MCP|queue|server|token|assistant/i); } }
-  assert.ok(!SHELF.includes("'" + CC.HELPER.name)); assert.match(boot({L: 'de'}).SH.html(), /Deine fertigen KI-Videos erscheinen hier\./);
+  assert.ok(!SHELF.includes("'" + CC.HELPER.name)); assert.equal(T.wait[1], 'Noch nicht bei {n}'); assert.equal(T.work, undefined, '31 Dec 2026: never "is on it" while nobody told it');
 });
 
 test('a finished video opens without making a new address, plays after the tap, and saves with the phone\'s own sheet', () => {
@@ -103,6 +105,6 @@ test('deleted means deleted: the finished files of that job leave the store too,
 
 test('loaded in order and written down', () => {
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
-  assert.ok(at('<script src="handoff.js?v=16">') < at('<script src="ai-shelf.js?v=9">') && at('<script src="ai-shelf.js?v=9">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=32">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */ /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
+  assert.ok(at('<script src="handoff.js?v=17">') < at('<script src="ai-shelf.js?v=10">') && at('<script src="ai-shelf.js?v=10">') < at('<script src="../video-ready.js?v=2">') && at('<script src="../video-ready.js?v=2">') < at('<script src="home.js?v=33">'));   /* 29 Dec 2026, night (plain labels, pictures without half words, more photos of you; tests/avatar-photo-20261229.test.cjs): handoff v=6, ai-shelf v=3, video-ready v=2, connect.js and connect.css v=8, me.js v=3, space.js v=6, hub.css v=13. Before: 5, 2, 1, 7, 7, 2, 5, 12 */ /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7 */
   assert.match(R('DECISIONS.md'), /## 29 Dec 2026: the Studio's front page \(front\)/); for (const f of ['SCREEN_MAP.md', 'ARCHITECTURE.md', 'DATA_CONTRACTS.md', 'TESTING.md']) assert.ok(R(f).includes('ai-shelf'), f);
 });

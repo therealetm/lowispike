@@ -11,7 +11,8 @@ const S1 = { id: 's1', creator: 'Davi', handle: '@ddp8792', link: 'https://www.t
 const S2 = { id: 's2', creator: 'Anna', handle: '@anna', link: 'https://www.instagram.com/reel/2', views: 19000000, hook: 'Nobody is coming to save you', spoken_seconds: 30, script: 'Nobody is coming to save you. So I got up. And I did it tired.' };
 const job = (extra) => Object.assign({ id: '11111111-1111-4111-8111-111111111111', state: 'queued', kind: 'food_video', payload: { workflow: 'viral-words-over-food', flow: 'preview_first', title: 'Wraps', steps: ['a'], lang: 'en', scripts: [S1, S2] }, files: [], reports: {} }, extra || {});
 
-test('the picker shows the creator and the full text, in numbered segments', () => {
+/* 31 Dec 2026 (DECISIONS.md "The Studio asks one thing at a time"): the text, one button, three other ways, and who it is from in one quiet line. Before: numbered rows and eight tiles. */
+test('the picker shows the full text first, one button, and who it is copied from', () => {
   const cur = X.current(job());
   assert.strictEqual(cur.source.id, 's1'); assert.strictEqual(X.who(cur.source), 'Davi @ddp8792');
   assert.strictEqual(X.platform(cur.source.link), 'TikTok');
@@ -22,7 +23,7 @@ test('the picker shows the creator and the full text, in numbered segments', () 
   const c2 = X.current(j2);
   assert.strictEqual(c2.text, 'The remixed words. Spoken here.'); assert.strictEqual(c2.source.id, 's2'); assert.strictEqual(c2.voice, 'Boomy Mountain');
   const hand = R('studio/handoff.js');
-  assert.match(hand, /tx-segs/, 'the picker draws the numbered lines');
+  assert.match(hand, /class="ho-tx-box"/, 'the whole text in one box'); assert.match(hand, /ld-btn--primary" data-tx="tuse"/, 'the one filled button uses it');
   assert.match(hand, /txFrom/, 'and who it is copied from');
   assert.match(hand, /function textLine\(j\)/, 'the preview screen carries the one line: Text: creator — hook, seconds');
 });
@@ -33,19 +34,19 @@ test('copy one by one advances in order and starts again at the end', () => {
   st = X.copyStep(st.next, 3); assert.deepStrictEqual([st.i, st.next], [2, 3]);
   st = X.copyStep(st.next, 3); assert.strictEqual(st.done, true, 'past the last line it is done and begins again');
   const hand = R('studio/handoff.js');
-  assert.match(hand, /data-tx="copy1"/, 'the tile is there');
+  assert.match(hand, /row1\('copy1'/, 'the button is there, folded under Copy the words');
   assert.match(hand, /S\.copy\(segs\[stp\.i\]\)/, 'each tap copies exactly that segment');
-  assert.match(hand, /data-tx="copyall"/, 'and a copy-all tile beside it');
+  assert.match(hand, /row1\('copyall'/, 'and a copy-all tile beside it');
 });
 
 test('translate replaces the current text and keeps the original one tap away', () => {
   const back = C.textbackFrom({ words: 'Meine Eltern haben einen Meckerer großgezogen, keinen Aufgeber.', lang: 'de' });
   assert.strictEqual(back.words.indexOf('Meine Eltern'), 0);
   const hand = R('studio/handoff.js');
-  assert.match(hand, /askText\(\{kind: 'translate', lang: v\}\)/, 'a language tap sends the ask through the bridge');
+  /* 31 Dec 2026: at once, by the app's own AI. Before: an ask the assistant never heard of. */ assert.match(hand, /quick\(\{kind: 'translate', lang: v\}\)/); assert.match(hand, /S\.ai\(b2\.kind === 'translate' \? \{action: 'translate', text: src\.text\.slice\(0, 6000\), to: b2\.lang\} : \{action: 'remix'/); assert.match(hand, /if \(x\.inst && !x\.showOrig\) return \{text: x\.inst/);
   assert.match(hand, /back && back\.words && !x\.showOrig/, 'the answer becomes the shown text');
-  assert.match(hand, /data-tx="orig"/, 'the original stays one tap away');
-  assert.match(hand, /txAsk/, 'the waiting state is honest: it says who is on it, never a timer');
+  assert.match(hand, /row1\('orig'/, 'the original stays one tap away');
+  assert.match(hand, /txAsk/, 'what only the assistant can look up says that the person has to tell it'); assert.match(C.t('txAsk', 'en', { n: 'Muse' }), /does not know yet: send it one message/);
 });
 
 test('switching in the swipe file changes the job script id, through the one lock', () => {
@@ -63,7 +64,7 @@ test("the creator's other videos land as cards, each with its whole text", () =>
   assert.strictEqual(back.candidates.length, 1, 'a candidate without an https link and words is refused');
   assert.strictEqual(back.candidates[0].script, 'I was late again. Traffic, honestly.');
   const hand = R('studio/handoff.js');
-  assert.match(hand, /x\.mode === 'creator'/, 'the picker has the creator view');
+  assert.match(hand, /if \(k === 'creator'\) return askText\(\{kind: 'creator'\}\)/, 'the one ask that stays with the assistant'); assert.match(hand, /function sub\(m\)[^\n]*P\.push\(TSID/, 'other texts are a page of their own: Back is one step');
   assert.match(hand, /data-tx="pick" data-v=/, 'a card tap chooses that video\u2019s text');
   assert.match(C.textaskSay(job({ reports: { textask: { kind: 'creator' } } })).do, /Look them up where they post \(Instagram, TikTok/, 'the assistant is told to look the creator up');
 });

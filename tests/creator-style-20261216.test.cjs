@@ -312,7 +312,7 @@ test('the Studio page loads the two files in order, and each way in is there', (
   assert.match(h, /q: function \(\) \{ return Q; \}, pl: function \(\) \{ return PL; \}, cardWords: cardWords\};/);
   /* 27 Dec 2026 (night): the row now stands with the AI video maker and Connect your AI (space.js doing), still above the numbers */
   /* 29 Dec 2026, evening (front page, tests/studio-front-20261229.test.cjs): the row stands under the folders, with Connect your AI. Before: above the numbers. */
-  assert.match(R('studio/space.js'), /tx = W\.StudioStyle && W\.StudioStyle\.rowHTML \? W\.StudioStyle\.rowHTML\(\) : ''/); assert.match(R('studio/space.js'), /class="bx-g cs-fg">'[^\n]*\n\s+help \+ \(W\.StudioTour \? W\.StudioTour\.endHTML\(\) : ''\) \+ '<\/section>'/, 'the creator space: the row under the folders'); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): its tile is the last one, after this row */
+  assert.match(R('studio/space.js'), /tx = W\.StudioStyle && W\.StudioStyle\.rowHTML \? W\.StudioStyle\.rowHTML\(\) : ''/); assert.match(R('studio/space.js'), /helpers\(\) \+ \(W\.StudioTour \? W\.StudioTour\.endHTML\(\) : ''\)/, 'the creator space: the row behind More (31 Dec 2026; before: under the folders)'); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): its tile is the last one, after this row */
   assert.match(R('studio/space.js'), /film: function \(text\) \{ toCam\(\{text: text\}\); go\(\); \}/, 'Use from there opens the camera with the text');
   const cam = R('studio/cam.js');
   assert.match(cam, /<button type="button" class="cm-chip" data-cm="style" id="cmStyle" hidden><\/button>/, 'the camera: a chip in the text bar, hidden until the server knows the action');

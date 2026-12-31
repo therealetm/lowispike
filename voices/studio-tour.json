@@ -4,43 +4,15 @@
   "hello": {
    "en": {
     "title": "Your Studio",
-    "say": "Welcome to your Studio. Here you make food videos, even if you have never made one. I will show you every part, step by step."
+    "say": "Welcome to your Studio. Here you make food videos, even if you have never made one. I will show you how, step by step."
    },
    "de": {
     "title": "Dein Studio",
-    "say": "Willkommen in deinem Studio. Hier machst du Essensvideos, auch wenn du noch nie eins gemacht hast. Ich zeige dir alles, Schritt für Schritt."
+    "say": "Willkommen in deinem Studio. Hier machst du Essensvideos, auch wenn du noch nie eins gemacht hast. Ich zeige dir, wie das geht."
    },
    "es": {
     "title": "Tu Studio",
-    "say": "Te doy la bienvenida a tu Studio. Aquí haces vídeos de comida, aunque nunca hayas hecho uno. Te enseño cada parte, paso a paso."
-   }
-  },
-  "you": {
-   "en": {
-    "title": "First: who are you?",
-    "say": "Start with your picture at the top right, then tap About you. Write who you are and how you talk. From then on, the AI writes like you."
-   },
-   "de": {
-    "title": "Zuerst: Wer bist du?",
-    "say": "Fang mit deinem Bild oben rechts an und tipp auf Über dich. Schreib, wer du bist und wie du redest. Ab dann schreibt die KI so wie du."
-   },
-   "es": {
-    "title": "Primero: ¿quién eres?",
-    "say": "Empieza por tu foto, arriba a la derecha, y toca Sobre ti. Escribe quién eres y cómo hablas. Desde entonces, la IA escribe como tú."
-   }
-  },
-  "photos": {
-   "en": {
-    "title": "Your photos",
-    "say": "Add a few photos of yourself and your kitchen. That way the person in the video looks like you, and the place looks like your home."
-   },
-   "de": {
-    "title": "Deine Fotos",
-    "say": "Füg ein paar Fotos von dir und deiner Küche hinzu. So sieht die Person im Video aus wie du, und der Ort wie dein Zuhause."
-   },
-   "es": {
-    "title": "Tus fotos",
-    "say": "Añade unas fotos tuyas y de tu cocina. Así la persona del vídeo se parece a ti, y el lugar a tu casa."
+    "say": "Te doy la bienvenida a tu Studio. Aquí haces vídeos de comida, aunque nunca hayas hecho uno. Te enseño cómo, paso a paso."
    }
   },
   "save": {
@@ -71,104 +43,6 @@
     "say": "Toca un vídeo y luego Rehacer este vídeo. Obtienes la misma idea, pero con tus palabras y contigo."
    }
   },
-  "talk": {
-   "en": {
-    "title": "Talking video",
-    "say": "In a talking video, the AI lets you speak to the camera without filming. All it needs is a selfie and one sentence from you."
-   },
-   "de": {
-    "title": "Sprech-Video",
-    "say": "Im Sprech-Video lässt dich die KI in die Kamera sprechen, ohne dass du filmst. Sie braucht nur ein Selfie und einen Satz von dir."
-   },
-   "es": {
-    "title": "Vídeo hablando",
-    "say": "En un vídeo hablando, la IA te hace hablar a la cámara sin grabar. Solo necesita un selfi y una frase tuya."
-   }
-  },
-  "make": {
-   "en": {
-    "title": "Selfie and sentence",
-    "say": "This is where you make it. Add your selfie at the top. Below, write what happens, and put what you want to say in quotation marks."
-   },
-   "de": {
-    "title": "Selfie und Satz",
-    "say": "Hier machst du es. Füg oben dein Selfie ein. Darunter schreibst du, was passiert, und was du sagen willst, setzt du in Anführungszeichen."
-   },
-   "es": {
-    "title": "Selfi y frase",
-    "say": "Aquí lo haces. Añade arriba tu selfi. Debajo escribes qué pasa, y lo que quieres decir lo pones entre comillas."
-   }
-  },
-  "send": {
-   "en": {
-    "title": "You always look first",
-    "say": "Then tap this button. Your AI app makes a free preview, and you look at it here. If you like it, tap Approve. Only then the real video is made."
-   },
-   "de": {
-    "title": "Du schaust immer zuerst",
-    "say": "Dann tipp auf diesen Knopf. Deine KI-App macht eine kostenlose Vorschau, und du siehst sie hier an. Gefällt sie dir, tipp auf Freigeben. Erst dann entsteht das echte Video."
-   },
-   "es": {
-    "title": "Tú siempre miras antes",
-    "say": "Luego toca este botón. Tu app de IA hace una vista previa gratis y la miras aquí. Si te gusta, toca Aprobar. Solo entonces se hace el vídeo de verdad."
-   }
-  },
-  "today": {
-   "en": {
-    "title": "Free every day",
-    "say": "This bar shows what the AI still does for you today, for free. The words of a video, a translation or new texts take one each. Tomorrow it is full again."
-   },
-   "de": {
-    "title": "Jeden Tag frei",
-    "say": "Dieser Balken zeigt, was die KI heute noch kostenlos für dich macht. Die Worte eines Videos, eine Übersetzung oder neue Texte kosten je eins. Morgen ist er wieder voll."
-   },
-   "es": {
-    "title": "Gratis cada día",
-    "say": "Esta barra muestra lo que la IA aún hace hoy gratis por ti. Las palabras de un vídeo, una traducción o textos nuevos cuestan uno cada vez. Mañana vuelve a estar llena."
-   }
-  },
-  "limits": {
-   "en": {
-    "title": "Your video time",
-    "say": "Muse is free, but it has limits. Plan with 3 videos of 15 seconds a week, that is 45 seconds. The preview uses none of it. This box counts for you."
-   },
-   "de": {
-    "title": "Deine Videozeit",
-    "say": "Muse ist kostenlos, hat aber Grenzen. Plane mit 3 Videos zu 15 Sekunden pro Woche, das sind 45 Sekunden. Die Vorschau verbraucht nichts davon. Dieses Feld zählt für dich mit."
-   },
-   "es": {
-    "title": "Tu tiempo de vídeo",
-    "say": "Muse es gratis, pero tiene límites. Cuenta con 3 vídeos de 15 segundos por semana: son 45 segundos. La vista previa no gasta nada. Este cuadro lleva la cuenta por ti."
-   }
-  },
-  "posts": {
-   "en": {
-    "title": "18 posts a week",
-    "say": "That is enough. Each video is cut 3 ways: main video, trial video, short text. That makes 3 posts a day, and in 6 days 18 posts. No extra video time."
-   },
-   "de": {
-    "title": "18 Posts in der Woche",
-    "say": "Das reicht. Jedes Video wird auf 3 Arten geschnitten: Hauptvideo, Testvideo, kurzer Text. Das sind 3 Posts am Tag und in 6 Tagen 18 Posts. Ohne mehr Videozeit."
-   },
-   "es": {
-    "title": "18 publicaciones por semana",
-    "say": "Es suficiente. Cada vídeo se corta de 3 formas: vídeo principal, vídeo de prueba y texto corto. Son 3 publicaciones al día. En 6 días son 18 publicaciones. Sin gastar más vídeo."
-   }
-  },
-  "text": {
-   "en": {
-    "title": "Text video",
-    "say": "You don’t like to talk? In a text video nobody speaks. Your words simply stand on the picture."
-   },
-   "de": {
-    "title": "Text-Video",
-    "say": "Du redest nicht gern? Im Text-Video spricht niemand. Deine Worte stehen einfach auf dem Bild."
-   },
-   "es": {
-    "title": "Vídeo con texto",
-    "say": "¿No te gusta hablar? En un vídeo con texto no habla nadie. Tus palabras aparecen sobre la imagen."
-   }
-  },
   "cook": {
    "en": {
     "title": "Cooking video",
@@ -181,6 +55,48 @@
    "es": {
     "title": "Vídeo de cocina",
     "say": "El más fácil es el vídeo de cocina. Elige una foto de tu plato y se convierte en un vídeo corto con voz."
+   }
+  },
+  "make": {
+   "en": {
+    "title": "Three small steps",
+    "say": "In a talking video you speak, but you do not film. One: your selfie. Two: a video you like, if you want. Three: what you say."
+   },
+   "de": {
+    "title": "Drei kleine Schritte",
+    "say": "Im Sprech-Video redest du, ohne zu filmen. Eins: dein Selfie. Zwei: ein Video, das dir gefällt, wenn du willst. Drei: was du sagst."
+   },
+   "es": {
+    "title": "Tres pasos cortos",
+    "say": "En un vídeo hablando hablas tú, pero no grabas. Uno: tu selfi. Dos: un vídeo que te guste, si quieres. Tres: lo que dices."
+   }
+  },
+  "send": {
+   "en": {
+    "title": "Muse makes the video",
+    "say": "The big button always shows what comes next. At the end you copy one message and send it to Muse yourself. Only then does Muse start."
+   },
+   "de": {
+    "title": "Muse macht das Video",
+    "say": "Der große Knopf zeigt immer, was als Nächstes kommt. Am Ende kopierst du eine Nachricht und schickst sie selbst an Muse. Erst dann fängt Muse an."
+   },
+   "es": {
+    "title": "Muse hace el vídeo",
+    "say": "El botón grande siempre muestra lo que sigue. Al final copias un mensaje y se lo mandas tú a Muse. Solo entonces Muse empieza."
+   }
+  },
+  "ready": {
+   "en": {
+    "title": "Your next step",
+    "say": "When a video is under way, a box at the top tells you your next step. Look at the free preview, tell Muse yes, then save your video. Nothing is posted without you."
+   },
+   "de": {
+    "title": "Dein nächster Schritt",
+    "say": "Ist ein Video in Arbeit, steht oben ein Feld mit deinem nächsten Schritt. Schau die kostenlose Vorschau an, sag Muse Ja und speichere dein Video. Ohne dich wird nichts gepostet."
+   },
+   "es": {
+    "title": "Tu siguiente paso",
+    "say": "Cuando hay un vídeo en marcha, un cuadro arriba te dice tu siguiente paso. Mira la vista previa gratis, dile que sí a Muse y guarda tu vídeo. No se publica nada sin ti."
    }
   },
   "film": {
@@ -197,32 +113,18 @@
     "say": "O te grabas con nuestra cámara dual. Toca el botón rojo. Grabas una vez y obtienes dos vídeos: uno vertical para TikTok y uno ancho para YouTube."
    }
   },
-  "ready": {
+  "more": {
    "en": {
-    "title": "Your finished videos",
-    "say": "Every finished AI video waits for you here. You save it to your phone, or you post it. Nothing is ever posted without you."
+    "title": "Everything else",
+    "say": "Under More you add photos of yourself and your kitchen, so the videos look like you. There you also see how much video time you have left this week."
    },
    "de": {
-    "title": "Deine fertigen Videos",
-    "say": "Jedes fertige KI-Video wartet hier auf dich. Du speicherst es auf dein Handy, oder du postest es. Ohne dich wird nie etwas gepostet."
+    "title": "Alles andere",
+    "say": "Unter Mehr fügst du Fotos von dir und deiner Küche hinzu, damit die Videos nach dir aussehen. Dort siehst du auch, wie viel Videozeit du diese Woche noch hast."
    },
    "es": {
-    "title": "Tus vídeos terminados",
-    "say": "Cada vídeo de IA terminado te espera aquí. Lo guardas en tu móvil o lo publicas. Nunca se publica nada sin ti."
-   }
-  },
-  "words": {
-   "en": {
-    "title": "Every word of a video",
-    "say": "Under Download you paste the link of a video. You get everything that is said in it, as text."
-   },
-   "de": {
-    "title": "Jedes Wort aus einem Video",
-    "say": "Unter Download fügst du den Link von einem Video ein. Du bekommst alles, was darin gesagt wird, als Text."
-   },
-   "es": {
-    "title": "Cada palabra de un vídeo",
-    "say": "En Descargar pegas el enlace de un vídeo. Recibes en texto todo lo que se dice en él."
+    "title": "Todo lo demás",
+    "say": "En Más añades fotos tuyas y de tu cocina, para que los vídeos se parezcan a ti. Ahí también ves cuánto tiempo de vídeo te queda esta semana."
    }
   },
   "school": {
@@ -242,15 +144,15 @@
   "done": {
    "en": {
     "title": "You are ready",
-    "say": "That was everything. My tip: start with a cooking video today. You can play this tour again any time, at the very bottom of this page."
+    "say": "That was everything. My tip: start with a cooking video today. You can play this tour again any time. You find it under More."
    },
    "de": {
     "title": "Du kannst loslegen",
-    "say": "Das war alles. Mein Tipp: Fang heute mit einem Kochvideo an. Du kannst diese Tour jederzeit noch einmal abspielen, ganz unten auf dieser Seite."
+    "say": "Das war alles. Mein Tipp: Fang heute mit einem Kochvideo an. Du kannst diese Tour jederzeit noch einmal abspielen. Du findest sie unter Mehr."
    },
    "es": {
     "title": "Ya puedes empezar",
-    "say": "Eso es todo. Mi consejo: empieza hoy con un vídeo de cocina. Puedes repetir este recorrido cuando quieras, al final de esta página."
+    "say": "Eso es todo. Mi consejo: empieza hoy con un vídeo de cocina. Puedes repetir este recorrido cuando quieras. Está en Más."
    }
   }
  }

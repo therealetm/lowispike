@@ -145,14 +145,14 @@ test('phone: Stop takes the job back and tells the caller; a caller that leaves 
 });
 
 /* ---------- 4. what the person reads while they wait ---------- */
-test('the line: taken, working, back in a minute, not looked in yet: each in one plain sentence with the assistant\'s name in EN/DE/ES, and only the last one asks for something', () => {
+test('the line: taken, working, back in a minute, not looked in yet: each in one plain sentence with the assistant\'s name in EN/DE/ES, and until it really took it the steps are there (31 Dec 2026)', () => {
   /* 30 Dec 2026 (night, DECISIONS.md "small quick lookups ..."): no word any more about when it looks in; "has not picked it up yet" says it for all.
      The fourth (200 seconds of waiting, expected in a minute) therefore offers the steps now; before, it said "in about a minute" and did not. */
   for (const L of ['en', 'de', 'es']) {
     const say = phone({ L, server: () => json({}) }).H._say, l = (state, sec) => ({ state, sec: sec || 0 }), S = [say(null, 0), say({ state: 'queued', waits: 1, line: l('on') }, 0), say({ state: 'working', note: 'n' }, 0), say({ state: 'queued', waits: 200, line: l('soon', 60) }, 0), say({ state: 'queued', waits: 30, line: l('away') }, 0), say({ state: 'queued', waits: 80, line: l('away') }, 0), say({ state: 'queued', waits: 1, line: l('off') }, 0), say({ state: 'queued', waits: 5, line: l('on') }, 0, true)];
-    assert.deepStrictEqual(flat(S.map((x) => x.stuck)), [false, false, false, true, false, true, true, false], L); assert.strictEqual(S[2].sub, 'n');
-    for (const x of S.slice(0, 7)) { assert.ok(x.say.includes(C.HELPER.name), L + ': ' + x.say); assert.doesNotMatch(x.say + x.sub, /\{\w+\}|MCP|queue|server|token|API/i); }
-    assert.strictEqual(new Set(S.map((x) => x.say)).size, 5); for (const x of S.slice(0, 7)) assert.doesNotMatch(x.say, /\d/);
+    assert.deepStrictEqual(flat(S.map((x) => x.stuck)), /* 31 Dec 2026 (Emmanuel: "it's just lying"): on the line, soon or away: it does not know before the person tells it. Before: [false, false, false, true, false, true, true, false] */ [false, true, false, true, true, true, true, false], L); assert.strictEqual(S[2].sub, 'n');
+    for (const x of S.slice(1, 7)) { assert.ok(x.say.includes(C.HELPER.name), L + ': ' + x.say); assert.doesNotMatch(x.say + x.sub, /\{\w+\}|MCP|queue|server|token|API/i); }
+    assert.strictEqual(new Set(S.map((x) => x.say)).size, 4); for (const x of S.slice(0, 7)) assert.doesNotMatch(x.say, /\d/);
     /* a promise that was not kept is not repeated: 9 seconds after "in about a minute" ran out it says that nobody came */
     assert.strictEqual(say({ state: 'queued', waits: 200, line: l('soon', 60) }, 69).stuck, true);
   }

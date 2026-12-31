@@ -2988,3 +2988,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: "Make a video" has Paste a link (TikTok, YouTube, Instagram); B-rolls of the original are noted and made new in the person's own style (`studio/paste-video.js`, `payload.broll`).
 - 31 Dec 2026: "Scan yourself" (the phone takes the pictures by itself, the assistant draws a character sheet), any language for a video, and "Sound like me" (`studio/scan.js`, `studio/talk.js`).
 - 31 Dec 2026: finished videos in rounds of 6 clips that the assistant starts itself, every clip kept with the job; the assistant checks the preview pictures itself; only the voice or the words again without new pictures (`supabase/tx/studio_job_six_20261231.sql`, `studio_voice_again_20261231.sql`).
+- 31 Dec 2026: a break of the video tool is shown as a break with its time, ten silent minutes as "No news", the step line follows the real stage; no made-up activity.

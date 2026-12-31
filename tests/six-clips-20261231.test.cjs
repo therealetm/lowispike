@@ -59,7 +59,7 @@ test('the limit of the hour is a break: nothing "stopped", no ring, and only aft
 
 test('the page of the limit: no "has stopped", what is safe and the one next step; the clips can be played', () => {
   const h = R('studio/handoff.js'), cap = h.slice(h.indexOf('function capHTML'), h.indexOf('function makeHTML'));
-  assert.match(h, /b\.phase === 'official' && C\.capOf\(b\.why\)\) return capHTML\(j, b\)/); assert.doesNotMatch(cap, /pgStop/); assert.match(h, /if \(b\.wait\) return capHTML\(j, b\)/); for (const k of ['gnT', 'gnPlan', 'gnHere', 'gnNext', 'goPart(j)', 'clipsHTML(j)']) assert.ok(cap.includes(k), k);
+  assert.match(h, /b\.phase === 'official' && C\.capOf\(b\.why\)\) return capHTML\(j, b\)/); assert.doesNotMatch(cap, /pgStop/); assert.match(h, /if \(b\.wait\) return capHTML\(j, b\)/); assert.equal(CC.headOf({ stopped: true, why: 'video_request_limit_exceeded', phase: 'official', quiet: 0 }), 'gnT'); for (const k of ['C.headOf(b)', 'gnPlan', 'gnHere', 'gnNext', 'goPart(j)', 'clipsHTML(j)']) assert.ok(cap.includes(k), k);
   const sql = R('supabase/tx/studio_job_six_20261231.sql'); assert.equal((sql.match(/revoke all on function/g) || []).length, 2); assert.doesNotMatch(sql, /grant execute[^;]*(anon|authenticated)/);
 });
 

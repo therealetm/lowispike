@@ -6147,3 +6147,12 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 **Request (Emmanuel):** "it's actually tedious having to do it manually. So let's remove that manual check, and let's just ... check if the images are all correct and logical." And: not a whole new preview because the voice is wrong.
 
 **Decision:** Nobody marks pictures any more. A preview is not taken before the assistant has put all pictures side by side, looked at them as if somebody else had made them, and made the wrong ones again (check `row`; `fixed` says how many). "Change something" has The pictures (see them all, one button: check them all again), The voice (listen, slower / faster / more charm / calmer / deeper / another voice, or own words) and The words (type, a saved video, or paste a link). With only the voice or the words changed the pictures stay the files they are, and the cut follows the new sound.
+## 31 Dec 2026: Silence looks like silence
+
+**Request (Emmanuel, bug report):** during a forced break of an hour the page showed a spinner, a clock counting up and "It takes a little longer than usual", under "Step 3 of 4: Tell [the assistant] yes".
+
+**Decision:** The app never makes up activity.
+- **A break is its own state** (`barOf().wait`): its name, why (the assistant's own sentence when it sent one), when it goes on (`back`), how many clips are here, when the last word came. No spinner, bar or clock, nothing to do. The time is the assistant's own (`left_minutes` with `stage=stuck`), else 65 minutes after its word, always "about"; when its sentence names a time, only that one is shown. This replaces "no exact time is ever promised" of "Six clips in one go". Ten minutes after that time without a word the person is asked. A clip that is sent during the break is kept and does not end it.
+- **Ten minutes without a word** (`silent`, or `stopped` with `quiet`): "No news from …" and "Last heard from … at HH:MM", nothing moves. "Has stopped" is only said when the assistant said so.
+- **The time since the start** is small and named; a counted step (3 of 14) moves the bar only by its count; "takes longer than planned" names the step and never stands beside a known break.
+- **The line of the four steps** says what is going on (`headOf`), the same words on the page, the tile and the card of the next step.

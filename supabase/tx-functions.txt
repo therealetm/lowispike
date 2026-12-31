@@ -1,3 +1,2 @@
-tx
-studio-ai
+member
 studio-mcp

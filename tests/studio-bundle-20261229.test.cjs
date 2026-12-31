@@ -99,7 +99,7 @@ test('ten minutes without a word show: on the page, on the tile and in the answe
   /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): ten quiet minutes are a stop, not "longer than usual". Before: pgSlow, pgQuiet. */
   assert.equal(CC.TX.pgSlow, undefined); assert.equal(CC.TX.pgQuiet, undefined);
   for (const k of ['pgStop', 'pgSilent', 'pgNoWhy', 'pgPics', 'pvOkS', 'pgOpened']) { const w = CC.TX[k]; assert.equal(new Set(w).size, 3, k); for (const x of w) assert.doesNotMatch(x, /MCP|token|encode|ffmpeg|server/i, k); }
-  assert.match(SH, /C\.t\(stop \? 'pgStop' : 'st_' \+ b\.stage/); assert.match(HUB, /\.cs-ait\.is-slow :is\(\.cs-aim,\.cs-aiw\) small\{color:/); assert.match(CC.talkJobOf({ say: 'typed', text: 'a b' }).rules.join('\n'), /at least every 2 minutes/);
+  assert.match(SH, /C\.t\(C\.headOf\(b\), C\.langOf\(S\.L\)/); /* 31 Dec 2026 (late): one function says it everywhere (headOf). Before: stop ? 'pgStop' : the step */ assert.match(HUB, /\.cs-ait\.is-slow :is\(\.cs-aim,\.cs-aiw\) small\{color:/); assert.match(CC.talkJobOf({ say: 'typed', text: 'a b' }).rules.join('\n'), /at least every 2 minutes/);
 });
 test('where it stands: which files are here, which are missing, and what to do next; for an assistant that was cut off', async () => {
   const db = world();

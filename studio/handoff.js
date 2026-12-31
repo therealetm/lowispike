@@ -61,10 +61,11 @@
   function clock(sec) { var h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60, two = function (n) { return (n < 10 ? '0' : '') + n; }; return h ? h + ':' + two(m) + ':' + two(x) : m + ':' + two(x); }
 
   /* ---------- the four steps (31 Dec 2026): on top of every page of a video, so that everyone sees where they are ---------- */
+  /* the words are what is really going on (making the clips, a break, no news), never a fixed name for the step (31 Dec 2026, late) */
   function pathHTML(j) {
-    var s = j ? C.stepOf(j, now(), ST && ST.expect) : {n: 1}, i, o = ''; if (!s) return '';
+    var s = j ? C.stepOf(j, now(), ST && ST.expect) : {n: 1}, b = j ? bar(j) : null, i, o = ''; if (!s) return '';
     for (i = 1; i <= 4; i++) o += '<i class="' + (i < s.n ? 'is-was' : i === s.n ? 'is-now' : '') + '"></i>';
-    return '<div class="ho-path"><span aria-hidden="true">' + o + '</span><small>' + esc(t('paN', {a: s.n}) + ': ' + t('pa' + s.n)) + '</small></div>';
+    return '<div class="ho-path"><span aria-hidden="true">' + o + '</span><small>' + esc(t('paN', {a: s.n}) + ': ' + (b && b.on ? t(C.headOf(b), {m: C.GEN}) : t('pa' + s.n))) + '</small></div>';
   }
 
   /* ---------- the parts ---------- */
@@ -239,17 +240,20 @@
   }
   /* the preview is not right: said here, made again for no video time (30 Dec 2026: before, that was a trip to the assistant's chat) */
   function canChange(j) { return !!(ST && ST.can.again && j && j.state === 'preview_ready'); }
+  /* the time of its last word, on every page while something is being made */
+  function lastLine(b) { return b.last ? '<p class="ho-fine ho-last">' + esc(t('pgLast', {t: C.hmOf(b.last, L, now())})) + '</p>' : ''; }
   function stepsHTML(b) {
     var l = (b.phase === 'official' ? ['picked_up', 'video', 'voiceover', 'editing', 'uploading'] : ['picked_up', 'images', 'voiceover', 'editing', 'uploading']).filter(function (k) { return k !== 'voiceover' || !b.mute; }), W0 = C.WORK, at = W0.indexOf(b.stage);      /* 30 Dec 2026: nobody speaks in a silent video */
     if (l.indexOf(b.stage) < 0) l = l.concat([b.stage]).sort(function (x, y) { return W0.indexOf(x) - W0.indexOf(y); });
     return '<ol class="ho-steps">' + l.map(function (k) {
       var i = W0.indexOf(k), was = i < at, is = i === at;
-      return '<li class="' + (was ? 'is-was' : is ? 'is-now' : '') + '"' + (is ? ' aria-current="step"' : '') + '><i aria-hidden="true">' + (was ? TICK : is ? SPIN : '') + '</i><span>' + esc(t('st_' + k)) + (is && b.of ? ' <em>' + esc(t('pgOf', {a: b.done, b: b.of})) + '</em>' : '') + '</span></li>'; }).join('') + '</ol>';
+      return '<li class="' + (was ? 'is-was' : is ? 'is-now' : '') + '"' + (is ? ' aria-current="step"' : '') + '><i aria-hidden="true">' + (was ? TICK : is ? (b.silent ? '<b class="ho-still"></b>' : SPIN) : '') + '</i><span>' + esc(t('st_' + k)) + (is && b.of ? ' <em>' + esc(t('pgOf', {a: b.done, b: b.of})) + '</em>' : '') + '</span></li>'; }).join('') + '</ol>';
   }
-  function aboutOf(b) { return b.late ? t('pgLate') : t('pgAbout', {t: C.timeOf(b.expect, L, true)}); }
-  function barHTML(b, still) {
+  /* beside the time since the start. A video with the break of an hour in it has no usual length, so nothing about "longer" is said there */
+  function aboutOf(b, j) { var x = j && j.sec && j.sec.six; return t('pgSince') + '. ' + (b.phase === 'official' && (x && x.moves > C.HOUR || j && j.reports && j.reports.caps) ? '' : b.late ? t('pgLate', {w: t('st_' + b.stage)}) : t('pgAbout', {t: C.timeOf(b.expect, L, true)})); }
+  function barHTML(b, j) {
     return '<div class="ho-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + b.pct + '" aria-label="' + esc(t(b.phase === 'official' ? 'pgOff' : 'pgPrev')) + '"><i style="width:' + b.pct + '%"></i></div>' +
-      '<p class="ho-clock"><b id="hoClock">' + (still ? '0:00' : clock(b.sec)) + '</b><span id="hoAbout">' + esc(aboutOf(b)) + '</span></p>';
+      '<p class="ho-clock"><b id="hoClock">' + clock(b.sec) + '</b><span id="hoAbout">' + esc(aboutOf(b, j)) + '</span></p>';
   }
   /* one big button that does both: the text is copied by the tap that opens the assistant. Without its address, or while ours is not here
      yet, the two buttons (taps) or a button that waits. */
@@ -260,23 +264,23 @@
     if (!b.stopped) return lead('pgOpened') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + goPart(j) + picsHTML(pics(j)) + delBtn();
     if (b.phase === 'official' && C.capOf(b.why)) return capHTML(j, b);
     var l = b.phase === 'official' && shots(j).length ? shots(j) : pics(j), q = C.timeOf(b.quiet, L, true);
-    return lead('pgStop') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + '</div>' + goPart(j) +
+    return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + '<div class="ho-quiet ho-stop" role="status">' + (b.why ? '<p class="ho-then"><small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) + '</p>' : '<p class="ho-then">' + esc(b.quiet ? t('pgSilent', {t: q}) : t('pgNoWhy')) + '</p>') + lastLine(b) + '</div>' + goPart(j) +
       (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
   /* 31 Dec 2026: the clips that are here. A tap plays one */
   function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j); return l.length ? '<section class="ho-sofar"><h2>' + esc(t('gnClips')) + '</h2><div class="ho-pics ho-clips">' + l.map(function (c) { var f = st.filter(function (x) { return x.name.replace(/\.\w+$/, '') === 'still-' + c.n; })[0]; return '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t('gnClip', {i: c.n})) + '">' + (f ? '<img alt="" loading="lazy" src="' + esc(f.url) + '">' : '<b class="ho-n" aria-hidden="true">' + c.n + '</b>') + '</a>'; }).join('') + '</div></section>' : ''; }
   /* the limit of six in one request is no "has stopped": what it is, what is safe, and the one next step */
   function capHTML(j, b) {
-    var hr = C.capOf(b.why) === 'hour', x = j.sec && j.sec.six, d = (j.clips || []).length, a = x ? x.moves : 0;
-    return lead(hr ? b.wait ? 'gnHT' : 'gnHL' : 'gnT', {m: C.GEN}) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p><div class="ho-quiet ho-stop" role="status"><p class="ho-then">' + esc(t(hr ? 'gnHS' : 'gnPlan')) + '</p>' + (d ? '<p class="ho-then">' + esc(t('gnHere', {d: d, a: Math.max(a, d)})) + '</p>' : '') + '</div>' +
+    var hr = C.capOf(b.why) === 'hour', own = hr && /\s\S+\s/.test(b.why) && !/_limit/.test(b.why), x = j.sec && j.sec.six, d = (j.clips || []).length, a = x ? x.moves : 0;
+    return lead(hr && !b.wait ? 'gnHL' : C.headOf(b), {m: C.GEN}) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p><div class="ho-quiet ho-stop" role="status"><p class="ho-then">' + (own ? '<small>' + esc(t('pgWhy')) + '</small> ' + esc(b.why) : esc(t(hr ? 'gnHS' : 'gnPlan'))) + '</p>' + (b.wait && b.back ? '<p class="ho-then ho-back"><b>' + esc(t('gnHB', {t: C.hmOf(b.back, L, now())})) + '</b></p>' : '') + (d ? '<p class="ho-then">' + esc(t('gnHere', {d: d, a: Math.max(a, d, b.of || 0)})) + '</p>' : '') + lastLine(b) + '</div>' +
       (b.wait ? '<p class="ho-then">' + esc(t('gnHN')) + '</p>' : '<p class="ho-then">' + esc(t(hr ? 'gnHG' : 'gnNext')) + '</p>' + goPart(j)) + clipsHTML(j) + delBtn();
   }
   function makeHTML(j) {
     var b = bar(j) || {}; b.mute = mute(j); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
-    return lead(b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + barHTML(b) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
-      '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
+    return lead(b.silent ? 'pgNews' : b.phase === 'official' ? 'pgOff' : 'pgPrev') + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + (b.back ? '<p class="ho-then">' + esc(t('pgTill', {t: C.hmOf(b.back, L, now())})) + '</p>' : '') + '</div>' : barHTML(b, j)) + (b.phase === 'official' || !W.StudioMe ? '' : W.StudioMe.offerHTML()) + stepsHTML(b) +
+      (b.silent ? '' : lastLine(b)) + '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + (b.phase === 'official' ? '' : textLine(j)) + (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgPics')) + '</h2>' + picsHTML(l) + '</section>' : '') + clipsHTML(j) + delBtn();
   }
 
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
@@ -334,7 +338,7 @@
   /* what the page shows, in one line: the same line is not drawn again (a playing video keeps playing, a folded part stays open) */
   function keyOf(j) {
     if (ST.step !== 'ready') return ST.step + ST.err; var v = view(j), b = v === 'make' ? bar(j) : null;
-    return [v, j ? (j.clips || []).length : 0, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', '', v === 'prev' && j ? (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
+    return [v, j ? (j.clips || []).length : 0, W.StudioMe && v === 'make' ? W.StudioMe.offerKey() : '', j && j.payload && j.payload.place === '' ? 'np' : '', ST.joined, ST.copied, ST.went, ST.line ? ST.line.state + (ST.line.state === 'soon' ? Math.round(ST.line.sec / 15) : '') : '', ST.sure, ST.sure2, ST.msg, ST.busy, ST.url, v === 'prev' || ST.joined ? CN.alKey() : '', v === 'prev' && PL() ? PL().key() + JSON.stringify(j.sec || '') + (ST.can.again ? 'c' : '') : '', files(j).map(function (f) { return f.path || f.name; }).join(), j ? JSON.stringify(j.reports || {}) : '', b ? [b.stage, b.done, b.of, b.stopped, b.opened, b.wait, b.silent, b.last, b.why, b.stopped && C.timeOf(b.quiet, L, true)].join() : '', v === 'go' || v === 'again' ? [!!redo(j)].join() : '', ST.can.redo ? 'r' : '', '', v === 'prev' && j ? (RV ? RV.sigTextStored() : '') + (retried(j) ? 'rt' : '') : ''].join('|');
   }
   function paint(keep) {
     var b = body(); if (!b || !ST) return; var j = job(), k = keyOf(j); if (keep && b.__k === k) return tock();
@@ -350,8 +354,8 @@
   }
   /* once a second: the clock and the bar move, nothing else is drawn */
   function tock() {
-    var b = body(), j = job(), x = ST && ST.step === 'ready' && j ? bar(j) : null, c = D.getElementById('hoClock'); if (!b || !x || !c) return; if (x.stopped || x.opened || x.wait) { paint(); return address(); } if (!x.on) return;
-    c.textContent = clock(x.sec); D.getElementById('hoAbout').textContent = aboutOf(x); var g = b.querySelector('.ho-bar'); g.firstChild.style.width = x.pct + '%'; g.setAttribute('aria-valuenow', x.pct);
+    var b = body(), j = job(), x = ST && ST.step === 'ready' && j ? bar(j) : null, c = D.getElementById('hoClock'); if (!b || !x) return; if (!c ? b.__k !== keyOf(j) : x.stopped || x.opened || x.wait || x.silent) { paint(); return address(); } if (!x.on || !c) return;
+    c.textContent = clock(x.sec); D.getElementById('hoAbout').textContent = aboutOf(x, j); var g = b.querySelector('.ho-bar'); g.firstChild.style.width = x.pct + '%'; g.setAttribute('aria-valuenow', x.pct);
   }
 
   /* ---------- the server ---------- */
@@ -682,7 +686,7 @@
   /* one short line for a list in another room: what this job is at. '' = nothing special (it waits) */
   function line(j) {
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
-    var b = C.barOf(j, Date.now()); return b && b.wait ? t('gnHT') : b && b.stopped ? t(C.capOf(b.why) === 'six' ? 'gnT' : 'pgStop', {m: C.GEN}) : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
+    var b = C.barOf(j, Date.now()); return b && (b.wait || b.stopped || b.silent) ? t(C.headOf(b), {m: C.GEN}) : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
   }
   var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
     /* the saved content signature, for whoever sends a job (connect.js reads the same store through review-core) */

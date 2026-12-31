@@ -1,1 +1,2 @@
-supabase/tx/studio_me_scan_20261231.sql
+supabase/tx/studio_voice_again_20261231.sql
+supabase/tx/studio_job_six_20261231.sql

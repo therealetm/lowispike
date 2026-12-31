@@ -28,17 +28,26 @@
   /* who a script is: "Name @handle", the name alone, or the handle alone */
   function who(x) { x = x || {}; var n = s(x.creator).replace(/@[\w.]+/g, '').trim(), h = s(x.handle) || (/@[\w.]+/.exec(s(x.creator)) || [''])[0]; return n && h && n.toLowerCase().indexOf(h.slice(1).toLowerCase()) < 0 ? n + ' ' + h : n || h || s(x.creator); }
   function platform(link) { return /instagram/i.test(s(link)) ? 'Instagram' : /tiktok/i.test(s(link)) ? 'TikTok' : /youtu/i.test(s(link)) ? 'YouTube' : ''; }
+  /* are these the same words? six of ten different words of the shorter text stand in the other one */
+  function same(a, b) {
+    var set = function (v) { var o = {}; (s(v).toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).forEach(function (w) { o[w] = 1; }); return o; }, x = set(a), y = set(b), kx = Object.keys(x), ky = Object.keys(y);
+    if (kx.length > ky.length) { var z = kx; kx = ky; ky = z; y = x; } return kx.length > 2 && kx.filter(function (w) { return y[w]; }).length >= kx.length * .6;
+  }
   /* the current text of a job, and its source: pick (locked) > the preview's own words > the source script.
      job: the page's job (payload.scripts in full, payload.pick, words = the preview's words, reports for the script id) */
   function current(job) {
     var p = (job && job.payload) || {}, reps = (job && job.reports) || {}, scripts = Array.isArray(p.scripts) ? p.scripts : [];
     var pick = p.pick && s(p.pick.words) ? p.pick : null;
     var usedId = pick ? s(pick.script_id) : s((reps.preview || {}).script || (reps.official || {}).script || '');
-    var src = scripts.filter(function (x) { return x && s(x.id) === usedId; })[0] || scripts[0] || null;
-    var text = pick ? s(pick.words) : s(job && job.words) || (src ? s(src.script) : '');
+    var text = pick ? s(pick.words) : s(job && job.words), named = usedId ? scripts.filter(function (x) { return x && s(x.id) === usedId; })[0] || null : null;
+    /* 31 Dec 2026 (Emmanuel: "the video that it wants me to watch is not even from the script"): before, the first script of the job stood
+       here whenever nobody had said which one was used. Now a source is named only when it is one: the video the person picked, the script
+       whose words these are, or the one the assistant named. Otherwise nobody is named. */
+    var src = pick && pick.source && s(pick.source.id) === usedId ? pick.source : !text ? named || scripts[0] || null : scripts.filter(function (x) { return x && same(text, x.script); })[0] || named;
+    if (!text && src) text = s(src.script);
     return {text: text, source: src, locked: !!pick, script_id: src ? s(src.id) : (pick ? s(pick.script_id) : ''),
       fromPreview: !pick && !!s(job && job.words), voice: s((reps.preview || {}).voice || (reps.official || {}).voice || '')};
   }
-  W.StudioTextCore = {segments: segments, words: words, seconds: seconds, copyStep: copyStep, who: who, platform: platform, current: current};
+  W.StudioTextCore = {segments: segments, words: words, seconds: seconds, copyStep: copyStep, who: who, same: same, platform: platform, current: current};
 })(typeof window !== 'undefined' ? window : globalThis);
 if (typeof module !== 'undefined' && module.exports) module.exports = globalThis.StudioTextCore;

@@ -39,7 +39,7 @@ test('the assistant is told the protocol: judge the rejected pictures itself, re
   assert.match(say.do, /regenerate ONLY these slots/);
   assert.match(say.do, /SAME file name/);
   assert.match(say.do, /NO video generation/);
-  assert.match(say.keep, /swiped right \(kept\)/);
+  assert.match(say.keep, /is right \(kept\)/);   /* 31 Dec 2026: a tap marks the wrong ones, nobody swipes any more */
   const doc = C.statusDoc('https://x.test/fn/studio-mcp', 'tok', j, [], Date.now());
   assert.ok(doc.retry_images, 'the status answer carries the retry');
   assert.match(doc.now, /MARKED SOME WRONG/);
@@ -62,9 +62,9 @@ test('approve is blocked while a picture is marked wrong; without marks one tap 
   assert.match(hand, /approveBlocked\) \{ me\.msg = t\('rvBlock'\)/, 'yes() refuses while a wrong mark stands');
   assert.match(hand, /\['review', 'chPics'\]/, 'the review opens from Change something'); assert.match(hand, /if \(k === 'review'\) return review\(\)/);
   assert.doesNotMatch(hand, /rvSkip|skiprev/); assert.strictEqual(C ? C.TX.rvSkip : undefined, undefined);
-  assert.match(hand, /data-rv="keep"|rmark\('keep'\)|data-rv="wrong"/, 'swipe and buttons mark keep and wrong');
-  assert.match(hand, /touchend/, 'the swipe itself is wired (touch), not only buttons');
-  assert.match(hand, /data-rv="open"/, 'the grid opens a picture in the swipe view');
+  /* 31 Dec 2026 (Emmanuel: "Nothing there works ... Let me just see all the pictures in one view. Click on the one that looks wrong"). Before: one by one with a swipe. */
+  assert.match(hand, /data-rv="mark" data-v="' \+ esc\(f\.name\)/, 'a tap on a picture marks it'); assert.match(hand, /if \(r\.marks\[v\] === 'wrong'\) delete r\.marks\[v\]/, 'a second tap takes it back');
+  assert.match(hand, /data-rv="big"/, 'the corner button shows one large');
 });
 
 test('the signature is saved from kept and wrong, and included in the next job payload', () => {

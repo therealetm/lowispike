@@ -602,7 +602,7 @@
     D.addEventListener('click', function () { setTimeout(placePill, 60); setTimeout(placePill, 400); }, true);
   }
   W.StudioStyle = {ok: ok, on: function (f) { if (typeof f === 'function') LIS.push(f); }, sel: sel, setSel: setSel, label: label, rowHTML: rowHTML, open: open, pick: pick, write: write,
-    mountSwipe: mountSwipe, srcHTML: srcHTML, getWords: getWords, groups: groups, store: store, t: t, _T: T, _state: function () { return ST; }, _reset: function () { OK = null; STORE = null; RUN = null; },
+    mountSwipe: mountSwipe, srcHTML: srcHTML, keep: storePut, getWords: getWords, groups: groups, store: store, t: t, _T: T, _state: function () { return ST; }, _reset: function () { OK = null; STORE = null; RUN = null; },
     fillPage: fillPage, fillStart: fillStart, fillPaste: fillPaste, fillJobs: function () { return fst().jobs; }, pump: pump, pillText: pillText, jobHTML: jobHTML, fewHTML: fewHTML, _fill: function (txt) { if (txt != null) FTXT = String(txt); return {busy: FBUSY, text: FTXT, found: found()}; }};
   probe();
   if (fst().jobs.length) setTimeout(pump, 1200); else paintFill();

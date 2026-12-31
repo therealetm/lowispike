@@ -283,7 +283,7 @@
     return o;
   }
   W.StudioStyleCore = {MAX_EX: MAX_EX, handleOf: handleOf, nameOf: nameOf, keyOf: keyOf, creators: creators, playlists: playlists, cardsOf: cardsOf, selOf: selOf, sameSel: sameSel,
-    wordsOf: wordsOf, hasWords: hasWords, exampleSet: exampleSet, examples: examples, notes: notes, missing: missing, extract: extract, doc: doc, options: options, request: request, fmt: fmt, cut: cut, tidy: tidy,
+    wordsOf: wordsOf, hasWords: hasWords, exampleSet: exampleSet, examples: examples, notes: notes, missing: missing, extract: extract, doc: doc, options: options, request: request, fmt: fmt, cut: cut, tidy: tidy, videoLink: videoLink,
     FEW: FEW, nearOf: nearOf, nearTexts: nearTexts, voice: voice, pasted: pasted, linkKey: linkKey, linkHandle: linkHandle, fillState: fillState, fillJob: fillJob, fillWho: fillWho, fillAdd: fillAdd,
     fillCount: fillCount, fillNext: fillNext, fillShown: fillShown, fillMark: fillMark, fillCard: fillCard, nextDay: nextDay};
 })(typeof window !== 'undefined' ? window : globalThis);

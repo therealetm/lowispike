@@ -23,7 +23,7 @@ test('the four steps follow the state the server knows, and "make" only after th
 test('no Studio file claims that the app told the assistant something', () => {
   const lie = /(Waiting for \{n\}|Wartet auf \{n\}|Esperando a \{n\}|sees it by itself|takes it by itself|takes it now|hoAutoOn|pvOkSoon|hpWait)/;
   for (const f of fs.readdirSync(path.join(ROOT, 'studio')).filter(x => x.endsWith('.js'))) assert.doesNotMatch(R('studio/' + f), lie, f);
-  for (const k of ['hpNo', 'hoSub', 'pvOkS', 'txAsk', 'nxS_give', 'nxS_tell']) for (const l of LANGS) assert.ok(C.t(k, l, { n: 'Muse' }).length > 10 && !/[{}]/.test(C.t(k, l, { n: 'Muse' })), k + ' ' + l);
+  for (const k of ['hpNo', 'hoSub', 'pvOkS', 'rvRetryS', 'nxS_give', 'nxS_tell']) for (const l of LANGS) assert.ok(C.t(k, l, { n: 'Muse' }).length > 10 && !/[{}]/.test(C.t(k, l, { n: 'Muse' })), k + ' ' + l);
 });
 
 test('the next step: one card, what needs the person first, never old things, nothing for a guest', async () => {

@@ -169,18 +169,19 @@
   }
   /* the saved videos a remix can start from: strongest first when numbers are known, else newest first; those with their words before
      those whose words still have to be read from the link */
-  function sources(sw) {
+  function sources(sw) { return every(sw).slice(0, LIMITS.sources); }
+  function every(sw) {
     var l = (Array.isArray(sw) ? sw : []).filter(function (x) { return x && x.id && !x.hide && !x.gone; }).map(function (x) {
       var w = wordsOf(x), link = linkOf(x.link);
       return {id: s(x.id), link: link, creator: line(x.creator || x.handle, 80), views: Math.max(0, Math.round(+x.views || 0)), hook: line(x.hook || firstLine(w) || x.caption, 120), has: enough(w), ts: +x.ts || 0};
     }).filter(function (x) { return x.has || x.link; });
     l.sort(function (a, b) { return (b.has - a.has) || (b.views - a.views) || (b.ts - a.ts); });
-    return l.slice(0, LIMITS.sources);
+    return l;
   }
   function anyViews(list) { return (list || []).some(function (x) { return x.views > 0; }); }
   /* 27 Dec 2026 (evening): the "Like this" grid: every saved video that can be watched or read, the strongest first whether its
-     words are saved or not (they are read in the same tap), newest first where no numbers are known */
-  function picks(sw) { return sources(sw).sort(function (a, b) { return (b.views - a.views) || (b.ts - a.ts); }); }
+     words are saved or not (they are read in the same tap), newest first where no numbers are known. 31 Dec 2026: all of them; before, the thirty strongest */
+  function picks(sw) { return every(sw).sort(function (a, b) { return (b.views - a.views) || (b.ts - a.ts); }); }
 
   /* ---------------- what was seen and heard (27 Dec 2026, second pass) ----------------
      studio-ai "words" with `watch` lets the AI that writes down a video's words also note the second each line starts, where the picture
@@ -1062,7 +1063,6 @@
     gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
     likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],
     likeNone: ['You have no saved videos yet. Save one in the Swipe file first.', 'Du hast noch keine gespeicherten Videos. Speichere zuerst eins in der Swipe-Datei.', 'Aún no tienes vídeos guardados. Guarda uno primero en el archivo de swipe.'],
-    likeA: ['Like this video from {who}', 'Wie dieses Video von {who}', 'Como este vídeo de {who}'],
     fCredits: ['Not enough credits for the rest. Nothing more was taken.', 'Nicht genug Credits für den Rest. Mehr wurde nicht abgezogen.', 'No hay créditos suficientes para el resto. No se cobró nada más.'],
     fOffV: ['AI videos are not switched on yet. Nothing was taken for the video.', 'KI-Videos sind noch nicht eingeschaltet. Für das Video wurde nichts abgezogen.', 'Los vídeos con IA aún no están activados. No se cobró nada por el vídeo.'],
     gShort: ['That costs {n} credits. You have {c}.', 'Das kostet {n} Credits. Du hast {c}.', 'Cuesta {n} créditos. Tienes {c}.'],

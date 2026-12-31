@@ -6250,3 +6250,12 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - A tool that only makes a voice beside a moving picture stops the job before a second is used, and the person reads that in their language.
 - A longer clip needs more moments in its check (one for every 4 seconds). The joined video is looked at once more: start, middle, end.
 - A video whose parts were already under way keeps the cut it began with.
+
+## 31 Dec 2026 (night): Hide text, and one Save for both videos
+
+**Status:** Accepted (owner, 31 Dec 2026: "Add a button so I can remove the text on screen, so that when I save the video, it saves quickly ... Both the YouTube and the TikTok video")
+
+- "Hide text" in the camera's rail takes the hook off the screen and off everything that is saved, in Photo, B-roll and Talk. It stays off until "Show text", New text or a picked text. While it is off, the buttons that are about the text are gone.
+- A take filmed with Dual has one Save: the phone's sheet gets the TikTok and the YouTube file at once. Post stays for the video that shows.
+- Both videos are made from one reading of the take. When a phone cannot make two at a time, the second one is made after the first, as before. With text on, the text is drawn once and laid on every picture.
+- On very low screens Edit is not in the rail (seven buttons do not fit); a tap on the text opens it.

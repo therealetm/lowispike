@@ -103,6 +103,8 @@
     wideHint: ['The small window is your YouTube video: wide, without text. Drag it wherever you like.', 'Das kleine Fenster ist dein YouTube-Video: breit, ohne Text. Zieh es, wohin du willst.', 'La ventana pequeña es tu vídeo de YouTube: ancho, sin texto. Arrástrala donde quieras.'],
     ytDrag: ['Drag the picture up or down: that part goes on YouTube', 'Zieh das Bild hoch oder runter: dieser Teil kommt auf YouTube', 'Arrastra la imagen arriba o abajo: esa parte va a YouTube'],
     pageA: ['Which video', 'Welches Video', 'Qué vídeo'], pagesHint: ['Swipe for your YouTube video', 'Wisch für dein YouTube-Video', 'Desliza para tu vídeo de YouTube'],
+    hideT: ['Hide text', 'Text weg', 'Sin texto'], hideTA: ['Hide text: your videos are saved without it', 'Text weg: Deine Videos werden ohne ihn gesichert', 'Sin texto: tus vídeos se guardan sin él'], showT: ['Show text', 'Text zeigen', 'Ver texto'], showTA: ['Show text again', 'Text zeigen, wie vorher', 'Ver texto otra vez'],
+    both: ['Save both', 'Beide sichern', 'Guardar los 2'], bothOk: ['Both videos are shared', 'Beide Videos sind raus', 'Los dos vídeos están listos'],
     ttOn: ['Text on', 'Text an', 'Texto sí'], ttOff: ['Text off', 'Text aus', 'Texto no'], ttA: ['The hook on the TikTok video. Tap to switch it on or off', 'Der Hook im TikTok-Video. Tippen zum An- oder Ausschalten', 'El gancho en el vídeo de TikTok. Toca para ponerlo o quitarlo'],
     ytCopied: ['Your hook is copied: paste it as the YouTube title', 'Dein Hook ist kopiert: füg ihn als YouTube-Titel ein', 'Tu gancho está copiado: pégalo como título de YouTube'],
     post: ['Post', 'Posten', 'Publicar'], making: ['Making your video… {p}\u00a0%', 'Dein Video entsteht… {p}\u00a0%', 'Creando tu vídeo… {p}\u00a0%'], ready: ['Save to phone', 'Aufs Handy', 'Al móvil'], postNow: ['Post now', 'Jetzt posten', 'Publicar ya'],
@@ -120,6 +122,7 @@
     aa: '<path d="M3 18l4.5-12L12 18M4.6 14h5.8"/><path d="M14.5 11.5a3 3 0 0 1 5.5 1.5V18M20 15.2c-3.4-.6-5.6.2-5.6 1.6 0 1.6 2.6 1.9 5.6-.2"/>',
     cube: '<path d="M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/>',
     dual: '<rect x="3" y="4.5" width="7" height="15" rx="1.8"/><rect x="12.5" y="8" width="8.5" height="8" rx="1.5"/>',
+    noTx: '<path d="M5 7V5h11M10.5 5v14M8 19h5M4 4l16 16"/>', tx: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
     out: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', outN: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
     pics: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
@@ -181,7 +184,7 @@
       '<div class="cm-tools" id="cmTools" hidden><div class="cm-looks" role="radiogroup" aria-label="' + esc(t('styleA')) + '">' + LOOKS.map(function (k) { return '<button type="button" class="cm-look cm-l-' + k + '" data-cm="look" data-v="' + k + '" role="radio">' + esc(t(k === 'type' ? 'type' : k)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-cols" role="radiogroup" aria-label="' + esc(t('colA')) + '">' + COLS.map(function (c) { return '<button type="button" class="cm-col" data-cm="col" data-v="' + c + '" role="radio" aria-label="' + c + '" style="--c:' + c + '"></button>'; }).join('') + '</div></div>' +
       '<div class="cm-rail" id="cmRail">' +
-      rb('new', 'spark', 'newT', 'newTA') + rb('pack', 'stack', 'pack', 'packA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('out', 'out', 'out', 'outA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
+      rb('new', 'spark', 'newT', 'newTA') + rb('pack', 'stack', 'pack', 'packA') + rb('edit', 'aa', 'edit', 'editA') + rb('hide', 'noTx', 'hideT', 'hideTA') + rb('dual', 'dual', 'dual', 'dualA') + rb('out', 'out', 'out', 'outA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<button type="button" class="cm-zoom" data-cm="zoom" id="cmZoom" hidden></button>' +
       '<div class="cm-tray" id="cmTray" hidden role="group"></div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
@@ -205,6 +208,14 @@
     var b = EL.querySelector('.cm-rb-out'), on = !!ST.out; if (!b) return; EL.classList.toggle('is-out', isOut()); b.hidden = !cam; if (b.getAttribute('aria-pressed') === String(on)) return;
     b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', t(on ? 'outNA' : 'outA')); b.querySelector('.cm-rbi').innerHTML = ic(on ? 'outN' : 'out'); b.querySelector('small').textContent = t(on ? 'outN' : 'out');
   }
+
+  /* 31 Dec 2026 (Emmanuel: "Add a button so I can remove the text on screen"): one tap takes the hook off the screen and off everything that
+     is saved, in every mode; it stays that way. New text, a picked text or the button itself bring it back. */
+  function hideBtn() {
+    var b = EL.querySelector('.cm-rb-hide'), off = ST.ttx === false; EL.classList.toggle('is-textoff', off); if (!b || b.getAttribute('aria-pressed') === String(off)) return;
+    b.setAttribute('aria-pressed', off); b.setAttribute('aria-label', t(off ? 'showTA' : 'hideTA')); b.querySelector('.cm-rbi').innerHTML = ic(off ? 'tx' : 'noTx'); b.querySelector('small').textContent = t(off ? 'showT' : 'hideT');
+  }
+  function showText() { if (ST.ttx === false) { ST.ttx = true; keep(); if (EL) paint(); } }
 
   function mount() {
     if (EL) return;
@@ -300,7 +311,7 @@
     if (!EL) return;
     var m = ST.mode, live = !!RT.rec, after = !!RT.take, rev = !!RT.review, ed = RT.edit;
     EL.dataset.mode = m; EL.classList.toggle('is-rec', live); EL.classList.toggle('is-edit', ed); EL.classList.toggle('is-after', after); EL.classList.toggle('is-review', rev);
-    EL.classList.toggle('is-notext', !!(after && RT.take.page === 'tt' && !RT.take.txt));   /* Text off hides the hook only on that take's TikTok page */
+    EL.classList.toggle('is-notext', !!(after ? RT.take.page === 'tt' && !RT.take.txt : ST.ttx === false && !ed)); hideBtn();   /* Text off hides the hook only on that take's TikTok page */
     paintText();
     EL.querySelectorAll('[data-cm=mode]').forEach(function (b) { var on = b.dataset.v === m; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on); });
     EL.querySelectorAll('[data-cm=look]').forEach(function (b) { var on = b.dataset.v === ST.look; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });
@@ -395,6 +406,7 @@
     if (k === 'shorter') return newText({shorter: true});
     if (k === 'lang') { var ls = ['en', 'de', 'es'], nx = ls[(ls.indexOf(accLang()) + 1) % 3], a = A(); if (a && W.StudioAcc) { W.StudioAcc.update(a.id, {lang: nx}); } paint(); return newText({lang: nx}); }
     if (k === 'edit') return editOn();
+    if (k === 'hide') { ST.ttx = ST.ttx === false; keep(); return paint(); }
     if (k === 'style') return styleOpen();
     if (k === 'look') { ST.look = b.dataset.v; keep(); paint(); return; }
     if (k === 'col') { ST.color = b.dataset.v; keep(); paint(); return; }
@@ -488,7 +500,7 @@
     });
   }
   /* ---------- text editing in place ---------- */
-  function editOn() {
+  function editOn() { showText();
     if (RT.edit || RT.rec || RT.take || RT.review) return;
     RT.edit = true; paint();
     TXT.textContent = ST.text || '';
@@ -537,7 +549,7 @@
     RT.qrun = {lang: lang, shorter: !!o.ask}; RT.bg = !!o.bg;
     return true;
   }
-  function useText(s) {
+  function useText(s) { showText();
     var old = ST.text;
     /* New text replaces it; a liked or saved text stays in Your texts, every other one only teaches the next run to avoid it */
     if (old && W.StudioAcc && W.StudioAcc.seen && !(W.StudioAcc.isLiked && W.StudioAcc.isLiked(old))) W.StudioAcc.seen(old);
@@ -1059,7 +1071,7 @@
     x.restore();
   }
   /* the 9:16 frame (1080 x 1920 or what the maker uses): the text where it is on screen (13 Dec 2026: no 3D sticker any more) */
-  function drawOver916(text) { var look = ST.look, color = ST.color; return function (x, s, w, h) { drawHook(x, w, h, {text: text != null ? text : s, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); }; }
+  function drawOver916(text) { if (ST.ttx === false) return function () { }; var look = ST.look, color = ST.color; return function (x, s, w, h) { drawHook(x, w, h, {text: text != null ? text : s, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); }; }
   /* 13 Dec 2026 (Emmanuel: "every time I take a screenshot, it zooms in ... when I finish the video, it zooms in ... no zooming in"):
      every photo and video holds the camera's WHOLE picture; the space around it is the same picture blurred and dimmed (drawn tiny,
      then large: cheap and the same in every browser) */
@@ -1387,9 +1399,9 @@
   function kept(tk) { return ranges(tk).reduce(function (a, r) { return a + r.e - r.s; }, 0); }
   /* something a finished video depends on changed (the text switch, the YouTube band): that one is made again */
   function changed(tk, id) {
-    if (tk.job && (!id || tk.job.id === id)) stopJob(tk);
+    if (tk.job && (!id || tk.job.id === id || tk.job.also === id)) stopJob(tk);
     if (id) delete tk.outs[id]; else tk.outs = {};
-    if (!id || tk.want === id) tk.want = '';
+    if (!id || tk.want === id || tk.want === 'both') tk.want = '';
     tk.note = ''; if (RT.take === tk) schedPre(tk);
   }
   function stopJob(tk) {
@@ -1411,11 +1423,11 @@
   }
   function paintAfter() {
     var tk = RT.take, el = $('cmAfter'); if (!tk || !el) return;
-    var id = idOf(tk.page), j = tk.job, mine = !!j && j.id === id, making = mine && (!j.pre || tk.want === id), ready = !!readyOut(tk, id);
+    var id = idOf(tk.page), j = tk.job, all = tk.want === 'both', mine = !!j && (j.id === id || j.also === id || all), making = mine && (!j.pre || tk.want === id || all), ready = !!readyOut(tk, id);
     var pgs = dualOK() ? '<div class="cm-pages" role="tablist" aria-label="' + esc(t('pageA')) + '">' + [['tt', 'tiktok'], ['yt', 'youtube']].map(function (x) { var on = tk.page === x[0]; return '<button type="button" role="tab" class="cm-pg' + (on ? ' is-on' : '') + '" data-cm="page" data-v="' + x[0] + '" aria-selected="' + on + '">' + esc(t(x[1])) + '</button>'; }).join('') + '</div>' : '<b class="cm-ah">' + esc(t('auto')) + '</b>';
     var tool = tk.page === 'tt' ? '<button type="button" class="cm-chip cm-ttx' + (tk.txt ? ' is-on' : '') + '" data-cm="ttx" aria-pressed="' + tk.txt + '" aria-label="' + esc(t('ttA')) + '">' + esc(t(tk.txt ? 'ttOn' : 'ttOff')) + '</button>' : '<small class="cm-ytn">' + esc(t('ytDrag')) + '</small>';
-    var lab = function (post) { return ready && tk.want === id ? t(post ? 'postNow' : 'ready') : t(post ? 'post' : 'save'); };
-    var jobS = mine ? t(making ? 'making' : 'getting', {p: Math.round(j.p || 0)}) : ready ? t('isReady') : '';
+    var lab = function (post) { if (tk.dual && !post) return t(all && allReady(tk) ? 'ready' : 'both'); return ready && tk.want === id ? t(post ? 'postNow' : 'ready') : t(post ? 'post' : 'save'); };
+    var jobS = mine ? t(making ? 'making' : 'getting', {p: Math.round(j.p || 0)}) : (tk.dual ? allReady(tk) : ready) ? t('isReady') : '';
     el.innerHTML = '<div class="cm-agrab" aria-hidden="true"></div><header class="cm-ahead">' + pgs + '<span class="cm-adur">' + clock(tk.dur * 1000) + '</span></header>' +
       '<div class="cm-arow">' + tool + '</div>' +
       '<p class="cm-ajob" id="cmJob" role="status"' + (jobS ? '' : ' hidden') + '><span>' + esc(jobS) + '</span>' + (mine ? '<i class="cm-bar"><b style="width:' + Math.round(j.p || 0) + '%"></b></i>' : '') + '</p>' +
@@ -1426,9 +1438,9 @@
   }
   /* the numbers of a running job, without building the sheet again (a finger may be on it) */
   function paintJob(tk) {
-    var el = $('cmAfter'), j = tk.job; if (!el || !j || RT.take !== tk || j.id !== idOf(tk.page)) return;
+    var el = $('cmAfter'), j = tk.job; if (!el || !j || RT.take !== tk || j.id !== idOf(tk.page) && j.also !== idOf(tk.page) && tk.want !== 'both') return;
     var s = el.querySelector('#cmJob span'), b = el.querySelector('#cmJob b'); if (!s || !b) return paintAfter();
-    s.textContent = t(j.pre && tk.want !== j.id ? 'getting' : 'making', {p: Math.round(j.p)}); b.style.width = Math.round(j.p) + '%';
+    s.textContent = t(j.pre && tk.want !== idOf(tk.page) && tk.want !== 'both' ? 'getting' : 'making', {p: Math.round(j.p)}); b.style.width = Math.round(j.p) + '%';
   }
   /* the preview plays only what stays */
   function takeLoop() {
@@ -1455,20 +1467,30 @@
     if (!tk.picked) { var c9 = CC.cut916(fw, fh), hi9 = c9.w >= 1440 && c9.h >= 2560; return {id: 'tiktok', w: hi9 ? 1440 : 1080, h: hi9 ? 2560 : 1920, bitrate: cap(hi9 ? 20e6 : 14e6), fit: false, crop: c9, text: !!tk.txt}; }
     return {id: 'tiktok', w: hi ? 1440 : 1080, h: hi ? 2560 : 1920, bitrate: cap(hi ? 20e6 : 14e6), fit: true, crop: up, text: !!tk.txt};
   }
+  /* filmed with Dual: both videos belong to one Save */
+  function idsOf(tk) { if (!tk.dual) return [idOf(tk.page)]; var l = ['tiktok', 'youtube'], ok = l.filter(function (id) { return tk.bad[id] !== keyOf(tk, id); }); return ok.length ? ok : l; }
+  function allReady(tk) { return idsOf(tk).every(function (id) { return readyOut(tk, id); }); }
   function keyOf(tk, id) { return id === 'youtube' ? 'yt|' + Number(tk.hy).toFixed(4) : 'tt|' + (tk.txt ? [ST.text, ST.look, ST.color].join('|') : '-'); }
   function readyOut(tk, id) { var o = tk.outs[id]; return o && o.key === keyOf(tk, id) ? o : null; }
   function fileOf(id, blob) { var ty = blob.type || 'video/mp4'; return new File([blob], 'lowispike-' + id + '-' + Date.now().toString(36) + '.' + (/mp4/.test(ty) ? 'mp4' : 'webm'), {type: ty}); }
   /* Save / Post of the page that shows. Made already: the phone's share sheet opens at once (a phone opens it only right after a tap).
      Else it is made now (first), and the next tap shares it. Posting the YouTube video copies the hook for its title. */
   function takeOut(post) {
+    if (RT.take && RT.take.dual && !post) return takeBoth();
     var tk = RT.take; if (!tk) return; var id = idOf(tk.page), o = readyOut(tk, id);
     if (o) {
       var cp = post && id === 'youtube' && copyHook();
       return share([o.file], post).then(function (ok) { if (ok) { hint(t(cp ? 'ytCopied' : 'shared'), cp ? 4200 : 2600); if (ST.text && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); madeKeep(tk, 'talk', CLIPV, tk.mir); } });
     }
     tk.want = id;
-    if (tk.job) { if (tk.job.id === id || !tk.job.pre) return paintAfter(); stopJob(tk); }
+    if (tk.job) { if (tk.job.id === id || tk.job.also === id || !tk.job.pre) return paintAfter(); stopJob(tk); }
     clearTimeout(PRE_T); makeOut(tk, id, false);
+  }
+  /* 31 Dec 2026: one Save for the TikTok and the YouTube video of a take: the phone's own sheet gets both files at once */
+  function takeBoth() {
+    var tk = RT.take, ids = idsOf(tk), miss = ids.filter(function (id) { return !readyOut(tk, id); });
+    if (!miss.length) return share(ids.map(function (id) { return readyOut(tk, id).file; }), false).then(function (ok) { if (ok) { hint(t(ids.length > 1 ? 'bothOk' : 'shared')); if (ST.text && tk.txt && W.StudioAcc) W.StudioAcc.win(ST.text, 'spoken'); madeKeep(tk, 'talk', CLIPV, tk.mir); } });
+    tk.want = 'both'; if (tk.job) return paintAfter(); clearTimeout(PRE_T); makeOut(tk, miss[0], false);
   }
   function copyHook() { var s = String(ST.text || '').trim(), c = W.navigator.clipboard; if (!s || !c || !c.writeText) return false; try { var p = c.writeText(s); if (p && p.catch) p.catch(function () { }); return true; } catch (e) { return false; } }
   function rawOut() {
@@ -1499,7 +1521,11 @@
     var job = tk.job = {id: id, dead: false, pre: !!pre, p: 0, ac: null, vs: []};
     var isDead = function () { return job.dead; };
     var prog = function (p) { if (job.dead) return; job.p = Math.max(0, Math.min(99, p || 0)); paintJob(tk); };
-    var hook = function (x, w, h) { drawHook(x, w, h, {text: text, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); };
+    /* 31 Dec 2026: the text is the same on every picture: drawn once (its shadow is slow), then laid on as one image */
+    var lay = null, hook = function (x, w, h) {
+      if (!lay || lay.width !== w || lay.height !== h) { lay = D.createElement('canvas'); lay.width = w; lay.height = h; drawHook(lay.getContext('2d'), w, h, {text: text, look: look, color: color, cx: 0.5, cy: TY, fs: SIZE * w / 390}); }
+      x.drawImage(lay, 0, 0);
+    };
     if (!pre) {
       /* inside the tap: where the exact way is missing, the video element and the sound context the slower way needs (an iPhone lets
          sound play only from a tap) */
@@ -1510,9 +1536,12 @@
     var one = function () {
       var o = outFor(tk, id), rs = [{s: 0, e: tk.dur}], draw = o.text ? hook : function () { };
       key = keyOf(tk, id);
+      /* the other video of a Dual take comes out of the same reading of the take */
+      var oid = id === 'tiktok' ? 'youtube' : 'tiktok', more = null; if (tk.dual && !readyOut(tk, oid) && tk.bad[oid] !== keyOf(tk, oid)) { var o2 = outFor(tk, oid), key2 = keyOf(tk, oid);
+        more = {size: {w: o2.w, h: o2.h}, bits: o2.bitrate, fit: !!o2.fit, crop: o2.crop || null, text: o2.text ? text : '', pos: {x: 0.5, y: TY, s: SIZE, draw: function (x, s, w, h) { if (o2.text) hook(x, w, h); }}, got: function (b) { if (!job.dead && RT.take === tk && b && b.size) tk.outs[oid] = {file: fileOf(oid, b), key: key2}; }}; job.also = oid; }
       var slow = function () { if (pre) return Promise.reject(new Error('tap')); return renderTo({url: tk.url, mir: tk.mir, ranges: rs, w: o.w, h: o.h, fit: !!o.fit, crop: o.crop, k: 1, sound: true, ac: job.ac, v: job.vs.shift(), bits: o.bitrate, dead: isDead, draw: function (x, w, h) { draw(x, w, h); }, onP: prog}); };
       if (!(SP && SP._bake)) return slow();
-      return SP._bake({blob: tk.blob, url: tk.url, mir: tk.mir, ms: tk.ms, text: o.text ? text : '', dead: isDead, fit: !!o.fit, crop: o.crop || null, size: {w: o.w, h: o.h}, bits: o.bitrate, pos: {x: 0.5, y: TY, s: SIZE, draw: function (x, s, w, h) { draw(x, w, h); }}}, rs, prog, pre)
+      return SP._bake({blob: tk.blob, url: tk.url, mir: tk.mir, ms: tk.ms, text: o.text ? text : '', dead: isDead, fit: !!o.fit, crop: o.crop || null, size: {w: o.w, h: o.h}, bits: o.bitrate, more: more, pos: {x: 0.5, y: TY, s: SIZE, draw: function (x, s, w, h) { draw(x, w, h); }}}, rs, prog, pre)
         .catch(function (e) { var m = String(e && e.message || ''); if (job.dead || m === 'cancel' || m === 'tap') throw e; return slow(); });
     };
     var fin = function (blob) {
@@ -1521,7 +1550,7 @@
       tk.job = null; try { if (job.ac) job.ac.close(); } catch (e) { }
       if (RT.take !== tk) return;
       if (blob && blob.size) tk.outs[id] = {file: fileOf(id, blob), key: key};
-      else { tk.bad[id] = key || keyOf(tk, id); if (!pre || tk.want === id) hint(t('failRaw'), 5200); if (tk.want === id) tk.want = ''; }
+      else { tk.bad[id] = key || keyOf(tk, id); if (!pre || tk.want === id || tk.want === 'both') hint(t('failRaw'), 5200); if (tk.want === id || !idsOf(tk).some(function (i) { return tk.bad[i] !== keyOf(tk, i); })) tk.want = ''; }
       if (tk.held) { tk.held = false; playTake(); }
       paintAfter(); schedPre(tk);
     };

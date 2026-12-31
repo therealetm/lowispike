@@ -971,8 +971,23 @@
     x.save(); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); if (mirror) x.scale(-1, 1); if (rot) x.rotate(rot * Math.PI / 180);
     x.drawImage(fr, -fw * s / 2, -fh * s / 2, fw * s, fh * s); x.restore();
   }
+  /* m: {size: {w, h}, bits, fit, crop, text, pos, got(blob)}; mo0: how the first one is written; ok: this phone can encode that size */
+  function twinOK(m) {
+    if (!m) return Promise.resolve(null); var c = {codec: avcFor(m.size.w, m.size.h), width: m.size.w, height: m.size.h, bitrate: m.bits || 10e6, framerate: 30, avc: {format: 'avc'}};
+    return W.VideoEncoder.isConfigSupported(c).then(function (s) { return s && s.supported ? c : null; }, function () { return null; });
+  }
+  function twin(m, mo0, cfg) {
+    if (!m || !cfg) return null; var w = m.size.w, h = m.size.h, out = sink('video/mp4'), off = false, mo = Object.assign({}, mo0, {target: out.target, video: {codec: 'avc', width: w, height: h}}), mux, enc, cv, cx;
+    var end = function () { if (off) return; off = true; try { enc.close(); } catch (e) { } };
+    try { mux = new W.Mp4Muxer.Muxer(mo); cv = D.createElement('canvas'); cv.width = w; cv.height = h; cx = cv.getContext('2d'); enc = new W.VideoEncoder({output: function (c, i) { if (!off) try { mux.addVideoChunk(c, i); } catch (e) { end(); } }, error: end}); enc.configure(cfg); } catch (e) { return null; }
+    var safe = function (f) { if (off) return; try { f(); } catch (e) { end(); } };
+    return {end: end, busy: function () { return !off && enc.encodeQueueSize > 8; },
+      sound: function (d, at, len, meta) { safe(function () { mux.addAudioChunkRaw(d, 'key', at, len, meta); }); },
+      frame: function (fr, rot, mir, t, ot, key) { safe(function () { coverF(cx, fr, w, h, rot, mir, !!m.fit, m.crop); drawText(cx, m.text || '', w, h, m.pos, t); var f = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); try { enc.encode(f, {keyFrame: key}); } finally { f.close(); } }); },
+      done: function () { if (off) return Promise.resolve(); return enc.flush().then(function () { if (off) return; off = true; enc.close(); mux.finalize(); m.got(out.blob()); }).catch(end); }};
+  }
   function bakeDec(R, rs, txt, onP) {
-    return Promise.all([loadMux(), demux(R.blob)]).then(function (x) {
+    return Promise.all([loadMux(), demux(R.blob), twinOK(R.more)]).then(function (x) {
       var D0 = x[1], f = D0.f, vt = D0.vt, at = D0.at, tsV = vt.timescale;
       /* 13 Dec 2026: a VP9 track that names level 0 (Chrome's recorder) is refused by the decoder: any real level reads it */
       var vcodec = String(vt.codec || '').replace(/^(vp09\.\d\d)\.00\./, '$1.61.');
@@ -992,8 +1007,12 @@
             var M = W.Mp4Muxer, out = sink('video/mp4'), mo = {target: out.target, video: {codec: 'avc', width: OWx, height: OHx}, fastStart: false, firstTimestampBehavior: 'cross-track-offset'};
             if (acodec) mo.audio = {codec: acodec, numberOfChannels: at.audio.channel_count, sampleRate: at.audio.sample_rate};
             var vs0 = D0.vs, mux = new M.Muxer(mo), dead = false, rot = rotOf(vt), cv = D.createElement('canvas'); cv.width = OWx; cv.height = OHx; var cx = cv.getContext('2d');
-            var fail = function (e) { if (dead) return; dead = true; try { dec.close(); } catch (q) { } try { enc.close(); } catch (q) { } rej(e); };
+            var fail = function (e) { if (dead) return; dead = true; if (two) two.end(); try { dec.close(); } catch (q) { } try { enc.close(); } catch (q) { } rej(e); };
             var enc = new W.VideoEncoder({output: function (c, m) { mux.addVideoChunk(c, m); }, error: fail}); enc.configure(ecfg);
+            /* 31 Dec 2026 (Emmanuel: "when I save the video, it saves quickly ... Both the YouTube and the TikTok video"): the second video
+               from the same reading: every picture is decoded once and drawn into both. It never stops the first one: when the phone does
+               not manage two at a time, the second is dropped and made by itself afterwards. */
+            var two = twin(R.more, mo, x[2]);
             /* the length from the pictures themselves: a recorder's file in pieces (fragmented) names another length in its header */
             var sDur = 0; vs0.forEach(function (sm) { var e = (sm.cts + sm.duration) / tsV; if (e > sDur) sDur = e; });
             var dur = sDur || (vt.duration / tsV) || (D0.info.duration / D0.info.timescale) || 0;
@@ -1006,21 +1025,21 @@
               R2.forEach(function (r) { D0.as.forEach(function (sm) { var t0 = sm.cts / ats; if (t0 < r.s - 1e-3 || t0 >= r.e) return; aq.push(sm); aT.push(aOff + t0 - r.s); }); aOff += r.e - r.s; });
               aP = eachS(R.blob, aq, function (sm, i) { if (dead || (R.dead && R.dead())) throw new Error('cancel');
                 var meta = first ? {decoderConfig: {codec: acodec === 'aac' ? 'mp4a.40.2' : 'opus', sampleRate: at.audio.sample_rate, numberOfChannels: at.audio.channel_count, description: ad || (acodec === 'aac' ? asc(at.audio.sample_rate, at.audio.channel_count) : undefined)}} : undefined;
-                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round(aT[i] * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); }
+                mux.addAudioChunkRaw(new Uint8Array(sm.data), 'key', Math.round(aT[i] * 1e6), Math.round(sm.duration / ats * 1e6), meta); if (two) two.sound(new Uint8Array(sm.data), Math.round(aT[i] * 1e6), Math.round(sm.duration / ats * 1e6), meta); first = false; }); }
             var dec = new W.VideoDecoder({output: function (fr) {
               try { var t = fr.timestamp / 1e6;
                 if (cur && t >= cur.s - 1e-3 && t < cur.e) { var ot = Math.round((off + t - cur.s) * 1e6); if (ot <= lastOut) ot = lastOut + 1; lastOut = ot;
                   coverF(cx, fr, OWx, OHx, rot, R.mir, !!R.fit, R.crop); drawText(cx, txt, OWx, OHx, R.pos, t);
-                  var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); if (ot >= kf) kf = ot + 2e6; nf.close();
+                  var nf = new W.VideoFrame(cv, {timestamp: ot, duration: fr.duration || Math.round(1e6 / 30)}); enc.encode(nf, {keyFrame: ot >= kf}); nf.close(); if (two) two.frame(fr, rot, R.mir, t, ot, ot >= kf); if (ot >= kf) kf = ot + 2e6;
                   done += 1; if (onP) onP(Math.min(99, Math.round((off + t - cur.s) / Math.max(0.1, total) * 100))); }
               } finally { fr.close(); } }, error: fail});
             dec.configure(dcfg);
             /* at most 8 pictures wait in the decoder and 8 in the encoder; the pictures' bytes come from the take a piece at a time (vr) */
-            var vs = D0.vs, vr = rdr(R.blob), wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
+            var vs = D0.vs, vr = rdr(R.blob), wait = function () { return new Promise(function (ok) { var w = function () { if (dead) return ok(); if (recording() || dec.decodeQueueSize > 8 || enc.encodeQueueSize > 8 || two && two.busy()) return setTimeout(w, recording() ? 400 : 8); ok(); }; w(); }); };
             /* each kept stretch: from the key picture before it to its end, in the order the cut asks for */
             var run = function (ri) {
               if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));
-              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; res(out.blob()); }, fail);
+              if (ri >= R2.length) return enc.flush().then(function () { enc.close(); dec.close(); mux.finalize(); dead = true; var end = function () { res(out.blob()); }; if (two) two.done().then(end); else end(); }, fail);
               cur = R2[ri]; var k0 = 0; for (var i = 0; i < vs.length; i++) { if (vs[i].cts / tsV > cur.s + 1e-3) break; if (vs[i].is_sync) k0 = i; }
               var j = k0, step = function () {
                 if (dead) return; if (R.dead && R.dead()) return fail(new Error('cancel'));

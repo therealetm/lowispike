@@ -143,7 +143,7 @@ test('the camera leaves a small note of what was saved or posted, once per take;
   assert.match(mk, /keptPut\('made', \[o\]\.concat\(Array\.isArray\(l\) \? l : \[\]\)\.slice\(0, MADE_MAX\)\)/); assert.match(CAM, /var MADE_MAX = 60;/);
   assert.match(CAM, /W\.StudioAcc\.win\(ST\.text, 'spoken'\); madeKeep\(r, r\.kind === 'photo' \? 'photo' : 'broll', \$\('cmReview'\)\.querySelector\('\.cm-rv'\), false\); \} \}\);/);
   assert.match(CAM, /W\.StudioAcc\.win\(ST\.text, 'spoken'\); madeKeep\(tk, 'talk', CLIPV, tk\.mir\); \} \}\);/);
-  assert.equal((CAM.match(/madeKeep\(/g) || []).length, 3, 'only after a successful save or post');
+  assert.equal((CAM.match(/madeKeep\(/g) || []).length, 4, 'only after a successful save or post (31 Dec 2026, night: and after Save both)');
   /* space.js never creates a database and writes one key only: which tray item the camera should use */
   assert.match(fnBody(SPACE, 'openOld'), /r\.onupgradeneeded = function \(\) \{ try \{ r\.transaction\.abort\(\); \}/);
   /* changed 16 Dec 2026, later (space-delete, Emmanuel: "add a X toggle ... it needs to be actually deleted"): the X of a tile now

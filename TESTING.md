@@ -451,3 +451,4 @@ The week's video seconds (30 Dec 2026): `tests/studio-seconds-20261230.test.cjs`
 The shop (31 Dec 2026): `tests/shop-20261231.test.cjs` runs the function `shop` and the Stripe messenger against `tests/shop-world.cjs`; `tools/sqltest/shop.mjs` runs the SQL of the shop and the Creator Community on a real Postgres in memory (copy it beside an installed `@electric-sql/pglite`, `REPO=<repo> node shop.mjs`). Not covered: a real payment.
 
 For You links as recipes and missing texts (31 Dec 2026): `tests/fy-recipes-20261231.test.cjs`, `tests/find-texts-20261231.test.cjs`; the database part on a real Postgres in memory: `tools/sqltest/fy_recipes.mjs`.
+- `tests/cam-hide-text-20261231.test.cjs`: Hide text, Save both, both videos from one reading of the take.

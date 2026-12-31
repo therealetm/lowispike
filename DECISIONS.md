@@ -5983,6 +5983,7 @@ then when they go into [it], there's not even anything in there ... And then you
 - Creator pages (owner only) has a second way in, "Someone already in the app": type the name, tap the person, paste their Linktree address or links (one per line, the name in front), one button. The same row, "Fill their link page", stands with the owner's things on a member's profile. New people: "New creator page" as before.
 - **It only adds.** What the person has on the page stays exactly as it is; the database refuses anything else (`page_fill_keeps`). It never touches a sign-in, a name, a photo, a meal, and never makes a page public or gives it a link name: that stays the person's own tap.
 - **The person knows.** "My page" says once, on top, that the LOWiSPIKE team put the links there, with "Make my page public" (or "Looks good") and "Take them out again". The owner can take it back too, but only while the person has not changed the page since.
+- Found on the walk: the owner's buttons on a member's profile (this one, remove from the Community, delete the account) had been gone since the old member sheet went. They stand on the profile's "…" page again, in a box "Owner only".
 - The owner sends one link, `lowispike.com/?mypage=1`: it opens the person's own "My page" once they are signed in. Nothing opens without that tap.
 - A bare word is not taken for a Linktree name here (it could be a stranger's page); `linktr.ee/name` or `@name` is.
 - When Linktree does not answer, the links can be pasted instead.
@@ -5997,3 +5998,27 @@ then when they go into [it], there's not even anything in there ... And then you
 **Decision:** The pay page shows the list price (owner field, default EUR 299) struck through in its own element, then the member price clean, then the line that EUR 21 of it is the Muse credit paying for Muse Power — the credit is always EUR 21 (the Muse Power price), never a field, whatever the prices are. The list price is display only; Stripe charges the member price. An examples section ("See what you can make") shows real pairs only: a swipe-file original and the owner's finished remake of it, from official_ready jobs whose source link and finished video both exist; nothing is shown when no pair exists. A Creator Community (Studio > You) clones the community shape for creators: members post their own finished videos for accountability, feedback and support, with comments and cheers; posting is never forced; the gate is the Studio's membership, checked again in the studio_creator_* functions.
 
 **Consequences:** Tests: `tests/studio-sales-community-20261230.test.cjs`. The member function also answers "examples" and "list"; tx-deploy carries member + studio-mcp and the two SQL files.
+
+## 30 Dec 2026 (night): films of the world inside you, made with code
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026: "We could be using ai videos within our app ui design & better clips for our tutorials or animations ... Really showcasing the metabolic world inside ur body cellular. I do not want to use Higgs field ... you can generate videos with just code")
+
+- Four short films (6 or 7 seconds, upright, no sound, made to loop): sugar rushes in; fiber slows it like a net; insulin is the key to a cell; a working muscle takes sugar. They are drawn by a program (Bloodshot, free and open), so they cost nothing, show no person and belong to the app. Pictures of real things keep coming from the person's assistant.
+- **Where:** in the score block of the meal page, because that is where the question "why?" comes up: one row, "See what happens inside you". A plate with 80 % or more starts with the net, every other one with the rush.
+- **One film at a time, one short sentence, one button.** Nothing plays before the person's tap; Reduce Motion and "save data" show the picture with a Play button. A film that does not load says so and offers Play again.
+- **What is said is general** ("a lot of it reaches your blood at once"): no number, no promise, nothing about this person's body, no blame.
+- Bloodshot is early software and cannot run inside the app: it makes films ahead of time on a computer. The living 3D world (Home, the ride) stays our own code.
+- `inside-film.js`, `media/inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.
+
+## 31 Dec 2026: the world inside you, inside the game
+
+The owner's words (30 Dec 2026): "We could be using ai videos within our app ui design & better clips for our tutorials or animations & improve our whole game. Really showcasing the metabolic world inside ur body cellular."
+
+- **What was there:** the seven old cell worlds (`body-world-regions.js`) can no longer be reached from today's Home or ride. The ride's planets, the ones you tap to fly to, were empty glass balls.
+- **Now** a place from inside the body stands in every planet of the ride: a cell with its gate and the key (insulin), the net of fiber, working muscle, a blood vessel with sugar coming in a wave. They look like the four films and are drawn live, so your companion flies through them: through the opening gate into the cell, through the net, between the muscles, along the vessel. She slows down to look.
+- One short line on arrival, the film's own title (EN/DE/ES), once per place and ride. No sentence more, no labels, no points: planets still pay nothing. General statements only, never anything about the person's own blood.
+- One place at a time. It is made on the way there and thrown away when she is far; the ride itself loads and draws nothing more. Without `inside-worlds.js` a planet is the glass ball it was.
+- The title "Fiber slows it down" said what is slowed only after the film before it: it is "Fiber slows the sugar" now, in the film too.
+- The ride's hint line stands on a dark box (white words over golden cubes could not be read).
+- Not decided: what happens to the seven old cell worlds nobody can reach (their code still loads; TICKETS.md LS-INSIDE-NEXT).
+- `inside-worlds.js`, `stream-ride.js` (`placeIn`, `placeTick`); `tests/inside-worlds-20261231.test.cjs`.

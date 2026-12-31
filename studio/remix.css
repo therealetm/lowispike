@@ -337,6 +337,7 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 .rx-lg{flex:0 1 auto;padding:7px 12px}
 .rx-lgin{margin-top:8px}
 .rx-am{margin-top:12px}
+.rx-rolls{display:grid;gap:7px}
 .rx-amb{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;text-align:left}
 .rx-amb i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.14);font-style:normal;font-size:16px;color:#fff}
 .rx-amb[aria-checked="true"] i{background:#5eead4;color:#04161f}

@@ -6156,3 +6156,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - **Ten minutes without a word** (`silent`, or `stopped` with `quiet`): "No news from …" and "Last heard from … at HH:MM", nothing moves. "Has stopped" is only said when the assistant said so.
 - **The time since the start** is small and named; a counted step (3 of 14) moves the bar only by its count; "takes longer than planned" names the step and never stands beside a known break.
 - **The line of the four steps** says what is going on (`headOf`), the same words on the page, the tile and the card of the next step.
+
+## 31 Dec 2026: A B-roll shows what the words are about
+
+**Status:** Accepted (owner, 31 Dec 2026: "This is a human in a video talking. He's not just going to magically have glasses appear. ... That's not even a B-roll.")
+
+- A B-roll shows who or what the words are about at that moment, while the voice goes on. Never the talker with a new thing on them, never the look of the reference's character on the talker.
+- Two ways, chosen by the person with tick boxes before anything is made: full screen (ticked from the start, the talker is not in it) or next to them in their own scene (only when ticked). What cannot fit into the scene is a full-screen picture, and the page says so.
+- Job: `broll_mode` (`classic` | `in_scene`), `broll[]` = `{t, sec, words, subject, reference_showed}`. `reference_showed` is for information only. The talker or something to wear is no subject and is dropped. With new words the reference's subjects do not count: the assistant names them from the new words.
+- The look of the talker is locked by the first picture. The check `no_magic_props` has to be answered with yes for the preview and for the finished video, and the preview has to say what each B-roll shows (`brolls`). The app cannot see pictures itself: the answer is the assistant's.
+- The page lists every B-roll (moment, subject, way) above the yes.

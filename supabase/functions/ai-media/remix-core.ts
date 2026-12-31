@@ -239,9 +239,12 @@ const module = { exports: {} };
     var x = line(v, LIMITS.move + 60).replace(/\b(?:her|his)\b/gi, 'the').replace(/\b(?:young |old |black |white )*(?:woman|man|girl|boy|lady|guy)\b/gi, 'person').slice(0, 120).trim(), tk = toks(x);
     return tk.length && !tk.some(function (w) { return WHO_B.indexOf(w) >= 0; }) && !issues(x).length ? x : '';
   }
-  function brollOf(l, sec) {
+  /* 31 Dec 2026 (late): words = what is said while it is seen, subject = what these words are about. The picture is made of the subject;
+     what was seen (what) only goes along for information. */
+  function brollOf(l, sec, timed) {
+    var over = function (a, b) { return (timed || []).filter(function (x, i) { var e = timed[i + 1] ? timed[i + 1].t : 1e4; return x.t < b && e > a; }).map(function (x) { return x.text; }).join(' '); };
     var out = [], last = -1;
-    (Array.isArray(l) ? l : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), d = num(q && q.sec, 0.3, 60) || 2, w = brollSay(q && q.what); if (t0 == null || t0 <= last || !w || (sec && t0 >= sec) || out.length >= LIMITS.broll) return; last = t0; out.push({t: t0, sec: d, what: w}); });
+    (Array.isArray(l) ? l : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), d = num(q && q.sec, 0.3, 60) || 2, w = brollSay(q && q.what), su = line(q && q.subject, 80), sa; if (issues(su).length) su = ''; if (t0 == null || t0 <= last || !(w || su) || (sec && t0 >= sec) || out.length >= LIMITS.broll) return; last = t0; sa = line(q.words || over(t0, t0 + d), 260); q = {t: t0, sec: d, what: w}; if (sa) q.words = sa; if (su) q.subject = su; out.push(q); });
     return out;
   }
   function moveSay(v) { var x = line(v, LIMITS.move), tk = toks(x); return tk.length && !tk.some(function (w) { return WHO_W.indexOf(w) >= 0; }) && !issues(x).length ? x : ''; }
@@ -255,7 +258,7 @@ const module = { exports: {} };
     /* what the body, the hands and the head do over the video, in order: [{t, what}] */
     var moves = [], lastM = -1;
     (Array.isArray(x.moves) ? x.moves : []).forEach(function (q) { var t0 = num(q && q.t, 0, 600), w = moveSay(q && q.what); if (t0 == null || t0 < lastM || !w || moves.length >= LIMITS.moves || (sec && t0 > sec)) return; lastM = t0; moves.push({t: t0, what: w}); });
-    var o = {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame), moves: moves}, br = brollOf(x.broll, sec);
+    var o = {sec: sec, timed: timed, cuts: cuts, energy: ENERGY.indexOf(s(x.energy).toLowerCase()) >= 0 ? s(x.energy).toLowerCase() : '', frame: frameSay(x.frame), moves: moves}, br = brollOf(x.broll, sec, timed);
     if (br.length) o.broll = br; return o;
   }
   /* words per second, and the pace that is: counted, not guessed */
@@ -440,7 +443,7 @@ const module = { exports: {} };
     if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
     return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
       say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
-      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more, card && sn.broll && !mute && o.make !== 'photo' ? {broll: sn.broll} : {});
+      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more, card && sn.broll && !mute && o.make !== 'photo' ? {broll: sn.broll} : {}, card && !mute && o.make !== 'photo' ? {broll_mode: o.scene === true ? 'in_scene' : 'classic'} : {});
   }
   /* 30 Dec 2026 (Emmanuel: "some of the creators don't even talk"): a saved video with a text on its screen and hardly a word spoken */
   function silent(w) { return !!w && words(w.onscreen) >= 3 && words(w.transcript) < LIMITS.minWords; }
@@ -1056,6 +1059,9 @@ const module = { exports: {} };
     sayTyped: ['You typed your own words. I use exactly those.', 'Du hast eigene Worte getippt. Ich nehme genau die.', 'Escribiste tus propias palabras. Uso exactamente esas.'],
     /* 31 Dec 2026: "no option for me to translate it into my own language ... German, Spanish, Japanese ... or a different language" */
     lgQ: ['In which language?', 'In welcher Sprache?', '¿En qué idioma?'], lgMore: ['Other', 'Andere', 'Otro'], lgFind: ['Any language', 'Jede Sprache', 'Cualquier idioma'],
+    rlQ: ['B-rolls while you talk', 'B-Rolls, während du redest', 'B-rolls mientras hablas'],
+    rlC: ['What I talk about, full screen', 'Worüber ich rede, im ganzen Bild', 'De lo que hablo, a pantalla completa'], rlCS: ['The normal way. You are not in these pictures.', 'Der normale Weg. Du bist auf diesen Bildern nicht zu sehen.', 'Lo normal. Tú no sales en esas imágenes.'],
+    rlI: ['What I talk about, next to me', 'Worüber ich rede, neben mir', 'De lo que hablo, a mi lado'], rlIS: ['It appears in your scene. Everyone sees that it is AI.', 'Es taucht in deiner Szene auf. Jeder sieht, dass es KI ist.', 'Aparece en tu escena. Se nota que es IA.'],
     amT: ['Sound like me', 'So wie ich rede', 'Que suene a mí'], amNew: ['{n} learns how you talk, in 2 minutes.', '{n} lernt in 2 Minuten, wie du redest.', '{n} aprende cómo hablas, en 2 minutos.'], amOn: ['On. In your own way of talking.', 'An. So, wie du redest.', 'Sí. Con tu forma de hablar.'], amOff: ['Off. Tap to turn it on.', 'Aus. Tippen zum Einschalten.', 'No. Toca para activarlo.'], amWait: ['{n} is waiting to talk with you.', '{n} wartet auf euer Gespräch.', '{n} espera para hablar contigo.'], amSee: ['How you talk', 'Wie du redest', 'Cómo hablas'],
     sayNoWords: ['The words of this video are not saved yet, so they cannot be translated. Open it in your Swipe file once, or take “My own version”.', 'Die Worte dieses Videos sind noch nicht gespeichert, deshalb lassen sie sich nicht übersetzen. Öffne es einmal in deiner Swipe-Datei oder nimm „Meine eigene Version“.', 'Las palabras de este vídeo aún no están guardadas, así que no se pueden traducir. Ábrelo una vez en tu archivo de swipe o elige «Mi propia versión».'],
     phOr: ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.'],

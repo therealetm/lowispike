@@ -21,8 +21,8 @@
     net: ['No internet right now. The link is still here.', 'Gerade kein Internet. Der Link ist noch da.', 'Ahora no hay internet. El enlace sigue aquí.'], save: ['The video could not be saved. Try it once more.', 'Das Video ließ sich nicht speichern. Versuch es noch einmal.', 'No se pudo guardar el vídeo. Prueba otra vez.'],
     read: ['Got every word.', 'Jedes Wort ist da.', 'Todas las palabras están.'], silent: ['Nobody talks in it, so yours says it with text too.', 'Darin spricht niemand, also sagt es deins auch mit Text.', 'Nadie habla en él, así que el tuyo también lo dice con texto.'],
     later: ['The app could not hear this one. {n} listens to it when making your video.', 'Dieses Video konnte die App nicht hören. {n} hört es sich an, wenn dein Video gemacht wird.', 'La app no pudo oír este vídeo. {n} lo escucha al hacer el tuyo.'],
-    b1: ['It has 1 B-roll. Yours gets its own new one, in your style.', 'Es hat 1 B-Roll. Deins bekommt eine eigene neue, in deinem Stil.', 'Tiene 1 toma de recurso. El tuyo tendrá una nueva propia, con tu estilo.'],
-    bn: ['It has {b} B-rolls. Yours gets its own new ones, in your style.', 'Es hat {b} B-Rolls. Deins bekommt eigene neue, in deinem Stil.', 'Tiene {b} tomas de recurso. El tuyo tendrá otras nuevas, con tu estilo.'],
+    b1: ['It has 1 B-roll. Yours gets a new one that shows what you talk about.', 'Es hat 1 B-Roll. Deins bekommt eine neue, die zeigt, worüber du redest.', 'Tiene 1 B-roll. El tuyo tendrá uno nuevo que muestra de lo que hablas.'],
+    bn: ['It has {b} B-rolls. Yours gets new ones that show what you talk about.', 'Es hat {b} B-Rolls. Deins bekommt neue, die zeigen, worüber du redest.', 'Tiene {b} B-rolls. El tuyo tendrá otros nuevos que muestran de lo que hablas.'],
     long: ['It is long. Yours keeps the beginning and the end, 90 seconds at most.', 'Es ist lang. Deins behält Anfang und Ende, höchstens 90 Sekunden.', 'Es largo. El tuyo conserva el principio y el final, 90 segundos como máximo.'],
     busy: ['The video is still being read. One moment.', 'Das Video wird noch gelesen. Einen Moment.', 'El vídeo aún se está leyendo. Un momento.']
   };

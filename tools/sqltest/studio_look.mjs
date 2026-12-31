@@ -1,0 +1,24 @@
+/* "Retry" on a finished video (supabase/tx/studio_job_look_20261231.sql) on a real Postgres in memory. Not part of `node --test`. By hand: as in studio_seconds.mjs */
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'fs';
+const REPO = (process.env.REPO || process.cwd()).replace(/\/$/, ''), db = new PGlite(), q = async (s, p) => (await db.query(s, p)).rows, x = s => db.exec(s);
+const seconds = fs.readFileSync(REPO + '/tools/sqltest/studio_seconds.mjs', 'utf8');
+await x(seconds.match(/await x\(`([\s\S]*?)`\);/)[1]);
+const run = f => x(fs.readFileSync(REPO + '/supabase/tx/' + f, 'utf8').replace(/create extension if not exists (pg_net|pg_cron)[^;]*;/gi, ''));
+const files = seconds.match(/const FILES = \[([^\]]*)\]/)[1].match(/[\w.]+\.sql/g); for (const f of files.concat('studio_video_seconds_20261230.sql', 'studio_job_break_20261231.sql', 'studio_job_parts_20261231.sql', 'studio_talk_route_20261231.sql')) await run(f);
+if (!files.includes('studio_pass_one_link_20261229.sql')) await run('studio_pass_one_link_20261229.sql');
+await run('studio_job_look_20261231.sql'); const last = await run('studio_job_look_20261231.sql'); let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
+ok(/closed to people true/.test(last[last.length - 1].rows[0].done), 'closed to people, twice is fine');
+const one = async (s, p) => (await q('select ' + s + ' r', p))[0].r, U = '00000000-0000-4000-8000-000000000001', V = '00000000-0000-4000-8000-000000000002'; await x(`insert into auth.users(id) values ('${U}'),('${V}')`);
+const id = (await one('public.studio_job_create($1,$2,$3,$4)', [U, 'talk_video', 'Me', JSON.stringify({ flow: 'preview_first' })])).id, row = async () => (await q('select * from public.studio_assistant_jobs where id=$1', [id]))[0];
+const look = (w, r = null, u = U) => one('public.studio_job_look($1,$2,$3,$4,$5)', [u, id, w, r && JSON.stringify(r), 5]);
+ok((await look('ask')).error === 'not_there', 'only a finished video'); await x(`update public.studio_assistant_jobs set state='official_ready', reports='{"official":{"images":3},"sent":"2026-01-01T00:00:00Z"}'`);
+ok((await look('ask', null, V)).error === 'not_there', 'not somebody else\'s'); ok((await look('nonsense')).error === 'bad', 'a word it does not know'); ok((await look('fix', { why: ['look'] })).error === 'not_asked', 'nothing without the tap');
+ok((await look('ask')).state === 'official_ready' && (await row()).reports.look.at, 'asked, and still finished'); await look('seen'); const s1 = (await row()).reports.look.seen; await look('seen'); ok(s1 && (await row()).reports.look.seen === s1, 'seen once');
+await look('off'); ok(!(await row()).reports.look, 'kept as it is'); await look('ask'); await x(`update public.studio_assistant_jobs set reports = jsonb_set(reports, '{look,at}', to_jsonb(now() - interval '25 hours'))`); ok((await look('fix', { why: ['look'] })).error === 'not_asked', 'a tap counts for a day');
+await look('ask'); ok((await look('fix', { why: [] })).error === 'bad' && (await row()).state === 'official_ready', 'a reason is needed'); ok((await look('fix', { why: ['look'], note: 'Another kitchen.', need: 10 })).state === 'approved', 'sent back');
+const r = await row(); ok(!r.reports.look && !r.reports.official && !r.reports.sent && r.reports.redo.by === 'chat' && r.reports.redo.note === 'Another kitchen.' && r.reports.redo.n === 1 && r.official_started_at && r.progress.stage === 'picked_up', 'and the work has begun');
+await x(`update public.studio_assistant_jobs set state='official_ready', reports='{"redo":{"n":5,"why":["look"]}}'`); ok((await look('ask')).error === 'limit', 'five times at most');
+await x(`create or replace function public.studio_member_uid(p uuid) returns boolean language sql as 'select true'`);
+const pass = (u, h) => one('public.studio_connect_pass_open($1,$2,$3,$4,$5)', [u, h.repeat(64), id, 180, 60]); const p = await pass(U, 'a'); ok(p.ok === true || p.error === 'members', 'the link of a finished video opens: ' + JSON.stringify(p)); await x(`update public.studio_assistant_jobs set state='posted'`); ok(['job', 'members'].includes((await pass(U, 'b')).error), 'not of a posted one');
+console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);

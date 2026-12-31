@@ -6269,3 +6269,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - One picture replaces only itself. Only a whole automatic scan replaces the whole face.
 - When the automatic scan gets stuck for seven seconds it offers "Take it myself" for everything still missing, instead of keeping whatever was in view. A phone whose face finder does not start goes by hand at once.
 - What was wrong in the automatic scan: the cheeks were the wrong way round (the one turned away was cut out), a part was stored as the whole picture when no face was found, lips a little apart counted as a smile, and picture surfaces were not given back, which can make later pictures black on an iPhone. A black picture is no longer kept.
+
+## 31 Dec 2026 (night): Retry happens in the assistant's chat
+
+**Status:** Accepted (Emmanuel, 31 Dec 2026: "a retry button ... and then we do it within [the assistant's] app and not inside of my app ... He looks at the video, tells them exactly what went wrong ... let me fix it for you, and then you can go post it.")
+
+**Context:** "Something is wrong" on a finished video opened a page with boxes to tick. Somebody whose video simply did not work out does not know which box it is.
+
+**Decision:** The finished page has "Retry with {assistant}". One tap copies one sentence with the job's own link and opens the assistant. The link tells it to watch the whole finished video beside what was approved, to say in the chat exactly what went wrong and when, what it makes again and how many video seconds that takes, that the person can stay there, and to ask for their yes. Only after that yes it sends the video back itself (`/progress?stage=fix&why=&note=`) and makes it again at once. It finds nothing wrong: it says so (`stage=fine`).
+
+**Consequences:** The finished video stays finished, and can be saved and posted, until that yes. The app says "has opened your video" only after the link was really opened, and never that it told the assistant. Nothing can be sent back without the person's own tap in the last 24 hours. Five times at most, as before. "Keep it as it is" ends it. The page with the boxes is only shown when the server is older than the page. The app cannot check that the assistant really asked: the yes is given in its chat.

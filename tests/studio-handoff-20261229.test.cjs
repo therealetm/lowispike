@@ -128,7 +128,7 @@ test('the function: the video comes back by its address with one GET; a page, ht
     r = await get(P + '/done?job=' + job); assert.equal(r.status, 400); assert.equal(r.j.error, 'nothing_sent');
     assert.equal(db.jobs[0].files.length, 10, 'nothing was kept from the refused tries, only the ten pictures from before');
     r = await get(D + enc(WEB + '/final.mp4') + '&image_url=' + enc(WEB + '/still.jpg'));
-    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): nobody is pressed for credits or money they do not know: "0" came back for everything. Before: 'credits' and 'money' too. */ assert.deepEqual(r.j.still_missing, ['images', 'videos', 'voice'], 'it is asked for what it did not say');
+    assert.equal(r.status, 200); assert.equal(r.j.ok, true); assert.equal(r.j.kept.length, 2); assert.equal(r.j.kept[0], 'preview.mp4'); assert.match(r.j.kept[1], /^still-[0-9a-f]{8}\.jpg$/, 'a still is named after what is in it'); assert.match(r.j.say_to_your_person, /free preview is in LOWiSPIKE/); /* 30 Dec 2026 (DECISIONS.md "The finished video is the approved one, moving"): nobody is pressed for credits or money they do not know: "0" came back for everything. Before: 'credits' and 'money' too. */ /* 31 Dec 2026: in words, and a preview is not asked for videos: it has none. Before: images, videos, voice. */ assert.deepEqual(r.j.not_told_yet, ['how many images you generated', 'the name of the voice'], 'it is asked for what it did not say');
     assert.equal(db.jobs[0].state, 'preview_ready'); assert.deepEqual(db.jobs[0].files.map(f => f.kind).sort(), Array(11).fill('image').concat(['video'])); assert.equal(db.files[LENA + '/' + job + '/preview.mp4'].type, 'video/mp4');
     r = await app('session.lena.x', { action: 'jobs_pull' }); assert.equal(r.j.jobs[0].state, 'preview_ready'); assert.ok(r.j.jobs[0].files.every(f => /^https:\/\/db\.example\/storage\//.test(f.url)));      /* the Studio page shows it */
     r = await get(P); assert.equal(r.j.jobs.length, 1, 'the job stays on its page until the official video is there'); assert.match(r.j.jobs[0].now, /WAIT for your person/);
@@ -287,8 +287,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=14"></script>') < at('<script src="handoff.js?v=25"></script>'));
-  for (const tag of ['connect.css?v=24', 'connect-core.js?v=28', 'home.js?v=34', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=24', 'remix-core.js?v=22']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
+  assert.ok(at('<script src="connect.js?v=14"></script>') < at('<script src="handoff.js?v=26"></script>'));
+  for (const tag of ['connect.css?v=25', 'connect-core.js?v=29', 'home.js?v=34', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=24', 'remix-core.js?v=22']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
 });
 
 test('the decision is written down, with its limits', () => {
@@ -307,3 +307,4 @@ test('the invite code is copied with the tap on "Get it free" and with its own b
   assert.match(HO, /data-ho="get" target="_blank"/); assert.match(HO, /if \(k === 'get' \|\| k === 'code'\) \{ if \(H\.code\) copyCode\(\); return; \}/);
   assert.match(CC.TX.hoCode[0], /within 48 hours/); assert.match(CC.TX.hoCode[1], /48 Stunden/); assert.match(CC.TX.hoCode[2], /48 horas/); for (const w of CC.TX.hoCodeGo) assert.ok(w.includes('{c}'));
 });
+/* 31 Dec 2026: "still_missing" is "not_told_yet" now: the files are here, only a number or a name was not said. */

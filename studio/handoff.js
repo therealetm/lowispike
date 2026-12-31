@@ -276,7 +276,10 @@
       (l.length ? '<section class="ho-sofar"><h2>' + esc(t('pgHere')) + '</h2>' + picsHTML(l) + '</section>' : '') + delBtn();
   }
   /* 31 Dec 2026: the clips that are here. A tap plays one */
-  function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j); return l.length ? '<section class="ho-sofar"><h2>' + esc(t('gnClips')) + '</h2><div class="ho-pics ho-clips">' + l.map(function (c) { var f = st.filter(function (x) { return x.name.replace(/\.\w+$/, '') === 'still-' + c.n; })[0]; return '<a href="' + esc(c.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t('gnClip', {i: c.n})) + '">' + (f ? '<img alt="" loading="lazy" src="' + esc(f.url) + '">' : '<b class="ho-n" aria-hidden="true">' + c.n + '</b>') + '</a>'; }).join('') + '</div></section>' : ''; }
+  function clipsHTML(j) { var l = (j.clips || []).filter(function (c) { return c.url; }), st = shots(j), ps = j.parts;
+    if (ps) l = l.filter(function (c) { return ps.passed.indexOf(c.n) >= 0; });      /* a talking video: only the parts that passed their check; every one begins with the person, still-1 */
+    var say = !ps ? '' : (ps.ok ? '<p class="ho-fine">' + esc(t('ptOk', {d: ps.ok, a: ps.of})) + '</p>' : '') + ps.bad.map(function (i) { return '<p class="ho-fine">' + esc(t('ptBad', {i: i})) + '</p>'; }).join('');
+    return l.length || say ? '<section class="ho-sofar"><h2>' + esc(t(ps ? 'ptT' : 'gnClips')) + '</h2>' + say + '<div class="ho-pics ho-clips">' + l.map(function (c) { var f = st.filter(function (x) { return x.name.replace(/\.\w+$/, '') === 'still-' + (ps ? 1 : c.n); })[0]; return '<a' + (f ? '' : ' class="ho-clip0"') + ' href="' + esc(c.url) + '" target="_blank" rel="noopener" aria-label="' + esc(t(ps ? 'ptPlay' : 'gnClip', {i: c.n})) + '">' + (f ? '<img alt="" loading="lazy" src="' + esc(f.url) + '">' : '<b class="ho-n" aria-hidden="true">' + c.n + '</b>') + '</a>'; }).join('') + '</div></section>' : ''; }
   /* the limit of six in one request is no "has stopped": what it is, what is safe, and the one next step */
   function capHTML(j, b) {
     var hr = C.capOf(b.why) === 'hour', own = hr && /\s\S+\s/.test(b.why) && !/_limit/.test(b.why), x = j.sec && j.sec.six, d = (j.clips || []).length, a = x ? x.moves : 0;
@@ -284,7 +287,7 @@
       (b.wait ? '<p class="ho-then">' + esc(t('gnHN')) + '</p>' : '<p class="ho-then">' + esc(t(hr ? 'gnHG' : 'gnNext')) + '</p>' + goPart(j)) + clipsHTML(j) + delBtn();
   }
   function makeHTML(j) {
-    var b = bar(j) || {}; b.mute = mute(j); if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
+    var b = bar(j) || {}; b.mute = mute(j) || b.phase === 'official' && !!j.parts; /* 31 Dec 2026: the words are spoken inside the clips: no step "Speaking the text" */ if (b.wait) return capHTML(j, b); if (b.stopped || b.opened) return stopHTML(j, b);
     if (b.told) return lead(C.headOf(b)) + '<p class="ho-sub">' + esc(tidy(j.title)) + '</p>' + (b.silent ? '<div class="ho-quiet ho-stop" role="status">' + lastLine(b) + '</div>' : barHTML(b, j) + lastLine(b)) + (b.silent ? goPart(j) : '<p class="ho-fine">' + esc(t('pgAway')) + '</p>' + msg() + '<details class="ho-more"><summary>' + esc(t('toldNo')) + '</summary>' + goPart(j).replace(msg(), '') + '</details>') + picsHTML(b.phase === 'official' && shots(j).length ? shots(j) : pics(j)) + delBtn();
     /* 29 Dec 2026 (evening): the pictures are here before the video is: they show at once */
     var l = b.phase === 'official' ? [] : shots(j).length ? shots(j) : pics(j);      /* 31 Dec 2026: the collage and the source card among them looked like wrong pictures */
@@ -295,7 +298,7 @@
   /* sent back: the assistant thinks that it is done, so it has to be told. The video from before stays in reach until the new one is here */
   function againHTML(j) {
     var old = film(j, 'official'), r = redo(j);
-    return lead('rdLead') + '<p class="ho-sub">' + esc(r.why.filter(function (k) { return k !== 'other' || !r.note; }).map(function (k) { return t('rd_' + k); }).concat(r.note ? [r.note] : []).join(' · ')) + '</p>' + hand(j, 'hoJ3o') + '<p class="ho-fine">' + esc(t('rdKeep')) + '</p>' +
+    return lead('rdLead') + '<p class="ho-sub">' + esc(r.why.filter(function (k) { return k !== 'other' || !r.note; }).map(function (k) { return t('rd_' + k); }).concat(r.note ? [r.note] : []).join(' · ')) + '</p>' + hand(j, 'hoJ3o') + '<p class="ho-fine">' + esc(t(j.parts ? 'rdParts' : 'rdKeep')) + '</p>' +
       (old ? '<details class="ho-more"><summary>' + esc(t('rdOld')) + '</summary>' + video(old).replace('class="ho-vid"', 'class="ho-vid ho-old"') + btn('save', t('hoSave'), 'ld-btn--glass') + '</details>' : '') + delBtn();
   }
   function goHTML(j) {
@@ -545,13 +548,13 @@
     return '<p class="ho-fine ho-near' + (f.over ? ' wk-line is-over' : '') + '">' + esc(!x ? t('lmAgain0') : p.more ? t('lmUse', {x: x}) + ' ' + t('lmUsed', {u: p.used}) : t(f.over ? 'lmOver' : 'lmAgain', {x: x, l: p.left})) + '</p>';
   }
   function wrongHTML(j) {
-    var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
+    var w = ST.wrong, other = w.why.indexOf('other') >= 0, l = C.REDO.why.filter(function (k) { return k === 'lips' ? !w.prev && !!j.parts : k !== 'phone' || (j.payload && j.payload.app); }), ok = w.why.length && !(other && w.why.length === 1 && !w.note.trim()), x = needOf(j, w), out = !w.prev && PL() && ST.can.plan && j.sec && C.fitOf(PL().get(), x).over > 0;
     var doors = !w.prev ? [] : (canLook(j) ? [['review', 'chPics']] : []).concat(canRoll(j) ? [['rolls', 'chRoll']] : [], canVoice(j) ? [['voice', 'chVoice']] : [], canWords(j) ? [['text2', 'chWords']] : []); if (doors.length) l = l.filter(function (k) { return !(k === 'look' && canLook(j)) && !(k === 'sound' && canWords(j)); });
     if (w.prev && !canChange(j)) l = [];
     return '<div class="cx ho ho--wrong">' + lead(w.prev ? 'chQ' : 'rdQ') + doors.map(function (d) { return '<button type="button" class="ld-row ho-pick ho-door" data-ho="' + d[0] + '"><span>' + esc(t(d[1])) + '</span><b aria-hidden="true">›</b></button>'; }).join('') + '<div class="ho-picks" role="group" aria-label="' + esc(t(w.prev ? 'chQ' : 'rdQ')) + '">' + l.map(function (k) {
       var on = w.why.indexOf(k) >= 0; return '<button type="button" class="ld-row ho-pick' + (on ? ' is-on' : '') + '" data-ho="why" data-v="' + k + '" aria-pressed="' + on + '"><i aria-hidden="true">' + (on ? TICK : '') + '</i><span>' + esc(why(k, w.prev)) + '</span></button>'; }).join('') + '</div>' +
       (other ? '<textarea class="cx-in ho-note" rows="3" maxlength="' + C.REDO.note + '" aria-label="' + esc(t('rdNote')) + '" placeholder="' + esc(t('rdNote')) + '">' + esc(w.note) + '</textarea>' : '') +
-      (w.prev && !w.why.length ? '' : btn('redo', w.prev ? t('chAgain') : ok && out ? (w.sure ? t('lmSure2') : t('lmSure', {x: x})) : t('rdAgain'), 'ld-btn--primary', '', {off: !ok || w.busy})) + costHTML(j, w) + '<p class="cx-msg' + (w.msg ? ' is-on' : '') + '" role="status">' + esc(w.msg) + '</p>' + (w.prev ? '' : '<p class="ho-fine ho-near">' + esc(t('rdKeep')) + '</p>') + '</div>';
+      (w.prev && !w.why.length ? '' : btn('redo', w.prev ? t('chAgain') : ok && out ? (w.sure ? t('lmSure2') : t('lmSure', {x: x})) : t('rdAgain'), 'ld-btn--primary', '', {off: !ok || w.busy})) + costHTML(j, w) + '<p class="cx-msg' + (w.msg ? ' is-on' : '') + '" role="status">' + esc(w.msg) + '</p>' + (w.prev ? '' : '<p class="ho-fine ho-near">' + esc(t(j.parts ? 'rdParts' : 'rdKeep')) + '</p>') + '</div>';
   }
   function wpaint() { var b = wbody(), j = job(), f; if (!b || !ST || !ST.wrong || !j) return; var a = b.contains(D.activeElement) && D.activeElement.getAttribute('data-v'); b.innerHTML = wrongHTML(j); if (a && (f = b.querySelector('[data-v="' + a + '"]'))) try { f.focus({preventScroll: true}); } catch (e) { } }
   function wrong() {
@@ -574,8 +577,8 @@
     if (PL() && me.can.plan && j.sec) { if (C.fitOf(PL().get(), needOf(j, w)).over > 0 && !w.sure) { w.sure = true; return wpaint(); } rb.sure = w.sure === true; }
     w.busy = true; w.msg = ''; wpaint();
     CN.call(rb).then(function (r) {
-      if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'official') reps[q] = j.reports[q]; reps.redo = {n: r.n || 1, why: w.why, note: w.why.indexOf('other') >= 0 ? w.note.trim() : ''};
-      j.state = r.state || 'approved'; j.reports = reps; j.progress = null; j.official_started_at = null; j.official_at = null; j.approved_at = new Date(now()).toISOString(); j.approved_by = 'person';
+      if (ST !== me) return; var reps = {}, q; for (q in j.reports || {}) if (q !== 'official') reps[q] = j.reports[q]; reps.redo = {n: r.n || 1, at: new Date(now()).toISOString(), why: w.why, note: w.why.indexOf('other') >= 0 ? w.note.trim() : ''};
+      j.state = r.state || 'approved'; if (j.parts) j.parts = {of: j.parts.of, ok: 0, bad: [], passed: []}; j.reports = reps; j.progress = null; j.official_started_at = null; j.official_at = null; j.approved_at = new Date(now()).toISOString(); j.approved_by = 'person';
       /* the note "your video is ready" may come once more, and the tile says New again */
       try { var o = JSON.parse(localStorage.getItem('lowi.studio.ai.told.v1') || '{}') || {}; delete o[j.id + ':official']; localStorage.setItem('lowi.studio.ai.told.v1', JSON.stringify(o)); } catch (e3) { } if (W.StudioShelf && W.StudioShelf.again) W.StudioShelf.again(j.id);
       me.copied = false; me.msg = ''; me.since = Date.now(); me.blob = null; me.blobOf = ''; P.close(WID); paint(); address(); tick(); var top = P.get(PID); if (top) top.scrollTop = 0;

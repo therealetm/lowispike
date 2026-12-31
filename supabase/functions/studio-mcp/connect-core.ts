@@ -119,11 +119,11 @@ const module = { exports: {} };
     boxesOf(b, 0, b.length).forEach(function (x) {
       if (x.k === 'mvhd') { var v1 = b[x.at] === 1, scale = u32(b, x.at + (v1 ? 20 : 12)), len = v1 ? u32(b, x.at + 24) * 4294967296 + u32(b, x.at + 28) : u32(b, x.at + 16); if (scale > 0) o.sec = Math.round(len / scale * 100) / 100; }
       if (x.k !== 'trak') return;
-      var kind = '', w = 0, h = 0; boxesOf(b, x.at, x.end).forEach(function (y) {
+      var kind = '', w = 0, h = 0, len1 = 0; boxesOf(b, x.at, x.end).forEach(function (y) {
         if (y.k === 'tkhd') { var m = y.at + (b[y.at] === 1 ? 52 : 40), turned = u32(b, m) === 0 && u32(b, m + 4) !== 0, a = Math.floor(u32(b, m + 36) / 65536), c = Math.floor(u32(b, m + 40) / 65536); w = turned ? c : a; h = turned ? a : c; }
-        if (y.k === 'mdia') boxesOf(b, y.at, y.end).forEach(function (z) { if (z.k === 'hdlr') kind = boxName(b, z.at + 8); });
+        if (y.k === 'mdia') boxesOf(b, y.at, y.end).forEach(function (z) { if (z.k === 'hdlr') kind = boxName(b, z.at + 8); if (z.k === 'mdhd') { var v2 = b[z.at] === 1, sc = u32(b, z.at + (v2 ? 20 : 12)); if (sc > 0) len1 = Math.round((v2 ? u32(b, z.at + 24) * 4294967296 + u32(b, z.at + 28) : u32(b, z.at + 16)) / sc * 100) / 100; } });
       });
-      if (kind === 'soun') o.sound = true; if (kind === 'vide' && !o.width) { o.width = w; o.height = h; }
+      if (kind === 'soun') { o.sound = true; if (len1 && !o.heard) o.heard = len1; } if (kind === 'vide' && !o.width) { o.width = w; o.height = h; if (len1) o.seen = len1; }      /* seen, heard: how long the picture and the sound are, each by itself */
     });
     return o;
   }
@@ -139,7 +139,7 @@ const module = { exports: {} };
         /* something that is no part of an MP4 after everything needed was there harms nobody; before that the file is broken */
         if (!/^[ -~]{4}$/.test(k) || n < 8 || o + n > size) { cut0 = !(has1.moov && (has1.mdat || has1.moof)); return end(); }
         has1[k] = 1; if (k !== 'moov' || n > 16777216) return step(o + n);
-        return read(o + 8, n - 8).then(function (m) { var i = moovOf(m); out.sec = i.sec; out.width = i.width; out.height = i.height; out.sound = i.sound; return step(o + n); });
+        return read(o + 8, n - 8).then(function (m) { var i = moovOf(m); out.sec = i.sec; out.width = i.width; out.height = i.height; out.sound = i.sound; if (i.seen) out.seen = i.seen; if (i.heard) out.heard = i.heard; return step(o + n); });
       });
     }
     return step(0);
@@ -165,7 +165,7 @@ const module = { exports: {} };
   var HEART = 'NEVER GO SILENT: tell the progress at every step and again at least every ' + FILM.tell + ' minutes, also in the middle of a long one (pictures, encoding, uploading), with fresh minutes that are left. After 10 minutes without a word the app tells your person that you have stopped. Cannot go on (a check, a limit, a question)? Say it at once: stage=stuck and why, in one plain sentence.';
   /* may this video come in? size in bytes, film: filmOf's answer or null when the file could not be looked at (then only its size counts).
      -> null (yes) or {error: 'preview_too_large' ..., note, and the numbers}. The job stays where it was: the assistant sends it again. */
-  function filmGate(p, phase, size, film) {
+  function filmGate(p, phase, size, film, whole) {      /* whole: the seconds of all checked parts together (partSum) */
     p = obj(p) ? p : {}; var ph = phase === 'preview' || phase === 'official' ? phase : 'video', e = encodeOf(p), max = ph === 'official' ? FILM.maxMbOfficial : FILM.maxMb, mb = Math.round(size / 1048576 * 10) / 10, again = ' The job is still open: send it again.';
     var no = function (k, note, more) { var o = {error: ph + '_' + k, note: note + again}, i; for (i in more) if (has(more, i)) o[i] = more[i]; return o; };
     if (size > max * 1048576) return no('too_large', 'This file has ' + mb + ' MB, ' + max + ' is the most (aim for ' + FILM.aimMb + '). Encode it smaller: 1080x1920, -crf 26, -maxrate 2500k.', {max_mb: max, got_mb: mb});
@@ -174,6 +174,9 @@ const module = { exports: {} };
     if (ph === 'video') return null;
     if (film.width && film.height && film.width >= film.height) return no('wrong_shape', 'This video is ' + film.width + 'x' + film.height + '. It has to be upright, 1080x1920.', {width: film.width, height: film.height, want: '1080x1920'});
     if (film.sec && (film.sec < e.seconds_min || film.sec > e.seconds_max)) return no('wrong_length', 'This video is ' + film.sec + ' seconds long. It has to be ' + (isMute(p) ? '' : 'exactly as long as the voice: ') + 'between ' + e.seconds_min + ' and ' + e.seconds_max + ' seconds for this job.', {seconds: film.sec, seconds_min: e.seconds_min, seconds_max: e.seconds_max});
+    if (ph === 'official' && speaks(p) && !film.sound) return no('without_sound', 'This video has no sound. The person speaks in it.', {});
+    if (ph === 'official' && speaks(p) && apart(film)) return no('tracks_differ', 'Its picture is ' + film.seen + ' seconds long and its sound ' + film.heard + ': one of them was cut or re-timed alone. Join the parts again, picture and sound of each part together.', {picture_seconds: film.seen, sound_seconds: film.heard});
+    if (ph === 'official' && whole > 0 && film.sec && Math.abs(film.sec - whole) > PART.join) return no('not_the_parts', 'This video is ' + film.sec + ' seconds long, its checked parts are ' + whole + ' together. Join them whole, one after the other: nothing cut, stretched or squeezed. A part should be shorter? Trim picture and sound of that part together, check it and send it again first.', {seconds: film.sec, parts_seconds: whole});
     if (ph === 'preview' && !film.sound && !isMute(p)) return no('without_sound', 'This video has no sound. The preview is the pictures AND the spoken words.', {});
     return null;
   }
@@ -358,6 +361,75 @@ const module = { exports: {} };
     var x = needOf(j), one = Math.max(PLAN.least, Math.min(PLAN.week, Math.round(x.all * GEN / n))), m = !x.loop ? n : x.loop > PLAN.sec ? GEN : 4;
     return {shots: n, moves: m, rounds: Math.ceil(m / GEN), max: GEN, one: one, clips: clipsOf(j).length};
   }
+  /* ---- 31 Dec 2026 (DECISIONS.md "Every part of a talking video is checked by itself") ----
+     Two finished talking videos came back in which only the first clip fitted its words. The job said "mouth and voice in one go" and took a
+     ticked box as the proof; it never said which words belong to which clip, and never asked how a clip was made. Now the app cuts the words
+     into parts, every part comes by itself with what was looked at (partCheckOf), the server measures its picture and its sound, and the
+     finished video is taken only when every part has passed and it is exactly as long as all of them together. The app cannot see lips: what
+     stands in a check is the assistant's own word, but it has to give moments from the whole part, never one yes for all.
+     aim, most: seconds of a part; apart: picture and sound may differ by that; join: the finished video and its parts; tries: then it stops */
+  var PART = {aim: 12, most: 14, apart: .3, join: .6, tries: 3, moments: 6, shut: 2};
+  function speaks(p) { return isTalk(p) && !isMute(p) && p.flow === 'preview_first' && p.make !== 'photo'; }
+  function apart(film) { return film.seen > 0 && film.heard > 0 && Math.abs(film.seen - film.heard) > PART.apart; }
+  /* a text in pieces of at most n words: whole sentences; a longer one at its commas, then anywhere */
+  function piecesOf(text, n) {
+    var cut = function (v, re) { return (s(v).match(re) || []).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); }, out = [];
+    cut(text, /[\s\S]*?(?:[.!?\u2026]+["\u201c\u201d\u00bb')]*(?=\s|$)|\n+|$)/g).forEach(function (x) {
+      if (tokens(x).length <= n) return out.push(x); var now1 = [];
+      cut(x, /[\s\S]*?(?:[,;:\u2013](?=\s)|$)/g).forEach(function (y) { y.split(' ').forEach(function (w, i, l) { now1.push(w); if (now1.length >= n || i === l.length - 1 && now1.length >= n / 2) { out.push(now1.join(' ')); now1 = []; } }); });
+      if (now1.length) out.push(now1.join(' '));
+    });
+    return out;
+  }
+  /* the parts of an approved talking video: [{n, say, sec}]. No words kept: only how many parts */
+  function sayParts(j) {
+    var p = obj(j) && obj(j.payload) ? j.payload : {}; if (!speaks(p)) return [];
+    var rep = obj(j.reports) && obj(j.reports.preview) ? j.reports.preview : {}, text = s(rep.words) || (p.say === 'typed' ? s(p.text) : ''), all = needOf(j).all, w = tokens(text).length, k = Math.max(1, Math.ceil(all / PART.aim)), l = [], i;
+    if (k > GEN) k = Math.max(GEN, Math.ceil(all / PART.most)); if (!w) { for (i = 1; i <= k; i++) l.push({n: i, say: '', sec: Math.round(all / k)}); return l; }
+    var per = w / Math.max(1, all), pc = piecesOf(text, Math.max(6, Math.floor(PART.aim * per))), len = pc.map(function (x) { return tokens(x).length; }), n = pc.length, best, most = PART.most * per;
+    /* the evenest way to put the pieces into k parts; a part that gets too long: one part more */
+    for (k = Math.min(k, n); k <= n; k++) {
+      best = [[0]]; var from = [], a, b, c;
+      for (a = 1; a <= k; a++) { best[a] = []; from[a] = []; for (b = a; b <= n; b++) { var sum1 = 0; for (c = b - 1; c >= a - 1; c--) { sum1 += len[c]; var before = best[a - 1][c]; if (before === undefined) continue; var v = before + sum1 * sum1; if (best[a][b] === undefined || v < best[a][b]) { best[a][b] = v; from[a][b] = c; } } } }
+      l = []; for (a = k, b = n; a > 0; a--) { c = from[a][b]; l.unshift({n: a, say: pc.slice(c, b).join(' '), sec: Math.max(2, Math.round(len.slice(c, b).reduce(function (x, y) { return x + y; }, 0) / per))}); b = c; }
+      if (k >= 24 || l.every(function (x) { return tokens(x.say).length <= most; })) break;
+    }
+    return l;
+  }
+  /* where the parts stand: only what was checked since the video was sent back counts -> {of, ok, bad, list: [{n, say, sec, ok, tries, why, real}]} or null */
+  function partsNow(j) {
+    var l = sayParts(j); if (!l.length) return null; var rep = obj(j.reports) ? j.reports : {}, ch = obj(rep.checks) ? rep.checks : {}, redo = redoOf(j), since = redo && redo.at ? Date.parse(redo.at) || 0 : 0, cl = clipsOf(j);
+    l.forEach(function (x) { var c = obj(ch[x.n]) && (Date.parse(ch[x.n].at) || 0) >= since ? ch[x.n] : null, f = cl.filter(function (y) { return y.n === x.n; })[0]; x.ok = !!(c && c.ok === true && f); x.tries = c ? +c.tries || 0 : 0; x.why = c && !x.ok ? s(c.why) : ''; x.real = x.ok ? f.sec : 0; });
+    return {of: l.length, ok: l.filter(function (x) { return x.ok; }).length, bad: l.filter(function (x) { return x.tries > 0 && !x.ok; }).map(function (x) { return x.n; }), list: l};
+  }
+  /* the same for the page: only numbers */
+  function partsShort(j) { var x = partsNow(j); return x ? {of: x.of, ok: x.ok, bad: x.bad, passed: x.list.filter(function (y) { return y.ok; }).map(function (y) { return y.n; })} : null; }
+  function partSum(j) { var x = partsNow(j); return x && x.ok === x.of ? Math.round(x.list.reduce(function (a, b) { return a + b.real; }, 0) * 10) / 10 : 0; }
+  /* one part and what the assistant says it saw in it. a: {made, tool, sync, body, saw}; film: what the server measured.
+     -> {missing: [...]} (nothing is kept) or {ok, why, made, tool, sync, saw} for the job. why: apart | sound | tracks | lips | body */
+  function partCheckOf(a, film) {
+    a = obj(a) ? a : {}; film = obj(film) ? film : {}; var miss = [], sec1 = +film.sec || 0, made = /^(together|one|native)$/i.test(s(a.made).trim()) ? 'together' : /^(apart|separate(ly)?|dubbed|lip_?sync(ed)?)$/i.test(s(a.made).trim()) ? 'apart' : '', body = /^(yes|true|1)$/i.test(s(a.body).trim()) ? 'yes' : /^(no|false|0)$/i.test(s(a.body).trim()) ? 'no' : '', tool = plainOf(a.tool, 60), saw = plainOf(a.saw, 200), seen = {}, l = [];
+    s(a.sync).split(/[,;|\s]+/).forEach(function (x) { var m = /^(\d{1,3}(?:\.\d+)?)s?:(open|shut):(open|shut)$/i.exec(x), at = m ? Math.round(+m[1] * 10) / 10 : -1; if (!m || seen[at] || sec1 && at > sec1) return; seen[at] = 1; l.push([at, m[2].toLowerCase(), m[3].toLowerCase()]); });
+    l.sort(function (x, y) { return x[0] - y[0]; }); l = l.slice(0, 40);
+    var out = {made: made, tool: tool, sync: l, saw: saw}, fail = function (k) { out.ok = false; out.why = k; return out; };
+    if (made === 'apart') return fail('apart'); if (film.whole && !film.sound) return fail('sound'); if (apart(film)) return fail('tracks');
+    if (l.some(function (x) { return x[1] !== x[2]; })) return fail('lips'); if (body === 'no') return fail('body');
+    if (!made) miss.push('made'); if (!tool) miss.push('tool'); if (!body) miss.push('body'); if (saw.length < 10) miss.push('saw');
+    var third = function (i) { return !sec1 || l.some(function (x) { return x[0] >= sec1 * i / 3 && x[0] <= sec1 * (i + 1) / 3; }); }, shut = l.filter(function (x) { return x[1] === 'shut'; }).length;
+    if (l.length < PART.moments || shut < PART.shut || l.length - shut < PART.shut || !third(0) || !third(1) || !third(2)) miss.push('sync');
+    if (miss.length) return {missing: miss}; out.ok = true; out.why = ''; return out;
+  }
+  var PARTSAY = {apart: 'its speech and its picture were not made in one generation', sound: 'it has no sound', tracks: 'its picture and its sound are not equally long, so one of them was cut or re-timed alone', lips: 'the mouth does not do what the voice does at every moment you looked at', body: 'the body does not move like somebody who says these words'};
+  function partHow() {
+    return 'made=together (its speech and its picture came out of ONE generation; else made=apart) &tool=<the video tool, its model and the setting that lets it speak> &sync=<at least ' + PART.moments + ' moments as second:voice:mouth, for example 0.8:open:open,2.1:shut:shut; voice is open on a wide vowel (a, o, e) and shut in a pause or on m, b, p; mouth is what the frame of that moment shows; moments from the first, the middle and the last third, at least ' + PART.shut + ' of them shut> &body=yes (hands, head and face move like somebody who says these very words; else body=no) &saw=<one sentence: what they do in this part>';
+  }
+  function partAsk(miss) {
+    return 'Not taken without a real look. Take the frames of this part at the moments where the voice is clearly open or clearly shut (its loudness and the words show them), compare the mouth, then send the part again with ' + partHow() + '. Missing: ' + miss.join(', ') + '. Its sound being its own sound is no proof that the lips fit.';
+  }
+  function partSay(r, x, of) {      /* r: the check, x: its part with the tries so far */
+    if (r.ok) return 'Part ' + x.n + ' of ' + of + ' has passed.'; var n = +x.tries || 1;
+    return 'Part ' + x.n + ' of ' + of + ' is not taken: ' + PARTSAY[r.why] + '. ' + (n >= PART.tries ? 'That was try ' + n + '. Stop here: open tell_progress with stage=stuck and why=<one plain sentence: which part does not fit and what your video tool cannot do>. Never send a patched one.' : 'Generate this part anew, speech and picture in one generation, only with its own words. Never repair it in the cut, never lay a sound over it.');
+  }
   /* the assistant says it stopped because of a limit of its video tool, in its own words, in whatever language -> 'six' (6 in one request),
      'hour' (so many in an hour), or ''. Neither is "has stopped". HOUR is measured, not official: on 31 Dec 2026 the 11th video within an
      hour was refused (video_hourly_limit_exceeded); nobody publishes the number, so the app reacts to the words, not to the count */
@@ -401,7 +473,7 @@ const module = { exports: {} };
     return r || o.short ? o : null;
   }
   /* what the page has to know about the seconds of one video: how long, what it uses, and the way that uses less (can: 'loop' | 'short') */
-  function secOf(j) { var n = needOf(j), x6 = sixOf(j), p = obj(j && j.payload) ? j.payload : {}; return {all: n.all, need: n.need, loop: n.loop, can: n.all <= PLAN.sec || p.flow !== 'preview_first' ? '' : isTalk(p) ? (isMute(p) ? '' : 'short') : 'loop', sound: redoNeed(j, ['sound']), phone: redoNeed(j, ['phone']), six: x6}; }
+  function secOf(j) { var n = needOf(j), x6 = sixOf(j), p = obj(j && j.payload) ? j.payload : {}; return {all: n.all, need: n.need, loop: n.loop, can: n.all <= PLAN.sec || p.flow !== 'preview_first' ? '' : isTalk(p) ? (isMute(p) ? '' : 'short') : 'loop', sound: redoNeed(j, ['sound']), phone: redoNeed(j, ['phone']), six: x6, parts: sayParts(j).length}; }
   function againOf(j) {
     var x = changeOf(j); if (!x || (j.state !== 'queued' && j.state !== 'working')) return null; var o = {}, l = [], p = obj(j.payload) ? j.payload : {}, w = Array.isArray(x.why) ? x.why : [];
     if (+x.short > 0) l.push('They want it shorter: about ' + (+x.short) + ' seconds in all, so that it fits their week of video seconds. Keep the first sentence, the point and the ending, leave out whole sentences. The picture stays as it is if nothing else is said.');
@@ -500,7 +572,7 @@ const module = { exports: {} };
      approved job has a page of its own: what was approved, by whom and what that covers, every approved file with an address, the exact
      words, the voice, and what the finished video has to be. Facts only, short, nothing about keys. The same comes with statusDoc and
      with the tools (officialItem). */
-  var REDO = {max: 5, again: 8 /* previews cost no video seconds */, note: 300, why: ['look', 'phone', 'sound', 'other']};
+  var REDO = {max: 5, again: 8 /* previews cost no video seconds */, note: 300, why: ['look', 'lips', 'phone', 'sound', 'other']};      /* 31 Dec 2026: lips */
   /* 31 Dec 2026 (Emmanuel: "let's just have [it] check if the images are all correct and logical ... without the human having to interact", and
      "they don't like how it sounds ... make it talk a bit more slower, or a bit more charismatic ... or he says this word wrong"): what else can be
      asked of a preview. pics: every picture is looked at again; voice: only the voice, the pictures stay; tune: how it should sound */
@@ -549,10 +621,14 @@ const module = { exports: {} };
     var talk = isTalk(p), mute = isMute(p), n = phoneShot(p), busy = '"Busy" means: wait a minute and ask for only that clip again, shorter; the others go on.';
     return (talk ? ['IMAGE TO VIDEO. The approved picture is the FIRST FRAME. The same person, clothes, place and light to the end. Never make new sheets of the person or the place, never invent a scene.',
         mute ? 'NOBODY SPEAKS: say in every prompt that the person is silent and the lips form no words. No voice and no music on it. ' + (p.burn === false ? 'No text and not one letter in it: the person puts it on themselves. Send the text beside it: &words=<approved_material.screen_text, or the finished text of the preview>.' : 'Generate it WITHOUT any text, then lay approved_material.screen_text over it in the cut, exactly where it stands in preview_video.')
-          : 'THE PERSON SPEAKS IN THE VIDEO: your video generation makes mouth and voice in one go, with approved_material.spoken_words and approved_material.voice.describe word for word in the prompt. Never lay the sound of the preview over it and never lip-sync to it.',
+          : 'THE PERSON SPEAKS IN THE VIDEO: every clip comes out of ONE generation that makes picture and speech together, so that the words drive lips, face, hands and body. Use the video generation that lets a person say a given line, started from the picture, with its sound or dialogue switched on: the words of the part in quotation marks in the prompt, then approved_material.voice.describe word for word and how they move while saying it. The same tool and the same settings for every part.',
+        mute ? '' : 'NEVER: a silent or moving picture with speech added, a voice made apart and laid over it, the sound of the preview, a tool that lip-syncs a finished clip, or "extend" on a clip that is done. Your video generation cannot speak from a picture? Say so with stage=stuck; do not send something put together.',
+        mute ? '' : 'THE PARTS are cut for you: "parts" says which words belong to which clip. Each prompt holds only the words of its own part, never the whole text. Make part 1 and check it, then part 2: a good first part proves nothing about the second. Only when both pass, make the others.',
         !mute && (a.stills || []).length > 1 ? 'THE B-ROLLS: the stills after still-1 are pictures laid over the talking, not clips. Put each where it lies in preview_video, just as long, full frame, with a slow push in, while the voice goes on under it. Do not generate video for them.' : '',
-        'AT MOST ' + GEN + ' CLIPS FOR ALL OF IT: your video tool starts no more in one request. A long text means longer clips, not more of them.',
-        'Longer than one clip? ' + (mute ? '' : 'Cut the words at the ends of sentences, ') + (mute ? 'Begin' : 'begin') + ' each clip with the approved picture or the last frame of the clip before, and ask for every clip on its own. ' + busy + ' A clip that failed 4 times' + (mute ? '' : ', or a video generation that cannot speak') + ': say so with stage=stuck.']
+        mute ? 'AT MOST ' + GEN + ' CLIPS FOR ALL OF IT: your video tool starts no more in one request. A long text means longer clips, not more of them.' : 'Your video tool starts at most ' + GEN + ' videos in one request, tries counted too. Refused with video_request_limit_exceeded? Go on by yourself in a clean new request. Refused with video_hourly_limit_exceeded? stage=stuck with that word and left_minutes=65, then come back by yourself.',
+        mute ? 'Longer than one clip? Begin each clip with the approved picture or the last frame of the clip before, and ask for every clip on its own. ' + busy + ' A clip that failed 4 times: say so with stage=stuck.' : 'Every part begins with the approved picture, or with the last frame of the part before if the mouth is shut there. Ask for every part on its own. ' + busy,
+        mute ? '' : 'CHECK EVERY PART BEFORE YOU USE IT, the last one as strictly as the first, and send it with what you saw ("parts" says how). It does not fit? Generate that part anew; it is never repaired in the cut.',
+        mute ? '' : 'JOIN THE PARTS WHOLE, picture and sound of each part together: ffmpeg with one -i for each part and -filter_complex "[0:v]scale=1080:1920,fps=30,setsar=1[v0];[1:v]scale=1080:1920,fps=30,setsar=1[v1];[v0][0:a][v1][1:a]concat=n=2:v=1:a=1[v][a]" for two parts, and so on. Never stretch, squeeze, trim or re-time a picture without its sound. Is the length not right? Then a part is generated anew.']
       : ['IMAGE TO VIDEO. Every picture in approved_material.stills is the FIRST FRAME of its shot, in this order. Person, clothes, kitchen, plate and light stay as in the picture. Never make new sheets of the person, the dish or the place, never invent a scene.',
         n ? 'Shot ' + n + ' is the phone: animate that picture as it is, with hardly any movement. Never lay a screen over it.' : '',
         +p.loop > 0 ? 'ONLY ' + (+p.loop) + ' SECONDS OF IT ARE GENERATED, in all: ' + (+p.loop > PLAN.sec ? 'at most ' + GEN + ' clips of about 5 seconds, one shot each' : '3 clips of 5 seconds, or 4 shorter ones') + '. Take the shots where moving counts most: the first one, hands at work, the last one. Each asked for on its own, from its approved picture. ' + busy : 'ONE SHOT, ONE SHORT CLIP, as long as in preview_video (3 to 5 seconds), each asked for on its own, at most ' + GEN + ' at once. ' + busy,
@@ -562,7 +638,7 @@ const module = { exports: {} };
         +p.loop > 0 ? 'EVERY OTHER SHOT stays its approved picture, with the slow push of the preview. A clip may come a second time, cut at another moment. Every shot keeps its place and its length from preview_video. Count the pictures that stayed still in stills_used.' : '',
         'A clip failed 4 times? Take its approved picture with a slow push in and count it in stills_used. The video always gets finished.',
         'THE SOUND: approved_material.spoken_words in approved_material.voice, told over the pictures: nobody in them speaks. You may take the sound of preview_video as it is.'])
-      .concat(['THE CUT: ' + (talk ? '' : 'order and lengths as in preview_video, hard cuts, no captions. ') + officialFile(p, a),
+      .concat(['THE CUT: ' + (talk ? '' : 'order and lengths as in preview_video, hard cuts, no captions. ') + (talk && !mute ? officialFile(p, a).replace('as long as the voice (', 'exactly as long as all parts together (') : officialFile(p, a)),
         'NOW, IN THIS CHAT. Not later and not by a scheduled task, unless you have tried that such a task can make videos.',
         'One finished video. No single clips into the chat, one overview picture at most.']).filter(Boolean);
   }
@@ -570,11 +646,12 @@ const module = { exports: {} };
   function fixOf(j, u) {
     var r = redoOf(j); if (!r) return null; var p = j.payload, a = obj(j.approved) ? j.approved : {}, n = phoneShot(p), mute = isMute(p), is = function (k) { return r.why.indexOf(k) >= 0; }, l = [], o = {};
     if (is('look')) l.push(isTalk(p) ? 'It does not look like the approved picture. Make it anew with that picture as the first frame: the same person, clothes, place and light to the end.' : 'Shots do not look like the approved pictures. Put the_video_before beside approved_material.stills, shot by shot: a shot with another person, other clothes, another kitchen or another plate is made anew from its approved still as the first frame. The ones that match stay.');
+    if (is('lips') && speaks(p)) l.push('LIPS OR MOVEMENT DO NOT FIT THE WORDS. Your person saw it, so an earlier "checked" was wrong. Cutting it again does not help: the parts themselves are wrong. Generate every part anew that does not pass a real check now, speech and picture in one generation; expect that to be all of them after the first.');
     if (is('phone')) l.push(n ? 'The phone in shot ' + n + ' looks wrong. ' + (r.why.length === 1 ? 'Make only shot ' + n + ' anew. ' : 'Make that shot anew. ') + 'Look at still-' + n + ' first: is a screen pasted into it (flat, an edge, a dark strip)? Then make that one picture anew in one go, with app_picture as a reference: hand, phone, screen and light in one scene, the screen filled from edge to edge. Animate it with hardly any movement, lay nothing over it, and send the new picture too (new_picture).' : 'The phone in it looks wrong: hand, phone, screen and light belong to one picture, nothing laid over it.');
     if (is('sound')) l.push(mute ? 'The text is wrong: approved_material.screen_text, letter by letter, where it stands in preview_video. The pictures stay.' : 'The text or the voice is wrong: approved_material.spoken_words word for word in approved_material.voice, from the first to the last.' + (isTalk(p) ? '' : ' The pictures stay.'));
     if (is('other') && !r.note) l.push('Something else is wrong and they did not say what: ask them that one question.');
     if (l.length) o.what = l; if (r.note) o.in_their_words = s(r.note); if (is('phone') && n) { o.app_picture = obj(p.app) ? s(p.app.picture) : ''; o.new_picture = u ? u + '/put' + (j.only ? '?' : '?job=' + encodeURIComponent(s(j.id)) + '&') + 'name=still-' + n + '.png, then ' + u + '/done' + (j.only ? '?' : '?job=' + encodeURIComponent(s(j.id)) + '&') + 'uploaded=still-' + n + '.png' : 'upload_start with the filename still-' + n + '.png'; if (r.why.length === 1) o.only_shots = [n]; }
-    o.keep = 'Everything else stays exactly as it is: use the clips you have, or cut them out of the_video_before.'; if (obj(a.official)) o.the_video_before = fileAt(j, u)(a.official); return o;
+    o.keep = speaks(p) ? 'The person, the place, the words and the voice stay. Every part is checked anew and sent again, also one that you keep. Never cut parts out of the_video_before.' : 'Everything else stays exactly as it is: use the clips you have, or cut them out of the_video_before.'; if (obj(a.official)) o.the_video_before = fileAt(j, u)(a.official); return o;
   }
   /* everything about finishing an approved video. u: the job's own address, or '' for the tools */
   function officialPart(u, j) {
@@ -593,6 +670,16 @@ const module = { exports: {} };
       o.clips = {here: cl.map(function (c) { return {shot: c.n, seconds: c.sec, url: at1({name: c.name, url: s(obj(a.clips) && a.clips[c.name])})}; }), rule: 'Send every clip the moment it is finished, before you ask for the next round' + (cl.length ? '. The ones in "here" are made: never make them again' : '') + '. Clips of this video you made earlier and never sent: send them first, they cost nothing.',
         send: u ? u + '/put' + jq + 'name=clip-<shot number>.mp4, then ' + u + '/done' + jq + 'uploaded=clip-<shot number>.mp4 (or kind=clip&name=clip-<shot number>.mp4&video_url=<address>)' : 'upload_start (kind "video", filename "clip-<shot number>.mp4"), PUT the bytes, then upload_complete with that file'};
       if (all1) { o.clips.missing = want; o.clips.this_round = fix ? undefined : want.slice(0, GEN); if (fix) { delete o.clips.missing; delete o.clips.this_round; } else if (!want.length) o.clips.now = 'Every clip is here. Generate nothing: cut them together on your own computer with the voice, and send official.mp4.'; }
+    }
+    /* 31 Dec 2026: the parts of a talking video, each with its own words and its own check */
+    var ps = partsNow(j);
+    if (ps) {
+      var at2 = fileAt(j, u), open2 = ps.list.filter(function (x) { return !x.ok; });
+      o.parts = {list: ps.list.map(function (x) { var y = {part: x.n, say: x.say || 'its share of the words of preview_video', seconds: 'about ' + x.sec}; if (x.ok) { y.passed = true; y.seconds = x.real; y.url = at2({name: 'clip-' + x.n + '.mp4', url: s(obj(a.clips) && a.clips['clip-' + x.n + '.mp4'])}); } else if (x.tries) { y.tries = x.tries; y.not_taken = PARTSAY[x.why] || x.why; } return y; }),
+        send_each: u ? u + '/put' + jq + 'name=clip-<part>.mp4, then ' + u + '/done' + jq + 'uploaded=clip-<part>.mp4 (or kind=clip&name=clip-<part>.mp4&video_url=<address>), one part at a time, with ' + partHow() : 'upload_start (kind "video", filename "clip-<part>.mp4"), PUT the bytes, then upload_complete with that one file and part_check',
+        missing: open2.map(function (x) { return x.n; }), rule: 'The finished video is taken only when every part has passed. A part that fails is generated anew even if that goes over video_seconds, at most ' + PART.tries + ' tries each; your person was told so before the yes. No seconds left on the plan? stage=stuck.'};
+      if (!open2.length) o.parts.now = 'Every part has passed. Generate nothing: join them whole and send official.mp4.';
+      if (nd) o.video_seconds.why = o.video_seconds.why.replace('No tests, no spare takes, no longer version.', 'No spare takes, no longer version; only a part that failed its check is made again.');
     }
     var used = '&images=<pictures you generated>&videos=<videos you generated>&video_seconds=<seconds of video you generated, every try counted>' + (isTalk(p) ? '' : '&stills_used=<shots that stayed a still>') + ', and credits= and money= only if you know them';
     o.send_back = u ? {by_address: u + '/done' + jq + 'kind=official&video_url=', or_upload: u + '/put' + jq + 'name=official.mp4', then: u + '/done' + jq + 'kind=official&uploaded=official.mp4', needs: '&checked=<the keys of check_official you can honestly answer with yes, with commas: all ' + oc.length + ' are needed>', add: used}
@@ -625,7 +712,7 @@ const module = { exports: {} };
       '5. Send every picture back as soon as it is right (send_back.stills), BEFORE you encode anything: your person sees them in the app while you go on.',
       '6. Now encode the preview exactly as payload.encode says (' + FILM.minutes + ' minutes at most, under ' + FILM.aimMb + ' MB) and send it with send_back.preview. A preview that was not checked is not taken' + (mute ? '' : ', nor one without its spoken words (words=): the official video is spoken from exactly them') + '. An answer with "ok": false names what is wrong in "error": the job is still open, put it right and send it again. Cut off in the middle? where_it_stands lists the files that are here already: go on from there.',
       '7. Then keep looking at wait_for_ok, by yourself and in the background, until it says approved. It answers the moment your person taps Approve, or after ' + PASS.hold + ' seconds: open it again at once for ten minutes, then once a minute for two hours, then every five minutes. Tell them once: "Your free preview is in LOWiSPIKE. Tap Approve there and I go on by myself." They send you nothing: no new link and no message. Only if you cannot work in the background, ask them to write "go on" here after the tap.',
-      '8. When it says approved, that answer (and this page, opened again) lists the approved files, the words and what the finished video has to be. Make it at once, in this chat, with your real video generation, telling the progress again, and send it back with send_back.official.' + (mute ? ' Nobody speaks in it: no voice, no lip movement as if talking.' : talk ? ' The person speaks IN the video: your video generation makes mouth and voice in one go. Never lay the preview\u2019s sound over it and never lip-sync.' : ''),
+      '8. When it says approved, that answer (and this page, opened again) lists the approved files, the words and what the finished video has to be. Make it at once, in this chat, with your real video generation, telling the progress again, and send it back with send_back.official.' + (mute ? ' Nobody speaks in it: no voice, no lip movement as if talking.' : talk ? ' The person speaks IN the video: your video generation makes mouth and voice in one go. Never lay the preview\u2019s sound over it and never lip-sync. It goes part by part: every part is checked and sent by itself first.' : ''),
       '9. Tell your person in one sentence: "Done. Your video is in LOWiSPIKE." Never post it: they post it themselves.'];
   }
   /* the page an assistant reads at the pass: plain sentences and the jobs, nothing it has to guess.
@@ -992,6 +1079,7 @@ const module = { exports: {} };
           video_url: {type: 'string', maxLength: 2000, description: 'Instead of files: the https address of the finished MP4.'}, image_urls: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 2000}},
           image_names: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 80}, description: 'Names for image_urls in the same order: still-1.png, still-2.png, source-card.png, collage.png.'},
           checked: {type: 'array', maxItems: 12, items: {type: 'string', enum: ['person', 'hands', 'food', 'order', 'location', 'place', 'framing', 'behaviour', 'clothes', 'no_magic_props', 'real', 'speech', 'words', 'voice', 'text', 'silent', 'phone', 'broll', 'row', 'details', 'pictures', 'whole']}, description: 'The questions you answered with yes after looking: payload.check with a preview, check_official with the official video. Without them it is not taken.'},
+          part_check: {type: 'object', description: 'With one clip-<part>.mp4 of a talking video: what you saw in it. made: together when speech and picture came out of one generation. sync: at least ' + PART.moments + ' moments "second:voice:mouth", e.g. "0.8:open:open,2.1:shut:shut", from the whole part. body: yes when the movement fits the words. saw: one sentence.', properties: {made: {type: 'string', enum: ['together', 'apart']}, tool: {type: 'string', maxLength: 60}, sync: {type: 'string', maxLength: 900}, body: {type: 'string', enum: ['yes', 'no']}, saw: {type: 'string', maxLength: 200}}, additionalProperties: false},
           images: {type: 'integer', minimum: 0, maximum: 999, description: 'Every picture you generated for this, reference sheets too.'}, videos: {type: 'integer', minimum: 0, maximum: 999, description: 'Videos you generated for this.'}, brolls: {type: 'string', maxLength: 900, description: 'Preview of a talking video: its B-rolls in order, as "0:28 subject | 0:44 subject"; [full] after one that does not fit into the scene.'}, fixed: {type: 'integer', minimum: 0, maximum: 99, description: 'Preview: how many pictures you made again after looking at them.'}, stills_used: {type: 'integer', minimum: 0, maximum: 99, description: 'Official video: shots that stayed a still.'},
           credits: {type: 'string', maxLength: 12, description: 'Your own credits spent. Leave it out when you do not know.'}, money: {type: 'string', maxLength: 12, description: 'Money spent. Leave it out when you do not know.'}, currency: {type: 'string', maxLength: 3}, account: {type: 'string', maxLength: 40, description: 'Whose account you used.'},
           script: {type: 'string', maxLength: LIMITS.id, description: 'The id of the viral script you took.'}, voice: {type: 'string', maxLength: 60, description: 'The name of the voice you used.'}, voice_kind: {type: 'string', enum: ['own', 'fitting'], description: 'own: the person\u2019s own voice, copied from their sample. fitting: a ready voice.'}, voice_id: {type: 'string', maxLength: 100}, words: {type: 'string', maxLength: LIMITS.words, description: 'With a preview that speaks: the whole spoken text, word for word (the official video is spoken from it). When payload.burn is false: the finished text the person puts on the video themselves.'}}, required: ['job_id'], additionalProperties: false},
@@ -1295,8 +1383,8 @@ const module = { exports: {} };
     'With each of the two say what you really used: pictures, videos, on whose account and which voice; credits and money only when you know them. With the preview send the whole spoken text too (words=): the official video is spoken from it. They see it in the app.'];
   /* 29 Dec 2026, night: a finished talking video came back as the preview's sound with lips moved to it. The rule said "the same voice" and
      was read as "the same sound". For a talking video the voice is a NAME; the sound is new and is made together with the picture. */
-  var TALKFLOW = FLOW.map(function (x, i) { return i !== 1 ? x : 'THE OFFICIAL VIDEO only after they approved the preview (the job then says so): the approved picture is its first frame, the words are the same, the voice is the same one by its name. THE SPEECH IS MADE INSIDE THE VIDEO: your video generation lets the person speak, mouth and voice in one go. The preview\u2019s sound only shows which voice it is and how fast it speaks: never lay it (or any other recording) over the video, never lip-sync to it. '
-    + 'Put into every video prompt, word for word: the words spoken in that clip, payload.voice.describe, and how the person behaves. The text is longer than one clip? Cut it at the ends of sentences, begin each clip with the approved picture or the last frame of the clip before, describe the voice with the same sentence every time, then join them. Your video generation cannot speak? Then tell your person so and stop: a lip-synced video is not wanted. Until the approval never start it.'; });
+  var TALKFLOW = FLOW.map(function (x, i) { return i !== 1 ? x : 'THE OFFICIAL VIDEO only after they approved the preview (the job then says so): the approved picture is its first frame, the words are the same, the voice is the same one by its name. THE SPEECH IS MADE INSIDE THE VIDEO: your video generation lets the person speak, mouth and voice in one go: one generation makes picture and speech together, so that the words drive lips, face and body. The preview\u2019s sound only shows which voice it is and how fast it speaks: never lay it (or any other recording) over the video, never lip-sync to it. '
+    + 'The approved job cuts the words into parts. Every part is one clip. Put into its prompt, word for word: the words spoken in that clip, payload.voice.describe, and how the person behaves; describe the voice with the same sentence every time. Every part is checked by itself, lips and movement against its own speech, and made anew if it does not fit. A good first part proves nothing about the others. The parts are joined whole, never re-timed. Your video generation cannot speak? Then tell your person so and stop: a lip-synced video is not wanted. Until the approval never start it.'; });
   /* 30 Dec 2026: the silent sort (isMute). The text is always laid on in the cut: picture and video generators misspell letters. */
   function muteFlow(burn) {
     return FLOW.map(function (x, i) {
@@ -1537,7 +1625,7 @@ const module = { exports: {} };
       {key: 'text', ask: p.burn === false ? 'Is there no text and not a single letter laid over the video?' : 'Is it the text of the approved preview, every word right, in the same place, easy to read and clear of the eyes, for the whole video?'},
       {key: 'person', ask: 'Is it the same person in the same clothes and the same place as in the approved picture, all the way through?'},
       lk ? {key: 'behaviour', ask: 'Does the person do what the source card says, in the same order and at about the same moments? The same KIND, never the reference person.'} : null].filter(Boolean);
-    return [{key: 'speech', ask: 'Was the speech made inside the video, mouth and voice in one go? Nothing laid over it, nothing lip-synced to a recording?'},
+    return [{key: 'speech', ask: 'Watch the joined video with its sound, the last part as carefully as the first: do lips, face and hands fit the words in every part? Speech and picture of each part from one generation, nothing laid over it, nothing re-timed?'},
       {key: 'words', ask: 'Are the spoken words those of the approved preview, all of them, nothing added, swallowed or said twice?'},
       {key: 'voice', ask: 'Is it one and the same voice from the first clip to the last, and does it sound like the one in the approved preview?'},
       {key: 'person', ask: 'Is it the same person in the same clothes and the same place as in the approved picture, all the way through?'},
@@ -1741,7 +1829,7 @@ const module = { exports: {} };
     }
     if (name === 'upload_complete') {
       if (!(a.files && a.files.length) && !a.video_url && !(a.image_urls && a.image_urls.length)) return Promise.resolve({error: 'Name what you send: files (paths from upload_start), or video_url / image_urls.'});
-      return st.deliver(s(a.job_id), {said: a.phase, files: a.files || [], video: s(a.video_url), images: a.image_urls || [], names: a.image_names || [], checked: a.checked || [], report: reportOf(a)}).then(function (r) {
+      return st.deliver(s(a.job_id), {part: a.part_check, said: a.phase, files: a.files || [], video: s(a.video_url), images: a.image_urls || [], names: a.image_names || [], checked: a.checked || [], report: reportOf(a)}).then(function (r) {
         if (!r || r.error) return {error: r && r.error === 'not_approved' ? 'Not taken: the creator has not approved the preview yet. Ask them to tap Approve in LOWiSPIKE, then look with job_status.' : r && r.why ? r.why : 'That job or those files were not found. Upload with upload_start first, then complete with the exact paths.'};
         return {data: {ready: true, job_id: s(a.job_id), state: r.state, now: r.now, message: r.say}};
       });
@@ -2053,6 +2141,11 @@ const module = { exports: {} };
     /* the same day: a finished video that is not right goes back with one tap */
     rdGo: ['Something is wrong', 'Etwas stimmt nicht', 'Algo no está bien'], rdQ: ['What is wrong?', 'Was stimmt nicht?', '¿Qué está mal?'],
     rd_look: ['It looks different from the preview', 'Es sieht anders aus als die Vorschau', 'Se ve distinto de la vista previa'], rd_phone: ['The phone looks wrong', 'Das Handy sieht falsch aus', 'El móvil se ve mal'],
+    rd_lips: ['Lips or movement do not fit the words', 'Lippen oder Bewegung passen nicht zum Text', 'Los labios o los gestos no encajan con las palabras'],
+    ptAsk: ['It is made in {a} parts, and {n} checks in each one that the lips fit the words. A part that does not fit is made again and uses its seconds again.', 'Es entsteht in {a} Teilen, und {n} prüft in jedem, ob die Lippen zum Text passen. Ein Teil, der nicht passt, wird neu gemacht und braucht seine Sekunden noch einmal.', 'Se hace en {a} partes, y {n} revisa en cada una que los labios encajen con las palabras. Una parte que no encaja se rehace y gasta otra vez sus segundos.'],
+    ptT: ['The parts so far', 'Die Teile bis jetzt', 'Las partes hasta ahora'], ptOk: ['{n} has checked {d} of {a} parts: the lips fit.', '{n} hat {d} von {a} Teilen geprüft: Die Lippen passen.', '{n} ha revisado {d} de {a} partes: los labios encajan.'],
+    ptBad: ['Part {i} did not fit and is made again.', 'Teil {i} hat nicht gepasst und wird neu gemacht.', 'La parte {i} no encajaba y se rehace.'], ptPlay: ['Play part {i}', 'Teil {i} abspielen', 'Reproducir la parte {i}'],
+    rdParts: ['Every part is checked anew. What does not fit is made again.', 'Jeder Teil wird neu geprüft. Was nicht passt, wird neu gemacht.', 'Se revisa cada parte de nuevo. Lo que no encaja se rehace.'],
     rd_sound: ['Text or voice is wrong', 'Text oder Stimme stimmt nicht', 'El texto o la voz no está bien'], rd_other: ['Something else', 'Etwas anderes', 'Otra cosa'],
     rdNote: ['Say it in a few words', 'Sag es in ein paar Worten', 'Dilo en pocas palabras'], rdAgain: ['Make it again', 'Nochmal machen', 'Hacerlo otra vez'],
     rdKeep: ['Only this is made again. The rest stays as it is.', 'Nur das wird neu gemacht. Der Rest bleibt, wie er ist.', 'Solo se rehace esto. Lo demás se queda como está.'],
@@ -2318,7 +2411,8 @@ const module = { exports: {} };
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     WORKS: WORKS, askItem: askItem, workDoc: workDoc, answerOf: answerOf, lineOf: lineOf, WORK_SAY: WORK_SAY, tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
     SCAN: SCAN, scanOf: scanOf, scanNames: scanNames, scanFiles: scanFiles, notesOf: notesOf, detailsOf: detailsOf, sheetSay: sheetSay, talkOf: talkOf, talkSay: talkSay, TALKS: TALKS, tongueName: tongueName,
-    AGAIN: AGAIN, toldSay: toldSay, ROLL: ROLL, rollMax: rollMax, rollTip: rollTip, rollN: rollN, brollPlan: brollPlan, brollList: brollList, subjectOf: subjectOf, find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, GEN: GEN, CLIP: CLIP, clipsOf: clipsOf, HOUR: HOUR, sixOf: sixOf, capOf: capOf, headOf: headOf, newsOf: newsOf, usedOf: usedOf, hmOf: hmOf, againOf: againOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, stepOf: stepOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    PART: PART, speaks: speaks, sayParts: sayParts, partsNow: partsNow, partsShort: partsShort, partSum: partSum, partCheckOf: partCheckOf, partAsk: partAsk, partSay: partSay,
+    AGAIN: AGAIN, toldSay: toldSay, ROLL: ROLL, rollMax: rollMax, rollTip: rollTip, rollN: rollN, brollPlan: brollPlan, brollList: brollList, subjectOf: subjectOf, find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, GEN: GEN, CLIP: CLIP, clipsOf: clipsOf, HOUR: HOUR, sixOf: sixOf, capOf: capOf, headOf: headOf, newsOf: newsOf, usedOf: usedOf, hmOf: hmOf, againOf: againOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, stepOf: stepOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, sayParts: sayParts, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);
 

@@ -7,7 +7,7 @@
    pictures, voices and videos look like. Fixture people only. */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const CC = require('../studio/connect-core.js'), RX = require('../studio/remix-core.js'), { world, withWorld, sendStills, CHECKED, WORDS, LENA, BASE, mp4 } = require('./studio-world.cjs');
+const CC = require('../studio/connect-core.js'), RX = require('../studio/remix-core.js'), { world, withWorld, sendStills, CHECKED, WORDS, LENA, BASE, mp4, sendParts } = require('./studio-world.cjs');
 const ME = R('studio/me.js'), HO = R('studio/handoff.js'), FN = R('supabase/functions/studio-mcp/index.ts'), SQL = R('supabase/tx/studio_me_place_20261229.sql'), WEB = 'https://cdn.lena-kocht.example', enc = encodeURIComponent, all = j => j.rules.join('\n');
 const KIT = { id: 'p-0a1b2c3d', kind: 'kitchen', style: '', photos: ['place-0a1b2c3d.jpg', 'place-1a2b3c4d.jpg'] }, CAR = { id: 'p-1a2b3c4d', kind: 'car', style: 'night', photos: [] }, GYM = { id: 'p-2a2b3c4d', kind: 'gym', style: '', photos: ['place-2a2b3c4d.jpg'] };
 const WHO = { photos: ['photo-0a1b2c3d.jpg'], voice: { who: 'woman', type: '' }, places: [KIT, CAR], place: KIT.id }, LINK = 'https://www.tiktok.com/@tom/video/7000000000000000001';
@@ -95,7 +95,9 @@ test('the function: a finished talking video is not taken before somebody watche
   const db = world(); db.web['/talk.mp4'] = [mp4({ sec: 16 }), 'video/mp4']; await withWorld(db, async ({ app, get }) => {
     const id = (await app('session.lena.x', TALK)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job: id })).j.url; await get(P); await sendStills(db, get, P, id, 1); const v = '&video_url=' + enc(WEB + '/talk.mp4');
     let r = await get(P + '/done?job=' + id + '&kind=preview&checked=person,place,framing,behaviour,broll,no_magic_props,clothes,real&words=' + enc(WORDS) /* 30 Dec 2026: with its words */ + v); assert.equal(r.status, 200, JSON.stringify(r.j)); await app('session.lena.x', { action: 'job_approve', id }); const s = (await get(P + '/status?job=' + id)).j; assert.deepEqual(s.check_official.map(c => c.key), ['speech', 'words', 'voice', 'person', 'no_magic_props', 'behaviour']); /* 30 Dec 2026: the keys stand with their questions, the address no longer holds the yes to all of them. Before: the whole list, ready to copy. */ assert.match(s.send_back.needs, /^&checked=<the keys of check_official you can honestly answer with yes, with commas: all 6 are needed>/);
-    r = await get(P + '/done?job=' + id + '&kind=official' + v); assert.equal(r.status, 409); assert.equal(r.j.questions.length, 6) /* 31 Dec 2026 (late): 'no_magic_props'. Before: without it. */; assert.match(r.j.note, /Watch the whole video with its sound/); assert.equal(db.jobs[0].state, 'approved');
+    r = await get(P + '/done?job=' + id + '&kind=official' + v); assert.equal(r.status, 422) /* 31 Dec 2026: the parts are asked for first. Before: 409 */; await sendParts(db, get, P, id, 16); r = await get(P + '/done?job=' + id + '&kind=official' + v); assert.equal(r.status, 409); assert.equal(r.j.questions.length, 6) /* 31 Dec 2026 (late): 'no_magic_props'. Before: without it. */; assert.match(r.j.note, /Watch the whole video with its sound/); assert.equal(db.jobs[0].state, 'approved');
+    /* 31 Dec 2026 (DECISIONS.md "Every part of a talking video is checked by itself"): every part comes and passes first. Before: the ticked list was enough. */
+    r = await get(P + '/done?job=' + id + '&kind=official&checked=speech,words,voice,person,no_magic_props,behaviour' + v); assert.equal(r.status, 200); db.jobs[0].state = 'approved';
     r = await get(P + '/done?job=' + id + '&kind=official&checked=speech,words,voice,person,no_magic_props,behaviour' + v); assert.equal(r.status, 200); assert.equal(r.j.state, 'official_ready');
   });
 });

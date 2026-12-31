@@ -45,11 +45,13 @@ test('the planets are the galaxy\'s own worlds, where the ride sees them, in the
 
 test('pulled into a world she flies free; close to a stream, or with a tap on one or on the arrow, the stream takes her back', () => {
     const pi = body('pullIn'), ar = body('arrive'), fl = body('flyTick');
-    assert.ok(pi.includes('end: w.c.clone().addScaledVector(tmp, w.r * .45)') && pi.includes("SND('pull')"), 'into the world, past its glass');
+    /* 31 Dec 2026: a place from inside the body stands in the middle of the world (inside-worlds.js), so she arrives a little further out to see it whole; still past the glass (.9 of its radius at most). Without a place: .45 as before. */
+    assert.ok(pi.includes('end: w.c.clone().addScaledVector(tmp, pc ? Math.min(w.r * .9, pc.S * 2.7) : w.r * .45)') && pi.includes("SND('pull')"), 'into the world, past its glass');
+    for (const r of [30, 68.7, 113, 257]) { const S = Math.min(34, Math.max(9, r * .3)), at = Math.min(r * .9, S * 2.7); assert.ok(at < r && at > S * 1.9, 'inside the glass and in front of the place, world of ' + r); }
     assert.ok(ar.includes("G.mode = 'fly';") && ar.includes("G.mode = 'ride'; G.inW = null; G.k = p.k; G.s = p.s;"), 'a world gives free flight, a stream the ride again');
     assert.ok(fl.includes('if (n.d < 24 && G.t - G.flyT > .8 && !homeward) { toStream(n);'), 'near a stream it takes her (10 Dec: not on her way back into his home)');
     assert.ok(fl.includes('if (n && n.d > 1400 && !G.inW) {'), 'lost far out in the open she turns back; inside a world she is free');
-    assert.ok(fl.includes('const tgt = boost ? 95 : 30;'), 'hold her to fly fast');
+    assert.ok(fl.includes('const tgt = boost ? 95 : inPlace() ? clamp(PLC.S * .42, 6, 14) : 30;'), 'hold her to fly fast (31 Dec 2026: near a place inside a world she goes slowly to look; holding her is fast everywhere)');
     assert.ok(sr.includes("if (G.mode === 'fly' || G.mode === 'view') { drag.dx += dx / Math.min(vw, 520); drag.dy += dy / Math.min(vh, 760);"), 'in flight a drag steers every way');
     assert.ok(sr.includes("if (!G || (G.mode !== 'ride' && G.mode !== 'fly' && G.mode !== 'view')) return;") && sr.includes("else if (k === ' ') { if (!e.repeat && G.mode === 'ride') jump(); }"), 'keys steer in flight too');
     assert.ok(sr.includes("'<button type=\"button\" class=\"lr-way\" data-no-bx hidden>' + ICON.way + '</button>'") && sr.includes("u.way.setAttribute('aria-label', TX.way)"), 'the arrow is a real, named button');

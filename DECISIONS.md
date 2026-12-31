@@ -6000,3 +6000,16 @@ then when they go into [it], there's not even anything in there ... And then you
 - **What is said is general** ("a lot of it reaches your blood at once"): no number, no promise, nothing about this person's body, no blame.
 - Bloodshot is early software and cannot run inside the app: it makes films ahead of time on a computer. The living 3D world (Home, the ride) stays our own code.
 - `inside-film.js`, `media/inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.
+
+## 31 Dec 2026: the world inside you, inside the game
+
+The owner's words (30 Dec 2026): "We could be using ai videos within our app ui design & better clips for our tutorials or animations & improve our whole game. Really showcasing the metabolic world inside ur body cellular."
+
+- **What was there:** the seven old cell worlds (`body-world-regions.js`) can no longer be reached from today's Home or ride. The ride's planets, the ones you tap to fly to, were empty glass balls.
+- **Now** a place from inside the body stands in every planet of the ride: a cell with its gate and the key (insulin), the net of fiber, working muscle, a blood vessel with sugar coming in a wave. They look like the four films and are drawn live, so your companion flies through them: through the opening gate into the cell, through the net, between the muscles, along the vessel. She slows down to look.
+- One short line on arrival, the film's own title (EN/DE/ES), once per place and ride. No sentence more, no labels, no points: planets still pay nothing. General statements only, never anything about the person's own blood.
+- One place at a time. It is made on the way there and thrown away when she is far; the ride itself loads and draws nothing more. Without `inside-worlds.js` a planet is the glass ball it was.
+- The title "Fiber slows it down" said what is slowed only after the film before it: it is "Fiber slows the sugar" now, in the film too.
+- The ride's hint line stands on a dark box (white words over golden cubes could not be read).
+- Not decided: what happens to the seven old cell worlds nobody can reach (their code still loads; TICKETS.md LS-INSIDE-NEXT).
+- `inside-worlds.js`, `stream-ride.js` (`placeIn`, `placeTick`); `tests/inside-worlds-20261231.test.cjs`.

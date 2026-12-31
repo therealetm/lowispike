@@ -806,9 +806,44 @@ function startPull(o) {
   hintsDrop(); G.pl = o; G.mode = 'pull'; G.air = null; G.boostOn = false; G.jp0 = null; aimS.visible = false;
   pop(p0, 18, CY, tmpN.copy(d0).multiplyScalar(G.v * .5));
 }
+/* ---------- the world inside your body, inside the planets (31 Dec 2026, inside-worlds.js; Emmanuel: "improve our whole game. Really
+   showcasing the metabolic world inside ur body cellular") ----------
+   In the middle of the world she is pulled into (or flies into) stands one of four places: a cell and its key, the net of fiber,
+   working muscle, a blood vessel. It is made when she sets off for it, faces her as she arrives, and is thrown away when she is far.
+   Only ever one of them. Without inside-worlds.js the worlds are the glass they always were. */
+let PLC = null;
+function placeDrop() { if (PLC) { PLC.p.dispose(); PLC = null; } }
+function placeIn(w, dir) {
+  const L = W.LowiInsideWorlds; if (!L || (PLC && PLC.w === w)) return PLC;
+  placeDrop();
+  let p = null; try { p = L.make(T3, L.kindOf(w.i), { low: Math.min(vw, vh) < 380 || (navigator.deviceMemory || 4) <= 3 }); } catch (e) { p = null; }
+  if (!p) return null;
+  const S = clamp(w.r * .3, 9, 34); PLC = { w, p, S };
+  p.group.position.copy(w.c); p.group.scale.setScalar(S);
+  DUM.position.set(0, 0, 0); DUM.up.copy(UPV); DUM.lookAt(PV.copy(dir).negate()); p.group.quaternion.copy(DUM.quaternion);   /* its open side to her (DUM is a camera: it looks along its -Z) */
+  SC.add(p.group);
+  try { const t = R3.getRenderTarget(); R3.setRenderTarget(BL.main); R3.compile(p.group, CAM, SC); R3.setRenderTarget(t); } catch (e) { }   /* made now, on the way there, for the buffer the ride is drawn into */
+  return PLC;
+}
+/* its first moment is her arrival, and its name (the film's own title, inside-film.js) stands there once a ride */
+function placeHello() {
+  if (!PLC) return; PLC.p.begin(); const F = W.LowiInsideFilm, k = PLC.p.kind, t = F && F.TX && F.TX[k];
+  if (t && !G.hints['in:' + k]) { G.hints['in:' + k] = 1; hint(T(t[0], t[1], t[2]), 3.4, 'in:' + k); }
+}
+const inPlace = () => !!(PLC && G.mode === 'fly' && G.inW === PLC.w && G.fp.distanceTo(PLC.w.c) < PLC.S * 3.4);
+function placeTick(dt) {
+  if (!G) return;   /* Home paints this world too, with no ride in it */
+  if (G.mode === 'fly' && G.inW && (!PLC || PLC.w !== G.inW)) { flyDir(tmp).negate(); if (placeIn(G.inW, tmp)) placeHello(); }   /* flown in by herself */
+  if (!PLC) return;
+  const going = G.pl && G.pl.w === PLC.w;
+  if (!going && CAM.position.distanceTo(PLC.w.c) > Math.max(PLC.w.r * 1.5, PLC.S * 8)) { placeDrop(); return; }
+  PLC.p.tick(dt);
+}
 function pullIn(w) {
   tmp.subVectors(jel.position, w.c); if (tmp.lengthSq() < 1e-6) tmp.set(0, 0, 1); tmp.normalize();
-  const o = { w, end: w.c.clone().addScaledVector(tmp, w.r * .45), d1: tmp.clone().negate(), u1: UPV.clone() };
+  if (W.LowiInsideWorlds) { tmp.y *= .3; if (tmp.lengthSq() < 1e-4) tmp.set(0, 0, 1); tmp.normalize(); }   /* she comes in level, so the place stands upright */
+  const pc = placeIn(w, tmp);
+  const o = { w, end: w.c.clone().addScaledVector(tmp, pc ? Math.min(w.r * .9, pc.S * 2.7) : w.r * .45), d1: tmp.clone().negate(), u1: UPV.clone() };
   startPull(o);
   G.hints.planet = 1; SND('pull');
 }
@@ -843,7 +878,7 @@ function pullTick(dt) {
 function arrive() {
   const p = G.pl; G.pl = null; G.jp0 = null;
   if (p.w) {   /* inside a world: she flies free from here */
-    G.mode = 'fly'; G.fp.copy(p.end); G.yaw = Math.atan2(p.d1.x, -p.d1.z); G.pitch = Math.asin(clamp(p.d1.y, -1, 1)) * .5; G.v = Math.min(G.v, 40); G.flyT = G.t;
+    G.mode = 'fly'; G.fp.copy(p.end); G.yaw = Math.atan2(p.d1.x, -p.d1.z); G.pitch = Math.asin(clamp(p.d1.y, -1, 1)) * (PLC ? 1 : .5); G.v = Math.min(G.v, PLC ? PLC.S * .9 : 40); G.flyT = G.t; placeHello();
     if (!G.hints.fly) { G.hints.fly = 1; hint(TX.fly, 3.6, 'fly'); }
     return;
   }
@@ -867,7 +902,7 @@ function flyTick(dt) {
     tmp.set(n.x, n.y, n.z).sub(G.fp).normalize(); const k = Math.min(1, dt * .5);
     G.yaw = wrapA(G.yaw + wrapA(Math.atan2(tmp.x, -tmp.z) - G.yaw) * k); G.pitch += (Math.asin(clamp(tmp.y, -1, 1)) - G.pitch) * k;
   }
-  const tgt = boost ? 95 : 30; const tgB = boost && BD && !G.auto ? BDAY.fly : tgt;   /* her own birthday: no limit in flight either */
+  const tgt = boost ? 95 : inPlace() ? clamp(PLC.S * .42, 6, 14) : 30; const tgB = boost && BD && !G.auto ? BDAY.fly : tgt;   /* her own birthday: no limit in flight either */
   G.v += (tgB - G.v) * Math.min(1, dt * (G.v < tgB ? 2.2 : 1.2));
   flyDir(tmpN); G.fp.addScaledVector(tmpN, G.v * dt); G.camP.addScaledVector(tmpN, G.v * dt);
   jel.position.copy(G.fp);
@@ -1370,7 +1405,7 @@ function setHome() {
     ph: 0, tread: null, beat: 1, shield: false, shK: 0, shF: 0, shielded: 0 };   /* 15 Dec 2026, Treadmill: her beat, the speed your pace asks, the shield */
   if (el.time) el.time.textContent = fmtT(0);
   fwClear(); FOGW = 0;
-  homeG.visible = true; hmotes.visible = true; hmotes.material.uniforms.mk.value = 1; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
+  placeDrop(); homeG.visible = true; hmotes.visible = true; hmotes.material.uniforms.mk.value = 1; tubeG.visible = true; aimS.visible = false; warp.visible = false; inner.visible = false; vdots.visible = vyou.visible = false; RUN.classList.remove('lr-view'); viewAsk = 0;
   CAM.near = .1; CAM.far = 3000;
   /* his water is one string from the first moment, never cut, and since 10 Dec 2026 all of it is there at Home already, with the
      rest of the ride's world past his window (Home is this world's own picture: paintHome), so the start changes nothing in view */
@@ -1656,6 +1691,7 @@ function homeTints(bg) {
 }
 /* what lives around you: bursts and the haze of the part you are in (far out is the world's own galaxy: skyPass) */
 function world3(dt, z, bg) {
+  placeTick(dt);
   const pa = pops.geometry.attributes.position; let any = false;
   popData.forEach((d, i) => { if (d.l <= 0) return; any = true; d.l -= dt * 1.8; d.v.multiplyScalar(1 - dt * .8); pa.setXYZ(i, pa.getX(i) + d.v.x * dt, pa.getY(i) + d.v.y * dt, pa.getZ(i) + d.v.z * dt); if (d.l <= 0) pa.setXYZ(i, 0, -9999, 0); });
   if (any) pa.needsUpdate = true;
@@ -2127,7 +2163,7 @@ function autoTick(dt) {
     if (G.portal && A.t > A.view && G.s > C.sp + 220 && G.s < C.finish - 300) { A.view = A.t + 80 + rnd() * 60; A.vEnd = A.t + 5.5; if (enterView()) return; }
     if (G.portal && A.t > A.fly && G.s > C.sp + 120 && G.s < C.finish - 200) {
       const w = autoWorld(); A.fly = A.t + (w ? 42 + rnd() * 34 : 5);
-      if (w) { pullIn(w); A.out = A.t + 3.8 + rnd() * 3; return; }
+      if (w) { pullIn(w); A.out = A.t + 3.8 + rnd() * 3 + (PLC && G.pl ? G.pl.T + 4 : 0); return; }
     }
     let tgt = null;
     for (let i = G.ip; i < IT.length && IT[i].s < G.s + 45; i++) { const it = IT[i]; if (!it.got && it.k === G.k && it.s > G.s + 1 && it.t !== 'x' && it.t !== 'p') { tgt = it; break; } }
@@ -2309,7 +2345,7 @@ function stop(keep) {
   pkey = '';   /* Home's painter sizes them for Home's own canvas again */
 }
 function dispose() {
-  stop(); clearWorld();
+  stop(); clearWorld(); placeDrop();
   [SC, SCJ].forEach(sc => sc && sc.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => x.dispose()); }));
   Object.keys(mats).forEach(k => mats[k].dispose());
   if (BL) { [BL.main, BL.a, BL.b, SKY.rt, BL.out].forEach(t => t && t.dispose()); [BL.bright, BL.blur, BL.comp, BL.dec].forEach(m => m.dispose()); BL.quad.geometry.dispose(); }
@@ -2460,7 +2496,7 @@ return {
   look: () => G ? { mode: G.mode, hold: HOLD, jx: (() => { CAM.updateMatrixWorld(); const q = project(jel.position); return [Math.round(q.x), Math.round(q.y)]; })(), s: +G.s.toFixed(1), v: +G.v.toFixed(1), score: G.score, got: G.got, total: G.total, k: G.k, th: +G.th.toFixed(2), portal: G.portal, fin: C.finish, set: SET.name,
     time: +G.time.toFixed(1), hits: G.hits, lost: G.lost, auto: !!G.auto, tread: G.tread != null ? +G.tread.toFixed(1) : null, beat: +G.beat.toFixed(2), shield: !!G.shield, shieldShown: !!(shS && shS.visible), shielded: G.shielded, autoplay: AUTO ? AUTO.n : 0, sign: !!(AUTO && !AUTO.gone), card: END.classList.contains('on'), res: G.res ? { score: G.res.score, md: G.res.md, st: G.res.st, best: G.res.board.isBest, rank: G.res.board.rank, xp: G.res.pay ? G.res.pay.xp : null } : null,
     bday: BD, vmax: vMax(), cruise: +G.cruise.toFixed(1), energy: +G.energy.toFixed(1),
-    fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1,
+    fly: G.mode === 'fly' ? [+G.fp.x.toFixed(1), +G.fp.y.toFixed(1), +G.fp.z.toFixed(1)] : null, inW: G.mode === 'fly' && G.inW ? G.inW.i : -1, place: PLC ? { i: PLC.w.i, S: +PLC.S.toFixed(1), d: +jel.position.distanceTo(PLC.w.c).toFixed(1), kind: PLC.p.kind } : null,
     view: G.vw ? G.vw.ph : null,
     pov: G.mode === 'pov' && G.pv ? { p: [+G.pv.p.x.toFixed(2), +G.pv.p.y.toFixed(2), +G.pv.p.z.toFixed(2)], yaw: +G.pv.yaw.toFixed(2), joy: joy.id != null } : null,
     near: G.mode === 'fly' && NS.d !== undefined ? { k: NS.k, s: NS.s, d: +NS.d.toFixed(1), x: +NS.x.toFixed(1), y: +NS.y.toFixed(1), z: +NS.z.toFixed(1) } : null } : null

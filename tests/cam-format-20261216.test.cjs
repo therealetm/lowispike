@@ -43,7 +43,7 @@ test('the photo is saved at the cut\'s own size, never under 1080 x 1920, never 
   assert.deepStrictEqual(CC.photoSize(4000), {w: 2160, h: 3840});
   assert.deepStrictEqual(CC.photoSize(), {w: 1080, h: 1920});
   /* in the camera: the camera's picture is cut, drawn once, and saved as a strong JPEG */
-  assert.match(CAM, /var cut = cam \? CC\.cut916\(sw, sh\) : null, sz = CC\.photoSize\(cam \? cut\.w :/);
+  assert.match(CAM, /var cut = cam && !ST\.out \? CC\.cut916\(sw, sh\) : null, sz = CC\.photoSize\(cut \? cut\.w :/);   /* 31 Dec 2026: with Zoom out the photo is the whole picture */
   assert.match(CAM, /openReview\(\{kind: 'photo'[^\n]*'image\/jpeg', 0\.95\);/);
 });
 
@@ -91,7 +91,8 @@ test('Dual\'s square frame: kept when it shows more of the room, thrown away whe
   assert.strictEqual(CC.keepSquare(b, n, 'cut', sq), false, 'a cut is never kept, whatever the camera says');
   assert.strictEqual(CC.keepSquare(b, n, 'wider', plain), true);
   assert.strictEqual(CC.keepSquare(b, n, 'unknown', plain), false, 'not known and no square frames of its own: stay with the whole picture');
-  assert.strictEqual(CC.keepSquare(b, n, 'unknown', sq), true);
+  /* 31 Dec 2026 ("zoomed into my face too much"): not known is not wider, whatever the camera says */
+  assert.strictEqual(CC.keepSquare(b, n, 'unknown', sq), false);
   assert.strictEqual(CC.keepSquare(b, {w: 1080, h: 1080}, 'wider', sq), false, 'smaller than before: never');
   /* the camera compares the two pictures before it keeps the square */
   assert.match(CAM, /kind = CC\.squareKind\(g0\.d, g0\.w, g0\.h, g1\.d, g1\.w\)/);
@@ -124,7 +125,7 @@ test('what you see is the 9:16 frame, edge to edge, and the result shows in the 
 test('the TikTok video and the filmed clip are that same cut; a picked video keeps its old fit; YouTube is untouched', () => {
   assert.match(CAM, /if \(!tk\.picked\) \{ var c9 = CC\.cut916\(fw, fh\), hi9 = c9\.w >= 1440 && c9\.h >= 2560; return \{id: 'tiktok', w: hi9 \? 1440 : 1080, h: hi9 \? 2560 : 1920, bitrate: cap\(hi9 \? 20e6 : 14e6\), fit: false, crop: c9, text: !!tk\.txt\}; \}/);
   assert.match(CAM, /fit: true, crop: up, text: !!tk\.txt\}/);
-  assert.match(CAM, /w: 1080, h: 1920, fit: false, bits: 12e6, sound: false/);
+  assert.match(CAM, /w: 1080, h: 1920, fit: !!tk\.out, bits: 12e6, sound: false/);   /* 31 Dec 2026: the whole picture when it was filmed with Zoom out */
   assert.match(CAM, /EL\.classList\.toggle\('is-pickedtake', tk\.picked\)/);
   assert.match(CSS, /\.cm\.is-after\.is-pickedtake\.is-widetake \.cm-clip\{[^}]*aspect-ratio:3\/4/);
   /* the YouTube plan is still the band of the whole width with no text */

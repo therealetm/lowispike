@@ -16,6 +16,10 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-stage{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);container-type:inline-size;background:radial-gradient(120% 80% at 50% 30%,#1d1a12,#000 70%)}
 .cm-v,.cm-clip,.cm-still{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 .cm-v,.cm.is-after:not(.is-pickedtake) .cm-clip{object-fit:cover}
+/* 31 Dec 2026: "Zoom out" shows the camera's whole picture; the room around the frame is the same picture, soft, never black */
+.cm-back{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);opacity:.5}
+.cm.is-out .cm-v,.cm.is-out.is-after:not(.is-pickedtake) .cm-clip{object-fit:contain}
+.cm-back:not([hidden])~.cm-stage,.cm-back:not([hidden])~.cm-stage>:is(video,img){background:none}
 .cm-v.mir,.cm-clip.mir{transform:scaleX(-1)}
 /* 14 Dec 2026: a square or wide picture (Dual's widest frame) showed its upright 3:4 middle. 16 Dec 2026: every camera picture
    covers the 9:16 frame, so a square one needs no rule of its own (its middle 9:16 is the same view). A wide video PICKED from the

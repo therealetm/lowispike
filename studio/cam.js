@@ -54,6 +54,7 @@
     left: ['{n} waiting', '{n} warten', '{n} esperan'], left1: ['1 waiting', '1 wartet', '1 espera'], got: ['{n} new texts are here. Tap ✦', '{n} neue Texte sind da. Tippe ✦', 'Hay {n} textos nuevos. Toca ✦'], got1: ['1 new text is here. Tap ✦', '1 neuer Text ist da. Tippe ✦', 'Hay 1 texto nuevo. Toca ✦'], edit: ['Edit', 'Bearbeiten', 'Editar'], d3: ['3D', '3D', '3D'], dual: ['Dual', 'Dual', 'Dual'], flip: ['Flip', 'Drehen', 'Girar'],
     newTA: ['Write a new hook', 'Neuen Hook schreiben', 'Escribir un gancho nuevo'], editA: ['Change the text', 'Text ändern', 'Cambiar el texto'],
     d3A: ['Put {name} in your video', '{name} ins Video setzen', 'Poner a {name} en tu vídeo'], dualA: ['Record TikTok 9:16 and YouTube 16:9 at once', 'TikTok 9:16 und YouTube 16:9 zugleich aufnehmen', 'Grabar TikTok 9:16 y YouTube 16:9 a la vez'],
+    out: ['Zoom out', 'Zoom raus', 'Alejar'], outA: ['Zoom out: show everything the camera sees', 'Zoom raus: alles zeigen, was die Kamera sieht', 'Alejar: ver todo lo que ve la cámara'], outN: ['Fill', 'Füllen', 'Llenar'], outNA: ['Fill the frame, as TikTok does', 'Bild füllen, wie TikTok', 'Llenar la imagen, como TikTok'],
     flipA: ['Switch camera', 'Kamera wechseln', 'Cambiar cámara'],
     textA: ['Your hook. Tap to change it', 'Dein Hook. Tippen zum Ändern', 'Tu gancho. Toca para cambiarlo'],
     empty: ['Tap ✦ for a hook, or tap here and type', 'Tippe ✦ für einen Hook, oder tippe hier und schreib', 'Toca ✦ para un gancho, o toca aquí y escribe'],
@@ -119,6 +120,7 @@
     aa: '<path d="M3 18l4.5-12L12 18M4.6 14h5.8"/><path d="M14.5 11.5a3 3 0 0 1 5.5 1.5V18M20 15.2c-3.4-.6-5.6.2-5.6 1.6 0 1.6 2.6 1.9 5.6-.2"/>',
     cube: '<path d="M12 2.8l8 4.5v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/>',
     dual: '<rect x="3" y="4.5" width="7" height="15" rx="1.8"/><rect x="12.5" y="8" width="8.5" height="8" rx="1.5"/>',
+    out: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', outN: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
     flip: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
     pics: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
     heart: '<path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z"/>', save: '<path d="M7 4h10v16l-5-3.5L7 20z"/>',
@@ -136,7 +138,10 @@
   var ST = {mode: 'talk', text: '', look: 'classic', color: '#ffffff', dual: false, face: 'user', stk: {on: false, x: 0.74, y: 0.6, s: 1}, hy: 0.4, cut: {pauses: true, fillers: true, repeats: true}, q: {user: 'auto', environment: 'auto'}, wideSeen: 0,
     /* 14 Dec 2026: ttx = the hook on the TikTok video (Text on / off); pip = where the creator put the YouTube window and how big
        ({x, y} 0..1 of the free space, s = its width as a part of the screen's), null = its first place */
-    ttx: true, pip: null, pgSeen: 0};
+    ttx: true, pip: null, pgSeen: 0,
+    /* 31 Dec 2026 (Emmanuel: "where is my zooming out? ... There should be a button so I can always zoom out"): the camera's whole picture
+       in the frame instead of the cut that fills it; stays as it was left */
+    out: false};
   try { var o0 = JSON.parse(W.localStorage.getItem(SKEY) || 'null'); if (o0 && typeof o0 === 'object') { var d0 = ST; ST = Object.assign({}, d0, o0); ST.stk = Object.assign({}, d0.stk, o0.stk || {}); ST.cut = Object.assign({}, d0.cut, o0.cut || {}); ST.q = Object.assign({}, d0.q, o0.q || {}); } } catch (e) { }
   if (MODES.indexOf(ST.mode) < 0) ST.mode = 'talk'; if (LOOKS.indexOf(ST.look) < 0) ST.look = 'classic';
   if (!(ST.hy >= 0 && ST.hy <= 1)) ST.hy = 0.4;
@@ -159,7 +164,7 @@
   var CAM = {w: 0, h: 0};   /* the camera picture as it comes, upright */
   function html() {
     var name = herName() || '';
-    return '<div class="cm-stage" id="cmStage">' +
+    return '<canvas class="cm-back" id="cmBack" width="27" height="58" hidden aria-hidden="true"></canvas><div class="cm-stage" id="cmStage">' +
       '<video class="cm-v' + (ST.face === 'user' ? ' mir' : '') + '" id="cmV" playsinline muted autoplay aria-hidden="true"></video>' +
       '<video class="cm-clip" id="cmClip" playsinline muted loop hidden aria-hidden="true"></video>' +
       '<img class="cm-still" id="cmStill" alt="" hidden>' +
@@ -176,7 +181,7 @@
       '<div class="cm-tools" id="cmTools" hidden><div class="cm-looks" role="radiogroup" aria-label="' + esc(t('styleA')) + '">' + LOOKS.map(function (k) { return '<button type="button" class="cm-look cm-l-' + k + '" data-cm="look" data-v="' + k + '" role="radio">' + esc(t(k === 'type' ? 'type' : k)) + '</button>'; }).join('') + '</div>' +
       '<div class="cm-cols" role="radiogroup" aria-label="' + esc(t('colA')) + '">' + COLS.map(function (c) { return '<button type="button" class="cm-col" data-cm="col" data-v="' + c + '" role="radio" aria-label="' + c + '" style="--c:' + c + '"></button>'; }).join('') + '</div></div>' +
       '<div class="cm-rail" id="cmRail">' +
-      rb('new', 'spark', 'newT', 'newTA') + rb('pack', 'stack', 'pack', 'packA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
+      rb('new', 'spark', 'newT', 'newTA') + rb('pack', 'stack', 'pack', 'packA') + rb('edit', 'aa', 'edit', 'editA') + rb('dual', 'dual', 'dual', 'dualA') + rb('out', 'out', 'out', 'outA') + rb('flip', 'flip', 'flip', 'flipA') + '</div>' +
       '<button type="button" class="cm-zoom" data-cm="zoom" id="cmZoom" hidden></button>' +
       '<div class="cm-tray" id="cmTray" hidden role="group"></div>' +
       '<div class="cm-pick" id="cmPick" hidden><div class="cm-strip" id="cmStrip" aria-label="' + esc(t('frameA')) + '"><div class="cm-frames" id="cmFrames"></div><div class="cm-frame" id="cmFrame" role="slider" tabindex="0" aria-label="' + esc(t('frameA')) + '"></div></div><button type="button" class="cm-secs" data-cm="secs" aria-label="' + esc(t('secsA')) + '"></button></div>' +
@@ -194,6 +199,12 @@
      so Voice Control's "Tap Flip" works and VoiceOver says the same word the eye sees */
   function rb(k, icon, lbl, aria, o) { var v = t(lbl, o), a = t(aria, o), al = a.toLowerCase().indexOf(v.toLowerCase()) === 0 ? a : v + ': ' + a; return '<button type="button" class="cm-rb cm-rb-' + k + '" data-cm="' + k + '" aria-label="' + esc(al) + '"><span class="cm-rbi">' + ic(icon) + '</span><small>' + esc(v) + '</small></button>'; }
   function $(id) { return D.getElementById(id); }
+  /* the whole picture or the one that fills: a finished take keeps what it was filmed with */
+  function isOut() { var tk = RT.take; return tk ? !!tk.out && !tk.picked : !!ST.out; }
+  function outBtn(cam) {
+    var b = EL.querySelector('.cm-rb-out'), on = !!ST.out; if (!b) return; EL.classList.toggle('is-out', isOut()); b.hidden = !cam; if (b.getAttribute('aria-pressed') === String(on)) return;
+    b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', t(on ? 'outNA' : 'outA')); b.querySelector('.cm-rbi').innerHTML = ic(on ? 'outN' : 'out'); b.querySelector('small').textContent = t(on ? 'outN' : 'out');
+  }
 
   function mount() {
     if (EL) return;
@@ -319,7 +330,7 @@
     sh.disabled = !!RT.busy;
     var zm = $('cmZoom'), zOn = !!(RT.ultraId && ST.face === 'environment' && RT.stream && !after && !rev && !ed && !hasClip && !hasStill);
     zm.hidden = !zOn; if (zOn) { zm.textContent = ST.wide ? '0.5×' : '1×'; zm.classList.toggle('is-on', !!ST.wide); zm.setAttribute('aria-label', t(ST.wide ? 'zoomA' : 'zoomN')); zm.disabled = !!live; }
-    pill(); geom(); paintTop(); fitDual();
+    outBtn(!!(RT.stream && !hasClip && !hasStill)); pill(); geom(); paintTop(); fitDual();
     if (hasClip) paintPick();
     loopOn();
   }
@@ -396,6 +407,7 @@
     if (k === 'snd') return sndTap();
     if (k === 'traw') return rawOut();
     if (k === 'flip') return flip();
+    if (k === 'out') { if (RT.rec) return; ST.out = !ST.out; keep(); return paint(); }
     if (k === 'zoom') { if (RT.rec) return; ST.wide = !ST.wide; keep(); if (RT.stream) startCam(); return; }
     if (k === 'gallery') { FILE.accept = ST.mode === 'photo' ? 'image/*' : 'video/*'; FILE.multiple = ST.mode !== 'talk'; FILE.value = ''; FILE.click(); return; }
     if (k === 'tray') return trayUse(ST.mode, b.dataset.i);
@@ -829,7 +841,15 @@
     dual: function () { return dualOn() && ST.mode === 'talk'; }};
   function ovSize() { var dpr = Math.min(2, W.devicePixelRatio || 1), w = Math.round((STAGE.clientWidth || 1) * dpr), h = Math.round((STAGE.clientHeight || 1) * dpr); if (OV.width !== w || OV.height !== h) { OV.width = w; OV.height = h; } }
   /* camera pixels -> the stage on the screen (the picture covers the 9:16 stage, a selfie is mirrored) */
-  function stageMap(sw, sh, mir) { var w = OV.width || 1, h = OV.height || 1; return LY.map(sw, sh, LY.cover(sw, sh, w, h), w, h, mir); }
+  function stageMap(sw, sh, mir) { var w = OV.width || 1, h = OV.height || 1; return LY.map(sw, sh, (isOut() ? LY.whole : LY.cover)(sw, sh, w, h), w, h, mir); }
+  /* 31 Dec 2026 ("There are black bars somewhere"): the phone's screen is taller than a video, so there is room above and below the frame. It
+     holds the same picture, tiny and drawn large (so it is soft), and the frame ends in the room instead of in black. Never in a file. */
+  function drawBack(src, now) {
+    var c = $('cmBack'), vw = src && (src.videoWidth || src.naturalWidth), vh = src && (src.videoHeight || src.naturalHeight); if (!c) return; if (!vw || !vh) { c.hidden = true; return; }
+    if (now && now - (RT.backT || 0) < 120) return; RT.backT = now || 0; c.hidden = false;
+    var x = c.getContext('2d'), w = c.width, h = c.height, s = Math.max(w / vw, h / vh), mir = src === CAMV ? ST.face === 'user' : src === CLIPV && CLIPV.classList.contains('mir'); x.setTransform(1, 0, 0, 1, 0, 0); if (mir) x.setTransform(-1, 0, 0, 1, w, 0);
+    try { x.drawImage(src, (w - vw * s) / 2, (h - vh * s) / 2, vw * s, vh * s); } catch (e) { }
+  }
   function anyLayer() { var l = LY.list(); for (var i = 0; i < l.length; i++) { try { if (l[i].on && l[i].on()) return true; } catch (e) { } } return false; }
 
   /* ---------- every frame while the camera or a take shows: the bars, the layers, the wide window ---------- */
@@ -837,11 +857,12 @@
   function loop(now) {
     RT.raf = 0; if (!EL) return;
     var tk = RT.take, src = tk ? CLIPV : CAMV;
-    if (!tk && (!RT.stream || RT.review)) { if (OV && !OV.hidden) OV.hidden = true; return; }   /* paint() starts it again */
+    if (!tk && (!RT.stream || RT.review)) { if (OV && !OV.hidden) OV.hidden = true; drawBack(!RT.review && !STILL.hidden && STILL.complete ? STILL : null); return; }   /* paint() starts it again */
     var sw = src.videoWidth, sh = src.videoHeight;
     if (sw && sh) {
       if (!tk) { if (sw !== CAM.w || sh !== CAM.h) camSize(); meterTick(); }
       else { fitCam(tk, sw, sh); sw = tk.cam.w; sh = tk.cam.h; }
+      drawBack(tk ? src : !STILL.hidden && STILL.complete ? STILL : !CLIPV.hidden && CLIPV.videoWidth ? CLIPV : CAMV, now);
       try { layers(now, tk, sw, sh); } catch (e) { }
       var pc = !WIDE.hidden ? WIDEC : null;
       if (pc && now - RT.pipT > 30) { RT.pipT = now; try { drawWide(pc, src); } catch (e) { } }
@@ -895,7 +916,8 @@
     else {
       var p = ST.pip, b = pipBox(vw, vh, p ? p.s * vw : Math.min(300, PIP_W * vw)); w = b.w;
       WIDE.style.width = Math.round(w) + 'px';
-      if (p) { WIDE.style.left = Math.round(p.x * Math.max(0, vw - b.w)) + 'px'; WIDE.style.top = Math.round(p.y * Math.max(0, vh - b.h)) + 'px'; WIDE.classList.add('is-moved'); }
+      /* 31 Dec 2026: never under the buttons at the top */
+      if (p) { var tp = $('cmPill'), low = tp && !tp.hidden ? tp.getBoundingClientRect().bottom + 8 : 0; WIDE.style.left = Math.round(p.x * Math.max(0, vw - b.w)) + 'px'; WIDE.style.top = Math.round(Math.max(low, p.y * Math.max(0, vh - b.h))) + 'px'; WIDE.classList.add('is-moved'); }
       else { WIDE.style.left = WIDE.style.top = ''; WIDE.classList.remove('is-moved'); }
     }
     var dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.min(1280, Math.max(320, Math.round(w * dpr / 2) * 2)), ch = Math.round(cw * 9 / 16);
@@ -978,9 +1000,9 @@
          sharper, and a three-minute take still fits in the phone's memory */
       var bits = exactOK() ? CC.recBits(CAM.w, CAM.h) : Math.min(CC.recBits(CAM.w, CAM.h), preOK() ? 14e6 : 10e6), rec;
       try { rec = new MediaRecorder(new MediaStream(tracks), {mimeType: mt, videoBitsPerSecond: bits, audioBitsPerSecond: 192000}); } catch (e) { try { rec = new MediaRecorder(new MediaStream(tracks)); } catch (x) { hint(t('noRec')); return; } }
-      var R = RT.rec = {r: rec, parts: [], t0: Date.now(), p0: W.performance.now(), mt: String(rec.mimeType || mt).split(';')[0], talk: talk, mic: !!at, dual: talk && dualOn(), mir: ST.face === 'user', max: talk ? 180 : 15, cam: {w: CAM.w, h: CAM.h}, hy: ST.hy, bits: bits, pk: 0, tracks: null};
+      var R = RT.rec = {r: rec, parts: [], t0: Date.now(), p0: W.performance.now(), mt: String(rec.mimeType || mt).split(';')[0], talk: talk, mic: !!at, dual: talk && dualOn(), mir: ST.face === 'user', max: talk ? 180 : 15, cam: {w: CAM.w, h: CAM.h}, hy: ST.hy, out: !!ST.out, bits: bits, pk: 0, tracks: null};
       rec.ondataavailable = function (e) { if (e.data && e.data.size) R.parts.push(e.data); };
-      rec.onstop = function () { var blob = new Blob(R.parts, {type: R.mt}), ms = Date.now() - R.t0; if (RT.rec === R) { RT.rec = null; ENV.rec = null; if (!R.tracks && LY) R.tracks = LY.recStop(); } clearInterval(R.tick); paint(); if (!blob.size) return; if (R.talk) openTake({blob: blob, ms: ms, mir: R.mir, dual: R.dual, cam: R.cam, hy: R.hy, tracks: R.tracks}); else openBrollTake({blob: blob, ms: ms, mir: R.mir}); };
+      rec.onstop = function () { var blob = new Blob(R.parts, {type: R.mt}), ms = Date.now() - R.t0; if (RT.rec === R) { RT.rec = null; ENV.rec = null; if (!R.tracks && LY) R.tracks = LY.recStop(); } clearInterval(R.tick); paint(); if (!blob.size) return; if (R.talk) openTake({blob: blob, ms: ms, mir: R.mir, dual: R.dual, cam: R.cam, hy: R.hy, out: R.out, tracks: R.tracks}); else openBrollTake({blob: blob, ms: ms, mir: R.mir, out: R.out}); };
       try { rec.start(1000); } catch (e) { RT.rec = null; hint(t('noRec')); return; }
       R.t0 = Date.now(); R.p0 = W.performance.now();
       if (talk && LY) { try { LY.recStart({camW: CAM.w, camH: CAM.h, mir: R.mir}); } catch (e) { } }
@@ -1072,10 +1094,10 @@
        1080 x 1920, from 1920 x 2560 exactly 1440 x 2560, nothing scaled, nothing blurred around it.
        A picture picked from the phone keeps its whole self in the 9:16 picture (13 Dec 2026), as sharp as it is: 1080 to 2160 wide. */
     var sw = src.videoWidth || src.naturalWidth || 1080, sh = src.videoHeight || src.naturalHeight || 1920, cam = src === CAMV;
-    var cut = cam ? CC.cut916(sw, sh) : null, sz = CC.photoSize(cam ? cut.w : Math.max(sw, sh * 9 / 16)), pw = sz.w, ph = sz.h;
+    var cut = cam && !ST.out ? CC.cut916(sw, sh) : null, sz = CC.photoSize(cut ? cut.w : Math.max(sw, sh * 9 / 16)), pw = sz.w, ph = sz.h;
     var cv = D.createElement('canvas'); cv.width = pw; cv.height = ph; var x = cv.getContext('2d');
     x.imageSmoothingEnabled = true; try { x.imageSmoothingQuality = 'high'; } catch (e) { }
-    if (cam) { x.save(); if (mir) { x.translate(pw, 0); x.scale(-1, 1); } x.drawImage(src, cut.x, cut.y, cut.w, cut.h, 0, 0, pw, ph); x.restore(); }
+    if (cut) { x.save(); if (mir) { x.translate(pw, 0); x.scale(-1, 1); } x.drawImage(src, cut.x, cut.y, cut.w, cut.h, 0, 0, pw, ph); x.restore(); }
     else fitBlur(x, src, pw, ph, mir); drawOver916(ST.text)(x, ST.text, pw, ph);
     if (!REDUCED) { EL.classList.remove('is-flash'); void EL.offsetWidth; EL.classList.add('is-flash'); }
     cv.toBlob(function (b) { if (!b) return hint(t('madeFail')); openReview({kind: 'photo', blob: b, url: URL.createObjectURL(b), w: pw, h: ph}); }, 'image/jpeg', 0.95);
@@ -1221,7 +1243,7 @@
   function openBrollTake(tk) {
     var url = URL.createObjectURL(tk.blob), v = prime(url, true); busy(0);
     /* 16 Dec 2026: what the camera showed, the 9:16 cut (renderTo without fit: the picture covers) */
-    var go = function (dur) { renderTo({url: url, mir: tk.mir, ranges: [{s: 0, e: dur}], w: 1080, h: 1920, fit: false, bits: 12e6, sound: false, v: v, draw: function (x, w, h) { drawOver916(ST.text)(x, ST.text, w, h); }, onP: busy})
+    var go = function (dur) { renderTo({url: url, mir: tk.mir, ranges: [{s: 0, e: dur}], w: 1080, h: 1920, fit: !!tk.out, bits: 12e6, sound: false, v: v, draw: function (x, w, h) { drawOver916(ST.text)(x, ST.text, w, h); }, onP: busy})
       .then(function (b) { busy(-1); try { URL.revokeObjectURL(url); } catch (e) { } openReview({kind: 'video', blob: b, url: URL.createObjectURL(b)}); }, function () { busy(-1); hint(t('madeFail')); }); };
     durOf(url, tk.ms / 1000).then(go);
   }
@@ -1319,7 +1341,7 @@
     var url = o.url || URL.createObjectURL(o.blob);
     var tk = RT.take = {blob: o.blob, url: url, ms: o.ms, mir: !!o.mir, dur: o.ms / 1000, cam: o.cam && o.cam.w ? o.cam : null, hy: o.hy != null ? o.hy : ST.hy,
       tracks: o.tracks && LY.hasTrack(o.tracks) ? o.tracks : null, lay: null, words: [], an: null, mk: null, man: {cut: [], keep: []}, cuts: [], sp: null, st: 'ok', p: 0,
-      dual: !!o.dual && dualOK(), page: 'tt', txt: ST.ttx !== false, outs: {}, bad: {}, note: '', job: null, want: '', big: false, picked: !!o.picked, snd: true, blocked: false};
+      dual: !!o.dual && dualOK(), page: 'tt', txt: ST.ttx !== false, outs: {}, bad: {}, note: '', job: null, want: '', big: false, picked: !!o.picked, out: !!o.out, snd: true, blocked: false};
     CLIPV.src = url; CLIPV.loop = false; CLIPV.classList.toggle('mir', tk.mir); CLIPV.muted = false; EL.classList.toggle('is-pickedtake', tk.picked);
     playTake();
     pushStep(); paintAfter(); paint();
@@ -1428,6 +1450,8 @@
     /* 16 Dec 2026 (owner: "the TikTok format needs to be ..."): a take filmed here is saved as the screen showed it: the 9:16 cut
        of the picture (its whole height, the middle of its width), in its own pixels: 1080 x 1920 from 1440 x 1920, 1440 x 2560
        from 1920 x 2560, no bars, nothing scaled. A video picked from the phone keeps its whole picture (fitted, as before). */
+    /* 31 Dec 2026: filmed with "Zoom out": the camera's whole picture, the room above and below it the same picture, soft */
+    if (tk.out && !tk.picked) { var hiO = fw >= 1440 && fh >= 1920; return {id: 'tiktok', w: hiO ? 1440 : 1080, h: hiO ? 2560 : 1920, bitrate: cap(hiO ? 20e6 : 14e6), fit: true, crop: null, text: !!tk.txt}; }
     if (!tk.picked) { var c9 = CC.cut916(fw, fh), hi9 = c9.w >= 1440 && c9.h >= 2560; return {id: 'tiktok', w: hi9 ? 1440 : 1080, h: hi9 ? 2560 : 1920, bitrate: cap(hi9 ? 20e6 : 14e6), fit: false, crop: c9, text: !!tk.txt}; }
     return {id: 'tiktok', w: hi ? 1440 : 1080, h: hi ? 2560 : 1920, bitrate: cap(hi ? 20e6 : 14e6), fit: true, crop: up, text: !!tk.txt};
   }
@@ -1517,7 +1541,7 @@
   API.mount = mount;
   API.state = function () {
     var tk = RT.take, at = micTrack();
-    return {mode: ST.mode, text: ST.text, look: ST.look, color: ST.color, dual: dualOn(), stk: Object.assign({}, ST.stk), cam: !!RT.stream, camW: CAM.w, camH: CAM.h, wideFrame: !!RT.sq, q: CAM.w ? CC.tierOf(CAM.w, CAM.h) : '', mic: !!at, level: RT.lv, hy: ST.hy, cut: Object.assign({}, ST.cut),
+    return {mode: ST.mode, text: ST.text, look: ST.look, color: ST.color, dual: dualOn(), stk: Object.assign({}, ST.stk), cam: !!RT.stream, camW: CAM.w, camH: CAM.h, wideFrame: !!RT.sq, out: isOut(), q: CAM.w ? CC.tierOf(CAM.w, CAM.h) : '', mic: !!at, level: RT.lv, hy: ST.hy, cut: Object.assign({}, ST.cut),
       rec: RT.rec ? {bits: RT.rec.bits, mic: RT.rec.mic, dual: RT.rec.dual} : null,
       take: tk ? {st: tk.st, words: tk.words.length, cuts: tk.cuts.length, kept: kept(tk), dur: tk.dur, page: tk.page, txt: tk.txt, dual: tk.dual, hy: tk.hy, cam: tk.cam, file: tk.fw ? {w: tk.fw, h: tk.fh, k: tk.k} : null, sound: tk.sp ? tk.sp.kind : '', snd: tk.snd && !tk.blocked, muted: CLIPV.muted, outs: ['tiktok', 'youtube'].map(function (id) { var o = readyOut(tk, id); return o ? {id: id, size: o.file.size, type: o.file.type, name: o.file.name} : null; }).filter(Boolean), want: tk.want, job: tk.job ? {id: tk.job.id, pre: tk.job.pre, p: tk.job.p} : null, note: tk.note} : null,
       review: RT.review ? RT.review.kind : '', edit: RT.edit, pageScale: pageScale(), framed: !!(EL && EL.classList.contains('is-framed'))};

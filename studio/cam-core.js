@@ -92,12 +92,12 @@
     if (kc > 0.5 && kc > kw + 0.08) return 'cut';
     return 'unknown';
   }
-  /* does the camera itself have square frames (its largest frame is square-ish): the only case in which a square can be wider
-     when the pictures could not tell */
+  /* does the camera itself have square frames (its largest frame is square-ish) */
   function squareCam(caps) { var w = caps && caps.width && caps.width.max, h = caps && caps.height && caps.height.max; return w > 0 && h > 0 && squareish(w, h); }
-  /* keep Dual's square frame? Only when it is wider and sharper by its size (wideBetter) AND it is not a cut: the pictures say
-     'wider', or they could not tell and the camera has square frames of its own. */
-  function keepSquare(before, now, kind, caps) { return wideBetter(before, now) && kind !== 'cut' && (kind === 'wider' || squareCam(caps)); }
+  /* keep Dual's square frame? Only when it is wider and sharper by its size (wideBetter) AND the pictures say that it shows more.
+     31 Dec 2026 (Emmanuel: "The thing is zoomed into my face too much ... it shouldn't be zooming into my face either way"): when the
+     pictures cannot tell (he moved, a plain wall), the camera's word that it has square frames is not enough any more: the picture stays. */
+  function keepSquare(before, now, kind) { return wideBetter(before, now) && kind === 'wider'; }
 
   /* ---------- the 9:16 picture (16 Dec 2026, owner: "the TikTok format needs to be ... look at TikTok's camera") ----------
      The camera's upright 4:3 picture covers the 9:16 frame: its whole height, the middle of its width. That is the same view the

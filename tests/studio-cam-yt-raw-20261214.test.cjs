@@ -100,7 +100,7 @@ test('Text on / off only on the TikTok page; the YouTube page is raw and its pic
 });
 
 test('the live window: dragged anywhere, two fingers or two taps change its size, kept for next time; taps never reach the camera', () => {
-  assert.match(CAM, /ttx: true, pip: null, pgSeen: 0\}/);
+  assert.match(CAM, /ttx: true, pip: null, pgSeen: 0,\n[^}]*out: false\}/);   /* 31 Dec 2026: and the zoom-out choice */
   assert.match(CAM, /if \(ST\.pip && !\(ST\.pip\.x >= 0 && ST\.pip\.x <= 1 && ST\.pip\.y >= 0 && ST\.pip\.y <= 1 && ST\.pip\.s > 0\)\) ST\.pip = null;/);
   assert.match(CAM, /if \(ids\.length === 2 && !RT\.take\) \{/, 'two fingers');
   assert.match(CAM, /if \(now - lastTap < 340\)/, 'two taps');

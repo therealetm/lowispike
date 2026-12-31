@@ -244,8 +244,8 @@ test('the hand-off page: one button, then the finished video in the same place; 
   /* 30 Dec 2026 (Emmanuel: "One tap inside LOWiSPIKE to connect ... No copying links"): connecting has an address of its own again, so no
      page asks for a Yes; one button copies the sentence and opens the assistant, the rest are three short lines. Before: the public address, two buttons, a grey text box. */
   assert.match(HO, /W\.StudioHandoff = \{_go: go, app: openApp, line: line, open: open/); assert.match(HO, /me\.join \? CN\.call\(\{action: 'pass_open'\}\)/); assert.match(HO, /ST\.join \? \(ST\.url \? C\.passSay\(L, ST\.url, false\) : ''\)/); assert.doesNotMatch(HO, /fnUrl\(S\.SBURL\)/);
-  assert.match(HO, /handHTML\(null, 'hoAdd', 'hoJ3'\)/); assert.match(HO, /if \(H\.open\) return h \+ .*handHTML\(j, 'hoT', 'hoJ3v'\)/); assert.match(HO, /btn\('open', t\(label\), 'ld-btn--primary', '', \{off: true\}\)/, 'the button waits until its address is there');
-  assert.match(HO, /function autoHTML\(j\)/, 'and with the assistant on the line there is nothing to tap at all'); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
+  assert.match(HO, /handHTML\(null, 'hoAdd', 'hoJ3'\)/); /* 31 Dec 2026: one helper for every state in which somebody has to be told */ assert.match(HO, /function hand\(j, last\) \{ return H\.open \? handHTML\(j, 'hoCO', last\)/); assert.match(HO, /lead\('hoLeadJob'\)/); assert.match(HO, /btn\('open', t\(label\), 'ld-btn--primary', '', \{off: true\}\)/, 'the button waits until its address is there');
+  assert.doesNotMatch(HO, /function autoHTML\(/, '31 Dec 2026 (Emmanuel: "it\'s just lying"): the app cannot send anything, so no page says that it did. Before: a page that took it over'); assert.match(HO, /C\.passSay\(L, ST\.url, true\)/);
   assert.match(HO, /btn\('copy', t\(ST\.copied \? 'hoCopied' : label \|\| 'hoCopy'\), 'ld-btn--primary', H\.open \? '1' : ''/, 'tap 1: copy; numbered only when there is a second button to count to');
   assert.match(HO, /data-ho="open" href="' \+ esc\(H\.open\)/, 'tap 2: open the assistant (once its address is set)');
   assert.match(HO, /shr = !H\.open && canShare\(\)/, 'without that address the phone\'s own Send sheet is tap 1');
@@ -256,13 +256,13 @@ test('the hand-off page: one button, then the finished video in the same place; 
   assert.match(HO, /onClose: function \(\) \{ clearTimeout\(pollT\)/); /* night: one interval, the running clock, only while something is being made, and it asks nobody. Before: none. */ assert.equal((HO.match(/setInterval\(/g) || []).length, 1); assert.match(HO, /clearInterval\(tockT\); if \(state === 'make'\) tockT = setInterval\(tock, 1000\);/);
   assert.match(HO, /action: 'job_posted'/); assert.ok(HO.indexOf("navigator.share({files: [fl]") < HO.indexOf("action: 'job_posted'"), 'posted is only said after the person\'s own share');
   assert.match(HO, /if \(!me\.sure\) \{ me\.sure = true;/, 'Delete asks for a second tap'); assert.match(HO, /action: 'job_approve'/);
-  for (const k of (HO.match(/t\('(ho\w+)'/g) || []).map(s => s.slice(3, -1)).concat(['hoWork', 'hoWait', 'hoLeadJob', 'hoLeadJoin', 'hoThen', 'hoJ1', 'hoJ2', 'hoJ3', 'hoJ3v', 'hoOtherGo', 'hoAutoOn', 'hoAutoS', 'hoFine', 'hoFineJoin', 'hoSub', 'hoSubJoin', 'hoSave', 'hoSavePic', 'hoFull', 'hoLimit', 'hoFail', 'hoDoneT', 'hoT', 'hoAdd', 'passSayJob', 'passSayJoin'])) {
+  for (const k of (HO.match(/t\('(ho\w+)'/g) || []).map(s => s.slice(3, -1)).concat(['hoWait', 'hoLeadJob', 'hoLeadJoin', 'hoThen', 'hoJ1', 'hoJ2', 'hoJ3', 'hoJ3v', 'hoOtherGo', 'hoJ3o', 'hoCO', 'hoMore', 'hoFine', 'hoFineJoin', 'hoSub', 'hoSubJoin', 'hoSave', 'hoSavePic', 'hoFull', 'hoLimit', 'hoFail', 'hoDoneT', 'hoT', 'hoAdd', 'passSayJob', 'passSayJoin'])) {
     const w = CC.TX[k]; assert.ok(Array.isArray(w) && w.length === 3 && w.every(x => typeof x === 'string' && x.length > 1), 'three languages: ' + k); assert.equal(new Set(w).size >= 2, true, k);
   }
   for (const w of Object.keys(CC.TX).filter(k => /^ho[A-Z]/.test(k)).map(k => CC.TX[k].join(' '))) assert.ok(!/\b(MCP|OAuth|token|API|queue|billing|server)\b/i.test(w), 'plain words: ' + w.slice(0, 40));
   assert.match(CSS, /\.ho \.ld-btn--block\{box-sizing:border-box;width:100%;text-decoration:none;min-height:56px/, 'the link that opens the assistant is as wide as the button above it'); assert.match(CSS, /\.ho-text\{[^}]*user-select:all/);
   /* later that night: the app's own address and his invite code. Before: name, open, get, code (empty). */ assert.deepEqual(Object.keys(CC.HELPER), ['name', 'open', 'app', 'get', 'code']); assert.match(CC.HELPER.code, /^[A-Z0-9]{6}$/); assert.equal(CC.HELPER.name, 'Muse');
-  for (const u of [CC.HELPER.open, CC.HELPER.get]) assert.match(u, /^https:\/\/muse\.ai\//, 'its own public address'); assert.match(HO, /H\.get && H\.code \?/); assert.match(CC.TX.hoCode[0], /still works without it/);
+  for (const u of [CC.HELPER.open, CC.HELPER.get]) assert.match(u, /^https:\/\/muse\.ai\//, 'its own public address'); assert.match(HO, /H\.code \? btn\('code'/); assert.match(CC.TX.hoCode[0], /still works without it/);
 });
 
 test('the Food video page: the real AI video is the first button, the on-phone storyboard the second, and what came back is one row each', () => {
@@ -287,8 +287,8 @@ test('the Make a video room and the Studio menu: sending never asks to connect f
   assert.match(CX, /W\.StudioConnect = \{alHTML: alHTML, alTap: alTap, alKey: alKey, open: open, call: call,/);
   const at = s => { const i = PAGE.indexOf(s); assert.ok(i > 0, s); return i; };
   /* night: connect.css v5, connect-core.js and connect.js v6, handoff.js v3, ai-media.js v17, remix.js v11. 29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): connect.css 9, connect-core.js 8, handoff.js 7, remix.js 13, remix-core.js 11 */
-  assert.ok(at('<script src="connect.js?v=13"></script>') < at('<script src="handoff.js?v=16"></script>'));
-  for (const tag of ['connect.css?v=17', 'connect-core.js?v=16', 'home.js?v=32', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=18', 'remix-core.js?v=15']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
+  assert.ok(at('<script src="connect.js?v=13"></script>') < at('<script src="handoff.js?v=17"></script>'));
+  for (const tag of ['connect.css?v=18', 'connect-core.js?v=17', 'home.js?v=33', 'ai-media.js?v=24', 'food-video-core.js?v=11', 'remix.js?v=19', 'remix-core.js?v=16']) at(tag); /* 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. Monthly price: home v26 */
 });
 
 test('the decision is written down, with its limits', () => {

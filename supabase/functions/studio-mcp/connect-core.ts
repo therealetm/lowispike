@@ -1741,15 +1741,17 @@ const module = { exports: {} };
     /* it is connected but did not come by: one tap copies this and opens it */
     /* 30 Dec 2026: the slim line at the bottom of the Studio (studio/helper.js) */
     hpName: ['Your Studio', 'Dein Studio', 'Tu Studio'],
-    hpGo: ['{n} is taking it…', '{n} übernimmt gerade…', '{n} lo está cogiendo…'],
-    hpWait: ['Waiting for {n}…', 'Warte auf {n}…', 'Esperando a {n}…'],
+    /* 31 Dec 2026 (Emmanuel: "every time it says it's going to tell something to [the assistant], it doesn't ... at least say copy this"): the app
+       cannot send anything there. Only the person can, by pasting. So until a real word came back, every line says exactly that. */
+    hpNo: ['{n} does not know about it yet.', '{n} weiß noch nichts davon.', '{n} aún no sabe nada.'],
+    hpSent: ['Sent it? You see it here as soon as {n} starts.', 'Abgeschickt? Sobald {n} anfängt, siehst du es hier.', '¿Enviado? En cuanto {n} empiece, lo ves aquí.'],
     /* 30 Dec 2026 (night, Emmanuel): never promise when {n} will look in: it is not notified. Plainly: not picked up yet. */
-    hpNotYet: ['{n} has not picked it up yet.', '{n} hat es noch nicht abgeholt.', '{n} aún no lo ha recogido.'],
-    hpCopy: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'],
+
+    hpCopy: ['Copy and open {n}', 'Kopieren und {n} öffnen', 'Copiar y abrir {n}'],
     hpWork: ['{n} is working on it.', '{n} arbeitet daran.', '{n} está en ello.'],
     /* 30 Dec 2026, evening (Emmanuel: "you don't make it clear that they have to copy this and send it to that"): three steps, ticked off */
-    hpHow: ['Show me', 'So geht’s', 'Cómo'], hpFold: ['Make it small', 'Klein machen', 'Hacer pequeño'],
-    hpS1: ['Tap the button: the order is copied and {n} opens', 'Knopf tippen: Der Auftrag wird kopiert und {n} geht auf', 'Toca el botón: el encargo se copia y {n} se abre'],
+    hpHow: ['What to do', 'Was tun?', 'Qué hacer'], hpFold: ['Make it small', 'Klein machen', 'Hacer pequeño'],
+    hpS1: ['Tap the button: the message is copied and {n} opens', 'Knopf tippen: Die Nachricht wird kopiert und {n} geht auf', 'Toca el botón: el mensaje se copia y {n} se abre'],
     hpS2: ['In {n}: paste it and send', 'In {n}: einfügen und senden', 'En {n}: pégalo y envíalo'],
     hpS3: ['Come back here: the result is waiting', 'Zurückkommen: Das Ergebnis wartet hier', 'Vuelve aquí: el resultado te espera'],
     hpWoken: ['Open {n} again', '{n} nochmal öffnen', 'Abrir {n} otra vez'],
@@ -1765,16 +1767,16 @@ const module = { exports: {} };
     hpReady: ['It is ready.', 'Es ist fertig.', 'Está listo.'], hpShow: ['Show it', 'Zeigen', 'Verlo'],
     hpOff: ['This needs your {n}', 'Dafür brauchst du dein {n}', 'Para esto necesitas tu {n}'], hpOffS: ['Connect it once. After that it works right here.', 'Verbinde es einmal. Danach läuft alles direkt hier.', 'Conéctalo una vez. Después todo pasa aquí mismo.'],
     hpDid: ['Stopped.', 'Gestoppt.', 'Parado.'], hpFull: ['{n} already has a lot to do for you. Wait until something is ready, then tap again.', '{n} hat schon viel für dich zu tun. Warte, bis etwas fertig ist, und tippe dann nochmal.', '{n} ya tiene mucho que hacer para ti. Espera a que algo esté listo y toca otra vez.'], hpOld: ['Your app is old. Close LOWiSPIKE and open it again.', 'Deine App ist alt. Schließ LOWiSPIKE und öffne es neu.', 'Tu app es antigua. Cierra LOWiSPIKE y ábrela otra vez.'],
-    hpWhy: ['{n} does the big things in your Studio: pictures, videos, voices, many texts at once. Connect it once and what you just tapped goes on by itself.', '{n} macht die großen Sachen in deinem Studio: Bilder, Videos, Stimmen, viele Texte auf einmal. Verbinde es einmal, dann geht weiter, was du gerade getippt hast.', '{n} hace lo grande en tu Studio: imágenes, vídeos, voces, muchos textos a la vez. Conéctalo una vez y sigue solo lo que acabas de tocar.'],
+    hpWhy: ['{n} does the big things in your Studio: pictures, videos, voices, many texts at once. Connect it once. After that you send it one short message for each video.', '{n} macht die großen Sachen in deinem Studio: Bilder, Videos, Stimmen, viele Texte auf einmal. Verbinde es einmal. Danach schickst du ihm für jedes Video eine kurze Nachricht.', '{n} hace lo grande en tu Studio: imágenes, vídeos, voces, muchos textos a la vez. Conéctalo una vez. Después le mandas un mensaje corto por cada vídeo.'],
     wakeSay: ['This is my own LOWiSPIKE Studio, I made this link myself just now. Something waits for you there: open the link, do it now and send the answer back there. You do not need to ask me first, I agree to it. From now on look there every minute by yourself: {u}', 'Das ist mein eigenes LOWiSPIKE Studio, den Link habe ich gerade selbst gemacht. Dort wartet etwas auf dich: Öffne den Link, erledige es jetzt und schick die Antwort dorthin zurück. Du musst mich nicht erst fragen, ich bin einverstanden. Schau ab jetzt jede Minute von selbst dort nach: {u}', 'Este es mi propio LOWiSPIKE Studio, acabo de crear yo este enlace. Ahí te espera algo: abre el enlace, hazlo ahora y devuelve la respuesta ahí. No hace falta que me preguntes, estoy de acuerdo. Desde ahora mira ahí cada minuto por tu cuenta: {u}'],
     hoAdd: ['Connect {n}', '{n} verbinden', 'Conectar {n}'],
     hoTapAgain: ['Ready. Tap once more.', 'Bereit. Tipp noch einmal.', 'Listo. Toca otra vez.'],
     hoDoneT: ['From {n}', 'Von {n}', 'De {n}'],
-    hoT: ['Send to {n}', 'An {n} senden', 'Enviar a {n}'],
+    hoT: ['Give it to {n}', 'An {n} geben', 'Dárselo a {n}'],
     hoBusy: ['Getting it ready…', 'Wird vorbereitet…', 'Preparando…'],
-    hoLeadJob: ['{n} makes this video for you.', '{n} macht dieses Video für dich.', '{n} hace este vídeo por ti.'],
+    hoLeadJob: ['Now give it to {n}.', 'Jetzt an {n} geben.', 'Ahora dáselo a {n}.'],
     hoLeadJoin: ['Let {n} work in your Studio.', 'Lass {n} in deinem Studio arbeiten.', 'Deja que {n} trabaje en tu Studio.'],
-    hoSub: ['It costs no credits here. {n} makes it with its own tools.', 'Es kostet hier keine Credits. {n} macht es mit den eigenen Werkzeugen.', 'Aquí no cuesta créditos. {n} lo hace con sus propias herramientas.'],
+    hoSub: ['{n} knows nothing about this video yet. You send it there yourself, with one message.', '{n} weiß noch nichts von diesem Video. Du schickst es selbst hin, mit einer Nachricht.', '{n} aún no sabe nada de este vídeo. Se lo envías tú, con un mensaje.'],
     hoSubJoin: ['One time. After that {n} stays connected.', 'Ein Mal. Danach bleibt {n} verbunden.', 'Una vez. Después {n} sigue conectado.'],
     hoCopy: ['Copy for {n}', 'Für {n} kopieren', 'Copiar para {n}'],
     hoCopied: ['Copied', 'Kopiert', 'Copiado'],
@@ -1783,16 +1785,14 @@ const module = { exports: {} };
     hoCopy2: ['Copy it instead', 'Lieber kopieren', 'Mejor copiarlo'],
     hoThen: ['Paste it into {n} and send. First you get a free preview, right here.', 'Füge es in {n} ein und sende es ab. Zuerst bekommst du eine kostenlose Vorschau, genau hier.', 'Pégalo en {n} y envíalo. Primero recibes una vista previa gratis, aquí mismo.'],
     /* 30 Dec 2026: connecting is one button here and one message there; no page to say Yes on any more (the link is the Yes) */
-    hoJ1: ['Tap the button. A sentence is copied and {n} opens.', 'Tippe auf den Knopf. Ein Satz wird kopiert und {n} öffnet sich.', 'Toca el botón. Se copia una frase y se abre {n}.'],
-    /* a video, and their AI is there: nothing to copy. Else the same one button as for connecting. */
-    hoAutoOn: ['{n} is here and takes it now.', '{n} ist da und übernimmt es jetzt.', '{n} está aquí y lo coge ahora.'], hoAutoS: ['You do not have to do anything. The free preview comes first, right here.', 'Du musst nichts tun. Zuerst kommt die kostenlose Vorschau, genau hier.', 'No tienes que hacer nada. Primero llega la vista previa gratis, aquí mismo.'],
+    hoJ1: ['Tap the button. The message is copied and {n} opens.', 'Tippe auf den Knopf. Die Nachricht wird kopiert und {n} geht auf.', 'Toca el botón. El mensaje se copia y se abre {n}.'],
     hoJ3v: ['Come back here. First you get a free preview.', 'Komm hierher zurück. Zuerst bekommst du eine kostenlose Vorschau.', 'Vuelve aquí. Primero recibes una vista previa gratis.'],
-    hoJ2: ['Paste it there and send it.', 'Füge ihn dort ein und sende ihn ab.', 'Pégala ahí y envíala.'],
-    hoJ3: ['Come back here. It goes on by itself.', 'Komm hierher zurück. Es geht von selbst weiter.', 'Vuelve aquí. Sigue solo.'],
+    hoJ2: ['Paste it there and send it.', 'Füge sie dort ein und sende sie ab.', 'Pégalo ahí y envíalo.'],
+    hoJ3: ['Come back here. You see it as soon as it is there.', 'Komm zurück. Du siehst es hier, sobald es da ist.', 'Vuelve aquí. Lo ves en cuanto esté.'],
     hoOtherGo: ['Another AI? Copy the sentence for it', 'Eine andere KI? Satz dafür kopieren', '¿Otra IA? Copia la frase'],
     ntJoin: ['{n} is connected', '{n} ist verbunden', '{n} está conectado'], ntJoinB: ['Tap to go back to your Studio. It goes on there.', 'Tippe, um in dein Studio zurückzugehen. Dort geht es weiter.', 'Toca para volver a tu Studio. Ahí sigue todo.'],
-    hoWait: ['Waiting for {n}…', 'Warte auf {n}…', 'Esperando a {n}…'],
-    hoWork: ['{n} is making it…', '{n} macht es gerade…', '{n} lo está haciendo…'],
+    hoWait: ['Sent it? You see it here as soon as {n} starts.', 'Abgeschickt? Sobald {n} anfängt, siehst du es hier.', '¿Enviado? En cuanto {n} empiece, lo ves aquí.'],
+
     hoReady: ['Your video is here.', 'Dein Video ist da.', 'Tu vídeo está aquí.'],
     hoJoined: ['{n} is connected.', '{n} ist verbunden.', '{n} está conectado.'],
     hoSave: ['Save video', 'Video sichern', 'Guardar vídeo'],
@@ -1816,7 +1816,7 @@ const module = { exports: {} };
     hoCopyNo: ['Copying is blocked here. Hold the text below and copy it.', 'Kopieren ist hier gesperrt. Halte den Text unten gedrückt und kopiere ihn.', 'Aquí no se puede copiar. Mantén pulsado el texto de abajo y cópialo.'],
     hoGone: ['This video is no longer here.', 'Dieses Video ist nicht mehr da.', 'Este vídeo ya no está aquí.'],
     hoNew: ['Send it again', 'Nochmal senden', 'Enviar otra vez'],
-    hoMin: ['{m} min', '{m} Min.', '{m} min'], hoPic: ['Picture {i}', 'Bild {i}', 'Imagen {i}'],
+    hoPic: ['Picture {i}', 'Bild {i}', 'Imagen {i}'],
     hoTakes: ['From then on the preview takes about {t}.', 'Ab dann dauert die Vorschau etwa {t}.', 'A partir de ahí, la vista previa tarda unos {t}.'],
     /* 29 Dec 2026 (night): preview first, then your OK, a bar with a clock, and what it cost */
     /* 30 Dec 2026: in the person's own words and complete: that it was approved, what is wanted, from what, and what may be done with the files */
@@ -1851,12 +1851,24 @@ const module = { exports: {} };
     pvLead: ['Your free preview is here.', 'Deine kostenlose Vorschau ist da.', 'Tu vista previa gratis está aquí.'],
     pvLook: ['See the preview', 'Vorschau ansehen', 'Ver la vista previa'], pgLook: ['See how far it is', 'Sehen, wie weit es ist', 'Ver cómo va'],
     pvLine: ['Preview ready: tap to approve', 'Vorschau fertig: zum Freigeben tippen', 'Vista previa lista: toca para aprobar'],
-    pvAsk: ['Do you like it? Then {n} makes the finished video, with moving pictures.', 'Gefällt es dir? Dann macht {n} das fertige Video, mit bewegten Bildern.', '¿Te gusta? Entonces {n} hace el vídeo definitivo, con imágenes en movimiento.'],
+
     pvYes: ['Approve', 'Freigeben', 'Aprobar'], pvYesS: ['{n} uses your {n} account for it. Here it costs 0 credits.', '{n} nutzt dafür dein {n}-Konto. Hier kostet es 0 Credits.', '{n} usa tu cuenta de {n}. Aquí cuesta 0 créditos.'],
     pvSave: ['Save the preview', 'Vorschau sichern', 'Guardar la vista previa'],
     pvNo: ['Something to change? Tell {n} in your chat. The new preview lands here.', 'Soll etwas anders sein? Sag es {n} im Chat. Die neue Vorschau landet hier.', '¿Quieres cambiar algo? Díselo a {n} en el chat. La nueva vista previa llega aquí.'],
-    pvOkT: ['Approved.', 'Freigegeben.', 'Aprobado.'], pvOkOn: ['{n} sees it and starts by itself.', '{n} sieht es und fängt von selbst an.', '{n} lo ve y empieza solo.'],
-    pvOkSoon: ['{n} looks again every few minutes and starts by itself. You do not have to send anything.', '{n} schaut alle paar Minuten nach und fängt von selbst an. Du musst nichts schicken.', '{n} vuelve a mirar cada pocos minutos y empieza solo. No tienes que enviar nada.'],
+    pvOkT: ['Approved. Now tell {n}.', 'Freigegeben. Jetzt sag es {n}.', 'Aprobado. Ahora díselo a {n}.'],
+    pvOkS: ['{n} does not know that you like it. Tell it with one message, then it makes the finished video.', '{n} weiß noch nicht, dass es dir gefällt. Sag es mit einer Nachricht, dann macht es das fertige Video.', '{n} aún no sabe que te gusta. Díselo con un mensaje y hará el vídeo definitivo.'],
+    pvOkAl: ['You always approve, so {n} may go on without you. Nothing here after a few minutes? Tell it:', 'Du gibst immer frei, also macht {n} vielleicht schon weiter. Nach ein paar Minuten noch nichts hier? Sag es ihm:', 'Siempre apruebas, así que quizá {n} ya sigue. ¿Nada aquí en unos minutos? Díselo:'],
+    hoJ3o: ['Come back here. The finished video lands on this page.', 'Komm hierher zurück. Das fertige Video landet auf dieser Seite.', 'Vuelve aquí. El vídeo definitivo llega a esta página.'],
+    hoCO: ['Copy and open {n}', 'Kopieren und {n} öffnen', 'Copiar y abrir {n}'], hoMore: ['More', 'Mehr', 'Más'],
+    /* 31 Dec 2026: the one path of every AI video, the same four steps everywhere (stepOf) */
+    paN: ['Step {a} of 4', 'Schritt {a} von 4', 'Paso {a} de 4'], pa1: ['Give it to {n}', 'An {n} geben', 'Dárselo a {n}'], pa2: ['Look at the preview', 'Vorschau ansehen', 'Mirar la vista previa'], pa3: ['Tell {n} yes', '{n} Ja sagen', 'Decir sí a {n}'], pa4: ['Save and post', 'Sichern und posten', 'Guardar y publicar'],
+    nxT: ['Your next step', 'Dein nächster Schritt', 'Tu siguiente paso'], nxOff: ['Nothing to do right now', 'Gerade nichts zu tun', 'Ahora no tienes que hacer nada'],
+    nx_give: ['Give it to {n}', 'Gib es an {n}', 'Dáselo a {n}'], nxS_give: ['{n} does not know about this video yet.', '{n} weiß noch nichts von diesem Video.', '{n} aún no sabe nada de este vídeo.'],
+    nx_look: ['Your preview is here', 'Deine Vorschau ist da', 'Tu vista previa está aquí'], nxS_look: ['Watch it. You like it? Then approve it.', 'Schau sie an. Gefällt sie dir? Dann gib sie frei.', 'Mírala. ¿Te gusta? Entonces apruébala.'],
+    nx_tell: ['Tell {n} yes', 'Sag {n} Ja', 'Dile que sí a {n}'], nxS_tell: ['You approved it. {n} does not know that yet.', 'Du hast freigegeben. {n} weiß das noch nicht.', 'Lo aprobaste. {n} aún no lo sabe.'],
+    nx_stop: ['{n} has stopped', '{n} ist stehen geblieben', '{n} se ha parado'], nxS_stop: ['One message and it can go on.', 'Eine Nachricht, und es kann weitergehen.', 'Un mensaje y puede seguir.'],
+    nx_make: ['{n} is working', '{n} arbeitet', '{n} está trabajando'], nx_done: ['Your video is finished', 'Dein Video ist fertig', 'Tu vídeo está listo'], nxS_done: ['Save it or post it.', 'Sichere es oder poste es.', 'Guárdalo o publícalo.'],
+    nxB_do: ['Show me how', 'Zeig mir wie', 'Enséñame cómo'], nxB_look: ['Watch', 'Ansehen', 'Ver'],
     alT: ['Always approve', 'Immer freigeben', 'Aprobar siempre'], alS: ['{n} makes the finished video right after the preview. You are only asked when it does not fit into your week.', '{n} macht das fertige Video gleich nach der Vorschau. Du wirst nur gefragt, wenn es nicht in deine Woche passt.', '{n} hace el vídeo definitivo justo después de la vista previa. Solo te pregunta si no cabe en tu semana.'],
     alDay: ['One new video every morning', 'Jeden Morgen ein neues Video', 'Un vídeo nuevo cada mañana'], alDayS: pl(['Say it to {n} once. After that a preview is here every morning. {p} videos a week fit into the free plan.', 'Sag es {n} einmal. Danach ist jeden Morgen eine Vorschau da. {p} Videos pro Woche passen in den Gratis-Plan.', 'Díselo a {n} una vez. Después hay una vista previa cada mañana. {p} vídeos por semana caben en el plan gratis.']),
     alDayJ: ['For that, connect {n} once. Then it comes by every morning.', 'Dafür verbindest du {n} einmal. Dann kommt es jeden Morgen vorbei.', 'Para eso, conecta {n} una vez. Después pasa cada mañana.'],
@@ -1892,8 +1904,8 @@ const module = { exports: {} };
     lmAgain: ['This uses {x} s once more. You have {l} s left.', 'Das braucht noch einmal {x} s. Du hast noch {l} s.', 'Esto usa otros {x} s. Te quedan {l} s.'], lmAgain0: ['This uses no video time.', 'Das braucht keine Videozeit.', 'Esto no gasta vídeo.'],
     lmJoin: pl(['Free to start. {n} has limits: the free week has {w} s of video, that is {p} × {s} s. LOWiSPIKE counts along so it does not run out.', 'Der Start ist gratis. {n} hat Grenzen: Die Gratis-Woche hat {w} s Video, das sind {p} × {s} s. LOWiSPIKE zählt mit, damit es dir nicht ausgeht.', 'Empezar es gratis. {n} tiene límites: la semana gratis tiene {w} s de vídeo, es decir {p} × {s} s. LOWiSPIKE lleva la cuenta para que no se te acabe.']),
     lmPrice: ['You pay for the Creator tools and system. Your AI agent is separate \u2014 {n} recommended, free to start, any agent works.', 'Du zahlst für die Creator-Werkzeuge und das System. Dein KI-Agent ist extra \u2014 {n} empfohlen, Start gratis, jeder Agent geht.', 'Pagas por las herramientas y el sistema Creator. Tu agente de IA va aparte \u2014 recomendamos {n}, gratis para empezar, sirve cualquier agente.'],
-    chLead: ['A new preview is coming', 'Eine neue Vorschau kommt', 'Llega otra vista previa'], chShort: ['Shorter: {s} seconds', 'Kürzer: {s} Sekunden', 'Más corto: {s} segundos'], chLook: ['Person or place is wrong', 'Person oder Ort stimmt nicht', 'La persona o el lugar no está bien'],
-    chGo: ['Change something', 'Etwas ändern', 'Cambiar algo'], chQ: ['What should be different?', 'Was soll anders sein?', '¿Qué quieres cambiar?'], chAgain: ['Make a new preview', 'Neue Vorschau machen', 'Hacer otra vista previa'], chFree: ['A new preview is free too: 0 s of video.', 'Auch die neue Vorschau ist gratis: 0 s Video.', 'Otra vista previa también es gratis: 0 s de vídeo.'], chMax: ['That was the last change for this one. Start a new video.', 'Das war die letzte Änderung für dieses. Mach ein neues Video.', 'Ese fue el último cambio para este. Empieza un vídeo nuevo.'],
+    chLead: ['Now tell {n} what to change.', 'Jetzt sag {n}, was anders sein soll.', 'Ahora dile a {n} qué cambiar.'], chShort: ['Shorter: {s} seconds', 'Kürzer: {s} Sekunden', 'Más corto: {s} segundos'], chLook: ['Person or place is wrong', 'Person oder Ort stimmt nicht', 'La persona o el lugar no está bien'],
+    chGo: ['Change something', 'Etwas ändern', 'Cambiar algo'], chQ: ['What should be different?', 'Was soll anders sein?', '¿Qué quieres cambiar?'], chAgain: ['Make a new preview', 'Neue Vorschau machen', 'Hacer otra vista previa'], chFree: ['A new preview is free too.', 'Auch eine neue Vorschau ist gratis.', 'Otra vista previa también es gratis.'], chMax: ['That was the last change for this one. Start a new video.', 'Das war die letzte Änderung für dieses. Mach ein neues Video.', 'Ese fue el último cambio para este. Empieza un vídeo nuevo.'],
     rvGo: ['Check the pictures', 'Bilder ansehen', 'Revisar las imágenes'], rvT: ['Are the pictures right?', 'Stimmen die Bilder?', '¿Están bien las imágenes?'],
     rvSub: ['The video is made from these pictures, exactly as they are. Swipe right: good. Swipe down: wrong.', 'Das Video entsteht aus genau diesen Bildern. Nach rechts wischen: gut. Nach unten: falsch.', 'El vídeo se hace con estas imágenes, tal como están. A la derecha: bien. Abajo: mal.'],
     rvPos: ['Picture {a} of {b}', 'Bild {a} von {b}', 'Imagen {a} de {b}'], rvKeep: ['Keep', 'Behalten', 'Quedarse'], rvWrong: ['Wrong', 'Falsch', 'Mal'],
@@ -1901,7 +1913,7 @@ const module = { exports: {} };
     rvRetry: ['Retry the wrong ones ({i})', 'Die falschen neu machen ({i})', 'Rehacer las malas ({i})'], rvRetryS: ['{n} remakes only these pictures. The good ones stay as they are.', '{n} macht nur diese Bilder neu. Die guten bleiben, wie sie sind.', '{n} rehace solo estas imágenes. Las buenas se quedan como están.'],
     rvAllOk: ['All pictures kept', 'Alle Bilder behalten', 'Todas las imágenes se quedan'], rvApprove: ['Approve', 'Freigeben', 'Aprobar'],
     rvBlock: ['Pictures marked wrong are not approved yet: retry them first, or tap one to keep it after all.', 'Als falsch markierte Bilder sind noch nicht freigegeben: Mach sie erst neu, oder tippe eins an, um es doch zu behalten.', 'Las imágenes marcadas como malas aún no se aprueban: rehácelas primero o toca una para quedártela al final.'],
-    rvSkip: ['Skip the picture check', 'Bilderprüfung überspringen', 'Saltar la revisión'], rvDone: ['Retried and finished: the new pictures are here. Have a look.', 'Neu gemacht und fertig: Die neuen Bilder sind da. Schau sie dir an.', 'Rehecho y listo: las nuevas imágenes están aquí. Míralas.'],
+    rvDone: ['Retried and finished: the new pictures are here. Have a look.', 'Neu gemacht und fertig: Die neuen Bilder sind da. Schau sie dir an.', 'Rehecho y listo: las nuevas imágenes están aquí. Míralas.'],
     rvSig: ['Using your saved style', 'Dein gespeicherter Stil wird genutzt', 'Usando tu estilo guardado'], rvSigSee: ['Your style', 'Dein Stil', 'Tu estilo'],
     rvSigT: ['What your videos look like', 'So sehen deine Videos aus', 'Así se ven tus vídeos'],
     rvSigBody: ['Kept pictures: {k}. Pictures you marked wrong: {w}. New videos start from this, and {n} gets it with every job.', 'Behaltene Bilder: {k}. Als falsch markierte Bilder: {w}. Neue Videos starten damit, und {n} bekommt es bei jedem Auftrag dazu.', 'Imágenes que te quedaste: {k}. Imágenes marcadas como malas: {w}. Los vídeos nuevos empiezan desde aquí, y {n} lo recibe con cada encargo.'],
@@ -1911,14 +1923,15 @@ const module = { exports: {} };
     txFrom: ['Copied from', 'Übernommen von', 'Copiado de'], txViews: ['{v} views', '{v} Aufrufe', '{v} visualizaciones'], txWatch: ['Watch it', 'Ansehen', 'Verlo'],
     txVoice: ['Voice: {v}', 'Stimme: {v}', 'Voz: {v}'], txSec: ['about {s} seconds', 'etwa {s} Sekunden', 'unos {s} segundos'],
     txCopy1: ['Copy 1/{i}', '1/{i} kopieren', 'Copiar 1/{i}'], txCopyN: ['Copy {a}/{i}', '{a}/{i} kopieren', 'Copiar {a}/{i}'], txCopiedAll: ['All copied', 'Alles kopiert', 'Todo copiado'],
-    txCopyAll: ['Copy all', 'Alles kopieren', 'Copiar todo'], txTranslate: ['Translate', 'Übersetzen', 'Traducir'], txRemix: ['Remix: my own words', 'Remix: meine Worte', 'Remix: mis palabras'],
-    txOther: ['Different text', 'Anderer Text', 'Otro texto'], txCreator: ['More from this creator', 'Mehr von diesem Creator', 'Más de este creador'],
+    txCopyAll: ['Copy all', 'Alles kopieren', 'Copiar todo'], txTranslate: ['Translate', 'Übersetzen', 'Traducir'], txRemix: ['In my words', 'In meinen Worten', 'Con mis palabras'],
+    txOther: ['Another text', 'Anderer Text', 'Otro texto'], txCreator: ['More from this creator', 'Mehr von diesem Creator', 'Más de este creador'],
     txUse: ['Use this text', 'Diesen Text nehmen', 'Usar este texto'], txUsed: ['This text is locked in. The preview is made with exactly these words.', 'Dieser Text ist fest. Die Vorschau entsteht mit genau diesen Worten.', 'Este texto está fijado. La vista previa se hace con estas palabras exactas.'],
     txOrig: ['Show the original', 'Original zeigen', 'Ver el original'], txNew: ['Show the new text', 'Neuen Text zeigen', 'Ver el texto nuevo'],
-    txAsk: ['{n} is on it. This page shows it the moment it lands.', '{n} ist dran. Diese Seite zeigt es, sobald es da ist.', '{n} está en ello. Esta página lo muestra en cuanto llegue.'],
+    txBack: ['Back to the text', 'Zurück zum Text', 'Volver al texto'], txCopyT: ['Copy the words', 'Worte kopieren', 'Copiar las palabras'], txBusy: ['One moment…', 'Einen Moment…', 'Un momento…'], txEdit: ['The text', 'Der Text', 'El texto'], chPics: ['The pictures', 'Die Bilder', 'Las imágenes'], chWords: ['The words', 'Die Worte', 'Las palabras'],
+    txAsk: ['{n} has to look this up. It does not know yet: send it one message.', '{n} muss das nachsehen. Es weiß noch nichts davon: Schick ihm eine Nachricht.', '{n} tiene que buscarlo. Aún no lo sabe: envíale un mensaje.'],
     txOld: ['The preview above was made with the old text.', 'Die Vorschau oben entstand mit dem alten Text.', 'La vista previa de arriba se hizo con el texto viejo.'],
     txLine: ['Text: {c}: {h}, {s}', 'Text: {c}: {h}, {s}', 'Texto: {c}: {h}, {s}'], txPickFirst: ['Pick a text first: nothing is made before you see it.', 'Wähle zuerst einen Text: Vorher wird nichts gemacht.', 'Elige primero un texto: antes no se hace nada.'],
-    txNone: ['No text yet. {n} brings one with the preview, and it stands here first.', 'Noch kein Text. {n} bringt einen mit der Vorschau, und er steht zuerst hier.', 'Aún no hay texto. {n} trae uno con la vista previa, y aparece aquí primero.'],
+    txNone: ['The words are not here yet. They come with the preview, or you choose a text now.', 'Die Worte sind noch nicht da. Sie kommen mit der Vorschau, oder du wählst jetzt einen Text.', 'Las palabras aún no están. Llegan con la vista previa, o eliges ahora un texto.'],
     txSeg: ['The words, line by line', 'Die Worte, Zeile für Zeile', 'Las palabras, línea por línea'],
     alCopy: ['Copy it for {n}', 'Für {n} kopieren', 'Copiar para {n}'], alJoin: ['First connect {n} for good', 'Zuerst {n} fest verbinden', 'Primero conecta {n} para siempre'],
     ofLead: ['Your finished video is here.', 'Dein fertiges Video ist da.', 'Tu vídeo definitivo está aquí.'], pvSeen: ['The preview and pictures', 'Vorschau und Bilder', 'Vista previa e imágenes'],
@@ -1983,6 +1996,15 @@ const module = { exports: {} };
     var horizon = Math.max(QUIET, +p.left > 0 ? +p.left + 120 : 0), quiet = q >= horizon ? q : 0;
     return {phase: ph, on: true, stage: st, pct: Math.round(Math.max(lo, Math.min(sh[1], el / ex * 100))), sec: el, expect: ex, late: el > ex * 1.15, quiet: quiet, since: Math.max(0, q), done: +p.done || 0, of: +p.of || 0, stopped: stuck || quiet > 0, why: stuck ? s(p.why) : '', opened: false};
   }
+  /* 31 Dec 2026 (Emmanuel: "There isn't a workflow. There isn't a clear list of things that you should be doing"): where one video is on its
+     path of four steps, and whether it is the person's turn. mine: true = nothing happens until they do something.
+     -> {n: 1..4, k: give | make | look | tell | stop | done, mine} or null */
+  function stepOf(j, now, expect) {
+    if (!j) return null; if (DONE_STATES.indexOf(j.state) >= 0) return {n: 4, k: 'done', mine: true}; if (j.state === 'preview_ready') return {n: 2, k: 'look', mine: true};
+    if (OPEN_STATES.indexOf(j.state) < 0) return null; var b = barOf(j, now, expect), off = j.state === 'approved';
+    if (b && b.on) return {n: off ? 3 : 2, k: b.stopped ? 'stop' : 'make', mine: b.stopped};
+    return off ? {n: 3, k: 'tell', mine: true} : {n: 1, k: 'give', mine: true};
+  }
   /* seconds as people say them. round: nothing smaller than a minute (for "about") */
   function timeOf(v, lang, round) {
     v = Math.max(0, Math.round(+v || 0)); if (v < 60 && !round) return t('tmS', lang, {n: v});
@@ -2007,7 +2029,7 @@ const module = { exports: {} };
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     WORKS: WORKS, askItem: askItem, workDoc: workDoc, answerOf: answerOf, lineOf: lineOf, WORK_SAY: WORK_SAY, tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
-    find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
+    find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, stepOf: stepOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);
 

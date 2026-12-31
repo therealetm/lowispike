@@ -10,7 +10,7 @@ For the voice assistant that records them. Everything you need is in this folder
 Text: `studio-tour.json`, under `cards`, only the field `say`. Languages: de, en, es. File name: `audio/<language>/studio-<card>.mp3`,
 for example `audio/de/studio-hello.mp3`.
 
-The 18 cards, in order: hello, you, photos, save, remake, talk, make, send, today, limits, posts, text, cook, film, ready, words, school, done.
+The 11 cards, in order: hello, save, remake, cook, make, send, ready, film, more, school, done.
 
 ## 2. How it should sound
 

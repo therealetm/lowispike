@@ -439,8 +439,8 @@ All full pages above everything else, header with Back top-left, no pop-up and n
 
 ### Studio: the guided tour (30 Dec 2026, `studio/tour.js`, DECISIONS.md "The Creator Studio has its own guided tour")
 
-- The way in: one tile "How the Studio works" over the open tab for whoever has not seen it (X puts it away), afterwards the last tile of the Studio tab. Nothing starts by itself.
-- Fifteen cards above the app's bar; the real tab, and for two cards the real page "Make a video", stay visible above them with a ring around what the card talks about. Taps on the screen do nothing, except the ringed thing (= Next).
+- The way in: one tile "How the Studio works" over the open tab for whoever has not seen it (X puts it away), afterwards behind More on the Studio tab. Nothing starts by itself.
+- Eleven cards (31 Dec 2026) above the app's bar; the real tab, and for two cards the real page "Make a video", stay visible above them with a ring around what the card talks about. Taps on the screen do nothing, except the ringed thing (= Next).
 - Buttons: Back, Pause, Next, the speaker, Skip; the last card: Make my first video (opens the cooking video) and Look around first. The phone's Back: one card back while the page is open, otherwise the tour ends. Leaving the Studio ends it.
 
 ### Studio: the Creator School (20 Dec 2026, `studio/school.js`, DECISIONS.md "the Creator School")
@@ -631,6 +631,12 @@ Studio > You > AI > "Make a food video" (also the app's own door into the Studio
 - The page asks the server only while it is on screen (every 6 s, at most 30 minutes) and picks up again when the app comes back to the front. Nothing opens by itself.
 - **Studio menu, AI group** (29 Dec 2026, later): "Talking video / You, talking like a video you saved" (`remix`), "Cooking video / From a photo of your meal" (`pfood`), "More AI / Your AI assistant, credits" (`aimore`).
 - **Food video page** (29 Dec 2026, later): under the chips: "Make it with {name}" (primary; note "A real AI video of your plate. {name} makes it; it costs no credits here."), "Quick storyboard on this phone" (note: free, made on this phone from the photo, own words, computer voice), then "From {name}" with one row per job ("Ready" / "Waiting · N min").
+
+## Studio: one thing at a time (31 Dec 2026; where older lines about the Studio differ, this one holds; DECISIONS.md "The Studio asks one thing at a time")
+
+- **Front page** (`studio/space.js` `html`): `.cs-next` "Your next step" (`studio/ai-shelf.js` `nextHTML`, one button `aiJob`) · "What do you want to make?" four equal boxes: `pfood`, `remix`, `remixt`, `camgo` · AI videos (only when there are any) · two doors `csMine` (page `mine`: head and the four folders) and `csMore` (page `more`: photos of you, AI today, video this week, text for a video, connect, the tour).
+- **A video's page** (`studio/handoff.js`): "Step n of 4" on top (`pathHTML`) · give (`sendHTML`), changed (`changedHTML`) and approved (`goHTML`) all have the one button "Copy and open" and three lines (`hand`) · preview: Approve, Change something, More · Change something (page `handoff-wrong`): The pictures, The words, person or place, something else · the text (page `handoff-text`; languages and other texts: `handoff-texts`).
+- **Make a video** (`studio/remix.js`): 1 your selfie, 2 like which video, 3 what you say, one button, "More options".
 
 ## Studio tab, the front page (29 Dec 2026, evening; `studio/space.js`, `studio/ai-shelf.js`; DECISIONS.md "the Studio's front page (front)")
 

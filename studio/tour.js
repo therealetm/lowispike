@@ -1,8 +1,8 @@
 /* studio/tour.js (30 Dec 2026): the Creator Studio's own guided tour. Words: studio/tour-words.js. Look: studio/tour.css (the bento card
    of the app's tour, ../tutorial.css .lt-low). Voice: studio/tour-voice/<lang>/<card>.mp3 (tools/studio-tour-voice/build.py).
    - Nothing starts by itself (DECISIONS.md 24 Dec 2026). A new person finds one tile at the top of the Studio, on whatever tab it opens:
-     "How the Studio works". One tap plays the tour, its X puts it away. From then on the tile stands at the very bottom of the
-     Studio tab, for good (a short line says so).
+     "How the Studio works". One tap plays the tour, its X puts it away. From then on the tile stands under
+     More on the Studio tab, for good (a short line says so).
    - A card stands just above the app's bar; the real Studio stays visible above it, the thing it talks about has a ring. Nothing under
      the card can be pressed by accident; a tap on the ringed thing is "Next".
    - It reads itself aloud and goes on by itself after each card. Pause, the speaker button or going back stops that. Without sound
@@ -77,9 +77,9 @@
     if (W.StudioHome && W.StudioHome.showTab) W.StudioHome.showTab(s.tab);
     if (s.page && !opened && (s.page === 'plan' ? W.StudioPlan : W.StudioRemix)) { if (s.page === 'plan') W.StudioPlan.open(); else W.StudioRemix.open({format: 'talk'}); opened = s.page; seen = Date.now(); }
     H.classList.toggle('stt-page', !!opened);
-    c.setAttribute('aria-label', s.t[I]);
+    c.setAttribute('aria-label', name(s.t[I]));
     c.innerHTML = '<header><span class="stt-n">' + esc(u('count', {k: at + 1, n: N})) + '</span>' + (s.last ? '' : '<button type="button" class="stt-skip" data-tour="skip">' + esc(u('skip')) + '</button>') + '</header>' +
-      '<div class="stt-h"><h2>' + esc(s.t[I]) + '</h2><button type="button" class="stt-snd" data-tour="sound"></button></div><p>' + esc(name(s.s[I])) + '</p>' +
+      '<div class="stt-h"><h2>' + esc(name(s.t[I])) + '</h2><button type="button" class="stt-snd" data-tour="sound"></button></div><p>' + esc(name(s.s[I])) + '</p>' +
       '<div class="stt-b' + (s.last ? ' is-last' : '') + '">' + (s.last ? '<button type="button" class="stt-btn is-go" data-tour="first">' + esc(u('first')) + '</button><button type="button" class="stt-btn" data-tour="skip">' + esc(u('close')) + '</button>'
         : (first ? '' : '<button type="button" class="stt-btn" data-tour="back">' + esc(u('back')) + '</button>') + '<button type="button" class="stt-btn is-sq" data-tour="pause"></button><button type="button" class="stt-btn is-go" data-tour="next">' + esc(u('next')) + '</button>') + '</div>';
     faces(); W.scrollTo(0, 0); shown = Date.now(); watch(); say();

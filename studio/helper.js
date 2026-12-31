@@ -145,14 +145,12 @@
   function clock(sec) { return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
   /* where one tap stands, in one sentence. s: ask_state's answer; ago: seconds since it came. -> {say, sub, stuck} */
   function sayOf(s, ago, lost) {
-    var C = core(), q = C ? C.WORKS.quiet : 75; if (lost) return {say: t('hpNet'), sub: '', stuck: false};
-    if (!s) return {say: t('hpWait'), sub: '', stuck: false};
+    if (lost) return {say: t('hpNet'), sub: '', stuck: false};
+    if (!s) return {say: t('txBusy'), sub: '', stuck: false};
     if (s.state === 'working') return {say: t('hpWork'), sub: s.note || '', stuck: false};
-    var l = s.line || {}, waits = (s.waits || 0) + ago;
-    if (l.state === 'on') return {say: t('hpGo'), sub: '', stuck: waits >= q * 2};
-    /* 30 Dec 2026 (night): the app cannot know when it looks in, so no number is ever promised (DECISIONS.md "small quick lookups ..."). Not
-       picked up yet is said as it is; after QUIET seconds of that the line offers the three steps. */
-    return waits >= q || l.state === 'off' ? {say: t('hpNotYet'), sub: '', stuck: true} : {say: t(l.state === 'soon' ? 'hpNotYet' : 'hpWait'), sub: '', stuck: false};
+    /* 31 Dec 2026 (Emmanuel: "it's just lying ... the app never sends anything to [the assistant] if it's not done manually by the human"): until it
+       really took it, the line says that it does not know, and has the steps ready at once. Nothing is "waited for" that nobody sent. */
+    return {say: t(COPIED && Date.now() - COPIED < 600000 ? 'hpSent' : 'hpNo'), sub: '', stuck: true};
   }
   /* many texts for the camera have their own page and the camera's own button (studio/pack.js): no second line about the same thing */
   function open1() { return JOBS.filter(function (j) { return j.kind !== 'pack'; }); }

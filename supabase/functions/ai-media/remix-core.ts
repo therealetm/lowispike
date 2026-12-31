@@ -984,11 +984,16 @@ const module = { exports: {} };
     claim: ['These words promise something the app does not allow. Change them.', 'Diese Worte versprechen etwas, das die App nicht erlaubt. Ändere sie.', 'Estas palabras prometen algo que la app no permite. Cámbialas.'],
     noStore: ['This phone cannot keep pictures here. Making a video needs that.', 'Dieses Handy kann hier keine Bilder behalten. Das Videomachen braucht das.', 'Este móvil no puede guardar imágenes aquí. Hace falta para crear un vídeo.'],
     /* 27 Dec 2026 (evening): one screen, a generator */
-    gYou: ['You', 'Du', 'Tú'], gSelfie: ['Selfie', 'Selfie', 'Selfi'], gYouA: ['You: add a selfie', 'Du: ein Selfie hinzufügen', 'Tú: añadir un selfi'], gYouA2: ['You: change your photo', 'Du: dein Foto ändern', 'Tú: cambiar tu foto'],
-    gLike: ['Like this', 'Wie dieses', 'Como este'], gSwipe: ['Swipe file', 'Swipe-Datei', 'Archivo de swipe'],
+    /* 31 Dec 2026: the page in three numbered steps and one button that always says what comes next (studio/remix.js) */
+    w1T: ['Your selfie', 'Dein Selfie', 'Tu selfi'], w1S: ['A photo of your face', 'Ein Foto von deinem Gesicht', 'Una foto de tu cara'], w1D: ['Done. Tap to change it.', 'Fertig. Zum Ändern tippen.', 'Listo. Toca para cambiarlo.'],
+    w2T: ['Like which video?', 'Wie welches Video?', '¿Como qué vídeo?'], w2S: ['Pick one you saved, or skip this', 'Nimm ein gespeichertes oder lass es weg', 'Elige uno guardado o sáltate esto'],
+    bSelf: ['Add your selfie', 'Selfie hinzufügen', 'Añadir tu selfi'], bWrite: ['Write what you say', 'Schreib, was du sagst', 'Escribe lo que dices'], bWriteT: ['Write the text', 'Schreib den Text', 'Escribe el texto'], bNext: ['Next: give it to {n}', 'Weiter: an {n} geben', 'Siguiente: dárselo a {n}'], oMore: ['More options', 'Mehr Optionen', 'Más opciones'],
+    gYou: ['You', 'Du', 'Tú'], gYouA: ['You: add a selfie', 'Du: ein Selfie hinzufügen', 'Tú: añadir un selfi'], gYouA2: ['You: change your photo', 'Du: dein Foto ändern', 'Tú: cambiar tu foto'],
+    gLike: ['Like this', 'Wie dieses', 'Como este'],
     gLikeA: ['Like this: pick a video from your Swipe file', 'Wie dieses: ein Video aus deiner Swipe-Datei wählen', 'Como este: elige un vídeo de tu archivo de swipe'],
     gLikeA2: ['Like this video. Tap to pick another one.', 'Wie dieses Video. Tippen, um ein anderes zu wählen.', 'Como este vídeo. Toca para elegir otro.'],
     gLikeOut: ['Take this video out', 'Dieses Video herausnehmen', 'Quitar este vídeo'],
+    phSay: ['For example: My soup is ready in ten minutes.', 'Zum Beispiel: Meine Suppe ist in zehn Minuten fertig.', 'Por ejemplo: Mi sopa está lista en diez minutos.'],   /* 31 Dec 2026 */
     phIdea: ['What happens? Put what you say in "quotes".', 'Was passiert? Was du sagst, kommt in „Anführungszeichen“.', '¿Qué pasa? Lo que dices va entre «comillas».'],
     phPhoto: ['What is in the picture?', 'Was ist auf dem Bild?', '¿Qué hay en la imagen?'],
     phPhotoLike: ['Anything to add? Empty: the same set-up, with you.', 'Noch etwas dazu? Leer: derselbe Aufbau, mit dir.', '¿Algo más? Vacío: el mismo montaje, contigo.'],
@@ -1037,8 +1042,6 @@ const module = { exports: {} };
     jFull: ['Twenty are already waiting for your assistant. Delete one first.', 'Zwanzig warten schon auf deinen Assistenten. Lösch zuerst eines.', 'Ya hay veinte esperando a tu asistente. Borra uno primero.'],
     jNoLink: ['No assistant is connected any more. Connect it once, then send again.', 'Es ist kein Assistent mehr verbunden. Verbinde ihn einmal, dann sende erneut.', 'Ya no hay ningún asistente conectado. Conéctalo una vez y vuelve a enviar.'],
     jItem: ['A video with your assistant', 'Ein Video bei deinem Assistenten', 'Un vídeo con tu asistente'], jSending: ['Sending…', 'Sende …', 'Enviando…'],
-    gEmpty: ['A selfie and one sentence. That is all it needs.', 'Ein Selfie und ein Satz. Mehr braucht es nicht.', 'Un selfi y una frase. No hace falta más.'],
-    gEmptyS: ['Or pick a video from your Swipe file and I put you in it.', 'Oder nimm ein Video aus deiner Swipe-Datei und ich setze dich hinein.', 'O elige un vídeo de tu archivo de swipe y te pongo en él.'],
     gWatch: ['Watching the video', 'Schaue das Video an', 'Viendo el vídeo'], gWrite: ['Writing your words', 'Schreibe deine Worte', 'Escribiendo tus palabras'],
     gPic1: ['Your first picture', 'Dein erstes Bild', 'Tu primera imagen'], gPicK: ['Picture {k} of {n}', 'Bild {k} von {n}', 'Imagen {k} de {n}'], gPhoto: ['Making your photo', 'Mache dein Foto', 'Creando tu foto'],
     gVid1: ['Making your video', 'Mache dein Video', 'Creando tu vídeo'], gVidK: ['Video {k} of {n}', 'Video {k} von {n}', 'Vídeo {k} de {n}'], gJoin: ['Putting it together', 'Setze es zusammen', 'Montándolo'],

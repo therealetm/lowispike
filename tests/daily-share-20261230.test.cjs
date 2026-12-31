@@ -89,10 +89,11 @@ function line() {
   vm.runInContext(R('studio/helper.js'), ctx); return W.StudioHelper;
 }
 /* joined with "no copy may promise when an assistant will look in" (DECISIONS.md, 30 Dec 2026, night): no number at all. Before: seconds while they were true. */
-test('no made-up countdown: it says that it was not picked up yet, and after a while it offers the steps', () => {
+/* 31 Dec 2026 (Emmanuel: "it's just lying"): it does not know yet, and the steps are there at once. Before: "has not picked it up yet", the steps after a while. */
+test('no made-up countdown: it says that the assistant does not know yet, and offers the steps at once', () => {
   const H = line(), q = C.WORKS.quiet, say = (l, waits, ago) => { const x = H._say({ state: 'queued', waits, line: l }, ago || 0, false); return [x.say, x.stuck]; };
-  for (const [sec, ago] of [[40, 0], [5, 0], [40, 50]]) { const a = say({ state: 'soon', sec }, 1, ago); assert.match(a[0], /has not picked it up yet/); assert.doesNotMatch(a[0], /\d/); assert.equal(a[1], false); }
-  const s = say({ state: 'soon', sec: 5 }, q + 1); assert.equal(s[1], true, 'and it does not say that for ever'); assert.match(s[0], /has not picked it up yet/);
+  for (const [sec, ago] of [[40, 0], [5, 0], [40, 50]]) { const a = say({ state: 'soon', sec }, 1, ago); assert.match(a[0], /does not know about it yet/); assert.doesNotMatch(a[0], /\d/); assert.equal(a[1], true); }
+  const s = say({ state: 'soon', sec: 5 }, q + 1); assert.equal(s[1], true, 'and it does not say that for ever'); assert.match(s[0], /does not know about it yet/);
 });
 test('the nudge is one slim line first; three numbered steps and the way to stop only after a tap; never over the camera', () => {
   const H = R('studio/helper.js'), css = R('studio/connect.css'); assert.match(H, /big = x\.stuck && BIG;/); assert.match(H, /data-sh="how"/); assert.match(H, /\['hpS1', 'hpS2', 'hpS3'\]/); assert.match(H, /xBtn\('fold', 'hpFold', DOWN\)/);

@@ -303,9 +303,18 @@ async function waitFor(uid: string, id: string, wait: number): Promise<Row | nul
 /* "I am at this step", or "I cannot go on" with one sentence why (30 Dec 2026): then the person's phones are told, once for every stop */
 async function stepOf(uid: string, id: string, o: { stage: string; why: string; left: unknown; done: unknown; of: unknown }): Promise<Row | null> {
   const r = await call("studio_job_progress", { p_uid: uid, p_id: id, p_stage: o.stage, p_left: o.left, p_done: o.done, p_of: o.of, ...(o.stage === CC.STUCK ? { p_why: o.why || null } : {}) }) as Row | null;
-  const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
+  const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null); if (cap === "hour" && r) await call("studio_hour_cap", { p_uid: uid, p_left: Number(o.left) > 0 ? Math.round(Number(o.left)) : null }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
   if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
   return r;
+}
+/* 31 Dec 2026 (late): the hour of a break is over: one message to the phones of everyone whose break has just ended. Only the database's own
+   clock may ask (the same key as the tx cron); it answers with a number, never with who. */
+async function hourTick(req: Request): Promise<Response> {
+  const cfg = (await rows("tx_cfg?id=eq.1&select=tick"))[0] as Row | undefined;
+  if (!cfg?.tick || req.headers.get("x-tick") !== cfg.tick) return out(req, 403, { error: "no" });
+  const l = await call("studio_hour_due", {}) as unknown, who = Array.isArray(l) ? l.map(String) : [];
+  for (const uid of who) await toPhones(uid, (g) => ({ t: CC.t("ntHour", g, { n: CC.HELPER.name }), b: CC.t("ntHourB", g, { n: CC.HELPER.name, h: CC.HOUR }) })).catch(() => 0);
+  return out(req, 200, { ok: true, told: who.length });
 }
 /* the 3 viral scripts of a new job: the best of the swipe file this person's assistant can read, without the ones they already took */
 async function wordsFor(uid: string, owner: boolean): Promise<{ scripts: Row[]; lang: string; jobs: Row[] }> {
@@ -933,7 +942,7 @@ async function app(req: Request): Promise<Response> {
       return out(req, 200, { ok: true, url: CC.passUrl(URL0, token), minutes: made.minutes, job });
     }
     if (b.action === "jobs_pull") {
-      const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]);
+      const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]), hour = await call("studio_hour_get", { p_uid: me.uid }).catch(() => null);
       const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || "")).concat(CC.clipsOf(j).map((c: Row) => me.uid + "/" + j.id + "/" + c.name))));
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
@@ -948,7 +957,7 @@ async function app(req: Request): Promise<Response> {
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
-      return out(req, 200, { jobs, offer, line, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true }, now: new Date().toISOString() });
+      return out(req, 200, { jobs, offer, line, hour: hour || null, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true }, now: new Date().toISOString() });
     }
     if (b.action === "creator_feed" || b.action === "creator_post" || b.action === "creator_comment" || b.action === "creator_love" || b.action === "creator_remove") {      /* 30 Dec 2026 (night): the Creator Community: members post their own finished videos; the SQL gates it */
       if (b.action !== "creator_feed" && b.action !== "creator_post" && !UUID.test(String(b.post || ""))) return out(req, 400, { error: "bad_post" });
@@ -964,12 +973,14 @@ async function app(req: Request): Promise<Response> {
       const r = await call("studio_creator_love", { p_uid: me.uid, p_post: String(b.post || ""), p_on: b.on === true }) as Row | null; if (!r || r.error) return out(req, 403, { error: "members_only" }); return out(req, 200, { ok: true, loves: r.loves });
     }
     if (b.action === "jobs_news") {      /* small and often: what is on its way, and what came in during the last day (video-ready.js) */
-      const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]);
+      const [jobs, always] = await Promise.all([rows("studio_assistant_jobs?uid=eq." + me.uid + "&state=neq.deleted&select=id,state,preview_at,official_at,reports&order=created_at.desc&limit=40"), call("studio_assistant_always", { p_uid: me.uid, p_on: null })]), hour = await call("studio_hour_get", { p_uid: me.uid }).catch(() => null) as Row | null;
       const l = CC.langOf(b.lang), day = Date.now() - 864e5, states: Row = {}, news: Row[] = [], since = (v: unknown) => { const d = Date.parse(String(v || "")); return d > day ? d : 0; };
       for (const j of jobs) {
         states[String(j.id)] = j.state; const rep = (j.reports || {}) as Row, prev = j.state === "preview_ready", ph = prev ? "preview" : j.state === "official_ready" ? "official" : j.state === "ready" ? "final" : "", when = ph ? since(prev || ph === "final" ? j.preview_at : j.official_at) : 0;
         if (when) news.push({ id: j.id, phase: prev ? "preview" : "official", at: when, t: CC.t(prev ? "ntPrev" : "ntOff", l), b: CC.t("ntTook", l, { t: CC.timeOf(Number((rep[ph] as Row | undefined)?.sec) || 0, l) }) + " · " + (CC.costOf(rep[ph], ph, l) as { line: string }).line, w: CC.t("ntSee", l), x: CC.t("ntX", l) });
       }
+      const free = hour ? Date.parse(String(hour.back || "")) : 0;      /* 31 Dec 2026 (late): the hour of a break is over: said once, for two hours */
+      if (free && free <= Date.now() && free > Date.now() - 72e5) news.push({ id: "hour", phase: String(free), at: free, t: CC.t("ntHour", l), b: CC.t("ntHourB", l, { n: CC.HELPER.name, h: CC.HOUR }), w: CC.t("ntState", l), x: CC.t("ntX", l) });
       return out(req, 200, { states, always: always === true, news: news.sort((x, y) => Number(y.at) - Number(x.at)).slice(0, 3) });
     }
     if (b.action === "job_approve") {      /* the person's tap: from here on the official video may come in */
@@ -1090,6 +1101,7 @@ Deno.serve((req) => {
   /* the bare address: a browser asking first, an assistant with its token, the Studio page with a session, or nobody yet */
   if (req.method === "OPTIONS") return Promise.resolve(new Response(null, { status: 204, headers: OPEN }));
   const m = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") || "");
+  if (!m && req.headers.get("x-tick")) return hourTick(req);
   if (!m) return Promise.resolve(bare(req));
   return CC.tokenOk(m[1]) ? link(req, m[1], true) : app(req);
 });

@@ -199,7 +199,7 @@
   }
   function html() {
     var SH = W.StudioShelf;
-    return '<section class="bx cs">' + (SH && SH.nextHTML ? SH.nextHTML() : '') + doing() + (SH ? SH.html() : '') + '<div class="bx-g cs-doors">' + door('csMine', BOXI, 'mine', 'mineS') + door('csMore', DOTS, 'more', 'moreS') + '</div></section>';
+    return '<section class="bx cs">' + (SH && SH.nextHTML ? SH.nextHTML() + (SH.nowHTML ? SH.nowHTML() : '') : '') + doing() + (SH ? SH.html() : '') + '<div class="bx-g cs-doors">' + door('csMine', BOXI, 'mine', 'mineS') + door('csMore', DOTS, 'more', 'moreS') + '</div></section>';
   }
   /* the two doors */
   function mineHTML(a) { a = a || {}; var l = lists(a); return '<div class="bx cs">' + headHTML(a) + '<div class="bx-g cs-fg">' + SUBS.map(function (k) { return folder(k, l[k], true); }).join('') + '</div></div>'; }

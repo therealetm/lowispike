@@ -2990,3 +2990,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 31 Dec 2026: finished videos in rounds of 6 clips that the assistant starts itself, every clip kept with the job; the assistant checks the preview pictures itself; only the voice or the words again without new pictures (`supabase/tx/studio_job_six_20261231.sql`, `studio_voice_again_20261231.sql`).
 - 31 Dec 2026: a break of the video tool is shown as a break with its time, ten silent minutes as "No news", the step line follows the real stage; no made-up activity.
 - 31 Dec 2026: a B-roll shows what the words are about, never the talker with something new on; two tick boxes (full screen, or next to me), the list above the yes, the check `no_magic_props`.
+- 31 Dec 2026: the Studio's front page is a status report: every video and text on its way with its real state, one source for the words (`newsOf`).

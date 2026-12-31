@@ -690,7 +690,7 @@
   /* one short line for a list in another room: what this job is at. '' = nothing special (it waits) */
   function line(j) {
     if (!j) return ''; if (j.state === 'preview_ready') return t('pvLine'); if (j.state === 'official_ready') return t('ofLead');
-    var b = C.barOf(j, Date.now()); return b && (b.wait || b.stopped || b.silent) ? t(C.headOf(b), {m: C.GEN}) : b && b.on ? t('st_' + b.stage) + (b.since >= 60 ? ' · ' + t('pgAgo', {t: C.timeOf(b.since, L, true)}) : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
+    var b = C.barOf(j, Date.now()), x = b && b.on ? C.newsOf(b, L) : null; return x ? x.head + (x.sub ? ' · ' + x.sub : '') : j.state === 'approved' ? t('nx_tell') : j.state === 'queued' || j.state === 'working' && b && b.opened ? t('nx_give') : '';
   }
   var api = W.StudioHandoff = {_go: go, app: openApp, line: line, open: open, clean: clean, text: text, shows: function (id) { return !!ST && ST.job === id && !!P.get(PID); }, name: function () { return H.name; }, word: t,
     /* the saved content signature, for whoever sends a job (connect.js reads the same store through review-core) */

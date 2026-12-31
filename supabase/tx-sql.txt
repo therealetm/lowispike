@@ -1,1 +1,1 @@
-supabase/tx/photo_penalty_20261231.sql
+supabase/tx/studio_job_parts_20261231.sql

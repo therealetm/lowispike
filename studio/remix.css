@@ -331,3 +331,17 @@ html.kb-open .ok-page .st-pg-b{padding-bottom:calc(16px + var(--kb-h,0px))}   /*
 /* 31 Dec 2026: paste a link (studio/paste-video.js) */
 .rx-lv:empty{display:none}.rx-page .rx-lv-go{background:#6a45d8;color:#fff;box-shadow:none}.rx-lv-s,.rx-lv-now,.rx-lv-ok{margin:8px 4px 0;font-size:15px;line-height:1.4;color:#fff}.rx-lv-now,.rx-lv-ok{margin-top:0;padding:12px 14px;border-radius:14px;background:#1c1f24}
 .rx-lv-in{display:grid;gap:8px;margin-top:8px}.rx-lv-in .ld-field{width:100%;font-size:16px}
+/* 31 Dec 2026: the language of the video and "Sound like me", right under the words */
+.rx-say .rx-lgq{margin:14px 2px 8px;font-size:15px}
+.rx-lgs{flex-wrap:wrap}
+.rx-lg{flex:0 1 auto;padding:7px 12px}
+.rx-lgin{margin-top:8px}
+.rx-am{margin-top:12px}
+.rx-amb{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;text-align:left}
+.rx-amb i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(255,255,255,.14);font-style:normal;font-size:16px;color:#fff}
+.rx-amb[aria-checked="true"] i{background:#5eead4;color:#04161f}
+.rx-amb b{display:block;font-size:15px}
+.rx-amb small{display:block;margin-top:1px;font-size:13px;font-weight:500;color:var(--ld-ink-2)}
+.rx-say .rx-amsee{display:block;min-height:44px;margin:2px auto 0;padding:0 12px}
+.rx-lgin .pill,.rx-lgin .lg-t{display:none}
+.rx-scan{margin:0 0 8px}

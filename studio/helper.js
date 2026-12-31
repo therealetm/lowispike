@@ -24,7 +24,7 @@
   var W = window, D = document; if (W.StudioHelper || !W.fetch) return;
   var F0 = W.fetch.bind(W), KEY = 'lowi.studio.asks.v1', DAY = 36 * 3600e3, RX = /\/functions\/v1\/(studio-ai|ai-media|knowledge|knowledge-voice)(?:\?|$)/;
   var NEEDS = {
-    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill', 'pack', 'find'],
+    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill', 'pack', 'find', 'sheet', 'talk'],
     'ai-media': ['plan', 'remix_read', 'remix_script', 'remix_hook'],
     'knowledge': ['ask'], 'knowledge-voice': ['voice']
   };
@@ -44,7 +44,7 @@
   function keep(o) { try { if (Object.keys(o).length) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) { } }
   function nameFor(key, b) { if (b.action === 'write') return b.run; var o = kept(); if (!o[key]) { o[key] = {id: uuid(), at: Date.now()}; var g = placeOf(b); if (g) o[key].go = g; keep(o); } return o[key].id; }
   /* where this tap was made, so that a result that came while the app was closed opens there again with one tap ("Show it") */
-  function own1(k) { return k === 'pack' || k === 'find'; }   /* these two have a page of their own: studio/pack.js, studio/find.js (31 Dec 2026) */
+  function own1(k) { return k === 'pack' || k === 'find' || k === 'sheet' || k === 'talk'; }   /* these two have a page of their own: studio/pack.js, studio/find.js (31 Dec 2026) */
   function placeOf(b) {
     var P = W.StudioPages, t = P && P.top ? P.top() : null, id = t ? t.id : '';
     return own1(b.action) ? {k: b.action} : /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;

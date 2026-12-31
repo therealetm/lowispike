@@ -1,0 +1,61 @@
+/* studio/scan.css (31 Dec 2026): "Scan yourself" (studio/scan.js). In the camera nothing lies on the face: the words stand under the picture. */
+.ys{display:grid;gap:12px}
+.ys-s{display:grid;gap:10px;padding:16px}
+.ys-h{margin:0;font-size:20px;line-height:1.25;font-weight:700;color:#fff}
+.ys-lead{margin:0;font-size:19px;line-height:1.3;font-weight:650;color:#fff;text-wrap:balance}
+.ys-note{margin:0;font-size:15px;line-height:1.4;color:#c9d1d6}
+.ys-c{text-align:center}
+.ys-hero{width:96px;margin:4px auto 2px;color:var(--ld-accent,#5eead4)}
+.ys-hero svg{display:block;width:100%}
+.ys-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ys-two .ld-btn{min-width:0;padding-left:8px;padding-right:8px}
+.ys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.ys-pic{display:block;margin:0;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:14px;overflow:hidden;background:#101416;color:#fff;font:inherit;text-align:center}
+.ys-pic img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.ys-pic span{display:block;padding:6px 4px 7px;font-size:13px;line-height:1.2}
+.ys-pic.is-sure{border-color:#ff6b7a}
+.ys-pic.is-sure span{background:#8f1d2c}
+.ys-sheet{display:block;width:100%;border-radius:14px;background:#101416}
+.ys-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ys-chips button{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#101416;color:#fff;font:600 16px/1 inherit;font-family:inherit}
+.ys-chips .is-on{background:#3d5368;border-color:#8ecbff}
+.ys-more{display:grid;gap:8px}
+.ys-x{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#101416;color:#fff;font:600 17px/1.25 inherit;font-family:inherit;text-align:left}
+.ys-x i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.1);font-style:normal}
+.ys-x.has i{background:var(--ld-accent,#5eead4);color:#04161f}
+/* the way in */
+.ys-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px;color:#fff;font:inherit;font-family:inherit;text-align:left}
+.ys-ic{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#101416 center/cover no-repeat;color:var(--ld-accent,#5eead4)}
+.ys-ic svg{width:44px}
+.ys-tx{flex:1;min-width:0}
+.ys-tx b{display:block;font-size:18px;line-height:1.25}
+.ys-tx small{display:block;margin-top:2px;font-size:15px;line-height:1.35;color:#d5dde1}
+.ys-go{flex:none;font-size:24px;color:#d5dde1}
+/* the camera */
+.ys-cam{background:#000;overflow:hidden}
+.ys-cam .st-pg-b{padding:0 12px;display:flex;flex-direction:column;align-items:center;gap:10px;height:calc(100% - 66px - var(--st-sat,env(safe-area-inset-top,0px)) - var(--ys-bar,96px));box-sizing:border-box}
+.ys-view{position:relative;flex:1 1 auto;min-height:0;max-width:100%;display:flex;border-radius:22px;overflow:hidden;background:#0b0e10}
+.ys-view video{display:block;max-width:100%;height:100%;min-height:0;object-fit:contain}
+.ys-view.is-me video{transform:scaleX(-1)}
+.ys-view.is-shot{animation:ys-shot .35s ease-out}
+@keyframes ys-shot{0%{box-shadow:inset 0 0 0 200px rgba(255,255,255,.75)}100%{box-shadow:0 0 0 4px var(--ld-accent,#5eead4)}}
+.ys-n{position:absolute;right:14px;bottom:10px;font-size:72px;line-height:1;font-weight:800;color:#fff;text-shadow:0 2px 10px #000}
+.ys-ar{display:none;position:absolute;top:50%;width:0;height:0;margin-top:-22px;border:22px solid transparent}
+.ys-ar.is-l{display:block;left:6px;border-left-width:0;border-right-color:var(--ld-accent,#5eead4)}
+.ys-ar.is-r{display:block;right:6px;border-right-width:0;border-left-color:var(--ld-accent,#5eead4)}
+.ys-ring{flex:none;display:flex;gap:6px;width:min(100%,360px)}
+.ys-ring i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2)}
+.ys-ring .is-on{background:var(--ld-accent,#5eead4)}
+.ys-say{flex:none;width:100%;min-height:118px;text-align:center}
+.ys-do{margin:0;font-size:24px;line-height:1.2;font-weight:750;color:#fff;text-wrap:balance}
+.ys-sub{margin:6px 0 0;font-size:15px;line-height:1.35;color:#c9d1d6}
+.ys-acts{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.ys-acts .ld-btn{min-width:0;padding:0 18px}
+.ys-acts:empty{display:none}
+@media (prefers-reduced-motion:reduce){.ys-view.is-shot{animation:none;box-shadow:0 0 0 4px var(--ld-accent,#5eead4)}}
+/* how you talk (studio/talk.js) */
+.ys-q::before{content:"\201c"}
+.ys-q::after{content:"\201d"}
+.ys-text{margin:0;font-size:16px;line-height:1.45;color:#e8edf0;white-space:pre-line;overflow-wrap:anywhere}
+.ys-ta{box-sizing:border-box;width:100%;padding:12px;border-radius:14px;border:1px solid rgba(255,255,255,.26);background:#0b0b0b;color:#fff;font:inherit;font-size:16px;line-height:1.4;resize:vertical}
+.ys a.ld-btn{box-sizing:border-box}

@@ -259,6 +259,7 @@ const seenIn = (r: any) => ({ sec: secs(r.sec), timed: (Array.isArray(r.timed) ?
   moves: (Array.isArray(r.moves) ? r.moves : []).slice(0, 12).map((q: any) => ({ t: secs(q?.t), what: clip(q?.what, 90) })).filter((q: { what: string }) => q.what),
   broll: (Array.isArray(r.broll) ? r.broll : []).slice(0, 6).map((q: any) => ({ t: secs(q?.t), sec: secs(q?.sec), what: clip(q?.what, 150) })).filter((q: { what: string }) => q.what) });
 const FIND = { type: "OBJECT", properties: { videos: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, state: { type: "STRING", enum: ["found", "guess", "link"] }, text: { type: "STRING" }, note: { type: "STRING" } }, required: ["n", "state", "text", "note"] } } }, required: ["videos"] };
+const SHEET = { type: "OBJECT", properties: { notes: { type: "OBJECT", properties: Object.fromEntries(["teeth", "eyes", "skin", "hair", "ears", "face", "body", "marks"].map((k) => [k, { type: "STRING" }])), required: ["teeth", "eyes", "skin"] }, unsure: { type: "STRING" } }, required: ["notes"] };
 const PACK = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
@@ -524,6 +525,20 @@ Deno.serve(async (req) => {
         prompt: job + "\n\nANSWER\nOne entry in `videos` for each of the " + n + " videos: `n` = its number, `state` = found, guess or link, `text` = the words (empty for link), `note` = one short sentence for the person, or empty." });
       const videos = (Array.isArray(r.videos) ? r.videos : []).slice(0, 60).map((x: Record<string, unknown>) => ({ n: Number(x?.n) || 0, state: clip(x?.state, 20), text: String(x?.text == null ? "" : x.text).replace(/[<>]{3,}|\u0000/g, "").trim().slice(0, 2600), note: clip(x?.note, 200) })).filter((x: { n: number }) => x.n >= 1 && x.n <= n);
       return videos.length ? out(req, 200, { ok: true, videos }) : out(req, 502, { error: "helper_failed" });
+    }
+    /* 31 Dec 2026 (studio/scan.js): the character sheet, drawn by the person's own assistant from the photos of their scan. The photos and the
+       words of the errand are put in where the assistant takes it (studio-mcp workFor), so it always works from today's pictures. */
+    if (body.action === "sheet") {
+      const w = await who(req, "sheet"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      const r = await (await mine(req, w, body)).ask("sheet", { kind: "sheet", quick: false, wait: true, place: "character sheet, Creator Studio", schema: SHEET, prompt: clip(body.wrong, 300), out: { name: "sheet.png", mime: ["image/png", "image/jpeg", "image/webp"] } });
+      return out(req, 200, { ok: true, unsure: clip(r.unsure, 300) });
+    }
+    /* 31 Dec 2026 (studio/talk.js): how the person talks, learnt by their own assistant in a chat with them. What to do is put in where the
+       assistant takes it (studio-mcp workFor); the sheet is kept there too, so it is safe when this page is long closed. */
+    if (body.action === "talk") {
+      const w = await who(req, "talk"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      await (await mine(req, w, body)).ask("talk", { kind: "talk", quick: false, wait: true, place: "how you talk, Creator Studio", schema: { type: "OBJECT", properties: { sheet: { type: "STRING" }, sample: { type: "STRING" } }, required: ["sheet", "sample"] }, prompt: "Talk with your person, then write the sheet." });
+      return out(req, 200, { ok: true });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

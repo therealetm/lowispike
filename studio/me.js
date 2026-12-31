@@ -96,7 +96,7 @@
 
   /* ---------- what the server keeps ---------- */
   var OFFER = null, TOOK = '', ME = null, KNOWN = false, LOADING = null, LIS = [];
-  function took(j) { var m = j && j.me || {}; ME = {photos: Array.isArray(m.photos) ? m.photos : [], who: m.voice && m.voice.who || '', type: m.voice && m.voice.type || '', sample: m.sample || null, used: m.used || null, places: Array.isArray(m.places) ? m.places : [], place: m.place || ''}; OFFER = m.offer || null; KNOWN = true; cards(); return ME; }
+  function took(j) { var m = j && j.me || {}; ME = {photos: Array.isArray(m.photos) ? m.photos : [], who: m.voice && m.voice.who || '', type: m.voice && m.voice.type || '', sample: m.sample || null, used: m.used || null, places: Array.isArray(m.places) ? m.places : [], place: m.place || '', scan: m.scan || null, talk: m.talk || null}; OFFER = m.offer || null; KNOWN = true; cards(); return ME; }
   function load(again) {
     if (LOADING) return LOADING; if (KNOWN && !again) return Promise.resolve(ME);
     LOADING = CN.call({action: 'me_get'}).then(function (j) { LOADING = null; return took(j); }, function (e) { LOADING = null; throw e; }); return LOADING;
@@ -305,7 +305,7 @@
     if (ST.step === 'in') return '<p class="cx-lead">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
     if (ST.step === 'fail') return '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('again', t('next'), 'ld-btn--primary ld-btn--block');
     var some = ME.photos.length || ME.sample || ME.places.length;
-    return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + (ST.askP ? placeHTML() : '') : facesHTML() + placeHTML() + voiceHTML()) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
+    return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + (ST.askP ? placeHTML() : '') : (W.StudioScan ? W.StudioScan.card() : '') + facesHTML() + placeHTML() + voiceHTML() + (W.StudioTalk ? W.StudioTalk.card() : '')) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
       (some && !ST.ask ? '<button type="button" class="st-quiet' + (ST.sure === 'all' ? ' is-sure' : '') + '" data-me="wipe">' + esc(t(ST.sure === 'all' ? 'wipeSure' : 'wipe')) + '</button>' : '') + msg('all') +
       (ST.ask ? '<div class="cx-foot">' + btn('next', t('next'), 'ld-btn--primary ld-btn--block', !!ST.busy || !!REC) + (ST.needFace === false || ST.only ? '' : '<button type="button" class="st-quiet me-alone" data-me="alone">' + esc(t('alone')) + '</button>') + '</div>' : '');
   }
@@ -442,5 +442,7 @@
   function files() { return load().then(function () { return Promise.all(ME.photos.slice(0, 3).map(function (p) { return ofUrl(p.url).then(function (c) { return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }); })); }).catch(function () { return []; }); }
   /* 30 Dec 2026: the saved places for the room "Make a video": name and picture, and the one that counts for the next video */
   function places() { if (!ME) return {on: '', list: []}; return {on: ME.place, list: ME.places.map(function (x) { return {id: x.id, name: plName(x), pic: x.photos.length ? x.photos[0].url : ''}; })}; }
-  W.StudioMe = {places: places, known: function () { return load(); }, placeNote: placeNote, offerHTML: offerHTML, offerKey: offerKey, tookOffer: function (o) { OFFER = o || null; if (OFFER) TOOK = ''; }, open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
+  /* 31 Dec 2026: what studio/scan.js needs from here: the face finder, the store, the age */
+  var kit = {finder: finder, call: CN.call, put: put, set: set, load: load, state: function () { return ME; }, minor: minor};
+  W.StudioMe = {kit: kit, places: places, known: function () { return load(); }, placeNote: placeNote, offerHTML: offerHTML, offerKey: offerKey, tookOffer: function (o) { OFFER = o || null; if (OFFER) TOOK = ''; }, open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
 })();

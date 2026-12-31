@@ -362,10 +362,10 @@ test('sending to the assistant: the person\'s photo and the clothes photo go bes
 });
 
 test('the words question and the look in the composer: two choices and the box, a third slot, and what travels with a picture request', () => {
-  const say = fnBody(UI, 'sayHTML');
+  const say = fnBody(UI, 'sayIn') /* 31 Dec 2026: sayHTML adds the language and "Sound like me" below it */;
   assert.match(say, /if \(!sayOn\(\)\) return contOf\(\) \|\| \(!mute\(\) && comp\(\)\.mode === 'photo'\) \? '' : /); assert.match(say, /role="radiogroup" aria-labelledby="rxSayQ"/); assert.match(say, /opt\('same', t\('saySame'\)\) \+ opt\('own', t\('sayOwn'\)\)/); assert.match(say, /role="radio" data-rx="sayMode"/);
   assert.match(fnBody(UI, 'sayOn'), /return !!likeCard\(\) && !contOf\(\) && \(mute\(\) \|\| comp\(\)\.mode === 'video'\);/); assert.match(fnBody(UI, 'sayNow'), /return C\.words\(c\.text\) > 0 \? 'typed' : sayOn\(\) && c\.say === 'same' && sayCan\(\) \? 'same' : 'own';/);
-  assert.deepEqual(C.TX.saySame, ['The same words, in my language', 'Dieselben Worte, in meiner Sprache', 'Las mismas palabras, en mi idioma']); assert.deepEqual(C.TX.sayOwn, ['My own version', 'Meine eigene Version', 'Mi propia versión']);
+  assert.deepEqual(C.TX.saySame, ['The same words', 'Dieselben Worte', 'Las mismas palabras']); /* changed 31 Dec 2026: the language is chosen right below */ assert.deepEqual(C.TX.sayOwn, ['My own version', 'Meine eigene Version', 'Mi propia versión']);
   assert.match(fnBody(UI, 'comp'), /say: C\.sayMode\(o\.say\), wear: C\.line\(o\.wear, LIM\.wear\), wearPic: o\.wearPic === true,/);
   assert.match(fnBody(UI, 'optsHTML'), /spotSlot\(\) \+ wearSlot\(\)/, '31 Dec 2026: under More options'); assert.match(fnBody(UI, 'wearSlot'), /mini\('wear', /);
   const wh = fnBody(UI, 'wearHTML'); assert.match(wh, /<label class="rx-lab" for="rxWear">/); assert.match(wh, /maxlength="' \+ LIM\.wear \+ '"/); assert.match(wh, /ownPic\('wear:comp', c\.wearPic, 'wearPic', 'wearPicOut'/); assert.match(wh, /choice\('wearSelf', /); assert.match(wh, /choice\('wearLike', /); assert.match(wh, /primary\('wearOk', t\('lookDone'\)\)/);
@@ -392,6 +392,6 @@ test('every new word is there in English, German and Spanish, in plain words, an
      name, the hand-off as the way when nobody is connected), connect-core.js and connect.js v=4 (the pass and its words), and the
      hand-off's own file. Before: v=8, v=8, v=3, v=3 and no handoff.js. remix.css is unchanged.
      29 Dec 2026, evening (DECISIONS.md "The assistant gets what the rules assume"): remix-core.js 11, remix.js 13, connect-core.js 8, handoff.js 7. */
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=13">', '<script src="remix-core.js?v=19"></script>', '<script src="remix.js?v=21"></script>', '<script src="connect-core.js?v=20"></script>', '<script src="connect.js?v=13"></script>', '<script src="handoff.js?v=19"></script>']) assert.ok(HTML.includes(tag), tag);
-  for (const tag of ['<link rel="stylesheet" href="remix.css?v=13">', '<script src="remix-core.js?v=19"></script>', '<script src="remix.js?v=21"></script>', '<script src="connect-core.js?v=20"></script>', '<script src="connect.js?v=13"></script>', '<script src="handoff.js?v=19"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=14">', '<script src="remix-core.js?v=20"></script>', '<script src="remix.js?v=22"></script>', '<script src="connect-core.js?v=21"></script>', '<script src="connect.js?v=13"></script>', '<script src="handoff.js?v=19"></script>']) assert.ok(HTML.includes(tag), tag);
+  for (const tag of ['<link rel="stylesheet" href="remix.css?v=14">', '<script src="remix-core.js?v=20"></script>', '<script src="remix.js?v=22"></script>', '<script src="connect-core.js?v=21"></script>', '<script src="connect.js?v=13"></script>', '<script src="handoff.js?v=19"></script>']) assert.ok(HTML.includes(tag), tag);
 });

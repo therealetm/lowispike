@@ -37,6 +37,7 @@
   function AM() { return W.StudioAiMedia || {}; }
   function call(body) { var a = AM(); return a.call ? a.call(body) : Promise.reject(new Error('ai')); }
   function acc() { return (W.StudioAcc && W.StudioAcc.cur && W.StudioAcc.cur()) || {}; }
+  function LG() { return W.StudioLangs || null; }
   function outLang() { return C.langOf(acc().lang || L); }
   function sw() { try { return (S.sw && S.sw()) || []; } catch (e) { return []; } }
   var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -254,6 +255,8 @@
         /* 27 Dec 2026 (night): the video model the person chose ('' = none chosen: the first one that is on) */
         model: typeof o.model === 'string' && o.model && C.modelOf(o.model) ? o.model : '',
         /* 29 Dec 2026: which words a "Like this" video gets ('own' | 'same'), and the look the person asked for (a line, a clothes photo) */
+        /* 31 Dec 2026: the language of the video ('' = the account's), and whether it is worded their way (needs the sheet of studio/talk.js) */
+        tongue: LG() && LG().get(o.tongue) ? LG().get(o.tongue).c : '', asMe: o.asMe !== false,
         say: C.sayMode(o.say), wear: C.line(o.wear, LIM.wear), wearPic: o.wearPic === true,
         /* 30 Dec 2026: 'talk' or 'text' (nobody speaks), who puts the text on, the clothes of the video, and the place: a photo or a saved one */
         format: o.format === 'text' ? 'text' : 'talk', burn: o.burn !== false, clothes: o.clothes === 'video' ? 'video' : '', placePic: o.placePic === true, where: /^p-[0-9a-f]{8}$/.test(String(o.where)) ? String(o.where) : ''}; }
@@ -280,7 +283,7 @@
   function hasSay() { return C.words(comp().text) > 1 || (!!likeCard() && !contOf()); }
   function slotsHTML() {
     var f = faces(), card = likeCard(), cont = contOf(), plus = '<span class="rx-sq">' + IC.plus + '</span>';
-    var you = step(1, 'data-rx="you"', !!f.length, !f.length, t('w1T'), t(f.length ? 'w1D' : 'w1S'), f.length ? '<span class="rx-sq" style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"></span>' : plus, t(f.length ? 'gYouA2' : 'gYouA'));
+    var you = step(1, 'data-rx="you"', !!f.length, !f.length, t('w1T'), t(!f.length ? 'w1S' : W.StudioScan && !W.StudioScan.has() ? 'w1N' : 'w1D'), f.length ? '<span class="rx-sq" style="background-image:url(data:image/jpeg;base64,' + f[0] + ')"></span>' : plus, t(f.length ? 'gYouA2' : 'gYouA'));
     if (cont) return you + '<div class="rx-slotw"><span class="rx-slot rx-step bx-t bx-low bx-k-violet has" role="img" aria-label="' + esc(t('gContBar')) + '">' + no(2, true) + '<span class="rx-sotx"><b>+8 s</b><small>' + esc(t('gContBar')) + '</small></span><span class="rx-sq" data-file="pic:' + cont.id + ':0"></span></span>' +
       '<button type="button" class="rx-x" data-rx="contOut" aria-label="' + esc(t('gContOut')) + '">' + IC.x + '</button></div>';
     return you + '<div class="rx-slotw">' + step(2, 'data-rx="like"', !!card, !!f.length && !hasSay(), t('w2T'), card ? C.line(card.hook || card.creator || t('gLike'), 60) : t('w2S'), card ? '<span class="rx-sq">' + (S.cover ? S.cover(card) : '') + '</span>' : plus, t(card ? 'gLikeA2' : 'gLikeA')) +
@@ -337,7 +340,7 @@
   function sw2(k, fb) { var h = W.StudioShelf; return h && h.t ? h.t(k) : t(fb); }
   function grow() { var f = D.getElementById('rxText'); if (!f) return; f.style.height = 'auto'; f.style.height = Math.min(Math.max(f.scrollHeight, 52), 116) + 'px'; }
   /* the text box itself is never drawn again while the screen is open (the keyboard and what is being typed stay); the rest is */
-  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(), bu = b.querySelector('#rxBurn'), bh = burnHTML(), so = b.querySelector('#rxSort'), oh = sortHTML(), op = b.querySelector('#rxOpts'), ph = optsHTML(), n3 = b.querySelector('#rxNo3'); if (op && op.__h !== ph) { op.innerHTML = ph; op.__h = ph; fillAll(op); } if (n3) n3.innerHTML = no(3, hasSay()); if (bu && bu.__h !== bh) { bu.innerHTML = bh; bu.__h = bh; } if (so && so.__h !== oh) { so.innerHTML = oh; so.__h = oh; } if (sy && sy.__h !== sh) { sy.innerHTML = sh; sy.__h = sh; } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
+  function paintBar() { var b = body('gen'), bar = b && b.querySelector('.rx-bar'), m = b && b.querySelector('#rxMsg'), f = b && b.querySelector('#rxText'); if (!bar) return; bar.className = 'rx-bar' + barCls(); var sy = b.querySelector('#rxSay'), ro = b.querySelector('#rxRoute'), sh = sayHTML(), rh = routeHTML(), bu = b.querySelector('#rxBurn'), bh = burnHTML(), so = b.querySelector('#rxSort'), oh = sortHTML(), op = b.querySelector('#rxOpts'), ph = optsHTML(), n3 = b.querySelector('#rxNo3'); if (op && op.__h !== ph) { op.innerHTML = ph; op.__h = ph; fillAll(op); } if (n3) n3.innerHTML = no(3, hasSay()); if (bu && bu.__h !== bh) { bu.innerHTML = bh; bu.__h = bh; } if (so && so.__h !== oh) { so.innerHTML = oh; so.__h = oh; } if (sy && sy.__h !== sh) { var ks = LG() && LG().keep ? LG().keep('rxLang') : null; sy.innerHTML = sh; sy.__h = sh; if (ks) LG().back('rxLang', ks); } if (ro && ro.__h !== rh) { ro.innerHTML = rh; ro.__h = rh; } var h = barHTML(); if (bar.__h !== h) { bar.innerHTML = h; bar.__h = h; }   /* a tap on send is not lost to a redraw while typing */ if (m) m.textContent = MSG; if (f) f.placeholder = placeholder(); }
   function paintComp() { var b = body('gen'), sl = b && b.querySelector('#rxSlots'); if (!sl) return; sl.innerHTML = slotsHTML(); fillAll(sl); paintBar(); }
   function setText(v) { comp().text = v; var f = D.getElementById('rxText'); if (f) f.value = v; saveComp(); grow(); paintBar(); }
   function say(msg, need) { MSG = msg || ''; NEED = need || ''; paintComp(); }
@@ -374,7 +377,7 @@
   /* what goes to the assistant, from what stands on the page now */
   function bodyNow(n) {
     var c = comp(), card = likeCard();
-    return C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: outLang(), n: n || planNow().n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
+    return C.talkJob({text: c.text, say: sayNow(), card: card, thumb: thumbFor(card), words: card ? C.wordsOf(card) : null, wear: c.wear, wearPic: c.wearPic, lang: tongueNow().lang, language: tongueNow().language, turn: !!c.tongue, asMe: c.asMe, n: n || planNow().n, topic: C.styleOf(acc(), L).niche, make: mute() ? 'video' : c.mode, format: mute() ? 'text' : '', burn: c.burn, clothes: c.clothes, placePic: c.placePic, where: c.where});
   }
   function loadLinks(fresh) { var c = CN(); if (!c.links) return Promise.resolve(0); return c.links(fresh).then(function (n) { if (n !== LINKS) { LINKS = n; paint(); } return n; }); }
   /* 29 Dec 2026, night: a preview that came back is something to look at, like a finished video; the OK is given on the hand-off page */
@@ -392,7 +395,8 @@
   function sayOn() { return !!likeCard() && !contOf() && (mute() || comp().mode === 'video'); }
   function sayCan() { var card = likeCard(); return !!card && (C.enough(C.wordsOf(card)) || (mute() && C.words(C.wordsOf(card).onscreen) > 1) || !!C.linkOf(card.link)); }
   function sayNow() { var c = comp(); return C.words(c.text) > 0 ? 'typed' : sayOn() && c.say === 'same' && sayCan() ? 'same' : 'own'; }
-  function sayHTML() {
+  function sayHTML() { return sayIn() + moreSay(); }
+  function sayIn() {
     if (!sayOn()) return contOf() || (!mute() && comp().mode === 'photo') ? '' : '<p class="rx-sayq">' + esc(t(mute() ? 'tsQ' : 'sayQ')) + '</p>';
     var m = sayNow(), can = sayCan();
     var opt = function (k, label) { return '<button type="button" class="rx-opt" role="radio" data-rx="sayMode" data-k="' + k + '" aria-checked="' + (m === k) + '"' + (k === 'same' && !can ? ' aria-disabled="true"' : '') + '>' + esc(label) + '</button>'; };
@@ -402,6 +406,21 @@
       (m === 'typed' || (SAYNO && !can) || (m === 'same' && !on) ? '<p class="rx-fine rx-sayn is-plain" role="status">' + esc(m === 'typed' ? t('tsTyped') : m === 'same' ? t('tsRead', {n: helper()}) : t('sayNoWords')) + '</p>' : '');
     return '<p class="rx-sayq" id="rxSayQ">' + esc(t('sayQ')) + '</p><div class="rx-opts" role="radiogroup" aria-labelledby="rxSayQ">' + opt('same', t('saySame')) + opt('own', t('sayOwn')) + '</div>' +
       '<p class="rx-fine rx-sayn' + (m === 'typed' || (SAYNO && !can) ? '' : ' is-plain') + '" role="status">' + esc(m === 'typed' ? t('sayTyped') : SAYNO && !can ? t('sayNoWords') : t(m === 'same' ? 'saySameS' : 'sayOwnS')) + '</p>';
+  }
+  /* 31 Dec 2026 (Emmanuel: "no option here for me to translate it ... German, Spanish, Japanese were the main options, or a different
+     language ... optionally I can also make it sound like me"): both stand right under the words. */
+  var LGOPEN = false;
+  function tongue() { return comp().tongue || outLang(); }
+  function tongueNow() { var w = LG() && LG().wire ? LG().wire(tongue()) : outLang(), core = /^(en|de|es)$/.test(w); return {lang: core ? w : outLang(), language: core ? '' : w}; }
+  function moreSay() { return (route() === 'assistant' && !contOf() && (mute() || comp().mode === 'video')) ? tongueHTML() + asMeHTML() : ''; }
+  function tongueHTML() {
+    var G = LG(); if (!G || !G.html) return ''; var on = tongue(), l = [outLang(), 'de', 'es', 'ja', 'en'].filter(function (c, i, a) { return a.indexOf(c) === i; }); if (l.indexOf(on) < 0) l.unshift(on);
+    var chip = function (c) { var o = G.get(c); return '<button type="button" class="rx-opt rx-lg" role="radio" data-rx="tongue" data-l="' + esc(c) + '" aria-checked="' + (c === on) + '"><span lang="' + esc(c) + '">' + esc(G.name(c, L)) + '</span></button>'; };
+    return '<p class="rx-sayq rx-lgq" id="rxLgQ">' + esc(t('lgQ')) + '</p><div class="rx-opts rx-lgs" role="radiogroup" aria-labelledby="rxLgQ">' + l.map(chip).join('') + '<button type="button" class="rx-opt rx-lg" data-rx="tongueMore" aria-expanded="' + LGOPEN + '">' + esc(t('lgMore')) + ' …</button></div>' + (LGOPEN ? '<div class="rx-lgin">' + G.html({id: 'rxLang', attr: 'data-rx="tongue"', on: on, title: t('lgFind')}) + '</div>' : '');
+  }
+  function asMeHTML() {
+    var K = W.StudioTalk; if (!K || sayNow() === 'typed') return ''; var has = K.has(), on = has && comp().asMe;
+    return '<div class="rx-am"><button type="button" class="rx-opt rx-amb" data-rx="asMe"' + (has ? ' role="switch" aria-checked="' + on + '"' : '') + '><i aria-hidden="true">' + (on ? '✓' : has ? '' : '+') + '</i><span><b>' + esc(t('amT')) + '</b><small>' + esc(t(has ? on ? 'amOn' : 'amOff' : K.running() ? 'amWait' : 'amNew', {n: helper()})) + '</small></span></button>' + (has ? '<button type="button" class="st-quiet rx-amsee" data-rx="talkSee">' + esc(t('amSee')) + ' ›</button>' : '') + '</div>';
   }
   /* who puts the text on the silent video: the helper, or the person with the Studio's own text tool (studio/video-machine.js) */
   function burnHTML() {
@@ -1039,7 +1058,7 @@
   function faceHint() { var h = ''; faces().slice(0, LIM.faces).forEach(function (b64) { h = h || HINT[hintKey(b64)] || ''; }); return h; }
   function youHTML() {
     var f = faces(), hint = faceHint(), own = mine();
-    return q(t('gYou'), t('youS')) +
+    return q(t('gYou'), t('youS')) + (W.StudioScan ? '<div class="bx-g rx-scan">' + W.StudioScan.card() + '</div>' : '') +
       '<section class="rx-part bx-t bx-high bx-k-teal"><div class="rx-faces">' + f.map(function (x, i) { return '<div class="rx-cell"><span class="rx-face' + (i < LIM.faces ? ' is-on' : '') + '" role="img" aria-label="' + esc(t('faceA', {k: i + 1})) + '" style="background-image:url(data:image/jpeg;base64,' + x + ')"></span>' +
         '<button type="button" class="st-quiet rx-del' + (SURE === 'face:' + i ? ' is-sure' : '') + '" data-rx="faceDel" data-i="' + i + '" aria-label="' + esc(t('faceDel')) + '">' + esc(SURE === 'face:' + i ? t('sure') : t('del')) + '</button></div>'; }).join('') + '</div>' +
       '<div class="rx-two rx-takes"><button type="button" class="ld-btn ' + (f.length ? 'ld-btn--glass' : 'ld-btn--primary') + '" data-rx="selfie">' + IC.cam + '<span>' + esc(t('gTake')) + '</span></button>' +
@@ -1248,6 +1267,9 @@
     if (k === 'like') return pageLike();
     if (k === 'likeOut') { c.like = ''; saveComp(); MSG = ''; SAYNO = false; return paintComp(); }
     /* 29 Dec 2026: the words question, the look, and the ways that work when the app's own maker is off */
+    if (k === 'tongue') { c.tongue = b.getAttribute('data-l') || ''; if (LG()) LG().remember(c.tongue); LGOPEN = false; saveComp(); return paintBar(); }
+    if (k === 'tongueMore') { LGOPEN = !LGOPEN; paintBar(); if (LGOPEN) { var li = D.getElementById('rxLang'); if (li) li.focus(); } return; }
+    if (k === 'talkSee') return W.StudioTalk.open(); if (k === 'asMe') { if (!W.StudioTalk.has()) return W.StudioTalk.open(); c.asMe = !c.asMe; saveComp(); return paintBar(); }
     if (k === 'sayMode') { var sk = b.getAttribute('data-k') === 'same' ? 'same' : 'own'; SAYNO = sk === 'same' && !sayCan(); if (!SAYNO) { c.say = sk; saveComp(); } MSG = ''; return paintBar(); }
     if (k === 'wear') return pageWear();
     if (k === 'wearPic') return wearPic();

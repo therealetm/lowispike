@@ -726,3 +726,6 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 
 - **Missing texts (31 Dec 2026, `studio/find.js`)**: from the line "N videos without text" (the text page of a video, a creator's or playlist's videos): copy the job, wait or Paste, then one row per video: Found, Only a guess, Needs the link (with a field). Back goes to where it was opened.
 - **For You (31 Dec 2026)**: "Open the recipe" also stands under a member's own link once its recipe is ready. Studio > Download has no "91 recipe videos" card any more.
+
+- Studio, "Scan yourself" (31 Dec 2026, `studio/scan.js`): from step 1 of "Make a video" and from "You in your videos". Page `scan` (start, your pictures, character sheet, more), page `scancam` (the camera).
+- Studio, "How you talk" (31 Dec 2026, `studio/talk.js`): from "Sound like me" in "Make a video" and from "You in your videos". Page `talk`.

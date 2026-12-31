@@ -6259,3 +6259,13 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - A take filmed with Dual has one Save: the phone's sheet gets the TikTok and the YouTube file at once. Post stays for the video that shows.
 - Both videos are made from one reading of the take. When a phone cannot make two at a time, the second one is made after the first, as before. With text on, the text is drawn once and laid on every picture.
 - On very low screens Edit is not in the rail (seven buttons do not fit); a tap on the text opens it.
+
+## 31 Dec 2026 (night): Every picture of the scan can be made by hand
+
+**Status:** Accepted (owner, 31 Dec 2026: "This didn't work at all ... it's not getting right. So let the person also be able to do it manually.")
+
+- "Your pictures" shows a tile for every picture of the face, also the missing ones. A tap opens that one picture: take it myself, choose from my photos, delete.
+- By hand nothing is judged: the person taps, looks at the picture, and says "Use it" or "Once more". Where the screen is out of sight (head turned, whole body) it counts down first. What was on the screen is what is kept, never a part cut out of it.
+- One picture replaces only itself. Only a whole automatic scan replaces the whole face.
+- When the automatic scan gets stuck for seven seconds it offers "Take it myself" for everything still missing, instead of keeping whatever was in view. A phone whose face finder does not start goes by hand at once.
+- What was wrong in the automatic scan: the cheeks were the wrong way round (the one turned away was cut out), a part was stored as the whole picture when no face was found, lips a little apart counted as a smile, and picture surfaces were not given back, which can make later pictures black on an iPhone. A black picture is no longer kept.

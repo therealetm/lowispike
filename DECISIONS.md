@@ -6111,3 +6111,23 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
   assistant makes a new picture for each, in the look of the person's own first picture. A preview without them is not taken.
 - B-rolls are pictures with a slow push, laid over the voice: they use none of the week's video seconds. A text video has none.
 - A long video goes along with its beginning and its ending; the finished one has 90 seconds at most.
+
+## 2026-12-31 — Scan yourself, and a character sheet
+
+**Status:** Accepted
+
+**Context:** Emmanuel: "it gets my teeth wrong. So we needed mouth, teeth, eyes, eye color ... skin ... character sheet ... They click on once and then it just takes a picture, and then you just move it around ... they don't even have to save the picture."
+
+**Decision:** "Scan yourself" is a camera page inside the Studio. One tap on Start; the phone takes the pictures by itself while the head turns (front, half, side), then teeth, open mouth, eyes. Teeth, eyes and skin are cut out of the full-size frame. Optional: whole body by a countdown, a hand, up to 4 marks. The pictures are saved by themselves with the person's photos and go along with every AI video from that moment (`payload.details`, check `details`). One more tap takes them to the person's assistant, which draws a character sheet; it lies there as a draft and is used only after "That is me". "Something is wrong" sends it back with what is wrong. The real close pictures always win over the drawn sheet.
+
+**Consequences:** From 18, like the voice sample. Nothing lies on the face in the camera. The face finder runs on the phone and only decides when to take a picture. If it does not start, the same pictures are taken by a countdown.
+
+## 2026-12-31 — Any language, and "Sound like me"
+
+**Status:** Accepted
+
+**Context:** Emmanuel: "there's no option here for me to translate it into my own language ... German, Spanish, Japanese were the main options, or a different language ... optionally I can also make it sound like me ... a talk like me sheet".
+
+**Decision:** Under the words in "Make a video" stands "In which language?" (the account's, German, Spanish, Japanese, English, and any other by typing two letters). Under it "Sound like me": the first tap opens "How you talk". There the assistant talks with the person for one to two minutes, by voice or in writing, and writes down how they talk. The sheet comes back by itself and is kept with the person's photos and voice (`studio_assistant_me.talk`); it can be read, copied, pasted by hand, made again and deleted. From then on the switch is on, for "Make a video" and for food videos.
+
+**Consequences:** The sheet holds only the way of talking: no facts about the person's life, no health, no names. Words somebody typed or picked stay word for word; typed words are translated only when a language was chosen by hand.

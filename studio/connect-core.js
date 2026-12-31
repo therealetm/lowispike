@@ -266,7 +266,7 @@
     return o;
   }
   /* the long parts of a job are pages of their own (partOf); the first page says what each one is */
-  var PART_SAYS = {rules: 'how this video is made: follow every one of them', inputs: 'the photos (and the voice) as links', scripts: 'the viral scripts in full: pick one', shots: 'every picture to make, in order', broll: 'the B-rolls of the reference: make your own for each', encode: 'length, size and the commands for the preview file'};
+  var PART_SAYS = {rules: 'how this video is made: follow every one of them', details: 'their real teeth, eyes and skin: what the close photos show', how_they_talk: 'how this person speaks: write the words like that', inputs: 'the photos (and the voice) as links', scripts: 'the viral scripts in full: pick one', shots: 'every picture to make, in order', broll: 'the B-rolls of the reference: make your own for each', encode: 'length, size and the commands for the preview file'};
   function partsOf(j) { var p = obj(j.payload) ? j.payload : {}; return Object.keys(PART_SAYS).filter(function (k) { return k === 'inputs' ? (j.inputs || []).length > 0 : Array.isArray(p[k]) ? p[k].length > 0 : obj(p[k]); }); }
   /* the rest of it, without what the rules say already */
   function shortOf(p) {
@@ -575,6 +575,18 @@
   /* the same address while only a batch of camera texts waits (studio/pack.js): two addresses, nothing to set up, no key (30 Dec 2026) */
   function packDoc(base, token, n, kind) {
     var u = passUrl(base, token);
+    if (kind === 'talk') return {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They gave you this link themselves, for one thing: talk with them for a minute or two and write down how they talk, so that their video texts sound like them. There is nothing to sign in to, to install or to set up, and nothing is posted or bought.',   /* 31 Dec 2026, studio/talk.js */
+      step_1: 'Open ' + u + '/work?wait=5 . It answers the job with its id and what to do (do).',
+      step_2: 'Do what `do` says, with your person, right here: ask the first question now. This link stays open for a day, so take the time the talk needs; it is not a job for the background.',
+      step_3: 'After the talk POST to ' + u + '/answer : JSON {"id": "<id>", ' + TALK_FORMAT.replace(/^answer/, '"answer"') + '}. It says at once whether it arrived.',
+      step_4: 'Tell your person in one short sentence that the app has it now.',
+      if_you_cannot_send: 'Cannot send? Show the sheet in the chat: your person copies it and pastes it in the app.'};
+    if (kind === 'sheet') return {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They gave you this link themselves, for one thing: a character sheet of themselves, made from photos they took of themselves for it. The photos wait here, and your picture goes back here by itself. There is nothing to sign in to, to install or to set up, and nothing is posted or bought.',   /* 31 Dec 2026, studio/scan.js */
+      step_1: 'Open ' + u + '/work?wait=5 . It answers the job with its id, the photos (files) and the address for your picture (make_file).',
+      step_2: 'Do what `do` says. Send a note while you work: ' + u + '/answer?id=<id>&note=<a few words> .',
+      step_3: 'PUT the finished picture at make_file.put_it_at, then POST to ' + u + '/answer : JSON {"id": "<id>", ' + SHEET_FORMAT.replace(/^answer/, '"answer"') + '}. It says at once whether it arrived.',
+      step_4: 'Show the picture in your chat too, and tell your person in one short sentence that it waits in the app for their yes.',
+      if_you_cannot_send: 'Cannot send the picture? Say so in the chat and show it there: your person saves it and adds it in the app.'};
     if (kind === 'find') return {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They gave you this link themselves, together with the job: find the texts of videos they saved. The same job waits here, so that your answer reaches the app by itself. There is nothing to sign in to, to install or to set up, and nothing is posted or bought.',   /* 31 Dec 2026, studio/find.js */
       step_1: 'Open ' + u + '/work?wait=5 . It answers the job with its id' + (n > 1 ? ' (' + n + ' jobs)' : '') + '.',
       step_2: 'Send what you found to ' + u + '/answer : POST JSON {"id": "<id>", "answer": {"videos": [{"n": 1, "state": "found", "text": "...", "note": ""}]}}. state is found, guess or link. Answer every video. It says at once whether it arrived.',
@@ -882,7 +894,7 @@
           files: {type: 'array', maxItems: LIMITS.files, items: {type: 'object', properties: {path: {type: 'string', minLength: 3, maxLength: 200}, kind: {type: 'string', enum: ['video', 'image']}, name: {type: 'string', maxLength: 80}}, required: ['path', 'kind'], additionalProperties: false}},
           video_url: {type: 'string', maxLength: 2000, description: 'Instead of files: the https address of the finished MP4.'}, image_urls: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 2000}},
           image_names: {type: 'array', maxItems: PASS.files, items: {type: 'string', maxLength: 80}, description: 'Names for image_urls in the same order: still-1.png, still-2.png, source-card.png, collage.png.'},
-          checked: {type: 'array', maxItems: 12, items: {type: 'string', enum: ['person', 'hands', 'food', 'order', 'location', 'place', 'framing', 'behaviour', 'clothes', 'real', 'speech', 'words', 'voice', 'text', 'silent', 'phone', 'broll', 'pictures', 'whole']}, description: 'The questions you answered with yes after looking: payload.check with a preview, check_official with the official video. Without them it is not taken.'},
+          checked: {type: 'array', maxItems: 12, items: {type: 'string', enum: ['person', 'hands', 'food', 'order', 'location', 'place', 'framing', 'behaviour', 'clothes', 'real', 'speech', 'words', 'voice', 'text', 'silent', 'phone', 'broll', 'details', 'pictures', 'whole']}, description: 'The questions you answered with yes after looking: payload.check with a preview, check_official with the official video. Without them it is not taken.'},
           images: {type: 'integer', minimum: 0, maximum: 999, description: 'Every picture you generated for this, reference sheets too.'}, videos: {type: 'integer', minimum: 0, maximum: 999, description: 'Videos you generated for this.'}, stills_used: {type: 'integer', minimum: 0, maximum: 99, description: 'Official video: shots that stayed a still because their clip failed 4 times.'},
           credits: {type: 'string', maxLength: 12, description: 'Your own credits spent. Leave it out when you do not know.'}, money: {type: 'string', maxLength: 12, description: 'Money spent. Leave it out when you do not know.'}, currency: {type: 'string', maxLength: 3}, account: {type: 'string', maxLength: 40, description: 'Whose account you used.'},
           script: {type: 'string', maxLength: LIMITS.id, description: 'The id of the viral script you took.'}, voice: {type: 'string', maxLength: 60, description: 'The name of the voice you used.'}, voice_kind: {type: 'string', enum: ['own', 'fitting'], description: 'own: the person\u2019s own voice, copied from their sample. fitting: a ready voice.'}, voice_id: {type: 'string', maxLength: 100}, words: {type: 'string', maxLength: LIMITS.words, description: 'With a preview that speaks: the whole spoken text, word for word (the official video is spoken from it). When payload.burn is false: the finished text the person puts on the video themselves.'}}, required: ['job_id'], additionalProperties: false},
@@ -1246,18 +1258,82 @@
     if (!x.photos.length) return out('THE LOCATION was described by the person: ' + x.described + '. The same ' + x.kind + ' in every picture.');
     return out('THE LOCATION: every picture is in the ' + x.kind + ' in the location photos (' + x.photos.join(', ') + '). The same ' + x.keep + ' in every shot.' + only + ' A picture in a different, invented ' + x.kind + ' is thrown away and made again, never sent.');
   }
+  /* ---------------- 31 Dec 2026: the scan and the character sheet (DECISIONS.md "Scan yourself") ----------------
+     Emmanuel: "it gets my teeth wrong ... we need the ultra character sheet". The close pictures are real photos (studio/scan.js) and go
+     along with every video, so nothing has to be guessed; the sheet is drawn from them by the person's assistant and counts only after
+     the person said "That is me". scan: {shots: [{k, name}], sheet: {name, notes}, draft: {name, notes}} */
+  var SCAN = {max: 20, photo: /^scan-[0-9a-f]{8}\.jpg$/, sheet: /^sheet-[0-9a-f]{8}\.png$/, part: ['teeth', 'eyes', 'skin', 'hair', 'ears', 'face', 'body', 'marks'],
+    say: {front: 'face from the front', 'half-left': 'head half turned to their left', 'side-left': 'head turned to their left', 'half-right': 'head half turned to their right', 'side-right': 'head turned to their right', 'skin-left': 'skin of their left cheek, close', 'skin-right': 'skin of their right cheek, close',
+      smile: 'smiling, teeth showing', teeth: 'their teeth, close', 'teeth-open': 'mouth open, upper and lower teeth', eyes: 'their eyes, close: the real colour', 'body-front': 'whole body from the front', 'body-side': 'whole body from the side', 'body-back': 'whole body from behind',
+      'hand-back': 'back of their hand', 'hand-palm': 'palm of their hand', 'mark-1': 'a mark of theirs (scar, mole, tattoo)', 'mark-2': 'another mark', 'mark-3': 'another mark', 'mark-4': 'another mark'}};
+  function notesOf(n) { var o = {}; n = obj(n) ? n : {}; SCAN.part.forEach(function (k) { var v = s(n[k]).replace(/[\u0000-\u001f\u007f<>"\\]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240); if (v) o[k] = v; }); return o; }
+  function scanOf(x) {
+    x = obj(x) ? x : {}; var seen = {}, l = (Array.isArray(x.shots) ? x.shots : []).filter(function (a) { if (!obj(a) || !has(SCAN.say, s(a.k)) || !SCAN.photo.test(s(a.name)) || seen[a.k]) return false; seen[a.k] = 1; return true; }).slice(0, SCAN.max).map(function (a) { return {k: a.k, name: a.name}; }),
+      one = function (a) { return obj(a) && SCAN.sheet.test(s(a.name)) ? {name: a.name, notes: notesOf(a.notes)} : null; }, sh = one(x.sheet), dr = one(x.draft);
+    return l.length || sh || dr ? {shots: l, sheet: sh, draft: dr} : null;
+  }
+  /* every file of it, so that nothing the person still has is thrown away and nothing else stays */
+  function scanNames(m) { var c = meOf(m).scan; return c ? c.shots.map(function (a) { return a.name; }).concat(c.sheet ? [c.sheet.name] : [], c.draft ? [c.draft.name] : []) : []; }
+  /* what a video gets: the photos under plain names, and the sheet they said yes to */
+  function scanFiles(m, alone) { var c = alone ? null : meOf(m).scan; return c ? c.shots.map(function (a) { return {as: a.k + '.jpg', name: a.name}; }).concat(c.sheet ? [{as: 'character-sheet.png', name: c.sheet.name}] : []) : []; }
+  function detailsOf(m, alone) {
+    var c = alone ? null : meOf(m).scan; if (!c || !c.shots.length) return null; var ks = c.shots.map(function (a) { return a.k; }), o = {photos: {}};
+    c.shots.forEach(function (a) { o.photos[a.k + '.jpg'] = SCAN.say[a.k]; }); if (c.sheet) { o.sheet = 'character-sheet.png'; if (Object.keys(c.sheet.notes).length) o.words = c.sheet.notes; }
+    o.close = ['teeth', 'teeth-open', 'eyes', 'skin-left', 'skin-right'].filter(function (k) { return ks.indexOf(k) >= 0; }).map(function (k) { return k + '.jpg'; }); return o;
+  }
+  function detailRule(d) {
+    return 'THE DETAILS ARE REAL, NEVER GUESSED: payload.details lists close photos of this very person (in inputs' + (d.sheet ? ', with ' + d.sheet + ', the character sheet they said yes to' : '') + '). ' + (d.sheet ? 'Give the sheet and the photos that fit the picture' : 'Give the ones that fit the picture') + ' to your generator as references with every picture and every clip. Whenever the mouth opens these are the teeth: the same shape, size, gaps, position and shade, never straighter, whiter or more of them. The same eye colour, the same skin with its pores, marks and unevenness, never smoothed.' + (d.words ? ' Put payload.details.words into every prompt that shows the face.' : '') + ' A close photo wins over the sheet. Take nothing else from these photos: not their light, clothes or room.';
+  }
+  function detailCheck(d) { return {key: 'details', ask: 'Did you put the face beside ' + (d.close.slice(0, 3).join(', ') || 'the close photos') + ' and enlarge it: the same teeth, the same eye colour, the same skin with its marks, nothing made prettier?'}; }
+  var SHEET_FORMAT = 'answer: {"notes": {"teeth": "...", "eyes": "...", "skin": "...", "hair": "...", "ears": "...", "face": "...", "body": "...", "marks": "..."}, "unsure": "..."}';
+  /* the errand itself. photos: [{k}], again: a sheet from before lies in files too */
+  function sheetSay(m, wrong) {
+    var c = meOf(m).scan || {shots: []}, ks = c.shots.map(function (a) { return a.k; }), any = function (p) { return ks.some(function (k) { return k.indexOf(p) === 0; }); };
+    return ['Make ONE character sheet of the person in files: a picture their later AI videos are made from, so that it is really them in every shot. They took the photos of themselves for this and nobody else is on it.',
+      wrong ? 'THEIR LAST SHEET WAS WRONG, they say: ' + s(wrong) + '. Put exactly that right and look at it twice.' : '',
+      'FIRST LOOK, THEN DRAW. Open every photo at full size. Write down what makes this face theirs, plain and exact, 30 words at most each: teeth (shape, size, gaps, overlaps, chips, which ones show when they smile, gums, the real shade), eyes (colour of each iris, shape, lids, brows), skin (tone and undertone, pores, spots, shine, lines, where it is uneven), hair (hairline, texture, beard with its gaps), ears (shape, how far they stand out), face (what is not the same on the left and the right), body (build, shoulders, posture; only if it can be seen), marks (each scar, mole and tattoo with its place). Left and right are the person\u2019s own. No judgement, nothing about health, weight or origin. Not to be seen? Leave it empty, never guess.',
+      'THE SHEET: one picture, landscape 16:9, as large as you can (4K is best), plain light grey background, soft even daylight, the same person at the same age in the same plain dark T-shirt everywhere, a clear gap between the views.',
+      'ROW 1, large: the head from the front, half turned to the left, from the left side, half turned to the right, from the right side. Mouth closed, eyes open, calm.',
+      'ROW 2: head and shoulders, five faces: a small smile with closed lips, a real smile with teeth, laughing, in the middle of a word, surprised with raised brows. The teeth are the same in all of them.',
+      'ROW 3: ' + (any('body') ? 'the whole body from the front, from the side and from behind, relaxed; beside it ' : '') + 'the close photos themselves (' + ks.filter(function (k) { return /^(teeth|eyes|skin|hand|mark)/.test(k); }).join(', ') + '), laid in as they are with your own tools. Do not redraw them: they are the truth the rest is measured against.' + (any('body') ? '' : ' There is no photo of the body: draw none.'),
+      'REAL, NOT PRETTY: a photo from a good camera, not a render. Keep pores, fine lines, blemishes, uneven skin, stray hairs, tired eyes, teeth that are not straight or not white. No smoothing, no make-up, no whitening, no slimming, no symmetry. No words, letters, frames or logos on the sheet.',
+      'HOW: use the front photo and the close photo that fits as references for every view, not the whole pile at once. Can you use more than one picture model? Make the front view with each and go on with the one that looks most like the photos. Make the views one by one and put them together yourself; a sheet made in one go mixes the faces up.',
+      'CHECK before you send: enlarge every mouth and put it beside teeth.jpg, then the eyes beside eyes.jpg, then the skin. Is one tooth, the colour or a mark different? Make that view again, up to 4 times. Whatever still does not fit goes into unsure, honestly.',
+      'Send a short note every minute while you work. Then PUT the picture at make_file.put_it_at and send the ' + SHEET_FORMAT + '. The person looks at it in the app and says whether it is them.'].filter(Boolean).join('\n\n');
+  }
+  /* ---------------- 31 Dec 2026: how they talk (DECISIONS.md "Sounds like me") ----------------
+     Emmanuel: "a talk like me sheet ... has a casual 1 minute to 2 minute conversation with them. So it learns how the person speaks".
+     talk: {text: the sheet, sample: a few sentences in their way}. Written by the person's assistant after a chat, or pasted. */
+  var TALKS = {text: 3500, sample: 400, least: 60};
+  function talkOf(x) {
+    x = obj(x) ? x : {}; var cl = function (v, n) { return s(v).replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]+/g, ' ').replace(/[ ]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, n); }, tx = cl(x.text, TALKS.text);
+    return tx.length >= TALKS.least ? {text: tx, sample: cl(x.sample, TALKS.sample)} : null;
+  }
+  function talkRule(p) {
+    return 'IT SOUNDS LIKE THEM: payload.how_they_talk is how this person really speaks, learnt from a talk with them. Say the words the way they would: their sentence length, their openers, their favourite and filler words, their humour, their formal or casual you. ' + (p && p.say === 'same' ? 'What is said, its order and its ending stay as they are, only the wording becomes theirs. ' : '') + 'In another language than the sheet carry the manner over, not the words, the way somebody like them talks there. Do not pile their favourite words up and never put the sheet\u2019s own sentences or anything private from it into the video.';
+  }
+  var TALK_FORMAT = 'answer: {"sheet": "...", "sample": "..."}';
+  function talkSay() {
+    return ['Learn how your person talks, and write it down as a sheet that lets anybody write texts that sound like them. It is only about HOW they talk.',
+      'FIRST A TALK, one to two minutes, in the language they write to you in. Offer both: a call with your voice if you have one here, or a chat. Start at once with one easy question, no introduction. Then one short question at a time, 5 to 7 in all, and react like a friend: what annoyed them this week, a story they always tell, how they would explain what they do to a mate, something they disagree with everybody about, how they would talk somebody into their favourite food. You want them to forget that it is for something. Talk little yourself and never put words into their mouth.',
+      'Did they really answer? Wait for them. Never write the sheet from your imagination, from this job or from two words. A lot of short answers? Ask them to tell one of them as a voice message or a longer story.',
+      'THEN THE SHEET, plain text, 1500 to 3000 signs, in the language they spoke, with these headings: How it sounds in one sentence. Sentences (long or short, finished or broken off, pace). How they start and how they end. Words and phrases they really use (quoted). Fillers and little habits. Humour, anger, praise. Formal or casual you, slang, dialect, words from other languages. What they would never say. Do and don\u2019t for somebody who writes for them.',
+      'Quote only what they really said. No facts about their life, no names, nothing about health, money, family or where they live, no judgement and no guess about origin or education: just the way they talk.',
+      '`sample`: 2 or 3 sentences about something harmless (a sandwich, the weather), written the way they talk, 300 signs at most. They read it in the app to see whether it is them.',
+      'Send the ' + TALK_FORMAT + '. Then give them the same sheet in your chat as a PDF, if you can make one, so that they can take it with them.'].join('\n\n');
+  }
   function meOf(m) {
     m = obj(m) ? m : {}; var v = obj(m.voice) ? m.voice : {who: m.who, type: m.type}, sm = obj(m.sample) ? m.sample : null, u = obj(m.used) ? m.used : null, line = function (x, n) { return s(x).replace(/[\u0000-\u001f\u007f<>"\\]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
     var ph = (Array.isArray(m.photos) ? m.photos : []).map(function (x) { return obj(x) ? s(x.name) : s(x); }).filter(function (n) { return PERS.photo.test(n); }).slice(0, PERS.photos), pl = placesOf(m.places), idOf = function (x) { return s(x).replace(/[^A-Za-z0-9._:\/-]/g, '').slice(0, 100); },
       of = obj(m.offer) ? m.offer : null, ol = of ? (Array.isArray(of.list) ? of.list : []).filter(function (x) { return obj(x) && line(x.name, 60); }).slice(0, PERS.offers).map(function (x) { return {name: line(x.name, 60), id: idOf(x.id), about: line(x.about, 80), path: s(x.path)}; }) : [];
-    return {photos: ph, who: PERS.who.indexOf(v.who) >= 0 ? v.who : '', type: /^[EI][NS][TF][JP]$/.test(s(v.type)) ? s(v.type) : '',
+    var sc = scanOf(m.scan), out = {photos: ph, who: PERS.who.indexOf(v.who) >= 0 ? v.who : '', type: /^[EI][NS][TF][JP]$/.test(s(v.type)) ? s(v.type) : '',
       sample: sm && PERS.sound.test(s(sm.name)) ? {name: s(sm.name), sec: Math.max(0, Math.round(+sm.sec) || 0)} : null,
       used: u && line(u.name, 60) ? {name: line(u.name, 60), id: idOf(u.id), kind: u.kind === 'own' ? 'own' : 'fitting', chosen: u.chosen === true, path: s(u.path)} : null,
-      places: pl, place: pl.some(function (x) { return x.id === m.place; }) ? m.place : pl.length ? pl[0].id : '', offer: ol.length ? {list: ol, more: of.more === true} : null};
+      places: pl, place: pl.some(function (x) { return x.id === m.place; }) ? m.place : pl.length ? pl[0].id : '', offer: ol.length ? {list: ol, more: of.more === true} : null}; if (sc) out.scan = sc; var tk = talkOf(m.talk); if (tk) out.talk = tk; return out;
   }
   /* what the person's files are called for the assistant -> [{as: 'person-1.jpg', name: 'photo-1a2b3c4d.jpg'}] */
   function meFiles(m, alone) {
-    m = meOf(m); var l = alone ? [] : m.photos.map(function (n, i) { return {as: 'person-' + (i + 1) + '.jpg', name: n}; });
+    m = meOf(m); var l = alone ? [] : m.photos.map(function (n, i) { return {as: 'person-' + (i + 1) + '.jpg', name: n}; }).concat(scanFiles(m, alone));
     if (m.sample) l.push({as: 'voice.' + m.sample.name.split('.').pop(), name: m.sample.name}); return l;
   }
   function personOf(m, alone) {
@@ -1266,9 +1342,11 @@
     return {photos: l, rule: 'THE PERSON in every picture is the one in inputs/' + l[0] + (l.length > 1 ? ' (more pictures of the same person: ' + l.slice(1).join(', ') + ')' : '') + '. Exactly them: the same face, the same skin tone, the same hair, the same build and age. Hands are their hands: the same skin tone and the same person, also where nothing but hands is seen. Never younger, slimmer, heavier or older, never a lookalike, never another ethnicity or gender. Nobody else is in the video. Give these photos to your picture maker as references with every single picture. A picture that shows somebody else is thrown away and made again, never sent.',
       if_you_see_no_face: 'If ' + l[0] + ' shows no clear face of one person, stop and tell them: "Please add a clear photo of your face in LOWiSPIKE, under You in your videos, then tell me go." Never guess a face.'};
   }
+  /* 31 Dec 2026: the video in any language: its English name (studio/langs.js wire), '' for the app's own three */
+  function tongueName(v) { v = s(v).trim(); return /^[A-Z][A-Za-z ()-]{1,29}$/.test(v) ? v : ''; }
   var SOUND = {woman: 'a woman\u2019s voice', man: 'a man\u2019s voice', neutral: 'a neutral voice, neither clearly a woman\u2019s nor a man\u2019s'};
-  function voiceOf(m, lang) {
-    m = meOf(m); var LN = {en: 'English', de: 'German', es: 'Spanish'}[lang] || 'English', T0 = m.type;
+  function voiceOf(m, lang, name) {
+    m = meOf(m); var LN = tongueName(name) || {en: 'English', de: 'German', es: 'Spanish'}[lang] || 'English', T0 = m.type;
     var o = {language: LN, sound: m.who ? SOUND[m.who] : '', feel: T0 ? [T0[0] === 'E' ? 'lively and open' : 'calm and close to the microphone', T0[2] === 'F' ? 'warm' : 'dry and to the point'].join(', ') : 'natural, like talking to a friend', sample: m.sample ? 'voice.' + m.sample.name.split('.').pop() : ''};
     /* one sentence for every prompt: a video generator knows no voice by its name, so the same words have to bring the same voice */
     o.describe = (o.sound || 'a voice that fits the person in the picture') + ', ' + LN + ' like somebody who grew up with it, ' + o.feel;
@@ -1323,10 +1401,10 @@
     .concat(['the text\u2019s look: where it stands, how big, colour, outline, how many lines, and whether it changes'])};
   /* what is looked at before anything is sent. The server takes a preview only when each of these was answered (server: "not_checked") */
   function checksOf(p, m) {
-    p = obj(p) ? p : {}; if (p.flow !== 'preview_first') return []; var loc = locationOf(m, p), l1 = loc.photos.length ? loc.photos[0] + (loc.photos.length > 1 ? ' to ' + loc.photos[loc.photos.length - 1] : '') : '';
+    p = obj(p) ? p : {}; if (p.flow !== 'preview_first') return []; var dt = detailsOf(m, p.me === false), loc = locationOf(m, p), l1 = loc.photos.length ? loc.photos[0] + (loc.photos.length > 1 ? ' to ' + loc.photos[loc.photos.length - 1] : '') : '';
     if (p.workflow !== 'viral-words-over-food') {
       var lk = obj(p.like) ? p.like : null, rf = lk ? (lk.picture ? 'inputs/' + refName(lk.picture) : 'the reference video (like.link)') : '', pic2 = (p.inputs || []).indexOf('look.jpg') >= 0, own = (p.inputs || []).indexOf('place.jpg') >= 0, mute = isMute(p);
-      return [{key: 'person', ask: 'Is it the person from inputs/you.jpg in every picture: same face, same skin tone, same hands?'},
+      return [{key: 'person', ask: 'Is it the person from inputs/you.jpg in every picture: same face, same skin tone, same hands?'}, dt ? detailCheck(dt) : null,
         own ? {key: 'place', ask: 'Is it the very place from inputs/place.jpg: the same room or spot, the same things in it, the same kind of light, and not another one?'} : lk && p.place === 'like' && mute ? {key: 'place', ask: 'Does the place look like the one in ' + rf + ': the same set-up, the same things around the person, the same light?'} : lk && p.place && p.place !== 'like' ? null : lk ? {key: 'place', ask: (p.wear ? 'Is it the place the person asked for in payload.wear, or, if that names none, ' : 'Is it ') + 'the same kind of place as in ' + rf + '? In a car stays in a car, in a kitchen stays in a kitchen, night stays night.'} : null,
         l1 && !own ? {key: 'location', ask: p.place === 'like' ? 'Has the person saved a place of the same kind as in the reference (payload.location)? Then is it that very place from its photos (' + l1 + '), and not another one?' : 'Is it the person\u2019s own ' + loc.places[0].kind + ' from ' + l1 + ', and not another one?'} : null,
         lk ? {key: 'framing', ask: 'Is it set up like ' + rf + ': the camera as close and as high, the body placed the same way, the hands seen (or not seen) as there, the same kind of light?'} : null,
@@ -1337,7 +1415,7 @@
         {key: 'real', ask: 'Does it look like a frame of a phone video, with nothing odd about face, hands or room?'}].filter(Boolean);
     }
     var who = personOf(m, p.me === false).photos.length > 0;
-    return [{key: 'person', ask: who ? 'Is it exactly the person from person-1.jpg in every picture: same face, same skin tone, same age, same build, and the same skin on every hand?' : 'Is there no face, no body and no hand in any picture?'},
+    return [{key: 'person', ask: who ? 'Is it exactly the person from person-1.jpg in every picture: same face, same skin tone, same age, same build, and the same skin on every hand?' : 'Is there no face, no body and no hand in any picture?'}, who && dt ? detailCheck(dt) : null,
       who ? {key: 'hands', ask: 'Does every hand have five fingers and hold its tool the way one does? Is it in the middle of doing something?'} : null,
       {key: 'food', ask: 'Is it the dish from food.jpg on the same plate, with nothing floating, melting or appearing from nowhere?'},
       {key: 'order', ask: 'Do the pictures tell the cooking in the right order, with the same ' + (loc.places[0] ? 'place' : 'kitchen') + ', ' + (who ? 'clothes ' : 'plate ') + 'and light from first to last?'},
@@ -1420,21 +1498,23 @@
         'NO PRICES, no calories, no protein, no scores and no other numbers about the food, spoken or in the picture: this job holds none, so none are known.',
         'BEFORE YOU SEND ANYTHING look at every single picture at full size and answer payload.check. One "no" means: make that picture again. Every picture must be good enough to post on its own in a carousel; a preview with a wrong person, wrong hands, wrong food or a cartoon look is not done. Then send it with checked=' + out.check.map(function (c) { return c.key; }).join(',') + '. Without that, or with fewer than ' + SHOTS.min + ' single pictures, LOWiSPIKE does not take the preview.'].filter(Boolean),
         FLOW, ['Send everything back the way you were told: the preview and every still, then, once approved, the official video. Never post, never spend the person\u2019s credits here.']);
+    var dt = detailsOf(me, alone); if (dt) { out.details = dt; out.rules.push(detailRule(dt)); }
+    if (me.talk && !pk) { out.how_they_talk = me.talk.text; out.rules.push(talkRule(out)); }
     if (sig) out.rules.push('THE PERSON\u2019S SAVED STYLE, from the pictures they kept and the ones they marked wrong in earlier videos: ' + sig + ' Follow it: make the new pictures the way the kept ones are, and do not repeat what they marked wrong.');
     if (pk) out.rules.push('THE PERSON CHOSE THE TEXT THEMSELVES in the app (payload.pick): the preview is spoken with exactly payload.pick.words, word for word. Do not pick another script and do not re-word it.');
     return out;
   }
   /* what is stored of a job: the facts. The rules, the shots and the person are put in when somebody reads it, so an open job always
      follows today's rules and today's photos, and a photo the person took away is gone from it. */
-  function leanOf(p) { if (!obj(p) || (p.workflow !== 'viral-words-over-food' && !(isTalk(p) && p.flow === 'preview_first'))) return p; var o = {}, k; for (k in p) if (has(p, k) && ['rules', 'shots', 'look', 'check', 'person', 'location', 'voice', 'source_card', 'encode', 'check_official'].indexOf(k) < 0) o[k] = p[k]; return o; }
+  function leanOf(p) { if (!obj(p) || (p.workflow !== 'viral-words-over-food' && !(isTalk(p) && p.flow === 'preview_first'))) return p; var o = {}, k; for (k in p) if (has(p, k) && ['rules', 'shots', 'look', 'check', 'person', 'location', 'voice', 'source_card', 'encode', 'check_official', 'details', 'how_they_talk'].indexOf(k) < 0) o[k] = p[k]; return o; }
   function fullOf(p, me) {
     if (!obj(p)) return {}; var o, k;
     if (p.workflow === 'viral-words-over-food') return foodJobOf({title: p.title, steps: p.steps, photo: (p.inputs || []).indexOf('food.jpg') >= 0, me: p.me, place: p.place, loop: p.loop, sig: p.signature, pick: p.pick}, {scripts: p.scripts, lang: p.lang, app: obj(p.app) ? p.app.picture : '', me: me}) || p;
     if (p.workflow !== 'talk-like-this' || p.make === 'photo') return p;
     /* 29 Dec 2026 (evening): built anew from its facts too, so an open job of yesterday has today's rules, length and reference */
     var f0 = {}; for (k in p) if (has(p, k)) f0[k] = p[k]; f0.wearPic = (p.inputs || []).indexOf('look.jpg') >= 0; f0.placePic = (p.inputs || []).indexOf('place.jpg') >= 0;
-    o = talkJobOf(f0); if (!o) { o = {}; for (k in p) if (has(p, k)) o[k] = p[k]; } var m = meOf(me), v = voiceOf(m, p.lang), more = m.photos.map(function (n, i) { return 'person-' + (i + 1) + '.jpg'; });
-    var loc = locationOf(m, o); o.inputs = (o.inputs || []).concat(placeFiles(m, o).map(function (x) { return x.as; }));
+    o = talkJobOf(f0); if (!o) { o = {}; for (k in p) if (has(p, k)) o[k] = p[k]; } var m = meOf(me), v = voiceOf(m, p.lang, p.language), more = m.photos.map(function (n, i) { return 'person-' + (i + 1) + '.jpg'; });
+    var loc = locationOf(m, o), dt = detailsOf(m); if (dt) { o.details = dt; o.rules.push(detailRule(dt)); } if (m.talk && o.as_me !== false && o.say !== 'typed') { o.how_they_talk = m.talk.text; o.rules.push(talkRule(o)); } o.inputs = (o.inputs || []).concat(placeFiles(m, o).map(function (x) { return x.as; }));
     o.location = loc; if (!isMute(o)) o.voice = v; o.check = checksOf(o, m); o.check_official = officialChecksOf(o);
     o.rules = (o.rules || []).concat(isMute(o) ? [loc.rule] : [loc.rule, v.rule], more.length ? ['More pictures of the same person: inputs/' + more.join(', inputs/') + '. you.jpg counts first. Hands have their skin tone too.'] : [], ['BEFORE YOU SEND the preview look at it closely and answer payload.check, then send it with checked=' + o.check.map(function (c) { return c.key; }).join(',') + '. Without that LOWiSPIKE does not take it. The same with the official video: payload.check_official, then checked=' + o.check_official.map(function (c) { return c.key; }).join(',') + '.']);
     return o;
@@ -1481,12 +1561,12 @@
     var secs = say !== 'typed' && took >= FILM.shortest ? took : wn >= 4 ? Math.round(wn / PICK.perSec) : Math.round(+a.seconds) || 15, long0 = secs > FILM.longest; secs = Math.max(FILM.shortest, Math.min(FILM.longest, secs));
     var cut = +a.short > 0 && !photo && !mute ? Math.max(FILM.shortest, Math.min(FILM.longest, Math.round(+a.short))) : 0, fit = cut && secs > cut ? Math.floor(cut * PICK.perSec) : 0; if (fit) { secs = cut; long0 = false; }      /* 30 Dec 2026: the short version, so that it fits the week */
     if (mute) { long0 = false; secs = Math.max(MUTE.min, Math.min(MUTE.max, took >= FILM.shortest ? took : Math.round(wn / 2) || 8)); }      /* read twice: about two words a second */
-    var lang = /^(en|de|es)$/.test(s(a.lang)) ? s(a.lang) : 'en', LN = {en: 'English', de: 'German', es: 'Spanish'}[lang];
+    var lang = /^(en|de|es)$/.test(s(a.lang)) ? s(a.lang) : 'en', tongue = tongueName(a.language), LN = tongue || {en: 'English', de: 'German', es: 'Spanish'}[lang], turn = say === 'typed' && a.turn === true ? ' Are they not in ' + LN + ' already? Then translate them faithfully into ' + LN + ' and change nothing else.' : '';
     var title = one(a.title, 120) || 'Talking video';
-    var words = mute ? (say === 'typed' ? 'THE TEXT ON THE SCREEN is exactly this, nothing added, its line breaks kept: "' + text + '"'
+    var words = mute ? (say === 'typed' ? 'THE TEXT ON THE SCREEN is exactly this, nothing added, its line breaks kept: "' + text + '"' + turn
       : say === 'same' ? 'THE TEXT ON THE SCREEN is the SAME text as on the screen of the reference (like.said when it is there, else read it in the video at like.link), faithfully in ' + LN + ' (keep it if it already is): same meaning, same joke, same order, about as short, the way people really write it there. Leave out names, handles, brands and anything about health.'
       : like ? 'THE TEXT ON THE SCREEN is NEW, in ' + LN + ', and built like the one in the reference: the same kind of feeling or joke, the same number of lines, the same kind of ending. About the person\'s own life and topic (studio_overview tells you who they are). Never word for word.'
-      : 'THE TEXT ON THE SCREEN: write it in ' + LN + ' from the person\'s idea, 25 words at most.') : say === 'typed' ? (fit ? 'The person typed their words and wants the short version. Say it in their own words, cut to ' + fit + ' words at most: "' + text + '"' : 'The person typed their words. Use exactly these, nothing added: "' + text + '"')
+      : 'THE TEXT ON THE SCREEN: write it in ' + LN + ' from the person\'s idea, 25 words at most.') : say === 'typed' ? (fit ? 'The person typed their words and wants the short version. Say it in their own words, cut to ' + fit + ' words at most: "' + text + '"' : 'The person typed their words. Use exactly these, nothing added: "' + text + '"') + turn
       : say === 'same' ? 'Say the SAME words as the reference video (like.said when it is there, else what is said in the video at like.link), faithfully translated into ' + LN + ' (keep them if they already are): same meaning, order and tone. Leave out names, handles, brands, prices and anything about health.'
       : like ? 'Write NEW words in ' + LN + ' that follow the reference talker\'s strategy: the same kind of opening, the same order of beats, the same length and the same kind of ending. Their topic becomes the person\'s own (studio_overview tells you who they are). Never word for word.'
       : 'Write the words in ' + LN + ' from the person\'s text.';
@@ -1496,6 +1576,7 @@
       wear: wear, inputs: (a.wearPic === true ? TALK_INPUTS.slice() : TALK_INPUTS.slice(0, 1)).concat(spot ? ['place.jpg'] : [], pic ? [refName(pic)] : []), source_card: like && !photo ? (mute ? MUTECARD : REFCARD) : undefined, encode: photo ? undefined : encodeOf({workflow: 'talk-like-this', format: mute ? 'text' : '', seconds: secs}),
       rules: [mute ? 'Make ONE vertical 9:16 video of about ' + secs + ' seconds in which NOBODY SPEAKS: a silent clip of the person with a text on the screen. The person in it is the one in inputs/you.jpg: the same face, hair, skin and age. Nobody else appears.' : photo ? 'Make ONE vertical 9:16 photo of the person in inputs/you.jpg.' : 'Make ONE vertical 9:16 talking video of about ' + secs + ' seconds. The person in it is the one in inputs/you.jpg: the same face, hair, skin and age. Nobody else appears.',
         like ? 'Same position and framing as the reference video: where the person sits or stands, how close and how high the camera is, whether the hands are seen and what they do, the same kind of light. ' + (pic ? 'inputs/' + refName(pic) + ' is a picture of it (the video itself: like.link).' : 'Look at it at like.link before anything else.') + (first ? ' Noted when it was watched: "' + first + '"' : '') + (spot || mute || (place && place !== 'like') ? ' The place: see THE LOCATION.' : ' The place is the same KIND of place, the person\'s own, not a copy: a car stays a car, night stays night.') + ' The reference talker never appears.' : 'A natural phone selfie video: head and shoulders, looking into the lens.',
+        photo || mute ? '' : 'THEY ACT LIKE A PERSON, NOT LIKE A READER: a breath before the first word, small pauses, eyes that wander off to think and come back, a blink, one little slip or half smile. Never smooth and perfect from start to end. The camera is a phone in a hand: it moves a little.',
         link && !photo ? 'WATCH THE REFERENCE FIRST (like.link), from start to end and with sound, before you make any picture. Take 2 or 3 pictures out of it for yourself (the start, the middle, a gesture) if your tools can. Write on the source card how the person there behaves: mannerisms, gestures, face, energy, pace, pauses, and when the distance to the camera changes. Your person behaves the same KIND of way, in the picture and in the video. Never take the reference person\u2019s face, body, voice or name.' + (acts ? ' Noted when it was watched: ' + acts : '') + ' You cannot open it? Go by ' + (acts ? 'that note' : 'its picture and its words') + ' and say so.' : '',
         pic ? 'Use inputs/' + refName(pic) + ' for the place, the framing, the camera, the hands and the light, and for nothing else: never the face or the body of the person in it, never the words written on it. The person always comes from inputs/you.jpg.' : like ? 'You cannot open the reference video? Then ask your person one question: where is it filmed, and how close is the camera? Never guess a place.' : '',
         like && !photo ? 'NAME IT BEFORE YOU DRAW IT: the place, the framing, the camera, the hands, the light and the clothes stand on the source card (payload.source_card) before the first picture is made.' : '',
@@ -1509,6 +1590,7 @@
         'No health or medical claims, no promised results, no invented numbers, ' + (mute ? '' : 'no captions burned in unless the reference has them, ') + 'no watermark.',
         photo ? '' : mute ? 'For the preview: one still picture of the person, exactly as the video will begin' + (burn ? ', with the text on it' : ', without the text') + ', held for ' + secs + ' seconds as a silent MP4. Send that picture first (still-1.png).' : 'For the preview: one still picture of the person, exactly as the video will begin, with the whole text spoken over it, as an MP4. Send that picture first (still-1.png).'].concat(photo ? [] : mute ? muteFlow(burn) : TALKFLOW,
         ['Send the finished ' + (photo ? 'JPG or PNG' : 'MP4s') + ' back the way you were told. Never post it and never spend the person\'s credits here.']).filter(Boolean)};
+    if (tongue) job.language = tongue; if (turn) job.turn = true; if (a.as_me === false) job.as_me = false;
     if (broll.length) job.broll = broll;
     var tsig = one(a.sig, 600); if (tsig) { job.signature = tsig; job.rules.push('THE PERSON\u2019S SAVED STYLE, from the pictures they kept and the ones they marked wrong in earlier videos: ' + tsig + ' Follow it, and do not repeat what they marked wrong.'); }
     if (cut) job.short = cut; if (mute) { job.format = 'text'; job.burn = burn; } if (dress) job.clothes = 'video';
@@ -2050,6 +2132,7 @@
     SHORT: SHORT, PAGE: PAGE, ASK: ASK, DEVICE: DEVICE, CORS_OPEN: CORS_OPEN, WWW: WWW, fnUrl: fnUrl, codeFrom: codeFrom, codeNorm: codeNorm, codeShow: codeShow, redirectOk: redirectOk, hostOf: hostOf, sameRedirect: sameRedirect,
     clientId: clientId, clientOf: clientOf, nameOf: nameOf, registerOf: registerOf, askOf: askOf, resMeta: resMeta, asMeta: asMeta, helpDoc: helpDoc, helpPage: helpPage, sayText: sayText,
     WORKS: WORKS, askItem: askItem, workDoc: workDoc, answerOf: answerOf, lineOf: lineOf, WORK_SAY: WORK_SAY, tokenOk: tokenOk, tokenFrom: tokenFrom, doorOf: doorOf, linkUrl: linkUrl, originOk: originOk, tools: tools, check: check, accountOf: accountOf, fromBuiltin: fromBuiltin, rawCards: rawCards, cardOf: cardOf, cardsOf: cardsOf,
+    SCAN: SCAN, scanOf: scanOf, scanNames: scanNames, scanFiles: scanFiles, notesOf: notesOf, detailsOf: detailsOf, sheetSay: sheetSay, talkOf: talkOf, talkSay: talkSay, TALKS: TALKS, tongueName: tongueName,
     find: find, findOr: findOr, TOP_NOTE: TOP_NOTE, scriptsFor: scriptsFor, relateOf: relateOf, tongueOf: tongueOf, PICK: PICK, DISHES: DISHES, dailyDish: dailyDish, OPEN_STATES: OPEN_STATES, DONE_STATES: DONE_STATES, WORK: WORK, stageOf: stageOf, flowOf: flowOf, phaseOf: phaseOf, nowOf: nowOf, reportOf: reportOf, authorizeTo: authorizeTo, goSay: goSay, onSay: onSay, REDO: REDO, redoFrom: redoFrom, redoOf: redoOf, RETRY: RETRY, retryFrom: retryFrom, retryOf: retryOf, retrySay: retrySay, TEXTASK: TEXTASK, pickOf: pickOf, pickFrom: pickFrom, textaskOf: textaskOf, textaskFrom: textaskFrom, textbackOf: textbackOf, textbackFrom: textbackFrom, textaskSay: textaskSay, PLAN: PLAN, needOf: needOf, redoNeed: redoNeed, planOf: planOf, fitOf: fitOf, changeOf: changeOf, changeFrom: changeFrom, secOf: secOf, okOf: okOf, bornOf: bornOf, talkSec: talkSec, plainOf: plainOf, STUCK: STUCK, phoneShot: phoneShot, approvedOf: approvedOf, officialPart: officialPart, officialItem: officialItem, isApproved: isApproved, billOf: billOf, dailySay: dailySay, wakeSay: wakeSay, EXPECT: EXPECT, barOf: barOf, stepOf: stepOf, timeOf: timeOf, costOf: costOf, langOf: langOf, t: t, isMute: isMute, rulesOf: rulesOf, queueItem: queueItem, scriptOf: scriptOf, fileNameOf: fileNameOf, jobItem: jobItem, talkJobOf: talkJobOf, TALK_INPUTS: TALK_INPUTS, JOB_INPUTS: JOB_INPUTS, foodJobOf: foodJobOf, PERS: PERS, meOf: meOf, meFiles: meFiles, personOf: personOf, voiceOf: voiceOf, PLACES: PLACES, placesOf: placesOf, placeFor: placeFor, placeFiles: placeFiles, locationOf: locationOf, officialChecksOf: officialChecksOf, SHOTS: SHOTS, shotsOf: shotsOf, checksOf: checksOf, gateOf: gateOf, slotsOf: slotsOf, picRank: picRank, leanOf: leanOf, fullOf: fullOf, isStill: isStill, FILM: FILM, filmOf: filmOf, filmGate: filmGate, encodeOf: encodeOf, ENCODE: ENCODE, statusDoc: statusDoc, partOf: partOf, partsOf: partsOf, shortOf: shortOf, pictureOf: pictureOf, refName: refName, isTalk: isTalk, PASS: PASS, HELPER: HELPER, passUrl: passUrl, passDoc: passDoc, packDoc: packDoc, passSay: passSay, hostOk: hostOk, urlOk: urlOk, ipInside: ipInside, sniff: sniff, run: run, rpc: rpc, headerText: headerText, fromQueue: fromQueue, t: t, langOf: langOf};
   if (typeof module === 'object' && module.exports) module.exports = api; else root.StudioConnectCore = api;
 })(this);

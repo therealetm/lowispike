@@ -82,10 +82,11 @@ export async function world(o = {}) {
   }
   async function store(req, u, buf) {
     const p = decodeURIComponent(u.pathname.slice('/storage/v1/object/'.length)), type = req.headers['content-type'] || '', j = () => { try { return JSON.parse(buf.toString() || '{}'); } catch { return {}; } };
+    if (p === 'copy') { const b = j(), k = b.bucketId + '/' + b.sourceKey; if (!files.has(k)) return [404, { error: 'gone' }]; files.set(b.bucketId + '/' + b.destinationKey, files.get(k)); return [200, { Key: b.destinationKey }]; }
     if (p.startsWith('upload/sign/')) { const k = p.slice(12); if (req.method === 'POST') return [200, { url: '/object/upload/sign/' + k + '?token=up' }]; files.set(k, { buf, type }); return [200, { Key: k }]; }
     if (p.startsWith('sign/')) { const k = p.slice(5); if (req.method === 'GET') return files.has(k) ? [200, files.get(k)] : [400, { error: 'gone' }];
       const b = j(); if (Array.isArray(b.paths)) return [200, b.paths.map((n) => files.has(k + '/' + n) ? { path: n, signedURL: '/object/sign/' + k + '/' + n + '?token=dl' } : { path: n, error: 'not found', signedURL: null })]; return files.has(k) ? [200, { signedURL: '/object/sign/' + k + '?token=dl' }] : [400, { error: 'not found' }]; }
-    if (p.startsWith('list/')) { const k = p.slice(5), pre = j().prefix || ''; return [200, [...files.keys()].filter((n) => n.startsWith(k + '/' + pre)).map((n) => ({ name: n.slice((k + '/' + pre).length).replace(/^\//, ''), metadata: { size: files.get(n).buf.length, mimetype: files.get(n).type } })).filter((n) => !n.name.includes('/'))]; }
+    if (p.startsWith('list/')) { const k = p.slice(5), pre = j().prefix || ''; return [200, [...files.keys()].filter((n) => n.startsWith(k + '/' + pre)).map((n) => ({ name: n.slice((k + '/' + pre).length).replace(/^\//, ''), id: n, metadata: { size: files.get(n).buf.length, mimetype: files.get(n).type } })).filter((n) => !n.name.includes('/'))]; }
     if (req.method === 'DELETE') { (j().prefixes || [p.split('/').slice(1).join('/')]).forEach((n) => files.delete(p.split('/')[0] + '/' + n)); return [200, []]; }
     if (req.method === 'POST' || req.method === 'PUT') { files.set(p, { buf, type }); return [200, { Key: p }]; }
     return files.has(p) ? [200, files.get(p)] : [404, { error: 'not found' }];
@@ -134,7 +135,7 @@ export async function world(o = {}) {
     usage: () => one(() => q('select feature, sum(n)::int n from public.ai_usage group by 1 order by 1')),
     call: (name, fn, body) => F0(base + '/functions/v1/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-' + name, apikey: 'anon' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => ({})) })), F0 };
 }
-export const SQL = ['studio_lock_20261208.sql', 'ai_take_members_20261230.sql', 'studio_engine_20261210.sql', 'studio_connect_20261227.sql', 'studio_claude_bridge_20261229.sql', 'studio_connect_yes_20261229.sql', 'studio_connect_pass_20261229.sql', 'studio_job_flow_20261229.sql', 'studio_me_20261229.sql', 'studio_connect_state_many_20261229.sql', 'studio_me_place_20261229.sql', 'studio_pass_one_link_20261229.sql', 'studio_job_official_20261230.sql',
+export const SQL = ['studio_lock_20261208.sql', 'ai_take_members_20261230.sql', 'studio_engine_20261210.sql', 'studio_connect_20261227.sql', 'studio_claude_bridge_20261229.sql', 'studio_connect_yes_20261229.sql', 'studio_connect_pass_20261229.sql', 'studio_job_flow_20261229.sql', 'studio_me_20261229.sql', 'studio_connect_state_many_20261229.sql', 'studio_me_place_20261229.sql', 'studio_me_scan_20261231.sql', 'studio_pass_one_link_20261229.sql', 'studio_job_official_20261230.sql',
   'tx_queue_20261204.sql', 'tx_what_20261205.sql', 'tx_skipped_20261205.sql', 'tx_creators_20261219.sql', 'tx_state_20261223.sql', 'knowledge_20261205.sql', 'knowledge_chat_20261205.sql', 'knowledge_index_20261205.sql', 'studio_ai_asks_20261230.sql', 'studio_pack_20261230.sql', 'studio_video_seconds_20261230.sql', 'ai_share_20261230.sql', 'studio_job_retry_20261230.sql', 'studio_job_text_20261230.sql', 'studio_job_pick_source_20261231.sql'];
 
 /* ---------- the assistant ----------

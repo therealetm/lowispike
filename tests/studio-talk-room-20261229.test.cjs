@@ -362,10 +362,10 @@ test('sending to the assistant: the person\'s photo and the clothes photo go bes
 });
 
 test('the words question and the look in the composer: two choices and the box, a third slot, and what travels with a picture request', () => {
-  const say = fnBody(UI, 'sayHTML');
+  const say = fnBody(UI, 'sayIn') /* 31 Dec 2026: sayHTML adds the language and "Sound like me" below it */;
   assert.match(say, /if \(!sayOn\(\)\) return contOf\(\) \|\| \(!mute\(\) && comp\(\)\.mode === 'photo'\) \? '' : /); assert.match(say, /role="radiogroup" aria-labelledby="rxSayQ"/); assert.match(say, /opt\('same', t\('saySame'\)\) \+ opt\('own', t\('sayOwn'\)\)/); assert.match(say, /role="radio" data-rx="sayMode"/);
   assert.match(fnBody(UI, 'sayOn'), /return !!likeCard\(\) && !contOf\(\) && \(mute\(\) \|\| comp\(\)\.mode === 'video'\);/); assert.match(fnBody(UI, 'sayNow'), /return C\.words\(c\.text\) > 0 \? 'typed' : sayOn\(\) && c\.say === 'same' && sayCan\(\) \? 'same' : 'own';/);
-  assert.deepEqual(C.TX.saySame, ['The same words, in my language', 'Dieselben Worte, in meiner Sprache', 'Las mismas palabras, en mi idioma']); assert.deepEqual(C.TX.sayOwn, ['My own version', 'Meine eigene Version', 'Mi propia versión']);
+  assert.deepEqual(C.TX.saySame, ['The same words', 'Dieselben Worte', 'Las mismas palabras']); /* changed 31 Dec 2026: the language is chosen right below */ assert.deepEqual(C.TX.sayOwn, ['My own version', 'Meine eigene Version', 'Mi propia versión']);
   assert.match(fnBody(UI, 'comp'), /say: C\.sayMode\(o\.say\), wear: C\.line\(o\.wear, LIM\.wear\), wearPic: o\.wearPic === true,/);
   assert.match(fnBody(UI, 'optsHTML'), /spotSlot\(\) \+ wearSlot\(\)/, '31 Dec 2026: under More options'); assert.match(fnBody(UI, 'wearSlot'), /mini\('wear', /);
   const wh = fnBody(UI, 'wearHTML'); assert.match(wh, /<label class="rx-lab" for="rxWear">/); assert.match(wh, /maxlength="' \+ LIM\.wear \+ '"/); assert.match(wh, /ownPic\('wear:comp', c\.wearPic, 'wearPic', 'wearPicOut'/); assert.match(wh, /choice\('wearSelf', /); assert.match(wh, /choice\('wearLike', /); assert.match(wh, /primary\('wearOk', t\('lookDone'\)\)/);

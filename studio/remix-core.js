@@ -431,6 +431,8 @@
     var title = line(typed || (card && (card.hook || card.creator)) || o.topic, 80) || (mute ? 'Text video' : 'Talking video');
     var more = {};      /* 30 Dec 2026: nobody speaks, the text says it (format, burn: who puts it on); the place and the clothes the person chose */
     if (mute) { more.format = 'text'; more.burn = o.burn !== false; }
+    /* 31 Dec 2026: any language (language: its English name when it is not one of the app's three), and whether it sounds like them */
+    if (/^[A-Z][A-Za-z ()-]{1,29}$/.test(s(o.language))) more.language = s(o.language); if (typed && o.turn === true) more.turn = true; if (o.asMe === false) more.as_me = false;
     if (o.placePic === true) more.placePic = true; else if (/^p-[0-9a-f]{8}$/.test(s(o.where))) more.where = s(o.where);
     if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
     return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
@@ -1025,7 +1027,7 @@
     noStore: ['This phone cannot keep pictures here. Making a video needs that.', 'Dieses Handy kann hier keine Bilder behalten. Das Videomachen braucht das.', 'Este móvil no puede guardar imágenes aquí. Hace falta para crear un vídeo.'],
     /* 27 Dec 2026 (evening): one screen, a generator */
     /* 31 Dec 2026: the page in three numbered steps and one button that always says what comes next (studio/remix.js) */
-    w1T: ['Your selfie', 'Dein Selfie', 'Tu selfi'], w1S: ['A photo of your face', 'Ein Foto von deinem Gesicht', 'Una foto de tu cara'], w1D: ['Done. Tap to change it.', 'Fertig. Zum Ändern tippen.', 'Listo. Toca para cambiarlo.'],
+    w1T: ['Your selfie', 'Dein Selfie', 'Tu selfi'], w1S: ['A photo of your face', 'Ein Foto von deinem Gesicht', 'Una foto de tu cara'], w1N: ['Done. For real teeth and eyes: tap and scan yourself.', 'Fertig. Für echte Zähne und Augen: tippen und scannen.', 'Listo. Para dientes y ojos reales: toca y escanéate.'], w1D: ['Done. Tap to change it.', 'Fertig. Zum Ändern tippen.', 'Listo. Toca para cambiarlo.'],
     w2T: ['Like which video?', 'Wie welches Video?', '¿Como qué vídeo?'], w2S: ['Pick a saved one, or paste a link', 'Nimm ein gespeichertes oder füg einen Link ein', 'Elige uno guardado o pega un enlace'],
     bSelf: ['Add your selfie', 'Selfie hinzufügen', 'Añadir tu selfi'], bWrite: ['Write what you say', 'Schreib, was du sagst', 'Escribe lo que dices'], bWriteT: ['Write the text', 'Schreib den Text', 'Escribe el texto'], bNext: ['Next: give it to {n}', 'Weiter: an {n} geben', 'Siguiente: dárselo a {n}'], oMore: ['More options', 'Mehr Optionen', 'Más opciones'],
     gYou: ['You', 'Du', 'Tú'], gYouA: ['You: add a selfie', 'Du: ein Selfie hinzufügen', 'Tú: añadir un selfi'], gYouA2: ['You: change your photo', 'Du: dein Foto ändern', 'Tú: cambiar tu foto'],
@@ -1045,10 +1047,13 @@
     gSendV: ['Make the video', 'Video machen', 'Crear el vídeo'], gSendP: ['Make the photo', 'Foto machen', 'Crear la foto'], gSendC: ['Make the next 8 seconds', 'Die nächsten 8 Sekunden machen', 'Crear los 8 segundos siguientes'],
     /* 29 Dec 2026: the room that always has a way (DECISIONS.md "Make a video: always a way that works") */
     sayQ: ['What do you say?', 'Was sagst du?', '¿Qué dices?'],
-    saySame: ['The same words, in my language', 'Dieselben Worte, in meiner Sprache', 'Las mismas palabras, en mi idioma'], sayOwn: ['My own version', 'Meine eigene Version', 'Mi propia versión'],
+    saySame: ['The same words', 'Dieselben Worte', 'Las mismas palabras'], sayOwn: ['My own version', 'Meine eigene Version', 'Mi propia versión'],
     saySameS: ['I translate what is said in the video.', 'Ich übersetze, was im Video gesagt wird.', 'Traduzco lo que se dice en el vídeo.'],
     sayOwnS: ['New words, built the way this video talks: its opening, its order, its ending.', 'Neue Worte, gebaut wie dieses Video redet: sein Einstieg, seine Reihenfolge, sein Schluss.', 'Palabras nuevas, construidas como habla este vídeo: su inicio, su orden, su final.'],
     sayTyped: ['You typed your own words. I use exactly those.', 'Du hast eigene Worte getippt. Ich nehme genau die.', 'Escribiste tus propias palabras. Uso exactamente esas.'],
+    /* 31 Dec 2026: "no option for me to translate it into my own language ... German, Spanish, Japanese ... or a different language" */
+    lgQ: ['In which language?', 'In welcher Sprache?', '¿En qué idioma?'], lgMore: ['Other', 'Andere', 'Otro'], lgFind: ['Any language', 'Jede Sprache', 'Cualquier idioma'],
+    amT: ['Sound like me', 'So wie ich rede', 'Que suene a mí'], amNew: ['{n} learns how you talk, in 2 minutes.', '{n} lernt in 2 Minuten, wie du redest.', '{n} aprende cómo hablas, en 2 minutos.'], amOn: ['On. In your own way of talking.', 'An. So, wie du redest.', 'Sí. Con tu forma de hablar.'], amOff: ['Off. Tap to turn it on.', 'Aus. Tippen zum Einschalten.', 'No. Toca para activarlo.'], amWait: ['{n} is waiting to talk with you.', '{n} wartet auf euer Gespräch.', '{n} espera para hablar contigo.'], amSee: ['How you talk', 'Wie du redest', 'Cómo hablas'],
     sayNoWords: ['The words of this video are not saved yet, so they cannot be translated. Open it in your Swipe file once, or take “My own version”.', 'Die Worte dieses Videos sind noch nicht gespeichert, deshalb lassen sie sich nicht übersetzen. Öffne es einmal in deiner Swipe-Datei oder nimm „Meine eigene Version“.', 'Las palabras de este vídeo aún no están guardadas, así que no se pueden traducir. Ábrelo una vez en tu archivo de swipe o elige «Mi propia versión».'],
     phOr: ['Or type your own words here.', 'Oder tippe hier deine eigenen Worte.', 'O escribe aquí tus propias palabras.'],
     /* 30 Dec 2026: the silent sort, the place and the clothes (DECISIONS.md "Copy a video in which nobody talks") */
@@ -1101,7 +1106,7 @@
     gTopic: ['my everyday life', 'mein Alltag', 'mi día a día'],
     mineT: ['Or tap one from your Studio', 'Oder tipp eins aus deinem Studio an', 'O toca una de tu Studio'], mineA: ['Use this picture of me', 'Dieses Bild von mir nehmen', 'Usar esta imagen mía'],
     faceFail: ['That photo could not be read. Try another one.', 'Das Foto ließ sich nicht lesen. Nimm ein anderes.', 'No se pudo leer esa foto. Prueba con otra.'],
-    youS: ['One or two photos of your face. A selfie by a window works best.', 'Ein oder zwei Fotos von deinem Gesicht. Ein Selfie am Fenster klappt am besten.', 'Una o dos fotos de tu cara. Un selfi junto a una ventana funciona mejor.'],
+    youS: ['A scan makes it look most like you. A selfie works too.', 'Mit einem Scan sieht es dir am ähnlichsten. Ein Selfie geht auch.', 'Con un escaneo se parece más a ti. Un selfi también vale.'],
     gTake: ['Take a selfie', 'Selfie aufnehmen', 'Hacer un selfi'], gPick: ['Choose a photo', 'Foto auswählen', 'Elegir una foto'], gUse: ['Use these', 'Diese nehmen', 'Usar estas'],
     likeT: ['Which video should it be like?', 'Wie welches Video soll es werden?', '¿Como qué vídeo debe ser?'], likeS: ['It keeps the place, the way of talking and the moves. The face and the words are yours.', 'Es behält den Ort, die Art zu reden und die Bewegungen. Gesicht und Worte sind deine.', 'Mantiene el lugar, la forma de hablar y los gestos. La cara y las palabras son tuyas.'],
     likeNone: ['You have no saved videos yet. Paste the link of one you like.', 'Du hast noch keine gespeicherten Videos. Füg den Link von einem ein, das dir gefällt.', 'Aún no tienes vídeos guardados. Pega el enlace de uno que te guste.'],

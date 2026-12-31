@@ -1038,3 +1038,11 @@ One number per person and day for everything the app's own AI does at once: a fo
 - Table `public.fy_recipe_asks` (closed): `post`, `uid`, `at`; only for the limits (5 a person, 40 in all a day). `video_recipes.from_post`; `video_recipes_list` also returns `p` (posted by a member). The hidden list is `tx_jobs` id `00000000-0000-4000-8000-0000000f0e5c`, owner zeros.
 - `studio-ai` `{action:"find", n (1-20), lang, job, ask_id, ui}` -> 202 while the person's own assistant has it, then `{ok, videos:[{n, state: found|guess|link, text, note}]}`. No share of the day, no AI of the app.
 - Phone: `lowi.studio.find.v1` `{at, ids, body}` (the errand), `lowi.studio.find.got.v1` `{<video id>: {s: guess|link, t, note, at}}` (at most 300).
+
+### 31 Dec 2026: the scan, the character sheet and how somebody talks
+
+- `studio_assistant_me.scan` = `{shots: [{k, name}], sheet: {name, notes} | null, draft: {name, notes} | null}`; `.talk` = `{text, sample}` (`supabase/tx/studio_me_scan_20261231.sql`). Files `scan-<8 hex>.jpg` and `sheet-<8 hex>.png` lie under `<uid>/me/` in the private bucket `studio-assistant`.
+- `studio-mcp`: `me_add` takes `what: "scan" | "sheet"`; `me_set` takes `scan` (list), `draft` (name), `sheet_ok` (yes / no), `talk` (text or null); `me_get` answers `scan` with links and `talk`; `me_clear` empties both.
+- `studio-ai`: actions `sheet` and `talk` are errands for the person's assistant. The photos and the words of the errand are put in when it is taken; the answer is stored by `studio-mcp`, not by the page.
+- A job may carry `language` (English name of a language other than en/de/es), `turn` (translate typed words) and `as_me: false`. When it is read it gets `details` and `how_they_talk` from the person's row; neither is stored in the job.
+- On the phone: `lowi.studio.scan.v1` and `lowi.studio.talk.v1` hold an open errand for up to 36 hours.

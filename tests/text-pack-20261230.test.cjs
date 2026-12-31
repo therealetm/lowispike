@@ -99,7 +99,7 @@ test('the camera: how many wait on New text, a button for the batch, and the pag
   const y = phone(); y.PK.push('de', ['eins zwei drei', 'vier fünf sechs']); y.PK.open(); y.tap('del', { i: 0 }); assert.deepStrictEqual(flat(y.PK.get('de')), ['vier fünf sechs']);
 });
 test('no line at the bottom about the same errand, and the page of the stack says what came while the app was closed', () => {
-  const h = R('studio/helper.js'); assert.match(h, /'fill', 'pack'\]/); assert.match(h, /JOBS\.filter\(function \(j\) \{ return j\.kind !== 'pack'; \}\)/); assert.match(h, /o\[k\]\.go\.k === 'pack'/);
+  const h = R('studio/helper.js'); /* 31 Dec 2026: the missing texts (studio/find.js) have a page of their own too */ assert.match(h, /'fill', 'pack', 'find'\]/); assert.match(h, /function own1\(k\) \{ return k === 'pack' \|\| k === 'find'; \}/); assert.match(h, /JOBS\.filter\(function \(j\) \{ return !own1\(j\.kind\); \}\)/); assert.match(h, /own1\(o\[k\]\.go\.k\)/);
   const i = R('studio/index.html'); assert.ok(i.indexOf('src="pack-core.js?v=') > 0 && i.indexOf('src="pack-core.js?v=') < i.indexOf('src="pack.js?v=') && i.indexOf('src="pack.js?v=') < i.indexOf('src="cam.js?v='));
 });
 

@@ -24,7 +24,7 @@
   var W = window, D = document; if (W.StudioHelper || !W.fetch) return;
   var F0 = W.fetch.bind(W), KEY = 'lowi.studio.asks.v1', DAY = 36 * 3600e3, RX = /\/functions\/v1\/(studio-ai|ai-media|knowledge|knowledge-voice)(?:\?|$)/;
   var NEEDS = {
-    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill', 'pack'],
+    'studio-ai': ['write', 'translate', 'captions', 'spoken', 'transcribe', 'edit', 'words', 'remix', 'style', 'fill', 'pack', 'find'],
     'ai-media': ['plan', 'remix_read', 'remix_script', 'remix_hook'],
     'knowledge': ['ask'], 'knowledge-voice': ['voice']
   };
@@ -44,9 +44,10 @@
   function keep(o) { try { if (Object.keys(o).length) localStorage.setItem(KEY, JSON.stringify(o)); else localStorage.removeItem(KEY); } catch (e) { } }
   function nameFor(key, b) { if (b.action === 'write') return b.run; var o = kept(); if (!o[key]) { o[key] = {id: uuid(), at: Date.now()}; var g = placeOf(b); if (g) o[key].go = g; keep(o); } return o[key].id; }
   /* where this tap was made, so that a result that came while the app was closed opens there again with one tap ("Show it") */
+  function own1(k) { return k === 'pack' || k === 'find'; }   /* these two have a page of their own: studio/pack.js, studio/find.js (31 Dec 2026) */
   function placeOf(b) {
     var P = W.StudioPages, t = P && P.top ? P.top() : null, id = t ? t.id : '';
-    return b.action === 'pack' ? {k: 'pack'} : /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;
+    return own1(b.action) ? {k: b.action} : /^remix_/.test(b.action) || b.watch ? {k: 'remix'} : b.action === 'words' && b.link && id === 'pg-dltx' ? {k: 'words', v: b.link} : b.action === 'style' && b.text ? {k: 'style', v: b.text} : null;
   }
   function show(g) {
     if (g.k === 'words' && W.StudioHome && W.StudioHome.words) return W.StudioHome.words(g.v);
@@ -87,7 +88,7 @@
           /* the app's own AI: today's share is used up, or it is full right now */
           if (r.status === 429) { forget(j); return r.clone().json().then(function (e) { if (e && e.error === 'share_used') { if (AS()) AS().took({of: e.of, left: 0, until: e.until, member: e.member}); if (!init.quiet) note('used'); } else if (e && e.error === 'busy' && !init.quiet) note('busy'); }, function () { }).then(function () { j.end(r); }); }
           if (r.ok) share();
-          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (b.action !== 'pack' && e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
+          forget(j); if (r.status === 502 || r.status === 422) return r.clone().json().then(function (e) { if (!own1(b.action) && e && (e.error === 'helper_failed' || e.error === 'yt_unreadable')) note('fail', e.why); }, function () { }).then(function () { j.end(r); });
           j.end(r);
         }).catch(function (e) {
           if (j.off) return;
@@ -153,7 +154,7 @@
     return {say: t(COPIED && Date.now() - COPIED < 600000 ? 'hpSent' : 'hpNo'), sub: '', stuck: true};
   }
   /* many texts for the camera have their own page and the camera's own button (studio/pack.js): no second line about the same thing */
-  function open1() { return JOBS.filter(function (j) { return j.kind !== 'pack'; }); }
+  function open1() { return JOBS.filter(function (j) { return !own1(j.kind); }); }
   function lead() { var l = open1(); return l.filter(function (j) { return j.s && j.s.state === 'working'; })[0] || l[0] || null; }
   function bar() { var b = D.getElementById('shBar'); if (!b) { b = D.createElement('section'); b.id = 'shBar'; b.className = 'sh-bar'; b.setAttribute('role', 'status'); b.setAttribute('aria-live', 'polite'); b.hidden = true; b.addEventListener('click', tap); D.body.appendChild(b); } return b; }
   var X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
@@ -227,7 +228,7 @@
   function resume() {
     var o = kept(), CN = W.StudioConnect; if (!CN || !mine()) { if (Object.keys(o).length) setTimeout(resume, 1500); return; }
     Object.keys(o).slice(-5).forEach(function (k) {
-      if (JOBS.some(function (j) { return j.id === o[k].id; }) || (o[k].go && o[k].go.k === 'pack')) return;   /* studio/pack.js asks for its own */
+      if (JOBS.some(function (j) { return j.id === o[k].id; }) || (o[k].go && own1(o[k].go.k))) return;   /* studio/pack.js and find.js ask for their own */
       CN.call({action: 'ask_state', ask: o[k].id, seen: '', wait: 0}).then(function (s) {
         if (s.state === 'none' || s.state === 'stopped' || s.state === 'failed') return forget({key: k});
         if (JOBS.some(function (j) { return j.id === o[k].id; })) return;

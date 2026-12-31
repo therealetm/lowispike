@@ -42,6 +42,7 @@ const H_NAME: Record<string, [string, string, string]> = {
   edit: ["Your cut", "Dein Schnitt", "Tu corte"], fill: ["How the video is built", "Wie das Video gebaut ist", "Cómo está hecho el vídeo"], food: ["What is on your photo", "Was auf deinem Foto ist", "Lo que hay en tu foto"],
   script: ["Your script", "Dein Skript", "Tu guion"], hook: ["Your first line", "Deine erste Zeile", "Tu primera frase"], voice: ["The voice of your video", "Die Stimme deines Videos", "La voz de tu vídeo"], question: ["The answer to your question", "Die Antwort auf deine Frage", "La respuesta a tu pregunta"], listen: ["The words of a saved video", "Die Worte eines gespeicherten Videos", "Las palabras de un vídeo guardado"],
   pack: ["Your texts for the camera", "Deine Texte für die Kamera", "Tus textos para la cámara"],
+  find: ["The missing texts of your videos", "Die fehlenden Texte deiner Videos", "Los textos que faltan de tus vídeos"],
 };
 export const hName = (kind: string, ui: unknown): string => (H_NAME[kind] || H_NAME.write)[ui === "de" ? 1 : ui === "es" ? 2 : 0];
 /* the request ends here with this answer: helperStop() finds it in a catch, whatever threw it */

@@ -233,6 +233,7 @@ const SEEN_ASK = [
   "`frame`: how the very first picture is set up, in English, in at most three short sentences: how close and from where the camera looks, how the body is placed, what the hands do and hold (a box, a jar, a phone: the kind of thing, never a brand), and the kind of place. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
   "`moves`: what the body, the hands and the head DO over the video, in order: at most 12 entries, each with `t` (the second it starts) and `what` in English in at most 8 words, without a subject and without pronouns (leans toward the lens, points at the lens, raises the thing in one hand, counts on the fingers, shrugs, nods twice). Only movement. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
 ];
+const FIND = { type: "OBJECT", properties: { videos: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, state: { type: "STRING", enum: ["found", "guess", "link"] }, text: { type: "STRING" }, note: { type: "STRING" } }, required: ["n", "state", "text", "note"] } } }, required: ["videos"] };
 const PACK = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
 /* 16 Dec 2026 ("Write like", studio/creator-style.js): the whole prompt of the `style` action. No guessing: the model gets the creator's
@@ -490,6 +491,16 @@ Deno.serve(async (req) => {
         if (!k || seen.has(k) || texts.length >= 40) continue; seen.add(k); texts.push(v);
       }
       return texts.length ? out(req, 200, { ok: true, texts }) : out(req, 502, { error: "helper_failed" });
+    }
+    /* 31 Dec 2026 (studio/find.js): saved videos without a text; the person's own assistant looks for it and says when it only guessed */
+    if (body.action === "find") {
+      const w = await who(req, "find"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
+      const n = Number(body.n), job = String(body.job == null ? "" : body.job).replace(/\u0000/g, "").trim();
+      if (!Number.isInteger(n) || n < 1 || n > 20 || job.length < 40 || job.length > 14000) return out(req, 400, { error: "bad_request" });
+      const r = await (await mine(req, w, body)).ask("find", { kind: "find", quick: false, wait: true, place: "missing texts, Creator Studio", lang: "each video's own language", schema: FIND,
+        prompt: job + "\n\nANSWER\nOne entry in `videos` for each of the " + n + " videos: `n` = its number, `state` = found, guess or link, `text` = the words (empty for link), `note` = one short sentence for the person, or empty." });
+      const videos = (Array.isArray(r.videos) ? r.videos : []).slice(0, 60).map((x: Record<string, unknown>) => ({ n: Number(x?.n) || 0, state: clip(x?.state, 20), text: String(x?.text == null ? "" : x.text).replace(/[<>]{3,}|\u0000/g, "").trim().slice(0, 2600), note: clip(x?.note, 200) })).filter((x: { n: number }) => x.n >= 1 && x.n <= n);
+      return videos.length ? out(req, 200, { ok: true, videos }) : out(req, 502, { error: "helper_failed" });
     }
     if (body.action === "fill") {
       if (!(await isOwner(req))) return out(req, 403, { error: "owner_only" });

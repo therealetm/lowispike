@@ -1031,3 +1031,9 @@ One number per person and day for everything the app's own AI does at once: a fo
 - `lowi.shop.ref` on the phone: `{c: code, at: ms}`, 30 days, the newest link wins.
 - Stripe metadata: `lowi_kind: "shop"`. The credit for a waived month is a negative customer balance with the person and the month as idempotency key.
 - `studio_settings.list_cents` (`studio_list_price_20261230.sql`): shown struck through, never charged. `studio_creator_*` tables: the members' room, server only.
+
+### 31 Dec 2026: For You links and missing texts
+
+- Table `public.fy_recipe_asks` (closed): `post`, `uid`, `at`; only for the limits (5 a person, 40 in all a day). `video_recipes.from_post`; `video_recipes_list` also returns `p` (posted by a member). The hidden list is `tx_jobs` id `00000000-0000-4000-8000-0000000f0e5c`, owner zeros.
+- `studio-ai` `{action:"find", n (1-20), lang, job, ask_id, ui}` -> 202 while the person's own assistant has it, then `{ok, videos:[{n, state: found|guess|link, text, note}]}`. No share of the day, no AI of the app.
+- Phone: `lowi.studio.find.v1` `{at, ids, body}` (the errand), `lowi.studio.find.got.v1` `{<video id>: {s: guess|link, t, note, at}}` (at most 300).

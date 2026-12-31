@@ -123,6 +123,14 @@
     }
     function decorate(ov) {
         if (!ST.owner || !ov || !ov.querySelector) return;
+        /* 30 Dec 2026: somebody's profile, the "…" page (profile-page.js openMore). The card this row used to stand on went with the old
+           member sheet, so the owner had it nowhere any more */
+        const pc = ov.querySelector('.pp-morecard[data-person]');
+        if (pc) {
+            const id = pc.getAttribute('data-person'), at = pc.querySelector('.cp-blk');
+            if (pc.querySelector('.oa-mem') || !C.canAct(ST.owner, myId(), { id, isOwner: !!(ST.rows && ST.rows.some(r => r.id === id && r.is_owner)) }).ok) return;
+            const m = document.createElement('div'); m.innerHTML = memberRow(id); pc.insertBefore(m.firstChild, at); return;
+        }
         const acts = ov.querySelector('.r3-mpacts');
         if (!acts || acts.querySelector('[data-r3="edit"]')) return;
         const b = acts.querySelector('[data-uid]'), w = acts.querySelector('[data-who]');

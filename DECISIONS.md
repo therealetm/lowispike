@@ -5983,8 +5983,20 @@ then when they go into [it], there's not even anything in there ... And then you
 - Creator pages (owner only) has a second way in, "Someone already in the app": type the name, tap the person, paste their Linktree address or links (one per line, the name in front), one button. The same row, "Fill their link page", stands with the owner's things on a member's profile. New people: "New creator page" as before.
 - **It only adds.** What the person has on the page stays exactly as it is; the database refuses anything else (`page_fill_keeps`). It never touches a sign-in, a name, a photo, a meal, and never makes a page public or gives it a link name: that stays the person's own tap.
 - **The person knows.** "My page" says once, on top, that the LOWiSPIKE team put the links there, with "Make my page public" (or "Looks good") and "Take them out again". The owner can take it back too, but only while the person has not changed the page since.
+- Found on the walk: the owner's buttons on a member's profile (this one, remove from the Community, delete the account) had been gone since the old member sheet went. They stand on the profile's "…" page again, in a box "Owner only".
 - The owner sends one link, `lowispike.com/?mypage=1`: it opens the person's own "My page" once they are signed in. Nothing opens without that tap.
 - A bare word is not taken for a Linktree name here (it could be a stranger's page); `linktr.ee/name` or `@name` is.
 - When Linktree does not answer, the links can be pasted instead.
 - Found on the walk and fixed for every page: the helper that gives a window without a Back button one did not count a Back that the shared button stands in for, so two lay on top of each other and showed while typing.
 - `supabase/tx/page_fill_20261230.sql`, `supabase/functions/creator-prep` (`find`, `page`, `fill`, `unfill`), `creator-prep.js`, `page-guide.js`; `tests/page-fill-20261230.test.cjs`, `tools/sqltest/page_fill.mjs`.
+
+## 30 Dec 2026 (night): films of the world inside you, made with code
+
+**Status:** Accepted (Emmanuel, 30 Dec 2026: "We could be using ai videos within our app ui design & better clips for our tutorials or animations ... Really showcasing the metabolic world inside ur body cellular. I do not want to use Higgs field ... you can generate videos with just code")
+
+- Four short films (6 or 7 seconds, upright, no sound, made to loop): sugar rushes in; fiber slows it like a net; insulin is the key to a cell; a working muscle takes sugar. They are drawn by a program (Bloodshot, free and open), so they cost nothing, show no person and belong to the app. Pictures of real things keep coming from the person's assistant.
+- **Where:** in the score block of the meal page, because that is where the question "why?" comes up: one row, "See what happens inside you". A plate with 80 % or more starts with the net, every other one with the rush.
+- **One film at a time, one short sentence, one button.** Nothing plays before the person's tap; Reduce Motion and "save data" show the picture with a Play button. A film that does not load says so and offers Play again.
+- **What is said is general** ("a lot of it reaches your blood at once"): no number, no promise, nothing about this person's body, no blame.
+- Bloodshot is early software and cannot run inside the app: it makes films ahead of time on a computer. The living 3D world (Home, the ride) stays our own code.
+- `inside-film.js`, `media/inside/*.mp4|jpg`, how they are made: `tools/inside-film/README.md`; `tests/inside-film-20261230.test.cjs`.

@@ -1,0 +1,153 @@
+/// Backdrop, glow veil, grade and the shared glass recipe.
+namespace bloodshot.inside
+
+/// Soft depth behind the scene: two wide pools of light and slow, out-of-focus cells. Loops with p[0] in 0..1.
+priv const BACKDROP: str = "
+kernel void backdrop(device half4 *dst [[buffer(0)]], constant BmCustomUni &u [[buffer(1)]],
+                     uint2 p [[thread_position_in_grid]]) {
+    float2 q = float2((float(p.x) + 0.5f) / float(u.rw) - 0.5f, (float(p.y) + 0.5f) / float(u.rh) - 0.5f);
+    q.x = q.x * float(u.rw) / float(u.rh);
+    float t = u.params[0] * 6.2831853f;
+    float2 a = q - float2(u.params[1], u.params[2]);
+    float2 b = q - float2(u.params[3], u.params[4]);
+    float3 col = float3(0.0010f, 0.0024f, 0.0032f);
+    col += float3(0.0006f, 0.0230f, 0.0250f) * u.params[5] * exp(-dot(a, a) * 7.0f);
+    col += float3(0.0075f, 0.0036f, 0.0210f) * u.params[6] * exp(-dot(b, b) * 8.0f);
+    for (int i = 0; i < 15; i++) {
+        float fi = float(i);
+        float r1 = fract(sin(fi * 12.9898f + 4.1f) * 43758.5453f);
+        float r2 = fract(sin(fi * 78.2330f + 1.7f) * 24634.6345f);
+        float r3 = fract(sin(fi * 39.4250f + 9.2f) * 13758.1234f);
+        float2 c = float2((r1 - 0.5f) * 0.95f, (r2 - 0.5f) * 1.10f);
+        c += float2(0.022f * sin(t + r3 * 6.28f), 0.018f * cos(t + r1 * 6.28f));
+        float rad = 0.022f + 0.060f * r3 * r3;
+        float d = length(q - c) / rad;
+        float body = 1.0f - smoothstep(0.55f, 1.15f, d);
+        float rim = exp(-(d - 0.86f) * (d - 0.86f) * 26.0f);
+        float3 tint = (i % 3 == 0) ? float3(0.020f, 0.010f, 0.046f) : ((i % 5 == 1) ? float3(0.060f, 0.030f, 0.004f) : float3(0.002f, 0.036f, 0.036f));
+        col += tint * (0.22f * body + 0.30f * rim) * (0.35f + 0.65f * r2) * u.params[7];
+    }
+    dst[p.y * u.stride + p.x + u.y0 * u.stride + u.x0] = half4(half3(col), 1.0h);
+}
+"
+
+/// Up to three soft lights over the picture: x, y (fractions), radius in heights, strength.
+/// Slots 12, 13 and 14 pick each colour: 0 gold, 1 mint, 2 coral, 3 violet.
+priv const VEIL: str = "
+float3 veil_tint(float k) {
+    if (k < 0.5f) { return float3(1.00f, 0.62f, 0.15f); }
+    if (k < 1.5f) { return float3(0.36f, 1.00f, 0.86f); }
+    if (k < 2.5f) { return float3(1.00f, 0.42f, 0.36f); }
+    return float3(0.62f, 0.50f, 1.00f);
+}
+kernel void veil(device uchar4 *img [[buffer(0)]], constant BmCustomUni &u [[buffer(1)]],
+                 uint2 p [[thread_position_in_grid]]) {
+    float2 q = float2((float(p.x) + 0.5f) / float(u.rw), (float(p.y) + 0.5f) / float(u.rh));
+    float asp = float(u.rw) / float(u.rh);
+    float3 o = float3(0.0f, 0.0f, 0.0f);
+    float lit = 0.0f;
+    for (int i = 0; i < 3; i++) {
+        float2 d = q - float2(u.params[i * 4], u.params[i * 4 + 1]);
+        d.x = d.x * asp;
+        float r = max(u.params[i * 4 + 2], 0.001f);
+        float x2 = dot(d, d) / (r * r);
+        float g = 0.72f * exp(-x2) + 0.28f * exp(-x2 * 5.0f);
+        float a = clamp(u.params[i * 4 + 3] * g, 0.0f, 1.0f);
+        float3 c = veil_tint(u.params[12 + i]);
+        c = c + (float3(1.0f, 1.0f, 1.0f) - c) * 0.35f * exp(-x2 * 5.0f);
+        o = float3(1.0f, 1.0f, 1.0f) - (float3(1.0f, 1.0f, 1.0f) - o) * (float3(1.0f, 1.0f, 1.0f) - c * a);
+        lit = max(lit, a);
+    }
+    float n = (bm_ign(float2(p)) - 0.5f) / 255.0f * step(0.002f, lit);
+    o = clamp(o + float3(n, n, n), 0.0f, 1.0f);
+    img[p.y * u.stride + p.x + u.y0 * u.stride + u.x0] =
+        uchar4(uchar(o.z * 255.0f + 0.5f), uchar(o.y * 255.0f + 0.5f), uchar(o.x * 255.0f + 0.5f), uchar(lit * u.params[15] * 255.0f + 0.5f));
+}
+"
+
+@derive(Copy)
+pub struct Light {
+    pub back: bloodshot.gpu.ShaderId
+    pub veil: bloodshot.gpu.ShaderId
+}
+pub fn build_light(mut bank: bloodshot.gpu.ShaderTable) -> Light fails { bloodshot.Error } {
+    let back = bank.add(bloodshot.gpu.CustomShaderSpec { id: 0u32, name: "backdrop", entry: "backdrop", msl: BACKDROP })?
+    let veil = bank.add(bloodshot.gpu.CustomShaderSpec { id: 0u32, name: "veil", entry: "veil", msl: VEIL })?
+    Light { back, veil }
+}
+
+pub fn draw_back(l: Light, mut stage: bloodshot.Stage, t: f32, tealness: f32, violetness: f32, dots: f32) {
+    let p = bloodshot.gpu.CustomParams.zero().set(0, t).vec2(1, -0.10, 0.10).vec2(3, 0.26, -0.34)
+        .set(5, tealness).set(6, violetness).set(7, dots)
+    stage.full_frame(l.back.stamp(p), 0.0)
+}
+
+/// A clear thin skin: mirrors the lamps, bends nothing, so it never adds grain.
+pub fn skin(weight: f32) -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        ior: 1.42, albedo: v(1.0, 1.0, 1.0), thin_thickness: 0.01, specular_weight: weight, transparent_shadows: true
+    }
+}
+
+/// The half of a clear skin that faces the viewer.
+pub fn front_skin(mut s: bloodshot.Scene3D, k: Kit, c: bloodshot.V3, r: f32, eye: bloodshot.V3, weight: f32) {
+    s.instance(k.dome, bloodshot.Transform3D.align_y(c, eye.sub(c)).scaled(r, r, r), skin(weight))
+}
+
+/// Soft lamps that light solid things and are never mirrored: a cool key and a violet edge light.
+pub fn lamps(mut s: bloodshot.Scene3D, k: Kit, gain: f32) {
+    s.point_light(k.panel, bloodshot.PointLight3D {
+        position: v(-4.2, 5.4, 5.6), intensity: v(230.0, 290.0, 290.0).mul(gain), softening2: 0.05, radius: 0.7
+    })
+    s.point_light(k.panel, bloodshot.PointLight3D {
+        position: v(5.0, 3.4, -2.6), intensity: v(330.0, 250.0, 620.0).mul(gain), softening2: 0.05, radius: 0.7
+    })
+}
+/// Soft-edged cards that only exist to be mirrored in glass: mint on the left, violet on the right.
+pub fn cards(mut s: bloodshot.Scene3D, k: Kit, gain: f32) {
+    s.diffuser(k.panel, v(-7.0, 1.7, 1.0), v(0.3, 0.0, -2.6), v(0.8, 5.4, 0.0), v(16.0, 21.0, 21.0).mul(gain))
+    s.diffuser(k.panel, v(6.2, 3.2, -2.2), v(0.8, 0.0, 2.6), v(-2.2, 5.4, 0.8), v(17.0, 14.5, 30.0).mul(gain))
+}
+
+/// Glossy, slightly soft solid: the look of the gate, the key and the little parts.
+pub fn clay(c: bloodshot.V3) -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        albedo: c, roughness: 0.34, clearcoat: 1.0, coat_roughness: 0.10, subsurface_radius: v(0.05, 0.05, 0.07)
+    }
+}
+
+/// Where a point lands on the picture, as fractions from the top left.
+pub fn on_screen(cam: bloodshot.Camera3D, p: bloodshot.V3) -> (f32, f32) {
+    let f = cam.target.sub(cam.eye).unit()
+    let r = f.cross(v(0.0, 1.0, 0.0)).unit()
+    let u = r.cross(f)
+    let d = p.sub(cam.eye)
+    let h = std.f32.tan(cam.fov_y_deg * 0.5 * TAU / 360.0) * d.dot(f)
+    (0.5 + 0.5 * d.dot(r) / (h * 0.8), 0.5 - 0.5 * d.dot(u) / h)
+}
+
+/// One soft round light laid over the picture. `r` is in picture heights, `tint` as in the veil shader.
+@derive(Copy)
+pub struct Halo { pub at: (f32, f32), pub r: f32, pub gain: f32, pub tint: f32 }
+
+pub fn halos(l: Light, mut stage: bloodshot.Stage, a: Halo, b: Halo, c: Halo) {
+    let p = bloodshot.gpu.CustomParams.zero()
+        .vec4(0, a.at.0, a.at.1, a.r, a.gain).vec4(4, b.at.0, b.at.1, b.r, b.gain).vec4(8, c.at.0, c.at.1, c.r, c.gain)
+        .vec4(12, a.tint, b.tint, c.tint, 0.05)
+    stage.full_frame(l.veil.stamp(p), 0.0)
+}
+
+/// Jelly: glows from inside and is denser in the middle. `body` is the colour it reaches when thick.
+pub fn jelly(body: bloodshot.V3, density: f32, prio: u8) -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        ior: 1.00005, albedo: v(1.0, 1.0, 1.0), emission: body.mul(density), sigma_a: v(density, density, density)
+        dielectric_priority: prio, transparent_shadows: true
+    }
+}
+
+pub fn grade(size: f32) -> bloodshot.gpu.CinemaGrade {
+    bloodshot.gpu.CinemaGrade {
+        log_contrast: 1.22, bloom_threshold: 0.85, bloom_intensity: 0.20, star_intensity: 0.0
+        bloom_radius_px: 46.0 * size, vignette: 0.16
+    }
+}

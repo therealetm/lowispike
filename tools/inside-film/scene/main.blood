@@ -1,0 +1,87 @@
+/// Inside the body. Four short silent loops about sugar, cells and the little gates in their walls.
+/// Pick one with --set clip=0 (door), 1 (rush), 2 (move) or 3 (slow).
+namespace bloodshot.inside
+
+@derive(Copy)
+priv struct Settings {
+    clip: u32
+    spp: u32
+    size: f32
+}
+
+priv fn controls(mut params: bloodshot.FilmParams) -> Settings fails { bloodshot.Error } {
+    let clip = params.float(bloodshot.FloatParam {
+        name: "clip", domain: .Look, initial: 0.0, min: 0.0, max: 3.0, help: "0 door, 1 rush, 2 move, 3 slow"
+    })?
+    let spp = params.float(bloodshot.FloatParam {
+        name: "spp", domain: .Look, initial: 16.0, min: 1.0, max: 256.0, help: "Camera samples per pixel"
+    })?
+    let size = params.float(bloodshot.FloatParam {
+        name: "size", domain: .Look, initial: 1.0, min: 0.25, max: 2.0, help: "Picture size: 1 is 720x900, 0.5 is 360x450"
+    })?
+    Settings { clip: clip.to_u32(), spp: spp.to_u32(), size: size.to_f32() }
+}
+
+@derive(Copy)
+pub struct Rig {
+    priv settings: Settings
+    priv kit: Kit
+    priv light: Light
+    priv length_s: f32
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("inside", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t = fract(bloodshot.secs(sample.t_ns) / r.length_s)
+            let spp = r.settings.spp
+            draw_back(r.light, mut stage, t, 1.0, 1.0, 1.0)
+            if r.settings.clip == 1u32 {
+                draw_rush(r.kit, t, mut stage.scene3d, spp)
+                rush_veil(r.light, mut stage, t)
+            } else if r.settings.clip == 2u32 {
+                draw_move(r.kit, t, mut stage.scene3d, spp)
+                move_veil(r.light, mut stage, t)
+            } else if r.settings.clip == 3u32 {
+                draw_slow(r.kit, t, mut stage.scene3d, spp)
+                slow_veil(r.light, mut stage, t)
+            } else {
+                draw_door(r.kit, t, mut stage.scene3d, spp)
+                door_veil(r.light, mut stage, t)
+            }
+            stage.set_cinema_grade(grade(r.settings.size))
+        }
+    }
+}
+
+priv fn film(settings: Settings) -> bloodshot.Scene<Rig> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let kit = build_kit(mut g)
+    let shaders = bloodshot.gpu.ShaderTable {}
+    let light = build_light(mut shaders)?
+    let ms: u64 = if settings.clip == 1u32 || settings.clip == 2u32 { 6000 } else { 7000 }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Loop")
+    seq.seek(bloodshot.ms(ms))
+    let hd = bloodshot.CanvasSpec.hd1080p60()
+    let wide = bloodshot.EvenPx(2u32 * (360.0 * settings.size + 0.5).to_u32())
+    let high = bloodshot.EvenPx(2u32 * (450.0 * settings.size + 0.5).to_u32())
+    let spec = bloodshot.CanvasSpec { fps: 30u32, shutter_samples: bloodshot.SubSamples(1u8), ..hd }.with_size_px(wide, high)
+    bloodshot.Scene<Rig> {
+        title: "Inside", duration_ns: bloodshot.ms(ms), shaders: move shaders, rig: Rig { settings, kit, light, length_s: ms.to_f32() / 1000.0 }, geometry: move g
+        spec, tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+priv fn bind_controls(mut p: bloodshot.FilmParams) -> Result<Settings, bloodshot.Error> {
+    try { .Ok(controls(mut p)?) } catch { e => .Err(e) }
+}
+priv fn build_film(s: Settings) -> Result<bloodshot.Scene<Rig>, bloodshot.Error> {
+    try { .Ok(film(s)?) } catch { e => .Err(e) }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film)
+    }
+}

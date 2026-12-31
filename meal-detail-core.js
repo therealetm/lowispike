@@ -386,6 +386,8 @@
                 if (en) h += '<p class="lm-why lm-energy">' + esc(en) + '</p>';
                 if (fl && fl.reason && d.verdict !== 'JA') h += '<p class="lm-why lm-reason">' + esc(fl.reason) + '</p>';
             } else h += '<p class="lm-why lm-none">' + esc(pt('noNums', l)) + '</p>';
+            /* 30 Dec 2026 (inside-film.js): why? four short films of what sugar does in the body; ready made markup from meal-detail.js */
+            if (o.inside && !o.public) h += o.inside;
             h += '</section>';
         }
         /* one action row: Recipe (the main one), Save, Share */

@@ -1,0 +1,135 @@
+/// The rush: looking down a blood vessel. Blood cells drift by, then a wave of sugar floods through and thins out.
+namespace bloodshot.inside
+
+priv const VESSEL_R: f32 = 1.95
+priv const FAR: f32 = -17.0
+priv const REDS: u64 = 8
+priv const FLOOD: u64 = 116
+
+/// Middle of the vessel at depth z: it bends softly to the right and down.
+priv fn vessel_mid(z: f32) -> bloodshot.V3 {
+    let d = std.f32.max(0.0, -z)
+    v(0.021 * d * d, -0.008 * d * d, z)
+}
+
+priv fn vessel_radius(a: f32, z: f32) -> f32 {
+    let pads = std.f32.cos(9.0 * a + 0.35 * z) * std.f32.cos(TAU * z / 2.3)
+    VESSEL_R + 0.10 * std.f32.sin(2.0 * a + 0.55 * z) - 0.06 * pads
+}
+
+priv fn wall_at(a: f32, z: f32) -> bloodshot.V3 {
+    let r = vessel_radius(a, z)
+    vessel_mid(z).add(v(r * std.f32.cos(a), r * std.f32.sin(a), 0.0))
+}
+
+pub fn vessel_mesh() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let nu: u64 = 200
+    let nv: u64 = 300
+    for i in 0..(nv + 1) {
+        let z = 4.0 + (FAR - 5.0) * i.to_f32() / nv.to_f32()
+        for j in 0..(nu + 1) {
+            let a = TAU * j.to_f32() / nu.to_f32()
+            let p = wall_at(a, z)
+            let da = wall_at(a + 0.004, z).sub(wall_at(a - 0.004, z))
+            let dz = wall_at(a, z + 0.01).sub(wall_at(a, z - 0.01))
+            m.vertex(p, dz.cross(da).unit(), i.to_f32() / nv.to_f32(), j.to_f32() / nu.to_f32())
+        }
+    }
+    let w = nu + 1
+    for i in 0..nv {
+        for j in 0..nu {
+            let p = i * w + j
+            m.triangle(p, p + w, p + 1)
+            m.triangle(p + 1, p + w, p + w + 1)
+        }
+    }
+    m
+}
+
+/// Track of one floating thing: `u` runs 0 (far away) to 1 (past the viewer) and opens outwards on the way.
+priv fn stream(u: f32, a: f32, r_far: f32, r_near: f32) -> bloodshot.V3 {
+    let z = lerp(FAR + 1.0, 1.2, u)
+    let r = lerp(r_far, r_near, u * u)
+    let turn = a + 0.5 * u
+    vessel_mid(z).add(v(r * std.f32.cos(turn), r * std.f32.sin(turn), 0.0))
+}
+
+priv fn rush_cam(t: f32) -> bloodshot.Camera3D {
+    let x = 0.12 * std.f32.sin(TAU * t)
+    let y = 0.08 * std.f32.cos(TAU * t)
+    bloodshot.Camera3D { eye: v(x, y, 1.0), target: v(1.05 + 0.4 * x, -0.42 + 0.3 * y, -8.0), fov_y_deg: 50.0, focus_distance: 8.0, lens_radius: 0.0 }
+}
+
+/// How much sugar is in the vessel, 0..1.
+priv fn flood(t: f32) -> f32 { seg(t, 0.20, 0.50) * (1.0 - seg(t, 0.60, 0.93)) }
+
+pub fn draw_rush(k: Kit, t: f32, mut s: bloodshot.Scene3D, spp: u32) {
+    let cam = rush_cam(t)
+    let much = flood(t)
+    s.begin(cam, bloodshot.Trace3D {
+        spp, bounces: 3u32, sample_key: .Some(11u64), firefly_limit: 0.7, split_glass: true
+        environment: v(0.0016, 0.0048, 0.0062), zenith: v(0.002, 0.014, 0.019), dome_power: 1.4, exposure: 1.0
+        fog: bloodshot.Fog { density: 0.15, start_m: 8.0, max_opacity: 0.96, color: v(0.005, 0.048, 0.058).lerp(v(0.105, 0.052, 0.010), 0.95 * much) }
+    })
+    // A cool lamp behind the viewer, a violet one half way, teal daylight round the bend.
+    s.point_light(k.panel, bloodshot.PointLight3D { position: v(-0.7, 1.0, 2.8), intensity: v(3.4, 4.2, 5.2), softening2: 0.2, radius: 0.4 })
+    s.point_light(k.panel, bloodshot.PointLight3D { position: vessel_mid(-7.0).add(v(0.2, 0.5, 0.0)), intensity: v(1.2, 0.8, 3.4), softening2: 0.2, radius: 0.3 })
+    s.point_light(k.panel, bloodshot.PointLight3D { position: vessel_mid(-14.0), intensity: v(2.6, 5.0, 5.2), softening2: 0.3, radius: 0.4 })
+    if much > 0.003 {
+        let z = lerp(-13.0, -1.0, seg(t, 0.16, 0.70))
+        s.point_light(k.panel, bloodshot.PointLight3D { position: vessel_mid(z), intensity: v(2.6, 1.25, 0.12).mul(much), softening2: 0.8, radius: 0.4 })
+    }
+    s.diffuser(k.panel, v(-1.2, 0.5, 1.7), v(0.10, 0.0, 0.55), v(0.0, 0.8, 0.0), v(20.0, 27.0, 27.0))
+    s.diffuser(k.panel, v(1.2, 0.7, 1.7), v(-0.10, 0.0, 0.55), v(0.0, 0.8, 0.0), v(21.0, 18.0, 36.0))
+
+    s.instance(k.vessel, bloodshot.Transform3D {}, bloodshot.Material3D {
+        albedo: v(0.115, 0.125, 0.30), roughness: 0.55
+    })
+    s.instance(k.ball, ball_at(vessel_mid(FAR - 1.5), 2.6), glow(v(0.002, 0.018, 0.021), 1u8))
+
+    // Each blood cell takes two loops for the trip, so it always has a twin half a trip ahead.
+    for n in 0..(2 * REDS) {
+        let i = n % REDS
+        let u = 0.5 * (fract(t + (i.to_f32() + 0.5 * rnd(i, 41u64)) / REDS.to_f32()) + (n / REDS).to_f32())
+        let a = TAU * fract(0.382 * i.to_f32() + 0.1 * rnd(i, 42u64))
+        let p = stream(u, a, 0.35 + 0.75 * rnd(i, 43u64), 1.12 + 0.28 * rnd(i, 44u64))
+        let axis = v(rnd(i, 45u64) - 0.5, rnd(i, 46u64) - 0.5, 0.6 * (rnd(i, 47u64) - 0.5))
+        let size = (0.32 + 0.07 * rnd(i, 48u64)) * seg(u, 0.0, 0.06)
+        if size > 0.004 {
+            let pose = bloodshot.Transform3D.at(p).pitch(0.7 + 0.9 * rnd(i, 49u64)).rotated_about(axis, 1.0 + 4.2 * u + 6.0 * rnd(i, 50u64))
+            s.instance(k.red, pose.scaled(size, size, size), clay(v(1.0, 0.33, 0.27)))
+        }
+    }
+
+    for i in 0..FLOOD {
+        let x = 2.0 * (i.to_f32() + 0.5) / FLOOD.to_f32() - 1.0
+        let early = 0.5 + 0.5 * x * std.f32.sqrt(std.f32.abs(x)) + 0.02 * (rnd(i, 61u64) - 0.5)
+        let start = if i < 9 { i.to_f32() / 9.0 } else { 0.06 + 0.52 * early }
+        let life = if i < 9 { 0.75 } else { 0.36 + 0.06 * rnd(i, 64u64) }
+        let u = fract(t - start + 1.0) / life
+        if u < 1.0 {
+            let p = stream(u, TAU * fract(0.618034 * i.to_f32()), 0.20 + 1.20 * std.f32.sqrt(rnd(i, 66u64)), 0.95 + 0.62 * fract(0.7549 * i.to_f32()))
+            let size = (0.19 + 0.07 * rnd(i, 68u64)) * seg(u, 0.0, 0.10)
+            let axis = v(rnd(i, 11u64) - 0.5, rnd(i, 12u64) - 0.5, rnd(i, 13u64) - 0.5)
+            let pose = bloodshot.Transform3D.at(p).pitch(0.42 + 0.35 * rnd(i, 14u64)).yaw(0.55 + 0.45 * rnd(i, 15u64)).rotated_about(axis, (1.2 + 1.2 * rnd(i, 69u64)) * (u - 0.6))
+            if size > 0.004 {
+                s.instance(k.cube, pose.scaled(size, size, size), sugar_mat(1.25))
+            }
+        }
+    }
+    for i in 0..40 {
+        let u = fract(t + rnd(i, 71u64))
+        let p = stream(u, TAU * rnd(i, 72u64), 1.4 * rnd(i, 73u64), 0.7 + 0.8 * rnd(i, 74u64))
+        s.instance(k.dot, ball_at(p, 0.008 + 0.014 * rnd(i, 75u64)), glow(if i % 4u64 == 1 { violet(5.0) } else { mint(4.0) }, 8u8))
+    }
+}
+
+pub fn rush_veil(l: Light, mut stage: bloodshot.Stage, t: f32) {
+    let cam = rush_cam(t)
+    let much = flood(t)
+    let far = on_screen(cam, vessel_mid(-13.0))
+    halos(l, mut stage, Halo { at: far, r: 0.13, gain: 0.34 * (1.0 - much), tint: 1.0 }
+          Halo { at: on_screen(cam, vessel_mid(-9.0)), r: 0.30, gain: 0.42 * much, tint: 0.0 }
+          Halo { at: (0.5, 0.5), r: 0.1, gain: 0.0, tint: 0.0 })
+}

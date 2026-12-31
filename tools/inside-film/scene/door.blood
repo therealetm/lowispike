@@ -1,0 +1,206 @@
+/// The door: sugar waits outside a cell, a small key opens a gate, sugar slides in and the cell lights up.
+namespace bloodshot.inside
+
+priv const CELL_R: f32 = 1.72
+priv const GATE_R: f32 = 0.50
+priv const ENTER: u64 = 5
+priv const QUEUE: u64 = 15
+
+priv fn cell_c() -> bloodshot.V3 { v(0.0, -0.92, 0.0) }
+pub fn gate_dir() -> bloodshot.V3 { v(0.0, 0.74, 0.6726).unit() }
+
+/// Frame of the gate: y points out of the cell, z towards the viewer.
+priv fn gate_frame() -> bloodshot.Transform3D {
+    let y = gate_dir()
+    let x = v(1.0, 0.0, 0.0)
+    bloodshot.Transform3D { x, y, z: x.cross(y).unit(), origin: cell_c().add(y.mul(CELL_R)) }
+}
+
+/// Place of the sugar number `s` in the waiting line: a loose swirl that narrows towards the gate.
+priv fn queue_pos(s: f32) -> bloodshot.V3 {
+    let wide = 0.18 + 1.12 * (1.0 - std.f32.exp(-0.42 * std.f32.max(0.0, s)))
+    let a = 0.9 + 2.15 * s
+    let rise = seg(s, 0.0, 1.6)
+    v(wide * std.f32.sin(a) - 0.20, 1.20 + 0.31 * s + 0.12 * rise, 1.10 - 0.10 * s + 0.35 * wide * std.f32.cos(a))
+}
+
+/// Path inside the cell, `u` = 0 at the gate, 1 = dissolved near the middle.
+priv fn inner_path(j: u64, u: f32) -> bloodshot.V3 {
+    let g = gate_frame()
+    let side = if j % 2 == 0 { 1.0 } else { -1.0 }
+    let start = queue_pos(0.0)
+    let a = g.origin.sub(g.y.mul(0.75))
+    let endx = side * (0.35 + 0.45 * rnd(j, 3u64))
+    let end = cell_c().add(v(endx, -0.25 - 0.35 * rnd(j, 4u64), 0.75))
+    if u < 0.4 { start.lerp(a, u / 0.4) } else {
+        let w = (u - 0.4) / 0.6
+        let e = 1.0 - (1.0 - w) * (1.0 - w)
+        a.lerp(end, e)
+    }
+}
+
+pub fn sugar_mat(gain: f32) -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        ior: 1.34, sigma_a: v(0.7, 1.7, 7.5), emission: v(1.0, 0.47, 0.035).mul(2.15 * gain)
+        dielectric_priority: 6u8, transparent_shadows: true
+    }
+}
+
+pub fn sugar(mut s: bloodshot.Scene3D, k: Kit, p: bloodshot.V3, size: f32, spin: f32, seed: u64, gain: f32) {
+    if size < 0.004 { return }
+    let axis = v(rnd(seed, 11u64) - 0.5, rnd(seed, 12u64) - 0.5, rnd(seed, 13u64) - 0.5)
+    let pose = bloodshot.Transform3D.at(p).pitch(0.42 + 0.35 * rnd(seed, 14u64)).yaw(0.55 + 0.45 * rnd(seed, 15u64)).rotated_about(axis, spin)
+    s.instance(k.cube, pose.scaled(size, size, size), sugar_mat(gain))
+}
+
+/// Pose of the key: tip at the origin, ring up its y axis.
+priv fn key_pose(t: f32, g: bloodshot.Transform3D) -> bloodshot.Transform3D {
+    let dock = lock_pose(g)
+    let come = seg(t, 0.05, 0.24)
+    let push = seg(t, 0.24, 0.30)
+    let leave = seg(t, 0.80, 0.97)
+    let hover = 0.36 * (1.0 - push) + 0.36 * seg(t, 0.775, 0.82)
+    let away = v(1.9, 1.7, 0.5).mul(1.0 - come).add(v(2.1, 1.2, 0.8).mul(leave))
+    let bob = v(0.0, 0.05 * std.f32.sin(TAU * 2.0 * t) * (1.0 - push + leave), 0.0)
+    let turn = seg(t, 0.30, 0.355) - seg(t, 0.72, 0.775)
+    let pose = bloodshot.Transform3D { origin: dock.origin.add(dock.y.mul(hover)).add(away).add(bob), ..dock }
+    pose.yaw(-0.95 * turn + 0.5 * (1.0 - come) + 0.6 * leave)
+}
+/// The lock sits on the right rim of the gate.
+priv fn lock_pose(g: bloodshot.Transform3D) -> bloodshot.Transform3D {
+    let y = v(0.62, 0.74, 0.28).unit()
+    let x = v(0.0, 0.0, 1.0).cross(y).unit().mul(-1.0)
+    bloodshot.Transform3D { x, y, z: x.cross(y).unit(), origin: g.origin.add(g.x.mul(0.74)).add(g.y.mul(0.16)) }
+}
+
+priv fn door_key(mut s: bloodshot.Scene3D, k: Kit, t: f32, g: bloodshot.Transform3D) {
+    let pose = key_pose(t, g)
+    let body = clay(mint(1.0).lerp(v(0.30, 1.0, 0.80), 0.4))
+    s.instance(k.key, pose, body.clone())
+    for i in 0..2 {
+        let q = pose.point(v(0.13, 0.13 + 0.17 * i.to_f32(), 0.0))
+        s.instance(k.tooth, bloodshot.Transform3D { x: pose.y, y: pose.x, z: pose.z.mul(-1.0), origin: q }, body.clone())
+    }
+    s.instance(k.thin_ring, lock_pose(g).scaled(0.17, 0.42, 0.17), rim_mat(seg(t, 0.28, 0.33) * (1.0 - seg(t, 0.73, 0.80))))
+}
+
+priv fn rim_mat(lit: f32) -> bloodshot.Material3D { clay(violet(0.60).lerp(teal(0.85), lit)) }
+
+priv fn door_gate(mut s: bloodshot.Scene3D, k: Kit, t: f32, g: bloodshot.Transform3D) {
+    iris(mut s, k, g, 1.0, seg(t, 0.345, 0.43) * (1.0 - seg(t, 0.68, 0.77)), seg(t, 0.29, 0.35) * (1.0 - seg(t, 0.73, 0.82)))
+}
+
+/// A round gate with seven petals. `open` and `lit` run 0..1.
+pub fn iris(mut s: bloodshot.Scene3D, k: Kit, g: bloodshot.Transform3D, z: f32, open: f32, lit: f32) {
+    s.instance(k.ring, g.scaled(0.56 * z, 0.50 * z, 0.56 * z), rim_mat(lit))
+    // A ring of light in the lip: dim violet while locked, bright mint while open.
+    s.instance(k.thin_ring, bloodshot.Transform3D { origin: g.origin.add(g.y.mul(0.135 * z)), ..g }.scaled(0.49 * z, 0.28 * z, 0.49 * z)
+               glow(violet(1.6).lerp(mint(9.0), lit).mul(1.0 / z), 7u8))
+    for i in 0..7 {
+        let a = TAU * i.to_f32() / 7.0 + 1.15 * open
+        let blade = g.yaw(a)
+        let r = lerp(0.25, 0.54, open) * z
+        let q = blade.origin.add(blade.x.mul(r)).add(blade.y.mul((0.02 + 0.03 * (1.0 - open)) * z))
+        let tilt = bloodshot.Transform3D { origin: q, ..blade }.rotated_about(blade.x, 0.30 * (1.0 - open)).yaw(0.9 * open)
+        let w = lerp(1.0, 0.40, open) * z
+        s.instance(k.dot, tilt.scaled(0.29 * w, 0.06 * z, 0.225 * w), clay(violet(0.95).lerp(teal(0.8), lit * 0.8)))
+    }
+}
+
+/// Little engines inside the cell. They light up when sugar arrives.
+priv fn door_engines(mut s: bloodshot.Scene3D, k: Kit, t: f32, warm: f32, c: bloodshot.V3) {
+    let px: [f32; 4] = [0.62, -1.02, 0.98, 0.18]
+    let py: [f32; 4] = [-0.92, 0.02, -0.12, -1.30]
+    let pz: [f32; 4] = [0.35, 0.45, 0.10, 0.20]
+    let pa: [f32; 4] = [0.9, 0.3, -0.5, 1.5]
+    for i in 0..4 {
+        let f = i.to_f32()
+        let p = c.add(v(px[i] + 0.04 * std.f32.sin(TAU * (t + 0.27 * f)), py[i] + 0.04 * std.f32.cos(TAU * (t + 0.41 * f)), pz[i]))
+        let pose = bloodshot.Transform3D.at(p).rotated_about(v(0.0, 0.0, 1.0), pa[i] + 0.12 * std.f32.sin(TAU * (t + 0.3 * f)))
+        let e = seg(warm, 0.05 + 0.12 * f, 0.65 + 0.1 * f)
+        s.instance(k.pill, pose.scaled(0.27, 0.23, 0.27), clay(teal(0.30).lerp(v(1.0, 0.50, 0.05), e)))
+    }
+}
+
+priv fn door_cam(t: f32) -> bloodshot.Camera3D {
+    let sway = std.f32.sin(TAU * t)
+    bloodshot.Camera3D {
+        eye: v(0.45 * sway, 1.95 + 0.14 * std.f32.cos(TAU * t), 11.6), target: v(0.03 * sway, 0.08, 0.0), fov_y_deg: 27.6
+        focus_distance: 10.3, lens_radius: 0.0
+    }
+}
+
+pub fn draw_door(k: Kit, t: f32, mut s: bloodshot.Scene3D, spp: u32) {
+    let sway = std.f32.sin(TAU * t)
+    let cam = door_cam(t)
+    s.begin(cam, bloodshot.Trace3D {
+        spp, bounces: 24u32, sample_key: .Some(11u64), firefly_limit: 4.0, split_glass: true
+        environment: v(0.0016, 0.0048, 0.0062), zenith: v(0.002, 0.014, 0.019), dome_power: 1.4, exposure: 1.0
+    })
+    let o = v(0.0, 0.0, 0.0)
+    lamps(mut s, k, 1.0)
+    cards(mut s, k, 1.0)
+
+    let g = gate_frame()
+    let flow = 5.0 * (0.55 * seg(t, 0.36, 0.72) + 0.45 * std.f32.clamp((t - 0.40) / 0.28, 0.0, 1.0))
+    let warm = seg(t, 0.46, 0.74) * (1.0 - seg(t, 0.80, 0.985))
+
+    // Clear skin, glowing wall, water inside, and the round hole of the gate.
+    let c = cell_c()
+    s.instance(k.cell_skin, ball_at(c, CELL_R + 0.003), skin(1.0))
+    s.instance(k.ball, ball_at(c, CELL_R), glow(teal(0.52).lerp(v(0.16, 0.62, 0.42), warm), 1u8))
+    s.instance(k.ball, ball_at(c, CELL_R - 0.055), glow(teal(0.0035).lerp(v(0.012, 0.0055, 0.0006), warm), 2u8))
+    if warm > 0.003 {
+        s.point_light(k.panel, bloodshot.PointLight3D {
+            position: c.add(v(0.20, 0.25, 0.75)), intensity: v(5.2, 2.7, 0.55).mul(warm), softening2: 0.04, radius: 0.25
+        })
+    }
+    s.instance(k.tube, g.scaled(0.47, 0.55, 0.47), glow(o, 5u8))
+
+    // Nucleus: a soft violet pearl.
+    let nuc = c.add(v(-0.34, -0.55, -0.15 + 0.02 * sway))
+    s.instance(k.ball, ball_at(nuc, 0.56), clay(violet(0.55)))
+
+    door_engines(mut s, k, t, warm, c)
+    door_gate(mut s, k, t, g)
+    door_key(mut s, k, t, g)
+
+    // Sugar waiting outside; everyone moves up as the first five go in.
+    for j in 0..QUEUE {
+        let place = j.to_f32() - flow
+        let m = j % 5u64
+        let bob = v(0.04 * std.f32.sin(TAU * (t + rnd(m, 21u64))), 0.05 * std.f32.sin(TAU * (t + rnd(m, 22u64))), 0.0)
+        let spin = 0.35 * std.f32.sin(TAU * (t + 0.2 * m.to_f32()))
+        if place > 0.0 || j >= ENTER {
+            sugar(mut s, k, queue_pos(place).add(bob.mul(std.f32.clamp(place, 0.0, 1.0))), 0.33, spin, m, 1.0)
+        } else {
+            let went = 0.402 + 0.058 * j.to_f32()
+            let u = std.f32.clamp((t - went) / 0.36, 0.0, 1.0)
+            let shrink = 1.0 - seg(u, 0.55, 1.0)
+            sugar(mut s, k, inner_path(j, u), 0.33 * shrink, spin + 2.6 * u, m, 1.0 + 2.0 * u)
+        }
+    }
+
+    // Floating dust.
+    for i in 0..44 {
+        let size = 0.010 + 0.022 * rnd(i, 31u64)
+        let px = (rnd(i, 32u64) - 0.5) * 5.4
+        let py = (rnd(i, 33u64) - 0.5) * 6.4
+        let pz = -3.0 + 5.5 * rnd(i, 34u64)
+        let drift = v(0.16 * std.f32.sin(TAU * (t + rnd(i, 35u64))), 0.13 * std.f32.cos(TAU * (t + rnd(i, 36u64))), 0.0)
+        let e = if i % 4u64 == 1 { violet(5.0) } else { mint(4.0) }
+        s.instance(k.dot, ball_at(v(px, py, pz).add(drift), size), glow(e, 8u8))
+    }
+}
+
+/// Warm light that fills the cell while it is fed, a shimmer round the key and a small flash when it turns.
+pub fn door_veil(l: Light, mut stage: bloodshot.Stage, t: f32) {
+    let cam = door_cam(t)
+    let g = gate_frame()
+    let warm = seg(t, 0.46, 0.74) * (1.0 - seg(t, 0.80, 0.985))
+    let mid = on_screen(cam, cell_c().add(v(0.05, -0.15, 0.4)))
+    let flash = seg(t, 0.30, 0.355) * (1.0 - 0.75 * seg(t, 0.355, 0.44)) * (1.0 - seg(t, 0.70, 0.80))
+    halos(l, mut stage, Halo { at: mid, r: 0.235, gain: 0.74 * warm, tint: 0.0 }
+          Halo { at: on_screen(cam, g.origin.add(g.y.mul(0.1))), r: 0.155, gain: 0.30 * flash, tint: 1.0 }
+          Halo { at: on_screen(cam, key_pose(t, g).point(v(0.0, 0.75, 0.0))), r: 0.115, gain: 0.17 + 0.16 * flash, tint: 1.0 })
+}

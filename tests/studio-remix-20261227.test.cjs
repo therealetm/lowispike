@@ -411,7 +411,7 @@ test('wiring: the rules and the joiner load before the screens, the screens befo
   assert.ok(at('<script src="pages.js?v=') < at('<script src="remix-core.js?v=18"></script>'));
   assert.ok(at('<script src="ai-media.js?v=24"></script>') < at('<script src="remix.js?v=20"></script>'));
   assert.ok(at('<script src="remix-core.js?v=18"></script>') < at('<script src="mp4-join-core.js?v=1"></script>') && at('<script src="mp4-join-core.js?v=1"></script>') < at('<script src="remix.js?v=20"></script>') && at('<script src="remix.js?v=20"></script>') < at('<script src="home.js?v='));
-  assert.ok(at('<script src="handoff.js?v=18"></script>') < at('<script src="home.js?v='));
+  assert.ok(at('<script src="handoff.js?v=19"></script>') < at('<script src="home.js?v='));
   assert.ok(at('<script src="remix.js?v=20"></script>') < at('<script src="own-key.js?v=1"></script>') && at('<script src="own-key.js?v=1"></script>') < at('<script src="home.js?v='));
   at('<link rel="stylesheet" href="remix.css?v=12">');
   /* the cut and its captions are the Studio's own (studio/spoken.js): it loads before the screens that use it */

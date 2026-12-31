@@ -699,6 +699,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       /* only a batch of texts waits: the page is that one errand and nothing else. Reading about keys and schedules there, an assistant grew
          careful and refused the whole link (Emmanuel, 30 Dec 2026) */
       if (asks.length && asks.every((a) => a.kind === "pack")) return passOut(200, CC.packDoc(URL0, token, asks.length));
+      if (asks.length && asks.every((a) => a.kind === "find")) return passOut(200, CC.packDoc(URL0, token, asks.length, "find"));   /* 31 Dec 2026 */
       return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: asks.length ? [] : now1, more: asks.length ? now1.concat(more) : more, asks: asks.length }));
     }
     if (act === "key") {      /* the way for an assistant that cannot sign in the usual way; as often as it asks while its video is open */

@@ -722,3 +722,6 @@ always the stack: tap a text to put it on the video, × removes it. The same pag
 
 - `/store/`: hook, what you get, Muse and code, purchase with account, the Studio, selling. After paying: the files on top, then the seller's page.
 - Studio > You > "Sell and earn" (everyone), "Creator Community" (members), "Shop and sellers" (owner: files, what is owed, sellers, starting number, "I paid", refunded).
+
+- **Missing texts (31 Dec 2026, `studio/find.js`)**: from the line "N videos without text" (the text page of a video, a creator's or playlist's videos): copy the job, wait or Paste, then one row per video: Found, Only a guess, Needs the link (with a field). Back goes to where it was opened.
+- **For You (31 Dec 2026)**: "Open the recipe" also stands under a member's own link once its recipe is ready. Studio > Download has no "91 recipe videos" card any more.

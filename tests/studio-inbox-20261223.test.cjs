@@ -7,7 +7,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const { edgeSource } = require('./lib-edge-source.cjs'), { ownAi } = require('./lib-own-ai.cjs');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const INB = R('studio/inbox.js'), HOME = R('studio/home.js'), VW = R('studio/video-words.js'), SH = R('studio/index.html'), TX = R('supabase/functions/tx/index.ts');
-const LISTS = JSON.parse(R('studio/inbox.json'));
+const LISTS = JSON.parse(R('studio/inbox.json')), DONE = JSON.parse(R('studio/inbox.json')); LISTS.forEach((l) => { delete l.done; });   /* 31 Dec 2026: the real list is finished; how a card works is tested with the same list as if it were not */
 const J = (x) => JSON.parse(JSON.stringify(x));
 const flush = async () => { for (let i = 0; i < 12; i++) await new Promise((r) => setImmediate(r)); };
 const detect = new Function(/function detect\(text\) \{[\s\S]*?\n {2}\}/.exec(VW)[0] + '; return detect;')();
@@ -350,4 +350,9 @@ test('a tap on the card opens every video with its state in plain words; Skip an
   hit('skip', V(2)); assert.match(box.innerHTML, /data-u="[^"]*\/2\/"[^>]* disabled/, 'no second tap while it is sent'); await flush(); hit('one', V(3)); await flush();
   assert.deepStrictEqual(P.calls.filter((c) => c.action === 'skip' || c.action === 'retry'), [{ action: 'skip', id: 'job-1', url: V(2) }, { action: 'retry', id: 'job-1', url: V(3) }]);
   opts.onClose(); const n = P.calls.filter((c) => c.action === 'items').length; for (const [f] of P.timers.slice()) f(); await flush(); assert.strictEqual(P.calls.filter((c) => c.action === 'items').length, n, 'closed: it stops asking');
+});
+
+test('31 Dec 2026: the 91 videos are recipes now, so their card is gone on every phone; their links stay in the file', async () => {
+  assert.strictEqual(DONE[0].done, true); assert.strictEqual(DONE[0].links.length, 91); const P = load({ lists: DONE, tx: () => Promise.resolve({ ok: true, jobs: [] }) });
+  P.IN.mountCard(P.host); await flush(); assert.strictEqual(P.host.innerHTML, ''); assert.ok(!P.calls.some((c) => c.action === 'start'));
 });

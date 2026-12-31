@@ -566,8 +566,13 @@ const module = { exports: {} };
     return o;
   }
   /* the same address while only a batch of camera texts waits (studio/pack.js): two addresses, nothing to set up, no key (30 Dec 2026) */
-  function packDoc(base, token, n) {
+  function packDoc(base, token, n, kind) {
     var u = passUrl(base, token);
+    if (kind === 'find') return {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They gave you this link themselves, together with the job: find the texts of videos they saved. The same job waits here, so that your answer reaches the app by itself. There is nothing to sign in to, to install or to set up, and nothing is posted or bought.',   /* 31 Dec 2026, studio/find.js */
+      step_1: 'Open ' + u + '/work?wait=5 . It answers the job with its id' + (n > 1 ? ' (' + n + ' jobs)' : '') + '.',
+      step_2: 'Send what you found to ' + u + '/answer : POST JSON {"id": "<id>", "answer": {"videos": [{"n": 1, "state": "found", "text": "...", "note": ""}]}}. state is found, guess or link. Answer every video. It says at once whether it arrived.',
+      step_3: 'Tell your person in one short sentence how many you found, how many are a guess, and for which ones you need a link.',
+      if_you_cannot_post: 'Write one line for each video into your chat, like this: 3 | found | the words. Your person copies them into the app.'};
     return {hello: 'This is the Studio of a person who uses LOWiSPIKE, a food and video app. They gave you this link themselves, together with the job: short texts for their camera. The same job waits here, so that your answer reaches the app by itself. There is nothing to sign in to, to install or to set up, and nothing is posted or bought.',
       step_1: 'Open ' + u + '/work?wait=5 . It answers the job with its id' + (n > 1 ? ' (' + n + ' jobs)' : '') + '.',
       step_2: 'Send the texts to ' + u + '/answer : POST JSON {"id": "<id>", "answer": {"texts": ["...", "..."]}}. It says at once whether they arrived.',

@@ -5203,7 +5203,7 @@ function slideHTML(p){
       (cap && !textOnly ? '<div class="fy-cap">' + esc(cap) + '</div>' : "") +
       (p.meta && p.meta.meal && window.LowiMealSnap ? LowiMealSnap.cardHTML(p.meta.meal, {compact:true, noName:!!cap && cap === p.meta.meal.name}) : "") +
       (window.LowiMealDetail ? LowiMealDetail.fyChip(p) : "") + /* Oct 25: tap the spike label for the meal details (meal-detail.js, task 31c545da) */
-      (p.rec && window.FYV ? FYV.recChip(p) : "") + (p.vr && window.LowiVideoRecipes ? LowiVideoRecipes.chip(p) : "") +
+      (p.rec && window.FYV ? FYV.recChip(p) : "") + (window.LowiVideoRecipes ? LowiVideoRecipes.chip(p) : "") /* 31 Dec 2026: also under a member's own link once its recipe is ready */ +
       (ex ? fyOut(p, ex) : p.url ? '<button class="fy-src" data-tr="open" data-id="' + p.id + '">' + PICON[p.plat || "web"] + '<span>' + esc(byline(p.meta, p.plat || "web")) + '</span></button>' : "") +
     '</div></section>';
 }

@@ -6075,3 +6075,26 @@ The owner's words (30 Dec 2026): "We could be using ai videos within our app ui 
 - Two prices (€39 / €399) were drafted the same morning and not switched on: this brief fixes €277.
 
 **Consequences:** `tests/shop-20261231.test.cjs` (the function for real), `tools/sqltest/shop.mjs` (the database for real). Selling and the shop are rows in the Studio's "You". Still open for the owner: terms and the withdrawal text for digital goods.
+
+## 31 Dec 2026: your link becomes a recipe; the 91 videos card is gone
+
+**Status:** Accepted (owner, 31 Dec 2026: "when someone sends their own link ... it doesn't get turned into what you made ... For them, it's
+just to take the link, to put it in there, to post. That's it. Our app will take care of the rest", and about the card: "do we still need
+it? ... you can remove it from there").
+
+- A TikTok or Instagram link posted to For You joins one hidden list of the queue. When its words make a low spike dish, "Open the recipe"
+  appears on the person's own post and the recipe stands in Kitchen > Cook. When not, the post stays a video and nobody is told anything.
+- It is never posted a second time as LOWiSPIKE. Nobody can read who posted what.
+- Limits: 5 links a person and 40 in all a day; the owner's own lists go first; nobody's assistant is asked.
+- The finished list of 91 videos has no card any more (`"done": true` in `studio/inbox.json`). Its words and its recipes stay.
+
+## 31 Dec 2026: missing texts of saved videos
+
+**Status:** Accepted (owner, 31 Dec 2026: "some of them don't even have the whole entire script ... it should give me something that I take
+to [the assistant] ... maybe it can guess ... But it has to say it").
+
+- Wherever a video's text is picked, one line says how many have none, with one button. One tap copies the job and opens the assistant; the
+  answers land with the videos by themselves, or by Paste.
+- Three answers only: found (kept like any text), only a guess (kept apart, always called a guess, never used as somebody's real words),
+  needs the link (a field for it right there; the app reads the video at once).
+- The app never says that it told the assistant anything: the person carries the job.

@@ -320,3 +320,12 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .ho-tx-sec{margin:0;font-size:14.5px;line-height:1.35;color:rgba(255,255,255,.78)}.ho-tx-sec.is-long{color:#ffce78}
 .ho-tx-h{margin:22px 0 4px;font-size:18px;line-height:1.25;font-weight:750;color:#fff}
 .ho-more>*+*{margin-top:8px}.ho-more>summary{margin:0}
+/* 31 Dec 2026: missing texts (studio/find.js): the line in front of a list of videos, and the page */
+.pk-f-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:12px 0;padding:10px 10px 10px 14px;border-radius:16px;background:#1b2a30;color:#fff;font-size:15.5px;line-height:1.35}
+.pk-f-line .ld-btn{margin:0 0 0 auto;min-height:44px;width:auto}
+.pk-f-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pk-f-r{display:grid;gap:8px;padding:14px;border-radius:18px;background:#1b2a30;color:#fff}
+.pk-f-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.pk-f-h b{min-width:0;font-size:16px;overflow-wrap:anywhere}
+.pk-f-s{flex:none;padding:3px 9px;border-radius:8px;background:var(--ld-accent,#7fe7d2);color:#04211c;font-style:normal;font-size:13px;font-weight:700}.pk-f-s.is-guess,.pk-f-s.is-link{background:#ffce78;color:#241500}
+.pk-f-t{margin:0;font-size:16px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;max-height:9.8em;overflow-y:auto}
+.pk-f-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.pk-f-l .ld-btn{margin:0}

@@ -293,6 +293,7 @@
     if (run) o += '<p class="ss-st sty-st" role="status"><span class="vw-spin" aria-hidden="true"></span><span>' + esc(t('prog', {i: Math.min(run.n, run.i + 1), n: run.n})) + '</span><button type="button" class="pill" data-sty="stop">' + esc(t('stop')) + '</button></p>';
     else if (miss.length) o += '<button type="button" class="ld-btn ld-btn--primary ld-btn--block" data-sty="get"' + (RUN ? ' disabled' : '') + '>' + esc(miss.length === 1 ? t('get1') : g.words ? t('get', {n: miss.length}) : t('getAll', {n: miss.length})) + '</button>';
     if (!run && MSG[g.key]) o += '<p class="note sty-msg" role="status">' + esc(MSG[g.key]) + '</p>';
+    if (!run && W.StudioFind && (g.k === 'pl' || MSG[g.key] || !miss.length)) o += W.StudioFind.line(cards, g.k === 'pl' ? g.id : g.key);   /* 31 Dec 2026: what the app cannot read, the person's own assistant looks for */
     o += '<p class="note sty-hon">' + esc(g.k === 'pl' ? t('getSP') : t('getS', {h: h})) + '</p>';
     if (g.k === 'h') o += '<button type="button" class="ld-btn ld-btn--glass ld-btn--block sty-addb" data-sty="fill">' + esc(t('add', {h: h})) + '</button>' + jobHTML(C.fillJob(fst(), g.key), true);
     o += '<div class="sty-src-a">' + (g.words ? '<button type="button" class="pill" data-sty="copyall">' + esc(t('copyAll')) + '</button><button type="button" class="pill" data-sty="pdf">' + esc(t('pdf')) + '</button>' : '') +

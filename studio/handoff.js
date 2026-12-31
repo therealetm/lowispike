@@ -158,7 +158,7 @@
     var card = src && PV() ? PV().find(src.id) : null;
     return wrap('<textarea class="ho-tx-box' + (x.open ? ' is-open' : '') + '" id="hoWords" rows="7" maxlength="' + C.LIMITS.words + '" aria-label="' + esc(t('txEdit')) + '" placeholder="' + esc(t('txPh')) + '"' + (x.busy ? ' readonly' : '') + '>' + esc(sh.text) + '</textarea>' +
       '<div class="ho-tx-under">' + secLine(j, sh.text) + '<button type="button" class="wk-go" data-tx="open" hidden>' + esc(t(x.open ? 'txLess' : 'txMore')) + '</button></div>' +
-      (src ? '<p class="ho-from">' + esc(t('txFrom') + ' ' + XC.who(src)) + (isVideo(src.link) ? ' <a href="' + esc(src.link) + '" target="_blank" rel="noopener">' + esc(t('txWatch')) + ' ›</a>' : '') + '</p>' : '') + (x.msg ? '<p class="cx-msg is-on" role="status">' + esc(x.msg) + '</p>' : '') +
+      (src ? '<p class="ho-from">' + esc(t('txFrom') + ' ' + XC.who(src)) + (isVideo(src.link) ? ' <a href="' + esc(src.link) + '" target="_blank" rel="noopener">' + esc(t('txWatch')) + ' ›</a>' : '') + '</p>' : '') + (x.msg ? '<p class="cx-msg is-on" role="status">' + esc(x.msg) + '</p>' : '') + (x.no && W.StudioFind && PV() && PV().find(x.no) ? W.StudioFind.line([PV().find(x.no)], '', x.no) : '') +
       '<button type="button" class="ld-btn ld-btn--block ld-btn--primary" data-tx="tuse"' + (x.busy || !segs.length ? ' disabled' : '') + '><span>' + esc(t(x.busy ? 'txBusy' : 'txUse')) + '</span></button>' +
       '<div class="ho-tx-tiles">' + row1('lang', t('txTranslate'), {off: x.busy || !segs.length}) + row1('remix', t('txRemix'), {off: x.busy || !segs.length}) + (x.was != null ? row1('orig', t('txOrig'), off) : '') + '</div>' +
       '<details class="ho-more"' + (x.copyI > 0 ? ' open' : '') + '><summary>' + esc(t('hoMore')) + '</summary><div class="ho-tx-tiles">' + row1('copy1', x.copyI > 0 ? (x.copyI >= segs.length ? t('txCopiedAll') : t('txCopyN', {a: x.copyI + 1, i: segs.length})) : t('txCopy1', {i: segs.length}), {off: !segs.length}) + row1('copyall', t('txCopyAll'), {off: !segs.length}) + '</div>' + (card && isVideo(src.link) ? row1('reread', t('txAgainR'), {wide: 1, off: x.busy}) : '') + '</details>' +
@@ -191,11 +191,13 @@
   function take(v, again) {
     var me = ST, j = job(), x = me.text, y = extras(j).filter(function (q) { return s2(q.id) === v; })[0], card = PV() && PV().find(v), up = function () { var e = P.get(TID); if (e) e.scrollTop = 0; };
     if (x.busy || (!y && !card)) return; var src = card ? PV().srcOf(card) : y, text = again ? '' : card && PV().textOf(card) || y && s2(y.script) || '';
-    var put = function (w) { x.words = w.slice(0, C.LIMITS.words); x.src = src; x.was = null; x.open = false; x.copyI = 0; x.msg = ''; };
+    var put = function (w) { x.words = w.slice(0, C.LIMITS.words); x.src = src; x.was = null; x.open = false; x.copyI = 0; x.msg = ''; x.no = ''; };
     if (text) { put(text); tpaint(); return up(); }
+    var g = !again && W.StudioFind && W.StudioFind.guess(v); if (g) { put(g); x.msg = W.StudioFind.guessSay(); tpaint(); return up(); }   /* 31 Dec 2026: a guess is always called one */
+    x.no = '';
     x.busy = true; x.msg = t('txRead'); tpaint(); up();
-    PV().read(card).then(function (w) { if (ST !== me || me.text !== x) return; x.busy = false; if (w) put(w); else x.msg = t('txNoRead'); tpaint(); },
-      function (e) { if (ST !== me || me.text !== x) return; x.busy = false; x.msg = ''; if (!gate(e)) x.msg = String(e && e.message) === 'share_used' && W.StudioHelper && W.StudioHelper.why(e) || t('txNoRead'); tpaint(); });
+    PV().read(card).then(function (w) { if (ST !== me || me.text !== x) return; x.busy = false; if (w) put(w); else { x.msg = t('txNoRead'); x.no = v; } tpaint(); },
+      function (e) { if (ST !== me || me.text !== x) return; x.busy = false; x.msg = ''; if (!gate(e)) x.msg = String(e && e.message) === 'share_used' && W.StudioHelper && W.StudioHelper.why(e) || t('txNoRead'); if (x.msg) x.no = v; tpaint(); });
   }
   /* translate and rewrite: the app's own AI, at once (DECISIONS.md "instant things"). Nothing is kept before "Use this text" */
   function quick(b2) {

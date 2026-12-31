@@ -525,3 +525,6 @@ Since the night of 29 Dec 2026 (DECISIONS.md "Your place, your voice, and speech
 | `supabase/functions/shop/index.ts` | page, paid (asks Stripe itself), buy, mine; owner: sellers, people, start, payout, undo, upload, uploaded. |
 | `supabase/functions/stripe-webhook/index.ts` | `lowi_kind: "shop"` goes to the shop function; `charge.refunded` in full takes the sale out. |
 | `studio/creator-community.js` | The members' room (studio-mcp `creator_*`). |
+
+- `studio/find-core.js`, `studio/find.js` (31 Dec 2026): the missing texts of saved videos in one errand to the person's assistant, built like `pack-core.js` / `pack.js`; loaded after `pick-video.js`, whose `keep` stores what was found.
+- `supabase/tx/fy_recipes_20261231.sql` (31 Dec 2026): `fy_recipes_take()` puts fresh For You links on one hidden list of the queue, `video_recipes_fill()` calls it every minute and makes recipes out of what came back.

@@ -360,6 +360,7 @@
       row('about', 'about', t('rAbout'), t('rAboutS')) + (W.StudioMe ? (IC.meVid = IC.meVid || W.StudioMe.icon(), row('meVid', 'meVid', W.StudioMe.title(), W.StudioMe.sub())) : '') + '</div>' + aiRows(true) +
       '<section class="bx-k-pink"><div class="bx-h"><h3>' + esc(t('yWork')) + '</h3></div><div class="bx-g bx-rows">' +
       row('mWork', 'film', t('mText'), nr ? t('wVideos', {n: nr}) : t('mTextS')) + row('mTalk', 'mic', t('mTalk'), nt ? t('wTexts', {n: nt}) : t('mTalkS')) +
+      (W.StudioCreatorCommunity ? (IC.ccom = IC.ccom || W.StudioCreatorCommunity.icon(), row('ccom', 'ccom', W.StudioCreatorCommunity.title(), W.StudioCreatorCommunity.sub())) : '') +
       row('texts', 'texts', t('rTexts'), t('rTextsS', {l: liked(a), s: (a.wins || []).length})) + '</div></section>';
     if (mineRow()) o += '<section class="bx-k-grey"><div class="bx-g bx-rows">' + mineRow() + '</div></section>';
     if (owner()) o += '<section class="bx-k-grey"><div class="bx-h"><h3>' + esc(t('yOwner')) + '</h3></div><div class="bx-g bx-rows">' + priceRow() + row('agent', 'agent', t('rAgent'), t('rAgentS')) + row('aiuse', 'aiuse', t('rAiUse'), t('rAiUseS')) + '</div></section>';
@@ -876,6 +877,7 @@
     var k = b.dataset.h, v = VM(), a = A();
     if (k === 'about') return aboutPage();
     if (k === 'meVid') return W.StudioMe && W.StudioMe.open();
+    if (k === 'ccom') return W.StudioCreatorCommunity && W.StudioCreatorCommunity.open();
     if (k === 'accounts') return accountsPage();
     if (k === 'mode') { if (!a || a.mode === b.dataset.m) return; W.StudioAcc.update(a.id, {mode: b.dataset.m}); W.scrollTo(0, 0); return paint(); }
     if (k === 'add') return pickFiles();

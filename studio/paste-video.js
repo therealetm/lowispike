@@ -29,7 +29,9 @@
   function t(k, o) { var i = {de: 1, es: 2}[S.L] || 0; return T[k][i].replace(/\{(\w+)\}/g, function (m, x) { return o && o[x] != null ? String(o[x]) : ''; }); }
   var esc = S.esc, BUSY = false, FIELD = false, ERR = '', LINK = '', LAST = '', TURN = 0;
   function name() { var c = W.StudioConnectCore; return c && c.HELPER && c.HELPER.name || ''; }
-  function host() { return W.StudioRemix && W.StudioRemix.paste; }
+  /* who gets the video: "Make a video", or the page of the words while that is open (studio/handoff.js) */
+  var AT = null, TO = null;
+  function host() { return AT || W.StudioRemix && W.StudioRemix.paste; }
   function paint() { var h = host(); if (h) h.paint(); }
   /* what was found, in one or two short sentences */
   function found(card) {
@@ -53,12 +55,12 @@
     try { p = cb.readText(); } catch (e) { p = Promise.reject(e); }
     Promise.resolve(p).then(function (v) { var x = C.pasted(v); if (x.link) take(x.link); else openField(el, x.why); }, function () { openField(el, ''); });
   }
-  function done(id) { BUSY = false; FIELD = false; ERR = ''; LINK = ''; LAST = String(id); host().pick(String(id)); }
+  function done(id) { BUSY = false; FIELD = false; ERR = ''; LINK = ''; LAST = String(id); (TO || host()).pick(String(id)); TO = null; }
   function take(link) {
     if (BUSY || !host()) return; if (W.StudioMember && W.StudioMember.ok && W.StudioMember.ok() === false) return W.StudioMember.sheet('ai');
     var have = S.byLink ? S.byLink(link) : null; LINK = link;
     if (have && have.seen && C.enough(C.wordsOf(have))) return done(have.id);
-    BUSY = true; ERR = ''; FIELD = false; paint(); var my = ++TURN;
+    BUSY = true; TO = host(); ERR = ''; FIELD = false; paint(); var my = ++TURN;
     /* `now`: only the app's own AI, at once. Busy or used up? Then nobody waits for a second answer: the assistant watches the link with the job */
     S.ai1({action: 'words', link: link, watch: true, now: true}, {quiet: true}).then(function (j) { return j; }, function (e) {
       var m = String(e && e.message || ''); if (m === 'members_only' || m === 'sign_in') throw e;
@@ -82,5 +84,5 @@
   /* pasted into the field by hand: a whole link starts by itself */
   D.addEventListener('paste', function (e) { var i = e.target; if (!i || !i.closest || !i.closest('.rx-lv-in')) return; setTimeout(function () { var x = C.pasted(i.value); if (x.link) take(x.link); }, 0); });
   D.addEventListener('keydown', function (e) { var i = e.target; if (e.key !== 'Enter' || !i || !i.closest || !i.closest('.rx-lv-in')) return; e.preventDefault(); var b = i.closest('.rx-lv-in').querySelector('[data-lv="use"]'); if (b) b.click(); });
-  W.StudioPasteVideo = {html: html, take: take, busy: function () { return BUSY; }, wait: function () { return t('busy'); }};
+  W.StudioPasteVideo = {at: function (h) { AT = h || null; FIELD = false; ERR = ''; }, html: html, take: take, busy: function () { return BUSY; }, wait: function () { return t('busy'); }};
 })(window, document);

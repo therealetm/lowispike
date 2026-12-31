@@ -28,13 +28,13 @@ test('the rules: the preview is the real video standing still, one look, chalk i
   assert.match(j.look, /same clothes in every picture/); assert.match(j.look, /ordinary home kitchen/); assert.match(j.look, /no studio light/);
   /* the script rules did not move */
   assert.match(j.rules[0], /^THE WORDS ARE A VIRAL TEXT, NOT THE DISH\./); assert.match(j.rules[1], /never name the dish/); assert.match(j.rules[2], /No diary and no "Day 1, Day 2"\. No health claims/); assert.match(r, /NO PRICES, no calories, no protein, no scores/);
-  /* 30 Dec 2026: and the phone, when the app is shown. Before: without 'phone'. */ assert.deepEqual(j.check.map(c => c.key), ['person', 'hands', 'food', 'order', 'phone', 'real']); assert.deepEqual(job({ me: false }, WHO).check.map(c => c.key), ['person', 'food', 'order', 'phone', 'real']);
+  /* 30 Dec 2026: and the phone, when the app is shown. Before: without 'phone'. */ /* 31 Dec 2026: and the assistant's own look at all of them side by side (row). Before: without 'row'. */ assert.deepEqual(j.check.map(c => c.key), ['person', 'hands', 'food', 'order', 'row', 'phone', 'real']); assert.deepEqual(job({ me: false }, WHO).check.map(c => c.key), ['person', 'food', 'order', 'row', 'phone', 'real']);
 });
 test('the check: not without every answer, not with too few pictures; the same picture twice counts once', () => {
   const j = job({}, WHO), n = k => Array.from({ length: k }, (_, i) => 'still-' + (i + 1) + '.png'), keys = j.check.map(c => c.key);
   assert.equal(CC.gateOf(j, WHO, n(10), keys), null); assert.equal(CC.gateOf(j, WHO, n(12), keys.join(',')), null);
   let g = CC.gateOf(j, WHO, n(9), keys); assert.deepEqual([g.stills, g.needs, g.missing.length], [9, 10, 0]); assert.match(g.say, /9 of at least 10 are here/);
-  g = CC.gateOf(j, WHO, n(12), 'person,food'); assert.deepEqual(g.missing.map(c => c.key), ['hands', 'order', 'phone', 'real']); assert.match(g.say, /make that picture again/); assert.ok(CC.gateOf(j, WHO, n(12), ''));
+  g = CC.gateOf(j, WHO, n(12), 'person,food'); assert.deepEqual(g.missing.map(c => c.key), ['hands', 'order', 'row', 'phone', 'real']); assert.match(g.say, /make that picture again/); assert.ok(CC.gateOf(j, WHO, n(12), ''));
   assert.equal(CC.gateOf(j, WHO, n(5).concat(n(5), ['collage.png', 'source-card.png']), keys).stills, 5);
   assert.deepEqual(CC.slotsOf(j).filter(x => /^still-/.test(x)), j.shots.map(s => s.file), 'one address for every shot');
   assert.deepEqual(['collage.png', 'still-10.png', 'source-card.png', 'still-2.png', 'still-0a1b2c3d.jpg'].sort((a, b) => CC.picRank(a) - CC.picRank(b)), ['still-2.png', 'still-10.png', 'still-0a1b2c3d.jpg', 'collage.png', 'source-card.png'], 'the app shows them in the order of the video');
@@ -80,7 +80,7 @@ test('the function: photos and voice go up once, go along with every open job, a
     r = await app('session.lena.x', { action: 'me_set', photos: [names[1]] }); assert.ok(!db.files[LENA + '/me/' + names[0]], 'a deleted photo leaves the store'); j = await whole(); assert.deepEqual(j.payload.person.photos, ['person-1.jpg']); assert.ok(j.inputs.find(x => x.name === 'person-1.jpg').url.includes(names[1]));
     /* the preview: refused with the questions, taken when checked; the voice it had is kept for the next one */
     await sendStills(db, get, P, id, 9); r = await get(P + '/done?job=' + id + CHECKED + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); assert.deepEqual([r.j.error, r.j.pictures_here, r.j.pictures_needed], ['not_checked_yet', 9, 10]);
-    await sendStills(db, get, P, id, 10); r = await get(P + '/done?job=' + id + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); /* 30 Dec 2026: and the phone. Before: 5. */ assert.equal(r.j.questions.length, 6); assert.equal(db.jobs[0].state, 'working');
+    await sendStills(db, get, P, id, 10); r = await get(P + '/done?job=' + id + '&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 409); /* 30 Dec 2026: and the phone. Before: 5. 31 Dec: and the row. Before: 6. */ assert.equal(r.j.questions.length, 7); assert.equal(db.jobs[0].state, 'working');
     r = await get(P + '/done?job=' + id + CHECKED + '&voice=Ember&voice_kind=own&voice_id=v1&images=12&videos=0&credits=0&money=0&video_url=' + enc(WEB + '/final.mp4')); assert.equal(r.status, 200); assert.equal(r.j.state, 'preview_ready'); assert.equal(db.me[LENA].used.name, 'Ember');
     /* another kind of voice: the old one is not taken again */
     r = await app('session.lena.x', { action: 'me_set', voice: { who: 'neutral', type: '' } }); assert.equal(r.j.me.used, null);

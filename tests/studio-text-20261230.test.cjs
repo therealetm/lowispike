@@ -41,7 +41,7 @@ test('a talking video is told exactly what it was told before', () => {
   const j = CC.talkJobOf(ask({ format: '' })); assert.equal(j.format, undefined); assert.equal(CC.isMute(j), false); assert.match(JSON.stringify(j.encode), /voice\.mp3/); assert.ok(!j.source_card.fields.some(x => /text’s look/.test(x)));
 });
 test('the server: the saved place, no "voice is missing" for a silent video, the text kept with the report', () => {
-  const F = R('supabase/functions/studio-mcp/index.ts'); assert.match(F, /typeof b\.where === "string" \? b\.where : ""/); assert.match(F, /report\.voice \|\| CC\.isMute\(job\.payload\) \? \[\] : \["voice"\]/); assert.match(F, /"voice_id", "words", "stills_used"\]/); assert.match(F, /CC\.isMute\(p\) \? \{ format: "text", burn: p\.burn !== false/);
+  const F = R('supabase/functions/studio-mcp/index.ts'); assert.match(F, /typeof b\.where === "string" \? b\.where : ""/); assert.match(F, /report\.voice \|\| CC\.isMute\(job\.payload\) \? \[\] : \["voice"\]/); assert.match(F, /"voice_id", "words", "stills_used", "fixed"\]/); assert.match(F, /CC\.isMute\(p\) \? \{ format: "text", burn: p\.burn !== false/);
 });
 test('the photos of clothes and place are kept as text and one that is lost is said, never an empty square', () => {
   const UI = R('studio/remix.js'); assert.match(fnBody(UI, 'keepPic'), /a\.b64\(fl, max\)/); assert.match(fnBody(UI, 'fill'), /KEPT\.test\(key\)[^\n]*lost\(key\)/); assert.match(fnBody(UI, 'lost'), /say\(t\('picLost'\)\)/); assert.match(fnBody(UI, 'sendJob'), /asFile\(g\[0\]\)/);

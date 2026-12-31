@@ -6131,3 +6131,19 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 **Decision:** Under the words in "Make a video" stands "In which language?" (the account's, German, Spanish, Japanese, English, and any other by typing two letters). Under it "Sound like me": the first tap opens "How you talk". There the assistant talks with the person for one to two minutes, by voice or in writing, and writes down how they talk. The sheet comes back by itself and is kept with the person's photos and voice (`studio_assistant_me.talk`); it can be read, copied, pasted by hand, made again and deleted. From then on the switch is on, for "Make a video" and for food videos.
 
 **Consequences:** The sheet holds only the way of talking: no facts about the person's life, no health, no names. Words somebody typed or picked stay word for word; typed words are translated only when a language was chosen by hand.
+
+## 31 Dec 2026: Six clips in one go
+
+**Request (Emmanuel):** a finished video of 14 shots stopped at the 7th. The assistant's video tool starts at most 6 videos in one request (`video_request_limit_exceeded`); it is not the person's plan. His own assistant then showed that a clean new request counts from zero. "The workaround must not take any extra work for the human."
+
+**Decision:** The approved job tells the assistant to work in rounds of 6 and to start every next round itself, as a clean new request about the missing shots. Every clip is sent back the moment it is finished (`clip-7.mp4`) and kept with the job, so nothing is lost and nothing is made twice. If a clean request is refused too, the missing shots keep their approved picture with the slow push and the video is finished; the card above Approve says so before the yes. That card also says how many pictures move and in how many rounds, and offers "only the best 6" in one go. A talking video gets at most 6 clips, longer ones instead of more. When the limit still stops it, the page says what it is, how many clips are safe and the one next step, never "has stopped".
+
+**Consequences:** The app cannot start a request in the assistant, only the assistant can. If it does not start the next round, one message from the person is needed; the page has it ready. Refusals are counted with their exact words (`reports.caps`).
+
+**The hour (same day):** the 11th video within an hour was refused too (`video_hourly_limit_exceeded`). `HOUR` = 10 is measured by the owner, not official, and is said before Approve as a break of about an hour. When it happens the page shows a break with the clips that are safe and rings nobody; the assistant comes back by itself with one scheduled try. Only when the hour is well over (75 minutes) and nothing came is the person asked. No exact time is ever promised.
+
+## 31 Dec 2026: The assistant checks the pictures, and only the voice again
+
+**Request (Emmanuel):** "it's actually tedious having to do it manually. So let's remove that manual check, and let's just ... check if the images are all correct and logical." And: not a whole new preview because the voice is wrong.
+
+**Decision:** Nobody marks pictures any more. A preview is not taken before the assistant has put all pictures side by side, looked at them as if somebody else had made them, and made the wrong ones again (check `row`; `fixed` says how many). "Change something" has The pictures (see them all, one button: check them all again), The voice (listen, slower / faster / more charm / calmer / deeper / another voice, or own words) and The words (type, a saved video, or paste a link). With only the voice or the words changed the pictures stay the files they are, and the cut follows the new sound.

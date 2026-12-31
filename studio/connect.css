@@ -287,9 +287,7 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .ho-rv-t{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ho-rv-t img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover}
 .ho-rv-t b{position:absolute;top:6px;left:6px;min-width:26px;padding:0 8px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,.72);color:#fff;font:700 14px/26px inherit;font-size:14px;line-height:26px;text-align:center}
-.ho-rv-p.is-wrong{border-color:#ff6b5a;box-shadow:0 0 0 3px #ff6b5a}.ho-rv-p.is-wrong img{opacity:.5}.ho-rv-p.is-wrong .ho-rv-t b{background:#ff6b5a;color:#1a0503}
-.ho-rv-big{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:12px 0 0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}.ho-rv-big svg{width:20px;height:20px}
-.ho-rv-t:focus-visible{outline:3px solid #99f6e4;outline-offset:-3px;border-radius:14px}.ho-rv-big:focus-visible{outline:2px solid #99f6e4;outline-offset:-3px}
+.ho-rv-t:focus-visible{outline:3px solid #99f6e4;outline-offset:-3px;border-radius:14px}
 .ho-rv-foot{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:3;margin:0 0 8px}.ho-rv-foot .cx-msg{margin:0;padding:10px 4px;background:var(--gr,#000)}.ho-rv-foot .ld-btn{margin:0;box-shadow:0 0 0 8px var(--gr,#000)}
 .ho-rv-one{display:block;max-width:100%;max-height:calc(100dvh - 130px);margin:0 auto;border-radius:16px}
 @media (min-width:700px){.ho-rv-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -329,3 +327,11 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .pk-f-s{flex:none;padding:3px 9px;border-radius:8px;background:var(--ld-accent,#7fe7d2);color:#04211c;font-style:normal;font-size:13px;font-weight:700}.pk-f-s.is-guess,.pk-f-s.is-link{background:#ffce78;color:#241500}
 .pk-f-t{margin:0;font-size:16px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere;max-height:9.8em;overflow-y:auto}
 .pk-f-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.pk-f-l .ld-btn{margin:0}
+.ho-voice{display:block;width:100%;margin:6px 0 16px}
+.ho-vo{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.ho-voc{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.ho-voc[aria-pressed="true"]{border-color:var(--ld-accent,#7fe7d2);background:var(--ld-accent,#7fe7d2);color:#06231f}.ho-voc:focus-visible{outline:2px solid var(--ld-accent,#7fe7d2);outline-offset:2px}
+.ho .ho-lv{margin:8px 0 12px}
+/* 31 Dec 2026: a clip of the finished video among the pictures: the small play mark says that it moves */
+.ho-clips a{position:relative}
+.ho-clips a::after{content:'';position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:7px;background:rgba(8,10,14,.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5.500v13l11-6.500z'/%3E%3C/svg%3E") center/14px no-repeat}

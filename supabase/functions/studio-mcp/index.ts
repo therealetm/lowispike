@@ -163,7 +163,8 @@ async function approvedIn(uid: string, j: Row): Promise<Row> {
   const at = await signedAll(l.map((f) => f.path)), here = l.filter((f) => at[f.path]).map((f) => ({ ...f, name: f.path.slice(dir.length), url: at[f.path] }));
   const film = (of: string) => here.find((f) => f.kind === "video" && f.of === of) || here.find((f) => f.kind === "video" && f.name === of + ".mp4"), thin = (f: { name: string; url: string } | undefined) => f ? { name: f.name, url: f.url } : null;
   const pv = film("preview"), len = pv ? (await filmIn(pv.path)).film : null;
-  return { stills: here.filter((f) => f.kind !== "video").map((f) => thin(f)), preview: thin(pv), official: thin(film("official")), seconds: len ? Math.round(Number(len.sec) || 0) : 0 };
+  const cl = CC.clipsOf(j).map((c: Row) => String(c.name)), ca = cl.length ? await signedAll(cl.map((n: string) => dir + n)) : {} as Record<string, string>, clips: Row = {}; for (const n of cl) if (ca[dir + n]) clips[n] = ca[dir + n];
+  return { clips, stills: here.filter((f) => f.kind !== "video").map((f) => thin(f)), preview: thin(pv), official: thin(film("official")), seconds: len ? Math.round(Number(len.sec) || 0) : 0 };
 }
 const inputsOf = (job: Row): string[] => { const p = job?.payload as Row | null, l = p && Array.isArray(p.inputs) ? p.inputs as unknown[] : [];
   return l.map(String).filter((n) => CC.JOB_INPUTS.indexOf(n) >= 0).slice(0, CC.JOB_INPUTS.length); };
@@ -302,7 +303,8 @@ async function waitFor(uid: string, id: string, wait: number): Promise<Row | nul
 /* "I am at this step", or "I cannot go on" with one sentence why (30 Dec 2026): then the person's phones are told, once for every stop */
 async function stepOf(uid: string, id: string, o: { stage: string; why: string; left: unknown; done: unknown; of: unknown }): Promise<Row | null> {
   const r = await call("studio_job_progress", { p_uid: uid, p_id: id, p_stage: o.stage, p_left: o.left, p_done: o.done, p_of: o.of, ...(o.stage === CC.STUCK ? { p_why: o.why || null } : {}) }) as Row | null;
-  if (r?.tell === true) await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
+  const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
+  if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
   return r;
 }
 /* the 3 viral scripts of a new job: the best of the swipe file this person's assistant can read, without the ones they already took */
@@ -426,9 +428,25 @@ async function askState(uid: string, ask: string, seen: string, wait: number): P
 }
 /* files come back: by address (fetched here), or already in the store. Pictures may come one by one, before or after the video.
    -> {state, now, say, kept} or {error, why} */
+/* 31 Dec 2026: single clips of the finished video (clip-7.mp4), kept with the job as they come: never taken for the video itself.
+   null: no clips in it */
+async function clipsIn(uid: string, job: Row, dir: string, ph: string, files: Row[], said: unknown, videos: string[], names: string[]): Promise<Row | null> {
+  const got = files.filter((f) => CC.CLIP.test(String(f.name || ""))), named = names.map((n) => CC.fileNameOf(n, "video") as string).filter((n) => CC.CLIP.test(n)), byUrl = videos.length > 0 && (String(said || "").toLowerCase() === "clip" || named.length > 0);
+  if (!got.length && !byUrl) return String(said || "").toLowerCase() === "clip" ? { error: "which_clip", why: "Name each clip after its shot: clip-7.mp4." } : null;
+  if (ph !== "official" || (job.state !== "approved" && job.state !== "official_ready")) return { error: "not_approved" };
+  if (byUrl) for (const [i, u] of videos.slice(0, CC.GEN).entries()) { if (!named[i]) return { error: "which_clip", why: "Name each clip after its shot: name=clip-7.mp4 beside its video_url." }; const r = await pullIn(u, dir, "clip", "video", named[i]); if (!r.file) return { error: "video_not_taken", why: r.why }; got.push(r.file); }
+  let n = 0; const p = (job.payload || {}) as Row, sh = (CC.fullOf(p, null) as Row).shots, of = Array.isArray(sh) && !(Number(p.loop) > 0) ? sh.length : null;
+  for (const f of got) {
+    const x = await filmIn(String(f.path)), bad = CC.filmGate(job.payload, "video", x.size, x.film) as Row | null; if (bad) return { error: bad.error, why: bad.note, bad };
+    const r = await call("studio_job_clip", { p_uid: uid, p_id: job.id, p_n: Number((CC.CLIP.exec(String(f.name)) as RegExpExecArray)[1]), p_name: f.name, p_sec: Number(x.film?.sec) || 0, p_of: of }) as Row | null;
+    if (!r || r.error) return { error: r?.error === "bad" ? "which_clip" : String(r?.error || "gone"), why: "Name each clip after its shot: clip-7.mp4." }; n = Number(r.here) || n;
+  }
+  return { state: job.state, now: CC.nowOf(job), kept: got.map((f) => f.name), clips_here: n, ...(of ? { clips_needed: of } : {}), say: "Clip kept: your person sees it in LOWiSPIKE. Nothing that is here has to be made again." };
+}
 async function deliver(uid: string, job: Row, o: { said?: unknown; files: Row[]; videos: string[]; images: string[]; names?: string[]; checked?: unknown; report: Row }): Promise<Row> {
   const dir = uid + "/" + job.id + "/", ph = CC.phaseOf(job, o.said) as string, files = o.files.slice();
   if (!files.length && !o.videos.length && !o.images.length) return { error: "nothing" };
+  const cut = await clipsIn(uid, job, dir, ph, files, o.said, o.videos, o.names || []); if (cut) return cut;
   const film = o.videos.length > 0 || files.some((f) => f.kind === "video"); let long = 0;      /* long: how many seconds the video really has */
   if (film && ph === "official" && job.state !== "approved" && job.state !== "official_ready") return { error: "not_approved" };
   /* 29 Dec 2026 (late): a preview nobody looked at does not come in. The single pictures that came with it are kept, so nothing has
@@ -688,7 +706,7 @@ async function pullIn(src: string, dir: string, as: string, want: string, given 
    can open a link can fetch it; it works as long as the link does (a signed address ends after an hour, and an "Approve" is often tapped
    the next morning). Only files of this very job, by the names the app knows. */
 async function fileOut(req: Request, uid: string, job: Row, name: string): Promise<Response> {
-  const dir = uid + "/" + job.id + "/", clean = CC.fileNameOf(name, /\.mp4$/i.test(name) ? "video" : "image") as string, names = (Array.isArray(job.files) ? job.files as Row[] : []).map((f) => String(f?.path || "")).filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length));
+  const dir = uid + "/" + job.id + "/", clean = CC.fileNameOf(name, /\.mp4$/i.test(name) ? "video" : "image") as string, names = (Array.isArray(job.files) ? job.files as Row[] : []).map((f) => String(f?.path || "")).filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length)).concat(CC.clipsOf(job).map((c: Row) => String(c.name)));
   const none = () => passOut(404, { error: "no_such_file", files: names, note: "Open the job's page again: it lists the files that are here." });
   if (!clean || names.indexOf(clean) < 0) return none();
   const url = await signedDownload(dir + clean); if (!url) return none();
@@ -774,7 +792,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const stage = CC.stageOf(arg("stage")) as string; if (!stage) return passOut(400, { error: "which_step", note: "stage is one of: " + CC.WORK.concat([CC.STUCK]).join(", ") + ". " + CC.STUCK + " needs why=<one plain sentence>." });
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
       const r = await stepOf(uid, str(job.id), { stage, why: CC.plainOf(arg("why") || arg("reason") || arg("note"), CC.LIMITS.why) as string, left: left == null ? null : left * 60, done: whole("done"), of: whole("of") });
-      if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
+      if (r && stage === CC.STUCK) return passOut(200, { ok: true, stage, state: r.state, shown: CC.capOf(arg("why")) === "hour" ? "The app shows a break of about an hour and rings nobody. Come back by yourself then, open this job's address and make what is missing." : "The app tells your person that you have stopped, and why. Say it in this chat too, in one message with everything you need. Going on? Open this address again with your step." });
       return r ? passOut(200, { ok: true, stage, state: r.state, shown: "Your person sees it in the app.", heartbeat: "Ping again at every step change and at least every " + CC.FILM.tell + " minutes, with fresh minutes left. After 10 silent minutes (or past the minutes you announced) the app says you have stopped." }) : passOut(409, { error: "finished", note: "This video is finished already." });
     }
     if (act === "put") {
@@ -785,7 +803,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     }
     /* done: the preview, the official video or stills come back */
     const files: Row[] = [], vids = list("video_url"), pics = list("image_url"), sent = list("uploaded"), said = arg("kind") || arg("phase");
-    const rep: Row = {}; for (const k of ["images", "videos", "credits", "money", "currency", "account", "script", "voice", "voice_kind", "voice_id", "words", "stills_used"]) rep[k] = arg(k); const report = CC.reportOf(rep) as Row;
+    const rep: Row = {}; for (const k of ["images", "videos", "credits", "money", "currency", "account", "script", "voice", "voice_kind", "voice_id", "words", "stills_used", "fixed"]) rep[k] = arg(k); const report = CC.reportOf(rep) as Row;
     if (!vids.length && !pics.length && !sent.length) {
       if (Object.keys(report).length && (await call("studio_job_report", { p_uid: uid, p_id: job.id, p_phase: CC.phaseOf(job.state === "approved" && !said ? { ...job, state: "preview_ready" } : job, said), p_report: report })) === true) return passOut(200, { ok: true, report });
       return passOut(400, { error: "nothing_sent", note: "Add video_url=<https address of the finished MP4> (or image_url=, or uploaded=<file name>) to this address." });
@@ -802,6 +820,7 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     if (r.error) return passOut(r.why ? 400 : 500, { error: r.error, note: r.why || "Open the address once more." });
     /* 30 Dec 2026: credits and money are asked for once, on the page; nobody is pressed for a number they do not know */
     const miss = ["images", "videos"].filter((k) => typeof report[k] !== "number").concat(report.voice || CC.isMute(job.payload) ? [] : ["voice"]), film = vids.length > 0 || files.some((f) => f.kind === "video");
+    if (r.clips_here !== undefined) return passOut(200, { ok: true, ...r });
     return passOut(200, { ok: true, state: r.state, kept: r.kept, now: r.now, say_to_your_person: r.say, ...(film && miss.length ? { still_missing: miss, add_it: CC.passUrl(URL0, token) + "/done?job=" + job.id + "&kind=" + CC.phaseOf(job, said) + "&images=&videos=&account=&script=&voice=&voice_kind=" } : {}),
       ...(r.state === "approved" ? { next: "Open " + CC.passUrl(URL0, token) + " again: it lists the approved files, the words, the voice and what the finished video has to be." } : {}) });
   } catch (_e) { return passOut(503, { error: "temporarily_unavailable", try: "Open the address again in a minute." }); }
@@ -915,9 +934,10 @@ async function app(req: Request): Promise<Response> {
     }
     if (b.action === "jobs_pull") {
       const [jobs, always, expect, plan] = await Promise.all([jobsOf(me.uid), call("studio_assistant_always", { p_uid: me.uid, p_on: null }), call("studio_job_expect", {}).catch(() => ({})), planRow(me.uid)]);
-      const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || ""))));
+      const filesOf = (j: Row) => Array.isArray(j.files) ? j.files as Row[] : [], at = await signedAll(jobs.flatMap((j) => filesOf(j).map((f) => String(f.path || "")).concat(CC.clipsOf(j).map((c: Row) => me.uid + "/" + j.id + "/" + c.name))));
       jobs.forEach((j) => {
         const p = (j.payload || {}) as Row; filesOf(j).forEach((f) => { f.url = at[String(f.path || "")] || ""; });
+        j.clips = CC.clipsOf(j).map((c: Row) => ({ ...c, url: at[me.uid + "/" + j.id + "/" + c.name] || "" }));
         j.sec = CC.secOf(j);      /* 30 Dec 2026: what the finished video uses of the week, and what else can be done */
         /* the spoken text of a preview is for the assistant that finishes the video; since the text picker (30 Dec 2026,
            night) the person sees their own words on their own page too: as j.words, not inside the reports */
@@ -956,7 +976,7 @@ async function app(req: Request): Promise<Response> {
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
       /* 30 Dec 2026: loop: only so many seconds of it move (0: all of it). sure: false = say it first when it goes over the week */
       const j = await jobOf(me.uid, b.id); if (!j) return out(req, 409, { error: "not_there" });
-      const lp = b.loop === undefined ? null : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
+      const lp = b.loop === undefined ? null : Number(b.loop) > CC.PLAN.sec && CC.sixOf(j) ? Number((CC.sixOf(j) as Row).one) : Number(b.loop) > 0 ? CC.PLAN.sec : 0, p = { ...(j.payload || {}) as Row }; if (lp !== null) { if (lp) p.loop = lp; else delete p.loop; }
       const r = await call("studio_job_approve", { p_uid: me.uid, p_id: b.id, p_need: (CC.needOf({ ...j, payload: p }) as Row).need, p_loop: lp, p_sure: typeof b.sure === "boolean" ? b.sure : null }) as Row | null;
       if (r?.error === "over") return out(req, 409, { error: "over", need: r.need, plan: await planRow(me.uid) });
       return r ? out(req, 200, { ok: true, state: r.state, watching: r.watching === true }) : out(req, 409, { error: "not_there" });

@@ -29,12 +29,12 @@
     return (Array.isArray(raw) ? raw : []).map(function (x) {
       if (!x || typeof x !== 'object') return null;
       var id = String(x.id), url = String(x.url || ''), n = str(x.n, 80), e = Array.isArray(x.e) ? x.e : [];
-      if (!/^\d{1,12}$/.test(id) || seen[id] || !n || !/^https:\/\/[a-z.]*tiktok\.com\/[^\s"'<>]{2,200}$/.test(url)) return null;
+      if (!/^\d{1,12}$/.test(id) || seen[id] || !n || !/^https:\/\/([a-z]+\.)?(tiktok|instagram)\.com\/[^\s"'<>]{2,200}$/.test(url)) return null;
       var ing = (Array.isArray(x.ing) ? x.ing : []).map(function (i, k) { return { n: str(i && i.n, 60), q: str(i && i.q, 30), e: str(e[k], 60) }; }).filter(function (i) { return i.n; });
       var steps = (Array.isArray(x.steps) ? x.steps : []).map(function (s) { return str(s, 260); }).filter(Boolean);
       if (ing.length < 2 || steps.length < 2) return null; seen[id] = 1;
       var img = String(x.img || ''), by = String(x.by || '').toLowerCase();
-      return { id: id, url: url, n: n, by: /^[\w.]{1,40}$/.test(by) ? by : '', img: /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/media\/tiktok\/\d{8,25}\.(jpg|webp|png)$/.test(img) ? img : '', ing: ing, steps: steps, swap: str(x.swap, 170) };
+      return { id: id, url: url, n: n, by: /^[\w.]{1,40}$/.test(by) ? by : '', img: /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/media\/tiktok\/\d{8,25}\.(jpg|webp|png)$/.test(img) ? img : '', ing: ing, steps: steps, swap: str(x.swap, 170), post: x.p === true };
     }).filter(Boolean);
   }
   /* the order for For You: the creator with the most left goes next, never the one who was just on */
@@ -51,7 +51,7 @@
   }
   /* what For You shows at this moment: one more each day, the newest KEEP of them */
   function posts(list, now) {
-    var a = spread(list.filter(function (x) { return x.img; })), out = [];   /* a card without its picture would be an empty card */
+    var a = spread(list.filter(function (x) { return x.img && !x.post; })), out = [];   /* 31 Dec 2026: what a member posted is on For You already */   /* a card without its picture would be an empty card */
     for (var i = 0; i < a.length; i++) {
       var ts = START + (i - AHEAD) * DAY; if (ts > now) break;
       var x = a[i], v = /\/(\d{8,25})\.\w+$/.exec(x.img);
@@ -62,7 +62,16 @@
   /* the shape the Kitchen's recipe list knows */
   function asRecipe(x) { return { id: 'vr:' + x.id, vr: x.id, n: x.n, e: '', r: 'ja', img: x.img, by: x.by, ing: x.ing.map(function (i) { return { n: i.n, g: '', q: i.q, en: i.e }; }), prep: [], make: x.steps.slice(), steps: x.steps.slice() }; }
 
-  var core = { T: T, KEY: KEY, START: START, AHEAD: AHEAD, KEEP: KEEP, clean: clean, spread: spread, posts: posts, asRecipe: asRecipe };
+  /* 31 Dec 2026 (the owner: "when someone sends their own link ... it doesn't get turned into what you made"): the recipe behind a
+     member's own post, found by the video's number, or by the same link */
+  function vidOf(s) { var m = /\/(?:video|photo|v)\/(\d{8,25})/.exec(String(s || '')) || /\/media\/tiktok\/(\d{8,25})\./.exec(String(s || '')); return m ? m[1] : ''; }
+  function bare(u) { return String(u || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase(); }
+  function forPost(p, list) {
+    if (!p || !p.url || !/(tiktok|instagram)\.com\//i.test(p.url)) return null; var m = p.meta || {}, v = /^\d{8,25}$/.test(String(m.vid || '')) ? String(m.vid) : vidOf(p.url) || vidOf(m.thumb), u = bare(p.url);
+    return list.filter(function (x) { return (v && (vidOf(x.url) === v || vidOf(x.img) === v)) || bare(x.url) === u; })[0] || null;
+  }
+
+  var core = { forPost: forPost, T: T, KEY: KEY, START: START, AHEAD: AHEAD, KEEP: KEEP, clean: clean, spread: spread, posts: posts, asRecipe: asRecipe };
 
   core.boot = function (W) {
     var D = W.document, L = null, LANG = '', P = null, TRIED = 0, VER = (/[?&]v=([\w-]+)/.exec(D.currentScript && D.currentScript.src || '') || [])[1] || '';
@@ -72,10 +81,10 @@
     function stored() { try { var o = JSON.parse(W.localStorage.getItem(KEY) || 'null'); return o && o.l === lang() ? o : null; } catch (e) { return null; } }
     function list() { if (L && LANG === lang()) return L; var o = stored(); L = clean(o && o.list); LANG = lang(); return L; }
     /* asks at most every 12 hours; while the server is still working through the videos (few so far) once an hour */
-    function load() {
+    function load(again) {
       var l = lang(), c = W.LOWI_CFG || {}, o = stored(), n = list().length;
       if (P) return P;
-      if ((o && Date.now() - o.at < (n < 20 ? 36e5 : HOLD) && Date.now() >= o.at) || !c.url || !c.key || Date.now() - TRIED < 60000) return Promise.resolve(false);
+      if ((!again && o && Date.now() - o.at < (n < 20 ? 36e5 : HOLD) && Date.now() >= o.at) || !c.url || !c.key || Date.now() - TRIED < 60000) return Promise.resolve(false);
       TRIED = Date.now();
       P = W.fetch(c.url + '/rest/v1/rpc/video_recipes_list', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_lang: l }) })
         .then(function (r) { return r.ok ? r.json() : null; })
@@ -121,7 +130,12 @@
       return true;
     }
     /* For You: the way from the video to its recipe */
-    function chip(p) { var x = p && p.vr ? get(p.vr) : null; if (!x) return ''; return '<button type="button" class="vr-chip" data-vropen="' + esc(x.id) + '" aria-label="' + esc(t('open') + ': ' + x.n) + '"><span>' + esc(t('open')) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>'; }
+    function chip(p) {
+      var x = p && p.vr ? get(p.vr) : forPost(p, list());
+      if (!x) { var o = stored(); if (p && p.url && /(tiktok|instagram)\.com\//i.test(p.url) && o && p.ts > o.at - 2 * 36e5 && Date.now() - o.at > 15 * 60000) load(true); return ''; }   /* a fresh link: its recipe takes some minutes, so the list is asked again now and then */
+      css(); return chipHTML(x);
+    }
+    function chipHTML(x) { return '<button type="button" class="vr-chip" data-vropen="' + esc(x.id) + '" aria-label="' + esc(t('open') + ': ' + x.n) + '"><span>' + esc(t('open')) + '</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>'; }
     D.addEventListener('click', function (e) { var b = e.target && e.target.closest && e.target.closest('[data-vropen]'); if (!b) return; e.preventDefault(); e.stopPropagation(); open(b.getAttribute('data-vropen')); }, true);
     /* the first list arrives while For You is on screen: it is drawn once more */
     D.addEventListener('lowi-vr', function () { try { if (W.TRIBE && W.TRIBE.renderForYou && D.getElementById('fyFeed')) { var f = D.getElementById('fyFeed'); if (!f.scrollTop) W.TRIBE.renderForYou(D.getElementById('cmFeed') || undefined); } } catch (e) { /* not on screen */ } });

@@ -54,6 +54,7 @@
     var seen = {}, out = [];
     (Array.isArray(raw) ? raw : []).forEach(function (x) {
       if (!x || typeof x.id !== 'string' || !/^[\w-]{1,60}$/.test(x.id) || seen[x.id] || !Array.isArray(x.links)) return;
+      if (x.done === true) return;   /* 31 Dec 2026 (the owner: "do we still need it? ... you can remove it from there. I think that was like a one-time thing"): a finished list has no card any more; its words and recipes stay */
       var links = [], have = {};
       x.links.forEach(function (l) { l = String(l || '').trim(); if (/^https:\/\/[^\s<>"']{4,300}$/.test(l) && !have[l]) { have[l] = 1; links.push(l); } });
       if (!links.length) return;

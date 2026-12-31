@@ -160,6 +160,7 @@ async function quick(it: any, prompt: string, m: { files?: any[]; links?: any[] 
   if (g.kind === "quota") QUOTA = { till: Date.now() + Math.min(g.daily ? 1800_000 : g.wait, 1800_000), daily: g.daily };
   return no(g.kind, g.kind === "slow" ? "The AI took too long on this video." : g.kind === "unreadable" ? (it.platform === "youtube" ? "YouTube did not let the AI watch this video (private, members-only, age-limited or too new)." : "The AI could not read this video.") : "The words could not be written down.", g.daily, g.wait);
 }
+const NOBODY = "00000000-0000-0000-0000-000000000000";   /* owner of the hidden For You list (supabase/tx/fy_recipes_20261231.sql) */
 const miss = (kind: Heard["kind"], msg = ""): Heard => ({ ok: false, text: "", kind, msg, keep: null });
 const OUT = 4 /* videos that are with the assistant at once */, WHOLE = 5400 /* seconds of a YouTube video in one job */, PART = 3600;
 const SAY = "Write down every word that is spoken, exactly as said, in the video's own language: from its own subtitles if it has them (put right what they misheard), else by listening. Do not translate, summarise, shorten or add anything. Plain text in paragraphs, no timestamps, no speaker names, no headings, no comments. Return JSON {text}; an empty text if nobody speaks.";
@@ -172,6 +173,7 @@ async function nameOf(it: any, part: string): Promise<string> {
 }
 /* `get` brings the material (a link, or a file that has to be fetched first); it is only called when the job is not out yet */
 async function hear(it: any, job: any, part: string, prompt: string, get: () => Promise<{ files?: any[]; links?: any[]; keep?: Record<string, unknown> } | string>): Promise<Heard> {
+  if (job.owner === NOBODY) return miss("fail", "The words could not be written down.");   /* 31 Dec 2026: links from For You have no assistant behind them; the app's own AI tries, and after MAX_TRIES that is the end */
   const name = await nameOf(it, part);
   try {
     const h = await helper(job.owner, name, "en"), had = h.keep("listen");

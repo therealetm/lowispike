@@ -176,6 +176,22 @@ async function tiktokVideo(link: string, info?: { views: number }): Promise<{ b6
     return { b64: btoa(s), mime: "video/mp4" };
   } catch (_e) { return null; }
 }
+/* 31 Dec 2026: a public Instagram video, from the page Instagram itself gives out for embedding (the way supabase/functions/tx does it).
+   It is not always in there; then null, and the reply carries the caption only, as before. */
+async function instagramVideo(link: string): Promise<{ b64: string; mime: string } | null> {
+  try {
+    const code = (/\/(?:reels?|p|tv)\/([\w-]+)/.exec(link) || [])[1]; if (!code) return null;
+    const h = await (await fetch("https://www.instagram.com/p/" + code + "/embed/captioned/", { signal: tmo(12_000), headers: { "User-Agent": UA, "Accept-Language": "en" } })).text();
+    const vu = /"video_url\\?":\\?"([^"\\]+(?:\\.[^"\\]*)*)/.exec(h); if (!vu) return null;
+    const src = vu[1].replace(/\\u0026/g, "&").replace(/\\/g, "").replace(/&amp;/g, "&");
+    if (!/^https:\/\/([a-z0-9-]+\.)*(cdninstagram\.com|fbcdn\.net)\//i.test(src)) return null;
+    const r = await fetch(src, { signal: tmo(30_000), headers: { "User-Agent": UA, Referer: "https://www.instagram.com/", Range: "bytes=0-" } }); if (!r.ok && r.status !== 206) return null;
+    if (Number(r.headers.get("content-length") || 0) > MAX_VIDEO) { await r.body?.cancel(); return null; }
+    const b = new Uint8Array(await r.arrayBuffer()); if (!b.length || b.length > MAX_VIDEO) return null;
+    let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+    return { b64: btoa(s), mime: "video/mp4" };
+  } catch (_e) { return null; }
+}
 async function meta(link: string) {
   const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
   try { const r = await fetch(url + "/functions/v1/tiktok-meta", { method: "POST", headers: { apikey: anon!, Authorization: "Bearer " + anon, "Content-Type": "application/json" }, body: JSON.stringify({ url: link }) }); const j = await r.json(); return j && j.ok && j.meta ? j.meta : {}; } catch (_e) { return {}; }
@@ -224,7 +240,8 @@ const WORDS = { type: "OBJECT", properties: { transcript: { type: "STRING" }, on
 const WORDS_SEEN = { type: "OBJECT", properties: { transcript: { type: "STRING" }, onscreen: { type: "STRING" }, sec: { type: "NUMBER" },
   timed: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, text: { type: "STRING" } }, required: ["t", "text"] } },
   cuts: { type: "ARRAY", items: { type: "NUMBER" } }, energy: { type: "STRING", enum: ["calm", "even", "lively", "high"] }, frame: { type: "STRING" },
-  moves: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, what: { type: "STRING" } }, required: ["t", "what"] } } }, required: ["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame", "moves"] };
+  moves: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, what: { type: "STRING" } }, required: ["t", "what"] } },
+  broll: { type: "ARRAY", items: { type: "OBJECT", properties: { t: { type: "NUMBER" }, sec: { type: "NUMBER" }, what: { type: "STRING" } }, required: ["t", "sec", "what"] } } }, required: ["transcript", "onscreen", "sec", "timed", "cuts", "energy", "frame", "moves", "broll"] };
 const SEEN_ASK = [
   "`sec`: how long the video is, in seconds.",
   "`timed`: the spoken sentences again, one entry per sentence, with `t`: the second that sentence starts.",
@@ -232,7 +249,15 @@ const SEEN_ASK = [
   "`energy`: how lively the speaker and the picture are: calm, even, lively or high.",
   "`frame`: how the very first picture is set up, in English, in at most three short sentences: how close and from where the camera looks, how the body is placed, what the hands do and hold (a box, a jar, a phone: the kind of thing, never a brand), and the kind of place. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
   "`moves`: what the body, the hands and the head DO over the video, in order: at most 12 entries, each with `t` (the second it starts) and `what` in English in at most 8 words, without a subject and without pronouns (leans toward the lens, points at the lens, raises the thing in one hand, counts on the fingers, shrugs, nods twice). Only movement. Nothing about who is in it: no gender, age, looks, hair, skin, clothes or name.",
+  /* 31 Dec 2026 (Emmanuel: "if the video has B-rolls ... then those B-rolls are also extracted") */
+  "`broll`: the B-rolls, in order: every moment the picture shows something else than the person talking into the camera while the talking goes on (food, hands at work, a place, a screen, a thing close up). At most 6, the ones that matter most. Each with `t` (the second it starts), `sec` (how many seconds it stays) and `what` in English in at most 14 words: the thing, what happens, how close. No brands, no names, nothing about who is in it. Empty if the talking person is in the picture all the time, or if nobody talks.",
 ];
+/* what was seen goes back as numbers and short lines; the phone and ai-media clean it again (remix-core seenOf) */
+const secs = (v: unknown) => Math.max(0, Math.min(600, +(v as number) || 0));
+const seenIn = (r: any) => ({ sec: secs(r.sec), timed: (Array.isArray(r.timed) ? r.timed : []).slice(0, 80).map((q: any) => ({ t: secs(q?.t), text: clip(q?.text, 240) })),
+  cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600),
+  moves: (Array.isArray(r.moves) ? r.moves : []).slice(0, 12).map((q: any) => ({ t: secs(q?.t), what: clip(q?.what, 90) })).filter((q: { what: string }) => q.what),
+  broll: (Array.isArray(r.broll) ? r.broll : []).slice(0, 6).map((q: any) => ({ t: secs(q?.t), sec: secs(q?.sec), what: clip(q?.what, 150) })).filter((q: { what: string }) => q.what) });
 const FIND = { type: "OBJECT", properties: { videos: { type: "ARRAY", items: { type: "OBJECT", properties: { n: { type: "INTEGER" }, state: { type: "STRING", enum: ["found", "guess", "link"] }, text: { type: "STRING" }, note: { type: "STRING" } }, required: ["n", "state", "text", "note"] } } }, required: ["videos"] };
 const PACK = { type: "OBJECT", properties: { texts: { type: "ARRAY", items: { type: "STRING" } } }, required: ["texts"] };
 const STYLE = { type: "OBJECT", properties: { voice: { type: "STRING" }, options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["voice", "options"], propertyOrdering: ["voice", "options"] };
@@ -396,30 +421,31 @@ Deno.serve(async (req) => {
     }
     if (body.action === "words") {
       const w = await who(req, "words"); if (!w.sub) return out(req, w.why ? 403 : 401, { error: w.why || "sign_in" });
-      const link = clip(body.link, 400);
+      const link = clip(body.link, 400), ask = body.now === true ? { ...body, ask_id: "" } : body;   /* 31 Dec 2026: now = answered here or not at all, never handed on (studio/paste-video.js) */
       /* 27 Dec 2026 (night, Emmanuel, with a screenshot of "YouTube works only for the owner here": "Open this up so other people
          can also use it"): one YouTube video for every member. 30 Dec 2026, evening: the app's own AI watches it, only the first
          15 minutes; their own assistant opens the link when the day's share is used up. A whole channel stays on the owner's queue. */
       const ytm = /^https:\/\/(?:(?:www|m|music)\.)?(?:youtube\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})(?![\w-])/i.exec(link);
       if (ytm) {
-        const h = await mine(req, w, body), url = "https://www.youtube.com/watch?v=" + ytm[1], had = h.keep("words"); let title = clip(had?.title, 300), author = clip(had?.author, 80);
+        const watch = body.watch === true, h = await mine(req, w, ask), url = "https://www.youtube.com/watch?v=" + ytm[1], had = h.keep("words"); let title = clip(had?.title, 300), author = clip(had?.author, 80);
         if (!had) try { const o = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(url), { signal: tmo(8_000) }); if (o.ok) { const j = await o.json(); title = clip(j?.title, 300); author = clip(j?.author_name, 80); } } catch (_e) { /* the words matter, the title is extra */ }
-        let r: { transcript?: string; onscreen?: string };
+        let r: any;
         try {
-          r = await h.ask("words", { kind: "words", quick: { prompt: YT_ASK, from: 0, to: YT_SECS, max: 16384, temp: 0, ms: 115_000 }, place: "the words of a video, Creator Studio", schema: WORDS, links: [{ url, what: "the video" }], keep: { title, author }, prompt: [
+          r = await h.ask("words", { kind: "words", quick: { prompt: watch ? YT_ASK.replace("Return JSON.", SEEN_ASK.concat("Return JSON.").join("\n")) : YT_ASK, from: 0, to: YT_SECS, max: 16384, temp: 0, ms: 115_000 }, place: "the words of a video, Creator Studio", schema: watch ? WORDS_SEEN : WORDS, links: [{ url, what: "the video" }], keep: { title, author }, prompt: [
             "Open the video behind the link and write down its words exactly, in the video's own language: the first " + YT_SECS / 60 + " minutes. Its own captions or transcript are fine as the source. Do not translate, do not summarise, do not add anything. You cannot hear or read it? Then send why, never a guess.",
             "`transcript`: every spoken word, in order, as sentences in short paragraphs (empty if nobody speaks).",
             "`onscreen`: the titles and captions shown on screen, one line per piece, in order, without repeating the same line (empty if there is none).",
+            ...(watch ? SEEN_ASK : []),
             "Return JSON." ].join("\n") });
         } catch (e) { const z = helperStop(e); if (z && (z.body.error === "helper_failed" || z.body.error === "unreadable")) return out(req, 422, { error: "yt_unreadable", why: z.body.why || "" }); throw e; }
-        return out(req, 200, { ok: true, caption: title, author, handle: "", views: 0, thumb: "https://i.ytimg.com/vi/" + ytm[1] + "/hqdefault.jpg", transcript: clip(r.transcript, 24000), onscreen: clip(r.onscreen, 3000), transcribed: true, secs: YT_SECS });
+        return out(req, 200, { ok: true, caption: title, author, handle: "", views: 0, thumb: "https://i.ytimg.com/vi/" + ytm[1] + "/hqdefault.jpg", transcript: clip(r.transcript, 24000), onscreen: clip(r.onscreen, 3000), transcribed: true, secs: YT_SECS, ...(watch ? { seen: seenIn(r) } : {}) });
       }
       if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\//i.test(link)) return out(req, 400, { error: "bad_link" });
       /* 16 Dec 2026 (swipe-share): the reply also carries `views` (the page's play count, 0 when unknown) and `handle`, so a shared
          video is saved into the Swipe file with its numbers and its creator kept as a reference */
       /* 30 Dec 2026: the caption, the numbers and the file are fetched once; when the assistant's answer is in, they come out of `keep` */
-      const h = await mine(req, w, body), had = h.keep("words") as { m?: any; views?: number } | null;
-      const vi = { views: Number(had?.views) || 0 }, m = had ? had.m || {} : await meta(link), v = !had && /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : null;
+      const h = await mine(req, w, ask), had = h.keep("words") as { m?: any; views?: number } | null;
+      const vi = { views: Number(had?.views) || 0 }, m = had ? had.m || {} : await meta(link), v = had ? null : /tiktok\.com/i.test(link) ? await tiktokVideo(link, vi) : await instagramVideo(link);
       if (!v && !had) return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), handle: clip(m.handle, 80), views: vi.views, thumb: m.thumb || "", transcript: "", onscreen: "", transcribed: false });
       const r = await h.ask("words", { kind: "words", quick: { max: 8192, temp: 0, ms: 90_000 }, place: "the words of a video, Creator Studio", schema: body.watch === true ? WORDS_SEEN : WORDS, files: v ? [{ b64: v.b64, mime: v.mime, name: "video.mp4", what: "the video" }] : [], keep: { m: { title: m.title, author: m.author, handle: m.handle, thumb: m.thumb }, views: vi.views }, prompt: [
         "Write down the words of this short video exactly, in the video's own language. Do not translate, do not summarise, do not add anything.",
@@ -427,10 +453,7 @@ Deno.serve(async (req) => {
         "`onscreen`: every piece of text shown on screen (captions burned into the video, titles, stickers), one line per piece, in order, without repeating the same line (empty if there is none).",
         ...(body.watch === true ? SEEN_ASK : []),
         "Return JSON." ].join("\n") }) as any;
-      /* what was seen goes back as numbers and short lines; the phone and ai-media clean it again (remix-core seenOf) */
-      const seen = body.watch === true ? { sec: Math.max(0, Math.min(600, +r.sec || 0)), timed: (Array.isArray(r.timed) ? r.timed : []).slice(0, 80).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), text: clip(q?.text, 240) })),
-        cuts: (Array.isArray(r.cuts) ? r.cuts : []).slice(0, 40).map((c: any) => +c || 0), energy: clip(r.energy, 12), frame: clip(r.frame, 600),
-        moves: (Array.isArray(r.moves) ? r.moves : []).slice(0, 12).map((q: any) => ({ t: Math.max(0, Math.min(600, +q?.t || 0)), what: clip(q?.what, 90) })).filter((q: { what: string }) => q.what) } : undefined;
+      const seen = body.watch === true ? seenIn(r) : undefined;
       return out(req, 200, { ok: true, caption: clip(m.title, 2200), author: clip(m.author || m.handle, 80), thumb: m.thumb || "", transcript: clip(r.transcript, 8000), onscreen: clip(r.onscreen, 3000), transcribed: true, handle: clip(m.handle, 80), views: vi.views, ...(seen ? { seen } : {}) });
     }
     /* 16 Dec 2026 (Emmanuel: "I can easily translate it into German and also remix it so it sounds something like how I write stuff,

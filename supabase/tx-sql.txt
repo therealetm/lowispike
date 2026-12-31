@@ -1,2 +1,0 @@
-supabase/tx/studio_list_price_20261230.sql
-supabase/tx/studio_creator_community_20261230.sql

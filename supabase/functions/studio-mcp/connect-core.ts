@@ -253,7 +253,7 @@ const module = { exports: {} };
     if (obj(p.voice) && !ok) o.voice = voiceSays(p);
     var ag = againOf({state: j.state, payload: p, reports: j.reports}); if (ag) o.change = ag;
     var rt = retrySay({state: j.state, payload: p, reports: j.reports}); if (rt) o.retry_images = rt;
-    var pk = pickOf({payload: p}); if (pk && (j.state === 'queued' || j.state === 'working')) o.chosen_text = {script_id: pk.script_id, words: pk.words, rule: 'THE PERSON CHOSE THIS TEXT THEMSELVES in the app. The preview is spoken with exactly these words, word for word, in this language. Do not pick another script and do not re-word it.'};
+    var pk = pickOf({payload: p}); if (pk && (j.state === 'queued' || j.state === 'working')) o.chosen_text = {script_id: pk.script_id, words: pk.words, rule: 'THE PERSON CHOSE THIS TEXT THEMSELVES in the app. The preview is spoken with exactly these words, word for word, in this language. Do not pick another script and do not re-word it.'}; if (pk && pk.source && o.chosen_text) o.chosen_text.source = pk.source;
     var ta = textaskSay({payload: p, reports: j.reports}); if (ta) o.text_request = ta;
     /* 30 Dec 2026: everything the finished video needs, in the very answer that says "approved". Before: file names without an address */
     if (isApproved(j)) put1(o, officialPart(u, jobItem(j)));
@@ -356,15 +356,20 @@ const module = { exports: {} };
      through the text-back address (reports.textback), and shown in the picker as a suggestion until the person taps
      "Use this text". Nothing is generated from a text the person sent back as wrong. */
   var TEXTASK = {kinds: ['translate', 'remix', 'creator'], max: 12};
-  function pickOf(j) { var x = obj(j) && obj(j.payload) && obj(j.payload.pick) ? j.payload.pick : null; return x && s(x.words) ? {script_id: s(x.script_id), words: s(x.words), lang: s(x.lang), via: s(x.via)} : null; }
+  function pickOf(j) { var x = obj(j) && obj(j.payload) && obj(j.payload.pick) ? j.payload.pick : null; if (!x || !s(x.words)) return null; var o = {script_id: s(x.script_id), words: s(x.words), lang: s(x.lang), via: s(x.via)}; if (obj(x.source)) o.source = x.source; return o; }
+  /* 31 Dec 2026: any saved video of the person can be the source, not only the scripts that came with the job: who it is, and its own address */
+  function pickSrc(x, id) {
+    if (!obj(x) || !id || s(x.id) !== id || id.length > LIMITS.id) return null; var link = s(x.link).slice(0, 300);
+    return {id: id, creator: s(x.creator).slice(0, 80), handle: s(x.handle).slice(0, 40), link: /^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com|youtube\.com|youtu\.be)\/\S+$/i.test(link) ? link : '', views: Math.max(0, Math.round(+x.views) || 0), hook: s(x.hook).slice(0, LIMITS.hook)};
+  }
   /* what the page sends when the person confirms a text -> what is kept in the payload, or null. The script id must be
      one of the job's own scripts (or the one already picked), the words are the whole text, capped like a preview's. */
   function pickFrom(b, j) {
     b = obj(b) ? b : {}; var p = obj(j) && obj(j.payload) ? j.payload : {}, words = s(b.words).replace(/\r/g, '').trim().slice(0, LIMITS.words);
     if (!words) return null;
-    var ids = (Array.isArray(p.scripts) ? p.scripts : []).map(function (x) { return s(x && x.id); }).filter(Boolean), id = s(b.script_id);
-    if (id && ids.indexOf(id) < 0 && id !== s(p.pick && p.pick.script_id) && id !== 'own') return null;
-    return {script_id: id, words: words, lang: /^(en|de|es)$/.test(s(b.lang)) ? s(b.lang) : s(p.lang) || 'en', via: s(b.via).slice(0, 20)};
+    var ids = (Array.isArray(p.scripts) ? p.scripts : []).map(function (x) { return s(x && x.id); }).filter(Boolean), id = s(b.script_id), src = ids.indexOf(id) < 0 ? pickSrc(b.source, id) || (obj(p.pick) && id === s(p.pick.script_id) ? pickSrc(p.pick.source, id) : null) : null, o;
+    if (id && ids.indexOf(id) < 0 && !src && id !== s(p.pick && p.pick.script_id) && id !== 'own') return null;
+    o = {script_id: id, words: words, lang: /^(en|de|es)$/.test(s(b.lang)) ? s(b.lang) : s(p.lang) || 'en', via: s(b.via).slice(0, 20)}; if (src) o.source = src; return o;
   }
   function textaskOf(j) { var x = obj(j) && obj(j.reports) && obj(j.reports.textask) ? j.reports.textask : null; return x && TEXTASK.kinds.indexOf(s(x.kind)) >= 0 ? x : null; }
   function textaskFrom(b) {
@@ -397,8 +402,8 @@ const module = { exports: {} };
     var x = retryOf(j); if (!x || (j.state !== 'queued' && j.state !== 'working')) return null;
     var p = obj(j.payload) ? j.payload : {}, shots = Array.isArray(p.shots) ? p.shots : [];
     return {slots: x.slots.map(function (sl) { var sh = shots.filter(function (y) { return y && y.file === sl.slot; })[0]; return {slot: sl.slot, position: sl.position, section: sh ? sh.view : '', picture: sh ? sh.picture : ''}; }),
-      do: 'Your person swiped through the pictures of the preview, one by one, and marked exactly these slots WRONG (swipe down). They wrote no prompt and will not explain: look at each rejected picture yourself, compare it with the job brief, the source card, the locked references (the person, the place, the dish) and the pictures they KEPT, and work out what is wrong with it. Then regenerate ONLY these slots and send each replacement back under the SAME file name (still-3.png stays still-3.png: the new file takes the place of the old one, in the same place in the order). Then send the whole preview again as preview, exactly as before. NO video generation in this loop, and never regenerate a picture they kept.',
-      keep: 'Every picture that is not listed here was swiped right (kept): it stays exactly as it is, same file, same place.'};
+      do: 'Your person looked at all pictures of the preview and marked exactly these slots WRONG (one tap each). They wrote no prompt and will not explain: look at each rejected picture yourself, compare it with the job brief, the source card, the locked references (the person, the place, the dish) and the pictures they KEPT, and work out what is wrong with it. Then regenerate ONLY these slots and send each replacement back under the SAME file name (still-3.png stays still-3.png: the new file takes the place of the old one, in the same place in the order). Then send the whole preview again as preview, exactly as before. NO video generation in this loop, and never regenerate a picture they kept.',
+      keep: 'Every picture that is not listed here is right (kept): it stays exactly as it is, same file, same place.'};
   }
   /* ---------------- 30 Dec 2026: the finished video is the approved one, moving (DECISIONS.md) ----------------
      The first official video took eight hours and came back with another kitchen, other clothes and a pasted phone. After "Approve" the page
@@ -1906,33 +1911,32 @@ const module = { exports: {} };
     lmPrice: ['You pay for the Creator tools and system. Your AI agent is separate \u2014 {n} recommended, free to start, any agent works.', 'Du zahlst für die Creator-Werkzeuge und das System. Dein KI-Agent ist extra \u2014 {n} empfohlen, Start gratis, jeder Agent geht.', 'Pagas por las herramientas y el sistema Creator. Tu agente de IA va aparte \u2014 recomendamos {n}, gratis para empezar, sirve cualquier agente.'],
     chLead: ['Now tell {n} what to change.', 'Jetzt sag {n}, was anders sein soll.', 'Ahora dile a {n} qué cambiar.'], chShort: ['Shorter: {s} seconds', 'Kürzer: {s} Sekunden', 'Más corto: {s} segundos'], chLook: ['Person or place is wrong', 'Person oder Ort stimmt nicht', 'La persona o el lugar no está bien'],
     chGo: ['Change something', 'Etwas ändern', 'Cambiar algo'], chQ: ['What should be different?', 'Was soll anders sein?', '¿Qué quieres cambiar?'], chAgain: ['Make a new preview', 'Neue Vorschau machen', 'Hacer otra vista previa'], chFree: ['A new preview is free too.', 'Auch eine neue Vorschau ist gratis.', 'Otra vista previa también es gratis.'], chMax: ['That was the last change for this one. Start a new video.', 'Das war die letzte Änderung für dieses. Mach ein neues Video.', 'Ese fue el último cambio para este. Empieza un vídeo nuevo.'],
-    rvGo: ['Check the pictures', 'Bilder ansehen', 'Revisar las imágenes'], rvT: ['Are the pictures right?', 'Stimmen die Bilder?', '¿Están bien las imágenes?'],
-    rvSub: ['The video is made from these pictures, exactly as they are. Swipe right: good. Swipe down: wrong.', 'Das Video entsteht aus genau diesen Bildern. Nach rechts wischen: gut. Nach unten: falsch.', 'El vídeo se hace con estas imágenes, tal como están. A la derecha: bien. Abajo: mal.'],
-    rvPos: ['Picture {a} of {b}', 'Bild {a} von {b}', 'Imagen {a} de {b}'], rvKeep: ['Keep', 'Behalten', 'Quedarse'], rvWrong: ['Wrong', 'Falsch', 'Mal'],
-    rvGrid: ['See all at once', 'Alle auf einmal', 'Ver todas a la vez'], rvOne: ['One by one', 'Einzeln ansehen', 'Una por una'],
-    rvRetry: ['Retry the wrong ones ({i})', 'Die falschen neu machen ({i})', 'Rehacer las malas ({i})'], rvRetryS: ['{n} remakes only these pictures. The good ones stay as they are.', '{n} macht nur diese Bilder neu. Die guten bleiben, wie sie sind.', '{n} rehace solo estas imágenes. Las buenas se quedan como están.'],
-    rvAllOk: ['All pictures kept', 'Alle Bilder behalten', 'Todas las imágenes se quedan'], rvApprove: ['Approve', 'Freigeben', 'Aprobar'],
-    rvBlock: ['Pictures marked wrong are not approved yet: retry them first, or tap one to keep it after all.', 'Als falsch markierte Bilder sind noch nicht freigegeben: Mach sie erst neu, oder tippe eins an, um es doch zu behalten.', 'Las imágenes marcadas como malas aún no se aprueban: rehácelas primero o toca una para quedártela al final.'],
+    /* 31 Dec 2026: all pictures in one view, a tap marks the wrong ones, one button. Before: one by one, keep or wrong. */
+    rvSub: ['Tap every picture that looks wrong.', 'Tippe jedes Bild an, das falsch aussieht.', 'Toca cada imagen que se vea mal.'], rvWrong: ['Wrong', 'Falsch', 'Mal'], rvPos: ['Picture {a} of {b}', 'Bild {a} von {b}', 'Imagen {a} de {b}'], rvBig: ['Look at picture {a}', 'Bild {a} groß ansehen', 'Ver grande la imagen {a}'],
+    rvGood: ['All good', 'Alle gut', 'Todas bien'], rvRetry1: ['Remake 1 picture in {n}', '1 Bild in {n} neu machen', 'Rehacer 1 imagen en {n}'], rvRetry: ['Remake {i} pictures in {n}', '{i} Bilder in {n} neu machen', 'Rehacer {i} imágenes en {n}'],
+    rvRetryS: ['Copies the message and opens {n}. Paste it there and send it. The other pictures stay as they are, and a new free preview comes back here.', 'Kopiert die Nachricht und öffnet {n}. Dort einfügen und senden. Die anderen Bilder bleiben, und eine neue Gratis-Vorschau kommt hierher zurück.', 'Copia el mensaje y abre {n}. Pégalo ahí y envíalo. Las demás imágenes se quedan, y aquí vuelve otra vista previa gratis.'],
+    rvBlock: ['You marked pictures as wrong. Remake them first: Change something, The pictures.', 'Du hast Bilder als falsch markiert. Mach sie erst neu: Etwas ändern, Die Bilder.', 'Marcaste imágenes como malas. Rehácelas primero: Cambiar algo, Las imágenes.'],
     rvDone: ['Retried and finished: the new pictures are here. Have a look.', 'Neu gemacht und fertig: Die neuen Bilder sind da. Schau sie dir an.', 'Rehecho y listo: las nuevas imágenes están aquí. Míralas.'],
     rvSig: ['Using your saved style', 'Dein gespeicherter Stil wird genutzt', 'Usando tu estilo guardado'], rvSigSee: ['Your style', 'Dein Stil', 'Tu estilo'],
     rvSigT: ['What your videos look like', 'So sehen deine Videos aus', 'Así se ven tus vídeos'],
     rvSigBody: ['Kept pictures: {k}. Pictures you marked wrong: {w}. New videos start from this, and {n} gets it with every job.', 'Behaltene Bilder: {k}. Als falsch markierte Bilder: {w}. Neue Videos starten damit, und {n} bekommt es bei jedem Auftrag dazu.', 'Imágenes que te quedaste: {k}. Imágenes marcadas como malas: {w}. Los vídeos nuevos empiezan desde aquí, y {n} lo recibe con cada encargo.'],
     rvSigNone: ['Nothing saved yet. The pictures you keep and the ones you mark wrong build your style.', 'Noch nichts gespeichert. Die Bilder, die du behältst, und die, die du als falsch markierst, bauen deinen Stil.', 'Aún no hay nada guardado. Las imágenes que te quedas y las que marcas como malas forman tu estilo.'],
     rvSigReset: ['Forget my style', 'Meinen Stil vergessen', 'Olvidar mi estilo'], rvSigSure: ['Really forget it? Tap again.', 'Wirklich vergessen? Nochmal tippen.', '¿Olvidarlo de verdad? Toca otra vez.'],
-    txGo: ['Text', 'Text', 'Texto'], txT: ['Which text is spoken?', 'Welcher Text wird gesprochen?', '¿Qué texto se dice?'],
-    txFrom: ['Copied from', 'Übernommen von', 'Copiado de'], txViews: ['{v} views', '{v} Aufrufe', '{v} visualizaciones'], txWatch: ['Watch it', 'Ansehen', 'Verlo'],
-    txVoice: ['Voice: {v}', 'Stimme: {v}', 'Voz: {v}'], txSec: ['about {s} seconds', 'etwa {s} Sekunden', 'unos {s} segundos'],
+    txGo: ['Text', 'Text', 'Texto'],
+    txFrom: ['Copied from', 'Übernommen von', 'Copiado de'], txWatch: ['Watch it', 'Ansehen', 'Verlo'],
+    txSec: ['about {s} seconds', 'etwa {s} Sekunden', 'unos {s} segundos'],
     txCopy1: ['Copy 1/{i}', '1/{i} kopieren', 'Copiar 1/{i}'], txCopyN: ['Copy {a}/{i}', '{a}/{i} kopieren', 'Copiar {a}/{i}'], txCopiedAll: ['All copied', 'Alles kopiert', 'Todo copiado'],
     txCopyAll: ['Copy all', 'Alles kopieren', 'Copiar todo'], txTranslate: ['Translate', 'Übersetzen', 'Traducir'], txRemix: ['In my words', 'In meinen Worten', 'Con mis palabras'],
-    txOther: ['Another text', 'Anderer Text', 'Otro texto'], txCreator: ['More from this creator', 'Mehr von diesem Creator', 'Más de este creador'],
     txUse: ['Use this text', 'Diesen Text nehmen', 'Usar este texto'], txUsed: ['This text is locked in. The preview is made with exactly these words.', 'Dieser Text ist fest. Die Vorschau entsteht mit genau diesen Worten.', 'Este texto está fijado. La vista previa se hace con estas palabras exactas.'],
-    txOrig: ['Show the original', 'Original zeigen', 'Ver el original'], txNew: ['Show the new text', 'Neuen Text zeigen', 'Ver el texto nuevo'],
-    txBack: ['Back to the text', 'Zurück zum Text', 'Volver al texto'], txCopyT: ['Copy the words', 'Worte kopieren', 'Copiar las palabras'], txBusy: ['One moment…', 'Einen Moment…', 'Un momento…'], txEdit: ['The text', 'Der Text', 'El texto'], chPics: ['The pictures', 'Die Bilder', 'Las imágenes'], chWords: ['The words', 'Die Worte', 'Las palabras'],
-    txAsk: ['{n} has to look this up. It does not know yet: send it one message.', '{n} muss das nachsehen. Es weiß noch nichts davon: Schick ihm eine Nachricht.', '{n} tiene que buscarlo. Aún no lo sabe: envíale un mensaje.'],
+    txOrig: ['Show the original', 'Original zeigen', 'Ver el original'],
+    txCopyT: ['Copy the words', 'Worte kopieren', 'Copiar las palabras'], txBusy: ['One moment…', 'Einen Moment…', 'Un momento…'], txEdit: ['The text', 'Der Text', 'El texto'], chPics: ['The pictures', 'Die Bilder', 'Las imágenes'], chWords: ['The words', 'Die Worte', 'Las palabras'],
+    /* 31 Dec 2026: the words can be changed in the box itself, and every saved video can be picked below it */
+    txMore: ['See more', 'Mehr zeigen', 'Ver más'], txLess: ['See less', 'Weniger zeigen', 'Ver menos'], txPick: ['Or take the text of another video', 'Oder nimm den Text eines anderen Videos', 'O usa el texto de otro vídeo'], txPh: ['Write here what is said in the video.', 'Schreib hier, was im Video gesagt wird.', 'Escribe aquí lo que se dice en el vídeo.'],
+    txLong: ['Longer than your video of {s} seconds. Take something out.', 'Länger als dein Video mit {s} Sekunden. Nimm etwas raus.', 'Más largo que tu vídeo de {s} segundos. Quita algo.'], txRead: ['Reading the words of this video…', 'Die Worte dieses Videos werden gelesen…', 'Leyendo las palabras de este vídeo…'],
+    txNoRead: ['The app could not hear any words in this video. Take another one, or write the words in the box.', 'Die App konnte in diesem Video keine Worte hören. Nimm ein anderes, oder schreib die Worte ins Feld.', 'La app no pudo oír palabras en este vídeo. Elige otro o escribe las palabras en el cuadro.'], txAgainR: ['Text not complete? Read the video again', 'Text nicht ganz? Video nochmal lesen', '¿Texto incompleto? Leer el vídeo otra vez'],
     txOld: ['The preview above was made with the old text.', 'Die Vorschau oben entstand mit dem alten Text.', 'La vista previa de arriba se hizo con el texto viejo.'],
-    txLine: ['Text: {c}: {h}, {s}', 'Text: {c}: {h}, {s}', 'Texto: {c}: {h}, {s}'], txPickFirst: ['Pick a text first: nothing is made before you see it.', 'Wähle zuerst einen Text: Vorher wird nichts gemacht.', 'Elige primero un texto: antes no se hace nada.'],
+    txLine: ['Text: {c}: {h}, {s}', 'Text: {c}: {h}, {s}', 'Texto: {c}: {h}, {s}'],
     txNone: ['The words are not here yet. They come with the preview, or you choose a text now.', 'Die Worte sind noch nicht da. Sie kommen mit der Vorschau, oder du wählst jetzt einen Text.', 'Las palabras aún no están. Llegan con la vista previa, o eliges ahora un texto.'],
-    txSeg: ['The words, line by line', 'Die Worte, Zeile für Zeile', 'Las palabras, línea por línea'],
     alCopy: ['Copy it for {n}', 'Für {n} kopieren', 'Copiar para {n}'], alJoin: ['First connect {n} for good', 'Zuerst {n} fest verbinden', 'Primero conecta {n} para siempre'],
     ofLead: ['Your finished video is here.', 'Dein fertiges Video ist da.', 'Tu vídeo definitivo está aquí.'], pvSeen: ['The preview and pictures', 'Vorschau und Bilder', 'Vista previa e imágenes'],
     wdFrom: ['The words follow a viral video by {c} ({v} views).', 'Der Text folgt einem viralen Video von {c} ({v} Aufrufe).', 'El texto sigue un vídeo viral de {c} ({v} visualizaciones).'], wdLink: ['See the original', 'Original ansehen', 'Ver el original'],

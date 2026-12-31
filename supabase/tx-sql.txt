@@ -1,2 +1,0 @@
-supabase/tx/studio_job_retry_20261230.sql
-supabase/tx/studio_job_text_20261230.sql

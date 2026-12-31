@@ -1,2 +1,4 @@
+member
 studio-mcp
-ai-media
+shop
+stripe-webhook

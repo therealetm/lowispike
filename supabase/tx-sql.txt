@@ -1,1 +1,3 @@
-supabase/tx/studio_job_pick_source_20261231.sql
+supabase/tx/studio_list_price_20261230.sql
+supabase/tx/studio_creator_community_20261230.sql
+supabase/tx/shop_20261231.sql

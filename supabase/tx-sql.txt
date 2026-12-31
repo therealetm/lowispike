@@ -1,1 +1,1 @@
-supabase/tx/studio_talk_route_20261231.sql
+supabase/tx/studio_job_look_20261231.sql

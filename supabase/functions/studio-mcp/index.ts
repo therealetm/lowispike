@@ -169,7 +169,7 @@ async function approvedIn(uid: string, j: Row): Promise<Row> {
 const inputsOf = (job: Row): string[] => { const p = job?.payload as Row | null, l = p && Array.isArray(p.inputs) ? p.inputs as unknown[] : [];
   return l.map(String).filter((n) => CC.JOB_INPUTS.indexOf(n) >= 0).slice(0, CC.JOB_INPUTS.length); };
 async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
-  const open = jobs.filter((j) => CC.DONE_STATES.indexOf(String(j.state)) < 0); if (!open.length) return jobs;
+  const open = jobs.filter((j) => CC.DONE_STATES.indexOf(String(j.state)) < 0 || CC.reviewOf(j)); if (!open.length) return jobs;
   const me = await meRow(uid);
   for (const j of open) {
     const out: Row[] = [], p = (j.payload || {}) as Row;
@@ -187,7 +187,7 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
     /* night: the place it is filmed in, from the person's own photos of it */
     if (p.make !== "photo") { const l = CC.placeFiles(me, p) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     if (out.length) j.inputs = out;
-    if (CC.isApproved(j)) j.approved = await approvedIn(uid, j);
+    if (CC.isApproved(j) || CC.reviewOf(j)) j.approved = await approvedIn(uid, j);
   }
   return jobs;
 }
@@ -262,7 +262,8 @@ function storeOf(uid: string, owner: boolean) {
     jobNext: () => nextOf(uid, owner),
     work: (wait: number, wake: string) => workFor(uid, wait, wake),
     answer: (id: string, o: Row) => answerFor(uid, id, o),
-    jobStatus: async (id: string, wait: number) => { const j = await waitFor(uid, id, wait); if (j && !j.me) j.me = await meRow(uid); if (j && CC.isApproved(j)) j.approved = await approvedIn(uid, j); return j; },
+    jobStatus: async (id: string, wait: number) => { const j = await waitFor(uid, id, wait); if (j && !j.me) j.me = await meRow(uid); if (j && (CC.isApproved(j) || CC.reviewOf(j))) { j.approved = await approvedIn(uid, j); if (CC.reviewOf(j)) await lookSet(uid, id, "seen"); } return j; },
+    jobLook: async (id: string, what: string, o: Row) => UUID.test(id) ? lookIn(uid, id, what, o) : null,
     voices: async (id: string, o: { list: Row[]; picked: string }) => { const j = await jobOf(uid, id); return j && CC.OPEN_STATES.indexOf(String(j.state)) >= 0 ? voicesIn(uid, j, o) : null; },
     jobProgress: async (id: string, o: Row) => o.route && UUID.test(id) ? await jobOf(uid, id).then(async (j) => j ? { state: j.state, route: await routeIn(uid, j, "", o.route as Row) } : null) : UUID.test(id) ? stepOf(uid, id, { stage: String(o.stage), why: String(o.why || ""), left: o.left ?? null, done: o.done ?? null, of: o.of ?? null }) : Promise.resolve(null),
     deliver: async (jobId: string, o: Row) => {
@@ -329,6 +330,18 @@ async function stepOf(uid: string, id: string, o: { stage: string; why: string; 
   const cap = o.stage === CC.STUCK ? CC.capOf(o.why) as string : ""; if (cap && r) await call("studio_job_cap", { p_uid: uid, p_id: id, p_text: o.why }).catch(() => null); if (cap === "hour" && r) await call("studio_hour_cap", { p_uid: uid, p_left: Number(o.left) > 0 ? Math.round(Number(o.left)) : null }).catch(() => null);      /* 31 Dec 2026: a limit of its video tool, counted with its words; the hour's one is a break and rings nobody */
   if (r?.tell === true && cap !== "hour") await toPhones(uid, (l) => ({ t: CC.t("ntStop", l), b: cap ? CC.t("gnNt", l, { m: CC.GEN }) : CC.t("ntStopB", l, { n: CC.HELPER.name }) })).catch(() => 0);
   return r;
+}
+/* 31 Dec 2026 (night): "Retry": the assistant looks at a finished video, tells the person in its chat what went wrong and, after the yes there,
+   sends it back to be made again. Only after the person's own tap in the app (reports.look, a day). -> {ok, state, job?} or {error, note} */
+async function lookSet(uid: string, id: string, what: string, redo: Row | null = null): Promise<Row | null> { return await call("studio_job_look", { p_uid: uid, p_id: id, p_what: what, p_redo: redo, p_max: CC.REDO.max }).catch(() => null) as Row | null; }
+async function lookIn(uid: string, id: string, what: string, o: Row): Promise<Row> {
+  const j = await jobOf(uid, id); if (!j || !CC.reviewOf(j)) return { error: "not_asked", note: j?.state === "approved" ? "It is being made again already: open the job and go on." : "Your person has not tapped Retry on this video in LOWiSPIKE (or it was more than a day ago). Ask them to tap it once more." };
+  if (what === "fine") { const r = await lookSet(uid, id, "off"); return r && !r.error ? { ok: true, state: r.state } : { error: "try_again", note: "Open it once more." }; }
+  const why = Array.isArray(o.why) ? o.why : String(o.why || "").split(/[\s,]+/), fix = CC.redoFrom({ why, note: o.note }) as Row | null;
+  if (!fix) return { error: "what_was_wrong", note: "Say what was wrong: one or more of " + CC.REDO.why.join(", ") + ", and one sentence in your person's language." };
+  const r = await lookSet(uid, id, "fix", { ...fix, need: CC.redoNeed(j, fix.why) });
+  if (!r || r.error) return { error: String(r?.error || "try_again"), note: r?.error === "limit" ? "This video was made again " + CC.REDO.max + " times already. Your person starts a new one in LOWiSPIKE." : "Open it once more." };
+  const now = (await jobOf(uid, id)) as Row; now.only = true; return { ok: true, state: r.state, job: (await withInputs(uid, [now]))[0] };
 }
 /* 31 Dec 2026 (late): the hour of a break is over: one message to the phones of everyone whose break has just ended. Only the database's own
    clock may ask (the same key as the tx cron); it answers with a number, never with who. */
@@ -786,11 +799,11 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
   const list = (k: string) => { const v = b[k]; return (Array.isArray(v) ? v.map(String) : q.getAll(k).concat(typeof v === "string" ? [v] : [])).map((x) => x.trim()).filter(Boolean).slice(0, CC.PASS.files); };
   try {
     if (act === "work" || act === "answer") { const r = await workDoor(req, uid, act, b, CC.passUrl(URL0, token) + "/answer"); return passOut(r.status, r.body); }
-    const mine = (await jobsOf(uid)).filter((j) => !only || j.id === only), open = mine.filter((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0);
+    const mine = (await jobsOf(uid)).filter((j) => !only || j.id === only), open = mine.filter((j) => CC.OPEN_STATES.indexOf(String(j.state)) >= 0 || (only && CC.reviewOf(j)));
     if (!act) {
       /* opening the page is the start of the work; a chat program that only draws a preview of the link is not an assistant */
       if (!/slackbot|twitterbot|whatsapp|telegrambot|discordbot|linkedinbot|skypeuripreview/i.test(req.headers.get("user-agent") || ""))
-        for (const j of open.slice(0, 5)) if (j.state === "queued" || j.state === "approved") { const r = await call("studio_job_seen", { p_uid: uid, p_id: j.id, p_pick: only === j.id }) as Row | null; if (r) j.state = r.state; if (only === j.id && j.state === "approved") await begun(uid, only); }
+        for (const j of open.slice(0, 5)) if (CC.reviewOf(j)) await lookSet(uid, String(j.id), "seen"); else if (j.state === "queued" || j.state === "approved") { const r = await call("studio_job_seen", { p_uid: uid, p_id: j.id, p_pick: only === j.id }) as Row | null; if (r) j.state = r.state; if (only === j.id && j.state === "approved") await begun(uid, only); }
       /* one job at a time stands here in full: the one that was asked for, else an approved one, else the one that waits longest */
       const always = (await call("studio_assistant_always", { p_uid: uid, p_on: null })) === true, old = open.slice(0, 5).reverse(), first = old.find((j) => j.id === arg("job")) || old.find((j) => j.state === "approved") || old.find((j) => j.state !== "preview_ready") || old[0];
       if (first) first.only = !!only;
@@ -824,7 +837,8 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
     if (act === "status") {
       const j = await waitFor(uid, str(job.id), Number(arg("wait")) || 0); if (!j) return passOut(404, { error: "no_such_job" });
       if (CC.DONE_STATES.indexOf(String(j.state)) < 0) j.me = await meRow(uid);      /* which voice they took */
-      j.only = !!only; if (CC.isApproved(j)) j.approved = await approvedIn(uid, j);      /* 30 Dec 2026: the answer that says "approved" brings everything for it */
+      j.only = !!only; if (CC.reviewOf(j)) return passOut(200, CC.passDoc(URL0, token, { jobs: [CC.jobItem((await withInputs(uid, [j]))[0])] }));
+      if (CC.isApproved(j)) j.approved = await approvedIn(uid, j);      /* 30 Dec 2026: the answer that says "approved" brings everything for it */
       return passOut(200, CC.statusDoc(URL0, token, j, await namesIn(uid + "/" + j.id), Date.now()));
     }
     if (act === "voices") {      /* 29 Dec 2026, night: up to three voices for the person to listen to */
@@ -843,6 +857,10 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
       const o = CC.partOf(CC.jobItem((await withInputs(uid, [job]))[0]), arg("name") || arg("part")) as Row; return passOut(o.error ? 400 : 200, o);
     }
     if (act === "progress") {
+      if (CC.LOOKAT.stages.indexOf(arg("stage")) >= 0) {      /* after the person's answer in the chat */
+        const r = await lookIn(uid, str(job.id), arg("stage"), { why: arg("why"), note: arg("note") }); if (r.error) return passOut(r.error === "what_was_wrong" ? 400 : 409, r);
+        return passOut(200, r.job ? CC.passDoc(URL0, token, { jobs: [CC.jobItem({ ...(r.job as Row), only: !!only })] }) : { ok: true, state: r.state, shown: "The video stays as it is. They save or post it in LOWiSPIKE." });
+      }
       const stage = CC.stageOf(arg("stage")) as string; if (!stage) return passOut(400, { error: "which_step", note: "stage is one of: " + CC.WORK.concat([CC.STUCK]).join(", ") + ". " + CC.STUCK + " needs why=<one plain sentence>." });
       if (arg("longest") || arg("speaks")) { const r = await routeIn(uid, job, CC.passUrl(URL0, token) as string, { tool: arg("tool"), longest: arg("longest"), speaks: arg("speaks") }); return passOut(r.error ? 422 : 200, r.error ? r : { ok: true, stage, state: job.state, ...r }); }
       const whole = (k: string) => { const v = Math.round(Number(arg(k))); return arg(k) !== "" && Number.isFinite(v) ? v : null; }, left = whole("left_minutes");
@@ -1006,7 +1024,7 @@ async function app(req: Request): Promise<Response> {
       const offer = jobs.some((j) => j.state === "queued" || j.state === "working") ? await offerFor(me.uid, CC.meOf(await meRow(me.uid)) as Me) : null;
       /* 30 Dec 2026: is their assistant there right now? Then the page asks for no paste: it takes the video by itself. */
       const line = await call("studio_ask_state", { p_uid: me.uid, p_ask: "00000000-0000-4000-8000-000000000000", p_seen: false, p_full: false }).then((r) => CC.lineOf((r as Row).line, (r as Row).now)).catch(() => null);
-      return out(req, 200, { jobs, offer, line, hour: hour || null, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true, rolls: true }, now: new Date().toISOString() });
+      return out(req, 200, { jobs, offer, line, hour: hour || null, always: always === true, expect: expect || {}, plan, can: { redo: true, again: true, plan: true, retry: true, pick: true, rolls: true, look: true }, now: new Date().toISOString() });
     }
     if (b.action === "creator_feed" || b.action === "creator_post" || b.action === "creator_comment" || b.action === "creator_love" || b.action === "creator_remove") {      /* 30 Dec 2026 (night): the Creator Community: members post their own finished videos; the SQL gates it */
       if (b.action !== "creator_feed" && b.action !== "creator_post" && !UUID.test(String(b.post || ""))) return out(req, 400, { error: "bad_post" });
@@ -1045,6 +1063,10 @@ async function app(req: Request): Promise<Response> {
     if (b.action === "job_sent") {      /* 31 Dec 2026: the person tapped the button that opens the assistant with the message (on: false = it did not open) */
       if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
       const r = await call("studio_job_sent", { p_uid: me.uid, p_id: b.id, p_on: b.on !== false }) as Row | null; return r ? out(req, 200, { ok: true, state: r.state }) : out(req, 409, { error: "not_there" });
+    }
+    if (b.action === "job_look") {      /* 31 Dec 2026, night: "Retry with the assistant" on a finished video, or "Keep it as it is" (on: false). The video stays */
+      if (typeof b.id !== "string" || !UUID.test(b.id)) return out(req, 400, { error: "bad_request" });
+      const r = await lookSet(me.uid, b.id, b.on === false ? "off" : "ask"); return r && !r.error ? out(req, 200, { ok: true, state: r.state }) : out(req, r?.error === "limit" ? 429 : 409, { error: r?.error === "limit" ? "limit" : "not_there" });
     }
     if (b.action === "job_redo") {      /* 30 Dec 2026: the finished video is not right: back to "approved" with what is wrong, the same address goes on */
       const fix = CC.redoFrom(b) as Row | null; if (typeof b.id !== "string" || !UUID.test(b.id) || !fix) return out(req, 400, { error: "bad_request" });

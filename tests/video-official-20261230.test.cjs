@@ -35,8 +35,9 @@ test('A: the page of an approved job holds only what the finished video needs: w
   const m = d.approved_material, at = BASE + '/functions/v1/studio-mcp/go/' + TK; assert.equal(m.stills.length, pay.shots.length); m.stills.forEach((x, i) => { assert.equal(x.n, i + 1); assert.equal(x.url, at + '/file/still-' + (i + 1) + '.png'); });
   assert.equal(m.preview_video, at + '/file/preview.mp4'); assert.equal(m.spoken_words, WORDS); assert.equal(m.voice.name, 'Ember'); assert.equal(m.missing, undefined, 'nothing is missing, so nothing is said about it');
   assert.equal(d.send_back.by_address, at + '/done?kind=official&video_url='); assert.match(d.send_back.or_upload, /\/put\?name=official\.mp4$/); assert.match(d.send_back.then, /uploaded=official\.mp4$/); assert.deepEqual(d.check_official.map(x => x.key), ['pictures', 'words', 'voice', 'phone', 'whole']);
-  /* fourteen pictures with a whole address each are most of it. A talking video, one picture, stays under 6 KB */
-  assert.ok(all.length < 9500, 'food: ' + all.length); const t = JSON.stringify(CC.passDoc(BASE, TK, { jobs: [CC.jobItem(row(talk(), { kind: 'talk_video' }))] })); assert.ok(t.length < 6144, 'talk: ' + t.length);
+  /* fourteen pictures with a whole address each are most of it. A talking video, one picture, stays under 6 KB.
+     31 Dec 2026: under 9.5 KB like the food video: the words of every part and how each is checked stand here now. */
+  assert.ok(all.length < 9500, 'food: ' + all.length); const t = JSON.stringify(CC.passDoc(BASE, TK, { jobs: [CC.jobItem(row(talk(), { kind: 'talk_video' }))] })); assert.ok(t.length < 9500, 'talk: ' + t.length);
   const before = JSON.stringify(CC.passDoc(BASE, TK, { minutes: 180, jobs: [CC.jobItem(row(pay, { state: 'queued', approved_at: null, reports: {}, approved: null }))] })); assert.ok(all.length < before.length, 'shorter than the page before the yes');
 });
 test('A: what is not there is said in one plain line, and so is where to take it from', () => {
@@ -82,7 +83,7 @@ test('D: a preview that speaks brings its words, a finished video answers five q
     const job = (await app('session.lena.x', FOOD)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, need = CC.fullOf(db.jobs[0].payload, null).shots.length, at = P + '/done?job=' + job + '&kind=preview&video_url=' + enc(WEB + '/final.mp4'); await get(P); await sendStills(db, get, P, job, need);
     let r = await get(at + CHECKED.replace(/&words=[^&]*/, '')); assert.equal(r.status, 409); assert.equal(r.j.error, 'words_missing'); assert.match(JSON.stringify(r.j), /words=/); assert.equal(db.jobs[0].state, 'working', 'not taken yet');
     r = await get(at + '&words=' + enc(WORDS)); assert.equal(r.j.error, 'not_checked_yet'); r = await get(at + CHECKED); assert.equal(r.status, 200); assert.equal(db.jobs[0].reports.preview.words, WORDS);
-    assert.doesNotMatch(String(r.j.still_missing || ''), /credit|money/i, 'nobody is asked for a bill they do not know');
+    assert.doesNotMatch(String(r.j.not_told_yet || ''), /credit|money/i, 'nobody is asked for a bill they do not know');
     await app('session.lena.x', { action: 'job_approve', id: job }); db.web['/off.mp4'] = [mp4({ more: 'o' }), 'video/mp4']; const off = P + '/done?job=' + job + '&kind=official&video_url=' + enc(WEB + '/off.mp4');
     r = await get(off + '&checked=pictures,words'); assert.equal(r.status, 409); assert.deepEqual((r.j.questions || []).map(q => q.key || q).map(String).length, 3); r = await get(off + FINISHED + '&images=1&videos=9&stills_used=2'); assert.equal(r.status, 200); assert.equal(db.jobs[0].state, 'official_ready'); assert.equal(db.jobs[0].reports.official.stills_used, 2);
   });

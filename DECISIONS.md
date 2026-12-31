@@ -6225,3 +6225,16 @@ B-rolls ... those B-rolls are also extracted so that our AI video also has these
 - The photo gone, by whichever way, the 100 XP are back by themselves. Never below 0 XP, once per photo, levels never go down.
 - The words say what happened, what it costs and how to get it back. Nobody is called a cheat, and nobody else is told: the person may be a child.
 - Only the owner decides. The app does not judge by itself whether two photos show the same meal.
+
+## 31 Dec 2026: Every part of a talking video is checked by itself
+
+**Status:** Accepted (owner, 31 Dec 2026: "Just the beginning has correct mouthing, the rest is not even in sync, not even body language, not even the movement.")
+
+- The bug: a finished talking video came back twice with only its first clip in sync. The job asked for "mouth and voice in one go", but put the whole text into the prompt, never said which words belong to which clip, took one ticked box as the proof and never asked how a clip was made. Which way the later clips were made is therefore not on record.
+- The app cuts the approved words into parts of about 12 seconds, at the ends of sentences. Every prompt holds only the words of its own part. Speech and picture come out of one generation; never speech over a finished picture, never lip-sync, never the sound of the preview.
+- Every part comes by itself, with what was seen: made in one generation, with which tool, at least 6 moments from all three thirds (voice and mouth, open or shut), whether the body fits, one sentence. One moment that does not fit: the part is refused and generated anew, three tries, then "stuck" with the reason. All of it is kept with the job.
+- The server measures: sound is there, picture and sound of a part are equally long (0.3 s), the finished video is as long as its parts together (0.6 s). So nothing can be squeezed or cut in the join unseen.
+- The finished video is not taken before every part has passed. Sent back, every part has to pass again. "Something is wrong" has "Lips or movement do not fit the words".
+- Before the yes the page says that a part that does not fit uses its seconds again.
+- The limit of it: the app cannot see lips. The moments are the assistant's own word; the person's eye stays the last check.
+- An answer never calls a file that is here "missing": `not_told_yet` asks only for numbers and names.

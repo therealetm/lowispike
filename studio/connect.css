@@ -337,4 +337,5 @@ html.sh-on:not(.st-hub) #st{padding-bottom:calc(var(--sh-h,64px) + 40px)}
 .ho .ho-lv{margin:8px 0 12px}
 /* 31 Dec 2026: a clip of the finished video among the pictures: the small play mark says that it moves */
 .ho-clips a{position:relative}
+.ho-clips .ho-clip0{display:grid;place-items:center;width:72px;aspect-ratio:9/16;border-radius:12px;background:rgba(255,255,255,.08);color:inherit;text-decoration:none}
 .ho-clips a::after{content:'';position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:7px;background:rgba(8,10,14,.82) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5.500v13l11-6.500z'/%3E%3C/svg%3E") center/14px no-repeat}

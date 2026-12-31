@@ -1024,3 +1024,10 @@ One number per person and day for everything the app's own AI does at once: a fo
   way (36 h); `lowi.studio.pack.n.v1`: the number chosen last. Event `lowi:pack` `{what: 'stack'|'go'|'got'|'end', n}`.
 - 30 Dec 2026 (night): no new storage and no new server call. `LowiCookFilm.button(get)` (`get()` -> `{src, title, steps: [food, ...]}`), `LowiCookFilm.open(o, from)`; `LowiStudioFrame.food(o, {from: element})` lays the Studio over the page of that element; `StudioAiMedia.openFood({photo: Blob} | {src: address}, title, steps, back)`: with foods nothing is read, without them the photo is read like one of your own.
 - 30 Dec 2026 (night), **`public.page_fills`** (`supabase/tx/page_fill_20261230.sql`): one row per person whose page was filled by the owner: `by_user`, `at`, `before` and `after` (the page's kit before the first and after the last filling), `n`, `seen_at`. RLS on, no policy, service role only. Functions for the service role: `page_fill_find(q)`, `page_fill_get(user)`, `page_fill_set(owner, user, was, kit)` (why: no · gone · again · kit · keep · none), `page_fill_undo(user)` (gone · changed). For the signed-in person, only about their own page: `page_fill_me()` -> `{n, undo}` or null, `page_fill_answer(keep)`. Edge function `creator-prep` (owner only): `find {q}`, `page {id}`, `fill {id, from}`, `unfill {id}`; a `fill` body may be 9000 bytes, every other one 2000.
+
+## The shop (31 Dec 2026, `supabase/tx/shop_20261231.sql`)
+
+- Tables, all closed to the browser: `shop_products`, `shop_files` (pdf, prompt, video), `shop_sellers` (code, start_sales), `shop_sales` (key = Stripe checkout; share and commission fixed at the sale), `shop_payouts`, `shop_waivers` (person + month). Closed file store `shop`.
+- `lowi.shop.ref` on the phone: `{c: code, at: ms}`, 30 days, the newest link wins.
+- Stripe metadata: `lowi_kind: "shop"`. The credit for a waived month is a negative customer balance with the person and the month as idempotency key.
+- `studio_settings.list_cents` (`studio_list_price_20261230.sql`): shown struck through, never charged. `studio_creator_*` tables: the members' room, server only.

@@ -78,7 +78,7 @@ test('a preview is changed in the app, for nothing, and nobody pastes anything f
 
 test('in every place that leads to a finished video, and under the price', () => {
   assert.match(R('studio/space.js'), /W\.StudioPlan\.tileHTML\(\)/); assert.match(R('studio/remix.js'), /W\.StudioPlan\.lineHTML\(needNow\(\)\)/); assert.match(R('studio/ai-media.js'), /W\.StudioPlan\.lineHTML\(/);
-  assert.match(HO, /cardHTML\(/); assert.match(HO, /t\('lmJoin'\)/); assert.match(R('studio/member.js'), /lmPrice/); assert.match(R('studio/paywall.js'), /lmPrice/);
+  assert.match(HO, /cardHTML\(/); assert.match(HO, /t\('lmJoin'\)/); assert.match(R('studio/member.js'), /lmPrice/); /* 31 Dec 2026: the price now has EUR 21 of Muse credit inside, so "your AI is separate" no longer stands on the sheet; one line under the price says what is in it. Before: /lmPrice/ */ assert.match(R('studio/paywall.js'), /tx\('credit', L\)/); assert.doesNotMatch(R('studio/paywall.js'), /lmPrice/);
   assert.strictEqual(C.t('lmPrice', 'en', { n: C.HELPER.name }), 'You pay for the Creator tools and system. Your AI agent is separate — Muse recommended, free to start, any agent works.', 'his words');
   assert.ok(!/'The AI writes the text/.test(R('studio/paywall.js')), 'the AI is their own'); assert.match(R('studio/remix.js'), /function segLen\(\)[^]{0,400}secs = own \|\| C\.secsOf/, 'the length (31 Dec 2026: under More options) is the number in the line under Send');
   const page = R('studio/index.html'); assert.ok(page.indexOf('src="connect.js?v=') < page.indexOf('src="plan.js?v=') && page.indexOf('src="plan.js?v=') < page.indexOf('src="handoff.js?v='));

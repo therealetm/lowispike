@@ -216,7 +216,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   const hm = R('studio/home.js');
 /* changed 30 Dec 2026: the tile is "Monthly price", the first one under "Only you", and says the price and whether people pay it */
   assert.match(hm, /function priceRow\(\) \{ var M = W\.StudioMember; return M && M\.priceLine \? row\('members', 'price', M\.priceTitle\(\), M\.priceLine\(\)\) : ''; \}/);
-  assert.strictEqual((hm.match(/priceRow\(\) \+ row\('agent'/g) || []).length, 2, 'first, on both screens');
+  assert.strictEqual((hm.match(/priceRow\(\) \+ shopRow\(\) \+ row\('agent'/g) || []).length, 2, 'first, on both screens; the shop comes second since 31 Dec 2026');
   assert.match(m, /function priceLine\(\) \{ if \(!DONE\) return t\('checking'\); var p = CENTS \? money\(CENTS, CUR\) : ''; return p \? t\(OPEN \? 'pFree' : 'pOn', p\) : t\(OPEN \? 'pUnset' : 'pNone'\); \}/);
   assert.match(m, /function pillText\(\) \{ if \(W\.StudioHome && W\.StudioHome\.repaint\) W\.StudioHome\.repaint\('lock'\); \}/);
   assert.doesNotMatch(hm, /rMembers/);

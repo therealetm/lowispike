@@ -17,6 +17,11 @@ Deno.serve(async (req) => {
   if (!t || Math.abs(Date.now() / 1000 - t) > 600) return new Response("old", { status: 400 });
   const want = await hmac(secret, t + "." + body); if (!v1s.some((v) => same(v, want))) return new Response("signature", { status: 400 });
   const ev = JSON.parse(body);
+  /* 31 Dec 2026, the shop: money given back in Stripe takes the sale out of the seller's count (needs the event charge.refunded; without it the owner marks it in the app) */
+  if (ev.type === "charge.refunded") {
+    const c = ev.data?.object || {}, pi = String(typeof c.payment_intent === "string" ? c.payment_intent : ""); if (c.refunded !== true || !pi) return new Response("ok");
+    const ur = await fetch(URL0 + "/rest/v1/rpc/shop_sale_undo", { method: "POST", headers: H, body: JSON.stringify({ p_key: pi }) }); await ur.body?.cancel(); return ur.ok ? new Response("ok") : new Response("db", { status: 500 });
+  }
   if (ev.type !== "checkout.session.completed" && ev.type !== "checkout.session.async_payment_succeeded") return new Response("ok");
   const s = ev.data?.object || {}; if (s.payment_status !== "paid") return new Response("ok");
   /* 20 Dec 2026 Creator School: a one-time payment for the keys (supabase/functions/school "checkout"). Once per session, for good. */
@@ -26,6 +31,11 @@ Deno.serve(async (req) => {
     const sr = await fetch(URL0 + "/rest/v1/rpc/school_paid_apply", { method: "POST", headers: H, body: JSON.stringify({ p_session: String(s.id), p_uid: su, p_amount: Number(s.amount_total) || 0, p_currency: String(s.currency || "eur") }) });
     if (!sr.ok) { console.error("school", sr.status, await sr.text()); return new Response("db", { status: 500 }); }   /* Stripe tries again later */
     return new Response("ok");
+  }
+  /* 31 Dec 2026, the shop: the function shop asks Stripe itself and writes the sale down once */
+  if (s.metadata?.lowi_kind === "shop") {
+    const pr = await fetch(URL0 + "/functions/v1/shop", { method: "POST", headers: H, body: JSON.stringify({ action: "paid", session: String(s.id) }) }); await pr.body?.cancel();
+    return pr.ok ? new Response("ok") : new Response("shop", { status: 500 });   /* Stripe tries again later */
   }
   const uid = String(s.metadata?.uid || s.client_reference_id || ""), credits = Math.max(0, Math.min(10000, Number(s.metadata?.credits) || 0));
   if (!/^[0-9a-f-]{36}$/i.test(uid) || !credits) return new Response("ok");

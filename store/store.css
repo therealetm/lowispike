@@ -1,0 +1,57 @@
+/* store/store.css (31 Dec 2026): the product page (store/index.html) and the seller's and owner's pages (store/seller.js, also inside the
+   Studio). The parts are the bento box's (../bento.css); this file only adds what the box does not have. */
+.sx{margin:0;background:#0c0c0c;color:#fff;font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.sx-main{box-sizing:border-box;max-width:520px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 8px 12px;display:grid;gap:14px}
+.sx-main>*{min-width:0}
+.sx-foot{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;padding:6px 16px calc(26px + env(safe-area-inset-bottom))}
+.sx-foot a{display:inline-flex;align-items:center;min-height:44px;color:rgba(255,255,255,.78);font-size:15px;text-decoration:none}
+.sx-h{margin:0;font-size:clamp(23px,8.1vw,38px);line-height:1.08;font-weight:800;letter-spacing:-.025em}
+.sx-h span{display:block;white-space:nowrap}
+.sx-h2{font-size:clamp(22px,7vw,31px)}
+.sx-p{margin:8px 0 0;font-size:17px;line-height:1.45;color:rgba(255,255,255,.88)}
+.sx-s{margin:6px 0 0;font-size:15px;line-height:1.4;color:rgba(255,255,255,.76)}
+.sx .bx-t,.sl .bx-t{padding:16px 15px}
+.sx-film{display:block;width:100%;max-height:72vh;border-radius:14px;background:#000}
+.sx-btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:54px;margin:14px 0 0;padding:10px 16px;border:0;border-radius:14px;background:#5eead4;color:#04211c;font:inherit;font-size:18px;font-weight:800;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+.sx-btn.is-quiet{border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.08);color:#fff;font-size:17px;font-weight:700}
+.sx-btn:disabled{opacity:.6;cursor:default}
+.sx-btn:focus-visible,.sx-link:focus-visible,.sx-in:focus-visible,.sx-foot a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sx-link{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#8ff3e2;font:inherit;font-size:16px;font-weight:700;text-align:left;cursor:pointer}
+.sx-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:11px}
+.sx-list li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px;font-size:17px;line-height:1.35}
+.sx-list svg{width:24px;height:24px;color:var(--bx-k,#5eead4)}
+.sx-facts{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:18px;font-weight:700;line-height:1.35}
+.sx-code{display:flex;align-items:center;gap:10px;margin:14px 0 0;padding:8px 8px 8px 14px;border:1px solid rgba(255,255,255,.26);border-radius:14px;background:#060606}
+.sx-code span{flex:1;min-width:0}.sx-code small{display:block;font-size:14px;color:rgba(255,255,255,.76)}
+.sx-code b{display:block;font-size:21px;font-weight:800;letter-spacing:.04em;overflow-wrap:anywhere}
+.sx-code.is-link b{font-size:15.5px;letter-spacing:0;font-weight:600;line-height:1.35}
+.sx-mini{flex:none;min-height:46px;padding:0 15px;border:0;border-radius:11px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.sx-price{margin:10px 0 0;font-size:17px;color:rgba(255,255,255,.82)}
+.sx-price b{font-size:40px;font-weight:800;letter-spacing:-.02em;color:#fff}.sx-price s{color:rgba(255,255,255,.62);font-size:19px}
+.sx-f{display:grid;gap:12px;margin:14px 0 0}
+.sx-f label.sx-l{display:grid;gap:5px;font-size:15px;font-weight:700}
+.sx-in{box-sizing:border-box;width:100%;min-height:52px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:14px;background:#060606;color:#fff;font:inherit;font-size:17px}
+.sx-ok{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start;min-height:44px;margin:14px 0 0;font-size:15.5px;line-height:1.4;cursor:pointer}
+.sx-ok input{width:26px;height:26px;margin:0;accent-color:#5eead4}
+.sx-err{margin:12px 0 0;padding:12px 14px;border:1px solid #ff7468;border-radius:14px;background:#3a1512;color:#fff;font-size:16px;line-height:1.4}
+/* the ladder */
+.sl-steps{display:grid;gap:12px;margin:14px 0 0;padding:0;list-style:none}
+.sl-st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end}
+.sl-st b{font-size:17px;font-weight:800;line-height:1.2}.sl-st b small{display:block;margin-top:2px;font-size:14px;font-weight:500;color:rgba(255,255,255,.78)}
+.sl-st strong{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em;color:var(--sl,#5eead4)}.sl-st strong.is-word{font-size:17px;letter-spacing:0;text-align:right}
+.sl-bar{grid-column:1/-1;height:9px;border-radius:5px;background:rgba(255,255,255,.14);overflow:hidden}
+.sl-bar i{display:block;height:100%;border-radius:5px;background:var(--sl,#5eead4)}
+.sl-st:nth-child(1){--sl:#8bcbff}.sl-st:nth-child(2){--sl:#ffd76a}.sl-st:nth-child(3){--sl:#5eead4}.sl-st:nth-child(4){--sl:#c59bff}.sl-st:nth-child(5){--sl:#ff6aa9}
+.sl-big{margin:4px 0 12px;font-size:58px;font-weight:800;line-height:1;letter-spacing:-.03em;color:#5eead4}
+.sl-lab{margin:0;font-size:15px;font-weight:700;color:rgba(255,255,255,.84)}
+.sl-num{margin:5px 0 0;font-size:25px;font-weight:800;line-height:1.1;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sl-rows{list-style:none;margin:10px 0 0;padding:0}.sl-rows li{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:46px;border-top:1px solid rgba(255,255,255,.13);font-size:16px}
+.sl-rows li:first-child{border-top:0}.sl-rows b{white-space:nowrap}.sl-rows small{color:rgba(255,255,255,.76);font-size:14.5px}
+.sl-file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;min-height:62px;border-top:1px solid rgba(255,255,255,.13)}.sl-file:first-of-type{border-top:0}
+.sl-file b,.sl-file small{display:block}.sl-file small{margin-top:2px;color:rgba(255,255,255,.76);font-size:14.5px;overflow-wrap:anywhere}.sl-file .is-miss{color:#ffb3ab}
+.sl-n{display:flex;gap:10px;margin:8px 0 0}.sl-n .sx-in{flex:1;min-width:0}
+.sl-who{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:19px;font-weight:800}.sl-who span:first-child{min-width:0;overflow-wrap:anywhere}.sl-who span:last-child{color:#5eead4;white-space:nowrap}
+.sl{display:grid;gap:14px;font-size:17px;line-height:1.45;color:#fff}
+@media (max-width:350px){.sx .bx-t,.sl .bx-t{padding:14px 12px}.sx-code{padding-left:11px}.sx-mini{padding:0 11px}}
+/* in the Studio the page brings its own trays, at the width of the others */
+.sl-pg .sl-box{box-sizing:border-box;width:100%;max-width:536px;margin:4px auto 24px;padding:0 8px}

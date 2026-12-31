@@ -69,7 +69,7 @@ test('You: account, About you, your work and the owner tools as rows; no AI pict
   const y = fnBody(HOME, 'youHTML');
   for (const k of ['about', 'mWork', 'mTalk', 'texts']) assert.ok(y.includes("row('" + k + "'"), k);
   assert.match(y, /data-h="accounts"/);
-  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(y, /if \(owner\(\)\) o \+= [^\n]*priceRow\(\) \+ row\('agent'[^\n]*row\('aiuse'/, 'Monthly price, Agent file and AI use for the owner only');
+  /* 30 Dec 2026: the monthly price is the owner's first row (priceRow) */ assert.match(y, /if \(owner\(\)\) o \+= [^\n]*priceRow\(\) \+ shopRow\(\) \+ row\('agent'[^\n]*row\('aiuse'/, 'Monthly price, Shop and sellers (31 Dec 2026), Agent file and AI use for the owner only');
   for (const f of ['railHTML', 'youHTML', 'dlPaint', 'hubPaint']) assert.doesNotMatch(fnBody(HOME, f), /pics|pme|AI pictures/, f);
   assert.doesNotMatch(HOME, /function menuHTML|function topHTML|function wid\(/, 'the widget menu is gone');
 });

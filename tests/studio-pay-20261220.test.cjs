@@ -64,7 +64,7 @@ test('the sheet: teal glass, what you get, the owner\'s price, one Become a memb
   assert.match(pw, /data-mg="buy"/, 'the existing Stripe checkout (member.js buy)');
   assert.match(pw, /pw-no" data-pw="x">/, 'Not now');
   assert.strictEqual((pw.match(/ld-btn--primary/g) || []).length, 1, 'one main button');
-  assert.match(pw, /\['pen', 'g1'\], \['cam', 'g2'\], \['map', 'g3'\], \['ask', 'g4'\]/);
+  assert.match(pw, /\['pen', 'g1'\], \['cam', 'g2'\], \['ask', 'g6'\], \['map', 'g3'\], \['ask', 'g4'\], \['cap', 'g5'\], \['ask', 'g7'\]/); /* 31 Dec 2026: the list goes on (School, own AI videos, Creator Community) and stands under the price and its buttons */ assert.ok(pw.indexOf('priceHTML(s)') > 0 && pw.indexOf('data-mg="buy"') < pw.indexOf('pw-gets'), 'the button is in view before the list');
   assert.match(pw, /m\.id = 'mlock'/); assert.match(pages, /#mlock:not\(\[hidden\]\)/); assert.match(pages, /if \(el\.id === 'mlock'\) \{ el\.hidden = true; return; \}/);
   assert.match(pw, /m\.removeAttribute\('data-ld-door'\)/, 'no door ground over the Studio');
   assert.match(css, /#mlock\.pw\{position:fixed;inset:0;z-index:60;display:flex;background:transparent;/, 'the Studio stays in view behind the veil');
@@ -140,7 +140,7 @@ function world(o) {
       if (u.includes('/v1/products?')) return json({ data: [{ id: 'prod_1', metadata: { lowi_kind: 'member' }, default_price: st.def }] });
       if (u.endsWith('/v1/prices')) { const id = 'price_new' + (st.made.length + 1) + 'abc'; st.made.push(Object.assign({ id }, form)); return json({ id }); }
       if (u.includes('/v1/products/prod_1')) { const p = st.made.find(x => x.id === form.default_price); st.def = { id: p.id, unit_amount: +p.unit_amount, currency: p.currency }; return json({ id: 'prod_1' }); }
-      if (u.includes('/subscriptions/search')) return json({ data: [], has_more: false });
+      if (u.includes('/subscriptions')) return json({ data: st.subs || [], has_more: false }); /* 31 Dec 2026: checkout asks whether something is running already (search, then the list). Before: only /search */
       if (u.includes('/checkout/sessions')) { st.checkout = form; return json({ url: 'https://checkout.stripe.test/pay' }); }
     }
     return json({}, 404);
@@ -189,7 +189,11 @@ test('member function: a member opening the Studio still costs no Stripe request
   const src = R('supabase/functions/member/index.ts');
   assert.match(src, /if \(a === "status" && !owner && \(known \|\| \(open && !anon\)\)\) return out\(req, 200, \{ member: true,/);
   assert.ok(src.indexOf('if (a === "lock")') < src.indexOf('await product()'), 'the switch works while Stripe is down');
-  assert.match(src, /setting\(\): Promise<[^>]+> \{\n  try \{\n    const r = await fetch\(URL0 \+ "\/rest\/v1\/studio_settings\?id=eq\.main&select=price_cents,currency,stripe_price", \{ headers: SA \}\);/);
+  assert.match(src, /setting\(\): Promise<[^>]+> \{\n  try \{\n    const r = await fetch\(URL0 \+ "\/rest\/v1\/studio_settings\?id=eq\.main&select=price_cents,currency,stripe_price,list_cents", \{ headers: SA \}\);/); /* 31 Dec 2026: with the list price */
+});
+test('member function: nobody pays twice; a running membership is never started again (31 Dec 2026)', async () => {
+  const w = world({ subs: [{ id: 'sub_1', status: 'active', metadata: { lowi_kind: 'member', uid: U.plain }, items: { data: [{ price: { unit_amount: 9900, currency: 'eur' } }] } }] });
+  assert.deepStrictEqual(await w.call('plain', { action: 'checkout' }), { status: 409, body: { error: 'already' } }); assert.strictEqual(w.st.checkout, null);
 });
 test('the SQL: a price row only the owner writes, readable by everyone without the Stripe id; a read-only check', () => {
   const q = R('supabase/tx/studio_price_20261220.sql'), flat = q.replace(/\s+/g, ' ');

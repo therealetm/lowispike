@@ -443,7 +443,9 @@ const module = { exports: {} };
     if (card && o.clothes === 'video' && o.wearPic !== true && !wearOf(o.wear)) more.clothes = 'video';
     return Object.assign({kind: 'talk_video', make: o.make === 'photo' ? 'photo' : 'video', title: title, lang: langOf(o.lang), seconds: secOf(Math.max(1, Math.min(LIMITS.scenesMax, Math.round(+o.n || 1)))),
       say: mode, text: typed, like: card ? {id: s(card.id).slice(0, 80), link: link, creator: line(card.creator || card.handle, 60), hook: line(card.hook || firstLine(w), LIMITS.hook), said: said, picture: s(o.thumb || card.thumb).slice(0, 500), first_frame: sn.frame, behaviour: actsOf(sn, w), seconds: sn.sec} : null,
-      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more, card && sn.broll && !mute && o.make !== 'photo' ? {broll: sn.broll} : {}, card && !mute && o.make !== 'photo' ? {broll_mode: o.scene === true ? 'in_scene' : 'classic'} : {});
+      wear: wearOf(o.wear), wearPic: o.wearPic === true}, more, card && sn.broll && !mute && o.make !== 'photo' ? {broll: sn.broll} : {}, card && !mute && o.make !== 'photo' ? {broll_mode: o.scene === true ? 'in_scene' : 'classic'} : {},
+      /* 31 Dec 2026: how many B-rolls the person chose; without a video to go by the way they are made is said here too */
+      !mute && o.make !== 'photo' && typeof o.rolls === 'number' && o.rolls >= 0 ? {broll_n: Math.round(o.rolls)} : {}, !card && !mute && o.rolls > 0 ? {broll_mode: o.scene === true ? 'in_scene' : 'classic'} : {});
   }
   /* 30 Dec 2026 (Emmanuel: "some of the creators don't even talk"): a saved video with a text on its screen and hardly a word spoken */
   function silent(w) { return !!w && words(w.onscreen) >= 3 && words(w.transcript) < LIMITS.minWords; }
@@ -1059,7 +1061,8 @@ const module = { exports: {} };
     sayTyped: ['You typed your own words. I use exactly those.', 'Du hast eigene Worte getippt. Ich nehme genau die.', 'Escribiste tus propias palabras. Uso exactamente esas.'],
     /* 31 Dec 2026: "no option for me to translate it into my own language ... German, Spanish, Japanese ... or a different language" */
     lgQ: ['In which language?', 'In welcher Sprache?', '¿En qué idioma?'], lgMore: ['Other', 'Andere', 'Otro'], lgFind: ['Any language', 'Jede Sprache', 'Cualquier idioma'],
-    rlQ: ['B-rolls while you talk', 'B-Rolls, während du redest', 'B-rolls mientras hablas'],
+    rlQ: ['How should they look?', 'Wie sollen sie aussehen?', '¿Cómo deben verse?'],
+    rlN: ['How many B-rolls?', 'Wie viele B-Rolls?', '¿Cuántos B-rolls?'], rlNone: ['None', 'Keine', 'Ninguno'], rlTip: ['Best for about {s} s: {n}.', 'Am besten für etwa {s} s: {n}.', 'Lo mejor para unos {s} s: {n}.'], rlSay: ['{n} puts them where they fit your words.', '{n} setzt sie dahin, wo sie zu deinen Worten passen.', '{n} los pone donde encajan con tus palabras.'],
     rlC: ['What I talk about, full screen', 'Worüber ich rede, im ganzen Bild', 'De lo que hablo, a pantalla completa'], rlCS: ['The normal way. You are not in these pictures.', 'Der normale Weg. Du bist auf diesen Bildern nicht zu sehen.', 'Lo normal. Tú no sales en esas imágenes.'],
     rlI: ['What I talk about, next to me', 'Worüber ich rede, neben mir', 'De lo que hablo, a mi lado'], rlIS: ['It appears in your scene. Everyone sees that it is AI.', 'Es taucht in deiner Szene auf. Jeder sieht, dass es KI ist.', 'Aparece en tu escena. Se nota que es IA.'],
     amT: ['Sound like me', 'So wie ich rede', 'Que suene a mí'], amNew: ['{n} learns how you talk, in 2 minutes.', '{n} lernt in 2 Minuten, wie du redest.', '{n} aprende cómo hablas, en 2 minutos.'], amOn: ['On. In your own way of talking.', 'An. So, wie du redest.', 'Sí. Con tu forma de hablar.'], amOff: ['Off. Tap to turn it on.', 'Aus. Tippen zum Einschalten.', 'No. Toca para activarlo.'], amWait: ['{n} is waiting to talk with you.', '{n} wartet auf euer Gespräch.', '{n} espera para hablar contigo.'], amSee: ['How you talk', 'Wie du redest', 'Cómo hablas'],

@@ -181,7 +181,8 @@ async function withInputs(uid: string, jobs: Row[]): Promise<Row[]> {
     }
     /* the person's own photos and voice: pointed at, never copied, so what they delete is gone from here at once */
     j.me = me;
-    if (p.make !== "photo") for (const f of CC.meFiles(me, p.me === false) as { as: string; name: string }[]) { const url = await signedDownload(uid + "/me/" + f.name); if (url) out.push({ name: f.as, url }); }
+    /* 31 Dec 2026: with the close pictures of the scan and the character sheet: one request for all of them */
+    if (p.make !== "photo") { const l = CC.meFiles(me, p.me === false) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     /* night: the place it is filmed in, from the person's own photos of it */
     if (p.make !== "photo") { const l = CC.placeFiles(me, p) as { as: string; name: string }[], at = await signedAll(l.map((f) => uid + "/me/" + f.name)); for (const f of l) { const url = at[uid + "/me/" + f.name]; if (url) out.push({ name: f.as, url }); } }
     if (out.length) j.inputs = out;
@@ -197,16 +198,30 @@ async function dropFiles(paths: string[]): Promise<void> {
   if (!paths.length) return;
   try { const r = await fetch(URL0 + "/storage/v1/object/studio-assistant", { method: "DELETE", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H }, body: JSON.stringify({ prefixes: paths }) }); await r.body?.cancel(); } catch (_e) { /* the store is private either way */ }
 }
+/* 31 Dec 2026: the finished character sheet moves from the errand to the person's own pictures, as a draft: it counts only after they said
+   "That is me" (me_set sheet_ok). -> '' or one plain sentence for the assistant */
+async function sheetIn(uid: string, from: string, notes: unknown): Promise<string> {
+  const name = "sheet-" + rand8() + ".png", r = await fetch(URL0 + "/storage/v1/object/copy", { method: "POST", headers: { apikey: SRK, Authorization: "Bearer " + SRK, ...JSON_H }, body: JSON.stringify({ bucketId: "studio-assistant", sourceKey: from, destinationKey: uid + "/me/" + name }) }).catch(() => null);
+  const ok = !!r && r.ok; await r?.body?.cancel(); if (!ok) return "The picture could not be taken over just now. Send the same answer again in a minute.";
+  await draftIn(uid, name, notes); return "";
+}
+async function draftIn(uid: string, name: string, notes: unknown): Promise<void> {
+  const old = (CC.meOf(await meRow(uid)) as Me).scan; await call("studio_me", { p_uid: uid, p_patch: { scan: { shots: old?.shots || [], sheet: old?.sheet || null, draft: { name, notes: CC.notesOf(notes) } } } });
+  if (old?.draft) await dropFiles([uid + "/me/" + old.draft.name]);
+}
 /* what the page shows: the photos and the sample as links that work for an hour */
 async function meState(uid: string): Promise<Row> {
   const raw = await meRow(uid), m = CC.meOf(raw) as Me;
-  const at = await signedAll(m.photos.concat(m.sample ? [m.sample.name] : [], ...m.places.map((x) => x.photos)).map((n) => uid + "/me/" + n)), of = (n: string) => at[uid + "/me/" + n] || "";
+  const at = await signedAll(m.photos.concat(m.sample ? [m.sample.name] : [], ...m.places.map((x) => x.photos), CC.scanNames(m) as string[]).map((n) => uid + "/me/" + n)), of = (n: string) => at[uid + "/me/" + n] || "";
   return { photos: m.photos.map((n) => ({ name: n, url: of(n) })).filter((x) => x.url), voice: { who: m.who, type: m.type }, sample: m.sample && of(m.sample.name) ? { name: m.sample.name, sec: m.sample.sec, url: of(m.sample.name) } : null,
     used: m.used ? { name: m.used.name, kind: m.used.kind, chosen: m.used.chosen, url: await heard(uid, m.used.path) } : null, place: m.place,
-    places: m.places.map((x) => ({ id: x.id, kind: x.kind, style: x.style, photos: x.photos.map((n) => ({ name: n, url: of(n) })).filter((f) => f.url) })), offer: await offerFor(uid, m) };
+    places: m.places.map((x) => ({ id: x.id, kind: x.kind, style: x.style, photos: x.photos.map((n) => ({ name: n, url: of(n) })).filter((f) => f.url) })), offer: await offerFor(uid, m), talk: m.talk || null,
+    scan: m.scan ? { shots: m.scan.shots.map((x) => ({ ...x, url: of(x.name) })).filter((x) => x.url), sheet: m.scan.sheet && of(m.scan.sheet.name) ? { ...m.scan.sheet, url: of(m.scan.sheet.name) } : null, draft: m.scan.draft && of(m.scan.draft.name) ? { ...m.scan.draft, url: of(m.scan.draft.name) } : null } : null };
 }
 type Voice = { name: string; id: string; about: string; path: string };
-type Me = { photos: string[]; who: string; type: string; sample: { name: string; sec: number } | null; used: { name: string; id: string; kind: string; chosen: boolean; path: string } | null; place: string; places: { id: string; kind: string; style: string; photos: string[] }[]; offer: { list: Voice[]; more: boolean } | null };
+type Me = { photos: string[]; who: string; type: string; sample: { name: string; sec: number } | null; used: { name: string; id: string; kind: string; chosen: boolean; path: string } | null; place: string; places: { id: string; kind: string; style: string; photos: string[] }[]; offer: { list: Voice[]; more: boolean } | null; scan?: Scan | null; talk?: { text: string; sample: string } | null };
+type Sheet = { name: string; notes: Row };
+type Scan = { shots: { k: string; name: string }[]; sheet: Sheet | null; draft: Sheet | null };
 /* a voice to listen to, as a link: only out of the person's own folder */
 async function heard(uid: string, path: string): Promise<string> { return path && path.startsWith(uid + "/") && !path.includes("..") ? (await signedDownload(path)) || "" : ""; }
 async function offerFor(uid: string, m: Me): Promise<Row | null> { return m.offer ? { more: m.offer.more, list: await Promise.all(m.offer.list.map(async (x) => ({ name: x.name, about: x.about, url: await heard(uid, x.path) }))) } : null; }
@@ -335,6 +350,14 @@ async function workFor(uid: string, wait: number, wake = "", o: { send?: string;
     if (l.length || left <= 0 || (video && (r.busy !== true || !had || Date.now() - came > 8000))) {
       if (video) { const p = await passFor(uid, String(video.id)).catch(() => null); video = { title: video.title, state: video.state, open: p?.made && !p.made.error ? CC.passUrl(URL0, p.token) : "" }; }
       const paths = l.flatMap((a) => { const f = ((a.body || {}) as Row).files; return Array.isArray(f) ? (f as Row[]).map((x) => String(x.path || "")).filter((x) => x.startsWith(uid + "/asks/") && !x.includes("..")) : []; });
+      /* 31 Dec 2026: a character sheet is drawn from the person's scan. The photos are pointed at, never copied: a deleted one is not in it */
+      for (const a of l) if (a.kind === "sheet") {
+        const m = CC.meOf(await meRow(uid)) as Me, b = (a.body || {}) as Row, own = uid + "/me/", last = m.scan?.draft || m.scan?.sheet;
+        const f = (CC.scanFiles({ scan: { shots: m.scan?.shots || [] } }) as { as: string; name: string }[]).map((x) => ({ path: own + x.name, mime: "image/jpeg", what: x.as + ": " + CC.SCAN.say[x.as.replace(".jpg", "")] }));
+        if (b.prompt && last) f.push({ path: own + last.name, mime: "image/png", what: "the last sheet, the one that was wrong" });
+        a.body = { ...b, prompt: CC.sheetSay(m, str(b.prompt)), files: f }; paths.push(...f.map((x) => x.path));
+      }
+      for (const a of l) if (a.kind === "talk") a.body = { ...(a.body || {}) as Row, prompt: CC.talkSay() };
       const at = paths.length ? await signedAll(paths) : {};
       for (const a of l) { const p = str((((a.body || {}) as Row).out as Row | undefined)?.path); if (p.startsWith(uid + "/asks/") && !p.includes("..")) at[p] = await signedUpload(p); }      /* a file it makes: where it puts it */
       return CC.workDoc(l, at, { busy: r.busy === true, video, send: o.send || "" }) as Row;
@@ -357,6 +380,11 @@ async function answerFor(uid: string, id: string, o: { answer?: unknown; note?: 
     if (JSON.stringify(c.answer).length > 300_000) return { error: "That answer is too long." }; clean = c.answer;
     const made = str((a.out as Row | null)?.path); if (made && !(await signedDownload(made))) return { error: "The file is not there yet. PUT it at make_file.put_it_at first (ask for work again for a fresh address), then send this answer" };
   } else if (!o.why && !o.note) return { error: "Send answer, note or why." };
+  if (given && a.kind === "sheet") { const e = await sheetIn(uid, str((a.out as Row | null)?.path), (clean as Row).notes); if (e) return { error: e }; }
+  if (given && a.kind === "talk") {
+    const t = CC.talkOf({ text: (clean as Row).sheet, sample: (clean as Row).sample }); if (!t) return { error: "The sheet is too short. Talk with your person first, then write it." };
+    await call("studio_me", { p_uid: uid, p_patch: { talk: t } });
+  }
   const r = await call("studio_ask_answer", { p_uid: uid, p_id: id, p_answer: clean, p_why: given ? null : CC.plainOf(o.why || "", CC.WORKS.why) || null, p_note: CC.plainOf(o.note || "", CC.WORKS.note) || "" });
   if (r === "gone") return { ok: true, note: "Your person stopped this one. Ask for work again." };
   if (!given && !o.why) return { ok: true, note: "Your person sees it. Go on." };
@@ -700,6 +728,8 @@ async function pass(req: Request, token: string, act: string, name = ""): Promis
          careful and refused the whole link (Emmanuel, 30 Dec 2026) */
       if (asks.length && asks.every((a) => a.kind === "pack")) return passOut(200, CC.packDoc(URL0, token, asks.length));
       if (asks.length && asks.every((a) => a.kind === "find")) return passOut(200, CC.packDoc(URL0, token, asks.length, "find"));   /* 31 Dec 2026 */
+      if (asks.length && asks.every((a) => a.kind === "sheet")) return passOut(200, CC.packDoc(URL0, token, asks.length, "sheet"));
+      if (asks.length && asks.every((a) => a.kind === "talk")) return passOut(200, CC.packDoc(URL0, token, asks.length, "talk"));
       return passOut(200, CC.passDoc(URL0, token, { minutes: who.minutes, keyed: who.keyed === true, always, jobs: asks.length ? [] : now1, more: asks.length ? now1.concat(more) : more, asks: asks.length }));
     }
     if (act === "key") {      /* the way for an assistant that cannot sign in the usual way; as often as it asks while its video is open */
@@ -967,13 +997,13 @@ async function app(req: Request): Promise<Response> {
     /* 29 Dec 2026 (late): "You in your videos" (studio/me.js): the photos, the voice, and everything gone again at any time */
     if (b.action === "me_get") return out(req, 200, { me: await meState(me.uid) });
     if (b.action === "me_add") {      /* where one photo or the voice sample goes; it counts only once me_set names it */
-      const ext = String(b.ext || "").toLowerCase(), name = b.what === "voice" ? "voice-" + rand8() + "." + ext : (b.what === "place" ? "place-" : "photo-") + rand8() + ".jpg";
-      if (!(b.what === "voice" ? CC.PERS.sound : b.what === "place" ? CC.PERS.placePhoto : CC.PERS.photo).test(name)) return out(req, 400, { error: "bad_request" });
-      if ((await namesIn(me.uid + "/me/")).length > 45) return out(req, 429, { error: "full" });
+      const ext = String(b.ext || "").toLowerCase(), name = b.what === "voice" ? "voice-" + rand8() + "." + ext : b.what === "sheet" ? "sheet-" + rand8() + ".png" : (b.what === "place" ? "place-" : b.what === "scan" ? "scan-" : "photo-") + rand8() + ".jpg";
+      if (!(b.what === "voice" ? CC.PERS.sound : b.what === "place" ? CC.PERS.placePhoto : b.what === "scan" ? CC.SCAN.photo : b.what === "sheet" ? CC.SCAN.sheet : CC.PERS.photo).test(name)) return out(req, 400, { error: "bad_request" });
+      if ((await namesIn(me.uid + "/me/")).length > 85) return out(req, 429, { error: "full" });
       const url = await signedUpload(me.uid + "/me/" + name); return url ? out(req, 200, { ok: true, name, url }) : out(req, 503, { error: "try_again" });
     }
     if (b.action === "me_set" || b.action === "me_clear") {
-      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null } : {}, here = await namesIn(dir);
+      const now = new Date().toISOString(), dir = me.uid + "/me/", all = b.action === "me_clear", patch: Row = all ? { photos: [], voice: {}, sample: null, used: null, places: [], place: null, offer: null, scan: null, talk: null } : {}, here = await namesIn(dir);
       if (!all && Array.isArray(b.photos)) patch.photos = (b.photos as unknown[]).map(String).filter((n, i, l) => CC.PERS.photo.test(n) && here.indexOf(n) >= 0 && l.indexOf(n) === i).slice(0, CC.PERS.photos).map((name) => ({ name, at: now }));
       if (!all && b.voice && typeof b.voice === "object") { const v = CC.meOf({ voice: b.voice }) as Row; patch.voice = { who: v.who, type: v.type }; }
       if (!all && b.sample !== undefined) {
@@ -987,10 +1017,20 @@ async function app(req: Request): Promise<Response> {
       if (!all && typeof b.pick === "string") { const v = old.offer?.list.find((x) => x.name === b.pick); if (!v) return out(req, 409, { error: "not_there" }); patch.used = { name: v.name, id: v.id, kind: "fitting", chosen: true, path: v.path, at: now }; patch.offer = null; }
       if (!all && b.others === true && old.offer) patch.offer = { ...old.offer, more: true };
       if (!all && (b.used === null || patch.sample !== undefined || (patch.voice && (patch.voice as Row).who !== old.who))) { patch.used = null; patch.offer = null; }      /* another voice from here on */
+      /* 31 Dec 2026: the scan, and the yes or no to the character sheet drawn from it */
+      if (!all && (Array.isArray(b.scan) || typeof b.sheet_ok === "boolean" || typeof b.draft === "string")) {
+        const sc: Scan = { shots: old.scan?.shots || [], sheet: old.scan?.sheet || null, draft: old.scan?.draft || null };
+        if (Array.isArray(b.scan)) sc.shots = ((CC.scanOf({ shots: b.scan }) as Scan | null)?.shots || []).filter((x) => here.indexOf(x.name) >= 0);
+        if (typeof b.draft === "string" && CC.SCAN.sheet.test(b.draft) && here.indexOf(b.draft) >= 0) sc.draft = { name: b.draft, notes: sc.draft?.notes || {} };
+        if (b.sheet_ok === true) { if (!sc.draft) return out(req, 409, { error: "not_there" }); sc.sheet = sc.draft; sc.draft = null; }
+        if (b.sheet_ok === false) { sc.sheet = null; sc.draft = null; }
+        patch.scan = sc.shots.length || sc.sheet || sc.draft ? sc : null;
+      }
+      if (!all && b.talk !== undefined) { patch.talk = b.talk === null ? null : CC.talkOf({ text: b.talk }); if (b.talk !== null && !patch.talk) return out(req, 400, { error: "too_short" }); }   /* pasted by hand, or taken away */
       if (!Object.keys(patch).length) return out(req, 400, { error: "bad_request" });
       const got = CC.meOf(await call("studio_me", { p_uid: me.uid, p_patch: patch })) as Me;
       /* what nothing names any more leaves the store in the same moment */
-      if (all || patch.photos || patch.places || patch.sample !== undefined) await dropFiles(here.filter((n) => all || (got.photos.indexOf(n) < 0 && got.sample?.name !== n && !got.places.some((x) => x.photos.indexOf(n) >= 0))).map((n) => dir + n));
+      if (all || patch.photos || patch.places || patch.sample !== undefined || patch.scan !== undefined) await dropFiles(here.filter((n) => all || (got.photos.indexOf(n) < 0 && got.sample?.name !== n && !got.places.some((x) => x.photos.indexOf(n) >= 0) && (CC.scanNames(got) as string[]).indexOf(n) < 0)).map((n) => dir + n));
       /* a video that waits without a place gets the one that was just added; one that is being made keeps what it has */
       if (patch.places || patch.place) for (const kind of ["food_video", "talk_video"]) { const id = CC.placeFor(got, kind); if (id) await call("studio_job_place", { p_uid: me.uid, p_kind: kind, p_place: id }); }
       return out(req, 200, { ok: true, me: await meState(me.uid) });

@@ -1,3 +1,6 @@
-studio-ai
 studio-mcp
+studio-ai
 ai-media
+knowledge
+knowledge-voice
+tx

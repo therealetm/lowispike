@@ -1140,9 +1140,9 @@
         tickle: [['Hihi, that tickles!', 'Hihi, das kitzelt!', '¡Jiji, me haces cosquillas!'], ['Hahaha, stop it!', 'Hahaha, hör auf!', '¡Jajaja, para!']],
         slow: [['Slow down!', 'Langsam!', '¡Más despacio!'], ['Whoa, easy there', 'Hey, sachte', 'Eh, con calma']],
         thriving: [['I feel amazing today', 'Ich fühl mich heute super', 'Hoy me siento genial'], ['Let us go explore!', 'Lass uns was entdecken!', '¡Vamos a explorar!']],
-        ok: [['That feels nice', 'Das tut gut', 'Qué agradable'], ['A bit of water would help', 'Ein Schluck Wasser wär gut', 'Un poco de agua me vendría bien']],
-        weak: [['That meal made me wobbly', 'Das Essen macht mich wackelig', 'Esa comida me dejó flojita'], ['Something green next?', 'Als Nächstes was Grünes?', '¿Algo verde después?']],
-        tired: [['So sleepy...', 'So müde...', 'Qué sueño...'], ['A glass of water, please?', 'Ein Glas Wasser, bitte?', '¿Un vaso de agua, por favor?']]
+        ok: [['That feels nice', 'Das tut gut', 'Qué agradable'], ['You smell like lunch', 'Du riechst nach Mittagessen', 'Hueles a almuerzo']],
+        weak: [['I am a bit wobbly', 'Ich bin etwas wackelig', 'Me tambaleo un poco'], ['Is that food?', 'Ist das Essen?', '¿Es comida?']],
+        tired: [['So sleepy...', 'So müde...', 'Qué sueño...'], ['Five more minutes', 'Noch fünf Minuten', 'Cinco minutos más']]
     };
     function petLine() {
         const now = Date.now(); st.pets = (st.pets || []).filter(t => now - t < 2200); st.pets.push(now);

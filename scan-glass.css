@@ -527,3 +527,51 @@ html .b3-cam.b3-cam.b3-cam.b3-pick.b3-man .b3-cbot.b3-cbot { top: calc(env(safe-
 html .b3-cam.b3-cam.b3-pick.b3-man .b3-cmsg.b3-cmsg { display: none !important; }
 /* the result on the Scan page reads from the top, under the page name, like the rest of the page (not a card pinned to the bottom) */
 html .b3-cam.b3-cam.b3-pick .ss-card { top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: 0; align-items: flex-start; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+
+/* ===== bento: the barcode scanner in the app's box style (1 Jan 2027, the owner: "the live scanner ... is completely horrible. It still has the old
+   designs, bugs, Ghost in the Shell, and it should be in the bento box style, aligned with our whole app"). Solid dark ground (never the
+   world behind it), rounded squares, one colour per box, one photo button at a time, the paused and "camera is off" states as one box
+   with one big button. ===== */
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc { background: #050505 !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc:not(.live) .b3-frame, html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc:not(.live) .b3-shade, html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing .b3-frame { display: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-ctitle { padding: 13px 16px; border-radius: 16px; font-size: 17px; font-weight: 800; background: #101212 !important; border: 1px solid rgba(139,203,255,.4); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-torch { border-radius: 14px; background: #101212 !important; border: 1px solid rgba(255,208,115,.5); color: #ffd073; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbot { gap: 8px; padding: 12px 8px 8px !important; border-radius: 24px; background: #0a0b0b !important; border: 1px solid rgba(255,255,255,.14) !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-chint { padding: 2px 8px 4px; font-size: 17px; font-weight: 700; color: #fff; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > button { --k: #8bcbff; min-height: 84px; border-radius: 18px; font-size: 15px; font-weight: 750; gap: 8px;
+    border: 1px solid color-mix(in srgb, var(--k) 46%, rgba(255,255,255,.12)) !important; box-shadow: none !important;
+    background: radial-gradient(125% 96% at 20% -14%, color-mix(in srgb, var(--k) 26%, transparent), transparent 68%), #121414 !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > button svg { width: 28px; height: 28px; color: var(--k); }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > :is(.b3-snapb, .sj-photo) { --k: #ffb866; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > .b3-focusb { --k: #c59bff; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > .b3-focusb[aria-pressed=true] { background: color-mix(in srgb, var(--k) 38%, #121414) !important; border-color: var(--k) !important; }
+/* one photo button: Snap while the camera reads, the phone's camera otherwise; where the box above already offers it, not twice */
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.live:not(.held):not(.snapped) .sj-photo, html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc:is([data-st=denied], [data-st=nocam], [data-st=camerr]) .sj-photo { display: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .ss-liverow, html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .ss-liverow .ss-chip { width: 100%; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .ss-liverow .ss-chip { min-height: 56px; justify-content: center; border-radius: 18px; font-size: 16px; font-weight: 750; color: #fff; border: 1px solid rgba(94,234,212,.5) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: radial-gradient(125% 96% at 20% -14%, rgba(94,234,212,.24), transparent 68%), #121414 !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .ss-liverow .ss-chip svg { width: 22px; height: 22px; color: #5eead4; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .ss-liverow .ss-chip .ss-count { min-width: 28px; height: 28px; border-radius: 9px; font-size: 15px; background: rgba(94,234,212,.22); }
+/* paused, or no camera: one box, one big button */
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc:not(.live):not(.sj-typing) .b3-cmsg { top: calc(env(safe-area-inset-top, 0px) + 72px); bottom: calc(var(--b3-cbot-top, 220px) + 8px); padding: 0 12px; display: flex; align-items: center; justify-content: center; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing .b3-cmsg { display: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox { --k: #5eead4; width: 100%; max-width: 520px; padding: 26px 16px 16px; border-radius: 24px; text-align: center; border: 1px solid color-mix(in srgb, var(--k) 46%, rgba(255,255,255,.12)) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: radial-gradient(60% 1.5px at 50% 0, color-mix(in srgb, var(--k) 72%, #fff), transparent), radial-gradient(125% 96% at 20% -14%, color-mix(in srgb, var(--k) 26%, transparent), transparent 68%), #101212 !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox::before, html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox::after { display: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cic { width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px; color: var(--k); background: color-mix(in srgb, var(--k) 20%, #121414) !important; border: 1px solid color-mix(in srgb, var(--k) 50%, transparent) !important; box-shadow: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cic svg { width: 32px; height: 32px; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox > b { font-size: 24px; line-height: 1.2; font-weight: 800; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox > small { display: block; margin-top: 6px; font-size: 16px; line-height: 1.4; color: #c9d6d3; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cbtn { flex: none !important; width: 100%; height: auto; min-height: 58px; border-radius: 18px !important; font-size: 18px; font-weight: 800; box-shadow: none !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cbtn.pri { color: #04211f !important; background: linear-gradient(135deg, #7ff5e2, #2dd4bf) !important; border: 0 !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cbtn.ghost { min-height: 50px; font-size: 16px; color: #fff !important; background: #181b1b !important; border: 1px solid rgba(255,255,255,.18) !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc[data-st=livepause] .b3-cbox .b3-cbtn.ghost { display: none; }   /* the photo is the box right below */
+/* typing the number: a box of its own, the field as wide as the page, a square button */
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing .sj-untype { min-height: 48px; border-radius: 14px; font-size: 16px; background: #181b1b; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing .sg-xrow.sg-xrow { display: none !important; }   /* the old X lay on top of the check arrow: the number could not be sent */
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing .b3-cbot { padding: 12px !important; border-color: rgba(139,203,255,.46) !important; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing #b3BcF .input { min-height: 58px; border-radius: 16px !important; font-size: 20px; }
+html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc.sj-typing #b3BcF .b3-go { width: 58px; height: 58px; border-radius: 16px !important; color: #04211f !important; background: linear-gradient(135deg, #7ff5e2, #2dd4bf) !important; }
+@media (max-width: 350px) { html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > button { font-size: 13.5px; } html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-ctitle { font-size: 14px; padding: 13px 10px; } html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox > b { font-size: 21px; } }
+@media (max-height: 620px) { html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .sj-row > button { min-height: 68px; } html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox { padding: 16px 14px 12px; } html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cic { width: 48px; height: 48px; margin-bottom: 8px; } html.b3-camon:root:root body .b3-cam.b3-cam.b3-cam.sj.b3-livebc .b3-cbox .b3-cbtns { margin-top: 12px; } }

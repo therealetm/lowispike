@@ -81,9 +81,9 @@
        field (#b3BcF, same submit) inside the dock, so the number can be typed without leaving the camera, with or without permission.
        Look: scan-glass.css, block "sj". */
     const SJ_TX = {
-        en: { bcT: 'Type the number under the barcode', nmT: 'Type what you ate or want to check', type: 'Type number', photo: 'Phone camera', cam: 'Back to camera', row: 'Camera tools' },
-        de: { bcT: 'Tippe die Nummer unter dem Strichcode', nmT: 'Tippe, was du gegessen hast oder prüfen willst', type: 'Nummer tippen', photo: 'Handy-Kamera', cam: 'Zurück zur Kamera', row: 'Kamera-Werkzeuge' },
-        es: { bcT: 'Escribe el número bajo el código de barras', nmT: 'Escribe lo que comiste o quieres comprobar', type: 'Escribir número', photo: 'Cámara del móvil', cam: 'Volver a la cámara', row: 'Herramientas de cámara' }
+        en: { bcT: 'Type the number under the barcode', nmT: 'Type what you ate or want to check', type: 'Type number', photo: 'Take a photo', cam: 'Back to camera', row: 'Camera tools' },
+        de: { bcT: 'Tippe die Nummer unter dem Strichcode', nmT: 'Tippe, was du gegessen hast oder prüfen willst', type: 'Nummer tippen', photo: 'Foto machen', cam: 'Zurück zur Kamera', row: 'Kamera-Werkzeuge' },
+        es: { bcT: 'Escribe el número bajo el código de barras', nmT: 'Escribe lo que comiste o quieres comprobar', type: 'Escribir número', photo: 'Hacer foto', cam: 'Volver a la cámara', row: 'Herramientas de cámara' }
     };
     const SJ_IC = {
         type: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M7.5 14h9"/></svg>',
@@ -115,8 +115,9 @@
         const snap = cam.querySelector('#b3Snap'), focus = cam.querySelector('#b3Focus');
         const type = mk('sj-type', SJ_IC.type, T.type); type.setAttribute('data-sj', 'type');
         const photo = mk('sj-photo', SJ_IC.photo, T.photo); photo.setAttribute('data-b3', 'livephoto');
-        if (snap) row.appendChild(snap);
-        row.appendChild(type); row.appendChild(photo);
+        /* 1 Jan 2027: one way to take a photo at a time. While the camera reads it is Snap (this very picture), paused or without the camera it is
+           the phone's own camera (scan-glass.css, block "bento") */
+        row.appendChild(type); if (snap) row.appendChild(snap); row.appendChild(photo);
         if (focus) row.appendChild(focus);
         if (hint && hint.parentElement === bot) bot.insertBefore(row, hint.nextSibling); else bot.insertBefore(row, bot.firstChild);
         const back = mk('sj-untype', SJ_IC.back, T.cam); back.setAttribute('data-sj', 'untype');

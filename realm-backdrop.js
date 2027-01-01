@@ -57,7 +57,9 @@
     /* the full-screen camera (not the one inside the herb world) counts as the Scan page, whatever tab lies under it */
     function scanCam() {
         const c = D.getElementById('b3Cam');
-        return !!(c && H.classList.contains('b3-camon') && c.classList.contains('rw-scan') && !(c.closest && c.closest('#spWorld')));
+        /* 1 Jan 2027 (the owner: "Ghost in the Shell"): the barcode scanner and the shopping scanner stand on their own dark ground. With the world behind
+           them, the companion swam through the paused scanner's card and tiles */
+        return !!(c && H.classList.contains('b3-camon') && c.classList.contains('rw-scan') && !c.classList.contains('b3-livebc') && !c.classList.contains('b3-shop') && !(c.closest && c.closest('#spWorld')));
     }
     function state() {
         const sliding = [];

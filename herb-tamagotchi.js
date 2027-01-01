@@ -61,7 +61,10 @@ function ackStage(i){i=Math.max(0,Math.min(C.stages.length-1,parseInt(i,10)||0))
 function clearPending(upTo){herbKeys().forEach(k=>{try{const q=cache.get(k)||JSON.parse(localStorage.getItem(k)||'null');if(!q||typeof q!=='object'||q.evoFrom==null||+q.evoFrom>=upTo)return;delete q.evoFrom;cache.set(k,q);localStorage.setItem(k,JSON.stringify(q));}catch(e){}});}
 function current(now){const s=state(),p=readPrefs(),m=T.model(s,p,now);if(m.index>(p.highestStage||0)){p.highestStage=m.index;savePrefs(p);}return{s,p,m};}
 const usedKey='lowi.herb.voice.v3:'+scope();const used=new Set();try{JSON.parse(sessionStorage.getItem(usedKey)||'[]').forEach(l=>used.add(l));}catch(e){}
-function lineFor(page,m,moment){let line=T.nextLine(page,[...used],{model:m,moment,dim:m.dim,lang:['en','de','es'][lang()]});
+/* 1 Jan 2027: one voice everywhere. Her lines come from her-needs-core.js TX; the old plant lines below are only for a page without it */
+const NOW_STATE={water:'ate',vitamin:'ate',bloom:'ate',sunlight:'ate',cheer:'ate',dance:'moved'};
+function lineFor(page,m,moment){const H=window.LowiHerNeedsCore;if(H&&H.line){const s=H.line(NOW_STATE[moment]||'fine',['en','de','es'][lang()],{recent:[...used].slice(-5)});if(s){used.delete(s);used.add(s);return s;}}
+ let line=T.nextLine(page,[...used],{model:m,moment,dim:m.dim,lang:['en','de','es'][lang()]});
  if(!line)return'';used.add(line);try{sessionStorage.setItem(usedKey,JSON.stringify([...used]));}catch(e){}return line;}
 let seq=0,screen=null,evolution=null,lastSignature='',homeLine='',roomLine='',tapCount=0,taps=[],effectTimer=0,previousXP=null,refreshQueued=false,lastPage='home',focusBefore=null,overflowBefore='';
 /* Wardrobe layers (Oct 14). Drawn relative to the body (centre 130/faceY, rx=r, ry=r+9) so every item sits right at all six stages. */

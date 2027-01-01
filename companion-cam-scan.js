@@ -43,7 +43,7 @@
         });
     }
     function dress(cam) {
-        const row = cam && cam.querySelector('.sj-row'); if (!row || row.querySelector('.sj-her')) return;
+        const row = cam && cam.querySelector('.sj-row'); if (!row || row.querySelector('.sj-her') || cam.classList.contains('b3-livebc')) return;   /* 1 Jan 2027: not on the barcode scanner (one job per screen); the Studio's cameras keep it */
         const T = TX[lang()], b = D.createElement('button'); b.type = 'button'; b.className = 'sj-b sj-her';
         b.setAttribute('aria-label', T[1]); b.innerHTML = ICON + '<span>' + T[0] + '</span>';
         b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); go(); });

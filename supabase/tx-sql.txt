@@ -1,1 +1,1 @@
-supabase/tx/studio_usage_20270101.sql
+supabase/tx/studio_usage_day_20270101.sql

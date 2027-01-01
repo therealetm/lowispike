@@ -6516,8 +6516,19 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 
 **Status:** Accepted (the owner's measured report, 1 Jan 2027: "the app must never present an unmeasured number as a fact", "never start a job silently into a known wall").
 
-- **Measured, not official:** 6 clips in one request, 10 in a rolling hour, and a limit for 7 days whose size nobody publishes. 43 clips and 432 seconds went through before the first refusal, so the app says "more than 40 clips have gone through in one week" and never a size. The 45 seconds of Free are called our own estimate.
+- **Measured, not official:** 6 clips in one request, 10 in a rolling hour, and a limit for 7 days whose size nobody publishes. More than 40 clips went through in one week before the first refusal, so the app says "more than 40 clips have gone through in one week" and never a size. The 45 seconds of Free are called our own estimate.
 - **Every clip that arrives is written down** (`studio_clip_log`: time, seconds, plan), also a part of a talking video that did not fit. It stays counted when the video is deleted or the clip is made once more. Clips that never reach the app are not known here; the page behind the box says so.
 - **A refused week is a pause:** "Paused: weekly video limit reached", with the earliest moment room can come back (the oldest known clip turns seven days old), or the plain sentence that nobody knows. No spinner, no bar that moves. One message goes out. Ten minutes after that moment without a word the button to tell the assistant is there. A clip that arrives more than ten minutes after the refusal ends the pause.
 - **Before the yes:** how many of this hour's clips are used, how many still go through first, when it goes on, the rounds of six, and a full week. Only for Power; Free keeps its seconds. While clips are made, the round of six has its own bar.
 - Open: whether the week counts clips or seconds. If that is measured one day, `WEEKS` and the words `vsP`, `wkP` in `studio/connect-core.js` change together.
+
+## 1 Jan 2027: Clips from other chats count too
+
+**Status:** Accepted (the owner: most of his clips are made directly in his assistant's chats, the Studio counted only its own jobs; "make reported usage actually move the meter").
+
+- **The assistant reports, the app counts.** One more address, `/usage`, behind every link it already has and with its key, and the tool `usage_report`: the time and the seconds of each finished clip. It is told so on every look for work, so nobody has to paste anything. A report counts in the hour and in the seven days exactly like a clip of a job; said twice is counted once.
+- **Totals of a day** are taken too, when it knows the sum but not every time. They fill up what is known already and never count a clip twice. Their time is the start of that day, so "at the earliest" stays true.
+- **A week refused in another chat** is shown as the same pause.
+- **The box says where the number comes from:** "{c} of them made in [the assistant] outside this app."
+- **No number of finished videos per week.** "At least 20 videos of a minute" would need 1,200 seconds in a week; only the clips were measured, not that many seconds. It waits until it is known whether the week counts clips or seconds.
+- The owner's own totals were entered once through the same door with a key that can do only this and ends by itself. They stand in no file.

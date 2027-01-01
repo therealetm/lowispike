@@ -11,10 +11,11 @@ function shelf(plan, hour, L) { const src = R('studio/ai-shelf.js'), a = src.ind
 function card(plan, sec, hour) { const src = R('studio/plan.js'), a = src.indexOf('  function hour()'), b = src.indexOf('  D.addEventListener(');
   return new Function('W', 'C', 'P0', 'esc', 'L', `var asked = 1, X = {}; function now() { return Date.now(); } function t(k, o) { o = o || {}; o.n = C.HELPER.name; return C.t(k, L, o); } function lead(s) { return s; } function get() { return P0; } function known() { return true; } function load() {} function day() { return ''; } function barHTML() { return ''; }` + src.slice(a, b) + '; return {card: cardHTML, line: lineHTML};')({ StudioShelf: { hour: () => hour || null } }, C, plan, x => String(x), 'en'); }
 
+/* 1 Jan 2027, night: out, how many were reported from other chats */
 test('the last seven days: every clip that arrived on the chosen plan, one more with each one', () => {
-  const p = C.planOf({ more: true, used: [], clips: clips(USED, true).concat(clips([[2, 99]], false)) }, NOW); assert.deepEqual(p.seven, { n: 4, sec: 45 });
-  const q = C.planOf({ more: true, used: [], clips: clips(USED.concat([[0, 9]]), true) }, NOW); assert.deepEqual(q.seven, { n: 5, sec: 54 }); assert.equal(C.usedOf([], null, NOW, q.clips).hour.n, C.usedOf([], null, NOW, p.clips).hour.n + 1);
-  assert.equal(C.planOf({ more: true, used: [] }, NOW).seven, null, 'an older server: nothing is claimed'); assert.deepEqual(C.planOf({ more: false, used: [], clips: clips(USED, true) }, NOW).seven, { n: 0, sec: 0 }, 'Free does not see the clips of Power');
+  const p = C.planOf({ more: true, used: [], clips: clips(USED, true).concat(clips([[2, 99]], false)) }, NOW); assert.deepEqual(p.seven, { out: 0, n: 4, sec: 45 });
+  const q = C.planOf({ more: true, used: [], clips: clips(USED.concat([[0, 9]]), true) }, NOW); assert.deepEqual(q.seven, { out: 0, n: 5, sec: 54 }); assert.equal(C.usedOf([], null, NOW, q.clips).hour.n, C.usedOf([], null, NOW, p.clips).hour.n + 1);
+  assert.equal(C.planOf({ more: true, used: [] }, NOW).seven, null, 'an older server: nothing is claimed'); assert.deepEqual(C.planOf({ more: false, used: [], clips: clips(USED, true) }, NOW).seven, { out: 0, n: 0, sec: 0 }, 'Free does not see the clips of Power');
 });
 test('before anything starts: 0 of about 10 this hour and the seven days; the size of the week is never named', () => {
   for (const l of LANGS) { const t = shelf(C.planOf({ more: true, used: [], clips: [] }, NOW), null, l); assert.ok(t.includes(C.t('usHn', l, { d: 0, a: 10 })), t); assert.ok(t.includes(C.t('wkH', l)) && t.includes(C.t('wkN', l, { c: 0, s: 0 })) && t.includes(C.t('wkP', l, { n: C.HELPER.name })), t); assert.ok(!/45/.test(t), t); }

@@ -41,7 +41,7 @@ test('three slots a day, Berlin time: breakfast 07:30, lunch 12:30, dinner 18:30
   assert.equal(N.dueSlot(Date.parse('2026-10-26T22:00:00Z')), null);
 });
 
-test('every dish is a Recipe Book recipe with the "ja" verdict and a real photo the app already ships', () => {
+test('every dish is a Recipe Book recipe with the "ja" verdict, and no painted picture is left', () => {
   const book = recipeBook(), img = foodImg();
   assert.ok(all().length >= 21, 'at least a week of each meal');
   for (const s of Object.keys(N.SLOTS)) assert.ok(N.MENU[s].length >= 7, s + ' has a week of dishes');
@@ -49,7 +49,8 @@ test('every dish is a Recipe Book recipe with the "ja" verdict and a real photo 
   for (const d of all()) {
     assert.equal(book[d.r], 'ja', d.r + ' must be a ja recipe');
     const id = N.bookId(d.r);
-    assert.ok(fs.existsSync(path.join(ROOT, 'fy-img', id + '.webp')) || /^data:image\/webp;base64,/.test(img[id] || ''), d.r + ' has a photo (' + id + ')');
+    /* changed 1 Jan 2027: the painted pictures are gone from the app and the robot is off (robot_off_20270101.sql): no dish may name a painted one */
+    assert.ok(!fs.existsSync(path.join(ROOT, 'fy-img', id + '.webp')) && !img[id], d.r + ' has no painted picture (' + id + ')');
     assert.match(N.photoFile(d.r), /^meal-nb-[a-z0-9_]{4,74}\.webp$/);
     assert.ok(!seen.has(d.r), d.r + ' only once'); seen.add(d.r);
   }

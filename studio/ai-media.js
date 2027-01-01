@@ -229,6 +229,8 @@
        page lies over the dish's own page (its Back then closes the Studio and the dish is there again). It takes the same way as one of
        your own meals: with its foods known nothing is read, without them the photo is read */
     if (o && (o.photo || o.src)) { fd.back = !!o.back; bring(o); }
+    /* 1 Jan 2027: a recipe without a picture: its name and its foods are enough, the assistant makes the pictures of it */
+    else if (o && o.title && (o.steps || []).length) { fd.back = !!o.back; fd.bare = true; fd.title = String(o.title).slice(0, 80); fd.steps = o.steps.slice(0, 6).map(String); paintFood(); }
   }
   function free() { var m = W.StudioMember; return !!(m && m.ok && m.ok() === false); }   /* known to be no member of the Creator Studio */
   /* what is on the plate, written by hand: while the photo is being read, when it could not be read, and for everyone without the Creator Studio */
@@ -269,17 +271,17 @@
       h += '<div class="am-plate bx-t bx-top bx-k-amber">' + (FD.wait ? '<img class="am-src" alt="" src="' + esc(FD.wait) + '">' : '') + '</div><p class="note" role="status">' + esc(ft('taking')) + '</p>';
     } else {
       h += (FD.food ? '<div class="am-plate bx-t bx-top bx-k-amber">' + '<img class="am-src" alt="" src="' + (FD.cut || asUrl(FD.food)) + '">' + (busy ? '' : '<button class="btn" data-am="ffood">' + esc(MEALS && MEALS.length ? ft('otherM') : t('otherFood')) + '</button>') + '</div>'
-          : busy ? '' : MEALS && MEALS.length ? mealsBox() : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
+          : busy || FD.bare ? '' : MEALS && MEALS.length ? mealsBox() : '<button type="button" class="am-pickf bx-t bx-top bx-high bx-k-amber" data-am="ffood"><i class="bx-i" aria-hidden="true">' + DISH + '</i><b>' + esc(t('pickFood')) + '</b><small>' + esc(ft('sub')) + '</small></button>') +
         (FD.busy === 'plan' ? '<p class="note" role="status">' + esc(t('reading')) + '</p>' : '') +
         (FD.food && !busy && (FD.busy === 'plan' || FD.hand) ? (FD.unread && FD.busy !== 'plan' ? '<p class="note">' + esc(ft('unread')) + '</p>' : '') + plateBox() : FD.steps.length && !busy ? '<section class="am-parts bx-t bx-k-green"><h2>' + esc(FD.title) + '</h2><p class="note">' + esc(ft('order')) + '</p><div class="f-pls">' + FD.steps.map(function (s, i) { return '<button type="button" class="pl-chip" data-am="sdel" data-i="' + i + '" aria-pressed="true">' + (i + 1) + '. ' + esc(s) + '\u00a0✕</button>'; }).join('') + '</div>' + (FD.via === 'gemini' ? '<p class="note">' + esc(t('viaG')) + '</p>' : '') + '</section>' : '') +
         (busy ? jobCard(j) : '') +
         (j && j.err ? '<p class="am-err" role="alert">' + esc(FC().why(j.err, L)) + '</p>' : FD.stopped ? '<p class="am-err" role="alert">' + esc(ft('eStopped')) + '</p>' : '') +
         /* 29 Dec 2026, later (Emmanuel: the on-phone video "is like a storyboard", the real one is made by the person's own assistant):
            the first button hands the plate to the assistant in two taps (studio/handoff.js), the storyboard is the second button */
-        (FD.food && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioPlan ? W.StudioPlan.lineHTML(W.StudioPlan.get().more ? W.StudioConnectCore.PLAN.food : W.StudioConnectCore.PLAN.sec) : '') + (W.StudioMe ? W.StudioMe.card() : '') : '') +
-          '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>' : '') +
+        ((FD.food || FD.bare) && FD.steps.length && !busy && FD.busy !== 'plan' ? (HO() ? '<button class="btn pri" data-am="vmuse"' + (FD.asking ? ' disabled' : '') + '>' + esc(ft('withHelper', {n: HO().name()})) + '</button><p class="note am-who">' + esc(ft('withHelperS', {n: HO().name()})) + '</p>' + (W.StudioPlan ? W.StudioPlan.lineHTML(W.StudioPlan.get().more ? W.StudioConnectCore.PLAN.food : W.StudioConnectCore.PLAN.sec) : '') + (W.StudioMe ? W.StudioMe.card() : '') : '') +
+          (FD.bare ? '' : '<button class="btn' + (HO() ? '' : ' pri') + '" data-am="vmake">' + esc(ft(HO() ? 'board' : 'boardOnly')) + '</button><p class="note am-who">' + esc(ft('cost', {more: free() ? '' : ft('costMore')})) + '</p>') : '') +
         /* 30 Dec 2026: the button that makes the video comes first, what the Creator Studio adds stands under it */
-        (free() && FD.food && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '');
+        (free() && (FD.food || FD.bare) && !busy ? '<p class="note">' + esc(ft('guest')) + '</p><button class="btn" data-am="vin">' + esc(ft('signIn')) + '</button>' : '');
     }
     /* what the assistant has or sent back: one row each, the same page as the hand-off */
     var asked = (FD.jobs || []).filter(function (x) { return x.kind === 'food_video' && x.state !== 'posted'; });
@@ -316,7 +318,7 @@
     (o.photo ? Promise.resolve(o.photo) : fetch(o.src).then(function (r) { if (!r.ok) throw new Error('photo'); return r.blob(); })).then(function (bl) { if (FD !== fd) return; return takeFood(bl, m).then(function () { fd.bring = false; fd.wait = ''; if (FD === fd) paintFood(); }); })
       .catch(function () { if (FD !== fd) return; fd.bring = false; fd.wait = ''; paintFood(); S.toast(ft('mealNo'), {kind: 'err'}); });
   }
-  function chooser() { var fd = FD; if (fd.ac) { fd.ac.abort(); fd.ac = null; } freeUrls(fd); fd.food = ''; fd.big = ''; fd.cut = ''; fd.title = ''; fd.steps = []; fd.spots = null; fd.box = null; fd.job = null; fd.out = null; fd.busy = ''; fd.plate = ''; fd.hand = false; fd.unread = false; fd.stopped = false; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; }
+  function chooser() { var fd = FD; if (fd.ac) { fd.ac.abort(); fd.ac = null; } freeUrls(fd); fd.bare = false; fd.food = ''; fd.big = ''; fd.cut = ''; fd.title = ''; fd.steps = []; fd.spots = null; fd.box = null; fd.job = null; fd.out = null; fd.busy = ''; fd.plate = ''; fd.hand = false; fd.unread = false; fd.stopped = false; paintFood(); fd.el.querySelector('.vbody').scrollTop = 0; }
   function pickFood() { pick().then(function (f) { if (f) return takeFood(f); }); }
   /* m: a posted meal. With its foods known there is nothing left to read; with only its name, the name stands in the field */
   function takeFood(f, m) {
@@ -355,12 +357,12 @@
   function HO() { return W.StudioHandoff && W.StudioConnect && W.StudioConnect.jobSend ? W.StudioHandoff : null; }
   function loadJobs() { var CN = W.StudioConnect, fd = FD; if (!CN || !CN.jobList || !fd) return; CN.jobList().then(function (r) { if (FD !== fd || !r.ok) return; fd.jobs = r.jobs; paintFood(); }); }
   function askFood() {
-    var fd = FD, ho = HO(), me = W.StudioMe; if (!ho || !fd.food || !fd.steps.length || fd.asking) return;
+    var fd = FD, ho = HO(), me = W.StudioMe; if (!ho || !(fd.food || fd.bare) || !fd.steps.length || fd.asking) return;
     /* 29 Dec 2026, night: the person's own photos and voice go along (studio/me.js). It asks only for what is missing; null = they went back */
     fd.asking = true; paintFood();
     (me ? me.ready() : Promise.resolve({alone: false})).then(function (r) {
       fd.asking = false; if (FD !== fd) return; paintFood(); if (!r) return;
-      ho.open({make: function () { return toBlob(fd.cut || asUrl(fd.food)).then(function (bl) { var b = {kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: true}; if (r.alone) b.me = false; return W.StudioConnect.jobSend(b, {'food.jpg': bl}); }); },
+      ho.open({make: function () { if (fd.bare) { var n = {kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: false}; if (r.alone) n.me = false; return W.StudioConnect.jobSend(n, {}); } return toBlob(fd.cut || asUrl(fd.food)).then(function (bl) { var b = {kind: 'food_video', title: fd.title, steps: fd.steps, bite: false, photo: true}; if (r.alone) b.me = false; return W.StudioConnect.jobSend(b, {'food.jpg': bl}); }); },
         onClose: loadJobs, onGone: loadJobs});
     });
   }

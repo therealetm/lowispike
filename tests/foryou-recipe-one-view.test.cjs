@@ -52,6 +52,7 @@ test('the recipe screen picture falls back to the For You photo, and it keeps th
   assert.ok(html.includes(`(r.note ? '<div class="sh-heads p2-heads p2-up"`));
   const core = require(path.join(__dirname, '..', 'inspo-core.js'));
   const I = core.fileImg ? core : (global.LowiInspoCore || core);
-  if (I && I.fileImg) assert.equal(I.fileImg('rb_espresso_cottage_cream_cups'), 'fy-img/rb_espresso_cottage_cream_cups.webp');
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'fy-img', 'rb_espresso_cottage_cream_cups.webp')));
+  /* changed 1 Jan 2027 (the owner: "Don't use them ever again. Remove them all"): the painted pictures are gone; a new one shows as soon as its file is in (eat-pics.js) */
+  const P = require('../eat-pics.js'); for (const id of Object.keys(P.OLD)) assert.equal(I.fileImg(id), P.src(P.OLD[id]), id);
+  assert.ok(!fs.existsSync(path.join(__dirname, '..', 'fy-img')) || fs.readdirSync(path.join(__dirname, '..', 'fy-img')).every(f => !/^rb_/.test(f)), 'no painted picture is left');
 });

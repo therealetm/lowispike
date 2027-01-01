@@ -140,7 +140,7 @@ async function knowledge() {
     const r = await sb("video_recipes?select=item,url,thumb,rec&state=eq.ok&order=made_at.desc&limit=200"); const rows = r.ok ? await r.json() : [];
     for (const x of rows) {
       const e = x?.rec?.en, d = x?.rec?.de; if (!e || !e.n) continue;
-      const t = ["recipe: " + clip(e.n, 80) + (d?.n ? " / " + clip(d.n, 80) : ""), "ingredients: " + clip((e.ing || []).map((i: { n?: string }) => i?.n || "").join(", "), 300), "in the app: Kitchen > Cook"].join(" | ");
+      const t = ["recipe: " + clip(e.n, 80) + (d?.n ? " / " + clip(d.n, 80) : ""), "ingredients: " + clip((e.ing || []).map((i: { n?: string }) => i?.n || "").join(", "), 300), "in the app: Community > For You"].join(" | ");
       cook.push({ k: "a cooking video with its recipe in the app, not shared by a member", t, id: "", url: /^https:\/\//.test(String(x.url || "")) ? clip(x.url, 400) : "", plat: "tiktok", label: clip(e.n, 90), kind: "fy", img: img(x.thumb), vid: true });
     }
   } catch (_e) { /* no recipes yet */ }

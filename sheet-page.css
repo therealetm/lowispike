@@ -23,7 +23,7 @@ html:root:root:root:root body .r2-ov.r2-page .r2-sh > .r2-shb { width: 100%; max
 /* a soft band under the Back button: rows scrolling up fade out before they reach it */
 html:root:root:root:root body .r2-ov.r2-page::after { content: ""; position: absolute; z-index: 5; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 62px);
   pointer-events: none; background: linear-gradient(180deg, var(--ld-bg, #040a18) 55%, transparent); }
-html:root:root:root:root body .r2-ov.r2-page.full::after { display: none; }
+html:root:root:root:root body .r2-ov.r2-page.full:not(.ek-ov):not(.p2-nopic)::after { display: none; }
 /* the sticky header band some sheets carry (.pf-hd) has no card to sit on any more */
 html:root:root:root:root body .r2-ov.r2-page .r2-sh > .pf-hd { background: none !important; }
 /* Back: top left, the round glass back of the design system (the same spot and size as bottom-close.css .lw-bx) */

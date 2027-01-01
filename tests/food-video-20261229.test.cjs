@@ -131,7 +131,7 @@ test('food-video: not signed in: the page says what signing in adds and offers i
   const UI = R('studio/ai-media.js');
   assert.match(UI, /signed\(\)\.then\(function \(ok\) \{ if \(FD === fd && !ok\) \{ fd\.guest = true; paintFood\(\); \} \}\);/);
   /* 30 Dec 2026 (DECISIONS.md "the Creator Studio has no AI of its own"): the note is for everyone who is not in the Creator Studio, and its button shows what the Creator Studio is. Before: "Sign in (free)", the sign-in page. */
-  assert.match(UI, /\(free\(\) && FD\.food && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
+  assert.match(UI, /\(free\(\) && \(FD\.food \|\| FD\.bare\) && !busy \? '<p class="note">' \+ esc\(ft\('guest'\)\) \+ '<\/p><button class="btn" data-am="vin">'/);
   assert.match(UI, /if \(k === 'vin'\) return W\.StudioMember && W\.StudioMember\.sheet \? W\.StudioMember\.sheet\('ai'\) : door\(\);/); assert.match(R('studio/food-video.js'), /if \(!sb\) \{ noIn = true; return Promise\.resolve\(null\); \}/);
   assert.match(C.t('guest', 'en', { n: 'Ana' }), /^In the Creator Studio, Ana reads the photo and speaks the words for you\.$/); for (const l of C.LANGS) assert.ok(C.t('plateQ', l).endsWith('?'), 'without it the question is asked: ' + l);
 });

@@ -23,7 +23,7 @@ function boot(store) {
 test('the three new bars are in the list, each with the usual order its own file draws', () => {
   const by = n => B.BARS.find(b => b.name === n);
   assert.deepStrictEqual(by('dock').ids, ['foryou', 'home', 'widgets', 'studio']); assert.strictEqual(by('dock').sel, '#rdDock .rd-tabs');
-  assert.deepStrictEqual(by('rooms').ids, ['days', 'kitchen', 'move', 'cycle']); assert.strictEqual(by('rooms').sel, '#rdWard3 .w3-tabs');
+  assert.deepStrictEqual(by('rooms').ids, ['days', 'kitchen', 'move'], '1 Jan 2027: three tabs, the cycle is a page of Today'); assert.strictEqual(by('rooms').sel, '#rdWard3 .w3-tabs');
   assert.deepStrictEqual(by('studio-top').ids, ['swipe', 'me', 'dl', 'school']); assert.ok(by('studio-top').only.test('/studio/') && !by('studio-top').only.test('/index.html'));
   /* the usual orders are the ones drawn: a change in one of these files must come here too */
   const dock = [...R('redesign-p1.js').match(/<div class="rd-tabs" role="tablist">(.*?)<\/div>/)[1].matchAll(/data-rd="(\w+)"/g)].map(m => m[1]);

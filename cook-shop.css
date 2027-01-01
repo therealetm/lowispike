@@ -25,6 +25,8 @@ html body .cs-pair .cs-btn {
   transition: transform .15s ease, box-shadow .2s ease; white-space: nowrap; width: auto !important; margin: 0 !important; flex: none;
 }
 html body .cs-pair .cs-btn > span { color: inherit !important; }
+/* 1 Jan 2027: both buttons stay inside a small phone (the German words are long) */
+@media (max-width: 360px) { html body .cs-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; } html body .cs-pair .cs-btn { min-width: 0 !important; padding-left: 6px !important; padding-right: 6px !important; gap: 6px !important; font-size: 15px !important; } }
 html body .cs-pair .cs-btn svg { width: 20px; height: 20px; flex: none; color: inherit; stroke: currentColor; }
 html body .cs-pair .cs-btn:active { transform: scale(.97); }
 html body .cs-pair .cs-btn:focus-visible { outline: 2px solid var(--cs-accent); outline-offset: 3px; }

@@ -80,11 +80,12 @@ test('Eat today: three of the app\'s own recipes with their own photos, by what 
     const html = R('index.html');
     const bookId = n => 'rb_' + String(n).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '');
     const names = [...html.slice(html.indexOf('const RECIPE_BOOK = ['), html.indexOf('const FOOD_IMG')).matchAll(/n:"([^"]+)"/g)].map(m => bookId(m[1]));
-    const imgLine = html.split('\n').find(l => l.startsWith('const FOOD_IMG = {'));
+    const P = require('../eat-pics.js'), imgLine = html.split('\n').find(l => l.startsWith('const FOOD_IMG = {'));
     for (const k of Object.keys(X.FOODS)) {
         const id = X.FOODS[k].id;
         assert.ok(names.indexOf(id) >= 0, id + ' is a recipe of the book');
-        assert.ok(imgLine.indexOf('"' + id + '":"data:') >= 0, id + ' has its own photo');
+        /* changed 1 Jan 2027: the painted pictures are gone; each idea has its place for a new one (eat-pics.js), until then the page shows its food icon */
+        assert.ok(P.OLD[id], id + ' has a place for its new picture'); assert.ok(imgLine.startsWith('const FOOD_IMG = {};'));
         assert.strictEqual(X.FOODS[k].n.length, 3); assert.strictEqual(X.FOODS[k].t.length, 3);
     }
     for (const ph of X.PHASES.concat([''])) for (let i = 0; i < 9; i++) {

@@ -99,11 +99,11 @@ test('open(fuel) from the tutorial or other code opens the same kitchen (changed
     assert.deepStrictEqual(p.calls, ['kitchen']);
 });
 
-test('the one Food orb (until 1 Jan 2027: Kitchen; all-bubbles circle) opens the Food room, never openAt on an old door (changed 29 Nov 2026)', () => {
+test('the one Kitchen orb (all-bubbles circle) opens the Kitchen, never openAt on an old door (changed 29 Nov 2026)', () => {
     const p = page();
     const a = p.B.actions('fuel');
-    assert.deepStrictEqual(p.plain(a.map(x => x.id + '=' + x.label)), ['buy-kitchen=Essen']);
-    assert.match(SRC, /id: 'buy-kitchen', label: T\('Food', 'Essen', 'Comida'\), icon: 'cook', run: \(\) => \{ shop\(\); \}/, 'the orb runs shop()');
+    assert.deepStrictEqual(p.plain(a.map(x => x.id + '=' + x.label)), ['buy-kitchen=Küche']);
+    assert.match(SRC, /id: 'buy-kitchen', label: T\('Kitchen', 'Küche', 'Cocina'\), icon: 'cook', run: \(\) => \{ shop\(\); \}/, 'the orb runs shop()');
     assert.strictEqual(p.B.shop(), true);
     assert.deepStrictEqual(p.calls, ['kitchen']);
     assert.ok(!p.calls.some(c => /^at:|^store:/.test(c)), 'never the old supermarket');

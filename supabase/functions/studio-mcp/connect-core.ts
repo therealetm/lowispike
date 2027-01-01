@@ -1808,7 +1808,8 @@ const module = { exports: {} };
     var sig = s(a.sig).replace(/\s+/g, ' ').trim().slice(0, 600); if (sig) out.signature = sig;
     /* 30 Dec 2026 (night): a text the person confirmed in the picker: the preview is spoken with exactly these words */
     var pk = a.pick ? pickFrom(a.pick, {payload: {scripts: more.scripts || a.scripts || [], pick: a.pick, lang: lang}}) : null; if (pk) out.pick = pk;
-    if (!food) out.look = out.look.replace(' The same plate and the same dish as in food.jpg.', ' One plate and one dish (' + title + ') in all of them.');
+    /* 1 Jan 2027: a dish without a photo (a recipe, the dish of the day): no text may point at a picture that is not there */
+    if (!food) { out.look = out.look.replace(' The same plate and the same dish as in food.jpg.', ' One plate and one dish (' + title + ') in all of them.'); var bare = function (x) { return s(x).replace(/ from inputs\/food\.jpg/g, '').replace('the dish from food.jpg', 'the same dish'); }; out.shots = shots = shots.map(function (x) { return Object.assign({}, x, {picture: bare(x.picture)}); }); out.check = out.check.map(function (x) { return Object.assign({}, x, {ask: bare(x.ask)}); }); }
     out.rules = ['THE WORDS ARE A VIRAL TEXT, NOT THE DISH. ' + (sc.length ? 'Pick the one of payload.scripts that suits this person best' : 'Find a relatable viral script with the search') + ' and remix it: translate it into natural spoken ' + LN + ' in the person\u2019s own words, and keep its hook, its order and its ending. About as long as the original, 60 seconds at most.',
         'The spoken words never name the dish, an ingredient, a cooking step or a recipe. Nobody explains the food: it is simply there while the text is spoken. Never make up a script from a formula instead.',
         'Leave out the original creator\u2019s name, handle, brands and places. No diary and no "Day 1, Day 2". No health claims, no promised results.',

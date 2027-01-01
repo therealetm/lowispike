@@ -10,7 +10,7 @@ test('recipe page: the photo comes first, Save recipe sits under the main button
     const s = read('index.html'), a = s.indexOf('function recipeHTML(r){ const b = basket(r)'), fn = s.slice(a, s.indexOf('\nfunction ', a + 10));
     const hero = fn.indexOf("'<div class=\"p2-hero\">'"), save = fn.indexOf('LowiBook.button(r)'), pair = fn.indexOf('LowiCS.pair('), home = fn.indexOf('Probably at home');
     assert.ok(hero > 0 && save > 0 && pair > 0 && home > 0);
-    assert.ok(fn.indexOf("return '<div class=\"p2-hero\">'") > 0, 'nothing above the photo');
+    assert.ok(fn.indexOf("return (r.img ? '<div class=\"p2-hero\">'") > 0, 'nothing above the photo'); assert.ok(fn.includes(": '<div class=\"p2-bare\"></div>')"), '1 Jan 2027: without a picture no empty stage');
     assert.ok(pair < save && save < home, 'Save recipe after Cook it / Shop it, before the lists');
     assert.match(fn, /mybook-save p2-save/);
 });

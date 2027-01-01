@@ -74,7 +74,7 @@ t('24 Dec 2026: one room at a time from the bar; the parked card code (TILES) an
   assert.ok(!/const TILES|function tile\(|w3-tbtn|function setFocus\(/.test(JS), 'the parked cards are removed, not parked');
   assert.match(JS, /const roomHTML = k => '<section class="w3-room"'/, 'the section is the room: no card, no title in a box');
   assert.match(JS, /if \(slot && embOn\(k\)\) \{/, 'the room on screen is docked');
-  assert.ok(!/w3-back|data-w3a="unfocus"/.test(JS), 'no back arrow on a room: the bar switches');
+  assert.ok(!/data-w3a="unfocus"/.test(JS), 'no back arrow on a room: the bar switches'); assert.ok(JS.includes("k === 'cycle' ? '<button type=\"button\" class=\"w3-back\" data-w3b>'"), '1 Jan 2027: only the cycle, a page of Today, has one');
   assert.match(JS, /undock\(\); room = k; body\.innerHTML = '';/, 'switching gives the old room back before the new one is built');
   assert.match(JS, /if \(isOpen\(\)\) \{ paint\(\); return true; \}/, 'a workout that ends leaves the room where you were');
   const order = JS.match(/const ROOMS = \[([^\]]*)\]/)[1];

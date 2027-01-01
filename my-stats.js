@@ -183,6 +183,11 @@
         if (p.state === 'far') return goal + ' ' + L('At this pace: more than a year.', 'In diesem Tempo: mehr als ein Jahr.', 'A este ritmo: más de un año.');
         return goal + ' ' + L('At this pace: about ', 'In diesem Tempo: etwa ', 'A este ritmo: hacia el ') + dateLong(p.at) + '.';
     }
+    /* 1 Jan 2027 (the owner: exactly three tabs, Today, Kitchen and Gym): the cycle is a page of Today; its door is the last box here, only for who uses it */
+    function cycleHTML() {
+        let on = false; try { on = !!(W.LowiCycleWidget && W.LowiCycleWidget.canShow()); } catch (e) { }
+        return on ? '<button type="button" class="ms-cyc" data-ms="cycle"><span class="ms-cyt"><b>' + esc(L('My cycle', 'Mein Zyklus', 'Mi ciclo')) + '</b><span>' + esc(L('Your days and what does you good', 'Deine Tage und was dir guttut', 'Tus días y lo que te sienta bien')) + '</span></span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' : '';
+    }
     function html() {
         const d = data(), now = Date.now();
         const seg = [['w', L('My week', 'Meine Woche', 'Mi semana')], ['m', L('My month', 'Mein Monat', 'Mi mes')]]
@@ -191,6 +196,7 @@
             '<section class="ms-past"><div class="ms-seg" role="tablist" aria-label="' + esc(L('Show the week or the month', 'Woche oder Monat zeigen', 'Ver la semana o el mes')) + '">' + seg + '</div>' +
             '<div class="ms-view ms-v-' + view + '">' + (view === 'm' ? monthHTML(d, C.monthView(d, now)) : weekHTML(C.weekView(d, now))) + '</div></section>' +
             /* a word from another room (say()): the last thing in the room, held just above the tab bar while it shows (my-stats.css) */
+            cycleHTML() +
             (top && top.until > now ? '<p class="ms-status ms-top-note on" role="status"><span>' + esc(top.t) + '</span></p>' : '');
     }
 
@@ -226,6 +232,7 @@
         if (a === 'view') return setView(b.dataset.v, e.detail === 0);
         if (a === 'xp') { try { W.LowiRanking.openXp(b); } catch (x) { } return; }
         if (a === 'do') return act(b.dataset.k);
+        if (a === 'cycle') return room('cycle');
     }
     /* 25 Dec 2026: a word from another room that sent the person here (the Cycle room after "Hide the Cycle page": before, the
        frame jumped to Today without a word). One note held above the tab bar, in every view, gone after 12 seconds. */

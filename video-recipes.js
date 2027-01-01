@@ -119,10 +119,10 @@
     /* the recipe's page. cook: what "Cook it" does (the Kitchen gives it); without it the video is the main button */
     function open(id, cook) {
       var x = get(id), R = W.LowiR2; if (!x || !R || !R.sheet) return false; css();
-      var ov = R.sheet(html(x, typeof cook === 'function'), { full: true, cls: 'vr-ov' }); if (R.xBottom) R.xBottom(ov);
+      var ov = R.sheet(html(x, typeof cook === 'function' || !!W.LowiCook), { full: true, cls: 'vr-ov' }); if (R.xBottom) R.xBottom(ov);
       ov.addEventListener('click', function (e) {
         var b = e.target && e.target.closest && e.target.closest('[data-vr]'); if (!b) return;
-        if (b.getAttribute('data-vr') === 'cook') { R.close(ov); cook('vr:' + x.id); return; }
+        if (b.getAttribute('data-vr') === 'cook') { if (typeof cook === 'function') { R.close(ov); cook('vr:' + x.id); } else W.LowiCook.open(asRecipe(x)); return; }   /* 1 Jan 2027: from For You too: cook-slides.js */
         var p = post('vr-' + x.id) || { url: x.url, meta: {} };
         if (W.LowiTikTok && W.LowiTikTok.open && W.LowiTikTok.open(p, b)) return;
         try { W.open(x.url, '_blank', 'noopener'); } catch (er) { }

@@ -9,8 +9,8 @@ test('every dish of the Kitchen can be bought: known things, real amounts; only 
   for (const id of Object.keys(E.A)) { const l = X.needs(id, RX); if (X.READY.includes(id)) { assert.strictEqual(l, null); continue; } assert.ok(l.length, id); for (const [k, q] of l) { assert.ok(X.P[k], id + ': ' + k); assert.ok(q > 0 && q < 1001, id + ': ' + k + ' ' + q); } }
   assert.ok(X.TWO.concat(Object.keys(X.N)).every(id => E.A[id]));
 });
-test('every thing has a pack, a price, a part of the shop, a symbol and a name in three languages', () => {
-  for (const [k, p] of Object.entries(X.P)) { assert.ok(p[0] > 0 && p[2] > 0 && p[2] < 10, k); assert.ok('vmfdxzh'.includes(p[3]), k); assert.ok(p[4], k); const n = p[5] || RX.I[k]; assert.ok(n && n.slice(0, 3).every(x => x && x.length <= 34), k); for (const l of [0, 1, 2]) if (p[3] !== 'h') assert.ok(X.amount({ size: p[1], packs: 2 }, l), k); }
+test('every thing has a pack, a price, a part of the shop and a name in three languages', () => {
+  for (const [k, p] of Object.entries(X.P)) { assert.ok(p[0] > 0 && p[2] > 0 && p[2] < 10, k); assert.ok('vmfdxzh'.includes(p[3]), k); const n = p[4] || RX.I[k]; /* 1 Jan 2027, night: no stand-in symbols any more */ assert.ok(n && n.slice(0, 3).every(x => x && x.length <= 34), k); for (const l of [0, 1, 2]) if (p[3] !== 'h') assert.ok(X.amount({ size: p[1], packs: 2 }, l), k); }
   assert.strictEqual(X.amount({ size: 'g500', packs: 2 }, 0), '2 \u00d7 500\u00a0g'); assert.strictEqual(X.amount({ size: 'pc', packs: 1 }, 1), '1 Stück'); assert.strictEqual(X.amount({ size: 'l15', packs: 1 }, 1), '1,5\u00a0l');
 });
 test('a week is a week: as many portions as meals, whole packs, more people need more', () => {
@@ -36,7 +36,7 @@ test('ticks last as long as the list, then it starts fresh; rubbish in the memor
 });
 test('words in three languages, short and plain; prices are called estimates; no server, no points, nothing by itself', () => {
   for (const [k, v] of Object.entries(X.S)) { assert.ok(v.length === 3 && v.every(Boolean), k); for (const x of v) assert.ok(x.length <= 180 && !/!|\u2014/.test(x), k + ': ' + x); } assert.match(X.S.est[0], /estimates/);
-  assert.doesNotMatch(code, /fetch\(|setInterval|functions\/|\bxp\b|localStorage/i); assert.match(code, /s\.health\.eatShop = x/); assert.strictEqual(X.PICS, false); assert.match(R('docs/SHOP-PICTURES.md'), new RegExp('only when all ' + Object.keys(X.P).length + ' are there')); for (const k of Object.keys(X.P)) assert.ok(R('docs/SHOP-PICTURES.md').includes('`' + k + '`'), k);
+  assert.doesNotMatch(code, /fetch\(|setInterval|functions\/|\bxp\b|localStorage/i); assert.match(code, /s\.health\.eatShop = x/); /* 1 Jan 2027, night: every photo counts as soon as it is in */ assert.match(R('docs/SHOP-PICTURES.md'), /shows in the app as soon as it is in/); for (const k of X.HAVE) assert.ok(fs.existsSync(path.join(__dirname, '../fy-img/shop', k + '.webp')), k); for (const k of Object.keys(X.P)) assert.ok(R('docs/SHOP-PICTURES.md').includes('`' + k + '`'), k);
 });
 test('the first next meal is a dish of the list', () => {
   const p = prof(DAY, 'strict'), ids = list(DAY).dishes.map(d => d.id); for (let d = 1; d < 29; d++) for (const h of [8, 12, 16, 19]) { const n = E.next(p, Date.UTC(2027, 0, d, h), { who: { age: 30 } }); assert.ok(ids.includes(n.alt.id), n.alt.id); }

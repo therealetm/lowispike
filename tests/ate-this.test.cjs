@@ -116,7 +116,7 @@ test('markup: the pair, the cook-along end with I just ate this as the main butt
 test('wiring: included after one-sheet.css, cached offline, cook end, swipe right and the plan use it', () => {
     assert.match(HTML, /one-sheet\.css\?v=[^"]+">\s*<!--[^>]*-->\s*<link rel="stylesheet" id="ateCss" href="ate-this\.css\?v=[^"]+">\s*<script src="ate-this\.js\?v=[^"]+"><\/script>/);
     const sw = read('sw.js'); assert.match(sw, /"ate-this\.css", "ate-this\.js"/);
-    assert.match(HTML, /i >= n \? \(window\.LowiAte \? LowiAte\.doneNav\(r\)/);
+    assert.match(read('cook-slides.js'), /s\.k === 'done'\) return W\.LowiAte && C\.r\.n \? W\.LowiAte\.doneNav\(C\.r\)/); /* 1 Jan 2027, night: the carousel's last slide. Before: index.html ckPaint */
     assert.match(HTML, /dir === "right" && window\.LowiAte\) LowiAte\.offer\(id\)/);
     assert.match(HTML, /LowiAte\.extraBtn\(r\.id\)/); assert.match(HTML, /LowiAte\.planHTML\(d\)/);
     assert.match(read('ate-this.css'), /\.ate-bar \{[^}]*position: fixed/);

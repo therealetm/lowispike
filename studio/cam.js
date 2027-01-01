@@ -103,7 +103,7 @@
     wideHint: ['The small window is your YouTube video: wide, without text. Drag it wherever you like.', 'Das kleine Fenster ist dein YouTube-Video: breit, ohne Text. Zieh es, wohin du willst.', 'La ventana pequeña es tu vídeo de YouTube: ancho, sin texto. Arrástrala donde quieras.'],
     ytDrag: ['Drag the picture up or down: that part goes on YouTube', 'Zieh das Bild hoch oder runter: dieser Teil kommt auf YouTube', 'Arrastra la imagen arriba o abajo: esa parte va a YouTube'],
     pageA: ['Which video', 'Welches Video', 'Qué vídeo'], pagesHint: ['Swipe for your YouTube video', 'Wisch für dein YouTube-Video', 'Desliza para tu vídeo de YouTube'],
-    hideT: ['Hide text', 'Text weg', 'Sin texto'], hideTA: ['Hide text: your videos are saved without it', 'Text weg: Deine Videos werden ohne ihn gesichert', 'Sin texto: tus vídeos se guardan sin él'], showT: ['Show text', 'Text zeigen', 'Ver texto'], showTA: ['Show text again', 'Text zeigen, wie vorher', 'Ver texto otra vez'],
+    hideT: ['Hide text', 'Text weg', 'Sin texto'], hideTA: ['Hide text: your videos are saved without it', 'Text weg: Deine Videos werden ohne ihn gesichert', 'Sin texto: tus vídeos se guardan sin él'], hidden: ['Text is off. “Show text” on the right brings it back.', 'Text ist aus. „Text zeigen“ rechts holt ihn zurück.', 'Sin texto. «Ver texto» a la derecha lo trae de vuelta.'], showT: ['Show text', 'Text zeigen', 'Ver texto'], showTA: ['Show text again', 'Text zeigen, wie vorher', 'Ver texto otra vez'],
     both: ['Save both', 'Beide sichern', 'Guardar los 2'], bothOk: ['Both videos are shared', 'Beide Videos sind raus', 'Los dos vídeos están listos'],
     ttOn: ['Text on', 'Text an', 'Texto sí'], ttOff: ['Text off', 'Text aus', 'Texto no'], ttA: ['The hook on the TikTok video. Tap to switch it on or off', 'Der Hook im TikTok-Video. Tippen zum An- oder Ausschalten', 'El gancho en el vídeo de TikTok. Toca para ponerlo o quitarlo'],
     ytCopied: ['Your hook is copied: paste it as the YouTube title', 'Dein Hook ist kopiert: füg ihn als YouTube-Titel ein', 'Tu gancho está copiado: pégalo como título de YouTube'],
@@ -174,7 +174,7 @@
       '<div class="cm-off" id="cmOff" hidden><button type="button" class="cm-on" data-cm="camon">' + ic('cam') + '<b>' + esc(t('camOff')) + '</b></button><small>' + esc(t('camOffS')) + '</small><p class="cm-err" id="cmErr" hidden></p></div>' +
       '<canvas class="cm-ov" id="cmOv" hidden aria-hidden="true"></canvas>' +
 
-      '<div class="cm-text" id="cmText"><div class="cm-tx" id="cmTx" role="textbox" tabindex="0" aria-label="' + esc(t('textA')) + '"></div></div>' +
+      '<div class="cm-text" id="cmText"><div class="cm-tx" id="cmTx" role="textbox" tabindex="0" aria-label="' + esc(t('textA')) + '"></div><button type="button" class="cm-txx" data-cm="hide" id="cmTxX" hidden aria-label="' + esc(t('hideTA')) + '">' + ic('x') + '</button></div>' +
       '</div>' +
       '<div class="cm-top"><button type="button" class="cm-ib" data-cm="close" aria-label="' + esc(t('close')) + '">' + ic('x') + '</button><span class="cm-pill" id="cmPill" hidden></span>' +
       '<span class="cm-tr"><button type="button" class="cm-q" data-cm="q" id="cmQ" hidden></button>' +
@@ -265,9 +265,21 @@
      long hook starts at the 8 % line instead of climbing to the top edge. The same place as in the photo and the videos (drawHook). */
   function placeText() {
     var bx = TXT && TXT.parentNode; if (!bx || !STAGE) return;
-    if (RT.edit) { bx.style.top = ''; return; }
+    offX(bx); if (RT.edit) { bx.style.top = ''; return; }
     var sh = STAGE.clientHeight, th = TXT.getBoundingClientRect().height; if (!(sh > 0)) return;
     bx.style.top = (CC.hookMid(sh, th) / sh * 100).toFixed(2) + '%';
+  }
+  /* 1 Jan 2027, night (Emmanuel, with the camera open: "where's the button to turn off the AI text ... put it there"): an X at the corner of the
+     text itself does what Hide text in the rail does. Not while filming, typing, or when there is no text. */
+  function offX(bx) {
+    var x = $('cmTxX'); if (!x) return; x.hidden = !(ST.text && ST.ttx !== false && !RT.writing && !RT.edit && !RT.rec && !RT.take && !RT.review); if (x.hidden) return;
+    var b = bx.getBoundingClientRect(), r = TXT.getBoundingClientRect(), vw = W.innerWidth || 390;
+    x.style.left = Math.round(Math.min(r.right, vw - 46) - b.left) + 'px'; x.style.top = Math.round(r.top - b.top - 6) + 'px';
+  }
+  /* the YouTube window the creator moved stays where it is; only when a longer text reaches under it, it is shown a little smaller above the text, and without room there at its first place, low on the left */
+  function offText(tp, h, low) {
+    if (WDRAG || RT.edit || RT.take || ST.ttx === false || !ST.text || !TXT) return null; var r = TXT.getBoundingClientRect(); if (!(r.height > 0) || tp >= r.bottom || tp + h <= r.top - 4) return null;
+    var free = r.top - 6 - low; return free >= 78 ? {h: Math.min(h, free), top: Math.min(tp, r.top - 6 - Math.min(h, free))} : {};
   }
   /* 16 Dec 2026: opened inside the app (studio-frame.js) the frame already starts under the status bar, and the phone tells the
      page inside the frame the same safe area again, so everything at the top sat one status bar too low. What is still covered
@@ -406,7 +418,7 @@
     if (k === 'shorter') return newText({shorter: true});
     if (k === 'lang') { var ls = ['en', 'de', 'es'], nx = ls[(ls.indexOf(accLang()) + 1) % 3], a = A(); if (a && W.StudioAcc) { W.StudioAcc.update(a.id, {lang: nx}); } paint(); return newText({lang: nx}); }
     if (k === 'edit') return editOn();
-    if (k === 'hide') { ST.ttx = ST.ttx === false; keep(); return paint(); }
+    if (k === 'hide') { ST.ttx = ST.ttx === false; keep(); if (!ST.ttx) hint(t('hidden'), 3600); return paint(); }
     if (k === 'style') return styleOpen();
     if (k === 'look') { ST.look = b.dataset.v; keep(); paint(); return; }
     if (k === 'col') { ST.color = b.dataset.v; keep(); paint(); return; }
@@ -916,7 +928,7 @@
     var al = t(pg ? 'ytDrag' : 'pipA'); if (WIDE.getAttribute('aria-label') !== al) WIDE.setAttribute('aria-label', al);
     if (g) fitWide(pg);
   }
-  var PIP_W = 0.58;
+  var PIP_W = 0.58, WDRAG = false;
   function pipBox(vw, vh, w) { w = Math.max(140, Math.min(vw - 12, w)); return {w: w, h: w * 9 / 16}; }
   function fitWide(pg) {
     var vw = W.innerWidth || 390, vh = W.innerHeight || 844, w;
@@ -929,9 +941,12 @@
       var p = ST.pip, b = pipBox(vw, vh, p ? p.s * vw : Math.min(300, PIP_W * vw)); w = b.w;
       WIDE.style.width = Math.round(w) + 'px';
       /* 31 Dec 2026: never under the buttons at the top */
-      if (p) { var tp = $('cmPill'), low = tp && !tp.hidden ? tp.getBoundingClientRect().bottom + 8 : 0; WIDE.style.left = Math.round(p.x * Math.max(0, vw - b.w)) + 'px'; WIDE.style.top = Math.round(Math.max(low, p.y * Math.max(0, vh - b.h))) + 'px'; WIDE.classList.add('is-moved'); }
+      if (p) { var tp = $('cmPill'), low = tp && !tp.hidden ? tp.getBoundingClientRect().bottom + 8 : 0; var lx = p.x * Math.max(0, vw - b.w), ty = Math.max(low, p.y * Math.max(0, vh - b.h)), of = offText(ty, b.h, low); if (of && !of.h) { WIDE.style.left = WIDE.style.top = ''; WIDE.classList.remove('is-moved'); return sizeWide(w); } if (of) { w = of.h * 16 / 9; lx += (b.w - w) / 2; ty = Math.max(low, of.top); WIDE.style.width = Math.round(w) + 'px'; } WIDE.style.left = Math.round(lx) + 'px'; WIDE.style.top = Math.round(ty) + 'px'; WIDE.classList.add('is-moved'); }
       else { WIDE.style.left = WIDE.style.top = ''; WIDE.classList.remove('is-moved'); }
     }
+    sizeWide(w);
+  }
+  function sizeWide(w) {
     var dpr = Math.min(3, W.devicePixelRatio || 1), cw = Math.min(1280, Math.max(320, Math.round(w * dpr / 2) * 2)), ch = Math.round(cw * 9 / 16);
     if (WIDEC.width !== cw) { WIDEC.width = cw; WIDEC.height = ch; }
   }
@@ -957,7 +972,7 @@
       if (d.k === 'two') { var ids = Object.keys(P); if (ids.length < 2) return; var a = P[ids[0]], b = P[ids[1]], w = d.w * (Math.hypot(a.x - b.x, a.y - b.y) || 1) / d.d0; return place(d.cx - w / 2, d.cy - w * 9 / 32, w); }
       var dx = e.clientX - d.x0, dy = e.clientY - d.y0;
       if (!d.ax) { if (Math.abs(dx) + Math.abs(dy) < 8) return; d.ax = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; }
-      if (!RT.take) return place(d.l + dx, d.t + dy, d.w);
+      if (!RT.take) { WDRAG = true; return place(d.l + dx, d.t + dy, d.w); }
       if (d.ax === 'y') reframe(d, dy);
     });
     var up = function (e) {
@@ -972,7 +987,7 @@
         if (!x.ax) playPause();
         return;
       }
-      if (x.ax) return keep();
+      if (x.ax) { WDRAG = false; fitWide(false); return keep(); }
       var now = Date.now();   /* two taps: small <-> big */
       if (now - lastTap < 340) { lastTap = 0; var v = vwh(), big = x.w < v.w * 0.75, w = big ? v.w * 0.94 : Math.min(300, PIP_W * v.w); place(x.l + x.w / 2 - w / 2, x.t + x.h / 2 - w * 9 / 32, w); keep(); }
       else lastTap = now;

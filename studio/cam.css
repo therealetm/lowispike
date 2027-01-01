@@ -37,6 +37,8 @@ html.st-camone #st,html.st-camone #back{display:none!important}
    (under TikTok's own top bar) and grows downwards: cam.js placeText() sets the top (cam-core hookMid), and drawHook() puts it at
    the same place in the photo and the videos. */
 .cm-text{position:absolute;left:11%;right:11%;top:22%;transform:translateY(-50%);display:block;text-align:center;pointer-events:none;z-index:2}
+.cm-txx{position:absolute;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}.cm-txx[hidden]{display:none}
+.cm-txx svg{box-sizing:border-box;width:30px;height:30px;padding:7px;border-radius:10px;background:rgba(0,0,0,.58);box-shadow:0 0 0 1px rgba(255,255,255,.3)}.cm-txx:active{opacity:.6}.cm-txx:focus-visible{outline:3px solid #fff;outline-offset:-3px;border-radius:12px}
 .cm.is-edit .cm-text{top:calc(env(safe-area-inset-top,0px) + 150px);transform:none}
 .cm-tx{display:inline-block;pointer-events:auto;max-width:100%;text-align:center;font:700 5.38cqw/1.24 -apple-system,"SF Pro Display",system-ui,sans-serif;color:var(--c,#fff);white-space:pre-wrap;overflow-wrap:break-word;outline:none;cursor:text;min-height:1.24em;padding:.1em .2em;border-radius:.3em;-webkit-user-select:text;user-select:text;caret-color:var(--st-gold,#e8bf5e)}
 .cm-tx.cm-l-classic{text-shadow:0 0 .35em rgba(0,0,0,.55),0 0 .07em rgba(0,0,0,.8),0 .04em .08em rgba(0,0,0,.6)}
@@ -208,7 +210,8 @@ html.st-camone #st,html.st-camone #back{display:none!important}
 .cm-rv{position:absolute;left:50%;top:50%;width:min(100vw,100dvh * 9 / 16);height:min(100dvh,100vw * 16 / 9);transform:translate(-50%,-50%);object-fit:cover;background:#000}
 .cm-review .cm-acts{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:1}
 .cm-review .cm-btn:not(.is-gold){background:rgba(28,28,30,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.cm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:8;margin:0;max-width:calc(100vw - 40px);padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;text-align:center}
+.cm-toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);z-index:8;margin:0;max-width:calc(100vw - 40px);padding:8px 14px;border-radius:14px;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font-size:14px;text-align:center;pointer-events:none}
+@media (max-height:740px){.cm-rb-edit{display:none}.cm-rail{gap:5px;padding:8px 4px;transform:translateY(-50%)}.cm-rbi{width:34px;height:34px}.cm-rb svg{width:20px;height:20px}.cm-rb small{font-size:10.5px}}   /* 1 Jan 2027, night: the rail lay over the modes and the heart on a short phone; a tap on the text edits it */
 @media (max-height:620px){
   .cm-rb-edit{display:none}   /* 31 Dec 2026: seven buttons do not fit here; a tap on the text itself opens it as well */
   .cm-rail{gap:4px;padding:7px 4px;transform:translateY(-52%)}.cm-rbi{width:32px;height:32px}.cm-rb svg{width:19px;height:19px}.cm-rb{gap:2px}.cm-rb small{font-size:10px}

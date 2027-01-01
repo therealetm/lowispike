@@ -9,7 +9,7 @@ const CAM = read('cam.js'), CSS = read('cam.css'), SP = read('spoken.js');
 
 test('Hide text: a button in the rail, off the screen and off what is saved, and the way back', () => {
   assert.match(CAM, /rb\('hide', 'noTx', 'hideT', 'hideTA'\)/);
-  assert.match(CAM, /if \(k === 'hide'\) \{ ST\.ttx = ST\.ttx === false; keep\(\); return paint\(\); \}/, 'it stays as it was left');
+  assert.match(CAM, /if \(k === 'hide'\) \{ ST\.ttx = ST\.ttx === false; keep\(\); if \(!ST\.ttx\) hint\(t\('hidden'\), 3600\); return paint\(\); \}/, 'it stays as it was left');
   assert.match(CAM, /function drawOver916\(text\) \{ if \(ST\.ttx === false\) return function \(\) \{ \};/, 'a photo and a B-roll are saved without it too');
   assert.match(CAM, /txt: ST\.ttx !== false/, 'a take starts as the camera stood');
   for (const f of ['editOn', 'useText']) assert.match(CAM, new RegExp('function ' + f + '\\([^)]*\\) \\{ showText\\(\\);'), f + ' brings it back');
@@ -29,4 +29,12 @@ test('the second video never stops the first one', () => {
   const i = SP.indexOf('  function twin('), src = SP.slice(i, SP.indexOf('  function bakeDec(', i));
   assert.match(src, /error: end/); assert.match(src, /catch \(e\) \{ end\(\); \}/); assert.match(src, /\.catch\(end\)/);
   assert.doesNotMatch(src, /rej\(|fail\(/);
+});
+
+/* 1 Jan 2027, night (Emmanuel, with the camera open: "where's the button to turn off the AI text ... put it there") */
+test('an X on the text itself turns it off, and the YouTube window does not lie over the words', () => {
+  assert.match(CAM, /class="cm-txx" data-cm="hide" id="cmTxX" hidden/); assert.match(CSS, /\.cm-txx\{[^}]*width:44px;height:44px/); assert.match(CAM, /hidden: \['[^']+', '[^']+', '[^']+'\]/);
+  const src = /function offText[\s\S]*?\n  \}/.exec(CAM)[0], mk = (top, bottom, st, drag) => new Function('WDRAG', 'RT', 'ST', 'TXT', src + ';return offText')(!!drag, {}, { text: 'x', ttx: true, ...st }, { getBoundingClientRect: () => ({ top, bottom, height: bottom - top }) });
+  assert.equal(mk(214, 350)(104, 100, 103), null, 'free: it stays where it was put'); const a = mk(214, 350)(112, 109, 103); assert.ok(a.h <= 105 && a.top >= 103 && a.top + a.h <= 210, 'a little smaller, above the text'); assert.deepEqual(mk(90, 220)(60, 100, 52), {}, 'no room above: its first place');
+  assert.equal(mk(214, 350, { ttx: false })(200, 109, 103), null); assert.equal(mk(214, 350, {}, true)(200, 109, 103), null, 'never under the finger');
 });

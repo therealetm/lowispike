@@ -27,6 +27,6 @@ test('the card says what is free and what is for members, and it is true', () =>
   assert.match(R('DECISIONS.md'), /Members get four shares/);
 });
 test('only the app\'s own pictures, and they exist', () => {
-  const pics = [...js.matchAll(/'((?:\.\.\/fy-img\/)?[a-z_-]+\.webp)'/g)].map(m => m[1]); /* later that day: the painted dishes are out (the owner: "Don't use them ever again") */ assert.deepStrictEqual(pics, ['school-teacher.webp']); assert.doesNotMatch(js, /fy-img/);
+  const pics = [...js.matchAll(/'((?:\.\.\/fy-img\/)?[a-z_-]+\.webp)'/g)].map(m => m[1]); /* later that day: the painted dishes are out (the owner: "Don't use them ever again") */ /* night: five different real food photos instead of five times the same bowl sign (the owner: "why are there so many images repeating?") */ assert.strictEqual(pics[0], 'school-teacher.webp'); assert.strictEqual(pics.length, 6); assert.strictEqual(new Set(pics).size, 6); for (const f of pics.slice(1)) assert.ok(require('../eat-pics.js').HAVE.includes(f.replace(/^.*\/|\.webp$/g, '')), f);
   for (const f of pics) assert.ok(fs.existsSync(path.join(__dirname, '..', 'studio', f)), f);
 });

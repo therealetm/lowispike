@@ -1,11 +1,10 @@
 /* LOWiSPIKE: cooking as bento boxes (1 Jan 2027). The owner: "the cooking stuff doesn't even look like in the bento style that we've made
    everything to be. So everything you design has to be in the bento box style ... Ideally for an 8-year-old or an 80-year-old." The tray,
-   the boxes and the lit badges come from bento.css; here only what cooking adds (cb-): the recipe page and cook mode (index.html recipeHTML,
-   ckPaint), Shop it (lcRender0); the cwk- rules belong to the Fakeaway week (challenge-week.js), not loaded since 1 Jan 2027. Loaded last of the cooking styles. Nothing moves by itself. */
+   the boxes and the lit badges come from bento.css; here only what cooking adds (cb-): the recipe page and (cooking itself is cook-slides.css) (index.html recipeHTML), Shop it (lcRender0); the cwk- rules belong to the Fakeaway week (challenge-week.js), not loaded since 1 Jan 2027. Loaded last of the cooking styles. Nothing moves by itself. */
 .cb-box{gap:7px}.cb-box .bx-t{padding:14px}.cb-box .bx-t :is(h2,h3,h4,p),.cb-box p{margin:0}
 .cb-box .bx-h h3{font-size:20px!important;font-weight:800!important;color:#fff!important}.cb-box .bx-h>span{font-size:16px;color:#bff6ea}
 .cb-kick{font-size:16px;font-weight:700;color:#ffd9ab}.bx-k-green>.cb-kick{color:#c6f5bb}
-.cb-box .cb-name,.cb-box .p2-cktx{margin:4px 0 0!important;font-size:28px!important;font-weight:800!important;line-height:1.14;letter-spacing:-.02em;color:#fff!important;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.cb-box .cb-name{margin:4px 0 0!important;font-size:28px!important;font-weight:800!important;line-height:1.14;letter-spacing:-.02em;color:#fff!important;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .cb-facts{display:flex;flex-wrap:wrap;gap:2px 7px;margin-top:8px!important;font-size:17px;font-weight:600;line-height:1.35;color:#eef3f6}.cb-facts i{font-style:normal}
 .cb-box .cb-pic{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:46vh;margin:0 0 12px;border-radius:12px;object-fit:cover;object-position:50% 56%}
 .cb-box .cb-say{padding:0 8px 6px;font-size:16px;line-height:1.35;color:#e2e8ec}
@@ -33,12 +32,6 @@ html body .cb-box .cb-pair .cs-btn.cs-shop:not(:only-child){background:rgba(255,
 .cb-how ol{margin:10px 0 0;padding:0;list-style:none}.cb-how li{display:flex;gap:12px;padding:8px 0;font-size:18px;line-height:1.4}.cb-how li>span{flex:1;min-width:0;padding-top:4px}.cb-how .bx-i{width:34px;height:34px;border-radius:10px}
 /* the four small tiles at the end */
 .cb-box .cb-do.cb-do{display:flex;align-items:center;gap:10px;min-height:66px;padding:10px;font:inherit;text-align:left;color:#fff!important}.cb-do b{min-width:0;font-size:16px;font-weight:800;line-height:1.18;overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}.cb-do[aria-pressed=true] .bx-i{background:var(--bx-k);color:#111}
-/* cook mode: one step, one box */
-.p2-ck .p2-ckbody{justify-content:flex-start!important}.cb-step,.p2-done.p2-done{display:block;text-align:left}.cb-step .p2-scene{margin-bottom:8px}.cb-box .p2-done{text-align:center}
-.cb-box .p2-timer{min-height:54px;padding:10px 16px;border:1px solid #ffd9ab;border-radius:14px;color:#ffe9cf;font-size:18px;font-weight:800}.cb-box .p2-timer.rang{background:#ffb866;color:#241a0c}
-.p2-ckov .p2-cknav .bx-btn,.p2-ckov .p2-cknav .r2-btn.r2-btn.r2-btn{min-height:60px;border-radius:14px!important;font-size:19px!important;font-weight:800!important}
-.p2-ckov .p2-cknav .p2-ckb.p2-ckb{flex:none;width:auto;min-width:104px;height:auto;border-radius:14px!important;padding:8px 14px!important}.p2-cknav .p2-ckb svg{width:20px;height:20px}
-.p2-ckov .p2-ckname,.p2-ckov .r3g-hint{font-size:15px;opacity:1;color:#d5dde2}.cb-box .r3g-pic{max-height:34vh;border-radius:12px;margin-bottom:12px}
 /* Shop it: the page and its list */
 #lsCart .lc-body{box-sizing:border-box;max-width:576px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 66px) 8px calc(env(safe-area-inset-bottom,0px) + 32px)}
 #lsCart .cs-x{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 10px);left:calc(env(safe-area-inset-left,0px) + 14px);display:grid;place-items:center;width:46px;height:46px;padding:0;border:1px solid rgba(255,255,255,.42);border-radius:50%;background:#111;color:#fff}#lsCart .cs-x svg{width:18px;height:18px}
@@ -51,12 +44,10 @@ html body .cb-box .cb-pair .cs-btn.cs-shop:not(:only-child){background:rgba(255,
 .cb-off{display:grid;flex:none;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#cfd8de;cursor:pointer}.cb-off svg{width:15px;height:15px}
 .cb-tools:empty{display:none}.cb-tools{display:grid;gap:7px}.cb-tools>*{width:100%!important;margin:0!important;border-radius:14px!important}
 .cb-box button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media (max-width:360px){.cb-box .cb-name,.cb-box .p2-cktx{font-size:24px!important}.cb-ing b{font-size:14px}.cb-ing small{font-size:13px}html body .cb-box .cb-pair .cs-btn.cs-btn{font-size:17px}.cb-box .cb-do.cb-do{gap:8px;padding:8px}.cb-do b{font-size:15px}.cb-box .bx-t{padding:12px}}
+@media (max-width:360px){.cb-box .cb-name{font-size:24px!important}.cb-ing b{font-size:14px}.cb-ing small{font-size:13px}html body .cb-box .cb-pair .cs-btn.cs-btn{font-size:17px}.cb-box .cb-do.cb-do{gap:8px;padding:8px}.cb-do b{font-size:15px}.cb-box .bx-t{padding:12px}}
 /* nothing of Home lies over or shines through Shop it */
 html.on-list #bdBox{visibility:hidden}
 .cb-box .cb-tools>:is(.ss-entry,.gh-entry){display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 14px;border:1px solid color-mix(in srgb,#58b8ff 45%,transparent);background:linear-gradient(160deg,rgba(88,184,255,.16),#101719 70%);box-shadow:none;color:#fff;font:inherit;text-align:left}
 .cb-box .cb-tools .ss-entry>svg,.cb-box .cb-tools .gh-entry-dot{display:grid;place-items:center;box-sizing:border-box;flex:none;width:40px;height:40px;padding:8px;border-radius:12px;background:rgba(88,184,255,.22);color:#cbe8ff;box-shadow:none}
 .cb-box .cb-tools :is(b,small){display:block}.cb-box .cb-tools b{font-size:17px;font-weight:800}.cb-box .cb-tools small{margin-top:2px;font-size:15px;color:#dfe6ea}
 #lsCart::before{content:"";position:fixed;z-index:5;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 62px);background:linear-gradient(180deg,#000 55%,transparent);pointer-events:none}
-/* the app's round Back already goes one step back: the row's own Back keeps no empty place */
-.p2-cknav{position:relative}.p2-ckov .p2-cknav .p2-ckb.lw-bx-src{position:absolute!important;left:0;bottom:0}

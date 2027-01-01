@@ -197,10 +197,10 @@
       '<p class="pw-price"><b>' + esc(mp) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' +
       (day ? '<p class="pw-day">' + esc(tx('day', L).replace('{p}', day)) + '</p>' : '') + '<p class="pw-sep">' + esc(tx('muse1', L)) + '</p><p class="pw-sep">' + esc(tx('muse2', L)) + '</p>';
   }
-  /* the School teacher, and a plain bowl sign on a coloured ground where a dish stands. 1 Jan 2027: the painted dishes are out for good (the owner:
-     "the images that you're using, they suck. Don't use them ever again"); real pictures and the real film come from docs/STUDIO-FILM.md */
-  var PIC = {me: 'school-teacher.webp'};
-  function pic(k) { return PIC[k] ? '<img src="' + PIC[k] + '" alt="" decoding="async">' : '<span class="pp-d d-' + k + '">' + ic('bowl') + '</span>'; }
+  /* the School teacher and five dishes, each a different one (1 Jan 2027, night: "why are there so many images repeating?"): the app's own new
+     food photos (../eat-pics.js). A photo that does not load leaves the coloured ground. The real film comes from docs/STUDIO-FILM.md */
+  var PIC = {me: 'school-teacher.webp', a: '../fy-img/doenerbox.webp', b: '../fy-img/pizza.webp', c: '../fy-img/salmon.webp', d: '../fy-img/burger.webp', e: '../fy-img/pudding.webp'};
+  function pic(k) { return '<span class="pp-d d-' + k + '"><img src="' + PIC[k] + '" alt="" decoding="async" onerror="this.remove()"></span>'; }
   /* ---- the little pictures, drawn here: they show what each tool does, no person and no stranger's video in them ---- */
   function shot(k) {
     var bars = '<i></i><i></i><i></i>', ph = function (c, x) { return '<span class="pp ' + c + '">' + (x || '') + '</span>'; };

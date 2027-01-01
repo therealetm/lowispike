@@ -133,4 +133,4 @@ The file name is the word in front, for example `cauli.jpg`.
 - GitHub, repository `therealetm/lowispike`, new branch **`shop-pictures`**, folder `fy-img/shop-new/`. Only add files there. Do not touch `main`, do not open a pull request. Upload after every 10 pictures.
 - If you cannot reach GitHub: one zip file, `shop-pictures.zip`.
 - If your hourly limit stops you: say which number you got to and go on from there when I write "go on".
-- The app shows them only when all 107 are there: photos and symbols never stand mixed in one list.
+- Every picture shows in the app as soon as it is in, so every 10 count.

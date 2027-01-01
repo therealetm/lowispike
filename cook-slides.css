@@ -1,0 +1,35 @@
+/* cook-slides.css (1 Jan 2027): cooking as a carousel, cook-slides.js. Loaded after cook-bento.css. One card a slide; a step without a photo is big words on a colour */
+/* the whole page is the stage; the app's round Back stands top left, the bar beside it */
+html:root:root:root:root:root body .r2-ov.cks-ov .r2-sh.r2-sh{height:100%!important;max-height:none!important;padding:0!important;overflow:hidden!important;background:#000!important}html:root:root:root:root:root body .r2-ov.cks-ov .r2-sh>.r2-shb{height:100%;max-width:none!important}
+.cks{position:relative;display:flex;flex-direction:column;box-sizing:border-box;height:100%;max-width:min(100%,76vh);margin:0 auto;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:#000;color:#fff}
+.cks-top{display:flex;flex:none;align-items:center;gap:12px;padding:0 12px 10px 72px}.cks-bar{display:flex;flex:1;gap:5px}
+.cks-bar i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.28)}.cks-bar i.done,.cks-bar i.on{background:#fff}
+.cks-x{display:grid;flex:none;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:13px;background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.cks-track{display:flex;flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:0;-webkit-overflow-scrolling:touch}.cks-track::-webkit-scrollbar{display:none}
+.cks-s{position:relative;display:flex;flex:0 0 100%;flex-direction:column;box-sizing:border-box;min-width:0;height:100%;padding:0 8px;scroll-snap-align:center;scroll-snap-stop:always;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cks-pic{flex:1 1 0;min-height:0;overflow:hidden;border-radius:26px;background:#15181b}.cks-pic img{display:block;width:100%;height:100%;object-fit:cover}
+.cks-tx{flex:none;box-sizing:border-box;padding:16px 12px 6px}
+.cks-s :is(h2,p,ul){margin:0}.cks-h.cks-h{font-size:32px;font-weight:800;line-height:1.14;letter-spacing:-.025em;color:inherit;text-wrap:balance;overflow-wrap:break-word}.cks-h.is-mid{font-size:27px}.cks-h.is-long{font-size:23px;line-height:1.22;letter-spacing:-.015em}
+.cks-k{margin-bottom:6px!important;font-size:17px;font-weight:800;color:var(--ck,#ffd9ab)}.cks-sub{margin-top:8px!important;font-size:19px;font-weight:700;line-height:1.3}
+.cks-sw{display:flex;align-items:center;gap:8px;margin-top:10px!important;font-size:19px;font-weight:800;color:#5eead4}
+.c-amber{--ck:#ffb866}.c-green{--ck:#9be38a}.c-pink{--ck:#ff9cc4}.c-blue{--ck:#8bcbff}.c-yellow{--ck:#ffd76a}.c-violet{--ck:#cdaaff}.c-teal{--ck:#6ff0dc}
+/* a slide of words: the card itself is the colour, the words dark and big on it */
+.no-pic::before{content:"";position:absolute;z-index:0;inset:0 8px;border-radius:26px;background:var(--ck,#ffb866)}
+.no-pic .cks-tx{position:relative;display:flex;flex:1;flex-direction:column;justify-content:center;min-height:0;padding:24px 22px;color:#111}.no-pic .cks-k{font-size:19px;color:#111}
+.no-pic .cks-h{font-size:42px;line-height:1.08;letter-spacing:-.035em}.no-pic .cks-h.is-mid{font-size:36px}.no-pic .cks-h.is-long{font-size:29px;line-height:1.16}
+.cks-no{position:absolute;right:20px;top:0;font-size:190px;font-style:normal;font-weight:900;line-height:1;letter-spacing:-.06em;color:rgba(0,0,0,.13);pointer-events:none}
+/* what this step needs: amount and name */
+.cks-n{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px!important;padding:0;list-style:none}.cks-n li{padding:8px 12px;border-radius:11px;background:rgba(255,255,255,.14);font-size:17px;font-weight:600;line-height:1.2}.no-pic .cks-n{margin-top:22px!important}.no-pic .cks-n li{background:rgba(0,0,0,.13);font-size:19px}
+.cks-t{display:flex;align-items:center;gap:10px;min-height:54px;margin:14px 0 0;padding:8px 18px;border:0;border-radius:14px;background:#fff;color:#111;font:inherit;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;text-align:left;cursor:pointer}.cks-t svg{flex:none}.no-pic .cks-t{align-self:flex-start;margin-top:22px;background:#111;color:#fff}.cks-t.run{outline:3px solid #fff;outline-offset:2px}.no-pic .cks-t.run{outline-color:#111}.cks .cks-t.rang{background:#c8142b;color:#fff}
+/* what to put out: a list that may be long, so it scrolls in its own card */
+.is-out .cks-tx{justify-content:flex-start}.is-out .cks-h{flex:none;font-size:32px}.cks-l{flex:1;min-height:0;margin-top:12px!important;padding:0;overflow-y:auto;overscroll-behavior-y:contain;list-style:none}
+.cks-l li{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 0;border-top:1.5px solid rgba(0,0,0,.16);font-size:20px;line-height:1.2}.cks-l li:first-child{border-top:0}.cks-l b{min-width:0;font-weight:800;overflow-wrap:break-word}.cks-l span{flex:0 1 auto;max-width:48%;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.cks-ok{display:grid;place-items:center;width:92px;height:92px;margin-bottom:20px;border-radius:26px;background:#111;color:#6ff0dc}
+.cks-nav{position:relative;display:flex;flex:none;flex-wrap:wrap;gap:8px;box-sizing:border-box;padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}
+.cks-nav .bx-btn,.cks-nav .r2-btn.r2-btn.r2-btn{flex:1 1 0;min-width:0;min-height:60px;margin:0;border-radius:16px!important;font-size:20px!important;font-weight:800!important;line-height:1.15;white-space:normal}
+.cks-live{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.cks button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* a wide screen: the card stays upright in the middle, Back is at the page's own corner */
+@media (min-width:760px){.cks-top{padding-left:14px}}
+@media (max-height:700px){.cks-h.cks-h{font-size:26px}.cks-h.is-mid{font-size:22px}.cks-h.is-long{font-size:19px}.no-pic .cks-h{font-size:33px}.no-pic .cks-h.is-mid{font-size:28px}.no-pic .cks-h.is-long{font-size:24px}.cks-tx{padding:12px 10px 4px}.no-pic .cks-tx{padding:16px 18px}.cks-t{min-height:48px;margin-top:10px;font-size:17px}.cks-n{margin-top:10px!important}.cks-n li{padding:6px 10px;font-size:15px}.cks-l li{padding:8px 0;font-size:18px}.is-out .cks-h{font-size:26px}.cks-no{font-size:130px}.cks-ok{width:68px;height:68px;margin-bottom:12px}}
+@media (min-width:760px) and (min-height:900px){.cks-h.cks-h{font-size:46px}.cks-h.is-mid{font-size:40px}.cks-h.is-long{font-size:34px}.no-pic .cks-h{font-size:66px}.no-pic .cks-h.is-mid{font-size:56px}.no-pic .cks-h.is-long{font-size:46px}.is-out .cks-h{font-size:46px}.cks-l li{padding:16px 0;font-size:28px}.cks-k,.no-pic .cks-k,.cks-sub,.cks-sw,.cks-n li,.no-pic .cks-n li,.cks-t{font-size:25px}.cks-no{font-size:280px}.no-pic .cks-tx{padding:36px 40px}.cks-nav .bx-btn,.cks-nav .r2-btn.r2-btn.r2-btn{min-height:72px;font-size:25px!important}}

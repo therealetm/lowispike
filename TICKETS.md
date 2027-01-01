@@ -479,3 +479,4 @@ His seven mockups are the visual target: frosted teal glass with a glowing edge 
 ## KITCHEN-QUICK — the quick way to talk to the Kitchen, for when it is paid for (1 Jan 2027)
 - **State:** parked. `eat-talk.js` (record, type, receipt photo, bank file) is in the repository and not loaded; `lowi-ai` has the reading (`action: 'eat'`) behind `EAT_ON = false`.
 - **To switch on:** decide who may use it (for example members), set `EAT_ON`, load `eat-talk.js`, give it a box in `eat-kitchen.js`, put Google back into the Kitchen lines of `privacy.html`, and show the limit before the tap.
+- **COOK-PICTURES** (1 Jan 2027, night): step photos arrive on branch `cook-pictures` (`fy-img/steps-new/`), product photos on `shop-pictures` (`fy-img/shop-new/`). Look at each, make webp into `fy-img/steps/` and `fy-img/shop/`, add the numbers to `STEPS` in `eat-pics.js` and the names to `HAVE` in `eat-shop.js`, release.

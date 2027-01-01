@@ -24,5 +24,12 @@
     const sign = id => SIGN[id] || '';
     const src = id => (HAVE.indexOf(id) >= 0 ? 'fy-img/' + id + '.webp' : '');
     const table = () => { const t = {}; Object.keys(OLD).forEach(k => { const s = src(OLD[k]); if (s) t[k] = s; }); return t; };
-    return { HAVE, OLD, OWN, src, sign, own, table };
+    /* ---- 1 Jan 2027, night: a photo for every cooking step (cook-slides.js). STEPS: recipe -> which of its steps have one; a file counts from
+       the moment its number stands here. OLD_STEPS: the seven sets of real photos that were in the app before (steps/<recipe>_<n from 0>.webp),
+       with their number of steps; the painted ones are gone. A number that is missing has no photo: the slide then shows its words, big.
+       The list for the rest: docs/COOK-PICTURES.md */
+    const STEPS = {};
+    const OLD_STEPS = { rb_cabbage_egg_okonomiyaki: 6, rb_frischkaese_pepper_pizza_boats: 6, rb_konjak_sushi_crunch_bowl: 6, rb_nori_smash_burger_stack: 6, rb_parmesan_pizza_crisps: 5, rb_shirataki_carbonara_pull: 6, rb_zucchini_turkey_burger_melt: 6 };
+    const step = (key, i, n) => { const l = STEPS[key]; return l && l.indexOf(i + 1) >= 0 ? 'fy-img/steps/' + key + '-' + (i + 1) + '.webp' : OLD_STEPS[key] === n && i < n ? 'steps/' + key + '_' + i + '.webp' : ''; };
+    return { HAVE, OLD, OWN, STEPS, OLD_STEPS, step, src, sign, own, table };
 });

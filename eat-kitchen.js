@@ -74,13 +74,13 @@
         return { steps: (x.steps || []).map(s => strip(A.stepHtml(s, id, 1, 1))), ing: r.ing.map(e => { const I = F.ITEMS[e[0]] || {}, n = String(I[lg()] || I.en || e[0]).replace(/\s*\([^)]*\)$/, ''); let q = ''; try { q = A.fmt(e[0], e[1]).am; } catch (er) { } return { k: String(n).toLowerCase(), n, q, g: '', e: RX.signFor(I.en || e[0]), p: e[0] === 'salt' ? 0 : .5 }; }) };
     }
     function recipe(id, side) {
-        const a = E.alt(id), P = W.LowiP2; if (!a || !P) return false; const p = prof(); let b = null;
+        const a = E.alt(id), P = W.LowiP2; if (!a || !P) return false; const p = prof(); let b = null, pk = id;   /* pk: the name its step photos carry (docs/COOK-PICTURES.md) */
         if (a.recipe === 'own') b = { steps: RX.steps(id, li()), ing: RX.parts(id, li()).map(x => ({ k: x.n.toLowerCase(), n: x.n, q: x.q, g: '', e: x.e, p: x.p })) };
-        else if (/^faw:/.test(a.recipe)) b = fawRec(a.recipe.slice(4));
-        else { const r = P.rec(a.recipe); if (r) b = { steps: r.steps, ing: r.ing }; }
+        else if (/^faw:/.test(a.recipe)) { pk = 'faw_' + a.recipe.slice(4); b = fawRec(a.recipe.slice(4)); }
+        else { const r = P.rec(a.recipe); if (r) { pk = r.id; b = { steps: r.steps, ing: r.ing }; } }
         if (!b) return false;
         const note = [t('perP', { k: numbers(a) + ' · ' + mins(a.min) }) + '.'].concat(side ? [t('side', { n: side.n[li()] }) + '.'] : [], p.kids ? [t('kids')] : [], p.avoid && p.avoid[0] !== 'none' ? [t('allergy')] : []).join(' ');
-        const rec = { id: 'eat_' + id + '_' + lg(), n: a.n[li()], e: '', img: pic(id), sub: '', note, mins: a.min, extra: '', book: false, r: 'ja', steps: b.steps, ing: b.ing };
+        const rec = { id: 'eat_' + id + '_' + lg(), pk, n: a.n[li()], e: '', img: pic(id), sub: '', note, mins: a.min, extra: '', book: false, r: 'ja', steps: b.steps, ing: b.ing };
         P.register(rec); return P.open(rec.id);
     }
     function youngRecipe(x) {
@@ -189,11 +189,13 @@
     const altSign = id => { try { return W.LowiFoodPics.sign(id) || PLATE; } catch (e) { return PLATE; } };
     const PLATE = '\u{1F37D}\uFE0F', signOf = x => { const q = x.k === 'ok' ? ownTile(x) : E.PICK.filter(y => y.k === x.k)[0]; return q ? q.sign : PLATE; };
     function mealsHTML(pl, young) {
-        const l = pl.rows, n = all || l.length <= 7 ? l.length : 6;
+        /* one dish, one box (1 Jan 2027, night: "why are there so many images repeating?"): eat-core.js share() gives every meal a dish of its own; where there are more meals than fitting dishes, they stand in one box. The same "With it" line is not said twice either */
+        const l = [], by = {}, said = {}; pl.rows.forEach(r => { const k = r.alt && !young ? r.alt.id : ''; if (k && by[k]) { by[k].also.push(r.x.n); return; } const q = Object.assign({ also: [r.x.n] }, r); if (k) by[k] = q; l.push(q); });
+        const n = all || l.length <= 7 ? l.length : 6, sideOnce = r => { const s = r.side ? r.side.n[li()] : ''; if (!s || said[s]) return ''; said[s] = 1; return '<small>' + esc(t('side', { n: s })) + '</small>'; };
         return '<div class="bx-h"><h3>' + esc(t('meals')) + '</h3><span>' + l.length + '</span></div>' + l.slice(0, n).map(r => {
-            const src = r.alt && !young ? pic(r.alt.id) : ownPic(r.x), face = src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<i class="ek-sg" data-emoji aria-hidden="true">' + (r.alt && !young ? altSign(r.alt.id) : signOf(r.x)) + '</i>', top = '<small class="ek-was"><span>' + esc(r.x.n) + '</span></small>';
+            const src = r.alt && !young ? pic(r.alt.id) : ownPic(r.x), face = src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : '<i class="ek-sg" data-emoji aria-hidden="true">' + (r.alt && !young ? altSign(r.alt.id) : signOf(r.x)) + '</i>', top = '<small class="ek-was"><span>' + esc(r.also.join(', ')) + '</span></small>';
             return young || !r.alt ? '<div class="bx-t bx-3 bx-low bx-k-grey ek-m">' + face + '<span class="ek-was"><span>' + esc(t('perW', { n: amount(r.x.week) })) + '</span></span><b>' + esc(r.x.n) + '</b>' + (young ? '' : '<small>' + (r.keep ? SV(IC.ok, 16) : '') + esc(t(r.keep ? 'fine' : 'stays')) + '</small>') + '</div>'
-                : '<button type="button" class="bx-t bx-3 bx-low bx-k-amber ek-m" data-ek="rec" data-id="' + esc(r.alt.id) + '" data-side="' + (r.side ? r.x.slot : '') + '">' + face + top + '<b>' + esc(r.alt.n[li()]) + '</b><small>' + esc(fmt(r.alt.kcal) + ' kcal · ' + carbs(r.alt.carbs)) + '</small><small>' + esc(eur(r.alt.eur) + ' · ' + mins(r.alt.min)) + '</small>' + (r.side ? '<small>' + esc(t('side', { n: r.side.n[li()] })) + '</small>' : '') + '</button>';
+                : '<button type="button" class="bx-t bx-3 bx-low bx-k-amber ek-m" data-ek="rec" data-id="' + esc(r.alt.id) + '" data-side="' + (r.side ? esc(r.side.n[0]) : '') + '">' + face + top + '<b>' + esc(r.alt.n[li()]) + '</b><small>' + esc(fmt(r.alt.kcal) + ' kcal · ' + carbs(r.alt.carbs)) + '</small><small>' + esc(eur(r.alt.eur) + ' · ' + mins(r.alt.min)) + '</small>' + sideOnce(r) + '</button>';
         }).join('') + (n < l.length ? '<button type="button" class="bx-t bx-low bx-k-amber ek-fm" data-ek="all">' + esc(t('all', { n: l.length })) + '</button>' : '');
     }
     /* small boxes stand in pairs; an odd one takes the whole row */
@@ -274,7 +276,7 @@
         if (a === 'tile') { if (sheet) { words(); put(E.toggleTile(prof(), id, li())); return gone(); } const i = sel.indexOf(id), on = i < 0; if (on) sel.push(id); else sel.splice(i, 1); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); const s = ov.querySelector('.ek-go'); if (s) s.hidden = !sel.length; sig = ''; }
         else if (a === 'wide') { wide[v] = 1; redraw(); } else if (a === 'save') { if (!sel.length) return; const p = prof(); p.items = E.fromTiles(sel, li()); p.at = Date.now(); sel.length = 0; put(E.clean(p)); paint(); top(); }
         else if (a === 'tell') tell(e); else if (a === 'untell') { const x = live(); askPut(null); err = ''; paint(); if (x && x.reg) door('done', x.k); } else if (a === 'get') { copy(HELPER.code, () => { }); W.open(HELPER.get, '_blank', 'noopener'); } else if (a === 'clear') { err = ''; paint(); } else if (a === 'signin') { err = ''; try { W.LowiOneDoor.open({ why: 'start' }); } catch (x) { } }
-        else if (a === 'how') { const p = prof(), n = E.next(p, Date.now(), Object.assign(opt(), { names, skip })); if (!n) return; if (n.alt) recipe(n.alt.id, n.way === 'slow' ? sideOf(n.slot) : null); else youngRecipe(n.x); }
+        else if (a === 'how') { const p = prof(), n = E.next(p, Date.now(), Object.assign(opt(), { names, skip })); if (!n) return; if (n.alt) recipe(n.alt.id, n.way === 'slow' ? sideFor(n.x) : null); else youngRecipe(n.x); }
         else if (a === 'turn') { skip += turn(prof(), Object.assign(opt(), { names })); paint(); } else if (a === 'rec') recipe(id, sideOf(b.getAttribute('data-side'))); else if (a === 'span') { span = v; paint(); } else if (a === 'all') { all = true; paint(); } else if (a === 'pick') pickOne(b);
         else if (a === 'asked') { asking = ''; paint(); } else if (a === 'later') { asking = ''; const p = prof(); p.skip.push(v); put(E.clean(p)); paint(); } else if (a === 'mine') mine(); else if (a === 'done') shut(); else if (a === 'weight') { try { W.LowiBodyStats.open(); } catch (x) { } }
         else if (a === 'less' || a === 'more') { words(); put(E.step(prof(), id, a === 'more' ? 1 : -1)); redraw(); } else if (a === 'rm') { words(); const p = prof(); p.items = p.items.filter(x => x.id !== id); put(p); gone(); }
@@ -284,7 +286,8 @@
     /* the last meal taken away: the food tiles again */
     function gone() { if (!E.ready(prof())) { shut(); paint(); top(); } else redraw(); }
     function top() { if (!ov) return; let n = ov; while (n && n !== D.documentElement) { if (n.scrollTop) n.scrollTop = 0; n = n.parentElement; } }
-    const sideOf = s => (s && E.SIDE[s] ? { n: E.SIDE[s][0] } : null);
+    const sideOf = s => { let y = null; Object.keys(E.SIDE).forEach(k => E.SIDE[k].forEach(z => { if (s && z[0][0] === s) y = z; })); return y ? { n: y[0] } : null; };
+    const sideFor = x => { const r = E.plan(prof(), Object.assign(opt(), { names })).rows.filter(q => q.x.id === x.id)[0]; return r && r.side ? { n: r.side.n } : null; };
     D.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ek]'); if (!b || !b.closest('#fdOv,.ek-ov')) return; const a = b.getAttribute('data-ek'); if (a !== 'tell') e.preventDefault(); act(a, b, e); });
     function open() { if (ov) return true; css(); sig = ''; err = ''; asking = ''; ov = D.createElement('section'); ov.id = 'fdOv'; ov.className = 'ek-ovl'; ov.setAttribute('data-noi18n', ''); ov.setAttribute('aria-label', ['Kitchen', 'Küche', 'Cocina'][li()]); D.body.appendChild(ov); paint(); look(); filmLoad(); if (W.LowiEatGift) W.LowiEatGift.look(); return true; }
     function close() { if (!ov) return; clearTimeout(timer); ov.remove(); ov = null; sig = ''; }

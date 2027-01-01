@@ -107,10 +107,10 @@
     /* ---------- what people eat ----------
        k: [names, kcal, carbs, EUR, minutes, usual slot, alternatives in order] - the numbers are the fallback when none were said or read */
     const U = {
-        roll: [['Bread roll', 'Brötchen', 'Panecillo'], 330, 48, 1.2, 5, 'b', ['bread', 'rolls', 'eggs', 'quark']],
-        toast: [['Toast', 'Toast', 'Tostada'], 320, 40, 0.8, 5, 'b', ['waffle', 'bread', 'eggs', 'quark']],
-        croissant: [['Croissant', 'Croissant', 'Cruasán'], 280, 31, 1.5, 1, 'b', ['bread', 'apancakes', 'eggs', 'quark']],
-        bagel: [['Bagel', 'Bagel', 'Bagel'], 420, 56, 3.5, 2, 'b', ['bread', 'rolls', 'eggs', 'quark']],
+        roll: [['Bread roll', 'Brötchen', 'Panecillo'], 330, 48, 1.2, 5, 'b', ['bread', 'rolls', 'eggs', 'quark', 'waffle', 'apancakes']],
+        toast: [['Toast', 'Toast', 'Tostada'], 320, 40, 0.8, 5, 'b', ['waffle', 'bread', 'eggs', 'quark', 'rolls', 'apancakes']],
+        croissant: [['Croissant', 'Croissant', 'Cruasán'], 280, 31, 1.5, 1, 'b', ['bread', 'apancakes', 'eggs', 'quark', 'waffle', 'rolls']],
+        bagel: [['Bagel', 'Bagel', 'Bagel'], 420, 56, 3.5, 2, 'b', ['bread', 'rolls', 'eggs', 'quark', 'waffle', 'apancakes']],
         cereal: [['Cereal with milk', 'Cornflakes mit Milch', 'Cereales con leche'], 300, 55, 0.7, 2, 'b', ['crunch', 'chia', 'quark', 'eggs']],
         porridge: [['Porridge', 'Porridge', 'Gachas de avena'], 380, 62, 0.8, 8, 'b', ['chia', 'quark', 'crunch', 'eggs']],
         pancakes: [['Pancakes', 'Pfannkuchen', 'Tortitas'], 520, 78, 1.5, 20, 'b', ['apancakes', 'quark', 'eggs']],
@@ -183,7 +183,12 @@
     ].map(p => ({ id: p[0], group: p[1], sign: p[2], k: p[3] ? 'ok' : p[0], n: p[3] || U[p[0]][0], own: p[3] ? { kcal: p[4], carbs: p[5], eur: p[6], min: p[7], slot: p[8] } : { slot: U[p[0]][5] } }));
     const TILES = ['b', 'm', 's', 'x'], groupOf = slot => (slot === 'l' || slot === 'd' ? 'm' : slot);
     /* the easy carb of the slow way, one with lunch and one with dinner: [names, kcal, carbs, EUR] */
-    const SIDE = { l: [['4 tbsp lentils', '4 EL Linsen', '4 cdas. de lentejas'], 80, 13, 0.15], d: [['1 small sweet potato', '1 kleine Süßkartoffel', '1 boniato pequeño'], 110, 25, 0.35], b: [['a small handful of berries', 'eine kleine Handvoll Beeren', 'un puñadito de frutos rojos'], 25, 5, 0.4] };
+    /* 1 Jan 2027, night (the owner: "why are there so many images repeating?"): several per meal, so the same line does not stand under every dish. The last value is what it takes from the shop (eat-shop.js) */
+    const SIDE = {
+        b: [[['a small handful of berries', 'eine kleine Handvoll Beeren', 'un puñadito de frutos rojos'], 25, 5, 0.4, 'berries 40'], [['half an apple', 'ein halber Apfel', 'media manzana'], 45, 10, 0.2, 'apple 80'], [['5 strawberries', '5 Erdbeeren', '5 fresas'], 25, 5, 0.35, 'straw 80']],
+        l: [[['4 tbsp lentils', '4 EL Linsen', '4 cdas. de lentejas'], 80, 13, 0.15, 'lentil 60'], [['1 carrot', '1 Möhre', '1 zanahoria'], 30, 6, 0.1, 'carrot 80']],
+        d: [[['1 small sweet potato', '1 kleine Süßkartoffel', '1 boniato pequeño'], 110, 25, 0.35, 'sweetp 1'], [['4 tbsp peas', '4 EL Erbsen', '4 cdas. de guisantes'], 45, 7, 0.2, 'peas 60']]
+    };
     const TAGS = ['milk', 'egg', 'nuts', 'peanut', 'gluten', 'soy', 'fish', 'shellfish', 'sesame', 'celery', 'mustard', 'coconut', 'beef', 'poultry', 'pork', 'lamb', 'mushroom'];
     const GROUP = { meat: ['beef', 'poultry', 'pork', 'lamb'], vegetarian: ['beef', 'poultry', 'pork', 'lamb', 'fish', 'shellfish'], vegan: ['beef', 'poultry', 'pork', 'lamb', 'fish', 'shellfish', 'milk', 'egg'], seafood: ['fish', 'shellfish'] };
     const CARE = ['sugarmeds', 'meds', 'pregnant', 'kidney'];
@@ -292,9 +297,18 @@
         let l = u[6].map(id => alt(id)).filter(a => fits(a, p, o.names ? o.names(a.id) : null)); if (!l.length) return null;
         if (way === 'slow') l = l.filter(a => !a.heavy).concat(l.filter(a => a.heavy));
         if (o.period && x.slot === 'd') l = l.filter(a => IRON.indexOf(a.id) >= 0).concat(l.filter(a => IRON.indexOf(a.id) < 0));
+        const g = o.given && o.given[x.id]; if (g) l = l.filter(a => a.id === g).concat(l.filter(a => a.id !== g));
         return l[(o.turn || 0) % l.length];
     }
-    const others = (x, p, o) => { const u = U[x.k]; if (!u || o && o.way === 'young') return []; let l = u[6].map(id => alt(id)).filter(a => fits(a, p, o && o.names ? o.names(a.id) : null)); if (o && o.way === 'slow') l = l.filter(a => !a.heavy).concat(l.filter(a => a.heavy)); return l; };
+    /* every usual meal its own better dish: toast, a roll and a croissant do not all become the same bread. What is eaten most often chooses
+       first; a dish moves on to its next choice when that gives another meal one of its own. -> { item id: dish id }. More meals than fitting
+       dishes: the rest keep their first choice, and the page puts them into one box (eat-kitchen.js) */
+    function share(p, o) {
+        o = o || {}; const at = {}, out = {}, l = (p.items || []).slice().sort((a, b) => b.week - a.week).map(x => ({ id: x.id, l: others(x, p, o).map(a => a.id) })).filter(x => x.l.length);
+        const give = (x, seen) => { for (const d of x.l) if (!at[d]) { at[d] = x; return true; } for (const d of x.l) { if (seen[d]) continue; seen[d] = 1; if (give(at[d], seen)) { at[d] = x; return true; } } return false; };
+        l.forEach(x => { give(x, {}); }); Object.keys(at).forEach(d => { out[at[d].id] = d; }); return out;
+    }
+    const others = (x, p, o) => { const u = U[x.k]; if (!u || o && o.way === 'young') return []; let l = u[6].map(id => alt(id)).filter(a => fits(a, p, o && o.names ? o.names(a.id) : null)); if (o && o.way === 'slow') l = l.filter(a => !a.heavy).concat(l.filter(a => a.heavy)); if (o && o.period && x.slot === 'd') l = l.filter(a => IRON.indexOf(a.id) >= 0).concat(l.filter(a => IRON.indexOf(a.id) < 0)); return l; };
 
     /* ---------- the day, two ways ---------- */
     const DAYS = { d: 1, w: 7, m: 30, y: 365 };
@@ -302,11 +316,11 @@
     /* -> { way, usual, friendly: {kcal, carbs, eur, min}, rows: [{ x, now, alt, then, side, keep }], open: how many items have no alternative yet }
        An item without an alternative counts the same on both sides: nothing is made to look better than it is. */
     function plan(p, o) {
-        o = o || {}; const f = DAYS[o.span] || 1, way = o.way || wayOf(p, o.who), us = zero(), fr = zero(), rows = [], sides = {}; let open = 0;
+        o = o || {}; const f = DAYS[o.span] || 1, way = o.way || wayOf(p, o.who), us = zero(), fr = zero(), rows = [], sides = {}, many = {}, given = share(p, Object.assign({}, o, { way })), no = neverWords(p); let open = 0;
         (p.items || []).forEach(x => {
-            const now = valOf(p, x), a = swap(x, p, Object.assign({}, o, { way, turn: 0 })), t = x.week / 7 * f; let then = a ? { kcal: a.kcal, carbs: a.carbs, eur: a.eur, min: a.min } : now, side = null;
+            const now = valOf(p, x), a = swap(x, p, Object.assign({}, o, { way, given, turn: 0 })), t = x.week / 7 * f; let then = a ? { kcal: a.kcal, carbs: a.carbs, eur: a.eur, min: a.min } : now, side = null;
             if (!a && x.k !== 'ok') open++;
-            if (a && way === 'slow' && SIDE[x.slot]) { const s = SIDE[x.slot], room = Math.max(0, 7 - (sides[x.slot] || 0)), w = Math.min(x.week, room); if (w > 0) { sides[x.slot] = (sides[x.slot] || 0) + w; side = { n: s[0], kcal: s[1], carbs: s[2], eur: s[3], part: w / x.week }; then = { kcal: a.kcal + s[1] * side.part, carbs: a.carbs + s[2] * side.part, eur: a.eur + s[3] * side.part, min: a.min }; } }
+            if (a && way === 'slow' && SIDE[x.slot]) { const all = SIDE[x.slot].filter(y => !no.some(w => y[0].join(' ').toLowerCase().indexOf(w) >= 0)), s = all[(many[x.slot] || 0) % (all.length || 1)], room = Math.max(0, 7 - (sides[x.slot] || 0)), w = Math.min(x.week, room); if (s && w > 0) { many[x.slot] = (many[x.slot] || 0) + 1; sides[x.slot] = (sides[x.slot] || 0) + w; side = { n: s[0], kcal: s[1], carbs: s[2], eur: s[3], buy: s[4], part: w / x.week }; then = { kcal: a.kcal + s[1] * side.part, carbs: a.carbs + s[2] * side.part, eur: a.eur + s[3] * side.part, min: a.min }; } }
             ['kcal', 'carbs', 'eur', 'min'].forEach(k => { us[k] += now[k] * t; fr[k] += then[k] * t; }); rows.push({ x, now, alt: a, then, side, keep: x.k === 'ok' });
         });
         const round = z => ({ kcal: Math.round(z.kcal), carbs: Math.round(z.carbs), eur: r2(z.eur), min: Math.round(z.min) });
@@ -331,12 +345,12 @@
     const slotAt = h => (h < 10.5 ? 'b' : h < 14.5 ? 'l' : h < 17 ? 's' : 'd');
     /* the one next meal: of what this person really eats at this time of day, another one every day, never a drink; the other times of day when there is none */
     function next(p, now, o) {
-        o = o || {}; const d = new Date(now), at = slotAt(d.getHours() + d.getMinutes() / 60), ord = ['b', 'l', 's', 'd'], i = ord.indexOf(at), way = o.way || wayOf(p, o.who), day = Math.floor((now - d.getTimezoneOffset() * 6e4) / 864e5);
+        o = o || {}; const d = new Date(now), at = slotAt(d.getHours() + d.getMinutes() / 60), ord = ['b', 'l', 's', 'd'], i = ord.indexOf(at), way = o.way || wayOf(p, o.who), given = way === 'young' ? null : share(p, Object.assign({}, o, { way })), day = Math.floor((now - d.getTimezoneOffset() * 6e4) / 864e5);
         for (let j = 0; j < 4; j++) {
             const s = ord[(i + j) % 4], l = (p.items || []).filter(x => x.slot === s && (way === 'young' ? true : !!swap(x, p, Object.assign({}, o, { way })))).sort((a, b) => b.week - a.week); if (!l.length) continue;
             /* what is eaten more often comes more often */
             const bag = []; l.forEach(x => { for (let n = 0; n < Math.max(1, Math.round(x.week)); n++) bag.push(x); }); const k = o.skip || 0, x = bag[(day * 3 + 1 + k) % bag.length], round = k;   /* first the dish whose things are on the shopping list, then the others (1 Jan 2027) */
-            const a = way === 'young' ? null : swap(x, p, Object.assign({}, o, { way, turn: round })); return { slot: s, today: j === 0 || i + j < 4, x, now: valOf(p, x), alt: a, way };
+            const a = way === 'young' ? null : swap(x, p, Object.assign({}, o, { way, given, turn: round })); return { slot: s, today: j === 0 || i + j < 4, x, now: valOf(p, x), alt: a, way };
         }
         return null;
     }
@@ -370,5 +384,5 @@
         return { text: 'Food spending from a bank file, ' + days + ' days:\n' + l.map(x => x.n + ': ' + x.c + 'x, ' + x.s.toFixed(2) + ' EUR').join('\n'), n: l.length, days };
     }
 
-    return { NO, HOUSE, label, WAYS, SLOTS, A, U, PICK, TILES, ASKS, tileOf, fromTiles, toggleTile, step, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, plan, film, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
+    return { NO, HOUSE, label, WAYS, SLOTS, A, U, PICK, TILES, ASKS, tileOf, fromTiles, toggleTile, step, SIDE, TAGS, GROUP, CARE, IRON, DAYS, blank, clean, item, merge, ready, missing, photo, kindOf, ageOf, wayOf, strictOk, alt, fits, swap, others, share, plan, film, slotAt, next, week, budget, bank, kinds: Object.keys(U) };
 });

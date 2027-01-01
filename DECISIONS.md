@@ -6561,3 +6561,15 @@ The owner: "I don't want to do anything manually. I can approve you to do everyt
 - **Words first:** every title and line has the whole width of its box, on the side away from the camera; the icon stands in the outer corner beside the notch. Titles of one row stand on one line.
 - The page ends above the menu bar on his phone: the row of videos is a little lower, and the two doors have one short line each.
 - **Camera:** an X at the corner of the text turns it off ("where's the button to turn off the AI text"); "Hide text" and "Show text" in the rail stay. The YouTube window no longer lies over the words: it is shown a little smaller above them, or at its first place. Where he put it is kept.
+
+## 1 Jan 2027, night: cooking is a carousel, and no picture stands twice
+
+Emmanuel: "why are there so many images repeating? ... when you go through the recipe cooking thingy ... image by image by image ... like a carousel, the ones that go viral on Instagram or TikTok."
+
+- **Cooking (`cook-slides.js`, `cook-slides.css`) is one carousel for every recipe**: the dish, what to put out, one slide a step, done. Swipe, tap Next, or tap the side of a slide. Back is one slide back, the X leaves. Nothing moves by itself. The old cook mode with its symbol scenes and the photo layer on top of it (`r3g`) are gone; their translations stay.
+- **A step with its own photo** shows it big, the words under it. **A step without one** is big words on a colour with the amounts it needs. It never shows the dish again and never a borrowed picture.
+- **The painted pictures in `steps/` are deleted** (14 finished dishes and the tandoori set), as he asked for all painted pictures earlier that day. Seven sets of real photos stay.
+- **The Kitchen gives every meal its own dish**, the one you eat most first (`eat-core.js` `share`), and another side each time. If two meals have to share a dish they share one box.
+- **The shopping list shows the thing itself or nothing**: a symbol stands for one thing only (`SIGN`), each product photo counts as soon as it is in (`HAVE`). Spices are words, not tiles. This replaces "only when all 107 are there".
+- **The pay page** shows five different real food photos instead of the same bowl sign.
+- The list for the picture maker: `docs/COOK-PICTURES.md` (made by `tools/cook-pictures.cjs`), which starts with the shop list.

@@ -7,9 +7,8 @@
 .ate-pair .ate-later { background: var(--one-cell, rgba(255, 255, 255, .08)); color: inherit; border: 1px solid var(--one-cell-line, rgba(170, 214, 255, .26)); }
 
 /* cook-along DONE: the big button is "I just ate this", the small ghost beside it plans it */
-.p2-cknav:has(.ate-done) { flex-wrap: wrap; }
-.p2-cknav .ate-done { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; text-wrap: balance; }
-.p2-cknav .ate-done2 { order: 3; flex: 1 1 100%; min-height: 40px; font-size: 14px; }
+.cks-nav .ate-done { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; text-wrap: balance; }
+.cks-nav .ate-done2 { order: 3; flex: 1 1 100%; min-height: 40px; font-size: 14px; }
 
 /* the confirmation bar: above the bottom nav and above every sheet */
 .ate-bar { position: fixed; left: 50%; bottom: calc(var(--sab, env(safe-area-inset-bottom, 0px)) + 92px); transform: translate(-50%, 16px); z-index: 2147482500; /* above the gap-end reward card (.fst-rw), so Undo and the slot stay reachable */
@@ -35,9 +34,3 @@
 .td-extra .ate-plan { flex: none; padding: 0 12px; }
 .td-extra .ate-plan.on, .ate-row.ate { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .ate-bar { transition: none; } }
-
-/* the DONE screen on short phones (iPhone SE 320x568): the cook sheet clips (overflow hidden) and .p2-ck asked for 100vh inside a 90vh
-   sheet, which pushed the buttons below the edge. Fit the sheet, shrink the dish picture, and let it scroll if it still has to. */
-.p2-ckov .r2-shb:has(.ate-done) { overflow-y: auto; -webkit-overflow-scrolling: touch; }
-.p2-ckov .p2-ck:has(.ate-done) { min-height: 100%; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
-@media (max-height: 740px) { .p2-ckov .p2-ck:has(.ate-done) .p2-scene { height: 150px; min-height: 0; margin-bottom: 6px; } .p2-ckov .p2-ck:has(.ate-done) .p2-cktx { font-size: 20px; } }

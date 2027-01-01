@@ -14,11 +14,9 @@ test('Community rules: no steps to skip any more (1 Jan 2027), and closing tells
     assert.doesNotMatch(src, /function obPaint/); assert.match(src, /function obClose\(\)\{[^\n]*F\.closed\(ob\)/);
 });
 
-test('Cook along ckPaint marks the box right after it swaps the step', () => {
-    const src = read('index.html'), i = src.indexOf('function ckPaint(dir){'), j = src.indexOf('\nfunction ', i + 10), r = src.slice(i, j);
-    const sw = r.indexOf('box.innerHTML ='), mk = r.indexOf('LowiFreshScrim.mark(box)');
-    assert.ok(sw > 0 && mk > sw, 'mark(box) comes after the step is swapped in');
-    assert.ok(mk < r.indexOf('LowiR3G.paint(box, CK)'), 'and before the photo layer adds its own tap areas');
+/* changed 1 Jan 2027, night: cooking is one carousel (cook-slides.js); its own guard takes the second tap of a double tap */
+test('Cooking: the second tap of a double tap on Next skips no step, and the done slide marks its new buttons', () => {
+    const src = read('cook-slides.js'); assert.match(src, /now - C\.tap < 340\) return false/); assert.match(src, /LowiFreshScrim\.mark\(nav\)/); assert.doesNotMatch(read('index.html'), /function ckPaint|LowiR3G/);
 });
 
 test('with the view marked, the 2nd tap of a double tap on Next / Finish lands on nothing (real fresh-scrim)', () => {

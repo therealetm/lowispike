@@ -82,7 +82,7 @@ test('every section of the app has a card in the short tour, and the tour opens 
     /* Oct 25 2026: Scan opens a pretend Scan (sample photo + Demo verdict); the camera question waits for the first real scan */
     assert.ok(S.some(s => s.demo && s.demo.open === 'scan-demo'), 'a card shows what is inside Scan');
     assert.ok(S.some(s => s.demo && s.demo.open === 'community-tab'), 'a card opens Community');
-    for (const r of ['room-today', 'room-kitchen', 'room-workout', 'room-studio']) assert.ok(S.some(s => s.demo && s.demo.open === r), 'a card opens ' + r);
+    for (const r of ['room-today', 'room-workout', 'room-studio']) assert.ok(S.some(s => s.demo && s.demo.open === r), 'a card opens ' + r);
     assert.match(S.find(s => s.id === 'done').text.en, /settings/, 'the last card names the settings');
     for (const s of T.STEPS) assert.ok(['home', 'community', 'move'].includes(where(s)), s.id + ': where is home, community or move (never scan: it opens the camera)');
     const gw = new Set(T.GESTURES.map(g => g.where));

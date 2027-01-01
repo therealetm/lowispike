@@ -9,14 +9,14 @@ const TOUR = JSON.parse(R('voices/tour.json')).cards, NOTES = JSON.parse(R('voic
 const mp3 = f => { const b = fs.readFileSync(f); if (b.toString('latin1', 0, 3) !== 'ID3' || !/trainedAlgorithmicMedia/.test(b.toString('latin1', 0, 4000))) return 0;
   const at = 10 + (b[6] << 21 | b[7] << 14 | b[8] << 7 | b[9]); return b[at] === 0xFF && b[at + 1] === 0xF3 && (b[at + 2] & 0xF0) === 0xA0 ? b.length - at : 0; };
 
-test('all eight cards of the tour are the recordings, in four languages, and they say the card\'s words', () => {
-  const ids = S.plan({}).map(s => s.id); assert.strictEqual(ids.length, 8); let all = 0;
+test('all seven cards of the tour are the recordings, in four languages, and they say the card\'s words', () => {
+  const ids = S.plan({}).map(s => s.id); assert.strictEqual(ids.length, 7); let all = 0;
   for (const l of ['en', 'de', 'es', 'ja']) { let sum = 0; for (const s of S.plan({})) {
     const c = DATA.clips[l][s.id], q = x => x.replace(/\u2019/g, "'"); assert.strictEqual(c.own, 1, l + ' ' + s.id + ' is a recording');
     assert.strictEqual(c.s, s.text[l]); assert.strictEqual(q(c.s), q(TOUR[s.id][l])); assert.strictEqual(q(NOTES[l + '/' + s.id].s), q(c.s));
     const n = mp3(path.join(ROOT, V.DIR, l, c.f)); assert.ok(n > 40000, l + ' ' + s.id + ' is a whole recording'); assert.ok(Math.abs(n / 12 - c.d) < 250, l + ' ' + s.id + ': the length is the file\'s');
     sum += c.d; all++; } assert.ok(sum < 65000, l + ' is about a minute: ' + sum); }
-  assert.strictEqual(all, 32);
+  assert.strictEqual(all, 28);   /* changed 1 Jan 2027: seven cards, the kitchen card went with the kitchen */
 });
 
 test('the word being said lights up in the recordings too: every word has its moment, in order, inside the clip', () => {

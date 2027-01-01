@@ -37,8 +37,8 @@ test('Deine Woche offers it and fills New post with the slides; the slides keep 
     assert.match(html, /setPhotos:list => \{ if \(!C \|\| !Array\.isArray\(list\)\) return; const ph = list\.filter\(Boolean\)\.slice\(0, carMax\(\)\);/);
     assert.match(js, /W\.LowiR3F\.postSheet\('', o\.caption \|\| ''\);\n        W\.TRIBE\.setPhotos\(list\);/, 'nothing goes out until Posten');
     assert.match(js, /const bgOf = k => load\('data:image\/svg\+xml;charset=utf-8,'/, 'backgrounds as pictures: true-black.js redraws canvas fills, not images');
-    assert.match(html, /<script src="week-carousel\.js\?v=[^"]+"><\/script>\n<script src="week-basket\.js\?v=/);
-    assert.ok(read('sw.js').includes('"week-carousel.js"'));
+    /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+    for (const x of ['week-carousel.js']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !read('sw.js').includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
 });
 
 test('the round back button never covers Weiter in Meine Woche planen', () => {

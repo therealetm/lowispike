@@ -119,9 +119,8 @@ test('the list text says estimate (\u2248) and leaves out what you have', () => 
 
 test('wired in: loaded, cached offline, opened from Supermarket, prices from the existing estimates, no second list or price table', () => {
   const html = read('index.html'), sw = read('sw.js'), ui = read('week-basket.js');
-  for (const f of ['week-basket-core.js', 'week-basket.js', 'week-basket.css']) {
-    assert.ok(html.includes(f), f + ' loaded by index.html'); assert.ok(sw.includes(f), f + ' cached by sw.js');
-  }
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['week-basket-core.js', 'week-basket.js', 'week-basket.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   assert.match(read('store-picks.js'), /LowiWeekBasket/, 'Supermarket has the Shop from home door');
   assert.match(ui, /LowiStoreList\.price/, 'priced with the app\'s own store estimates');
   assert.match(ui, /addIngredients/, 'goes on the existing shopping list');

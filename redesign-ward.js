@@ -2,11 +2,11 @@
    The owner: "We need to redesign widget completely ... It's difficult to use on an iPad and on a phone. Maybe we should just make it an
    interface ... just like ChatGPT or Claude ... there's a widget room, but the widget room has a little menu bar where you can switch
    ... An 80-year-old person would know how to use it, and an 8-year-old."
-   The frame: a top menu bar under the safe area (a centred pill with the rooms Today, Kitchen, Workout and, for whom it is for, Cycle;
+   The frame: a top menu bar under the safe area (a centred pill with the rooms Today, Food, Workout and, for whom it is for, Cycle;
    a round gear at the right end = Settings) and one room that fills the space down to the tab bar. Only the room you see is built and
    docked; the others are given back to where they live, so nothing runs hidden. Switching is instant, each room keeps its scroll
    position. It opens on the first room of your own order (hold a room to move it, bar-order.js); until 29 Dec 2026 on the last one.
-   What is in a room: Today = My days (my-stats.js, LowiMyStats.mount), Kitchen = the fridge (#kgOv, fridge-kitchen.js), Workout = the
+   What is in a room: Today = My days (my-stats.js, LowiMyStats.mount), Food (key 'kitchen') = one dish and Shuffle (#fdOv, food-shuffle.js, 1 Jan 2027), Workout = the
    gym (#mv-screen, gym-room.js; its pages go on the stage, see STAGE below), Cycle = the cycle widget (cycle-widget.js), Settings = the
    one Settings page (#cmePage, community-me.js). The app's own elements are moved in, never copied: no listener is lost, nothing is
    stored twice. Nothing new is stored here.
@@ -35,7 +35,7 @@
        The Cycle room is listed only while the cycle widget would draw something (not for people who chose "man" or said "Not for me"). */
     const ROOMS = ['days', 'kitchen', 'move', 'cycle'];
     const NAME = {
-        days: ['Today', 'Heute', 'Hoy'], kitchen: ['Kitchen', 'Küche', 'Cocina'], move: ['Workout', 'Training', 'Ejercicio'],
+        days: ['Today', 'Heute', 'Hoy'], kitchen: ['Food', 'Essen', 'Comida'], move: ['Workout', 'Training', 'Ejercicio'],
         cycle: ['Cycle', 'Zyklus', 'Ciclo'], settings: ['Settings', 'Einstellungen', 'Ajustes']
     };
     /* other names a caller may use for a room */
@@ -56,11 +56,11 @@
     /* ---------- the app's own screens, moved into their rooms ----------
        Each of these rooms is the app's own screen (the same element, the same buttons, the same saving), moved into the room while it is
        on screen and given back when you switch away or leave the tab: the Workout (the Move screen with the gym, gym-room.js), the
-       Kitchen with the fridge (fridge-kitchen.js) and Settings (community-me.js). */
+       Food room (food-shuffle.js) and Settings (community-me.js). */
     const byId = id => () => D.getElementById(id);
     const EMB = {
         move: { root: byId('mv-screen'), open: moveOpen, close: moveClose },
-        kitchen: { root: byId('kgOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close') },
+        kitchen: { root: byId('fdOv'), open: () => call('LowiKitchen', 'open'), close: () => call('LowiKitchen', 'close') },
         settings: { root: byId('cmePage'), open: () => call('LowiCommunityMe', 'open'), close: () => call('LowiCommunityMe', 'close') }
     };
     /* 16 Dec 2026 (Emmanuel: "it tracks how long you've been on other apps ... and that affects your inner world and your companion"):
@@ -342,14 +342,6 @@
             const ps = body.querySelector('[data-slot="player"]');
             if ((ps && ps.children.length) || (W.LowiGym && W.LowiGym.view && W.LowiGym.view()) || D.querySelector('.mf-celebrate')) return;
             if (H.classList.contains('w3-cover') || Date.now() - (cover.off || 0) < 1500 || Date.now() - (stage.off || 0) < 1500) return; /* the Back that ended a workout is that one step */
-            /* 19 Dec 2026: the same one step in the Kitchen. Its open sheet (shopping list, a food, spending) or its scene (Cook, the
-               market) goes back to the fridge first; before, this Escape closed the whole widget room from the Cook page. */
-            const kg = D.getElementById('kgOv');
-            if (kg && el.contains(kg)) {
-                const sh = kg.querySelector('.kg-sheet:not([hidden])');
-                const bk = sh ? (sh.querySelector('.kg-sh-h .kg-bk2') || sh.querySelector('[data-kg="shut"]')) : kg.querySelector('.kg-hud .kg-x:not([data-kg="close"])');
-                if (bk) { e.preventDefault(); e.stopPropagation(); bk.click(); el.setAttribute('data-back-step', String(++backN)); return; }
-            }
             /* 24 Dec 2026: any other page that stands over the room closes itself with this press (its own Escape), the room stays */
             if (over() || Date.now() - (over.off || 0) < 400) { over.off = Date.now(); return; }
             if (room === 'settings') {

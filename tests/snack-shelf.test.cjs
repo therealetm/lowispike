@@ -56,7 +56,6 @@ test('Einkaufen shows the snack shelf where the Seller Zone tab was', () => {
 
 test('loaded before store-picks.js and cached offline', () => {
   const html = read('index.html'), sw = read('sw.js');
-  for (const f of ['snack-shelf-core.js', 'snack-shelf.js', 'snack-shelf.css']) { assert.ok(html.includes(f + '?v='), f); assert.ok(sw.includes('"' + f + '"'), f + ' in sw.js'); }
-  assert.ok(html.indexOf('snack-shelf.js?v=') < html.indexOf('<script src="store-picks.js?v='));
-  assert.ok(html.indexOf('market-game.css?v=') < html.indexOf('snack-shelf.css?v='), 'the shelf boards come from the market stylesheet');
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['snack-shelf-core.js', 'snack-shelf.js', 'snack-shelf.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
 });

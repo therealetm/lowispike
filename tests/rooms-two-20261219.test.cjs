@@ -57,7 +57,7 @@ test('a room that left is never opened or docked: only the room on screen is doc
 // changed 20 Dec 2026 (lead, the owner: "Those two buttons don't make sense. The scroll down already shows the two games"):
 // the two highlight buttons under Settings are gone; the three tests below now pin that, the count stays the same.
 test('Settings is the round gear at the right end of the bar (no Settings row, no chips, no highlight buttons)', () => {
-    for (const [lang, set, kit, lab] of [['en', 'Settings', 'Kitchen', 'Workout'], ['de', 'Einstellungen', 'Küche', 'Training'], ['es', 'Ajustes', 'Cocina', 'Ejercicio']]) {
+    for (const [lang, set, kit, lab] of [['en', 'Settings', 'Food', 'Workout'], ['de', 'Einstellungen', 'Essen', 'Training'], ['es', 'Ajustes', 'Comida', 'Ejercicio']]) {
         const W3 = room(lang), b = W3._bar();
         assert.ok(!/w3-set|w3-two|w3-grid/.test(b + W3._html('days') + W3._html('kitchen')), lang + ': no Settings row, no highlight row, no widget grid');
         const iTabs = b.indexOf('class="w3-tabs"'), iGear = b.indexOf('class="w3-gear');
@@ -77,14 +77,13 @@ test('no style for the highlight buttons is left', () => {
     assert.ok(!/w3-two/.test(CSS), 'no .w3-two / .w3-twob rules');
 });
 
-test('Back in the Kitchen is one step: its sheet or scene closes before the widget room does', () => {
+test('Back in the Food room is one step: what it opens closes itself, then the widget room', () => {
     const key = JS.slice(JS.indexOf("if (e.key !== 'Escape' || !el.classList.contains('on')) return;"), JS.indexOf('const soon = '));
-    /* changed 24 Dec 2026 (frame): a room with nothing open leaves the tab with a plain show(false), the last line of the handler */
-    const i = key.indexOf("const kg = D.getElementById('kgOv');"), j = key.lastIndexOf('show(false);');
-    assert.ok(i > 0 && i < j, 'the kitchen is asked first');
-    assert.match(key, /sh \? \(sh\.querySelector\('\.kg-sh-h \.kg-bk2'\) \|\| sh\.querySelector\('\[data-kg="shut"\]'\)\) : kg\.querySelector\('\.kg-hud \.kg-x:not\(\[data-kg="close"\]\)'\)/);
-    assert.match(key, /if \(bk\) \{ e\.preventDefault\(\); e\.stopPropagation\(\); bk\.click\(\); el\.setAttribute\('data-back-step', String\(\+\+backN\)\); return; \}/);
-    assert.match(R('back-swipe.js'), /querySelectorAll\('\[data-back-step\]'\)/, 'the phone\'s Back reads that step');
+    /* changed 1 Jan 2027: the Kitchen asked its own sheets and scenes first. The Food room's recipe and Fakeaway week are pages over the
+       room, which the room waits for (openCount, over); standing in the room it does not answer Escape itself */
+    const F = R('food-shuffle.js'), i = key.indexOf('W.LowiR2.openCount() > 0) return;'), j = key.lastIndexOf('show(false);');
+    assert.ok(i > 0 && i < j, 'a page over the room is asked first'); assert.ok(!/kgOv/.test(JS));
+    assert.match(F, /if \(e\.key !== 'Escape' \|\| !ov \|\| ov\.hasAttribute\('data-w3emb'\) \|\| e\.defaultPrevented\) return;/);
 });
 
 test('the rooms that left keep their own screens and their data: nothing is deleted', () => {

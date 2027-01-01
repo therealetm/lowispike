@@ -55,8 +55,9 @@ test('view is newest first; count; cart split into to-buy and ticked off in the 
 
 test('wired: script loads before the Shop panel, cached offline, one cart (dropList on the existing list)', () => {
   const html = read('index.html'), sw = read('sw.js');
-  const iK = html.indexOf('<script src="kitchen-core.js'), iS = html.indexOf('<script src="store-picks.js');
-  assert.ok(iK > 0 && iK < iS, 'kitchen-core.js before store-picks.js (store-picks.js reads it when it loads)');
+  const iK = html.indexOf('<script src="kitchen-core.js'); assert.ok(iK > 0, 'the pure part is still used by recipes and the meal page');
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['store-picks.js']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   assert.match(sw, /STATIC\.push\("kitchen-core\.js"\);[^\n]*\nconst OWN = STATIC\.filter/, 'cached for offline, before OWN/PLAIN are worked out');
   assert.match(html, /dropList:id => \{ const n = SH\.list\.length; SH\.list = SH\.list\.filter\(x => x\.id !== id\)/);
   assert.doesNotMatch(read('kitchen-core.js'), /localStorage|document\./, 'the core is pure');

@@ -3008,3 +3008,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027: the barcode scanner has its own dark ground and boxes; nothing shows through it, one photo button, the typed number can be sent again.
 - 1 Jan 2027: the Studio's pay sheet is a small landing page: film after a tap, previews, price bar that stays, and the card free / free account / member.
 - 1 Jan 2027: one written character for the companion (COMPANION.md), only true lines, quiet over pages; the handle at the top of Home is gone; the old recipe robot is off.
+- 1 Jan 2027: the kitchen and the old shop screens are gone (not loaded, files kept); Widgets > Food is one dish, Shuffle, Fakeaway; the tour has seven cards.

@@ -24,7 +24,8 @@ test('the Kitchen game is gone: files, page, service worker, Cook views', () => 
   assert.match(R('week-basket.js'), /function kitchenHas\(name\) \{\n        return false;/, 'old kitchen data no longer counts as at home');
   /* changed 30 Dec 2026: Kitchen is a room in Widgets now (fridge-kitchen.js), and the tour opens that room, never the old game */
   assert.ok(!require('../tutorial-steps.js').STEPS.some(s => s.open === 'kitchen' || (s.demo && s.demo.open === 'kitchen')), 'no tour step opens the old Kitchen page');
-  assert.strictEqual(require('../tutorial-steps.js').STEPS.find(s => s.id === 'kitchen').demo.open, 'room-kitchen');
+  /* changed 1 Jan 2027: the room is Food (food-shuffle.js) and needs no card; old cards go on at Today */
+  assert.ok(!require('../tutorial-steps.js').STEPS.some(s => s.id === 'kitchen')); assert.strictEqual(require('../tutorial-steps.js').moved('kitchen'), 'today');
 });
 
 test('Shop rows: no house button once there is no kitchen; the + still adds to the list', () => {

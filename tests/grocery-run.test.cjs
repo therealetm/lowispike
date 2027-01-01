@@ -24,7 +24,8 @@ test('the cart bubble opens the game; the old shop doors no longer bloom; loaded
   assert.match(h, /if \(kind === 'fuel' && fn\(W\.LowiKitchen, 'open'\)\) return shop\(\);/);
   assert.match(h, /if \(fn\(W\.LowiKitchen, 'open'\)\) \{ close\(true\); buzz\(8\); W\.LowiKitchen\.open\(\); return true; \}/);
   assert.doesNotMatch(h, /W\.LowiGroceryRun\.open\(\)|W\.LowiStorePicks\.open\(/);
-  assert.match(R('index.html'), /<script src="grocery-run\.js\?v=/); assert.match(R('sw.js'), /STATIC\.push\("grocery-run\.js", "grocery-run\.css"\)/);
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['grocery-run.js', 'grocery-run.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!R('index.html').includes('"' + x + '?v=') && !R('sw.js').includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   const S = /const S = (\{[\s\S]*?\n  \});/.exec(js)[1]; for (const [k, v] of Object.entries(require('vm').runInNewContext('(' + S + ')'))) assert.ok(v.length === 3 && v.every(x => x), k);
   assert.match(R('grocery-run.css'), /@media \(prefers-reduced-motion:reduce\)/);
 });

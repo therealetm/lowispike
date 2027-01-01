@@ -371,7 +371,7 @@
             /* 29 Nov 2026 (Emmanuel: "3 older bubbles there that still take us to the old design of the supermarket ... remove every
                old design"): no Supermarket / Snack shelf / Baskets orbs any more. The cart is the kitchen: one orb (in the all-bubbles
                circle; a tap on the cart bubble itself goes straight in). */
-            if (fn(W.LowiKitchen, 'open')) A.push({ id: 'buy-kitchen', label: T('Kitchen', 'Küche', 'Cocina'), icon: 'cook', run: () => { shop(); } });
+            if (fn(W.LowiKitchen, 'open')) A.push({ id: 'buy-kitchen', label: T('Food', 'Essen', 'Comida'), icon: 'cook', run: () => { shop(); } });
         } else if (kind === 'joy') {   /* 4 Dec 2026: Studio has the old joystick slot; Water is Water again */
             /* 1 Dec 2026 (Emmanuel: "create gets its own button in the main page next to chat ... we delete the water thingy ... when you
                click on create, that's when the bubbles can open, B-roll, record"): the water slot is the Create bubble now. */

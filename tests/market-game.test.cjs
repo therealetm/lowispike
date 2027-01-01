@@ -107,9 +107,8 @@ test('the game uses the existing basket and kitchen, invents no price, pays no X
 
 test('loaded before store-picks.js, cached offline, tap areas and reduced motion in the stylesheet', () => {
   const html = read('index.html'), sw = read('sw.js'), css = read('market-game.css');
-  for (const f of ['market-game-core.js', 'market-game.js', 'market-game.css']) { assert.ok(html.includes(f + '?v='), f); assert.ok(sw.includes('"' + f + '"'), f + ' in sw.js'); }
-  assert.ok(html.indexOf('market-game.js?v=') < html.indexOf('<script src="store-picks.js?v='));
-  assert.ok(html.indexOf('kitchen-core.js?v=') < html.indexOf('market-game.js?v='));
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['market-game-core.js', 'market-game.js', 'market-game.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /\.mk-step \{ width: 44px; height: 44px;/);
   assert.match(css, /\.mk-i \{[^}]*width: 44px; height: 44px;/);

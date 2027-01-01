@@ -81,12 +81,8 @@
         'gap-view': { stage: '#fstDoor', go: () => { if (W.LowiFastDoor) W.LowiFastDoor.open(); else if (W.LowiGapView) W.LowiGapView.open(); }, back: () => { if (W.LowiFastDoor) W.LowiFastDoor.close(); if (W.LowiGapView) W.LowiGapView.close(); } },
         /* Oct 28 2026 food plan: the old Fuel bubble is Einkaufen, its demo opens Shop read-only */
         'home-shop': { stage: '.stp-card', go: () => { const P = W.LowiStorePicks; if (P && !P.isOpen()) P.open('tour'); }, back: () => { try { if (W.LowiStorePicks && LowiStorePicks.isOpen()) LowiStorePicks.close(); } catch (e) { } } },
-        /* 24 Nov 2026: Shopping is the Grocery Run game (grocery-run.js); the demo opens its start screen and closes it again */
-        /* 28 Nov 2026: the kitchen game (fridge-kitchen.js) */
         /* 29 Nov 2026: the Tree of Life (life-tree.js), on its family tree */
         'tree': { stage: '.tol-ov', go: () => { if (W.LowiLifeTree && !W.LowiLifeTree.isOpen()) W.LowiLifeTree.open({ tab: 'tree' }); }, back: () => { if (W.LowiLifeTree) W.LowiLifeTree.close(); } },
-        'kitchen': { stage: '.kg', go: () => { if (W.LowiKitchen && !W.LowiKitchen.isOpen()) W.LowiKitchen.open(); }, back: () => { if (W.LowiKitchen) W.LowiKitchen.close(); } },
-        'grocery-run': { stage: '.gr', go: () => { if (W.LowiGroceryRun && !W.LowiGroceryRun.isOpen()) W.LowiGroceryRun.open(); }, back: () => { if (W.LowiGroceryRun) W.LowiGroceryRun.close(); } },
         'fuel-bloom': bloom('fuel'), 'gap-bloom': bloom('gap') /* Oct 28 2026, 22:54: Gap blooms Letzte / Erste Mahlzeit */, 'water-bloom': bloom('water'), 'move-bloom': bloom('move'), 'sleep-bloom': bloom('sleep'),
         'community-tab': { room: true, stage: '', go: () => { if (!barTap('foryou') && typeof W.goTab === 'function') W.goTab('foryou'); }, back: herTab },
         /* Nov 25 2026: the Studio card's demo shows For You's feed, where the Create circle sits (index.html fyToolsHTML) */
@@ -97,14 +93,14 @@
         /* 30 Dec 2026, the rooms of today's app: the same bar and the same tabs a finger taps. room: the next card may stay in here, so
            leaving one room for another never goes through Home (leave()). back = her tab, which closes whatever is open. */
         'room-today': { room: true, stage: '#rdWard3', go: () => ward('today'), back: herTab },
-        'room-kitchen': { room: true, stage: '#rdWard3', go: () => ward('kitchen'), back: herTab },
+        'room-food': { room: true, stage: '#rdWard3', go: () => ward('kitchen'), back: herTab },
         'room-workout': { room: true, stage: '#rdWard3', go: () => ward('gym'), back: herTab },
         'room-studio': { room: true, stage: '#rdStudio', go: () => { if (!H.classList.contains('rd-studon')) barTap('studio'); }, back: herTab },
         /* never the camera: the mocked Scan screen inside the tour's own layer (tutorial-demo.js) */
         'scan-demo': { stage: '.lt-scan', go: () => { if (W.LowiTutorialDemo && root) W.LowiTutorialDemo.scanOpen(root, lang()); }, back: () => { if (W.LowiTutorialDemo) W.LowiTutorialDemo.scanClose(); } }
     });
     /* 29 Nov 2026 ("remove every old design. So nobody can access it from the app."): every old shop route opens the kitchen */
-    ['shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN.kitchen; });
+    ['kitchen', 'shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN['room-food']; });   /* 1 Jan 2027: the Food room */
     /* the bar at the bottom: its own button, so everything it does for a finger happens here too */
     function barTap(k) { const b = $('#rdDock .rd-t[data-rd="' + k + '"]'); if (!b) return false; b.click(); return true; }
     function herTab() { if (!barTap('home')) goHome(); }

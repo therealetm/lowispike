@@ -283,11 +283,8 @@ test('for the companion: last(), weeks(), status() and the one easy action a dai
 });
 test('loaded once, cached offline, and only inside the Kitchen: nothing on Home, in the dock or in the widget room’s own files', () => {
   const html = R('index.html'), sw = R('sw.js');
-  const line = html.split('\n').find(l => l.indexOf('kitchen-proof.js') >= 0);
-  assert.match(line, /^<link rel="stylesheet" href="kitchen-proof\.css\?v=([\d-]+)"><script src="kitchen-proof-core\.js\?v=\1"><\/script><script src="kitchen-proof\.js\?v=\1"><\/script>$/);
-  assert.strictEqual(html.split('kitchen-proof').length - 1, 3);
-  assert.ok(html.indexOf('kitchen-proof-core.js') < html.indexOf('kitchen-proof.js?') && html.indexOf('kitchen-proof.js?') < html.indexOf('<script src="birthday.js') && html.indexOf('kitchen-proof.js?') < html.indexOf('fridge-kitchen.js?'));
-  assert.match(sw, /STATIC\.push\("kitchen-proof\.css", "kitchen-proof-core\.js", "kitchen-proof\.js"\);/);
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['kitchen-proof.css', 'kitchen-proof-core.js', 'kitchen-proof.js']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
   for (const f of ['redesign-ward.js', 'home-orbit-v2.js', 'home-blooms-v2.js', 'redesign-p1.js', 'apple-ui.js']) if (fs.existsSync(path.join(__dirname, '..', f))) assert.doesNotMatch(R(f), /LowiKitchenProof|kitchen-proof/, f);
   const css = R('kitchen-proof.css');
   assert.match(css, /prefers-reduced-motion: reduce/);

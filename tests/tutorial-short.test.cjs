@@ -14,7 +14,7 @@ const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 test('the base tour is the short one: these cards, in this order, never more than MAX_BASE (8)', () => {
     /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
     assert.strictEqual(S.MAX_BASE, 8);
-    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']);
+    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'workout', 'community', 'studio', 'done']);   /* changed 1 Jan 2027: seven cards, the kitchen card went with the kitchen */
     /* everyone has a companion of their own from the first minute (25 Nov 2026), so there is no card that claims one any more */
     assert.ok(!S.STEPS.some(s => s.id === 'claim' || s.action)); assert.deepStrictEqual(S.plan({ claimReady: true, aquarium: true }).map(s => s.id), S.plan({}).map(s => s.id), 'the same tour on every Home');
     assert.ok(S.plan({}).length <= S.MAX_BASE);

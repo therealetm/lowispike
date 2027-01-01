@@ -60,7 +60,7 @@ test('tutorial: Mirror mode has its own card (tap Move, the Workout Lab opens), 
     /* changed 30 Dec 2026: Mirror mode ("With my camera") is one of the workouts in the Workout room; that card covers it */
     const m = S.STEPS.find(x => x.id === 'workout');
     assert.ok(m && m.demo.g === 'tap' && m.demo.open === 'room-workout' && m.covers.includes('mirror-mode') && !m.teaches.includes('move-hold'), 'the Workout room opens');
-    assert.deepStrictEqual(S.plan({}).map(x => x.id).slice(3, 5), ['kitchen', 'workout']);
+    assert.deepStrictEqual(S.plan({}).map(x => x.id).slice(2, 4), ['today', 'workout']);
     for (const l of ['en', 'de', 'es']) assert.ok(m.text[l].length <= 130 && !/Hold|Halt|Mantén/.test(m.text[l]), 'workout/' + l);
     assert.strictEqual(S.covered()['mirror-mode'], 'workout');
     const s = S.STEPS.find(x => x.id === 'hello');

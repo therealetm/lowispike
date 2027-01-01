@@ -5,9 +5,9 @@ const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(R
 const S = require('../tutorial-steps.js');
 const card = id => S.STEPS.find(s => s.id === id);
 
-test('the new tour follows the bar at the bottom: her, Scan product, Today, Kitchen, Workout, Community, Studio, all set', () => {
+test('the new tour follows the bar at the bottom: her, Scan product, Today, Workout, Community, Studio, all set', () => {
     /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
-    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'kitchen', 'workout', 'community', 'studio', 'done']);
+    assert.deepStrictEqual(S.plan({}).map(s => s.id), ['hello', 'scan', 'today', 'workout', 'community', 'studio', 'done']);   /* changed 1 Jan 2027: seven cards, the kitchen card went with the kitchen */
     assert.ok(S.VERSION >= 60, 'the tour version moved on, so What\'s new knows the tour changed');
     const words = JSON.parse(read('voices/tour.json')).cards;
     for (const s of S.plan({})) for (const l of ['en', 'de', 'es']) {
@@ -28,13 +28,14 @@ test('Scan is for a packaged product, a food photo is posted from Today, and bot
 });
 
 /* changed 24 Nov 2026 (Emmanuel: "Nuke [the supermarket] completely ... a game"): Shopping is the Grocery Run game now (grocery-run.js) */
-test('Kitchen and Workout say what you do there, and the tour opens the real rooms', () => {
+test('Workout says what you do there, and the tour opens the real rooms', () => {
     /* changed 30 Dec 2026 (Emmanuel: "the tutorial is still the old one. It needs to be updated"): eight cards in the order of the bar at the bottom */
-    const k = card('kitchen'), w = card('workout'), js = read('tutorial.js');
-    assert.match(k.text.en, /photo of your shopping/); assert.match(k.text.en, /tap Cook/); assert.match(k.text.de, /Foto von deinem Einkauf/); assert.match(k.text.de, /tipp auf Kochen/); assert.match(k.text.es, /toca Cocinar/);
+    /* changed 1 Jan 2027: seven cards, the kitchen card went with the kitchen */
+    const w = card('workout'), js = read('tutorial.js'); assert.ok(!card('kitchen')); assert.strictEqual(S.covered().kitchen, 'today');
+    assert.ok(js.includes("'room-food': { room: true, stage: '#rdWard3', go: () => ward('kitchen'), back: herTab }")); assert.ok(js.includes("OPEN[k] = OPEN['room-food'];"), 'old cards open the Food room');
     assert.match(w.text.en, /chair/); assert.match(w.text.en, /in bed/); assert.match(w.text.de, /Auf dem Stuhl/); assert.match(w.text.es, /silla/);
     /* the real rooms open and stay open from card to card: never through Home, never closed in between */
-    for (const [id, r, room] of [['today', 'room-today', 'today'], ['kitchen', 'room-kitchen', 'kitchen'], ['workout', 'room-workout', 'gym']]) {
+    for (const [id, r, room] of [['today', 'room-today', 'today'], ['workout', 'room-workout', 'gym']]) {
         assert.deepStrictEqual(card(id).demo, { g: 'tap', open: r }, id);
         assert.ok(js.includes("'" + r + "': { room: true, stage: '#rdWard3', go: () => ward('" + room + "'), back: herTab }"), r);
     }
@@ -45,7 +46,7 @@ test('Kitchen and Workout say what you do there, and the tour opens the real roo
 
 test('a tour left on an old card continues on the card that took it over, never from the start', () => {
     /* changed 30 Dec 2026: every card of the old tour goes on where its subject lives now */
-    assert.deepStrictEqual(S.MOVED, { claim: 'hello', gap: 'today', day: 'today', water: 'today', move: 'workout', sleep: 'today', mirror: 'workout', fuel: 'kitchen', 'shop-week': 'kitchen', settings: 'done', home: 'done' });
+    assert.deepStrictEqual(S.MOVED, { claim: 'hello', gap: 'today', day: 'today', water: 'today', move: 'workout', sleep: 'today', mirror: 'workout', fuel: 'today', 'shop-week': 'today', kitchen: 'today', settings: 'done', home: 'done' });
     assert.strictEqual(S.moved('water'), 'today'); assert.strictEqual(S.moved('scan'), 'scan'); assert.strictEqual(S.moved(''), '');
     for (const [o, n] of Object.entries(S.MOVED)) { assert.ok(!card(o), o + ' is gone'); assert.ok(card(n), n + ' exists'); }
     assert.match(read('tutorial.js'), /const want = S\.moved \? S\.moved\(o\.at\) : o\.at;/, 'start({ at }) maps old ids');

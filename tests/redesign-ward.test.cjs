@@ -39,7 +39,7 @@ t('13 Dec 2026, second pass: nothing to pull, no way back to the classic buttons
   assert(!/w3-grab|w3-grip/.test(JS.slice(JS.indexOf('function build()'))), 'no grab bars: a tab is not pulled');
   assert(!/data-w3a="old"/.test(JS), 'no Classic buttons link');
   assert(!/touchend/.test(JS.slice(JS.indexOf('function build()'), JS.indexOf('function show(v)'))), 'no swipe-to-close');
-  assert(!/return pane\(/.test(JS) && /kitchen: \{ root: byId\('kgOv'\)/.test(JS), 'the fridge is its own room (changed 24 Dec 2026: the panes are gone)');
+  assert(!/return pane\(/.test(JS) && /kitchen: \{ root: byId\('fdOv'\)/.test(JS), 'Food is its own room (changed 24 Dec 2026: the panes are gone; 1 Jan 2027: food-shuffle.js in place of the fridge)');
   assert(/function go\(k, o\) \{/.test(JS), 'one room at a time, switched from the bar');
 });
 /* 13 Dec 2026, later (Emmanuel: "every interface that we created, all the bits and pieces should now be within a widget, within the

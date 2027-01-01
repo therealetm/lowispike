@@ -26,10 +26,10 @@ function frame(lang, o) {
     return { W3: win.LowiWardV3, store };
 }
 const tabsOf = b => (b.match(/<button type="button" role="tab" class="w3-tab[^>]*>[^<]*<\/button>/g) || []);
-const WORDS = { en: ['Today', 'Kitchen', 'Workout', 'Cycle', 'Settings'], de: ['Heute', 'Küche', 'Training', 'Zyklus', 'Einstellungen'], es: ['Hoy', 'Cocina', 'Ejercicio', 'Ciclo', 'Ajustes'] };
+const WORDS = { en: ['Today', 'Food', 'Workout', 'Cycle', 'Settings'], de: ['Heute', 'Essen', 'Training', 'Zyklus', 'Einstellungen'], es: ['Hoy', 'Comida', 'Ejercicio', 'Ciclo', 'Ajustes'] };
 const cycleFor = on => ({ LowiCycleWidget: { canShow: () => on, html: () => (on ? '<section class="w3 cyw" data-w3="cycle"></section>' : '') } });
 
-test('the bar: Today, Kitchen, Workout, Cycle in EN / DE / ES, then the gear that says Settings', () => {
+test('the bar: Today, Food (1 Jan 2027, before: Kitchen), Workout, Cycle in EN / DE / ES, then the gear that says Settings', () => {
     for (const lang of ['en', 'de', 'es']) {
         const { W3 } = frame(lang, { win: cycleFor(true) }), b = W3._bar(), t = tabsOf(b);
         assert.deepStrictEqual(t.map(x => x.replace(/<[^>]*>/g, '')), WORDS[lang].slice(0, 4), lang + ': the four rooms, in the order of a day');
@@ -139,7 +139,9 @@ test('focus(k) sends a caller to a room, also while the tab is closed; room() an
 
 test('Back is one step: a page over the room closes itself; Settings goes back to your room; an empty room leaves the tab', () => {
     const key = JS.slice(JS.indexOf("if (e.key !== 'Escape' || !el.classList.contains('on')) return;"), JS.indexOf('const soon = '));
-    const order = ['W.LowiR2.openCount() > 0) return;', "const kg = D.getElementById('kgOv');", 'if (over() ||', "if (room === 'settings') {", '\n            show(false);'].map(s => key.indexOf(s));
+    /* changed 1 Jan 2027: the Kitchen had pages of its own to ask first; the Food room has none */
+    assert.ok(!key.includes('kgOv'));
+    const order = ['W.LowiR2.openCount() > 0) return;', 'if (over() ||', "if (room === 'settings') {", '\n            show(false);'].map(s => key.indexOf(s));
     assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), 'asked in this order: ' + order.join());
     assert.match(key, /if \(el\.querySelector\('\.cme-del'\) \|\| call\('LowiCommunityMe', 'returning'\) === true\) return;/, 'the delete question and a Settings page take the step themselves');
     assert.match(key, /go\(known\(from\) && from !== 'settings' \? from : 'days', \{ key \}\); el\.setAttribute\('data-back-step', String\(\+\+backN\)\); return;/);

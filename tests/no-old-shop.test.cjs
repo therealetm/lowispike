@@ -40,7 +40,8 @@ test('no orb, route or fallback leads into the old supermarket, snack shelf, bas
     const hb = read('home-blooms-v2.js');
     assert.doesNotMatch(hb, /S\.openAt\(|S\.doors\(\)|W\.LowiStorePicks\.open\(|W\.LowiGroceryRun\.open\(/);
     const tu = read('tutorial.js');
-    assert.match(tu, /\['shop', 'supermarket', 'home-shop', 'grocery-run'\]\.forEach\(k => \{ OPEN\[k\] = OPEN\.kitchen; \}\);/, 'old tour routes open the kitchen');
+    /* changed 1 Jan 2027: they open the Food room (food-shuffle.js) */
+    assert.match(tu, /\['kitchen', 'shop', 'supermarket', 'home-shop', 'grocery-run'\]\.forEach\(k => \{ OPEN\[k\] = OPEN\['room-food'\]; \}\);/, 'old tour routes open the Food room');
     for (const f of ['index.html', 'sym-home.js', 'gap-view.js', 'misty-peak.js', 'lis-push.js', 'circle-games.js', 'challenge-week.js'])
         assert.doesNotMatch(read(f), /LowiStorePicks\.(open|openAt)\(|LowiGroceryRun\.open\(|LowiSnackShelf\.open\(|LowiGiftBasket\.open\(|LowiWeekBasket\.open\(/, f);
 });
@@ -59,9 +60,9 @@ test('store-picks.js: every exported door lands in the kitchen when it is there 
     assert.match(s, /W\.LowiStorePicks = \{ open: \(f, st\) => toKitchen\(\) \|\| openPanel0\(f, st\), openAt: \(id, f\) => toKitchen\(\) \|\| openAt0\(id, f\), doors: \(\) => KITCHEN\(\) \? \[\] : doors0\(\)/);
 });
 
-test('the all-bubbles circle shows one Kitchen orb for the cart, never Supermarket / Snack shelf / Baskets', () => {
+test('the all-bubbles circle shows one Food orb (until 1 Jan 2027: Kitchen) for the cart, never Supermarket / Snack shelf / Baskets', () => {
     const hb = read('home-blooms-v2.js');
     const fuel = hb.slice(hb.indexOf("if (kind === 'fuel') {"), hb.indexOf("} else if (kind === 'water') {")).replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.match(fuel, /A\.push\(\{ id: 'buy-kitchen', label: T\('Kitchen', 'Küche', 'Cocina'\), icon: 'cook', run: \(\) => \{ shop\(\); \} \}\)/);
+    assert.match(fuel, /A\.push\(\{ id: 'buy-kitchen', label: T\('Food', 'Essen', 'Comida'\), icon: 'cook', run: \(\) => \{ shop\(\); \} \}\)/);
     assert.doesNotMatch(fuel, /Supermarket|Supermarkt|Snack|Baskets|Körbe|buy-shop|buy-sz|buy-gift/);
 });

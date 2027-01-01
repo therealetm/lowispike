@@ -157,8 +157,7 @@ test('money never passes through LOWiSPIKE: no payment form, no Stripe.js, links
   assert.doesNotMatch(src, /js\.stripe\.com|Stripe\(|cardNumber|<iframe/i);
   assert.match(src, /target="_blank" rel="noopener noreferrer external"/);
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  assert.ok(html.indexOf('gift-basket-core.js') < html.indexOf('gift-basket.js?'), 'core loads first');
-  assert.ok(html.indexOf('gift-basket.js?') < html.indexOf('store-picks.js?'), 'loaded before Shop asks for the entry');
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-  assert.match(sw, /STATIC\.push\("gift-basket-core\.js", "gift-basket\.js", "gift-basket\.css"\)/);
+  /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+  for (const x of ['gift-basket-core.js', 'gift-basket.js', 'gift-basket.css']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
 });

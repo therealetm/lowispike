@@ -97,8 +97,9 @@ test('CSS: 44 pt tall tap targets, a fixed-width quick column, the row keeps roo
 
 test('wired: script tag before store-picks.js, offline cache, tour step in EN/DE/ES with recorded voice', () => {
     const html = read('index.html');
-    assert.ok(html.indexOf('quick-add-core.js') > 0 && html.indexOf('quick-add-core.js') < html.indexOf('store-picks.js'));
-    assert.match(read('sw.js'), /quick-add-core\.js/);
+    const sw = read('sw.js');
+    /* changed 1 Jan 2027 (the owner: "nuke it ... simplify it"): the kitchen, its games and the old supermarket are not loaded any more; their files stay, parked */
+    for (const x of ['quick-add-core.js']) { assert.ok(require('fs').existsSync(require('path').join(__dirname, '..', x)), x + ' stays in the repository'); assert.ok(!html.includes('"' + x + '?v=') && !sw.includes('"' + x + '"'), x + ' is neither loaded nor cached'); }
     const ts = read('tutorial-steps.js');
     assert.match(ts, /id: 'new-quick-add'/);
     for (const l of ['en', 'de', 'es']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'tutorial-voice', l, 'new-quick-add.mp3')), l + ' voice');

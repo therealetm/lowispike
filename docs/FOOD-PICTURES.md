@@ -95,6 +95,11 @@ File name = the word in front, for example `doenerbox.jpg`. Go in this order; th
 72. `mashstew` – chicken stew with tomato and peppers on smooth cauliflower mash
 73. `almonds` – a small handful of whole almonds in a tiny dark bowl
 74. `cheesecubes` – two halves of a soft-boiled egg with coarse salt, cucumber sticks beside them
+75. `halburger` – burger with two big crisp lettuce leaves as the bun: thick golden fried halloumi slices, tomato, roasted pepper, onion, yoghurt sauce
+76. `halbox` – bowl of white cabbage, lettuce, tomato and cucumber with golden halloumi strips and garlic yoghurt
+77. `tofucurry` – creamy yellow curry with golden tofu cubes on white cauliflower rice, coriander
+78. `eggwok` – fried cauliflower rice with scrambled egg, spring onion and pepper cubes, no meat
+79. `vegbolo` – soya mince bolognese in tomato sauce on green courgette noodles, no cheese
 
 ## How to hand them over
 

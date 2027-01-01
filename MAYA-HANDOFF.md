@@ -3003,3 +3003,4 @@ Area: Settings, What's New, language switch, day/night, live 20261029-032336 at 
 - 1 Jan 2027: the game pays 20 to 60 XP for every finished game (before 2 to 20).
 - 1 Jan 2027: the Studio box "Your video seconds" says what the seconds buy; Free and Power never mix.
 - 1 Jan 2027: one food alone shows "Snack", pays 10 XP once a day; the owner can mark a photo "Not a meal".
+- 1 Jan 2027: the Community's own questionnaire after signing up is gone (rules are in the sign-up line); black Kitchen after Back from Add food, private-tab food videos, the blue block behind the Studio's tab bar fixed.

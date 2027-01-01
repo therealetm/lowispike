@@ -29,6 +29,6 @@ test('weight is a choice: lose, gain or keep, plus "just be healthier" first; ol
   for (const k of ['Weight', 'Gain weight', 'Keep weight', 'Energy', 'Cravings', 'Skin', 'Steady blood sugar']) assert.ok(keys.includes(k), k);
   for (const row of ['["Gain weight", "Zunehmen", "Ganar peso"]', '["Keep my weight", "Gewicht halten", "Mantener mi peso"]', '["Just be healthier", "Einfach gesünder leben", "Cuidar más mi salud"]'])
     assert.ok(html.includes(row), row);
-  const c = read('community-rooms-ui.js');
-  assert.ok(c.includes("obQ1a:['⚖️ My weight','⚖️ Mein Gewicht','⚖️ Mi peso'],obQ1f:['🌱 Feeling healthier','🌱 Gesünder leben','🌱 Vivir más sano']"));
+  /* 1 Jan 2027: the Community asks nothing any more; this is the one place the goal is picked */
+  assert.doesNotMatch(read('community-rooms-ui.js'), /\bobQ\d/);
 });

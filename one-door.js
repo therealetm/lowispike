@@ -67,7 +67,13 @@
         haveS: ['Log in', 'Anmelden', 'Entrar'],
         apple: ['Continue with Apple', 'Mit Apple fortfahren', 'Continuar con Apple'],
         google: ['Continue with Google', 'Mit Google fortfahren', 'Continuar con Google'],
-        fine: ['With an account you agree to the {a}Legal notice{z} and the {b}Privacy policy{z}.', 'Mit dem Konto stimmst du dem {a}Impressum{z} und dem {b}Datenschutz{z} zu.', 'Con la cuenta aceptas el {a}Aviso legal{z} y la {b}Privacidad{z}.'],
+        /* 1 Jan 2027: the Community's rules are agreed to here, once, instead of on a page of their own after signing up (community-rooms-ui.js) */
+        fine: ['With an account you agree to the {a}Legal notice{z}, the {b}Privacy policy{z} and the {c}Community rules{y}.', 'Mit dem Konto stimmst du dem {a}Impressum{z}, dem {b}Datenschutz{z} und den {c}Community-Regeln{y} zu.', 'Con la cuenta aceptas el {a}Aviso legal{z}, la {b}Privacidad{z} y las {c}Normas de la comunidad{y}.'],
+        rule1: ['Be kind. Everyone here is working on something hard.', 'Sei freundlich. Alle hier arbeiten an etwas Schwerem.', 'Sé amable. Todos aquí trabajan en algo difícil.'],
+        rule2: ['Share experience, not medical advice.', 'Teile Erfahrungen, keine medizinischen Ratschläge.', 'Comparte experiencias, no consejos médicos.'],
+        rule3: ['No spam, no selling and no promotion.', 'Kein Spam, kein Verkaufen und keine Werbung.', 'Nada de spam, ni ventas, ni promoción.'],
+        rule4: ['Keep it real: no fake results or edited before-and-afters.', 'Bleib echt: keine falschen Ergebnisse oder bearbeiteten Vorher-nachher-Bilder.', 'Sé real: nada de resultados falsos ni antes y después editados.'],
+        rule5: ['If someone bothers you, block them from their message.', 'Wenn dich jemand stört, blockiere ihn über seine Nachricht.', 'Si alguien te molesta, bloquéalo desde su mensaje.'],
         /* inside TikTok, Instagram ... */
         outT: ['Open LOWiSPIKE in {b}', 'Öffne LOWiSPIKE in {b}', 'Abre LOWiSPIKE en {b}'],
         outS: ['There you stay logged in and can put the app on your phone.', 'Dort bleibst du angemeldet und kannst dir die App aufs Handy legen.', 'Ahí sigues dentro y puedes poner la app en tu móvil.'],
@@ -247,7 +253,7 @@
     /* ---- the page ---- */
     const on = (steps, inner, cls, tag) => '<' + (tag || 'div') + ' class="od-on' + (cls ? ' ' + cls : '') + '" data-noi18n data-on="' + steps + '" hidden>' + inner + '</' + (tag || 'div') + '>';
     function html(l) {
-        const fine = fill(TX.fine[li(l)], { a: '<a href="' + esc(appHref('impressum.html')) + '" target="_blank" rel="noopener">', b: '<a href="' + esc(appHref('privacy.html')) + '" target="_blank" rel="noopener">', z: '</a>' });
+        const fine = fill(TX.fine[li(l)], { a: '<a href="' + esc(appHref('impressum.html')) + '" target="_blank" rel="noopener">', b: '<a href="' + esc(appHref('privacy.html')) + '" target="_blank" rel="noopener">', z: '</a>', c: '<button type="button" class="od-rl" data-od="rules" aria-expanded="false" aria-controls="odRules">', y: '</button>' });
         const pick = (a, k, k2, cls) => '<button type="button" class="od-pick' + (cls || '') + '" data-od="' + a + '"><span><b>' + esc(t(k, null, l)) + '</b><small>' + esc(t(k2, null, l)) + '</small></span>' + IC.next + '</button>';
         const fl = (label, input) => '<span class="od-lab">' + esc(label) + '</span>' + input;
         return '<div class="od-col"><header class="od-top" data-noi18n><button type="button" class="od-bk" data-no-bx data-od="back" aria-label="' + esc(t('back', null, l)) + '">' + IC.back + '</button><div class="od-prog" role="progressbar" aria-valuemin="0"><i></i></div>' +
@@ -272,6 +278,7 @@
             '<div class="od-home od-on" id="odHome" data-noi18n data-on="home how" hidden></div>' +
             on('wait', '<i class="od-spin" aria-hidden="true"></i>', 'od-wait') +
             on('start pw', fine, 'od-fine', 'p') +
+            on('start pw', '<ol class="od-rules" id="odRules" hidden>' + [1, 2, 3, 4, 5].map(i => '<li>' + esc(TX['rule' + i][li(l)]) + '</li>').join('') + '</ol>') +
             '</main></div>';
     }
     const brow = () => (env().device === 'android' ? 'Chrome' : 'Safari');
@@ -441,6 +448,7 @@
         else if (a === 'forgot') setStep(s, 'forgot');
         else if (a === 'stay') { s.stay = true; begin(s); }
         else if (a === 'out') out(s);
+        else if (a === 'rules') { const r = s.el ? s.el.querySelector('.od-rules') : b.closest('.od-page').querySelector('.od-rules'), on = r.hidden; r.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) try { r.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
         else if (a === 'eye') { const i = f.password, see = i.type === 'password'; i.type = see ? 'text' : 'password'; b.setAttribute('aria-pressed', String(see)); b.textContent = t(see ? 'hide' : 'show', null, s.l); try { i.focus({ preventScroll: true }); } catch (e) { } }
         else if (a === 'oauth') { if (h && h.oauth) { b.disabled = true; Promise.resolve().then(() => h.oauth(b.getAttribute('data-p'))).catch(() => { b.disabled = false; say(s, t('offline', null, s.l)); }); } }
         else if (a === 'how') how(s);

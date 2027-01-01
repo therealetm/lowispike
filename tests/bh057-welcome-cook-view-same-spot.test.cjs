@@ -9,11 +9,9 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path'), vm = require('vm');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
-test('Community welcome obPaint marks the sheet right after it swaps the step', () => {
-    const src = read('community-rooms-ui.js'), i = src.indexOf('function obPaint(){'), j = src.indexOf('\nfunction ', i + 10), r = src.slice(i, j);
-    const sw = r.indexOf('ob.innerHTML='), mk = r.indexOf('W.LowiFreshScrim.mark(ob)');
-    assert.ok(sw > 0 && mk > sw, 'mark(ob) comes after the step is swapped in');
-    assert.ok(mk < r.indexOf("querySelector('.rm-ob-go')"), 'and before Next gets focus');
+test('Community rules: no steps to skip any more (1 Jan 2027), and closing tells fresh-scrim', () => {
+    const src = read('community-rooms-ui.js');
+    assert.doesNotMatch(src, /function obPaint/); assert.match(src, /function obClose\(\)\{[^\n]*F\.closed\(ob\)/);
 });
 
 test('Cook along ckPaint marks the box right after it swaps the step', () => {

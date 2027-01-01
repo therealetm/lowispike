@@ -302,7 +302,7 @@
   }
   function html() {
     if (ST.step === 'busy') return '<p class="ho-state" role="status"><span class="st-spin ho-spin" aria-hidden="true"></span><span>…</span></p>';
-    if (ST.step === 'in') return '<p class="cx-lead">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
+    if (ST.step === 'in') return '<p class="cx-lead me-si">' + esc(t('signIn')) + '</p>' + btn('sign', t('signB'), 'ld-btn--primary ld-btn--block');
     if (ST.step === 'fail') return '<p class="cx-msg is-on" role="status">' + esc(t('fail')) + '</p>' + btn('again', t('next'), 'ld-btn--primary ld-btn--block');
     var some = ME.photos.length || ME.sample || ME.places.length;
     return '<p class="cx-lead">' + esc(t(ST.only ? 'plLead' : 'lead')) + '</p>' + (ST.only ? placeHTML() : ST.ask ? (ST.voice1 ? voiceHTML() + (ST.needFace === false ? '' : facesHTML()) : facesHTML() + voiceHTML()) + (ST.askP ? placeHTML() : '') : (W.StudioScan ? W.StudioScan.card() : '') + facesHTML() + placeHTML() + voiceHTML() + (W.StudioTalk ? W.StudioTalk.card() : '')) + '<p class="ho-fine">' + esc(t('fine')) + '</p>' +
@@ -391,7 +391,7 @@
     var pr = profile(), m = ME, who = m && m.who || whoOf(), pic = m && m.photos.length ? m.photos[0].url : pr.length ? pr[pr.length - 1] : '';
     var ph = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length})) : pr.length ? t('cP') : '', vo = m && m.sample ? t('cOwn') : who ? t('cV', {v: t(who)}) : ph ? t('cNoV') : '';
     var np = m && nextPlace(m), line = [ph, vo, m ? (np ? t('k_' + np.kind) : t('cMade')) : ''].filter(Boolean).join(' · '); if (!ph) line = t('cNone'); line = line.charAt(0).toUpperCase() + line.slice(1);
-    return '<span class="me-th"' + (pic ? ' style="background-image:url(&quot;' + esc(pic) + '&quot;)"' : '') + ' aria-hidden="true"></span><span class="me-tx"><b>' + esc(t('cT')) + '</b><small>' + esc(line) + '</small></span><span class="me-go">' + esc(t('cEdit')) + '</span>';
+    return '<span class="me-th' + (pic ? '" style="background-image:url(&quot;' + esc(pic) + '&quot;)"' : ' is-none"') + ' aria-hidden="true">' + (pic ? '' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c.8-3.9 3.7-6 7.2-6s6.4 2.1 7.2 6"/></svg>') + '</span><span class="me-tx"><b>' + esc(t('cT')) + '</b><small>' + esc(line) + '</small></span><span class="me-go">' + esc(t('cEdit')) + '</span>';
   }
   function card() { if (!KNOWN && !LOADING) load().catch(function () { }); return '<button type="button" class="me-card" data-me-card="1">' + cardIn() + '</button>'; }
   /* the same door on the Studio's front page, right under "Make a video with AI" (29 Dec 2026, the owner: "where do I even see the upload

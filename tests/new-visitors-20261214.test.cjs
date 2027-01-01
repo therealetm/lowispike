@@ -61,43 +61,23 @@ test('tick() never opens the card while dayFor() says no', () => {
     assert.strictEqual(log.opened, 0);
 });
 
-function welcomeHarness(o) {
-    const log = { opened: 0 };
-    const ctx = vm.createContext({
-        W: { LowiAuth: { signedIn: () => !!o.acct }, LowiTutorial: null },
-        D: { documentElement: { classList: { contains: c => c === 'gate-up' && !!o.gate } }, querySelectorAll: () => (o.modal ? [{ getClientRects: () => [1] }] : []) },
-        getComputedStyle: () => ({ visibility: 'visible' }),
-        navigator: { webdriver: false }, ob: null, bar: { isConnected: true, getBoundingClientRect: () => ({ width: o.hidden ? 0 : 390 }) },
-        lsGet: () => o.seen || null, OBK: 'lowi.cm.welcome.v1', openWelcome: () => { log.opened++; }
-    });
-    vm.runInContext('var obSeen=false;' + grab(cm, 'otherUp') + grab(cm, 'hasAccount') + grab(cm, 'maybeWelcome'), ctx);
-    return { run: () => vm.runInContext('maybeWelcome()', ctx), log, ctx };
-}
-
+/* 1 Jan 2027: the Community welcome never opens by itself any more, with or without an account (tests/new-member-20270101.test.cjs) */
 test('a guest looking at Community never gets the welcome and rules on their own', () => {
-    const h = welcomeHarness({ acct: false });
-    for (let i = 0; i < 5; i++) h.run();
-    assert.strictEqual(h.log.opened, 0);
+    assert.doesNotMatch(cm, /maybeWelcome/);
 });
 
-test('with an account it opens once Community is on screen', () => {
-    const h = welcomeHarness({ acct: true }); h.run();
-    assert.strictEqual(h.log.opened, 1);
-    assert.strictEqual(welcomeHarness({ acct: true, hidden: true }).run() || 0, 0);
+test('with an account nothing opens once Community is on screen either', () => {
+    const calls = cm.match(/openWelcome\(/g) || []; assert.strictEqual(calls.length, 1, 'only its own definition');
 });
 
-test('it waits while the sign-up form or another dialog is open, and never comes back once seen', () => {
-    const a = welcomeHarness({ acct: true, gate: true }); a.run(); assert.strictEqual(a.log.opened, 0);
-    const b = welcomeHarness({ acct: true, modal: true }); b.run(); assert.strictEqual(b.log.opened, 0);
-    const c = welcomeHarness({ acct: true, seen: { seen: 1 } }); c.run(); c.run(); assert.strictEqual(c.log.opened, 0);
-    assert.strictEqual(vm.runInContext('obSeen', c.ctx), true, 'remembered, so it stops reading storage');
+test('nothing waits for the sign-up form to close, and no answers are written', () => {
+    assert.doesNotMatch(cm, /function otherUp|function hasAccount|localStorage\.setItem\(k,/);
 });
 
-test('the Community fit tick also checks the welcome (so it comes after a sign-up without a reload)', () => {
-    assert.match(cm, /setInterval\(\(\)=>\{if\(bar&&bar\.isConnected&&bar\.offsetWidth\)\{fit\(bar\);if\(!ob&&!obSeen\)maybeWelcome\(\);\}\},800\);/);
+test('the Community fit tick only fits the bar', () => {
+    assert.match(cm, /setInterval\(\(\)=>\{if\(bar&&bar\.isConnected&&bar\.offsetWidth\)fit\(bar\);\},800\);/);
 });
 
-test('the welcome no longer lists the Circle pool table (Circle is hidden since the redesign)', () => {
-    assert.doesNotMatch(cm, /\['obK1'/);
-    assert.match(cm, /\['obK2'\]\.map/);
+test('the rules page lists no rooms and no Circle', () => {
+    assert.doesNotMatch(cm, /\bobK\d/);
 });

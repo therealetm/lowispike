@@ -38,8 +38,10 @@
     g4: ['Ask your channels and PDFs anything', 'Frag deine Kanäle und PDFs alles', 'Pregunta lo que quieras a tus canales y PDFs'],
     g5: ['Every lesson of the Creator School', 'Alle Lektionen der Creator School', 'Todas las lecciones de la Creator School'],   /* 30 Dec 2026: one subscription for everything in here */
     month: ['a month', 'im Monat', 'al mes'],
-    /* 30 Dec 2026 (night, Emmanuel): the price framing. The Muse credit is always EUR 21 (the Muse Power price), whatever the prices are. */
-    credit: ['€21 Muse credit is inside this price.', '21 € Muse-Guthaben sind in diesem Preis drin.', 'Este precio incluye 21 € de crédito Muse.'],
+    /* 1 Jan 2027 (the owner: "remove ... saying that we're going to give them 21 euros ... Let's just set our price ... you can use our studio
+       for free with the free account. But obviously, you get your best by upgrading separately"): no credit inside the price any more */
+    muse1: ['Muse is optional. A free Muse account is enough to start.', 'Muse ist freiwillig. Zum Anfangen reicht ein kostenloses Muse-Konto.', 'Muse es opcional. Para empezar basta una cuenta gratis de Muse.'],
+    muse2: ['You get the most out of it with a Muse upgrade. You pay that at Muse.', 'Am meisten holst du mit einem Muse-Upgrade raus. Das zahlst du bei Muse.', 'Le sacas más partido con una mejora de Muse. Esa la pagas en Muse.'],
     see: ['See what you can make', 'Sieh, was du machen kannst', 'Mira lo que puedes crear'],
     orig: ['The original', 'Das Original', 'El original'],
     remake: ['Made with the Studio', 'Mit dem Studio gemacht', 'Hecho con el Studio'],
@@ -93,11 +95,13 @@
     c2: ['Every tool of the Studio', 'Jedes Werkzeug im Studio', 'Todas las herramientas del Studio'],
     c3: ['Every lesson and the Creator Community', 'Alle Lektionen und die Creator Community', 'Todas las lecciones y la comunidad Creator'],
     c4: ['Four times as much AI every day', 'Viermal so viel KI jeden Tag', 'Cuatro veces más IA cada día'],
-    c5: ['€21 Muse credit every month', '21 € Muse-Guthaben jeden Monat', '21 € de crédito Muse cada mes'],
+    c5: ['Works with a free Muse account', 'Geht mit einem kostenlosen Muse-Konto', 'Funciona con una cuenta gratis de Muse'],
     faq: ['Good to know', 'Gut zu wissen', 'Bueno saberlo'],
     q1: ['Can I stop?', 'Kann ich aufhören?', '¿Puedo dejarlo?'],
     q2: ['Who makes the videos with my face?', 'Wer macht die Videos mit meinem Gesicht?', '¿Quién hace los vídeos con mi cara?'],
     r2: ['Your own Muse app. You see pictures first and say yes before it starts.', 'Deine eigene Muse-App. Du siehst erst Bilder und sagst Ja, bevor es losgeht.', 'Tu propia app Muse. Primero ves imágenes y dices sí antes de empezar.'],
+    q5: ['Do I have to pay for Muse too?', 'Muss ich Muse auch bezahlen?', '¿Tengo que pagar Muse también?'],
+    r5: ['No. An upgrade at Muse is your choice and is not part of this price.', 'Nein. Ein Upgrade bei Muse ist freiwillig und nicht Teil dieses Preises.', 'No. Mejorar Muse es decisión tuya y no está en este precio.'],
     q3: ['Does it post by itself?', 'Postet es von allein?', '¿Publica solo?'],
     r3: ['No. Posting is always your tap.', 'Nein. Posten tust immer nur du.', 'No. Publicar siempre es un toque tuyo.'],
     q4: ['Is it hard to use?', 'Ist es schwer zu bedienen?', '¿Es difícil de usar?'],
@@ -125,11 +129,10 @@
   function fresh(j, now) { return j && typeof j === 'object' && (j.step === 'door' || j.step === 'pay') && (now - (+j.at || 0)) >= 0 && (now - (+j.at || 0)) < WANT_MS ? j : null; }
   /* is this element (or one of its parents) a tool? */
   function tool(el) { return !!(el && el.closest && el.closest(USE.join(','))); }
-  /* the framing: a list price only counts above the member price; with no list set, the opening pair (299 over 277) shows */
+  /* a crossed-out price only shows when the owner set one and it stands above the price (1 Jan 2027: no opening pair of its own any more) */
   function framing(cents, listCents) {
     var c = Number(cents) || 0, l = Number(listCents) || 0;
-    if (!l && c === 27700) l = 29900;
-    return {member: c, list: l > c ? l : 0, credit: 21};
+    return {member: c, list: l > c ? l : 0};
   }
   /* what a month costs on a day, to the whole euro and never rounded down */
   function perDay(cents) { var c = Number(cents) || 0; return c > 0 ? Math.ceil(c / 3000) * 100 : 0; }
@@ -187,16 +190,17 @@
   }
   /* the price, clean: the struck list price stands in its own element, the member price's sign in its own span (30 Dec 2026:
      in Emmanuel's screenshot the euro sign of the member price rendered struck/overlapped) */
-  function priceHTML(s) {
+  function priceHTML(s, day) {
     var f = framing(s.cents, s.listCents), cur = s.currency, mp = price(f.member, cur, L); if (!mp) return '';
     var lp = f.list ? price(f.list, cur, L) : '';
     return (lp ? '<p class="pw-was"><s>' + esc(lp) + '</s></p>' : '') +
-      '<p class="pw-price"><b>' + esc(mp) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' +   /* the old line "your AI agent is separate" is gone: the credit is inside */
-      '<p class="pw-sep">' + esc(tx('credit', L)) + '</p>';
+      '<p class="pw-price"><b>' + esc(mp) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' +
+      (day ? '<p class="pw-day">' + esc(tx('day', L).replace('{p}', day)) + '</p>' : '') + '<p class="pw-sep">' + esc(tx('muse1', L)) + '</p><p class="pw-sep">' + esc(tx('muse2', L)) + '</p>';
   }
-  /* the app's own painted dishes and its School teacher: no stranger's picture is used here */
-  var PIC = {a: '../fy-img/rb_garlic_yogurt_chicken_box.webp', b: '../fy-img/rb_shirataki_broth_bowl.webp', c: '../fy-img/rb_strawberry_skyr_freeze_pops.webp', d: '../fy-img/rb_zucchini_ribbon_beef_ragout.webp', e: '../fy-img/rb_spiced_beef_lettuce_shells.webp', me: 'school-teacher.webp'};
-  function pic(k) { return '<img src="' + PIC[k] + '" alt="" decoding="async">'; }
+  /* the School teacher, and a plain bowl sign on a coloured ground where a dish stands. 1 Jan 2027: the painted dishes are out for good (the owner:
+     "the images that you're using, they suck. Don't use them ever again"); real pictures and the real film come from docs/STUDIO-FILM.md */
+  var PIC = {me: 'school-teacher.webp'};
+  function pic(k) { return PIC[k] ? '<img src="' + PIC[k] + '" alt="" decoding="async">' : '<span class="pp-d d-' + k + '">' + ic('bowl') + '</span>'; }
   /* ---- the little pictures, drawn here: they show what each tool does, no person and no stranger's video in them ---- */
   function shot(k) {
     var bars = '<i></i><i></i><i></i>', ph = function (c, x) { return '<span class="pp ' + c + '">' + (x || '') + '</span>'; };
@@ -242,7 +246,7 @@
     var no = m && m.text ? m.text('notNow') : 'Not now', day = price(perDay(s.cents), s.currency, L), lab = function (k) { return '<h2 class="pw-lab">' + esc(tx(k, L)) + '</h2>'; };
     /* the bar at the bottom stands still while the page scrolls: price and button are always in view */
     var bar = '<div class="pw-bar">' + (s.msg && !PREVIEW ? '<p class="pw-note" role="status">' + esc(s.msg) + '</p>' : '') +
-      (p ? '<p class="pw-bp"><b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') +
+      (p ? '<p class="pw-bp">' + (framing(s.cents, s.listCents).list ? '<s>' + esc(price(s.listCents, s.currency, L)) + '</s> ' : '') + '<b>' + esc(p) + '</b> <span>' + esc(tx('month', L)) + '</span></p>' : '') +
       '<button type="button" class="ld-btn ld-btn--primary ld-btn--block pw-go"' + (PREVIEW ? ' data-pw="x"' : ' data-mg="buy"') + (!PREVIEW && (s.busy || !s.done) ? ' disabled' : '') + '>' + esc(go) + '</button></div>';
     return '<div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwh" aria-describedby="pws"><div class="pw-scroll">' +
       '<div class="pw-top"><button type="button" class="ld-btn ld-btn--glass pw-no" data-pw="x">' + esc(no) + '</button></div>' +
@@ -254,10 +258,10 @@
       lab('gets') + '<ul class="pw-gets">' +
       [['pen', 'g1'], ['cam', 'g2'], ['ask', 'g6'], ['map', 'g3'], ['ask', 'g4'], ['cap', 'g5'], ['ask', 'g7']].map(function (g) { return '<li class="t-' + g[1] + '">' + shot(g[1]) + '<span>' + esc(tx(g[1], L)) + '</span></li>'; }).join('') + '</ul>' +
       lab('take') + '<div class="pw-take"><ul>' + [['cam', 'w1'], ['map', 'w2'], ['pen', 'w3'], ['cap', 'w4']].map(function (w) { return '<li>' + ic(w[0]) + '<span>' + esc(tx(w[1], L)) + '</span></li>'; }).join('') + '</ul><p>' + esc(tx('now', L)) + '</p></div>' +
-      (p ? '<div class="pw-offer">' + priceHTML(s) + (day ? '<p class="pw-day">' + esc(tx('day', L).replace('{p}', day)) + '</p>' : '') + '</div>' : '') +
+      (p ? '<div class="pw-offer">' + priceHTML(s, day) + '</div>' : '') +
       lab('three') + '<ul class="pw-three">' + [['bowl', 'p1', 'freeT'], ['chat', 'p2', 'freeT'], ['cam', 'p3', 'memT']].map(function (x) { return '<li class="t-' + x[1] + '">' + ic(x[0]) + '<b>' + esc(tx(x[1], L)) + '</b><small>' + esc(tx(x[1] + 's', L)) + '</small><em>' + esc(tx(x[2], L)) + '</em></li>'; }).join('') + '</ul>' +
       lab('cmp') + '<div class="pw-cmp">' + box('b-a', 'a0', ['a1', 'a2', 'a3'], 'freeT') + box('b-b', 'b0', ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'], 'freeT') + box('b-c', 'c0', ['c1', 'c2', 'c3', 'c4', 'c5']) + '</div>' +
-      lab('faq') + '<dl class="pw-faq">' + [['q1', 'end'], ['q2', 'r2'], ['q3', 'r3'], ['q4', 'r4']].map(function (x) { return '<div><dt>' + esc(tx(x[0], L)) + '</dt><dd>' + esc(tx(x[1], L)) + '</dd></div>'; }).join('') + '</dl>' +
+      lab('faq') + '<dl class="pw-faq">' + [['q1', 'end'], ['q2', 'r2'], ['q5', 'r5'], ['q3', 'r3'], ['q4', 'r4']].map(function (x) { return '<div><dt>' + esc(tx(x[0], L)) + '</dt><dd>' + esc(tx(x[1], L)) + '</dd></div>'; }).join('') + '</dl>' +
       '</div>' + bar + '</div>';
   }
   function el() {

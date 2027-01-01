@@ -11,7 +11,7 @@ test('no line anywhere claims a return or orders a photo', () => {
     const code = R(f).replace(/\/\*[\s\S]*?\*\//g, ''); assert.ok(!BACK.test(code), f + ': ' + (BACK.exec(code) || [''])[0]);
   }
   const ai = R('supabase/functions/lowi-ai/index.ts'), tone = ai.slice(ai.indexOf('const TONE'), ai.indexOf('function mistyRules'));
-  assert.ok(!BACK.test(tone)); assert.match(ai, /never say they are back, welcome them back/); assert.match(ai, /You eat pictures of food/);
+  assert.ok(!BACK.test(tone)); assert.match(ai, /never say they are back, welcome them back/); assert.match(ai, /you eat pictures of food/);
 });
 /* 1 Jan 2027, later: no second list any more; the page that knows what is true speaks, else she is quiet */
 test('the greeting comes from her-needs.js alone; after a meal both places say the same lines', () => {

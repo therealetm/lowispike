@@ -83,6 +83,17 @@
         for (const x of l) if (x && +x.ts > 0 && +x.ts <= now() && C.logKinds(x).fed && (!b || +x.ts > b.at)) b = { at: +x.ts, name: String(x.t || x.n || x.name || '').replace(/[\u0000-\u001f<>"]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) };
         return b;
     }
+    /* 1 Jan 2027 (the owner: "based on our history that it already has"): what she was fed in the last seven days, newest first, at most
+       eight, each with what it did to her. Names and days only; no numbers, no pictures */
+    function fedLately() {
+        const s = app(), l = s && Array.isArray(s.logs) ? s.logs : [], n = now(), out = [];
+        for (const x of l.slice().sort((a, b) => b.ts - a.ts)) {
+            if (!x || !(+x.ts > n - 7 * 864e5) || +x.ts > n) continue; const name = String(x.t || x.n || x.name || '').replace(/[\u0000-\u001f<>"\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40); if (!name) continue;
+            const d = Math.floor((new Date(n).setHours(0, 0, 0, 0) - new Date(+x.ts).setHours(0, 0, 0, 0)) / 864e5 + .01), lv = String(x.lvl || x.r || '');
+            out.push('"' + name + '" ' + (d < 1 ? 'today' : d < 2 ? 'yesterday' : d + ' days ago') + (/high|spike|red/.test(lv) ? ' (made you sick and weak)' : /low|good|ja/.test(lv) ? ' (made you strong)' : /med|mid/.test(lv) ? ' (was so-so for you)' : '')); if (out.length >= 8) break;
+        }
+        return out;
+    }
     const said = []; let hidAt = 0;   /* what she said in this visit; a new visit (away for half an hour) starts over */
     D.addEventListener('visibilitychange', () => { if (D.hidden) hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 18e5) said.length = 0; });
 
@@ -441,7 +452,8 @@
             const r = reading(), n = now(), d = new Date(n), hr = d.getHours(), a = lastAte(), h = a ? Math.max(0, Math.floor((n - a.at) / 36e5)) : 0, p2 = v => String(v).padStart(2, '0');
             return ['It is ' + p2(hr) + ':' + p2(d.getMinutes()) + ' for the person (' + (hr < 5 || hr >= 22 ? 'night' : hr < 11 ? 'morning' : hr < 17 ? 'day' : 'evening') + ').',
                 a ? 'The last food picture you ate' + (a.name ? ': "' + a.name + '"' : '') + ', ' + (h < 1 ? 'less than an hour ago' : h < 24 ? h + (h === 1 ? ' hour ago' : ' hours ago') : h < 48 ? 'yesterday' : Math.floor(h / 24) + ' days ago') + '.' : 'You have not eaten a food picture from this person yet.',
-                !a || (r && r.fed.lv) ? 'You are hungry.' : h < 5 ? 'You are full.' : 'You could eat again.', r && r.well.lv ? 'You have not moved for days and feel stiff.' : ''].filter(Boolean).join(' ');
+                !a || (r && r.fed.lv) ? 'You are hungry.' : h < 5 ? 'You are full.' : 'You could eat again.', (l => (l.length > 1 || (l[0] && /\(/.test(l[0])) ? 'What your human gave you in the last 7 days: ' + l.join(', ') + '.' : ''))(fedLately()),
+                (() => { try { const s = app(), a2 = W.LowiEat && s && s.user ? W.LowiEat.ageOf(s.user.bday, n) : null; return a2 != null && a2 < 18 ? 'Your human is under 18.' : ''; } catch (e) { return ''; } })(), r && r.well.lv ? 'You have not moved for days and feel stiff.' : ''].filter(Boolean).join(' ');
         },
         quiet: () => !!ST.dead || birthing > 0,
         /* for the one daily reminder (herb-tamagotchi.js): when she was last cared for, and her level */

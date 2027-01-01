@@ -209,7 +209,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   assert.match(m, /D\.getElementById\('mlky'\)\.onclick = function \(\) \{ lockSet\(want\); \};/);
   assert.match(m, /call\(\{action: 'lock', open: open\}\)/);
   assert.match(m, /placeholder="' \+ F\.min \+ '"/); assert.match(m, /<i class="ml-min" aria-hidden="true">' \+ esc\(t\('minTag', String\(F\.min\)\)\)/);
-  assert.match(m, /j\.cents < F\.cents \? ' ' \+ t\('low', minP\) : ''/, 'a price under the minimum is saved, with a plain warning');
+  assert.match(m, /CENTS < F\.cents \? ' ' \+ t\('low', minP\) : ''/, 'a price under the minimum is saved, with a plain warning');
   assert.match(m, /if \(j\.anon && !MEM\) SIGNED = false;/, 'a guest is asked to sign in or register, never to pay');
   /* changed 10 Dec 2026 (owner message 13: one Studio screen, DECISIONS.md "10 Dec 2026: the Studio is one screen"): no pill button; the
      owner's Members row on the one screen says in words whether the lock is on or open, and repaints when it changes */
@@ -238,7 +238,7 @@ test('the owner\'s panel: a real switch with its state in words, a question befo
   /* changed 10 Dec 2026 (owner message 13: one Studio screen ...): v=5, the gate and the members panel are full pages */
   /* changed 20 Dec 2026 (studio-pay: the paywall sheet and the price with its currency): v=6 */
   /* updated 29 Dec 2026 (DECISIONS.md "Food video: one tap, made on the phone"): v7, reading a meal photo is let through for everyone signed in. Before: v=6 */
-  assert.match(css, /<script src="member\.js\?v=14"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
+  assert.match(css, /<script src="member\.js\?v=15"><\/script>/); /* 30 Dec 2026, the Studio's guided tour (tests/studio-tour-20261230.test.cjs): v10. 30 Dec 2026 (the box look behind the tabs): home v24, member v8. Before: 23, 7. 30 Dec 2026, Monthly price: v9 */
 });
 test('it is written down: the decision, the contract, how server changes go live', () => {
   assert.match(R('DECISIONS.md'), /## 10 Dec 2026: the Studio's payment lock is the owner's own switch/);

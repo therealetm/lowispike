@@ -79,7 +79,7 @@ test('the page: the AI and its code stand before the purchase; no word alone in 
   assert.equal(C.MUSE.code, 'W73XF8'); assert.equal(C.MUSE.url, 'https://muse.ai/join'); assert.match(C.TX.museS[1], /1 Milliarde Tokens gratis/); assert.deepEqual(C.TX.hook[1], ['18 Posts pro Woche.', 'Ohne filmen,', 'ohne schneiden.']);
   for (const k in C.TX) { const v = C.TX[k]; assert.equal(v.length, 3, k); if (Array.isArray(v[0])) assert.ok(v.every(x => x.length === v[0].length), k); for (const w of v.flat()) { assert.ok(w && !/—/.test(w), k); assert.doesNotMatch(w, /guarantee|garantiert|garantizado|getestet|tested|revolution/i, k); } }
   /* 10% of US$49 is US$4.90: ten sales pay the PDF off, two do not (the old page's line belonged to the old share) */
-  assert.equal(10 * Math.round(C.PRODUCT.cents * .1), C.PRODUCT.cents); assert.equal(C.TX.facts[1][0], '10 Verkäufe = PDF bezahlt.'); assert.deepEqual([C.PRODUCT.cents, C.DOOR.cents, C.DOOR.list, C.DOOR.credit], [4900, 27700, 29900, 21]);
+  assert.equal(10 * Math.round(C.PRODUCT.cents * .1), C.PRODUCT.cents); assert.equal(C.TX.facts[1][0], '10 Verkäufe = PDF bezahlt.'); assert.equal(C.PRODUCT.cents, 4900); /* 1 Jan 2027: the Studio's price is only ever the one the owner saved */ assert.deepEqual(C.DOOR, { cents: 0, list: 0, currency: 'eur' });
   assert.match(C.TX.rule[1], /^Neue Provision gilt ab dem nächsten Verkauf nach Erreichen des Milestones\.$/); assert.match(R('store/store.css'), /\.sx-h span\{display:block;white-space:nowrap\}/);
 });
 test('in the Studio: selling for everyone, the files and sellers for the owner; the sales video\'s script has no price', () => {

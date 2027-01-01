@@ -18,7 +18,7 @@
 .ek .ek-in::placeholder{color:#a9b5bd;opacity:1}
 .ek .lwn-box{margin-bottom:12px}
 .ek .ek-next h2{font-size:16px!important;font-weight:700!important;color:#ffd9ab!important}
-.ek-pic{display:block;width:100%;height:clamp(130px,25vh,300px);margin-top:10px;border-radius:12px;object-fit:cover;background:#1c1712}
+.ek-pic{display:block;width:100%;aspect-ratio:4/3;height:auto;margin-top:10px;border-radius:12px;object-fit:cover;object-position:50% 56%;background:#1c1712}
 .ek .ek-name{margin-top:8px;font-size:25px;font-weight:800;line-height:1.14;letter-spacing:-.015em;overflow-wrap:anywhere}
 .ek .ek-nums{margin-top:8px;font-size:18px;font-weight:700;color:#7ff5e2;font-variant-numeric:tabular-nums}
 .ek .ek-sub{margin-top:5px;font-size:16px;line-height:1.35;color:#e8edf2}
@@ -44,7 +44,7 @@
 .ek-m b,.ek-s b{max-width:100%;font-size:17px;font-weight:800;line-height:1.18;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
 .ek-m small,.ek-s small{font-size:14px;line-height:1.3;color:#e2e8ec}.ek-m svg{vertical-align:-3px;margin-right:4px}
 .ek-was{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2;color:#ffd9ab!important}.ek-was i{font-size:21px;font-style:normal}.ek-was span{min-width:0;overflow-wrap:anywhere}
-.ek-m img{width:100%;height:92px;border-radius:10px;object-fit:cover}
+.ek-m img{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;object-fit:cover;object-position:50% 56%}
 .ek-s .bx-i{margin-bottom:3px}
 .ek-film video{display:block;max-width:100%;max-height:62vh;aspect-ratio:9/16;margin:10px auto;border-radius:14px;background:#000;object-fit:contain}
 /* the pages */
@@ -75,4 +75,4 @@
 .ek-chal .cwk-scroll{position:relative;inset:auto;overflow:visible;padding:2px 4px 24px}
 .ek-chal .cwk-sheet{position:fixed;z-index:5}
 @media (max-width:360px){.ek .ek-seg{gap:3px}.ek .ek-seg button{padding:2px 0;font-size:14px!important}.ek-tab{font-size:15px}.ek-tab thead th{font-size:14px}.ek .ek-f b{font-size:14px}.ek .ek-m.ek-m,.ek .ek-s.ek-s{padding:11px 10px}}
-@media (max-height:700px){.ek .ek-name{font-size:22px}.ek-pic{height:clamp(96px,20vh,140px)}}
+@media (max-height:700px){.ek .ek-name{font-size:22px}}

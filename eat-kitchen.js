@@ -69,11 +69,11 @@
     function fawRec(id) {
         const F = W.FAW, T = W.FAW_TX, A = W.FAWAPP, r = F && F.RECIPES[id], x = r && ((T.REC[id] || {})[lg()] || (T.REC[id] || {}).en); if (!x || !A) return null;
         const strip = h => { const d = D.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
-        return { steps: (x.steps || []).map(s => strip(A.stepHtml(s, id, 1, 1))), ing: r.ing.map(e => { const I = F.ITEMS[e[0]] || {}, n = I[lg()] || I.en || e[0]; let q = ''; try { q = A.fmt(e[0], e[1]).am; } catch (er) { } return { k: String(n).toLowerCase(), n, q, g: '', e: '', p: e[0] === 'salt' ? 0 : .5 }; }) };
+        return { steps: (x.steps || []).map(s => strip(A.stepHtml(s, id, 1, 1))), ing: r.ing.map(e => { const I = F.ITEMS[e[0]] || {}, n = String(I[lg()] || I.en || e[0]).replace(/\s*\([^)]*\)$/, ''); let q = ''; try { q = A.fmt(e[0], e[1]).am; } catch (er) { } return { k: String(n).toLowerCase(), n, q, g: '', e: RX.signFor(I.en || e[0]), p: e[0] === 'salt' ? 0 : .5 }; }) };
     }
     function recipe(id, side) {
         const a = E.alt(id), P = W.LowiP2; if (!a || !P) return false; const p = prof(); let b = null;
-        if (a.recipe === 'own') b = { steps: RX.steps(id, li()), ing: RX.parts(id, li()).map(x => ({ k: x.n.toLowerCase(), n: x.n, q: x.q, g: '', e: '', p: x.p })) };
+        if (a.recipe === 'own') b = { steps: RX.steps(id, li()), ing: RX.parts(id, li()).map(x => ({ k: x.n.toLowerCase(), n: x.n, q: x.q, g: '', e: x.e, p: x.p })) };
         else if (/^faw:/.test(a.recipe)) b = fawRec(a.recipe.slice(4));
         else { const r = P.rec(a.recipe); if (r) b = { steps: r.steps, ing: r.ing }; }
         if (!b) return false;

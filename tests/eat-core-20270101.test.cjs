@@ -56,7 +56,10 @@ test('a bank file is added up on the phone: only food shops with their totals le
 });
 test('every dish has its name in three languages, a recipe, and a place for its picture; the list for the pictures is complete', () => {
   const doc = R('docs/FOOD-PICTURES.md'); for (const id of all) { const a = E.alt(id); assert.ok(a.n.length === 3 && a.n.every(x => x && !/[!—]/.test(x)), id); if (a.recipe === 'own') for (const l of [0, 1, 2]) { assert.ok(B.parts(id, l).length, id); assert.ok(B.steps(id, l).length, id); } assert.ok(doc.includes('`' + id + '`'), id + ' is in docs/FOOD-PICTURES.md'); }
-  for (const id of Object.values(P.OLD)) assert.ok(doc.includes('`' + id + '`'), id); for (const id of P.HAVE) assert.ok(fs.existsSync(path.join(__dirname, '..', 'fy-img', id + '.webp')), id);
+  for (const id of Object.values(P.OLD)) assert.ok(doc.includes('`' + id + '`'), id); for (const id of P.HAVE) { const b = fs.readFileSync(path.join(__dirname, '..', 'fy-img', id + '.webp')); assert.ok(b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' && b.length < 150e3, id + ' is a real, small picture'); assert.ok(doc.includes('`' + id + '`'), id); } assert.ok(P.HAVE.length >= 30); assert.strictEqual(new Set(P.HAVE).size, P.HAVE.length);
+});
+test('every ingredient of the Kitchen\'s own recipes has its symbol', () => {
+  for (const [k, x] of Object.entries(B.I)) assert.ok(B.signFor(x[0]), k + ': ' + x[0]); assert.strictEqual(B.signFor('Garlic'), '🧄'); assert.strictEqual(B.signFor('Ground almonds'), '🌰'); assert.strictEqual(B.signFor('Low-fat quark'), '🥣'); assert.ok(B.parts('pizza', 1).every(x => x.e));
 });
 test('the server hears with the same words: kinds, allergies and illnesses are the same lists', async () => {
   const s = R('supabase/functions/eat-in/eat.ts'), list = n => JSON.parse(new RegExp('export const ' + n + ' = (\\[[^\\]]*\\])').exec(s)[1]);

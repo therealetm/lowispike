@@ -62,8 +62,14 @@
     const WORDS = [[/\btbsp\b/, 'EL', 'cda.'], [/\btsp\b/, 'TL', 'cdta.'], [/\bpinch\b/, 'Prise', 'pizca'], [/1 small handful/, '1 kleine Handvoll', '1 puñadito'], [/\bbig leaves\b/, 'große Blätter', 'hojas grandes'], [/\bleaves\b/, 'Blätter', 'hojas'], [/\bclove\b/, 'Zehe', 'diente'], [/\b1 slice\b/, '1 Scheibe', '1 rodaja'], [/\bslices\b/, 'Scheiben', 'rodajas'], [/1 big portion/, '1 große Portion', '1 ración grande'], [/a little/, 'etwas', 'un poco'], [/a few drops/, 'ein paar Tropfen', 'unas gotas'], [/as you like/, 'nach Belieben', 'al gusto'], [/\bbags\b/, 'Beutel', 'bolsitas'], [/\bsmall\b/, 'klein', 'pequeño'], [/\bpieces\b/, 'Stück', 'unidades'], [/plenty of pepper/, 'viel Pfeffer', 'mucha pimienta']];
     const FR = { '0.25': '¼', '0.5': '½' };
     function amount(q, l) { let s = String(q).replace(/^0\.\d+/, m => FR[m] || m); if (l) WORDS.forEach(w => { s = s.replace(w[0], w[l]); }); return s; }
-    /* the parts: [{ k, n (this language), q, p }] */
-    const parts = (id, l) => (R[id] ? R[id][0].split('|').map(x => { const i = x.indexOf(' '), k = x.slice(0, i), y = I[k]; return { k, n: y[l || 0], q: amount(x.slice(i + 1), l || 0), p: y[3] }; }) : []);
+    /* the symbol of an ingredient, from its English name; the first line that fits counts */
+    const SIGNS = [[/salt/i, '🧂'], [/garlic yog|yog|quark|skyr|cottage/i, '🥣'], [/garlic/i, '🧄'], [/cream cheese|cheese|mozz|parm|hallo|feta|cheddar|gouda/i, '🧀'], [/egg\b|eggs/i, '🥚'], [/coconut/i, '🥥'], [/olive|\boil\b/i, '🫒'], [/butter/i, '🧈'], [/almond|nuts?\b|seed|sesame|psyllium/i, '🌰'],
+        [/baking|cinnamon|vanilla|gelatin|erythritol|sweeten/i, '🥄'], [/broth|stock/i, '🍲'], [/prawn|shrimp/i, '🦐'], [/mackerel|salmon|fish|tuna|pangasius|cod/i, '🐟'], [/chicken|turkey/i, '🍗'], [/beef|mince|meat|steak|sausage/i, '🥩'], [/tofu/i, '🥡'], [/noodle|pasta/i, '🍜'], [/soy sauce|vinegar/i, '🍶'],
+        [/spring onion|chive|oregano|thyme|ginger|parsley|mint|basil|coriander|dill|herb/i, '🌿'], [/broccoli|cauliflower/i, '🥦'], [/spinach|lettuce|salad|cabbage|pak choi|kale|rocket/i, '🥬'], [/onion/i, '🧅'], [/bell pepper/i, '🫑'], [/chilli|paprika|curry|pepper|cumin|spice|mustard/i, '🌶️'], [/tomato|passata/i, '🍅'], [/cucumber|courgette|gherkin|pickle/i, '🥒'],
+        [/aubergine/i, '🍆'], [/beans|lentil/i, '🌱'], [/berr/i, '🫐'], [/lemon|lime/i, '🍋'], [/avocado/i, '🥑'], [/mushroom/i, '🍄'], [/milk/i, '🥛'], [/cocoa|chocolate/i, '🍫'], [/tea/i, '🍵'], [/coffee|espresso/i, '☕'], [/ice\b/i, '🧊'], [/water/i, '💧']];
+    const signFor = en => { const r = SIGNS.filter(x => x[0].test(String(en || '')))[0]; return r ? r[1] : ''; };
+    /* the parts: [{ k, n (this language), q, p, e (its symbol) }] */
+    const parts = (id, l) => (R[id] ? R[id][0].split('|').map(x => { const i = x.indexOf(' '), k = x.slice(0, i), y = I[k]; return { k, n: y[l || 0], q: amount(x.slice(i + 1), l || 0), p: y[3], e: signFor(y[0]) }; }) : []);
     const steps = (id, l) => (R[id] ? R[id][1 + (l || 0)] : []);
-    return { I, R, parts, steps, ids: Object.keys(R) };
+    return { I, R, parts, steps, signFor, ids: Object.keys(R) };
 });

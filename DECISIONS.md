@@ -6404,3 +6404,24 @@ many previews and examples ... and then we add our own bento box style." And: "m
 **Decision:** `studio/member.js`: price, crossed-out price (may stay empty), a picture of what people will see, one Save. A price the server did not keep is shown as not saved. The crossed-out price must be higher than the price. Nothing is crossed out unless the owner set it (the opening pair 299 over 277 is gone), and the shop shows the Studio's price only once the server has named it.
 - The EUR 21 credit left every page (pay page, owner page, shop). Instead: a free account of the assistant is enough to start; its upgrade is the person's own choice and is paid there.
 - The painted dishes are out of the pay page and never come back. Until real pictures arrive a plain bowl sign stands there.
+
+## 1 Jan 2027, evening: The Kitchen. The person talks once, the app does the rest. Three tabs: Today, Kitchen, Gym
+**Status:** Accepted (owner's task of 1 Jan 2027: "THE USER TALKS ONCE." Replaces "The kitchen is gone; Food is one screen with Shuffle and Fakeaway" of the same day.)
+
+- **Exactly three tabs**, Today, Kitchen, Gym, and the gear. The cycle is a page of Today, for whoever uses it. "Food" and "Workout" are no tab names any more.
+- It is not shopping, not a game and not a recipe browser. Exactly three boxes; before anything is known only the first one, with nothing made up.
+- **Like for like:** a burger for a burger, never "eat a salad". Two ways: strict (about 66 g of carbs a day) and slow (about 120 g). With medicine for blood sugar or a kidney illness the strict way is not offered.
+- **Nobody who is growing or pregnant gets less food.** Under 18 or pregnant, nothing is swapped and no number is shown. An unknown age is asked once, before the first plan.
+- A planned day under 1,200 kcal says itself that it is too little.
+- Every number is an estimate and says so. What is missing (allergies, illness, what is never eaten, blood results, budget, goal) is asked once and named until it is there.
+- Reading is an instant thing: the app's own AI, a few times a day, the number stands there before the tap. What it heard stays on the phone. A bank file is added up on the phone; only food shops with their totals are sent.
+- In the week of her period: lighter meals, dinners with more iron, one gentle line, no medical claim.
+
+## 1 Jan 2027, evening: No painted food pictures, ever again
+**Status:** Accepted (owner, 1 Jan 2027: "the images that you're using, they suck. Don't use them ever again. Remove them all and generate new ones. If you can't, create a prompt.")
+
+- Every painted dish left the app (`FOOD_IMG` and `CLASSIC_IMG` are empty, 13 files in `fy-img/` deleted). The prompt for real-looking ones is `docs/FOOD-PICTURES.md`. A new picture counts once its file is in `fy-img/` and its id in `HAVE` (`eat-pics.js`).
+- A screen without a picture stands without one: no empty stage, no placeholder dish. A recipe without a picture can still become a video; its job then names no photo.
+
+## 1 Jan 2027, evening: The film on the pay page is made by the assistant, its voices are separate
+**Status:** Accepted, waits for the files (owner, 1 Jan 2027.) One silent film and one voice file per language (EN, DE, ES, JA); the page plays the voice of the phone's language, English otherwise, after a tap. The prompt is `docs/STUDIO-FILM.md`.

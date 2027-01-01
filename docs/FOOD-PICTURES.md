@@ -100,6 +100,17 @@ File name = the word in front, for example `doenerbox.jpg`. Go in this order; th
 77. `tofucurry` – creamy yellow curry with golden tofu cubes on white cauliflower rice, coriander
 78. `eggwok` – fried cauliflower rice with scrambled egg, spring onion and pepper cubes, no meat
 79. `vegbolo` – soya mince bolognese in tomato sauce on green courgette noodles, no cheese
+80. `bonebroth` – a dark mug of clear golden bone broth, two slices of ginger beside it, steam
+81. `norismash` – two thin browned beef patties with melted cheese between crisp nori sheets instead of a bun, cucumber
+82. `okonomi` – round cabbage and egg pancake, browned, yoghurt sauce and spring onion on top
+83. `tandoori` – red tandoori chicken pieces in big lettuce leaves, mint yoghurt, cucumber
+84. `noriegg` – halved soft-boiled eggs with jammy yolk wrapped in strips of nori, sesame
+85. `buffalo` – lettuce cups filled with pulled chicken in orange hot sauce, white yoghurt dip, celery
+86. `caulinacho` – flat roasted cauliflower pieces with melted cheese, minced beef, tomato and avocado on a tray
+87. `pepperpizza` – pepper halves filled with tomato, cream cheese and melted mozzarella, basil
+88. `carbonara` – white konjac noodles in a creamy egg and cheese sauce lifted with a fork, black pepper, no ham
+89. `chiacocoa` – two glasses of dark cocoa chia pudding with chopped nuts on top
+90. `cinnyog` – small baked yoghurt custard in a dish, cinnamon on top, a few raspberries
 
 ## How to hand them over
 

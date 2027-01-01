@@ -4,7 +4,7 @@
    on the For You page" / "a lot of the videos are repetitive from the same creator".
    The server (supabase/functions/video-recipes) turns the saved words of a video into one insulin-friendly recipe in EN, DE and ES and
    keeps it; this file reads the finished ones (public.video_recipes_list) and shows them in two places:
-   - Kitchen > Cook: rows in the one recipe list, with the video's picture and "Video by @name"; a tap opens the recipe's page.
+   - the recipe list (Cook, not on screen since 1 Jan 2027): rows in the one recipe list, with the video's picture and "Video by @name"; a tap opens the recipe's page.
    - For You: ONE a day, never the same creator twice in a row while there is another one (spread()), posted as LOWiSPIKE, no
      notification, no badge. The play button opens the video at its creator, as with every For You video.
    Nothing here is written to an account. The list is kept on the phone for 12 hours (localStorage lowi.vr.v1). */

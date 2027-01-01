@@ -15,7 +15,7 @@
      work and why, what is waiting and what is done, each video with Skip or Try again (tx "items", "skip", "retry" with the url).
    - 30 Dec 2026 ("make it so I can delete it"): Delete, then the same button once more. The card is gone for good, on every device of the
      account (lowispike.studio.gone.v1 travels with it). What the app learned from the videos stays: the words under each creator, and
-     the recipes in Kitchen > Cook (video-recipes.js).
+     the recipes on For You (video-recipes.js).
    The page never starts anything by itself: the owner's tap does. The phone remembers which job belongs to a list
    (localStorage lowi.studio.inbox.v1 = {<list id>: {job, hidden}}); on another phone the running job is found again by its first link
    and its size, so a second tap never starts the same list twice. */

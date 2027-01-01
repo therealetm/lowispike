@@ -17,7 +17,7 @@
     if (!W || !D || W.LowiGym) return;
     const li = () => { let l = 'en'; try { l = (W.LowiLang && W.LowiLang.get && W.LowiLang.get()) || localStorage.getItem('lowispike.lang') || D.documentElement.lang || 'en'; } catch (e) { } l = String(l).slice(0, 2); return l === 'de' ? 1 : l === 'es' ? 2 : 0; };
     const S = {
-        title: ['Workout', 'Training', 'Entreno'], today: ['Today', 'Heute', 'Hoy'],
+        title: ['Gym', 'Gym', 'Gym'], today: ['Today', 'Heute', 'Hoy'],
         ofMin: ['{a} of {b} minutes', '{a} von {b} Minuten', '{a} de {b} minutos'], goalDone: ['Goal reached', 'Ziel erreicht', 'Meta lograda'],
         row1: ['1 day in a row', '1 Tag am Stück', '1 día seguido'], rowN: ['{n} days in a row', '{n} Tage am Stück', '{n} días seguidos'],
         weekA: ['This week: you moved on {n} of 7 days', 'Diese Woche: an {n} von 7 Tagen bewegt', 'Esta semana: te moviste {n} de 7 días'],

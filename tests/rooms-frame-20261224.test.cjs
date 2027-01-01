@@ -26,14 +26,14 @@ function frame(lang, o) {
     return { W3: win.LowiWardV3, store };
 }
 const tabsOf = b => (b.match(/<button type="button" role="tab" class="w3-tab[^>]*>[^<]*<\/button>/g) || []);
-const WORDS = { en: ['Today', 'Food', 'Workout', 'Cycle', 'Settings'], de: ['Heute', 'Essen', 'Training', 'Zyklus', 'Einstellungen'], es: ['Hoy', 'Comida', 'Ejercicio', 'Ciclo', 'Ajustes'] };
+const WORDS = { en: ['Today', 'Kitchen', 'Gym', 'Cycle', 'Settings'], de: ['Heute', 'Küche', 'Gym', 'Zyklus', 'Einstellungen'], es: ['Hoy', 'Cocina', 'Gym', 'Ciclo', 'Ajustes'] };
 const cycleFor = on => ({ LowiCycleWidget: { canShow: () => on, html: () => (on ? '<section class="w3 cyw" data-w3="cycle"></section>' : '') } });
 
-test('the bar: Today, Food (1 Jan 2027, before: Kitchen), Workout, Cycle in EN / DE / ES, then the gear that says Settings', () => {
+test('the bar (1 Jan 2027): exactly three, Today, Kitchen, Gym in EN / DE / ES, then the gear that says Settings', () => {
     for (const lang of ['en', 'de', 'es']) {
         const { W3 } = frame(lang, { win: cycleFor(true) }), b = W3._bar(), t = tabsOf(b);
-        assert.deepStrictEqual(t.map(x => x.replace(/<[^>]*>/g, '')), WORDS[lang].slice(0, 4), lang + ': the four rooms, in the order of a day');
-        assert.deepStrictEqual(t.map(x => x.match(/data-k="([a-z]+)"/)[1]), ['days', 'kitchen', 'move', 'cycle']);
+        assert.deepStrictEqual(t.map(x => x.replace(/<[^>]*>/g, '')), WORDS[lang].slice(0, 3), lang + ': the three rooms, in the order of a day');
+        assert.deepStrictEqual(t.map(x => x.match(/data-k="([a-z]+)"/)[1]), ['days', 'kitchen', 'move']);
         assert.ok(b.indexOf('class="w3-tabs"') < b.indexOf('class="w3-gear'), lang + ': the gear is at the right end');
         assert.match(b, new RegExp('class="w3-gear[^"]*" id="w3t-settings" data-w3a="room" data-k="settings"[^>]*aria-label="' + WORDS[lang][4] + '"'), lang + ': the gear has its word for a screen reader');
         assert.match(b, /class="w3-gear[^>]*><svg viewBox="0 0 24 24"[^>]*fill="none" stroke="currentColor" stroke-width="2"/, 'a line icon, 2 px stroke');
@@ -45,12 +45,12 @@ test('the bar is a real tablist: one tab is selected and in the tab order, each 
     const { W3 } = frame('en', { win: cycleFor(true) }), b = W3._bar();
     assert.match(JS, /<nav class="w3-bar" role="tablist" aria-orientation="horizontal"><\/nav><div class="w3-body" id="w3Room" role="tabpanel" tabindex="-1"><\/div>/);
     const all = b.match(/<button type="button" role="tab"[^>]*>/g);
-    assert.strictEqual(all.length, 5, 'four rooms and the gear are tabs of the one tablist');
+    assert.strictEqual(all.length, 4, 'three rooms and the gear are tabs of the one tablist');
     for (const t of all) { assert.match(t, /aria-selected="(true|false)"/); assert.match(t, /aria-controls="w3Room"/); assert.match(t, /tabindex="(0|-1)"/); assert.match(t, /id="w3t-[a-z]+"/); }
     /* nothing is selected before the tab was opened once; then exactly the room on screen */
     assert.strictEqual(all.filter(t => /aria-selected="true"/.test(t)).length, 0);
-    assert.match(JS, /const on = k === room; return '<button type="button" role="tab" class="w3-tab' \+ \(on \? ' on' : ''\)[^\n]*aria-selected="' \+ on \+ '"[^\n]*tabindex="' \+ \(on \? 0 : -1\)/, 'selected = lit = the one in the tab order');
-    assert.match(JS, /body\.setAttribute\('aria-labelledby', tabId\(room\)\);/, 'the panel is named by its tab');
+    assert.match(JS, /const on = k === lit\(\); return '<button type="button" role="tab" class="w3-tab' \+ \(on \? ' on' : ''\)[^\n]*aria-selected="' \+ on \+ '"[^\n]*tabindex="' \+ \(on \? 0 : -1\)/, 'selected = lit = the one in the tab order');
+    assert.match(JS, /body\.setAttribute\('aria-labelledby', tabId\(lit\(\)\)\);/, 'the panel is named by its tab');
 });
 
 test('arrow keys move through the rooms and the gear, Home and End jump; the room follows at once', () => {
@@ -70,7 +70,7 @@ test('Cycle is a room only while the cycle widget would draw something', () => {
     assert.strictEqual(off.focus('cycle'), false, 'and nobody can be sent there');
     /* the room that vanished ("Not for me" tapped inside it) falls back to Today, the bar follows */
     assert.match(JS, /if \(!known\(room\)\) room = firstRoom\(\);/);
-    assert.match(JS, /if \(\(k === 'cycle' && slot && !slot\.firstElementChild\) \|\| rooms\(\)\.join\(\) !== \(bar && bar\.dataset\.rooms\)\)/);
+    assert.match(JS, /if \(\(k === 'cycle' && slot && !slot\.firstElementChild\) \|\| TABS\(\)\.join\(\) !== \(bar && bar\.dataset\.rooms\)\)/);
 });
 
 test('a room is the page itself: one section with the slot the room\'s content drops into, no card, no title box', () => {
@@ -84,7 +84,7 @@ test('a room is the page itself: one section with the slot the room\'s content d
     }
     assert.match(W3._html('move'), /data-room="move"><div class="w3-slot w3-pslot" data-slot="player"><\/div><div class="w3-slot" data-slot="move"/, 'the Workout keeps its stage as the first child');
     /* the cycle widget draws (and redraws, outerHTML) its own [data-w3="cycle"] element: the room section must not carry that hook */
-    assert.match(W3._html('cycle'), /^<section class="w3-room" data-room="cycle"><div class="w3-slot" data-slot="cycle"/);
+    assert.match(W3._html('cycle'), /^<section class="w3-room" data-room="cycle"><button type="button" class="w3-back" data-w3b>.*<span>Today<\/span><\/button><div class="w3-slot" data-slot="cycle"/);
     assert.strictEqual(frame('de').W3._html('days').match(/data-wait="([^"]*)"/)[1], 'Wird geöffnet …');
     assert.strictEqual(frame('es').W3._html('days').match(/data-wait="([^"]*)"/)[1], 'Abriendo …');
     assert.match(CSS, /#rdWard3 \.w3-room>\.w3-slot:not\(\.w3-pslot\):empty::before\{content:attr\(data-wait\);font-size:16px;color:rgba\(255,255,255,\.74\)\}/, 'an empty room says so in words');
@@ -113,7 +113,7 @@ test('the tab opens on the first room of your own order, Today is the default, S
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["kitchen"]' } }).W3.room(), 'kitchen');
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["move"]' } }).W3.room(), 'move');
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle"]' } }).W3.room(), 'days', 'a room this person does not have: Today');
-    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle"]' }, win: cycleFor(true) }).W3.room(), 'cycle');
+    assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle"]' }, win: cycleFor(true) }).W3.room(), 'days', '1 Jan 2027: a page of Today is never what the tab opens on');
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["settings"]' } }).W3.room(), 'days');
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["<img>"]' } }).W3.room(), 'days', 'junk in the store: Today');
     assert.strictEqual(frame('en', { store: { 'lowispike.bar.rooms': '["cycle","move","days","kitchen"]' } }).W3.room(), 'move', 'the first one this person has');

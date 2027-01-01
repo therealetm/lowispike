@@ -55,7 +55,9 @@ test('Make the video films on the phone; the assistant is asked from its own lin
      Before: CN.jobCreate({kind: 'food_video', ...}) from a quiet line, then a toast. */
   /* 29 Dec 2026, late night (DECISIONS.md "Your face and your voice"): studio/me.js looks first whether the person's photo and voice are there; "without me" sends me: false. Before: jobSend at once. */
   assert.match(ask, /me \? me\.ready\(\) : Promise\.resolve\(\{alone: false\}\)/); assert.match(ask, /if \(FD !== fd\) return; paintFood\(\); if \(!r\) return;/);
-  assert.match(ask, /ho\.open\(\{make: function \(\) \{ return toBlob\(fd\.cut \|\| asUrl\(fd\.food\)\)\.then\(function \(bl\) \{ var b = \{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}; if \(r\.alone\) b\.me = false; return W\.StudioConnect\.jobSend\(b, \{'food\.jpg': bl\}\); \}\); \},/);
+  /* 1 Jan 2027: a recipe without a picture goes too: its name and its foods, no photo beside it */
+  assert.match(ask, /if \(fd\.bare\) \{ var n = \{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: false\}; if \(r\.alone\) n\.me = false; return W\.StudioConnect\.jobSend\(n, \{\}\); \}/);
+  assert.match(ask, /\} return toBlob\(fd\.cut \|\| asUrl\(fd\.food\)\)\.then\(function \(bl\) \{ var b = \{kind: 'food_video', title: fd\.title, steps: fd\.steps, bite: false, photo: true\}; if \(r\.alone\) b\.me = false; return W\.StudioConnect\.jobSend\(b, \{'food\.jpg': bl\}\); \}\); \},/);
   assert.match(ask, /onClose: loadJobs, onGone: loadJobs\}\);/); assert.doesNotMatch(ask, /S\.toast|localStorage|CN\.open\(\)/, 'no toast into the void, no memory of having asked, no detour through the Connect page');
   assert.match(s, /if \(k === 'vmuse'\) return askFood\(\);\n\s+if \(k === 'vjob'\) return openJob\(b\.dataset\.id\);/); assert.doesNotMatch(s, /'vask'|'vaskopen'|lowi\.fv\.asked/);
   assert.ok(!/call\(\{action: 'image'/.test(make + ask));

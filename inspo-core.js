@@ -7,8 +7,7 @@
  * rating). Every swap recipe carries the Recipe Book's own "ja" verdict, so the slide passes the For You insulin-friendly
  * rule (foryou-core.js) like any other post. Nothing is posted to the server: each phone builds the same slides locally,
  * in its own language. For You shows today's slide and the few before it (feed()).
- * Photos: the Recipe Book's own generated photos (FOOD_IMG in index.html) or, for recipes that had none, photos generated
- * for the app on 24 Oct 2026 in fy-img/<recipe id>.webp (FILES below).
+ * Photos: only the new food pictures of eat-pics.js (1 Jan 2027: the painted ones are gone). Without one a card has no picture.
  * Name: "Nibblo" (same in every language). "Sprouty" clashed with the default companion name "Sprout". */
 (function(root,factory){
   const api=factory();
@@ -231,11 +230,10 @@
 
   /* Same id rule as index.html bookId(): Recipe Book recipe name -> "rb_<slug>". */
   function bookId(n){return 'rb_'+String(n).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/[^a-z]+/g,'_').replace(/^_|_$/g,'');}
-  /* Recipes whose photo was generated for the app on 24 Oct 2026 (fy-img/<id>.webp); the rest use FOOD_IMG. */
-  const FILES=['rb_garlic_yogurt_chicken_box','rb_zucchini_ribbon_beef_ragout','rb_cauliflower_egg_wok_fry','rb_shirataki_broth_bowl',
-    'rb_spiced_beef_lettuce_shells','rb_smoky_kale_crunch','rb_chicken_caesar_lettuce_boats','rb_smoked_salmon_cucumber_bites',
-    'rb_espresso_cottage_cream_cups','rb_lemon_ricotta_berry_cups','rb_strawberry_skyr_freeze_pops','rb_ginger_lemon_fizz','rb_iced_cardamom_spice_tea'];
-  function fileImg(id){return FILES.indexOf(id)>=0?'fy-img/'+id+'.webp':'';}
+  /* 1 Jan 2027: the painted photos of 24 Oct 2026 are gone (the owner: "Don't use them ever again"). A new picture comes from eat-pics.js. */
+  const FILES=[];
+  const PICS=typeof module!=='undefined'&&module.exports?require('./eat-pics.js'):null;
+  function fileImg(id){const P=PICS||(typeof window!=='undefined'&&window.LowiFoodPics);return P&&P.OLD[id]?P.src(P.OLD[id]):'';}
   function li(lang){const i=LANGS.indexOf(String(lang||'en').slice(0,2).toLowerCase());return i<0?0:i;}
   function pick(arr,lang){return arr[li(lang)]||arr[0];}
   function pad(n){return String(n).padStart(2,'0');}

@@ -86,7 +86,7 @@ STATIC.push("settings-box.css"); /* 30 Dec 2026: the pages behind Settings as be
 
 STATIC.push("cycle-food-core.js", "cycle-widget.js"); /* 20 Dec 2026: the cycle widget in the widget room */
 STATIC.push("cycle-room.css"); /* 24 Dec 2026: the Cycle room's look (the rules moved out of cycle-widget.js) */
-STATIC.push("food-shuffle.js", "food-shuffle.css"); /* 1 Jan 2027: the Food room, in place of the kitchen, its games and the old supermarket */
+STATIC.push("eat-kitchen.js", "eat-kitchen.css", "eat-core.js", "eat-recipes.js", "eat-pics.js"); /* 1 Jan 2027: the Kitchen, in place of the Food room */
 STATIC.push("stone-letters-core.js", "stone-carve.js", "stone-letters.js", "fonts/caveat-600.woff2"); /* Dec 9 letters on stone (the public page mail/ is not precached: it is for visitors) */
 STATIC.push("ride-hands-free-core.js", "ride-hands-free.js", "ride-race-core.js", "ride-race.js", "ride-board.js", "ride-lobby.js"); /* Dec 9 play without hands (the model files in vendor/mediapipe-0.10.14 stay out: the browser cache keeps them) */
 STATIC.push("misty-sheet-core.js", "misty-sheet.js", "misty-history.js"); /* Nov 5 Misty sheet Today/History tabs: own line */

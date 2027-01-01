@@ -19,7 +19,9 @@ for (const f of files) {
   for (const s of m) { const v = s.slice(1, -1).trim(); if (/[a-zäöüßáéíóúñ]/i.test(v) && !/[{}<>=;()$]/.test(v)) names.add(v); }
 }
 /* the app rates these JA (nut rule wins); the server refusing sugar-coated nuts is intended */
-const INTENDED = ['Nuts in a sugar coating, not plain nuts', 'Sugar-coated nuts'];
+const INTENDED = ['Nuts in a sugar coating, not plain nuts', 'Sugar-coated nuts',
+  /* 1 Jan 2027: dishes of the Kitchen (eat-core.js), made without bread; "waffle", "burger" and "hot dog" as shop products stay refused */
+  'Egg & mozzarella waffle', 'Hamburguesa de pavo entre calabacín', 'rb_zucchini_turkey_burger_melt', 'Hot dog in a lettuce bun', 'Hotdog im Salatblatt', 'burgerturkey'];
 let ja = 0, bad = [], hit = 0;
 for (const n of names) {
   const r = rate(n); const isJa = r && r.verdict === 'JA';

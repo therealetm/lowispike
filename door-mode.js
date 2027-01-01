@@ -16,7 +16,7 @@
    - BeHealthy (4 Dec 2026, Emmanuel: BeHealthy, the food community chat, as its own app): opens straight into the community
      chat room (LowiRoomsUI.setTab(true)), with the room's back arrow hidden so it cannot close away to the For You page.
      /chat/ still opens For You with Circle and Feed.
-   - Kitchen (4 Dec 2026): the Food room (food-shuffle.js, 1 Jan 2027; before, the Kitchen) as the whole app, its close button hidden; never the old Cook screen.
+   - Kitchen (4 Dec 2026): the Kitchen (eat-kitchen.js, 1 Jan 2027) as the whole app, its close button hidden; never the old Cook screen.
    - DAC, Deep Analyst Chat (4 Dec 2026): the app's AI chat (lowi-ask.js) as the whole app. Its Back arrow is hidden while a chat is
      open (there is nothing behind it to go back to) and stays for the Chats list. Sign-in and the AI's own server limits are unchanged.
    Same account, same data, same server checks as the world: nothing about access or payments is decided here. */

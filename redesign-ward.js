@@ -2,11 +2,11 @@
    The owner: "We need to redesign widget completely ... It's difficult to use on an iPad and on a phone. Maybe we should just make it an
    interface ... just like ChatGPT or Claude ... there's a widget room, but the widget room has a little menu bar where you can switch
    ... An 80-year-old person would know how to use it, and an 8-year-old."
-   The frame: a top menu bar under the safe area (a centred pill with the rooms Today, Food, Workout and, for whom it is for, Cycle;
+   The frame: a top menu bar under the safe area (a centred pill with exactly three rooms, Today, Kitchen and Gym, since 1 Jan 2027;
    a round gear at the right end = Settings) and one room that fills the space down to the tab bar. Only the room you see is built and
    docked; the others are given back to where they live, so nothing runs hidden. Switching is instant, each room keeps its scroll
    position. It opens on the first room of your own order (hold a room to move it, bar-order.js); until 29 Dec 2026 on the last one.
-   What is in a room: Today = My days (my-stats.js, LowiMyStats.mount), Food (key 'kitchen') = one dish and Shuffle (#fdOv, food-shuffle.js, 1 Jan 2027), Workout = the
+   What is in a room: Today = My days (my-stats.js, LowiMyStats.mount), Kitchen = #fdOv (eat-kitchen.js, 1 Jan 2027), Gym (key 'move') = the
    gym (#mv-screen, gym-room.js; its pages go on the stage, see STAGE below), Cycle = the cycle widget (cycle-widget.js), Settings = the
    one Settings page (#cmePage, community-me.js). The app's own elements are moved in, never copied: no listener is lost, nothing is
    stored twice. Nothing new is stored here.
@@ -16,7 +16,7 @@
    This replaces the long page of cards of 11 to 20 Dec 2026 (the in-place widgets, the Settings row with its chips, pages "adopted"
    under a widget): all of that is gone from this file.
    API: window.LowiWardV3 = { on, show(v), isOpen, close, paint, dock, hosts(), focus(k) (switch to the room k: 'days' | 'kitchen' |
-   'move' | 'cycle' | 'settings'), focused() and room() (the room on screen), rooms() (the rooms in the bar) } */
+   'move' | 'cycle' | 'settings'), focused() and room() (the room on screen), rooms() (all rooms), tabs() (the three in the bar) } */
 (function () {
     'use strict';
     const W = typeof window !== 'undefined' ? window : null, D = typeof document !== 'undefined' ? document : null;
@@ -32,22 +32,26 @@
 
     /* ---------- the rooms ----------
        ROOMS is the order in the bar (the order of a day: what you did, what you eat, how you move, your cycle); Settings is the gear.
-       The Cycle room is listed only while the cycle widget would draw something (not for people who chose "man" or said "Not for me"). */
+       1 Jan 2027 (the owner: the tabs are "exactly three: Today, Kitchen, Gym"): the Cycle room has no tab any more. It is a page of
+       Today: the last row there opens it (my-stats.js), Today stays lit, and its own Back row, Escape and the phone's Back lead back to
+       Today. It is there only while the cycle widget would draw something (not for people who chose "man" or said "Not for me"). */
     const ROOMS = ['days', 'kitchen', 'move', 'cycle'];
     const NAME = {
-        days: ['Today', 'Heute', 'Hoy'], kitchen: ['Food', 'Essen', 'Comida'], move: ['Workout', 'Training', 'Ejercicio'],
+        days: ['Today', 'Heute', 'Hoy'], kitchen: ['Kitchen', 'Küche', 'Cocina'], move: ['Gym', 'Gym', 'Gym'],
         cycle: ['Cycle', 'Zyklus', 'Ciclo'], settings: ['Settings', 'Einstellungen', 'Ajustes']
     };
     /* other names a caller may use for a room */
     const ALIAS = { today: 'days', stats: 'days', fridge: 'kitchen', workout: 'move', gym: 'move', lab: 'move', period: 'cycle', set: 'settings' };
+    const BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
     const GEAR = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
     const cycleOn = () => tryv(() => { const C = W.LowiCycleWidget; if (!C) return false; return typeof C.canShow === 'function' ? !!C.canShow() : !!C.html(); }, false);
     const rooms = () => ROOMS.filter(k => k !== 'cycle' || cycleOn());
+    const TABS = () => rooms().filter(k => k !== 'cycle');
     const known = k => k === 'settings' || rooms().indexOf(k) >= 0;
     /* 29 Dec 2026 (the owner: a page has to open "the thing that's at number 1"): the fourth tab opens on the first room of your own
        order (bar-order.js, lowispike.bar.rooms), Today when nothing was moved. Before, it opened on the room you left (lowi.rooms.last). */
     const ORDER = 'lowispike.bar.rooms';
-    const firstRoom = () => { const l = tryv(() => JSON.parse(localStorage.getItem(ORDER) || '[]'), []), k = (Array.isArray(l) ? l : []).filter(x => ROOMS.indexOf(x) >= 0 && known(x))[0]; return k || 'days'; };
+    const firstRoom = () => { const l = tryv(() => JSON.parse(localStorage.getItem(ORDER) || '[]'), []), k = (Array.isArray(l) ? l : []).filter(x => TABS().indexOf(x) >= 0)[0]; return k || 'days'; };
     /* room: the room on screen ('' until the fourth tab was opened once); from: the room the gear was tapped in; want: a room asked for
        while the fourth tab was closed (focus(k)); scrollOf: where each room was scrolled to */
     let room = '', from = 'days', want = '';
@@ -56,7 +60,7 @@
     /* ---------- the app's own screens, moved into their rooms ----------
        Each of these rooms is the app's own screen (the same element, the same buttons, the same saving), moved into the room while it is
        on screen and given back when you switch away or leave the tab: the Workout (the Move screen with the gym, gym-room.js), the
-       Food room (food-shuffle.js) and Settings (community-me.js). */
+       Kitchen (eat-kitchen.js) and Settings (community-me.js). */
     const byId = id => () => D.getElementById(id);
     const EMB = {
         move: { root: byId('mv-screen'), open: moveOpen, close: moveClose },
@@ -102,7 +106,7 @@
     /* 24 Dec 2026: one room at a time. The section is the room itself (no card, no title in a box: the lit tab says where you are).
        The Workout room keeps its stage (data-slot="player") as its first child. The Cycle section carries no data-w3: the cycle widget
        draws its own [data-w3="cycle"] element inside the slot and redraws it in place. */
-    const roomHTML = k => '<section class="w3-room"' + (k === 'cycle' ? '' : ' data-w3="' + k + '"') + ' data-room="' + k + '">' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : '') + '<div class="w3-slot" data-slot="' + k + '" data-wait="' + esc(L('Opening …', 'Wird geöffnet …', 'Abriendo …')) + '"></div></section>';
+    const roomHTML = k => '<section class="w3-room"' + (k === 'cycle' ? '' : ' data-w3="' + k + '"') + ' data-room="' + k + '">' + (k === 'move' ? '<div class="w3-slot w3-pslot" data-slot="player"></div>' : k === 'cycle' ? '<button type="button" class="w3-back" data-w3b>' + BACK + '<span>' + esc(NAME.days[li()]) + '</span></button>' : '') + '<div class="w3-slot" data-slot="' + k + '" data-wait="' + esc(L('Opening …', 'Wird geöffnet …', 'Abriendo …')) + '"></div></section>';
     const slotOf = k => (body ? body.querySelector('.w3-slot[data-slot="' + k + '"]') : null);
     /* put each room into its widget (called after every paint and every 700 ms while the widget room is open: a room that draws itself
        a moment later, a night that starts or ends, a workout that starts or ends) */
@@ -180,7 +184,7 @@
             }
         }
         /* the Cycle room has nothing to draw any more ("Not for me"), or a room appeared or left: the bar and the room follow */
-        if ((k === 'cycle' && slot && !slot.firstElementChild) || rooms().join() !== (bar && bar.dataset.rooms)) { if (!dock.busy) { dock.busy = 1; try { paint(); } finally { dock.busy = 0; } return; } }
+        if ((k === 'cycle' && slot && !slot.firstElementChild) || TABS().join() !== (bar && bar.dataset.rooms)) { if (!dock.busy) { dock.busy = 1; try { paint(); } finally { dock.busy = 0; } return; } }
         /* 13 Dec 2026, fourth pass: a started workout and Mirror mode played full screen over the widget room (PLAYER_IN false).
            14 Dec 2026: they play in the Workout Lab widget again, with the coach and the finish celebration (stage() above). */
         stage();
@@ -219,22 +223,22 @@
     /* ---------- the menu bar ----------
        One tablist: the pill with the rooms and, at the right end, the gear (Settings). Left and Right move through all of them, Home
        and End jump to the first and the last; the room follows at once. */
-    const tabId = k => 'w3t-' + k;
+    const tabId = k => 'w3t-' + k, lit = () => (room === 'cycle' ? 'days' : room);
     function barHTML(rs) {
-        const tab = k => { const on = k === room; return '<button type="button" role="tab" class="w3-tab' + (on ? ' on' : '') + '" id="' + tabId(k) + '" data-w3a="room" data-k="' + k + '" aria-selected="' + on + '" aria-controls="w3Room" tabindex="' + (on ? 0 : -1) + '">' + esc(NAME[k][li()]) + '</button>'; };
+        const tab = k => { const on = k === lit(); return '<button type="button" role="tab" class="w3-tab' + (on ? ' on' : '') + '" id="' + tabId(k) + '" data-w3a="room" data-k="' + k + '" aria-selected="' + on + '" aria-controls="w3Room" tabindex="' + (on ? 0 : -1) + '">' + esc(NAME[k][li()]) + '</button>'; };
         const on = room === 'settings';
         return '<span class="w3-bar-l" aria-hidden="true"></span><div class="w3-tabs" role="presentation">' + rs.map(tab).join('') + '</div>' +
             '<button type="button" role="tab" class="w3-gear' + (on ? ' on' : '') + '" id="' + tabId('settings') + '" data-w3a="room" data-k="settings" aria-selected="' + on + '" aria-controls="w3Room" tabindex="' + (on ? 0 : -1) + '" aria-label="' + esc(NAME.settings[li()]) + '" title="' + esc(NAME.settings[li()]) + '">' + GEAR + '</button>';
     }
     function drawBar() {
-        const rs = rooms(), sig = li() + '|' + rs.join() + '|' + room;
+        const rs = TABS(), sig = li() + '|' + rs.join() + '|' + room;
         if (bar.dataset.sig === sig) return;
         if (bar.querySelector('.rm-arranging')) { setTimeout(paint, 600); return; }   /* a tab in the air is not drawn away under the finger (29 Dec 2026) */
         const had = bar.contains(D.activeElement);
         bar.dataset.sig = sig; bar.dataset.rooms = rs.join();
         bar.setAttribute('aria-label', L('Rooms', 'Räume', 'Salas')); el.setAttribute('aria-label', L('Your rooms', 'Deine Räume', 'Tus salas'));
         bar.innerHTML = barHTML(rs);
-        body.setAttribute('aria-labelledby', tabId(room));
+        body.setAttribute('aria-labelledby', tabId(lit()));
         const cur = bar.querySelector('[aria-selected="true"]');
         if (cur && had) { try { cur.focus({ preventScroll: true }); } catch (e) { } }
         /* the pill scrolls sideways when the words do not fit (large text): the lit room stays in view */
@@ -322,7 +326,7 @@
         }, true);
         /* the Workout in its room: a machine's card opens under the machines, so it is brought into view */
         el.addEventListener('click', e => { if (!e.target.closest('[data-gym="st"],[data-gym="min"],[data-gym="drawer"]')) return; setTimeout(() => { const c = el.querySelector('.gy-card'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); });
-        el.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-cyc-front]')) setTimeout(dock, 0); });
+        el.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-cyc-front]')) setTimeout(dock, 0); if (e.target.closest && e.target.closest('[data-w3b]')) go('days'); });
         try {
             new MutationObserver(rs => {
                 if (!isOpen()) return;
@@ -351,6 +355,8 @@
                 e.preventDefault(); e.stopPropagation(); const key = bar.contains(D.activeElement) || body.contains(D.activeElement);
                 go(known(from) && from !== 'settings' ? from : 'days', { key }); el.setAttribute('data-back-step', String(++backN)); return;
             }
+            /* the Cycle page belongs to Today: one step back (1 Jan 2027) */
+            if (room === 'cycle') { e.preventDefault(); e.stopPropagation(); go('days'); el.setAttribute('data-back-step', String(++backN)); return; }
             /* a room with nothing open: Back leaves the fourth tab */
             show(false);
         }, true);
@@ -387,5 +393,5 @@
     ['lowi:state', 'lowi:kitchen'].forEach(n => W.addEventListener(n, () => { if (isOpen()) setTimeout(paint, 50); }));
     D.addEventListener('lowi:lang', () => { if (isOpen()) setTimeout(paint, 50); });
     try { new MutationObserver(() => { if (isOpen()) setTimeout(paint, 50); }).observe(H, { attributes: true, attributeFilter: ['lang'] }); } catch (e) { }
-    W.LowiWardV3 = { on: () => true, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || firstRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || firstRoom(), rooms, _html: k => roomHTML(k || room || 'days'), _bar: () => barHTML(rooms()), _emb: EMB };
+    W.LowiWardV3 = { on: () => true, show, isOpen, close: () => show(false), paint, dock, hosts, focus: k => go(k || firstRoom()), focused: () => (isOpen() ? room : ''), room: () => room || want || firstRoom(), rooms, _html: k => roomHTML(k || room || 'days'), tabs: TABS, _bar: () => barHTML(TABS()), _emb: EMB };
 })();

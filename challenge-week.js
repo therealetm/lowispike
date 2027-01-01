@@ -279,7 +279,7 @@
   function tryOpen() {
     if (!wantOpen()) return true;
     if (D.getElementById('r2gate') || H.classList.contains('gate-boot')) return false;
-    /* 1 Jan 2027: the challenge is a page of the Food room (food-shuffle.js) */
+    /* 1 Jan 2027: the challenge is a page of the Kitchen (eat-kitchen.js) */
     if (W.LowiKitchen && W.LowiKitchen.openChallenge) { try { W.LowiKitchen.openChallenge(); } catch (e) { return false; } if (D.getElementById('cwkPane')) { try { localStorage.removeItem(PEND); } catch (e) { } return true; } return false; }
     const G = W.LowiCircleGames, R = W.LowiRoomsUI; if (!G || !R || typeof W.goTab !== 'function') return false;
     try {

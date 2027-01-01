@@ -9,7 +9,7 @@ at the bottom. The finger taps the real button, the real room opens and stays op
 1. `hello`: she says who she is, at her Home, in full view above the card
 2. `scan`: Scan product. A drawn product with a barcode and a verdict marked Demo, never the real camera
 3. `today`: Widgets > Today (a photo of your food, move a little, both give XP)
-4. `workout`: Widgets > Workout (on a chair, on a walk, in bed)
+4. `workout`: Widgets > Gym (on a chair, on a walk, in bed)
 5. `community`: Community (chat, show your food, For You)
 6. `studio`: Studio (your own food videos)
 7. `done`: back at her Home; where the tour can be played again

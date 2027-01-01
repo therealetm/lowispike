@@ -60,9 +60,9 @@ test('store-picks.js: every exported door lands in the kitchen when it is there 
     assert.match(s, /W\.LowiStorePicks = \{ open: \(f, st\) => toKitchen\(\) \|\| openPanel0\(f, st\), openAt: \(id, f\) => toKitchen\(\) \|\| openAt0\(id, f\), doors: \(\) => KITCHEN\(\) \? \[\] : doors0\(\)/);
 });
 
-test('the all-bubbles circle shows one Food orb (until 1 Jan 2027: Kitchen) for the cart, never Supermarket / Snack shelf / Baskets', () => {
+test('the all-bubbles circle shows one Kitchen orb for the cart, never Supermarket / Snack shelf / Baskets', () => {
     const hb = read('home-blooms-v2.js');
     const fuel = hb.slice(hb.indexOf("if (kind === 'fuel') {"), hb.indexOf("} else if (kind === 'water') {")).replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.match(fuel, /A\.push\(\{ id: 'buy-kitchen', label: T\('Food', 'Essen', 'Comida'\), icon: 'cook', run: \(\) => \{ shop\(\); \} \}\)/);
+    assert.match(fuel, /A\.push\(\{ id: 'buy-kitchen', label: T\('Kitchen', 'Küche', 'Cocina'\), icon: 'cook', run: \(\) => \{ shop\(\); \} \}\)/);
     assert.doesNotMatch(fuel, /Supermarket|Supermarkt|Snack|Baskets|Körbe|buy-shop|buy-sz|buy-gift/);
 });

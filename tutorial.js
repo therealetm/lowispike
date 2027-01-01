@@ -100,7 +100,7 @@
         'scan-demo': { stage: '.lt-scan', go: () => { if (W.LowiTutorialDemo && root) W.LowiTutorialDemo.scanOpen(root, lang()); }, back: () => { if (W.LowiTutorialDemo) W.LowiTutorialDemo.scanClose(); } }
     });
     /* 29 Nov 2026 ("remove every old design. So nobody can access it from the app."): every old shop route opens the kitchen */
-    ['kitchen', 'shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN['room-food']; });   /* 1 Jan 2027: the Food room */
+    ['kitchen', 'shop', 'supermarket', 'home-shop', 'grocery-run'].forEach(k => { OPEN[k] = OPEN['room-food']; });   /* 1 Jan 2027: the Kitchen tab */
     /* the bar at the bottom: its own button, so everything it does for a finger happens here too */
     function barTap(k) { const b = $('#rdDock .rd-t[data-rd="' + k + '"]'); if (!b) return false; b.click(); return true; }
     function herTab() { if (!barTap('home')) goHome(); }

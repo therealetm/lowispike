@@ -124,7 +124,7 @@ test('the bot\'s For You slides stay out of Chat; it is not in People, the Room 
 
 test('For You shows today\'s slide and the four before it, newest first, each a different recipe with a photo',()=>{
   const html=read('index.html');
-  const i=html.indexOf('const FOOD_IMG = ');const j=html.indexOf('};',i);const img=JSON.parse(html.slice(i+17,j+1));
+  const i=html.indexOf('const FOOD_IMG = ');const j=html.indexOf('};',i);const img=JSON.parse(html.slice(i+17,j+1));assert.deepEqual(img,{},'1 Jan 2027: the painted pictures are gone');
   for(const now of [at(2026,10,24,13,55),at(2026,10,25,6,30),at(2026,12,31,23,0)]){
     const f=I.feed({now,lang:'de'});
     assert.equal(f.length,5);
@@ -136,7 +136,7 @@ test('For You shows today\'s slide and the four before it, newest first, each a 
   for(const s of I.SWAPS){
     const id=I.bookId(s.r);
     const file=I.fileImg(id);
-    assert.ok(img[id]||file,'photo for '+s.r);
+    /* changed 1 Jan 2027: a picture is there only once its new file is (eat-pics.js); no name of a file that is missing */
     if(file){assert.ok(fs.existsSync(path.join(ROOT,file)),file);assert.ok(fs.statSync(path.join(ROOT,file)).size<120000,file+' stays small');}
   }
 });

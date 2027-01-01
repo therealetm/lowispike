@@ -99,3 +99,7 @@ html:not([data-tb-keep]) #rdWard3{box-sizing:border-box;padding-top:env(safe-are
 html.w3-sheet #rdWard3{visibility:hidden!important;pointer-events:none!important}
 /* a classic sheet opened from a room (Notifications) is a page of its own: the tab bar does not lie on its last lines */
 html.w3-sheet #rdDock{visibility:hidden!important;pointer-events:none!important}
+/* 1 Jan 2027: the cycle is a page of Today: one round Back with its words, above the page */
+#rdWard3 .w3-back{display:inline-flex;align-items:center;align-self:flex-start;gap:10px;min-height:48px;margin:4px 12px 6px;padding:0 14px 0 4px;border:0;border-radius:24px;background:none;color:#fff;font:inherit;font-size:17px;font-weight:700}
+#rdWard3 .w3-back svg{box-sizing:content-box;flex:none;width:22px;height:22px;padding:10px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:#101213}
+#rdWard3 .w3-back:focus-visible{outline:2px solid #5eead4;outline-offset:2px}

@@ -39,7 +39,7 @@
        order saved for them is ignored and removed by reset(). */
     /* 27 Dec 2026: the bottom bar, the rooms, the Studio's top bar. `ids` is the usual order (the order each file draws). */
     {sel: '#rdDock .rd-tabs', name: 'dock', ids: ['foryou', 'home', 'widgets', 'studio']},
-    {sel: '#rdWard3 .w3-tabs', name: 'rooms', ids: ['days', 'kitchen', 'move', 'cycle']},
+    {sel: '#rdWard3 .w3-tabs', name: 'rooms', ids: ['days', 'kitchen', 'move']},
     {sel: '.st-top .st-tabs', name: 'studio-top', ids: ['swipe', 'me', 'dl', 'school'], only: /\/studio\//}
   ];
   /* the two bars that keep their own file and key; reset() and changed() know them */

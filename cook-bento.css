@@ -1,7 +1,7 @@
 /* LOWiSPIKE: cooking as bento boxes (1 Jan 2027). The owner: "the cooking stuff doesn't even look like in the bento style that we've made
    everything to be. So everything you design has to be in the bento box style ... Ideally for an 8-year-old or an 80-year-old." The tray,
    the boxes and the lit badges come from bento.css; here only what cooking adds (cb-): the recipe page and cook mode (index.html recipeHTML,
-   ckPaint), Shop it (lcRender0) and the Fakeaway week (challenge-week.js). Loaded last of the cooking styles. Nothing moves by itself. */
+   ckPaint), Shop it (lcRender0); the cwk- rules belong to the Fakeaway week (challenge-week.js), not loaded since 1 Jan 2027. Loaded last of the cooking styles. Nothing moves by itself. */
 .cb-box{gap:7px}.cb-box .bx-t{padding:14px}.cb-box .bx-t :is(h2,h3,h4,p),.cb-box p{margin:0}
 .cb-box .bx-h h3{font-size:20px!important;font-weight:800!important;color:#fff!important}.cb-box .bx-h>span{font-size:16px;color:#bff6ea}
 .cb-kick{font-size:16px;font-weight:700;color:#ffd9ab}.bx-k-green>.cb-kick{color:#c6f5bb}

@@ -39,7 +39,7 @@ STATIC.push("chat-photo-save.js", "chat-photo-save.css"); /* Nov 7 2026 hold a c
 STATIC.push("food-names-core.js"); /* Oct 26 food names in the app language (cart + Give a hand): own line */
 STATIC.push("meal-pop-core.js", "meal-pop.css"); /* 28 Dec the stats popup in the Community composer: own line */
 STATIC.push("photo-box.js", "chat-send.css"); /* 28 Dec a chat photo waits here until it is really sent: own line */
-STATIC.push("challenge-week.js", "challenge-week.css", "faw-core.js", "challenge-voice.js", "challenge-voice-data.js", "post-link-core.js", "foryou-rail.css", "carousel-review.js", "share-sheet.js", "haptics.js", "design-pass.css", "story-card.js", "onboarding-calm.css"); /* Nov 8 2026 Weekly Challenge panel in Circle (faw-core.js is built by tools/fakeaway) */
+STATIC.push("faw-core.js", "post-link-core.js", "foryou-rail.css", "carousel-review.js", "share-sheet.js", "haptics.js", "design-pass.css", "story-card.js", "onboarding-calm.css"); /* faw-core.js: the Kitchen's recipes, built by tools/fakeaway; the Fakeaway week itself is out of the app since 1 Jan 2027 */
 STATIC.push("foryou-ig.css"); // Nov 21 2026: For You Instagram layout
 STATIC.push("chat-meal-post.css"); // Nov 21 2026: meal photo posts in the chat
 STATIC.push("chat-post-save.js"); // Nov 22 2026: save chat photo posts

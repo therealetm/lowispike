@@ -22,6 +22,7 @@
 .ek .ek-name{margin-top:8px;font-size:25px;font-weight:800;line-height:1.14;letter-spacing:-.015em;overflow-wrap:anywhere}
 .ek .ek-nums{margin-top:8px;font-size:18px;font-weight:700;color:#7ff5e2;font-variant-numeric:tabular-nums}
 .ek .ek-sub{margin-top:5px;font-size:16px;line-height:1.35;color:#e8edf2}
+.ek-nx{display:flex;align-items:center;gap:12px;margin-top:10px}.ek-nx .ek-sg{flex:none;width:84px;aspect-ratio:1;font-size:46px}.ek-nx .ek-name{flex:1;min-width:0;margin-top:0!important}
 /* the food tiles: a symbol, its name, a tap */
 .ek .ek-start h2{font-size:30px!important;font-weight:800!important;line-height:1.1;letter-spacing:-.02em;color:#fff!important}.ek .ek-start .ek-lead{margin-bottom:0}
 .ek .ek-gh{padding-top:12px}
@@ -41,9 +42,10 @@
 .ek-do{display:flex;gap:7px;margin-top:14px}.ek-do .bx-btn{flex:1 1 0;min-width:0;min-height:58px!important;padding:8px 10px}.ek-do svg{flex:none}
 .ek .ek-two h3{margin-bottom:10px}.ek .ek-two .ek-small{margin-top:10px}
 .ek .ek-m.ek-m,.ek .ek-s.ek-s{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-height:96px;font:inherit;text-align:left;text-decoration:none}
-.ek-m b,.ek-s b{max-width:100%;font-size:17px;font-weight:800;line-height:1.18;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
+.ek-m b,.ek-s b{max-width:100%;font-size:17px;font-weight:800;line-height:1.18;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:break-word}html:lang(de) .ek-m b,html:lang(de) .ek-s b{hyphens:auto;-webkit-hyphens:auto}   /* only German has words too long for half a row */
 .ek-m small,.ek-s small{font-size:14px;line-height:1.3;color:#e2e8ec}.ek-m svg{vertical-align:-3px;margin-right:4px}
-.ek-was{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2;color:#ffd9ab!important}.ek-was i{font-size:21px;font-style:normal}.ek-was span{min-width:0;overflow-wrap:anywhere}
+.ek-was{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.2;color:#ffd9ab!important}.ek-was span{min-width:0;overflow-wrap:anywhere}
+.ek-sg{display:grid;place-items:center;box-sizing:border-box;width:100%;aspect-ratio:4/3;border-radius:10px;background:radial-gradient(110% 110% at 20% 0,#3b4654,#1b222b 78%);font-size:50px;line-height:1;font-style:normal}
 .ek-m img{width:100%;height:auto;aspect-ratio:4/3;border-radius:10px;object-fit:cover;object-position:50% 56%}
 .ek-s .bx-i{margin-bottom:3px}
 .ek-film video{display:block;max-width:100%;max-height:62vh;aspect-ratio:9/16;margin:10px auto;border-radius:14px;background:#000;object-fit:contain}
@@ -69,10 +71,11 @@
 .ek .ek-tell0{text-decoration:none}.ek-row>svg{flex:none}
 .ek-row>span{flex:1;min-width:0}.ek-row b{font-size:16px;font-weight:800}.ek-row small{display:block;margin-top:3px;font-size:15px;line-height:1.3;color:#e8edf2}
 .ek button:focus-visible,.ek textarea:focus-visible,.ek input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-/* the Fakeaway week (challenge-week.js) as a page: its own pane lies in the page, the page scrolls */
-.ek-chal{max-width:720px;margin:0 auto}
-.ek-chal .cwk-pane{position:relative;inset:auto;top:auto;z-index:auto;animation:none}
-.ek-chal .cwk-scroll{position:relative;inset:auto;overflow:visible;padding:2px 4px 24px}
-.ek-chal .cwk-sheet{position:fixed;z-index:5}
+/* the day as a video: the brightest box. Two frames say what the film shows; the words stand under the picture, never on it */
+.ek .ek-film h2{display:flex;align-items:center;gap:9px;font-size:23px!important;font-weight:800!important;line-height:1.14;letter-spacing:-.015em;color:#fff!important}.ek-film h2 svg{flex:none;color:#ffa9cb}.ek-film h2 span{min-width:0}
+.ek-film.is-new{--bx-w:58%;--bx-w2:32%;--bx-hl:46px;--bx-e:82%}.ek .ek-film.is-new .bx-btn{margin-top:12px}.ek .ek-film .ek-sub{margin-top:10px}
+.ek-fr{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.ek-fr span{min-width:0}
+.ek-fr i,.ek-fr img{display:grid;place-items:center;box-sizing:border-box;width:100%;height:auto;aspect-ratio:4/3;border-radius:12px;object-fit:cover;object-position:50% 56%;background:radial-gradient(110% 110% at 20% 0,#3b4654,#1b222b 78%);font-size:62px;line-height:1;font-style:normal}
+.ek-fr em{display:block;margin-top:5px;text-align:center;font-size:15px;font-weight:700;font-style:normal;color:#ffd3e3}
 @media (max-width:360px){.ek .ek-seg{gap:3px}.ek .ek-seg button{padding:2px 0;font-size:14px!important}.ek-tab{font-size:15px}.ek-tab thead th{font-size:14px}.ek .ek-f b{font-size:14px}.ek .ek-m.ek-m,.ek .ek-s.ek-s{padding:11px 10px}}
 @media (max-height:700px){.ek .ek-name{font-size:22px}}

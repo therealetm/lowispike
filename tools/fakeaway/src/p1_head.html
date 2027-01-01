@@ -136,20 +136,12 @@ details.more[open] summary::after{content:"–"}
 .aisle{display:flex;align-items:center;gap:8px}
 .aisle h3{font-size:20px}.aisle small{margin-left:auto;color:var(--muted);font-weight:800}
 .chk .pk{display:block;color:var(--muted);font-size:13px;font-weight:700}
-.join{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:4px 6px 10px}
-.join h2{font:700 26px var(--display);margin:4px 0 0}
-.join p{margin:0;color:var(--muted)}
-.join ul{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
-.join li{padding:12px 14px;border-radius:18px;background:var(--surface2);font-weight:600}
-.join a{display:flex;align-items:center;justify-content:center;width:100%;text-decoration:none}
 .btn2{min-height:52px;border-radius:99px;background:var(--surface2);font:600 18px var(--display);padding:0 22px}
 .sm-note{color:var(--muted);font-size:13px;font-weight:700}
 .sm-note a{color:var(--accent-text)}
 .chk .am{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
 .chk .am b{font:600 20px var(--display)}
 .chk label:has(.am:only-child){cursor:default}
-.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--fg);color:var(--bg);border-radius:99px;padding:10px 22px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:40}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 .tl>li{list-style:none}
 @media (prefers-reduced-motion:reduce){.sheet,.veil,.bar i{transition:none}}
 @media (max-width:360px){.hero h1{font-size:28px}.bubble{width:76px;height:76px}}
@@ -168,3 +160,5 @@ body{background:radial-gradient(ellipse 90% 60% at 50% 0%,#0d2a5e 0%,#071636 45%
 .in-app .sheet .in{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 .btnapp{min-height:56px;border-radius:99px;background:var(--pill);color:var(--pill-ink);font:700 18px var(--display);padding:0 22px;border:1px solid rgba(255,255,255,.6)}
 </style>
+
+<link rel="stylesheet" href="../notice.css">

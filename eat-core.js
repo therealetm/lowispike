@@ -347,7 +347,7 @@
         return { kg, state: goal === 'lose' ? (kg <= -1.6 ? 'fast' : kg <= -0.1 ? 'on' : kg < 0.3 ? 'same' : 'up') : Math.abs(kg) < 0.6 ? 'same' : kg < 0 ? 'down' : 'up' };
     }
     /* the budget: what the friendly week costs against it */
-    const budget = (p, pl) => (p.budget == null ? null : { week: p.budget, cost: r2(pl.friendly.eur * 7), ok: pl.friendly.eur * 7 <= p.budget });
+    const budget = (p, pl) => { const c = r2(pl.friendly.eur / (DAYS[pl.span] || 1) * 7); return p.budget == null ? null : { week: p.budget, cost: c, ok: c <= p.budget }; };
 
     /* ---------- a bank file, read on the phone ----------
        Only the lines of food shops, restaurants and delivery services are kept, added up per shop; everything else never leaves the phone.

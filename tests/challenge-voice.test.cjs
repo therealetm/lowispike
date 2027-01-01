@@ -46,7 +46,7 @@ test('one big play button in the recipe; capture-phase tap; stops when the recip
   assert.match(cw, /if \(k === 'close'\) \{ sheet = ''; try \{ if \(W\.LowiChallengeVoice\) W\.LowiChallengeVoice\.stop\(\);/);
   assert.match(cw, /function unmount\(\) \{[^\n]*LowiChallengeVoice\.stop\(\)/);
   assert.match(v, /Dein Begleiter führt dich durch/, 'says der Begleiter');
-  assert.match(html, /<script src="challenge-voice-data\.js\?v=[^"]+"><\/script>\n<script src="challenge-voice\.js\?v=/);
-  assert.ok(sw.includes('"challenge-voice.js", "challenge-voice-data.js"'));
+  /* changed 1 Jan 2027, evening (the owner on the Fakeaway week: "should we just nuke it and remove it?" - "you can decide"): it is out of the app */
+  assert.ok(!/challenge-voice/.test(html) && !/challenge-voice/.test(sw), 'parked, not loaded');
   assert.ok(!/"media\/challenge\//.test(sw), 'the 24 recordings load when played, not with every update');
 });

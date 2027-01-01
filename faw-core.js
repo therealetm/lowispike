@@ -619,28 +619,12 @@ function copy() {
 }
 
 /* ---------- sheets ---------- */
-/* Nov 8 2026 (Emmanuel: "wenn man ... klickt ... bei irgendein Rezept oder das mit der Einkaufsliste ... dass das dann ein zur Homepage
-   bringt ... registrieren ... Oder wenn jemand schon einen Account hat, dann ... öffnet er sich halt in dem richtigen ... Sektion"):
-   on a shared link (not inside the app) a recipe or the list opens this card instead: join in the app, which opens the Weekly
-   Challenge right away (#challenge, challenge-week.js) once you are signed in or have signed up. The week itself stays readable. */
-const APP_URL = () => location.pathname.replace(/fakeaway\/(index\.html)?$/, '') + '#challenge';
-function hasAccount() { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (/^sb-.*-auth-token$/.test(k) || k === 'lowispike.lang') return true; } } catch (e) { } return false; }
-function renderJoin() {
-  const de = DE(), acc = hasAccount(), el = $('#sheet-j .in');
-  const pts = de ? ['\u{1F680} Start am Montag, mit Haken für jede Mahlzeit', '\u{1F3A7} Jedes Rezept zum Anhören, Schritt für Schritt', '\u{1F6D2} Die Einkaufsliste mit Preisen, zum Abhaken', '\u{1F4B8} Wie viel du im Monat sparst']
-    : ES() ? ['\u{1F680} Empieza el lunes, marca cada comida', '\u{1F3A7} Cada receta para escuchar, paso a paso', '\u{1F6D2} La lista de la compra con precios, para marcar', '\u{1F4B8} Cuánto ahorras al mes']
-    : ['\u{1F680} Start on Monday, tick every meal', '\u{1F3A7} Every recipe to listen to, step by step', '\u{1F6D2} The shopping list with prices, to tick off', '\u{1F4B8} How much you save a month'];
-  el.innerHTML = '<div class="grab"><button class="x" data-act="close" data-fid="x" aria-label="' + T().close + '">\u00d7</button></div>' +
-    '<div class="join"><div class="bubble md">' + ICONS.leaf + '</div><h2>' + escW3('Do the challenge in the app', 'Mach die Challenge in der App', 'Haz el reto en la app') + '</h2>' +
-    '<p>' + escW3('Recipes, the shopping list and your week live in LOWiSPIKE. Free.', 'Rezepte, Einkaufsliste und deine Woche gibt es in LOWiSPIKE. Kostenlos.', 'Las recetas, la lista de la compra y tu semana están en LOWiSPIKE. Gratis.') + '</p>' +
-    '<ul>' + pts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
-    '<a class="btnapp" href="' + esc(APP_URL()) + '" data-fid="join">' + esc(acc ? W3('Open in the app', 'In der App öffnen', 'Abrir en la app') : W3('Join for free', 'Kostenlos mitmachen', 'Únete gratis')) + '</a>' +
-    (acc ? '' : '<a class="btn2" href="' + esc(APP_URL()) + '">' + escW3('I already have an account', 'Ich habe schon ein Konto', 'Ya tengo una cuenta') + '</a>') + '</div>';
-}
+/* 1 Jan 2027 (Emmanuel about the Fakeaway week: "should we just nuke it and remove it?"): it is out of the app. Links people already have
+   keep working: the page stands on its own, every recipe and the list open right here, and nobody is sent into the app for a week that is
+   not there any more (before, a card asked people to join). */
 function openSheet(w) {
-  if (!cur0.app && (w === 'r' || w === 'l')) w = 'j';
   cur.sheet = w; cur.last = document.activeElement;
-  if (w === 'r') renderRecipe(); else if (w === 'j') renderJoin(); else renderList();
+  if (w === 'r') renderRecipe(); else renderList();
   const el = $('#sheet-' + w); el.inert = false; el.setAttribute('aria-hidden', 'false'); el.classList.add('on');
   el.querySelector('.in').scrollTop = 0; $('#veil').classList.add('on'); document.body.style.overflow = 'hidden';
   const x = el.querySelector('.x'); if (x) x.focus({ preventScroll: true });

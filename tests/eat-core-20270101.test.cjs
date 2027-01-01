@@ -78,3 +78,6 @@ test('tiles: a second tap takes the meal away, more and less move it, "not now" 
   const id = E.PICK[0].id; let p = E.toggleTile(E.clean(null), id, 1); assert.strictEqual(p.items.length, 1); const w = p.items[0].week, k = p.items[0].id; p = E.step(p, k, 1); assert.ok(p.items[0].week > w); p = E.step(E.step(p, k, -1), k, -1); assert.ok(!p.items[0] || p.items[0].week < w);
   p = E.toggleTile(E.toggleTile(E.clean(null), id, 1), id, 1); assert.strictEqual(p.items.length, 0); p.skip = ['goal']; assert.deepStrictEqual([...E.clean(p).skip], ['goal']);
 });
+test('the week\'s cost against the budget is the number shown for the week, not the day times seven', () => {
+  const p = { budget: 40 }; assert.deepEqual(E.budget(p, { span: 'w', friendly: { eur: 54.02 } }), { week: 40, cost: 54.02, ok: false }); assert.deepEqual(E.budget(p, { span: 'd', friendly: { eur: 5 } }), { week: 40, cost: 35, ok: true }); assert.equal(E.budget({}, { span: 'w', friendly: { eur: 1 } }), null);
+});

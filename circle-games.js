@@ -185,7 +185,7 @@
     if (g.santa) { if (cur !== 'santa') santaFrom = cur; try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); if (tab() === 'shelf') go('foryou'); } catch (e) { } cur = 'santa'; sync(); const b = D.getElementById('cspBar'); if (b) { b.dataset.k = ''; ensureBar(); } return; }
     if (g.rank) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView('rank'); } catch (e) { console.error(e); } cur = 'rank'; sync(); return; }
     if (g.view2) { try { if (tab() === 'shelf') go('foryou'); W.LowiRoomsUI && W.LowiRoomsUI.showView(g.view2); } catch (e) { console.error(e); } cur = id; sync(); return; }
-    if (g.panel && W.LowiKitchen && W.LowiKitchen.openChallenge) { W.LowiKitchen.openChallenge(); return; }
+    if (g.panel && W.LowiKitchen) { W.LowiKitchen.open(); return; } /* 1 Jan 2027: the Fakeaway week is out of the app; its door is the Kitchen */
     if (g.panel && !(W.LowiChallenge && W.LowiChallenge.mount)) { openChallenge(); return; }
     /* from Ranking back to a Circle game: Circle first */
     try { if (rankOn() || treeOn()) W.LowiRoomsUI.setTab(false); } catch (e) { }

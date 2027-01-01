@@ -9,7 +9,8 @@ test('before anything is known: tap what you eat, or tell your assistant; no mad
   const a = code.indexOf('if (!E.ready(p)) return wrap('), empty = code.slice(a, code.indexOf('\n', a)); assert.match(empty, /t\('pickH'\)/); assert.match(empty, /tellHTML\(\) \+ tiles\(sel\)/); assert.match(empty, /sel\.length \? '' : ' hidden'/); assert.doesNotMatch(empty, /twoHTML|nextHTML/); assert.strictEqual(empty.split('bx-high').length - 1, 1);
 });
 test('after that everything is on one page: the next meal, the day two ways, every meal; no day page behind a tap', () => {
-  assert.match(code, /wrap\(nextHTML\(p, o, young\) \+ news \+ askHTML\(p, young\)/); assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
+  /* changed the same evening (the owner: "the make an AI video bento box should be kind of highlighted the most"): the video stands first */
+  assert.match(code, /wrap\(fh \+ nextHTML\(p, o, young, calm\) \+ news \+ askHTML\(p, young\)/); assert.match(code, /mealsHTML\(pl, young\)/); assert.doesNotMatch(code, /page\('day'/); assert.match(code, /data-ek="how"/);
 });
 test('nothing moves by itself: no clock, no spinner, no bar, and no line that promises when something comes', () => {
   assert.doesNotMatch(code, /setInterval/); assert.doesNotMatch(CSS, /animation(?!:none)|@keyframes/); assert.doesNotMatch(JS, /almost done|fast fertig|casi listo/i); assert.match(code, /a\.seen \? t\('mSeen', \{ t: hm\(a\.seen\) \}\)/, 'read only when it really was');
@@ -22,12 +23,12 @@ test('it keeps what it heard with the health data on this phone, pays no XP, and
   assert.match(code, /s\.health\.eat = p/); assert.doesNotMatch(code, /awardXp|lowi:reward|localStorage\.(?:set|remove)Item/); assert.match(code, /if \(sure > Date\.now\(\)\) \{[^}]*put\(null\); askPut\(null\);/);
   assert.match(R('privacy.html'), /What you usually eat/); assert.match(R('privacy.html'), /Was du sonst isst/); assert.match(R('privacy.html'), /Lo que sueles comer/);
 });
-test('the tab, every old door and the Fakeaway week lead here; the Food room and the old kitchen are not loaded', () => {
+test('the tab and every old door lead here; the Fakeaway week, the Food room and the old kitchen are not loaded', () => {
   const idx = R('index.html'), sw = R('sw.js'), W = R('redesign-ward.js');
   for (const f of ['eat-kitchen.js', 'eat-core.js', 'eat-recipes.js', 'eat-pics.js']) { assert.ok(idx.includes('"' + f + '?v='), f); assert.ok(sw.includes('"' + f + '"'), f); }
   assert.match(W, /kitchen: \{ root: byId\('fdOv'\), open: \(\) => call\('LowiKitchen', 'open'\)/); assert.match(W, /kitchen: \['Kitchen', 'K.che', 'Cocina'\]/); assert.match(W, /move: \['Gym', 'Gym', 'Gym'\]/);
-  assert.match(JS, /W\.LowiKitchen = \{ open, close, isOpen: \(\) => !!ov, openChallenge,/); assert.match(JS, /C\.mount\(s\.querySelector\('\.ek-chal'\)\)/);
-  assert.match(R('redesign-p1.css'), /html\.rd-p1 #cmPaneChat #cwkPane\{display:none!important\}/, 'the page of the Fakeaway week is seen');
+  /* changed 1 Jan 2027, evening (the owner on the Fakeaway week: "should we just nuke it and remove it?" - "you can decide"): it is out of the app */
+  assert.match(JS, /W\.LowiKitchen = \{ open, close, isOpen: \(\) => !!ov, day,/); assert.doesNotMatch(code + CSS, /openChallenge|LowiChallenge|akeaway|ek-chal/); for (const f of ['challenge-week', 'challenge-voice', 'challenge-voice-data']) assert.ok(!idx.includes('"' + f + '.') && !sw.includes('"' + f + '.'), f);
   for (const f of ['food-shuffle', 'fridge-kitchen', 'cook-game', 'kitchen-proof', 'grocery-run', 'store-picks', 'week-basket', 'market-game', 'snack-shelf', 'gift-basket']) assert.ok(!idx.includes('"' + f + '.js?v=') && !sw.includes('"' + f + '.js"'), f);
   for (const f of ['kitchen-core.js', 'store-picks-core.js']) assert.ok(idx.includes('"' + f + '?v='), f + ' is still needed');
 });
@@ -41,7 +42,7 @@ test('the Fakeaway week names the dish, never a weekday that is not today', () =
 });
 test('a tapped product tip opens the Community, not a room that is gone', () => { const P = R('lis-push.js'); assert.match(P, /\(q === "scan" \|\| \/\^scan:\/\.test\(String\(q\)\)\) \{ tab\("foryou"\);/); assert.doesNotMatch(P, /LowiSymHome/); });
 test('the age is asked before anybody is shown less food, and a day under 1,200 kcal is never called good without a word', () => {
-  assert.match(code, /if \(o\.who\.age == null\) return/); assert.ok(code.indexOf('if (o.who.age == null)') < code.indexOf('return wrap(nextHTML(')); assert.match(code, /< 1200/); assert.match(S.little[0], /too little/);
+  assert.match(code, /if \(o\.who\.age == null\) return/); assert.ok(code.indexOf('if (o.who.age == null)') < code.indexOf('return wrap(fh + nextHTML(')); assert.match(code, /< 1200/); assert.match(S.little[0], /too little/);
 });
 test('the app\'s own AI is not used here: no microphone, no upload, no lowi-ai; what fails is the red box with a way on', () => {
   assert.doesNotMatch(code, /lowi-ai|getUserMedia|MediaRecorder|type="file"/); assert.match(code, /functions\/v1\/eat-in/); assert.match(code, /const[^;]*B = W\.LowiNotice && W\.LowiNotice\.box/); assert.ok(!/eat-talk/.test(R('index.html') + R('sw.js')), 'the quick way is parked, not loaded');
@@ -55,4 +56,18 @@ test('the cycle is a page of Today: its door is the last box there, only for who
 test('a recipe without a picture can still become a video, and its job names no photo that is not there', () => {
   const C = require('../studio/connect-core.js'), j = C.foodJobOf({ title: 'Chicken bowl', steps: ['Chicken', 'Cabbage'] }, { lang: 'en' }), k = C.foodJobOf({ title: 'Chicken bowl', steps: ['Chicken', 'Cabbage'], photo: true }, { lang: 'en' });
   assert.doesNotMatch(JSON.stringify(j), /food\.jpg/); assert.match(JSON.stringify(k), /food\.jpg/); assert.match(R('cook-film.js'), /const fit = c => !!\(c\.src \|\| \(c\.title && c\.steps\.length\)\);/);
+});
+/* 1 Jan 2027, evening. The owner: "that's the most special thing about this whole interface" and "A lot of these things don't have consistent images" */
+test('the day as an AI video is the one bright box with the one filled button; the next meal takes the light only when the film does not need it', () => {
+  const film = code.slice(code.indexOf('function frames('), code.indexOf('function filmLoad(')); assert.match(film, /bx-high bx-top bx-k-pink ek-film is-new/); assert.match(film, /fBox\('film', 'vid', 'vidS', 'vidGo', pl\)/); assert.match(film, /fBox\('filmjob', 'vidP', 'vidPS', 'vidLook', pl\)/);
+  assert.match(code, /calm = \/ bx-high \/\.test\(fh\)/); assert.match(code, /calm \? 'bx-mid' : 'bx-high bx-top'/); assert.match(code, /calm \? ' is-ghost' : ''/); assert.match(S.vid[0], /AI video/);
+  assert.match(film, /<\/i><em>/, 'the words stand under the frame, not on the picture');
+});
+test('every meal box has the same picture place: the photo, or a symbol of the same size, never the photo of another dish', () => {
+  assert.match(code, /face = src \? '<img src=/); assert.match(code, /: '<i class="ek-sg" data-emoji aria-hidden="true">'/); assert.match(CSS, /\.ek-sg\{[^}]*aspect-ratio:4\/3/); assert.match(CSS, /\.ek-m img\{width:100%;height:auto;aspect-ratio:4\/3/);
+  const P = require('../eat-pics.js'), doc = R('docs/FOOD-PICTURES.md'), E = require('../eat-core.js'), idOf = n => (P.OWN.find(x => x[1].test(n)) || [])[0];
+  for (const [id] of P.OWN) assert.ok(doc.includes('. `' + id + '` '), id + ' is in the list for the pictures');
+  for (const x of E.PICK.filter(x => x.k === 'ok')) { assert.strictEqual(new Set(x.n.map(idOf)).size, 1, x.id); assert.ok(idOf(x.n[0]), x.id); }
+  for (const id of Object.keys(E.A)) assert.ok(P.src(id) || P.sign(id), id + ' has a picture or its own symbol');
+  assert.strictEqual(idOf('Protein shake'), 'shake'); assert.strictEqual(idOf('Grandma stew'), undefined); assert.strictEqual(P.own('Salad'), P.src('salad'));
 });

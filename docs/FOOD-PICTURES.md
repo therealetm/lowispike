@@ -19,7 +19,7 @@ Make number 1 first, look at it closely, and take it as the look for all the oth
 
 ## The list
 
-**Numbers 1 to 30 are done and in the app (1 Jan 2027). Go on at number 31**, with the same table, light and plates as `doenerbox`.
+**Numbers 1 to 30 are done and in the app (1 Jan 2027). Make numbers 31 to 96, all of them.** Until then the app shows a symbol in their place, and that looks unfinished. Same table, light and plates as the first 30. Your reference picture: https://lowispike.com/fy-img/doenerbox.webp, open it first. (You can look at any of the 30 that way, for example `bolo` or `fizz`.)
 
 File name = the word in front, for example `doenerbox.jpg`. Go in this order; the first 30 matter most.
 
@@ -113,6 +113,12 @@ File name = the word in front, for example `doenerbox.jpg`. Go in this order; th
 88. `carbonara` – white konjac noodles in a creamy egg and cheese sauce lifted with a fork, black pepper, no ham
 89. `chiacocoa` – two glasses of dark cocoa chia pudding with chopped nuts on top
 90. `cinnyog` – small baked yoghurt custard in a dish, cinnamon on top, a few raspberries
+91. `salad` – big bowl of green salad with cucumber, tomato, olives, feta cubes and olive oil
+92. `shake` – tall plain glass of creamy vanilla protein shake, a little foam on top, no straw, no shaker
+93. `coffee` – dark cup of black coffee, a fine golden foam at the edge, steam
+94. `soup` – bowl of clear vegetable soup with pieces of chicken, celery, courgette and parsley
+95. `cheeseplate` – small plate with slices and cubes of two kinds of cheese, a few olives
+96. `plate` – grilled steak slices with roasted green vegetables, herb butter melting on the meat
 
 ## How to hand them over
 

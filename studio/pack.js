@@ -18,7 +18,7 @@
     title: ['Texts from {n}', 'Texte von {n}', 'Textos de {n}'], lead: ['Fetch many at once. Then you only tap “New text” in the camera.', 'Hol dir viele auf einmal. In der Kamera tippst du dann nur noch auf „Neuer Text“.', 'Trae muchos de una vez. Luego en la cámara solo tocas «Texto nuevo».'],
     many: ['How many?', 'Wie viele?', '¿Cuántos?'], about: ['What about?', 'Worüber?', '¿Sobre qué?'], aboutP: ['Leave it empty: {n} picks', 'Leer lassen: {n} sucht aus', 'Déjalo vacío: elige {n}'],
     withX: ['{n} also gets who you are and {k} hooks from your Swipe file.', '{n} bekommt auch, wer du bist, und {k} Hooks aus deiner Swipe-Datei.', '{n} recibe también quién eres y {k} ganchos de tu archivo de swipe.'], with1: ['{n} also gets who you are and 1 hook from your Swipe file.', '{n} bekommt auch, wer du bist, und 1 Hook aus deiner Swipe-Datei.', '{n} recibe también quién eres y 1 gancho de tu archivo de swipe.'], with0: ['{n} also gets who you are. Save viral videos to your Swipe file and the texts get better.', '{n} bekommt auch, wer du bist. Speicher virale Videos in deiner Swipe-Datei, dann werden die Texte besser.', '{n} recibe también quién eres. Guarda vídeos virales en tu archivo de swipe y los textos mejoran.'],
-    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Copies the job and opens {n}', 'Kopiert den Auftrag und öffnet {n}', 'Copia el encargo y abre {n}'], wait: ['One moment…', 'Einen Moment…', 'Un momento…'],
+    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Then you paste it in {n}', 'Danach fügst du es in {n} ein', 'Luego lo pegas en {n}'], wait: ['One moment…', 'Einen Moment…', 'Un momento…'],
     s1: ['Copied, {n} is open', 'Kopiert, {n} ist offen', 'Copiado, {n} está abierto'], s2: ['In {n}: paste it and send', 'In {n}: einfügen und senden', 'En {n}: pégalo y envíalo'], s3: ['The {x} texts come here by themselves', 'Die {x} Texte kommen von selbst hierher', 'Los {x} textos llegan aquí solos'],
     away: ['You can close this page. They land in the camera.', 'Du kannst die Seite schließen. Sie landen in der Kamera.', 'Puedes cerrar esta página. Llegan a la cámara.'], again: ['Copy again', 'Nochmal kopieren', 'Copiar otra vez'], stop: ['Stop', 'Stopp', 'Parar'],
     pasteT: ['{n} wrote them in the chat?', '{n} hat sie in den Chat geschrieben?', '¿{n} los escribió en el chat?'], pasteS: ['Copy its answer there, then tap here.', 'Kopier dort die Antwort, dann tipp hier.', 'Copia allí su respuesta y toca aquí.'], paste: ['Paste', 'Einfügen', 'Pegar'], box: ['Paste the answer here', 'Antwort hier einfügen', 'Pega aquí la respuesta'], take: ['Take them', 'Übernehmen', 'Usar'],
@@ -129,8 +129,7 @@
     if (k === 'n') { lsSet(NKEY, b.getAttribute('data-v')); return paint(); }
     if (k === 'go') {
       if (gate()) return e.preventDefault(); var r = run(); if (!r) { r = {at: Date.now(), body: make(num(), topic())}; lsSet(RKEY, JSON.stringify(r)); }
-      if (S.copy) S.copy(C.order(L(), r.body.n, r.body.job, LINK)); MSG = ''; NEWN = 0; send(); tell('go');
-      if (W.StudioHandoff && W.StudioHandoff.app) W.StudioHandoff.app(e); setTimeout(paint, 60); return;
+      W.StudioHandoff.give(e, C.order(L(), r.body.n, r.body.job, LINK)); MSG = ''; NEWN = 0; send(); tell('go'); setTimeout(paint, 60); return;
     }
     if (k === 'stop') { end(); MSG = ''; BOX = false; tell('end'); return paint(); }
     if (k === 'paste') {

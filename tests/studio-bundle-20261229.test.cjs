@@ -120,7 +120,7 @@ test('a file can be sent again under its own name; a name that is no file name g
 test('the page stays small, says its length, and holds no signed address', async () => {
   const db = world(); db.swipe = Array.from({ length: 6 }, (x, i) => ({ id: 'T' + i, uid: LENA, platform: 'tiktok', url: LINK + i, creator: 'Tom', hook: 'Late again?', views: 900000 - i, transcript: words(220), at: new Date().toISOString() }));
   await withWorld(db, async ({ app, get }) => {
-    for (const body of [FOOD, TALK()]) { const job = (await app('session.lena.x', body)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, r = await get(P), size = Buffer.byteLength(JSON.stringify(r.j, null, 1)); assert.ok(size < 14000, body.kind + ': ' + size); assert.equal(Number(r.r.headers.get('content-length')), size); assert.match(r.r.headers.get('cache-control'), /no-transform/); assert.doesNotMatch(JSON.stringify(r.j), /token=/); }
+    for (const body of [FOOD, TALK()]) { const job = (await app('session.lena.x', body)).j.id, P = (await app('session.lena.x', { action: 'pass_open', job })).j.url, r = await get(P), size = Buffer.byteLength(JSON.stringify(r.j, null, 1)); assert.ok(size < 15000 /* 1 Jan 2027, night: and how to write to the person. Before: 14000 */, body.kind + ': ' + size); assert.equal(Number(r.r.headers.get('content-length')), size); assert.match(r.r.headers.get('cache-control'), /no-transform/); assert.doesNotMatch(JSON.stringify(r.j), /token=/); }
   });
 });
 

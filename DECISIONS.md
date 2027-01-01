@@ -6573,3 +6573,16 @@ Emmanuel: "why are there so many images repeating? ... when you go through the r
 - **The shopping list shows the thing itself or nothing**: a symbol stands for one thing only (`SIGN`), each product photo counts as soon as it is in (`HAVE`). Spices are words, not tiles. This replaces "only when all 107 are there".
 - **The pay page** shows five different real food photos instead of the same bowl sign.
 - The list for the picture maker: `docs/COOK-PICTURES.md` (made by `tools/cook-pictures.cjs`), which starts with the shop list.
+
+## 2027-01-01 (night) — The vlog first, your own pictures, and "Copied! Now paste it"
+
+**Status:** Accepted (Emmanuel: the before and after food vlog is "the main thing people want to use"; "some people have a different profile picture, not of themselves"; people copy for their assistant and "it just feels like you did nothing"; the assistant and the app must always say what to do next)
+
+**Decision:**
+
+- **The food vlog is always the first box of the Kitchen** for an adult, in every state, and each state has one next thing: add a meal, make it, send it, see where it stands, look at the preview, save or post. Without meals a line says what they lead to. Its name is "Your food vlog: before and after". No example video yet: one plays there after a tap once a real one is in.
+- **The profile picture is never taken by itself any more, in no video.** It is offered under "Already in your app". For the vlog the person picks or takes their face (needed), side and body (if they like). Only these go along (`looks`, `meFor`). A photo the app already had is asked about once: "Is this you?". Under 18 nobody is put into a film.
+- **The vlog is filmed in one home**: the kitchen table and worktop, their own kitchen if its photos are saved. Never the car, a street or a shop; the assistant checks this before the preview (`home`).
+- **Every button that copies something for the assistant shows the page "Copied! Now paste it"** (`copied.js`) before the assistant opens; coming back it asks "Did you send it?", then says "All good!" or that the assistant asks something. "Copied" is only said when it is true.
+- **The assistant writes big and short**: a heading of five words, one line, always the next step or that there is nothing to do (`TALKTO`, on every page it opens; `bigSay` under every message people paste). No promise of when it looks in.
+- The pages for the assistant may be up to 10,000 characters (before 9,500), what it is told once up to 1,700 (before 1,600).

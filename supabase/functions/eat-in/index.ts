@@ -102,11 +102,14 @@ async function bring(req: Request, hash: string, url: string, k: Row, act: strin
   const g = await call("kitchen_gift_meals", { p_by: k.by, p_uid: w.uid, p_heard: { ...h, way: w.way }, p_note: !w.video }) as Row | null; if (g?.stale) await drop([g.stale]); return g ? say(200, { ok: true, meals_for: w.name, meals: (h.meals as unknown[]).length }) : say(400, { ok: false, error: "nobody" });
 }
 
+/* 1 Jan 2027, night: how it writes to somebody who hardly reads; the same words as TALKTO in studio/connect-core.js (tests/vlog-guide-20270101.test.cjs) */
+export const TALK = 'HOW YOU WRITE TO YOUR PERSON: they hardly read, think of an 8 or 80 year old. Every message, in their language: one BIG heading, max 5 words (Markdown #, one emoji), then one line, max 12 words: the one thing to do next, or that there is nothing to do. No lists, no technical words.';
 /* what an assistant reads. In English; it talks to the person in their own language */
 export function doc(lang: string, url: string): Row {
   const L = String(LANG[lang] || "English");
   return {
     what_this_is: "LOWiSPIKE is a food app. The person who gave you this link wants to tell you ONCE what they usually eat. You write it down as a short list of meals and send it to the app. The app does the rest. Nothing is made, posted or paid.",
+    write_to_them: TALK + ' If they have not told you what they eat: "# \u270b One question" and the question in step 1. After ok: true: "# \u2705 All good!" and "Go back to LOWiSPIKE. Your meals are in the Kitchen."',
     do_this: [
       "1. Talk " + L + ", short and friendly. If your person has already told you what they eat, go to step 2 and ask nothing. If not, ask this one question and wait: what do you eat and drink on a normal day, where do you buy it, what does it cost? They may type, send a voice message or photos of receipts.",
       "2. Work out their usual eating: one entry per dish or drink they really have, not per ingredient, at most 30. Estimate what they did not say. Do not ask about every number.",
@@ -139,7 +142,7 @@ async function assistant(req: Request, token: string, act: string): Promise<Resp
     const h = cleanHeard(j); delete h.care; delete h.blood;
     if (!(h.meals as unknown[]).length) return say(400, { ok: false, error: "no_meals", try: "Each meal needs name, k, slot, week (more than 0), kcal, carbs, eur, min. See example on " + url });
     const put = await call("eat_in_put", { p_hash: hash, p_heard: h });
-    return put === "ok" ? say(200, { ok: true, meals: (h.meals as unknown[]).length, tell_your_person: "It is in LOWiSPIKE. Go back to the app, your meals are in the Kitchen." }) : put === "done" ? say(409, TAKEN) : put === "bad" ? say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." }) : say(404, TOO_OLD);
+    return put === "ok" ? say(200, { ok: true, meals: (h.meals as unknown[]).length, tell_your_person: "# \u2705 All good!\nGo back to LOWiSPIKE. Your meals are in the Kitchen." }) : put === "done" ? say(409, TAKEN) : put === "bad" ? say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." }) : say(404, TOO_OLD);
   } catch (_e) { return say(503, { ok: false, error: "try_again", try: "Do the same once more in a minute." }); }
 }
 

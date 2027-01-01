@@ -76,6 +76,7 @@
     other: ['Take another voice', 'Andere Stimme nehmen', 'Usar otra voz'], otherOk: ['With the next video you choose again.', 'Beim nächsten Video wählst du neu.', 'Con el próximo vídeo eliges otra vez.'],
     fine: ['Only for your videos. {n} gets all this only when you have a video made. Everything can be deleted here at any time.', 'Nur für deine Videos. {n} bekommt das alles nur, wenn du ein Video machen lässt. Löschen kannst du hier jederzeit alles.', 'Solo para tus vídeos. {n} recibe todo esto solo cuando mandas hacer un vídeo. Aquí puedes borrarlo todo cuando quieras.'],
     wipe: ['Delete all photos and my voice', 'Alle Fotos und meine Stimme löschen', 'Borrar todas las fotos y mi voz'], wipeSure: ['Really delete everything?', 'Wirklich alles löschen?', '¿Borrarlo todo de verdad?'], wiped: ['Deleted.', 'Gelöscht.', 'Borrado.'],
+    isYou: ['Is this really you? If not, delete it and take another one.', 'Bist das wirklich du? Wenn nicht, lösch es und nimm ein anderes.', '¿Eres tú de verdad? Si no, bórrala y elige otra.'],
     needP: ['First take a photo of you.', 'Nimm zuerst ein Foto von dir.', 'Primero elige una foto tuya.'], needV: ['Tap how the voice should sound.', 'Tipp an, wie die Stimme klingen soll.', 'Toca cómo debe sonar la voz.'],
     next: ['Go on', 'Weiter', 'Seguir'], alone: ['Without me: only the food', 'Ohne mich: nur das Essen', 'Sin mí: solo la comida'],
     fail: ['That did not work. Please try again.', 'Das hat nicht geklappt. Bitte noch mal.', 'No ha funcionado. Inténtalo otra vez.'],
@@ -83,7 +84,7 @@
     fT: ['More photos of you', 'Mehr Fotos von dir', 'Más fotos tuyas'], fS: ['And of your kitchen, so AI videos are really yours.', 'Und von deiner Küche, damit KI-Videos wirklich deine sind.', 'Y de tu cocina, para que los vídeos con IA sean tuyos.'],
     fGo: ['+ Photo', '+ Foto', '+ Foto'], fFull: ['Your photos', 'Deine Fotos', 'Tus fotos'],
     cT: ['You in the video', 'Du im Video', 'Tú en el vídeo'], cEdit: ['Change', 'Ändern', 'Cambiar'], cNone: ['Add your photo and voice', 'Foto und Stimme festlegen', 'Añade tu foto y tu voz'],
-    c1: ['1 photo', '1 Foto', '1 foto'], cN: ['{i} photos', '{i} Fotos', '{i} fotos'], cP: ['your profile picture', 'dein Profilbild', 'tu foto de perfil'],
+    c1: ['1 photo', '1 Foto', '1 foto'], cN: ['{i} photos', '{i} Fotos', '{i} fotos'],
     cV: ['voice: {v}', 'Stimme: {v}', 'voz: {v}'], cOwn: ['your own voice', 'deine eigene Stimme', 'tu propia voz'], cNoV: ['voice still open', 'Stimme noch offen', 'voz por elegir']
   };
   function t(k, o) { var x = T[k] ? T[k][LI] : k; o = o || {}; o.n = C.HELPER.name; return x.replace(/\{(\w+)\}/g, function (m, a) { return o[a] == null ? m : String(o[a]); }); }
@@ -371,7 +372,7 @@
     var st = ST.askP && !ME.places.length && ST.pk ? Object.keys(C.PLACES[ST.pk].styles)[0] : '', id = newId();
     return st ? work('pl', set({places: [{id: id, kind: ST.pk, style: st, photos: []}], place: id})) : Promise.resolve(true);
   }
-  function finish(r) { var f = ST && ST.done; if (ST) ST.done = null; if (f) f(r); setTimeout(function () { P.close(PID); }, 0); }
+  function finish(r) { if (ST && ST.ask && ST.needFace !== false && !r.alone && names()[0]) ls(OK1, names()[0]); var f = ST && ST.done; if (ST) ST.done = null; if (f) f(r); setTimeout(function () { P.close(PID); }, 0); }
   function fill() {
     var me = ST; me.step = 'busy'; paint();
     var SP = W.StudioSpace, a = W.StudioAcc && W.StudioAcc.cur && W.StudioAcc.cur();
@@ -388,8 +389,8 @@
 
   /* ---------- the row in the rooms ---------- */
   function cardIn() {
-    var pr = profile(), m = ME, who = m && m.who || whoOf(), pic = m && m.photos.length ? m.photos[0].url : pr.length ? pr[pr.length - 1] : '';
-    var ph = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length})) : pr.length ? t('cP') : '', vo = m && m.sample ? t('cOwn') : who ? t('cV', {v: t(who)}) : ph ? t('cNoV') : '';
+    var m = ME, who = m && m.who || whoOf(), pic = m && m.photos.length ? m.photos[0].url : '';
+    var ph = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length}))   : '', vo = m && m.sample ? t('cOwn') : who ? t('cV', {v: t(who)}) : ph ? t('cNoV') : '';
     var np = m && nextPlace(m), line = [ph, vo, m ? (np ? t('k_' + np.kind) : t('cMade')) : ''].filter(Boolean).join(' · '); if (!ph) line = t('cNone'); line = line.charAt(0).toUpperCase() + line.slice(1);
     return '<span class="me-th' + (pic ? '" style="background-image:url(&quot;' + esc(pic) + '&quot;)"' : ' is-none"') + ' aria-hidden="true">' + (pic ? '' : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M4.8 20c.8-3.9 3.7-6 7.2-6s6.4 2.1 7.2 6"/></svg>') + '</span><span class="me-tx"><b>' + esc(t('cT')) + '</b><small>' + esc(line) + '</small></span><span class="me-go">' + esc(t('cEdit')) + '</span>';
   }
@@ -400,7 +401,7 @@
   var ASKAT = 0, MISS = 0;
   function onScreen() { if (D.hidden) return false; try { var f = W.parent !== W ? W.frameElement : null; if (f && f.parentNode && f.parentNode.classList.contains('rdsf-pre')) return false; } catch (e) { } return true; }
   function frontIn() {
-    var pr = profile(), m = ME, l = m && m.photos.length ? m.photos.map(function (p) { return p.url; }) : pr.length ? [pr[pr.length - 1]] : [], full = !!(m && m.photos.length >= PERS.photos);
+    var m = ME, l = m && m.photos.length ? m.photos.map(function (p) { return p.url; }) : [], full = !!(m && m.photos.length >= PERS.photos);
     var n = m && m.photos.length ? (m.photos.length === 1 ? t('c1') : t('cN', {i: m.photos.length})) + (m.sample ? ' · ' + t('cOwn') : '') : '';
     return '<span class="me-ths n' + Math.min(3, l.length) + '" aria-hidden="true">' + (l.length ? l.slice(0, 3).reverse().map(function (u) { return '<i style="background-image:url(&quot;' + esc(u) + '&quot;)"></i>'; }).join('') : '<i class="is-none">' + W.StudioMe.icon() + '</i>') + '</span>' +
       '<span class="me-tx"><b>' + esc(t(full ? 'fFull' : 'fT')) + '</b>' + (full ? '' : '<small>' + esc(t('fS')) + '</small>') + (n ? '<small class="me-n">' + esc(n) + '</small>' : '') + '</span><span class="me-go">' + esc(t(full ? 'cEdit' : 'fGo')) + '</span>';
@@ -419,31 +420,54 @@
   D.addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('[data-me-card]') : null; if (b) open(); });
 
   /* ---------- right before a video is sent ---------- */
-  /* takes what the app has without a question: the photos for "Make a video" first (the person chose them as "you"), then the profile picture */
+  /* takes what the person chose as "you" in "Make a video" without a question. 1 Jan 2027, night ("some people have a different profile
+     picture, not of themselves"): the profile picture is never taken by itself any more; it is offered under "Already in your app" */
   function auto(face) {
     var AM = W.StudioAiMedia, step = Promise.resolve();
     if (face && !ME.photos.length && !ls(NO)) {
-      var l = (AM && AM.faces ? AM.faces() : []).slice(0, 3).map(function (b) { return /^data:/.test(b) ? b : 'data:image/jpeg;base64,' + b; }), pr = profile();
+      var l = (AM && AM.faces ? AM.faces() : []).slice(0, 3).map(function (b) { return /^data:/.test(b) ? b : 'data:image/jpeg;base64,' + b; });
       if (l.length) step = l.reduce(function (p, u) { return p.then(function () { return ofUrl(u).then(add).then(function () { took1(u); }).catch(function () { }); }); }, step);
-      step = step.then(function () { if (ME.photos.length || !pr.length) return; return firstOf(pr).then(function (c) { return count(c).then(function (n) { if (n === 1) return add(c).then(function () { took1(pr[pr.length - 1]); }); }); }).catch(function () { }); });
     }
     return step.then(function () { if (!ME.who && whoOf()) return set({voice: {who: whoOf(), type: typeOf()}}).catch(function () { }); });
   }
+  /* a photo that was taken from the profile picture by itself, before 1 Jan 2027, and that nobody has looked at since: asked about once */
+  var OK1 = 'lowi.me.sure', LK = 'lowi.me.looks';
+  function doubt() { var n = names()[0], pr = profile(), m = takenMap(); return !!(n && pr.length && m[n] && m[n] === sig(pr[pr.length - 1]) && ls(OK1) !== n && !Object.keys(lookMap()).some(function (k) { return lookMap()[k] === n; })); }
   function ready(o) {
     o = o || {}; var face = o.face !== false;
     return load(true).then(function () { return auto(face); }).then(function () {
       /* night: where it is filmed is asked once; after that the card and the page of the video say it */
       /* 1 Jan 2027: voice: false = nobody speaks in this video (the film of a day), so no voice is asked for */
-      var rest = (!face || ME.photos.length > 0) && (o.voice === false || !!ME.who), askP = o.place !== false && !ME.places.length && !ls(PL);
-      if (o.quiet || (rest && !askP)) return {alone: face && !ME.photos.length};
-      if (askP) ls(PL, '1'); return new Promise(function (ok) { open({ask: true, face: face, place: askP, only: rest, voice: o.voice, done: ok}); });
+      var ask1 = face && doubt(), rest = (!face || ME.photos.length > 0) && !ask1 && (o.voice === false || !!ME.who), askP = o.place !== false && !ME.places.length && !ls(PL);
+      if (o.quiet || (rest && !askP)) return {alone: face && (!ME.photos.length || ask1)};
+      if (askP) ls(PL, '1'); return new Promise(function (ok) { open({ask: true, face: face, place: askP, only: rest, voice: o.voice, done: ok, msg: ask1 ? t('isYou') : ''}); });
     }, function () { return {alone: false}; });      /* signed out, no member, no net: the page that sends says so in its own words */
   }
+  /* ---------- 1 Jan 2027, night: the pictures a person chooses of themselves for the food vlog (studio/day-film.js) ----------
+     front (needed), side, body: which saved photo is which stands on this phone; the photos themselves are the same ones as on this page,
+     in this order, so the film takes exactly them (connect-core.js meFor). */
+  var SLOT = ['front', 'side', 'body'];
+  function lookMap() { var m = {}, o = {}, l = names(); try { m = JSON.parse(ls(LK) || '{}') || {}; } catch (e) { } SLOT.forEach(function (k) { if (l.indexOf(m[k]) >= 0) o[k] = m[k]; }); return o; }
+  function looks() {
+    var m = lookMap(), at = function (n) { return ME.photos.filter(function (p) { return p.name === n; })[0]; }, o = {have: {}, old: [], keys: []}; if (!ME) return o;
+    SLOT.forEach(function (k) { if (m[k]) { o.have[k] = at(m[k]).url; o.keys.push(k); } }); o.old = ME.photos.filter(function (p) { return !SLOT.some(function (k) { return m[k] === p.name; }); }).map(function (p) { return {name: p.name, url: p.url}; }); if (o.keys[0] !== 'front') o.keys = []; return o;
+  }
+  function order(m, drop) { var l = SLOT.map(function (k) { return m[k]; }).filter(Boolean), rest = names().filter(function (n) { return l.indexOf(n) < 0 && n !== drop; }); ls(LK, JSON.stringify(m)); return set({photos: l.concat(rest)}); }
+  /* one picture into its place. x: a file or a canvas, or {name} for a saved photo. The one that stood there goes */
+  function lookPut(k, x) {
+    var m = lookMap(), was = m[k] || ''; if (x && x.name && x.url && !x.type) { m[k] = x.name; SLOT.forEach(function (o) { if (o !== k && m[o] === x.name) delete m[o]; }); return order(m, ''); }
+    return (x && x.getContext ? Promise.resolve(x) : ofBlob(x)).then(function (c) { return count(c).then(function (n) {
+      if (n > 1) throw new Error('many'); if (n === 0 && k === 'front') throw new Error('noFace'); if (names().length >= PERS.photos && !was) throw new Error('full');
+      return Promise.all([jpg(c), CN.call({action: 'me_add', what: 'photo'})]).then(function (r) { return put(r[1].url, r[0], 'image/jpeg').then(function () { var l = names().filter(function (q) { return q !== was; }); m[k] = r[1].name; var lst = SLOT.map(function (o) { return m[o]; }).filter(Boolean), rest = l.filter(function (q) { return lst.indexOf(q) < 0; }); return set({photos: lst.concat(rest)}).then(function (z) { ls(LK, JSON.stringify(m)); return z; }); }); });
+    }); });
+  }
+  function lookDrop(name) { var m = lookMap(); SLOT.forEach(function (k) { if (m[k] === name) delete m[k]; }); return order(m, name); }
+  function lookUrl(k) { return lookMap()[k] || ''; }
   /* the stored photos as files, for the room "Make a video" on a new phone */
   function files() { return load().then(function () { return Promise.all(ME.photos.slice(0, 3).map(function (p) { return ofUrl(p.url).then(function (c) { return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }); })); }).catch(function () { return []; }); }
   /* 30 Dec 2026: the saved places for the room "Make a video": name and picture, and the one that counts for the next video */
   function places() { if (!ME) return {on: '', list: []}; return {on: ME.place, list: ME.places.map(function (x) { return {id: x.id, name: plName(x), pic: x.photos.length ? x.photos[0].url : ''}; })}; }
   /* 31 Dec 2026: what studio/scan.js needs from here: the face finder, the store, the age */
   var kit = {finder: finder, call: CN.call, put: put, set: set, load: load, state: function () { return ME; }, minor: minor};
-  W.StudioMe = {kit: kit, places: places, known: function () { return load(); }, placeNote: placeNote, offerHTML: offerHTML, offerKey: offerKey, tookOffer: function (o) { OFFER = o || null; if (OFFER) TOOK = ''; }, open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
+  W.StudioMe = {kit: kit, vlog: {get: looks, put: lookPut, drop: lookDrop, name: lookUrl, load: load, haves: function () { return haves(); }, choose: choose, took: took1, err: function (e) { var m = String(e && e.message || ''); return gate(e) ? 'gate' : t({many: 'many', noFace: 'noFace'}[m] || 'fail'); }, looking: function () { return t('looking'); }}, places: places, known: function () { return load(); }, placeNote: placeNote, offerHTML: offerHTML, offerKey: offerKey, tookOffer: function (o) { OFFER = o || null; if (OFFER) TOOK = ''; }, open: open, card: card, front: front, ready: ready, files: files, on: function (f) { LIS.push(f); }, title: function () { return t('title'); }, sub: function () { return t('rowS'); }, icon: function () { return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 19.500c.8-3.800 3.500-5.700 7-5.700s6.200 1.900 7 5.700"/></svg>'; }, _T: T, _plain: plain};
 })();

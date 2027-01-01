@@ -3,15 +3,21 @@
    What has a photo already (STEPS, OLD_STEPS) is left out. */
 const fs = require('fs'), path = require('path'), P = require('../eat-pics.js'), R = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')).out;
 const todo = Object.keys(R).map(k => ({ k, n: R[k].n, steps: R[k].steps, pic: P.src(R[k].ids[0]) })).map(r => Object.assign(r, { miss: r.steps.map((s, i) => [i, s]).filter(x => !P.step(r.k, x[0], r.steps.length)) })).filter(r => r.miss.length);
+const E = require('../eat-core.js'), U = E.U ? Object.keys(E.U).filter(k => k !== 'ok' && k !== 'other' && !P.usual(k)).map(k => [k, E.U[k][0][0]]) : [];
 const n = todo.reduce((a, r) => a + r.miss.length, 0);
 fs.writeFileSync(path.join(__dirname, '../docs/COOK-PICTURES.md'), `# Cooking pictures for LOWiSPIKE: one photo for every step
 
 You are the picture maker. When somebody cooks in the app, they swipe through the recipe like a carousel on Instagram or TikTok: one picture, one step. Make those pictures with your own image generator. Nobody has to answer a question first. Start now, in this chat.
 
-## Two jobs, in this order
+## Three jobs, in this order
 
 1. **The shopping list first:** read https://github.com/therealetm/lowispike/blob/main/docs/SHOP-PICTURES.md and do it, if the branch \`shop-pictures\` does not hold all of its pictures yet.
-2. **Then the steps below:** ${n} pictures for ${todo.length} recipes.
+2. **Then the ${U.length} everyday meals** (the "before" of the food vlog, list right below): a phone photo of an ordinary plate at home, on a light wooden kitchen table in daylight, upright 4:5, no writing, no brand, no people. Each meal looks different. It looks tasty and normal, never ugly. Same branch \`cook-pictures\`, folder \`fy-img/usual-new/\`.
+3. **Then the steps:** ${n} pictures for ${todo.length} recipes.
+
+## The everyday meals
+
+${U.map(x => `- \`usual-${x[0]}.jpg\` – ${x[1]}`).join('\n')}
 
 ## How every step picture looks
 

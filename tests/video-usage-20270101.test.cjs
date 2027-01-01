@@ -12,7 +12,7 @@ test('what is reported is read strictly: a time with its zone and real seconds, 
 });
 test('the assistant hears about it where it looks anyway, and the numbers come back to it', () => {
   const w = C.workDoc([], {}, { usage: F + '/usage' }); assert.match(w.other_clips, /usage/); assert.match(w.other_clips, /never a job/); assert.equal(C.workDoc([], {}, {}).other_clips, undefined);
-  assert.match(C.passDoc('https://db.example', 'a'.repeat(43), {}).other_clips, /\/usage/); assert.match(C.INSTRUCTIONS, /usage_report/); assert.ok(C.INSTRUCTIONS.length < 1600);
+  assert.match(C.passDoc('https://db.example', 'a'.repeat(43), {}).other_clips, /\/usage/); assert.match(C.INSTRUCTIONS, /usage_report/); assert.ok(C.INSTRUCTIONS.length < 1700 /* 1 Jan 2027, night: one line more, how to write to the person. Before: 1600 */);
   assert.deepEqual(C.usageSays({ added: 1, n: 5, sec: 60, full: { at: iso(1), back: iso(-9) } }).last_7_days, { clips: 5, seconds: 60 }); assert.match(C.usageSays({ full: { back: iso(-9) } }).weekly_limit, /at the earliest/);
   assert.deepEqual(C.planOf({ more: true, used: [], clips: [{ at: iso(1), sec: 5, pro: true, out: true }, { at: iso(1), sec: 5, pro: true, out: false }] }, NOW).seven, { out: 1, n: 2, sec: 10 }); assert.match(R('studio/ai-shelf.js'), /sv\.out\) wk \+= /);
   for (const k of ['wkOut', 'usHow', 'usHowF', 'plFineP']) { assert.equal(new Set(C.TX[k]).size, 3); for (const l of ['en', 'de', 'es']) assert.doesNotMatch(C.t(k, l, { c: 1, n: 'X', a: 10 }), /[{}—!]/); }

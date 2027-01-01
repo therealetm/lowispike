@@ -16,7 +16,7 @@
     lead: ['{x} videos have no text yet. {n} looks for it.', '{x} Videos haben noch keinen Text. {n} sucht ihn.', '{x} vídeos aún no tienen texto. {n} lo busca.'], lead1: ['1 video has no text yet. {n} looks for it.', '1 Video hat noch keinen Text. {n} sucht ihn.', '1 vídeo aún no tiene texto. {n} lo busca.'],
     first: ['The {x} most watched come first.', 'Die {x} meistgesehenen kommen zuerst.', 'Primero van los {x} más vistos.'], honest: ['When {n} only guesses, it says so here.', 'Wenn {n} nur rät, steht das hier dabei.', 'Si {n} solo lo supone, lo verás aquí.'],
     none: ['Every video here has its text.', 'Hier hat jedes Video seinen Text.', 'Aquí todos los vídeos tienen su texto.'],
-    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Copies the job and opens {n}', 'Kopiert den Auftrag und öffnet {n}', 'Copia el encargo y abre {n}'],
+    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Then you paste it in {n}', 'Danach fügst du es in {n} ein', 'Luego lo pegas en {n}'],
     s1: ['Copied, {n} is open', 'Kopiert, {n} ist offen', 'Copiado, {n} está abierto'], s2: ['In {n}: paste it and send', 'In {n}: einfügen und senden', 'En {n}: pégalo y envíalo'], s3: ['The texts come here by themselves', 'Die Texte kommen von selbst hierher', 'Los textos llegan aquí solos'],
     away: ['You can close this page.', 'Du kannst die Seite schließen.', 'Puedes cerrar esta página.'], again: ['Copy again', 'Nochmal kopieren', 'Copiar otra vez'], stop: ['Stop', 'Stopp', 'Parar'],
     pasteT: ['{n} wrote it in the chat?', '{n} hat es in den Chat geschrieben?', '¿{n} lo escribió en el chat?'], pasteS: ['Copy its answer there, then tap here.', 'Kopier dort die Antwort, dann tipp hier.', 'Copia allí su respuesta y toca aquí.'], paste: ['Paste', 'Einfügen', 'Pegar'], box: ['Paste the answer here', 'Antwort hier einfügen', 'Pega aquí la respuesta'], take: ['Take it', 'Übernehmen', 'Usar'],
@@ -122,7 +122,7 @@
     var b = e.target.closest ? e.target.closest('[data-fd]') : null; if (!b) return; var k = b.getAttribute('data-fd');
     if (k === 'go') {
       if (gate()) return e.preventDefault(); var r = run(); if (!r) { var m = missing(LIST); if (!m.length) { e.preventDefault(); return paint(); } r = make(m); put(RKEY, r); }
-      if (S.copy) S.copy(C.order(L(), r.body.job, LINK)); MSG = ''; NEW = null; send(); if (W.StudioHandoff && W.StudioHandoff.app) W.StudioHandoff.app(e); setTimeout(paint, 60); return;
+      W.StudioHandoff.give(e, C.order(L(), r.body.job, LINK)); MSG = ''; NEW = null; send(); setTimeout(paint, 60); return;
     }
     if (k === 'stop') { end(); MSG = ''; BOX = false; return paint(); }
     if (k === 'paste') { var c = W.navigator.clipboard, box = function () { BOX = true; paint(); var x = D.getElementById('fdBox'); if (x) try { x.focus(); } catch (z) { } }; if (!c || !c.readText) return box(); return c.readText().then(function (x) { if (s(x).trim()) took(x); else box(); }, box); }

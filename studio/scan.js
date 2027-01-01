@@ -22,7 +22,7 @@
     pics: ['Your pictures', 'Deine Bilder', 'Tus fotos'], tapDel: ['Tap a picture to change it.', 'Tippe ein Bild an, um es zu ändern.', 'Toca una foto para cambiarla.'], sure: ['Delete?', 'Löschen?', '¿Borrar?'], again: ['Scan again', 'Neu scannen', 'Escanear otra vez'],
     more: ['Even more like you', 'Noch mehr wie du', 'Aún más como tú'], body: ['Whole body', 'Ganzer Körper', 'Cuerpo entero'], hands: ['Your hand', 'Deine Hand', 'Tu mano'], marks: ['Scars, moles, tattoos', 'Narben, Muttermale, Tattoos', 'Cicatrices, lunares, tatuajes'],
     sheet: ['Your character sheet', 'Dein Charakterblatt', 'Tu hoja de personaje'], sheetL: ['{n} draws one picture that shows you from every side. Every video is made from it.', '{n} zeichnet ein Bild, das dich von allen Seiten zeigt. Daraus entsteht jedes Video.', '{n} dibuja una imagen que te muestra por todos los lados. Cada vídeo sale de ella.'],
-    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Copies the job and opens {n}. Your pictures are in it.', 'Kopiert den Auftrag und öffnet {n}. Deine Bilder sind schon drin.', 'Copia el encargo y abre {n}. Tus fotos ya van dentro.'],
+    go: ['Copy to {n}', 'Zu {n} kopieren', 'Copiar a {n}'], goS: ['Then you paste it in {n}. Your pictures are in it.', 'Danach fügst du es in {n} ein. Deine Bilder sind schon drin.', 'Luego lo pegas en {n}. Tus fotos ya van dentro.'],
     s1: ['Copied, {n} is open', 'Kopiert, {n} ist offen', 'Copiado, {n} está abierto'], s2: ['In {n}: paste it and send', 'In {n}: einfügen und senden', 'En {n}: pégalo y envíalo'], s3: ['The sheet comes here by itself', 'Das Blatt kommt von selbst hierher', 'La hoja llega aquí sola'], away: ['You can close this page.', 'Du kannst die Seite schließen.', 'Puedes cerrar esta página.'],
     copy2: ['Copy again', 'Nochmal kopieren', 'Copiar otra vez'], stop: ['Stop', 'Stopp', 'Parar'], own: ['{n} only showed it in the chat? Save it there, then add it:', '{n} hat es nur im Chat gezeigt? Dort sichern, dann hier dazu:', '¿{n} solo la mostró en el chat? Guárdala allí y añádela:'], ownB: ['Add the picture', 'Bild hinzufügen', 'Añadir la imagen'],
     isYou: ['Is this you?', 'Bist du das?', '¿Eres tú?'], cmp: ['Look at the teeth and the eyes first. Below are your real ones.', 'Schau zuerst auf Zähne und Augen. Darunter sind deine echten.', 'Mira primero los dientes y los ojos. Debajo están los tuyos de verdad.'], yes: ['That is me', 'Das bin ich', 'Soy yo'], no: ['Something is wrong', 'Etwas stimmt nicht', 'Algo está mal'],
@@ -72,7 +72,7 @@
   function go(e, wrong) {
     if (gate()) return e.preventDefault(); if (!LINK) { e.preventDefault(); RED = 'eLink'; paint(); return link(); }
     if (!get()) { keep({at: Date.now(), body: {action: 'sheet', wrong: wrong || '', n: Date.now()}}); }
-    RED = ''; MSG = ''; WRONG = null; if (S.copy) S.copy(t('msg', {u: LINK})); send(); if (W.StudioHandoff && W.StudioHandoff.app) W.StudioHandoff.app(e); setTimeout(paint, 60);
+    RED = ''; MSG = ''; WRONG = null; W.StudioHandoff.give(e, t('msg', {u: LINK})); send(); setTimeout(paint, 60);
   }
 
   /* ---------- the page ---------- */

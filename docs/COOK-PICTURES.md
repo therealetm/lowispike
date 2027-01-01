@@ -2,10 +2,74 @@
 
 You are the picture maker. When somebody cooks in the app, they swipe through the recipe like a carousel on Instagram or TikTok: one picture, one step. Make those pictures with your own image generator. Nobody has to answer a question first. Start now, in this chat.
 
-## Two jobs, in this order
+## Three jobs, in this order
 
 1. **The shopping list first:** read https://github.com/therealetm/lowispike/blob/main/docs/SHOP-PICTURES.md and do it, if the branch `shop-pictures` does not hold all of its pictures yet.
-2. **Then the steps below:** 311 pictures for 77 recipes.
+2. **Then the 60 everyday meals** (the "before" of the food vlog, list right below): a phone photo of an ordinary plate at home, on a light wooden kitchen table in daylight, upright 4:5, no writing, no brand, no people. Each meal looks different. It looks tasty and normal, never ugly. Same branch `cook-pictures`, folder `fy-img/usual-new/`.
+3. **Then the steps:** 311 pictures for 77 recipes.
+
+## The everyday meals
+
+- `usual-roll.jpg` – Bread roll
+- `usual-toast.jpg` – Toast
+- `usual-croissant.jpg` – Croissant
+- `usual-bagel.jpg` – Bagel
+- `usual-cereal.jpg` – Cereal with milk
+- `usual-porridge.jpg` – Porridge
+- `usual-pancakes.jpg` – Pancakes
+- `usual-rollsmeal.jpg` – Filled rolls with a soft drink
+- `usual-fruityog.jpg` – Fruit yoghurt
+- `usual-sandwich.jpg` – Sandwich
+- `usual-snackbag.jpg` – Bakery snacks
+- `usual-doener.jpg` – Döner
+- `usual-burger.jpg` – Burger & fries
+- `usual-pizza.jpg` – Pizza
+- `usual-nuggets.jpg` – Nuggets & fries
+- `usual-fries.jpg` – Chips
+- `usual-pasta.jpg` – Pasta with sauce
+- `usual-pesto.jpg` – Pasta pesto
+- `usual-mac.jpg` – Pasta with cheese
+- `usual-lasagne.jpg` – Lasagne
+- `usual-rice.jpg` – Rice with meat
+- `usual-friedrice.jpg` – Fried rice or noodles
+- `usual-curry.jpg` – Curry with rice
+- `usual-padthai.jpg` – Pad thai
+- `usual-ramen.jpg` – Instant noodles
+- `usual-sushi.jpg` – Sushi
+- `usual-schnitzel.jpg` – Schnitzel with chips
+- `usual-sausage.jpg` – Sausage with mash
+- `usual-potato.jpg` – Potatoes with topping
+- `usual-risotto.jpg` – Risotto
+- `usual-couscous.jpg` – Couscous salad
+- `usual-chili.jpg` – Chili with rice
+- `usual-fishchips.jpg` – Fish & chips
+- `usual-burrito.jpg` – Burrito
+- `usual-taco.jpg` – Tacos
+- `usual-currywurst.jpg` – Currywurst with chips
+- `usual-falafel.jpg` – Falafel or wrap
+- `usual-lahmacun.jpg` – Lahmacun
+- `usual-hotdog.jpg` – Hot dog
+- `usual-pretzel.jpg` – Pretzel
+- `usual-jollof.jpg` – Jollof rice
+- `usual-fufu.jpg` – Fufu or banku with stew
+- `usual-yam.jpg` – Fried yam or plantain
+- `usual-cake.jpg` – Cake
+- `usual-muffin.jpg` – Muffin or donut
+- `usual-bun.jpg` – Cinnamon bun
+- `usual-cookies.jpg` – Cookies
+- `usual-chocolate.jpg` – Chocolate
+- `usual-sweets.jpg` – Sweets
+- `usual-icecream.jpg` – Ice cream
+- `usual-tiramisu.jpg` – Tiramisu
+- `usual-crisps.jpg` – Crisps
+- `usual-bar.jpg` – Cereal or protein bar
+- `usual-fruit.jpg` – Banana, mango or dried fruit
+- `usual-cola.jpg` – Soft drink
+- `usual-juice.jpg` – Juice or smoothie
+- `usual-energy.jpg` – Energy drink
+- `usual-latte.jpg` – Sweet coffee drink
+- `usual-hotchoc.jpg` – Hot chocolate
+- `usual-beer.jpg` – Beer, wine or cocktail
 
 ## How every step picture looks
 

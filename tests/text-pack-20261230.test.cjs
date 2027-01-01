@@ -50,7 +50,7 @@ function phone(o = {}) {
   const W = { localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } }, StudioPackCore: C, StudioConnectCore: CC, StudioLiveCore: require('../studio/live-core.js'),
     STUDIO: { L: 'de', sw: () => o.swipe || [], copy: (s) => { copied.push(s); return Promise.resolve(true); }, toast: (s) => toasts.push(s), pack: (b, sig) => { let go; const p = new Promise((ok, no) => { go = { ok, no }; }); sent.push({ body: b, go, sig }); return p; } },
     StudioAcc: { cur: () => LENA }, StudioPages: { get: () => page, push: (id, x) => { page = mk(); page._h = x.html; page.close = x.onClose; x.render(page); }, close: () => { page = null; } }, StudioMember: { ok: () => o.member !== false, sheet: (k) => opened.push('member:' + k) },
-    StudioHelper: { pass: () => Promise.resolve(o.link === undefined ? 'https://x.example/go/abc' : o.link), calm: () => opened.push('calm'), why: () => 'full' }, StudioHandoff: { app: () => opened.push('app') }, StudioCam: { take: (s) => opened.push('cam:' + s) }, StudioSpace: { film: (s) => opened.push('film:' + s) },
+    StudioHelper: { pass: () => Promise.resolve(o.link === undefined ? 'https://x.example/go/abc' : o.link), calm: () => opened.push('calm'), why: () => 'full' }, StudioHandoff: { give: (e, s) => { copied.push(s + '\n' + CC.bigSay('de')); opened.push('app'); } } /* 1 Jan 2027, night: one helper copies, says so and opens (before: app) */, StudioCam: { take: (s) => opened.push('cam:' + s) }, StudioSpace: { film: (s) => opened.push('film:' + s) },
     dispatchEvent: (e) => said.push(e.detail), CustomEvent: function (t, x) { this.detail = x.detail; }, AbortController, navigator: { clipboard: o.clip === undefined ? undefined : { readText: () => Promise.resolve(o.clip) } }, setTimeout: (f, ms) => { if (o.now && ms > 500) f(); return 0; }, clearTimeout() { }, JSON, Date, Math, Object, Array, String, Promise, console };
   W.window = W; W.document = D; vm.runInContext(R('studio/pack.js'), vm.createContext(W));
   const tap = (k, a = {}) => { let stopped = false; const b = { getAttribute: (n) => (n === 'data-pk' ? k : a[n.slice(5)] === undefined ? null : String(a[n.slice(5)])) }; page.on.click({ target: { closest: () => b }, preventDefault: () => { stopped = true; } }); return stopped; };
@@ -124,6 +124,6 @@ test('the database: only a job that says so may lie there without a connection; 
 });
 test('the address tells an assistant one plain errand while only texts wait: no key, no schedule, nothing to set up', () => {
   const d = CC.packDoc('https://x.example', 'a'.repeat(43), 1), s = JSON.stringify(d); assert.match(d.step_1, /\/work\?wait=5/); assert.match(d.step_2, /\/answer : POST JSON/); assert.match(d.if_you_cannot_post, /numbered list/);
-  assert.doesNotMatch(s, /token|Bearer|schedule|every minute|connect/i); assert.ok(s.length < 1500);
+  assert.doesNotMatch(s, /token|Bearer|schedule|every minute|connect/i); assert.ok(s.length < 2100); /* 1 Jan 2027, night: and how to write to the person. Before: 1500 */
   const src = R('supabase/functions/studio-mcp/index.ts'); assert.match(src, /if \(asks\.length && asks\.every\(\(a\) => a\.kind === "pack"\)\) return passOut\(200, CC\.packDoc\(/); assert.match(src, /select=id,kind&limit=20/);
 });

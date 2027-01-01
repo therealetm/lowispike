@@ -71,7 +71,7 @@ test('the Copy to Muse button: one button, its label, and the sentence it copies
   const h = R('studio/helper.js');
   assert.match(h, /data-sh="wake"/, 'the one button in the helper line');
   assert.match(h, /'hpCopy'/, 'labelled Copy to Muse');
-  assert.match(h, /STUDIO\.copy\(core\(\)\.wakeSay\(lang\(\), WAKE\.url\)\)/, 'it copies the ready-made sentence');
+  assert.match(h, /StudioHandoff\.give\(e, core\(\)\.wakeSay\(lang\(\), WAKE\.url\)\)/, 'it copies the ready-made sentence (1 Jan 2027, night: through the page Copied)');
   /* the sentence itself: the Studio link plus one line what to do, in the person's language */
   const say = C.wakeSay('en', 'https://example.test/go/ABC');
   assert.match(say, /https:\/\/example\.test\/go\/ABC/);

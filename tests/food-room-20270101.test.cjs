@@ -61,8 +61,8 @@ test('a recipe without a picture can still become a video, and its job names no 
 /* 1 Jan 2027, evening. The owner: "that's the most special thing about this whole interface" and "A lot of these things don't have consistent images" */
 test('the day as an AI video is the one bright box with the one filled button; the next meal takes the light only when the film does not need it', () => {
   const film = code.slice(code.indexOf('function frames('), code.indexOf('function filmLoad(')); assert.match(film, /bx-high bx-top bx-k-pink ek-film is-new/); assert.match(film, /fBox\('film', 'vid', 'vidS', 'vidGo', pl\)/); assert.match(film, /fBox\('filmjob', 'vidP', 'vidPS', 'vidLook', pl\)/);
-  assert.match(code, /calm = \/ bx-high \/\.test\(fh\)/); assert.match(code, /calm \? 'bx-mid' : 'bx-high bx-top'/); assert.match(code, /calm \? ' is-ghost' : ''/); assert.match(S.vid[0], /AI video/);
-  assert.match(film, /<\/i><em>/, 'the words stand under the frame, not on the picture');
+  assert.match(code, /calm = \/ bx-high \/\.test\(fh\)/); assert.match(code, /calm \? 'bx-mid' : 'bx-high bx-top'/); assert.match(code, /calm \? ' is-ghost' : ''/); assert.match(S.vid[0], /food vlog: before and after/); /* 1 Jan 2027, night: its name says what it is. Before: AI video */
+  assert.match(film, /<\/i>'\) \+ '<em>/, 'the words stand under the frame, not on the picture');
 });
 test('every meal box has the same picture place: the photo, or a symbol of the same size, never the photo of another dish', () => {
   assert.match(code, /face = src \? '<img src=/); assert.match(code, /: '<i class="ek-sg" data-emoji aria-hidden="true">'/); assert.match(CSS, /\.ek-sg\{[^}]*aspect-ratio:4\/3/); assert.match(CSS, /\.ek-m img\{width:100%;height:auto;aspect-ratio:4\/3/);

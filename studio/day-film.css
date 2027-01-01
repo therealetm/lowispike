@@ -8,3 +8,18 @@
 .df-list li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;padding:10px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.3;color:#e8edf2;overflow-wrap:anywhere}
 .df-list li i{font-style:normal;color:#fff}.df-list li b{color:#7ff0d8}.df-list p{margin:8px 0 0;font-size:15px;color:#e8edf2}
 .df-note{margin:2px 8px 4px;font-size:15px;line-height:1.45;color:#e8edf2}
+/* 1 Jan 2027, night: the person first. Three places for three pictures, as big as they fit */
+.df-me h2{margin:0 0 12px;font-size:25px;line-height:1.14;font-weight:800;letter-spacing:-.02em;color:#fff}
+.df-looks{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px;align-items:end}
+.df-look{display:grid;gap:4px;min-width:0;padding:0;border:0;background:none;color:#fff;font:inherit;text-align:center;cursor:pointer;touch-action:manipulation}
+.df-look i,.df-look img{display:grid;place-items:center;box-sizing:border-box;position:relative;width:100%;aspect-ratio:3/4;border-radius:18px;object-fit:cover;background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);font-style:normal}
+.df-look.is-must i{background:#c59bff;color:#1c0b33;box-shadow:none}.df-look.is-on img{box-shadow:0 0 0 3px #9be38a}
+.df .df-look i svg,.df-look i svg{width:72%!important;height:auto!important}.df-look i b{position:absolute;right:7px;bottom:7px;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#fff;color:#1c0b33;font-size:24px;line-height:1;font-weight:700}
+.df-look span{margin-top:3px;font-size:18px;line-height:1.15;font-weight:750;overflow-wrap:anywhere}.df-look small{font-size:15px;line-height:1.2;color:#eadfff}.df-look small svg{width:22px;height:22px;color:#9be38a}
+.df-sub{margin:12px 0 0!important;font-size:16px;line-height:1.35;color:#f1eaff}.df-msg{margin:12px 0 0;font-size:18px;font-weight:700;line-height:1.3;color:#ffd0d0}
+.df-is{margin:0;text-align:center}.df-is img{width:min(62%,240px);aspect-ratio:3/4;object-fit:cover;border-radius:20px}.df-q{margin:12px 0;font-size:28px;font-weight:800;line-height:1.1;text-align:center;color:#fff}
+.df-wait{display:flex;align-items:center;justify-content:center;gap:12px;min-height:150px;margin:0;font-size:18px;color:#fff}
+.df-list .df-two{margin:0 0 10px}.df-take{display:grid;gap:12px}.df-take .df-lead{margin:0;font-size:22px;font-weight:700;line-height:1.25}
+.df-hero{display:grid;place-items:center;height:min(34vh,280px);border-radius:24px;background:#c59bff;color:#1c0b33;overflow:hidden}.df-hero svg{height:72%}.df-hero img{width:100%;height:100%;object-fit:contain;background:#0d0716}
+.df-had{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.df-had button{min-width:0;padding:0;border:0;background:none;color:#e8edf2;font:inherit;cursor:pointer}.df-had img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}.df-had small{display:block;margin-top:4px;font-size:15px;line-height:1.2}
+.df-me{scroll-margin-top:84px}.df-me .ld-btn+.ld-btn{margin-top:10px}

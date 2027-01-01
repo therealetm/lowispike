@@ -7,6 +7,8 @@
    Table and functions: supabase/tx/eat_in_20270101.sql.
    The same evening: the owner fills in somebody's Kitchen (eat-gift.js). POST, with a session:
      owner only   {action: 'gift_put', to, heard?, way?, video, note} -> {id, upload}   {action: 'gift_ready', to, id}   {action: 'gift_state', to}
+     a key of the owner's helper instead of a session  {action: 'key_meals', key, to, heard, way, note}   {action: 'key_bring', key, hash, who}
+       -> GET <hash's token>: what the owner's assistant may bring (the video, the meals) for the people named in that key
      anyone, own  {action: 'gift_get'} -> {gift: {id, heard, video, at} | null}         {action: 'gift_done', id, what: 'foods' | 'all'}
    The meals are wiped once the phone has them; the video is a private file with an address that works for an hour.
    Table and functions: supabase/tx/kitchen_gifts_20270101.sql. */
@@ -58,6 +60,48 @@ async function gift(req: Request, b: Row, uid: string): Promise<Response> {
   return out(req, 200, { ok: true, id: g.id, upload: up });
 }
 
+/* ---------- keys: the owner's helper fills in, the owner's assistant brings (supabase/tx/kitchen_helper_20270101.sql) ---------- */
+type Who = { uid: string; name: string; video: boolean; meals: boolean };
+const MEAL_SHAPE = { name: "short and plain, the way they call it", k: "the kind, from kinds", slot: "b breakfast | l lunch | s snack | d dinner | x drink", week: "times in a normal week: every day = 7", kcal: "for the portion they have, one time", carbs: "grams", eur: "what one costs them, in euros", min: "minutes until it is ready to eat; bought on the way = 5" };
+async function helper(b: Row): Promise<Response> {
+  const k = TOKEN.test(String(b.key || "")) ? await call("kitchen_key", { p_hash: await sha256(String(b.key)) }) as Row | null : null; if (!k || k.kind !== "fill") return say(403, { ok: false, error: "no_key" });
+  if (b.action === "key_meals") {
+    const h = cleanHeard((b.heard || {}) as Row); delete h.care; delete h.blood; if (!UUID.test(String(b.to)) || !(h.meals as unknown[]).length) return say(400, { ok: false, error: "bad_request" });
+    const g = await call("kitchen_gift_meals", { p_by: k.by, p_uid: b.to, p_heard: /^(strict|slow)$/.test(String(b.way)) ? { ...h, way: b.way } : h, p_note: b.note === true }) as Row | null; if (g?.stale) await drop([g.stale]); return g ? say(200, { ok: true, meals: (h.meals as unknown[]).length }) : say(400, { ok: false, error: "nobody" });
+  }
+  const who = (Array.isArray(b.who) ? b.who as Row[] : []).filter((w) => w && UUID.test(String(w.uid))).map((w) => ({ uid: String(w.uid), name: String(w.name || "").replace(/[<>]/g, "").slice(0, 40), video: w.video === true, meals: w.meals === true, way: w.way === "slow" ? "slow" : "strict" }));
+  return say(200, { ok: HASH.test(String(b.hash)) && who.length > 0 && (await call("kitchen_key_bring", { p_hash: b.hash, p_who: who })) === true });
+}
+/* one file name for one key and one person, so that opening the address again changes nothing */
+async function fileOf(hash: string, uid: string): Promise<string> { const h = await sha256(hash + uid); return uid + "/kitchen/" + [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join("-") + ".mp4"; }
+async function bring(req: Request, hash: string, url: string, k: Row, act: string): Promise<Response> {
+  const list = (Array.isArray(k.who) ? k.who : []) as (Who & { way: string })[], n = (w: Who) => w.name;
+  if (!act) {
+    const people: Row[] = []; for (const w of list) people.push({ name: w.name, ...(w.video ? { video_put_to: await signed("upload/sign/", await fileOf(hash, w.uid), {}, { "x-upsert": "true" }), when_the_video_is_up: url + "/done?video=" + encodeURIComponent(w.name) } : {}), ...(w.meals ? { send_meals_to: url + "/done?meals=" + encodeURIComponent(w.name) } : {}) });
+    return say(200, {
+      what_this_is: "LOWiSPIKE is the food app of the person who gave you this link. You already made these people a video 'what I eat in a day', the usual day beside the better one. Put each finished video into that person's Kitchen in the app. Only that person will see it there.",
+      do_this: [
+        "1. Use the finished video you already have. Make nothing new and spend nothing. If you no longer have it, say so and stop.",
+        "2. First, for each person with send_meals_to: POST the meals of their USUAL day, as they are in their video (not the better versions), to that address as JSON in the shape below. If you cannot send a POST, open the same address with &data=<the same JSON, URL-encoded>.",
+        "3. For each person with video_put_to: PUT the MP4 bytes (100 MB at most) to that address with the headers Content-Type: video/mp4 and x-upsert: true. The address works for about two hours; open this page again for a new one.",
+        "4. Then open when_the_video_is_up. The answer must say ok: true. If it does not, it says what to do.",
+        "5. Only after every ok: true tell your person: it is in the app.",
+      ],
+      people, shape: { meals: [MEAL_SHAPE] }, example: { meals: [{ name: "Porridge", k: "porridge", slot: "b", week: 7, kcal: 380, carbs: 62, eur: 0.8, min: 8 }] }, kinds: KINDS,
+      leave_out: "Never send illnesses, medicine or blood results, and never the reason why somebody eats a certain way.",
+    });
+  }
+  const q = new URL(req.url).searchParams, v = q.get("video"), m = q.get("meals"), w = list.find((x) => n(x) === (v || m)); if (!w || v && !w.video || m && !w.meals) return say(404, { ok: false, error: "nobody", try: "Open " + url + " and use the addresses in people." });
+  if (v) {
+    const f = await fileOf(hash, w.uid); if (!(await signed("sign/", f, { expiresIn: 60 }))) return say(409, { ok: false, error: "no_video_yet", try: "PUT the MP4 to video_put_to first. Open " + url + " for a new address." });
+    const r = await call("kitchen_gift_video", { p_by: k.by, p_uid: w.uid, p_video: f }) as Row | null; if (!r) return say(400, { ok: false, error: "nobody" }); if (r.old) await drop([r.old]); return say(200, { ok: true, video_for: w.name });
+  }
+  const raw = req.method === "POST" ? await req.text() : q.get("data") || ""; if (raw.length > MAX) return say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." });
+  let j: Row = {}; try { const x = JSON.parse(raw); j = Array.isArray(x) ? { meals: x } : x && typeof x === "object" ? x as Row : {}; } catch (_e) { return say(400, { ok: false, error: "not_json", try: "Send JSON like example on " + url }); }
+  const h = cleanHeard(j); delete h.care; delete h.blood; if (!(h.meals as unknown[]).length) return say(400, { ok: false, error: "no_meals", try: "Each meal needs name, k, slot, week (more than 0), kcal, carbs, eur, min. See example on " + url });
+  const g = await call("kitchen_gift_meals", { p_by: k.by, p_uid: w.uid, p_heard: { ...h, way: w.way }, p_note: !w.video }) as Row | null; if (g?.stale) await drop([g.stale]); return g ? say(200, { ok: true, meals_for: w.name, meals: (h.meals as unknown[]).length }) : say(400, { ok: false, error: "nobody" });
+}
+
 /* what an assistant reads. In English; it talks to the person in their own language */
 export function doc(lang: string, url: string): Row {
   const L = String(LANG[lang] || "English");
@@ -87,7 +131,7 @@ async function assistant(req: Request, token: string, act: string): Promise<Resp
   const hash = await sha256(token), url = URL0 + "/functions/v1/eat-in/" + token, bot = /slackbot|twitterbot|whatsapp|telegrambot|discordbot|linkedinbot|skypeuripreview|facebookexternalhit/i.test(req.headers.get("user-agent") || "");
   try {
     const st = await call("eat_in_see", { p_hash: hash, p_real: !bot }) as Row | null;
-    if (!st) return say(404, TOO_OLD); if (st.state === "done") return say(409, TAKEN); if (st.over === true) return say(429, { ok: false, error: "opened_too_often", ...TOO_OLD });
+    if (!st) { const k = bot ? null : await call("kitchen_key", { p_hash: hash }) as Row | null; return k && k.kind === "bring" ? await bring(req, hash, url, k, act) : say(404, TOO_OLD); } if (st.state === "done") return say(409, TAKEN); if (st.over === true) return say(429, { ok: false, error: "opened_too_often", ...TOO_OLD });
     if (!act) return say(200, doc(String(st.lang), url));
     let raw = ""; if (req.method === "POST") { if (Number(req.headers.get("content-length") || 0) > MAX) return say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." }); raw = await req.text(); } else raw = new URL(req.url).searchParams.get("data") || "";
     if (raw.length > MAX) return say(413, { ok: false, error: "too_long", try: "At most 30 meals with short names." });
@@ -105,6 +149,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return out(req, 405, { error: "method" });
   let b: Row = {}; try { b = await req.json(); } catch (_e) { return out(req, 400, { error: "bad_request" }); }
+  if (/^key_(meals|bring)$/.test(String(b?.action || ""))) { try { return await helper(b); } catch (_e) { return say(503, { ok: false, error: "busy" }); } }
   if (GIFT.test(String(b?.action || ""))) { const u = await userId(req); if (!u) return out(req, 401, { error: "sign_in" }); try { return await gift(req, b, u); } catch (_e) { return out(req, 503, { error: "busy" }); } }
   const hash = String(b?.hash || ""); if (!HASH.test(hash) || !/^(open|get|done)$/.test(String(b.action))) return out(req, 400, { error: "bad_request" });
   const uid = await userId(req); if (!uid) return out(req, 401, { error: "sign_in" });

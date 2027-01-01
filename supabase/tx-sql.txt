@@ -1,1 +1,1 @@
-supabase/tx/kitchen_gifts_20270101.sql
+supabase/tx/kitchen_helper_20270101.sql
